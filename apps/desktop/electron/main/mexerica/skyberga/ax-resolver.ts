@@ -18,8 +18,6 @@ import {
 } from './decision-client.ts'
 import type { DecisionAnswer, DecisionFailure, DecisionQuery } from './decision-client.ts'
 import { axLocks } from './confirm-policy.ts'
-import { pressEndings } from './label-ending.ts'
-import type { Ending } from './label-ending.ts'
 import { controlIdentityOf } from './control-identity.ts'
 import type { ControlIdentity } from './control-identity.ts'
 import { AX_GEOMETRY_TTL_MS } from './geometry.ts'
@@ -69,8 +67,6 @@ export type AxTarget = ReturnType<ReturnType<typeof axLocks>> & {
   controlIdentity: ControlIdentity
   token: string
   geometryExpiresAt: number
-  /** What a click here sends or deletes, by every name of the button it reaches. */
-  ending: Ending | null
   /** Where a drag ends. */
   drop?: AxTarget
 }
@@ -119,7 +115,6 @@ function members(snapshot: AxSnapshot): { node: Node; ax: AxTarget; ancestors: N
 
   if (byIndex.size !== snapshot.nodes.length) return []
   const locks = axLocks(snapshot.nodes, snapshot)
-  const endings = pressEndings(snapshot.nodes)
   const folded = foldedItems(snapshot.nodes)
 
   return snapshot.nodes.flatMap((node) => {
@@ -200,7 +195,6 @@ function members(snapshot: AxSnapshot): { node: Node; ax: AxTarget; ancestors: N
           token: node.element_token,
           geometryExpiresAt: snapshot.observedAt + AX_GEOMETRY_TTL_MS,
           ...locks(node, ancestors),
-          ending: endings(node, ancestors),
         },
       },
     ]

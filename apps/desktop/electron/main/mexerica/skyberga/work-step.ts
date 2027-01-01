@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 314] -- What a step is, and what it does, is read in one place. */
+/* eslint max-lines: ["error", 317] -- What a step is, and what it does, is read in one place. */
 // One step of a longer job, as the Bot writes it: the same fields as a Live `act`, plus whether
 // it sends or deletes for good.
 import { readCall } from '../../skyberga/live/live-tools-schema.ts'
@@ -12,6 +12,7 @@ import { menuPath } from './live-keys.ts'
 import { savesWith } from './step-evidence.ts'
 import { afterStep, hasDraft, isDraft, NO_DRAFTS } from './recipient.ts'
 
+import type { Aim } from './aim.ts'
 import type { EndingKind } from './hold.ts'
 import type { Drafts } from './recipient.ts'
 import type { LiveDirectStep } from './live-actions.ts'
@@ -45,6 +46,8 @@ export type WorkStep = (
   presses?: true
   /** The names of the button with the cursor that this key sends or deletes with. */
   under?: string
+  /** The button it reaches, as the question before it says. */
+  aim?: Aim | null
   saveAs?: string
   chooseDesktop?: true
   /** The step as it was asked, when `ends` was only supposed from a Return after a text. */

@@ -69,7 +69,7 @@ test('a purchase that went out is never given back by a later step that did not'
         target: { semantic: { redactedLabel: 'Buy now' } },
       } as never,
       new AbortController().signal,
-      agreed,
+      agreed && { kind: agreed, aim: null },
     )
 
   // By itself, with the question of its own.
@@ -124,7 +124,10 @@ test('what the app does by itself finds no purchase asked for before, nor one gi
   }
 
   assert.equal(
-    await purchase.atLock('payment', intent as never, new AbortController().signal, 'pay'),
+    await purchase.atLock('payment', intent as never, new AbortController().signal, {
+      kind: 'pay',
+      aim: null,
+    }),
     'go',
   )
   purchase.forget()

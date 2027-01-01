@@ -185,8 +185,14 @@ export const buttonOnPage = (step: WorkStep, at: AxFacts | null, window?: StepWi
 
 const nameAt = ({ label, title, description }: AxFacts) => label || title || description || ''
 
-/** For the other buttons of a window, whether they are called the same as the one with the cursor. */
-export const sameName = (at: AxFacts) => (name: string) => norm(name) === norm(nameAt(at))
+/** The control to look for on the screen before the question: the one clicked, or under the key. */
+export function aimsAt(step: WorkStep, at: AxFacts | null) {
+  if (!step.ends || step.ends === 'approve') return null
+  if (step.selector && step.step.action === 'click')
+    return { role: step.selector.role, label: step.selector.redactedLabel }
+
+  return step.under !== undefined && at?.role ? { role: at.role, label: nameAt(at) } : null
+}
 
 /** A button that does not say it only leaves or goes back. */
 function maySend(at: AxFacts): Ending | null {

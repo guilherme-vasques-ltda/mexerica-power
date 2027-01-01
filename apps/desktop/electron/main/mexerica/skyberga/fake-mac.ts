@@ -525,7 +525,6 @@ export async function fakeSession(
     sessions: controller,
     over,
     mayPay: purchase.mayPay,
-    askedToPay: purchase.askedToPay,
     declined: purchase.declined,
     paid: purchase.settled,
     ...hands,

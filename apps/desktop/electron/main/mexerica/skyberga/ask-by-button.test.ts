@@ -42,7 +42,7 @@ const POINTING = [
   'aperta o último',
   'clica aqui',
   'esse',
-  'toca no verde',
+  'toca ali',
   'clique no botão vermelho',
   'aperta esse botão, por favor',
   'click there',
@@ -188,7 +188,7 @@ test('the question names the target when the button does', async () => {
     ['Enviar para Ana Souza', 'send', 'Ana Souza'],
     ['Send to Ana Souza', 'send', 'Ana Souza'],
     ['Apagar teste.txt', 'delete', 'teste.txt'],
-    ['Pagar R$ 50', 'pay', 'Pagar R$ 50 · lab.test'],
+    ['Pagar R$ 50', 'pay', 'R$ 50 · lab.test'],
     ['Enviar mensagem', 'send', null],
   ]) {
     const plain = await run('clique ali', [button(label!)], click(label!))
@@ -278,7 +278,7 @@ test('what is paid is what the button says, and not what the Bot said of it', as
     ]) {
       const { asks, pressed } = await run(asked, [control], step, { yes: true })
 
-      assert.deepEqual([asks.at(-1), pressed], [['pay', 'Pagar R$ 900'], 1])
+      assert.deepEqual([asks.at(-1), pressed], [['pay', 'R$ 900 · lab.test'], 1])
     }
 })
 
@@ -315,7 +315,7 @@ test('to go on offers a payment only inside a purchase the person asked for', as
 
     assert.deepEqual(
       [asks, pressed],
-      first.startsWith('compra') ? [[['pay', 'Pagar R$ 50']], 1] : [[], 0],
+      first.startsWith('compra') ? [[['pay', 'R$ 50 · lab.test']], 1] : [[], 0],
     )
   }
 })

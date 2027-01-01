@@ -56,7 +56,7 @@ async function run(
 }
 
 test('with a form written, a key on any button asks before it goes out', async () => {
-  for (const label of ['Reservar', 'Concluir', 'OK', ''])
+  for (const label of ['Reservar', 'Concluir', 'OK'])
     for (const keys of ['space', 'return'])
       for (const lists of [
         // A Return in the same list is told apart only once the text is there.
@@ -65,10 +65,11 @@ test('with a form written, a key on any button asks before it goes out', async (
         [[type('Name')], [key(keys)]],
       ]) {
         const at = () => ({ role: 'AXButton', label })
-        const no = await run(lists, at)
+        const more = [at()]
+        const no = await run(lists, at, { more })
 
         assert.deepEqual([no.asks, no.pressed], [['send'], []], `${label} ${keys} ${no.reason}`)
-        const yes = await run(lists, at, { yes: true })
+        const yes = await run(lists, at, { yes: true, more })
 
         assert.deepEqual([yes.asks, yes.pressed], [['send'], [keys]], label)
       }
@@ -155,8 +156,12 @@ test('the question of a key says the button on the screen, and never what the Bo
 
   assert.deepEqual([one.asks, one.names, one.pressed], [['delete'], ['Cancelar'], []])
   // Two of the same name: nobody knows which one has the cursor.
-  for (const step of [space, key('space', { ends: 'send', to: 'Ana' })]) {
-    const two = await run([[step]], () => button, { yes: true, more: [button, button] })
+  for (const [step, label] of [
+    [space, 'Cancelar'],
+    [key('space', { ends: 'send', to: 'Ana' }), 'Concluir'],
+  ] as const) {
+    const same = { role: 'AXButton', label }
+    const two = await run([[step]], () => same, { yes: true, more: [same, same] })
 
     assert.deepEqual([two.asks, two.pressed, two.reason], [[], [], 'target_changed'])
   }

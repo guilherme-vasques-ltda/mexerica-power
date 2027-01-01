@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { createHash } from 'node:crypto'
 
+import { aimFor } from './aim.ts'
 import { redactAxLabel } from './decision-client.ts'
 import { ordinaryOrigin } from './browser-page.ts'
 import { openNames } from './window-names.ts'
@@ -49,6 +50,8 @@ export type Sight = {
   pair?: string
   /** Every control of a role by its name, also past what `screen` holds. Never sent. */
   named?: (role: string) => string[]
+  /** What a press on this control does and for whom, read whole. Never sent. */
+  aim?: (role: string, label: string) => ReturnType<typeof aimFor>
   /** A field of the browser itself, outside the page. */
   own?: (step: WorkStep) => boolean
   /** The content that typing leaves as it is: no fields, and no buttons, which often follow them. */
@@ -237,6 +240,7 @@ export function sightOf(snapshot: AxSnapshot, probe?: MessageProbe): Sight {
       snapshot.nodes.flatMap((node) =>
         node.role === role && node.enabled !== false ? node.label || node.title || [] : [],
       ),
+    aim: (role, label) => aimFor(snapshot, role, label),
     window: {
       appPid: snapshot.pid,
       windowId: snapshot.window_id,

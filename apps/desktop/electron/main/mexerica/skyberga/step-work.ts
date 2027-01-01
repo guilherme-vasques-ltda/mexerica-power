@@ -1,14 +1,16 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 602] -- One loop decides what each step may do next. */
+/* eslint max-lines: ["error", 627] -- One loop decides what each step may do next. */
 // Work in several steps across apps. It keeps what is left to do, waits out a pause, gives a slow
 // screen time to catch up and stops only when it is done or no longer knows what happened.
 import { randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 
+import { aimKey } from './aim.ts'
 import { createBrake } from './step-brake.ts'
 import { pauseFor, STEP_WATCH_MS, watchFor } from './step-evidence.ts'
 import { activityOf, pickedBy, questionOf } from './step-activity.ts'
 import {
+  aimsAt,
   asApproval,
   buttonOnPage,
   keyThatEnds,
@@ -16,7 +18,6 @@ import {
   namedNow,
   namesUnder,
   pressesAnswer,
-  sameName,
   sightNaming,
 } from './approve-step.ts'
 import { changedBeforeSend, noteHeld, runThroughPause } from './step-held.ts'
@@ -66,8 +67,6 @@ type Deps = ReturnType<typeof createStepHands> & {
   hold: Pick<SkybergaHold, 'wait'>
   /** Whether the person asked to pay or pointed at the button, and nothing was paid for it yet. */
   mayPay?: () => boolean
-  /** Whether the person's own last request asked for a payment. */
-  askedToPay?: () => boolean
   /** The person said no to a payment. */
   declined?: () => void
   /** A job is over, however it ended. */
@@ -93,7 +92,7 @@ export function createStepWork(deps: Deps) {
   const started = new Set<string>()
   const brake = createBrake()
   let drafts = NO_DRAFTS
-  let picked: string | null = null
+  let picked: WorkStep['selector'] = null
   const names = createNameSteps(
     (grant) => deps.nameField(grant),
     (grant) => deps.here(grant),
@@ -295,15 +294,25 @@ export function createStepWork(deps: Deps) {
         })
 
         if (ending) {
-          const twin = at && (await look())?.named?.(at.role).filter(sameName(at))
-
-          // Nobody can tell which of them has the cursor, and the question would not say it.
-          if (twin && twin.length > 1) return fail('target_changed')
           agreed = -1
           step = ending
           current.steps[index] = ending
           current.report.marks = startingReport(current.id, current.steps).marks
           continue
+        }
+        const chosen = aimsAt(step, at)
+
+        // The question says what the screen shows, and the yes is for that alone.
+        if (chosen && (agreed !== index || step.under !== undefined)) {
+          const sight = await look()
+
+          if (!sight) return fail('screen_unavailable')
+          const aim = sight.aim?.(chosen.role, chosen.label)
+
+          if (!aim || aim === 'many' || (agreed === index && aimKey(aim) !== aimKey(step.aim)))
+            return fail('target_changed')
+          step = { ...step, aim }
+          current.steps[index] = step
         }
         if (step.ends && agreed !== index) {
           const sending = { paused, signal, place: target }
@@ -316,10 +325,13 @@ export function createStepWork(deps: Deps) {
 
             return fail('target_changed')
           }
+          const on =
+            step.ends === 'delete' && !step.selector && picked
+              ? (await look())?.aim?.(picked.role, picked.redactedLabel)
+              : null
           const question = questionOf(step, {
             window: target?.window,
-            picked,
-            asked: deps.askedToPay?.(),
+            picked: on && on !== 'many' ? on.name : null,
           })
 
           if (question.kind === 'pay' && deps.mayPay?.() === false) return fail('locked')
