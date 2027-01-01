@@ -16,7 +16,9 @@ export PATH="$HOME/t/node_modules/.bin:$PATH"
 if ! command -v mongod >/dev/null; then
   curl -fsSL https://fastdl.mongodb.org/osx/mongodb-macos-arm64-8.0.32.tgz -o "$SCRATCH/mongo.tgz"
   tar -xzf "$SCRATCH/mongo.tgz" -C "$SCRATCH"
-  export PATH="$SCRATCH/mongodb-macos-arm64-8.0.32/bin:$PATH"
+  mongo_bin=$(find "$SCRATCH" -type f -name mongod -print -quit)
+  test -x "$mongo_bin"
+  export PATH="$(dirname "$mongo_bin"):$PATH"
 fi
 if ! command -v rustfs >/dev/null; then
   rustbase=https://github.com/rustfs/rustfs/releases/download/1.0.0
