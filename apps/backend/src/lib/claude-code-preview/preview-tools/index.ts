@@ -66,6 +66,7 @@ import { projectDeliverablesToolModule } from '@/mexerica/projects/deliverables/
 import { pluginTools } from '@/mexerica/plugins/tools'
 import { keepPrototype } from '@/mexerica/prototypes/save'
 import { withReactionTools } from '@/mexerica/reactions/tools'
+import { whilePreparing } from '@/mexerica/request-reads/reads'
 import { sessionCheckpointToolModule } from '@/mexerica/session-checkpoint'
 import { excerptTurnAudience } from '@/mexerica/search/conversation-excerpt-audience'
 import { botPackageToolModule } from '@/mexerica/bot-packages/tools'
@@ -304,7 +305,10 @@ export function toolModulesForRuntime(
     : leanToolModules(modules, agentRuntime, berga, undefined, skyberga)
 }
 
-export async function previewToolModules(ctx: PreviewToolContext): Promise<PreviewToolModule[]> {
+export const previewToolModules = (ctx: PreviewToolContext): Promise<PreviewToolModule[]> =>
+  whilePreparing(() => chooseToolModules(ctx))
+
+async function chooseToolModules(ctx: PreviewToolContext): Promise<PreviewToolModule[]> {
   if (ctx.packageRoutine) {
     const { packageRoutineTools } = await import('@/mexerica/bot-packages/routine-tools')
 

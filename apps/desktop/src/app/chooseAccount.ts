@@ -1,5 +1,6 @@
 import { api } from '../api'
 import { t } from '../i18n'
+import { announceSignIn } from '../mexerica/sign-in/otherWindows'
 
 import { requestAddAccount, switchToAccount } from './accounts'
 import { reloadForNextAccount } from './leaveAccount'
@@ -35,7 +36,10 @@ export async function chooseAccount(
     },
   )
 
-  if (outcome === 'switched' && from === 'signIn') reloadHere()
+  if (outcome === 'switched' && from === 'signIn') {
+    announceSignIn()
+    reloadHere()
+  }
 
   return outcome
 }

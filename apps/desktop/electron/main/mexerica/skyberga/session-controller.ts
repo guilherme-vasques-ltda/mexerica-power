@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 1998] -- Keep generation changes, approval, and dispatch in one state machine. */
+/* eslint max-lines: ["error", 2001] -- Keep generation changes, approval, and dispatch in one state machine. */
 import { aimKey } from './aim.ts'
 import { randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
@@ -976,6 +976,7 @@ export class SkybergaSessionController {
       moved,
       draft,
       agreed,
+      held,
       goesOn,
       retried,
       onLocked,
@@ -1019,6 +1020,7 @@ export class SkybergaSessionController {
         ...(moved && { moved }),
         ...(draft && { draft }),
         ...(agreed && { agreed }),
+        ...(held && { held }),
         ...(goesOn && { goesOn }),
         ...(retried && { retried }),
         ...(onLocked && { onLocked }),
@@ -1771,7 +1773,8 @@ export class SkybergaSessionController {
     if (signal.aborted || job.done) return
     if (gate.kind !== 'allowed') return this.failJob(job, gateError(gate))
     let rejection: SkybergaErrorCode | undefined
-    const bound = job.draft ? { ...observed, draft: job.draft } : observed
+    const { draft, held } = job
+    const bound = { ...observed, ...(draft && { draft }), ...(held && { held }) }
     const stopped = () => signal.aborted || job.done || job.dispatched || rejection !== undefined
     const allowed = (checked?: CuaGateResult) => {
       if (stopped()) return false

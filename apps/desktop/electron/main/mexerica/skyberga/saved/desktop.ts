@@ -13,6 +13,7 @@ import { desktopApps } from '../windows-apps.ts'
 import { systemVault } from './desktop-vault.ts'
 import { createSavedHost } from './host.ts'
 import { createSavedStore } from './store.ts'
+import { yoursOnDesktop } from './yours-desktop.ts'
 
 import type { PanelState, createDesktopSession } from '../desktop-session.ts'
 import type { SavedHostDeps } from './host.ts'
@@ -24,6 +25,7 @@ export function startSaved(
   state: PanelState,
   trusted: SavedHostDeps['trusted'],
   steps: SavedHostDeps['steps'],
+  hands: Parameters<typeof yoursOnDesktop>[1] | undefined,
 ) {
   const apps = desktopApps(core.root, () => core.values().userApps.map(({ bundleId }) => bundleId))
   const account = () => {
@@ -58,6 +60,7 @@ export function startSaved(
     },
     barChanged: () => state.barMoved?.(),
     forgetPurchase: core.purchase.forget,
+    ...(hands && { yours: yoursOnDesktop(core, hands) }),
     mayAsk: () => core.takesHelp(core.active()?.conversationId ?? ''),
     ask(text) {
       const place = core.active()
@@ -65,13 +68,13 @@ export function startSaved(
       return place && core.chat.help(place, text)
     },
   })
-  // The person is writing a password in the middle of it: that request has a part only they know.
+  // The person is writing a password in the middle of it: a request keeps a stop there, and no more.
   const offSecure = core.controller.subscribe((snapshot) => {
     if (snapshot.state !== 'paused_human' || snapshot.pauseReason !== 'secureInput') return
-    const status = steps.current()?.status
+    const job = steps.current()
+    const working = job?.status === 'running' || job?.status === 'paused'
 
-    if ('steps' in host.recorder.now() || status === 'running' || status === 'paused')
-      host.recorder.spoil('secret')
+    host.recorder.yours(working ? job.steps.length : null)
   })
 
   return {

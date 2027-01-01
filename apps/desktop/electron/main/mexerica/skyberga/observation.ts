@@ -12,6 +12,8 @@ import type { TabWatch } from './step-tab.ts'
 export type Observation = {
   intent: ActionIntent
   draft?: DraftCheck
+  /** The tab is looked at once more with the control in hand, right before it is pressed. */
+  held?: boolean
   /** Unredacted, local-only identity from the trusted locator. */
   identity: string
   geometryExpiresAt: number

@@ -55,7 +55,9 @@ sealed class ChatRow {
     /** `continues`: the reply was cut, and `prompt` goes on from there instead of asking again (MEP-1781). */
     data class FailedTurn(val rowId: String, val prompt: String, val continues: Boolean = false)
     data class Interruption(val id: String, val reason: String, val message: String, val createdAt: String,
-        val cut: Boolean = false, val continueWith: String? = null)
+        val cut: Boolean = false, val continueWith: String? = null,
+        /** Mexerica: a usage limit cut the reply, and its request already waits in the queue. */
+        val goesOnAlone: Boolean = false)
 
     companion object {
         fun interruption(part: ChatPart): Interruption? {
@@ -65,7 +67,8 @@ sealed class ChatRow {
             val message = raw["message"]?.stringValue ?: return null
             val reason = raw["reason"]?.stringValue?.takeIf { it in setOf("cancelled", "timeout", "error") } ?: "error"
             return Interruption(id, reason, message, raw["createdAt"]?.stringValue.orEmpty(),
-                raw["code"]?.stringValue == "reply_cut", raw["continueWith"]?.stringValue)
+                raw["code"]?.stringValue == "reply_cut", raw["continueWith"]?.stringValue,
+                raw["code"]?.stringValue in setOf("limit_waits", "limit_moved"))
         }
 
         fun failureReport(rowId: String, messages: List<ChatMessage>): String? {
@@ -88,7 +91,7 @@ sealed class ChatRow {
             if (failure.cut) return failure.continueWith?.let { FailedTurn("interrupted.${reply.id}.${failure.id}", it, continues = true) }
             if (asked.role != ChatMessage.Role.User ||
                 asked.metadata?.get("source")?.stringValue in setOf("agent.thread", "agent.resource")) return null
-            if (failure.reason == "cancelled") return null
+            if (failure.reason == "cancelled" || failure.goesOnAlone) return null
             val sender = asked.metadata?.get("sender")?.get("id")?.stringValue
             if (sender != null) { if (sender != userId) return null } else if (foreignChat) return null
             if (asked.parts.any { it !is ChatPart.Text }) return null

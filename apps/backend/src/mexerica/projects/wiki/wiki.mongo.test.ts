@@ -15,6 +15,7 @@ import { PROJECT_WIKI_TEAM_DATA } from '../../team-data/project-wiki-data'
 import { noteTarget } from '../notes'
 import { mongoProjectStore, projects } from '../store'
 
+import { visibleWiki } from './access'
 import { claimDueWiki } from './due'
 import { clearWikiGithubCache } from './github'
 import { projectItems } from './items'
@@ -900,6 +901,42 @@ describe.skipIf(!enabled)('project Wiki in Mongo', () => {
       { ...own, teamId: new ObjectId().toHexString() },
     ])
       expect(await projectWikiContext(outside, project)).toBe('')
+  })
+
+  test('what was written from a note or decision is read by people, never put in a turn', async () => {
+    const project = projectDoc()
+    const note: WikiSource = { kind: 'note', id: 'refund' }
+
+    await entries().insertOne(noteRow(project, 'refund', { kind: 'decision' }))
+    await projectWikis().insertOne(
+      wikiDoc(project._id, {
+        pages: [
+          page({ id: 'home' }),
+          page({ id: 'policy', title: 'Refund policy', about: 'Refunds', sources: [note] }),
+        ],
+        blocks: [
+          block({ id: 'open', page: 'home', text: 'Open part, see [policy](wiki:policy)' }),
+          block({ id: 'decided', page: 'home', text: 'Decided part', sources: [note] }),
+          block({ id: 'rule', page: 'policy', text: 'Refund in 12 days', sources: [note] }),
+        ],
+      }),
+    )
+    const wiki = (await projectWikis().findOne({ _id: project._id }))!
+
+    expect((await visibleWiki(project, ana, wiki)).pages).toHaveLength(2)
+    const own = { userId: ana, teamId: team, sessionId: randomUUID() }
+
+    for (const turn of [
+      own,
+      { ...own, projectBotId: 'bot' },
+      { ...own, avatar: 'x' },
+      { ...own, kind: 'channel' },
+    ]) {
+      const text = await projectWikiContext(turn, project)
+
+      expect(text).toContain('Page home')
+      expect(text).not.toMatch(/refund|decided|policy/iu)
+    }
   })
 
   test('erasing an account removes its own project Wiki and strips its name from team ones', async () => {

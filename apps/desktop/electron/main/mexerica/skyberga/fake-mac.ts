@@ -1,4 +1,4 @@
-/* eslint max-lines: ["error", 539] -- One small Mac, whole, for the tests that cross several apps. */
+/* eslint max-lines: ["error", 556] -- One small Mac, whole, for the tests that cross several apps. */
 // A small Mac made of data, for the tests that cross several apps: a site with a form, a chat and a
 // note. The session, the locks, the resolver and the steps under test are the real ones.
 import { createActionRunner } from './action-runner.ts'
@@ -83,6 +83,8 @@ export type FakeMac = Pick<Parameters<typeof createStepHands>[0], 'knownWindow'>
   sent: string[]
   /** Every action that reached a window. */
   acted: string[]
+  /** The controls that had the tab looked at once more with them in hand. */
+  heldFor: string[]
   readMs: number
   actMs: number
   /** Times spent reading and acting, in milliseconds. */
@@ -162,6 +164,7 @@ export function fakeMac(): FakeMac {
     front: null,
     sent: [],
     acted: [],
+    heldFor: [],
     readMs: 0,
     actMs: 0,
     spent: { read: 0, act: 0 },
@@ -280,7 +283,7 @@ export async function fakeSession(
       return () => true
     },
     describeSensitiveAction: () => 'Type in the window',
-    prepare: async (intent, call, _signal, _expires, _control, draft) => {
+    prepare: async (intent, call, _signal, _expires, _control, draft, _drop, held) => {
       // One window can show another conversation: the click lands on what the last reading saw.
       const [reading, at] = String(call.args.element_token).split(':')
       const window = readings.get(reading!)
@@ -289,6 +292,8 @@ export async function fakeSession(
       if (!window || !control) return null
       const typed = intent.action === 'type_text'
       let silent = false
+
+      if (held) mac.heldFor.push(control.label ?? '')
 
       return {
         child: {} as ChildProcessWithoutNullStreams,
@@ -535,5 +540,17 @@ export async function fakeSession(
     },
   })
 
-  return { owner, controller, surface, snapshot, direct, checkCapture, work, hold, steps, purchase }
+  return {
+    sees: hands.sees,
+    owner,
+    controller,
+    surface,
+    snapshot,
+    direct,
+    checkCapture,
+    work,
+    hold,
+    steps,
+    purchase,
+  }
 }

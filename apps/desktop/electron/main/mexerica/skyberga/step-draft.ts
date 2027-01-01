@@ -35,6 +35,8 @@ export type StepBinding = {
   draft?: DraftCheck
   /** What the person already said yes to. It is good for that, and not for a button that does another thing. */
   agreed?: Agreed
+  /** The button after a password: the tab is looked at once more with the button in hand. */
+  held?: boolean
   /** The work goes on after this step even when its effect was not seen. */
   goesOn?: boolean
   /** Who asked tries again by itself when nothing was sent, and says it when it gives up. */

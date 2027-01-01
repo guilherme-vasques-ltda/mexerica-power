@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 312] -- What one reading of a window tells is kept in one place. */
+/* eslint max-lines: ["error", 315] -- What one reading of a window tells is kept in one place. */
 import { createHash } from 'node:crypto'
 
 import { aimFor } from './aim.ts'
@@ -7,7 +7,7 @@ import { endingOfButton } from './label-ending.ts'
 import { redactAxLabel } from './decision-client.ts'
 import { ordinaryOrigin } from './browser-page.ts'
 import { openNames } from './window-names.ts'
-import { withoutBrowserChanges } from './browser-content.ts'
+import { asksPassword, withoutBrowserChanges } from './browser-content.ts'
 import { showsPage } from './recipient.ts'
 import { FIELDS, singleField } from './single-field.ts'
 import { redactKeepingReceipt } from './receipt-number.ts'
@@ -56,6 +56,8 @@ export type Sight = {
   aim?: (role: string, label: string) => ReturnType<typeof aimFor>
   /** Whether any of its buttons sends. */
   sends?: () => boolean
+  /** The page, or a window with no page, has a password field. Nothing else is said of it. */
+  secure?: boolean
   /** A field of the browser itself, outside the page. */
   own?: (step: WorkStep) => boolean
   /** The content that typing leaves as it is: no fields, and no buttons, which often follow them. */
@@ -240,6 +242,7 @@ export function sightOf(snapshot: AxSnapshot, probe?: MessageProbe): Sight {
 
   return {
     screen: windowView(snapshot),
+    secure: asksPassword(snapshot),
     named: (role) =>
       snapshot.nodes.flatMap((node) =>
         node.role === role && node.enabled !== false ? node.label || node.title || [] : [],

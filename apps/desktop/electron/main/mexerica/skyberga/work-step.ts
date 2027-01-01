@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 327] -- What a step is, and what it does, is read in one place. */
+/* eslint max-lines: ["error", 332] -- What a step is, and what it does, is read in one place. */
 // One step of a longer job, as the Bot writes it: the same fields as a Live `act`, plus whether
 // it sends or deletes for good.
 import { readCall } from '../../skyberga/live/live-tools-schema.ts'
@@ -26,6 +26,9 @@ export type WorkKind = (typeof WORK_KINDS)[number]
 export type WorkMark = { ends: EndingKind | null; what: WorkKind; to: string | null }
 
 type Selector = { role: string; redactedLabel: string }
+/** `at`: that window as it was when the person continued, and the tab of the password. */
+export type Landing = { appPid: number; windowId: number; site?: string; at?: LandsAt }
+type LandsAt = Pick<Place, 'window'> & { tab?: string }
 export type WorkStep = (
   | { direct: LiveDirectStep; selector: null; step: null }
   | { direct: null; selector: Selector; step: LiveStep }
@@ -48,6 +51,8 @@ export type WorkStep = (
   under?: string
   /** The button it reaches, as the question before it says. */
   aim?: Aim | null
+  /** Right after a password: the only place where this press may land. */
+  lands?: Landing
   saveAs?: string
   chooseDesktop?: true
   /** The step as it was asked, when what a Return does was only supposed from what came before. */
