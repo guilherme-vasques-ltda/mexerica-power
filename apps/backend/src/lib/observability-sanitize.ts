@@ -1,5 +1,6 @@
-import { redactSecretsSync } from '@/lib/secrets/scan'
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { maskStorageTickets } from '@/mexerica/bot-storage/ticket-mask'
+import { redactRepeated } from '@/mexerica/redaction/repeated'
 
 export type Primitive = string | number | boolean | null
 
@@ -27,31 +28,13 @@ const ID_KEY = /(?:^|[_-])id$|[a-z]Id$|^path$/
 // the margin lets a token that crosses the cut be seen whole.
 const SCAN_MARGIN = 1_024
 
-// The scan costs more than the rest of a line, and lines repeat methods, versions and error codes.
-const SHORT = 64
-const MAX_CLEAN = 2_000
-/** Short strings scanned already and found to hold no secret. Never one that did. */
-const clean = new Set<string>()
-
-function redacted(value: string): string {
-  if (clean.has(value)) return value
-  const safe = redactSecretsSync(value)
-
-  if (safe === value && value.length <= SHORT) {
-    if (clean.size >= MAX_CLEAN) clean.clear()
-    clean.add(value)
-  }
-
-  return safe
-}
-
 /** Every string in a log line passes here: masked, unless it is an id, then truncated. */
 function sanitizeString(raw: string, field: string | undefined): string {
   const value = maskStorageTickets(raw)
 
   if (field !== undefined && ID_KEY.test(field)) return truncate(value)
 
-  return truncate(redacted(value.slice(0, MAX_STRING_LENGTH + SCAN_MARGIN)))
+  return truncate(redactRepeated(value.slice(0, MAX_STRING_LENGTH + SCAN_MARGIN)))
 }
 
 export function truncate(value: string, max = MAX_STRING_LENGTH): string {

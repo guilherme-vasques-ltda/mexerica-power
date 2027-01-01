@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { AsyncLocalStorage } from 'node:async_hooks'
 
 import type Redis from 'ioredis'
@@ -66,7 +67,7 @@ export function trackRedisOp(client: RedisQueueView) {
   return {
     sent(): void {
       command = safely(() => {
-        if (queued === undefined) return undefined
+        if (queued === undefined) return
         const names = new Set<string>()
 
         for (let i = queued; i < client.commandQueue.length && names.size < MAX_COMMANDS; i += 1) {
