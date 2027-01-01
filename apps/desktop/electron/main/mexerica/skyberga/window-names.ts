@@ -67,9 +67,9 @@ function addressed(snapshot: AxSnapshot, headings: ReadonlySet<string>): string[
 /** The names this window gives to what is open in it. Two answers that do not agree give none. */
 export function openNames(snapshot: AxSnapshot): string[] {
   if (snapshot.bundleId === 'msedge' && snapshot.windowsEditing) {
-    const name = snapshot.windowsHeadings?.recipient
+    const name = plain(snapshot.windowsHeadings?.recipient ?? '')
 
-    return name ? [plain(name)] : []
+    return name ? [name] : []
   }
   const { appName, nodes } = snapshot
   const byIndex = new Map(nodes.map((node) => [node.index, node]))

@@ -416,6 +416,7 @@ static class Windows {
       var address = HeadingAddress(page);
       Uri url;
       if (!Uri.TryCreate(address, UriKind.Absolute, out url) || (url.Scheme != "http" && url.Scheme != "https")) return null;
+      if (page.FindFirst(TreeScope.Descendants, new PropertyCondition(AutomationElement.IsPasswordProperty, true)) != null) return null;
       var runtime = page.GetRuntimeId();
       var title = page.Current.Name;
       if (runtime == null || runtime.Length == 0 || string.IsNullOrWhiteSpace(title) || title.Length > 512) return null;
@@ -436,8 +437,8 @@ static class Windows {
           if (Tools.Now() > until || queue.Count > 250) return null;
           var info = item.Current;
           var role = info.ControlType;
-          if (info.IsOffscreen) continue;
           if (info.IsPassword) return null;
+          if (info.IsOffscreen) continue;
           var frame = info.BoundingRectangle;
           var visible = !frame.IsEmpty && frame.Width > 0 && frame.Height > 0 && frame.IntersectsWith(viewport);
           var aria = item.GetCurrentPropertyValue(ariaRole, true) as string;
