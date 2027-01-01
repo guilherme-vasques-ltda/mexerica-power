@@ -1,7 +1,7 @@
 // Mexerica: what a long conversation keeps when its Agent changes AI, and what a tool test says when
 // it proves nothing, on the installed Desktop. Only the model provider is simulated.
 // On a disposable computer: node scripts/e2e/continuity-installed.ts --app <executable>.
-import { resolve } from 'node:path'
+import { join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 
 import { must } from './binding-access-scenarios.ts'
@@ -12,7 +12,7 @@ import { connect, number, pressMove } from './pi-installed-move-app.ts'
 import { KEY } from './pi-installed-move-checks.ts'
 import { report } from './pi-installed-report.ts'
 import { endStores, startServer } from './pi-installed-server.ts'
-import { stopAll } from './processes.ts'
+import { artifacts, stopAll } from './processes.ts'
 import { agentOn } from './run-pi-common.ts'
 import { openFromSearch } from './ui.ts'
 import { close, profile, until } from './wikis-app-open.ts'
@@ -71,6 +71,11 @@ try {
   const server = await startServer({
     MEXERICA_ENGINE_ENABLED: 'true',
     MEXERICA_ENGINE_PI_MOVE: 'true',
+    // The Drive, with its documents on this server's own disk.
+    MEXERICA_BOT_STORAGE: 'true',
+    MEXERICA_BOT_STORAGE_SHARED: 'true',
+    MEXERICA_BOT_STORAGE_DIR: join(artifacts, 'storage', 'drive'),
+    MEXERICA_DRIVE_SERVER_DISK: 'true',
   })
   const ai = await startMoveAi(['first', 'second'])
   const { stack, as } = server
@@ -95,6 +100,8 @@ try {
   await reload(page)
   await check('a tool test with no clear answer stays "not verified", 10 times', async () => {
     await openFromSearch(page, 'Settings')
+    // Settings opens on the simple list, which leaves this page out.
+    await page.getByText('Complete', { exact: true }).click()
     await page
       .getByText('Connect your AI', { exact: true })
       .filter({ visible: true })
@@ -185,12 +192,16 @@ try {
   await say(page, agent, GOAL)
   await say(page, agent, 'save the first file', [document('Older file')])
   await say(page, agent, 'save the second file', [document('Newer file')])
-  for (let i = 0; i < 37; i++) await say(page, agent, 'keep going', [], true)
-  const saved = ((await agent.read()).messages as Json[])
-    .flatMap((m) => m.parts as Json[])
-    .filter((p) => String(p.type).includes('bot_documents_create'))
+  const stored = async () =>
+    ((await agent.read()).messages as Json[])
+      .flatMap((m) => m.parts as Json[])
+      .filter((p) => String(p.type).includes('bot_documents_create'))
 
-  note(`stored tool parts: ${JSON.stringify(saved).slice(0, 2500)}`)
+  note(`stored tool parts: ${JSON.stringify(await stored()).slice(0, 2500)}`)
+  must((await stored()).length === 2, 'two files saved before the long part')
+  for (let i = 0; i < 37; i++) await say(page, agent, 'keep going', [], true)
+  const saved = await stored()
+
   const ids = [...JSON.stringify(saved).matchAll(/"id\\?":\\?"([0-9a-f-]{36})/gu)].map((m) => m[1]!)
   const newest = ids.at(-1)
 
