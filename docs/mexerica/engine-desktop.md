@@ -158,6 +158,24 @@ conversationId, turnId, model, selections}` with `{id, version, range}` for
   `unknown` means the service did not verify reading the entire source, even
   when it was sent whole. Do not show missing evidence as a successful read.
 
+### The same files in Pi
+
+`apps/runtime/image/mexerica/pi-files.mjs` is a Pi extension, the same on Desktop, server and cloud.
+The file is the copy the attachment job placed for the turn, so unlike the path above it passed
+through the conversation's file storage. Pi knows only text and images: the extension asks through
+the approval card (`send_attachments`, which Full Access never answers), then adds the file to the
+request in `before_provider_request`. Pi's session keeps only the path. The file goes with every
+request of the turn, as the model asks again after each tool, and with none of the next one.
+
+|                             | Embedded                                                | Pi                                                                    |
+| --------------------------- | ------------------------------------------------------- | --------------------------------------------------------------------- |
+| OpenAI key, `gpt-6.3-astra` | PDF, WAV clip, video frames                             | PDF, whole WAV, video frames                                          |
+| Anthropic key               | PDF after a paid test with a sample                     | PDF; a refusal turns the next message to its text                     |
+| Google key                  | PDF, short video, with the declared billing and country | the same, only with `MEXERICA_GOOGLE_FILES=1`, which nothing sets yet |
+| Any other model             | nothing sent                                            | PDF text; video frames if it reads images; a notice                   |
+| Citations                   | checked and shown apart                                 | in the answer's text                                                  |
+| Video frames                | decoded by the app                                      | need `ffmpeg` on the computer                                         |
+
 Official references: [PDF input](https://developers.openai.com/api/docs/guides/file-inputs),
 [audio understanding](https://developers.openai.com/api/docs/guides/audio-understanding),
 and [data retention](https://developers.openai.com/api/docs/guides/your-data).

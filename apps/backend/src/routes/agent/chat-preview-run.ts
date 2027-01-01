@@ -28,6 +28,7 @@ import { turnInputMessages } from './turn-start-frame'
 import type { AgentChatBody, AgentRun } from './types'
 import type { ConversationTriggerRunKind } from '@/lib/agent/conversation-trigger-run'
 import type { AgentSessionOrigin } from '@/lib/agent/message-origin'
+import type { LostPrompt } from '@/lib/agent/lost-prompt'
 import type { PendingUserMessage } from '@/lib/agent/pending-messages'
 import type { PreviewDecision, PreviewWait } from '@/lib/claude-code-preview/decision-waiter'
 import type { TurnUsageReport } from '@/lib/claude-code-preview/preview-agent-update'
@@ -113,6 +114,8 @@ export type PreviewChatTurnArgs = {
   direct?: boolean
   onComputerWaitAccepted?: () => Promise<void>
   onRunHandoff?: (next: AgentRun) => void
+  /** The connection dropped with the turn left to the runtime. */
+  onPromptLost?: (prompt: LostPrompt) => void
   /** The usage the runtime reported for this turn, for per-turn accounting. */
   onTurnUsage?: (report: TurnUsageReport) => void
 }

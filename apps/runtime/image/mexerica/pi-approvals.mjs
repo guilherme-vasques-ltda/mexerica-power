@@ -8,6 +8,8 @@ import { homedir } from 'node:os'
 import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { windowsBash } from './windows-bash.mjs'
+
 export const PI_APPROVALS = fileURLToPath(import.meta.url)
 
 const QUESTION = 'mexerica-approval'
@@ -54,11 +56,23 @@ function inside(path, folder) {
 
 const secret = (path) => /^\.env(\.|$)/u.test(basename(path)) && !path.endsWith('.env.example')
 
+/** Whether the path is in a skill Mexerica gave this conversation, which its home may only link to. */
+function inSkill(path) {
+  const file = resolve(String(path ?? ''))
+  return [
+    join(homedir(), '.agents', 'skills'),
+    join(homedir(), 'personal-skills', '.claude', 'skills'),
+  ].some((skills) => {
+    const [name] = relative(skills, file).split(/[\\/]/u)
+    return name && name !== '..' && !isAbsolute(name) && inside(realPath(file), join(skills, name))
+  })
+}
+
 /** Whether the person is asked before this call. A tool this does not know asks. */
 export function piAsks(tool, input, cwd) {
   if (READS.has(tool)) {
     const path = target(input?.path, cwd)
-    return !inside(path, cwd) || secret(path)
+    return !(inside(path, cwd) || inSkill(input?.path)) || secret(path)
   }
   const own = /^mcp__nuphos-tools__(.+)$/u.exec(piToolName(tool))?.[1]
   return !own || !ALLOWED.has(own)
@@ -91,11 +105,14 @@ export default function approvals(pi) {
     if (!piAsks(event.toolName, event.input, ctx.cwd)) return undefined
     const call = { id: event.toolCallId, tool: event.toolName, input: event.input }
     const allowed = await ctx.ui.confirm(QUESTION, JSON.stringify(call), { signal: ctx.signal })
-    return allowed
-      ? undefined
-      : {
-          block: true,
-          reason: 'The person did not approve this action. Do not try it another way.',
-        }
+    if (!allowed)
+      return {
+        block: true,
+        reason: 'The person did not approve this action. Do not try it another way.',
+      }
+    if (event.toolName !== 'bash') return undefined
+    const say = (text) => ctx.ui.notify(`${text}\n\n`, 'info')
+    const reason = await windowsBash({ say, signal: ctx.signal })
+    return reason ? { block: true, reason } : undefined
   })
 }

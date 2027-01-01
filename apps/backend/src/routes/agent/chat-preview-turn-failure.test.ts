@@ -263,6 +263,40 @@ test('an admitted local turn stores and streams one uncertain result without res
   expect(run.frames.join('')).not.toContain('turn-interrupted')
 })
 
+test('a send to a computer that nothing accepted can be asked about later, and only a send', async () => {
+  const { buildPendingUserMessage } = await import('@/lib/agent/pending-messages')
+
+  cause = new OpenAbConnectionLostError(offline, false, 'process-1')
+  const send = async (id: string, extra: object) => {
+    const lost: unknown[] = []
+    const run = createAgentRun('user-failure', 'session-failure', id)
+    const args = turnArgs(run)
+    const outcome = await runClaudeCodePreviewChatTurn({
+      ...args,
+      endpoint: { ...args.endpoint, local: { userId: 'device-owner', deviceId: 'mac' } },
+      direct: true,
+      onPromptLost: (prompt) => lost.push(prompt),
+      ...extra,
+    }).catch((error: Error) => error.message)
+
+    return { outcome, lost }
+  }
+  const queued = buildPendingUserMessage({
+    renderedText: 'fix it',
+    source: 'app',
+    actorUserId: 'user-failure',
+  })
+
+  expect(await send('run-unanswered', { queued })).toEqual({
+    outcome: 'local-connection-lost',
+    lost: [expect.objectContaining({ sentTo: 'process-1' })],
+  })
+  expect((await send('run-unanswered-routine', {})).outcome).toContain(offline)
+  // An older engine cannot say whether it arrived.
+  cause = new OpenAbConnectionLostError(offline)
+  expect((await send('run-unanswered-older', { queued })).outcome).toContain(offline)
+})
+
 test('a persisted client ID cannot hide the local disconnect notice on SSE reconnect', async () => {
   cause = new OpenAbConnectionLostError(offline, true)
   const run = createAgentRun('user-failure', 'session-failure', 'client-stream')
