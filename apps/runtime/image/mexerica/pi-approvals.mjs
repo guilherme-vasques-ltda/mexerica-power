@@ -54,11 +54,23 @@ function inside(path, folder) {
 
 const secret = (path) => /^\.env(\.|$)/u.test(basename(path)) && !path.endsWith('.env.example')
 
+/** Whether the path is in a skill Mexerica gave this conversation, which its home may only link to. */
+function inSkill(path) {
+  const file = resolve(String(path ?? ''))
+  return [
+    join(homedir(), '.agents', 'skills'),
+    join(homedir(), 'personal-skills', '.claude', 'skills'),
+  ].some((skills) => {
+    const [name] = relative(skills, file).split(/[\\/]/u)
+    return name && name !== '..' && !isAbsolute(name) && inside(realPath(file), join(skills, name))
+  })
+}
+
 /** Whether the person is asked before this call. A tool this does not know asks. */
 export function piAsks(tool, input, cwd) {
   if (READS.has(tool)) {
     const path = target(input?.path, cwd)
-    return !inside(path, cwd) || secret(path)
+    return !(inside(path, cwd) || inSkill(input?.path)) || secret(path)
   }
   const own = /^mcp__nuphos-tools__(.+)$/u.exec(piToolName(tool))?.[1]
   return !own || !ALLOWED.has(own)
