@@ -5,6 +5,7 @@ import {
   MAX_SAVED_STEPS,
   isSavedStep,
 } from '../../../../../shared/mexerica/skyberga-saved/types.ts'
+import { asApproval } from '../approve-step.ts'
 import { endingOfLabel } from '../label-ending.ts'
 import { questionOf } from '../step-activity.ts'
 import { goesOut, readWorkSteps } from '../work-step.ts'
@@ -29,7 +30,7 @@ export const engineSteps = (steps: readonly SavedStep[]) =>
           ? { ...step, action: 'keys' in step ? 'keys' : 'click', ends: 'send' }
           : step,
       ),
-  )
+  )?.map(asApproval) ?? null
 
 /** It sends what its own button says it does, and neither pays nor deletes. */
 function onlySends(step: WorkStep) {
@@ -58,7 +59,9 @@ export function unsavable(steps: readonly SavedStep[]): Problem | null {
 
   if (!read) return { why: 'other' }
   const ends = read.findIndex((step, at) =>
-    steps[places[at]!]!.action === 'send' ? !onlySends(step) : goesOut(step),
+    steps[places[at]!]!.action === 'send'
+      ? !onlySends(step)
+      : step.ends !== 'approve' && goesOut(step),
   )
 
   return ends >= 0 ? { why: 'ends', at: places[ends] } : null
@@ -103,7 +106,7 @@ export function savedStepOf(work: WorkStep): SavedStep | Unsavable {
   if (work.saveAs || work.chooseDesktop || work.name || work.keepsGoing) return 'other'
   const { ends, what, to, until_stopped, ...said } = work.said
 
-  if (work.ends) return savedSend(work)
+  if (work.ends && work.ends !== 'approve') return savedSend(work)
   const action = typeof said.action === 'string' ? said.action : 'click'
 
   if (action === 'open_app' || action === 'switch_app')

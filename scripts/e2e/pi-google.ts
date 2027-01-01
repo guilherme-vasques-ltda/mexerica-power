@@ -10,6 +10,7 @@ import {
   saveGoogleAccess,
 } from '../../apps/runtime/image/mexerica/pi-connections.mjs'
 
+import { dispatched } from './mexerica-ai-steps.ts'
 import { artifacts, freePorts } from './processes.ts'
 import { DESKTOP_DIR } from './second-computer.ts'
 
@@ -59,12 +60,14 @@ export function fetchThenSay(body: string) {
 
   if (!before || !channelId || fetched) return { text: 'READ' }
 
-  return {
-    functionCall: {
-      name: 'mcp__nuphos_tools__channel_read',
-      args: { label: 'Get the file', channelId, before: Number(before), limit: 1 },
-    },
-  }
+  const { tool: name, args } = dispatched('channel_read', {
+    label: 'Get the file',
+    channelId,
+    before: Number(before),
+    limit: 1,
+  })
+
+  return { functionCall: { name, args } }
 }
 
 /** The built runtime, whose Pi reaches `google` at Google's address and nobody else. */

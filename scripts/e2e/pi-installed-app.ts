@@ -7,7 +7,7 @@ import { dirname, join, resolve } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 
 import { must } from './binding-access-scenarios.ts'
-import { steps } from './mexerica-ai-steps.ts'
+import { dispatched, steps } from './mexerica-ai-steps.ts'
 import { artifacts, signInCode } from './processes.ts'
 import { turnRequests } from './run-pi-common.ts'
 import { close, openApp, until } from './wikis-app-open.ts'
@@ -160,10 +160,8 @@ export async function drop(page: Page, file: string) {
 }
 
 /** The Agent answers in its channel, as its instructions tell it to. */
-export const post = (text: string): Step => ({
-  tool: 'mcp__nuphos_tools__channel_post',
-  args: { label: 'Reply', channelId: '{{channelId ([0-9a-f-]+)}}', text },
-})
+export const post = (text: string): Step =>
+  dispatched('channel_post', { label: 'Reply', channelId: '{{channelId ([0-9a-f-]+)}}', text })
 
 /** One message typed in the app, with every card it draws answered on screen. */
 export async function turn(

@@ -1,4 +1,4 @@
-// OpenCode and Codex send the full schema of every MCP tool on each model call, some 27k
+// OpenCode, Codex and Pi send the full schema of every MCP tool on each model call, some 45k
 // tokens for the `nuphos-tools` surface alone. They get the tools most turns use declared as
 // they are, and the rest behind the dispatcher Antigravity already uses: their names stay in
 // its enum, so every tool can still be found and run.
@@ -9,12 +9,13 @@ import { logEvent } from '@/lib/observability'
 import { BERGA_ALWAYS_LOADED, alwaysLoaded } from '@/mexerica/berga/always-loaded'
 import { leaderTools } from '@/mexerica/berga/tools'
 import { noWikiHere, wikiGone } from '@/mexerica/drive/tool-copy'
+import { misfit } from '@/mexerica/dispatched-tool/arguments'
 import { CHECK_ITEMS_TOOL } from '@/mexerica/item-jobs/tool-name'
 import { NO_NEWS_TOOL } from '@/mexerica/news-only/tool-name'
 
 import type { PreviewToolModule } from '@/lib/claude-code-preview/preview-tool-context'
 
-export const LEAN_TOOLS_RUNTIMES: ReadonlySet<string> = new Set(['opencode', 'codex'])
+export const LEAN_TOOLS_RUNTIMES: ReadonlySet<string> = new Set(['opencode', 'codex', 'pi'])
 
 /** Codex is lean only while MEXERICA_LEAN_TOOLS_CODEX is on; off, it declares every tool. */
 export function isLeanRuntime(agentRuntime?: string) {
@@ -45,8 +46,9 @@ export const EAGER_TOOLS: ReadonlySet<string> = new Set([
 const DESCRIPTION =
   "Runs this conversation's tools that are not declared on their own. The `tool` enum lists " +
   "all of them. Pass `tool` alone to read that tool's description and input schema, then call " +
-  'again with the same `tool` and its `arguments` to run it. When the instructions name a tool ' +
-  'you do not see declared, it is reached through here.'
+  'again with the same `tool` and its `arguments` to run it. Never guess arguments: read the ' +
+  "tool's schema before its first run. When the instructions name a tool you do not see " +
+  'declared, it is reached through here.'
 
 const nameOf = (definition: unknown) => (definition as { name?: unknown }).name
 const SCREEN_TOOLS = new Set([
@@ -85,11 +87,14 @@ function bergaUpFront(module: PreviewToolModule): PreviewToolModule {
 }
 
 /** What a dispatched call did, by tool name only: never its arguments or who made it. */
-function observed(dispatcher: PreviewToolModule, agentRuntime: string): PreviewToolModule {
-  const [definition] = dispatcher.definitions as [{ inputSchema: unknown }]
-  const listed = new Set(
-    (definition.inputSchema as { properties: { tool: { enum: string[] } } }).properties.tool.enum,
+function observed(deferred: PreviewToolModule[], agentRuntime: string): PreviewToolModule {
+  const dispatcher = dispatcherModule(deferred)
+  const byName = new Map(
+    deferred
+      .flatMap((module) => [...module.definitions] as { name: string; inputSchema?: unknown }[])
+      .map((entry) => [entry.name, entry]),
   )
+  const listed = new Set(byName.keys())
 
   return {
     ...dispatcher,
@@ -110,7 +115,11 @@ function observed(dispatcher: PreviewToolModule, agentRuntime: string): PreviewT
             })
             const gone = tool ? undefined : (wikiGone(args.tool) ?? noWikiHere(args.query, listed))
 
-            return gone ? toolError(gone) : handler(args)
+            if (gone) return toolError(gone)
+            const wrong =
+              step === 'run' && tool ? misfit(byName.get(tool)!, args.arguments) : undefined
+
+            return wrong ? toolError(wrong) : handler(args)
           },
         ]),
       ),
@@ -136,10 +145,7 @@ export function leanToolModules(
   const deferred = modules.map((module) => only(module, (name) => !eager.has(String(name))))
 
   if (deferred.every((module) => module.definitions.length === 0)) return modules
-  const dispatcher = observed(
-    dispatcherModule(deferred),
-    agentRuntime ?? (screen ? 'skyberga' : 'berga'),
-  )
+  const dispatcher = observed(deferred, agentRuntime ?? (screen ? 'skyberga' : 'berga'))
   const [definition] = dispatcher.definitions as [Record<string, unknown>]
   const lean = { ...definition, description: DESCRIPTION, _meta: { 'mexerica/epoch': epoch } }
 

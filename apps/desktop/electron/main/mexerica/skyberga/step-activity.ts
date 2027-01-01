@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { directLine } from '../../skyberga/live/live-step-copy.ts'
 import { isBarDestination } from '../../../../../../packages/skyberga/src/bar.ts'
+import { shownName } from './approve-step.ts'
 import { paysNow } from './pay-labels.ts'
 import type { LiveStepLine } from '../../skyberga/live/live-step-copy.ts'
 import type { HoldFor } from './hold.ts'
@@ -26,6 +27,7 @@ export function questionOf(step: WorkStep, { window, picked }: Around = {}): Hol
   const label = selector?.redactedLabel ?? ''
   const told = named(said.to as string | undefined)
 
+  if (ends === 'approve') return { kind: 'approve', what, to: shownName(step) || null }
   if (ends === 'delete') {
     // In Finder it deletes what is selected, whatever the Bot says that is.
     const sure = !!selector || window?.bundleId !== 'com.apple.finder'

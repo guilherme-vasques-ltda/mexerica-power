@@ -3,7 +3,8 @@
 // asks for, with no Bot in between. Only the volume, which no window has, is changed here.
 import { randomUUID } from 'node:crypto'
 
-import { norm } from '../named-alike.ts'
+import { asksToApprove } from '../../../../../shared/mexerica/skyberga-saved/approves.ts'
+import { bareName, counts } from '../approve-step.ts'
 
 import { mayHelp } from './help.ts'
 import { engineSteps, forEngine } from './savable.ts'
@@ -78,19 +79,20 @@ type Deps = {
   shownMs?: number
 }
 
-const COUNT = /[([（［]\p{Nd}{1,6}\+?[)\]）］]$/u
-/** What only leads somewhere. In a file the number is part of its name, and "Approve (3)" says how many. */
+/** What only leads somewhere. In a file the number is part of its name, and "Approve (3)" says how many, which its question shows. */
 const COUNTED = /^AX(?:Link|RadioButton|Tab|StaticText)$/u
-
-const bare = (label: string) => norm(label.trimEnd().replace(COUNT, ''))
 
 /** "Inbox (3)" as the only "Inbox" with another count on this screen, by its whole name. */
 function recounted(step: SavedStep, screen: WorkReport['screen'] | undefined): SavedStep | null {
-  if (step.action !== 'click' || !COUNTED.test(step.role) || !COUNT.test(step.label.trimEnd()))
+  if (
+    step.action !== 'click' ||
+    !counts(step.label) ||
+    !(COUNTED.test(step.role) || asksToApprove(step))
+  )
     return null
-  const name = bare(step.label)
+  const name = bareName(step.label)
   const same = screen?.controls.filter(
-    ({ role, label }) => role === step.role && bare(label) === name,
+    ({ role, label }) => role === step.role && bareName(label) === name,
   )
 
   return name && same?.length === 1 && !screen?.more ? { ...step, label: same[0]!.label } : null

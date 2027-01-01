@@ -36,7 +36,7 @@ const STOPPED: Record<StopReason, SkyKey> = {
   mode: 'Switch to Act mode to do this step.',
   person: 'I stopped because you were using the computer.',
   unsure: 'I do not know if this worked. Check it on the screen.',
-  refused: 'You said not to send this.',
+  refused: 'You said no, so I did not do it.',
   failed: 'This step did not work.',
 }
 
