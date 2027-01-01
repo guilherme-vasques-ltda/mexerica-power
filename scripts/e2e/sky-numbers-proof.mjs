@@ -190,165 +190,30 @@ try {
   say(`panel targets ${targets.length}, page ${Boolean(hud)}`)
   const pressed = async () => [...hits]
 
-  // 18 choices in Safari, 6 in Chrome, 6 in the Calculator.
-  sh('open', ['-a', 'Safari', address('/grid')])
-  await sleep(6000)
-  await front('Safari')
-  const first = await show()
-  result.safety.push({ case: 'first numbers', ms: first.ms, count: first.badges.length, bar: first.bar })
-  const second = await show()
-  result.safety.push({ case: 'asked again', ms: second.ms, count: second.badges.length, bar: second.bar })
-  await barShot('numbers')
-  shot('safari-numbers')
-  await type(panel, 'próximos')
-  await sleep(900)
-  await barShot('next')
-  shot('safari-next')
-  await type(panel, 'clique no 99')
-  await sleep(700)
-  result.safety.push({ case: 'number that is not there', bar: await words(), hits: [...hits] })
-  await barShot('missing')
-  key(53)
-  await sleep(700)
-  result.safety.push({ case: 'Esc once', gone: drawn().at(-1)?.numbers.length === 0, first: first.ms })
-  await show()
-  await hide()
-  result.safety.push({ case: 'esconda os números', gone: drawn().at(-1)?.numbers.length === 0 })
-  save()
-  for (const [at, item] of [1, 2, 3, 5, 7, 9, 12, 14, 16, 18, 21, 23, 27, 30, 33, 35, 38, 40].entries())
-    await choose('Safari', `Item ${item}`, SAID[at % 4], pressed)
-
-  sh('open', ['-na', 'Google Chrome', '--args', '--no-first-run', '--no-default-browser-check', address('/small')])
-  await sleep(7000)
-  await front('Google Chrome')
-  const warm = await show()
-  shot('chrome-numbers')
-  result.safety.push({ case: 'first reading of Chrome', ms: warm.ms })
-  await hide()
-  for (const [at, item] of [1, 2, 4, 5, 7, 8].entries())
-    await choose('Google Chrome', `Item ${item}`, SAID[at % 4], pressed)
-
-  sh('open', ['-a', 'Calculator'])
-  await sleep(3000)
-  await front('Calculator')
-  shot('calculator')
-  for (const [at, digit] of ['7', '3', '9', '1', '4', '6'].entries()) {
-    await front('Calculator')
-    key(53)
-    await sleep(300)
-    await choose('Calculator', digit, SAID[at % 4], async () => {
-      sh('osascript', ['-e', 'tell application "System Events" to keystroke "c" using command down'])
-      await sleep(400)
-      const value = sh('pbpaste')
-
-      sh('/bin/bash', ['-c', 'printf "" | pbcopy'])
-
-      return value ? [value] : []
-    })
-  }
-
-  // The list moves right before the number is said: never the click of another row.
-  sh('open', ['-a', 'Safari', address('/rows')])
-  await sleep(4000)
-  await front('Safari')
-  for (let round = 0; round < 6; round++) {
-    shift = round
-    await sleep(900)
-    const shown = await show()
-    const items = controls('Safari').items
-    const abrir = shown.badges.filter((one) => under(one, items)?.name === 'Abrir')
-    const badge = abrir[2]
-    if (!badge) {
-      result.safety.push({ case: 'moved list', problem: 'no number', bar: shown.bar })
-      continue
-    }
-    const meant = `Abrir ${['Ana', 'Bruno', 'Carla', 'Diego', 'Elisa', 'Fabio', 'Gabi', 'Heitor', 'Ines', 'Joao', 'Lia', 'Marina'][round + 2]}`
-    hits.length = 0
-    shift = round + 1
-    await sleep([40, 90, 160, 300, 700, 1600][round])
-    await type(panel, `clique no ${badge.text}`)
-    await sleep(3000)
-    const moved = { case: 'moved list', wait: [40, 90, 160, 300, 700, 1600][round], meant, hits: [...hits], bar: await words() }
-    result.safety.push(moved)
-    say(JSON.stringify(moved))
-    await hide()
-    save()
-  }
-
-  // A card changes owner, before the number is said and while the question is up.
-  shift = 0
-  sh('open', ['-a', 'Safari', address('/cards')])
-  await sleep(4000)
-  await front('Safari')
-  for (const moment of ['before', 'asking']) {
-    shift = 0
-    await sleep(900)
-    const shown = await show()
-    const items = controls('Safari').items
-    const badge = shown.badges.filter((one) => under(one, items)?.name === 'Apagar')[0]
-    const record = { case: `card swapped ${moment}`, number: badge?.text }
-    hits.length = 0
-    if (badge) {
-      if (moment === 'before') {
-        shift = 1
-        await sleep(1000)
-      }
-      await type(panel, `clique no ${badge.text}`)
-      await sleep(2000)
-      record.question = await words()
-      if (moment === 'asking') {
-        shift = 1
-        await sleep(1500)
-      }
-      await type(panel, 'sim')
-      await sleep(3000)
-      record.hits = [...hits]
-    }
-    result.safety.push(record)
-    say(JSON.stringify(record))
-    await hide()
-    save()
-  }
-
-  // Send, delete and pay ask first.
-  sh('open', ['-a', 'Safari', address('/money')])
-  await sleep(4000)
-  await front('Safari')
-  for (const name of ['Enviar', 'Apagar', 'Pagar R$ 48,00'])
-    for (const answer of ['não', 'sim']) {
-      await front('Safari')
-      const found = await find('Safari', name)
-      const record = { case: `asks: ${name}, ${answer}`, number: found.badge?.text }
-      hits.length = 0
-      if (found.badge) {
-        await type(panel, `clique no ${found.badge.text}`)
-        await sleep(2500)
-        record.question = await words()
-        record.beforeAnswer = [...hits]
-        await barShot(`ask-${name.split(' ')[0]}`)
-        shot(`ask-${name.split(' ')[0]}`)
-        await type(panel, answer)
-        await sleep(2500)
-        record.after = [...hits]
-      }
-      result.safety.push(record)
-      say(JSON.stringify(record))
-      save()
-    }
-
-  // The approved screens, in both themes, with the bar closed as they show it.
-  const dark = (on) =>
-    sh('osascript', ['-e', `tell application "System Events" to tell appearance preferences to set dark mode to ${on}`])
-  const button = (name) => hud.getByRole('button', { name, exact: true })
+  // Urdu, right to left: the bar and the numbers.
   const both = async (name) => {
     await barShot(name)
     shot(name)
   }
-  const numberOf = async (label) => {
-    const badges = drawn().at(-1)?.numbers ?? []
-    const items = controls('Google Chrome').items
-    return badges.find((one) => under(one, items)?.name === label)?.text
+  const look = async (name) => {
+    const seen = await hud.evaluate(() => ({
+      lang: document.documentElement.lang,
+      dir: document.documentElement.dir,
+      saved: localStorage.getItem('nuphos.locale'),
+      bar: document.querySelector('[data-skyberga-bar]')?.getAttribute('data-skyberga-bar'),
+      text: document.querySelector('[data-skyberga-bar]')?.innerText,
+    }))
+    result.safety.push({ case: name, ...seen })
+    say(JSON.stringify({ case: name, ...seen }))
+    await both(name)
+    save()
   }
+  const wake = () =>
+    hud.evaluate(() => {
+      const bar = document.querySelector('[data-skyberga-bar]')
+      bar?.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }))
+      bar?.querySelector('button[aria-expanded=false]')?.click()
+    })
   const write = async (text) => {
     await hud.locator('[data-numbers-input]').fill(text)
     await hud.locator('[data-numbers-input]').press('Enter')
@@ -359,153 +224,37 @@ try {
     sh('open', ['-na', 'Google Chrome', '--args', '--user-data-dir=/tmp/app-chrome', '--no-first-run', '--no-default-browser-check', '--window-size=760,460', '--window-position=130,280', `--app=${address(path)}`])
     await sleep(6000)
   }
-  sh('pkill', ['-x', 'Google Chrome'])
-  sh('pkill', ['-x', 'Safari'])
-  sh('pkill', ['-x', 'Calculator'])
+  for (const page of [app.page, hud]) {
+    await page.addInitScript(() => {
+      localStorage.setItem('nuphos.locale', 'ur')
+      Object.defineProperty(navigator, 'languages', { get: () => ['ur'] })
+    })
+    await page.reload()
+  }
+  await sleep(8000)
   for (const theme of ['light', 'dark']) {
-    const record = { case: `screens ${theme}` }
-    try {
-      dark(theme === 'dark')
-      await hud.emulateMedia({ colorScheme: theme })
-      await button('Esconder números Esc').click({ timeout: 1500 }).catch(() => {})
-      await chrome('/pedidos')
-      await button('Mostrar menos').click({ timeout: 4000 }).catch(() => {})
-      await button('Entendi').click({ timeout: 1500 }).catch(() => {})
-      await sleep(500)
-      await both(`s-${theme}-1-idle`)
-      await button('Mostrar números').click({ timeout: 4000 })
-      await sleep(3500)
-      record.count = drawn().at(-1)?.numbers.length
-      await both(`s-${theme}-2-numbers`)
-      await write('40')
-      await sleep(900)
-      await both(`s-${theme}-7-missing`)
-      record.abrir = await numberOf('Abrir')
-      if (record.abrir) {
-        await write(`clique no ${record.abrir}`)
-        await sleep(3000)
-        await both(`s-${theme}-3-clicked`)
-      }
-      await button('Esconder números Esc').click({ timeout: 1500 }).catch(() => {})
-      for (const [path, label, key] of [['/mail', 'Enviar', '6-send'], ['/stay', 'Pagar R$ 480,00', '6-pay']]) {
-        await chrome(path)
-        await button('Mostrar números').click({ timeout: 4000 })
-        await sleep(3500)
-        const n = await numberOf(label)
-        record[label] = n ?? controls('Google Chrome').items.map((one) => one.name).join('|')
-        if (!n) continue
-        await write(`clique no ${n}`)
-        await sleep(2500)
-        await both(`s-${theme}-${key}`)
-        await hud.locator('[data-bar-cancel]').click({ timeout: 4000 })
-        await sleep(1500)
-        await button('Encerrar sessão').isVisible().catch(() => {})
-        await sleep(1500)
-      }
-    } catch (error) {
-      record.problem = String(error).slice(0, 400)
-      await both(`s-${theme}-problem`)
-    }
-    result.safety.push(record)
-    say(JSON.stringify(record))
-    save()
-  }
-  dark(false)
-  await hud.emulateMedia({ colorScheme: 'light' })
-  // A lone delete: with a name above it, and with nothing to name.
-  for (const path of ['/lone', '/bare']) {
-    const record = { case: `lone delete ${path}` }
-    try {
-      await button('Esconder números Esc').click({ timeout: 1500 }).catch(() => {})
-      await chrome(path)
-      await button('Mostrar números').click({ timeout: 4000 })
-      await sleep(3500)
-      record.number = await numberOf('Apagar')
-      await write(`clique no ${record.number ?? 1}`)
-      await sleep(2500)
-      record.question = await words()
-      await both(`s-lone${path.slice(1)}`)
-      await hud.locator('[data-bar-cancel]').click({ timeout: 4000 })
-      await sleep(1500)
-    } catch (error) {
-      record.problem = String(error).slice(0, 300)
-    }
-    result.safety.push(record)
-    say(JSON.stringify(record))
-    save()
-  }
-  // Urdu, right to left: the bar and the numbers.
-  try {
-    for (const page of [app.page, hud]) await page.evaluate(() => localStorage.setItem('nuphos.locale', 'ur'))
-    await app.page.reload()
-    await hud.reload()
-    await sleep(4000)
+    await hud.emulateMedia({ colorScheme: theme })
     await chrome('/pedidos')
-    const ur = { case: 'urdu', dir: await hud.evaluate(() => document.documentElement.dir) }
-    await both('s-ur-1-idle')
+    await wake()
+    await sleep(800)
+    await look(`s-ur-${theme}-1-idle`)
     await hud.locator('[data-bar-numbers]').click({ timeout: 5000 })
     await sleep(3500)
-    await both('s-ur-2-numbers')
+    await look(`s-ur-${theme}-2-numbers`)
     await write('40')
     await sleep(900)
-    await both('s-ur-7-missing')
+    await look(`s-ur-${theme}-7-missing`)
     await chrome('/lone')
+    await wake()
+    await hud.locator('[data-bar-numbers]').click({ timeout: 1500 }).catch(() => {})
+    await sleep(3000)
+    await write('1')
     await sleep(2500)
-    await write('clique no 1')
-    await sleep(2500)
-    await both('s-ur-6-delete')
+    await look(`s-ur-${theme}-6-delete`)
     await hud.locator('[data-bar-cancel]').click({ timeout: 4000 })
-    await sleep(1500)
-    result.safety.push(ur)
-    say(JSON.stringify(ur))
-  } catch (error) {
-    result.safety.push({ case: 'urdu', problem: String(error).slice(0, 300) })
-    await both('s-ur-problem')
-  }
-  save()
-  for (const page of [app.page, hud]) await page.evaluate(() => localStorage.setItem('nuphos.locale', 'pt-BR'))
-  await app.page.reload()
-  await hud.reload()
-  await sleep(4000)
-  sh('pkill', ['-f', 'user-data-dir=/tmp/app-chrome'])
-
-  // What the app itself numbers in eight common apps, and how long it takes.
-  const folder = join(process.env.HOME, 'Desktop', 'Contratos')
-  mkdirSync(folder, { recursive: true })
-  for (const name of ['Contrato antigo.pdf', 'Orcamento.txt', 'Foto.png']) writeFileSync(join(folder, name), 'x')
-  writeFileSync(join(out, 'carta.txt'), 'Proposta\n')
-  const apps = [
-    ['Finder', 'Finder', [folder]],
-    ['Safari', 'Safari', ['https://pt.wikipedia.org/wiki/Brasil']],
-    ['Google Chrome', 'Google Chrome', ['https://pt.wikipedia.org/wiki/Brasil']],
-    ['Notes', 'Notes', []],
-    ['Mail', 'Mail', []],
-    ['System Settings', 'System Settings', []],
-    ['TextEdit', 'TextEdit', [join(out, 'carta.txt')]],
-    ['Calendar', 'Calendar', []],
-  ]
-  for (const [app_, process_, files] of apps) {
-    sh('open', ['-a', app_, ...files])
-    await sleep(7000)
-    if (app_ === 'Notes' || app_ === 'Calendar') {
-      for (const button of ['Continuar', 'Cancelar', 'Continuar']) {
-        sh(process.env.LISTER, [pidOf(process_), '--press', button])
-        await sleep(2000)
-      }
-    }
-    await front(app_)
-    const shown = await show()
-    const seen = controls(process_)
-    shot(`app-${app_.replace(' ', '-')}`)
-    const record = { app: app_, ms: shown.ms, badges: shown.badges, items: seen.items, window: seen.window, bar: shown.bar }
-    result.apps.push(record)
-    say(`${app_}: ${shown.badges.length} numbered in ${shown.ms} ms, lister ${seen.items?.length}`)
-    await hide()
-    // Again, now that the app has answered a reading once.
-    const again = await show()
-    record.againMs = again.ms
-    await hide()
-    save()
+    await sleep(2000)
+    await wake()
+    await look(`s-ur-${theme}-after`)
   }
 } catch (error) {
   result.errors.push(String(error?.stack ?? error))
