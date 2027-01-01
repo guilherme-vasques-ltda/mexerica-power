@@ -255,6 +255,7 @@ export async function bench(out, say) {
     sh(`node local-runtime/prepare.mjs --targets ${target}${require}${openab}`, desktop, {
       CARGO_PROFILE_RELEASE_LTO: 'false',
       CARGO_PROFILE_RELEASE_CODEGEN_UNITS: '16',
+      CARGO_PROFILE_RELEASE_OPT_LEVEL: '1',
     })
     say('agente local montado')
   }
