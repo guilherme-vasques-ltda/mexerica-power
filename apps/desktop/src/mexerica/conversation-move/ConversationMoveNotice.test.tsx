@@ -4,15 +4,21 @@ import { beforeEach, mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act, createElement } from 'react'
 
+import { atlasError } from '../../api/errors'
+
 import type { MoveRequest } from './moveStore'
 
+let checkError: Error | undefined
 let checks: Record<string, unknown> = {}
 let failures: unknown[] = []
 const sent: unknown[][] = []
 
 mock.module('../../api', () => ({
   api: {
-    agentCheckConversationMove: async () => checks,
+    agentCheckConversationMove: async () => {
+      if (checkError) throw checkError
+      return checks
+    },
     agentMoveConversationRuntime: async (...args: unknown[]) => {
       sent.push(args)
       const failure = failures.shift()
@@ -112,6 +118,7 @@ beforeEach(() => {
   forgetMoves()
   body.replaceChildren()
   checks = current
+  checkError = undefined
   failures = []
   sent.length = 0
 })
@@ -280,6 +287,38 @@ test('a refreshed preview forgets a service list the destination no longer provi
 
   await view.start(request())
   checks = { ...current, unsent }
+  await act(() => confirmMove(moveKey('team', 'one')))
+  assert.equal(sent.length, 0)
+  await view.press('Move anyway')
+  assert.equal(sent.length, 1)
+})
+
+test('a failed destination check never silently moves a task', async () => {
+  const view = await show()
+  checkError = new Error('offline')
+  await view.start(request())
+  assert.equal(sent.length, 0)
+  assert.match(view.text(), /Check your connection/)
+})
+
+test('a legacy route absence still allows explicit confirmation', async () => {
+  const view = await show()
+  checkError = atlasError({ code: 'route_not_found', message: 'Route not found' })
+  await view.start(request('one', { busy: true }))
+  await view.press('Move anyway')
+  assert.equal(sent.length, 1)
+})
+
+test('a different recipient with the same name needs a new confirmation', async () => {
+  const view = await show()
+  checks = {
+    ...current,
+    canGrant: true,
+    computer: { deviceId: 'one', label: 'Studio' },
+    losing: [{ id: 'first', name: 'Alex' }],
+  }
+  await view.start(request())
+  checks = { ...checks, losing: [{ id: 'second', name: 'Alex' }] }
   await act(() => confirmMove(moveKey('team', 'one')))
   assert.equal(sent.length, 0)
   await view.press('Move anyway')

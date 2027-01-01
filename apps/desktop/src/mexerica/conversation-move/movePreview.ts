@@ -4,9 +4,11 @@ import type { movePlan } from './movePlan'
 import type { MoveState } from './moveStore'
 
 export function accessSnapshot(check: MoveDestinationCheck | null) {
+  if (!check) return null
+
   return {
-    computerDeviceId: check?.computer?.deviceId ?? null,
-    losingIds: (check?.losing ?? []).map(({ id }) => id).sort((a, b) => a.localeCompare(b)),
+    computerDeviceId: check.computer?.deviceId ?? null,
+    losingIds: check.losing.map(({ id }) => id).sort((a, b) => a.localeCompare(b)),
   }
 }
 

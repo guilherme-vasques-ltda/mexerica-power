@@ -76,7 +76,7 @@ export async function startMove(request: MoveRequest) {
   let answer: MoveDestinationCheck | null
 
   try {
-    answer = await check(request)
+    answer = await answeredInTime(check(request))
   } catch {
     fail(key, request, t('Check your connection and try again.'), 'check')
 
@@ -191,9 +191,7 @@ export async function confirmMove(key: string, stillHere: () => boolean = () => 
   let latest: MoveDestinationCheck | null
 
   try {
-    latest = await answeredInTime(
-      api.agentCheckConversationMove(request.sessionId, request.teamId, request.to.runtimeId),
-    )
+    latest = await answeredInTime(check(request))
   } catch (cause) {
     const held = inState(key, 'asking')
 
@@ -224,6 +222,7 @@ export async function confirmMove(key: string, stillHere: () => boolean = () => 
 
     return
   }
+  if (!latest && held.access === null) return send(key, request, plan)
   if (!latest) {
     writeMove(key, { ...held, confirming: false, error: t('Check your connection and try again.') })
 
