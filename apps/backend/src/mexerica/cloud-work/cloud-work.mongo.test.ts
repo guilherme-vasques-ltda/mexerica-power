@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 
+import { agentDevices } from '@/lib/agent/devices/store'
 import { closeDb, connectDb, db } from '@/lib/db'
 
 import { cloudMachines } from '../box-drivers/machines'
@@ -12,6 +13,7 @@ import { CLOUD_MACHINES_TEAM_DATA } from '../team-data/cloud-machines-data'
 import { LIMITS, cloudBench } from './bench.fixture'
 import { cloudAvailability } from './availability'
 import { sleepCloudComputer, startCloudComputer } from './computer'
+import { cloudWorkReport } from './report'
 import { CLOUD_WORK_SPANS, cloudWorkSpans, openSpanOf, secondsSince, spansSince } from './spans'
 import { sweepCloudWork } from './sweep'
 
@@ -56,6 +58,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('cloud work with MongoDB', () => 
   })
   afterEach(async () => {
     await cloudMachines().deleteMany({})
+    await agentDevices().deleteMany({ cloudWork: { $exists: true } })
   })
   afterAll(async () => {
     await closeDb()
@@ -467,5 +470,26 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('cloud work with MongoDB', () => 
     expect(
       await startCloudComputer(work, bench.deps).catch((error: { code: string }) => error.code),
     ).toBe('forbidden')
+  })
+
+  test('the management area sees how many are on, for how long and the cost, up to now', async () => {
+    const other = `team-${randomUUID()}`
+
+    bench.limits.set(other, LIMITS)
+    const row = await start(owner(team))
+
+    await start(owner(other))
+    bench.pass(12)
+    await sleepCloudComputer(row, bench.deps)
+    bench.pass(6)
+    const report = await cloudWorkReport(bench.now())
+
+    expect(report).toMatchObject({ enabled: false, on: 1, asleep: 1, month: { hours: 0.5 } })
+    expect(report.today).toEqual({ hours: 0.5, micros: 500, limitMicros: null })
+    expect(report.teams).toEqual([
+      { id: other, on: 1, hours: 0.3, micros: 300 },
+      { id: team, on: 0, hours: 0.2, micros: 200 },
+    ])
+    expect((await cloudWorkReport(new Date('2027-01-01T00:00:00Z'))).month.hours).toBe(0)
   })
 })

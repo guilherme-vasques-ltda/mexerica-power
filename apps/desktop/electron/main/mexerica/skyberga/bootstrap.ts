@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 475] -- Skyberga's features share the panel lifecycle. */
+/* eslint max-lines: ["error", 480] -- Skyberga's features share the panel lifecycle. */
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { BrowserWindow, dialog, globalShortcut, ipcMain, powerMonitor, session } from 'electron'
@@ -18,6 +18,7 @@ import { appUrl, createDesktopSession } from './desktop-session.ts'
 import { attachSkyberga, skybergaEnabled } from './entry.ts'
 import { panelSender, registerPanelHost } from './host-ipc.ts'
 import { createQuickHostHooks } from './quick-host.ts'
+import { createNumbersHost } from './numbers/host.ts'
 import { HUD_URL, createSkybergaHudWindow } from './hud-window.ts'
 import { createIdleStop } from './idle-stop.ts'
 import { createPanelVoice } from './panel-voice.ts'
@@ -212,6 +213,12 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
       !screenAway.away(),
   })
 
+  // Drawn by the Mac overlay alone: elsewhere a number would be chosen that nobody saw.
+  const numbers =
+    process.platform === 'darwin'
+      ? createNumbersHost(core, globalShortcut, () => state.barMoved?.())
+      : undefined
+
   const onText = async (text: string) => {
     const cornerResult = await corner.request(text)
 
@@ -219,7 +226,8 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
     const heard = await requests?.hears(text)
 
     if (heard) return heard
-    const result = await quickHost.onQuickText(text)
+    const result = await (numbers?.hears(text, () => quickHost.forget()) ??
+      quickHost.onQuickText(text))
 
     if (result.handled && result.ok) void requests?.recorder.instant(text, result.intent)
 
@@ -300,6 +308,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
     onLive: live.onPhase,
     hearsStop: () => voice.hearsStop(),
     pointing: pointing.button,
+    numbers,
   })
   const offLive = live.onPhase?.(voice.refresh)
 

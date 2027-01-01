@@ -8,8 +8,9 @@ import { claimRun } from '@/lib/redis'
 
 import { ref, sweepExpiredCloudMachines } from '../box-drivers/lifecycle'
 
-import { cloudDriver, restartIfNeeded, sleepCloudComputer } from './computer'
+import { abandonStart, cloudDriver, restartIfNeeded, sleepCloudComputer } from './computer'
 import { cloudWorkDeps } from './deps'
+import { checkLeftBehind } from './left-behind'
 import { closeSpan, markSpanReady, markSpanTold, openSpanOf, openSpans, renewSpan } from './spans'
 
 import type { CloudMachine } from '../box-drivers/machines'
@@ -64,7 +65,7 @@ async function check(seen: Seen, now: Date, deps: CloudWorkDeps): Promise<void> 
     if (!deviceId) await deps.lifecycle.machines.markUnjoinedEnding(row._id, now)
     // It joined, and only the server that started it is gone.
     else if ((await deps.usedAt(userId, deviceId)) !== undefined) await markSpanReady(span._id, now)
-    else await sleepFor('start_abandoned', seen, deps)
+    else await abandonStart(row, span, deps)
 
     return
   }
@@ -138,6 +139,7 @@ export async function sweepCloudWork(deps: CloudWorkDeps): Promise<void> {
     }
   }
   await stopForgotten(listed, new Set(spans.map((span) => span.cloudMachineId)), deps)
+  await checkLeftBehind([...rows.values()], deps)
   await sweepExpiredCloudMachines(deps.lifecycle, now)
 }
 

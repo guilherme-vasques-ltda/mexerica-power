@@ -9,7 +9,11 @@ import { getAgentDevice, isActiveTeamMember } from '@/lib/agent/devices/store'
 
 import { cloudMachineLifecycleDeps } from '../box-drivers/lifecycle'
 import { heldWork } from '../box-idle/work'
+import { offersMexericaAi } from '../pi-mexerica-ai'
 
+import { tellEnding } from './ending-notice'
+
+import type { EndingTask } from './ending-notice'
 import type { CloudMachineLifecycleDeps } from '../box-drivers/lifecycle'
 import type { HostStart } from '../box-drivers/types'
 import type { SpanLimits } from './spans'
@@ -21,6 +25,8 @@ export type CloudWorkDeps = {
   limits: (teamId: string, now: Date) => Promise<SpanLimits | null>
   /** Whether the person is still in the team, and the team still there. */
   isMember: (userId: string, teamId: string) => Promise<boolean>
+  /** Whether the person has an AI the cloud computer can answer with, without a sign-in there. */
+  hasAi: (userId: string) => Promise<boolean>
   setup: () => HostStart
   /** A token that joins one computer, and the id it can be revoked by. */
   issueToken: (userId: string, cloudMachineId: string) => Promise<{ token: string; ref: string }>
@@ -30,6 +36,8 @@ export type CloudWorkDeps = {
   forget: (userId: string, deviceId: string) => Promise<void>
   /** Whether a reply, a queued message or an approval needs it; with `since`, also one begun after. */
   busy: (userId: string, deviceId: string, since?: Date) => Promise<boolean>
+  /** Tells the person the computer of this Task goes in a day, with what is only there. */
+  tellEnding: (task: EndingTask) => Promise<void>
   wait: (ms: number) => Promise<unknown>
   now: () => Date
 }
@@ -60,6 +68,7 @@ export const cloudWorkDeps = (): CloudWorkDeps => ({
   size: () => config.mexericaCloudWork.provider?.size ?? 'default',
   limits,
   isMember: isActiveTeamMember,
+  hasAi: offersMexericaAi,
   setup: () => ({ command: BOX_INSTALL_COMMAND, envs: downloadEnv() }),
   issueToken: async (userId, cloudMachineId) => {
     const { token } = await issueDeviceJoinToken(userId, {
@@ -85,6 +94,7 @@ export const cloudWorkDeps = (): CloudWorkDeps => ({
 
     return device ? (await heldWork(device, since)) !== undefined : false
   },
+  tellEnding,
   wait: (ms) => sleep(ms),
   now: () => new Date(),
 })

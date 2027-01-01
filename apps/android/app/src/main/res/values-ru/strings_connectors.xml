@@ -30,7 +30,7 @@
     <string name="connectors_field_auth_token">Аутентификация token</string>
     <string name="connectors_field_username">Имя пользователя</string>
     <string name="connectors_field_password">Пароль</string>
-    <string name="connectors_field_name">Имя</string>
+    <string name="connectors_field_name">Название</string>
     <string name="connectors_field_grafana_url">Графана URL</string>
     <string name="connectors_field_service_account_token">Сервисный аккаунт token</string>
     <string name="connectors_field_client_secret">Секрет клиента</string>

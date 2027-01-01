@@ -11,10 +11,10 @@ import { entries } from '@/mexerica/notebooks/store'
 import { renderVisitBlock } from './agents/block'
 import { canEditProject, canSeeProject } from './access'
 import { inert } from './inert'
-import { othersTalkTo } from './conversation'
 import { confirmedDecisionLines } from './decision-prompt'
 import { repoNamesOn } from './folders'
 import { noteTarget } from './notes'
+import { projectInReach } from './reach'
 import { eligibleRules } from './rule-validity'
 import { homeFolder, repoFolder, reposForBots } from './schema'
 import { mongoProjectStore } from './store'
@@ -226,11 +226,9 @@ export async function projectPrompt(
 
   if (!conversation?.teamId || !id) return null
   try {
-    const project = await store.get(conversation.teamId, id)
+    const project = await projectInReach(conversation, store)
 
-    if (!project || !canSeeProject(project, conversation.userId)) return null
-    // A project that stopped being the team's no longer reaches a chat others talk in.
-    if (project.visibility !== 'team' && othersTalkTo(conversation)) return null
+    if (!project) return null
 
     const { notes } = await readNotes(conversation, project).catch(() => ({ notes: [] }))
     const wiki = config.projectWiki

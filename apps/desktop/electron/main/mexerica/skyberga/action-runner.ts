@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 425] -- Reading, choosing and writing share the same freshness rules. */
+/* eslint max-lines: ["error", 429] -- Reading, choosing and writing share the same freshness rules. */
+import { clickEnds, previewLocked } from './preview-lock.ts'
 import { aimAt } from './aim.ts'
 import { isActionIntent } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { ActionIntent, SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
@@ -111,6 +112,8 @@ type Options = {
     geometryExpiresAt: number,
   ) => Promise<VisualConfirmation | null>
   monotonicNow?: () => number
+  /** Whether sending, paying and deleting are left to the person here. */
+  locked?: () => boolean
   /** Only the effect of typing can be described. The formatter never sees the text. */
   describeSensitiveAction?: (effect: TextEffect) => string | undefined
 }
@@ -190,6 +193,7 @@ export function createActionRunner(options: Options) {
         return options.look ? options.look(signal, own).then(same) : same(options.front?.())
       },
       geometryExpiresAt: ax.geometryExpiresAt,
+      leaves: (options.locked ?? previewLocked)() && clickEnds(intent, state, ax.token),
       aim:
         intent.action === 'click'
           ? aimAt(

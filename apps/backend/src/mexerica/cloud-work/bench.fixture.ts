@@ -2,11 +2,14 @@
 // started there joins as its computer would, unless the test holds it back.
 import { randomUUID } from 'node:crypto'
 
+import { agentDevices } from '@/lib/agent/devices/store'
+
 import { boatDriver } from '../box-drivers/boat/driver'
 import { fakeBoatApi } from '../box-drivers/boat/fake-api'
 import { mongoCloudMachineStore } from '../box-drivers/machines'
 import { boxDriverRegistry } from '../box-drivers/registry'
 
+import { joinCloudMachine } from './device'
 import { closeSpansOf } from './spans'
 
 import type { CloudWorkDeps } from './deps'
@@ -28,6 +31,7 @@ export function cloudBench(start = new Date('2026-12-10T08:00:00Z')) {
   const online = new Map<string, number>()
   const working = new Set<string>()
   const removed: string[] = []
+  const told: string[] = []
   const outside = new Set<string>()
   let now = start
   let joins = true
@@ -41,7 +45,13 @@ export function cloudBench(start = new Date('2026-12-10T08:00:00Z')) {
       const claim = tokens.get(token)
 
       tokens.delete(token)
-      if (claim) await machines.setDevice(claim.cloudMachineId, claim.userId, randomUUID())
+      if (claim)
+        await joinCloudMachine(
+          claim.cloudMachineId,
+          claim.userId,
+          { platform: 'linux' },
+          { credentialHash: token, credentialIssuedAt: now },
+        )
     }
     const row = (await machines.listWork()).find((one) => one.machineId === sandboxId)
 
@@ -72,6 +82,7 @@ export function cloudBench(start = new Date('2026-12-10T08:00:00Z')) {
       forgetDeviceShares: async () => undefined,
       deleteDevice: async (_userId, deviceId) => {
         removed.push(deviceId)
+        await agentDevices().deleteOne({ deviceId })
 
         return true
       },
@@ -82,6 +93,7 @@ export function cloudBench(start = new Date('2026-12-10T08:00:00Z')) {
     size: () => 'default',
     limits: async (teamId) => limits.get(teamId) ?? null,
     isMember: async (userId) => !outside.has(userId),
+    hasAi: async () => true,
     setup: () => ({ command: 'install', envs: {} }),
     issueToken: async (userId, cloudMachineId) => {
       const token = randomUUID()
@@ -95,6 +107,9 @@ export function cloudBench(start = new Date('2026-12-10T08:00:00Z')) {
       online.delete(key(userId, deviceId))
     },
     busy: async (_userId, deviceId) => working.has(deviceId),
+    tellEnding: async ({ sessionId }) => {
+      told.push(sessionId)
+    },
     wait: () => new Promise((resolve) => setTimeout(resolve, 2)),
     now: () => now,
   }
@@ -107,6 +122,7 @@ export function cloudBench(start = new Date('2026-12-10T08:00:00Z')) {
     limits,
     working,
     removed,
+    told,
     /** People who are not, or no longer, in any team. */
     outside,
     tokens,
