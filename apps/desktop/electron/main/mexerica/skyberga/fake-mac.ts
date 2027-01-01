@@ -526,6 +526,7 @@ export async function fakeSession(
     over,
     mayPay: purchase.mayPay,
     askedToPay: purchase.askedToPay,
+    declined: purchase.declined,
     paid: purchase.settled,
     ...hands,
     async appears(step, grant, signal) {

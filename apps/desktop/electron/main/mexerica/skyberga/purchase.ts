@@ -41,6 +41,8 @@ export function createPurchase(
   let request: Request | null = null
   /** The one the step going out now is paying for. */
   let paying: Request | null = null
+  /** They said no to paying for it: going on with the request does not bring the question back. */
+  let declined = false
   const said = (request: string) => {
     const text = request.normalize('NFKC').toLowerCase()
 
@@ -75,6 +77,7 @@ export function createPurchase(
         signal,
       )
 
+      if (held === 'cancelled') declined = true
       if (!held || typeof held === 'string') return 'cancelled'
     }
     // Another request, or this one already paid, while it was asked.
@@ -88,6 +91,10 @@ export function createPurchase(
 
   return {
     atLock,
+    /** The answer to the question of a payment was no. */
+    declined: () => {
+      declined = true
+    },
     askedToPay: () => request !== null && request.sessionId === session() && wanted(request.text),
     mayPay: () => request !== null && request.sessionId === session() && offered(request.text),
     /** A step is over. One that surely never went out paid nothing, and may be tried again. */
@@ -107,7 +114,10 @@ export function createPurchase(
       // "Only 30" said to the question is still about that payment.
       if (hold().takeChange() === 'pay' && request?.sessionId === sessionId) return
       // "Go on" is still about the purchase they asked for, when it was not paid yet.
-      if (request?.sessionId === sessionId && wanted(request?.text ?? '') && goesOn(text)) return
+      const open = !declined && request?.sessionId === sessionId && wanted(request?.text ?? '')
+
+      if (open && goesOn(text)) return
+      declined = false
       paying = null
       request = sessionId ? { sessionId, text } : null
     },

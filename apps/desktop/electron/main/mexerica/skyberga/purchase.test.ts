@@ -157,3 +157,45 @@ test('only a request to give, withdraw, sell or bid fills in the form of a payme
   for (const text of asked.split('|')) assert.equal(await fills(text), true, text)
   for (const text of other.split('|')) assert.equal(await fills(text), false, text)
 })
+
+test('"go on" keeps a purchase asked for until it is paid, refused or asked in another session', async () => {
+  let session = 'one'
+  let answer: unknown = { grant: {} }
+  const purchase = createPurchase(
+    () => session,
+    () => ({ wait: async () => answer, takeChange: () => null }) as never,
+  )
+  const press = () =>
+    purchase.atLock(
+      'payment',
+      {
+        action: 'click',
+        grant: { sessionId: session },
+        target: { semantic: { redactedLabel: 'Buy now' } },
+      } as never,
+      new AbortController().signal,
+    )
+
+  purchase.asked('buy this')
+  purchase.asked('continue')
+  assert.equal(purchase.mayPay(), true)
+  // Paid.
+  assert.equal(await press(), 'go')
+  purchase.asked('continue')
+  assert.equal(purchase.mayPay(), false)
+  // Refused, at the button itself and in a list.
+  answer = 'cancelled'
+  purchase.asked('buy this')
+  assert.equal(await press(), 'cancelled')
+  purchase.asked('continue')
+  assert.equal(purchase.mayPay(), false)
+  purchase.asked('buy this')
+  purchase.declined()
+  purchase.asked('go on')
+  assert.equal(purchase.mayPay(), false)
+  purchase.asked('buy this')
+  assert.equal(purchase.mayPay(), true)
+  session = 'two'
+  purchase.asked('continue')
+  assert.equal(purchase.mayPay(), false)
+})

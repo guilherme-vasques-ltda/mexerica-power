@@ -68,6 +68,8 @@ type Deps = ReturnType<typeof createStepHands> & {
   mayPay?: () => boolean
   /** Whether the person's own last request asked for a payment. */
   askedToPay?: () => boolean
+  /** The person said no to a payment. */
+  declined?: () => void
   /** A job is over, however it ended. */
   over?: (job: Pick<Job, 'id' | 'grant' | 'turnId' | 'steps' | 'report' | 'absent'>) => void
   /** Told whether a step may have gone out, and before each one that nothing is known of it. */
@@ -272,7 +274,13 @@ export function createStepWork(deps: Deps) {
         }
         const has: { cursor: ReturnType<Deps['cursor']> } = { cursor: null }
         const named = () =>
-          target ? namesUnder(step, () => (has.cursor = deps.cursor(target.window))) : []
+          target
+            ? namesUnder(step, () => {
+                has.cursor = deps.cursor(target.window)
+
+                return has.cursor
+              })
+            : []
         // One reading may go unanswered, and a key nobody knows the place of is not pressed.
         const under = await watchFor(named, signal)
 
@@ -320,6 +328,7 @@ export function createStepWork(deps: Deps) {
           if (!held) return 'stopped'
           // Continue asks again, but only after the place is looked at again.
           if (held === 'interrupted') continue
+          if (held === 'cancelled' && question.kind === 'pay') deps.declined?.()
           if (held === 'cancelled' || held === 'notice_unavailable') {
             attempted.add(step, target, held)
             delete current.tabs?.wrote
