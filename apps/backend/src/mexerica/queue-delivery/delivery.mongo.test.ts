@@ -254,6 +254,24 @@ describe.skipIf(!redis)('a queued message and its agent', () => {
     expect(await deliveryOf(SESSION, { ...message, attempts: 1 })).toBeUndefined()
   })
 
+  test('a try lost as its connection closed is told from the next, however many there were', async () => {
+    const offlineSince = new Date().toISOString()
+
+    await enqueuePendingUserMessage(OWNER, SESSION, agent('redial', 1))
+    for (const attempts of [1, 2, 3]) {
+      const [message] = await waiting()
+
+      // Marked as its agent's just before the prompt, which then never left.
+      expect(await recordDelivered(SESSION, [message!])).toBe(true)
+      await requeueTurnQueue(OWNER, SESSION, [], message, { waiting: true, offlineSince })
+      const [next] = await waiting()
+
+      expect(next).toMatchObject({ id: message!.id, attempts, offlineSince })
+      expect(next!.retryAfter).toBeUndefined()
+      expect(await deliveryOf(SESSION, next!)).toBeUndefined()
+    }
+  })
+
   test('an older server puts it back with its own sweep, and it runs once', async () => {
     const message = agent('rollout', 1)
 

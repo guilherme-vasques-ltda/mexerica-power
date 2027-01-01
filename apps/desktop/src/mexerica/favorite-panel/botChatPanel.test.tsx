@@ -69,6 +69,8 @@ async function botChat(
     reads: () => number
     ask: (artifactId: string) => Promise<void>
     answer: (...artifactIds: string[]) => Promise<void>
+    deliver: (messages: unknown[]) => Promise<void>
+    cards: () => string[]
     fail: () => Promise<void>
     allow: (canRead: boolean | undefined) => Promise<void>
   }) => Promise<void>,
@@ -89,6 +91,7 @@ async function botChat(
     const errors: unknown[] = []
     const pending: Read[] = []
     let reads = 0
+    let cards: string[] = []
     const real = { read: api.agentGetConversation, error: toast.error }
     const open = (href: string) => {
       opened.push(href)
@@ -107,7 +110,7 @@ async function botChat(
       return ''
     }) as typeof toast.error
     const Chat = ({ canRead }: { canRead: boolean | undefined }) => {
-      useBotChatCards(TEAM, channelId, 'bot', canRead, open, false)
+      cards = useBotChatCards(TEAM, channelId, 'bot', canRead, open, false).map((row) => row.key)
 
       return null
     }
@@ -132,6 +135,8 @@ async function botChat(
         reads: () => reads,
         ask: (artifactId) => act(() => requestArtifactOpen(channelId, artifactId)),
         answer: (...artifactIds) => settle((read) => read.resolve(turns(...artifactIds))),
+        deliver: (messages) => settle((read) => read.resolve({ messages })),
+        cards: () => cards,
         fail: () => settle((read) => read.reject(new Error('offline'))),
         allow: render,
       })
@@ -213,3 +218,35 @@ test('without permission to read the Bot it says so, once that is known', async 
     { canRead: undefined },
   )
 })
+
+const missing = 'research_not_set_up: research_key_missing: No working key.'
+const unsearched = (id: string, errorText: string) => ({
+  id,
+  role: 'assistant',
+  createdAt: new Date().toISOString(),
+  parts: [
+    {
+      type: 'tool',
+      toolCallId: id,
+      toolName: 'mcp__nuphos-tools__research_search',
+      state: 'output-error',
+      input: { query: 'synthetic' },
+      errorText,
+    },
+  ],
+})
+
+test('of the searches a routine could not make, only the newest shows its card in the chat', () =>
+  botChat(async ({ deliver, cards }) => {
+    await deliver([unsearched('first', missing), unsearched('second', missing)])
+    assert.deepEqual(cards(), ['card-second'])
+  }))
+
+test('after a search that had a key, the chat no longer asks for one', () =>
+  botChat(async ({ deliver, cards }) => {
+    await deliver([
+      unsearched('first', missing),
+      unsearched('second', 'private_data_refused: Nothing was sent.'),
+    ])
+    assert.deepEqual(cards(), [])
+  }))
