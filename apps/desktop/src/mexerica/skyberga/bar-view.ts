@@ -1,10 +1,12 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint max-lines: ["error", 303] -- One place says what the bar shows. */
 // What the bar at the top of the screen says, in a few words. Pure, like `hud-view.ts`.
 import { workInCourse } from '../../../../../packages/skyberga/src/bar.ts'
 import { jobEnd, jobLeft } from './bar-job.ts'
 import { DOING, THING } from './bar-words.ts'
 import { canResumeSession } from './bridge.ts'
 import { COMES_BACK } from './live-view.ts'
+import { numbersPart } from './numbers-view.ts'
 import { captionTail } from './useLiveCaptions.ts'
 import { sky, skyLanguage } from './copy.ts'
 
@@ -286,6 +288,8 @@ export function barView(input: BarInput): BarView {
           snapshot.pauseReason === 'approvalExpired' ||
           update.halt === 'unconfirmed')) ||
       liveNeedsPerson(live, snapshot),
+    // What waits for the person comes before the numbers.
+    ...numbersPart(ending || needs ? null : update.numbers, say),
   }
 }
 

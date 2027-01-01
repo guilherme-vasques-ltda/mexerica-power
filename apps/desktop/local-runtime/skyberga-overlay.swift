@@ -232,7 +232,24 @@ private func inkColor(from value: String?) -> NSColor {
     }
 }
 
+/// A number to choose a control by, in the points of the whole screen space.
+private struct NumberBadge: Decodable {
+    let x: CGFloat
+    let y: CGFloat
+    let width: CGFloat
+    let height: CGFloat
+    let text: String
+    let chosen: Bool?
+
+    var rect: CGRect? {
+        guard [x, y, width, height].allSatisfy(\.isFinite), width > 0, width <= 60, height > 0, height <= 40,
+              !text.isEmpty, text.count <= 3, text.allSatisfy(\.isNumber) else { return nil }
+        return CGRect(x: x, y: y, width: width, height: height)
+    }
+}
+
 private struct Command: Decodable {
+    let numbers: [NumberBadge]?
     let op: String
     let displayId: String?
     let rect: WireRect?
@@ -292,6 +309,7 @@ private final class Display {
     let canvas: CALayer
     private let annotations: CALayer
     private let inkLayer: CALayer
+    private let numberLayer: CALayer
     private var annotationTimers: [DispatchWorkItem] = []
     private var inkEntries: [InkEntry] = []
     private var hintLayer: CALayer?
@@ -333,7 +351,8 @@ private final class Display {
         canvas = CALayer()
         annotations = CALayer()
         inkLayer = CALayer()
-        for layer in [canvas, annotations, inkLayer] {
+        numberLayer = CALayer()
+        for layer in [canvas, annotations, inkLayer, numberLayer] {
             layer.frame = view.bounds
             layer.contentsScale = scale
             layer.isGeometryFlipped = true
@@ -346,7 +365,7 @@ private final class Display {
 
     /// The panel leaves the screen only when nothing is drawn on it.
     private func settle() {
-        let drawn = [canvas, annotations, inkLayer].contains { $0.sublayers?.isEmpty == false }
+        let drawn = [canvas, annotations, inkLayer, numberLayer].contains { $0.sublayers?.isEmpty == false }
         if !drawn && hintLayer == nil { panel.orderOut(nil) }
     }
 
@@ -707,6 +726,30 @@ private final class Display {
         annotationTimers.removeAll()
         annotations.sublayers = nil
         settle()
+    }
+
+    /// They stay until the next list, which is empty when they go away.
+    func drawNumbers(_ values: [NumberBadge]) {
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        numberLayer.sublayers = nil
+        for value in values.prefix(30) {
+            guard let rect = value.rect, global.contains(CGPoint(x: rect.midX, y: rect.midY)) else { continue }
+            let box = local(rect)
+            let chosen = value.chosen == true
+            let dark = NSColor(srgbRed: 42 / 255, green: 28 / 255, blue: 20 / 255, alpha: 1)
+            _ = shape(round(box, box.height / 2), orange, 0, fill: orange, parent: numberLayer)
+            if !chosen {
+                let inner = box.insetBy(dx: 2, dy: 2)
+                _ = shape(round(inner, inner.height / 2), night, 0, fill: night, parent: numberLayer)
+            }
+            let size: CGFloat = chosen ? 15.5 : 12.5
+            text(value.text, frame: box.insetBy(dx: 0, dy: (box.height - size - 3) / 2),
+                 color: chosen ? dark : cream, size: size, parent: numberLayer)
+        }
+        CATransaction.commit()
+        if numberLayer.sublayers?.isEmpty == false { panel.orderFrontRegardless() }
+        else { settle() }
     }
 
     func drawAnnotations(_ values: [PointAnnotation]) {
@@ -1081,6 +1124,7 @@ private final class Overlay {
         invalidateInk()
         displays.forEach { display in
             display.clearAnnotations()
+            display.drawNumbers([])
             _ = display.clearInk()
             display.hide(immediate: true)
         }
@@ -1130,6 +1174,10 @@ private final class Overlay {
                 invalidateInk()
                 send(["inkAck": inkId, "ok": false, "drawnIds": [], "erased": 0, "cleared": 0])
             }
+            return
+        case "numbers":
+            let values = command.numbers ?? []
+            displays.forEach { $0.drawNumbers(values) }
             return
         case "annotations":
             let values = command.freshAnnotations()

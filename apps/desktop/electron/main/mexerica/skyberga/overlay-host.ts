@@ -15,6 +15,7 @@ import { redactAxLabel } from './decision-client.ts'
 import { isFreshGeometry, overlayClock } from './geometry.ts'
 import type { PointOverlayGeometry } from './point-capture.ts'
 import type { InkOverlayOp } from './ink-controller.ts'
+import type { Badge } from './numbers/place.ts'
 import type { InkWindow } from './bot-ink.ts'
 import { readInkAck } from './bot-ink.ts'
 
@@ -439,6 +440,10 @@ export function createOverlayHost(options: Options) {
         inkOps: ops,
       })
     },
+    /** The numbers to choose by. None takes them off. */
+    numbers(numbers: readonly Badge[]) {
+      send({ op: 'numbers', numbers })
+    },
     clearInk(reason: 'user' | 'stop' | 'session' = 'user') {
       if (!available()) return Promise.resolve({ cleared: 0 })
       pendingClearInk?.({ cleared: 0 })
@@ -463,6 +468,7 @@ export function createOverlayHost(options: Options) {
       hint(false)
       send({ op: 'clearInk', reason: 'stop' })
       send({ op: 'annotations', annotations: [] })
+      send({ op: 'numbers', numbers: [] })
       send({ op: 'hide' })
     },
     restart: start,

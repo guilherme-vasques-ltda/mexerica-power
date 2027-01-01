@@ -1,6 +1,32 @@
 {
   "items": [
     {
+      "kind": "fixed",
+      "text": {
+        "en": "In the Windows preview, Skyberga can read more page text in Edge, including headings, table cells and field names.",
+        "pt-BR": "Na prévia do Windows, a Skyberga lê mais texto das páginas no Edge, incluindo títulos, células de tabela e nomes de campos.",
+        "pt-PT": "Na pré-visualização do Windows, a Skyberga lê mais texto das páginas no Edge, incluindo títulos, células de tabelas e nomes de campos.",
+        "es": "En la vista previa de Windows, Skyberga puede leer más texto de las páginas en Edge, incluidos encabezados, celdas de tablas y nombres de campos.",
+        "es-AR": "En la vista previa de Windows, Skyberga puede leer más texto de las páginas en Edge, incluidos encabezados, celdas de tablas y nombres de campos.",
+        "fr": "Dans l’aperçu Windows, Skyberga lit davantage de texte sur les pages dans Edge, notamment les titres, les cellules de tableau et les noms de champs.",
+        "it": "Nell’anteprima per Windows, Skyberga legge più testo delle pagine in Edge, tra cui titoli, celle delle tabelle e nomi dei campi.",
+        "de": "In der Windows-Vorschau kann Skyberga in Edge mehr Seitentext lesen, darunter Überschriften, Tabellenzellen und Feldnamen.",
+        "pl": "W wersji zapoznawczej dla Windows Skyberga odczytuje w Edge więcej tekstu ze stron, w tym nagłówki, komórki tabel i nazwy pól.",
+        "ru": "В предварительной версии для Windows Skyberga читает больше текста страниц в Edge, включая заголовки, ячейки таблиц и названия полей.",
+        "uk": "У попередній версії для Windows Skyberga читає більше тексту сторінок в Edge, зокрема заголовки, клітинки таблиць і назви полів.",
+        "id": "Di versi pratinjau Windows, Skyberga dapat membaca lebih banyak teks halaman di Edge, termasuk judul, sel tabel, dan nama kolom isian.",
+        "ja": "Windows プレビューでは、Skyberga が Edge のページから見出し、表のセル、入力欄の名前など、より多くのテキストを読み取れます。",
+        "ko": "Windows 미리 보기에서 Skyberga가 Edge 페이지의 제목, 표 셀, 필드 이름 등 더 많은 텍스트를 읽을 수 있습니다.",
+        "zh-CN": "在 Windows 预览版中，Skyberga 可以在 Edge 中读取更多页面文本，包括标题、表格单元格和字段名称。",
+        "zh-TW": "在 Windows 預覽版中，Skyberga 可以在 Edge 中讀取更多網頁文字，包括標題、表格儲存格和欄位名稱。",
+        "th": "ในรุ่นตัวอย่างบน Windows Skyberga อ่านข้อความหน้าเว็บใน Edge ได้มากขึ้น รวมถึงหัวข้อ เซลล์ตาราง และชื่อช่องกรอกข้อมูล",
+        "hi": "Windows प्रीव्यू में Skyberga अब Edge के पेजों का ज़्यादा टेक्स्ट पढ़ सकती है, जिसमें शीर्षक, तालिका के सेल और फ़ील्ड के नाम शामिल हैं।",
+        "bn": "Windows প্রিভিউতে Skyberga Edge-এর পাতায় শিরোনাম, টেবিলের ঘর ও ফিল্ডের নামসহ আরও বেশি লেখা পড়তে পারে।",
+        "ur": "Windows پیش منظر میں Skyberga، Edge کے صفحات پر مزید متن پڑھ سکتی ہے، جس میں سرخیاں، جدول کے خانے اور فیلڈ کے نام شامل ہیں۔",
+        "gn": "Windows ra’ãha-pe, Skyberga omoñe’ẽve Edge kuatiarogue jehaipyre, umíva apytépe teratee, tabla ryepypegua ha tenda oñemyenyhẽva réra."
+      }
+    },
+    {
       "kind": "new",
       "text": {
         "en": "Each project can have a **Wiki**: your AI writes a small book about what the project is, what it does, its parts and its decisions. It updates by itself, only where something changed, and never overwrites what a person wrote. Open it in the project's settings.",
@@ -1428,6 +1454,58 @@
         "bn": "**Pi**-তে আপনার Google Gemini কী এখন ছবিও তৈরি করে। আগে সেই সংযোগের পাতায় **Google-এর সঙ্গে পেশাগত ব্যবহার** পূরণ করুন, আর Google-এ বিলিং চালু রাখুন।",
         "ur": "**Pi** پر آپ کی Google Gemini کلید اب تصویریں بھی بناتی ہے۔ پہلے اس کنکشن کے صفحے پر **Google کے ساتھ پیشہ ورانہ استعمال** پُر کریں، اور Google میں بلنگ فعال رکھیں۔",
         "gn": "**Pi**-pe, nde Google Gemini clave ojapo avei ko'ág̃a ta'ãnga. Ñepyrũrã, emyenyhẽ **Puru profesional Google ndive** upe conexión kuatiaroguépe, Google-pe facturación oñemyandýva reheve."
+      }
+    },
+    {
+      "kind": "new",
+      "text": {
+        "en": "Mexerica finds the folder of a project's repository by itself, when it already knows that folder on this computer: it links it, says so in the project's conversation and offers **Undo**. With two folders, it asks which one. Only in projects that are yours alone.",
+        "pt-BR": "O Mexerica acha sozinho a pasta de um repositório do projeto, quando já conhece essa pasta neste computador: vincula, avisa na conversa do projeto e oferece **Desfazer**. Com duas pastas, pergunta qual. Só em projetos que são só seus.",
+        "pt-PT": "O Mexerica encontra sozinho a pasta de um repositório do projeto, quando já conhece essa pasta neste computador: vincula-a, avisa na conversa do projeto e oferece **Desfazer**. Com duas pastas, pergunta qual. Só em projetos que são apenas seus.",
+        "es": "Mexerica encuentra sola la carpeta de un repositorio del proyecto cuando ya la conoce en este ordenador: la vincula, avisa en la conversación del proyecto y ofrece **Deshacer**. Si hay dos, pregunta cuál. Solo en proyectos que son solo tuyos.",
+        "es-AR": "Mexerica encuentra sola la carpeta de un repositorio del proyecto cuando ya la conoce en esta computadora: la vincula, avisa en la conversación del proyecto y ofrece **Deshacer**. Si hay dos, pregunta cuál. Solo en proyectos que son solo tuyos.",
+        "fr": "Mexerica trouve seul le dossier d’un dépôt du projet quand il le connaît déjà sur cet ordinateur : il l’associe, le signale dans la conversation du projet et propose **Annuler**. S’il y en a deux, il demande lequel. Seulement dans les projets qui ne sont qu’à vous.",
+        "it": "Mexerica trova da solo la cartella di un repository del progetto quando la conosce già su questo computer: la collega, lo dice nella conversazione del progetto e offre **Annulla**. Se sono due, chiede quale. Solo nei progetti che sono soltanto tuoi.",
+        "de": "Mexerica findet den Ordner eines Projekt-Repositorys von selbst, wenn es ihn auf diesem Computer schon kennt: Es verknüpft ihn, sagt es in der Projektunterhaltung und bietet **Rückgängig machen** an. Bei zwei Ordnern fragt es, welcher es sein soll. Nur in Projekten, die Ihnen allein gehören.",
+        "pl": "Mexerica sama znajduje folder repozytorium projektu, gdy zna go już na tym komputerze: łączy go, informuje o tym w rozmowie projektu i oferuje **Cofnij**. Gdy są dwa, pyta, który wybrać. Tylko w projektach, które są wyłącznie Twoje.",
+        "ru": "Mexerica сама находит папку репозитория проекта, если уже знает её на этом компьютере: привязывает, сообщает об этом в беседе проекта и предлагает **Отменить**. Если папок две, спрашивает, какую взять. Только в проектах, которые видите лишь вы.",
+        "uk": "Mexerica сама знаходить папку репозиторію проєкту, якщо вже знає її на цьому комп’ютері: прив’язує, повідомляє про це в розмові проєкту й пропонує **Скасувати**. Якщо папок дві, запитує, яку взяти. Лише в проєктах, які бачите тільки ви.",
+        "id": "Mexerica menemukan sendiri folder repositori proyek jika sudah mengenalnya di komputer ini: folder ditautkan, diberitahukan di percakapan proyek, dan ada **Urungkan**. Jika ada dua, Mexerica bertanya yang mana. Hanya di proyek milik Anda sendiri.",
+        "ja": "このコンピューターですでに知っているフォルダーなら、Mexerica がプロジェクトのリポジトリのフォルダーを自動で見つけます。リンクしてプロジェクトの会話でお知らせし、**元に戻す**こともできます。2 つあるときはどちらか尋ねます。自分だけのプロジェクトが対象です。",
+        "ko": "이 컴퓨터에서 이미 알고 있는 폴더라면 Mexerica가 프로젝트 저장소의 폴더를 스스로 찾습니다. 연결한 뒤 프로젝트 대화에서 알려 주고 **실행 취소**를 제공합니다. 두 개라면 어느 것인지 묻습니다. 나만의 프로젝트에서만 됩니다.",
+        "zh-CN": "如果 Mexerica 已经知道这台电脑上的文件夹，就会自动找到项目仓库的文件夹：关联它，在项目对话中告知，并提供**撤销**。有两个时会询问用哪个。仅限只属于你自己的项目。",
+        "zh-TW": "如果 Mexerica 已經知道這台電腦上的資料夾，就會自動找到專案儲存庫的資料夾：連結它，在專案對話中告知，並提供**復原**。有兩個時會詢問用哪個。僅限只屬於你自己的專案。",
+        "th": "Mexerica หาโฟลเดอร์ของที่เก็บโค้ดในโปรเจกต์ได้เอง เมื่อรู้จักโฟลเดอร์นั้นในคอมพิวเตอร์เครื่องนี้อยู่แล้ว โดยจะลิงก์ให้ แจ้งในการสนทนาของโปรเจกต์ และมีปุ่ม**เลิกทำ** ถ้ามีสองโฟลเดอร์จะถามว่าใช้อันไหน เฉพาะโปรเจกต์ที่เป็นของคุณคนเดียว",
+        "hi": "Mexerica प्रोजेक्ट के रिपॉज़िटरी का फ़ोल्डर खुद ढूंढ लेता है, अगर वह इस कंप्यूटर पर उसे पहले से जानता है: उसे जोड़ता है, प्रोजेक्ट की बातचीत में बताता है और **पूर्ववत करें** देता है। दो फ़ोल्डर हों तो पूछता है कि कौन सा। केवल उन प्रोजेक्ट में जो सिर्फ़ आपके हैं।",
+        "bn": "এই কম্পিউটারে আগে থেকেই চেনা থাকলে Mexerica প্রকল্পের রিপোজিটরির ফোল্ডার নিজেই খুঁজে নেয়: যুক্ত করে, প্রকল্পের কথোপকথনে জানায় এবং **পূর্বাবস্থায় ফেরান** দেয়। দুটি থাকলে কোনটি তা জিজ্ঞেস করে। শুধু আপনার একার প্রকল্পে।",
+        "ur": "اگر Mexerica اس کمپیوٹر پر فولڈر کو پہلے سے جانتا ہو تو وہ پروجیکٹ کی ریپوزٹری کا فولڈر خود ڈھونڈ لیتا ہے: اسے جوڑتا ہے، پروجیکٹ کی گفتگو میں بتاتا ہے اور **کالعدم** پیش کرتا ہے۔ دو ہوں تو پوچھتا ہے کون سا۔ صرف ان پروجیکٹس میں جو صرف آپ کے ہیں۔",
+        "gn": "Mexerica ojuhu ijehegui peteĩ repositorio ñongatuha proyecto pegua, oikuaámarõ ko mohendahápe: ombojoaju, omombe’u proyecto ñomongetápe ha oikuave’ẽ **Deshacer**. Oĩrõ mokõi, oporandu mávapa. Umi proyecto ne mba’e añóvape g̃uarãnte."
+      }
+    },
+    {
+      "kind": "new",
+      "text": {
+        "en": "**Skyberga on Mac: click by number.** Say “show numbers”, or choose **Show numbers** in the bar, and every button, field and link of the window gets a number. Say or type the number and Skyberga clicks it.",
+        "pt-BR": "**Skyberga no Mac: clique pelo número.** Diga “mostre os números”, ou toque em **Mostrar números** na barra, e cada botão, campo e link da janela ganha um número. Diga “clique no 7” e a Skyberga clica.",
+        "pt-PT": "**Skyberga no Mac: clique pelo número.** Diga “mostre os números”, ou escolha **Mostrar números** na barra, e cada botão, campo e ligação da janela ganha um número. Diga “clique no 7” e a Skyberga clica.",
+        "es": "**Skyberga en Mac: pulsa por número.** Di “muestra los números”, o elige **Mostrar números** en la barra, y cada botón, campo y enlace de la ventana recibe un número. Di “pulsa 7” y Skyberga hace clic.",
+        "es-AR": "**Skyberga en Mac: clic por número.** Decí “muestra los números”, o elegí **Mostrar números** en la barra, y cada botón, campo y enlace de la ventana recibe un número. Decí “pulsa 7” y Skyberga hace clic.",
+        "fr": "**Skyberga sur Mac : cliquer par numéro.** Choisissez **Afficher les numéros** dans la barre : chaque bouton, champ et lien de la fenêtre reçoit un numéro. Dites ou saisissez le numéro et Skyberga clique.",
+        "it": "**Skyberga su Mac: clic con un numero.** Scegli **Mostra numeri** nella barra e ogni pulsante, campo e link della finestra riceve un numero. Di’ o scrivi il numero e Skyberga clicca.",
+        "de": "**Skyberga auf dem Mac: per Nummer klicken.** Wähle **Nummern zeigen** in der Leiste, und jede Schaltfläche, jedes Feld und jeder Link im Fenster bekommt eine Nummer. Sage oder tippe die Nummer, und Skyberga klickt.",
+        "pl": "**Skyberga na Macu: klikanie po numerze.** Wybierz **Pokaż numery** na pasku, a każdy przycisk, pole i link w oknie dostanie numer. Powiedz lub wpisz numer, a Skyberga kliknie.",
+        "ru": "**Skyberga на Mac: клик по номеру.** Выберите **Показать номера** на панели, и каждая кнопка, поле и ссылка в окне получит номер. Назовите или введите номер, и Skyberga нажмёт.",
+        "uk": "**Skyberga на Mac: клік за номером.** Виберіть **Показати номери** на панелі, і кожна кнопка, поле та посилання у вікні отримає номер. Назвіть або введіть номер, і Skyberga натисне.",
+        "id": "**Skyberga di Mac: klik dengan angka.** Pilih **Tampilkan angka** di bilah, dan setiap tombol, kolom, serta tautan di jendela mendapat angka. Ucapkan atau ketik angkanya dan Skyberga mengklik.",
+        "ja": "**Mac の Skyberga：番号でクリック。** バーの **番号を表示** を選ぶと、ウインドウの各ボタン、入力欄、リンクに番号が付きます。番号を言うか入力すると、Skyberga がクリックします。",
+        "ko": "**Mac의 Skyberga: 번호로 클릭.** 막대에서 **번호 표시**를 선택하면 창의 각 버튼, 입력란, 링크에 번호가 붙습니다. 번호를 말하거나 입력하면 Skyberga가 클릭합니다.",
+        "zh-CN": "**Mac 上的 Skyberga：用编号点击。** 在工具条中选择**显示编号**，窗口里的每个按钮、输入框和链接都会得到一个编号。说出或输入编号，Skyberga 就会点击。",
+        "zh-TW": "**Mac 上的 Skyberga：用編號點按。** 在工具列選擇**顯示編號**，視窗中的每個按鈕、欄位和連結都會得到一個編號。說出或輸入編號，Skyberga 就會點按。",
+        "th": "**Skyberga บน Mac: คลิกด้วยหมายเลข** เลือก **แสดงหมายเลข** ในแถบ แล้วทุกปุ่ม ช่อง และลิงก์ในหน้าต่างจะได้หมายเลข พูดหรือพิมพ์หมายเลข แล้ว Skyberga จะคลิกให้",
+        "hi": "**Mac पर Skyberga: नंबर से क्लिक।** बार में **नंबर दिखाएँ** चुनें और विंडो के हर बटन, फ़ील्ड और लिंक को एक नंबर मिलेगा। नंबर बोलें या लिखें, Skyberga क्लिक कर देगा।",
+        "bn": "**Mac-এ Skyberga: নম্বর দিয়ে ক্লিক।** বারে **নম্বর দেখান** বেছে নিন, উইন্ডোর প্রতিটি বোতাম, ঘর ও লিংক একটি নম্বর পাবে। নম্বরটি বলুন বা লিখুন, Skyberga ক্লিক করবে।",
+        "ur": "**Mac پر Skyberga: نمبر سے کلک۔** بار میں **نمبر دکھائیں** چنیں، ونڈو کے ہر بٹن، خانے اور لنک کو ایک نمبر ملے گا۔ نمبر بولیں یا لکھیں، Skyberga کلک کر دے گا۔",
+        "gn": "**Skyberga Mac-pe: ejopy papapy rupive.** Eiporavo **Ehechauka papapy** barra-pe, ha opa votõ, kora ha joajúpe ovetãme oguereko peteĩ papapy. Eʼe térã ehai pe papapy ha Skyberga ojopy."
       }
     }
   ]

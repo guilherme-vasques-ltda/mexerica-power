@@ -22,6 +22,8 @@ export type WindowView = {
   app: string
   title: string
   controls: { role: string; label: string; text?: string }[]
+  pageText?: string[]
+  pageTextMore?: true
   /** More controls than fit here. */
   more: boolean
   /** The window is too long to be read whole. */
@@ -280,10 +282,17 @@ export function windowView(snapshot: AxSnapshot): WindowView {
       : []
   })
 
+  const pageText = snapshot.pageText
+    ?.slice(0, MAX_CONTROLS)
+    .map((text, at, words) => redactKeepingReceipt(text, words[at - 1] ?? ''))
+    .filter(Boolean)
+
   return {
     app: redactAxLabel(snapshot.appName),
     title: redactAxLabel(snapshot.windowTitle),
     controls: controls.slice(0, MAX_CONTROLS),
+    ...(pageText?.length && { pageText }),
+    ...((snapshot.pageText?.length ?? 0) > MAX_CONTROLS && { pageTextMore: true as const }),
     more: snapshot.cut === true || controls.length > MAX_CONTROLS,
     ...(snapshot.cut === true && { cut: snapshot.cut }),
   }

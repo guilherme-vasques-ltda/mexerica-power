@@ -5,6 +5,7 @@ import { logError } from '@/lib/observability'
 import { advancePendingCheckouts } from '../cloud-checkout/worker'
 import { notifyAvailableCloudMachines } from '../cloud-customer/notify-me'
 import { sendCloudRetentionEmails } from '../cloud-customer/retention-notices'
+import { advancePendingBillingActions } from '../cloud-commerce/billing-action-processing'
 
 import type { CloudSaleSimulator } from './types'
 import type { SalePorts } from '../cloud-checkout/ports'
@@ -42,6 +43,7 @@ export function startCloudSaleWorker(
 ) {
   const now = overrides.now ?? (() => new Date())
   const tasks = overrides.tasks ?? [
+    () => advancePendingBillingActions(ports, now(), simulator.keepMs),
     () => advancePendingCheckouts(ports, now()),
     () => simulator.renewalPass(now()),
     () => simulator.deliveryPass(now()),

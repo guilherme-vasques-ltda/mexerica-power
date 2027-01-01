@@ -57,8 +57,8 @@ export type AxSnapshot = {
   bundleId?: string
   /** `started/helper:number`: when the app started and the helper's number for the tab in front. */
   tab?: string
-  /** The shape of the numbers the window only shows, with no digit. */
   numbers?: string
+  pageText?: readonly string[]
   /** The driver stopped before the end: of a whole read, or only of a short one (`start`). */
   cut?: true | 'start'
   nodes: readonly Node[]
@@ -107,7 +107,7 @@ const hash = (value: unknown) => createHash('sha256').update(JSON.stringify(valu
 export const hasSurfaceIdentity = (identity: unknown): identity is string =>
   typeof identity === 'string' && identity.trim().length > 0
 
-function members(snapshot: AxSnapshot): { node: Node; ax: AxTarget; ancestors: Node[] }[] {
+export function members(snapshot: AxSnapshot): { node: Node; ax: AxTarget; ancestors: Node[] }[] {
   if (
     !snapshot.frontmost ||
     !hasSurfaceIdentity(snapshot.surfaceIdentity) ||
