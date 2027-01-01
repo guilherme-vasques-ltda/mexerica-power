@@ -153,6 +153,8 @@ Pi in turns over two round trips.
   saved summary. The transcript in the app stays whole. Pi can be told to read the rest with
   `read_conversation`; the embedded engine has no such tool.
 - **Results of earlier tool calls.** The name and the input go along; the output does not.
+  The embedded engine stores no call, so what it answered in a chat is read from the chat itself
+  (`server/engine/chat-answers.ts`).
 - **Images and other media of earlier messages.** Only text is carried.
 - **The agent's reasoning and its native session.** The destination always opens a new session, also
   when returning. The embedded engine's return point and Pi's session file are not reused.
