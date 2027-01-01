@@ -64,12 +64,22 @@ const FINISHES = new RegExp(
     |完成|确认|確認|确定|继续|繼續|ยืนยัน|ดำเนินการต่อ|เสร็จสิ้น
     |पुष्टि करें|जारी रखें|पूरा करें|নিশ্চিত করুন|চালিয়ে যান|সম্পূর্ণ করুন
     |تصدیق کریں|جاری رکھیں|مکمل کریں|emohu ã|emoañete
-  `.replace(/\n\s*/gu, '')})(?: (?:now|agora|ahora|maintenant|ora|jetzt|teraz|сейчас|зараз|sekarang))?$`,
+  `.replace(
+    /\n\s*/gu,
+    '',
+  )})(?: (?:now|agora|ahora|maintenant|ora|jetzt|teraz|сейчас|зараз|sekarang))?$`,
   'u',
 )
 
 export const finishes = (label: string) =>
-  FINISHES.test((label.normalize('NFC').toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu) ?? []).join(' '))
+  FINISHES.test(
+    (
+      label
+        .normalize('NFC')
+        .toLowerCase()
+        .match(/[\p{L}\p{M}\p{N}]+/gu) ?? []
+    ).join(' '),
+  )
 
 export function books(label: string): boolean {
   const name = label.normalize('NFC').toLowerCase()

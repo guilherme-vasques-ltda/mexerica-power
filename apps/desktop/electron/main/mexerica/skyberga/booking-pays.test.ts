@@ -163,7 +163,13 @@ test('to go on leaves the purchase to the button that pays', async () => {
     steps.start(controller.grant()!, id, id, list)
     await steps.wait(id, 15_000)
   }
-  assert.deepEqual([asked, mac.sent], [['pay', 'pay'], ['Continuar', 'Pagar']])
+  assert.deepEqual(
+    [asked, mac.sent],
+    [
+      ['pay', 'pay'],
+      ['Continuar', 'Pagar'],
+    ],
+  )
 })
 
 test('the field of a card is known in every language, and is not any card nor any date', async () => {
