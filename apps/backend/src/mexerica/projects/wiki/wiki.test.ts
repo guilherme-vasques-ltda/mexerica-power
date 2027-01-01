@@ -12,6 +12,7 @@ import { stripContacts } from './text'
 import { planUndo } from './undo'
 import { runWikiUpdate } from './update'
 import { ignoredChange, ownersOf } from './update-filter'
+import { wikiRuntimeTarget } from './update-runtime'
 
 import type { ProjectDoc } from '../schema'
 import type { WikiItem } from './items'
@@ -1215,4 +1216,25 @@ test('ids stay short, plain and unique', () => {
   expect(newId('a', new Set(['a', 'a-2']))).toBe('a-3')
   expect(newId('…', new Set())).toBe('page')
   expect(newId('x'.repeat(200), new Set()).length).toBeLessThanOrEqual(64)
+})
+
+test('on Claude Code the Wiki is written by Sonnet, unless someone chose another model', async () => {
+  const model = async (provider: string, chosen?: string) => {
+    const target = await wikiRuntimeTarget(
+      { auto: { on: true, userId: 'ana', runtimeId: 'rt', perDay: 6, model: chosen } } as never,
+      TEAM,
+      {
+        runtimes: async () => [
+          { id: 'rt', provider, local: { ownerUserId: 'ana', online: true, signedIn: true } },
+        ],
+        endpoint: async () => ({ url: 'ws://x', authKey: 'transport' }),
+      } as never,
+    )
+
+    return target.kind === 'target' ? target.model : target.kind
+  }
+
+  expect(await model('claude-code')).toBe('sonnet')
+  expect(await model('claude-code', 'opus')).toBe('opus')
+  expect(await model('pi')).toBeUndefined()
 })
