@@ -4,6 +4,7 @@
 import { randomUUID } from 'node:crypto'
 
 import { isActionIntent } from '../../../../../../packages/skyberga/src/v1.3.ts'
+import { cellCall, staysInSheet } from './engine-cell.ts'
 import { actionOutcome } from '../../skyberga/live/live-tool-bridge.ts'
 import { refused, toolDone } from '../../skyberga/live/live-transport.ts'
 import { windowSelector } from './driver-window.ts'
@@ -155,6 +156,13 @@ export function createStepHands(deps: Deps) {
     }
 
     if (!isActionIntent(intent)) return nothing('invalid_request')
+    // A formula that may take the sheet elsewhere is for the person to type.
+    if (
+      step.action === 'type_text' &&
+      cellCall(intent, metadata.bundleId, {}) &&
+      !staysInSheet(step.args.text)
+    )
+      return nothing('locked')
     let locked = false
 
     try {
