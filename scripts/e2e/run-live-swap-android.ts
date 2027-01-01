@@ -164,9 +164,11 @@ try {
     approve: async () => {
       const button = find(/^Approve once$/)
 
-      if (button) press(button)
+      if (!button) return false
+      await shot('approval')
+      press(button)
 
-      return Boolean(button)
+      return true
     },
     send: async (text, marker) => {
       await write('the message field', text)

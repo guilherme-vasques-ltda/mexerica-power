@@ -14,12 +14,12 @@ private func card(_ status: String = "waiting", canAnswer: Bool = true) -> Strin
     #"{"waitId":"w1","toolCallId":"call","toolName":"Bash","askedAt":"1970-01-01T00:00:01.000Z","status":"\#(status)","canAnswer":\#(canAnswer),"explainable":true}"#
 }
 
-private func detail(requests: String = "", cards: String = "", owner: Bool = true) -> JSONValue {
+private func reading(requests: String = "", cards: String = "", owner: Bool = true) -> JSONValue {
     json(#"{"isOwner":\#(owner),"approvalCards":[\#(cards)],"runtimeState":{"requests":[\#(requests)]}}"#)
 }
 
 private final class FakeServer: ChatApprovalServer {
-    var state = detail(requests: live, cards: card())
+    var state = reading(requests: live, cards: card())
     var readFails = false
     var refuses = false
     var calls: [String: JSONValue] = [:]
@@ -42,16 +42,16 @@ private final class FakeServer: ChatApprovalServer {
 @main
 enum ChatApprovalTests {
     static func main() async {
-        let shown = ChatApproval.waiting(in: detail(requests: live, cards: card())).list
+        let shown = ChatApproval.waiting(in: reading(requests: live, cards: card())).list
         check(shown.map(\.id) == ["w1"] && shown[0].toolCallId == "call" && shown[0].askedAt == 1000 && shown[0].explainable, "one card for a request and its record")
         check(shown[0].call["input"]?["command"]?.stringValue == "rm -r cache", "the card says what it runs")
 
-        check(ChatApproval.waiting(in: detail(requests: live)).list.count == 1, "an older server without records still shows it to the owner")
-        check(ChatApproval.waiting(in: detail(requests: live, owner: false)).list.isEmpty, "nobody else answers it")
-        check(ChatApproval.waiting(in: detail(requests: live, cards: card(canAnswer: false))).list.isEmpty, "only who it waits for answers it")
-        check(ChatApproval.waiting(in: detail(requests: live, cards: card("finished"))).list.isEmpty, "a decided record beats a stale status")
-        check(ChatApproval.waiting(in: detail(requests: live.replacingOccurrences(of: "agent-permission", with: "client-tool"))).list.isEmpty, "a device's tool is no approval")
-        let unread = ChatApproval.waiting(in: detail(cards: card()))
+        check(ChatApproval.waiting(in: reading(requests: live)).list.count == 1, "an older server without records still shows it to the owner")
+        check(ChatApproval.waiting(in: reading(requests: live, owner: false)).list.isEmpty, "nobody else answers it")
+        check(ChatApproval.waiting(in: reading(requests: live, cards: card(canAnswer: false))).list.isEmpty, "only who it waits for answers it")
+        check(ChatApproval.waiting(in: reading(requests: live, cards: card("finished"))).list.isEmpty, "a decided record beats a stale status")
+        check(ChatApproval.waiting(in: reading(requests: live.replacingOccurrences(of: "agent-permission", with: "client-tool"))).list.isEmpty, "a device's tool is no approval")
+        let unread = ChatApproval.waiting(in: reading(cards: card()))
         check(unread.list.isEmpty && unread.unread == ["w1"], "nothing is shown without what it would do")
 
         let server = FakeServer()
@@ -59,7 +59,7 @@ enum ChatApprovalTests {
         await model.refresh("bot")
         check(model.list.count == 1, "the request shows")
         // The server is replaced: the runtime's status is gone for a while, the record is not.
-        server.state = detail(cards: card())
+        server.state = reading(cards: card())
         await model.refresh("bot")
         check(model.list.first?.call["title"]?.stringValue == "Clear the cache", "the card stays through the gap")
         server.readFails = true
@@ -81,7 +81,7 @@ enum ChatApprovalTests {
         let late = ChatApprovals(server: server)
         await late.refresh("bot")
         check(late.list.count == 1, "the call is read for a kept request")
-        server.state = detail()
+        server.state = reading()
         await late.refresh("bot")
         check(late.list.isEmpty, "a request that ended leaves")
         print("chat approval tests passed")

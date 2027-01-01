@@ -15,6 +15,7 @@ export const SWAPS = [
  */
 export const FAMILIES = [
   '/agent/bots',
+  '/agent/conversations/:/comparisons',
   '/agent/mexerica-bot-packages',
   '/agent/mexerica-bot-packs',
   '/agent/mexerica-device-apps',
@@ -43,6 +44,7 @@ export const FAMILIES = [
   '/teams/:/mexerica-home',
   '/teams/:/mexerica-project-deliverables',
   '/teams/:/mexerica-projects',
+  '/teams/:/mexerica-saved-answers',
   '/teams/:/mexerica-shared-tasks',
   '/teams/:/mexerica-skill-links',
   '/teams/:/mexerica-skill-packs',

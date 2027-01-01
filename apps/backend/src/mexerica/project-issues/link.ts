@@ -100,6 +100,7 @@ export async function readLink(
     access,
     canEdit,
     canWrite: own === true && owner.teamRole !== 'VIEWER',
+    ...(owner.teamRole === 'VIEWER' && { readOnly: 'role' as const }),
     consent: answerOf(consent),
     create: answerOf(consent?.create),
     askCreate: creates(link.sync) && Boolean(consent?.allowed && !consent.create),
