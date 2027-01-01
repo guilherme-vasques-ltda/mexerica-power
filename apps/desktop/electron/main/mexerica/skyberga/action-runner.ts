@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 399] -- Reading, choosing and writing share the same freshness rules. */
+/* eslint max-lines: ["error", 403] -- Reading, choosing and writing share the same freshness rules. */
 import { isActionIntent } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { ActionIntent, SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { ChildProcess } from 'node:child_process'
@@ -15,6 +15,7 @@ import type { VisualConfirmation } from './overlay-host.ts'
 
 import { AX_GEOMETRY_TTL_MS, isFreshGeometry } from './geometry.ts'
 import { benchDiff, createMovesAlone } from './moves-alone.ts'
+import { showsPage } from './recipient.ts'
 import { watchFor, windowTrace } from './step-evidence.ts'
 import { isProbed } from './surface-probe.ts'
 import { otherTab, tabOf } from './step-tab.ts'
@@ -23,8 +24,6 @@ import { placeOf, stillThere } from './window-view.ts'
 /** What is left for the executor to start and write. With less, the control is read again. */
 const MIN_WRITE_MS = 150
 const MAX_REREADS = 2
-/** A text changed in its place counts as the effect of a click only this soon after it. */
-const ANSWERS_MS = 600
 
 type Mutation = Exclude<ActionIntent, { action: 'show' | 'get_browser_state' }>
 type DriverCall = {
@@ -279,8 +278,13 @@ export function createActionRunner(options: Options) {
 
       const trace = windowTrace(before)
       const benchFrom = performance.now()
-      const started = performance.now()
-      let first = true
+      const { role, redactedLabel } = intent.target.semantic
+      const named = ({ nodes }: AxSnapshot) =>
+        nodes.filter(
+          (node) =>
+            node.role === role &&
+            [node.label, node.title, node.description].includes(redactedLabel),
+        ).length
       let last: AxSnapshot | null = null
 
       const seen = await watchFor(async () => {
@@ -297,12 +301,12 @@ export function createActionRunner(options: Options) {
           )
 
         if (!state || windowTrace(state) === trace || alone.only(before, state)) return null
-        // A button answers at once. Later, a text that only changed may be an advert taking its turn.
-        const late = !first && performance.now() - started > ANSWERS_MS
+        // On a page an advert taking its turn looks the same as one new text, unless what changed is
+        // the very control that was pressed.
+        const advert =
+          showsPage(state) && alone.oneText(before, state) && named(before) === named(state)
 
-        first = false
-
-        return late && alone.inPlace(before, state) ? null : ('content_changed' as const)
+        return advert ? null : ('content_changed' as const)
       }, signal)
 
       if (last) alone.idle(last)

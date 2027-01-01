@@ -80,8 +80,8 @@ export function createMovesAlone() {
     acted() {
       last = null
     },
-    /** Whether nothing but texts in their own place changed: an advert may have done it too. */
-    inPlace: (before: Seen, after: Seen) => !!told(before, after)?.length,
+    /** Whether nothing but one text in its own place changed: an advert may have done it too. */
+    oneText: (before: Seen, after: Seen) => told(before, after)?.length === 1,
     /** Whether all that changed since `before` changes by itself too. */
     only(before: Seen, after: Seen) {
       const places = pageOf(before) === page ? told(before, after) : null
