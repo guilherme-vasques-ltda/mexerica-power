@@ -13,6 +13,7 @@ import { noReservedBots, useReservedBoundary } from '@/lib/test/doubles/reserved
 import { useFakeRuntimeRequests } from '@/lib/test/doubles/runtime-request-store'
 
 import cases from '../approval-cases/payments.json'
+import { assertDestinations } from '../destinations/guard'
 import { mcpHeldAgain } from '../destinations/mcp'
 
 import { paymentDetails } from './details'
@@ -197,6 +198,23 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a payment and its card, with Mon
     expect(await calls(who, one!, next, bank)).toBeUndefined()
     expect((await card).payment?.amount).toBe('151')
     expect(bank).toEqual([next])
+  })
+
+  test('a plugin or a connector of its own is held to the same yes', async () => {
+    const [one] = cases as Case[]
+    const who = await conversation()
+    const from = { sid: who.sessionId, own: userId, tid: 'team' }
+
+    await approved(who, one!)
+    await approved(who, one!)
+    await assertDestinations(from, one!.tool, one!.args)
+    const card = answered(who, 'rejected')
+
+    // eslint-disable-next-line @typescript-eslint/await-thenable -- Bun's matcher is a promise here.
+    await expect(
+      assertDestinations(from, one!.tool, { ...one!.args, amount: 151 }),
+    ).rejects.toMatchObject({ status: 409, code: 'repeat_needs_approval' })
+    expect((await card).payment).toMatchObject({ amount: '151', notice: 'changed' })
   })
 
   test('two changed calls at once never share one yes', async () => {
