@@ -82,17 +82,28 @@ export const focusReader =
   (executable: string) =>
   ({ appPid, windowId }: WindowAddress, behind = false): AxFacts | null => {
     const window = [String(appPid), String(windowId), ...(behind ? ['--behind'] : [])]
+    const from = performance.now()
+    let said = ''
+    const tell = (what: string) =>
+      console.log('BENCH_FOCUS', JSON.stringify({ at: Date.now(), ms: Math.round(performance.now() - from), what, said }))
 
     try {
-      return readFocus(
-        execFileSync(executable, ['--focus', ...window], {
-          encoding: 'utf8',
-          timeout: 250,
-          maxBuffer: 16384,
-          stdio: ['ignore', 'pipe', 'ignore'],
-        }),
-      )
-    } catch {
+      said = execFileSync(executable, ['--focus', ...window], {
+        encoding: 'utf8',
+        timeout: 250,
+        maxBuffer: 16384,
+        stdio: ['ignore', 'pipe', 'ignore'],
+      })
+      const facts = readFocus(said)
+
+      tell(facts ? 'ok' : 'null')
+
+      return facts
+    } catch (error) {
+      const { code, signal, status } = error as { code?: string; signal?: string; status?: number }
+
+      tell([code, signal, status].join(','))
+
       return null
     }
   }

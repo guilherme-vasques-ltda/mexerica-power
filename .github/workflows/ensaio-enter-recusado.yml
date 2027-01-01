@@ -1,0 +1,25 @@
+name: Ensaio descartavel do Enter recusado
+# Só neste ramo, nunca na main. Sem segredo nem ambiente; não publica nada.
+on:
+  push:
+    branches: [test/sky-locked]
+permissions: {}
+env:
+  ENVIO: '53110299903'
+  VERSAO: 0.187.1
+jobs:
+  prova:
+    runs-on: macos-26
+    timeout-minutes: 80
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+      - name: Search with a draft open, in the signed app
+        run: bash scripts/e2e/replay/signed.sh

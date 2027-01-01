@@ -27,44 +27,49 @@ function currentToken() {
 
 /** One JSON-RPC call to a streamable-HTTP MCP server; the reply is JSON or a one-event stream. */
 async function mcp(server, sessionHeader, method, params) {
+  const headers = new Headers(server.headers.map(({ name, value }) => [name, value]))
+  for (const [key, value] of Object.entries({ ...currentToken(), ...sessionHeader })) headers.set(key, value)
+  headers.set('content-type', 'application/json')
+  headers.set('accept', 'application/json, text/event-stream')
   const response = await fetch(server.url, {
     method: 'POST',
-    headers: {
-      ...Object.fromEntries(server.headers.map(({ name, value }) => [name, value])),
-      ...currentToken(),
-      ...sessionHeader,
-      'content-type': 'application/json',
-      accept: 'application/json, text/event-stream',
-    },
+    headers,
     body: JSON.stringify({ jsonrpc: '2.0', id: randomUUID(), method, params }),
   })
   const text = await response.text()
   const data = /^data: (.+)$/m.exec(text)?.[1] ?? text
 
-  return { message: JSON.parse(data), session: response.headers.get('mcp-session-id') }
+  let message
+  try { message = JSON.parse(data) } catch { message = null }
+
+  return { message, session: response.headers.get('mcp-session-id'), status: response.status }
 }
 
-/** One request to the session's tools server, opened as a real agent opens it. */
-export async function exchange(sessionId, method, params) {
+export async function toolExchange(sessionId, method, params) {
   const server = tools.get(sessionId)
   const opened = await mcp(server, {}, 'initialize', {
     protocolVersion: '2025-06-18',
     capabilities: {},
     clientInfo: { name: 'e2e-fixture', version: '1' },
   })
-  const { message } = await mcp(
+  if (opened.status >= 400 || !opened.message?.result) return { ...opened, initialize: true }
+  return mcp(
     server,
     opened.session ? { 'mcp-session-id': opened.session } : {},
     method,
     params,
   )
-
-  return message
 }
 
+export const exchange = async (...args) => (await toolExchange(...args)).message
+
 /** Calls one Nuphos tool the way a real agent does. */
-export const call = (sessionId, name, args) =>
-  exchange(sessionId, 'tools/call', { name, arguments: args })
+export async function call(sessionId, name, args) {
+  const { message } = await toolExchange(sessionId, 'tools/call', { name, arguments: args })
+
+  if (!message) throw new Error('The MCP response was not JSON.')
+  return message
+}
 
 /** `call`, reported to the client as a step of the turn, as real agents report their calls. */
 export const reporting = (send) => async (sessionId, name, args) => {

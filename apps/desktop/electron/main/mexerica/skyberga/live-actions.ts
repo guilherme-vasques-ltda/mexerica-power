@@ -154,7 +154,11 @@ export function createLiveDirect(deps: Deps) {
 
     if (!now || !sameSurface(now, again.surface) || !sameSurface(now, surface))
       return 'target_changed'
-    if (lockedPlace(now, again.surface.bundleId ?? now.bundleId, input)) return 'locked'
+    if (lockedPlace(now, again.surface.bundleId ?? now.bundleId, input)) {
+      console.log('BENCH_LOCKED', JSON.stringify({ at: Date.now(), title: now.windowTitle }))
+
+      return 'locked'
+    }
     if (input.action === 'live_keys' && there?.asks?.(now, deps.focus(now))) return 'target_changed'
     if (
       input.action === 'menu' &&
