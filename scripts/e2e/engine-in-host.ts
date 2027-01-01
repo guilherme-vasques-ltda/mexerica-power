@@ -8,11 +8,8 @@ import { join } from 'node:path'
 import { selectionCatalog } from '../../apps/desktop/electron/main/mexerica/engine/catalog.ts'
 import { EngineHost } from '../../apps/desktop/electron/main/mexerica/engine/host.ts'
 import { engineTransport } from '../../apps/desktop/electron/main/mexerica/engine/transport.ts'
-import {
-  pairedWith,
-  piConnections,
-  piHome,
-} from '../../apps/desktop/electron/main/mexerica/pi-connections.ts'
+import { piConnections } from '../../apps/desktop/electron/main/mexerica/pi-connections.ts'
+import { pairedWith, piHome } from '../../apps/desktop/electron/main/mexerica/pi-pair.ts'
 
 import type { TunnelPurpose } from '../../apps/desktop/electron/main/local-runtime/tunnel-protocol.ts'
 

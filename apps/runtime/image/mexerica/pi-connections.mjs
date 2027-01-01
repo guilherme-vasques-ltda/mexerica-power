@@ -145,6 +145,19 @@ function checkedName(name, key) {
 const savedKey = (entry) =>
   typeof entry?.key === 'string' ? entry.key.replace(/\$([$!])/gu, '$1') : ''
 
+/** Keeps what was declared for a connection beside it, where google-files.mjs reads it. */
+export function saveGoogleAccess(dir, id, change) {
+  const { models } = files(dir)
+  const config = read(models)
+  const entry = isKeyConnection(id) ? config.providers?.[id] : undefined
+  if (!entry) throw new Error('Unknown connection')
+  const googleAccess = { ...entry.googleAccess, ...change }
+  writeJson(models, {
+    ...config,
+    providers: { ...config.providers, [id]: { ...entry, googleAccess } },
+  })
+}
+
 /** The connections in this agent directory, never with a key. */
 export function listConnections(dir) {
   const { auth, models } = files(dir)
@@ -365,4 +378,9 @@ export async function connectionModels(protocol, address, key, fetchImpl = fetch
     .filter(({ id }) => MODEL_ID.test(id) && !id.includes(key))
     .slice(0, MAX_MODELS)
   return models.length ? { models } : {}
+}
+
+/** One connection's key, for the process of this computer that calls its service. */
+export function connectionKey(dir, id) {
+  return (isKeyConnection(id) && savedKey(read(files(dir).auth)[id])) || null
 }

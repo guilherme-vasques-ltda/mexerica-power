@@ -7,6 +7,7 @@ import { getTeamMembership } from '@/lib/identity'
 import { currentEntry } from '@/mexerica/official-mcp/membership'
 import { effectiveCredentialAccess } from '@/mexerica/personal-owner-access'
 import { canSeeProject } from '@/mexerica/projects/access'
+import { projectBotAbove } from '@/mexerica/projects/bot-marker'
 import { othersTalkTo } from '@/mexerica/projects/conversation'
 import { mongoProjectStore } from '@/mexerica/projects/store'
 
@@ -54,9 +55,14 @@ function taskBot(
   )
 }
 
-/** Whether the person's grant and the Bot's own account choice let it do this in Linear. */
+/**
+ * Whether the person's grant and the Bot's own account choice let it do this in Linear. A Bot that
+ * was a project's own may only what the person chose for it by name, as in its tools.
+ */
 export async function botMay(bot: AgentConversation, grants: ViewGrants, verb: LinearVerb) {
-  const verbs = grants.bots.find((row) => row.botId === bot.sessionId)?.verbs ?? grants.newBots
+  const verbs =
+    grants.bots.find((row) => row.botId === bot.sessionId)?.verbs ??
+    (projectBotAbove(bot) ? [] : grants.newBots)
 
   return verbs.includes(verb) && ownLinearSelected(bot)
 }

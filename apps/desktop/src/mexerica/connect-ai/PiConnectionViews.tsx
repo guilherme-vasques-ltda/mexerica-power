@@ -9,6 +9,7 @@ import { PageCrumbs } from '../shell/PageCrumbs'
 
 import { cardName } from './cardName'
 import { Field } from './ConnectAiParts'
+import { GoogleAccess } from './GoogleAccess'
 import { ProviderLogo } from './logos/ProviderLogo'
 
 import type { PiConnectionRow } from '../../../shared/mexerica/pi-connections'
@@ -63,11 +64,13 @@ export function PiConnectionList({
 /** One of those connections: its name, its key and its removal. */
 function PiConnectionDetail({
   connection,
+  teamId,
   heading: Heading,
   change,
   onRemoved,
 }: {
   connection: PiConnectionRow
+  teamId?: string
   heading: 'h1' | 'h2'
   change: ReturnType<typeof usePiConnections>['change']
   onRemoved: () => void
@@ -178,6 +181,9 @@ function PiConnectionDetail({
           </div>
         </form>
       )}
+      {card === 'google' && teamId && (
+        <GoogleAccess teamId={teamId} connectionId={id} disabled={busy} />
+      )}
       <AppAlertDialog
         open={removing}
         destructive
@@ -197,11 +203,12 @@ function PiConnectionDetail({
 /** The page of one connection, which is gone once the connection is. */
 export function PiConnectionPage({
   id,
+  teamId,
   connections,
   change,
   heading,
   onLeave,
-}: Pick<ReturnType<typeof usePiConnections>, 'connections' | 'change'> & {
+}: Pick<ReturnType<typeof usePiConnections>, 'connections' | 'change' | 'teamId'> & {
   id: string
   heading: 'h1' | 'h2'
   onLeave: () => void
@@ -219,6 +226,7 @@ export function PiConnectionPage({
         <PiConnectionDetail
           key={id}
           connection={connection}
+          teamId={teamId}
           heading={heading}
           change={change}
           onRemoved={onLeave}

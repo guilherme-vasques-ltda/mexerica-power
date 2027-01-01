@@ -35,7 +35,9 @@ import { readDeviceMetrics } from '../device-metrics.ts'
 import { isDev } from '../env.ts'
 import { createMexericaAi, offeredModels, withMexericaAi } from '../mexerica/ai-gateway.ts'
 import { includeBundledPi } from '../mexerica/bundled-pi.ts'
+import { createPiVideo } from '../mexerica/pi-video.ts'
 import { createMeetingSummary } from '../mexerica/meeting-summary.ts'
+import { withPiImages } from '../mexerica/pi-image-connections.ts'
 import { createVisionService } from '../mexerica/vision/service.ts'
 import { visionCards } from '../mexerica/vision/cards.ts'
 import { chatImageAccess } from '../mexerica/chat-images/access.ts'
@@ -45,7 +47,7 @@ import { deviceAppsStreams } from '../mexerica/device-apps/index.ts'
 import { engineAnnouncement, refreshBorrowed } from '../mexerica/engine/announcement.ts'
 import { selectionCatalog } from '../mexerica/engine/catalog.ts'
 import { engineTransport } from '../mexerica/engine/transport.ts'
-import { pairedWith } from '../mexerica/pi-pair.ts'
+import { pairedWith, piHome } from '../mexerica/pi-pair.ts'
 import { engineCards, readEngineCardLinks } from '../mexerica/engine/card.ts'
 import { originalChatTool } from '../mexerica/engine/chat-tools.ts'
 import { reserveEngine } from '../mexerica/engine/external.ts'
@@ -209,6 +211,7 @@ imageConnections.changed = () => {
   vision.refresh()
   chatImages.refresh()
 }
+const piVideo = createPiVideo()
 const mexericaAi = createMexericaAi({ account: () => Promise.resolve(authSession.context()) })
 
 export async function userEnv(fresh?: boolean): Promise<NodeJS.ProcessEnv> {
@@ -264,7 +267,10 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
       withCustomAgentLaunch(
         withProviderKey(
           withAgentCredentials(
-            withMexericaAi(new OpenabProcess({ projectFolders: pickedFolders() }), mexericaAi),
+            withMexericaAi(
+              piVideo.wrap(new OpenabProcess({ projectFolders: pickedFolders() })),
+              mexericaAi,
+            ),
             agentCredentials.broker,
             () =>
               createHelperWrapper(
@@ -457,6 +463,11 @@ export const engineCatalog: ReturnType<typeof selectionCatalog> | undefined =
         notify: () => tunnel?.sendStatus(),
       })
     : undefined
+withPiImages(imageConnections, (userId, api) => {
+  const session = imageSession()
+
+  return session?.userId === userId && session.api === api ? piHome(dataDir(), userId) : undefined
+})
 export const googleAccess = createGoogleAccess({
   store: providerKeys,
   currentConnection: directGoogleAccess({
