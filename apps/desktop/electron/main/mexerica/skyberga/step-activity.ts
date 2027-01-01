@@ -27,7 +27,8 @@ export function questionOf(step: WorkStep, { window, picked, asked = true }: Aro
   const { ends, mark, selector, said } = step
   const what = mark?.what ?? 'other'
   const label = selector?.redactedLabel ?? ''
-  const told = named(said.to as string | undefined)
+  // Of a key on a button, only the screen says what it is.
+  const told = step.under === undefined ? named(said.to as string | undefined) : named(mark?.to)
 
   if (ends === 'approve') return { kind: 'approve', what, to: shownName(step) || null }
   const pays = paysNow(label, false)
@@ -42,7 +43,9 @@ export function questionOf(step: WorkStep, { window, picked, asked = true }: Aro
     return {
       kind: 'delete',
       what,
-      to: named(picked) ?? (sure ? (told ?? named(targetIn(label))) : null),
+      to:
+        (step.under === undefined && named(picked)) ||
+        (sure ? (told ?? named(targetIn(label))) : null),
     }
   }
   // Only to who asked to pay does the Bot say how much: otherwise the button alone says it.
