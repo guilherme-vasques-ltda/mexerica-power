@@ -10,12 +10,20 @@ import contaCard from './packages/contabilidade-brasil/card.json' with { type: '
 import contaManifest from './packages/contabilidade-brasil/manifest.json' with { type: 'json' }
 import fiscalCard from './packages/gestao-tributaria-br/card.json' with { type: 'json' }
 import fiscalManifest from './packages/gestao-tributaria-br/manifest.json' with { type: 'json' }
+import gravatangaCard from './packages/gravatanga/card.json' with { type: 'json' }
+import gravatangaManifest from './packages/gravatanga/manifest.json' with { type: 'json' }
 import humananaCard from './packages/humanana/card.json' with { type: 'json' }
 import humananaManifest from './packages/humanana/manifest.json' with { type: 'json' }
+import instaperaCard from './packages/instapera/card.json' with { type: 'json' }
+import instaperaManifest from './packages/instapera/manifest.json' with { type: 'json' }
 import gamesCard from './packages/mexerica-games/card.json' with { type: 'json' }
 import gamesManifest from './packages/mexerica-games/manifest.json' with { type: 'json' }
 import motionCard from './packages/mexerica-motion/card.json' with { type: 'json' }
 import motionManifest from './packages/mexerica-motion/manifest.json' with { type: 'json' }
+import tubacateCard from './packages/tubacate/card.json' with { type: 'json' }
+import tubacateManifest from './packages/tubacate/manifest.json' with { type: 'json' }
+import xuxuCard from './packages/xuxu/card.json' with { type: 'json' }
+import xuxuManifest from './packages/xuxu/manifest.json' with { type: 'json' }
 
 import type { BotPackageCard } from '../../../src/mexerica/bot-packages/contract.ts'
 
@@ -47,6 +55,26 @@ const PACKAGES: readonly Source[] = [
     manifest: humananaManifest,
     card: humananaCard,
     descriptions: descriptions.humanana,
+  },
+  {
+    manifest: gravatangaManifest,
+    card: gravatangaCard,
+    descriptions: descriptions.gravatanga,
+  },
+  {
+    manifest: xuxuManifest,
+    card: xuxuCard,
+    descriptions: descriptions.xuxu,
+  },
+  {
+    manifest: instaperaManifest,
+    card: instaperaCard,
+    descriptions: descriptions.instapera,
+  },
+  {
+    manifest: tubacateManifest,
+    card: tubacateCard,
+    descriptions: descriptions.tubacate,
   },
   ...(CONTABILIDADE_BRASIL_ENABLED
     ? [
