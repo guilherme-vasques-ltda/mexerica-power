@@ -172,7 +172,7 @@ test('only the copy that was checked is updated, and it has to change', skip, as
 
     writeFileSync(
       real,
-      `#!/bin/sh\ncd ${JSON.stringify(at)}\ncase "$1" in --version) echo codex-cli $(cat version);; *) echo ran >> calls; [ -e stuck ] || echo 0.181.0 > version;; esac\n`,
+      `#!/bin/sh\ncd ${JSON.stringify(at)}\ncase "$1" in --version) echo codex-cli $(cat version);; *) echo ran >> calls; [ -e stuck ] || { [ -e newer ] && echo 0.182.0 || echo 0.181.0; } > version;; esac\n`,
       { mode: 0o700 },
     )
     writeFileSync(path.join(at, 'version'), '0.180.0')
@@ -193,4 +193,7 @@ test('only the copy that was checked is updated, and it has to change', skip, as
   writeFileSync(path.join(second, 'version'), '0.180.0')
   writeFileSync(path.join(second, 'stuck'), '')
   await assert.rejects(update(), /another copy/u)
+  rmSync(path.join(second, 'stuck'))
+  writeFileSync(path.join(second, 'newer'), '')
+  await update()
 })

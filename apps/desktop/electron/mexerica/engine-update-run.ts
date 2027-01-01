@@ -4,6 +4,7 @@ import { realpathSync } from 'node:fs'
 import { locateAgentCli } from '../main/local-runtime/agent-cli-find.ts'
 import { installAgentCli } from '../main/local-runtime/agent-cli-install.ts'
 import { latestAgentCliVersions, updateAgentCli } from '../main/local-runtime/agent-cli-update.ts'
+import { olderThan } from '../main/local-runtime/agent-cli-version.ts'
 import { readCliVersion } from '../main/local-runtime/agent-cli.ts'
 
 import type { EngineMode } from './engine-updates.ts'
@@ -87,7 +88,9 @@ export async function updateEngine(
   )
     return
   // It runs the first npm of the shell, which may keep its programs somewhere else.
-  if ((await readCliVersion(provider, checked, env)) !== newest)
+  const now = await readCliVersion(provider, checked, env)
+
+  if (!now || olderThan(now, newest))
     throw new Error('The update went to another copy of the program.')
 }
 

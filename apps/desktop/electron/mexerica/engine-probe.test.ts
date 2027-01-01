@@ -251,4 +251,7 @@ test('a link is checked where it leads', { skip: !posix }, (t) => {
   chmodSync(shared, 0o777)
   assert.equal(trustedFile(path.join(own, 'codex')), false)
   assert.equal(trustedFile(path.join(own, 'fine')), true)
+  symlinkSync(path.join(good, 'codex'), path.join(shared, 'middle'))
+  symlinkSync(path.join(shared, 'middle'), path.join(own, 'twice'))
+  assert.equal(trustedFile(path.join(own, 'twice')), false)
 })

@@ -4,7 +4,7 @@
 // shell reaches a program before they chose it.
 
 import { execFile } from 'node:child_process'
-import { realpathSync, statSync } from 'node:fs'
+import { readlinkSync, realpathSync, statSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
@@ -12,6 +12,8 @@ import { cmdLaunchOptions, cmdShell } from '../../../runtime/image/cmd-shell.mjs
 import { findAgentCli } from '../main/local-runtime/agent-cli-find.ts'
 import { versionOf } from '../main/local-runtime/agent-cli-version.ts'
 import { withVersionEnv } from '../main/mexerica/engine/probe.ts'
+
+import { homebrewKeeps } from './engine-update-mode.ts'
 
 import type { LocalAgentProvider } from '../main/local-runtime/providers.ts'
 
@@ -77,6 +79,36 @@ function homebrewParents(real: string): string[] {
   return parents
 }
 
+/** The folders of every link on the way to the file: whoever writes in one can change where it leads. */
+function linkFolders(file: string): string[] {
+  const folders: string[] = []
+  const walk = (name: string): string => {
+    let at = '/'
+
+    for (const part of name.split('/').filter(Boolean)) {
+      const next = path.join(at, part)
+      let link: string | undefined
+
+      try {
+        link = readlinkSync(next)
+      } catch {
+        // Not a link.
+      }
+      if (link === undefined) at = next
+      else {
+        folders.push(at)
+        at = walk(path.resolve(at, link))
+      }
+    }
+
+    return at
+  }
+
+  walk(path.resolve(file))
+
+  return folders
+}
+
 /** A folder to look in: absolute, and on macOS and Linux one only its owner (you or the system) can write. */
 export function trustedDir(dir: string, platform: NodeJS.Platform = process.platform): boolean {
   if (!dir || !(platform === 'win32' ? path.win32 : path.posix).isAbsolute(dir)) return false
@@ -99,8 +131,8 @@ export function trustedFile(file: string, platform: NodeJS.Platform = process.pl
     stat &&
     stat.isFile() &&
     onlyOwnerWrites(real, stat, platform) &&
-    [path.dirname(file), ...homebrewParents(real), path.dirname(real)].every((dir) =>
-      trustedDir(dir, platform),
+    [path.dirname(file), ...linkFolders(file), ...homebrewParents(real), path.dirname(real)].every(
+      (dir) => trustedDir(dir, platform),
     ),
   )
 }
@@ -147,18 +179,23 @@ export async function probeProgram(
   return file && trustedFile(file) ? file : null
 }
 
-/** A program in Homebrew's folders on a Mac that no look may run, as its group can write there. Nothing is run. */
+/** A program in Homebrew's folders on a Mac that the app leaves alone. Nothing is run to find out. */
 export function homebrewOnly(
   provider: LocalAgentProvider,
   env: NodeJS.ProcessEnv,
   platform: NodeJS.Platform = process.platform,
   find = findAgentCli,
+  resolve?: (file: string) => string,
 ): boolean {
   if (platform !== 'darwin') return false
   try {
     const file = find(provider, env)
 
-    return Boolean(file && /^\/(?:opt\/homebrew|usr\/local)\//u.test(file) && !trustedFile(file))
+    return Boolean(
+      file &&
+      /^\/(?:opt\/homebrew|usr\/local)\//u.test(file) &&
+      (homebrewKeeps(provider, file, resolve) || !trustedFile(file)),
+    )
   } catch {
     return false
   }
