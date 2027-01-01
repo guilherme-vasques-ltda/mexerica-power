@@ -38,9 +38,8 @@ export async function isOnline(url: string): Promise<boolean> {
 }
 
 /**
- * Resolves once the computer holding a local runtime is online: at once while
- * its tunnel is open, else at that tunnel's next heartbeat. A cloud runtime has
- * no such signal and resolves at once.
+ * Resolves once the computer holding a local runtime is online: at once while its tunnel is
+ * open, else at that tunnel's next heartbeat. A cloud runtime has no such signal: at once.
  */
 export async function untilOnline(url: string): Promise<void> {
   const computer = parseLocalRuntimeUrl(url)
