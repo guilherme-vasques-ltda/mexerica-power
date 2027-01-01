@@ -109,7 +109,19 @@ try {
     realHome: process.platform === 'darwin',
   })
   page = app.page
-  await page.getByRole('tab', { name: /^Conversations/ }).waitFor({ timeout: 2 * 60_000 })
+  await page
+    .getByRole('tab', { name: /^Conversations/ })
+    .waitFor({ timeout: 2 * 60_000 })
+    .catch((error: unknown) => {
+      // A white window says nothing: keep what the Mac's screen shows and whether it is asking.
+      if (process.platform === 'darwin') {
+        execFileSync('screencapture', ['-x', join(artifacts, 'mac-screen.png')])
+        const asking = execSync('pgrep -lf SecurityAgent || true', { encoding: 'utf8' }).trim()
+
+        note(`processes asking on this Mac: ${asking || 'none'}`)
+      }
+      throw error
+    })
   const after = await version()
 
   note(`after installing over: ${String(after)}`)
