@@ -274,6 +274,7 @@ test('two conversations move on their own', async () => {
 
 test('a refreshed preview forgets a service list the destination no longer provides', async () => {
   const unsent = { state: 'changed', files: 1, commits: 0, noRemote: false }
+
   checks = { ...current, unsent, services: { revision: 'one', items: [] } }
   const view = await show()
 

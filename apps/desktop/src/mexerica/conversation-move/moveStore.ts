@@ -52,6 +52,7 @@ export type MoveState = { request: MoveRequest } & (
       docs: boolean
       withoutFiles: boolean
       services?: DestinationServices
+      access: { computerDeviceId: string | null; losingIds: string[] }
       changed?: boolean
       error?: string
       confirming?: boolean

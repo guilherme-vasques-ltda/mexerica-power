@@ -1,6 +1,7 @@
 // Mexerica (MEP-2769): the one way a conversation moves, whoever asked for it: the message box's
 // menu, the list of AIs, the pressure notice or the Agent's details.
 import { api } from '../../api'
+import { isRouteNotFound, parseAtlasError } from '../../api/errors'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n/index.ts'
 
@@ -8,6 +9,7 @@ import { destinationRefusal } from './destination'
 import { fileMoveFailure } from './files'
 import { errorCode, moveFailureReason } from './moveFailure'
 import { movePlan } from './movePlan'
+import { accessSnapshot, movePreviewChanged } from './movePreview'
 import { moveKey, readMove, writeMove } from './moveStore'
 import { answeredInTime } from './services'
 
@@ -52,12 +54,17 @@ function fail(
 }
 
 async function check(request: MoveRequest) {
-  return (
-    api
-      .agentCheckConversationMove(request.sessionId, request.teamId, request.to.runtimeId)
-      // A backend without the check: nobody to list, as before.
-      .catch(() => null) as Promise<MoveDestinationCheck | null>
-  )
+  try {
+    return await api.agentCheckConversationMove(
+      request.sessionId,
+      request.teamId,
+      request.to.runtimeId,
+    )
+  } catch (cause) {
+    // Only an explicit missing route proves this backend predates the optional preview.
+    if (isRouteNotFound(parseAtlasError(cause))) return null
+    throw cause
+  }
 }
 
 export async function startMove(request: MoveRequest) {
@@ -66,7 +73,15 @@ export async function startMove(request: MoveRequest) {
 
   if (current === 'checking' || current === 'waiting' || current === 'moving') return
   writeMove(key, { step: 'checking', request })
-  const answer = await check(request)
+  let answer: MoveDestinationCheck | null
+
+  try {
+    answer = await check(request)
+  } catch {
+    fail(key, request, t('Check your connection and try again.'), 'check')
+
+    return
+  }
   const refusal = destinationRefusal({ label: request.to.name }, answer)
 
   if (refusal) {
@@ -76,7 +91,8 @@ export async function startMove(request: MoveRequest) {
   }
   const { ask, plan, ...asking } = movePlan(request, answer)
 
-  if (ask) writeMove(key, { step: 'asking', request, plan, ...asking })
+  if (ask)
+    writeMove(key, { step: 'asking', request, plan, ...asking, access: accessSnapshot(answer) })
   else await send(key, request, plan)
 }
 
@@ -221,26 +237,12 @@ export async function confirmMove(key: string, stillHere: () => boolean = () => 
     return
   }
   const refreshed = movePlan(request, latest)
-  const oldPreview = JSON.stringify({
-    plan,
-    lines: held.lines,
-    docs: held.docs,
-    services: held.services?.revision,
-    withoutFiles: held.withoutFiles,
-  })
-  const newPreview = JSON.stringify({
-    plan: refreshed.plan,
-    lines: refreshed.lines,
-    docs: refreshed.docs,
-    services: refreshed.services?.revision,
-    withoutFiles: refreshed.withoutFiles,
-  })
-
-  if (oldPreview !== newPreview) {
+  if (movePreviewChanged(held, refreshed, accessSnapshot(latest))) {
     writeMove(key, {
       ...held,
       ...refreshed,
       services: refreshed.services,
+      access: accessSnapshot(latest),
       confirming: false,
       changed: true,
     })
