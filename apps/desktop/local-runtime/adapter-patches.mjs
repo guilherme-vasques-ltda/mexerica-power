@@ -120,7 +120,18 @@ export function patchDesktopAdapter(source, provider) {
     patched = replaceOnce(
       patched,
       'const sessionState = this.getSessionState(params.sessionId);\n    sessionState.currentTurnId = null;',
-      'const sessionState = this.getSessionState(params.sessionId);\n    sessionState.additionalDirectories = await mexericaLinkedForCodex(sessionState.cwd, mexericaThreadBots.get(params.sessionId));\n    sessionState.currentTurnId = null;',
+      'const sessionState = this.getSessionState(params.sessionId);\n    sessionState.additionalDirectories = await mexericaLinkedForCodex(sessionState.cwd, mexericaThreadBots.get(params.sessionId));\n    const mexericaKept = await mexericaLinkedForCodex(sessionState.cwd);\n    sessionState.currentTurnId = null;',
+    )
+    // A goal goes on by itself with the permissions of the last turn: the project's folder is for
+    // the one its person's message started, so it leaves those settings as that turn starts.
+    const started = 'activePrompt.currentTurn = turn;\n'
+
+    if (patched.split(started).length !== 3)
+      throw new Error('Desktop adapter patch anchor moved: Codex turn start')
+    patched = patched.replaceAll(
+      started,
+      () =>
+        `${started}if (sessionState.additionalDirectories.some((folder) => !mexericaKept.includes(folder))) void this.codexAcpClient.mexericaApplyPermissions({ ...sessionState, additionalDirectories: mexericaKept }).catch((error) => logger.error('Could not take the project folder back', error));\n`,
     )
     patched = replaceOnce(
       patched,
