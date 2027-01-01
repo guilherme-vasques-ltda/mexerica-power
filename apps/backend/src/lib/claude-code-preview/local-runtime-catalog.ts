@@ -84,6 +84,10 @@ export function reportedLocalAgent(
     : status?.agents[ref.provider]
 }
 
+/** Mexerica: a cloud computer connects seconds before it lists the Pi its work runs on. */
+const startingInCloud = ({ provider, instanceId }: LocalAgentRef, { cloudWork }: AgentDevice) =>
+  cloudWork !== undefined && provider === 'pi' && !instanceId
+
 /**
  * The agents this person may place a conversation on, in a team they belong to:
  * their own computers, the Boxes shared with them, and teammates' computers shared with them.
@@ -242,7 +246,7 @@ export async function resolveLocalRuntimeEndpoint(
       ? Boolean(
           device.mexericaEngine?.profiles.some((profile) => profile.instanceId === ref.instanceId),
         )
-      : keepsAgent(ref, device)
+      : keepsAgent(ref, device) || startingInCloud(ref, device)
   // An offline Box is not woken here: the session queue waits for it (queued-turn.ts).
   const presence = await deps.getPresence(ref.userId, ref.deviceId, true)
   const agent = reportedLocalAgent(presence?.status, ref)
