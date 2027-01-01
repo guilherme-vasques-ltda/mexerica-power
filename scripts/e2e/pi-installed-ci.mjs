@@ -1,6 +1,6 @@
 // Mexerica: prepares a disposable Mac or Windows CI machine and runs pi-installed.ts (or -move) on it:
 // the two stores, the dependencies, the installer (built here with --build) installed as a person
-// installs it. From the repository root: node scripts/e2e/pi-installed-ci.mjs --out <folder> [--build] [--move] [--cost] [--update]
+// installs it. From the repository root: node scripts/e2e/pi-installed-ci.mjs --out <folder> [--build] [--move] [--cost] [--finish] [--opencode [--rounds 1-5]] [--update]
 import { execFileSync, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
@@ -14,11 +14,14 @@ const { values } = parseArgs({
     build: { type: 'boolean' },
     move: { type: 'boolean' },
     cost: { type: 'boolean' },
+    finish: { type: 'boolean' },
+    opencode: { type: 'boolean' },
+    rounds: { type: 'string', default: '1-10' },
     update: { type: 'boolean' },
   },
 })
 /** The proofs asked for by name, each its own script; none named is the installed app with Pi. */
-const named = ['move', 'cost'].filter((name) => values[name])
+const named = ['move', 'cost', 'finish', 'opencode'].filter((name) => values[name])
 const out = resolve(values.out)
 const windows = process.platform === 'win32'
 const desktop = resolve('apps/desktop')
@@ -180,7 +183,8 @@ run('bun install --frozen-lockfile', resolve('apps/backend'))
 const env = { ...process.env, MONGOD: await store('mongod'), RUSTFS: await store('rustfs') }
 
 if (values.build) {
-  const target = `darwin-${process.arch}`
+  const target = `${process.platform}-${process.arch}`
+  const installer = windows ? '--win nsis:x64' : `--mac dmg --${process.arch}`
   const build = {
     ...process.env,
     CSC_IDENTITY_AUTO_DISCOVERY: 'false',
@@ -191,11 +195,11 @@ if (values.build) {
   }
 
   // The Mac's screen helper is written in Go, which the runner does not put on PATH by itself.
-  if (spawnSync('go', ['version']).status !== 0) run('brew install go')
+  if (!windows && spawnSync('go', ['version']).status !== 0) run('brew install go')
   run('pnpm install --frozen-lockfile', desktop)
   run(`node local-runtime/prepare.mjs --targets ${target} --require`, desktop, build)
   run('pnpm exec vite build', desktop, build)
-  run(`pnpm exec electron-builder --mac dmg --${process.arch} --publish never`, desktop, build)
+  run(`pnpm exec electron-builder ${installer} --publish never`, desktop, build)
 }
 // For the update, the published app goes in first and the script installs this one over it.
 const executable = install(values.update ? published('0.186.1') : built())
@@ -219,7 +223,7 @@ const prove = (name, more, extra, script = 'pi-installed.ts') => {
         E2E_ARTIFACTS: artifacts,
       },
       stdio: 'inherit',
-      timeout: 20 * 60_000,
+      timeout: 30 * 60_000,
     },
   )
 
@@ -231,12 +235,20 @@ const prove = (name, more, extra, script = 'pi-installed.ts') => {
 
   return ended.status === 0
 }
-const scripts = { move: 'pi-installed-move.ts', cost: 'pi-installed-cost.ts' }
+const scripts = {
+  move: 'pi-installed-move.ts',
+  cost: 'pi-installed-cost.ts',
+  finish: 'pi-installed-finish.ts',
+  opencode: 'opencode-move-installed.ts',
+}
 const over = () => (windows ? `"${built()}" /S` : fromImage(built()))
 
 function proofs() {
   if (values.update) return [prove('update', env, ['--upgrade', over()], 'pi-installed-update.ts')]
-  if (named.length) return named.map((name) => prove(name, env, [], scripts[name]))
+  if (named.length)
+    return named.map((name) =>
+      prove(name, env, name === 'opencode' ? ['--rounds', values.rounds] : [], scripts[name]),
+    )
 
   return [prove('complete', env, [])]
 }

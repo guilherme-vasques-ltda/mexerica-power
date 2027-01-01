@@ -14,6 +14,7 @@ const MARKS = {
   teamId: 1,
   projectBotOf: 1,
   projectBotId: 1,
+  projectVisit: 1,
   mexericaProjectId: 1,
   'metadata.source': 1,
 } as const
@@ -32,6 +33,10 @@ export async function insideProjectWall(
   const bot = projectBotAbove(from)
 
   if (isProjectBot(to)) return bot === target
+  // A cited Agent's side conversation for a project (MEP-2961) is reached only by its own work.
+  if (to?.projectVisit) return from?.projectVisit?.visitId === to.projectVisit.visitId
+  // Nor does that work act on anything outside it.
+  if (from?.projectVisit && !reading) return false
   if (!bot) {
     // A deleted project's Bot, back from the archive, is one Berga may give work to like any other.
     const released = to?.projectBotId === target
@@ -94,6 +99,7 @@ export async function hiddenProjectBots(
           $or: [
             { teamId, projectBotOf: { $exists: true } },
             { teamId, projectBotId: { $exists: true } },
+            { teamId, projectVisit: { $exists: true } },
           ],
         },
         { projection: MARKS },
@@ -105,9 +111,12 @@ export async function hiddenProjectBots(
   const forBerga = (one: (typeof marked)[number]) =>
     isBerga(from) && !isProjectBot(one) && (reading || one.projectBotId === one.sessionId)
 
-  return marked.flatMap((one) =>
-    projectBotAbove(one) === own || forBerga(one) ? [] : [one.sessionId],
-  )
+  return marked.flatMap((one) => {
+    if (one.projectVisit)
+      return one.projectVisit.visitId === from?.projectVisit?.visitId ? [] : [one.sessionId]
+
+    return projectBotAbove(one) === own || forBerga(one) ? [] : [one.sessionId]
+  })
 }
 
 /** Whether this conversation keeps to the project's memory: its Bot, and the work it opened. */

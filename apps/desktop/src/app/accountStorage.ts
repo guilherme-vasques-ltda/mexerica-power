@@ -41,6 +41,9 @@ export function showsUser(userId: string): boolean {
   return !account || account.startsWith(`${userId}@`)
 }
 
+/** Who this window shows, by id; null before there is anyone. */
+export const storageUser = (): string | null => account?.slice(0, account.lastIndexOf('@')) ?? null
+
 /** `key` for the account this window shows; `key` itself before there is one. */
 export function accountScoped(key: string): string {
   return account ? `${key}@${account}` : key

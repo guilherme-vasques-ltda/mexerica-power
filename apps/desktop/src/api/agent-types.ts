@@ -308,6 +308,8 @@ export type AgentMessageMetadata = {
   createdTriggers?: { id: string; name: string }[]
   /** Mexerica: posted by a public Bot brought in without its owner (MEP-1555). */
   guest?: true
+  /** A cited Agent's reply in a project's conversation (MEP-2961). */
+  projectCited?: true
   /** Mexerica: the kept answers the turn behind this post used. */
   usedAnswers?: UsedSavedAnswer[]
   /** Mexerica: the Bot started this on its own, and why (MEP-1769). */

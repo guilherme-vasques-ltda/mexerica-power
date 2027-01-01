@@ -92,7 +92,7 @@ class MexericaToolLabelsTest {
         assertEquals(R.string.mx_tool_rename_conversation, MexericaToolLabels.labelRes("mcp__nuphos-tools__rename_conversation"))
         assertEquals("Rename conversation", tool("mcp__nuphos-tools__rename_conversation").displayLabel)
         assertEquals("Rename conversation", tool("mcp__nuphos-tools__rename_conversation", title = "nuphos-tools: rename_conversation").displayLabel)
-        assertEquals(R.string.mexerica_tool_using_connected_app, MexericaToolLabels.labelRes("mcp__nuphos-credentials__list_credentials"))
+        assertEquals(R.string.mexerica_tool_list_credentials, MexericaToolLabels.labelRes("mcp__nuphos-credentials__list_credentials"))
         assertEquals(R.string.mexerica_tool_using_connected_app, MexericaToolLabels.labelRes("mcp__linear__create_issue"))
     }
 
@@ -165,7 +165,10 @@ class MexericaToolLabelsTest {
     @Test fun everyTextIsTranslated() {
         val res = java.io.File(System.getProperty("nuphos.strings")!!).parentFile
         val names = Regex("""<string name="(\w+)"""")
-        fun keys(dir: String) = names.findAll(res.resolve("$dir/strings_mexerica_tool_labels.xml").readText()).map { it.groupValues[1] }.toSet()
+        // The actions of the server's own tools are in the second file, beside texts of other names.
+        fun keys(dir: String) = listOf("strings_mexerica_tool_labels.xml", "strings_mexerica_tools.xml")
+            .flatMap { names.findAll(res.resolve("$dir/$it").readText()).map { it.groupValues[1] } }
+            .filter { it.startsWith("mexerica_tool_") }.toSet()
         val english = keys("values")
         assertEquals(R.string::class.java.fields.map { it.name }.filter { it.startsWith("mexerica_tool_") }.toSet(), english)
         for (dir in listOf("values-pt-rBR", "values-es", "values-fr", "values-in", "values-ja", "values-ko", "values-th", "values-zh-rCN", "values-zh-rTW"))

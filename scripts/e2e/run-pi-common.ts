@@ -158,7 +158,7 @@ export async function agentOn(
       ms,
     )
   const idle = (ms = 60_000) =>
-    until('the turn to end', async () => !(await read()).activeStreamId, ms)
+    until('the turn to end', async () => (await read()).runtimeState?.state !== 'active', ms)
   const decide = async (decision: 'allow' | 'reject') => {
     await until('the approval card', waiting, 90_000)
     const card = (await waiting())!

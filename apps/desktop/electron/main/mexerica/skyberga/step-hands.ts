@@ -122,7 +122,7 @@ export function createStepHands(deps: Deps) {
   }
 
   async function control(
-    { selector, step, ends }: Extract<WorkStep, { direct: null }>,
+    { selector, step, ends, lands }: Extract<WorkStep, { direct: null }>,
     grant: SkybergaGrant,
     turnId: string,
     signal: AbortSignal,
@@ -158,6 +158,7 @@ export function createStepHands(deps: Deps) {
       const result = await deps.submit(intent, turnId, {
         signal,
         counted: ends !== null,
+        held: lands !== undefined,
         goesOn: ends === null,
         retried: true,
         onLocked: () => {

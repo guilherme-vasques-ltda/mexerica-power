@@ -8,7 +8,7 @@ export const STEPS_DESCRIPTION =
   'on the button. what: form is never for a message: writing in a To and a Message field is ' +
   'a message, and its button needs `to` with the name of the person or group. ' +
   'To rename or move a file or folder, or to make a folder for it, use move_file with from and to instead of the ' +
-  'windows of Finder: it works on the disk, never replaces anything and needs no window. done means it is at the new path. ' +
+  'windows of Finder on Mac or File Explorer on Windows: it works on the disk, never replaces anything and needs no window. done means it is at the new path. ' +
   'There, not_found means there is nothing at from, and target_changed that something already has the new name. ' +
   'Use the returned screen (app, title, roles, labels and optional text excerpts) for the next call. ' +
   'Use steps: [] only for a needed fresh view. Check the field before typing literal text; never ' +

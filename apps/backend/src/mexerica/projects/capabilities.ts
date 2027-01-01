@@ -32,6 +32,7 @@ export const projectCapabilities = (
     ? {
         projectsArea: 1,
         projectBot: 1,
+        projectAgents: 1,
         projectRules: 1,
         projectRuleExpiry: 1,
         projectRuleReceipt: 1,

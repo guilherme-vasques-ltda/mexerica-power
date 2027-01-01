@@ -21,6 +21,8 @@ const afterLast = (text: string, mark: string) =>
 export async function startKeyAi(models: string[]) {
   const [port] = await freePorts(1)
   const requests: KeyRequest[] = []
+  /** What a rehearsal has it say to a whole conversation, instead of the rules above. */
+  const script: { say?: (conversation: string) => string | undefined } = {}
   const server = createServer((request, response) => {
     let body = ''
 
@@ -42,10 +44,11 @@ export async function startKeyAi(models: string[]) {
       const text = JSON.stringify(messages[asked]?.content)
       const command = afterLast(text, 'RUN:')?.split(';')[0]
       const ran = messages.slice(asked).some(({ role }) => role === 'tool')
-      const step = text.includes('E2E_STEPS') ? nextStep(messages) : undefined
+      const said = script.say?.(JSON.stringify(messages))
+      const step = said === undefined && text.includes('E2E_STEPS') ? nextStep(messages) : undefined
       const call = step?.tool
         ? { name: step.tool, args: step.args }
-        : command && !ran && { name: 'bash', args: { command } }
+        : said === undefined && command && !ran && { name: 'bash', args: { command } }
       const message = call
         ? {
             role: 'assistant',
@@ -60,7 +63,8 @@ export async function startKeyAi(models: string[]) {
           }
         : {
             role: 'assistant',
-            content: step?.text ?? /^[\w-]+/u.exec(afterLast(text, 'SAY:') ?? '')?.[0] ?? 'ok',
+            content:
+              said ?? step?.text ?? /^[\w-]+/u.exec(afterLast(text, 'SAY:') ?? '')?.[0] ?? 'ok',
           }
       const finish = call ? 'tool_calls' : 'stop'
       const usage = { prompt_tokens: 100, completion_tokens: 10, total_tokens: 110 }
@@ -102,6 +106,7 @@ export async function startKeyAi(models: string[]) {
   return {
     baseUrl: `http://127.0.0.1:${String(port)}/v1`,
     requests,
+    script,
     close: () => server.close(),
   }
 }

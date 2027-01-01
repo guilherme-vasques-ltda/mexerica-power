@@ -10,6 +10,7 @@ import {
   templateLocales,
 } from '../../../../../shared/mexerica/skyberga-saved/step-words.ts'
 import { fakeMac, fakeSession } from '../fake-mac.ts'
+import { landsOn } from '../approve-step.ts'
 import { readWorkSteps } from '../work-step.ts'
 
 import { mayHelp } from './help.ts'
@@ -329,6 +330,85 @@ test('another tab of the same name after Continue gets no password button', asyn
       }
 })
 
+test('a window behind that does not tell its tab gets no press', async () => {
+  for (const arrives of [false, true]) {
+    const { at, ended, passwords, pressed, runner, safari, until } = await rig(SHEET, true, arrives)
+    let over = false
+
+    at.secure = true
+    Object.defineProperty(safari, 'tab', { get: () => (at.behind ? undefined : TAB) })
+    passwords.carryOn()
+    void ended.then(() => {
+      over = true
+    })
+    await until(() => over || runner.progress()?.yours === 'leave')
+    runner.cut()
+    assert.deepEqual([at.behind, pressed], [1, []])
+  }
+})
+
+test('in a browser whose tabs have no number the person goes on, and an app has none to tell', async () => {
+  for (const bundle of ['com.brave.Browser', 'org.mozilla.firefox', 'test.sheet'])
+    for (const behind of [true, false]) {
+      const { ended, focus, letGo, passwords, pressed, safari } = await rig()
+      const app = bundle === 'test.sheet'
+
+      Object.assign(safari, { bundle, tab: undefined })
+      if (app) Object.assign(safari, { app: 'Sheet', site: undefined })
+      focus()
+      await new Promise((done) => setTimeout(done, 1000))
+      if (!behind) letGo()
+      passwords.carryOn()
+      const { how } = await ended
+
+      assert.deepEqual([how, pressed], app ? ['done', ['Entrar', 'Registrar']] : ['stopped', []])
+      if (app) continue
+      const own = await rig()
+
+      Object.assign(own.safari, { bundle, tab: undefined })
+      own.focus()
+      await new Promise((done) => setTimeout(done, 1000))
+      own.inside()
+      own.letGo()
+      own.passwords.carryOn()
+      assert.equal((await own.ended).how, 'done')
+      assert.deepEqual(own.pressed, ['Registrar'])
+    }
+})
+
+test('the button after a password is only pressed in a tab known to be the same', () => {
+  const window = { appPid: 1, windowId: 2, identity: '1:2:Ponto' }
+  const lands = (tab?: string) => ({ appPid: 1, windowId: 2, at: { window, tab } })
+  const on = (was?: string, now?: string) =>
+    landsOn({ lands: lands(was) } as never, { window, tab: now } as never)
+
+  assert.deepEqual([on(TAB, TAB), on(TAB, '1/helper:1:4'), on()], [true, true, true])
+  for (const now of ['1/helper:2:2', '1/another:1:1', undefined]) assert.equal(on(TAB, now), false)
+})
+
+test('only the button after a password has its tab looked at once more, in front and behind', async () => {
+  for (const behind of [true, false]) {
+    const { controller, ended, focus, letGo, mac, passwords, steps } = await rig()
+
+    focus()
+    await new Promise((done) => setTimeout(done, 1000))
+    if (!behind) letGo()
+    passwords.carryOn()
+    assert.equal((await ended).how, 'done')
+    assert.deepEqual(mac.heldFor, ['Entrar'])
+    // What is done by its place on the screen could not be done with the control in hand.
+    const button = { role: 'AXButton', label: 'Registrar' }
+    const others = [
+      { action: 'double_click', ...button },
+      { action: 'scroll', direction: 'down', ...button },
+    ]
+
+    steps.start(controller.grant()!, 'others', 'others', readWorkSteps(others)!)
+    assert.ok((await steps.wait('others', 20_000))?.steps.length)
+    assert.deepEqual(mac.heldFor, ['Entrar'])
+  }
+})
+
 test('a wrong password is not tried again', async () => {
   for (const secure of [true, false]) {
     const { at, ended, passwords, pressed } = await rig(SHEET, false)
@@ -426,7 +506,7 @@ test('the keys go to a helper, one window is pressed behind it, and all is as it
 
   assert.equal((await made.where())?.window.site, 'https://lab.test')
   assert.equal(made.locked(), false)
-  assert.equal(await made.behind(window, 'turn'), true)
+  assert.equal(await made.behind(window, 'turn', '1/helper:1:1'), true)
   assert.equal(mode(), 'background')
   await made.back()
   const all = ['keys', 'pin com.apple.Safari', 'unpin', 'open com.apple.Safari act', 'keys back']

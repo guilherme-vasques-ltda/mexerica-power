@@ -42,6 +42,8 @@ export type Job = RecordOfWork & {
   tabs?: Tabs
   /** The step that went out last, or is going out. */
   tried?: number
+  /** It runs a request the person saved. */
+  saved?: boolean
   /** What the Agent was shown when it asked for these steps. */
   before?: Sight
   /** How many steps were done when the person paused. */

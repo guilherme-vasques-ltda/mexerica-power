@@ -6,7 +6,7 @@ import { spawn } from 'node:child_process'
 
 import { ordinaryOrigin } from '../browser-page.ts'
 import { watchFor } from '../step-evidence.ts'
-import { sameTab, tabOf } from '../step-tab.ts'
+import { keptTab, tabOf } from '../step-tab.ts'
 import { nativeHelper } from '../windows.ts'
 
 import type { registerDesktopLive } from '../../../skyberga/live/desktop-live.ts'
@@ -111,7 +111,7 @@ export function yoursOnDesktop(
       )
 
       // A number from a helper that started again says nothing of the one before it.
-      if (!there || (tab && !sameTab(tab, tabOf(there)))) return false
+      if (!there || !keptTab(there, tab, tabOf(there))) return false
       // In the background a window may be covered, and only its buttons are pressed.
       if (!(await setMode('background'))) return false
       hands.pin(bundleId, grant.sessionId, turnId)

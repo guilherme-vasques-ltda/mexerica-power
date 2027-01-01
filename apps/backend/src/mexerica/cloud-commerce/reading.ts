@@ -1,6 +1,6 @@
 import { canStartCheckout } from './checkout'
 
-import { sameQuote } from '../cloud-stock/commerce'
+import { purchaseIdOf, sameQuote } from '../cloud-stock/commerce'
 
 import type { ReadCommerce, StockQuote } from '../cloud-stock/commerce'
 import type { StockOrder } from '../cloud-stock/store'
@@ -34,6 +34,7 @@ type StripeInvoice = Cycle & {
   paidAt: Date | null
   settlement: 'paid' | 'pending' | 'failed' | 'refunded' | 'disputed' | 'review'
   subscriptionActive: boolean
+  cancelAt?: Date
 }
 
 type AutumnGrant = Cycle & {
@@ -61,14 +62,14 @@ function sameCycle(expected: Cycle, actual: Cycle) {
 
 export function matchesOrder(order: StockOrder, link: CycleLink, invoice: StripeInvoice) {
   return (
-    link.orderId === order._id &&
+    link.orderId === purchaseIdOf(order) &&
     link.teamId === order.teamId &&
     link.generation === order.generation &&
     link.stripeCustomerId.trim() !== '' &&
     link.subscriptionId.trim() !== '' &&
     link.invoiceId.trim() !== '' &&
     link.periodStart < link.periodEnd &&
-    invoice.orderId === order._id &&
+    invoice.orderId === purchaseIdOf(order) &&
     invoice.customerId === link.stripeCustomerId &&
     invoice.invoiceId === link.invoiceId &&
     sameCycle(link, invoice) &&

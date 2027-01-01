@@ -33,7 +33,7 @@ export const plain = (field: string) =>
     .toLowerCase()
     .replace(/[^a-z\d]/gu, '')
 
-function hides(field: string) {
+export function hides(field: string) {
   const name = plain(field)
 
   return SECRET_WHOLE.has(name) || SECRET.some((word) => name.includes(word))
@@ -45,7 +45,7 @@ const cut = (text: string, max: number) => (text.length > max ? `${text.slice(0,
 const inReadingOrder = (text: string) => text.replace(/\p{Bidi_Control}/gu, '')
 
 /** Hidden before it is cut, since half a secret is still part of one. */
-function clean(value: unknown, max: number): unknown {
+export function clean(value: unknown, max: number): unknown {
   if (typeof value === 'string')
     return cut(withoutCardNumbers(redactSecretsSync(inReadingOrder(value))), max)
   if (typeof value !== 'number') return value
@@ -97,7 +97,7 @@ function leads(args: unknown): Leaf[] {
 }
 
 /** The whole call, the short fields first, so that a long one never hides them. */
-function body(args: unknown) {
+export function body(args: unknown) {
   return JSON.stringify(opened(args) ?? {}, (key, raw: unknown) => {
     if (hides(key)) return '•••'
     const value = opened(raw)

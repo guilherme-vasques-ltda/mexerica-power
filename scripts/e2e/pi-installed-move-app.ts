@@ -4,6 +4,7 @@ import { setTimeout as sleep } from 'node:timers/promises'
 import { must } from './binding-access-scenarios.ts'
 import { steps } from './mexerica-ai-steps.ts'
 import { post, shot, type } from './pi-installed-app.ts'
+import { inChat, keepRepeat } from './pi-installed-move-twice.ts'
 import { until } from './wikis-app-open.ts'
 
 import type { Step } from './mexerica-ai-steps.ts'
@@ -114,11 +115,8 @@ export const cards = (page: Page, question: string) =>
   page.locator(`[data-decision-question="${question}"]`).count()
 
 /** How often the answered question and its answer stand in the chat, as their own words. */
-export async function kept(page: Page, question: string, option: string) {
-  const count = (text: string) => page.getByText(text, { exact: true }).count()
-
-  return [await count(question), await count(option)].join()
-}
+export const kept = (page: Page, question: string, option: string) =>
+  inChat(page, [question, option])
 
 export const answer = (page: Page, question: string, option: string) =>
   card(page, question)
@@ -129,7 +127,10 @@ export const answer = (page: Page, question: string, option: string) =>
 export const BUSY = 'Finish active jobs, approvals and routines before switching.'
 
 /** The button in the Agent's details, and its confirmation. */
-export async function pressMove(page: Page, action: 'Switch to Pi' | 'Go back to the built-in AI') {
+export async function pressMove(
+  page: Page,
+  action: 'Switch to Pi' | 'Go back to the built-in AI' | 'Finish going back',
+) {
   const button = page.getByRole('button', { name: action, exact: true })
   const details = page.getByRole('button', { name: 'Agent details', exact: true }).first()
 
@@ -180,11 +181,18 @@ export async function onScreen(page: Page) {
         view: box.clientHeight,
       }
     })
-  const keep = (map: Map<string, number>, text: string, pattern: RegExp) => {
+  const keep = async (map: Map<string, number>, text: string, pattern: RegExp) => {
     const here = new Map<string, number>()
 
     for (const [, id] of text.matchAll(pattern)) here.set(id!, (here.get(id!) ?? 0) + 1)
-    for (const [id, times] of here) map.set(id, Math.max(map.get(id) ?? 0, times))
+    for (const [id, times] of here) {
+      if (times > 1 && (map.get(id) ?? 0) < 2) {
+        const kind = map === sent ? 'MSG' : 'REPLY'
+
+        await keepRepeat(page, `${kind}-${id}`, text)
+      }
+      map.set(id, Math.max(map.get(id) ?? 0, times))
+    }
   }
   const chat = page.getByRole('textbox', { name: 'Message' })
   const box = (await chat.boundingBox())!
@@ -201,8 +209,8 @@ export async function onScreen(page: Page) {
   for (let turns = 0; turns < 400 && still < 4; turns++) {
     const now = await read()
 
-    keep(sent, now.text, /^MSG-(\d\d)\b/gmu)
-    keep(replies, now.text, /^REPLY-(\d\d)$/gmu)
+    await keep(sent, now.text, /^MSG-(\d\d)\b/gmu)
+    await keep(replies, now.text, /^REPLY-(\d\d)$/gmu)
     still = now.top === 0 ? still + 1 : 0
     await page.mouse.wheel(0, -Math.max(200, Math.floor(now.view * 0.6)))
     await sleep(now.top === 0 ? 1000 : 250)
@@ -211,8 +219,8 @@ export async function onScreen(page: Page) {
   for (let turns = 0, end = 0; turns < 400 && end < 4; turns++) {
     const now = await read()
 
-    keep(sent, now.text, /^MSG-(\d\d)\b/gmu)
-    keep(replies, now.text, /^REPLY-(\d\d)$/gmu)
+    await keep(sent, now.text, /^MSG-(\d\d)\b/gmu)
+    await keep(replies, now.text, /^REPLY-(\d\d)$/gmu)
     end = now.top + now.view >= now.height - 2 ? end + 1 : 0
     await page.mouse.wheel(0, Math.max(200, Math.floor(now.view * 0.6)))
     await sleep(end ? 1000 : 250)

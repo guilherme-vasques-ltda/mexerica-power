@@ -88,11 +88,13 @@ export function useBotChatCards(
   }
 
   // A routine without a key says so on every run: only the newest offers where to add it, and none
-  // once a later search had a key.
-  const lastSearch = messages
-    .flatMap((message) => message.parts)
-    .findLast((part): part is ToolPart => part.type === 'tool' && isResearchCall(part))
-  const notSearched = lastSearch && researchNotSetUp(lastSearch) ? lastSearch : undefined
+  // once a later run had a key. In the same run, a search refused for its words says nothing of the key.
+  const lastSearches = messages
+    .map(({ parts }) =>
+      parts.filter((part): part is ToolPart => part.type === 'tool' && isResearchCall(part)),
+    )
+    .findLast((searches) => searches.length > 0)
+  const notSearched = lastSearches?.findLast(researchNotSetUp)
 
   return messages.flatMap((message) =>
     message.parts.flatMap((part) => {

@@ -3,6 +3,8 @@ import { forwardRef } from 'react'
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 import { ApprovalExplain } from '../approval-explain/ApprovalExplain'
+import { payLabel, paymentTitle } from '../payment-card/payment'
+import { PaymentAsked, PaymentSent } from '../payment-card/PaymentAsked'
 import { PocketActions } from '../pocket/Pocket'
 import { PocketCard } from '../pocket/PocketCard'
 import { AlwaysInAutomation } from '../trigger-editor/AlwaysInAutomation'
@@ -10,6 +12,7 @@ import { AlwaysInAutomation } from '../trigger-editor/AlwaysInAutomation'
 import { UnknownApproval } from './UnknownApproval'
 
 import type { ApprovalExplanation } from '../../api/agent-chat-types'
+import type { Payment } from '../payment-card/payment-field'
 import type { PocketCardProps } from '../pocket/PocketCard'
 import type { AutomationOffer } from '../trigger-editor/automationAction'
 import type { ReactNode } from 'react'
@@ -19,6 +22,10 @@ type ApprovalCardProps = Omit<PocketCardProps, 'title' | 'why' | 'note'> & {
   name?: string
   /** What would be done, whole; null when nothing says it. */
   action: string | null
+  /** A payment, which the card says in its own words in place of the action. */
+  payment?: Payment
+  /** What the service receives, folded under a payment. */
+  sent?: unknown
   /** Why it asks now, beside the action. */
   reason?: string
   /** False when the card cannot say what would be done: it then offers no Approve. */
@@ -53,6 +60,8 @@ export const ApprovalCard = forwardRef<HTMLDivElement, ApprovalCardProps>(functi
   {
     name,
     action,
+    payment: paid,
+    sent,
     reason,
     known = true,
     partial,
@@ -73,6 +82,9 @@ export const ApprovalCard = forwardRef<HTMLDivElement, ApprovalCardProps>(functi
   },
   ref,
 ) {
+  // Cut on its way, it is not all there to approve, so it is told as any other.
+  const payment = known ? paid : undefined
+  const said = payment ? null : action
   const asks = name ? t('{name} needs your OK', { name }) : t('Needs your OK')
   const unexplained = name
     ? t('{name} sent a request without explaining it', { name })
@@ -90,21 +102,29 @@ export const ApprovalCard = forwardRef<HTMLDivElement, ApprovalCardProps>(functi
     <PocketCard
       ref={ref}
       data-decision-card=""
-      title={known || partial ? asks : unexplained}
+      title={payment ? paymentTitle(payment, name) : known || partial ? asks : unexplained}
       why={
-        (action ?? reason) && (
+        (said ?? reason) && (
           <>
-            {action && (
-              <span className="block text-main">{t('“{action}”|approval', { action })}</span>
+            {said && (
+              <span className="block text-main">{t('“{action}”|approval', { action: said })}</span>
             )}
             {reason && <span className="block">{reason}</span>}
           </>
         )
       }
-      note={answered ? undefined : t('Nothing runs before your answer.')}
+      note={
+        answered
+          ? undefined
+          : payment
+            ? t('Nothing is paid before your answer.')
+            : t('Nothing runs before your answer.')
+      }
       {...card}
+      {...(payment && { details: () => <PaymentSent payment={payment} input={sent} /> })}
     >
-      <div className="[&>:empty+*]:mt-0">
+      <div className={payment ? undefined : '[&>:empty+*]:mt-0'}>
+        {payment && <PaymentAsked payment={payment} />}
         {beforeDetails}
         {wrapDetails ? wrapDetails(detail) : detail}
         {!known && !answered && <UnknownApproval {...{ partial, disabled, onAskAgain, onDeny }} />}
@@ -117,7 +137,7 @@ export const ApprovalCard = forwardRef<HTMLDivElement, ApprovalCardProps>(functi
               title={hints?.allow}
               onClick={onAllow}
             >
-              {t('Approve once')}
+              {payment ? payLabel(payment) : t('Approve once')}
             </Button>
             {automation && (
               <AlwaysInAutomation
@@ -134,7 +154,7 @@ export const ApprovalCard = forwardRef<HTMLDivElement, ApprovalCardProps>(functi
               title={hints?.deny}
               onClick={onDeny}
             >
-              {t('Deny')}
+              {payment ? t("Don't pay") : t('Deny')}
             </Button>
           </PocketActions>
         )}

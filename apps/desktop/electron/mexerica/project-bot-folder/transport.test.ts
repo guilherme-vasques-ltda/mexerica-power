@@ -4,6 +4,7 @@ import { setImmediate } from 'node:timers/promises'
 
 import { projectFolderTransport } from './transport.ts'
 
+import type { LinkedRepo } from '../project-repos/linked.ts'
 import type { ProjectFolderGrant } from './transport.ts'
 
 const META = 'ai.mexerica/projectFolder'
@@ -115,4 +116,39 @@ test('a command of the Agent’s own is sent as it was typed', async () => {
   send(message(grant(), '/compact'))
   await setImmediate()
   assert.deepEqual(log, ['keep one /work/loja', 'session/prompt | /compact'])
+})
+
+test('a message waits to hear which folders the app linked still stand, and goes without them if it cannot', async () => {
+  const sent: string[] = []
+  const auto = { auto: true } as LinkedRepo
+  let answer: ((value: () => boolean) => void) | undefined
+  let fail = false
+  const send = projectFolderTransport(
+    () => sent.push('sent'),
+    {
+      find: async () => undefined,
+      links: () => () =>
+        fail
+          ? Promise.reject(new Error('offline'))
+          : new Promise((resolve) => {
+              answer = resolve
+            }),
+      keep: (_conversation, _root, links) => sent.push(links?.(auto) ? 'with' : 'without'),
+    },
+    () => sent.push('closed'),
+  )
+
+  send(message())
+  await setImmediate()
+  assert.deepEqual(sent, [])
+  answer?.(() => true)
+  await setImmediate()
+  assert.deepEqual(sent, ['with', 'sent'])
+  send(message())
+  send(JSON.stringify({ method: 'session/cancel' }))
+  assert.deepEqual(sent.slice(2), ['without', 'sent', 'sent'])
+  fail = true
+  send(message())
+  await setImmediate()
+  assert.deepEqual(sent.slice(5), ['without', 'sent'])
 })
