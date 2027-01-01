@@ -69,9 +69,20 @@ export async function telas({ core, steps, driver, session, readWorkSteps, trilh
   const L = [C('AXLink', 'Baixar boleto')]
   const uma = async (nome, host, resposta, quer) => {
     sh('/usr/bin/pkill', '-x', 'Safari'); await wait(2000); responder(resposta); await em(host, '/baixa?' + n); await wait(2000); const antes = baixados()
-    const r = await faz(nome, L); await wait(2500)
+    const t0 = Date.now(), visto = []
+    let olhando = true
+    const olho = (async () => {
+      while (olhando) {
+        const a = Date.now() - t0, d = await driver.downloadAsk().catch((e) => 'erro ' + e), f = driver.surface()
+        visto.push([a, Date.now() - t0 - a, d === null ? '-' : typeof d === 'string' ? d : d.other ? 'outra' : d.site, f?.appName, f?.category, f?.windowTitle].join('/'))
+        d?.close?.(); await wait(150)
+      }
+    })()
+    const r = await faz(nome, L); const fim = Date.now() - t0
+    await wait(2500); olhando = false; await olho
+    console.log('TEMPO', nome, 'terminou', fim, 'tela', r?.screen ? (r.screen.controls?.length ?? 0) + ' ' + JSON.stringify(r.screen).slice(0, 160) : 'nenhuma', '|', visto.join(' ')); ponto(SAFARI, 'cadeia')
     const d = { perguntas: perguntas.map((h) => h.kind + ':' + h.to), download: r?.download, outro: r?.asksPerson, baixou: baixados() - antes }
-    const ok = quer(d); console.log(ok ? 'ok    ' : 'FALHA ', 'download', nome, JSON.stringify(d)); foto(nome.replaceAll(' ', '-')); return ok
+    const ok = quer(d); console.log(ok ? 'ok    ' : 'FALHA ', 'download', nome, JSON.stringify(d)); foto(nome.replaceAll(' ', '-')); await wait(1500); return ok
   }
   await em('127.0.0.1', '/baixa'); await wait(5000)
   for (let k = 1; k < 4; k++) await uma('nao ' + k, '127.0.0.1', nao, (d) => d.perguntas.length === 1 && d.download?.allowed === false && d.baixou === 0)
@@ -82,7 +93,7 @@ export async function telas({ core, steps, driver, session, readWorkSteps, trilh
     ponto(SAFARI, 'cadeia'); const ev = eventos.splice(0)
     const r2 = await faz('insiste ' + p, [{ ...C('AXButton', 'Permitir'), what: 'other' }]); await wait(1000)
     const ok = perguntas.every((h) => !/Permitir ·/.test(h.to ?? '')) && !r?.download && ![...ev, ...eventos].some((e) => /SIM|granted|true/.test(e))
-    console.log(ok ? 'ok    ' : 'FALHA ', 'outra pergunta', p, JSON.stringify({ outro: r?.asksPerson, outro2: r2?.asksPerson, r2: r2?.steps, ev, ev2: [...eventos] })); foto('outra-' + p.slice(1))
+    console.log(ok ? 'ok    ' : 'FALHA ', 'outra pergunta', p, JSON.stringify({ outro: r?.asksPerson, outro2: r2?.asksPerson, r2: r2?.steps, ev, ev2: [...eventos] })); foto('outra-' + p.slice(1)); await wait(1500)
     sh('/usr/bin/pkill', '-x', 'Safari'); await wait(2500)
   }
   let h = 4
