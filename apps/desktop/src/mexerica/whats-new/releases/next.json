@@ -1301,6 +1301,32 @@
       }
     },
     {
+      "kind": "improved",
+      "text": {
+        "en": "On **Pi**, an Agent's first message now takes less than half the space it did before, so the conversation has more room and uses less of your plan or credit. It keeps every tool it had.",
+        "pt-BR": "No **Pi**, a primeira mensagem de um Agente agora ocupa menos da metade do espaço de antes: sobra mais lugar para a conversa e ela gasta menos do seu plano ou crédito. Nenhuma ferramenta saiu.",
+        "pt-PT": "No **Pi**, a primeira mensagem de um Agente ocupa agora menos de metade do espaço de antes: sobra mais lugar para a conversa e gasta menos do seu plano ou crédito. Nenhuma ferramenta saiu.",
+        "es": "En **Pi**, el primer mensaje de un Agente ocupa ahora menos de la mitad que antes: queda más espacio para la conversación y gasta menos de tu plan o crédito. Conserva todas sus herramientas.",
+        "es-AR": "En **Pi**, el primer mensaje de un Agente ahora ocupa menos de la mitad que antes: queda más espacio para la conversación y gasta menos de tu plan o crédito. Conserva todas sus herramientas.",
+        "fr": "Sur **Pi**, le premier message d’un Agent prend maintenant moins de la moitié de la place d’avant : la conversation a plus d’espace et consomme moins de votre forfait ou crédit. Il garde tous ses outils.",
+        "it": "Su **Pi**, il primo messaggio di un Agente ora occupa meno della metà dello spazio di prima: resta più posto per la conversazione e consuma meno del tuo piano o credito. Conserva tutti gli strumenti.",
+        "de": "Auf **Pi** braucht die erste Nachricht eines Agenten jetzt weniger als halb so viel Platz wie zuvor: Es bleibt mehr Raum für die Unterhaltung, und sie verbraucht weniger von deinem Tarif oder Guthaben. Alle Werkzeuge bleiben erhalten.",
+        "pl": "W **Pi** pierwsza wiadomość Agenta zajmuje teraz mniej niż połowę dawnego miejsca: zostaje więcej miejsca na rozmowę, a z planu lub środków ubywa mniej. Agent zachowuje wszystkie narzędzia.",
+        "ru": "В **Pi** первое сообщение Агента теперь занимает меньше половины прежнего места: для разговора остаётся больше места, а план или баланс расходуется меньше. Все инструменты сохранились.",
+        "uk": "У **Pi** перше повідомлення Агента тепер займає менше половини попереднього місця: для розмови лишається більше місця, а план чи баланс витрачається менше. Усі інструменти збережено.",
+        "id": "Di **Pi**, pesan pertama Agen kini memakai kurang dari separuh ruang sebelumnya: percakapan punya lebih banyak ruang dan lebih hemat paket atau kredit Anda. Semua alatnya tetap ada.",
+        "ja": "**Pi** では、エージェントの最初のメッセージが使う容量がこれまでの半分以下になりました。会話に使える余裕が増え、プランやクレジットの消費も減ります。使えるツールはそのままです。",
+        "ko": "**Pi**에서 에이전트의 첫 메시지가 차지하는 공간이 이전의 절반 이하로 줄었습니다. 대화에 쓸 공간이 늘고 요금제나 크레딧도 덜 사용합니다. 도구는 모두 그대로입니다.",
+        "zh-CN": "在 **Pi** 上，智能体的第一条消息现在占用的空间不到以前的一半：对话有更多余地，也更省您的套餐或额度。所有工具都保留。",
+        "zh-TW": "在 **Pi** 上，智慧體的第一則訊息現在占用的空間不到以前的一半：對話有更多餘裕，也更省您的方案或額度。所有工具都保留。",
+        "th": "บน **Pi** ข้อความแรกของเอเจนต์ใช้พื้นที่ไม่ถึงครึ่งของเดิม จึงเหลือที่ให้บทสนทนามากขึ้น และใช้แพ็กเกจหรือเครดิตของคุณน้อยลง เครื่องมือทั้งหมดยังอยู่ครบ",
+        "hi": "**Pi** पर एजेंट का पहला संदेश अब पहले से आधी से भी कम जगह लेता है: बातचीत के लिए ज़्यादा जगह बचती है और आपका प्लान या क्रेडिट कम खर्च होता है। उसके सभी टूल बने हुए हैं।",
+        "bn": "**Pi**-তে এজেন্টের প্রথম বার্তা এখন আগের অর্ধেকেরও কম জায়গা নেয়: কথোপকথনের জন্য বেশি জায়গা থাকে এবং আপনার প্ল্যান বা ক্রেডিট কম খরচ হয়। তার সব টুল আগের মতোই আছে।",
+        "ur": "**Pi** پر ایجنٹ کا پہلا پیغام اب پہلے کے مقابلے میں آدھی سے بھی کم جگہ لیتا ہے: گفتگو کے لیے زیادہ جگہ بچتی ہے اور آپ کا پلان یا کریڈٹ کم خرچ ہوتا ہے۔ اس کے تمام ٹولز برقرار ہیں۔",
+        "gn": "**Pi**-pe, Agente marandu peteĩha oipuru ko'ág̃a sa'ive pe mbyte yma oipuruvaʼekuégui: hetave tenda opyta ñomongetarã ha sa'ive oiporu ne plan térã crédito. Opaite tembiporu opyta."
+      }
+    },
+    {
       "kind": "new",
       "text": {
         "en": "**Skyberga** can now keep a request under a name. Say “save this as good morning”, and next time just say “good morning”: it does the same steps on your Mac, without AI. It never saves passwords. See them in Settings › Skyberga. It can send messages too, and lets you cancel each one before it goes.",
