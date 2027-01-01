@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { parseProjectVault, vaultRequest } from './project-vault.ts'
+import { parseProjectVault, vaultRequest } from '../../../shared/mexerica/project-vault.ts'
 
 const P = '11111111-1111-1111-1111-111111111111'
 
