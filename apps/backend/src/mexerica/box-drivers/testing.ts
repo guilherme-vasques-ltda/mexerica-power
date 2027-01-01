@@ -83,7 +83,8 @@ export function memoryCloudMachineStore(): CloudMachineStore {
       delete rows.get(id)?.delivering
     },
     markDelivered: async (id, by) =>
-      rows.get(id)?.delivering?.by === by && setWhileKept(id, { delivered: true }),
+      rows.get(id)?.delivering?.by === by &&
+      setWhileKept(id, { delivered: true, endingAt: new Date() }),
     setJoinToken: (id, joinTokenRef) => setWhileKept(id, { joinTokenRef }),
     find: async (id) => copy(rows.get(id)),
     findByWork: async (workId) => copy([...rows.values()].find((row) => row.workId === workId)),

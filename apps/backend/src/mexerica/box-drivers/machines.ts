@@ -48,7 +48,6 @@ export type CloudMachine = {
 export const goes = (row: CloudMachine | null) =>
   !row ||
   row.endingAt !== undefined ||
-  row.delivered === true ||
   (row.delivering?.ending === true && row.delivering.until.getTime() > Date.now())
 
 export type CloudMachineStore = {
@@ -80,7 +79,7 @@ export type CloudMachineStore = {
   /** False once the claim, or the machine, is no longer this server's. */
   holdDelivery: (id: string, by: string) => Promise<boolean>
   releaseDelivery: (id: string, by: string) => Promise<void>
-  /** Only whoever holds the claim. */
+  /** Only whoever holds the claim. It is ending from then on, so the sweep finishes what stops here. */
   markDelivered: (id: string, by: string) => Promise<boolean>
   setUnkept: (id: string, unkept: { at: Date; told?: true }) => Promise<boolean>
   setNotice: (id: string, notice: { used: Date; until: Date }) => Promise<boolean>
@@ -159,7 +158,8 @@ export function mongoCloudMachineStore(): CloudMachineStore {
         { $unset: { delivering: '' } },
       )
     },
-    markDelivered: (id, by) => setWhileKept(id, { delivered: true }, { 'delivering.by': by }),
+    markDelivered: (id, by) =>
+      setWhileKept(id, { delivered: true, endingAt: new Date() }, { 'delivering.by': by }),
     setJoinToken: (id, joinTokenRef) => setWhileKept(id, { joinTokenRef }),
     find: (id) => cloudMachines().findOne({ _id: id }),
     findByWork: (workId) => cloudMachines().findOne({ workId }),

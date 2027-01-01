@@ -459,6 +459,23 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a cloud computer left by a delet
     expect(bench.api.sandboxes.size).toBe(1)
   })
 
+  test('on at the end of that day, it goes once it is off', async () => {
+    await deleteBot()
+    for (const task of tasks) await archive(task)
+    await sweep()
+    bench.pass(23 * HOUR)
+    // Its first use is counted as over, so the next start is a new one.
+    await sweep()
+    bench.pass(2 * HOUR)
+    await startCloudComputer({ workId: bot, teamId, userId }, bench.deps)
+    await sweep()
+    expect(bench.api.sandboxes.size).toBe(1)
+    bench.pass(11)
+    await sweep()
+    await sweep()
+    expect(bench.api.sandboxes.size).toBe(0)
+  })
+
   test('a Task brought back in that day keeps it', async () => {
     await deleteBot()
     for (const task of tasks) await archive(task)

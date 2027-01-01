@@ -298,6 +298,35 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('cloud work that was not handed o
     expect(bench.api.sandboxes.size).toBe(1)
   })
 
+  test.each(['its sessions cannot be ended', 'the provider does not answer'])(
+    'deleted without keeping, but %s: it is never stuck',
+    async (why) => {
+      await unkept()
+      const { endSessions } = bench.deps
+      const device = { userId, deviceId: cloudDeviceId(owner), cloudWork: owner }
+
+      if (why.startsWith('its')) {
+        bench.deps.endSessions = () => Promise.reject(new Error('unavailable'))
+        expect(await refusal(pick(1))).not.toBe('done')
+        bench.deps.endSessions = endSessions
+        // Nothing began to go: it can still be kept.
+        expect(state()).toBe('paused')
+        await pick(0)
+        expect(state()).toBe('running')
+
+        return
+      }
+      for (let tries = 0; tries < 5; tries += 1) bench.api.fail('DELETE', 503, 'unavailable')
+      expect(await refusal(pick(1))).not.toBe('done')
+      expect(await wakeCloudComputer(device, bench.deps, bench.now())).toBe(true)
+      for (let tries = 0; tries < 5; tries += 1) await sweep()
+      expect(bench.api.sandboxes.size).toBe(0)
+      expect(await agentDevices().countDocuments({ deviceId: cloudDeviceId(owner) })).toBe(1)
+      await start()
+      expect(bench.api.sandboxes.size).toBe(1)
+    },
+  )
+
   test('a card about files never kept deletes nothing made since', async () => {
     await unkept()
     const request = (await card())!

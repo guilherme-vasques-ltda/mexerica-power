@@ -43,8 +43,9 @@ async function keepFilesOf(row: CloudMachine, owner: CloudWorkOwner, deps: Cloud
 
 /** The machine and its disk go for good; the work stays, and a new message orders the next one. */
 async function endAlone(row: CloudMachine, by: string, deps: CloudWorkDeps): Promise<boolean> {
-  if (!(await deps.lifecycle.machines.markDelivered(row._id, by))) return false
+  // Before the machine is said to be going: failing here leaves it as it was, to be asked again.
   if (row.deviceId) await deps.endSessions(row.userId, row.deviceId)
+  if (!(await deps.lifecycle.machines.markDelivered(row._id, by))) return false
   await endCloudMachine(deps.lifecycle, row)
 
   return true
@@ -56,12 +57,13 @@ export async function endUnkept(row: CloudMachine, deps: CloudWorkDeps): Promise
   const by = await machines.claimDelivery(row._id, true)
 
   if (!by) return false
-  // Looked at with the claim held, as a start looks for the claim once its span is open: whichever
-  // comes second sees the other.
-  if (!(await openSpanOf(row._id)) && (await endAlone(row, by, deps))) return true
-  await machines.releaseDelivery(row._id, by)
-
-  return false
+  try {
+    // Looked at with the claim held, as a start looks for the claim once its span is open: whichever
+    // comes second sees the other.
+    return !(await openSpanOf(row._id)) && (await endAlone(row, by, deps))
+  } finally {
+    await machines.releaseDelivery(row._id, by)
+  }
 }
 
 /** With the claim held: no other server packs, keeps or deletes anything of this machine. */
