@@ -3,8 +3,9 @@ import { constants } from 'node:fs'
 import { chmod, copyFile, mkdir, readdir, rename, rm, stat } from 'node:fs/promises'
 import { join } from 'node:path'
 
-import { app, net, safeStorage } from 'electron'
+import { net } from 'electron'
 
+import { pageAccess } from '../../shared/mexerica/page-access'
 import { signedIn, stillCurrent } from '../account-request'
 import { broadcast } from '../agent/notify'
 import { normalizedApi } from '../auth/accounts'
@@ -19,12 +20,13 @@ import { engineHold } from './engine-hold'
 import { onUnsentMessage } from './keep-unsent'
 import { keepAnnouncedIn, offlineSendAnnounced } from './offline-announced'
 import { alreadyThere, announced, held, post, uploadKept } from './offline-delivery'
-import { messageText, offlineOutbox } from './offline-outbox'
+import { messageText } from './offline-outbox'
+import { outboxRoot, outboxStore } from './offline-outbox-store'
 import { offlineSender } from './offline-send'
 import { unfinishedTransfer } from './resumable'
 
 import type { Sending } from './offline-delivery'
-import type { KeptFile, KeptSend, OfflineOutbox, OutboxScope } from './offline-outbox'
+import type { KeptFile, KeptSend, OutboxScope } from './offline-outbox'
 import type {
   OutboxCommand,
   OutboxDelivered,
@@ -39,31 +41,13 @@ import type {
 const bounded = (value: unknown): value is string =>
   typeof value === 'string' && /^[a-zA-Z0-9_-]{1,160}$/u.test(value)
 
-const root = () => join(app.getPath('userData'), 'offline-outbox-v1')
-const filesOf = (id: string) => join(root(), 'files', id)
+const filesOf = (id: string) => join(outboxRoot(), 'files', id)
 
-keepAnnouncedIn(() => join(root(), 'announced.json'))
-
-let opened: OfflineOutbox | undefined
-
-function store() {
-  if (
-    !safeStorage.isEncryptionAvailable() ||
-    (process.platform === 'linux' && safeStorage.getSelectedStorageBackend() === 'basic_text')
-  )
-    throw new Error('Secure local storage is unavailable')
-
-  opened ??= offlineOutbox(root(), {
-    seal: (value) => safeStorage.encryptString(value),
-    open: (bytes) => safeStorage.decryptString(bytes),
-  })
-
-  return opened
-}
+keepAnnouncedIn(() => join(outboxRoot(), 'announced.json'))
 
 const dropFiles = (id: string) => rm(filesOf(id), { recursive: true, force: true }).catch(() => {})
 
-const sender = offlineSender<Sending>(store, {
+const sender = offlineSender<Sending>(outboxStore, {
   async account() {
     const account = await signedIn().catch(() => null)
 
@@ -78,7 +62,7 @@ const sender = offlineSender<Sending>(store, {
       account,
       scope,
       send,
-      () => store().update(scope, send.id, { files: send.files }),
+      () => outboxStore().update(scope, send.id, { files: send.files }),
       progress,
       signal,
     ),
@@ -95,6 +79,10 @@ authSession.subscribe((next) => {
 })
 
 engineHold.onUpdated(() => sender.kick())
+
+pageAccess.subscribe(() => {
+  if (!pageAccess.ended()) sender.kick()
+})
 
 /** Copies what was picked: the original may be moved, changed or deleted before it goes. */
 async function keepFiles(id: string, paths: string[]): Promise<KeptFile[]> {
@@ -165,11 +153,11 @@ async function enqueue(scope: OutboxScope, send: OutboxSend, sent: boolean, busy
 
   if (!bounded(id) || role !== 'user' || !Array.isArray(parts) || !Array.isArray(send.filePaths))
     throw new Error('Message cannot be queued')
-  if ((await store().list(scope)).some((kept) => kept.id === id)) return
+  if ((await outboxStore().list(scope)).some((kept) => kept.id === id)) return
   const files = await keepFiles(id, send.filePaths)
 
   try {
-    await store().enqueue(scope, {
+    await outboxStore().enqueue(scope, {
       id,
       state: sent ? 'unconfirmed' : 'offline',
       sent,
@@ -206,16 +194,16 @@ export async function forgetSignedOutMessages() {
   try {
     const accounts = await listAccountConfigs()
 
-    await store().eraseExcept(({ hub, userId }) =>
+    await outboxStore().eraseExcept(({ hub, userId }) =>
       accounts.some(
         (account) =>
           account.userInfo?.id === userId && normalizedApi(account.api) === normalizedApi(hub),
       ),
     )
-    const kept = await store().ids()
+    const kept = await outboxStore().ids()
 
     if (!kept) return
-    for (const name of await readdir(join(root(), 'files')).catch(() => [] as string[]))
+    for (const name of await readdir(join(outboxRoot(), 'files')).catch(() => [] as string[]))
       if (!kept.includes(name)) await dropFiles(name)
   } catch (error) {
     console.warn('[outbox] could not clear the messages of a signed-out account', error)
@@ -253,7 +241,7 @@ export const offlineOutboxChannels = {
       !(location.sessionId === null || bounded(location.sessionId))
     )
       throw new Error('Offline draft scope is unavailable')
-    const queue = store()
+    const queue = outboxStore()
     const { teamId, sessionId } = location
     const owner = { hub: account.api, userId: account.userId }
     const scopeOf = (id: string): OutboxScope => ({ ...owner, teamId, sessionId: id })

@@ -2,6 +2,7 @@
 // which holds the token.
 import { setAccountSession } from './api-endpoint.ts'
 import { API_ORIGIN, NO_TOKEN } from './api-origin.ts'
+import { eraseOutbox } from './offline-outbox-store.ts'
 
 import type { AccountSummary } from '../electron/auth/accounts.ts'
 import type { UserInfo } from '../electron/auth-status.ts'
@@ -42,6 +43,7 @@ export const commitConfigIf = async <T>(
 export async function signOutConfig() {
   const was = await current()
 
+  eraseOutbox()
   await writeConfig({})
 
   return was ? { api: API_ORIGIN, token: NO_TOKEN } : null

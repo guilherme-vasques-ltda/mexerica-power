@@ -1,0 +1,59 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+
+import { PageAccessError, pageAccess, turnedAway } from '../shared/mexerica/page-access.ts'
+
+import { API_ORIGIN } from './api-origin.ts'
+import { pageFetch } from './page-fetch.ts'
+
+const answering = (answer: Partial<Response>) => {
+  const seen: [unknown, RequestInit | undefined][] = []
+  const call = pageFetch(async (input, init) => {
+    seen.push([input, init])
+
+    return { headers: new Headers(), status: 200, type: 'basic', body: null, ...answer } as Response
+  })
+
+  return { call, seen }
+}
+const html = new Headers({ 'content-type': 'text/html; charset=UTF-8' })
+const json = new Headers({ 'content-type': 'application/json' })
+
+test('a redirect or a refusal page before the server ends the access until a call passes', async () => {
+  for (const gate of [
+    { type: 'opaqueredirect' as const, status: 0 },
+    { status: 401, headers: html },
+    { status: 403, headers: html },
+  ]) {
+    const { call, seen } = answering(gate)
+
+    await assert.rejects(call(`${API_ORIGIN}/teams`, { redirect: 'error' }), (error) =>
+      turnedAway(new Error('wrapped', { cause: error })),
+    )
+    assert.equal(seen[0]![0], '/api/teams')
+    assert.equal(seen[0]![1]!.redirect, 'manual')
+    assert.ok(pageAccess.ended())
+    await answering({}).call(`${API_ORIGIN}/teams`)
+    assert.ok(!pageAccess.ended())
+  }
+})
+
+test('a refusal of the server itself is its answer, except for a message', async () => {
+  const refused = { status: 401, headers: json }
+
+  assert.equal((await answering(refused).call(`${API_ORIGIN}/auth/me`)).status, 401)
+  await assert.rejects(answering(refused).call(`${API_ORIGIN}/agent/chat`), PageAccessError)
+  assert.equal(
+    (await answering({ status: 403, headers: json }).call(`${API_ORIGIN}/agent/chat`)).status,
+    403,
+  )
+  assert.ok(!pageAccess.ended())
+})
+
+test('another address is left as it is', async () => {
+  const { call, seen } = answering({ type: 'opaqueredirect', status: 0 })
+
+  await call('https://files.invalid/a', { redirect: 'manual' })
+  assert.equal(seen[0]![0], 'https://files.invalid/a')
+  assert.ok(!pageAccess.ended())
+})

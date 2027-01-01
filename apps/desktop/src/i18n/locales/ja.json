@@ -14877,6 +14877,7 @@
   "What you filled in for this new person is not saved.": "この新しい人について入力した内容は保存されていません。",
   "What you need to do (optional)": "あなたが行うこと（任意）",
   "What you save stays private, and your Bots can use it in your own chats.": "保存した内容は自分だけに表示され、あなたのエージェントが自分のチャットで使えます。",
+  "What you send now stays in this browser and goes out after you sign in.": "今送信した内容はこのブラウザーに保存され、サインイン後に送信されます。",
   "What you write goes to {name} in {service}, and the answer comes back here.": "入力した内容は {service} の {name} に送られ、返信はここに届きます。",
   "What you wrote in this new note is not saved.": "この新しいメモに書いた内容は保存されていません。",
   "What your Bots may do without asking you.": "エージェントが確認なしでできること。",
