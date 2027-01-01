@@ -118,6 +118,7 @@ import { otelConfig } from './config/otel'
 import { platformConfig } from './config/platform'
 import { storageConfig } from './config/storage'
 import { voiceConfig } from './config/voice'
+import { webConfig } from './config/web'
 import { webhooksConfig } from './config/webhooks'
 import { webrtcConfig } from './config/webrtc'
 
@@ -141,6 +142,7 @@ export const config = {
   dashboards: dashboardsConfig(),
   box: boxConfig(),
   voice: voiceConfig(),
+  web: webConfig(),
   meetings: meetingsConfig(),
   mexericaAiGateway: mexericaAiGatewayConfig(),
   mexericaLegalConsentVersion: legalConsentVersion(optional('MEXERICA_LEGAL_CONSENT_VERSION')),

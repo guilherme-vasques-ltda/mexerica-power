@@ -18,6 +18,7 @@ import {
   useTowerColumn,
 } from './column'
 import { ColumnWork } from './ColumnWork'
+import { WaitingCount } from './WaitingCount'
 
 const resize = (width: number) => setTowerColumn({ width })
 
@@ -69,6 +70,9 @@ export function TowerColumn({
   return (
     <>
       <span ref={probe} hidden />
+      {!open && enabled && (
+        <WaitingCount key={`${teamId}:${userId}`} teamId={teamId} userId={userId} />
+      )}
       {open && (
         <aside
           data-tower-column=""

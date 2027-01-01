@@ -883,9 +883,9 @@ test('a link the OS refuses never fails the turn, and Windows gets a junction', 
       ])
 
       assert.match(reply.result?.seen?.env.HOME ?? '', /\.mexerica\/session-homes\/[0-9a-f]{64}$/)
-      // OpenCode's data link, Gradle's caches, and (Mexerica) the session's own pnpm settings
-      // in OpenCode's private configuration home.
-      assert.equal(links.length, 3)
+      // OpenCode's data link, Gradle's caches, pnpm's nine metadata directories, and (Mexerica)
+      // the session's own pnpm settings in OpenCode's private configuration home.
+      assert.equal(links.length, 12)
       // Node makes a junction from this on Windows and ignores it elsewhere.
       for (const args of links) assert.equal(args[2], 'junction')
     })
@@ -2451,6 +2451,7 @@ test('an OpenCode model list that cannot be shared never stops a conversation or
     ['file', (path) => fs.writeFileSync(path, '')],
   ]) {
     const session = nuphosSessionHomeEnv(context(id).env, env).HOME
+    fs.rmSync(join(session, '.cache'), { recursive: true })
     block(join(session, '.cache'))
     assert.equal(agentEnv('opencode', context(id), env).HOME, session, id)
   }
