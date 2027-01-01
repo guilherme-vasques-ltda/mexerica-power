@@ -1,8 +1,6 @@
 // The AIs connected with a key on this computer, as Pi keeps them (pi-connections.mjs): each a
 // provider of its own in the agent's home, so any number can share one service. A key goes from the
 // form to Pi's file and is never read back to a window, a log or the server.
-import path from 'node:path'
-
 import {
   addModels,
   findConnection,
@@ -22,19 +20,11 @@ import { connectAiProviderFor } from './provider-key-proof.ts'
 
 import type { PiConnection, PiModel } from '../../../../runtime/image/mexerica/pi-connections.mjs'
 import type { PiConnectionRow } from '../../../shared/mexerica/pi-connections.ts'
-import type { CopyableConnection, OwnKey } from './engine/catalog-pi.ts'
+import type { CopyableConnection } from './engine/catalog-pi.ts'
 import type { ModelDiscovery } from './engine/provider-discovery.ts'
 
 type EngineSetup = Parameters<typeof verifiedCard>[0]
 type Checked = NonNullable<EngineSetup['value']> & { apiKey: string }
-
-/** Where the computer's own Pi lives for one account. */
-export const piHome = (dataDir: string, userId: string) =>
-  path.join(dataDir, 'users', userId, 'pi-home')
-
-/** The connection Pi has with this key at this address: the same account pays on both sides. */
-export const pairedWith = (dataDir: string) => (userId: string, key: OwnKey) =>
-  findConnection(piAgentRoot(piHome(dataDir, userId)), key)
 
 const refused = () => new Error('The service did not accept this key.')
 
