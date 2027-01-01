@@ -90,7 +90,8 @@ await prove(async () => {
     must(marks.at(-1) === sayings.at(-2), `the latest message to reach the model ${when}`)
     const sent = JSON.stringify(first.messages)
     const unheard = marks.filter((mark) => {
-      const said = new RegExp(`\\[tool \\w*channel_post [^\\]]*${mark.replace('MSG', 'ANS')}`, 'gu')
+      const call = String.raw`\[tool \w*(?:channel_post|nuphos_tool) [^\]]*`
+      const said = new RegExp(`${call}${mark.replace('MSG', 'ANS')}`, 'gu')
 
       return sent.match(said)?.length !== 1
     })
