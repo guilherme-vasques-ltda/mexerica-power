@@ -44,6 +44,13 @@ export type CloudMachine = {
   createdAt: Date
 }
 
+/** Whether the machine, with its disk, is going or gone. */
+export const goes = (row: CloudMachine | null) =>
+  !row ||
+  row.endingAt !== undefined ||
+  row.delivered === true ||
+  (row.delivering?.ending === true && row.delivering.until.getTime() > Date.now())
+
 export type CloudMachineStore = {
   insert: (machine: CloudMachine) => Promise<void>
   /** Keeps which machine the order became; false once its end began. */

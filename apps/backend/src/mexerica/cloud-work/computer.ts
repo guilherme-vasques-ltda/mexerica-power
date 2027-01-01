@@ -9,6 +9,7 @@ import { logError, logEvent } from '@/lib/observability'
 import { BOAT_PROVIDER } from '../box-drivers/boat/driver'
 import { hostStartFor } from '../box-drivers/host-start'
 import { endCloudMachine, ref } from '../box-drivers/lifecycle'
+import { goes } from '../box-drivers/machines'
 
 import { markCloudStart, readyCloudDevice, removeCloudDevice } from './device'
 import { dropKept, keptFiles } from './kept'
@@ -212,13 +213,6 @@ async function bringUp(
     return false
   }
 }
-
-/** Whether the machine, with its disk, is going or gone. */
-export const goes = (row: CloudMachine | null) =>
-  !row ||
-  row.endingAt !== undefined ||
-  row.delivered === true ||
-  (row.delivering?.ending === true && row.delivering.until.getTime() > Date.now())
 
 /** Starts the work's computer, or says why not; one already on or starting is left to it. */
 export async function startCloudComputer(

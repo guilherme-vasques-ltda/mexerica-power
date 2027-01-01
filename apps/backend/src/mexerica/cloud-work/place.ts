@@ -5,8 +5,10 @@ import { localRuntimeId } from '@/lib/agent/devices/local-runtime/address'
 import { getAgentDevice } from '@/lib/agent/devices/store'
 import { AppError } from '@/lib/errors'
 
+import { goes } from '../box-drivers/machines'
+
 import { cloudAvailability, cloudReason } from './availability'
-import { goes, startCloudComputer } from './computer'
+import { startCloudComputer } from './computer'
 import { openSpanOf } from './spans'
 import { plantCloudDevice } from './device'
 
