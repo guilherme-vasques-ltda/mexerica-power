@@ -7,7 +7,9 @@ import { logError, logEvent } from '@/lib/observability'
 import { endCloudMachine, ref } from '../box-drivers/lifecycle'
 
 import { cloudDriver, sleepCloudComputer } from './computer'
+import { cloudDeviceId } from './device'
 import { dropKept, isKept, keepFiles } from './kept'
+import { tasksOn } from './left-behind'
 import { PACK_COMMAND, readPacked, sendPackage } from './package'
 
 import type { CloudMachine } from '../box-drivers/machines'
@@ -27,7 +29,10 @@ async function keepFilesOf(row: CloudMachine, owner: CloudWorkOwner, deps: Cloud
 
   try {
     await run(ref(row), sendPackage(stage.uploadUrl))
-    await keepFiles(owner, packed, await stage.read(), deps.now())
+    const here = await tasksOn(row, cloudDeviceId(owner), [])
+    const tasks = [...(row.tasks ?? []), ...here.map(({ sessionId }) => sessionId)]
+
+    await keepFiles(owner, packed, await stage.read(), deps.now(), tasks)
   } finally {
     await stage.drop().catch(() => undefined)
   }
