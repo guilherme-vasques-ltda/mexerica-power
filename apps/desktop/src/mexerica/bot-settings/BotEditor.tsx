@@ -7,6 +7,7 @@ import { AppAlertDialog } from '../../components/ui/alert-dialog'
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 import { BotRoleField } from '../channels/BotRoleField'
+import { InstructionCompareOffer } from '../instruction-compare/CompareOffer'
 import { useLeaveGuard } from '../settings-link/leaveGuard'
 
 import { BotCommandsSection } from './BotCommandsSection'
@@ -145,6 +146,14 @@ export function BotEditor({
             onInstructionsRestored={(text) => void draft.restored(text)}
           />
         </DraftForm>
+        <InstructionCompareOffer
+          teamId={teamId}
+          sessionId={bot}
+          name={draft.name}
+          saved={draft.instructionSaves > 0 && !draft.instructionsDirty}
+          saves={draft.instructionSaves}
+          onRestored={(text) => void draft.restored(text)}
+        />
         <SectionFold value="open">
           <BotMemorySection teamId={teamId} bot={bot} />
         </SectionFold>

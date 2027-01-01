@@ -19,6 +19,7 @@ import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../../client-versio
 import { BotStorageDeviceStream } from '../../mexerica/bot-storage-device.ts'
 import { whatsappBridgeStreams } from '../../mexerica/whatsapp-bridge-stream.ts'
 import { runtimeOverridePath } from '../../mexerica/cli-host-paths.ts'
+import { ownerRef, PROJECT_FOLDERS_FILE } from '../../mexerica/project-folders-core.ts'
 import { approveNativeTool } from '../../mexerica/native-tool-approval.ts'
 import { connectBotData } from '../../mexerica/bot-data/channels.ts'
 import { withBotData } from '../../mexerica/bot-data/device.ts'
@@ -230,6 +231,18 @@ const memoryGuard = hostMemoryProtection(dataDir, () => tunnel?.sendStatus(), { 
 const memoryLimit = hostMemoryLimit(dataDir, () => tunnel?.sendStatus())
 let tunnel: RuntimeTunnelClient | undefined
 
+/** Mexerica (MEP-2839): the folders the signed-in account picked for its projects on this computer. */
+function pickedFolders() {
+  const { api, userId } = authSession.context()
+
+  return userId
+    ? {
+        file: path.join(app.getPath('userData'), PROJECT_FOLDERS_FILE),
+        owner: ownerRef(api, userId),
+      }
+    : undefined
+}
+
 const controller: LocalRuntimeController = new LocalRuntimeController({
   bundle: findBundle,
   dataDir,
@@ -254,7 +267,10 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
       withCustomAgentLaunch(
         withProviderKey(
           withAgentCredentials(
-            withMexericaAi(piVideo.wrap(new OpenabProcess()), mexericaAi),
+            withMexericaAi(
+              piVideo.wrap(new OpenabProcess({ projectFolders: pickedFolders() })),
+              mexericaAi,
+            ),
             agentCredentials.broker,
             () =>
               createHelperWrapper(

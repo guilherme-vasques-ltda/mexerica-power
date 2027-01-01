@@ -35,6 +35,7 @@ import {
 } from '@/mexerica/computer-wait/agent-reachability'
 import { answersByMexericaAi, mexericaAiListing, offersMexericaAi } from '@/mexerica/pi-mexerica-ai'
 import { localAgentSignIn, requireLocalAgentAccess } from './local-agent-access'
+import { signInRefusedRuntimes } from './runtime-auth-refusal'
 import { runtimeLabel } from './runtime-provider'
 import { localRuntimeKind, runtimeGone } from './runtime-refusal'
 
@@ -57,6 +58,7 @@ export type LocalRuntimeCatalogDeps = {
   isMember: (userId: string, teamId: string) => Promise<boolean>
   getPresence: typeof presenceOf
   offersMexericaAi?: (userId: string) => Promise<boolean>
+  signInRefused: (runtimeIds: string[]) => Promise<Set<string>>
 }
 
 const defaultDeps: LocalRuntimeCatalogDeps = {
@@ -64,6 +66,7 @@ const defaultDeps: LocalRuntimeCatalogDeps = {
   isMember: (userId, teamId) => isActiveTeamMember(userId, teamId),
   getPresence: presenceOf,
   offersMexericaAi,
+  signInRefused: signInRefusedRuntimes,
 }
 
 /** Explicit instances never fall back to a provider's legacy default. */
@@ -121,6 +124,9 @@ export async function listOwnLocalRuntimes(
           registered.has(registryKey(agent)) ||
           agent.signedIn === true,
       )
+      const idOf = ({ provider, instanceId }: RegisteredAgent) =>
+        localRuntimeId({ userId: device.userId, deviceId: device.deviceId, provider, instanceId })
+      const refused = await deps.signInRefused(running.map(idOf))
 
       const { shown, readied } = await mexericaAiListing(running, {
         status: presence?.status,
@@ -131,12 +137,7 @@ export async function listOwnLocalRuntimes(
       return Promise.all(
         shown.map(async (agent): Promise<LocalRuntimeInstance> => {
           const { provider, instanceId, label } = agent
-          const id = localRuntimeId({
-            userId: device.userId,
-            deviceId: device.deviceId,
-            provider,
-            instanceId,
-          })
+          const id = idOf(agent)
           const reported = presence ? reportedLocalAgent(presence.status, agent) : undefined
           const engine =
             reported && provider !== ENGINE
@@ -170,7 +171,12 @@ export async function listOwnLocalRuntimes(
               ...localAgentReachability(presence?.status, reported, device.box),
               ...readied(
                 agent,
-                localAgentSignIn(device, agent, reported ? reported.cli.loggedIn : agent.signedIn),
+                localAgentSignIn(
+                  device,
+                  agent,
+                  reported ? reported.cli.loggedIn : agent.signedIn,
+                  refused.has(id),
+                ),
               ),
               ...(reported?.cli.probeError ? { probeError: reported.cli.probeError } : {}),
               ...(reported?.accountKey ? { accountKey: reported.accountKey } : {}),
