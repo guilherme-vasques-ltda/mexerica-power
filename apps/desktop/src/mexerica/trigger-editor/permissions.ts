@@ -20,6 +20,8 @@ export type LeftOutStep = {
   target?: string
   unanswered: boolean
   allowed: boolean
+  /** It was for another channel, which Full Access lets the Bot use. */
+  otherChannel?: 'post' | 'use'
 }
 
 export type LeftOutRun = { id: string; at: string; steps: LeftOutStep[] }
@@ -45,7 +47,13 @@ function parsePermission(value: unknown): AutomationPermission[] {
 }
 
 function parseStep(value: unknown): LeftOutStep {
-  const { kind: raw, target, unanswered, allowed } = (value ?? {}) as Record<string, unknown>
+  const {
+    kind: raw,
+    target,
+    unanswered,
+    allowed,
+    otherChannel,
+  } = (value ?? {}) as Record<string, unknown>
   const kind = PERMISSION_KINDS.find((each) => each === raw)
 
   return {
@@ -53,6 +61,7 @@ function parseStep(value: unknown): LeftOutStep {
     ...(kind && typeof target === 'string' ? { target } : {}),
     unanswered: unanswered === true,
     allowed: allowed === true,
+    ...(otherChannel === 'post' || otherChannel === 'use' ? { otherChannel } : {}),
   }
 }
 

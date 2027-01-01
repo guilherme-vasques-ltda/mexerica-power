@@ -19,11 +19,13 @@ import { onlyRetitles } from '@/mexerica/dispatched-tool/title-words'
 import { dropNotAsked } from '@/mexerica/not-asked'
 import { outsideSignalsField } from '@/mexerica/outside-signals/detect'
 import { ownSearchSignals } from '@/mexerica/outside-signals/tool-result'
+import { stepMarks } from '@/mexerica/step-marks'
 import { withoutImageData } from '@/mexerica/tool-images'
 
 import type { createPreviewToolLog } from './chat-preview-tool-log'
 import type { PreviewAgentUpdate } from '@/lib/claude-code-preview/preview-agent-update'
 import type { PreviewToolAttribution } from '@/lib/claude-code-preview/preview-transcript'
+import type { StepMarks } from '@/mexerica/step-marks'
 
 const runtimeOwners = new WeakMap<object, Set<string>>()
 
@@ -59,7 +61,7 @@ export function consumePreviewToolPresentation(
     })
     const step = log.list().find((entry) => entry.toolCallId === id)
 
-    const signals = outsideSignalsField(step?.outsideSignals)
+    const signals = stepMarks(step ?? {})
 
     if (step?.errorText !== undefined)
       emitToolError(emit, id, state.toolName, step.errorText, signals)
@@ -81,9 +83,9 @@ function emitToolError(
   toolCallId: string,
   toolName: string | undefined,
   errorText: unknown,
-  signals: ReturnType<typeof outsideSignalsField> = {},
+  marks: StepMarks = {},
 ): void {
-  const frame = { type: 'tool-output-error', toolCallId, errorText, ...signals }
+  const frame = { type: 'tool-output-error', toolCallId, errorText, ...marks }
 
   logNonStringToolError(frame, 'runtime', toolName)
   emit(frame)
@@ -236,7 +238,12 @@ export function handlePreviewToolUpdate(
 
     const cause = log.fail(update.toolCallId, errorText)
 
-    if (!hidden) emitToolError(emit, update.toolCallId, displayName, cause, signals)
+    if (update.needsFullAccess) log.attribute(update.toolCallId, { needsFullAccess: true })
+    if (!hidden)
+      emitToolError(emit, update.toolCallId, displayName, cause, {
+        ...stepMarks(update),
+        ...signals,
+      })
   }
 }
 

@@ -61,7 +61,7 @@ function isRichCardPart(part: ToolPart): boolean {
   if (isSupportReportCardPart(part) || isResearchCardPart(part)) return true
   if (isImageCardPart(part) || isSpaceCardPart(part) || isDeliverableCardPart(part)) return true
   if (todoToolRefs(part).length > 0 || isActedPart(part) || isDelegationCardPart(part)) return true
-  if (isUsedSavedAnswerPart(part)) return true
+  if (part.needsFullAccess || isUsedSavedAnswerPart(part)) return true
 
   return isDeviceAppCardPart(part)
 }

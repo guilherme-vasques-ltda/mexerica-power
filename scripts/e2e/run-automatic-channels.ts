@@ -1,10 +1,11 @@
 // Mexerica: `node --experimental-strip-types scripts/e2e/run-automatic-channels.ts`. What an Agent may do
 // in a channel in a turn nobody is watching, the same list on Pi and on OpenCode: the real server,
-// OpenAB and CLIs, and a simulated model.
+// OpenAB and CLIs, and a simulated model. SHOTS=1 also opens the Desktop on what a refusal leaves.
 import { mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 
 import { client, must } from './binding-access-scenarios.ts'
+import { startDesktop } from './desktop.ts'
 import { startKeyAi } from './key-ai-stub.ts'
 import { steps } from './mexerica-ai-steps.ts'
 import { artifacts, until } from './processes.ts'
@@ -17,10 +18,13 @@ import {
   startPiServer,
 } from './run-pi-common.ts'
 import { startSecondComputer } from './second-computer.ts'
+import { signInScenarios } from './sign-in-scenarios.ts'
 import { createTrigger } from './trigger-scenarios.ts'
+import { closeEditBot, openBotTask, openBots, openEditBot, openRow } from './ui.ts'
 
 import type { Step } from './mexerica-ai-steps.ts'
 import type { Json } from './run-pi-common.ts'
+import type { Stack } from './stack.ts'
 
 const opencode = process.env.OPENCODE ?? '/usr/bin/opencode'
 /** Longer than the server waits to call again an Agent that did not answer. */
@@ -28,6 +32,39 @@ const QUIET_MS = 12_000
 const DISPATCHER: Record<string, string> = {
   pi: 'mcp__nuphos_tools__nuphos_tool',
   opencode: 'nuphos-tools_nuphos_tool',
+}
+
+/** The conversation and the automation of each Agent, as its owner sees them. */
+async function shots(stack: Stack, agents: { provider: string; title: string }[]) {
+  const { page } = await startDesktop(stack.apiUrl)
+  const shot = (name: string) => page.screenshot({ path: join(artifacts, `${name}.png`) })
+
+  page.setDefaultTimeout(30_000)
+  await page.evaluate(() => localStorage.setItem('nuphos.locale', 'en'))
+  for (const scenario of signInScenarios) await scenario.run(page, stack)
+  try {
+    for (const { provider, title } of agents) {
+      await openBots(page)
+      await openRow(page, title)
+      await openBotTask(page)
+      const line = page.getByText('could not post in another channel').first()
+
+      await line.scrollIntoViewIfNeeded()
+      await shot(`${provider}-conversation`)
+      const panel = await openEditBot(page, 'Automations')
+
+      await shot(`${provider}-automations`)
+      await panel.getByRole('button', { name: 'Edit', exact: true }).first().click()
+      await page.getByText('Post in another channel').first().scrollIntoViewIfNeeded()
+      await shot(`${provider}-automation`)
+      await page.keyboard.press('Escape')
+      await closeEditBot(page)
+    }
+    pass('the owner sees it on Desktop, in the conversation and in the automation')
+  } catch (error) {
+    await shot('failed')
+    throw error
+  }
 }
 
 await prove(async () => {
@@ -153,7 +190,9 @@ await prove(async () => {
       const fired = await as('POST', `/agent/triggers/${trigger.id}/test-fire?${team}`)
 
       must(fired.status < 300, `the routine to run, got ${fired.text}`)
+      routines.push(trigger.id)
     }
+    const routines: string[] = []
     const writes = async (name: string, target: string, from?: string) => {
       const words = `SAID-${provider}-${name}`
       const cards = await turn(name, call('channel_post', { channelId: target, text: words }), from)
@@ -169,6 +208,19 @@ await prove(async () => {
     await writes('post-elsewhere', places.other, places.woke)
     await writes('routine-posts-elsewhere', places.other)
     await writes('own-chat-posts-elsewhere', places.other, places.own)
+    // What its owner finds afterwards, in the conversation and in the automation.
+    const told = (await agent.messages())
+      .flatMap((m) => m.parts as Json[])
+      .filter((part) => part.needsFullAccess === true)
+    const { leftOut } = (
+      await as('GET', `/teams/${teamId}/mexerica-home/automation-permissions/${routines[0]!}`)
+    ).body as Json
+
+    must(
+      told.length > 0 && told.every(({ errorText }) => /Full Access/u.test(String(errorText))),
+      `${provider}: the conversation to say what was refused, got ${JSON.stringify(told)}`,
+    )
+    found['the routine says'] = JSON.stringify((leftOut as Json[]).map(({ steps }) => steps))
     const react = { messageId: 'm-1', emoji: '👀', action: 'add' }
 
     for (const [name, tool, channelId, more] of [
@@ -187,9 +239,12 @@ await prove(async () => {
     await writes('full-access-routine-posts-elsewhere', places.other)
     console.log(provider, JSON.stringify(found, null, 2))
 
+    agents.push({ provider, title: `Agent ${provider}` })
+
     return found
   }
 
+  const agents: { provider: string; title: string }[] = []
   const pi = await results('pi')
   const other = await results('opencode')
 
@@ -199,4 +254,5 @@ await prove(async () => {
     `the same on both, got ${JSON.stringify({ pi, other })}`,
   )
   pass('an automatic turn uses channels the same way on Pi and on OpenCode')
+  if (process.env.SHOTS) await shots(stack, agents)
 })

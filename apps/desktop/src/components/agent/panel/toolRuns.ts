@@ -74,7 +74,7 @@ export function isPlainToolPart(part: Part): part is ToolPart {
   if (isSupportReportCardPart(part) || isResearchCardPart(part)) return false
   if (isImageCardPart(part) || isSpaceCardPart(part) || isDeliverableCardPart(part)) return false
   if (todoToolRefs(part).length > 0 || isActedPart(part) || isDelegationCardPart(part)) return false
-  if (isUsedSavedAnswerPart(part)) return false
+  if (part.needsFullAccess || isUsedSavedAnswerPart(part)) return false
 
   return !BOOKKEEPING_TOOL_NAMES.has(part.toolName)
 }

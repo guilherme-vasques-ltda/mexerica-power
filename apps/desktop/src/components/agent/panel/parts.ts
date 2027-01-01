@@ -7,7 +7,7 @@ import type { MemoryMatch } from './memoryProvenanceLabels.ts'
 import type { AgentMemoryIngestEventItem } from '../../../api'
 import type { TurnPart } from '../../../mexerica/chat/checkpoints/turnPart.ts'
 import type { CloudSetupHandoffPart } from '../../../mexerica/cloud-setup-handoff.ts'
-import type { OutsideSignal } from '../../../mexerica/outside-signals/signals.ts'
+import type { StepMarks } from '../../../mexerica/step-marks.ts'
 import type { AutomationOffer } from '../../../mexerica/trigger-editor/automationAction.ts'
 import type { ToolRisk } from '../../../mexerica/outside-signals/tool-risk.ts'
 import type { StickerPart } from '../../../mexerica/reactions/sticker.ts'
@@ -192,9 +192,7 @@ export type ToolPart = {
   }
   // Auto Mode: which policy authorized (or required auth for) this call.
   authorization?: ToolAuthorization
-  /** Mexerica: why the outside text this call read may carry an order for the Bot. */
-  outsideSignals?: OutsideSignal[]
-}
+} & StepMarks
 export function describeAutoAuthorization(
   trigger: NonNullable<ToolAuthorization['triggeredBy']>,
 ): string {
