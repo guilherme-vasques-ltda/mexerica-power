@@ -28,6 +28,14 @@ export function unanswered({ sent, replies }: ReturnType<typeof carried>, curren
   return [...sent.ids].filter((id) => id !== current && !replies.ids.has(id)).toSorted()
 }
 
+/** Whether every earlier message and answer arrived, each once (the new message is in `sent`). */
+export function complete({ sent, replies }: ReturnType<typeof carried>, earlier: number[]) {
+  const [messages, answers] = earlier as [number, number]
+  const once = sent.all === sent.distinct && replies.all === replies.distinct
+
+  return once && sent.distinct === messages + 1 && replies.distinct === answers
+}
+
 export function sameAi(requests: Asked[]) {
   const other = requests.filter((r) => r.key !== `Bearer ${KEY}` || r.model !== 'first')
   const got = [...new Set(other.map((r) => [r.key, r.model].join(' ')))]

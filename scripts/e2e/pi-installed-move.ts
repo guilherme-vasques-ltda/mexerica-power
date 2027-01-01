@@ -22,7 +22,15 @@ import {
   refused,
   say,
 } from './pi-installed-move-app.ts'
-import { carried, INSTRUCTION, KEY, once, sameAi, unanswered } from './pi-installed-move-checks.ts'
+import {
+  carried,
+  complete,
+  INSTRUCTION,
+  KEY,
+  once,
+  sameAi,
+  unanswered,
+} from './pi-installed-move-checks.ts'
 import { report } from './pi-installed-report.ts'
 import { startServer } from './pi-installed-server.ts'
 import { stopAll } from './processes.ts'
@@ -193,6 +201,9 @@ try {
 
     note(`${label}: the details offer "${way}": ${offered ? 'yes' : 'NO, the other way still'}`)
     if (!offered) wrong.push(`${label}: the details still offer the way taken`)
+    // Pi gets the whole conversation; the built-in AI its most recent part.
+    if (label.startsWith('on-pi') && !complete(got, [known.sent, known.replies]))
+      wrong.push(`${label}: not every earlier message and answer arrived once`)
     const lost = unanswered(got, number(i))
 
     note(`${label}: answers missing for carried messages: [${lost.join()}]`)
