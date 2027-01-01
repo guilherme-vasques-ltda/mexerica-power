@@ -44,6 +44,7 @@ import { deviceAppsStreams } from '../mexerica/device-apps/index.ts'
 import { engineAnnouncement, refreshBorrowed } from '../mexerica/engine/announcement.ts'
 import { selectionCatalog } from '../mexerica/engine/catalog.ts'
 import { engineTransport } from '../mexerica/engine/transport.ts'
+import { pairedWith } from '../mexerica/pi-pair.ts'
 import { engineCards, readEngineCardLinks } from '../mexerica/engine/card.ts'
 import { originalChatTool } from '../mexerica/engine/chat-tools.ts'
 import { reserveEngine } from '../mexerica/engine/external.ts'
@@ -439,6 +440,7 @@ export const engineCatalog: ReturnType<typeof selectionCatalog> | undefined =
         legacy: legacyCards,
         modelList,
         cardOff: (card) => engineCardsOff(authSession.context().signal).has(card),
+        piConnection: pairedWith(dataDir()),
         notify: () => tunnel?.sendStatus(),
       })
     : undefined

@@ -1062,6 +1062,7 @@
   "target": [
     "GET /agent-journal/:sessionId",
     "GET /agent/auto-mode/bypass",
+    "GET /agent/bots/:sessionId/engine",
     "POST /agent/bots/:sessionId/engine",
     "POST /agent/bots/:sessionId/mexerica-storage/backup",
     "POST /agent/bots/:sessionId/mexerica-storage/conversations/export",
