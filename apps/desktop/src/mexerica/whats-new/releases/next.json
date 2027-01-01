@@ -2027,6 +2027,32 @@
         "ur": "کلاؤڈ کمپیوٹر حذف کرنے سے پہلے ایپ بتاتی ہے کہ کیا صرف اسی پر ہے اور GitHub پر نہیں بھیجا گیا، یا یہ کہ جانچ نہیں ہو سکی۔",
         "gn": "Embogue mboyve peteĩ kompitadóra arai pegua, app he'i mba'épa oĩ upépe añoite ha noñemondói GitHub-pe, térã ndaikatuiha ohecha."
       }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "A Vault key that an Agent opens on a computer is now removed as soon as that request ends, or sooner if someone else writes, instead of staying for up to 10 minutes.",
+        "pt-BR": "A chave do Cofre que um Agente abre em um computador agora é apagada assim que aquele pedido termina, ou antes, se outra pessoa escrever, em vez de ficar por até 10 minutos.",
+        "pt-PT": "A chave do Cofre que um Agente abre num computador é agora apagada assim que esse pedido termina, ou antes, se outra pessoa escrever, em vez de ficar até 10 minutos.",
+        "es": "La clave de la Bóveda que un Agente abre en un ordenador ahora se borra en cuanto termina esa solicitud, o antes si escribe otra persona, en lugar de quedarse hasta 10 minutos.",
+        "es-AR": "La clave de la Bóveda que un Agente abre en una computadora ahora se borra apenas termina ese pedido, o antes si escribe otra persona, en lugar de quedar hasta 10 minutos.",
+        "fr": "Une clé du Coffre qu’un Agent ouvre sur un ordinateur est désormais supprimée dès la fin de cette demande, ou plus tôt si une autre personne écrit, au lieu de rester jusqu’à 10 minutes.",
+        "it": "Una chiave della Volta che un Agente apre su un computer ora viene eliminata appena finisce quella richiesta, o prima se scrive un’altra persona, invece di restare fino a 10 minuti.",
+        "de": "Ein Tresor-Schlüssel, den ein Agent auf einem Computer öffnet, wird jetzt entfernt, sobald diese Anfrage endet, oder früher, wenn eine andere Person schreibt, statt bis zu 10 Minuten zu bleiben.",
+        "pl": "Klucz ze Skarbca, który Agent otwiera na komputerze, jest teraz usuwany zaraz po zakończeniu tej prośby albo wcześniej, jeśli napisze ktoś inny, zamiast pozostawać do 10 minut.",
+        "ru": "Ключ из Хранилища, который Агент открывает на компьютере, теперь удаляется сразу после завершения этого запроса или раньше, если напишет другой человек, а не остаётся до 10 минут.",
+        "uk": "Ключ зі Сховища, який Агент відкриває на комп’ютері, тепер видаляється одразу після завершення цього запиту або раніше, якщо напише інша людина, а не залишається до 10 хвилин.",
+        "id": "Kunci Vault yang dibuka Agen di komputer kini dihapus begitu permintaan itu selesai, atau lebih cepat jika orang lain menulis, bukan bertahan hingga 10 menit.",
+        "ja": "エージェントがコンピューターで開いたボールトのキーは、最長 10 分残るのではなく、その依頼が終わるとすぐに、ほかの人が書き込んだ場合はその前に削除されるようになりました。",
+        "ko": "에이전트가 컴퓨터에서 연 보관함 키는 이제 최대 10분 동안 남지 않고 그 요청이 끝나는 즉시, 다른 사람이 글을 쓰면 그 전에 삭제됩니다.",
+        "zh-CN": "智能体在电脑上打开的保险库密钥，现在会在该请求结束后立即删除，如果其他人发来消息则会更早删除，不再保留最多 10 分钟。",
+        "zh-TW": "智慧體在電腦上開啟的保險庫金鑰，現在會在該要求結束後立即刪除，如果其他人傳來訊息則會更早刪除，不再保留最多 10 分鐘。",
+        "th": "คีย์ในห้องนิรภัยที่เอเจนต์เปิดบนคอมพิวเตอร์ จะถูกลบทันทีที่คำขอนั้นจบลง หรือก่อนหน้านั้นหากมีคนอื่นเขียนเข้ามา แทนที่จะอยู่นานถึง 10 นาที",
+        "hi": "एजेंट कंप्यूटर पर तिजोरी की जो कुंजी खोलता है, वह अब 10 मिनट तक रहने के बजाय वह अनुरोध पूरा होते ही हटा दी जाती है, या कोई और लिखे तो उससे पहले।",
+        "bn": "এজেন্ট কম্পিউটারে ভল্টের যে কী খোলে, তা এখন ১০ মিনিট পর্যন্ত না থেকে সেই অনুরোধ শেষ হলেই মুছে যায়, অন্য কেউ লিখলে তারও আগে।",
+        "ur": "ایجنٹ کمپیوٹر پر والٹ کی جو کلید کھولتا ہے، وہ اب 10 منٹ تک رہنے کے بجائے وہ درخواست ختم ہوتے ہی حذف ہو جاتی ہے، یا کوئی اور لکھے تو اس سے پہلے۔",
+        "gn": "Peteĩ Agente oipe’áva Bóveda clave computadora-pe ko’áĝa oñembogue opa vove upe mba’ejerure, térã mboyve ambue tapicha ohai ramo, opyta rangue 10 aravo’i peve."
+      }
     }
   ]
 }
