@@ -1039,33 +1039,59 @@ func windowOf(app bundle: String) -> (Int32, Int)? {
     return (row?[kCGWindowNumber as String] as? Int).map { (pid, $0) }
 }
 
-/// What a question of macOS itself says, such as whether an app may use a folder or a site may
-/// download. It belongs to no app in front and covers the window that waits for it. Empty when its
+/// What a question that only the person may answer says: one of macOS itself, such as whether an app
+/// may use a folder, or one of the browser in front, such as whether a site may download files. While
+/// that one is open Safari shows no page, so the window cannot be read as any other. Empty when its
 /// words cannot be read. Only the words: what it offers to press is the person's.
-func systemPrompt() -> String? {
-    let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]] ?? []
-    guard let pid = windows.lazy.compactMap({ row -> pid_t? in
-        guard let layer = row[kCGWindowLayer as String] as? Int, layer > 0,
-              let pid = row[kCGWindowOwnerPID as String] as? pid_t,
-              let bundle = NSRunningApplication(processIdentifier: pid)?.bundleIdentifier,
-              bundle == "com.apple.UserNotificationCenter" else { return nil }
-        return pid
-    }).first else { return nil }
-    let app = AXUIElementCreateApplication(pid)
-    AXUIElementSetMessagingTimeout(app, 0.1)
+func askedOfPerson() -> String? {
     func read(_ item: AXUIElement, _ name: String) -> AnyObject? {
         var value: AnyObject?
         return AXUIElementCopyAttributeValue(item, name as CFString, &value) == .success ? value : nil
     }
-    var texts: [String] = []
-    var pending = read(app, kAXWindowsAttribute) as? [AXUIElement] ?? []
-    for _ in 0..<40 where !pending.isEmpty {
-        let item = pending.removeFirst()
-        if read(item, kAXRoleAttribute) as? String == kAXStaticTextRole,
-           let text = read(item, kAXValueAttribute) as? String, !text.isEmpty { texts.append(text) }
-        pending.append(contentsOf: read(item, kAXChildrenAttribute) as? [AXUIElement] ?? [])
+    func role(_ item: AXUIElement) -> String? { read(item, kAXRoleAttribute) as? String }
+    func children(_ item: AXUIElement) -> [AXUIElement] { read(item, kAXChildrenAttribute) as? [AXUIElement] ?? [] }
+    func words(_ items: [AXUIElement]) -> String {
+        let texts = items.filter { role($0) == kAXStaticTextRole }
+            .compactMap { read($0, kAXValueAttribute) as? String }.filter { !$0.isEmpty }
+        return String(texts.joined(separator: " ").prefix(300))
     }
-    return String(texts.joined(separator: " ").prefix(300))
+    func inside(_ root: AXUIElement, atMost limit: Int) -> [AXUIElement] {
+        var all = [root]
+        var next = 0
+        while next < all.count, next < limit {
+            all.append(contentsOf: children(all[next]))
+            next += 1
+        }
+        return all
+    }
+    let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]] ?? []
+    let system = windows.lazy.compactMap { row -> pid_t? in
+        guard let layer = row[kCGWindowLayer as String] as? Int, layer > 0,
+              let pid = row[kCGWindowOwnerPID as String] as? pid_t,
+              NSRunningApplication(processIdentifier: pid)?.bundleIdentifier == "com.apple.UserNotificationCenter"
+        else { return nil }
+        return pid
+    }.first
+    if let system {
+        let app = AXUIElementCreateApplication(system)
+        AXUIElementSetMessagingTimeout(app, 0.1)
+        return words(inside(app, atMost: 40))
+    }
+    guard let front = NSWorkspace.shared.frontmostApplication, front.bundleIdentifier == "com.apple.Safari"
+    else { return nil }
+    let app = AXUIElementCreateApplication(front.processIdentifier)
+    AXUIElementSetMessagingTimeout(app, 0.1)
+    guard let value = read(app, kAXFocusedWindowAttribute), CFGetTypeID(value) == AXUIElementGetTypeID()
+    else { return nil }
+    let all = inside(unsafeBitCast(value, to: AXUIElement.self), atMost: 400)
+    guard !all.contains(where: { role($0) == "AXWebArea" }) else { return nil }
+    for item in all {
+        let parts = children(item)
+        let buttons = parts.filter { role($0) == kAXButtonRole && (read($0, kAXTitleAttribute) as? String)?.isEmpty == false }
+        let text = words(parts)
+        if buttons.count >= 2, !text.isEmpty { return text }
+    }
+    return nil
 }
 
 // Native metadata only. An explicit background window is sampled by both PID and CGWindowID.
@@ -1195,7 +1221,7 @@ if arguments.first == "--watch-surface" {
     SurfaceWatch(pageApps: pageApps).run()
 }
 if arguments == ["--system-prompt"] {
-    guard let text = systemPrompt() else { exit(1) }
+    guard let text = askedOfPerson() else { exit(1) }
     FileHandle.standardOutput.write(try JSONSerialization.data(withJSONObject: ["text": text]))
     exit(0)
 }

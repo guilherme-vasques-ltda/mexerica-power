@@ -32,7 +32,7 @@ export type WorkReport = {
   marks: ({ index: number } & WorkMark)[]
   left: Record<string, unknown>[]
   screen: WindowView | null
-  /** macOS itself is asking the person something, over the window in front: what it says. */
+  /** macOS or the browser is asking the person for permission, over the window in front: what it says. */
   systemPrompt?: string
   /** The person or a safety check paused this work and it went on. */
   resumed?: true
