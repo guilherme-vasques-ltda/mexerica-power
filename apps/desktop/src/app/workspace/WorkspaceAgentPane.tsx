@@ -19,6 +19,8 @@ import { hasCloudOnboardingBinding } from '../../lib/connectorCategories'
 import { recordSessionVisit } from '../../lib/sessionHistory'
 import { ReturnReminderTrigger } from '../../mexerica/return-reminder/ReturnReminderTrigger'
 import { ActivityDetailMenu } from '../../mexerica/activity-detail/ActivityDetailMenu'
+import { BergaScreenContext } from '../../mexerica/berga/screen/context'
+import { useBergaScreen } from '../../mexerica/berga/screen/preference'
 import { BergaFace, bergaSummary, bergaTitle } from '../../mexerica/berga/summary'
 import { TowerSidePanel, TowerToggle } from '../../mexerica/berga/TowerSide'
 import { BotTopicStrip } from '../../mexerica/bot-topics/BotTopicStrip'
@@ -92,6 +94,7 @@ export function WorkspaceAgentPane({
   useEffect(() => setChatSummaryDocked(paneId, dockOpen), [paneId, dockOpen])
   const { berga, ...project } = useConversationProject({ ws, teamId, paneInFront })
   const savedSessionId = currentHeading.saved ? selectedSessionId : null
+  const bergaScreen = useBergaScreen(teamId, user.id)
 
   useEffect(() => {
     if (paneInFront && savedSessionId) recordSessionVisit(user.id, teamId, savedSessionId)
@@ -315,39 +318,41 @@ export function WorkspaceAgentPane({
         />
         <HeaderEdge className="@container relative flex min-h-0 min-w-0 flex-1">
           <div ref={transcriptRef} className="flex min-h-0 min-w-0 flex-1">
-            <ProjectCommandsDock.Provider value={project.openCommands}>
-              <AgentPanel
-                key={`agent-main-${teamId}`}
-                variant="page"
-                open={!workspaceExpanded && foreground}
-                userName={user.name}
-                runtimeUrlRef={runtimeUrlRef}
-                teamId={teamId}
-                isTeamAdmin={currentTeam?.role === 'ADMINISTRATOR'}
-                runtimeKubeContextRef={runtimeKubeContextRef}
-                unbound={unbound}
-                autoFocusComposer={paneInFront && !dockOpen}
-                // A pane in the background that opens a chat must not take the keyboard.
-                focusComposerOnOpen={paneInFront}
-                newChatRequest={ws.newChatRequest}
-                newChatDraftId={paneId}
-                sessionId={selectedSessionId}
-                sessionReadOnly={selectedSessionReadOnly}
-                openQuestions={openQuestions}
-                onSessionChange={handleSessionChange}
-                onOpenNuphosLink={stableOpenNuphosLinkFromChat}
-                onOpenAgentSettings={handleOpenAgentSettings}
-                pendingImport={foreground ? agentSidebarPendingImport : null}
-                onImportConsumed={handleImportConsumed}
-                pendingForkSessionId={foreground ? agentSidebarPendingFork : null}
-                onForkConsumed={clearAgentSidebarPendingFork}
-                pendingLocate={foreground ? auditChatLocate : null}
-                onLocateConsumed={handleLocateConsumed}
-                pendingPrompt={foreground ? pendingChatPrompt : null}
-                onPromptConsumed={consumeChatPrompt}
-                onTitleChange={handleTitleChange}
-              />
-            </ProjectCommandsDock.Provider>
+            <BergaScreenContext.Provider value={Boolean(berga) && bergaScreen}>
+              <ProjectCommandsDock.Provider value={project.openCommands}>
+                <AgentPanel
+                  key={`agent-main-${teamId}`}
+                  variant="page"
+                  open={!workspaceExpanded && foreground}
+                  userName={user.name}
+                  runtimeUrlRef={runtimeUrlRef}
+                  teamId={teamId}
+                  isTeamAdmin={currentTeam?.role === 'ADMINISTRATOR'}
+                  runtimeKubeContextRef={runtimeKubeContextRef}
+                  unbound={unbound}
+                  autoFocusComposer={paneInFront && !dockOpen}
+                  // A pane in the background that opens a chat must not take the keyboard.
+                  focusComposerOnOpen={paneInFront}
+                  newChatRequest={ws.newChatRequest}
+                  newChatDraftId={paneId}
+                  sessionId={selectedSessionId}
+                  sessionReadOnly={selectedSessionReadOnly}
+                  openQuestions={openQuestions}
+                  onSessionChange={handleSessionChange}
+                  onOpenNuphosLink={stableOpenNuphosLinkFromChat}
+                  onOpenAgentSettings={handleOpenAgentSettings}
+                  pendingImport={foreground ? agentSidebarPendingImport : null}
+                  onImportConsumed={handleImportConsumed}
+                  pendingForkSessionId={foreground ? agentSidebarPendingFork : null}
+                  onForkConsumed={clearAgentSidebarPendingFork}
+                  pendingLocate={foreground ? auditChatLocate : null}
+                  onLocateConsumed={handleLocateConsumed}
+                  pendingPrompt={foreground ? pendingChatPrompt : null}
+                  onPromptConsumed={consumeChatPrompt}
+                  onTitleChange={handleTitleChange}
+                />
+              </ProjectCommandsDock.Provider>
+            </BergaScreenContext.Provider>
           </div>
           {berga && savedSessionId && (
             <IncognitoSidePanel

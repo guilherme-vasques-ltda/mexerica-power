@@ -183,6 +183,32 @@
       }
     },
     {
+      "kind": "new",
+      "text": {
+        "en": "On Desktop, you can answer an Agent’s preference question once: tick **Use this answer next time** and choose where it applies. See and change them in **Memories and instructions**. These screens are on Desktop only for now.",
+        "pt-BR": "No Desktop, dá para responder uma vez a uma pergunta de preferência do Agente: marque **Usar esta resposta nas próximas vezes** e escolha onde vale. Veja e mude em **Memórias e instruções**. Por enquanto, essas telas são só do Desktop.",
+        "pt-PT": "No Desktop, pode responder uma vez a uma pergunta de preferência do Agente: marque **Usar esta resposta das próximas vezes** e escolha onde se aplica. Veja e altere em **Memórias e instruções**. Para já, estes ecrãs existem só no Desktop.",
+        "es": "En Desktop puedes responder una sola vez a una pregunta de preferencia de un Agente: marca **Usar esta respuesta las próximas veces** y elige dónde se aplica. Velas y cámbialas en **Memorias e instrucciones**. Por ahora estas pantallas solo están en Desktop.",
+        "es-AR": "En Desktop podés responder una sola vez a una pregunta de preferencia de un Agente: marcá **Usar esta respuesta las próximas veces** y elegí dónde se aplica. Miralas y cambialas en **Memorias e instrucciones**. Por ahora estas pantallas solo están en Desktop.",
+        "fr": "Sur Desktop, vous pouvez répondre une seule fois à une question de préférence d’un Agent : cochez **Utiliser cette réponse les prochaines fois** et choisissez où elle s’applique. Consultez-les et modifiez-les dans **Mémoires et instructions**. Pour l’instant, ces écrans n’existent que sur Desktop.",
+        "it": "Su Desktop puoi rispondere una sola volta a una domanda di preferenza di un Agente: seleziona **Usa questa risposta le prossime volte** e scegli dove vale. Guardale e modificale in **Memorie e istruzioni**. Per ora queste schermate sono solo su Desktop.",
+        "de": "Auf dem Desktop können Sie eine Vorliebenfrage eines Agenten einmal beantworten: Aktivieren Sie **Diese Antwort künftig verwenden** und wählen Sie, wo sie gilt. Ansehen und ändern können Sie sie unter **Erinnerungen und Anweisungen**. Diese Ansichten gibt es vorerst nur auf dem Desktop.",
+        "pl": "Na komputerze możesz raz odpowiedzieć na pytanie Agenta o preferencje: zaznacz **Używaj tej odpowiedzi następnym razem** i wybierz, gdzie obowiązuje. Przeglądaj i zmieniaj je w **Pamięć i instrukcje**. Na razie te ekrany są tylko w wersji na komputer.",
+        "ru": "В приложении для компьютера на вопрос Агента о предпочтениях можно ответить один раз: отметьте **Использовать этот ответ в следующий раз** и выберите, где он действует. Смотрите и меняйте ответы в разделе **Память и инструкции**. Пока эти экраны есть только на компьютере.",
+        "uk": "У застосунку для комп’ютера на запитання Агента про вподобання можна відповісти один раз: позначте **Використовувати цю відповідь наступного разу** й виберіть, де вона діє. Переглядайте та змінюйте їх у розділі **Пам’ять та інструкції**. Поки що ці екрани є лише на комп’ютері.",
+        "id": "Di Desktop, Anda bisa menjawab pertanyaan preferensi Agen sekali saja: centang **Pakai jawaban ini lain kali** dan pilih di mana berlaku. Lihat dan ubah di **Memori dan instruksi**. Untuk saat ini layar ini hanya ada di Desktop.",
+        "ja": "デスクトップでは、エージェントの好みに関する質問に一度答えるだけで済みます。**次回以降もこの回答を使う**にチェックを入れ、適用先を選んでください。**メモリと指示**で確認・変更できます。これらの画面は現在デスクトップ版のみです。",
+        "ko": "데스크톱에서는 에이전트의 선호 질문에 한 번만 답할 수 있습니다. **다음에도 이 답변 사용**을 선택하고 적용 위치를 고르세요. **메모리 및 지침**에서 확인하고 바꿀 수 있습니다. 이 화면은 현재 데스크톱에만 있습니다.",
+        "zh-CN": "在桌面版中，智能体的偏好问题只需回答一次：勾选**以后使用此回答**并选择适用范围。可在**记忆和指令**中查看和修改。这些界面目前仅限桌面版。",
+        "zh-TW": "在桌面版中，智慧體的偏好問題只需回答一次：勾選**之後使用此回答**並選擇適用範圍。可在**記憶與指令**中查看和修改。這些畫面目前僅限桌面版。",
+        "th": "บนเดสก์ท็อป คุณตอบคำถามเรื่องความชอบของเอเจนต์เพียงครั้งเดียวได้ โดยเลือก **ใช้คำตอบนี้ในครั้งต่อไป** แล้วเลือกว่าจะใช้ที่ใด ดูและแก้ไขได้ใน **ความทรงจำและคำสั่ง** ขณะนี้หน้าจอเหล่านี้มีเฉพาะบนเดสก์ท็อป",
+        "hi": "डेस्कटॉप पर आप एजेंट के पसंद वाले सवाल का जवाब एक बार दे सकते हैं: **अगली बार भी यही जवाब इस्तेमाल करें** चुनें और तय करें कि वह कहाँ लागू हो। उन्हें **यादें और निर्देश** में देखें और बदलें। अभी ये स्क्रीन सिर्फ़ डेस्कटॉप पर हैं।",
+        "bn": "ডেস্কটপে এজেন্টের পছন্দ-সংক্রান্ত প্রশ্নের উত্তর একবার দিলেই চলে: **পরের বার এই উত্তর ব্যবহার করুন** টিক দিন এবং কোথায় প্রযোজ্য তা বেছে নিন। **স্মৃতি ও নির্দেশনা**-তে দেখুন ও বদলান। আপাতত এই স্ক্রিনগুলো শুধু ডেস্কটপে আছে।",
+        "ur": "ڈیسک ٹاپ پر آپ ایجنٹ کے ترجیح والے سوال کا جواب ایک بار دے سکتے ہیں: **آئندہ یہی جواب استعمال کریں** پر نشان لگائیں اور چنیں کہ وہ کہاں لاگو ہو۔ انہیں **یادداشتیں اور ہدایات** میں دیکھیں اور بدلیں۔ فی الحال یہ اسکرینیں صرف ڈیسک ٹاپ پر ہیں۔",
+        "gn": "Desktop-pe, ikatu rembohovái peteĩ jey Agente porandu reiporaveha rehegua: emarca **Eiporu ko mbohovái ambue jey** ha eiporavo moõpa oiko. Ehecha ha emoambue **Mandu’a ha tembiapoukapy**-pe. Ko’ág̃a rupi ko’ã pantalla oĩ Desktop-pe añoite."
+      }
+    },
+    {
       "kind": "fixed",
       "text": {
         "en": "When an Agent's computer loses its connection for a few seconds, your message now waits for it and the reply picks up where it stopped. Before, either could be lost and you had to send it again.",
@@ -627,27 +653,27 @@
     {
       "kind": "new",
       "text": {
-        "en": "Link a project to Linear and work on its **Issues** beside the chat: list, board and a page for each issue, with sub-issues and comments. If you agree, your jobs keep their issue up to date by themselves, and your Agent can split a big issue into parts.",
-        "pt-BR": "Ligue um projeto ao Linear e cuide das **Issues** ao lado da conversa: lista, quadro e a página de cada issue, com subissues e comentários. Se você permitir, seus trabalhos atualizam a issue sozinhos, e o seu Agente pode dividir uma issue grande em partes.",
-        "pt-PT": "Ligue um projeto ao Linear e trate das **Issues** ao lado da conversa: lista, quadro e a página de cada issue, com subissues e comentários. Se permitir, os seus trabalhos atualizam a issue sozinhos, e o seu Agente pode dividir uma issue grande em partes.",
-        "es": "Vincula un proyecto a Linear y gestiona sus **Issues** junto al chat: lista, tablero y la página de cada issue, con subissues y comentarios. Si lo permites, tus trabajos actualizan la issue por sí solos, y tu Agente puede dividir una issue grande en partes.",
-        "es-AR": "Vinculá un proyecto a Linear y manejá sus **Issues** al lado del chat: lista, tablero y la página de cada issue, con subissues y comentarios. Si lo permitís, tus trabajos actualizan la issue solos, y tu Agente puede dividir una issue grande en partes.",
-        "fr": "Reliez un projet à Linear et gérez ses **Issues** à côté de la discussion : liste, tableau et page de chaque issue, avec sous-issues et commentaires. Si vous l’autorisez, vos travaux mettent l’issue à jour tout seuls, et votre Agent peut diviser une grande issue en parties.",
-        "it": "Collega un progetto a Linear e gestisci le sue **Issues** accanto alla chat: elenco, bacheca e la pagina di ogni issue, con sotto-issue e commenti. Se lo permetti, i tuoi lavori aggiornano la issue da soli, e il tuo Agente può dividere una issue grande in parti.",
-        "de": "Verknüpfe ein Projekt mit Linear und bearbeite seine **Issues** neben dem Chat: Liste, Board und eine Seite für jedes Issue, mit Unter-Issues und Kommentaren. Wenn du zustimmst, halten deine Aufträge ihr Issue selbst aktuell, und dein Agent kann ein großes Issue in Teile aufteilen.",
-        "pl": "Połącz projekt z Linear i zajmuj się jego **Issues** obok czatu: lista, tablica i strona każdego zgłoszenia, z podzgłoszeniami i komentarzami. Jeśli się zgodzisz, Twoje prace same aktualizują zgłoszenie, a Agent może podzielić duże zgłoszenie na części.",
-        "ru": "Свяжите проект с Linear и работайте с его **Issues** рядом с чатом: список, доска и страница каждой задачи с подзадачами и комментариями. Если вы разрешите, ваши работы сами обновляют задачу, а ваш Агент может разделить большую задачу на части.",
-        "uk": "Зв’яжіть проєкт із Linear і працюйте з його **Issues** поруч із чатом: список, дошка та сторінка кожної задачі з підзадачами й коментарями. Якщо ви дозволите, ваші роботи самі оновлюють задачу, а ваш Агент може розділити велику задачу на частини.",
-        "id": "Hubungkan proyek ke Linear dan kerjakan **Issues**-nya di samping obrolan: daftar, papan, dan halaman tiap issue, lengkap dengan sub-issue dan komentar. Jika Anda mengizinkan, pekerjaan Anda memperbarui issue-nya sendiri, dan Agen Anda dapat membagi issue besar menjadi beberapa bagian.",
-        "ja": "プロジェクトを Linear につなぐと、チャットの横で**Issues**を扱えます。一覧、ボード、サブ issue やコメント付きの各 issue のページがあります。許可すると、あなたの仕事が issue を自動で更新し、エージェントが大きな issue を分割することもできます。",
-        "ko": "프로젝트를 Linear에 연결하고 채팅 옆에서 **Issues**를 관리하세요. 목록, 보드, 그리고 하위 이슈와 댓글이 있는 이슈별 페이지를 볼 수 있습니다. 허용하면 내 작업이 이슈를 스스로 업데이트하고, 에이전트가 큰 이슈를 여러 부분으로 나눌 수 있습니다.",
-        "zh-CN": "将项目关联到 Linear，在聊天旁处理它的 **Issues**：列表、看板，以及每个 issue 的页面，包含子 issue 和评论。您同意后，您的工作会自动更新对应的 issue，您的智能体还可以把大的 issue 拆成几部分。",
-        "zh-TW": "將專案連結到 Linear，在聊天旁處理它的 **Issues**：清單、看板，以及每個 issue 的頁面，包含子 issue 和留言。您同意後，您的工作會自動更新對應的 issue，您的代理還可以把大的 issue 拆成幾部分。",
-        "th": "เชื่อมโปรเจกต์กับ Linear แล้วจัดการ **Issues** ข้างแชต: รายการ บอร์ด และหน้าของแต่ละ issue พร้อม issue ย่อยและความคิดเห็น หากคุณอนุญาต งานของคุณจะอัปเดต issue เอง และเอเจนต์ของคุณแบ่ง issue ใหญ่ออกเป็นส่วน ๆ ได้",
-        "hi": "किसी प्रोजेक्ट को Linear से जोड़ें और चैट के बगल में उसके **Issues** सँभालें: सूची, बोर्ड और हर issue का पेज, उप-issue और टिप्पणियों के साथ। आपकी अनुमति से आपके काम अपना issue खुद अपडेट करते हैं, और आपका एजेंट बड़े issue को हिस्सों में बाँट सकता है।",
-        "bn": "একটি প্রকল্প Linear-এর সঙ্গে যুক্ত করে চ্যাটের পাশেই তার **Issues** সামলান: তালিকা, বোর্ড এবং প্রতিটি issue-এর পাতা, উপ-issue ও মন্তব্যসহ। আপনি অনুমতি দিলে আপনার কাজগুলো নিজেই issue হালনাগাদ করে, আর আপনার এজেন্ট বড় issue কয়েক ভাগে ভাগ করতে পারে।",
-        "ur": "کسی پروجیکٹ کو Linear سے جوڑیں اور چیٹ کے ساتھ ہی اس کے **Issues** سنبھالیں: فہرست، بورڈ اور ہر issue کا صفحہ، ذیلی issues اور تبصروں کے ساتھ۔ آپ اجازت دیں تو آپ کے کام اپنا issue خود اپ ڈیٹ کرتے ہیں، اور آپ کا ایجنٹ بڑے issue کو حصوں میں بانٹ سکتا ہے۔",
-        "gn": "Embojoaju peteĩ proyecto Linear ndive ha eñangareko umi **Issues** rehe ñomongeta ykére: lista, tablero ha peteĩteĩ issue rogue, subissue ha ñe’ẽmbohovái reheve. Remoneĩramo, ne rembiapokuéra ombopyahu ijehegui issue, ha ne Agente ikatu omboja’o peteĩ issue tuicháva."
+        "en": "Link a project that only you see to Linear and work on its **Issues** beside the chat: list, board and a page for each issue, with sub-issues and comments. If you agree, your jobs keep their issue up to date by themselves, and your Agent can split a big issue into parts.",
+        "pt-BR": "Ligue um projeto só seu ao Linear e cuide das **Issues** ao lado da conversa: lista, quadro e a página de cada issue, com subissues e comentários. Se você permitir, seus trabalhos atualizam a issue sozinhos, e o seu Agente pode dividir uma issue grande em partes.",
+        "pt-PT": "Ligue um projeto só seu ao Linear e trate das **Issues** ao lado da conversa: lista, quadro e a página de cada issue, com subissues e comentários. Se permitir, os seus trabalhos atualizam a issue sozinhos, e o seu Agente pode dividir uma issue grande em partes.",
+        "es": "Vincula a Linear un proyecto que solo tú ves y gestiona sus **Issues** junto al chat: lista, tablero y la página de cada issue, con subissues y comentarios. Si lo permites, tus trabajos actualizan la issue por sí solos, y tu Agente puede dividir una issue grande en partes.",
+        "es-AR": "Vinculá a Linear un proyecto que solo vos ves y manejá sus **Issues** al lado del chat: lista, tablero y la página de cada issue, con subissues y comentarios. Si lo permitís, tus trabajos actualizan la issue solos, y tu Agente puede dividir una issue grande en partes.",
+        "fr": "Reliez à Linear un projet que vous seul voyez et gérez ses **Issues** à côté de la discussion : liste, tableau et page de chaque issue, avec sous-issues et commentaires. Si vous l’autorisez, vos travaux mettent l’issue à jour tout seuls, et votre Agent peut diviser une grande issue en parties.",
+        "it": "Collega a Linear un progetto che vedi solo tu e gestisci le sue **Issues** accanto alla chat: elenco, bacheca e la pagina di ogni issue, con sotto-issue e commenti. Se lo permetti, i tuoi lavori aggiornano la issue da soli, e il tuo Agente può dividere una issue grande in parti.",
+        "de": "Verknüpfe ein Projekt, das nur du siehst, mit Linear und bearbeite seine **Issues** neben dem Chat: Liste, Board und eine Seite für jedes Issue, mit Unter-Issues und Kommentaren. Wenn du zustimmst, halten deine Aufträge ihr Issue selbst aktuell, und dein Agent kann ein großes Issue in Teile aufteilen.",
+        "pl": "Połącz z Linear projekt widoczny tylko dla Ciebie i zajmuj się jego **Issues** obok czatu: lista, tablica i strona każdego zgłoszenia, z podzgłoszeniami i komentarzami. Jeśli się zgodzisz, Twoje prace same aktualizują zgłoszenie, a Agent może podzielić duże zgłoszenie na części.",
+        "ru": "Свяжите с Linear проект, который видите только вы, и работайте с его **Issues** рядом с чатом: список, доска и страница каждой задачи с подзадачами и комментариями. Если вы разрешите, ваши работы сами обновляют задачу, а ваш Агент может разделить большую задачу на части.",
+        "uk": "Зв’яжіть із Linear проєкт, який бачите лише ви, і працюйте з його **Issues** поруч із чатом: список, дошка та сторінка кожної задачі з підзадачами й коментарями. Якщо ви дозволите, ваші роботи самі оновлюють задачу, а ваш Агент може розділити велику задачу на частини.",
+        "id": "Hubungkan proyek yang hanya Anda lihat ke Linear dan kerjakan **Issues**-nya di samping obrolan: daftar, papan, dan halaman tiap issue, lengkap dengan sub-issue dan komentar. Jika Anda mengizinkan, pekerjaan Anda memperbarui issue-nya sendiri, dan Agen Anda dapat membagi issue besar menjadi beberapa bagian.",
+        "ja": "自分だけに表示されるプロジェクトを Linear につなぐと、チャットの横で**Issues**を扱えます。一覧、ボード、サブ issue やコメント付きの各 issue のページがあります。許可すると、あなたの仕事が issue を自動で更新し、エージェントが大きな issue を分割することもできます。",
+        "ko": "나만 보는 프로젝트를 Linear에 연결하고 채팅 옆에서 **Issues**를 관리하세요. 목록, 보드, 그리고 하위 이슈와 댓글이 있는 이슈별 페이지를 볼 수 있습니다. 허용하면 내 작업이 이슈를 스스로 업데이트하고, 에이전트가 큰 이슈를 여러 부분으로 나눌 수 있습니다.",
+        "zh-CN": "将仅自己可见的项目关联到 Linear，在聊天旁处理它的 **Issues**：列表、看板，以及每个 issue 的页面，包含子 issue 和评论。您同意后，您的工作会自动更新对应的 issue，您的智能体还可以把大的 issue 拆成几部分。",
+        "zh-TW": "將僅自己可見的專案連結到 Linear，在聊天旁處理它的 **Issues**：清單、看板，以及每個 issue 的頁面，包含子 issue 和留言。您同意後，您的工作會自動更新對應的 issue，您的代理還可以把大的 issue 拆成幾部分。",
+        "th": "เชื่อมโปรเจกต์ที่มีแค่คุณเห็นกับ Linear แล้วจัดการ **Issues** ข้างแชต: รายการ บอร์ด และหน้าของแต่ละ issue พร้อม issue ย่อยและความคิดเห็น หากคุณอนุญาต งานของคุณจะอัปเดต issue เอง และเอเจนต์ของคุณแบ่ง issue ใหญ่ออกเป็นส่วน ๆ ได้",
+        "hi": "सिर्फ़ आपको दिखने वाले प्रोजेक्ट को Linear से जोड़ें और चैट के बगल में उसके **Issues** सँभालें: सूची, बोर्ड और हर issue का पेज, उप-issue और टिप्पणियों के साथ। आपकी अनुमति से आपके काम अपना issue खुद अपडेट करते हैं, और आपका एजेंट बड़े issue को हिस्सों में बाँट सकता है।",
+        "bn": "শুধু আপনি দেখতে পান এমন একটি প্রকল্প Linear-এর সঙ্গে যুক্ত করে চ্যাটের পাশেই তার **Issues** সামলান: তালিকা, বোর্ড এবং প্রতিটি issue-এর পাতা, উপ-issue ও মন্তব্যসহ। আপনি অনুমতি দিলে আপনার কাজগুলো নিজেই issue হালনাগাদ করে, আর আপনার এজেন্ট বড় issue কয়েক ভাগে ভাগ করতে পারে।",
+        "ur": "صرف آپ کو دکھنے والے پروجیکٹ کو Linear سے جوڑیں اور چیٹ کے ساتھ ہی اس کے **Issues** سنبھالیں: فہرست، بورڈ اور ہر issue کا صفحہ، ذیلی issues اور تبصروں کے ساتھ۔ آپ اجازت دیں تو آپ کے کام اپنا issue خود اپ ڈیٹ کرتے ہیں، اور آپ کا ایجنٹ بڑے issue کو حصوں میں بانٹ سکتا ہے۔",
+        "gn": "Embojoaju Linear ndive peteĩ proyecto nde añoite rehecháva ha eñangareko umi **Issues** rehe ñomongeta ykére: lista, tablero ha peteĩteĩ issue rogue, subissue ha ñe’ẽmbohovái reheve. Remoneĩramo, ne rembiapokuéra ombopyahu ijehegui issue, ha ne Agente ikatu omboja’o peteĩ issue tuicháva."
       }
     },
     {
@@ -700,6 +726,32 @@
         "bn": "Windows-এ কাজের কপিতে ফাইলের একটি লাইন বদলালে আর পুরো ফাইল পরিবর্তিত দেখায় না, সেভাবে GitHub-এ পাঠানোও হয় না।",
         "ur": "Windows پر کام کی نقل میں فائل کی ایک سطر بدلنے سے اب پوری فائل بدلی ہوئی نہیں دکھائی دیتی اور نہ ہی اس طرح GitHub پر بھیجی جاتی ہے۔",
         "gn": "Windows-pe, emoambuéramo peteĩ línea archivo kopia de trabajo-pe, ndohechaukavéima archivo tuichakue iñambueva’ekuéicha ha nomondovéima upéicha GitHub-pe."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "On Mac, in **Background**, Skyberga presses buttons in an open app without bringing it to the front. Some menu items work that way too.",
+        "pt-BR": "No Mac, em **Segundo plano**, a Skyberga aperta botões de um app aberto sem trazê-lo para a frente. Alguns itens de menu também funcionam assim.",
+        "pt-PT": "No Mac, em **Segundo plano**, a Skyberga carrega em botões de uma app aberta sem a trazer para a frente. Alguns itens de menu também funcionam assim.",
+        "es": "En Mac, en **Segundo plano**, Skyberga pulsa botones de una app abierta sin traerla al frente. Algunas opciones de menú también funcionan así.",
+        "es-AR": "En Mac, en **Segundo plano**, Skyberga aprieta botones de una app abierta sin traerla al frente. Algunas opciones de menú también funcionan así.",
+        "fr": "Sur Mac, en **Arrière-plan**, Skyberga appuie sur les boutons d’une app ouverte sans la faire passer au premier plan. Certains éléments de menu fonctionnent aussi ainsi.",
+        "it": "Su Mac, in **Background**, Skyberga preme i pulsanti di un’app aperta senza portarla in primo piano. Funziona così anche con alcune voci di menu.",
+        "de": "Auf dem Mac drückt Skyberga im **Hintergrund** Tasten einer offenen App, ohne sie nach vorn zu holen. Auch manche Menüpunkte funktionieren so.",
+        "pl": "Na Macu, w trybie **W tle**, Skyberga naciska przyciski otwartej aplikacji bez przenoszenia jej na wierzch. Tak działają też niektóre pozycje menu.",
+        "ru": "На Mac в режиме **Фон** Skyberga нажимает кнопки открытого приложения, не выводя его на передний план. Так же работают и некоторые пункты меню.",
+        "uk": "На Mac у режимі **Тло** Skyberga натискає кнопки відкритого застосунку, не виводячи його наперед. Так само працюють і деякі пункти меню.",
+        "id": "Di Mac, dalam mode **Latar belakang**, Skyberga menekan tombol aplikasi yang terbuka tanpa membawanya ke depan. Beberapa item menu juga berfungsi begitu.",
+        "ja": "Macの**バックグラウンド**では、Skybergaが開いているアプリを前面に出さずにボタンを押します。一部のメニュー項目も同じように使えます。",
+        "ko": "Mac의 **백그라운드**에서 Skyberga가 열려 있는 앱을 앞으로 가져오지 않고 버튼을 누릅니다. 일부 메뉴 항목도 이렇게 작동합니다.",
+        "zh-CN": "在 Mac 的**后台**模式下，Skyberga 可按下已打开应用的按钮，而不会把它切到前面。部分菜单项也可以这样使用。",
+        "zh-TW": "在 Mac 的**背景**模式下，Skyberga 可按下已開啟 App 的按鈕，而不會把它移到最前面。部分選單項目也能這樣使用。",
+        "th": "บน Mac ในโหมด **เบื้องหลัง** Skyberga กดปุ่มของแอปที่เปิดอยู่ได้โดยไม่ดึงแอปมาไว้ด้านหน้า รายการเมนูบางรายการก็ใช้แบบนี้ได้",
+        "hi": "Mac पर **बैकग्राउंड** मोड में Skyberga खुले ऐप को सामने लाए बिना उसके बटन दबाता है। कुछ मेन्यू विकल्प भी ऐसे ही काम करते हैं।",
+        "bn": "Mac-এ **ব্যাকগ্রাউন্ড** মোডে Skyberga খোলা অ্যাপটিকে সামনে না এনেই তার বোতাম চাপে। কিছু মেনু আইটেমও এভাবে কাজ করে।",
+        "ur": "Mac پر **پس منظر** موڈ میں Skyberga کھلی ایپ کو سامنے لائے بغیر اس کے بٹن دباتا ہے۔ کچھ مینو آئٹمز بھی اسی طرح کام کرتے ہیں۔",
+        "gn": "Mac-pe, **Tapykuépe**, Skyberga ojopy app ojepe’áva votõ ndoguerúi rehe tenondépe. Oĩ menú omba’apóva upéicha avei."
       }
     }
   ]
