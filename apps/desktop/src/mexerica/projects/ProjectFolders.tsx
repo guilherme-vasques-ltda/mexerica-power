@@ -179,6 +179,13 @@ export function ProjectFolders({ teamId, project, onSaved }: ProjectSectionProps
             'Where this project lives on each of your computers. Each computer can use its own folder.',
           )}
         </p>
+        {project.visibility === 'private' && project.repos.length > 0 && cloneEnabled && (
+          <p className="text-[12px] text-secondary">
+            {t(
+              'When Mexerica finds the folder of a repository of this project, it links it and says so in the conversation, with Undo.',
+            )}
+          </p>
+        )}
       </div>
       {mine.isPending && (
         <p role="status" className="text-[12px] text-secondary">
