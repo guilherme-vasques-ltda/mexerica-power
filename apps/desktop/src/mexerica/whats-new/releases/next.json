@@ -29,6 +29,32 @@
     {
       "kind": "new",
       "text": {
+        "en": "On Mac, Skyberga’s **Corner browser** opens sites separately from Chrome. You can follow along, pause or take control to sign in.",
+        "pt-BR": "No Mac, o **Navegador no canto** da Skyberga abre sites separados do Chrome. Você pode acompanhar, pausar ou assumir o controle para entrar na conta.",
+        "pt-PT": "No Mac, o **Navegador no canto** da Skyberga abre sites sem usar o Chrome. Pode acompanhar, fazer uma pausa ou assumir o controlo para iniciar sessão.",
+        "es": "En Mac, el **Navegador en la esquina** de Skyberga abre sitios sin usar Chrome. Puedes seguir lo que hace, pausarlo o tomar el control para iniciar sesión.",
+        "es-AR": "En Mac, el **Navegador en la esquina** de Skyberga abre sitios sin usar Chrome. Podés seguir lo que hace, pausarlo o tomar el control para iniciar sesión.",
+        "fr": "Sur Mac, le **Navigateur dans le coin** de Skyberga ouvre les sites sans passer par Chrome. Vous pouvez suivre, mettre en pause ou prendre la main pour vous connecter.",
+        "it": "Sul Mac, il **Browser nell’angolo** di Skyberga apre i siti senza usare Chrome. Puoi seguire, mettere in pausa o prendere il controllo per accedere.",
+        "de": "Auf dem Mac öffnet Skybergas **Browser in der Ecke** Websites unabhängig von Chrome. Du kannst zusehen, pausieren oder dich selbst anmelden.",
+        "pl": "Na Macu **Przeglądarka w rogu** Skyberga otwiera witryny poza Chrome. Możesz obserwować, wstrzymać pracę lub przejąć kontrolę i się zalogować.",
+        "ru": "На Mac **Браузер в углу** Skyberga открывает сайты отдельно от Chrome. Можно следить за работой, поставить её на паузу или войти на сайт самостоятельно.",
+        "uk": "На Mac **Браузер у кутку** Skyberga відкриває сайти окремо від Chrome. Можна стежити за роботою, призупинити її або перебрати керування й увійти.",
+        "id": "Di Mac, **Peramban di sudut** Skyberga membuka situs tanpa Chrome. Anda bisa memantau, menjeda, atau mengambil kendali untuk masuk.",
+        "ja": "Macでは、Skybergaの**画面の隅のブラウザ**でChromeとは別にサイトを開けます。作業を見守ったり、一時停止したり、自分でログインしたりできます。",
+        "ko": "Mac에서 Skyberga의 **화면 모서리 브라우저**가 Chrome과 별도로 사이트를 엽니다. 작업을 지켜보거나 일시 정지하고, 직접 로그인할 수 있어요.",
+        "zh-CN": "在 Mac 上，Skyberga 的**角落浏览器**可独立于 Chrome 打开网站。你可以查看进度、暂停，或接管浏览器登录。",
+        "zh-TW": "在 Mac 上，Skyberga 的**角落瀏覽器**可獨立於 Chrome 開啟網站。你可以查看進度、暫停，或接手操作並登入。",
+        "th": "บน Mac **เบราว์เซอร์ที่มุมจอ** ของ Skyberga เปิดเว็บไซต์แยกจาก Chrome คุณดูการทำงาน หยุดชั่วคราว หรือเข้าควบคุมเพื่อลงชื่อเข้าใช้ได้",
+        "hi": "Mac पर Skyberga का **कोने का ब्राउज़र** साइटों को Chrome से अलग खोलता है। आप काम देख सकते हैं, रोक सकते हैं या साइन इन करने के लिए नियंत्रण ले सकते हैं।",
+        "bn": "Mac-এ Skyberga-এর **কোণের ব্রাউজার** Chrome থেকে আলাদা করে সাইট খোলে। আপনি কাজ দেখতে, বিরতি দিতে বা সাইন ইন করতে নিয়ন্ত্রণ নিতে পারেন।",
+        "ur": "Mac پر Skyberga کا **کونے کا براؤزر** سائٹس کو Chrome سے الگ کھولتا ہے۔ آپ کام دیکھ سکتے ہیں، روک سکتے ہیں یا سائن ان کرنے کے لیے کنٹرول سنبھال سکتے ہیں۔",
+        "gn": "Mac-pe, Skyberga **Kundahára yképe** oipe’a tendápe Chrome-gui aparte. Ikatu rehecha, remombyta sapy’a térã remboguata reike hag̃ua ne kuéntape."
+      }
+    },
+    {
+      "kind": "new",
+      "text": {
         "en": "On Mac, before sending a message, Skyberga shows the text that is about to go and who gets it. The buttons now say what they do, such as **Don’t send** and **Send message**.",
         "pt-BR": "No Mac, antes de enviar uma mensagem, a Skyberga mostra o texto que vai sair e para quem. Os botões agora dizem o que fazem, como **Não enviar** e **Enviar mensagem**.",
         "pt-PT": "No Mac, antes de enviar uma mensagem, a Skyberga mostra o texto que vai sair e para quem. Os botões agora dizem o que fazem, como **Não enviar** e **Enviar mensagem**.",
@@ -2156,6 +2182,32 @@
         "bn": "উত্তরের মাঝখানে Mexerica আপডেট হলে কথোপকথনে আর কম্পিউটারের সংযোগ বিচ্ছিন্ন হওয়ার কথা দেখায় না। কম্পিউটার ২ মিনিটের বেশি সময় ফিরে না এলে তবেই সতর্কতা দেখা যায়।",
         "ur": "جواب کے دوران Mexerica اپ ڈیٹ ہو تو گفتگو اب یہ نہیں بتاتی کہ کمپیوٹر سے رابطہ ٹوٹ گیا۔ انتباہ صرف تب آتا ہے جب کمپیوٹر 2 منٹ سے زیادہ واپس نہ آئے۔",
         "gn": "Oñembopyahu jave Mexerica ombohovái aja, ñomongeta nde’ivéima oñekytĩha joaju computadora ndive. Pe marandu osẽ computadora ndoujevýi ramo 2 aravo’i ári añoite."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "In a narrow panel, the in-app browser toolbar now fits: the less used buttons move to More actions.",
+        "pt-BR": "Em um painel estreito, a barra do navegador do app agora cabe: os botões menos usados vão para Mais ações.",
+        "pt-PT": "Num painel estreito, a barra do navegador da aplicação agora cabe: os botões menos usados passam para Mais ações.",
+        "es": "En un panel estrecho, la barra del navegador de la app ahora cabe: los botones menos usados pasan a Más acciones.",
+        "es-AR": "En un panel angosto, la barra del navegador de la app ahora entra: los botones menos usados pasan a Más acciones.",
+        "fr": "Dans un panneau étroit, la barre du navigateur intégré tient désormais : les boutons les moins utilisés passent dans Plus d’actions.",
+        "it": "In un pannello stretto, la barra del browser integrato ora ci sta: i pulsanti meno usati passano in Altre azioni.",
+        "de": "In einem schmalen Bereich passt die Leiste des integrierten Browsers jetzt hinein: Seltener genutzte Schaltflächen stehen unter Weitere Aktionen.",
+        "pl": "W wąskim panelu pasek wbudowanej przeglądarki teraz się mieści: rzadziej używane przyciski trafiają do Więcej działań.",
+        "ru": "В узкой панели строка встроенного браузера теперь помещается: редко используемые кнопки перенесены в «Другие действия».",
+        "uk": "У вузькій панелі рядок вбудованого браузера тепер вміщується: рідше вживані кнопки перенесено до «Інші дії».",
+        "id": "Di panel sempit, bilah browser dalam aplikasi kini muat: tombol yang jarang dipakai dipindahkan ke Tindakan lainnya.",
+        "ja": "幅の狭いパネルでもアプリ内ブラウザのツールバーが収まるようになりました。使用頻度の低いボタンは「その他の操作」に移ります。",
+        "ko": "좁은 패널에서도 앱 내 브라우저 도구 모음이 들어갑니다. 덜 쓰는 버튼은 ‘추가 작업’으로 옮겨집니다.",
+        "zh-CN": "在较窄的面板中，应用内浏览器工具栏现在可以完整显示：不常用的按钮移到“更多操作”中。",
+        "zh-TW": "在較窄的面板中，應用程式內建瀏覽器的工具列現在能完整顯示：較少使用的按鈕移至「更多動作」。",
+        "th": "ในแผงแคบ แถบเครื่องมือของเบราว์เซอร์ในแอปพอดีแล้ว โดยปุ่มที่ใช้ไม่บ่อยจะย้ายไปอยู่ในการดำเนินการเพิ่มเติม",
+        "hi": "संकरे पैनल में अब ऐप के ब्राउज़र का टूलबार पूरा आ जाता है: कम इस्तेमाल होने वाले बटन “और कार्रवाइयाँ” में चले जाते हैं।",
+        "bn": "সরু প্যানেলে অ্যাপের ব্রাউজারের টুলবার এখন ঠিকমতো ধরে: কম ব্যবহৃত বোতামগুলো “আরও কাজ” মেনুতে চলে যায়।",
+        "ur": "تنگ پینل میں اب ایپ کے براؤزر کا ٹول بار پورا آ جاتا ہے: کم استعمال ہونے والے بٹن «مزید کارروائیاں» میں چلے جاتے ہیں۔",
+        "gn": "Peteĩ panel po’ípe, app navegador renda ko’ág̃a oike porã: umi botón sa’ive ojeporúva oho “Ambue tembiapo” ryepýpe."
       }
     },
     {

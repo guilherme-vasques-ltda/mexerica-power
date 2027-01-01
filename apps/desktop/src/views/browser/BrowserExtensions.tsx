@@ -1,6 +1,16 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
-import { ChevronRight, Pin, PinOff, Power, Puzzle, RotateCw, Store, Trash2 } from 'lucide-react'
+import {
+  ChevronRight,
+  Ellipsis,
+  Pin,
+  PinOff,
+  Power,
+  Puzzle,
+  RotateCw,
+  Store,
+  Trash2,
+} from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { api } from '../../api'
@@ -16,7 +26,7 @@ import { WEB_STORE_URL, addableExtensionId } from './webStore'
 
 import type { BrowserExtensionItem } from '../../api/browser-extension-types'
 import type { WebviewTag } from 'electron'
-import type { RefObject } from 'react'
+import type { ReactNode, RefObject } from 'react'
 
 function ExtensionIcon({ item, className }: { item: BrowserExtensionItem; className?: string }) {
   return item.icon ? (
@@ -31,6 +41,9 @@ function ExtensionIcon({ item, className }: { item: BrowserExtensionItem; classN
  * item page, pinned buttons that open each popup, and a menu whose rows open any extension,
  * as in Chrome, with Pin and Remove in each row's submenu (hover or arrow key). Shows nothing
  * for a tab outside the user's browser session (an agent's), which has no extensions.
+ *
+ * With `more`, the narrow toolbar's other actions, the menu is always there and also holds
+ * what would take more room: the Web Store button and the pinned ones.
  */
 export function BrowserExtensions({
   tabId,
@@ -38,6 +51,7 @@ export function BrowserExtensions({
   active,
   buttonClass,
   viewRef,
+  more,
 }: {
   /** The Dock tab's web contents ID; null until its page attaches. */
   tabId: number | null
@@ -45,6 +59,7 @@ export function BrowserExtensions({
   active: boolean
   buttonClass: string
   viewRef: RefObject<WebviewTag | null>
+  more?: ReactNode
 }) {
   const [result, setResult] = useState<{
     tabId: number
@@ -84,7 +99,7 @@ export function BrowserExtensions({
     if (active && tabId !== null && items) void api.browserExtensionSelectTab(tabId)
   }, [active, items, tabId])
 
-  if (result?.failed && result.tabId === tabId)
+  if (result?.failed && result.tabId === tabId && !more)
     return (
       <button
         type="button"
@@ -96,31 +111,32 @@ export function BrowserExtensions({
         <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />
       </button>
     )
-  if (tabId === null || !items) return null
+  if (!more && (tabId === null || !items)) return null
+  const listed = tabId === null ? null : items
   // The store's own "Add to Chrome" can't work here, so offer ours beside the address.
-  const addableId = addableExtensionId(url, items)
+  const addableId = listed && addableExtensionId(url, listed)
 
   const add = (id: string) => {
     setAdding(true)
     api
-      .browserExtensionAdd(id, tabId)
+      .browserExtensionAdd(id, tabId!)
       .catch((error: unknown) => toast.apiError(t('Could not add the extension'), error))
       .finally(() => setAdding(false))
   }
   const run = (item: BrowserExtensionItem, anchor: Element) =>
-    runExtension(api.browserExtensionActivate, item, tabId, anchor)
+    runExtension(api.browserExtensionActivate, item, tabId!, anchor)
   const change = (operation: Promise<void>) => {
     operation.catch((error: unknown) => toast.apiError(t('Could not change this setting'), error))
   }
   const remove = (id: string) => {
     api
-      .browserExtensionRemove(id, tabId)
+      .browserExtensionRemove(id, tabId!)
       .catch((error: unknown) => toast.apiError(t('Could not remove the extension'), error))
   }
 
   return (
     <>
-      {addableId && (
+      {addableId && !more && (
         <Button
           size="sm"
           className="ms-1 !h-7 shrink-0 gap-1.5 px-2 text-[12.5px]"
@@ -131,7 +147,7 @@ export function BrowserExtensions({
           {adding ? t('Adding…') : t('Add to Nuphos')}
         </Button>
       )}
-      {items
+      {(more ? [] : (listed ?? []))
         .filter((item) => item.pinned && !item.error && !item.disabled)
         .map((item) => (
           <Tooltip key={item.id} content={item.name} side="bottom">
@@ -160,24 +176,41 @@ export function BrowserExtensions({
               ref={menuButton}
               type="button"
               className={buttonClass}
-              title={t('Extensions')}
-              aria-label={t('Extensions')}
+              title={more ? t('More actions') : t('Extensions')}
+              aria-label={more ? t('More actions') : t('Extensions')}
             >
-              <Puzzle className="h-3.5 w-3.5" aria-hidden="true" />
+              {more ? (
+                <Ellipsis className="h-3.5 w-3.5" aria-hidden="true" />
+              ) : (
+                <Puzzle className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
             </button>
           }
         />
         <MenuContent align="end" className="w-[260px]">
-          <MenuItem
-            icon={<Store className="h-3.5 w-3.5" />}
-            onClick={() => {
-              if (viewRef.current) viewRef.current.src = WEB_STORE_URL
-            }}
-          >
-            {t('Find extensions in the Chrome Web Store')}
-          </MenuItem>
-          {items.length > 0 && <MenuSeparator />}
-          {items.map((item) => (
+          {more}
+          {more && listed && <MenuSeparator />}
+          {addableId && more && (
+            <MenuItem
+              icon={<Puzzle className="h-3.5 w-3.5" />}
+              disabled={adding}
+              onClick={() => add(addableId)}
+            >
+              {t('Add to Nuphos')}
+            </MenuItem>
+          )}
+          {listed && (
+            <MenuItem
+              icon={<Store className="h-3.5 w-3.5" />}
+              onClick={() => {
+                if (viewRef.current) viewRef.current.src = WEB_STORE_URL
+              }}
+            >
+              {t('Find extensions in the Chrome Web Store')}
+            </MenuItem>
+          )}
+          {listed && listed.length > 0 && <MenuSeparator />}
+          {listed?.map((item) => (
             <MenuSubmenu key={item.id}>
               <MenuSubmenuTrigger
                 icon={<ExtensionIcon item={item} className="h-4 w-4" />}
@@ -209,7 +242,7 @@ export function BrowserExtensions({
                 <MenuItem
                   icon={<Power className="h-3.5 w-3.5" />}
                   onClick={() =>
-                    change(api.browserExtensionEnabled(item.id, !!item.disabled, tabId))
+                    change(api.browserExtensionEnabled(item.id, !!item.disabled, tabId!))
                   }
                 >
                   {item.error ? t('Retry') : item.disabled ? t('Turn on') : t('Turn off')}
@@ -223,7 +256,7 @@ export function BrowserExtensions({
                         <Pin className="h-3.5 w-3.5" />
                       )
                     }
-                    onClick={() => change(api.browserExtensionPin(item.id, !item.pinned, tabId))}
+                    onClick={() => change(api.browserExtensionPin(item.id, !item.pinned, tabId!))}
                   >
                     {item.pinned ? t('Unpin from toolbar') : t('Pin to toolbar')}
                   </MenuItem>
