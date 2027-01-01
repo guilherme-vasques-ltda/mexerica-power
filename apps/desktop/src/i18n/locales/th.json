@@ -8808,6 +8808,7 @@
   "Paste this into {field} and save:": "วางค่านี้ลงใน {field} แล้วบันทึก:",
   "Paste this message in your chat with Grok. It asks Grok to create the routine that receives Mexerica’s notice.": "วางข้อความนี้ในแชตของคุณกับ Grok ข้อความนี้จะขอให้ Grok สร้างรูทีนที่รับการแจ้งเตือนจาก Mexerica",
   "Paste this service’s access key. It is tested before it is saved and kept only in this computer’s secure credential store.": "วางคีย์การเข้าถึงของบริการนี้ ระบบจะทดสอบก่อนบันทึก และเก็บไว้เฉพาะในที่เก็บข้อมูลรับรองที่ปลอดภัยของคอมพิวเตอร์นี้",
+  "Paste this service’s access key. It is tested before it is saved, stays in a file on this computer and is never sent to Mexerica’s server.": "วางคีย์การเข้าถึงของบริการนี้ ระบบจะทดสอบคีย์ก่อนบันทึก คีย์จะอยู่ในไฟล์บนคอมพิวเตอร์เครื่องนี้และไม่ถูกส่งไปยังเซิร์ฟเวอร์ของ Mexerica",
   "Paste your Otto key": "วางคีย์ Otto ของคุณ",
   "Paste your Recall.ai API key": "วางคีย์ API ของ Recall.ai ของคุณ",
   "Paste your key. It is kept only in the Keychain on this Mac.": "วางคีย์ของคุณ คีย์จะเก็บไว้ในพวงกุญแจของ Mac เครื่องนี้เท่านั้น",

@@ -8808,6 +8808,7 @@
   "Paste this into {field} and save:": "Вставьте это в {field} и сохраните:",
   "Paste this message in your chat with Grok. It asks Grok to create the routine that receives Mexerica’s notice.": "Вставьте это сообщение в свой чат с Grok. Оно просит Grok создать рутину, которая получает уведомления Mexerica.",
   "Paste this service’s access key. It is tested before it is saved and kept only in this computer’s secure credential store.": "Вставьте ключ доступа к этой службе. Он тестируется перед сохранением и хранится только в безопасном хранилище учетных данных этого компьютера.",
+  "Paste this service’s access key. It is tested before it is saved, stays in a file on this computer and is never sent to Mexerica’s server.": "Вставьте ключ доступа этого сервиса. Он проверяется перед сохранением, остаётся в файле на этом компьютере и никогда не отправляется на сервер Mexerica.",
   "Paste your Otto key": "Вставьте ключ Otto",
   "Paste your Recall.ai API key": "Вставьте ключ Recall.ai API.",
   "Paste your key. It is kept only in the Keychain on this Mac.": "Вставьте свой ключ. Он хранится только в связке ключей на этом Mac.",
