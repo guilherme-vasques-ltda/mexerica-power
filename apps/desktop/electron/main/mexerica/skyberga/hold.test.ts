@@ -198,3 +198,21 @@ test('the bar wire takes the question and its answers, and no other text', () =>
     assert.equal(isPanelRequest({ ...proof, ...other }), false)
   assert.equal(isPanelRequest({ type: 'holdYes', id, check }), false)
 })
+
+test('undo said while a send is asked ends the question as a no, and the next send asks again', async () => {
+  const r = rig()
+
+  for (const words of ['desfaz', 'undo']) {
+    const { answer, now } = await r.ask()
+
+    assert.equal(r.hold.answer(words), 'change', words)
+    assert.equal(await answer, 'cancelled', words)
+    r.hold.accept(now.id)
+    assert.equal(r.hold.current(), null, 'a late yes is for nothing')
+  }
+  const again = await r.ask()
+
+  assert.equal(again.now.kind, 'send')
+  r.hold.cancel(again.now.id)
+  assert.equal(await again.answer, 'cancelled')
+})
