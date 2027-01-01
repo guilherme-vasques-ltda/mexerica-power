@@ -12,6 +12,7 @@ import { detailsConfirm, showingDetails } from '../../../mexerica/conversation-m
 import { startMove } from '../../../mexerica/conversation-move/moveFlow'
 import { moveKey, readMove, subscribeMoves } from '../../../mexerica/conversation-move/moveStore'
 import { useCarriedFilesStatus } from '../../../mexerica/conversation-move/useCarriedFilesStatus'
+import { chooseEngineModel } from '../../../mexerica/engine/chooseEngineModel'
 import { shownEngineName } from '../../../mexerica/engine/builtInName.ts'
 import { agentProvider } from '../../../types/runtime'
 import { toast } from '../../ui/toast'
@@ -141,7 +142,13 @@ export function useSessionRuntimeControl(c: SessionRuntimeContext): RuntimeContr
       const target = runtimeInstances.find((instance) => instance.id === runtimeId)
       const bot = Boolean(agentAvatarPick(sessionId))
 
-      if (target?.provider === ENGINE || moving) return
+      if (moving) return
+      if (target?.provider === ENGINE) {
+        if (current?.local?.modelOff)
+          await chooseEngineModel({ teamId, sessionId, from: current.id, target })
+
+        return
+      }
       if (!target) {
         console.warn('[agent] conversation move skipped', { sessionId, teamId, runtimeId })
         toast.error(
@@ -214,6 +221,9 @@ export function useSessionRuntimeControl(c: SessionRuntimeContext): RuntimeContr
         (instance) =>
           instance.provider !== ENGINE ||
           instance === current ||
+          (current?.local?.modelOff &&
+            Boolean(agentAvatarPick(sessionId)) &&
+            instance.local?.deviceId === current.local.deviceId) ||
           instance.id === topicRepick?.nativeRuntimeId,
       ),
       ...(topicRepick && { onSelect: (runtimeId: string) => topicRepick.moveTo(runtimeId) }),

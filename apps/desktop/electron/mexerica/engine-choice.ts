@@ -248,6 +248,7 @@ async function change(event: IpcMainInvokeEvent, input: EngineSwitch) {
       fromRuntimeId,
       runtimeId: target,
       ...(input.recover === true ? { recover: true } : {}),
+      ...(fromRuntimeId.endsWith('_pi') && model ? { model } : {}),
     },
     undefined,
     account,

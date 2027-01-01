@@ -40,6 +40,7 @@ const state = {
   copied: [] as string[],
   window: true,
   available: true,
+  on: true,
 }
 
 afterEach(() => {
@@ -52,6 +53,7 @@ afterEach(() => {
     copied: [],
     window: true,
     available: true,
+    on: true,
   })
   rmSync(path.join(userData, 'local-runtime'), { recursive: true, force: true })
 })
@@ -87,6 +89,7 @@ mock.module('../main/local-runtime/index.ts', {
       state.adopted++
     },
     restartOwnAgents: async () => {},
+    piSwitch: { on: () => state.on },
     getLocalRuntimeState: () => ({
       userId: 'owner',
       agents: { pi: { available: state.available, online: true, cli: { installed: true } } },
@@ -196,4 +199,16 @@ test('a key on another computer, a changed offer and another window are refused'
   await assert.rejects(channels['agent:engineMove'](event, request))
   assert.equal(posts().length, 0)
   assert.deepEqual(state.copied, [])
+})
+
+test('until the server turns Pi on, no key goes to it', async () => {
+  state.on = false
+  assert.deepEqual(await channels['agent:piConnections'](event), {
+    runtimeId: null,
+    connections: [],
+  })
+  await assert.rejects(
+    channels['agent:piConnect'](event, { card: 'openai', label: 'OpenAI', value: {} } as never),
+    /cannot take this connection/u,
+  )
 })

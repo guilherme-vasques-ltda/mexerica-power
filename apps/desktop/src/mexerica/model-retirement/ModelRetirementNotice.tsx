@@ -14,7 +14,7 @@ import { retirementDate } from './retirement'
 import type { AnthropicRetirement } from '../../../shared/mexerica/anthropic-retirement.ts'
 import type { ReactNode } from 'react'
 
-function Notice({
+export function Notice({
   blocking,
   title,
   detail,

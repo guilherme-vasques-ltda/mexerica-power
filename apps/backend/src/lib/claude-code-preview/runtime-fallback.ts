@@ -9,6 +9,7 @@ import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
 import { continueOn } from '@/mexerica/ai-fallback/continue-on'
 import { fallbackCandidatesForModel } from '@/mexerica/ai-fallback/equivalent-models'
+import { heldOnPi } from '@/mexerica/engine/pi-switch'
 import { isBergaStep } from '@/mexerica/berga/step-key'
 import { endUsageWait } from '@/mexerica/limit-continuation/moved'
 import { quotaSpentByTurn } from '@/mexerica/opencode-turn-quota'
@@ -98,6 +99,8 @@ async function fallbackList(conversation: Conversation): Promise<string[]> {
     conversation.agentRuntime === 'mexerica-engine' ||
     // Mexerica: it came from the embedded engine, which never left its connection on its own either.
     (conversation.agentRuntime === 'pi' && conversation.mexericaPiMove) ||
+    // Its owner chooses where it goes on (pi-switch.ts).
+    (await heldOnPi(conversation)) ||
     isBergaStep(conversation.delegation?.requestId)
   )
     return []
@@ -146,8 +149,8 @@ async function fallBack(
   for (const { id, requiredModel } of candidates) {
     const instance = listed.find((candidate) => candidate.id === id)
 
-    // Removed, or not one this turn's sender may run on: passed over without naming it.
-    if (id === runtimeId || !instance) continue
+    // Removed, without its model, or not one this turn's sender may run on: passed over unnamed.
+    if (id === runtimeId || !instance || instance.local?.modelOff) continue
     if (failed.includes(id)) skipped.push({ label: instance.label, reason: 'failed recently' })
     else if (lowOnUsage(quotaSpentByTurn(quotas.find((quota) => quota.runtimeId === id))))
       skipped.push({ label: instance.label, reason: 'low on usage' })
