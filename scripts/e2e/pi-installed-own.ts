@@ -17,7 +17,6 @@ import {
   openAgent,
   post,
   realHome,
-  reload,
   shot,
   signIn,
   type,
@@ -253,15 +252,17 @@ try {
   must(!existsSync(file('unattended')), 'the command not to run with nobody there')
   must(!(await agent.waiting()), 'no card left waiting')
   note(`told: ${String(told.errorText)}`)
+  await goesOn('after the routine')
+  passed(`on screen: ${await checkScreen(page, sent, sent)}`)
+  // Last: the chat's own box cannot be told from this page's once both were opened.
   await openBotTask(page)
-  await page.getByText('ROUTINE-ENDED', { exact: true }).last().waitFor()
+  await page.getByText('ROUTINE-ENDED', { exact: true }).last().scrollIntoViewIfNeeded()
   await page.getByText('Not allowed: 1', { exact: true }).last().waitFor()
   await shot(page, 'routine-not-allowed')
   // The reason is in the step itself, folded with the others.
-  await page
-    .getByText(/^Worked for/u)
-    .last()
-    .click()
+  const turns = page.getByText(/^Worked for/u)
+
+  await turns.nth((await turns.count()) - 2).click()
   await sleep(1500)
   const reason = page.getByText(/nobody was here to give it/u).filter({ visible: true })
 
@@ -278,14 +279,6 @@ try {
   passed(
     'a routine without Full Access ends, runs nothing and says on the screen it was not allowed',
   )
-  await reload(page)
-  await openAgent(page, TITLE)
-  await page
-    .getByText(`REPLY-${number(sent.length)}`, { exact: true })
-    .last()
-    .waitFor()
-  await goesOn('after the routine')
-  passed(`on screen: ${await checkScreen(page, sent, sent)}`)
   note(`${failed() ? 'SOME FAILED, passed' : 'ALL PASSED:'} ${String(done.length)} steps`)
 } catch (error) {
   await fail(error)
