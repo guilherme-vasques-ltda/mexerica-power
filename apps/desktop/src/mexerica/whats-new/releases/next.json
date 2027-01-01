@@ -1299,6 +1299,32 @@
         "ur": "**Skyberga** اب درخواست کو ایک نام سے رکھ سکتا ہے۔ کہیں “اسے صبح بخیر کے نام سے محفوظ کریں”، اور اگلی بار صرف “صبح بخیر” کہیں: یہ آپ کے Mac پر وہی مراحل AI کے بغیر دہراتا ہے۔ پاس ورڈ کبھی محفوظ نہیں ہوتے۔ انہیں ترتیبات › Skyberga میں دیکھیں۔ یہ پیغامات بھی بھیجتا ہے، اور آپ ہر ایک کو جانے سے پہلے منسوخ کر سکتے ہیں۔",
         "gn": "**Skyberga** ikatúma oñongatu peteĩ mba’ejerure héra reheve. Ere “eñongatu kova mba’éichapa ramo”, ha upéi ere “mba’éichapa” añoite: ojapo jey umi tembiaporã nde Mac-pe, IA’ỹre. Araka’eve noñongatúi contraseña. Ehecha Ñemboheko › Skyberga-pe. Omondo avei ñe’ẽmondo, ha ikatu rejoko peteĩteĩ osẽ mboyve."
       }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "On Windows, **Hermes** no longer stops answering after its first conversation.",
+        "pt-BR": "No Windows, o **Hermes** não para mais de responder depois da primeira conversa.",
+        "pt-PT": "No Windows, o **Hermes** já não deixa de responder depois da primeira conversa.",
+        "es": "En Windows, **Hermes** ya no deja de responder después de la primera conversación.",
+        "es-AR": "En Windows, **Hermes** ya no deja de responder después de la primera conversación.",
+        "fr": "Sous Windows, **Hermes** ne cesse plus de répondre après sa première conversation.",
+        "it": "Su Windows, **Hermes** non smette più di rispondere dopo la prima conversazione.",
+        "de": "Unter Windows hört **Hermes** nach der ersten Unterhaltung nicht mehr auf zu antworten.",
+        "pl": "W systemie Windows **Hermes** nie przestaje już odpowiadać po pierwszej rozmowie.",
+        "ru": "В Windows **Hermes** больше не перестаёт отвечать после первого разговора.",
+        "uk": "У Windows **Hermes** більше не перестає відповідати після першої розмови.",
+        "id": "Di Windows, **Hermes** tidak lagi berhenti menjawab setelah percakapan pertamanya.",
+        "ja": "Windows で、**Hermes** が最初の会話のあとに応答しなくなる問題を直しました。",
+        "ko": "Windows에서 **Hermes**가 첫 대화 이후 더 이상 응답을 멈추지 않습니다.",
+        "zh-CN": "在 Windows 上，**Hermes** 不会再在第一次对话后停止回答。",
+        "zh-TW": "在 Windows 上，**Hermes** 不會再在第一次對話後停止回答。",
+        "th": "บน Windows **Hermes** จะไม่หยุดตอบหลังการสนทนาแรกอีกต่อไป",
+        "hi": "Windows पर, **Hermes** अब पहली बातचीत के बाद जवाब देना बंद नहीं करता।",
+        "bn": "Windows-এ, **Hermes** এখন আর প্রথম কথোপকথনের পরে উত্তর দেওয়া বন্ধ করে না।",
+        "ur": "Windows پر، **Hermes** اب پہلی گفتگو کے بعد جواب دینا بند نہیں کرتا۔",
+        "gn": "Windows-pe, **Hermes** ndopytavéima ñembohovái peteĩha ñemongeta rire."
+      }
     }
   ]
 }
