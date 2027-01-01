@@ -12428,7 +12428,7 @@
   "The AI is busy or waiting for you. Try again when it finishes.": "AI 正忙或在等你。请在它完成后重试。",
   "The AI is offline. Try again when it is back.": "AI 已离线。请在它恢复后重试。",
   "The AI is taking a while to start.": "AI 迟迟没有开始。",
-  "The AI of this Bot does not ask before each action, so this list does not apply to it.": "此智能体的 AI 不会在每次操作前询问，因此此列表对它不适用。",
+  "The AI of this Bot does not follow this list, so it does not apply to it.": "此智能体的 AI 不使用此列表，因此此列表对它不适用。",
   "The AI of this conversation cannot write summaries.": "此对话的 AI 无法撰写总结。",
   "The AI of this conversation is not available now. Check that its computer is on and signed in.": "此对话的 AI 目前不可用。请检查它所在的电脑是否已开机并登录。",
   "The AI receives the whole PDF and may not read all of it. The reply says which parts it used.": "AI 会收到完整的 PDF，但可能不会全部读完。回复会说明使用了哪些部分。",
