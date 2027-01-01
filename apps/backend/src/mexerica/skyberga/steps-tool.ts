@@ -18,6 +18,7 @@ const TRIES = 8
 /** What an older Mexerica on the computer does not know, and would refuse the whole list for. */
 const NEWER_ACTIONS = new Set<unknown>(['double_click', 'drag', 'menu'])
 const FILE_ACTIONS = new Set<unknown>(['move_file'])
+const SETTING_ACTIONS = new Set<unknown>(['setting'])
 
 export const stepsToolDefinition = {
   name: 'skyberga_steps',
@@ -50,6 +51,7 @@ export const stepsToolDefinition = {
                 'menu',
                 'window_scroll',
                 'move_file',
+                'setting',
               ],
               description:
                 'click, double_click, right_click, drag, type and scroll act on the control named by role ' +
@@ -85,6 +87,16 @@ export const stepsToolDefinition = {
               description:
                 'For move_file: the file or folder, in Desktop, Documents or Downloads, with its ' +
                 'extension, like Desktop/old name.txt.',
+            },
+            setting: {
+              type: 'string',
+              enum: ['dark_mode', 'dock_hidden', 'dock_position', 'volume', 'muted'],
+              description: 'For setting, on a Mac.',
+            },
+            value: {
+              type: 'string',
+              description:
+                'For setting: on or off; for dock_position left, bottom or right; for volume 0 to 100.',
             },
             app: { type: 'string', description: 'For open_app and switch_app.' },
             url: { type: 'string', description: 'For open_url: an http or https address.' },
@@ -128,11 +140,14 @@ export const stepsToolDefinition = {
   },
 }
 
-export function stepActions(pointer: boolean, files = false) {
+export function stepActions(pointer: boolean, files = false, settings = false) {
   const actions = stepsToolDefinition.inputSchema.properties.steps.items.properties.action.enum
 
   return actions.filter(
-    (action) => (pointer || !NEWER_ACTIONS.has(action)) && (files || !FILE_ACTIONS.has(action)),
+    (action) =>
+      (pointer || !NEWER_ACTIONS.has(action)) &&
+      (files || !FILE_ACTIONS.has(action)) &&
+      (settings || !SETTING_ACTIONS.has(action)),
   )
 }
 
@@ -143,6 +158,7 @@ type Device = {
   stepResult?: boolean
   pointer?: boolean
   files?: boolean
+  settings?: boolean
   request: (op: string, fields?: Record<string, unknown>) => Promise<unknown>
 }
 type Params = {
@@ -236,6 +252,10 @@ export async function handleSkybergaSteps(params: Params) {
     if (!link.files && steps.some((step) => FILE_ACTIONS.has(step?.action)))
       return toolError(
         'Nothing ran. This computer does not support move_file. Use the other actions.',
+      )
+    if (!link.settings && steps.some((step) => SETTING_ACTIONS.has(step?.action)))
+      return toolError(
+        'Nothing ran. Skyberga cannot change settings on this computer. Tell the person that this part is theirs.',
       )
     await mark(ctx, turnId)
     if (id === undefined) {
