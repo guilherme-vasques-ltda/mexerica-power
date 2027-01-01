@@ -6,6 +6,8 @@ import { api } from '../../api'
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 import { ToolCreditsCard } from '../../mexerica/billing/ToolCreditsCard'
+import { CloudCustomerSection } from '../../mexerica/cloud-customer/CloudCustomerSection'
+import { desktopCloudCustomerTransport } from '../../mexerica/cloud-customer/desktop-transport'
 
 import { useOpenBilling } from './billing'
 import { FreeCreditCards } from './BillingFreeCredit'
@@ -189,10 +191,14 @@ export function BillingSection({
   teamId,
   isAdmin,
   onOpenByok,
+  onOpenComputer,
+  onOpenSupport,
 }: {
   teamId: string
   isAdmin: boolean
   onOpenByok?: () => void
+  onOpenComputer?: (deviceId: string) => void
+  onOpenSupport?: () => void
 }) {
   const boxAvailable = useBoxAvailable()
   const { usage, failed, reload, watch } = useBoxUsage(teamId)
@@ -231,6 +237,17 @@ export function BillingSection({
           title={t('Billing')}
           description={showBoxPlan ? t("Your team's computer plan, billed monthly.") : ''}
         />
+        {typeof window !== 'undefined' &&
+          typeof window.api?.atlasReadMexericaCloud === 'function' && (
+            <CloudCustomerSection
+              teamId={teamId}
+              isAdmin={isAdmin}
+              transport={desktopCloudCustomerTransport}
+              openExternal={(url) => api.appOpenExternal(url)}
+              onOpenComputer={onOpenComputer}
+              onOpenSupport={onOpenSupport}
+            />
+          )}
         <ToolCreditsCard teamId={teamId} isAdmin={isAdmin} onOpenByok={onOpenByok} />
         <FreeCreditCards teamId={teamId} isAdmin={isAdmin} />
         {!usage && failed && (

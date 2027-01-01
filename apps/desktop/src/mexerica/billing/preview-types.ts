@@ -19,6 +19,7 @@ export type PlanSummary = PlanSelection & {
   monthlyCreditsPerSeat: number
   periodStart: string | Date
   periodEnd: string | Date
+  keepUntil?: string | Date
   status: PlanStatus
   paymentState: PaymentState
   seatsUsed: number
