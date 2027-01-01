@@ -135,6 +135,15 @@ describe.skipIf(!enabled)('stock history limit', () => {
     await stockMachines().insertOne(machine)
     await stockOrders().insertMany(allOrders)
     await cloudCheckouts().insertMany([activeSale, ...historicalSales])
+    await expect(
+      stockOrders().insertOne({
+        ...active,
+        _id: randomUUID(),
+        teamId: randomUUID(),
+        attemptKey: 'duplicate-active-machine',
+        generation: 3,
+      }),
+    ).rejects.toMatchObject({ code: 11000 })
 
     const stock = await listStock({ id: OPERATOR_ID, role: 'owner' }, NOW)
     const sales = await saleSummaries(1)
