@@ -147,6 +147,8 @@ if (values.build) {
     CARGO_PROFILE_RELEASE_CODEGEN_UNITS: '16',
   }
 
+  // The Mac's screen helper is written in Go, which the runner does not put on PATH by itself.
+  if (spawnSync('go', ['version']).status !== 0) run('brew install go')
   run('pnpm install --frozen-lockfile', desktop)
   run(`node local-runtime/prepare.mjs --targets ${target} --require`, desktop, build)
   run('pnpm exec vite build', desktop, build)
