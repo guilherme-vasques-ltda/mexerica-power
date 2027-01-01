@@ -14,6 +14,7 @@ export type Work = Task & { bank: string; owner: string; team: string }
 type Task = {
   sessionId: string
   tool?: string
+  invoice?: string
   /** The server its tool call reaches, when it is not the one that runs the turn. */
   through?: string
   /** The turn, or the call itself once paid, goes on until its server dies. */
@@ -64,6 +65,12 @@ async function serve() {
   const at = `http://127.0.0.1:${String(await port)}`
   const server = {
     at,
+    /** One tool call alone, straight to the server or by another way to it. */
+    calls: (task: Task, way = at) =>
+      fetch(`${way}/call`, {
+        method: 'POST',
+        body: JSON.stringify({ ...task, bank: bank.url.origin, owner: OWNER, team: TEAM }),
+      }),
     does: (task: Task) => {
       const work: Work = { ...task, bank: bank.url.origin, owner: OWNER, team: TEAM }
 
@@ -294,8 +301,37 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a server killed after paying', (
         before = { run: async () => {} }
         await server.does({ sessionId, tool, sameTurn })
         agent.stop()
-        expect(outside()).toEqual(['paid', dropped ? 'asked' : 'paid'])
+        // The same payment twice in a turn asks even so: its answer may be lost past the server.
+        expect(outside()).toEqual(['paid', dropped || sameTurn ? 'asked' : 'paid'])
       }, 120_000)
+
+  test('sixty payments asked again as the connection drops go out once each', async () => {
+    const rounds: string[][] = []
+
+    for (let round = 0; round < 60; round++) {
+      const line = await family()
+      const agent = connection(server.at)
+      const call = { sessionId: line[1], tool }
+      let again: Promise<unknown> | undefined
+
+      seen = []
+      before = {
+        what: 'paid',
+        run: async () => {
+          before = { run: async () => {} }
+          // The server learns of the drop at once, or up to 5 ms after the second one reached it.
+          again = server.calls(call)
+          await Bun.sleep(round % 6)
+          await agent.drop()
+        },
+      }
+      await server.calls(call, agent.at).catch(() => {})
+      await again
+      agent.stop()
+      rounds.push(outside())
+    }
+    expect(rounds).toEqual(Array.from({ length: 60 }, () => ['paid', 'asked']))
+  }, 120_000)
 
   test('a message is not sent again either in the turn that outlived its server', async () => {
     const line = await family()
@@ -310,7 +346,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a server killed after paying', (
     const turn = server.does({ sessionId: line[1], tool, hang: true }).catch(() => {})
 
     while (!seen.includes('hanging')) await Bun.sleep(10)
-    await other.does({ sessionId: line[1], tool, sameTurn: true })
+    await other.does({ sessionId: line[1], tool, invoice: '4513', sameTurn: true })
     expect(outside()).toEqual(['paid', 'paid'])
     await server.kill()
     await turn

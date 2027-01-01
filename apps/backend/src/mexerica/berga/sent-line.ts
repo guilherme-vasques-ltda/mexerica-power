@@ -13,6 +13,8 @@ const MAX_DEPTH = 12
 /** What leads the line: few enough to never fill it. */
 const LEAD = { money: 5, place: 3 }
 const LEAD_CHARS = 80
+/** What may come before the words of a card: they have to stay in sight. */
+const BEFORE_CHARS = 120
 
 const SECRET =
   'secret passw passphrase senha token apikey accesskey privatekey authorization credential cookie bearer signature jwt cvv cvc securitycode creditcard cardnumber'.split(
@@ -108,10 +110,22 @@ function body(args: unknown) {
   })
 }
 
-export function shownCall(tool: string, args: unknown): string {
-  const lead = leads(args).map(({ name, text }) => `${JSON.stringify(name)}:${text}`)
-  const call = `${cut(tool, NAME_CHARS)} ${body(args)}`
-  const line = lead.length ? `${lead.join(' ')} · ${call}` : call
+/** The card's own `words`, when given, come right after how much and to whom. */
+export function shownCall(tool: string, args: unknown, words?: string): string {
+  const found = leads(args)
+  const lead = (['money', 'place'] as const)
+    .map((kind) =>
+      cut(
+        found
+          .filter((leaf) => leaf.kind === kind)
+          .map(({ name, text }) => `${JSON.stringify(name)}:${text}`)
+          .join(' '),
+        words ? BEFORE_CHARS : SHOWN_COMMAND_CHARS,
+      ),
+    )
+    .filter(Boolean)
+    .join(' ')
+  const line = [lead, words, `${cut(tool, NAME_CHARS)} ${body(args)}`].filter(Boolean).join(' · ')
 
   // Names of fields and of the tool come from outside too, and would turn what follows them.
   return cut(inReadingOrder(line), SHOWN_COMMAND_CHARS)
