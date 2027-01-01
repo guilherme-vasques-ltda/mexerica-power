@@ -84,6 +84,13 @@ export const withLostTurns =
     await noted
   }
 
+/** Since when this chat is in the turn it is in: the end of the one before, or its beginning. */
+export async function turnSince(userId: string, sessionId: string): Promise<Date | undefined> {
+  const chat = await agentConversations().findOne({ sessionId, userId }, { projection: PROJECTION })
+
+  return chat ? new Date(chat.mexericaLastTurn?.at ?? 0) : undefined
+}
+
 /**
  * Whether a chat this call went through left its turn open, so that nobody was told what came of
  * it. So is a call that left through another server and was not answered, however well the turn
