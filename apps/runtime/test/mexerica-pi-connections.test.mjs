@@ -13,6 +13,7 @@ import {
   renameConnection,
   saveConnection,
 } from '../image/mexerica/pi-connections.mjs'
+import { learnedProviders } from '../image/mexerica/pi-known-models.mjs'
 import { runPiLogin } from '../image/pi-login.mjs'
 import { piAgentDir, piTurnError } from '../image/pi-session.mjs'
 
@@ -229,4 +230,35 @@ test('an error that repeats a saved key of any shape is shown without it', (t) =
     }),
   )
   assert.equal(piTurnError(dir, 's1'), 'bad [redacted] here')
+})
+
+test('a key connection learns what Pi knows of the same model at the same address', () => {
+  const openai = { provider: 'openai', baseUrl: 'https://api.openai.com/v1', cost: { input: 1 } }
+  const known = { ...openai, id: 'big', input: ['text', 'image'], contextWindow: 400_000 }
+  const mine = (provider, baseUrl, id) => ({
+    provider,
+    baseUrl,
+    id,
+    name: `${id} · Mine`,
+    input: ['text'],
+    contextWindow: 128_000,
+    compat: { supportsStore: false },
+  })
+  const learned = new Map(
+    learnedProviders([
+      known,
+      mine('key-a', openai.baseUrl, 'big'),
+      mine('key-a', openai.baseUrl, 'unknown'),
+      mine('key-b', 'https://ai.example.com/v1', 'big'),
+    ]),
+  )
+
+  assert.deepEqual([...learned.keys()], ['key-a'])
+  const [big, unknown] = learned.get('key-a').models
+  assert.deepEqual(
+    [big.name, big.input, big.contextWindow, big.provider],
+    ['big · Mine', ['text', 'image'], 400_000, 'key-a'],
+  )
+  assert.deepEqual(big.compat, { supportsStore: false })
+  assert.deepEqual(unknown, mine('key-a', openai.baseUrl, 'unknown'))
 })

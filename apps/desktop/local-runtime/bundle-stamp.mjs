@@ -69,6 +69,7 @@ export const RUNTIME_SOURCES = [
   'mexerica/pi-connections.mjs',
   'mexerica/pi-key-login.mjs',
   'mexerica/pi-key-redaction.mjs',
+  'mexerica/pi-known-models.mjs',
   'mexerica/vault-mask.mjs',
   'mexerica/vault-mask-filter.mjs',
   'mexerica/whatsapp-turn-profile.mjs',
