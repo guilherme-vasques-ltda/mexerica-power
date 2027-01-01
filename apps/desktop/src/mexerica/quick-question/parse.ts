@@ -1,7 +1,9 @@
 import type {
   QuickQuestionAnswer,
   QuickQuestionConnection,
+  QuickQuestionContinuation,
   QuickQuestionOffer,
+  QuickQuestionReading,
   QuickQuestionSource,
 } from '../../../shared/mexerica/quick-question.ts'
 
@@ -83,6 +85,16 @@ export function parseOffer(value: unknown): QuickQuestionOffer | null {
   }
 }
 
+/** What the server still holds of a partial page: a question id and a part from 1 to 9. */
+const CONTINUATION = /^[0-9a-f-]{36}:[1-9]$/
+
+function continuation(value: unknown): string | undefined {
+  if (value === undefined) return undefined
+  check(typeof value === 'string' && CONTINUATION.test(value))
+
+  return value as string
+}
+
 function webAddress(value: unknown): string {
   const address = text(value)
   const protocol = URL.canParse(address) ? new URL(address).protocol : ''
@@ -94,6 +106,7 @@ function webAddress(value: unknown): string {
 
 function source(value: unknown): QuickQuestionSource {
   const from = fields(value)
+  const next = continuation(from.next)
 
   check(count(from.id) > 0)
 
@@ -104,7 +117,31 @@ function source(value: unknown): QuickQuestionSource {
     domain: text(from.domain),
     date: optionalText(from.date),
     reading: oneOf(from.reading, ['found', 'partial', 'consulted']),
+    ...(next ? { next } : {}),
   }
+}
+
+/** A continued reading. A leftover part cannot count as the whole page. */
+export function parseContinuation(value: unknown): QuickQuestionContinuation {
+  const from = fields(value)
+  const next = continuation(from.next)
+  const reading = oneOf(from.reading, ['found', 'partial', 'consulted'])
+
+  check(from.version === 1 && typeof from.text === 'string')
+
+  return {
+    version: 1,
+    text: from.text as string,
+    reading: shownReading(reading, next),
+    ...(next ? { next } : {}),
+  }
+}
+
+export function shownReading(
+  reading: QuickQuestionReading,
+  next: string | undefined,
+): QuickQuestionReading {
+  return next && reading === 'consulted' ? 'partial' : reading
 }
 
 export function parseAnswer(value: unknown, requestId: string): QuickQuestionAnswer {

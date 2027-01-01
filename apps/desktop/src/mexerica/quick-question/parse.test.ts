@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { QuickQuestionContractError, parseAnswer, parseOffer } from './parse.ts'
+import { QuickQuestionContractError, parseAnswer, parseContinuation, parseOffer } from './parse.ts'
 
 const offer = {
   version: 1,
@@ -48,6 +48,33 @@ test('an answer outside the contract is a failure, never an empty answer', () =>
     { ...answer, sources: [{ ...source, url: 'data:text/html,hello' }] },
     { ...answer, sources: [{ ...source, url: 'file:///etc/passwd' }] },
     { ...answer, sources: [{ ...source, url: 'not an address' }] },
+    { ...answer, sources: [{ ...source, next: 'not-a-token' }] },
+    { ...answer, sources: [{ ...source, next: 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee:0' }] },
   ])
     assert.throws(() => parseAnswer(wrong, 'q'), QuickQuestionContractError)
+})
+
+test('a continued page is plain text, and a leftover part is never the whole page', () => {
+  const token = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee:2'
+  const kept = parseAnswer(
+    { ...answer, sources: [{ ...source, reading: 'partial', next: token }] },
+    'q',
+  )
+
+  assert.equal(kept.sources[0]?.next, token)
+  assert.equal(
+    parseContinuation({ version: 1, text: 'The rest.', reading: 'consulted' }).reading,
+    'consulted',
+  )
+  assert.equal(
+    parseContinuation({ version: 1, text: 'More.', reading: 'consulted', next: token }).reading,
+    'partial',
+  )
+  for (const wrong of [
+    null,
+    { version: 2, text: 'x', reading: 'partial' },
+    { version: 1, text: 1, reading: 'partial' },
+    { version: 1, text: 'x', reading: 'consulted', next: 'nope' },
+  ])
+    assert.throws(() => parseContinuation(wrong), QuickQuestionContractError)
 })

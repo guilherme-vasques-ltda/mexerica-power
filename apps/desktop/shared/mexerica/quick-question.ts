@@ -76,4 +76,6 @@ export type QuickQuestionWindowApi = {
   mexericaQuickQuestionOffer(teamId: string): Promise<unknown>
   mexericaAskQuickQuestion(request: QuickQuestionRequest): Promise<unknown>
   mexericaCancelQuickQuestion(id: string): Promise<void>
+  /** The rest of a page this question already started. An older server has no such route. */
+  mexericaContinueQuickQuestion(request: QuickQuestionContinueRequest): Promise<unknown>
 }

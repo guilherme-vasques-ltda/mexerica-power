@@ -1,0 +1,394 @@
+import { afterEach, expect, mock, test } from 'bun:test'
+import { Window } from 'happy-dom'
+import { act } from 'react'
+
+import type { QuickQuestionAnswer } from '../../../shared/mexerica/quick-question'
+import type { DriveOperation } from '../drive/contract'
+
+const dom = new Window()
+const driveCalls: DriveOperation[] = []
+const continued: unknown[] = []
+const asked: unknown[] = []
+const opened: string[] = []
+const seeded: unknown[][] = []
+let copyKeyOn = true
+let saveStatus = 200
+let saveCode = ''
+let continueStatus = 200
+let destination: string | null = 'bot-1'
+const token = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee:1'
+
+Object.assign(dom, {
+  api: {
+    mexericaAskQuickQuestion: (request: unknown) => {
+      asked.push(request)
+
+      return Promise.reject(new Error('a new question'))
+    },
+    mexericaContinueQuickQuestion: (request: unknown) => {
+      continued.push(request)
+      if (continueStatus !== 200)
+        return Promise.reject(
+          Object.assign(new Error(`x __ATLAS_API_ERROR__${JSON.stringify({ message: 'x', code: saveCode || 'research_continuation_unavailable' })}`), {
+            status: continueStatus,
+          }),
+        )
+
+      return Promise.resolve({ version: 1, text: 'The rest of the page.', reading: 'consulted' })
+    },
+    mexericaDrive: (_teamId: string, op: DriveOperation) => {
+      driveCalls.push(op)
+      if (op.kind === 'capabilities') return Promise.resolve({ ok: true, value: { driveCopyKey: copyKeyOn } })
+      if (op.kind === 'hosts')
+        return Promise.resolve({ ok: true, value: { hosts: [{ id: 'pc', label: 'Desk', state: 'ready' }] } })
+      if (saveStatus !== 200)
+        return Promise.resolve({
+          ok: false,
+          status: saveStatus,
+          message: `x __ATLAS_API_ERROR__${JSON.stringify({ message: 'x', code: saveCode })}`,
+        })
+
+      return Promise.resolve({ ok: true, value: { id: 'doc-1', title: 'Q', content: '' } })
+    },
+    agentListConversations: () =>
+      Promise.resolve({
+        conversations: [
+          { sessionId: 'bot-1', title: 'Mina', isOwner: true, avatar: 'a', kind: 'bot' },
+          { sessionId: 'other', title: 'Theirs', isOwner: false, avatar: 'a', kind: 'bot' },
+        ],
+      }),
+  },
+})
+Object.assign(globalThis, {
+  window: dom,
+  document: dom.document,
+  HTMLElement: dom.HTMLElement,
+  HTMLTextAreaElement: dom.HTMLTextAreaElement,
+  HTMLInputElement: dom.HTMLInputElement,
+  Element: dom.Element,
+  Node: dom.Node,
+  Event: dom.Event,
+  KeyboardEvent: dom.KeyboardEvent,
+  MouseEvent: dom.MouseEvent,
+  MutationObserver: dom.MutationObserver,
+  ResizeObserver: dom.ResizeObserver,
+  requestAnimationFrame: dom.requestAnimationFrame.bind(dom),
+  cancelAnimationFrame: dom.cancelAnimationFrame.bind(dom),
+  getComputedStyle: dom.getComputedStyle.bind(dom),
+  IS_REACT_ACT_ENVIRONMENT: true,
+})
+Object.defineProperty(globalThis, 'navigator', { value: dom.navigator, configurable: true })
+
+await mock.module('../../app/workspace/openInApp', () => ({
+  openInApp: (href: string) => opened.push(href),
+}))
+await mock.module('../../components/channels/botChannel', () => ({
+  openChatWithBot: async (_teamId: string, botId: string) => `chat-${botId}`,
+}))
+await mock.module('../chat/private-bot', () => ({
+  privateDestination: async () => destination,
+}))
+await mock.module('../../components/sidebar/sidebarModeStore', () => ({
+  setSidebarMode: () => undefined,
+}))
+await mock.module('../../components/channels/channelSeed', () => ({
+  seedChannelComposer: (...args: unknown[]) => seeded.push(args),
+}))
+
+const { createRoot } = await import('react-dom/client')
+const { queryClient } = await import('../../lib/query/client')
+const { toast } = await import('../../components/ui/toast')
+const { FurtherPreview } = await import('./FurtherPreview')
+const { activeDestinations } = await import('./carry.ts')
+const { QuickQuestionResult } = await import('./QuickQuestionResult')
+const toasts: unknown[][] = []
+
+toast.apiError = ((...args: unknown[]) => toasts.push(args)) as never
+
+const source = (
+  id: number,
+  url: string,
+  reading: 'found' | 'partial' | 'consulted',
+  title: string,
+  next?: string,
+) => ({ id, title, url, domain: 'example.com', reading, ...(next ? { next } : {}) })
+const answer: QuickQuestionAnswer = {
+  version: 1,
+  id: 'q1',
+  text: 'Thirty [1]. Rain [2].',
+  research: 'partial',
+  sources: [
+    source(1, 'https://example.com/a', 'consulted', 'Calendar'),
+    source(2, 'https://example.com/b', 'partial', 'Rain', token),
+    source(3, 'http://127.0.0.1/secret', 'found', 'Desk'),
+    source(4, 'https://example.com/c', 'found', 'Only found'),
+  ],
+}
+const page = () => dom.document.body.textContent ?? ''
+const settle = () => act(async () => await new Promise((resolve) => setTimeout(resolve, 40)))
+const box = (name: string) =>
+  dom.document.querySelector(`[role="checkbox"][aria-label="${name}"]`) as HTMLElement | null
+const button = (name: string) =>
+  [...dom.document.querySelectorAll('button')].find(
+    (one) => (one.getAttribute('aria-label') ?? one.textContent) === name,
+  ) as HTMLElement | undefined
+const choose = async (kind: 'agent' | 'drive') => {
+  const radio = [...dom.document.querySelectorAll('input[type="radio"]')][kind === 'agent' ? 0 : 1] as
+    | HTMLInputElement
+    | undefined
+
+  if (!radio) throw new Error(`No ${kind} destination`)
+  await act(async () => radio.click())
+  await settle()
+}
+const press = async (name: string) => {
+  const found = button(name)
+
+  if (!found) throw new Error(`No button ${name}: ${page()}`)
+  await act(async () => found.click())
+  await settle()
+}
+const field = () => dom.document.querySelector('textarea') as HTMLTextAreaElement
+const typeExcerpt = (value: string) =>
+  act(async () => {
+    const set = Object.getOwnPropertyDescriptor(dom.HTMLTextAreaElement.prototype, 'value')?.set
+
+    set?.call(field(), value)
+    field().dispatchEvent(new dom.Event('input', { bubbles: true }))
+  })
+let root: ReturnType<typeof createRoot> | undefined
+
+async function show(excerpt = 'Thirty [1]. Rain was heavy [2] [3].') {
+  const host = dom.document.createElement('div')
+
+  dom.document.body.append(host)
+  root = createRoot(host)
+  await act(async () =>
+    root?.render(
+      <FurtherPreview
+        teamId="team"
+        userId="ana"
+        question="When?"
+        answer={answer}
+        initialExcerpt={excerpt}
+        onBack={() => {}}
+      />,
+    ),
+  )
+  await settle()
+}
+
+afterEach(async () => {
+  await act(async () => root?.unmount())
+  root = undefined
+  queryClient.clear()
+  dom.document.body.innerHTML = ''
+  driveCalls.length = 0
+  continued.length = 0
+  asked.length = 0
+  opened.length = 0
+  seeded.length = 0
+  toasts.length = 0
+  copyKeyOn = true
+  saveStatus = 200
+  saveCode = ''
+  continueStatus = 200
+  destination = 'bot-1'
+})
+
+test('a partial selection, a public link and a private link start in the right state', async () => {
+  const host = dom.document.createElement('div')
+
+  dom.document.body.append(host)
+  root = createRoot(host)
+  const taken: string[] = []
+  const node = dom.document.createTextNode('Thirty')
+
+  await act(async () =>
+    root?.render(
+      <QuickQuestionResult
+        turn={{ question: 'When?', answer }}
+        onFurther={(excerpt) => taken.push(excerpt)}
+      />,
+    ),
+  )
+  const answerNode = dom.document.querySelector('p')
+  const selection = () => ({
+    rangeCount: 1,
+    isCollapsed: false,
+    anchorNode: answerNode ?? node,
+    toString: () => 'Thirty',
+  })
+  const view = dom.document.defaultView ?? dom
+
+  view.getSelection = selection as never
+  dom.getSelection = selection as never
+  globalThis.getSelection = selection as never
+  const { excerptFromSelection } = await import('./carry.ts')
+
+  expect(excerptFromSelection(answerNode?.parentElement as HTMLElement, 'whole')).toBe('Thirty')
+  const further = button('Take it further')
+
+  await act(async () =>
+    further?.dispatchEvent(new dom.MouseEvent('mousedown', { bubbles: true, cancelable: true })),
+  )
+  await act(async () => further?.click())
+  expect(taken[0]).toContain('Thirty')
+  await act(async () => root?.unmount())
+  root = undefined
+  dom.document.body.innerHTML = ''
+  await show()
+  expect(page()).toContain('Private link')
+  expect(box('Calendar')?.getAttribute('aria-checked')).toBe('true')
+  expect(box('Desk')?.getAttribute('aria-checked')).toBe('false')
+  expect([...dom.document.querySelectorAll('a')].map((link) => link.getAttribute('href'))).toEqual([
+    'https://example.com/a',
+    'https://example.com/b',
+    'https://example.com/c',
+  ])
+  expect(button('Read the rest')).toBeTruthy()
+  expect([...dom.document.querySelectorAll('button')].filter((one) => one.textContent === 'Read the rest')).toHaveLength(1)
+  await typeExcerpt('   ')
+  await settle()
+  await choose('drive')
+  expect(button('Save a copy')?.hasAttribute('disabled')).toBe(true)
+  await typeExcerpt('Kept by keyboard')
+  await act(async () => {
+    field().focus()
+    field().dispatchEvent(new dom.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+  })
+  expect(asked).toHaveLength(0)
+  expect(field().value).toBe('Kept by keyboard')
+})
+
+test('reading the rest never asks again, and an expired or changed key stays on screen', async () => {
+  await show('See [2].')
+  await press('Read the rest')
+  expect(continued).toEqual([{ teamId: 'team', id: 'q1', url: 'https://example.com/b', continuation: token }])
+  expect(asked).toHaveLength(0)
+  expect(page()).toContain('The rest of the page.')
+  expect(button('Read the rest')).toBeUndefined()
+  await press('Add to excerpt')
+  expect(field().value).toContain('The rest of the page.')
+  for (const status of [409, 404]) {
+    continueStatus = status
+    saveCode = status === 404 ? '' : 'research_continuation_unavailable'
+    await act(async () => root?.unmount())
+    root = undefined
+    dom.document.body.innerHTML = ''
+    continued.length = 0
+    await show('See [2].')
+    await press('Read the rest')
+    expect(page()).toContain('This part is no longer available.')
+    expect(asked).toHaveLength(0)
+  }
+})
+
+test('a lost chat stays in the preview, and a double click does not draft twice', async () => {
+  await show()
+  await choose('agent')
+  await act(async () => button('Choose an Agent')?.click())
+  await settle()
+  const option = [...dom.document.querySelectorAll('[role="option"]')].find((item) =>
+    item.textContent?.includes('Mina'),
+  ) as HTMLElement | undefined
+
+  expect(page()).not.toContain('Theirs')
+  if (!option) throw new Error(page())
+  await act(async () => option.click())
+  await settle()
+  destination = null
+  await press('Add to the draft')
+  expect(page()).toContain('That chat is no longer yours.')
+  expect(dom.document.querySelector('[data-quick-further]')).toBeTruthy()
+  expect(seeded).toHaveLength(0)
+  destination = 'bot-1'
+  await press('Add to the draft')
+  await press('Add to the draft')
+  expect(seeded).toHaveLength(1)
+  expect(seeded[0]?.[2]).toEqual({ append: true })
+  expect(asked).toHaveLength(0)
+  expect(opened.some((href) => href.includes('agent'))).toBe(true)
+})
+
+test('a lost save is not retried, a failure can move to a draft, and an old server omits the key', async () => {
+  await show('See ![x](https://evil.test/a.png) <img src=x> https://evil.test/bare [1].')
+  await choose('drive')
+  await press('Save a copy')
+  const created = () => driveCalls.filter((op) => op.kind === 'create')
+  const first = created()[0]
+
+  expect(first?.kind === 'create' && first.input.copyKey).toBeTruthy()
+  expect(first?.kind === 'create' && first.input.scope).toBe('personal')
+  expect(first?.kind === 'create' && first.input.folder).toBe('')
+  expect(first?.kind === 'create' && first.input.template).toBe(false)
+  expect(first?.kind === 'create' && first.input.content.includes('](https://example.com/a)')).toBe(true)
+  expect(first?.kind === 'create' && activeDestinations(first.input.content)).toEqual([
+    'https://example.com/a',
+  ])
+  await press('Open in Drive')
+  expect(created()).toHaveLength(1)
+  saveStatus = 0
+  await typeExcerpt('Changed after the first copy')
+  await press('Save a copy')
+  expect(page()).toContain('It may have been saved. Check your Drive.')
+  expect(created()).toHaveLength(2)
+  await press('Open Drive')
+  expect(created()).toHaveLength(2)
+  saveStatus = 500
+  saveCode = 'drive_unavailable'
+  await typeExcerpt('Try the other destination')
+  await press('Save a copy')
+  expect(toasts.length).toBeGreaterThan(0)
+  await choose('agent')
+  await act(async () => button('Choose an Agent')?.click())
+  const option = [...dom.document.querySelectorAll('[role="option"]')].find((item) =>
+    item.textContent?.includes('Mina'),
+  ) as HTMLElement
+
+  await act(async () => option.click())
+  await settle()
+  await press('Add to the draft')
+  expect(seeded).toHaveLength(1)
+  copyKeyOn = false
+  queryClient.clear()
+  saveStatus = 200
+  await act(async () => root?.unmount())
+  root = undefined
+  dom.document.body.innerHTML = ''
+  driveCalls.length = 0
+  await show()
+  await choose('drive')
+  await press('Save a copy')
+  const old = created()[0]
+
+  expect(old?.kind === 'create' && old.input.copyKey).toBeUndefined()
+})
+
+test('a changed copy can be saved again, and editing the excerpt keeps a manual source choice', async () => {
+  await show()
+  const desk = box('Desk')
+
+  await act(async () => desk?.click())
+  await settle()
+  expect(desk?.getAttribute('aria-checked')).toBe('true')
+  await choose('drive')
+  await press('Save a copy')
+  const key = () => {
+    const op = driveCalls.filter((call) => call.kind === 'create').at(-1)
+
+    return op?.kind === 'create' ? op.input.copyKey : ''
+  }
+  const first = key()
+
+  saveStatus = 409
+  saveCode = 'drive_version_conflict'
+  await typeExcerpt('A different excerpt [1].')
+  expect(desk?.getAttribute('aria-checked')).toBe('true')
+  await press('Save a copy')
+  expect(page()).toContain('The earlier copy changed. Save another one.')
+  saveStatus = 200
+  await press('Save another copy')
+  expect(key()).not.toBe(first)
+  expect(asked).toHaveLength(0)
+})
