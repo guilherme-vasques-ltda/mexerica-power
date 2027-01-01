@@ -25,6 +25,26 @@ export async function deterministic(row, step) {
   const open = (url) => step([{ action: 'open_url', url }])
   const form = { ends: 'send', what: 'form' }
   let receipt
+  if (row.kind === 'notes') {
+    const { appendFileSync } = await import('node:fs')
+    const note = async (...list) => {
+      const r = await step(list)
+      const s = r?.screen
+      appendFileSync('/tmp/notes-shots.log', JSON.stringify({ n: row.n ?? row.id, asked: list.map((x) => [x.action, x.app ?? x.label ?? x.keys ?? x.text]), status: r?.status, steps: (r?.steps ?? []).map((x) => [x.status, x.reason, x.ms]), screen: s ? [s.app, s.title, s.controls.length, s.controls.filter((c) => /Button|Area|Sheet|Window/.test(c.role)).map((c) => c.role.slice(2) + ':' + c.label).slice(0, 14)] : null }) + '\n')
+      return r
+    }
+    let shown = await note({ action: 'open_app', app: 'Notes' })
+    for (let n = 0; n < 6; n++) {
+      const at = control(shown, buttons, ['Continuar', 'Continue', 'Agora Não', 'Not Now', 'Cancelar', 'Cancel'])
+      if (!at && shown?.screen) break
+      // The second time by Return, as the Agent did.
+      shown = at ? await note(n === 1 ? key('return') : click(at)) : await note()
+    }
+    await note(key('cmd+n'))
+    await note({ action: 'type', role: 'AXTextArea', text: 'Plantas ' + row.id + '\nregar na sexta' })
+    await note()
+    return
+  }
   if (row.kind === 'finder') {
     await step([{ action: 'switch_app', app: 'Finder' }])
     for (let n = 0; n < 2; n++) await step([click({ role: 'AXImage', label: 'rascunho 1.txt' })])

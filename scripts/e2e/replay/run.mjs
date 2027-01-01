@@ -122,12 +122,16 @@ try {
   for (const n of sequence) {
     if (process.env.REPLAY_DEADLINE && Date.now() > Number(process.env.REPLAY_DEADLINE) - 310_000) break
     const id = n
-    row = { ...journey(n, site.port), mode, id, device, ...(process.env.REPLAY_FINDER && { kind: 'finder' }) }
+    row = { ...journey(n, site.port), mode, id, device, ...(process.env.REPLAY_FINDER && { kind: 'notes' }) }
     if (row.kind === 'finder') {
       const at = [[20, 40, 620, 440], [200, 40, 900, 500], [20, 380, 620, 740], [300, 300, 1000, 740]][n - 1]
       spawnSync('bash', ['-c', `cd ~/Desktop && rm -rf -- * && mkdir Pagas && echo um > 'rascunho 1.txt' && echo dois > 'rascunho 2.txt'; killall Finder; sleep 3; open -a Finder; open ~/Desktop; sleep 2`], { stdio: 'ignore' })
       const moved = spawnSync('osascript', ['-e', `tell application "Finder" to set bounds of front window to {${at}}`], { encoding: 'utf8', timeout: 20_000 })
       out('pause', { n, bounds: at, moved: moved.status, why: String(moved.stderr).slice(0, 120) })
+    }
+    if (row.kind === 'notes') {
+      const reset = n === 1 ? '' : 'defaults delete com.apple.Notes; rm -f ~/Library/Containers/com.apple.Notes/Data/Library/Preferences/com.apple.Notes.plist ~/Library/Group\\ Containers/group.com.apple.notes/Library/Preferences/*.plist; killall cfprefsd;'
+      spawnSync('bash', ['-c', `pkill -9 -x Notes; sleep 1; ${reset} rm -f /tmp/notes-shots.log; sleep 1`], { stdio: 'ignore' })
     }
     const initialState = await state(app.page)
     if (initialState === 'paused_human') {
@@ -195,6 +199,12 @@ try {
     const free = events.find(({ event }) => event === 'free')
     const local = events.find(({ event }) => event === 'local')
     const batches = results.map(({ ms, status, log = [] }) => ({ ms, status, log }))
+    if (row.kind === 'notes') {
+      const shots = existsSync('/tmp/notes-shots.log') ? readFileSync('/tmp/notes-shots.log', 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)) : []
+      for (const shot of shots) out('pause', shot)
+      const notes = spawnSync('osascript', ['-l', 'JavaScript', '-e', 'JSON.stringify(Application("Notes").notes().map((x) => x.plaintext()))'], { encoding: 'utf8', timeout: 20_000 })
+      out('pause', { n, notes: notes.stdout.trim().slice(0, 400), why: notes.stderr.slice(0, 120) })
+    }
     out('case', {
       hits: (existsSync(appLog) ? readFileSync(appLog, 'utf8') : '').split('\n').flatMap((line) => {
         const found = /BENCH_HIT (\{.*\})/.exec(line)?.[1]
