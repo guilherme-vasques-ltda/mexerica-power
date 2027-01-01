@@ -854,6 +854,7 @@
     "GET /teams/:teamId/mexerica-projects/:projectId/rule-receipt/included/:sessionId",
     "GET /teams/:teamId/mexerica-projects/:projectId/rule-receipt/preview",
     "GET /teams/:teamId/mexerica-projects/:projectId/folders",
+    "GET /teams/:teamId/mexerica-projects/:projectId/reserved-folders/:deviceId",
     "DELETE /teams/:teamId/mexerica-projects/:projectId/folders/:device",
     "PUT /teams/:teamId/mexerica-projects/:projectId/folders/:device",
     "POST /teams/:teamId/mexerica-projects/:projectId/drive-folder",

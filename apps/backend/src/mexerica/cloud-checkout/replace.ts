@@ -7,7 +7,14 @@ import { MACHINE_REPLACEMENT_DELAY_MS } from './timing'
 
 import { cloudCheckouts } from './store'
 
+import type { CheckoutRecord } from './store'
 import type { StockOrder } from '../cloud-stock/store'
+import type { Filter } from 'mongodb'
+
+/** A new purchase, or a delivered one with an extra computer on its way. */
+const replaceable: Filter<CheckoutRecord> = {
+  $or: [{ phase: 'open' }, { phase: 'linked', expansionDeliveryPending: true }],
+}
 
 class AbortReplacement extends Error {}
 
@@ -21,7 +28,7 @@ async function replaceUnit(purchaseId: string, orderId: string, now: Date, unava
       const sale = await cloudCheckouts().findOne(
         {
           _id: purchaseId,
-          phase: 'open',
+          ...replaceable,
           refundRequestedAt: { $exists: false },
           manualReview: { $exists: false },
         },
@@ -78,7 +85,7 @@ async function replaceUnit(purchaseId: string, orderId: string, now: Date, unava
       const update = await cloudCheckouts().updateOne(
         {
           _id: purchaseId,
-          phase: 'open',
+          ...replaceable,
           refundRequestedAt: { $exists: false },
           manualReview: { $exists: false },
         },

@@ -113,6 +113,7 @@
     "DELETE /teams/:teamId/mcp-servers/:id",
     "DELETE /teams/:teamId/meetings/recall-account",
     "DELETE /teams/:teamId/members/:memberId",
+    "DELETE /teams/:teamId/mexerica-cloud/notify-me",
     "DELETE /teams/:teamId/mexerica-home/automation-permissions/:triggerId/:permissionId",
     "DELETE /teams/:teamId/mexerica-home/loops/:loopId",
     "DELETE /teams/:teamId/mexerica-home/personal-reads",
@@ -124,6 +125,7 @@
     "DELETE /teams/:teamId/mexerica-project-deliverables/:projectId/trash/:deliverableId",
     "DELETE /teams/:teamId/mexerica-project-deliverables/shortcuts/:shortcutId",
     "DELETE /teams/:teamId/mexerica-projects/:projectId",
+    "DELETE /teams/:teamId/mexerica-projects/:projectId/agents/:agentId",
     "DELETE /teams/:teamId/mexerica-projects/:projectId/area/groups/:groupId",
     "DELETE /teams/:teamId/mexerica-projects/:projectId/folders/:device",
     "DELETE /teams/:teamId/mexerica-projects/:projectId/issues/:issueId/comments/:commentId/reactions/:reactionId",
@@ -586,6 +588,7 @@
     "GET /teams/:teamId/members",
     "GET /teams/:teamId/mexerica-chat-previews/link",
     "GET /teams/:teamId/mexerica-chat-previews/settings",
+    "GET /teams/:teamId/mexerica-cloud",
     "GET /teams/:teamId/mexerica-home/automation-permissions/:triggerId",
     "GET /teams/:teamId/mexerica-home/automation-runs",
     "GET /teams/:teamId/mexerica-home/capabilities",
@@ -615,7 +618,9 @@
     "GET /teams/:teamId/mexerica-project-deliverables/shortcuts",
     "GET /teams/:teamId/mexerica-projects",
     "GET /teams/:teamId/mexerica-projects/:projectId",
+    "GET /teams/:teamId/mexerica-projects/:projectId/agents",
     "GET /teams/:teamId/mexerica-projects/:projectId/area",
+    "GET /teams/:teamId/mexerica-projects/:projectId/cited",
     "GET /teams/:teamId/mexerica-projects/:projectId/decisions",
     "GET /teams/:teamId/mexerica-projects/:projectId/decisions/:decisionId",
     "GET /teams/:teamId/mexerica-projects/:projectId/folders",
@@ -628,6 +633,7 @@
     "GET /teams/:teamId/mexerica-projects/:projectId/issues/options",
     "GET /teams/:teamId/mexerica-projects/:projectId/issues/tasks",
     "GET /teams/:teamId/mexerica-projects/:projectId/notes",
+    "GET /teams/:teamId/mexerica-projects/:projectId/reserved-folders/:deviceId",
     "GET /teams/:teamId/mexerica-projects/:projectId/rule-receipt/included/:sessionId",
     "GET /teams/:teamId/mexerica-projects/:projectId/rule-receipt/preview",
     "GET /teams/:teamId/mexerica-projects/:projectId/wiki",
@@ -1089,6 +1095,9 @@
     "POST /teams/:teamId/mcp-servers/probe",
     "POST /teams/:teamId/meetings/recall-account/test",
     "POST /teams/:teamId/mexerica-chat-previews/map",
+    "POST /teams/:teamId/mexerica-cloud/notify-me",
+    "POST /teams/:teamId/mexerica-cloud/reserve",
+    "POST /teams/:teamId/mexerica-cloud/resume",
     "POST /teams/:teamId/mexerica-home/automation-permissions/:triggerId",
     "POST /teams/:teamId/mexerica-home/automation-permissions/:triggerId/rehearse",
     "POST /teams/:teamId/mexerica-home/goals",
@@ -1117,8 +1126,10 @@
     "POST /teams/:teamId/mexerica-project-deliverables/:projectId/:deliverableId/versions/:revision/restore",
     "POST /teams/:teamId/mexerica-project-deliverables/:projectId/trash/:deliverableId/restore",
     "POST /teams/:teamId/mexerica-projects",
+    "POST /teams/:teamId/mexerica-projects/:projectId/agents",
     "POST /teams/:teamId/mexerica-projects/:projectId/area/groups",
     "POST /teams/:teamId/mexerica-projects/:projectId/bot",
+    "POST /teams/:teamId/mexerica-projects/:projectId/cited",
     "POST /teams/:teamId/mexerica-projects/:projectId/decisions/confirm",
     "POST /teams/:teamId/mexerica-projects/:projectId/decisions/preview",
     "POST /teams/:teamId/mexerica-projects/:projectId/drive-folder",
@@ -1457,7 +1468,9 @@
       "POST /auth/mfa/passkeys",
       "POST /auth/mfa/passkeys/options"
     ],
-    "Takes all of a team’s data out, or brings a team in": ["POST /teams/:teamId/migration/export"],
+    "Takes all of a team’s data out, or brings a team in": [
+      "POST /teams/:teamId/migration/export"
+    ],
     "A stream that needs an upgrade, or a shell, which the page does not have": [
       "POST /teams/:teamId/runtime-desktop/:sessionId"
     ]
