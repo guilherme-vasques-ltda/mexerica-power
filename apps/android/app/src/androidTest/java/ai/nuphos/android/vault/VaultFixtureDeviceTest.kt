@@ -166,8 +166,10 @@ class VaultFixtureDeviceTest {
         (if (last) nodes.onLast() else nodes[0]).performClick()
     }
     private fun fill(name: String, value: String) {
+        // The list's own search sits behind the form once there is something to search.
         val fields = compose.onAllNodes(hasSetTextAction())
-        fields[0].performTextInput(name); fields[1].performTextInput(value)
+        val last = fields.fetchSemanticsNodes().lastIndex
+        fields[last - 1].performTextInput(name); fields[last].performTextInput(value)
     }
 
     private fun open() {
