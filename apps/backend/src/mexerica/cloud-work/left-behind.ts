@@ -9,6 +9,7 @@ import { botDeletions } from '../bot-deletion/store'
 
 import { endCloudWork } from './computer'
 import { cloudDeviceId } from './device'
+import { closeEndingCards } from './ending-notice'
 
 import type { AgentConversation } from '@/lib/agent/db/shared'
 import type { CloudMachine } from '../box-drivers/machines'
@@ -21,8 +22,15 @@ type Task = Pick<AgentConversation, 'sessionId' | 'title' | 'archivedAt' | 'arch
 const finished = ({ archivedAt, archiveLog }: Task) =>
   archivedAt !== undefined && archiveLog?.at(-1)?.source === 'user'
 
-/** Who works on the computer, or moved off it: a move leaves the files there until it is archived. */
-function tasksOn(userId: string, deviceId: string, sessionIds: string[]): Promise<Task[]> {
+/**
+ * Who works on the computer, or moved off it: a move leaves the files there. Archived, a moved Task
+ * no longer points here, so those already seen are asked for by name.
+ */
+function tasksOn(
+  { userId, tasks: seen = [] }: CloudMachine,
+  deviceId: string,
+  erased: string[],
+): Promise<Task[]> {
   const { $or: here } = onDevice(userId, deviceId)
   const left = here.map(({ runtimeId }) => ({
     userId,
@@ -31,7 +39,7 @@ function tasksOn(userId: string, deviceId: string, sessionIds: string[]): Promis
 
   return agentConversations()
     .find(
-      { $or: [...here, ...left], sessionId: { $nin: sessionIds } },
+      { $or: [...here, ...left, { sessionId: { $in: seen } }], sessionId: { $nin: erased } },
       { projection: { sessionId: 1, title: 1, archivedAt: 1, archiveLog: 1 } },
     )
     .sort({ archivedAt: -1 })
@@ -45,25 +53,32 @@ async function check(row: CloudMachine, workId: string, deps: CloudWorkDeps): Pr
   const deletion = await botDeletions().findOne({ sessionIds: workId })
 
   if (!deletion) return
-  const tasks = await tasksOn(userId, cloudDeviceId(owner), deletion.sessionIds)
+  const tasks = await tasksOn(row, cloudDeviceId(owner), deletion.sessionIds)
+  const ids = tasks.map(({ sessionId }) => sessionId)
+  const last = tasks[0]
 
+  if (ids.some((id) => !row.tasks?.includes(id))) await machines.addTasks(row._id, ids)
   if (!tasks.every(finished)) {
-    if (row.expiresAt) await machines.clearExpiresAt(row._id)
-    await machines.setLastTask(row._id, tasks.find((task) => !finished(task))!.sessionId)
+    if (!row.expiresAt) return
+    await machines.clearExpiresAt(row._id)
+    for (const id of ids) await closeEndingCards(id)
 
     return
   }
-  // None left to see, but one was there before: its person is still told first.
-  const last =
-    tasks[0] ??
-    (row.lastTask ? await agentConversations().findOne({ sessionId: row.lastTask }) : undefined)
-
   if (!last) return endCloudWork(owner, deps)
   if (row.expiresAt) return
-  await machines.setLastTask(row._id, last.sessionId)
   // Told first: a server that stops in between tells them again, never ends it unsaid.
-  await deps.tellEnding({ userId, teamId, sessionId: last.sessionId, name: last.title })
-  await machines.setExpiresAt(row._id, new Date(deps.now().getTime() + TOLD_BEFORE_MS))
+  const until = new Date(deps.now().getTime() + TOLD_BEFORE_MS)
+
+  await deps.tellEnding({
+    userId,
+    teamId,
+    sessionId: last.sessionId,
+    name: last.title,
+    key: `${row._id}-${String(last.archivedAt?.getTime() ?? 0)}`,
+    until,
+  })
+  await machines.setExpiresAt(row._id, until)
 }
 
 /** Runs before the expired ones are ended, so a Task brought back in time keeps its computer. */

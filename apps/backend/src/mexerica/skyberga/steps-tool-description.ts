@@ -24,6 +24,7 @@ export const STEPS_DESCRIPTION =
   'save; savedOnDesktop: true confirms the Desktop folder. Do not reopen the file to check. ' +
   'askedName: true means nothing is saved yet: the app asked for a name. Look at screen and finish the save there. ' +
   'unconfirmed: no effect was seen. Do not repeat it. ' +
+  'An unconfirmed replacement may have changed part of a field. Tell the person to check the field; do not retype, press Return or save. ' +
   'If a later sentItem or saved confirms the goal, continue with the next independent task. ' +
   'running or paused: call again with only work, the id you got. Never start a ' +
   'second list or an empty read while waiting. If you cannot recover the report, say what is unknown and stop. ' +
@@ -43,6 +44,9 @@ export const STEPS_DESCRIPTION =
   'cancelled: the person said no, did not answer, or asked for something else, which comes as their next message. ' +
   'Do not try again. With notice_unavailable the bar could not show the question, ' +
   'so the step did not run. Do not say the person refused it. ' +
+  'effect_unknown: nothing was pressed. Text was typed on that page, and the name of the button does not say what it does. ' +
+  'Look at screen and try it once more saying it: what: form with ends: send if it sends what was filled in, also in doubt, or what: other if nothing leaves the page. ' +
+  'After typing on a page, say this on any such button from the start. Do not ask the person about it. ' +
   'target_changed: the window or its content changed. Verify the target from screen or return ' +
   'to it before acting. ' +
   'screen.cut: true means the page is too long to be checked whole: in that same list, more ' +

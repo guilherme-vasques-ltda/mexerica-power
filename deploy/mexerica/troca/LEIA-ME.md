@@ -62,6 +62,8 @@ trocar.py direto
 - A nova não ficou pronta: ela é retirada, e a atual nem recebe o aviso.
 - A nova caiu depois da troca: a anterior volta sozinha.
 - A API que saiu fica parada até a troca seguinte, para conferência.
+- O comando foi interrompido no meio: ficam duas versões no ar, atendendo. `trocar` com a nova termina; `trocar`
+  com a anterior desfaz.
 
 ## Mais de uma API
 
@@ -89,4 +91,5 @@ Para ligar de novo, siga "Ligar".
 ## Ensaiar
 
 `sh ensaio.sh` usa Podman e APIs de mentira. Troca, volta, tenta uma versão que não sobe e uma que
-cai depois de pronta, com pedidos correndo, e falha se algum pedido for recusado. No fim, tira o proxy.
+cai depois de pronta, interrompe a troca em três momentos, com pedidos correndo, e falha se algum pedido
+for recusado. No fim, tira o proxy.

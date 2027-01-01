@@ -32,6 +32,7 @@ import { includeBundledPi } from '../mexerica/bundled-pi.ts'
 import { startVps } from '../mexerica/engine/vps.ts'
 import { hostMemoryLimit } from '../mexerica/machine-memory/host.ts'
 import { managedBrowser } from '../mexerica/managed-browser.ts'
+import { createPiSwitch } from '../mexerica/pi-switch.ts'
 import { toolPilot } from '../mexerica/tool-pilot.ts'
 
 import { readAgentUsage } from './agent-cli-usage.ts'
@@ -165,6 +166,10 @@ if (!bundle()) {
   process.exit(1)
 }
 includeBundledPi(bundleRoot, dataDir)
+const piSwitch = createPiSwitch(
+  () => controller,
+  () => tunnel?.sendStatus(),
+)
 const engine = MEXERICA_ENGINE_VPS_ENABLED
   ? startVps(deviceCredential, dataDir, bundleRoot, vaultCli, () => tunnel?.sendStatus())
   : undefined
@@ -219,6 +224,7 @@ const deps: ConstructorParameters<typeof LocalRuntimeController>[0] = {
     })
 
     tunnel = new RuntimeTunnelClient({
+      pi: piSwitch,
       instances,
       activity: autoUpdate.activity,
       sampleMetrics: memoryLimit.sample(readDeviceMetrics, () =>

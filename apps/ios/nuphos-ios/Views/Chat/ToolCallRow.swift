@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import SwiftUI
 
 /// One tool call, FlowDown-style: an icon, the label, and a state tint —
@@ -40,7 +41,7 @@ struct ToolCallRow: View {
                         Spacer(minLength: 8)
                         ElapsedBadge(part: part)
                     }
-                    if let command {
+                    if let command, part.distributionReview == nil {
                         Text(command)
                             .font(Theme.Text.mono(.caption))
                             .foregroundStyle(Theme.body)
@@ -148,6 +149,16 @@ struct ApprovalActions: View {
                     .font(Theme.Text.label)
             }
             .foregroundStyle(Theme.body)
+
+            if let review = part.distributionReview {
+                Text(verbatim: review)
+                    .font(Theme.Text.mono(.caption))
+                    .foregroundStyle(Theme.body)
+                    .lineLimit(nil)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityIdentifier("distribution-review")
+            }
 
             if enabled, let answer, let plan = answer.planStatus {
                 PlanStatusActions(request: plan, enabled: true, decide: answer.decide)

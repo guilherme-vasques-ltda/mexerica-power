@@ -82,6 +82,17 @@ $T copias 4; tem 4 "de 1 para 4"
 if $T copias 5; then echo "FALHA porta livre usada"; exit 1; fi; tem 4 "porta da troca guardada"
 $T trocar "$N:v2"; tem 4 "troca com 4"; confere v2 "troca com 4"
 $T voltar; tem 4 "volta com 4"; confere v1 "volta com 4"
+avisos() { grep -c "recebe o aviso" "$D/cortada"; }
+# Mata o comando no meio da troca para $1, assim que `$2` responder $3.
+corta() {
+  $T trocar "$1" > "$D/cortada" & C=$!
+  n=0; until [ "$($2)" = "$3" ]; do n=$((n + 1)); [ $n -lt 600 ] || { echo "FALHA a troca nao chegou a $2 $3"; exit 1; }; sleep 0.1; done
+  kill -9 $C; wait $C 2>/dev/null || true
+}
+corta "$N:v2" avisos 2; $T trocar "$N:v2"; tem 4 "termina a troca cortada na saida"; confere v2 "termina a troca cortada na saida"
+corta "$N:v1" avisos 1; $T trocar "$N:v2"; tem 4 "desfaz a troca cortada na saida"; confere v2 "desfaz a troca cortada na saida"
+corta "$N:v1" quantas 5; $T trocar "$N:v2"; tem 4 "desfaz a troca cortada na subida"; confere v2 "desfaz a troca cortada na subida"
+$T trocar "$N:v1"; confere v1 "de volta a v1"
 $T copias 1; tem 1 "de 4 para 1"
 $T estado
 podman exec "$N-net" touch /tmp/fim; wait $P

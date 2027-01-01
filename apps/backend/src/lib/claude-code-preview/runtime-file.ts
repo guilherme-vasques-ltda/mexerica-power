@@ -4,6 +4,12 @@ import { randomUUID } from 'node:crypto'
 
 import { ObjectId } from 'mongodb'
 
+import { controlRegistry } from './agent-chat-registry'
+import { resolveLocalRuntimeEndpoint } from './local-runtime-catalog'
+import { developmentRuntimeEndpoint, requireRuntimeInstance } from './runtime-catalog'
+import { parseRuntimeFile, parseRuntimeDirectory, parseRuntimeStat } from './runtime-file-codec'
+import { RUNTIME_FILE_OUTPUT_MAX, RUNTIME_FILE_PROGRAM } from './runtime-file-program'
+
 import { getReadableConversation } from '@/lib/agent/db'
 import { parseLocalRuntimeId } from '@/lib/agent/devices/local-runtime/address'
 import { tunnelBus } from '@/lib/agent/devices/local-runtime/bus'
@@ -17,12 +23,6 @@ import {
   isSafeConversationRelativePath,
   parseConversationFileManifest,
 } from '@/mexerica/conversation-move/files-manifest'
-
-import { controlRegistry } from './agent-chat-registry'
-import { resolveLocalRuntimeEndpoint } from './local-runtime-catalog'
-import { developmentRuntimeEndpoint, requireRuntimeInstance } from './runtime-catalog'
-import { parseRuntimeFile, parseRuntimeDirectory, parseRuntimeStat } from './runtime-file-codec'
-import { RUNTIME_FILE_OUTPUT_MAX, RUNTIME_FILE_PROGRAM } from './runtime-file-program'
 
 const unavailable = () =>
   new AppError(
@@ -87,6 +87,7 @@ async function runtimeFileOperation(
     | { action: 'import'; url?: string; size: number; sha256: string }
     | { action: 'manifest' },
   timeoutMs = 10_000,
+  allowAuthorizedProjectImport = false,
 ) {
   const conversation = await getReadableConversation(sessionId, userId, teamId)
 
@@ -137,7 +138,8 @@ async function runtimeFileOperation(
   if (!endpoint) throw unavailable()
   if (
     conversation.runtimeId !== runtimeId &&
-    !conversation.previousRuntimeUrls?.includes(endpoint.url)
+    !conversation.previousRuntimeUrls?.includes(endpoint.url) &&
+    !(allowAuthorizedProjectImport && request.action === 'import')
   )
     throw new AppError(403, 'runtime_mismatch', 'This agent does not belong to the conversation.')
   const params = {
@@ -202,6 +204,46 @@ export async function importRuntimeFile(input: {
     `imported/${input.sessionId}/${input.destination}`,
     { action: 'import', url: input.url, size: input.size, sha256: input.sha256 },
     110_000,
+  )
+  const result = JSON.parse(output) as {
+    imported?: unknown
+    size?: unknown
+    sha256?: unknown
+    error?: unknown
+  }
+
+  if (result.error === 'file_import_failed')
+    throw new AppError(
+      409,
+      'file_import_failed',
+      'The destination computer could not verify the file.',
+    )
+  if (result.imported !== true || result.size !== input.size || result.sha256 !== input.sha256)
+    throw unavailable()
+}
+
+/** Imports a pre-move project package into an isolated conversation folder on an authorized target. */
+export async function importProjectPackageFile(input: {
+  teamId: string
+  userId: string
+  runtimeId: string
+  sessionId: string
+  destination: string
+  url: string
+  size: number
+  sha256: string
+}) {
+  if (!isSafeConversationRelativePath(input.destination))
+    throw new AppError(400, 'invalid_path', 'Invalid file path.')
+  const output = await runtimeFileOperation(
+    input.teamId,
+    input.userId,
+    input.runtimeId,
+    input.sessionId,
+    `imported/${input.sessionId}/${input.destination}`,
+    { action: 'import', url: input.url, size: input.size, sha256: input.sha256 },
+    110_000,
+    true,
   )
   const result = JSON.parse(output) as {
     imported?: unknown

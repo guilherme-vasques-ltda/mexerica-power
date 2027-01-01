@@ -117,7 +117,10 @@ export async function attachRuntimeTunnel(
   })
   // The computer moves here on this tunnel's first frame; until then the old one serves (#3366).
   let claimed: Promise<unknown> | undefined
+  const ping = () => connection.send({ t: 'ping', every: heartbeatMs, pi: deps.pi === true })
   const claim = () => {
+    // At once: what the computer may run does not wait for the next heartbeat.
+    ping()
     claimed = deps.presence.claim(userId, deviceId, conn, current()).then(async (previous) => {
       if (previous)
         await deps.bus.publish(
@@ -274,7 +277,7 @@ export async function attachRuntimeTunnel(
     }
     signIn.due()
     // Saying how often lets the computer time out a silent tunnel in step with these pings.
-    connection.send({ t: 'ping', every: heartbeatMs })
+    ping()
     void deps.bus
       .publish(channel, JSON.stringify({ t: 'ping', conn } satisfies HolderMessage))
       .catch(() => {})

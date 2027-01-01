@@ -1,8 +1,8 @@
-/* eslint max-lines: ["error", 562] -- One small Mac, whole, for the tests that cross several apps. */
+/* eslint max-lines: ["error", 567] -- One small Mac, whole, for the tests that cross several apps. */
 // A small Mac made of data, for the tests that cross several apps: a site with a form, a chat and a
 // note. The session, the locks, the resolver and the steps under test are the real ones.
 import { createActionRunner } from './action-runner.ts'
-import { createAxResolver } from './ax-resolver.ts'
+import { createPointed } from './click-here.ts'
 import { createBehind } from './behind.ts'
 import { createLiveDirect } from './live-actions.ts'
 import { createHold } from './hold.ts'
@@ -61,6 +61,8 @@ export type FakeWindow = {
 export type FakeMac = Pick<Parameters<typeof createStepHands>[0], 'knownWindow'> & {
   displayed?: () => object[]
   checkDraft?: (draft: DraftCheck) => boolean
+  /** What the field about to be sent holds, when it can be read. */
+  message?: () => string | null
   /** As a computer whose helper has no way to read a field back: it answers that none matches. */
   readsNoFields?: boolean
   /** As on the preview of Windows: sending, paying and deleting are left to the person. */
@@ -264,13 +266,14 @@ export async function fakeSession(
     effect()
     mac.spent.act += performance.now() - start
   }
+  const pointed = createPointed(async () => ({ ok: false, reason: 'consent_required' }))
   const locked = () => mac.locked === true
   const runner = createActionRunner({
     locked,
     browser: {} as never,
     current: () => true,
     admit: () => ({ kind: 'allowed' }),
-    resolver: createAxResolver(async () => ({ ok: false, reason: 'consent_required' })),
+    resolver: pointed.resolver,
     front: () => surface(),
     look: async () => {
       mac.looking?.()
@@ -509,6 +512,7 @@ export async function fakeSession(
     focus,
     browserClosed: async () => mac.browserClosed === true,
     readsBack: !mac.readsNoFields,
+    readMessage: async () => mac.message?.() ?? null,
     checkDraft: async (_, draft) => !mac.readsNoFields && mac.checkDraft?.(draft) !== false,
     allowAct: () => true,
     appsAllowed: () => true,
@@ -558,5 +562,6 @@ export async function fakeSession(
     hold,
     steps,
     purchase,
+    pointed,
   }
 }

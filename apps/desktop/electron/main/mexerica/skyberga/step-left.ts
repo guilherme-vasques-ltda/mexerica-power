@@ -14,7 +14,7 @@ import type { ToolRefusal } from '../../skyberga/live/live-transport.ts'
 export type StepReport = {
   index: number
   status: 'done' | 'unconfirmed' | 'failed' | 'uncertain' | 'cancelled'
-  reason?: ToolRefusal | 'recipient_unknown' | 'notice_unavailable'
+  reason?: ToolRefusal | 'recipient_unknown' | 'notice_unavailable' | 'effect_unknown'
   saved?: true
   savedOnDesktop?: true
   sentItem?: true

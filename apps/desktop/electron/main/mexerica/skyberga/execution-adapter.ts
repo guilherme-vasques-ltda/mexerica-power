@@ -12,6 +12,7 @@ import type { DriverResult } from './session-controller.ts'
 import { isFreshGeometry } from './geometry.ts'
 import type { ControlIdentity } from './control-identity.ts'
 import type { DraftCheck } from './step-draft.ts'
+import type { Part } from './field-reader.ts'
 
 type Request = {
   pid: number
@@ -31,9 +32,12 @@ type Request = {
   role: string
   controlIdentity?: ControlIdentity
   draft?: DraftCheck
+  /** What has to be selected still, with the same text around it, for anything to be written. */
+  chosen?: Part
   bounds: Bounds
   button?: string
   text?: string
+  replace?: true
   direction?: string
   amount?: number
   keys?: string
@@ -121,6 +125,40 @@ export async function checkNativeDraft(
 
     child.stdin?.on('error', () => resolve(false))
     child.stdin?.end(JSON.stringify({ ...target, draft, keys }) + '\n')
+  })
+}
+
+/** `draft`: the field that was written in. `byCursor`: it is surely the one with the cursor. */
+export type MessageFrom = { draft?: DraftCheck; byCursor: boolean }
+
+/** The text of the message about to go, or null when it was not read. Only this process gets it. */
+export async function readNativeMessage(
+  executable: string,
+  target: Pick<Request, 'pid' | 'startTime' | 'windowId'> & { behind: boolean },
+  from: MessageFrom,
+  signal: AbortSignal,
+) {
+  if (signal.aborted) return null
+
+  return new Promise<string | null>((resolve) => {
+    const child = execFile(
+      executable,
+      ['--read-message'],
+      { encoding: 'utf8', timeout: 750, maxBuffer: 256 * 1024, signal },
+      (error, out) => {
+        if (error || signal.aborted) return resolve(null)
+        try {
+          const { text } = JSON.parse(out) as { text?: unknown }
+
+          resolve(typeof text === 'string' ? text : null)
+        } catch {
+          resolve(null)
+        }
+      },
+    )
+
+    child.stdin?.on('error', () => resolve(null))
+    child.stdin?.end(JSON.stringify({ ...target, ...from }) + '\n')
   })
 }
 

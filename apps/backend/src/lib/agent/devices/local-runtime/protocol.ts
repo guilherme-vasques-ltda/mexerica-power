@@ -319,7 +319,8 @@ export type BackendFrame =
   | { t: 'data'; s: string; d: string }
   | { t: 'close'; s: string; reason?: string }
   /** `every`: the heartbeat in ms, from which the computer derives its own idle timeout. */
-  | { t: 'ping'; every: number }
+  /** `pi`: whether this computer has the Pi its app carries (mexerica/engine/pi-switch.ts). */
+  | { t: 'ping'; every: number; pi: boolean }
   | { t: 'metrics'; leaseMs: number }
 
 /** Any replica → the replica holding the device's tunnel. */

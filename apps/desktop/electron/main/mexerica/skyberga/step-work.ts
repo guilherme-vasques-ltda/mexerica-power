@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 650] -- One loop decides what each step may do next. */
+/* eslint max-lines: ["error", 707] -- One loop decides what each step may do next. */
 // Work in several steps across apps. It keeps what is left to do, waits out a pause, gives a slow
 // screen time to catch up and stops only when it is done or no longer knows what happened.
 import { randomUUID } from 'node:crypto'
@@ -9,6 +9,7 @@ import { aimKey } from './aim.ts'
 import { createBrake } from './step-brake.ts'
 import { pauseFor, STEP_WATCH_MS, watchFor } from './step-evidence.ts'
 import { activityOf, pickedBy, questionOf } from './step-activity.ts'
+import { withMessage } from './message-text.ts'
 import {
   aimsAt,
   asApproval,
@@ -21,9 +22,11 @@ import {
   pressesAnswer,
   sightNaming,
 } from './approve-step.ts'
+import { unsaidEffect } from './form-buttons.ts'
 import { changedBeforeSend, noteHeld, runThroughPause } from './step-held.ts'
 import { answeredBy } from './page-answer.ts'
 import { previewLocked } from './preview-lock.ts'
+import { norm } from './named-alike.ts'
 import { createNameSteps } from './step-name.ts'
 import { returnThatInvites, returnThatSends, searchReturn } from './return-question.ts'
 import { openedLate, settledScreen } from './step-open.ts'
@@ -96,6 +99,8 @@ export function createStepWork(deps: Deps) {
   const started = new Set<string>()
   const brake = createBrake()
   let drafts = NO_DRAFTS
+  /** The buttons the Bot said send what a page has filled in: it cannot take that back. */
+  const senders = new Set<string>()
   let picked: WorkStep['selector'] = null
   const names = createNameSteps(
     (grant) => deps.nameField(grant),
@@ -111,6 +116,8 @@ export function createStepWork(deps: Deps) {
     const attempted = effects
     /** The step the person said yes to. */
     let agreed = -1
+    /** The mark of the message that yes was for. */
+    let said: string | null = null
     /** Typing nobody could confirm since the last app was opened. */
     let textInDoubt = false
     const look = () => {
@@ -204,6 +211,19 @@ export function createStepWork(deps: Deps) {
 
         if (signal.aborted) return 'stopped'
         const target = place.of(index)
+
+        if (target && step.selector && step.step?.action === 'click') {
+          const { appPid, windowId } = target.window
+          const sender = JSON.stringify([appPid, windowId, norm(step.selector.redactedLabel)])
+
+          if (step.ends === 'send' && step.mark?.what === 'form') senders.add(sender)
+          else if (!step.ends && senders.has(sender)) {
+            step = { ...step, ends: 'send', mark: { ends: 'send', what: 'form', to: null } }
+            current.steps[index] = step
+            current.report.marks = startingReport(current.id, current.steps).marks
+            continue
+          }
+        }
         const prior = attempted.block(current.steps, index, target, textInDoubt)
 
         if (prior) {
@@ -257,6 +277,8 @@ export function createStepWork(deps: Deps) {
           current.report.marks = startingReport(current.id, current.steps).marks
           continue
         }
+        const message = () =>
+          deps.message(step, current.grant, signal, target, current.steps[index - 1])
         const run = (action: WorkStep) =>
           runThroughPause(deps, action, current.grant, current.turnId, signal, target)
 
@@ -321,6 +343,17 @@ export function createStepWork(deps: Deps) {
           current.report.marks = startingReport(current.id, current.steps).marks
           continue
         }
+        const onPage = !!target && isBrowser(target.window.bundleId ?? '') && hasDraft(drafts)
+        const button = async (role: string, label: string) => {
+          const sight = await look()
+          const aim = sight?.aim?.(role, label)
+
+          // Not read, or one of many: it may be the one that sends.
+          return !sight || aim === 'many' ? { role: 'AXButton', name: '' } : (aim ?? null)
+        }
+
+        // It may be the one that sends what was filled in: the Bot says which, and then it is asked.
+        if (onPage && (await unsaidEffect(step, button))) return fail('effect_unknown')
         const chosen = aimsAt(step, at)
 
         // The question says what the screen shows, and the yes is for that alone.
@@ -334,6 +367,21 @@ export function createStepWork(deps: Deps) {
             return fail('target_changed')
           step = { ...step, aim }
           current.steps[index] = step
+        }
+        if (step.ends === 'send' && agreed === index) {
+          const { mark } = await message()
+
+          if (mark !== said) {
+            const after = await deps.work.checkpoint(current.grant, signal)
+
+            if (!after) return 'stopped'
+            if (after.lookAgain) continue
+            if (mark === null) return fail('target_changed')
+            // The person changed it while it was asked: the question now is about the new one.
+            place.rewritten(mark)
+            agreed = -1
+            continue
+          }
         }
         if (step.ends && agreed !== index) {
           const sending = { paused, signal, place: target }
@@ -356,7 +404,8 @@ export function createStepWork(deps: Deps) {
           })
 
           if (question.kind === 'pay' && deps.mayPay?.() === false) return fail('locked')
-          const held = await deps.hold.wait(current.grant, question, signal)
+          const shown = await message()
+          const held = await deps.hold.wait(current.grant, withMessage(question, shown), signal)
 
           if (!held) return 'stopped'
           // Continue asks again, but only after the place is looked at again.
@@ -371,6 +420,7 @@ export function createStepWork(deps: Deps) {
           }
           current.grant = held.grant
           agreed = index
+          said = shown.mark
           // Answering takes a while: the place is looked at again right before the step.
           continue
         }
@@ -467,6 +517,12 @@ export function createStepWork(deps: Deps) {
           return fail(failure)
         }
         if (step.step?.action === 'type_text') textInDoubt = true
+        if (step.step?.action === 'type_text' && step.step.args.replace) {
+          attempted.interrupted(current.steps, index, target)
+          report('uncertain', 'unconfirmed')
+
+          return 'uncertain'
+        }
         if (reason === 'unconfirmed' && !step.ends && !opens(step) && !saves(step)) {
           if (step.step?.action === 'type_text' || editsDraft(step))
             attempted.interrupted(current.steps, index, target)
@@ -582,6 +638,7 @@ export function createStepWork(deps: Deps) {
         picked = null
         started.clear()
         typed.clear()
+        senders.clear()
         drafts = NO_DRAFTS
         pending.clear()
         effects = effectRecord(typed, planned)

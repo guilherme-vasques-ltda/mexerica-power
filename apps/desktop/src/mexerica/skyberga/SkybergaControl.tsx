@@ -50,6 +50,7 @@ function Control({ teamId, bridge }: { bridge: DesktopBridge; teamId: string }) 
       case 'barState':
       case 'show':
       case 'point':
+      case 'numbers':
       case 'carryOn':
       case 'watchStart':
       case 'watchStop':

@@ -1,7 +1,5 @@
 // Taking a machine back is confirmed by the operator's passkey for that machine alone.
-import { config } from '@/config'
-
-import { cloudSaleWiring } from '../cloud-sale-simulator/wiring'
+import { cloudSaleEnabled, cloudSaleRuntime } from '../cloud-sale/runtime'
 
 import { askChange, takeChange } from './confirmations'
 
@@ -25,7 +23,7 @@ const noProvider: RetainedPaymentPort = {
 }
 
 const provider = (): RetainedPaymentPort =>
-  config.mexericaCloudSale.mode === 'simulated' ? cloudSaleWiring().simulator.ports : noProvider
+  cloudSaleEnabled() ? cloudSaleRuntime().ports : noProvider
 
 const paymentPort: RetainedPaymentPort = {
   find: (orderId) => provider().find(orderId),

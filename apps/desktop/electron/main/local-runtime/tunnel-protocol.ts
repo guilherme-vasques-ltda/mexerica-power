@@ -41,8 +41,9 @@ export type BackendFrame =
   | OpenFrame
   | { t: 'data'; s: string; d: string }
   | { t: 'close'; s: string; reason?: string }
-  /** `every`: how often the backend pings, which older backends leave out. */
-  | { t: 'ping'; every?: number }
+  /** `every`: how often the backend pings. `pi`: whether this computer has the Pi its app carries.
+   *  Older backends leave them out. */
+  | { t: 'ping'; every?: number; pi?: boolean }
 
 /** Why this computer gave up its last tunnel; the backend never sees that close itself. */
 export type TunnelDrop = {

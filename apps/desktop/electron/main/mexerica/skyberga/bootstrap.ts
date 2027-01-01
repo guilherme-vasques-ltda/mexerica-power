@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 450] -- The engine card and window watch share the panel lifecycle. */
+/* eslint max-lines: ["error", 480] -- Skyberga's features share the panel lifecycle. */
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { BrowserWindow, dialog, globalShortcut, ipcMain, powerMonitor, session } from 'electron'
@@ -10,6 +10,7 @@ import { onComputerAccessRevoked } from '../../local-runtime/computer-access.ts'
 import { getLocalRuntimeState } from '../../local-runtime/index.ts'
 import { allowsSessionMode, isExecutionMode } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import { createBarHost } from './bar-host.ts'
+import { startCornerBrowser } from './corner-browser/desktop.ts'
 import { registerAvailability } from './availability.ts'
 import { resultDelivery } from './result-delivery.ts'
 import { personalConnectionTests } from './decision-providers.ts'
@@ -17,6 +18,7 @@ import { appUrl, createDesktopSession } from './desktop-session.ts'
 import { attachSkyberga, skybergaEnabled } from './entry.ts'
 import { panelSender, registerPanelHost } from './host-ipc.ts'
 import { createQuickHostHooks } from './quick-host.ts'
+import { createNumbersHost } from './numbers/host.ts'
 import { HUD_URL, createSkybergaHudWindow } from './hud-window.ts'
 import { createIdleStop } from './idle-stop.ts'
 import { createPanelVoice } from './panel-voice.ts'
@@ -199,13 +201,33 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
 
   const quiet = createQuiet()
   const quickHost = createQuickHostHooks(core, undefined, undefined, undefined, quiet.setVolume)
+  const corner = startCornerBrowser({
+    partition,
+    source: () => state.hud?.win,
+    allowed: () =>
+      !state.closed &&
+      values().enabled &&
+      values().allowAct &&
+      isExecutionMode(controller.grant()?.mode) &&
+      Boolean(active()) &&
+      !screenAway.away(),
+  })
 
-  /** A saved request first: its name is a command the person made. */
+  // Drawn by the Mac overlay alone: elsewhere a number would be chosen that nobody saw.
+  const numbers =
+    process.platform === 'darwin'
+      ? createNumbersHost(core, globalShortcut, () => state.barMoved?.())
+      : undefined
+
   const onText = async (text: string) => {
+    const cornerResult = await corner.request(text)
+
+    if (cornerResult) return cornerResult
     const heard = await requests?.hears(text)
 
     if (heard) return heard
-    const result = await quickHost.onQuickText(text)
+    const result = await (numbers?.hears(text, () => quickHost.forget()) ??
+      quickHost.onQuickText(text))
 
     if (result.handled && result.ok) void requests?.recorder.instant(text, result.intent)
 
@@ -243,6 +265,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
     liveOn: () => live.on?.() ?? false,
     microphone,
     control: (action) => {
+      if (corner.control(action)) return Promise.resolve(true)
       if (action === 'cancel') requests?.cut()
 
       return quickHost.control(action)
@@ -255,8 +278,8 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
         .then(async (handled) => handled || Boolean(await requests?.hears(text)))
         .catch(() => null)
 
-      void Promise.resolve(heard).then((done) => {
-        if (done) return
+      void Promise.resolve(heard).then(async (done) => {
+        if (done || (await corner.request(text))) return
         quickHost.forget()
         if (grant) sendRequest(grant, text)
       })
@@ -285,6 +308,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
     onLive: live.onPhase,
     hearsStop: () => voice.hearsStop(),
     pointing: pointing.button,
+    numbers,
   })
   const offLive = live.onPhase?.(voice.refresh)
 
@@ -320,6 +344,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
     }
   }
   function release() {
+    corner.close()
     watch?.clear()
     idle.clear()
     pointing.close()
@@ -349,8 +374,10 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
 
       return
     }
-    if (snapshot.state === 'paused_human') watch?.pause()
-    else if (snapshot.state === 'idle' && !screenAway.away()) watch?.resume()
+    if (snapshot.state === 'paused_human') {
+      watch?.pause()
+      corner.control('pause')
+    } else if (snapshot.state === 'idle' && !screenAway.away()) watch?.resume()
     if (!state.hud && state.source && state.binding && !state.closed) {
       controller.setPointingRecipient({ id: state.binding.conversationId, name: 'Skyberga' })
       state.source.once('closed', stop)
@@ -413,6 +440,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
       state.closed = true
       stopLive?.()
       bar.dispose()
+      corner.dispose()
       for (const off of [detach, offAuth, offAccess]) off()
       offLive?.()
       screenAway.dispose()

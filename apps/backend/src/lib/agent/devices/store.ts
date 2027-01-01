@@ -67,6 +67,8 @@ export type AgentDevice = DeviceAgentRecords & {
   /** Remote settings as last reported; the computer keeps them. */
   autoInstall?: boolean
   computerAccess?: { screen?: boolean; apps?: boolean; terminal?: boolean } // MEP-393; absent = all off
+  /** The Pi it runs is the one the app carries, not one the person installed. */
+  carriedPi?: boolean
   memoryProtection?: { enabled: boolean; stopDocker: boolean }
   platform: string
   /** The machine's model as the OS names it, e.g. "MacBook Pro"; absent for a Box. */

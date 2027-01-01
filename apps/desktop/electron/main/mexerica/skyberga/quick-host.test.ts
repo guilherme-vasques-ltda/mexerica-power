@@ -307,6 +307,8 @@ type InputFixture = {
   outcome?: 'sent' | 'refused' | 'unknown'
   platform?: NodeJS.Platform
   afterFind?: (screen: FindScreen) => void
+  /** What came of putting back the last text Skyberga replaced. */
+  undone?: 'done' | 'none' | 'changed' | 'unsure'
 }
 
 type FindScreen = {
@@ -349,6 +351,13 @@ function inputHost(fixture: InputFixture = {}) {
         focused: true,
         category: 'ordinary',
       }),
+      undo: {
+        async putBack(_signal: unknown, write: (input: unknown) => Promise<string>) {
+          if (fixture.undone === 'done') await write({ action: 'put_back', text: 'antes' })
+
+          return fixture.undone ?? null
+        },
+      },
       runtime: {
         checkCapture: () =>
           fixture.gate ? { kind: fixture.gate } : { kind: 'allowed', surface: window },
@@ -403,6 +412,52 @@ test('navigation input refuses a protected app, secure input, the person typing 
 
     assert.ok(result?.handled && !result.ok, JSON.stringify(fixture))
     assert.equal(result.error, error, JSON.stringify(fixture))
+  }
+})
+
+test('undo puts back what Skyberga wrote, tells what it cannot undo, and is otherwise the one of the app', async () => {
+  const app = inputHost()
+
+  assert.deepEqual(await app.hooks.onQuickText('desfaz'), {
+    handled: true,
+    ok: true,
+    intent: 'history',
+  })
+  assert.deepEqual(app.sent, [{ input: { action: 'keys', keys: 'cmd+z' }, target: fixtureTarget }])
+  const back = inputHost({ undone: 'done' })
+
+  for (const text of ['desfaz', 'de novo'])
+    assert.deepEqual(await back.hooks.onQuickText(text), {
+      handled: true,
+      ok: true,
+      intent: 'history',
+      notice: 'quick_undone',
+    })
+  assert.deepEqual(back.sent, [
+    { input: { action: 'put_back', text: 'antes' }, target: fixtureTarget },
+    { input: { action: 'put_back', text: 'antes' }, target: fixtureTarget },
+  ])
+  for (const undone of ['none', 'changed', 'unsure'] as const) {
+    const { hooks, sent } = inputHost({ undone })
+
+    assert.deepEqual(await hooks.onQuickText('undo'), {
+      handled: true,
+      ok: false,
+      intent: 'history',
+      error: `quick_undo_${undone}`,
+    })
+    assert.deepEqual(sent, [], 'the shortcut of the app is not pressed')
+  }
+  for (const fixture of [
+    { mode: 'show' },
+    { gate: 'policy_denied' },
+    { session: false },
+  ] as const) {
+    const { hooks, sent } = inputHost({ ...fixture, undone: 'done' })
+    const result = await hooks.onQuickText('desfaz')
+
+    assert.ok(result.handled && !result.ok)
+    assert.deepEqual(sent, [])
   }
 })
 

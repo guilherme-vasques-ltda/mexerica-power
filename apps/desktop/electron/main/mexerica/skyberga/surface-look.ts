@@ -10,6 +10,7 @@ import { isSurfaceIdentity } from './safety-gate.ts'
 import type { Surface, WindowAddress } from './safety-gate.ts'
 import { createSurfaceWatch } from './surface-watch.ts'
 import { createSurfaceProbe, isProbed } from './surface-probe.ts'
+import { surfaceNow } from './surface-now.ts'
 
 export type Sample = Surface & {
   windowFrame: Electron.Rectangle
@@ -71,6 +72,24 @@ export function readSurface(
     return sampleOf(value)
   } catch {
     return null
+  }
+}
+
+/** The same answer as `readSurface`, from a helper that is on already. */
+export function quickSurface(executable: string) {
+  const { ask, close } = surfaceNow(executable, ['--probe-surface', ...PAGES])
+
+  return {
+    read: (target?: WindowAddress): Sample | null => {
+      const sample = sampleOf((ask(target) ?? {}) as Sample)
+
+      if (!sample) return readSurface(executable, target, true)
+      // The tab is told apart by the helper of the steps, which has numbers of its own.
+      const { tab: _tab, stepTab: _stepTab, ...window } = sample
+
+      return window
+    },
+    close,
   }
 }
 

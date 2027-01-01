@@ -20,8 +20,10 @@ import {
 import { confirmChromeModel } from '@/mexerica/chrome-extension/model-lock'
 import { isChromeModelRefused } from '@/mexerica/chrome-extension/model-refusal'
 import { confirmReviewerExecution } from '@/mexerica/berga/reviewer-evidence'
+import { confirmRetryOutput } from '@/mexerica/berga/retry-evidence'
 import { assertActiveReviewer } from '@/mexerica/berga/reviewer-prompt'
 import { computerWaitDeliveryFor } from '@/mexerica/computer-wait/rules'
+import { assertPiOn } from '@/mexerica/engine/pi-switch'
 import { publicSearchUnavailable } from '@/mexerica/engine/public-search-policy'
 import { captureReplyOrigin } from '@/mexerica/engine/reply-origin'
 import { CUT_STOP_REASON, isClaudeCut } from '@/mexerica/cut-reply/cut'
@@ -178,6 +180,7 @@ async function promptTurn(
     (compactionTarget && currentAttachment?.openabSessionId !== compactionTarget.sessionId)
   )
     return { stopReason: 'cancelled', unsent: true }
+  if (!currentAttachment) await assertPiOn(args.teamId, args.endpoint.runtimeId)
   if (currentAttachment && !sameRuntimeUrl(currentAttachment.runtimeUrl, args.endpoint.url))
     throw new Error('Conversation runtime changed. Retry this message.')
   let fresh = reopened
@@ -235,6 +238,8 @@ async function promptTurn(
       'Reconnected to the agent; it is continuing after a background task. Send again once it finishes.',
     )
   }
+  // Background work it already had goes on above; nothing new starts.
+  await assertPiOn(args.teamId, args.endpoint.runtimeId)
   if (observed.schemaVersion !== 2)
     throw new Error(
       typeof observed.label === 'string' ? observed.label : 'Agent is not accepting messages',
@@ -324,7 +329,17 @@ async function promptTurn(
 
     if (activeTurn.cancelled) return { stopReason: 'cancelled', unsent: true }
     const target = credentialPushTarget(session)
-    const text = redactedPromptUpdates(args.onTextDelta, args.onAgentUpdate, target)
+    const text = redactedPromptUpdates(args.onTextDelta, args.onAgentUpdate, target, () => {
+      if (activeTurn.cancelled || args.signal.aborted) return
+      void confirmRetryOutput(
+        {
+          teamId: args.teamId,
+          userId: args.conversationOwnerUserId ?? args.userId,
+          sessionId: args.conversationId,
+        },
+        args.delegationInputId,
+      )
+    })
 
     if (args.renewRuntimeEnv)
       renewal = renewTurnCredentials({

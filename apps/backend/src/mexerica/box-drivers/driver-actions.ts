@@ -100,7 +100,24 @@ export async function updateDriverBox(
       )
 
       await ask({ snapshot: snapshotId })
-      if (row.deviceId) await deps.lifecycle.protect(row.userId, row.deviceId)
+      // The approval can wait while this device changes hands or gets replaced.
+      const owner = await deps.access(ctx, deviceId, 'owner')
+      const current = await deps.lifecycle.machines.findByDevice(owner.userId, deviceId)
+
+      if (
+        !current ||
+        current.endingAt ||
+        current._id !== row._id ||
+        current.teamId !== ctx.teamId ||
+        current.userId !== row.userId ||
+        current.provider !== provider ||
+        current.machineId !== machine.machineId ||
+        current.accountId !== machine.accountId ||
+        current.deviceId !== deviceId
+      )
+        throw new AppError(409, 'box_state', 'The computer changed. Check it before restoring.')
+      await ownSnapshot(driver, machine, snapshotId)
+      await deps.lifecycle.protect(current.userId, deviceId)
       await driver.restore?.(machine, snapshotId)
 
       return done

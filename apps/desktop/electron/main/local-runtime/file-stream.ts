@@ -5,6 +5,7 @@ import {
   RUNTIME_FILE_OUTPUT_MAX,
   RUNTIME_FILE_PROGRAM,
 } from '../../../../backend/src/lib/claude-code-preview/runtime-file-program.ts'
+import { historyReply } from '../../mexerica/checkpoints/history-channel.ts'
 import { moveFolderReply } from '../mexerica/conversation-move/folder.ts'
 import { unsentInAgentReply } from '../mexerica/conversation-move/unsent.ts'
 
@@ -13,7 +14,7 @@ import { LocalStream } from './local-stream.ts'
 import type { LocalRuntimeState } from './controller-types.ts'
 import type { ChildProcess } from 'node:child_process'
 
-/** A bounded, read-only operation on the existing authenticated device tunnel. */
+/** A bounded file operation on the existing authenticated device tunnel. */
 export class LocalFileStream extends LocalStream {
   private child?: ChildProcess
 
@@ -65,7 +66,7 @@ export class LocalFileStream extends LocalStream {
     const moving =
       request.action === 'unsentInAgent'
         ? unsentInAgentReply(this.workspace)
-        : moveFolderReply(request)
+        : (historyReply(request) ?? moveFolderReply(request))
 
     if (moving)
       return void moving.then((data) => {

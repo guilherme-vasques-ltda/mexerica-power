@@ -1,5 +1,9 @@
 # Projetos com repositórios do GitHub
 
+No Desktop, escolha **Mexerica Cloud** em **Destino** antes de enviar a primeira mensagem de um Trabalho. A opção aparece quando o servidor confirma a disponibilidade. O Trabalho continua no projeto e usa uma pasta própria no Mexerica Cloud. Os anexos escolhidos viajam com o pedido. Se o envio falhar, o rascunho e o destino escolhido ficam na caixa.
+
+Na lista de **Trabalhos**, consulte o saldo de horas da equipe e abra seus Trabalhos no Mexerica Cloud. **Pausar** coloca um computador ocioso em repouso. **Retomar** liga o computador e usa as horas da equipe após a confirmação. A consulta de estado é só leitura. O servidor vem com a criação de computadores no Mexerica Cloud desligada.
+
 Um projeto reúne os repositórios do GitHub de um sistema, cada um numa branch, junto com as instruções da equipe para trabalhar nele e a definição de quem pode vê-lo. Uma tarefa ou um Bot aberto dentro do projeto já sabe quais repositórios usar. O agente clona ou atualiza esses repositórios no computador em que roda e segue as instruções do projeto.
 
 Esta página trata do projeto da equipe, que fica no servidor. A [memória de projeto](memoria-de-projeto.md) é outra coisa: notas e decisões privadas, guardadas num computador. Os dois convivem. A unificação está planejada na MEP-501.
@@ -137,3 +141,19 @@ Por exemplo, o pedido fictício 482 começa a esperar às 9h. Você pausa e reto
 O histórico mostra quando o aviso chegou e, se foi usado, quando liberou a etapa. Um aviso antecipado pode ser guardado para a espera correspondente desde que ainda seja válido quando a etapa começa. Se faltar a identificação de uma tentativa, a etapa pausa para conferência. Use **Retomar** para iniciar outra espera. Para continuar por decisão sua, pause a etapa e selecione **Pular etapa**. **Cancelar execução** encerra a espera. Um aviso tardio ainda pode aparecer no histórico, mas a decisão permanece. Se houver outra etapa de aprovação humana, uma pessoa ainda precisa respondê-la.
 
 A entrega usa a autenticação do webhook assinado já configurado. O corpo da confirmação identifica o tipo `mexerica.workflow.confirmation.v1` e contém `deliveryId`, `event`, `request`, `runId`, `stageKey`, `attempt`, `round` e `expiresAt` em formato ISO com fuso UTC. Use o mesmo `deliveryId` ao reenviar. A primeira tentativa e a primeira rodada usam zero nesse contrato. Nenhuma parte do conteúdo bruto de um aviso aparece no histórico.
+
+## Experimentar duas soluções no computador
+
+Para comparar duas versões de uma página, escolha uma cópia isolada de um único repositório. Escreva o primeiro pedido, marque **Enviar dois pedidos em cópias separadas** e escreva o segundo. Por exemplo, peça uma página que comece pelo preço e outra que comece pelos benefícios. Use só texto, sem anexos ou plano prévio. Os dois pedidos usam o mesmo agente escolhido e podem ter custos separados.
+
+Se já salvou um comando de verificação que termina sozinho, selecione-o em **Executar antes de iniciar cada cópia**. Ele será executado em cada pasta. Escolha apenas comandos que conhece. Se a verificação falhar, confira o rascunho e as pastas antes de tentar outra vez. Nenhum pedido deve sair de uma dupla enquanto falta preparar uma das cópias.
+
+Abra as duas conversas na central de cópias. Compare o resultado e confira se o original mudou antes de incorporar uma versão. Se apenas o segundo pedido falhar ao abrir, confira a primeira conversa e repita só o segundo. Não há publicação automática.
+
+## Conferir antes de distribuir
+
+Na conversa particular com o Berga, peça “Mostre antes de enviar o que cada especialista vai receber”. Confira o destinatário, a ordem e o pedido no cartão. Para corrigir, recuse e explique o ajuste na conversa. Não aprove um pedido incompleto. A confirmação vale para distribuir o trabalho. Publicação, exclusão ou pagamento seguem sujeitos às próprias permissões.
+
+## Recuperar arquivos de outro computador
+
+Com os dois computadores conectados à sua conta, abra **Últimas alterações no outro computador** na conversa. Confira os arquivos da última resposta guardada naquele computador. Selecione os que devem voltar à versão anterior e confirme. Uma mudança de acesso, arquivo ou rodada pode exigir nova conferência. A recuperação usa as versões que o aplicativo guardou naquele computador. Ela pode alterar os arquivos no local original e não desfaz mensagens ou ações em outros serviços. Não restaure o disco inteiro para desfazer uma resposta.

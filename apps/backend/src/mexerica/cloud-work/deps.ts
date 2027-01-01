@@ -1,21 +1,19 @@
 // What starting, watching and stopping a cloud computer needs from the rest of the server.
-import { randomUUID } from 'node:crypto'
 import { setTimeout as sleep } from 'node:timers/promises'
 
 import { config } from '@/config'
-import { agentConversations, appendConversationMessages } from '@/lib/agent/db'
 import { BOX_INSTALL_COMMAND, downloadEnv } from '@/lib/agent/devices/box-instabox-client'
 import { hashDeviceSecret, issueDeviceJoinToken } from '@/lib/agent/devices/join-tokens'
 import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence'
 import { getAgentDevice, isActiveTeamMember } from '@/lib/agent/devices/store'
-import { systemSender } from '@/lib/agent/message-metadata'
-import { notifyNudge } from '@/lib/push/notify-entry'
 
 import { cloudMachineLifecycleDeps } from '../box-drivers/lifecycle'
 import { heldWork } from '../box-idle/work'
 import { offersMexericaAi } from '../pi-mexerica-ai'
-import { accountLanguage, fillTemplate, pushTemplate } from '../push-copy'
 
+import { tellEnding } from './ending-notice'
+
+import type { EndingTask } from './ending-notice'
 import type { CloudMachineLifecycleDeps } from '../box-drivers/lifecycle'
 import type { HostStart } from '../box-drivers/types'
 import type { SpanLimits } from './spans'
@@ -51,37 +49,6 @@ const JOIN_TOKEN_TTL_SEC = 30 * 60
 export const entitledHours = async (teamId: string): Promise<number> =>
   config.mexericaCloudWork.provider?.teamHours.get(teamId) ?? 0
 
-type EndingTask = { userId: string; teamId: string; sessionId: string; name: string }
-
-/** Kept in the Task's conversation, where it is found with the phone silenced or away; then pushed. */
-export async function tellEnding({ userId, teamId, sessionId, name }: EndingTask): Promise<void> {
-  const language = await accountLanguage(userId)
-  const title = pushTemplate(language, 'cloudComputerEndingTitle')
-  const body = fillTemplate(pushTemplate(language, 'cloudComputerEndingBody'), { name })
-  const conversation = await agentConversations().findOne(
-    { sessionId },
-    { projection: { userId: 1, teamId: 1 } },
-  )
-  const kept =
-    conversation?.teamId === teamId &&
-    (await appendConversationMessages({
-      sessionId,
-      userId: conversation.userId,
-      teamId,
-      messages: [
-        {
-          id: `cloud-ending-${randomUUID()}`,
-          role: 'user',
-          parts: [{ type: 'text', text: body }],
-          metadata: systemSender('nuphos', 'Nuphos'),
-        },
-      ],
-    }))
-
-  if (!kept) throw new Error('The notice could not be kept in the conversation')
-  notifyNudge([userId], { kind: 'routine', sessionId, teamId, title, body })
-}
-
 async function limits(teamId: string): Promise<SpanLimits | null> {
   const { enabled, provider } = config.mexericaCloudWork
 
@@ -96,12 +63,17 @@ async function limits(teamId: string): Promise<SpanLimits | null> {
   }
 }
 
-export const cloudWorkDeps = (): CloudWorkDeps => ({
-  lifecycle: cloudMachineLifecycleDeps(),
-  size: () => config.mexericaCloudWork.provider?.size ?? 'default',
+export const cloudWorkAvailabilityDeps = {
   limits,
   isMember: isActiveTeamMember,
   hasAi: offersMexericaAi,
+  now: () => new Date(),
+}
+
+export const cloudWorkDeps = (): CloudWorkDeps => ({
+  ...cloudWorkAvailabilityDeps,
+  lifecycle: cloudMachineLifecycleDeps(),
+  size: () => config.mexericaCloudWork.provider?.size ?? 'default',
   setup: () => ({ command: BOX_INSTALL_COMMAND, envs: downloadEnv() }),
   issueToken: async (userId, cloudMachineId) => {
     const { token } = await issueDeviceJoinToken(userId, {
@@ -129,5 +101,4 @@ export const cloudWorkDeps = (): CloudWorkDeps => ({
   },
   tellEnding,
   wait: (ms) => sleep(ms),
-  now: () => new Date(),
 })
