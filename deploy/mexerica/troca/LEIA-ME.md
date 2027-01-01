@@ -69,6 +69,9 @@ pausa. Ponha em `portas` uma porta por API e mais uma, a livre da troca: para 4 
 Caddyfile e o proxy já precisam conhecer todas elas.
 
 - `trocar` e `voltar` passam por todas, uma por vez, e só uma a mais fica no ar.
+- Os pedidos se revezam entre elas. Mandar cada um a quem tem menos conexões abertas encheria a API que
+  acabou de subir, porque as telas abertas ficam onde estavam.
+- Dê também um limite de memória ao proxy.
 - Se a memória não der para mais uma, o comando recusa antes de mexer em qualquer coisa.
 - Crie a API com `--memory`: as cópias repetem o comando dela, com o mesmo limite.
 

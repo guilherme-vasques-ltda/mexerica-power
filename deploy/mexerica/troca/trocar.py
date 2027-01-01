@@ -70,7 +70,7 @@ def caddyfile(cfg):
         return f"""http://:{publica} {{
   bind 127.0.0.1
   reverse_proxy {' '.join(f'127.0.0.1:{p}' for p in portas)} {{
-    lb_policy least_conn
+    lb_policy round_robin
     lb_try_duration 10s
     lb_try_interval 100ms
 {saude}    flush_interval -1
