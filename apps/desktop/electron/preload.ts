@@ -1,7 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { contextBridge, ipcRenderer } from 'electron'
 import { createSkybergaPreloadApi } from './preload-parts/skyberga'
-import { exposeSkybergaAppearance } from './mexerica/skyberga/appearance-preload.ts'
 
 import { COPY_TRANSFER_ARG, COPY_TRANSFER_CHANNEL } from '../shared/mexerica/copy-transfer.ts'
 import { clockPreloadApi } from './mexerica/clock-format-preload'
@@ -54,6 +53,7 @@ import { lockSubFrame } from './preload-parts/subframe-lock'
 import { mobileSimulatorApi } from './mexerica/mobile-simulator-preload.ts'
 
 import type { CopyTransferSource } from '../shared/mexerica/copy-transfer.ts'
+import type { IsolatedAppearance } from '../shared/mexerica/isolated-appearance.ts'
 
 const api = {
   metaPdf: metaPdfApi,
@@ -122,7 +122,21 @@ if (process.isMainFrame) {
 
     if (bridge) contextBridge.exposeInMainWorld('mexericaSkyberga', bridge)
   }
-  if (hud) exposeSkybergaAppearance()
+  if (hud) {
+    const language = process.argv.find((arg) => arg.startsWith('--mexerica-locale='))
+    const dark = process.argv.find((arg) => /^--mexerica-dark=[01]$/.test(arg))
+
+    if (language) localStorage.setItem('nuphos.locale', language.split('=')[1])
+    if (dark) {
+      const appearance: IsolatedAppearance = {
+        dark: dark.endsWith('1'),
+        subscribe: (onDark) =>
+          api.onNativeThemeUpdated(({ shouldUseDarkColors }) => onDark(shouldUseDarkColors)),
+      }
+
+      contextBridge.exposeInMainWorld('mexericaSkybergaAppearance', appearance)
+    }
+  }
 } else lockSubFrame()
 
 export type API = typeof api
