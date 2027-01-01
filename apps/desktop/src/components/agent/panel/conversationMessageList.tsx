@@ -10,8 +10,8 @@ import { BergaAssistantMessage } from '../../../mexerica/berga/BergaSpeech'
 import { BergaScreenContext } from '../../../mexerica/berga/screen/context'
 import { useBergaCorrection } from '../../../mexerica/berga/useBergaCorrection'
 import { BrowserLive } from '../../../mexerica/browser-live/BrowserLive'
-import { UndoGate } from '../../../mexerica/chat/checkpoints'
 import { ChatSlot } from '../../../mexerica/chat/ChatSlots'
+import { UndoGate } from '../../../mexerica/chat/checkpoints'
 import { InlineBackgroundWork } from '../../../mexerica/chat/InlineBackgroundWork'
 import { RewindNotice } from '../../../mexerica/chat/rewind/RewindNotice'
 import { RewindScope } from '../../../mexerica/chat/rewind/RewindScope'
@@ -367,7 +367,7 @@ export function ConversationMessageList(props: Parameters<typeof MessageList>[0]
           <RewindScope tab={props.tab} teamId={teamId}>
             <OpenQuestionsContext.Provider value={open?.length ? open : undefined}>
               <PersonalMemoryScope tab={props.tab} teamId={teamId}>
-                <UndoGate tab={props.tab} list={<MessageList {...props} />} />
+                <UndoGate teamId={teamId} tab={props.tab} list={<MessageList {...props} />} />
               </PersonalMemoryScope>
             </OpenQuestionsContext.Provider>
           </RewindScope>

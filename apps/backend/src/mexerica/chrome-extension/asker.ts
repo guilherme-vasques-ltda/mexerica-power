@@ -2,8 +2,8 @@
 // owner whoever wrote, so the turn alone does not say who asked: its messages do.
 import { ObjectId } from 'mongodb'
 
-import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { conversationParticipantIds } from '@/lib/agent/db/participants'
+import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { parseMessageMetadata } from '@/lib/agent/message-metadata'
 import { SCHEDULED_WORK_SENDER } from '@/lib/agent/message-system-sender'
 import { speaksInOf } from '@/lib/agent/pending-message-types'
@@ -98,7 +98,7 @@ async function askedInChat({ id, from, began }: AskChat, ownerId: string, sessio
   return asked
 }
 
-async function askIsOwners(ask: ChromeAsk, ownerId: string, sessionId: string) {
+export async function askIsOwners(ask: ChromeAsk, ownerId: string, sessionId: string) {
   if (ask.others) return false
   for (const chat of ask.chats ?? [])
     if (!(await askedInChat(chat, ownerId, sessionId))) return false

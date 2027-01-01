@@ -14,6 +14,7 @@ import { logError } from '@/lib/observability'
 import { protectBox } from '@/mexerica/vault-readers'
 
 import { settleEndedMachine } from '../box-accounts/settle'
+import { closeSpansOf } from '../cloud-work/spans'
 
 import { hostStartFor } from './host-start'
 import { revokeJoinToken } from './join-token-ref'
@@ -22,7 +23,7 @@ import { BOX_DRIVERS } from './registry'
 
 import type { CloudMachine, CloudMachineStore } from './machines'
 import type { BoxDriverRegistry } from './registry'
-import type { BoxDriver } from './types'
+import type { BoxDriver, CloudMachineRef } from './types'
 
 export type CloudMachineLifecycleDeps = {
   machines: CloudMachineStore
@@ -53,10 +54,22 @@ function requireDriver(deps: CloudMachineLifecycleDeps, machine: CloudMachine): 
   return driver
 }
 
-export const ref = (machine: CloudMachine) => ({
-  machineId: machine.machineId,
-  ...(machine.accountId ? { accountId: machine.accountId } : {}),
-})
+export function ref({ machineId, accountId }: CloudMachine): CloudMachineRef {
+  if (!machineId) throw new AppError(409, 'box_state', 'The computer is still being created')
+
+  return { machineId, ...(accountId ? { accountId } : {}) }
+}
+
+/** The machine to remove: an order whose answer never came back is looked for by its own id. */
+async function orderedMachine(
+  driver: BoxDriver,
+  machine: CloudMachine,
+): Promise<CloudMachineRef | null> {
+  if (machine.machineId) return ref(machine)
+  const found = (await driver.listOwn?.())?.find(({ requestId }) => requestId === machine._id)
+
+  return found ? ref({ ...machine, machineId: found.machineId }) : null
+}
 
 async function removeComputer(deps: CloudMachineLifecycleDeps, userId: string, deviceId: string) {
   await Promise.all([
@@ -83,7 +96,9 @@ export async function endCloudMachine(
   if (!machine) return
   if (machine.joinTokenRef) await deps.revokeJoinToken(machine.joinTokenRef)
   if (machine.deviceId) await deps.protect(machine.userId, machine.deviceId)
-  if (!(await driver.destroy(ref(machine))))
+  const left = await orderedMachine(driver, machine)
+
+  if (left && !(await driver.destroy(left)))
     throw new AppError(
       503,
       'box_unavailable',
@@ -189,7 +204,10 @@ export function cloudMachineLifecycleDeps(): CloudMachineLifecycleDeps {
     revokeJoinToken,
     forgetDeviceShares,
     deleteDevice: deleteAgentDevice,
-    settle: settleEndedMachine(),
+    settle: async (machine) => {
+      await settleEndedMachine()(machine)
+      await closeSpansOf(machine._id, new Date())
+    },
     hostEnv,
     log: logError,
   }

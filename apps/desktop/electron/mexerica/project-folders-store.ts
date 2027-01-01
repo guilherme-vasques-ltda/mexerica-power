@@ -34,7 +34,10 @@ let found: RepoFinds | undefined
 
 /** What the app may find a repository's folder by, in its own file. */
 export function finds() {
-  found ??= new RepoFinds(path.join(appData(), PROJECT_FINDS_FILE), vault)
+  found ??= new RepoFinds(path.join(appData(), PROJECT_FINDS_FILE), vault, {
+    left: () => picked().read().finds === true,
+    note: () => picked().noteFinds(),
+  })
 
   return found
 }

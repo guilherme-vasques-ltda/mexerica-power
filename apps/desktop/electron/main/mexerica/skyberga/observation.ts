@@ -1,3 +1,4 @@
+import type { Aim } from './aim.ts'
 import type {
   ActionEvidence,
   ActionIntent,
@@ -29,6 +30,10 @@ export type Observation = {
    */
   still?: (signal: AbortSignal, moved?: TabWatch['moved']) => boolean | Promise<boolean>
   lock?: ApprovalChallenge['lock'] | null
+  /** It may send, pay or delete where that is left to the person. */
+  leaves?: boolean
+  /** The button a click reaches, read on the window before any redaction. */
+  aim?: Aim | null
 }
 export type DriverResult =
   | 'verified'

@@ -18,6 +18,7 @@ import type { VolumeAction } from './volume.ts'
  * `quick_find_term_not_written`: find opened, but Quick never types or pastes the query.
  * `quick_not_repeated`: "again" with nothing sure to repeat.
  * `quick_point_first`: "click this" with nothing to click under the mouse.
+ * `quick_undo_…`: what came of putting back the text Skyberga had replaced.
  */
 export type QuickRunError =
   | QuickErrorCode
@@ -25,12 +26,25 @@ export type QuickRunError =
   | 'quick_find_term_not_written'
   | 'quick_not_repeated'
   | 'quick_point_first'
+  | 'quick_undo_none'
+  | 'quick_undo_changed'
+  | 'quick_undo_unsure'
+
+/** Said after a command that worked. */
+export type QuickDone = 'quick_undone'
+export type QuickNotice = QuickRunError | QuickDone
 
 export type QuickRunResult =
   | { handled: false }
-  | { handled: true; ok: true; intent: InstantIntent['kind']; preview?: string }
+  | {
+      handled: true
+      ok: true
+      intent: InstantIntent['kind']
+      preview?: string
+      notice?: QuickDone
+    }
   /** The words were found in the window and are being pointed at. */
-  | { handled: true; ok: true; intent: 'point'; preview?: undefined }
+  | { handled: true; ok: true; intent: 'point'; preview?: undefined; notice?: undefined }
   | {
       handled: true
       ok: false
@@ -94,7 +108,7 @@ export type QuickRunnerDeps = {
     surface: Surface
     grant: SkybergaGrant
     signal: AbortSignal
-  }) => Promise<{ ok: boolean; error?: QuickRunError }>
+  }) => Promise<{ ok: boolean; error?: QuickRunError; notice?: QuickDone }>
   findInPage: (args: {
     query?: string
     surface: Surface

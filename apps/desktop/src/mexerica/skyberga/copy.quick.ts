@@ -62,6 +62,14 @@ export const QUICK_PT_BR = {
   'Instant command not recognized locally.': 'Comando rápido não reconhecido localmente.',
   'Skyberga did not repeat that. Say or type the whole command.':
     'O Skyberga não repetiu isso. Diga ou escreva o comando inteiro.',
+  'I put the earlier text back. Clicks, sends and saved files stay as they are.':
+    'Devolvi o texto de antes. Cliques, envios e arquivos salvos continuam como estão.',
+  'I have no earlier text to put back here. I do not undo clicks, sends or saved files. If the app can, press ⌘Z.':
+    'Não tenho texto para devolver aqui. Clique, envio e arquivo salvo eu não desfaço. Se o app permitir, tecle ⌘Z.',
+  'That text is no longer as I left it, so I changed nothing. I do not undo clicks, sends or saved files.':
+    'Esse texto não está mais como eu deixei, então não mexi em nada. Clique, envio e arquivo salvo eu não desfaço.',
+  'I tried to put the earlier text back, but could not confirm it. Check the screen: it may be in another field.':
+    'Tentei devolver o texto de antes, mas não consegui confirmar. Confira a tela: ele pode estar em outro campo.',
   'This instant command is not available on this device. Try asking Skyberga normally.':
     'Este comando rápido não está disponível neste dispositivo. Tente pedir normalmente ao Skyberga.',
   'Switch to Act mode to run this instant command.':
@@ -171,6 +179,14 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Instant command not recognized locally.': 'Comando rápido no reconocido localmente.',
     'Skyberga did not repeat that. Say or type the whole command.':
       'Skyberga no lo repitió. Di o escribe el comando completo.',
+    'I put the earlier text back. Clicks, sends and saved files stay as they are.':
+      'Devolví el texto anterior. Los clics, los envíos y los archivos guardados siguen igual.',
+    'I have no earlier text to put back here. I do not undo clicks, sends or saved files. If the app can, press ⌘Z.':
+      'No tengo ningún texto anterior que devolver aquí. No deshago clics, envíos ni archivos guardados. Si la app lo permite, pulsa ⌘Z.',
+    'That text is no longer as I left it, so I changed nothing. I do not undo clicks, sends or saved files.':
+      'Ese texto ya no está como lo dejé, así que no cambié nada. No deshago clics, envíos ni archivos guardados.',
+    'I tried to put the earlier text back, but could not confirm it. Check the screen: it may be in another field.':
+      'Intenté devolver el texto anterior, pero no pude confirmarlo. Revisa la pantalla: puede estar en otro campo.',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       'Este comando rápido no está disponible en este dispositivo. Prueba a pedírselo normalmente a Skyberga.',
     'Switch to Act mode to run this instant command.':
@@ -275,6 +291,14 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Instant command not recognized locally.': 'Commande instantanée non reconnue localement.',
     'Skyberga did not repeat that. Say or type the whole command.':
       'Skyberga n’a pas répété cela. Dites ou écrivez la commande entière.',
+    'I put the earlier text back. Clicks, sends and saved files stay as they are.':
+      'J’ai remis le texte d’avant. Les clics, les envois et les fichiers enregistrés restent tels quels.',
+    'I have no earlier text to put back here. I do not undo clicks, sends or saved files. If the app can, press ⌘Z.':
+      'Je n’ai aucun texte à remettre ici. Je n’annule pas les clics, les envois ni les fichiers enregistrés. Si l’app le permet, appuyez sur ⌘Z.',
+    'That text is no longer as I left it, so I changed nothing. I do not undo clicks, sends or saved files.':
+      'Ce texte n’est plus tel que je l’ai laissé, je n’ai donc rien changé. Je n’annule pas les clics, les envois ni les fichiers enregistrés.',
+    'I tried to put the earlier text back, but could not confirm it. Check the screen: it may be in another field.':
+      'J’ai essayé de remettre le texte d’avant, sans pouvoir le confirmer. Vérifiez l’écran : il est peut-être dans un autre champ.',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       'Cette commande instantanée n’est pas disponible sur cet appareil. Demandez normalement à Skyberga.',
     'Switch to Act mode to run this instant command.':
@@ -378,6 +402,14 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Instant command not recognized locally.': 'Perintah instan tidak dikenali secara lokal.',
     'Skyberga did not repeat that. Say or type the whole command.':
       'Skyberga tidak mengulanginya. Ucapkan atau ketik perintah lengkapnya.',
+    'I put the earlier text back. Clicks, sends and saved files stay as they are.':
+      'Teks sebelumnya sudah saya kembalikan. Klik, kiriman, dan file yang tersimpan tetap seperti adanya.',
+    'I have no earlier text to put back here. I do not undo clicks, sends or saved files. If the app can, press ⌘Z.':
+      'Tidak ada teks sebelumnya yang bisa saya kembalikan di sini. Saya tidak membatalkan klik, kiriman, atau file yang tersimpan. Jika aplikasinya bisa, tekan ⌘Z.',
+    'That text is no longer as I left it, so I changed nothing. I do not undo clicks, sends or saved files.':
+      'Teks itu sudah tidak seperti saat saya tinggalkan, jadi saya tidak mengubah apa pun. Saya tidak membatalkan klik, kiriman, atau file yang tersimpan.',
+    'I tried to put the earlier text back, but could not confirm it. Check the screen: it may be in another field.':
+      'Saya mencoba mengembalikan teks sebelumnya, tetapi tidak bisa memastikannya. Periksa layar: teksnya mungkin ada di kolom lain.',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       'Perintah instan ini tidak tersedia di perangkat ini. Coba minta Skyberga seperti biasa.',
     'Switch to Act mode to run this instant command.':
@@ -482,6 +514,14 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Instant command not recognized locally.': 'ローカル即時コマンドとして認識されませんでした。',
     'Skyberga did not repeat that. Say or type the whole command.':
       'Skyberga は繰り返しませんでした。コマンド全体を話すか入力してください。',
+    'I put the earlier text back. Clicks, sends and saved files stay as they are.':
+      '前のテキストに戻しました。クリック、送信、保存したファイルは元に戻りません。',
+    'I have no earlier text to put back here. I do not undo clicks, sends or saved files. If the app can, press ⌘Z.':
+      'ここで戻せる前のテキストはありません。クリック、送信、保存したファイルは取り消せません。アプリが対応していれば、⌘Z を押してください。',
+    'That text is no longer as I left it, so I changed nothing. I do not undo clicks, sends or saved files.':
+      'テキストが私が書いたときから変わっているため、何も変更しませんでした。クリック、送信、保存したファイルは取り消せません。',
+    'I tried to put the earlier text back, but could not confirm it. Check the screen: it may be in another field.':
+      '前のテキストに戻そうとしましたが、確認できませんでした。画面を確認してください。別の入力欄に入っているかもしれません。',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       'この即時コマンドはこのデバイスでは利用できません。通常どおり Skyberga に依頼してください。',
     'Switch to Act mode to run this instant command.':
@@ -586,6 +626,14 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Instant command not recognized locally.': '로컬 즉시 명령으로 인식되지 않았습니다.',
     'Skyberga did not repeat that. Say or type the whole command.':
       'Skyberga가 반복하지 않았습니다. 명령 전체를 말하거나 입력하세요.',
+    'I put the earlier text back. Clicks, sends and saved files stay as they are.':
+      '이전 텍스트로 되돌렸습니다. 클릭, 전송, 저장된 파일은 그대로입니다.',
+    'I have no earlier text to put back here. I do not undo clicks, sends or saved files. If the app can, press ⌘Z.':
+      '여기에는 되돌릴 이전 텍스트가 없습니다. 클릭, 전송, 저장된 파일은 취소하지 않습니다. 앱에서 지원하면 ⌘Z를 누르세요.',
+    'That text is no longer as I left it, so I changed nothing. I do not undo clicks, sends or saved files.':
+      '텍스트가 제가 남겨 둔 상태와 달라서 아무것도 바꾸지 않았습니다. 클릭, 전송, 저장된 파일은 취소하지 않습니다.',
+    'I tried to put the earlier text back, but could not confirm it. Check the screen: it may be in another field.':
+      '이전 텍스트로 되돌리려 했지만 확인하지 못했습니다. 화면을 확인하세요. 다른 입력란에 들어갔을 수 있습니다.',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       '이 즉시 명령은 이 기기에서 사용할 수 없습니다. 평소처럼 Skyberga에게 요청하세요.',
     'Switch to Act mode to run this instant command.':
@@ -688,6 +736,14 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Instant command not recognized locally.': 'ไม่รู้จักคำสั่งทันทีนี้ในเครื่อง',
     'Skyberga did not repeat that. Say or type the whole command.':
       'Skyberga ไม่ได้ทำซ้ำ พูดหรือพิมพ์คำสั่งทั้งหมด',
+    'I put the earlier text back. Clicks, sends and saved files stay as they are.':
+      'คืนข้อความเดิมให้แล้ว การคลิก การส่ง และไฟล์ที่บันทึกแล้วยังคงเหมือนเดิม',
+    'I have no earlier text to put back here. I do not undo clicks, sends or saved files. If the app can, press ⌘Z.':
+      'ไม่มีข้อความเดิมให้คืนที่นี่ การคลิก การส่ง และไฟล์ที่บันทึกแล้วเลิกทำไม่ได้ หากแอปรองรับ ให้กด ⌘Z',
+    'That text is no longer as I left it, so I changed nothing. I do not undo clicks, sends or saved files.':
+      'ข้อความนี้ไม่เหมือนตอนที่เขียนไว้แล้ว จึงไม่ได้เปลี่ยนอะไร การคลิก การส่ง และไฟล์ที่บันทึกแล้วเลิกทำไม่ได้',
+    'I tried to put the earlier text back, but could not confirm it. Check the screen: it may be in another field.':
+      'พยายามคืนข้อความเดิมแล้ว แต่ยืนยันไม่ได้ โปรดดูที่หน้าจอ ข้อความอาจอยู่ในช่องอื่น',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       'คำสั่งทันทีนี้ไม่พร้อมใช้งานบนอุปกรณ์นี้ ลองสั่ง Skyberga ตามปกติ',
     'Switch to Act mode to run this instant command.': 'สลับไปที่โหมดลงมือทำเพื่อใช้คำสั่งทันทีนี้',
@@ -789,6 +845,14 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Instant command not recognized locally.': '本地未识别该即时指令。',
     'Skyberga did not repeat that. Say or type the whole command.':
       'Skyberga 没有重复该操作。请说出或输入完整的指令。',
+    'I put the earlier text back. Clicks, sends and saved files stay as they are.':
+      '已恢复之前的文字。点击、发送和已保存的文件保持不变。',
+    'I have no earlier text to put back here. I do not undo clicks, sends or saved files. If the app can, press ⌘Z.':
+      '这里没有可以恢复的文字。我不会撤销点击、发送或已保存的文件。如果应用支持，请按 ⌘Z。',
+    'That text is no longer as I left it, so I changed nothing. I do not undo clicks, sends or saved files.':
+      '这段文字已经和我写完时不一样了，所以我没有做任何更改。我不会撤销点击、发送或已保存的文件。',
+    'I tried to put the earlier text back, but could not confirm it. Check the screen: it may be in another field.':
+      '我尝试恢复之前的文字，但无法确认。请查看屏幕，它可能在另一个输入框中。',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       '此设备暂不支持该即时指令。请像平时一样向 Skyberga 提问。',
     'Switch to Act mode to run this instant command.': '请切换到执行模式后再运行该即时指令。',
@@ -886,6 +950,14 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Instant command not recognized locally.': '本機無法辨識該即時指令。',
     'Skyberga did not repeat that. Say or type the whole command.':
       'Skyberga 沒有重複該操作。請說出或輸入完整的指令。',
+    'I put the earlier text back. Clicks, sends and saved files stay as they are.':
+      '已恢復先前的文字。點按、傳送和已儲存的檔案維持不變。',
+    'I have no earlier text to put back here. I do not undo clicks, sends or saved files. If the app can, press ⌘Z.':
+      '這裡沒有可以恢復的文字。我不會復原點按、傳送或已儲存的檔案。如果 App 支援，請按 ⌘Z。',
+    'That text is no longer as I left it, so I changed nothing. I do not undo clicks, sends or saved files.':
+      '這段文字已經和我寫完時不同，所以我沒有做任何更動。我不會復原點按、傳送或已儲存的檔案。',
+    'I tried to put the earlier text back, but could not confirm it. Check the screen: it may be in another field.':
+      '我嘗試恢復先前的文字，但無法確認。請查看螢幕，它可能在另一個欄位中。',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       '此裝置尚未支援該即時指令，請像平常一樣向 Skyberga 提問。',
     'Switch to Act mode to run this instant command.': '請切換至執行模式後再執行該即時指令。',
@@ -984,6 +1056,14 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Instant command not recognized locally.': 'Comando rápido no reconocido localmente.',
     'Skyberga did not repeat that. Say or type the whole command.':
       'Skyberga no lo repitió. Decí o escribí el comando completo.',
+    'I put the earlier text back. Clicks, sends and saved files stay as they are.':
+      'Devolví el texto anterior. Los clics, los envíos y los archivos guardados quedan como están.',
+    'I have no earlier text to put back here. I do not undo clicks, sends or saved files. If the app can, press ⌘Z.':
+      'No tengo ningún texto anterior para devolver acá. No deshago clics, envíos ni archivos guardados. Si la app lo permite, apretá ⌘Z.',
+    'That text is no longer as I left it, so I changed nothing. I do not undo clicks, sends or saved files.':
+      'Ese texto ya no está como lo dejé, así que no cambié nada. No deshago clics, envíos ni archivos guardados.',
+    'I tried to put the earlier text back, but could not confirm it. Check the screen: it may be in another field.':
+      'Intenté devolver el texto anterior, pero no pude confirmarlo. Revisá la pantalla: puede estar en otro campo.',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       'Este comando rápido no está disponible en este dispositivo. Probá pedírselo normalmente a Skyberga.',
     'Switch to Act mode to run this instant command.':
@@ -1088,6 +1168,14 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Instant command not recognized locally.': 'Comando instantâneo não reconhecido localmente.',
     'Skyberga did not repeat that. Say or type the whole command.':
       'O Skyberga não repetiu isso. Diga ou escreva o comando completo.',
+    'I put the earlier text back. Clicks, sends and saved files stay as they are.':
+      'Repus o texto anterior. Os cliques, os envios e os ficheiros guardados ficam como estão.',
+    'I have no earlier text to put back here. I do not undo clicks, sends or saved files. If the app can, press ⌘Z.':
+      'Não tenho texto para repor aqui. Não anulo cliques, envios nem ficheiros guardados. Se a app o permitir, prima ⌘Z.',
+    'That text is no longer as I left it, so I changed nothing. I do not undo clicks, sends or saved files.':
+      'Esse texto já não está como o deixei, por isso não alterei nada. Não anulo cliques, envios nem ficheiros guardados.',
+    'I tried to put the earlier text back, but could not confirm it. Check the screen: it may be in another field.':
+      'Tentei repor o texto anterior, mas não consegui confirmar. Verifique o ecrã: pode estar noutro campo.',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       'Este comando instantâneo não está disponível neste dispositivo. Tente pedir normalmente ao Skyberga.',
     'Switch to Act mode to run this instant command.':
@@ -1191,6 +1279,14 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Instant command not recognized locally.': 'तुरंत कमांड स्थानीय रूप से नहीं पहचाना गया।',
     'Skyberga did not repeat that. Say or type the whole command.':
       'Skyberga ने इसे दोहराया नहीं। पूरा कमांड बोलें या लिखें।',
+    'I put the earlier text back. Clicks, sends and saved files stay as they are.':
+      'मैंने पहले वाला टेक्स्ट वापस रख दिया। क्लिक, भेजी गई चीज़ें और सेव की गई फ़ाइलें वैसी ही रहेंगी।',
+    'I have no earlier text to put back here. I do not undo clicks, sends or saved files. If the app can, press ⌘Z.':
+      'यहाँ वापस रखने के लिए पहले का कोई टेक्स्ट नहीं है। मैं क्लिक, भेजी गई चीज़ें या सेव की गई फ़ाइलें वापस नहीं करता। अगर ऐप में सुविधा हो, तो ⌘Z दबाएँ।',
+    'That text is no longer as I left it, so I changed nothing. I do not undo clicks, sends or saved files.':
+      'वह टेक्स्ट अब वैसा नहीं है जैसा मैंने छोड़ा था, इसलिए मैंने कुछ नहीं बदला। मैं क्लिक, भेजी गई चीज़ें या सेव की गई फ़ाइलें वापस नहीं करता।',
+    'I tried to put the earlier text back, but could not confirm it. Check the screen: it may be in another field.':
+      'मैंने पहले वाला टेक्स्ट वापस रखने की कोशिश की, लेकिन पुष्टि नहीं हो सकी। स्क्रीन देख लें: वह किसी दूसरे फ़ील्ड में हो सकता है।',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       'यह तुरंत कमांड इस डिवाइस पर उपलब्ध नहीं है। सामान्य रूप से Skyberga से पूछें।',
     'Switch to Act mode to run this instant command.':
@@ -1295,6 +1391,14 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Instant command not recognized locally.': 'Comando istantaneo non riconosciuto localmente.',
     'Skyberga did not repeat that. Say or type the whole command.':
       'Skyberga non lo ha ripetuto. Di’ o scrivi il comando completo.',
+    'I put the earlier text back. Clicks, sends and saved files stay as they are.':
+      'Ho rimesso il testo di prima. Clic, invii e file salvati restano come sono.',
+    'I have no earlier text to put back here. I do not undo clicks, sends or saved files. If the app can, press ⌘Z.':
+      'Qui non ho un testo da rimettere. Non annullo clic, invii o file salvati. Se l’app lo consente, premi ⌘Z.',
+    'That text is no longer as I left it, so I changed nothing. I do not undo clicks, sends or saved files.':
+      'Quel testo non è più come l’ho lasciato, quindi non ho cambiato nulla. Non annullo clic, invii o file salvati.',
+    'I tried to put the earlier text back, but could not confirm it. Check the screen: it may be in another field.':
+      'Ho provato a rimettere il testo di prima, ma non ho potuto confermarlo. Controlla lo schermo: potrebbe essere in un altro campo.',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       'Questo comando istantaneo non è disponibile su questo dispositivo. Prova a chiederlo normalmente a Skyberga.',
     'Switch to Act mode to run this instant command.':
@@ -1398,6 +1502,14 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Instant command not recognized locally.': 'তাৎক্ষণিক কমান্ড লোকালি চেনা যায়নি।',
     'Skyberga did not repeat that. Say or type the whole command.':
       'Skyberga এটি আবার করেনি। পুরো কমান্ডটি বলুন বা লিখুন।',
+    'I put the earlier text back. Clicks, sends and saved files stay as they are.':
+      'আগের লেখাটি ফিরিয়ে দিয়েছি। ক্লিক, পাঠানো জিনিস ও সেভ করা ফাইল যেমন ছিল তেমনই থাকবে।',
+    'I have no earlier text to put back here. I do not undo clicks, sends or saved files. If the app can, press ⌘Z.':
+      'এখানে ফিরিয়ে দেওয়ার মতো আগের কোনো লেখা নেই। ক্লিক, পাঠানো জিনিস বা সেভ করা ফাইল আমি ফেরাই না। অ্যাপে সুযোগ থাকলে ⌘Z চাপুন।',
+    'That text is no longer as I left it, so I changed nothing. I do not undo clicks, sends or saved files.':
+      'লেখাটি আর আমার রেখে যাওয়া অবস্থায় নেই, তাই কিছু বদলাইনি। ক্লিক, পাঠানো জিনিস বা সেভ করা ফাইল আমি ফেরাই না।',
+    'I tried to put the earlier text back, but could not confirm it. Check the screen: it may be in another field.':
+      'আগের লেখাটি ফেরানোর চেষ্টা করেছি, কিন্তু নিশ্চিত হতে পারিনি। স্ক্রিন দেখে নিন: লেখাটি অন্য ঘরে থাকতে পারে।',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       'এই তাৎক্ষণিক কমান্ডটি এই ডিভাইসে নেই। স্বাভাবিকভাবে Skyberga-কে বলুন।',
     'Switch to Act mode to run this instant command.':
@@ -1502,6 +1614,14 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Instant command not recognized locally.': 'Быстрая команда не распознана локально.',
     'Skyberga did not repeat that. Say or type the whole command.':
       'Skyberga не повторил это. Скажите или введите команду целиком.',
+    'I put the earlier text back. Clicks, sends and saved files stay as they are.':
+      'Прежний текст возвращён. Нажатия, отправленное и сохранённые файлы остаются как есть.',
+    'I have no earlier text to put back here. I do not undo clicks, sends or saved files. If the app can, press ⌘Z.':
+      'Здесь нет прежнего текста, который можно вернуть. Нажатия, отправку и сохранённые файлы отменить нельзя. Если приложение позволяет, нажмите ⌘Z.',
+    'That text is no longer as I left it, so I changed nothing. I do not undo clicks, sends or saved files.':
+      'Этот текст уже изменился, поэтому ничего не тронуто. Нажатия, отправку и сохранённые файлы отменить нельзя.',
+    'I tried to put the earlier text back, but could not confirm it. Check the screen: it may be in another field.':
+      'Не удалось подтвердить, что прежний текст вернулся. Проверьте экран: он может быть в другом поле.',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       'Эта быстрая команда недоступна на этом устройстве. Попробуйте попросить Skyberga как обычно.',
     'Switch to Act mode to run this instant command.':
@@ -1605,6 +1725,14 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Instant command not recognized locally.': 'فوری کمانڈ مقامی طور پر نہیں پہچانی گئی۔',
     'Skyberga did not repeat that. Say or type the whole command.':
       'Skyberga نے اسے نہیں دہرایا۔ پوری کمانڈ بولیں یا لکھیں۔',
+    'I put the earlier text back. Clicks, sends and saved files stay as they are.':
+      'میں نے پہلے والا متن واپس رکھ دیا۔ کلک، بھیجی گئی چیزیں اور محفوظ فائلیں ویسی ہی رہیں گی۔',
+    'I have no earlier text to put back here. I do not undo clicks, sends or saved files. If the app can, press ⌘Z.':
+      'یہاں واپس رکھنے کے لیے پہلے کا کوئی متن نہیں ہے۔ میں کلک، بھیجی گئی چیزیں یا محفوظ فائلیں واپس نہیں کرتا۔ اگر ایپ میں سہولت ہو تو ⌘Z دبائیں۔',
+    'That text is no longer as I left it, so I changed nothing. I do not undo clicks, sends or saved files.':
+      'وہ متن اب ویسا نہیں ہے جیسا میں نے چھوڑا تھا، اس لیے میں نے کچھ نہیں بدلا۔ میں کلک، بھیجی گئی چیزیں یا محفوظ فائلیں واپس نہیں کرتا۔',
+    'I tried to put the earlier text back, but could not confirm it. Check the screen: it may be in another field.':
+      'میں نے پہلے والا متن واپس رکھنے کی کوشش کی، لیکن تصدیق نہیں ہو سکی۔ اسکرین دیکھ لیں: وہ کسی دوسرے خانے میں ہو سکتا ہے۔',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       'یہ فوری کمانڈ اس ڈیوائس پر دستیاب نہیں ہے۔ عام طریقے سے Skyberga سے کہیں۔',
     'Switch to Act mode to run this instant command.':
@@ -1707,6 +1835,14 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Instant command not recognized locally.': 'Jerure pya’e ndojejuhúi ko’ápe.',
     'Skyberga did not repeat that. Say or type the whole command.':
       'Skyberga ndojapói jey upéva. Ere térã ehai pe jerure tuichakue.',
+    'I put the earlier text back. Clicks, sends and saved files stay as they are.':
+      'Amoĩ jey pe jehaipyre mboyvegua. Umi clic, mba’e oñemondóva ha marandurenda oñeñongatúva opyta oĩháicha.',
+    'I have no earlier text to put back here. I do not undo clicks, sends or saved files. If the app can, press ⌘Z.':
+      'Ndarekói ko’ápe jehaipyre amoĩ jey hag̃ua. Nambojevýi clic, mba’e oñemondóva ni marandurenda oñeñongatúva. Pe app oheja ramo, ejopy ⌘Z.',
+    'That text is no longer as I left it, so I changed nothing. I do not undo clicks, sends or saved files.':
+      'Pe jehaipyre noĩvéima ahejahaguéicha, upévare namoambuéi mba’eve. Nambojevýi clic, mba’e oñemondóva ni marandurenda oñeñongatúva.',
+    'I tried to put the earlier text back, but could not confirm it. Check the screen: it may be in another field.':
+      'Añeha’ã amoĩ jey pe jehaipyre mboyvegua, ha katu ndaikatúi amoañete. Ehecha pe pantalla: ikatu oĩ ambue tendápe.',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       'Ko jerure pya’e ndaipóri ko tembiporúpe. Ejerure jepiguáicha Skyberga-pe.',
     'Switch to Act mode to run this instant command.':
@@ -1811,6 +1947,14 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Instant command not recognized locally.': 'Sofortbefehl lokal nicht erkannt.',
     'Skyberga did not repeat that. Say or type the whole command.':
       'Skyberga hat das nicht wiederholt. Sag oder schreib den ganzen Befehl.',
+    'I put the earlier text back. Clicks, sends and saved files stay as they are.':
+      'Der vorherige Text ist wieder da. Klicks, Gesendetes und gespeicherte Dateien bleiben, wie sie sind.',
+    'I have no earlier text to put back here. I do not undo clicks, sends or saved files. If the app can, press ⌘Z.':
+      'Hier gibt es keinen vorherigen Text zum Zurückholen. Klicks, Gesendetes und gespeicherte Dateien mache ich nicht rückgängig. Wenn die App es kann, drück ⌘Z.',
+    'That text is no longer as I left it, so I changed nothing. I do not undo clicks, sends or saved files.':
+      'Der Text ist nicht mehr so, wie ich ihn hinterlassen habe, deshalb habe ich nichts geändert. Klicks, Gesendetes und gespeicherte Dateien mache ich nicht rückgängig.',
+    'I tried to put the earlier text back, but could not confirm it. Check the screen: it may be in another field.':
+      'Ich wollte den vorherigen Text zurückholen, konnte es aber nicht bestätigen. Sieh auf dem Bildschirm nach: Er kann in einem anderen Feld stehen.',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       'Dieser Sofortbefehl ist auf diesem Gerät nicht verfügbar. Frag Skyberga einfach normal.',
     'Switch to Act mode to run this instant command.':
@@ -1915,6 +2059,14 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Instant command not recognized locally.': 'Szybkie polecenie nie zostało rozpoznane lokalnie.',
     'Skyberga did not repeat that. Say or type the whole command.':
       'Skyberga tego nie powtórzył. Powiedz lub wpisz całe polecenie.',
+    'I put the earlier text back. Clicks, sends and saved files stay as they are.':
+      'Poprzedni tekst wrócił na miejsce. Kliknięcia, wysłane rzeczy i zapisane pliki pozostają bez zmian.',
+    'I have no earlier text to put back here. I do not undo clicks, sends or saved files. If the app can, press ⌘Z.':
+      'Nie mam tu poprzedniego tekstu do przywrócenia. Nie cofam kliknięć, wysyłania ani zapisanych plików. Jeśli aplikacja na to pozwala, naciśnij ⌘Z.',
+    'That text is no longer as I left it, so I changed nothing. I do not undo clicks, sends or saved files.':
+      'Ten tekst wygląda już inaczej, więc nic nie zostało zmienione. Nie cofam kliknięć, wysyłania ani zapisanych plików.',
+    'I tried to put the earlier text back, but could not confirm it. Check the screen: it may be in another field.':
+      'Nie udało się potwierdzić, że poprzedni tekst wrócił. Sprawdź ekran: może być w innym polu.',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       'To szybkie polecenie jest niedostępne na tym urządzeniu. Poproś Skyberga normalnie.',
     'Switch to Act mode to run this instant command.':
@@ -2018,6 +2170,14 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Instant command not recognized locally.': 'Швидку команду не розпізнано локально.',
     'Skyberga did not repeat that. Say or type the whole command.':
       'Skyberga не повторив це. Скажіть або введіть команду повністю.',
+    'I put the earlier text back. Clicks, sends and saved files stay as they are.':
+      'Попередній текст повернуто. Натискання, надіслане та збережені файли залишаються як є.',
+    'I have no earlier text to put back here. I do not undo clicks, sends or saved files. If the app can, press ⌘Z.':
+      'Тут немає попереднього тексту, який можна повернути. Натискання, надсилання та збережені файли скасувати не можна. Якщо програма дозволяє, натисніть ⌘Z.',
+    'That text is no longer as I left it, so I changed nothing. I do not undo clicks, sends or saved files.':
+      'Цей текст уже змінився, тому нічого не змінено. Натискання, надсилання та збережені файли скасувати не можна.',
+    'I tried to put the earlier text back, but could not confirm it. Check the screen: it may be in another field.':
+      'Не вдалося підтвердити, що попередній текст повернувся. Перевірте екран: він може бути в іншому полі.',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       'Ця швидка команда недоступна на цьому пристрої. Попросіть Skyberga звичайним способом.',
     'Switch to Act mode to run this instant command.':

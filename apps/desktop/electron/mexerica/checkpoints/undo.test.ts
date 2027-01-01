@@ -13,6 +13,7 @@ import { test } from 'node:test'
 
 import { begin, end, erase } from './engine.ts'
 import { LIMITS } from './limits.ts'
+import { remoteHistory } from './remote.ts'
 import { markRestored, readRecord, undoTurn } from './restore.ts'
 import { realBox, round } from './test-helpers.ts'
 import { checkpointUndo } from './undo.ts'
@@ -432,3 +433,65 @@ for (const order of [
     assert.equal(readFileSync(path.join(box.root, 'b/item.txt'), 'utf8'), 'untouched')
   })
 }
+
+test('remote undo binds one preview to this owner, team, machine, round and selection', async (t) => {
+  const box = await realBox()
+
+  t.after(box.done)
+  box.write('a.txt', 'v1')
+  await round(box, () => box.write('a.txt', 'v2'))
+  const { undo } = setup(box)
+  let epoch = 1
+  let time = 0
+  const run = remoteHistory(
+    undo,
+    () => ({ userId: 'owner', epoch }),
+    () => time,
+  )
+  const query = {
+    userId: 'owner',
+    teamId: 't',
+    sessionId: 'c1',
+    runtimeId: 'r',
+    action: 'historyPreview',
+  }
+  const preview = async () => {
+    const result = await run(query)
+
+    assert.ok(result && 'ticket' in result)
+
+    return { ...query, action: 'historyRestore', ticket: result.ticket, rels: ['a.txt'] }
+  }
+
+  assert.equal(await run({ ...query, userId: 'guest' }), null)
+  assert.deepEqual(await run({ ...query, teamId: 'another' }), {
+    turns: [],
+    restorable: [],
+    skipped: [],
+  })
+  const first = await preview()
+
+  assert.equal(await run({ ...first, runtimeId: 'different' }), null)
+  assert.equal(await run({ ...first, rels: ['other.txt'] }), null)
+  assert.equal(await run(first), null)
+  const second = await preview()
+
+  epoch++
+  assert.equal(await run(second), null)
+  const old = await preview()
+
+  time = 130000
+  assert.equal(await run(old), null)
+  const changed = await preview()
+
+  box.write('a.txt', 'manual')
+  assert.equal(await run(changed), null)
+  assert.equal(readFileSync(path.join(box.root, 'a.txt'), 'utf8'), 'manual')
+  box.write('a.txt', 'v2')
+  const final = await preview()
+  const result = await run(final)
+
+  assert.ok(result && 'ok' in result && result.ok)
+  assert.equal(readFileSync(path.join(box.root, 'a.txt'), 'utf8'), 'v1')
+  assert.equal(await run(final), null)
+})

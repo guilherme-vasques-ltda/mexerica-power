@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint max-lines: ["error", 319] -- One driver, with every way it reads and acts. */
 import { fileMark } from './save-sheet.ts'
 import { screen } from 'electron'
 import { CuaHost } from '../../local-runtime/cua-host.ts'
@@ -9,6 +10,7 @@ import { sameSurface } from './surface-policy.ts'
 import { sameTab, tabOf } from './step-tab.ts'
 import type { InputTarget } from './step-tab.ts'
 import type { DraftCheck } from './step-draft.ts'
+import type { MessageFrom } from './execution-adapter.ts'
 import {
   createDriverWindowObserver,
   createDriverPointPinLocator,
@@ -19,6 +21,7 @@ import {
   focusReader,
   lookAtSurface,
   probeSurface,
+  quickSurface,
   readSurface,
   sharedLook,
   stepWindow,
@@ -28,6 +31,7 @@ import type { Sample } from './surface-look.ts'
 import { createBrowserHost } from './browser-host.ts'
 import {
   checkNativeDraft,
+  readNativeMessage,
   readsFields,
   prepareNativeExecution,
   spareExecutor,
@@ -36,7 +40,8 @@ import {
 import type { DriverResult } from './session-controller.ts'
 import type { PointWindow } from './point-reply.ts'
 import { ordinaryOrigin } from './browser-page.ts'
-import type { WindowInput } from './live-keys.ts'
+import { overSelected } from './live-keys.ts'
+import type { PutBackInput, WindowInput } from './live-keys.ts'
 import type { createActionRunner } from './action-runner.ts'
 import { toElectron } from './windows-places.ts'
 import { namedAsMac } from './windows-ax.ts'
@@ -55,7 +60,8 @@ export function desktopDriver(
   const watch = watchSurface(executable)
   const probe = probeSurface(executable)
 
-  const surface = sharedLook(executable)
+  const quick = process.platform === 'darwin' ? quickSurface(executable) : null
+  const surface = sharedLook(executable, quick?.read)
 
   const focus = focusReader(executable)
   const read: Parameters<typeof createDriverWindowObserver>[0] = async (tool, args, signal) => {
@@ -111,6 +117,11 @@ export function desktopDriver(
       signal.aborted ||
       !current(intent.grant) ||
       !controlIdentity ||
+      (intent.action === 'type_text' &&
+        intent.args.replace &&
+        (process.platform !== 'win32' ||
+          intent.grant.mode !== 'act' ||
+          !Object.values(controlIdentity).some(Boolean))) ||
       // A search box may have no name at all. The executor checks that it still has none.
       (intent.action !== 'type_text' && !Object.values(controlIdentity).some(Boolean))
     )
@@ -173,13 +184,17 @@ export function desktopDriver(
     return prepareWindowRequest({ action: 'paste', text }, target, signal)
   }
 
+  const preparePutBack = (input: PutBackInput, target: PointWindow, signal: AbortSignal) =>
+    prepareWindowRequest(overSelected(input), target, signal)
+
   function prepareQuickInput(input: WindowInput, target: InputTarget, signal: AbortSignal) {
     return prepareWindowRequest(input, target, signal)
   }
 
   /** One executor request for the exact front window the caller admitted. Pasting is for Act only. */
   async function prepareWindowRequest(
-    input: WindowInput | { action: 'paste'; text: string },
+    input: (WindowInput | { action: 'paste'; text: string }) &
+      Partial<Pick<PutBackInput, 'chosen'>>,
     target: InputTarget,
     signal: AbortSignal,
   ) {
@@ -190,7 +205,7 @@ export function desktopDriver(
       signal.aborted ||
       !active ||
       active.mode === 'show' ||
-      (input.action === 'paste' && active.mode !== 'act') ||
+      ((input.action === 'paste' || input.chosen) && active.mode !== 'act') ||
       !current(active) ||
       !sample ||
       sample.appPid !== target.appPid ||
@@ -226,25 +241,37 @@ export function desktopDriver(
   })
   const { browser, refresh: refreshBrowser } = isolated
 
+  /** This window, for a helper to read a field of: the one in front or, in the background, its own. */
+  async function inPlace(target: SurfaceIdentity, signal: AbortSignal, act: boolean) {
+    const active = grant()
+
+    if (!active || (act && active.mode !== 'act') || !current(active) || signal.aborted) return null
+    const sample = await probe.read(signal, active.mode === 'background' ? target : undefined)
+
+    return sample && sameSurface(sample, target) && current(active)
+      ? {
+          at: { pid: sample.appPid, startTime: sample.startTime, windowId: sample.windowId },
+          behind: !sample.focused,
+        }
+      : null
+  }
+
   const checkDraft = async (
     target: SurfaceIdentity,
     draft: DraftCheck,
     keys: string | undefined,
     signal: AbortSignal,
   ) => {
-    const active = grant()
+    const there = await inPlace(target, signal, true)
 
-    if (!active || active.mode !== 'act' || !current(active) || signal.aborted) return false
-    const sample = await probe.read(signal)
+    return !!there && checkNativeDraft(executorPath, there.at, draft, keys, signal)
+  }
+  /** Only on the Mac: the other helpers do not know how. */
+  const readMessage = async (target: SurfaceIdentity, from: MessageFrom, signal: AbortSignal) => {
+    const there = process.platform === 'darwin' ? await inPlace(target, signal, false) : null
 
-    if (!sample || !sameSurface(sample, target) || !current(active)) return false
-
-    return checkNativeDraft(
-      executorPath,
-      { pid: sample.appPid, startTime: sample.startTime, windowId: sample.windowId },
-      draft,
-      keys,
-      signal,
+    return (
+      there && readNativeMessage(executorPath, { ...there.at, behind: there.behind }, from, signal)
     )
   }
 
@@ -258,12 +285,13 @@ export function desktopDriver(
     glance: () => watch.read(),
     focus,
     written: fileMark(executorPath),
-    reading: { checkDraft, readsBack: readsFields(executorPath) },
+    reading: { checkDraft, readMessage, readsBack: readsFields(executorPath) },
     snapshot,
     locate,
     metadata,
     prepare,
     preparePaste,
+    preparePutBack,
     prepareQuickInput,
     browser,
     prepareBrowserAction: isolated.prepare,
@@ -284,6 +312,7 @@ export function desktopDriver(
       host = undefined
       spareExecutor.drop()
       probe.close()
+      quick?.close()
       await Promise.allSettled([old?.close(), browser.interrupt()])
     },
   }

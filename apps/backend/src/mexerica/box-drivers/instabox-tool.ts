@@ -68,13 +68,30 @@ export async function updateInstaboxBox(
         await deleteMachineSnapshot(conn, sandboxId, snapshotId)
 
         return done
-      case 'restore':
+      case 'restore': {
         await requireOwnSnapshot(conn, sandboxId, snapshotId)
         await ask({ snapshot: snapshotId })
-        await deps.lifecycle.protect(device.userId, deviceId)
-        await restoreMachine(conn, sandboxId, snapshotId)
+        const current = await originBox('owner')
+        const target = current.box
+
+        if (
+          !target ||
+          current.userId !== device.userId ||
+          current.deviceId !== deviceId ||
+          target.provider !== box.provider ||
+          target.sandboxId !== sandboxId ||
+          target.teamId !== box.teamId ||
+          target.accountId !== box.accountId
+        )
+          throw new AppError(409, 'box_state', 'The computer changed. Check it before restoring.')
+        const fresh = await deps.instaboxConnection(target)
+
+        await requireOwnSnapshot(fresh, sandboxId, snapshotId)
+        await deps.lifecycle.protect(current.userId, deviceId)
+        await restoreMachine(fresh, sandboxId, snapshotId)
 
         return done
+      }
       case 'resize': {
         const size = await deps.instaboxSize(vcpus, box)
 

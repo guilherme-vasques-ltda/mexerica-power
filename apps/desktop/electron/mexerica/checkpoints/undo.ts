@@ -227,6 +227,11 @@ export function checkpointUndo(deps: UndoDeps) {
   }
 
   return {
+    latestForTeam: async (sessionId: string, teamId: string) => {
+      const latest = (await rounds(sessionId)).at(-1)?.record
+
+      return latest?.teamId === teamId ? latest.id : undefined
+    },
     list: async (sessionId: string) => (await rounds(sessionId)).map(summary),
     preview,
     restore,

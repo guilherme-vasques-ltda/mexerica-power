@@ -21,7 +21,12 @@ type OfferContext = {
 
 export type CustomerReadSettings = {
   salesEnabled: () => boolean
-  offerContext: (teamId: string, selection?: PlanSelection) => Promise<OfferContext | null>
+  /** `country` is where the request came from, when the deployment can tell. */
+  offerContext: (
+    teamId: string,
+    selection?: PlanSelection,
+    country?: string,
+  ) => Promise<OfferContext | null>
   salePorts?: SalePorts
   graceMs: number
   /** Whether this computer is connected to the server now. Defaults to the live connections. */
