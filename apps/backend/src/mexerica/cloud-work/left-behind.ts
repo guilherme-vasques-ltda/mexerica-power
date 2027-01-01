@@ -39,8 +39,9 @@ async function check(row: CloudMachine, workId: string, deps: CloudWorkDeps): Pr
   else if (!tasks.every(finished)) {
     if (row.expiresAt) await machines.clearExpiresAt(row._id)
   } else if (!row.expiresAt) {
-    await machines.setExpiresAt(row._id, new Date(deps.now().getTime() + TOLD_BEFORE_MS))
+    // Told first: a server that stops in between tells them again, never ends it unsaid.
     await deps.tellEnding({ userId, teamId, sessionId: last.sessionId, name: last.title })
+    await machines.setExpiresAt(row._id, new Date(deps.now().getTime() + TOLD_BEFORE_MS))
   }
 }
 

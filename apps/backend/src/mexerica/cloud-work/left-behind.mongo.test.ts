@@ -109,6 +109,18 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a cloud computer left by a delet
     expect(await cloudMachines().countDocuments()).toBe(0)
   })
 
+  test('it is never given a day to go before its person was told', async () => {
+    await deleteBot()
+    for (const task of tasks) await archive(task)
+    bench.deps.tellEnding = async () => {
+      throw new Error('down')
+    }
+    await sweep()
+    bench.pass(48 * HOUR)
+    await sweep()
+    expect(bench.api.sandboxes.size).toBe(1)
+  })
+
   test('a Task brought back in that day keeps it', async () => {
     await deleteBot()
     for (const task of tasks) await archive(task)
