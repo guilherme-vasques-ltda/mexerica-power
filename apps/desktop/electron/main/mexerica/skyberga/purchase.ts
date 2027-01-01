@@ -72,10 +72,7 @@ export function createPurchase(
     const answered =
       aimKey(aim) === (agreed?.aim ?? null) &&
       (agreed?.kind === 'pay' ||
-        (agreed?.kind === 'send' &&
-          wanted(asked.text) &&
-          !paysNow(name, false) &&
-          !books(name)))
+        (agreed?.kind === 'send' && wanted(asked.text) && !paysNow(name, false) && !books(name)))
 
     if (agreed && agreed.aim !== null && agreed.aim !== aimKey(aim)) return 'changed'
     if (!answered) {

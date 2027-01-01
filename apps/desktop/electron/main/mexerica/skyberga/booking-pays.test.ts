@@ -60,7 +60,12 @@ for (const label of ['Book', 'Encomendar', 'Reservar', 'Kostenpflichtig buchen']
 }
 
 test('a price in the name hides no booking', async () => {
-  for (const label of ['Encomendar · R$ 50', 'Encomendar por R$ 50', 'Book for $120', 'Order · 50 €'])
+  for (const label of [
+    'Encomendar · R$ 50',
+    'Encomendar por R$ 50',
+    'Book for $120',
+    'Order · 50 €',
+  ])
     assert.ok(books(label), label)
   for (const label of ['Facebook', 'Book club $5 rules', 'Como encomendar', '注文履歴'])
     assert.ok(!books(label), label)
