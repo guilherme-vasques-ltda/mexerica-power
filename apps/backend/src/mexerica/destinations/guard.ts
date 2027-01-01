@@ -198,12 +198,25 @@ export async function waitingDestinations(
   return waiting.map((one) => ({ ...one, handing }))
 }
 
-/** What the Agent is told when a step Berga asked again would do this twice. Lazy: Berga's graph imports this one. */
+/**
+ * What the Agent is told when a payment is not the one the person approved, or when a step Berga asked
+ * again would do this twice. Lazy: Berga's graph imports this one.
+ */
 export const heldAgain = async (
   who: { sessionId: string; userId: string },
   tool: string,
   args: unknown,
-) => (await import('@/mexerica/berga/sent-once')).heldAgain(who, tool, args)
+  service?: string,
+) => {
+  const [{ notAsApproved }, { heldAgain: twice }] = await Promise.all([
+    import('@/mexerica/payment-card/approved'),
+    import('@/mexerica/berga/sent-once'),
+  ])
+
+  const { told, again } = await notAsApproved(who, tool, args, service)
+
+  return told ?? twice(who, tool, args, { service, again })
+}
 
 export const waitingText = (waiting: { address: string }[]) =>
   `Not done yet: ${waiting.map(({ address }) => address).join(', ')} came only from text written by ` +

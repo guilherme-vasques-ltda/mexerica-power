@@ -885,6 +885,32 @@
       }
     },
     {
+      "kind": "new",
+      "text": {
+        "en": "**Move to OpenCode 2** with one button, in Settings › AI for Agents. It says what changes first, keeps your old conversations, and OpenCode 1 stays if something fails.",
+        "pt-BR": "**Passe para o OpenCode 2** com um botão, em Configurações › IA dos Agentes. Ele diz antes o que muda, mantém suas conversas antigas, e o OpenCode 1 continua se algo falhar.",
+        "pt-PT": "**Passe para o OpenCode 2** com um botão, em Definições › IA dos Agentes. Ele diz antes o que muda, mantém as suas conversas antigas, e o OpenCode 1 continua se algo falhar.",
+        "es": "**Pasa a OpenCode 2** con un botón, en Configuración › IA de los Agentes. Antes te dice qué cambia, conserva tus conversaciones antiguas y OpenCode 1 se queda si algo falla.",
+        "es-AR": "**Pasá a OpenCode 2** con un botón, en Configuración › IA de los Agentes. Antes te dice qué cambia, conserva tus conversaciones anteriores y OpenCode 1 se queda si algo falla.",
+        "fr": "**Passez à OpenCode 2** avec un bouton, dans Paramètres › IA des Agents. Il indique d’abord ce qui change, garde vos anciennes conversations, et OpenCode 1 reste en cas d’échec.",
+        "it": "**Passa a OpenCode 2** con un pulsante, in Impostazioni › AI per Agenti. Prima dice cosa cambia, conserva le tue vecchie conversazioni e, se qualcosa va storto, OpenCode 1 resta.",
+        "de": "**Stelle auf OpenCode 2 um**, mit einer Schaltfläche unter Einstellungen › KI für Agenten. Sie sagt vorher, was sich ändert, behält deine alten Unterhaltungen, und OpenCode 1 bleibt, falls etwas schiefgeht.",
+        "pl": "**Przejdź na OpenCode 2** jednym przyciskiem w Ustawieniach › Sztuczna inteligencja dla Agentów. Najpierw mówi, co się zmieni, zachowuje stare rozmowy, a gdy coś się nie uda, OpenCode 1 zostaje.",
+        "ru": "**Перейдите на OpenCode 2** одной кнопкой в Настройках › ИИ для Агентов. Она сначала объясняет, что изменится, сохраняет старые разговоры, а при сбое OpenCode 1 остаётся.",
+        "uk": "**Перейдіть на OpenCode 2** однією кнопкою в Налаштуваннях › ШІ для Агентів. Вона спершу пояснює, що зміниться, зберігає старі розмови, а в разі збою OpenCode 1 залишається.",
+        "id": "**Pindah ke OpenCode 2** dengan satu tombol, di Pengaturan › AI untuk Agen. Tombol itu menjelaskan dulu apa yang berubah, menyimpan percakapan lama, dan OpenCode 1 tetap ada jika gagal.",
+        "ja": "設定 › エージェントのAI のボタンひとつで **OpenCode 2 に切り替え**られます。変わる点を先に説明し、これまでの会話を引き継ぎ、失敗しても OpenCode 1 が残ります。",
+        "ko": "설정 › 에이전트의 AI의 버튼 하나로 **OpenCode 2로 바꿀 수 있습니다**. 바뀌는 점을 먼저 알려 주고, 이전 대화를 유지하며, 실패하면 OpenCode 1이 그대로 남습니다.",
+        "zh-CN": "在设置 › 智能体的 AI 中一键**切换到 OpenCode 2**。它会先说明有哪些变化，保留你以前的对话；如果失败，OpenCode 1 仍会保留。",
+        "zh-TW": "在設定 › 智慧體的 AI 中一鍵**切換到 OpenCode 2**。它會先說明有哪些變化，保留你以前的對話；如果失敗，OpenCode 1 仍會保留。",
+        "th": "**เปลี่ยนไปใช้ OpenCode 2** ได้ด้วยปุ่มเดียวใน การตั้งค่า › AI ของเอเจนต์ ปุ่มจะบอกก่อนว่าอะไรเปลี่ยน เก็บการสนทนาเดิมไว้ และ OpenCode 1 ยังอยู่หากมีอะไรผิดพลาด",
+        "hi": "सेटिंग्स › एजेंटों के लिए एआई में एक बटन से **OpenCode 2 पर जाएँ**। वह पहले बताता है कि क्या बदलेगा, पुरानी बातचीत रखता है, और कुछ गड़बड़ हो तो OpenCode 1 बना रहता है।",
+        "bn": "সেটিংস › এজেন্টের জন্য AI-এ এক বোতামে **OpenCode 2-এ যান**। এটি আগে জানায় কী বদলাবে, পুরোনো কথোপকথন রাখে, আর কিছু ব্যর্থ হলে OpenCode 1 থেকে যায়।",
+        "ur": "ترتیبات › ایجنٹوں کے لیے AI میں ایک بٹن سے **OpenCode 2 پر جائیں**۔ یہ پہلے بتاتا ہے کہ کیا بدلے گا، پرانی گفتگوئیں رکھتا ہے، اور کچھ ناکام ہو تو OpenCode 1 رہتا ہے۔",
+        "gn": "**Ehasa OpenCode 2-pe** peteĩ votõ rupive, Ñemboheko › AI Agente-kuéra-pe g̃uarã. He’i raẽ mba’épa iñambuéta, oñongatu ne ñemongeta tuja, ha OpenCode 1 opyta oĩramo ndoikóiva."
+      }
+    },
+    {
       "kind": "improved",
       "text": {
         "en": "On **OpenCode 1**, a project that has its own plugins no longer opens: a notice says how to go on with OpenCode 2 or another AI. Other projects open as before.",
@@ -1480,6 +1506,84 @@
         "bn": "এই কম্পিউটারে আগে থেকেই চেনা থাকলে Mexerica প্রকল্পের রিপোজিটরির ফোল্ডার নিজেই খুঁজে নেয়: যুক্ত করে, প্রকল্পের কথোপকথনে জানায় এবং **পূর্বাবস্থায় ফেরান** দেয়। দুটি থাকলে কোনটি তা জিজ্ঞেস করে। শুধু আপনার একার প্রকল্পে।",
         "ur": "اگر Mexerica اس کمپیوٹر پر فولڈر کو پہلے سے جانتا ہو تو وہ پروجیکٹ کی ریپوزٹری کا فولڈر خود ڈھونڈ لیتا ہے: اسے جوڑتا ہے، پروجیکٹ کی گفتگو میں بتاتا ہے اور **کالعدم** پیش کرتا ہے۔ دو ہوں تو پوچھتا ہے کون سا۔ صرف ان پروجیکٹس میں جو صرف آپ کے ہیں۔",
         "gn": "Mexerica ojuhu ijehegui peteĩ repositorio ñongatuha proyecto pegua, oikuaámarõ ko mohendahápe: ombojoaju, omombe’u proyecto ñomongetápe ha oikuave’ẽ **Deshacer**. Oĩrõ mokõi, oporandu mávapa. Umi proyecto ne mba’e añóvape g̃uarãnte."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "When an Agent asks to pay something, the card now says in plain words how much, who receives it, where it comes from and what for. If something is missing, or the same payment was already requested, it warns you before you decide.",
+        "pt-BR": "Quando um Agente pede para pagar algo, o cartão agora diz em palavras simples quanto é, quem recebe, de onde sai e para quê. Se faltar alguma informação, ou se um pagamento igual já tiver sido pedido, ele avisa antes de você decidir.",
+        "pt-PT": "Quando um Agente pede para pagar algo, o cartão diz agora em palavras simples quanto é, quem recebe, de onde sai e para quê. Se faltar alguma informação, ou se já tiver sido pedido um pagamento igual, avisa antes de decidir.",
+        "es": "Cuando un Agente pide pagar algo, la tarjeta ahora dice en palabras simples cuánto es, quién recibe, de dónde sale y para qué. Si falta algún dato, o si ya se pidió un pago igual, te avisa antes de que decidas.",
+        "es-AR": "Cuando un Agente pide pagar algo, la tarjeta ahora dice en palabras simples cuánto es, quién recibe, de dónde sale y para qué. Si falta algún dato, o si ya se pidió un pago igual, te avisa antes de que decidas.",
+        "fr": "Quand un Agent demande à payer quelque chose, la carte dit maintenant en mots simples combien, à qui, depuis quel compte et pourquoi. S’il manque une information, ou si un paiement identique a déjà été demandé, elle vous prévient avant votre décision.",
+        "it": "Quando un Agente chiede di pagare qualcosa, la scheda ora dice in parole semplici quanto, chi riceve, da dove esce e per cosa. Se manca un’informazione, o se è già stato chiesto un pagamento uguale, ti avvisa prima che tu decida.",
+        "de": "Wenn ein Agent etwas bezahlen möchte, sagt die Karte jetzt in einfachen Worten, wie viel, an wen, von welchem Konto und wofür. Fehlt eine Angabe oder wurde die gleiche Zahlung schon angefordert, warnt sie Sie, bevor Sie entscheiden.",
+        "pl": "Gdy Agent prosi o zapłacenie za coś, karta mówi teraz prostymi słowami, ile, komu, z jakiego konta i za co. Jeśli czegoś brakuje albo poproszono już o taką samą płatność, ostrzega, zanim zdecydujesz.",
+        "ru": "Когда Агент просит что-то оплатить, карточка теперь простыми словами говорит, сколько, кому, откуда и за что. Если чего-то не хватает или такой же платёж уже запрашивали, она предупредит до вашего решения.",
+        "uk": "Коли Агент просить щось оплатити, картка тепер простими словами каже, скільки, кому, звідки й за що. Якщо чогось бракує або такий самий платіж уже запитували, вона попередить до вашого рішення.",
+        "id": "Saat Agen meminta membayar sesuatu, kartu kini menjelaskan dengan kata-kata sederhana berapa jumlahnya, siapa penerimanya, dari mana, dan untuk apa. Jika ada yang kurang, atau pembayaran yang sama sudah diminta, kartu memperingatkan sebelum Anda memutuskan.",
+        "ja": "エージェントが支払いの許可を求めるとき、カードは金額、受取人、支払い元、用途をわかりやすい言葉で示すようになりました。情報が足りない場合や、同じ支払いがすでに依頼されている場合は、決める前に知らせます。",
+        "ko": "에이전트가 결제를 요청하면 이제 카드가 금액, 받는 사람, 출금 계좌, 용도를 쉬운 말로 알려 줍니다. 빠진 정보가 있거나 같은 결제가 이미 요청되었다면 결정하기 전에 알려 줍니다.",
+        "zh-CN": "当智能体请求付款时，卡片现在会用简单的话说明金额、收款方、付款账户和用途。如果缺少信息，或已经请求过相同的付款，它会在您决定之前提醒您。",
+        "zh-TW": "當智慧體請求付款時，卡片現在會用簡單的話說明金額、收款方、付款帳戶和用途。如果缺少資訊，或已經請求過相同的付款，它會在您決定之前提醒您。",
+        "th": "เมื่อเอเจนต์ขอชำระเงิน การ์ดจะบอกด้วยคำง่ายๆ ว่าเท่าไร ใครได้รับ ชำระจากที่ไหน และเพื่ออะไร หากมีข้อมูลขาดไป หรือเคยมีการขอชำระเงินแบบเดียวกันแล้ว การ์ดจะเตือนก่อนที่คุณจะตัดสินใจ",
+        "hi": "जब कोई एजेंट भुगतान करने के लिए पूछता है, तो कार्ड अब आसान शब्दों में बताता है कि कितना, किसे, कहाँ से और किसलिए। अगर कोई जानकारी नहीं है, या ऐसा ही भुगतान पहले माँगा जा चुका है, तो यह आपके फ़ैसले से पहले चेतावनी देता है।",
+        "bn": "কোনো এজেন্ট কিছু পেমেন্ট করতে চাইলে কার্ডটি এখন সহজ ভাষায় বলে কত, কে পাবে, কোথা থেকে যাবে এবং কী জন্য। কোনো তথ্য না থাকলে, বা একই পেমেন্ট আগে চাওয়া হয়ে থাকলে, আপনি সিদ্ধান্ত নেওয়ার আগে এটি সতর্ক করে।",
+        "ur": "جب کوئی ایجنٹ ادائیگی کی اجازت مانگتا ہے تو کارڈ اب آسان الفاظ میں بتاتا ہے کہ کتنی رقم، کسے، کہاں سے اور کس لیے۔ اگر کوئی معلومات نہ ہو، یا ایسی ہی ادائیگی پہلے مانگی جا چکی ہو، تو یہ آپ کے فیصلے سے پہلے خبردار کرتا ہے۔",
+        "gn": "Peteĩ Agente ohepyme’ẽséramo mba’eve, pe tarjeta he’i ko’ág̃a ñe’ẽ ndahasýivape mboýpa, máva ohupyty, moõgui osẽ ha mba’erã. Ofaltáramo peteĩ dato, térã ojejeruréma ramo peteĩ jehepyme’ẽ ojojáva, oikuaauka ndéve rejapo mboyve nde decisión."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "On Desktop, signing out now also erases the text you had not saved in a document still open.",
+        "pt-BR": "No Desktop, sair da conta agora também apaga o texto que você não salvou em um documento ainda aberto.",
+        "pt-PT": "No Desktop, terminar sessão agora também apaga o texto que não guardou num documento ainda aberto.",
+        "es": "En Desktop, cerrar sesión ahora también borra el texto que no guardaste en un documento todavía abierto.",
+        "es-AR": "En Desktop, cerrar sesión ahora también borra el texto que no guardaste en un documento todavía abierto.",
+        "fr": "Sur Desktop, la déconnexion efface désormais aussi le texte non enregistré d’un document encore ouvert.",
+        "it": "Su Desktop, uscire dall’account ora cancella anche il testo non salvato di un documento ancora aperto.",
+        "de": "Auf Desktop löscht das Abmelden jetzt auch nicht gespeicherten Text in einem noch geöffneten Dokument.",
+        "pl": "Na Desktopie wylogowanie usuwa teraz także niezapisany tekst w dokumencie, który był jeszcze otwarty.",
+        "ru": "В Desktop при выходе из аккаунта теперь удаляется и несохранённый текст в ещё открытом документе.",
+        "uk": "У Desktop вихід з облікового запису тепер видаляє й незбережений текст у ще відкритому документі.",
+        "id": "Di Desktop, keluar dari akun kini juga menghapus teks yang belum disimpan di dokumen yang masih terbuka.",
+        "ja": "Desktop では、サインアウトすると、開いたままのドキュメントの保存していない内容も消去されるようになりました。",
+        "ko": "Desktop에서 로그아웃하면 이제 열려 있던 문서의 저장하지 않은 내용도 지워집니다.",
+        "zh-CN": "在 Desktop 上，退出登录现在也会清除仍打开的文档中未保存的内容。",
+        "zh-TW": "在 Desktop 上，登出現在也會清除仍開啟的文件中未儲存的內容。",
+        "th": "บน Desktop การออกจากระบบตอนนี้จะลบข้อความที่ยังไม่ได้บันทึกในเอกสารที่ยังเปิดอยู่ด้วย",
+        "hi": "Desktop पर, साइन आउट करने से अब खुले दस्तावेज़ का बिना सहेजा टेक्स्ट भी मिट जाता है।",
+        "bn": "Desktop-এ সাইন আউট করলে এখন খোলা থাকা নথির সংরক্ষণ না করা লেখাও মুছে যায়।",
+        "ur": "Desktop پر سائن آؤٹ کرنے سے اب کھلی ہوئی دستاویز کا غیر محفوظ متن بھی مٹ جاتا ہے۔",
+        "gn": "Desktop-pe, resẽvo ne cuenta-gui oñembogue avei ko’ág̃a pe moñe’ẽrã neñongatúiva peteĩ documento ijurujáva gueteri-pe."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "On Desktop with two windows open, signing in on one now opens your account on the other too.",
+        "pt-BR": "No Desktop, com duas janelas abertas, entrar na conta em uma agora abre a sua conta na outra também.",
+        "pt-PT": "No Desktop, com duas janelas abertas, iniciar sessão numa abre agora a sua conta também na outra.",
+        "es": "En Desktop, con dos ventanas abiertas, iniciar sesión en una ahora también abre tu cuenta en la otra.",
+        "es-AR": "En Desktop, con dos ventanas abiertas, iniciar sesión en una ahora también abre tu cuenta en la otra.",
+        "fr": "Sur Desktop, avec deux fenêtres ouvertes, se connecter dans l’une ouvre désormais aussi votre compte dans l’autre.",
+        "it": "Su Desktop, con due finestre aperte, accedere in una ora apre il tuo account anche nell’altra.",
+        "de": "Auf Desktop öffnet das Anmelden in einem von zwei offenen Fenstern dein Konto jetzt auch im anderen.",
+        "pl": "Na Desktopie, gdy otwarte są dwa okna, zalogowanie się w jednym otwiera teraz Twoje konto także w drugim.",
+        "ru": "В Desktop, если открыты два окна, вход в одном теперь открывает ваш аккаунт и в другом.",
+        "uk": "У Desktop, коли відкрито два вікна, вхід в одному тепер відкриває ваш обліковий запис і в іншому.",
+        "id": "Di Desktop, saat dua jendela terbuka, masuk di salah satunya kini juga membuka akun Anda di jendela lainnya.",
+        "ja": "Desktop でウィンドウを2つ開いているとき、片方でサインインすると、もう片方でもアカウントが開くようになりました。",
+        "ko": "Desktop에서 창을 두 개 열어 둔 경우, 한쪽에서 로그인하면 이제 다른 창에서도 계정이 열립니다.",
+        "zh-CN": "在 Desktop 上打开两个窗口时，在其中一个登录后，另一个现在也会打开您的账户。",
+        "zh-TW": "在 Desktop 上開啟兩個視窗時，在其中一個登入後，另一個現在也會開啟您的帳戶。",
+        "th": "บน Desktop เมื่อเปิดไว้สองหน้าต่าง การเข้าสู่ระบบในหน้าต่างหนึ่งตอนนี้จะเปิดบัญชีของคุณในอีกหน้าต่างด้วย",
+        "hi": "Desktop पर दो विंडो खुली हों, तो एक में साइन इन करने से अब दूसरी में भी आपका खाता खुल जाता है।",
+        "bn": "Desktop-এ দুটি উইন্ডো খোলা থাকলে, একটিতে সাইন ইন করলে এখন অন্যটিতেও আপনার অ্যাকাউন্ট খোলে।",
+        "ur": "Desktop پر دو ونڈوز کھلی ہوں تو ایک میں سائن ان کرنے سے اب دوسری میں بھی آپ کا اکاؤنٹ کھل جاتا ہے۔",
+        "gn": "Desktop-pe, oĩ jave mokõi ventana ijurujáva, reikérõ ne cuenta-pe peteĩvape, ko’ág̃a ojepe’a avei ne cuenta ambuépe."
       }
     }
   ]

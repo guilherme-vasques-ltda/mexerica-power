@@ -11,7 +11,7 @@ import {
   cloudCheckouts,
   ensureBillingActionIndexes,
 } from '../cloud-checkout/store'
-import { notifyOnce } from '../cloud-checkout/operator-notices'
+import { notifyOnce, queueOrderNotice } from '../cloud-checkout/operator-notices'
 import { stockOrders } from '../cloud-stock/store'
 
 import { suspendComputers } from './billing-action-suspend'
@@ -43,8 +43,9 @@ async function providerAction(action: CloudBillingAction, ports: SalePorts) {
   if (command.action === 'undo_cancel')
     return ports.undoCancel?.(action.purchaseId, action.idempotencyKey)
   if (command.action === 'suspend') return ports.suspend?.(action.purchaseId, action.idempotencyKey)
+  if (command.action === 'resume') return ports.resume?.(action.purchaseId, action.idempotencyKey)
 
-  return ports.resume?.(action.purchaseId, action.idempotencyKey)
+  throw new Error('This action never goes to the provider')
 }
 
 function historyKind(command: BillingActionCommand) {
@@ -81,6 +82,9 @@ function retainedRenewal(sale: CheckoutRecord, now: Date, keepMs: number) {
     pending,
   }
 }
+
+const undoneAfterEnd = ({ attemptKey }: CloudBillingAction) =>
+  `needs_person:undone_after_end:${attemptKey}`
 
 async function finishBillingAction(
   action: CloudBillingAction,
@@ -167,7 +171,10 @@ async function finishBillingAction(
           checkedAt: now,
         }
         set.renewal = renewal
-      } else endedMeanwhile = true
+      } else {
+        endedMeanwhile = true
+        await queueOrderNotice(sale._id, 'needs_person', undoneAfterEnd(action), now, session)
+      }
       unset.operatorCancellation = ''
     } else if (command.action === 'resume') {
       await stockOrders().updateMany(
@@ -253,13 +260,7 @@ export async function processBillingAction(
     const { endedMeanwhile } = await finishBillingAction(action, result, now, keepMs)
 
     if (endedMeanwhile)
-      await notifyOnce(
-        action.purchaseId,
-        'needs_person',
-        ports,
-        `needs_person:undone_after_end:${action.attemptKey}`,
-        now,
-      )
+      await notifyOnce(action.purchaseId, 'needs_person', ports, undoneAfterEnd(action), now)
   } catch (error) {
     logError('mexerica.cloud_sale.billing_action_not_saved', error)
 

@@ -5,11 +5,13 @@ import { ObjectId } from 'mongodb'
 import { transferTeamComputers } from '@/lib/agent/devices/device-grants'
 import { agentDevices } from '@/lib/agent/devices/store'
 import { closeDb, connectDb } from '@/lib/db'
+import { deleteTeam } from '@/lib/identity/team-removal'
 import { teams, users } from '@/lib/identity/shared'
 
 import { stockDenial } from '../cloud-binding/gate'
 import { attachInTime } from '../cloud-checkout/attach'
-import { cloudCheckouts } from '../cloud-checkout/store'
+import { cloudCheckouts, cloudSubscriptionEndings } from '../cloud-checkout/store'
+import { bindingOf } from '../cloud-commerce/renewal-state'
 import { cloudHistory } from '../cloud-history/store'
 import { advancePendingCheckouts } from '../cloud-checkout/worker'
 import { TEST_SIMULATOR_OFFER, simulatorOfferFor } from '../cloud-sale-simulator/offer'
@@ -258,7 +260,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
     })
 
     async function clean() {
+      const sales = await cloudCheckouts().distinct('_id', { teamId })
+
       await Promise.all([
+        cloudSubscriptionEndings().deleteMany({ _id: { $in: sales } }),
         cloudCheckouts().deleteMany({ teamId }),
         stockOrders().deleteMany({ teamId }),
         stockMachines().deleteMany({ provider }),
@@ -274,6 +279,60 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       await clean()
       await closeDb()
     })
+
+    test.each(['offer', 'attach'] as const)(
+      'a resume at its %s step leaves nothing to pay once the team is deleted',
+      async (step) => {
+        await retained()
+        clock = new Date(clock.getTime() + 20 * MINUTE)
+        const offer = await reviewed()
+        const { _id } = await sale()
+        const reached = Promise.withResolvers<void>()
+        const gate = Promise.withResolvers<void>()
+        const held = async () => {
+          reached.resolve()
+          await gate.promise
+        }
+        const salePorts: SalePorts = {
+          ...simulator.ports,
+          ...(step === 'offer'
+            ? { offer: (accepted) => held().then(() => simulator.ports.offer(accepted)) }
+            : {
+                attach: (intent, options) =>
+                  held().then(() => simulator.ports.attach(intent, options)),
+              }),
+        }
+        const opening = resume(owner, 'racing', offer, { ...settings, salePorts }).catch(
+          (error: unknown) => error,
+        )
+
+        await reached.promise
+        expect(await deleteTeam(teamId, id(owner))).toBe('deleted')
+        await advancePendingCheckouts(simulator.ports, clock)
+        gate.resolve()
+        const opened = await opening
+
+        if (step === 'offer') {
+          expect(opened).toMatchObject({ code: 'not_found' })
+          expect((await sale()).resumeAttempt).toBeUndefined()
+        } else {
+          expect((await sale()).session!.resumeKey).toBe('racing')
+          await act('approve')
+          expect(await simulator.ports.find(_id)).toMatchObject({
+            stripe: { subscriptionActive: true },
+          })
+        }
+        for (let pass = 0; pass < 12; pass += 1) {
+          clock = new Date(clock.getTime() + 6 * MINUTE)
+          await advancePendingCheckouts(simulator.ports, clock)
+          await simulator.renewalPass(clock)
+        }
+        expect(await simulator.ports.find(_id)).toMatchObject({
+          stripe: { subscriptionActive: false },
+        })
+        expect(await cloudSubscriptionEndings().findOne({ _id })).toBeNull()
+      },
+    )
 
     test('a purchase suspended by management opens no payment', async () => {
       await retained()
@@ -304,6 +363,76 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       const { held } = await paidAndBack()
 
       expect(held).toMatchObject({ machineId: before.machineId, deviceId: before.deviceId! })
+    })
+
+    test('a subscription ended for good is a new one once the resume is paid', async () => {
+      await retained()
+      await cloudCheckouts().updateOne({ teamId }, { $set: { subscriptionEndedAt: clock } })
+      await resume(owner, 'after-the-end')
+      expect((await sale()).subscriptionEndedAt).toBeInstanceOf(Date)
+      const { now } = await paidAndBack()
+
+      expect(now.subscriptionEndedAt).toBeUndefined()
+    })
+
+    test('a purchase left with only its second computer resumes that one', async () => {
+      await retained()
+      const first = await order()
+      const before = await sale()
+      const kept = { ...first, _id: `${first._id}-2`, purchaseId: before._id, unit: 2 }
+      const allocation = { ...before.renewal!.allocation, _id: kept._id }
+      const binding = bindingOf({
+        ...before.renewal!,
+        allocation,
+        allocations: [allocation],
+        stripeCustomerId: before.session!.stripeCustomerId,
+      })
+
+      await stockOrders().deleteOne({ _id: first._id })
+      await stockOrders().insertOne(kept)
+      await stockMachines().updateOne({ _id: first.machineId }, { $set: { orderId: kept._id } })
+      await cloudCheckouts().updateOne(
+        { _id: before._id },
+        {
+          $set: {
+            'renewal.allocation': allocation,
+            'renewal.allocations': [allocation],
+            'renewal.binding': binding,
+            'renewal.pending': [],
+          },
+        },
+      )
+      expect(await resume(owner, 'second-only')).toMatchObject({ step: 'waiting_payment' })
+      const { held } = await paidAndBack()
+
+      expect(held._id).toBe(kept._id)
+    })
+
+    test('a payment settled by hand does not keep the customer from resuming', async () => {
+      await retained()
+      const before = (await sale()).simulated!.invoices.at(-1)!
+      const cycle = { ...before.cycle, invoiceId: 'settled-by-hand' }
+      const stripe = {
+        ...cycle,
+        orderId: (await sale())._id,
+        customerId: (await sale()).session!.stripeCustomerId,
+        quote: before.quote ?? (await sale()).quote,
+        amountPaidMinor: 1,
+        paidAt: clock,
+        settlement: 'paid' as const,
+        subscriptionActive: false,
+      }
+
+      await cloudCheckouts().updateOne(
+        { teamId },
+        { $push: { 'simulated.invoices': { ...before, cycle, stripe, payment: 'paid' } } },
+      )
+      await expect(resume(owner, 'not-settled')).rejects.toMatchObject({
+        code: 'payment_confirming',
+      })
+      await cloudCheckouts().updateOne({ teamId }, { $set: { settledInvoices: [cycle.invoiceId] } })
+      expect(await resume(owner, 'settled')).toMatchObject({ step: 'waiting_payment' })
+      await paidAndBack()
     })
 
     test('the buyer left: the computer answers to the owner and works once paid', async () => {

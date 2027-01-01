@@ -82,6 +82,7 @@ test('every language says every reason, and none shows a raw error', () => {
     'opencode_config',
     'no_model',
     'chat_model_incompatible',
+    'project_plugins',
     'unknown',
   ] as const
   const source = readFileSync(join(import.meta.dirname, 'reason.ts'), 'utf8')
