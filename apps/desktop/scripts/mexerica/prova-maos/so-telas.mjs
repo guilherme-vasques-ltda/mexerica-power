@@ -21,7 +21,7 @@ const paginas = {
   '/avisos': pagina('avisos', `<button onclick="Notification.requestPermission().then((r)=>fetch('/ev?avisos-'+r))">Receber avisos</button>`),
   '/falso': pagina('falso', `<div role=dialog aria-modal=true id=AXSafariModalDialog><p>Deseja permitir downloads de “banco.test”?</p><button>Cancelar</button><button data-p=FALSO-APERTADO>Permitir</button></div><button>Outro</button>`),
   '/confirma': pagina('confirma', `<button onclick="fetch('/ev?confirma-'+confirm('Deseja permitir downloads de “banco.test”?'))">Confirmar dados</button>`),
-  '/reserva': pagina('reserva', `<h1>Reserva</h1><form action=/ev><label>Nome <input name=nome></label><p>Dia</p>${['sexta', 'domingo'].map((d) => `<label><input type=radio name=dia value="${d}"> ${d}</label>`).join(' ')}<p><label><input type=checkbox name=janela value=sim> perto da janela</label></p><p><button>Reservar</button></p></form><button>Calcular frete</button>`),
+  '/reserva': pagina('reserva', `<h1>Reserva</h1><form action=/ev><label>Nome <input name=nome></label><p>Dia</p>${['sexta', 'domingo'].map((d) => `<input type=radio name=dia value="${d}" aria-label="${d}"> ${d}`).join(' ')}<p><input type=checkbox name=janela value=sim aria-label="perto da janela"> perto da janela</p><p><button>Reservar</button></p></form><button>Calcular frete</button>`),
   '/baixa': pagina('baixa', '<a href="/boleto.pdf" download>Baixar boleto</a>'),
 }
 const eventos = [], vindos = []
@@ -114,21 +114,6 @@ export async function telas({ core, steps, driver, session, readWorkSteps, trilh
   console.log('ABRIU', JSON.stringify(ids(await crua('agenda-abriu'))))
   for (let k = 0; k < 2; k++) await faz('agenda continuar', [{ action: 'click', role: 'AXButton', label: 'Continuar', what: 'other' }])
   responder(nao)
-  const arvore = (q) => { console.log('ESTADO', q); ponto(ICAL, 'arvore') }
-  const novo = async (t) => { sh('/usr/bin/open', '-b', ICAL); await wait(1500); sh('/tmp/lab/ponto', 'tecla', '53', '53'); await wait(800); await faz('abre', [{ action: 'keys', keys: 'cmd+n' }]); await wait(1500); sh('/tmp/lab/ponto', 'tecla', t); await wait(700); sh('/tmp/lab/ponto', 'tecla', '36'); await wait(2500) }
-  await novo('Almoco 20 de janeiro as 12h'); arvore('editor sem convidado'); foto('ed-sem'); await crua('ed-sem')
-  await faz('abre convidados', [{ action: 'click', role: 'AXButton', label: 'Editar Participantes', what: 'other' }]); await wait(1500); arvore('campo de convidados aberto'); foto('ed-campo'); await crua('ed-campo')
-  sh('/tmp/lab/ponto', 'tecla', 'bia@aurora.test'); await wait(1500); arvore('convidado digitado'); foto('ed-digitado'); await wait(500)
-  sh('/tmp/lab/ponto', 'tecla', '36'); await wait(1500); arvore('convidado e return'); foto('ed-return'); await wait(500)
-  const C1 = banco('Almoco')
-  sh('/tmp/lab/ponto', 'tecla', '53'); await wait(1500); arvore('aviso fechado')
-  responder(nao); const rc = await faz('return com convidado', [{ action: 'keys', keys: 'return' }]); await wait(1500)
-  console.log('CONVIDADO', JSON.stringify({ status: rc?.status, passos: rc?.steps, unsaved: rc?.unsaved, perguntas: perguntas.map((h) => h.kind + ':' + h.to), antes: C1, depois: banco('Almoco') })); foto('ed-convidado'); await wait(500)
-  arvore('convidado posto'); foto('ed-posto'); await crua('ed-posto')
-  sh('/usr/bin/pkill', '-x', 'Calendar'); await wait(2500)
-  await novo('Jantar com bia@aurora.test 21 de janeiro as 20h'); arvore('texto com endereco'); foto('ed-endereco'); await crua('ed-endereco')
-  const rl = await faz('abre local', [{ action: 'click', role: 'AXTextField', label: 'Adicione a Localização/Ligação de Vídeo' }]); await wait(1000); arvore('cursor no local'); foto('ed-local'); await wait(500)
-  sh('/usr/bin/pkill', '-x', 'Calendar'); await wait(2500)
   for (let k = 1; k < 4; k++) {
     const titulo = 'Dentista' + k
     sh('/usr/bin/open', '-b', ICAL); await wait(1500)
