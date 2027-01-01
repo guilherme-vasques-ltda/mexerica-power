@@ -168,24 +168,53 @@ test('only the fixed labels of editable Edge controls appear in the displayed co
     },
     { element_index: 7, role: 'Group', label: 'Products', parent_index: 1, depth: 1 },
     { element_index: 8, role: 'Text', label: 'Wheel', parent_index: 7, depth: 2 },
+    {
+      element_index: 9,
+      role: 'DataItem',
+      label: 'Attachments',
+      actions: ['set_value'],
+      parent_index: 1,
+      depth: 1,
+    },
+    { element_index: 10, role: 'Button', label: 'Open', parent_index: 9, depth: 2 },
+    {
+      element_index: 11,
+      role: 'RadioButton',
+      label: 'Details',
+      actions: ['select'],
+      parent_index: 2,
+      depth: 2,
+    },
+    {
+      element_index: 12,
+      role: 'RadioButton',
+      label: 'rich draft',
+      value: 'rich\ndraft',
+      actions: ['select'],
+      parent_index: 2,
+      depth: 2,
+    },
   ]
-  const reading = decodeDriverAx(
-    windowsAx({
-      pid: at.appPid,
-      window_id: at.windowId,
-      snapshot_id: 's1',
-      total_element_count: elements.length,
-      elements,
-    }),
-    at,
-    metadata,
-    100,
-  )
+  const result = windowsAx({
+    pid: at.appPid,
+    window_id: at.windowId,
+    snapshot_id: 's1',
+    total_element_count: elements.length,
+    elements,
+  })
 
-  assert.ok(reading)
-  assert.deepEqual(
-    sightOf(reading).screen.controls.map(({ label }) => label),
-    ['Quantity', 'Products', 'Wheel'],
-  )
-  assert.ok(reading.nodes.some(({ label }) => label === 'rich draft'))
+  for (const where of [
+    metadata,
+    { ...metadata, site: '' },
+    { ...metadata, appName: 'Editor', bundleId: 'editor', site: '' },
+  ]) {
+    const reading = decodeDriverAx(result, at, where, 100)
+
+    assert.ok(reading)
+    assert.deepEqual(
+      sightOf(reading).screen.controls.map(({ label }) => label),
+      ['Quantity', 'Products', 'Wheel', 'Attachments', 'Open', 'Details'],
+    )
+    assert.ok(reading.nodes.some(({ label }) => label === 'rich draft'))
+  }
 })

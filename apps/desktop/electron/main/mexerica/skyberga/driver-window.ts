@@ -134,7 +134,7 @@ export function decodeDriverAx(
   const numbers = page ? '' : numbersShown(result.observations)
   const state = {
     ...(numbers && { numbers }),
-    ...(page && metadata.site && windowsPagePresentation(result, nodes)),
+    ...windowsPagePresentation(result, nodes, page && Boolean(metadata.site)),
     ...(metadata.bundleId ? { bundleId: metadata.bundleId } : {}),
     ...(metadata.site && { site: metadata.site }),
     ...(tab && { tab }),
