@@ -566,15 +566,24 @@ const JOINED = PAY_JOINED.map(words)
 const WHOLE = new Set(PAY_WHOLE.map(words))
 const BUTTON = new Set(PAY_BUTTON.map(words))
 const AMOUNT = new Set(PAY_AMOUNT.map(words))
-/** A price with its currency and how often it is charged. */
-const PRICE =
-  /(?:\b(?:por|for|from|per|pour|für|za)\s+)?(?:r|us|a|c)?\$|\p{Sc}|[\p{N}.,]+|(?:\/|\b(?:por|per|al?|par|pro|na)\b)\s*(?:m[eêé]s|month|mo|ano|año|anno|an|year|yr|week|semana|mois|monat|jahr|mese|miesiąc|rok)(?!\p{L})/giu
+/** What comes with a price: its currency, and how often it is charged. */
+const PRICE = new Set(
+  (
+    'r us por for from per pour fur za a al par pro na ' +
+    'mes month mo ano anno an year yr week semana mois monat jahr mese miesiac rok'
+  ).split(' '),
+)
+const unpricedWords = (label: string) =>
+  words(label)
+    .split(' ')
+    .filter((word) => !PRICE.has(word) && !/^\p{N}+$/u.test(word))
+    .join(' ')
 const MONEY = /\p{Sc}\s*\p{N}|\p{N}\s*\p{Sc}/u
 
 function matches(label: string, link: boolean, labels: readonly string[]): boolean {
   const text = words(label)
   const unpriced = words(label.replace(/r\$|\p{N}/giu, ' '))
-  const named = words(label.replace(PRICE, ' '))
+  const named = unpricedWords(label)
 
   return (
     labels.some((entry) => (link ? text.startsWith(entry) : text.includes(entry))) ||
