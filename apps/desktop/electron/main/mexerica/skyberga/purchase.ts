@@ -4,6 +4,7 @@
 // In any other request the Bot got there alone, and it is left to the person with no question. One
 // request pays once.
 import { aimKey } from './aim.ts'
+import { books } from './booking-labels.ts'
 import { careOf } from './careful-labels.ts'
 import { paysNow } from './pay-labels.ts'
 import { goesOn, pointsAt } from './pointing-words.ts'
@@ -71,7 +72,10 @@ export function createPurchase(
     const answered =
       aimKey(aim) === (agreed?.aim ?? null) &&
       (agreed?.kind === 'pay' ||
-        (agreed?.kind === 'send' && wanted(asked.text) && !paysNow(name, false)))
+        (agreed?.kind === 'send' &&
+          wanted(asked.text) &&
+          !paysNow(name, false) &&
+          !books(name)))
 
     if (agreed && agreed.aim !== null && agreed.aim !== aimKey(aim)) return 'changed'
     if (!answered) {
