@@ -16,12 +16,14 @@ import { turnPauses } from '../turn-pause/store'
 
 import { onceAnswered } from './answered'
 import { leftOpen, SERVER, turnSince } from './left-turn'
+import { paymentOf, samePayment } from './same-payment'
 import { AGAIN, PAID_ALREADY } from './sent-copy'
 import { doesAgain, leavingOf } from './sent-kind'
 import { shownCall } from './sent-line'
 import { isSettled } from './step-status'
 
 import type { BergaRequestDoc, StoredStep } from './dispatch-store'
+import type { Payment } from './same-payment'
 import type { Leaving } from './sent-kind'
 
 /** One call that went out, or that the person refused. Neither its text nor its address is kept. */
@@ -29,6 +31,7 @@ export type SentAction = Leaving & {
   at: Date
   tool: string
   args: string
+  payment?: Payment
   refused?: true
   /** The person refused this same payment twice in one turn, and no other. */
   twice?: true
@@ -190,6 +193,7 @@ export async function heldAgain(
     to: leaving.to.map((place) => hashed(step, place)),
     tool: tool.slice(0, TOOL_CHARS),
     args: hashed(step, args),
+    ...(leaving.kind === 'pay' ? { payment: paymentOf(args, (value) => hashed(step, value)) } : {}),
   }
   const same = (step.sent ?? []).filter((one) => doesAgain(one, call))
   const { since, waiting } = await stopsOf(who.userId, work, [
@@ -200,7 +204,9 @@ export async function heldAgain(
   waiting.delete(who.sessionId)
   const turn = call.kind === 'pay' ? await turnSince(who.userId, who.sessionId) : undefined
   const equal = (one: SentAction) =>
-    one.line?.[0] === who.sessionId && one.tool === call.tool && one.args === call.args
+    one.line?.[0] === who.sessionId &&
+    one.tool === call.tool &&
+    (one.payment && call.payment ? samePayment(one.payment, call.payment) : one.args === call.args)
   /** The answer to the first may be lost with nobody knowing, so the same payment waits for a yes. */
   const twin = (one: SentAction) => turn !== undefined && one.at > turn && equal(one)
   const uncertain = async (one: SentAction) =>
@@ -233,7 +239,7 @@ export async function heldAgain(
           $not: {
             $elemMatch: {
               tool: call.tool,
-              args: call.args,
+              kind: call.kind,
               'line.0': who.sessionId,
               id: { $exists: true, $nin: same.map((one) => one.id) },
             },

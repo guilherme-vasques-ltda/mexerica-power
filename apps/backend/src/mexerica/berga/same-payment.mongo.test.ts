@@ -118,6 +118,38 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the same payment in one turn', (
     expect(all.filter((held) => held === undefined)).toHaveLength(1)
   })
 
+  test('a new key against repetition changes nothing, one after the other or at once', async () => {
+    answers('rejected')
+    const who = await open()
+    const pay = (key: number) =>
+      heldAgain(who, 'pay_invoice', { ...bill, idempotency_key: key, requested_at: key })
+
+    expect(await pay(1)).toBeUndefined()
+    expect(await pay(2)).toContain('already requested in this conversation')
+    expect(lines).toHaveLength(1)
+    const other = await open()
+    const all = await Promise.all(
+      Array.from({ length: 10 }, (_, key) =>
+        heldAgain(other, 'pay_invoice', { ...bill, idempotency_key: key }),
+      ),
+    )
+
+    expect(all.filter((held) => held === undefined)).toHaveLength(1)
+  })
+
+  test('ten different ones sent at once all go out', async () => {
+    answers('rejected')
+    const who = await open()
+    const all = await Promise.all(
+      Array.from({ length: 10 }, (_, invoice) =>
+        heldAgain(who, 'pay_invoice', { ...bill, invoice, idempotency_key: invoice }),
+      ),
+    )
+
+    expect(all).toEqual(Array.from({ length: 10 }, () => undefined))
+    expect(lines).toEqual([])
+  })
+
   test('messages and posts are left as they were', async () => {
     answers('rejected')
     const who = await open()
