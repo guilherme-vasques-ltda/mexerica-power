@@ -2,7 +2,7 @@
 // that failed to start, so the conversation placed on it never loses its place.
 import { createHash } from 'node:crypto'
 
-import { agentDevices, revokeAgentDeviceCredential } from '@/lib/agent/devices/store'
+import { agentDevices } from '@/lib/agent/devices/store'
 
 import { mongoCloudMachineStore } from '../box-drivers/machines'
 
@@ -67,8 +67,8 @@ export async function joinCloudMachine(
   userId: string,
   { platform }: { platform: string },
   credential: { credentialHash: string; credentialIssuedAt: Date },
+  machines = mongoCloudMachineStore(),
 ): Promise<string | null> {
-  const machines = mongoCloudMachineStore()
   const machine = await machines.find(cloudMachineId)
 
   if (!machine?.workId || machine.userId !== userId) return null
@@ -82,7 +82,11 @@ export async function joinCloudMachine(
   // Linked last, so a machine never points at a computer it did not get. One being ended takes
   // none: its credential goes before it was handed out.
   if (await machines.setDevice(cloudMachineId, userId, deviceId)) return deviceId
-  await revokeAgentDeviceCredential(userId, deviceId)
+  // Only its own: a newer machine may have joined meanwhile.
+  await agentDevices().updateOne(
+    { userId, deviceId, credentialHash: credential.credentialHash },
+    { $unset: { credentialHash: '' } },
+  )
 
   return null
 }

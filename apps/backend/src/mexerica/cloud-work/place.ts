@@ -2,6 +2,7 @@
 // credential, so the conversation has a place at once; the send then waits in the session queue, as
 // for any computer that is asleep, and the queue starts the machine (wakeCloudComputer).
 import { localRuntimeId } from '@/lib/agent/devices/local-runtime/address'
+import { getAgentDevice } from '@/lib/agent/devices/store'
 import { AppError } from '@/lib/errors'
 
 import { cloudAvailability, cloudReason } from './availability'
@@ -13,9 +14,6 @@ import type { AgentDevice } from '@/lib/agent/devices/store'
 import type { CloudRefusal } from './availability'
 import type { CloudWorkOwner } from './computer'
 import type { CloudWorkDeps } from './deps'
-
-/** What waits for a computer that just failed to start is told so, instead of starting it again. */
-const FAILED_FOR_MS = 60_000
 
 const MESSAGES: Record<CloudRefusal, string> = {
   off: 'Cloud computers are not available here.',
@@ -44,19 +42,29 @@ export async function placeInCloud(
   }
 }
 
-/** True while what waits for this computer is to wait on; refused, the queue says why. */
+/**
+ * True while what waits for this computer is to wait on; refused, the queue says why. A start that
+ * failed stands for every message sent before it did, so each one starts the computer once at most.
+ */
 export async function wakeCloudComputer(
   { userId, deviceId, cloudWork }: Pick<AgentDevice, 'userId' | 'deviceId' | 'cloudWork'>,
   deps: CloudWorkDeps,
+  /** When the newest message waiting was sent; none when nobody's message asks for it. */
+  askedAt?: Date,
 ): Promise<boolean> {
   if (!cloudWork || (await deps.usedAt(userId, deviceId)) !== undefined) return false
-  const { workId, teamId, failedAt } = cloudWork
+  const { workId, teamId } = cloudWork
   const row = await deps.lifecycle.machines.findByWork(workId)
+  const starting = row !== null && (await openSpanOf(row._id)) !== null
+  // Read after the count, which a failed start ends only once its failure is kept.
+  const failedAt = (await getAgentDevice(userId, deviceId))?.cloudWork?.failedAt
 
-  // Starting, or connecting again after a drop.
-  if (row && (await openSpanOf(row._id))) return true
-  if (failedAt && deps.now().getTime() - failedAt.getTime() < FAILED_FOR_MS)
+  if (failedAt && !askedAt) return false
+  if (failedAt && askedAt && askedAt <= failedAt)
     throw new AppError(503, 'box_unavailable', 'The cloud computer could not start. Try again.')
+  // Also while it connects again after a drop.
+  if (starting) return true
+  if (!(await deps.isMember(userId, teamId))) throw unavailable('off')
   const start = await startCloudComputer({ workId, teamId, userId }, deps)
 
   if ('refused' in start) throw unavailable(cloudReason(start.refused))

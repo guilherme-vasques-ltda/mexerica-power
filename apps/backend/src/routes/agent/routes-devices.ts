@@ -46,6 +46,8 @@ import { AppError } from '@/lib/errors'
 import { getTeamMembers } from '@/lib/identity'
 import { logError } from '@/lib/observability'
 import { zv } from '@/lib/validate'
+import { endCloudWork } from '@/mexerica/cloud-work/computer'
+import { cloudWorkDeps } from '@/mexerica/cloud-work/deps'
 import { pendingRevocations } from '@/mexerica/computer-access/revoking'
 import { revokeShare } from '@/mexerica/computer-access/share-revocation'
 import { configuredCliInstallerUrl, joinTokenResponse } from '@/mexerica/join-token-response'
@@ -239,6 +241,8 @@ export function createAgentDeviceRoutes(deps: AgentDeviceRouteDependencies = def
       if (!device) throw new AppError(404, 'device_not_found', 'Device is not registered')
       if (device.box)
         throw new AppError(400, 'device_is_box', 'Use Delete for a computer from Nuphos')
+      // Its machine goes too, or its disk would stay with nobody able to reach it.
+      if (device.cloudWork) await endCloudWork(device.cloudWork.workId, cloudWorkDeps())
       // Forgotten before the delete, so a failure here leaves the computer registered and
       // deletable again, rather than leaving these rows behind with nothing left to match.
       await deps.forgetDeviceShares(userId, deviceId)

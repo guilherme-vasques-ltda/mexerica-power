@@ -7,7 +7,7 @@ import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
 import { agentConversations } from '@/lib/agent/db'
-import { deviceAccessDeps } from '@/lib/agent/devices/box-access'
+import { canOpenDevice, deviceAccessDeps } from '@/lib/agent/devices/box-access'
 import { parseLocalRuntimeId } from '@/lib/agent/devices/local-runtime/address'
 import { agentDevices, getAgentDevice } from '@/lib/agent/devices/store'
 import { clearPendingUserMessages } from '@/lib/agent/pending-messages'
@@ -16,24 +16,27 @@ import {
   listOwnLocalRuntimes,
   resolveLocalRuntimeEndpoint,
 } from '@/lib/claude-code-preview/local-runtime-catalog'
+import { openRuntimeDesktop } from '@/lib/claude-code-preview/runtime-desktop'
 import { closeDb, connectDb } from '@/lib/db'
 import { useBoxWake } from '@/lib/test/doubles/box-wake'
 import { queueForOfflineComputer } from '@/routes/agent/session-queue-offline'
 
-import { cloudMachines } from '../box-drivers/machines'
+import { cloudMachines, mongoCloudMachineStore } from '../box-drivers/machines'
 
 import { LIMITS, cloudBench } from './bench.fixture'
+import { endCloudWork } from './computer'
+import { joinCloudMachine, readyCloudDevice } from './device'
 import { placeInCloud, wakeCloudComputer } from './place'
 import { cloudWorkSpans } from './spans'
 import { sweepCloudWork } from './sweep'
 
 let bench = cloudBench()
 
-const wake = async (runtimeId: string | undefined) => {
+const wake = async (runtimeId: string | undefined, _admit?: unknown, askedAt = bench.now()) => {
   const ref = parseLocalRuntimeId(runtimeId ?? '')
   const device = ref && (await getAgentDevice(ref.userId, ref.deviceId))
 
-  return device ? wakeCloudComputer(device, bench.deps) : false
+  return device ? wakeCloudComputer(device, bench.deps, askedAt) : false
 }
 
 useBoxWake({ wakeOfflineBox: wake })
@@ -50,9 +53,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('work sent to the cloud', () => {
     signInRefused: async () => new Set<string>(),
   }
   const work = () => ({ workId: randomUUID(), teamId, userId })
+  const starting = { open: true as const, readyAt: { $exists: false } }
   const settled = async (runtimeId: string) => {
     for (let i = 0; i < 200; i += 1) {
-      if (!(await wake(runtimeId))) return
+      if (!(await wake(runtimeId)) && !(await cloudWorkSpans().findOne(starting))) return
       await Bun.sleep(5)
     }
     throw new Error('It never arrived')
@@ -145,30 +149,80 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('work sent to the cloud', () => {
     expect(bench.api.sandboxes.size).toBe(1)
   })
 
-  test('one that cannot start says so once, keeps its place and may be tried later', async () => {
+  for (const stopping of [0, 50, 90])
+    test(`cannot join, ${String(stopping)} s to stop: one start per message, then its sender is told`, async () => {
+      const { runtimeId } = await placeInCloud(work(), bench.deps)
+
+      await wake(runtimeId)
+      await settled(runtimeId)
+      bench.pass(11)
+      await sweepCloudWork(bench.deps)
+      bench.holdJoins(true)
+      bench.deps.wait = async () => {
+        bench.pass(2 / 60)
+      }
+      const pause = bench.driver.pause!
+
+      bench.driver.pause = async (machine) => {
+        await pause(machine)
+        bench.pass(stopping / 60)
+      }
+      const before = bench.api.starts()
+      const ask = async () => {
+        const sent = bench.now()
+
+        for (let i = 0; i < 100; i += 1) {
+          const answer = await code(wake(runtimeId, undefined, sent))
+
+          if (answer !== 'accepted') return answer
+          await Bun.sleep(20)
+          bench.pass(0.5)
+        }
+
+        return 'never told'
+      }
+
+      expect(await ask()).toBe('box_unavailable')
+      expect(bench.api.starts() - before).toBe(1)
+      // Nobody's message: a look at its status starts nothing either.
+      const device = (await getAgentDevice(userId, parseLocalRuntimeId(runtimeId)!.deviceId))!
+
+      expect(await wakeCloudComputer(device, bench.deps)).toBe(false)
+      expect(bench.api.starts() - before).toBe(1)
+
+      bench.pass(1)
+      bench.holdJoins(false)
+      await wake(runtimeId)
+      await settled(runtimeId)
+      expect(bench.on()).toBe(1)
+      expect(bench.api.sandboxes.size).toBe(1)
+    })
+
+  test('left halfway by a lost server, what waits is told and it stays off', async () => {
     const { runtimeId } = await placeInCloud(work(), bench.deps)
 
-    bench.holdJoins(true)
-    bench.deps.wait = async () => undefined
-    expect(await wake(runtimeId)).toBe(true)
-    let told = ''
-
-    for (let i = 0; i < 200 && !told; i += 1) {
-      const answer = await code(wake(runtimeId))
-
-      if (answer !== 'accepted') told = answer
-      await Bun.sleep(5)
-    }
-    expect(told).toBe('box_unavailable')
-    expect(bench.api.starts()).toBe(1)
-    expect(bench.api.sandboxes.size).toBe(0)
-
-    bench.holdJoins(false)
-    bench.deps.wait = () => Bun.sleep(2)
-    bench.pass(2)
     await wake(runtimeId)
     await settled(runtimeId)
-    expect(bench.on()).toBe(1)
+    bench.pass(11)
+    await sweepCloudWork(bench.deps)
+    bench.holdJoins(true)
+    bench.deps.wait = () => new Promise(() => undefined)
+    bench.deps.busy = async () => true
+    const sent = bench.now()
+
+    await wake(runtimeId)
+    bench.pass(26)
+    await sweepCloudWork(bench.deps)
+    expect(bench.on()).toBe(0)
+    expect(await code(wake(runtimeId, undefined, sent))).toBe('box_unavailable')
+  })
+
+  test('someone who left the team with a message waiting is told, and nothing starts', async () => {
+    const { runtimeId } = await placeInCloud(work(), bench.deps)
+
+    bench.outside.add(userId)
+    expect(await code(wake(runtimeId))).toBe('box_unavailable:off')
+    expect(bench.api.calls).toEqual([])
   })
 
   test('refused with the reason, before the send and between the send and the start', async () => {
@@ -195,5 +249,80 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('work sent to the cloud', () => {
     expect(await resolve(teamId, userId)).toBe('runtime_offline')
     expect(await resolve(teamId, other)).not.toBe('runtime_offline')
     expect(await resolve(other, userId)).not.toBe('runtime_offline')
+    const { deviceId } = parseLocalRuntimeId(runtimeId)!
+
+    expect(await canOpenDevice(userId, deviceId, userId, teamId)).toBe(true)
+    expect(await canOpenDevice(userId, deviceId, userId, other)).toBe(false)
+    const presence = { get: async () => ({ status: { desktopOpen: true, desktops: [] } }) }
+    const open = (team: string) =>
+      openRuntimeDesktop(
+        team,
+        userId,
+        { runtimeId },
+        { presence: presence as never, open: (async () => 7) as never },
+      ).then(
+        ({ display }) => display,
+        (error: { status: number }) => error.status,
+      )
+
+    expect(await open(teamId)).toBe(7)
+    expect(await open(other)).toBe(404)
+  })
+
+  test('a late join of a machine that ended leaves the new one its credential', async () => {
+    const own = work()
+    const now = bench.now()
+    const [old, fresh] = [randomUUID(), randomUUID()]
+    const row = (id: string) => ({
+      ...own,
+      _id: id,
+      createdBy: userId,
+      provider: 'boat',
+      ephemeral: false,
+      createdAt: now,
+    })
+    const join = (id: string, credentialHash: string) =>
+      joinCloudMachine(
+        id,
+        userId,
+        { platform: 'linux' },
+        { credentialHash, credentialIssuedAt: now },
+      )
+    const machines = mongoCloudMachineStore()
+
+    await bench.machines.insert(row(old))
+    await readyCloudDevice(own, now)
+    // Between the old one taking the computer and being linked, the new one takes its place.
+    const late = await joinCloudMachine(
+      old,
+      userId,
+      { platform: 'linux' },
+      { credentialHash: `old-${old}`, credentialIssuedAt: now },
+      {
+        ...machines,
+        setDevice: async (...args) => {
+          await machines.remove(old)
+          await machines.insert(row(fresh))
+          await readyCloudDevice(own, now)
+          expect(await join(fresh, `new-${fresh}`)).not.toBeNull()
+
+          return machines.setDevice(...args)
+        },
+      },
+    )
+
+    expect(late).toBeNull()
+    expect((await agentDevices().findOne({ userId }))?.credentialHash).toBe(`new-${fresh}`)
+  })
+
+  test('deleted by its person, its machine and disk go too', async () => {
+    const own = work()
+    const { runtimeId } = await placeInCloud(own, bench.deps)
+
+    await wake(runtimeId)
+    await settled(runtimeId)
+    await endCloudWork(own.workId, bench.deps)
+    expect(bench.api.sandboxes.size).toBe(0)
+    expect(await cloudMachines().countDocuments()).toBe(0)
   })
 })

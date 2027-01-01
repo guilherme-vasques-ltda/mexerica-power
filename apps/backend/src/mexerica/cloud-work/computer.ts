@@ -181,12 +181,12 @@ async function bringUp(
     else await order(row, seconds, deps)
     if (!(await joined(row, deps))) throw new Error('The cloud computer did not join in time')
     await markSpanReady(span._id, deps.now())
-    await markCloudStart(owner)
     logEvent('info', 'mexerica.cloud_work.started', fields)
 
     return true
   } catch (error) {
     logError('mexerica.cloud_work.start_failed', error, fields)
+    // Before its count ends, which is when what waits could start it again (wakeCloudComputer).
     await markCloudStart(owner, deps.now())
     // What cannot be undone now stays recorded, and the sweep undoes it.
     await undo(row, span, deps).catch((failed: unknown) => {
@@ -221,7 +221,28 @@ export async function startCloudComputer(
     return span
   }
 
+  await markCloudStart(owner)
+
   return { cloudMachineId, done: bringUp(owner, row, span, deps) }
+}
+
+/** Stops one whose start was left halfway. What waits is told, or it would start over each time. */
+export async function abandonStart(
+  row: CloudMachine,
+  span: CloudWorkSpan,
+  deps: CloudWorkDeps,
+): Promise<void> {
+  const { workId, teamId, userId } = row
+
+  if (workId) await markCloudStart({ workId, teamId, userId }, deps.now())
+  await stop(row, span, deps)
+}
+
+/** Ends the computer of a piece of work, with its disk: the person deleted it. */
+export async function endCloudWork(workId: string, deps: CloudWorkDeps): Promise<void> {
+  const row = await deps.lifecycle.machines.findByWork(workId)
+
+  if (row) await endCloudMachine(deps.lifecycle, row)
 }
 
 /** Starts it again when something has needed it since. */

@@ -21,6 +21,8 @@ import type { StartAdmission } from './box-start-admission'
 export async function wakeOfflineBox(
   runtimeId: string | undefined,
   admit?: StartAdmission,
+  /** Mexerica: when the newest message waiting for it was sent (cloud-work/place). */
+  askedAt?: Date,
 ): Promise<boolean> {
   const ref = runtimeId ? parseLocalRuntimeId(runtimeId) : undefined
 
@@ -34,7 +36,7 @@ export async function wakeOfflineBox(
       import('@/mexerica/cloud-work/deps'),
     ])
 
-    return wakeCloudComputer(device, cloudWorkDeps())
+    return wakeCloudComputer(device, cloudWorkDeps(), askedAt)
   }
   // Whoever is pausing it finds what waits here and wakes it; the queue asks again meanwhile.
   if (isPausing(box)) return true
