@@ -1,4 +1,5 @@
 import { t } from '../../../i18n/index.ts'
+import { partStatusOf } from '../../delegation-card/delegation.ts'
 import { pauseLabel, requestStatusLabel, statusLabel, stepReason } from '../labels.ts'
 import { hasUsageHold } from '../request-status.ts'
 import { requestPaused, stepProgress } from '../tower-model.ts'
@@ -46,4 +47,15 @@ export function entryView({ request, row }: Entry, names: ReadonlyMap<string, st
     progress: total ? `${String(Math.round((done / total) * 100))}%` : requestStatusLabel(request),
     why: requestWhy(request, names),
   }
+}
+
+/** The conversation of the step that needs the person, else the one moving, else the latest. */
+export function stepConversation({ steps, originSessionId }: BergaRequest): string {
+  const opened = steps.filter((step) => step.sessionId)
+  const current =
+    opened.find((step) => partStatusOf(step) === 'waiting') ??
+    opened.find((step) => partStatusOf(step) === 'running') ??
+    opened.at(-1)
+
+  return current?.sessionId ?? originSessionId
 }
