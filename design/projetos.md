@@ -196,3 +196,11 @@ Abre por cima da lista, que fica montada: voltar cai na mesma linha e rolagem.
 - **Resposta citada:** rosto e nome do Agente, como as do Agente do projeto.
 - **Acima da caixa:** uma linha "está respondendo…"; quem espera a pessoa ou não conseguiu responder vira `ComposerNotice` com **Abrir**.
 - **Membros:** os outros Agentes, com **Adicionar Agente** e tirar; antes de escolher, o texto diz que o Agente lê as últimas falas e as envia à IA que usa.
+
+### Preparação e duas propostas
+
+Em uma cópia isolada de uma pasta, escolha um comando salvo, opcional e finito. Mostre o campo do segundo pedido só ao ativar a dupla. Com duas propostas, os dois pedidos abrem conversas distintas, da mesma versão. Na falha da preparação preservar os textos. Na falha de abertura do segundo pedido, não reenviar o primeiro. A comparação não escolhe um vencedor.
+
+### Histórico entre computadores
+
+Se a conversa mudou de computador, preservar o acesso às versões locais e mostrar uma entrada independente para a última resposta no outro computador do dono. Conferir antes de substituir. Uma nova tentativa exige outra prévia e não marca arquivos novos sem escolha da pessoa.

@@ -314,3 +314,9 @@ Before the first message in an isolated copy, Desktop checks the computer, conve
 When a move needs confirmation, read what stays on the first computer. If access or the file summary changes, review the refreshed notice before confirming again. Moving conversation history does not bring unpublished project edits. Keep the original until the destination is verified.
 
 For supported providers, a whole-computer restore checks the owner, computer and selected snapshot again after approval. It can replace the disk. This is separate from undoing one reply's file changes on Desktop.
+
+For one local repository, a person can select a saved one-shot preparation and two text-only requests in separate copies. Both copies must start from the same revision. Never choose a preparation from untrusted files. If only the second tab failed, check the first before retrying. Each request can incur usage. Never assume an automatic merge.
+
+When asked for a distribution preview in private chat, use berga_delegate with reviewBeforeSending set to true. The owner can decline and request edits. Do not retry without review, expose credentials or include another review in an independent assessment. A distribution approval does not approve external actions.
+
+For the owner's other connected Desktop, the conversation can show its latest saved round separately from this computer's history. Reopen the preview after a conflict or timeout. Undo affects selected files on that computer. There is no promise of per-file undo on a managed machine without a compatible Desktop.
