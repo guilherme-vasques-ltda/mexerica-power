@@ -7,8 +7,8 @@ import type { TunnelPurpose } from '@/lib/agent/devices/local-runtime/tunnel-pur
 import type { AgentDevice } from '@/lib/agent/devices/store'
 
 /** Only provisioning may set this marker. A joined personal VPS has no Box claim. */
-export function agentOnlyComputer(device: Pick<AgentDevice, 'box'>): boolean {
-  return device.box?.provider === 'k8s' || device.box?.agentOnly === true
+export function agentOnlyComputer(device: Pick<AgentDevice, 'box' | 'cloudWork'>): boolean {
+  return !!device.cloudWork || device.box?.provider === 'k8s' || device.box?.agentOnly === true
 }
 
 export async function managedBrowserBinding(
@@ -20,7 +20,7 @@ export async function managedBrowserBinding(
   const device = ref && (await load(ref.userId, ref.deviceId))
 
   if (ref && device && agentOnlyComputer(device)) {
-    return device.box?.teamId === teamId
+    return (device.cloudWork?.teamId ?? device.box?.teamId) === teamId
       ? { mode: 'managed' as const, ref }
       : { mode: 'unknown' as const }
   }
@@ -43,13 +43,13 @@ const internal = new Set<TunnelPurpose>([
 
 /** Enforced at the service tunnel holder, even when an older host still offers these streams. */
 export function permitsManagedBrowserStream(
-  device: Pick<AgentDevice, 'box'>,
+  device: Pick<AgentDevice, 'box' | 'cloudWork'>,
   teamId: string,
   purpose: TunnelPurpose,
 ): boolean {
   if (!agentOnlyComputer(device)) return purpose !== 'managedBrowser'
 
-  return device.box?.teamId === teamId && (purpose === 'managedBrowser' || internal.has(purpose))
+  return (device.cloudWork?.teamId ?? device.box?.teamId) === teamId && (purpose === 'managedBrowser' || internal.has(purpose))
 }
 
 export async function rejectManagedControl(runtimeId: string | undefined) {

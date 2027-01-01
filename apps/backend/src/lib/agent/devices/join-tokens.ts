@@ -6,8 +6,14 @@ import { getNuphosUserForCredential } from '@/lib/identity'
 
 import { stockDenial } from '@/mexerica/cloud-binding/gate'
 import { agentOnlyComputer } from '@/mexerica/managed-browser/policy'
+import { joinCloudMachine } from '@/mexerica/cloud-work/device'
 
-import { claimBoxAgentDevice, getAgentDevice, insertJoinedAgentDevice } from './store'
+import {
+  claimBoxAgentDevice,
+  deleteAgentDevice,
+  getAgentDevice,
+  insertJoinedAgentDevice,
+} from './store'
 
 import type { AgentDeviceRegistration } from './store'
 import type { Collection } from 'mongodb'
@@ -32,6 +38,8 @@ type DeviceJoinToken = {
   deviceId?: string
   /** Made for a stock computer, which is checked again when the token is used. */
   stock?: true
+  /** Made for a machine the server ordered, which takes only the computer this token joins. */
+  cloudMachineId?: string
 }
 
 const joinTokens = (): Collection<DeviceJoinToken> =>
@@ -62,6 +70,7 @@ export async function issueDeviceJoinToken(
     expiresInSec?: number
     deviceId?: string
     stock?: true
+    cloudMachineId?: string
     signedInAt?: Date
   },
 ): Promise<{ token: string; expiresAt: Date }> {
@@ -77,6 +86,7 @@ export async function issueDeviceJoinToken(
     ...(options.label ? { label: options.label } : {}),
     ...(options.deviceId ? { deviceId: options.deviceId } : {}),
     ...(options.stock ? { stock: true as const } : {}),
+    ...(options.cloudMachineId ? { cloudMachineId: options.cloudMachineId } : {}),
     createdAt: options.signedInAt ?? now,
     expiresAt,
   })
@@ -131,6 +141,13 @@ export async function redeemDeviceJoinToken(
   }
   // A person's machine: a token issued before "sign out everywhere" died with the sessions.
   if (!(await getNuphosUserForCredential(used.userId, used.createdAt))) return null
+  const issued = { credentialHash, credentialIssuedAt: used.createdAt }
+
+  if (used.cloudMachineId) {
+    const deviceId = await joinCloudMachine(used.cloudMachineId, used.userId, device, issued)
+
+    return deviceId ? { userId: used.userId, deviceId, credential, agentOnly: true } : null
+  }
   const deviceId = randomUUID()
 
   await joinTokens().updateOne({ _id: used._id }, { $set: { deviceId } })
@@ -143,7 +160,7 @@ export async function redeemDeviceJoinToken(
       ...(device.model ? { model: device.model } : {}),
       allowLocalExec: true,
     },
-    { credentialHash, credentialIssuedAt: used.createdAt },
+    issued,
   )
 
   return { userId: used.userId, deviceId, credential }
