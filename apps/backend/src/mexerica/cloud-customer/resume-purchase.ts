@@ -26,7 +26,7 @@ export async function resumeCloudPurchase(
   if (!order || order.status !== 'linked' || order.userId !== args.userId)
     throw new AppError(404, 'not_found', 'Not found')
   const purchaseId = purchaseIdOf(order)
-  let sale = await cloudCheckouts().findOne({ _id: purchaseId, teamId: args.teamId })
+  const sale = await cloudCheckouts().findOne({ _id: purchaseId, teamId: args.teamId })
   const keepUntil = sale?.renewal?.keepUntil
 
   if (
@@ -72,6 +72,7 @@ export async function resumeCloudPurchase(
       )
 
       if (!reopened) throw unavailable()
+
       return customerPurchaseView({
         teamId: args.teamId,
         userId: args.userId,
@@ -148,6 +149,7 @@ export async function resumeCloudPurchase(
 
   if (!saved) {
     const current = await cloudCheckouts().findOne({ _id: sale._id, teamId: args.teamId })
+
     if (
       !current ||
       current.reclaiming ||

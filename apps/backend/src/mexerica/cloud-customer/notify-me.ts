@@ -21,6 +21,7 @@ export const CLOUD_NOTIFY_ME = 'mexerica_cloud_notify_me'
 const LEASE_MS = 60_000
 const RETRY_MS = 120_000
 const addressSchema = z.email().max(254)
+
 type EmailCopy = {
   availableTitle: string
   availableBody: string
@@ -122,10 +123,7 @@ export async function notifyAvailableCloudMachines(
         $and: [
           { $or: [{ retryAfter: { $exists: false } }, { retryAfter: { $lte: now } }] },
           {
-            $or: [
-              { sendingUntil: { $exists: false } },
-              { sendingUntil: { $lte: now } },
-            ],
+            $or: [{ sendingUntil: { $exists: false } }, { sendingUntil: { $lte: now } }],
           },
         ],
       },
@@ -147,7 +145,8 @@ export async function notifyAvailableCloudMachines(
         : null
       const email = addressSchema.safeParse(account?.email?.trim())
 
-      if (!account || !email.success) throw new InvalidRecipientError('No deliverable account address')
+      if (!account || !email.success)
+        throw new InvalidRecipientError('No deliverable account address')
       const url = new URL(`/teams/${encodeURIComponent(row.teamId)}/mexerica-cloud`, WEB_APP_URL)
       const message = availabilityEmail(account.language ?? null, url.toString())
 

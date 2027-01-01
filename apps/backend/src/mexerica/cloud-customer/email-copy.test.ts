@@ -7,7 +7,9 @@ import emailCopy from './email-copy.json'
 const slots = (value: string) => value.match(/\{\w+\}/gu)?.sort() ?? []
 
 test('cloud sale email copy covers every supported language and keeps date placeholders', () => {
-  expect(Object.keys(emailCopy).sort()).toEqual([...SUPPORTED_LANGUAGES].sort())
+  expect(Object.keys(emailCopy).sort((a, b) => a.localeCompare(b))).toEqual(
+    [...SUPPORTED_LANGUAGES].sort((a, b) => a.localeCompare(b)),
+  )
 
   const source = emailCopy.en
 

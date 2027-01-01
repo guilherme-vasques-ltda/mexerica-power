@@ -76,15 +76,16 @@ describe.skipIf(!enabled)('customer cloud purchase status', () => {
   })
 
   test('only the administrator who reserved an unexpired checkout can reopen payment', async () => {
-    expect(
-      await customerPurchaseView({ teamId, userId, isAdministrator: true, now }),
-    ).toEqual({ step: 'waiting_payment', paymentUrl: sale.session!.url })
+    expect(await customerPurchaseView({ teamId, userId, isAdministrator: true, now })).toEqual({
+      step: 'waiting_payment',
+      paymentUrl: sale.session!.url,
+    })
     expect(
       await customerPurchaseView({ teamId, userId: otherUserId, isAdministrator: true, now }),
     ).toEqual({ step: 'waiting_payment' })
-    expect(
-      await customerPurchaseView({ teamId, userId, isAdministrator: false, now }),
-    ).toEqual({ step: 'waiting_payment' })
+    expect(await customerPurchaseView({ teamId, userId, isAdministrator: false, now })).toEqual({
+      step: 'waiting_payment',
+    })
   })
 
   test('a linked order is preparing until its machine is reporting healthy', async () => {

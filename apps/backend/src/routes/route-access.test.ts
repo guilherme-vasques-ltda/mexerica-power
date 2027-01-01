@@ -58,6 +58,10 @@ const cloudSaleRoutes = [
   'GET /cloud-sale-simulator/checkout/:token',
   'POST /cloud-sale-simulator/checkout/:token/action',
   'GET /teams/:teamId/mexerica-cloud',
+  'POST /teams/:teamId/mexerica-cloud/reserve',
+  'POST /teams/:teamId/mexerica-cloud/resume',
+  'POST /teams/:teamId/mexerica-cloud/notify-me',
+  'DELETE /teams/:teamId/mexerica-cloud/notify-me',
   'GET /teams/:teamId/mexerica-cloud-simulator',
   'POST /teams/:teamId/mexerica-cloud-simulator/market',
 ]

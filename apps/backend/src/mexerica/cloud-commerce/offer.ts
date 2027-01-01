@@ -11,8 +11,8 @@ type Prices = {
 export type RegionalOffer = Pick<StockQuote, 'offerId' | 'planId' | 'version'> & {
   /** Configured by the server; the browser cannot change the number of units. */
   units?: number
-  audience?: StockQuote['audience']
-  people?: StockQuote['people']
+  audience?: Exclude<StockQuote['audience'], undefined>
+  people?: number
   maxPeople?: number
   simulated?: boolean
   /** The existing local/international fields below are the monthly prices. */

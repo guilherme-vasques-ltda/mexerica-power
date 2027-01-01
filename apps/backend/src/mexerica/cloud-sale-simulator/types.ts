@@ -22,6 +22,7 @@ export type SimulatorSettings = {
   offerContext: (teamId: string, selection?: PlanSelection) => Promise<SimulatorOfferContext | null>
   graceMs: number
   keepMs: number
+  remindBeforeMs: number[]
   sessionTtlMs: number
   publicBackendUrl?: string
   now?: () => Date
@@ -31,6 +32,8 @@ export type SimulatorSettings = {
 export type CloudSaleSimulator = {
   ports: SalePorts
   renewal: RenewalPorts
+  keepMs: number
+  remindBeforeMs: number[]
   ensureIndexes: () => Promise<unknown>
   checkoutByToken: (token: string) => Promise<CheckoutRecord | null>
   act: (token: string, action: SimulatedAction, delivery?: SimulatorDelivery) => Promise<void>

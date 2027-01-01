@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { config } from '@/config'
 
 import { resolveCloudOffer } from '../cloud-commerce/offer'
+import { validateCloudRetentionReminders } from '../cloud-commerce/retention'
 import { cloudCheckouts } from '../cloud-checkout/store'
 
 import { createSimulatorActions } from './actions'
@@ -18,6 +19,7 @@ import type { SalePorts } from '../cloud-checkout/ports'
 import type { CloudSaleSimulator, SimulatorSettings } from './types'
 
 export function createCloudSaleSimulator(settings: SimulatorSettings): CloudSaleSimulator {
+  const remindBeforeMs = validateCloudRetentionReminders(settings.remindBeforeMs, settings.keepMs)
   const now = settings.now ?? (() => new Date())
   const publicBackendUrl = (
     settings.publicBackendUrl ??
@@ -179,6 +181,8 @@ export function createCloudSaleSimulator(settings: SimulatorSettings): CloudSale
   return {
     ports,
     renewal,
+    keepMs: settings.keepMs,
+    remindBeforeMs,
     ensureIndexes: () =>
       cloudCheckouts().createIndex(
         { 'simulated.session.checkoutId': 1 },

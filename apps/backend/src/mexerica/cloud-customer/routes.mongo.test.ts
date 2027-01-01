@@ -116,6 +116,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('read-only customer Cloud contrac
     },
     graceMs,
     keepMs,
+    remindBeforeMs: [120_000, 30_000],
     sessionTtlMs: 900_000,
     now: () => clock,
   })
@@ -445,6 +446,34 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('read-only customer Cloud contrac
     expect((await reserveHttp(reviewed, otherToken)).status).toBe(403)
     expect((await reserveHttp(reviewed, agent)).status).toBe(404)
     expect((await reserveHttp(reviewed, cli.token)).status).toBe(404)
+  })
+
+  test('availability requests require the administrator session and remove only that person', async () => {
+    const cli = await mintCliToken({
+      userId: admin.toHexString(),
+      name: 'fixture',
+      kind: 'personal',
+      teamId,
+    })
+    const agent = signNuphosToken(admin.toHexString(), 60)
+    const post = (token?: string) =>
+      app.request(`${customerPath()}/notify-me`, {
+        method: 'POST',
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      })
+
+    expect((await post()).status).toBe(401)
+    expect((await post(viewerToken)).status).toBe(403)
+    expect((await post(otherToken)).status).toBe(403)
+    expect((await post(agent)).status).toBe(404)
+    expect((await post(cli.token)).status).toBe(404)
+    expect(await (await post(adminToken)).json()).toEqual({ subscribed: true, created: true })
+    const removed = await app.request(`${customerPath()}/notify-me`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${adminToken}` },
+    })
+
+    expect(await removed.json()).toEqual({ subscribed: false, removed: true })
   })
 
   test('HTTP reserve, repeated attempt, simulated payment, and GET reach ready on one order', async () => {

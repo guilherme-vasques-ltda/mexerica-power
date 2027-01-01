@@ -68,4 +68,5 @@ export function simulatorOfferFor(
 
 export const SIMULATOR_GRACE_MS = 60_000
 export const SIMULATOR_KEEP_MS = 5 * 60_000
+export const SIMULATOR_REMIND_BEFORE_MS = [60_000, 10_000]
 export const SIMULATOR_SESSION_TTL_MS = 15 * 60_000

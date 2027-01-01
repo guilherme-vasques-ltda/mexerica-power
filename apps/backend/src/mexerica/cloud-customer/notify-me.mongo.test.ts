@@ -3,6 +3,7 @@ import { ObjectId } from 'mongodb'
 
 import { closeDb, connectDb } from '@/lib/db'
 import { users } from '@/lib/identity/shared'
+import { MEXERICA_TEAM_DATA } from '@/mexerica/team-data/registry'
 
 import {
   cloudNotifyMe,
@@ -73,6 +74,26 @@ describe.skipIf(!enabled)('cloud machine availability notices', () => {
     })
     expect((await cloudNotifyMe().findOne({ userId }))?.notifiedAt).toEqual(now)
     expect(await removeCloudNotifyMe(userId)).toEqual({ subscribed: false, removed: true })
+    expect(await cloudNotifyMe().findOne({ userId })).toBeNull()
+  })
+
+  test('concurrent availability passes send once and account erasure removes the request', async () => {
+    emails.length = 0
+    await requestCloudNotifyMe(teamId, userId, now)
+    const send = async (email: SendEmailInput) => {
+      emails.push(email)
+    }
+
+    await Promise.all([
+      notifyAvailableCloudMachines(now, { available: async () => true, send }),
+      notifyAvailableCloudMachines(now, { available: async () => true, send }),
+    ])
+
+    expect(emails).toHaveLength(1)
+    const entry = MEXERICA_TEAM_DATA.find((item) => item.collection === 'mexerica_cloud_notify_me')
+
+    if (!entry?.eraseAccount) throw new Error('Cloud availability requests must support erasure')
+    await entry.eraseAccount(userId)
     expect(await cloudNotifyMe().findOne({ userId })).toBeNull()
   })
 })

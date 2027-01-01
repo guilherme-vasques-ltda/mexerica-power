@@ -46,6 +46,7 @@ describe('MEXERICA_CLOUD_SALE', () => {
   test('refuses simulated mode without NODE_ENV', () => {
     process.env.MEXERICA_CLOUD_SALE = 'simulated'
     const original = process.env.NODE_ENV
+
     delete process.env.NODE_ENV
 
     try {

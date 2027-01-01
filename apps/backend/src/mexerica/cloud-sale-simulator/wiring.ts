@@ -4,6 +4,7 @@ import { createCloudSaleSimulator } from './ports'
 import {
   SIMULATOR_GRACE_MS,
   SIMULATOR_KEEP_MS,
+  SIMULATOR_REMIND_BEFORE_MS,
   SIMULATOR_SESSION_TTL_MS,
   TEST_SIMULATOR_OFFER,
   simulatorOfferFor,
@@ -73,6 +74,7 @@ export function cloudSaleWiring() {
     offerContext: simulatorOfferContext,
     graceMs: SIMULATOR_GRACE_MS,
     keepMs: SIMULATOR_KEEP_MS,
+    remindBeforeMs: SIMULATOR_REMIND_BEFORE_MS,
     sessionTtlMs: SIMULATOR_SESSION_TTL_MS,
   })
 

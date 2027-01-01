@@ -73,6 +73,15 @@ export type CloudResumeAttempt = {
   status: 'pending' | 'open' | 'complete'
 }
 
+export type CloudRetentionEmailAttempt = {
+  status: 'sending' | 'sent' | 'failed' | 'skipped'
+  sendingToken?: string
+  sendingUntil?: Date
+  retryAfter?: Date
+  sentAt?: Date
+  skippedAt?: Date
+}
+
 export type CheckoutRecord = {
   /** The first unit's order id and the purchase id. */
   _id: string
@@ -85,6 +94,7 @@ export type CheckoutRecord = {
   returnTo?: 'web' | 'desktop'
   returnUrl?: string
   resumeAttempt?: CloudResumeAttempt
+  retentionEmails?: Record<string, CloudRetentionEmailAttempt>
   /** Exists only while MEXERICA_CLOUD_SALE=simulated. */
   simulated?: SimulatedCheckout
   /** Per-unit reservation identities, retained after release for the management stock view. */
