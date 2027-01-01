@@ -72,15 +72,8 @@ export function x11Ax(window: Row | null) {
 function receipt(tool: string, result: Row): DriverResult {
   const via = tool === 'type_text' ? 'ax-value' : tool === 'click' ? 'ax-press' : 'pid-events'
 
-  // It reads the cell back itself and says so.
-  if (tool === 'set_value' && result.effect === 'confirmed' && result.verified === true)
-    return {
-      verification: 'verified',
-      evidence: { via, verified: true, observedSummary: 'value_changed' },
-    }
-
   if (
-    tool === 'type_text' &&
+    (tool === 'type_text' || tool === 'set_value') &&
     result.effect === 'confirmed' &&
     Array.isArray(result.evidence) &&
     result.evidence.some((entry) => entry?.kind === 'value_readback')
