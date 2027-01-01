@@ -76,6 +76,8 @@ export type WorkflowRun = {
   startedBy: string
   /** Someone other than the workflow's creator moved the run, or may have: its steps are not only theirs. */
   askedByOthers?: true
+  /** What started or moved it follows words an Agent wrote with its person's access. */
+  agentWritten?: true
   history: RunHistoryEntry[]
   version: number
   reason?: string

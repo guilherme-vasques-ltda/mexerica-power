@@ -129,7 +129,7 @@ export function NewTabGroupSection({
           className="flex w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-start text-xs font-semibold text-secondary outline-none transition-colors hover:text-secondary focus-visible:text-secondary focus-visible:ring-1 focus-visible:ring-line-control"
         >
           <span className="t-icon-swap h-3 w-3 shrink-0" data-state={collapsed ? 'a' : 'b'}>
-            <ChevronRight className="t-icon h-3 w-3 rtl:-scale-x-100" data-icon="a" />
+            <ChevronRight className="t-icon h-3 w-3" data-icon="a" />
             <ChevronDown className="t-icon h-3 w-3" data-icon="b" />
           </span>
           <span>{title}</span>

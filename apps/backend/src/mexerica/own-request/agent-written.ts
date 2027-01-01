@@ -7,8 +7,9 @@ const agentRequest = new AsyncLocalStorage<true>()
 /** Runs a request that came with an Agent's credential. */
 export const asAgentRequest = <T>(run: () => T): T => agentRequest.run(true, run)
 
-export const agentWrittenMark = () =>
-  agentRequest.getStore() ? { agentWritten: true as const } : {}
+export const byAgentRequest = () => agentRequest.getStore() === true
+
+export const agentWrittenMark = () => (byAgentRequest() ? { agentWritten: true as const } : {})
 
 export const keptAgentWritten = (metadata: { agentWritten?: unknown }) =>
   metadata.agentWritten === true ? { agentWritten: true as const } : {}

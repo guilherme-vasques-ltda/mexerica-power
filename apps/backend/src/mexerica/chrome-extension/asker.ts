@@ -11,6 +11,7 @@ import { db } from '@/lib/db'
 import { wokenBy } from '@/mexerica/own-request/woken-by'
 import { isPauseNote, pauseOfNote } from '@/mexerica/turn-pause/actor'
 
+import { agentWroteAny, agentWroteNow, followsAgentWriting } from './agent-wrote'
 import { traceOpening } from './request-trace'
 import { spokenIn } from './spoken-in'
 import { openedBy } from './turn-people'
@@ -32,6 +33,8 @@ export type ChromeAsk = {
   chats?: AskChat[]
   /** Who asked, its chats apart; absent when someone is not known (turn-people.ts). */
   people?: string[]
+  /** It follows words an Agent wrote with its person's access (agent-wrote.ts). */
+  agentWrote?: true
 }
 
 /** `began`: a chat the turn speaks in though no post there opened it, and its next post then. */
@@ -151,8 +154,13 @@ export async function askedByOwner(turn: Asker): Promise<boolean> {
 }
 
 /** For what a conversation hands over: kept with it, since later turns there say nothing of it. */
-export async function askMark(turn: Asker): Promise<{ askedByOthers?: true }> {
-  return (await askedByOwner(turn)) ? {} : { askedByOthers: true }
+export async function askMark(turn: Asker): Promise<{ askedByOthers?: true; agentWritten?: true }> {
+  const own = await askedByOwner(turn)
+
+  return {
+    ...(own ? {} : { askedByOthers: true }),
+    ...((await agentWroteNow(turn.sessionId)) ? { agentWritten: true } : {}),
+  }
 }
 
 /** The same for what a Bot, or the Task that speaks for it, posts in a chat. */
@@ -229,6 +237,7 @@ export async function stampChromeAsk(
   let others = false
   let last = Boolean(turn.resumed)
   let earlier = false
+  let agentWrote = false
   const spoken = [...(turn.channelIds ?? [])]
 
   for (const message of messages) {
@@ -248,6 +257,8 @@ export async function stampChromeAsk(
     else {
       const asker = await askerOf(metadata, userId, messageId)
 
+      if (await followsAgentWriting(metadata)) agentWrote = true
+
       if (asker === 'others') others = true
       if (asker === 'last') last = true
       if (asker === 'earlier') earlier = true
@@ -264,6 +275,7 @@ export async function stampChromeAsk(
   if (last || earlier) {
     if (earlier && !(await allAreOwners(asks, userId, sessionId))) others = true
     if (asks.at(-1)?.others) others = true
+    if (await agentWroteAny(earlier ? asks : asks.slice(-1), sessionId)) agentWrote = true
     chats.push(...(asks.at(-1)?.chats ?? []))
   }
   const people = await openedBy(sessionId, messages, {
@@ -276,6 +288,7 @@ export async function stampChromeAsk(
     ...(people ? { people } : {}),
     ...(await traceOpening(sessionId, messages, userId)),
     ...(others ? { others } : {}),
+    ...(agentWrote ? { agentWrote } : {}),
     ...(chats.length ? { chats } : {}),
   }
 
