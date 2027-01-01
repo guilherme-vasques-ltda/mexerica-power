@@ -8786,6 +8786,7 @@
   "OpenAI refused this request. Change the text and try again.": "OpenAI がこのリクエストを拒否しました。テキストを変えて、もう一度お試しください。",
   "OpenAI took too long to answer. You may still be charged.": "OpenAI の応答に時間がかかりすぎました。料金が発生することがあります。",
   "OpenAI, GitHub and other services": "OpenAI、GitHub などのサービス",
+  "OpenCode 1 does not open this project in Mexerica, because the project has its own plugins. Move this computer to OpenCode 2 and send your message again, or choose another AI for the Agent.": "このプロジェクトには独自のプラグインがあるため、OpenCode 1 は Mexerica でこのプロジェクトを開きません。このコンピュータを OpenCode 2 に切り替えてメッセージをもう一度送信するか、エージェントに別の AI を選んでください。",
   "OpenCode could not start. Send your message again. If it keeps failing, update OpenCode on the computer or choose another AI for the Bot.": "OpenCode を起動できませんでした。メッセージをもう一度送信してください。何度も失敗する場合は、コンピュータの OpenCode を更新するか、エージェントに別の AI を選んでください。",
   "OpenCode providers": "OpenCode のプロバイダー",
   "OpenCode — installed on this computer": "OpenCode — このコンピュータにインストール済み",

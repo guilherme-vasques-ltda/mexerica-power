@@ -8786,6 +8786,7 @@
   "OpenAI refused this request. Change the text and try again.": "OpenAI отклонил этот запрос. Измените текст и попробуйте снова.",
   "OpenAI took too long to answer. You may still be charged.": "OpenAI слишком долго не отвечал. Оплата всё равно может быть списана.",
   "OpenAI, GitHub and other services": "OpenAI, GitHub и другие сервисы",
+  "OpenCode 1 does not open this project in Mexerica, because the project has its own plugins. Move this computer to OpenCode 2 and send your message again, or choose another AI for the Agent.": "OpenCode 1 не открывает этот проект в Mexerica, потому что у проекта есть собственные плагины. Переведите этот компьютер на OpenCode 2 и отправьте сообщение ещё раз или выберите для Агента другой ИИ.",
   "OpenCode could not start. Send your message again. If it keeps failing, update OpenCode on the computer or choose another AI for the Bot.": "Не удалось запустить OpenCode. Отправьте сообщение ещё раз. Если ошибка повторяется, обновите OpenCode на компьютере или выберите для Агента другой ИИ.",
   "OpenCode providers": "OpenCode поставщики",
   "OpenCode — installed on this computer": "OpenCode — установлен на этом компьютере",

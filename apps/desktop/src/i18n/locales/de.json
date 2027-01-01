@@ -8786,6 +8786,7 @@
   "OpenAI refused this request. Change the text and try again.": "OpenAI hat diese Anfrage abgelehnt. Ändere den Text und versuche es erneut.",
   "OpenAI took too long to answer. You may still be charged.": "OpenAI hat zu lange gebraucht. Es können trotzdem Kosten entstehen.",
   "OpenAI, GitHub and other services": "OpenAI, GitHub und andere Dienste",
+  "OpenCode 1 does not open this project in Mexerica, because the project has its own plugins. Move this computer to OpenCode 2 and send your message again, or choose another AI for the Agent.": "OpenCode 1 öffnet dieses Projekt in Mexerica nicht, weil das Projekt eigene Plugins hat. Stelle diesen Computer auf OpenCode 2 um und sende deine Nachricht erneut, oder wähle eine andere KI für den Agenten.",
   "OpenCode could not start. Send your message again. If it keeps failing, update OpenCode on the computer or choose another AI for the Bot.": "OpenCode konnte nicht gestartet werden. Sende deine Nachricht erneut. Wenn es weiter fehlschlägt, aktualisiere OpenCode auf dem Computer oder wähle eine andere KI für den Agenten.",
   "OpenCode providers": "OpenCode-Anbieter",
   "OpenCode — installed on this computer": "OpenCode – auf diesem Computer installiert",
