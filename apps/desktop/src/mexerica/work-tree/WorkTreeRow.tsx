@@ -166,6 +166,7 @@ export function WorkTreeRow({
           ref={item}
           type="button"
           role="treeitem"
+          data-work={conversation.sessionId}
           aria-level={depth}
           aria-setsize={row.setSize}
           aria-posinset={row.position}

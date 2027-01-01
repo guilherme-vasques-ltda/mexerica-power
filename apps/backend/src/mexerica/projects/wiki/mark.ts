@@ -3,11 +3,15 @@
 import { config } from '@/config'
 import { logError } from '@/lib/observability'
 
+import { WIKI_LIMITS } from './schema'
 import { prepareWikiStore, projectWikis } from './store'
 
 import type { WikiReason } from './schema'
 
-/** Adds a reason to a Wiki's pending work. Someone asking for it now ends any wait. */
+/**
+ * Adds a reason to a Wiki's pending work. Someone asking for it now ends any wait, and is the only
+ * way on for a first writing that stopped after failing.
+ */
 export async function markWikiDue(
   teamId: string,
   projectId: string,
@@ -16,7 +20,11 @@ export async function markWikiDue(
 ) {
   if (!config.projectWiki) return
   await prepareWikiStore()
-  await projectWikis().updateOne({ _id: projectId, teamId, 'auto.on': true }, [
+  const manual = reason === 'manual'
+  const stopped = { revision: 0, failures: { $gte: WIKI_LIMITS.firstTries } }
+  const wiki = { _id: projectId, teamId, 'auto.on': true, ...(manual ? {} : { $nor: [stopped] }) }
+
+  await projectWikis().updateOne(wiki, [
     {
       $set: {
         pending: {
@@ -34,7 +42,12 @@ export async function markWikiDue(
         updatedAt: now,
       },
     },
-    ...(reason === 'manual' ? [{ $unset: ['pending.until', 'pending.why'] }] : []),
+    ...(manual
+      ? [
+          { $set: { state: { $cond: [{ $eq: ['$state', 'failed'] }, 'idle', '$state'] } } },
+          { $unset: ['pending.until', 'pending.why', 'error', 'failures'] },
+        ]
+      : []),
   ])
 }
 

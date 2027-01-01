@@ -12,10 +12,11 @@ import { useWorkTreeActions } from '../../work-tree/useWorkTreeActions'
 import { BotPending } from './BotPending'
 import { Chat } from './Chat'
 import { ProjectRuleReceipt } from './RequestRules'
+import { StartedWorkContext } from './startedWorkContext'
 import { WorkButtons, WorkState, WorkTitle } from './WorkHeader'
 
-import type { AgentPromptSeed } from '../../../components/agent/panel/model'
 import type { ProjectBot } from '../../../../shared/mexerica/project-home'
+import type { AgentPromptSeed } from '../../../components/agent/panel/model'
 import type { ServerProject } from '../../projects/contract'
 import type { WorkRow } from '../../work-tree/tree'
 import type { AreaTask } from '../model'
@@ -49,6 +50,7 @@ export function ProjectChat({
   onProject,
   onLeave,
   onOpenWork,
+  onShowWork,
   onPanel,
   onSettings,
   onOpenConversation,
@@ -71,6 +73,8 @@ export function ProjectChat({
   /** One step back in a narrow window, where the chat is a screen. */
   onLeave: () => void
   onOpenWork: (id: string) => void
+  /** Finds a Trabalho in the tree, while the tree is in sight. */
+  onShowWork?: (id: string) => void
   onPanel: () => void
   onSettings: () => void
   onOpenConversation: (sessionId: string) => void
@@ -84,16 +88,20 @@ export function ProjectChat({
   const waiting = nodes.filter(({ state }) => state === 'waiting').length
   const allOff = project.repos.length > 0 && project.repos.every((r) => r.useWithBots === false)
   const chat = (sessionId: string, onLeft: () => void) => (
-    <Chat
+    <StartedWorkContext
       key={sessionId}
-      teamId={teamId}
-      sessionId={sessionId}
-      host={host}
-      onOpenConversation={onOpenConversation}
-      onLeft={onLeft}
-      pendingPrompt={workId ? undefined : pendingPrompt}
-      onPromptConsumed={onPromptConsumed}
-    />
+      value={{ nodes, onOpen: onOpenWork, onShow: workId ? undefined : onShowWork }}
+    >
+      <Chat
+        teamId={teamId}
+        sessionId={sessionId}
+        host={host}
+        onOpenConversation={onOpenConversation}
+        onLeft={onLeft}
+        pendingPrompt={workId ? undefined : pendingPrompt}
+        onPromptConsumed={onPromptConsumed}
+      />
+    </StartedWorkContext>
   )
 
   return (

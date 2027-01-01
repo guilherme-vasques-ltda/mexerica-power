@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict'
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname as home, join } from 'node:path'
 import { test } from 'node:test'
 
 import {
+  mexericaLinkedFolders,
   mexericaLinkedForCodex,
   mexericaLinkedRepos,
   mexericaRelinkClaude,
@@ -101,12 +102,40 @@ test('a folder the Agent reaches through another gives nothing by itself', async
   assert.deepEqual(await told(root, file), [site])
 })
 
+test('a project’s own Bot is given the project’s folder while the app says so', async (t) => {
+  const { file, keep, root, site, other, at } = setup(t)
+  const given = (bots) =>
+    writeFileSync(join(home(file), 'mexerica-project-bots.json'), JSON.stringify({ bots }))
+  const own = at('bot')
+  const folders = (conversation) => mexericaLinkedFolders(own, file, owner, conversation)
+
+  keep([{ owner, root, name: 'site', path: site }])
+  assert.deepEqual(await folders('one'), [])
+  given({ one: { owner, root } })
+  assert.deepEqual(await folders('one'), [root, site])
+  for (const conversation of ['two', undefined]) assert.deepEqual(await folders(conversation), [])
+  // Another account's, one that became a link, and one that holds the app's own data.
+  symlinkSync(other, at('links') + '/project', 'junction')
+  for (const over of [
+    { owner: 'bia', root },
+    { owner, root: join(at('links'), 'project') },
+    { owner, root: home(home(file)) },
+  ]) {
+    given({ one: over })
+    assert.deepEqual(await folders('one'), [])
+  }
+  // The person picked no folder for any project, so there is no list of them.
+  rmSync(file)
+  given({ one: { owner, root } })
+  assert.deepEqual(await folders('one'), [root])
+})
+
 test('Codex is not given one in a temporary folder, where it writes without asking', async (t) => {
   const { file, keep, root, site } = setup(t)
 
   keep([{ owner, root, name: 'site', path: site }])
   assert.deepEqual(await told(root, file), [site])
-  assert.deepEqual(await mexericaLinkedForCodex(root, file, owner), [])
+  assert.deepEqual(await mexericaLinkedForCodex(root, undefined, file, owner), [])
 })
 
 test('without the file, or with a broken one, the session starts as before', async (t) => {

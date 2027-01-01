@@ -118,7 +118,10 @@ export function SidebarUserEntry({
   compact = false,
   usage,
   teams,
+  extra,
 }: {
+  /** Mexerica: rows of this menu that left a button. */
+  extra?: ReactNode
   compact?: boolean
   user: UserInfo
   onOpenUserSettings?: () => void
@@ -184,6 +187,7 @@ export function SidebarUserEntry({
         </div>
         <MenuSeparator />
         <ProfileMenuItems
+          extra={extra}
           usage={usage}
           teams={teams?.options}
           waiting={waiting}
