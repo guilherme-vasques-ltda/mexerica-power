@@ -6,6 +6,8 @@ import type { Node } from './ax-snapshot.ts'
 import type { AxFacts } from './confirm-policy.ts'
 
 const CALC = 'org.libreoffice.script'
+/** What ends a cell in a text with several. */
+const BREAKS = /[\n\r\t\v\f\u0085\u2028\u2029]/u
 const ADDRESS = /^[a-z]{1,3}[1-9]\d{0,6}$/iu
 /** Functions that only count with what is in the sheet, as LibreOffice names them in each language. */
 const COUNTS = new Set(
@@ -100,4 +102,59 @@ export function cellCall(
 export const leavesSheet = (intent: ActionIntent, bundleId: string | null | undefined) =>
   intent.action === 'type_text' &&
   bundleId === CALC &&
-  !intent.args.text.split(/[\n\r\t\v\f\u0085\u2028\u2029]/u).every(staysInSheet)
+  !intent.args.text.split(BREAKS).every(staysInSheet)
+
+/** What was copied last, as the apps are given it. */
+export type Copied = { text: string; html: string }
+
+/** How LibreOffice names what pastes, in the languages of this app. */
+const PASTE =
+  /(?<!\p{L})(?:paste|colar|pegar|coller|incolla|einfügen|wklej|вставить|вставити|tempel)|貼り付け|붙여|粘[贴貼]|貼上|วาง|चिपका|পেস্ট|چسپاں/iu
+const pastesKeys = (keys: string) => /^(?:(?:opt|shift)\+)*cmd\+(?:(?:opt|shift)\+)*v$/iu.test(keys)
+const ENTITIES: Record<string, string> = {
+  amp: '&',
+  lt: '<',
+  gt: '>',
+  quot: '"',
+  apos: "'",
+  nbsp: ' ',
+}
+const decoded = (html: string) =>
+  html.replace(/&(?:#(\d+)|#x([\da-f]+)|(\w+));?/giu, (all, ten, sixteen, name) => {
+    const code = ten ? Number(ten) : sixteen ? parseInt(sixteen, 16) : 0
+
+    return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : (ENTITIES[name] ?? all)
+  })
+
+/** A cell as Google Sheets names it beside a copied one, counted from there. */
+const FROM_THERE = /R\[-?\d+\]C\[-?\d+\]/gu
+
+/** Each cell of it, and what a page says beside one: a sheet may take its formula from there. */
+function cellsOf({ text, html }: Copied) {
+  const inline =
+    /<\/?(?:a|abbr|b|code|em|font|i|mark|s|small|span|strong|sub|sup|u|wbr)\b[^>]*>|<!--.*?-->/gisu
+  const beside = [...html.matchAll(/=\s*(?:"([^"]*)"|'([^']*)')/gu)].map(([, a, b]) => a ?? b ?? '')
+  const shown = html
+    .replace(inline, '')
+    .replace(/\s+/gu, ' ')
+    .replace(/<[^>]*>/gu, '\n')
+
+  return [
+    text,
+    decoded(shown),
+    ...beside.map((part) => decoded(part).replace(FROM_THERE, 'A1')),
+  ].flatMap((part) => part.split(BREAKS))
+}
+
+/** Pasting in LibreOffice what would not be typed there: a formula that may take the sheet elsewhere. */
+export async function pastesOut(
+  input: { keys?: string; names?: readonly string[] },
+  bundleId: string | null | undefined,
+  copied: (() => Promise<Copied>) | undefined,
+) {
+  if (bundleId !== CALC) return false
+  if (!pastesKeys(input.keys ?? '') && !input.names?.some((name) => PASTE.test(name))) return false
+  const seen = await copied?.().catch(() => null)
+
+  return !seen || !cellsOf(seen).every(staysInSheet)
+}

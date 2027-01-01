@@ -4,7 +4,8 @@
 import { randomUUID } from 'node:crypto'
 
 import { isActionIntent } from '../../../../../../packages/skyberga/src/v1.3.ts'
-import { atRest, cellCall, leavesSheet } from './engine-cell.ts'
+import { atRest, cellCall, leavesSheet, pastesOut } from './engine-cell.ts'
+import type { Copied } from './engine-cell.ts'
 import { actionOutcome } from '../../skyberga/live/live-tool-bridge.ts'
 import { refused, toolDone } from '../../skyberga/live/live-transport.ts'
 import { windowSelector } from './driver-window.ts'
@@ -62,6 +63,8 @@ type Deps = ReadBackDeps & {
   seen?: (state: AxSnapshot) => void
   /** What was chosen behind in another request is no longer the place of this one. */
   turn?: (turnId: string) => void
+  /** What was copied last. */
+  copied?: () => Promise<Copied>
   metadata: (target: WindowAddress) => (Parameters<typeof windowSelector>[0] & Seen) | null
   snapshot: LongReads &
     ((
@@ -159,6 +162,8 @@ export function createStepHands(deps: Deps) {
     if (!isActionIntent(intent)) return nothing('invalid_request')
     // A formula that may take the sheet elsewhere is for the person to type.
     if (leavesSheet(intent, metadata.bundleId)) return nothing('locked')
+    if (await pastesOut({ names: [selector.redactedLabel] }, metadata.bundleId, deps.copied))
+      return nothing('locked')
     if (cellCall(intent, metadata.bundleId, {}) && !atRest(deps.focus(target)))
       return nothing('person_busy')
     let locked = false
