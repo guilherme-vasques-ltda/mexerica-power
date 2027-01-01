@@ -675,6 +675,32 @@
         "ur": "Windows پر کام کی نقل میں فائل کی ایک سطر بدلنے سے اب پوری فائل بدلی ہوئی نہیں دکھائی دیتی اور نہ ہی اس طرح GitHub پر بھیجی جاتی ہے۔",
         "gn": "Windows-pe, emoambuéramo peteĩ línea archivo kopia de trabajo-pe, ndohechaukavéima archivo tuichakue iñambueva’ekuéicha ha nomondovéima upéicha GitHub-pe."
       }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "On Mac, in **Background**, Skyberga presses buttons in an open app without bringing it to the front. Some menu items work that way too.",
+        "pt-BR": "No Mac, em **Segundo plano**, a Skyberga aperta botões de um app aberto sem trazê-lo para a frente. Alguns itens de menu também funcionam assim.",
+        "pt-PT": "No Mac, em **Segundo plano**, a Skyberga carrega em botões de uma app aberta sem a trazer para a frente. Alguns itens de menu também funcionam assim.",
+        "es": "En Mac, en **Segundo plano**, Skyberga pulsa botones de una app abierta sin traerla al frente. Algunas opciones de menú también funcionan así.",
+        "es-AR": "En Mac, en **Segundo plano**, Skyberga aprieta botones de una app abierta sin traerla al frente. Algunas opciones de menú también funcionan así.",
+        "fr": "Sur Mac, en **Arrière-plan**, Skyberga appuie sur les boutons d’une app ouverte sans la faire passer au premier plan. Certains éléments de menu fonctionnent aussi ainsi.",
+        "it": "Su Mac, in **Background**, Skyberga preme i pulsanti di un’app aperta senza portarla in primo piano. Funziona così anche con alcune voci di menu.",
+        "de": "Auf dem Mac drückt Skyberga im **Hintergrund** Tasten einer offenen App, ohne sie nach vorn zu holen. Auch manche Menüpunkte funktionieren so.",
+        "pl": "Na Macu, w trybie **W tle**, Skyberga naciska przyciski otwartej aplikacji bez przenoszenia jej na wierzch. Tak działają też niektóre pozycje menu.",
+        "ru": "На Mac в режиме **Фон** Skyberga нажимает кнопки открытого приложения, не выводя его на передний план. Так же работают и некоторые пункты меню.",
+        "uk": "На Mac у режимі **Тло** Skyberga натискає кнопки відкритого застосунку, не виводячи його наперед. Так само працюють і деякі пункти меню.",
+        "id": "Di Mac, dalam mode **Latar belakang**, Skyberga menekan tombol aplikasi yang terbuka tanpa membawanya ke depan. Beberapa item menu juga berfungsi begitu.",
+        "ja": "Macの**バックグラウンド**では、Skybergaが開いているアプリを前面に出さずにボタンを押します。一部のメニュー項目も同じように使えます。",
+        "ko": "Mac의 **백그라운드**에서 Skyberga가 열려 있는 앱을 앞으로 가져오지 않고 버튼을 누릅니다. 일부 메뉴 항목도 이렇게 작동합니다.",
+        "zh-CN": "在 Mac 的**后台**模式下，Skyberga 可按下已打开应用的按钮，而不会把它切到前面。部分菜单项也可以这样使用。",
+        "zh-TW": "在 Mac 的**背景**模式下，Skyberga 可按下已開啟 App 的按鈕，而不會把它移到最前面。部分選單項目也能這樣使用。",
+        "th": "บน Mac ในโหมด **เบื้องหลัง** Skyberga กดปุ่มของแอปที่เปิดอยู่ได้โดยไม่ดึงแอปมาไว้ด้านหน้า รายการเมนูบางรายการก็ใช้แบบนี้ได้",
+        "hi": "Mac पर **बैकग्राउंड** मोड में Skyberga खुले ऐप को सामने लाए बिना उसके बटन दबाता है। कुछ मेन्यू विकल्प भी ऐसे ही काम करते हैं।",
+        "bn": "Mac-এ **ব্যাকগ্রাউন্ড** মোডে Skyberga খোলা অ্যাপটিকে সামনে না এনেই তার বোতাম চাপে। কিছু মেনু আইটেমও এভাবে কাজ করে।",
+        "ur": "Mac پر **پس منظر** موڈ میں Skyberga کھلی ایپ کو سامنے لائے بغیر اس کے بٹن دباتا ہے۔ کچھ مینو آئٹمز بھی اسی طرح کام کرتے ہیں۔",
+        "gn": "Mac-pe, **Tapykuépe**, Skyberga ojopy app ojepe’áva votõ ndoguerúi rehe tenondépe. Oĩ menú omba’apóva upéicha avei."
+      }
     }
   ]
 }
