@@ -163,6 +163,7 @@ apps/desktop/electron/main/channels-agent.ts
 apps/desktop/electron/main/channels-box.ts
 apps/desktop/electron/main/channels-device.ts
 apps/desktop/electron/main/deep-links.ts
+apps/desktop/electron/main/device-controller.ts
 apps/desktop/electron/main/env.ts
 apps/desktop/electron/main/local-runtime/agent-credentials.test.ts
 apps/desktop/electron/main/local-runtime/agent-credentials.ts
