@@ -132,11 +132,14 @@ class VaultFixtureDeviceTest {
     private fun enter(text: String) = android.os.ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand(text)).use { it.readBytes() }
 
     /** Waits for [text], typing the PIN whenever the system's confirm-credential screen has taken the foreground. */
-    private fun await(text: String, timeoutMs: Long = 30_000) {
+    private fun await(text: String, timeoutMs: Long = 30_000) =
+        await(text, timeoutMs) { compose.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
+
+    private fun await(what: String, timeoutMs: Long, done: () -> Boolean) {
         val end = System.currentTimeMillis() + timeoutMs
         var typedAt = 0L
         while (System.currentTimeMillis() < end) {
-            if (compose.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()) return
+            if (done()) return
             val root = instrumentation.uiAutomation.rootInActiveWindow
             // One try per prompt: a second PIN typed while it closes counts as a wrong attempt and locks the screen out.
             if (root != null && root.packageName?.toString() != ownPackage && System.currentTimeMillis() - typedAt > 10_000) {
@@ -152,7 +155,7 @@ class VaultFixtureDeviceTest {
             "[${it.viewIdResourceName} ${it.text ?: ""}]" + (0 until it.childCount).joinToString("") { i -> dump(it.getChild(i)) }
         }.orEmpty()
         val front2 = dump(instrumentation.uiAutomation.rootInActiveWindow)
-        fail("never showed: front=$front2 $text; front=$front; devices=${devices.size}; $seen")
+        fail("never showed: front=$front2 $what; front=$front; devices=${devices.size}; $seen")
     }
 
     private fun gone(text: String) = compose.waitUntil(10_000) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isEmpty() }
@@ -188,9 +191,11 @@ class VaultFixtureDeviceTest {
         fill(name, value)
         click(str(R.string.vault_save))
         // The name is also in the open form, so the saved item is what says it is done.
-        compose.waitUntil(30_000) { synchronized(this) { name in items } }
+        await("$name saved", 30_000) { synchronized(this) { name in items } }
         await(name)
     }
+
+    private fun SemanticsNodeInteraction.isEnabledNow() = runCatching { assertIsEnabled() }.isSuccess
 
     private fun openSecurity() {
         click(str(R.string.mexerica_vault_security))
@@ -239,7 +244,10 @@ class VaultFixtureDeviceTest {
         compose.waitUntil(10_000) { compose.onAllNodesWithTag("vault-confirm-d-tablet").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("vault-confirm-d-tablet").performScrollTo().performClick()
         compose.onNodeWithTag("vault-confirm-match").performClick()
-        compose.waitUntil(10_000) { compose.onAllNodesWithTag("vault-confirm-d-tablet").fetchSemanticsNodes().isEmpty() }
+        // Once confirmed it gets what it missed, which takes this phone's key and so may ask for the PIN.
+        await("early handed to the tablet", 30_000) { synchronized(this) { items.getValue("early").keys.any { it.first == "d-tablet" } } }
+        await("no longer unconfirmed", 30_000) { compose.onAllNodesWithTag("vault-confirm-d-tablet").fetchSemanticsNodes().isEmpty() }
+        compose.waitUntil(10_000) { compose.onNodeWithText(str(R.string.mexerica_vault_add)).isEnabledNow() }
         addItem("personal", "v")
         assertEquals(setOf("d-tablet", devices.first().id), items.getValue("personal").keys.map { it.first }.toSet())
         computerKey = false
