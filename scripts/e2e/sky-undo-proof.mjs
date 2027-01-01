@@ -22,13 +22,13 @@ const save = () => writeFileSync(join(out, 'result.json'), JSON.stringify(result
 const say = (line) => console.log(`[${new Date().toISOString().slice(11, 19)}] ${line}`)
 
 const FIELDS = ['Nome', 'Cidade', 'Bairro', 'Empresa', 'Cargo', 'Apelido']
-const page = `<meta charset=utf-8><title>Ficha</title><style>body{font:15px sans-serif;margin:24px}label{display:block;margin:8px 0}</style>
+const page = `<meta charset=utf-8><title>Ficha</title><style>body{font:15px sans-serif;margin:12px}label{display:block;margin:4px 0}</style>
+<button onclick="pressed++">Conferir</button>
 ${FIELDS.map((n) => `<label>${n} <input data-f="${n}" size=40></label>`).join('')}
 <label>Troca <input data-f="Troca" size=40 onfocus="this.select()"></label>
 <label>Lista <input data-f="Lista" size=40 value="mensagem importante"></label>
 <label>Recado <textarea data-f="Recado" rows=3 cols=50></textarea></label>
 <div data-f="Corpo" role=textbox aria-multiline=true aria-label=Corpo contenteditable style="border:1px solid;width:420px;min-height:50px"></div>
-<p><button onclick="pressed++">Conferir</button></p>
 <script>let pressed=0;const all=[...document.querySelectorAll('[data-f]')];const key=(e)=>'value' in e?'value':'innerText';
 const tell=async()=>{const now=Object.fromEntries(all.map((e)=>[e.dataset.f,e[key(e)]]));now.pressed=pressed;
 const set=await (await fetch('/now',{method:'POST',body:JSON.stringify(now)})).json();for(const e of all)if(e.dataset.f in set)e[key(e)]=set[e.dataset.f];if(set.jump)jump=set.jump;setTimeout(tell,40)};tell();
@@ -218,7 +218,7 @@ try {
 
     // The page takes the cursor to another field between the choice and the writing.
     for (const from of ['Nome', 'Troca'])
-      for (const wait of [0, 50, 120, 200]) {
+      for (const wait of [0, 50, 50, 80, 100, 120, 140, 160, 200]) {
         await fill({ [from]: 'Ana Souza', Lista: 'mensagem importante' })
         await writes(`pulo ${from} ${browser}`.toLowerCase(), [step(from, 'Bia Lima')])
         await until(() => now[from] !== 'Ana Souza', 15_000)
