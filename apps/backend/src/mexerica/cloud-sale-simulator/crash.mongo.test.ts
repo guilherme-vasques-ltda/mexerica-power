@@ -134,6 +134,33 @@ describe.skipIf(!uri)('a simulated sale whose process dies', () => {
     await one.run('drop')
   }, 60_000)
 
+  test('retries a provider-applied plan change once after SIGKILL before the state commit', async () => {
+    const one = sale(`${process.pid}_billing_action_answered`)
+
+    await one.run('setup')
+    await one.run('reserve')
+    await one.run('approve', 9 * MINUTE)
+    await one.run('signal', 9 * MINUTE)
+    await one.run('recover', 10 * MINUTE)
+    expect(await one.run('billing-answer-crash', 10 * MINUTE)).toBe('killed')
+    expect(await one.state()).toMatchObject({
+      actionStatus: 'pending',
+      providerCharges: 1,
+      actionHistoryCount: 0,
+      quoteConsistent: true,
+    })
+
+    await one.run('billing-recover', 10 * MINUTE)
+    expect(await one.state()).toMatchObject({
+      actionStatus: 'done',
+      providerCharges: 1,
+      providerPlanChanges: 1,
+      actionHistoryCount: 1,
+      quoteConsistent: true,
+    })
+    await one.run('drop')
+  }, 120_000)
+
   test('a paid cancelled renewal and a paid ungranted plan are both surfaced while suspended', async () => {
     const [cancelled, paused] = await Promise.all([
       suspendedPayment('cancel'),

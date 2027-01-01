@@ -1,24 +1,35 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 551] -- One loop decides what each step may do next. */
+/* eslint max-lines: ["error", 602] -- One loop decides what each step may do next. */
 // Work in several steps across apps. It keeps what is left to do, waits out a pause, gives a slow
 // screen time to catch up and stops only when it is done or no longer knows what happened.
 import { randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 
+import { createBrake } from './step-brake.ts'
 import { pauseFor, STEP_WATCH_MS, watchFor } from './step-evidence.ts'
 import { activityOf, pickedBy, questionOf } from './step-activity.ts'
-import { asApproval, namedNow, namesUnder, pressesAnswer, sightNaming } from './approve-step.ts'
+import {
+  asApproval,
+  buttonOnPage,
+  keyThatEnds,
+  leftButton,
+  namedNow,
+  namesUnder,
+  pressesAnswer,
+  sameName,
+  sightNaming,
+} from './approve-step.ts'
 import { changedBeforeSend, noteHeld, runThroughPause } from './step-held.ts'
 import { answeredBy } from './page-answer.ts'
 import { createNameSteps } from './step-name.ts'
-import { returnThatSends } from './return-question.ts'
+import { returnThatSends, searchReturn } from './return-question.ts'
 import { openedLate, settledScreen } from './step-open.ts'
 import { createStepPlace } from './step-place.ts'
 import { bindDesktopShortcut } from './save-desktop.ts'
 import { gaveUpWith, refusalCheck, safariForm } from './step-retry.ts'
 import { leftWhole } from './step-whole.ts'
 import { heldTabs, refusedSend, shownAfter } from './step-tab.ts'
-import { afterSend, afterStep, newRequest, NO_DRAFTS } from './recipient.ts'
+import { afterSend, afterStep, hasDraft, isBrowser, newRequest, NO_DRAFTS } from './recipient.ts'
 import { effectRecord, reportedAs, startingReport, stepReport, stepsLeft } from './step-left.ts'
 import { cutWork, workLookup } from './step-lookup.ts'
 import { jobOf, resultRecord } from './step-result.ts'
@@ -53,8 +64,10 @@ type Deps = ReturnType<typeof createStepHands> & {
   /** Tells when the session pauses or goes on. */
   sessions: Pick<SkybergaSessionController, 'subscribe' | 'gaveUp'>
   hold: Pick<SkybergaHold, 'wait'>
-  /** Whether the person's own last request asked for a payment. */
+  /** Whether the person asked to pay or pointed at the button, and nothing was paid for it yet. */
   mayPay?: () => boolean
+  /** Whether the person's own last request asked for a payment. */
+  askedToPay?: () => boolean
   /** A job is over, however it ended. */
   over?: (job: Pick<Job, 'id' | 'grant' | 'turnId' | 'steps' | 'report' | 'absent'>) => void
   /** Told whether a step may have gone out, and before each one that nothing is known of it. */
@@ -76,6 +89,7 @@ export function createStepWork(deps: Deps) {
   let aside: { turnId: string; effects: typeof effects } | null = null
   let session = ''
   const started = new Set<string>()
+  const brake = createBrake()
   let drafts = NO_DRAFTS
   let picked: string | null = null
   const names = createNameSteps(
@@ -153,6 +167,7 @@ export function createStepWork(deps: Deps) {
         return 'failed'
       }
 
+      if (await brake.holds(current, index, previous?.content, look)) return fail('target_changed')
       // What follows was meant for the document, and the panel that asks for a name is in front.
       if (!kept || current.report.steps.at(-1)?.askedName) return fail('target_changed')
       const checkRefusal = refusalCheck(current.steps, index, signal, previous)
@@ -189,7 +204,18 @@ export function createStepWork(deps: Deps) {
           return prior.status
         }
         if (still === 'changed') return fail('target_changed')
-        if (still === 'recipient') return fail(refusedSend(current, index))
+        if (still === 'recipient') {
+          const at = target ? deps.cursor(target.window) : null
+          // Marked as a send with nobody named: what has the cursor says what the key does.
+          const known = step.recipient
+            ? null
+            : (searchReturn(step, at) ?? buttonOnPage(step, at, target?.window))
+
+          if (!known) return fail(refusedSend(current, index))
+          step = known
+          current.steps[index] = known
+          continue
+        }
         if (still === 'unreadable') {
           const after = await deps.work.checkpoint(current.grant, signal)
 
@@ -244,6 +270,35 @@ export function createStepWork(deps: Deps) {
           step = named
           current.steps[index] = named
         }
+        let at: ReturnType<Deps['cursor']> = null
+        const cursor = () => {
+          at = target ? deps.cursor(target.window) : null
+
+          return at
+        }
+        const named = () => (target ? namesUnder(step, cursor) : [])
+        // One reading may go unanswered, and a key nobody knows the place of is not pressed.
+        const under = await watchFor(named, signal)
+
+        if (signal.aborted) return 'stopped'
+        if (!under) return fail('locked')
+        if (leftButton(step, at)) return fail('target_changed')
+        const ending = keyThatEnds(step, at, {
+          written: hasDraft(drafts),
+          page: !!target && isBrowser(target.window.bundleId ?? ''),
+        })
+
+        if (ending) {
+          const twin = at && (await look())?.named?.(at.role).filter(sameName(at))
+
+          // Nobody can tell which of them has the cursor, and the question would not say it.
+          if (twin && twin.length > 1) return fail('target_changed')
+          agreed = -1
+          step = ending
+          current.steps[index] = ending
+          current.report.marks = startingReport(current.id, current.steps).marks
+          continue
+        }
         if (step.ends && agreed !== index) {
           const sending = { paused, signal, place: target }
 
@@ -255,7 +310,11 @@ export function createStepWork(deps: Deps) {
 
             return fail('target_changed')
           }
-          const question = questionOf(step, { window: target?.window, picked })
+          const question = questionOf(step, {
+            window: target?.window,
+            picked,
+            asked: deps.askedToPay?.(),
+          })
 
           if (question.kind === 'pay' && deps.mayPay?.() === false) return fail('locked')
           const held = await deps.hold.wait(current.grant, question, signal)
@@ -276,12 +335,6 @@ export function createStepWork(deps: Deps) {
           continue
         }
         const { generation } = current.grant
-        const named = () => (target ? namesUnder(step, () => deps.cursor(target.window)) : [])
-        // One reading may go unanswered, and a key nobody knows the place of is not pressed.
-        const under = await watchFor(named, signal)
-
-        if (signal.aborted) return 'stopped'
-        if (!under) return fail('locked')
         deps.paid?.(true)
         const { outcome, sent, savedOnDesktop, tab, another, askedName } = await run(step)
 
@@ -420,6 +473,7 @@ export function createStepWork(deps: Deps) {
     current.absent = missing === 'target_not_found'
     report.status = ending ?? (signal.aborted ? 'stopped' : 'done')
     report.left = stepsLeft(current.steps, report.steps, report.status)
+    report.failures = brake.over(report, current.steps, !!current.refused, sight?.content)
     deps.over?.(current)
     tell(current)
   }
@@ -493,6 +547,7 @@ export function createStepWork(deps: Deps) {
       const previous = job
 
       deps.turn?.(turnId)
+      brake.turn(turnId)
       const front: StepWindow | null = deps.here(grant)
       const read = sendsOnReturn(asSaid, drafts, front?.bundleId)
       const steps = planned ? read.map(asApproval) : read
@@ -521,6 +576,7 @@ export function createStepWork(deps: Deps) {
         messageId,
         grant,
         steps,
+        saved: !!planned,
         abort,
         lookupClosed,
         report: startingReport(id, steps),

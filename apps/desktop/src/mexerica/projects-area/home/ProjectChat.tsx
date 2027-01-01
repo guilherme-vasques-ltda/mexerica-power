@@ -4,7 +4,10 @@ import { ArrowLeft, ListTree } from 'lucide-react'
 import { Button } from '../../../components/ui/button'
 import { IconButton } from '../../../components/ui/icon-button'
 import { t } from '../../../i18n'
+import { ChatSlotsContext } from '../../chat/chatSlotsContext'
 import { ChatSpeakerContext } from '../../chat/useSpeakerBox'
+import { FoundLines, FoundQuestion } from '../../projects/found/FoundFolders'
+import { useFoundFolders } from '../../projects/found/useFoundFolders'
 import { ProjectGomo } from '../../projects/sidebar-section/ProjectGomo'
 import { visibilityLabel } from '../../projects/sidebar-section/works'
 import { rowsOf } from '../../work-tree/tree'
@@ -90,6 +93,7 @@ export function ProjectChat({
     ? { ...row.face, name: row.face.name, provider: row.conversation.agentRuntime }
     : null
   const actions = useWorkTreeActions({ teamId, nodes, onOpen: onOpenWork, onActed: () => {} })
+  const found = useFoundFolders(teamId, project)
   const waiting = nodes.filter(({ state }) => state === 'waiting').length
   const allOff = project.repos.length > 0 && project.repos.every((r) => r.useWithBots === false)
   const chat = (sessionId: string, speaker: ChatSpeaker | null, onLeft: () => void) => (
@@ -175,7 +179,11 @@ export function ProjectChat({
       <div className="project-home-chats">
         <div className="project-home-one" data-covered={Boolean(workId)} inert={Boolean(workId)}>
           {bot ? (
-            chat(bot.sessionId, { ...bot, id: bot.sessionId, to: project.name }, () => {})
+            <ChatSlotsContext
+              value={{ line: <FoundLines {...found} />, question: <FoundQuestion {...found} /> }}
+            >
+              {chat(bot.sessionId, { ...bot, id: bot.sessionId, to: project.name }, () => {})}
+            </ChatSlotsContext>
           ) : (
             <BotPending error={error} retry={retry} host={host} />
           )}

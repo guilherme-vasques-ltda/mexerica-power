@@ -154,11 +154,13 @@ test('in Finder only what was selected here is named, also by an earlier call', 
 })
 
 test('a payment the person did not ask for is not even asked about', async () => {
-  const { report, questions, happened } = await run('pay', yes, 'abre a página do livro')
+  for (const asked of ['abre a página do livro', 'não compre o livro']) {
+    const { report, questions, happened } = await run('pay', yes, asked)
 
-  assert.deepEqual(questions, [])
-  assert.equal(report?.steps.at(-1)?.reason, 'locked')
-  assert.equal(happened, 0)
+    assert.deepEqual(questions, [])
+    assert.equal(report?.steps.at(-1)?.reason, 'locked')
+    assert.equal(happened, 0)
+  }
 })
 
 test('a payment goes on after the fields of its page were filled in', async () => {

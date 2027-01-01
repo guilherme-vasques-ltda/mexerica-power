@@ -1,7 +1,18 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The driver names Windows controls by their UI Automation type. The rules of Skyberga read the
 // names of the Mac, so the window is translated here once. `Control.Role` in skyberga-windows.cs matches it.
+import { FIELDS } from './single-field.ts'
+import type { AxSnapshot } from './ax-resolver.ts'
+
 type Row = Record<string, unknown>
+export type WindowsPagePresentation = {
+  pageText?: readonly string[]
+  windowsEditing?: {
+    writable: ReadonlySet<number>
+    hideLabel: ReadonlySet<number>
+    namedChoices: ReadonlySet<number>
+  }
+}
 
 const ROLES: Record<string, string> = {
   Edit: 'AXTextField',
@@ -48,6 +59,7 @@ export function windowsAx(window: Row | null): Row | null {
   return (
     window && {
       ...window,
+      windowsRead: true,
       elements: rows(window.elements, (row) => ({
         ...row,
         role: roleOf(row),
@@ -58,6 +70,104 @@ export function windowsAx(window: Row | null): Row | null {
       observations: rows(window.observations, (row) => ({ ...row, role: roleOf(row) })),
     }
   )
+}
+
+const PAGE_TEXT = new Set([
+  'AXStaticText',
+  'AXHeading',
+  'AXTable',
+  'AXRow',
+  'AXCell',
+  'AXHeaderItem',
+])
+const spacing = (text: string) => text.replace(/\s+/gu, ' ').trim()
+const sameText = (label: unknown, value: unknown) =>
+  typeof label === 'string' && typeof value === 'string' && spacing(label) === spacing(value)
+
+export function windowsPagePresentation(
+  result: Row,
+  nodes: AxSnapshot['nodes'],
+  includePageText: boolean,
+): WindowsPagePresentation {
+  if (result.windowsRead !== true) return {}
+  const writable = new Set<number>()
+  const editableControls = new Set<number>()
+  const hideLabel = new Set<number>()
+  const namedChoices = new Set<number>()
+
+  for (const row of Array.isArray(result.elements) ? result.elements : []) {
+    const index: unknown = row?.element_index
+    const actions: unknown[] = Array.isArray(row?.actions) ? row.actions : []
+
+    if (typeof index !== 'number' || row.role === 'AXWebArea') continue
+    const rich =
+      row.role === 'AXGroup' && (actions.includes('set_value') || actions.includes('text'))
+    const spin = row.role === 'AXIncrementor'
+
+    if (rich || spin) editableControls.add(index)
+    if (rich || spin || actions.includes('set_value')) writable.add(index)
+    if (((rich || spin) && sameText(row.label, row.value)) || (rich && row.value == null))
+      hideLabel.add(index)
+    if (
+      row.role === 'AXRadioButton' &&
+      actions.includes('select') &&
+      typeof row.label === 'string' &&
+      !sameText(row.label, row.value) &&
+      row.label !== row.automation_id
+    )
+      namedChoices.add(index)
+  }
+  const windowsEditing = { writable: editableControls, hideLabel, namedChoices }
+
+  if (!includePageText) return { windowsEditing }
+  const byIndex = new Map(nodes.map((node) => [node.index, node]))
+  const insidePage = (row: Row) => {
+    let parent = row.parent_index
+
+    for (let depth = 0; typeof parent === 'number' && depth < 64; depth++) {
+      const node = byIndex.get(parent)
+
+      if (!node) return false
+      if (node.role === 'AXWebArea') return true
+      if (
+        FIELDS.has(node.role) ||
+        node.role === 'AXSecureTextField' ||
+        node.role === 'AXIncrementor' ||
+        writable.has(node.index)
+      )
+        return false
+      parent = node.parent_index
+    }
+
+    return false
+  }
+  const labels = (value: unknown, shown: (row: Row) => boolean) =>
+    Array.isArray(value)
+      ? value.slice(0, 10_000).flatMap((raw: Row | null) => {
+          if (!raw || raw.in_web_content !== true || !shown(raw) || !insidePage(raw)) return []
+          const { label, value, automation_id } = raw
+
+          return typeof label === 'string' && !sameText(label, value) && label !== automation_id
+            ? [label.slice(0, 2048)]
+            : []
+        })
+      : []
+  const pageText = [
+    ...labels(
+      result.observations,
+      (row) => typeof row.role === 'string' && PAGE_TEXT.has(row.role),
+    ),
+    ...labels(
+      result.elements,
+      (row) =>
+        row.is_password === false &&
+        row.enabled !== false &&
+        typeof row.role === 'string' &&
+        FIELDS.has(row.role),
+    ),
+  ]
+
+  return { windowsEditing, ...(pageText.length && { pageText }) }
 }
 
 export const namedAsMac = (window: Row | null) =>

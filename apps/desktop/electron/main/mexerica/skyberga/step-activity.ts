@@ -2,6 +2,7 @@
 import { directLine } from '../../skyberga/live/live-step-copy.ts'
 import { isBarDestination } from '../../../../../../packages/skyberga/src/bar.ts'
 import { shownName } from './approve-step.ts'
+import { targetIn } from './label-ending.ts'
 import { paysNow } from './pay-labels.ts'
 import type { LiveStepLine } from '../../skyberga/live/live-step-copy.ts'
 import type { HoldFor } from './hold.ts'
@@ -18,26 +19,44 @@ export const pickedBy = ({ step, selector }: WorkStep): string | null =>
     ? (selector?.redactedLabel ?? null)
     : null
 
-type Around = { window?: StepWindow; picked?: string | null }
+/** `asked`: the person's own last request was to pay. */
+type Around = { window?: StepWindow; picked?: string | null; asked?: boolean }
 
 /** What the question before this step says. */
-export function questionOf(step: WorkStep, { window, picked }: Around = {}): HoldFor {
+export function questionOf(step: WorkStep, { window, picked, asked = true }: Around = {}): HoldFor {
   const { ends, mark, selector, said } = step
   const what = mark?.what ?? 'other'
   const label = selector?.redactedLabel ?? ''
-  const told = named(said.to as string | undefined)
+  // Of a key on a button, only the screen says what it is.
+  const told = step.under === undefined ? named(said.to as string | undefined) : named(mark?.to)
 
   if (ends === 'approve') return { kind: 'approve', what, to: shownName(step) || null }
-  if (ends === 'delete') {
+  const pays = paysNow(label, false)
+  const host = window?.site && new URL(window.site).hostname
+  /** What the screen itself says of a payment: the button, and the site it is on. */
+  const seen = named([amountIn(label), host].filter(Boolean).join(' · ')) ?? amountIn(label)
+
+  if (ends === 'delete' && !pays) {
     // In Finder it deletes what is selected, whatever the Bot says that is.
     const sure = !!selector || window?.bundleId !== 'com.apple.finder'
 
-    return { kind: 'delete', what, to: named(picked) ?? (sure ? told : null) }
+    return {
+      kind: 'delete',
+      what,
+      to:
+        (step.under === undefined && named(picked)) ||
+        (sure ? (told ?? named(targetIn(label))) : null),
+    }
   }
-  if (paysNow(label, false)) return { kind: 'pay', what, to: paidBy(label, told) }
+  // Only to who asked to pay does the Bot say how much: otherwise the button alone says it.
+  if (pays) return { kind: 'pay', what, to: (asked && paidBy(label, told)) || seen }
   const site = what === 'form' && window?.site
 
-  return { kind: 'send', what, to: site ? named(new URL(site).hostname) : named(mark?.to) }
+  return {
+    kind: 'send',
+    what,
+    to: site ? named(new URL(site).hostname) : (told ?? named(targetIn(label)) ?? named(mark?.to)),
+  }
 }
 
 /** The first amount and the currency signs: later numbers could be joined into another amount. */
