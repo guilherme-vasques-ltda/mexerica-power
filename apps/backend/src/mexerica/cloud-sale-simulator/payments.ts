@@ -10,6 +10,7 @@ import type {
 import type { SimulatedCheckout } from '../cloud-checkout/store'
 
 const PAGE_SIZE = 20
+const INVALID_CURSOR = 'Invalid billing cursor'
 
 function cursorOf(value: string | undefined): { date: Date; id: string } | null {
   if (!value) return null
@@ -25,7 +26,7 @@ function cursorOf(value: string | undefined): { date: Date; id: string } | null 
 
     return { date, id: decoded.id }
   } catch {
-    throw new Error('Invalid simulator payment cursor')
+    throw new Error(INVALID_CURSOR)
   }
 }
 

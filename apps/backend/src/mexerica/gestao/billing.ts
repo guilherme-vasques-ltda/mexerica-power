@@ -8,7 +8,7 @@ import { billingPayments, billingPlans, PAYMENT_GROUPS } from './billing-lists'
 import { BILLING_STATES, billingCustomers, billingSummary } from './billing-data'
 
 import type { Operation, OperationResult } from './operations'
-import type { SalePaymentGroup, SalePorts } from '../cloud-checkout/ports'
+import type { SalePaymentGroup, SalePaymentList, SalePorts } from '../cloud-checkout/ports'
 import type { BillingActionDeps } from './billing-act'
 
 export type BillingDeps = BillingActionDeps & { termHmac?: (term: string) => string }
@@ -19,6 +19,9 @@ const unavailable: OperationResult = {
   body: { error: { code: 'provider_unavailable' } },
 }
 const missing: OperationResult = { status: 404, body: { error: { code: 'not_found' } } }
+
+const invalidCursor = (error: unknown) =>
+  error instanceof Error && error.message === 'Invalid billing cursor'
 
 function enabled(deps?: BillingDeps) {
   return deps?.enabled?.() ?? config.mexericaCloudSale.mode === 'simulated'
@@ -87,8 +90,7 @@ export function billingOperations(deps?: BillingDeps): Record<string, Operation>
               : {}),
           }
         } catch (error) {
-          if (error instanceof Error && error.message === 'Invalid billing cursor')
-            return invalid('invalid_cursor')
+          if (invalidCursor(error)) return invalid('invalid_cursor')
           throw error
         }
       },
@@ -104,9 +106,16 @@ export function billingOperations(deps?: BillingDeps): Record<string, Operation>
           return invalid('invalid_filter')
         if (cursor !== undefined && (typeof cursor !== 'string' || cursor.length > 2048))
           return invalid('invalid_cursor')
-        const page = await ports(deps)
-          .allPayments?.({ group: group as SalePaymentGroup | undefined, cursor })
-          .catch(() => null)
+        let page: SalePaymentList | undefined
+
+        try {
+          page = await ports(deps).allPayments?.({
+            group: group as SalePaymentGroup | undefined,
+            cursor,
+          })
+        } catch (error) {
+          return invalidCursor(error) ? invalid('invalid_cursor') : unavailable
+        }
 
         return page ? { body: await billingPayments(page) } : unavailable
       },

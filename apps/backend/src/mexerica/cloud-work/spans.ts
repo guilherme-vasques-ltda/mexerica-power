@@ -69,7 +69,7 @@ export function ensureSpanIndexes(): Promise<unknown> {
 }
 
 export const monthStart = (now: Date) => new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth()))
-const dayStart = (now: Date) => new Date(now.toISOString().slice(0, 10))
+export const dayStart = (now: Date) => new Date(now.toISOString().slice(0, 10))
 
 /** Seconds of the span after `start`; an open one counts to its deadline. */
 export const secondsSince = ({ from, until, to }: CloudWorkSpan, start: Date) =>

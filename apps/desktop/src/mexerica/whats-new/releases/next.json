@@ -2027,6 +2027,58 @@
         "ur": "کلاؤڈ کمپیوٹر حذف کرنے سے پہلے ایپ بتاتی ہے کہ کیا صرف اسی پر ہے اور GitHub پر نہیں بھیجا گیا، یا یہ کہ جانچ نہیں ہو سکی۔",
         "gn": "Embogue mboyve peteĩ kompitadóra arai pegua, app he'i mba'épa oĩ upépe añoite ha noñemondói GitHub-pe, térã ndaikatuiha ohecha."
       }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "A Vault key that an Agent opens on a computer is now removed as soon as that request ends, or sooner if someone else writes, instead of staying for up to 10 minutes.",
+        "pt-BR": "A chave do Cofre que um Agente abre em um computador agora é apagada assim que aquele pedido termina, ou antes, se outra pessoa escrever, em vez de ficar por até 10 minutos.",
+        "pt-PT": "A chave do Cofre que um Agente abre num computador é agora apagada assim que esse pedido termina, ou antes, se outra pessoa escrever, em vez de ficar até 10 minutos.",
+        "es": "La clave de la Bóveda que un Agente abre en un ordenador ahora se borra en cuanto termina esa solicitud, o antes si escribe otra persona, en lugar de quedarse hasta 10 minutos.",
+        "es-AR": "La clave de la Bóveda que un Agente abre en una computadora ahora se borra apenas termina ese pedido, o antes si escribe otra persona, en lugar de quedar hasta 10 minutos.",
+        "fr": "Une clé du Coffre qu’un Agent ouvre sur un ordinateur est désormais supprimée dès la fin de cette demande, ou plus tôt si une autre personne écrit, au lieu de rester jusqu’à 10 minutes.",
+        "it": "Una chiave della Volta che un Agente apre su un computer ora viene eliminata appena finisce quella richiesta, o prima se scrive un’altra persona, invece di restare fino a 10 minuti.",
+        "de": "Ein Tresor-Schlüssel, den ein Agent auf einem Computer öffnet, wird jetzt entfernt, sobald diese Anfrage endet, oder früher, wenn eine andere Person schreibt, statt bis zu 10 Minuten zu bleiben.",
+        "pl": "Klucz ze Skarbca, który Agent otwiera na komputerze, jest teraz usuwany zaraz po zakończeniu tej prośby albo wcześniej, jeśli napisze ktoś inny, zamiast pozostawać do 10 minut.",
+        "ru": "Ключ из Хранилища, который Агент открывает на компьютере, теперь удаляется сразу после завершения этого запроса или раньше, если напишет другой человек, а не остаётся до 10 минут.",
+        "uk": "Ключ зі Сховища, який Агент відкриває на комп’ютері, тепер видаляється одразу після завершення цього запиту або раніше, якщо напише інша людина, а не залишається до 10 хвилин.",
+        "id": "Kunci Vault yang dibuka Agen di komputer kini dihapus begitu permintaan itu selesai, atau lebih cepat jika orang lain menulis, bukan bertahan hingga 10 menit.",
+        "ja": "エージェントがコンピューターで開いたボールトのキーは、最長 10 分残るのではなく、その依頼が終わるとすぐに、ほかの人が書き込んだ場合はその前に削除されるようになりました。",
+        "ko": "에이전트가 컴퓨터에서 연 보관함 키는 이제 최대 10분 동안 남지 않고 그 요청이 끝나는 즉시, 다른 사람이 글을 쓰면 그 전에 삭제됩니다.",
+        "zh-CN": "智能体在电脑上打开的保险库密钥，现在会在该请求结束后立即删除，如果其他人发来消息则会更早删除，不再保留最多 10 分钟。",
+        "zh-TW": "智慧體在電腦上開啟的保險庫金鑰，現在會在該要求結束後立即刪除，如果其他人傳來訊息則會更早刪除，不再保留最多 10 分鐘。",
+        "th": "คีย์ในห้องนิรภัยที่เอเจนต์เปิดบนคอมพิวเตอร์ จะถูกลบทันทีที่คำขอนั้นจบลง หรือก่อนหน้านั้นหากมีคนอื่นเขียนเข้ามา แทนที่จะอยู่นานถึง 10 นาที",
+        "hi": "एजेंट कंप्यूटर पर तिजोरी की जो कुंजी खोलता है, वह अब 10 मिनट तक रहने के बजाय वह अनुरोध पूरा होते ही हटा दी जाती है, या कोई और लिखे तो उससे पहले।",
+        "bn": "এজেন্ট কম্পিউটারে ভল্টের যে কী খোলে, তা এখন ১০ মিনিট পর্যন্ত না থেকে সেই অনুরোধ শেষ হলেই মুছে যায়, অন্য কেউ লিখলে তারও আগে।",
+        "ur": "ایجنٹ کمپیوٹر پر والٹ کی جو کلید کھولتا ہے، وہ اب 10 منٹ تک رہنے کے بجائے وہ درخواست ختم ہوتے ہی حذف ہو جاتی ہے، یا کوئی اور لکھے تو اس سے پہلے۔",
+        "gn": "Peteĩ Agente oipe’áva Bóveda clave computadora-pe ko’áĝa oñembogue opa vove upe mba’ejerure, térã mboyve ambue tapicha ohai ramo, opyta rangue 10 aravo’i peve."
+      }
+    },
+    {
+      "kind": "new",
+      "text": {
+        "en": "**Skyberga on Mac: click by number.** Say “show numbers”, or choose **Show numbers** in the bar, and every button, field and link of the window gets a number. Say or type the number and Skyberga clicks it.",
+        "pt-BR": "**Skyberga no Mac: clique pelo número.** Diga “mostre os números”, ou toque em **Mostrar números** na barra, e cada botão, campo e link da janela ganha um número. Diga “clique no 7” e a Skyberga clica.",
+        "pt-PT": "**Skyberga no Mac: clique pelo número.** Diga “mostre os números”, ou escolha **Mostrar números** na barra, e cada botão, campo e ligação da janela ganha um número. Diga “clique no 7” e a Skyberga clica.",
+        "es": "**Skyberga en Mac: pulsa por número.** Di “muestra los números”, o elige **Mostrar números** en la barra, y cada botón, campo y enlace de la ventana recibe un número. Di “pulsa 7” y Skyberga hace clic.",
+        "es-AR": "**Skyberga en Mac: clic por número.** Decí “muestra los números”, o elegí **Mostrar números** en la barra, y cada botón, campo y enlace de la ventana recibe un número. Decí “pulsa 7” y Skyberga hace clic.",
+        "fr": "**Skyberga sur Mac : cliquer par numéro.** Choisissez **Afficher les numéros** dans la barre : chaque bouton, champ et lien de la fenêtre reçoit un numéro. Dites ou saisissez le numéro et Skyberga clique.",
+        "it": "**Skyberga su Mac: clic con un numero.** Scegli **Mostra numeri** nella barra e ogni pulsante, campo e link della finestra riceve un numero. Di’ o scrivi il numero e Skyberga clicca.",
+        "de": "**Skyberga auf dem Mac: per Nummer klicken.** Wähle **Nummern zeigen** in der Leiste, und jede Schaltfläche, jedes Feld und jeder Link im Fenster bekommt eine Nummer. Sage oder tippe die Nummer, und Skyberga klickt.",
+        "pl": "**Skyberga na Macu: klikanie po numerze.** Wybierz **Pokaż numery** na pasku, a każdy przycisk, pole i link w oknie dostanie numer. Powiedz lub wpisz numer, a Skyberga kliknie.",
+        "ru": "**Skyberga на Mac: клик по номеру.** Выберите **Показать номера** на панели, и каждая кнопка, поле и ссылка в окне получит номер. Назовите или введите номер, и Skyberga нажмёт.",
+        "uk": "**Skyberga на Mac: клік за номером.** Виберіть **Показати номери** на панелі, і кожна кнопка, поле та посилання у вікні отримає номер. Назвіть або введіть номер, і Skyberga натисне.",
+        "id": "**Skyberga di Mac: klik dengan angka.** Pilih **Tampilkan angka** di bilah, dan setiap tombol, kolom, serta tautan di jendela mendapat angka. Ucapkan atau ketik angkanya dan Skyberga mengklik.",
+        "ja": "**Mac の Skyberga：番号でクリック。** バーの **番号を表示** を選ぶと、ウインドウの各ボタン、入力欄、リンクに番号が付きます。番号を言うか入力すると、Skyberga がクリックします。",
+        "ko": "**Mac의 Skyberga: 번호로 클릭.** 막대에서 **번호 표시**를 선택하면 창의 각 버튼, 입력란, 링크에 번호가 붙습니다. 번호를 말하거나 입력하면 Skyberga가 클릭합니다.",
+        "zh-CN": "**Mac 上的 Skyberga：用编号点击。** 在工具条中选择**显示编号**，窗口里的每个按钮、输入框和链接都会得到一个编号。说出或输入编号，Skyberga 就会点击。",
+        "zh-TW": "**Mac 上的 Skyberga：用編號點按。** 在工具列選擇**顯示編號**，視窗中的每個按鈕、欄位和連結都會得到一個編號。說出或輸入編號，Skyberga 就會點按。",
+        "th": "**Skyberga บน Mac: คลิกด้วยหมายเลข** เลือก **แสดงหมายเลข** ในแถบ แล้วทุกปุ่ม ช่อง และลิงก์ในหน้าต่างจะได้หมายเลข พูดหรือพิมพ์หมายเลข แล้ว Skyberga จะคลิกให้",
+        "hi": "**Mac पर Skyberga: नंबर से क्लिक।** बार में **नंबर दिखाएँ** चुनें और विंडो के हर बटन, फ़ील्ड और लिंक को एक नंबर मिलेगा। नंबर बोलें या लिखें, Skyberga क्लिक कर देगा।",
+        "bn": "**Mac-এ Skyberga: নম্বর দিয়ে ক্লিক।** বারে **নম্বর দেখান** বেছে নিন, উইন্ডোর প্রতিটি বোতাম, ঘর ও লিংক একটি নম্বর পাবে। নম্বরটি বলুন বা লিখুন, Skyberga ক্লিক করবে।",
+        "ur": "**Mac پر Skyberga: نمبر سے کلک۔** بار میں **نمبر دکھائیں** چنیں، ونڈو کے ہر بٹن، خانے اور لنک کو ایک نمبر ملے گا۔ نمبر بولیں یا لکھیں، Skyberga کلک کر دے گا۔",
+        "gn": "**Skyberga Mac-pe: ejopy papapy rupive.** Eiporavo **Ehechauka papapy** barra-pe, ha opa votõ, kora ha joajúpe ovetãme oguereko peteĩ papapy. Eʼe térã ehai pe papapy ha Skyberga ojopy."
+      }
     }
   ]
 }

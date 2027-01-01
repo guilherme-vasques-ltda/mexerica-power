@@ -5,6 +5,7 @@ import path from 'node:path'
 import { test } from 'node:test'
 
 import { keepFile, OwnFolders } from './project-folders-own.ts'
+import { RepoFinds } from './project-repos/finds-store.ts'
 
 import type { TestContext } from 'node:test'
 import type { PickedFolders } from './project-folders-core.ts'
@@ -200,4 +201,42 @@ test('a link held for a message is out of the file, and back with the next one t
   app.restore()
   assert.equal(saved().repos?.length, 2)
   assert.equal(open().read().repos?.[1]?.auto, true)
+})
+
+test('the list keeps, under its own mark, that a file of finds was left', (t) => {
+  const { file, open, saved } = setup(t)
+
+  open().noteFinds()
+  assert.equal(open().read().finds, true)
+  const { finds, ...without } = saved()
+
+  assert.equal(finds, true)
+  writeFileSync(file, JSON.stringify({ ...without, folders: [pick] }))
+  assert.equal(open().read().finds, undefined)
+  assert.equal(open().read().folders[0]?.identity, '')
+})
+
+test('finds from the version before, read as a message goes out, put no held link back', (t) => {
+  const { home, open, saved } = setup(t)
+  const finds = path.join(home, 'finds.json')
+
+  open().update((data) => {
+    data.repos = [{ ...link('app'), auto: true }]
+  })
+  new RepoFinds(finds, () => vault, { left: () => false, note: () => undefined }).decline({
+    ...key,
+    fullName: 'aurora/notas',
+  })
+  const own = open()
+
+  own.restore(() => false)
+  new RepoFinds(finds, () => vault, {
+    left: () => own.read().finds === true,
+    note: () => own.noteFinds(),
+  }).restore()
+  assert.deepEqual(saved().repos, [])
+  assert.equal(saved().finds, true)
+  assert.equal(own.read().repos?.length, 1)
+  own.restore()
+  assert.equal(saved().repos?.length, 1)
 })

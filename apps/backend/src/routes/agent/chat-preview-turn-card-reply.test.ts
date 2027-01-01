@@ -22,6 +22,7 @@ useDb({
     collection: () => ({
       findOne: async () => null,
       findOneAndUpdate: async () => null,
+      find: () => ({ toArray: () => Promise.resolve([]) }),
       updateOne: async () => ({}),
     }),
   }),

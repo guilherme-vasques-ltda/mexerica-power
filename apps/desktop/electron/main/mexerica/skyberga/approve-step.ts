@@ -4,6 +4,7 @@
 import { approves, asksToApprove } from '../../../../shared/mexerica/skyberga-saved/approves.ts'
 
 import { careOf } from './careful-labels.ts'
+import { sendsForm } from './form-buttons.ts'
 import { redactAxLabel, standsIn } from './decision-client.ts'
 import { endingOfButton, endingOfLabel, targetIn } from './label-ending.ts'
 import { menuPath } from './live-keys.ts'
@@ -168,9 +169,10 @@ export function keyThatEnds(
   if (!at || step.ends === 'approve') return null
   const says = endingOfButton(at)
   // What the Bot said the key does, on a button that says nothing of it.
-  const marked = step.ends && step.under === undefined && at.role === 'AXButton'
+  const form = step.mark?.what === 'form' && sendsForm(nameAt(at)) ? 'send' : null
+  const marked = step.under === undefined && at.role === 'AXButton' ? (step.ends ?? form) : null
   const ending =
-    says ?? (marked ? { ends: step.ends!, name: nameAt(at) } : written ? maySend(at) : null)
+    says ?? (marked ? { ends: marked, name: nameAt(at) } : written ? maySend(at) : null)
 
   // A payment stops at its own lock.
   if (!ending || paysNow(ending.name, false)) return null

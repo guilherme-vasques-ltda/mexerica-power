@@ -272,7 +272,11 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('payments and plans for managemen
     })
 
     expect((await simulated('/v1/billing/payments', { group: 'other' })).status).toBe(400)
-    expect((await simulated('/v1/billing/payments', { cursor: 7 })).status).toBe(400)
+    for (const cursor of [7, 'not-a-cursor'])
+      expect(await simulated<unknown>('/v1/billing/payments', { cursor })).toEqual({
+        status: 400,
+        body: { error: { code: 'invalid_cursor' } },
+      })
     for (const post of [down, panel({})])
       for (const path of ['/v1/billing/payments', '/v1/billing/plans'])
         expect(await post<unknown>(path)).toEqual({
