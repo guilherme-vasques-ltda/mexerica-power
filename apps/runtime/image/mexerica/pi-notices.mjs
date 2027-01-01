@@ -1,7 +1,7 @@
 // Mexerica: what Pi does on its own, said as the other agents say it. Loaded into Pi as an extension,
 // this file reports a summary of the conversation, which pi-acp does not relay; the shim turns that
 // report into the step Claude Code and Codex show, and takes pi-acp's own English notices out of the
-// answer (`piNotice`).
+// answer (`piNotice`). It also shortens the list of skills Pi sends with every message.
 import { randomUUID } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 
@@ -9,7 +9,29 @@ export const PI_NOTICES = fileURLToPath(import.meta.url)
 
 const COMPACTION = 'mexerica-compaction '
 
+const SKILL =
+  /( *<name>([^<]+)<\/name>\n(?:(?! *<(?:name|location)>).*\n)*?) *<location>(.+)([\\/])\2\4SKILL\.md<\/location>\n/gu
+
+/** Pi's prompt with the folder most skills are in said once, not as a whole path for each skill. */
+export function shortSkillList(prompt) {
+  const at = prompt.lastIndexOf('<available_skills>')
+  if (at < 0) return prompt
+  const list = prompt.slice(at)
+  const counts = new Map()
+  for (const [, , , folder] of list.matchAll(SKILL))
+    counts.set(folder, (counts.get(folder) ?? 0) + 1)
+  const [[folder, count] = []] = [...counts].sort((a, b) => b[1] - a[1])
+  if (!(count > 1)) return prompt
+  const slash = folder.includes('\\') ? '\\' : '/'
+  const note = `A skill listed without a location is in ${folder}${slash}<name>${slash}SKILL.md\n\n`
+  const short = list.replace(SKILL, (whole, head, _name, its) => (its === folder ? head : whole))
+  return prompt.slice(0, at) + note + short
+}
+
 export default function notices(pi) {
+  pi.on('before_agent_start', ({ systemPrompt }) => ({
+    systemPrompt: shortSkillList(systemPrompt),
+  }))
   let toolCallId
   const report = (ctx, update) =>
     ctx.ui.notify(
