@@ -8,12 +8,14 @@ const READS = listed(
   'get list search find fetch read query lookup check validate describe download delete remove cancel',
 )
 const BUYS = listed('purchase buy checkout refund refunds')
-const PUBLISHES = listed('publish publishes post posts tweet release deploy launch')
+const ORDERS = listed('order orders subscription subscriptions subscribe')
+const PUBLISHES = listed('publish publishes tweet release deploy launch')
+const POSTS = listed('post posts')
 const MESSAGES = listed('send message messages mail email emails reply')
 const CHANGES = listed('update edit patch modify rename')
 /** What makes something new: the very same call again makes it twice. */
 const MAKES = listed(
-  'create add insert append submit upload comment trigger dispatch order book reserve schedule sign write save',
+  'create add insert append submit upload comment trigger dispatch book reserve schedule sign write save',
 )
 
 export type SentKind = 'pay' | 'publish' | 'event' | 'draft' | 'made' | ReturnType<typeof handingOf>
@@ -43,12 +45,16 @@ function kindOf(tool: string, args: unknown): SentKind | undefined {
   const sends = sendsOut(tool)
 
   if (!sends && parts.slice(0, 3).some((word) => READS.has(word))) return undefined
-  if (has(CHANGES)) return 'made'
-  if (parts.includes('draft') && !parts.includes('send')) return 'draft'
   const handing = sends ? handingOf(tool, args) : undefined
 
   if (has(BUYS) || handing === 'pay') return 'pay'
   if (has(PUBLISHES) && !has(MESSAGES)) return 'publish'
+  // `create_draft`, not `complete_draft_order`.
+  if (parts.includes('draft') && !parts.includes('send') && (has(MAKES) || has(CHANGES)))
+    return 'draft'
+  if (has(CHANGES)) return 'made'
+  if (has(ORDERS)) return 'pay'
+  if (has(POSTS) && !has(MESSAGES)) return 'publish'
   if (parts.some((word) => /^(?:events?|meetings?)$/u.test(word))) return 'event'
 
   return handing ?? (has(MAKES) ? 'made' : undefined)

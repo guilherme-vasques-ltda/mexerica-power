@@ -5,6 +5,7 @@
     <string name="mx_tool_read_conversation">대화 읽기</string>
     <string name="mx_tool_update_self">이 에이전트 업데이트</string>
     <string name="mx_tool_create_bot">에이전트 만들기</string>
+    <string name="mx_tool_send_attachments">첨부 파일 보내기</string>
     <string name="mx_tool_transcribe_media">오디오 또는 동영상 받아쓰기</string>
     <string name="mx_tool_translate_text">텍스트 번역</string>
     <string name="mx_tool_render_ui">시각 블록 표시</string>
