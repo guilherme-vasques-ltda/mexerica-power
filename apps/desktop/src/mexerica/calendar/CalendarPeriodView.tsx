@@ -1,6 +1,6 @@
 import clsx from 'clsx'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { useLayoutEffect, useRef } from 'react'
+import { useCallback, useLayoutEffect, useRef } from 'react'
 
 import { Button } from '../../components/ui/button'
 import { IconButton } from '../../components/ui/icon-button'
@@ -12,12 +12,13 @@ import { clockLabel, useClockPresentation } from '../clock-format/preference'
 import { dayFormat, statusLabels } from './calendarData'
 import { CalendarMonth } from './CalendarMonth'
 import { CalendarTimeGrid } from './CalendarTimeGrid'
+import { FreshnessNotice } from './FreshnessNotice'
 import { StatusMark } from './StatusMark'
 
 import type { CalendarEvent } from './calendarData'
 import type { CalendarViewMode } from './calendarPeriod'
 import type { PickSlot } from './CalendarSlots'
-import type { ReactNode } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
 
 const weekFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'medium' })
 const monthFormat = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' })
@@ -44,6 +45,7 @@ export function CalendarPeriod({
   now,
   events,
   notice,
+  freshness,
   empty,
   upcoming,
   botName,
@@ -67,6 +69,7 @@ export function CalendarPeriod({
   now: Date
   events: Map<string, CalendarEvent[]>
   notice?: ReactNode
+  freshness?: Omit<ComponentProps<typeof FreshnessNotice>, 'focusTitle'>
   empty?: ReactNode
   upcoming?: ReactNode
   botName: (row: CalendarEvent) => string | undefined
@@ -87,6 +90,8 @@ export function CalendarPeriod({
       heading.current?.focus()
     }
   }, [mode])
+
+  const focusTitle = useCallback(() => heading.current?.focus(), [])
 
   function showDay(date: Date) {
     moveFocus.current = true
@@ -113,6 +118,7 @@ export function CalendarPeriod({
           </div>
           <h2
             ref={heading}
+            data-period-title
             tabIndex={-1}
             aria-live="polite"
             className="mt-1 rounded-sm text-sm text-secondary outline-none first-letter:uppercase focus-visible:ring-2 focus-visible:ring-line-focus"
@@ -139,7 +145,7 @@ export function CalendarPeriod({
                 label={mode === 'week' ? t('Previous week') : t('Previous')}
                 shortcut="←"
                 aria-keyshortcuts="ArrowLeft"
-                icon={<ChevronLeft className="rtl:rotate-180" aria-hidden />}
+                icon={<ChevronLeft aria-hidden />}
                 onClick={() => step(-1)}
               />
               <Button variant="ghost" size="xs" aria-keyshortcuts="T" onClick={goToday}>
@@ -149,7 +155,7 @@ export function CalendarPeriod({
                 label={mode === 'week' ? t('Next week') : t('Next')}
                 shortcut="→"
                 aria-keyshortcuts="ArrowRight"
-                icon={<ChevronRight className="rtl:rotate-180" aria-hidden />}
+                icon={<ChevronRight aria-hidden />}
                 onClick={() => step(1)}
               />
             </div>
@@ -160,6 +166,7 @@ export function CalendarPeriod({
       <div className="flex min-h-0 min-w-0 flex-1">
         {sidebar}
         <div className="flex min-h-0 min-w-0 flex-1 flex-col px-2 @3xl:px-4">
+          {!notice && freshness && <FreshnessNotice {...freshness} focusTitle={focusTitle} />}
           {notice ??
             (mode === 'upcoming' ? (
               upcoming

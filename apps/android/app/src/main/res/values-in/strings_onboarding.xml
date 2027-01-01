@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
 <resources>
     <string name="onboarding_more">Lainnya</string>
     <string name="onboarding_switch_account">Ganti akun</string>
@@ -101,7 +102,6 @@
     <string name="onboarding_claim_slow">Butuh waktu lebih lama dari biasanya</string>
     <string name="onboarding_claim_ready">Siap</string>
     <string name="onboarding_claim_instabox_body">InstaBox menjalankan komputer. Komputer Nuphos Anda adalah salah satunya, jadi Agen menyimpan file dan alat di satu tempat dan tetap bekerja saat ponsel terkunci.</string>
-    <string name="onboarding_claim_instabox_visit">Kunjungi instabox.sh</string>
     <string name="onboarding_claim_failed">Komputer gratis Anda tidak menyala. Anda bisa memakai komputer sendiri.</string>
     <string name="onboarding_claim_nubie_failed">Tidak dapat menyiapkan Mexeriquinha. Coba lagi.</string>
     <string name="onboarding_connector_connect">Hubungkan %1$s</string>

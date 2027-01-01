@@ -76,6 +76,7 @@ import { setupGateReadsStateIndexes } from '@/mexerica/scheduled-gate/reads/stat
 import { setupOpenAIAsyncIndexes } from '@/mexerica/openai-async/store'
 import { setupPersonalTasksIndexes } from '@/mexerica/personal-tasks/store'
 import { setupPersonalNotesIndexes } from '@/mexerica/personal-notes/store'
+import { setupDestinationIndexes } from '@/mexerica/destinations/store'
 import { setupPersonalPeopleIndexes } from '@/mexerica/personal-people/store'
 import { setupConnectorUsageIndexes } from '@/mexerica/connector-usage/store'
 import { setupMcpCallAuditIndexes } from '@/mexerica/mcp-call-audit/store'
@@ -149,6 +150,7 @@ export async function setupIndexes(): Promise<void> {
     ['mexerica-workflows', setupWorkflowIndexes],
     ['personal-tasks', setupPersonalTasksIndexes],
     ['personal-people', setupPersonalPeopleIndexes],
+    ['outside-destinations', setupDestinationIndexes],
     ['personal-notes', setupPersonalNotesIndexes],
     ['private-rooms', setupPrivateRoomIndexes],
     ['mexerica-message-search', setupMessageSearchIndexes],

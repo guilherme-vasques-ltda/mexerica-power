@@ -3,8 +3,11 @@
 import { Hono } from 'hono'
 import { z } from 'zod'
 
+import { localRuntimeId } from '@/lib/agent/devices/local-runtime/address'
 import { AppError } from '@/lib/errors'
 import { zv } from '@/lib/validate'
+
+import { reservedFoldersOn } from '../reserved-bots/folders'
 
 import { DEVICE_REF, folderReportSchema, forgetFolder, readFolders, reportFolders } from './folders'
 import { PROJECT_ID } from './schema'
@@ -20,6 +23,14 @@ const project = zv('param', z.object({ projectId: z.string().regex(PROJECT_ID) }
 const device = zv(
   'param',
   z.object({ projectId: z.string().regex(PROJECT_ID), device: z.string().regex(DEVICE_REF) }),
+)
+
+const computer = zv(
+  'param',
+  z.object({
+    projectId: z.string().regex(PROJECT_ID),
+    deviceId: z.string().regex(/^[A-Za-z0-9-]{1,128}$/u),
+  }),
 )
 
 export function createFolderRoutes(live: ProjectDeps, on: () => boolean) {
@@ -39,6 +50,21 @@ export function createFolderRoutes(live: ProjectDeps, on: () => boolean) {
     const { owner, doc } = await owned(c, c.req.valid('param').projectId)
 
     return c.json({ computers: await readFolders(owner, doc) })
+  })
+  // Asked by the app before it links a folder by itself: only its person, signed in, in a project of
+  // theirs alone, about a computer of theirs.
+  app.get('/:projectId/reserved-folders/:deviceId', foldersOnly, computer, async (c) => {
+    const { projectId, deviceId } = c.req.valid('param')
+
+    if (!c.get('sessionId') || c.get('cliToken') || c.get('agentRun'))
+      throw new AppError(404, 'not_found', 'Not found')
+    const { owner, doc } = await owned(c, projectId)
+
+    if (doc.visibility !== 'private' || doc.createdBy !== owner.userId)
+      throw new AppError(404, 'not_found', 'Not found')
+    const runtimeId = localRuntimeId({ userId: owner.userId, deviceId, provider: 'claude-code' })
+
+    return c.json({ apart: await reservedFoldersOn(owner.teamId, runtimeId) })
   })
   app.put(
     '/:projectId/folders/:device',

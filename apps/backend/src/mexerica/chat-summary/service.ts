@@ -18,8 +18,8 @@ import { reserveKeyCheck } from '@/mexerica/voice/key-store'
 
 import { CHAT_SUMMARY_SYSTEM, chatSummaryPrompt, linesToSend, readChatSummary } from './prompt'
 
-import type { AgentConversation, AgentMessage } from '@/lib/agent/db/shared'
 import type { SummaryItem, SummaryLine } from './prompt'
+import type { AgentConversation, AgentMessage } from '@/lib/agent/db/shared'
 
 /** Within what the Desktop reads back to reach a message (its last 30, then 5 pages of 30). */
 export const SUMMARY_MESSAGES = 150
@@ -198,6 +198,8 @@ export async function summarizeChat(
       model:
         storedPick(liveAttachment(source) ?? undefined).model ?? source.initialSessionConfig?.model,
       scope: { teamId: scope.teamId, sessionId: source.sessionId },
+      payerUserId: scope.userId,
+      about: conversation.sessionId,
       maxChars: ANSWER_CHARS,
       timeoutMs: TIMEOUT_MS,
       signal,

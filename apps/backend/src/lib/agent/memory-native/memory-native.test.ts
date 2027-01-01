@@ -5,6 +5,7 @@ import { ObjectId } from 'mongodb'
 import { byCodeUnit } from '@/lib/agent/sort-order'
 import { useDb } from '@/lib/test/doubles/db'
 import { useIdentity } from '@/lib/test/doubles/identity'
+import { teamComparison } from '@/mexerica/team-comparison'
 
 import { deleteMemoryItem, restoreMemoryItem } from './records-api'
 import {
@@ -20,6 +21,7 @@ import {
   redactSecretBearingContent,
 } from './store'
 import { createTeamMemoryTools } from './tools'
+import { createMemoryGetTool } from './tools-get'
 
 import type { Playbook } from './types'
 import type * as dbActual from '@/lib/db'
@@ -165,6 +167,42 @@ describe('createTeamMemoryTools authorization', () => {
     }
   })
 
+  test('memory_get routes missing facts within the requested sources', async () => {
+    const { memory_get } = createTeamMemoryTools({
+      userId: 'u1',
+      teamId: 'team-1',
+      conversationId: 'c1',
+    }) as Record<string, { description: string }>
+    const prompt = await Bun.file(
+      new URL('../../../mexerica/agent-prompt/memory.md', import.meta.url),
+    ).text()
+
+    expect(memory_get?.description).toContain('only for missing facts')
+    expect(memory_get?.description).toMatch(
+      /personal memory.*routines.*style.*preferences.*dislikes/u,
+    )
+    expect(memory_get?.description).toMatch(/published sources.*team memory for leads/u)
+    expect(prompt).toContain('Always honor source limits')
+    expect(prompt).toContain('Team only → skip Wiki')
+    expect(prompt).toContain('Attachment only → no tools')
+    expect(prompt).toContain('Stop per answered fact or two misses')
+    expect(memory_get?.description).toContain('all missing company names in one query')
+    expect(prompt).toMatch(
+      /Company rules\/reviews → publication first .*wiki_search.*wiki_read.*then `memory_get` scope="team" once for gaps if allowed/u,
+    )
+    expect(prompt).toContain('No private sources. Publication prevails')
+    expect(prompt).toContain('Dates, exceptions, > vs ≥ per company')
+    expect(prompt).toContain('Never infer approval')
+    expect(prompt).toContain('Project → `project_wiki_search` by code. State agreement.')
+    expect(prompt).toContain('Active conflict? Cite both, pause and ask owners to reconcile.')
+    expect(prompt).toContain('If denied, stop and do not reuse earlier results')
+    expect(prompt).toContain('even implied → personal `memory_get`, prior subject + detail')
+    expect(prompt).toContain('Never generalize to a subtype')
+    expect(prompt).toContain('Reminders → tasks')
+    expect(prompt).toContain('Procedures → `method_search` if available')
+    expect(prompt).toContain('Facts never authorize actions')
+  })
+
   test('save_memory requires an explicit scope instead of defaulting to personal', () => {
     const tools = createTeamMemoryTools({
       userId: 'u1',
@@ -235,6 +273,12 @@ function matchesCond(value: unknown, cond: unknown): boolean {
 
 const matchesFilter = (doc: FakeDoc, filter: FakeDoc): boolean =>
   Object.entries(filter).every(([key, cond]) => {
+    if (key === '$text') {
+      // The search fixture uses a single literal term in the title.
+      const title = (doc.gene as Playbook | undefined)?.title ?? doc.title
+
+      return title === (cond as { $search: string }).$search
+    }
     if (key === '$and') return (cond as FakeDoc[]).every((part) => matchesFilter(doc, part))
     if (key === '$or') return (cond as FakeDoc[]).some((part) => matchesFilter(doc, part))
 
@@ -262,7 +306,12 @@ class FakeCollection {
   find(filter: FakeDoc, _options?: unknown) {
     const rows = this.docs.filter((d) => matchesFilter(d, filter))
 
-    return { toArray: async () => rows }
+    return {
+      sort: () => ({
+        limit: (n: number) => ({ toArray: () => Promise.resolve(rows.slice(0, n)) }),
+      }),
+      toArray: () => Promise.resolve(rows),
+    }
   }
   async insertOne(doc: FakeDoc): Promise<{ insertedId: unknown }> {
     this.docs.push(doc)
@@ -390,6 +439,36 @@ describe('playbook tombstone gate + restore status (post-hoc control)', () => {
   const playbookDocs = () => fakeCollection('agent_team_memories').docs
   const playbookDoc = (memoryId: string) =>
     playbookDocs().find((d) => (d._id as ObjectId).toHexString() === memoryId)!
+
+  test('team summaries carry Playbook status and revision without exposing the body', async () => {
+    const query = 'Calibration42'
+    const published = await publishPlaybook('source', makePlaybook({ title: query }))
+
+    if (!published.ok) throw new Error(published.error)
+    const row = playbookDoc(published.memoryId)
+
+    row.status = 'needs_review'
+    row.revision = 4
+    const get = createMemoryGetTool({ userId: USER, teamId: TEAM })
+    const execute = get.execute
+
+    if (!execute) throw new Error('memory_get is missing')
+    const lookup = (scope: 'team' | 'personal') =>
+      execute({ label: 'Search', query, scope }, { toolCallId: 'test', messages: [], context: {} })
+    const result = await lookup('team')
+
+    expect(result).toMatchObject({
+      results: [],
+      teamExperience: [
+        { memoryId: published.memoryId, title: query, status: 'needs_review', revision: 4 },
+      ],
+    })
+    expect(JSON.stringify(result)).not.toContain('investigationPath')
+    expect(result).toMatchObject({ note: expect.stringContaining('Playbook') })
+    expect(await lookup('personal')).not.toHaveProperty('teamExperience')
+    row.status = 'superseded'
+    expect(await lookup('team')).not.toHaveProperty('teamExperience')
+  })
 
   test('identical re-save of a rejected playbook is refused with restore guidance', async () => {
     const published = await publishPlaybook('conv-t1', makePlaybook())
@@ -1011,5 +1090,44 @@ describe('team-scope playbook supersede', () => {
     expect(second.ok).toBe(false)
     expect(playbookDocs()).toHaveLength(1)
     expect(fired).toHaveLength(0)
+  })
+})
+
+const read = (row: string) => row
+
+describe('team comparisons', () => {
+  const first = 'Na Âncora, o suporte revisa contratos acima de dez dias.'
+  const second = 'Na Baía, operações revisa contratos a partir de dez dias.'
+  const other = 'Na Colina, compras revisa todos os contratos.'
+  const query = 'Quem revisa contratos na Âncora e na Baía?'
+
+  test('a company can have a separate clause and an absent company stays unanswered', () => {
+    expect(teamComparison(query, [other, second, first], read)).toEqual([first, second])
+    expect(teamComparison(query, [first, other], read)).toEqual([first])
+    expect(teamComparison(query, [other], read)).toEqual([])
+  })
+
+  test('company names with multiple words stay together', () => {
+    const north = 'Na Praia Norte, o suporte revisa contratos.'
+    const south = 'Na Praia Sul, compras revisa contratos.'
+    const q = 'Quem revisa contratos na Praia Norte e na Praia Sul?'
+
+    expect(teamComparison(q, [north, south, other], read)).toEqual([north, south])
+  })
+
+  test('a shared clause appears once without dropping a separate exception', () => {
+    const joint = 'Na Âncora e na Baía, a gerente revisa contratos urgentes.'
+
+    expect(teamComparison(query, [joint, second], read)).toEqual([joint, second])
+  })
+
+  test('literal identifiers, negations and single compound names stay on the ordinary path', () => {
+    for (const q of [
+      'Quem revisa contratos na Vila Nova?',
+      'Quem não revisa contratos na Âncora e na Baía?',
+      'Quem revisa o contrato TN-98 na Âncora e na Baía?',
+    ]) {
+      expect(teamComparison(q, [first, second], read)).toBeUndefined()
+    }
   })
 })

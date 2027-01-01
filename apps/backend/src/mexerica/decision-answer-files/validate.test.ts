@@ -70,6 +70,7 @@ useIdentity({
 })
 const { validateAnswerAttachments } = await import('./validate')
 const { decisionAnswerMessage, withAnswerAttachments } = await import('./wake')
+const { answerDecision } = await import('@/lib/agent/decision-answer')
 
 beforeEach(() => {
   lookups = []
@@ -141,6 +142,19 @@ test('a file prepared for a different card, revision or question is refused', as
     labels.set(one, label)
     await expect(validateAnswerAttachments(expected)).rejects.toThrow()
   }
+})
+
+test('an unanswered question keeps the card open before any file lookup', async () => {
+  await expect(
+    answerDecision({
+      ...expected,
+      actor: { id: 'owner', displayName: 'Owner' },
+      conversation: { ...conversation, inputRequests: [question] },
+      requestId: question.id,
+      answer: { questions: [{}, { attachments: [one] }] },
+    }),
+  ).rejects.toThrow('Answer every question before submitting')
+  expect(lookups).toEqual([])
 })
 
 test('identically named images keep their group and question in the Agent message and history', async () => {

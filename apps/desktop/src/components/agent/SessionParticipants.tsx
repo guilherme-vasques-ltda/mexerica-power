@@ -1,8 +1,11 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the file was at the limit; sharing its state with a channel adds a few lines */
 import { useEffect, useState } from 'react'
 
 import { api } from '../../api'
 import { t } from '../../i18n'
+import { NOW, queryClient } from '../../lib/query/client'
+import { participantsQuery } from '../../lib/query/team'
 import { useInviteRoster } from '../../mexerica/groups/useInviteRoster'
 import { toast } from '../ui/toast'
 
@@ -32,28 +35,48 @@ import type { ConversationAccessState } from '../../api/window-session-access'
  * not asks to give them use of it. Only the owner changes this.
  */
 export function SessionParticipants({
-  sessionId,
-  teamId,
-  currentUserId,
-  canManage,
   compact,
-  channel,
-  onOpenComputers,
-}: {
+  ...props
+}: ParticipantsProps & { compact?: boolean }) {
+  const share = useSessionParticipants(props)
+
+  return share && <SessionParticipantsPopup compact={compact} {...share} />
+}
+
+export type ParticipantsProps = {
   sessionId: string
   teamId: string
   currentUserId: string
   /** The viewer owns this session, so they decide who has access. */
   canManage: boolean
-  /** A narrow pane header: one avatar and no text label. */
-  compact?: boolean
   /** A channel: its agents are listed, picked and removed here like any teammate. */
-  channel?: { agents: ChannelAgent[]; ownerId: string; onAgentsChange: () => void }
+  channel?: {
+    agents: ChannelAgent[]
+    ownerId: string
+    onAgentsChange: () => void
+    /** Changes when someone came in or left, so the people are read again. */
+    revision?: string
+  }
   /** Opens Settings → Computers, where the chat's computer's sharing is managed. */
   onOpenComputers?: () => void
-}) {
+}
+
+/** Who is in the session and what this viewer may change; null until the whole list is here. */
+// eslint-disable-next-line react-refresh/only-export-components -- the hook and its card live together
+export function useSessionParticipants({
+  sessionId,
+  teamId,
+  currentUserId,
+  canManage,
+  channel,
+  onOpenComputers,
+}: ParticipantsProps) {
   // Wait for the whole list before showing actions.
-  const [access, apply] = useState<ConversationAccessState | null>(null)
+  const [access, setAccess] = useState<ConversationAccessState | null>(null)
+  const apply = (next: ConversationAccessState) => {
+    setAccess(next)
+    queryClient.setQueryData(participantsQuery(teamId, sessionId).queryKey, next)
+  }
   // Removal leaves their use of the computer as it is; a notice names whoever keeps it.
   const sharing = useComputerSharing({ sessionId, teamId, apply, onOpenComputers }, channel)
   const [pickerOpen, setPickerOpen] = useState(false)
@@ -86,10 +109,10 @@ export function SessionParticipants({
   useEffect(() => {
     let cancelled = false
     const load = () =>
-      api
-        .agentGetConversationParticipants(sessionId, teamId)
+      queryClient
+        .fetchQuery({ ...participantsQuery(teamId, sessionId), ...NOW, retry: false })
         .then((result) => {
-          if (!cancelled) apply(result)
+          if (!cancelled) setAccess(result)
         })
         .catch((err: unknown) => toast.apiError(t('Failed to load participants'), err))
     const reloadIfThisSession = (event: Event) => {
@@ -103,7 +126,7 @@ export function SessionParticipants({
       cancelled = true
       window.removeEventListener(TIMELINE_CHANGED_EVENT, reloadIfThisSession)
     }
-  }, [sessionId, teamId])
+  }, [sessionId, teamId, channel?.revision])
 
   const onOpenChange = (open: boolean) => {
     setPickerOpen(open)
@@ -263,36 +286,31 @@ export function SessionParticipants({
   ]
   const canPick = canInvite || addable.length > 0
 
-  return (
-    <SessionParticipantsPopup
-      {...{
-        compact,
-        onOpenChange,
-        sharingDialog: sharing.dialog,
-        added,
-        pending,
-        undo,
-        label,
-        teamId,
-        sessionId,
-        generalAccess,
-        canManage,
-        channel,
-        changeGeneralAccess,
-        everyone,
-        currentUserId,
-        allowReply,
-        remove,
-        agents,
-        participants,
-        canPick,
-        members,
-        retryMembers,
-        invitable,
-        picked,
-        togglePicked,
-        invite,
-      }}
-    />
-  )
+  return {
+    onOpenChange,
+    sharingDialog: sharing.dialog,
+    added,
+    pending,
+    undo,
+    label,
+    teamId,
+    sessionId,
+    generalAccess,
+    canManage,
+    channel,
+    changeGeneralAccess,
+    everyone,
+    currentUserId,
+    allowReply,
+    remove,
+    agents,
+    participants,
+    canPick,
+    members,
+    retryMembers,
+    invitable,
+    picked,
+    togglePicked,
+    invite,
+  }
 }

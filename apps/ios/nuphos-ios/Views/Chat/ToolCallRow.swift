@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import SwiftUI
 
 /// One tool call, FlowDown-style: an icon, the label, and a state tint —
@@ -8,6 +9,7 @@ struct ToolCallRow: View {
     let part: ChatPart.ToolPart
     var canDecide: Bool
     let session: ChatSession
+    var answer: ApprovalAnswer?
     var onOpen: () -> Void
 
     private var isRunning: Bool { part.state == .inputStreaming || part.state == .inputAvailable || part.state == .approvalResponded }
@@ -39,7 +41,7 @@ struct ToolCallRow: View {
                         Spacer(minLength: 8)
                         ElapsedBadge(part: part)
                     }
-                    if let command {
+                    if let command, part.distributionReview == nil {
                         Text(command)
                             .font(Theme.Text.mono(.caption))
                             .foregroundStyle(Theme.body)
@@ -56,7 +58,7 @@ struct ToolCallRow: View {
             .buttonStyle(.plain)
 
             if part.state == .approvalRequested {
-                ApprovalActions(part: part, enabled: canDecide, session: session)
+                ApprovalActions(part: part, enabled: canDecide, session: session, answer: answer)
             } else if let note = authorizationNote {
                 Text(note)
                     .font(Theme.Text.caption)
@@ -130,6 +132,12 @@ struct ApprovalActions: View {
     let part: ChatPart.ToolPart
     var enabled: Bool
     let session: ChatSession
+    var answer: ApprovalAnswer?
+
+    private func decide(_ decision: ChatSession.ApprovalDecision) {
+        if let answer { answer.decide(decision == .deny ? .deny : .once) }
+        else { session.decide(toolCallId: part.toolCallId, decision) }
+    }
 
     private var reason: String? { part.authorization?["reason"]?.stringValue }
 
@@ -142,15 +150,27 @@ struct ApprovalActions: View {
             }
             .foregroundStyle(Theme.body)
 
-            if enabled, let plan = session.planStatusRequest(part.toolCallId) {
+            if let review = part.distributionReview {
+                Text(verbatim: review)
+                    .font(Theme.Text.mono(.caption))
+                    .foregroundStyle(Theme.body)
+                    .lineLimit(nil)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityIdentifier("distribution-review")
+            }
+
+            if enabled, let answer, let plan = answer.planStatus {
+                PlanStatusActions(request: plan, enabled: true, decide: answer.decide)
+            } else if enabled, answer == nil, let plan = session.planStatusRequest(part.toolCallId) {
                 PlanStatusActions(request: plan, enabled: session.canReply) { session.decide(plan, $0) }
             } else if enabled {
-                if let approval = part.approval, approval.explainable, session.canReply {
+                if let approval = part.approval, approval.explainable, answer != nil || session.canReply {
                     ApprovalExplainView { try await session.explainApproval(approval.id) }
                         .id(approval.id)
                 }
                 HStack(spacing: 10) {
-                    Button(role: .destructive) { session.decide(toolCallId: part.toolCallId, .deny) } label: {
+                    Button(role: .destructive) { decide(.deny) } label: {
                         Text("Deny")
                             .font(.callout.weight(.medium))
                             .padding(.horizontal, 16)
@@ -159,7 +179,7 @@ struct ApprovalActions: View {
                             .background(Theme.sunken, in: RoundedRectangle(cornerRadius: Theme.Radius.button))
                     }
                     .buttonStyle(.plain)
-                    Button { session.decide(toolCallId: part.toolCallId, .once) } label: {
+                    Button { decide(.once) } label: {
                         Text("Approve once")
                             .frame(maxWidth: .infinity)
                     }

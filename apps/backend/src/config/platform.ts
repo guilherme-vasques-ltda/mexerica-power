@@ -86,6 +86,8 @@ export function platformConfig() {
         { min: 0, max: 30 * 60 * 1_000 },
       ),
     }),
+    // Mexerica: over how long a stopping server closes the streams apps keep open. Fits the HTTP drain.
+    streamSpreadMs: boundedInt('AGENT_SHUTDOWN_STREAM_SPREAD_MS', 2_000, { min: 0, max: 14_000 }),
     redis: {
       enabled: optional('ATLAS_REDIS_ENABLED') === 'true',
       sentinels: optionalList('ATLAS_REDIS_SENTINELS'),

@@ -18,7 +18,7 @@ export function invalidMcpField(draft: Draft) {
   const name = draft.name.trim()
 
   if (!/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(name)) return 'name'
-  if (/^nuphos-(credentials|tools)(_|$)/i.test(name)) return 'reserved'
+  if (/^nuphos-(credentials|tools|desktop)(_|$)/i.test(name)) return 'reserved'
 
   return invalidMcpProbeField(draft)
 }

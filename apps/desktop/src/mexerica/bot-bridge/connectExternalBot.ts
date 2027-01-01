@@ -41,7 +41,7 @@ export async function connectExternalBot(
     const channel = (await api.agentCreateChannel(teamId, false, name)).sessionId
 
     await bridgeCall(teamId, { kind: 'attach', id: offer.id, channel, mode: 'direct' })
-    keepFreshCredential(channel, credential)
+    keepFreshCredential(channel, offer.id, credential)
 
     return channel
   } catch (error) {

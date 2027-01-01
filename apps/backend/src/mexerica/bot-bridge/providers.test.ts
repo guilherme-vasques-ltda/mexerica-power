@@ -16,6 +16,7 @@ test('each provider declares how it wakes; only bell and poll go through the bri
     privateAddress: ['muse', 'dots'],
     schedule: true,
     delivery: 1,
+    requestReceipts: 1,
     agents: ['capy', 'devin'],
   })
 })

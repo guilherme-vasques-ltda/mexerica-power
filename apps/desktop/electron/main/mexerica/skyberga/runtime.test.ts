@@ -742,6 +742,45 @@ const quickTarget = {
   surfaceIdentity: surface.identity,
 }
 
+test("a step's key is not sent once another tab came in front", async () => {
+  for (const switched of [false, true]) {
+    let tab = 'helper:1:1'
+    const f = quickFixture(
+      {
+        verification: 'unknown',
+        evidence: { verified: false, via: 'pid-events', observedSummary: 'unconfirmed' },
+      },
+      { probe: async () => ({ ...surface, startTime: '100:0', stepTab: tab }) },
+    )
+
+    try {
+      await f.start()
+      await f.command('setMode', { mode: 'act' })
+      await tick()
+      const result = await f.runtime.quickInput(
+        f.runtime.controller.grant()!,
+        { action: 'live_keys', keys: 'enter' },
+        {
+          ...quickTarget,
+          moved: (now) => {
+            // The person switches while the key is being prepared.
+            const gone = now !== '100:0/helper:1:1'
+
+            if (switched) tab = 'helper:2:1'
+
+            return gone
+          },
+        },
+        new AbortController().signal,
+      )
+
+      assert.equal(result, switched ? 'refused' : 'sent')
+    } finally {
+      f.runtime.dispose()
+    }
+  }
+})
+
 test('a late input result cannot clear a pause or an error from another step', async () => {
   const f = runtimeFixture()
   const { controller } = f.runtime
@@ -869,6 +908,7 @@ test('a finished browser step frees the watchdog and keeps the browser open', as
   const ops: Record<string, unknown>[] = []
   let discarded = 0
   const f = runtimeFixture({
+    browserAllowed: () => true,
     prepareDispatch: async () => ({
       child: { pid: 5151, exitCode: null, signalCode: null } as unknown as ChildProcess,
       send: async () => 'verified' as const,
@@ -885,7 +925,16 @@ test('a finished browser step frees the watchdog and keeps the browser open', as
     await f.start()
     await f.command('setMode', { mode: 'act' })
     await tick()
-    const pending = f.runtime.submit(f.intent('click'), 'turn')
+    const browser = {
+      target_id: 'target-1',
+      tab_id: 'tab-1',
+      origin: 'https://example.org',
+      url: 'https://example.org/',
+      mutation_allowed: true,
+      profile: { authenticated: true, authorizationId: 'profile-consent' },
+    }
+    const step = { ...f.intent('click'), action: 'browser_click', args: {}, browser }
+    const pending = f.runtime.submit(step as ActionIntent, 'turn')
 
     await tick()
     const waiting = f.runtime.controller.snapshot(owner)
@@ -912,41 +961,44 @@ test('a finished browser step frees the watchdog and keeps the browser open', as
 })
 
 test('a step on the computer arms the watchdog with the window it writes in', async () => {
-  const ops: Record<string, unknown>[] = []
-  const f = runtimeFixture({
-    prepareDispatch: async () => ({
-      child: { pid: 5151, exitCode: null, signalCode: null } as unknown as ChildProcess,
-      eventTag: 78,
-      send: async () => 'verified' as const,
-      discard: () => {},
-    }),
-  })
-
-  ;(f.watchdogs[0] as unknown as { stdin: PassThrough }).stdin.on('data', (data) => {
-    for (const line of String(data).split('\n').filter(Boolean)) ops.push(JSON.parse(line))
-  })
-  try {
-    await f.start()
-    await f.command('setMode', { mode: 'act' })
-    await tick()
-    const pending = f.runtime.submit(f.intent('click'), 'turn')
-
-    await tick()
-    const waiting = f.runtime.controller.snapshot(owner)
-
-    assert.ok(waiting?.state === 'awaiting_approval')
-    await f.command('respondApproval', {
-      ticketId: waiting.approval.ticketId,
-      decision: 'approve',
+  // The engine that writes a cell of a spreadsheet leaves no tag in its keys.
+  for (const eventTag of [78, undefined]) {
+    const ops: Record<string, unknown>[] = []
+    const f = runtimeFixture({
+      prepareDispatch: async () => ({
+        child: { pid: 5151, exitCode: null, signalCode: null } as unknown as ChildProcess,
+        eventTag,
+        send: async () => 'verified' as const,
+        discard: () => {},
+      }),
     })
-    assert.equal((await pending).status, 'completed')
-    const arm = ops.find(({ op }) => op === 'arm')
 
-    assert.equal(arm?.eventTag, 78)
-    assert.equal(arm?.targetWindow, surface.windowId)
-    assert.equal(arm?.targetPid, surface.appPid)
-  } finally {
-    f.runtime.dispose()
+    ;(f.watchdogs[0] as unknown as { stdin: PassThrough }).stdin.on('data', (data) => {
+      for (const line of String(data).split('\n').filter(Boolean)) ops.push(JSON.parse(line))
+    })
+    try {
+      await f.start()
+      await f.command('setMode', { mode: 'act' })
+      await tick()
+      const pending = f.runtime.submit(f.intent('click'), 'turn')
+
+      await tick()
+      const waiting = f.runtime.controller.snapshot(owner)
+
+      assert.ok(waiting?.state === 'awaiting_approval')
+      await f.command('respondApproval', {
+        ticketId: waiting.approval.ticketId,
+        decision: 'approve',
+      })
+      assert.equal((await pending).status, 'completed')
+      const arm = ops.find(({ op }) => op === 'arm')
+
+      assert.equal(arm?.eventTag, eventTag)
+      assert.equal(arm?.targetWindow, surface.windowId)
+      assert.equal(arm?.targetPid, surface.appPid)
+    } finally {
+      f.runtime.dispose()
+    }
   }
 })
 
@@ -1065,6 +1117,41 @@ test('Quick keys arm the watchdog for the executor tag, send once and disarm', a
   }
 })
 
+test('an action left to the person does not reach the executor as a shortcut', async () => {
+  const sample = {
+    ...surface,
+    bundleId: 'com.google.Chrome',
+    appName: 'Chrome',
+    pages: ['https://example.test/', 'http://localhost:8888/'],
+    pageTakesExecution: true,
+  }
+  const f = quickFixture('not_dispatched', {
+    surface: () => sample,
+    probe: async () => sample,
+    browserPage: () => sample.pages[0]!,
+  })
+
+  try {
+    await f.start()
+    await f.command('setMode', { mode: 'act' })
+    await tick()
+    const grant = f.runtime.controller.grant()!
+
+    for (const input of [
+      { action: 'keys', keys: 'cmd+z' },
+      { action: 'live_keys', keys: 'shift+return' },
+      { action: 'menu', menu: 'Editar > Colar' },
+    ] as const)
+      assert.equal(
+        await f.runtime.quickInput(grant, input, quickTarget, new AbortController().signal),
+        'refused',
+      )
+    assert.deepEqual(f.calls.prepared, [])
+  } finally {
+    f.runtime.dispose()
+  }
+})
+
 test('a key is refused while the person is in the window, also when they come while it is prepared', async () => {
   const f = quickFixture({
     verification: 'unknown',
@@ -1128,6 +1215,27 @@ test('Quick input refuses keys outside the closed list, text input, bad scroll a
 
       assert.equal(await f.runtime.quickInput(act, input, quickTarget, signal), 'refused', action)
     }
+    const chosen = { at: 0, length: 3, whole: 'a'.repeat(64) }
+
+    for (const wrong of [
+      { text: 'a'.repeat(4097), chosen },
+      { text: '', chosen: { ...chosen, length: 0 } },
+      { text: 'a', chosen: { ...chosen, at: -1 } },
+      { text: 'a', chosen: { ...chosen, whole: 'x' } },
+    ])
+      assert.equal(
+        await f.runtime.quickInput(act, { action: 'put_back', ...wrong }, quickTarget, signal),
+        'refused',
+      )
+    assert.equal(
+      await f.runtime.quickInput(
+        show,
+        { action: 'put_back', text: 'a', chosen },
+        quickTarget,
+        signal,
+      ),
+      'refused',
+    )
     for (const amount of [0, 11, 2.5]) {
       assert.equal(
         await f.runtime.quickInput(

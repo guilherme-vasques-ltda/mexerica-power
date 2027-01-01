@@ -82,8 +82,8 @@ function toolsText(reason: string) {
       return t('The model was retired.')
     case 'key-refused':
       return t('Only after the key is accepted.')
-    case 'not-requested':
-      return t('The model did not request the test tool.')
+    case 'inconclusive':
+      return t('This test could not confirm whether the model can use tools.')
     case 'tools-restricted':
       return t(
         'The key was accepted, but its permissions do not allow this model. Allow it in the key settings and test again.',

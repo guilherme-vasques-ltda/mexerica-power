@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useState } from 'react'
 
+import { parseAtlasError } from '../../api'
 import { Modal } from '../../components/Modal'
 import { Button } from '../../components/ui/button'
 import { useReportVisibleError } from '../../components/VisibleErrorReporter'
@@ -47,7 +48,7 @@ export function KeyEditorDialog({
     try {
       await onSubmit(cleanKey, value)
     } catch (e) {
-      onError(String(e))
+      onError(parseAtlasError(e).message)
     } finally {
       setPending(false)
     }

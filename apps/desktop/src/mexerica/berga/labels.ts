@@ -1,6 +1,7 @@
 import { t } from '../../i18n/index.ts'
 import { clockLabel } from '../clock-format/preference.ts'
 
+import { ceilingReason } from './choice-labels.ts'
 import { hasUsageHold, pausedStepCount, requestNeedsYou } from './request-status.ts'
 import { stepProgress } from './tower-model.ts'
 import { untilEndLabel } from './until-labels.ts'
@@ -10,8 +11,6 @@ import type {
   AutonomyDecision,
   AutonomyLearning,
   AutonomyRule,
-  AutopilotReasonCode,
-  AutopilotVerdict,
   BergaOutcomeKind,
   BergaRequest,
   BergaStep,
@@ -28,7 +27,7 @@ export function pauseLabel(request: BergaRequest) {
 
 /** A request's state on its own: a failed request paused by outcomes needs the person. */
 export function requestStatusLabel(request: BergaRequest): string {
-  if (requestNeedsYou(request)) return t('Needs you')
+  if (requestNeedsYou(request)) return t('Waiting for you')
   if (hasUsageHold(request)) return t('Usage limit reached')
 
   return request.status === 'attention'
@@ -61,24 +60,25 @@ export function requestMeta(request: BergaRequest, now = new Date()): string {
     .join(' · ')
 }
 
+/** The same words as `work-tree/workStatusView.ts`, so a Trabalho reads alike wherever it shows. */
 export function statusLabel(status: TowerStatus): string {
   switch (status) {
     case 'attention':
-      return t('Needs you')
+      return t('Waiting for you')
     case 'working':
-      return t('In progress')
+      return t('Running')
     case 'waiting':
       return t('Waiting')
     case 'blocked':
-      return t('Blocked')
+      return t('Blocked|work')
     case 'failed':
       return t('Failed')
     case 'ready':
-      return t('Ready for review|berga')
+      return t('Ready for review|work')
     case 'done':
-      return t('Delivered')
+      return t('Done')
     case 'unknown':
-      return t('Status to confirm')
+      return t('Unconfirmed|work')
   }
 }
 
@@ -101,10 +101,10 @@ export function anyStatusLabel(status: string): string {
     case 'pending':
       return t('Queued')
     case 'running':
-      return t('In progress')
+      return t('Running')
     case 'delivered':
     case 'completed':
-      return t('Delivered')
+      return t('Done')
     case 'stopped':
     case 'cancelled':
     case 'canceled':
@@ -112,20 +112,20 @@ export function anyStatusLabel(status: string): string {
     case 'skipped':
       return t('Skipped')
     default:
-      return status || t('Status to confirm')
+      return status || t('Unconfirmed|work')
   }
 }
 
 export function tabLabel(tab: TowerTab): string {
   switch (tab) {
     case 'needs':
-      return t('Needs you')
+      return t('Waiting for you')
     case 'active':
-      return t('In progress')
+      return t('Running')
     case 'blocked':
-      return t('Blocked')
+      return t('Blocked|work')
     case 'done':
-      return t('Delivered')
+      return t('Done')
     case 'all':
       return t('All')
   }
@@ -225,7 +225,10 @@ export function outcomeKindLabel(kind: BergaOutcomeKind): string {
 }
 
 /** A step's state in words: its outcome when it closed with one, else the server status as before. */
-export function stepLabel(step: Pick<BergaStep, 'status' | 'outcome' | 'usageHeld'>): string {
+export function stepLabel(
+  step: Pick<BergaStep, 'status' | 'outcome' | 'usageHeld' | 'ceiling'>,
+): string {
+  if (step.ceiling) return step.ceiling.started ? t('Waiting') : t('Not started')
   if (step.usageHeld && !step.outcome) return t('Usage limit reached')
 
   return step.outcome ? outcomeKindLabel(step.outcome.kind) : anyStatusLabel(step.status)
@@ -260,7 +263,8 @@ export function outcomeTone(kind: BergaOutcomeKind): string {
 }
 
 /** The color token that matches the step's icon, used on its state word. */
-export function stepTone(step: Pick<BergaStep, 'status' | 'outcome'>): string {
+export function stepTone(step: Pick<BergaStep, 'status' | 'outcome' | 'ceiling'>): string {
+  if (step.ceiling) return 'text-primary'
   if (step.outcome) return outcomeTone(step.outcome.kind)
 
   return KNOWN_STATUSES.has(step.status) ? statusTone(step.status as TowerStatus) : 'text-primary'
@@ -268,31 +272,14 @@ export function stepTone(step: Pick<BergaStep, 'status' | 'outcome'>): string {
 
 /** Why a step failed: said in the person's language when the server named the reason, else as it wrote it. */
 export function stepReason(
-  step: Pick<BergaStep, 'reason' | 'reasonCode' | 'until'>,
+  step: Pick<BergaStep, 'reason' | 'reasonCode' | 'until' | 'ceiling'>,
+  agent?: string,
 ): string | undefined {
+  if (step.ceiling && agent) return ceilingReason(step.ceiling.kind, agent)
   if (step.until?.end) return untilEndLabel(step.until.end)
   if (step.reasonCode === 'stalled_after_retry')
     return t('The step stopped twice without a result, even after one automatic retry.')
   if (step.reasonCode === 'missing_outcome') return t('It finished without evidence.')
 
   return step.reason
-}
-
-export function autopilotVerdictLabel(verdict: AutopilotVerdict): string {
-  return verdict === 'nudge' ? t('Suggested reply') : t('Needs your decision')
-}
-
-export function autopilotReasonLabel(code: AutopilotReasonCode): string {
-  switch (code) {
-    case 'awaiting_confirmation':
-      return t('Waiting for confirmation')
-    case 'transient_failure':
-      return t('Temporary failure')
-    case 'needs_decision':
-      return t('Needs a decision')
-    case 'completed':
-      return t('Already finished')
-    case 'unclear':
-      return t('Unclear state')
-  }
 }

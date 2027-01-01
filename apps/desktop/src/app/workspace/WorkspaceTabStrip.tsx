@@ -65,7 +65,7 @@ export function WorkspaceTabStrip({ ws, userId }: { ws: WorkspaceController; use
               onClick={() => setWorkspaceDockExpanded(false)}
               className="titlebar-no-drag ms-2 flex h-7 flex-shrink-0 cursor-pointer items-center gap-1.5 rounded-lg px-2 text-[13px] font-medium text-secondary outline-none transition-colors hover:bg-state-hover hover:text-primary focus-visible:ring-1 focus-visible:ring-line-focus"
             >
-              <ArrowLeft className="size-4 rtl:rotate-180" strokeWidth={1.7} />
+              <ArrowLeft className="size-4" strokeWidth={1.7} />
               {t('Back to chat')}
             </button>
           )

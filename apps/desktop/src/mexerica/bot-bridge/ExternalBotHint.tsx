@@ -5,51 +5,55 @@ import { isAgentLink } from '../../../shared/mexerica/bot-bridge'
 
 import { agentHint, agentStateText } from './agentState'
 import { dotsScheduleText, linkHours, missedCheckIn, missedCheckInHelp } from './dotsState'
-import { MUSE_EVERY_MINUTES } from './museState'
 import { bridgeState } from './connectionState'
+import { conversationLinks } from './conversationLinks'
 import { grokHint } from './deliveryText'
 import { useNow } from './stateText'
 
 import type { BridgeLink } from '../../../shared/mexerica/bot-bridge'
+import type { ExternalAsk } from './conversationLinks'
+import type { ReactNode } from 'react'
 
 /** Below the composer once a message waits for Grok: where the reply lands, or how to ask for it. */
 export function ExternalBotHint({
-  bots = [],
+  bots,
   channel,
+  lastAsk,
+  fallback,
 }: {
-  bots?: readonly BridgeLink[]
-  channel?: string
+  bots: readonly BridgeLink[]
+  channel: string
+  lastAsk?: ExternalAsk
+  fallback?: ReactNode
 }) {
   const now = useNow()
-  const bot = bots.find((item) => item.conversations.some((c) => c.channel === channel))
-  const state = bot && channel ? bridgeState(bot, channel, now) : undefined
+  const { pending: bot, hasPending } = conversationLinks(bots, channel, now, lastAsk)
 
-  if (bot?.providerId === 'dots')
+  if (!bot) return <>{hasPending ? null : fallback}</>
+  if (bot.providerId === 'dots')
     return (
       <p role="status" className="px-3 py-1.5 text-[12px] text-secondary">
-        {missedCheckIn(bot, now) === undefined
+        {missedCheckIn(bot, channel, now) === undefined
           ? dotsScheduleText(linkHours(bot))
-          : missedCheckInHelp()}
+          : missedCheckInHelp(bot.name)}
       </p>
     )
-  if (bot?.providerId === 'muse')
+  if (bot.providerId === 'muse')
     return (
       <p role="status" className="px-3 py-1.5 text-[12px] text-secondary">
-        {t('Muse comes by every {n} minutes and answers here.', { n: MUSE_EVERY_MINUTES })}
+        {t('Ask {service} to check in manually.', { service: bot.name })}
       </p>
     )
-  if (bot && isAgentLink(bot))
+  if (isAgentLink(bot))
     return (
       <p role="status" className="px-3 py-1.5 text-[12px] text-secondary">
-        {(bot.agent?.failed || bot.agent?.stopped) && channel
-          ? agentStateText(bot, channel)
-          : agentHint(bot)}
+        {bot.agent?.failed || bot.agent?.stopped ? agentStateText(bot, channel) : agentHint(bot)}
       </p>
     )
 
   return (
     <p role="status" className="px-3 py-1.5 text-[12px] text-secondary">
-      {grokHint(bot ?? {}, state)}
+      {grokHint(bot, bridgeState(bot, channel, now))}
     </p>
   )
 }

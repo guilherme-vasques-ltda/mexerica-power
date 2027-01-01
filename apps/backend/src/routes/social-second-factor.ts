@@ -17,10 +17,10 @@ export async function confirmSecondFactor(c: Context) {
   const mfaToken = typeof form.mfa_token === 'string' ? form.mfa_token : ''
   const next = safeNext(form.next)
   const linked = form.linked === '1'
-  let userId: string
+  let verified: Awaited<ReturnType<typeof verifyMfaChallenge>>
 
   try {
-    userId = (await verifyMfaChallenge(mfaToken, form.mfa_code)).userId
+    verified = await verifyMfaChallenge(mfaToken, form.mfa_code)
   } catch (error) {
     if (!(error instanceof AppError)) throw error
     const locked = error.status === 429
@@ -31,9 +31,9 @@ export async function confirmSecondFactor(c: Context) {
       locked ? 429 : 400,
     )
   }
-  const user = await getNuphosUserById(userId)
+  const user = await getNuphosUserById(verified.userId)
 
   return user
-    ? openBrowserSession(c, user, next, linked)
+    ? openBrowserSession(c, { user, signedInAt: verified.signedInAt }, next, linked)
     : c.html(messagePage(lang, 'invalid'), 400)
 }

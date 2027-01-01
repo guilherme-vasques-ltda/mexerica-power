@@ -6,6 +6,7 @@ import { Button } from '../components/ui/button'
 import { toast } from '../components/ui/toast'
 import { t } from '../i18n'
 import { queryKeys } from '../lib/query/keys'
+import { confirmedDevicesQuery } from '../lib/query/vault'
 
 import { isVaultConfirmDeclined } from './vault-confirm-contract'
 
@@ -32,10 +33,7 @@ export function ConfirmVaultDevice({
   const [open, setOpen] = useState(false)
   const asked = mine?.state === 'enrolled' && device.id !== mine.id && device.state === 'enrolled'
   const confirmed = useQuery({
-    queryKey: [...queryKeys.vault(userId), 'confirmed'],
-    queryFn: () => window.api.vaultConfirmedDevices(),
-    // Read whenever this device is in the vault: opening the Vault is also when devices that left
-    // are forgotten here.
+    ...confirmedDevicesQuery(userId),
     enabled: mine?.state === 'enrolled',
   })
   const confirm = useMutation({

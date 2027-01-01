@@ -1,6 +1,8 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { agentConversations } from '@/lib/agent/db'
 
 import { agentTokenUsage, cleanRecord } from './token-usage-db'
+import { addSummaries } from './token-usage-summary-add'
 import { MODEL_CALL_COST_FIELDS, MODEL_CALL_COST_SUMS, kindTokenSum } from './usage-aggregation'
 
 import type { AgentTokenUsageSummary, ModelCallCostRollup } from './token-usage-db'
@@ -106,9 +108,13 @@ function providerProjection(): Document {
   return out
 }
 
-export function tokenUsageSummaryPipeline(sessionId: string, userId: string): Document[] {
+export function tokenUsageSummaryPipeline(
+  sessionId: string,
+  userId: string,
+  recordIds?: string[],
+): Document[] {
   return [
-    { $match: { sessionId, userId } },
+    { $match: { sessionId, userId, ...(recordIds && { recordId: { $in: recordIds } }) } },
     {
       $facet: {
         totals: [
@@ -181,21 +187,59 @@ export function tokenUsageSummaryFromAggregation(
   }
 }
 
+/** Sums the conversation's rows again. A turn adds only its own; see below. */
 export async function refreshConversationTokenUsageSummary(
   sessionId: string,
   userId: string,
   teamId?: string,
 ): Promise<void> {
+  const summary = await summarize(sessionId, userId)
+
+  if (summary) await storeSummary(conversationFilter(sessionId, userId, teamId), summary)
+}
+
+/**
+ * Adds one turn's rows to the stored summary, so a turn does not read the whole
+ * conversation's usage. Sums them all unless the row count shows only these rows
+ * are missing and they are newer than the stored summary: with overlapping turns
+ * a matching count alone can hide rows counted twice.
+ */
+export async function addToConversationTokenUsageSummary(
+  { sessionId, userId, teamId }: { sessionId: string; userId: string; teamId: string },
+  recordIds: string[],
+): Promise<void> {
+  const filter = conversationFilter(sessionId, userId, teamId)
+  const [conversation, total] = await Promise.all([
+    agentConversations().findOne(filter, { projection: { tokenUsage: 1 } }),
+    agentTokenUsage().countDocuments({ sessionId, userId }),
+  ])
+  const stored = conversation?.tokenUsage
+  const added =
+    stored && stored.recordCount + recordIds.length === total
+      ? await summarize(sessionId, userId, recordIds)
+      : undefined
+
+  if (!stored?.lastRecordedAt || !added?.lastRecordedAt) {
+    return refreshConversationTokenUsageSummary(sessionId, userId, teamId)
+  }
+  if (stored.lastRecordedAt >= added.lastRecordedAt) {
+    return refreshConversationTokenUsageSummary(sessionId, userId, teamId)
+  }
+  await storeSummary(filter, addSummaries(stored, added, TOKEN_FIELDS))
+}
+
+async function summarize(sessionId: string, userId: string, recordIds?: string[]) {
   const [aggregation] = await agentTokenUsage()
-    .aggregate<TokenUsageSummaryAggregation>(tokenUsageSummaryPipeline(sessionId, userId))
+    .aggregate<TokenUsageSummaryAggregation>(
+      tokenUsageSummaryPipeline(sessionId, userId, recordIds),
+    )
     .toArray()
-  const summary = tokenUsageSummaryFromAggregation(aggregation)
 
-  if (!summary) return
+  return tokenUsageSummaryFromAggregation(aggregation)
+}
 
-  await agentConversations().updateOne(conversationFilter(sessionId, userId, teamId), {
-    $set: { tokenUsage: summary },
-  })
+async function storeSummary(filter: Document, tokenUsage: AgentTokenUsageSummary): Promise<void> {
+  await agentConversations().updateOne(filter, { $set: { tokenUsage } })
 }
 
 function conversationFilter(sessionId: string, userId: string, teamId: string | undefined) {

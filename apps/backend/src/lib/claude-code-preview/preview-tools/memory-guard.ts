@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { memoryQueryFallback } from '@/mexerica/memory-control/model-query'
 import { memoryAllowed } from '@/mexerica/memory-control/settings'
 import { guardMemoryChange, memoryTurnOf } from '@/mexerica/memory-control/unattended-guard'
 
@@ -163,12 +164,47 @@ export function guardedMemoryTools(
               (!(await allowed()) || !(await turn.ownerPost?.().catch(() => false)))
             )
               return denied()
-            const output: unknown = await execute(input, options)
+            let output: unknown = await execute(input, options)
             const result = object(output)
 
-            if (result.ok === true && result.kind === 'search' && Array.isArray(result.results))
+            const args = object(input)
+
+            if (
+              limited &&
+              budget &&
+              !teamOnly &&
+              ctx.teamId &&
+              args.scope === 'personal' &&
+              !args.memoryId &&
+              !args.tags &&
+              memoryTurnOf(turn) === 'attended' &&
+              result.ok === true &&
+              result.kind === 'search' &&
+              Array.isArray(result.results) &&
+              result.results.length === 0
+            ) {
+              const narrower = await memoryQueryFallback(
+                { userId: ctx.userId, teamId: ctx.teamId },
+                ctx.conversationId,
+                turnKey,
+                query,
+                allowed,
+              ).catch(() => undefined)
+
+              if (narrower && !options?.abortSignal?.aborted && (await allowed())) {
+                const retry: unknown = await execute({ ...args, query: narrower }, options)
+                const found = object(retry)
+
+                if (found.ok === true && Array.isArray(found.results) && found.results.length)
+                  output = retry
+              }
+            }
+
+            const final = object(output)
+
+            if (final.ok === true && final.kind === 'search' && Array.isArray(final.results))
               budget?.(
-                !result.results.length && !(result.teamExperience as unknown[] | undefined)?.length,
+                !final.results.length && !(final.teamExperience as unknown[] | undefined)?.length,
               )
 
             // Revalidate at each disclosure, including the first event and the

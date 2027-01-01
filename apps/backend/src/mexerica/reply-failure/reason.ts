@@ -3,6 +3,7 @@
 // folder, so the two copies are held equal by reason.test.ts. Only the code is ever stored.
 import { turnFailureCause } from '@/lib/claude-code-preview/openab-acp-errors'
 import { classifyPreviewInterruption } from '@/lib/claude-code-preview/preview-transcript'
+import { isChromeModelRefused } from '@/mexerica/chrome-extension/model-refusal'
 
 export const REPLY_FAILURE_REASONS = [
   'tools',
@@ -13,6 +14,7 @@ export const REPLY_FAILURE_REASONS = [
   'opencode_config',
   'no_model',
   'chat_model_incompatible',
+  'project_plugins',
   'unknown',
 ] as const
 
@@ -28,6 +30,7 @@ const PATTERNS: [FailureReason, RegExp][] = [
     /could not validate the effective opencode configuration|app on the bot's computer needs an update/i,
   ],
   ['no_model', /no model chosen: connect an ai or choose a model/i],
+  ['project_plugins', /\bOpenCode 1 does not open this project in Mexerica\b/u],
   ['chat_model_incompatible', /^This model does not support chat\. Choose another model\.$/m],
   [
     'tools',
@@ -67,6 +70,8 @@ export const isFailureReason = (value: unknown): value is FailureReason =>
  * interrupted-turn line) and the error's words, read by the rules above.
  */
 export function replyFailureReason(error: unknown): FailureReason {
+  // Apps already out know this reason, and it ends in the same advice: choose another model.
+  if (isChromeModelRefused(error)) return 'chat_model_incompatible'
   const shown = classifyPreviewInterruption(error, false)
   const words = [shown.message]
 

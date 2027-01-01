@@ -89,6 +89,7 @@ function excerpt(reading: Reading, id: string, index: number): ResearchAnswer {
     sources: [reading.source],
     text: reading.parts[index],
     truncated: more || reading.incomplete,
+    ...(reading.pdfLimit && { pdfLimit: reading.pdfLimit }),
     ...(next && { next }),
     note: `${WEB_OUTSIDE_WARNING} Cite the page, with its link.${next ? ' Use next to read further from the same result.' : ''}${partial}${pdf}`,
   }

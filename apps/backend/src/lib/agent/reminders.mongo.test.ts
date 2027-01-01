@@ -10,7 +10,7 @@ import { teams } from '@/lib/identity/shared'
 import { agentMessages } from './db'
 import { agentConversations } from './db/shared'
 import { ackReminder, deliverDueReminders } from './reminder-delivery'
-import { reminderNoticeId } from './reminder-notice'
+import { noticeFailedReminders, reminderNoticeId } from './reminder-notice'
 import { reminderMessageId } from './reminder-transcript'
 import { cancelReminder, createReminder, reminders, setupReminderIndexes } from './reminders'
 
@@ -121,6 +121,22 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('one-time reminders', () => {
     expect(await deliverDueReminders(minutes(203), notify)).toBe(1)
     expect(await delivered(reminder._id)).toBe(1)
     expect((await reminders().findOne({ _id: reminder._id }))?.status).toBe('delivered')
+  })
+
+  test('a push never carries a key from the reminder text, whole or cut', async () => {
+    const key = `ghp_${'abcDEF123456'.repeat(3)}`
+
+    await make(minutes(350), { text: `use ${key}` })
+    await deliverDueReminders(minutes(350), notify)
+    expect(notices.at(-1)?.body).toStartWith('use ')
+    expect(notices.at(-1)?.body).not.toContain('ghp_')
+    // Long enough for the failure notice to be cut in the middle of the key.
+    const failed = await make(minutes(360), { text: `${'x'.repeat(140)} ${key}` })
+
+    await reminders().updateOne({ _id: failed._id }, { $set: { status: 'failed' } })
+    await noticeFailedReminders(minutes(361), notify)
+    expect(notices.at(-1)?.title).toBe('Reminder not delivered')
+    expect(notices.at(-1)?.body).not.toContain('ghp_')
   })
 
   test('acknowledging again changes nothing and notifies nothing', async () => {

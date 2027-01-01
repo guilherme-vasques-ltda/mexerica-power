@@ -51,6 +51,7 @@ const schedule = z
     name,
     prompt: instruction.min(1),
     requestedEnabled: z.boolean().default(false),
+    connections: z.array(key).max(16).optional(),
     timeZone,
     schedule: z.discriminatedUnion('kind', [
       z.object({ kind: z.literal('cron'), expression: z.string().min(1).max(200) }).strict(),
@@ -238,9 +239,12 @@ export const botBundleSchema = z
     }
     if (
       value.source.application !== 'mexerica-package' &&
-      value.bots.some((item) => item.commands || item.skills.some((skill) => skill.needs))
+      (value.bots.some((item) => item.commands || item.skills.some((skill) => skill.needs)) ||
+        [...value.bots, ...value.chats].some((item) =>
+          item.schedules.some((routine) => routine.connections),
+        ))
     )
-      context.addIssue({ code: 'custom', message: 'Commands are only supported for packages' })
+      context.addIssue({ code: 'custom', message: 'Package tools are only supported for packages' })
     if (isMigration(value) && !validMigration(value))
       context.addIssue({ code: 'custom', message: 'Invalid external Bot migration' })
     const unique = (keys: string[], label: string) => {

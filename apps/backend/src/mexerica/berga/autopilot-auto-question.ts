@@ -50,11 +50,11 @@ const loginWaitRefusal: SafetyRefusal = {
 /**
  * In `auto` mode, refuses when the task's last agent message fails those filters, or when anything
  * since the owner's last message took in outside content (an attachment, the web, an MCP server,
- * a sub-agent, a networked shell command, an unknown tool). A span that cannot be read whole, from
+ * a sub-agent, a networked shell command, an unknown tool, a colleague's kept answer). A span that cannot be read whole, from
  * that message on, refuses too.
  */
 export async function autoDeliveryRefusal(
-  gate: Pick<GateDeps, 'readOwnerSpan' | 'hasTodoLoginWait'>,
+  gate: Pick<GateDeps, 'readOwnerSpan' | 'hasTodoLoginWait' | 'tookOthersAnswer'>,
   { userId, teamId }: Scope,
   sessionId: string,
   messages: AgentMessage[],
@@ -72,5 +72,9 @@ export async function autoDeliveryRefusal(
   if (autoQuestionRefusal(question)) return refusal
   const span = await gate.readOwnerSpan(userId, sessionId).catch(() => null)
 
-  return span && !outsideReadSince(span) ? undefined : refusal
+  if (!span || outsideReadSince(span)) return refusal
+  const since = span[0]?.createdAt ?? new Date(0)
+  const colleague = await gate.tookOthersAnswer(sessionId, since).catch(() => true)
+
+  return colleague ? refusal : undefined
 }

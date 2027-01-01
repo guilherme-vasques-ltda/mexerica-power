@@ -12,7 +12,7 @@ import type {
   LinearTaskConfirmInput,
   LinearTaskPreviewInput,
 } from '../../shared/mexerica/linear-task'
-import type { PrivateMedia } from '../../shared/mexerica/official-mcp'
+import type { OfficialMcpAccessReview, PrivateMedia } from '../../shared/mexerica/official-mcp'
 import type { BotAccessChoice } from '../../shared/mexerica/bot-access'
 import type {
   TodoistDraftAccess,
@@ -22,6 +22,12 @@ import type {
   TodoistResolve,
   TodoistSyncChoice,
 } from '../../shared/mexerica/todoist'
+import type {
+  InboxMark,
+  InboxReplyRequest,
+  InboxSignInAgain,
+  InboxSource,
+} from '../../shared/mexerica/personal-inbox'
 import type { ConnectorProbe } from '../../src/mexerica/composio/window-bridge'
 
 export const catalogPreloadApi = {
@@ -77,6 +83,12 @@ export const catalogPreloadApi = {
     connection: string,
     name: string | null,
   ) => ipcRenderer.invoke('mexerica:officialMcpRename', teamId, provider, connection, name),
+  mexericaSaveOfficialMcpAccessReview: (
+    teamId: string,
+    provider: string,
+    connection: string,
+    review: OfficialMcpAccessReview,
+  ) => ipcRenderer.invoke('mexerica:officialMcpAccessReview', teamId, provider, connection, review),
   mexericaSetOfficialMcpBot: (
     teamId: string,
     provider: string,
@@ -168,6 +180,32 @@ export const catalogPreloadApi = {
   ) => ipcRenderer.invoke('mexerica:calendlySetNotices', teamId, accountId, switches),
   mexericaCalendlyDisconnect: (teamId: string, accountId: string) =>
     ipcRenderer.invoke('mexerica:calendlyDisconnect', teamId, accountId),
+  mexericaPersonalInboxList: (teamId: string) =>
+    ipcRenderer.invoke('mexerica:personalInboxList', teamId),
+  mexericaPersonalInboxStart: (teamId: string, source: InboxSource, again?: InboxSignInAgain) =>
+    ipcRenderer.invoke('mexerica:personalInboxStart', teamId, source, again),
+  mexericaPersonalInboxReply: (teamId: string, accountId: string, reply: InboxReplyRequest) =>
+    ipcRenderer.invoke('mexerica:personalInboxReply', teamId, accountId, reply),
+  mexericaPersonalInboxCheckReply: (teamId: string, operationId: string) =>
+    ipcRenderer.invoke('mexerica:personalInboxCheckReply', teamId, operationId),
+  mexericaPersonalInboxResolveReply: (teamId: string, operationId: string, sent: boolean) =>
+    ipcRenderer.invoke('mexerica:personalInboxResolveReply', teamId, operationId, sent),
+  mexericaPersonalInboxDisconnect: (teamId: string, accountId: string) =>
+    ipcRenderer.invoke('mexerica:personalInboxDisconnect', teamId, accountId),
+  mexericaPersonalInboxMark: (teamId: string, mark: InboxMark) =>
+    ipcRenderer.invoke('mexerica:personalInboxMark', teamId, mark),
+  mexericaPersonalInboxFollow: (
+    teamId: string,
+    accountId: string,
+    key: string,
+    following: boolean,
+  ) => ipcRenderer.invoke('mexerica:personalInboxFollow', teamId, accountId, key, following),
+  mexericaPersonalInboxFollowLink: (teamId: string, accountId: string, link: string) =>
+    ipcRenderer.invoke('mexerica:personalInboxFollowLink', teamId, accountId, link),
+  mexericaPersonalInboxAckGap: (teamId: string, accountId: string, until: string) =>
+    ipcRenderer.invoke('mexerica:personalInboxAckGap', teamId, accountId, until),
+  mexericaPersonalInboxContext: (teamId: string, accountId: string, key: string) =>
+    ipcRenderer.invoke('mexerica:personalInboxContext', teamId, accountId, key),
   mexericaTodoistList: (teamId: string) => ipcRenderer.invoke('mexerica:todoistList', teamId),
   mexericaTodoistStart: (teamId: string, purpose: TodoistPurpose, bots?: BotAccessChoice) =>
     ipcRenderer.invoke('mexerica:todoistStart', teamId, purpose, bots),

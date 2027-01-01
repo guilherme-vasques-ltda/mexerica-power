@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { createHash, createHmac } from 'node:crypto'
 
 import { ObjectId } from 'mongodb'
@@ -179,27 +180,12 @@ export function createPersonalNotesService(secret: string, clock = Date.now) {
         updatedAt: row.updatedAt.toISOString(),
       }
     },
-    search(owner: Owner, query: string): Promise<Summary[]> {
-      const pattern = literalPattern(query)
-
-      return collection()
-        .aggregate<Summary>(
-          [
-            {
-              $match: {
-                owner: ownerKey(owner),
-                $or: [{ title: pattern }, { body: pattern }, { category: pattern }],
-              },
-            },
-            { $sort: { updatedAt: -1, noteId: 1 } },
-            { $limit: MAX_RESULTS },
-            { $project: summaryProjection },
-          ],
-          { readConcern: { level: 'majority' } },
-        )
-        .toArray()
-    },
-    async apply(owner: Owner, command: Operation): Promise<Result> {
+    search,
+    async apply(
+      owner: Owner,
+      command: Operation,
+      guard?: (session: ClientSession) => Promise<void>,
+    ): Promise<Result> {
       fresh(command.opId)
       const key = ownerKey(owner)
       const _id = `${key}:${command.id}`
@@ -223,6 +209,7 @@ export function createPersonalNotesService(secret: string, clock = Date.now) {
             const lastOp = { opId: command.opId, fingerprint }
 
             if (command.kind === 'note.create') {
+              await guard?.(session)
               if (row) conflict()
               if ((await collection().countDocuments({ owner: key }, { session })) >= MAX_NOTES)
                 capacity()
@@ -266,4 +253,40 @@ export function createPersonalNotesService(secret: string, clock = Date.now) {
       )
     },
   }
+}
+
+// Only a bounded, filtered tool query needs a body to locate and check an excerpt.
+function search(
+  owner: Owner,
+  query: string,
+  chat?: { patterns: RegExp[]; limit: number },
+): Promise<(Summary & { body?: string })[]> {
+  const filters = (chat?.patterns ?? [literalPattern(query)]).map((word) => ({
+    $or: [{ title: word }, { body: word }, { category: word }],
+  }))
+  const project = chat
+    ? {
+        ...summaryProjection,
+        preview: { $literal: '' },
+        ...(filters.length ? { body: 1 } : {}),
+      }
+    : summaryProjection
+
+  return collection()
+    .aggregate<Summary & { body?: string }>(
+      [
+        {
+          $match: {
+            owner: ownerKey(owner),
+            ...(chat ? { archived: { $ne: true } } : {}),
+            ...(filters.length ? { $and: filters } : {}),
+          },
+        },
+        { $sort: { updatedAt: -1, noteId: 1 } },
+        { $limit: chat?.limit ?? MAX_RESULTS },
+        { $project: project },
+      ],
+      { readConcern: { level: 'majority' } },
+    )
+    .toArray()
 }

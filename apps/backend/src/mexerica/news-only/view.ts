@@ -1,4 +1,3 @@
-import type { NewsRun } from './mode'
 import type { AgentTrigger } from '@/lib/agent/trigger-db'
 
 /**
@@ -8,14 +7,23 @@ import type { AgentTrigger } from '@/lib/agent/trigger-db'
 export function newsOnlyFields(
   { notifyMode, newsRuns }: Pick<AgentTrigger, 'notifyMode' | 'newsRuns'>,
   owner: boolean,
+  destinations?: ReadonlyMap<string, string>,
 ) {
   return {
     notifyMode: notifyMode ?? ('always' as const),
     ...(newsRuns
       ? {
-          newsRuns: newsRuns.map(({ reason, ...run }): NewsRun =>
-            owner && reason ? { ...run, reason } : run,
-          ),
+          newsRuns: newsRuns.map(({ reason, receiptChannelId, ...run }) => {
+            const title = receiptChannelId && destinations?.get(receiptChannelId)
+
+            return {
+              ...run,
+              ...(owner && reason ? { reason } : {}),
+              ...(owner && title && receiptChannelId
+                ? { delivery: { sessionId: receiptChannelId, title } }
+                : {}),
+            }
+          }),
         }
       : {}),
   }

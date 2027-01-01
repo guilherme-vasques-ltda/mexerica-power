@@ -43,6 +43,9 @@ export const prColumns: Column<GithubPR>[] = [
             src={pr.authorAvatarUrl}
             alt={pr.author}
             className="w-4 h-4 rounded-full flex-shrink-0"
+            onError={(event) => {
+              event.currentTarget.hidden = true
+            }}
           />
         )}
         <span className="text-secondary text-[12px]">{pr.author}</span>

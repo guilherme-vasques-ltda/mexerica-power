@@ -69,6 +69,44 @@ for (const id of readdirSync(root))
     }
   })
 
+test('Gestão Tributária BR exposes every reference and command in the installed package', async () => {
+  const deps = fakePackageDeps([])
+  const { files, archive } = await shippedPackage('gestao-tributaria-br')
+
+  await installPackage(OWNER, archive, deps)
+  const installed = (await deps.store.read(OWNER))!
+  const ctx = { ...at, userId: OWNER.ownerId } as PreviewToolContext
+  const tool = (await botPackageToolModule(ctx, deps)).handlers(ctx).read_bot_package!
+  const paths = []
+
+  expect(installed.skills).toHaveLength(11)
+  expect(installed.commands).toHaveLength(28)
+  for (const skill of installed.skills) {
+    for (const file of skill.files) {
+      const path = `skills/${skill.key}/${file.path}`
+
+      paths.push(path)
+      expect((await tool({ name: skill.key, file: file.path })).structuredContent).toMatchObject({
+        skill: skill.key,
+        file: file.path,
+        text: files[path]!,
+      })
+    }
+  }
+  expect(new Set(paths)).toEqual(new Set(Object.keys(files)))
+  for (const command of installed.commands) {
+    const name = `/${command.key}`
+    const input = 'Caso fictício de homologação'
+
+    expect((await tool({ name })).structuredContent).toMatchObject({
+      command: command.key,
+      prompt: command.prompt,
+    })
+    expect(await withPackageCommand(`${name} ${input}`, at, deps)).toContain(input)
+  }
+  expect(deps.reads()).toBe(0)
+})
+
 test('Conta and its delegated reviewer can run the shipped demo without private data', async () => {
   const deps = fakePackageDeps([])
 

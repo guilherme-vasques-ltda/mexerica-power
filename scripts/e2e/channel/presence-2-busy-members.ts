@@ -3,6 +3,7 @@
 import { agentEvents } from '../agent-log.ts'
 import { pickRuntime } from '../channel-helpers.ts'
 import { artifacts, until } from '../processes.ts'
+import { openMembers } from '../members.ts'
 import { newTask, send } from '../ui.ts'
 
 import type { Stack } from '../stack.ts'
@@ -50,10 +51,10 @@ export default {
         document.documentElement.classList.remove('dark')
         document.documentElement.classList.add('light')
       })
-      await page.getByRole('button', { name: 'Members' }).first().click()
-      await page.getByText('Busy', { exact: true }).waitFor({ timeout: 30_000 })
+      const side = await openMembers(page)
+
+      await side.getByText('Busy', { exact: true }).waitFor({ timeout: 30_000 })
       await page.screenshot({ path: `${artifacts}/presence-members-busy-light.png` })
-      await page.keyboard.press('Escape')
       await api(stack, 'POST', `/agent/conversations/${chat ?? ''}/channel-messages`, {
         text: `Can you look at this? ${stack.apiUrl}/teams/${stack.teamId}/agent/${busy}`,
       })

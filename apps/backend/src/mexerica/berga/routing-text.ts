@@ -18,6 +18,7 @@ export type RouteRefusalCode =
   | 'run_ceiling'
   | 'spend_ceiling'
   | 'spend_unmeasured'
+  | 'spend_unread'
 
 export function refuse(code: RouteRefusalCode, message: string): AppError {
   return new AppError(code === 'not_own_bot' ? 403 : 409, 'berga_route_refused', message, {
@@ -46,7 +47,13 @@ const PT = {
   spend_ceiling: (bot: string, used: string, max: string) =>
     `${bot} já gastou ${used} de ${max} permitidos no mês.`,
   spend_unmeasured: (bot: string, turns: number) =>
-    `O teto de gasto de ${bot} não pode ser conferido: ${String(turns)} turnos deste mês não informaram custo. Use um teto de execuções.`,
+    `O teto de gasto de ${bot} não pode ser conferido: ${String(turns)} ${turns === 1 ? 'trabalho deste mês não informou' : 'trabalhos deste mês não informaram'} o custo. Use um teto de execuções.`,
+  spend_unread: (bot: string) =>
+    `O teto de gasto de ${bot} não pôde ser conferido agora, então nada começou. Tente de novo ou use um teto de execuções.`,
+  usageRead: (percent: number) => `${String(percent)}% do limite usado`,
+  usageUnread: 'uso atual não informado',
+  overCeiling: 'começou acima do teto porque você pediu',
+  sharedWith: (list: string) => `limite dividido com ${list}`,
   alternatives: (list: string) => ` Alternativas que exigem sua confirmação: ${list}.`,
   runsOn: (bot: string, target: string) => `${bot} roda em ${target}`,
   byStep: 'pedido explícito',
@@ -85,7 +92,13 @@ const EN: typeof PT = {
   spend_ceiling: (bot, used, max) =>
     `${bot} already spent ${used} of the ${max} allowed this month.`,
   spend_unmeasured: (bot, turns) =>
-    `${bot}'s spend ceiling cannot be checked: ${String(turns)} turns this month reported no cost. Use a run ceiling.`,
+    `${bot}'s spend ceiling cannot be checked: ${String(turns)} ${turns === 1 ? 'run' : 'runs'} this month reported no cost. Use a run ceiling.`,
+  spend_unread: (bot) =>
+    `${bot}'s spend ceiling could not be checked now, so nothing started. Try again or use a run ceiling.`,
+  usageRead: (percent) => `${String(percent)}% of the limit used`,
+  usageUnread: 'current usage not reported',
+  overCeiling: 'started over the ceiling because you asked',
+  sharedWith: (list) => `limit shared with ${list}`,
   alternatives: (list) => ` Alternatives that need your confirmation: ${list}.`,
   runsOn: (bot, target) => `${bot} runs on ${target}`,
   byStep: 'explicit request',

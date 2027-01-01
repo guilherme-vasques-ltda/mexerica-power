@@ -1,31 +1,17 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { Fragment, useMemo, useRef, useState } from 'react'
-
-import {
-  addCitation,
-  removeCitation,
-  updateCitationComment,
-  useDraftCitations,
-} from '../citations/citationStore.ts'
+import { Fragment, useMemo } from 'react'
 
 import { DiffCommentBox } from './DiffCommentBox.tsx'
 import { buildSideBySide, parseUnifiedDiff } from './diffModel.ts'
 import { DiffRow } from './DiffRow.tsx'
-import {
-  applyLineClick,
-  buildDiffExcerpt,
-  diffCitationCovers,
-  findDiffCitation,
-  lineTargetForRow,
-  selectionBounds,
-  selectionContains,
-  selectionFromRange,
-} from './diffSelection.ts'
+import { lineTargetForRow, selectionBounds, selectionContains } from './diffSelection.ts'
 import { omittedMessage } from './turnChangesText.ts'
+import { useDiffCommentEditor } from './useDiffCommentEditor.ts'
 
 import type { ChangedFileView } from '../project-workspaces/contract.ts'
 import type { DiffRow as DiffRowModel, DiffSide } from './diffModel.ts'
-import type { DiffLineTarget, DiffRowEntry, DiffSelectionState } from './diffSelection.ts'
+import type { DiffCommentDraft, UpdateDiffCommentDraft } from './diffCommentDrafts.ts'
+import type { DiffRowEntry } from './diffSelection.ts'
 import type { TurnChangesLayout } from './preference.ts'
 
 type GroupCell = { row: DiffRowModel; cellSide: DiffSide }
@@ -35,11 +21,17 @@ export function DiffFileBody({
   layout,
   colorBlind,
   draftKey,
+  base,
+  drafts,
+  updateDraft,
 }: {
   file: ChangedFileView
   layout: TurnChangesLayout
   colorBlind: boolean
   draftKey?: string
+  base?: string
+  drafts?: readonly DiffCommentDraft[]
+  updateDraft?: UpdateDiffCommentDraft
 }) {
   const rows = useMemo(() => (file.patch ? parseUnifiedDiff(file.patch) : []), [file.patch])
   const paired = useMemo(() => buildSideBySide(rows), [rows])
@@ -75,19 +67,16 @@ export function DiffFileBody({
     () => groups.flatMap((group) => group.cells.filter((cell): cell is GroupCell => cell !== null)),
     [groups],
   )
-  const citations = useDraftCitations(draftKey)
-  const diffCitations = useMemo(
-    () =>
-      citations.filter(
-        (citation) => citation.source.kind === 'diff' && citation.source.filePath === file.path,
-      ),
-    [citations, file.path],
-  )
-  const [selection, setSelection] = useState<DiffSelectionState | null>(null)
-  const [editingId, setEditingId] = useState<string | undefined>()
-  const [initialComment, setInitialComment] = useState('')
-  const rowElements = useRef(new Map<string, HTMLDivElement>())
-  const returnFocusKey = useRef<string | undefined>(undefined)
+  const editor = useDiffCommentEditor({
+    file,
+    base,
+    layout,
+    entries,
+    draftKey,
+    drafts,
+    updateDraft,
+  })
+  const { selection } = editor
 
   if (file.omitted) {
     return (
@@ -99,11 +88,7 @@ export function DiffFileBody({
   if (rows.length === 0) return null
 
   const commenting = Boolean(draftKey)
-  const editingCitation = editingId
-    ? diffCitations.find((citation) => citation.id === editingId)
-    : undefined
   const bounds = selection ? selectionBounds(selection) : null
-  const excerpt = selection ? buildDiffExcerpt(entries, selection) : ''
   let lastSelectedGroup = -1
 
   if (selection) {
@@ -120,85 +105,9 @@ export function DiffFileBody({
   }
   let boxKey = ''
 
-  if (editingCitation) boxKey = `edit:${editingCitation.id}`
+  if (editor.editingId) boxKey = `edit:${editor.editingId}`
   else if (selection && bounds) {
     boxKey = `${selection.side}:${String(bounds.startLine)}-${String(bounds.endLine)}`
-  }
-
-  function closeComment(returnFocus: boolean) {
-    const key = returnFocusKey.current
-
-    setSelection(null)
-    setEditingId(undefined)
-    setInitialComment('')
-    if (returnFocus && key) rowElements.current.get(key)?.focus()
-  }
-
-  function submitComment(comment: string) {
-    if (!draftKey || !selection || !bounds) return
-    const cleaned = comment.trim() || undefined
-
-    if (editingCitation) {
-      updateCitationComment(draftKey, editingCitation.id, cleaned)
-    } else {
-      addCitation(draftKey, {
-        source: {
-          kind: 'diff',
-          filePath: file.path,
-          startLine: bounds.startLine,
-          endLine: bounds.endLine,
-          side: selection.side,
-        },
-        excerpt,
-        comment: cleaned,
-      })
-    }
-    closeComment(true)
-  }
-
-  function removeEditing() {
-    if (!draftKey || !editingCitation) return
-    removeCitation(draftKey, editingCitation.id)
-    closeComment(true)
-  }
-
-  function handleSelect(row: DiffRowModel, side: DiffSide, options?: { shiftKey?: boolean }) {
-    const target = lineTargetForRow(row, side)
-
-    if (!draftKey || !target) return
-    const rowKey = `${target.side}:${String(target.line)}`
-
-    returnFocusKey.current = rowKey
-    const extend =
-      Boolean(options?.shiftKey) && selection !== null && selection.side === target.side
-
-    if (extend && selection) {
-      setSelection({ side: target.side, anchor: selection.anchor, focus: target.line })
-      setEditingId(undefined)
-      setInitialComment('')
-
-      return
-    }
-    const citation = findDiffCitation(diffCitations, file.path, target)
-
-    if (citation?.source.kind === 'diff') {
-      setSelection(
-        selectionFromRange(target.side, citation.source.startLine, citation.source.endLine),
-      )
-      setEditingId(citation.id)
-      setInitialComment(citation.comment ?? '')
-
-      return
-    }
-    setSelection(applyLineClick(selection, target, false))
-    setEditingId(undefined)
-    setInitialComment('')
-  }
-
-  function hasComment(target: DiffLineTarget | null) {
-    if (!target) return false
-
-    return diffCitations.some((citation) => diffCitationCovers(citation, file.path, target))
   }
 
   function renderCell(cell: GroupCell, reactKey: string, className?: string) {
@@ -214,13 +123,11 @@ export function DiffFileBody({
         colorBlind={colorBlind}
         selected={selected}
         selectable={commenting && target !== null}
-        hasComment={hasComment(target)}
-        onSelectLine={handleSelect}
-        elementRef={(element) => {
-          if (!rowKey) return
-          if (element) rowElements.current.set(rowKey, element)
-          else rowElements.current.delete(rowKey)
+        hasComment={target !== null && editor.hasComment(target)}
+        onSelectLine={(_row, _side, options) => {
+          if (target) editor.selectLine(target, Boolean(options?.shiftKey))
         }}
+        elementRef={(element) => editor.rememberRow(rowKey, element)}
         className={className}
       />
     )
@@ -259,11 +166,13 @@ export function DiffFileBody({
   const box = selection ? (
     <DiffCommentBox
       key={boxKey}
-      initialComment={initialComment}
-      editing={Boolean(editingCitation)}
-      onSubmit={submitComment}
-      onCancel={() => closeComment(true)}
-      onRemove={editingCitation ? removeEditing : undefined}
+      comment={editor.comment}
+      editing={Boolean(editor.editingId)}
+      focusOnOpen={editor.focusOnOpen}
+      onChange={editor.changeComment}
+      onSubmit={editor.submitComment}
+      onCancel={editor.closeComment}
+      onRemove={editor.editingId ? editor.removeEditing : undefined}
     />
   ) : null
 

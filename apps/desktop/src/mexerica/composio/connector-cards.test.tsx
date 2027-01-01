@@ -474,6 +474,7 @@ test('Calendly accounts through Mexerica Plugins are listed on its own page', as
     detail: null,
     otto: { open: false },
     todoist: { open: false },
+    inbox: { open: false },
     boxAccounts: { open: false },
     mintlify: { open: false },
     agendas: { teamId: 'team', calendly: true },

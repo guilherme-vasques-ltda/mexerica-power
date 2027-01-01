@@ -6,7 +6,11 @@ import {
   IMAGE_CONTEXT_TOKENS,
 } from '../../../../../packages/context-budget/src/weights.ts'
 
-import { canRetryWithoutImages, projectResponsesImages } from './responses-images.mjs'
+import {
+  canRetryWithoutImages,
+  countResponsesImages,
+  projectResponsesImages,
+} from './responses-images.mjs'
 
 const digest = (value) => createHash('sha256').update(JSON.stringify(value)).digest('hex')
 const instructions = (item) => item.role === 'developer' || item.role === 'system'
@@ -147,7 +151,9 @@ export function responsesContext({
     const replay = early ?? (saved && { ...saved, items: [saved.item] })
     const candidate =
       replay && !omitImages ? [...prefix, ...replay.items, ...raw.slice(replay.length)] : raw
-    const input = projectResponsesImages(candidate, omitImages)
+    const earlier =
+      replay && !omitImages ? countResponsesImages(raw.slice(countInstructions, replay.length)) : 0
+    const { input, omitted } = projectResponsesImages(candidate, omitImages, earlier)
     const compact =
       threshold >= 1000 &&
       compactionModels.test(payload.model) &&
@@ -173,10 +179,7 @@ export function responsesContext({
       if (tokens > inputBudget && !compact) throw new Error('Responses context budget exceeded')
     }
     current =
-      threshold >= 1000 &&
-      compactionModels.test(payload.model) &&
-      !omitImages &&
-      input === candidate
+      threshold >= 1000 && compactionModels.test(payload.model) && !omitImages && !omitted
         ? { authority, raw, input, prefixLength: prefix.length, early, compact }
         : undefined
     lastPayload = payload

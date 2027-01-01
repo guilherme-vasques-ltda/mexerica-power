@@ -100,16 +100,17 @@ export function outgoing(text: string): Asked & { partial: boolean } {
   const whole = text.length <= SCAN_HEAD_CHARS + SCAN_TAIL_CHARS
   const head = redactSecretsSync(whole ? text : withoutCutEnd(text.slice(0, SCAN_HEAD_CHARS)))
   const tail = whole ? head : redactSecretsSync(withoutCutStart(text.slice(-SCAN_TAIL_CHARS)))
-  const partial = !whole || head.length > SENT_CHARS
   // Only the start of a long text, which costs the same however long it is.
   const blocks = decoded(whole ? text : text.slice(0, SCAN_HEAD_CHARS)).join('\n')
   const opened = whole ? blocks : withoutCutEnd(blocks)
+  const shown = opened ? redactSecretsSync(opened) : ''
+  const cut = !whole || head.length > SENT_CHARS
 
   return {
-    text: partial ? `${head.slice(0, HEAD_CHARS)}\n[...]\n${tail.slice(-TAIL_CHARS)}` : head,
+    text: cut ? `${head.slice(0, HEAD_CHARS)}\n[...]\n${tail.slice(-TAIL_CHARS)}` : head,
     // The filter hides an encoded block as if it were a key, so what it says goes along.
-    decoded: opened ? [redactSecretsSync(opened).slice(0, DECODED_CHARS)] : [],
-    partial,
+    decoded: shown ? [shown.slice(0, DECODED_CHARS)] : [],
+    partial: cut || shown.length > DECODED_CHARS,
   }
 }
 
@@ -247,15 +248,8 @@ export function createOutsideCheck(deps: CheckDeps) {
   }
 
   return {
-    /** Whether this person asked for the check; false whenever that cannot be told. */
-    async on(ownerId: string): Promise<boolean> {
-      if (!deps.settings().enabled) return false
-
-      return deps.choices.read(ownerId).then(
-        ({ enabled }) => enabled,
-        () => false,
-      )
-    },
+    /** Whether this server looks at what Bots read at all. */
+    on: () => deps.settings().enabled,
     /** Never throws and never waits longer than the two deadlines. */
     async check(request: CheckRequest): Promise<CheckOutcome> {
       if (!deps.settings().enabled || request.text.trim().length < MIN_CHARS) return 'off'

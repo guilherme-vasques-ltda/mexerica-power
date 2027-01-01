@@ -71,7 +71,7 @@ export function Footer({ index }: { index: number }) {
       <span>Claude Opus · médio</span>
       <span className="text-tertiary">·</span>
       <span>🖥 {d.label}</span>
-      <MachineRamStatus memory={machineMemory(d)} device={d} />
+      <MachineRamStatus reload={() => {}} memory={machineMemory(d)} device={d} />
       <span className="font-mono">83% restante</span>
     </div>
   )

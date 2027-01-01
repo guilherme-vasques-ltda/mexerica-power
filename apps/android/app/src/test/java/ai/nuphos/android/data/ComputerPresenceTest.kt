@@ -30,6 +30,13 @@ class ComputerPresenceTest {
         assertEquals(ComputerPresence.Online, ComputerPresence.of(offline.copy(online = null), listOf(device())))
         assertEquals(ComputerPresence.Online, ComputerPresence.of(null, listOf(device())))
     }
+    @Test fun aPausedBoxTakesAMessageButAnOfflineComputerDoesNot() {
+        assertEquals(true, ComputerPresence.reachable(offline, listOf(device())))
+        assertEquals(true, ComputerPresence.reachable(null, emptyList()))
+        assertEquals(false, ComputerPresence.reachable(offline, listOf(device(state = "running"))))
+        assertEquals(false, ComputerPresence.reachable(offline, listOf(device(box = false))))
+        assertEquals(false, ComputerPresence.reachable(offline, emptyList()))
+    }
     @Test fun aWorkspaceWithoutRuntimesFindsItsBoxThatBringsOne() {
         for (state in listOf("creating", "connecting")) {
             for (online in listOf(true, false)) {

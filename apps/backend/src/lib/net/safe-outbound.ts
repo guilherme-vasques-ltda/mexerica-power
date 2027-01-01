@@ -93,8 +93,10 @@ const systemLookup: HostLookup = async (hostname, options) => await dns.lookup(h
 export async function resolvePublicTarget(
   raw: string,
   lookup: HostLookup = systemLookup,
+  /** Refuse private addresses even where the operator allows them for configured hosts. */
+  publicOnly = false,
 ): Promise<ResolvedTarget> {
-  const reason = blockedUrlReason(raw)
+  const reason = blockedUrlReason(raw) ?? (publicOnly ? privateHostReason(new URL(raw)) : null)
 
   if (reason) throw new OutboundBlockedError(reason, 400)
   const host = bareHostname(new URL(raw))
@@ -112,7 +114,7 @@ export async function resolvePublicTarget(
   }
   if (addresses.length === 0) throw new OutboundBlockedError(`Could not resolve host ${host}`, 502)
   if (
-    !config.byos.outbound.allowPrivateHosts &&
+    (publicOnly || !config.byos.outbound.allowPrivateHosts) &&
     addresses.some((entry) => isBlockedAddress(entry.address))
   ) {
     throw new OutboundBlockedError(
@@ -251,9 +253,10 @@ export async function pinnedFetch(
     headers?: NonNullable<ConstructorParameters<typeof Headers>[0]>
     body?: string | Uint8Array | null
     signal?: AbortSignal
+    publicOnly?: boolean
   } = {},
 ): Promise<Response> {
-  const target = await resolvePublicTarget(raw)
+  const target = await resolvePublicTarget(raw, undefined, init.publicOnly)
   const headers = new Headers(init.headers)
 
   // Node's client does not decode bodies; ask for them plain.

@@ -58,6 +58,7 @@ function FalRequest(request: Request) {
         </Button>
       </div>
     )
+  // Saving a key for one conversation goes to the Vault too.
   if (!grant || !place) return <VaultSecretCard {...request} />
 
   return <FalKeyCard {...request} {...{ userId, place, grant }} />

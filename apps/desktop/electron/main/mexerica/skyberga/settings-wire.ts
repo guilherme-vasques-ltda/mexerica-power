@@ -152,6 +152,8 @@ export function isSettingsPatch(v: unknown): v is SkybergaSettingsPatch {
         'enabled',
         'allowAct',
         'listenWhilePointing',
+        'windowWatch',
+        'cornerBrowser',
         'userApps',
         'shortcuts',
         'source',
@@ -168,7 +170,15 @@ export function isSettingsPatch(v: unknown): v is SkybergaSettingsPatch {
     return false
   if (!validLivePatch(v)) return false
   if (!validQuickPatch(v)) return false
-  for (const key of ['enabled', 'allowAct', 'listenWhilePointing', 'consent', ...reuseFields]) {
+  for (const key of [
+    'enabled',
+    'allowAct',
+    'listenWhilePointing',
+    'windowWatch',
+    'cornerBrowser',
+    'consent',
+    ...reuseFields,
+  ]) {
     if (Object.hasOwn(v, key) && typeof v[key] !== 'boolean') return false
   }
   if (Object.hasOwn(v, 'source') && !isJevSource(v.source)) return false

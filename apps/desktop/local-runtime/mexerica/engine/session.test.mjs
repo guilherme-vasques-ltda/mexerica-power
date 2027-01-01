@@ -161,7 +161,10 @@ for (const [kind, protocol] of [
         }
         if (raw.includes('project-count=0')) echo = true
         if (mode === 'restore' && raw.includes('project-count=0')) prior = true
-        if (mode === 'unknown' && raw.includes('unregistered_demo') && seen > 0) missing = true
+        if (mode === 'unknown' && raw.includes('unregistered_demo') && seen > 0) {
+          assert.ok(raw.includes('Use only the actions provided for this turn.'))
+          missing = true
+        }
         const tool =
           seen++ === 0
             ? mode === 'tool' || mode === 'lost-card'

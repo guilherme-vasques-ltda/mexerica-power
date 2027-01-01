@@ -9,17 +9,20 @@ import { queryClient } from '../../lib/query/client'
 import { loadArea } from '../projects/client'
 import { openProjectPage } from '../projects/project-page'
 
+import { CatalogStatus } from './CatalogStatus'
 import { countText } from './labels'
 import { countStates } from './model'
 import { areaKeys } from './useAreaData'
 
 import type { ServerProject } from '../projects/contract'
+import type { ProjectCatalog } from '../projects/queries'
 import type { AreaTask } from './model'
 
 /** Every project in a line: how many groups, how much is going on, how much waits for the person. */
 export function ProjectListView({
   teamId,
   projects,
+  catalog,
   tasksOf,
   externalFailed,
   onNavigate,
@@ -27,12 +30,15 @@ export function ProjectListView({
 }: {
   teamId: string
   projects: ServerProject[]
+  /** Whether the list was read at all; without it, `projects` is the whole list. */
+  catalog?: ProjectCatalog
   tasksOf: (projectId: string) => AreaTask[]
   externalFailed: boolean
   onNavigate: (filter: string) => void
   /** Opens the list that manages every project, where the server has it. */
   onManage?: () => void
 }) {
+  const unread = catalog?.loading || catalog?.failed
   const userId = useCurrentUser()?.id ?? ''
   const areas = useQueries(
     {
@@ -51,11 +57,13 @@ export function ProjectListView({
       <header className="projects-head">
         <h1>{t('Projects')}</h1>
         <span className="projects-head-actions">
-          <span className="text-sm text-tertiary">
-            {projects.length === 1
-              ? t('1 project')
-              : t('{count} projects', { count: projects.length })}
-          </span>
+          {!unread && (
+            <span className="text-sm text-tertiary">
+              {projects.length === 1
+                ? t('1 project')
+                : t('{count} projects', { count: projects.length })}
+            </span>
+          )}
           {onManage && (
             <Button size="sm" variant="secondary" onClick={onManage}>
               <Settings2 className="size-3.5" aria-hidden />
@@ -64,7 +72,8 @@ export function ProjectListView({
           )}
         </span>
       </header>
-      {projects.length === 0 && (
+      {catalog && <CatalogStatus catalog={catalog} />}
+      {!unread && projects.length === 0 && (
         <div className="projects-empty space-y-2">
           <p>{t('No projects yet.')}</p>
           <Button size="sm" variant="secondary" onClick={() => openProjectPage(teamId)}>

@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto'
 import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
+import { chatRoutes } from '@/config/mexerica-ai-gateway'
 import { getConversationBySessionId } from '@/lib/agent/db'
 import { agentTriggers } from '@/lib/agent/trigger-db'
 import { liveAttachment } from '@/lib/agent/db/shared'
@@ -54,7 +55,7 @@ function chosenRoute(conversation: AgentConversation) {
   if (!config.mexericaAiGateway.enabled || !model?.startsWith('mexerica-ai/')) return
   const routeId = model.slice('mexerica-ai/'.length)
 
-  return config.mexericaAiGateway.routes.find(({ id }) => id === routeId)
+  return chatRoutes(config.mexericaAiGateway.routes).find(({ id }) => id === routeId)
 }
 
 /** Independent of the native permission path and stricter than the signal-only scheduled check. */

@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 640] -- Keep interruption and input cleanup under one executor owner. */
+/* eslint max-lines: ["error", 659] -- Keep interruption and input cleanup under one executor owner. */
 import {
   isActionIntent,
   isExecutionMode,
@@ -10,15 +10,18 @@ import { createRequire } from 'node:module'
 import { cuaInputCleanup } from '../../local-runtime/cua-input-cleanup.ts'
 
 import { bindSkybergaInputGuard, dispatchWithInputGuard } from './input-guard.ts'
-import { isWindowInput, keyOf } from './live-keys.ts'
+import { isPutBack, isWindowInput, keyOf } from './live-keys.ts'
+import { unreadName } from './step-name.ts'
 import { isLegacyRequest, SafetyGate } from './safety-gate.ts'
 import { SkybergaSessionController } from './session-controller.ts'
+import { tabOf } from './step-tab.ts'
+import type { InputTarget } from './step-tab.ts'
 
 import type { CuaGateResult, SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { CuaInputCleanup, ReleaseCuaInput } from '../../local-runtime/cua-input-cleanup.ts'
 import type { InputGuard, InputGuardOptions } from './input-guard.ts'
 import type { PointWindow } from './point-reply.ts'
-import type { WindowInput } from './live-keys.ts'
+import type { PutBackInput, WindowInput } from './live-keys.ts'
 import type { QuickInputOutcome } from './quick-input.ts'
 import type { SafetyDependencies, LegacyRequest, Surface } from './safety-gate.ts'
 import type { DriverResult, Observation, SessionDependencies } from './session-controller.ts'
@@ -71,7 +74,7 @@ type Options = Omit<
     prepareDispatch: (observation: Observation, signal: AbortSignal) => Promise<Dispatch | null>
     /** Prepare one closed Quick input for the admitted front window. The closure does the write. */
     prepareQuickInput?: (
-      input: WindowInput,
+      input: WindowInput | PutBackInput,
       target: PointWindow,
       signal: AbortSignal,
     ) => Promise<Dispatch | null> | Dispatch | null
@@ -191,10 +194,17 @@ export function createSkybergaRuntime(options: Options) {
     return (guard?.isAvailable() ? guard : launchGuard()).recover()
   }
 
-  function checkCapture(grant: SkybergaGrant, seen?: Surface | null) {
+  function checkCapture(grant: SkybergaGrant, seen?: Surface | null, behind = false) {
     if (!connected() || inputCleanup.blocked) return offline
 
-    return options.grantAllowed(grant) ? gate.capture(grant, seen) : denied
+    return options.grantAllowed(grant) ? gate.capture(grant, seen, behind) : denied
+  }
+
+  /** Whether what the browser asks over its page may be read and answered. */
+  function checkPrompt(grant: SkybergaGrant, site?: string): CuaGateResult {
+    if (!connected() || inputCleanup.blocked) return offline
+
+    return options.grantAllowed(grant) ? gate.prompt(grant, site) : denied
   }
 
   /** Whether an app or a site may be opened now, with or without a window in front. */
@@ -283,7 +293,7 @@ export function createSkybergaRuntime(options: Options) {
           },
           pending.eventTag,
           // The isolated browser outlives its steps, so a click in it never ends its process.
-          pending.eventTag === undefined ? undefined : observed.intent.target,
+          observed.intent.browser ? undefined : observed.intent.target,
         )
 
         finished =
@@ -430,6 +440,7 @@ export function createSkybergaRuntime(options: Options) {
     startMode: options.startMode,
     modeChosen: options.modeChosen,
     atLock: options.atLock,
+    question: options.question,
     now: options.now,
     monotonicNow: options.monotonicNow,
     setTimer: options.setTimer,
@@ -472,42 +483,48 @@ export function createSkybergaRuntime(options: Options) {
     keys: string,
     target: PointWindow,
     seen?: Surface | null,
+    behind = false,
   ): CuaGateResult {
     if (!connected() || inputCleanup.blocked) return offline
 
-    return options.grantAllowed(grant) ? gate.key(grant, keys, target, seen) : denied
+    return options.grantAllowed(grant) ? gate.key(grant, keys, target, seen, behind) : denied
   }
 
   /** Sends one closed Quick input with the watchdog armed for its tag, like the protected paste. */
   async function quickInput(
     grant: SkybergaGrant,
-    input: WindowInput,
-    target: PointWindow,
+    input: WindowInput | PutBackInput,
+    target: InputTarget,
     signal: AbortSignal,
   ): Promise<QuickInputOutcome> {
     const watchdog = guard
+    const behind = target.behind === true && input.action === 'menu'
     /** Every rule again over a new look, which does not hold the process. */
     const allowed = async () => {
       if (signal.aborted || !isExecutionMode(grant.mode)) return false
-      const seen = options.probe && (await options.probe(signal))
+      const seen = options.probe && (await options.probe(signal, behind ? target : undefined))
+      const keys = keyOf(input)
+      const look = () =>
+        keys ? checkKey(grant, keys, target, seen, behind) : checkCapture(grant, seen, behind)
 
       return (
         !signal.aborted &&
-        (input.action === 'live_keys' || input.action === 'menu'
-          ? checkKey(grant, keyOf(input)!, target, seen)
-          : checkCapture(grant, seen)
-        ).kind === 'allowed'
+        // A step's key asks about its tab with every look, the last one right before the key.
+        !target.moved?.(tabOf(seen)) &&
+        look().kind === 'allowed'
       )
     }
 
-    if (!options.prepareQuickInput || !watchdog || activeExecutor || !isWindowInput(input))
-      return 'refused'
+    const fits =
+      input.action === 'put_back' ? grant.mode === 'act' && isPutBack(input) : isWindowInput(input)
+
+    if (!options.prepareQuickInput || !watchdog || activeExecutor || !fits) return 'refused'
     // Every look below waits, so what may change meanwhile is read again after each one.
     if (controller.sharedInput.active() || !(await allowed())) return 'refused'
     if (controller.sharedInput.active() || activeExecutor) return 'refused'
     const clearPrevious = controller.clearOnNextInput()
     const keys = keyOf(input)
-    const record = (certain: boolean) => keys && gate.recordKey(keys, target, certain)
+    const record = (certain: boolean) => keys && gate.recordKey(keys, target, certain, behind)
     const pending = await options.prepareQuickInput(input, target, signal)
 
     if (!pending) return 'refused'
@@ -547,7 +564,11 @@ export function createSkybergaRuntime(options: Options) {
       throw error
     }
 
-    if (typeof result === 'object' && result.evidence.via) {
+    if (
+      typeof result === 'object' &&
+      result.evidence.via &&
+      (input.action === 'put_back' || !unreadName(input, result))
+    ) {
       record(true)
       await release()
       clearPrevious()
@@ -568,6 +589,7 @@ export function createSkybergaRuntime(options: Options) {
   return {
     controller,
     checkCapture,
+    checkPrompt,
     checkOpen,
     checkSight,
     sightBlocked,

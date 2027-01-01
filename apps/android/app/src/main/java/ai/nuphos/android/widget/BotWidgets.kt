@@ -36,6 +36,11 @@ object BotWidgets {
         if (BotWidgetFiles.received(file(context), teamId, sessionId, text)) changed(context)
     }
 
+    fun forgetPosts(context: Context) {
+        BotWidgetFiles.forgetPosts(file(context))
+        changed(context)
+    }
+
     fun clear(context: Context) {
         BotWidgetFiles.clear(file(context))
         changed(context)

@@ -90,7 +90,7 @@ else if (args[0] === 'login' && args[1] === 'status') console.log('Logged in usi
         }
 
         await card.getByRole('button', { name: 'Set up', exact: true }).click()
-        await save(`${base}/chat/completions`)
+        await save(`${base}/outro`)
         // The toast, and the alert that reads it out.
         await page
           .getByText(/Codex needs the OpenAI Responses API, which this URL doesn’t serve/u)
@@ -106,7 +106,7 @@ else if (args[0] === 'login' && args[1] === 'status') console.log('Logged in usi
         await page.getByText('Custom provider saved').first().waitFor()
         await page.waitForTimeout(500)
         await page.screenshot({ path: join(artifacts, 'custom-provider-2-base-url.png') })
-        if (asked.join(' ') !== '/v1/chat/completions/responses /v1/responses')
+        if (asked.join(' ') !== '/v1/outro/responses /v1/responses')
           throw new Error(`The provider was asked ${asked.join(', ')}`)
         await card.getByRole('button', { name: 'Remove', exact: true }).click()
         await card.getByRole('button', { name: 'Set up', exact: true }).waitFor()

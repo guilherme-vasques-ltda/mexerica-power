@@ -14,9 +14,12 @@ import { deliveryCheckRoutes } from '../agreements/routes'
 import { PROJECT_ID } from '../schema'
 import { mongoProjectStore } from '../store'
 
+import { deliverableCorrectionsOn, deliverableShortcutsOn } from './availability'
 import { createCommentRoutes } from './comments/routes'
+import { createCorrectionRoutes } from './corrections/routes'
 import { createHistoryRoutes } from './history-routes'
 import { mongoCommentStore } from './comments/store'
+import { createShortcutRoutes } from './shortcut-routes'
 
 import {
   DELIVERABLE_ID,
@@ -65,6 +68,8 @@ export function createDeliverableRoutes(
   deps: Partial<DeliverableDeps> & {
     enabled?: () => boolean
     comments?: () => boolean
+    shortcuts?: (teamId: string) => boolean
+    corrections?: (teamId: string) => boolean
   } = {},
 ) {
   const live: DeliverableDeps = {
@@ -96,6 +101,8 @@ export function createDeliverableRoutes(
     }),
   )
 
+  app.route('/', createShortcutRoutes(live, deps.shortcuts ?? deliverableShortcutsOn))
+  app.route('/', createCorrectionRoutes(live, deps.corrections ?? deliverableCorrectionsOn))
   app.route('/', createHistoryRoutes(live))
   app.route(
     '/',

@@ -21,6 +21,7 @@ import { useAgentRunStore } from '@/lib/test/doubles/agent-run-store'
 import { useConversationComputer } from '@/lib/test/doubles/conversation-computer'
 import { useIdentity } from '@/lib/test/doubles/identity'
 import { useRedis } from '@/lib/test/doubles/redis'
+import { noReservedBots, useReservedBoundary } from '@/lib/test/doubles/reserved-boundary'
 import { useSessionExecutionState } from '@/lib/test/doubles/session-execution-state'
 import {
   claimQueued,
@@ -31,9 +32,24 @@ import {
 
 import { agent } from './router'
 
+useReservedBoundary(noReservedBots)
+const held = {
+  _id: 'wait-1',
+  messageId: 'held-1',
+  status: 'expired',
+  item: { renderedText: 'did not run' },
+  expiresAt: new Date(),
+}
+const found = {
+  sort: () => found,
+  limit: () => found,
+  toArray: async () => [held],
+}
+
 useDb({
   db: () => ({
     collection: () => ({
+      find: () => found,
       findOne: async () => null,
       updateOne: async () => ({ matchedCount: 1, modifiedCount: 1 }),
     }),
@@ -50,6 +66,7 @@ const queueKey = `atlas:agentrun-pending:${userId}:flow-1`
 const started: string[] = []
 let turnRunning = true
 const steered: string[] = []
+let caller: 'person' | 'agent' | 'run' = 'person'
 // Holds the runtime's answer, as a slow tunnel does, until the test lets it through.
 let inFlight: Promise<void> | null = null
 // The runtime takes the steer, but its answer never comes back.
@@ -60,7 +77,11 @@ useRedis({
   claimRun: async () => true,
 })
 useIdentity({
-  authenticateToken: async () => ({ user: { id: userId } }),
+  authenticateToken: async () => ({
+    user: { id: userId },
+    ...(caller === 'run' ? { agentRun: true } : {}),
+    ...(caller === 'agent' ? { cliToken: { id: 'tok-1', kind: 'agent', name: 'Bot' } } : {}),
+  }),
   getTeamMembership: async () => ({ role: 'MEMBER' }),
 })
 useAgentDb({ getReadableConversation: async () => conversation })
@@ -125,6 +146,41 @@ test('send now during a running turn steers once and leaves the queue', async ()
   expect((await sendNow('during the turn', id)).status).toBe(200)
   expect(steered).toEqual(['during the turn'])
   expect(await waiting()).toEqual([])
+})
+
+test('a waiting message joins the running turn only for the person who sent it', async () => {
+  const id = await wait('stays as written')
+
+  for (const by of ['agent', 'run'] as const) {
+    caller = by
+    const res = await sendNow('other words', id)
+
+    expect(res.status).toBe(403)
+    expect(await res.json()).toMatchObject({ error: { code: 'not_sender' } })
+    expect(await waiting()).toEqual(['stays as written'])
+  }
+  caller = 'person'
+  expect(steered).toEqual(['during the turn'])
+  await takePendingUserMessages(userId, 'flow-1', await listPendingUserMessages(userId, 'flow-1'))
+})
+
+test('a held message that did not run is offered as a draft only to its person', async () => {
+  const recovery = async () => {
+    const res = await app.request(`/agent/conversations/flow-1/queue?teamId=${teamId}`, {
+      headers: { authorization: 'Bearer test-token' },
+    })
+
+    expect(res.status).toBe(200)
+
+    return ((await res.json()) as { computerWaitRecovery?: unknown[] }).computerWaitRecovery
+  }
+
+  expect(await recovery()).toMatchObject([{ waitId: 'wait-1', text: 'did not run' }])
+  for (const by of ['agent', 'run'] as const) {
+    caller = by
+    expect(await recovery()).toBeUndefined()
+  }
+  caller = 'person'
 })
 
 test('send now after the turn ended is refused and the message stays queued once', async () => {

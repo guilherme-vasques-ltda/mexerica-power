@@ -3,6 +3,7 @@ import { useCallback, useEffect } from 'react'
 
 import { restorePersistedTab } from '../../app/workspacePersistence'
 import { numberShortcutsClaimed } from '../../mexerica/chat/modelNumberShortcut'
+import { openUpdates } from '../../mexerica/desktop-updates/open'
 import { openWhatsNew } from '../../mexerica/whats-new/open'
 import { OPEN_COMPUTERS } from '../../views/onboarding/setup/agentSetupStore'
 import {
@@ -120,7 +121,7 @@ export function useWorkspaceShortcuts(a: Args) {
         return
       }
       if (action === 'open-updates') {
-        openSettingsSection('device.updates')
+        openUpdates()
 
         return
       }

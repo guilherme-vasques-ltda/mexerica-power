@@ -106,6 +106,9 @@ export const browserCopy = {
     code: 'Código',
     instructions:
       'O terminal vai entrar com a sua conta. Esta página não emite tokens para agentes. Só aprove códigos que você solicitou.',
+    mfaInstructions:
+      'Para aprovar esta entrada, digite o código do autenticador ou um código de recuperação.',
+    mfaLocked: 'Muitas tentativas. Espere 15 minutos e tente de novo.',
     approve: 'Aprovar',
     deny: 'Recusar',
     denied: 'Entrada recusada. O terminal não vai entrar na sua conta.',

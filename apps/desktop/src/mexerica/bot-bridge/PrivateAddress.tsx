@@ -77,7 +77,7 @@ export function PrivateAddress({
             const next = await bridgeCall<{ credential: string }>(teamId, { kind: 'rotate', id })
 
             if (!/^[\w-]{43}$/u.test(next.credential)) throw new Error('Invalid credential')
-            keepFreshCredential(channel, next.credential)
+            keepFreshCredential(channel, id, next.credential)
             setCredential(next.credential)
             setAsking(false)
             toast.success(t('New address ready. Copy it in the step above.'))

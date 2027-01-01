@@ -1,0 +1,51 @@
+import type { SupportedLanguage } from '../error-copy'
+
+/** The card's question when a step asked again would do outside what it may already have done. */
+export const AGAIN: Record<SupportedLanguage, string> = {
+  en: 'The Agent may already have done this before it stopped. Do it again?',
+  'pt-BR': 'O Agente pode já ter feito isto antes de parar. Fazer de novo?',
+  'pt-PT': 'O Agente pode já ter feito isto antes de parar. Fazer de novo?',
+  es: 'Es posible que el Agente ya haya hecho esto antes de detenerse. ¿Hacerlo de nuevo?',
+  'es-AR': 'Es posible que el Agente ya haya hecho esto antes de detenerse. ¿Hacerlo de nuevo?',
+  fr: 'L’Agent a peut-être déjà fait cela avant de s’arrêter. Le refaire ?',
+  it: 'L’Agente potrebbe averlo già fatto prima di fermarsi. Farlo di nuovo?',
+  de: 'Der Agent hat das vielleicht schon getan, bevor er stehen blieb. Noch einmal ausführen?',
+  pl: 'Agent mógł już to zrobić, zanim się zatrzymał. Zrobić to ponownie?',
+  ru: 'Возможно, Агент уже сделал это до остановки. Сделать ещё раз?',
+  uk: 'Можливо, Агент уже зробив це до зупинки. Зробити ще раз?',
+  hi: 'हो सकता है कि रुकने से पहले एजेंट यह कर चुका हो। फिर से करें?',
+  bn: 'থেমে যাওয়ার আগে এজেন্ট হয়তো এটি করে ফেলেছে। আবার করবেন?',
+  ur: 'ممکن ہے ایجنٹ رکنے سے پہلے یہ کر چکا ہو۔ دوبارہ کریں؟',
+  gn: 'Ikatu Agente ojapóma ko mba’e opyta mboyve. Ojapo jey piko?',
+  id: 'Agen mungkin sudah melakukan ini sebelum berhenti. Lakukan lagi?',
+  ja: 'エージェントは停止する前に、すでにこれを行った可能性があります。もう一度行いますか？',
+  ko: '에이전트가 멈추기 전에 이미 이 작업을 했을 수 있습니다. 다시 할까요?',
+  th: 'เอเจนต์อาจทำสิ่งนี้ไปแล้วก่อนที่จะหยุด ทำอีกครั้งไหม',
+  'zh-Hans': '智能体在停止之前可能已经做过这件事。要再做一次吗？',
+  'zh-Hant': '智慧體在停止之前可能已經做過這件事。要再做一次嗎？',
+}
+
+/** The card's question when a chat asks for a payment it already asked for in the same turn. */
+export const PAID_ALREADY: Record<SupportedLanguage, string> = {
+  en: 'The same payment was already requested in this conversation. Pay again?',
+  'pt-BR': 'Um pagamento igual já foi pedido nesta conversa. Pagar de novo?',
+  'pt-PT': 'Já foi pedido um pagamento igual nesta conversa. Pagar de novo?',
+  es: 'Ya se pidió un pago igual en esta conversación. ¿Pagar de nuevo?',
+  'es-AR': 'Ya se pidió un pago igual en esta conversación. ¿Pagar de nuevo?',
+  fr: 'Un paiement identique a déjà été demandé dans cette conversation. Payer à nouveau ?',
+  it: 'In questa conversazione è già stato chiesto un pagamento uguale. Pagare di nuovo?',
+  de: 'In dieser Unterhaltung wurde schon die gleiche Zahlung angefordert. Noch einmal zahlen?',
+  pl: 'W tej rozmowie poproszono już o taką samą płatność. Zapłacić ponownie?',
+  ru: 'В этом разговоре уже запрашивали такой же платёж. Заплатить ещё раз?',
+  uk: 'У цій розмові вже запитували такий самий платіж. Заплатити ще раз?',
+  hi: 'इस बातचीत में ऐसा ही भुगतान पहले ही माँगा जा चुका है। फिर से भुगतान करें?',
+  bn: 'এই কথোপকথনে একই পেমেন্ট আগেই চাওয়া হয়েছে। আবার পেমেন্ট করবেন?',
+  ur: 'اس گفتگو میں ایسی ہی ادائیگی پہلے ہی مانگی جا چکی ہے۔ دوبارہ ادائیگی کریں؟',
+  gn: 'Ojejeruréma peteĩ jehepyme’ẽ ojojáva ko ñemongetápe. Ojehepyme’ẽ jey piko?',
+  id: 'Pembayaran yang sama sudah diminta di percakapan ini. Bayar lagi?',
+  ja: 'この会話では、同じ支払いがすでに依頼されています。もう一度支払いますか？',
+  ko: '이 대화에서 같은 결제가 이미 요청되었습니다. 다시 결제할까요?',
+  th: 'มีการขอชำระเงินแบบเดียวกันในการสนทนานี้แล้ว ชำระอีกครั้งไหม',
+  'zh-Hans': '此对话中已经请求过相同的付款。要再付一次吗？',
+  'zh-Hant': '此對話中已經請求過相同的付款。要再付一次嗎？',
+}

@@ -426,3 +426,61 @@ test('checks crew membership and project before and after subagents, using bound
     ).rejects.toThrow()
   }
 })
+
+test('a history message carries the sender key only for the person and only in the issued shape', async () => {
+  const clientKey = crypto.randomUUID()
+  const row = { source: 'user', text: 'Pergunta' }
+  const result = await capyRead(history, key, async (path) =>
+    path.includes('/messages?')
+      ? {
+          ...page,
+          items: [
+            { ...row, id: '0010000000000', clientKey },
+            { ...row, id: '0010000000001', clientKey: 'not-a-key' },
+            { ...row, id: '0010000000002', clientKey: 7 },
+            { ...row, id: '0010000000003', source: 'assistant', clientKey },
+            { ...row, id: '0010000000004' },
+          ],
+        }
+      : captain,
+  )
+  const items = ('items' in result && result.items) || []
+
+  expect(items).toHaveLength(5)
+  expect(items.map((item) => (item as { clientKey?: string }).clientKey)).toEqual([
+    clientKey,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+  ])
+})
+
+test('one read keeps the sender key on the person’s message and the files on the Captain’s', async () => {
+  const clientKey = crypto.randomUUID()
+  const file = { fileId: 'file_fiction', name: 'colheita.pdf', sizeBytes: 12 }
+  const attachments = [{ file: { ...file, mediaType: 'application/pdf' } }]
+  const result = await capyRead({ ...history, files: true }, key, async (path) =>
+    path.includes('/messages?')
+      ? {
+          ...page,
+          items: [
+            { id: '0010000000000', source: 'user', text: 'Segue', clientKey, attachments },
+            { id: '0010000000001', source: 'assistant', text: '', clientKey, attachments },
+          ],
+        }
+      : captain,
+  )
+
+  const items: unknown = 'items' in result && result.items
+
+  expect(items).toEqual([
+    { id: '0010000000000', source: 'user', text: 'Segue', clientKey },
+    {
+      id: '0010000000001',
+      source: 'assistant',
+      text: '',
+      files: [{ id: 'file_fiction', name: 'colheita.pdf', size: 12, type: 'application/pdf' }],
+    },
+  ])
+})

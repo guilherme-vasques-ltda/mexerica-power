@@ -60,6 +60,8 @@ export type DriveInput = DriveTarget & {
   template: boolean
   /** The payer's computer for their first document there, after `drive_choose_host`. */
   host?: string
+  /** A uuid made once per personal copy; repeating it returns the same document. */
+  copyKey?: string
 }
 export type DriveAction =
   | {

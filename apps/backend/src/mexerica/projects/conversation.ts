@@ -116,7 +116,7 @@ export async function moveBot(move: BotMove, store: ProjectStore = mongoProjectS
   if (projectId === null) {
     await agentConversations().updateOne(
       { sessionId, teamId },
-      { $unset: { mexericaProjectId: '' } },
+      { $unset: { mexericaProjectId: '', bornInProject: '' } },
     )
     await releaseFromProject(sessionId, teamId)
 
@@ -134,7 +134,7 @@ export async function moveBot(move: BotMove, store: ProjectStore = mongoProjectS
     )
   await agentConversations().updateOne(
     { sessionId, teamId },
-    { $set: { mexericaProjectId: projectId } },
+    { $set: { mexericaProjectId: projectId }, $unset: { bornInProject: '' } },
   )
   await releaseFromProject(sessionId, teamId)
 }

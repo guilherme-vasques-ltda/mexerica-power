@@ -2,10 +2,12 @@ import { useMemo, useRef } from 'react'
 
 import { locateChatTarget } from '../../components/agent/panel/chatTarget'
 import { isOwnMessage } from '../../components/agent/panel/conversationFollow'
+import { serverHasConversation } from '../../components/agent/panel/sessionActions'
 import { isShownMessage } from '../../components/agent/panel/turnBoundaries'
 import { waitingToolApprovals } from '../../components/channels/toolApprovals'
 import { runtimeIsExecuting } from '../../lib/runtimeExecution'
 import { jumpToMessage } from '../chat-quote/jumpToMessage'
+import { useReturnReminderCard } from '../return-reminder/ReturnReminderCard'
 
 import { TaskCard } from './TaskCard'
 import { useWhereYouLeftOff } from './useWhereYouLeftOff'
@@ -67,37 +69,56 @@ export function useTaskWhereYouLeftOff({
     unavailable: Boolean(tab?.error || tab?.archived),
   })
 
-  if (!back || !tab || !teamId) return null
+  const scope =
+    tab &&
+    userId &&
+    teamId &&
+    !tab.error &&
+    !tab.archived &&
+    !tab.readOnly &&
+    serverHasConversation(tab)
+      ? { userId, teamId, sessionId: tab.sessionId }
+      : undefined
+  const reminder = useReturnReminderCard(scope, visible)
+
+  if (!back || !tab || !teamId) {
+    if (!reminder) return null
+
+    return reminder
+  }
   const { brief, since, dismiss } = back
   const first = brief.fresh[0]
 
   return (
-    <TaskCard
-      key={tab.sessionId}
-      tab={tab}
-      teamId={teamId}
-      since={since}
-      brief={brief}
-      approvals={asked.length === 0}
-      onDismiss={dismiss}
-      onFirstFresh={() => {
-        const page = box?.parentElement
-        const message = first && page?.querySelector(`[data-message-id="${CSS.escape(first)}"]`)
+    <>
+      {reminder}
+      <TaskCard
+        key={tab.sessionId}
+        tab={tab}
+        teamId={teamId}
+        since={since}
+        brief={brief}
+        approvals={asked.length === 0}
+        onDismiss={dismiss}
+        onFirstFresh={() => {
+          const page = box?.parentElement
+          const message = first && page?.querySelector(`[data-message-id="${CSS.escape(first)}"]`)
 
-        if (message)
-          jumpToMessage(first, { scrollRoot: message.closest('[data-quote-scroll-root]') })
-      }}
-      onAsk={() => {
-        const targets = [
-          ...asked.map(({ id, question, options }) => ({ toolCallId: id, question, options })),
-          ...approvals.map(({ toolCallId }) => ({ toolCallId })),
-        ]
-        const target = targets[shown.current % targets.length]
+          if (message)
+            jumpToMessage(first, { scrollRoot: message.closest('[data-quote-scroll-root]') })
+        }}
+        onAsk={() => {
+          const targets = [
+            ...asked.map(({ id, question, options }) => ({ toolCallId: id, question, options })),
+            ...approvals.map(({ toolCallId }) => ({ toolCallId })),
+          ]
+          const target = targets[shown.current % targets.length]
 
-        // Each press goes to the next one, and back to the first after the last.
-        shown.current += 1
-        if (box?.parentElement && target) locateChatTarget(box.parentElement, target)
-      }}
-    />
+          // Each press goes to the next one, and back to the first after the last.
+          shown.current += 1
+          if (box?.parentElement && target) locateChatTarget(box.parentElement, target)
+        }}
+      />
+    </>
   )
 }

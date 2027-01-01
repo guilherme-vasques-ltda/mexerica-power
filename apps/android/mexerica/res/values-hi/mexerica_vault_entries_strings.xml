@@ -1,10 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="mexerica_vault_entries_title">प्रविष्टियाँ</string>
-    <string name="mexerica_vault_entries_new">नई प्रविष्टि</string>
-    <string name="mexerica_vault_entries_search">शीर्षक के आधार पर खोजें</string>
-    <string name="mexerica_vault_entries_all_types">सभी प्रकार के</string>
-    <string name="mexerica_vault_entries_empty">अभी तक कोई प्रविष्टि नहीं.</string>
     <string name="mexerica_vault_entries_no_match">कुछ भी मेल नहीं खाता.</string>
     <string name="mexerica_vault_entries_clear">फ़िल्टर साफ़ करें</string>
     <string name="mexerica_vault_entries_unavailable">इस डिवाइस पर उपलब्ध नहीं है</string>

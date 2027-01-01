@@ -15,6 +15,8 @@ import { isTokenProvenance } from '@/mexerica/connector-provenance-format'
 import { validEngineTopicClaims } from '@/mexerica/engine/topic-host'
 import { redactSkillsTokens } from '@/mexerica/secrets/skills-token'
 
+import { limitedTokenPathAllowed, validPackageRoutine } from './mcp-token-paths'
+
 import type { AgentSessionOrigin } from '@/lib/agent/message-origin'
 import type { TokenProvenance } from '@/mexerica/connector-provenance-format'
 import type { ChatGrant } from '@/mexerica/engine/actions'
@@ -22,6 +24,7 @@ import type { ChatGrant } from '@/mexerica/engine/actions'
 const AUDIENCE = 'nuphos-preview-mcp'
 const ENGINE = 'mexerica-engine'
 const COORDINATION = 'mexerica-coordination'
+const PACKAGE_ROUTINE = 'mexerica-package-routine'
 const DEFAULT_TTL_SEC = 24 * 60 * 60
 
 /** RFC 8693 actor chain: the current actor, and whoever delegated to it. */
@@ -35,7 +38,12 @@ export type CredentialLimit = Readonly<Record<string, readonly string[]>>
 
 export type PreviewMcpClaims = {
   /** `nuphos-preview-mcp`, followed by `credential:<provider>/<id>` resources on exchanged tokens. */
-  aud: typeof AUDIENCE | typeof ENGINE | typeof COORDINATION | [typeof AUDIENCE, ...string[]]
+  aud:
+    | typeof AUDIENCE
+    | typeof ENGINE
+    | typeof COORDINATION
+    | typeof PACKAGE_ROUTINE
+    | [typeof AUDIENCE, ...string[]]
   engine?: ChatGrant
   /** Execution actor. */
   sub: string
@@ -49,6 +57,7 @@ export type PreviewMcpClaims = {
   /** Immutable turn key and origin bound when this turn's token was minted. */
   tky?: string
   tor?: AgentSessionOrigin
+  routineConnections?: readonly string[]
   iss?: string
   /** Unique token id, logged at mint for audit and future revocation. Absent on older tokens. */
   jti?: string
@@ -94,6 +103,7 @@ export async function mintPreviewMcpToken(args: {
   humanTurn?: boolean
   turnKey?: string
   turnOrigin?: AgentSessionOrigin
+  routineConnections?: readonly string[]
   /** The delegating party, recorded as the RFC 8693 `act` claim. */
   actor?: string | TokenActor
   /** Absolute expiry (seconds); wins over `ttlSec` when it is earlier. */
@@ -113,11 +123,13 @@ export async function mintPreviewMcpToken(args: {
   const actor = typeof args.actor === 'string' ? { sub: args.actor } : args.actor
   const claims: PreviewMcpClaims = {
     iss: internalTokenIssuer(),
-    aud: args.coordinationOnly
-      ? COORDINATION
-      : args.resources?.length
-        ? [AUDIENCE, ...args.resources]
-        : AUDIENCE,
+    aud: args.routineConnections
+      ? PACKAGE_ROUTINE
+      : args.coordinationOnly
+        ? COORDINATION
+        : args.resources?.length
+          ? [AUDIENCE, ...args.resources]
+          : AUDIENCE,
     ...(args.engine ? { aud: ENGINE, engine: args.engine } : {}),
     sub: args.userId,
     own: args.conversationOwnerUserId ?? args.userId,
@@ -127,6 +139,7 @@ export async function mintPreviewMcpToken(args: {
     ...(args.humanTurn ? { hum: true as const } : {}),
     ...(args.turnKey ? { tky: args.turnKey } : {}),
     ...(args.turnOrigin ? { tor: args.turnOrigin } : {}),
+    ...(args.routineConnections ? { routineConnections: args.routineConnections } : {}),
     jti: randomUUID(),
     ...(actor ? { act: actor } : {}),
     ...(args.credentialLimit ? { lim: args.credentialLimit } : {}),
@@ -185,22 +198,6 @@ function hs256Payload(token: string): Record<string, unknown> | null {
   }
 }
 
-// Credential vending only: the credentials MCP, the selection list, and the
-// per-provider credential routes. Native tools, plans and file transfers build
-// their own context from the conversation, so a limited token is refused there.
-const LIMITED_TOKEN_ENDPOINTS = new Set(['/mcp', '/selected-credentials'])
-const PROVIDER_ROUTE =
-  /^\/[a-z0-9-]+-(?:accounts|projects|integrations|instances|workspaces|sites|clients|providers)\/[^/]+\/./u
-
-/** Whether an exchanged token's credential limit may be honored on this mount path. */
-export function limitedTokenPathAllowed(path: string): boolean {
-  const suffix = /^(?:\/agent-sessions)?\/[^/]+\/teams\/[^/]+(\/.*)$/u.exec(path)?.[1]
-
-  return (
-    suffix !== undefined && (LIMITED_TOKEN_ENDPOINTS.has(suffix) || PROVIDER_ROUTE.test(suffix))
-  )
-}
-
 /**
  * Whether an agent-session request path is inside the token's scope: anything under the
  * conversation's own `/agent-sessions/:sessionId/teams/:teamId/` mount (MCP
@@ -239,7 +236,10 @@ export function verifyPreviewMcpToken(token: string, toolsPath?: string): Previe
 
   if ((claims.aud === ENGINE) !== Boolean(claims.engine)) return null
   if (claims.aud === ENGINE && !config.mexericaEngineEnabled) return null
-  if (claims.aud === COORDINATION || claims.aud === ENGINE) {
+  if (claims.aud === PACKAGE_ROUTINE) {
+    if (!validPackageRoutine(claims, toolsPath)) return null
+  } else if (claims.routineConnections !== undefined) return null
+  else if (claims.aud === COORDINATION || claims.aud === ENGINE) {
     // All other verifiers (including credential exchange) reject this audience by default.
     const expected = `/${claims.sid}/teams/${claims.tid}/mcp-tools`
 

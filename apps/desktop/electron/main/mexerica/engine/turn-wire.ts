@@ -87,4 +87,4 @@ export type WorkerEvent =
   | { kind: 'planBoundary'; name: string; started: boolean }
   | UsageEvent
   | ({ kind: 'done' } & Reply)
-  | { kind: 'error' }
+  | { kind: 'error'; reason?: 'invalid_messages_action' }

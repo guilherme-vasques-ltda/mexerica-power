@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { beforeEach, describe, expect, test } from 'bun:test'
 
 import { useDb } from '@/lib/test/doubles/db'
@@ -13,6 +14,7 @@ type Doc = Record<string, unknown>
 class FakeConversations {
   docs: Doc[] = []
   private match(filter: Doc) {
+    // The only operator the writes use besides `$or`: `external: { $exists: false }`.
     return this.docs.find((doc) =>
       Object.entries(filter).every(([key, value]) => {
         if (key === '$or') return true

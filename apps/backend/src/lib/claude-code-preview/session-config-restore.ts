@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { isBot } from '@/lib/agent/db/read-state'
 import { appendMcpServerNotices } from '@/lib/mcp/declaration-budget'
+import { withMexericaAiModels } from '@/mexerica/ai-gateway-early'
 import { appendPackCatalog } from '@/mexerica/bot-packs/prompt'
 import { coordinationOnlyFor } from '@/mexerica/berga/full-access'
 import { brandSystemPrompt } from '@/mexerica/model-brand'
@@ -24,12 +25,9 @@ export async function sessionConfigRestoreContext(
 
   if (!teamId) throw new Error('A workspace is required to restore model settings')
   const provider = runtimeProvider(conversation.agentRuntime)
-  const access = await previewSessionAccess(
-    conversation.sessionId,
-    teamId,
-    conversation.userId,
-    conversation.userId,
-    {
+  const own = { actorUserId: conversation.userId, ownerUserId: conversation.userId }
+  const access = await withMexericaAiModels(
+    await previewSessionAccess(conversation.sessionId, teamId, own.actorUserId, own.ownerUserId, {
       external: endpoint?.external,
       backendUrl: endpoint?.backendUrl,
       parentSessionId: conversation.parentSessionId,
@@ -37,7 +35,8 @@ export async function sessionConfigRestoreContext(
       bot: isBot(conversation),
       ...(coordinationOnlyFor(conversation) ? { coordinationOnly: true } : {}),
       agentRuntime: provider,
-    },
+    }),
+    { ...own, sessionId: conversation.sessionId },
   )
   const withNotices = appendMcpServerNotices(
     await buildPreviewSystemPrompt({

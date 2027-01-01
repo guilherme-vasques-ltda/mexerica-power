@@ -5,6 +5,8 @@ import type { Visit } from './rule.ts'
 /** The oldest visits are forgotten past this many conversations. */
 export const MAX_VISITS = 300
 
+export const isLooking = () => document.visibilityState !== 'hidden' && document.hasFocus()
+
 /** Per account, so two people on one computer never see each other's. */
 const keyOf = (userId: string) => `mexerica.whereYouLeftOff.${userId}`
 

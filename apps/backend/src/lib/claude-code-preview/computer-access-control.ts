@@ -2,7 +2,7 @@
 // turns it on or off, the switch lives on the computer, and the server notes
 // what it now is so an offline computer's last value is what the list shows.
 // Updated like automatic updates (computer-app-update.ts).
-import { revokeBoxStreams } from '@/lib/agent/devices/box-access'
+import { revokeBoxStreams, revokeToolStreams } from '@/lib/agent/devices/box-access'
 import {
   COMPUTER_ACCESS_KINDS,
   computerAccessOf,
@@ -112,7 +112,8 @@ async function attempt<T>(step: () => Promise<T>, otherwise: T): Promise<T> {
 /**
  * The emergency stop's cut (MEP-393): drops this conversation's one-off chat approvals on every
  * computer it used (a manager acting on a teammate's computer keeps nothing there) and every one on
- * the conversation owner's computers, then closes what this actor has open on them. A computer can
+ * the conversation owner's computers, then closes the tools this actor has open on them; the
+ * connection their other conversations run through stays. A computer can
  * take seconds to answer, and the message queued behind the stopped turn does not wait for it: so
  * the approvals go first, and `approvalsEnded` is told once they are gone. Each step stands alone.
  * Best effort: the turn stop is what the person asked for, so a failure here is swallowed.
@@ -135,7 +136,7 @@ export async function revokeStandingAccessForActor(
   ])
   approvalsEnded()
   const cut = (devices: AgentDevice[]) =>
-    attempt(() => revokeBoxStreams(devices, [actorId], teamId), undefined)
+    attempt(() => revokeToolStreams(devices, actorId, teamId), undefined)
   const others = used.filter((id) => !own.some(({ deviceId }) => deviceId === id))
 
   await Promise.all([

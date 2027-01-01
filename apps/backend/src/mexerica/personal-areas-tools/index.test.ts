@@ -20,11 +20,13 @@ const text = (result: { content: { text: string }[] }) => result.content[0]?.tex
 test('the same list in every turn; outside the person’s private turn every call is refused', async () => {
   const closed = await personalAreasToolModule(ctx, {
     turn: () => Promise.resolve(false),
+    hidden: async () => [],
     area: () => true,
     run: { personal_tasks_list: () => Promise.resolve({ tasks: [] }) },
   })
   const open = await personalAreasToolModule(ctx, {
     turn: () => Promise.resolve(true),
+    hidden: async () => [],
     area: () => true,
   })
 
@@ -36,6 +38,7 @@ test('the same list in every turn; outside the person’s private turn every cal
 test('an area that is off hides its tools; the rest stay', async () => {
   const module = await personalAreasToolModule(ctx, {
     turn: open,
+    hidden: async () => [],
     area: (_, area) => area !== 'notes',
   })
 
@@ -54,6 +57,7 @@ test('creates for the turn’s own owner only and returns what was saved', async
   const seen: unknown[] = []
   const module = await personalAreasToolModule(ctx, {
     turn: open,
+    hidden: async () => [],
     area: () => true,
     run: {
       personal_task_create: (owner, data) => {
@@ -83,6 +87,7 @@ test('creates for the turn’s own owner only and returns what was saved', async
 test('invalid arguments, a time without a zone and another turn are refused', async () => {
   const module = await personalAreasToolModule(ctx, {
     turn: open,
+    hidden: async () => [],
     area: () => true,
     run: { personal_task_create: () => Promise.resolve({}) },
   })
@@ -102,6 +107,7 @@ test('the turn is checked again on every call', async () => {
     { ...ctx, turnKey: 'recheck' },
     {
       turn: () => Promise.resolve(live),
+      hidden: async () => [],
       area: () => true,
       run: { personal_note_create: () => Promise.resolve({ created: {} }) },
     },
@@ -119,6 +125,7 @@ test(`at most ${MAX_CREATES_PER_TURN} new items per message`, async () => {
   const turn = { ...ctx, turnKey: 'cap' }
   const module = await personalAreasToolModule(turn, {
     turn: open,
+    hidden: async () => [],
     area: () => true,
     run: {
       personal_person_create: () => Promise.resolve({ created: {} }),
@@ -183,9 +190,14 @@ test('a task, a contact and a note reach the real area services as valid operati
   expect(
     ((await RUN.personal_tasks_list(owner, { query: 'ana' }, store)) as { tasks: unknown[] }).tasks,
   ).toHaveLength(1)
-  await RUN.personal_person_create(owner, { name: 'Ana', relation: 'irmã' }, store, {
-    autosave: true,
-  })
+  await RUN.personal_person_create(
+    owner,
+    { name: 'Ana', contact: 'ana@example.test', relation: 'irmã' },
+    store,
+    {
+      autosave: true,
+    },
+  )
   expect(await RUN.personal_people_find(owner, { query: 'irmã' }, store)).toMatchObject({
     people: [{ name: 'Ana', relation: 'irmã' }],
   })
@@ -204,4 +216,70 @@ test('a task, a contact and a note reach the real area services as valid operati
       store,
     ),
   ).rejects.toThrow()
+})
+
+test('one preference lookup hides reads and writes, even on failure', async () => {
+  let lookups = 0
+  const module = await personalAreasToolModule(ctx, {
+    turn: open,
+    area: () => true,
+    hidden: async (userId) => {
+      expect(userId).toBe(ctx.userId)
+      lookups++
+
+      return ['notes', 'tasks']
+    },
+  })
+
+  expect(lookups).toBe(1)
+  expect(names(module)).toEqual([
+    'personal_people_find',
+    'personal_person_create',
+    'personal_person_update',
+  ])
+  const failed = await personalAreasToolModule(ctx, {
+    area: () => true,
+    hidden: () => Promise.reject(new Error('unavailable')),
+  })
+
+  expect(names(failed)).toEqual([])
+})
+
+test('cached reads and writes stop when hidden, including while work is pending', async () => {
+  let hidden: string[] = []
+  let calls = 0
+  const turn = { ...ctx, turnKey: 'preferences' }
+  const module = await personalAreasToolModule(turn, {
+    area: () => true,
+    turn: open,
+    hidden: async () => hidden,
+    autosave: async () => {
+      hidden = ['notes']
+
+      return false
+    },
+    run: {
+      personal_notes_find: async () => {
+        calls++
+        hidden = ['notes']
+
+        return { notes: ['do not disclose'] }
+      },
+      personal_note_create: async () => {
+        calls++
+
+        return {}
+      },
+    },
+  })
+  const handlers = module.handlers(turn)
+  const first = await handlers.personal_notes_find!({ query: 'one' })
+
+  expect(first.isError).toBe(true)
+  expect(JSON.stringify(first)).not.toContain('do not disclose')
+  expect((await handlers.personal_notes_find!({})).isError).toBe(true)
+  expect((await handlers.personal_note_create!({ body: 'two' })).isError).toBe(true)
+  hidden = []
+  expect((await handlers.personal_note_create!({ body: 'three' })).isError).toBe(true)
+  expect(calls).toBe(1)
 })

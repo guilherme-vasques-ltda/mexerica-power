@@ -2,4 +2,22 @@
 <!-- Project notes deleted with the account (MEP-501). -->
 <resources>
     <string name="mexerica_deletion_project_notes">บันทึกและการตัดสินใจที่คุณเขียนไว้ในโปรเจกต์จะถูกลบไปพร้อมกับบัญชีของคุณ รวมถึงรายการที่ทีมของคุณใช้อยู่ หากต้องการเก็บไว้ให้ทีม ให้ขอเพื่อนร่วมทีมเขียนใหม่ก่อนที่คุณจะลบบัญชี</string>
+    <string name="mexerica_deletion_full_when">ภายใน 30 วันหลังจากที่คุณส่งคำขอ บัญชีของคุณจะถูกปิดใช้งานและเราจะเริ่มลบข้อมูลของคุณอย่างถาวร หากบริการอื่นไม่ยืนยันว่าการเชื่อมต่อของคุณสิ้นสุดแล้ว เราจะพยายามต่อไปก่อนดำเนินการให้เสร็จ</string>
+    <string name="mexerica_deletion_full_now">ทันทีที่คุณส่งคำขอ เราจะลบการเชื่อมต่อของคุณกับบริการอื่น คีย์บริการที่คุณบันทึกไว้ และรูปภาพของคุณ</string>
+    <string name="mexerica_deletion_full_shared_team">หากคุณเป็นเจ้าของทีมที่มีคนอื่นอยู่ ให้นำพวกเขาออกในสมาชิกก่อน หรือลบทีมในการตั้งค่า → ทั่วไปบนคอมพิวเตอร์</string>
+    <string name="mexerica_deletion_goes">สิ่งที่จะถูกลบ</string>
+    <string name="mexerica_deletion_goes_profile">อีเมล ชื่อ รูปภาพ หมายเลขโทรศัพท์ วิธีลงชื่อเข้าใช้ ตู้เก็บรหัสผ่าน ความจำ คำสั่ง และ Skills ส่วนตัวของคุณ</string>
+    <string name="mexerica_deletion_goes_chats">การสนทนาที่มีเพียงคุณเท่านั้นที่เปิดได้ พร้อมไฟล์ การเตือน และระบบอัตโนมัติของการสนทนานั้น</string>
+    <string name="mexerica_deletion_goes_text">ข้อความที่คุณเขียนในการสนทนาที่คนอื่นยังใช้อยู่ โดยจะมีข้อความแจ้งว่าข้อความนั้นถูกลบแล้วแสดงแทน</string>
+    <string name="mexerica_deletion_goes_computers">การลงทะเบียนคอมพิวเตอร์ของคุณเองใน Mexerica ซึ่งจะถูกตัดการเชื่อมต่อ</string>
+    <string name="mexerica_deletion_goes_teams">ทีมที่คุณเป็นเจ้าของและไม่มีสมาชิกคนอื่น ข้อมูลบางส่วนของทีมจะถูกลบในอีก 30 วันต่อมา</string>
+    <string name="mexerica_deletion_stays">สิ่งที่อาจยังคงอยู่</string>
+    <string name="mexerica_deletion_stays_history">สิ่งที่คุณทำบนคอมพิวเตอร์ของคนอื่นจะอยู่ในประวัติของเครื่องนั้นได้นานสุด 90 วัน โดยแสดงเป็น “บุคคลที่ถูกลบ” คำสั่งที่คุณเรียกใช้ที่นั่นจะถูกเก็บไว้ตามที่เขียน</string>
+    <string name="mexerica_deletion_stays_files">ไฟล์ในคอมพิวเตอร์ของคุณเอง คอมพิวเตอร์ Mexerica ของทีมที่คุณสร้างจะโอนไปยังเจ้าของทีมพร้อมไฟล์ที่อยู่ในเครื่อง</string>
+    <string name="mexerica_deletion_stays_team">ไฟล์ เอกสาร และ Skills ที่คุณบันทึกไว้ให้ทีมจะยังคงอยู่กับทีม</string>
+    <string name="mexerica_deletion_stays_records">บันทึกที่ทีมของคุณจำเป็นต้องใช้ เช่น การใช้งาน AI คำขอฐานข้อมูล และแผน จะยังอยู่โดยไม่มีชื่อของคุณ เนื้อหาของแผนหรือข้อความจากคนอื่นอาจยังกล่าวถึงคุณ</string>
+    <string name="mexerica_deletion_stays_backups">ข้อมูลสำรองของ Mexerica อาจเก็บข้อมูลของคุณไว้ได้ถึง 30 วันหลังจากลบ หากคุณเคยใช้ Mexerica Plugins บริษัทที่ให้บริการการเชื่อมต่อเหล่านั้นอาจเก็บบันทึกการใช้งานไว้ได้ถึงหนึ่งปี</string>
+    <string name="mexerica_deletion_apple">ยุติการเข้าถึงของ Mexerica ในบัญชี Apple ของคุณ</string>
+    <string name="mexerica_deletion_apple_how">การลบบัญชีไม่ได้ทำสิ่งนี้ให้คุณ บน iPhone หรือ iPad ให้เปิดการตั้งค่า แตะชื่อของคุณ แล้วแตะลงชื่อเข้าด้วย Apple เลือก Mexerica แล้วลบออก ทำเมื่อคุณไม่จำเป็นต้องลงชื่อเข้าใช้ที่นี่อีกแล้ว</string>
+    <string name="mexerica_deletion_apple_steps">ดูขั้นตอนของ Apple</string>
 </resources>

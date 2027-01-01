@@ -2,7 +2,9 @@
 // their Vault. The server keeps only ciphertext, and the agent never gets them from the server.
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Lock, Pencil, Trash2 } from 'lucide-react'
+import { useState } from 'react'
 
+import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
@@ -61,6 +63,8 @@ export function PrivateNotes({
     queryClient,
   )
   const data = notes.data
+  const [removal, ask] = useState<string>()
+  const removing = data?.items.find((note) => note.id === removal)
   const notice = data && KEY_NOTICE[data.key]?.()
   const code = data?.code
 
@@ -126,7 +130,7 @@ export function PrivateNotes({
           <span className="mt-0.5 shrink-0 text-[11px] uppercase text-tertiary">
             {note.kind === 'decision' ? t('Decision') : t('Note')}
           </span>
-          <span className="min-w-0 flex-1 whitespace-pre-wrap text-[12px]">
+          <span id={`note-${note.id}`} className="min-w-0 flex-1 whitespace-pre-wrap text-[12px]">
             {note.text ?? (
               <span className="italic text-tertiary">
                 {t('This note cannot be read on this computer.')}
@@ -138,6 +142,7 @@ export function PrivateNotes({
               size="icon-sm"
               variant="ghost"
               aria-label={t('Edit')}
+              aria-describedby={`note-${note.id}`}
               disabled={busy || drop.isPending}
               onClick={() => onEdit({ ...note, text: note.text ?? '' })}
             >
@@ -148,13 +153,35 @@ export function PrivateNotes({
             size="icon-sm"
             variant="ghost"
             aria-label={t('Delete forever')}
+            aria-describedby={`note-${note.id}`}
             disabled={busy || drop.isPending}
-            onClick={() => drop.mutate(note)}
+            onClick={() => ask(note.id)}
           >
             <Trash2 className="size-3.5" />
           </Button>
         </div>
       ))}
+      {removing && (
+        <ConfirmDialog
+          open
+          destructive
+          title={t('Delete this note?')}
+          description={
+            <>
+              {removing.text && (
+                <span className="mb-2 block whitespace-pre-wrap break-words">{removing.text}</span>
+              )}
+              {t('The note is deleted for good. This cannot be undone.')}
+            </>
+          }
+          confirmLabel={t('Delete forever')}
+          onClose={() => ask(undefined)}
+          onConfirm={() => {
+            ask(undefined)
+            drop.mutate(removing)
+          }}
+        />
+      )}
       {data?.key === 'ready' && (
         <>
           <p className="text-[12px] text-secondary">

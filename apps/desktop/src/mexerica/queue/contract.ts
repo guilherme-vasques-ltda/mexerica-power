@@ -9,6 +9,8 @@ export type QueueCapabilities = {
   computerWait: boolean
   /** Takes a message once however often it arrives, and resumes its files (MEP-725). */
   offlineSend?: true
+  /** The server is retiring Mexerica Engine: new AI connections go to Pi. */
+  engineRemoval?: true
 }
 
 export const NO_QUEUE_CAPABILITIES: QueueCapabilities = {
@@ -37,5 +39,6 @@ export function parseQueueCapabilities(value: unknown): QueueCapabilities {
     reorder: body?.queueReorder === true,
     computerWait: announcesComputerWait(body),
     ...(announcesOfflineSend(body) ? { offlineSend: true as const } : {}),
+    ...(body?.mexericaEngineRemoval === 1 ? { engineRemoval: true as const } : {}),
   }
 }

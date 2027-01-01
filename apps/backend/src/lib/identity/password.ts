@@ -10,6 +10,7 @@ import { db, withTransaction } from '@/lib/db'
 import { consumeLocal, consumeQuota } from '@/lib/download-handoff-rate-limit'
 import { consumeEmailOtp, verifyEmailOtp } from '@/lib/email-otp'
 import { AppError } from '@/lib/errors'
+import { signInTime } from '@/lib/identity/auth'
 import { revokeAllCliTokens } from '@/lib/identity/cli-tokens'
 import { revokeAllUserSessions } from '@/lib/identity/sessions'
 import { mapUser, users } from '@/lib/identity/shared'
@@ -110,8 +111,9 @@ async function admit(email: string, ip: string | undefined) {
 /** The HTTP entry point: take the body and the client IP straight off the request. */
 export async function signInFromRequest(c: Context) {
   const input: unknown = await c.req.json().catch(() => null)
+  const signedInAt = signInTime()
 
-  return signInWithPassword(input, clientIp(c))
+  return { user: await signInWithPassword(input, clientIp(c)), signedInAt }
 }
 
 export async function signInWithPassword(input: unknown, ip?: string) {
@@ -144,9 +146,8 @@ export async function setPasswordWithEmailCode(input: unknown) {
     throw new AppError(400, 'invalid_code', 'Enter the email verification code')
   const user = await verifyEmailOtp(email, code)
 
-  await updateVerifiedPassword(user.id, email, password)
-
-  return user
+  // The session this starts is dated at this reset, so a later one ends it.
+  return { user, signedInAt: await updateVerifiedPassword(user.id, email, password) }
 }
 
 // A support recovery never adds a sign-in method to an externally managed account.
@@ -196,7 +197,10 @@ async function updateVerifiedPassword(
   const passwordHash = await passwordWork(() =>
     Bun.password.hash(password, { algorithm: 'argon2id' }),
   )
+  let changedAt = new Date()
+  // A transaction may run this again: the time is that of the attempt that stands.
   const change = async (session?: ClientSession) => {
+    changedAt = new Date()
     const result = await users().updateOne(
       {
         _id: new ObjectId(id),
@@ -207,8 +211,8 @@ async function updateVerifiedPassword(
       {
         $set: {
           passwordHash,
-          sessionsInvalidBefore: Math.floor(Date.now() / 1000),
-          updatedAt: new Date(),
+          sessionsInvalidBefore: Math.floor(changedAt.getTime() / 1000),
+          updatedAt: changedAt,
         },
       },
       { session },
@@ -222,6 +226,8 @@ async function updateVerifiedPassword(
   await (support ? withTransaction(change) : change())
 
   await signOutEverywhere(id)
+
+  return changedAt
 }
 
 /**

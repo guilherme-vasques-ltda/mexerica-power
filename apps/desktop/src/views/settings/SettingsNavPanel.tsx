@@ -1,5 +1,6 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
-import { ArrowLeft, Search } from 'lucide-react'
+import { ArrowLeft, RefreshCw, Search } from 'lucide-react'
 import { useState } from 'react'
 
 import { DEFAULT_SIDEBAR_WIDTH } from '../../components/sidebar/state'
@@ -14,25 +15,54 @@ import {
 } from '../../components/SidebarNavItem'
 import { InputGroup, InputGroupInput } from '../../components/ui/input-group'
 import { t } from '../../i18n'
+import { hasComputer } from '../../mexerica/computer/here'
+import { openUpdates, UPDATES_SETTINGS_KEY } from '../../mexerica/desktop-updates/open'
+import { SettingsModeSwitch } from '../../mexerica/settings/SettingsModeSwitch'
 
 import { filterSettingsNavGroups } from './settingsNav'
 
 import type { SettingsNavGroup } from './settingsNav'
 
+const updateSearch: SettingsNavGroup = {
+  title: t('Updates'),
+  items: [
+    {
+      key: UPDATES_SETTINGS_KEY,
+      label: t('Check for updates'),
+      icon: RefreshCw,
+      keywords: [
+        t('Updates'),
+        t('Update available'),
+        t('Install updates automatically'),
+        t('Download installer'),
+      ],
+    },
+  ],
+}
+
 export function SettingsNav({
+  pages,
   groups,
   section,
   onSelect,
   onBack,
 }: {
+  /** What the list shows; the search looks through `groups`. */
+  pages: SettingsNavGroup[]
   groups: SettingsNavGroup[]
+  /** The page in view. */
   section: string
-  onSelect: (key: string) => void
+  onSelect: (key: string, found: boolean) => void
   onBack: () => void
 }) {
   const [query, setQuery] = useState('')
-  const visible = filterSettingsNavGroups(groups, query)
+  const searching = Boolean(query.trim())
+  const visible = searching
+    ? filterSettingsNavGroups(hasComputer() ? [updateSearch, ...groups] : groups, query)
+    : pages
   const firstMatch = visible.at(0)?.items.at(0)
+  const select = (key: string) =>
+    key === UPDATES_SETTINGS_KEY ? openUpdates() : onSelect(key, searching)
 
   return (
     <aside
@@ -58,7 +88,7 @@ export function SettingsNav({
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === 'Enter' && firstMatch) onSelect(firstMatch.searchTarget ?? firstMatch.key)
+            if (e.key === 'Enter' && firstMatch) select(firstMatch.searchTarget ?? firstMatch.key)
             if (e.key === 'Escape' && query) {
               e.stopPropagation()
               setQuery('')
@@ -72,13 +102,13 @@ export function SettingsNav({
       <nav className="flex-1 overflow-y-auto scrollbar-thin">
         {visible.map((group) => (
           <div key={group.title} className={SIDEBAR_GROUP_GAP_CLASS}>
-            <div className={SIDEBAR_GROUP_TITLE_CLASS}>{group.title}</div>
+            {group.title && <div className={SIDEBAR_GROUP_TITLE_CLASS}>{group.title}</div>}
             <div className={SIDEBAR_GROUP_ITEMS_CLASS}>
               {group.items.map((item) => (
                 <SidebarNavItem
                   key={item.key}
                   active={section === item.key}
-                  onClick={() => onSelect(item.searchTarget ?? item.key)}
+                  onClick={() => select(item.searchTarget ?? item.key)}
                   label={item.label}
                   icon={<SidebarNavIcon icon={item.icon} />}
                 />
@@ -90,6 +120,7 @@ export function SettingsNav({
           <div className={SIDEBAR_GROUP_TITLE_CLASS}>{t('No matching settings')}</div>
         )}
       </nav>
+      <SettingsModeSwitch />
     </aside>
   )
 }

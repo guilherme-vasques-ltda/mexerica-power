@@ -3,6 +3,7 @@ import { describe, expect, test } from 'bun:test'
 
 import { AppError } from '@/lib/errors'
 
+import { CodexTurnFailedError } from './codex-turn-failure'
 import {
   acpErrorCode,
   claudeNotice,
@@ -12,7 +13,7 @@ import {
   OpenAbRpcError,
   runtimeUsageExhaustedMessage,
 } from './openab-acp-errors'
-import { outOfUsageUntilReset } from './runtime-refusal'
+import { outOfUsageUntilReset, resentAfter } from './runtime-refusal'
 
 describe('outOfUsageUntilReset', () => {
   const wrapped = (notice: string) =>
@@ -53,7 +54,7 @@ describe('outOfUsageUntilReset', () => {
       const shown = runtimeUsageExhaustedMessage(refused)
 
       expect(turnFailureCause(refused)).toBe('usage_limit')
-      expect(outOfUsageUntilReset(refused)).toBe(true)
+      expect(outOfUsageUntilReset(refused)).toBe(false)
       expect(shown).toContain('no usage left')
       expect(shown).toContain('switch to another agent')
       expect(shown).not.toContain('example-workspace')
@@ -87,6 +88,108 @@ describe('outOfUsageUntilReset', () => {
     expect(shown).toContain('no usage left')
     expect(shown).not.toContain('example-workspace')
     expect(shown).not.toContain('0123456789abcdef')
+    // A total limit never resets, so nobody is told to wait for it.
+    expect(shown).not.toContain('reset')
+  })
+
+  test('a provider key past its total limit has no reset to wait for; a periodic one does', () => {
+    for (const lead of ['', 'The model provider refused the request: '])
+      for (const spent of [
+        (limit: string) => `Key limit exceeded (${limit} limit): $1.01 of $1.00`,
+        (limit: string) =>
+          `Prompt tokens limit exceeded: 42000 > 12000. To increase, visit https://openrouter.ai/keys and adjust the key's ${limit} limit`,
+      ]) {
+        const refused = (limit: string) => wrapped(`${lead}${spent(limit)}`)
+
+        expect(turnFailureCause(refused('total'))).toBe('usage_limit')
+        expect(outOfUsageUntilReset(refused('total'))).toBe(false)
+        for (const period of ['daily', 'weekly', 'monthly'])
+          expect(outOfUsageUntilReset(refused(period))).toBe(true)
+      }
+  })
+
+  test('Codex out of API quota is out of usage with no reset, compacting or not', () => {
+    for (const lead of ['', 'Error running remote compact task: ']) {
+      const refused = new OpenAbRpcError(
+        `**Internal Error** (code: -32603)\nInternal error\n> ${lead}Quota exceeded. Check your plan and billing details.`,
+        -32603,
+        { code: -32603, message: 'Internal error' },
+      )
+
+      expect(turnFailureCause(refused)).toBe('usage_limit')
+      expect(runtimeUsageExhaustedMessage(refused)).toBe(
+        'Quota exceeded. Check your plan and billing details',
+      )
+      expect(outOfUsageUntilReset(refused)).toBe(false)
+    }
+  })
+
+  test('an Anthropic API spend limit is out of usage until it resets', () => {
+    for (const scope of ['', 'workspace ']) {
+      const notice = `API Error: 400 You have reached your specified ${scope}API usage limits. You will regain access on 2027-01-01 at 00:00 UTC.`
+
+      expect(turnFailureCause(wrapped(notice))).toBe('usage_limit')
+      expect(runtimeUsageExhaustedMessage(wrapped(notice))).toBe(notice)
+      expect(outOfUsageUntilReset(wrapped(notice))).toBe(true)
+    }
+  })
+
+  test('Codex at an API spend limit is out of usage until the reset, compacting or not', () => {
+    for (const lead of ['', 'Error running remote compact task: '])
+      for (const scope of ['key', 'project', 'organization']) {
+        const notice = `Your API ${scope} has reached its spend limit.`
+        // codex-acp streams it as text and answers `end_turn`.
+        const failed = new CodexTurnFailedError(`${lead}${notice}\n\n`)
+
+        expect(turnFailureCause(failed)).toBe('usage_limit')
+        expect(runtimeUsageExhaustedMessage(failed)).toBe(notice)
+        expect(outOfUsageUntilReset(failed)).toBe(true)
+      }
+  })
+
+  test('a Codex turn that ran a tool before its spend limit is not sent again', () => {
+    const notice = 'Your API key has reached its spend limit.'
+    const waits = { waitsOutUsage: true }
+    const made = { text: `${notice}\n\n`, reasoning: '', tools: 0 }
+
+    expect(resentAfter(new CodexTurnFailedError(notice), waits, made)).toBe(true)
+    const acted = new CodexTurnFailedError(notice)
+
+    expect(resentAfter(acted, waits, { ...made, tools: 1 })).toBe(false)
+    // The queue above the turn reads only its error.
+    expect(outOfUsageUntilReset(acted)).toBe(false)
+  })
+
+  test('nor is any other agent’s turn that a limit cut after it answered or ran a tool', () => {
+    const limit = () =>
+      wrapped(
+        'API Error: 400 You have reached your specified API usage limits. You will regain access on 2027-01-01 at 00:00 UTC.',
+      )
+    const waits = { waitsOutUsage: true }
+    const nothing = { text: '', reasoning: '', tools: 0 }
+
+    expect(resentAfter(limit(), waits, nothing)).toBe(true)
+    for (const made of [
+      { ...nothing, tools: 1 },
+      { ...nothing, text: 'I sent the first of the two emails.' },
+    ]) {
+      const cut = limit()
+
+      expect(resentAfter(cut, waits, made)).toBe(false)
+      expect(outOfUsageUntilReset(cut)).toBe(false)
+    }
+  })
+
+  test('a limit with no reset has none when Codex streams it as text either', () => {
+    for (const notice of [
+      'Quota exceeded. Check your plan and billing details.',
+      'Key limit exceeded (total limit): $1.01 of $1.00',
+    ]) {
+      const failed = new CodexTurnFailedError(notice)
+
+      expect(turnFailureCause(failed)).toBe('usage_limit')
+      expect(outOfUsageUntilReset(failed)).toBe(false)
+    }
   })
 
   test('DeepSeek balance needs a top-up, not a wait, and exposes no request details', () => {
@@ -262,7 +365,7 @@ describe('turnFailureCause', () => {
     )
 
     expect(turnFailureCause(spent)).toBe('usage_limit')
-    expect(outOfUsageUntilReset(spent)).toBe(true)
+    expect(outOfUsageUntilReset(spent)).toBe(false)
     expect(turnFailureCause(disabled)).toBe('auth')
     expect(isRuntimeAuthRequired(disabled)).toBe(true)
   })

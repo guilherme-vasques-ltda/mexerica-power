@@ -561,6 +561,7 @@ struct ChatComposerBar<Controls: View>: View {
                 mentionRow(title: name, detail: name == person.email ? nil : person.email) {
                     mentionPeople = mentionedPeople + [ComposerMention(id: person.id, name: name)]
                     mentionLinks["@" + name] = nil
+                    botPicks["@" + name] = nil
                     text = SessionMention.insert("@" + name, into: text)
                 } icon: {
                     AvatarView(user: person.asUser, size: 20).accessibilityHidden(true)
@@ -599,7 +600,10 @@ struct ChatComposerBar<Controls: View>: View {
     private func botRow(_ bot: ChannelAgent, reference: Bool) -> some View {
         let action = reference ? String(localized: "Cite") : String(localized: "Call")
         return mentionRow(title: action + " · " + bot.displayTitle + " · " + bot.mentionOwner) {
-            let label = bot.mentionLabel(reference: reference)
+            let label = bot.mentionLabel(reference: reference, among: chatAgents)
+            // The last pick of a name is what it means.
+            mentionPeople.removeAll { "@" + $0.name == label }
+            mentionLinks[label] = nil
             botPicks[label] = .init(id: bot.sessionId, mode: reference ? "reference" : "wake")
             text = SessionMention.insert(label, into: text)
         } icon: {
@@ -627,10 +631,12 @@ struct ChatComposerBar<Controls: View>: View {
         .buttonStyle(.plain)
     }
 
+    private var chatAgents: [ChannelAgent] { mentions?.sessions?.compactMap { $0 as? ChannelAgent } ?? [] }
+
     private var mentionedPeople: [ComposerMention] {
         let labels = mentionLinks.keys.map { String($0.dropFirst()) }
         let calls = botPicks.keys.filter { $0.hasPrefix("@") }.map { String($0.dropFirst()) }
-        return SessionMention.mentioned(in: text, picked: mentionPeople, others: labels + calls)
+        return SessionMention.mentioned(in: text, picked: mentionPeople, others: labels + calls + chatAgents.map(\.mentionName))
     }
 
     private func pickMention(_ conversation: any MentionTarget) {
@@ -641,6 +647,7 @@ struct ChatComposerBar<Controls: View>: View {
         // The chat's own agent goes as the name, dropping a link an earlier pick gave it.
         mentionPeople.removeAll { "@" + $0.name == name }
         mentionLinks[name] = link
+        botPicks[name] = nil
         text = SessionMention.insert(name, into: text)
     }
 
@@ -1017,10 +1024,13 @@ struct ChatComposerBar<Controls: View>: View {
         let originalText = text
         let originalRevision = editorRevision
         let photoIDs = photos.map(\.id)
-        let agents = mentions?.sessions?.compactMap { $0 as? ChannelAgent } ?? []
-        let draft = ComposerSubmission(text: SessionMention.expand(originalText, links: mentionLinks, picked: mentionPeople).trimmingCharacters(in: .whitespacesAndNewlines),
+        let agents = chatAgents
+        let linked = mentionLinks.keys.map { String($0.dropFirst()) }
+        // An agent's longer name is never read as a shorter linked title.
+        let names = mentionPeople + agents.map { ComposerMention(id: $0.sessionId, name: $0.mentionName) }
+        let draft = ComposerSubmission(text: SessionMention.expand(originalText, links: mentionLinks, picked: names).trimmingCharacters(in: .whitespacesAndNewlines),
             attachments: attachmentsToSend, queueOnly: sendKeyMode.queuesInsteadOfSteering,
-            botMentions: ChannelAgent.mentions(in: originalText, agents: agents, picks: botPicks), mentions: mentionedPeople)
+            botMentions: ChannelAgent.mentions(in: originalText, agents: agents, picks: botPicks, taken: mentionPeople.map(\.name) + linked), mentions: mentionedPeople)
         let request = UUID()
         preparation = request
         Task {

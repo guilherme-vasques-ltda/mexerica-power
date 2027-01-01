@@ -5,6 +5,7 @@ import { ObjectId } from 'mongodb'
 import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 
+import { readFailure } from '../freshness'
 import { sealAvailable, openCalendar, sealCalendar } from '../seal'
 import { sha256 } from '../store'
 
@@ -12,6 +13,7 @@ import { feedUrl, fetchFeed, urlHint } from './fetch'
 import { eventsInWindow } from './ics'
 import { calendarFeeds, feedContext, feedsReady } from './store'
 
+import type { SourceReading } from '../freshness'
 import type { FeedFetchDeps } from './fetch'
 import type { CalendarFeed } from './store'
 
@@ -97,6 +99,7 @@ export async function addFeed(
   if (await calendarFeeds().findOne({ ...owner, urlHash }, { projection: { _id: 1 } })) {
     throw new AppError(409, 'feed_duplicate', 'This calendar was already added')
   }
+  const startedAt = deps.now?.() ?? Date.now()
   const text = await fetchFeed(url, deps)
   const now = new Date(deps.now?.() ?? Date.now())
   const _id = new ObjectId()
@@ -118,7 +121,7 @@ export async function addFeed(
   } catch {
     throw new AppError(409, 'feed_duplicate', 'This calendar was already added')
   }
-  remember(feed, text, now.getTime())
+  remember(feed, text, startedAt)
 
   return view(feed)
 }
@@ -169,15 +172,16 @@ function remember(feed: CalendarFeed, text: string, at: number) {
   cache.set(feed._id.toHexString(), { key: feed.updatedAt.getTime(), at, text })
 }
 
-async function feedText(feed: CalendarFeed, deps: FeedFetchDeps, now: number): Promise<string> {
+/** The text behind the link and when the read that brought it started. */
+async function feedText(feed: CalendarFeed, deps: FeedFetchDeps, now: number) {
   const hit = cache.get(feed._id.toHexString())
 
-  if (hit && hit.key === feed.updatedAt.getTime() && now - hit.at < CACHE_MS) return hit.text
+  if (hit && hit.key === feed.updatedAt.getTime() && now - hit.at < CACHE_MS) return hit
   const text = await fetchFeed(openCalendar(feed.url, feedContext(feed)), deps)
 
   remember(feed, text, now)
 
-  return text
+  return { text, at: now }
 }
 
 /** A stable id for one occurrence, without exposing the calendar's own ids. */
@@ -189,7 +193,7 @@ export type FeedSource = {
   id: string
   name: string
   status: 'complete' | 'partial' | 'unavailable'
-}
+} & SourceReading
 
 /** Every linked calendar's events in the window; one that fails is reported, never skipped. */
 export async function feedEvents(
@@ -213,9 +217,13 @@ export async function feedEvents(
     if (only && !(await only(feed))) continue
     const id = feed._id.toHexString()
     let status: FeedSource['status'] = 'complete'
+    let reading: SourceReading
 
     try {
-      const read = eventsInWindow(await feedText(feed, deps, now), range, 1000)
+      const { text, at } = await feedText(feed, deps, deps.now?.() ?? Date.now())
+      const read = eventsInWindow(text, range, 1000)
+
+      reading = { readAt: new Date(at).toISOString() }
 
       if (read.truncated) status = 'partial'
       events.push(
@@ -235,10 +243,11 @@ export async function feedEvents(
           htmlLink: null,
         })),
       )
-    } catch {
+    } catch (error) {
       status = 'unavailable'
+      reading = { reason: readFailure(error) }
     }
-    sources.push({ kind: 'feed', id, name: feed.name, status })
+    sources.push({ kind: 'feed', id, name: feed.name, status, ...reading })
     const healthy = status === 'unavailable' ? 'error' : 'ok'
 
     if (

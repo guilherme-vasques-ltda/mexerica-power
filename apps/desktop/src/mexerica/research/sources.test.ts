@@ -6,7 +6,7 @@ import { loadAllLocalesForTest } from '../../i18n/loadAllLocalesForTest.ts'
 import { isAlwaysVisiblePart } from '../activity-detail/filter.ts'
 import { toolDisplayName } from '../tool-labels.ts'
 
-import { readResearchSources } from './sources.ts'
+import { readResearchSources, researchNotSetUp } from './sources.ts'
 
 import type { ToolPart } from '../../components/agent/panel/parts.ts'
 
@@ -145,4 +145,20 @@ test('a monitored date belongs to the reply that read that source', () => {
   assert.equal(readResearchSources(oldRead)?.sources[0]?.readAt, first.readAt)
   assert.equal(readResearchSources(ordinary)?.sources[0]?.readAt, undefined)
   assert.equal(readResearchSources(unrelated), null)
+})
+
+test('a routine’s search that lacks a key, a service or permission has a card of its own', () => {
+  const said = 'research_not_set_up: research_key_missing: The service in use has no working key.'
+  const failed = (errorText: string, toolName = 'mcp__nuphos-tools__research_search') =>
+    ({ ...part(undefined, toolName), state: 'output-error', errorText }) as ToolPart
+
+  for (const error of [said, `\`\`\`\n${said}\n\`\`\``, JSON.stringify({ text: said })]) {
+    assert.ok(researchNotSetUp(failed(error)))
+    assert.ok(isLiftedCardPart(failed(error)))
+    assert.ok(isAlwaysVisiblePart(failed(error)))
+  }
+  assert.ok(!researchNotSetUp(failed('private_data_refused: Nothing was sent.')))
+  assert.ok(!researchNotSetUp(failed(said, 'mcp__other__research_search')))
+  // A page may hold the same words: only a call that failed says it.
+  assert.ok(!researchNotSetUp(part(said)))
 })

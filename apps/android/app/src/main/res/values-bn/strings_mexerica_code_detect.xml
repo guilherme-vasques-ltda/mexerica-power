@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_detect_code">বার্তায় কোড</string>
+    <string name="mexerica_detect_code_help">বার্তার ভেতরের কোড ও ডেটা খুঁজে কোড ব্লকে সাজিয়ে দেখায়।</string>
+    <string name="mexerica_code_show_all">সব দেখান</string>
+    <string name="mexerica_code_show_less">কম দেখান</string>
+    <string name="mexerica_code_code">কোড</string>
+    <string name="mexerica_code_visualize">দৃশ্যরূপ</string>
+    <string name="mexerica_code_show_more">আরও দেখান</string>
+    <string name="mexerica_code_empty">খালি</string>
+    <string name="mexerica_code_items">%1$d আইটেম</string>
+    <string name="mexerica_code_open">খোলা</string>
+    <string name="mexerica_code_closed">বন্ধ</string>
+</resources>

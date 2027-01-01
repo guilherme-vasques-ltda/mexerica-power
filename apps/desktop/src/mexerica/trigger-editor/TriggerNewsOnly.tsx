@@ -39,9 +39,13 @@ export function TriggerNewsOnlyFields({
 export function TriggerNewsRuns({
   runs,
   compact = false,
+  teamId,
+  onOpenConversation,
 }: {
   runs?: AgentTriggerNewsRun[]
   compact?: boolean
+  teamId?: string
+  onOpenConversation?: (sessionId: string) => void
 }) {
   const shown = shownNewsRuns(runs)
 
@@ -55,8 +59,24 @@ export function TriggerNewsRuns({
         {shown.map((run) => (
           <li key={run.id} className="break-words">
             <time dateTime={run.at}>{clockLabel(run.at, dateTime)}</time> ·{' '}
-            {newsRunLabel(run.result)}
-            {run.reason && (
+            {run.delivery
+              ? t('Published in {conversation}', { conversation: run.delivery.title })
+              : newsRunLabel(run.result)}
+            {run.delivery && run.result === 'failed' && ` · ${newsRunLabel(run.result)}`}
+            {run.delivery && !compact && teamId && onOpenConversation && (
+              <a
+                className="block w-fit rounded-sm text-primary underline focus-visible:ring-2 focus-visible:ring-line-focus"
+                href={`/teams/${encodeURIComponent(teamId)}/agent/${encodeURIComponent(run.delivery.sessionId)}`}
+                onClick={(event) => {
+                  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+                  event.preventDefault()
+                  if (run.delivery) onOpenConversation(run.delivery.sessionId)
+                }}
+              >
+                {t('Open conversation')}
+              </a>
+            )}
+            {run.reason && !run.delivery && (
               <span dir="auto" className="block">
                 {run.reason}
               </span>

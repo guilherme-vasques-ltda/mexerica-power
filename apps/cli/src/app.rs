@@ -1756,8 +1756,8 @@ impl App {
         let (api, team) = (self.api.clone(), self.team_id());
         self.background(false, async move {
             let (mine, shared, favorites) = tokio::join!(
-                api.conversations(&team, "mine", None),
-                api.conversations(&team, "shared", None),
+                api.all_conversations(&team, "mine"),
+                api.all_conversations(&team, "shared"),
                 api.favorites(&team)
             );
             Box::new(move |app: &mut App| {
@@ -2228,6 +2228,8 @@ fn phase_label(phase: &str) -> String {
 
 #[cfg(test)]
 mod tests {
+    use std::io::{Read, Write};
+
     use serde_json::json;
 
     use super::{App, Instant, SIGN_IN_TIMEOUT};
@@ -2355,5 +2357,41 @@ mod tests {
         app.submit().await;
         assert_eq!(app.notice, None);
         assert_eq!(super::message_text(&app.messages[0]), "/reply hello");
+    }
+
+    #[tokio::test]
+    async fn the_task_list_reads_every_page() {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}", listener.local_addr().unwrap());
+        std::thread::spawn(move || {
+            for stream in listener.incoming() {
+                let mut stream = stream.unwrap();
+                let mut request = [0; 4096];
+                let len = stream.read(&mut request).unwrap();
+                let line = String::from_utf8_lossy(&request[..len]).lines().next().unwrap_or_default().to_string();
+                let body = if !line.contains("scope=mine") {
+                    json!({})
+                } else if line.contains("cursor=page2") {
+                    json!({ "conversations": [{ "sessionId": "older" }], "hasMore": false })
+                } else {
+                    json!({ "conversations": [{ "sessionId": "newer" }], "hasMore": true, "nextCursor": "page2" })
+                }
+                .to_string();
+                let response = format!(
+                    "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+                    body.len()
+                );
+                stream.write_all(response.as_bytes()).unwrap();
+            }
+        });
+        let mut app = App::new(Api::new(url, String::new()), Prefs::default());
+        app.team = json!({ "id": "t1" });
+
+        app.fetch_sessions();
+        let apply = app.apply_rx.recv().await.unwrap();
+        apply(&mut app);
+
+        let ids: Vec<_> = app.sessions.iter().filter_map(|c| c["sessionId"].as_str()).collect();
+        assert_eq!(ids, ["newer", "older"]);
     }
 }

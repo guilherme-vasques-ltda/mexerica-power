@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_vault_passwords">รหัสผ่าน</string>
+    <string name="mexerica_vault_keys">คีย์การเข้าถึง</string>
+    <string name="mexerica_vault_documents">เอกสาร</string>
+    <string name="mexerica_vault_personal">ข้อมูลส่วนตัว</string>
+    <string name="mexerica_vault_notes">บันทึก</string>
+    <string name="mexerica_vault_passwords_hint">สำหรับเว็บไซต์ แอป หรืออุปกรณ์</string>
+    <string name="mexerica_vault_keys_hint">OpenAI, GitHub และบริการอื่น ๆ</string>
+    <string name="mexerica_vault_documents_hint">PDF หรือรูปถ่าย พร้อมวันหมดอายุ</string>
+    <string name="mexerica_vault_personal_hint">ชื่อ ที่อยู่ และโทรศัพท์</string>
+    <string name="mexerica_vault_notes_hint">ข้อความส่วนตัวใด ๆ</string>
+    <string name="mexerica_vault_all">ทั้งหมด</string>
+    <string name="mexerica_vault_add">เพิ่ม</string>
+    <string name="mexerica_vault_search">ค้นหาในห้องนิรภัย</string>
+    <string name="mexerica_vault_choose">คุณต้องการบันทึกอะไร</string>
+    <string name="mexerica_vault_app_or_device">แอปหรืออุปกรณ์</string>
+    <string name="mexerica_vault_for_agents">สำหรับเอเจนต์ของคุณ</string>
+    <string name="mexerica_vault_for_programs">สำหรับโปรแกรมและเทอร์มินัล</string>
+    <string name="mexerica_vault_used_by_programs">ใช้โดยโปรแกรม</string>
+    <string name="mexerica_vault_security">อุปกรณ์และความปลอดภัย</string>
+    <string name="mexerica_vault_security_waiting">มีบางอย่างที่นี่ต้องการคุณ</string>
+    <string name="mexerica_vault_security_hint">อุปกรณ์ที่เปิดห้องนิรภัยของคุณได้ และรหัสผ่าน</string>
+</resources>

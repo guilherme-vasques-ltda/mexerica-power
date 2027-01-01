@@ -1,15 +1,14 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-// Crash visibility for the main process. JavaScript errors go to PostHog.
+// Crash visibility for the main process. JavaScript errors only add to usage data.
 // Native crashes (a V8 out-of-memory abort, a SIGTRAP) kill the process before
 // any JavaScript telemetry can run. Crashpad's out-of-process handler writes a
 // minidump and uploads it to the backend, which keeps a small metadata record
 // of it and not the dump. Packaged builds only.
 //
-// One setting, "Send crash reports and usage data" (default off until the
-// person turns it on, saved on this computer), gates crash reports and both PostHog clients. Usage data stops at
-// once, including Crashpad uploads. Re-enabling uploads requires a restart.
-// Usage data goes to Nuphos's own analytics, so it is only sent while the
-// backend is Nuphos Cloud. Crash reports go to the backend itself.
+// One setting, "Send crash reports" (default off until the person turns it on,
+// saved on this computer), gates the uploads. Turning it off stops them at once;
+// turning it on requires a restart. They go to the backend itself. Usage data is
+// another choice, in analytics.ts: a yes to one is never a yes to the other.
 // Electron itself adds ver, _version, platform and
 // process_type; we add arch and a hashed device id for rate limiting only.
 import { execFileSync } from 'node:child_process'
@@ -17,9 +16,9 @@ import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
-import { app, BrowserWindow, crashReporter, ipcMain } from 'electron'
+import { app, crashReporter, ipcMain } from 'electron'
 
-import { captureMainException, setMainAnalyticsEnabled } from './analytics.ts'
+import { captureMainException, startUsageData } from './analytics.ts'
 import { apiUrl, isNuphosCloud } from './api-endpoint.ts'
 import { authSession } from './auth-session.ts'
 import { readDeviceIdentity } from './main/device-identity.ts'
@@ -29,14 +28,9 @@ const settingFile = () => path.join(app.getPath('userData'), 'diagnostics.json')
 let sendDiagnostics = false
 // The backend Crashpad uploads to. It is read once, at start.
 let crashpadApi: string | undefined
-const sendsUsage = () => sendDiagnostics && isNuphosCloud()
 
 export function isDiagnosticsEnabled(): boolean {
   return sendDiagnostics
-}
-
-export function isUsageDataEnabled(): boolean {
-  return sendsUsage()
 }
 
 function readSendDiagnostics(): boolean {
@@ -49,25 +43,17 @@ function readSendDiagnostics(): boolean {
 
 function applySendDiagnostics(send: boolean): void {
   sendDiagnostics = send
-  setMainAnalyticsEnabled(sendsUsage())
   // Crashpad's destination is fixed at launch. Disable uploads for the rest of
   // this process after an endpoint change or opt-out; restart restores consent.
   if (crashpadApi && (!send || apiUrl() !== crashpadApi)) crashReporter.setUploadToServer(false)
 }
 
-/** Applies the setting now, and tells the renderers whether usage data is still sent. */
-function changeSendDiagnostics(send: boolean): void {
-  applySendDiagnostics(send)
-  for (const win of BrowserWindow.getAllWindows())
-    win.webContents.send('diagnostics:changed', sendsUsage())
-}
-
-/** Saves the setting and applies it now to crash reports and both PostHog clients. */
+/** Saves the setting and applies it now. */
 export function setSendDiagnostics(value: unknown): boolean {
   if (typeof value !== 'boolean') throw new Error('Invalid diagnostics setting')
   mkdirSync(app.getPath('userData'), { recursive: true })
   writeFileSync(settingFile(), JSON.stringify({ send: value }), { mode: 0o600 })
-  changeSendDiagnostics(value)
+  applySendDiagnostics(value)
 
   return value
 }
@@ -108,15 +94,21 @@ function stopLeftoverCrashHandlers(): void {
 
 export function watchCrashes(): void {
   applySendDiagnostics(readSendDiagnostics())
-  // Synchronous so the renderer knows before its analytics starts.
+  startUsageData({
+    file: path.join(app.getPath('userData'), 'usage-data.json'),
+    version: app.getVersion(),
+    isCloud: isNuphosCloud,
+    account: () => {
+      const { api, userId } = authSession.context()
+
+      return userId === null ? null : JSON.stringify([api, userId])
+    },
+  })
   ipcMain.on('diagnostics:enabled', (event) => {
     event.returnValue = sendDiagnostics
   })
-  ipcMain.on('diagnostics:usage', (event) => {
-    event.returnValue = sendsUsage()
-  })
   authSession.subscribe((next, prev) => {
-    if (next.api !== prev.api) changeSendDiagnostics(sendDiagnostics)
+    if (next.api !== prev.api) applySendDiagnostics(sendDiagnostics)
   })
   // uncaughtExceptionMonitor (not uncaughtException) observes the crash WITHOUT
   // suppressing Node's default print-stack-and-exit behavior.

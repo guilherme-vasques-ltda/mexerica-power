@@ -391,6 +391,40 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       )
     })
 
+    test('the help of a saved request cannot be pushed into the running turn', async () => {
+      const metadata = {
+        ...(await createMessageMetadata(OWNER, 'nuphos')),
+        savedHelp: true as const,
+        unattested: true as const,
+      }
+      const pending = buildPendingUserMessage({
+        renderedText: '2. Click Sales',
+        actorUserId: OWNER,
+        source: 'app',
+        metadata,
+      })
+
+      await enqueuePendingUserMessage(OWNER, BERGA, {
+        ...pending,
+        chat: {
+          streamId: 'help-stream',
+          message: { id: pending.id, role: 'user', parts: [], metadata },
+          signedIn: true,
+          locale: 'pt-BR',
+          localTools: false,
+        },
+      })
+      const refused = await reserveForSteer(
+        { userId: OWNER, sessionId: BERGA },
+        OWNER,
+        pending.id,
+        '',
+      ).catch((error: unknown) => error)
+
+      expect(refused).toMatchObject({ status: 409, code: 'runtime_steering_unavailable' })
+      expect(await waitingIds()).toEqual([pending.id])
+    })
+
     test('a message the owner typed in the app and left waiting is still pushed in', async () => {
       const waiting = {
         id: randomUUID(),

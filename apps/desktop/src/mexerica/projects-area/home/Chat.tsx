@@ -4,6 +4,8 @@ import { WorkspacePaneContext, useWorkspacePane } from '../../../app/workspace/W
 import { AgentPanel } from '../../../components/agent/AgentPanel'
 import { useCurrentUser } from '../../../hooks/useCurrentUser'
 
+import type { AgentPromptSeed } from '../../../components/agent/panel/model'
+
 /** What the chats of a project need from the workspace. */
 export type ProjectChatHost = {
   isTeamAdmin?: boolean
@@ -18,6 +20,8 @@ export function Chat({
   host,
   onOpenConversation,
   onLeft,
+  pendingPrompt,
+  onPromptConsumed,
 }: {
   teamId: string
   sessionId: string
@@ -25,6 +29,8 @@ export function Chat({
   onOpenConversation: (sessionId: string) => void
   /** The chat could not be opened, or is gone. */
   onLeft: () => void
+  pendingPrompt?: AgentPromptSeed | null
+  onPromptConsumed?: () => void
 }) {
   const pane = useWorkspacePane()
   const user = useCurrentUser()
@@ -43,6 +49,8 @@ export function Chat({
         sessionId={sessionId}
         isTeamAdmin={host.isTeamAdmin}
         autoFocusComposer
+        pendingPrompt={pendingPrompt}
+        onPromptConsumed={onPromptConsumed}
         onSessionChange={(next) => {
           if (!next) onLeft()
           else if (next !== sessionId) onOpenConversation(next)

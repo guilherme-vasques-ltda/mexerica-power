@@ -80,6 +80,7 @@ export const TASK_ONLY_TOOLS: ReadonlySet<string> = new Set([
  * Slack, Lark), reaches a computer, a browser or another service, or acts beyond the task.
  */
 export const OUTSIDE_TOOLS: ReadonlySet<string> = new Set([
+  'confirm_destination',
   ...['plugin_destinations', 'plugin_status', 'plugin_result', 'plugin_project_overview'],
   ...['loop_schedule', 'loop_list', 'loop_report', 'loop_resolve'],
   ...['one_time_check_propose', 'read_automation_agenda'],
@@ -98,6 +99,7 @@ export const OUTSIDE_TOOLS: ReadonlySet<string> = new Set([
   ...['archive_thread', 'stop_thread', 'update_task', 'update_thread', 'set_thread_parent'],
   ...['channel_create', 'message_react', 'channel_invite', 'create_connector', 'create_box'],
   ...['update_box', 'request_user_decision', 'update_user_decision', 'withdraw_user_decision'],
+  ...['use_saved_answer'],
   ...['port_forward_start', 'port_forward_stop', 'get_kubeconfig', 'slack_list_destinations'],
   ...['slack_post', 'slack_read', 'slack_members', 'lark_list_destinations', 'lark_post'],
   ...['skyberga_show', 'skyberga_act', 'skyberga_browser', 'skyberga_ink', 'skyberga_steps'],

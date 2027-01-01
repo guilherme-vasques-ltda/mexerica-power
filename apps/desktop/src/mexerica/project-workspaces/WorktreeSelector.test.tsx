@@ -68,3 +68,68 @@ test('offers the current folder, a new branch and an unbound worktree, and disab
       ),
   )
 })
+
+test('a second request and a one-shot preparation stay visible after repository discovery', async () => {
+  const selected: WorkspaceSelection[] = []
+  const repositories = Promise.withResolvers<{ name: string; branch: string }[]>()
+  const seed = { mode: 'worktree' as const, branchSlug: 'test' }
+  const props = {
+    teamId: 'pair',
+    folder: '/source',
+    onSelect: (value: WorkspaceSelection) => selected.push(value),
+    onCommands: () => {},
+  }
+
+  await renderUi(
+    async () => {
+      const { WorktreeSelector } = await import('./WorktreeSelector.tsx')
+
+      return <WorktreeSelector {...props} selection={seed} />
+    },
+    async ({ body, render, click }) => {
+      const { WorktreeSelector } = await import('./WorktreeSelector.tsx')
+      const box = body.querySelector('[role=checkbox]')
+
+      assert.ok(box)
+      await act(async () => box.click())
+      assert.deepEqual(selected[0], { ...seed, alternative: '' })
+      const selection = { ...seed, alternative: 'Try a different layout' }
+
+      await render(<WorktreeSelector {...props} selection={selection} />)
+      await act(async () => {
+        repositories.resolve(['api', 'site'].map((name) => ({ name, branch: 'main' })))
+        await repositories.promise
+      })
+      assert.equal(body.querySelector('textarea')?.value, selection.alternative)
+      await click('Run before starting each copy')
+      const options = [...body.querySelectorAll('[role=option]')]
+
+      assert.deepEqual(
+        options.map((el) => el.textContent?.trim()),
+        ['None', 'Build'],
+      )
+      await act(async () => {
+        options[1].dispatchEvent(
+          new PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse' }),
+        )
+        options[1].dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }))
+      })
+      assert.deepEqual(selected.at(-1), { ...selection, prepare: { id: 'build', updatedAt: 9 } })
+    },
+    async (channel) => {
+      if (channel === 'project-workspaces:project')
+        return { id: 'project', projectKey: 'key', path: '/source', baseBranch: 'main' }
+      if (channel === 'project-workspaces:repositories') return repositories.promise
+      if (channel === 'project-commands:list')
+        return {
+          commands: [
+            { id: 'build', name: 'Build', updatedAt: 9 },
+            { id: 'watch', name: 'Watch', keepRunning: true },
+            { id: 'start', name: 'Start', autoStart: true },
+          ],
+        }
+
+      return []
+    },
+  )
+})

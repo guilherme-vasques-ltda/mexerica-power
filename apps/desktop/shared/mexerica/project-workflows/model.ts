@@ -1,4 +1,10 @@
-import type { ConfirmationReceipt, ConfirmationWait } from './confirmation.ts'
+import type {
+  ConfirmationReceipt,
+  ConfirmationStageFields,
+  ConfirmationWait,
+  ConfirmationWaitsOperation,
+  StartRunOperation,
+} from './confirmation.ts'
 import type { LibraryEdit } from './library.ts'
 import type {
   HandoffPreviewRequest,
@@ -71,7 +77,7 @@ export type WorkflowStage =
   | (StageBase & { kind: 'human_approval'; prompt: string; onReject?: string })
   | (StageBase & { kind: 'notify'; message: string })
   | (StageBase & { kind: 'repair_action'; action: WorkflowRepairAction })
-  | (StageBase & { kind: 'confirmation_wait'; triggerId?: string; event?: string })
+  | (StageBase & { kind: 'confirmation_wait' } & ConfirmationStageFields)
   /** A kind only a newer server knows: it is shown by its title and never sent back. */
   | (StageBase & { kind: 'unknown' })
 
@@ -199,6 +205,7 @@ export type WorkflowTemplate = {
   id: string
   title: string
   stages: WorkflowTemplateStage[]
+  follow?: true
 }
 
 export type WorkflowDraft = {
@@ -228,16 +235,8 @@ export type WorkflowsOperation =
     }
   | { kind: 'removeWorkflow'; projectId: string; workflowId: string }
   | { kind: 'stoppedAutomations'; projectId: string }
-  | {
-      kind: 'startWorkflowRun'
-      projectId: string
-      workflowId: string
-      expectedRevision?: number
-      input?: string
-      automationId?: string
-      automationRevision?: number
-      confirmationRequest?: string
-    }
+  | StartRunOperation
+  | ConfirmationWaitsOperation
   | {
       kind: 'decideWorkflowRun'
       projectId: string
@@ -260,6 +259,7 @@ const OPERATION_KINDS = new Set<string>([
   'removeWorkflow',
   'stoppedAutomations',
   'startWorkflowRun',
+  'confirmationWaits',
   'decideWorkflowRun',
   'recoverWorkflowRun',
   'previewWorkflowHandoff',

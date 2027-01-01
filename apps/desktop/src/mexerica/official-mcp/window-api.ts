@@ -2,6 +2,7 @@ import type { BotAccessChoice } from '../../../shared/mexerica/bot-access'
 import type {
   MediaResult,
   PrivateMedia,
+  OfficialMcpAccessReview,
   OfficialMcpConnection,
   OfficialMcpProvider,
   OfficialMcpReturn,
@@ -32,6 +33,12 @@ export type OfficialMcpWindowApi = {
     provider: string,
     connection: string,
     name: string | null,
+  ): Promise<OfficialMcpConnection>
+  mexericaSaveOfficialMcpAccessReview(
+    teamId: string,
+    provider: string,
+    connection: string,
+    review: OfficialMcpAccessReview,
   ): Promise<OfficialMcpConnection>
   mexericaSetOfficialMcpBot(
     teamId: string,

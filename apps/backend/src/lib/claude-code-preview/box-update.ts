@@ -21,13 +21,13 @@ import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence
 import { getAgentDevice } from '@/lib/agent/devices/store'
 import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
+import { latestPublishedCli } from '@/mexerica/cli-downloads'
 
 import { resolveLocalRuntimeEndpoint } from './local-runtime-catalog'
 import { OpenAbAcpClient } from './openab-acp-client'
 import {
   RUNTIME_RELEASES_URL,
   latestAgentCliVersions,
-  latestCliRelease,
   newerRuntimeVersion,
 } from './runtime-release'
 
@@ -60,11 +60,13 @@ export type BoxUpdateDeps = {
 }
 
 /**
- * Whether the runtime at `endpoint` reports a running turn. Anything it cannot read as one
- * (unreachable, an older runtime's answer, leftover background tools) counts as idle:
- * refusing on those would block the update that fixes them.
+ * Whether the runtime at `endpoint` reports a running turn; `unanswered` when it says nothing.
+ * An answer that names no turn (an older runtime's, leftover background tools) counts as idle.
  */
-async function endpointHasActiveTurn(endpoint: TeamRuntimeEndpoint): Promise<boolean> {
+async function endpointHasActiveTurn(
+  endpoint: TeamRuntimeEndpoint,
+  unanswered: boolean,
+): Promise<boolean> {
   let client: OpenAbAcpClient | undefined
 
   try {
@@ -81,19 +83,28 @@ async function endpointHasActiveTurn(endpoint: TeamRuntimeEndpoint): Promise<boo
       inventory.sessions.some((snapshot: { state?: string }) => snapshot.state === 'active')
     )
   } catch {
-    return false
+    return unanswered
   } finally {
     client?.close()
   }
 }
 
-/** Whether that agent is mid-turn, asked as `actorId`; an agent that cannot be reached counts as idle. */
-export async function boxAgentBusy(teamId: string, runtimeId: string, actorId: string) {
+/**
+ * Whether that agent is mid-turn, asked as `actorId`. One that does not answer counts as idle for
+ * an update, which may be what fixes it, and as busy (`unanswered`) for a pause, which could cut
+ * its work. An agent the server itself has no way to ask (not installed, turned off) is idle.
+ */
+export async function boxAgentBusy(
+  teamId: string,
+  runtimeId: string,
+  actorId: string,
+  unanswered = false,
+) {
   const endpoint = await resolveLocalRuntimeEndpoint(teamId, runtimeId, actorId, 'control').catch(
     () => null,
   )
 
-  return endpoint ? endpointHasActiveTurn(endpoint) : false
+  return endpoint ? endpointHasActiveTurn(endpoint, unanswered) : false
 }
 
 const defaultDeps: BoxUpdateDeps = {
@@ -105,7 +116,7 @@ const defaultDeps: BoxUpdateDeps = {
   },
   status: async ({ userId, deviceId }) =>
     (await runtimePresenceStore().get(userId, deviceId))?.status,
-  latestVersion: latestCliRelease,
+  latestVersion: latestPublishedCli,
   latestAgentVersions: latestAgentCliVersions,
   update: ({ userId, deviceId }, target) =>
     resumeBox(
@@ -133,6 +144,9 @@ async function box(runtimeId: string, deps: BoxUpdateDeps) {
 const probeErrorVersion = (cli?: { probeError?: string }) =>
   /\b(\d+\.\d+\.\d+)\s+is too old to run here\./u.exec(cli?.probeError ?? '')?.[1]
 
+const bundled = (status: LocalRuntimeStatus | undefined, provider: string) =>
+  status?.agents[provider as keyof LocalRuntimeStatus['agents']]?.cli?.bundled === true
+
 /** The update a Box agent's card shows; undefined for any other computer, or a Box that is away. */
 export async function boxUpdateStatus(runtimeId: string, deps = defaultDeps) {
   const found = await box(runtimeId, deps)
@@ -158,7 +172,10 @@ export async function boxUpdateStatus(runtimeId: string, deps = defaultDeps) {
           {
             provider,
             currentVersion,
-            latestVersion: latestAgents[provider],
+            // One that came with the computer's CLI is as new as that CLI.
+            latestVersion: bundled(found.status, provider)
+              ? currentVersion
+              : latestAgents[provider],
             ...(agentUpdate?.updating === provider && { updating: true }),
             ...(agentUpdate?.error?.provider === provider && { error: agentUpdate.error.message }),
           },
@@ -178,6 +195,7 @@ export async function boxUpdateStatus(runtimeId: string, deps = defaultDeps) {
         'runtime',
         ...agents
           .map(({ provider }) => provider)
+          .filter((provider) => !bundled(found.status, provider))
           .filter((provider) => (UPDATABLE_AGENTS as readonly string[]).includes(provider)),
       ],
     }),

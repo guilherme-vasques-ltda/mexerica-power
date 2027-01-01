@@ -4,8 +4,9 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
+import { config } from '@/config'
 import { agentConversations, agentMessages } from '@/lib/agent/db'
-import { closeDb, connectDb } from '@/lib/db'
+import { closeDb, connectDb, db } from '@/lib/db'
 import { teams } from '@/lib/identity/shared'
 
 import { liveReadsPort } from './reader'
@@ -92,5 +93,39 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('reading a conversation for a rea
     expect(await count(ids.other)).toBeNull()
     expect(await count(ids.elsewhere)).toBeNull()
     expect(await count(`missing-${run}`)).toBeNull()
+  })
+
+  test('hidden areas decline a scheduled read without reporting missing data', async () => {
+    const hidden = db().collection('mexerica_area_preferences_v1')
+    const flags = [
+      config.mexericaPersonalNotes,
+      config.mexericaPersonalPeople,
+      config.mexericaPersonalTasks,
+    ]
+    const previous = flags.map((flag) => flag.enabled)
+    const { jwtSecret } = config.auth
+    const { peopleDates } = config.mexericaGateReads
+    const read = () =>
+      Promise.all([
+        liveReadsPort.notesChanged(owner, since),
+        liveReadsPort.taskStatus(owner, 'no-task'),
+        liveReadsPort.peopleDate!(owner, { op: 'people_date', label: 'Birthday' }, 6, 3),
+      ])
+
+    try {
+      config.auth.jwtSecret = crypto.randomUUID()
+      config.mexericaGateReads.peopleDates = true
+      for (const flag of flags) flag.enabled = true
+      expect(await read()).toEqual([0, 'missing', false])
+      await hidden.insertOne({ _id: userId, hidden: ['notes', 'tasks', 'people'] })
+      expect(await read()).toEqual([null, null, null])
+    } finally {
+      flags.forEach((flag, i) => {
+        flag.enabled = previous[i]!
+      })
+      config.auth.jwtSecret = jwtSecret
+      config.mexericaGateReads.peopleDates = peopleDates
+      await hidden.deleteOne({ _id: userId })
+    }
   })
 })

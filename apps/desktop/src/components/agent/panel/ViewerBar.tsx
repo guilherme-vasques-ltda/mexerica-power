@@ -62,11 +62,12 @@ function FileMenu({
 }) {
   const count = items.length
   const name = items.at(index)?.fileName ?? ''
+  const shownName = items.at(index)?.shownName ?? name
 
   return (
     <Menu>
       <MenuTrigger className={clsx(TRIGGER, 'min-w-0 max-w-full')} title={t('File options')}>
-        <span className="truncate text-main">{name}</span>
+        <span className="truncate text-main">{shownName}</span>
         {count > 1 && (
           <span className="flex-shrink-0 tabular-nums text-tertiary">
             {index + 1}/{count}
@@ -87,7 +88,7 @@ function FileMenu({
                   selected={n === index}
                   onClick={() => onSelect(n)}
                 >
-                  <span className="block truncate">{item.fileName}</span>
+                  <span className="block truncate">{item.shownName ?? item.fileName}</span>
                 </MenuItem>
               )
             })}

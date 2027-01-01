@@ -15,6 +15,7 @@ import { addNote, editNote, request } from '../projects/client'
 import { NOTE_LIMITS } from '../projects/contract'
 import { refreshProjectWiki } from '../projects/decision-queries'
 import { projectNotesQuery, useCapability } from '../projects/queries'
+import { SelectionRefused } from './SelectionRefused'
 import type { Capture, NoteKind, ProjectNote } from '../projects/note-contract'
 import type { ComponentProps } from 'react'
 
@@ -147,6 +148,8 @@ function SaveSelection({
     after.length <= limit &&
     (!page || (!!title.trim() && title.trim().length <= 160))
   const available = !revoked && !!(project || company) && !preview.isError
+  // The server read the excerpt and found no Wiki whose readers may all see this conversation.
+  const isPrivate = !revoked && !preview.isError && !!original && !available
 
   async function save() {
     if (!valid || busy || !available) return
@@ -190,7 +193,7 @@ function SaveSelection({
         {preview.isPending ? (
           <p>{t('Loading…')}</p>
         ) : !available ? (
-          <p role="alert">{t('Selection unavailable. Select the original again.')}</p>
+          <SelectionRefused isPrivate={isPrivate} />
         ) : (
           <>
             <div className="flex flex-wrap gap-2">
@@ -276,7 +279,7 @@ function SaveSelection({
                 <p className="whitespace-pre-wrap break-words">{after}</p>
               </div>
             )}
-            {!live && <p role="alert">{t('Selection unavailable. Select the original again.')}</p>}
+            {!live && <SelectionRefused />}
             <div className="flex items-center justify-between">
               <span role="status">
                 {after.length} / {limit}

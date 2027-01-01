@@ -7,9 +7,12 @@ import { act } from 'react'
 
 const calls: unknown[][] = []
 let failInstructions = false
-const directory = [
-  { id: 'me', name: 'Ana', bots: [{ sessionId: 'bot-1', title: 'Pip', public: false }] },
-]
+const listed: { sessionId: string; title: string; public: boolean; teammatesMcp?: boolean } = {
+  sessionId: 'bot-1',
+  title: 'Pip',
+  public: false,
+}
+const directory = [{ id: 'me', name: 'Ana', bots: [listed] }]
 
 mock.module('../../api', () => ({
   api: {
@@ -29,6 +32,9 @@ mock.module('../../api', () => ({
     },
     agentSetBotPublic: async (...args: unknown[]) => {
       calls.push(['public', ...args])
+    },
+    agentSetTeammatesMcp: async (...args: unknown[]) => {
+      calls.push(['teammatesMcp', ...args])
     },
     agentListTriggers: async () => [],
   },
@@ -373,6 +379,26 @@ test('Memory asks again what there is after Public changes', async () => {
   await editor.tab('Instructions')
   assert.match(editor.container.textContent, /This Agent has no notebook you can open here/)
   targets.push(own)
+  await editor.unmount()
+})
+
+test('the owner lets teammates use the team MCP servers, apart from Public', async () => {
+  const label = 'Teammates can use the team’s connectors through this Agent'
+  const older = await render()
+
+  assert.ok(!older.container.textContent.includes(label))
+  await older.unmount()
+  listed.teammatesMcp = false
+  const editor = await render()
+  const box = [...editor.container.querySelectorAll('label')]
+    .find((row) => row.textContent.includes(label))
+    ?.querySelector('input[type="checkbox"]')
+
+  assert.ok(box)
+  await act(async () => (box as unknown as HTMLElement).click())
+  await editor.press('Save')
+  assert.deepEqual(calls, [['teammatesMcp', 'bot-1', 'team-1', true]])
+  delete listed.teammatesMcp
   await editor.unmount()
 })
 

@@ -63,7 +63,7 @@ export async function listPersonalReadManagement(owner: Omit<PermissionScope, 't
 
 export async function presentPersonalRoutine(
   owner: PermissionScope,
-  trigger: Pick<AgentTrigger, 'personalReads' | 'configRevision'>,
+  trigger: Pick<AgentTrigger, 'personalReads' | 'configRevision' | 'personalReadMaxDelayMinutes'>,
 ) {
   const [context, grants, history] = await Promise.all([
     personalContext(owner),
@@ -79,6 +79,7 @@ export async function presentPersonalRoutine(
   )
 
   return {
+    maxDelayMinutes: (context?.trigger ?? trigger).personalReadMaxDelayMinutes ?? null,
     protectedMode: (context?.trigger ?? trigger).personalReads === true,
     editorRevision: (context?.trigger ?? trigger).configRevision ?? 0,
     context: context && {
@@ -100,6 +101,7 @@ export async function presentPersonalRoutine(
         run.outcome === 'pending' && Date.now() - run.approvedAt.getTime() > 600_000
           ? 'failed'
           : run.outcome,
+      ...(run.outcome === 'expired' ? { outcome: 'denied' as const, skippedForDelay: true } : {}),
       hasResult: run.outcome === 'read' && run.versions.every((version) => versions.has(version)),
     })),
     limits: { rows: MAX_PERSONAL_ROWS, input: MAX_PERSONAL_INPUT, output: MAX_PERSONAL_OUTPUT },

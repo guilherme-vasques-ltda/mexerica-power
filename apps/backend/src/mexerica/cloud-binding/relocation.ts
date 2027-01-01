@@ -8,7 +8,7 @@ import { db, withTransaction } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 
 import { rebindRenewal } from '../cloud-commerce/renewal-state'
-import { eligibleMachines, renewGeneration } from '../cloud-stock/machines'
+import { eligibleMachines, healthyMachine, renewGeneration } from '../cloud-stock/machines'
 import { admit } from '../cloud-stock/operator'
 import { stockMachines, stockOrders } from '../cloud-stock/store'
 
@@ -35,6 +35,7 @@ const pending = ({ teamId, orderId, restoreId, target }: Relocation) => ({
   _id: orderId,
   teamId,
   status: 'linked' as const,
+  reclaimingAt: { $exists: false },
   'relocation.restoreId': restoreId,
   'relocation.target.machineId': target.machineId,
   'relocation.target.generation': target.generation,
@@ -55,7 +56,7 @@ export async function startRelocation(
   await withTransaction(async (session) => {
     old = undefined
     const order = await stockOrders().findOne(
-      { _id: orderId, teamId, status: 'linked' },
+      { _id: orderId, teamId, status: 'linked', reclaimingAt: { $exists: false } },
       { session },
     )
 
@@ -84,7 +85,7 @@ export async function startRelocation(
     if (sameMachine && target.generation <= order.generation) throw unavailable()
     const reserved = await stockMachines().updateOne(
       {
-        ...eligibleMachines(now),
+        ...(sameMachine ? healthyMachine(now) : eligibleMachines(now)),
         _id: target.machineId,
         generation: target.generation,
         orderId: sameMachine ? orderId : { $exists: false },
@@ -98,19 +99,29 @@ export async function startRelocation(
       const source = await stockMachines().findOne({ _id: order.machineId, orderId }, { session })
 
       if (!source) throw changed()
-      if (source.generation === order.generation)
+      if (source.generation === order.generation) {
         if (!(await renewGeneration(source._id, source.generation, now, session))) throw changed()
+      }
       await stockMachines().updateOne(
         { _id: source._id, orderId },
         { $set: { blocked: true } },
         { session },
       )
     }
-    await stockOrders().updateOne(
-      { _id: orderId, teamId, deviceId: order.deviceId },
+    const staged = await stockOrders().updateOne(
+      {
+        _id: orderId,
+        teamId,
+        deviceId: order.deviceId,
+        status: 'linked',
+        reclaimingAt: { $exists: false },
+        relocation: { $exists: false },
+      },
       { $set: { relocation: { target, restoreId, startedAt: now } } },
       { session },
     )
+
+    if (!staged.matchedCount) throw changed()
 
     old = order.machineId
   })
@@ -167,7 +178,12 @@ async function holdDestination(input: Relocation, now: Date, session: ClientSess
   const { orderId, restoreId, target } = input
   const install = { _id: target.machineId, generation: target.generation }
   const machine = await stockMachines().updateOne(
-    { ...eligibleMachines(now), ...install, orderId, restoreId },
+    {
+      ...healthyMachine(now),
+      ...install,
+      orderId,
+      restoreId,
+    },
     { $unset: { restoreId: '' } },
     { session },
   )

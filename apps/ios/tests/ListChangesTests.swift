@@ -43,6 +43,11 @@ private final class Backend: URLProtocol, @unchecked Sendable {
             if team == "silent" { status = 404 } else { type = "text/event-stream"; body = ": ready\n\n" }
         } else if url.path.hasSuffix("/agent-runtimes") {
             body = #"{"runtimes":[{"id":"codex","provider":"claude-code","label":"Codex","status":"active","kind":"local","local":{"ownerUserId":"u1","deviceId":"box","deviceLabel":"Computer 1","signedIn":true}}]}"#
+        } else if url.path.hasSuffix("/conversations/ses/agents") {
+            Self.lock.withLock { Self.reads["\(team)/open", default: []].append(.now) }
+            body = #"{"agents":[]}"#
+        } else if url.path.hasSuffix("/conversations/ses") {
+            body = #"{"kind":"channel","messageCount":0,"timelineEvents":[],"waitingAnswers":[],"faces":[],"messages":[]}"#
         } else if url.path.hasSuffix("/agent/devices") {
             body = #"{"devices":[]}"#
         } else if url.path.hasSuffix("/agent/conversations") {
@@ -95,6 +100,9 @@ enum ListChangesTests {
         let beats = Task { while !Task.isCancelled { Backend.beat(); try? await Task.sleep(for: .seconds(2)) } }
 
         let stores = ["quiet", "running", "silent"].map(open)
+        // What an open chat shows beside its posts is paced the same way.
+        let chats = ["chat", "silent"].map { ChannelSession(token: "token", teamId: $0, channelId: "ses", title: "Chat") }
+        let reading = chats.map { chat in Task { await chat.poll() } }
         try? await Task.sleep(for: .seconds(20))
         let settled = ContinuousClock.now
         try? await Task.sleep(for: .seconds(24))
@@ -105,6 +113,16 @@ enum ListChangesTests {
             let kept = gaps(team, since: settled)
             check(kept.count >= 5 && kept.allSatisfy { $0 < .seconds(5) }, "\(team) was read every \(kept)")
         }
+
+        let beside = gaps("chat/open", since: settled)
+        check(!beside.isEmpty && beside.allSatisfy { $0 >= .seconds(9) }, "A quiet chat was read every \(beside)")
+        let unpushed = gaps("silent/open", since: settled)
+        check(unpushed.count >= 4 && unpushed.allSatisfy { $0 < .seconds(6) }, "A chat without the push was read every \(unpushed)")
+        let told = ContinuousClock.now
+        Backend.push("chat")
+        try? await Task.sleep(for: .seconds(1))
+        check(Backend.reads("chat/open").contains { $0 >= told && $0 - told < .milliseconds(500) }, "A change in the open chat waited")
+        reading.forEach { $0.cancel() }
 
         // Pushed in the middle of the long wait.
         let count = Backend.reads("quiet").count

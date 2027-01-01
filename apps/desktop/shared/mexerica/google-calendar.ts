@@ -80,7 +80,13 @@ export type GoogleCalendarEventInput = {
 export type GoogleCalendarAccountChange = { label?: string | null; hiddenCalendarIds?: string[] }
 
 /** Where an event lives on Google, for editing or removing it. */
-export type GoogleCalendarEventRef = { accountId: string; calendarId: string; eventId?: string }
+export type GoogleCalendarEventRef = {
+  accountId: string
+  calendarId: string
+  eventId?: string
+  /** The version a change was made over; the server refuses it when there is a newer one. */
+  version?: string
+}
 
 /** What the browser's return finished: the account, or why it did not. */
 export type GoogleCalendarReturn =

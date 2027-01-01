@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 
 import { NOW, queryClient } from '../../lib/query/client'
 
+import { capabilityPollMs } from '../capability-pace'
 import { newOpId } from './saver'
 
 import type {
@@ -143,7 +144,7 @@ export const notesCapabilityQuery = (scope: NotesScope) => ({
   enabled: Boolean(scope.server && scope.teamId && scope.userId),
   staleTime: 0,
   gcTime: 0,
-  refetchInterval: 30_000,
+  refetchInterval: capabilityPollMs,
   retry: false,
 })
 

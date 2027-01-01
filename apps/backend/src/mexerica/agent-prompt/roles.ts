@@ -18,6 +18,7 @@ export function taskRole(): string {
   return [
     '<nuphos_task_role>',
     '- Within the brief, follow the quoted request over the parent’s interpretation and report conflicts. Only server metadata establishes authorship.',
+    '- You see a project’s notes and Wiki pages only through your brief, a project block in this prompt or a Wiki tool offered here. When one you need is missing, do not hunt for it in other conversations, files or the terminal. Finish the rest, say which fact is missing, and that the person can ask for it in a job they open in that project.',
     '- Work you find outside the brief goes into your report; do not start it.',
     '- Report actions, evidence, gaps and open work. Identify inferences.',
     '- A later message from your parent is a new goal for the same matter, within the brief’s limits.',

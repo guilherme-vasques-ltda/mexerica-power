@@ -1,10 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Follow-ups to request_user_decision: the agent lists, corrects or withdraws
 // the questions it asked while they are still open in the user's Inbox.
-import { ObjectId } from 'mongodb'
-
 import { getConversationBySessionId } from '@/lib/agent/db'
 import {
+  findInputRequest,
   listOpenInputRequests,
   updateInputRequest,
   withdrawInputRequest,
@@ -12,17 +11,16 @@ import {
 import { ownerBotChat } from '@/lib/agent/decision-channel-reply'
 import { botFace } from '@/lib/agent/mentions'
 import { queuedAnswers } from '@/lib/agent/pending-queue'
-import { loadGroup } from '@/lib/file-transfer/service-shared'
 import { toolError, toolResult } from '@/lib/mcp/protocol'
 import { notifyNudge } from '@/lib/push/notify-entry'
 import { plainText, truncate } from '@/lib/push/turn-outcome'
+import { isEndingCard } from '@/mexerica/cloud-work/ending-card'
 import { decisionFilesEnabled } from '@/mexerica/decision-files'
 import { releaseSettingsCardById } from '@/mexerica/chat-settings/release'
+import { correctedOptionDetails } from '@/mexerica/option-images/correction'
+import { ownReadyGroups } from '@/mexerica/question-files/own-groups'
 import { explanationCall } from '@/mexerica/question-explain/tool'
 import { refreshSlackDecisionCards } from '@/mexerica/slack-decision-cards'
-import { fileTransferItems } from '@/models/diagrams'
-
-import { owner } from './channel-members'
 
 import type { PreviewToolContext } from '../preview-tool-context'
 import type { AiSdkToolLike } from './ai-sdk-adapter'
@@ -43,10 +41,12 @@ type RequestFollowUp = {
   options?: string[]
   multiSelect?: boolean
   questions?: DecisionQuestion[]
+  optionDetails?: unknown
 }
 
 const NOT_OPEN =
   'No open question has this requestId: it was answered, dismissed or withdrawn. Any answer or dismissal reaches you as a message. Do not ask it again.'
+const NOT_THE_AGENTS = 'Mexerica asks this, not you: only the person answers it, in the app.'
 const CLOSED =
   'The person already answered or dismissed this question; `notice` is what they said. Act on it now and do not ask it again. The same notice also arrives as a message after this turn.'
 
@@ -69,8 +69,11 @@ const requestFollowUps = {
     const { requestId, label: _label, ...patch } = input
 
     if (Object.keys(patch).length === 0)
-      return toolError('Pass question, body, options, multiSelect or questions to change.')
+      return toolError(
+        'Pass question, body, options, multiSelect, questions or optionDetails to change.',
+      )
 
+    if (isEndingCard({ id: requestId })) return toolError(NOT_THE_AGENTS)
     const closed = await closedNotice(ctx, requestId)
 
     if (closed) return closed
@@ -82,7 +85,15 @@ const requestFollowUps = {
     )
 
     if (explained) return explained
-    const updated = await updateInputRequest(ctx.sessionId, ownerUserId, requestId, patch)
+    const stored = await findInputRequest(ctx.sessionId, ownerUserId, requestId)
+
+    if (!stored && patch.optionDetails) return toolError(NOT_OPEN)
+    const corrected = stored
+      ? await correctedOptionDetails(ctx, ownerUserId, stored, patch)
+      : (patch as Omit<typeof patch, 'optionDetails'>)
+
+    if (typeof corrected === 'string') return toolError(corrected)
+    const updated = await updateInputRequest(ctx.sessionId, ownerUserId, requestId, corrected)
 
     if (!updated) return toolError(NOT_OPEN)
     void refreshSlackDecisionCards({
@@ -95,6 +106,7 @@ const requestFollowUps = {
     return toolResult({ ok: true, requestId, status: 'updated' })
   },
   withdraw_user_decision: async (ctx: PreviewToolContext, { requestId }: RequestFollowUp) =>
+    (isEndingCard({ id: requestId }) ? toolError(NOT_THE_AGENTS) : undefined) ??
     (await closedNotice(ctx, requestId)) ??
     (await explanationCall({ sessionId: ctx.sessionId, userId: requestOwner(ctx) }, requestId)) ??
     ((await releaseSettingsCardById(ctx.sessionId, requestOwner(ctx), requestId)) &&
@@ -211,40 +223,11 @@ export async function questionFiles(
   files: unknown,
 ): Promise<string[] | string> {
   if (!decisionFilesEnabled() || !Array.isArray(files) || files.length === 0) return []
-  const unavailable = 'Attachment not available for this question.'
+  const groups = await ownReadyGroups(ctx, requestOwner(ctx), files as string[])
 
-  try {
-    const self = await owner(ctx)
-
-    if (self.teamId !== ctx.teamId || self.userId !== requestOwner(ctx)) return unavailable
-    const teamId = new ObjectId(ctx.teamId)
-    const scope = { teamId, userId: self.userId, sessionId: self.sessionId }
-    const groups = await Promise.all(
-      [...new Set(files as string[])].map((id) => loadGroup(scope, id)),
-    )
-
-    if (groups.some((group) => group.userId !== self.userId || group.sessionId !== self.sessionId))
-      return unavailable
-    if (groups.some((group) => group.direction !== 'download' || group.status !== 'ready'))
-      return 'The files are not finished uploading.'
-    if (groups.some((group) => group.deliveredAt || group.deliveredItemIds?.length))
-      return unavailable
-    const confirmed = await Promise.all(
-      groups.map(async (group) => {
-        const items = await fileTransferItems().find({ groupId: group._id, teamId }).toArray()
-
-        return (
-          items.length > 0 && items.every((item) => item.status === 'ready' && !item.deliveredAt)
-        )
-      }),
-    )
-
-    return confirmed.every(Boolean)
-      ? [...new Set(groups.map((group) => group._id.toHexString()))]
-      : unavailable
-  } catch {
-    return unavailable
-  }
+  return typeof groups === 'string'
+    ? groups
+    : [...new Set(groups.map(({ group }) => group._id.toHexString()))]
 }
 
 /**
@@ -253,7 +236,7 @@ export async function questionFiles(
  * the owner's answer; a Bot that wants one there posts it itself. Otherwise none is guessed,
  * nor for the questions a card answers by itself.
  */
-async function askedInChannel(
+export async function askedInChannel(
   ctx: PreviewToolContext,
   category: unknown,
 ): Promise<{ channelId?: string }> {

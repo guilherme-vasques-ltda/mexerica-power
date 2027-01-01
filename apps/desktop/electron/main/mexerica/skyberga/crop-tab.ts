@@ -1,6 +1,6 @@
 // A crop that is already in sight stays good when only the title of its window changes, as a page
 // that counts messages does. The helper numbers the tab it sees, and only for the browsers where
-// that was proven; without a number, the title counts as before. Nothing else may use this: taking
+// that was proven; without a number, the title counts as before. A crop's rule stays here: taking
 // the picture, clicks, keys and pins compare the whole window.
 import { ordinaryOrigin } from './browser-page.ts'
 

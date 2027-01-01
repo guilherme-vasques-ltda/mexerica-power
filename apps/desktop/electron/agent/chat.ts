@@ -1,9 +1,12 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable max-lines -- the origin's file plus the Mexerica hooks */
+import { turnedAway } from '../../shared/mexerica/page-access.ts'
 import { followsExistingChat } from '../agent-stream-retry.ts'
+import { readDeviceIdentity } from '../main/device-identity.ts'
 import { t } from '../main/i18n.ts'
 import { rememberConversationFolder } from '../mexerica/checkpoints/electron.ts'
 import { attachmentScope } from '../mexerica/draft-scope'
+import { agentHere, engineHold } from '../mexerica/engine-hold.ts'
 import { keepUnsentMessage } from '../mexerica/keep-unsent.ts'
 import { beginWorkspaceTurn } from '../project-workspaces/turns.ts'
 
@@ -123,6 +126,7 @@ export async function startChat(
   }
 
   let releaseWorkspace: (() => void) | undefined
+  let releaseEngine: (() => void) | undefined
 
   try {
     const account = await agentAccount().catch(() => null)
@@ -164,6 +168,22 @@ export async function startChat(
       return
     }
     ctx.keepRefused = (why) => keepUnsentMessage(account, args, teamId, why)
+    if (!explicitResume) {
+      const agent = agentHere(args.runtimeId, readDeviceIdentity().deviceId)
+
+      // Its program is being updated: this device keeps the message and sends it at the end.
+      if (engineHold.updating(agent) && (await ctx.keepRefused('busy'))) {
+        emit({ type: 'kept' })
+
+        return
+      }
+      releaseEngine = await engineHold.send(agent, ac.signal)
+      if (ac.signal.aborted) {
+        emit({ type: 'aborted' })
+
+        return
+      }
+    }
     let attempted = false
     let answered = false
 
@@ -230,11 +250,14 @@ export async function startChat(
         }
         state.reconnectAttempts += 1
         // Mexerica (MEP-725): no answer at all, so this device keeps the message and sends it
-        // again by itself, with the same id, until the server says it has it.
+        // again by itself, with the same id, until the server says it has it. A web page turned
+        // away at its own address keeps it at once: trying again there changes nothing.
+        const away = turnedAway(e) && !firstFrameSeen
+        const refused = away && !answered && state.reconnectAttempts === 1
+
         if (
-          !answered &&
-          state.reconnectAttempts >= UNANSWERED_ATTEMPTS &&
-          (await keepUnsentMessage(account, args, teamId))
+          (away || (!answered && state.reconnectAttempts >= UNANSWERED_ATTEMPTS)) &&
+          (await keepUnsentMessage(account, args, teamId, refused ? 'turned-away' : 'unanswered'))
         ) {
           emit({ type: 'kept' })
 
@@ -298,6 +321,7 @@ export async function startChat(
     }
   } finally {
     releaseWorkspace?.()
+    releaseEngine?.()
     if (connectStallTimer) clearTimeout(connectStallTimer)
     if (activeStreams.get(streamId) === ac) {
       emit({ type: 'end' })

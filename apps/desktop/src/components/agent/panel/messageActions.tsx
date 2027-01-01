@@ -2,12 +2,13 @@
 
 import clsx from 'clsx'
 import { Check, Copy, Pencil, ThumbsDown, ThumbsUp } from 'lucide-react'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useContext, useEffect, useRef, useState } from 'react'
 
 import { t } from '../../../i18n'
 import { comboText, isMac } from '../../../lib/platform'
 import { ReviewDraft } from '../../../mexerica/chat/ReviewDraft'
 import { EngineFeature } from '../../../mexerica/engine/EngineFeature'
+import { ACTIONS_ON_HOVER, BergaScreenContext } from '../../../mexerica/berga/screen/context'
 import { MarkUnreadButton } from '../../../mexerica/mark-unread/MarkUnreadButton'
 import { SaveDecision } from '../../../mexerica/project-memory/SaveDecision'
 import { RewindButton } from '../../../mexerica/chat/rewind/RewindButton'
@@ -124,6 +125,7 @@ export function AssistantMessageActions({
   onSelectRating?: (rating: MessageRating | null) => void
 }) {
   useClockPresentation()
+  const newScreen = useContext(BergaScreenContext)
   const ratingButton = (rating: MessageRating) => {
     const selected = feedback === rating
     const Icon = rating === 'up' ? ThumbsUp : ThumbsDown
@@ -152,8 +154,10 @@ export function AssistantMessageActions({
       data-quote-ignore=""
       className={clsx(
         'flex items-center gap-0.5 pt-0.5 transition-opacity',
-        !alwaysVisible &&
-          'opacity-0 group-hover/message:opacity-100 group-focus-within/message:opacity-100',
+        newScreen
+          ? ACTIONS_ON_HOVER
+          : !alwaysVisible &&
+              'opacity-0 group-hover/message:opacity-100 group-focus-within/message:opacity-100',
       )}
     >
       <CopyMessageButton text={text} label={t('Copy response')} shortcut={alwaysVisible} />
@@ -183,6 +187,7 @@ export function AssistantMessageActions({
             'pl-1.5 text-[11px] text-tertiary tabular-nums',
             alwaysVisible &&
               'opacity-0 group-hover/message:opacity-100 group-focus-within/message:opacity-100 transition-opacity',
+            newScreen && '[@media(hover:none)]:opacity-100',
           )}
         >
           {formatMessageTimestamp(createdAt)}

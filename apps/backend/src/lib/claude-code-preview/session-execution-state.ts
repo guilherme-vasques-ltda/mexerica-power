@@ -9,11 +9,13 @@ import { AppError } from '@/lib/errors'
 import { isMissingTool } from '@/mexerica/computer-wait/agent-reachability'
 import { deliverFencedSteer } from '@/mexerica/connector-provenance-steer'
 import { ownSteer } from '@/mexerica/own-request/own-request'
+import { heldOnPi } from '@/mexerica/engine/pi-switch'
 import { sharedSessionState } from '@/mexerica/shared-control/session-state'
+import { joinAgentWriting } from '@/mexerica/chrome-extension/agent-wrote'
+import { beforeVaultSteer } from '@/mexerica/vault-openings/turn'
 import { withZipContents } from '@/mexerica/zip/attached-zips'
 
 import { resolveConversationChatRuntime } from './conversation-chat-route'
-import { abandonPendingPreviewWaits } from './decision-waiter'
 import { OpenAbAcpClient } from './openab-acp-client'
 import { OpenAbRpcError } from './openab-acp-errors'
 import { materializeRuntimeAttachments, runtimeAttachments } from './runtime-attachments'
@@ -22,6 +24,7 @@ import { rememberRuntimeState } from './runtime-state-store'
 import { withSessionDesktops } from './session-desktops'
 import { steerNotInjected, steerRejected, steerRefusal } from './steer-refusal'
 import { steeringText } from './steering-receipt'
+import { cancelRuntimeTurn } from './turn-cancel'
 
 import type { RuntimeAttachment } from './runtime-attachments'
 import type { SessionExecutionState } from './runtime-execution-snapshot'
@@ -66,7 +69,9 @@ export async function conversationExecutionState(
       : ({ state: code === -32601 ? 'unsupported' : 'disconnected' } as const)
   })
 
-  return withSessionDesktops(state, conversation)
+  const shown = await withSessionDesktops(state, conversation)
+
+  return (await heldOnPi(conversation)) ? { ...shown, modelOff: true } : shown
 }
 
 /**
@@ -152,27 +157,7 @@ export async function cancelConversationRuntime(conversation: AgentConversation)
 
   if (!endpoint || !sameRuntimeUrl(endpoint.url, attachment.runtimeUrl))
     throw new Error('Conversation runtime changed')
-  const client = await OpenAbAcpClient.connect({
-    ...endpoint,
-    connectTimeoutMs: 3_000,
-    callTimeoutMs: 3_000,
-  })
-
-  try {
-    await client.initialize()
-    client.cancel(attachment.openabSessionId, true)
-    // Round-trip after the notification confirms delivery, not completion.
-    await client.getSessionExecutionState(attachment.openabSessionId)
-  } finally {
-    client.close()
-  }
-  // A cancelled turn has no one left to answer its cards, so nothing may stay
-  // parked on them.
-  await abandonPendingPreviewWaits({
-    userId: conversation.userId,
-    sessionId: conversation.sessionId,
-    reason: 'turn_cancelled',
-  }).catch(() => undefined)
+  await cancelRuntimeTurn(endpoint, conversation, attachment.openabSessionId)
 }
 
 /**
@@ -246,6 +231,8 @@ export async function steerConversationRuntime(
     cliToken?: CliTokenPrincipal
     metadata?: MessageMetadata
     keepDirectOwnerProvenance?: boolean
+    /** Mexerica: a waiting message that an Agent wrote, whoever sends it in. */
+    agentWritten?: boolean
     expectedTurnKey?: string
   },
   messageId: string,
@@ -276,9 +263,16 @@ export async function steerConversationRuntime(
     steer.text,
     files.map((file) => file.name),
   )
-  const metadata =
-    steer.metadata ??
-    (await createMessageMetadata(steer.userId, 'nuphos', steer.deviceId, steer.cliToken))
+  const metadata = {
+    ...(steer.metadata ??
+      (await createMessageMetadata(steer.userId, 'nuphos', steer.deviceId, steer.cliToken))),
+    ...(steer.agentWritten ? { agentWritten: true as const } : {}),
+  }
+
+  const turnKey = steer.expectedTurnKey ?? conversation.claudeCodePreviewContext?.activeTurnKey
+
+  await joinAgentWriting(conversation.sessionId, turnKey, metadata)
+  await beforeVaultSteer(conversation, metadata)
   const client = await OpenAbAcpClient.connect({
     ...endpoint,
     connectTimeoutMs: 3_000,
@@ -293,8 +287,7 @@ export async function steerConversationRuntime(
     await client.initialize()
     await deliverFencedSteer({
       sessionId,
-      expectedTurnKey:
-        steer.expectedTurnKey ?? conversation.claudeCodePreviewContext?.activeTurnKey,
+      expectedTurnKey: turnKey,
       messageId,
       keepDirectOwnerProvenance: steer.keepDirectOwnerProvenance,
       send: (id) =>

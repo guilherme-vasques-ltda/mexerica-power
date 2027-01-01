@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android
 
 import ai.nuphos.android.data.Http
@@ -12,11 +13,18 @@ import ai.nuphos.android.ui.LocalAgentStore
 import ai.nuphos.android.ui.LocalAuthSession
 import ai.nuphos.android.ui.inbox.InboxNoTeam
 import ai.nuphos.android.ui.inbox.InboxPage
+import ai.nuphos.android.ui.theme.BodyDark
+import ai.nuphos.android.ui.theme.BodyLight
+import ai.nuphos.android.ui.theme.CanvasDark
+import ai.nuphos.android.ui.theme.CanvasLight
+import ai.nuphos.android.ui.theme.MutedDark
+import ai.nuphos.android.ui.theme.MutedLight
 import ai.nuphos.android.ui.theme.NuphosTheme
+import ai.nuphos.android.ui.theme.SurfaceDark
+import ai.nuphos.android.ui.theme.SurfaceLight
 import android.graphics.Bitmap
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.semantics.SemanticsActions
@@ -68,8 +76,9 @@ class InboxListParityFixtureDeviceTest {
         override suspend fun pending() = asked
     }
 
+    /** More options than the list answers in one tap, so every row is only its question. */
     private fun question(id: String, text: String, at: String) =
-        InputRequest(id, "preference", text, listOf("Yes", "No"), at)
+        InputRequest(id, "preference", text, listOf("Yes", "No", "Later", "Ask again"), at)
 
     /** A Bot that asked twice through two Tasks, and a Task of its own that asked once, last: its group leads. */
     private val asked = listOf(
@@ -107,10 +116,10 @@ class InboxListParityFixtureDeviceTest {
     }
     private fun all(tag: String) = compose.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().map { it.boundsInRoot }
     /** iOS `Theme.surface`, `Theme.canvas` as Android draws it, `Theme.heading`, `Theme.body` and `Theme.muted`. */
-    private val surface get() = if (dark) Color(0xFF1A1917) else Color(0xFFFCFBF9)
-    private val canvas get() = if (dark) Color(0xFF141312) else Color(0xFFF5F4F2)
-    private val body get() = if (dark) Color(0xFFB8B4AD) else Color(0xFF5C5852)
-    private val muted get() = if (dark) Color(0xFFA09C95) else Color(0xFF69645D)
+    private val surface get() = if (dark) SurfaceDark else SurfaceLight
+    private val canvas get() = if (dark) CanvasDark else CanvasLight
+    private val body get() = if (dark) BodyDark else BodyLight
+    private val muted get() = if (dark) MutedDark else MutedLight
 
     @Test fun eachSourceIsOneCardOfOneLineRows() {
         show(asked)
@@ -120,8 +129,10 @@ class InboxListParityFixtureDeviceTest {
         assertEquals("Two groups", 2, headers.size)
         assertEquals("Three questions", 3, rows.size)
 
-        // 16 under the bar, 16 from each side; the header's face 4 further in.
-        assertEquals("16 above the first header", px(16.dp), headers[0].top - page.top, 1f)
+        // How many wait 16 under the bar, the first header 12 under it, 16 from each side; the header's face 4 further in.
+        val summary = compose.onNodeWithTag("inbox-summary").bounds()
+        assertEquals("16 above the summary", px(16.dp), summary.top - page.top, 1f)
+        assertEquals("12 above the first header", px(12.dp), headers[0].top - summary.bottom, 1f)
         for (row in rows) {
             assertEquals("16 from the leading edge", px(16.dp), row.left - page.left, 1f)
             assertEquals("16 from the trailing edge", px(16.dp), page.right - row.right, 1f)

@@ -435,6 +435,45 @@ test('maps invalid_session and unexpected create errors to toasts and keeps the 
   }
 })
 
+test.each([true, false])(
+  'the instruction field follows what the server announces (%s)',
+  async (follow) => {
+    const announced = templates.templates[1] as { follow?: true }
+
+    if (follow) announced.follow = true
+    const view = await mount()
+
+    try {
+      const template = () => view.container.querySelector('select[aria-label="Modelo"]')
+      const input = (label: string) =>
+        [...view.container.querySelectorAll('label')]
+          .find((field) => field.textContent?.trim() === label)
+          ?.querySelector('input') ?? null
+
+      await settle(
+        () => Boolean(template()?.querySelector('[value="confirmation-wait"]')),
+        'template',
+      )
+      await setValue(template(), 'confirmation-wait')
+      const field = input('O que você precisa fazer (opcional)')
+
+      assert.equal(Boolean(field), follow)
+      await setValue(view.container.querySelector('select[aria-label="Conversa com Agente"]'), 's1')
+      await setValue(input('Referência do webhook assinado'), 'abcdefabcdefabcdefabcdef', 'input')
+      await setValue(input('Evento'), 'request.confirmed', 'input')
+      if (field) await setValue(field, '  Assine o pedido  ', 'input')
+      await click(button(view.container, 'Criar fluxo de trabalho'))
+      const operation = ops.find((record) => record.kind === 'createWorkflow')
+      const stage = operation?.draft.stages[0] as { instruction?: string }
+
+      assert.equal(stage.instruction, follow ? 'Assine o pedido' : undefined)
+    } finally {
+      delete announced.follow
+      await view.close()
+    }
+  },
+)
+
 test('the confirmation template requires a source and event, with a bounded default deadline', async () => {
   const view = await mount()
 

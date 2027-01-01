@@ -26,6 +26,7 @@ export type ConfirmCrop = (
     selectionId: string
     signal: AbortSignal
     expiresAt: number
+    cropOnly?: true
   },
 ) => void | Promise<void>
 export type CapturePointing = (

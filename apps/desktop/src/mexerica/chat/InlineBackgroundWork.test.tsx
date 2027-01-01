@@ -131,6 +131,7 @@ test('expands inline, lists active and recent done sub-tasks, avoids NaN, and op
       title: 'Check build',
       createdAt: 'invalid-date',
       lastActiveAt: new Date(NOW - 60_000).toISOString(),
+      taskReport: { status: 'done', at: new Date(NOW - 60_000).toISOString() },
     }),
   ]
   mockRuntimeStates = new Map([
@@ -201,6 +202,36 @@ test('expands inline, lists active and recent done sub-tasks, avoids NaN, and op
   // Live region stays outside the trigger button.
   assert.equal(trigger.querySelector('[role="status"]'), null)
   assert.ok(host.querySelector('[role="status"]'))
+})
+
+test('a sub-task at rest with no record reads Unconfirmed, not Done', async () => {
+  mockSessions = [
+    makeConversation({ sessionId: 'sub-run', title: 'Audit logs' }),
+    makeConversation({ sessionId: 'sub-rest', title: 'Check build' }),
+  ]
+  mockRuntimeStates = new Map([
+    ['sub-run', makeRuntime({ state: 'active', phase: 'executing' })],
+    ['sub-rest', makeRuntime({ state: 'idle', phase: 'idle' })],
+  ])
+  const host = await renderNode(
+    <InlineBackgroundWork
+      tab={makeTab()}
+      teamId="team-1"
+      statusLabel="Thinking…"
+      sendingFeedback={false}
+      now={NOW}
+    />,
+  )
+  const trigger = host.querySelector('button[aria-expanded]') as HTMLButtonElement
+
+  assert.equal(trigger.textContent?.includes('done'), false)
+  await act(async () => {
+    trigger.click()
+  })
+  const row = host.querySelector('[data-bg-item="subtask:sub-rest"]')
+
+  assert.ok(row?.textContent?.includes('Unconfirmed'))
+  assert.equal(row?.textContent?.includes('Done'), false)
 })
 
 test('lazy-loads long command output truncated with toggle to show full output', async () => {

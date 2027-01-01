@@ -129,7 +129,7 @@ struct ChannelView: View {
         let status = bot.map(store.jobState)
         let presence = channel.agents.first(where: { $0.sessionId == id })?.presence ?? bot?.presence
         if presence?.state == "offline", let presence { return (presence.tag.word, Theme.attention) }
-        if status == .waiting || !channel.questions.list.isEmpty {
+        if status == .waiting || !channel.questions.list.isEmpty || !channel.approvals.list.isEmpty {
             return (String(localized: "Waiting for you"), Theme.attention)
         }
         if answeringHere { return (String(localized: "Answering…"), Theme.link) }
@@ -293,7 +293,7 @@ struct ChannelView: View {
     private var rows: [ChatRow] {
         ChannelPost.items(posts: channel.posts, events: channel.events, typing: typing,
                           questions: channel.questions.list, cards: cards, fallback: fallbackBot,
-                          replyFailures: channel.showsReplyFailures)
+                          replyFailures: channel.showsReplyFailures, approvals: botSession == nil ? [] : channel.approvals.list)
             .map { ChatRow.channel(id: $0.id, item: $0.item) }
     }
 
@@ -643,6 +643,7 @@ struct ChannelView: View {
     private var composer: some View {
         let scope = draftScope
         return VStack(spacing: 6) {
+            KeptChatNote(shown: channel.showsOnlyWords)
             TurnPauseSlot(pauses: channel.turnPauses, namesBot: channel.botId == nil)
             if pausedBox == nil, channel.wakingPostId == nil, !channel.wakeFailed,
                channel.botId == nil || !owns(channel.botId) || store.agentDevicesLoaded || store.agentDevicesError,
@@ -875,6 +876,12 @@ struct ChannelView: View {
                 TypingRow(agents: agents, teamId: channel.teamId, fallback: fallback)
             case .card(let card):
                 ToolCardView(card: card, page: BotPage(card.id, in: botSession?.messages ?? [], teamId: channel.teamId), onPage: { openPage = $0 }) { openCard = card }
+            case .approval(let approval):
+                if let botSession {
+                    ChatApprovalCard(approval: approval, session: botSession, approvals: channel.approvals) {
+                        if canOpenTask { open(botSession.sessionId, title: channel.title) }
+                    }
+                }
             case .question(let question):
                 BotQuestionCard(
                     question: question,
@@ -1166,7 +1173,7 @@ private struct ChannelPostRow: View {
         VStack(alignment: .leading, spacing: 6) {
             if let reply = post.replyTo { quote(reply) }
             if !post.text.isEmpty {
-                AssistantMarkdown(text: SessionMention.named(post.text) { store.title(ofSession: $0) }, theme: AssistantMarkdown.bubbleTheme, keepsLineBreaks: true, selectionRequest: selectionRequest, onLink: onLink, resolveTransfer: channel.transferGroup, chips: chips)
+                AssistantMarkdown(text: SessionMention.named(post.text) { store.title(ofSession: $0) }, theme: AssistantMarkdown.bubbleTheme, keepsLineBreaks: true, selectionRequest: selectionRequest, onLink: onLink, resolveTransfer: channel.transferGroup, chips: chips, detectsCode: true)
             }
         }
             .padding(.horizontal, 14)

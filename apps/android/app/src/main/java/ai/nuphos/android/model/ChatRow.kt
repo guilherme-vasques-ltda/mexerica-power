@@ -55,7 +55,9 @@ sealed class ChatRow {
     /** `continues`: the reply was cut, and `prompt` goes on from there instead of asking again (MEP-1781). */
     data class FailedTurn(val rowId: String, val prompt: String, val continues: Boolean = false)
     data class Interruption(val id: String, val reason: String, val message: String, val createdAt: String,
-        val cut: Boolean = false, val continueWith: String? = null)
+        val cut: Boolean = false, val continueWith: String? = null,
+        /** Mexerica: a usage limit cut the reply, and its request already waits in the queue. */
+        val goesOnAlone: Boolean = false)
 
     companion object {
         fun interruption(part: ChatPart): Interruption? {
@@ -65,7 +67,8 @@ sealed class ChatRow {
             val message = raw["message"]?.stringValue ?: return null
             val reason = raw["reason"]?.stringValue?.takeIf { it in setOf("cancelled", "timeout", "error") } ?: "error"
             return Interruption(id, reason, message, raw["createdAt"]?.stringValue.orEmpty(),
-                raw["code"]?.stringValue == "reply_cut", raw["continueWith"]?.stringValue)
+                raw["code"]?.stringValue == "reply_cut", raw["continueWith"]?.stringValue,
+                raw["code"]?.stringValue in setOf("limit_waits", "limit_moved"))
         }
 
         fun failureReport(rowId: String, messages: List<ChatMessage>): String? {
@@ -88,7 +91,7 @@ sealed class ChatRow {
             if (failure.cut) return failure.continueWith?.let { FailedTurn("interrupted.${reply.id}.${failure.id}", it, continues = true) }
             if (asked.role != ChatMessage.Role.User ||
                 asked.metadata?.get("source")?.stringValue in setOf("agent.thread", "agent.resource")) return null
-            if (failure.reason == "cancelled") return null
+            if (failure.reason == "cancelled" || failure.goesOnAlone) return null
             val sender = asked.metadata?.get("sender")?.get("id")?.stringValue
             if (sender != null) { if (sender != userId) return null } else if (foreignChat) return null
             if (asked.parts.any { it !is ChatPart.Text }) return null
@@ -183,7 +186,8 @@ sealed class ChatRow {
                         }
                         val display = TransferUpload.display(message.parts)
                         val text = display.text
-                        val pictures = display.inlineImages(message.parts)
+                        val pictures = message.parts.filterIsInstance<ChatPart.File>().filter { it.mediaType.startsWith("image/") }
+                        val uploads = display.uploadsBeside(pictures)
                         val images = pictures.map { it.url }
                         val answered = if (sender?.id == AnsweredQuestion.SENDER && sender.isEvent) AnsweredQuestion.all(message, text, messages) else null
                         if (answered != null) {
@@ -192,8 +196,8 @@ sealed class ChatRow {
                             rows += answered.mapIndexed { at, question ->
                                 Answered("answered.${message.id}.$at", if (at == answered.lastIndex) question.copy(waiting = note) else question)
                             }
-                        } else if (text.isNotEmpty() || images.isNotEmpty() || display.uploads.isNotEmpty()) {
-                            val user = User("user.${message.id}", message.id, text, images, display.uploads, sender, reactable && sender?.isEvent != true, pictures.map { it.filename })
+                        } else if (text.isNotEmpty() || images.isNotEmpty() || uploads.isNotEmpty()) {
+                            val user = User("user.${message.id}", message.id, text, images, uploads, sender, reactable && sender?.isEvent != true, pictures.map { it.filename })
                             rows += if (sender?.isEvent == true) Event("event.${message.id}", user) else user
                             if (sender?.isEvent != true) reactionRow(message, mine = true)
                         }

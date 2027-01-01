@@ -64,6 +64,16 @@ function drawChip(el: HTMLElement, file: AnswerFile, number: number) {
   name.textContent = label
 }
 
+function putCaretAfter(node: Node) {
+  const selection = window.getSelection()
+  const range = document.createRange()
+
+  range.setStartAfter(node)
+  range.collapse(true)
+  selection?.removeAllRanges()
+  selection?.addRange(range)
+}
+
 function reservePosition(editor: HTMLElement, marker: HTMLElement) {
   const selection = window.getSelection()
   const range =
@@ -75,10 +85,18 @@ function reservePosition(editor: HTMLElement, marker: HTMLElement) {
   // Do not lose selected words if reading the clipboard attachment fails.
   range.collapse(false)
   range.insertNode(marker)
-  range.setStartAfter(marker)
-  range.collapse(true)
-  selection?.removeAllRanges()
-  selection?.addRange(range)
+  putCaretAfter(marker)
+}
+
+/** Whether the caret still waits where pasting left it, right after `marker`. */
+function caretWaits(editor: HTMLElement, marker: HTMLElement) {
+  const selection = window.getSelection()
+
+  if (document.activeElement !== editor || !selection?.rangeCount || !selection.isCollapsed)
+    return false
+  const { startContainer, startOffset } = selection.getRangeAt(0)
+
+  return startContainer.childNodes[startOffset - 1] === marker
 }
 
 function copySelection(event: ClipboardEvent<HTMLElement>, cut = false) {
@@ -107,10 +125,7 @@ function pasteWords(editor: HTMLElement, text: string) {
 
   range.deleteContents()
   range.insertNode(words)
-  range.setStartAfter(words)
-  range.collapse(true)
-  selection.removeAllRanges()
-  selection.addRange(range)
+  putCaretAfter(words)
 }
 
 export function AnswerPhotoInput({
@@ -119,13 +134,15 @@ export function AnswerPhotoInput({
   label,
   photos,
   onText,
+  onClick,
   onKeyDown,
 }: {
   field: RefObject<HTMLDivElement | null>
   text: string
   label: string
   photos: PhotoField
-  onText: (value: string) => void
+  onText: (value: string, automatic?: boolean) => void
+  onClick?: () => void
   onKeyDown: (event: KeyboardEvent<HTMLElement>) => void
 }) {
   const { index, files, remove, paste } = photos
@@ -160,16 +177,16 @@ export function AnswerPhotoInput({
     const next = read(el)
 
     handled.current = next
-    if (next !== text) onText(next)
+    if (next !== text) onText(next, true)
   })
 
-  function changed(el: HTMLElement) {
+  function changed(el: HTMLElement, automatic?: boolean) {
     const next = read(el)
     const kept = new Set(photoIds(next))
 
     for (const id of photoIds(handled.current)) if (!kept.has(id)) remove(id)
     handled.current = next
-    updateText(next)
+    updateText(next, automatic)
   }
 
   return (
@@ -181,6 +198,13 @@ export function AnswerPhotoInput({
       suppressContentEditableWarning
       data-placeholder={label}
       className="atlas-composer min-w-0 flex-1 whitespace-pre-wrap break-words text-[14.5px] text-main outline-none"
+      onClick={(event) => {
+        if (
+          event.target instanceof Element &&
+          !event.target.closest('[data-answer-photo], [data-pasting]')
+        )
+          onClick?.()
+      }}
       onInput={(event) => changed(event.currentTarget)}
       onKeyDown={(event) => {
         if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return
@@ -215,7 +239,7 @@ export function AnswerPhotoInput({
         marker.contentEditable = 'false'
         marker.textContent = t('Uploading…')
         reservePosition(el, marker)
-        changed(el)
+        changed(el, true)
         void pending.then((added) => {
           if (!el.isConnected || !el.contains(marker)) return
           const before = marker.previousSibling?.textContent ?? ''
@@ -225,8 +249,12 @@ export function AnswerPhotoInput({
             chip(file),
           ])
 
+          const waits = caretWaits(el, marker)
+
           marker.replaceWith(...nodes)
-          changed(el)
+          // Replacing the marker leaves the caret before the photo, and the next words with it.
+          if (waits && nodes.length) putCaretAfter(nodes.at(-1)!)
+          changed(el, true)
         })
       }}
     />

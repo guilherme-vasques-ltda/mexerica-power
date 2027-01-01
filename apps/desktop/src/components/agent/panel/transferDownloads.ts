@@ -11,6 +11,14 @@ const GONE = new Set(['transfer_expired', 'transfer_not_found', 'not_found', 'fo
 
 export const transferIsGone = (error: unknown) => GONE.has(parseAtlasError(error).code ?? '')
 
+const EXPIRED = new Set(['transfer_expired', 'transfer_not_found'])
+
+/** Gone for good, so the chat can say the file expired; other failures may pass. */
+export const transferExpired = (error: unknown) => EXPIRED.has(parseAtlasError(error).code ?? '')
+
+/** Why a group's files could not be read. */
+export type TransferFailure = 'gone' | 'error'
+
 // It is read whatever the runtime is doing: a conversation opened mid-turn
 // still shows the files its earlier turns sent.
 export function shouldLoadTransferDownloads(tab: Tab | undefined): tab is Tab {
@@ -111,7 +119,8 @@ export const PDF_PREVIEW_BYTES_MAX = 25 * 1024 * 1024
 // video, an audio player and a PDF frame size themselves.
 export const MEDIA_FRAME = `block rounded-lg border border-line-control bg-surface-sheet ${MEDIA_BOX}`
 
-const IMAGE_EXTENSIONS = /\.(png|jpe?g|gif|webp|bmp|svg)$/i
+const IMAGE_EXTENSIONS = /\.(png|jpe?g|gif|webp|bmp)$/i
+const SVG_EXTENSION = /\.svg$/i
 const VIDEO_EXTENSIONS = /\.(mp4|mov|m4v|webm)$/i
 const AUDIO_EXTENSIONS = /\.(mp3|m4a|aac|wav|ogg|oga|flac|opus)$/i
 const PDF_EXTENSIONS = /\.pdf$/i
@@ -129,9 +138,18 @@ export function previewKind(file: {
   return kind === 'pdf' ? null : kind
 }
 
+/**
+ * An SVG is drawn in the isolated frame (SvgFile), never as an image in the app's own page. Named
+ * anywhere in the type: `image/png;x, image/svg+xml` is drawn as its last one.
+ */
+export function isSvgFile(fileName: string, contentType?: string | null): boolean {
+  return contentType ? /image\/svg/i.test(contentType) : SVG_EXTENSION.test(fileName)
+}
+
 export function mediaKind(fileName: string, contentType?: string | null): 'image' | 'video' | null {
   const type = contentType ?? ''
 
+  if (isSvgFile(fileName, contentType)) return null
   if (type.startsWith('image/') || (!type && IMAGE_EXTENSIONS.test(fileName))) return 'image'
   if (type.startsWith('video/') || (!type && VIDEO_EXTENSIONS.test(fileName))) return 'video'
 
@@ -139,7 +157,7 @@ export function mediaKind(fileName: string, contentType?: string | null): 'image
 }
 
 /** How an inline preview shows a file. Anything else is offered, not shown. */
-export type ViewerKind = 'image' | 'video' | 'audio' | 'pdf'
+export type ViewerKind = 'image' | 'svg' | 'video' | 'audio' | 'pdf'
 
 /**
  * Which viewer an inline preview sends a file to: the images and videos above,
@@ -150,6 +168,7 @@ export function viewerKind(fileName: string, contentType?: string | null): Viewe
   const media = mediaKind(fileName, contentType)
 
   if (media) return media
+  if (isSvgFile(fileName, contentType)) return 'svg'
   const type = contentType ?? ''
 
   if (type.startsWith('audio/') || (!type && AUDIO_EXTENSIONS.test(fileName))) return 'audio'

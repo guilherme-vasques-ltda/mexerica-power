@@ -45,6 +45,7 @@ mock.module('./client', () => ({
 
 const { createRoot } = await import('react-dom/client')
 const { WikiSuggestionForm } = await import('./WikiSuggestionForm')
+const { claimUnsavedText } = await import('../unsaved-text/kept')
 
 const original: WikiSuggestion = {
   id: 'one',
@@ -57,7 +58,12 @@ const original: WikiSuggestion = {
 
 test('a suggestion starts empty and needs an explicit send, and review sends only edited text', async () => {
   const body = dom.document.body
-  const root = createRoot(body as unknown as HTMLElement)
+  let root = createRoot(body as unknown as HTMLElement)
+  const reopen = async () => {
+    await act(() => root.unmount())
+    root = createRoot(body as unknown as HTMLElement)
+    await render()
+  }
   const render = (existing?: WikiSuggestion) =>
     act(async () => {
       root.render(
@@ -99,7 +105,11 @@ test('a suggestion starts empty and needs an explicit send, and review sends onl
     assert.equal(body.querySelector('textarea')!.value, '')
     assert.equal(button('Preview').disabled, true)
     await input('input', original.title)
+    claimUnsavedText('ana')
     await input('textarea', original.text)
+    // The app closes: what was typed is there when the form opens again.
+    await reopen()
+    assert.equal(body.querySelector('input')!.value, original.title)
     await submit()
     assert.ok(body.textContent.includes(original.text))
     assert.equal(button('Send for review').disabled, false)
@@ -110,6 +120,8 @@ test('a suggestion starts empty and needs an explicit send, and review sends onl
       id: (received[0] as { id: string }).id,
       draft: { title: original.title, text: original.text },
     })
+    await reopen()
+    assert.equal(body.querySelector('textarea')!.value, '')
 
     await render(original)
     await input('textarea', 'Check the local holiday calendar before promising delivery')

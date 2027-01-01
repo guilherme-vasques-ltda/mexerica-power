@@ -13,10 +13,13 @@ import {
   answerHasAttachments,
   validateAnswerAttachments,
 } from '@/mexerica/decision-answer-files/validate'
+import { isEndingCard } from '@/mexerica/cloud-work/ending-card'
+import { answerEnding } from '@/mexerica/cloud-work/ending-notice'
 import { askMark } from '@/mexerica/chrome-extension/asker'
 import { withAskedBy } from '@/mexerica/own-request/mark'
 import { isSensitiveSecretRequest } from '@/mexerica/slack-decision-blocks'
 import { reconcileSlackDecisionCards } from '@/mexerica/slack-decision-reconcile'
+import { agentWrittenMark } from '@/mexerica/own-request/agent-written'
 
 import { reopenInputRequest, resolveInputRequestRecord } from './db/pending-decision'
 import { answered, ownerBotChat, recordInChannel } from './decision-channel-reply'
@@ -154,6 +157,7 @@ export async function answerDecision(args: {
 
   if (request?.status !== 'open')
     throw new AppError(409, 'decision_already_answered', 'This question is no longer open')
+  if (isEndingCard(request)) return answerEnding(conversation, request, args.answer, actor.id)
   // A secret is typed in its masked card and a connection is made by selecting it: never as text here.
   // An integration question naming nothing to select, e.g. a service Nuphos cannot connect, takes words.
   if (
@@ -264,6 +268,7 @@ export async function dismissDecision(args: {
 
   if (request?.status !== 'open' || !(await chatConnect.releaseSettingsCard(request)))
     throw new AppError(409, 'decision_already_answered', 'This question is no longer open')
+  if (isEndingCard(request)) return answerEnding(conversation, request, 'dismissed', actor.id)
   const asked = await placed(conversation, request)
 
   const closed = await resolveInputRequestRecord(
@@ -347,6 +352,7 @@ async function wakeAsker(
     'agent.resource',
     {
       ...withAskedBy(systemSender(SENDER, 'Nuphos'), actorUserId),
+      ...agentWrittenMark(),
       decisionId: request.id,
       ...(answeredCard ? { answeredCard } : {}),
     },
@@ -406,7 +412,11 @@ async function tellAbout(
         target,
         answerNotice(request, answer, who, asker),
         'agent.resource',
-        { ...withAskedBy(systemSender(SENDER, 'Nuphos'), who.id), ...mark },
+        {
+          ...withAskedBy(systemSender(SENDER, 'Nuphos'), who.id),
+          ...mark,
+          ...agentWrittenMark(),
+        },
       )
 
       run.catch((error: unknown) => {

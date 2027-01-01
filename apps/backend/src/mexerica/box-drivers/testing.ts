@@ -60,8 +60,34 @@ export function fakeBoxDriver(provider: string, options: FakeOptions = {}) {
 export function memoryCloudMachineStore(): CloudMachineStore {
   const rows = new Map<string, CloudMachine>()
   const copy = (row: CloudMachine | undefined) => (row ? { ...row } : null)
+  const setWhileKept = async (id: string, fields: Partial<CloudMachine>) => {
+    const row = rows.get(id)
+
+    if (!row || row.endingAt) return false
+    Object.assign(row, fields)
+
+    return true
+  }
 
   return {
+    setMachine: (id, machineId) => setWhileKept(id, { machineId }),
+    claimDelivery: async (id) => {
+      const by = crypto.randomUUID()
+      const taken = (rows.get(id)?.delivering?.until.getTime() ?? 0) > Date.now()
+      const until = new Date(Date.now() + 120_000)
+
+      return !taken && (await setWhileKept(id, { delivering: { by, until } })) ? by : null
+    },
+    holdDelivery: async (id, by) => rows.get(id)?.delivering?.by === by && !rows.get(id)?.endingAt,
+    releaseDelivery: async (id) => {
+      delete rows.get(id)?.delivering
+    },
+    markDelivered: async (id, by) =>
+      rows.get(id)?.delivering?.by === by && setWhileKept(id, { delivered: true }),
+    setJoinToken: (id, joinTokenRef) => setWhileKept(id, { joinTokenRef }),
+    find: async (id) => copy(rows.get(id)),
+    findByWork: async (workId) => copy([...rows.values()].find((row) => row.workId === workId)),
+    listWork: async () => [...rows.values()].filter((row) => row.workId).map((row) => ({ ...row })),
     insert: async (machine) => {
       if (rows.has(machine._id)) throw new Error('duplicate')
       rows.set(machine._id, { ...machine })
@@ -81,13 +107,22 @@ export function memoryCloudMachineStore(): CloudMachineStore {
 
       return copy(row)
     },
-    setExpiresAt: async (id, expiresAt) => {
+    markUnjoinedEnding: async (id, now) => {
       const row = rows.get(id)
 
-      if (!row || row.endingAt) return false
-      row.expiresAt = expiresAt
+      if (!row || row.deviceId) return false
+      row.endingAt ??= now
 
       return true
+    },
+    setExpiresAt: (id, expiresAt) => setWhileKept(id, { expiresAt }),
+    addTasks: async (id, sessionIds) => {
+      const row = rows.get(id)
+
+      if (row) row.tasks = [...new Set([...(row.tasks ?? []), ...sessionIds])]
+    },
+    clearExpiresAt: async (id) => {
+      delete rows.get(id)?.expiresAt
     },
     setSize: async (id, size) => {
       const row = rows.get(id)

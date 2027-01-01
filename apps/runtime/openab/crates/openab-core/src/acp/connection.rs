@@ -15,6 +15,9 @@ use tokio::sync::{mpsc, oneshot, Mutex};
 use tokio::task::JoinHandle;
 use tracing::{debug, error, info, trace};
 
+#[path = "mexerica/quiet_updates.rs"]
+pub(crate) mod quiet_updates;
+
 /// Bounds both prompt-scoped and idle ACP notification buffering. When full,
 /// the reader applies backpressure to the agent stdout pipe instead of growing
 /// process memory without limit.
@@ -567,6 +570,14 @@ impl SessionActivity {
         self.autonomous_activity_ms.store(0, Ordering::Release);
     }
 
+    /// The session just opened: the earlier messages an agent repeats while it loads one are no
+    /// turn of its own.
+    fn session_opened(&self) {
+        self.agent_relay_ms.store(0, Ordering::Release);
+        self.clear_autonomous_activity();
+        self.execution.initialized();
+    }
+
     pub(crate) fn acquire_lease(&self) {
         self.active_leases.fetch_add(1, Ordering::AcqRel);
         let mut fence = self.fence.lock().unwrap_or_else(|e| e.into_inner());
@@ -631,6 +642,8 @@ impl SessionActivity {
                     Ordering::Acquire,
                 );
             }
+        } else if quiet_updates::is_quiet_update(msg) {
+            // Not a turn of the agent's own.
         } else if msg.method.as_deref() == Some("session/update") && !self.in_flight() {
             self.agent_relay_ms.store(now, Ordering::Release);
             self.autonomous_activity_ms.store(now, Ordering::Release);
@@ -1977,8 +1990,10 @@ impl AcpConnection {
 
         // Restoring a session does everything opening one does (auth, skills, MCP servers, the
         // model list) plus reading its transcript, so it gets at least the same budget.
+        // `initialize` waits on the agent's cold start, which a loaded disk stretches well
+        // past an ordinary request.
         let timeout_secs = match method {
-            "session/new" | "session/load" | "session/resume" => 120,
+            "initialize" | "session/new" | "session/load" | "session/resume" => 120,
             _ => 30,
         };
         let resp = tokio::time::timeout(std::time::Duration::from_secs(timeout_secs), rx)
@@ -2080,7 +2095,7 @@ impl AcpConnection {
                 info!(count = self.config_options.len(), "parsed configOptions");
             }
         }
-        self.activity.execution.initialized();
+        self.activity.session_opened();
         Ok(session_id)
     }
 
@@ -2422,7 +2437,7 @@ impl AcpConnection {
         if let Some(result) = resp.result.as_ref() {
             self.config_options = parse_config_options(result);
         }
-        self.activity.execution.initialized();
+        self.activity.session_opened();
         Ok(())
     }
 

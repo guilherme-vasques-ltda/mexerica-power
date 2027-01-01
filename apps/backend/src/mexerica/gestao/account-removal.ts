@@ -121,6 +121,7 @@ export async function removeAccount(
           status: { $ifNull: ['$status', 'requested'] },
           immediate: true,
           cleanupPending: true,
+          boxesPending: true,
           updatedAt: now,
         },
       },

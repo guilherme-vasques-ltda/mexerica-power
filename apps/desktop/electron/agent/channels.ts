@@ -238,6 +238,15 @@ export async function setBotPublic(
   return callJson('PATCH', `${at(sessionId)}/visibility`, { public: isPublic, teamId })
 }
 
+/** The owner lets teammates use a Bot's team MCP servers in what they share, or no longer. */
+export async function setTeammatesMcp(
+  sessionId: string,
+  teamId: string,
+  allowed: boolean,
+): Promise<{ teammatesMcp: boolean }> {
+  return callJson('PATCH', `${at(sessionId)}/visibility`, { teammatesMcp: allowed, teamId })
+}
+
 /** The chats teammates brought a Bot into without its owner, for the owner to read (#5683). */
 export async function listBotGuestChats(
   botId: string,

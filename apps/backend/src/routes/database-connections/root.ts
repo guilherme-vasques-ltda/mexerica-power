@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
@@ -17,6 +18,8 @@ import {
   assertSupportedNetworkEngine,
   canUseConnection,
   conversationDatabaseAllowed,
+  conversationPeopleMayUse,
+  DATABASE_LIST_REASON,
   databaseAccess,
   mapDuplicateName,
   parseSubmittedConnection,
@@ -34,9 +37,13 @@ export const databaseConnectionRootRoutes = new Hono<{ Variables: TeamAuthVariab
 databaseConnectionRootRoutes.get('/', async (c) => {
   const teamId = parseObjectId(c.get('teamId'), 'teamId')
   const all = await databaseConnections().find({ teamId }).sort({ updatedAt: -1 }).toArray()
-  const visible = all
-    .filter((connection) => canUseConnection(connection, c.get('userId'), c.get('teamRole')))
-    .filter((connection) => conversationDatabaseAllowed(c, connection, 'metadata'))
+  const usable = all.filter((connection) =>
+    canUseConnection(connection, c.get('userId'), c.get('teamRole')),
+  )
+  const visible = usable.filter((connection) =>
+    conversationDatabaseAllowed(c, connection, 'metadata'),
+  )
+  const someLeftOut = usable.some((connection) => !conversationPeopleMayUse(c, connection))
 
   c.header('Cache-Control', 'no-store')
 
@@ -44,6 +51,7 @@ databaseConnectionRootRoutes.get('/', async (c) => {
     connections: visible.map((connection) =>
       publicView(connection, c.get('userId'), c.get('teamRole')),
     ),
+    ...(someLeftOut ? { notice: DATABASE_LIST_REASON } : {}),
   })
 })
 

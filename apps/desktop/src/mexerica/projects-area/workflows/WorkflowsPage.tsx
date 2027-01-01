@@ -219,6 +219,7 @@ function WorkflowsBody({
           projectId={projectId}
           workflow={workflow}
           library={list.data?.library}
+          canLink={list.data?.confirmationFollow}
           runs={runs.filter((run) => run.workflowId === workflow.id)}
           conversationTitle={sessions?.find((row) => row.sessionId === workflow.sessionId)?.title}
         />

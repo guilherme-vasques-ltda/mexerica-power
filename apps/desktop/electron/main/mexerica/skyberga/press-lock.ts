@@ -5,7 +5,18 @@
 type Box = { x: number; y: number; width: number; height: number }
 export type Pressed = { role?: string; frame?: Box }
 
-const BUTTON = /^(?:AX)?(?:Button|Link|MenuItem|Hyperlink)$/i
+const BUTTONS = new Set(['button', 'menuitem', 'menubutton', 'popupbutton', 'splitbutton'])
+const LINKS = new Set(['link', 'hyperlink'])
+const PARTS = new Set(['statictext', 'text', 'image', 'group'])
+const controlRole = (role = '') => role.replace(/^AX/i, '').replace(/\s+/g, '').toLowerCase()
+
+export function purchaseLabelKind(role: string): 'button' | 'link' | null {
+  const kind = controlRole(role)
+
+  if (BUTTONS.has(kind)) return 'button'
+
+  return LINKS.has(kind) || PARTS.has(kind) ? 'link' : null
+}
 
 const holds = ({ x, y, width, height }: Box, inner: Box) => {
   const left = inner.x + inner.width / 2
@@ -22,7 +33,8 @@ export function pressLocks<T extends Pressed, L>(
   const locked = new Map<T, L>()
 
   for (const part of parts) {
-    const lock = BUTTON.test(part.role ?? '') ? lockOf(part) : null
+    const role = controlRole(part.role)
+    const lock = BUTTONS.has(role) || LINKS.has(role) ? lockOf(part) : null
 
     if (lock !== null) locked.set(part, lock)
   }

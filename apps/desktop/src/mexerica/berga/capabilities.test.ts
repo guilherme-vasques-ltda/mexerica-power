@@ -50,3 +50,17 @@ test('the Director window opens only where the server announces it', async () =>
   answer = { berga: 1, director: true }
   assert.equal((await bergaCapabilities('t')).director, false, 'only the announced 1')
 })
+
+test('private corrections require a server that announces them for Berga', async () => {
+  answer = { berga: 1, corrections: 1 }
+  let caps = await bergaCapabilities('t')
+
+  assert.equal(caps.corrections, true)
+  assert.equal(caps.requiredReviewer, false)
+  answer = { berga: 1, requiredReviewer: 1 }
+  caps = await bergaCapabilities('t')
+  assert.equal(caps.corrections, false)
+  assert.equal(caps.requiredReviewer, true)
+  answer = { berga: 0, corrections: 1 }
+  assert.equal((await bergaCapabilities('t')).corrections, false)
+})

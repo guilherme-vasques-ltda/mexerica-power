@@ -16,6 +16,7 @@ export type AgentChange = {
   sessionId: string | null
   connected?: boolean
   groupPhotoChanged?: boolean
+  runtimeMoved?: boolean
   listedRow?: 'changed' | 'restored' | 'activity'
 }
 
@@ -115,9 +116,12 @@ async function listen(teamId: string, signal: AbortSignal, opened: () => void) {
 
         buffer = buffer.slice(end + 2)
         if (!data) continue
-        const { sessionId, groupPhotoChanged, listedRow } = JSON.parse(data.slice(6)) as {
+        const { sessionId, groupPhotoChanged, runtimeMoved, listedRow } = JSON.parse(
+          data.slice(6),
+        ) as {
           sessionId?: unknown
           groupPhotoChanged?: unknown
+          runtimeMoved?: unknown
           listedRow?: unknown
         }
 
@@ -126,6 +130,7 @@ async function listen(teamId: string, signal: AbortSignal, opened: () => void) {
             teamId,
             sessionId,
             ...(groupPhotoChanged === true && { groupPhotoChanged }),
+            ...(runtimeMoved === true && { runtimeMoved }),
             ...((listedRow === 'changed' ||
               listedRow === 'restored' ||
               listedRow === 'activity') && {

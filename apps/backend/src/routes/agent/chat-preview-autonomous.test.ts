@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test'
 
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useSessionReleased } from '@/lib/test/doubles/session-released'
+import { useVaultOpeningsTurn } from '@/lib/test/doubles/vault-openings-turn'
 
 import { createClaudeCodeAutonomousUpdateHandler } from './chat-preview-autonomous'
 import { CONNECTION_LOST_TOOL_ERROR } from './chat-preview-handoff'
@@ -34,6 +35,8 @@ useSessionReleased({
     told = turn
   },
 })
+
+const vault = useVaultOpeningsTurn({})
 
 const context: ClaudeCodeAutonomousContext = {
   teamId: 'team-1',
@@ -120,6 +123,23 @@ describe('autonomous turn permission routing', () => {
     await handler.permission({ ...context, request })
 
     expect(authorized[0]?.knownTool).toEqual(known)
+  })
+
+  test('says whether another server handed the turn over', async () => {
+    const h = harness()
+
+    await h.handler.permission({ ...context, request })
+    await h.handler.permission({ ...context, handedOffTurnKey: 'turn-1', request })
+
+    expect(h.authorizeCalls.map(({ handedOff }) => handedOff)).toEqual([false, true])
+  })
+
+  test('says when the turn came back here after its connection dropped', async () => {
+    const h = harness()
+
+    await h.handler.permission({ ...context, reattached: true, request })
+
+    expect(h.authorizeCalls.map(({ handedOff }) => handedOff)).toEqual([true])
   })
 
   test('reuses the turn an autonomous update already opened', async () => {
@@ -381,4 +401,25 @@ test('a placeholder cannot hide an autonomous runtime interruption', async () =>
     update: { kind: 'interrupted', reason: 'connection_closed' },
   })
   expect(h.calls).toEqual(['emit', 'emit', 'finish'])
+})
+
+test('a turn the Agent started by itself tells the Vault when it ends', async () => {
+  const ended: unknown[][] = []
+
+  vault({
+    endVaultTurn: (...args) => {
+      ended.push(args)
+
+      return Promise.resolve()
+    },
+  })
+  const h = harness()
+
+  await h.handler.update({ ...context, update: { kind: 'text', text: 'Timer fired.' } })
+  expect(ended).toEqual([])
+  await h.handler.update({
+    ...context,
+    update: { kind: 'interrupted', reason: 'runtime_interrupted' },
+  })
+  expect(ended).toEqual([['conversation-1', null]])
 })

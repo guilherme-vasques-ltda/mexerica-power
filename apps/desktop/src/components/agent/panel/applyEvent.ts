@@ -207,6 +207,7 @@ export function applyEvent(parts: Part[], event: Record<string, unknown>): Part[
             completedAt: p.completedAt ?? emittedAt,
             errorText,
             ...outsideSignalsField(event.outsideSignals),
+            ...(event.needsFullAccess === true ? { needsFullAccess: true } : {}),
           }
         : p,
     )

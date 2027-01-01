@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { z } from 'zod'
 
-import { latestRuns } from '@/lib/agent/github-pull-health'
+import { countedRuns } from '@/lib/agent/github-pull-health'
 import { GithubApiError, getInstallationToken } from '@/lib/byos/github'
 import { AppError } from '@/lib/errors'
 import { zv } from '@/lib/validate'
@@ -232,7 +232,7 @@ export function registerGithubPullDetailRoute(
           })),
           // A run replaced on the same commit, such as one cancelled by
           // `cancel-in-progress`, would otherwise show as a failed check.
-          checks: latestRuns(rawChecks.check_runs).map((check) => ({
+          checks: countedRuns(rawChecks.check_runs).map((check) => ({
             id: check.id,
             name: check.name,
             status: check.status,

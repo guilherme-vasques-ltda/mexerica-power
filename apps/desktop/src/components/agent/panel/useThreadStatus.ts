@@ -1,12 +1,16 @@
-import { useEffect, useSyncExternalStore } from 'react'
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { useEffect, useRef, useSyncExternalStore } from 'react'
 
 import { api } from '../../../api'
 import { publishRuntimeStates, useAgentRuntimeStates } from '../../../lib/agentRuntimeStates'
+import { workStatusOf } from '../../../mexerica/work-tree/workStatus'
 
-import { threadStatusOf } from './threadStatus'
-
-import type { ThreadStatus } from './threadStatus'
+import type { AgentConversation } from '../../../api/agent-types'
+import type { RuntimeExecution } from '../../../lib/runtimeExecution'
+import type { WorkStatus } from '../../../mexerica/work-tree/workStatus'
 import type { AgentProvider } from '../../../types/runtime'
+
+export type ThreadStatus = WorkStatus | 'loading' | 'unavailable'
 
 // A running turn reads as stopped once its snapshot is 12 s old, so re-read
 // well inside that while the thread works.
@@ -14,7 +18,8 @@ const ACTIVE_POLL_MS = 5_000
 
 type ThreadEntry = {
   title: string | null
-  failed: boolean
+  /** What the server keeps of the thread; absent when this viewer cannot read it. */
+  work?: AgentConversation
   provider?: AgentProvider
   runtimeLabel?: string
 }
@@ -45,13 +50,13 @@ function read(threadId: string, teamId: string | undefined) {
         if (detail.runtimeState) publishRuntimeStates([[threadId, detail.runtimeState]])
         setEntry(key, {
           title: detail.title || null,
-          failed: false,
+          work: detail,
           provider: detail.agentRuntime,
           runtimeLabel: detail.runtimeLabel,
         })
       },
       // A failed poll keeps what an earlier read showed.
-      () => entries.has(key) || setEntry(key, { title: null, failed: true }),
+      () => entries.has(key) || setEntry(key, { title: null }),
     )
     .finally(() => reading.delete(key))
 }
@@ -86,7 +91,13 @@ function subscribe(listener: () => void) {
 
 const getSnapshot = () => entries
 
-/** A sub-thread's title and whether it is still working, kept fresh while it runs. */
+function statusOf(entry: ThreadEntry | undefined, runtime: RuntimeExecution | undefined) {
+  if (!entry) return 'loading'
+
+  return entry.work ? workStatusOf(entry.work, runtime) : 'unavailable'
+}
+
+/** A sub-thread's title and its status, the one the job tree gives it, kept fresh while it runs. */
 export function useThreadStatus(
   threadId: string | null,
   teamId: string | undefined,
@@ -95,19 +106,24 @@ export function useThreadStatus(
   const entry = useSyncExternalStore(subscribe, getSnapshot, getSnapshot).get(
     keyOf(threadId ?? '', teamId),
   )
-  const status: ThreadStatus = entry?.failed ? 'unavailable' : threadStatusOf(snapshot)
+  const status: ThreadStatus = statusOf(entry, snapshot)
   const active = status === 'running' || status === 'waiting'
+  const wasActive = useRef(false)
 
   // Once for the title (and the state, if no other view has it yet)…
   useEffect(() => {
     if (threadId && !entries.has(keyOf(threadId, teamId))) read(threadId, teamId)
   }, [teamId, threadId])
 
-  // …then again while the thread works, so it turns Done without a reload.
-  useEffect(
-    () => (threadId && active ? poll(threadId, teamId) : undefined),
-    [active, teamId, threadId],
-  )
+  // …then again while the thread works, and once more when it stops, for the report it left.
+  useEffect(() => {
+    if (!threadId) return
+    if (active) return poll(threadId, teamId)
+    if (wasActive.current) read(threadId, teamId)
+  }, [active, teamId, threadId])
+  useEffect(() => {
+    wasActive.current = active
+  }, [active])
 
   return {
     title: entry?.title ?? null,

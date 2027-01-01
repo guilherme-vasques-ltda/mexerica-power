@@ -201,15 +201,17 @@ async function known(
         asPerson(`/agent/conversations/${at}/mcp-elicitations/${id}/respond`, body),
       ),
     ),
-    ...apps.map((card): Known => ({
-      id: card._id,
-      ...appAction(card._id),
-      reply: yesNo((yes) =>
-        asPerson(`/agent/mexerica-device-apps/cards/${card._id}/decision`, {
-          decision: yes ? 'approve' : 'reject',
-        }),
-      ),
-    })),
+    ...(await Promise.all(
+      apps.map(async (card): Promise<Known> => ({
+        id: card._id,
+        ...(await appAction(card._id)),
+        reply: yesNo((yes) =>
+          asPerson(`/agent/mexerica-device-apps/cards/${card._id}/decision`, {
+            decision: yes ? 'approve' : 'reject',
+          }),
+        ),
+      })),
+    )),
     ...questions.filter((ask) => ask !== null),
   ]
 

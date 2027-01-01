@@ -50,7 +50,7 @@ test(
         '-g',
         '--prefix',
         path.join(dir, '.local'),
-        'opencode-ai',
+        '@opencode/cli',
       ])
       assert.deepEqual(installCommand('dsh', { PATH: dir, HOME: dir })?.args, [
         'install',

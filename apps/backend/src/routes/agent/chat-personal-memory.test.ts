@@ -56,6 +56,7 @@ function fixture(
     fail?: boolean
     empty?: boolean
     policyError?: boolean
+    projectVisit?: boolean
   } = {},
 ) {
   const calls: string[] = []
@@ -84,7 +85,10 @@ function fixture(
       },
     },
   }
-  const task = { claudeCodePreview: { openabSessionId: 'attached' } } as AgentConversation
+  const task = {
+    claudeCodePreview: { openabSessionId: 'attached' },
+    ...(options.projectVisit ? { projectVisit: { projectId: 'p', visitId: 'task' } } : {}),
+  } as AgentConversation
   const verify = async () => {
     if (options.policyError) throw new Error('policy unavailable')
     if (options.audience === false) return
@@ -118,6 +122,13 @@ test('no opt-in skips the live lookup; change of audience or revoked opt-in disc
   expect(empty.calls).toEqual(['allowed', 'opt-in'])
   for (const options of [{ release: false }, { audience: false }, { fail: true }])
     expect(await fixture(options).load(session)).toBeUndefined()
+})
+
+test('an Agent answering for a project recalls nothing of the person', async () => {
+  const { calls, load } = fixture({ projectVisit: true })
+
+  expect(await load(session)).toBeUndefined()
+  expect(calls).toEqual(['allowed'])
 })
 
 test('automation, mixed queues, missing session proof and disabled providers skip automatic recall', () => {
@@ -204,4 +215,22 @@ test('a delayed failed read cannot release a notice after a scope or consent cha
     expect(await result).toBeUndefined()
     expect(await failureNotice()).toBeUndefined()
   }
+})
+
+test('no profile, eligibility read or encoder work for closed tasks and exclusive sources', () => {
+  const { resolution, calls } = fixture()
+
+  for (const text of [
+    'Use somente as Notas para procurar o número do pedido.',
+    'Traduza para português: A small step.',
+    'O total do contrato é R$ 1.200. Quanto dá a metade?',
+    'Só neste recado coloque um emoji e use exatamente duas palavras.',
+    'Não consulte minhas memórias. Quem faz a revisão?',
+  ]) {
+    const next = structuredClone(args)
+
+    next.messages[0]!.parts = [{ type: 'text', text }]
+    expect(personalMemoryForTurn(next, 'req', 0, resolution)).toBeUndefined()
+  }
+  expect(calls).toEqual([])
 })

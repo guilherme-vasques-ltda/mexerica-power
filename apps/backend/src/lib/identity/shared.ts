@@ -29,6 +29,8 @@ export type NuphosUserDoc = {
   taskCompletion?: TaskCompletionSetting
   passwordHash?: string
   sessionsInvalidBefore?: number
+  /** Mexerica: when every connected app was last signed out while the person stayed signed in. */
+  appsSignedOutAt?: Date
   profileEdited?: boolean
   appleID?: string
   googleID?: string

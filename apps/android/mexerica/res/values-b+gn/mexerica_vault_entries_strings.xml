@@ -1,10 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="mexerica_vault_entries_title">Umi entrada</string>
-    <string name="mexerica_vault_entries_new">Oike pyahu</string>
-    <string name="mexerica_vault_entries_search">Ojeporeka título rupive</string>
-    <string name="mexerica_vault_entries_all_types">Opaichagua</string>
-    <string name="mexerica_vault_entries_empty">Ndaipóri gueteri entrada.</string>
     <string name="mexerica_vault_entries_no_match">Mba’eve ndojoajúi.</string>
     <string name="mexerica_vault_entries_clear">Umi filtro hesakãva</string>
     <string name="mexerica_vault_entries_unavailable">Ndojeguerekói ko tembipuru’ípe</string>

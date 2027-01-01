@@ -57,6 +57,27 @@ function deps(overrides: Partial<BoxUpdateDeps> = {}) {
   return { value, calls }
 }
 
+test('an agent that came with the computer’s CLI is current and has no update of its own', async () => {
+  const cli = { installed: true, loggedIn: false, bundled: true }
+  const { value } = deps({
+    status: async () =>
+      ({
+        cliVersion: '0.5.0',
+        agentUpdate: {},
+        agents: { pi: { version: 'pi 1.12.0', cli }, codex: { version: 'codex 0.8.0' } },
+      }) as unknown as LocalRuntimeStatus,
+    latestAgentVersions: async () => ({ pi: '1.13.0', codex: '0.9.0' }),
+  })
+  const update = await boxUpdateStatus(claude, value)
+
+  expect(update?.agents[0]).toEqual({
+    provider: 'pi',
+    currentVersion: '1.12.0',
+    latestVersion: '1.12.0',
+  })
+  expect(update?.targets).toEqual(['runtime', 'codex'])
+})
+
 const host = (agentUpdate: LocalRuntimeStatus['agentUpdate']) =>
   deps({
     status: async () =>
@@ -274,9 +295,14 @@ describe('Box update', () => {
     // The host is stopped first (its service, so it does not start again mid-install), killed if
     // it hangs, and started last, even when the install fails.
     expect(lines[0]).toBe('systemctl --user stop nuphos-agent 2>/dev/null')
+    expect(lines[1]).toStartWith('systemctl --user stop mexerica-agent 2>/dev/null; ')
     expect(lines[1]).toContain('pkill -f "[h]ost.mjs"')
     expect(lines[2]).toBe('pkill -9 -f "[h]ost.mjs"')
     expect(lines.at(-1)).toBe(AGENT_COMMAND)
+    // The CLI's service today comes first, then the name older CLIs installed.
+    expect(AGENT_COMMAND).toContain(
+      'systemctl --user start mexerica-agent 2>/dev/null || systemctl --user start nuphos-agent',
+    )
     // A Box with the service starts it; one whose CLI predates it runs the host as before.
     expect(AGENT_COMMAND).toMatch(/systemctl --user start nuphos-agent 2>\/dev\/null \|\| pgrep/)
     expect(BOX_UPDATE_COMMAND).toContain(`(\n${BOX_INSTALL_COMMAND}\n${BOX_MOUNTS_COMMAND}`)
@@ -294,11 +320,13 @@ describe('Box update', () => {
 
   test('every update installs the latest npm agents, and keeps the installed ones when npm fails', () => {
     const line = BOX_INSTALL_COMMAND.split('\n').find((entry) => entry.includes('npm i -g'))
-    const run = (npm: string, bins: string[]) => {
+    const run = (npm: string, bins: string[], openCode1 = false) => {
       const home = mkdtempSync(path.join(os.tmpdir(), 'box-npm-'))
+      const old = path.join(home, '.npm-global/lib/node_modules/opencode-ai')
       const bin = path.join(home, 'bin')
 
       execFileSync('/bin/mkdir', [bin])
+      if (openCode1) execFileSync('/bin/mkdir', ['-p', old])
       writeFileSync(path.join(bin, 'npm'), `#!/bin/sh\necho "$@" >> "$HOME/npm.log"\n${npm}\n`, {
         mode: 0o755,
       })
@@ -308,9 +336,13 @@ describe('Box update', () => {
           env: { HOME: home, PATH: `${bin}:/usr/bin:/bin` },
         })
 
-        return { ok: true, npm: readFileSync(path.join(home, 'npm.log'), 'utf8') }
+        return {
+          ok: true,
+          npm: readFileSync(path.join(home, 'npm.log'), 'utf8'),
+          openCode1: existsSync(old),
+        }
       } catch {
-        return { ok: false, npm: '' }
+        return { ok: false, npm: '', openCode1: existsSync(old) }
       }
     }
     const installed = ['claude', 'codex', 'opencode', 'pi']
@@ -318,8 +350,15 @@ describe('Box update', () => {
     // Installed CLIs are not skipped: each package goes to its latest release.
     expect(run('exit 0', installed)).toMatchObject({ ok: true })
     expect(run('exit 0', installed).npm).toContain(
-      'i -g @anthropic-ai/claude-code@latest @openai/codex@latest opencode-ai@latest @earendil-works/pi-coding-agent@latest',
+      'i -g @anthropic-ai/claude-code@latest @openai/codex@latest @opencode/cli@latest @earendil-works/pi-coding-agent@latest',
     )
+    expect(run('exit 0', installed).npm).not.toContain('--force')
+    // OpenCode 1.x is replaced, and stays when its replacement cannot be downloaded.
+    const replaced = run('exit 0', installed, true)
+
+    expect(replaced.npm).toContain('i -g --force @opencode/cli@latest')
+    expect(replaced.openCode1).toBe(false)
+    expect(run('exit 1', installed, true)).toMatchObject({ ok: true, openCode1: true })
     // An unreachable registry keeps the CLIs already there, but a fresh Box needs them all.
     expect(run('exit 1', installed).ok).toBe(true)
     expect(run('exit 1', ['claude', 'codex', 'opencode']).ok).toBe(false)

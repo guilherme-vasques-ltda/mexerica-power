@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { parseChoiceRequest } from '../components/agent/panel/connectCardModel.ts'
+import { parseChoiceRequest } from '../components/agent/panel/choiceRequest.ts'
 
 import { DECISION_FILES_ENABLED } from './availability.ts'
 import { transcriptChoice } from './decision-files.ts'

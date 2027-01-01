@@ -870,6 +870,40 @@ test('every way on sends the choice for the version seen, and cancelling still a
   }
 })
 
+test('a risky repeat only sends after the person checks the previous attempt', async () => {
+  failedStep({ repeatRequired: true })
+  const view = await mount()
+
+  try {
+    await settle(() => button(view.container, 'Tentar de novo') !== undefined, 'retry')
+    assert.ok(button(view.container, 'Tentar de novo')?.hasAttribute('disabled'))
+    assert.equal(recoveries().length, 0)
+    const confirmation = [...view.container.querySelectorAll('label')].find(
+      (label) => label.textContent?.trim() === 'Já conferi',
+    )
+
+    await click(confirmation?.querySelector('input[type="checkbox"]') ?? undefined)
+    await settle(
+      () => button(view.container, 'Tentar de novo')?.hasAttribute('disabled') === false,
+      'checked',
+    )
+    await click(button(view.container, 'Tentar de novo'))
+    await settle(() => recoveries().length === 1, 'reviewed retry')
+    assert.deepEqual(recoveries(), [
+      {
+        kind: 'recoverWorkflowRun',
+        projectId,
+        runId: runPaused,
+        choice: 'retry',
+        version: 7,
+        checked: true,
+      },
+    ])
+  } finally {
+    await view.close()
+  }
+})
+
 test('a choice that could not be sent keeps the guidance to send again', async () => {
   failedStep()
   const view = await mount()
@@ -905,6 +939,43 @@ const choose = async (root: ParentNode, label: string, value: string) => {
   })
 }
 const second = { ...conversations[0]!, sessionId: 's2', title: 'Bia' }
+
+test('changing the handoff destination needs a new check', async () => {
+  conversations.push(second, { ...second, sessionId: 's3', title: 'Caio' })
+  failedStep({ repeatRequired: true })
+  const view = await mount()
+  const modal = () => view.container.querySelector('[data-modal]') as unknown as ParentNode
+  const send = () => button(modal(), 'Passar')
+  const check = () => click(modal().querySelector('input[type="checkbox"]') ?? undefined)
+
+  try {
+    await settle(() => !!button(view.container, 'Passar para outro Agente'), 'handoff')
+    await click(button(view.container, 'Passar para outro Agente'))
+    await settle(() => !!modal()?.querySelector('select'), 'destinations')
+    await choose(modal(), 'Conversa com Agente', 's2')
+    assert.ok(send()?.hasAttribute('disabled'))
+    await check()
+    assert.equal(send()?.hasAttribute('disabled'), false)
+    await choose(modal(), 'Conversa com Agente', 's3')
+    assert.ok(send()?.hasAttribute('disabled'))
+    assert.equal(recoveries().length, 0)
+    await check()
+    await click(send())
+    await settle(() => recoveries().length === 1, 'checked handoff')
+    assert.deepEqual(recoveries()[0], {
+      kind: 'recoverWorkflowRun',
+      projectId,
+      runId: runPaused,
+      choice: 'handoff',
+      version: 7,
+      sessionId: 's3',
+      checked: true,
+    })
+  } finally {
+    conversations.splice(-2)
+    await view.close()
+  }
+})
 
 test('a failed step goes to another Bot of the person, with the guidance already written', async () => {
   conversations.push(second)

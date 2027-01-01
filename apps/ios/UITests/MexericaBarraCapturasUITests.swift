@@ -367,6 +367,11 @@ final class MexericaBarraCapturasUITests: XCTestCase {
         app.buttons["settings.appearance"].tap()
         XCTAssertTrue(app.navigationBars["Aparência e idioma"].waitForExistence(timeout: 5))
         shot("aparencia-\(style)")
+        let more = app.buttons["settings.more"]
+        for _ in 0..<4 where !(more.exists && more.isHittable) { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(more.exists, "Simple does not hold back the less used settings")
+        more.tap()
+        XCTAssertTrue(more.waitForNonExistence(timeout: 5), "The less used settings did not open")
         app.navigationBars.buttons.element(boundBy: 0).tap()
         let search = app.textFields["settings.search"]
         XCTAssertTrue(search.waitForExistence(timeout: 5))
@@ -374,6 +379,10 @@ final class MexericaBarraCapturasUITests: XCTestCase {
         search.typeText("icone")
         XCTAssertTrue(app.buttons["settings.appearance"].waitForExistence(timeout: 5), "A setting is not found by its name")
         XCTAssertFalse(app.buttons["settings.connectors"].exists, "The search leaves unrelated pages")
+        app.buttons["settings.appearance"].tap()
+        XCTAssertTrue(app.navigationBars["Aparência e idioma"].waitForExistence(timeout: 5))
+        XCTAssertFalse(more.exists, "A page reached by searching shows everything")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
         app.buttons["Limpar pesquisa"].firstMatch.tap()
         let connectors = app.buttons["settings.connectors"]
         XCTAssertTrue(connectors.waitForExistence(timeout: 5))
@@ -388,6 +397,15 @@ final class MexericaBarraCapturasUITests: XCTestCase {
         vault.tap()
         XCTAssertTrue(app.staticTexts["GITHUB_TOKEN"].waitForExistence(timeout: 10), "The Vault does not list its items")
         shot("cofre-\(style)")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        let mode = app.segmentedControls["settings.mode"]
+        for _ in 0..<6 where !(mode.exists && mode.isHittable) { app.swipeUp(velocity: .slow) }
+        mode.buttons["Completo"].tap()
+        XCTAssertTrue(app.staticTexts["Tudo à vista. Nada muda de lugar."].waitForExistence(timeout: 5), "The mode did not change")
+        shot("ajustes-completo-\(style)")
+        // The choice stays on the device, and the next test starts in Simple.
+        mode.buttons["Simples"].tap()
+        XCTAssertTrue(app.staticTexts["Só o que a maioria usa."].waitForExistence(timeout: 5), "Simple did not come back")
     }
 
     /// Picks a grouping from the menu and waits for the header to say it, so a menu still moving is not missed.

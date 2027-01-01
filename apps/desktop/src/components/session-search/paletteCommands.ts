@@ -84,6 +84,7 @@ export const SWITCH_TEAM_PREFIX = 'switch-team:'
 export function matchPaletteCommands(
   query: string,
   otherTeams: { id: string; name: string }[] = [],
+  offered: PaletteCommand[] = [],
 ): PaletteCommand[] {
   if (!query.trim()) return []
   const teamCommands = otherTeams.map((team) => ({
@@ -93,7 +94,7 @@ export function matchPaletteCommands(
     icon: ArrowLeftRight,
   }))
 
-  return [...PALETTE_COMMANDS, ...teamCommands]
+  return [...PALETTE_COMMANDS, ...offered, ...teamCommands]
     .map((command) => ({
       command,
       rank: launcherMatchRank(command.label, query),

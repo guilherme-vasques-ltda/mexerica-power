@@ -6,8 +6,10 @@ import { randomBytes, randomUUID } from 'node:crypto'
 import { Hono } from 'hono'
 
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
-import { drainPendingUserMessages } from '@/lib/agent/pending-messages'
+import { drainPendingUserMessages, enqueuePendingUserMessage } from '@/lib/agent/pending-messages'
 import { listPendingUserMessages } from '@/lib/agent/pending-queue'
+import { startQueuedTurn } from '@/lib/agent/queued-turn'
+import { installTurnRunner, resetTurnRunner } from '@/lib/agent/turn-runner'
 import { keepUndelivered } from '@/lib/agent/undelivered-send'
 import { closeDb, connectDb } from '@/lib/db'
 import { errorHandler } from '@/lib/errors'
@@ -419,6 +421,34 @@ test.skipIf(!mongoEnabled)(
   },
 )
 
+test.skipIf(!mongoEnabled)(
+  'a yes the server never passed on is not shown as allowed, and the Agent is told once',
+  async () => {
+    const row = await conversation()
+    const lost = await open(row, userId, false)
+    const refused = await open(row, userId, false)
+    const now = new Date(Date.now() + 120_000)
+
+    await resolvePreviewDecision({
+      ...lost,
+      payload: { decision: 'approved', resolutionId: 'the-click' },
+    })
+    await resolvePreviewDecision({ ...refused, payload: { decision: 'rejected' } })
+    // The server that took the answers is gone: no one waits on them any more.
+    await Promise.all([reconcileApprovalWaits(now), reconcileApprovalWaits(now)])
+    await reconcileApprovalWaits(now)
+
+    expect((await load(row))?.approvalCards).toMatchObject([
+      { status: 'answered', decision: 'allow', resolutionId: 'the-click', runtimeReleased: true },
+      { status: 'finished', decision: 'reject', runtimeReleased: true },
+    ])
+    const queue = await drainPendingUserMessages(userId, row.sessionId)
+
+    expect(queue).toHaveLength(1)
+    expect(queue[0]?.renderedText).toContain('The original operation stopped without running.')
+  },
+)
+
 async function acceptAfterTimeout(row: AgentConversation) {
   const wait = await open(row, userId, true, 0)
 
@@ -458,6 +488,36 @@ test.skipIf(!mongoEnabled)(
       expect(await listPendingUserMessages(userId, row.sessionId)).toEqual([])
     } finally {
       membership = true
+      await drainPendingUserMessages(userId, row.sessionId)
+    }
+  },
+)
+
+test.skipIf(!mongoEnabled)(
+  'an answer already given up does not run from a copy a sweep queued meanwhile',
+  async () => {
+    const row = await conversation()
+    let launched = 0
+
+    installTurnRunner({
+      claimAgentRunForSession: async () => () => {},
+      hasActiveAgentRunForSession: async () => false,
+      launchQueuedChatTurn: async () => {
+        launched += 1
+      },
+    } as unknown as Parameters<typeof installTurnRunner>[0])
+    try {
+      await acceptAfterTimeout(row)
+      const [notice] = await listPendingUserMessages(userId, row.sessionId)
+
+      await keepUndelivered({ userId, teamId, targetSessionId: row.sessionId }, notice!, 'refused')
+      await enqueuePendingUserMessage(userId, row.sessionId, notice!)
+      await startQueuedTurn(userId, row.sessionId)
+      expect(launched).toBe(0)
+      expect(await listPendingUserMessages(userId, row.sessionId)).toEqual([])
+      expect((await load(row))?.approvalCards?.[0]?.delivery).toBe('failed')
+    } finally {
+      resetTurnRunner()
       await drainPendingUserMessages(userId, row.sessionId)
     }
   },

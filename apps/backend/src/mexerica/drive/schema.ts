@@ -32,12 +32,15 @@ export const createSchema = z
       .strict()
       .optional(),
     capture: captureSchema.optional(),
+    /** Made by the app once per copy, so sending it again never makes a second document. */
+    copyKey: z.guid().optional(),
     scope: z.enum(['personal', 'team', 'bot', 'group']),
     ref: id.optional(),
     host: id.optional(),
   })
   .strict()
   .refine(({ approvedSource, capture }) => !(approvedSource && capture))
+  .refine(({ copyKey, approvedSource, capture }) => !(copyKey && (approvedSource || capture)))
   .refine(({ scope, ref }) => Boolean(ref) === (scope === 'bot' || scope === 'group'))
   .refine(({ scope, host }) => !host || scope !== 'bot')
 

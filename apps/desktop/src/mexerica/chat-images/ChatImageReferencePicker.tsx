@@ -3,6 +3,7 @@ import { useEffect, useId, useState } from 'react'
 
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
+import { PrivateMedia, PrivateMediaToggle } from '../broadcast-mode/PrivateMedia'
 
 import type { ChatImageReference } from '../../../shared/mexerica/chat-image-advanced'
 import type { ChatImageScope } from '../../../shared/mexerica/chat-images'
@@ -45,7 +46,9 @@ export function ChatImageReferenceThumb({
   return (
     <span className="grid size-8 shrink-0 place-items-center overflow-hidden rounded-md bg-surface-muted text-tertiary">
       {image ? (
-        <img className="size-full object-cover" src={image} alt="" />
+        <PrivateMedia itemKey={id} toggle={false} inert={false} className="block size-full">
+          <img className="size-full object-cover" src={image} alt="" />
+        </PrivateMedia>
       ) : (
         <Image className="size-3.5" aria-hidden />
       )}
@@ -83,7 +86,7 @@ export function ChatImageReferencePicker({
           const active = selected.some(({ kind, id }) => kind === item.kind && id === item.id)
 
           return (
-            <li key={item.id} className="min-w-0">
+            <li key={item.id} className="flex min-w-0 items-center gap-1">
               <Button
                 className="h-auto w-full justify-start gap-2 py-1"
                 variant={active ? 'secondary' : 'ghost'}
@@ -95,6 +98,12 @@ export function ChatImageReferencePicker({
                 <ChatImageReferenceThumb scope={scope} reference={item} />
                 <span className="truncate">{item.label}</span>
               </Button>
+              {/* Beside the row: a button cannot hold another. */}
+              <PrivateMediaToggle
+                itemKey={item.id}
+                coverClassName="static h-8 min-h-0 w-8 min-w-0 shrink-0"
+                revealedClassName="static shrink-0"
+              />
             </li>
           )
         })}

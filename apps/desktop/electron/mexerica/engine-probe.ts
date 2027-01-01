@@ -4,7 +4,7 @@
 // shell reaches a program before they chose it.
 
 import { execFile } from 'node:child_process'
-import { statSync } from 'node:fs'
+import { readlinkSync, realpathSync, statSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
@@ -12,6 +12,8 @@ import { cmdLaunchOptions, cmdShell } from '../../../runtime/image/cmd-shell.mjs
 import { findAgentCli } from '../main/local-runtime/agent-cli-find.ts'
 import { versionOf } from '../main/local-runtime/agent-cli-version.ts'
 import { withVersionEnv } from '../main/mexerica/engine/probe.ts'
+
+import { homebrewKeeps } from './engine-update-mode.ts'
 
 import type { LocalAgentProvider } from '../main/local-runtime/providers.ts'
 
@@ -43,26 +45,95 @@ const ownerOk = (uid: number) => {
 
 const VERSION_TIMEOUT_MS = 15_000
 
+const HOMEBREW = '/opt/homebrew'
+/** The Mac group of the people who can already act as the system with their own password. */
+const ADMIN = 80
+
+function realPath(file: string): string | undefined {
+  try {
+    return realpathSync(file)
+  } catch {
+    return undefined
+  }
+}
+
+/** Homebrew lets the Mac's administrators write in its own folder; anywhere else the group may not. */
+export function onlyOwnerWrites(
+  real: string,
+  { mode, uid, gid }: { mode: number; uid: number; gid: number },
+  platform: NodeJS.Platform = process.platform,
+): boolean {
+  const homebrew = platform === 'darwin' && gid === ADMIN && `${real}/`.startsWith(`${HOMEBREW}/`)
+
+  return ownerOk(uid) && (mode & (homebrew ? 0o002 : 0o022)) === 0
+}
+
+/** The folders from Homebrew's own down to the one with the program. */
+function homebrewParents(real: string): string[] {
+  const parents: string[] = []
+
+  if (real.startsWith(`${HOMEBREW}/`))
+    for (let dir = path.dirname(real); dir.length >= HOMEBREW.length; dir = path.dirname(dir))
+      parents.push(dir)
+
+  return parents
+}
+
+/** The folders of every link on the way to the file: whoever writes in one can change where it leads. */
+function linkFolders(file: string): string[] {
+  const folders: string[] = []
+  const walk = (name: string): string => {
+    let at = '/'
+
+    for (const part of name.split('/').filter(Boolean)) {
+      const next = path.join(at, part)
+      let link: string | undefined
+
+      try {
+        link = readlinkSync(next)
+      } catch {
+        // Not a link.
+      }
+      if (link === undefined) at = next
+      else {
+        folders.push(at)
+        at = walk(path.resolve(at, link))
+      }
+    }
+
+    return at
+  }
+
+  walk(path.resolve(file))
+
+  return folders
+}
+
 /** A folder to look in: absolute, and on macOS and Linux one only its owner (you or the system) can write. */
 export function trustedDir(dir: string, platform: NodeJS.Platform = process.platform): boolean {
   if (!dir || !(platform === 'win32' ? path.win32 : path.posix).isAbsolute(dir)) return false
   if (platform === 'win32') return true
-  const stat = statSync(dir, { throwIfNoEntry: false })
+  const real = realPath(dir)
+  const stat = real && statSync(real, { throwIfNoEntry: false })
 
-  return Boolean(stat?.isDirectory() && (stat.mode & 0o022) === 0 && ownerOk(stat.uid))
+  return Boolean(stat && stat.isDirectory() && onlyOwnerWrites(real, stat, platform))
 }
 
-/** A program to run: an absolute file no other user can change, in a folder no other user can write. */
+/** A program to run: an absolute file no other user can change, in a folder no other user can write,
+ * both where it is found and where its link leads. */
 export function trustedFile(file: string, platform: NodeJS.Platform = process.platform): boolean {
   if (!(platform === 'win32' ? path.win32 : path.posix).isAbsolute(file)) return false
   if (platform === 'win32') return true
-  const stat = statSync(file, { throwIfNoEntry: false })
+  const real = realPath(file)
+  const stat = real && statSync(real, { throwIfNoEntry: false })
 
   return Boolean(
-    stat?.isFile() &&
-    (stat.mode & 0o022) === 0 &&
-    ownerOk(stat.uid) &&
-    trustedDir(path.dirname(file), platform),
+    stat &&
+    stat.isFile() &&
+    onlyOwnerWrites(real, stat, platform) &&
+    [path.dirname(file), ...linkFolders(file), ...homebrewParents(real), path.dirname(real)].every(
+      (dir) => trustedDir(dir, platform),
+    ),
   )
 }
 
@@ -106,6 +177,28 @@ export async function probeProgram(
   }
 
   return file && trustedFile(file) ? file : null
+}
+
+/** A program in Homebrew's folders on a Mac that the app leaves alone. Nothing is run to find out. */
+export function homebrewOnly(
+  provider: LocalAgentProvider,
+  env: NodeJS.ProcessEnv,
+  platform: NodeJS.Platform = process.platform,
+  find = findAgentCli,
+  resolve?: (file: string) => string,
+): boolean {
+  if (platform !== 'darwin') return false
+  try {
+    const file = find(provider, env)
+
+    return Boolean(
+      file &&
+      /^\/(?:opt\/homebrew|usr\/local)\//u.test(file) &&
+      (homebrewKeeps(provider, file, resolve) || !trustedFile(file)),
+    )
+  } catch {
+    return false
+  }
 }
 
 /** Where a look runs: the person's home when it is trusted, else the system's temp folder. */

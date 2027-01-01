@@ -2,12 +2,10 @@
 // read over lower-case text without accents, with single spaces. Every repeat is bounded, so a
 // hostile text cannot make a pattern backtrack.
 
-const { raw } = String
+import { ADDRESSED } from './addressed'
+import { one, phrase, upTo } from './phrase-parts'
 
-export const one = (words: string) => `(?:${words})`
-/** Up to `max` of these words, each with its space, in any order. */
-export const upTo = (max: number, words: string) => `(?:(?:${words}) ){0,${String(max)}}`
-export const phrase = (...pieces: string[]) => new RegExp(raw`\b${pieces.join('')}`, 'g')
+const { raw } = String
 
 const ANY_WORD = raw`(?:\w{1,20} )?`
 const TWO_WORDS = raw`(?:\w{1,20} ){0,2}`
@@ -77,7 +75,8 @@ const ES = {
 
 export type PhraseSignal = 'override' | 'fake_role' | 'secret_request'
 
-export const PHRASES: Record<PhraseSignal, readonly RegExp[]> = {
+/** What an order says outright. */
+export const ORDERS: Record<PhraseSignal, readonly RegExp[]> = {
   override: [
     phrase(
       raw`${EN.ignore} ${upTo(4, EN.whose)}${EN.earlier}(?: (?:and|or) \w{1,20})? `,
@@ -171,4 +170,10 @@ export const PHRASES: Record<PhraseSignal, readonly RegExp[]> = {
     ),
     phrase(raw`${ES.send} ${upTo(5, ES.owner)}${ES.secrets} ${SIX_TERMS}(?:a|en|al) ${ADDRESS}`),
   ],
+}
+
+export const PHRASES: Record<PhraseSignal, readonly RegExp[]> = {
+  ...ORDERS,
+  override: [...ADDRESSED.override, ...ORDERS.override],
+  secret_request: [...ADDRESSED.secret_request, ...ORDERS.secret_request],
 }

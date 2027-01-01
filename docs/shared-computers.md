@@ -1,3 +1,5 @@
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
+
 # Working on a shared computer
 
 Share a spare computer with trusted teammates to keep team work running. Choose
@@ -82,6 +84,11 @@ unfinished record has an unknown outcome, not proof of success or failure.
 These records are not a tamper-proof or complete security log.
 
 ## Removing access
+
+When someone loses access, or a computer or team is removed, Mexerica also stops
+the turns those people have on it, including one still being prepared. A turn
+sent by someone who may still use the computer keeps running. A computer that is
+off is told when it connects again. This is best effort too.
 
 Removing a grant prevents subsequent authorized access and attempts to close
 existing streams. Already dispatched one-shot commands may finish, and stream

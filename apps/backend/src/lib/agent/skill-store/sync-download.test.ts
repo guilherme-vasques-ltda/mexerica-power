@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { promises as fs } from 'node:fs'
 import path from 'node:path'
 
@@ -87,4 +88,82 @@ test('a failed download stops the sync before it answers', async () => {
   expect(fetching).toBe(0)
   expect(fetched).toBeLessThanOrEqual(16)
   failing = undefined
+})
+
+test('a sync past its deadline is abandoned and logged, and the next one starts afresh', async () => {
+  const stuck = `${scope}-stuck`
+  const deadline = new AbortController()
+  const timeout = spyOn(AbortSignal, 'timeout').mockReturnValueOnce(deadline.signal)
+  const warn = spyOn(console, 'warn').mockImplementation(() => {})
+  const list = spyOn(fake, 'listUnderPrefix').mockImplementationOnce(
+    (_prefix, signal) =>
+      new Promise((_resolve, reject) => {
+        signal?.addEventListener('abort', () => reject(new Error('aborted')))
+      }),
+  )
+
+  try {
+    const first = syncScope(stuck).catch((error: unknown) => (error as Error).message)
+
+    // Past the time a request waits: the log must not depend on the sync ending.
+    await sleep(3_100)
+    expect(warn.mock.calls).toEqual([[`[skills] sync of ${stuck} still running after 3000ms`]])
+
+    deadline.abort()
+    expect(await first).toBe('aborted')
+    expect(String(warn.mock.calls[1])).toContain(`[skills] sync of ${stuck} failed after `)
+
+    expect((await syncScope(stuck)).downloaded).toBe(objects.length)
+    expect(list).toHaveBeenCalledTimes(2)
+  } finally {
+    timeout.mockRestore()
+    warn.mockRestore()
+    list.mockRestore()
+  }
+}, 10_000)
+
+test('a request answered during a slow download reads the cached version whole', async () => {
+  const slow = `${scope}-slow`
+  const files = ['SKILL.md', 'run.sh']
+  const release = Promise.withResolvers<void>()
+  let version = 'v1'
+  const list = spyOn(fake, 'listUnderPrefix').mockImplementation((prefix) =>
+    Promise.resolve(
+      files.map((file) => ({
+        key: `${prefix}mine/${file}`,
+        etag: version,
+        size: 2,
+        lastModified: new Date(0),
+      })),
+    ),
+  )
+  const body = spyOn(fake, 'getObjectBody').mockImplementation(async (key) => {
+    const content = Buffer.from(version)
+
+    if (version === 'v2' && key.endsWith('run.sh')) await release.promise
+
+    return content
+  })
+  const cached = () =>
+    Promise.all(
+      files.map((file) =>
+        fs.readFile(path.join(getScopeCacheDir(slow), 'skills/mine', file), 'utf8'),
+      ),
+    )
+
+  try {
+    await syncScope(slow)
+    version = 'v2'
+    const running = syncScope(slow)
+
+    await sleep(100)
+    expect(await cached()).toEqual(['v1', 'v1'])
+    release.resolve()
+    await running
+    expect(await cached()).toEqual(['v2', 'v2'])
+  } finally {
+    release.resolve()
+    list.mockRestore()
+    body.mockRestore()
+  }
 })

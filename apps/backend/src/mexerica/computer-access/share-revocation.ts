@@ -1,4 +1,5 @@
 import { closeActorStreams, revocationUnconfirmed } from '@/lib/agent/devices/box-access'
+import { revokeComputerUse } from '@/lib/agent/devices/revoked-turns'
 
 import { settleRevocation } from './revoking'
 
@@ -14,6 +15,7 @@ const defaults = {
  * Closes what these people have open on a computer after its use list changed. Whoever lost use,
  * now or in an earlier change still waiting, must be confirmed cut off. Someone who had none may
  * go unheard, since a computer that is off has no one listening; any other failure still rejects.
+ * Their running turns there are stopped.
  */
 export async function revokeShare(
   device: AgentDevice,
@@ -24,17 +26,23 @@ export async function revokeShare(
   deps: typeof defaults = defaults,
 ): Promise<void> {
   const pending = new Map(waiting.map((revocation) => [revocation.userId, revocation]))
-  const results = await Promise.allSettled(
-    [...new Set([...lost, ...pending.keys()])].map(async (actorId) => {
-      const heard = await deps.close(device, actorId, teamId)
-      const required = pending.get(actorId)
+  const people = [...new Set([...lost, ...pending.keys()])]
 
-      if (!required) return
-      if (!heard) throw revocationUnconfirmed()
-      await deps.settle(device, required)
-    }),
-  )
-  const failed = results.find((result) => result.status === 'rejected')
+  await revokeComputerUse([device], people, teamId, {
+    closeStreams: async () => {
+      const results = await Promise.allSettled(
+        people.map(async (actorId) => {
+          const heard = await deps.close(device, actorId, teamId)
+          const required = pending.get(actorId)
 
-  if (failed) throw failed.reason
+          if (!required) return
+          if (!heard) throw revocationUnconfirmed()
+          await deps.settle(device, required)
+        }),
+      )
+      const failed = results.find((result) => result.status === 'rejected')
+
+      if (failed) throw failed.reason
+    },
+  })
 }

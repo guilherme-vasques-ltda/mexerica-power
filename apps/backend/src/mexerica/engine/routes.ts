@@ -6,6 +6,7 @@ import { AppError } from '@/lib/errors'
 import { readTeamIdCandidate, resolveVerifiedTeamId } from '@/routes/agent/team-scope'
 
 import { engineDefaultModel, requireEmbedded, requireEngineEnabled, unavailable } from './choice'
+import { piMoveOffer } from './pi-offer'
 import { ENGINE } from './report'
 import { switchEngine } from './switch'
 
@@ -36,6 +37,8 @@ const choice = z
     fromRuntimeId: address,
     runtimeId: address,
     recover: z.literal(true).optional(),
+    /** The engine's model the owner chose, for an Agent leaving a Pi its team no longer has. */
+    model: z.string().min(1).max(200).optional(),
   })
   .strict()
 
@@ -51,6 +54,18 @@ export async function changeBotEngine(c: AppContext) {
   return c.json(
     await switchEngine({ ...body.data, teamId, userId, sessionId: c.req.param('sessionId') ?? '' }),
   )
+}
+
+/** Whether the Agent's owner can move it to Pi, or back, for the app that offers it. */
+export async function botEngineMove(c: AppContext) {
+  const userId = appUser(c)
+  const teamId = await resolveVerifiedTeamId(c, readTeamIdCandidate(c))
+
+  if (!teamId) throw new AppError(403, 'forbidden', 'Team membership is required.')
+
+  return c.json({
+    move: await piMoveOffer({ teamId, userId, sessionId: c.req.param('sessionId') ?? '' }),
+  })
 }
 
 export async function newBotPlacement(

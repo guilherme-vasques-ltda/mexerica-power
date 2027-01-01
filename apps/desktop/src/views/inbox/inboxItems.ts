@@ -73,6 +73,7 @@ function toolApprovalRows(
           approvalTitle: approval.title,
           approvalAskAgain: approval.askAgain,
           input: approval.input,
+          payment: approval.payment,
           ...toolRiskField(approval.risk),
           askedAt: new Date(approval.at).toISOString(),
           status: 'open' as const,

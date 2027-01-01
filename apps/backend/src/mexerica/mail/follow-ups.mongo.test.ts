@@ -9,7 +9,12 @@ import { briefPreferences } from '../berga/brief-store'
 import { ACTIVITY_COLLECTION } from '../plugins/platform/activity'
 import { COLLECTION } from '../plugins/platform/store'
 import { entries } from '../notebooks/store'
+import { readDeadlineCheck, saveDeadlineCheck } from '../projects/agreements/service'
+import { mongoDecisions } from '../projects/agreements/store'
 import { prepareDecision } from '../projects/decision-preview'
+import { deliverableVersions } from '../projects/deliverables/history'
+import { createDeliverable } from '../projects/deliverables/service'
+import { deliverables, mongoDeliverableStore } from '../projects/deliverables/store'
 import { mongoProjectStore as store } from '../projects/store'
 
 import {
@@ -21,6 +26,7 @@ import {
   saveAccount,
 } from './accounts'
 import { letter, owner, peer } from './follow-up-fixtures'
+import { followUpBody } from './follow-up-policy'
 import { drainFollowUps, sweepFollowUps } from './follow-up-sweeper'
 import { followUps } from './follow-ups'
 import { activateMail, deactivateMail } from './plugin'
@@ -57,11 +63,11 @@ const fake: Pick<GmailConnection, 'ask' | 'switchedOff'> = {
     return { id: 'ab', messages: thread }
   },
 }
-const run = (action: FollowUpAction, person = scope) =>
-  followUps(person, action, fake, () => new Date(at(now)))
+const run = (action: FollowUpAction, person = scope, clock = () => new Date(at(now))) =>
+  followUps(person, action, fake, clock)
 
-async function list(person = scope) {
-  const result = await run({ action: 'list' }, person)
+async function list(person = scope, clock?: () => Date) {
+  const result = await run({ action: 'list' }, person, clock)
 
   if (!('items' in result)) throw new Error('No list')
 
@@ -145,6 +151,8 @@ afterAll(async () => {
       .collection(name)
       .deleteMany({ teamId: { $in: teams } })
   await teamCollection().deleteMany({ _id: { $in: teams.map((team) => new ObjectId(team)) } })
+  await deliverables().deleteMany({ teamId: { $in: teams } })
+  await deliverableVersions().deleteMany({ teamId: { $in: teams } })
   await closeDb()
   for (const [name, value] of [
     [flag, previous[0]],
@@ -635,4 +643,251 @@ test('a linked decision changes only the private deadline review, preserving an 
   await run({ ...schedule, version: checked.version, dueAt: at(20), decisionLink: null })
   expect((await list())[0]).not.toHaveProperty('linkedDecision')
   expect((await list())[0]).not.toHaveProperty('decisionNeedsReview')
+})
+
+const friday = (hour: number, minute = 0) => new Date(Date.UTC(2028, 0, 28, hour, minute))
+const promised = friday(17).toISOString()
+const monday = '2028-01-31T17:00:00.000Z'
+
+async function linkedOwnReply() {
+  let now = friday(15, 30)
+  const clock = () => now
+  const colleague = new ObjectId()
+  const actor = { teamId: scope.teamId, userId: colleague.toHexString(), role: 'EDITOR' as const }
+  const projectId = crypto.randomUUID()
+
+  await teamCollection().updateOne(
+    { _id: new ObjectId(scope.teamId) },
+    { $push: { members: { userId: colleague, role: actor.role, joinedAt: clock() } } },
+  )
+  await store.insert({
+    _id: projectId,
+    teamId: scope.teamId,
+    folder: 'campanha',
+    name: 'Campanha',
+    visibility: 'members',
+    memberIds: [scope.userId],
+    repos: [],
+    instructions: '',
+    createdBy: actor.userId,
+    revision: 1,
+    createdAt: clock(),
+    updatedAt: clock(),
+  })
+  const publish = async (instant: string, decisionId?: string) => {
+    const proposal: DecisionProposal = {
+      action: 'edit',
+      decisionId,
+      subject: 'Entrega da campanha',
+      reason: 'Prazo interno',
+      conditions: [
+        {
+          action: 'set',
+          condition: {
+            key: 'deadline',
+            kind: 'deadline',
+            label: 'Prazo',
+            value: { kind: 'instant', instant, timeZone: 'UTC' },
+          },
+        },
+      ],
+    }
+    const preview = await prepareDecision(actor, projectId, proposal, () => true)
+
+    if (preview.status !== 'preview') throw new Error('Expected a decision preview')
+    const saved = await prepareDecision(actor, projectId, proposal, () => true, preview.receipt)
+
+    if (saved.status !== 'saved') throw new Error('Expected a saved decision')
+
+    return saved
+  }
+  const first = await publish(promised)
+  const link = { projectId, decisionId: first.id, version: first.current.version }
+  const read = (action: FollowUpAction) => followUps(scope, action, fake, clock)
+
+  thread = [
+    { ...letter(false, false, 'Responda até hoje às 17h.'), internalDate: String(+friday(15)) },
+  ]
+  await read(
+    followUpBody.parse({
+      action: 'save',
+      accountId,
+      messageId: 'a',
+      peer,
+      mode: 'mine',
+      dueAt: promised,
+      timeZone: 'UTC',
+      sentConsent: true,
+      decisionLink: link,
+    }),
+  )
+
+  return {
+    actor,
+    link,
+    clock,
+    list: (person = scope) => list(person, clock),
+    changeDelivery: () => publish(monday, first.id),
+    detail: (version: string) =>
+      followUps(
+        scope,
+        { ...target(version), action: 'detail' },
+        fake,
+        clock,
+        async () => ({ id: 'a' }) as never,
+      ),
+    advance: (hour: number, minute = 0) => {
+      now = friday(hour, minute)
+    },
+    reply: (hour: number, minute = 0) => {
+      thread.push({
+        ...letter(true, true, 'Segue o documento.'),
+        internalDate: String(+friday(hour, minute)),
+      })
+    },
+  }
+}
+
+test('a move from Friday to Monday invalidates two draft checks and leaves one private reminder for Friday at 17h', async () => {
+  const watch = await linkedOwnReply()
+  const { actor, link, clock } = watch
+  const { projectId, decisionId } = link
+  const deps = {
+    projects: store,
+    store: mongoDeliverableStore,
+    decisions: mongoDecisions,
+    now: clock,
+  }
+  const drafts = await Promise.all(
+    ['Rascunho da página', 'Rascunho do e-mail'].map((title) =>
+      createDeliverable(
+        deps,
+        actor,
+        projectId,
+        {
+          kind: 'file',
+          title,
+          content: `Deadline: ${promised}`,
+          folder: '',
+          status: 'todo',
+        },
+        { botId: crypto.randomUUID(), sessionId: crypto.randomUUID() },
+      ),
+    ),
+  )
+  const [page, email] = drafts.map(({ id, revision }) => ({ id, revision }))
+
+  await saveDeadlineCheck(deps, actor, projectId, decisionId, {
+    expectedId: null,
+    decisionVersion: link.version,
+    deliverables: [page!, email!],
+  })
+  const comparison = await readDeadlineCheck(deps, actor, projectId, decisionId)
+
+  expect(comparison).toMatchObject({ status: 'verified', expected: promised })
+  const changed = await watch.changeDelivery()
+  const outdated = await readDeadlineCheck(deps, actor, projectId, decisionId)
+
+  expect(outdated).toMatchObject({ status: 'changed', version: changed.current.version })
+  await saveDeadlineCheck(deps, actor, projectId, decisionId, {
+    expectedId: outdated.checkId,
+    decisionVersion: changed.current.version,
+    deliverables: [page!, email!],
+  })
+  const compared = await readDeadlineCheck(deps, actor, projectId, decisionId)
+
+  expect(compared).toMatchObject({
+    status: 'divergent',
+    expected: monday,
+    items: [{ value: promised }, { value: promised }],
+  })
+  expect(JSON.stringify(compared)).not.toContain('Responda até hoje às 17h.')
+  expect(JSON.stringify(compared)).not.toContain(owner)
+  await activateMail(actor)
+  await briefPreferences().insertOne({
+    teamId: actor.teamId,
+    userId: actor.userId,
+    email: true,
+    timeZone: 'UTC',
+    updatedAt: clock(),
+  })
+  expect(await watch.list(actor)).toEqual([])
+  const scheduled = await watch.list()
+
+  expect(scheduled).toMatchObject([{ mode: 'mine', state: 'scheduled', dueAt: promised }])
+  expect(scheduled[0]?.nextAt).toBe(friday(16).toISOString())
+  expect(scheduled[0]).not.toHaveProperty('decisionNeedsReview')
+  watch.advance(16)
+  await Promise.all([drainFollowUps(fake, clock), drainFollowUps(fake, clock)])
+  const [first, again] = await Promise.all([watch.list(), watch.list()])
+
+  expect(first).toEqual(again)
+  expect(first).toHaveLength(1)
+  expect(first[0]).toMatchObject({
+    mode: 'mine',
+    state: 'pending',
+    dueAt: promised,
+    linkedDecision: { ...link, version: changed.current.version },
+    decisionNeedsReview: true,
+  })
+  expect(first[0]).not.toHaveProperty('excerpt')
+  expect(calls).toBe(2)
+  watch.reply(16, 5)
+  watch.advance(16, 15)
+  await drainFollowUps(fake, clock)
+  expect(await watch.list()).toEqual([])
+  expect(await readDeadlineCheck(deps, actor, projectId, decisionId)).toMatchObject({
+    status: 'divergent',
+    expected: monday,
+  })
+})
+
+test('a reply confirmed in Sent at 15h40 prevents even a linked deadline alert', async () => {
+  const watch = await linkedOwnReply()
+
+  await watch.changeDelivery()
+  watch.reply(15, 40)
+  watch.advance(15, 55)
+  expect((await watch.list())[0]).not.toHaveProperty('decisionNeedsReview')
+  watch.advance(16)
+  await drainFollowUps(fake, watch.clock)
+  expect(calls).toBe(2)
+  expect(await watch.list()).toEqual([])
+})
+
+test('opening an own reply flags the moved deadline only once its mail check is due', async () => {
+  const watch = await linkedOwnReply()
+
+  await watch.changeDelivery()
+  const early = (await watch.list())[0]!
+
+  expect(await watch.detail(early.version)).not.toHaveProperty('decisionNeedsReview')
+  watch.advance(16)
+  const due = (await watch.list())[0]!
+
+  expect(await watch.detail(due.version)).toMatchObject({
+    state: 'pending',
+    decisionNeedsReview: true,
+  })
+})
+
+test('losing project access during the mail check hides the link and keeps the original promise', async () => {
+  const watch = await linkedOwnReply()
+
+  await watch.changeDelivery()
+  during = () =>
+    store.update(scope.teamId, watch.link.projectId, 1, { memberIds: [] }, watch.clock())
+  watch.advance(16)
+  await drainFollowUps(fake, watch.clock)
+  const pending = (await watch.list())[0]!
+
+  expect(pending).toMatchObject({ state: 'pending', dueAt: promised })
+  expect(pending).not.toHaveProperty('decisionNeedsReview')
+  expect(pending).not.toHaveProperty('linkedDecision')
+  during = undefined
+  const detail = await watch.detail(pending.version)
+
+  expect(detail).toMatchObject({ current: true, state: 'pending' })
+  expect(detail).not.toHaveProperty('linkedDecision')
+  expect(detail).not.toHaveProperty('decisionNeedsReview')
 })

@@ -100,7 +100,7 @@ const PUBLIC_ENV_PREFIXES = [
 ]
 
 const PEM_PRIVATE_KEY_GLOBAL =
-  /-----BEGIN [A-Z0-9 ]{0,32}PRIVATE KEY-----[\s\S]{1,16384}?-----END [A-Z0-9 ]{0,32}PRIVATE KEY-----/g
+  /-----BEGIN [A-Z0-9 ]{0,32}PRIVATE KEY(?: BLOCK)?-----[\s\S]{1,16384}?-----END [A-Z0-9 ]{0,32}PRIVATE KEY(?: BLOCK)?-----/g
 
 const PASTED_ASSIGNMENT =
   /^(?:export\s+)?([A-Za-z_]\w{0,63})\s*=\s*(["']?)([^\s"'#]+)\2(?:\s+#.*)?$/

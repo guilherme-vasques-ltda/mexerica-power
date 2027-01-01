@@ -10,8 +10,6 @@ import type { AboutActionResult } from '../../../../../packages/mexerica-about/s
 
 export { getAboutLinks }
 
-export const ABOUT_UPDATES_SECTION = 'device.updates'
-
 export function copyDesktopAboutVersion(
   version: string | null,
   clipboard: Pick<Clipboard, 'writeText'> = navigator.clipboard,

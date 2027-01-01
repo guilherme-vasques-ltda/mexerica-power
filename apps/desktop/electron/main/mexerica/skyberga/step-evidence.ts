@@ -8,15 +8,37 @@ import type { AxSnapshot } from './ax-resolver.ts'
 export const STEP_WATCH_MS = 1500
 const STEP_POLL_MS = 100
 
-/** Digits are folded, so a clock or a counter that ticks on its own is never taken for proof. */
-const still = (text: string | undefined) => (text ?? '').replace(/\p{Nd}+/gu, '#')
+/**
+ * Digits are folded one by one, so a clock that ticks on its own is never taken for proof, and a
+ * number that got longer, as on a calculator, still is.
+ */
+export const still = (text: string | undefined) => (text ?? '').replace(/\p{Nd}/gu, '#')
+
+/**
+ * The numbers a native window only shows, as on a calculator: how long each one is and its signs,
+ * never a digit or a word. The driver tells them apart from the controls.
+ */
+export function numbersShown(observations: unknown): string {
+  if (!Array.isArray(observations)) return ''
+
+  return observations
+    .flatMap((row: { role?: unknown; value?: unknown; label?: unknown } | null) => {
+      const said = row?.role === 'AXStaticText' ? (row.value ?? row.label) : null
+      const text = typeof said === 'string' ? said.replace(/[\p{Cf}\s]/gu, '') : ''
+
+      return /\p{Nd}/u.test(text) && /^[\p{Nd}\p{P}\p{S}]{1,64}$/u.test(text) ? [still(text)] : []
+    })
+    .join(' ')
+}
 
 /** One fingerprint of the window's controls. No label leaves this function. */
 export function windowTrace(
-  snapshot: Pick<AxSnapshot, 'nodes' | 'windowTitle' | 'windowFrame'>,
+  snapshot: Pick<AxSnapshot, 'nodes' | 'windowTitle' | 'windowFrame' | 'numbers'>,
 ): string {
   const { x, y } = snapshot.windowFrame
-  const hash = createHash('sha256').update(still(snapshot.windowTitle))
+  const hash = createHash('sha256').update(
+    JSON.stringify([still(snapshot.windowTitle), snapshot.numbers ?? '']),
+  )
 
   for (const { role, depth, enabled, frame, label, title, description } of snapshot.nodes)
     hash.update(

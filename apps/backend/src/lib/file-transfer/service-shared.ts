@@ -2,6 +2,7 @@ import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
 import { AppError } from '@/lib/errors'
+import { servedContentType } from '@/lib/storage/content-headers'
 import { isHiddenSession } from '@/lib/identity/token-team-scope'
 import { fileTransferGroups } from '@/models'
 import { ANSWER_FILE_PREFIX } from '@/mexerica/decision-answer-files/scope'
@@ -200,6 +201,7 @@ export async function view(
         { bucket: item.bucket, region: item.region, key: item.objectKey },
         item.fileName,
         config.fileTransfer.presignExpirySeconds,
+        servedContentType(item.contentType),
       )
 
       base.downloadUrl = presigned.url

@@ -39,7 +39,7 @@ class ComposerParityFixtureDeviceTest {
     }
     @After fun cleanup() { if (::store.isInitialized) store.disposeForConsent() }
 
-    private fun field() = compose.onNodeWithContentDescription("Ask Nuphos anything")
+    private fun field() = compose.onNodeWithContentDescription(instrumentation.targetContext.getString(R.string.composer_ask_nuphos))
 
     private fun render() {
         compose.setContent {

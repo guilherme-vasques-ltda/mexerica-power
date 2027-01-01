@@ -34,7 +34,15 @@ enum BotWidgetFeed {
         let readSeq: Int?
         let parentSessionId: String?
         let agentSessionIds: [String]?
+        let reservedFromBots: Bool?
+        let reservedMemberId: String?
+        let externalBotDirect: Bool?
+        let externalBotPrivateRoom: Bool?
 
+        /// As `KeptChats.Links.closed`: the system keeps what a widget shows.
+        var closed: Bool {
+            reservedFromBots == true || externalBotDirect == true || externalBotPrivateRoom == true || reservedMemberId != nil
+        }
         var isChannel: Bool { kind == "channel" }
         var isBot: Bool { avatar != nil && !isChannel }
         /// The Bot a 1:1 chat is with: its one other member is an agent with a face.
@@ -64,11 +72,13 @@ enum BotWidgetFeed {
             guard let bot = row.isBot ? row : bots.first(where: { $0.sessionId == row.botId }) else { return nil }
             let waiting = asking.contains { $0.isWaiting && ($0.sessionId == bot.sessionId || $0.parentSessionId == bot.sessionId) }
             let state: BotWidgetSnapshot.State = waiting ? .waiting : bot.activeRun != nil ? .running : row.isUnread ? .unread : .read
+            let closed = row.closed || bot.closed
             return BotWidgetSnapshot.Bot(
                 teamId: row.teamId ?? team, sessionId: row.sessionId, botId: bot.sessionId, name: bot.name,
                 avatar: bot.avatar, avatarBackground: bot.avatarBackground, runtime: bot.agentRuntime,
                 lastActiveAt: row.lastActiveAt ?? .distantPast,
-                lastMessage: row.lastMessage.flatMap { BotWidgetSnapshot.post($0.text, mine: $0.mine) }, state: state)
+                lastMessage: closed ? nil : row.lastMessage.flatMap { BotWidgetSnapshot.post($0.text, mine: $0.mine) }, state: state,
+                closed: closed ? true : nil)
         }
     }
 

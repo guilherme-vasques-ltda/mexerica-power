@@ -1,4 +1,5 @@
 import { config } from '@/config'
+import { chatRoutes } from '@/config/mexerica-ai-gateway'
 
 export function liveServerFlags(): Record<string, boolean> {
   const publications = config.mexericaBotStorage.enabled && config.mexericaBotStorage.shared
@@ -11,7 +12,8 @@ export function liveServerFlags(): Record<string, boolean> {
     'Stalled jobs: automatic checks': config.mexericaBergaAutopilot.schedulerEnabled,
     'Stalled jobs: limited automatic replies': config.mexericaBergaAutopilot.autonomousEnabled,
     'AI built into Desktop': config.mexericaEngineEnabled,
-    'Mexerica AI': config.mexericaAiGateway.enabled,
+    'Mexerica AI':
+      config.mexericaAiGateway.enabled && chatRoutes(config.mexericaAiGateway.routes).length > 0,
     Skyberga: config.mexericaSkyberga.enabled,
     'Skyberga Live': config.mexericaSkyberga.live,
     'Device apps': config.mexericaDeviceApps.enabled,

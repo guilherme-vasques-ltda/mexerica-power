@@ -3,10 +3,8 @@ import { useEffect, useRef, useState } from 'react'
 
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { Button } from '../../components/ui/button'
-import { AppSelect } from '../../components/ui/select'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
-import { vaultItemsQuery } from '../../lib/query/vault'
 import { isVaultConfirmDeclined } from '../vault-confirm-contract'
 
 import { ENTRY_FIELDS, fieldLabel } from './entryTypes'
@@ -153,43 +151,23 @@ export function EntryDetail({
   )
 }
 
-/** Copies a legacy secret into a new API key entry; the original stays as it is. */
-export function LegacyCopy({ userId, onSaved }: { userId: string; onSaved: (id: string) => void }) {
-  const items = useQuery(vaultItemsQuery(userId))
-  const [name, setName] = useState('')
+/** Copies a key saved by name into a new API key entry; the original stays as it is. */
+export function CopyAsKey({ name, onSaved }: { name: string; onSaved: (id: string) => void }) {
+  async function copy() {
+    try {
+      const result = await window.api.vaultEntryFromLegacy(name, name)
 
-  if (!items.data?.length) return null
+      if (!result.ok) return toast.error(t('Could not save the item'))
+      toast.success(t('Copied {name} as an API key. The old secret stays as it is.', { name }))
+      onSaved(result.id)
+    } catch (err) {
+      toast.apiError(t('Could not save the item'), err)
+    }
+  }
 
   return (
-    <div className="flex w-full items-center gap-2">
-      <AppSelect
-        ariaLabel={t('Copy an old secret as an API key')}
-        className="flex-1"
-        value={name}
-        placeholder={t('Copy an old secret as an API key')}
-        onValueChange={setName}
-        options={items.data.map((item) => ({ value: item.name, label: item.name }))}
-      />
-      <Button
-        type="button"
-        size="sm"
-        variant="secondary"
-        disabled={!name}
-        onClick={() => {
-          window.api
-            .vaultEntryFromLegacy(name, name)
-            .then((result) => {
-              if (!result.ok) return toast.error(t('Could not save the item'))
-              toast.success(
-                t('Copied {name} as an API key. The old secret stays as it is.', { name }),
-              )
-              onSaved(result.id)
-            })
-            .catch((err: unknown) => toast.apiError(t('Could not save the item'), err))
-        }}
-      >
-        {t('Copy')}
-      </Button>
-    </div>
+    <Button type="button" size="sm" variant="secondary" onClick={() => void copy()}>
+      {t('Copy for your Bots')}
+    </Button>
   )
 }

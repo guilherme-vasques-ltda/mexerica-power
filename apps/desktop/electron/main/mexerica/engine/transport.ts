@@ -3,6 +3,7 @@ import { EventEmitter } from 'node:events'
 
 import { unavailable } from './bindings.ts'
 import { ChatModelIncompatible } from './chat-model.ts'
+import { MessagesActionError } from './messages-action-error.ts'
 import { control, idleNativeSession, warm, prompt, snapshot, startSession } from './chat-session.ts'
 import { fields } from './chat-tools.ts'
 import { chatContext, initialize } from './chat-turn.ts'
@@ -105,11 +106,15 @@ class EngineSocket extends EventEmitter implements SocketLike {
   }
 
   private refuse(id?: number, error?: unknown) {
+    const actionFailed = error instanceof MessagesActionError
+    const known = actionFailed || error instanceof ChatModelIncompatible
+
     this.sendFrame({
       id: id ?? null,
       error: {
         code: -32003,
-        message: error instanceof ChatModelIncompatible ? error.message : 'The AI is unavailable.',
+        message: known ? error.message : 'The AI is unavailable.',
+        ...(actionFailed && { data: { kind: error.kind } }),
       },
     })
   }

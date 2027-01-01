@@ -12,16 +12,20 @@ import { isAgentLink } from '../../../shared/mexerica/bot-bridge'
 
 import { AgentLinkSection } from './AgentLinkSection'
 import { connectionTitle } from './agentState'
-import { bridgeState } from './connectionState'
+import { bridgeState, conversationCheckIn } from './connectionState'
+import { checkInText } from './deliveryText'
 import { GrokBell } from './GrokBell'
 import { ConnectSteps } from './GrokSteps'
 import { DotsSection } from './DotsSection'
 import { MuseSection } from './MuseSection'
+import { PendingRequests } from './PendingRequests'
+import { RoundTripTest } from './RoundTripTest'
 import { forgetFreshCredential, freshCredential } from './freshCredential'
 import { stateText, stateTone, useNow } from './stateText'
 import { bridgeCall, useExternalCapabilities } from './useExternalBots'
 
 import type { BridgeLink } from '../../../shared/mexerica/bot-bridge'
+import type { AgentPersistedMessage } from '../../api/agent-types'
 
 const shortDate = (at: string) =>
   new Date(at).toLocaleString(locale, { dateStyle: 'short', timeStyle: 'short' })
@@ -33,6 +37,7 @@ export function ExternalBotPage({
   title,
   bots,
   refresh,
+  messages = [],
   onClose,
   onOpenChat,
 }: {
@@ -41,13 +46,13 @@ export function ExternalBotPage({
   title: string
   bots: BridgeLink[]
   refresh: () => Promise<unknown>
+  messages?: AgentPersistedMessage[]
   onClose: () => void
   /** Opens another chat (a new chat with the same Captain). */
   onOpenChat?: (channel: string) => void
 }) {
   const now = useNow()
   const offer = useExternalCapabilities(teamId)
-  const [credential] = useState(() => freshCredential(channel))
   const [confirm, setConfirm] = useState<{
     id: string
     kind: 'revoke' | 'disconnect'
@@ -67,7 +72,9 @@ export function ExternalBotPage({
         <PageCrumbs
           home={title}
           onHome={onClose}
-          trail={[{ label: connectionTitle(entries[0]?.bot) }]}
+          trail={[
+            { label: entries.length === 1 ? connectionTitle(entries[0]?.bot) : t('Connections') },
+          ]}
         />
         {entries.map(({ bot, grant }) => {
           if (isAgentLink(bot))
@@ -84,11 +91,23 @@ export function ExternalBotPage({
             )
           const state = bridgeState(bot, channel, now)
           const text = stateText(state, now)
-          const ready = Boolean(bot.bell?.configured && typeof bot.seenAt === 'string')
+          const credential = freshCredential(channel, bot.id)
+          const checkIn = conversationCheckIn(bot, channel)
+          const ready = Boolean(
+            bot.bell?.configured &&
+            typeof (checkIn === undefined ? bot.seenAt : checkIn) === 'string',
+          )
+          // One test at a time: the question covers the notice once the Agent has come by.
+          const roundTrip =
+            offer.requestReceipts === 1 &&
+            grant?.kind === 'direct' &&
+            !grant.paused &&
+            typeof checkIn === 'string'
           const bell = bot.bell && (
             <GrokBell
               bell={bot.bell}
               ready={ready}
+              noticeTest={!roundTrip}
               missed={state.kind === 'missed'}
               teamId={teamId}
               id={bot.id}
@@ -126,6 +145,10 @@ export function ExternalBotPage({
                       <StatusDot tone={stateTone(state)} label={text} />
                       {text}
                     </p>
+                    {state.kind === 'missed' && checkIn !== undefined && (
+                      <p className="text-[13px] text-secondary">{checkInText(checkIn, now)}</p>
+                    )}
+                    <PendingRequests bots={[bot]} channel={channel} />
                     <p className="text-[13px] text-secondary">
                       {t(
                         'Grok Bot keeps running in Grok; Mexerica only carries the conversation to it.',
@@ -143,17 +166,28 @@ export function ExternalBotPage({
                           {t('See the connection steps')}
                         </summary>
                         <div className="mt-3">
-                          <ConnectSteps credential={credential} legacy={false} />
+                          <ConnectSteps credential={credential} />
                         </div>
                       </details>
                     </>
                   ) : (
                     <>
-                      <ConnectSteps credential={credential} legacy={!bot.bell} />
+                      <ConnectSteps credential={credential} />
                       {bell}
                     </>
                   )}
                 </>
+              )}
+              {roundTrip && (
+                <RoundTripTest
+                  key={bot.id}
+                  teamId={teamId}
+                  channel={channel}
+                  bot={bot}
+                  messages={messages}
+                  refresh={refresh}
+                  onOpenConversation={onClose}
+                />
               )}
               <div className="space-y-2 border-t border-line-control/60 pt-4">
                 {bot.expiresAt && (
@@ -187,7 +221,7 @@ export function ExternalBotPage({
                       disabled={busy}
                       onClick={() => void act(bot.id, 'pause', !grant.paused)}
                     >
-                      {grant.paused ? t('Resume in this group') : t('Pause in this group')}
+                      {grant.paused ? t('Resume in this channel') : t('Pause in this channel')}
                     </Button>
                   )}
                   <Button

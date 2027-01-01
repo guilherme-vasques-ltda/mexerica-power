@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 
-import { afterEach, expect, test } from 'bun:test'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { afterEach, expect, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act, createElement } from 'react'
 
@@ -64,6 +64,19 @@ const { VaultEntries } = await import('./VaultEntries')
 const { EntryForm } = await import('./EntryForm')
 const { createRoot } = await import('react-dom/client')
 
+const vault = (...ids: string[]) =>
+  createElement(VaultEntries, {
+    userId: 'u1',
+    thisDeviceId: ids[0],
+    devices: ids.map((id) => ({
+      id,
+      name: id,
+      state: 'enrolled' as const,
+      computer: false,
+      fingerprint: id,
+    })),
+  })
+
 /** Every root a test rendered, unmounted after it even when it fails. */
 const mounted: { unmount: () => void }[] = []
 
@@ -107,19 +120,11 @@ async function render(node: React.ReactNode) {
 
 test('rotation runs when the Vault opens and again when a device leaves', async () => {
   calls.length = 0
-  const { root, client } = await render(
-    createElement(VaultEntries, { userId: 'u1', deviceIds: ['a', 'b'] }),
-  )
+  const { root, client } = await render(vault('a', 'b'))
 
   expect(calls.filter(([c]) => c === 'rotate')).toHaveLength(1)
   await act(async () => {
-    root.render(
-      createElement(
-        QueryClientProvider,
-        { client },
-        createElement(VaultEntries, { userId: 'u1', deviceIds: ['a'] }),
-      ),
-    )
+    root.render(createElement(QueryClientProvider, { client }, vault('a')))
     await new Promise((r) => setTimeout(r, 20))
   })
   expect(calls.filter(([c]) => c === 'rotate')).toHaveLength(2)
@@ -385,7 +390,7 @@ test('editing another entry while a form is open shows and saves that entry', as
       views.map(({ id, revision, type, title }) => ({ id, revision, shown: { type, title } })),
     vaultEntryOpen: async (id: string) => views.find((view) => view.id === id),
   })
-  const { host } = await render(createElement(VaultEntries, { userId: 'u1', deviceIds: ['d1'] }))
+  const { host } = await render(vault('d1'))
   const inputs = () =>
     Array.from(host.querySelectorAll('form input')) as unknown as HTMLInputElement[]
 
@@ -415,4 +420,78 @@ test('editing another entry while a form is open shows and saves that entry', as
     fields: { site: 'https://loja.example', login: 'ana', password: null },
   })
   expect(at).toEqual({ id: 'e2', revision: 7, deviceIds: ['d1'] })
+})
+
+const summary = (id: string, type: string, title: string) => ({
+  id,
+  revision: 1,
+  updatedAt: '2026-12-01T00:00:00Z',
+  deviceIds: ['d1'],
+  rekey: false,
+  shown: { type, title },
+})
+const headings = (host: HTMLElement) =>
+  Array.from(host.querySelectorAll('h2')).map((h) => h.textContent)
+
+test('one list groups entries and named keys by kind, and a kind filters it', async () => {
+  Object.assign(api, {
+    vaultEntriesList: async () => [
+      summary('n', 'note', 'Alarm'),
+      summary('s', 'site', 'Bank'),
+      summary('l', 'login', 'Router'),
+      { ...summary('x', 'note', ''), shown: null },
+    ],
+    vaultItems: async () => [
+      { name: 'github-token', updatedAt: '2026-12-01T00:00:00Z', deviceIds: ['d1'] },
+    ],
+  })
+  const { host } = await render(vault('d1'))
+
+  await shows(host, 'github-token')
+  expect(headings(host)).toEqual([
+    'Passwords',
+    'Access keys',
+    'Notes',
+    'Not available on this device',
+  ])
+  await click('Access keys1')
+  expect(headings(host)).toEqual(['Access keys'])
+  assert.ok(!host.textContent?.includes('Router'))
+  await click('All5')
+  assert.ok(host.textContent?.includes('Router'))
+})
+
+test('a server without typed entries still lists named keys and adds one', async () => {
+  Object.assign(api, {
+    vaultEntriesAvailable: async () => false,
+    vaultItems: async () => [
+      { name: 'stripe', updatedAt: '2026-12-01T00:00:00Z', deviceIds: ['d1'] },
+    ],
+  })
+  try {
+    const { host } = await render(vault('d1'))
+
+    await shows(host, 'stripe')
+    await click('Add')
+    await waitFor(() => Boolean(host.querySelector('textarea[aria-label="Value"]')), 'the form')
+  } finally {
+    api.vaultEntriesAvailable = async () => true
+  }
+})
+
+test('adding asks for the kind first; a password is for a website or an app', async () => {
+  const { host } = await render(vault('d1'))
+
+  await click('Add')
+  await waitFor(() => document.body.textContent?.includes('What do you want to save?'), 'the kinds')
+  // Documents need a server that keeps their files; this one does not.
+  assert.ok(!document.body.textContent?.includes('A PDF or photo'))
+  await act(async () => {
+    buttons(document.body)
+      .find((b) => b.textContent?.includes('For a website'))
+      ?.click()
+  })
+  await shows(host, 'New Website login')
+  await click('App or device')
+  await shows(host, 'New Username and password')
 })

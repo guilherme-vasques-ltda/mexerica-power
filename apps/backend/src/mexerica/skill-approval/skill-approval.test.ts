@@ -24,11 +24,15 @@ const TEAM = '64f1a2b3c4d5e6f7a8b9c0d1'
 const SCOPE = `teams/${TEAM}`
 const ADMIN = '64f1a2b3c4d5e6f7a8b9c0aa'
 const MEMBER = '64f1a2b3c4d5e6f7a8b9c0bb'
+const OUTSIDER = '64f1a2b3c4d5e6f7a8b9c0cc'
 /** A person signed in to the app, as the skill routes mark one. */
 const desktop = (userId: string) => ({ userId, source: 'desktop', appSession: true })
 
 const store = memorySkillApprovalStore()
 let enabled = true
+let pilot = true
+let unreadable = false
+let onRead: (() => void) | undefined
 const restore = useSkillApproval({
   enabled: () => enabled,
   store,
@@ -41,6 +45,9 @@ beforeEach(() => {
   store.policies.clear()
   store.skills.clear()
   enabled = true
+  pilot = true
+  unreadable = false
+  onRead = undefined
 })
 
 const held = async () => [...(await heldSkillNames(SCOPE))]
@@ -253,6 +260,14 @@ function server(caller: Caller, on = true) {
     },
     dropEdit: async (_scope, edit) => {
       dropped.push(edit)
+    },
+    showsProposals: (teamId) => teamId === TEAM && pilot,
+    canReadConversation: async (sessionId, userId) => sessionId === 'chat-1' && userId !== OUTSIDER,
+    text: async (_scope, key, kept) => {
+      if (unreadable) throw new Error('store down')
+      onRead?.()
+
+      return `${kept ? 'Send' : 'Prepare'} the message. (${key})`
     },
   }
   const app = new Hono()
@@ -605,4 +620,155 @@ describe('more skills waiting than the queue shows at once', () => {
       })
     }
   })
+})
+
+describe('the changes an Agent proposed in a conversation', () => {
+  beforeEach(() => {
+    for (const name of Object.keys(files)) delete files[name]
+  })
+
+  const proposed = (name: string, conversationId: string | undefined, size = 10) => {
+    const key = `skills/${name}/SKILL.md`
+
+    files[name] = [{ key, size, etag: 'e1' }]
+    store.skills.set(`${SCOPE}|${name}`, {
+      scope: SCOPE,
+      teamId: TEAM,
+      name,
+      requestedBy: MEMBER,
+      source: 'agent',
+      requestedAt: new Date(),
+      edit: { base: [{ key, etag: 'e1' }], changed: [{ key, size, etag: 'k1' }], removed: [] },
+      ...(conversationId && { conversationId }),
+    })
+  }
+
+  type Listed = {
+    proposals: {
+      name: string
+      byBot: boolean
+      revision: string
+      instructions: { current: string; proposed: string } | null
+    }[]
+  }
+  const read = async (userId = MEMBER, sessionId = 'chat-1') => {
+    const res = await send(
+      server({ role: 'VIEWER', userId }),
+      'GET',
+      `/proposals?sessionId=${sessionId}`,
+    )
+
+    return { status: res.status, body: (await res.json()) as Listed }
+  }
+
+  test('only this conversation, both instructions, and the revision the queue approves', async () => {
+    proposed('late-orders', 'chat-1')
+    proposed('stock', 'chat-1')
+    proposed('elsewhere', 'chat-2')
+    proposed('by-hand', undefined)
+
+    const { body } = await read()
+
+    expect(body.proposals.map((p) => p.name).sort(byCodeUnit)).toEqual(['late-orders', 'stock'])
+    const late = body.proposals.find((p) => p.name === 'late-orders')!
+
+    expect(late.byBot).toBe(true)
+    expect(late.instructions?.current).toStartWith('Prepare')
+    expect(late.instructions?.proposed).toStartWith('Send')
+    const approved = await send(admin(), 'POST', '/approve', {
+      name: 'late-orders',
+      revision: late.revision,
+    })
+
+    expect(approved.status).toBe(200)
+    expect((await read()).body.proposals.map((p) => p.name)).toEqual(['stock'])
+    // A second approval of the same proposal, as from another window, finds nothing.
+    expect(
+      (await send(admin(), 'POST', '/approve', { name: 'late-orders', revision: late.revision }))
+        .status,
+    ).toBe(404)
+  })
+
+  test('a reader without the conversation, a team outside the pilot or an old switch gets nothing', async () => {
+    proposed('late-orders', 'chat-1')
+
+    for (const answer of [await read(OUTSIDER), await read(MEMBER, 'chat-9')]) {
+      expect(answer.status).toBe(404)
+      expect(JSON.stringify(answer.body)).not.toContain('late-orders')
+    }
+    pilot = false
+    expect((await read()).status).toBe(404)
+    pilot = true
+    enabled = false
+    expect(
+      (await send(server({ role: 'VIEWER' }, false), 'GET', '/proposals?sessionId=chat-1')).status,
+    ).toBe(404)
+    const token = await send(
+      server({ role: 'VIEWER', cliToken: true }),
+      'GET',
+      '/proposals?sessionId=chat-1',
+    )
+
+    expect(token.status).toBe(403)
+  })
+
+  test('no text when unreadable, too long or changed while it was read', async () => {
+    proposed('late-orders', 'chat-1')
+    unreadable = true
+    expect((await read()).body.proposals[0]?.instructions).toBeNull()
+    unreadable = false
+    onRead = () => {
+      files['late-orders'] = [{ key: 'skills/late-orders/SKILL.md', size: 10, etag: 'e2' }]
+    }
+    const changed = (await read()).body.proposals[0]!
+
+    expect(changed.instructions).toBeNull()
+    onRead = undefined
+    expect((await read()).body.proposals[0]?.revision).not.toBe(changed.revision)
+    proposed('late-orders', 'chat-1', 200_000)
+    expect((await read()).body.proposals[0]?.instructions).toBeNull()
+  })
+
+  test('the gate records the conversation only when an Agent proposes', async () => {
+    store.policies.set(TEAM, 'require_approval')
+    const change = { writes: [], removeKeys: new Set<string>() }
+    const before = { 'skills/notes/SKILL.md': 'e1' }
+
+    await gateTeamSkillWrite(SCOPE, 'notes', before, change, {
+      userId: MEMBER,
+      source: 'agent',
+      conversationId: 'chat-1',
+    })
+    expect(store.skills.get(`${SCOPE}|notes`)?.conversationId).toBe('chat-1')
+    await gateTeamSkillWrite(SCOPE, 'notes', before, change, {
+      ...desktop(MEMBER),
+      conversationId: 'chat-1',
+    })
+    expect(store.skills.get(`${SCOPE}|notes`)?.conversationId).toBeUndefined()
+  })
+})
+
+test('an edit that mixes people or conversations belongs to no conversation', async () => {
+  const restoreStore = useSkillApproval({ enabled: () => true, store, isAdmin: async () => false })
+  const change = { writes: [], removeKeys: new Set<string>() }
+  const before = { 'skills/notes/SKILL.md': 'e1' }
+  const agent = (conversationId: string) => ({ userId: MEMBER, source: 'agent', conversationId })
+  const conversation = () => store.skills.get(`${SCOPE}|notes`)?.conversationId
+  const save = (actor: Parameters<typeof gateTeamSkillWrite>[4]) =>
+    gateTeamSkillWrite(SCOPE, 'notes', before, change, actor)
+
+  store.skills.clear()
+  store.policies.set(TEAM, 'require_approval')
+  await save(agent('chat-1'))
+  await save(agent('chat-1'))
+  expect(conversation()).toBe('chat-1')
+  await save(agent('chat-2'))
+  expect(conversation()).toBeUndefined()
+  await save(agent('chat-2'))
+  expect(conversation()).toBeUndefined()
+  store.skills.clear()
+  await save(desktop(MEMBER))
+  await save(agent('chat-1'))
+  expect(conversation()).toBeUndefined()
+  restoreStore()
 })

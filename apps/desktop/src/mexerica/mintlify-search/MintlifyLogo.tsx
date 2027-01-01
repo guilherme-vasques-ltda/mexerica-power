@@ -4,6 +4,7 @@ import mintlify from './mintlify.png?url'
 export function MintlifyLogo({ size = 20 }: { size?: number }) {
   return (
     <img
+      data-public-media=""
       src={mintlify}
       alt=""
       width={size}

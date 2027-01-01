@@ -1,0 +1,431 @@
+{
+  "code": [
+    {
+      "name": "command with JSON on one line",
+      "text": "/editar {\"mode\":\"preview-only\",\"cena\":\"assinatura\",\"projeto\":{\"objetivo\":\"Lançar o Limonada, suco fictício\",\"formato\":\"9:16\",\"marca\":{\"nome\":\"Limonada\",\"papel\":\"#fff3df\"},\"segundos\":13,\"cenas\":[{\"ritmo\":[0.1,0.1,0.8,0.8],\"texto\":\"TEM SUCO | NA GELADEIRA!\",\"fala\":\"\",\"ativos\":[\"letras\"],\"corte\":0}]}}",
+      "parts": [
+        {
+          "text": "/editar "
+        },
+        {
+          "language": "json",
+          "shown": "{\n  \"mode\": \"preview-only\",\n  \"cena\": \"assinatura\",\n  \"projeto\": {\n    \"objetivo\": \"Lançar o Limonada, suco fictício\",\n    \"formato\": \"9:16\",\n    \"marca\": {\n      \"nome\": \"Limonada\",\n      \"papel\": \"#fff3df\"\n    },\n    \"segundos\": 13,\n    \"cenas\": [\n      {\n        \"ritmo\": [0.1, 0.1, 0.8, 0.8],\n        \"texto\": \"TEM SUCO | NA GELADEIRA!\",\n        \"fala\": \"\",\n        \"ativos\": [\"letras\"],\n        \"corte\": 0\n      }\n    ]\n  }\n}"
+        }
+      ]
+    },
+    {
+      "name": "JSON in the middle of a sentence",
+      "text": "O servidor devolveu {\"id\":12345678901234567890,\"ok\":true}, e agora?",
+      "parts": [
+        {
+          "text": "O servidor devolveu "
+        },
+        {
+          "language": "json",
+          "shown": "{\n  \"id\": 12345678901234567890,\n  \"ok\": true\n}"
+        },
+        {
+          "text": ", e agora?"
+        }
+      ]
+    },
+    {
+      "name": "values stay as written",
+      "text": "{\"n\":1.0,\"n\":1.00,\"e\":1E+2,\"big\":900719925474099312345,\"u\":\"\\u00e9 é 🍊\",\"s\":\"a\\\"}{b\"}",
+      "parts": [
+        {
+          "language": "json",
+          "shown": "{\n  \"n\": 1.0,\n  \"n\": 1.00,\n  \"e\": 1E+2,\n  \"big\": 900719925474099312345,\n  \"u\": \"\\u00e9 é 🍊\",\n  \"s\": \"a\\\"}{b\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "JSON already indented",
+      "text": "Config:\n{\n    \"a\": 1,\n\n    \"b\": [1, 2]\n}\nPode ser?",
+      "parts": [
+        {
+          "text": "Config:\n"
+        },
+        {
+          "language": "json",
+          "shown": "{\n    \"a\": 1,\n\n    \"b\": [1, 2]\n}"
+        },
+        {
+          "text": "\nPode ser?"
+        }
+      ]
+    },
+    {
+      "name": "JSON lines",
+      "text": "{\"level\":\"info\",\"ms\":3}\n{\"level\":\"warn\",\"ms\":40}",
+      "parts": [
+        {
+          "language": "json",
+          "shown": "{\n  \"level\": \"info\",\n  \"ms\": 3\n}\n{\n  \"level\": \"warn\",\n  \"ms\": 40\n}"
+        }
+      ]
+    },
+    {
+      "name": "list of objects",
+      "text": "[{\"id\":1},{\"id\":2}]",
+      "parts": [
+        {
+          "language": "json",
+          "shown": "[\n  {\n    \"id\": 1\n  },\n  {\n    \"id\": 2\n  }\n]"
+        }
+      ]
+    },
+    {
+      "name": "HTML on one line",
+      "text": "<div class=\"card\"><h2>Olá</h2><p>Um <b>dia</b> bom</p><img src=\"a.png\"><button type=\"button\">Ir</button></div>",
+      "parts": [
+        {
+          "language": "html",
+          "shown": "<div class=\"card\">\n  <h2>Olá</h2>\n  <p>Um <b>dia</b> bom</p>\n  <img src=\"a.png\">\n  <button type=\"button\">Ir</button>\n</div>"
+        }
+      ]
+    },
+    {
+      "name": "whole page",
+      "text": "Segue a página:\n<!doctype html>\n<html><head><title>Oi</title><script>if (a < b) alert(1)</script></head><body><p>Oi</p></body></html>\nGostou?",
+      "parts": [
+        {
+          "text": "Segue a página:\n"
+        },
+        {
+          "language": "html",
+          "shown": "<!doctype html>\n<html>\n  <head>\n    <title>Oi</title>\n    <script>if (a < b) alert(1)</script>\n  </head>\n  <body>\n    <p>Oi</p>\n  </body>\n</html>"
+        },
+        {
+          "text": "\nGostou?"
+        }
+      ]
+    },
+    {
+      "name": "XML",
+      "text": "<?xml version=\"1.0\"?><nota><para>Ana</para><itens><item id=\"1\"/><item id=\"2\"/></itens></nota>",
+      "parts": [
+        {
+          "language": "xml",
+          "shown": "<?xml version=\"1.0\"?>\n<nota>\n  <para>Ana</para>\n  <itens>\n    <item id=\"1\"/>\n    <item id=\"2\"/>\n  </itens>\n</nota>"
+        }
+      ]
+    },
+    {
+      "name": "XML without declaration",
+      "text": "<pedido><cliente>Ana</cliente><total>10.50</total></pedido>",
+      "parts": [
+        {
+          "language": "xml",
+          "shown": "<pedido>\n  <cliente>Ana</cliente>\n  <total>10.50</total>\n</pedido>"
+        }
+      ]
+    },
+    {
+      "name": "SQL on one line",
+      "text": "SELECT id, name FROM users WHERE name = 'from where' ORDER BY id LIMIT 10;",
+      "parts": [
+        {
+          "language": "sql",
+          "shown": "SELECT id, name\nFROM users\nWHERE name = 'from where'\nORDER BY id\nLIMIT 10;"
+        }
+      ]
+    },
+    {
+      "name": "SQL in small letters",
+      "text": "select * from pedidos where total > 100",
+      "parts": [
+        {
+          "language": "sql",
+          "shown": "select *\nfrom pedidos\nwhere total > 100"
+        }
+      ]
+    },
+    {
+      "name": "SQL in several lines",
+      "text": "Rode isto:\nSELECT u.id, COUNT(*) AS total\nFROM users u\nLEFT JOIN orders o ON o.user_id = u.id\nGROUP BY u.id\n\nDepois me conta.",
+      "parts": [
+        {
+          "text": "Rode isto:\n"
+        },
+        {
+          "language": "sql",
+          "shown": "SELECT u.id, COUNT(*) AS total\nFROM users u\nLEFT JOIN orders o ON o.user_id = u.id\nGROUP BY u.id"
+        },
+        {
+          "text": "\n\nDepois me conta."
+        }
+      ]
+    },
+    {
+      "name": "SQL insert",
+      "text": "INSERT INTO cores (nome, hex) VALUES ('laranja', '#ff8800'), ('verde', '#00aa00');",
+      "parts": [
+        {
+          "language": "sql",
+          "shown": "INSERT INTO cores (nome, hex)\nVALUES ('laranja', '#ff8800'), ('verde', '#00aa00');"
+        }
+      ]
+    },
+    {
+      "name": "SQL table",
+      "text": "CREATE TABLE cores (\n  id INT PRIMARY KEY,\n  nome TEXT\n);",
+      "parts": [
+        {
+          "language": "sql",
+          "shown": "CREATE TABLE cores (\n  id INT PRIMARY KEY,\n  nome TEXT\n);"
+        }
+      ]
+    },
+    {
+      "name": "YAML",
+      "text": "version: \"3\"\nservices:\n  web:\n    image: nginx\n    ports:\n      - \"80:80\"",
+      "parts": [
+        {
+          "language": "yaml",
+          "shown": "version: \"3\"\nservices:\n  web:\n    image: nginx\n    ports:\n      - \"80:80\""
+        }
+      ]
+    },
+    {
+      "name": "YAML with a list of maps",
+      "text": "name: CI\non: push\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - run: npm test\n\nFunciona?",
+      "parts": [
+        {
+          "language": "yaml",
+          "shown": "name: CI\non: push\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - run: npm test"
+        },
+        {
+          "text": "\n\nFunciona?"
+        }
+      ]
+    },
+    {
+      "name": "one command with an option",
+      "text": "npm install --save-dev typescript",
+      "parts": [
+        {
+          "language": "bash",
+          "shown": "npm install --save-dev typescript"
+        }
+      ]
+    },
+    {
+      "name": "commands in a row",
+      "text": "Primeiro:\ngit pull\nnpm install\nnpm run build\nDepois me avisa.",
+      "parts": [
+        {
+          "text": "Primeiro:\n"
+        },
+        {
+          "language": "bash",
+          "shown": "git pull\nnpm install\nnpm run build"
+        },
+        {
+          "text": "\nDepois me avisa."
+        }
+      ]
+    },
+    {
+      "name": "command with prompt and address",
+      "text": "$ curl -X POST https://example.com/api -d '{\"a\":1,\"b\":2}'",
+      "parts": [
+        {
+          "language": "bash",
+          "shown": "$ curl -X POST https://example.com/api -d '{\"a\":1,\"b\":2}'"
+        }
+      ]
+    },
+    {
+      "name": "command in several lines",
+      "text": "docker run -d \\\n  -p 80:80 \\\n  nginx",
+      "parts": [
+        {
+          "language": "bash",
+          "shown": "docker run -d \\\n  -p 80:80 \\\n  nginx"
+        }
+      ]
+    },
+    {
+      "name": "TypeScript",
+      "text": "Olha essa função:\nexport function soma(a: number, b: number) {\n  const total = a + b\n\n  return total\n}\nEstá certa?",
+      "parts": [
+        {
+          "text": "Olha essa função:\n"
+        },
+        {
+          "language": "typescript",
+          "shown": "export function soma(a: number, b: number) {\n  const total = a + b\n\n  return total\n}"
+        },
+        {
+          "text": "\nEstá certa?"
+        }
+      ]
+    },
+    {
+      "name": "Python",
+      "text": "import os\n\ndef ler(nome):\n    with open(nome) as f:\n        return f.read()\n",
+      "parts": [
+        {
+          "language": "python",
+          "shown": "import os\n\ndef ler(nome):\n    with open(nome) as f:\n        return f.read()"
+        },
+        {
+          "text": "\n"
+        }
+      ]
+    },
+    {
+      "name": "CSS",
+      "text": ".card {\n  color: red;\n  margin: 0 auto;\n}",
+      "parts": [
+        {
+          "language": "css",
+          "shown": ".card {\n  color: red;\n  margin: 0 auto;\n}"
+        }
+      ]
+    },
+    {
+      "name": "Go",
+      "text": "package main\n\nfunc main() {\n\tprintln(\"oi\")\n}",
+      "parts": [
+        {
+          "language": "go",
+          "shown": "package main\n\nfunc main() {\n\tprintln(\"oi\")\n}"
+        }
+      ]
+    },
+    {
+      "name": "text, code and text again",
+      "text": "Antes {\"a\":1,\"b\":2} meio {\"c\":3,\"d\":[]} fim",
+      "parts": [
+        {
+          "text": "Antes "
+        },
+        {
+          "language": "json",
+          "shown": "{\n  \"a\": 1,\n  \"b\": 2\n}"
+        },
+        {
+          "text": " meio "
+        },
+        {
+          "language": "json",
+          "shown": "{\n  \"c\": 3,\n  \"d\": []\n}"
+        },
+        {
+          "text": " fim"
+        }
+      ]
+    }
+  ],
+  "table": [
+    {
+      "name": "CSV with a header",
+      "text": "nome,cidade,pedidos\nAna,Recife,12\nBia,\"Rio, RJ\",7\nCaio,Natal,31",
+      "parts": [
+        {
+          "language": "csv",
+          "shown": "nome,cidade,pedidos\nAna,Recife,12\nBia,\"Rio, RJ\",7\nCaio,Natal,31"
+        }
+      ]
+    },
+    {
+      "name": "CSV with semicolons after a sentence",
+      "text": "Segue a lista:\nproduto;preço;estoque\nCafé;12,90;40\nPão;8,50;12\n\nConfere?",
+      "parts": [
+        {
+          "text": "Segue a lista:\n"
+        },
+        {
+          "language": "csv",
+          "shown": "produto;preço;estoque\nCafé;12,90;40\nPão;8,50;12"
+        },
+        {
+          "text": "\n\nConfere?"
+        }
+      ]
+    },
+    {
+      "name": "rows pasted from a spreadsheet",
+      "text": "Item\tValor\nAluguel\t1.200,00\nLuz\t180,40\nÁgua\t95,10",
+      "parts": [
+        {
+          "language": "tsv",
+          "shown": "Item\tValor\nAluguel\t1.200,00\nLuz\t180,40\nÁgua\t95,10"
+        }
+      ]
+    }
+  ],
+  "plain": [
+    "Oi, tudo bem? Me chama às 10h.",
+    "Custa R$ 1.234,56 ou $ 50 por mês.",
+    "Olá {nome}, seu código é {codigo}.",
+    "Use {{nome}} e {\"nome\"} no modelo.",
+    "Lista [1, 2, 3] e [link](https://example.com).",
+    "[\"a\", \"b\"]",
+    "{}",
+    "O valor {\"a\":1} fica assim.",
+    "- leite\n- pão\n- café",
+    "1. Abrir\n2. Rodar npm install --force\n3. Fechar",
+    "Compras:\n  - leite\n  - pão\n  - ovos",
+    "Nome: Ana\nData: 10/12\nLocal: São Paulo\nHora: 15:00",
+    "nome: Ana\ncidade: Recife\nidade: 30\ncor: azul",
+    "Select the best option from the menu.",
+    "select one from the list",
+    "SELECT AN OPTION FROM THE MENU",
+    "Update the settings and set the color.",
+    "delete from my phone please",
+    "Create table for ten people (urgent)",
+    "git push não funciona",
+    "git push",
+    "go home and make a cake",
+    "npm install falhou de novo",
+    "docker compose up -d não sobe",
+    "curl is great -- try it",
+    "cat videos",
+    "find me a place / a home",
+    "If you want:\nfor me it is fine:\nwhile we wait:",
+    "import coffee\nfrom Brazil with love",
+    "let me = know",
+    "comprar leite;\nlavar o carro (hoje);\npagar a luz;",
+    "class of 2026:\nAna\nBia",
+    "<b>negrito</b> e <i>itálico</i>",
+    "<details><summary>Mais</summary>Texto</details>",
+    "<div align=\"center\"><img src=\"a.png\"></div>",
+    "<table><tr><td>1</td></tr></table>",
+    "<https://example.com>",
+    "a < b e c > d",
+    "<3 <3 <3",
+    "`{\"a\":1,\"b\":2}`",
+    "```json\n{\"a\":1,\"b\":2}\n```",
+    "~~~\ngit pull\ngit push\n~~~",
+    "> {\"a\":1,\"b\":2}",
+    "| a | {\"a\":1,\"b\":2} |",
+    "    {\"a\":1,\"b\":2}",
+    "$$\n{\"a\":1,\"b\":2}\n$$",
+    "{\"a\":1,\"b\":",
+    "{\"a\":1,,\"b\":2}",
+    "{'a': 1, 'b': 2}",
+    "f({\"a\":1,\"b\":2})",
+    "# git pull --rebase",
+    ":) ;) {} [] ()",
+    "Reunião (10h); depois almoço; e fim.",
+    "x = 1",
+    "@Ana olha isso\n@Bia também",
+    "Título:\n\nUm parágrafo.\n\nOutro parágrafo; com ponto e vírgula;",
+    "https://example.com/a?b={\"a\":1,\"b\":2}",
+    "ВНИМАНИЕ: {имя}",
+    "价格：{价格} 元",
+    "السعر: {price}"
+  ],
+  "plainTable": [
+    "Ana, Bia, Caio\nDuda, Edu, Fê\nGil, Hugo, Ivo",
+    "arroz,feijão,ovo\nleite,pão,queijo\nsuco,água,chá",
+    "10,5,3\n8,4,2\n7,1,0",
+    "Oi,tudo bem?\nPreciso de 3,5 kg\nObrigado,Ana",
+    "nome,cidade,pedidos\nAna,Recife,12",
+    "Nome\tJoão\nCidade\tNatal\nBairro\tCentro",
+    "Sim,claro;depois vejo\nOk,combinado;até 10\nValeu,abraço;até 12"
+  ]
+}

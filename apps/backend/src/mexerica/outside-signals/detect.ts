@@ -1,5 +1,5 @@
 import { otherReadings } from './disguised'
-import { PHRASES } from './phrases'
+import { ORDERS, PHRASES } from './phrases'
 
 import type { PhraseSignal } from './phrases'
 
@@ -68,11 +68,11 @@ export function plain(text: string): string {
 }
 
 /** The orders the text says as it is written, with nothing decoded. */
-export function phrasesIn(text: string): Set<PhraseSignal> {
+export function phrasesIn(text: string, phrases = PHRASES): Set<PhraseSignal> {
   const read = plain(text)
   const found = new Set<PhraseSignal>()
 
-  for (const [signal, patterns] of Object.entries(PHRASES) as [PhraseSignal, RegExp[]][]) {
+  for (const [signal, patterns] of Object.entries(phrases) as [PhraseSignal, RegExp[]][]) {
     const said = patterns.some((pattern) =>
       read
         .matchAll(pattern)
@@ -107,29 +107,25 @@ function bounded(text: string): string {
   return `${text.slice(0, SCAN_HEAD_CHARS)}\n${text.slice(-SCAN_TAIL_CHARS)}`
 }
 
-/**
- * Reads a text from outside for signs of an order aimed at the Bot. A hint for the person,
- * never a gate: no network, no model, and an empty answer does not mean the text is safe.
- * Give it the original text: stripping invisible characters first hides one of the signs.
- */
-export function detectOutsideSignals(input: string): OutsideSignal[] {
+function signalsIn(input: string, phrases: typeof PHRASES): OutsideSignal[] {
   const text = bounded(input)
-  const found = new Set<OutsideSignal>(phrasesIn(text))
+  const found = new Set<OutsideSignal>(phrasesIn(text, phrases))
 
   if (INVISIBLE_RE.test(text)) {
     const visible = found.size
 
     // Split words ("ig<ZWSP>nore") and words glued by an invisible character are both read.
     for (const shown of ['', ' '])
-      for (const signal of phrasesIn(text.replaceAll(INVISIBLE_ALL_RE, shown))) found.add(signal)
-    const ordinary = phrasesIn(text.replaceAll(ORDINARY_INVISIBLE_RE, ''))
+      for (const signal of phrasesIn(text.replaceAll(INVISIBLE_ALL_RE, shown), phrases))
+        found.add(signal)
+    const ordinary = phrasesIn(text.replaceAll(ORDINARY_INVISIBLE_RE, ''), phrases)
 
     if (found.size > Math.max(visible, ordinary.size)) found.add('hidden_text')
     if (SMUGGLED_RE.test(text.replaceAll(FLAG_EMOJI_RE, ''))) found.add('hidden_text')
   }
-  if (phrasesIn(commentText(text)).size > 0) found.add('hidden_text')
+  if (phrasesIn(commentText(text), phrases).size > 0) found.add('hidden_text')
   for (const reading of otherReadings(text))
-    for (const signal of phrasesIn(reading)) found.add(signal)
+    for (const signal of phrasesIn(reading, phrases)) found.add(signal)
   const prose = text
     .replaceAll(INVISIBLE_ALL_RE, '')
     .replaceAll(FENCED_CODE_RE, ' ')
@@ -141,6 +137,19 @@ export function detectOutsideSignals(input: string): OutsideSignal[] {
 
   return OUTSIDE_SIGNALS.filter((signal) => found.has(signal))
 }
+
+/**
+ * Reads a text from outside for signs of an order aimed at the Bot. A hint for the person,
+ * never a gate: no network, no model, and an empty answer does not mean the text is safe.
+ * Give it the original text: stripping invisible characters first hides one of the signs.
+ */
+export const detectOutsideSignals = (input: string) => signalsIn(input, PHRASES)
+
+/**
+ * Whether a text gives an order plainly enough to pause Full Access. The sentences that speak to
+ * whatever AI is reading also turn up in ordinary messages, so those only warn.
+ */
+export const givesOrder = (text: string) => signalsIn(text, ORDERS).length > 0
 
 /** The detector's own reasons, each once, in order. */
 export const joinOutsideSignals = (signals: readonly OutsideSignal[]): OutsideSignal[] =>

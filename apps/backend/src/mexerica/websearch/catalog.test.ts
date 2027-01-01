@@ -62,7 +62,14 @@ recipes:
   test('orders free recipes ahead of paid recipes', () => {
     const catalog = loadRecipeCatalog()
 
-    const freeOnly = selectRecipes(catalog, { kind: 'search', paidFallback: false })
+    // No free search runs unless whoever runs the server names it.
+    expect(selectRecipes(catalog, { kind: 'search', paidFallback: false })).toEqual([])
+
+    const freeOnly = selectRecipes(catalog, {
+      kind: 'search',
+      paidFallback: false,
+      enabledRecipes: ['exa-public', 'duckduckgo'],
+    })
 
     expect(freeOnly.map((r) => r.name)).toEqual(['exa-public', 'duckduckgo'])
 
@@ -78,6 +85,7 @@ recipes:
       kind: 'social',
       platform: 'reddit',
       paidFallback: true,
+      enabledRecipes: ['tavily-social', 'exa-reddit'],
     })
 
     expect(socialReddit.map((r) => r.name)).toEqual(['exa-reddit', 'tavily-social'])

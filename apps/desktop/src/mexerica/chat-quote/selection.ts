@@ -1,4 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { conclusionSelection } from '../conclusion-image/selection.ts'
+
 import { sanitizeQuoteSelectionText } from './contract.ts'
 
 import type { QuoteSelectionTarget } from './contract.ts'
@@ -14,7 +16,11 @@ export type SelectionRect = {
 export type PopoverSize = { width: number; height: number }
 export type ViewportSize = { width: number; height: number }
 export type PopoverPosition = { top: number; left: number; placement: 'above' | 'below' }
-export type ReadSelectionResult = QuoteSelectionTarget & { rect: SelectionRect; fullText: string }
+export type ReadSelectionResult = QuoteSelectionTarget & {
+  rect: SelectionRect
+  fullText: string
+  conclusion: boolean
+}
 
 const QUOTE_IGNORE_SELECTOR =
   '[data-quote-ignore], button, input, textarea, select, [contenteditable="true"]'
@@ -119,7 +125,7 @@ export function readSelectionQuote(
 
   const authorName = anchorMessage.getAttribute('data-quotable-author')?.trim() || ''
 
-  return { messageId, authorName, text, rect, fullText }
+  return { messageId, authorName, text, rect, fullText, conclusion: conclusionSelection(range) }
 }
 
 /** Computes a viewport-clamped popover position above or below `selectionRect`. */

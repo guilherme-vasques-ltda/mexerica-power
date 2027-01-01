@@ -23,6 +23,7 @@ import type {
 import type { FollowUpCard, FollowUpAction } from '../../../shared/mexerica/mail-follow-ups.ts'
 
 export type MailScope = { userId: string; teamId: string }
+export type FollowUpList = { items: FollowUpCard[]; emailNotices?: boolean }
 
 export function mailClient({ userId, teamId }: MailScope) {
   const run = <T>(op: MailOp) => window.api.mexericaMail(userId, teamId, op) as Promise<T>
@@ -34,19 +35,21 @@ export function mailClient({ userId, teamId }: MailScope) {
     activate: () => run<MailState>({ kind: 'activate' }),
     deactivate: () => run<MailState>({ kind: 'deactivate' }),
     reminders: () =>
-      run<{ items: FollowUpCard[]; emailNotices?: boolean }>({
+      run<FollowUpList>({
         kind: 'followUps',
         body: { action: 'list' },
       }),
     changeReminder: (body: Exclude<FollowUpAction, { action: 'list' }>) =>
-      run<{
-        ok: true
-        current?: boolean
-        busy?: boolean
-        reviewedCheck?: string
-        source?: Message
-        state?: FollowUpCard['state']
-      }>({
+      run<
+        Pick<FollowUpCard, 'linkedDecision' | 'decisionNeedsReview'> & {
+          ok: true
+          current?: boolean
+          busy?: boolean
+          reviewedCheck?: string
+          source?: Message
+          state?: FollowUpCard['state']
+        }
+      >({
         kind: 'followUps',
         body,
       }),

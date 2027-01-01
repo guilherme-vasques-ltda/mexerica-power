@@ -8,6 +8,8 @@ import { AppError } from '@/lib/errors'
 import { redactSecrets } from '@/lib/secrets/scan'
 import { digest, lockMemoryPreferences } from '@/mexerica/memory-control/settings'
 import { searchHybrid } from '@/mexerica/memory-hybrid/search'
+import { focusedResults } from '@/mexerica/memory-question'
+import { notebookQuestion } from './question'
 import { normalize, terms } from './terms'
 
 import { audienceOffer, confirmed, unavailable, visible } from './access'
@@ -142,20 +144,32 @@ export async function search(resolve: Resolve, query = '', state: State = 'activ
     query: state === 'active' ? query : '',
     fields: { text: 1 },
     text: (row) => row.text,
-    lexical: (filter) =>
-      entries()
-        .find(
-          { ...filter, ...(query.trim() ? { words: { $all: terms(query) } } : {}) },
-          { projection: { hybridVector: 0 } },
-        )
-        .sort({ updatedAt: -1 })
-        .limit(limit)
-        .toArray(),
+    lexical: async (filter) => {
+      const find = (condition: Filter<NotebookEntry>) =>
+        entries()
+          .find({ $and: [filter, condition] }, { projection: { hybridVector: 0 }, maxTimeMS: 3000 })
+          .sort({ updatedAt: -1 })
+          .limit(limit)
+          .toArray()
+      const literal = await find(query.trim() ? { words: { $all: terms(query) } } : {})
+
+      if (literal.length || !grant.source) return literal
+      const question = notebookQuestion(query)
+
+      return question ? find(question) : []
+    },
   })
 
   await confirmed(resolve, grant)
 
-  return found
+  // Once all requested terms match, don't fill the tool response with looser neighbours.
+  const precise =
+    grant.source && query.trim() ? found.filter((row) => row.matchedBy !== 'meaning') : []
+  const ranked = grant.source
+    ? focusedResults(query, precise.length ? precise : found, (row) => row.text)
+    : found
+
+  return ranked
     .filter((row) => state !== 'active' || !row.expiresAt || row.expiresAt.getTime() > Date.now())
     .map((row) => summary(grant, row))
 }

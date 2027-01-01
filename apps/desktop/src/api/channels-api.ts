@@ -25,6 +25,8 @@ export const channelsApi = {
     window.api.agentResolveEntityRefs(...args),
   agentSetBotPublic: (sessionId: string, teamId: string, isPublic: boolean) =>
     window.api.agentSetBotPublic(sessionId, teamId, isPublic),
+  agentSetTeammatesMcp: (sessionId: string, teamId: string, allowed: boolean) =>
+    window.api.agentSetTeammatesMcp(sessionId, teamId, allowed),
   agentListBotGuestChats: (botId: string, teamId: string) =>
     window.api.agentListBotGuestChats(botId, teamId),
   agentReadBotGuestChat: (botId: string, chatId: string, teamId: string) =>

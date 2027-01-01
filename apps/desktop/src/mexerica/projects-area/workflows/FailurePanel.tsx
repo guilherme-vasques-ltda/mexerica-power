@@ -11,6 +11,7 @@ import { GUIDANCE_LIMIT } from './contract'
 import { notifyWorkflowError } from './errors'
 import { HandoffModal } from './HandoffModal'
 import { refreshWorkflows, workflowKeys } from './queries'
+import { RepeatCheck } from './RepeatCheck'
 
 import type { RecoverAnswer, Workflow, WorkflowFailure, WorkflowRun } from './contract'
 
@@ -24,6 +25,7 @@ function causeText(cause: WorkflowFailure['cause']): string {
       return t('The Bot conversation of this step is no longer available.')
     case 'reported':
       return t('The Bot said it could not finish this step.')
+    case 'interrupted':
     case 'unknown':
       return t('This step did not finish.')
   }
@@ -61,6 +63,7 @@ export function FailurePanel({
   const guidanceId = useId()
   const [guidance, setGuidance] = useState('')
   const [handing, setHanding] = useState(false)
+  const [checked, setChecked] = useState(false)
   const refresh = () => refreshWorkflows(teamId, userId, projectId)
   const recover = useMutation(
     {
@@ -91,9 +94,10 @@ export function FailurePanel({
       choice,
       version: failure.version,
       ...(choice === 'retry' && words ? { guidance: words } : {}),
+      ...(choice === 'retry' && failure.repeatRequired && checked ? { checked: true } : {}),
     })
   // With no answer nobody knows what was done, so no way on is put forward.
-  const uncertain = failure.cause === 'no_answer' || failure.cause === 'unknown'
+  const uncertain = ['no_answer', 'interrupted', 'unknown'].includes(failure.cause)
   const missing = failure.cause === 'bot_missing'
 
   return (
@@ -142,11 +146,15 @@ export function FailurePanel({
               />
             </>
           )}
-          <p className="text-[12px] text-tertiary">
-            {t(
-              'If this step sends or publishes something, check whether it already went out before trying again.',
-            )}
-          </p>
+          {failure.repeatRequired ? (
+            <RepeatCheck checked={checked} disabled={waiting} onChange={setChecked} />
+          ) : (
+            <p className="text-[12px] text-tertiary">
+              {t(
+                'If this step sends or publishes something, check whether it already went out before trying again.',
+              )}
+            </p>
+          )}
         </div>
       )}
       {failure.choices.length > 0 && (
@@ -155,7 +163,7 @@ export function FailurePanel({
             <Button
               size="sm"
               variant={uncertain || missing ? 'secondary' : 'primary'}
-              disabled={waiting}
+              disabled={waiting || (failure.repeatRequired && !checked)}
               onClick={() => choose('retry')}
             >
               {words ? t('Try again with this guidance') : t('Try again')}
@@ -207,6 +215,7 @@ export function FailurePanel({
           run={run}
           stageKey={failure.stageKey}
           previewVersion={failure.canPreviewHandoff ? failure.version : undefined}
+          requireCheck={failure.repeatRequired === true}
           initialGuidance={words}
           sending={recover.isPending}
           onSend={(sessionId, said) =>
@@ -215,6 +224,7 @@ export function FailurePanel({
               version: failure.version,
               sessionId,
               ...(said ? { guidance: said } : {}),
+              ...(failure.repeatRequired ? { checked: true } : {}),
             })
           }
           onClose={() => setHanding(false)}

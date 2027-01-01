@@ -9,7 +9,10 @@ const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-http-'))
 process.env.NUPHOS_CLI_CONFIG = path.join(dir, 'cli.yaml')
 process.env.NUPHOS_API_URL = 'https://a.example.test'
 mock.module('../client-version.ts', {
-  namedExports: { CLIENT_VERSION_HEADER: 'x-test', CLIENT_VERSION_VALUE: 'test' },
+  namedExports: {
+    CLIENT_VERSION_HEADER: 'x-atlas-client',
+    CLIENT_VERSION_VALUE: 'nuphos-desktop/0.185.0',
+  },
 })
 
 const { authSession } = await import('../auth-session.ts')
@@ -37,4 +40,18 @@ test('an agent route refused for a dead session reads as rejected in the rendere
   assert.equal(error.status, 401)
   assert.equal(error.code, 'unauthorized')
   assert.equal(isSessionRejected(acrossIpc('agent:listConversations', error)), true)
+})
+
+test('the updated Desktop announces repeat checks before its package version changes', async (t) => {
+  let sent = new Headers()
+
+  t.mock.method(globalThis, 'fetch', async (_url: string, init?: RequestInit) => {
+    sent = new Headers(init?.headers)
+
+    return Response.json({ workflows: [], runs: [] })
+  })
+  authSession.set('workflow-fixture', 'a')
+  await callJson('GET', '/teams/team/mexerica-projects/project/workflows')
+  assert.equal(sent.get('x-atlas-client'), 'nuphos-desktop/0.185.0')
+  assert.equal(sent.get('x-atlas-workflow-repeat-check'), '1')
 })

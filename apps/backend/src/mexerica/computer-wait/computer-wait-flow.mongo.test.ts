@@ -2,7 +2,10 @@
 // order shared by every replica, the runtime's answer for an attempt whose acknowledgement was
 // lost, promotion of an ordinary queued send, files kept for a held send, and a first message
 // that opens its conversation by waiting. Runs when TEST_MONGODB_URI is set.
+import { randomUUID } from 'node:crypto'
+
 import { afterAll, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
+import { Hono } from 'hono'
 import { Collection, ObjectId } from 'mongodb'
 
 import * as pendingMessages from '@/lib/agent/pending-messages'
@@ -31,6 +34,7 @@ import { reorderPendingUserMessages } from '@/lib/agent/pending-reorder'
 import { turnRunner } from '@/lib/agent/turn-runner'
 import { closeDb, connectDb } from '@/lib/db'
 import { AppError } from '@/lib/errors'
+import { projects } from '@/mexerica/projects/store'
 import { fileTransferGroups, fileTransferItems } from '@/models'
 import { cancelQueuedComputerWait, takeOwnQueued } from '@/routes/agent/routes-conversation-queue'
 
@@ -54,6 +58,7 @@ import {
   recoverAbandonedComputerWait,
 } from './queries'
 import { promotionOriginalOf } from './rules'
+import { createComputerWaitRoutes } from './routes'
 import { configureComputerWaitReceipts, reconcileComputerWait } from './receipts'
 import { nextQueueSequence } from './sequence'
 import * as storeModule from './store'
@@ -73,6 +78,8 @@ import {
 
 import type { ReceiptState } from './receipts'
 import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
+import type { ProjectDoc } from '@/mexerica/projects/schema'
+import type { AuthVariables } from '@/middleware/auth'
 import type { UIMessage } from 'ai'
 
 const owner = new ObjectId().toHexString()
@@ -574,6 +581,55 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('held sends: order, receipts, pro
 
     expect(again.waitId).toBe(reply.waitId)
     await clearPendingUserMessages(owner, newSession)
+  })
+
+  test('a first message keeps its project and its list of connections while it waits', async () => {
+    const sessionId = randomUUID()
+    const projectId = randomUUID()
+    const app = new Hono<{ Variables: AuthVariables }>()
+
+    app.use(async (c, next) => {
+      c.set('userId', owner)
+      c.set('sessionId', 'signed-in-app')
+      await next()
+    })
+    app.route(
+      '/',
+      createComputerWaitRoutes(() => true),
+    )
+    await projects().insertOne({
+      _id: projectId,
+      teamId,
+      createdBy: owner,
+      visibility: 'private',
+      memberIds: [],
+    } as unknown as ProjectDoc)
+    try {
+      const response = await app.request(`/conversations/${sessionId}/computer-waits`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: sessionId,
+          teamId,
+          runtimeId,
+          messages: [
+            { id: randomUUID(), role: 'user', parts: [{ type: 'text', text: 'No projeto' }] },
+          ],
+          computerWait: { intentId: 'p1' },
+          mexericaProjectId: projectId,
+          credentialAccess: { githubInstallationIds: [] },
+        }),
+      })
+
+      expect(response.status).toBe(202)
+      const opened = await getConversationBySessionId(sessionId)
+
+      expect(opened?.mexericaProjectId).toBe(projectId)
+      expect(opened?.credentialAccess?.githubInstallationIds).toEqual([])
+    } finally {
+      await projects().deleteOne({ _id: projectId })
+      await clearPendingUserMessages(owner, sessionId)
+    }
   })
 
   test('files: only the sender’s finished uploads are held, kept past their day, then released', async () => {
@@ -1126,6 +1182,15 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('held sends: order, receipts, pro
     })
 
     const intentId = `promote-concurrent-${target.id}`
+    const retryPolling = Promise.withResolvers<'polling'>()
+    const firstRejected = Promise.withResolvers<void>()
+    const origFindOne = Reflect.get(Collection.prototype, 'findOne') as (
+      this: Collection,
+      filter: Record<string, unknown>,
+      options?: unknown,
+    ) => Promise<unknown>
+    let retryReads = 0
+    let readSpy: { mockRestore: () => void } | undefined
     const firstPromise = promoteQueuedSend({
       conversation: await conversation(),
       userId: owner,
@@ -1133,17 +1198,31 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('held sends: order, receipts, pro
       intentId,
       expectedRuntimeId: runtimeId,
     })
-    let retryPromise: Promise<unknown> | undefined
+    let retryOutcome: Promise<unknown> | undefined
 
     try {
       await enteredSwap.promise
-      retryPromise = promoteQueuedSend({
+      // The third read of the intent is the retry inside its wait loop; hold it there.
+      readSpy = spyOn(Collection.prototype, 'findOne').mockImplementation(async function (
+        this: Collection,
+        filter: Record<string, unknown>,
+        options?: unknown,
+      ) {
+        if (filter.intentId === intentId && ++retryReads === 3) {
+          retryPolling.resolve('polling')
+          await firstRejected.promise
+        }
+
+        return await origFindOne.call(this, filter, options)
+      } as never)
+      retryOutcome = promoteQueuedSend({
         conversation: await conversation(),
         userId: owner,
         messageId: target.id,
         intentId,
         expectedRuntimeId: runtimeId,
-      })
+      }).catch((error: unknown) => error)
+      expect(await Promise.race([retryPolling.promise, retryOutcome])).toBe('polling')
 
       // A concurrent reorder write started before commit mutates the entry so promotion loses the swap.
       expect(
@@ -1155,7 +1234,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('held sends: order, receipts, pro
       finishSwap.resolve()
 
       await expect(firstPromise).rejects.toMatchObject({ code: 'computer_wait_already_started' })
-      await expect(retryPromise).rejects.toMatchObject({ code: 'computer_wait_already_started' })
+      firstRejected.resolve()
+      expect(await retryOutcome).toMatchObject({ code: 'computer_wait_already_started' })
       // The ordinary entry remains intact in Redis instead of being deleted on conflict.
       expect((await listPendingUserMessages(owner, sessionId)).map((e) => e.id)).toEqual([
         a.id,
@@ -1163,7 +1243,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('held sends: order, receipts, pro
       ])
     } finally {
       finishSwap.resolve()
-      await Promise.allSettled([firstPromise, ...(retryPromise ? [retryPromise] : [])])
+      firstRejected.resolve()
+      await Promise.allSettled([firstPromise, retryOutcome])
+      readSpy?.mockRestore()
       spy.mockRestore()
     }
   })
@@ -1274,28 +1356,31 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('held sends: order, receipts, pro
 
     await computerWaits().updateOne(
       { _id: wait._id },
-      { $set: { expiresAt: new Date(now.getTime() + 15) } },
+      { $set: { expiresAt: new Date(now.getTime() + 60_000) } },
     )
     const origEnqueue = pendingMessages.enqueuePendingUserMessage
-    let delayed = false
+    const realNow = Date.now.bind(Date)
+    let written = false
+    let clock: { mockRestore: () => void } | undefined
     const spy = spyOn(pendingMessages, 'enqueuePendingUserMessage').mockImplementation(
       async (...args) => {
-        if (!delayed && args[2]?.id === item.id) {
-          delayed = true
-          await new Promise((resolve) => setTimeout(resolve, 35))
-        }
+        if (clock || args[2]?.id !== item.id) return await origEnqueue(...args)
+        // The write starts in time and the clock passes the deadline before it returns.
+        written = await origEnqueue(...args)
+        clock = spyOn(Date, 'now').mockImplementation(() => realNow() + 61_000)
 
-        return await origEnqueue(...args)
+        return written
       },
     )
 
     try {
       await sweepComputerWaits(now)
-      expect(delayed).toBeTrue()
+      expect(written).toBeTrue()
       expect(
         (await listPendingUserMessages(owner, sessionId)).some((e) => e.id === item.id),
       ).toBeFalse()
     } finally {
+      clock?.mockRestore()
       spy.mockRestore()
     }
   })

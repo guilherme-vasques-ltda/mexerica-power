@@ -7,9 +7,12 @@ import { createAgentRun } from './run-registry'
 
 import { CodexTurnFailedError } from '@/lib/claude-code-preview/codex-turn-failure'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
+import { noPlanFirst, usePlanFirst } from '@/lib/test/doubles/plan-first'
 import { useChatPreviewPrepare } from '@/lib/test/doubles/chat-preview-prepare'
 import { useClaudeCodePreviewRuntime } from '@/lib/test/doubles/claude-code-preview-runtime'
 import { useRedis } from '@/lib/test/doubles/redis'
+
+usePlanFirst(noPlanFirst)
 
 /** Codex's own 429, as the pinned adapter reports it: the turn's last text chunk. */
 const NOTICE = 'exceeded retry limit, last status: 429 Too Many Requests\n\n'

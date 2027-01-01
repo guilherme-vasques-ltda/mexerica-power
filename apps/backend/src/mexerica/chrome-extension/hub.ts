@@ -2,6 +2,7 @@
 import { randomUUID } from 'node:crypto'
 
 import { noPanel } from './no-panel'
+import { isInteractive } from './protocol'
 
 import type {
   ExtensionBackgroundMode,
@@ -48,9 +49,9 @@ type PendingCall = {
   timer: ReturnType<typeof setTimeout>
 }
 
-const LINK_TTL_MS = 5 * 60_000
-const DEFAULT_CALL_TIMEOUT_MS = 60_000
-const INTERACTIVE_CALL_TIMEOUT_MS = 180_000
+export const LINK_TTL_MS = 5 * 60_000
+export const CALL_TIMEOUT_MS = 60_000
+export const INTERACTIVE_TIMEOUT_MS = 180_000
 
 const links = new Map<string, ExtensionLinkRecord>()
 const streams = new Map<string, StreamEntry>()
@@ -222,9 +223,7 @@ export async function dispatchExtensionCall(args: {
   const callId = randomUUID()
   const timeoutMs =
     args.timeoutMs ??
-    (args.op === 'handoff' || args.op === 'act_batch' || link.driverMode === 'ask'
-      ? INTERACTIVE_CALL_TIMEOUT_MS
-      : DEFAULT_CALL_TIMEOUT_MS)
+    (isInteractive(args.op, link.driverMode) ? INTERACTIVE_TIMEOUT_MS : CALL_TIMEOUT_MS)
 
   return new Promise<ExtensionCallResult>((resolve) => {
     const timer = setTimeout(() => {

@@ -5,10 +5,11 @@ import { expect, test } from 'bun:test'
 import { Hono } from 'hono'
 
 import { resultMessage, mayShowResult } from './step-result'
+import { handleSkybergaSteps } from './steps-tool'
 import { registerSkybergaRoutes, skybergaModules } from './wiring'
 
 const owner = { userId: 'person', conversationId: 'chat', deviceId: 'mac' }
-const grant = { ...owner, sessionId: 'live', generation: 3, mode: 'act' }
+const grant = { ...owner, sessionId: 'live', generation: 3, mode: 'act' } as const
 const ctx = {
   userId: owner.userId,
   sessionId: owner.conversationId,
@@ -164,6 +165,87 @@ test('a normal answer and a request naming a target message issue no display not
   expect(calls).toHaveLength(0)
   expect((await run({ steps })).structuredContent).toMatchObject({ status: 'done' })
   expect(calls.map(({ op }) => op)).toEqual(['steps', 'steps-wait'])
+})
+
+test('a long request arms its own notice before a later answer is lost after sending', async () => {
+  const calls: { op: string; fields: Record<string, unknown> }[] = []
+  const destination: string[] = []
+  const late = Promise.withResolvers<unknown>()
+  const notice = Promise.withResolvers<boolean>()
+  let now = 1_000
+  let original: unknown
+  let polls = 0
+  const request = async (op: string, fields: Record<string, unknown> = {}) => {
+    calls.push({ op, fields })
+    if (op === 'steps') {
+      original = fields.work
+
+      return { status: 'running', work: original, steps: [] }
+    }
+    if (op === 'steps-result') return notice.promise
+    if (op !== 'steps-wait' || fields.work !== original) return null
+    now += 40_000
+    if (++polls === 1) return { status: 'running', work: original, steps: [] }
+    destination.push('test message')
+
+    return Promise.race([late.promise, Promise.reject(new Error('reply lost after delivery'))])
+  }
+  const run = (raw: Record<string, unknown>) =>
+    handleSkybergaSteps({
+      raw,
+      ctx,
+      enabled: () => true,
+      resolveLink: async () => ({ grant, steps: true, stepResult: true, request }),
+      mark: async () => {},
+      now: () => now,
+    })
+
+  const first = await run({
+    steps: [{ action: 'click', role: 'AXButton', label: 'Send', what: 'form', ends: 'send' }],
+  })
+
+  expect(first.structuredContent).toEqual({ status: 'running', work: original, steps: [] })
+  notice.resolve(true)
+  expect(calls.map(({ op }) => op)).toEqual(['steps', 'steps-wait', 'steps-result'])
+  expect(calls[2]?.fields).toEqual({ grant, work: original, turnId: ctx.turnKey })
+  expect(destination).toEqual([])
+  expect((await run({ work: original })).isError).toBe(true)
+  late.resolve({
+    status: 'done',
+    work: original,
+    steps: [{ index: 0, status: 'done', sentItem: true }],
+  })
+  await late.promise
+
+  expect(destination).toEqual(['test message'])
+  expect(calls.map(({ op }) => op)).toEqual(['steps', 'steps-wait', 'steps-result', 'steps-wait'])
+})
+
+test('a long lookup with a work id supplied by the model cannot arm a notice', async () => {
+  let now = 1_000
+  const calls: string[] = []
+  const work = 'another-work'
+  const response = await handleSkybergaSteps({
+    raw: { work },
+    ctx,
+    enabled: () => true,
+    resolveLink: async () => ({
+      grant,
+      steps: true,
+      stepResult: true,
+      async request(op) {
+        calls.push(op)
+        now += 40_000
+
+        return { status: 'running', work, steps: [] }
+      },
+    }),
+    mark: async () => {},
+    now: () => now,
+  })
+
+  expect(response.structuredContent).toMatchObject({ status: 'running' })
+  expect(calls).toEqual(['steps-wait'])
 })
 
 test('the human status route confirms access without fetching a report or caching it', async () => {

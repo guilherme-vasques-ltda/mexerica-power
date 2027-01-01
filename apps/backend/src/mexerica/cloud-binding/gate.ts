@@ -30,8 +30,9 @@ export async function stockDenial(device: AgentDevice): Promise<'ended' | 'suspe
 
   // While it moves, no install is served.
   if (!order || !current || order.relocation) return 'ended'
-  if (order.access?.suspendedAt) return 'suspended'
+  if (order.access?.suspendedAt || order.access?.operatorSuspendedAt) return 'suspended'
 
-  // Whoever answers for it left the team: no new work until an authorized transfer.
-  return (await isActiveTeamMember(order.userId, order.teamId)) ? null : 'suspended'
+  // Whoever answers for it must be in the team. When they leave, it passes to the team's owner like
+  // every other cloud computer; `order.userId` stays as its address only.
+  return (await isActiveTeamMember(box.createdBy ?? userId, order.teamId)) ? null : 'suspended'
 }

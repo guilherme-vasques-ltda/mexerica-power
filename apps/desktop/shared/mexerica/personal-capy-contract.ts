@@ -14,10 +14,22 @@ export type PersonalCapyOp =
       mexericaProject: string | null
     }
   | { kind: 'capy-captains'; revision?: string; cursor?: string; pinned?: string[] }
-  | (CapyTarget & { kind: 'capy-history'; after?: string; before?: string })
+  | (CapyTarget & { kind: 'capy-history'; after?: string; before?: string; files?: true })
+  | (CapyTarget & CapySaveFile)
   | (CapyTarget & { kind: 'capy-crew' })
   | (CapyTarget & { kind: 'capy-subagents'; thread: string; after?: string })
   | (CapyTarget & { kind: 'capy-send'; text: string; clientKey: string })
+
+/** One delivered file, as the person confirmed it, into a folder of their own Drive. */
+export type CapySaveFile = {
+  kind: 'capy-save-file'
+  after?: string
+  before?: string
+  message: string
+  file: string
+  folder: string
+  expected: { name: string; size: number; version?: string; mark?: string }
+}
 
 export function personalCapyRequest(op: Record<string, unknown>): PersonalCapyOp {
   const match = (value: unknown, pattern: RegExp) => {
@@ -33,6 +45,15 @@ export function personalCapyRequest(op: Record<string, unknown>): PersonalCapyOp
     projectId: op.projectId === null ? null : remoteId(op.projectId),
   })
 
+  const page = () => {
+    if (op.before !== undefined && op.after !== undefined) throw new Error('Invalid page')
+
+    return {
+      ...(op.after === undefined ? {} : { after: match(op.after, /^[\w-]{13,26}$/u) }),
+      ...(op.before === undefined ? {} : { before: match(op.before, /^[\w-]{13,26}$/u) }),
+    }
+  }
+
   switch (op.kind) {
     case 'capy-captains':
       if (op.pinned !== undefined && (!Array.isArray(op.pinned) || op.pinned.length > 10))
@@ -47,14 +68,36 @@ export function personalCapyRequest(op: Record<string, unknown>): PersonalCapyOp
         ...(Array.isArray(op.pinned) ? { pinned: op.pinned.map(remoteId) } : {}),
       }
     case 'capy-history':
-      if (op.before !== undefined && op.after !== undefined) throw new Error('Invalid page')
+      return { kind: op.kind, ...target(), ...page(), ...(op.files === true && { files: true }) }
+    case 'capy-save-file': {
+      const seen = (op.expected ?? {}) as Partial<CapySaveFile['expected']>
+      const { name, size, version, mark } = seen
+
+      if (
+        typeof name !== 'string' ||
+        name.length > 255 ||
+        !Number.isSafeInteger(size) ||
+        (version !== undefined && (typeof version !== 'string' || version.length > 100)) ||
+        typeof op.folder !== 'string' ||
+        op.folder.length > 1024
+      )
+        throw new Error('Invalid Capy file')
 
       return {
         kind: op.kind,
         ...target(),
-        ...(op.after === undefined ? {} : { after: match(op.after, /^[\w-]{13,26}$/u) }),
-        ...(op.before === undefined ? {} : { before: match(op.before, /^[\w-]{13,26}$/u) }),
+        ...page(),
+        message: remoteId(op.message),
+        file: remoteId(op.file),
+        folder: op.folder,
+        expected: {
+          name,
+          size: size!,
+          ...(version === undefined ? {} : { version }),
+          ...(mark === undefined ? {} : { mark: match(mark, /^[a-f0-9]{64}$/u) }),
+        },
       }
+    }
     case 'capy-crew':
       return { kind: op.kind, ...target() }
     case 'capy-tree':

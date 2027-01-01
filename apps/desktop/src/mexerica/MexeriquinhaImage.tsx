@@ -169,6 +169,7 @@ export function MexeriquinhaImage({
 
   return (
     <img
+      data-public-media=""
       ref={image}
       src={mexeriquinhaUrl(art, frame, size)}
       alt=""

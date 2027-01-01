@@ -10,6 +10,7 @@ import {
   enqueuePendingUserMessage,
   hasPendingUserMessages,
   renderInjectedUserMessages,
+  sessionsWithQueue,
 } from './pending-messages'
 
 const USER = 'user-1'
@@ -50,6 +51,15 @@ describe('pending user messages', () => {
     expect(await hasPendingUserMessages(USER, SESSION)).toBe(true)
     expect(await hasPendingUserMessages(USER, SESSION)).toBe(true)
     expect(await drainPendingUserMessages(USER, SESSION)).toHaveLength(1)
+  })
+
+  test('a page of sessions learns at once which have a message waiting', async () => {
+    const page = [SESSION, 'session-2'].map((sessionId) => ({ userId: USER, sessionId }))
+
+    await enqueue('waiting')
+    expect([...(await sessionsWithQueue(page))]).toEqual([SESSION])
+    await drainPendingUserMessages(USER, SESSION)
+    expect([...(await sessionsWithQueue(page))]).toEqual([])
   })
 
   test('queues are per session', async () => {

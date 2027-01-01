@@ -96,4 +96,21 @@ describe('signing in', () => {
     )
     expect((await app.fetch(post('/v1/session/code', { email: 'a' }))).status).toBe(202)
   })
+
+  test('tries of one address on two servers count together', async () => {
+    const tries = new Map<string, number>()
+    const pastSharedLimit = async (address: string, limit: number) => {
+      tries.set(address, (tries.get(address) ?? 0) + 1)
+
+      return tries.get(address)! > limit
+    }
+    const servers = [1, 2].map(() => setup({ signInPerAddress: 2, pastSharedLimit }).app)
+    const statuses = []
+
+    for (const turn of [0, 1, 0, 1])
+      statuses.push(
+        (await servers[turn]!.fetch(post('/v1/session/verify', { email: 'a', code: 'b' }))).status,
+      )
+    expect(statuses).toEqual([400, 400, 429, 429])
+  })
 })

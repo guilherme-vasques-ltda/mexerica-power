@@ -195,6 +195,13 @@ struct AgentConversation: Codable, Identifiable, Equatable, Hashable, Sendable {
     /// A Bot's face, e.g. `05-rembrandt`; nil for a Task (#1691).
     var avatar: String?
     var reservedFromBots: Bool?
+    /// Mexerica: what else says a chat may not stay on this device (`KeptChats`).
+    var reservedMemberId: String?
+    var externalBotDirect: Bool?
+    var externalBotPrivateRoom: Bool?
+    var botTopicOf: String?
+    var credentialSource: CredentialSource?
+    struct CredentialSource: Codable, Equatable, Hashable, Sendable { let sessionId: String }
     /// The tint a Bot's face sits on, e.g. `sky`; nil for none (#3504).
     var avatarBackground: String?
     /// The face was picked for its looks: it says nothing of what the Bot does.
@@ -208,6 +215,14 @@ struct AgentConversation: Codable, Identifiable, Equatable, Hashable, Sendable {
     var instructions: String?
     /// The project a task or Bot is in (MEP-500); absent from a server without projects.
     var mexericaProjectId: String?
+    /// The role its owner wrote on Desktop, on the viewer's own Bot; read through `writtenRole`.
+    var role: String?
+
+    /// The written role as one line, or nil for none.
+    var writtenRole: String? {
+        let line = role?.split(whereSeparator: \.isNewline).joined(separator: " ").trimmingCharacters(in: .whitespacesAndNewlines)
+        return line?.isEmpty == false ? line : nil
+    }
 
     var id: String { sessionId }
 
@@ -260,6 +275,29 @@ struct AgentConversation: Codable, Identifiable, Equatable, Hashable, Sendable {
 
     var ownsChat: Bool { isOwner == true && readOnly != true }
 
+    /// Mexerica: its name and face, and nothing that was said in it.
+    var withoutWords: AgentConversation {
+        var row = AgentConversation(
+            sessionId: sessionId, teamId: teamId, title: title, messageCount: messageCount, createdAt: createdAt, lastActiveAt: lastActiveAt,
+            owner: owner, isOwner: isOwner, readOnly: readOnly, activitySource: activitySource, agentRuntime: agentRuntime,
+            runtimeId: runtimeId, runtimeLabel: runtimeLabel, activitySeq: activitySeq, readSeq: readSeq, parentSessionId: parentSessionId)
+        row.kind = kind
+        row.group = group
+        row.faces = faces
+        row.groupPhoto = groupPhoto
+        row.agentSessionIds = agentSessionIds
+        row.avatar = avatar
+        row.avatarBackground = avatarBackground
+        row.visualOnlyAvatar = visualOnlyAvatar
+        row.reservedFromBots = reservedFromBots
+        row.reservedMemberId = reservedMemberId
+        row.externalBotDirect = externalBotDirect
+        row.externalBotPrivateRoom = externalBotPrivateRoom
+        row.botTopicOf = botTopicOf
+        row.credentialSource = credentialSource
+        return row
+    }
+
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         sessionId = try c.decode(String.self, forKey: .sessionId)
@@ -293,6 +331,11 @@ struct AgentConversation: Codable, Identifiable, Equatable, Hashable, Sendable {
         workspace = try? c.decodeIfPresent(Workspace.self, forKey: .workspace)
         avatar = try? c.decodeIfPresent(String.self, forKey: .avatar)
         reservedFromBots = try? c.decodeIfPresent(Bool.self, forKey: .reservedFromBots)
+        reservedMemberId = try? c.decodeIfPresent(String.self, forKey: .reservedMemberId)
+        externalBotDirect = try? c.decodeIfPresent(Bool.self, forKey: .externalBotDirect)
+        externalBotPrivateRoom = try? c.decodeIfPresent(Bool.self, forKey: .externalBotPrivateRoom)
+        botTopicOf = try? c.decodeIfPresent(String.self, forKey: .botTopicOf)
+        credentialSource = try? c.decodeIfPresent(CredentialSource.self, forKey: .credentialSource)
         avatarBackground = try? c.decodeIfPresent(String.self, forKey: .avatarBackground)
         visualOnlyAvatar = try? c.decodeIfPresent(Bool.self, forKey: .visualOnlyAvatar)
         lastMessage = try? c.decodeIfPresent(LastMessage.self, forKey: .lastMessage)
@@ -301,6 +344,7 @@ struct AgentConversation: Codable, Identifiable, Equatable, Hashable, Sendable {
         instructions = try? c.decodeIfPresent(String.self, forKey: .instructions)
         presence = try? c.decodeIfPresent(BotPresence.self, forKey: .presence)
         mexericaProjectId = try? c.decodeIfPresent(String.self, forKey: .mexericaProjectId)
+        role = try? c.decodeIfPresent(String.self, forKey: .role)
     }
 
     init(
@@ -506,6 +550,8 @@ struct AgentConversationDetail: Decodable, Sendable {
     /// Mexerica (MEP-1551): the viewer may rewind it. Nil from an older server, which has no such action.
     let canRewind: Bool?
     let rewinds: [ConversationRewind]?
+    /// Mexerica: only on a read this device kept, when the server's had more than words (`KeptChats`).
+    let mexericaCut: Bool
 
     var isChannel: Bool { kind == "channel" }
 
@@ -537,6 +583,7 @@ struct AgentConversationDetail: Decodable, Sendable {
         case avatar, faces, groupPhoto, group, kind, messageCount, transcriptUpdatedAt, isOwner, canManage, canArchive, messages, messagesFirstIndex, activeRun, runtimeState, readOnly, shareable, title, credentialAccess, credentialSource, agentRuntime, runtimeId, runtimeLabel, archivedAt, activitySeq, readSeq, readMarkVersion, watching, timelineEvents, waitingAnswers, promptSuggestion, questionsBotId
         case nextPrompt
         case canRewind, rewinds
+        case mexericaCut
     }
 
     init(from decoder: Decoder) throws {
@@ -580,5 +627,6 @@ struct AgentConversationDetail: Decodable, Sendable {
         transcriptUpdatedAt = try? c.decodeIfPresent(String.self, forKey: .transcriptUpdatedAt)
         canRewind = try? c.decodeIfPresent(Bool.self, forKey: .canRewind)
         rewinds = try? c.decodeIfPresent([ConversationRewind].self, forKey: .rewinds)
+        mexericaCut = (try? c.decodeIfPresent(Bool.self, forKey: .mexericaCut)) ?? false
     }
 }

@@ -7,7 +7,6 @@
     <string name="vault_approve_title">อนุมัติ %1$s หรือไม่</string>
     <string name="vault_remove">นำออก</string>
     <string name="vault_remove_title">นำ %1$s ออกจากห้องนิรภัยหรือไม่</string>
-    <string name="vault_items">รายการ</string>
     <string name="vault_empty">ห้องนิรภัยของคุณว่างเปล่า</string>
     <string name="vault_shared_with">แชร์กับ %1$s</string>
     <string name="vault_edit">แก้ไข</string>

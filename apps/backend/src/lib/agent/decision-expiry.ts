@@ -4,6 +4,7 @@ import { sweepComposerReceipts } from '@/mexerica/decision-cards/chat-reply'
 import { sweepLateAnswers } from '@/mexerica/decision-cards/late-answer'
 import { reconcileApprovalWaits } from '@/mexerica/decision-cards/reconcile'
 import { pruneClosedApprovalCards } from '@/mexerica/decision-cards/store'
+import { sweepDroppedLines } from '@/mexerica/local-turn-disconnect'
 
 import { withdrawExpiredInputRequests } from './db/pending-decision'
 
@@ -38,6 +39,7 @@ export function startDecisionExpirySweep() {
     startSweep(pruneClosedApprovalCards),
     startSweep(sweepLateAnswers),
     startSweep(sweepComposerReceipts),
+    startSweep(sweepDroppedLines),
   ]
 
   return () => stop.forEach((sweep) => sweep())

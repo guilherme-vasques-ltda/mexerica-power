@@ -5,7 +5,14 @@ import os from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
 
-import { branchSlug, folderIdentity, relativeFolder, safeFolder } from './paths.ts'
+import {
+  branchSlug,
+  expectedRoot,
+  folderIdentity,
+  managedWorktreePath,
+  relativeFolder,
+  safeFolder,
+} from './paths.ts'
 
 test('limits branch names and resolves cross-platform relative paths', () => {
   assert.equal(branchSlug('Fix_15-fast'), 'fix_15-fast')
@@ -36,6 +43,20 @@ test('limits branch names and resolves cross-platform relative paths', () => {
     assert.throws(() => relativeFolder(value))
   assert.equal(relativeFolder('./apps\\desktop'), 'apps/desktop')
   assert.equal(relativeFolder(''), '.')
+})
+
+test('keeps a copy on Windows within the path Git accepts, and an earlier copy where it was', () => {
+  const directory = path.join(path.sep, 'scope')
+  const repositoryId = 'a'.repeat(64)
+  const id = '3bf3ab9c-29ce-4480-a869-a77c8d6b19ce'
+  // C:\Users\<20 characters>\AppData\Roaming\Mexerica\project-workspaces\<64 characters>
+  const scope = 138
+  const short = managedWorktreePath(directory, repositoryId, id, 'win32')
+
+  assert.ok(scope + short.length - directory.length < 220 - 40)
+  const earlier = path.join(directory, 'worktrees', repositoryId, id)
+
+  assert.equal(expectedRoot(directory, { id, repositoryId, worktreeRoot: earlier }), earlier)
 })
 
 test('rejects intermediate symlinks and distinguishes a replaced authorized folder', async (t) => {

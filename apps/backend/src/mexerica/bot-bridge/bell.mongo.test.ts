@@ -7,8 +7,9 @@ import * as outbound from '@/lib/net/safe-outbound'
 
 import { bellSealer, ringDueBells, ringFor, RING_CHECKS } from './bell'
 import { bridgeLinks } from './store'
+import * as sweeper from './sweep-bell'
 
-import type { Link } from './store'
+import type { Link, Turn } from './store'
 
 process.env.MEXERICA_WEBHOOK_ENCRYPTION_KEY ??= '11'.repeat(32)
 
@@ -206,6 +207,87 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
     } finally {
       fetch.mockRestore()
       await bridgeLinks().deleteMany({ _id: { $in: ids } })
+      await closeDb()
+    }
+  },
+)
+
+test.skipIf(!process.env.TEST_MONGODB_URI)(
+  'a message that arrives as the sweep ends the previous notice still rings',
+  async () => {
+    if (config.mongoUri !== process.env.TEST_MONGODB_URI || !config.mongoDb.includes('test'))
+      throw new Error('Disposable Mongo required')
+    await connectDb()
+    const fetch = spyOn(outbound, 'pinnedFetch').mockImplementation(
+      async () => new Response(null, { status: 200 }),
+    )
+    const claim = sweeper.claimBell
+    let arrive: (() => Promise<unknown>) | undefined
+    const claimed = spyOn(sweeper, 'claimBell').mockImplementation(async (...args) => {
+      const link = await claim(...args)
+      const next = arrive
+
+      arrive = undefined
+      if (link) await next?.()
+
+      return link
+    })
+    const channel = randomUUID()
+    const later = new Date(Date.now() + 86_400_000)
+    const turn = (state: Turn['state']): Turn => ({
+      id: randomUUID(),
+      request: randomUUID(),
+      channel,
+      epoch: 'x',
+      text: 'MARCA PRIVADA',
+      expiresAt: later,
+      state,
+    })
+    const settled = turn('answered')
+    const unheard = turn('pending')
+    const cases: [string, Turn, Partial<NonNullable<Link['bell']>>][] = [
+      [randomUUID(), settled, { attempts: 1, lastAttemptIds: [settled.id] }],
+      [randomUUID(), unheard, { attempts: RING_CHECKS.length, lastAttemptIds: [unheard.id] }],
+    ]
+
+    try {
+      for (const [id, previous, state] of cases) {
+        const added = turn('pending')
+
+        await bridgeLinks().insertOne({
+          _id: id,
+          teamId: 'f'.repeat(24),
+          userId: 'e'.repeat(24),
+          name: 'Grok',
+          account: 'Grok',
+          bearer: randomUUID(),
+          expiresAt: later,
+          grants: [{ channel, epoch: 'x', kind: 'direct' }],
+          turns: [previous],
+          bell: {
+            url: 'https://grok.com/r/abc',
+            key: bellSealer.seal('gk_' + 'Z9y8'.repeat(8)),
+            dueAt: new Date(0),
+            ...state,
+          },
+        })
+        arrive = async () => {
+          await bridgeLinks().updateOne({ _id: id }, { $push: { turns: added } })
+          await ringFor(id)
+        }
+        await ringDueBells(['d'.repeat(24)])
+        const saved = (await bridgeLinks().findOne({ _id: id }))!
+
+        expect(saved.turns[1]?.noticeAcceptedAt).toBeInstanceOf(Date)
+        expect(saved.bell?.dueAt).toBeInstanceOf(Date)
+        expect(saved.bell?.missedAt).toBeUndefined()
+        expect(saved.bell?.claim).toBeUndefined()
+      }
+      expect(fetch).toHaveBeenCalledTimes(cases.length)
+    } finally {
+      claimed.mockRestore()
+      fetch.mockRestore()
+      await bridgeLinks().deleteMany({ _id: { $in: cases.map(([id]) => id) } })
       await closeDb()
     }
   },

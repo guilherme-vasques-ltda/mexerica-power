@@ -20,7 +20,7 @@ describe('people at the private entry', () => {
   const post = (path: string, body: unknown, session = OWNER_TOKEN) =>
     signedRequest(path, { method: 'POST', body: JSON.stringify(body), session })
 
-  test('restricted management opens only the People package to its designated owner', async () => {
+  test('restricted management opens stock for its designated owner and People when enabled', async () => {
     const settings = {
       moderationOperator: 'u-owner',
       publicationReview: true,
@@ -38,6 +38,8 @@ describe('people at the private entry', () => {
         'moderation.decide',
         'publication_review.read',
         'publication_review.decide',
+        'stock.read',
+        'stock.write',
       ],
     })
     expect((await off.fetch(post('/v1/people/list', {}))).status).toBe(404)
@@ -53,6 +55,8 @@ describe('people at the private entry', () => {
         'accounts.search',
         'people.read',
         'people.act',
+        'stock.read',
+        'stock.write',
       ]),
     })
     expect((await on.fetch(post('/v1/people/list', {}))).status).toBe(200)

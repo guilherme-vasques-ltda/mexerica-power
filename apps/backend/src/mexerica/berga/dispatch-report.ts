@@ -2,6 +2,7 @@
 import { config } from '@/config'
 
 import { stepField } from './dispatch-deps'
+import { methodReportFilter } from './dispatch-method'
 import { bergaRequests, clip, isTerminal, LIMITS, MISSING_OUTCOME } from './dispatch-store'
 import { outcomeStatus, readStepOutcome } from './step-outcome'
 import { ingestRepeat } from './until/report'
@@ -44,6 +45,7 @@ async function ingestReportLegacy(doc: BergaRequestDoc, step: StoredStep, report
     {
       _id: doc._id,
       [field('sessionId')]: step.sessionId,
+      ...methodReportFilter(step, report.at),
       ...(report.status === 'waiting' ? { parkedSlot: { $exists: false } } : {}),
       [field('status')]: { $nin: ['pending', 'stopped', 'skipped'] },
       [field('reportId')]: { $ne: report.id },
@@ -101,6 +103,7 @@ function canApplyReport(step: StoredStep, mapped: ReturnType<typeof mappedReport
 
 /** A report changes its step once, and an older one never replaces a newer one; after an outcome, a different report is held for review. */
 export async function ingestReport(doc: BergaRequestDoc, step: StoredStep, report: Report) {
+  if (step.methodWait || (step.methodResumeAt && report.at < step.methodResumeAt)) return false
   if (step.repeat) return ingestRepeat(doc, step, report, mappedReport(report))
   if (!config.mexericaBergaOutcomes) return ingestReportLegacy(doc, step, report)
   const field = (name: string) => stepField(step.index, name)
@@ -135,6 +138,7 @@ export async function ingestReport(doc: BergaRequestDoc, step: StoredStep, repor
     {
       _id: doc._id,
       [field('sessionId')]: step.sessionId,
+      ...methodReportFilter(step, report.at),
       ...(report.status === 'waiting' ? { parkedSlot: { $exists: false } } : {}),
       [field('status')]: { $nin: ['pending', 'stopped', 'skipped', 'failed'] },
       [field('reportId')]: { $ne: report.id },
@@ -162,6 +166,7 @@ export async function ingestReport(doc: BergaRequestDoc, step: StoredStep, repor
     {
       _id: doc._id,
       [field('sessionId')]: step.sessionId,
+      ...methodReportFilter(step, report.at),
       [field('status')]: { $nin: ['pending', 'stopped', 'skipped'] },
       [field('reportId')]: { $ne: report.id },
       [field('outcome.at')]: { $lte: report.at },

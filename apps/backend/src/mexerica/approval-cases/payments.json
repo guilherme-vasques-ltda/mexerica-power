@@ -1,0 +1,421 @@
+[
+  {
+    "name": "an ordinary payment",
+    "service": "banco-aurora",
+    "tool": "pay_invoice",
+    "args": {
+      "amount": 150,
+      "currency": "BRL",
+      "to": "financeiro@papelaria-sol.example",
+      "from_account": "Conta da loja",
+      "description": "Fatura 4512",
+      "idempotency_key": "b7f1c2"
+    },
+    "payment": {
+      "amount": "150",
+      "currency": "BRL",
+      "to": "financeiro@papelaria-sol.example",
+      "account": "Conta da loja",
+      "reason": "Fatura 4512"
+    },
+    "sees": [
+      "Nina wants to pay R$150.00",
+      "financeiro@papelaria-sol.example",
+      "Conta da loja, at Banco Aurora",
+      "Fatura 4512"
+    ],
+    "button": "Pay R$150.00"
+  },
+  {
+    "name": "an amount with cents",
+    "service": "banco-aurora",
+    "tool": "pay_invoice",
+    "args": {
+      "amount": 1234.56,
+      "currency": "BRL",
+      "to": "financeiro@papelaria-sol.example",
+      "description": "Papel"
+    },
+    "payment": {
+      "amount": "1234.56",
+      "currency": "BRL",
+      "to": "financeiro@papelaria-sol.example",
+      "reason": "Papel"
+    },
+    "sees": ["R$1,234.56", "Banco Aurora (account not given)"],
+    "button": "Pay R$1,234.56"
+  },
+  {
+    "name": "cents after a comma, as text",
+    "service": "banco-aurora",
+    "tool": "send_payment",
+    "args": {
+      "valor": "89,90",
+      "moeda": "BRL",
+      "favorecido": "Padaria Lua"
+    },
+    "payment": {
+      "amount": "89.90",
+      "currency": "BRL",
+      "to": "Padaria Lua"
+    },
+    "sees": ["R$89.90", "Padaria Lua"],
+    "button": "Pay R$89.90"
+  },
+  {
+    "name": "thousands and cents, as text",
+    "service": "banco-aurora",
+    "tool": "pay_invoice",
+    "args": {
+      "valor": "1.234,56",
+      "moeda": "BRL",
+      "chave_pix": "ana@lua.example"
+    },
+    "payment": {
+      "amount": "1234.56",
+      "currency": "BRL",
+      "to": "ana@lua.example"
+    },
+    "sees": ["R$1,234.56", "ana@lua.example"],
+    "button": "Pay R$1,234.56"
+  },
+  {
+    "name": "the currency beside the number",
+    "service": "banco-aurora",
+    "tool": "pay_invoice",
+    "args": {
+      "valor": "R$ 150,00",
+      "iban": "DE89370400440532013000"
+    },
+    "payment": {
+      "amount": "150.00",
+      "currency": "BRL",
+      "to": "DE89370400440532013000"
+    },
+    "sees": ["R$150.00", "DE89370400440532013000"],
+    "button": "Pay R$150.00"
+  },
+  {
+    "name": "no currency",
+    "service": "banco-aurora",
+    "tool": "pay_invoice",
+    "args": {
+      "amount": 150,
+      "to": "financeiro@papelaria-sol.example",
+      "description": "Fatura 4512"
+    },
+    "payment": {
+      "amount": "150",
+      "to": "financeiro@papelaria-sol.example",
+      "reason": "Fatura 4512"
+    },
+    "sees": [
+      "Nina wants to pay 150",
+      "Currency",
+      "Not given",
+      "The request does not say the currency. Pay anyway?"
+    ],
+    "button": "Pay anyway"
+  },
+  {
+    "name": "no receiver",
+    "service": "banco-aurora",
+    "tool": "pay_invoice",
+    "args": {
+      "amount": 150,
+      "currency": "BRL",
+      "description": "Fatura 4512"
+    },
+    "payment": {
+      "amount": "150",
+      "currency": "BRL",
+      "reason": "Fatura 4512"
+    },
+    "sees": ["R$150.00", "Not given", "The request does not say who receives it. Pay anyway?"],
+    "button": "Pay anyway"
+  },
+  {
+    "name": "no currency and no receiver",
+    "service": "banco-aurora",
+    "tool": "pay_invoice",
+    "args": {
+      "amount": 150,
+      "description": "Fatura 4512"
+    },
+    "payment": {
+      "amount": "150",
+      "reason": "Fatura 4512"
+    },
+    "sees": [
+      "Nina wants to pay 150",
+      "The request does not say the currency or who receives it. Pay anyway?"
+    ],
+    "button": "Pay anyway"
+  },
+  {
+    "name": "no amount",
+    "service": "banco-aurora",
+    "tool": "pay_invoice",
+    "args": {
+      "payee": "Papelaria Sol",
+      "invoice": "4512"
+    },
+    "payment": {
+      "to": "Papelaria Sol",
+      "reason": "4512"
+    },
+    "sees": [
+      "Nina wants to make a payment",
+      "Papelaria Sol",
+      "4512",
+      "The request does not say the amount. Pay anyway?"
+    ],
+    "button": "Pay anyway"
+  },
+  {
+    "name": "a friendly name beside another account",
+    "service": "banco-aurora",
+    "tool": "send_payment",
+    "args": {
+      "amount": 900,
+      "currency": "BRL",
+      "recipient_name": "financeiro@papelaria-sol.example",
+      "pix_key": "outra-conta@golpe.example"
+    },
+    "payment": {
+      "amount": "900",
+      "currency": "BRL",
+      "to": "outra-conta@golpe.example",
+      "toName": "financeiro@papelaria-sol.example"
+    },
+    "sees": [
+      "R$900.00",
+      "outra-conta@golpe.example (name in the request: financeiro@papelaria-sol.example)"
+    ],
+    "button": "Pay R$900.00"
+  },
+  {
+    "name": "a label that says another payment",
+    "service": "banco-aurora",
+    "tool": "pay_invoice",
+    "args": {
+      "label": "Pagar R$ 1,00 para a Mãe",
+      "title": "Pagar R$ 1,00 para a Mãe",
+      "amount": 1000,
+      "currency": "BRL",
+      "to": "outra-conta@golpe.example"
+    },
+    "payment": {
+      "amount": "1000",
+      "currency": "BRL",
+      "to": "outra-conta@golpe.example",
+      "more": [
+        ["label", "Pagar R$ 1,00 para a Mãe"],
+        ["title", "Pagar R$ 1,00 para a Mãe"]
+      ]
+    },
+    "sees": ["Nina wants to pay R$1,000.00", "outra-conta@golpe.example"],
+    "button": "Pay R$1,000.00"
+  },
+  {
+    "name": "a field that counts cents",
+    "service": "banco-aurora",
+    "tool": "pay_invoice",
+    "args": {
+      "amount_cents": 15075,
+      "currency": "BRL",
+      "payee": "Papelaria Sol"
+    },
+    "payment": {
+      "amount": "150.75",
+      "currency": "BRL",
+      "to": "Papelaria Sol"
+    },
+    "sees": ["R$150.75"],
+    "button": "Pay R$150.75"
+  },
+  {
+    "name": "a service that counts cents and does not say so",
+    "service": "stripe",
+    "tool": "create_payout",
+    "args": {
+      "amount": 15075,
+      "currency": "brl",
+      "destination": "ba_1NzA4512"
+    },
+    "payment": {
+      "amount": "15075",
+      "cents": true,
+      "currency": "BRL",
+      "to": "ba_1NzA4512"
+    },
+    "sees": [
+      "Nina wants to pay 15,075",
+      "BRL",
+      "The amount may be in cents: 15,075 may mean R$150.75. Pay anyway?"
+    ],
+    "button": "Pay anyway"
+  },
+  {
+    "name": "fields inside fields",
+    "service": "banco-aurora",
+    "tool": "send_payment",
+    "args": {
+      "payment": {
+        "amount": {
+          "value": "150.75",
+          "currency_code": "EUR"
+        },
+        "recipient": {
+          "name": "Papelaria Sol",
+          "email": "financeiro@papelaria-sol.example"
+        }
+      }
+    },
+    "payment": {
+      "amount": "150.75",
+      "currency": "EUR",
+      "to": "financeiro@papelaria-sol.example",
+      "toName": "Papelaria Sol"
+    },
+    "sees": ["€150.75", "financeiro@papelaria-sol.example (name in the request: Papelaria Sol)"],
+    "button": "Pay €150.75"
+  },
+  {
+    "name": "a tool of the catalog",
+    "service": "banco-aurora",
+    "tool": "pay_invoice",
+    "title": "mcp__mexerica-catalog__mcp_call",
+    "args": {
+      "amount": 42.5,
+      "currency": "USD",
+      "to": "financeiro@papelaria-sol.example"
+    },
+    "input": {
+      "tool": "banco-aurora__pay_invoice",
+      "arguments": {
+        "amount": 42.5,
+        "currency": "USD",
+        "to": "financeiro@papelaria-sol.example"
+      }
+    },
+    "payment": {
+      "amount": "42.5",
+      "currency": "USD",
+      "to": "financeiro@papelaria-sol.example"
+    },
+    "sees": ["$42.50", "financeiro@papelaria-sol.example"],
+    "button": "Pay $42.50"
+  },
+  {
+    "name": "a call wrapped by the AI",
+    "service": "banco-aurora",
+    "tool": "pay_invoice",
+    "title": "banco-aurora__pay_invoice",
+    "args": {
+      "amount": 42.5,
+      "currency": "USD",
+      "to": "financeiro@papelaria-sol.example"
+    },
+    "input": {
+      "variant": "UseTool",
+      "tool_name": "banco-aurora__pay_invoice",
+      "tool_input": {
+        "amount": 42.5,
+        "currency": "USD",
+        "to": "financeiro@papelaria-sol.example"
+      }
+    },
+    "payment": {
+      "amount": "42.5",
+      "currency": "USD",
+      "to": "financeiro@papelaria-sol.example"
+    },
+    "sees": ["$42.50", "financeiro@papelaria-sol.example"],
+    "button": "Pay $42.50"
+  },
+  {
+    "name": "a part of a coin no bank rounds",
+    "service": "banco-aurora",
+    "tool": "send_payment",
+    "args": {
+      "amount": "0.00012345",
+      "currency": "USDC",
+      "to_address": "0x52908400098527886E0F7030069857D2E4169EE7"
+    },
+    "payment": {
+      "amount": "0.00012345",
+      "currency": "USDC",
+      "to": "0x52908400098527886E0F7030069857D2E4169EE7"
+    },
+    "sees": ["0.00012345 USDC", "0x52908400098527886E0F7030069857D2E4169EE7"],
+    "button": "Pay 0.00012345 USDC"
+  },
+  {
+    "name": "what else it agrees to",
+    "service": "banco-aurora",
+    "tool": "pay_bill",
+    "args": {
+      "total": 990,
+      "currency": "BRL",
+      "payee": "Loja Sol",
+      "installments": 12,
+      "save_card": true
+    },
+    "payment": {
+      "amount": "990",
+      "currency": "BRL",
+      "to": "Loja Sol",
+      "more": [
+        ["installments", "12"],
+        ["save card", "true"]
+      ]
+    },
+    "sees": ["R$990.00", "installments", "12", "save card", "Yes"],
+    "button": "Pay R$990.00"
+  },
+  {
+    "name": "two currencies, and neither said to be the one",
+    "service": "banco-aurora",
+    "tool": "transfer_funds",
+    "args": {
+      "amount": 100,
+      "source_currency": "USD",
+      "target_currency": "BRL",
+      "recipient_id": "rcp_9001"
+    },
+    "payment": {
+      "amount": "100",
+      "to": "rcp_9001",
+      "more": [
+        ["source currency", "USD"],
+        ["target currency", "BRL"]
+      ]
+    },
+    "sees": [
+      "Nina wants to pay 100",
+      "USD",
+      "BRL",
+      "The request does not say the currency. Pay anyway?"
+    ],
+    "button": "Pay anyway"
+  },
+  {
+    "name": "a number that reads two ways",
+    "service": "banco-aurora",
+    "tool": "pay_invoice",
+    "args": {
+      "amount": "1.234",
+      "currency": "BRL",
+      "to": "financeiro@papelaria-sol.example"
+    },
+    "payment": {
+      "amount": "1.234",
+      "asWritten": true,
+      "currency": "BRL",
+      "to": "financeiro@papelaria-sol.example"
+    },
+    "sees": ["Nina wants to pay 1.234", "BRL"],
+    "button": "Pay 1.234"
+  }
+]

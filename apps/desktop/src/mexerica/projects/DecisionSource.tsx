@@ -35,10 +35,11 @@ export function DecisionSource({
   const query = useQuery(decisionQuery(scope, decisionId, showHistory), queryClient)
   const data = query.data
   const deadline = data?.current.decision?.conditions.find((field) => field.kind === 'deadline')
-  const replaced = version !== undefined && version !== data?.current.version && !seeCurrent
 
-  // Reading again, as on each return to the window, must not close an editor with typed text.
+  // Reading again, or a change by someone else, must not close an editor with typed text.
   const editing = editor !== undefined && !decisionRefused(query.error)
+  const replaced =
+    version !== undefined && version !== data?.current.version && !seeCurrent && !editing
 
   if (query.isPending || (query.isFetching && !editing)) return <p role="status">{t('Loading…')}</p>
   if ((query.isError && !editing) || !data)

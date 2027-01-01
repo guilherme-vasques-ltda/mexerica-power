@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import '@/routes/agent'
 
 import { beforeEach, expect, test } from 'bun:test'
@@ -21,12 +22,13 @@ withPublicBotsOn()
 const teamId = 'aaaaaaaaaaaaaaaaaaaaaaaa'
 const owner = 'bbbbbbbbbbbbbbbbbbbbbbbb'
 
+let role = 'MEMBER'
 let memory = portabilityDb()
 
 useDb({ db: (() => memory) as unknown as typeof dbActual.db })
 useIdentity({
   authenticateToken: async () => ({ user: { id: owner } }),
-  getTeamMembership: async () => ({ role: 'MEMBER' }),
+  getTeamMembership: async () => ({ role }),
 })
 
 // What was steered into the Bot's running turn.
@@ -68,14 +70,16 @@ const app = new Hono().route('/agent', agent)
 app.onError((error, c) =>
   c.json({ error: error.message }, (error as { status?: 403 | 404 }).status ?? 500),
 )
-const setPublic = (value: boolean) =>
+const setPublic = (value: boolean) => patch({ public: value })
+const patch = (body: object) =>
   app.request(`/agent/conversations/bot/visibility?teamId=${teamId}`, {
     method: 'PATCH',
     headers: { authorization: 'Bearer test-token', 'content-type': 'application/json' },
-    body: JSON.stringify({ public: value }),
+    body: JSON.stringify(body),
   })
 
 beforeEach(async () => {
+  role = 'MEMBER'
   memory = portabilityDb()
   steers = []
   await seed('bot', { avatar: '07-ada' })
@@ -100,4 +104,27 @@ test('made private, a running Bot is told which chats it left', async () => {
 test('made public, nothing is steered', async () => {
   expect((await setPublic(true)).status).toBe(200)
   expect(steers).toEqual([])
+})
+
+test('a team administrator lets teammates use the team’s MCP servers of their Bot, and stops it', async () => {
+  const stored = async () =>
+    (await agentConversations().findOne({ sessionId: 'bot' }))?.teammatesMcp ?? false
+
+  expect((await patch({ teammatesMcp: true })).status).toBe(403)
+  expect(await stored()).toBe(false)
+  role = 'ADMINISTRATOR'
+  expect((await patch({ teammatesMcp: true })).status).toBe(200)
+  expect(await stored()).toBe(true)
+  // Taking it back never depends on the role.
+  role = 'EDITOR'
+  expect((await patch({ teammatesMcp: false })).status).toBe(200)
+  expect(await stored()).toBe(false)
+})
+
+test('that is said for a Bot of one’s own only, and by itself', async () => {
+  role = 'ADMINISTRATOR'
+  await agentConversations().updateOne({ sessionId: 'bot' }, { $set: { userId: 'mate' } })
+  expect((await patch({ teammatesMcp: true })).status).toBe(404)
+  expect((await patch({ teammatesMcp: true, public: true })).status).not.toBe(200)
+  expect((await patch({ teammatesMcp: 'yes' })).status).not.toBe(200)
 })

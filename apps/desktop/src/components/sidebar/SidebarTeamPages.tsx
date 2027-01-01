@@ -1,11 +1,14 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useRef } from 'react'
 
+import { BergaList } from '../../mexerica/berga/screen/list/BergaList'
+
 import { SidebarArchiveSection } from './SidebarArchiveSection'
 import { SidebarInboxPage } from './SidebarInboxPage'
 import { SidebarPageList } from './SidebarPageList'
 import { SidebarSwipePages } from './SidebarSwipePages'
 
+import type { BergaListData } from '../../mexerica/berga/screen/list/BergaList'
 import type { SidebarArchive } from '../../mexerica/shell/useSidebarArchive'
 import type { SidebarSectionList } from './sections-list'
 import type { SidebarPage } from './swipe-gesture'
@@ -27,7 +30,10 @@ export function SidebarTeamPages({
   archive,
   lifecycle,
   sidebarVisible,
+  berga,
 }: {
+  /** Berga's new screen draws its own Conversations page. */
+  berga?: BergaListData
   page: SidebarPage
   onPage: (page: SidebarPage) => void
   sections: Section[]
@@ -35,25 +41,31 @@ export function SidebarTeamPages({
   partial?: boolean
   listProps: Omit<ComponentProps<typeof SidebarSectionList>, 'sections'>
   onScroll: UIEventHandler<HTMLElement>
-  /** The archived list, opened from the Settings menu over the bottom of the pages. */
+  /** The archived list, opened from a page over the bottom of the pages. */
   archive?: SidebarArchive
   lifecycle?: SidebarLifecycle
   sidebarVisible: boolean
 }) {
   const row = useRef<HTMLDivElement>(null)
-  const content = (index: 0 | 1) => (
-    <SidebarPageList
-      key={`${listProps.scope.teamId}:${String(index)}`}
-      page={index}
-      activePage={page === index}
-      sidebarVisible={sidebarVisible}
-      sections={sections}
-      partial={partial}
-      listProps={listProps}
-      onScroll={onScroll}
-      lifecycle={lifecycle}
-    />
-  )
+  const content = (index: 0 | 1) => {
+    const key = `${listProps.scope.teamId}:${String(index)}`
+    const shared = {
+      activePage: page === index,
+      sidebarVisible,
+      sections,
+      partial,
+      listProps,
+      onScroll,
+      lifecycle,
+      onOpenArchive: archive?.available ? archive.show : undefined,
+    }
+
+    return index === 0 && berga ? (
+      <BergaList key={key} {...berga} {...shared} />
+    ) : (
+      <SidebarPageList key={key} page={index} {...shared} />
+    )
+  }
 
   return (
     <div data-mode-pages className="flex min-h-0 flex-1 flex-col">

@@ -13,6 +13,7 @@ import { logError } from '@/lib/observability'
 import { bergaProtected, isBerga } from '@/mexerica/berga/marker'
 import { insideProjectWall, reservedRootOf, sameBoundary } from '@/mexerica/reserved-bots/boundary'
 import { nestInProject } from '@/mexerica/projects/nesting'
+import { notAppliedNotice } from '@/mexerica/work-executor/request'
 
 import { getConversationBySessionId, recordAgentEvent, setConversationArchived } from './db'
 import { isChannel } from './db/channels'
@@ -34,6 +35,8 @@ export type ThreadTurn = ThreadActor & {
   shareApproved?: true
   /** Mexerica: known by the caller, when the work it hands over is not the sender's own. */
   askedByOthers?: true
+  /** Mexerica: the same, when it follows words an Agent wrote with its person's access. */
+  agentWritten?: true
   /** Mexerica: known by the caller, when another conversation asked for it than the sender. */
   askedFrom?: { sessionId: string; at: string }
 }
@@ -123,10 +126,20 @@ export async function createAgentThread(
   const source = await authorizeThreadActor(actor)
 
   assertThreadCanHandOff(source)
-  const { threadId, messageId } = await prepareThread(actor, source, prompt, title, pick)
+  const { threadId, messageId, notApplied } = await prepareThread(
+    actor,
+    source,
+    prompt,
+    title,
+    pick,
+  )
   const started = await startThreadTurn({ ...actor, targetSessionId: threadId, messageId, prompt })
 
-  return { ...receipt(actor, messageId, started), sourceThreadId: actor.sessionId }
+  return {
+    ...receipt(actor, messageId, started),
+    ...notAppliedNotice(notApplied),
+    sourceThreadId: actor.sessionId,
+  }
 }
 
 export async function sendAgentThreadMessage(
@@ -290,6 +303,7 @@ export async function startThreadTurn(data: ThreadTurn) {
     sourceSessionId: data.sessionId,
     sentAt: new Date().toISOString(),
     ...(data.askedByOthers ? { askedByOthers: true } : await askMark(data)),
+    ...(data.agentWritten ? { agentWritten: true } : {}),
     ...(data.askedFrom ? { askedFrom: data.askedFrom } : {}),
   })
 
@@ -340,6 +354,7 @@ export async function setAgentThreadArchived(
   if (
     !target ||
     target.botTopicOf ||
+    target.external ||
     target.userId !== actor.userId ||
     target.teamId !== actor.teamId
   ) {

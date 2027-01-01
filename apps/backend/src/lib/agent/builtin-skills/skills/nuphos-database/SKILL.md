@@ -42,3 +42,6 @@ Agent policy does not allow the requested capability are rejected and audited.
 The conversation API deliberately does not expose connection creation,
 credential tests, access-policy changes, monitoring administration, or
 database change execution. Do not work around a 403 with a raw credential.
+
+When the list has a `notice`, or a 403 says the owner of the conversation is not on
+the database's list, tell the person that reason and the way out it gives.

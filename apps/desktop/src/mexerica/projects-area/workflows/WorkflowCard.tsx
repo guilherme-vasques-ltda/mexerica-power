@@ -34,6 +34,7 @@ export function WorkflowCard({
   runs,
   conversationTitle,
   library,
+  canLink,
 }: {
   teamId: string
   userId: string
@@ -42,6 +43,7 @@ export function WorkflowCard({
   runs: readonly WorkflowRun[]
   conversationTitle?: string
   library?: { canEdit: boolean }
+  canLink?: boolean
 }) {
   const titleId = useId()
   const [removing, setRemoving] = useState(false)
@@ -68,11 +70,8 @@ export function WorkflowCard({
   )
   const start = useMutation(
     {
-      mutationFn: (options: {
-        automationId?: string
-        confirmationRequest?: string
-        input?: string
-      }) => startWorkflowRun(teamId, projectId, workflow.id, { ...options, ...launch }),
+      mutationFn: (options: NonNullable<Parameters<typeof startWorkflowRun>[3]>) =>
+        startWorkflowRun(teamId, projectId, workflow.id, { ...options, ...launch }),
       onSuccess: async () => {
         setLaunch(undefined)
         await refresh()
@@ -256,7 +255,10 @@ export function WorkflowCard({
       {launch && !repairs && waitsForConfirmation && (
         <StartConfirmationModal
           starting={start.isPending}
-          onStart={(confirmationRequest) => start.mutate({ confirmationRequest })}
+          canLink={canLink && workflow.createdBy === userId}
+          onStart={(confirmationRequest, confirmationLink) =>
+            start.mutate({ confirmationRequest, ...(confirmationLink && { confirmationLink }) })
+          }
           onClose={() => setLaunch(undefined)}
         />
       )}

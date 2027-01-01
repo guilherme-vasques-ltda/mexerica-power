@@ -20,6 +20,7 @@ import { linearChannels } from './linear'
 import { startOfficialMcp } from './official-mcp'
 import { officialMcpChannels } from './official-mcp-channels'
 import { ottoChannels } from './otto'
+import { personalInboxChannels } from './personal-inbox'
 import { startTodoist, todoistChannels } from './todoist'
 
 import type { PrivateMedia } from '../../shared/mexerica/official-mcp'
@@ -68,6 +69,7 @@ export const chatConnectChannels = {
   ...calendlyChannels,
   ...linearChannels,
   ...todoistChannels,
+  ...personalInboxChannels,
   'mexerica:todoistStart': (
     _e: unknown,
     teamId: string,

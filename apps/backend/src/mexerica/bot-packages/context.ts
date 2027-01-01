@@ -7,6 +7,7 @@ import { commandIn, commandPrompt, renderPackage } from './model'
 import { mongoPackageStore } from './store'
 
 import type { PackSource } from '../bot-packs/context'
+import type { methodAccounts } from './method-accounts'
 import type { InstalledPackage } from './model'
 import type { PackageOwner, PackageStore } from './store'
 
@@ -16,22 +17,21 @@ export type PackageDeps = {
   source: (sessionId: string) => Promise<PackSource | null | undefined>
   store: PackageStore
   /** The services the Bot may use now, or null when they could not be read. */
-  ready: (source: PackSource) => Promise<ReadonlySet<string> | null>
+  ready: (source: PackSource, userId?: string) => Promise<ReadonlySet<string> | null>
+  methodAccounts?: typeof methodAccounts
   now: () => Date
 }
 
 /** Services from the same lists the Bot's own access comes from; this reads them and grants nothing. */
-async function readyProviders(source: PackSource): Promise<ReadonlySet<string> | null> {
+async function readyProviders(
+  source: PackSource,
+  userId = source.userId,
+): Promise<ReadonlySet<string> | null> {
   try {
-    const { listSelectedCredentials } = await import('@/lib/claude-code-preview/credential-listing')
-    const [items, credentials] = await Promise.all([
+    const { selectedPackageCredentials } = await import('./selected-credentials')
+    const [items, { credentials, microsoft }] = await Promise.all([
       livePackItems(source, new Set(['plugin', 'connector'])),
-      source.topic
-        ? []
-        : listSelectedCredentials(
-            { userId: source.userId, sessionId: source.sessionId },
-            source.teamId,
-          ),
+      selectedPackageCredentials(source, userId === source.userId),
     ])
 
     return new Set([
@@ -41,6 +41,7 @@ async function readyProviders(source: PackSource): Promise<ReadonlySet<string> |
           : item.name.replace(/^mexerica-/u, '').replace(/-\d+$/u, ''),
       ),
       ...credentials.map((entry) => entry.provider),
+      ...microsoft.map((entry) => entry.provider),
     ])
   } catch (error) {
     logError('mexerica.bot_packages.connections_unread', error, { session_id: source.sessionId })
@@ -53,6 +54,11 @@ export const livePackageDeps: PackageDeps = {
   source: liveSource,
   store: mongoPackageStore,
   ready: readyProviders,
+  async methodAccounts(source) {
+    const { methodAccounts } = await import('./method-accounts')
+
+    return methodAccounts(source)
+  },
   now: () => new Date(),
 }
 
@@ -98,7 +104,7 @@ export async function packageBlock(
  */
 export async function withPackageCommand(
   text: string,
-  input: { sessionId: string; teamId: string },
+  input: { sessionId: string; teamId: string; userId?: string },
   deps: PackageDeps = livePackageDeps,
 ): Promise<string> {
   if (!text.trimStart().startsWith('/')) return text
@@ -106,7 +112,7 @@ export async function withPackageCommand(
   const found = context && commandIn(text, context.installed.commands)
 
   if (!found) return text
-  const ready = found.command.needs.length ? await deps.ready(context.source) : null
+  const ready = found.command.needs.length ? await deps.ready(context.source, input.userId) : null
 
   return commandPrompt(found.command, found.input, ready)
 }

@@ -33,12 +33,16 @@ import {
 import { ids, seedTeam } from '@/mexerica/team-data/origin/fixtures'
 import { boxesDomain } from '@/mexerica/team-data/origin/machines'
 import { tieAddedDevice } from '@/mexerica/vault-approval/approval'
+import { plantCloudDevice } from '@/mexerica/cloud-work/device'
+import { protectBox } from '@/mexerica/vault-readers'
 import { MARKS_BEGAN, vaultAccount } from '@/mexerica/vault-restart/test-account'
 import { entries, putVaultEntry } from '@/mexerica/vault-entries/store'
+import { registerAdminDirectoryRoutes } from '@/routes/admin/directory'
 import { createAgentDeviceBoxRoutes } from '@/routes/agent/routes-devices-box'
 import { registerTeamManagementRoutes } from '@/routes/teams/management'
 
 import type { TeamAuthVariables } from '@/middleware/auth'
+import type { AdminVars } from '@/routes/admin/auth'
 import type { AgentDeviceRouteDependencies } from '@/routes/agent/routes-devices'
 
 const calls: string[] = []
@@ -181,6 +185,35 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('personal Vault readers', () => {
     await putVaultItem(user, 'example', 'replacement', keys(phone), original.updatedAt)
     expect((await send('/')).status).toBe(204)
     expect(calls).toEqual([computer.deviceId])
+  })
+
+  test('an administrator of the instance deletes a team and its Boxes under the same rules as its owner', async () => {
+    const { user, computer, teamId, remote, phone, oid } = await setup()
+    const other = await setup()
+    const adminRoutes = new Hono<{ Variables: AdminVars }>()
+
+    registerAdminDirectoryRoutes(adminRoutes)
+    const endpoint = new Hono().route('/admin', adminRoutes).onError(errorHandler)
+    const send = (id: string) =>
+      endpoint.request(`/admin/directory/teams/${id}`, { method: 'DELETE' })
+    const original = await putVaultItem(user, 'example', 'fixture', keys(phone, remote), null)
+
+    await items().updateOne({ userId: user }, { $set: { keys: keys(remote) } })
+    const refused = await send(teamId)
+
+    expect(refused.status).toBe(409)
+    expect(await refused.json()).toMatchObject({ error: { code: refusal.code } })
+    expect(await db().collection('teams').findOne({ _id: oid })).not.toHaveProperty('deletedAt')
+    expect(await listTeamBoxes(teamId)).toHaveLength(1)
+    expect(calls).toEqual([])
+
+    await putVaultItem(user, 'example', 'replacement', keys(phone), original.updatedAt)
+    expect((await send(teamId.toUpperCase())).status).toBe(204)
+    expect(await db().collection('teams').findOne({ _id: oid })).toHaveProperty('deletedAt')
+    expect(calls).toEqual([computer.deviceId])
+    expect(await listTeamBoxes(teamId)).toHaveLength(0)
+    expect(await listTeamBoxes(other.teamId)).toHaveLength(1)
+    expect((await send(teamId)).status).toBe(404)
   })
 
   test('two legacy links cannot count one another as personal devices during team removal', async () => {
@@ -331,6 +364,29 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('personal Vault readers', () => {
 
     await deleteBox(user, second.deviceId)
     expect(await listed(user)).toEqual([phone])
+  })
+
+  test('a cloud computer is no personal device, and takes only its own key out as it goes', async () => {
+    const { user, phone, caller } = await setup()
+    const own = { workId: randomUUID(), teamId: 'team', userId: user }
+    const deviceId = await plantCloudDevice(own, new Date())
+    const reader = await addVaultDevice(user, 'Cloud', key, { userId: user, deviceId })
+
+    await approveVaultDevice(user, reader.id, caller)
+    await putVaultItem(user, 'shared', 'fixture', keys(phone, reader.id), null)
+    expect(
+      await linkVaultDevice(user, phone, deviceId).catch((error: { code: string }) => error.code),
+    ).toBe('vault_computer_link')
+    await items().updateOne({ userId: user }, { $set: { keys: keys(reader.id) } })
+    expect(await protectBox(user, deviceId).catch((error: { code: string }) => error.code)).toBe(
+      'vault_box_in_use',
+    )
+
+    await items().updateOne({ userId: user }, { $set: { keys: keys(phone, reader.id) } })
+    await protectBox(user, deviceId)
+    await deleteAgentDevice(user, deviceId)
+    expect(await listed(user)).not.toContain(reader.id)
+    expect((await items().findOne({ userId: user }))?.keys.map((k) => k.deviceId)).toEqual([phone])
   })
 
   test('only the owner or an administrator takes a Box and its key away', async () => {

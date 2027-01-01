@@ -65,9 +65,9 @@ const ES = {
     'Para elegir entre botones parecidos necesito enviar los nombres de los botones de la pantalla. Sin eso, decido solo con lo que resuelve este Mac.',
   'The approval expired': 'La aprobación caducó',
   'The approval is no longer valid': 'La aprobación ya no es válida',
-  'The screen changed': 'La pantalla cambió',
-  'The screen changed after the approval. Nothing was done.':
-    'La pantalla cambió después de la aprobación. No se hizo nada.',
+  'I could not go on': 'No pude seguir',
+  'The window was not as I expected at this step, so I stopped there. Check the app before asking again.':
+    'En este paso la ventana no estaba como esperaba, así que me detuve ahí. Compruébalo en la app antes de pedirlo de nuevo.',
   'Action cancelled': 'Acción cancelada',
   'I stopped before finishing. Check in the app whether something was left half done.':
     'Paré antes de terminar. Comprueba en la app si algo quedó a medias.',
@@ -255,9 +255,9 @@ export const PANEL_LOCALES: Record<
       'Para elegir entre botones parecidos necesito enviar los nombres de los botones de la pantalla. Sin eso, decido solo con lo que resuelve esta Mac.',
     'The approval expired': 'La aprobación venció',
     'The approval is no longer valid': 'La aprobación ya no es válida',
-    'The screen changed': 'La pantalla cambió',
-    'The screen changed after the approval. Nothing was done.':
-      'La pantalla cambió después de la aprobación. No se hizo nada.',
+    'I could not go on': 'No pude seguir',
+    'The window was not as I expected at this step, so I stopped there. Check the app before asking again.':
+      'En este paso la ventana no estaba como esperaba, así que me detuve ahí. Revisalo en la app antes de pedirlo de nuevo.',
     'Action cancelled': 'Acción cancelada',
     'I stopped before finishing. Check in the app whether something was left half done.':
       'Paré antes de terminar. Revisá en la app si algo quedó a medias.',
@@ -441,9 +441,9 @@ export const PANEL_LOCALES: Record<
       'Para escolher entre botões parecidos, preciso de enviar os nomes dos botões do ecrã. Sem isso, decido só com o que este Mac resolve.',
     'The approval expired': 'A aprovação expirou',
     'The approval is no longer valid': 'A aprovação já não é válida',
-    'The screen changed': 'O ecrã mudou',
-    'The screen changed after the approval. Nothing was done.':
-      'O ecrã mudou depois da aprovação. Nada foi feito.',
+    'I could not go on': 'Não consegui continuar',
+    'The window was not as I expected at this step, so I stopped there. Check the app before asking again.':
+      'Neste passo a janela não estava como eu esperava, por isso parei aí. Confirme na app antes de pedir de novo.',
     'Action cancelled': 'Ação cancelada',
     'I stopped before finishing. Check in the app whether something was left half done.':
       'Parei antes de terminar. Confirme na app se algo ficou a meio.',
@@ -628,9 +628,9 @@ export const PANEL_LOCALES: Record<
       'Pour choisir entre des boutons semblables, je dois envoyer les noms des boutons de l’écran. Sinon, je décide seulement avec ce que ce Mac sait résoudre.',
     'The approval expired': 'L’accord a expiré',
     'The approval is no longer valid': 'L’accord n’est plus valable',
-    'The screen changed': 'L’écran a changé',
-    'The screen changed after the approval. Nothing was done.':
-      'L’écran a changé après l’accord. Rien n’a été fait.',
+    'I could not go on': 'Je n’ai pas pu continuer',
+    'The window was not as I expected at this step, so I stopped there. Check the app before asking again.':
+      'À cette étape, la fenêtre n’était pas comme je l’attendais, je me suis donc arrêté là. Vérifiez dans l’app avant de redemander.',
     'Action cancelled': 'Action annulée',
     'I stopped before finishing. Check in the app whether something was left half done.':
       'Je me suis arrêté avant la fin. Vérifiez dans l’app si quelque chose est resté à moitié fait.',
@@ -816,9 +816,9 @@ export const PANEL_LOCALES: Record<
       'Per scegliere tra pulsanti simili devo inviare i nomi dei pulsanti sullo schermo. Senza, decido solo con ciò che risolve questo Mac.',
     'The approval expired': 'L’approvazione è scaduta',
     'The approval is no longer valid': 'L’approvazione non è più valida',
-    'The screen changed': 'Lo schermo è cambiato',
-    'The screen changed after the approval. Nothing was done.':
-      'Lo schermo è cambiato dopo l’approvazione. Non è stato fatto nulla.',
+    'I could not go on': 'Non sono riuscito a continuare',
+    'The window was not as I expected at this step, so I stopped there. Check the app before asking again.':
+      'In questo passaggio la finestra non era come mi aspettavo, quindi mi sono fermato lì. Controlla nell’app prima di chiedere di nuovo.',
     'Action cancelled': 'Azione annullata',
     'I stopped before finishing. Check in the app whether something was left half done.':
       'Mi sono fermato prima di finire. Controlla nell’app se qualcosa è rimasto a metà.',
@@ -1005,9 +1005,9 @@ export const PANEL_LOCALES: Record<
       'Um zwischen ähnlichen Schaltflächen zu wählen, muss ich die Namen der Schaltflächen auf dem Bildschirm senden. Sonst entscheide ich nur mit dem, was dieser Mac selbst erkennt.',
     'The approval expired': 'Die Zustimmung ist abgelaufen',
     'The approval is no longer valid': 'Die Zustimmung gilt nicht mehr',
-    'The screen changed': 'Der Bildschirm hat sich geändert',
-    'The screen changed after the approval. Nothing was done.':
-      'Der Bildschirm hat sich nach der Zustimmung geändert. Es wurde nichts getan.',
+    'I could not go on': 'Ich konnte nicht weitermachen',
+    'The window was not as I expected at this step, so I stopped there. Check the app before asking again.':
+      'Bei diesem Schritt war das Fenster nicht so, wie ich es erwartet hatte, deshalb habe ich dort aufgehört. Prüfe es in der App, bevor du erneut fragst.',
     'Action cancelled': 'Aktion abgebrochen',
     'I stopped before finishing. Check in the app whether something was left half done.':
       'Ich habe vor dem Ende angehalten. Prüfe in der App, ob etwas halb fertig geblieben ist.',
@@ -1194,9 +1194,9 @@ export const PANEL_LOCALES: Record<
       'Aby wybrać między podobnymi przyciskami, muszę wysłać nazwy przycisków z ekranu. Bez tego decyduję tylko na podstawie tego, co ustali ten Mac.',
     'The approval expired': 'Zgoda wygasła',
     'The approval is no longer valid': 'Zgoda nie jest już ważna',
-    'The screen changed': 'Ekran się zmienił',
-    'The screen changed after the approval. Nothing was done.':
-      'Ekran zmienił się po udzieleniu zgody. Nic nie zostało zrobione.',
+    'I could not go on': 'Nie udało mi się kontynuować',
+    'The window was not as I expected at this step, so I stopped there. Check the app before asking again.':
+      'Na tym etapie okno nie wyglądało tak, jak się spodziewałem, więc na nim się zatrzymałem. Sprawdź w aplikacji, zanim poprosisz ponownie.',
     'Action cancelled': 'Działanie anulowane',
     'I stopped before finishing. Check in the app whether something was left half done.':
       'Zatrzymałem się przed końcem. Sprawdź w aplikacji, czy coś nie zostało zrobione w połowie.',
@@ -1382,9 +1382,9 @@ export const PANEL_LOCALES: Record<
       'Чтобы выбрать между похожими кнопками, мне нужно отправить названия кнопок с экрана. Без этого я решаю только по тому, что определит этот Mac.',
     'The approval expired': 'Срок одобрения истёк',
     'The approval is no longer valid': 'Одобрение больше не действует',
-    'The screen changed': 'Экран изменился',
-    'The screen changed after the approval. Nothing was done.':
-      'Экран изменился после одобрения. Ничего не сделано.',
+    'I could not go on': 'Не удалось продолжить',
+    'The window was not as I expected at this step, so I stopped there. Check the app before asking again.':
+      'На этом шаге окно было не таким, как я ожидал, поэтому я остановился. Проверьте в приложении, прежде чем просить снова.',
     'Action cancelled': 'Действие отменено',
     'I stopped before finishing. Check in the app whether something was left half done.':
       'Я остановился, не закончив. Проверьте в приложении, не осталось ли что-то сделанным наполовину.',
@@ -1568,9 +1568,9 @@ export const PANEL_LOCALES: Record<
       'Щоб вибрати між схожими кнопками, мені потрібно надіслати назви кнопок з екрана. Без цього я вирішую лише за тим, що визначить цей Mac.',
     'The approval expired': 'Термін схвалення минув',
     'The approval is no longer valid': 'Схвалення більше не діє',
-    'The screen changed': 'Екран змінився',
-    'The screen changed after the approval. Nothing was done.':
-      'Екран змінився після схвалення. Нічого не зроблено.',
+    'I could not go on': 'Не вдалося продовжити',
+    'The window was not as I expected at this step, so I stopped there. Check the app before asking again.':
+      'На цьому кроці вікно було не таким, як я очікував, тому я зупинився. Перевірте в застосунку, перш ніж просити знову.',
     'Action cancelled': 'Дію скасовано',
     'I stopped before finishing. Check in the app whether something was left half done.':
       'Я зупинився, не закінчивши. Перевірте в застосунку, чи не лишилося щось зробленим наполовину.',
@@ -1750,9 +1750,9 @@ export const PANEL_LOCALES: Record<
       '要在相似的按鈕之間選擇，我需要傳送螢幕上的按鈕名稱。否則，我只能依據這部 Mac 能判斷的內容來決定。',
     'The approval expired': '核准已過期',
     'The approval is no longer valid': '核准已失效',
-    'The screen changed': '螢幕已變更',
-    'The screen changed after the approval. Nothing was done.':
-      '核准之後螢幕有了變化。什麼都沒有執行。',
+    'I could not go on': '我無法繼續',
+    'The window was not as I expected at this step, so I stopped there. Check the app before asking again.':
+      '在這個步驟，視窗與我預期的不同，所以我停在這裡。再次提出要求之前，請在 App 中檢查。',
     'Action cancelled': '操作已取消',
     'I stopped before finishing. Check in the app whether something was left half done.':
       '我在完成之前停下了。請在 App 中檢查是否有操作只做了一半。',
@@ -1928,9 +1928,9 @@ export const PANEL_LOCALES: Record<
       '要在相似的按钮之间选择，我需要发送屏幕上的按钮名称。否则，我只能依据这台 Mac 能判断的内容来决定。',
     'The approval expired': '批准已过期',
     'The approval is no longer valid': '批准已失效',
-    'The screen changed': '屏幕已变化',
-    'The screen changed after the approval. Nothing was done.':
-      '批准之后屏幕发生了变化。什么都没有执行。',
+    'I could not go on': '我无法继续',
+    'The window was not as I expected at this step, so I stopped there. Check the app before asking again.':
+      '在这一步，窗口与我预期的不一致，所以我停在了这里。再次提出要求之前，请在 App 中检查。',
     'Action cancelled': '操作已取消',
     'I stopped before finishing. Check in the app whether something was left half done.':
       '我在完成之前停下了。请在 App 中检查是否有操作只做了一半。',
@@ -2108,9 +2108,9 @@ export const PANEL_LOCALES: Record<
       '似たボタンから選ぶには、画面のボタン名を送る必要があります。送らない場合は、この Mac で判断できることだけで決めます。',
     'The approval expired': '承認の期限が切れました',
     'The approval is no longer valid': '承認は無効になりました',
-    'The screen changed': '画面が変わりました',
-    'The screen changed after the approval. Nothing was done.':
-      '承認のあとに画面が変わりました。何も実行していません。',
+    'I could not go on': '続けられませんでした',
+    'The window was not as I expected at this step, so I stopped there. Check the app before asking again.':
+      'この手順でウインドウが想定と違っていたため、そこで止めました。もう一度依頼する前にアプリで確認してください。',
     'Action cancelled': '操作をキャンセルしました',
     'I stopped before finishing. Check in the app whether something was left half done.':
       '終わる前に停止しました。途中のままの操作がないか、アプリで確認してください。',
@@ -2296,9 +2296,9 @@ export const PANEL_LOCALES: Record<
       '비슷한 버튼 중에서 고르려면 화면의 버튼 이름을 보내야 합니다. 보내지 않으면 이 Mac이 판단할 수 있는 것만으로 정합니다.',
     'The approval expired': '승인이 만료되었습니다',
     'The approval is no longer valid': '승인이 더 이상 유효하지 않습니다',
-    'The screen changed': '화면이 바뀌었습니다',
-    'The screen changed after the approval. Nothing was done.':
-      '승인 후 화면이 바뀌었습니다. 아무것도 하지 않았습니다.',
+    'I could not go on': '계속하지 못했습니다',
+    'The window was not as I expected at this step, so I stopped there. Check the app before asking again.':
+      '이 단계에서 창이 예상과 달라 거기서 멈췄습니다. 다시 요청하기 전에 앱에서 확인하세요.',
     'Action cancelled': '작업이 취소되었습니다',
     'I stopped before finishing. Check in the app whether something was left half done.':
       '끝내기 전에 멈췄습니다. 하다 만 작업이 있는지 앱에서 확인하세요.',
@@ -2483,9 +2483,9 @@ export const PANEL_LOCALES: Record<
       'หากต้องเลือกระหว่างปุ่มที่คล้ายกัน ฉันต้องส่งชื่อปุ่มบนหน้าจอ ถ้าไม่ส่ง ฉันจะตัดสินใจจากสิ่งที่ Mac เครื่องนี้ระบุได้เท่านั้น',
     'The approval expired': 'การอนุมัติหมดอายุแล้ว',
     'The approval is no longer valid': 'การอนุมัติใช้ไม่ได้แล้ว',
-    'The screen changed': 'หน้าจอเปลี่ยนไป',
-    'The screen changed after the approval. Nothing was done.':
-      'หน้าจอเปลี่ยนไปหลังการอนุมัติ ไม่ได้ทำอะไร',
+    'I could not go on': 'ฉันทำต่อไม่ได้',
+    'The window was not as I expected at this step, so I stopped there. Check the app before asking again.':
+      'ในขั้นตอนนี้หน้าต่างไม่เป็นอย่างที่ฉันคาดไว้ ฉันจึงหยุดตรงนั้น ตรวจสอบในแอปก่อนขออีกครั้ง',
     'Action cancelled': 'ยกเลิกการทำงานแล้ว',
     'I stopped before finishing. Check in the app whether something was left half done.':
       'ฉันหยุดก่อนทำเสร็จ ตรวจสอบในแอปว่ามีอะไรค้างไว้ครึ่งทางหรือไม่',
@@ -2667,9 +2667,9 @@ export const PANEL_LOCALES: Record<
       'Untuk memilih di antara tombol yang mirip, saya perlu mengirim nama tombol di layar. Tanpa itu, saya memutuskan hanya dengan yang bisa ditentukan Mac ini.',
     'The approval expired': 'Persetujuan kedaluwarsa',
     'The approval is no longer valid': 'Persetujuan tidak berlaku lagi',
-    'The screen changed': 'Layar berubah',
-    'The screen changed after the approval. Nothing was done.':
-      'Layar berubah setelah persetujuan. Tidak ada yang dilakukan.',
+    'I could not go on': 'Saya tidak bisa melanjutkan',
+    'The window was not as I expected at this step, so I stopped there. Check the app before asking again.':
+      'Pada langkah ini jendelanya tidak seperti yang saya perkirakan, jadi saya berhenti di situ. Periksa di app sebelum meminta lagi.',
     'Action cancelled': 'Tindakan dibatalkan',
     'I stopped before finishing. Check in the app whether something was left half done.':
       'Saya berhenti sebelum selesai. Periksa di app apakah ada yang baru setengah jadi.',
@@ -2855,9 +2855,9 @@ export const PANEL_LOCALES: Record<
       'मिलते-जुलते बटनों में से चुनने के लिए मुझे स्क्रीन के बटनों के नाम भेजने होंगे। इसके बिना मैं सिर्फ़ उसी से तय करता हूँ जो यह Mac पहचान पाता है।',
     'The approval expired': 'मंज़ूरी की समय-सीमा समाप्त हो गई',
     'The approval is no longer valid': 'मंज़ूरी अब मान्य नहीं है',
-    'The screen changed': 'स्क्रीन बदल गई',
-    'The screen changed after the approval. Nothing was done.':
-      'मंज़ूरी के बाद स्क्रीन बदल गई। कुछ नहीं किया गया।',
+    'I could not go on': 'मैं आगे नहीं बढ़ सका',
+    'The window was not as I expected at this step, so I stopped there. Check the app before asking again.':
+      'इस चरण पर विंडो वैसी नहीं थी जैसी मैंने सोची थी, इसलिए मैं वहीं रुक गया। दोबारा कहने से पहले ऐप में देख लें।',
     'Action cancelled': 'कार्रवाई रद्द',
     'I stopped before finishing. Check in the app whether something was left half done.':
       'मैं पूरा होने से पहले रुक गया। ऐप में देखें कि कुछ अधूरा तो नहीं रह गया।',
@@ -3041,9 +3041,9 @@ export const PANEL_LOCALES: Record<
       'একই রকম বোতামের মধ্যে বেছে নিতে আমাকে স্ক্রিনের বোতামের নাম পাঠাতে হবে। তা না হলে এই Mac যা বুঝতে পারে শুধু তা দিয়েই সিদ্ধান্ত নিই।',
     'The approval expired': 'অনুমোদনের মেয়াদ শেষ',
     'The approval is no longer valid': 'অনুমোদন আর বৈধ নয়',
-    'The screen changed': 'স্ক্রিন বদলে গেছে',
-    'The screen changed after the approval. Nothing was done.':
-      'অনুমোদনের পরে স্ক্রিন বদলে গেছে। কিছু করা হয়নি।',
+    'I could not go on': 'আমি এগোতে পারিনি',
+    'The window was not as I expected at this step, so I stopped there. Check the app before asking again.':
+      'এই ধাপে উইন্ডোটি আমার প্রত্যাশামতো ছিল না, তাই আমি সেখানেই থেমে গেছি। আবার বলার আগে অ্যাপে দেখে নিন।',
     'Action cancelled': 'কাজ বাতিল হয়েছে',
     'I stopped before finishing. Check in the app whether something was left half done.':
       'শেষ হওয়ার আগেই থেমেছি। কিছু অর্ধেক রয়ে গেছে কি না অ্যাপে দেখে নিন।',
@@ -3229,9 +3229,9 @@ export const PANEL_LOCALES: Record<
       'ملتے جلتے بٹنوں میں سے چننے کے لیے مجھے اسکرین کے بٹنوں کے نام بھیجنے ہوں گے۔ اس کے بغیر میں صرف اسی سے فیصلہ کرتا ہوں جو یہ Mac پہچان سکے۔',
     'The approval expired': 'منظوری کی میعاد ختم ہو گئی',
     'The approval is no longer valid': 'منظوری اب درست نہیں رہی',
-    'The screen changed': 'اسکرین بدل گئی',
-    'The screen changed after the approval. Nothing was done.':
-      'منظوری کے بعد اسکرین بدل گئی۔ کچھ نہیں کیا گیا۔',
+    'I could not go on': 'میں آگے نہیں بڑھ سکا',
+    'The window was not as I expected at this step, so I stopped there. Check the app before asking again.':
+      'اس مرحلے پر ونڈو ویسی نہیں تھی جیسی میں نے توقع کی تھی، اس لیے میں وہیں رک گیا۔ دوبارہ کہنے سے پہلے ایپ میں دیکھ لیں۔',
     'Action cancelled': 'کارروائی منسوخ',
     'I stopped before finishing. Check in the app whether something was left half done.':
       'میں مکمل ہونے سے پہلے رک گیا۔ ایپ میں دیکھیں کہ کچھ ادھورا تو نہیں رہ گیا۔',
@@ -3416,9 +3416,9 @@ export const PANEL_LOCALES: Record<
       'Aiporavo hag̃ua umi botón ojojoguáva apytépe, tekotevẽ amondo umi botón réra oĩva pantállape. Upéva’ỹre, aiporavo ko Mac oikuaáva rupive añoite.',
     'The approval expired': 'Pe ñemoneĩ opáma',
     'The approval is no longer valid': 'Pe ñemoneĩ ndovalevéima',
-    'The screen changed': 'Pantálla iñambue',
-    'The screen changed after the approval. Nothing was done.':
-      'Pantálla iñambue oñemoneĩ rire. Ndojejapói mba’eve.',
+    'I could not go on': 'Ndaikatúi asegi',
+    'The window was not as I expected at this step, so I stopped there. Check the app before asking again.':
+      'Ko pasópe ventana ndaha’éi ku aha’arõháicha, upévare apyta upépe. Ehecha app-pe erejerure jey mboyve.',
     'Action cancelled': 'Tembiapo ojeheja',
     'I stopped before finishing. Check in the app whether something was left half done.':
       'Apyta amohu’ã mboyve. Ehecha app-pe opytápa mba’e mbytépe.',

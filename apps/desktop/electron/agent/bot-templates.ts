@@ -1,7 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { strToU8, zipSync } from 'fflate'
 
-import { botPackageBundle } from '../mexerica/bot-packages/catalog.ts'
 import {
   bundledBotTemplateCatalog,
   bundledBotTemplateManifest,
@@ -83,6 +82,7 @@ export async function listBotTemplates(): Promise<BotTemplate[]> {
 export async function botTemplateBundle(id: string): Promise<Buffer> {
   if (!KEY.test(id) || id.length > 64) throw new Error('This template is unavailable.')
   // Mexerica (MEP-1935): a complete package brings its skills too.
+  const { botPackageBundle } = await import('../mexerica/bot-packages/bundle.ts')
   const complete = botPackageBundle(id)
 
   if (complete) return complete

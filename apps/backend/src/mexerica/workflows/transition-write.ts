@@ -1,9 +1,12 @@
 // Workflows (MEP-1389): the conditional update shared by every run transition.
 import { AppError } from '@/lib/errors'
+import { agentWrittenMark } from '@/mexerica/own-request/agent-written'
 
 import { preserveStepReads } from './after-read'
+import { CONFIRMATION_REASON } from './confirmation/model'
 import { workflowRuns } from './store'
 
+import type { ConfirmationDeadlineNotice } from './confirmation/deadline'
 import type { ConfirmationReceipt } from './confirmation/model'
 import type { RunState } from './machine'
 import type { StageReceipt } from './receipts'
@@ -13,19 +16,27 @@ import type { LoopVerdictRecord } from '@/mexerica/loops/verdict'
 import type { UpdateFilter } from 'mongodb'
 
 type TransitionExtra = Pick<WorkflowRun, 'lastOutputOrigin' | 'lastVerdictOrigin'> & {
+  failureExcerpt?: NonNullable<WorkflowRun['failureExcerpt']>
   tokens?: number
   lastOutput?: string
   lastOutputStage?: string
   receipts?: StageReceipt[]
   confirmationReceipts?: ConfirmationReceipt[]
+  confirmationDeadlineNotice?: ConfirmationDeadlineNotice
   lastVerdict?: LoopVerdictRecord | null
   repair?: RepairState
   askedByOthers?: true
+  agentWritten?: true
 }
 
-/** On a run a person moves on: whether that person is not the workflow's creator. */
-export const movedBy = (run: WorkflowRun, userId?: string): { askedByOthers?: true } =>
-  userId && userId !== run.definitionSnapshot.createdBy ? { askedByOthers: true } : {}
+/** On a run a person moves on: whether they are not the workflow's creator, or an Agent did it as them. */
+export const movedBy = (
+  run: WorkflowRun,
+  userId?: string,
+): { askedByOthers?: true; agentWritten?: true } => ({
+  ...(userId && userId !== run.definitionSnapshot.createdBy ? { askedByOthers: true } : {}),
+  ...agentWrittenMark(),
+})
 
 export function transitionUpdate(
   state: RunState,
@@ -54,15 +65,20 @@ export function transitionUpdate(
     ...(state.stepBots ? { stepBots: state.stepBots } : {}),
     ...(typeof state.guidance === 'string' ? { guidance: state.guidance } : {}),
     ...(extra.tokens === undefined ? {} : { tokens: extra.tokens }),
+    ...(extra.failureExcerpt ? { failureExcerpt: extra.failureExcerpt } : {}),
     ...(extra.lastOutput === undefined ? {} : { lastOutput: extra.lastOutput }),
     ...(extra.lastOutputStage === undefined ? {} : { lastOutputStage: extra.lastOutputStage }),
     ...(extra.lastOutputOrigin ? { lastOutputOrigin: extra.lastOutputOrigin } : {}),
     ...(extra.receipts ? { receipts: extra.receipts } : {}),
     ...(extra.confirmationReceipts ? { confirmationReceipts: extra.confirmationReceipts } : {}),
+    ...(extra.confirmationDeadlineNotice && {
+      confirmationDeadlineNotices: [extra.confirmationDeadlineNotice],
+    }),
     ...(extra.lastVerdict ? { lastVerdict: extra.lastVerdict } : {}),
     ...(extra.lastVerdictOrigin ? { lastVerdictOrigin: extra.lastVerdictOrigin } : {}),
     ...(extra.repair === undefined ? {} : { repair: extra.repair }),
     ...(extra.askedByOthers ? { askedByOthers: true } : {}),
+    ...(extra.agentWritten ? { agentWritten: true } : {}),
   }
   const unset: Record<string, ''> = {}
 
@@ -79,7 +95,10 @@ export function transitionUpdate(
   if (state.notBefore === null) unset.notBefore = ''
   if (state.endedAt !== null) unset.openSlot = ''
   if (!state.failure) unset.failure = ''
+  if (!extra.failureExcerpt) unset.failureExcerpt = ''
   if (state.guidance === null) unset.guidance = ''
+  if (state.status !== 'paused' || state.reason !== CONFIRMATION_REASON)
+    unset.confirmationDeadlineNotices = ''
 
   return { $set: set, $unset: unset, $inc: { version: 1 } }
 }

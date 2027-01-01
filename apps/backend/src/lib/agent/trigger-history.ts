@@ -31,6 +31,7 @@ export const TRIGGER_CONFIG = [
   'webhookAuthMode',
   'scheduledGate',
   'personalReads',
+  'personalReadMaxDelayMinutes',
   'composio',
   'place',
   'credentialMode',

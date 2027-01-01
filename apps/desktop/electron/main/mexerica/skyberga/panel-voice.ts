@@ -102,11 +102,15 @@ export function createPanelVoice(options: PanelVoiceOptions) {
 
       if (result.handled && here(by)) {
         options.used()
-        if (!result.ok) options.show({ type: 'notice', code: result.error })
+        const code = result.ok ? result.notice : result.error
+
+        if (code) options.show({ type: 'notice', code })
       }
 
       return result
     },
+    answer: (text) =>
+      here(speaker) && speaker?.mode !== 'point' && options.hold?.answer(text) === 'answered',
     onForwardText: (text) => {
       const by = speaker
 
@@ -123,9 +127,10 @@ export function createPanelVoice(options: PanelVoiceOptions) {
       if (here(take)) options.show({ type: 'notice', code: 'request_missed' })
     },
     alone: (text) =>
-      hearsStop() &&
-      (parseLocalVoiceControl(withoutFillers(text)) === 'pause' ||
-        (options.work.activity().hold && paceOf(text) !== null)),
+      (waiting && !options.liveOn() && !!options.hold?.answers(text)) ||
+      (hearsStop() &&
+        (parseLocalVoiceControl(withoutFillers(text)) === 'pause' ||
+          (options.work.activity().hold && paceOf(text) !== null))),
     onCut: review,
     onPhase: () => tell(),
     onNotice: (notice) => {

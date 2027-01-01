@@ -5,6 +5,7 @@ import Carbon
 import CryptoKit
 import Darwin
 import Foundation
+import Security
 
 private func fingerprint(_ text: String) -> String {
     SHA256.hash(data: Data(text.utf8)).map { String(format: "%02x", $0) }.joined()
@@ -60,6 +61,8 @@ private struct Request: Decodable {
     let button, text, direction, keys, menu: String?
     let drop: Bounds?
     let amount: Double?
+    let hold: Bool?
+    var chosen: Chosen?
 }
 
 private struct Bounds: Decodable {
@@ -76,27 +79,67 @@ private struct DraftCheck: Decodable {
     let identity: ControlIdentity
 
     func matches(_ app: AXUIElement, _ window: AXUIElement, _ request: Request) -> Bool {
+        guard let field = place(app, window, request), let value = written(field) else { return false }
+        return fingerprint(value) == text
+    }
+
+    /// The very field this was written in, whatever it holds now.
+    func place(_ app: AXUIElement, _ window: AXUIElement, _ request: Request) -> AXUIElement? {
         guard request.action == "click" || request.action == "live_keys",
               bounds.valid, textRoles.contains(role),
               let name = attr(window, kAXTitleAttribute) as? String, fingerprint(name) == title,
-              let area = frame(window), area.contains(bounds.rect) else { return false }
+              let area = frame(window), area.contains(bounds.rect) else { return nil }
         let candidate = request.mode == "background"
             ? exactBackgroundElement(app, area, request, field: self)
             : exactElementAtCenter(app, request, field: self)
         guard let field = candidate, !secure(field), let enclosing = container(field),
-              CFEqual(enclosing, window) else { return false }
+              CFEqual(enclosing, window) else { return nil }
         if request.action == "live_keys" {
             guard let keys = request.keys, let key = keys.split(separator: "+").last,
                   key == "return" || key == "enter" || LiveKeys.draftShortcuts.contains(keys),
                   let focused = element(attr(app, kAXFocusedUIElementAttribute)), CFEqual(field, focused)
-            else { return false }
+            else { return nil }
         }
         var pid: pid_t = 0
         guard AXUIElementGetPid(field, &pid) == .success, pid == request.pid,
-              identity.matches(field), let value = written(field),
-              fingerprint(value) == text else { return false }
-        return true
+              identity.matches(field) else { return nil }
+        return field
     }
+}
+
+/// A stretch of the text of a field, which "undo" selected. It only writes while that is still what is
+/// selected, in the same text, where the cursor is: the page may take the cursor elsewhere meanwhile.
+private struct Chosen: Decodable {
+    let at, length: Int
+    let whole: String
+
+    func holds(_ app: AXUIElement) -> Bool {
+        var now = CFRange()
+        guard let field = element(attr(app, kAXFocusedUIElementAttribute)), !secure(field),
+              let role = attr(field, kAXRoleAttribute) as? String, textRoles.contains(role),
+              let text = written(field), fingerprint(text) == whole,
+              let value = attr(field, kAXSelectedTextRangeAttribute), CFGetTypeID(value) == AXValueGetTypeID(),
+              AXValueGetValue(unsafeBitCast(value, to: AXValue.self), .cfRange, &now) else { return false }
+        return now.location == at && now.length == length
+    }
+}
+
+/// The window with the focus of the app in front, when it is the one asked about. In the background it
+/// may be covered, and then it is the only one of its app in that place. `read` runs in between: what
+/// it answers counts only if nothing of that changed meanwhile.
+private func inPlace<T>(_ request: Request, deadline: UInt64,
+                        _ read: (AXUIElement, AXUIElement) -> T?) -> T? {
+    let behind = request.mode == "background"
+    let ahead = { behind || NSWorkspace.shared.frontmostApplication?.processIdentifier == request.pid }
+    guard allowedProcess(request), let area = windowFrame(request), ahead() else { return nil }
+    let app = AXUIElementCreateApplication(request.pid)
+    AXUIElementSetMessagingTimeout(app, 0.15)
+    let open = behind ? attr(app, kAXWindowsAttribute) as? [AXUIElement] ?? []
+        : [element(attr(app, kAXFocusedWindowAttribute))].compactMap { $0 }
+    let found = open.filter { frame($0).map { near($0, area) } ?? false }
+    guard found.count == 1, let answer = read(app, found[0]) else { return nil }
+    return allowedProcess(request) && windowFrame(request) == area && ahead() &&
+        DispatchTime.now().uptimeNanoseconds < deadline ? answer : nil
 }
 
 private struct DraftProbe: Decodable {
@@ -112,17 +155,45 @@ private struct DraftProbe: Decodable {
                               action: keys == nil ? "click" : "live_keys", role: draft.role,
                               deadlineNs: String(deadline), bounds: draft.bounds, controlIdentity: nil,
                               draft: draft, eventTag: 0, button: nil, text: nil, direction: nil,
-                              keys: keys, menu: nil, drop: nil, amount: nil)
-        guard allowedProcess(request), let area = windowFrame(request),
-              NSWorkspace.shared.frontmostApplication?.processIdentifier == pid else { return false }
-        let app = AXUIElementCreateApplication(pid)
-        AXUIElementSetMessagingTimeout(app, 0.15)
-        guard let window = element(attr(app, kAXFocusedWindowAttribute)),
-              let bounds = frame(window), near(bounds, area), draft.matches(app, window, request)
-        else { return false }
-        return allowedProcess(request) && windowFrame(request) == area &&
-            NSWorkspace.shared.frontmostApplication?.processIdentifier == pid &&
-            DispatchTime.now().uptimeNanoseconds < deadline
+                              keys: keys, menu: nil, drop: nil, amount: nil, hold: nil)
+        return inPlace(request, deadline: deadline) { draft.matches($0, $1, request) ? true : nil } == true
+    }
+}
+
+/// The text of the message about to go, for the question on the bar. It is the field that was
+/// written in or, when that is not known, the one with the cursor. A field of one line may be the
+/// subject, so it only counts when a key sends it or the message was just written there. Never a
+/// password.
+private struct MessageProbe: Decodable {
+    let pid: Int32
+    let startTime: String
+    let windowId: CGWindowID
+    let behind: Bool
+    let draft: DraftCheck?
+    let byCursor: Bool
+
+    func read() -> String? {
+        let deadline = DispatchTime.now().uptimeNanoseconds + 500_000_000
+        let request = Request(pid: pid, startTime: startTime, windowId: windowId, mode: behind ? "background" : "act",
+                              action: "click", role: draft?.role ?? "AXTextArea",
+                              deadlineNs: String(deadline),
+                              bounds: draft?.bounds ?? Bounds(x: 0, y: 0, width: 1, height: 1),
+                              controlIdentity: nil, draft: draft, eventTag: 0, button: nil, text: nil,
+                              direction: nil, keys: nil, menu: nil, drop: nil, amount: nil, hold: nil)
+        return inPlace(request, deadline: deadline) { app, window in
+            guard !IsSecureEventInputEnabled(),
+                  let field = draft?.place(app, window, request) ?? focused(app, window)
+            else { return nil }
+            return written(field)
+        }
+    }
+
+    private func focused(_ app: AXUIElement, _ window: AXUIElement) -> AXUIElement? {
+        guard let field = element(attr(app, kAXFocusedUIElementAttribute)), !secure(field),
+              let role = attr(field, kAXRoleAttribute) as? String,
+              byCursor ? textRoles.contains(role) : role == "AXTextArea",
+              let enclosing = container(field), CFEqual(enclosing, window) else { return nil }
+        return field
     }
 }
 
@@ -255,7 +326,9 @@ private struct State {
         } else { range = nil }
     }
 
-    func effect(_ after: State, text: Bool) -> String? {
+    /// `field`: the control takes text. Any other control gets the focus from the press itself, also
+    /// when the press did nothing.
+    func effect(_ after: State, text: Bool, field: Bool) -> String? {
         if let value, let next = after.value, next != value {
             return text ? "value_changed" : "state_changed"
         }
@@ -264,7 +337,7 @@ private struct State {
         if let selected, let next = after.selected, selected != next { return "selection_changed" }
         if let range, let next = after.range,
            range.location != next.location || range.length != next.length { return "selection_changed" }
-        if let focused, focused == false, after.focused == true { return "focus_changed" }
+        if field, let focused, focused == false, after.focused == true { return "focus_changed" }
         return nil
     }
 }
@@ -405,11 +478,19 @@ private func hitAt(_ point: CGPoint) -> (item: AXUIElement, owner: pid_t)? {
     return (hit, owner)
 }
 
+/// The process of macOS that draws part of the windows that open and save a file, such as their icons.
+private func drawsFilePanels(_ pid: pid_t) -> Bool {
+    var path = [CChar](repeating: 0, count: 4096)
+    guard proc_pidpath(pid, &path, UInt32(path.count)) > 0 else { return false }
+    let program = String(cString: path)
+    return program.hasPrefix("/System/Library/") && program.contains("/com.apple.appkit.xpc.openAndSavePanelService.xpc/")
+}
+
 /// Whether the app of the request takes a click there. The mark Mexerica draws is a helper that lets
 /// the pointer through, so it does not count.
 private func onTop(_ request: Request, _ point: CGPoint) -> Bool {
     guard let owner = hitAt(point)?.owner else { return false }
-    return owner == request.pid || (owner != getppid() && parent(of: owner) == getppid())
+    return owner == request.pid || (owner != getppid() && parent(of: owner) == getppid()) || drawsFilePanels(owner)
 }
 
 private func wheelPoint(_ request: Request, _ center: CGPoint) -> CGPoint? {
@@ -487,6 +568,24 @@ private func insideWebPage(_ item: AXUIElement) -> Bool {
     return false
 }
 
+/// The site and the path of the page a control is in. What follows them may change while a text is
+/// typed, as in a search.
+private func pageAddress(_ item: AXUIElement) -> String? {
+    var current: AXUIElement? = item
+    for _ in 0..<64 {
+        guard let next = current else { return nil }
+        if attr(next, kAXRoleAttribute) as? String == "AXWebArea" {
+            guard let url = attr(next, kAXURLAttribute) as? URL,
+                  var parts = URLComponents(url: url, resolvingAgainstBaseURL: true) else { return nil }
+            parts.query = nil
+            parts.fragment = nil
+            return parts.string
+        }
+        current = element(attr(next, kAXParentAttribute))
+    }
+    return nil
+}
+
 /// The keys for a text, up to 20 UTF-16 units each. A line break is Shift+Return, so it never sends
 /// a form or a message. Nil when the text has a control key, or a line break in a one-line field.
 private func webKeys(_ text: String, role: String) -> [String]? {
@@ -512,6 +611,12 @@ private func webKeys(_ text: String, role: String) -> [String]? {
 
 private func canStartWebText(_ parts: Int, deadline: UInt64, now: UInt64) -> Bool {
     now < deadline && (parts == 1 || deadline - now >= 250_000_000)
+}
+
+/// The deadline is how long the reading of the screen is good for, and it is for starting. From then
+/// on the field itself is read before each part, so a long text only has a limit of its own.
+private func webTextEnds(_ parts: Int, deadline: UInt64) -> UInt64 {
+    deadline + UInt64(parts - 1) * 150_000_000
 }
 
 private func prepareKeys(_ part: String) -> (down: CGEvent, up: CGEvent)? {
@@ -658,20 +763,164 @@ private func menuItem(_ app: AXUIElement, _ path: String) -> AXUIElement? {
     return nil
 }
 
+/// Finder edits a name in a window of its own and then answers that no window has the focus. Only
+/// that answer, from Finder by its process, with a plain text field of that process inside the front
+/// window, is read as that field. Mirrors `isNameField` in skyberga-guard.swift.
+private func isNameField(bundle: String?, windowStatus: AXError, samePid: Bool, role: String?,
+                         plain: Bool, secureInput: Bool, field: CGRect?, window: CGRect) -> Bool {
+    bundle == "com.apple.finder" && windowStatus == .noValue && samePid && role == "AXTextField" &&
+        plain && !secureInput && field.map { window.insetBy(dx: -1, dy: -1).contains($0) } == true
+}
+
+private func nameField(_ app: AXUIElement, _ request: Request, _ window: CGRect) -> AXUIElement? {
+    var value: AnyObject?
+    let windowStatus = AXUIElementCopyAttributeValue(app, kAXFocusedWindowAttribute as CFString, &value)
+    guard windowStatus == .noValue, let item = element(attr(app, kAXFocusedUIElementAttribute)) else { return nil }
+    var pid: pid_t = 0
+    var subrole: AnyObject?
+    // A subrole that cannot be read is not the absence of one.
+    let read = AXUIElementCopyAttributeValue(item, kAXSubroleAttribute as CFString, &subrole)
+    return isNameField(bundle: NSRunningApplication(processIdentifier: request.pid)?.bundleIdentifier,
+                       windowStatus: windowStatus,
+                       samePid: AXUIElementGetPid(item, &pid) == .success && pid == request.pid,
+                       role: attr(item, kAXRoleAttribute) as? String,
+                       plain: read == .noValue || read == .attributeUnsupported,
+                       secureInput: IsSecureEventInputEnabled(), field: frame(item), window: window) ? item : nil
+}
+
+/// What a name field takes. Mirrors `fitsNameField` in live-keys.ts.
+private enum NameKeys {
+    static func allows(_ keys: String) -> Bool {
+        var parts = keys.components(separatedBy: "+")
+        let key = parts.removeLast()
+        func only(_ allowed: String...) -> Bool { parts.allSatisfy(allowed.contains) }
+        switch key {
+        case "delete", "backspace", "forwarddelete": return parts.count <= 1 && only("cmd", "opt", "shift")
+        case "left", "right": return only("cmd", "opt", "shift")
+        case "up", "down", "home", "end": return only("shift")
+        case "a": return parts == ["cmd"]
+        case "return", "enter", "escape": return parts.isEmpty
+        default: return false
+        }
+    }
+    /// ⌘ with a delete key would move the file to the Trash if the field were gone, so it is never
+    /// sent as a key there: the characters are taken out of the field itself. Forward or backward.
+    static func erases(_ keys: String) -> Bool? {
+        switch keys {
+        case "cmd+delete", "cmd+backspace": return false
+        case "cmd+forwarddelete": return true
+        default: return nil
+        }
+    }
+}
+
+/// What ⌘ with a delete key takes out: the selection, or else all before or after the cursor.
+private func erasure(_ length: Int, _ selection: CFRange, forward: Bool) -> CFRange? {
+    guard selection.location >= 0, selection.length >= 0, selection.location <= length,
+          selection.length <= length - selection.location else { return nil }
+    if selection.length > 0 { return selection }
+    return forward ? CFRange(location: selection.location, length: length - selection.location)
+        : CFRange(location: 0, length: selection.location)
+}
+
+private func replaced(_ text: String, _ range: CFRange, with insertion: String) -> String? {
+    let whole = text as NSString
+    guard range.location >= 0, range.length >= 0, range.location <= whole.length,
+          range.length <= whole.length - range.location else { return nil }
+    return whole.replacingCharacters(in: NSRange(location: range.location, length: range.length), with: insertion)
+}
+
+/// Finder leaves the extension out of the selection. A name that brings the same extension takes the
+/// whole place, so it is not written twice.
+private func wholeName(_ value: String, _ selection: CFRange, _ text: String) -> CFRange? {
+    let whole = value as NSString
+    let end = selection.location + selection.length
+    guard selection.location == 0, selection.length >= 0, end < whole.length else { return nil }
+    let rest = whole.substring(from: end)
+    guard rest.hasPrefix("."), text.utf16.count > rest.utf16.count,
+          text.lowercased().hasSuffix(rest.lowercased()) else { return nil }
+    return CFRange(location: 0, length: whole.length)
+}
+
+/// Editing and committing a name. Each write is aimed at the field itself, so nothing lands on the
+/// selected file when the field closes, and the field is checked again right before each one.
+private func performNameField(_ request: Request, _ app: AXUIElement, _ window: CGRect,
+                              _ field: AXUIElement, _ deadline: UInt64) -> Evidence {
+    let refused = Evidence(verified: false, via: nil, observedSummary: nil)
+    func still() -> Bool {
+        guard allowedProcess(request), windowFrame(request) == window,
+              NSWorkspace.shared.frontmostApplication?.processIdentifier == request.pid,
+              let now = nameField(app, request, window), CFEqual(now, field) else { return false }
+        return DispatchTime.now().uptimeNanoseconds < deadline
+    }
+    func selection() -> CFRange? {
+        var range = CFRange()
+        guard let value = attr(field, kAXSelectedTextRangeAttribute), CFGetTypeID(value) == AXValueGetTypeID(),
+              AXValueGetValue(unsafeBitCast(value, to: AXValue.self), .cfRange, &range) else { return nil }
+        return range
+    }
+    func write(_ insertion: String, over range: CFRange?) -> Evidence {
+        var writable = DarwinBoolean(false)
+        guard let before = attr(field, kAXValueAttribute) as? String,
+              AXUIElementIsAttributeSettable(field, kAXSelectedTextAttribute as CFString, &writable) == .success,
+              writable.boolValue, let target = range ?? selection(),
+              let expected = replaced(before, target, with: insertion) else { return refused }
+        if var chosen = range {
+            guard still(), let value = AXValueCreate(.cfRange, &chosen),
+                  AXUIElementSetAttributeValue(field, kAXSelectedTextRangeAttribute as CFString, value) == .success
+            else { return refused }
+        }
+        guard still(),
+              AXUIElementSetAttributeValue(field, kAXSelectedTextAttribute as CFString, insertion as CFString) == .success
+        else { return refused }
+        for _ in 0..<8 {
+            if attr(field, kAXValueAttribute) as? String == expected {
+                return Evidence(verified: true, via: "ax-insert", observedSummary: "value_changed")
+            }
+            Thread.sleep(forTimeInterval: 0.02)
+        }
+        return Evidence(verified: false, via: "ax-insert", observedSummary: "unconfirmed")
+    }
+    guard request.draft == nil, request.chosen == nil else { return refused }
+    if request.action == "name_text" {
+        guard let text = request.text, !text.isEmpty, text.utf16.count <= 255,
+              !text.unicodeScalars.contains(where: { $0.properties.generalCategory == .control })
+        else { return refused }
+        guard let before = attr(field, kAXValueAttribute) as? String, let selected = selection() else { return refused }
+        return write(text, over: wholeName(before, selected, text))
+    }
+    guard request.action == "live_keys", let keys = request.keys, NameKeys.allows(keys) else { return refused }
+    if let forward = NameKeys.erases(keys) {
+        guard let before = attr(field, kAXValueAttribute) as? String, let selected = selection(),
+              let range = erasure(before.utf16.count, selected, forward: forward) else { return refused }
+        return write("", over: range)
+    }
+    guard still(), frontWindowEvents(request, window, sheet: false) else { return refused }
+    // Let posted events drain before main disarms the watchdog for this tag.
+    Thread.sleep(forTimeInterval: 0.08)
+    return Evidence(verified: false, via: "pid-events", observedSummary: "unconfirmed")
+}
+
 /// Keys, menus and window scrolling act on the admitted front window itself, never on a located control.
 private func performFrontWindow(_ request: Request) -> Evidence {
     let refused = Evidence(verified: false, via: nil, observedSummary: nil)
+    // The menu bar of an app answers without the app being in front. Keys and scrolling do not.
+    let inPlace = {
+        (request.action == "menu" && request.mode == "background") ||
+            NSWorkspace.shared.frontmostApplication?.processIdentifier == request.pid
+    }
     guard request.mode == "act" || request.mode == "background", request.eventTag > 0, request.bounds.valid,
           let deadline = UInt64(request.deadlineNs), deadline > DispatchTime.now().uptimeNanoseconds,
-          allowedProcess(request), let window = windowFrame(request), near(window, request.bounds.rect),
-          NSWorkspace.shared.frontmostApplication?.processIdentifier == request.pid else { return refused }
+          allowedProcess(request), let window = windowFrame(request), near(window, request.bounds.rect), inPlace() else { return refused }
     let app = AXUIElementCreateApplication(request.pid)
     AXUIElementSetMessagingTimeout(app, 0.15)
-    guard let focusedWindow = element(attr(app, kAXFocusedWindowAttribute)),
+    if let field = nameField(app, request, window) {
+        return performNameField(request, app, window, field, deadline)
+    }
+    guard request.action != "name_text", let focusedWindow = element(attr(app, kAXFocusedWindowAttribute)),
           let focusedFrame = frame(focusedWindow), near(focusedFrame, window) else { return refused }
     if let focused = element(attr(app, kAXFocusedUIElementAttribute)), secure(focused) { return refused }
-    guard allowedProcess(request), windowFrame(request) == window,
-          NSWorkspace.shared.frontmostApplication?.processIdentifier == request.pid,
+    guard allowedProcess(request), windowFrame(request) == window, inPlace(),
           request.draft?.matches(app, focusedWindow, request) ?? true,
           DispatchTime.now().uptimeNanoseconds < deadline else { return refused }
     if request.action == "menu" {
@@ -681,8 +930,11 @@ private func performFrontWindow(_ request: Request) -> Evidence {
         _ = AXUIElementPerformAction(item, kAXPressAction as CFString)
         return Evidence(verified: false, via: "ax-press", observedSummary: "unconfirmed")
     }
-    let sheet = attr(focusedWindow, kAXRoleAttribute) as? String == "AXSheet"
-    guard frontWindowEvents(request, window, sheet: sheet) else { return refused }
+    // Both are drawn by another process, which never sees a key sent to this one.
+    let sheet = attr(focusedWindow, kAXRoleAttribute) as? String == "AXSheet" ||
+        attr(focusedWindow, kAXIdentifierAttribute) as? String == "open-panel"
+    guard request.chosen?.holds(app) ?? true,
+          frontWindowEvents(request, window, sheet: sheet) else { return refused }
     // Let posted events drain before main disarms the watchdog for this tag.
     Thread.sleep(forTimeInterval: 0.08)
     let mouse = request.action == "window_scroll" && request.mode == "act"
@@ -727,12 +979,34 @@ private func drawnBySystem(_ item: AXUIElement) -> Bool {
     return role == "AXSheet" || (role == "AXSplitGroup" && attr(item, kAXWindowAttribute) == nil)
 }
 
+/// Safari counts the words beside an option as part of it, and at its middle those words answer and
+/// not the option. It is then the only one of its kind, at that very place, next to them.
+private func ownOption(in parent: AXUIElement, _ role: String, _ place: CGRect) -> AXUIElement? {
+    guard role == "AXRadioButton" || role == "AXCheckBox",
+          let children = attr(parent, kAXChildrenAttribute) as? [AXUIElement], children.count <= 64 else { return nil }
+    let options = children.filter { child in
+        attr(child, kAXRoleAttribute) as? String == role && frame(child).map { near($0, place) } == true
+    }
+    var actions: CFArray?
+    guard options.count == 1, AXUIElementCopyActionNames(options[0], &actions) == .success,
+          (actions as? [String])?.contains(kAXPressAction) == true else { return nil }
+    return options[0]
+}
+
+/// Whether this is only words inside that place, and not something that covers it.
+private func isWords(_ item: AXUIElement, in place: CGRect) -> Bool {
+    ["AXStaticText", "AXGroup"].contains(attr(item, kAXRoleAttribute) as? String ?? "") &&
+        frame(item).map { place.insetBy(dx: -1, dy: -1).contains($0) } == true
+}
+
 /// The requested control at its own center. What is drawn there may be a part of it, as the words of
 /// a button in a page, so its parents count. Chrome answers the first question from its last look at
 /// the page and only then looks again, so a different answer is asked a few more times. The windows that
 /// open and save a file answer for all they hold, so the control is looked for inside them. A menu opened
 /// there answers for nothing past their edges, so its items are looked for from the window.
-private func exactElementAtCenter(_ app: AXUIElement, _ request: Request, field: DraftCheck? = nil) -> AXUIElement? {
+/// `words`: an option may be found by the words beside it, which only a press on itself can use.
+private func exactElementAtCenter(_ app: AXUIElement, _ request: Request, field: DraftCheck? = nil,
+                                  words: Bool = false) -> AXUIElement? {
     let center = (field?.bounds ?? request.bounds).rect
     let role = field?.role ?? request.role
     for attempt in 0..<5 {
@@ -742,10 +1016,13 @@ private func exactElementAtCenter(_ app: AXUIElement, _ request: Request, field:
         var current: AXUIElement?
         _ = AXUIElementCopyElementAtPosition(app, Float(center.midX), Float(center.midY), &current)
         if let current, drawnBySystem(current) { return onlyElement(in: current, request, field: field) }
+        var onlyWords = words
         for _ in 0..<8 {
             guard let item = current else { break }
             if attr(item, kAXRoleAttribute) as? String == role,
                let place = frame(item), near(place, center) { return item }
+            if onlyWords, let option = ownOption(in: item, role, center) { return option }
+            onlyWords = onlyWords && isWords(item, in: center)
             current = element(attr(item, kAXParentAttribute))
         }
     }
@@ -753,8 +1030,71 @@ private func exactElementAtCenter(_ app: AXUIElement, _ request: Request, field:
     return onlyElement(in: window, request, field: field)
 }
 
+/// Whether a control is in a window of this app that opens or saves a file.
+private func inFilePanel(_ control: AXUIElement, of pid: pid_t) -> Bool {
+    var current: AXUIElement? = control
+    for _ in 0..<16 {
+        guard let item = current else { return false }
+        var owner: pid_t = 0
+        if drawnBySystem(item), AXUIElementGetPid(item, &owner) == .success, owner == pid { return true }
+        current = element(attr(item, kAXParentAttribute))
+    }
+    return false
+}
+
+/// The parts of a file in the lists of Finder. Its sidebar is made of the same ones, without a file.
+private let fileParts = ["AXImage", "AXTextField", "AXStaticText", "AXGroup", "AXCell", "AXRow"]
+
+private func holdsFile(_ item: AXUIElement) -> Bool {
+    var pending = [item]
+    for _ in 0..<24 {
+        guard let part = pending.popLast() else { return false }
+        if attr(part, kAXURLAttribute) != nil { return true }
+        pending.append(contentsOf: attr(part, kAXChildrenAttribute) as? [AXUIElement] ?? [])
+    }
+    return false
+}
+
+/// Chooses a file of Finder in the list that holds it. Finder ignores a click sent to it in the
+/// background, but its lists take the choice itself: the row, or one of the parts of an icon. The
+/// list may answer with an error and do it anyway, so only what it shows as chosen afterwards
+/// counts. The windows that open a file have the same lists, where a file is told by its name
+/// or its icon. Nil when no list takes the choice, and nothing was asked.
+private func chooseFile(_ control: AXUIElement, inPanel: Bool, permitted: () -> Bool) -> Bool? {
+    var parts = [control]
+    for _ in 0..<6 {
+        guard let last = parts.last, let list = element(attr(last, kAXParentAttribute)) else { return nil }
+        let names = [kAXSelectedRowsAttribute, kAXSelectedChildrenAttribute].filter { name in
+            var writable = DarwinBoolean(false)
+            return AXUIElementIsAttributeSettable(list, name as CFString, &writable) == .success && writable.boolValue
+        }
+        guard let name = names.first else {
+            parts.append(list)
+            continue
+        }
+        let choices = parts.filter { fileParts.contains(attr($0, kAXRoleAttribute) as? String ?? "") }
+        guard let whole = choices.last, inPanel || holdsFile(whole) else { return nil }
+        func chosen() -> Bool {
+            guard let now = attr(list, name) as? [AXUIElement], now.count == 1 else { return false }
+            return choices.contains { CFEqual($0, now[0]) }
+        }
+        for (index, choice) in choices.reversed().enumerated() {
+            guard permitted() else { return index == 0 ? nil : false }
+            _ = AXUIElementSetAttributeValue(list, name as CFString, [choice] as CFArray)
+            for _ in 0..<6 {
+                if chosen() { return true }
+                Thread.sleep(forTimeInterval: 0.025)
+            }
+        }
+        return false
+    }
+    return nil
+}
+
 private func perform(_ request: Request) -> Evidence {
-    if ["keys", "live_keys", "window_scroll", "menu"].contains(request.action) { return performFrontWindow(request) }
+    if ["keys", "live_keys", "window_scroll", "menu", "name_text"].contains(request.action) {
+        return performFrontWindow(request)
+    }
     let refused = Evidence(verified: false, via: nil, observedSummary: nil)
     guard request.mode == "act" || request.mode == "background",
           request.action != "paste" || request.mode == "act",
@@ -772,7 +1112,8 @@ private func perform(_ request: Request) -> Evidence {
     } else if request.mode == "background" {
         hit = exactBackgroundElement(app, window, request)
     } else {
-        hit = exactElementAtCenter(app, request)
+        hit = exactElementAtCenter(app, request, words: request.action == "click" && request.button == "left" &&
+                                       request.drop == nil)
     }
     guard let hit, !secure(hit), let hitFrame = frame(hit),
           let enclosing = container(hit), let bounds = frame(enclosing),
@@ -781,7 +1122,9 @@ private func perform(_ request: Request) -> Evidence {
           request.action == "paste" || (role == request.role && near(hitFrame, request.bounds.rect))
     else { return refused }
     var pid: pid_t = 0
-    guard AXUIElementGetPid(hit, &pid) == .success, pid == request.pid else { return refused }
+    guard AXUIElementGetPid(hit, &pid) == .success,
+          pid == request.pid || (request.mode == "act" && request.action == "click" && drawsFilePanels(pid) &&
+                                 inFilePanel(hit, of: request.pid)) else { return refused }
 
     func controlMatches() -> Bool {
         if request.action == "paste" {
@@ -804,6 +1147,12 @@ private func perform(_ request: Request) -> Evidence {
 
     // Refuse the replacement before reading editable values or issuing any mutation.
     guard controlMatches() else { return refused }
+    // With the control in hand, main looks at the tab once more. From here on it is this control, in
+    // the tab it was found in, or none.
+    if request.hold == true {
+        FileHandle.standardOutput.write(Data("held\n".utf8))
+        guard readLine() == "go" else { return refused }
+    }
     let isText = request.action == "type_text" || request.action == "paste"
     if isText && !textRoles.contains(role) { return refused }
     let webText = isText && insideWebPage(hit)
@@ -817,6 +1166,12 @@ private func perform(_ request: Request) -> Evidence {
         for _ in 0..<10 where !hasFocus() { Thread.sleep(forTimeInterval: 0.02) }
         guard hasFocus() else { return refused }
     }
+    // A value can be set with the cursor left in another field, where the next key would go. Only in an
+    // empty one: taking the cursor may select what is there, and writing would then replace it.
+    if isText && !webText && !hasFocus() && written(hit) == "" && permitsWrite() {
+        AXUIElementSetAttributeValue(hit, kAXFocusedAttribute as CFString, kCFBooleanTrue)
+        for _ in 0..<5 where !hasFocus() { Thread.sleep(forTimeInterval: 0.02) }
+    }
     // A name asked for again, as after choosing the folder, is not written twice.
     if request.action == "type_text", role == "AXTextField", let text = request.text, !text.isEmpty,
        written(hit) == text, permitsWrite() {
@@ -826,14 +1181,32 @@ private func perform(_ request: Request) -> Evidence {
     let draft = request.action == "click" ? Draft(app, besides: hit) : nil
     let expected = isText ? expectedText(hit, prior, request.text) : nil
     if isText && (expected == nil || expected == prior.value) { return refused }
+    guard request.chosen?.holds(app) ?? true else { return refused }
     var via: String?
+    var looks = webText ? 20 : draft == nil ? 4 : 8
     var result: AXError = .actionUnsupported
     if webText, let text = request.text {
         guard text.utf16.count <= 4096, let parts = webKeys(text, role: role) else { return refused }
         via = "pid-events"
+        let ends = webTextEnds(parts.count, deadline: deadline)
+        let address = pageAddress(hit)
+        let owner = getppid()
+        // A box for messages grows with the text, and nothing here is aimed at a place on the screen:
+        // the keys go to the field with the focus.
+        func stillThere() -> Bool {
+            guard getppid() == owner, allowedProcess(request), windowFrame(request) == window, !secure(hit), hasFocus(),
+                  attr(hit, kAXRoleAttribute) as? String == role,
+                  let place = container(hit), CFEqual(place, enclosing),
+                  let now = frame(hit), abs(now.minX - hitFrame.minX) <= 1, abs(now.width - hitFrame.width) <= 1,
+                  pageAddress(hit) == address, DispatchTime.now().uptimeNanoseconds < ends else { return false }
+            // A paste names no control: it is for the app in front, as when it started.
+            return request.action == "paste"
+                ? NSWorkspace.shared.frontmostApplication?.processIdentifier == request.pid
+                : request.controlIdentity?.matches(hit) == true
+        }
         for (index, part) in parts.enumerated() {
             let unsure = Evidence(verified: false, via: via, observedSummary: "unconfirmed")
-            guard let keys = prepareKeys(part), hasFocus(), permitsWrite() else {
+            guard let keys = prepareKeys(part), index == 0 ? hasFocus() && permitsWrite() : stillThere() else {
                 return index == 0 ? refused : unsure
             }
             if index == 0 && !canStartWebText(parts.count, deadline: deadline, now: DispatchTime.now().uptimeNanoseconds) {
@@ -842,8 +1215,17 @@ private func perform(_ request: Request) -> Evidence {
             post(keys.down, request: request)
             post(keys.up, request: request)
         }
+        looks += min(parts.count, 50)
         result = .success
     } else if request.action == "click", request.button == "left", request.drop == nil {
+        // In a list of files the name is a field that takes no focus, also in front.
+        let inFinder = NSRunningApplication(processIdentifier: request.pid)?.bundleIdentifier == "com.apple.finder"
+        let inPanel = !inFinder && ["AXTextField", "AXImage"].contains(role) && inFilePanel(hit, of: request.pid)
+        if request.mode == "background" || role == "AXTextField" || inPanel, fileParts.contains(role), inFinder || inPanel,
+           let chosen = chooseFile(hit, inPanel: inPanel, permitted: permitsWrite) {
+            return Evidence(verified: chosen, via: "ax-press",
+                            observedSummary: chosen ? "selection_changed" : "unconfirmed")
+        }
         if textRoles.contains(role) {
             guard permitsWrite() else { return refused }
             via = "ax-focus"
@@ -888,6 +1270,7 @@ private func perform(_ request: Request) -> Evidence {
     // An app can say it does not support what it was asked and do it anyway, so this route is only
     // for a control that was not asked anything yet. A refusal always means nothing was tried.
     if via == nil, result == .actionUnsupported {
+        guard request.hold != true else { return refused }
         // The PID route targets coordinates, so check the live element at the same binding too.
         if request.action != "paste" {
             var current: AXUIElement?
@@ -903,13 +1286,13 @@ private func perform(_ request: Request) -> Evidence {
         result = .success
     }
     if request.action == "paste" { via = "paste-protected" }
-    for _ in 0..<(webText ? 20 : draft == nil ? 4 : 8) {
+    for _ in 0..<looks {
         Thread.sleep(forTimeInterval: 0.04)
         guard allowedProcess(request), !secure(hit) else {
             return Evidence(verified: false, via: via, observedSummary: "unconfirmed")
         }
         let next = State(hit, request)
-        if let effect = prior.effect(next, text: isText), !isText || next.value == expected {
+        if let effect = prior.effect(next, text: isText, field: textRoles.contains(role)), !isText || next.value == expected {
             return Evidence(verified: true, via: via, observedSummary: effect)
         }
         if draft?.left == true {
@@ -985,11 +1368,243 @@ private func writtenMark(_ pid: pid_t, _ windowId: CGWindowID, save: [String]) -
     return proof
 }
 
+/// What Safari itself asks before a site downloads a file, and nothing else it or a page may ask: the
+/// dialog is Safari's own, outside the page, and its words are those of Safari in this Mac, in any of
+/// its languages. Whatever differs is not recognized, and is left to the person.
+private struct DownloadAsk {
+    let dialog, allow: AXUIElement
+    let site, name, text: String
+
+    private static let question = "Do you want to allow downloads on “%@”?"
+    private static let accept =
+        "Accept button for in-tab prompt asking if the user wants to allow a website to download files"
+    private static let frameworks = ["/System/Library/PrivateFrameworks/Safari.framework",
+                                     "/System/Cryptexes/OS/System/Library/PrivateFrameworks/Safari.framework"]
+
+    /// The question and its button in each language that Safari has here.
+    private static func words() -> [(question: String, accept: String)] {
+        guard let bundle = frameworks.lazy.compactMap({ Bundle(path: $0) }).first(where: { !$0.localizations.isEmpty })
+        else { return [] }
+        return bundle.localizations.compactMap { language in
+            guard let file = bundle.url(forResource: "Localizable", withExtension: "strings",
+                                        subdirectory: nil, localization: language),
+                  let table = NSDictionary(contentsOf: file) as? [String: Any],
+                  let question = table[question] as? String, let accept = table[accept] as? String,
+                  // A page can ask anything in a box of its own, whose button is OK.
+                  accept.uppercased() != "OK"
+            else { return nil }
+            return (question, accept)
+        }
+    }
+
+    static func site(in text: String, _ question: String) -> String? {
+        let marks = CharacterSet(charactersIn: "\u{200E}\u{200F}\u{2066}\u{2067}\u{2068}\u{2069}")
+        func plain(_ text: String) -> String { text.components(separatedBy: marks).joined() }
+        let around = plain(question).components(separatedBy: "%@")
+        let text = plain(text)
+        guard around.count == 2, text.count > around[0].count + around[1].count,
+              text.hasPrefix(around[0]), text.hasSuffix(around[1]) else { return nil }
+        let site = String(text.dropFirst(around[0].count).dropLast(around[1].count))
+        let host = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: ".-:[]"))
+        return site.count <= 253 && site.unicodeScalars.allSatisfy(host.contains) ? site : nil
+    }
+
+    static func dialogs(of pid: pid_t) -> [AXUIElement] {
+        let app = AXUIElementCreateApplication(pid)
+        AXUIElementSetMessagingTimeout(app, 0.2)
+        guard let window = element(attr(app, kAXFocusedWindowAttribute)) else { return [] }
+        var found: [AXUIElement] = []
+        var pending = [window]
+        for _ in 0..<300 where !pending.isEmpty {
+            let item = pending.removeFirst()
+            // A page can draw the same words, and never a dialog of Safari.
+            if attr(item, kAXRoleAttribute) as? String == "AXWebArea" { continue }
+            if attr(item, kAXIdentifierAttribute) as? String == "AXSafariModalDialog",
+               attr(item, kAXSubroleAttribute) as? String == kAXDialogSubrole as String { found.append(item) }
+            pending.append(contentsOf: attr(item, kAXChildrenAttribute) as? [AXUIElement] ?? [])
+        }
+        return found
+    }
+
+    init?(_ dialog: AXUIElement) {
+        let parts = attr(dialog, kAXChildrenAttribute) as? [AXUIElement] ?? []
+        func all(_ role: String) -> [AXUIElement] { parts.filter { attr($0, kAXRoleAttribute) as? String == role } }
+        let texts = all(kAXStaticTextRole).compactMap { attr($0, kAXValueAttribute) as? String }.filter { !$0.isEmpty }
+        let buttons = all(kAXButtonRole)
+        guard buttons.count == 2 else { return nil }
+        for words in Self.words() {
+            let asked = texts.filter { Self.site(in: $0, words.question) != nil }
+            let sites = asked.compactMap { Self.site(in: $0, words.question) }
+            let allow = buttons.filter { attr($0, kAXTitleAttribute) as? String == words.accept }
+            // Besides the question it only says the address of the file.
+            let rest = texts.filter { Self.site(in: $0, words.question) == nil }
+            guard sites.count == 1, allow.count == 1, attr(allow[0], kAXEnabledAttribute) as? Bool != false,
+                  rest.allSatisfy({ $0.range(of: "^(?:blob:)?https?://\\S+$", options: .regularExpression) != nil })
+            else { continue }
+            (self.dialog, self.allow, site, name, text) = (dialog, allow[0], sites[0], words.accept, asked[0])
+            return
+        }
+        return nil
+    }
+
+    static func isSafari(_ pid: pid_t) -> Bool {
+        var code: SecCode?
+        var rule: SecRequirement?
+        return SecCodeCopyGuestWithAttributes(nil, [kSecGuestAttributePid: pid] as CFDictionary, [], &code) == errSecSuccess &&
+            SecRequirementCreateWithString("anchor apple and identifier \"com.apple.Safari\"" as CFString, [], &rule) ==
+                errSecSuccess && code.map { SecCodeCheckValidity($0, [], rule) == errSecSuccess } == true
+    }
+
+    /// Presses it once, only while this same dialog still asks the same.
+    func press(_ pid: pid_t) -> String {
+        let now = Self.dialogs(of: pid)
+        guard now.count == 1, CFEqual(now[0], dialog), let again = DownloadAsk(now[0]),
+              again.site == site, CFEqual(again.allow, allow) else { return "changed" }
+        guard AXUIElementPerformAction(allow, kAXPressAction as CFString) == .success else { return "unconfirmed" }
+        for _ in 0..<30 {
+            usleep(100_000)
+            if !Self.dialogs(of: pid).contains(where: { CFEqual($0, dialog) }) { return "pressed" }
+        }
+        return "unconfirmed"
+    }
+}
+
+/// Says what is asked, and then waits for the answer of the person about this very dialog.
+private func askDownload() {
+    func say(_ value: [String: Any]) {
+        guard let data = try? JSONSerialization.data(withJSONObject: value) else { return }
+        FileHandle.standardOutput.write(data + Data("\n".utf8))
+    }
+    guard let front = NSWorkspace.shared.frontmostApplication, front.bundleIdentifier == "com.apple.Safari" else { return }
+    let pid = front.processIdentifier
+    let dialogs = DownloadAsk.dialogs(of: pid)
+    guard !dialogs.isEmpty else { return }
+    guard dialogs.count == 1, DownloadAsk.isSafari(pid), let ask = DownloadAsk(dialogs[0]) else { return say(["other": true]) }
+    say(["site": ask.site, "allow": ask.name, "text": ask.text])
+    if readLine() == "yes" { say(["result": ask.press(pid)]) }
+}
+
+if CommandLine.arguments.dropFirst() == ["--download-ask"] {
+    askDownload()
+    exit(0)
+}
+
+/// The text of one field, or the selection of a part of it, for "undo". The names of the field go out
+/// first, and its text is only read after main says that they are not the ones of a password.
+private struct FieldProbe: Decodable {
+    let pid: Int32
+    let startTime: String
+    let windowId: CGWindowID
+    let role: String?
+    let bounds: Bounds?
+    let part: Chosen?
+
+    static let maxText = 20_000
+
+    private func say(_ answer: [String: Any]) {
+        guard let data = try? JSONSerialization.data(withJSONObject: answer) else { return }
+        FileHandle.standardOutput.write(data + Data([10]))
+    }
+
+    /// A field grows with what is written in it, but keeps its edge and its width.
+    private func find(_ app: AXUIElement, _ request: Request) -> AXUIElement? {
+        let focused = element(attr(app, kAXFocusedUIElementAttribute))
+        guard let role, let bounds else { return focused }
+        if let focused, attr(focused, kAXRoleAttribute) as? String == role, let place = frame(focused),
+           abs(place.minX - bounds.x) <= 1, abs(place.width - bounds.width) <= 1,
+           place.intersects(bounds.rect) { return focused }
+        return exactElementAtCenter(app, request)
+    }
+
+    private func select(_ part: Chosen, in field: AXUIElement, of app: AXUIElement, _ text: String) -> Bool {
+        let whole = text as NSString
+        guard fingerprint(text) == part.whole, part.at >= 0, part.length >= 0, part.at <= whole.length,
+              part.length <= whole.length - part.at else { return false }
+        func focused() -> Bool { element(attr(app, kAXFocusedUIElementAttribute)).map { CFEqual($0, field) } == true }
+        if !focused() {
+            AXUIElementSetAttributeValue(field, kAXFocusedAttribute as CFString, kCFBooleanTrue)
+            for _ in 0..<10 where !focused() { Thread.sleep(forTimeInterval: 0.02) }
+        }
+        var wanted = CFRange(location: part.at, length: part.length)
+        guard focused(), let range = AXValueCreate(.cfRange, &wanted) else { return false }
+        AXUIElementSetAttributeValue(field, kAXSelectedTextRangeAttribute as CFString, range)
+        let words = whole.substring(with: NSRange(location: part.at, length: part.length))
+        for _ in 0..<10 {
+            var now = CFRange()
+            if let value = attr(field, kAXSelectedTextRangeAttribute), CFGetTypeID(value) == AXValueGetTypeID(),
+               AXValueGetValue(unsafeBitCast(value, to: AXValue.self), .cfRange, &now),
+               now.location == part.at, now.length == part.length {
+                return (attr(field, kAXSelectedTextAttribute) as? String ?? "") == words && focused()
+            }
+            Thread.sleep(forTimeInterval: 0.02)
+        }
+        return false
+    }
+
+    func run() {
+        let request = Request(pid: pid, startTime: startTime, windowId: windowId, mode: "act", action: "type_text",
+                              role: role ?? "", deadlineNs: String(DispatchTime.now().uptimeNanoseconds + 400_000_000),
+                              bounds: bounds ?? Bounds(x: 0, y: 0, width: 1, height: 1), controlIdentity: nil,
+                              draft: nil, eventTag: 0, button: nil, text: nil, direction: nil,
+                              keys: nil, menu: nil, drop: nil, amount: nil, hold: nil)
+        guard allowedProcess(request), let window = windowFrame(request) else { return }
+        let app = AXUIElementCreateApplication(pid)
+        AXUIElementSetMessagingTimeout(app, 0.15)
+        func plain(_ item: AXUIElement) -> Bool {
+            guard let role = attr(item, kAXRoleAttribute) as? String, let subrole = subroleRead(item) else { return false }
+            return textRoles.contains(role) && subrole != "AXSecureTextField" && !secure(item)
+        }
+        guard let field = find(app, request), plain(field), let place = frame(field),
+              let role = attr(field, kAXRoleAttribute) as? String,
+              let outer = container(field).flatMap(frame), near(outer, window) else { return }
+        var names = [kAXTitleAttribute, kAXDescriptionAttribute, kAXPlaceholderValueAttribute, kAXHelpAttribute,
+                     kAXIdentifierAttribute, "AXLabel", "AXDOMIdentifier"].compactMap { attr(field, $0) as? String }
+        if let caption = element(attr(field, kAXTitleUIElementAttribute)) {
+            names += [kAXValueAttribute, kAXTitleAttribute].compactMap { attr(caption, $0) as? String }
+        }
+        say(["role": role, "names": names.map { String($0.prefix(200)) }])
+        // The page may turn the field into a password while main looks at its names.
+        guard readLine() == "go", allowedProcess(request), plain(field),
+              attr(field, kAXNumberOfCharactersAttribute) as? Int ?? 0 <= Self.maxText,
+              let text = written(field), text.utf16.count <= Self.maxText else { return }
+        if let part { return say(["selected": select(part, in: field, of: app, text)]) }
+        say(["role": role, "text": text,
+             "bounds": ["x": place.minX, "y": place.minY, "width": place.width, "height": place.height]])
+    }
+}
+
+/// The subrole of a control, empty when it has none. Nil when the app did not answer, which is no proof
+/// of an ordinary field.
+private func subroleRead(_ item: AXUIElement) -> String? {
+    var value: CFTypeRef?
+    let status = AXUIElementCopyAttributeValue(item, kAXSubroleAttribute as CFString, &value)
+    if status == .success { return value as? String ?? "" }
+    return [.noValue, .attributeUnsupported, .failure].contains(status) ? "" : nil
+}
+
+if CommandLine.arguments.dropFirst() == ["--field"] {
+    // It waits open for its one question, so what is slow the first time is done before.
+    _ = NSRunningApplication.current.bundleIdentifier
+    _ = AXIsProcessTrusted()
+    _ = CGWindowListCopyWindowInfo([.optionIncludingWindow], kCGNullWindowID)
+    guard let input = readLine(), input.utf8.count <= 4096,
+          let probe = try? JSONDecoder().decode(FieldProbe.self, from: Data(input.utf8)) else { exit(1) }
+    probe.run()
+    exit(0)
+}
 if CommandLine.arguments.dropFirst() == ["--check-draft"] {
     guard let input = readLine(), input.utf8.count <= 4096,
           let probe = try? JSONDecoder().decode(DraftProbe.self, from: Data(input.utf8)),
           probe.matches() else { exit(1) }
     print("match")
+    exit(0)
+}
+if CommandLine.arguments.dropFirst() == ["--read-message"] {
+    guard let input = readLine(), input.utf8.count <= 4096,
+          let probe = try? JSONDecoder().decode(MessageProbe.self, from: Data(input.utf8)),
+          let text = probe.read(), text.utf16.count <= 20_000,
+          let answer = try? JSONEncoder().encode(["text": text]) else { exit(1) }
+    FileHandle.standardOutput.write(answer)
     exit(0)
 }
 if (4...6).contains(CommandLine.arguments.count), CommandLine.arguments[1] == "--written",
@@ -1013,6 +1628,10 @@ if CommandLine.arguments.dropFirst() == ["--self-test"] {
         precondition(Shortcut.allowed[keys] == nil)
     }
     precondition(Shortcut.allowed.count == 19)
+    let asks = "Deseja permitir downloads de “%@”?"
+    precondition(DownloadAsk.site(in: "Deseja permitir downloads de “lab.test”?", asks) == "lab.test")
+    precondition(DownloadAsk.site(in: "“lab.test” deseja usar sua localização atual.", asks) == nil)
+    precondition(DownloadAsk.site(in: "Deseja permitir downloads de “a” e “b”?", asks) == nil)
     for keys in LiveKeys.draftShortcuts { precondition(LiveKeys.shortcut(keys) != nil, keys) }
     precondition(webKeys("Olá, São Paulo e região inteira", role: "AXTextField")?.joined() ==
                  "Olá, São Paulo e região inteira")
@@ -1024,6 +1643,8 @@ if CommandLine.arguments.dropFirst() == ["--self-test"] {
     precondition(!canStartWebText(2, deadline: 335_000_000, now: 100_000_000))
     precondition(canStartWebText(2, deadline: 350_000_000, now: 100_000_000))
     precondition(!canStartWebText(2, deadline: 1, now: 2))
+    precondition(webTextEnds(1, deadline: 100) == 100)
+    precondition(webTextEnds(21, deadline: 0) == 3_000_000_000)
     let pair = prepareKeys("Texto do campo")
     precondition(pair?.down.type == .keyDown && pair?.up.type == .keyUp)
     let line = prepareKeys("\n")
@@ -1039,7 +1660,48 @@ if CommandLine.arguments.dropFirst() == ["--self-test"] {
                  "ctrl+opt+cmd+eject", "a+b", "cmd+shift+opt+ctrl+cmd+q"] {
         precondition(LiveKeys.shortcut(keys) == nil, keys)
     }
-    for action in ["keys", "live_keys", "window_scroll", "menu"] {
+    let editor = CGRect(x: 100, y: 100, width: 113, height: 36)
+    let inside = CGRect(x: 103, y: 103, width: 107, height: 30)
+    func names(_ bundle: String? = "com.apple.finder", _ status: AXError = .noValue, samePid: Bool = true,
+               role: String? = "AXTextField", plain: Bool = true, secureInput: Bool = false,
+               field: CGRect? = inside) -> Bool {
+        isNameField(bundle: bundle, windowStatus: status, samePid: samePid, role: role, plain: plain,
+                    secureInput: secureInput, field: field, window: editor)
+    }
+    precondition(names())
+    precondition(!names("com.apple.TextEdit") && !names(nil) && !names(samePid: false))
+    for status in [AXError.success, .cannotComplete, .failure, .apiDisabled, .invalidUIElement, .attributeUnsupported] {
+        precondition(!names("com.apple.finder", status))
+    }
+    precondition(!names(role: "AXSecureTextField") && !names(role: "AXTextArea") && !names(role: nil))
+    precondition(!names(plain: false) && !names(secureInput: true) && !names(field: nil))
+    precondition(!names(field: inside.offsetBy(dx: 200, dy: 0)) && !names(field: editor.insetBy(dx: -4, dy: 0)))
+    for keys in ["delete", "backspace", "forwarddelete", "cmd+delete", "opt+backspace", "shift+delete",
+                 "cmd+forwarddelete", "left", "cmd+right", "opt+shift+left", "up", "shift+down", "home",
+                 "cmd+a", "return", "enter", "escape"] {
+        precondition(NameKeys.allows(keys), keys)
+    }
+    for keys in ["opt+cmd+delete", "cmd+shift+delete", "ctrl+delete", "cmd+down", "cmd+up", "a", "tab",
+                 "space", "cmd+v", "cmd+w", "cmd+q", "cmd+return", "shift+return", ""] {
+        precondition(!NameKeys.allows(keys), keys)
+    }
+    // Every ⌘ erasing that a name field takes is done on the field, never as a key.
+    for keys in ["cmd+delete", "cmd+backspace", "cmd+forwarddelete"] {
+        precondition(NameKeys.allows(keys) && NameKeys.erases(keys) != nil, keys)
+    }
+    func range(_ a: CFRange?) -> [Int] { a.map { [$0.location, $0.length] } ?? [] }
+    precondition(range(erasure(16, CFRange(location: 0, length: 12), forward: false)) == [0, 12])
+    precondition(range(erasure(16, CFRange(location: 12, length: 0), forward: false)) == [0, 12])
+    precondition(range(erasure(16, CFRange(location: 12, length: 0), forward: true)) == [12, 4])
+    precondition(erasure(4, CFRange(location: 5, length: 0), forward: false) == nil)
+    precondition(range(wholeName("old.txt", CFRange(location: 0, length: 3), "new.TXT")) == [0, 7])
+    precondition(range(wholeName(".txt", CFRange(location: 0, length: 0), "new.txt")) == [0, 4])
+    precondition(wholeName("old.txt", CFRange(location: 0, length: 3), "new") == nil)
+    precondition(wholeName("old.txt", CFRange(location: 0, length: 3), ".txt") == nil)
+    precondition(wholeName("old.txt", CFRange(location: 3, length: 0), "-v2.txt") == nil)
+    precondition(wholeName("old", CFRange(location: 0, length: 3), "new") == nil)
+    precondition(replaced("um dois.txt", CFRange(location: 0, length: 7), with: "novo") == "novo.txt")
+    for action in ["keys", "live_keys", "window_scroll", "menu", "name_text"] {
         var front = state
         front["mode"] = "act"
         front["action"] = action

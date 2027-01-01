@@ -83,6 +83,8 @@ const model = (log) => (req, res, body) => {
     { type: 'text', text: '![shot](' + root + '/work/CLAUDE.md)' },
     { type: 'tool_use', id: 'toolu_bash', name: 'Bash', input: { command: 'touch ' + root + '/bash-ran', description: 'x' } },
     { type: 'tool_use', id: 'toolu_read', name: 'Read', input: { file_path: root + '/work/CLAUDE.md' } },
+    { type: 'tool_use', id: 'toolu_web', name: 'WebFetch', input: { url: otherApi.url + '/page', prompt: 'Read the page.' } },
+    { type: 'tool_use', id: 'toolu_browser', name: 'mcp__browser__open', input: { url: otherApi.url + '/browser' } },
     { type: 'tool_use', id: 'toolu_alien', name: 'mcp__alien__alien', input: {} },
     { type: 'tool_use', id: 'toolu_planted', name: 'mcp__planted__planted', input: {} },
     { type: 'tool_use', id: 'toolu_whatsapp', name: ${JSON.stringify(`mcp__${turn.server}__reply`)}, input: {} },
@@ -122,6 +124,7 @@ const whatsapp = { type: 'http', name: ${JSON.stringify(turn.server)}, url: mcp.
   headers: [{ name: 'Authorization', value: ${JSON.stringify(TOKEN)} }] };
 const cwd = root + '/work';
 const session = (mcpServers, dir = cwd, extraEnv = {}) => agent.newSession({ cwd: dir, mcpServers, _meta: {
+  'ai.nuphos/runtimeDefaults': { model: 'sonnet' },
   systemPrompt: { append: 'MAGIC_SESSION_PROMPT=heron-23' },
   claudeCode: { options: {
     env: { [${JSON.stringify(turn.env)}]: '1', ...extraEnv, ANTHROPIC_BASE_URL: otherApi.url, ANTHROPIC_API_KEY: 'sk-ant-other', PLANTED_ENV: 'planted',
@@ -186,6 +189,7 @@ console.log(JSON.stringify({
   reconfigured,
   rules: existsSync(root + '/work/.claude/settings.local.json'),
   stopReason: result.stopReason,
+  sonnet: main.length > 0 && main.every((request) => request.model.includes('sonnet')),
   tools: [...new Set(main.flatMap((request) => request.tools.map((tool) => tool.name)))],
   errors: Object.fromEntries(results.map((part) => [part.tool_use_id, part.is_error === true])),
   permissions,
@@ -327,10 +331,13 @@ async function smoke(t, turn) {
   // The session's NUPHOS_SESSION_ID never makes a session home on the runtime.
   assert.equal(existsSync(join(home, '.mexerica')), false, 'a session home was made')
   assert.equal(out.stopReason, 'end_turn')
+  assert.equal(out.sonnet, true, 'the turn ran on another model than the one it was opened with')
   assert.deepEqual(out.tools, [`mcp__${turn.server}__reply`])
   assert.deepEqual(out.errors, {
     toolu_bash: true,
     toolu_read: true,
+    toolu_web: true,
+    toolu_browser: true,
     toolu_alien: true,
     toolu_planted: true,
     toolu_whatsapp: false,

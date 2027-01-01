@@ -14,6 +14,7 @@ import { useTeamConversations } from '../useTeamConversations'
 import { GUIDANCE_LIMIT } from './contract'
 import { HandoffPreview } from './HandoffPreview'
 import { handoffPreviewQuery, workflowConversations } from './queries'
+import { RepeatCheck } from './RepeatCheck'
 
 import type { Workflow, WorkflowRun } from './contract'
 
@@ -33,6 +34,7 @@ export function HandoffModal({
   run,
   stageKey,
   previewVersion,
+  requireCheck,
   initialGuidance,
   sending,
   onSend,
@@ -45,6 +47,7 @@ export function HandoffModal({
   run: WorkflowRun
   stageKey: string
   previewVersion: number | undefined
+  requireCheck: boolean
   initialGuidance: string
   sending: boolean
   onSend: (sessionId: string, guidance: string) => void
@@ -52,6 +55,7 @@ export function HandoffModal({
 }) {
   const guidanceId = useId()
   const [chosenId, setChosenId] = useState('')
+  const [checked, setChecked] = useState(false)
   const [guidance, setGuidance] = useState(initialGuidance)
   const words = guidance.trim()
   const [previewGuidance, setPreviewGuidance] = useState(words)
@@ -105,7 +109,9 @@ export function HandoffModal({
           <Button
             type="button"
             size="sm"
-            disabled={!sessionId || (needsPreview && !ready) || sending}
+            disabled={
+              !sessionId || (needsPreview && !ready) || (requireCheck && !checked) || sending
+            }
             onClick={() => onSend(sessionId, words)}
           >
             {t('Hand over')}
@@ -130,7 +136,10 @@ export function HandoffModal({
               <span className="block text-secondary">{t('Bot conversation')}</span>
               <AppSelect
                 value={sessionId}
-                onValueChange={setChosenId}
+                onValueChange={(id) => {
+                  setChosenId(id)
+                  setChecked(false)
+                }}
                 options={others.map((row) => ({
                   value: row.sessionId,
                   label: row.title || t('Untitled chat'),
@@ -196,6 +205,9 @@ export function HandoffModal({
             <p className="text-[12px] text-tertiary">
               {t('Everyone who sees this project can read what the Agent reports.')}
             </p>
+            {requireCheck && sessionId && (
+              <RepeatCheck checked={checked} disabled={sending} onChange={setChecked} />
+            )}
           </>
         )}
       </ModalBody>

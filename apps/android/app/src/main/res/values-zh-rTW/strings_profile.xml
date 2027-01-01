@@ -41,7 +41,7 @@
     <string name="profile_retry">重試</string>
     <string name="profile_devices_sign_out_all">登出所有其他裝置</string>
     <string name="profile_devices_sign_out_all_confirm">要登出所有其他裝置嗎？</string>
-    <string name="profile_devices_sign_out_all_body">除了這台裝置以外，所有裝置都需要重新登入。</string>
+    <string name="profile_devices_sign_out_all_body">除了這台裝置以外，所有裝置都需要重新登入。已連接的 App 也會中斷連接，包括這台裝置上的 App。你可以重新連接。</string>
     <string name="profile_devices_sign_out_device_body">該裝置需要重新登入。</string>
     <string name="profile_devices_this_device">這台裝置</string>
     <string name="profile_devices_last_active_unknown">上次活動：不明</string>
@@ -83,7 +83,6 @@
     <string name="profile_withdraw_confirm">撤回</string>
     <string name="profile_group_accounts">帳號</string>
     <string name="profile_group_app_icon">App 圖示</string>
-    <string name="profile_group_privacy">隱私權</string>
     <string name="profile_withdraw_action">撤回 AI 共享同意</string>
     <string name="profile_ai_sharing_off">AI 資料共享已關閉。關閉「帳號」即可閱讀說明。</string>
     <string name="profile_edit_image_unreadable">無法讀取這張圖片。</string>
