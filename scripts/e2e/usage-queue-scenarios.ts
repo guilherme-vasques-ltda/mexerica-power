@@ -178,7 +178,10 @@ export const usageQueueScenarios: Scenario[] = [
       try {
         await refuseQueued(page, stack, 'key', 'Spent key E2E_KEY_LIMIT')
         // A key's total limit never renews, so the message does not wait in the queue.
-        await page.getByText(/The usage limit was reached/).first().waitFor()
+        await page
+          .getByText(/The usage limit was reached/)
+          .first()
+          .waitFor()
       } finally {
         rmSync(release, { force: true })
       }
