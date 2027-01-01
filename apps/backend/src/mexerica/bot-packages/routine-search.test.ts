@@ -113,10 +113,11 @@ test('dates, rules and norm numbers of the package still go', async () => {
 
 test('at most four years go in one search or address, counted inside dates too', async () => {
   const run = routine()
-  const years = 'Simples Nacional 2023 2024 2025 2026'
+  const years = 'Simples Nacional 2023, prazo 2024, edital 2025 e multa 2026'
 
   await run.search(years)
-  for (const query of [`${years} 2027`, `${years} 31/12/2026`]) await refusal(run.search(query))
+  for (const query of [`${years} no prazo 2027`, `${years} no edital 31/12/2026`])
+    await refusal(run.search(query))
   await refusal(run.open('https://www.gov.br/simples/2011/2022/2033/2018/2001'))
   expect(run.sent).toEqual([years])
 })
