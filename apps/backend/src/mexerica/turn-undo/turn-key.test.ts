@@ -7,6 +7,7 @@ import '@/routes/agent'
 import { describe, expect, test } from 'bun:test'
 
 import { useChatPreviewFinish } from '@/lib/test/doubles/chat-preview-finish'
+import { noPlanFirst, usePlanFirst } from '@/lib/test/doubles/plan-first'
 import { useChatPreviewPrepare } from '@/lib/test/doubles/chat-preview-prepare'
 import { useClaudeCodePreviewRuntime } from '@/lib/test/doubles/claude-code-preview-runtime'
 
@@ -14,6 +15,8 @@ import { turnUndoContext } from './meta'
 import { TURN_PART, runTurnKey, withRunTurnKey } from './reply-key'
 
 import type { UIMessage } from 'ai'
+
+usePlanFirst(noPlanFirst)
 
 const prompts: { undoKey?: string; turnKey?: string }[] = []
 const finishes: Record<string, unknown>[] = []

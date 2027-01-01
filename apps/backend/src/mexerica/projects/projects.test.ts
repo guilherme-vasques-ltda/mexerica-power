@@ -412,6 +412,7 @@ describe('project Drive folder', () => {
     expect(await (await on.call('GET', '/capabilities')).json()).toMatchObject({
       wikiSelection: 1,
       projectDriveFolder: 1,
+      projectOwnFolder: 1,
     })
   })
 

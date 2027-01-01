@@ -22,7 +22,13 @@ Object.assign(globalThis, {
   },
 })
 
-const POINTS = [
+const POINTS: { file: RegExp; after: string; call: string; swap?: string[] }[] = [
+  {
+    // A webhook was accepted, and its message is not stored yet.
+    file: /\/lib\/agent\/trigger-executor\.ts$/,
+    after: "throw new Error('Cannot execute a trigger without an id')\n",
+    call: "  globalThis.e2eCrash('webhook', JSON.stringify(webhookPayload ?? ''))\n",
+  },
   {
     // The post is stored, and no Agent was told of it yet.
     file: /\/lib\/agent\/channel-chat\.ts$/,

@@ -181,12 +181,18 @@ export const PROVIDERS = {
           env,
           servers,
           searchAsks(session),
+          session?.MEXERICA_PLAN_FIRST === '1',
         ),
       }
     },
     // OpenCode reads hidden skills and permissions only at startup.
     boundTo: (session, servers) =>
-      JSON.stringify([session?.NUPHOS_HIDDEN_SKILLS, servers, searchAsks(session)]),
+      JSON.stringify([
+        session?.NUPHOS_HIDDEN_SKILLS,
+        servers,
+        searchAsks(session),
+        session?.MEXERICA_PLAN_FIRST,
+      ]),
     // OpenCode keeps its login (auth.json) and its sessions in XDG_DATA_HOME/opencode,
     // and provider settings such as Bedrock's region in XDG_CONFIG_HOME/opencode. Only
     // those directories are shared with the runtime home; the rest of the XDG

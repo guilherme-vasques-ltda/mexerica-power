@@ -7,6 +7,7 @@ import { requiresOwnerApprovalInMeeting } from '@/lib/meetings/restricted-profil
 import { logEvent } from '@/lib/observability'
 import { renameAsks } from '@/mexerica/act-alone/rename'
 import { refuseExecution } from '@/mexerica/berga/permission'
+import { PLAN_FIRST_REFUSAL, refusePlanExecution } from '@/mexerica/plan-first/lock'
 import { ANSWER_TOPIC_QUESTION_TOOL } from '@/mexerica/bot-topics/relay-types'
 import { chromeCopy } from '@/mexerica/chrome-extension/model-refusal'
 import { answerWebCall, keepPagesAnswer } from '@/mexerica/chrome-extension/web-lock'
@@ -69,6 +70,7 @@ const PERMISSION_SUPERSEDED_TEXT =
 type PermissionBridgeDeps = {
   refuseExecution?: typeof refuseExecution
   refuseReserved?: typeof refuseReservedExecution
+  refusePlan?: typeof refusePlanExecution
   answerWebCall?: typeof answerWebCall
   keepPagesAnswer?: typeof keepPagesAnswer
   renameAsks?: typeof renameAsks
@@ -240,6 +242,14 @@ export async function handleOpenAbPermissionRequest(
     )
   )
     return settleDenied('Permission denied', 'reject')
+  if (
+    await (deps.refusePlan ?? refusePlanExecution)(
+      args.conversationId,
+      request.toolCall,
+      args.knownTool,
+    )
+  )
+    return settleDenied(PLAN_FIRST_REFUSAL, 'reject')
   const webOnce = web === 'allow' && !args.afterRead ? allowOnce(request.options) : undefined
 
   if (webOnce) return { outcome: { outcome: 'selected', optionId: webOnce.optionId } }

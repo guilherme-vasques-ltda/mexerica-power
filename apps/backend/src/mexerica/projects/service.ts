@@ -14,7 +14,13 @@ import type { CreateProject, ProjectDoc, UpdateProject } from './schema'
 import type { ProjectStore } from './store'
 import type { NuphosTeamRole } from '@/lib/identity/types'
 
-export type ProjectActor = { teamId: string; userId: string; role: NuphosTeamRole }
+export type ProjectActor = {
+  teamId: string
+  userId: string
+  role: NuphosTeamRole
+  /** The person signed in to an app, never a token an agent may hold. */
+  signedIn?: boolean
+}
 
 export type ProjectDeps = {
   store: ProjectStore
@@ -42,6 +48,9 @@ export function serializeProject(doc: ProjectDoc, actor: ProjectActor, now = new
     ...(doc.category !== undefined ? { category: doc.category } : {}),
     folder: homeFolder(doc.folder),
     ...(doc.driveFolder !== undefined ? { driveFolder: doc.driveFolder } : {}),
+    ...(actor.signedIn && doc.personalDriveFolder?.ownerId === actor.userId
+      ? { personalDriveFolder: doc.personalDriveFolder.path }
+      : {}),
     repos: doc.repos.map((repo) => ({ ...repo, useWithBots: repo.useWithBots !== false })),
     instructions: doc.instructions,
     // Its maker's alone, drafts too, whoever else sees the project (MEP-1974).
