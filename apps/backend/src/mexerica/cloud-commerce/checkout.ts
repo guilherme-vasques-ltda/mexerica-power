@@ -25,14 +25,15 @@ export function canStartCheckout(order: StockOrder, at: Date, allowLinked = fals
   )
 }
 
-export function prepareCloudCheckout(
+function attachIntent(
   order: StockOrder,
   offer: RegionalOffer,
   preview: CheckoutPreview,
-  now: Date,
+  idempotencyKey: string,
+  returnUrl?: string,
+  payBefore?: Date,
 ) {
   if (
-    !canStartCheckout(order, now) ||
     order._id !== preview.orderId ||
     order.teamId !== preview.teamId ||
     order.generation !== preview.generation ||
@@ -45,7 +46,10 @@ export function prepareCloudCheckout(
   if (result.status !== 'confirmed' || !sameQuote(result.quote, preview.quote)) return null
 
   return {
-    idempotencyKey: `cloud:attach:${order._id}`,
+    idempotencyKey,
+    ...(returnUrl ? { returnUrl } : {}),
+    /** The page must stop taking payment by then: after it the computer may be gone. */
+    ...(payBefore ? { payBefore } : {}),
     attach: {
       customerId: order.teamId,
       planId: result.quote.planId,
@@ -57,4 +61,44 @@ export function prepareCloudCheckout(
       },
     },
   }
+}
+
+export function prepareCloudCheckout(
+  order: StockOrder,
+  offer: RegionalOffer,
+  preview: CheckoutPreview,
+  now: Date,
+  returnUrl?: string,
+) {
+  if (!canStartCheckout(order, now)) return null
+
+  return attachIntent(order, offer, preview, `cloud:attach:${order._id}`, returnUrl)
+}
+
+export function prepareCloudResumeCheckout(
+  order: StockOrder,
+  offer: RegionalOffer,
+  preview: CheckoutPreview,
+  now: Date,
+  keepUntil: Date,
+  attemptKey: string,
+  returnUrl: string,
+) {
+  if (
+    order.status !== 'linked' ||
+    !Number.isFinite(keepUntil.getTime()) ||
+    now >= keepUntil ||
+    order._id.trim() === '' ||
+    order.teamId.trim() === ''
+  )
+    return null
+
+  return attachIntent(
+    order,
+    offer,
+    preview,
+    `cloud:resume:${order._id}:${keepUntil.getTime()}:${attemptKey}`,
+    returnUrl,
+    keepUntil,
+  )
 }

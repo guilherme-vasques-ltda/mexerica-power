@@ -24,7 +24,7 @@ export function savedBarView(input: BarInput): BarView {
   const paused = snapshot?.state === 'paused_human'
 
   if (!saved || view.attention || (paused && halt !== 'stopped')) return view
-  const { name, state, step } = saved
+  const { name, state, step, help } = saved
   const place = { at: saved.at + 1, total: saved.total }
   const named = { ...view, title: name, short: name, wheel: wheelOf(saved) }
 
@@ -38,12 +38,23 @@ export function savedBarView(input: BarInput): BarView {
       mascot: 'trabalhando',
       tone: 'brand',
       running: true,
-      detail: sky('{at} of {total}: {step}', { ...place, step }, language),
+      detail: help
+        ? sky(
+            '{at} of {total}: I did not find “{name}”. AI is looking.',
+            { ...place, name: step },
+            language,
+          )
+        : sky('{at} of {total}: {step}', { ...place, step }, language),
     }
   const over = { ...named, running: false, action: null, end: 'close' } as const
 
   return state === 'done'
-    ? { ...over, mascot: 'livre', tone: 'neutral', detail: sky('Done.', undefined, language) }
+    ? {
+        ...over,
+        mascot: 'livre',
+        tone: 'neutral',
+        detail: sky(help ? 'Done, with help from AI.' : 'Done.', undefined, language),
+      }
     : {
         ...over,
         mascot: 'erro',

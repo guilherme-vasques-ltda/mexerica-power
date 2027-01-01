@@ -102,3 +102,55 @@ test('one request pays once, also when nobody saw the page answer', async () => 
     assert.deepEqual([r.mac.sent, r.asked()], [['paid'], 1])
   }
 })
+
+test('what the app does by itself finds no purchase asked for before, nor one given back', async () => {
+  const session = 'one'
+  let changing: 'pay' | null = null
+  const purchase = createPurchase(
+    () => session,
+    () => ({ wait: async () => null, takeChange: () => changing }) as never,
+  )
+
+  purchase.asked('buy this')
+  changing = 'pay'
+  purchase.forget()
+  assert.equal(purchase.mayPay(), false)
+  changing = null
+  purchase.asked('buy this')
+  const intent = {
+    action: 'click',
+    grant: { sessionId: session },
+    target: { semantic: { redactedLabel: 'Buy now' } },
+  }
+
+  assert.equal(
+    await purchase.atLock('payment', intent as never, new AbortController().signal, true),
+    'go',
+  )
+  purchase.forget()
+  purchase.settled(false)
+  assert.equal(purchase.mayPay(), false)
+})
+
+test('a request to give, withdraw, sell or bid may pay, and one about something else may not', () => {
+  const may = (text: string) => {
+    const purchase = createPurchase(
+      () => 'one',
+      () => ({ takeChange: () => null }) as never,
+    )
+
+    purchase.asked(text)
+
+    return purchase.mayPay()
+  }
+  const asked =
+    'donate 10 to the shelter|quero doar 20 reais|saca 50|sell my shares|dá um lance de 30|assina o plano anual|recarrega o celular|spende 10 Euro|пополни счёт|寄付して|充值 50'
+  const other =
+    'recarrega a página|assina o documento|assina a newsletter|open the investor report|liga para a dona Ana|investigate this error|open the page|abre o relatório'
+
+  assert.deepEqual(
+    asked.split('|').filter((text) => !may(text)),
+    [],
+  )
+  assert.deepEqual(other.split('|').filter(may), [])
+})

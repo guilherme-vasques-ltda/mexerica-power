@@ -77,6 +77,7 @@ export async function sendCheckout(orderId: string, ports: SalePorts, now: Date)
     await ports.offer(order),
     await ports.preview(order),
     now,
+    record.returnUrl,
   )
 
   if (intent && (await claimSend(record, teamId, now))) await ports.attach(intent)

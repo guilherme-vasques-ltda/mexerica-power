@@ -64,6 +64,7 @@ export function registerDesktopLive(
   done?: {
     job: NonNullable<Parameters<typeof createStepWork>[0]['over']>
     outside: () => void
+    planned: Parameters<typeof desktopRequest>[0]['planned']
   },
 ) {
   const { runtime, driver, controller, liveCapture, screenAllowed, appsAllowed, liveInput } = core
@@ -74,7 +75,7 @@ export function registerDesktopLive(
     ink: core.ink,
     hold: core.hold,
     openDownload: downloadOpener(electron),
-    outside: done?.outside,
+    ...{ outside: done?.outside, planned: done?.planned },
     prepareBrowser: driver.prepareBrowser,
     browserAllowed: driver.refreshBrowser,
   }

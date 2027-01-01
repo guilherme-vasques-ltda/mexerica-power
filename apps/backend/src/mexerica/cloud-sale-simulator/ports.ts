@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { config } from '@/config'
 
 import { resolveCloudOffer } from '../cloud-commerce/offer'
+import { validateCloudRetentionReminders } from '../cloud-commerce/retention'
 import { cloudCheckouts } from '../cloud-checkout/store'
 
 import { createSimulatorActions } from './actions'
@@ -18,6 +19,7 @@ import type { SalePorts } from '../cloud-checkout/ports'
 import type { CloudSaleSimulator, SimulatorSettings } from './types'
 
 export function createCloudSaleSimulator(settings: SimulatorSettings): CloudSaleSimulator {
+  const remindBeforeMs = validateCloudRetentionReminders(settings.remindBeforeMs, settings.keepMs)
   const now = settings.now ?? (() => new Date())
   const publicBackendUrl = (
     settings.publicBackendUrl ??
@@ -28,7 +30,11 @@ export function createCloudSaleSimulator(settings: SimulatorSettings): CloudSale
     environment: 'test',
     verify: { stripe: verifySimulatorEvent, autumn: verifySimulatorEvent },
     offer: async (order) => {
-      const context = await settings.offerContext(order.teamId)
+      const selection =
+        order.quote.audience && order.quote.people
+          ? { audience: order.quote.audience, people: order.quote.people }
+          : undefined
+      const context = await settings.offerContext(order.teamId, selection)
 
       if (!context || !context.enabledRegion || !context.compatibleAI)
         throw new Error('No simulated offer is available for this team')
@@ -36,7 +42,11 @@ export function createCloudSaleSimulator(settings: SimulatorSettings): CloudSale
       return context.offer
     },
     preview: async (order) => {
-      const context = await settings.offerContext(order.teamId)
+      const selection =
+        order.quote.audience && order.quote.people
+          ? { audience: order.quote.audience, people: order.quote.people }
+          : undefined
+      const context = await settings.offerContext(order.teamId, selection)
 
       if (!context || !context.enabledRegion || !context.compatibleAI)
         throw new Error('No simulated offer is available for this team')
@@ -67,14 +77,24 @@ export function createCloudSaleSimulator(settings: SimulatorSettings): CloudSale
         stripeCustomerId:
           record.simulated?.session.stripeCustomerId ?? `sim-customer-${record.teamId}`,
         openedAt: at,
-        expiresAt: new Date(at.getTime() + settings.sessionTtlMs),
+        expiresAt: new Date(
+          Math.min(
+            at.getTime() + settings.sessionTtlMs,
+            intent.payBefore?.getTime() ?? Number.POSITIVE_INFINITY,
+          ),
+        ),
       }
       const simulated = {
         session,
         state: 'open' as const,
         invoices: [
           ...(record.simulated?.invoices ?? []),
-          nextInvoice(record, record.simulated, at),
+          nextInvoice(
+            record,
+            record.simulated,
+            at,
+            intent.idempotencyKey.startsWith('cloud:resume:'),
+          ),
         ],
         attachKeys: [...(record.simulated?.attachKeys ?? []), intent.idempotencyKey],
         refundKeys: record.simulated?.refundKeys ?? [],
@@ -101,7 +121,12 @@ export function createCloudSaleSimulator(settings: SimulatorSettings): CloudSale
 
       return {
         ...record.simulated.session,
-        state: record.simulated.state,
+        state:
+          record.simulated.state === 'open' &&
+          latest.payment === 'none' &&
+          record.simulated.session.expiresAt <= now()
+            ? 'expired'
+            : record.simulated.state,
         payment: latest.payment,
         cycle: latest.cycle,
         stripe: latest.stripe,
@@ -166,6 +191,8 @@ export function createCloudSaleSimulator(settings: SimulatorSettings): CloudSale
   return {
     ports,
     renewal,
+    keepMs: settings.keepMs,
+    remindBeforeMs,
     ensureIndexes: () =>
       cloudCheckouts().createIndex(
         { 'simulated.session.checkoutId': 1 },
