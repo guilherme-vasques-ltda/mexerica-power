@@ -86,7 +86,7 @@ export function ProjectHome({
     { ...projectBotQuery(teamId, userId, project.id), enabled: Boolean(userId) },
     queryClient,
   )
-  const nodes = useProjectWork(teamId, tasks)
+  const nodes = useProjectWork(teamId, tasks, opened.data)
   const { settings, under } = usePlaces(project.id, place)
   const inSettings = isSettingsPlace(place)
   const hasIssues = useCapability(teamId, 'issues')
