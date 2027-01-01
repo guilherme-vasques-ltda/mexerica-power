@@ -36,7 +36,7 @@ const pages = {
   const draw=(by)=>{const n=by%2?['Bruno','Ana']:['Ana','Bruno'];document.getElementById('rows').innerHTML=n.map((x)=>'<div style="height:110px">'+x+'<br><button onclick="fetch(\\'/hit?n=Apagar '+x+'\\')">Apagar</button></div>').join('')};
   setInterval(async()=>{const by=+(await (await fetch('/shift')).text());if(by!==last){last=by;draw(by)}},30)</script>`,
   '/pedidos': `<title>Vendas</title>${approved}<div class="app"><nav><a href="#a">Pedidos</a><a href="#b">Clientes</a><a href="#c">Produtos</a></nav><main><header><b>Pedidos</b><input placeholder="Buscar pedido"></header>${[['Ana Souza','4821','180'],['Bruno Lima','4822','96'],['Carla Dias','4823','240'],['Diego Rocha','4824','75'],['Elisa Melo','4825','312']].map(([n,p,v])=>`<section><div><b>${n}</b><br>Pedido ${p}</div><span>R$ ${v},00</span><button>Abrir</button></section>`).join('')}<footer><span>38 pedidos</span><button>Novo pedido</button></footer></main></div>`,
-  '/mail': `<title>Correio</title>${approved}<div class="mail"><p><button>Enviar</button> <button>Anexar</button> <button>Fonte</button> <button>Apagar</button></p><p>Para: <b>Ana Souza</b></p><p>Assunto: <b>Orçamento de março</b></p><p>Oi, Ana. Segue o orçamento da oficina de cerâmica.</p></div>`,
+  '/mail': `<title>Correio</title>${approved}<div class="mail"><p><button>Enviar</button> <button>Anexar</button> <button>Fonte</button> <button>Apagar</button></p><p><label>Para: <input value="Ana Souza"></label></p><p><label>Assunto: <input value="Orçamento de março"></label></p><p>Oi, Ana. Segue o orçamento da oficina de cerâmica.</p></div>`,
   '/stay': `<title>Pousada Serra Azul</title>${approved}<div class="mail"><h3>Pousada Serra Azul</h3><p><b>Quarto casal, 2 noites</b><br>12 a 14 de março</p><p><button>Voltar</button> <button>Pagar R$ 480,00</button></p></div>`,
   '/rows': `<title>Lista</title>${style}<div id="rows"></div><script>let last=-1;const names=['Ana','Bruno','Carla','Diego','Elisa','Fabio','Gabi','Heitor','Ines','Joao','Lia','Marina','Nuno','Olga','Paulo','Rui','Sara','Tiago'];
   const draw=(by)=>{document.getElementById('rows').innerHTML=names.slice(by,by+6).map((n)=>'<div style="height:52px">'+n+' <button onclick="fetch(\\'/hit?n=Abrir '+n+'\\')">Abrir</button></div>').join('')};
@@ -89,7 +89,7 @@ const words = () =>
 async function show(say = 'mostre os números') {
   await type(panel, '')
   await panel.evaluate(`(() => {
-    const input = document.querySelector('input[type=text]')
+    const input = document.querySelector('input[type=text]:not([data-numbers-input])')
     input.focus()
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, ${JSON.stringify(say)})
     input.dispatchEvent(new Event('input', { bubbles: true }))
@@ -98,7 +98,7 @@ async function show(say = 'mostre os números') {
   const before = drawn().length
   const began = Date.now() / 1000
   await panel.evaluate(
-    `document.querySelector('input[type=text]').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))`,
+    `document.querySelector('input[type=text]:not([data-numbers-input])').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))`,
   )
   for (const end = Date.now() + 8000; Date.now() < end; await sleep(100)) {
     const next = drawn().slice(before).find(({ numbers }) => numbers.length)
@@ -364,6 +364,8 @@ try {
     const record = { case: `screens ${theme}` }
     try {
       dark(theme === 'dark')
+      await hud.emulateMedia({ colorScheme: theme })
+      await button('Esconder números Esc').click({ timeout: 1500 }).catch(() => {})
       await chrome('/pedidos')
       await button('Mostrar menos').click({ timeout: 4000 }).catch(() => {})
       await both(`s-${theme}-1-idle`)
@@ -380,7 +382,7 @@ try {
         await button('Mostrar números').click({ timeout: 4000 })
         await sleep(3500)
         const n = await numberOf(label)
-        record[label] = n
+        record[label] = n ?? controls('Google Chrome').items.map((one) => one.name).join('|')
         if (!n) continue
         await write(`clique no ${n}`)
         await sleep(2500)
