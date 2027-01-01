@@ -1771,6 +1771,32 @@
     {
       "kind": "fixed",
       "text": {
+        "en": "In Polish, Russian and Ukrainian, the name of a project, file or team is no longer asked for with the word for a person’s name.",
+        "pt-BR": "Em polonês, russo e ucraniano, o nome de um projeto, arquivo ou equipe não é mais pedido com a palavra usada para nome de pessoa.",
+        "pt-PT": "Em polaco, russo e ucraniano, o nome de um projeto, ficheiro ou equipa já não é pedido com a palavra usada para nome de pessoa.",
+        "es": "En polaco, ruso y ucraniano, el nombre de un proyecto, archivo o equipo ya no se pide con la palabra que se usa para el nombre de una persona.",
+        "es-AR": "En polaco, ruso y ucraniano, el nombre de un proyecto, archivo o equipo ya no se pide con la palabra que se usa para el nombre de una persona.",
+        "fr": "En polonais, en russe et en ukrainien, le nom d’un projet, d’un fichier ou d’une équipe n’est plus demandé avec le mot réservé au prénom d’une personne.",
+        "it": "In polacco, russo e ucraino, il nome di un progetto, file o squadra non viene più chiesto con la parola usata per il nome di una persona.",
+        "de": "Auf Polnisch, Russisch und Ukrainisch wird der Name eines Projekts, einer Datei oder eines Teams nicht mehr mit dem Wort für den Namen einer Person abgefragt.",
+        "pl": "Nazwa projektu, pliku lub zespołu nie jest już opisywana słowem „Imię”.",
+        "ru": "Для названия проекта, файла или команды больше не используется слово «Имя».",
+        "uk": "Для назви проєкту, файлу чи команди більше не вживається слово «Ім’я».",
+        "id": "Dalam bahasa Polandia, Rusia, dan Ukraina, nama proyek, file, atau tim tidak lagi diminta dengan kata untuk nama orang.",
+        "ja": "ポーランド語、ロシア語、ウクライナ語で、プロジェクト、ファイル、チームの名前に、人の名前を指す言葉を使わないようになりました。",
+        "ko": "폴란드어, 러시아어, 우크라이나어에서 프로젝트, 파일, 팀의 이름에 더 이상 사람 이름을 뜻하는 단어를 쓰지 않습니다.",
+        "zh-CN": "在波兰语、俄语和乌克兰语中，项目、文件或团队的名称不再使用表示人名的词。",
+        "zh-TW": "在波蘭語、俄語和烏克蘭語中，專案、檔案或團隊的名稱不再使用表示人名的詞。",
+        "th": "ในภาษาโปแลนด์ รัสเซีย และยูเครน ชื่อโปรเจกต์ ไฟล์ หรือทีม จะไม่ใช้คำที่หมายถึงชื่อคนอีกต่อไป",
+        "hi": "पोलिश, रूसी और यूक्रेनी में प्रोजेक्ट, फ़ाइल या टीम का नाम अब व्यक्ति के नाम वाले शब्द से नहीं पूछा जाता।",
+        "bn": "পোলিশ, রুশ ও ইউক্রেনীয় ভাষায় প্রকল্প, ফাইল বা দলের নাম আর মানুষের নামের শব্দ দিয়ে চাওয়া হয় না।",
+        "ur": "پولش، روسی اور یوکرینی میں پروجیکٹ، فائل یا ٹیم کا نام اب کسی شخص کے نام والے لفظ سے نہیں پوچھا جاتا۔",
+        "gn": "Polaco, ruso ha ucraniano-pe, proyecto, archivo térã ekípo réra ndojejeruréivéima tapicha réra ñe’ẽ reheve."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
         "en": "Clicking Send twice by mistake no longer stops the request you just sent.",
         "pt-BR": "Clicar duas vezes em Enviar sem querer não para mais o pedido que você acabou de fazer.",
         "pt-PT": "Clicar duas vezes em Enviar sem querer já não para o pedido que acabou de fazer.",

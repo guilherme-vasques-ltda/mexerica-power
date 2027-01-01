@@ -38,8 +38,9 @@ type Codec = { seal(value: string): Buffer; open(bytes: Buffer): string }
 type Saved = { key: string; scope?: OutboxScope; items: KeptSend[] }
 
 const locks = new Map<string, Promise<unknown>>()
-const maxEntries = 20
-const maxBytes = 2 * 1024 * 1024
+
+export const MAX_ENTRIES = 20
+export const MAX_BYTES = 2 * 1024 * 1024
 const FILE = /^[0-9a-f]{64}$/u
 const QUARANTINED = /^[0-9a-f]{64}\.quarantine\./u
 
@@ -59,7 +60,7 @@ export const messageText = (message: OutboxMessage) =>
     .join('\n\n')
 
 /** A record as this version writes it; one from before files were kept held only its text. */
-function readSend(value: unknown): KeptSend | null {
+export function readSend(value: unknown): KeptSend | null {
   if (typeof value !== 'object' || !value) return null
   const item = value as Partial<KeptSend> & { text?: unknown }
   const known = item.state === 'offline' || item.state === 'unconfirmed' || item.state === 'failed'
@@ -97,7 +98,7 @@ async function readSaved(path: string, key: string, codec: Codec): Promise<Saved
     const saved = JSON.parse(codec.open(encoded)) as { key?: unknown; items?: unknown }
     const items = Array.isArray(saved.items) ? saved.items.map(readSend) : [null]
 
-    if (saved.key !== key || items.length > maxEntries || items.includes(null))
+    if (saved.key !== key || items.length > MAX_ENTRIES || items.includes(null))
       throw new Error('Invalid offline draft record')
 
     return { ...(saved as Saved), items: items as KeptSend[] }
@@ -142,7 +143,7 @@ export function offlineOutbox(root: string, codec: Codec) {
       }
       const saved = JSON.stringify({ key, scope: { hub, userId, teamId, sessionId }, items })
 
-      if (saved.length > maxBytes) throw new Error('Message cannot be queued')
+      if (saved.length > MAX_BYTES) throw new Error('Message cannot be queued')
       await mkdir(root, { recursive: true, mode: 0o700 })
       const scratch = `${path}.${randomUUID()}`
 
@@ -207,7 +208,7 @@ export function offlineOutbox(root: string, codec: Codec) {
       change(scope, (items) => {
         // The same message kept twice is one message.
         if (items.some(({ id }) => id === send.id)) return { result: undefined }
-        if (items.length >= maxEntries) throw new Error('Message cannot be queued')
+        if (items.length >= MAX_ENTRIES) throw new Error('Message cannot be queued')
         items.push(send)
 
         return { result: undefined, dirty: true }

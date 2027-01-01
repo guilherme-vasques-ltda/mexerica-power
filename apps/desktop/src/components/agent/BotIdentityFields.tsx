@@ -73,7 +73,7 @@ export function BotIdentityFields({
         )}
         <input
           aria-label={t('Bot name')}
-          placeholder={t('Name')}
+          placeholder={t('Name|person')}
           autoFocus
           maxLength={120}
           value={name}
