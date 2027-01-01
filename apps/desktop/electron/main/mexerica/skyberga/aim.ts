@@ -6,6 +6,7 @@ import { besideOf, nameOf, twinsOf } from './beside.ts'
 import { books, finishes } from './booking-labels.ts'
 import { asksCard } from './confirm-policy.ts'
 import { standsIn } from './decision-client.ts'
+import { mayPay } from './form-buttons.ts'
 import { endingOfButton, targetIn } from './label-ending.ts'
 import { foldedItems, norm } from './named-alike.ts'
 import { paysNow } from './pay-labels.ts'
@@ -25,6 +26,8 @@ export type Aim = {
   ends: Ending['ends'] | null
   /** It books, orders or finishes on a page that asks for a card: it pays, whatever its name says. */
   charges?: true
+  /** A button of such a page whose name does not say what it does: it may pay. */
+  unsaid?: true
 }
 /** What the person said yes to. */
 export type Agreed = { kind: HoldFor['kind']; aim: string | null }
@@ -83,7 +86,9 @@ export function aimAt(window: Window, node: Node | undefined): Aim | null {
   const at = reached(nodes, node) ?? node
   const ending = endingOfButton(at)
   const name = ending?.name ?? nameOf(at)
-  const charges = (books(name) || (at.role === 'AXButton' && finishes(name))) && asksCard(nodes)
+  const card = asksCard(nodes)
+  const charges = (books(name) || (at.role === 'AXButton' && finishes(name))) && card
+  const unsaid = card && !charges && !ending && at.role === 'AXButton' && mayPay(name)
 
   return {
     role: at.role,
@@ -96,6 +101,7 @@ export function aimAt(window: Window, node: Node | undefined): Aim | null {
         : besideOf(nodes, at),
     ends: ending?.ends ?? null,
     ...(charges && { charges }),
+    ...(unsaid && { unsaid }),
   }
 }
 

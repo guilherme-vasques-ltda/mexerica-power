@@ -14,10 +14,10 @@ import {
   aimsAt,
   asApproval,
   buttonOnPage,
-  finishesAt,
   keyThatEnds,
   landsOn,
   leftButton,
+  mayPayAt,
   namedNow,
   namesUnder,
   pressesAnswer,
@@ -334,7 +334,7 @@ export function createStepWork(deps: Deps) {
 
         if (leftButton(step, at)) return fail('target_changed')
         const page = !!target && isBrowser(target.window.bundleId ?? '')
-        const written = hasDraft(drafts) || (page && (await finishesAt(at, look)))
+        const written = hasDraft(drafts) || (page && (await mayPayAt(at, look)))
         const ending = keyThatEnds(step, at, { written, page })
 
         if (ending) {
