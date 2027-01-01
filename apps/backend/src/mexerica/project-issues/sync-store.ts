@@ -14,6 +14,8 @@ export type IssueConsent = {
   membership: number
   allowed: boolean
   at: Date
+  /** The answer about creating issues; absent while never asked. */
+  create?: { allowed: boolean; at: Date }
 }
 
 export type SentFact = {
@@ -88,8 +90,16 @@ export async function consentFor(person: Person, generation: string) {
   return found?.generation === generation && (await stillMember(found)) ? found : null
 }
 
-/** Saying the same thing again keeps when it was first said. */
-export async function saveConsent(person: Person, generation: string, allowed: boolean) {
+/**
+ * Saying the same thing again keeps when it was first said. A new yes given while the link creates
+ * issues answers about creating them too.
+ */
+export async function saveConsent(
+  person: Person,
+  generation: string,
+  allowed: boolean,
+  creating: boolean,
+) {
   await prepareSyncIndexes()
   const current = await consentFor(person, generation)
 
@@ -98,11 +108,31 @@ export async function saveConsent(person: Person, generation: string, allowed: b
   const membership = await currentEntry(teamId, userId)
 
   if (membership === null) throw notMember()
+  const at = new Date()
+  const answer = { generation, membership, allowed, at }
+
   await issueConsents().updateOne(
     { teamId, projectId, userId },
-    { $set: { generation, membership, allowed, at: new Date() } },
+    allowed && creating
+      ? { $set: { ...answer, create: { allowed, at } } }
+      : { $set: answer, $unset: { create: '' } },
     { upsert: true },
   )
+}
+
+/** Answers only about creating issues; false when the person's yes does not count. */
+export async function saveCreateConsent(person: Person, generation: string, allowed: boolean) {
+  const current = await consentFor(person, generation)
+
+  if (!current?.allowed) return false
+  if (current.create?.allowed === allowed) return true
+  const { teamId, projectId, userId } = person
+  const saved = await issueConsents().updateOne(
+    { teamId, projectId, userId, generation, allowed: true },
+    { $set: { create: { allowed, at: new Date() } } },
+  )
+
+  return saved.matchedCount > 0
 }
 
 type NewLink = Pick<

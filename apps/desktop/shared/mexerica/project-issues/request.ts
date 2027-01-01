@@ -45,7 +45,13 @@ export type IssuesOperation = At &
     | { kind: 'projectIssueChildren'; issueId: string; after?: string }
     | { kind: 'projectIssueCreate'; draft: IssueDraft }
     | { kind: 'projectIssueUpdate'; issueId: string; changes: IssueChanges }
-    | { kind: 'projectIssueConsent'; allowed: boolean; generation: string }
+    | {
+        kind: 'projectIssueConsent'
+        allowed: boolean
+        generation: string
+        /** Answers only about creating issues. */
+        create?: boolean
+      }
     | { kind: 'projectIssueTasks' }
     | { kind: 'projectIssueChoose'; sessionId: string; issueId: string | null }
     | { kind: 'projectIssueRetry'; sessionId: string }
@@ -138,7 +144,7 @@ export function issuesRequest(
       return {
         method: 'PUT',
         path: `${base}/consent`,
-        body: { allowed: op.allowed, generation: op.generation },
+        body: { allowed: op.allowed, generation: op.generation, create: op.create },
       }
     case 'projectIssueTasks':
       return { method: 'GET', path: `${base}/tasks` }

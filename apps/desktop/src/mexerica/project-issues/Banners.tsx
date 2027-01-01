@@ -46,7 +46,7 @@ export function Banners({
   readOnly,
   tasks,
   issues,
-  askConsent,
+  ask,
   viewer,
   saving,
   onConnect,
@@ -60,7 +60,8 @@ export function Banners({
   readOnly: boolean
   tasks: IssueTask[]
   issues: Issue[]
-  askConsent: boolean
+  /** The question still open for this person, if any. */
+  ask?: 'updates' | 'create'
   viewer: Person | null
   saving: boolean
   onConnect?: () => void
@@ -122,16 +123,26 @@ export function Banners({
         )}
       </Banner>
     )
-  if (askConsent)
+  if (ask)
     return (
       <Banner
         asks
         icon={<PersonMark person={viewer} size={28} />}
-        title={t('Can your Tasks update Linear in your name?')}
-        text={t('The issue gets its status, short comments, the Task title and the PR address.')}
+        title={
+          ask === 'create'
+            ? t('Can your Tasks create issues in your name?')
+            : t('Can your Tasks update Linear in your name?')
+        }
+        text={
+          ask === 'create'
+            ? t(
+                'New Tasks without an issue will get one in Linear, in your name, with the Task title.',
+              )
+            : t('The issue gets its status, short comments, the Task title and the PR address.')
+        }
       >
         <Button size="sm" disabled={saving} onClick={() => onConsent(true)}>
-          {t('Allow updates')}
+          {ask === 'create' ? t('Allow') : t('Allow updates')}
         </Button>
         <Button variant="ghost" size="sm" disabled={saving} onClick={() => onConsent(false)}>
           {t('Not now')}

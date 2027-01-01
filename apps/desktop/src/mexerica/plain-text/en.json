@@ -1591,5 +1591,8 @@
   "Open the Task {title}": "Open the Job {title}",
   "Tasks on this issue": "Jobs on this issue",
   "There is already a Task on this issue": "There is already a Job on this issue",
-  "Could not start the Task": "Could not start the Job"
+  "Could not start the Task": "Could not start the Job",
+  "Can your Tasks create issues in your name?": "Can your Jobs create issues in your name?",
+  "New Tasks without an issue will get one in Linear, in your name, with the Task title.": "New Jobs without an issue will get one in Linear, in your name, with the Job title.",
+  "New Tasks without an issue get one in Linear with the Task title. Each person chooses their own.": "New Jobs without an issue get one in Linear with the Job title. Each person chooses their own."
 }

@@ -22,7 +22,7 @@ notifyManager.setScheduler(queueMicrotask)
 
 type Op = IssuesOperation | { kind: 'capabilities' }
 
-const { answer } = await import('../../../test-fixtures/projects/issues-server')
+const { answer, forgetAnswers } = await import('../../../test-fixtures/projects/issues-server')
 const { PROJECT_ID, TEAM } = await import('../../../test-fixtures/projects/issues-data')
 
 let screen = 'list'
@@ -104,6 +104,7 @@ afterEach(async () => {
   queryClient.clear()
   dom.document.body.innerHTML = ''
   override = nothing
+  forgetAnswers()
   sent = []
   toasts.length = 0
 })
@@ -139,6 +140,27 @@ test('the yes is sent with the generation of the link', async () => {
     },
   ])
 })
+
+for (const [name, create] of [
+  ['Allow', true],
+  ['Not now', false],
+] as const) {
+  test(`asked about creating issues, ${name} answers only that`, async () => {
+    await open('askcreate')
+    assert.match(page().textContent ?? '', /create issues in your name/)
+    await press(button(new RegExp(`^${name}$`)))
+
+    assert.deepEqual(of('projectIssueConsent'), [
+      {
+        kind: 'projectIssueConsent',
+        projectId: PROJECT_ID,
+        allowed: true,
+        create,
+        generation: '90000000-0000-4000-8000-000000000001',
+      },
+    ])
+  })
+}
 
 test('a new issue tried again after a failure keeps the same id', async () => {
   let fail = true
