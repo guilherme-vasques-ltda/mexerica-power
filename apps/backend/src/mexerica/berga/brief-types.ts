@@ -98,6 +98,8 @@ export type TriggerCheck = {
 } | null
 export type GitResource = { title: string; state: string; health?: PullHealth | null }
 export type TaskCounts = Record<'waiting' | 'blocked' | 'failed' | 'ready' | 'done', number> & {
+  /** Private change key for the tasks counted here. Never returned to clients. */
+  changeKey?: string
   /** A blocked or failed Task to open first, else the latest one. */
   sessionId?: string
 }
