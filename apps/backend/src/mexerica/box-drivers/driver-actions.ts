@@ -11,7 +11,8 @@ import type { BoxDriver, CloudMachineRef } from './types'
 export function requireBoxDriver(deps: BoxToolDeps, provider: string): BoxDriver {
   const driver = deps.lifecycle.drivers.boxDriver(provider)
 
-  if (!driver) throw new Error(`This server has no computers from ${provider}.`)
+  if (!driver || driver.serverOnly)
+    throw new Error(`This server has no computers from ${provider}.`)
 
   return driver
 }
