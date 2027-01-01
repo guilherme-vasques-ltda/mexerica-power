@@ -87,6 +87,7 @@ type Deps = ReadBackDeps & {
   finishTurn: (grant: SkybergaGrant, turnId: string) => void
   /** Whether the browser that opens addresses is closed right now. */
   browserClosed?: () => Promise<boolean>
+  coldOpenProof?: boolean
 }
 
 /** A page or an app may take this long to show what the next step needs. */
@@ -233,11 +234,13 @@ export function createStepHands(deps: Deps) {
     there.asks = (window, focus) =>
       pressesAnswer(step, focus) || returnThatSends(step, window, () => focus) !== null
     if (planned.action === 'open_url') starting = (await deps.browserClosed?.()) === true
+    if (planned.action === 'open_url' && starting && deps.coldOpenProof) there.cold = true
     const outcome = await deps.direct(action, grant, either, there)
 
     if (either.aborted && !outcome.ok && outcome.reason === 'unconfirmed' && !opens(step))
       return { outcome: refused('cancelled'), sent: true }
     if (planned.action === 'open_url' && (outcome.ok || outcome.reason === 'unconfirmed')) {
+      if (there.cold) return { outcome, sent: true }
       const opened = await arrives(planned.url, grant, signal)
 
       return { outcome: opened ? toolDone : refused('unconfirmed'), sent: true }

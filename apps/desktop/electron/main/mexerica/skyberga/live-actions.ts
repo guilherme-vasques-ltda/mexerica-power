@@ -25,6 +25,7 @@ import { inputEnds, previewLocked } from './preview-lock.ts'
 import { sameSurface } from './safety-gate.ts'
 import { pauseFor, savesWith, showsSaved, watchFor, windowTrace } from './step-evidence.ts'
 import { desktopApps } from './windows-apps.ts'
+import { windowsOpened } from './windows-open.ts'
 import { refused, toolDone } from '../../skyberga/live/live-transport.ts'
 
 import type { AxFacts } from './confirm-policy.ts'
@@ -75,6 +76,12 @@ export type Deps = {
   openExternal: (url: string) => Promise<void>
   /** What was copied last. */
   copied?: () => Promise<Copied>
+  coldPage?: (
+    url: string,
+    before: Surface | null,
+    grant: SkybergaGrant,
+    signal: AbortSignal,
+  ) => Promise<boolean>
   moveFile: (step: MoveFileStep) => Promise<MoveFileResult>
   /** Whether sending, paying and deleting are left to the person here. */
   locked?: () => boolean
@@ -85,6 +92,7 @@ export type StillThere = ((surface: Surface) => Promise<boolean>) &
   import('./step-tab.ts').TabWatch & {
     /** Whether this key has to be asked about first, now that the cursor is known. */
     asks?: (surface: Surface, focus: AxFacts | null) => boolean
+    cold?: true
   }
 
 /** An app or a browser that was closed takes seconds to show its first window. */
@@ -273,7 +281,7 @@ export function createLiveDirect(deps: Deps) {
     }
   }
 
-  async function url(grant: SkybergaGrant, raw: string, signal: AbortSignal) {
+  async function url(grant: SkybergaGrant, raw: string, signal: AbortSignal, there?: StillThere) {
     const checked = validateInstantUrl(raw)
 
     if (!checked.ok) return 'invalid_request'
@@ -286,6 +294,8 @@ export function createLiveDirect(deps: Deps) {
 
     try {
       await deps.openExternal(checked.url)
+      if (there?.cold && deps.coldPage)
+        return (await deps.coldPage(checked.url, before, grant, signal)) ? 'done' : 'unconfirmed'
       const seen = await watchFor(
         () => {
           const front = deps.surface()
@@ -334,7 +344,7 @@ export function createLiveDirect(deps: Deps) {
       case 'switch_app':
         return app(grant, step.app, true, signal)
       case 'open_url':
-        return url(grant, step.url, signal)
+        return url(grant, step.url, signal, there)
       case 'move_file': {
         const admitted = deps.checkOpen(grant)
 
@@ -389,6 +399,10 @@ export function liveDirectDeps(core: Core): Deps {
     apps: desktopApps(core.root, () => core.values().userApps.map(({ bundleId }) => bundleId)),
     openExternal: async (url) => (await import('electron')).shell.openExternal(url),
     copied: driver.copied,
+    ...(process.platform === 'win32' && {
+      coldPage: (url, before, grant, signal) =>
+        windowsOpened(url, before, signal, driver.probe, () => core.runtime.checkCapture(grant)),
+    }),
     moveFile: async (step) => {
       const { app } = await import('electron')
 
