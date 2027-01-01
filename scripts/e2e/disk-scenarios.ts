@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The disk-almost-full banner: a computer with nothing to free, and a Box that clears caches.
 // Then the out-of-memory notice on a computer's card (#4345).
+import { aiListOpener } from './ai-list.ts'
 import { join } from 'node:path'
 
 import { instaboxMachines } from './instabox-stub.ts'
@@ -26,7 +27,7 @@ export const diskScenarios: Scenario[] = [
         await newTask(page)
         await send(page, 'On the fixture E2E_DELIVERY:before-disk')
         await page.getByText('ACK E2E_DELIVERY:before-disk').waitFor()
-        await page.getByRole('button', { name: /^AI:/ }).click()
+        await (await aiListOpener(page)).click()
         await pickInRow(page, LAPTOP, /Claude Code/)
         await page
           .getByText(`moved this job from Claude Code · E2E fixture agent to`)
@@ -106,7 +107,7 @@ export const diskScenarios: Scenario[] = [
         await newTask(page)
         await send(page, 'On the fixture E2E_DELIVERY:before-box-disk')
         await page.getByText('ACK E2E_DELIVERY:before-box-disk').waitFor()
-        await page.getByRole('button', { name: /^AI:/ }).click()
+        await (await aiListOpener(page)).click()
         await pickInRow(page, BOX, /Claude Code/)
         await page
           .getByText(`moved this job from Claude Code · E2E fixture agent to`)

@@ -242,6 +242,14 @@ export async function openFromSearch(page: Page, name: string) {
     .getByRole('option')
     .filter({ has: page.getByText(name, { exact: true }) })
     .click()
+  // Team settings keeps part of the page behind this button.
+  if (name === 'Team settings') {
+    await page.getByRole('button', { name: 'Back to app' }).waitFor()
+    await page.waitForTimeout(1_000)
+    const more = page.getByRole('button', { name: 'Show more options' }).filter({ visible: true })
+
+    if (await more.count()) await more.first().click()
+  }
 }
 
 export const openComputers = (page: Page) => openFromSearch(page, 'Computers')
