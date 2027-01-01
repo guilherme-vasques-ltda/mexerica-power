@@ -87,7 +87,9 @@ export function CloudCustomerSection({
   const visibleAnswer = answer && answer.kind !== 'hidden' ? answer : undefined
   const offer = answerWithOffer(answer) ? answer.offer : undefined
   const selectionMatches =
-    offer?.audience === selection.audience && offer.people === selection.people
+    offer?.audience === selection.audience &&
+    offer.people === selection.people &&
+    (offer.interval ?? 'month') === selection.interval
   const selectedOffer = selectionMatches ? offer : undefined
   const maxPeople = selectedOffer?.maxPeople
   const minimumPeople = selection.audience === 'business' ? memberCount : 1

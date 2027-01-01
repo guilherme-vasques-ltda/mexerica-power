@@ -680,3 +680,58 @@ test('the resume action comes back when the server still offers it', async () =>
     await view.unmount()
   }
 })
+
+test('two clicks in a row open one payment page', async () => {
+  members = [{ id: 'a' }, { id: 'b' }]
+  const buying = await mount(offerAnswer)
+
+  try {
+    await act(async () => {
+      button(buying.container, 'Buy')?.click()
+      button(buying.container, 'Buy')?.click()
+      await new Promise((resolve) => setTimeout(resolve, 20))
+    })
+    assert.equal(buying.base.reserve.mock.calls.length, 1)
+    assert.equal(buying.base.openExternal.mock.calls.length, 1)
+  } finally {
+    await buying.unmount()
+  }
+  const resuming = await mount({
+    kind: 'subscription',
+    status: 'ended',
+    keepUntil: '2099-06-16T12:00:00.000Z',
+    resumeOffer: offer,
+  })
+
+  try {
+    await act(async () => {
+      button(resuming.container, 'Resume')?.click()
+      button(resuming.container, 'Resume')?.click()
+      await new Promise((resolve) => setTimeout(resolve, 20))
+    })
+    assert.equal(resuming.base.resume.mock.calls.length, 1)
+    assert.equal(resuming.base.openExternal.mock.calls.length, 1)
+  } finally {
+    await resuming.unmount()
+  }
+})
+
+test('the monthly amount is never shown as the yearly one while that offer loads', async () => {
+  members = [{ id: 'a' }, { id: 'b' }]
+  const view = await mount(offerAnswer, {
+    read: (_teamId, selection) =>
+      selection?.interval === 'year' ? new Promise(() => undefined) : Promise.resolve(offerAnswer),
+  })
+
+  try {
+    assert.ok(view.container.textContent?.includes('123.45'))
+    await act(async () => {
+      button(view.container, 'Yearly')?.click()
+      await new Promise((resolve) => setTimeout(resolve, 20))
+    })
+    assert.ok(!view.container.textContent?.includes('123.45'))
+    assert.equal(button(view.container, 'Buy')?.disabled, true)
+  } finally {
+    await view.unmount()
+  }
+})

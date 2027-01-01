@@ -48,6 +48,8 @@ export function useCloudCustomerActions({
   const [supportNeeded, setSupportNeeded] = useState(false)
   const reserveAttempt = useRef<CloudReservationAttempt | null>(null)
   const resumeAttempt = useRef<CloudResumeAttempt | null>(null)
+  /** Two clicks in a row come before the button is drawn as off. */
+  const paying = useRef(false)
   const notificationActive = notifyOverride ?? serverNotify
 
   /** Also reads the offers again, which live under the same key. A failed read shows its own retry. */
@@ -62,7 +64,8 @@ export function useCloudCustomerActions({
   }
 
   const buy = async () => {
-    if (!offer || !canConfirm) return
+    if (!offer || !canConfirm || paying.current) return
+    paying.current = true
     setBusy(true)
     setNotice(null)
     const attempt = cloudReservationAttempt(reserveAttempt.current, selection, offer, () =>
@@ -104,6 +107,7 @@ export function useCloudCustomerActions({
         await refresh()
       }
     } finally {
+      paying.current = false
       setBusy(false)
     }
   }
@@ -127,7 +131,8 @@ export function useCloudCustomerActions({
   }
 
   const resume = async () => {
-    if (!resumeOffer) return
+    if (!resumeOffer || paying.current) return
+    paying.current = true
     setBusy(true)
     setNotice(null)
     const attempt = cloudResumeAttempt(resumeAttempt.current, resumeOffer, () =>
@@ -176,6 +181,7 @@ export function useCloudCustomerActions({
           fallback: t('Check your connection and try again.'),
         })
     } finally {
+      paying.current = false
       setBusy(false)
     }
   }

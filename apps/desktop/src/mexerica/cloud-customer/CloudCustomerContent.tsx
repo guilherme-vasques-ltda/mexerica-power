@@ -127,7 +127,7 @@ export function CloudCustomerContent({
             minPeople={minimumPeople}
             maxPeople={maxPeople}
             confirmLabel={t('Buy')}
-            canConfirm={canConfirm}
+            canConfirm={canConfirm && !busy}
             onAudienceChange={onAudienceChange}
             onPlanChange={() => undefined}
             onIntervalChange={onIntervalChange}
