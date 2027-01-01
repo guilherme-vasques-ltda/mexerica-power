@@ -1,5 +1,6 @@
 // Mexerica: where an exact text stands on the screen, and what is kept the instant the chat shows it
-// twice. The conversations list repeats the last message of the chat, and is not counted.
+// twice. The lists around the chat repeat what it says (last message, open questions): only the
+// chat's own posts, records and cards are counted.
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
@@ -44,7 +45,7 @@ export async function keepRepeat(page: Page, name: string, found: unknown) {
 
 async function look(page: Page, text: string) {
   const all = await places(page.getByText(text, { exact: true }))
-  const chat = all.filter((place) => place.where !== 'list')
+  const chat = all.filter((place) => place.where === 'chat')
 
   return { all, times: chat.length }
 }
