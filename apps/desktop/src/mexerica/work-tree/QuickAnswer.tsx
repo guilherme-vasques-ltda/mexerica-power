@@ -1,3 +1,4 @@
+import clsx from 'clsx'
 import { useState } from 'react'
 
 import { DecisionBody } from '../../components/agent/panel/ChoiceCard'
@@ -12,7 +13,9 @@ import type { AgentInputRequest } from '../../api/agent-types'
 export function QuickAnswer({
   request,
   onAnswer,
+  bare,
 }: {
+  bare?: boolean
   request: AgentInputRequest
   onAnswer: (answer: DecisionAnswer) => void
 }) {
@@ -21,7 +24,10 @@ export function QuickAnswer({
 
   return (
     <form
-      className="flex flex-col gap-2 rounded-lg border border-main bg-surface p-3 text-[13px]"
+      className={clsx(
+        'flex flex-col gap-2 text-[13px]',
+        !bare && 'rounded-lg border border-main bg-surface p-3',
+      )}
       onSubmit={(event) => {
         event.preventDefault()
         if (own) onAnswer({ text: own })

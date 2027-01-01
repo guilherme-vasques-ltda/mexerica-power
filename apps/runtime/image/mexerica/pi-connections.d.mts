@@ -1,0 +1,34 @@
+export type PiProtocol = 'openai-chat' | 'anthropic-messages'
+export type PiModel = {
+  id: string
+  contextWindow?: number
+  maxTokens?: number
+  reasoning?: boolean
+  input?: readonly string[]
+}
+/** A connection as it may be shown: its key never leaves Pi's file. */
+export type PiConnection = {
+  id: string
+  name: string
+  baseUrl: string
+  protocol: PiProtocol
+  models: string[]
+  ready: boolean
+}
+export const MAX_MODELS: number
+export function piAgentRoot(home: string): string
+export function listConnections(dir: string): PiConnection[]
+export function saveConnection(
+  dir: string,
+  connection: {
+    id?: string
+    name?: string
+    protocol?: PiProtocol
+    baseUrl?: string
+    models: readonly (string | PiModel)[]
+    key: string
+    start?: boolean
+  },
+): string
+export function renameConnection(dir: string, id: string, name: string): void
+export function removeConnection(dir: string, id: string, homesRoot?: string): void

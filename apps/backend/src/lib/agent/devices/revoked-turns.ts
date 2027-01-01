@@ -224,6 +224,7 @@ async function cancelTurn(current: Turns): Promise<void> {
     { url: localRuntimeUrl(ref, from.teamId, from.actorId), authKey: 'control' },
     conversation,
     attachment.openabSessionId,
+    true,
   )
   const turnKey = conversation.claudeCodePreviewContext?.activeTurnKey ?? null
 

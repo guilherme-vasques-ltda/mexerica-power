@@ -8,6 +8,8 @@ import { queryClient } from '../../lib/query/client'
 import { useInboxQuestions } from '../../views/inbox/useInboxQuestions'
 import { openControlTower } from '../berga/navigation'
 import { towerQuery, useBergaEnabled } from '../berga/queries'
+import { BergaScreenContext } from '../berga/screen/context'
+import { RequestLine } from '../berga/screen/RequestLine'
 import { mergePages, withRequestAttention } from '../berga/tower-model'
 
 import { AskedContext, requestName } from './asked'
@@ -28,6 +30,7 @@ export function DelegationToolPart({
   onOpen: OpenLink | undefined
 }) {
   const asked = useContext(AskedContext)
+  const newScreen = useContext(BergaScreenContext)
   const userId = useCurrentUser()?.id ?? ''
   const enabled = useBergaEnabled(teamId)
   const tower = useInfiniteQuery({ ...towerQuery(teamId, userId), enabled }, queryClient)
@@ -45,9 +48,28 @@ export function DelegationToolPart({
 
   const request = followedRequest(handed, page)
 
+  const named = { ...request, title: requestName(request, asked) }
+
+  if (newScreen)
+    return (
+      <RequestLine
+        request={named}
+        live={Boolean(page?.requests.some((one) => one.id === named.id))}
+        teamId={teamId}
+        names={new Map(page?.bots.map((bot) => [bot.botId, bot.name]))}
+        refresh={() => tower.refetch()}
+        onOpenConversation={
+          onOpen &&
+          ((sessionId) => {
+            onOpen(agentSessionUrl(teamId, sessionId), false)
+          })
+        }
+      />
+    )
+
   return (
     <DelegationCard
-      request={{ ...request, title: requestName(request, asked) }}
+      request={named}
       botName={(botId) => page?.bots.find((bot) => bot.botId === botId)?.name}
       onOpenWork={
         onOpen &&

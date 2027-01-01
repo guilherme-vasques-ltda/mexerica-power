@@ -30,7 +30,8 @@ import type { CuaGateResult, SkybergaGrant } from '../../../../../../packages/sk
 
 export type { LiveDirectResult, LiveDirectStep }
 
-type Deps = {
+type Core = NonNullable<ReturnType<typeof createDesktopSession>>
+export type Deps = {
   platform: NodeJS.Platform
   current: (grant: SkybergaGrant) => boolean
   checkCapture: (grant: SkybergaGrant) => CaptureAdmission
@@ -52,7 +53,7 @@ type Deps = {
   sendWindow: (
     grant: SkybergaGrant,
     input: WindowInput,
-    target: PointWindow & import('./step-tab.ts').TabWatch,
+    target: import('./step-tab.ts').InputTarget,
     signal: AbortSignal,
   ) => Promise<QuickInputOutcome>
   apps: {
@@ -321,13 +322,15 @@ export function liveDirectTool(deps: Deps) {
 }
 
 /** The Live steps wired to this desktop's gate, executor, apps and browser opener. */
-export function liveDirectFor(core: NonNullable<ReturnType<typeof createDesktopSession>>) {
+export const liveDirectFor = (core: Core) => liveDirectTool(liveDirectDeps(core))
+
+export function liveDirectDeps(core: Core): Deps {
   const { driver } = core
 
-  return liveDirectTool({
+  return {
     platform: process.platform,
     current: core.current,
-    checkCapture: core.runtime.checkCapture,
+    checkCapture: (grant) => core.runtime.checkCapture(grant),
     checkOpen: core.runtime.checkOpen,
     checkKey: core.runtime.checkKey,
     surface: () => driver.surface(),
@@ -351,5 +354,5 @@ export function liveDirectFor(core: NonNullable<ReturnType<typeof createDesktopS
 
       return createFileMoves((name) => app.getPath(FOLDER_PATHS[name]))(step)
     },
-  })
+  }
 }
