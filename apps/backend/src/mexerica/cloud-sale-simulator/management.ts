@@ -1,15 +1,18 @@
 import { resolveCloudOffer } from '../cloud-commerce/offer'
 import { cloudCheckouts } from '../cloud-checkout/store'
+import { paymentIdOf } from '../cloud-checkout/payment-id'
+import { purchaseIdOf } from '../cloud-stock/commerce'
 import { endSimulated } from './refund'
 import type { UpdateOptions } from 'mongodb'
 
 import type { PlanChangePreview, ProviderActionResult } from '../cloud-checkout/ports'
+import type { SimulatedCheckout } from '../cloud-checkout/store'
 import type { StockQuote } from '../cloud-stock/commerce'
 import type { StockOrder } from '../cloud-stock/store'
 import type { SimulatorSettings } from './types'
 import type { PlanSelection } from '../plans'
 
-type ActionKind = 'change_plan' | 'cancel' | 'undo_cancel' | 'suspend' | 'resume'
+type ActionKind = NonNullable<SimulatedCheckout['managementActions']>[number]['kind']
 
 const actionResult = (status: ProviderActionResult['status'], effectiveAt?: Date) => ({
   status,
@@ -84,7 +87,7 @@ export function createSimulatorManagement(settings: SimulatorSettings, now: () =
     const resolved = resolveCloudOffer(context.offer, context.market, true, selection.interval)
 
     if (!('quote' in resolved)) throw new Error('offer_unavailable')
-    const sale = await cloudCheckouts().findOne({ _id: order._id })
+    const sale = await cloudCheckouts().findOne({ _id: purchaseIdOf(order) })
     const cycle = sale?.renewal?.cycle
 
     if (!sale || !cycle) throw new Error('subscription_unavailable')
@@ -210,7 +213,46 @@ export function createSimulatorManagement(settings: SimulatorSettings, now: () =
     return saveAction(orderId, key, kind, actionResult('applied', now()))
   }
 
+  async function refundPayment(
+    orderId: string,
+    paymentId: string,
+    amountMinor: number,
+    key: string,
+  ) {
+    const previous = await prior(orderId, key)
+
+    if (previous) return previous
+    const record = await cloudCheckouts().findOne({ _id: orderId })
+    const invoice = record?.simulated?.invoices.find(
+      ({ cycle }) => paymentIdOf(cycle.invoiceId) === paymentId,
+    )
+    const returned = (invoice?.refundedMinor ?? 0) + amountMinor
+
+    if (invoice?.stripe?.settlement !== 'paid' || returned > invoice.stripe.amountPaidMinor)
+      return actionResult('refused')
+    const path = 'simulated.invoices.$[invoice]'
+
+    return saveAction(
+      orderId,
+      key,
+      'refund',
+      { ...actionResult('applied', now()), amountMinor },
+      {
+        [`${path}.refundedMinor`]: returned,
+        ...(returned === invoice.stripe.amountPaidMinor
+          ? { [`${path}.stripe.settlement`]: 'refunded' }
+          : {}),
+      },
+      {},
+      invoice.cycle.invoiceId,
+      { arrayFilters: [{ 'invoice.cycle.invoiceId': invoice.cycle.invoiceId }] },
+    )
+  }
+
   return {
+    refundPayment,
+    grantCredits: (_teamId: string, orderId: string, _credits: number, key: string) =>
+      saveAction(orderId, key, 'grant_credits', actionResult('applied', now())),
     previewPlanChange,
     changePlan,
     cancel,

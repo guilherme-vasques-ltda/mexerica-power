@@ -72,6 +72,14 @@ An upgrade applies now; a lower-priced plan takes effect at renewal and can be c
 
 `act` answers `202` with `status: "pending"` if the provider has not confirmed the result; the existing worker retries with the saved idempotency key. The same `attemptKey` is safe to retry. While an action is pending, other actions and a customer resume for that purchase answer `409 busy`.
 
+### Money and credits
+
+`refund` takes `paymentId`, as listed in the purchase's payments, and `amountMinor`. It returns part or all of that payment and changes neither the subscription nor the computers. It also works after the purchase ended or its team was deleted. `preview` answers `refund` with `paidMinor`, `refundedMinor` and `paidAt`. Refunds of one payment never add up to more than was paid: `409 amount_too_high`. Other answers: `409 unknown_payment`, `409 payment_disputed` and `409 payment_changed`.
+
+`grant_credits` takes `credits` and adds them to the team's balance once.
+
+If the provider refuses either one for good, `act` answers `409 provider_refused`, nothing changes, and a new attempt needs a new `attemptKey`.
+
 ### Purchases stopped for a person
 
 `POST /v1/billing/summary` also answers `waitingTotal` and `waiting`, oldest first and at most 100: `purchaseId`, `team`, `boughtAt`, a `reason` code, and the `actions` that purchase accepts now (possibly none). A panel ignores codes it does not know.
@@ -84,7 +92,9 @@ These actions use the same `preview` and `act` requests, passkey, and access rec
 
 `preview` also answers what is being settled: `payment` (amount, currency, `paidAt`) for `resolve_payment`; `computers` (`paidUnits`, `keptUnits`, `subscriptionContinues`) for `close_waiting`; and `sendsRefund` for `retry_refund`, true when the next pass may return the money. Show them before the passkey.
 
-Closing what waits does not change the charge. While a subscription charges for more computers than it delivered, the purchase stays in `waiting` with `paying_for_undelivered` and the subscription actions `change_plan` and `cancel`.
+Closing what waits does not change the charge. While a subscription charges for more computers than it delivered, the purchase stays in `waiting` with `paying_for_undelivered` and the actions `change_plan`, `cancel` and `refund`.
+
+A late payment may leave its subscription running. `cancel` with `when: "now"` ends it, keeps the files' date as it was, and then the payment can be settled.
 
 A deleted team's name is not shown, so for it `teamName` is the team's id.
 

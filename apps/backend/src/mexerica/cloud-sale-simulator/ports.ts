@@ -6,7 +6,7 @@ import { resolveCloudOffer } from '../cloud-commerce/offer'
 import { validateCloudRetentionReminders } from '../cloud-commerce/retention'
 import { cloudCheckouts, ensureBillingActionIndexes } from '../cloud-checkout/store'
 import { ensureCloudHistoryIndexes } from '../cloud-history/store'
-import { simulatorPayments } from './payments'
+import { simulatorPayment, simulatorPayments } from './payments'
 
 import { createSimulatorActions } from './actions'
 import { createSimulatorManagement } from './management'
@@ -145,6 +145,7 @@ export function createCloudSaleSimulator(settings: SimulatorSettings): CloudSale
       }
     },
     payments: simulatorPayments,
+    payment: simulatorPayment,
     unappliedReviewWaitMs: config.mexericaCloudSale.unappliedReviewWaitMs,
     refund: refundSimulated,
     notifyOperator: async () => undefined,

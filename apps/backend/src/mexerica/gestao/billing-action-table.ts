@@ -7,6 +7,8 @@ export const BILLING_ACTION_TABLE = {
   undo_cancel: { confirmation: 'billing.undo_cancel' },
   suspend: { confirmation: 'billing.suspend' },
   resume: { confirmation: 'billing.resume' },
+  refund: { confirmation: 'billing.refund' },
+  grant_credits: { confirmation: 'billing.grant_credits' },
   resolve_payment: { confirmation: 'billing.resolve_payment' },
   resolve_handoff: { confirmation: 'billing.resolve_handoff' },
   retry_refund: { confirmation: 'billing.retry_refund' },

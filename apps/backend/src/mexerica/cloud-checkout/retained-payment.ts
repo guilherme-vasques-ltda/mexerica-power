@@ -1,4 +1,5 @@
 import { notifyOnce } from './operator-notices'
+import { paymentIdOf } from './payment-id'
 import { cloudCheckouts } from './store'
 import { sameQuote } from '../cloud-stock/commerce'
 
@@ -7,11 +8,17 @@ import type { CheckoutRecord } from './store'
 
 export type RetainedPaymentResult = 'clear' | 'unapplied' | 'late' | 'unknown'
 
-/** Still only while the subscription stays ended, as it was when a person settled the invoice. */
+/**
+ * A person settled this invoice, or returned all of its money. Only while the subscription stays
+ * ended: if it runs again, its payments count again.
+ */
 export const settledByHand = (
-  sale: Pick<CheckoutRecord, 'settledInvoices'>,
+  sale: Pick<CheckoutRecord, 'settledInvoices' | 'operatorRefunds'>,
   stripe: NonNullable<ProviderCheckout['stripe']>,
-) => !stripe.subscriptionActive && !!sale.settledInvoices?.includes(stripe.invoiceId)
+) =>
+  !stripe.subscriptionActive &&
+  (!!sale.settledInvoices?.includes(stripe.invoiceId) ||
+    !!sale.operatorRefunds?.includes(paymentIdOf(stripe.invoiceId)))
 
 export function retainedPaymentResult(
   sale: Pick<
@@ -24,6 +31,7 @@ export function retainedPaymentResult(
     | 'paymentConfirmedAt'
     | 'resumeAttempt'
     | 'settledInvoices'
+    | 'operatorRefunds'
   >,
   found: ProviderCheckout | 'absent',
   keepUntil: Date | null,
@@ -135,6 +143,7 @@ export async function watchRetainedPayment(
     | 'paymentConfirmedAt'
     | 'resumeAttempt'
     | 'settledInvoices'
+    | 'operatorRefunds'
   >,
   ports: RetainedPaymentPort,
   now: Date,
