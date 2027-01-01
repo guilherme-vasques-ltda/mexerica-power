@@ -117,7 +117,29 @@ export const cards = (page: Page, question: string) =>
 export async function kept(page: Page, question: string, option: string) {
   const count = (text: string) => page.getByText(text, { exact: true }).count()
 
-  return [await count(question), await count(option)].join()
+  const first = [await count(question), await count(option)].join()
+
+  if (first !== '1,1') {
+    const where = await page.getByText(option, { exact: true }).evaluateAll((all) =>
+      all.map((el) => {
+        let up: Element | null = el
+        const path: string[] = []
+
+        for (let n = 0; n < 7 && up; n++, up = up.parentElement)
+          path.push(
+            [up.tagName, ...[...up.attributes].map((at) => `${at.name}=${at.value.slice(0, 40)}`)].join(' '),
+          )
+
+        return path.join(' < ')
+      }),
+    )
+
+    console.log('EXTRA', first, JSON.stringify(where))
+    await sleep(5000)
+    console.log('EXTRA five seconds later', [await count(question), await count(option)].join())
+  }
+
+  return first
 }
 
 export const answer = (page: Page, question: string, option: string) =>
