@@ -7,4 +7,4 @@ const out = resolve(process.argv[process.argv.indexOf('--saida') + 1])
 const run = (command, args) => execFileSync(command, args, { stdio: 'inherit' })
 
 run('git', ['sparse-checkout', 'disable'])
-run(process.execPath, ['scripts/e2e/pi-installed-ci.mjs', '--out', out, '--build', '--move'])
+run(process.execPath, ['scripts/e2e/pi-installed-ci.mjs', '--out', out, '--build', '--update'])
