@@ -20,7 +20,8 @@ import { pathToFileURL } from 'node:url'
 import { stripVTControlCharacters } from 'node:util'
 
 import { cmdLaunchOptions, cmdShell } from './cmd-shell.mjs'
-import { MODEL_SETTINGS, readJson, redactKeys, writeJson } from './pi-session.mjs'
+import { keyConnectionOptions, signInKeyConnection } from './mexerica/pi-key-login.mjs'
+import { literal, MODEL_SETTINGS, readJson, redactKeys, writeJson } from './pi-session.mjs'
 import { networkEnv } from './network-env.mjs'
 import { loginPrompts } from './opencode-login.mjs'
 
@@ -246,10 +247,14 @@ export async function runPiLogin({
 }) {
   const { answer, choose, input } = loginPrompts({ lines, emit })
 
+  const agentDir = join(home, '.pi', 'agent')
   const choice = await choose('Choose a model provider', [
     ...ACCOUNTS.map(({ value, label }) => ({ value, label, hint: 'Account' })),
     ...PROVIDERS.map(({ value, label }) => ({ value, label, hint: 'API key' })),
+    ...keyConnectionOptions(agentDir, PROVIDERS),
   ])
+  if (await signInKeyConnection(choice, { agentDir, providers: PROVIDERS, choose, input, run }))
+    return emit({ type: 'authenticated' })
   const account = ACCOUNTS.find((entry) => entry.value === choice)
   const {
     label,
@@ -272,7 +277,6 @@ export async function runPiLogin({
       ...(endpoint ? { placeholder: 'Any text if the endpoint takes none' } : {}),
       secret: true,
     }))
-  const agentDir = join(home, '.pi', 'agent')
   const authFile = join(agentDir, 'auth.json')
   const modelsFile = join(agentDir, 'models.json')
   const settingsFile = join(agentDir, 'settings.json')
@@ -280,7 +284,8 @@ export async function runPiLogin({
   const beforeModels = readJson(modelsFile)
   mkdirSync(agentDir, { recursive: true, mode: 0o700 })
   // In the file, never on a command line, where every process on the computer could read it.
-  const saveKey = () => writeJson(authFile, { ...before, [provider]: { type: 'api_key', key } })
+  const saveKey = () =>
+    writeJson(authFile, { ...before, [provider]: { type: 'api_key', key: literal(key) } })
   if (key) saveKey()
   if (endpoint)
     writeJson(modelsFile, {

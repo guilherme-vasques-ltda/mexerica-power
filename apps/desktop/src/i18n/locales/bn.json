@@ -8657,6 +8657,7 @@
   "Paste this into {field} and save:": "এটিকে {field} এ আটকান এবং সংরক্ষণ করুন:",
   "Paste this message in your chat with Grok. It asks Grok to create the routine that receives Mexerica’s notice.": "Grok-এর সাথে আপনার চ্যাটে এই বার্তাটি পেস্ট করুন। এটি Grok-কে সেই রুটিন বানাতে বলে, যা Mexerica-র বিজ্ঞপ্তি গ্রহণ করে।",
   "Paste this service’s access key. It is tested before it is saved and kept only in this computer’s secure credential store.": "এই পরিষেবার অ্যাক্সেস কী পেস্ট করুন। এটি সংরক্ষণ করার আগে এটি পরীক্ষা করা হয় এবং শুধুমাত্র এই কম্পিউটারের নিরাপদ শংসাপত্রের দোকানে রাখা হয়।",
+  "Paste this service’s access key. It is tested before it is saved, stays in a file on this computer and is never sent to Mexerica’s server.": "এই পরিষেবার অ্যাক্সেস কী পেস্ট করুন। সংরক্ষণের আগে এটি পরীক্ষা করা হয়, এই কম্পিউটারের একটি ফাইলে থাকে এবং কখনও Mexerica-র সার্ভারে পাঠানো হয় না।",
   "Paste your Otto key": "আপনার Otto কী পেস্ট করুন",
   "Paste your Recall.ai API key": "আপনার Recall.ai অ্যাক্সেস কী আটকান",
   "Paste your key. It is kept only in the Keychain on this Mac.": "আপনার কী পেস্ট করুন। এটি শুধুমাত্র এই ম্যাকের কীচেইনে রাখা হয়।",

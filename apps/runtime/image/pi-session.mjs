@@ -18,6 +18,7 @@ import {
 import { join } from 'node:path'
 
 import { PI_APPROVALS } from './mexerica/pi-approvals.mjs'
+import { withoutSavedKeys } from './mexerica/pi-key-redaction.mjs'
 
 /** The settings a sign-in writes: the model every conversation starts on. */
 export const MODEL_SETTINGS = ['defaultProvider', 'defaultModel']
@@ -166,7 +167,12 @@ export function piTurnError(agentDir, sessionId) {
         if (entry?.type !== 'message') continue
         const { message } = entry
         return message?.role === 'assistant' && message.stopReason === 'error'
-          ? redactKeys(String(message.errorMessage || 'The model provider returned an error.'))
+          ? redactKeys(
+              withoutSavedKeys(
+                agentDir,
+                String(message.errorMessage || 'The model provider returned an error.'),
+              ),
+            )
           : undefined
       }
       return undefined

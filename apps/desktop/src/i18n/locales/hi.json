@@ -8657,6 +8657,7 @@
   "Paste this into {field} and save:": "इसे {field} में चिपकाएँ और सहेजें:",
   "Paste this message in your chat with Grok. It asks Grok to create the routine that receives Mexerica’s notice.": "यह संदेश Grok की चैट में चिपकाएँ। यह Grok से वह रूटीन बनाने को कहता है जो Mexerica की सूचना प्राप्त करे।",
   "Paste this service’s access key. It is tested before it is saved and kept only in this computer’s secure credential store.": "इस सेवा की एक्सेस कुंजी चिपकाएँ. इसे सहेजने से पहले इसका परीक्षण किया जाता है और इसे केवल इस कंप्यूटर के सुरक्षित क्रेडेंशियल स्टोर में रखा जाता है।",
+  "Paste this service’s access key. It is tested before it is saved, stays in a file on this computer and is never sent to Mexerica’s server.": "इस सेवा की एक्सेस कुंजी चिपकाएँ। सहेजने से पहले इसकी जाँच होती है, यह इस कंप्यूटर की एक फ़ाइल में रहती है और Mexerica के सर्वर पर कभी नहीं भेजी जाती।",
   "Paste your Otto key": "अपनी Otto कुंजी चिपकाएँ",
   "Paste your Recall.ai API key": "अपनी Recall.ai एक्सेस कुंजी चिपकाएँ",
   "Paste your key. It is kept only in the Keychain on this Mac.": "अपनी कुंजी चिपकाएँ. इसे इस Mac पर केवल किचेन में रखा गया है।",

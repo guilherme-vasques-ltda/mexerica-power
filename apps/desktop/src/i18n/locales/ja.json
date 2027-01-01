@@ -8657,6 +8657,7 @@
   "Paste this into {field} and save:": "これを {field} に貼り付けて保存してください：",
   "Paste this message in your chat with Grok. It asks Grok to create the routine that receives Mexerica’s notice.": "このメッセージをGrokとのチャットに貼り付けてください。Mexericaからの通知を受け取るルーティンをGrokに作成してもらうメッセージです。",
   "Paste this service’s access key. It is tested before it is saved and kept only in this computer’s secure credential store.": "このサービスのアクセスキーを貼り付けてください。保存前にテストされ、このコンピューターの安全な保管場所にだけ保存されます。",
+  "Paste this service’s access key. It is tested before it is saved, stays in a file on this computer and is never sent to Mexerica’s server.": "このサービスのアクセスキーを貼り付けてください。キーは保存前にテストされ、このコンピューター上のファイルに保管され、Mexerica のサーバーに送信されることはありません。",
   "Paste your Otto key": "Ottoのキーを貼り付け",
   "Paste your Recall.ai API key": "Recall.ai APIキーを貼り付け",
   "Paste your key. It is kept only in the Keychain on this Mac.": "キーを貼り付けてください。この Mac のキーチェーンにのみ保存されます。",

@@ -11,6 +11,7 @@ import { boxIdleChannels } from './box-idle'
 import { machineMemoryChannels } from './machine-memory'
 import { messageQueueChannels } from './message-queue'
 import { metaImageChannels } from './meta-image-ipc'
+import { piConnectionChannels } from './pi-connections'
 import { publicSearchChannels } from './public-search'
 import { reactionChannels } from './reactions'
 import { sessionRecentsChannels } from './session-recents'
@@ -38,6 +39,7 @@ export const mexericaAgentChannels = {
   ...sessionRecentsChannels,
   ...botTopicsChannels,
   ...connectAiChannels,
+  ...piConnectionChannels,
   ...engineChannels,
   ...googleAccessChannels,
   ...deviceAppsChannels,

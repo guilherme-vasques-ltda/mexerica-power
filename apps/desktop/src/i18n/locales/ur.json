@@ -8657,6 +8657,7 @@
   "Paste this into {field} and save:": "اسے {field} میں چسپاں کریں اور محفوظ کریں:",
   "Paste this message in your chat with Grok. It asks Grok to create the routine that receives Mexerica’s notice.": "یہ پیغام اپنی Grok چیٹ میں چسپاں کریں۔ یہ Grok سے وہ روٹین بنانے کو کہتا ہے جو Mexerica کی اطلاع وصول کرے۔",
   "Paste this service’s access key. It is tested before it is saved and kept only in this computer’s secure credential store.": "اس سروس کی رسائی کلید کو چسپاں کریں۔ اسے محفوظ کرنے سے پہلے اس کی جانچ کی جاتی ہے اور اسے صرف اس کمپیوٹر کے محفوظ اسناد اسٹور میں رکھا جاتا ہے۔",
+  "Paste this service’s access key. It is tested before it is saved, stays in a file on this computer and is never sent to Mexerica’s server.": "اس سروس کی رسائی کلید چسپاں کریں۔ محفوظ کرنے سے پہلے اس کی جانچ ہوتی ہے، یہ اس کمپیوٹر کی ایک فائل میں رہتی ہے اور کبھی Mexerica کے سرور کو نہیں بھیجی جاتی۔",
   "Paste your Otto key": "اپنی Otto کلید چسپاں کریں",
   "Paste your Recall.ai API key": "اپنی Recall.ai رسائی کلید چسپاں کریں",
   "Paste your key. It is kept only in the Keychain on this Mac.": "اپنی کلید چسپاں کریں۔ اسے صرف اس میک پر کیچین میں رکھا گیا ہے۔",

@@ -8657,6 +8657,7 @@
   "Paste this into {field} and save:": "將此內容貼到 {field} 並儲存：",
   "Paste this message in your chat with Grok. It asks Grok to create the routine that receives Mexerica’s notice.": "將此訊息貼到你與 Grok 的對話中。它會請 Grok 建立接收 Mexerica 通知的例行程序。",
   "Paste this service’s access key. It is tested before it is saved and kept only in this computer’s secure credential store.": "貼上此服務的存取金鑰。儲存前會先測試，而且只保存在這台電腦的安全憑證庫中。",
+  "Paste this service’s access key. It is tested before it is saved, stays in a file on this computer and is never sent to Mexerica’s server.": "貼上此服務的存取金鑰。金鑰會在儲存前進行測試，保存在這部電腦上的檔案中，絕不會傳送到 Mexerica 的伺服器。",
   "Paste your Otto key": "貼上你的 Otto 金鑰",
   "Paste your Recall.ai API key": "貼上您的 Recall.ai API 金鑰",
   "Paste your key. It is kept only in the Keychain on this Mac.": "貼上你的金鑰。它只會儲存在這台 Mac 的鑰匙圈中。",
