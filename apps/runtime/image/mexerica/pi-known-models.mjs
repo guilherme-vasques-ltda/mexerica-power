@@ -40,5 +40,7 @@ export default function knownModels(pi) {
       const [{ baseUrl, api }] = models
       pi.registerProvider(provider, { baseUrl, api, models })
     }
+    // A model that always thinks refuses the "off" it opened with, and the conversation with it.
+    pi.setThinkingLevel(pi.getThinkingLevel())
   })
 }

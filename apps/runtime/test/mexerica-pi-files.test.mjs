@@ -145,6 +145,17 @@ test('only a file the attachment job placed counts, never a path a message names
   )
 })
 
+test('a file is found as OpenAB names it, right before the person’s text', (t) => {
+  const dir = folder(t)
+  const files = ['a (1).pdf', 'b).mp4'].map((name) => attach(dir, name, 'x'))
+  const links = files.map((path) => `[x](${pathToFileURL(path).href})`).join('')
+  assert.deepEqual(
+    attachedMedia(`Read them.</metadata>${links}look (now)`).map(({ path }) => path),
+    files,
+  )
+  assert.deepEqual(attachedMedia(`[x](${pathToFileURL(join(dir, 'gone.pdf')).href})`), [])
+})
+
 test('only mono 16-bit WAV has a length, and a video gets at most twelve images', () => {
   assert.equal(wavDurationMs(wav(1500)), 1500)
   const stereo = wav(1000)

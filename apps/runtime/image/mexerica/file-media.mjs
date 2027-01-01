@@ -36,21 +36,32 @@ export const fileError = (code) => Object.assign(new Error(code), { code })
 // Only a file this turn's attachment job placed (attachment-job.mjs): a message that merely names
 // another path of this computer sends nothing.
 const PLACED = /[\\/]mexerica-attachments-[A-Za-z0-9_-]+[\\/]0[\\/][^\\/]+$/u
-const LINK = /^\[Context\] (file:\/\/\S+)$/gmu
+// How a prompt names one: as pi-acp writes a link, or as OpenAB does, [name](address), with the
+// person's text right after it.
+const LINK = /(^\[Context\] |\]\()(?=(file:\/\/\S+))/gmu
+
+/** The file a link leads to: a name may hold the bracket that also ends the link. */
+function placed(mark, address) {
+  const ends = [...address.matchAll(/\)/gu)].map(({ index }) => index).reverse()
+  for (const end of mark === '](' ? ends : [address.length])
+    try {
+      const path = realpathSync(fileURLToPath(address.slice(0, end)))
+      const stat = lstatSync(path)
+      if (PLACED.test(path) && stat.isFile()) return { path, size: stat.size }
+    } catch {
+      // Not a file of this computer.
+    }
+  return undefined
+}
 
 /** The PDF, audio and video files a prompt carries, in order. */
 export function attachedMedia(prompt) {
   const files = new Map()
-  for (const [, url] of String(prompt ?? '').matchAll(LINK)) {
-    try {
-      const path = realpathSync(fileURLToPath(url))
-      const name = basename(path)
-      const kind = fileKind(name)
-      if (kind && PLACED.test(path) && lstatSync(path).isFile())
-        files.set(path, { path, name, kind, size: lstatSync(path).size })
-    } catch {
-      // Not a file of this computer.
-    }
+  for (const [, mark, address] of String(prompt ?? '').matchAll(LINK)) {
+    const file = placed(mark, address)
+    const name = file && basename(file.path)
+    const kind = name && fileKind(name)
+    if (kind) files.set(file.path, { ...file, name, kind })
   }
   return [...files.values()]
 }
