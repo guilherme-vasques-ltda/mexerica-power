@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The question on the bar while Live is on: what Live does itself is asked too, and what the person
 // says aloud answers it.
+import { previewLocked } from '../../mexerica/skyberga/preview-lock.ts'
 import { keyThatEnds, leftButton } from '../../mexerica/skyberga/approve-step.ts'
 import { questionOf } from '../../mexerica/skyberga/step-activity.ts'
 import { askShowing, NOT_READ } from '../../mexerica/skyberga/message-text.ts'
@@ -39,6 +40,7 @@ export function createLiveQuestion(
   front: () => StepWindow | null,
   focus: (window: StepWindow) => AxFacts | null,
   settleMs = SETTLE_MS,
+  locked = previewLocked,
   message: (
     window: StepWindow,
     byKey: boolean,
@@ -109,6 +111,7 @@ export function createLiveQuestion(
 
           if (!step) return outcome
         }
+        if (locked()) return refused('locked')
         const at = window
         const byKey = step.under === undefined
         const held = await askShowing(

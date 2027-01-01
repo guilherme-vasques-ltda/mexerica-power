@@ -37,6 +37,8 @@ export type AgentChatBody = {
   permissionMode?: 'auto' | 'bypass'
   agentRuntime?: OpenAbProvider
   runtimeId?: string
+  /** Mexerica (MEP-1414): a new task runs on a cloud computer, made for it. Its owner's first turn only. */
+  place?: 'cloud'
   /** Model settings picked before the conversation had a session; applied when one starts. */
   initialSessionConfig?: RuntimeDefaults
   /** The folder a new task works in, on the runtime it starts on. Honoured only on the owner's first turn. */

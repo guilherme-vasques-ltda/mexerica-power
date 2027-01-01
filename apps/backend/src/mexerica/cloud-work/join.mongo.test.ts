@@ -14,6 +14,7 @@ import { revokeJoinToken } from '../box-drivers/join-token-ref'
 import { cloudMachines, mongoCloudMachineStore } from '../box-drivers/machines'
 
 import { cloudWorkDeps } from './deps'
+import { cloudDeviceId, readyCloudDevice } from './device'
 
 const email = `cloud-work-${randomUUID().slice(0, 8)}@example.com`
 const HOST = { label: 'cloud', platform: 'linux' }
@@ -24,7 +25,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a cloud computer joining', () =>
   let id = ''
 
   const issue = () => cloudWorkDeps().issueToken(userId, id)
-  const devices = () => agentDevices().countDocuments({ userId })
+  const withCredential = () =>
+    agentDevices().countDocuments({ userId, credentialHash: { $exists: true } })
 
   beforeAll(async () => {
     await connectDb()
@@ -43,6 +45,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a cloud computer joining', () =>
       ephemeral: false,
       createdAt: new Date(),
     })
+    await readyCloudDevice({ workId: id, teamId: 'team', userId }, new Date())
   })
   afterAll(async () => {
     await agentDevices().deleteMany({ userId })
@@ -56,6 +59,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a cloud computer joining', () =>
     const joined = await redeemDeviceJoinToken(token, HOST)
     const device = await agentDevices().findOne({ deviceId: joined?.deviceId })
 
+    expect(joined?.deviceId).toBe(cloudDeviceId({ workId: id, teamId: 'team', userId }))
     expect(ref).toBe(hashDeviceSecret(token))
     expect((await machines.find(id))?.deviceId).toBe(joined?.deviceId)
     expect(device?.userId).toBe(userId)
@@ -68,7 +72,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a cloud computer joining', () =>
 
     expect(await redeemDeviceJoinToken(first.token, HOST)).not.toBeNull()
     expect(await redeemDeviceJoinToken(second.token, HOST)).toBeNull()
-    expect(await devices()).toBe(1)
+    expect(await withCredential()).toBe(1)
   })
 
   test('a machine being removed gets no credential, late or with a revoked token', async () => {
@@ -80,6 +84,6 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a cloud computer joining', () =>
 
     await revokeJoinToken(revoked.ref)
     expect(await redeemDeviceJoinToken(revoked.token, HOST)).toBeNull()
-    expect(await devices()).toBe(0)
+    expect(await withCredential()).toBe(0)
   })
 })
