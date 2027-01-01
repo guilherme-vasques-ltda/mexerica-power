@@ -5,6 +5,7 @@ import { probeFrameworkAtPoint } from './content/framework-probe'
 import { readCurrentPageInTab } from './content/read-page'
 import { chromeFilesNote, takenFromPage } from './mexerica/chrome-files'
 import { compactCommand, compactConversation, renewalCard } from './mexerica/compact'
+import { answeredSince, HAND_OVER_MS, wasHandedOver } from './mexerica/handed-over'
 import { createMentionsNotice, mentionsNoticeDue } from './mexerica/mentions-notice'
 import { checkConversation, checkNewChat, REFUSED_CALL } from './mexerica/model-check'
 import { modelAllowed } from './mexerica/model-policy'
@@ -61,6 +62,7 @@ import type {
   SessionConfigOption,
   TeamSummary,
   TransferUploadPart,
+  ServerApprovalCard,
 } from './api/mexerica-client'
 import type { ModelVerdict } from './mexerica/model-check'
 import type { BridgeStatus } from './panel/bridge'
@@ -883,17 +885,7 @@ async function openExistingConversation(sessionId: string, teamId: string): Prom
   returnUnsentMessages()
   downloadGroups = downloads
   conversationLockedRuntimeId = loaded?.runtimeId ?? ''
-  if (loaded?.approvalCards?.length) {
-    loadedServerApprovals = loaded.approvalCards
-      .filter((c) => c.status === 'waiting')
-      .map((c) => ({
-        callId: c.toolCallId,
-        kind: 'server' as const,
-        title: c.title || t('serverApprovalTitle'),
-        detail: c.summary || c.toolCallId,
-        waitId: c.waitId,
-      }))
-  }
+  if (loaded) showWaitingApprovals(loaded.approvalCards)
   // Not awaited: the chat shows now, and the model picker fills when its list arrives.
   void refreshModelOptions()
   if (loaded && !loaded.runtimeId) void placeLegacyConversation(sessionId, teamId, convGen)
@@ -903,6 +895,18 @@ async function openExistingConversation(sessionId: string, teamId: string): Prom
   }
 
   return true
+}
+
+function showWaitingApprovals(cards: ServerApprovalCard[] = []): void {
+  loadedServerApprovals = cards
+    .filter((c) => c.status === 'waiting')
+    .map((c) => ({
+      callId: c.toolCallId,
+      kind: 'server' as const,
+      title: c.title || t('serverApprovalTitle'),
+      detail: c.summary || c.toolCallId,
+      waitId: c.waitId,
+    }))
 }
 
 /** Only a live read assigns a computer to a legacy Task without one; its models exist after that. */
@@ -2396,6 +2400,7 @@ async function handleSendOrStop(
       await recoverInterruptedStream(runCtx)
     }
 
+    await followHandedOver(runCtx)
     if (!isCurrentRun()) return
     await finalizeCompletedRun(runCtx)
   } catch (err) {
@@ -2533,6 +2538,34 @@ async function resumeStreamLoop(runCtx: ActiveRunContext, initialOffset: number)
   }
 }
 
+/** A server that is being replaced ends the stream; the answer goes on in another, as a new run. */
+async function followHandedOver(runCtx: ActiveRunContext): Promise<void> {
+  const current = () => activeRun?.token === runCtx.token && !runCtx.abort.signal.aborted
+  let deadline = Date.now() + HAND_OVER_MS
+
+  while (client && current() && wasHandedOver(runCtx.state) && Date.now() < deadline) {
+    runCtx.statusNotice = t('reconnectingStatus')
+    refreshChatArea()
+    await sleepAbortable(1000, runCtx.abort.signal)
+    if (!current()) return
+    const detail = await client.getConversation(runCtx.sessionId, runCtx.teamId).catch(() => null)
+
+    if (!current()) return
+    if (detail?.activeRun) {
+      messages = detail.messages
+      showWaitingApprovals(detail.approvalCards)
+      runCtx.streamId = detail.activeRun.streamId
+      runCtx.state = createStreamTurnState()
+      await resumeStreamLoop(runCtx, 0)
+      deadline = Date.now() + HAND_OVER_MS
+    } else if (detail && answeredSince(runCtx.state, detail.messages)) {
+      messages = detail.messages
+      runCtx.state = { ...createStreamTurnState(), terminal: 'complete' }
+    }
+  }
+  runCtx.statusNotice = ''
+}
+
 async function attachToActiveServerRun(
   teamId: string,
   sessionId: string,
@@ -2557,6 +2590,7 @@ async function attachToActiveServerRun(
 
   try {
     await resumeStreamLoop(runCtx, resumeFrom)
+    await followHandedOver(runCtx)
     if (activeRun?.token === runToken) await finalizeCompletedRun(runCtx)
   } finally {
     if (activeRun?.token === runToken) {
@@ -2593,7 +2627,7 @@ async function finalizeCompletedRun(runCtx: ActiveRunContext): Promise<void> {
       },
     ]
   } else if (runCtx.state.terminal === 'paused') {
-    errorBanner = runCtx.state.pauseReason || t('turnPaused')
+    errorBanner = (!wasHandedOver(runCtx.state) && runCtx.state.pauseReason) || t('turnPaused')
     updateErrorBanner()
   }
 
