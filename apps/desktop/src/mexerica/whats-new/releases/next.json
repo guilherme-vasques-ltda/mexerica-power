@@ -859,6 +859,32 @@
       }
     },
     {
+      "kind": "new",
+      "text": {
+        "en": "**Move to OpenCode 2** with one button, in Settings › AI for Agents. It says what changes first, keeps your old conversations, and OpenCode 1 stays if something fails.",
+        "pt-BR": "**Passe para o OpenCode 2** com um botão, em Ajustes › IA dos Agentes. Ele diz antes o que muda, mantém suas conversas antigas, e o OpenCode 1 continua se algo falhar.",
+        "pt-PT": "**Passe para o OpenCode 2** com um botão, em Definições › IA dos Agentes. Ele diz antes o que muda, mantém as suas conversas antigas, e o OpenCode 1 continua se algo falhar.",
+        "es": "**Pasa a OpenCode 2** con un botón, en Configuración › IA de los Agentes. Antes te dice qué cambia, conserva tus conversaciones antiguas y OpenCode 1 se queda si algo falla.",
+        "es-AR": "**Pasá a OpenCode 2** con un botón, en Configuración › IA de los Agentes. Antes te dice qué cambia, conserva tus conversaciones anteriores y OpenCode 1 se queda si algo falla.",
+        "fr": "**Passez à OpenCode 2** avec un bouton, dans Paramètres › IA des Agents. Il indique d’abord ce qui change, garde vos anciennes conversations, et OpenCode 1 reste en cas d’échec.",
+        "it": "**Passa a OpenCode 2** con un pulsante, in Impostazioni › AI per Agenti. Prima dice cosa cambia, conserva le tue vecchie conversazioni e, se qualcosa va storto, OpenCode 1 resta.",
+        "de": "**Stelle auf OpenCode 2 um**, mit einer Schaltfläche unter Einstellungen › KI für Agenten. Sie sagt vorher, was sich ändert, behält deine alten Unterhaltungen, und OpenCode 1 bleibt, falls etwas schiefgeht.",
+        "pl": "**Przejdź na OpenCode 2** jednym przyciskiem w Ustawieniach › Sztuczna inteligencja dla Agentów. Najpierw mówi, co się zmieni, zachowuje stare rozmowy, a gdy coś się nie uda, OpenCode 1 zostaje.",
+        "ru": "**Перейдите на OpenCode 2** одной кнопкой в Настройках › ИИ для Агентов. Она сначала объясняет, что изменится, сохраняет старые разговоры, а при сбое OpenCode 1 остаётся.",
+        "uk": "**Перейдіть на OpenCode 2** однією кнопкою в Налаштуваннях › ШІ для Агентів. Вона спершу пояснює, що зміниться, зберігає старі розмови, а в разі збою OpenCode 1 залишається.",
+        "id": "**Pindah ke OpenCode 2** dengan satu tombol, di Pengaturan › AI untuk Agen. Tombol itu menjelaskan dulu apa yang berubah, menyimpan percakapan lama, dan OpenCode 1 tetap ada jika gagal.",
+        "ja": "設定 › エージェントのAI のボタンひとつで **OpenCode 2 に切り替え**られます。変わる点を先に説明し、これまでの会話を引き継ぎ、失敗しても OpenCode 1 が残ります。",
+        "ko": "설정 › 에이전트의 AI의 버튼 하나로 **OpenCode 2로 바꿀 수 있습니다**. 바뀌는 점을 먼저 알려 주고, 이전 대화를 유지하며, 실패하면 OpenCode 1이 그대로 남습니다.",
+        "zh-CN": "在设置 › 智能体的 AI 中一键**切换到 OpenCode 2**。它会先说明有哪些变化，保留你以前的对话；如果失败，OpenCode 1 仍会保留。",
+        "zh-TW": "在設定 › 智慧體的 AI 中一鍵**切換到 OpenCode 2**。它會先說明有哪些變化，保留你以前的對話；如果失敗，OpenCode 1 仍會保留。",
+        "th": "**เปลี่ยนไปใช้ OpenCode 2** ได้ด้วยปุ่มเดียวใน การตั้งค่า › AI ของเอเจนต์ ปุ่มจะบอกก่อนว่าอะไรเปลี่ยน เก็บการสนทนาเดิมไว้ และ OpenCode 1 ยังอยู่หากมีอะไรผิดพลาด",
+        "hi": "सेटिंग्स › एजेंटों के लिए एआई में एक बटन से **OpenCode 2 पर जाएँ**। वह पहले बताता है कि क्या बदलेगा, पुरानी बातचीत रखता है, और कुछ गड़बड़ हो तो OpenCode 1 बना रहता है।",
+        "bn": "সেটিংস › এজেন্টের জন্য AI-এ এক বোতামে **OpenCode 2-এ যান**। এটি আগে জানায় কী বদলাবে, পুরোনো কথোপকথন রাখে, আর কিছু ব্যর্থ হলে OpenCode 1 থেকে যায়।",
+        "ur": "ترتیبات › ایجنٹوں کے لیے AI میں ایک بٹن سے **OpenCode 2 پر جائیں**۔ یہ پہلے بتاتا ہے کہ کیا بدلے گا، پرانی گفتگوئیں رکھتا ہے، اور کچھ ناکام ہو تو OpenCode 1 رہتا ہے۔",
+        "gn": "**Ehasa OpenCode 2-pe** peteĩ votõ rupive, Ñemboheko › AI Agente-kuéra-pe g̃uarã. He’i raẽ mba’épa iñambuéta, oñongatu ne ñemongeta tuja, ha OpenCode 1 opyta oĩramo ndoikóiva."
+      }
+    },
+    {
       "kind": "improved",
       "text": {
         "en": "On **OpenCode 1**, a project that has its own plugins no longer opens: a notice says how to go on with OpenCode 2 or another AI. Other projects open as before.",

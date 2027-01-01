@@ -6,6 +6,7 @@ import { t } from '../../../i18n'
 import { ConversationRefreshButton } from '../../../mexerica/chat-connect/ConversationRefreshButton'
 import { REPLY_CUT } from '../../../mexerica/cut-reply/continueReply'
 import { CutReplyLine } from '../../../mexerica/cut-reply/CutReplyLine'
+import { MoveToOpenCode2Button } from '../../../mexerica/opencode-2/MoveToOpenCode2'
 import { ChooseModelButton } from '../../../mexerica/turn-failure/ChooseModelButton'
 import { interruptionText, nextStepText } from '../../../mexerica/turn-failure/interruption'
 import { failureReason, failureText } from '../../../mexerica/turn-failure/reason'
@@ -41,6 +42,20 @@ export function TurnInterruptedPartView({ part }: { part: TurnInterruptedPart })
     return (
       <FailureRow fix={<ChooseModelButton />} copyText={copyText}>
         {part.message}
+      </FailureRow>
+    )
+
+  if (known === 'project_plugins')
+    return (
+      <FailureRow
+        fix={
+          turnSwitch?.partId === part.id && turnSwitch.onThisComputer ? (
+            <MoveToOpenCode2Button />
+          ) : undefined
+        }
+        copyText={copyText}
+      >
+        <span className="font-medium text-secondary">{t('The reply failed.')}</span> {detail}
       </FailureRow>
     )
 

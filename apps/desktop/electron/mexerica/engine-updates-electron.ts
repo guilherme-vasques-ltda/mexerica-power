@@ -16,12 +16,21 @@ import { engineHold } from './engine-hold.ts'
 import { engineMode } from './engine-update-mode.ts'
 import { homebrewOnly, probeEnv, probeProgram, probeVersion } from './engine-probe.ts'
 import { engineBusy, updateEngine } from './engine-update-run.ts'
+import { classifyEngineUpdateError } from './engine-update-error.ts'
 import { EngineUpdates } from './engine-updates.ts'
+import { openCodeInstall } from './opencode-move-files.ts'
+import { OpenCodeMove } from './opencode-move.ts'
 
 import type { LocalAgentProvider } from '../main/local-runtime/providers.ts'
 import type { EnginePersisted, InstalledEngine } from './engine-updates.ts'
+import type {
+  EngineUpdatesState,
+  OpenCodeMoveResult,
+} from '../../src/mexerica/engine-updates/contract.ts'
 
 const TICK_MS = 2 * 60_000
+/** How often a move to OpenCode 2 looks whether the reply in progress ended. */
+const IDLE_LOOK_MS = 3000
 /** After launch, so a start is not slowed by it. */
 const LAUNCH_DELAY_MS = 30_000
 
@@ -29,13 +38,79 @@ type UserEnv = (fresh?: boolean) => Promise<NodeJS.ProcessEnv>
 
 let envOf: UserEnv = (_fresh) => Promise.resolve(process.env)
 /** Looks at the agent again, as a program missing for a moment may have stopped it. */
-let recheck: ((provider: LocalAgentProvider) => Promise<unknown>) | undefined
+let recheck: ((provider: LocalAgentProvider, restart?: boolean) => Promise<unknown>) | undefined
 /** A look the person asked for reads the shell again, for a program installed since the app opened. */
 let freshLook = false
 let engineUpdates: EngineUpdates | undefined
 let timer: NodeJS.Timeout | undefined
 
 const storeFile = () => path.join(app.getPath('userData'), 'engine-updates.json')
+
+/** The OpenCode found last is one the app can replace (opencode-move-files.ts). */
+let movable = false
+
+function offersOpenCode2(): boolean {
+  const engine = updates()
+    .state()
+    .engines.find(({ provider }) => provider === 'opencode')
+
+  return Boolean(movable && engine?.version?.startsWith('1.'))
+}
+
+/** A reply runs here, or a message is on its way to one. */
+const working = async () => (await engineBusy(taskActivity)) || engineHold.busy()
+
+function state(): EngineUpdatesState {
+  const step = openCodeMove.state() ?? (offersOpenCode2() ? 'offered' : undefined)
+
+  return { ...updates().state(), ...(step ? { openCodeMove: step } : {}) }
+}
+
+function tell(): void {
+  const now = state()
+
+  for (const win of BrowserWindow.getAllWindows())
+    win.webContents.send('mexerica:engineUpdates:state', now)
+}
+
+const openCodeMove = new OpenCodeMove({
+  note: () => path.join(app.getPath('userData'), 'opencode-2.json'),
+  env: () => envOf(true),
+  locate: async () => probeProgram('opencode', await envOf()),
+  version: async () => probeVersion('opencode', await envOf()),
+  idle: async () => {
+    while (updates().state().checking || (await working()))
+      await new Promise((resolve) => setTimeout(resolve, IDLE_LOOK_MS))
+  },
+  hold: async (work) => {
+    let free = false
+
+    await engineHold.update('opencode', async () => {
+      free = !(await working())
+      if (free) await work()
+    })
+
+    return free
+  },
+  restart: async () => recheck?.('opencode', true),
+  changed: () => tell(),
+})
+
+async function moveOpenCode(): Promise<OpenCodeMoveResult> {
+  try {
+    await openCodeMove.start()
+
+    return { ok: true }
+  } catch (error) {
+    console.warn(`Could not move to OpenCode 2: ${error instanceof Error ? error.message : ''}`)
+
+    return { ok: false, errorKind: classifyEngineUpdateError(error) }
+  } finally {
+    await updates()
+      .scan()
+      .catch(() => {})
+  }
+}
 
 function updates(): EngineUpdates {
   engineUpdates ??= new EngineUpdates({
@@ -47,6 +122,8 @@ function updates(): EngineUpdates {
       const found = await Promise.all(
         LOCAL_AGENT_PROVIDERS.filter((provider) => provider !== 'custom').map(async (provider) => {
           const file = await probeProgram(provider, env)
+
+          if (provider === 'opencode') movable = Boolean(file && openCodeInstall(file, env))
 
           return file
             ? ({
@@ -82,7 +159,7 @@ function updates(): EngineUpdates {
           await recheck?.(provider).catch(() => {})
         }
       }),
-    busy: async () => (await engineBusy(taskActivity)) || engineHold.busy(),
+    busy: async () => openCodeMove.state() !== undefined || (await working()),
     load: () => {
       try {
         return JSON.parse(readFileSync(storeFile(), 'utf8')) as unknown
@@ -97,12 +174,7 @@ function updates(): EngineUpdates {
         // The next round writes it again.
       }
     },
-    changed: () => {
-      const state = updates().state()
-
-      for (const win of BrowserWindow.getAllWindows())
-        win.webContents.send('mexerica:engineUpdates:state', state)
-    },
+    changed: tell,
     fail: (provider, error) =>
       console.warn(
         `Could not update ${provider}: ${error instanceof Error ? error.message : String(error)}`,
@@ -122,6 +194,12 @@ export function startEngineUpdates(env: UserEnv, look?: typeof recheck): boolean
   // Looking for the engines is only a read, so it works in every build.
   envOf = env
   recheck = look
+  // Before anything starts OpenCode: a move the app closed on is undone or finished.
+  void engineHold
+    .update('opencode', async () => {
+      if (await openCodeMove.recover()) await recheck?.('opencode')
+    })
+    .catch((error: unknown) => console.warn(String(error)))
   // Updating them is only the installed app's: a development window leaves the developer's engines alone.
   if (timer || isDev || !app.isPackaged) return false
   updates().start()
@@ -141,19 +219,24 @@ const known = (value: unknown): LocalAgentProvider | undefined =>
   LOCAL_AGENT_PROVIDERS.find((provider) => provider === value)
 
 export const engineUpdatesChannels = {
-  'mexerica:engineUpdates': () => updates().state(),
-  'mexerica:engineUpdatesEnable': (_e: unknown, enabled: unknown) =>
-    updates().setEnabled(enabled === true),
-  'mexerica:engineUpdatesScan': () => {
-    freshLook = true
+  'mexerica:engineUpdates': () => state(),
+  'mexerica:openCodeMove': () => moveOpenCode(),
+  'mexerica:engineUpdatesEnable': (_e: unknown, enabled: unknown) => {
+    updates().setEnabled(enabled === true)
 
-    return updates().scan()
+    return state()
+  },
+  'mexerica:engineUpdatesScan': async () => {
+    freshLook = true
+    await updates().scan()
+
+    return state()
   },
   'mexerica:engineUpdatesRetry': (_e: unknown, provider?: unknown) => {
-    if (provider !== undefined && !known(provider)) return updates().state()
+    if (provider !== undefined && !known(provider)) return state()
     updates().retry(known(provider))
     void tick()
 
-    return updates().state()
+    return state()
   },
 }
