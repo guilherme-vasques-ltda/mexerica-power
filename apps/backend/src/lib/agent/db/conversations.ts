@@ -9,6 +9,7 @@ import { AppError } from '@/lib/errors'
 import { admitToProject } from '@/lib/identity/token-team-scope'
 import { queueWebhookEvents } from '@/lib/webhooks/store'
 import { wasDeletedWithBot } from '@/mexerica/bot-deletion/store'
+import { bornIn } from '@/mexerica/projects/vault/above'
 
 import { fallbackTitle } from '../title-fallback'
 
@@ -105,7 +106,7 @@ export async function upsertConversationShell(
           mexericaProjectId: data.projectWork.projectId,
           projectBotId: data.projectWork.botId,
         }
-      : {}),
+      : await bornIn(data)),
     ...(data.source === 'webhook' ? { webhookDispatched: true as const } : {}),
     metadata: {
       locale: data.locale,

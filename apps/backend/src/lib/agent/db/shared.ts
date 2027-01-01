@@ -298,6 +298,8 @@ export type AgentConversation = ConversationTaskState & {
   projectFolder?: { runtimeId: string; turnKey: string; at: Date }
   /** Mexerica (MEP-1974): the project's Bot that opened this work, at any depth. Set on insert. */
   projectBotId?: string
+  /** Mexerica (MEP-2945): the project the conversation above it was in when it was opened. Set on insert. */
+  bornInProject?: string
   /** Mexerica (MEP-1974): the deleted project this Bot was the own one of. Set when it is let go. */
   projectBotFrom?: string
   /** Mexerica (MEP-1353): files carried from the previous computer, relative to the workspace. */

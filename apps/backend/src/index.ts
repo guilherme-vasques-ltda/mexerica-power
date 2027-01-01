@@ -64,6 +64,7 @@ import { localEncoder, closeLocalEncoder } from '@/mexerica/memory-hybrid/encode
 import { reportEncoderFailures } from '@/mexerica/memory-hybrid/health'
 import { UPSTREAM_WHATSAPP_ENABLED } from '@/mexerica/upstream-whatsapp'
 import { setupIndexes } from '@/models'
+import { beginVaultChoices } from '@/mexerica/projects/vault/store'
 import { drainInFlightAgentRuns, startAgentRunStallSweeper } from '@/routes/agent'
 
 // A killed terminal/launcher cannot run its normal process-group teardown.
@@ -96,6 +97,10 @@ logEvent('info', 'backend.mongodb.indexes_ready')
 await recoverDashboardPanelExecutions()
 
 await runLegacyBindingMigrations()
+// Before serving: until it ends, no Vault item passes in a project (MEP-2945).
+await beginVaultChoices().catch((error: unknown) => {
+  logError('mexerica.projects.vault_choices_failed', error)
+})
 // Plans gave way to approval decisions (#2316). Idempotent.
 const cancelledPlans = await cancelOpenAgentPlans()
 

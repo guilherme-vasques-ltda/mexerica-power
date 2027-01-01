@@ -24,6 +24,7 @@ import { projectCapabilities } from './capabilities'
 import { projectDataDeps } from './cleanup'
 import { createDriveFolderRoutes } from './drive-folder-routes'
 import { createFolderRoutes } from './folders-routes'
+import { createVaultRoutes } from './vault/routes'
 import { createWikiRoutes } from './wiki/routes'
 import { moveBot } from './conversation'
 import { projectCrudRoutes } from './crud-routes'
@@ -101,6 +102,7 @@ export function createProjectRoutes(
     workflows?: () => boolean
     drive?: () => boolean
     wiki?: () => boolean
+    vault?: () => boolean
     owns?: OwnsThread
     linear?: LinearDeps
     issues?: () => boolean
@@ -119,6 +121,7 @@ export function createProjectRoutes(
   const commentsOn = deps.deliverableComments ?? (() => config.mexericaDeliverableComments)
   const driveOn = deps.drive ?? (() => config.mexericaBotStorage.shared)
   const wikiOn = deps.wiki ?? (() => config.projectWiki)
+  const vaultOn = deps.vault ?? (() => config.projectVault)
   const workflowsOn = deps.workflows ?? (() => config.mexericaWorkflows)
   const app = new Hono<Env>()
 
@@ -167,6 +170,7 @@ export function createProjectRoutes(
         (deps.issues ?? linearEnabled)(),
         wikiOn(),
       ),
+      ...(vaultOn() ? { projectVault: 1 } : {}),
       ...(deliverablesOn() && deliverableShortcutsOn(actor(c).teamId)
         ? { deliverableShortcuts: 1 }
         : {}),
@@ -288,6 +292,7 @@ export function createProjectRoutes(
   )
   app.route('/', createAreaRoutes(live, areaOn, deps.owns ?? liveOwns))
   app.route('/', createFolderRoutes(live, managementOn))
+  app.route('/', createVaultRoutes(live, vaultOn))
   app.route('/', createDriveFolderRoutes(actor, driveOn))
   app.route('/', createIssueRoutes(live, deps.linear))
   app.route('/', createWorkflowRoutes(live, workflowsOn))

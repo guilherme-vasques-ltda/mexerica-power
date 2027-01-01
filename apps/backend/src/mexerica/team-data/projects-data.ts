@@ -3,6 +3,8 @@ import { db } from '@/lib/db'
 
 import { PROJECT_LIMITS_COLLECTION, projectLimits } from '../projects/held-limit'
 
+import { vaultChoices } from '../projects/vault/store'
+
 import { eraseOwnProjectRows } from './project-deliverables-data'
 import { sameTeam } from './sign-in-erasure'
 
@@ -110,4 +112,15 @@ export const PROJECT_FOLDERS_TEAM_DATA: TeamDataEntry = {
   why: 'A state of computers in this team; the paths stay on each computer',
   eraseTeam: (teamId) => folders().deleteMany({ teamId: sameTeam(teamId) }),
   eraseAccount: (userId) => folders().deleteMany({ userId }),
+}
+
+/** Which of their Vault items each person lets a project use (MEP-2945): ids only. */
+export const PROJECT_VAULT_TEAM_DATA: TeamDataEntry = {
+  collection: 'mexerica_project_vault_choices',
+  holds:
+    'Per person and project: the ids of the Vault items its work may use; never a name, a value or a key',
+  exported: false,
+  why: 'A Vault belongs to its person and is never exported, and projects do not migrate yet',
+  eraseTeam: (teamId) => vaultChoices().deleteMany({ teamId }),
+  eraseAccount: (userId) => vaultChoices().deleteMany({ userId }),
 }
