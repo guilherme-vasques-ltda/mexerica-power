@@ -28,6 +28,7 @@ test('a prerequisite asking for attention remains visible', () => {
     { index: 0, botId: 'a', title: 'Prices', status: 'attention' },
     { index: 1, botId: 'b', title: 'Page', status: 'pending', blockedBy: [0] },
   ]
+
   expect(renderToStaticMarkup(<StepWait step={steps[1]!} steps={steps} />)).toContain(
     'Waiting for step Prices',
   )

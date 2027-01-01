@@ -26,6 +26,7 @@ export async function prepareWorkspace(
     copy.sessionId === reservation.sessionId &&
     copy.runtimeId === reservation.runtimeId &&
     Boolean(copy.workspacePath?.trim())
+
   if (repos && selection.mode === 'worktree') {
     const set = await workspaceRequest('project-workspaces:create-set', teamId, {
       ...reservation,

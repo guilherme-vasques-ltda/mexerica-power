@@ -169,8 +169,11 @@ export async function confirmMove(key: string, stillHere: () => boolean = () => 
 
   // Re-read every part of the preview, not only service access: files and computer grants can
   // change while the person is looking at the confirmation.
-  writeMove(key, { ...state, confirming: true, error: undefined })
+  const pending = { ...state, confirming: true, error: undefined }
+
+  writeMove(key, pending)
   let latest: MoveDestinationCheck | null
+
   try {
     latest = await answeredInTime(
       api.agentCheckConversationMove(request.sessionId, request.teamId, request.to.runtimeId),
@@ -178,8 +181,9 @@ export async function confirmMove(key: string, stillHere: () => boolean = () => 
   } catch (cause) {
     const held = inState(key, 'asking')
 
-    if (!held || !stillHere()) {
-      if (held) writeMove(key, { ...held, confirming: false })
+    if (held !== pending) return
+    if (!stillHere()) {
+      writeMove(key, { ...held, confirming: false })
 
       return
     }
@@ -198,7 +202,7 @@ export async function confirmMove(key: string, stillHere: () => boolean = () => 
   const held = inState(key, 'asking')
 
   // Cancelled, or the person went elsewhere meanwhile: nothing moves behind them.
-  if (!held) return
+  if (held !== pending) return
   if (!stillHere()) {
     writeMove(key, { ...held, confirming: false })
 
@@ -217,16 +221,29 @@ export async function confirmMove(key: string, stillHere: () => boolean = () => 
     return
   }
   const refreshed = movePlan(request, latest)
-  const oldPreview = JSON.stringify({ plan, lines: held.lines, docs: held.docs, services: held.services })
+  const oldPreview = JSON.stringify({
+    plan,
+    lines: held.lines,
+    docs: held.docs,
+    services: held.services?.revision,
+    withoutFiles: held.withoutFiles,
+  })
   const newPreview = JSON.stringify({
     plan: refreshed.plan,
     lines: refreshed.lines,
     docs: refreshed.docs,
-    services: refreshed.services,
+    services: refreshed.services?.revision,
+    withoutFiles: refreshed.withoutFiles,
   })
 
   if (oldPreview !== newPreview) {
-    writeMove(key, { ...held, ...refreshed, confirming: false, changed: true })
+    writeMove(key, {
+      ...held,
+      ...refreshed,
+      services: refreshed.services,
+      confirming: false,
+      changed: true,
+    })
 
     return
   }

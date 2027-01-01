@@ -43,7 +43,8 @@ for (const [key, value] of Object.entries(globals))
 
 const { createRoot } = await import('react-dom/client')
 const { ConversationMoveNotice } = await import('./ConversationMoveNotice')
-const { retryWaiting, stopAndMove, moveNoticeSeen, startMove, confirmMove } = await import('./moveFlow')
+const { retryWaiting, stopAndMove, moveNoticeSeen, startMove, confirmMove } =
+  await import('./moveFlow')
 const { forgetMoves, moveKey } = await import('./moveStore')
 
 const apiError = (code: string, message = 'raw server text') =>
@@ -269,4 +270,17 @@ test('two conversations move on their own', async () => {
   await second.start(request('two', { to: { runtimeId: 'third', name: 'Cloud' } }))
   assert.match(first.text(), /Moves to Studio when the Agent finishes/u)
   assert.match(second.text(), /now runs on Cloud/u)
+})
+
+test('a refreshed preview forgets a service list the destination no longer provides', async () => {
+  const unsent = { state: 'changed', files: 1, commits: 0, noRemote: false }
+  checks = { ...current, unsent, services: { revision: 'one', items: [] } }
+  const view = await show()
+
+  await view.start(request())
+  checks = { ...current, unsent }
+  await act(() => confirmMove(moveKey('team', 'one')))
+  assert.equal(sent.length, 0)
+  await view.press('Move anyway')
+  assert.equal(sent.length, 1)
 })

@@ -135,6 +135,7 @@ test('a cancelled request does not reserve a single copy', async () => {
     { mode: 'worktree', branchSlug: 'fix' },
     { current: [false] },
   )
+
   assert.equal(result, null)
   assert.deepEqual(calls, [])
 })
