@@ -91,7 +91,14 @@ await prove(async () => {
   const more = { credentialAccess: { mcpServerIds: [String((added.body as Json).mcpServer.id)] } }
   const refused = await agent.turn('Find the order', call, { decision: 'reject', more })
 
-  console.log('connector tools', JSON.stringify(refused.last.tools.map((t: Json) => t.function.name).filter((n: string) => !n.includes('nuphos'))))
+  console.log(
+    'connector tools',
+    JSON.stringify(
+      refused.last.tools
+        .map((t: Json) => t.function.name)
+        .filter((n: string) => !n.includes('nuphos')),
+    ),
+  )
 
   must(refused.cards.length === 1, `one card for the connector, got ${refused.cards.length}`)
   must(orders.calls.length === 0, 'the refused call not to reach the connector')
@@ -126,7 +133,9 @@ await prove(async () => {
     JSON.stringify(found.last.messages.at(-1)).includes('PI-TANGERINE'),
     `the saved memory, got ${JSON.stringify(found.last.messages.at(-1))}`,
   )
-  pass(`a memory saved by one Agent is found by another (cards: ${saved.cards.length}, ${found.cards.length})`)
+  pass(
+    `a memory saved by one Agent is found by another (cards: ${saved.cards.length}, ${found.cards.length})`,
+  )
 
   const read = await other.turn('Read the other chat', [
     { tool: tool('read_conversation'), args: { label: 'Read', session_id: agent.sessionId } },
@@ -212,5 +221,4 @@ await prove(async () => {
 
   must(heard.includes('PI-GREEN'), `the chosen option to reach the model, got ${heard}`)
   pass('a question with options answered after 75 s reaches the model')
-
 })

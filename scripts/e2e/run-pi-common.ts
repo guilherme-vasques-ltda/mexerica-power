@@ -197,7 +197,21 @@ export async function agentOn(
 
   if (asks && made) await fullAccess(false)
 
-  return { sessionId, as, team, read, messages, texts, waiting, send, answered, idle, decide, fullAccess, turn }
+  return {
+    sessionId,
+    as,
+    team,
+    read,
+    messages,
+    texts,
+    waiting,
+    send,
+    answered,
+    idle,
+    decide,
+    fullAccess,
+    turn,
+  }
 }
 
 export type Agent = Awaited<ReturnType<typeof agentOn>>
@@ -240,7 +254,9 @@ export async function attach(
 /** The requests of the turn that carried `marker` in its last message from the person. */
 export const turnRequests = (marker: string) =>
   requests().filter((r) =>
-    JSON.stringify((r.messages as Json[]).findLast((m) => m.role === 'user') ?? '').includes(marker),
+    JSON.stringify((r.messages as Json[]).findLast((m) => m.role === 'user') ?? '').includes(
+      marker,
+    ),
   )
 
 /** Runs the proof, stops everything and exits with its result. */

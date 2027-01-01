@@ -1,13 +1,10 @@
 // Mexerica: `node --experimental-strip-types scripts/e2e/run-pi-keys.ts`. Connections made with a key
 // through the app's own sign-in: the three formats, two accounts of one service, each Agent on its
 // own key, the same work with approval on each, and an image on a model that takes one.
-import { existsSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
-
 import { must } from './binding-access-scenarios.ts'
 import { mongo } from './database.ts'
 import { until } from './processes.ts'
-import { agentOn, attach, pass, piOn, prove, startPi } from './run-pi-common.ts'
+import { agentOn, attach, pass, prove, startPi } from './run-pi-common.ts'
 import { startProvider } from './run-pi-provider.ts'
 
 import type { Agent, Json } from './run-pi-common.ts'
@@ -37,7 +34,7 @@ await prove(async () => {
     label: 'Pi with keys',
   })
 
-  console.log('added', added.status, added.text.slice(0, 300))
+  must(added.status === 201, `Pi to be added, got ${added.text}`)
   const runtimeId = String((added.body as Json).runtimeId)
   const login = `/teams/${stack.teamId}/agent-runtimes/${runtimeId}/login`
 
@@ -85,16 +82,11 @@ await prove(async () => {
     await until(
       `the ${format} connection’s model to be listed`,
       async () => (await listed()).length === ids.length + 1,
-    ).catch(async (error: unknown) => {
-      console.log('LISTED', await listed())
-      throw error
-    })
+    )
     ids.push((await listed()).find((id) => !ids.includes(id))!)
   }
-  console.log('models', ids.join(' '))
   pass('four connections by key, two of one service, are listed side by side')
 
-  const userId = String((await piOn(stack, computer.deviceId))?.local.ownerUserId)
   const agents: Agent[] = []
 
   for (const [index, { format, key }] of CONNECTIONS.entries()) {
@@ -126,18 +118,11 @@ await prove(async () => {
       turn.length === 5 && turn.every((a) => a.key === key && a.format === format),
       `5 requests with this connection’s key, got ${JSON.stringify(turn.map((a) => [a.format, a.key]))}`,
     )
-    const written = await as(
-      'GET',
-      `/agent/conversations/${agent.sessionId}?${agent.team}`,
-    )
+    const written = await as('GET', `/agent/conversations/${agent.sessionId}?${agent.team}`)
 
     must(!written.text.includes(key), 'the key never to reach the conversation')
     pass(`${format} (${ids[index]!}): read, edit and run with approval, only with its own key`)
   }
-  const folder = join(computer.home, '.nuphos-agent')
-
-  console.log('folder', folder, userId, existsSync(folder))
-
   // Use per answer, from the runtime's own record of the turn.
   const rows = mongo(
     stack,
@@ -145,15 +130,29 @@ await prove(async () => {
     agents[2]!.sessionId,
   ) as Json[]
 
-  console.log('usage rows', JSON.stringify(rows.map((r) => [r.provider, r.modelId, r.tokens])))
+  must(rows.length === 1, `one record of the turn, got ${JSON.stringify(rows)}`)
+  const { provider: runtime, modelId, tokens } = rows[0]!
+
+  must(
+    runtime === 'pi' &&
+      modelId === ids[2] &&
+      tokens.inputTokens === 800 &&
+      tokens.cachedInputTokens === 150 &&
+      tokens.outputTokens === 80,
+    `the turn’s model and the sum of its five answers, got ${JSON.stringify(rows[0])}`,
+  )
+  pass('the use of a turn is kept with its model and the tokens of every answer')
 
   const image = await attach(stack, 'photo.png', Buffer.from(PNG, 'base64'), 'image/png')
   const before = provider.asked.length
+  const seen = await agents[0]!.turn(
+    'See the image',
+    [{ tool: 'read', args: { path: '{{file://(/[^\\s"<>)]*photo\\.png)}}' } }],
+    { parts: [image] },
+  )
+  const saw = JSON.stringify(provider.asked.slice(before).at(-1)?.body.messages)
 
-  await agents[0]!.turn('See the image', [], { parts: [image] })
-  const saw = JSON.stringify(provider.asked.slice(before).at(-1)?.body.messages.at(-1))
-
-  must(saw.includes(PNG), `the image itself in the request, got ${saw.slice(-700)}`)
-  pass('an attached image reaches a model that takes images, on a connection by key')
-  void readFileSync
+  must(seen.cards.length === 0, 'no card to open the person’s own file')
+  must(saw.includes(PNG), `the image itself in the request, got ${saw.slice(-900)}`)
+  pass('an attached image is opened by a model that takes images, on a connection by key')
 })

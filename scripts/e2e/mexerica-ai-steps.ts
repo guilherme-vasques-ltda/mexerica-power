@@ -34,7 +34,10 @@ export function nextStep(
   isResult: (message: { role: string; content?: unknown }) => boolean = ({ role }) =>
     role === 'tool',
 ): Step {
-  const asked = messages.findLastIndex((m) => m.role === 'user' && !isResult(m))
+  // Pi hands an image a tool read over as a message of the person's.
+  const fromTool = (m: { content?: unknown }) =>
+    /^Attached image\(s\) from tool/u.test(textOf(m.content))
+  const asked = messages.findLastIndex((m) => m.role === 'user' && !isResult(m) && !fromTool(m))
   const list = /E2E_STEPS(\[.*\])E2E_END/su.exec(textOf(messages[asked]?.content))?.[1]
 
   if (!list) return { text: 'ok' }

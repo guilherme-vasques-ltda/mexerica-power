@@ -1,6 +1,7 @@
 // Mexerica: `node --experimental-strip-types scripts/e2e/run-pi-context.ts`. What the model is sent on
 // Pi: instructions, AGENTS.md, memory, history, skills and a file, on the first message, after an
 // automatic summary and after the computer starts again, each exactly once.
+import { randomUUID } from 'node:crypto'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -111,7 +112,6 @@ await prove(async () => {
   sent('on the first message', first.last.messages, {
     ...once,
     'FIRST-MESSAGE': 1,
-    'OWN-MEMORY-ONE': 1,
   })
   const second = await agent.turn('SECOND-MESSAGE', [])
 
@@ -119,9 +119,19 @@ await prove(async () => {
     ...once,
     'FIRST-MESSAGE': 1,
     'SECOND-MESSAGE': 1,
-    'OWN-MEMORY-ONE': 1,
   })
-  pass('the rules of the Agent, the team and the folder, a marked memory and the history are sent once')
+  pass('the rules of the Agent, the team and the folder, and the history, are sent once')
+
+  // By design a marked memory goes along in the person's private Tasks, never in an Agent's chat.
+  const task = await agentOn(stack, runtime.id, { id: randomUUID() })
+  const more = { runtimeId: runtime.id, agentRuntime: 'pi' }
+  const asked = await task.turn('What is the quarterly report color?', [], { more })
+
+  sent('in a Task', asked.last.messages, { 'TEAM-RULE-ONE': 1, 'OWN-MEMORY-ONE': 1 })
+  const followed = await task.turn('And the quarterly report color again?', [])
+
+  sent('later in the Task', followed.last.messages, { 'TEAM-RULE-ONE': 1, 'OWN-MEMORY-ONE': 1 })
+  pass('a memory the person marked goes along once in a private Task')
 
   for (const name of ['e2e-team-skill', 'e2e-own-skill']) {
     const path = `{{<name>${name}</name>[\\s\\S]*?<location>(.*?)</location>}}`

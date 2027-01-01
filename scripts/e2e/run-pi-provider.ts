@@ -121,8 +121,8 @@ const stepIn: Record<string, (body: Json) => Step> = {
     nextStep([{ role: 'system', content: system }, ...messages], ({ role, content }) =>
       Boolean(
         role === 'user' &&
-          Array.isArray(content) &&
-          content.some((part: Json) => part.type === 'tool_result'),
+        Array.isArray(content) &&
+        content.some((part: Json) => part.type === 'tool_result'),
       ),
     ),
   gemini: ({ contents }) =>
