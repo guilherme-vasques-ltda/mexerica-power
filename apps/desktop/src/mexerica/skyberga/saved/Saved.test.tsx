@@ -33,6 +33,7 @@ const { SAVED_IPC } = await import('../../../../shared/mexerica/skyberga-saved/t
 const { skybergaFixtures } = await import('../../../../../../packages/skyberga/src/fixtures.ts')
 const { NO_ACTIVITY } = await import('../bar-view.ts')
 const { savedBarView } = await import('../bar-saved.ts')
+const { SkybergaBar } = await import('../SkybergaBar')
 const { SavedCard } = await import('./SavedCard')
 const { SavedList } = await import('./SavedList')
 const { SavedNames } = await import('./SavedNames')
@@ -143,6 +144,44 @@ test('the bar says which request is being done, where it is and how it ended', (
 
   assert.deepEqual([stopped.detail, stopped.tone], ['I stopped at step 2 of 3.', 'danger'])
   assert.deepEqual(stopped.wheel, ['done', 'failed', 'queued'])
+})
+
+test('while the person types a password, Continue is there and only a click chooses it', async () => {
+  for (const snapshot of [skybergaFixtures.idle, skybergaFixtures.secure_input]) {
+    const view = bar({ yours: 'type' }, snapshot)
+    const went: string[] = []
+    const el = await mount(
+      createElement(SkybergaBar, {
+        view,
+        small: false,
+        open: false,
+        frame: { notch: null, home: true },
+        resuming: false,
+        onPause: () => went.push('pause'),
+        onResume: () => went.push('resume'),
+        onEnd() {},
+        onOpen() {},
+        onMove() {},
+      }),
+    )
+    const click = (detail: number) =>
+      act(async () => {
+        for (const type of ['mousedown', 'click'])
+          button('Continue').dispatchEvent(
+            new dom.MouseEvent(type, { bubbles: true, detail }) as unknown as Event,
+          )
+      })
+
+    assert.ok(el.textContent?.includes('2 of 3: Type the password on the page'))
+    assert.ok(el.textContent?.includes('The password stays with you and is never saved.'))
+    await new Promise((done) => setTimeout(done, 600))
+    await click(0)
+    assert.deepEqual(went, [])
+    await click(1)
+    assert.deepEqual(went, ['resume'])
+    dom.document.body.innerHTML = ''
+  }
+  assert.match(bar({ yours: 'leave' }).detail ?? '', /Leave the password field/u)
 })
 
 test('the open bar has each name, and offers to save only what main says can be saved', async () => {
