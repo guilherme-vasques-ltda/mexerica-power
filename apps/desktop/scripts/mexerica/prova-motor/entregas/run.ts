@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { startStack } from '../stack.ts'
 import { signIn } from '../desktop-sign-in.ts'
 import { stopAll, until } from '../processes.ts'
-import { newTask, pickAgent, send } from '../ui.ts'
+import { newTask, pickAgent } from '../ui.ts'
 
 import { startApp } from './app.ts'
 
@@ -64,6 +64,12 @@ const clearNotices = async () => {
 }
 
 const openJob = (title: RegExp) => page.getByText(title).first().click()
+// By focus, not a click: on a small screen a notice sits over the composer.
+const send = async (target: Page, text: string) => {
+  await target.getByRole('textbox', { name: 'Message' }).focus()
+  await target.keyboard.type(text)
+  await target.keyboard.press('Enter')
+}
 const backToRoot = async () => {
   await page.getByRole('button', { name: 'Back', exact: true }).click()
   await page.getByText('ACK E2E_DELIVERY:root', { exact: true }).waitFor({ state: 'attached' })
