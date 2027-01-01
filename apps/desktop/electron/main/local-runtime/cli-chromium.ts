@@ -19,7 +19,7 @@ export const NO_SCREEN = brandText(
 )
 
 /** The browser's ends of its debugging pipe, and its lifetime. */
-export type Browser = { read: Readable; write: Writable; exited: Promise<void> }
+export type Browser = { read: Readable; write: Writable; exited: Promise<void>; stop?: () => void }
 type Message = {
   id?: number
   method?: string
@@ -92,6 +92,18 @@ export class Cdp {
   }
 }
 
+/** Fails `work` once `ms` pass, as a page that never answers would otherwise hang the call. */
+export function within<T>(work: Promise<T>, ms = 30_000): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(
+      () => reject(new Error(`The call did not finish within ${String(ms / 1000)}s.`)),
+      ms,
+    )
+
+    work.finally(() => clearTimeout(timer)).then(resolve, reject)
+  })
+}
+
 /** The first Chromium on PATH (or Chrome on a Mac), which `nuphos agent` drives headless. */
 export function findBrowser(env = process.env): string | undefined {
   const dirs = (env.PATH ?? '').split(delimiter).filter(Boolean)
@@ -103,7 +115,14 @@ export function findBrowser(env = process.env): string | undefined {
 }
 
 /** A headless Chromium on its own profile; it quits when the host does, as its pipe closes. */
-export function launchChromium(executable: string, profile: string, more: string[] = []): Browser {
+export function launchChromium(
+  executable: string,
+  profile: string,
+  more: string[] = [],
+  options: { sandboxRequired?: boolean } = {},
+): Browser {
+  if (options.sandboxRequired && process.getuid?.() === 0)
+    throw new Error('Chromium requires an unprivileged user.')
   const args = [
     '--headless=new',
     '--remote-debugging-pipe',
@@ -112,6 +131,7 @@ export function launchChromium(executable: string, profile: string, more: string
     '--no-default-browser-check',
     '--hide-scrollbars',
     '--mute-audio',
+    ...(options.sandboxRequired ? ['--disable-setuid-sandbox'] : []),
     // A tab behind another window keeps painting at full speed, as a recorded one must.
     '--disable-background-timer-throttling',
     '--disable-renderer-backgrounding',
@@ -121,7 +141,12 @@ export function launchChromium(executable: string, profile: string, more: string
 
   // Chromium will not start as root with its sandbox, as `nuphos agent` may run on a server.
   if (process.getuid?.() === 0) args.push('--no-sandbox')
-  const child = spawn(executable, args, { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] })
+  const child = spawn(executable, args, {
+    stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'],
+    ...(options.sandboxRequired
+      ? { env: { HOME: profile, PATH: '/usr/bin:/bin', LANG: 'C.UTF-8' } }
+      : {}),
+  })
   const write = child.stdio[3] as Writable
   const read = child.stdio[4] as Readable
 
@@ -133,6 +158,10 @@ export function launchChromium(executable: string, profile: string, more: string
   return {
     write,
     read,
+    stop: () => {
+      write.destroy()
+      child.kill()
+    },
     exited: new Promise((resolve) => {
       child.once('exit', () => resolve())
       child.once('error', () => resolve())

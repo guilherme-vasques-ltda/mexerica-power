@@ -10,6 +10,7 @@ import { tunnelBus } from '@/lib/agent/devices/local-runtime/bus'
 import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence'
 import { DeviceRuntimeSocket } from '@/lib/agent/devices/local-runtime/socket'
 import { AppError } from '@/lib/errors'
+import { rejectManagedControl } from '@/mexerica/managed-browser/policy'
 import { createTransfer, finalizeTransfer, resolveDownloads } from '@/lib/file-transfer/service'
 import {
   CONVERSATION_SESSION_ID,
@@ -92,6 +93,7 @@ async function runtimeFileOperation(
   // Reading a transcript does not grant access to its runtime filesystem.
   if (!conversation || conversation.teamId !== teamId || conversation.userId !== userId)
     throw new AppError(404, 'not_found', 'Conversation not found')
+  await rejectManagedControl(runtimeId)
   const instance = await requireRuntimeInstance(teamId, runtimeId, userId)
 
   if (instance.status !== 'active') throw unavailable()

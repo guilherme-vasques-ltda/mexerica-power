@@ -31,6 +31,7 @@ import { AppError } from '@/lib/errors'
 import { requestOrigin } from '@/lib/request-origin'
 import { getTeamMembers } from '@/lib/identity'
 import { logError } from '@/lib/observability'
+import { permitsManagedBrowserStream } from '@/mexerica/managed-browser/policy'
 import { wakeComputerWaits } from '@/mexerica/computer-wait/delivery'
 import { outsideRequestReads } from '@/mexerica/request-reads/reads'
 import { SESSION_TUNNEL_CLOSE_REVOKED, guardSessionTunnel } from '@/mexerica/session-tunnels'
@@ -251,11 +252,13 @@ export function createDeviceRuntimeRoutes(
     authorization: string | undefined,
     userId: string,
     deviceId: string,
-  ): Promise<void> {
+  ): Promise<AgentDevice> {
     const device = await deps.getAgentDevice(userId, deviceId)
 
     if (!device || (device.box && !authorization?.startsWith(`Bearer ${DEVICE_CREDENTIAL_PREFIX}`)))
       throw new AppError(404, 'device_not_found', 'Device is not registered')
+
+    return device
   }
 
   // Connecting only makes the computer reachable; only its owner can open streams on it.
@@ -263,7 +266,8 @@ export function createDeviceRuntimeRoutes(
     const userId = c.get('userId')
     const { deviceId } = c.req.valid('param')
 
-    await requireOwnDevice(c.req.header('Authorization'), userId, deviceId)
+    const device = await requireOwnDevice(c.req.header('Authorization'), userId, deviceId)
+
     if (c.req.header('upgrade')?.toLowerCase() !== 'websocket')
       throw new AppError(426, 'upgrade_required', 'Connect with a WebSocket')
     // An app that was taken over asks back with ?reclaim=1; it gets the computer
@@ -285,6 +289,7 @@ export function createDeviceRuntimeRoutes(
         deviceId,
         {
           ...deps.holder,
+          permitsPurpose: (teamId, purpose) => permitsManagedBrowserStream(device, teamId, purpose),
           // Seen from where this connection came from.
           ...(recordAgents
             ? { recordAgents: (owner, id, status) => recordAgents(owner, id, status, from) }

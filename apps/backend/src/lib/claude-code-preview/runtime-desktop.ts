@@ -24,6 +24,7 @@ import { openLocalDesktop } from '@/lib/agent/devices/local-runtime/instances'
 import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence'
 import { getAgentDevice } from '@/lib/agent/devices/store'
 import { AppError } from '@/lib/errors'
+import { agentOnlyComputer } from '@/mexerica/managed-browser/policy'
 
 import { cardComputer, desktopInvitation } from './desktop-invitation'
 import { requireRuntimeInstance } from './runtime-catalog'
@@ -73,6 +74,9 @@ async function desktopHost(
   invited?: Invited,
 ) {
   if (sessionId.length > MAX_SESSION_ID) throw notFound()
+  const device = await getAgentDevice(ref.userId, ref.deviceId)
+
+  if (!device || agentOnlyComputer(device)) throw notFound()
   const status = (await presence.get(ref.userId, ref.deviceId))?.status
 
   return {

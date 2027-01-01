@@ -24,6 +24,8 @@ export { isActiveTeamMember } from './team-membership'
  */
 export type AgentDeviceBox = {
   provider: 'instabox' | 'k8s' | 'stock'
+  /** A provider-owned computer where only the Agent can operate. */
+  agentOnly?: true
   /** Set once the machine is ordered; a row without one is still being created. */
   sandboxId?: string
   /** The vCPUs it was ordered with; they count against the team's limit until the machine is listed. */

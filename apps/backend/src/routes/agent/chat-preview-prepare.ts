@@ -92,6 +92,8 @@ import { traceAgentChatError } from './trace'
 import { getUserMessageTexts } from './transcript'
 import { turnInputMessages } from './turn-start-frame'
 
+import { closeManagedBrowserTurn } from '@/mexerica/managed-browser/tool'
+
 import type { PreviewTurnMemory } from './chat-preview-memory'
 import type { PreviewChatTurnArgs } from './chat-preview-turn'
 import type { AgentChatBody } from './types'
@@ -769,6 +771,15 @@ export async function preparePreviewTurn(
           traceAgentChatError('agent.chat.preview_active_turn_clear.error', err, args.run.trace, {})
         },
       )
+      if (args.endpoint.runtimeId)
+        void closeManagedBrowserTurn(
+          args.endpoint.runtimeId,
+          teamId,
+          sessionId,
+          userId,
+          actorUserId,
+          requestId,
+        ).catch(() => {})
       // What it posted in channels this turn wakes their other agents now, once.
       await wakeAfterTurn(sessionId).catch((err: unknown) => {
         traceAgentChatError('agent.channel.wake_after_turn.error', err, args.run.trace, {})

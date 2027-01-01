@@ -9,12 +9,16 @@ import path from 'node:path'
 import { setGlobalDispatcher } from 'undici'
 
 import { MEXERICA_ENGINE_VPS_ENABLED } from '../../../src/mexerica/availability.ts'
+import { brandText } from '../../../src/mexerica/brand.ts'
 import { callJson, setTokenSource } from '../../agent/http.ts'
 import { apiUrl } from '../../api-endpoint.ts'
 import { dialBackend } from '../../backend-socket.ts'
 import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../../client-version.ts'
 import { botStorageHost } from '../../mexerica/bot-storage-host.ts'
 import { availableRuntimeProgram, cliHostPaths } from '../../mexerica/cli-host-paths.ts'
+import { cliAccess } from '../../mexerica/computer-access/tunnel.ts'
+import { whatsappBridgeStreams } from '../../mexerica/whatsapp-bridge-stream.ts'
+import { cliWhatsappProgram } from '../../mexerica/whatsapp-cli-update.ts'
 import {
   defaultDeviceLabel,
   machineModel,
@@ -23,21 +27,23 @@ import {
   stableDeviceId,
 } from '../device-identity-core.ts'
 import { readDeviceMetrics } from '../device-metrics.ts'
-import { toolPilot } from '../mexerica/tool-pilot.ts'
+import { includeBundledPi } from '../mexerica/bundled-pi.ts'
 import { startVps } from '../mexerica/engine/vps.ts'
+import { hostMemoryLimit } from '../mexerica/machine-memory/host.ts'
+import { managedBrowser } from '../mexerica/managed-browser.ts'
+import { toolPilot } from '../mexerica/tool-pilot.ts'
 
-import { probeAgentCli } from './agent-cli.ts'
 import { readAgentUsage } from './agent-cli-usage.ts'
+import { probeAgentCli } from './agent-cli.ts'
 import { prepareAgentHome } from './agent-home.ts'
 import { npmAgentUpdate } from './agent-update-request.ts'
 import { withE2eStagedUpdate } from './app-update-request.ts'
 import { localFileConnectors } from './attachment-stream.ts'
+import { bundledModelProbe } from './bundled-model-probe.ts'
 import { cliAutoUpdate, readCliAutoInstall } from './cli-auto-update.ts'
 import { cliBrowser } from './cli-browser.ts'
 import { readCliCache, writeCliCache } from './cli-cache.ts'
 import { findBrowser } from './cli-chromium.ts'
-import { whatsappBridgeStreams } from '../../mexerica/whatsapp-bridge-stream.ts'
-import { cliWhatsappProgram } from '../../mexerica/whatsapp-cli-update.ts'
 import {
   cliSession,
   formatRuntimeSummary,
@@ -45,26 +51,21 @@ import {
   watchRefreshTargets,
 } from './cli-host-session.ts'
 import { signInClaude } from './cli-sign-in.ts'
-import { readBundle } from './config.ts'
 import { stopAllComputerAccess } from './computer-access.ts'
+import { readBundle } from './config.ts'
 import { LocalRuntimeController } from './controller.ts'
 import { cuaInputCleanup } from './cua-host.ts'
-import { cliAccess } from '../../mexerica/computer-access/tunnel.ts'
 import { enableDesktopPool, watchDesktops } from './desktop-pool.ts'
 import { deviceCredentialFor, exitRevoked, ownsMachine, tunnelUrlFor } from './device-credential.ts'
 import { envProxy } from './env-proxy.ts'
 import { withHostProvider } from './host-provider.ts'
 import { cliMacScreenHost, enableMacScreen, macScreenDeps } from './mac-screen.ts'
-import { bundledModelProbe } from './bundled-model-probe.ts'
-import { hostMemoryProtection } from './memory-protection.ts'
 import { collectRunningRuntimes } from './memory-protection-host.ts'
-import { includeBundledPi } from '../mexerica/bundled-pi.ts'
-import { hostMemoryLimit } from '../mexerica/machine-memory/host.ts'
+import { hostMemoryProtection } from './memory-protection.ts'
 import { OpenabProcess } from './openab-process.ts'
 import { poolDesktops } from './pool-desktops.ts'
 import { RuntimeTunnelClient } from './tunnel-client.ts'
 import { agentHostDeps } from './vault-token.ts'
-import { brandText } from '../../../src/mexerica/brand.ts'
 
 import type { DeviceIdentity } from '../device-identity-core.ts'
 import type { Instances } from './app-update-request.ts'
@@ -119,14 +120,6 @@ const currentToken = cliSession(launchToken, apiUrl)
 setTokenSource(() => Promise.resolve(currentToken())) // API calls go out with the session.
 // e2e stands a fake Mac screen host in here (scripts/e2e/fake-mac-screen-host.mjs), on any computer.
 const e2eMacScreenHost = process.env.NUPHOS_E2E_MAC_SCREEN_HOST
-// A Linux computer with Xvnc, XFCE and open-computer-use gives its sessions one desktop (see desktop-session.mjs).
-const desktopWrapper =
-  !e2eMacScreenHost && process.platform === 'linux'
-    ? availableRuntimeProgram(bundleRoot, 'desktop-session.mjs')
-    : undefined
-const desktopPool = desktopWrapper ? enableDesktopPool(desktopWrapper, dataDir) : null
-
-if (desktopPool) console.log('Sessions share this computer’s desktop.')
 const deviceCredential = await deviceCredentialFor({
   dataDir,
   apiUrl: apiUrl(),
@@ -136,6 +129,22 @@ const deviceCredential = await deviceCredentialFor({
   vaultCli,
 })
 const deviceId = deviceCredential?.deviceId ?? device.deviceId
+const agentOnly = deviceCredential?.agentOnly === true
+// A Linux computer with Xvnc, XFCE and open-computer-use gives its sessions one desktop (see desktop-session.mjs).
+const desktopWrapper =
+  !agentOnly && !e2eMacScreenHost && process.platform === 'linux'
+    ? availableRuntimeProgram(bundleRoot, 'desktop-session.mjs')
+    : undefined
+const desktopPool = desktopWrapper ? enableDesktopPool(desktopWrapper, dataDir) : null
+
+if (desktopPool) console.log('Sessions share this computer’s desktop.')
+const browser = agentOnly
+  ? managedBrowser(
+      findBrowser({ PATH: '/usr/bin:/usr/local/bin' }),
+      process.env.MEXERICA_MANAGED_BROWSER !== 'off',
+      () => tunnel?.sendStatus(),
+    )
+  : undefined
 // Signed out or signed in again since (the token changed): the agents stop.
 const signedIn = deviceCredential ? null : currentToken()
 const resolved = deviceCredential
@@ -160,7 +169,7 @@ const engine = MEXERICA_ENGINE_VPS_ENABLED
   : undefined
 const pilot = toolPilot(
   dataDir,
-  ownsMachine(deviceCredential) && !!process.env.NUPHOS_CLI_EXE && process.platform !== 'win32',
+  ownsMachine(deviceCredential) && Boolean(process.env.NUPHOS_CLI_EXE) && process.platform !== 'win32',
   process.env.MEXERICA_TOOL_UPDATES,
 )
 const deps: ConstructorParameters<typeof LocalRuntimeController>[0] = {
@@ -200,7 +209,11 @@ const deps: ConstructorParameters<typeof LocalRuntimeController>[0] = {
     )
     const { status, instances, ...access } = cliAccess(guarded, dataDir, bundleRoot, () => tunnel)
 
-    const hostStatus = () => ({ ...status(), ...engine?.status() })
+    const hostStatus = () => ({
+      ...status(),
+      ...engine?.status(),
+      ...(browser ? { managedBrowser: browser.status() } : {}),
+    })
 
     tunnel = new RuntimeTunnelClient({
       instances,
@@ -228,16 +241,21 @@ const deps: ConstructorParameters<typeof LocalRuntimeController>[0] = {
           console.warn('[local-runtime] could not save the revoked computer access settings')
         }
         engine?.close()
+        browser?.stop()
         void Promise.all([controller.shutdown(), cuaInputCleanup.settle()]).then(() =>
           exitRevoked(),
         )
       },
-      ...localFileConnectors(() => controller.state(), bundleRoot, runtime),
-      ...access,
-      ...cliBrowser(dataDir, findBrowser(), desktopPool),
+      ...(browser
+        ? { connectManagedBrowser: browser.connect }
+        : {
+            ...localFileConnectors(() => controller.state(), bundleRoot, runtime),
+            ...access,
+            ...cliBrowser(dataDir, findBrowser(), desktopPool),
+          }),
       connectStorage: storage.connectStorage,
       // Mexerica: a server's runtime image sets this off, so a number never links on the server.
-      ...(process.env.MEXERICA_WHATSAPP_BRIDGE === 'off'
+      ...(agentOnly || process.env.MEXERICA_WHATSAPP_BRIDGE === 'off'
         ? {}
         : whatsappBridgeStreams(
             path.join(dataDir, 'whatsapp-bridge', 'sessions'),
@@ -261,6 +279,7 @@ const deps: ConstructorParameters<typeof LocalRuntimeController>[0] = {
       status: hostStatus,
       onChange: (connected, superseded, revoked) => {
         onChange(connected, superseded, revoked)
+        if (!connected) browser?.clearTurns()
         if (superseded || revoked) engine?.close()
         if (superseded) void controller.shutdown().then(() => exitRevoked(dataDir))
       },
@@ -278,11 +297,9 @@ const sendStatus = () => tunnel?.sendStatus()
 // A desktop appearing or going changes the status; the pool directory says when.
 if (desktopPool) watchDesktops(desktopPool, sendStatus)
 // A Mac, or Linux on X11 with no desktop pool, shows its own screen (mac-screen.ts).
-const macScreen = enableMacScreen(
-  dataDir,
-  sendStatus,
-  e2eMacScreenHost ? 'darwin' : process.platform,
-)
+const macScreen = agentOnly
+  ? undefined
+  : enableMacScreen(dataDir, sendStatus, e2eMacScreenHost ? 'darwin' : process.platform)
 const macScreenHost = cliMacScreenHost(bundleRoot, () => owner)
 // Keeps this computer's Nuphos current when idle (cli-auto-update.ts) and an agent CLI on request.
 const agentUpdates = npmAgentUpdate(deps.ownsMachine, deps.userEnv, controller, sendStatus)
@@ -290,7 +307,7 @@ const autoUpdate = cliAutoUpdate(apiUrl, sendStatus, process.env, undefined, asy
   await pilot
     .check(
       async () => (await idle()) && !agentUpdates.updating(),
-      (provider) => !!controller.state().agents[provider].cli?.installed,
+      (provider) => Boolean(controller.state().agents[provider].cli?.installed),
       deps.userEnv,
     )
     .catch(() => log('Tool update deferred'))
@@ -326,6 +343,7 @@ function stop(message = 'Stopping the local runtimes…'): void {
   if (stopping) process.exit(130)
   stopping = true
   engine?.close()
+  browser?.stop()
   memoryGuard.stop()
   console.log(message)
   void controller.shutdown().then(() => process.exit(0))
@@ -349,6 +367,7 @@ console.log(
   'Agents you move onto this computer can be continued by anyone in that team, and their messages run commands here.',
 )
 await controller.setUser(owner)
+void browser?.start().catch(() => log('Managed browser unavailable'))
 let refreshing = false
 
 setInterval(() => {

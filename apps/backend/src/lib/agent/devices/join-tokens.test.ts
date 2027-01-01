@@ -27,6 +27,9 @@ class FakeCollection {
   async insertOne(doc: Doc) {
     this.docs.push({ ...doc })
   }
+  async findOne(filter: Doc) {
+    return this.docs.find((doc) => matches(doc, filter)) ?? null
+  }
   async findOneAndUpdate(filter: Doc, update: { $set: Doc }) {
     const hit = this.docs.find((d) => matches(d, filter))
 
@@ -167,6 +170,21 @@ describe('device join tokens', () => {
 
     expect(await redeemDeviceJoinToken(again, MACHINE)).toBeNull()
     expect(collection('agent_devices').docs).toHaveLength(1)
+  })
+
+  test('a server-provisioned binding gives the cloud host its agent-only mark', async () => {
+    await collection('agent_devices').insertOne({
+      userId: 'u1',
+      deviceId: 'managed',
+      box: { provider: 'k8s', teamId: 't1' },
+    })
+    const { token } = await issueDeviceJoinToken('u1', { deviceId: 'managed' })
+
+    expect(await redeemDeviceJoinToken(token, MACHINE)).toMatchObject({
+      deviceId: 'managed',
+      box: true,
+      agentOnly: true,
+    })
   })
 
   test('a Box token still joins after the creator signs out everywhere or is gone', async () => {

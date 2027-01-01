@@ -1,3 +1,4 @@
+import { agentOnlyComputer, managedControlError } from '@/mexerica/managed-browser/policy'
 import { AppError } from '@/lib/errors'
 
 import { allows, deviceAccess, deviceAccessDeps, requireDeviceAccess } from './box-access'
@@ -21,6 +22,7 @@ export async function requireShellAccess(
 ): Promise<AgentDevice> {
   const device = await requireDeviceAccess(actorId, teamId, deviceId, 'use', deps)
 
+  if (agentOnlyComputer(device)) throw managedControlError()
   if (!allows(deviceAccess(device, actorId, teamId), 'manage'))
     throw new AppError(
       403,

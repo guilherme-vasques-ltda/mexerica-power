@@ -6,7 +6,7 @@ import { join } from 'node:path'
 
 import { discardRecording, startRecording, stopRecording } from './browser-recording.ts'
 import { LocalBrowserStream } from './browser-stream.ts'
-import { Cdp, helperPage, launchChromium, NO_SCREEN, recorder } from './cli-chromium.ts'
+import { Cdp, helperPage, launchChromium, NO_SCREEN, recorder, within } from './cli-chromium.ts'
 import { failed } from './cua-host.ts'
 import { HELD, humanHolds } from './desktop-pool.ts'
 
@@ -25,7 +25,6 @@ type Tab = RecordedTab & {
 
 // As on Desktop (browser-tabs.ts).
 const LOAD_TIMEOUT_MS = 20_000
-const CALL_TIMEOUT_MS = 30_000
 const VIEWPORT = { width: 1440, height: 900 }
 /** Each tab is a whole page kept in memory, so a conversation keeps a bounded number open. */
 const MAX_TABS = 10
@@ -51,20 +50,13 @@ const text = (value: unknown): CuaToolResult => ({
   ],
 })
 
-/** Fails `work` once `ms` pass, as a page that never answers would otherwise hang the call. */
-function within<T>(work: Promise<T>, ms = CALL_TIMEOUT_MS): Promise<T> {
-  return new Promise<T>((resolve, reject) => {
-    const timer = setTimeout(
-      () => reject(new Error(`The call did not finish within ${String(ms / 1000)}s.`)),
-      ms,
-    )
-
-    work.finally(() => clearTimeout(timer)).then(resolve, reject)
-  })
-}
-
 /** Runs `local_browser` calls on one browser, started on the first and again after it exits. */
-export function createCliBrowser(launch: () => Browser, harDir: string, pool?: string | null) {
+export function createCliBrowser(
+  launch: () => Browser,
+  harDir: string,
+  pool?: string | null,
+  denyDownloads = false,
+) {
   let connection: Cdp | undefined
   const tabs = new Map<number, Tab>()
   // Each conversation's tabs share a browser context of their own, so a sign-in or cookie in
@@ -164,7 +156,12 @@ export function createCliBrowser(launch: () => Browser, harDir: string, pool?: s
       contexts.get(conversation) ??
       cdp
         .send<{ browserContextId: string }>('Target.createBrowserContext')
-        .then(({ browserContextId }) => browserContextId)
+        .then(async ({ browserContextId }) => {
+          if (denyDownloads)
+            await cdp.send('Browser.setDownloadBehavior', { behavior: 'deny', browserContextId })
+
+          return browserContextId
+        })
         .catch((error: unknown) => {
           // The next open tries again instead of waiting on this failure.
           contexts.delete(conversation)
