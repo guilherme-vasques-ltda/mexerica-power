@@ -44,6 +44,7 @@ export function serializeConversationDoc(
     mexericaMemberUnreadMarks: _mexericaMemberUnreadMarks,
     previousRuntimeUrls: _previousRuntimeUrls,
     mexericaPreviousEngine: _mexericaPreviousEngine,
+    mexericaPiMove: _mexericaPiMove,
     // Raw ids; the detail route sends them rendered (conversation-timeline.ts).
     timelineEvents: _timelineEvents,
     // Sent per viewer as `watching` (conversation-view.ts).
