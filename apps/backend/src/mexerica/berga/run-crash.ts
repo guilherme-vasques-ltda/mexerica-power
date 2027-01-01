@@ -63,6 +63,23 @@ export async function noteCrash(task: { userId: string; teamId: string; sessionI
   )
 }
 
+/**
+ * Marks what went out through this chat, a Task or one it opened, whose turn was cut short: whoever
+ * goes on with the work cannot tell whether it was done.
+ */
+export async function noteCutShort(task: { userId: string; teamId: string; sessionId: string }) {
+  await bergaRequests().updateMany(
+    {
+      userId: task.userId,
+      teamId: task.teamId,
+      status: 'running',
+      'steps.sent.line': task.sessionId,
+    },
+    { $set: { 'steps.$[step].sent.$[row].cut': true } },
+    { arrayFilters: [{ 'step.sent.line': task.sessionId }, { 'row.line': task.sessionId }] },
+  )
+}
+
 /** Fails the running step of this Task in a running, unpaused, unstopped request. */
 export async function markRunCrashed(
   task: { userId: string; teamId: string; sessionId: string },
