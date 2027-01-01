@@ -70,6 +70,7 @@ export async function noteCrash(task: { userId: string; teamId: string; sessionI
 export async function noteCutShort(
   task: { userId: string; teamId: string; sessionId: string },
   settled = new Date(0),
+  only: Record<`row.${string}`, unknown> = {},
 ) {
   await bergaRequests().updateMany(
     {
@@ -82,7 +83,7 @@ export async function noteCutShort(
     {
       arrayFilters: [
         { 'step.sent.line': task.sessionId },
-        { 'row.line': task.sessionId, 'row.at': { $gt: settled } },
+        { 'row.line': task.sessionId, 'row.at': { $gt: settled }, ...only },
       ],
     },
   )

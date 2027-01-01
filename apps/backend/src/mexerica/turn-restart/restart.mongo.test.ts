@@ -257,7 +257,7 @@ run(
 )
 
 run(
-  'what a turn sent is settled when the server that carried it on saw it end by itself',
+  'of a turn carried to a good end only its payments stay in doubt, of a bad one all',
   async () => {
     for (const lastOutcome of [
       { stopReason: 'end_turn' },
@@ -266,13 +266,37 @@ run(
     ]) {
       const { sessionId, prompt } = await started()
       const _id = randomUUID()
+      const row = { to: [], at: new Date(), line: [sessionId] }
+      const minute = 60_000
 
+      // The end of this very turn may be on record before what it sent is looked at.
+      await agentConversations().updateOne(
+        { sessionId },
+        {
+          $set: {
+            mexericaLastTurn: {
+              startedAt: new Date(Date.now() - minute),
+              at: new Date(Date.now() + minute),
+              ended: 'normal',
+              models: null,
+            },
+          },
+        },
+      )
       await bergaRequests().insertOne({
         _id,
         userId: owner,
         teamId,
         status: 'running',
-        steps: [{ sessionId, sent: [{ kind: 'pay', to: [], at: new Date(), line: [sessionId] }] }],
+        steps: [
+          {
+            sessionId,
+            sent: [
+              { ...row, kind: 'pay' },
+              { ...row, kind: 'send' },
+            ],
+          },
+        ],
       } as never)
       crash()
       expect(await adoptRuntimeHandoff(crashOf(sessionId, prompt!))).toBe('adopted')
@@ -283,7 +307,8 @@ run(
       await Bun.sleep(50)
       const sent = (await bergaRequests().findOneAndDelete({ _id }))!.steps[0]!.sent!
 
-      expect(sent[0]!.cut).toBe(lastOutcome?.stopReason === 'end_turn' ? undefined : true)
+      expect(sent[0]!.cut).toBe(true)
+      expect(sent[1]!.cut).toBe(lastOutcome?.stopReason === 'end_turn' ? undefined : true)
     }
   },
 )

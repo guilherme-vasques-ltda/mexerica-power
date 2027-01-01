@@ -45,11 +45,26 @@ export async function noteLeftTurn(task: Task, turnKey: string): Promise<void> {
   await noteCutShort(task, settledUntil(chat))
 }
 
+/**
+ * The answer to a payment dies with its server, so that a turn which outlived it ends well without
+ * knowing. Its own end may be on record already: only what went out before it began is settled.
+ */
+async function notePaidElsewhere(task: Task): Promise<void> {
+  const chat = await agentConversations().findOne(task, { projection: PROJECTION })
+  const last = chat?.mexericaLastTurn
+
+  await noteCutShort(task, last?.ended === 'normal' ? new Date(last.startedAt) : undefined, {
+    'row.kind': 'pay',
+    'row.server': { $ne: SERVER },
+  })
+}
+
 type Update = (update: ClaudeCodeAutonomousUpdate) => void | Promise<void>
 
 /**
  * A turn another server left, or that the runtime started by itself, was lost or did not end well
- * by the runtime's own word. A turn the runtime started and ended without one is only quiet.
+ * by the runtime's own word. A turn the runtime started and ended without one is only quiet. Of one
+ * carried to a good end, only its payments are in doubt.
  */
 export const withLostTurns =
   (handle: Update): Update =>
@@ -57,12 +72,11 @@ export const withLostTurns =
     const { conversationId: sessionId, conversationOwnerUserId: userId, teamId } = update
     const { kind } = update.update
     const carried = Boolean(update.handedOffTurnKey ?? update.handoffAdoptionId)
-    const lost =
-      kind === 'interrupted' ||
-      (kind === 'complete' && carried && !endedWell(update.update.runtimeSnapshot?.lastOutcome))
+    const well = kind === 'complete' && endedWell(update.update.runtimeSnapshot?.lastOutcome)
+    const note = well ? notePaidElsewhere : noteCutShort
     const noted =
-      lost &&
-      noteCutShort({ userId, teamId, sessionId }).catch((error: unknown) => {
+      (kind === 'interrupted' || (kind === 'complete' && carried)) &&
+      note({ userId, teamId, sessionId }).catch((error: unknown) => {
         logError('berga.dispatch.lost_turn_record_failed', error, { session_id: sessionId })
       })
 

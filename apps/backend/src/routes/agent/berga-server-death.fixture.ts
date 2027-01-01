@@ -7,12 +7,17 @@ import { randomUUID } from 'node:crypto'
 
 import { test } from 'bun:test'
 
+import { agentConversations } from '@/lib/agent/db/shared'
 import { connectDb } from '@/lib/db'
 import { useClaudeCodePreviewRuntime } from '@/lib/test/doubles/claude-code-preview-runtime'
 import { useConversationChatRoute } from '@/lib/test/doubles/conversation-chat-route'
 import { useFakeRuntimeRequests } from '@/lib/test/doubles/runtime-request-store'
+import { withoutCompactionReplies } from '@/mexerica/auto-compaction/handed-on'
+import { withLostTurns } from '@/mexerica/berga/left-turn'
 import { heldAgain, sentOnceDeps } from '@/mexerica/berga/sent-once'
+import { acquireConversationHandoffAdoption } from '@/mexerica/handoff-turn-fence'
 
+import { autonomous } from './chat-preview-autonomous-runs'
 import { executeAgentForTrigger } from './trigger-run-execute'
 
 import type { Work } from './berga-server-death.mongo.test'
@@ -60,6 +65,42 @@ async function act({ sessionId, owner, tool, hang }: Work) {
   await new Promise(() => {})
 }
 
+const live = withLostTurns(withoutCompactionReplies(autonomous).update)
+
+/** The Agent outlived its server: this one takes the turn, which ends as the runtime says. */
+async function carry({ sessionId, owner, team, carried }: Work) {
+  const chat = async () => (await agentConversations().findOne({ sessionId }))!
+  const turnKey = (await chat()).claudeCodePreviewContext!.activeTurnKey!
+  const adoptionId = randomUUID()
+  const turn = {
+    teamId: team,
+    conversationId: sessionId,
+    userId: owner,
+    conversationOwnerUserId: owner,
+    locale: 'en',
+    handedOffTurnKey: turnKey,
+    handoffAdoptionId: adoptionId,
+  }
+
+  await acquireConversationHandoffAdoption({
+    sessionId,
+    teamId: team,
+    ownerUserId: owner,
+    adoptionId,
+    mode: 'active',
+    turnKey,
+  })
+  await live({
+    ...turn,
+    update: { kind: 'text', text: 'The tool failed.', messageId: 'm' },
+  } as never)
+  await live({
+    ...turn,
+    update: { kind: 'complete', runtimeSnapshot: { lastOutcome: { stopReason: carried } } },
+  } as never)
+  while ((await chat()).claudeCodePreviewContext?.activeTurnKey) await Bun.sleep(10)
+}
+
 test('serves until it is killed', async () => {
   await connectDb()
   const server = Bun.serve({
@@ -71,7 +112,8 @@ test('serves until it is killed', async () => {
 
       bank = work.bank
 
-      if (work.sameTurn) await act(work)
+      if (work.carried) await carry(work)
+      else if (work.sameTurn) await act(work)
       else {
         working.set(work.sessionId, () => act(work))
         await executeAgentForTrigger({

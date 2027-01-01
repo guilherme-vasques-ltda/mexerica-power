@@ -18,6 +18,8 @@ type Task = {
   hang?: true
   /** The Agent outlived the server and is still in the turn it was in. */
   sameTurn?: true
+  /** How the turn its server died in ends, on the one that took it. */
+  carried?: 'end_turn' | 'max_tokens'
 }
 
 const OWNER = new ObjectId().toHexString()
@@ -175,6 +177,29 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a server killed after paying', (
     await other.does({ sessionId: line[0], tool })
     expect(outside()).toEqual(['paid', 'asked'])
   }, 120_000)
+
+  // Who paid, and who answers something else, in turns that end well, before the last pays again.
+  for (const [pays, carried, ...then] of [
+    [1, 'end_turn', 1, 1],
+    [0, 'end_turn', 0, 0],
+    [2, 'end_turn', 1, 0],
+    [1, 'end_turn', 1, 0, 0],
+    [1, 'max_tokens', 1, 0],
+  ] as const)
+    test(`chat ${String(pays)} outlived the server, ended in ${carried}, then ${then.join(', ')}`, async () => {
+      const line = await family()
+      const ended = async (sessionId: string) =>
+        (await agentConversations().findOne({ sessionId }))?.mexericaLastTurn?.ended === 'normal'
+
+      await server.diesIn({ sessionId: line[pays], tool })
+      await other.does({ sessionId: line[pays], carried })
+      for (const index of then.slice(0, -1)) {
+        await other.does({ sessionId: line[index]! })
+        while (!(await ended(line[index]!))) await Bun.sleep(10)
+      }
+      await other.does({ sessionId: line[then.at(-1)!]!, tool })
+      expect(outside()).toEqual(['paid', 'asked'])
+    }, 120_000)
 
   test('a message is not sent again either, once the chat that sent it starts over', async () => {
     const line = await family()
