@@ -1,8 +1,4 @@
-<<<<<<< HEAD
-/* eslint max-lines: ["error", 558] -- One small Mac, whole, for the tests that cross several apps. */
-=======
-/* eslint max-lines: ["error", 562] -- One small Mac, whole, for the tests that cross several apps. */
->>>>>>> origin/main
+/* eslint max-lines: ["error", 564] -- One small Mac, whole, for the tests that cross several apps. */
 // A small Mac made of data, for the tests that cross several apps: a site with a form, a chat and a
 // note. The session, the locks, the resolver and the steps under test are the real ones.
 import { createActionRunner } from './action-runner.ts'
@@ -268,11 +264,8 @@ export async function fakeSession(
     effect()
     mac.spent.act += performance.now() - start
   }
-<<<<<<< HEAD
   const pointed = createPointed(async () => ({ ok: false, reason: 'consent_required' }))
-=======
   const locked = () => mac.locked === true
->>>>>>> origin/main
   const runner = createActionRunner({
     locked,
     browser: {} as never,
