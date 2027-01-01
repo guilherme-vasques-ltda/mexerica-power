@@ -7,6 +7,7 @@
 import { spawn, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import {
+  appendFileSync,
   closeSync,
   existsSync,
   mkdirSync,
@@ -283,14 +284,17 @@ async function edit(folder, args, job, signal) {
   await installProgram(signal)
   signal.throwIfAborted()
   mkdirSync(temporary)
+  const output = ['out', 'err'].map((name) => openSync(join(job, name), 'a'))
   const child = spawn(program, args, {
     cwd: videos,
     env: environment(videos, temporary),
-    stdio: ['ignore', 'inherit', 'inherit'],
+    stdio: ['ignore', ...output],
     // A group of its own, so that it can be ended with what it started.
     detached: !windows,
     windowsHide: true,
   })
+
+  for (const file of output) closeSync(file)
   const ended = new Promise((resolve, reject) => {
     child.once('error', (error) => reject(new Error(`the editor did not start: ${error.message}`)))
     child.once('exit', (code) => resolve(code ?? 1))
@@ -351,11 +355,11 @@ function start(job, call) {
 }
 
 function launch(job, call) {
-  const [out, err] = ['out', 'err'].map((name) => openSync(join(job, name), 'w'))
+  for (const name of ['out', 'err']) writeFileSync(join(job, name), '')
   const worker = spawn(process.execPath, again('job', turnFile, job, ...call), {
     detached: true,
     windowsHide: true,
-    stdio: ['ignore', out, err],
+    stdio: 'ignore',
   })
 
   if (!worker.pid) stop('the work could not be started')
@@ -445,6 +449,19 @@ if (first === 'status') {
   launch(rest[1], rest.slice(2))
 } else if (first === 'job' && dirname(rest[1] ?? '') === join(own, 'jobs')) {
   const [, job, kind, ...args] = rest
+
+  // Kept by name, not held open: Windows does not remove a folder while a file in it is open.
+  for (const [say, file] of [
+    ['log', 'out'],
+    ['error', 'err'],
+  ]) {
+    const print = console[say]
+
+    console[say] = (text) => {
+      print(text)
+      appendFileSync(join(job, file), `${text}\n`)
+    }
+  }
   const ended = new AbortController()
   const watch = setInterval(() => {
     if (!answering()) ended.abort(new Error('the person stopped this'))
@@ -461,11 +478,8 @@ if (first === 'status') {
   }
   clearInterval(watch)
   discard(join(job, 'tmp'))
-  if (ended.signal.aborted) {
-    // Nobody asks for stopped work again: the next answer starts it anew. Windows keeps a folder while
-    // a file in it is open, and these two are this process's own output.
-    for (const output of [1, 2]) closeSync(output)
-    discard(job)
-  } else save(join(job, 'exit'), String(code))
+  // Nobody asks for stopped work again: the next answer starts it anew.
+  if (ended.signal.aborted) discard(job)
+  else save(join(job, 'exit'), String(code))
   process.exit(code)
 } else stop('use: run.mjs status | prepare [speech] | --folder "/path/to/videos" edit ...')
