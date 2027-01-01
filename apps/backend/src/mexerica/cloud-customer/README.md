@@ -12,14 +12,14 @@ The selected offer includes `revision`, `currency`, `amountMinor`, `audience`, `
 
 The answer also carries, each only when there is something to show:
 
-| Field             | Who            | Meaning                                                                                                                   |
-| ----------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `graceUntil`      | members        | With `renewalDue`: the payment is late and the computer works until then.                                                 |
-| `suspended: true` | members        | With `renewalDue`: the computer stopped. There is no deletion date: `keepUntil` exists only once the subscription ended.  |
-| `plan`            | members        | `audience`, `people`, `interval` and `units` bought; administrators also get `currency` and `amountMinor`.                |
-| `computers`       | members        | `[{ deviceId }]`, the delivered computers this person may open.                                                           |
-| `refund`          | administrators | `{ status: 'requested' \| 'refunded', at }` of the team's latest purchase. After `refunded` the answer is an offer again. |
-| `notifyMe: true`  | administrators | This person waits for the availability e-mail of this team.                                                               |
+| Field             | Who            | Meaning                                                                                                                                                                                       |
+| ----------------- | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `graceUntil`      | members        | With `renewalDue`: the payment is late and the computer works until then.                                                                                                                     |
+| `suspended: true` | members        | With `renewalDue`: the computer stopped. There is no deletion date: `keepUntil` exists only once the subscription ended.                                                                      |
+| `plan`            | members        | `audience`, `people`, `interval` and `units` bought; administrators also get `currency` and `amountMinor`.                                                                                    |
+| `computers`       | members        | `[{ deviceId }]`, the delivered computers this person may open.                                                                                                                               |
+| `refund`          | administrators | `{ status: 'requested' \| 'refunded', at }` of the team: a pending refund first, even from an older purchase, otherwise the latest purchase's. After `refunded` the answer is an offer again. |
+| `notifyMe: true`  | administrators | This person waits for the availability e-mail of this team.                                                                                                                                   |
 
 ## Reserve a purchase
 
@@ -47,6 +47,16 @@ While files are retained, the GET subscription response includes `keepUntil` and
 `POST /teams/:teamId/mexerica-cloud/notify-me` creates one availability request for the signed-in administrator and offer. `DELETE` on the same path removes it. A worker emails each waiting account once when a computer becomes available, and drops the request of somebody who no longer administers the team; team and account erasure remove the request.
 
 Retention emails go to the team's current administrators, each in their own language, and state the actual `keepUntil` date. A bad address does not stop the others. The simulator uses short reminder times for tests. Reminder times are required settings, must be positive and shorter than `keepMs`, and are not defaulted for a production provider. Each purchase, person, retention deadline, and reminder time is deduplicated; if several reminders are overdue, only the one nearest the deadline is sent. No retention reminder is sent after payment is detected.
+
+## Management billing API
+
+The private management panel can use `POST /v1/billing/summary`, `POST /v1/billing/customers`, and `POST /v1/billing/customer`. Each request requires `billing.read`; the owner has it, and restricted mode grants it only to the designated owner. With `MEXERICA_CLOUD_SALE` off, all three operations return 404.
+
+`/summary` returns customer counts by current state. `/customers` accepts an optional `search` term (team, person, e-mail, or machine reference), `state`, `limit`, and `cursor`; each row represents one purchase, so a team can appear more than once. `/customer` accepts `teamId`, `purchaseId`, and an optional `paymentsCursor`; it returns the plan, seats, period, state, computers, provider payments, and append-only history for that purchase. Each computer carries its machine only while this purchase holds it. The history names no person.
+
+A state is `needs_support` while the purchase waits for a person, and `pending` when it was paid and the plan was not confirmed yet.
+
+Payment data is read from the sale provider. If it is unavailable, the customer response includes its other fields and sets `payments` to `null`. The response never includes a full card number, provider secret, or IP address.
 
 ## Test
 

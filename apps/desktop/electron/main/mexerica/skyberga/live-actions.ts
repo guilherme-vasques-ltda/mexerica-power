@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 365] -- Every lock of a key or a scroll is read here, in order. */
+/* eslint max-lines: ["error", 379] -- Every lock of a key or a scroll is read here, in order. */
 // Live steps with no located control: keys and scrolling on the front window, opening or
 // switching apps and opening a web address. They run right away; protected apps, secure input
 // and Mexerica itself are refused, and a payment, password or Vault place is left to the person.
@@ -11,7 +11,14 @@ import { ordinaryWebDestination } from './browser-page.ts'
 import { appOpenLocked, axLock, confirmReason } from './confirm-policy.ts'
 import { createFileMoves } from './file-moves.ts'
 import { validateInstantUrl } from './instant.ts'
-import { fitsNameInput, isLiveShortcut, isMenuPath, keyOf, menuPath } from './live-keys.ts'
+import {
+  fitsNameInput,
+  isLiveShortcut,
+  isMenuPath,
+  keyOf,
+  menuPath,
+  movesCursor,
+} from './live-keys.ts'
 import { sameSurface } from './safety-gate.ts'
 import { pauseFor, savesWith, showsSaved, watchFor, windowTrace } from './step-evidence.ts'
 import { desktopApps } from './windows-apps.ts'
@@ -95,19 +102,20 @@ export function createLiveDirect(deps: Deps) {
   const ready = (grant: SkybergaGrant, signal: AbortSignal) =>
     !signal.aborted && deps.current(grant) && grant.mode !== 'show'
 
-  function lockedPlace(surface: Surface, bundleId: string, input: WindowInput) {
+  /** The control with the cursor, or null when this place is left to the person. */
+  function openPlace(surface: Surface, bundleId: string, input: WindowInput) {
     const place = { appName: surface.appName, bundleId, windowTitle: surface.windowTitle }
 
-    if (confirmReason(place)) return true
+    if (confirmReason(place)) return null
     const page = deps.page(surface)
 
-    if (page && (!page.url || confirmReason({ url: page.url }))) return true
+    if (page && (!page.url || confirmReason({ url: page.url }))) return null
     const focus = deps.focus(surface)
 
-    if (!focus || axLock(focus, place)) return true
+    if (!focus || axLock(focus, place)) return null
 
     // A name field takes only what edits or commits a name; the rest stays locked there.
-    return !!focus.nameField && !fitsNameInput(input)
+    return focus.nameField && !fitsNameInput(input) ? null : focus
   }
 
   async function frontWindow(
@@ -154,7 +162,9 @@ export function createLiveDirect(deps: Deps) {
 
     if (!now || !sameSurface(now, again.surface) || !sameSurface(now, surface))
       return 'target_changed'
-    if (lockedPlace(now, again.surface.bundleId ?? now.bundleId, input)) return 'locked'
+    const focus = openPlace(now, again.surface.bundleId ?? now.bundleId, input)
+
+    if (!focus) return 'locked'
     if (input.action === 'live_keys' && there?.asks?.(now, deps.focus(now))) return 'target_changed'
     if (
       input.action === 'menu' &&
@@ -170,6 +180,8 @@ export function createLiveDirect(deps: Deps) {
     }
     const sameWindow = (front: Surface) =>
       front.appPid === now.appPid && front.windowId === now.windowId
+    const cursor =
+      input.action === 'live_keys' && !input.draft && movesCursor(input.keys) && focus.cursor
     const outcome = await deps.sendWindow(grant, input, target, signal)
 
     if (outcome === 'refused') return input.action === 'menu' ? 'not_found' : 'target_changed'
@@ -188,6 +200,10 @@ export function createLiveDirect(deps: Deps) {
         return file && file.split(':')[0] === onDisk.split(':')[0] && file !== onDisk ? true : null
       }
       if (!sameSurface(surface, front) || front.windowTitle !== surface.windowTitle) return true
+      // The controls stay as they were when only the cursor or the selection moved.
+      const moved = cursor && deps.focus(front)?.cursor
+
+      if (moved && moved !== cursor) return true
       const after = before && (await deps.trace(grant, target, signal).catch(() => null))
 
       return after && after !== before ? true : null

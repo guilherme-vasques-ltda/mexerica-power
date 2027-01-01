@@ -40,6 +40,18 @@ export type VerifySaleEvent = (rawBody: string, signature: string) => SaleEvent 
 export type OperatorNoticeKind =
   'moved' | 'refund_requested' | 'refunded' | 'needs_person' | 'low_stock' | 'out_of_stock'
 
+export type SalePayment = {
+  date: Date
+  description: string
+  amountMinor: number
+  currency: string
+  methodKind: string
+  lastFour?: string
+  status: 'paid' | 'failed' | 'pending' | 'refund_pending' | 'refunded' | 'disputed'
+}
+
+export type SalePaymentPage = { payments: SalePayment[]; nextCursor: string | null }
+
 export type SalePorts = {
   environment: SaleEvent['environment']
   verify: Record<SaleSource, VerifySaleEvent>
@@ -54,6 +66,8 @@ export type SalePorts = {
   attach: (intent: AttachIntent, options?: { signal: AbortSignal }) => Promise<void>
   /** Newest invoice of this purchase, never its first invoice; `absent` may still be on its way. */
   find: (orderId: string) => Promise<ProviderCheckout | 'absent'>
+  /** Payment data is read from this provider and is never copied into application records. */
+  payments?: (purchaseId: string, cursor: string | undefined) => Promise<SalePaymentPage>
   unappliedReviewWaitMs?: number
   /**
    * Finds an existing refund for this order before creating one (keys may expire), and returns

@@ -1,7 +1,10 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { realpathSync } from 'node:fs'
+
 import { locateAgentCli } from '../main/local-runtime/agent-cli-find.ts'
 import { installAgentCli } from '../main/local-runtime/agent-cli-install.ts'
 import { latestAgentCliVersions, updateAgentCli } from '../main/local-runtime/agent-cli-update.ts'
+import { olderThan } from '../main/local-runtime/agent-cli-version.ts'
 import { readCliVersion } from '../main/local-runtime/agent-cli.ts'
 
 import type { EngineMode } from './engine-updates.ts'
@@ -32,9 +35,10 @@ const majorOf = (version?: string) => Number.parseInt(version ?? '', 10)
 async function updateOpenCode(
   env: NodeJS.ProcessEnv,
   latest: () => Promise<string | undefined>,
+  checked?: string,
 ): Promise<void> {
   const upgrade = async (args?: string[]) => {
-    const output = plain(await updateAgentCli('opencode', env, args))
+    const output = plain(await updateAgentCli('opencode', env, args, checked))
 
     if (/upgrade failed/iu.test(output)) throw new Error('OpenCode could not be upgraded.')
   }
@@ -67,14 +71,27 @@ export async function updateEngine(
   mode: EngineMode,
   env: NodeJS.ProcessEnv,
   latest = () => latestAgentCliVersions().then((versions) => versions[provider]),
+  checked?: string,
 ): Promise<void> {
   if (mode === 'reinstall') return installAgentCli(provider, env)
-  if (provider === 'opencode') return updateOpenCode(env, latest)
+  if (provider === 'opencode') return updateOpenCode(env, latest, checked)
   const newest = await latest()
 
   // `codex update` reinstalls a current copy too, and its program is missing while it does.
   if (newest && newest === (await engineVersion(provider, env))) return
-  await updateAgentCli(provider, env)
+  await updateAgentCli(provider, env, undefined, checked)
+  if (
+    provider !== 'codex' ||
+    !newest ||
+    !checked ||
+    !realpathSync(checked).includes('/node_modules/')
+  )
+    return
+  // It runs the first npm of the shell, which may keep its programs somewhere else.
+  const now = await readCliVersion(provider, checked, env)
+
+  if (!now || olderThan(now, newest))
+    throw new Error('The update went to another copy of the program.')
 }
 
 /**

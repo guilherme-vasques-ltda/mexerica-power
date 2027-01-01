@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { config } from '@/config'
 import {
   agentConversations,
   stampConversationAgentRuntime,
@@ -71,6 +72,7 @@ async function ownerDefaultRuntimeId(
   return defaultConversationRuntimeId(instances, ownerId, {
     recentIds: recent.flatMap((conversation) => conversation.runtimeId ?? []),
     provider,
+    openCodeLast: config.mexericaEngineRemoval,
   })
 }
 

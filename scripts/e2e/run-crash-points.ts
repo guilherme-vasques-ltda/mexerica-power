@@ -1,5 +1,5 @@
-// The server dies at three exact points, TIMES each: after a post is stored and before its Agent is
-// told, as an accepted webhook starts, and twice while the same queued event runs (MEP-2656). Each
+// The server dies at four exact points, TIMES each: after an answer is heard and before it is stored,
+// after a post is stored and before its Agent is told, as an accepted webhook starts, and twice while the same queued event runs (MEP-2656). Each
 // is then counted: stored, run and answered once. OWED=false runs the server without the fix.
 import { randomUUID } from 'node:crypto'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
@@ -20,6 +20,7 @@ const { Queue } = (await import(
 )) as typeof import('../../apps/backend/node_modules/bullmq')
 const TIMES = Number(process.env.TIMES ?? 10)
 /** 0 leaves that part out. */
+const ANSWERS = Number(process.env.ANSWERS ?? TIMES)
 const POSTS = Number(process.env.POSTS ?? TIMES)
 const HOOKS = Number(process.env.HOOKS ?? TIMES)
 const EVENTS = Number(process.env.EVENTS ?? TIMES)
@@ -93,6 +94,11 @@ try {
     if (!good) wrong++
     console.log(`${good ? 'ok   ' : 'WRONG'} ${name} ${JSON.stringify({ ...facts, ...note })}`)
   }
+  const replies = async (chat: string, marker: string) => {
+    const rows = await messages.find({ sessionId: chat, role: 'assistant' }).toArray()
+
+    return JSON.stringify(rows).split(`ACK ${marker}`).length - 1
+  }
   // An Agent never written to before: no older recovery knows it.
   const newChat = async (index: number) => {
     const bot = await newBot(`Crash Agent ${String(index)}`)
@@ -111,6 +117,33 @@ try {
       ({ status }) => status,
       () => 0,
     )
+  const answers: { chat: string; marker: string; waitedMs: number }[] = []
+
+  for (let index = 0; index < ANSWERS; index++) {
+    const chat = randomUUID()
+    const marker = `E2E_DELIVERY:heard-${String(index)}x`
+    const before = deaths().length
+    const text = `Work E2E_WORK_MS=3000 ${marker}`
+    const message = { id: randomUUID(), role: 'user', parts: [{ type: 'text', text }] }
+
+    arm('heard', `ACK ${marker}`, 1)
+    void must('POST', '/agent/chat', {
+      id: chat,
+      streamId: randomUUID(),
+      messages: [message],
+    }).catch(() => undefined)
+    await until('the server to die', async () => deaths().length > before, 60_000)
+    const at = Date.now()
+
+    await until('the answer', () => replies(chat, marker), WAIT_MS).catch(() => {})
+    answers.push({ chat, marker, waitedMs: Date.now() - at })
+  }
+  if (ANSWERS) await sleep(30_000)
+  for (const { chat, marker, waitedMs } of answers) {
+    const [started, finished] = [events(marker, 'start'), events(marker, 'finish')]
+
+    told(marker, { started, finished, answered: await replies(chat, marker) }, { waitedMs })
+  }
   const posts: { chat: string; marker: string; id: string; note: object }[] = []
 
   for (let index = 0; index < POSTS; index++) {
@@ -134,7 +167,7 @@ try {
     posts.push({ chat, marker, id, note: { first, again, waitedMs: Date.now() - at } })
   }
   // Late repeats would show by now.
-  await sleep(60_000)
+  if (POSTS) await sleep(60_000)
   for (const { chat, marker, id, note } of posts)
     told(
       marker,

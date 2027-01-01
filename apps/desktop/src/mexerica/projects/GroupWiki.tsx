@@ -60,6 +60,7 @@ export function GroupWiki({
           cancelLabel={t('Keep editing')}
           onClose={() => setWarning(null)}
           onConfirm={() => {
+            ref.current?.discard()
             setOpen(false)
             setWarning(null)
           }}

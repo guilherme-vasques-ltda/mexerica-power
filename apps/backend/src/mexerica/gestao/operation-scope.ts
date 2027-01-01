@@ -1,7 +1,12 @@
+import { config } from '@/config'
+
 import { supportChatOn } from '../support-chat/switch'
 
 import {
+  BILLING_ACT,
+  BILLING_READ,
   gestaoMe,
+  isBillingCapability,
   isPeopleCapability,
   isStockCapability,
   PAGES_READ,
@@ -45,6 +50,10 @@ export function operationScope(
     includes(key: string, operation: Operation) {
       if (operation.capability === PAGES_READ) return pagesGranted
       if (publicationReviewOperation(key)) return review
+      if (isBillingCapability(operation.capability)) {
+        if (config.mexericaCloudSale.mode !== 'simulated') return false
+        if (operator) return true
+      }
       if (operator && isStockCapability(operation.capability)) return true
       if (people && PEOPLE_PACKAGE_CAPABILITIES.some((cap) => cap === operation.capability))
         return true
@@ -55,7 +64,7 @@ export function operationScope(
     refusal(userId: string, role: 'owner' | 'viewer', capability: GestaoCapability) {
       if (!operator || (operator === userId && role === 'owner')) return null
 
-      return isStockCapability(capability) ? 404 : 403
+      return isStockCapability(capability) || isBillingCapability(capability) ? 404 : 403
     },
     capabilities(
       current: GestaoCapability[],
@@ -65,14 +74,30 @@ export function operationScope(
       if (operator)
         return [
           ...restrictedCapabilities(review, people),
+          ...(config.mexericaCloudSale.mode === 'simulated' &&
+          userId === operator &&
+          role === 'owner'
+            ? ([BILLING_READ, BILLING_ACT] as const)
+            : []),
           ...(tickets ? TICKET_CAPABILITIES : []),
           ...(pagesGranted ? ([PAGES_READ] as const) : []),
         ].filter(
           (capability) =>
-            !isStockCapability(capability) || (userId === operator && role === 'owner'),
+            (!isStockCapability(capability) || (userId === operator && role === 'owner')) &&
+            (!isBillingCapability(capability) ||
+              (config.mexericaCloudSale.mode === 'simulated' &&
+                userId === operator &&
+                role === 'owner')),
         )
 
-      return people ? current : current.filter((cap) => !isPeopleCapability(cap))
+      const granted = (people ? current : current.filter((cap) => !isPeopleCapability(cap))).filter(
+        (capability) =>
+          config.mexericaCloudSale.mode === 'simulated' || !isBillingCapability(capability),
+      )
+
+      return config.mexericaCloudSale.mode === 'simulated' && role === 'owner'
+        ? [...granted, BILLING_READ, BILLING_ACT]
+        : granted
     },
   }
 }
