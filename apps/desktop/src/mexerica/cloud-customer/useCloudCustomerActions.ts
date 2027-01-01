@@ -154,7 +154,12 @@ export function useCloudCustomerActions({
         resumeAttempt.current = null
         await refresh()
         setNotice('quote_changed')
-      } else if (code === 'offer_unavailable' || code === 'resume_closed') {
+      } else if (
+        code === 'offer_unavailable' ||
+        code === 'resume_closed' ||
+        code === 'attempt_expired' ||
+        code === 'attempt_conflict'
+      ) {
         resumeAttempt.current = null
         await refresh()
       } else if (code === 'resume_in_progress' || code === 'payment_confirming') {
@@ -162,9 +167,6 @@ export function useCloudCustomerActions({
           code === 'resume_in_progress' ? t('Awaiting payment') : t('Confirming payment'),
           t('Try again in a moment.'),
         )
-        await refresh()
-      } else if (code === 'attempt_expired' || code === 'attempt_conflict') {
-        resumeAttempt.current = null
         await refresh()
       } else if (code === 'needs_support') {
         setSupportNeeded(true)
