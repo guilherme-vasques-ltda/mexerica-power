@@ -38,6 +38,7 @@ export async function status(link: Device, expected?: SkybergaGrant, closed?: Cl
         stepResult: reply?.stepResult === 1,
         pointer: reply?.pointer === true,
         files: reply?.files === true,
+        then: reply?.then === true,
       }
     : null
 }

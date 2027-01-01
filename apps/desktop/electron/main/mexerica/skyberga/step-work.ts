@@ -13,6 +13,7 @@ import { answeredBy } from './page-answer.ts'
 import { createNameSteps } from './step-name.ts'
 import { returnThatSends } from './return-question.ts'
 import { openedLate, settledScreen } from './step-open.ts'
+import { createSurprise } from './step-surprise.ts'
 import { createStepPlace } from './step-place.ts'
 import { bindDesktopShortcut } from './save-desktop.ts'
 import { gaveUpWith, refusalCheck, safariForm } from './step-retry.ts'
@@ -125,6 +126,11 @@ export function createStepWork(deps: Deps) {
 
     current.tabs = previous ? shown?.tabs : undefined
     current.before = previous ? shown?.sight : undefined
+    // A saved request answers what comes up by what the person recorded.
+    const surprise = current.saved
+      ? null
+      : createSurprise(current.steps, current.before ?? null, look, signal)
+
     shown = null
     for (const [index, planned] of current.steps.entries()) {
       if (signal.aborted) return 'stopped'
@@ -159,6 +165,7 @@ export function createStepWork(deps: Deps) {
       const scrollUntil = performance.now() + SCROLL_MAX_MS
       let retrying = false
       let scrolled = false
+      let judged = false
 
       for (;;) {
         const go = await deps.work.checkpoint(current.grant, signal)
@@ -215,6 +222,8 @@ export function createStepWork(deps: Deps) {
           current.report.marks = startingReport(current.id, current.steps).marks
           continue
         }
+        if (!judged && (await surprise?.stops(index))) return fail('target_changed')
+        judged = true
         const run = (action: WorkStep) =>
           runThroughPause(deps, action, current.grant, current.turnId, signal, target)
 
@@ -384,6 +393,12 @@ export function createStepWork(deps: Deps) {
 
         return 'uncertain'
       }
+      if (surprise && !(await surprise.came(index))) {
+        if (signal.aborted) return 'stopped'
+        current.report.steps.at(-1)!.missing = true
+
+        return 'failed'
+      }
     }
 
     return null
@@ -521,6 +536,7 @@ export function createStepWork(deps: Deps) {
         messageId,
         grant,
         steps,
+        ...(planned && { saved: true as const }),
         abort,
         lookupClosed,
         report: startingReport(id, steps),

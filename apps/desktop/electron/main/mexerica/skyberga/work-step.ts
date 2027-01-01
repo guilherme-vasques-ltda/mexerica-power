@@ -50,6 +50,8 @@ export type WorkStep = (
   stays?: true
   /** It types in, edits or commits a name being edited in Finder. */
   name?: true
+  /** What the Agent said would be on the screen after this step. */
+  then?: string
   /** Scrolls on until the person pauses it or the page ends. */
   keepsGoing: boolean
 }
@@ -190,7 +192,7 @@ function readStep(value: unknown, place: string | null): WorkStep | null {
       mark: null,
       keepsGoing: false,
     }
-  const { ends: said, until_stopped: until, what, to, ...input } = value
+  const { ends: said, until_stopped: until, what, to, then, ...input } = value
   const call = readCall('act', input)
 
   if (
@@ -198,7 +200,8 @@ function readStep(value: unknown, place: string | null): WorkStep | null {
     (said !== undefined && said !== 'send' && said !== 'delete') ||
     (until !== undefined && typeof until !== 'boolean') ||
     (what !== undefined && !WORK_KINDS.some((kind) => kind === what)) ||
-    (to !== undefined && !isBarDestination(to))
+    (to !== undefined && !isBarDestination(to)) ||
+    (then !== undefined && !(typeof then === 'string' && /^(?=.*\S)[^\p{Cc}]{1,120}$/u.test(then)))
   )
     return null
   const { direct, step, selector } = call
@@ -216,7 +219,15 @@ function readStep(value: unknown, place: string | null): WorkStep | null {
       ? { ends, what: (what as WorkKind | undefined) ?? 'other', to: to?.trim() ?? place }
       : null
 
-  const rest = { said: value, ends, recipient, marked, mark, keepsGoing }
+  const rest = {
+    said: value,
+    ends,
+    recipient,
+    marked,
+    mark,
+    keepsGoing,
+    ...(typeof then === 'string' && { then }),
+  }
 
   if (direct) return { direct, selector: null, step: null, ...rest }
 

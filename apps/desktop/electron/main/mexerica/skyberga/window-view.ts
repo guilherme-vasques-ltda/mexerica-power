@@ -47,6 +47,10 @@ export type Sight = {
   pair?: string
   /** Every control of a role by its name, also past what `screen` holds. Never sent. */
   named?: (role: string) => string[]
+  /** Whether a name or a text is there, outside what was typed in fields. Never sent. */
+  shows?: (text: string) => boolean
+  /** The sheets, alerts and menus open over the window, each by what it says. Never sent. */
+  over?: string[]
   /** A field of the browser itself, outside the page. */
   own?: (step: WorkStep) => boolean
   /** The content that typing leaves as it is: no fields, and no buttons, which often follow them. */
@@ -86,6 +90,7 @@ export const stillThere = (
   (!snapshot.site || snapshot.site === ordinaryOrigin(front.pages))
 
 const TAB = /^AX(?:RadioButton|TabButton)$/
+const OVER = /^AX(?:Sheet|Dialog|Alert|Popover|Menu)$/
 const FOLLOWS_TYPING = /Button$|^AXImage$|^AXMenuItem$/
 
 /** Whether a node is inside a field: what was typed shows there too. */
@@ -192,6 +197,24 @@ function pageContent(snapshot: AxSnapshot, inside: ReturnType<typeof insideField
   }
 }
 
+const plainText = (text: string) =>
+  text.normalize('NFKC').toLowerCase().replace(/\s+/gu, ' ').trim()
+
+/** What is open over the window. A menu that is closed is not in a reading. */
+function openOver({ nodes }: AxSnapshot) {
+  const texts = new Map<number, string[]>()
+
+  for (const { index, parent_index, role, label, title, description } of nodes) {
+    const over = texts.get(parent_index ?? -1) ?? (OVER.test(role) ? [role] : undefined)
+
+    if (!over) continue
+    texts.set(index, over)
+    if (!FIELDS.has(role)) over.push(label || title || description || '')
+  }
+
+  return [...new Set(texts.values())].map((said) => said.filter(Boolean).join('|'))
+}
+
 /** A page still loading renames a button of Safari. Those outside the page stay, without names. */
 function unnameBrowserButtons(snapshot: AxSnapshot) {
   const area = new Set<number>()
@@ -234,6 +257,17 @@ export function sightOf(snapshot: AxSnapshot, probe?: MessageProbe): Sight {
       snapshot.nodes.flatMap((node) =>
         node.role === role && node.enabled !== false ? node.label || node.title || [] : [],
       ),
+    shows(text) {
+      const wanted = plainText(text)
+
+      return [
+        snapshot.windowTitle,
+        ...snapshot.nodes.flatMap(({ role, parent_index, label, title, description }) =>
+          typed(parent_index) ? [] : [FIELDS.has(role) ? '' : label, title, description],
+        ),
+      ].some((one) => one && plainText(one).includes(wanted))
+    },
+    over: openOver(snapshot),
     window: {
       appPid: snapshot.pid,
       windowId: snapshot.window_id,

@@ -22,6 +22,8 @@ export type StepReport = {
   askedName?: true
   /** The page confirmed the form in words that were not there before. */
   answered?: true
+  /** What the Agent said would show after this step did not, so the list stopped here. */
+  missing?: true
   ms: number
 }
 export type WorkReport = {
