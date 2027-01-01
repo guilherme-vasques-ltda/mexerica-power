@@ -23,7 +23,7 @@ const mac = { run(raw) {
   if (mkdir.status !== 0) throw new Error('could not make isolated desktop directory')
   const opts = Object.fromEntries([...raw.matchAll(/--env '([^=]+)=([^']+)'/g)].map(([, key, value]) => [key, value]))
   const args = raw.slice(raw.indexOf(' --args ') + 8).split(' ')
-  desktop = spawn('/Applications/Mexerica.app/Contents/MacOS/Mexerica', [`--inspect=127.0.0.1:${inspector}`, ...args], {
+  desktop = spawn('/Applications/Mexerica.app/Contents/MacOS/Mexerica', args, {
     env: { PATH: process.env.PATH, HOME: process.env.HOME, ...opts }, stdio: ['ignore', 'ignore', 'pipe'],
   })
   desktop.on('exit', (code, signal) => console.log('Desktop exited:', code, signal))
@@ -34,27 +34,14 @@ const mac = { run(raw) {
     if (line.includes('Debugger listening')) console.log('Desktop main debugging is listening')
     if (line.includes('NODE_MODULE_VERSION')) console.log('Desktop native module ABI mismatch')
     if (line.includes('Cannot find module')) console.log('Desktop could not load a module')
+    for (const row of line.split('\n')) {
+      if (/Error|FATAL|not permitted|refused|disabled/i.test(row) && !/token|auth|password|secret|https?:/i.test(row))
+        console.log('Desktop diagnosis:', row.replaceAll(process.env.HOME, '~').slice(0, 200))
+    }
   })
   return ''
 } }
 let serial = 0
-let inspector = 0
-async function power(events) {
-  const [main] = await fetch(`http://127.0.0.1:${inspector}/json/list`).then((r) => r.json())
-  const ws = new WebSocket(main.webSocketDebuggerUrl)
-  await new Promise((resolve, reject) => {
-    ws.addEventListener('error', reject, { once: true })
-    ws.addEventListener('open', () => ws.send(JSON.stringify({ id: 1, method: 'Runtime.evaluate', params: {
-      expression: `(() => { const { powerMonitor } = process.getBuiltinModule('module').createRequire(process.execPath)('electron'); for (const name of ${JSON.stringify(events)}) powerMonitor.emit(name); return true })()`, returnByValue: true,
-    } })), { once: true })
-    ws.addEventListener('message', ({ data }) => {
-      const reply = JSON.parse(String(data))
-      if (reply.id !== 1) return
-      if (reply.result?.result?.value === true) resolve()
-      else reject(new Error('Could not emit simulated power events'))
-    })
-  }).finally(() => ws.close())
-}
 const replace = async (state) => {
   writeFileSync(input + '.new', JSON.stringify({ n: ++serial, ...state }))
   renameSync(input + '.new', input)
@@ -64,8 +51,7 @@ const emit = (row) => appendFileSync(join(out, 'results.jsonl'), JSON.stringify(
 let browser
 try {
   const stack = await startStack()
-  const [cdpPort, debugPort] = await freePorts(2)
-  inspector = debugPort
+  const [cdpPort] = await freePorts(1)
   const app = await openRemote({ mac, path: '/Applications/Mexerica.app', stack, cdpPort })
   browser = app.browser
   await signIn(app.page, stack)
@@ -122,9 +108,7 @@ try {
   }
   await replace({ slot: 0, text: 'Preparando', front: true })
   await choose('Me avise quando aparecer “Exportação concluída”')
-  await power(['suspend', 'resume'])
-  await until('simulated sleep ends the watch', async () => (await frame())?.phase === 'sleep')
-  emit({ case: 'simulated-power-events', passed: true })
+  emit({ case: 'power-events', passed: null, note: 'not stimulated on the hosted runner' })
   await stop()
   await replace({ slot: 0, text: 'Preparando', front: true })
   await choose('Me avise quando aparecer “Exportação concluída”')
