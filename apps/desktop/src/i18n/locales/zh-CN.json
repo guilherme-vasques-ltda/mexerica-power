@@ -9395,6 +9395,7 @@
   "Read information from one confirmed Sentry project.": "读取一个已确认的 Sentry 项目信息。",
   "Read insights from one confirmed PostHog project.": "读取一个已确认的 PostHog 项目的分析结果。",
   "Read interval in hours": "读取间隔（小时）",
+  "Read its own instructions": "读取自己的说明",
   "Read meeting summaries and transcripts.": "阅读会议摘要和转录内容。",
   "Read only": "只读",
   "Read only looks things up. Custom lets you pick the actions. Everything allows every action, new ones included.": "“读取”只查看。“自定义”让你选择操作。“全部”允许所有操作，包括新增的。",

@@ -9395,6 +9395,7 @@
   "Read information from one confirmed Sentry project.": "อ่านข้อมูลจากโครงการ Sentry ที่ยืนยันแล้วหนึ่งโครงการ",
   "Read insights from one confirmed PostHog project.": "อ่านข้อมูลเชิงลึกจากโครงการ PostHog ที่ยืนยันแล้วหนึ่งโครงการ",
   "Read interval in hours": "ช่วงเวลาอ่านเป็นชั่วโมง",
+  "Read its own instructions": "อ่านคำแนะนำของตัวเอง",
   "Read meeting summaries and transcripts.": "อ่านสรุปและบทถอดเสียงการประชุม",
   "Read only": "อ่านอย่างเดียว",
   "Read only looks things up. Custom lets you pick the actions. Everything allows every action, new ones included.": "อ่าน คือดูข้อมูลอย่างเดียว กำหนดเอง ให้คุณเลือกการทำงาน ทั้งหมด อนุญาตทุกการทำงาน รวมถึงที่เพิ่มใหม่",

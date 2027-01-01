@@ -9395,6 +9395,7 @@
   "Read information from one confirmed Sentry project.": "Leggi le informazioni da un progetto Sentry confermato.",
   "Read insights from one confirmed PostHog project.": "Leggi gli approfondimenti di un progetto PostHog confermato.",
   "Read interval in hours": "Intervallo di lettura in ore",
+  "Read its own instructions": "Leggi le proprie istruzioni",
   "Read meeting summaries and transcripts.": "Leggi riassunti e trascrizioni delle riunioni.",
   "Read only": "Sola lettura",
   "Read only looks things up. Custom lets you pick the actions. Everything allows every action, new ones included.": "Leggi consulta e basta. Personalizzato ti fa scegliere le azioni. Tutto consente ogni azione, comprese quelle nuove.",

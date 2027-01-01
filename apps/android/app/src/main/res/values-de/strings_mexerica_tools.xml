@@ -11,4 +11,5 @@
     <string name="mx_step_naming_this_task">Benenne diesen Auftrag</string>
     <string name="mx_tool_failed">%1$s ist fehlgeschlagen</string>
     <string name="mx_tool_method_propose">Eine Arbeitsweise vorschlagen</string>
+    <string name="mx_tool_read_bot_package">Eigene Anweisungen lesen</string>
 </resources>

@@ -11,4 +11,5 @@
     <string name="mx_step_naming_this_task">اس ٹاسک کو نام دینا</string>
     <string name="mx_tool_failed">%1$s ناکام ہو گیا</string>
     <string name="mx_tool_method_propose">کام کرنے کا انداز تجویز کریں</string>
+    <string name="mx_tool_read_bot_package">اپنی ہدایات پڑھیں</string>
 </resources>

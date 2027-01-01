@@ -11,4 +11,5 @@
     <string name="mx_step_naming_this_task">Nom de ce travail</string>
     <string name="mx_tool_failed">%1$s a échoué</string>
     <string name="mx_tool_method_propose">Suggérer une façon de travailler</string>
+    <string name="mx_tool_read_bot_package">Lire ses propres instructions</string>
 </resources>
