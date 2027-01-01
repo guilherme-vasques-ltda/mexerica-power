@@ -1,16 +1,16 @@
 import { describe, expect, spyOn, test } from 'bun:test'
 import { Hono } from 'hono'
 
-import { AppError, errorHandler, notFoundHandler } from '@/lib/errors'
-import * as observability from '@/lib/observability'
-import { useIdentity } from '@/lib/test/doubles/identity'
-
 import { forwardChatCompletion } from './ai-gateway'
 import { classifyTransientNetworkError } from './ai-gateway-retry-errors'
 import { createMexericaAiRoutes } from './ai-gateway-routes'
 import { L2_PRESSURE_BYTES } from './context-budget'
 
 import type { AiGatewaySettings, AiGatewayStore, AiUsage, ForwardInput } from './ai-gateway'
+
+import { AppError, errorHandler, notFoundHandler } from '@/lib/errors'
+import * as observability from '@/lib/observability'
+import { useIdentity } from '@/lib/test/doubles/identity'
 
 const alice = { id: '64b5f1c2e4b0a1d2c3e4f5aa' }
 const SECRET_PROMPT = 'segredo-do-prompt-7f3a'
@@ -483,6 +483,39 @@ describe('IA do Mexerica gateway', () => {
     expect(sent).toHaveLength(1)
   })
 
+  test('a tool call goes back to Google with a signature, and to anyone else as it came', async () => {
+    const { sent, upstream } = gateway(completion)
+    const call = (id: string, more = {}) => ({
+      id,
+      type: 'function',
+      function: { name: 'read', arguments: '{}' },
+      ...more,
+    })
+    const kept = { extra_content: { google: { thought_signature: 'from-google' } } }
+    const body = ask({
+      messages: [
+        { role: 'user', content: 'oi' },
+        { role: 'assistant', content: null, tool_calls: [call('a'), call('b', kept)] },
+        { role: 'tool', tool_call_id: 'a', content: 'x' },
+        { role: 'tool', tool_call_id: 'b', content: 'y' },
+      ],
+    })
+    const calls = async (route: string) => {
+      const routes = [{ id: 'mexerica', route }]
+
+      expect(
+        (await app({ upstream, settings: settings({ routes }) }).request(request(body))).status,
+      ).toBe(200)
+
+      return sent.at(-1)?.rawBody ?? ''
+    }
+    const google = await calls('google-ai-studio/gemini')
+
+    expect(google.split('skip_thought_signature_validator')).toHaveLength(2)
+    expect(google).toContain('from-google')
+    expect(await calls('dynamic/mexerica')).not.toContain('skip_thought_signature_validator')
+  })
+
   test('an answer that says only part of what it used keeps the whole reservation', async () => {
     const partial = () =>
       Response.json({
@@ -543,7 +576,7 @@ describe('IA do Mexerica gateway', () => {
         }),
       ),
     )
-    const body = sent[0]!.body as Record<string, unknown>
+    const body = sent[0]!.body
 
     expect(body).toMatchObject({ temperature: 0.2 })
     for (const key of [
@@ -718,7 +751,7 @@ describe('IA do Mexerica gateway', () => {
     ).text()
 
     expect(metered).toHaveLength(1)
-    expect(metered[0]?.[0]).toEqual(usage[0]!)
+    expect(metered[0]?.[0]).toEqual(usage[0])
     expect(metered[0]?.[1]).toMatchObject({ userId: alice.id, teamId: 'team-alice' })
   })
 

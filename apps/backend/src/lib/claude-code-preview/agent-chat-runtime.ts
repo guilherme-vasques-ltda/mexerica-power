@@ -2,6 +2,7 @@
 /* eslint-disable max-lines -- the origin's file plus the Mexerica hooks */
 import { getConversationPreviewAttachment, isTurnRevoked } from '@/lib/agent/db'
 import { reportRefusedSignIn } from '@/lib/agent/devices/agent-registry-store'
+import { namingConnectors } from '@/mexerica/dispatched-tool/connector-title'
 import { loadRefreshResumeFence, setSessionResumeFence } from '@/mexerica/handoff-admission'
 import { sameRuntimeUrl } from '@/lib/agent/devices/local-runtime/address'
 import { admitDelta } from '@/lib/agent/memory-slots/delta'
@@ -417,10 +418,12 @@ async function promptTurn(
     const putBack: (() => Promise<unknown>)[] = []
     // A cancelled or refused turn has not delivered the notices consumed by promptLead.
     let prepared
+    let projectFolder
     let ready = false
 
     try {
       prepared = await promptLead(session, args, fresh, attachments.length > 0, putBack)
+      projectFolder = await args.projectFolder?.()
       if (
         activeTurn.cancelled ||
         (await isTurnRevoked(args.conversationId, args.turnKey)) ||
@@ -439,7 +442,7 @@ async function promptTurn(
         args.text,
         text.onTextDelta,
         fileTouch?.forwardUpdates(text.onAgentUpdate) ?? text.onAgentUpdate,
-        args.onPermissionRequest,
+        namingConnectors(args.onPermissionRequest, nextContext.mcpServers),
         () => {
           args.onPromptAccepted?.()
           if (!activeTurn.cancelled) admitDelta(session, personal)
@@ -461,6 +464,7 @@ async function promptTurn(
           instructionsUpdate: instructions,
           engineTopicRelay: args.engineTopicRelay,
           projectMemory,
+          projectFolder,
           computerWaitDelivery,
           triggerTimeoutMs: args.triggerTimeoutMs,
           ...mexericaPromptContext(args, session),

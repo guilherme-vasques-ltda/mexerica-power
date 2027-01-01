@@ -127,6 +127,16 @@ test('someone without access sees no names and no issues', async () => {
   assert.equal(of('projectIssues').length, 0)
 })
 
+test('a connected account without access is told so, and never asked to connect', async () => {
+  const box = await open('noaccess')
+  const text = box.textContent ?? ''
+
+  assert.match(text, /Your Linear account has no access to this Linear team/)
+  assert.match(text, /Ask whoever manages this Linear workspace/)
+  assert.doesNotMatch(text, /Connect your Linear|LOJ-|Loja/)
+  assert.equal(of('projectIssues').length, 0)
+})
+
 test('while the project creates issues, the first question says so', async () => {
   await open('consent')
   assert.match(
@@ -245,3 +255,33 @@ test('linking sends the account and the part of Linear chosen', async () => {
   assert.equal(link?.accountId, 'key:1')
   assert.equal(link?.scope.kind, 'team')
 })
+
+for (const own of [false, true])
+  test(`a Task that fell behind is announced only to its owner (own: ${String(own)})`, async () => {
+    override = (op) =>
+      op.kind === 'projectIssueTasks'
+        ? {
+            ok: true,
+            value: {
+              tasks: [
+                {
+                  sessionId: 'behind',
+                  title: 'Behind',
+                  own,
+                  status: 'open',
+                  bot: null,
+                  pulls: [],
+                  issueId: null,
+                  sync: 'pending',
+                  errorCode: 'linear_own_account_required',
+                },
+              ],
+            },
+          }
+        : undefined
+    await open('consent')
+    const text = page().textContent ?? ''
+
+    assert.equal(/Could not update .* in Linear/.test(text), own)
+    assert.equal(/update Linear in your name/.test(text), !own)
+  })
