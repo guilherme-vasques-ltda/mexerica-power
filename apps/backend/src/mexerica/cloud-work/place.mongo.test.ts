@@ -26,6 +26,7 @@ import { cloudMachines, mongoCloudMachineStore } from '../box-drivers/machines'
 import { LIMITS, cloudBench } from './bench.fixture'
 import { endCloudWork } from './computer'
 import { joinCloudMachine, readyCloudDevice } from './device'
+import { wakeForFiles } from './open-files'
 import { placeInCloud, wakeCloudComputer } from './place'
 import { cloudWorkSpans } from './spans'
 import { sweepCloudWork } from './sweep'
@@ -147,6 +148,38 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('work sent to the cloud', () => {
     expect(await wake(runtimeId)).toBe(true)
     await settled(runtimeId)
     expect(bench.api.sandboxes.size).toBe(1)
+  })
+
+  test('opening a file wakes it, for its own person in its own team, within its hours', async () => {
+    const { runtimeId } = await placeInCloud(work(), bench.deps)
+    let asked = 0
+    const ready = async () => {
+      asked += 1
+
+      return asked > 2
+    }
+    const open = (who = {}) =>
+      wakeForFiles(runtimeId, { teamId, userId, ...who }, bench.deps, ready)
+
+    await wake(runtimeId)
+    await settled(runtimeId)
+    bench.pass(11)
+    await sweepCloudWork(bench.deps)
+    await open({ userId: new ObjectId().toHexString() })
+    await open({ teamId: new ObjectId().toHexString() })
+    expect(bench.on()).toBe(0)
+    bench.limits.set(teamId, { ...LIMITS, teamSeconds: 0 })
+    expect(await code(open())).toBe('box_unavailable:no_hours')
+    bench.limits.set(teamId, LIMITS)
+    await open()
+    expect(bench.on()).toBe(1)
+    expect(bench.online.size).toBe(1)
+    // Connected, its agent may still take a moment.
+    expect(asked).toBe(3)
+    await settled(runtimeId)
+    bench.pass(11)
+    await sweepCloudWork(bench.deps)
+    expect(bench.on()).toBe(0)
   })
 
   for (const stopping of [0, 50, 90])
