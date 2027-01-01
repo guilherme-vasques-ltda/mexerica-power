@@ -136,3 +136,40 @@ test('a lasting error is reported, and a refusal is not retried', async () => {
   expect(down).toMatchObject({ error: 'the download link answered HTTP 503', requests: 6 })
   expect(refused).toMatchObject({ error: 'the download link answered HTTP 403', requests: 1 })
 })
+
+test('the same file keeps its path on a retry, and one the agent changed is never replaced', async () => {
+  const workspace = await mkdtemp(join(tmpdir(), 'attachment-job-again-'))
+  const server = Bun.serve({ port: 0, fetch: () => new Response('notes') })
+  const save = async (signature: string) => {
+    const child = Bun.spawn(
+      [process.execPath, program, '--local-root', join(workspace, '.mexerica-attachments')],
+      {
+        stdin: new Blob([
+          JSON.stringify({
+            files: [
+              { name: 'notes.txt', size: 5, url: `${server.url.href}one?signature=${signature}` },
+            ],
+          }),
+        ]),
+      },
+    )
+    const { paths } = JSON.parse(await new Response(child.stdout).text()) as { paths: string[] }
+
+    return paths[0]!
+  }
+
+  try {
+    const first = await save('a')
+
+    expect(await save('b')).toBe(first)
+    await writeFile(first, 'edits')
+    const fresh = await save('c')
+
+    expect(fresh).not.toBe(first)
+    expect(await readFile(first, 'utf8')).toBe('edits')
+    expect(await readFile(fresh, 'utf8')).toBe('notes')
+  } finally {
+    await server.stop(true)
+    await rm(workspace, { recursive: true, force: true })
+  }
+})

@@ -32,7 +32,7 @@ Configured by a team Admin under **Settings → Keys and passwords → Show more
 
 ## Pausing an Agent in a Mexerica channel
 
-In a Desktop channel, the conversation owner can open **Members** and choose **Pause in this channel** next to an Agent. Other channel members see the pause by that Agent. If the Agent leads the channel, the conversation header also shows the pause. New requests, calls and reminders for this Agent in this channel stay in the conversation. A mention keeps the pause in place. Already started work can finish and other conversations keep running.
+In a Desktop channel, whoever looks after the channel can choose the Agent under **In this channel**, then **Pause in this channel**. Other channel members see the pause by that Agent. If the Agent leads the channel, the conversation header also shows the pause. New requests, calls and reminders for this Agent in this channel stay in the conversation. A mention keeps the pause in place. Already started work can finish and other conversations keep running.
 
 To resume, choose **Review messages** for the paused Agent. Check the latest messages and replies directed to the Agent since the pause, then choose **Resume in this channel**. The app may ask for a fresh review if the channel changed. Resuming accepts new requests only. Ask again in a new message if you want the Agent to work on an older request. Administrators of self-hosted installations can turn off new channel pauses. Existing pauses can still be reviewed and resumed.
 

@@ -57,19 +57,19 @@ export const ADAPTERS = {
     profile: 'mexerica/whatsapp-turn-profile.mjs',
     voiceProfile: 'mexerica/voice-turn-profile.mjs',
     version:
-      'claude-agent-acp@0.74.0+mexerica-whatsapp-turn.1+mexerica-guest-turn.1+mexerica-guest-turn.2+mexerica-toolless-turn.1+mexerica-voice-turn.1',
+      'claude-agent-acp@0.74.0+mexerica-whatsapp-turn.1+mexerica-guest-turn.1+mexerica-guest-turn.2+mexerica-toolless-turn.1+mexerica-voice-turn.1+mexerica-plan-first.1',
   },
   codex: {
     dir: 'codex-acp',
     patchTarget: 'node_modules/@agentclientprotocol/codex-acp/dist/index.js',
     entry: 'node_modules/@agentclientprotocol/codex-acp/dist/index.js',
-    version: 'codex-acp@1.1.4',
+    version: 'codex-acp@1.1.4+mexerica-plan-first.1',
   },
   // Agents that speak ACP themselves run behind the image's ACP shim, on the
   // computer's own CLI.
   grok: { shim: true, entry: 'index.mjs', version: 'grok@acp-shim' },
   antigravity: { shim: true, entry: 'index.mjs', version: 'antigravity-cli@acp-shim' },
-  opencode: { shim: true, entry: 'index.mjs', version: 'opencode@acp-shim' },
+  opencode: { shim: true, entry: 'index.mjs', version: 'opencode@acp-shim+mexerica-plan-first.1' },
   dsh: { shim: true, entry: 'index.mjs', version: 'dsh@acp-shim' },
   hermes: { shim: true, entry: 'index.mjs', version: 'hermes@acp-shim' },
   // Pi speaks its own RPC: the shim runs it through the pi-acp adapter, installed beside it.
@@ -96,7 +96,9 @@ export const SHIM_SOURCES = [
   'mexerica/dsh-page-asks.mjs',
   'mexerica/opencode-config-home.mjs',
   'mexerica/opencode-subagents.mjs',
+  'mexerica/silent-mcp.mjs',
   'mexerica/mexerica-ai.mjs',
+  'mexerica/pi-approvals.mjs',
   'mexerica/vault-mask.mjs',
   'pi-session.mjs',
   'process-death.mjs',
@@ -487,6 +489,7 @@ export async function prepare({
     cpSync(join(RUNTIME_DIR, 'hermes-providers.json'), join(out, 'hermes-providers.json'))
     cpSync(join(RUNTIME_DIR, 'pi-login.mjs'), join(out, 'pi-login.mjs'))
     cpSync(join(RUNTIME_DIR, 'pi-session.mjs'), join(out, 'pi-session.mjs'))
+    cpSync(join(RUNTIME_DIR, 'mexerica/pi-approvals.mjs'), join(out, 'mexerica/pi-approvals.mjs'))
     // How Pi's and DSH's wrappers launch a `.cmd` on Windows.
     cpSync(join(RUNTIME_DIR, 'cmd-shell.mjs'), join(out, 'cmd-shell.mjs'))
     cpSync(join(RUNTIME_DIR, 'browser-login.mjs'), join(out, 'browser-login.mjs'))

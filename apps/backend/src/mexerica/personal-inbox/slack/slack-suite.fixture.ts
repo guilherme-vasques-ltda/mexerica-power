@@ -12,6 +12,7 @@ import { completeSignIn, finishCallback, startSignIn } from '../flow'
 import { inboxOf } from '../list'
 import { registerInboxProvider } from '../providers'
 import { createPersonalInboxRoutes } from '../routes'
+import { inboxReplies, repliesReady } from '../reply-store'
 import { inboxAccounts, inboxMarks, inboxPending, ready } from '../store'
 
 import { fakeSlack, signed } from './fake-slack.fixture'
@@ -65,7 +66,14 @@ export function slackSuite(environment: Record<string, string | undefined>) {
         encryptionKeyId: 'k1',
       }
       config.agent.publicBackendUrl = 'https://api.example.test'
-      await Promise.all([ready(), slackReady(), recoveryReady(), sweepsReady(), paceReady()])
+      await Promise.all([
+        ready(),
+        slackReady(),
+        recoveryReady(),
+        repliesReady(),
+        sweepsReady(),
+        paceReady(),
+      ])
     },
 
     async close() {
@@ -86,13 +94,14 @@ export function slackSuite(environment: Record<string, string | undefined>) {
         inboxMarks(),
         slackThreads(),
         slackRecovery(),
+        inboxReplies(),
         slackSweeps(),
         slackPace(),
       ])
         await each.deleteMany({} as never)
       unregister()
       unregister = registerInboxProvider(slackInboxProvider)
-      suite.slack = fakeSlack()
+      suite.slack = fakeSlack(() => suite.clock)
       suite.slack.channels.set('C1', { name: 'entregas' })
       // Never behind the real clock: MongoDB expires rows by it.
       suite.clock = Math.max(suite.clock, Date.now())

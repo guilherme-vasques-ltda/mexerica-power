@@ -2233,6 +2233,131 @@ test('an OpenCode model list that cannot be shared never stops a conversation or
   assert.equal(fs.readFileSync(copied, 'utf8'), 'shared')
 })
 
+// OpenCode as its history sees it: a prompt is stored before the model is asked, and a refused
+// one stays, with the empty reply the cancel closed, until it is deleted over HTTP.
+const REFUSING_OPENCODE = `
+const say = (m) => process.stdout.write(JSON.stringify(m) + '\\n')
+let history = []
+let open
+let n = 0
+const add = (role, parts) => history.push({ info: { id: 'msg_' + ++n, role, time: { created: Date.now() } }, parts })
+require('node:http').createServer((request, response) => {
+  const id = request.url.split('?')[0].split('/message/')[1]
+  if (request.method === 'DELETE') history = history.filter(({ info }) => info.id !== id)
+  response.end(JSON.stringify(request.method === 'DELETE' ? true : history))
+}).listen(Number(process.env.FAKE_STATUS_PORT), '127.0.0.1')
+require('node:readline').createInterface({ input: process.stdin }).on('line', (line) => {
+  const m = JSON.parse(line)
+  if (m.method === 'session/cancel') {
+    say({ jsonrpc: '2.0', method: 'session/update', params: { sessionId: 'ses_1', update: { sessionUpdate: 'usage_update', used: 0, size: 1000 } } })
+    return say({ jsonrpc: '2.0', id: open, result: { stopReason: 'cancelled' } })
+  }
+  if (m.id === undefined) return
+  if (m.method === 'session/new') return say({ jsonrpc: '2.0', id: m.id, result: { sessionId: 'ses_1', configOptions: [] } })
+  if (m.method !== 'session/prompt') return say({ jsonrpc: '2.0', id: m.id, result: {} })
+  const text = m.params.prompt.map((part) => part.text).join(' ')
+  add('user', [{ type: 'text', text }])
+  if (text.includes('history')) return say({ jsonrpc: '2.0', id: m.id, result: { history } })
+  const used = text.includes('answer') ? 800 : text.includes('compact') ? 100 : undefined
+  if (used) {
+    add('assistant', [{ type: 'text', text: 'ok' }])
+    say({ jsonrpc: '2.0', method: 'session/update', params: { sessionId: 'ses_1', update: { sessionUpdate: 'usage_update', used, size: 1000 } } })
+    // Not in the millisecond the next prompt is sent in.
+    return void setTimeout(() => say({ jsonrpc: '2.0', id: m.id, result: { stopReason: 'end_turn' } }), 5)
+  }
+  add('assistant', text.includes('use a tool') ? [{ type: 'tool' }] : [{ type: 'step-start' }])
+  const status = Number(/fail (\\d+)/.exec(text)?.[1])
+  if (status) {
+    history.at(-1).info.error = { name: 'APIError', data: { statusCode: status } }
+    // Not in the millisecond the next prompt is sent in.
+    return void setTimeout(() => say({ jsonrpc: '2.0', id: m.id, error: { code: -32603, message: 'Internal error: refused', data: { errorName: 'APIError' } } }), 5)
+  }
+  open = m.id
+})
+`
+const refusedThenRead = async (prompts) => {
+  let history
+  await withShim(
+    'opencode',
+    async ({ call }) => {
+      await call('initialize', { protocolVersion: 1 })
+      await call('session/new', session('Be Nuphos.'))
+      const say = (blocks) =>
+        call('session/prompt', {
+          sessionId: 'ses_1',
+          prompt: [blocks].flat().map((text) => ({ type: 'text', text })),
+        })
+      for (const text of prompts) {
+        const reply = await say(text)
+        if (/answer|compact/u.test(text)) assert.equal(reply.result.stopReason, 'end_turn')
+        else assert.match(reply.error.message, /refused/u)
+      }
+      history = (await say('history')).result.history
+    },
+    REFUSING_OPENCODE,
+    async () => LIMIT,
+  )
+  return history.filter(({ info }) => info.role === 'user').map(({ parts }) => parts[0].text)
+}
+
+test('a prompt the provider keeps refusing leaves no copies in OpenCode’s history', async () => {
+  const sent = await refusedThenRead(['check', 'check', 'check'])
+
+  assert.equal(sent.length, 1, 'only the prompt that was not refused')
+  assert.match(sent[0], /Be Nuphos\.[\s\S]*history$/u, 'the instructions lead it again')
+})
+
+test('a compaction right after a refused opencode turn still brings the instructions back', async () => {
+  const sent = await refusedThenRead(['answer', 'check', 'compact'])
+
+  assert.equal(sent.length, 3)
+  assert.doesNotMatch(sent[1], /Be Nuphos/u, 'the refused turn itself is no compaction')
+  assert.match(sent[2], /Be Nuphos\.[\s\S]*history$/u)
+})
+
+test('a refused opencode turn that ran a tool keeps its history', async () => {
+  const sent = await refusedThenRead(['use a tool'])
+
+  assert.equal(sent.length, 2)
+  assert.match(sent[0], /use a tool$/u)
+})
+
+test('a prompt sent again after a 402 or 429 leaves one copy in OpenCode’s history', async () => {
+  for (const prompt of ['fail 402', 'fail 429']) {
+    const sent = await refusedThenRead([prompt, prompt, prompt])
+
+    assert.equal(sent.length, 2, 'the last try and the prompt that was not refused')
+    assert.match(
+      sent[0],
+      new RegExp(`Be Nuphos\\.[\\s\\S]*${prompt}$`, 'u'),
+      'it has the instructions',
+    )
+  }
+})
+
+test('a refused prompt stays in OpenCode’s history when a different one follows', async () => {
+  for (const prompt of ['fail 402', 'fail 429']) {
+    const sent = await refusedThenRead([prompt, 'answer'])
+
+    assert.equal(sent.length, 3)
+    assert.match(sent[0], new RegExp(`${prompt}$`, 'u'))
+  }
+})
+
+test('a refused prompt stays when the next try lacks what led it', async () => {
+  const again = 'fail 402'
+  const sent = await refusedThenRead([['HISTORY', again], again, again])
+
+  assert.equal(sent.length, 3, 'the one with the history, the last try and the answered one')
+  assert.match(sent[0], /HISTORY fail 402$/u)
+})
+
+test('a prompt sent again after another failure stays in OpenCode’s history', async () => {
+  const sent = await refusedThenRead(['fail 400', 'fail 400'])
+
+  assert.equal(sent.length, 3)
+})
+
 test('an opencode turn that answers is left alone', async () => {
   await withShim('opencode', async ({ call, notifications }) => {
     await call('initialize', { protocolVersion: 1 })
@@ -2459,5 +2584,83 @@ test('an OpenCode request says what its call runs', async () => {
       )
     },
     ASKING_OPENCODE,
+  )
+})
+
+test('OpenCode opens a session without an MCP server that never answers, and says so', async (t) => {
+  const quiet = createServer(() => {})
+  await new Promise((resolve) => quiet.listen(0, '127.0.0.1', resolve))
+  t.after(() => {
+    quiet.closeAllConnections()
+    quiet.close()
+  })
+  const mcpServers = [
+    { name: 'crm', type: 'http', url: `http://127.0.0.1:${quiet.address().port}/mcp`, headers: [] },
+    { name: 'files', command: 'files', args: [], env: [] },
+  ]
+  await withShim(
+    'opencode',
+    async ({ call }) => {
+      await call('initialize', { protocolVersion: 1 })
+      const { result } = await call('session/new', { ...session('Be Nuphos.'), mcpServers })
+      assert.deepEqual(
+        result.seen.params.mcpServers.map(({ name }) => name),
+        ['files'],
+      )
+      const reply = await call('session/prompt', {
+        sessionId: 's1',
+        prompt: [{ type: 'text', text: 'hi' }],
+      })
+      assert.match(reply.result.seen.params.prompt[0].text, /Be Nuphos\.[\s\S]*crm was not added/u)
+    },
+    FAKE_AGENT,
+    undefined,
+    { mcpSilentMs: 200 },
+  )
+})
+
+// Hermes 0.23.1 streams why a turn failed as reply text, after any partial answer, then fails it with
+// no reason. The prompt stands for that last chunk.
+const FAILING_HERMES = `
+const rl = require('node:readline').createInterface({ input: process.stdin })
+const write = (message) => process.stdout.write(JSON.stringify({ jsonrpc: '2.0', ...message }) + '\\n')
+const say = (text) => write({ method: 'session/update', params: { sessionId: 's1', update: { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text } } } })
+rl.on('line', (line) => {
+  const m = JSON.parse(line)
+  if (m.id === undefined) return
+  if (m.method !== 'session/prompt')
+    return write({ id: m.id, result: m.method === 'session/new' ? { sessionId: 's1' } : {} })
+  say('Half an answer.')
+  say(m.params.prompt.at(-1).text)
+  write({ id: m.id, error: { code: -32603, message: 'Internal error', data: { details: 'admitted_turn_failed' } } })
+})
+`
+
+test('a failed Hermes turn names the provider status, without quoting the reply', async () => {
+  await withShim(
+    'hermes',
+    async ({ call }) => {
+      await call('initialize', { protocolVersion: 1 })
+      await call('session/new', session(''))
+      for (const [said, at] of [
+        [
+          '\n\nThe request timed out.\n\nProvider said: HTTP 429: cancelled\n\nResend it.',
+          ' (HTTP 429)',
+        ],
+        ['Something went wrong.', ''],
+      ]) {
+        const answer = await call('session/prompt', {
+          sessionId: 's1',
+          prompt: [{ type: 'text', text: said }],
+        })
+
+        assert.deepEqual(answer.error, {
+          code: -32603,
+          message: 'Internal error',
+          data: { details: `Hermes could not finish this turn${at}. Its reply says why.` },
+        })
+      }
+    },
+    FAILING_HERMES,
   )
 })

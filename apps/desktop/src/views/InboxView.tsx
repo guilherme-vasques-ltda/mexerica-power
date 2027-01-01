@@ -180,7 +180,9 @@ export function InboxView({ teamId, refreshKey, onCount, onLoading, onOpenConver
         <Inbox aria-hidden className="size-4" />
         {t('Inbox')}
       </div>
-      <div className="mx-auto max-h-[40%] w-full max-w-[790px] shrink-0 overflow-y-auto px-4 @lg:px-7">
+      <div
+        className={`mx-auto w-full max-w-[790px] overflow-y-auto px-4 @lg:px-7 ${open ? 'max-h-[40%] shrink-0' : 'min-h-0'}`}
+      >
         {failed.length > 0 ? (
           <div
             role="status"
