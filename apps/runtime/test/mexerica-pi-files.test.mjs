@@ -468,7 +468,9 @@ test('a video is read by the app where it runs, and by ffmpeg only when the app 
   status = 422
   assert.match(await send(), /clip\.mp4” was NOT sent to you: its format/u)
   delete process.env.MEXERICA_VIDEO_DECODER
-  assert.match(await send(), /clip\.mp4” was NOT sent to you: nothing on this computer can read/u)
+  const unread = await send()
+  assert.match(unread, /clip\.mp4” was NOT sent to you: nothing on this computer can read/u)
+  assert.match(unread, /only after a yes run .*\/mexerica\/ffmpeg\.mjs/u)
 })
 
 test('the question and the notices reach the backend as the call they are about', async (t) => {

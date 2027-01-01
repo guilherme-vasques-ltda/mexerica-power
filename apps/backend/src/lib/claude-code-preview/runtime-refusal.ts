@@ -40,11 +40,13 @@ export const outOfUsageUntilReset = (error: unknown): boolean =>
   usageNoticeResets(providerNotice(error) ?? '') &&
   !turnProduced(error)
 
-/** The same limit, once the turn had acted: it goes on from there, and never runs again. */
+/** Usage that ran out once the turn had acted, back by itself or not: what started it never runs again. */
+export const usageCutTurn = (error: unknown): boolean =>
+  turnProduced(error) && Boolean(runtimeUsageExhaustedMessage(error))
+
+/** The same, for an allowance that resets: the turn goes on from there. */
 export const limitCutTurn = (error: unknown): boolean =>
-  turnProduced(error) &&
-  Boolean(runtimeUsageExhaustedMessage(error)) &&
-  usageNoticeResets(providerNotice(error) ?? '')
+  usageCutTurn(error) && usageNoticeResets(providerNotice(error) ?? '')
 
 /**
  * The provider's own 429, in the form each adapter reports it: Claude Code's `API Error: <status>`

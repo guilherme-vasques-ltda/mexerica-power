@@ -184,7 +184,8 @@ or a video over 14 MB goes to Google as frames.
 On Desktop, Pi sends the video to the app over loopback, with a key that only its process holds
 (`electron/main/mexerica/pi-video.ts`), and the same Chromium decoder answers with the length and the
 frames. `ffmpeg` is used only when that decoder cannot read the codec. The cloud image installs
-`ffmpeg` on first use (`image/tools/manifest.json`); a server running the CLI needs its own.
+`ffmpeg` on first use (`image/tools/manifest.json`); a server running the CLI uses its own,
+or the copy `image/mexerica/ffmpeg.mjs` downloads once the person agrees.
 
 To prove it with the real server: `scripts/e2e/run-pi-files.ts`.
 
