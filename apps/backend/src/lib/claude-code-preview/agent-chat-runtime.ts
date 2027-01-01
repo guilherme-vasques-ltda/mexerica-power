@@ -476,8 +476,7 @@ async function promptTurn(
       .catch(async (error: unknown) => {
         if (!historyGone(error)) throw error
         await markBackgroundWorkLost(session, 'session_lost')
-        if (compaction || activeTurn.cancelled)
-          return { stopReason: 'cancelled', unsent: true }
+        if (compaction || activeTurn.cancelled) return { stopReason: 'cancelled', unsent: true }
 
         return deliver(await promptLead(session, args, true, attachments.length > 0, putBack))
       })
