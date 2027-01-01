@@ -27,6 +27,32 @@
       }
     },
     {
+      "kind": "new",
+      "text": {
+        "en": "On Mac, before sending a message, Skyberga shows the text that is about to go and who gets it. The buttons now say what they do, such as **Don’t send** and **Send message**.",
+        "pt-BR": "No Mac, antes de enviar uma mensagem, a Skyberga mostra o texto que vai sair e para quem. Os botões agora dizem o que fazem, como **Não enviar** e **Enviar mensagem**.",
+        "pt-PT": "No Mac, antes de enviar uma mensagem, a Skyberga mostra o texto que vai sair e para quem. Os botões agora dizem o que fazem, como **Não enviar** e **Enviar mensagem**.",
+        "es": "En el Mac, antes de enviar un mensaje, Skyberga muestra el texto que va a salir y a quién. Los botones ahora dicen lo que hacen, como **No enviar** y **Enviar mensaje**.",
+        "es-AR": "En la Mac, antes de enviar un mensaje, Skyberga muestra el texto que va a salir y a quién. Los botones ahora dicen lo que hacen, como **No enviar** y **Enviar mensaje**.",
+        "fr": "Sur Mac, avant d’envoyer un message, Skyberga montre le texte qui va partir et son destinataire. Les boutons disent maintenant ce qu’ils font, comme **Ne pas envoyer** et **Envoyer le message**.",
+        "it": "Sul Mac, prima di inviare un messaggio, Skyberga mostra il testo che sta per partire e a chi va. I pulsanti ora dicono cosa fanno, come **Non inviare** e **Invia messaggio**.",
+        "de": "Auf dem Mac zeigt Skyberga vor dem Senden einer Nachricht den Text und den Empfänger. Die Tasten sagen jetzt, was sie tun, etwa **Nicht senden** und **Nachricht senden**.",
+        "pl": "Na Macu przed wysłaniem wiadomości Skyberga pokazuje jej treść i odbiorcę. Przyciski mówią teraz, co robią, na przykład **Nie wysyłaj** i **Wyślij wiadomość**.",
+        "ru": "На Mac перед отправкой сообщения Skyberga показывает его текст и получателя. Кнопки теперь говорят, что делают: **Не отправлять** и **Отправить сообщение**.",
+        "uk": "На Mac перед надсиланням повідомлення Skyberga показує його текст і отримувача. Кнопки тепер кажуть, що роблять: **Не надсилати** і **Надіслати повідомлення**.",
+        "id": "Di Mac, sebelum mengirim pesan, Skyberga menampilkan teks yang akan dikirim dan penerimanya. Tombolnya kini menyebutkan tindakannya, seperti **Jangan kirim** dan **Kirim pesan**.",
+        "ja": "Mac では、メッセージを送る前に Skyberga が送信する文章と宛先を表示します。ボタンも **送信しない**、**メッセージを送信** のように、何をするかが分かる名前になりました。",
+        "ko": "Mac에서 메시지를 보내기 전에 Skyberga가 보낼 내용과 받는 사람을 보여 줍니다. 이제 버튼도 **보내지 않기**, **메시지 보내기**처럼 하는 일을 알려 줍니다.",
+        "zh-CN": "在 Mac 上，发送消息前，Skyberga 会显示即将发出的文字和收件人。按钮现在会写明作用，例如 **不发送** 和 **发送消息**。",
+        "zh-TW": "在 Mac 上，傳送訊息前，Skyberga 會顯示即將送出的文字和收件人。按鈕現在會寫明作用，例如 **不傳送** 和 **傳送訊息**。",
+        "th": "บน Mac ก่อนส่งข้อความ Skyberga จะแสดงข้อความที่กำลังจะส่งและผู้รับ ปุ่มต่าง ๆ บอกแล้วว่าทำอะไร เช่น **ไม่ส่ง** และ **ส่งข้อความ**",
+        "hi": "Mac पर संदेश भेजने से पहले Skyberga दिखाता है कि कौन-सा टेक्स्ट जा रहा है और किसे। बटन अब बताते हैं कि वे क्या करते हैं, जैसे **न भेजें** और **संदेश भेजें**।",
+        "bn": "Mac-এ বার্তা পাঠানোর আগে Skyberga দেখায় কোন লেখা যাচ্ছে এবং কার কাছে। বোতামগুলো এখন বলে দেয় কী করে, যেমন **পাঠাবেন না** ও **বার্তা পাঠান**।",
+        "ur": "Mac پر پیغام بھیجنے سے پہلے Skyberga دکھاتا ہے کہ کون سا متن جا رہا ہے اور کس کو۔ بٹن اب بتاتے ہیں کہ وہ کیا کرتے ہیں، جیسے **نہ بھیجیں** اور **پیغام بھیجیں**۔",
+        "gn": "Mac-pe, emondo mboyve peteĩ marandu, Skyberga ohechauka pe jehaipyre osẽtava ha mávape g̃uarã. Umi votõ he’i ko’ág̃a mba’épa ojapo, **Ani emondo** ha **Emondo marandu** ramo."
+      }
+    },
+    {
       "kind": "fixed",
       "text": {
         "en": "In the Windows preview, Skyberga can read more page text in Edge, including headings, table cells and field names.",
