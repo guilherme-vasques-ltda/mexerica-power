@@ -9,9 +9,12 @@ import {
   toollessTurnRuntime,
 } from '@/mexerica/berga/autopilot-toolless'
 
+import type { PreviewAgentUpdate } from '@/lib/claude-code-preview/preview-agent-update'
+
 import { mayAnswerOn } from './chrome-extension/model-lock'
 import { ENGINE } from './engine/report'
 
+import type { TurnUsageReport } from '@/lib/claude-code-preview/preview-agent-update'
 import type { OpenAbSessionRuntime } from '@/lib/claude-code-preview/openab-acp-session'
 import type { OpenAbProvider } from '@/lib/claude-code-preview/runtime-provider'
 import type { TeamRuntimeEndpoint } from '@/lib/claude-code-preview/team-openab-runtime'
@@ -33,6 +36,8 @@ export type ToollessQuestion<Text = string> = {
   about?: string
   /** Asked once the session is open, right before the text goes to the AI; false sends nothing. */
   ready?: () => Promise<boolean>
+  /** The runtime's reported usage for the turn, when it reports one. */
+  onUsage?: (report: TurnUsageReport) => void
   maxChars: number
   timeoutMs: number
   signal: AbortSignal
@@ -73,6 +78,16 @@ export async function ownAiAnswerLater(
     client.close()
   }
   let expired = false
+  let usageReport: TurnUsageReport | undefined
+  const onAgentUpdate = question.onUsage
+    ? (update: PreviewAgentUpdate) => {
+        if (update.kind !== 'turn-usage') return
+        const { kind: _kind, ...report } = update
+
+        usageReport = report
+        question.onUsage?.(report)
+      }
+    : undefined
   const deadline = setTimeout(() => {
     expired = true
     cancel()
@@ -118,13 +133,18 @@ export async function ownAiAnswerLater(
         answer += delta
         if (answer.length > maxChars) cancel()
       },
-      undefined,
+      onAgentUpdate,
       denyAllPermissions,
       undefined,
       // Desktop reads the session's settings again on each request.
       provider === ENGINE ? { mcpServers: [], systemPrompt: system, runtime } : undefined,
     )
 
+    if (!usageReport && question.onUsage && result.usage && typeof result.usage === 'object')
+      question.onUsage({
+        usage: result.usage,
+        ...(typeof result.stopReason === 'string' ? { stopReason: result.stopReason } : {}),
+      })
     if (!signal.aborted && result.stopReason === 'end_turn' && answer.length <= maxChars)
       return redactSignedTokens(answer.trim()) || undefined
   } catch (error) {

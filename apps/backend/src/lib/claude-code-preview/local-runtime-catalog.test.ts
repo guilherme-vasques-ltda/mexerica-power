@@ -99,6 +99,54 @@ describe('local runtime catalog', () => {
     expect(await listOwnLocalRuntimes('t2', 'owner', deps)).toEqual([])
   })
 
+  describe('a Pi that answers through IA do Mexerica', () => {
+    const pi = { cli: { installed: true, loggedIn: false } }
+    const status = { agents: { pi }, agentInventory: ['pi'], mexericaAiAgents: ['pi'] }
+    const piId = localRuntimeId({ ...ref, provider: 'pi' })
+    const entitled = { ...deps, offersMexericaAi: async (id: string) => id === 'owner' }
+
+    test('is ready for whoever may use it, and unseen by whoever may not', async () => {
+      presence = { conn: 'c1', seenAt: Date.now(), status }
+      expect((await listOwnLocalRuntimes('t1', 'owner', entitled))[0]).toMatchObject({
+        id: piId,
+        local: { signedIn: true, mexericaAi: true },
+      })
+      expect(await listOwnLocalRuntimes('t1', 'owner', deps)).toEqual([])
+    })
+
+    test('takes a turn without a sign-in, and only from a host that relays', async () => {
+      presence = { conn: 'c1', seenAt: Date.now(), status }
+      const open = () => resolveLocalRuntimeEndpoint('t1', piId, 'owner', 'transport', entitled)
+
+      expect((await open()).runtimeId).toBe(piId)
+      await expect(
+        resolveLocalRuntimeEndpoint('t1', piId, 'owner', 'transport', deps),
+      ).rejects.toMatchObject({ code: 'runtime_login_required' })
+      presence = { conn: 'c1', seenAt: Date.now(), status: { agents: { pi } } }
+      await expect(open()).rejects.toMatchObject({ code: 'runtime_login_required' })
+    })
+
+    test('stays listed while its computer is away', async () => {
+      const [kept] = mergeAgentRegistry([], reportedAgents(status), status) ?? []
+
+      presence = null
+      const away = {
+        ...entitled,
+        access: {
+          ...deps.access,
+          listDevices: async () => [
+            { ...device('owner', 'mac-1', 'Server'), agents: kept ? [kept] : [] },
+          ],
+        },
+      }
+
+      expect((await listOwnLocalRuntimes('t1', 'owner', away))[0]?.local).toMatchObject({
+        online: false,
+        mexericaAi: true,
+      })
+    })
+  })
+
   test('a computer that opens its desktop on request says so', async () => {
     expect((await listOwnLocalRuntimes('t1', 'owner', deps))[0]?.local.desktopOpen).toBeUndefined()
     const { status } = online()

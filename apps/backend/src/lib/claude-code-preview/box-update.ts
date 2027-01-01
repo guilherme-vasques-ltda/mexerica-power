@@ -144,6 +144,9 @@ async function box(runtimeId: string, deps: BoxUpdateDeps) {
 const probeErrorVersion = (cli?: { probeError?: string }) =>
   /\b(\d+\.\d+\.\d+)\s+is too old to run here\./u.exec(cli?.probeError ?? '')?.[1]
 
+const bundled = (status: LocalRuntimeStatus | undefined, provider: string) =>
+  status?.agents[provider as keyof LocalRuntimeStatus['agents']]?.cli?.bundled === true
+
 /** The update a Box agent's card shows; undefined for any other computer, or a Box that is away. */
 export async function boxUpdateStatus(runtimeId: string, deps = defaultDeps) {
   const found = await box(runtimeId, deps)
@@ -169,7 +172,10 @@ export async function boxUpdateStatus(runtimeId: string, deps = defaultDeps) {
           {
             provider,
             currentVersion,
-            latestVersion: latestAgents[provider],
+            // One that came with the computer's CLI is as new as that CLI.
+            latestVersion: bundled(found.status, provider)
+              ? currentVersion
+              : latestAgents[provider],
             ...(agentUpdate?.updating === provider && { updating: true }),
             ...(agentUpdate?.error?.provider === provider && { error: agentUpdate.error.message }),
           },
@@ -189,6 +195,7 @@ export async function boxUpdateStatus(runtimeId: string, deps = defaultDeps) {
         'runtime',
         ...agents
           .map(({ provider }) => provider)
+          .filter((provider) => !bundled(found.status, provider))
           .filter((provider) => (UPDATABLE_AGENTS as readonly string[]).includes(provider)),
       ],
     }),

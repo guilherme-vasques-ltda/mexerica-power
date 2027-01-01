@@ -6,6 +6,7 @@ import { BotTriggers, AdvancedPage, GeneralPage } from '../../components/agent/E
 import { AppAlertDialog } from '../../components/ui/alert-dialog'
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
+import { BotRoleField } from '../channels/BotRoleField'
 import { InstructionCompareOffer } from '../instruction-compare/CompareOffer'
 import { useLeaveGuard } from '../settings-link/leaveGuard'
 
@@ -115,6 +116,11 @@ export function BotEditor({
           photo={draft.photo}
           isPublic={draft.isPublic}
           onPublicChange={(isPublic) => draft.edit({ isPublic })}
+          role={
+            draft.role !== undefined && (
+              <BotRoleField value={draft.role} onChange={(role) => draft.edit({ role })} />
+            )
+          }
         />
         {draft.teammatesMcp !== undefined && (
           <TeammatesMcpField

@@ -7,6 +7,7 @@ import {
   threadBadgeInfo,
   threadRuntimeName,
 } from './threadBadges.ts'
+import { isPlainToolPart } from './toolRuns.ts'
 
 import type { ToolPart } from './parts.ts'
 
@@ -101,6 +102,18 @@ test('a call in flight shows before its receipt arrives', () => {
 
   assert.equal(info?.pending, true)
   assert.equal(info?.threadId, null)
+})
+
+test('a call waiting for approval stays a tool row, which has the Approve button', () => {
+  for (const [toolName, input] of [
+    ['create_thread', { title: 'Audit' }],
+    ['send_message_to_thread', { threadId: ID }],
+  ] as const) {
+    const asking = part(toolName, { state: 'approval-requested', input })
+
+    assert.equal(threadBadgeInfo(asking), null)
+    assert.equal(isPlainToolPart(asking), true)
+  }
 })
 
 test('failed calls, missing receipts and other tools stay tool rows', () => {

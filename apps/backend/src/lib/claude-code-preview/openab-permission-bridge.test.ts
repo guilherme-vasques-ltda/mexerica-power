@@ -2,6 +2,7 @@
 
 import { RunHandoff } from '@/lib/lifecycle'
 import { noReservedBots, useReservedBoundary } from '@/lib/test/doubles/reserved-boundary'
+import { noPlanFirst, usePlanFirst } from '@/lib/test/doubles/plan-first'
 import { readPassingTools } from '@/mexerica/outside-signals/session-tools'
 import { describe, expect, test } from 'bun:test'
 
@@ -14,6 +15,8 @@ import {
 import { approvalCardOf } from './openab-permission-card'
 
 import type { KnownTool } from './unattended-permission'
+
+usePlanFirst(noPlanFirst)
 
 useReservedBoundary(noReservedBots)
 
@@ -85,6 +88,25 @@ test('a connector call that edits keeps its own approval policy', () => {
   expect(
     approvalCardOf({ ...tool, title: 'mcp__plugin__edit' }, undefined, false).chatClosable,
   ).toBe(false)
+})
+
+test('a plan that waits refuses before Full Access or an allowed search can answer', async () => {
+  const outcome = await handleOpenAbPermissionRequest(
+    {
+      userId: 'user-1',
+      conversationId: 'conversation-1',
+      request,
+      emit: () => undefined,
+      handleTool: () => undefined,
+    },
+    {
+      refusePlan: async () => true,
+      answerWebCall: async () => 'allow',
+      getSessionBypass: async () => true,
+    } as unknown as BridgeDeps,
+  )
+
+  expect(outcome).toEqual({ outcome: { outcome: 'selected', optionId: 'reject-once' } })
 })
 
 test('a waiting message supersedes a file edit before its card is shown', async () => {
@@ -1137,6 +1159,49 @@ test('OpenAB computer-use approval keeps the safe summary only in the pending re
   expect(JSON.stringify({ frames, tools, waits })).not.toContain('PRIVATE_')
 })
 
+test('Full Access never answers for the person when Pi asks to send attached files', async () => {
+  const ask = async (title: string, run?: { deadlineAt: number }) => {
+    let asked = false
+    const result = await handleOpenAbPermissionRequest(
+      {
+        userId: 'user-1',
+        conversationId: 'conversation-1',
+        request: {
+          sessionId: 'openab-session',
+          toolCall: { toolCallId: 'files-1', title, kind: 'other', rawInput: { files: [] } },
+          options: [
+            { optionId: 'yes', name: 'Yes', kind: 'allow_once' },
+            { optionId: 'no', name: 'No', kind: 'reject_once' },
+          ],
+        },
+        emit: () => undefined,
+        handleTool: () => undefined,
+        ...(run && { run: { ...run, trace: { route: 'agent.resource' } } }),
+      },
+      {
+        getSessionBypass: async () => true,
+        hasPendingMessages: async () => false,
+        inOwnerBotChat: async () => false,
+        registerWait: async (wait) => ({ ...wait, createdAt: 1, waitId: 'wait-files' }),
+        awaitDecision: async () => {
+          asked = true
+
+          return { timedOut: false, decision: { payload: { decision: 'denied' }, resolvedAt: 2 } }
+        },
+      },
+    )
+
+    return { asked, allowed: JSON.stringify(result).includes('"yes"') }
+  }
+
+  expect(await ask('mcp__nuphos-tools__send_attachments')).toEqual({ asked: true, allowed: false })
+  expect(await ask('mcp__nuphos-tools__send_attachments', { deadlineAt: 1 })).toEqual({
+    asked: false,
+    allowed: false,
+  })
+  expect(await ask('bash')).toEqual({ asked: false, allowed: true })
+})
+
 describe('meeting_join always requires human approval (MEP-827)', () => {
   const optionsWithAlways = [
     { optionId: 'allow-always', name: 'Always allow', kind: 'allow_always' as const },
@@ -1435,5 +1500,118 @@ describe('an automation its owner lets act alone', () => {
     expect(card).toBeDefined()
     expect(card?.automation).toBeUndefined()
     expect(wait).toBeUndefined()
+  })
+})
+
+describe('report_task in an automatic turn', () => {
+  const title = 'mcp__nuphos-tools__report_task'
+  const sent = { report_id: 'r', status: 'ready', summary: 'Found it.' }
+
+  const ask = async (
+    call: { title: string; rawInput?: unknown } = { title },
+    over: {
+      knownTool?: KnownTool
+      origin?: boolean | Error
+      mustAsk?: boolean
+      present?: boolean
+      otherCalls?: KnownTool[]
+    } = {},
+  ) => {
+    const checked: string[][] = []
+    const cards: string[] = []
+    const outcome = await handleOpenAbPermissionRequest(
+      {
+        userId: 'owner-1',
+        conversationId: 'task-1',
+        request: { ...request, toolCall: { toolCallId: 'report', ...call } },
+        knownTool: over.knownTool,
+        otherCalls: over.otherCalls,
+        emit: (frame) => {
+          if (frame.type === 'tool-approval-request') cards.push('asked')
+        },
+        handleTool: () => undefined,
+        ...(over.present ? {} : { run: { deadlineAt: 1, trace: { route: 'agent.resource' } } }),
+      },
+      {
+        getSessionBypass: async () => false,
+        hasPendingMessages: async () => false,
+        renameAsks: async () => Boolean(over.mustAsk),
+        mayReportAlone: async (...args) => {
+          checked.push(args)
+          if (over.origin instanceof Error) throw over.origin
+
+          return over.origin ?? true
+        },
+        registerWait: async (wait) => ({ ...wait, waitId: 'wait-1', createdAt: 1 }),
+        awaitDecision: async () => ({
+          timedOut: false as const,
+          decision: { payload: { decision: 'denied' } } as never,
+        }),
+      },
+    )
+
+    return { outcome, cards, checked }
+  }
+  const allowed = { outcome: { outcome: 'selected', optionId: 'allow-once' } } as const
+
+  test.each([
+    ['by its name', { title }, undefined],
+    [
+      'through the dispatcher',
+      {
+        title: 'Run mcp_nuphos-tools_nuphos_tool',
+        rawInput: { tool: 'report_task', arguments: sent },
+      },
+      undefined,
+    ],
+    [
+      'through OpenCode’s dispatcher',
+      { title: 'nuphos-tools_nuphos_tool', rawInput: { tool: 'report_task', arguments: sent } },
+      undefined,
+    ],
+    [
+      'as Codex asks, by the call’s id alone',
+      { title: 'OpenAB tool request' },
+      { mcpToolName: 'report_task', input: sent },
+    ],
+  ])('runs %s', async (_case, call, knownTool) => {
+    const { outcome, checked } = await ask(call, { knownTool })
+
+    expect(outcome).toEqual(allowed)
+    expect(checked).toEqual([['owner-1', 'task-1']])
+  })
+
+  test.each([
+    ['there is no origin to report to', { title }, { origin: false }],
+    ['the origin cannot be read', { title }, { origin: new Error('down') }],
+    ['the person asked to decide it', { title }, { mustAsk: true }],
+    [
+      'the request may be about another open call',
+      { title: 'OpenAB tool request' },
+      {
+        knownTool: { mcpToolName: 'report_task', input: sent },
+        otherCalls: [{ mcpToolName: 'channel_post', input: { text: 'Hi' } }],
+      },
+    ],
+    ['it is another server’s tool', { title: 'mcp__other-server__report_task' }, {}],
+    [
+      'another server’s dispatcher runs it',
+      {
+        title: 'Run mcp_other-server_nuphos_tool',
+        rawInput: { tool: 'report_task', arguments: sent },
+      },
+      {},
+    ],
+  ])('is not run when %s', async (_case, call, over) => {
+    const { outcome } = await ask(call, over)
+
+    expect(outcome).toEqual({ outcome: { outcome: 'selected', optionId: 'reject-once' } })
+  })
+
+  test('still asks a person who is there', async () => {
+    const { cards, checked } = await ask({ title }, { present: true })
+
+    expect(cards).toEqual(['asked'])
+    expect(checked).toEqual([])
   })
 })

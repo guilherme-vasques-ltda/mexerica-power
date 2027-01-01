@@ -7,6 +7,7 @@ import { requiresOwnerApprovalInMeeting } from '@/lib/meetings/restricted-profil
 import { logEvent } from '@/lib/observability'
 import { renameAsks } from '@/mexerica/act-alone/rename'
 import { refuseExecution } from '@/mexerica/berga/permission'
+import { PLAN_FIRST_REFUSAL, refusePlanExecution } from '@/mexerica/plan-first/lock'
 import { ANSWER_TOPIC_QUESTION_TOOL } from '@/mexerica/bot-topics/relay-types'
 import { chromeCopy } from '@/mexerica/chrome-extension/model-refusal'
 import { answerWebCall, keepPagesAnswer } from '@/mexerica/chrome-extension/web-lock'
@@ -56,6 +57,8 @@ import type { RunPermissions } from '@/mexerica/automation-permissions/decide'
 import type { ReadPermissions } from '@/mexerica/berga/autonomy-read'
 import type { AskedCall, SkybergaAnswer } from '@/mexerica/skyberga/session-permission'
 
+const REPORT_TOOL = 'report_task'
+
 // Keep the human decision inside OpenAB's ACP prompt deadline.
 export const OPENAB_PERMISSION_DECISION_TIMEOUT_MS = 2 * 60_000
 export const PERMISSION_TIMED_OUT_TEXT =
@@ -67,6 +70,7 @@ const PERMISSION_SUPERSEDED_TEXT =
 type PermissionBridgeDeps = {
   refuseExecution?: typeof refuseExecution
   refuseReserved?: typeof refuseReservedExecution
+  refusePlan?: typeof refusePlanExecution
   answerWebCall?: typeof answerWebCall
   keepPagesAnswer?: typeof keepPagesAnswer
   renameAsks?: typeof renameAsks
@@ -91,6 +95,8 @@ type PermissionBridgeDeps = {
   inOwnerBotChat?: typeof wokenInOwnerBotChat
   delegated?: typeof inDelegatedTask
   skybergaChat?: typeof skybergaChatSession
+  /** Mexerica: whether this conversation may report to the chat that gave it the work, unasked. */
+  mayReportAlone?: (userId: string, conversationId: string) => Promise<boolean>
 }
 
 /** What every chat uses. A list of its own elsewhere would miss the next rule added here. */
@@ -103,6 +109,8 @@ export const bridgeDeps: PermissionBridgeDeps = {
   registerWait: registerPreviewWait,
   awaitDecision: awaitPreviewDecision,
   delegated: inDelegatedTask,
+  mayReportAlone: async (userId, conversationId) =>
+    (await import('@/mexerica/act-alone/report')).mayReportAlone(userId, conversationId),
 }
 
 /** Whether the person asked to decide this call, or one open beside it that the id may stand for. */
@@ -234,6 +242,14 @@ export async function handleOpenAbPermissionRequest(
     )
   )
     return settleDenied('Permission denied', 'reject')
+  if (
+    await (deps.refusePlan ?? refusePlanExecution)(
+      args.conversationId,
+      request.toolCall,
+      args.knownTool,
+    )
+  )
+    return settleDenied(PLAN_FIRST_REFUSAL, 'reject')
   const webOnce = web === 'allow' && !args.afterRead ? allowOnce(request.options) : undefined
 
   if (webOnce) return { outcome: { outcome: 'selected', optionId: webOnce.optionId } }
@@ -349,6 +365,14 @@ export async function handleOpenAbPermissionRequest(
     allowedUnattended(request.toolCall, unattended.wokenChannelIds, args.knownTool)
   )
     return allow('unattended', 'An automatic turn may read, and reply where it was called.')
+  if (
+    !mustAsk &&
+    unattended.headless &&
+    revealedTool === REPORT_TOOL &&
+    !args.otherCalls?.length &&
+    (await deps.mayReportAlone?.(args.userId, args.conversationId).catch(() => false))
+  )
+    return allow('report_origin', 'An automatic turn may report to the chat that gave it the work.')
 
   const alone =
     !mustAsk && revealedTool === null && unattended.headless
