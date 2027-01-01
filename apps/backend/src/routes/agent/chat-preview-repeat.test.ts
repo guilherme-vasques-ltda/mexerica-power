@@ -58,7 +58,13 @@ let sent: FakeSocket['sent']
 let carried: PendingUserMessage[] = []
 
 useDb({
-  db: () => ({ collection: () => ({ updateOne: done, findOne: () => Promise.resolve(null) }) }),
+  db: () => ({
+    collection: () => ({
+      updateOne: done,
+      findOne: () => Promise.resolve(null),
+      find: () => ({ toArray: () => Promise.resolve([]) }),
+    }),
+  }),
 })
 useAgentDb({ getConversationBySessionId: () => Promise.resolve(null) })
 useAgentTranscript({ persistAcceptedConversationTurn: () => Promise.resolve({ isNew: false }) })

@@ -4,16 +4,24 @@ import { cloudSaleWiring } from '../cloud-sale-simulator/wiring'
 import { billingActionOperations } from './billing-act'
 import { isRecordId } from './profiles'
 import { billingCustomer } from './billing-detail'
+import { billingPayments, billingPlans, PAYMENT_GROUPS } from './billing-lists'
 import { BILLING_STATES, billingCustomers, billingSummary } from './billing-data'
 
 import type { Operation, OperationResult } from './operations'
-import type { SalePorts } from '../cloud-checkout/ports'
+import type { SalePaymentGroup, SalePaymentList, SalePorts } from '../cloud-checkout/ports'
 import type { BillingActionDeps } from './billing-act'
 
 export type BillingDeps = BillingActionDeps & { termHmac?: (term: string) => string }
 
 const invalid = (code: string): OperationResult => ({ status: 400, body: { error: { code } } })
+const unavailable: OperationResult = {
+  status: 503,
+  body: { error: { code: 'provider_unavailable' } },
+}
 const missing: OperationResult = { status: 404, body: { error: { code: 'not_found' } } }
+
+const invalidCursor = (error: unknown) =>
+  error instanceof Error && error.message === 'Invalid billing cursor'
 
 function enabled(deps?: BillingDeps) {
   return deps?.enabled?.() ?? config.mexericaCloudSale.mode === 'simulated'
@@ -82,10 +90,48 @@ export function billingOperations(deps?: BillingDeps): Record<string, Operation>
               : {}),
           }
         } catch (error) {
-          if (error instanceof Error && error.message === 'Invalid billing cursor')
-            return invalid('invalid_cursor')
+          if (invalidCursor(error)) return invalid('invalid_cursor')
           throw error
         }
+      },
+    },
+    'POST /v1/billing/payments': {
+      action: 'billing.payments.read',
+      capability: 'billing.read',
+      limit: 'read',
+      recordFirst: true,
+      async run({ body: { group, cursor } }) {
+        if (!enabled(deps)) return missing
+        if (group !== undefined && !PAYMENT_GROUPS.includes(group as SalePaymentGroup))
+          return invalid('invalid_filter')
+        if (cursor !== undefined && (typeof cursor !== 'string' || cursor.length > 2048))
+          return invalid('invalid_cursor')
+        let page: SalePaymentList | undefined
+
+        try {
+          page = await ports(deps).allPayments?.({
+            group: group as SalePaymentGroup | undefined,
+            cursor,
+          })
+        } catch (error) {
+          return invalidCursor(error) ? invalid('invalid_cursor') : unavailable
+        }
+
+        return page ? { body: await billingPayments(page) } : unavailable
+      },
+    },
+    'POST /v1/billing/plans': {
+      action: 'billing.plans.read',
+      capability: 'billing.read',
+      limit: 'read',
+      recordFirst: true,
+      async run() {
+        if (!enabled(deps)) return missing
+        const offers = await ports(deps)
+          .offers?.()
+          .catch(() => null)
+
+        return offers ? { body: await billingPlans(offers) } : unavailable
       },
     },
     'POST /v1/billing/customer': {
