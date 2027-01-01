@@ -1393,6 +1393,10 @@ private func subroleRead(_ item: AXUIElement) -> String? {
 }
 
 if CommandLine.arguments.dropFirst() == ["--field"] {
+    // It waits open for its one question, so what is slow the first time is done before.
+    _ = NSRunningApplication.current.bundleIdentifier
+    _ = AXIsProcessTrusted()
+    _ = CGWindowListCopyWindowInfo([.optionIncludingWindow], kCGNullWindowID)
     guard let input = readLine(), input.utf8.count <= 4096,
           let probe = try? JSONDecoder().decode(FieldProbe.self, from: Data(input.utf8)) else { exit(1) }
     probe.run()
