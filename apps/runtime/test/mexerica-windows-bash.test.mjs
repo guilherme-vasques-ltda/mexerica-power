@@ -158,13 +158,5 @@ test(
     assert.ok(await until(() => alive(' mexerica-300.04') === 0), 'Stop to end a program it opened')
     assert.equal(alive(' 300.02'), 1, 'what a finished command left on purpose stays')
     execFileSync(bash, ['-c', 'kill $(ps | grep sleep | awk "{print \\$1}")'], { stdio: 'ignore' })
-
-    function asPiStopsQuietly(child) {
-      try {
-        asPiStops(child)
-      } catch {
-        // Already over.
-      }
-    }
   },
 )
