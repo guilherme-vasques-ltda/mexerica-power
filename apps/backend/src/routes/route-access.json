@@ -463,6 +463,7 @@
   "GET /agent/unread-count": "user",
   "GET /asana-app/setup": "public",
   "GET /auth/account-deletion": "user",
+  "GET /auth/account-erased/:userId": "public",
   "GET /auth/ai-consent": "user",
   "GET /auth/cli-tokens": "user",
   "GET /auth/device/approve": "user",
