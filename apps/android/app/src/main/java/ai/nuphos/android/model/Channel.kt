@@ -222,7 +222,8 @@ data class ChannelPost(
         fun items(posts: List<ChannelPost>, events: List<AgentConversationDetail.TimelineEvent>,
                   typing: List<ChannelAgent>, questions: List<BotQuestion> = emptyList(),
                   cards: List<Pair<Instant, ToolCard>> = emptyList(),
-                  fallback: ChannelAgent? = null): List<ChannelItem> {
+                  fallback: ChannelAgent? = null,
+                  approvals: List<ai.nuphos.android.mexerica.chatapproval.ChatApproval> = emptyList()): List<ChannelItem> {
             data class Timed(val at: Instant, val order: Int, val item: ChannelItem)
             val rows = mutableListOf<Timed>()
             var previous: Instant? = null
@@ -257,6 +258,7 @@ data class ChannelPost(
                 val at = question.request.askedAt?.let { runCatching { Instant.parse(it) }.getOrNull() } ?: Instant.MIN
                 rows += Timed(at, rows.size, ChannelItem.Question(question))
             }
+            approvals.forEach { rows += Timed(it.askedAt, rows.size, ChannelItem.Approval(it)) }
             cards.forEach { (at, card) -> rows += Timed(at, rows.size, ChannelItem.Card(card)) }
             val sorted = rows.sortedWith(compareBy<Timed>({ it.at }, { it.order })).map { it.item }
             return when {
@@ -296,6 +298,8 @@ sealed class ChannelItem {
     data class Typing(val agents: List<ChannelAgent>, val fallback: Boolean = false) : ChannelItem() { override val key get() = "typing" }
     /** In a Bot's chat: a question the Bot or an agent under it waits on. */
     data class Question(val question: BotQuestion) : ChannelItem() { override val key get() = "question.${question.id}" }
+    /** In a Bot's chat: a tool call the Bot's turn waits on. */
+    data class Approval(val approval: ai.nuphos.android.mexerica.chatapproval.ChatApproval) : ChannelItem() { override val key get() = "approval.${approval.waitId}" }
     /** In a Bot's chat: an artifact or chart the Bot made in its own conversation, for a viewer who may open it. */
     data class Card(val card: ToolCard) : ChannelItem() { override val key get() = "card.${card.id}" }
 }

@@ -99,34 +99,20 @@ final class LiveSwapUITests: XCTestCase {
                 // A text and the view around it are one message: counted by where they are.
                 answer = String(Set(shown.allElementsBoundByIndex.map { Int($0.frame.midY / 8) }).count)
             case "approve":
-                answer = approve() ? "yes" : "no"
+                answer = try approve() ? "yes" : "no"
             case "shot": try shoot(text)
             default: return
             }
         }
     }
 
-    /// This app shows an Agent's approval on its Task, not in the conversation.
-    private func approve() -> Bool {
+    /// The card is in the conversation itself.
+    private func approve() throws -> Bool {
         let yes = app.buttons["Approve once"].firstMatch
-        let chat = app.buttons["bot-details-entry"]
-        if !yes.exists, chat.exists {
-            app.buttons["chat.more"].firstMatch.tap()
-            let task = app.buttons.matching(NSPredicate(format: "label IN {'Job', 'Task'}")).firstMatch
-            guard task.waitForExistence(timeout: 5) else { return false }
-            task.tap()
-        }
-        let found = yes.waitForExistence(timeout: 12)
-        if found {
-            try? shoot("approval")
-            yes.tap()
-            sleep(1)
-        } else { try? shoot("no-approval") }
-        for _ in 0..<5 where !chat.exists {
-            app.navigationBars.buttons.firstMatch.tap()
-            _ = chat.waitForExistence(timeout: 3)
-        }
-        return found
+        guard yes.exists, yes.isHittable else { return false }
+        try shoot("approval")
+        yes.tap()
+        return true
     }
 
     private func shoot(_ name: String) throws {

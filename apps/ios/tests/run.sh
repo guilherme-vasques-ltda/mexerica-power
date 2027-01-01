@@ -129,6 +129,10 @@ swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Mexerica/TeamNo
 # Checking one plan's progress once or for seven days (MEP-775).
 swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Mexerica/PlanStatus/PlanStatus.swift tests/PlanStatusTests.swift -o "$test_dir/plan-status-tests"
 "$test_dir/plan-status-tests"
+# What an Agent waits on, answered in the chat with it, through a gap in the computer's status (MEP-2780).
+swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Mexerica/PlanStatus/PlanStatus.swift \
+  nuphos-ios/Mexerica/ChatApproval/ChatApproval.swift tests/ChatApprovalTests.swift -o "$test_dir/chat-approval-tests"
+"$test_dir/chat-approval-tests"
 "$test_dir/origin-host-guard-tests"
 swiftc nuphos-ios/Mexerica/SkillPacks/SkillPacksContract.swift tests/SkillPacksContractTests.swift -o "$test_dir/skill-packs-contract-tests"
 # The bot's sticker: which reply parts the app draws, and which row they replace (MEP-171).
