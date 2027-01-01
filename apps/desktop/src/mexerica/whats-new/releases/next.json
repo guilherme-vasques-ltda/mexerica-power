@@ -2131,6 +2131,32 @@
         "ur": "Mac پر **Skyberga** اب کیلنڈر میں شامل کیا گیا ایونٹ محفوظ کرتا ہے اور تصدیق کے بعد ہی کہتا ہے کہ وہ محفوظ ہو گیا۔ یہ ایسا فارم بھی بھیجتا ہے جس میں خانے بھرنے کے بعد کوئی اختیار چنا گیا ہو۔",
         "gn": "Mac-pe, **Skyberga** oñongatu koʼág̃a pe evento ombojoapýva Calendario-pe, ha heʼi oñongatu hague ohecha rire añoite. Omondo avei formulario oiporavo haguépe peteĩ opción omyenyhẽ rire umi campo."
       }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "An Agent no longer stays silent, as if its computer were off, when Mexerica starts its AI twice at the same time, for example as the app opens.",
+        "pt-BR": "Um Agente não fica mais sem responder, como se o computador estivesse desligado, quando o Mexerica inicia a IA dele duas vezes ao mesmo tempo, por exemplo ao abrir o aplicativo.",
+        "pt-PT": "Um Agente já não fica sem responder, como se o computador estivesse desligado, quando o Mexerica inicia a IA dele duas vezes ao mesmo tempo, por exemplo ao abrir a aplicação.",
+        "es": "Un Agente ya no se queda sin responder, como si su ordenador estuviera apagado, cuando Mexerica inicia su IA dos veces a la vez, por ejemplo al abrir la aplicación.",
+        "es-AR": "Un Agente ya no se queda sin responder, como si su computadora estuviera apagada, cuando Mexerica inicia su IA dos veces a la vez, por ejemplo al abrir la aplicación.",
+        "fr": "Un Agent ne reste plus sans répondre, comme si son ordinateur était éteint, quand Mexerica démarre son IA deux fois en même temps, par exemple à l’ouverture de l’application.",
+        "it": "Un Agente non resta più senza rispondere, come se il suo computer fosse spento, quando Mexerica avvia la sua IA due volte insieme, per esempio all’apertura dell’app.",
+        "de": "Ein Agent bleibt nicht mehr stumm, als wäre sein Computer ausgeschaltet, wenn Mexerica seine KI zweimal gleichzeitig startet, zum Beispiel beim Öffnen der App.",
+        "pl": "Agent nie przestaje już odpowiadać, jakby jego komputer był wyłączony, gdy Mexerica uruchamia jego AI dwa razy naraz, na przykład przy otwieraniu aplikacji.",
+        "ru": "Агент больше не молчит, как будто его компьютер выключен, когда Mexerica запускает его ИИ дважды одновременно, например при открытии приложения.",
+        "uk": "Агент більше не мовчить, ніби його комп’ютер вимкнено, коли Mexerica запускає його ШІ двічі одночасно, наприклад під час відкриття застосунку.",
+        "id": "Agen tidak lagi diam, seolah komputernya mati, saat Mexerica memulai AI-nya dua kali bersamaan, misalnya ketika aplikasi dibuka.",
+        "ja": "アプリを開いたときなどに Mexerica がエージェントの AI を同時に 2 回起動しても、コンピューターの電源が切れているかのようにエージェントが応答しなくなることはなくなりました。",
+        "ko": "앱을 열 때처럼 Mexerica가 에이전트의 AI를 동시에 두 번 시작해도, 컴퓨터가 꺼진 것처럼 에이전트가 응답하지 않는 일이 더 이상 없습니다.",
+        "zh-CN": "当 Mexerica 同时两次启动智能体的 AI 时（例如打开应用时），智能体不会再像电脑已关机那样不回复。",
+        "zh-TW": "當 Mexerica 同時兩次啟動智慧體的 AI 時（例如開啟應用程式時），智慧體不會再像電腦已關機那樣不回覆。",
+        "th": "เอเจนต์จะไม่เงียบไปเหมือนคอมพิวเตอร์ปิดอยู่อีก เมื่อ Mexerica เริ่ม AI ของเอเจนต์สองครั้งพร้อมกัน เช่น ตอนเปิดแอป",
+        "hi": "जब Mexerica किसी एजेंट का AI एक साथ दो बार शुरू करता है, जैसे ऐप खुलते समय, तो एजेंट अब ऐसे चुप नहीं रहता मानो उसका कंप्यूटर बंद हो।",
+        "bn": "Mexerica যখন কোনো এজেন্টের AI একসঙ্গে দুবার চালু করে, যেমন অ্যাপ খোলার সময়, তখন এজেন্ট আর কম্পিউটার বন্ধ থাকার মতো চুপ থাকে না।",
+        "ur": "جب Mexerica کسی ایجنٹ کی AI ایک ساتھ دو بار شروع کرتا ہے، مثلاً ایپ کھلتے وقت، تو ایجنٹ اب یوں خاموش نہیں رہتا جیسے اس کا کمپیوٹر بند ہو۔",
+        "gn": "Peteĩ Agente nopytavéima kirirĩme, icomputadora oñembogue ramoguáicha, Mexerica omoñepyrũ jave iIA mokõi jey oñondive, techapyrã ojepe'a jave aplicación."
+      }
     }
   ]
 }
