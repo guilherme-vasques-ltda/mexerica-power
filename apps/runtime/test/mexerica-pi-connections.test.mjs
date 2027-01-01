@@ -13,7 +13,7 @@ import {
   renameConnection,
   saveConnection,
 } from '../image/mexerica/pi-connections.mjs'
-import { learnedProviders } from '../image/mexerica/pi-known-models.mjs'
+import knownModels, { learnedProviders } from '../image/mexerica/pi-known-models.mjs'
 import { runPiLogin } from '../image/pi-login.mjs'
 import { piAgentDir, piTurnError } from '../image/pi-session.mjs'
 
@@ -261,6 +261,26 @@ test('a key connection learns what Pi knows of the same model at the same addres
   )
   assert.deepEqual(big.compat, { supportsStore: false })
   assert.deepEqual(unknown, mine('key-a', openai.baseUrl, 'unknown'))
+})
+
+test('a conversation opens with a thinking level its learned model takes', () => {
+  const model = (provider, more) => ({
+    provider,
+    id: 'always',
+    baseUrl: 'https://ai.example/v1',
+    api: 'a',
+    ...more,
+  })
+  const done = []
+  let open
+  knownModels({
+    on: (_name, run) => (open = run),
+    registerProvider: (id) => done.push(id),
+    getThinkingLevel: () => 'off',
+    setThinkingLevel: (level) => done.push(level),
+  })
+  open({}, { modelRegistry: { getAll: () => [model('pi', { reasoning: true }), model('key-a')] } })
+  assert.deepEqual(done, ['key-a', 'off'])
 })
 
 test('what Desktop builds into the app imports nothing but Node and its own files', () => {

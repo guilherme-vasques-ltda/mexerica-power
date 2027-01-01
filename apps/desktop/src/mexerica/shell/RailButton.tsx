@@ -1,16 +1,19 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Button as BaseButton } from '@base-ui/react/button'
 import clsx from 'clsx'
-import { forwardRef } from 'react'
+import { forwardRef, useContext } from 'react'
 
 import { Kbd } from '../../components/ui/kbd'
 import { Tooltip } from '../../components/ui/tooltip'
+import { RailNamesContext } from '../berga/screen/rail/railNames'
 
 import type { ReactNode } from 'react'
 
 export type RailButtonProps = Omit<BaseButton.Props, 'className' | 'children'> & {
   /** What the button does: its accessible name and the tooltip beside it. */
   label: string
+  /** The short name under the icon, where the column shows names; without one, the label. */
+  name?: string
   /** An existing shortcut for the same action, shown next to the name. */
   shortcut?: string
   icon: ReactNode
@@ -25,9 +28,11 @@ export type RailButtonProps = Omit<BaseButton.Props, 'className' | 'children'> &
  * forwards its ref and props, so a menu or popover trigger can render it.
  */
 export const RailButton = forwardRef<HTMLButtonElement, RailButtonProps>(function RailButton(
-  { label, shortcut, icon, badge, className, ...props },
+  { label, name, shortcut, icon, badge, className, ...props },
   ref,
 ) {
+  const named = useContext(RailNamesContext)
+
   return (
     <Tooltip
       side="right"
@@ -41,6 +46,7 @@ export const RailButton = forwardRef<HTMLButtonElement, RailButtonProps>(functio
         <BaseButton
           ref={ref}
           aria-label={label}
+          data-rail-entry={named ? '' : undefined}
           className={clsx(
             'titlebar-no-drag relative inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-[10px] text-secondary outline-none',
             'transition-[background-color,color,transform] duration-150 ease-out',
@@ -55,6 +61,7 @@ export const RailButton = forwardRef<HTMLButtonElement, RailButtonProps>(functio
       }
     >
       {icon}
+      {named && <span data-rail-name="">{name ?? label}</span>}
       {badge}
     </Tooltip>
   )

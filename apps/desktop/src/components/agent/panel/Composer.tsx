@@ -2,8 +2,7 @@
 import clsx from 'clsx'
 
 import { t } from '../../../i18n'
-import { ComposerContext } from '../../../mexerica/chat/ChatContextStatus'
-import { withEngine } from '../../../mexerica/chat/chatEngine'
+import { useBergaBoxMenus } from '../../../mexerica/berga/screen/useBergaBoxMenus'
 import { ComposerCard } from '../../../mexerica/chat/ComposerCard'
 import { NativeToolsProof } from '../../../mexerica/chat/NativeToolsProof'
 import { CitationChipsList } from '../../../mexerica/citations/CitationChip'
@@ -20,9 +19,9 @@ import { modelSupportsNativeAudio } from '../../../mexerica/voice/nativeAudio'
 import { ComposerEditor, ComposerSendControls, ComposerSecondaryControls } from './composerControls'
 import { editorEvents } from './composerEditorEvents'
 import { ComposerAttachmentMenu } from './composerMenus'
+import { ComposerModelRow } from './ComposerModelRow'
 import { ComposerOverlays } from './ComposerOverlays'
 import { ComposerPlan } from './ComposerPlan'
-import { ModelSelector } from './ModelSelector'
 import { OfflineComposeActions } from './offlineCompose'
 import { ReadOnlyConversationNotice } from './ReadOnlyNotice'
 import { useComposer } from './useComposer'
@@ -94,6 +93,10 @@ export function Composer(props: ComposerProps) {
     canCompleteSuggestion,
     readOnly,
   } = useComposer(props)
+  // Without an AI menu the controls that move into it stay in the box.
+  const { aiAnchor, plusItems, plusClosed } = useBergaBoxMenus(
+    Boolean(picker) && picker?.data?.status !== 'unsupported',
+  )
 
   return (
     <div className={clsx(hero && 'pt-5', !hero && (sidebar ? 'pb-2' : 'pb-3'))}>
@@ -191,9 +194,10 @@ export function Composer(props: ComposerProps) {
             }
             attach={
               <ComposerAttachmentMenu
-                extraItems={sources.items}
+                extraItems={plusItems(sources.items)}
                 open={state.attachmentMenuOpen}
                 onOpenChange={state.setAttachmentMenuOpen}
+                onOpenChangeComplete={plusClosed}
                 {...{ readOnly, hero, onImportSession }}
                 localSessionsBySource={state.localSessionsBySource}
                 localSessionsLoading={state.localSessionsLoading}
@@ -211,11 +215,13 @@ export function Composer(props: ComposerProps) {
                   <ComposerPlan
                     {...{ control: runtimeControl, picker, open: agentMenuOpen }}
                     onOpen={() => setAgentMenuOpen(true)}
+                    inMenu={Boolean(aiAnchor)}
                   />
                 )}
                 <ComposerSecondaryControls
                   {...{ credentialSelector, bypassControl, runtimeControl, agentMenuOpen }}
                   setAgentMenuOpen={setAgentMenuOpen}
+                  menuAnchor={aiAnchor}
                 />
                 {!readOnly && hasPayload && state.readText().trim() && (
                   <CopyPromptLinkButton
@@ -223,7 +229,7 @@ export function Composer(props: ComposerProps) {
                     ariaLabel={t('Copy request link')}
                   />
                 )}
-                <MachineRamStatus {...machine} />
+                <MachineRamStatus {...machine} menuAnchor={aiAnchor} />
                 {planControl}
                 {modelSession && !readOnly && (
                   <span className="ms-auto flex items-center gap-1 empty:hidden">
@@ -274,24 +280,11 @@ export function Composer(props: ComposerProps) {
             }
           />
         </div>
-        <div className="@container mt-1 flex min-w-0 flex-wrap items-center gap-1 text-xs text-secondary empty:hidden">
-          {picker && (
-            <ModelSelector
-              control={withEngine(picker, runtimeControl, setAgentMenuOpen)}
-              provider={runtimeControl?.value?.provider}
-              disabled={readOnly || Boolean(modelLocked)}
-              disabledHint={modelLocked}
-              inComposer
-            />
-          )}
-          {picker && !readOnly && (
-            <ComposerContext
-              sessionId={modelSession?.sessionId}
-              runtimeState={modelSession ? runtimeState : undefined}
-              modelControl={picker}
-            />
-          )}
-        </div>
+        <ComposerModelRow
+          {...{ picker, runtimeControl, modelSession, modelLocked, runtimeState, readOnly }}
+          openRuntimes={setAgentMenuOpen}
+          menuAnchor={aiAnchor}
+        />
         {actions.secretDialog}
       </div>
     </div>

@@ -72,6 +72,10 @@ export function createTaskRoutes(open: Open, writer: Open, deps: LinearDeps) {
   app.put(`${base}/consent`, project, consentBody, async (c) => {
     const { owner, place } = await open(c, c.req.valid('param').projectId)
     const { allowed, generation, create, creating } = c.req.valid('json')
+
+    // A yes said now would count later, once the role lets them write. A no is always taken.
+    if (owner.teamRole === 'VIEWER' && allowed && create !== false)
+      throw new AppError(403, 'forbidden', 'Viewers cannot change issues')
     const link = await findIssueLink(place.teamId, place.projectId)
 
     if (!link) throw new AppError(404, 'not_found', 'This project is not linked to Linear')

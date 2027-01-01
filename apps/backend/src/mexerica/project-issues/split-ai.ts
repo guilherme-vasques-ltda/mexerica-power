@@ -1,12 +1,10 @@
 // The AI that answers a split: one the person connected themself, never one the team or Mexerica
 // pays for.
 import { getConversationBySessionId } from '@/lib/agent/db'
-import {
-  listOwnLocalRuntimes,
-  resolveLocalRuntimeEndpoint,
-} from '@/lib/claude-code-preview/local-runtime-catalog'
+import { resolveLocalRuntimeEndpoint } from '@/lib/claude-code-preview/local-runtime-catalog'
 import { OpenAbAcpClient } from '@/lib/claude-code-preview/openab-acp-client'
 import { AppError } from '@/lib/errors'
+import { listOwnKeyRuntimes } from '@/mexerica/next-prompt/replies/pi-keys'
 import { ownAiAnswer } from '@/mexerica/own-ai-answer'
 import { quickQuestionCatalog } from '@/mexerica/quick-question/catalog'
 
@@ -23,7 +21,7 @@ const connect: NonNullable<Parameters<typeof ownAiAnswer>[1]> = (endpoint) =>
 
 /** What a split runs on; tests replace the computer and the AI. */
 export const splitAiDeps = {
-  runtimes: listOwnLocalRuntimes,
+  runtimes: listOwnKeyRuntimes,
   endpoint: resolveLocalRuntimeEndpoint,
   bot: getConversationBySessionId,
   answer: (question: Question) => ownAiAnswer(question, connect),

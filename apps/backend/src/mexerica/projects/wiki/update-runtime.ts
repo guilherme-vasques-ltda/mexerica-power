@@ -51,6 +51,9 @@ export async function wikiRuntimeTarget(
   if (!answersWithoutTools(found.provider)) return { kind: 'failed', code: 'runtime_unsupported' }
   if (!found.local.online || found.local.signedIn === false || found.local.probeError)
     return { kind: 'defer' }
+  // Plain writing, many pages long: on Claude Code, Sonnet does it unless someone chose otherwise.
+  const model = wiki.auto.model ?? (found.provider === 'claude-code' ? 'sonnet' : undefined)
+
   try {
     const endpoint = await deps.endpoint(teamId, runtimeId, userId, 'transport')
 
@@ -58,7 +61,7 @@ export async function wikiRuntimeTarget(
       kind: 'target',
       provider: found.provider,
       endpoint,
-      ...(wiki.auto.model ? { model: wiki.auto.model } : {}),
+      ...(model ? { model } : {}),
     }
   } catch (error) {
     if (error instanceof AppError && error.code === 'runtime_offline') return { kind: 'defer' }

@@ -4,6 +4,7 @@ import { t } from '../../i18n/index.ts'
 import { approvalAction, approvalTitle } from '../chat/approval-copy.ts'
 
 import { askedFiles, filesAction } from './file-changes.ts'
+import { runtimeAction } from './other-actions.ts'
 
 import type { AskedChange } from '../../../../../packages/file-changes/src/title.ts'
 
@@ -21,6 +22,8 @@ export type WhatItAsks = {
   changes?: AskedChange[]
   /** Any other input. */
   details?: unknown
+  /** The tool's name says nothing without its input. */
+  bare?: true
   /** Its input came cut: nobody approves what they cannot see whole. */
   cut?: true
 }
@@ -83,6 +86,10 @@ function unsaid(input: unknown, said: readonly (string | undefined)[]): unknown 
   return left.length > 0 ? Object.fromEntries(left) : undefined
 }
 
+/** A call in the person's language, by what the AI, Mexerica or a connector titles it. */
+const actionOf = (title: string, input: unknown) =>
+  runtimeAction(title, input) ?? approvalTitle(title, input)
+
 export function whatItAsks({ title = '', description, input }: AskedRequest): WhatItAsks {
   const changes = askedFiles(title, input)
 
@@ -90,9 +97,14 @@ export function whatItAsks({ title = '', description, input }: AskedRequest): Wh
   const { command, details } = split(input)
   const given = title.trim()
   // An agent often titles a command with the command itself, which is shown whole below.
-  const echo = command !== undefined && given.replaceAll('`', '').trim() === command
+  const echo =
+    command !== undefined &&
+    given
+      .replaceAll('`', '')
+      .replace(/^Execute /u, '')
+      .trim() === command
   const generic = isNameless(given) || echo || (command !== undefined && isBare(given))
-  const named = !generic ? whole(approvalTitle(given, input)) : undefined
+  const named = !generic ? whole(actionOf(given, input)) : undefined
   const said = whole(description)
   const action = named ?? (command ? (said ?? t('Run a command')) : null)
   const shown = command ? unsaid(details, [said, named]) : details
@@ -102,16 +114,17 @@ export function whatItAsks({ title = '', description, input }: AskedRequest): Wh
     ...(said && said !== action && { said }),
     ...(command && { command }),
     ...(shown !== undefined && { details: shown }),
+    ...(isBare(given) && { bare: true as const }),
     ...(isCut(input) && { cut: true as const }),
   }
 }
 
 /** Whether a person can tell what they would be allowing. */
-export const saysWhatItAsks = ({ action, command, changes, details, cut }: WhatItAsks) =>
+export const saysWhatItAsks = ({ action, command, changes, details, bare, cut }: WhatItAsks) =>
   !cut &&
   (changes !== undefined ||
     command !== undefined ||
-    (action !== null && (!isBare(action) || hasData(details))))
+    (action !== null && (!bare || hasData(details))))
 
 type Step = {
   toolCallId: string
@@ -186,17 +199,20 @@ export function stepAsks(
       .some((text) => typeof text === 'string' && starts(text, given))
   const bare = isBare(given)
   const generic = isNameless(given) || echo || words || (bare && command !== undefined)
-  const named = generic ? undefined : whole(approvalTitle(given, input))
+  const named = generic ? undefined : whole(actionOf(given, input))
   const isTool = named !== undefined && (named !== given || /^[\w.-]+$/u.test(given))
   const data = hasData(input)
   const left = unsaid(command ? details : input, question ? [question] : [label, named])
+  const own = runtimeAction(label, input) ?? label
+  // A label that only says some tool is in use gives way to what the tool does.
+  const action = named !== undefined && whole(own) === undefined ? named : own
 
   return {
     ...(named !== undefined &&
-      named !== label && { line: isTool ? `${t('Tool')}: ${named}` : named }),
+      named !== action && { line: isTool ? `${t('Tool')}: ${named}` : named }),
     ...(command && { command }),
     ...(left !== undefined && { input: left }),
-    action: command && starts(command, label) ? t('Run a command') : label,
+    action: command && starts(command, label) ? t('Run a command') : action,
     known:
       !isCut(input) &&
       (command !== undefined || (named === undefined ? old && data : !bare || data)),

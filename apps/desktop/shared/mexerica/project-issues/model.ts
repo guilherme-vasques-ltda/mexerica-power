@@ -67,12 +67,20 @@ export type Consent = 'yes' | 'no' | 'unset'
 
 export type LinkState =
   | { linked: false; access: 'none'; canEdit: boolean }
-  | { linked: true; access: 'none' | 'reconnect' | 'unavailable'; canEdit: boolean }
+  | {
+      linked: true
+      access: 'none' | 'reconnect' | 'unavailable'
+      canEdit: boolean
+      /** With no access: they already connected a Linear of their own. Older servers leave it out. */
+      connected?: boolean
+    }
   | {
       linked: true
       access: 'ok'
       canEdit: boolean
       canWrite: boolean
+      /** Their role in the team only reads; a Linear account of their own changes nothing. */
+      readOnly?: 'role'
       consent: Consent
       /** The person's answer about new issues in their name. Older servers leave both out. */
       create?: Consent

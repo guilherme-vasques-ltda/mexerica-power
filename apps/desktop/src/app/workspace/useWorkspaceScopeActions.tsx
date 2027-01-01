@@ -148,7 +148,13 @@ export function useWorkspaceScopeActions(a: WorkspaceScopeActionsArgs) {
   const openAgentChatWithPrompt = useCallback(
     (
       prompt: string,
-      options?: { send?: boolean; background?: boolean; handoff?: CloudSetupHandoffPart },
+      options?: {
+        send?: boolean
+        /** Whether the text takes the place of a draft; it does by default when nothing is sent. */
+        replace?: boolean
+        background?: boolean
+        handoff?: CloudSetupHandoffPart
+      },
     ) => {
       chatPromptNonceRef.current += 1
       workspaceActions.setSessionReadOnly(false)
@@ -166,7 +172,7 @@ export function useWorkspaceScopeActions(a: WorkspaceScopeActionsArgs) {
         autoSend: options?.send !== false,
         newChat: true,
         mode: 'text',
-        replace: options?.send === false,
+        replace: options?.replace ?? options?.send === false,
         handoff: options?.handoff,
         nonce: chatPromptNonceRef.current,
       })

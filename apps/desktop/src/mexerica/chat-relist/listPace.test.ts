@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { followPace, isResting, leavePace, listPollMs, wakeList } from './listPace.ts'
+import { followPace, isResting, leavePace, listPollMs, sidePollMs, wakeList } from './listPace.ts'
 
 import type { AgentConversation } from '../../api/agent-types.ts'
 
@@ -75,4 +75,19 @@ test('a pending request keeps the fast pace even after a quiet minute in the bac
     focused = true
     leavePace('pending')
   }
+})
+
+test('what shows beside the lists rests with them, and no longer', () => {
+  const told = { ...rows[0], activityPushed: true } as AgentConversation
+
+  followPace('side', 0)
+  assert.equal(sidePollMs('side', 10_000), 10_000)
+  listPollMs('side', [told], 60_000)
+  assert.equal(sidePollMs('side', 10_000), 30_000)
+  assert.equal(sidePollMs('side', 30_000), 60_000)
+  wakeList('side', 61_000)
+  assert.equal(sidePollMs('side', 10_000), 10_000)
+  listPollMs('side', [told], 90_000)
+  leavePace('side')
+  assert.equal(sidePollMs('side', 10_000), 10_000)
 })

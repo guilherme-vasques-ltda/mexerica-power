@@ -40,6 +40,19 @@ export function restrictedTurnRuntime(init: Record<string, unknown>, mark: strin
   )
 }
 
-/** Verifies the runtime reports permission relay, HTTP session metadata forwarding, and Claude's hard tool-less profile mark. */
+/** The same proof from a computer's Pi, whose tool-less session takes no server at all. */
+function piToollessRuntime(init: Record<string, unknown>): boolean {
+  const caps = init.agentCapabilities as { _meta?: Record<string, unknown> } | undefined
+  const adapter = caps?._meta?.['dev.openab/adapterVersion']
+
+  return (
+    caps?._meta?.['dev.openab/permissionRelay'] === true &&
+    typeof adapter === 'string' &&
+    adapter.startsWith('pi-acp@') &&
+    adapter.split('+').includes(TOOLLESS_TURN_MARK)
+  )
+}
+
+/** Verifies the runtime relays permissions and reports the hard tool-less profile mark of Claude Code or Pi. */
 export const toollessTurnRuntime = (init: Record<string, unknown>) =>
-  restrictedTurnRuntime(init, TOOLLESS_TURN_MARK)
+  restrictedTurnRuntime(init, TOOLLESS_TURN_MARK) || piToollessRuntime(init)

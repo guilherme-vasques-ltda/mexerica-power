@@ -1,3 +1,4 @@
+import { PI_TURN_PROFILE } from '../image/mexerica/pi-turn-profile.mjs'
 import assert from 'node:assert/strict'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
@@ -135,6 +136,7 @@ test('every conversation loads the approvals and starts on Mexerica AI unless a 
     PI_CODING_AGENT_DIR: piAgentDir(home, join(home, session)),
     MEXERICA_AI_RELAY: '1',
     MEXERICA_AI_MODELS: 'mexerica-model,mexerica-fast',
+    MEXERICA_AI_IMAGE_MODELS: 'mexerica-fast',
     NUPHOS_BACKEND_URL: `http://127.0.0.1:${server.address().port}`,
     OPENAB_CREDENTIALS_DIR: credentials,
   })
@@ -145,12 +147,21 @@ test('every conversation loads the approvals and starts on Mexerica AI unless a 
   const { baseUrl, apiKey, models } = readJson(join(first.PI_CODING_AGENT_DIR, 'models.json'))
     .providers['mexerica-ai']
 
-  assert.deepEqual(settings.extensions, [PI_APPROVALS, PI_KNOWN_MODELS, PI_FILES, PI_NOTICES])
+  assert.deepEqual(settings.extensions, [
+    PI_TURN_PROFILE,
+    PI_APPROVALS,
+    PI_KNOWN_MODELS,
+    PI_FILES,
+    PI_NOTICES,
+  ])
   assert.equal(settings.defaultProvider, 'mexerica-ai')
   assert.equal(settings.defaultModel, 'mexerica-model')
   assert.deepEqual(
-    models.map(({ id }) => id),
-    ['mexerica-model', 'mexerica-fast'],
+    models.map(({ id, input }) => [id, input]),
+    [
+      ['mexerica-model', undefined],
+      ['mexerica-fast', ['text', 'image']],
+    ],
   )
   // Each request carries the turn's current permission, which the configuration never holds.
   for (const token of ['turn-1', 'turn-2']) {

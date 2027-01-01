@@ -3,6 +3,8 @@ import { useQuery } from '@tanstack/react-query'
 import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
 
+import { capabilityPollMs } from '../capability-pace'
+
 import type { Command, Feature, Operation, Reply, Request, TaskScope } from './contract'
 
 export function taskScope(teamId: string, userId: string): TaskScope {
@@ -76,7 +78,7 @@ export function usePersonalTasksCapability(scope: TaskScope, enabled = true) {
       enabled: enabled && Boolean(scope.server && scope.userId && scope.teamId),
       staleTime: 0,
       gcTime: 0,
-      refetchInterval: 30_000,
+      refetchInterval: capabilityPollMs,
       retry: false,
     },
     queryClient,

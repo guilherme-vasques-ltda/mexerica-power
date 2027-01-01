@@ -20,6 +20,7 @@ import { dirname, join } from 'node:path'
 
 import { PI_APPROVALS } from './mexerica/pi-approvals.mjs'
 import { PI_NOTICES } from './mexerica/pi-notices.mjs'
+import { PI_TURN_PROFILE, piToolless } from './mexerica/pi-turn-profile.mjs'
 import { PI_KNOWN_MODELS } from './mexerica/pi-known-models.mjs'
 import { withoutSavedKeys } from './mexerica/pi-key-redaction.mjs'
 
@@ -113,8 +114,9 @@ export function piAgentDir(runtimeHome, sessionHome, workspace = process.cwd()) 
     // Mexerica: Pi asks before what OpenCode asks about (mexerica/pi-approvals.mjs), knows the
     // models of connections made with a key (mexerica/pi-known-models.mjs), sends the PDF, audio
     // and video the person attached (mexerica/pi-files.mjs), and reports a summary of the
-    // conversation (mexerica/pi-notices.mjs).
-    extensions: [PI_APPROVALS, PI_KNOWN_MODELS, PI_FILES, PI_NOTICES],
+    // conversation (mexerica/pi-notices.mjs). Before them all, what the session may not use at all
+    // (mexerica/pi-turn-profile.mjs).
+    extensions: [PI_TURN_PROFILE, PI_APPROVALS, PI_KNOWN_MODELS, PI_FILES, PI_NOTICES],
   })
   return dir
 }
@@ -125,7 +127,7 @@ export function piAgentDir(runtimeHome, sessionHome, workspace = process.cwd()) 
  * session has no agent directory of its own: the runtime's belongs to the person.
  */
 export function writePiInstructions(env, text) {
-  if (!env.NUPHOS_SESSION_HOME) return false
+  if (!env.NUPHOS_SESSION_HOME && !piToolless(env)) return false
   const file = join(env.PI_CODING_AGENT_DIR, 'APPEND_SYSTEM.md')
   if (text) writeFileSync(file, text, { mode: 0o600 })
   else rmSync(file, { force: true })

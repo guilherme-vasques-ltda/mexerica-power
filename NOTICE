@@ -1387,6 +1387,11 @@ pipes to the device tunnel, keeping its session and inbox sealed on that compute
 The server and the rest of this repository stay under the Apache License,
 Version 2.0 and never import the bridge; the bridge's source is this folder.
 
+FFmpeg is not part of Mexerica and is not shipped with it. When a person approves it, on a
+computer that has none, apps/runtime/image/mexerica/ffmpeg.mjs downloads a build of it, under the
+GNU General Public License, version 3, from who publishes that build: Gyan Doshi (gyan.dev) for
+Windows, Martin Riedl (ffmpeg.martin-riedl.de) for macOS and Linux. It runs as a separate program.
+
 Modified inherited paths for the Mexerica download site (download.mexerica.app),
 where Desktop updates and CLI releases are published:
 

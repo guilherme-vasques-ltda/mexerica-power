@@ -690,10 +690,14 @@ fun ChatComposer(
                 if (!(if (request == null) latestSendAllowed else latestDraftingEnabled) || latestSendKey != key || incomingShares.state.value != null ||
                     (key != null && (!incomingShares.isBound(key.accountId) || store.selectedTeam?.id != key.teamId)) ||
                     fieldState.text.toString() != submittedText || attachments.map { it.id } != submittedFiles.map { it.id }) return@launch
-                val submission = ComposerSubmission(SessionMention.expand(submittedText, mentionLinks, pickedPeople).trim(),
+                val agents = mentions?.agents.orEmpty()
+                // An agent's longer name is never read as a shorter linked title or person.
+                val names = agents.associate { "@${it.mentionName}" to "@${it.mentionName}" } + mentionLinks
+                val linked = mentionLinks.filter { it.key != it.value }.keys.map { it.removePrefix("@") }
+                val submission = ComposerSubmission(SessionMention.expand(submittedText, names, pickedPeople).trim(),
                     submittedFiles, request == null && sendKeyMode.queueOnly,
-                    SessionMention.botMentions(submittedText, mentions?.agents.orEmpty(), botPicks),
-                    SessionMention.mentioned(submittedText, pickedPeople, mentionLinks))
+                    SessionMention.botMentions(submittedText, agents, botPicks, (pickedPeople.map { it.name } + linked).toSet()),
+                    SessionMention.mentioned(submittedText, pickedPeople, names))
                 accepted = request?.send?.invoke(submission) ?: latestOnSend(submission)
                 if (accepted) {
                     if (key != null) incomingShares.sent(key, submittedFiles) else incomingShares.handoff(submittedFiles)
@@ -925,6 +929,7 @@ fun ChatComposer(
                         MentionRow(called, detail = person.email.takeIf { it != called }, longDetail = true, onClick = {
                             if (SessionMention.query(typedValue()) == activeMention && effectiveDraftingEnabled) {
                                 mentionLinks.remove("@$called")
+                                botPicks.remove("@$called")
                                 pickedPeople += PersonMention(person.id, called)
                                 updateText(SessionMention.insert(typed(), "@$called"))
                             }
@@ -952,7 +957,7 @@ fun ChatComposer(
                                 val action = stringResource(if (reference) R.string.mex_team_cite else R.string.mex_team_call)
                                 MentionRow(row.displayTitle, detail = action + " · " + agent.mentionOwner, onClick = {
                                     if (SessionMention.query(typedValue()) == activeMention && effectiveDraftingEnabled) {
-                                        val label = agent.mentionLabel(reference)
+                                        val label = agent.mentionLabel(reference, mentions.agents)
                                         pickedPeople.removeAll { "@" + it.name == label }
                                         mentionLinks[label] = label
                                         botPicks[label] = agent.sessionId to if (reference) "reference" else "wake"
@@ -967,6 +972,7 @@ fun ChatComposer(
                                 // A chat's own agent is sent as its name, kept here so `@Ann Lee` is not read as a person called Ann.
                                 mentionLinks[name] = SessionMention.pickedLink(mentions, row.sessionId) ?: name
                                 pickedPeople.removeAll { "@" + it.name == name }
+                                botPicks.remove(name)
                                 updateText(SessionMention.insert(typed(), name))
                             }
                         }) { AgentAvatar(row.sessionId, row.agentRuntime, 20.dp) }

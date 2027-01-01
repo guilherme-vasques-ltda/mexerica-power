@@ -19,7 +19,9 @@ import { useProjectWork } from './useProjectWork'
 import { WorkPanel } from './WorkPanel'
 import './project-home.css'
 
+import type { AgentPromptSeed } from '../../../components/agent/panel/model'
 import type { ServerProject } from '../../projects/contract'
+import type { WorkListHandle } from '../../work-tree/WorkList'
 import type { AreaTask } from '../model'
 import type { ProjectPlace, SettingsPlace } from './address'
 import type { ProjectChatHost } from './Chat'
@@ -37,6 +39,9 @@ type Props = {
   /** Work kept in another service opens its own details, not a chat here. */
   onOpenExternal: (task: AreaTask) => void
   actions?: ReactNode
+  /** A prompt another screen left for the project's chat, such as a Wiki question. */
+  pendingPrompt?: AgentPromptSeed | null
+  onPromptConsumed?: () => void
 }
 
 /** Under this width the panel is a screen of its own, as in project-home.css. */
@@ -73,13 +78,15 @@ export function ProjectHome({
   onOpenConversation,
   onOpenExternal,
   actions,
+  pendingPrompt,
+  onPromptConsumed,
 }: Props) {
   const userId = useCurrentUser()?.id ?? ''
   const opened = useQuery(
     { ...projectBotQuery(teamId, userId, project.id), enabled: Boolean(userId) },
     queryClient,
   )
-  const nodes = useProjectWork(teamId, tasks)
+  const nodes = useProjectWork(teamId, tasks, opened.data)
   const { settings, under } = usePlaces(project.id, place)
   const inSettings = isSettingsPlace(place)
   const hasIssues = useCapability(teamId, 'issues')
@@ -94,6 +101,8 @@ export function ProjectHome({
   // The address of the list itself shows it, whatever was closed before.
   const listed = shown.screen === 'work' && !workId
   const panelOpen = projectPanel.use() || listed
+  // Absent while the panel is closed or shows the issues.
+  const [list, setList] = useState<WorkListHandle | null>(null)
   const back = useRef<HTMLButtonElement>(null)
   const gear = useRef<HTMLButtonElement>(null)
   const reopen = useRef<HTMLButtonElement>(null)
@@ -143,12 +152,15 @@ export function ProjectHome({
           onProject={() => go({ screen: 'chat' })}
           onLeave={() => (workId ? go({ screen: 'work' }) : onNavigate(''))}
           onOpenWork={openWork}
+          onShowWork={list?.show}
           onPanel={() => {
             if ((root.current?.clientWidth ?? 0) < NARROW) go({ screen: 'work' })
             else projectPanel.set(true)
           }}
           onSettings={() => go({ screen: 'settings' })}
           onOpenConversation={onOpenConversation}
+          pendingPrompt={pendingPrompt}
+          onPromptConsumed={onPromptConsumed}
         />
       </section>
       {panelOpen && (
@@ -168,6 +180,7 @@ export function ProjectHome({
             covered={covered}
             onOpenIssues={way.openIssues}
             onOpenTask={way.openTask}
+            listRef={setList}
             settingsRef={gear}
             onOpen={(id) => {
               // Reached by its address with the panel closed, the list stays beside what it opens.
