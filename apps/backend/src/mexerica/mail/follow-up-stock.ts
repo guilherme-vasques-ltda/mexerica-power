@@ -82,6 +82,26 @@ async function stockAllowed(
   )
 }
 
+// An unclassified incoming reply may amend or cancel the original request.
+// This stricter rule applies only to stock evidence, never to ordinary reminders.
+export function unchangedRequest(
+  thread: NonNullable<Awaited<ReturnType<typeof readFollowUpThread>>>,
+  messageId: string,
+) {
+  const source = thread.find((entry) => entry.id === messageId)
+
+  return (
+    !!source &&
+    thread.every(
+      (entry) =>
+        entry.id === source.id ||
+        entry.threadId !== source.threadId ||
+        entry.labelIds?.includes('SENT') ||
+        Number(entry.internalDate) < Number(source.internalDate),
+    )
+  )
+}
+
 async function currentStock(
   ctx: WatchContext,
   row: GmailRow,
@@ -97,6 +117,7 @@ async function currentStock(
   return Boolean(
     source &&
     thread &&
+    unchangedRequest(thread, item.messageId) &&
     sourcePeer(source, row.address, 'mine') === condition.peer &&
     inspectThread(item, row.address, thread).state === 'pending' &&
     (await stockAllowed(ctx, row, item, condition)),

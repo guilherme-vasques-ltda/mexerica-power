@@ -1004,6 +1004,13 @@ test('a scoped stock record integrates with Gmail, survives ordinary schedule ed
   revoked = false
   thread = [letter(false), letter(true, true, '> I have sent the shoes')]
   expect(await proof(6)).toBeUndefined()
+  for (const change of [
+    'Não quero mais, pode cancelar meu pedido.',
+    'Preciso da variante vermelha agora.',
+  ]) {
+    thread = [letter(false), letter(false, true, change)]
+    expect(await proof(6)).toBeUndefined()
+  }
   thread = [letter(false), letter(false, true, 'Pode desconsiderar.')]
   expect(await proof(6)).toBeUndefined()
   await run({ action: 'detail', ...target(saved.version) }, scope, stockClock(6))
