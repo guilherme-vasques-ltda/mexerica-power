@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 
+import { agentDevices } from '@/lib/agent/devices/store'
 import { closeDb, connectDb, db } from '@/lib/db'
 
 import { cloudMachines } from '../box-drivers/machines'
@@ -56,6 +57,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('cloud work with MongoDB', () => 
   })
   afterEach(async () => {
     await cloudMachines().deleteMany({})
+    await agentDevices().deleteMany({ cloudWork: { $exists: true } })
   })
   afterAll(async () => {
     await closeDb()

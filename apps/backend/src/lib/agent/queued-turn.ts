@@ -156,7 +156,9 @@ async function waitForBox(
 ): Promise<boolean> {
   if (queue.length === 0) return false
   try {
-    if (!(await wakeOfflineBox(target?.runtimeId))) return false
+    const askedAt = new Date(Math.max(...queue.map((item) => Date.parse(item.receivedAt))))
+
+    if (!(await wakeOfflineBox(target?.runtimeId, undefined, askedAt))) return false
   } catch (error) {
     if (
       !(error instanceof AppError) ||

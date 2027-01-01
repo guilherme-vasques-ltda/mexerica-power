@@ -53,6 +53,32 @@
       }
     },
     {
+      "kind": "improved",
+      "text": {
+        "en": "In the Windows preview, Skyberga stops before sending, paying or deleting, and tells you where it stopped. You press the last button.",
+        "pt-BR": "Na prévia do Windows, a Skyberga para antes de enviar, pagar ou apagar e diz onde parou. O último botão é você quem aperta.",
+        "pt-PT": "Na pré-visualização do Windows, a Skyberga para antes de enviar, pagar ou apagar e diz onde parou. O último botão é você que carrega.",
+        "es": "En la vista previa de Windows, Skyberga se detiene antes de enviar, pagar o eliminar y te dice dónde se detuvo. El último botón lo pulsas tú.",
+        "es-AR": "En la vista previa de Windows, Skyberga se detiene antes de enviar, pagar o eliminar y te dice dónde se detuvo. El último botón lo apretás vos.",
+        "fr": "Dans l’aperçu Windows, Skyberga s’arrête avant d’envoyer, de payer ou de supprimer et vous dit où elle s’est arrêtée. C’est vous qui appuyez sur le dernier bouton.",
+        "it": "Nell’anteprima per Windows, Skyberga si ferma prima di inviare, pagare o eliminare e ti dice dove si è fermata. L’ultimo pulsante lo premi tu.",
+        "de": "In der Windows-Vorschau hält Skyberga vor dem Senden, Bezahlen oder Löschen an und sagt dir, wo. Die letzte Schaltfläche drückst du.",
+        "pl": "W wersji zapoznawczej dla Windows Skyberga zatrzymuje się przed wysłaniem, zapłatą lub usunięciem i mówi, gdzie się zatrzymała. Ostatni przycisk naciskasz Ty.",
+        "ru": "В предварительной версии для Windows Skyberga останавливается перед отправкой, оплатой или удалением и сообщает, где остановилась. Последнюю кнопку нажимаете вы.",
+        "uk": "У попередній версії для Windows Skyberga зупиняється перед надсиланням, оплатою чи видаленням і повідомляє, де зупинилася. Останню кнопку натискаєте ви.",
+        "id": "Di pratinjau Windows, Skyberga berhenti sebelum mengirim, membayar, atau menghapus, lalu memberi tahu di mana ia berhenti. Tombol terakhir Anda yang menekan.",
+        "ja": "Windows プレビューでは、Skyberga は送信、支払い、削除の手前で止まり、どこで止まったかを伝えます。最後のボタンはご自身で押します。",
+        "ko": "Windows 미리보기에서 Skyberga는 보내기, 결제, 삭제 직전에 멈추고 어디서 멈췄는지 알려 줍니다. 마지막 버튼은 직접 누릅니다.",
+        "zh-CN": "在 Windows 预览版中，Skyberga 会在发送、付款或删除之前停下，并告诉你停在哪里。最后一个按钮由你来按。",
+        "zh-TW": "在 Windows 預覽版中，Skyberga 會在傳送、付款或刪除之前停下，並告訴你停在哪裡。最後一個按鈕由你來按。",
+        "th": "ในรุ่นพรีวิวสำหรับ Windows Skyberga จะหยุดก่อนส่ง จ่ายเงิน หรือลบ และบอกว่าหยุดตรงไหน คุณเป็นคนกดปุ่มสุดท้ายเอง",
+        "hi": "Windows प्रीव्यू में Skyberga भेजने, भुगतान करने या हटाने से पहले रुक जाती है और बताती है कि कहाँ रुकी। आखिरी बटन आप दबाते हैं।",
+        "bn": "Windows প্রিভিউতে Skyberga পাঠানো, টাকা দেওয়া বা মুছে ফেলার আগে থেমে যায় এবং কোথায় থেমেছে তা জানায়। শেষ বোতামটি আপনি চাপেন।",
+        "ur": "Windows پریویو میں Skyberga بھیجنے، ادائیگی کرنے یا حذف کرنے سے پہلے رک جاتی ہے اور بتاتی ہے کہ کہاں رکی۔ آخری بٹن آپ دباتے ہیں۔",
+        "gn": "Windows jehechauka mboyveguápe, Skyberga opyta omondo, ohepyme’ẽ térã ombogue mboyve ha he’i ndéve moõpa opyta. Nde rejopy pe votõ paha."
+      }
+    },
+    {
       "kind": "new",
       "text": {
         "en": "Each project can have a **Wiki**: your AI writes a small book about what the project is, what it does, its parts and its decisions. It updates by itself, only where something changed, and never overwrites what a person wrote. Open it in the project's settings.",

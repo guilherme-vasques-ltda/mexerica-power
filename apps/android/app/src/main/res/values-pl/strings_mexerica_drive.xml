@@ -39,11 +39,11 @@
     <string name="mexerica_drive_link_copied">Link skopiowany</string>
     <string name="mexerica_drive_grid">Siatka</string>
     <string name="mexerica_drive_list">Lista</string>
-    <string name="mexerica_drive_sort_name_az">Imię (A–Z)</string>
+    <string name="mexerica_drive_sort_name_az">Nazwa (A–Z)</string>
     <string name="mexerica_drive_sort_name_za">Nazwa (Z–A)</string>
     <string name="mexerica_drive_last_modified">Ostatnia modyfikacja</string>
     <string name="mexerica_drive_size">Rozmiar</string>
-    <string name="mexerica_drive_name">Imię</string>
+    <string name="mexerica_drive_name">Nazwa</string>
     <string name="mexerica_drive_sort_by">Sortuj według %1$s</string>
     <string name="mexerica_drive_type">Wpisz</string>
     <string name="mexerica_drive_location">Lokalizacja</string>

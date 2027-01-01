@@ -73,6 +73,8 @@ export type AgentDevice = DeviceAgentRecords & {
   model?: string
   allowLocalExec: boolean
   box?: AgentDeviceBox
+  /** The work whose cloud computer this is, started when something is sent to it (cloud-work). */
+  cloudWork?: { workId: string; teamId: string; failedAt?: Date }
   /** Who besides its owner may use or manage it, one grant per team; see box-access. */
   access?: DeviceGrant[]
   /** Who lost use through sharing and is not yet confirmed cut off; see mexerica/computer-access. */

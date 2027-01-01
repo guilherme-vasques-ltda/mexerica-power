@@ -14,7 +14,7 @@
     <string name="mexerica_home_delete">Видалити</string>
     <string name="mexerica_home_delete_title">Видалити сесію %1$s?</string>
     <string name="mexerica_home_delete_body">Його Агенти повертаються в «Мої Агенти». Жоден Агент не видаляється</string>
-    <string name="mexerica_home_section_name">Ім\'я</string>
+    <string name="mexerica_home_section_name">Назва</string>
     <string name="mexerica_home_section_placeholder">Напр., Магазин, Клієнти, Особисте</string>
     <string name="mexerica_home_create">Створити</string>
     <string name="mexerica_home_save">зберегти</string>
