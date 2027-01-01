@@ -1,6 +1,7 @@
 // Scenarios about a Bot's own session, opened over its chat. They run after the runtime
 // scenarios: they leave the Bot on the second agent, which those need unused until then.
 import { agentEvents, agentLog } from './agent-log.ts'
+import { aiListOpener } from './ai-list.ts'
 import { must } from './binding-access-scenarios.ts'
 import { checkDockToggleClear } from './chat-presentation.ts'
 import { artifacts, until } from './processes.ts'
@@ -49,6 +50,11 @@ export const botTurnScenarios: Scenario[] = [
         document.documentElement.classList.remove('dark')
         document.documentElement.classList.add('light')
       })
+      // The Bot keeps the AI the scenarios before left it on, and only the second one takes this.
+      const opener = await aiListOpener(page, task)
+
+      await opener.click()
+      await pickInRow(page, 'E2E fixture agent', /^Claude Code/, opener)
       await task.getByRole('textbox').last().click()
       await page.keyboard.type(`Out of usage E2E_USAGE_LIMIT ${marker}`)
       await page.keyboard.press('Enter')
