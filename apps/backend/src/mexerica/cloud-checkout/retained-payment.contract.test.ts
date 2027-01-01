@@ -116,7 +116,7 @@ describe('retained payment provider contract', () => {
   })
 
   test('an open payment page is unknown even when its latest reading looks paid', () => {
-    const latest = { ...invoice('invoice-newest', openedAt), state: 'open' }
+    const latest = { ...invoice('invoice-newest', openedAt), state: 'open' as const }
 
     expect(retainedPaymentResult(sale, latest, keepUntil, openedAt)).toBe('unknown')
   })

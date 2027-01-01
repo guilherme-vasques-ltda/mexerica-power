@@ -66,6 +66,13 @@ export type CheckoutUnit = {
   generation: number
 }
 
+export type CloudResumeAttempt = {
+  attemptKey: string
+  keepUntil: Date
+  requestedAt: Date
+  status: 'pending' | 'open' | 'complete'
+}
+
 export type CheckoutRecord = {
   /** The first unit's order id and the purchase id. */
   _id: string
@@ -77,6 +84,7 @@ export type CheckoutRecord = {
   /** Fixed customer return destination; the server resolves it to a configured URL. */
   returnTo?: 'web' | 'desktop'
   returnUrl?: string
+  resumeAttempt?: CloudResumeAttempt
   /** Exists only while MEXERICA_CLOUD_SALE=simulated. */
   simulated?: SimulatedCheckout
   /** Per-unit reservation identities, retained after release for the management stock view. */

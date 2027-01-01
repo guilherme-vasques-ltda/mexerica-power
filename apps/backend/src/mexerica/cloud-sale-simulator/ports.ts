@@ -82,7 +82,12 @@ export function createCloudSaleSimulator(settings: SimulatorSettings): CloudSale
         state: 'open' as const,
         invoices: [
           ...(record.simulated?.invoices ?? []),
-          nextInvoice(record, record.simulated, at),
+          nextInvoice(
+            record,
+            record.simulated,
+            at,
+            intent.idempotencyKey.startsWith('cloud:resume:'),
+          ),
         ],
         attachKeys: [...(record.simulated?.attachKeys ?? []), intent.idempotencyKey],
         refundKeys: record.simulated?.refundKeys ?? [],

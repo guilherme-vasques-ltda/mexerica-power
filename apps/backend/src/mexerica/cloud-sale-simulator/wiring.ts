@@ -6,6 +6,7 @@ import {
   SIMULATOR_KEEP_MS,
   SIMULATOR_SESSION_TTL_MS,
   TEST_SIMULATOR_OFFER,
+  simulatorOfferFor,
 } from './offer'
 import { readSimulatorMarket } from './market'
 
@@ -13,7 +14,10 @@ import type { CustomerReadSettings } from '../cloud-customer/read'
 import type { BillingMarket } from '../cloud-commerce/offer'
 import type { SimulatorOfferContext, SimulatorSettings } from './types'
 
-export async function simulatorOfferContext(teamId: string): Promise<SimulatorOfferContext | null> {
+export async function simulatorOfferContext(
+  teamId: string,
+  selection?: { audience: 'personal' | 'business'; people: number },
+): Promise<SimulatorOfferContext | null> {
   const saved = await readSimulatorMarket(teamId)
 
   if (!saved) return null
@@ -21,7 +25,9 @@ export async function simulatorOfferContext(teamId: string): Promise<SimulatorOf
 
   return {
     market,
-    offer: TEST_SIMULATOR_OFFER,
+    offer: selection
+      ? simulatorOfferFor(selection.audience, selection.people)
+      : TEST_SIMULATOR_OFFER,
     enabledRegion: true,
     compatibleAI: true,
   }
@@ -37,8 +43,8 @@ export function createCloudSaleWiring(settings: SimulatorSettings) {
   })
   const customerReadSettings: CustomerReadSettings = {
     salesEnabled: () => config.mexericaCloudSale.mode === 'simulated',
-    offerContext: async (teamId) => {
-      const context = await settings.offerContext(teamId)
+    offerContext: async (teamId, selection) => {
+      const context = await settings.offerContext(teamId, selection)
 
       if (!context) return null
 
@@ -49,6 +55,7 @@ export function createCloudSaleWiring(settings: SimulatorSettings) {
         verifiedOffer: context.offer,
       }
     },
+    salePorts: simulator.ports,
     graceMs: settings.graceMs,
     now: settings.now,
   }

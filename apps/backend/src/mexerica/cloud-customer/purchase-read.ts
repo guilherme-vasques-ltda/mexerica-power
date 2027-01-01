@@ -10,9 +10,9 @@ type PurchaseStep = 'waiting_payment' | 'confirming' | 'preparing' | 'ready' | '
 function hasSupportIssue(sale: CheckoutRecord) {
   return Boolean(
     sale.manualReview ||
-      sale.paymentReview ||
-      sale.reclaiming ||
-      (sale.review && !['payment_not_confirmed', 'session_unconfirmed'].includes(sale.review)),
+    sale.paymentReview ||
+    sale.reclaiming ||
+    (sale.review && !['payment_not_confirmed', 'session_unconfirmed'].includes(sale.review)),
   )
 }
 
@@ -39,14 +39,12 @@ async function ready(
   return connected.every(Boolean)
 }
 
-export async function customerPurchaseView(
-  args: {
-    teamId: string
-    userId: string
-    isAdministrator: boolean
-    now: Date
-  },
-) {
+export async function customerPurchaseView(args: {
+  teamId: string
+  userId: string
+  isAdministrator: boolean
+  now: Date
+}) {
   const order = await teamOrder(args.teamId)
 
   if (!order) return null
@@ -55,8 +53,19 @@ export async function customerPurchaseView(
 
   if (!sale || sale.phase === 'released' || sale.phase === 'closed') return null
   let step: PurchaseStep
+  const resumeInProgress =
+    sale.resumeAttempt?.status === 'pending' || sale.resumeAttempt?.status === 'open'
+
+  if (
+    !resumeInProgress &&
+    !hasSupportIssue(sale) &&
+    sale.renewal?.status !== undefined &&
+    sale.renewal.status !== 'active'
+  )
+    return null
 
   if (hasSupportIssue(sale)) step = 'needs_support'
+  else if (resumeInProgress) step = 'waiting_payment'
   else if (!sale.confirmedAt)
     step =
       sale.phase === 'sent' ||
@@ -74,10 +83,10 @@ export async function customerPurchaseView(
   const canReopenPayment =
     args.isAdministrator &&
     order.userId === args.userId &&
-    !sale.confirmedAt &&
+    (!sale.confirmedAt || resumeInProgress) &&
     sale.session?.url &&
     sale.session.expiresAt > args.now &&
-    ['sent', 'open'].includes(sale.phase)
+    (['sent', 'open'].includes(sale.phase) || (resumeInProgress && sale.phase === 'linked'))
 
   return {
     step,

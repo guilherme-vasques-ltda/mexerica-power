@@ -6,9 +6,10 @@ import { agentDevices } from '@/lib/agent/devices/store'
 import { closeDb, connectDb, withTransaction } from '@/lib/db'
 import { errorHandler } from '@/lib/errors'
 import { mintCliToken } from '@/lib/identity/cli-tokens'
+import { signNuphosToken } from '@/lib/identity/auth'
 import { createUserSession, userSessions } from '@/lib/identity/sessions'
 import { teams, users } from '@/lib/identity/shared'
-import { requireAuth, requireTeamMember } from '@/middleware/auth/core'
+import { requireAuth, requireTeamMember, requireTeamRole } from '@/middleware/auth/core'
 import { createAgentDeviceRoutes } from '@/routes/agent/routes-devices'
 
 import { reserveForCheckout } from '../cloud-checkout/reserve'
@@ -19,6 +20,8 @@ import { readLinkedSubscription } from '../cloud-commerce/renewal-state'
 import { receiveSignal, registerMachine } from '../cloud-stock/machines'
 import { linkPaidOrder, releaseReservation } from '../cloud-stock/orders'
 import { STOCK_OFFER, stockMachines, stockOrders } from '../cloud-stock/store'
+import { createCloudSaleSimulator } from '../cloud-sale-simulator/ports'
+import { createCloudSaleSimulatorRoutes } from '../cloud-sale-simulator/routes'
 
 import { createCloudCustomerRoutes } from './routes'
 
@@ -28,6 +31,7 @@ import type { TeamAuthVariables } from '@/lib/identity/request-variables'
 const now = new Date('2099-05-01T12:00:00Z')
 const periodEnd = new Date('2099-06-01T12:00:00Z')
 const graceMs = 60_000
+const keepMs = 300_000
 const region = STOCK_OFFER.region.toUpperCase()
 const verifiedOffer = {
   offerId: STOCK_OFFER.id,
@@ -41,6 +45,7 @@ const verifiedOffer = {
     amountMinor: 32,
   },
   localMinorPerInternationalUnit: 500,
+  simulated: true,
 }
 const market = { billingCountry: 'BR', lockedCurrency: null } as const
 const quote = resolveCloudOffer(verifiedOffer, market, true)
@@ -61,26 +66,80 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('read-only customer Cloud contrac
   let salesEnabled: boolean
   let context: Awaited<ReturnType<CustomerReadSettings['offerContext']>>
   let queried: string[]
+  let selections: { audience: 'personal' | 'business'; people: number }[]
+  let businessMax: number | undefined
   let clock: Date
   const scope = '/teams/:teamId'
   const customerPath = (id = teamId) => `/teams/${id}/mexerica-cloud`
-  const guards = { requireAuth, requireTeamMember: requireTeamMember() }
-  const app = new Hono<{ Variables: TeamAuthVariables }>().onError(errorHandler).route(
-    `${scope}/mexerica-cloud`,
-    createCloudCustomerRoutes(
-      {
-        salesEnabled: () => salesEnabled,
-        offerContext: async (id) => {
-          queried.push(id)
+  const offerContext = async (
+    id: string,
+    selection?: { audience: 'personal' | 'business'; people: number },
+  ) => {
+    queried.push(id)
+    if (!selection || !context?.verifiedOffer) return context
+    selections.push(selection)
+    const totals = [0, 21, 42, 51]
+    const internationalTotals = [0, 32, 64, 80]
 
-          return context
+    return {
+      ...context,
+      verifiedOffer: {
+        ...context.verifiedOffer,
+        audience: selection.audience,
+        people: selection.people,
+        ...(selection.audience === 'business' && businessMax !== undefined
+          ? { maxPeople: businessMax }
+          : {}),
+        local: {
+          ...context.verifiedOffer.local,
+          amountMinor: totals[selection.people] ?? 60,
         },
-        graceMs,
-        now: () => clock,
+        international: {
+          ...context.verifiedOffer.international,
+          amountMinor: internationalTotals[selection.people] ?? 96,
+        },
       },
-      guards,
-    ),
-  )
+    }
+  }
+  const simulator = createCloudSaleSimulator({
+    offerContext: async (id, selection) => {
+      const offered = await offerContext(id, selection)
+
+      if (!offered?.verifiedOffer) return null
+
+      return {
+        market: offered.market,
+        offer: offered.verifiedOffer,
+        enabledRegion: offered.enabledRegion,
+        compatibleAI: offered.compatibleAI,
+      }
+    },
+    graceMs,
+    keepMs,
+    sessionTtlMs: 900_000,
+    now: () => clock,
+  })
+  const guards = {
+    requireAuth,
+    requireTeamMember: requireTeamMember(),
+    requireAdministrator: requireTeamRole('ADMINISTRATOR'),
+  }
+  const app = new Hono<{ Variables: TeamAuthVariables }>()
+    .onError(errorHandler)
+    .route('/cloud-sale-simulator', createCloudSaleSimulatorRoutes(simulator))
+    .route(
+      `${scope}/mexerica-cloud`,
+      createCloudCustomerRoutes(
+        {
+          salesEnabled: () => salesEnabled,
+          offerContext,
+          salePorts: simulator.ports,
+          graceMs,
+          now: () => clock,
+        },
+        guards,
+      ),
+    )
 
   async function clearFixtures() {
     await Promise.all([
@@ -93,6 +152,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('read-only customer Cloud contrac
 
   beforeAll(async () => {
     await connectDb()
+    await simulator.ensureIndexes()
     await users().insertMany(
       userIds.map((_id) => ({
         _id,
@@ -135,6 +195,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('read-only customer Cloud contrac
   beforeEach(async () => {
     await clearFixtures()
     queried = []
+    selections = []
+    businessMax = 3
     clock = now
     salesEnabled = true
     context = { market, enabledRegion: true, compatibleAI: true, verifiedOffer }
@@ -154,6 +216,88 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('read-only customer Cloud contrac
     app.request(path, { headers: { Authorization: `Bearer ${token}` } })
   const read = async (token?: string, path?: string) => (await get(token, path)).json()
   const state = (status: string) => ({ kind: 'subscription', status })
+  const review = async (
+    audience: 'personal' | 'business' = 'business',
+    people = 2,
+    attemptKey = 'http-reserve-attempt',
+  ) => {
+    const response = await get(
+      adminToken,
+      `${customerPath()}?audience=${audience}&people=${String(people)}`,
+    )
+    const result = (await response.json()) as {
+      offer: { revision: string; currency: string; amountMinor: number; units: number }
+    }
+
+    return {
+      audience,
+      people,
+      interval: 'month',
+      attemptKey,
+      returnTo: 'web',
+      revision: result.offer.revision,
+      currency: result.offer.currency,
+      amountMinor: result.offer.amountMinor,
+      units: result.offer.units,
+    }
+  }
+  const reserveHttp = (body: unknown, token = adminToken) =>
+    app.request(`${customerPath()}/reserve`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(body),
+    })
+  const resumeHttp = (body: unknown, token = adminToken) =>
+    app.request(`${customerPath()}/resume`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(body),
+    })
+
+  async function completeHttpPurchase(attemptKey: string) {
+    await available()
+    const response = await reserveHttp(await review('business', 2, attemptKey))
+    const result = (await response.json()) as { purchase: { paymentUrl: string } }
+    const checkoutPath = new URL(result.purchase.paymentUrl).pathname
+    const payment = await app.request(`${checkoutPath}/action`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ action: 'approve', delivery: 'once' }),
+    })
+
+    expect(response.status).toBe(201)
+    expect(payment.status).toBe(303)
+    const sale = await cloudCheckouts().findOne({ teamId })
+
+    if (!sale) throw new Error('Expected the completed purchase')
+
+    return sale
+  }
+
+  async function retainPurchase(saleId: string) {
+    const sale = await cloudCheckouts().findOne({ _id: saleId })
+    const linked = sale && (await readLinkedSubscription(sale, graceMs))
+
+    if (!sale || !linked) throw new Error('Expected an active linked purchase')
+    const keepUntil = new Date(clock.getTime() + keepMs)
+    const renewal = renewalRecord(
+      sale.renewal,
+      { ...linked.subscription, status: 'retained', keepUntil },
+      ['retain'],
+      clock,
+      keepMs,
+    )
+
+    await cloudCheckouts().updateOne({ _id: saleId }, { $set: { renewal } })
+
+    return keepUntil
+  }
 
   async function available() {
     const id = await registerMachine(
@@ -196,9 +340,211 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('read-only customer Cloud contrac
     )
   }
 
+  test('the selected offer carries the source audience, people, total, units, and test marker', async () => {
+    await available()
+
+    expect(await read(adminToken, `${customerPath()}?audience=business&people=2`)).toEqual({
+      kind: 'offer',
+      offer: {
+        revision: '9',
+        currency: 'BRL',
+        amountMinor: 42,
+        audience: 'business',
+        people: 2,
+        units: 1,
+        maxPeople: 3,
+        simulated: true,
+        region,
+        vcpus: STOCK_OFFER.vcpus,
+        memoryGiB: STOCK_OFFER.memoryGb,
+      },
+    })
+    expect(await read(adminToken, `${customerPath()}?audience=business&people=3`)).toMatchObject({
+      kind: 'offer',
+      offer: { audience: 'business', people: 3, amountMinor: 51, units: 1, maxPeople: 3 },
+    })
+    expect(selections).toEqual([
+      { audience: 'business', people: 2 },
+      { audience: 'business', people: 3 },
+    ])
+  })
+
+  test('audience and people validation uses the active member count and the offer maximum', async () => {
+    await available()
+
+    expect((await get(adminToken, `${customerPath()}?audience=unknown&people=2`)).status).toBe(400)
+    expect((await get(adminToken, `${customerPath()}?audience=personal&people=2`)).status).toBe(400)
+    expect((await get(adminToken, `${customerPath()}?audience=business&people=1`)).status).toBe(409)
+    expect((await get(adminToken, `${customerPath()}?audience=business&people=1.5`)).status).toBe(
+      400,
+    )
+    expect((await get(adminToken, `${customerPath()}?audience=business&people=4`)).status).toBe(400)
+    businessMax = undefined
+    expect(await read(adminToken, `${customerPath()}?audience=business&people=2`)).toEqual({
+      kind: 'unavailable',
+      reason: 'offer',
+    })
+  })
+
+  test('reserve rejects changed and browser-tampered quotes, absent offers, and unknown return targets', async () => {
+    await available()
+    const reviewed = await review()
+
+    expect((await reserveHttp({ ...reviewed, people: 3 })).status).toBe(409)
+    expect((await reserveHttp({ ...reviewed, revision: '10' })).status).toBe(409)
+    expect((await reserveHttp({ ...reviewed, currency: 'USD' })).status).toBe(409)
+    expect((await reserveHttp({ ...reviewed, amountMinor: reviewed.amountMinor + 1 })).status).toBe(
+      409,
+    )
+    expect((await reserveHttp({ ...reviewed, units: 2 })).status).toBe(409)
+    expect((await reserveHttp({ ...reviewed, planId: 'browser-plan' })).status).toBe(400)
+    expect((await reserveHttp({ ...reviewed, returnTo: 'https://example.test' })).status).toBe(400)
+
+    context = { market, enabledRegion: true, compatibleAI: true, verifiedOffer: null }
+    expect((await reserveHttp(reviewed)).status).toBe(409)
+    expect(await stockOrders().countDocuments({ teamId })).toBe(0)
+  })
+
+  test('a machine taken after the offer is shown cannot be reserved twice', async () => {
+    await available()
+    const reviewed = await review()
+    const offered = await offerContext(teamId, { audience: 'business', people: 2 })
+    const competingQuote = offered?.verifiedOffer
+      ? resolveCloudOffer(offered.verifiedOffer, market, true, 'month')
+      : null
+
+    if (!competingQuote || !('quote' in competingQuote)) throw new Error('Expected fixture offer')
+    await reserveForCheckout(
+      {
+        teamId: otherTeamId,
+        userId: otherAdmin.toHexString(),
+        attemptKey: 'competing-attempt',
+        quote: competingQuote.quote,
+        expiresAt: new Date(now.getTime() + 30 * 60_000),
+      },
+      now,
+    )
+
+    expect((await reserveHttp(reviewed)).status).toBe(409)
+    expect(await stockOrders().countDocuments({ teamId })).toBe(0)
+  })
+
+  test('only administrators with a sign-in session can reserve', async () => {
+    await available()
+    const reviewed = await review()
+    const cli = await mintCliToken({
+      userId: admin.toHexString(),
+      name: 'fixture',
+      kind: 'personal',
+      teamId,
+    })
+    const agent = signNuphosToken(admin.toHexString(), 60)
+
+    expect((await app.request(`${customerPath()}/reserve`, { method: 'POST' })).status).toBe(401)
+    expect((await reserveHttp(reviewed, viewerToken)).status).toBe(403)
+    expect((await reserveHttp(reviewed, otherToken)).status).toBe(403)
+    expect((await reserveHttp(reviewed, agent)).status).toBe(404)
+    expect((await reserveHttp(reviewed, cli.token)).status).toBe(404)
+  })
+
+  test('HTTP reserve, repeated attempt, simulated payment, and GET reach ready on one order', async () => {
+    await available()
+    const reviewed = await review('business', 2, 'http-flow-attempt')
+    const firstResponse = await reserveHttp(reviewed)
+
+    expect(firstResponse.status).toBe(201)
+    const first = (await firstResponse.json()) as { purchase: { step: string; paymentUrl: string } }
+
+    expect(first.purchase.step).toBe('waiting_payment')
+    const secondResponse = await reserveHttp(reviewed)
+    const second = (await secondResponse.json()) as { purchase: { paymentUrl: string } }
+
+    expect(second.purchase.paymentUrl).toBe(first.purchase.paymentUrl)
+    expect(await stockOrders().countDocuments({ teamId })).toBe(1)
+    expect((await get(viewerToken)).status).toBe(403)
+
+    const checkoutPath = new URL(first.purchase.paymentUrl).pathname
+    const payment = await app.request(`${checkoutPath}/action`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ action: 'approve', delivery: 'once' }),
+    })
+
+    expect(payment.status).toBe(303)
+    expect(await read()).toMatchObject({ purchase: { step: 'ready' } })
+  })
+
+  test('resume reuses the linked computer, returns the same payment page, and completes once paid', async () => {
+    const sale = await completeHttpPurchase('resume-base-attempt')
+    const order = await stockOrders().findOne({ teamId })
+    const keepUntil = await retainPurchase(sale._id)
+    const request = { attemptKey: 'resume-http-attempt', returnTo: 'web' }
+    const firstResponse = await resumeHttp(request)
+
+    expect(firstResponse.status).toBe(200)
+    const first = (await firstResponse.json()) as { purchase: { step: string; paymentUrl: string } }
+
+    expect(first.purchase.step).toBe('waiting_payment')
+    expect((await resumeHttp(request, viewerToken)).status).toBe(403)
+    const repeated = (await resumeHttp(request)).json() as Promise<{
+      purchase: { paymentUrl: string }
+    }>
+
+    expect((await repeated).purchase.paymentUrl).toBe(first.purchase.paymentUrl)
+    expect((await cloudCheckouts().findOne({ _id: sale._id }))?.resumeAttempt).toMatchObject({
+      attemptKey: request.attemptKey,
+      status: 'open',
+      keepUntil,
+    })
+
+    const checkoutPath = new URL(first.purchase.paymentUrl).pathname
+    const payment = await app.request(`${checkoutPath}/action`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ action: 'approve', delivery: 'once' }),
+    })
+
+    expect(payment.status).toBe(303)
+    await simulator.renewalPass(clock)
+    await simulator.deliveryPass(clock)
+    expect(await read()).toMatchObject({ purchase: { step: 'ready' } })
+    expect(await cloudCheckouts().findOne({ _id: sale._id })).toMatchObject({
+      machineId: sale.machineId,
+      resumeAttempt: { attemptKey: request.attemptKey, status: 'complete' },
+    })
+    expect(await stockOrders().findOne({ _id: order?._id })).toMatchObject({
+      status: 'linked',
+      machineId: order?.machineId,
+    })
+  })
+
+  test('resume closes after keepUntil', async () => {
+    const sale = await completeHttpPurchase('resume-expired-base')
+    const keepUntil = await retainPurchase(sale._id)
+
+    clock = new Date(keepUntil.getTime() + 1)
+
+    expect((await resumeHttp({ attemptKey: 'expired-resume', returnTo: 'web' })).status).toBe(409)
+  })
+
+  test('resume closes while reclaiming', async () => {
+    const sale = await completeHttpPurchase('resume-reclaim-base')
+
+    await retainPurchase(sale._id)
+    await cloudCheckouts().updateOne(
+      { _id: sale._id },
+      { $set: { reclaiming: { orderId: sale._id, at: clock } } },
+    )
+
+    expect((await resumeHttp({ attemptKey: 'reclaiming-resume', returnTo: 'web' })).status).toBe(
+      409,
+    )
+  })
+
   test('a separate team and a request without a person cannot read any commercial data', async () => {
     await reserve()
     expect((await app.request(customerPath())).status).toBe(401)
+    expect((await get(viewerToken)).status).toBe(403)
     expect((await get(otherToken)).status).toBe(403)
     expect((await get(adminToken, customerPath(otherTeamId))).status).toBe(403)
     const cli = await mintCliToken({
@@ -219,11 +565,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('read-only customer Cloud contrac
 
   test('the session role, resolved market and current stock decide what may be offered', async () => {
     expect(
-      await read(viewerToken, `${customerPath()}?role=ADMINISTRATOR&teamId=${otherTeamId}`),
-    ).toEqual({
-      kind: 'unavailable',
-      reason: 'permission',
-    })
+      (await get(viewerToken, `${customerPath()}?role=ADMINISTRATOR&teamId=${otherTeamId}`)).status,
+    ).toBe(403)
     expect(queried).toEqual([])
     expect(await read()).toEqual({ kind: 'unavailable', reason: 'stock' })
     await available()
@@ -270,21 +613,22 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('read-only customer Cloud contrac
     expect(await read()).toEqual({ kind: 'hidden' })
     const order = await reserve()
 
-    expect(await read(viewerToken, customerPath(teamId.toUpperCase()))).toEqual(
-      state('awaitingPayment'),
-    )
+    expect((await get(viewerToken, customerPath(teamId.toUpperCase()))).status).toBe(403)
     await cloudCheckouts().updateOne({ _id: order._id }, { $set: { phase: 'sent' } })
-    expect(await read()).toEqual(state('confirmingPayment'))
+    expect(await read()).toEqual({
+      ...state('confirmingPayment'),
+      purchase: { step: 'confirming' },
+    })
     await cloudCheckouts().updateOne(
       { _id: order._id },
       { $set: { phase: 'open', confirmedAt: now } },
     )
-    expect(await read()).toEqual(state('preparing'))
+    expect(await read()).toEqual({ ...state('preparing'), purchase: { step: 'preparing' } })
     await cloudCheckouts().updateOne(
       { _id: order._id },
       { $set: { review: 'machine_unavailable' } },
     )
-    expect(await read()).toEqual(state('blocked'))
+    expect(await read()).toEqual({ ...state('blocked'), purchase: { step: 'needs_support' } })
     expect(queried).toEqual([])
   })
 
@@ -328,7 +672,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('read-only customer Cloud contrac
 
     const next = await reserve('new-after-reclaim')
 
-    expect(await read()).toEqual(state('awaitingPayment'))
+    expect(await read()).toEqual({
+      ...state('awaitingPayment'),
+      purchase: { step: 'waiting_payment' },
+    })
     await linkPaidOrder(
       next._id,
       async () => ({
@@ -358,7 +705,11 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('read-only customer Cloud contrac
       { _id: next._id },
       { $set: { phase: 'linked', cycle, session, confirmedAt: now } },
     )
-    expect(await read()).toEqual({ ...state('active'), periodEnd: periodEnd.toISOString() })
+    expect(await read()).toEqual({
+      ...state('active'),
+      periodEnd: periodEnd.toISOString(),
+      purchase: { step: 'ready' },
+    })
   })
 
   test('a closed purchase with an open payment review still blocks the team', async () => {
@@ -423,7 +774,11 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('read-only customer Cloud contrac
       { $set: { access: { revision: 1, suspendedAt: now } } },
     )
     salesEnabled = false
-    expect(await read()).toEqual({ ...state('active'), periodEnd: periodEnd.toISOString() })
+    expect(await read()).toEqual({
+      ...state('active'),
+      periodEnd: periodEnd.toISOString(),
+      purchase: { step: 'ready' },
+    })
     const sale = await cloudCheckouts().findOne({ _id: order._id })
     const linked = sale && (await readLinkedSubscription(sale, graceMs))
 
@@ -432,7 +787,14 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('read-only customer Cloud contrac
       ['grace', state('renewalDue')],
       ['suspended', state('renewalDue')],
       ['ending', { ...state('ending'), periodEnd: periodEnd.toISOString() }],
-      ['retained', { ...state('ended'), periodEnd: periodEnd.toISOString() }],
+      [
+        'retained',
+        {
+          ...state('ended'),
+          periodEnd: periodEnd.toISOString(),
+          keepUntil: new Date(now.getTime() + 60_000).toISOString(),
+        },
+      ],
     ] as const) {
       const renewal = renewalRecord(
         undefined,
