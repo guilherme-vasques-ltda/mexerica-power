@@ -9494,6 +9494,7 @@
   "Project ID is required.": "O ID do projeto é obrigatório.",
   "Project ID or code": "ID ou código do projeto",
   "Project alias": "Apelido do projeto",
+  "Project changes copied to {path}.": "Alterações do projeto copiadas para {path}.",
   "Project command workspace is unavailable.": "O espaço de trabalho do comando do projeto está indisponível.",
   "Project commands": "Comandos do projeto",
   "Project confirmed": "Projeto confirmado",

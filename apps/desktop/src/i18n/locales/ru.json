@@ -9494,6 +9494,7 @@
   "Project ID is required.": "Требуется идентификатор проекта.",
   "Project ID or code": "Идентификатор или код проекта",
   "Project alias": "Псевдоним проекта",
+  "Project changes copied to {path}.": "Изменения проекта скопированы в {path}.",
   "Project command workspace is unavailable.": "Рабочая область команд проекта недоступна.",
   "Project commands": "Команды проекта",
   "Project confirmed": "Проект подтвержден",

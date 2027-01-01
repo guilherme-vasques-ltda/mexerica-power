@@ -9494,6 +9494,7 @@
   "Project ID is required.": "プロジェクト ID は必須です。",
   "Project ID or code": "プロジェクト ID またはコード",
   "Project alias": "Project alias",
+  "Project changes copied to {path}.": "プロジェクトの変更を {path} にコピーしました。",
   "Project command workspace is unavailable.": "プロジェクトコマンドのワークスペースを利用できません。",
   "Project commands": "プロジェクトコマンド",
   "Project confirmed": "プロジェクトを確認済み",

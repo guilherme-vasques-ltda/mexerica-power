@@ -9494,6 +9494,7 @@
   "Project ID is required.": "请输入项目 ID。",
   "Project ID or code": "项目 ID 或代码",
   "Project alias": "Project alias",
+  "Project changes copied to {path}.": "项目更改已复制到 {path}。",
   "Project command workspace is unavailable.": "项目命令的工作区不可用。",
   "Project commands": "项目命令",
   "Project confirmed": "项目已确认",

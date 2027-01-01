@@ -9494,6 +9494,7 @@
   "Project ID is required.": "ต้องระบุ ID โปรเจกต์",
   "Project ID or code": "ID หรือรหัสโปรเจกต์",
   "Project alias": "Project alias",
+  "Project changes copied to {path}.": "คัดลอกการเปลี่ยนแปลงโครงการไปที่ {path} แล้ว",
   "Project command workspace is unavailable.": "พื้นที่ทำงานของคำสั่งโปรเจกต์ไม่พร้อมใช้งาน",
   "Project commands": "คำสั่งโปรเจกต์",
   "Project confirmed": "ยืนยันโครงการแล้ว",

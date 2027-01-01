@@ -9494,6 +9494,7 @@
   "Project ID is required.": "ID proyek wajib diisi.",
   "Project ID or code": "ID atau kode proyek",
   "Project alias": "Project alias",
+  "Project changes copied to {path}.": "Perubahan proyek disalin ke {path}.",
   "Project command workspace is unavailable.": "Ruang kerja perintah proyek tidak tersedia.",
   "Project commands": "Perintah proyek",
   "Project confirmed": "Proyek dikonfirmasi",

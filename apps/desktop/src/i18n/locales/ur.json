@@ -9494,6 +9494,7 @@
   "Project ID is required.": "پروجیکٹ ID درکار ہے۔",
   "Project ID or code": "پروجیکٹ ID یا کوڈ",
   "Project alias": "پروجیکٹ عرف",
+  "Project changes copied to {path}.": "منصوبے کی تبدیلیاں {path} میں نقل ہو گئیں۔",
   "Project command workspace is unavailable.": "پروجیکٹ کمانڈ ورک اسپیس دستیاب نہیں ہے۔",
   "Project commands": "پروجیکٹ کمانڈز",
   "Project confirmed": "پروجیکٹ کی تصدیق ہوگئی",

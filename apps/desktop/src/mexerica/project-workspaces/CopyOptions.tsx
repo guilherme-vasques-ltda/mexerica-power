@@ -56,7 +56,7 @@ export function CopyOptions({
       </div>
       {selection.alternative !== undefined && (
         <textarea
-          className="basis-full rounded border border-line-control bg-surface p-2 text-main"
+          className="basis-full rounded border border-line-control bg-surface p-2 text-main focus:border-line-focus"
           disabled={disabled}
           aria-label={t('Second request')}
           placeholder={t('Second request')}

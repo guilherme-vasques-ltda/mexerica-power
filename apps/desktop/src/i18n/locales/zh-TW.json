@@ -9494,6 +9494,7 @@
   "Project ID is required.": "請輸入專案 ID。",
   "Project ID or code": "專案 ID 或代碼",
   "Project alias": "Project alias",
+  "Project changes copied to {path}.": "專案變更已複製到 {path}。",
   "Project command workspace is unavailable.": "專案命令的工作區不可用。",
   "Project commands": "專案命令",
   "Project confirmed": "專案已確認",
