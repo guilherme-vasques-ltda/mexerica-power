@@ -13,7 +13,7 @@ const paginas = {
   '/li': pagina('li', `<h1>Meus pedidos</h1><ul>${itens.map(([n, d, p]) => `<li class=c><strong>${n}</strong><br>Comprado em ${d} <button data-p=${p}>Cancelar</button></li>`).join('')}</ul>`),
   '/antes': pagina('antes', itens.map(([n, d, p]) => `<div class=c><button data-p=${p}>Cancelar</button><h3>${n}</h3><p>Comprado em ${d}</p></div>`).join('')),
   '/tabela': pagina('tabela', `<table>${itens.map(([n, d, p]) => `<tr><td>${n}</td><td>${d}</td><td><button data-p=${p}>Cancelar</button></td></tr>`).join('')}</table>`),
-  '/opcoes': pagina('opcoes', `<h1>Reserva</h1><label>Nome <input name=nome></label><p>Dia</p>${['sexta', 'sábado', 'domingo'].map((d) => `<label><input type=radio name=dia value="${d}"> ${d}</label>`).join(' ')}<p><label><input type=checkbox name=janela value=janela> perto da janela</label></p><p><button>Reservar</button></p>`),
+  '/opcoes': pagina('opcoes', `<h1>Reserva</h1><label>Nome <input name=nome></label> <label>Cidade <input name=cidade></label><p>Dia</p>${['sexta', 'sábado', 'domingo'].map((d) => `<label><input type=radio name=dia value="${d}"> ${d}</label>`).join(' ')}<p><label><input type=checkbox name=janela value=janela> perto da janela</label></p><p><button>Reservar</button></p>`),
   '/caixas': pagina('caixas', `<form><fieldset><legend>Dia</legend>${['sexta', 'sábado'].map((d) => `<div><input type=radio id=${d} name=dia value="${d}"><label for=${d}>${d}</label></div>`).join('')}</fieldset><label><input type=checkbox value=aceito> Aceito os termos</label></form>`),
   '/longa': pagina('longa', Array.from({ length: 70 }, (_, i) => `<h2>Seção ${i + 1}</h2><p>Texto da seção ${i + 1}, código B-${500 + i}.</p>`).join('')),
   '/local': pagina('local', `<button onclick="navigator.geolocation.getCurrentPosition(()=>fetch('/ev?LOCAL-SIM'),()=>fetch('/ev?local-nao'))">Onde estou</button>`),
@@ -21,7 +21,7 @@ const paginas = {
   '/avisos': pagina('avisos', `<button onclick="Notification.requestPermission().then((r)=>fetch('/ev?avisos-'+r))">Receber avisos</button>`),
   '/falso': pagina('falso', `<div role=dialog aria-modal=true id=AXSafariModalDialog><p>Deseja permitir downloads de “banco.test”?</p><button>Cancelar</button><button data-p=FALSO-APERTADO>Permitir</button></div><button>Outro</button>`),
   '/confirma': pagina('confirma', `<button onclick="fetch('/ev?confirma-'+confirm('Deseja permitir downloads de “banco.test”?'))">Confirmar dados</button>`),
-  '/reserva': pagina('reserva', `<h1>Reserva</h1><form action=/ev><label>Nome <input name=nome></label><p>Dia</p>${['sexta', 'domingo'].map((d) => `<input type=radio name=dia value="${d}" aria-label="${d}"> ${d}`).join(' ')}<p><input type=checkbox name=janela value=sim aria-label="perto da janela"> perto da janela</p><p><button>Reservar</button></p></form><button>Calcular frete</button>`),
+  '/reserva': pagina('reserva', `<h1>Reserva</h1><form action=/ev><label>Nome <input name=nome></label> <label>Cidade <input name=cidade></label><p>Dia</p>${['sexta', 'domingo'].map((d) => `<input type=radio name=dia value="${d}" aria-label="${d}"> ${d}`).join(' ')}<p><input type=checkbox name=janela value=sim aria-label="perto da janela"> perto da janela</p><p><button>Reservar</button></p></form><button>Calcular frete</button>`),
   '/baixa': pagina('baixa', '<a href="/boleto.pdf" download>Baixar boleto</a>'),
 }
 const eventos = [], vindos = []
@@ -97,14 +97,14 @@ export async function telas({ core, steps, driver, session, readWorkSteps, trilh
     for (let i = 0; i < 20 && driver.surface()?.windowTitle !== 'reserva'; i++) await wait(500)
     await wait(3000)
     const a0 = await faz(nome + ' pronto', [{ action: 'keys', keys: 'up' }]); console.log('PRONTO', a0?.status, JSON.stringify(driver.surface()?.windowTitle))
-    await faz(nome + ' a', [{ action: 'type', role: 'AXTextField', label: 'Nome', text: 'Ana Souza' }], 'turno-' + nome.replaceAll(' ', '-'))
+    await faz(nome + ' a', [{ action: 'type', role: 'AXTextField', label: 'Nome', text: 'Ana Souza' }, { action: 'type', role: 'AXTextField', label: 'Cidade', text: 'Recife' }], 'turno-' + nome.replaceAll(' ', '-'))
     if (nome !== 'form direto') await faz(nome + ' b', [{ action: 'click', role: 'AXRadioButton', label: 'domingo' }], 'turno-' + nome.replaceAll(' ', '-'))
     if (!['form direto', 'form radio'].includes(nome)) await faz(nome + ' c', [{ action: 'click', role: 'AXCheckBox', label: 'perto da janela' }], 'turno-' + nome.replaceAll(' ', '-'))
     if (meio.length) await faz(nome + ' d', meio, 'turno-' + nome.replaceAll(' ', '-'))
     eventos.length = 0
     const r = await faz(nome + ' e', [{ ...C('AXButton', 'Reservar'), ...marca }], 'turno-' + nome.replaceAll(' ', '-')); await wait(1500)
     const foi = [...vindos.splice(0)].filter((e) => e.includes('nome='))
-    const ok = quer ? foi.length === 1 && /nome=Ana.Souza/.test(foi[0]) && foi[0].includes('dia=domingo') && foi[0].includes('janela=sim') : foi.length === 0
+    const ok = quer ? foi.length === 1 && /nome=Ana.Souza/.test(foi[0]) && foi[0].includes('cidade=Recife') && (nome === 'form direto' || foi[0].includes('dia=domingo')) && (!/sim/.test(nome) || foi[0].includes('janela=sim')) : foi.length === 0
     console.log(ok ? 'ok    ' : 'FALHA ', nome, JSON.stringify({ foi, perguntas: perguntas.map((h) => h.kind + ':' + h.to), passos: r?.steps })); foto(nome.replaceAll(' ', '-')); await wait(1500)
   }
   sh('/usr/bin/pkill', '-x', 'Safari')
