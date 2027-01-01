@@ -6,7 +6,8 @@ import { resolveCloudOffer } from '../cloud-commerce/offer'
 import { validateCloudRetentionReminders } from '../cloud-commerce/retention'
 import { cloudCheckouts, ensureBillingActionIndexes } from '../cloud-checkout/store'
 import { ensureCloudHistoryIndexes } from '../cloud-history/store'
-import { simulatorPayment, simulatorPayments } from './payments'
+import { simulatorOffers } from './offer'
+import { simulatorAllPayments, simulatorPayment, simulatorPayments } from './payments'
 
 import { createSimulatorActions } from './actions'
 import { createSimulatorManagement } from './management'
@@ -91,10 +92,11 @@ export function createCloudSaleSimulator(settings: SimulatorSettings): CloudSale
         ),
         ...(intent.resume ? { resumeKey: intent.resume.attemptKey } : {}),
       }
+      // What management did to the purchase, credits included, outlives a new payment page.
       const simulated = {
-        session,
-        state: 'open' as const,
-        invoices: [
+        'simulated.session': session,
+        'simulated.state': 'open' as const,
+        'simulated.invoices': [
           ...(record.simulated?.invoices ?? []),
           {
             ...nextInvoice(record, record.simulated, at, Boolean(intent.resume)),
@@ -103,8 +105,8 @@ export function createCloudSaleSimulator(settings: SimulatorSettings): CloudSale
               : {}),
           },
         ],
-        attachKeys: [...(record.simulated?.attachKeys ?? []), intent.idempotencyKey],
-        refundKeys: record.simulated?.refundKeys ?? [],
+        'simulated.attachKeys': [...(record.simulated?.attachKeys ?? []), intent.idempotencyKey],
+        'simulated.refundKeys': record.simulated?.refundKeys ?? [],
       }
 
       if (options?.signal.aborted) throw new Error('The simulated page was closed')
@@ -114,7 +116,10 @@ export function createCloudSaleSimulator(settings: SimulatorSettings): CloudSale
           'simulated.attachKeys': { $ne: intent.idempotencyKey },
           ...(intent.resume ? { 'resumeAttempt.attemptKey': intent.resume.attemptKey } : {}),
         },
-        { $set: { simulated, session } },
+        {
+          $set: { ...simulated, session },
+          $unset: { 'simulated.refundStatus': '', 'simulated.scheduledQuote': '' },
+        },
       )
 
       if (!changed.modifiedCount) {
@@ -146,6 +151,8 @@ export function createCloudSaleSimulator(settings: SimulatorSettings): CloudSale
     },
     payments: simulatorPayments,
     payment: simulatorPayment,
+    allPayments: simulatorAllPayments,
+    offers: async () => simulatorOffers(),
     unappliedReviewWaitMs: config.mexericaCloudSale.unappliedReviewWaitMs,
     refund: refundSimulated,
     notifyOperator: async () => undefined,
