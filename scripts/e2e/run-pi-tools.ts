@@ -2,7 +2,7 @@
 // Pi: memory, another conversation, a Task and its result, a question answered late, a team connector.
 
 import { must } from './binding-access-scenarios.ts'
-import { steps } from './mexerica-ai-steps.ts'
+import { dispatched, steps } from './mexerica-ai-steps.ts'
 import { ordersConnector } from './orders-connector.ts'
 import { until } from './processes.ts'
 import {
@@ -89,7 +89,7 @@ await prove(async () => {
   )
 
   const read = await other.turn('Read the other chat', [
-    { tool: tool('read_conversation'), args: { label: 'Read', session_id: agent.sessionId } },
+    dispatched('read_conversation', { label: 'Read', session_id: agent.sessionId }),
   ])
 
   must(
@@ -97,6 +97,15 @@ await prove(async () => {
     `the other conversation, got ${JSON.stringify(read.last.messages.at(-1))}`,
   )
   pass(`another conversation is read (cards: ${read.cards.length})`)
+  must(read.cards.length === 1, `one card for that read, got ${read.cards.length}`)
+  const unasked = await other.turn('Look it up', [
+    { tool: tool('nuphos_tool'), args: { query: 'conversation' } },
+    { tool: tool('nuphos_tool'), args: { tool: 'read_conversation' } },
+    dispatched('channel_read', { label: 'Read', channelId: 'none' }),
+  ])
+
+  must(unasked.cards.length === 0, `no card, got ${JSON.stringify(unasked.cards)}`)
+  pass('reading about a tool, and a tool Pi never asked about, open no card')
 
   // A Task: made by a tool, done by a Pi of its own, its report back in this conversation.
   const task = await agent.turn('Delegate', [
@@ -106,10 +115,12 @@ await prove(async () => {
         label: 'Delegate',
         title: 'Pi Task',
         prompt: steps('PI-TASK-WORK', [
-          {
-            tool: tool('report_task'),
-            args: { label: 'Report', report_id: 'r1', status: 'done', summary: 'PI-TASK-RESULT' },
-          },
+          dispatched('report_task', {
+            label: 'Report',
+            report_id: 'r1',
+            status: 'done',
+            summary: 'PI-TASK-RESULT',
+          }),
           { text: 'reported' },
         ]),
       },
