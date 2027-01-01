@@ -16,6 +16,12 @@ export type Step = {
   cut?: boolean
 }
 
+/** The step that runs a tool of Mexerica's which Pi reaches through the dispatcher (lean-tools.ts). */
+export const dispatched = (tool: string, args: Record<string, unknown>) => ({
+  tool: 'mcp__nuphos_tools__nuphos_tool',
+  args: { tool, arguments: args },
+})
+
 export const steps = (say: string, list: Step[]) =>
   `${say}\nE2E_STEPS${JSON.stringify(list)}E2E_END`
 
@@ -43,7 +49,9 @@ export function nextStep(
   const list = /E2E_STEPS(\[.*\])E2E_END/su.exec(said)?.[1]
 
   if (!list) return { text: 'ok' }
-  const step = (JSON.parse(list) as Step[])[messages.slice(asked).filter(isResult).length]
+  // A channel hands the message over inside a JSON string, so its quotes arrive escaped.
+  const source = list.startsWith('[{\\') ? (JSON.parse(`"${list}"`) as string) : list
+  const step = (JSON.parse(source) as Step[])[messages.slice(asked).filter(isResult).length]
 
   if (!step) return { text: 'ok' }
   if (step.status) {
@@ -55,11 +63,14 @@ export function nextStep(
   }
   if (!step.args) return step
   const sent = messages.map(({ content }) => textOf(content)).join('\n')
-  const filled = JSON.stringify(step.args).replaceAll(/\{\{([^{}]+)\}\}/gu, (_, pattern: string) =>
-    JSON.stringify(
-      new RegExp(JSON.parse(`"${pattern}"`) as string, 'u').exec(sent)?.[1] ?? 'NOT-FOUND',
-    ).slice(1, -1),
-  )
+  const found = (pattern: string) =>
+    new RegExp(JSON.parse(`"${pattern}"`) as string, 'u').exec(sent)?.[1] ?? 'NOT-FOUND'
+  // `{{#pattern}}` alone in a string is a number: a tool that takes one refuses its text.
+  const filled = JSON.stringify(step.args)
+    .replaceAll(/"\{\{#([^{}]+)\}\}"/gu, (_, pattern: string) => found(pattern))
+    .replaceAll(/\{\{([^{}]+)\}\}/gu, (_, pattern: string) =>
+      JSON.stringify(found(pattern)).slice(1, -1),
+    )
 
   return { ...step, args: JSON.parse(filled) as unknown }
 }

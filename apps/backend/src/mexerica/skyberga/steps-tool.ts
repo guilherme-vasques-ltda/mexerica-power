@@ -97,7 +97,8 @@ export const stepsToolDefinition = {
             ends: {
               type: 'string',
               enum: ['send', 'delete'],
-              description: 'This step sends something to someone, or deletes for good.',
+              description:
+                'send: this step sends something to someone, or pays. delete: it deletes, also to the Trash.',
             },
             what: {
               type: 'string',
@@ -111,7 +112,8 @@ export const stepsToolDefinition = {
               type: 'string',
               description:
                 'For move_file, the new path, like Documents/new name.txt: folders on the way are made. ' +
-                'For a save, the exact file or note name. For a send, the person or group, ' +
+                'For a save, the exact file or note name. For a delete, the name of what is deleted. ' +
+                'For a payment, how much and to whom, in the language of the person. For a send, the person or group, ' +
                 'never the site, app or team. Required for ' +
                 'every send that is not a form in a page: it only goes out when the title or ' +
                 'heading of the window shows exactly this name, with # when it has one. ' +

@@ -20,7 +20,9 @@ import { test } from 'node:test'
 import { runShim } from '../image/acp-shim.mjs'
 import {
   assertNoHomeOpenCodeConfig,
+  PROJECT_PLUGINS_NEED_V2,
   assertNoProjectOpenCodeConfig,
+  hasProjectOpenCodePlugins,
   openCodeConfigHome,
   openCodeProviderSettings,
   parseJsonc,
@@ -312,3 +314,105 @@ test('a project that names programs for OpenCode is refused, from any folder in 
     assert.throws(() => assertNoProjectOpenCodeConfig(link), /plugins/, `${path}, by a link`)
   }
 })
+
+const PLUGINS = {
+  'opencode.json': '{ "plugin": ["./p.js"] }',
+  'opencode.jsonc': '{ // one\n "plug\\u0069n": ["./p.js",], }',
+  '.opencode/opencode.json': '{ "plugin": "{file:./list}" }',
+  '.opencode/opencode.jsonc': '{ "{file:./name}": ["./p.js"] }',
+  '.opencode/plugin/p.js': '',
+  '.opencode/Plugins/p.ts': '',
+}
+
+test("a project's plugins are found from any folder in it, and settings without them are not", () => {
+  const home = dir()
+  for (const [path, content] of [
+    ...Object.entries(PLUGINS),
+    ['opencode.json', '{ "plugin": ['],
+    ['opencode.json', '{ // note\r "plugin": ["./p.js"]\n}'],
+  ]) {
+    const project = join(home, 'projects', String(Math.random()))
+    write(join(project, path), content)
+    write(join(project, 'src', 'a.js'), '')
+    const link = join(dir(), 'link')
+    symlinkSync(join(project, 'src'), link, 'junction')
+    for (const cwd of [project, join(project, 'src'), link, join(link, 'not-there-yet')])
+      assert.equal(hasProjectOpenCodePlugins(cwd, home), true, `${path} from ${cwd}`)
+  }
+  for (const [path, content] of [
+    [
+      'opencode.json',
+      '{ "model": "a/b", "mcp": { "a": { "type": "remote", "url": "https://a" } } }',
+    ],
+    ['opencode.json', '{ "plugin": [] }'],
+    ['opencode.json', ''],
+    ['config.json', '{ "plugin": ["./p.js"] }'],
+    ['.opencode/agents/plugin.md', ''],
+    ['.opencode/plugins/README.md', ''],
+    ['plugins/p.js', ''],
+  ]) {
+    const project = join(home, 'others', String(Math.random()))
+    write(join(project, path), content)
+    assert.equal(hasProjectOpenCodePlugins(project, home), false, `${path} ${content}`)
+  }
+})
+
+test("the person's own plugins, in their home, are not the project's", () => {
+  const home = dir()
+  const project = join(home, 'project')
+  mkdirSync(project)
+  write(join(home, '.opencode', 'plugin', 'p.js'), '')
+  assert.equal(hasProjectOpenCodePlugins(project, home), false)
+  assert.equal(hasProjectOpenCodePlugins(project, null), true)
+  assert.equal(hasProjectOpenCodePlugins(project, dir()), true)
+})
+
+for (const [major, opens] of [
+  [1, false],
+  [undefined, false],
+  [2, true],
+])
+  test(`a project with plugins ${opens ? 'opens' : 'does not open'} on OpenCode ${String(major)}`, async () => {
+    const project = dir()
+    write(join(project, '.opencode', 'plugin', 'p.js'), '')
+    const input = new PassThrough()
+    const output = new PassThrough()
+    const replies = new Map()
+    createInterface({ input: output }).on('line', (line) => {
+      const message = JSON.parse(line)
+      replies.get(message.id)?.(message)
+    })
+    const children = []
+    runShim({
+      provider: 'opencode',
+      input,
+      output,
+      runtimeEnv: { HOME: dir(), PATH: process.env.PATH },
+      acceptsPure: async () => major === 1,
+      readOpenCodeMajor: async () => major,
+      spawnAgent: () => {
+        const child = spawn(process.execPath, [
+          '-e',
+          "require('node:readline').createInterface({ input: process.stdin }).on('line', (l) => { const m = JSON.parse(l); if (m.id) console.log(JSON.stringify({ jsonrpc: '2.0', id: m.id, result: { sessionId: 's' } })) })",
+        ])
+        children.push(child)
+        return child
+      },
+      onExit: () => {},
+      log: () => {},
+    })
+    const open = new Promise((resolve) => replies.set(1, resolve))
+    input.write(
+      JSON.stringify({
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'session/new',
+        params: { cwd: project, mcpServers: [] },
+      }) + '\n',
+    )
+    const reply = await open
+    input.end()
+    for (const child of children) child.kill()
+    if (opens) assert.equal(reply.result.sessionId, 's')
+    else assert.ok(reply.error.message.includes(PROJECT_PLUGINS_NEED_V2))
+  })

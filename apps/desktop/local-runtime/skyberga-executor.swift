@@ -255,7 +255,9 @@ private struct State {
         } else { range = nil }
     }
 
-    func effect(_ after: State, text: Bool) -> String? {
+    /// `field`: the control takes text. Any other control gets the focus from the press itself, also
+    /// when the press did nothing.
+    func effect(_ after: State, text: Bool, field: Bool) -> String? {
         if let value, let next = after.value, next != value {
             return text ? "value_changed" : "state_changed"
         }
@@ -264,7 +266,7 @@ private struct State {
         if let selected, let next = after.selected, selected != next { return "selection_changed" }
         if let range, let next = after.range,
            range.location != next.location || range.length != next.length { return "selection_changed" }
-        if let focused, focused == false, after.focused == true { return "focus_changed" }
+        if field, let focused, focused == false, after.focused == true { return "focus_changed" }
         return nil
     }
 }
@@ -1036,6 +1038,12 @@ private func perform(_ request: Request) -> Evidence {
         for _ in 0..<10 where !hasFocus() { Thread.sleep(forTimeInterval: 0.02) }
         guard hasFocus() else { return refused }
     }
+    // A value can be set with the cursor left in another field, where the next key would go. Only in an
+    // empty one: taking the cursor may select what is there, and writing would then replace it.
+    if isText && !webText && !hasFocus() && written(hit) == "" && permitsWrite() {
+        AXUIElementSetAttributeValue(hit, kAXFocusedAttribute as CFString, kCFBooleanTrue)
+        for _ in 0..<5 where !hasFocus() { Thread.sleep(forTimeInterval: 0.02) }
+    }
     // A name asked for again, as after choosing the folder, is not written twice.
     if request.action == "type_text", role == "AXTextField", let text = request.text, !text.isEmpty,
        written(hit) == text, permitsWrite() {
@@ -1136,7 +1144,7 @@ private func perform(_ request: Request) -> Evidence {
             return Evidence(verified: false, via: via, observedSummary: "unconfirmed")
         }
         let next = State(hit, request)
-        if let effect = prior.effect(next, text: isText), !isText || next.value == expected {
+        if let effect = prior.effect(next, text: isText, field: textRoles.contains(role)), !isText || next.value == expected {
             return Evidence(verified: true, via: via, observedSummary: effect)
         }
         if draft?.left == true {

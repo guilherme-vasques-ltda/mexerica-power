@@ -1,7 +1,7 @@
 // Mexerica: `node --experimental-strip-types scripts/e2e/run-pi-topics.ts`. A private topic of an
 // Agent on Pi, beside the Agent's own conversation, and work one Agent hands to another.
 import { must } from './binding-access-scenarios.ts'
-import { steps } from './mexerica-ai-steps.ts'
+import { dispatched, steps } from './mexerica-ai-steps.ts'
 import { until } from './processes.ts'
 import {
   agentOn,
@@ -60,24 +60,18 @@ await prove(async () => {
 
   const other = await agentOn(stack, runtime.id, { title: 'Second Pi Agent' })
   const handed = await agent.turn('Hand this over', [
-    {
-      tool: 'mcp__nuphos_tools__send_message_to_thread',
-      args: {
-        label: 'Hand over',
-        threadId: other.sessionId,
-        prompt: steps('PI-HANDED-WORK', [
-          {
-            tool: 'mcp__nuphos_tools__send_message_to_thread',
-            args: {
-              label: 'Answer',
-              threadId: agent.sessionId,
-              prompt: steps('PI-HANDED-RESULT', [{ text: 'PI-HEARD' }]),
-            },
-          },
-          { text: 'PI-HANDED-DONE' },
-        ]),
-      },
-    },
+    dispatched('send_message_to_thread', {
+      label: 'Hand over',
+      threadId: other.sessionId,
+      prompt: steps('PI-HANDED-WORK', [
+        dispatched('send_message_to_thread', {
+          label: 'Answer',
+          threadId: agent.sessionId,
+          prompt: steps('PI-HANDED-RESULT', [{ text: 'PI-HEARD' }]),
+        }),
+        { text: 'PI-HANDED-DONE' },
+      ]),
+    }),
   ])
 
   console.log('handing over answered', JSON.stringify(handed.last.messages.at(-1)).slice(0, 300))

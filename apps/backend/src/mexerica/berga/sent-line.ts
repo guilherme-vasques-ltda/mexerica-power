@@ -13,17 +13,21 @@ const MAX_DEPTH = 12
 /** What leads the line: few enough to never fill it. */
 const LEAD = { money: 5, place: 3 }
 const LEAD_CHARS = 80
+/** What may come before the words of a card: they have to stay in sight. */
+const BEFORE_CHARS = 120
 
 const SECRET =
   'secret passw passphrase senha token apikey accesskey privatekey authorization credential cookie bearer signature jwt cvv cvc securitycode creditcard cardnumber'.split(
     ' ',
   )
 const SECRET_WHOLE = new Set(['card', 'pwd', 'pass', 'pin', 'otp', 'auth'])
-const MONEY =
-  /amount|amt|price|preco|precio|prix|total|cost|custo|value|valor|monto|montant|importe|quantia|cents|currency|moeda|quant|qty|budget/u
-const PLACE = /^to$|recipient|payee|beneficiary|iban|pix|account|email|phone|address|channel/u
 
-const plain = (field: string) =>
+export const MONEY =
+  /amount|amt|price|preco|precio|prix|total|cost|custo|value|valor|monto|montant|importe|quantia|cents|currency|moeda|quant|qty|budget/u
+export const PLACE =
+  /^to$|destin|recipient|receiver|recebedor|payee|benefic|favorecid|vendor|supplier|merchant|seller|fornecedor|proveedor|iban|pix|account|email|phone|address|channel/u
+
+export const plain = (field: string) =>
   field
     .normalize('NFD')
     .toLowerCase()
@@ -37,16 +41,21 @@ function hides(field: string) {
 
 const cut = (text: string, max: number) => (text.length > max ? `${text.slice(0, max - 1)}…` : text)
 
+/** Without what makes a screen show text in another order than the one that goes out. */
+const inReadingOrder = (text: string) => text.replace(/\p{Bidi_Control}/gu, '')
+
 /** Hidden before it is cut, since half a secret is still part of one. */
 function clean(value: unknown, max: number): unknown {
-  if (typeof value === 'string') return cut(withoutCardNumbers(redactSecretsSync(value)), max)
+  if (typeof value === 'string')
+    return cut(withoutCardNumbers(redactSecretsSync(inReadingOrder(value))), max)
   if (typeof value !== 'number') return value
   const hidden = withoutCardNumbers(String(value))
 
   return hidden === String(value) ? value : hidden
 }
 
-const opened = (value: unknown) =>
+/** What a field holds, also when it travels as text. */
+export const opened = (value: unknown) =>
   typeof value === 'string' ? (parsedJson(value) ?? value) : value
 const size = (value: unknown) => JSON.stringify(value)?.length ?? 0
 
@@ -104,9 +113,23 @@ function body(args: unknown) {
   })
 }
 
-export function shownCall(tool: string, args: unknown): string {
-  const lead = leads(args).map(({ name, text }) => `${JSON.stringify(name)}:${text}`)
-  const call = `${cut(tool, NAME_CHARS)} ${body(args)}`
+/** The card's own `words`, when given, come right after how much and to whom. */
+export function shownCall(tool: string, args: unknown, words?: string): string {
+  const found = leads(args)
+  const lead = (['money', 'place'] as const)
+    .map((kind) =>
+      cut(
+        found
+          .filter((leaf) => leaf.kind === kind)
+          .map(({ name, text }) => `${JSON.stringify(name)}:${text}`)
+          .join(' '),
+        words ? BEFORE_CHARS : SHOWN_COMMAND_CHARS,
+      ),
+    )
+    .filter(Boolean)
+    .join(' ')
+  const line = [lead, words, `${cut(tool, NAME_CHARS)} ${body(args)}`].filter(Boolean).join(' · ')
 
-  return cut(lead.length ? `${lead.join(' ')} · ${call}` : call, SHOWN_COMMAND_CHARS)
+  // Names of fields and of the tool come from outside too, and would turn what follows them.
+  return cut(inReadingOrder(line), SHOWN_COMMAND_CHARS)
 }

@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 355] -- One place decides who holds the microphone. */
+/* eslint max-lines: ["error", 362] -- One place decides who holds the microphone. */
 // The voice on this Mac: wake word, mute, barge-in, one microphone with Live, and corrections.
 import { isClosedCommand } from './voice/closed.ts'
 import { withoutFillers } from './voice/fillers.ts'
@@ -53,6 +53,8 @@ export type QuickVoiceDeps = {
   /** False when the word asked for nothing here, so it is part of the conversation. */
   onControl: (action: LocalVoiceControlAction) => Promise<boolean | void> | void
   onInstant: (text: string) => Promise<QuickRunResult>
+  /** Takes the words as the answer to what the bar asks. */
+  answer?: (text: string) => boolean
   onForwardText: (text: string, meta: { correction: boolean }) => Promise<void> | void
   onPhase?: (phase: QuickVoicePhase) => void
   onNotice?: (notice: QuickVoiceNotice) => void
@@ -149,6 +151,11 @@ export function createQuickVoiceController(deps: QuickVoiceDeps) {
       text = checked.stripped
     }
     if (cut) return deps.onCut?.(text)
+    if (deps.answer?.(text)) {
+      log(text.length, 'control', earlyUsed)
+
+      return
+    }
 
     text = withoutFillers(text)
     const decision = evaluateVoiceUtterance(text)

@@ -28,7 +28,14 @@ function visibleCenter(element: Element | null) {
   return { x, y }
 }
 
-function cancelAt(button: HTMLButtonElement | null) {
+const QUESTION = {
+  send: ['Send?', 'Send to {to}?'],
+  delete: ['Delete?', 'Delete {to}?'],
+  pay: ['Pay?', 'Pay {to}?'],
+  approve: ['Press it?', 'Press “{to}”?'],
+} as const
+
+function answerAt(button: HTMLButtonElement | null) {
   if (!button || button.disabled || document.visibilityState !== 'visible') return null
   const bar = button.closest('[data-skyberga-bar]')
 
@@ -37,24 +44,24 @@ function cancelAt(button: HTMLButtonElement | null) {
     '[data-bar-title]',
     '[data-bar-end]',
     '[data-bar-action="pause"]',
-    '[data-bar-time]',
+    '[data-bar-question]',
+    '[data-bar-cancel]',
   ])
     if (!visibleCenter(bar.querySelector(selector))) return null
-  const target = bar.querySelector('[data-bar-destination]')
 
-  return target && !visibleCenter(target) ? null : visibleCenter(button)
+  return visibleCenter(button)
 }
 
 export function HoldNotice({ ending, answer }: Props) {
   const button = useRef<HTMLButtonElement>(null)
-  const { id, check, kind, seconds, to } = ending
-  const cancel = () => answer({ type: 'holdCancel', id })
+  const { id, check, kind, to } = ending
+  const [plain, named] = QUESTION[kind]
 
   useEffect(() => {
     let frame: number
     let previous: { x: number; y: number; width: number; height: number } | null = null
     const painted = () => {
-      const point = cancelAt(button.current)
+      const point = answerAt(button.current)
       const { innerWidth: width, innerHeight: height } = window
 
       if (
@@ -94,36 +101,26 @@ export function HoldNotice({ ending, answer }: Props) {
       data-bar-ending={kind}
       className="flex items-center gap-3 border-t border-line-control px-3 py-2"
     >
-      <div className="min-w-0 flex-1 text-[13px] leading-[18px]">
-        <p
-          data-bar-time
-          role="timer"
-          aria-live="polite"
-          className="font-semibold tabular-nums text-main"
-        >
-          {sky(kind === 'send' ? 'Sending in {seconds} s' : 'Deleting permanently in {seconds} s', {
-            seconds,
-          })}
-        </p>
-        {to && (
-          <p data-bar-destination className="break-words text-secondary">
-            <bdi>{to}</bdi>
-          </p>
-        )}
-      </div>
-      <Button
-        ref={button}
-        data-bar-cancel
-        size="sm"
-        variant="secondary"
-        className="shrink-0"
-        onPointerDown={(event) => {
-          if (event.button === 0) cancel()
-        }}
-        onClick={cancel}
+      <p
+        data-bar-question
+        role="alert"
+        className="min-w-0 flex-1 break-words text-[13px] font-semibold leading-[18px] text-main"
       >
-        {sky('Cancel')}
-      </Button>
+        {to ? sky(named, { to }) : sky(plain)}
+      </p>
+      <div className="flex shrink-0 gap-2">
+        <Button
+          data-bar-cancel
+          size="sm"
+          variant="secondary"
+          onClick={() => answer({ type: 'holdCancel', id })}
+        >
+          {sky('No')}
+        </Button>
+        <Button ref={button} data-bar-yes size="sm" onClick={() => answer({ type: 'holdYes', id })}>
+          {sky('Yes')}
+        </Button>
+      </div>
     </div>
   )
 }

@@ -11,6 +11,7 @@ export type GestaoAuditFilter = {
   action?: string
   outcome?: GestaoAuditEntry['outcome']
   target?: GestaoAuditTarget
+  machineId?: string
   from?: Date
   to?: Date
 }
@@ -48,6 +49,7 @@ export async function readGestaoAudit(
     ...(f.action ? { action: f.action } : {}),
     ...(f.outcome ? { outcome: f.outcome } : {}),
     ...(f.target ? { 'target.kind': f.target.kind, 'target.id': f.target.id } : {}),
+    ...(f.machineId ? { 'target.kind': 'machine', 'target.id': f.machineId } : {}),
     ...(Object.keys(at).length ? { at } : {}),
     ...(options.before ? { _id: { $lt: new ObjectId(options.before) } } : {}),
   }

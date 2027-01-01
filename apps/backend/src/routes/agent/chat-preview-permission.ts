@@ -162,6 +162,7 @@ export function turnPermissions(
       userId: args.actorUserId ?? args.userId,
       conversationOwnerUserId: args.userId,
       conversationId: args.sessionId,
+      provider: args.endpoint.provider,
       ...asked({ request, knownTool: toolLog.states.get(request.toolCall.toolCallId) }),
       ...(args.endpoint.provider === 'codex' && request.mcpApproval
         ? { otherCalls: openBeside(toolLog, request.toolCall.toolCallId) }

@@ -2,7 +2,9 @@
 import { readdirSync } from 'node:fs'
 import { extname, join, sep } from 'node:path'
 
-import { PAGE_HEADERS } from './headers'
+import { pageHeaders } from './headers'
+
+import type { PageOrigins } from './headers'
 
 const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -45,7 +47,10 @@ const takes = (accept: string, coding: string) =>
     return name === coding && !params.some((param) => /^\s*q=0(?:\.0*)?$/u.test(param))
   })
 
-export function pageFiles(root: string) {
+export function pageFiles(root: string, origins: PageOrigins) {
+  const common = pageHeaders(origins)
+  const notFound = (status: number) =>
+    new Response('Not found', { status, headers: { ...common, 'cache-control': 'no-store' } })
   const all = new Set(
     readdirSync(root, { recursive: true, withFileTypes: true })
       .filter((entry) => entry.isFile())
@@ -72,7 +77,7 @@ export function pageFiles(root: string) {
     if (pathname === '/sw.js')
       return new Response(head ? null : SERVICE_WORKER, {
         headers: {
-          ...PAGE_HEADERS,
+          ...common,
           'content-type': 'text/javascript; charset=utf-8',
           'cache-control': 'no-store',
         },
@@ -81,7 +86,7 @@ export function pageFiles(root: string) {
       built.get(pathname) ?? (extname(pathname) || NEVER_THE_PAGE.test(pathname) ? null : index)
 
     if (!file) return notFound(404)
-    const headers = new Headers(PAGE_HEADERS)
+    const headers = new Headers(common)
 
     headers.set('content-type', TYPES[extname(file.path)] ?? 'application/octet-stream')
     headers.set('cache-control', cacheOf(pathname, file === index))
@@ -111,6 +116,3 @@ function cacheOf(pathname: string, isIndex: boolean): string {
 
   return 'public, max-age=3600'
 }
-
-const notFound = (status: number) =>
-  new Response('Not found', { status, headers: { ...PAGE_HEADERS, 'cache-control': 'no-store' } })

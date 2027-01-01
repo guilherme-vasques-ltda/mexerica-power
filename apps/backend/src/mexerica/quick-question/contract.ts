@@ -9,6 +9,8 @@ export type QuickQuestionSource = {
   domain: string
   date?: string
   reading: QuickQuestionReading
+  /** Only on a partial reading whose rest the server still holds, for a few minutes. */
+  next?: string
 }
 
 export type QuickQuestionConnection = {
@@ -51,4 +53,19 @@ export type QuickQuestionAnswer = {
   service?: string
   research: 'off' | 'done' | 'partial'
   sources: QuickQuestionSource[]
+}
+
+/** The rest of a partial reading; `id` is the question's. Nothing new is fetched or paid. */
+export type QuickQuestionContinueRequest = {
+  teamId: string
+  id: string
+  url: string
+  continuation: string
+}
+
+export type QuickQuestionContinuation = {
+  version: 1
+  text: string
+  next?: string
+  reading: QuickQuestionReading
 }

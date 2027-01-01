@@ -6,6 +6,7 @@ import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 import { zv } from '@/lib/validate'
 
+import { notesAnswer } from './berga/answered'
 import { pluginsBrandText } from './brand'
 import { chatConnectAvailable, connectsBy } from './chat-connect'
 import {
@@ -256,7 +257,7 @@ export function createComposioActionRoutes(
     })
   })
 
-  app.post('/execute', zv('json', executeBody), async (c) => {
+  app.post('/execute', notesAnswer, zv('json', executeBody), async (c) => {
     const bot = c.get('catalogBot')
     const body = c.req.valid('json')
 
