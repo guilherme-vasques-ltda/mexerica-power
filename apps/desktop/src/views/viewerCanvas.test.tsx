@@ -180,6 +180,55 @@ test('opening a diagram saves nothing, and renaming it still does', async () => 
   await view.unmount()
 })
 
+test('diagram undo and redo do nothing once the role drops to Viewer', async () => {
+  role = 'EDITOR'
+  const save = api.archSaveDiagram
+  const sent: string[] = []
+  const element = () => createElement(DiagramCanvas, { teamId: 'team-1', initial: diagram })
+
+  api.archSaveDiagram = async (_teamId, _id, body) => {
+    assert.ok('ops' in body)
+    sent.push(body.ops.map((op) => op.type).join())
+    const added = body.ops.flatMap((op) => (op.type === 'upsertNodes' ? op.nodes : []))
+
+    return { ...diagram, nodes: added, updatedAt: `2026-01-02T00:00:0${String(sent.length)}Z` }
+  }
+  const view = await mount(element())
+  const press = async (name: string, shiftKey = false) => {
+    role = name
+    await view.render(element())
+    await act(async () => {
+      document.body.dispatchEvent(
+        new dom.KeyboardEvent('keydown', {
+          key: 'z',
+          metaKey: true,
+          shiftKey,
+          bubbles: true,
+        }) as never,
+      )
+    })
+    await afterAutosave()
+  }
+
+  await view.fire(view.button('2D'), 'click')
+  await view.fire(view.button('Edit'), 'click')
+  await view.fire(view.button(' Step'), 'click')
+  await afterAutosave()
+  assert.deepEqual(sent, ['upsertNodes'], 'added')
+
+  await press('VIEWER')
+  assert.deepEqual(sent, ['upsertNodes'], 'Viewer undo')
+
+  // The same keys still work for an Editor, so the history was there all along.
+  await press('EDITOR')
+  assert.deepEqual(sent, ['upsertNodes', 'deleteNodes'], 'Editor undo')
+
+  await press('VIEWER', true)
+  assert.deepEqual(sent, ['upsertNodes', 'deleteNodes'], 'Viewer redo')
+  await view.unmount()
+  api.archSaveDiagram = save
+})
+
 const design = {
   id: 'design-1',
   teamId: 'team-1',

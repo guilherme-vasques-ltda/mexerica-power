@@ -58,9 +58,12 @@ export function DiagramCanvas(props: Props) {
   const dragSnap = useRef<Snapshot | null>(null)
   const [dragging, setDragging] = useState(false)
 
+  const canEdit = useCanEditTeam(teamId)
+
   const { past, future, setPast, setFuture, record, undo, redo } = useHistory(
     diagramRef,
     setDiagram,
+    canEdit,
   )
   const { saveState, retry } = useDiagramSync({
     setPast,
@@ -74,7 +77,6 @@ export function DiagramCanvas(props: Props) {
     dragSnap,
   })
 
-  const canEdit = useCanEditTeam(teamId)
   const readOnly = mapWriteMode(diagram) === 'read-only'
   const editing = canEdit && !readOnly && !threeD && mode === 'edit'
   const view: DiagramView | undefined =
