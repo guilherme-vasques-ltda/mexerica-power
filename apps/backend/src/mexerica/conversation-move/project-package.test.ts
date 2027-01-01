@@ -63,6 +63,8 @@ test('a selected project file arrives intact beside a deletion note, failures do
   let changeDuringImport = false
   let failWrite = false
   let completed = 0
+  let revokeAfterUpload = false
+  let imported = 0
 
   try {
     await writeFile(join(root, file.path), 'original')
@@ -99,9 +101,12 @@ test('a selected project file arrives intact beside a deletion note, failures do
       expect(request.path).toBe(file.path)
       await fetch(request.url, { method: 'PUT', body: damaged ? 'tampered' : text })
 
+      if (revokeAfterUpload) access.mockResolvedValue(null as never)
+
       return JSON.stringify(file)
     })
     track(spyOn(runtime, 'importProjectPackageFile')).mockImplementation(async (entry) => {
+      imported++
       expect(entry.runtimeId).toBe(input.targetRuntimeId)
       if (failWrite) throw new Error('Destination disconnected')
       if (entry.destination.endsWith('/manifest.json')) completed++
@@ -156,7 +161,11 @@ test('a selected project file arrives intact beside a deletion note, failures do
     expect(retry.path).not.toBe(receipt.path)
     expect(completed).toBe(2)
     expect(await readFile(join(folder, 'files', file.path), 'utf8')).toBe(text)
-    access.mockResolvedValue(null as never)
+    revokeAfterUpload = true
+    const before = imported
+
+    await expect(carryProjectChanges(input)).rejects.toThrow('unavailable')
+    expect(imported).toBe(before)
     await expect(carryProjectChanges(input)).rejects.toThrow()
     expect(await readFile(join(root, file.path), 'utf8')).toBe('original')
   } finally {

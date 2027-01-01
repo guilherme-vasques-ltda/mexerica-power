@@ -5,23 +5,6 @@ import { Queue, Worker } from 'bullmq'
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
-import {
-  bergaDispatchDeps,
-  dispatchBerga,
-  listBergaRequests,
-  recoverBergaDispatch,
-  setupBergaDispatch,
-  stopBerga,
-} from './dispatch'
-import { startOverCeiling } from './dispatch-ceiling'
-import { bergaRequests, LIMITS } from './dispatch-store'
-import { confirmRetryOutput } from './retry-evidence'
-import { registerBerga } from './routes'
-import { refuse } from './routing-text'
-
-import type { AgentConversation } from '@/lib/agent/db'
-import type { TaskStatus } from '@/lib/agent/task-reports'
-
 import { agentConversations } from '@/lib/agent/db/shared'
 import {
   buildPendingUserMessage,
@@ -39,6 +22,23 @@ import { useIdentity } from '@/lib/test/doubles/identity'
 import { useRedis } from '@/lib/test/doubles/redis'
 import { useThreadQueue } from '@/lib/test/doubles/thread-queue'
 import { useThreadRuntime } from '@/lib/test/doubles/thread-runtime'
+
+import {
+  bergaDispatchDeps,
+  dispatchBerga,
+  listBergaRequests,
+  recoverBergaDispatch,
+  setupBergaDispatch,
+  stopBerga,
+} from './dispatch'
+import { startOverCeiling } from './dispatch-ceiling'
+import { bergaRequests, LIMITS } from './dispatch-store'
+import { confirmRetryOutput } from './retry-evidence'
+import { registerBerga } from './routes'
+import { refuse } from './routing-text'
+
+import type { AgentConversation } from '@/lib/agent/db'
+import type { TaskStatus } from '@/lib/agent/task-reports'
 
 const id = () => new ObjectId().toHexString()
 const USER = id()
@@ -314,6 +314,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA stalled step, on a real qu
     for (const answer of ['rejected', 'unanswered'] as const)
       await expect(confirmDistribution(doc, async () => answer)).rejects.toThrow()
     await confirmDistribution(doc, async (_doc, line) => {
+      expect(line.split('\n')[0]).toBe(
+        'Conferir pedidos antes de enviar. Esta aprovação só distribui o trabalho.',
+      )
       expect(line).toContain('Office')
       expect(line).toContain('Read the invoice')
       expect(line).not.toContain('Inbox rules')
@@ -321,6 +324,13 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA stalled step, on a real qu
       expect(line).not.toContain('private-account-name')
       expect(line).toContain('não amplia acesso')
       expect(line).toContain('nova mensagem')
+
+      return 'approved'
+    })
+    await confirmDistribution({ ...doc, locale: 'en' }, async (_doc, line) => {
+      expect(line.split('\n')[0]).toBe(
+        'Review requests before sending. This only approves assigning the work.',
+      )
 
       return 'approved'
     })
@@ -341,6 +351,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA stalled step, on a real qu
   test('a reviewed step does not launch if instructions change during task preparation', async () => {
     const { reviewedStep } = await import('./dispatch-review')
     const { startStep } = await import('./dispatch-step')
+
     await dispatch('changed-after-preparation')
     started.length = 0
     const doc = await requestOf()
@@ -348,21 +359,62 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA stalled step, on a real qu
     const bot = (await agentConversations().findOne({ sessionId: INBOX }))!
     const route = { reason: 'Bot machine' }
     const { stamp } = await reviewedStep(doc, step, bot, route)
+
     await bergaRequests().updateOne(
       { _id: doc._id },
       { $set: { 'steps.0.status': 'pending', 'steps.0.reviewStamp': stamp } },
     )
     const current = await requestOf()
+
     bergaDispatchDeps.forecastRoute = async () => route
     bergaDispatchDeps.prepareThread = async () => {
       await agentConversations().updateOne(
         { sessionId: INBOX },
         { $set: { instructions: 'Changed after preparation' } },
       )
+
       return { threadId: step.sessionId, messageId: 'message' } as never
     }
     await startStep(current, current.steps[0]!)
     expect(started).toHaveLength(0)
+    expect((await taskOf()).status).toBe('failed')
+  })
+
+  test('a reviewed step cannot retry after its expected destination changes', async () => {
+    const { reviewedStep } = await import('./dispatch-review')
+
+    await dispatch('changed-on-retry')
+    const doc = await requestOf()
+    const step = doc.steps[0]!
+    const bot = (await agentConversations().findOne({ sessionId: INBOX }))!
+    const { stamp } = await reviewedStep(doc, step, bot, step.route)
+
+    await bergaRequests().updateOne({ _id: doc._id }, { $set: { 'steps.0.reviewStamp': stamp } })
+    bergaDispatchDeps.forecastRoute = async () => ({ runtimeId: 'another', reason: 'Changed' })
+    await goQuiet()
+    await sweep(8)
+    expect(started).toHaveLength(1)
+    expect((await taskOf()).status).toBe('failed')
+  })
+
+  test('a reviewed retry checks the actual computer even when the forecast stays the same', async () => {
+    const { reviewedStep } = await import('./dispatch-review')
+
+    await dispatch('moved-on-retry')
+    const doc = await requestOf()
+    const step = doc.steps[0]!
+    const bot = (await agentConversations().findOne({ sessionId: INBOX }))!
+    const { stamp } = await reviewedStep(doc, step, bot, step.route)
+
+    await bergaRequests().updateOne({ _id: doc._id }, { $set: { 'steps.0.reviewStamp': stamp } })
+    bergaDispatchDeps.forecastRoute = async () => step.route!
+    await agentConversations().updateOne(
+      { sessionId: step.sessionId },
+      { $set: { runtimeId: 'moved' } },
+    )
+    await goQuiet()
+    await sweep(8)
+    expect(started).toHaveLength(1)
     expect((await taskOf()).status).toBe('failed')
   })
 

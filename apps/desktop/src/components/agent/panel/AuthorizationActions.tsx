@@ -11,6 +11,9 @@ import { ToolRiskNotice } from '../../../mexerica/outside-signals/ToolRiskNotice
 import { NativeApprovalDetails } from '../../channels/NativeApprovalDetails'
 import { ApprovalReplyStatus } from '../../channels/ApprovalReplyStatus'
 
+import { Button } from '../../ui/button'
+
+import { DistributionDraft, distributionDraft } from './DistributionDraft'
 import { CardConversationContext } from './connectCardContext'
 import { asksHere, AuthorizationActionContext } from './parts'
 import { useDecisionKeys } from './useDecisionKeys'
@@ -72,7 +75,19 @@ export function AuthorizationApprovalActions({
   const explain = ctx?.explain
   const [read, setRead] = useState<{ id: string; summary?: NativeCuaApprovalSummary }>()
   const summary = read?.id === nativeApprovalId ? read?.summary : undefined
-  const ready = known && (!nativeApprovalId || Boolean(summary))
+  const [editing, setEditing] = useState<string>()
+  const input = sent as { command?: unknown; title?: unknown } | null
+  const line = input?.command ?? input?.title ?? label
+  const draft =
+    known &&
+    !payment &&
+    !nativeApprovalId &&
+    toolCallId.startsWith('nuphos-') &&
+    (approvalId === toolCallId || approvalId === 'openab:' + toolCallId)
+      ? distributionDraft(line)
+      : null
+  const isEditing = Boolean(draft && editing === toolCallId)
+  const ready = known && !isEditing && (!nativeApprovalId || Boolean(summary))
 
   useEffect(() => {
     if (!live || !nativeApprovalId || !loadSummary) return
@@ -95,7 +110,7 @@ export function AuthorizationApprovalActions({
   const ownButtonsOnly = ctx?.ownButtonsOnly
   const act = useDecisionKeys(
     cardRef,
-    live && !ownButtonsOnly && !reply?.sending && !reply?.result?.ok,
+    live && !isEditing && !ownButtonsOnly && !reply?.sending && !reply?.result?.ok,
     (key) => {
       if (key.kind === 'option' || (key.kind === 'approve' && !ready)) return false
       decide(key.kind === 'approve' ? 'once' : 'deny')
@@ -147,6 +162,21 @@ export function AuthorizationApprovalActions({
       onAskAgain={onAskAgain}
     >
       {children}
+      {draft &&
+        !reply?.sending &&
+        !reply?.result?.ok &&
+        (isEditing ? (
+          <DistributionDraft key={toolCallId} draft={draft} cancel={() => setEditing(undefined)} />
+        ) : (
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={() => setEditing(toolCallId)}
+          >
+            {t('Edit')}
+          </Button>
+        ))}
       <ToolRiskNotice risk={risk} />
       {nativeApprovalId && (
         <NativeApprovalDetails

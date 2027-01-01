@@ -1,14 +1,14 @@
 import { createHash } from 'node:crypto'
 
+import { AppError } from '@/lib/errors'
+import { redactSecretsSync } from '@/lib/secrets/scan'
+
 import { activeDeadline } from './dispatch-deadline'
 import { bergaDispatchDeps, eligibleBot, scopeOf } from './dispatch-deps'
 import { dependenciesOf } from './dispatch-store'
 
 import type { BergaStep, BergaRequestDoc, BergaRoute, StoredStep } from './dispatch-store'
 import type { AgentConversation } from '@/lib/agent/db'
-
-import { AppError } from '@/lib/errors'
-import { redactSecretsSync } from '@/lib/secrets/scan'
 
 /** A private revision of everything the server has approved for this specialist. */
 export function delegationRevision(
@@ -121,8 +121,8 @@ export async function confirmDistribution(doc: BergaRequestDoc, confirm = ask) {
   const pt = doc.locale.startsWith('pt')
   const lines = [
     pt
-      ? 'Conferir pedidos antes de enviar. Esta aprovação só distribui o trabalho. Para corrigir uma etapa, recuse e envie o pedido corrigido em uma nova mensagem.'
-      : 'Review requests before sending. This only approves assigning the work. To correct a step, reject and send the corrected request in a new message.',
+      ? 'Conferir pedidos antes de enviar. Esta aprovação só distribui o trabalho.\nPara corrigir uma etapa, recuse e envie o pedido corrigido em uma nova mensagem.'
+      : 'Review requests before sending. This only approves assigning the work.\nTo correct a step, reject and send the corrected request in a new message.',
   ]
 
   for (const step of doc.steps) {
@@ -133,12 +133,13 @@ export async function confirmDistribution(doc: BergaRequestDoc, confirm = ask) {
     step.reviewStamp = stamp
     const dependencies = step.dependsOn.map((i) => i + 1).join(', ')
     const settings = [route.reason, route.model, route.effort].filter(Boolean).join(' · ')
+    const providers = step.method?.accounts?.map(({ provider }) => provider).join(', ')
     const method = step.method
-      ? `${step.method.packageId} / ${step.method.skill}${step.method.accounts?.length ? ` · ${step.method.accounts.map(({ provider }) => provider).join(', ')}` : ''}`
+      ? [`${step.method.packageId} / ${step.method.skill}`, providers].filter(Boolean).join(' · ')
       : ''
     const accountScope = pt
-      ? 'Contas e conexões seguem os ajustes do Agente; confira-os nos ajustes. A aprovação não amplia acesso.'
-      : 'Accounts and connections follow the Agent’s settings; check them there. Approval does not expand access.'
+      ? 'Confira as contas e conexões nos ajustes do Agente. Esta aprovação não amplia acesso.'
+      : 'Check accounts and connections in the Agent settings. This approval keeps current access.'
     const visible = [bot.title, step.title, step.prompt, deadline, settings, method]
       .filter(Boolean)
       .join('\n')

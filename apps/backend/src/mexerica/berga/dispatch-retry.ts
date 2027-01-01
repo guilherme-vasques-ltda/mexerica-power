@@ -16,11 +16,13 @@ import {
   stepField,
   stopTask,
 } from './dispatch-deps'
+import { checkStepMethod } from './dispatch-method'
 import { activeDispatch, bergaRequests } from './dispatch-store'
 import { assertLaunchReviewer } from './reviewer-dispatch'
 
 import type { BergaRequestDoc, StoredStep } from './dispatch-store'
 
+import { getConversationBySessionId } from '@/lib/agent/db'
 import { getTeamMembership } from '@/lib/identity'
 import { logError } from '@/lib/observability'
 
@@ -59,19 +61,43 @@ export async function retryStep(doc: BergaRequestDoc, step: StoredStep) {
       await bergaDispatchDeps.checkCeiling(scopeOf(doc), bot, step.sessionId, {
         locale: doc.locale,
       })
-    if (step.reviewStamp) {
-      const { assertReviewed } = await import('./dispatch-review')
-
-      await assertReviewed(doc, step, bot, step.route)
-    }
     await assertLaunchReviewer(doc, step, bot, step.route)
     if (step.projectDeadline) await activeDeadline(doc, step)
+    const marks = await requestMarks(doc)
+
+    if (step.reviewStamp) {
+      const { assertReviewed } = await import('./dispatch-review')
+      const current = await eligibleBot(scopeOf(doc), step.botId, doc.originSessionId)
+      const method = await checkStepMethod(doc, step)
+
+      if (method.problem) throw refuseStep('Review the method before retrying.')
+      const route = await bergaDispatchDeps.forecastRoute(scopeOf(doc), current, step, doc.locale)
+
+      await assertReviewed(doc, step, current, step.route)
+      await assertReviewed(
+        doc,
+        { ...step, methodPin: method.pin ?? step.methodPin },
+        current,
+        route,
+      )
+      const task = await getConversationBySessionId(step.sessionId)
+
+      if (
+        !task ||
+        task.archivedAt ||
+        task.parentSessionId !== step.botId ||
+        task.teamId !== doc.teamId ||
+        task.userId !== doc.userId ||
+        task.runtimeId !== (route?.runtimeId ?? current.runtimeId)
+      )
+        throw refuseStep('Review the current computer before retrying.')
+    }
     await bergaDispatchDeps.startTurn({
       ...botActor(doc, step.botId),
       targetSessionId: step.sessionId,
       messageId: retryId,
       prompt: retryBrief(step),
-      ...(await requestMarks(doc)),
+      ...marks,
     })
     const now = await bergaRequests().findOne(
       { _id: doc._id },

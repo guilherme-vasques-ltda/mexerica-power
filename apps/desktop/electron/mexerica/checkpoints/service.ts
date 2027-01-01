@@ -167,6 +167,9 @@ export function checkpointService(deps: ServiceDeps) {
       Array.isArray(value) && value.every((id) => typeof id === 'string') ? value : undefined
 
     switch (asked?.kind) {
+      case 'copy':
+        // Only the remote channel can request a copy with a one-time ticket.
+        return null
       case 'list':
         return session(asked.sessionId) ? undo.list(asked.sessionId) : null
       case 'preview':
