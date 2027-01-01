@@ -43,3 +43,10 @@ describe('a request that waits for its plan starts only with the lock on', () =>
     ).toEqual({})
   })
 })
+
+test('a computer whose Pi holds changes may start with the plan, an older one may not', async () => {
+  await assertPlanLockArmed(plan, 'pi', on, says(`pi-acp@0.0.34+${PLAN_FIRST_MARK}`))
+  await expect(assertPlanLockArmed(plan, 'pi', on, says('pi-acp@0.0.34'))).rejects.toMatchObject({
+    code: 'plan_first_unavailable',
+  })
+})
