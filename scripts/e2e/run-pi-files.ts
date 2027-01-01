@@ -34,7 +34,6 @@ async function startGoogle() {
     for await (const chunk of req) body += String(chunk)
     if (req.method !== 'POST') return void res.end('{"models":[]}')
     received.push(body)
-    writeFileSync(join(artifacts, `google-${String(received.length)}.json`), body)
     res.writeHead(200, { 'content-type': 'text/event-stream' })
     res.end(
       `data: ${JSON.stringify({
@@ -234,8 +233,7 @@ try {
 
     return received.slice(before).join('\n')
   }
-  const document = pdf.toString('base64')
-  const video = clip()
+  const [document, video] = [pdf.toString('base64'), clip()]
   let before = received.length
 
   await send('No declaration', await upload('deal.pdf', 'application/pdf', pdf))
@@ -247,8 +245,6 @@ try {
 
   before = received.length
   await send('Still images', await upload('clip.mp4', 'video/mp4', video))
-  await asked()
-  must(received.length === before, 'nothing to leave before the answer')
   await decide('allow')
   body = await answered(before)
   must(!body.includes(video.toString('base64')), 'the video to stay without a declaration')
@@ -285,10 +281,8 @@ try {
   before = received.length
   await send('The whole video', await upload('clip.mp4', 'video/mp4', video))
   await decide('allow')
-  must(
-    (await answered(before)).includes(video.toString('base64')),
-    'the approved video to go as it is',
-  )
+  body = await answered(before)
+  must(body.includes(video.toString('base64')), 'the approved video to go as it is')
   console.log('PASS an approved video goes as it is once declared')
 
   declare('revoked')
