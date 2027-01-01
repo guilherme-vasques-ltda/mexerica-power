@@ -388,7 +388,8 @@ for (const order of [
     box.write('a/item.txt', 'first')
     box.write('b/item.txt', 'untouched')
     const budget = { totalUsed: 0 }
-    const start = () => begin(box.folder, [box.base], budget, new AbortController().signal)
+    const deps = { free: () => Promise.resolve(Number.MAX_SAFE_INTEGER) }
+    const start = () => begin(box.folder, [box.base], budget, new AbortController().signal, deps)
     const snapshots = new Map([
       ['reader', await start()],
       ['writer', await start()],
@@ -401,11 +402,17 @@ for (const order of [
 
       assert.ok(begun)
       const turn = { teamId: 't', sessionId, turnKey: 'key-' + sessionId }
-      const record = await end(box.folder, [box.base], budget, {
-        begun,
-        turn,
-        flags: ['overlapped'],
-      })
+      const record = await end(
+        box.folder,
+        [box.base],
+        budget,
+        {
+          begun,
+          turn,
+          flags: ['overlapped'],
+        },
+        deps,
+      )
 
       assert.ok(record)
       assert.deepEqual(
