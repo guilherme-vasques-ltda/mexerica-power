@@ -9,6 +9,7 @@ import { isOwnApp } from '../../../../mexerica/own-desktop.ts'
 import { redactAxLabel } from '../decision-redaction.ts'
 import { workInCourse } from '../../../../../../../packages/skyberga/src/bar.ts'
 import { matchesProtectedApp, systemApps, isShellSurface } from '../surface-policy.ts'
+import { matches } from '../session-link.ts'
 import { watchReader } from './read.ts'
 import { conditionOf, localEvidence, stopWords } from './policy.ts'
 import { createWatch } from './watch.ts'
@@ -58,17 +59,11 @@ export function createWatchHost(
   let target: Sample | null = null
   let request: AbortController | null = null
   let starting = false
-  const nowScope = () => allowed() && core.active()
+  const nowScope = () => (allowed() ? core.active() : null)
   const owns = (owner: Scope) => {
     const active = nowScope()
 
-    return Boolean(
-      active &&
-      active.userId === owner.userId &&
-      active.teamId === owner.teamId &&
-      active.deviceId === owner.deviceId &&
-      active.conversationId === owner.conversationId,
-    )
+    return active?.teamId === owner.teamId && matches(owner, active)
   }
   const ready = () => allowed() && core.screenAllowed() && core.appsAllowed()
   const state = () => {
@@ -97,7 +92,7 @@ export function createWatchHost(
   const watch = createWatch({
     read,
     match: localEvidence,
-    async assess(condition, lines, signal) {
+    async assess(condition, lines, place, signal) {
       if (!scope || !target || !frame?.ai || !owns(scope) || !ready()) return false
       const { conversationId, deviceId, teamId } = scope
 
@@ -119,6 +114,8 @@ export function createWatchHost(
         !owns(scope) ||
         !ready() ||
         confirmation.kind !== 'text' ||
+        confirmation.secret ||
+        confirmation.place !== place ||
         evidence.some((line) => !confirmation.lines.some((raw) => redactAxLabel(raw) === line))
       )
         return false
@@ -138,6 +135,7 @@ export function createWatchHost(
         frame = { ...frame, ...update }
         if (!watch.active() && update.phase !== 'stopped') notice(frame)
       } else frame = null
+      if (!watch.active()) core.driver.holdProbe(false, 'watch')
       changed()
     },
   })
@@ -234,6 +232,7 @@ export function createWatchHost(
 
     if (!entry || !signal || signal.aborted) return
     starting = true
+    core.driver.holdProbe(true, 'watch')
     try {
       const chosen = await core.driver.probe(signal, entry)
 
@@ -261,6 +260,7 @@ export function createWatchHost(
       watch.start(chosen, frame.condition, intent.minutes * 60_000)
     } finally {
       starting = false
+      if (!watch.active()) core.driver.holdProbe(false, 'watch')
     }
   }
 

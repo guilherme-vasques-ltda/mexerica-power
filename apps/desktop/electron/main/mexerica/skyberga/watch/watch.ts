@@ -5,7 +5,8 @@ export const WATCH_INTERVAL_MS = 5_000
 export const WATCH_HOUR_MS = 60 * 60_000
 
 export type WatchRead =
-  { kind: 'text'; lines: readonly string[] } | { kind: 'busy' | 'unavailable' | 'closed' }
+  | { kind: 'text'; lines: readonly string[]; place?: string; secret?: boolean }
+  | { kind: 'busy' | 'unavailable' | 'closed' }
 
 type Evidence = 'found' | 'wait' | 'uncertain'
 type Job<Target> = {
@@ -14,6 +15,8 @@ type Job<Target> = {
   until: number
   phase: WatchPhase
   previous: ReadonlyMap<string, number> | null
+  place?: string | null
+  mayShare: boolean
   checked: boolean
   request: AbortController | null
 }
@@ -21,7 +24,12 @@ type Job<Target> = {
 type Options<Target> = {
   read: (target: Target, signal: AbortSignal) => Promise<WatchRead>
   match: (condition: string, lines: readonly string[]) => Evidence
-  assess?: (condition: string, lines: readonly string[], signal: AbortSignal) => Promise<boolean>
+  assess?: (
+    condition: string,
+    lines: readonly string[],
+    place: string,
+    signal: AbortSignal,
+  ) => Promise<boolean>
   changed: (state: { phase: WatchPhase; until: number } | null) => void
   now?: () => number
 }
@@ -39,6 +47,16 @@ function count(lines: readonly string[]) {
 
 function added(before: ReadonlyMap<string, number>, after: ReadonlyMap<string, number>) {
   return [...after].flatMap(([line, n]) => (n > (before.get(line) ?? 0) ? [line] : []))
+}
+
+function comparable(
+  before: ReadonlyMap<string, number>,
+  after: ReadonlyMap<string, number>,
+  fresh: readonly string[],
+) {
+  const gone = added(after, before).length
+
+  return gone <= 2 && gone * 2 <= Math.max(before.size, 2) && fresh.length <= 12
 }
 
 export function createWatch<Target>({
@@ -94,6 +112,7 @@ export function createWatch<Target>({
       if (reply.kind === 'closed') return finish('closed')
       if (reply.kind === 'busy') return
       if (reply.kind === 'unavailable') {
+        if (current.previous) current.mayShare = false
         current.previous = null
         if (current.phase !== 'unavailable') {
           current.phase = 'unavailable'
@@ -103,8 +122,20 @@ export function createWatch<Target>({
         return
       }
       if (reply.kind !== 'text') return
+      if (current.place === undefined) current.place = reply.place ?? null
+      if (current.place !== (reply.place ?? null)) {
+        current.mayShare = false
+        current.previous = null
+        if (current.phase !== 'unavailable') {
+          current.phase = 'unavailable'
+          publish(current)
+        }
+
+        return
+      }
       const before = current.previous
 
+      if (reply.secret) current.mayShare = false
       current.previous = count(reply.lines)
       if (current.phase === 'unavailable') {
         current.phase = 'watching'
@@ -113,13 +144,23 @@ export function createWatch<Target>({
       if (!before) return
       const fresh = added(before, current.previous)
 
+      if (!comparable(before, current.previous, fresh)) current.mayShare = false
       if (!fresh.length) return
       const evidence = match(current.condition, fresh)
 
       if (evidence === 'found') return finish('found')
-      if (evidence !== 'uncertain' || !assess || current.checked) return
+      if (
+        evidence !== 'uncertain' ||
+        !assess ||
+        current.checked ||
+        !reply.place ||
+        !current.mayShare
+      )
+        return
       current.checked = true
-      const found = await assess(current.condition, fresh, request.signal).catch(() => false)
+      const found = await assess(current.condition, fresh, reply.place, request.signal).catch(
+        () => false,
+      )
 
       if (!found || !valid()) return
       const confirmation = await read(current.target, request.signal)
@@ -127,6 +168,8 @@ export function createWatch<Target>({
       if (
         valid() &&
         confirmation.kind === 'text' &&
+        !confirmation.secret &&
+        confirmation.place === reply.place &&
         fresh.every((line) => confirmation.lines.includes(line))
       )
         finish('found')
@@ -148,6 +191,7 @@ export function createWatch<Target>({
       until: now() + duration,
       phase: 'watching',
       previous: null,
+      mayShare: true,
       checked: false,
       request: null,
     }

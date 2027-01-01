@@ -6,7 +6,7 @@ import { createWatch, WATCH_HOUR_MS, WATCH_INTERVAL_MS } from './watch.ts'
 import type { WatchRead } from './watch.ts'
 import type { WatchPhase } from '../../../../../../../packages/skyberga/src/watch.ts'
 
-const text = (...lines: string[]): WatchRead => ({ kind: 'text', lines })
+const text = (...lines: string[]): WatchRead => ({ kind: 'text', lines, place: 'document' })
 const flush = () => new Promise<void>((resolve) => setImmediate(resolve))
 
 function setup(t: TestContext, first: WatchRead) {
@@ -89,4 +89,62 @@ test('sleep between starting the reading and receiving its data never alerts lat
   assert.equal(watch.active(), false)
   assert.deepEqual(phases, ['watching', 'sleep'])
   assert.equal(read.mock.calls[0]?.arguments[1]?.aborted, true)
+})
+
+test('a new value is not exported when a secret label was already in the window', async (t) => {
+  const { watch, next, assess } = setup(t, {
+    kind: 'text',
+    place: 'rede',
+    lines: ['Rede: Casa', 'Senha do Wi-Fi'],
+    secret: true,
+  })
+  watch.start(1, 'rede configurada')
+  await flush()
+  await next({
+    kind: 'text',
+    place: 'rede',
+    lines: ['Rede: Casa', 'Senha do Wi-Fi', 'girassol22'],
+    secret: true,
+  })
+  await next({ kind: 'text', place: 'rede', lines: ['Rede: Casa', 'girassol22'] })
+  assert.equal(assess.mock.callCount(), 0)
+})
+
+test('another conversation cannot supply text, even when it stays in the same window', async (t) => {
+  const { watch, next, assess, phases } = setup(t, {
+    kind: 'text',
+    place: 'ana',
+    lines: ['Sua encomenda está em trânsito'],
+  })
+  watch.start(1, 'Ana respondeu')
+  await flush()
+  await next({ kind: 'text', place: 'bruno', lines: ['Primeira mensagem'] })
+  await next({ kind: 'text', place: 'bruno', lines: ['Primeira mensagem', 'Mais uma'] })
+  assert.equal(assess.mock.callCount(), 0)
+  assert.deepEqual(phases, ['watching', 'unavailable'])
+})
+
+test('a gap in the admitted reading does not export the replacement conversation', async (t) => {
+  const { watch, next, assess } = setup(t, text('Encomenda em trânsito'))
+
+  watch.start(1, 'Ana respondeu')
+  await flush()
+  await next({ kind: 'unavailable' })
+  await next(text('Clínica: seu exame ficou pronto'))
+  await next(text('Clínica: o resultado deu alterado'))
+  assert.equal(assess.mock.callCount(), 0)
+})
+
+test('a replaced pane is not exported even if the sidebar and the title stay', async (t) => {
+  const contacts = Array.from({ length: 12 }, (_, i) => `Contato ${i + 1}`)
+  const { watch, next, assess } = setup(
+    t,
+    text('Ana', 'Linha 1', 'Linha 2', 'Linha 3', ...contacts),
+  )
+
+  watch.start(1, 'Ana respondeu')
+  await flush()
+  await next(text('Bruno', 'Nova linha 1', 'Nova linha 2', ...contacts))
+  await next(text('Bruno', 'Nova linha 1', 'Nova linha 2', 'Nova linha 3', ...contacts))
+  assert.equal(assess.mock.callCount(), 0)
 })

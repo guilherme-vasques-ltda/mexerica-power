@@ -1,6 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { isBrowserApp } from '../../../../mexerica/own-desktop.ts'
 import { ordinaryPage, ordinaryWebDestination } from '../browser-page.ts'
+import { namesSecret } from '../saved/secrets.ts'
+import { tellsSecret } from '../saved/told-secret.ts'
+import { openNames } from '../window-names.ts'
 import type { AxSnapshot } from '../ax-resolver.ts'
 import type { createDesktopSession } from '../desktop-session.ts'
 import type { Sample } from '../surface-look.ts'
@@ -90,7 +93,9 @@ export function watchReader(
 
       if (gate.kind === 'allowed') return current
 
-      return gate.kind === 'busy_human' ? ('busy' as const) : ('unavailable' as const)
+      return gate.kind === 'busy_human' && !current.focused
+        ? ('busy' as const)
+        : ('unavailable' as const)
     }
 
     const before = await admit()
@@ -103,8 +108,18 @@ export function watchReader(
     if (!snapshot) return { kind: 'unavailable' }
     if (snapshot.surfaceIdentity !== after.identity || before.identity !== after.identity)
       return { kind: 'unavailable' }
-    const lines = displayLines(snapshot)
-
-    return lines ? { kind: 'text', lines } : { kind: 'unavailable' }
+    return watchObservation(snapshot)
   }
+}
+
+export function watchObservation(snapshot: AxSnapshot): WatchRead {
+  const lines = displayLines(snapshot)
+
+  if (!lines) return { kind: 'unavailable' }
+  const secret = snapshot.nodes.some(({ label, title, description }) =>
+    [label, title, description].some((word) => word && (namesSecret(word) || tellsSecret(word))),
+  )
+  const place = openNames(snapshot).map(steady).join('\n')
+
+  return { kind: 'text', lines, secret, place }
 }

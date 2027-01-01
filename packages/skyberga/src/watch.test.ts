@@ -11,6 +11,13 @@ test('a password, one-time code or hidden control character is not watch evidenc
     'Senha: valor digitado',
     '確認コード: １２３４５６',
     '４８２９１３',
+    'Twoje hasło to slonecznik',
+    'Il tuo codice è arancia',
+    'Kode Anda jeruk',
+    'Palavra-passe: girassol',
+    'Kennwort: sonnenblume',
+    'Frase de recuperação: maçã rio casa',
+    'セキュリティコード ひまわり',
     'complete\u200f',
   ])
     assert.equal(isWatchLine(line), false, line)

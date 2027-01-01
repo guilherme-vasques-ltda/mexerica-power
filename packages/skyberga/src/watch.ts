@@ -73,7 +73,7 @@ export function isWatchRequest(v: unknown): v is WatchRequest {
 }
 
 const SENSITIVE =
-  /password|passcode|passphrase|secret|token|credential|verification|one.time|wi.fi|pin\b|otp\b|2fa|mfa|senha|c[oó]digo|chave|contrase[nñ]a|clave|verific|mot de passe|code|passwort|schl[uü]ssel|parol[ae]|wachtwoord|sandi|kata sandi|şifre|парол|код|密码|密碼|口令|验证码|驗證碼|パスワード|認証|暗証|비밀번호|인증|รหัส|पासवर्ड|पासकोड|পাসওয়ার্ড|কোড|پاس ورڈ|کوڈ/iu
+  /password|passcode|passphrase|secret|token|credential|verification|one.time|wi.fi|pin\b|otp\b|2fa|mfa|senha|palavra.passe|frase de recupera|c[oó]digo|codice|kode|chave|contrase[nñ]a|clave|verific|mot de passe|code|passwort|kennwort|schl[uü]ssel|has[łl]o|parol[ae]|wachtwoord|sandi|kata sandi|şifre|парол|код|密码|密碼|口令|验证码|驗證碼|パスワード|認証|暗証|コード|비밀번호|인증|รหัส|पासवर्ड|पासकोड|পাসওয়ার্ড|কোড|پاس ورڈ|کوڈ/iu
 const NUMBER_CODE = /\b(?:[a-z]-)?\d(?:[\s-]?\d){3,}\b/iu
 const CONTROL = /[\p{Cc}\p{Cf}]/u
 
