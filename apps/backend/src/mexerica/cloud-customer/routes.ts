@@ -5,6 +5,7 @@ import { AppError } from '@/lib/errors'
 import { teams } from '@/lib/identity/shared'
 import { requestOrigin } from '@/lib/request-origin'
 
+import { languageOf } from '../drive/default-folders'
 import { seatsUsed } from '../plans'
 
 import {
@@ -131,7 +132,13 @@ export function createCloudCustomerRoutes(
       if (role !== 'ADMINISTRATOR') throw new AppError(404, 'not_found', 'Not found')
       const request = parseCloudReserveRequest(await c.req.json().catch(() => null))
       const purchase = await reserveCloudPurchase(
-        { teamId, userId, seatsUsed: await currentSeatsUsed(teamId), request },
+        {
+          teamId,
+          userId,
+          seatsUsed: await currentSeatsUsed(teamId),
+          request,
+          language: await languageOf(userId, c),
+        },
         forRequest(c),
       )
 
