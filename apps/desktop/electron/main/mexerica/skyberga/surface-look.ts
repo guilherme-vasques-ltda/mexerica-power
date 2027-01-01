@@ -138,7 +138,7 @@ export async function lookAtSurface(executable: string): Promise<Sample | null> 
   }
 }
 
-/** What a question of macOS itself says, '' when it cannot be read and null when there is none. */
+/** What macOS or Safari is asking the person, '' when it cannot be read and null when it asks nothing. */
 export const promptReader = (executable: string) => async (): Promise<string | null> => {
   if (process.platform !== 'darwin') return null
   try {
