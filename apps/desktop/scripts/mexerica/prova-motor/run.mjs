@@ -145,6 +145,15 @@ try {
     await status('baseline')
     if ((await frame())?.phase !== 'watching')
       throw new Error('Fixture text baseline is unreadable')
+    await until(
+      'watch status is visible',
+      async () =>
+        panel.evaluate(`(() => {
+      const state = document.querySelector('section[aria-label="Vigiando"] [role="status"]')
+      return Boolean(state?.getClientRects().length && state.textContent === 'Vigiando')
+    })()`),
+      4000,
+    )
     if (serial === 1) await shot('vigiando.png').catch((error) => console.log(error.message))
   }
   const stop = async () => {
@@ -169,7 +178,7 @@ try {
     'the visible stop button to work',
     async () =>
       panel.evaluate(`(() => {
-    const buttons = document.querySelectorAll('section[aria-label="Vigiando"] button, button[aria-label="Parar"]')
+    const buttons = document.querySelectorAll('button[data-watch-stop]')
     const stop = Array.from(buttons).find(button => button.getClientRects().length)
     stop?.click()
     return Boolean(stop)
