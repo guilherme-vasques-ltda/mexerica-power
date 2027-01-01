@@ -4,6 +4,8 @@ import { z } from 'zod'
 import { AppError } from '@/lib/errors'
 import { teams } from '@/lib/identity/shared'
 
+import { readPrepared } from './request-reads/reads'
+
 import type { InstructionActor } from '@/lib/instructions/schema'
 import type { ClientSession } from 'mongodb'
 
@@ -23,14 +25,18 @@ export async function contextPolicy(
     userId && ObjectId.isValid(userId)
       ? { $elemMatch: { userId: new ObjectId(userId), deletedAt: { $exists: false } } }
       : undefined
-  const team = await teams().findOne(
-    { _id: new ObjectId(teamId), deletedAt: { $exists: false } },
-    {
-      projection: { memoryOff: 1, instructionsOff: 1, ...(member ? { members: member } : {}) },
-      session,
-      maxTimeMS: 500,
-    },
-  )
+  const read = () =>
+    teams().findOne(
+      { _id: new ObjectId(teamId), deletedAt: { $exists: false } },
+      {
+        projection: { memoryOff: 1, instructionsOff: 1, ...(member ? { members: member } : {}) },
+        session,
+        maxTimeMS: 500,
+      },
+    )
+  const team = await (session
+    ? read()
+    : readPrepared(`context-policy:${teamId}:${userId ?? ''}`, read))
 
   return {
     memory: !team?.memoryOff,

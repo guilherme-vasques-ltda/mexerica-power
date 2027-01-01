@@ -6,6 +6,7 @@ import { MongoServerError } from 'mongodb'
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { memoryOn } from '@/mexerica/context-policy'
+import { readPrepared } from '@/mexerica/request-reads/reads'
 
 import { nextNight } from './dreaming'
 import { allows } from './review-policy'
@@ -68,7 +69,9 @@ export async function preferences(
   session?: ClientSession,
   personalOnly = false,
 ): Promise<Preferences> {
-  const row = await settings().findOne({ _id: key(owner) }, { session, maxTimeMS: 500 })
+  const _id = key(owner)
+  const read = () => settings().findOne({ _id }, { session, maxTimeMS: 500 })
+  const row = await (session ? read() : readPrepared(`memory-settings:${_id}`, read))
 
   return {
     revision: row?.revision ?? 0,
