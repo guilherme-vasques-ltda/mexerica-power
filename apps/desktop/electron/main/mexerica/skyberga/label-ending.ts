@@ -17,9 +17,14 @@ export const endingOfDrop = (on: string): EndingKind | null =>
 
 /** An item of a list that goes by the name of a file: "invite.txt" invites nobody. */
 const isFile = (label: string, role: string) =>
-  /^AX(?:Cell|Image|Row|StaticText|TextField)$/u.test(role) && FILE.test(label.trim())
-const FILE =
-  /^\S+\.(?:txt|md|rtf|pdf|docx?|xlsx?|pptx?|csv|od[st]|pages|numbers|key|png|jpe?g|heic|gif|zip)$/iu
+  /^AX(?:Cell|Image|Row|StaticText|TextField)$/u.test(role) &&
+  FILES.has(/^\S+\.(\w+)$/u.exec(label.trim())?.[1]?.toLowerCase() ?? '')
+const FILES = new Set(
+  (
+    'txt md rtf pdf doc docx xls xlsx ppt pptx csv odt ods pages numbers key ' +
+    'png jpg jpeg heic gif zip'
+  ).split(' '),
+)
 
 /** What pressing a control with this name does, by its name alone. */
 export function endingOfLabel(label: string, role = ''): EndingKind | null {

@@ -1,12 +1,11 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 329] -- What one reading of a window tells is kept in one place. */
+/* eslint max-lines: ["error", 325] -- What one reading of a window tells is kept in one place. */
 import { createHash } from 'node:crypto'
 
 import { aimFor } from './aim.ts'
 import { endingOfButton } from './label-ending.ts'
 import { redactedBeside, toldApart, withBeside } from './beside.ts'
 import { redactAxLabel } from './decision-client.ts'
-import { editorOpen } from './editor-open.ts'
 import { ordinaryOrigin } from './browser-page.ts'
 import { openNames } from './window-names.ts'
 import { asksPassword, withoutBrowserChanges } from './browser-content.ts'
@@ -28,8 +27,6 @@ export type WindowView = {
   app: string
   title: string
   controls: { role: string; label: string; on?: boolean; text?: string }[]
-  /** An editor that opened over the window is open still: what it holds may not be kept. */
-  editorOpen?: true
   pageText?: string[]
   pageTextMore?: true
   /** More controls than fit here. */
@@ -319,7 +316,6 @@ export function windowView(snapshot: AxSnapshot): WindowView {
   return {
     app: redactAxLabel(snapshot.appName),
     title: redactAxLabel(snapshot.windowTitle),
-    ...(editorOpen(snapshot) && { editorOpen: true as const }),
     controls: controls.slice(0, MAX_CONTROLS),
     ...(pageText?.length && { pageText }),
     ...((snapshot.pageText?.length ?? 0) > MAX_TEXTS && { pageTextMore: true as const }),
