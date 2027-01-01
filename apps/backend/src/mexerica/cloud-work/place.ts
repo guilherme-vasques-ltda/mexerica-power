@@ -8,7 +8,7 @@ import { AppError } from '@/lib/errors'
 import { cloudAvailability, cloudReason } from './availability'
 import { startCloudComputer } from './computer'
 import { openSpanOf } from './spans'
-import { cloudDeviceId, plantCloudDevice } from './device'
+import { plantCloudDevice } from './device'
 
 import type { AgentDevice } from '@/lib/agent/devices/store'
 import type { CloudRefusal } from './availability'
@@ -27,10 +27,6 @@ const unavailable = (reason: CloudRefusal) =>
   new AppError(409, 'box_unavailable', MESSAGES[reason], { place: 'cloud', reason })
 
 /** The agent a new piece of work runs on in the cloud: Pi, through Mexerica AI. */
-export function cloudWorkRuntime(owner: CloudWorkOwner): string {
-  return localRuntimeId({ userId: owner.userId, deviceId: cloudDeviceId(owner), provider: 'pi' })
-}
-
 export async function placeInCloud(
   owner: CloudWorkOwner,
   deps: CloudWorkDeps,
@@ -38,11 +34,11 @@ export async function placeInCloud(
   const { available, reason } = await cloudAvailability(owner, deps)
 
   if (!available) throw unavailable(reason ?? 'off')
-  await plantCloudDevice(owner, deps.now())
+  const deviceId = await plantCloudDevice(owner, deps.now())
 
   return {
     agentRuntime: 'pi',
-    runtimeId: cloudWorkRuntime(owner),
+    runtimeId: localRuntimeId({ userId: owner.userId, deviceId, provider: 'pi' }),
   }
 }
 

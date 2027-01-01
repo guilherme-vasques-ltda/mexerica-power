@@ -1,5 +1,4 @@
-import { cloudDeviceId } from './device'
-import { cloudWorkRuntime } from './place'
+import { cloudDeviceId, cloudWorkRuntime } from './device'
 
 import type { CloudMachine } from '../box-drivers/machines'
 import type { controlProjectCloudWork } from './project-control'

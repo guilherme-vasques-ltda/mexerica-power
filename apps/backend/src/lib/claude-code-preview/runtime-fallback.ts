@@ -5,11 +5,14 @@ import { ObjectId } from 'mongodb'
 import { agentConversations, getConversationBySessionId } from '@/lib/agent/db'
 import { pushTimelineEvent } from '@/lib/agent/db/participants'
 import { conversationSettings } from '@/lib/agent/db/settings-history'
+import { parseLocalRuntimeId } from '@/lib/agent/devices/local-runtime/address'
+import { getAgentDevice } from '@/lib/agent/devices/store'
 import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
 import { continueOn } from '@/mexerica/ai-fallback/continue-on'
 import { fallbackCandidatesForModel } from '@/mexerica/ai-fallback/equivalent-models'
 import { isBergaStep } from '@/mexerica/berga/step-key'
+import { cloudWorkRuntime } from '@/mexerica/cloud-work/device'
 import { endUsageWait } from '@/mexerica/limit-continuation/moved'
 import { quotaSpentByTurn } from '@/mexerica/opencode-turn-quota'
 import { teamRuntimeFallbacks } from '@/models'
@@ -92,8 +95,11 @@ function recentlyFailed(conversation: AgentConversation, now = Date.now()): stri
 
 /** The agents after the conversation's own, each the fallback of the one before, until one repeats. */
 async function fallbackList(conversation: Conversation): Promise<string[]> {
+  const { sessionId: workId, teamId, userId, runtimeId } = conversation
+
   // The dispatcher's per-Bot rule already picked this Task's machine, including any allowed backup.
   if (
+    runtimeId === cloudWorkRuntime({ workId, teamId, userId }) ||
     conversation.botTopicOf ||
     conversation.agentRuntime === 'mexerica-engine' ||
     // Mexerica: it came from the embedded engine, which never left its connection on its own either.
@@ -148,6 +154,10 @@ async function fallBack(
 
     // Removed, or not one this turn's sender may run on: passed over without naming it.
     if (id === runtimeId || !instance) continue
+    const ref = instance.kind === 'local' ? parseLocalRuntimeId(id) : undefined
+
+    // An explicit cloud placement uses a computer and hours reserved for that work alone.
+    if (ref && (await getAgentDevice(ref.userId, ref.deviceId))?.cloudWork) continue
     if (failed.includes(id)) skipped.push({ label: instance.label, reason: 'failed recently' })
     else if (lowOnUsage(quotaSpentByTurn(quotas.find((quota) => quota.runtimeId === id))))
       skipped.push({ label: instance.label, reason: 'low on usage' })

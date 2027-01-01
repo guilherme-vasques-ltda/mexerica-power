@@ -10,6 +10,7 @@ export type CloudAvailability = { hoursLeft: number } & (
 )
 
 const WORK_STATES = ['starting', 'online', 'offline', 'unknown', 'failed'] as const
+
 export type CloudWorkRow = {
   sessionId: string
   title: string
