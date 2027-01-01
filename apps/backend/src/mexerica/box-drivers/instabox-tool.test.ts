@@ -64,10 +64,22 @@ function setup(
   const run = (input: Omit<UpdateBoxInput, 'deviceId'>) =>
     updateBox(person, { deviceId: 'd1', ...input }, originBox, deps)
 
-  return { api, levels, run, cards, spends, calls: fixture.calls }
+  return { api, levels, run, cards, spends, calls: fixture.calls, deps }
 }
 
 describe('update_box on instabox', () => {
+  test('a different account after the person confirmed cannot receive a restore', async () => {
+    const { deps, api, cards, calls } = setup()
+    const read = async () =>
+      cards.length ? { ...boxDevice, box: { ...boxDevice.box!, accountId: 'changed' } } : boxDevice
+
+    await expect(
+      updateBox(person, { deviceId: 'd1', action: 'restore', snapshotId: 'sn_a' }, read, deps),
+    ).rejects.toMatchObject({ status: 409 })
+    expect(calls).toEqual([])
+    expect(api.sent.some((line) => line.includes('/restore'))).toBe(false)
+  })
+
   test('snapshots, lists and restores through instabox, the restore by the owner after the vault check', async () => {
     const { api, levels, run, calls } = setup()
 
@@ -78,7 +90,7 @@ describe('update_box on instabox', () => {
       snapshots: [{ snapshotId: 'sn_a' }, { snapshotId: 'sn_2' }],
     })
     await run({ action: 'restore', snapshotId: 'sn_a' })
-    expect(levels).toEqual(['manage', 'manage', 'owner'])
+    expect(levels).toEqual(['manage', 'manage', 'owner', 'owner'])
     expect(calls).toEqual(['protect:u1:d1'])
     expect(api.sent.at(-1)).toBe('POST /v1/machines/m_1/restore {"snapshotId":"sn_a"}')
   })
