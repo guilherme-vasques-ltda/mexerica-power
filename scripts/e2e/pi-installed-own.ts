@@ -17,6 +17,7 @@ import {
   openAgent,
   post,
   realHome,
+  reload,
   shot,
   signIn,
   type,
@@ -277,7 +278,12 @@ try {
   passed(
     'a routine without Full Access ends, runs nothing and says on the screen it was not allowed',
   )
+  await reload(page)
   await openAgent(page, TITLE)
+  await page
+    .getByText(`REPLY-${number(sent.length)}`, { exact: true })
+    .last()
+    .waitFor()
   await goesOn('after the routine')
   passed(`on screen: ${await checkScreen(page, sent, sent)}`)
   note(`${failed() ? 'SOME FAILED, passed' : 'ALL PASSED:'} ${String(done.length)} steps`)
