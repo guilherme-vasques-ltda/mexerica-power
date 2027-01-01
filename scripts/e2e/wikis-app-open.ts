@@ -33,7 +33,10 @@ export async function until<T>(what: string, check: () => Promise<T>, ms = 60_00
 export function profile(): string {
   const root = mkdtempSync(join(realpathSync.native(tmpdir()), 'mexerica-smoke-'))
 
-  for (const folder of ['home', 'app-data/Mexerica', 'session-data'])
+  // Windows refuses an APPDATA that does not exist, and openApp points it inside the profile.
+  const windows = ['home/AppData/Roaming', 'home/AppData/Local']
+
+  for (const folder of [...windows, 'app-data/Mexerica', 'session-data'])
     mkdirSync(join(root, folder), { recursive: true })
 
   return root

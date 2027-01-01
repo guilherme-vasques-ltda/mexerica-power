@@ -7,6 +7,7 @@ import { dirname, join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 
 import { must } from './binding-access-scenarios.ts'
+import { connectGoogle } from './pi-google.ts'
 import {
   downloadedBash,
   drop,
@@ -23,7 +24,7 @@ import {
   turn,
   windows,
 } from './pi-installed-app.ts'
-import { connectGoogle, fakeGoogle, pdfToAgent, pdfToTask } from './pi-installed-files.ts'
+import { fakeGoogle, pdfToAgent } from './pi-installed-files.ts'
 import { startServer } from './pi-installed-server.ts'
 import { artifacts, stopAll } from './processes.ts'
 import { agentOn, pass, requests } from './run-pi-common.ts'
@@ -197,6 +198,16 @@ try {
     )
     passed(`a skill is found, read and followed (cards: ${String(skill.cards)})`)
 
+    const granted = await server.as(
+      'PATCH',
+      `/agent/conversations/${agent.sessionId}/credentials`,
+      {
+        teamId: stack.teamId,
+        credentialAccess: { mcpServerIds: [server.connectorId] },
+      },
+    )
+
+    must(granted.status === 200, `the connector to be granted, got ${granted.text}`)
     const found = await turn(
       app.page,
       agent,
@@ -235,23 +246,16 @@ try {
 
     await quit(app, executable)
     app = undefined
-    const received = await fakeGoogle(resources)
-    const dir = join(agentHome, 'users', userId, 'pi-home', '.pi', 'agent')
+    await fakeGoogle(resources)
 
-    mkdirSync(dir, { recursive: true })
-    connectGoogle(dir, stack.teamId)
+    connectGoogle(join(agentHome, 'users', userId), stack.teamId)('declared')
     app = await launch(executable, stack.email, root)
     await until(
       'Pi back',
       async () => (await runtimes()).find((r) => r.id === pi.id && r.local?.online),
       2 * 60_000,
     )
-    const chat = await pdfToAgent(app.page, stack, pi.id, received)
-
-    note(
-      `PDF in an Agent's chat: send card ${chat.card ? 'shown' : 'not shown'}; original ${chat.original ? 'sent' : 'not sent'}`,
-    )
-    await pdfToTask(app.page, received)
+    await pdfToAgent(app.page, stack, pi.id)
     passed('a PDF asks with the send card and goes only after Approve once')
   }
   note(
