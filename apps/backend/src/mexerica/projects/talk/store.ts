@@ -52,6 +52,13 @@ export const talkRuns = () => db().collection<TalkRunDoc>(TALK_RUNS_COLLECTION)
 
 export const talkMessageId = (projectId: string, messageId: string) => `${projectId}:${messageId}`
 
+export const TALK_LIMITS = {
+  /** Messages and answers a project's conversation keeps. */
+  messages: 2000,
+  /** What one person may ask in a minute: each Agent asked counts, and so does asking again. */
+  perMinute: 30,
+} as const
+
 /** Longer than any answer may take: a run still marked running after this was cut short. */
 export const STALE_MS = 10 * 60_000
 
