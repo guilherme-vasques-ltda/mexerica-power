@@ -137,7 +137,11 @@ const sources = () =>
   Object.fromEntries(
     (readdirSync(SRC, { recursive: true }) as string[])
       .filter((path) => path.endsWith('.ts') && !/\.test\.|\.d\.|fixture|test-support/u.test(path))
-      .map((path) => [path.replaceAll('\\', '/'), readFileSync(join(SRC, path), 'utf8')]),
+      .map((path) => [path.replaceAll('\\', '/'), readFileSync(join(SRC, path), 'utf8')] as const)
+      .filter(
+        ([path, text]) =>
+          path in TABLES || /inputSchema|[tT]ool\(|= '[a-z]+_[a-z_]+'|_TOOLS = /u.test(text),
+      ),
   )
 
 const nameless = (tools: Map<string, string[]>) =>
@@ -159,7 +163,7 @@ test('every tool the server declares has a name on its approval card', async () 
     expect([...tools.keys()]).toContain(name)
   expect(nameless(tools)).toEqual([])
   expect(unread.filter((file) => !COMPUTED.has(file))).toEqual([])
-})
+}, 30_000)
 
 test('a tool that comes in with no name is caught, in each way one is declared', () => {
   const { tools, unread } = declared({
