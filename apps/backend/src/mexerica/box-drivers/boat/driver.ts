@@ -136,6 +136,33 @@ async function listOwn(client: BoatClient, serverId: string): Promise<ListedClou
   }
 }
 
+async function order(
+  client: BoatClient,
+  serverId: string,
+  requestId: string,
+  size: string,
+  ttlSeconds: number,
+): Promise<string> {
+  const { sandbox } = await client.call<{ sandbox: BoatSandbox }>('/sandboxes', {
+    method: 'POST',
+    headers: { 'idempotency-key': `${serverId}:${requestId}` },
+    repeatable: true,
+    body: {
+      name: `mexerica-${requestId.slice(0, 8)}`,
+      type: size,
+      ttlSeconds,
+      noEnv: true,
+      monitoring: false,
+      requireDiskRetention: true,
+      network: { inbound: 'boat-only' },
+      labels: { [SERVER_LABEL]: serverId, [REQUEST_LABEL]: requestId },
+    },
+  })
+
+  return sandbox.id
+}
+
+/** One call at a time per order: the caller makes sure of it, as two could both find nothing. */
 export function boatDriver(options: BoatDriverOptions): BoxDriver {
   const client = boatClient(options)
   const { serverId, autoStopSeconds } = options
@@ -153,36 +180,25 @@ export function boatDriver(options: BoatDriverOptions): BoxDriver {
       attempt('Could not create the computer', async () => {
         if (!SIZES.includes(size))
           throw new AppError(400, 'box_size', 'This computer size does not exist.')
-        const { sandbox } = await client.call<{ sandbox: BoatSandbox }>('/sandboxes', {
-          method: 'POST',
-          headers: { 'idempotency-key': `${serverId}:${requestId}` },
-          repeatable: true,
-          body: {
-            name: `mexerica-${requestId.slice(0, 8)}`,
-            type: size,
-            ttlSeconds: autoStopSeconds,
-            noEnv: true,
-            monitoring: false,
-            requireDiskRetention: true,
-            network: { inbound: 'boat-only' },
-            labels: { [SERVER_LABEL]: serverId, [REQUEST_LABEL]: requestId },
-          },
-        })
+        // The provider forgets an order's key after a day, and its machine may hold work by then.
+        const before = (await listOwn(client, serverId)).find((one) => one.requestId === requestId)
+        const machineId =
+          before?.machineId ?? (await order(client, serverId, requestId, size, autoStopSeconds))
 
         try {
-          // An order asked again later may find its machine already stopped.
-          await turnOn(client, sandbox.id, autoStopSeconds)
-          if (setup) await runSetup(client, sandbox.id, setup)
-          await startHost(client, sandbox.id, host)
+          await turnOn(client, machineId, autoStopSeconds)
+          if (setup) await runSetup(client, machineId, setup)
+          await startHost(client, machineId, host)
         } catch (error) {
-          // Nothing half-made stays on; one that cannot be removed now is found by listOwn.
-          await destroy(client, sandbox.id).catch((failed: unknown) =>
-            boatUnavailable('Could not remove an unfinished computer', failed),
-          )
+          // Only a machine born here is removed; one that cannot be now is found by listOwn.
+          if (!before)
+            await destroy(client, machineId).catch((failed: unknown) =>
+              boatUnavailable('Could not remove an unfinished computer', failed),
+            )
           throw error
         }
 
-        return { machineId: sandbox.id }
+        return { machineId }
       }),
     pause: ({ machineId }) =>
       attempt('Could not stop the computer', async () => {

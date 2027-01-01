@@ -35,6 +35,7 @@ export function fakeBoatApi(apiKey = 'boat_test') {
   const calls: string[] = []
   let starts = 0
   let setupExit = 0
+  let filters = true
 
   const view = ({ id, state, labels, ttlSeconds }: FakeSandbox) => ({
     id,
@@ -74,7 +75,7 @@ export function fakeBoatApi(apiKey = 'boat_test') {
 
   function list(query: URLSearchParams) {
     const [name = '', value] = (query.get('label') ?? '').split('=')
-    const all = [...sandboxes.values()].filter((one) => one.labels[name] === value)
+    const all = [...sandboxes.values()].filter((one) => !filters || one.labels[name] === value)
     const from = Number(query.get('cursor') ?? 0)
     const page = all.slice(from, from + 2)
     const hasMore = from + 2 < all.length
@@ -178,6 +179,14 @@ export function fakeBoatApi(apiKey = 'boat_test') {
     fail: (match: string, status: number, code: string, details?: Record<string, unknown>) =>
       faults.push({ match, respond: () => refuse(status, code, details) }),
     lose: (match: string) => lost.push(match),
+    garble: (match: string) =>
+      faults.push({ match, respond: () => new Response('owner@example.test') }),
+    forgetOrders: () => {
+      orders.clear()
+    },
+    ignoreFilters: () => {
+      filters = false
+    },
     failSetup: (exit: number) => {
       setupExit = exit
     },

@@ -94,7 +94,10 @@ export function boatClient(options: BoatClientOptions) {
 
     if (!response.ok) throw await failure(response)
 
-    return (await response.json()) as T
+    // Never the parser's own error, which quotes what was answered.
+    return (await response.json().catch(() => {
+      throw new BoatError(response.status, 'unreadable_answer', false)
+    })) as T
   }
 
   /** A full limit is never waited for here: the caller decides what to do without a machine. */

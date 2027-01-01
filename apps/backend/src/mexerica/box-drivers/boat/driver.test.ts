@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test'
+import { describe, expect, spyOn, test } from 'bun:test'
 
 import { AppError } from '@/lib/errors'
 
@@ -80,6 +80,31 @@ describe('ordering a machine', () => {
     expect(api.server.hostRunning(first.machineId)).toBe(true)
   })
 
+  test('asked again after the provider forgot the order, it is still the same machine', async () => {
+    const { api, create } = setUp()
+    const first = await create({ requestId: 'request-1' })
+
+    api.forgetOrders()
+
+    expect(await create({ requestId: 'request-1' })).toEqual(first)
+    expect(api.sandboxes.size).toBe(1)
+  })
+
+  test('asking again never removes the machine that was there, whatever fails', async () => {
+    const { api, create } = setUp()
+    const { machineId } = await create({ requestId: 'request-1' })
+
+    for (let i = 0; i < 5; i += 1) api.fail(`GET /sandboxes/${machineId}`, 500, 'http_500')
+    expect((await refusal(create({ requestId: 'request-1' })))?.code).toBe('box_unavailable')
+    expect(api.sandboxes.has(machineId)).toBe(true)
+
+    api.failSetup(1)
+    const setup = { command: 'install', envs: {} }
+
+    expect((await refusal(create({ requestId: 'request-1', setup })))?.code).toBe('box_unavailable')
+    expect(api.sandboxes.has(machineId)).toBe(true)
+  })
+
   test('runs the setup without the join token, then the host', async () => {
     const { api, create } = setUp()
     const { machineId } = await create({ setup: { command: 'install', envs: { URL: 'x' } } })
@@ -124,7 +149,20 @@ describe('a refusal', () => {
     expect(error).toBeInstanceOf(AppError)
     expect(error?.code).toBe(expected)
     expect(error?.message).not.toContain('example.test')
-    expect(api.calls).toEqual(['POST /sandboxes'])
+    expect(api.calls.filter((call) => call === 'POST /sandboxes')).toHaveLength(1)
+  })
+
+  test('an answer that cannot be read is not quoted', async () => {
+    const { api, create } = setUp()
+
+    api.garble('POST /sandboxes')
+    const logged = spyOn(console, 'error').mockImplementation(() => undefined)
+    const error = await refusal(create())
+    const output = JSON.stringify(logged.mock.calls)
+
+    logged.mockRestore()
+    expect(error?.code).toBe('box_unavailable')
+    expect(output).not.toContain('owner')
   })
 
   test('the key is never in what is thrown', async () => {
@@ -191,6 +229,8 @@ describe('keeping a machine', () => {
     const api = fakeBoatApi()
     const mine = setUp('server-a', api)
     const other = setUp('server-b', api)
+
+    api.ignoreFilters()
 
     for (const requestId of ['r1', 'r2', 'r3']) await mine.create({ requestId })
     await other.create({ requestId: 'r4' })
