@@ -1,0 +1,26 @@
+name: Prova descartavel da busca no aplicativo do ramo
+# Só neste ramo, nunca na main. Sem segredo nem ambiente; não publica nada.
+on:
+  push:
+    branches: [ensaio/busca-01872]
+permissions: {}
+jobs:
+  prova:
+    strategy:
+      fail-fast: false
+      matrix:
+        vez: [1, 2, 3, 4]
+    runs-on: macos-26
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+      - run: npm install --global pnpm@10.34.9 && { command -v go || brew install --quiet go; }
+      - name: Search with a draft open, in the app built from this branch
+        run: bash scripts/e2e/replay/signed.sh
