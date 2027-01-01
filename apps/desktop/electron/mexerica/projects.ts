@@ -1,5 +1,6 @@
 import { isFolderOperation } from '../../shared/mexerica/project-folders.ts'
 import { homeRequest, isHomeOperation } from '../../shared/mexerica/project-home.ts'
+import { isIssuesOperation, issuesRequest } from '../../shared/mexerica/project-issues/request.ts'
 import { isWikiOperation, wikiRequest } from '../../shared/mexerica/project-wiki.ts'
 import {
   isWorkflowsOperation,
@@ -37,7 +38,7 @@ export async function runProjects(
     // Loaded on use: it reaches Electron's dialog and this computer's identity.
     if (isFolderOperation(op))
       return await (await import('./project-folders.ts')).runFolders(teamId, op)
-    const own = await privateOperation(teamId, op)
+    const own = isIssuesOperation(op) ? null : await privateOperation(teamId, op)
 
     if (own) return own
     let request
@@ -47,6 +48,7 @@ export async function runProjects(
     else if (isAreaOperation(op)) request = areaRequest(teamId, op)
     else if (isHomeOperation(op)) request = homeRequest(teamId, op)
     else if (isWikiOperation(op)) request = wikiRequest(teamId, op)
+    else if (isIssuesOperation(op)) request = issuesRequest(teamId, op)
     else request = projectRequest(teamId, op)
     const { method, path: route, body } = request
     const account = await agentAccount()

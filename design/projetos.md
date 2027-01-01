@@ -139,3 +139,29 @@ Em servidor compatível, **Fluxos de trabalho** tem pesquisa por nome, revisão 
 - Antes de esquecer ou apagar uma nota compartilhada, mostrar o texto e pedir confirmação. Cancelar não altera a nota. Se o servidor entregar notas sem dados de citação, manter a edição de texto e ocultar as ações de citação.
 - As decisões com condições são editadas no histórico de decisões. Na lista de notas, podem ser citadas e consultadas, sem receber acréscimos de texto livre.
 - No Desktop, em servidor compatível com `projectWikiPages`, a Wiki do projeto abre como livro com **Início**, **Mapa**, **Mudou**, **Notas** e página. **Início** reúne a primeira página, a busca e o sumário por capítulos; a página mostra o texto em Markdown sem HTML cru nem imagem externa, as fontes, as relações, a autoria e a edição por parte. **Mapa** desenha os capítulos e as relações em roda, **Mudou** lista as versões com desfazer e **Notas** mostra as decisões e notas do projeto. Quem pode editar mantém o rascunho quando outra pessoa mudou a Wiki e salva de novo sobre a versão nova; uma sugestão de pessoa pode ser usada ou deixada como estava; **Perguntar** leva o texto ao Agente do projeto, com o título da página como contexto nela. **Configurar atualização** controla a atualização automática, quem escreve, o computador e o limite diário; quem só lê vê os valores como texto e não vê edição, sugestão nem desfazer. Em telas estreitas, o sumário e o mapa se acomodam em uma coluna.
+
+## Issues do Linear (Desktop)
+
+`mexerica/project-issues/` (`ProjectIssues`): a área das issues de um projeto. Só aparece se o servidor anuncia `projectIssues`.
+
+- **Cabeçalho**: Issues e o nome do projeto; o que está ligado com "atualizado agora", a hora da última leitura, "Agente não escreve" ou a falha; lista ou quadro, atalhos e **Criar issue** (primário).
+- **Barra**: Todas, Ativas, Backlog, Minhas; **Filtrar**, os filtros escolhidos como etiquetas removíveis, pesquisa e **Exibir**.
+- **Lista**: grupos pelos estados da equipe no Linear, com a ordem e as cores dele. Cada linha: prioridade, estado, identificador, título, Trabalho ligado, rótulos, prazo, subissues (abrem no lugar) e responsável.
+- **Quadro**: uma coluna por estado; arrastar muda o estado. Entre equipes, não move e diz por quê.
+- **Mudanças** aparecem na hora e voltam com o motivo que o Linear deu quando ele recusa.
+- **Avisos**, um por vez, abaixo da barra: sem conexão; não atualizou o Linear; não atualizou a leitura; só leitura; o sim de cada pessoa; Trabalho sem issue.
+- **Sem acesso**, sem ligação ou Linear fora: aviso no meio, sem nenhum nome do Linear.
+- **Atalhos**: C criar, J e K andar, Enter abrir, S estado, P prioridade, A responsável, I pegar para mim, L rótulo, B lista ou quadro, F filtrar, / pesquisar, ? ajuda. Calam enquanto se digita ou há lista ou janela aberta.
+- **Prévia**: `apps/desktop/test-fixtures/projects/issues.html?screen=…` (os nomes estão no topo de `issues.tsx`), com dados inventados.
+
+### A página de uma issue
+
+Abre por cima da lista, que fica montada: voltar cai na mesma linha e rolagem.
+
+- **Cabeçalho**: voltar, caminho das issues mãe, como está o Linear, "n de m" com anterior e próxima (da lista de onde veio, ou das irmãs) e abrir no Linear.
+- **Título e descrição** editados no lugar, salvos ao sair; Esc cancela. Se mudou no Linear enquanto a pessoa digitava, as duas versões aparecem e ela escolhe.
+- **Agora**: os Trabalhos, com Agente, estado e pull request; sem nenhum, **Iniciar Trabalho**.
+- **Subissues**: quantas prontas e a barra; abrem em níveis; criar (várias linhas criam várias), ligar existente, mover (arrasto, menu ou Alt+setas) e soltar.
+- **Atividade**: comentários, mudanças, pull requests e resultados numa linha só; o que o Agente escreveu leva a etiqueta **Agente**. Mudanças seguidas da mesma pessoa viram uma.
+- **Comentar** fica sempre embaixo; o rascunho sobrevive a uma falha e a ir e voltar.
+- **Propriedades** ao lado.
