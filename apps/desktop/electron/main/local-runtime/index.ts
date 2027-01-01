@@ -24,6 +24,7 @@ import { approveNativeTool } from '../../mexerica/native-tool-approval.ts'
 import { connectBotData } from '../../mexerica/bot-data/channels.ts'
 import { withBotData } from '../../mexerica/bot-data/device.ts'
 import { privateRoomStreams, withDeviceHosts } from '../../mexerica/private-room-host.ts'
+import { screenRenderStreams } from '../../mexerica/screen-render/host.ts'
 import { projectPromptMemory } from '../../project-memory/service.ts'
 import { resolveShellEnv } from '../../shell-env.ts'
 import { readAutoInstall, writeAutoInstall } from '../auto-update-electron.ts'
@@ -32,7 +33,8 @@ import { leaves } from '../account-leave-core.ts'
 import { readDeviceIdentity, thisMachineDeviceIds } from '../device-identity.ts'
 import { readDeviceMetrics } from '../device-metrics.ts'
 import { isDev } from '../env.ts'
-import { createMexericaAi, withMexericaAi } from '../mexerica/ai-gateway.ts'
+import { createMexericaAi, offeredModels, withMexericaAi } from '../mexerica/ai-gateway.ts'
+import { includeBundledPi } from '../mexerica/bundled-pi.ts'
 import { createMeetingSummary } from '../mexerica/meeting-summary.ts'
 import { createVisionService } from '../mexerica/vision/service.ts'
 import { visionCards } from '../mexerica/vision/cards.ts'
@@ -271,6 +273,7 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
     Promise.resolve(terminalKey.probe(agentHome) ?? mexericaAi.probe(provider, agentHome)),
   ),
   providerKeys,
+  offersPi: async () => (await offeredModels(authSession.context())).length > 0,
   createTunnel: (runtime, runtimeStatus, onChange, agentInstances) => {
     // Its owner updates this Nuphos from another computer (app-update-request.ts).
     const appTunnel = appUpdateTunnel(withBotData(withDeviceHosts(runtimeStatus)), agentInstances, {
@@ -329,7 +332,7 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
       ...deviceAppsStreams(bundleRoot()),
       connectStorage: () => new BotStorageDeviceStream(),
       connectBotData,
-      ...{ ...privateRoomStreams(runtime), ...whatsappBridgeStreams() },
+      ...{ ...privateRoomStreams(runtime), ...whatsappBridgeStreams(), ...screenRenderStreams() },
       connectRuntime: turnCheckpoints.wrap(
         terminalKey.wrapConnect((purpose, provider, instanceId) => {
           if ((provider as string) === 'mexerica-engine')
@@ -621,6 +624,7 @@ export function initLocalRuntime(): void {
     }
   }
 
+  includeBundledPi(bundleRoot(), dataDir())
   enginePoints?.keepSwept(dataDir())
   authSession.subscribe(follow)
   follow(authSession.context())

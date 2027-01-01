@@ -21,6 +21,7 @@ export const PATCH_SOURCES = [
 ]
 export const STAMP_SOURCES = [
   'prepare.mjs',
+  'mexerica/pi-package.mjs',
   'computer-use-permission.swift',
   'mexerica/skyberga-windows.cs',
   'mac-screen-host.swift',
@@ -82,6 +83,8 @@ export const RUNTIME_SOURCES = [
   'pi-session.mjs',
   'pi-acp/package.json',
   'pi-acp/package-lock.json',
+  'pi/package.json',
+  'pi/package-lock.json',
   'browser-login.mjs',
   'cursor-login.mjs',
   'codebuddy-login.mjs',
