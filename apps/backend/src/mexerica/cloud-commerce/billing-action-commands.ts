@@ -170,6 +170,7 @@ export async function startBillingAction(input: StartInput): Promise<StartResult
       )
         throw new AbortStart({ status: 'busy' })
       const orders = await ordersInPurchase(sale._id, session)
+      let expansionDeliveryPending = false
 
       if (
         billingActionFingerprint(sale, orders, input.intent, input.expiresAt) !== input.fingerprint
@@ -189,7 +190,12 @@ export async function startBillingAction(input: StartInput): Promise<StartResult
           input.command.quote.people < seatsUsed(team.members)
         )
           throw new AbortStart({ status: 'seats_in_use' })
+        const existing = new Set(orders.map((order) => order._id))
+
         await addUnits(sale, orders, input.command.quote.units ?? 1, input.now, session)
+        expansionDeliveryPending = (await ordersInPurchase(sale._id, session)).some(
+          (order) => order.status === 'reserved' && !existing.has(order._id),
+        )
       }
       const currentOrders = await ordersInPurchase(sale._id, session)
       const units = currentOrders.map((order) => ({
@@ -200,7 +206,13 @@ export async function startBillingAction(input: StartInput): Promise<StartResult
       }))
       const locked = await cloudCheckouts().updateOne(
         { _id: sale._id, billingActionId: { $exists: false } },
-        { $set: { billingActionId: id, units } },
+        {
+          $set: {
+            billingActionId: id,
+            units,
+            ...(expansionDeliveryPending ? { expansionDeliveryPending: true } : {}),
+          },
+        },
         { session },
       )
 

@@ -141,6 +141,8 @@ export type CheckoutRecord = {
   resumeAttempt?: CloudResumeAttempt
   /** One provider command at a time; the command itself lives in the idempotent action log. */
   billingActionId?: string
+  /** A paid expansion still has reserved machines to deliver through the checkout worker. */
+  expansionDeliveryPending?: boolean
   /** A scheduled downgrade is not the purchase quote until the provider renews it. */
   scheduledChange?: { actionId: string; quote: StockQuote }
   /** Preserves payment suspension while an operator's period-end cancellation is scheduled. */
