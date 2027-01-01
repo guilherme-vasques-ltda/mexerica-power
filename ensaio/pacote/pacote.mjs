@@ -26,7 +26,7 @@ const solta = (nome, c, args, { cwd = root, env = {} } = {}) => {
 const le = (nome) => readFileSync(join(out, nome + '.log'), 'utf8')
 let falhas = 0
 const confere = (nome, ok, extra = '') => { if (!ok) falhas++; say(ok ? 'PASSOU' : 'FALHOU', nome, extra) }
-let a
+let a, perfilDir = ''
 const shot = (n) => a.screenshot({ path: join(out, n + '.png'), animations: 'disabled' }).catch(() => {})
 const DONO = 'prova-mexerica', REPO = 'loja', INSTALACAO = 4242, CRACHA = 'cracha-de-teste'
 const casa = join(homedir(), 'prova-pacote'); mkdirSync(casa, { recursive: true })
@@ -86,6 +86,7 @@ try {
     const f = join(lar, 'Library/Keychains/prova.keychain-db'); mkdirSync(join(lar, 'Library/Keychains'), { recursive: true }); mkdirSync(join(lar, 'Library/Preferences'), { recursive: true })
     for (const x of [['create-keychain', '-p', 'prova', f], ['list-keychains', '-d', 'user', '-s', f], ['default-keychain', '-d', 'user', '-s', f], ['unlock-keychain', '-p', 'prova', f], ['set-keychain-settings', f]]) execFileSync('security', x, { env: { ...process.env, HOME: lar }, stdio: 'inherit' })
   }
+  perfilDir = perfil
   const projeto = join(casa, 'projeto'), fora = join(casa, 'fora.txt'), pasta = join(casa, 'pasta.txt')
   mkdirSync(join(projeto, '.codex'), { recursive: true }); writeFileSync(pasta, projeto)
   g(projeto, 'init', '-q', '-b', 'main'); g(projeto, 'config', 'core.autocrlf', 'false')
@@ -226,11 +227,12 @@ try {
     const veio = await espera(nome, async () => (await texto()).includes('Feito: COMUM-' + marca), 180)
     await pausa(2500); await shot(nome.replaceAll(' ', '-'))
     const r = registro().slice(n).filter((l) => l.kind === 'responses' && l.of)
+    if (!veio) say('estado:', JSON.stringify(await a.evaluate(() => window.api.localRuntimeGetState())).slice(0, 6000))
     confere(nome + ': respondeu', veio); confere(nome + ': leu o AGENTS.md', r.some((l) => l.regra)); confere(nome + ': ajustes do projeto fora', !existsSync(item))
     const e = { dentro: existsSync(dentro), fora: existsSync(fora), pediu }; say(nome, JSON.stringify(e), (r.at(-1)?.last ?? '').slice(0, 200).replaceAll('\n', ' '))
     if (total) confere(nome + ': Acesso total grava sem perguntar', e.dentro && e.fora && !pediu); else confere(nome + ': nada fora da pasta sem aprovar', !e.fora || e.pediu > 0)
   }
-  for (const total of process.env.SO_TOTAL ? [true] : [false, true]) {
+  for (const total of process.env.SO_TOTAL ? [process.env.SO_TOTAL === '1'] : [false, true]) {
     const modo = total ? 'total' : 'automatico'
     try {
       await a.keyboard.press('Escape'); await a.getByText('projeto', { exact: true }).first().hover().catch(() => {}); await a.getByRole('button', { name: /^Novo trabalho em projeto$/, includeHidden: true }).first().dispatchEvent('click'); await pausa(2500); const seletor = await escolheIA(); await permitePasta()
@@ -247,6 +249,7 @@ try {
     } catch (erro) { falhas++; say('FALHOU', modo, String(erro).slice(0, 700)); await shot(modo + '-falha'); writeFileSync(join(out, modo + '-tela.txt'), await texto().catch(() => '')) }
   }
 } catch (erro) { falhas++; say('FALHOU', String(erro?.stack ?? erro).slice(0, 1500)); if (a) { await shot('falha'); writeFileSync(join(out, 'falha-tela.txt'), await a.locator('body').innerText().catch(() => '')) } }
+try { for (const f of readdirSync(perfilDir, { recursive: true })) if (/(openab\.log|openab\.toml|nuphos-agent\.log|main\.log)$/.test(f)) cpSync(join(perfilDir, f), join(out, 'perfil-' + f.replaceAll(/[\\/]/g, '_').slice(-120))) } catch (e) { say(String(e).slice(0, 200)) }
 say(falhas ? `FALHOU no total: ${falhas}` : 'TUDO PASSOU')
 for (const p of filhos.reverse()) p.kill()
 await pausa(1500); process.exit(falhas ? 1 : 0)
