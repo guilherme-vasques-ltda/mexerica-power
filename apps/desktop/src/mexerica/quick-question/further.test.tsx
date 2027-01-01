@@ -554,6 +554,57 @@ test('the carried reading is the one after Read the rest', async () => {
   expect(created?.kind === 'create' && created.input.content.includes('Partial read')).toBe(false)
 })
 
+test('Read the rest takes a new copy key only when the carried text changes', async () => {
+  const keys = () =>
+    driveCalls.flatMap((op) => (op.kind === 'create' ? [String(op.input.copyKey)] : []))
+  const save = async () => {
+    saveStatus = 0
+    await press(button('Try again') ? 'Try again' : 'Save a copy')
+  }
+
+  // An unmarked source is not carried, so the same copy can still be tried again.
+  await show('See [1].')
+  await choose('drive')
+  await save()
+  await press('Read the rest')
+  await save()
+  expect(keys()[1]).toBe(keys()[0])
+  await act(async () => root?.unmount())
+  root = undefined
+  dom.document.body.innerHTML = ''
+  driveCalls.length = 0
+
+  // A marked one changes its state in the text: the old key would answer with a conflict.
+  await show('See [2].')
+  await choose('drive')
+  await save()
+  await press('Read the rest')
+  await save()
+  expect(keys()[1]).not.toBe(keys()[0])
+})
+
+test('a source marked while its next part is on the way also takes a new copy key', async () => {
+  let release = () => {}
+
+  holdContinue = new Promise((resolve) => {
+    release = resolve
+  })
+  saveStatus = 0
+  await show('See [1].')
+  await choose('drive')
+  await act(async () => button('Read the rest')?.click())
+  await act(async () => box('Rain')?.click())
+  await settle()
+  await press('Save a copy')
+  release()
+  await settle()
+  await press(button('Try again') ? 'Try again' : 'Save a copy')
+  const keys = driveCalls.flatMap((op) => (op.kind === 'create' ? [op.input.copyKey] : []))
+
+  expect(keys).toHaveLength(2)
+  expect(keys[1]).not.toBe(keys[0])
+})
+
 test('the Agent list reads every page', async () => {
   await show()
   await choose('agent')

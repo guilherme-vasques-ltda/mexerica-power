@@ -110,6 +110,14 @@ export function FurtherPreview({
       }),
     )
 
+    const reading = reads[source.id]?.reading ?? source.reading
+
+    if (more && !more.lost && more.reading !== reading)
+      setChecked((current) => {
+        if (current.has(source.id)) leave.rotate()
+
+        return current
+      })
     if (more)
       setReads((current) => ({
         ...current,
