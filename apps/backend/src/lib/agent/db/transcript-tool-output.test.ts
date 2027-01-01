@@ -52,6 +52,7 @@ test('results a client renders a card from are stored', () => {
       output: { threadId: 't', runtimeLabel: "Yuanlin's Box" },
     },
     { type: 'tool', toolCallId: 'd', toolName: 'berga_disk_space', output: { deviceId: 'mac' } },
+    { type: 'tool', toolCallId: 'b', toolName: 'berga_delegate', output: { id: 'request' } },
     { type: 'text', text: 'done' },
     { type: 'data-steering', output: 'not a tool' },
   ]

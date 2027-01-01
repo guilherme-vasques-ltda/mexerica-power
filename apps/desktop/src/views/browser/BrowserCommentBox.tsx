@@ -67,13 +67,13 @@ export function BrowserCommentBox({
         </span>
       )}
       <InputGroupInput
-        disabled={saving}
+        readOnly={saving}
         render={<textarea rows={2} />}
         autoFocus
         value={note}
         onChange={(event) => setNote(event.target.value)}
         onKeyDown={(event) => {
-          if (event.key === 'Escape') onCancel()
+          if (event.key === 'Escape' && !saving) onCancel()
           if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
             event.preventDefault()
             submit()

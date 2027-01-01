@@ -55,6 +55,7 @@ export async function clearConversationPreviewTurn(
         'claudeCodePreviewContext.threadReportRead': '',
         'claudeCodePreviewContext.activeScheduledTriggerId': '',
         'claudeCodePreviewContext.activePackageConnections': '',
+        'claudeCodePreviewContext.activePackageTurn': '',
         'claudeCodePreviewContext.itemRuns': '',
         'claudeCodePreviewContext.newsTurn': '',
         'claudeCodePreviewContext.runStopPoints': '',

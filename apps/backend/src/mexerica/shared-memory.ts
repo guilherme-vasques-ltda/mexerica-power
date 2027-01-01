@@ -16,3 +16,11 @@ export async function readShared<T>(name: string): Promise<T | null> {
 
   return raw === null ? null : (JSON.parse(raw) as T)
 }
+
+/** Reads it and removes it at once, so a single server gets it. */
+export async function takeShared<T>(name: string): Promise<T | null> {
+  if (!redisEnabled()) return null
+  const raw = await withRedis((redis) => redis.getdel(key(name)))
+
+  return raw === null ? null : (JSON.parse(raw) as T)
+}

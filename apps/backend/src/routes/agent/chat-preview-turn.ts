@@ -60,6 +60,7 @@ import { noNewsReason } from '@/mexerica/news-only/turn'
 import { observeRunProof } from '@/mexerica/run-proof/observe'
 import { callsById } from '@/mexerica/dispatched-tool/repeated-id'
 import { observeTodoAdoption } from '@/mexerica/todo-policy/adoption'
+import { askPlanAgain, isPlan, planReady } from '@/mexerica/plan-first/stages'
 import { putBackHeld } from '@/mexerica/queue-delivery/holds'
 import { TriggerTimedOut } from '@/mexerica/trigger-timeout'
 import { createTurnRepeatGuard, turnQuietFrame } from '@/mexerica/turn-guards/frames'
@@ -134,6 +135,8 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
     input: args.messages.at(-1),
   })
   const compact = args.turnSource === IDLE_COMPACTION_SOURCE
+
+  const planReopened = !compact && (await askPlanAgain(sessionId, args.humanTurn === true))
   const requestId = run.trace?.requestId ?? randomUUID()
   // Cryptographic server-generated execution id per turn (never derived from X-Request-Id; MEP-900).
   // Mexerica (MEP-2052): the run's own, so its record, session and lease all name the same turn.
@@ -612,17 +615,19 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
     }
     await noteOutdated(err, args.endpoint.local)
     const timedOut = err instanceof TriggerTimedOut
+    const redialing = !compact && !isolated && !wait && handOff.waitsOutRedial(err)
     const resent =
-      !compact &&
-      !timedOut &&
-      !isolated &&
-      !receipt.deliveryId &&
-      (Boolean(
-        wait &&
-        Date.now() < Date.parse(wait.expiresAt) &&
-        (agentHostAway(err) || err instanceof OpenAbConnectionLostError),
-      ) ||
-        resentAfter(err, args, { ...acc, tools: ranToolCount(toolLog.list()) }))
+      redialing ||
+      (!compact &&
+        !timedOut &&
+        !isolated &&
+        !receipt.deliveryId &&
+        (Boolean(
+          wait &&
+          Date.now() < Date.parse(wait.expiresAt) &&
+          (agentHostAway(err) || err instanceof OpenAbConnectionLostError),
+        ) ||
+          resentAfter(err, args, { ...acc, tools: ranToolCount(toolLog.list()) })))
     const requeued = resent && (await handOff.requeue(prepared.carried, steered, false, err))
 
     // A send that will be sent again, or that no computer took, never ran.
@@ -633,7 +638,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
 
     state.unbind()
     await clearActiveTurn()
-    if (!compact && !timedOut && !isolated && !wait && !state.handedOff())
+    if (!compact && !timedOut && !isolated && !wait && !redialing && !state.handedOff())
       await fallBackAfterFailure(sessionId, err, actorUserId)
     // Handoff errors belong to the continuation; the original run is closed.
     if (timedOut || !state.handedOff()) throw queuedRefusal(err, requeued)
@@ -704,6 +709,11 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
     await prepared.openPromptSuggestion()
   const [input] = turnInputMessages(args.messages)
 
+  // Work that woke the Agent and left it silent changed nothing: the plan already read still stands.
+  const planStands = planReopened && args.humanTurn !== true && isEmptyTurnText(acc.text)
+
+  if (completed.stopReason === 'end_turn' && (planStands || isPlan(acc.text)))
+    await planReady(sessionId)
   await nativeReads.settled()
 
   // Mexerica (MEP-1768): read before the turn closes, which is what tells people of it. Someone

@@ -28,6 +28,7 @@ import { enginePreload } from './engine-preload'
 import { engineUpdatesPreloadApi } from './engine-updates-preload'
 import { equivalentModelPreloadApi } from './equivalent-models-preload'
 import { modelCatalogPreloadApi } from './model-catalog-preload'
+import { channelsPreloadApi } from './channels-preload'
 import { chatSummaryPreloadApi } from './chat-summary-preload'
 import { quickQuestionPreloadApi } from './quick-question-preload'
 import { replySuggestionsPreloadApi } from './reply-suggestions-preload'
@@ -72,6 +73,7 @@ import { supportPreloadApi } from './support-preload'
 import { transcriptionPreloadApi } from './transcription-preload'
 import { reservedBotsPreloadApi } from './reserved-bots-preload'
 import { specialistsPreloadApi } from './specialists-preload'
+import { planFirstPreloadApi } from './plan-first-preload'
 import { turnPausePreloadApi } from './turn-pause-preload'
 import { whatsappPreloadApi } from './whatsapp-preload'
 
@@ -107,6 +109,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     ...equivalentModelPreloadApi,
     ...modelCatalogPreloadApi,
     ...autoCompactionPreloadApi,
+    ...channelsPreloadApi,
     ...chatSummaryPreloadApi,
     ...quickQuestionPreloadApi,
     ...replySuggestionsPreloadApi,
@@ -420,6 +423,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     ...sessionRecentsPreloadApi,
     ...botTopicsPreloadApi,
     ...computerWaitPreloadApi,
+    ...planFirstPreloadApi,
     ...turnPausePreloadApi,
     ...audioToolsPreloadApi,
     ...researchPreloadApi,

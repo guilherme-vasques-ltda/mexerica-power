@@ -89,6 +89,7 @@ test('with full access off, the coordinator MCP offers and handles the coordinat
     'mexerica_docs',
     'one_time_check_propose',
     'request_user_decision',
+    'use_saved_answer',
     'workflow_list',
     'workflow_save_draft',
     'workflow_stage_report',

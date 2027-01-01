@@ -895,5 +895,98 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
         expect(await answering(await run(await jobOf(bot), bot))).toEqual(['calendly_accounts'])
       })
     })
+
+    describe('Notes, one of the personal areas, in the same chat', () => {
+      const BODY = 'Voz direta. Prazo na sexta.'
+      const stored = () => db().collection('mexerica_personal_notes_v1').find({ teamId: team() })
+      const team = () => new ObjectId(teamId)
+      const create = (turn: Turn, title = 'Marca: Aurora') =>
+        use(turn, 'personal_note_create', { title, body: BODY })
+
+      afterEach(async () => {
+        await db().collection('mexerica_personal_notes_v1').deleteMany({ teamId: team() })
+      })
+
+      /** A turn that reaches the person's note: it finds it, reads it whole and may add one. */
+      async function chatTurn(bot: string) {
+        const chat = await chatWith(bot)
+        const turn = await inChat(chat)
+
+        expect(await create(turn)).toContain('created')
+
+        return { chat, turn }
+      }
+
+      async function refused(turn: Turn) {
+        const before = await stored().toArray()
+        const found = await use(turn, 'personal_notes_find', { query: 'Marca' })
+
+        expect(found).not.toContain('Marca: Aurora')
+        expect(await create(turn, 'Marca: Outra')).not.toContain('created')
+        expect(await stored().toArray()).toHaveLength(before.length)
+      }
+
+      test('the person’s post reads and creates a note, and replacing its text only suggests', async () => {
+        const { turn } = await chatTurn(await newBot())
+        const [note] = await stored().toArray()
+        const id = note!.noteId as string
+
+        expect(await use(turn, 'personal_notes_find', { query: 'Marca' })).toContain(
+          'Marca: Aurora',
+        )
+        expect(await use(turn, 'personal_notes_find', { id })).toContain(BODY)
+        expect(await use(turn, 'personal_note_update', { id, body: 'Outro texto.' })).toContain(
+          'proposed',
+        )
+        expect((await stored().toArray()).map((row) => row.body)).toEqual([BODY])
+      })
+
+      test('a group is refused, even for the owner’s own post', async () => {
+        const bot = await newBot()
+
+        await chatTurn(bot)
+        const group = await chatWith(await answered(bot), { group: true, participantIds: [bia] })
+
+        await refused(await inChat(group))
+      })
+
+      for (const [label, join] of [
+        [
+          'an automation’s post',
+          (chat: string) =>
+            post(
+              chat,
+              { type: 'system', id: `${TRIGGER_SENDER_PREFIX}1`, displayName: 'Rotina' },
+              {},
+              { source: 'agent.trigger', askedBy: ana },
+            ),
+        ],
+        [
+          'a post sent with a token',
+          (chat: string) => post(chat, person(), {}, { cliTokenId: 'script' }),
+        ],
+        [
+          'another Agent’s post',
+          (chat: string) => post(chat, { type: 'agent', id: randomUUID(), displayName: 'Outro' }),
+        ],
+      ] as const)
+        test(`${label} in the turn closes the area`, async () => {
+          const { chat, turn } = await chatTurn(await newBot())
+
+          await join(chat)
+          await refused(turn)
+        })
+
+      test('a project’s Agent is refused', async () => {
+        const bot = await newBot()
+        const { turn } = await chatTurn(bot)
+
+        await agentConversations().updateOne(
+          { sessionId: bot },
+          { $set: { projectBotOf: randomUUID() } },
+        )
+        await refused(turn)
+      })
+    })
   },
 )

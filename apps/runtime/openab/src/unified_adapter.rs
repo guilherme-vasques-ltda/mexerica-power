@@ -134,6 +134,7 @@ impl UnifiedGatewayAdapter {
                             reply,
                             registry,
                             error_data,
+                            Some(&self.gw_state.acp_missed_output),
                         )
                         .await
                     {

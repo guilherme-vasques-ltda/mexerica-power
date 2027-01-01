@@ -13,7 +13,7 @@ import { withVersionEnv } from '../mexerica/engine/probe.ts'
 
 import { readAccountKey } from './agent-account.ts'
 import { appManagedCli, homeOf } from './agent-cli-apps.ts'
-import { locateAgentCli } from './agent-cli-find.ts'
+import { bundledCli, locateAgentCli } from './agent-cli-find.ts'
 import { OPENCODE_AUTH_LIST, parseOpenCodeAuthList } from './agent-cli-opencode.ts'
 import { MIN_VERSIONS, olderThan, versionOf } from './agent-cli-version.ts'
 import { claudeKeychainService } from './claude-keychain.ts'
@@ -300,7 +300,7 @@ export async function probeAgentCli(
 
   // Usage is sampled on its own timer, never here: this probe gates the agent's
   // startup, and a provider that hangs must not hold an agent back.
-  const bundled = appManagedCli(realPath(file), env)
+  const bundled = file === bundledCli[provider] || appManagedCli(realPath(file), env)
   const minimum = MIN_VERSIONS[provider]
 
   if (minimum && version && olderThan(version, minimum)) {

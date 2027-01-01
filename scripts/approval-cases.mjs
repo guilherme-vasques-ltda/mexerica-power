@@ -44,6 +44,12 @@ export const CHECKS = [
     'src/mexerica/destinations/guard.test.ts',
   ],
   [
+    'nothing runs before the person approves the plan',
+    'apps/backend',
+    BUN,
+    'src/mexerica/plan-first/lock.test.ts',
+  ],
+  [
     'every file of a change, or none',
     'apps/backend',
     BUN,
@@ -97,6 +103,12 @@ export const CHECKS = [
     'apps/backend',
     BUN,
     'src/mexerica/skill-links/update-safety.mongo.test.ts',
+  ],
+  [
+    'a report with nobody there goes only to the chat that gave the work',
+    'apps/backend',
+    BUN,
+    'src/mexerica/berga/dispatch-report-approval.mongo.test.ts',
   ],
 ].map(([what, app, runner, file]) => ({ what, app, runner, file }))
 

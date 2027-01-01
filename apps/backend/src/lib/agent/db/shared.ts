@@ -24,6 +24,7 @@ import type { ApprovalCard } from '@/mexerica/decision-cards/store'
 import type { GmailGrant } from '@/mexerica/gmail-policy'
 import type { OpeningRules } from '@/mexerica/projects/rule-receipt'
 import type { SessionCheckpoint } from '@/mexerica/session-checkpoint'
+import type { PlanFirst } from '@/mexerica/plan-first/state'
 import type { TaskPlan } from '@/mexerica/task-plan/plan'
 import type { Collection, ObjectId } from 'mongodb'
 
@@ -91,6 +92,8 @@ export type ConversationPreviewContext = {
   botTopicAnswerOnly?: true
   activeScheduledTriggerId?: string
   activePackageConnections?: string[]
+  /** Mexerica: that turn runs a routine its complete Agent brought, with no list of connections. */
+  activePackageTurn?: true
   /** Mexerica (MEP-1783): the runs in this turn that open one job per item. */
   itemRuns?: import('@/mexerica/item-jobs/run').ItemRun[]
   /** Mexerica (MEP-1768): that turn may end without telling anyone; `noNews` once its agent said so. */
@@ -129,6 +132,10 @@ export type AgentConversation = ConversationTaskState & {
   resourceLinkRevision?: number
   linkedResources?: SessionResource[]
   titleManuallySet?: boolean
+  /** Mexerica: the title an agent chose. One that differs may be the person's own first words. */
+  titleNamed?: string
+  /** Mexerica: the Bot this Task left, or lost when it was deleted; its limits still hold. */
+  heldFromBot?: string
   title: string
   /** Bot avatar picked by the owner or a manager, e.g. `05-rembrandt`. Absent = derived from sessionId. */
   avatar?: string
@@ -139,6 +146,8 @@ export type AgentConversation = ConversationTaskState & {
   public?: boolean
   /** Mexerica: teammates writing in this Agent's shared jobs may use its team MCP servers. */
   teammatesMcp?: boolean
+  /** Mexerica: a short line the owner wrote about what this Agent does, shown to people only. */
+  mexericaBotRole?: string
   /** Mexerica (MEP-1954): known to be owner-made in the app and eligible for shared defaults. */
   madeByOwner?: true
   /** Mexerica (MEP-2250): only new migrations. Each account must be granted individually. */
@@ -213,6 +222,8 @@ export type AgentConversation = ConversationTaskState & {
   mexericaChromeStops?: Record<string, import('@/mexerica/chrome-extension/stop-store').ChromeStop>
   /** Mexerica: when it first read, or was given, content of the person's Chrome (chrome-extension/model-lock.ts). */
   mexericaChromeReadAt?: Date
+  /** When it first read the person's Gmail, Drive or Calendar (chrome-extension/web-lock.ts). */
+  mexericaGoogleReadAt?: Date
   /** The sites its person lets the AI open without asking, or `*` for all (chrome-extension/web-lock.ts). */
   mexericaOpensPages?: string[]
   mexericaRewinds?: import('@/mexerica/rewind/store').RewindMark[]
@@ -254,6 +265,12 @@ export type AgentConversation = ConversationTaskState & {
     toRuntimeId: string
     movedAt: Date
     movedBy: string
+    /** Mexerica (MEP-2769): what the move replaced, for undoing it. Never sent to a client. */
+    previous?: {
+      sessionHomeEpoch?: number
+      workspace?: { kind: 'folder'; path: string; runtimeId: string }
+      pick?: RuntimeDefaults
+    }
   }
   runtimeFallback?: { failed: string[]; at: Date } // Agents a turn failed on, skipped for an hour
   // Claude Code preview attachment: which OpenAB session carries this
@@ -278,6 +295,8 @@ export type AgentConversation = ConversationTaskState & {
   /** Mexerica (MEP-1353): files carried from the previous computer, relative to the workspace. */
   mexericaMovedFiles?: { folder: string; at: Date }
   mexericaTaskPlan?: TaskPlan
+  /** Mexerica (MEP-2722): the person asked to approve the plan before anything changes. */
+  mexericaPlanFirst?: PlanFirst
   todoAdoptionRemindedAt?: Date
   /** Mexerica (MEP-902): structured progress checkpoint written by the session's agent. */
   checkpoint?: SessionCheckpoint
