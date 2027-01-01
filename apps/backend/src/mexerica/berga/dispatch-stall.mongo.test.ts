@@ -268,15 +268,18 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA stalled step, on a real qu
   test('a reviewed turn cannot bypass the card by racing or resending after a refusal', async () => {
     const { claimReviewMode } = await import('./request-slots')
     const key = crypto.randomUUID()
-    const races = await Promise.allSettled([claimReviewMode(key, true), claimReviewMode(key, true)])
+    const races = await Promise.allSettled([
+      claimReviewMode(key, true, actor),
+      claimReviewMode(key, true, actor),
+    ])
 
     expect(races.filter((r) => r.status === 'fulfilled')).toHaveLength(1)
-    await expect(claimReviewMode(key, false)).rejects.toThrow()
+    await expect(claimReviewMode(key, false, actor)).rejects.toThrow()
     const direct = crypto.randomUUID()
 
-    await claimReviewMode(direct, false)
-    await claimReviewMode(direct, false)
-    await expect(claimReviewMode(direct, true)).rejects.toThrow()
+    await claimReviewMode(direct, false, actor)
+    await claimReviewMode(direct, false, actor)
+    await expect(claimReviewMode(direct, true, actor)).rejects.toThrow()
   })
 
   test('decline, expiry or changed instructions leave nothing running or reserved', async () => {

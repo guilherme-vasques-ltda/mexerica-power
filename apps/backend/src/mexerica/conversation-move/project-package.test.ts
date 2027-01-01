@@ -21,6 +21,7 @@ test('a selected project file arrives intact beside a deletion note, failures do
     port: 0,
     async fetch(request) {
       const key = new URL(request.url).pathname
+
       if (request.method === 'PUT') {
         data.set(key, await request.arrayBuffer())
 
@@ -50,6 +51,7 @@ test('a selected project file arrives intact beside a deletion note, failures do
     selectedFiles: [file, removed],
   }
   let damaged = false
+
   try {
     await writeFile(join(root, file.path), 'original')
     const access = spyOn(mongoProjectStore, 'get').mockResolvedValue({
@@ -65,12 +67,13 @@ test('a selected project file arrives intact beside a deletion note, failures do
     })
     spyOn(transfers, 'finalizeTransfer').mockResolvedValue({ status: 'ready' } as never)
     spyOn(transfers, 'resolveDownloads').mockImplementation(
-      async (_scope, id) => ({ files: [{ downloadUrl: url(String(id)) }] }) as never,
+      async (_scope, id) => ({ files: [{ downloadUrl: url(id) }] }) as never,
     )
     spyOn(runtime, 'readLocalFile').mockImplementation(async (_team, actor, source, raw) => {
       expect(actor).toBe(userId)
       expect(source).toBe(runtimeId)
       const request = JSON.parse(raw)
+
       if (request.action === 'projectChanges')
         return JSON.stringify({
           files: [file, removed, { ...file, path: 'not-selected' }],
@@ -96,7 +99,14 @@ test('a selected project file arrives intact beside a deletion note, failures do
         stderr: 'pipe',
       })
       const reply = await new Response(child.stdout).json()
-      if (!reply.imported) throw new Error('Destination rejected package')
+
+      if (
+        typeof reply !== 'object' ||
+        reply === null ||
+        !('imported' in reply) ||
+        reply.imported !== true
+      )
+        throw new Error('Destination rejected package')
     })
     await expect(
       carryProjectChanges({ ...input, selectedFiles: [{ ...file, size: 19 }] }),
@@ -104,6 +114,7 @@ test('a selected project file arrives intact beside a deletion note, failures do
     expect(data.size).toBe(0)
     const receipt = await carryProjectChanges(input)
     const folder = join(root, receipt.path)
+
     expect(await readFile(join(folder, 'files', file.path), 'utf8')).toBe(text)
     expect(
       JSON.parse(await readFile(join(folder, 'manifest.json'), 'utf8')).projectChanges,

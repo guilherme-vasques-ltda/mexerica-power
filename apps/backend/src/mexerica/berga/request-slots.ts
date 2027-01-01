@@ -29,16 +29,24 @@ export async function reserveRequest(doc: BergaRequestDoc) {
 }
 
 // A turn cannot switch to immediate execution while a card is open or after a refusal.
-// Keep only the opaque turn id and mode. A changed proposal needs a new owner turn.
-export async function claimReviewMode(id: string, review: boolean) {
-  const turns = db().collection<{ _id: string; review: boolean; createdAt: Date }>(
-    'mexerica_berga_review_modes',
-  )
+// Keep an opaque turn id, mode and the scope for erasure. A changed proposal needs a new owner turn.
+export async function claimReviewMode(
+  id: string,
+  review: boolean,
+  scope: { teamId: string; userId: string },
+) {
+  const turns = db().collection<{
+    _id: string
+    review: boolean
+    createdAt: Date
+    teamId: string
+    userId: string
+  }>('mexerica_berga_review_modes')
 
   try {
     const result = await turns.updateOne(
       { _id: id, review },
-      { $setOnInsert: { createdAt: new Date() } },
+      { $setOnInsert: { createdAt: new Date(), teamId: scope.teamId, userId: scope.userId } },
       { upsert: true },
     )
 

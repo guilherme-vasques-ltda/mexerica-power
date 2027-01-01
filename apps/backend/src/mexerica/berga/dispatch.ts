@@ -133,7 +133,7 @@ export async function dispatchBerga(
   const inline = !options?.returnToOrigin && isBerga(origin)
 
   if (existing) return resume(existing, origin, stepsHash, inline)
-  await claimReviewMode(id, !!options?.reviewBeforeSending)
+  await claimReviewMode(id, !!options?.reviewBeforeSending, scope)
   const bots = new Map<string, AgentConversation>()
 
   for (const botId of new Set(parsed.map((step) => step.botId)))
