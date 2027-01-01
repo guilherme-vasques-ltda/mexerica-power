@@ -58,12 +58,26 @@ export async function equalProof({ requests, type, ledger, device, say, panel, p
         continue
       }
       ledger.length = 0
-      const began = Date.now()
-      const answer = call([{ action: 'click', role: 'AXButton', label, what: 'other', ends: 'delete', to: `${what} de ${day}` }])
+      let began = Date.now()
+      const press = () => call([{ action: 'click', role: 'AXButton', label, what: 'other', ends: 'delete', to: `${what} de ${day}` }])
+      let answer = press()
       let question = null
+      let again = false
 
       for (const until = Date.now() + 12_000; !question && Date.now() < until && !existsSync(join(folder, `result-${String(number)}.json`)); await sleep(40))
         question = await panel.evaluate(ASKED).catch(() => null)
+      if (!question) {
+        // As the Agent does after target_changed: it looks and presses once more.
+        const first = await answer()
+
+        if (first.steps?.[0]?.reason === 'target_changed') {
+          again = true
+          began = Date.now()
+          answer = press()
+          for (const until = Date.now() + 12_000; !question && Date.now() < until && !existsSync(join(folder, `result-${String(number)}.json`)); await sleep(40))
+            question = await panel.evaluate(ASKED).catch(() => null)
+        }
+      }
       const askedMs = question ? Date.now() - began : null
       if (question && changes) {
         live.changed = order
@@ -77,7 +91,7 @@ export async function equalProof({ requests, type, ledger, device, say, panel, p
       const good = changes ? sent.length === 0 && question : sent.length === 1 && sent[0] === order
 
       tally[good ? 'right' : sent.length ? 'wrong' : 'none']++
-      say(JSON.stringify({ key, round, order, label, question, sent, status: done.status, step: done.steps?.map(({ status, reason }) => [status, reason].filter(Boolean).join(':')).join(), askedMs, ms: Date.now() - began, good: !!good }))
+      say(JSON.stringify({ key, round, order, label, question, sent, again, status: done.status, step: done.steps?.map(({ status, reason }) => [status, reason].filter(Boolean).join(':')).join(), askedMs, ms: Date.now() - began, good: !!good }))
     }
     say(JSON.stringify({ key, changes, ...tally }))
     put(join(folder, 'answer.json'), { outcome: 'done', text: 'Fim desta parte.' })
