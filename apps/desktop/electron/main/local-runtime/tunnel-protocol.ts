@@ -83,6 +83,8 @@ export type LocalRuntimeTunnelStatus = {
           installed: boolean
           loggedIn: boolean | null
           apiKey?: true
+          /** It came with this app or CLI, and updates with it. */
+          bundled?: true
           /** An added agent's CLI being installed, or why that failed. */
           installing?: true
           installError?: string
