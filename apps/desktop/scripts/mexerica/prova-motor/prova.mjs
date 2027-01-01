@@ -7,7 +7,8 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
 const VERSION = '0.187.2'
-const COMMIT = '9f747e26898750dde99ae9dad7a96f75a7657af2'
+// The branch of the fix; the public installer only lends its prebuilt local runtime.
+const COMMIT = 'f0a3f52f97942a2eba30cb540dee7da29f300c66'
 const REPO = 'https://github.com/guilherme-vasques-ltda/mexerica-power'
 const win = process.platform === 'win32'
 const out = resolve(process.argv[process.argv.indexOf('--saida') + 1])
@@ -122,7 +123,14 @@ if (bun) process.env.PATH = `${bun};${process.env.PATH}`
 run('bun', ['--version'])
 run('bun', ['install', '--frozen-lockfile'], { cwd: join(src, 'apps/backend') })
 run('bun', ['install', '--frozen-lockfile', '--ignore-scripts'], { cwd: src })
-run('pnpm', ['install', '--frozen-lockfile', '--ignore-scripts'], { cwd: join(src, 'apps/desktop') })
+const desktop = join(src, 'apps/desktop')
+const building = { cwd: desktop, env: { ...process.env, NODE_OPTIONS: '--max-old-space-size=6000', CSC_IDENTITY_AUTO_DISCOVERY: 'false' } }
+
+run('pnpm', ['install', '--frozen-lockfile'], building)
+run('pnpm', ['exec', 'vite', 'build'], building)
+run('pnpm', ['exec', 'electron-builder', '--dir', '--publish', 'never', ...(win ? [] : ['--arm64', '-c.mac.identity=-', '-c.mac.hardenedRuntime=false', '-c.mac.notarize=false'])], building)
+binary = join(desktop, 'release', win ? 'win-unpacked/Mexerica.exe' : 'mac-arm64/Mexerica.app/Contents/MacOS/Mexerica')
+if (!existsSync(binary)) throw new Error('The built app is missing')
 
 // The same database and file store versions the end-to-end run uses, as native programs.
 const mongo = download(
@@ -154,10 +162,10 @@ const database = spawn(mongod, ['--bind_ip', '127.0.0.1', '--port', '27999', '--
 const artifacts = join(work, 'artifacts')
 
 mkdirSync(artifacts, { recursive: true })
-const proof = spawnSync('node', ['--experimental-strip-types', 'scripts/e2e/mepo/topbar.ts'], {
+const proof = spawnSync('node', ['--experimental-strip-types', 'scripts/e2e/mepo/composer.ts'], {
   cwd: src,
   stdio: 'inherit',
-  timeout: 20 * 60_000,
+  timeout: 15 * 60_000,
   env: {
     ...process.env,
     APP_BIN: binary,
