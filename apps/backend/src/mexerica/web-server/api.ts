@@ -1,6 +1,7 @@
 // Everything under `/api`.
 import { apiPath } from './allowed'
 import { apiHeaders } from './api-call'
+import { withoutKeys } from './app-only'
 import { clearCookie, readCookie } from './cookies'
 import { createEntry } from './entry'
 import { forward } from './forward'
@@ -81,11 +82,14 @@ export function createApi({ config, sessions, store, isPassed }: ApiDeps) {
       return refusal(401, 'unauthorized', 'Sign in to continue', {
         'set-cookie': clearCookie(SESSION_COOKIE),
       })
+    const passed = await withoutKeys(request, path)
+
+    if (passed instanceof Response) return passed
     const target = new URL(`${config.apiUrl}${path}${url.search}`)
     const headers = apiHeaders(config, request, visitor, request.method, target)
 
     if (token) headers.set('authorization', `Bearer ${token}`)
-    const answer = await forward(request, target.href, headers)
+    const answer = await forward(passed, target.href, headers)
 
     if (answer.status === 401 && id && token && (await refused(token))) {
       await sessions.forget(id)
