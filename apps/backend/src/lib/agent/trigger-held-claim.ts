@@ -77,29 +77,31 @@ export async function claimWindow(
         { lastRunAt: { $lte: new Date(now.getTime() - cooldownSeconds * 1000) } },
       ],
     },
-    fireId
-      ? [
-          {
-            $set: {
-              lastRunAt: now,
-              keptDeliveries: {
-                $concatArrays: [
-                  { $ifNull: ['$keptDeliveries', []] },
-                  [
-                    {
-                      ...keptEntry(fireId, now),
-                      deliveries: {
-                        $concatArrays: [{ $ifNull: ['$heldDeliveries', []] }, { $literal: own }],
+    [
+      {
+        $set: {
+          lastRunAt: now,
+          ...(fireId
+            ? {
+                keptDeliveries: {
+                  $concatArrays: [
+                    { $ifNull: ['$keptDeliveries', []] },
+                    [
+                      {
+                        ...keptEntry(fireId, now),
+                        deliveries: {
+                          $concatArrays: [{ $ifNull: ['$heldDeliveries', []] }, { $literal: own }],
+                        },
                       },
-                    },
+                    ],
                   ],
-                ],
-              },
-            },
-          },
-          { $unset: 'heldDeliveries' },
-        ]
-      : { $set: { lastRunAt: now }, $unset: { heldDeliveries: '' } },
+                },
+              }
+            : {}),
+        },
+      },
+      { $unset: ['heldDeliveries'] },
+    ],
     { returnDocument: 'before' },
   )
 
