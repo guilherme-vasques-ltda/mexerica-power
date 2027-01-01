@@ -116,6 +116,11 @@ export function desktopDriver(
       signal.aborted ||
       !current(intent.grant) ||
       !controlIdentity ||
+      (intent.action === 'type_text' &&
+        intent.args.replace &&
+        (process.platform !== 'win32' ||
+          intent.grant.mode !== 'act' ||
+          !Object.values(controlIdentity).some(Boolean))) ||
       // A search box may have no name at all. The executor checks that it still has none.
       (intent.action !== 'type_text' && !Object.values(controlIdentity).some(Boolean))
     )

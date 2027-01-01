@@ -9,7 +9,8 @@ import type { Closed } from './session-status'
 import { skybergaChatOf } from './chat-marker'
 import { skybergaEnabled } from './legacy'
 import { pausedByPerson } from './session-status'
-import { onlyAsksForWork, stepActions } from './steps-tool'
+import { onlyAsksForWork } from './steps-request'
+import { stepActions } from './steps-tool'
 
 const COVERED = new Set([
   'skyberga_steps',
@@ -73,7 +74,13 @@ async function openMode(turn: Turn, device?: string) {
 
 const defaults: Deps = { enabled: skybergaEnabled, mode: openMode }
 
-type StepSession = { grant: { mode: string }; steps: boolean; pointer: boolean; files?: boolean }
+type StepSession = {
+  grant: { mode: string }
+  steps: boolean
+  pointer: boolean
+  files?: boolean
+  replaceText?: boolean
+}
 
 /** Nothing was called yet, and the request may have nothing to do with the screen. */
 const PAUSED_TURN =
@@ -121,7 +128,11 @@ export async function skybergaTurnLine(
     '{"steps":[{"action":"open_app","app":"…"}]} or {"steps":[{"action":"open_url","url":"…"}]}. ' +
     'If the request depends on what is open, read it with {"steps":[]} instead. Do not assume which browser is open. ' +
     'Do not ask again or use another computer or browser control tool. ' +
-    `Only these actions: ${stepActions(live.pointer, live.files).join(', ')}.`
+    `Only these actions: ${stepActions(live.pointer, live.files).join(', ')}.` +
+    (live.replaceText
+      ? ' To replace all text in a field, use type with replace:true and the exact new value. ' +
+        'This also works for the File name field in a Windows file dialog. Do not send a selection shortcut first.'
+      : '')
   )
 }
 
