@@ -24,7 +24,8 @@ export type WorkKind = (typeof WORK_KINDS)[number]
 export type WorkMark = { ends: EndingKind | null; what: WorkKind; to: string | null }
 
 type Selector = { role: string; redactedLabel: string }
-export type Landing = { appPid: number; windowId: number; site?: string }
+/** `identity`: with its title, for a window that is behind. */
+export type Landing = { appPid: number; windowId: number; site?: string; identity?: string }
 export type WorkStep = (
   | { direct: LiveDirectStep; selector: null; step: null }
   | { direct: null; selector: Selector; step: LiveStep }

@@ -34,7 +34,7 @@ async function rig(steps = SHEET, right = true, arrives = false) {
   const mac = fakeMac()
   const safari = mac.windows.Safari!
   const pressed: string[] = []
-  const at = { secure: false, lets: true, behind: 0, back: 0 }
+  const at = { secure: false, lets: true, behind: 0, back: 0, tab: '1/helper:1:1' }
   const button = (label: string, press = () => {}) => ({
     role: 'AXButton',
     label,
@@ -60,7 +60,7 @@ async function rig(steps = SHEET, right = true, arrives = false) {
   const where = () => {
     const front = session.surface()
 
-    return front && { ...front, site: safari.site }
+    return front && { window: { ...front, site: safari.site }, tab: at.tab }
   }
   const locked = () => session.controller.snapshot(session.owner)?.state === 'paused_human'
   /** As the guard does when a password field gets the cursor. */
@@ -214,6 +214,24 @@ test('another site or another window in its place gets no press', async () => {
     }
 })
 
+test('another tab of the same site gets no press, and another address of the same page does', async () => {
+  for (const secure of [true, false])
+    for (const [tab, how] of [
+      ['1/helper:2:2', 'stopped'],
+      ['1/helper:1:2', 'done'],
+    ] as const) {
+      const { at, ended, focus, passwords, pressed } = await rig()
+
+      focus()
+      await new Promise((done) => setTimeout(done, 1000))
+      if (!secure) at.secure = false
+      at.tab = tab
+      passwords.carryOn()
+      assert.equal((await ended).how, how)
+      assert.equal(pressed.length, how === 'done' ? 2 : 0)
+    }
+})
+
 test('a wrong password is not tried again', async () => {
   for (const secure of [true, false]) {
     const { at, ended, passwords, pressed } = await rig(SHEET, false)
@@ -302,7 +320,7 @@ test('the keys go to a helper, one window is pressed behind it, and all is as it
   mac.front = 'Safari'
   const window = { ...session.surface()!, bundleId: 'com.apple.Safari' }
 
-  assert.equal(made.where()?.site, 'https://lab.test')
+  assert.equal(made.where()?.window.site, 'https://lab.test')
   assert.equal(made.locked(), false)
   assert.equal(await made.behind(window, 'turn'), true)
   assert.equal(mode(), 'background')

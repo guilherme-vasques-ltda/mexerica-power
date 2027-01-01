@@ -6,6 +6,7 @@ import { spawn } from 'node:child_process'
 
 import { ordinaryOrigin } from '../browser-page.ts'
 import { watchFor } from '../step-evidence.ts'
+import { tabOf } from '../step-tab.ts'
 import { nativeHelper } from '../windows.ts'
 
 import type { registerDesktopLive } from '../../../skyberga/live/desktop-live.ts'
@@ -72,8 +73,8 @@ export function yoursOnDesktop(
 
       return (
         front && {
-          ...front,
-          site: ordinaryOrigin(front.pages),
+          window: { ...front, site: ordinaryOrigin(front.pages) },
+          tab: tabOf(front),
         }
       )
     },

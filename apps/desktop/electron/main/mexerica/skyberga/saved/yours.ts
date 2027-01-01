@@ -7,6 +7,7 @@ import { isDeepStrictEqual } from 'node:util'
 
 import { bareName } from '../approve-step.ts'
 import { pauseFor, watchFor } from '../step-evidence.ts'
+import { otherTab } from '../step-tab.ts'
 
 import type { SavedStep } from '../../../../../shared/mexerica/skyberga-saved/types.ts'
 import type { Landing } from '../work-step.ts'
@@ -19,8 +20,8 @@ const LEFT = { watchMs: 10_000, pollMs: 250 }
 export type YoursDeps = {
   /** The window in front, or null while nothing may be read, as with the cursor in the field. */
   look: (signal: AbortSignal) => Promise<Sight | null>
-  /** The window in front by its name and site alone, also while nothing may be read. */
-  where: () => StepWindow | null
+  /** The window in front by its name, site and tab alone, also while nothing may be read. */
+  where: () => { window: StepWindow; tab?: string } | null
   /** A password field has the cursor. */
   secure: () => boolean
   paused: () => boolean
@@ -43,7 +44,7 @@ export type Passed =
 const pressed = (step: SavedStep | undefined) =>
   step?.action === 'click' && step.role === 'AXButton'
 
-type Place = Pick<Sight, 'window' | 'secure'>
+type Place = Pick<Sight, 'window' | 'secure' | 'tab'>
 const landingOf = ({ window }: Place): Landing => ({
   appPid: window.appPid,
   windowId: window.windowId,
@@ -90,19 +91,23 @@ export function createYours(deps: YoursDeps) {
       let seen: Place | null = null
 
       // The place is the one with the field, and the first one until there is such a field. While
-      // the field holds the session nothing is read: only which window and site are in front.
+      // the field holds the session nothing is read: only which window, site and tab are in front.
       const watch = async () => {
-        while (!watching.aborted && !seen?.secure) {
+        while (!watching.aborted) {
           const closed = deps.secure() || deps.paused()
-          const window = closed ? deps.where() : null
-          const now: Place | null = window
-            ? { window, secure: deps.secure() }
-            : closed
+          const front = deps.where()
+          const now: Place | null = closed
+            ? front && { ...front, secure: deps.secure() }
+            : seen?.secure
               ? null
-              : await deps.look(watching).catch(() => null)
+              : await deps
+                  .look(watching)
+                  .then((sight) => sight && { ...sight, tab: front?.tab })
+                  .catch(() => null)
           const same = !seen || now?.window.windowId === seen.window.windowId
 
-          if (now && !watching.aborted && (closed ? same : !seen || now.secure)) seen = now
+          if (now && !watching.aborted && (now.secure || !seen?.secure))
+            if (closed ? same : !seen || now.secure) seen = now
           await pauseFor(LOOK_MS, watching)
         }
       }
@@ -111,17 +116,23 @@ export function createYours(deps: YoursDeps) {
       try {
         while (await asked(signal)) {
           const place = seen as Place | null
+          // The page where the password was typed is no longer the one in front.
+          const moved = !!place?.secure && otherTab(place.tab, deps.where()?.tab)
 
           if (!deps.secure() && (!deps.paused() || (await deps.resume()))) {
             const now = await deps.look(signal).catch(() => null)
 
             if (now && place?.secure && !now.secure)
               return { how: 'gone', entered: !shows(now, next) }
-            if (now && place && !sameLanding(now, place)) return { how: 'elsewhere' }
+            if (now && place && (moved || !sameLanding(now, place))) return { how: 'elsewhere' }
             if (now) return { how: 'front', landing: landingOf(now) }
           } else if (place && pressed(next)) {
+            if (moved) return { how: 'elsewhere' }
             if (await deps.behind(place.window, turnId))
-              return { how: 'behind', landing: landingOf(place) }
+              return {
+                how: 'behind',
+                landing: { ...landingOf(place), identity: place.window.identity },
+              }
             await deps.back()
           }
           if (signal.aborted) return null
