@@ -35,6 +35,7 @@ import { assertPackageRoutineCaller } from '@/mexerica/bot-packages/routine-conn
 import { chatTools } from '@/mexerica/engine/chat'
 import { auditNativeTools } from '@/mexerica/mcp-call-audit/native'
 import { runtimeMcpCatalog } from '@/mexerica/mcp-discovery/runtime-catalog'
+import { planFirstGate } from '@/mexerica/plan-first/gate'
 import { callerMayReach, reservedObserver } from '@/mexerica/reserved-bots/caller'
 import { asAgent } from '@/mexerica/reserved-bots/scope'
 import { webRefusal } from '@/mexerica/chrome-extension/web-lock'
@@ -174,6 +175,7 @@ agentSessions.use('/:sessionId/*', async (c, next) => {
 const teamScoped = new Hono<{ Variables: AgentVars & TeamAuthVariables & ChatAuth }>()
 
 teamScoped.use('*', requireTeamMember())
+teamScoped.use('*', planFirstGate())
 teamScoped.use('*', requireCloudCredentialRole())
 teamScoped.use('*', countPluginExecute())
 

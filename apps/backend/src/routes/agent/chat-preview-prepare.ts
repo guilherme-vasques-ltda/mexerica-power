@@ -29,6 +29,7 @@ import { previewCompactionSummary } from '@/lib/claude-code-preview/preview-tran
 import { isDirectTaskTurn } from '@/lib/claude-code-preview/private-task'
 import { runtimeAttachments } from '@/lib/claude-code-preview/runtime-attachments'
 import { BotTopicPromptUnavailable } from '@/lib/instructions/prompt'
+import { planFirstLead } from '@/mexerica/plan-first/wording'
 import { renderStoredMessage, storedMessageBody } from '@/mexerica/stored-message-text'
 import { ownerWroteAgain } from '@/mexerica/outside-check/suspect-turn'
 import { lookupLimit } from '@/mexerica/lookup-limit'
@@ -603,6 +604,7 @@ export async function preparePreviewTurn(
                 await withItemJobs(
                   [
                     args.turnContext,
+                    planFirstLead(conversation?.mexericaPlanFirst),
                     args.resume
                       ? ''
                       : await workflowFailureLead(delivered, { sessionId, teamId, userId }),

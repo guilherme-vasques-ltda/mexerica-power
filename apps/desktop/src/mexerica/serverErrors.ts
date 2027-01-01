@@ -30,6 +30,10 @@ export function localizedServerError(code: string | undefined, message: string):
   if (code === 'google_in_use')
     return t('That Google account is already connected to another account.')
   if (code === 'google_already_linked') return t('Google is already connected to this account.')
+  if (code === 'plan_first_unavailable')
+    return t(
+      'This computer cannot hold changes until you approve the plan. Update Mexerica on it, or send the request without seeing the plan first.',
+    )
   if (code === 'bridge_bell_invalid_url')
     return t('Copy the webhook address from the Grok routine.')
   if (code === 'bridge_bell_invalid_key') return t('Copy the webhook key from the Grok routine.')

@@ -37,6 +37,13 @@ const NEXT_STEPS: [RegExp, () => string][] = [
       `${t('The AI returned an incomplete or invalid action.')} ${t('An earlier action may already have run. Check the conversation before sending again.')}`,
   ],
   [
+    /^This computer cannot hold changes until you approve the plan\./u,
+    () =>
+      t(
+        'This computer cannot hold changes until you approve the plan. Update Mexerica on it, or send the request without seeing the plan first.',
+      ),
+  ],
+  [
     /Nuphos on this computer is out of date\. Update it there, then try again\.$/u,
     () =>
       t('Nuphos on this computer is out of date. Update it there, then send your message again.'),

@@ -1,6 +1,32 @@
 {
   "items": [
     {
+      "kind": "new",
+      "text": {
+        "en": "**See the plan first**, next to Send in a new job, makes an Agent on Claude Code, Codex or OpenCode show its plan before changing your project. You approve it, ask for changes or give up.",
+        "pt-BR": "**Ver o plano antes**, ao lado do botão de enviar num trabalho novo, faz o Agente no Claude Code, no Codex ou no OpenCode mostrar o plano antes de mudar o seu projeto. Você aprova, pede mudanças ou desiste.",
+        "pt-PT": "**Ver o plano antes**, ao lado do botão de enviar num trabalho novo, faz o Agente no Claude Code, no Codex ou no OpenCode mostrar o plano antes de mudar o seu projeto. Pode aprovar, pedir mudanças ou desistir.",
+        "es": "**Ver el plan antes**, junto al botón de enviar en un trabajo nuevo, hace que el Agente en Claude Code, Codex u OpenCode muestre su plan antes de cambiar tu proyecto. Tú lo apruebas, pides cambios o desistes.",
+        "es-AR": "**Ver el plan antes**, al lado del botón de enviar en un trabajo nuevo, hace que el Agente en Claude Code, Codex u OpenCode muestre su plan antes de cambiar tu proyecto. Vos lo aprobás, pedís cambios o desistís.",
+        "fr": "**Voir le plan d’abord**, à côté du bouton d’envoi d’un nouveau travail, demande à l’Agent sur Claude Code, Codex ou OpenCode de montrer son plan avant de modifier votre projet. Vous l’approuvez, demandez des changements ou abandonnez.",
+        "it": "**Vedi prima il piano**, accanto al pulsante di invio in un nuovo lavoro, fa mostrare all’Agente su Claude Code, Codex o OpenCode il suo piano prima di modificare il progetto. Tu lo approvi, chiedi modifiche o rinunci.",
+        "de": "**Erst den Plan sehen**, neben der Senden-Taste eines neuen Auftrags, lässt den Agenten in Claude Code, Codex oder OpenCode seinen Plan zeigen, bevor er Ihr Projekt ändert. Sie genehmigen ihn, wünschen Änderungen oder verwerfen ihn.",
+        "pl": "**Najpierw pokaż plan**, obok przycisku wysyłania w nowej pracy, sprawia, że Agent w Claude Code, Codex lub OpenCode pokazuje plan, zanim zmieni Twój projekt. Zatwierdzasz go, prosisz o zmiany albo rezygnujesz.",
+        "ru": "**Сначала показать план** рядом с кнопкой отправки в новой работе: Агент в Claude Code, Codex или OpenCode показывает план, прежде чем менять ваш проект. Вы одобряете его, просите изменить или отказываетесь.",
+        "uk": "**Спершу показати план** поруч із кнопкою надсилання в новій роботі: Агент у Claude Code, Codex або OpenCode показує план, перш ніж змінювати ваш проєкт. Ви схвалюєте його, просите змінити або відмовляєтеся.",
+        "id": "**Lihat rencananya dulu**, di sebelah tombol kirim pada pekerjaan baru, membuat Agen di Claude Code, Codex, atau OpenCode menunjukkan rencananya sebelum mengubah proyek Anda. Anda menyetujui, meminta perubahan, atau membatalkannya.",
+        "ja": "新しい仕事の送信ボタンの横にある**先にプランを見る**を選ぶと、Claude Code、Codex、OpenCode のエージェントは、プロジェクトを変更する前にプランを見せます。承認する、変更を頼む、やめる、のいずれかを選べます。",
+        "ko": "새 작업의 보내기 버튼 옆에 있는 **계획 먼저 보기**를 선택하면 Claude Code, Codex, OpenCode의 에이전트가 프로젝트를 바꾸기 전에 계획을 보여 줍니다. 승인하거나, 변경을 요청하거나, 그만둘 수 있습니다.",
+        "zh-CN": "在新工作的发送按钮旁选择**先看计划**，Claude Code、Codex 或 OpenCode 上的智能体会在更改您的项目之前先展示计划。您可以批准、要求更改或放弃。",
+        "zh-TW": "在新工作的傳送按鈕旁選擇**先看計畫**，Claude Code、Codex 或 OpenCode 上的代理會在變更您的專案之前先展示計畫。您可以核准、要求變更或放棄。",
+        "th": "**ดูแผนก่อน** ข้างปุ่มส่งในงานใหม่ ทำให้เอเจนต์บน Claude Code, Codex หรือ OpenCode แสดงแผนก่อนเปลี่ยนโปรเจกต์ของคุณ คุณอนุมัติ ขอให้แก้ หรือเลิกทำได้",
+        "hi": "नए काम में भेजने के बटन के पास **पहले योजना देखें** चुनने पर Claude Code, Codex या OpenCode का एजेंट आपका प्रोजेक्ट बदलने से पहले अपनी योजना दिखाता है। आप उसे मंज़ूर करते हैं, बदलाव माँगते हैं या छोड़ देते हैं।",
+        "bn": "নতুন কাজে পাঠানোর বোতামের পাশে **আগে পরিকল্পনা দেখুন** বেছে নিলে Claude Code, Codex বা OpenCode-এর এজেন্ট আপনার প্রকল্প বদলানোর আগে পরিকল্পনা দেখায়। আপনি অনুমোদন করেন, পরিবর্তন চান বা বাদ দেন।",
+        "ur": "نئے کام میں بھیجنے کے بٹن کے ساتھ **پہلے منصوبہ دیکھیں** چننے پر Claude Code، Codex یا OpenCode کا ایجنٹ آپ کا پروجیکٹ بدلنے سے پہلے اپنا منصوبہ دکھاتا ہے۔ آپ اسے منظور کرتے ہیں، تبدیلی مانگتے ہیں یا چھوڑ دیتے ہیں۔",
+        "gn": "**Ahecha raẽ plan**, mondoha ykére peteĩ tembiapo pyahúpe, ojapo Agente Claude Code, Codex térã OpenCode-pe ohechauka hag̃ua iplan omoambue mboyve ne proyecto. Nde reaprova, rejerure ñemoambue térã reheja."
+      }
+    },
+    {
       "kind": "improved",
       "text": {
         "en": "New projects start with a choice: **Simple** or **With code**. A new project starts visible only to you and opens as soon as you create it.",
