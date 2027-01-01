@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 679] -- One loop decides what each step may do next. */
+/* eslint max-lines: ["error", 698] -- One loop decides what each step may do next. */
 // Work in several steps across apps. It keeps what is left to do, waits out a pause, gives a slow
 // screen time to catch up and stops only when it is done or no longer knows what happened.
 import { randomUUID } from 'node:crypto'
@@ -26,6 +26,7 @@ import { changedBeforeSend, noteHeld, runThroughPause } from './step-held.ts'
 import { answeredBy } from './page-answer.ts'
 import { previewLocked } from './preview-lock.ts'
 import { norm } from './named-alike.ts'
+import { savesEvent } from './calendar-event.ts'
 import { createNameSteps } from './step-name.ts'
 import { returnThatInvites, returnThatSends, searchReturn } from './return-question.ts'
 import { openedLate, settledScreen } from './step-open.ts'
@@ -421,6 +422,18 @@ export function createStepWork(deps: Deps) {
           drafts = afterStep({ ...drafts, site: target?.window.site }, step)
         }
 
+        const event =
+          sent && target
+            ? await savesEvent(
+                step,
+                target.window,
+                look,
+                () => deps.cursor(target.window),
+                async () => (await run(step)).sent,
+                signal,
+              )
+            : null
+
         if (signal.aborted && sent) report('uncertain')
         if (signal.aborted) return 'stopped'
         if (step.keepsGoing && performance.now() < scrollUntil) {
@@ -432,6 +445,11 @@ export function createStepWork(deps: Deps) {
             await pauseFor(SCROLL_PAUSE_MS, signal)
             continue
           }
+        }
+        if (event !== null) {
+          report(event ? 'done' : 'unconfirmed', undefined, { sentItem: false, event })
+          await place.settle(index, event)
+          break
         }
         const sentItem =
           sent &&
@@ -531,6 +549,7 @@ export function createStepWork(deps: Deps) {
 
       current.report.screen = ending === 'failed' && cut ? sight.screen : screen
     }
+    if (sight?.editing) current.report.unsaved = true
     if (sight) shown = shownAfter(sight, current, safariForm(sight))
     const { report } = current
     const { reason } = report.steps.at(-1) ?? {}

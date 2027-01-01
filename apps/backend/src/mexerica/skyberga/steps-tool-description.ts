@@ -48,6 +48,7 @@ export const STEPS_DESCRIPTION =
   'After typing on a page, say this on any such button from the start. Do not ask the person about it. ' +
   'target_changed: the window or its content changed. Verify the target from screen or return ' +
   'to it before acting. ' +
+  'unsaved: true means Calendar still has the event open in its editor, so it may not be saved, even if it already shows in the calendar. With the cursor in its title, press return once, then look: never say the event is created while unsaved is true. ' +
   'screen.cut: true means the page is too long to be checked whole: in that same list, more ' +
   'typing or a send after the first field is refused. Do not scroll, search, open the page again ' +
   'or try again, in this call or another: say the page is too large to be checked and ask the ' +
