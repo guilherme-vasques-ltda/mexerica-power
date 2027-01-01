@@ -1,6 +1,6 @@
 // Mexerica: prepares a disposable Mac or Windows CI machine and runs pi-installed.ts (or -move) on it:
 // the two stores, the dependencies, the installer (built here with --build) installed as a person
-// installs it. From the repository root: node scripts/e2e/pi-installed-ci.mjs --out <folder> [--build] [--move] [--cost] [--update]
+// installs it. From the repository root: node scripts/e2e/pi-installed-ci.mjs --out <folder> [--build] [--move] [--cost] [--finish] [--update]
 import { execFileSync, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
@@ -14,11 +14,12 @@ const { values } = parseArgs({
     build: { type: 'boolean' },
     move: { type: 'boolean' },
     cost: { type: 'boolean' },
+    finish: { type: 'boolean' },
     update: { type: 'boolean' },
   },
 })
 /** The proofs asked for by name, each its own script; none named is the installed app with Pi. */
-const named = ['move', 'cost'].filter((name) => values[name])
+const named = ['move', 'cost', 'finish'].filter((name) => values[name])
 const out = resolve(values.out)
 const windows = process.platform === 'win32'
 const desktop = resolve('apps/desktop')
@@ -231,7 +232,11 @@ const prove = (name, more, extra, script = 'pi-installed.ts') => {
 
   return ended.status === 0
 }
-const scripts = { move: 'pi-installed-move.ts', cost: 'pi-installed-cost.ts' }
+const scripts = {
+  move: 'pi-installed-move.ts',
+  cost: 'pi-installed-cost.ts',
+  finish: 'pi-installed-finish.ts',
+}
 const over = () => (windows ? `"${built()}" /S` : fromImage(built()))
 
 function proofs() {
