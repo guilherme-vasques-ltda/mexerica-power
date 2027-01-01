@@ -135,7 +135,7 @@ async function toPi(
   return { config: kept, workspace: saved?.workspace }
 }
 
-function toEngine(row: AgentConversation, target: RuntimeInstance) {
+function toEngine(row: AgentConversation, target: RuntimeInstance, sameModel?: boolean) {
   const saved = row.mexericaPiMove
 
   if (saved?.runtimeId !== target.id) throw unavailable()
@@ -143,10 +143,11 @@ function toEngine(row: AgentConversation, target: RuntimeInstance) {
   const prefix = piPrefix(engine)
   const offered = [...(engine.models ?? [engine.model]), ...(engine.hiddenModels ?? [])]
   const current = picked(row).model
-  // A model only Pi has cannot go back: the engine continues on the one it had.
+  // A model only Pi has cannot go back: the engine continues on the one it had, if its owner asked
+  // to go. Nobody asked for another AI when the Agent returns by itself.
   const model = [
     prefix && current?.startsWith(prefix) ? current.slice(prefix.length) : undefined,
-    saved.config?.model ?? engineDefaultModel(engine),
+    sameModel ? undefined : (saved.config?.model ?? engineDefaultModel(engine)),
   ].find((id) => id && offered.includes(id))
 
   if (!model) throw notOffered()
@@ -160,12 +161,13 @@ export async function choosePi(
   source: RuntimeInstance | undefined,
   target: RuntimeInstance,
   models: PiModels,
+  sameModel?: boolean,
 ) {
   requireSameComputer(row, source, target)
   if (!source) throw unavailable()
   const entering = target.provider === ENGINE
   const { config: next, workspace } = entering
-    ? toEngine(row, target)
+    ? toEngine(row, target, sameModel)
     : await toPi(row, source, target, models)
   const pick = picked(row)
 

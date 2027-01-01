@@ -1,5 +1,6 @@
 // Once its team no longer has Pi, an Agent that came from Mexerica Engine goes back to it by itself.
-// One in a turn is left to finish first; one the engine cannot take keeps answering on Pi.
+// One in a turn is left to finish first; one the engine cannot take, or would take to another AI,
+// keeps answering on Pi.
 import { agentConversations } from '@/lib/agent/db/shared'
 import { localRuntimeId } from '@/lib/agent/devices/local-runtime/address'
 import { AppError } from '@/lib/errors'
@@ -50,10 +51,13 @@ async function bringBack(userId: string, runtimeId: string, deps: typeof store) 
       if (offer?.to !== 'engine' || !offer.ready) continue
       const { fromRuntimeId, runtimeId: engine } = offer
 
-      await deps.move({ ...bot, fromRuntimeId, runtimeId: engine })
+      await deps.move({ ...bot, fromRuntimeId, runtimeId: engine, sameModel: true })
     } catch (error) {
-      if (error instanceof AppError && error.code === 'conversation_busy') waiting = true
-      else logError('mexerica.pi_return.failed', error, { session_id: bot.sessionId }, 'warn')
+      const code = error instanceof AppError ? error.code : undefined
+
+      if (code === 'conversation_busy') waiting = true
+      else if (code !== 'model_not_offered')
+        logError('mexerica.pi_return.failed', error, { session_id: bot.sessionId }, 'warn')
     }
 
   return waiting

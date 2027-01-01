@@ -280,6 +280,45 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('an Agent and its topics change t
     expect(await places(born)).toEqual([piId])
   })
 
+  for (const [name, model] of [
+    ['a model only Pi has', 'anthropic/claude-opus'],
+    ['a model of the same name from another connection', 'openrouter/second'],
+    ['no model of its own', 'default'],
+  ])
+    test(`switched off, an Agent on ${name} stays on Pi with its topics`, async () => {
+      const bot = await add({ avatar: 'codaba' })
+
+      await add({ botTopicOf: bot })
+      await move(bot, 'pi')
+      await agentConversations().updateOne(
+        { sessionId: bot },
+        { $set: { initialSessionConfig: { model } } },
+      )
+      config.mexericaPi = 'off'
+      await report()
+
+      expect(await places(bot)).toEqual([piId])
+      expect((await row(bot)).initialSessionConfig).toEqual({ model })
+      // Its owner can still take it back, on the AI it had there.
+      await move(bot, ENGINE)
+      expect((await row(bot)).initialSessionConfig?.model).toBe('second')
+    })
+
+  test('switched off, a topic on a model only Pi has keeps its Agent on Pi too', async () => {
+    const bot = await add({ avatar: 'codaba' })
+    const topic = await add({ botTopicOf: bot })
+
+    await move(bot, 'pi')
+    await agentConversations().updateOne(
+      { sessionId: topic },
+      { $set: { initialSessionConfig: { model: 'anthropic/claude-opus' } } },
+    )
+    config.mexericaPi = 'off'
+    await report()
+
+    expect(await places(bot)).toEqual([piId])
+  })
+
   test('a topic its owner put on Pi is not one a cut return left there', async () => {
     const bot = await add({ avatar: 'codaba' })
     const topic = await add({ botTopicOf: bot })

@@ -23,6 +23,8 @@ type Request = {
   runtimeId: string
   fromRuntimeId: string
   recover?: boolean
+  /** Goes only if the Agent and its topics keep the AI they are on. */
+  sameModel?: boolean
 }
 
 export const engineStore = {
@@ -157,7 +159,7 @@ export async function switchEngine(
     if (pi) {
       const rows = pi === 'to-pi' ? [...topics, bot] : [bot, ...topics]
 
-      return movePi(bot, back ? topics : rows, source, target, deps)
+      return movePi(bot, back ? topics : rows, source, target, deps, request.sameModel)
     }
     const choice: Choice = request.recover
       ? recoverEngine(bot, source, target, catalog)
@@ -192,12 +194,13 @@ async function movePi(
   source: RuntimeInstance | undefined,
   target: RuntimeInstance,
   deps: typeof engineStore,
+  sameModel?: boolean,
 ) {
   // Every choice is made before the first write: one model the destination lacks moves nothing.
   const moves = []
 
   for (const row of rows)
-    moves.push({ row, choice: await choosePi(row, source, target, deps.models) })
+    moves.push({ row, choice: await choosePi(row, source, target, deps.models, sameModel) })
   for (const { row, choice } of moves) {
     const { workspace, back, selection, config } = choice
     const topicModel = row.botTopicModel && config.model
