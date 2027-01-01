@@ -3157,6 +3157,82 @@ for (const cut of [false, true])
     },
   )
 
+/** Cards with the same button in each, at the top of a page long enough for Safari to offer its reader. */
+async function longOrders({ apart = 40 } = {}) {
+  const session = await rig()
+  const window = session.mac.windows.Safari!
+  const reader = { role: 'AXButton', label: 'Show Reader' }
+  const at = (y: number, height = 20) => ({ x: 10, y, width: 100, height })
+  const cancelled: number[] = []
+
+  window.tab = TAB
+  window.controls = [
+    reader,
+    { role: 'AXWebArea', label: 'Orders' },
+    ...[0, 1, 2].flatMap((n) => [
+      { role: 'AXGroup', label: '', inside: 1, frame: at(80 + n * apart, 50) },
+      { role: 'AXStaticText', label: `Shirt ${n}`, inside: 2 + n * 3, frame: at(80 + n * apart) },
+      {
+        role: 'AXButton',
+        label: 'Cancel',
+        inside: 2 + n * 3,
+        frame: at(100 + n * apart),
+        press: () => {
+          cancelled.push(n)
+          window.title = 'Cancelled'
+        },
+      },
+    ]),
+    ...Array.from({ length: 300 }, (_, n) => ({
+      role: 'AXStaticText',
+      label: `Item ${n}`,
+      inside: 1,
+      frame: at(3000 + n * 30),
+    })),
+  ]
+  window.short = 250
+  session.mac.front = 'Safari'
+  await session.all([])
+
+  return { ...session, window, reader, cancelled }
+}
+
+const cancelLast = click('Cancel › Shirt 2', { ends: 'delete', to: 'Shirt 2' })
+
+for (const when of ['before the press', 'during the question'] as const)
+  test(`a delete goes on when only the reader button of Safari is renamed ${when}`, async () => {
+    for (const moved of ['nothing', 'row', 'page', 'tab']) {
+      const { all, hold, window, reader, cancelled } = await longOrders()
+      const change = () => {
+        reader.label = 'Page Menu'
+        if (moved === 'row') window.controls[9]!.label = 'Shirt 3'
+        if (moved === 'page') window.controls.at(-1)!.label = 'Another item'
+        if (moved === 'tab') window.tab = OTHER_TAB
+      }
+
+      if (when === 'before the press') change()
+      else hold.subscribe((now) => now && change())
+      const report = await all([cancelLast])
+      // Past the start of a long page, what changed before the press was never shown.
+      const unseen = moved === 'page' && when === 'before the press'
+      const pressed = moved === 'nothing' || unseen
+
+      assert.deepEqual([report?.status, cancelled], pressed ? ['done', [2]] : ['failed', []], moved)
+    }
+  })
+
+test('a button just below the fold of a long page is not passed by', async () => {
+  const { all, window, cancelled } = await longOrders({ apart: 400 })
+
+  // As on a Mac: a turn of the wheel takes the page 200 points.
+  window.key = (_, __, amount = 0) => {
+    for (const { frame } of window.controls) if (frame) frame.y -= amount * 200
+  }
+  const report = await all([cancelLast])
+
+  assert.deepEqual([report?.status, cancelled], ['done', [2]])
+})
+
 for (const [what, during] of [
   [
     'is read whole from another window',

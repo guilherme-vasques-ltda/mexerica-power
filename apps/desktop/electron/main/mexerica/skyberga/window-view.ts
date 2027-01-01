@@ -44,7 +44,7 @@ export type Sight = {
   saveSheet?: true
   /** A long page of which this reading has only the start. */
   longer?: true
-  /** On such a page of Safari, its content with the browser's own buttons unnamed. */
+  /** In Safari, the content with the browser's own buttons unnamed. */
   unnamedButtons?: string
   pageContent: string | null
   /** Every text of the page itself, without the menus and buttons of the browser. Never sent. */
@@ -275,7 +275,7 @@ export function sightOf(snapshot: AxSnapshot, probe?: MessageProbe): Sight {
     // Cut short, its end was never seen: it matches no other reading.
     around: snapshot.cut === true ? snapshot.snapshot_id : contentOf({ ...snapshot, nodes }),
     ...(snapshot.cut === 'start' && { longer: true as const }),
-    ...(snapshot.cut === 'start' && safari && { unnamedButtons: unnameBrowserButtons(snapshot) }),
+    ...(safari && { unnamedButtons: unnameBrowserButtons(snapshot) }),
     ...(safari && {
       tabs: contentOf({ ...snapshot, nodes: snapshot.nodes.filter(({ role }) => TAB.test(role)) }),
     }),

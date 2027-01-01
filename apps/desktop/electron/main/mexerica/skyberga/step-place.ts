@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 367] -- Where a step belongs is one decision, read in one place. */
+/* eslint max-lines: ["error", 391] -- Where a step belongs is one decision, read in one place. */
 // Where work in several steps belongs. The person may open another app or another conversation at
 // any moment, and buttons there have the same names: a step only lands where the ones before it were.
 import { appearedInSentItems, draftForShortcut } from './step-draft.ts'
@@ -32,7 +32,26 @@ export type Place = { window: StepWindow; content: string | null; draft?: DraftC
 
 const atWindow = (window: StepWindow | null) => window && { window, content: null }
 
-export type Shown = Place & { form?: string | null; tab?: string; exact?: boolean }
+export type Shown = Place & {
+  form?: string | null
+  tab?: string
+  exact?: boolean
+  /** The same content with the buttons of Safari itself unnamed. */
+  unnamed?: string
+}
+
+/**
+ * A button that sends, pays or deletes goes on when only a button of Safari itself was renamed, as
+ * it does when a page with much text has just opened. The page is the same, word for word, and what
+ * the yes was for is compared again after this.
+ */
+const onlyRenamed = ({ step, ends }: WorkStep, sight: Sight, place: Shown) =>
+  !!ends &&
+  step?.action === 'click' &&
+  !!place.unnamed &&
+  place.unnamed === sight.unnamedButtons &&
+  !!sight.tab &&
+  sight.tab === place.tab
 
 type Deps = {
   steps: readonly WorkStep[]
@@ -214,7 +233,11 @@ export function createStepPlace({
       if (!place.window.site) place.window = { ...place.window, site: sight.window.site }
       // While it was paused the person may have opened another record in the same tab.
       if (otherTab(place.tab, sight.tab, paused || place.exact)) return 'changed'
-      if (place.content && sight.content !== place.content) {
+      if (
+        place.content &&
+        sight.content !== place.content &&
+        (paused || !onlyRenamed(step, sight, place))
+      ) {
         sight = paused ? null : await refreshedForm(retrying && firstForm, sight, look, step, place)
         if (!sight) return 'changed'
       }
@@ -252,6 +275,7 @@ export function createStepPlace({
           : null
       checked = sight
       place.content = sight.content
+      place.unnamed = sight.unnamedButtons
       place.tab = sight.tab ?? place.tab
       around ??= sight.around
 
