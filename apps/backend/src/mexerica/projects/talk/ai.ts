@@ -64,10 +64,58 @@ async function candidates(
   return own.toSorted((a, b) => rank(a.id) - rank(b.id))
 }
 
-const modelOf = (agent: AgentConversation | null) =>
-  agent
-    ? (storedPick(liveAttachment(agent) ?? undefined).model ?? agent.initialSessionConfig?.model)
+const modelOf = (conversation: AgentConversation | null) =>
+  conversation
+    ? (storedPick(liveAttachment(conversation) ?? undefined).model ??
+      conversation.initialSessionConfig?.model)
     : undefined
+
+/** IA do Mexerica is the server's own account. */
+const serverPays = (model: string | undefined) =>
+  model?.startsWith(`${MEXERICA_AI_PROVIDER}/`) === true
+
+/**
+ * Left to choose, Pi may pick a model another account pays for. So it gets one the person picked on
+ * this computer, or it does not run.
+ */
+async function piModel({ userId, teamId }: TalkScope, runtimeId: string) {
+  const used = await agentConversations()
+    .find({ userId, teamId, runtimeId, agentRuntime: 'pi' })
+    .sort({ lastActiveAt: -1 })
+    .limit(20)
+    .toArray()
+
+  return used.map(modelOf).find((model) => model && model !== 'default' && !serverPays(model))
+}
+
+/** What to ask of one of the person's AIs, or nothing when it has no model of their own. */
+async function choiceFor(
+  scope: TalkScope,
+  runtime: LocalRuntimeInstance,
+  picked: string | undefined,
+) {
+  if (runtime.provider !== 'pi') return { model: picked }
+  const model = picked && picked !== 'default' ? picked : await piModel(scope, runtime.id)
+
+  return model ? { model } : null
+}
+
+async function reach(
+  scope: TalkScope,
+  runtime: LocalRuntimeInstance,
+  model: string | undefined,
+  deps: TalkAiDeps,
+): Promise<TalkAi> {
+  try {
+    const endpoint = await deps.endpoint(scope.teamId, runtime.id, scope.userId)
+
+    return { provider: runtime.provider, endpoint, ...(model ? { model } : {}) }
+  } catch (error) {
+    if (!(error instanceof AppError)) throw error
+
+    return { state: error.code === 'runtime_login_required' ? 'no_ai' : 'no_computer' }
+  }
+}
 
 export async function senderAi(
   scope: TalkScope,
@@ -78,8 +126,7 @@ export async function senderAi(
 
   if (agent?.agentRuntime && !TALK_ENGINES.includes(agent.agentRuntime))
     return { state: 'unsupported_ai' }
-  // IA do Mexerica is the server's own account.
-  if (model?.startsWith(`${MEXERICA_AI_PROVIDER}/`)) return { state: 'unsupported_ai' }
+  if (serverPays(model)) return { state: 'unsupported_ai' }
   const own = (await deps.runtimes(scope.teamId, scope.userId)).filter((one) =>
     ownRuntime(one, scope.userId),
   )
@@ -90,16 +137,14 @@ export async function senderAi(
   const signedIn = able.filter((one) => one.local.signedIn !== false)
 
   if (!signedIn.length) return { state: 'no_ai' }
-  const online = signedIn.find((one) => one.local.online)
+  const online = signedIn.filter((one) => one.local.online)
 
-  if (!online) return { state: 'no_computer' }
-  try {
-    const endpoint = await deps.endpoint(scope.teamId, online.id, scope.userId)
+  if (!online.length) return { state: 'no_computer' }
+  for (const runtime of online) {
+    const choice = await choiceFor(scope, runtime, model)
 
-    return { provider: online.provider, endpoint, ...(model ? { model } : {}) }
-  } catch (error) {
-    if (!(error instanceof AppError)) throw error
-
-    return { state: error.code === 'runtime_login_required' ? 'no_ai' : 'no_computer' }
+    if (choice) return reach(scope, runtime, choice.model, deps)
   }
+
+  return { state: 'no_ai' }
 }
