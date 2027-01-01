@@ -846,8 +846,14 @@ async fn revoke_handler(
 ) -> ApiResult {
     let ctx = ctx(&state)?;
     authorize_write(&ctx, &headers)?;
+    let released = ctx.store.sessions.owned_by(&id);
     match ctx.store.revoke(&id) {
-        Ok(true) => {}
+        // Whoever resumes these sessions next does not hear what was said to this binding.
+        Ok(true) => {
+            for channel in released {
+                state.acp_missed_output.forget(&channel);
+            }
+        }
         Ok(false) => return Err(ApiError(StatusCode::NOT_FOUND, "not_found")),
         Err(_) => return Err(ApiError(StatusCode::INTERNAL_SERVER_ERROR, "write_failed")),
     }
@@ -883,6 +889,13 @@ mod tests {
     }
 
     fn new_app(console: Arc<RuntimeConsole>, store: Arc<CredentialStore>) -> Router {
+        routes().with_state(new_state(console, store))
+    }
+
+    fn new_state(
+        console: Arc<RuntimeConsole>,
+        store: Arc<CredentialStore>,
+    ) -> Arc<crate::AppState> {
         let (tx, _) = tokio::sync::broadcast::channel(4);
         let mut state = crate::AppState::test_default(tx);
         state.acp = Some(AcpConfig {
@@ -897,7 +910,7 @@ mod tests {
             credentials: Some(store),
             console: Some(console),
         });
-        routes().with_state(Arc::new(state))
+        Arc::new(state)
     }
 
     struct Client {
@@ -1008,6 +1021,43 @@ mod tests {
         assert_eq!(normalize_public_url("ftp://h.example"), None);
         assert_eq!(normalize_public_url("https://user@h.example"), None);
         assert_eq!(normalize_public_url("h.example"), None);
+    }
+
+    #[tokio::test]
+    async fn revoking_a_binding_forgets_what_its_sessions_were_told() {
+        let store = Arc::new(CredentialStore::in_memory(None, None));
+        let console = new_console(temp_dir("console"), Duration::from_secs(60));
+        let state = new_state(console, store.clone());
+        let mut client = Client::new(routes().with_state(state.clone()));
+        assert_eq!(client.setup().await.status, StatusCode::OK);
+        client.refresh_csrf().await;
+        let issued = store
+            .create_pending("Acme".into(), Default::default())
+            .unwrap();
+        let claim = |channel: &str, binding: &str| {
+            store.sessions.claim(channel, binding, |_| false).unwrap();
+        };
+        claim("acp_revoked", &issued.id);
+        claim("acp_other", "other");
+        let (out, _sent) = tokio::sync::mpsc::unbounded_channel();
+        for channel in ["acp_revoked", "acp_other"] {
+            state
+                .acp_missed_output
+                .send(channel, "sess", &json!({"text": "said"}), &out);
+        }
+
+        let uri = format!("/_openab/console/bindings/{}", issued.id);
+        let revoked = client.call("DELETE", &uri, Value::Null).await;
+        assert_eq!(revoked.status, StatusCode::OK);
+
+        let resume = json!({"_meta": {"ai.mexerica/outputReceived": {}}});
+        let received = crate::adapters::missed_output::Received::from_resume(Some(&resume));
+        let heard = |channel: &str| {
+            let output = &state.acp_missed_output;
+            output.take(channel, "sess", received.as_ref()).len()
+        };
+        assert_eq!(heard("acp_revoked"), 0);
+        assert_eq!(heard("acp_other"), 1);
     }
 
     #[tokio::test]

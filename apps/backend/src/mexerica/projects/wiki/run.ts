@@ -95,7 +95,10 @@ export type WikiRun = {
   /** The book the owner sees, or the part of it a request of that signature may carry. */
   view: (signature?: string) => Promise<WikiBook>
   snapshot: (repo: ProjectRepo) => Promise<(RepoSnapshot & { etag?: string }) | null>
-  /** Stops the run when its owner no longer has what it started with. */
+  /**
+   * Stops the run when its owner no longer has what it started with. A note, document or Work that
+   * was forgotten or closed since leaves `items`, and an edited one is carried as it is now.
+   */
   check: () => Promise<void>
   ask: (text: string) => Promise<string>
   save: (input: Pick<SaveInput, 'apply' | 'draft'>) => Promise<void>
@@ -132,6 +135,8 @@ export async function readable(deps: WikiRunDeps, project: ProjectDoc, owner: st
     unread: rows.filter((row) => !row.known).length,
   }
 }
+
+const wordsOf = (items: readonly WikiItem[]) => JSON.stringify(items.map((item) => item.text))
 
 export const ownerSees = async (deps: WikiRunDeps, project: ProjectDoc, owner: string) =>
   Boolean(owner) &&
@@ -187,10 +192,23 @@ export function startRun(input: {
         closed.has(fullName.toLowerCase()) === run.closed.has(fullName.toLowerCase())
 
       if (!run.repos.every(same)) throw new RunFailure('repo_unavailable', true)
+      if (!run.items.length) return
+      const now = new Map((await deps.items(live, run.owner)).map((item) => [item.key, item.text]))
+
+      // The time stays, so the next run still sees that an item changed during this one.
+      run.items = run.items.flatMap((item) => {
+        const text = now.get(item.key)
+
+        return text === undefined ? [] : [{ ...item, text }]
+      })
     },
     ask: async (text) => {
       // Asked again each time: a run lasts minutes, and turning the Wiki off or leaving ends it.
+      const carried = wordsOf(run.items)
+
       await run.check()
+      // The text was put together from items that are not the same any more.
+      if (wordsOf(run.items) !== carried) throw new RunFailure('failed', true)
       // Writing the book the first time is outside the daily limit.
       if (!asked && run.wiki.revision > 0) await deps.count(teamId, projectId, deps.now())
       asked += 1

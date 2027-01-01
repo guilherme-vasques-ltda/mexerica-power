@@ -48,6 +48,8 @@ export type TunnelClientDeps = {
   connectPrivate?: () => SocketLike
   /** The WhatsApp bridge program on this computer (`mexerica/whatsapp-bridge-stream.ts`). */
   connectWhatsapp?: () => SocketLike
+  /** One HTML screen drawn as a PNG by this computer (`mexerica/screen-render/`). */
+  connectRender?: () => SocketLike
   projectMemory?: ProjectMemoryReader
   activity?: RuntimeTaskActivity
   sampleMetrics?: () => Promise<DeviceMetrics | null>
@@ -86,6 +88,7 @@ export function connectLocalStream(
     botData: deps.connectBotData,
     private: deps.connectPrivate,
     whatsapp: deps.connectWhatsapp,
+    render: deps.connectRender,
   }
 
   // Streams that see the screen or a browser tab wait while a Vault setup window is open.

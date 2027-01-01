@@ -2,6 +2,7 @@
 
 ## Berga (CEO & Coordinator)
 - **On Desktop**, select **Berga** in **Conversations** or use the shortcut in the top bar. Both open your private conversation in the main chat area. Select another Agent to switch conversations. Open **Control tower** to follow requests.
+- **Berga’s new screen (Desktop, off by default):** turn on **Try Berga’s new screen** in **Settings › Appearance**. The Control tower becomes a column on the right of Berga’s chat, with **Waiting for you**, **In progress**, **Stopped** and **Ready today**. Select a row to see its steps. Answer a question in place. **See all work** opens the full page. The choice is kept on this computer, per team.
 - **On iPhone**, start in **Berga**. Tap the avatar or the message field to chat. The compact activity strip shows the current work and the number of decisions waiting for you. Tap it or pull up to review steps and decisions. Expand a request and tap a step with a job to open it. Pull down to collapse the strip. On a wide screen, tap Berga above the groups in **Conversations**.
 - **Private per person and team:** Every team member gets their own private conversation with **Berga**. Switching teams switches history, specialists, and permissions.
 - **Safety guarantee:** Berga **never runs in Full Access** — even when the server administrator gives Berga Agent-like tools and approval cards, external or destructive actions still wait for your approval card.

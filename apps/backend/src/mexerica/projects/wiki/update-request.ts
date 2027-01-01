@@ -15,7 +15,10 @@ import type { WikiRun } from './run'
 import type { WikiBlock, WikiSource } from './schema'
 import type { UpdateRequest } from './update-plan'
 
-const FILE_CHARS = 3_000
+const FILE_CHARS = 1_500
+const COMMITS = 40
+const FILES = 40
+const MERGE = /^merge (?:pull request|branch|remote-tracking branch) /iu
 
 export const pageText = (page: string, blocks: readonly WikiBlock[]) =>
   blocks
@@ -30,10 +33,11 @@ const rank = ({ filename, status }: ChangedFile) => {
 }
 
 function changesText({ repos }: UpdateRequest): string[] {
-  let left: number = WIKI_LIMITS.diffChars
+  let left: number = WIKI_LIMITS.diffChars / (repos.some((part) => part.whole) ? 2 : 1)
 
   return repos.flatMap(({ repo, files, commits }) => {
     const sorted = [...files].sort((a, b) => rank(a) - rank(b))
+    const titles = commits.filter((title) => !MERGE.test(title)).slice(-COMMITS)
     const diffs = sorted.flatMap(({ filename, patch }) => {
       if (!patch || left < 200) return []
       const text = redactReportText(patch).slice(0, Math.min(FILE_CHARS, left))
@@ -45,9 +49,9 @@ function changesText({ repos }: UpdateRequest): string[] {
 
     return [
       `## Changes in ${repo}`,
-      ...(commits.length ? [`Commits:\n${redactReportText(commits.slice(-80).join('\n'))}`] : []),
+      ...(titles.length ? [`Commits:\n${redactReportText(titles.join('\n'))}`] : []),
       `Files:\n${sorted
-        .slice(0, 150)
+        .slice(0, FILES)
         .map((file) => `${file.status ?? 'modified'} ${file.filename}`)
         .join('\n')}`,
       ...diffs,
@@ -72,14 +76,28 @@ function sourcesOfNewPage(request: UpdateRequest, sources: readonly WikiSource[]
   })
 }
 
-export async function askUpdate(run: WikiRun, request: UpdateRequest): Promise<WikiOp> {
-  const book = await run.view(request.signature)
+/** Nothing is asked when all the request was about was forgotten or closed since it was planned. */
+export async function askUpdate(run: WikiRun, planned: UpdateRequest): Promise<WikiOp | null> {
+  await run.check()
+  const book = await run.view(planned.signature)
+  const there = new Set([...book.pages.map((page) => page.id), ...planned.items.map((i) => i.key)])
+  const request = {
+    ...planned,
+    pages: planned.pages.filter((page) => there.has(page.id)),
+    items: run.items.filter((item) => there.has(item.key)),
+  }
+
+  if (!request.pages.length && !request.repos.length && !request.items.length && !request.brief)
+    return null
   const asked = new Set(request.pages.map((page) => page.id))
   const blocks = book.blocks.filter((block) => asked.has(block.page))
   const whole = new Set(request.repos.filter((part) => part.whole).map((part) => part.repo))
   const reread = request.pages
-    .flatMap((page) => page.sources)
-    .filter((source) => source.kind === 'repo' && whole.has(source.repo))
+    .map((page) => ({
+      ...page,
+      sources: page.sources.filter((source) => source.kind === 'repo' && whole.has(source.repo)),
+    }))
+    .filter((page) => page.sources.length)
   const data = [
     ...(request.pages.length
       ? [
@@ -89,7 +107,9 @@ export async function askUpdate(run: WikiRun, request: UpdateRequest): Promise<W
         ]
       : []),
     ...changesText(request),
-    ...(reread.length ? [`Files as they are now:\n${await sourceText(run, reread)}`] : []),
+    ...(reread.length
+      ? [`Files as they are now:\n${await sourceText(run, reread, WIKI_LIMITS.rereadChars)}`]
+      : []),
     ...(request.brief ? [run.brief] : []),
     ...(request.items.length
       ? [
