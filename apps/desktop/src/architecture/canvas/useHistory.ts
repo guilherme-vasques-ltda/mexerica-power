@@ -11,6 +11,7 @@ import type { Dispatch, RefObject, SetStateAction } from 'react'
 export function useHistory(
   diagramRef: RefObject<Diagram>,
   setDiagram: Dispatch<SetStateAction<Diagram>>,
+  canEdit: boolean,
 ) {
   const { isActive } = useWorkspaceTab()
   const [past, setPast] = useState<Snapshot[]>([])
@@ -21,7 +22,9 @@ export function useHistory(
     setFuture([])
   }, [diagramRef])
 
+  // The history outlives a downgrade to Viewer, and ⌘Z still reaches these two.
   const undo = useCallback(() => {
+    if (!canEdit) return
     setPast((p) => {
       if (p.length === 0) return p
       const prev = p[p.length - 1]
@@ -31,9 +34,10 @@ export function useHistory(
 
       return p.slice(0, -1)
     })
-  }, [diagramRef, setDiagram])
+  }, [canEdit, diagramRef, setDiagram])
 
   const redo = useCallback(() => {
+    if (!canEdit) return
     setFuture((f) => {
       if (f.length === 0) return f
       const next = f[0]
@@ -43,7 +47,7 @@ export function useHistory(
 
       return f.slice(1)
     })
-  }, [diagramRef, setDiagram])
+  }, [canEdit, diagramRef, setDiagram])
 
   useEffect(() => {
     if (!isActive) return
