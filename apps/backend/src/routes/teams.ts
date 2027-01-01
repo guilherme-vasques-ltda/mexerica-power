@@ -61,8 +61,11 @@ import { createTaskPlanRoutes } from '@/mexerica/task-plan/routes'
 import { githubAccountRulesRoutes } from '@/mexerica/github-account-rules/routes'
 import { createSharedTaskRoutes } from '@/mexerica/shared-tasks/routes'
 import { createUsageSpikeRoutes } from '@/mexerica/usage-spike/routes'
+import { createCloudCustomerRoutes } from '@/mexerica/cloud-customer/routes'
+import { createCloudSaleSimulatorTeamRoutes } from '@/mexerica/cloud-sale-simulator/routes'
+import { cloudSaleWiring } from '@/mexerica/cloud-sale-simulator/wiring'
 import { registerSkybergaRoutes } from '@/mexerica/skyberga/wiring'
-import { requireTeamMember, requireTeamRole } from '@/middleware/auth'
+import { requireAuth, requireTeamMember, requireTeamRole } from '@/middleware/auth'
 import { agentRemindersRoutes } from '@/routes/agent-reminders'
 import { agentTriggersRoutes } from '@/routes/agent-triggers'
 import { aliyunAccountsRoutes } from '@/routes/aliyun-accounts'
@@ -189,6 +192,22 @@ const teamScoped = new Hono<{
 
 teamScoped.use('*', requireTeamMember())
 teamScoped.use('*', dispatchConversationTeamApi)
+
+if (config.mexericaCloudSale.mode === 'simulated') {
+  const { customerReadSettings } = cloudSaleWiring()
+
+  teamScoped.route(
+    '/mexerica-cloud',
+    createCloudCustomerRoutes(customerReadSettings, {
+      requireAuth,
+      requireTeamMember: requireTeamMember(),
+    }),
+  )
+  teamScoped.route(
+    '/mexerica-cloud-simulator',
+    createCloudSaleSimulatorTeamRoutes(requireTeamRole('ADMINISTRATOR')),
+  )
+}
 
 registerSkybergaRoutes(teamScoped)
 registerTeamManagementRoutes(teamScoped)

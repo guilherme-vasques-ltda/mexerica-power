@@ -40,6 +40,8 @@ describe('the keys of the web client', () => {
   test.each([
     ['https://files.example.test', 'https://files.example.test'],
     ['https://files.example.test:8443/', 'https://files.example.test:8443'],
+    ['https://files.us-east-1.linodeobjects.com', 'https://files.us-east-1.linodeobjects.com'],
+    ['https://files.s3.us-east-1.amazonaws.com', 'https://files.s3.us-east-1.amazonaws.com'],
     ['', undefined],
   ])('reads the storage origin %p', (value, origin) => {
     Object.assign(process.env, server, { MEXERICA_WEB_STORAGE_ORIGIN: value })
@@ -57,6 +59,15 @@ describe('the keys of the web client', () => {
     'https://s3.amazonaws.com',
     'https://s3.us-east-1.amazonaws.com',
     'https://storage.googleapis.com',
+    'https://s3.us-east-1.amazonaws.com.',
+    'https://files.example.test.',
+    'https://f000.backblazeb2.com',
+    'https://s3.us-west-004.backblazeb2.com',
+    'https://s3.eu-central-1.wasabisys.com',
+    'https://s3.fr-par.scw.cloud',
+    'https://nyc3.digitaloceanspaces.com',
+    'https://us-east-1.linodeobjects.com',
+    'https://objectstorage.sa-saopaulo-1.oraclecloud.com',
   ])('does not start with %p as the storage', (value) => {
     Object.assign(process.env, server, { MEXERICA_WEB_STORAGE_ORIGIN: value })
 

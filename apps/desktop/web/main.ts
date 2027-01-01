@@ -7,6 +7,7 @@ import { loadChannelsWhenNeeded, NotInBrowser } from './electron.ts'
 
 import { accountsChannels } from '../electron/main/channels-accounts'
 import { agentChannels } from '../electron/main/channels-agent'
+import { agentReadChannels } from '../electron/main/channels-agent-read'
 import { agentChannelChannels } from '../electron/main/channels-agent-channels'
 import { appChannels } from '../electron/main/channels-app'
 import { boxChannels } from '../electron/main/channels-box'
@@ -45,6 +46,10 @@ const webChannels = {
   ...downloadChannels,
   ...windowSurfaceChannels,
   'window:take-page': () => null,
+  // No changes of this computer to undo.
+  'mexerica:checkpoints': () => null,
+  // No videos kept on this computer.
+  'mexerica:listLocalVideos': () => [],
   // No page of the computer's own browser to show.
   'browser:live': () => ({ tabs: [] }),
   ...Object.fromEntries(
@@ -74,6 +79,7 @@ const channels = {
   ...monitoringChannels,
   ...gitChannels,
   ...agentChannels,
+  ...agentReadChannels,
   ...agentChannelChannels,
   ...boxChannels,
   ...webChannels,

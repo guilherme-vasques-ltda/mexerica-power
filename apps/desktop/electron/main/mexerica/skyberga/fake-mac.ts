@@ -517,6 +517,7 @@ export async function fakeSession(
     sessions: controller,
     over,
     mayPay: purchase.mayPay,
+    paid: purchase.settled,
     ...hands,
     async appears(step, grant, signal) {
       if (mac.unready > 0 && mac.appearing) await pause(mac.appearing())

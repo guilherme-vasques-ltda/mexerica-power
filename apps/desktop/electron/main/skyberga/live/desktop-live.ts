@@ -136,6 +136,7 @@ export function registerDesktopLive(
     hold: core.hold,
     mayPay: core.purchase.mayPay,
     over: done?.job,
+    paid: core.purchase.settled,
     activity: (line, hold) =>
       core.work.step(line ? liveStepText(line, activeLocaleCode()) : null, { hold }),
     sessions: controller,

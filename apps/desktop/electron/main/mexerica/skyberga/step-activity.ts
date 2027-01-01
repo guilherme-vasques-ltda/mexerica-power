@@ -38,7 +38,9 @@ export function questionOf(step: WorkStep, { window, picked }: Around = {}): Hol
   return { kind: 'send', what, to: site ? named(new URL(site).hostname) : named(mark?.to) }
 }
 
-const sum = (text: string) => (text.match(/[\p{Nd}\p{Sc}.,]+/gu) ?? []).join('')
+/** The first amount and the currency signs: later numbers could be joined into another amount. */
+const sum = (text: string) =>
+  [/\p{Nd}(?:[.,]?\p{Nd})*/u.exec(text)?.[0], ...(text.match(/\p{Sc}/gu) ?? [])].join(' ')
 
 /** What the Bot says is paid, unless the button itself says another amount. */
 function paidBy(label: string, told: string | null) {

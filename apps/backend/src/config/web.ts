@@ -26,8 +26,17 @@ export function webConfig() {
 }
 
 /** Hosts many customers share: naming one would let in anybody's files. */
-const SHARED_STORAGE =
-  /^(?:s3[a-z0-9.-]*\.amazonaws\.com(?:\.cn)?|storage\.googleapis\.com|[a-z0-9-]+\.digitaloceanspaces\.com|s3[a-z0-9.-]*\.(?:backblazeb2|wasabisys|scw|linodeobjects)\.(?:com|cloud))$/u
+const SHARED_STORAGE = new RegExp(
+  `^(?:${[
+    String.raw`s3[a-z0-9.-]*\.amazonaws\.com(?:\.cn)?`,
+    String.raw`storage\.googleapis\.com`,
+    String.raw`(?:s3[a-z0-9.-]*|f\d+)\.backblazeb2\.com`,
+    String.raw`s3[a-z0-9.-]*\.(?:wasabisys\.com|scw\.cloud)`,
+    String.raw`[a-z0-9-]+\.(?:digitaloceanspaces|linodeobjects)\.com`,
+    String.raw`objectstorage\.[a-z0-9-]+\.oraclecloud\.com`,
+  ].join('|')})$`,
+  'u',
+)
 
 /** The origin in the storage's signed addresses; without it the page shows nothing from there. */
 function storageOrigin() {
@@ -40,6 +49,7 @@ function storageOrigin() {
     url?.protocol !== 'https:' ||
     url.origin !== value.replace(/\/$/, '') ||
     value.includes('*') ||
+    url.hostname.endsWith('.') ||
     SHARED_STORAGE.test(url.hostname)
   )
     throw new Error('MEXERICA_WEB_STORAGE_ORIGIN must be one https origin of your own storage')

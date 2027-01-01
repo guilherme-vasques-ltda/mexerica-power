@@ -4,6 +4,7 @@
 
 import { db } from '@/lib/db'
 
+import type { CloudBillingSnapshot } from '../cloud-commerce/reading'
 import type { CloudAllocation, CloudSubscription, RenewalAction } from '../cloud-commerce/renewal'
 import type { StockQuote } from '../cloud-stock/commerce'
 import type { OperatorNoticeKind } from './ports'
@@ -26,6 +27,23 @@ export type CheckoutSession = {
   stripeCustomerId: string
   openedAt: Date
   expiresAt: Date
+}
+
+export type SimulatedInvoice = {
+  cycle: BillingCycle
+  payment: 'none' | 'pending' | 'paid' | 'unknown'
+  stripe: CloudBillingSnapshot['stripe']
+  autumn: CloudBillingSnapshot['autumn']
+  createdAt: Date
+}
+
+export type SimulatedCheckout = {
+  session: CheckoutSession
+  state: 'open' | 'complete' | 'expired'
+  invoices: SimulatedInvoice[]
+  attachKeys: string[]
+  refundKeys: string[]
+  refundStatus?: 'pending' | 'refunded'
 }
 
 export type RenewalRecord = Pick<
@@ -56,6 +74,8 @@ export type CheckoutRecord = {
   machineId: string
   generation: number
   quote: StockQuote
+  /** Exists only while MEXERICA_CLOUD_SALE=simulated. */
+  simulated?: SimulatedCheckout
   /** Per-unit reservation identities, retained after release for the management stock view. */
   units?: CheckoutUnit[]
   /** `pending`: never sent. `sent`: asked, result not confirmed yet. */
@@ -83,6 +103,8 @@ export type CheckoutRecord = {
   paymentConfirmedAt?: Date
   /** A payment after the retention deadline needs an operator before this machine can move. */
   paymentReview?: string
+  /** First pass that confirmed a retained payment is still unapplied. */
+  paymentUnappliedAt?: Date
   /** When payment and plan were first confirmed for this order. */
   confirmedAt?: Date
   /** When it was linked or released. */
