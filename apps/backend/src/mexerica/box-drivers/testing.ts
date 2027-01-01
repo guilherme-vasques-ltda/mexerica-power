@@ -103,6 +103,9 @@ export function memoryCloudMachineStore(): CloudMachineStore {
       return true
     },
     setExpiresAt: (id, expiresAt) => setWhileKept(id, { expiresAt }),
+    clearExpiresAt: async (id) => {
+      delete rows.get(id)?.expiresAt
+    },
     setSize: async (id, size) => {
       const row = rows.get(id)
 

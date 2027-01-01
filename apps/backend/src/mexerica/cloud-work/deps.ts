@@ -6,10 +6,12 @@ import { BOX_INSTALL_COMMAND, downloadEnv } from '@/lib/agent/devices/box-instab
 import { hashDeviceSecret, issueDeviceJoinToken } from '@/lib/agent/devices/join-tokens'
 import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence'
 import { getAgentDevice, isActiveTeamMember } from '@/lib/agent/devices/store'
+import { notifyNudge } from '@/lib/push/notify-entry'
 
 import { cloudMachineLifecycleDeps } from '../box-drivers/lifecycle'
 import { heldWork } from '../box-idle/work'
 import { offersMexericaAi } from '../pi-mexerica-ai'
+import { accountLanguage, fillTemplate, pushTemplate } from '../push-copy'
 
 import type { CloudMachineLifecycleDeps } from '../box-drivers/lifecycle'
 import type { HostStart } from '../box-drivers/types'
@@ -33,6 +35,8 @@ export type CloudWorkDeps = {
   forget: (userId: string, deviceId: string) => Promise<void>
   /** Whether a reply, a queued message or an approval needs it; with `since`, also one begun after. */
   busy: (userId: string, deviceId: string, since?: Date) => Promise<boolean>
+  /** Tells the person the computer of this Task goes in a day, with what is only there. */
+  tellEnding: (task: EndingTask) => Promise<void>
   wait: (ms: number) => Promise<unknown>
   now: () => Date
 }
@@ -43,6 +47,20 @@ const JOIN_TOKEN_TTL_SEC = 30 * 60
 /** The hours a team may use this month. Its plan will answer here; now the server lists teams. */
 export const entitledHours = async (teamId: string): Promise<number> =>
   config.mexericaCloudWork.provider?.teamHours.get(teamId) ?? 0
+
+type EndingTask = { userId: string; teamId: string; sessionId: string; name: string }
+
+async function tellEnding({ userId, teamId, sessionId, name }: EndingTask): Promise<void> {
+  const language = await accountLanguage(userId)
+
+  notifyNudge([userId], {
+    kind: 'routine',
+    sessionId,
+    teamId,
+    title: pushTemplate(language, 'cloudComputerEndingTitle'),
+    body: fillTemplate(pushTemplate(language, 'cloudComputerEndingBody'), { name }),
+  })
+}
 
 async function limits(teamId: string): Promise<SpanLimits | null> {
   const { enabled, provider } = config.mexericaCloudWork
@@ -89,6 +107,7 @@ export const cloudWorkDeps = (): CloudWorkDeps => ({
 
     return device ? (await heldWork(device, since)) !== undefined : false
   },
+  tellEnding,
   wait: (ms) => sleep(ms),
   now: () => new Date(),
 })

@@ -52,6 +52,8 @@ export type CloudMachineStore = {
   listTeam: (teamId: string) => Promise<CloudMachine[]>
   /** Moves the expiry of a machine that is not ending; false when it is ending or gone. */
   setExpiresAt: (id: string, expiresAt: Date) => Promise<boolean>
+  /** It lasts again. */
+  clearExpiresAt: (id: string) => Promise<void>
   setSize: (id: string, size: string) => Promise<void>
   /** Expired or ending machines, by id, after `afterId`. */
   listDue: (now: Date, limit: number, afterId?: string) => Promise<CloudMachine[]>
@@ -126,6 +128,9 @@ export function mongoCloudMachineStore(): CloudMachineStore {
         ])
       ).matchedCount > 0,
     setExpiresAt: (id, expiresAt) => setWhileKept(id, { expiresAt }),
+    clearExpiresAt: async (id) => {
+      await cloudMachines().updateOne({ _id: id }, { $unset: { expiresAt: '' } })
+    },
     setSize: async (id, size) => {
       await cloudMachines().updateOne({ _id: id }, { $set: { size } })
     },

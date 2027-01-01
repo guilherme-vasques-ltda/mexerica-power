@@ -11,7 +11,6 @@ import { ObjectId } from 'mongodb'
 import { credentialSourceOf } from '@/lib/agent/db/credential-source'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { restoreArchivedConversation, setConversationArchived } from '@/lib/agent/db/archive'
-import { localRuntimeId } from '@/lib/agent/devices/local-runtime/address'
 import { agentTriggers } from '@/lib/agent/trigger-db'
 import { assertConversationRuntimeAvailable } from '@/lib/claude-code-preview/runtime-portability-store'
 import { closeDb, connectDb, db } from '@/lib/db'
@@ -28,7 +27,6 @@ import {
   storageSpaces,
   storageUsage,
 } from '../bot-storage/store'
-import { cloudDeviceId } from '../cloud-work/device'
 import { moveBot } from '../projects/conversation'
 import { projectIdOf } from '../projects/github-scope'
 import { nestInProject } from '../projects/nesting'
@@ -495,54 +493,6 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('deleting an archived Bot', () =>
     } finally {
       await orders.deleteMany({ teamId: TEAM })
     }
-  })
-
-  test('the cloud computer of each of its conversations ends, and is asked again until it does', async () => {
-    const ended: string[] = []
-    let down = true
-    const deps = {
-      context: context(),
-      endCloudWork: async ({ workId, teamId, userId }: Record<string, string>) => {
-        expect({ teamId, userId }).toEqual(owner)
-        if (down) throw new Error('down')
-        ended.push(workId!)
-      },
-    }
-
-    await confirmBotDeletion(owner, bot, NAME, clock)
-    await runBotDeletion(deps, bot)
-    expect(await deletion()).toMatchObject({ state: 'running', waiting: 'retry' })
-    down = false
-    await runBotDeletion(deps, bot)
-    const over = (await deletion())!
-
-    expect(over.state).toBe('done')
-    expect(ended).toEqual(over.sessionIds)
-  })
-
-  test('a cloud computer that a Task left behind still works on stays', async () => {
-    const ended: string[] = []
-    const deviceId = cloudDeviceId({ workId: bot, ...owner })
-
-    await agentConversations().updateOne(
-      { sessionId: names.task },
-      { $set: { runtimeId: localRuntimeId({ userId: OWNER, deviceId, provider: 'pi' }) } },
-    )
-    await confirmBotDeletion(owner, bot, NAME, clock)
-    await runBotDeletion(
-      {
-        context: context(),
-        endCloudWork: async ({ workId }) => {
-          ended.push(workId)
-        },
-      },
-      bot,
-    )
-    const over = (await deletion())!
-
-    expect(over.state).toBe('done')
-    expect(over.sessionIds).not.toContain(names.task)
-    expect(ended).toEqual(over.sessionIds.filter((id) => id !== bot))
   })
 
   test('stopped half way, it goes on without taking or counting anything twice', async () => {

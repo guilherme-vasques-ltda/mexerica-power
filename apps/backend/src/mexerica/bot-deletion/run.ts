@@ -3,8 +3,6 @@
 // another pass. The bytes are counted in the write that removes each file's record, once.
 import { randomUUID } from 'node:crypto'
 
-import { agentConversations } from '@/lib/agent/db/shared'
-import { onDevice } from '@/lib/agent/deliver-waiting-answers'
 import { reclaimArchivedGeneration } from '@/lib/claude-code-preview/runtime-session-home'
 import { logError, logEvent } from '@/lib/observability'
 
@@ -12,9 +10,6 @@ import { deviceProvider } from '../bot-storage/device'
 import { BotStorageError } from '../bot-storage/errors'
 import { storageDeletions, storageFiles, storageSpaces } from '../bot-storage/store'
 import { deleteForever, trashFile } from '../bot-storage/trash'
-import { endCloudWork } from '../cloud-work/computer'
-import { cloudWorkDeps } from '../cloud-work/deps'
-import { cloudDeviceId } from '../cloud-work/device'
 import { documents } from '../drive/storage'
 import { stopBotImages } from '../images/bot-gone'
 import { eraseBotWhatsapp } from '../team-data/whatsapp-data'
@@ -25,7 +20,6 @@ import { eraseRows, eraseTriggers, revokeAccess } from './rows'
 import { botDeletions, ensureBotDeletionIndexes } from './store'
 
 import type { BotStorageContext } from '../bot-storage/files'
-import type { CloudWorkOwner } from '../cloud-work/computer'
 import type { StorageFile, StorageSpace } from '../bot-storage/types'
 import type { BotDeletion, BotDeletionHome, BotDeletionWait } from './store'
 import type { ClientSession, Filter } from 'mongodb'
@@ -42,7 +36,6 @@ export type RunDeps = {
   context: BotStorageContext
   reclaimHome?: (teamId: string, home: BotDeletionHome) => Promise<boolean>
   stopImages?: (botId: string) => Promise<void>
-  endCloudWork?: (owner: CloudWorkOwner) => Promise<void>
 }
 
 // An older computer app only clears the folder of a conversation it can still look up; it is asked
@@ -53,8 +46,6 @@ const reclaim = async (teamId: string, home: BotDeletionHome) =>
     { epoch: home.epoch, runtimeId: home.runtimeId, provider: home.provider },
     home.sessionId,
   )) === true
-
-const endCloud = (owner: CloudWorkOwner) => endCloudWork(owner, cloudWorkDeps())
 
 const clock = (deps: RunDeps) => (deps.context.now ?? (() => new Date()))()
 
@@ -170,27 +161,10 @@ async function eraseWhatsapp({ _id }: BotDeletion): Promise<BotDeletionWait | un
   return (await eraseBotWhatsapp(_id)) ? 'retry' : undefined
 }
 
-/**
- * Its cloud computers and their disks go too: with the conversations gone nobody would use them. One
- * that a Task of the Bot still works on stays with the Task, whose files are there.
- */
-async function endCloudComputers(deps: RunDeps, { sessionIds, teamId, userId }: BotDeletion) {
-  for (const workId of sessionIds) {
-    const owner = { workId, teamId, userId }
-    const user = await agentConversations().findOne(
-      { ...onDevice(userId, cloudDeviceId(owner)), sessionId: { $nin: sessionIds } },
-      { projection: { _id: 1 } },
-    )
-
-    if (!user) await (deps.endCloudWork ?? endCloud)(owner)
-  }
-}
-
 async function eraseAll(deps: RunDeps, deletion: BotDeletion, held: () => Promise<boolean>) {
   await revokeAccess(deletion)
   await (deps.stopImages ?? stopBotImages)(deletion._id)
   await eraseTriggers(deletion)
-  await endCloudComputers(deps, deletion)
   const files = await eraseFiles(deps, deletion, held)
   const whatsapp = await eraseWhatsapp(deletion)
 
