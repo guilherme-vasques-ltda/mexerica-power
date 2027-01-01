@@ -104,6 +104,33 @@ export function within<T>(work: Promise<T>, ms = 30_000): Promise<T> {
   })
 }
 
+export const LOAD_TIMEOUT_MS = 20_000
+
+type LoadingTab = { sessionId: string; loading: boolean; stopped: Set<() => void> }
+
+/** Resolves once the page stops loading, or after the timeout either way. */
+export const loaded = (tab: LoadingTab) =>
+  tab.loading
+    ? new Promise<void>((resolve) => {
+        tab.stopped.add(resolve)
+        setTimeout(resolve, LOAD_TIMEOUT_MS)
+      })
+    : Promise.resolve()
+export async function loadPage(cdp: Cdp, tab: LoadingTab, url: string, managed: boolean) {
+  tab.loading = true
+  const { errorText, isDownload } = await cdp.send<{ errorText?: string; isDownload?: boolean }>(
+    'Page.navigate',
+    { url },
+    tab.sessionId,
+  )
+
+  // Chromium can keep the previous page when a request fails or becomes a download.
+  if (managed && (errorText || isDownload)) throw new Error('Navigation failed.')
+  if (errorText) tab.loading = false
+  await loaded(tab)
+  if (managed && tab.loading) throw new Error('Navigation failed.')
+}
+
 /** The first Chromium on PATH (or Chrome on a Mac), which `nuphos agent` drives headless. */
 export function findBrowser(env = process.env): string | undefined {
   const dirs = (env.PATH ?? '').split(delimiter).filter(Boolean)
