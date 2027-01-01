@@ -958,7 +958,7 @@ export function runShim({
         queued.delete(promptSession)
         // Signal idle before answering the prompt so OpenAB settles out of active
         // atomically when the prompt request resolves.
-        if (!prompting(promptSession) && !subagents.waiting(promptSession))
+        if (!prompting(promptSession) && !subagents.busy(promptSession))
           write(sessionState(promptSession, 'idle'))
       }
       const reply =
@@ -1043,6 +1043,8 @@ export function runShim({
         `tool_call ${String(toolCallId)} kind=${String(tool.kind)} ${status} after ${String(Date.now() - tool.started)}ms`,
       )
     }
+    if (provider === 'opencode' && kind && !opening.has(sessionId))
+      subagents.sent(message.params, TURN_OPENERS.has(kind))
     if (spec.autonomousTurns) {
       if (kind === 'turn_completed' && autonomous.delete(sessionId)) {
         write(message)
