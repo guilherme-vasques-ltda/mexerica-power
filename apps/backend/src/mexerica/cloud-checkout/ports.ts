@@ -61,7 +61,11 @@ export type PlanChangePreview = {
   direction: 'up' | 'down' | 'same'
 }
 
-export type ProviderActionResult = { status: 'applied' | 'pending'; effectiveAt?: Date }
+export type ProviderActionResult = {
+  status: 'applied' | 'pending'
+  effectiveAt?: Date
+  amountMinor?: number
+}
 
 export type SalePorts = {
   environment: SaleEvent['environment']
@@ -95,6 +99,7 @@ export type SalePorts = {
     orderId: string,
     quote: StockQuote,
     effectiveAt: Date,
+    amountMinor: number,
     idempotencyKey: string,
   ) => Promise<ProviderActionResult>
   cancel?: (

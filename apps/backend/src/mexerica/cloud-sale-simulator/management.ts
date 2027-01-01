@@ -103,7 +103,13 @@ export function createSimulatorManagement(settings: SimulatorSettings, now: () =
     }
   }
 
-  async function changePlan(orderId: string, quote: StockQuote, effectiveAt: Date, key: string) {
+  async function changePlan(
+    orderId: string,
+    quote: StockQuote,
+    effectiveAt: Date,
+    amountMinor: number,
+    key: string,
+  ) {
     const previous = await prior(orderId, key)
 
     if (previous) return previous
@@ -122,7 +128,7 @@ export function createSimulatorManagement(settings: SimulatorSettings, now: () =
               }
             : {}),
         }
-    const result = actionResult('applied', effectiveAt)
+    const result = { ...actionResult('applied', effectiveAt), amountMinor }
 
     if (later) return saveAction(orderId, key, 'change_plan', result, fields)
     const changed = await cloudCheckouts().updateOne(
@@ -133,12 +139,14 @@ export function createSimulatorManagement(settings: SimulatorSettings, now: () =
       },
       {
         $set: fields,
+        $unset: { 'simulated.scheduledQuote': '' },
         $push: { 'simulated.managementActions': { key, kind: 'change_plan', result } },
       },
       { arrayFilters: [{ 'invoice.cycle.invoiceId': invoice.cycle.invoiceId }] },
     )
 
     if (changed.modifiedCount) return result
+
     return (
       (await prior(orderId, key)) ?? Promise.reject(new Error('Simulated subscription changed'))
     )
@@ -161,8 +169,9 @@ export function createSimulatorManagement(settings: SimulatorSettings, now: () =
       when === 'now'
         ? { [`${path}.subscriptionActive`]: false }
         : { [`${path}.cancelAt`]: effectiveAt },
-      when === 'now' ? {} : {},
+      {},
       invoice.cycle.invoiceId,
+      { arrayFilters: [{ 'invoice.cycle.invoiceId': invoice.cycle.invoiceId }] },
     )
   }
 

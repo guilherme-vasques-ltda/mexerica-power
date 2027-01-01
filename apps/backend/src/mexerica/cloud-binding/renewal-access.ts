@@ -97,7 +97,13 @@ export async function applyRenewalAccess(
       ...binding,
       $or: [{ access: { $exists: false } }, { 'access.revision': { $lt: revision } }],
     },
-    { $set: { access: { revision, ...(suspend ? { suspendedAt: now } : {}) } } },
+    {
+      $set: {
+        'access.revision': revision,
+        ...(suspend ? { 'access.suspendedAt': now } : {}),
+      },
+      ...(!suspend ? { $unset: { 'access.suspendedAt': '' } } : {}),
+    },
   )
 
   if (

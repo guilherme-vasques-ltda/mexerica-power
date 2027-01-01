@@ -1,0 +1,272 @@
+import { withTransaction } from '@/lib/db'
+
+import {
+  appendCloudHistory,
+  ensureCloudHistoryIndexes,
+  paymentQuoteOf,
+} from '../cloud-history/store'
+import {
+  cloudBillingActions,
+  cloudCheckouts,
+  ensureBillingActionIndexes,
+} from '../cloud-checkout/store'
+import { stockOrders } from '../cloud-stock/store'
+
+import type {
+  BillingActionCommand,
+  CloudBillingAction,
+  CheckoutRecord,
+} from '../cloud-checkout/store'
+import type { ProviderActionResult, SalePorts } from '../cloud-checkout/ports'
+
+function actionQuote(command: BillingActionCommand) {
+  return command.action === 'change_plan' ? command.quote : undefined
+}
+
+async function providerAction(action: CloudBillingAction, ports: SalePorts) {
+  const command = action.command
+
+  if (command.action === 'change_plan')
+    return ports.changePlan?.(
+      action.purchaseId,
+      command.quote,
+      command.effectiveAt,
+      command.amountMinor,
+      action.idempotencyKey,
+    )
+  if (command.action === 'cancel')
+    return ports.cancel?.(action.purchaseId, command.when, action.idempotencyKey)
+  if (command.action === 'undo_cancel')
+    return ports.undoCancel?.(action.purchaseId, action.idempotencyKey)
+  if (command.action === 'suspend') return ports.suspend?.(action.purchaseId, action.idempotencyKey)
+
+  return ports.resume?.(action.purchaseId, action.idempotencyKey)
+}
+
+function historyKind(command: BillingActionCommand) {
+  if (command.action === 'change_plan') return 'plan_changed' as const
+  if (command.action === 'cancel') return 'cancelled' as const
+  if (command.action === 'undo_cancel') return 'cancel_undone' as const
+  if (command.action === 'suspend') return 'suspended' as const
+
+  return 'resumed' as const
+}
+
+function retainedRenewal(sale: CheckoutRecord, now: Date, keepMs: number) {
+  const previous = sale.renewal
+
+  if (!previous) throw new Error('Subscription renewal state is missing')
+  const revision = previous.revision + 1
+  const pending = previous.pending.filter(({ kind }) => kind !== 'retain')
+
+  for (const allocation of previous.allocations) {
+    pending.push({
+      id: `${allocation._id}:${String(revision)}:retain`,
+      kind: 'retain',
+      revision,
+      orderId: allocation._id,
+    })
+  }
+
+  return {
+    ...previous,
+    status: 'retained' as const,
+    keepUntil: new Date(now.getTime() + keepMs),
+    revision,
+    checkedAt: now,
+    pending,
+  }
+}
+
+async function finishBillingAction(
+  action: CloudBillingAction,
+  providerResult: ProviderActionResult,
+  now: Date,
+  keepMs: number,
+) {
+  await ensureCloudHistoryIndexes()
+  await withTransaction(async (session) => {
+    const current = await cloudBillingActions().findOne(
+      { _id: action._id, status: 'pending' },
+      { session },
+    )
+
+    if (!current) return
+    const sale = await cloudCheckouts().findOne(
+      { _id: action.purchaseId, teamId: action.teamId, billingActionId: action._id },
+      { session },
+    )
+
+    if (!sale) return
+    const command = action.command
+    const quote = actionQuote(command)
+    let renewal = sale.renewal
+    const set: Record<string, unknown> = {}
+    const unset: Record<string, ''> = { billingActionId: '' }
+
+    if (command.action === 'change_plan' && quote) {
+      if (command.direction === 'down') set.scheduledChange = { actionId: action._id, quote }
+      else {
+        set.quote = quote
+        if (renewal) {
+          renewal = {
+            ...renewal,
+            allocation: { ...renewal.allocation, quote },
+            allocations: renewal.allocations.map((allocation) => ({ ...allocation, quote })),
+          }
+          set.renewal = renewal
+        }
+        await stockOrders().updateMany(
+          { $or: [{ purchaseId: sale._id }, { _id: sale._id }] },
+          { $set: { quote } },
+          { session },
+        )
+        unset.scheduledChange = ''
+      }
+    } else if (command.action === 'cancel' && command.when === 'period_end') {
+      if (!renewal) throw new Error('Subscription renewal state is missing')
+      renewal = { ...renewal, status: 'ending', revision: renewal.revision + 1, checkedAt: now }
+      set.renewal = renewal
+      set.operatorCancellation = {
+        actionId: action._id,
+        priorStatus: sale.renewal!.status,
+        when: 'period_end',
+      }
+    } else if (command.action === 'cancel' && command.when === 'now') {
+      if (!renewal || !Number.isSafeInteger(keepMs) || keepMs <= 0)
+        throw new Error('Subscription retention settings are unavailable')
+      renewal = retainedRenewal(sale, now, keepMs)
+      set.renewal = renewal
+      set.operatorCancellation = {
+        actionId: action._id,
+        priorStatus: sale.renewal!.status,
+        when: 'now',
+      }
+      await stockOrders().updateMany(
+        { $or: [{ purchaseId: sale._id }, { _id: sale._id }], status: 'linked' },
+        { $set: { 'access.suspendedAt': now } },
+        { session },
+      )
+    } else if (command.action === 'undo_cancel') {
+      if (!renewal || renewal.status !== 'ending') throw new Error('Cancellation state changed')
+      renewal = {
+        ...renewal,
+        status: sale.operatorCancellation?.priorStatus ?? 'active',
+        revision: renewal.revision + 1,
+        checkedAt: now,
+      }
+      set.renewal = renewal
+      unset.operatorCancellation = ''
+    } else if (command.action === 'suspend') {
+      await stockOrders().updateMany(
+        { $or: [{ purchaseId: sale._id }, { _id: sale._id }], status: 'linked' },
+        { $set: { 'access.operatorSuspendedAt': now } },
+        { session },
+      )
+    } else if (command.action === 'resume') {
+      await stockOrders().updateMany(
+        { $or: [{ purchaseId: sale._id }, { _id: sale._id }], status: 'linked' },
+        { $unset: { 'access.operatorSuspendedAt': '' } },
+        { session },
+      )
+    }
+
+    const updated = await cloudCheckouts().updateOne(
+      { _id: sale._id, billingActionId: action._id },
+      { $set: set, $unset: unset },
+      { session },
+    )
+
+    if (!updated.matchedCount) return
+    const nowDone = await cloudBillingActions().updateOne(
+      { _id: action._id, status: 'pending' },
+      { $set: { status: 'done', completedAt: now, providerResult } },
+      { session },
+    )
+
+    if (!nowDone.modifiedCount) throw new Error('Subscription action changed')
+    const historyQuote = quote ?? sale.quote
+
+    await appendCloudHistory(
+      {
+        purchase: sale._id,
+        team: sale.teamId,
+        kind: historyKind(command),
+        time: now,
+        actor: 'operator',
+        actorId: action.operatorId,
+        idempotencyKey: `billing-action:${action.idempotencyKey}`,
+        reason: action.reason,
+        actionQuote: {
+          version: historyQuote.version,
+          currency: historyQuote.currency,
+          amountMinor: historyQuote.amountMinor,
+          ...(historyQuote.audience ? { audience: historyQuote.audience } : {}),
+          ...(historyQuote.people ? { people: historyQuote.people } : {}),
+          interval: historyQuote.interval,
+          units: historyQuote.units ?? 1,
+        },
+        ...(command.action === 'cancel' && command.when === 'now' && renewal?.keepUntil
+          ? { keepUntil: renewal.keepUntil }
+          : {}),
+        paymentQuote: paymentQuoteOf(historyQuote),
+      },
+      session,
+    )
+  })
+}
+
+export async function processBillingAction(
+  id: string,
+  ports: SalePorts,
+  now: Date,
+  keepMs: number,
+): Promise<'pending' | 'done'> {
+  const action = await cloudBillingActions().findOne({ _id: id })
+
+  if (!action || action.status === 'done') return 'done'
+  let result: ProviderActionResult | undefined
+
+  try {
+    result = await providerAction(action, ports)
+  } catch {
+    result = undefined
+  }
+  if (!result || result.status === 'pending') {
+    await cloudBillingActions().updateOne(
+      { _id: action._id, status: 'pending' },
+      { $set: { providerResult: { status: 'pending' } } },
+    )
+
+    return 'pending'
+  }
+  try {
+    await finishBillingAction(action, result, now, keepMs)
+  } catch {
+    return 'pending'
+  }
+
+  return (await cloudBillingActions().findOne({ _id: action._id }))?.status === 'done'
+    ? 'done'
+    : 'pending'
+}
+
+export async function advancePendingBillingActions(
+  ports: SalePorts,
+  now: Date,
+  keepMs: number,
+  limit = 100,
+) {
+  await ensureBillingActionIndexes()
+  const pending = await cloudBillingActions()
+    .find({ status: 'pending' }, { projection: { _id: 1 } })
+    .sort({ createdAt: 1 })
+    .limit(limit)
+    .toArray()
+  let completed = 0
+
+  for (const { _id } of pending)
+    if ((await processBillingAction(_id, ports, now, keepMs)) === 'done') completed += 1
+
+  return { checked: pending.length, completed }
+}

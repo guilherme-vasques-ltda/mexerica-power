@@ -11,5 +11,7 @@ export const CLOUD_HISTORY_TEAM_DATA: TeamDataEntry[] = [
     exported: false,
     why: 'Private server-side billing history; it names no person',
     eraseTeam: (teamId) => cloudHistory().deleteMany({ team: sameTeam(teamId) }),
+    eraseAccount: (userId) =>
+      cloudHistory().updateMany({ actorId: sameTeam(userId) }, { $unset: { actorId: '' } }),
   },
 ]

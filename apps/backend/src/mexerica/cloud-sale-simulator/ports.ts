@@ -4,7 +4,7 @@ import { config } from '@/config'
 
 import { resolveCloudOffer } from '../cloud-commerce/offer'
 import { validateCloudRetentionReminders } from '../cloud-commerce/retention'
-import { cloudCheckouts } from '../cloud-checkout/store'
+import { cloudCheckouts, ensureBillingActionIndexes } from '../cloud-checkout/store'
 import { ensureCloudHistoryIndexes } from '../cloud-history/store'
 import { simulatorPayments } from './payments'
 
@@ -208,6 +208,7 @@ export function createCloudSaleSimulator(settings: SimulatorSettings): CloudSale
     remindBeforeMs,
     ensureIndexes: async () => {
       await Promise.all([
+        ensureBillingActionIndexes(),
         cloudCheckouts().createIndex(
           { 'simulated.session.checkoutId': 1 },
           { unique: true, sparse: true },

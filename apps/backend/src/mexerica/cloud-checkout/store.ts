@@ -13,6 +13,36 @@ export const CLOUD_CHECKOUTS = 'mexerica_cloud_checkouts'
 export const CLOUD_SALE_EVENTS = 'mexerica_cloud_sale_events'
 export const CLOUD_REFUND_REQUESTS = 'mexerica_cloud_refund_requests'
 export const CLOUD_OPERATOR_NOTICES = 'mexerica_cloud_operator_notices'
+export const CLOUD_BILLING_ACTIONS = 'mexerica_cloud_billing_actions'
+
+export type BillingActionName = 'change_plan' | 'cancel' | 'undo_cancel' | 'suspend' | 'resume'
+
+export type BillingActionCommand =
+  | {
+      action: 'change_plan'
+      quote: StockQuote
+      effectiveAt: Date
+      amountMinor: number
+      direction: 'up' | 'down' | 'same'
+    }
+  | { action: 'cancel'; when: 'period_end' | 'now' }
+  | { action: 'undo_cancel' | 'suspend' | 'resume' }
+
+export type CloudBillingAction = {
+  _id: string
+  purchaseId: string
+  teamId: string
+  operatorId: string
+  attemptKey: string
+  idempotencyKey: string
+  fingerprint: string
+  reason: string
+  command: BillingActionCommand
+  status: 'pending' | 'done'
+  createdAt: Date
+  completedAt?: Date
+  providerResult?: { status: 'applied' | 'pending'; effectiveAt?: Date; amountMinor?: number }
+}
 
 export type BillingCycle = {
   subscriptionId: string
@@ -53,7 +83,7 @@ export type SimulatedCheckout = {
   managementActions?: {
     key: string
     kind: 'change_plan' | 'cancel' | 'undo_cancel' | 'suspend' | 'resume'
-    result: { status: 'applied' | 'pending'; effectiveAt?: Date }
+    result: { status: 'applied' | 'pending'; effectiveAt?: Date; amountMinor?: number }
   }[]
 }
 
@@ -109,6 +139,16 @@ export type CheckoutRecord = {
   returnTo?: 'web' | 'desktop'
   returnUrl?: string
   resumeAttempt?: CloudResumeAttempt
+  /** One provider command at a time; the command itself lives in the idempotent action log. */
+  billingActionId?: string
+  /** A scheduled downgrade is not the purchase quote until the provider renews it. */
+  scheduledChange?: { actionId: string; quote: StockQuote }
+  /** Preserves payment suspension while an operator's period-end cancellation is scheduled. */
+  operatorCancellation?: {
+    actionId: string
+    priorStatus: RenewalRecord['status']
+    when: 'period_end' | 'now'
+  }
   retentionEmails?: Record<string, CloudRetentionEmailAttempt>
   /** Exists only while MEXERICA_CLOUD_SALE=simulated. */
   simulated?: SimulatedCheckout
@@ -196,6 +236,7 @@ export type SaleEventRecord = {
 export const cloudCheckouts = () => db().collection<CheckoutRecord>(CLOUD_CHECKOUTS)
 export const cloudSaleEvents = () => db().collection<SaleEventRecord>(CLOUD_SALE_EVENTS)
 export const cloudRefundRequests = () => db().collection<CloudRefundRequest>(CLOUD_REFUND_REQUESTS)
+export const cloudBillingActions = () => db().collection<CloudBillingAction>(CLOUD_BILLING_ACTIONS)
 export const cloudOperatorNotices = () =>
   db().collection<CloudOperatorNotice>(CLOUD_OPERATOR_NOTICES)
 export const cloudStockNoticeState = () =>
@@ -213,4 +254,17 @@ export function ensureCheckoutIndexes(): Promise<unknown> {
   })
 
   return indexes
+}
+
+let billingActionIndexes: Promise<unknown> | undefined
+
+export function ensureBillingActionIndexes(): Promise<unknown> {
+  billingActionIndexes ??= cloudBillingActions()
+    .createIndex({ status: 1, createdAt: 1 })
+    .catch((error: unknown) => {
+      billingActionIndexes = undefined
+      throw error
+    })
+
+  return billingActionIndexes
 }
