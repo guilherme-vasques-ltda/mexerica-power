@@ -76,7 +76,7 @@ When direct Google Gemini or Grok requests are available, usage is recorded sepa
 
 **Using an API key with Claude Code or Codex (Desktop):** when the agent saves a key through its sign-in, the confirmation says **API key saved**. The connection is checked on your first request. If that request is refused, check the key or its access in the original provider. A separate **Test key** in **Connect your AI** still reports the result of the test.
 
-**Codex and the project's own settings:** Codex in Mexerica does not use servers, hooks or rules defined inside the project (its `.codex` folder). It still reads the project's `AGENTS.md`, and your permission choice works the same. To use a server in Mexerica, connect it in Mexerica or in your own Codex settings. A folder you already marked as trusted in Codex itself keeps its settings.
+**Codex and the project's own settings:** Codex in Mexerica does not use servers, hooks or rules defined inside the project (its `.codex` folder). It still reads the project's `AGENTS.md`, and your permission choice works the same. To use a server in Mexerica, connect it in Mexerica or in your own Codex settings. A folder you already marked as trusted in Codex itself keeps its settings. When a conversation with an active `/goal` is reopened, Codex resumes it reading only, until your next message.
 
 ### When a model changes or is retired
 

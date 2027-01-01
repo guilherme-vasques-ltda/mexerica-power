@@ -14,6 +14,7 @@ import {
 } from '../patch-session.mjs'
 
 import { patchCodexUserInput } from './ask-user-input.mjs'
+import { patchCodexCommandPermissions } from './command-permissions.mjs'
 import { patchCodexFileNotice } from './file-notice.mjs'
 import { patchCodexPlanFirst } from './plan-first.mjs'
 import { patchCodexTurnUsage } from './turn-usage.mjs'
@@ -200,7 +201,11 @@ export function patchAdapter(source, helper, runtime) {
   )
   // request_user_input asks through Nuphos; see native-question.mjs.
   const asking = patchCodexFileNotice(
-    patchCodexTurnUsage(patchCodexUltrafast(patchCodexUserInput(patchCodexPlanFirst(instructed)))),
+    patchCodexTurnUsage(
+      patchCodexUltrafast(
+        patchCodexUserInput(patchCodexPlanFirst(patchCodexCommandPermissions(instructed))),
+      ),
+    ),
   )
   const planFirst = readFileSync(new URL('./plan-first.mjs', import.meta.url), 'utf8')
     .split('export function patchCodexPlanFirst')[0]
