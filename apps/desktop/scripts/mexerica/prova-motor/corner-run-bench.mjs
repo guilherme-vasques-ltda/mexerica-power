@@ -202,25 +202,24 @@ try {
   await signIn(app.page, stack)
   stage = 'app-device'
   await appDevice(stack)
-  stage = 'agent-fixture'
-  const agentTitle = 'Agente de bancada'
-  const created = await fetch(`${stack.apiUrl}/agent/bots`, {
+  stage = 'channel-fixture'
+  const channelTitle = 'Canal de bancada'
+  const created = await fetch(`${stack.apiUrl}/agent/channels`, {
     method: 'POST',
     headers: {
       'content-type': 'application/json',
       authorization: `Bearer ${stack.token}`,
     },
-    body: JSON.stringify({ teamId: stack.teamId, title: agentTitle, avatar: '07-ada' }),
+    body: JSON.stringify({ teamId: stack.teamId, title: channelTitle, group: true }),
   })
   if (created.status !== 201) {
-    const failure = new Error('Fixture account could not create an Agent')
-    failure.code = `AGENT_HTTP_${created.status}`
+    const failure = new Error('Fixture account could not create a channel')
+    failure.code = `CHANNEL_HTTP_${created.status}`
     throw failure
   }
   await app.page.reload()
-  stage = 'agent-row'
-  await app.page.locator('aside [data-sidebar-row]').filter({ hasText: agentTitle }).first().click()
-  await app.page.locator('[contenteditable=true]:visible').first().waitFor()
+  stage = 'channel-row'
+  await app.page.locator('aside [data-sidebar-row]').filter({ hasText: channelTitle }).first().click()
   stage = 'bar'
   const panel = await openBar(app)
   stage = 'requests'
