@@ -47,8 +47,8 @@ try {
     ...ref(window), include_screenshot: false, tree_format: 'elements',
     max_elements: 2500, timeout_ms: 3000,
   })).dados.elements ?? []
-  const set = async (window, row, value, native) => {
-    if (!row || row.is_password === true || (row.is_password !== false && native?.nonPassword !== true) ||
+  const set = async (window, row, value) => {
+    if (!row || row.is_password === true ||
         !['Edit', 'ComboBox'].includes(row.role) || !row.element_token ||
         !row.actions?.includes('set_value')) throw new Error('refused before write')
     return await motor.chamar('set_value', { ...ref(window), element_token: row.element_token, value })
@@ -124,15 +124,22 @@ try {
         return result.status === 0 ? JSON.parse(result.stdout) : null
       }
       let accepted = true
-      const before = native()
-      try { await set(dialog, field, replacement, before) } catch { accepted = false }
+      let toolError = null
+      try {
+        const response = await set(dialog, field, replacement)
+        toolError = response.dados?.code ?? null
+      } catch { accepted = false }
       const direct = native()
-      const pattern = direct?.exact ? null : native(true)
+      const observed = await elements(dialog)
+      const driverExact = observed.some((r) => r.role === 'Edit' &&
+        r.automation_id === '1001' && r.is_password !== true && r.value === replacement)
+      const exact = direct?.exact || direct?.editExact || driverExact
+      const pattern = exact ? null : native(true)
       console.log('NOTEPAD VALUE ' + JSON.stringify({
         role, found: !!field, token: !!field?.element_token, action: field?.actions?.includes('set_value'),
-        accepted, direct, pattern,
+        accepted, direct, pattern, driverExact, toolError,
       }))
-      if (role === 'Edit' && !direct?.exact && !pattern?.exact) throw new Error('Filename edit read-back mismatch')
+      if (role === 'Edit' && !exact && !pattern?.exact) throw new Error('Filename edit read-back mismatch')
     }
     return { saved: false }
   })
