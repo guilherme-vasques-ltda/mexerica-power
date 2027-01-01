@@ -170,7 +170,7 @@ for (const [kind, verb] of Object.entries(VERBS))
           (mac) => {
             const text = mac.windows.Safari!.controls[at * 3 + 1]!
 
-            text.label = change(text.label)
+            text.label = change(text.label ?? '')
           },
         )
 
