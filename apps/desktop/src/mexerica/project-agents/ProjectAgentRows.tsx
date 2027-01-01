@@ -56,11 +56,14 @@ export function ProjectAgentRows({
                 </span>
               </button>
               {agent.added && (
-                <IconButton
-                  label={t('Remove {name} from the project', { name: agent.name })}
-                  icon={<X aria-hidden />}
-                  onClick={() => run(changes.remove(agent.sessionId))}
-                />
+                // In a span: a row's own buttons take its whole width.
+                <span className="shrink-0">
+                  <IconButton
+                    label={t('Remove {name} from the project', { name: agent.name })}
+                    icon={<X aria-hidden />}
+                    onClick={() => run(changes.remove(agent.sessionId))}
+                  />
+                </span>
               )}
             </li>
           ))}
