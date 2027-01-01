@@ -22,7 +22,7 @@ export const windows = process.platform === 'win32'
 export const realHome = process.platform === 'darwin'
 
 /** The command lines of every process on this computer. */
-const processes = () =>
+export const processes = () =>
   windows
     ? execFileSync(
         'powershell',
@@ -211,14 +211,24 @@ export const result = (request: Json) =>
 /** What an app ended by force leaves behind can hold its debugging port, so each one has its own. */
 let port = 19321
 
-export const launch = (executable: string, email: string, root: string) =>
-  openApp(executable, process.env.MEXERICA_API_URL!, artifacts, {
+export async function launch(executable: string, email: string, root: string) {
+  const app = await openApp(executable, process.env.MEXERICA_API_URL!, artifacts, {
     name: 'pi',
     email,
     root,
     port: port++,
     realHome,
   })
+  // On a small screen a notice covers the composer until it is dismissed.
+  const notice = app.page
+    .getByRole('region', { name: 'Notifications' })
+    .getByLabel('Dismiss', { exact: true })
+    .first()
+
+  await app.page.addLocatorHandler(notice, () => notice.click())
+
+  return app
+}
 
 export async function quit(app: Open, executable: string) {
   const closed = await close(app)
