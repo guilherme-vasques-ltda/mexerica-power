@@ -2,7 +2,7 @@ import type { OverlayTarget } from '../../../../../../packages/skyberga/src/v1.2
 import type { AxSnapshot } from './ax-resolver.ts'
 import type { WindowAddress } from './safety-gate.ts'
 
-type Metadata = Pick<AxSnapshot, 'displayId' | 'scale' | 'windowFrame' | 'appName'>
+type Metadata = Pick<AxSnapshot, 'displayId' | 'scale' | 'windowFrame' | 'appName' | 'bundleId'>
 
 /** A whole window as the target of a request that names no control in it. */
 export function windowSelector(

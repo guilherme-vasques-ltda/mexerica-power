@@ -45,7 +45,7 @@ export function LeftOutSteps({
             <ul className="space-y-2">
               {run.steps.map((step) => (
                 <Step
-                  key={`${step.kind ?? ''} ${step.target ?? ''} ${step.otherChannel ?? ''} ${String(step.unanswered)}`}
+                  key={`${step.kind ?? ''} ${step.target ?? ''} ${step.otherChannel ?? ''} ${step.ownWork ?? ''} ${String(step.unanswered)}`}
                   step={step}
                   botId={botId}
                   disabled={disabled}
@@ -65,16 +65,17 @@ export function LeftOutSteps({
   )
 }
 
-function stepLabel(kind: LeftOutStep['kind'], otherChannel: LeftOutStep['otherChannel']) {
+function stepLabel({ kind, otherChannel, ownWork }: LeftOutStep) {
   if (kind) return kindLabel(kind)
   if (otherChannel === 'post') return t('Post in another channel')
   if (otherChannel === 'use') return t('Read or react in another channel')
+  if (ownWork) return ownWork === 'command' ? t('Run a command') : t('Edit a file')
 
   return t('An action that always needs you')
 }
 
 function Step({
-  step: { kind, target, unanswered, allowed, otherChannel },
+  step,
   disabled,
   botId,
   onAllow,
@@ -85,12 +86,14 @@ function Step({
   onAllow: (action: AutomationAction) => void
 }) {
   const what = useId()
+  const { kind, target, unanswered, allowed } = step
+  const fullAccess = Boolean(step.otherChannel ?? step.ownWork)
 
   return (
     <li className="flex items-start gap-2">
       <div id={what} className="min-w-0 flex-1 space-y-1">
-        <p className="text-xs text-secondary">{stepLabel(kind, otherChannel)}</p>
-        {otherChannel && (
+        <p className="text-xs text-secondary">{stepLabel(step)}</p>
+        {fullAccess && (
           <p className="text-xs leading-5 text-main">
             {t(
               'Nobody was here to approve it. To let it happen on its own, turn on “Full Access” for this Bot.',
@@ -107,7 +110,7 @@ function Step({
         )}
         {unanswered && <p className="text-xs text-secondary">{t('Nobody answered in time.')}</p>}
       </div>
-      {otherChannel && botId && (
+      {fullAccess && botId && (
         <Button
           type="button"
           variant="secondary"
