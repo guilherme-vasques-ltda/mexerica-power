@@ -85,6 +85,7 @@ COPY claude-agent-acp/package.json claude-agent-acp/package-lock.json \
      claude-agent-acp/turn-completion.mjs claude-agent-acp/default-effort.mjs \
      claude-agent-acp/project-instructions.mjs claude-agent-acp/ask-user-question.mjs \
      claude-agent-acp/mcp-delivery.mjs claude-agent-acp/real-path.mjs \
+     claude-agent-acp/plan-first.mjs \
      /opt/nuphos-claude-agent-acp/
 # The lockfile carries no libc field, so npm installs the musl build of the
 # SDK's native CLI beside the glibc one this Debian image runs.
@@ -115,7 +116,7 @@ ENV OPENAB_ADAPTER_VERSION="${OPENAB_ADAPTER_VERSION}+mexerica-whatsapp-turn.1+m
 COPY mexerica/voice-turn-profile.mjs /opt/nuphos-claude-agent-acp/
 RUN node /opt/nuphos-claude-agent-acp/voice-turn-profile.mjs \
       /opt/nuphos-claude-agent-acp/node_modules/@agentclientprotocol/claude-agent-acp/dist/acp-agent.js
-ENV OPENAB_ADAPTER_VERSION="${OPENAB_ADAPTER_VERSION}+mexerica-voice-turn.1"
+ENV OPENAB_ADAPTER_VERSION="${OPENAB_ADAPTER_VERSION}+mexerica-voice-turn.1+mexerica-plan-first.1"
 
 # Mexerica: the runtime a bot woken by WhatsApp runs in, with only its WhatsApp MCP
 # server (mexerica/whatsapp-profile.mjs). The claude-code stage above stays as it is.
@@ -131,7 +132,7 @@ COPY codex-acp/package.json codex-acp/package-lock.json \
      codex-acp/patch-adapter.mjs codex-acp/session-config.mjs codex-acp/steering.mjs \
      codex-acp/restore-history.mjs codex-acp/process-death.mjs codex-acp/ask-user-input.mjs \
      codex-acp/ultrafast.mjs codex-acp/turn-usage.mjs codex-acp/stderr-tail.mjs \
-     codex-acp/file-notice.mjs \
+     codex-acp/file-notice.mjs codex-acp/plan-first.mjs \
      /opt/nuphos-codex-acp/
 RUN cd /opt/nuphos-codex-acp \
  && npm ci --omit=dev --ignore-scripts --cache /tmp/npm-cache \
@@ -141,6 +142,7 @@ ENV PATH="/opt/nuphos-codex-acp/node_modules/.bin:${PATH}" \
     OPENAB_AGENT_COMMAND="codex-acp" \
     OPENAB_AGENT_AUTH_COMMAND="codex login --device-auth" \
     OPENAB_ADAPTER_VERSION="codex-acp@1.1.4"
+ENV OPENAB_ADAPTER_VERSION="${OPENAB_ADAPTER_VERSION}+mexerica-plan-first.1"
 
 # Grok Build, Antigravity and OpenCode speak ACP themselves, so they take no adapter:
 # the shim adds the Nuphos layer in front of the agent. None is in this image (the
@@ -163,7 +165,7 @@ FROM common AS opencode
 ENV OPENAB_AGENT_COMMAND="node /opt/acp-shim.mjs opencode" \
     OPENAB_AGENT_AUTH_COMMAND="opencode providers login" \
     OPENAB_RUNTIME_AUTH_COMMAND="echo true" \
-    OPENAB_ADAPTER_VERSION="opencode@1.18.35" \
+    OPENAB_ADAPTER_VERSION="opencode@1.18.35+mexerica-plan-first.1" \
     NUPHOS_RUNTIME_PREINSTALL=opencode \
     MEXERICA_AI_RELAY=1
 
