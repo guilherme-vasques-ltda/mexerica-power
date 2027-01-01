@@ -5,6 +5,8 @@ import { ObjectId } from 'mongodb'
 import { config } from '@/config'
 import { sessionsByConversation } from '@/lib/claude-code-preview/agent-chat-registry'
 import { OpenAbRpcError } from '@/lib/claude-code-preview/openab-acp-errors'
+import { CodexTurnFailedError } from '@/lib/claude-code-preview/codex-turn-failure'
+import { markTurnProduced } from '@/lib/claude-code-preview/runtime-refusal'
 import { AppError } from '@/lib/errors'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useAgentRunStore } from '@/lib/test/doubles/agent-run-store'
@@ -1381,6 +1383,36 @@ describe('reading a channel', () => {
     })
     expect((await channel()).agentReadIndex?.['agent-a']).toBe(2)
   })
+
+  test.each([
+    ['a limit that renews', "You've hit your session limit · resets 8am (UTC)"],
+    ['Codex’s own limit', 'You’ve hit your usage limit. Try again at 5:12 PM.'],
+    ['credits that ran out', 'Your workspace is out of credits'],
+  ])(
+    'posts an agent acted on before %s stopped it stay read, and wake it no more',
+    async (what, notice) => {
+      await agentConversations().updateOne(
+        { sessionId: 'channel' },
+        { $set: { agentSessionIds: ['agent-a'], 'agentReadIndex.agent-a': -1 } },
+      )
+      await say('send the email')
+      await wakeTurn(async () => {
+        const error = what.startsWith('Codex')
+          ? new CodexTurnFailedError(notice)
+          : new OpenAbRpcError(
+              `**Internal Error** (code: -32603)\nInternal error: ${notice}`,
+              -32603,
+            )
+
+        markTurnProduced(error)
+        throw error
+      })
+      expect((await channel()).agentReadIndex?.['agent-a']).toBe(0)
+      expect((await channel()).timelineEvents).toContainEqual(
+        expect.objectContaining({ kind: 'agent_reply_failed', agentId: 'agent-a' }),
+      )
+    },
+  )
 
   test('a refused wake turn is queued again when looking for its answer fails', async () => {
     await agentConversations().updateOne(

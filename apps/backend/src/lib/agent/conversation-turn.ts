@@ -4,7 +4,11 @@ import { undeliveredMark } from '@/mexerica/agent-exchanges/undelivered-mark'
 import { decisionAnswerMessage } from '@/mexerica/decision-answer-files/wake'
 import { randomUUID } from 'node:crypto'
 
-import { outOfUsageUntilReset, refusedForNow } from '@/lib/claude-code-preview/runtime-refusal'
+import {
+  outOfUsageUntilReset,
+  refusedForNow,
+  usageCutTurn,
+} from '@/lib/claude-code-preview/runtime-refusal'
 import { AppError } from '@/lib/errors'
 import { getTeamMembership, signNuphosToken } from '@/lib/identity'
 import { logError } from '@/lib/observability'
@@ -495,7 +499,8 @@ export async function runTurn(
   } catch (error) {
     if (error instanceof TurnRequeueDeferredError) throw error
     await settleNewsRuns(data.targetSessionId, taken, { failed: true })
-    await unmarkRead?.()
+    // Posts an agent acted on before its usage ran out stay read: unread, they would wake it again.
+    if (!usageCutTurn(error)) await unmarkRead?.()
     await reportUndelivered(
       data,
       await keepAnswersThatWait(target, taken, error),

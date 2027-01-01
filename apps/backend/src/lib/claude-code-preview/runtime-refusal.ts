@@ -9,6 +9,7 @@ import { hostUpdateHint } from './host-minimum-version'
 import { agentHostAway } from './openab-acp-connect'
 import {
   claudeNotice,
+  isUsageNotice,
   runtimeUsageExhaustedMessage,
   turnFailureCause,
   usageNoticeResets,
@@ -38,15 +39,20 @@ const limitResets = (error: unknown) =>
 export const outOfUsageUntilReset = (error: unknown): boolean =>
   limitResets(error) && !turnProduced(error)
 
-/** The same limit, once the turn had acted: it is recorded, and never runs again by itself. */
-export const limitCutTurn = (error: unknown): boolean => limitResets(error) && turnProduced(error)
-
 /**
  * The provider's own words behind an adapter's refusal: Codex reports them as a failed
  * turn, every other agent as the notice after `Internal error: `.
  */
 const providerNotice = (error: unknown) =>
   error instanceof CodexTurnFailedError ? error.notice : claudeNotice(error)
+
+/** Usage that ran out once the turn had acted, back by itself or not: what started it never runs again. */
+export const usageCutTurn = (error: unknown): boolean =>
+  turnProduced(error) &&
+  (Boolean(runtimeUsageExhaustedMessage(error)) || isUsageNotice(providerNotice(error) ?? ''))
+
+/** The same, for an allowance that resets: the conversation says what was done. */
+export const limitCutTurn = (error: unknown): boolean => limitResets(error) && turnProduced(error)
 
 /**
  * The provider's own 429, in the form each adapter reports it: Claude Code's `API Error: <status>`
