@@ -58,6 +58,7 @@ export async function telas({ core, steps, driver, session, readWorkSteps, trilh
   const ponto = (...x) => console.log(sh('/tmp/lab/ponto', ...x))
   const certo = { ok: 0, errado: 0, nada: 0 }
   await abre('/div'); await wait(6000)
+  await abre('/li'); await wait(3000)
   for (const v of ['/li', '/div', '/tabela', '/antes']) {
     await abre(v)
     const g = await session('act'); const cap = core.runtime.checkCapture(g)
@@ -80,13 +81,12 @@ export async function telas({ core, steps, driver, session, readWorkSteps, trilh
   for (const v of ['/opcoes', '/caixas'])
     for (const d of ['sexta', 'sábado']) for (let k = 0; k < 3; k++) { await abre(v); await faz(v + ' ' + d, [C('AXRadioButton', d)]) }
   await abre('/caixas'); await faz('termos', [C('AXCheckBox', 'Aceito os termos')])
-  await abre('/baixa'); await faz('baixa', [C('AXLink', 'Baixar boleto')]); await wait(2500)
-  ponto('janelas'); ponto(SAFARI, 'folhas'); await crua('aviso'); foto('aviso')
-  sh('/usr/bin/open', '-b', 'com.apple.iCal'); await wait(9000)
-  await faz('agenda', [C('AXButton', 'Adicionar Evento')]); await wait(1500); foto('agenda'); ponto('janelas')
-  const g = await crua('agenda')
-  console.log('AGENDA', JSON.stringify((g?.nodes ?? []).filter((x) => /Button|Text/.test(x.role)).map((x) => [x.role, x.label, x.title, x.description]).slice(0, 40)))
-  const s0 = driver.surface(); console.log('FOCO', JSON.stringify(s0 && driver.focus(s0)))
-  await faz('agenda', [{ action: 'type', role: 'AXTextField', label: 'Novo Evento Rápido', text: 'Dentista amanhã às 15:00' }, K('return')]); await wait(1500)
-  await crua('agenda-depois'); foto('agenda-depois')
+  for (let k = 0; k < 3; k++) {
+    await abre('/baixa')
+    const r = await faz('baixa ' + k, [C('AXLink', 'Baixar boleto')])
+    console.log('AVISO', k, JSON.stringify({ texto: r?.systemPrompt, tela: !!r?.screen }))
+    const d = await faz('depois ' + k, [C('AXLink', 'Baixar boleto')])
+    console.log('AVISO depois', k, JSON.stringify({ texto: d?.systemPrompt, tela: !!d?.screen }), 'direto', JSON.stringify(await driver.systemPrompt()))
+  }
+  foto('aviso'); ponto('janelas')
 }

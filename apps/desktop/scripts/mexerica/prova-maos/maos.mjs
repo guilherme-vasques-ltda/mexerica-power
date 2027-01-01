@@ -115,6 +115,7 @@ async function session(mode) {
   return controller.grant()
 }
 const steps = createStepWork({
+  systemPrompt: driver.systemPrompt,
   work,
   hold,
   sessions: controller,
