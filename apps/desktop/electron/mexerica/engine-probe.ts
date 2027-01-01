@@ -4,7 +4,7 @@
 // shell reaches a program before they chose it.
 
 import { execFile } from 'node:child_process'
-import { statSync } from 'node:fs'
+import { realpathSync, statSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
@@ -43,26 +43,65 @@ const ownerOk = (uid: number) => {
 
 const VERSION_TIMEOUT_MS = 15_000
 
+const HOMEBREW = '/opt/homebrew'
+/** The Mac group of the people who can already act as the system with their own password. */
+const ADMIN = 80
+
+function realPath(file: string): string | undefined {
+  try {
+    return realpathSync(file)
+  } catch {
+    return undefined
+  }
+}
+
+/** Homebrew lets the Mac's administrators write in its own folder; anywhere else the group may not. */
+export function onlyOwnerWrites(
+  real: string,
+  { mode, uid, gid }: { mode: number; uid: number; gid: number },
+  platform: NodeJS.Platform = process.platform,
+): boolean {
+  const homebrew = platform === 'darwin' && gid === ADMIN && `${real}/`.startsWith(`${HOMEBREW}/`)
+
+  return ownerOk(uid) && (mode & (homebrew ? 0o002 : 0o022)) === 0
+}
+
+/** The folders from Homebrew's own down to the one with the program. */
+function homebrewParents(real: string): string[] {
+  const parents: string[] = []
+
+  if (real.startsWith(`${HOMEBREW}/`))
+    for (let dir = path.dirname(real); dir.length >= HOMEBREW.length; dir = path.dirname(dir))
+      parents.push(dir)
+
+  return parents
+}
+
 /** A folder to look in: absolute, and on macOS and Linux one only its owner (you or the system) can write. */
 export function trustedDir(dir: string, platform: NodeJS.Platform = process.platform): boolean {
   if (!dir || !(platform === 'win32' ? path.win32 : path.posix).isAbsolute(dir)) return false
   if (platform === 'win32') return true
-  const stat = statSync(dir, { throwIfNoEntry: false })
+  const real = realPath(dir)
+  const stat = real && statSync(real, { throwIfNoEntry: false })
 
-  return Boolean(stat?.isDirectory() && (stat.mode & 0o022) === 0 && ownerOk(stat.uid))
+  return Boolean(stat && stat.isDirectory() && onlyOwnerWrites(real, stat, platform))
 }
 
-/** A program to run: an absolute file no other user can change, in a folder no other user can write. */
+/** A program to run: an absolute file no other user can change, in a folder no other user can write,
+ * both where it is found and where its link leads. */
 export function trustedFile(file: string, platform: NodeJS.Platform = process.platform): boolean {
   if (!(platform === 'win32' ? path.win32 : path.posix).isAbsolute(file)) return false
   if (platform === 'win32') return true
-  const stat = statSync(file, { throwIfNoEntry: false })
+  const real = realPath(file)
+  const stat = real && statSync(real, { throwIfNoEntry: false })
 
   return Boolean(
-    stat?.isFile() &&
-    (stat.mode & 0o022) === 0 &&
-    ownerOk(stat.uid) &&
-    trustedDir(path.dirname(file), platform),
+    stat &&
+    stat.isFile() &&
+    onlyOwnerWrites(real, stat, platform) &&
+    [path.dirname(file), ...homebrewParents(real), path.dirname(real)].every((dir) =>
+      trustedDir(dir, platform),
+    ),
   )
 }
 

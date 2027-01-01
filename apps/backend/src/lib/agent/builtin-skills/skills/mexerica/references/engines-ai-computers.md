@@ -82,7 +82,7 @@ When direct Google Gemini or Grok requests are available, usage is recorded sepa
 
 **Codex and the project's own settings:** Codex in Mexerica does not use servers, hooks or rules defined inside the project (its `.codex` folder). It still reads the project's `AGENTS.md`, and your permission choice works the same. To use a server in Mexerica, connect it in Mexerica or in your own Codex settings. A folder you already marked as trusted in Codex itself keeps its settings. When a conversation with an active `/goal` is reopened, Codex resumes it reading only, until your next message.
 
-- **Programs in Homebrew's folder (Desktop on a Mac):** Desktop keeps the AI programs on the computer up to date by itself, but not the ones in Homebrew's folder. Under **Keep these programs up to date by themselves**, it names them. The person updates those with Homebrew, or with npm when npm installed them.
+- **Programs in Homebrew's folder (Desktop on a Mac):** Desktop keeps the AI programs on the computer up to date by itself, including the ones in `/opt/homebrew`. It leaves alone the ones in an older Homebrew folder (`/usr/local`) that more people can change, and names them under **Keep these programs up to date by themselves**. The person updates those with Homebrew, or with npm when npm installed them.
 
 ### When a model changes or is retired
 
