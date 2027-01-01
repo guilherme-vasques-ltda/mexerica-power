@@ -184,3 +184,12 @@ Abre por cima da lista, que fica montada: voltar cai na mesma linha e rolagem.
 - **Atividade**: comentários, mudanças, pull requests e resultados numa linha só; o que o Agente escreveu leva a etiqueta **Agente**. Mudanças seguidas da mesma pessoa viram uma.
 - **Comentar** fica sempre embaixo; o rascunho sobrevive a uma falha e a ir e voltar.
 - **Propriedades** ao lado.
+
+## Vários Agentes na conversa do projeto (Desktop)
+
+`mexerica/project-agents/`: só na conversa do Agente do projeto, em projeto "Só eu" e servidor com `projectAgents`.
+
+- **Caixa:** botão **@** ("Citar um Agente") e "Quem responde: …" na linha de baixo, que acompanha o que está escrito.
+- **Resposta citada:** rosto e nome do Agente, como as do Agente do projeto.
+- **Acima da caixa:** uma linha "está respondendo…"; quem espera a pessoa ou não conseguiu responder vira `ComposerNotice` com **Abrir**.
+- **Membros:** os outros Agentes, com **Adicionar Agente** e tirar; antes de escolher, o texto diz que o Agente lê as últimas falas e as envia à IA que usa.

@@ -76,6 +76,8 @@ export async function projectItems(project: ProjectDoc, ownerId: string): Promis
         mexericaProjectId: project._id,
         kind: { $exists: false },
         avatar: { $exists: false },
+        // A cited Agent's side conversation is not the project's work (MEP-2961).
+        projectVisit: { $exists: false },
         $or: [
           { memberSettledAt: { $exists: true } },
           { 'taskCompletion.members.0': { $exists: true } },
