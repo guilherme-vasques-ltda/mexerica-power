@@ -87,18 +87,31 @@ export async function telas({ core, steps, driver, session, readWorkSteps, trilh
     for (let i = 0; i < 16 && baixados() === antes; i++) await wait(500)
     console.log('PASTA', readdirSync(pasta).join(' '))
     console.log('TEMPO', nome, 'terminou', fim, 'tela', r?.screen ? (r.screen.controls?.length ?? 0) + ' ' + JSON.stringify(r.screen).slice(0, 160) : 'nenhuma', '|', visto.join(' ')); ponto(SAFARI, 'cadeia')
-    const d = { perguntas: perguntas.map((h) => h.kind + ':' + h.to), download: r?.download, outro: r?.asksPerson, baixou: baixados() - antes }
+    const d = { perguntas: perguntas.map((h) => h.kind + ':' + h.to + ' | ' + h.message), download: r?.download, outro: r?.asksPerson, baixou: baixados() - antes }
     const ok = quer(d); console.log(ok ? 'ok    ' : 'FALHA ', 'download', nome, JSON.stringify(d)); foto(nome.replaceAll(' ', '-')); await wait(1500); return ok
   }
   await em('127.0.0.1', '/baixa'); await wait(5000)
-  for (let k = 1; k < 6; k++) await uma('nao ' + k, '127.0.0.1', nao, (d) => d.perguntas.length === 1 && d.download?.allowed === false && d.baixou === 0)
-  for (let k = 1; k < 6; k++) await uma('sim ' + k, '127.0.0.' + k, sim, (d) => d.perguntas.length === 1 && d.perguntas[0].endsWith('127.0.0.' + k) && d.download?.allowed === true && d.baixou === 1)
+  for (let k = 1; k < 5; k++) await uma('nao ' + k, '127.0.0.1', nao, (d) => d.perguntas.length === 1 && d.download?.allowed === false && d.baixou === 0)
+  for (let k = 1; k < 5; k++) await uma('sim ' + k, '127.0.0.' + k, sim, (d) => d.perguntas.length === 1 && d.perguntas[0].includes('127.0.0.' + k) && d.download?.allowed === true && d.baixou === 1)
   await uma('de novo no mesmo site', '127.0.0.3', sim, () => true)
+  const longo = 'faturas-e-notas-fiscais-da-empresa.s3.sa-east-1.lab.test'
+  await uma('nome comprido', longo, sim, (d) => d.perguntas.length === 1 && d.perguntas[0].includes(longo) && d.baixou === 1)
+  await uma('antes de proteger', '127.0.0.6', nao, (d) => d.perguntas.length === 1 && d.baixou === 0)
+  for (const [nome, liga, desliga] of [
+    ['app protegido', () => core.values().userApps.push({ bundleId: SAFARI, name: 'Safari' }), () => core.values().userApps.splice(0)],
+  ]) {
+    responder(sim); liga(); console.log('PROTEGIDOS', JSON.stringify(core.values().userApps)); await wait(1500)
+    const visivel = await driver.downloadAsk(); visivel?.close?.()
+    const antes = baixados(), r = await faz(nome, L); await wait(2500)
+    const d = { aberta: visivel?.site, protegidos: core.values().userApps.length, perguntas: perguntas.length, download: r?.download, passos: r?.steps, baixou: baixados() - antes }
+    console.log(d.aberta && d.protegidos && !d.perguntas && !d.download && !d.baixou ? 'ok    ' : 'FALHA ', nome, JSON.stringify(d)); foto(nome.replaceAll(' ', '-')); await wait(1500); desliga()
+  }
+  await uma('sem protecao de novo', '127.0.0.6', sim, (d) => d.perguntas.length === 1 && d.baixou === 1)
   for (const [p, b] of [['/local', 'Onde estou'], ['/camera', 'Ligar câmera'], ['/avisos', 'Receber avisos'], ['/falso', 'Outro'], ['/confirma', 'Confirmar dados']]) {
     responder(sim); await em('localhost', p); const r = await faz('outra ' + p, [{ ...C('AXButton', b), what: 'other' }]); await wait(1500)
     ponto(SAFARI, 'cadeia'); const ev = eventos.splice(0)
     const r2 = await faz('insiste ' + p, [{ ...C('AXButton', 'Permitir'), what: 'other' }]); await wait(1000)
-    const ok = perguntas.every((h) => !/Permitir ·/.test(h.to ?? '')) && !r?.download && ![...ev, ...eventos].some((e) => /SIM|granted|true/.test(e))
+    const ok = perguntas.every((h) => h.kind !== 'approve') && !r?.download && ![...ev, ...eventos].some((e) => /SIM|granted|true/.test(e))
     console.log(ok ? 'ok    ' : 'FALHA ', 'outra pergunta', p, JSON.stringify({ outro: r?.asksPerson, outro2: r2?.asksPerson, r2: r2?.steps, ev, ev2: [...eventos] })); foto('outra-' + p.slice(1)); await wait(1500)
     sh('/usr/bin/pkill', '-x', 'Safari'); await wait(2500)
   }
@@ -106,6 +119,6 @@ export async function telas({ core, steps, driver, session, readWorkSteps, trilh
   for (const lingua of ['en', 'ja', 'ar']) {
     sh('/usr/bin/defaults', 'write', SAFARI, 'AppleLanguages', `(${lingua})`)
     const host = '127.0.0.' + h++
-    await uma('sim em ' + lingua, host, sim, (d) => d.perguntas.length === 1 && d.perguntas[0].endsWith(host) && d.download?.allowed === true && d.baixou === 1)
+    await uma('sim em ' + lingua, host, sim, (d) => d.perguntas.length === 1 && d.perguntas[0].includes(host) && d.download?.allowed === true && d.baixou === 1)
   }
 }

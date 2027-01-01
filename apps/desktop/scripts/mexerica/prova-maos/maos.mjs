@@ -69,7 +69,7 @@ let responde = null
 hold.subscribe((h) => {
   if (!h) return
   perguntas.push(h)
-  console.log('PERGUNTA', h.kind, h.what, h.to)
+  console.log('PERGUNTA', h.kind, h.what, h.to, JSON.stringify(h.message))
   setTimeout(() => {
     hold.shown(h.id, h.check)
     setTimeout(() => (responde ? responde(h) : hold.accept(h.id)), 400)
@@ -116,6 +116,7 @@ async function session(mode) {
 }
 const steps = createStepWork({
   downloadAsk: driver.downloadAsk,
+  mayAnswer: (g, site) => runtime.checkPrompt(g, site).kind === 'allowed',
   work,
   hold,
   sessions: controller,

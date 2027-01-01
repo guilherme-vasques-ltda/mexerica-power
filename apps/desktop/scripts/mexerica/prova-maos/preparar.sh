@@ -34,6 +34,7 @@ for db in "/Library/Application Support/com.apple.TCC/TCC.db" "$HOME/Library/App
 sudo xattr -dr com.apple.quarantine "/Applications/Google Chrome.app"; sudo killall tccd; killall Finder Dock SystemUIServer cfprefsd; sleep 3
 /tmp/lab/olho teclado
 for n in 2 3 4 5 6 7 8 9; do sudo ifconfig lo0 alias 127.0.0.$n up; done
+echo '127.0.0.1 faturas-e-notas-fiscais-da-empresa.s3.sa-east-1.lab.test' | sudo tee -a /etc/hosts >/dev/null
 D=$(xcrun swift -e 'import AppKit; print(CGMainDisplayID(), Int(NSScreen.main?.backingScaleFactor ?? 1))')
 cat > /tmp/tudo.sh <<P
 export PATH="$PATH" HOME="$HOME" LANG=pt_BR.UTF-8 LAB_SRC="$R" LAB_ROOT="$RT" LAB_DATA="$HOME/data" LAB_OUT="$OUT" LAB_NOME=agora LAB_RODADAS="${RODADAS:-1}" LAB_DISPLAY="${D% *}" LAB_SCALE="${D#* }"
