@@ -1,6 +1,7 @@
 // Mexerica: prepares a disposable Mac or Windows CI machine and runs pi-installed.ts (or -move) on it:
 // the two stores, the dependencies, the installer (built here with --build) installed as a person
 // installs it. From the repository root: node scripts/e2e/pi-installed-ci.mjs --out <folder> [--build] [--move] [--cost] [--finish] [--switch] [--opencode [--rounds 1-5]] [--update]
+// [--own [--installer <package signed as the published one>]]
 import { execFileSync, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
@@ -19,6 +20,8 @@ const { values } = parseArgs({
     opencode: { type: 'boolean' },
     rounds: { type: 'string', default: '1-10' },
     update: { type: 'boolean' },
+    own: { type: 'boolean' },
+    installer: { type: 'string' },
   },
 })
 /** The proofs asked for by name, each its own script; none named is the installed app with Pi. */
@@ -89,8 +92,9 @@ async function store(program) {
   return file
 }
 
-/** The installer this checkout built. */
+/** The installer to prove: the one given, or the one this checkout built. */
 function built() {
+  if (values.installer) return resolve(values.installer)
   const release = join(desktop, 'release')
   const name = readdirSync(release).find(
     (file) => file.endsWith(windows ? '.exe' : '.dmg') && file.startsWith('Mexerica'),
@@ -214,9 +218,14 @@ function olderServer() {
 
   return join(folder, 'apps/backend')
 }
-const oldBackend = values.switch && olderServer()
+const oldBackend = (values.switch || values.own) && olderServer()
+// A Mac asks for the keychain's password when another signature opens what the published app kept,
+// so only a package signed like it goes over it there.
+const overPublished = values.own && (windows || values.installer)
 // For the update, the published app goes in first and the script installs this one over it.
-const executable = install(values.update ? published('0.186.1') : built())
+const executable = install(
+  values.update || overPublished ? published(values.own ? '0.187.2' : '0.186.1') : built(),
+)
 const prove = (name, more, extra, script = 'pi-installed.ts') => {
   const artifacts = join(out, name)
 
@@ -259,6 +268,15 @@ const scripts = {
 const over = () => (windows ? `"${built()}" /S` : fromImage(built()))
 
 function proofs() {
+  if (values.own)
+    return [
+      prove(
+        'own',
+        env,
+        ['--old', oldBackend, ...(overPublished ? ['--upgrade', over()] : [])],
+        'pi-installed-own.ts',
+      ),
+    ]
   if (values.update) return [prove('update', env, ['--upgrade', over()], 'pi-installed-update.ts')]
   if (named.length)
     return named.map((name) => {
@@ -272,6 +290,6 @@ function proofs() {
 const ok = proofs()
 
 // After the first: a downloaded Bash would stay and hide that the computer's own was used.
-if (windows && !named.length && !values.update)
+if (windows && !named.length && !values.update && !values.own)
   ok.push(prove('without-git', withoutGit(), ['--only', 'bash']))
 process.exit(ok.every(Boolean) ? 0 : 1)
