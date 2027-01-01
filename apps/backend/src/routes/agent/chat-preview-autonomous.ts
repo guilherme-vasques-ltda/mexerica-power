@@ -14,6 +14,7 @@ import {
   turnInterruptedPart,
 } from '@/lib/claude-code-preview/preview-transcript'
 import { logError } from '@/lib/observability'
+import { savingOutput } from '@/mexerica/calm-shutdown/saving-output'
 import { clearOrReleaseHandoffTurn } from '@/mexerica/handoff-turn-fence'
 import { permissionAfterPluginRead } from '@/mexerica/plugins/turn-guard'
 import { autonomousReplyParts } from '@/mexerica/run-proof/autonomous'
@@ -133,13 +134,15 @@ async function finishTurn(
     if (parts.length > 0) {
       // Shutdown waits for this write: a closed tunnel ends the turn while storage is still open.
       await trackAgentProducer(() =>
-        agentDb.appendAutonomousConversationTurn({
-          sessionId: conversationId,
-          userId,
-          teamId,
-          message: { id: turn.messageId, parts },
-          locale,
-        }),
+        savingOutput(teamId, conversationId, () =>
+          agentDb.appendAutonomousConversationTurn({
+            sessionId: conversationId,
+            userId,
+            teamId,
+            message: { id: turn.messageId, parts },
+            locale,
+          }),
+        ),
       )
     }
     await empty.ask?.()

@@ -200,6 +200,7 @@ export async function adoptRuntimeHandoff(
             turnKey: handoff.turnKey,
             turnOrigin: handoff.turnOrigin,
             handoffAdoptionId: adoptionId,
+            serverDied: Boolean(handoff.abandonedStreamId ?? handoff.carrierDied),
             confirmBeforeLoad: () =>
               admission.confirmHandoffBeforeLoad({
                 handoff,

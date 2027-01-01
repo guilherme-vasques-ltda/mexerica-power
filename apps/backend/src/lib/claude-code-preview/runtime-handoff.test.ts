@@ -76,13 +76,16 @@ let onClearHandedOffTurn: (() => Promise<void>) | undefined
 let onConfirmAdoption: (() => Promise<void>) | undefined
 let forceClaimFail = false
 let restoredOwner = false
+/** What each resume told the computer it already had. */
+const askedAfter: unknown[] = []
 const holders = new Map<string, string>()
 let emit: (update: OpenAbSessionUpdate) => void = noop
 let acquire: ReturnType<typeof spyOn>
 
 const client = {
-  loadSession: async (session: string, _cwd: string, servers: unknown) => {
+  loadSession: async (session: string, _cwd: string, servers: unknown, ...rest: unknown[]) => {
     loads.push({ session, servers })
+    askedAfter.push(rest[3])
     for (const update of replay) emit(update)
 
     return { alive: true }
@@ -336,6 +339,8 @@ beforeEach(() => {
   forceClaimFail = false
   restoredOwner = false
   loads.length = 0
+  askedAfter.length = 0
+  holders.clear()
   persisted.length = 0
   workLost.length = 0
   emit = noop
@@ -633,6 +638,19 @@ test('crash adoption saves output replayed inside session/resume, under the dura
   ])
   expect(getLocalActiveAgentRun('owner', 'conv')).toBeNull()
 })
+
+test.each([
+  [true, { 'ai.mexerica/outputReceived': { run: 'run', n: 7 } }],
+  [undefined, undefined],
+])(
+  'a turn is asked for from its last save on only when its server died: %p',
+  async (carrierDied, asked) => {
+    forceRedisReservation = true
+    holders.set('mexerica:agent:output-saved:sess_live', JSON.stringify({ run: 'run', n: 7 }))
+    await adoptRuntimeHandoff({ ...handoff(Date.now()), carrierDied })
+    expect(askedAfter).toEqual([asked])
+  },
+)
 
 test('crash adoption skips a conversation moved away from its attachment', async () => {
   hasAttachment = false

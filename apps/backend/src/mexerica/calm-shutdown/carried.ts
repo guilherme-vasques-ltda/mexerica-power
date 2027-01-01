@@ -96,7 +96,7 @@ export async function offerTurnsOfDeadServers(): Promise<void> {
       alive.set(server, found !== 0)
     }
     if (alive.get(server) || (await erase(field, value)) !== 1) continue
-    await advertiseRuntimeHandoffs([{ ...handoff, at: Date.now() }])
+    await advertiseRuntimeHandoffs([{ ...handoff, at: Date.now(), carrierDied: true }])
     logEvent('warn', 'agent.runtime_handoff.carrier_died', {
       team_id: handoff.teamId,
       session_id: handoff.conversationId,
