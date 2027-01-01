@@ -2173,6 +2173,11 @@ modules under the MIT or BSD licenses (google/uuid, wlynxg/anet, golang.org/x,
 and the Go standard library). Their license texts ship beside the binary as
 rtc-host-LICENSES.txt.
 
+Mexerica Desktop and the Mexerica CLI bundle Pi (@earendil-works/pi-coding-agent
+1.12.0, https://github.com/earendil-works/pi), under the MIT License. Its
+license and those of the packages it is built from ship beside it as
+adapters/pi/pi/THIRD_PARTY_NOTICES.txt.
+
 Mexerica Desktop bundles a modified copy of noVNC 1.7.0
 (https://github.com/novnc/noVNC), Copyright (C) 2022 The noVNC authors. Its
 core library, and the changes Mexerica applies to it, are under the Mozilla

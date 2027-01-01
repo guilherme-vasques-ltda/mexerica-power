@@ -1,6 +1,32 @@
 {
   "items": [
     {
+      "kind": "new",
+      "text": {
+        "en": "**Pi** now comes with Mexerica, with nothing to install. It uses your computer’s terminal and files, and asks before it runs a command or changes a file.",
+        "pt-BR": "O **Pi** agora já vem com o Mexerica, sem instalar nada. Ele usa o terminal e os arquivos do seu computador, e pede aprovação antes de rodar um comando ou mudar um arquivo.",
+        "pt-PT": "O **Pi** já vem agora com o Mexerica, sem instalar nada. Usa o terminal e os ficheiros do seu computador, e pede aprovação antes de executar um comando ou alterar um ficheiro.",
+        "es": "**Pi** ahora viene con Mexerica, sin instalar nada. Usa la terminal y los archivos de tu ordenador, y pide aprobación antes de ejecutar un comando o cambiar un archivo.",
+        "es-AR": "**Pi** ahora viene con Mexerica, sin instalar nada. Usa la terminal y los archivos de tu computadora, y pide aprobación antes de ejecutar un comando o cambiar un archivo.",
+        "fr": "**Pi** est maintenant fourni avec Mexerica, sans rien installer. Il utilise le terminal et les fichiers de votre ordinateur, et demande votre accord avant d’exécuter une commande ou de modifier un fichier.",
+        "it": "**Pi** ora è incluso in Mexerica, senza installare nulla. Usa il terminale e i file del tuo computer, e chiede l’approvazione prima di eseguire un comando o modificare un file.",
+        "de": "**Pi** ist jetzt in Mexerica enthalten, ohne Installation. Es nutzt das Terminal und die Dateien deines Computers und fragt, bevor es einen Befehl ausführt oder eine Datei ändert.",
+        "pl": "**Pi** jest teraz częścią Mexerica i nie wymaga instalacji. Korzysta z terminala i plików na Twoim komputerze i pyta, zanim uruchomi polecenie lub zmieni plik.",
+        "ru": "**Pi** теперь входит в Mexerica, ничего устанавливать не нужно. Он использует терминал и файлы вашего компьютера и спрашивает, прежде чем выполнить команду или изменить файл.",
+        "uk": "**Pi** тепер входить до Mexerica, нічого встановлювати не треба. Він використовує термінал і файли вашого комп’ютера й запитує, перш ніж виконати команду або змінити файл.",
+        "id": "**Pi** kini sudah termasuk dalam Mexerica, tanpa perlu memasang apa pun. Pi memakai terminal dan file di komputer Anda, dan meminta persetujuan sebelum menjalankan perintah atau mengubah file.",
+        "ja": "**Pi** が Mexerica に含まれるようになり、インストールは不要です。コンピューターのターミナルとファイルを使い、コマンドの実行やファイルの変更の前に確認します。",
+        "ko": "이제 **Pi**가 Mexerica에 포함되어 따로 설치할 필요가 없습니다. 컴퓨터의 터미널과 파일을 사용하며, 명령을 실행하거나 파일을 변경하기 전에 승인을 요청합니다.",
+        "zh-CN": "**Pi** 现已随 Mexerica 提供，无需安装。它会使用您电脑上的终端和文件，并在运行命令或更改文件之前征求您的同意。",
+        "zh-TW": "**Pi** 現已隨 Mexerica 提供，無需安裝。它會使用您電腦上的終端機和檔案，並在執行命令或變更檔案之前徵求您的同意。",
+        "th": "ตอนนี้ **Pi** มาพร้อมกับ Mexerica โดยไม่ต้องติดตั้งอะไรเพิ่ม ใช้เทอร์มินัลและไฟล์ในคอมพิวเตอร์ของคุณ และขออนุมัติก่อนรันคำสั่งหรือเปลี่ยนไฟล์",
+        "hi": "**Pi** अब Mexerica के साथ आता है, कुछ भी इंस्टॉल नहीं करना पड़ता। यह आपके कंप्यूटर के टर्मिनल और फ़ाइलों का उपयोग करता है, और कमांड चलाने या फ़ाइल बदलने से पहले पूछता है।",
+        "bn": "**Pi** এখন Mexerica-এর সঙ্গেই আসে, কিছু ইনস্টল করতে হয় না। এটি আপনার কম্পিউটারের টার্মিনাল ও ফাইল ব্যবহার করে, এবং কমান্ড চালানো বা ফাইল বদলানোর আগে অনুমতি চায়।",
+        "ur": "**Pi** اب Mexerica کے ساتھ ہی آتا ہے، کچھ انسٹال کرنے کی ضرورت نہیں۔ یہ آپ کے کمپیوٹر کا ٹرمینل اور فائلیں استعمال کرتا ہے، اور کمانڈ چلانے یا فائل بدلنے سے پہلے پوچھتا ہے۔",
+        "gn": "**Pi** oúma ko’ág̃a Mexerica ndive, natekotevẽi emohenda mba’eve. Oipuru nde computadora terminal ha archivo-kuéra, ha oporandu omongu’e mboyve peteĩ comando térã omoambue mboyve peteĩ archivo."
+      }
+    },
+    {
       "kind": "improved",
       "text": {
         "en": "New projects start with a choice: **Simple** or **With code**. A new project starts visible only to you and opens as soon as you create it.",
