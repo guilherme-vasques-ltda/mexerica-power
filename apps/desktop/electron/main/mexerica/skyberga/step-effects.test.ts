@@ -225,3 +225,33 @@ test('in the turn of a saved request only what it has goes out, however it is wo
   // Two messages a person asked the Bot for are two messages.
   assert.deepEqual((await sent(undefined, again))[0], ['message:Ticket', 'message:Other words'])
 })
+
+test('a saved request in the middle of a turn does not make it forget what it sent', async () => {
+  const mac = fakeMac()
+  const { steps, controller } = await fakeSession(mac)
+  let id = 0
+  const run = (actions: object[], turn: string) => {
+    const work = readWorkSteps(actions)!
+    const name = 'id-' + String(++id)
+
+    steps.start(
+      controller.grant()!,
+      turn,
+      name,
+      work,
+      undefined,
+      undefined,
+      turn.startsWith('saved-') ? work : undefined,
+    )
+
+    return steps.wait(name, 12_000)
+  }
+
+  assert.equal((await run(send, 'agent'))?.status, 'done')
+  assert.equal((await run(note.slice(0, 1), 'saved-1'))?.status, 'done')
+  assert.equal((await run(note.slice(0, 1), 'saved-2'))?.status, 'done')
+  assert.equal((await run(send, 'agent'))?.steps.at(-1)?.reason, 'already_handled')
+  assert.deepEqual(mac.sent, ['message:Ticket'])
+  assert.equal((await run(send, 'asked-again'))?.status, 'done')
+  assert.deepEqual(mac.sent, ['message:Ticket', 'message:Ticket'])
+})
