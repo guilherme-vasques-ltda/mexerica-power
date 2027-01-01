@@ -310,9 +310,9 @@ test('another tab of the same name after Continue gets no password button', asyn
             return tab
           },
         })
-        enter.press = () => {
+        enter.press = (...args) => {
           pressedIn = tab
-          press()
+          press(...args)
         }
         if (secure) at.secure = true
         else letGo()
