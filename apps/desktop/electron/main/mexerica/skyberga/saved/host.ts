@@ -9,6 +9,7 @@ import { parseLocalVoiceControl } from '../voice/control.ts'
 
 import { createSavedBook } from './book.ts'
 import { readPhrase } from './phrases.ts'
+import { controlOf, createSavedHelp } from './help.ts'
 import { createSavedRecorder } from './recorder.ts'
 import { createSavedRunner } from './runner.ts'
 import { unsavable } from './savable.ts'
@@ -47,6 +48,10 @@ export type SavedHostDeps = {
   answering: () => boolean
   volume: (change: VolumeAction) => Promise<boolean>
   target: Target
+  /** Asks the AI, in the conversation of Skyberga. Null when it cannot be asked. */
+  ask?: Parameters<typeof createSavedHelp>[0]['ask']
+  mayAsk?: () => boolean
+  forgetPurchase?: () => void
   /** The bar has something else to say. */
   barChanged: () => void
 }
@@ -65,8 +70,14 @@ export function createSavedHost(deps: SavedHostDeps) {
   }
   const recorder = createSavedRecorder({ account, target: deps.target, changed: tell })
   const book = createSavedBook({ ...deps, recorder, working, changed: tell })
+  const help = createSavedHelp({
+    steps: deps.steps,
+    ask: deps.ask ?? (() => null),
+    forgetPurchase: deps.forgetPurchase ?? (() => {}),
+  })
   const runner = createSavedRunner({
     ...deps,
+    help: () => (deps.mayAsk?.() ? help.find : null),
     checkpoint: deps.work.checkpoint,
     changed: () => deps.barChanged(),
   })
@@ -131,6 +142,7 @@ export function createSavedHost(deps: SavedHostDeps) {
     void runner.run(request, from).then((ended) => {
       if (ended.how === 'stopped')
         book.show(owner, { kind: 'stopped', request, at: ended.at, reason: ended.reason })
+      if (ended.how === 'done' && ended.renamed) book.offer(owner, request, ended.renamed)
     })
 
     return null
@@ -176,6 +188,8 @@ export function createSavedHost(deps: SavedHostDeps) {
       }
       case 'replace':
         return book.replace(owner)
+      case 'update':
+        return book.update(owner)
       case 'save':
         return book.save(owner, command)
       case 'run': {
@@ -207,6 +221,13 @@ export function createSavedHost(deps: SavedHostDeps) {
 
   return {
     recorder,
+    /** A list of steps is over, whoever asked for it. */
+    over(job: Parameters<typeof help.over>[0] & Parameters<typeof runner.over>[0]) {
+      help.over(job)
+      runner.over(job)
+      recorder.job(job.steps, job.report)
+    },
+    plannedFor: help.plannedFor,
     /** What the person wrote or said, when it is about a saved request. Null when it is not. */
     async hears(text: string): Promise<QuickRunResult | null> {
       const owner = account()
@@ -240,8 +261,12 @@ export function createSavedHost(deps: SavedHostDeps) {
           name: now.request.name,
           at: now.at,
           total: now.request.steps.length,
-          step: stepWords(now.request.steps[now.at]!, deps.locale(), true).slice(0, 200),
+          step: (now.help && now.state === 'running'
+            ? controlOf(now.request.steps[now.at]!)
+            : stepWords(now.request.steps[now.at]!, deps.locale(), true)
+          ).slice(0, 200),
           state: now.state,
+          ...(now.help && { help: true as const }),
         }
       )
     },

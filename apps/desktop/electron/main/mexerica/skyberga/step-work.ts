@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 516] -- One loop decides what each step may do next. */
+/* eslint max-lines: ["error", 517] -- One loop decides what each step may do next. */
 // Work in several steps across apps. It keeps what is left to do, waits out a pause, gives a slow
 // screen time to catch up and stops only when it is done or no longer knows what happened.
 import { randomUUID } from 'node:crypto'
@@ -54,7 +54,7 @@ type Deps = ReturnType<typeof createStepHands> & {
   /** Whether the person's own last request asked for a payment. */
   mayPay?: () => boolean
   /** A job is over, however it ended. */
-  over?: (job: Pick<Job, 'grant' | 'steps' | 'report'>) => void
+  over?: (job: Pick<Job, 'id' | 'grant' | 'turnId' | 'steps' | 'report' | 'absent'>) => void
   /** Told whether a step may have gone out, and before each one that nothing is known of it. */
   paid?: (sent: boolean) => void
 }
@@ -384,6 +384,7 @@ export function createStepWork(deps: Deps) {
       ending === 'failed' && reason && !asked && gaveUpWith(reason, current.refused, sight)
 
     if (go && missing) deps.sessions.gaveUp(go.grant, missing)
+    current.absent = missing === 'target_not_found'
     report.status = ending ?? (signal.aborted ? 'stopped' : 'done')
     report.left = stepsLeft(current.steps, report.steps, report.status)
     deps.over?.(current)

@@ -102,3 +102,32 @@ test('one request pays once, also when nobody saw the page answer', async () => 
     assert.deepEqual([r.mac.sent, r.asked()], [['paid'], 1])
   }
 })
+
+test('what the app does by itself finds no purchase asked for before, nor one given back', async () => {
+  const session = 'one'
+  let changing: 'pay' | null = null
+  const purchase = createPurchase(
+    () => session,
+    () => ({ wait: async () => null, takeChange: () => changing }) as never,
+  )
+
+  purchase.asked('buy this')
+  changing = 'pay'
+  purchase.forget()
+  assert.equal(purchase.mayPay(), false)
+  changing = null
+  purchase.asked('buy this')
+  const intent = {
+    action: 'click',
+    grant: { sessionId: session },
+    target: { semantic: { redactedLabel: 'Buy now' } },
+  }
+
+  assert.equal(
+    await purchase.atLock('payment', intent as never, new AbortController().signal, true),
+    'go',
+  )
+  purchase.forget()
+  purchase.settled(false)
+  assert.equal(purchase.mayPay(), false)
+})
