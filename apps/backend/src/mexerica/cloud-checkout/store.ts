@@ -27,6 +27,8 @@ export type CheckoutSession = {
   stripeCustomerId: string
   openedAt: Date
   expiresAt: Date
+  /** The resume attempt this page was opened for; absent on a purchase or renewal page. */
+  resumeKey?: string
 }
 
 export type SimulatedInvoice = {
@@ -34,6 +36,8 @@ export type SimulatedInvoice = {
   payment: 'none' | 'pending' | 'paid' | 'unknown'
   stripe: CloudBillingSnapshot['stripe']
   autumn: CloudBillingSnapshot['autumn']
+  /** Set when a resumed purchase accepted a newer offer. */
+  quote?: StockQuote
   createdAt: Date
 }
 
@@ -71,6 +75,10 @@ export type CloudResumeAttempt = {
   keepUntil: Date
   requestedAt: Date
   status: 'pending' | 'open' | 'complete'
+  /** The administrator who opened this payment; only they get its link. */
+  userId?: string
+  /** What that person accepted. It becomes the purchase's quote when its payment is applied. */
+  quote?: StockQuote
 }
 
 export type CloudRetentionEmailAttempt = {

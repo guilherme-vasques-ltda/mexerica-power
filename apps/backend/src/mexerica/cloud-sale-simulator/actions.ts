@@ -24,6 +24,8 @@ export function createSimulatorActions(
     const previous = simulation?.invoices.at(-1)
 
     if (!record || !simulation || !previous) throw new Error('Simulated checkout not found')
+    const quote = action === 'renew' ? record.quote : (previous.quote ?? record.quote)
+
     if (action === 'refund') {
       await ports.refund(record._id, `sim-refund:${token}`)
     } else if (action === 'renew') {
@@ -35,7 +37,7 @@ export function createSimulatorActions(
         orderId: record._id,
         customerId: simulation.session.stripeCustomerId,
         invoiceId: invoice.cycle.invoiceId,
-        quote: record.quote,
+        quote,
         amountPaidMinor: 0,
         paidAt: null,
         settlement: 'pending',
@@ -44,8 +46,8 @@ export function createSimulatorActions(
       invoice.autumn = {
         ...invoice.cycle,
         customerId: record.teamId,
-        planId: record.quote.planId,
-        version: record.quote.version,
+        planId: quote.planId,
+        version: quote.version,
         periodStart: invoice.cycle.periodStart,
         periodEnd: invoice.cycle.periodEnd,
         granted: false,
@@ -91,7 +93,7 @@ export function createSimulatorActions(
                 ...invoice.cycle,
                 orderId: record._id,
                 customerId: simulation.session.stripeCustomerId,
-                quote: record.quote,
+                quote,
                 amountPaidMinor: 0,
                 paidAt: null,
                 settlement: 'failed',
@@ -106,8 +108,8 @@ export function createSimulatorActions(
           orderId: record._id,
           customerId: simulation.session.stripeCustomerId,
           invoiceId: invoice.cycle.invoiceId,
-          quote: record.quote,
-          amountPaidMinor: record.quote.amountMinor,
+          quote,
+          amountPaidMinor: quote.amountMinor,
           paidAt,
           settlement: 'paid',
           subscriptionActive: true,
@@ -115,8 +117,8 @@ export function createSimulatorActions(
         invoice.autumn = {
           ...invoice.cycle,
           customerId: record.teamId,
-          planId: record.quote.planId,
-          version: record.quote.version,
+          planId: quote.planId,
+          version: quote.version,
           periodStart: invoice.cycle.periodStart,
           periodEnd: invoice.cycle.periodEnd,
           granted: action !== 'pause',

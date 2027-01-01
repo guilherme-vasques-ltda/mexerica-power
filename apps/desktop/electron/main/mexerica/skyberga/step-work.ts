@@ -1,11 +1,13 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 517] -- One loop decides what each step may do next. */
+/* eslint max-lines: ["error", 538] -- One loop decides what each step may do next. */
 // Work in several steps across apps. It keeps what is left to do, waits out a pause, gives a slow
 // screen time to catch up and stops only when it is done or no longer knows what happened.
 import { randomUUID } from 'node:crypto'
+import { isDeepStrictEqual } from 'node:util'
 
 import { pauseFor, STEP_WATCH_MS, watchFor } from './step-evidence.ts'
 import { activityOf, pickedBy, questionOf } from './step-activity.ts'
+import { asApproval, namedNow, pressesAnswer, sightNaming } from './approve-step.ts'
 import { changedBeforeSend, noteHeld, runThroughPause } from './step-held.ts'
 import { answeredBy } from './page-answer.ts'
 import { createNameSteps } from './step-name.ts'
@@ -196,6 +198,9 @@ export function createStepWork(deps: Deps) {
 
           return fail('screen_unavailable')
         }
+        // A key on "Approve" says nothing of what it answers: the person does it.
+        if (target && pressesAnswer(step, step.presses && deps.cursor(target.window)))
+          return fail('locked')
         const sends = returnThatSends(step, target?.window, deps.cursor)
 
         if (sends) {
@@ -217,6 +222,21 @@ export function createStepWork(deps: Deps) {
           retrying = false
           await pauseFor(SCROLL_PAUSE_MS, signal)
           continue
+        }
+        if (step.ends === 'approve') {
+          // After the yes it is looked at once: what was shown must still be there.
+          const sight = await sightNaming(step, look, deps.work.paused, signal, agreed === index)
+          const named = sight && namedNow(step, sight)
+          const after = await deps.work.checkpoint(current.grant, signal)
+
+          if (!after) return 'stopped'
+          if (after.lookAgain) continue
+          if (!sight) return fail('screen_unavailable')
+          // The yes was to the name in the question and to no other.
+          if (!named || (agreed === index && !isDeepStrictEqual(named, step)))
+            return fail('target_changed')
+          step = named
+          current.steps[index] = named
         }
         if (step.ends && agreed !== index) {
           const sending = { paused, signal, place: target }
@@ -461,7 +481,8 @@ export function createStepWork(deps: Deps) {
 
       deps.turn?.(turnId)
       const front: StepWindow | null = deps.here(grant)
-      const steps = sendsOnReturn(asSaid, drafts, front?.bundleId)
+      const read = sendsOnReturn(asSaid, drafts, front?.bundleId)
+      const steps = planned ? read.map(asApproval) : read
 
       started.add(id)
       previous?.abort.abort()

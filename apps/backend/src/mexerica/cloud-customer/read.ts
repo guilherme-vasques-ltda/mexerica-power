@@ -27,6 +27,7 @@ export type CustomerReadSettings = {
   /** Whether this computer is connected to the server now. Defaults to the live connections. */
   connected?: DeviceConnected
   now?: () => Date
+  attachTimeoutMs?: number
 }
 
 const hidden = { kind: 'hidden' } as const

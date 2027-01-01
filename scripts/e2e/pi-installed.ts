@@ -7,6 +7,7 @@ import { dirname, join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 
 import { must } from './binding-access-scenarios.ts'
+import { dispatched } from './mexerica-ai-steps.ts'
 import { connectGoogle } from './pi-google.ts'
 import {
   downloadedBash,
@@ -140,15 +141,12 @@ try {
       agent,
       'Read the file',
       [
-        {
-          tool: 'mcp__nuphos_tools__channel_read',
-          args: {
-            label: 'Get the file',
-            channelId: '{{channelId ([0-9a-f-]+)}}',
-            before: '{{#"before": ([0-9]+)}}',
-            limit: 1,
-          },
-        },
+        dispatched('channel_read', {
+          label: 'Get the file',
+          channelId: '{{channelId ([0-9a-f-]+)}}',
+          before: '{{#"before": ([0-9]+)}}',
+          limit: 1,
+        }),
         {
           tool: 'read',
           args: {

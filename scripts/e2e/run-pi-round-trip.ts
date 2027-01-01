@@ -6,7 +6,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { must } from './binding-access-scenarios.ts'
-import { steps } from './mexerica-ai-steps.ts'
+import { dispatched, steps } from './mexerica-ai-steps.ts'
 import { mongo } from './database.ts'
 import { ordersConnector } from './orders-connector.ts'
 import { KEY, startMove } from './pi-move-setup.ts'
@@ -49,14 +49,10 @@ await prove(async () => {
 
     sayings.push(`MSG-${at}`)
     answers.push(`ANS-${at}`)
-    const answer = {
-      tool: `${tools}channel_post`,
-      args: {
-        ...(tools && { label: 'Reply' }),
-        channelId: '{{channelId ([0-9a-f-]+)}}',
-        text: `ANS-${at}`,
-      },
-    }
+    const reply = { channelId: '{{channelId ([0-9a-f-]+)}}', text: `ANS-${at}` }
+    const answer = tools
+      ? dispatched('channel_post', { label: 'Reply', ...reply })
+      : { tool: 'channel_post', args: reply }
     const posted = await as('POST', `/agent/conversations/${chat}/channel-messages`, {
       teamId,
       text: steps(`MSG-${at} ${more}`, [...list, answer, { text: 'ok' }]),
@@ -91,6 +87,10 @@ await prove(async () => {
     must(count(first.messages, RULE) === 1, `the instructions once ${when}`)
     must(!twice.length, `no message twice to the model ${when}, got ${twice.join()}`)
     must(marks.at(-1) === sayings.at(-2), `the latest message to reach the model ${when}`)
+    // Each answer is in the steps of the message that asked for it, and once more where it was given.
+    const unheard = marks.filter((mark) => count(first.messages, mark.replace('MSG', 'ANS')) !== 2)
+
+    must(!unheard.length, `each answer once to the model ${when}, not so after ${unheard.join()}`)
     must(first.key === `Bearer ${KEY}` && first.model === 'first', `the same key and model ${when}`)
     console.log(
       `${when}: the model is sent ${String(marks.length)} of ${String(sayings.length - 1)} earlier messages, from ${marks[0]}`,

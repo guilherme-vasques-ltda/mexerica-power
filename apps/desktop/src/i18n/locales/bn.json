@@ -5923,6 +5923,7 @@
   "In Capy, open Settings › API and create a key. It shows only once.": "Capy-তে Settings › API খুলে একটি কী তৈরি করুন। এটি একবারই দেখানো হয়।",
   "In Devin, open Settings › API keys and create a key.": "Devin-এ Settings › API keys খুলে একটি কী তৈরি করুন।",
   "In Grok, check that the routine is not paused and still has the same key.": "Grok-এ দেখুন রুটিনটি পজ করা নেই এবং একই কী আছে।",
+  "In Homebrew's folder: {names}. Mexerica does not update what is there, so update it with Homebrew or npm.": "Homebrew-এর ফোল্ডারে: {names}। Mexerica সেখানকার প্রোগ্রাম আপডেট করে না; Homebrew বা npm দিয়ে আপডেট করুন।",
   "In IAM, create a user for that bucket only, with an access key.": "IAM-এ শুধু সেই বালতির জন্য একটি ব্যবহারকারী তৈরি করুন, একটি অ্যাক্সেস কী সহ।",
   "In IAM, create a user that can only read, write and delete objects in this bucket. Under Security credentials, create an access key and copy both values. The secret is shown only once.": "IAM-এ, এমন একটি ব্যবহারকারী তৈরি করুন যে শুধুমাত্র এই বালতিতে থাকা বস্তুগুলি পড়তে, লিখতে এবং মুছতে পারে। নিরাপত্তা শংসাপত্রের অধীনে, একটি অ্যাক্সেস কী তৈরি করুন এবং উভয় মান অনুলিপি করুন। গোপন শুধুমাত্র একবার দেখানো হয়.",
   "In Muse, add a connector named “{name}” with this address:": "Muse-এ এই ঠিকানা দিয়ে “{name}” নামের একটি সংযোগকারী যোগ করুন:",
