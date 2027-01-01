@@ -6,6 +6,7 @@ import { approvalDefaultChannels } from './approval-default'
 import { areaPreferenceChannels } from './area-preferences'
 import { attachmentUploadChannels } from './attachment-upload'
 import { bergaChannels } from './berga'
+import { teamChannels } from './channels'
 import { botBridgeChannels } from './bot-bridge'
 import { botStorageChannels } from './bot-storage'
 import { chatConnectChannels } from './chat-connect-channels'
@@ -73,6 +74,7 @@ export const mexericaCoreAppChannels = {
     startMailSignIn(userId, teamId, input).then(openExternal),
   ...botBridgeChannels,
   ...homeChannels,
+  ...teamChannels,
   ...legalConsentChannels,
   ...projectChannels,
   ...personalTasksChannels,

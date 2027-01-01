@@ -168,8 +168,11 @@ async function journey(browser: Browser, name: string, row: string, phone: boole
   const page = await context.newPage()
   const broken: string[] = []
 
+  const late: string[] = []
+
   page.on('pageerror', (error) => broken.push(error.message))
   page.on('console', (message) => {
+    if (message.text().startsWith('Loading the late channel tables')) late.push(message.text())
     if (message.text().includes('Not available in the browser') && message.type() === 'error')
       broken.push(message.text())
   })
@@ -178,8 +181,9 @@ async function journey(browser: Browser, name: string, row: string, phone: boole
   await signIn(page)
   await acceptTerms(page)
   await page.locator('[data-sidebar-row]').first().waitFor()
-  if (!phone) await retryLateChannels(page)
   await page.waitForTimeout(1500)
+  assert.deepEqual(late, [], 'the first screen needs no late channel table')
+  if (!phone) await retryLateChannels(page)
   await photo('1-list')
   await page.locator('[data-sidebar-row]').filter({ hasText: row }).first().click()
   const box = page.getByRole('textbox', { name: 'Mensagem' }).first()
