@@ -9,7 +9,7 @@ import { sky } from '../copy.ts'
 
 import { nameWrong, whyNot, whyStopped } from './saved-copy.ts'
 import { SavedOutcome, SavedSteps } from './SavedSteps'
-import { lineOf } from './step-line.ts'
+import { controlName, lineOf } from './step-line.ts'
 
 import type { ReactNode } from 'react'
 import type { SavedCard as Card } from '../../../../shared/mexerica/skyberga-saved/types.ts'
@@ -172,6 +172,25 @@ function Content(props: Props) {
       return <Title>{sky('There is no saved request “{name}”', { name: card.name })}</Title>
     case 'stopped':
       return <Stopped {...props} card={card} />
+    case 'renamed': {
+      const was = card.request.steps[card.at]
+
+      return (
+        <>
+          <Line>
+            {sky('“{was}” is now called “{now}”. Do you want to save the new name?', {
+              was: was ? controlName(was) : '',
+              now: controlName(card.step),
+            })}
+          </Line>
+          <Actions>
+            <Button size="xs" variant="secondary" onClick={() => void send({ type: 'update' })}>
+              {sky('Update request')}
+            </Button>
+          </Actions>
+        </>
+      )
+    }
     case 'busy':
       return (
         <>

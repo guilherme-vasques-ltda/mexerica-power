@@ -15,8 +15,8 @@ import { accountLanguage } from '../push-copy'
 import { turnPauses } from '../turn-pause/store'
 
 import { onceAnswered } from './answered'
-import { leftOpen, SERVER } from './left-turn'
-import { AGAIN } from './sent-copy'
+import { leftOpen, SERVER, turnSince } from './left-turn'
+import { AGAIN, PAID_ALREADY } from './sent-copy'
 import { doesAgain, leavingOf } from './sent-kind'
 import { shownCall } from './sent-line'
 import { isSettled } from './step-status'
@@ -30,6 +30,8 @@ export type SentAction = Leaving & {
   tool: string
   args: string
   refused?: true
+  /** The person refused this same payment twice in one turn, and no other. */
+  twice?: true
   /** The conversations it went through, from the one that made it up to the Task. */
   line?: string[]
   /** The turn of one of them was cut short after it, or the connection its answer would take. */
@@ -55,6 +57,11 @@ const NOT_AGAIN =
   'Not done: this Task may already have done this, or something like it, before it stopped, and the person did not ' +
   'approve doing it again. Do not ask again and do not do it another way. Check whether the first one went through and ' +
   'continue from there. If you cannot tell, report blocked, saying what the person should check.'
+
+const NOT_TWICE =
+  'Not done: this same payment was already requested in this conversation, and the person did not approve paying again. Do not ' +
+  'ask again and do not do it another way. Check whether the first one went through and continue from there. If you cannot ' +
+  'tell, report blocked, saying what the person should check. A different payment is not affected.'
 
 const inOrder = (value: unknown): unknown =>
   Array.isArray(value)
@@ -191,13 +198,18 @@ export async function heldAgain(
 
   // A paused turn's own late call is still the same turn.
   waiting.delete(who.sessionId)
+  const turn = call.kind === 'pay' ? await turnSince(who.userId, who.sessionId) : undefined
+  const equal = (one: SentAction) =>
+    one.line?.[0] === who.sessionId && one.tool === call.tool && one.args === call.args
+  /** The answer to the first may be lost with nobody knowing, so the same payment waits for a yes. */
+  const twin = (one: SentAction) => turn !== undefined && one.at > turn && equal(one)
   const uncertain = async (one: SentAction) =>
     one.cut ||
     one.at.getTime() < since ||
     one.line?.some((id) => waiting.has(id)) ||
     (await leftOpen(who.userId, one, line))
   const path = `steps.${String(step.index)}`
-  const write = async (refused: boolean) => {
+  const write = async (refused?: { twice: boolean }): Promise<boolean> => {
     const rowId = randomUUID()
     const row: SentAction = {
       ...call,
@@ -205,7 +217,7 @@ export async function heldAgain(
       server: SERVER,
       at: new Date(),
       id: rowId,
-      ...(refused ? { refused: true } : { told: false }),
+      ...(refused ? { refused: true, ...(refused.twice ? { twice: true } : {}) } : { told: false }),
     }
     const mine = { _id: id, [`${path}.sessionId`]: step.sessionId }
     const last = (step.sent ?? []).filter((one) => MINOR.includes(one.kind)).at(-KEPT)
@@ -214,7 +226,26 @@ export async function heldAgain(
       await requests().updateOne(mine, {
         $pull: { [`${path}.sent`]: { kind: { $in: MINOR }, at: { $lte: last.at } } },
       })
-    await requests().updateOne(mine, { $push: { [`${path}.sent`]: row } })
+    // Two sent at once do not see each other: whoever comes second here looks again.
+    const alone = turn &&
+      !refused && {
+        [`${path}.sent`]: {
+          $not: {
+            $elemMatch: {
+              tool: call.tool,
+              args: call.args,
+              'line.0': who.sessionId,
+              id: { $exists: true, $nin: same.map((one) => one.id) },
+            },
+          },
+        },
+      }
+    const { matchedCount } = await requests().updateOne(
+      { ...mine, ...alone },
+      { $push: { [`${path}.sent`]: row } },
+    )
+
+    if (alone && !matchedCount && (await requests().findOne(mine))) return false
     const note = (field: 'told' | 'cut') => () =>
       requests().updateOne(
         { _id: id, [`${path}.sent.id`]: rowId },
@@ -223,24 +254,34 @@ export async function heldAgain(
       )
 
     if (!refused) onceAnswered(note('told'), note('cut'))
+
+    return true
   }
 
-  if (same.some((one) => one.refused && one.at.getTime() >= since)) return NOT_AGAIN
-  const doubts = await Promise.all(same.filter((one) => !one.refused).map(uncertain))
+  if (same.some((one) => one.refused && !one.twice && one.at.getTime() >= since)) return NOT_AGAIN
+  if (same.some((one) => one.twice && twin(one))) return NOT_TWICE
+  const sent = same.filter((one) => !one.refused)
+  const doubtful = (await Promise.all(sent.map(uncertain))).some(Boolean)
+  // A no outlives its turn: the next one asks again instead of paying.
+  const twice = sent.some(twin) || same.some((one) => one.twice && equal(one))
 
-  if (doubts.some(Boolean)) {
-    const question = AGAIN[await accountLanguage(who.userId)]
+  if (doubtful || twice) {
+    const language = await accountLanguage(who.userId)
     const answer = await sentOnceDeps
-      .card(who, `${question} · ${shownCall(tool, args)}`)
+      .card(
+        who,
+        twice
+          ? shownCall(tool, args, PAID_ALREADY[language])
+          : `${AGAIN[language]} · ${shownCall(tool, args)}`,
+      )
       .catch(() => 'rejected' as const)
 
     if (answer !== 'approved') {
-      await write(true)
+      await write({ twice: !doubtful })
 
-      return NOT_AGAIN
+      return doubtful ? NOT_AGAIN : NOT_TWICE
     }
   }
-  await write(false)
 
-  return undefined
+  return (await write()) ? undefined : heldAgain(who, tool, args)
 }

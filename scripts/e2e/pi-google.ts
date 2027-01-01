@@ -48,19 +48,43 @@ export async function startGoogle(answer = said) {
   return `http://127.0.0.1:${String(port)}`
 }
 
+/** What the model does: fetches the file of the last post as its wake tells it to, then says something. */
+export function fetchThenSay(body: string) {
+  const turns = (JSON.parse(body) as { contents: { parts: Record<string, any>[] }[] }).contents
+  const last = turns.findLastIndex(({ parts }) => parts.some((p) => p.text?.includes('"getFiles"')))
+  const wake = JSON.stringify(turns[last] ?? '').replaceAll('\\', '')
+  const before = /"before": (\d+)/u.exec(wake)?.[1]
+  const channelId = /channelId ([0-9a-f-]{36})/u.exec(wake)?.[1]
+  const fetched = turns.slice(last + 1).some(({ parts }) => parts.some((p) => p.functionResponse))
+
+  if (!before || !channelId || fetched) return { text: 'READ' }
+
+  return {
+    functionCall: {
+      name: 'mcp__nuphos_tools__channel_read',
+      args: { label: 'Get the file', channelId, before: Number(before), limit: 1 },
+    },
+  }
+}
+
 /** The built runtime, whose Pi reaches `google` at Google's address and nobody else. */
 export function bundleWith(google: string) {
   const root = join(artifacts, 'pi-files-bundle')
-  const cli = join(root, 'adapters', 'pi', 'pi', 'dist', 'bundle', 'cli.js')
 
   cpSync(builtDir, root, { recursive: true })
+  pointPi(root, google)
+
+  return root
+}
+
+/** Points the Pi of the runtime in `root` at `google`, in place. */
+export function pointPi(root: string, google: string) {
+  const cli = join(root, 'adapters', 'pi', 'pi', 'dist', 'bundle', 'cli.js')
   const source = readFileSync(cli, 'utf8')
   const shebang = /^#!.*\n/u.exec(source)?.[0] ?? ''
 
   writeFileSync(join(cli, '..', 'e2e-google.js'), googleOnly(google))
   writeFileSync(cli, `${shebang}import './e2e-google.js'\n${source.slice(shebang.length)}`)
-
-  return root
 }
 
 const googleOnly = (google: string) => `

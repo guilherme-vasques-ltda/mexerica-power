@@ -38,7 +38,7 @@ const CHILD_TOGGLES: readonly {
     key: 'saved',
     label: 'Saved requests',
     description:
-      'Keeps a request under a name and does it again when you say that name, without AI. It keeps only simple steps, and never a password.',
+      'Keeps a request under a name and does it again when you say that name, without AI. It keeps only simple steps, and never a password. If a button changed its name, AI looks for it.',
   },
   {
     key: 'voiceLocal',

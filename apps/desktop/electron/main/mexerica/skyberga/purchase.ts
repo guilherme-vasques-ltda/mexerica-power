@@ -59,6 +59,11 @@ export function createPurchase(
       if (!sent && paying?.sessionId === session()) request ??= paying
       paying = null
     },
+    /** The app goes on by itself: nothing asked before is a reason to pay. */
+    forget(this: void) {
+      request = null
+      paying = null
+    },
     /** What the person themselves wrote or said, never what a screen or a Bot says. */
     asked(text: string) {
       const sessionId = session()

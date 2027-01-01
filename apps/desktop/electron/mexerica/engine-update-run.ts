@@ -66,10 +66,14 @@ export async function updateEngine(
   provider: LocalAgentProvider,
   mode: EngineMode,
   env: NodeJS.ProcessEnv,
-  latest = () => latestAgentCliVersions().then((versions) => versions.opencode),
+  latest = () => latestAgentCliVersions().then((versions) => versions[provider]),
 ): Promise<void> {
   if (mode === 'reinstall') return installAgentCli(provider, env)
   if (provider === 'opencode') return updateOpenCode(env, latest)
+  const newest = await latest()
+
+  // `codex update` reinstalls a current copy too, and its program is missing while it does.
+  if (newest && newest === (await engineVersion(provider, env))) return
   await updateAgentCli(provider, env)
 }
 
