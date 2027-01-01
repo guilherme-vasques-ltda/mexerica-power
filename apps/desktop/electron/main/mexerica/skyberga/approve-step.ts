@@ -139,20 +139,29 @@ export function shownName(step: WorkStep): string {
   return all.length <= 60 ? name : `${all.slice(0, 40).join('')}…${all.slice(-19).join('')}`
 }
 
-/** The same key, now one that sends or deletes, when the button with the cursor does. */
+/**
+ * The same key, now one that sends or deletes, when the button with the cursor does. Also when the
+ * Bot said that the key does another thing.
+ */
 export function keyThatEnds(step: WorkStep, at: AxFacts | null | undefined): WorkStep | null {
   const { direct } = step
 
-  if (step.ends || direct?.action !== 'keys' || !PRESSES.test(direct.keys)) return null
+  if (direct?.action !== 'keys' || !PRESSES.test(direct.keys)) return null
   const ending = at && endingOfButton(at)
 
   // A payment stops at its own lock.
   if (!ending || paysNow(ending.name, false)) return null
   const { ends, name } = ending
+  const under = allNames(at)
 
-  return { ...step, ends, under: name, mark: { what: 'other', to: targetIn(name), ends } }
+  if (step.under === under || (step.ends === ends && step.under === undefined)) return null
+
+  return { ...step, ends, under, mark: { what: 'other', to: targetIn(name), ends } }
 }
+
+const allNames = ({ label, title, description }: AxFacts) =>
+  JSON.stringify([label, title, description])
 
 /** Whether the button the yes was given for no longer has the cursor. */
 export const leftButton = ({ under }: WorkStep, at: AxFacts | null | undefined) =>
-  under !== undefined && (at ? endingOfButton(at)?.name : undefined) !== under
+  under !== undefined && (!at || allNames(at) !== under)

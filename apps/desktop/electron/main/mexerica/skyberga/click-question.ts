@@ -23,17 +23,17 @@ export function clickQuestion(
   return ends && { kind: ends, what: 'other', to: isBarDestination(to) ? to : null }
 }
 
-/** For the session: the question of a click, ready to be asked. */
+/** For the session: the question of a click. None when the person already said yes to that. */
 export const asksFirst =
-  (hold: () => Pick<SkybergaHold, 'wait'>) => (intent: ActionIntent, ending?: Ending | null) => {
+  (hold: () => Pick<SkybergaHold, 'wait'>) =>
+  (intent: ActionIntent, ending?: Ending | null, agreed?: HoldFor['kind']) => {
     const question = clickQuestion(intent, ending)
 
-    return (
-      question &&
-      (async (signal: AbortSignal) => {
-        const held = await hold().wait(intent.grant, question, signal)
+    if (!question || question.kind === agreed) return null
 
-        return held !== null && typeof held === 'object'
-      })
-    )
+    return async (signal: AbortSignal) => {
+      const held = await hold().wait(intent.grant, question, signal)
+
+      return held !== null && typeof held === 'object'
+    }
   }
