@@ -35,9 +35,12 @@ export async function gateEnds(page: Page, photo: (name: string) => Promise<unkn
   await strip.getByText(question).waitFor()
   await strip.getByText('Mensagem não enviada').waitFor()
   await photo('gate')
-  await page.unroute('**/api/**')
   sent.length = 0
+  // Open only once the page is leaving: noticing it by itself, the page would take the button away.
+  const opened = page.waitForEvent('framenavigated').then(() => page.unroute('**/api/**'))
+
   await page.getByRole('button', { name: 'Entrar de novo' }).click()
+  await opened
   await until('the kept message to go', async () => sent.some((body) => body.includes(question)))
   await strip.waitFor({ state: 'detached' })
   await shown.first().waitFor()
