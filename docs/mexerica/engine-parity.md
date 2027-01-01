@@ -143,8 +143,11 @@ not. `GET /agent/bots/:sessionId/engine` says which way is open, to the Agent's 
 
 Tests: `server/engine/pi-move.test.ts`, `server/engine/pi-move.mongo.test.ts`,
 `server/engine/pi-move-own-key.mongo.test.ts` and `engine/catalog-pi.test.ts`.
-`scripts/e2e/run-pi-move.ts` runs both engines through the real server. The bench ran the
-embedded module and the real Pi in turns over two round trips.
+`scripts/e2e/run-pi-move.ts` runs both engines through the real server. `scripts/e2e/run-pi-round-trip.ts`
+takes an Agent with 45 messages of the person's to Pi, back and to Pi again, and after each move
+counts what the person sees, what the model is sent, the file, the connector's calls and an open
+question, which holds the move until it is answered. The bench ran the embedded module and the real
+Pi in turns over two round trips.
 
 ### What a move loses, in either direction
 

@@ -1,11 +1,19 @@
 // Mexerica: a model provider on this computer, for connections by key. It lists its models and
-// answers `SAY:<word>` with that word, after `RUN:<command>;` ran in the terminal when asked to.
+// answers `SAY:<word>` with that word, after `RUN:<command>;` ran in the terminal when asked to. A
+// message with a list of steps (mexerica-ai-steps.ts) has them done instead.
 import { createServer } from 'node:http'
 
+import { nextStep } from './mexerica-ai-steps.ts'
 import { freePorts } from './processes.ts'
 
 type Message = { role: string; content?: unknown }
-export type KeyRequest = { key: string; model: string; text: string }
+export type KeyRequest = {
+  key: string
+  model: string
+  text: string
+  messages: Message[]
+  tools: string[]
+}
 
 const afterLast = (text: string, mark: string) =>
   text.includes(mark) ? text.slice(text.lastIndexOf(mark) + mark.length) : undefined
@@ -24,39 +32,45 @@ export async function startKeyAi(models: string[]) {
         return response
           .writeHead(200, { 'content-type': 'application/json' })
           .end(JSON.stringify({ data: models.map((id) => ({ id })) }))
-      const { messages, model, stream } = JSON.parse(body) as {
+      const { messages, model, stream, tools } = JSON.parse(body) as {
         messages: Message[]
         model: string
         stream?: boolean
+        tools?: { function: { name: string } }[]
       }
       const asked = messages.findLastIndex(({ role }) => role === 'user')
       const text = JSON.stringify(messages[asked]?.content)
       const command = afterLast(text, 'RUN:')?.split(';')[0]
       const ran = messages.slice(asked).some(({ role }) => role === 'tool')
-      const message =
-        command && !ran
-          ? {
-              role: 'assistant',
-              tool_calls: [
-                {
-                  index: 0,
-                  id: `call_${String(requests.length)}`,
-                  type: 'function',
-                  function: { name: 'bash', arguments: JSON.stringify({ command }) },
-                },
-              ],
-            }
-          : {
-              role: 'assistant',
-              content: /^[\w-]+/u.exec(afterLast(text, 'SAY:') ?? '')?.[0] ?? 'ok',
-            }
-      const finish = command && !ran ? 'tool_calls' : 'stop'
+      const step = text.includes('E2E_STEPS') ? nextStep(messages) : undefined
+      const call = step?.tool
+        ? { name: step.tool, args: step.args }
+        : command && !ran && { name: 'bash', args: { command } }
+      const message = call
+        ? {
+            role: 'assistant',
+            tool_calls: [
+              {
+                index: 0,
+                id: `call_${String(requests.length)}`,
+                type: 'function',
+                function: { name: call.name, arguments: JSON.stringify(call.args) },
+              },
+            ],
+          }
+        : {
+            role: 'assistant',
+            content: step?.text ?? /^[\w-]+/u.exec(afterLast(text, 'SAY:') ?? '')?.[0] ?? 'ok',
+          }
+      const finish = call ? 'tool_calls' : 'stop'
       const usage = { prompt_tokens: 100, completion_tokens: 10, total_tokens: 110 }
 
       requests.push({
         key: String(request.headers.authorization),
         model,
         text: JSON.stringify(messages),
+        messages,
+        tools: (tools ?? []).map((tool) => tool.function.name),
       })
       if (!stream)
         return response.writeHead(200, { 'content-type': 'application/json' }).end(
