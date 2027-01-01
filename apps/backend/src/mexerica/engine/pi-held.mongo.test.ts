@@ -15,6 +15,7 @@ import { installQueuedTurnStarter } from '@/lib/agent/session-released'
 import { installTurnRunner, resetTurnRunner } from '@/lib/agent/turn-runner'
 import { closeDb, connectDb } from '@/lib/db'
 import { teams, users } from '@/lib/identity/shared'
+import { teamRuntimeFallbacks } from '@/models'
 
 import type { AgentConversation } from '@/lib/agent/db/shared'
 import type { RuntimeInstance } from '@/lib/claude-code-preview/runtime-instances'
@@ -28,6 +29,8 @@ const { moveConversationRuntime } =
   await import('@/lib/claude-code-preview/conversation-runtime-move')
 const { conversationExecutionState } =
   await import('@/lib/claude-code-preview/session-execution-state')
+const { fallBackBeforeTurn } = await import('@/lib/claude-code-preview/runtime-fallback')
+const { resolveChatConversation } = await import('@/routes/agent/chat-conversation')
 const { claimAgentRunOrEnqueue } = await import('@/routes/agent/claim-or-enqueue')
 const { claimAgentRunForSession, hasActiveAgentRunForSession } =
   await import('@/routes/agent/run-registry')
@@ -273,6 +276,60 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a model only Pi has, once Pi is 
       initialSessionConfig: { model: ONLY_PI },
     })
     expect(sent).toEqual([])
+  })
+
+  test('the fallback list neither takes it elsewhere nor brings another one to it', async () => {
+    const spare = `desk-${randomUUID()}`
+    const other = localRuntimeId({ userId: owner, deviceId: spare, provider: 'opencode' })
+    const online = randomUUID()
+    const fallback = async (runtimeId: string, fallbackRuntimeId: string) => {
+      await teamRuntimeFallbacks().deleteMany({ teamId: new ObjectId(teamId) })
+      await teamRuntimeFallbacks().insertOne({
+        teamId: new ObjectId(teamId),
+        runtimeId,
+        fallbackRuntimeId,
+        updatedAt: new Date(),
+        updatedBy: owner,
+      } as never)
+    }
+
+    await agentDevices().insertOne({
+      deviceId: spare,
+      userId: owner,
+      label: 'Spare',
+      platform: 'linux',
+      allowLocalExec: false,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    })
+    await runtimePresenceStore().claim(owner, spare, online, {
+      conn: online,
+      seenAt: Date.now(),
+      status: { agents: { opencode: { cli: { installed: true, loggedIn: true } } } } as never,
+    })
+    try {
+      const arriving = await add('any', { agentRuntime: 'opencode', runtimeId: other })
+
+      await fallback(piId, other)
+      const bot = await add(ONLY_PI)
+
+      await agentDevices().updateOne({ deviceId }, { $set: { carriedPi: true } })
+      await runtimePresenceStore().clear(owner, deviceId, conn)
+      // What the person sends and what another Agent asks look for a fallback before the queue.
+      expect((await resolveChatConversation({ id: bot }, owner, teamId))?.runtimeId).toBe(piId)
+      expect((await fallBackBeforeTurn(await row(bot), owner)).runtimeId).toBe(piId)
+      expect(await row(bot)).toMatchObject({
+        runtimeId: piId,
+        initialSessionConfig: { model: ONLY_PI },
+      })
+      await connect()
+      await fallback(other, piId)
+      await runtimePresenceStore().clear(owner, spare, online)
+      expect((await fallBackBeforeTurn(await row(arriving), owner)).runtimeId).toBe(other)
+    } finally {
+      await teamRuntimeFallbacks().deleteMany({ teamId: new ObjectId(teamId) })
+      await runtimePresenceStore().clear(owner, spare, online)
+    }
   })
 
   test('a teammate sees why and cannot choose; their message waits too', async () => {

@@ -93,7 +93,10 @@ export async function chooseOther(page: Page, { agent }: Held, i: number) {
     .first()
     .click()
   // By the keyboard: notices of other programs on a test computer may lie over the button.
-  await page.getByRole('button', { name: 'Apply', exact: true }).press('Enter')
+  const apply = page.getByRole('button', { name: 'Apply', exact: true })
+
+  await until('the choice to be ready', () => apply.isEnabled())
+  await apply.press('Enter')
   await reply(page, i)
     .first()
     .waitFor({ timeout: 2 * 60_000 })

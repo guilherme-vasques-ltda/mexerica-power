@@ -138,6 +138,8 @@ Back to `off`, the Pi the app carries finishes the answer under way and starts n
   and then the queue goes on. No default, fallback or earlier model is chosen for them.
 - Each conversation decides for itself: an Agent may return while a topic of it waits. While the Agent
   itself waits, so do its topics, unless their owner gives them another connection.
+- A message its sender chose to hold for the computer (`computer-wait`) does not go after the choice,
+  as after any move: it ends as failed, with its text kept.
 - A post from a chat channel (Slack, Lark, Discord, WhatsApp) is refused instead: nothing keeps it.
 - A Task opened on Pi cannot go to the embedded engine: its owner chooses another agent.
 - A Pi the person installed is theirs: nothing is held and nothing leaves it unasked, but an Agent the
