@@ -86,7 +86,12 @@ export function ProjectHome({
     { ...projectBotQuery(teamId, userId, project.id), enabled: Boolean(userId) },
     queryClient,
   )
-  const nodes = useProjectWork(teamId, tasks, opened.data)
+  // Until its person names it, the Agent has the project's own name.
+  const bot = opened.data && {
+    ...opened.data,
+    name: opened.data.name === project.name ? t('Bot of the project') : opened.data.name,
+  }
+  const nodes = useProjectWork(teamId, tasks, bot)
   const { settings, under } = usePlaces(project.id, place)
   const inSettings = isSettingsPlace(place)
   const hasIssues = useCapability(teamId, 'issues')
@@ -143,7 +148,7 @@ export function ProjectHome({
           tasks={tasks}
           nodes={nodes}
           host={host}
-          bot={opened.data}
+          bot={bot}
           error={opened.error}
           retry={() => void opened.refetch()}
           workId={workId}

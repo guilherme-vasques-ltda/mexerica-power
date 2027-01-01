@@ -46,7 +46,7 @@ export function createApi({ config, sessions, store, isPassed }: ApiDeps) {
   }
 
   return async (request: Request, url: URL, visitor: Visitor): Promise<Response> => {
-    // Navigations, to and from a provider: no header of the page's script can come with them.
+    // The way back from a provider is a navigation: no header of the page's script can come with it.
     if (url.pathname.startsWith('/api/web-auth/')) return social(request, url, visitor)
     if (!isFromThisPage(request, config.origin))
       return refusal(403, 'forbidden_origin', 'This request did not come from Mexerica')

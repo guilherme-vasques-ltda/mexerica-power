@@ -4,7 +4,12 @@ import { z } from 'zod'
 
 import { AppError } from '@/lib/errors'
 
-import { answerQuickQuestion, QUICK_ANSWER_CHARS, quickQuestionOffer } from './service'
+import {
+  answerQuickQuestion,
+  continueQuickQuestion,
+  QUICK_ANSWER_CHARS,
+  quickQuestionOffer,
+} from './service'
 
 import type { MiddlewareHandler } from 'hono'
 
@@ -31,7 +36,20 @@ const askBody = z
   })
   .strict()
 
-const live = { offer: quickQuestionOffer, answer: answerQuickQuestion }
+const continueBody = z
+  .object({
+    teamId: id,
+    id: z.uuid(),
+    url: z.url().max(2048),
+    continuation: z.string().regex(/^[0-9a-f-]{36}:[1-9]$/),
+  })
+  .strict()
+
+const live = {
+  offer: quickQuestionOffer,
+  answer: answerQuickQuestion,
+  more: continueQuickQuestion,
+}
 
 const invalid = () => new AppError(400, 'invalid_request', 'Invalid quick question request.')
 
@@ -63,6 +81,13 @@ export function createQuickQuestionRoutes<E extends Env>(
     if (!parsed.success) throw invalid()
 
     return c.json(await deps.answer(c.get('userId'), parsed.data, c.req.raw.signal))
+  })
+  app.post('/continue', async (c) => {
+    const parsed = continueBody.safeParse(await c.req.json().catch(() => null))
+
+    if (!parsed.success) throw invalid()
+
+    return c.json(await deps.more(c.get('userId'), parsed.data))
   })
 
   return app

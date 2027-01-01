@@ -31,8 +31,17 @@ export function retainedPaymentResult(
         !sameQuote(found.stripe.quote, sale.quote)))
   )
     return 'unknown'
-  if (found.payment === 'none')
-    return sale.confirmedAt || sale.paymentConfirmedAt ? 'unknown' : 'clear'
+  if (found.payment === 'none') {
+    const applied = sale.renewal?.cycle
+
+    if (!applied) return sale.confirmedAt || sale.paymentConfirmedAt ? 'unknown' : 'clear'
+
+    return found.cycle &&
+      found.cycle.invoiceId !== applied.invoiceId &&
+      found.cycle.periodStart >= applied.periodEnd
+      ? 'clear'
+      : 'unknown'
+  }
   if (found.payment === 'unknown') return 'unknown'
 
   const paymentAt =
@@ -109,7 +118,7 @@ export async function watchRetainedPayment(
     return
   }
   if (result !== 'unapplied') {
-    if (sale.paymentUnappliedAt)
+    if (result === 'clear' && sale.paymentUnappliedAt)
       await cloudCheckouts().updateOne(
         { _id: sale._id, paymentUnappliedAt: sale.paymentUnappliedAt },
         { $unset: { paymentUnappliedAt: '' } },

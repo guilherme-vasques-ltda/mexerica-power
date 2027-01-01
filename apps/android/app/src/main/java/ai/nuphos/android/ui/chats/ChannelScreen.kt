@@ -415,7 +415,8 @@ fun ChannelScreen(
                 )
         } else null
     } else null
-    val items = ChannelPost.items(session.posts, session.events, typing, session.questions, cards, fallback = fallbackBot)
+    val items = ChannelPost.items(session.posts, session.events, typing, session.questions, cards, fallback = fallbackBot,
+        approvals = if (bot == null) emptyList() else session.approvals.list)
     val switching = switchingBot
     if (switching != null && auth.token != null && auth.aiAllowed) {
         val workspaceRevision = store.workspaceRevision
@@ -496,7 +497,8 @@ fun ChannelScreen(
                         AiAccess.revision == consent && store.selectedTeam?.id == session.teamId && auth.aiAllowed
                     }, viewer = auth.user?.let { ai.nuphos.android.model.Reactor("user", it.id, it.name) },
                         workOf = { id -> openBotTask?.takeIf { id == botFace?.id } },
-                        pageOf = { ai.nuphos.android.mexerica.pages.BotPage.of(it, botMessages, session.teamId) }, sendScope = store.workScope)
+                        pageOf = { ai.nuphos.android.mexerica.pages.BotPage.of(it, botMessages, session.teamId) }, sendScope = store.workScope,
+                        approvalSession = bot, onOpenApproval = { openBotTask?.invoke() })
                     }
                 }
             }
@@ -973,6 +975,7 @@ internal fun ChannelTranscript(session: ChannelSession, items: List<ChannelItem>
                                 downloads: TransferDownloads = remember { TransferDownloads() }, viewer: ai.nuphos.android.model.Reactor? = null,
                                 workOf: (String) -> (() -> Unit)? = { null },
                                 pageOf: (String) -> ai.nuphos.android.mexerica.pages.BotPage? = { null },
+                                approvalSession: ai.nuphos.android.session.ChatSession? = null, onOpenApproval: () -> Unit = {},
                                 /** Where a post sent again from here runs, past this screen. */
                                 sendScope: kotlinx.coroutines.CoroutineScope? = null) {
     val state = rememberLazyListState()
@@ -1075,6 +1078,9 @@ internal fun ChannelTranscript(session: ChannelSession, items: List<ChannelItem>
                         is ChannelItem.AnsweredInInbox -> AnsweredInInboxLine(item.post.isMine(viewerId))
                         is ChannelItem.Typing -> Unit
                         is ChannelItem.Card -> ai.nuphos.android.ui.chat.ToolCardView(item.card, onLink) { ai.nuphos.android.mexerica.pages.PageOnCard(pageOf(item.card.id)) }
+                        is ChannelItem.Approval -> approvalSession?.let {
+                            ai.nuphos.android.mexerica.chatapproval.ChatApprovalCard(item.approval, it, session.approvals, sendScope ?: scope, allowed, onOpenApproval)
+                        }
                         // A Bot's chat: what the Bot and the agents under it wait on, where it was asked.
                         is ChannelItem.Question -> item.question.let { question -> ai.nuphos.android.mexerica.MexericaChatSettingsHost(session.teamId, allowed) {
                             BotQuestionCard(question, onOpen = { onLink(question.link(session.teamId)) },

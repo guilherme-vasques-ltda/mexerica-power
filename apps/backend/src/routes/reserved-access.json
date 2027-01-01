@@ -506,6 +506,7 @@
     "POST /mexerica-research/keys/:service/test",
     "GET /mexerica-quick-question",
     "POST /mexerica-quick-question",
+    "POST /mexerica-quick-question/continue",
     "GET /mexerica-reply-suggestions",
     "POST /mexerica-reply-suggestions",
     "PUT /mexerica-reply-suggestions",

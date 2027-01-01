@@ -165,7 +165,10 @@ export async function migrateStockOrders(): Promise<void> {
 
   const oldMachineIndex = indexes.find(
     (index) =>
-      index.unique === true && Object.keys(index.key).length === 1 && index.key.machineId === 1,
+      index.unique === true &&
+      !index.partialFilterExpression &&
+      Object.keys(index.key).length === 1 &&
+      index.key.machineId === 1,
   )
 
   if (oldMachineIndex) {

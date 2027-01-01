@@ -16,7 +16,12 @@ import { createInterface } from 'node:readline'
 import { test } from 'node:test'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import { attachedMedia, frameTimes, wavDurationMs } from '../image/mexerica/file-media.mjs'
+import {
+  attachedMedia,
+  frameTimes,
+  postedMedia,
+  wavDurationMs,
+} from '../image/mexerica/file-media.mjs'
 import {
   fileMode,
   fileRoute,
@@ -315,6 +320,86 @@ test('after the provider refuses a file, the next message goes on with its text'
   start(prompt)
   assert.match(JSON.stringify(await request(prompt)), /already refused.*deal\.pdf\.txt/u)
   assert.equal(asked.length, 2)
+})
+
+/** What channel_read answers for posts with files, as the server writes it. */
+const page = (...posts) => ({
+  toolName: 'mcp__nuphos-tools__channel_read',
+  input: { channelId: 'c', before: 4, limit: 1 },
+  content: [
+    {
+      type: 'text',
+      text: JSON.stringify({
+        messages: posts.map(({ type = 'user', paths }) => ({
+          sender: { type },
+          files: paths.map((path) => ({ name: 'x', path })),
+        })),
+      }),
+    },
+  ],
+})
+
+test('a file posted in the Agent’s chat is one its person attached, once channel_read brings it', async (t) => {
+  const { dir, ctx, handlers, asked, notices, start, request } = await extension(t, {
+    model: ASTRA,
+  })
+  const [first, second] = ['one.pdf', 'two.pdf'].map((name) => attach(dir, name, `%PDF-${name}`))
+  const data = (name) => Buffer.from(`%PDF-${name}`).toString('base64')
+  const names = () => asked.map(({ files }) => files.map(({ name }) => name))
+
+  start('a wake')
+  assert.equal(await request('a wake'), undefined)
+  handlers.tool_result(page({ paths: [first] }), ctx)
+  assert.ok(JSON.stringify(await request('a wake')).includes(data('one.pdf')))
+  // Another post’s file is another question, and one already going is not asked about again.
+  handlers.tool_result(page({ paths: [first] }, { paths: [second] }), ctx)
+  const both = JSON.stringify(await request('a wake'))
+  assert.ok(both.includes(data('one.pdf')) && both.includes(data('two.pdf')))
+  assert.match(both, /Attachment 1, .*one\.pdf.*Attachment 2, .*two\.pdf/u)
+  assert.deepEqual(names(), [['one.pdf'], ['two.pdf']])
+  assert.deepEqual(
+    notices.map(({ status }) => status),
+    ['completed', 'completed'],
+  )
+  handlers.agent_settled({}, ctx)
+  start('next')
+  assert.equal(await request('next'), undefined)
+})
+
+test('the files of two posts share one limit, and a model that takes none gets the text', async (t) => {
+  const claude = await extension(t, { model: CLAUDE })
+  const paths = ['one.pdf', 'two.pdf'].map((name) => attach(claude.dir, name, '%PDF-body'))
+  claude.start('a wake')
+  for (const path of paths) {
+    claude.handlers.tool_result(page({ paths: [path] }), claude.ctx)
+    await claude.request('a wake')
+  }
+  assert.equal(claude.ctx.model.compat.supportsMessageThreads, false)
+  assert.equal(claude.asked.length, 1)
+  assert.match(JSON.stringify(await claude.request('a wake')), /two\.pdf” was NOT sent.*limit/u)
+
+  const other = await extension(t, { model: MEXERICA })
+  const pdf = attach(other.dir, 'deal.pdf', '%PDF-body')
+  other.start('a wake')
+  other.handlers.tool_result(page({ paths: [pdf] }), other.ctx)
+  assert.match(JSON.stringify(await other.request('a wake')), /deal\.pdf\.txt/u)
+})
+
+test('only posts of people count, when their files are fetched, and only placed files', (t) => {
+  const dir = folder(t)
+  const pdf = attach(dir, 'deal.pdf', '%PDF-body')
+  const other = join(dir, 'secret.pdf')
+  writeFileSync(other, '%PDF-')
+  const got = (event) => postedMedia(event).map(({ name }) => name)
+  const post = page({ paths: [pdf, other] })
+
+  assert.deepEqual(got(post), ['deal.pdf'])
+  assert.deepEqual(got({ ...post, input: { channelId: 'c' } }), ['deal.pdf'])
+  assert.deepEqual(got({ ...post, input: { before: 90, limit: 50 } }), [])
+  assert.deepEqual(got({ ...post, toolName: 'mcp__other__channel_read' }), [])
+  assert.deepEqual(got({ ...post, isError: true }), [])
+  assert.deepEqual(got({ ...post, content: [{ type: 'text', text: 'no page' }] }), [])
+  assert.deepEqual(got(page({ type: 'agent', paths: [pdf] })), [])
 })
 
 /** Sets variables of this process for one test; undefined removes one. */

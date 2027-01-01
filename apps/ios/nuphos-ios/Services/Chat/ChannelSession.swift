@@ -61,6 +61,9 @@ final class ChannelSession {
     var notice: String?
     /// In a Bot's chat: the open questions of the Bot and of every agent under it.
     let questions: OpenQuestions
+    /// In a Bot's chat: the tool calls its own turn waits on.
+    let approvals: ChatApprovals
+    @ObservationIgnored private var approvalsRead = false
     /// The signed-in person: whose posts sit on the right.
     var viewerId: String? { didSet { updateReactionViewer() } }
     var me: ChatMessage.Sender? { didSet { updateReactionViewer() } }
@@ -90,6 +93,7 @@ final class ChannelSession {
         self.channelId = channelId
         self.title = title
         questions = OpenQuestions(token: token, teamId: teamId)
+        approvals = ChatApprovals(server: ChatApprovalAPI(token: token, teamId: teamId))
         reactions = MessageReactions(token: token, teamId: teamId, sessionId: channelId)
         turnPauses = TurnPauses(client: .chat(token: token, teamId: teamId, chatId: channelId), inChat: true)
         // The chat opens on its last read, as a messaging app does; `refresh` reads it again.
@@ -154,6 +158,7 @@ final class ChannelSession {
                 // A pushed chat's posts are read only when it changes; who is here, and its links, still are.
                 await refresh(probe: !pushed)
                 await refreshQuestions()
+                await refreshApprovals()
             }
         }
     }
@@ -413,6 +418,13 @@ final class ChannelSession {
     func refreshQuestions() async {
         guard let bot = questionsBotId else { return }
         await questions.refresh { BotQuestions.under(bot: bot, rows: $0) }
+    }
+
+    /// A turn waits only while it runs, so an idle Bot's chat asks nothing after its first read.
+    private func refreshApprovals() async {
+        guard let bot = botId, botWorking || !approvals.list.isEmpty || !approvalsRead else { return }
+        approvalsRead = true
+        await approvals.refresh(bot)
     }
 
     /// Answers a question in this chat: the server wakes the agent that asked, which replies

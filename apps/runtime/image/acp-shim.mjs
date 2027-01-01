@@ -47,9 +47,12 @@ import {
 import { openCodeAlways } from './mexerica/opencode-always.mjs'
 import { openCodeCallFirst } from './mexerica/opencode-call-first.mjs'
 import {
+  PROJECT_PLUGINS_NEED_V2,
   assertNoProjectOpenCodeConfig,
+  hasProjectOpenCodePlugins,
   openCodeConfigHome,
 } from './mexerica/opencode-config-home.mjs'
+import { forgetOpenCode2Prompt, openCode2Refused } from './mexerica/opencode-forget.mjs'
 import { openCodeImported } from './mexerica/opencode-import.mjs'
 import { openCodeSessionPolicy } from './mexerica/opencode-shell.mjs'
 import { openCodeSubagents, subagentTitle } from './mexerica/opencode-subagents.mjs'
@@ -76,12 +79,13 @@ import {
 import { piTurnStart, piTurnUsage } from './mexerica/pi-usage.mjs'
 import { turnPlace, turnStarted, turnStopped } from './mexerica/turn-running.mjs'
 import { vaultMasker } from './mexerica/vault-mask.mjs'
-import { openCodeAcceptsPure } from './mexerica/opencode-v2-config.mjs'
+import { openCodeAcceptsPure, openCodeMajor } from './mexerica/opencode-v2-config.mjs'
 import {
   piAgentDir,
   piModelOption,
   piReportedConfiguration,
   piSessionFile,
+  piSessionHasMessages,
   piTurnError,
   writePiInstructions,
   writePiMcpServers,
@@ -94,6 +98,9 @@ export const SESSION_META = 'ai.nuphos/session'
 // The env OpenAB gives a session's process at spawn, sent here when it hands the session a
 // process it started earlier (`[pool] prewarm`).
 export const SPAWN_ENV_META = 'ai.nuphos/spawnEnv'
+// Mexerica: the error the server answers by sending the turn again with the conversation's history
+// (apps/backend/src/mexerica/session-history.ts).
+const HISTORY_GONE = { code: -32012, message: 'The agent no longer has this conversation' }
 const ADOPT_PRELOAD = new URL('./agent-adopt.mjs', import.meta.url).href
 
 // Same principal-scoped keys the Codex adapter forwards; nothing else in the
@@ -111,6 +118,8 @@ const SESSION_ENV = new Set([
   // Mexerica: the IA do Mexerica route names the backend offers (mexerica/mexerica-ai.mjs).
   'MEXERICA_AI_MODELS',
   'MEXERICA_AI_IMAGE_MODELS',
+  // Mexerica: the server sends a turn again with the history when its session is gone.
+  'MEXERICA_RESENDS_HISTORY',
   // Mexerica: the server answers before a search or a page (mexerica/search-asks.mjs).
   'MEXERICA_WEB_SEARCH_ASKS',
   // The backend clears these for a selected connector, so the runtime's own do
@@ -361,6 +370,8 @@ export const PROVIDERS = {
     mcpServers: (env, servers) => writePiMcpServers(env.PI_CODING_AGENT_DIR, servers),
     // pi-acp ends a failed turn as if Pi had replied; Pi's session file says why it failed.
     turnError: (env, sessionId) => piTurnError(env.PI_CODING_AGENT_DIR, sessionId),
+    // Mexerica: and opens an empty session in place of one whose file is gone, as if it were it.
+    sessionGone: (env, sessionId) => !piSessionHasMessages(env.PI_CODING_AGENT_DIR, sessionId),
     // Mexerica: nor does it report what a turn spent (mexerica/pi-usage.mjs).
     turnStart: (env, sessionId) => piTurnStart(piSessionFile(env.PI_CODING_AGENT_DIR, sessionId)),
     turnUsage: (env, sessionId, start) =>
@@ -565,6 +576,7 @@ export function runShim({
   provider,
   resolveOpenCodeConfig = readOpenCodeConfig,
   acceptsPure = openCodeAcceptsPure,
+  readOpenCodeMajor = openCodeMajor,
   input = process.stdin,
   output = process.stdout,
   runtimeEnv = process.env,
@@ -677,6 +689,8 @@ export function runShim({
   const autonomous = new Set()
   // Sessions being loaded or resumed: the history the agent replays is not a turn.
   const opening = new Set()
+  // Mexerica: the session asked for is gone, so the next prompt goes back for the history.
+  let historyGone = false
   // A prompt's turn can end before its answer reaches the client, and a wakeup can
   // start in between; until the answer, the session's later updates wait here.
   const held = new Map()
@@ -1169,7 +1183,10 @@ export function runShim({
             _meta: { ...message.result._meta, quota: spent.quota },
           },
         }
-      if (spec.refusal && message.error?.data?.errorName === 'APIError')
+      const refusedByProvider =
+        message.error?.data?.errorName === 'APIError' ||
+        (openCode2 && openCode2Refused(message.error))
+      if (spec.refusal && refusedByProvider)
         failedPrompts.set(promptSession, promptStart.get(promptSession))
       // Hermes fails a turn with a bare `admitted_turn_failed`; why is the last text it sent. Only
       // the provider's status goes in the error: the rest is reply text, which may hold the answer.
@@ -1441,6 +1458,13 @@ export function runShim({
     const cwd = typeof message.params?.cwd === 'string' ? message.params.cwd : process.cwd()
     if (provider === 'opencode' && context?.env?.MEXERICA_PLAN_FIRST === '1')
       assertNoProjectOpenCodeConfig(cwd)
+    // Mexerica: on 1.x a project's plugins cannot be left out. The CLI may have been replaced under a
+    // 1.x still running, and one whose version is not known is taken as 1.x here.
+    if (provider === 'opencode' && hasProjectOpenCodePlugins(cwd)) {
+      const executable = env.NUPHOS_AGENT_EXECUTABLE || spec.command[0]
+      if ((agent && !openCode2) || !((await readOpenCodeMajor(executable, env)) >= 2))
+        throw new Error(PROJECT_PLUGINS_NEED_V2)
+    }
     const bound = `${env?.NUPHOS_SESSION_HOME ?? ''}\n${spec.boundTo?.(context?.env, servers) ?? ''}`
     if (!agent) {
       await ensureAgent(env, cwd)
@@ -1495,6 +1519,12 @@ export function runShim({
       piConfirmed.delete(params.sessionId)
       piSettingModel.delete(params.sessionId)
     }
+    if (
+      params.sessionId &&
+      context?.env?.MEXERICA_RESENDS_HISTORY === '1' &&
+      spec.sessionGone?.(agentEnvironment, params.sessionId)
+    )
+      historyGone = true
     if (openCode2 && params.sessionId) await openCodeImported(agentEnvironment)
     if (params.sessionId) opening.add(params.sessionId)
     transforms.set(message.id, async (reply) => {
@@ -1676,6 +1706,10 @@ export function runShim({
         return { ...reply, result: withHeldModel(sessionId, reply.result) }
       })
     if (message.method !== 'session/prompt') return send(message)
+    if (historyGone) {
+      historyGone = false
+      return write({ jsonrpc: '2.0', id: message.id, error: HISTORY_GONE })
+    }
     if (awaitingModel.has(sessionId))
       return write({
         jsonrpc: '2.0',
@@ -1696,9 +1730,12 @@ export function runShim({
   }
   const promptBlocks = (message) => message.params.prompt.map((block) => JSON.stringify(block))
   const forgetPrompt = async (sessionId, { since, cancelled, text, used }) => {
-    if (!agentEndpoint) return
     const directory = sessionDirectories.get(sessionId)
-    if (!(await forgetOpenCodePrompt(agentEndpoint, sessionId, directory, since, cancelled))) return
+    const forgotten = openCode2
+      ? await forgetOpenCode2Prompt(agentEnvironment, sessionId, directory, since)
+      : agentEndpoint &&
+        (await forgetOpenCodePrompt(agentEndpoint, sessionId, directory, since, cancelled))
+    if (!forgotten) return
     // The history is as it was before the prompt. The empty context a refused turn reports
     // is no compaction, and must not hide the next one.
     if (text) pendingInstructions.set(sessionId, text)

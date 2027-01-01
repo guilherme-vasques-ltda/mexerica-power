@@ -189,6 +189,16 @@ export function piSessionFile(agentDir, sessionId) {
   return undefined
 }
 
+/** Whether Pi still holds what was said in a session: opened without its file, one is empty. */
+export function piSessionHasMessages(agentDir, sessionId) {
+  const file = piSessionFile(agentDir, sessionId)
+  try {
+    return Boolean(file) && readFileSync(file, 'utf8').includes('"role":"user"')
+  } catch {
+    return false
+  }
+}
+
 /**
  * Why a session's last turn failed, as Pi recorded it, or undefined. pi-acp drops the
  * error a provider answered with (a rejected key, a spent quota) and ends the turn as if

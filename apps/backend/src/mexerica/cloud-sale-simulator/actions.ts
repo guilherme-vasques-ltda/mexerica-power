@@ -81,20 +81,22 @@ export function createSimulatorActions(
         invoice.autumn = null
         simulation.state = 'complete'
       } else if (action === 'cancel') {
-        invoice.payment = 'paid'
-        invoice.stripe = invoice.stripe
-          ? { ...invoice.stripe, subscriptionActive: false }
-          : {
-              ...invoice.cycle,
-              orderId: record._id,
-              customerId: simulation.session.stripeCustomerId,
-              invoiceId: invoice.cycle.invoiceId,
-              quote: record.quote,
-              amountPaidMinor: record.quote.amountMinor,
-              paidAt: stamp,
-              settlement: 'paid',
-              subscriptionActive: false,
-            }
+        const wasPaid = invoice.payment === 'paid'
+
+        if (!wasPaid) invoice.payment = 'none'
+        invoice.stripe =
+          wasPaid && invoice.stripe
+            ? { ...invoice.stripe, subscriptionActive: false }
+            : {
+                ...invoice.cycle,
+                orderId: record._id,
+                customerId: simulation.session.stripeCustomerId,
+                quote: record.quote,
+                amountPaidMinor: 0,
+                paidAt: null,
+                settlement: 'failed',
+                subscriptionActive: false,
+              }
         invoice.autumn = invoice.autumn ? { ...invoice.autumn, granted: false } : null
         simulation.state = 'complete'
       } else if (paid) {

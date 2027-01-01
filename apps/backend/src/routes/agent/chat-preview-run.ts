@@ -116,6 +116,8 @@ export type PreviewChatTurnArgs = {
   onRunHandoff?: (next: AgentRun) => void
   /** The connection dropped with the turn left to the runtime. */
   onPromptLost?: (prompt: LostPrompt) => void
+  /** The connection dropped after the agent had acted: nothing of the turn is sent again. */
+  onCutAfterActing?: () => void
   /** The usage the runtime reported for this turn, for per-turn accounting. */
   onTurnUsage?: (report: TurnUsageReport) => void
 }

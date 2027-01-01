@@ -532,6 +532,7 @@
   "POST /mexerica-chat-summary/sources": "user",
   "GET /mexerica-quick-question": "user",
   "POST /mexerica-quick-question": "user",
+  "POST /mexerica-quick-question/continue": "user",
   "GET /mexerica-reply-suggestions": "user",
   "POST /mexerica-reply-suggestions": "user",
   "PUT /mexerica-reply-suggestions": "user",

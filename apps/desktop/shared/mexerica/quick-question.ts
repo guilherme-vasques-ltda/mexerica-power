@@ -10,6 +10,8 @@ export type QuickQuestionSource = {
   domain: string
   date?: string
   reading: QuickQuestionReading
+  /** Only on a partial reading whose rest the server still holds, for a few minutes. */
+  next?: string
 }
 
 export type QuickQuestionConnection = {
@@ -54,9 +56,26 @@ export type QuickQuestionAnswer = {
   sources: QuickQuestionSource[]
 }
 
+/** The rest of a partial reading; `id` is the question's. Nothing new is fetched or paid. */
+export type QuickQuestionContinueRequest = {
+  teamId: string
+  id: string
+  url: string
+  continuation: string
+}
+
+export type QuickQuestionContinuation = {
+  version: 1
+  text: string
+  next?: string
+  reading: QuickQuestionReading
+}
+
 export type QuickQuestionWindowApi = {
   /** Null on a server without quick questions. */
   mexericaQuickQuestionOffer(teamId: string): Promise<unknown>
   mexericaAskQuickQuestion(request: QuickQuestionRequest): Promise<unknown>
   mexericaCancelQuickQuestion(id: string): Promise<void>
+  /** The rest of a page this question already started. An older server has no such route. */
+  mexericaContinueQuickQuestion(request: QuickQuestionContinueRequest): Promise<unknown>
 }
