@@ -4,6 +4,7 @@ import { createMessageMetadata } from '@/lib/agent/message-attribution'
 import { withTransaction } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
+import { reserveKeyCheck } from '@/mexerica/voice/key-store'
 
 import { callableAgent } from '../agents/members'
 
@@ -12,6 +13,7 @@ import { newAttempt, runTalk, talkRunDeps } from './run'
 import {
   PROJECT_SEAT,
   STALE_MS,
+  TALK_LIMITS,
   setupTalkIndexes,
   talkMessageId,
   talkMessages,
@@ -21,10 +23,27 @@ import {
 import type { TalkScope } from './access'
 import type { TalkRunDeps } from './run'
 import type { TalkRunDoc } from './store'
+import type { ClientSession } from 'mongodb'
 
 export type TalkSend = { messageId: string; text: string; agentIds: string[] }
 
 const duplicate = (error: unknown) => (error as { code?: unknown }).code === 11000
+
+const full = () =>
+  new AppError(409, 'project_talk_full', 'This conversation reached its size limit')
+
+async function requireRoom({ teamId, projectId }: TalkScope, session?: ClientSession) {
+  const kept = await talkMessages().countDocuments({ teamId, projectId }, { session })
+
+  if (kept >= TALK_LIMITS.messages) throw full()
+}
+
+/** Counted on the database, so the limit holds across servers and restarts. */
+async function requireBudget({ userId }: TalkScope, asks: number) {
+  for (let spent = 0; spent < asks; spent++)
+    if (!(await reserveKeyCheck(`project-talk:${userId}`, TALK_LIMITS.perMinute, 60_000)))
+      throw new AppError(429, 'project_talk_busy', 'Too many messages. Try again in a minute')
+}
 
 async function keepMessage(scope: TalkScope, { messageId, text }: TalkSend) {
   const _id = talkMessageId(scope.projectId, messageId)
@@ -37,6 +56,8 @@ async function keepMessage(scope: TalkScope, { messageId, text }: TalkSend) {
       await withTransaction(async (session) => {
         const seq = await holdTalk(scope, session)
 
+        // Counted after the project is held, so two sends cannot both take the last place.
+        await requireRoom(scope, session)
         await talkMessages().insertOne(
           {
             _id,
@@ -108,6 +129,8 @@ export async function sendToTalk(
     if (id !== PROJECT_SEAT && !(await callableAgent(id, scope)))
       throw new AppError(409, 'project_agent_unavailable', 'This Agent cannot answer here now')
   await setupTalkIndexes()
+  await requireBudget(scope, Math.max(1, agentIds.length))
+  await requireRoom(scope)
   await keepMessage(scope, send)
   const runs: TalkRunDoc[] = []
 

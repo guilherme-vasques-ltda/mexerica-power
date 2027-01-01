@@ -1,12 +1,12 @@
 /* eslint-disable max-lines -- the file was at the limit; the move files types (MEP-1353) add their lines. */
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { UsedSavedAnswer } from '../../shared/mexerica/saved-answers'
-import type { UnsentWork } from './device-types.ts'
 import type { ConversationLifecycle } from '../mexerica/conversation-lifecycle/contract.ts'
 import type { AgentProvider } from '../types/runtime.ts'
 import type { AgentCredentialAccess } from './agent-credential-types.ts'
 import type { AgentDecisionCardState, AgentInputRequest } from './agent-input-request.ts'
 import type { AgentFace, ChannelFace } from './channel-face'
+import type { UnsentWork } from './device-types.ts'
 import type {
   AgentChannelPost,
   AgentMessageMention,
@@ -62,6 +62,23 @@ export type ConversationMoveFilesStatusView = ConversationMoveFilesSummary & {
   failed: number
 }
 
+export type ProjectChangeFile = {
+  path: string
+  status: 'added' | 'modified' | 'deleted' | 'renamed'
+  size: number
+  sha256?: string
+}
+
+export type ProjectChangesPreview =
+  | { files: ProjectChangeFile[]; bytes: number; skipped: number }
+  | { unavailable: 'unsupported' | 'offline' }
+
+export type ProjectChangesPackage = {
+  packageId: string
+  path: string
+  selected: { path: string; status: ProjectChangeFile['status'] }[]
+}
+
 /** Who would lose reply if the session moved to a runtime: they cannot use its computer. */
 export type ConversationMoveCheck = {
   computer: { deviceId: string; label: string } | null
@@ -75,6 +92,7 @@ export type ConversationMoveCheck = {
   waitsForTurn?: true
   /** What the project folder has not sent to GitHub and would stay behind. */
   unsent?: UnsentWork
+  projectChanges?: ProjectChangesPreview
 }
 
 export type ConversationMoveOptions = { whenIdle?: true; undo?: true }

@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint max-lines: ["error", 305] -- Every quick command reaches the window through the same checks. */
 // Desktop main-process hooks wiring HUD `clearInk` and Quick instant-command interception.
 import { desktopApps } from './windows-apps.ts'
 import { executorKeys, isQuickShortcut, quickScrollInput } from './quick-input.ts'
@@ -11,11 +12,12 @@ import { createQuickRunner, refusal } from './quick-runner.ts'
 import { sameSurface } from './safety-gate.ts'
 import { effectiveQuickSettings } from './settings-wire.ts'
 import { withoutFillers } from './voice/fillers.ts'
+import { undoLast } from './undo-last.ts'
 import { setVolume } from './volume.ts'
 
 import type { createDesktopSession } from './desktop-session.ts'
 import type { LocalVoiceControlAction } from './voice/control.ts'
-import type { QuickInput } from './quick-input.ts'
+import type { PutBackInput, WindowInput } from './live-keys.ts'
 import type { QuickRunError, QuickRunResult } from './quick-runner-types.ts'
 import type { Surface } from './safety-gate.ts'
 import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
@@ -56,7 +58,7 @@ export function createQuickHostHooks(
 
   /** Rechecks grant, mode, preferences and the admitted window, then sends one closed input. */
   async function sendInput(
-    input: QuickInput,
+    input: WindowInput | PutBackInput,
     surface: Surface,
     grant: SkybergaGrant,
     signal: AbortSignal,
@@ -145,6 +147,11 @@ export function createQuickHostHooks(
     },
     pressKeys: async ({ shortcut, surface, grant, signal }) => {
       if (shortcut === 'cmd+w') return scrolling.closeTab(surface, grant, signal)
+      const undone =
+        shortcut === 'cmd+z' &&
+        (await undoLast(core.undo, (input) => sendInput(input, surface, grant, signal), signal))
+
+      if (undone) return undone
       const keys = executorKeys(shortcut)
 
       return isQuickShortcut(keys)

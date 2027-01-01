@@ -39,7 +39,7 @@ export function questionOf(step: WorkStep, { window, picked }: Around = {}): Hol
   if (ends === 'approve') return { kind: 'approve', what, to: shownName(step) || null }
   const host = window?.site && new URL(window.site).hostname
 
-  if (ends === 'send' && (paysNow(label, false) || booksAndPays(label, window))) {
+  if (ends === 'send' && (aim?.charges || paysNow(label, false) || booksAndPays(label, window))) {
     const amount = amountIn(label) ?? aim?.beside
 
     return {

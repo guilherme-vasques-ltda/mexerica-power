@@ -93,17 +93,18 @@ export function DelegationCard({
           {request.title || t('Untitled')}
         </h3>
       </div>
-      <ul>
+      <ol>
         {request.steps.map((step, index) => (
           <DelegationPart
             key={`${String(index)}-${step.title}`}
             step={step}
+            steps={request.steps}
             botName={botName(step.botId)}
             onOpen={onOpenWork}
             stops={stops}
           />
         ))}
-      </ul>
+      </ol>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-2 pt-2 pb-1">
         <Summary request={request} statuses={statuses} />
         {stops?.onStopAll && (

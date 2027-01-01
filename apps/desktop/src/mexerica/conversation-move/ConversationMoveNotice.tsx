@@ -4,12 +4,22 @@ import { useEffect, useRef, useSyncExternalStore } from 'react'
 
 import { SharedComputerLearnMore } from '../../components/SharedComputerLearnMore'
 import { Button } from '../../components/ui/button'
+import { Checkbox } from '../../components/ui/checkbox'
 import { IconButton } from '../../components/ui/icon-button'
 import { t } from '../../i18n'
 import { ComposerNotice } from '../composer-notice/ComposerNotice'
+import { size } from '../files/labels'
 
 import { DestinationServicesList } from './DestinationServicesList'
-import { cancelMove, confirmMove, retryMove, retryWaiting, stopAndMove, undoMove } from './moveFlow'
+import {
+  cancelMove,
+  confirmMove,
+  retryMove,
+  retryWaiting,
+  selectProjectChange,
+  stopAndMove,
+  undoMove,
+} from './moveFlow'
 import { readMove, subscribeMoves } from './moveStore'
 
 import type { MoveState } from './moveStore'
@@ -67,6 +77,29 @@ function Asking({
         {state.lines.map((line) => (
           <p key={line}>{line}</p>
         ))}
+        {state.projectChanges &&
+          !('unavailable' in state.projectChanges) &&
+          state.projectChanges.files.map((file) => (
+            <label key={file.path} className="flex items-center gap-2 text-[12px]">
+              <Checkbox
+                checked={state.plan.projectChanges.some((entry) => entry.path === file.path)}
+                disabled={state.confirming}
+                onCheckedChange={(checked) => selectProjectChange(moveId, file, checked)}
+              />
+              <span className="min-w-0 flex-1 break-all">
+                {
+                  {
+                    added: t('Added'),
+                    modified: t('Modified'),
+                    deleted: t('Deleted'),
+                    renamed: t('Renamed'),
+                  }[file.status]
+                }{' '}
+                · {file.path}
+              </span>
+              <span className="shrink-0 text-tertiary">{file.size ? size(file.size) : ''}</span>
+            </label>
+          ))}
         {state.docs && <SharedComputerLearnMore />}
         {state.services && (
           <DestinationServicesList
@@ -167,7 +200,11 @@ export function ConversationMoveNotice({
             <Dismiss moveId={moveId} />
           </>
         }
-      />
+      >
+        {state.projectPackage && (
+          <p>{t('Project changes copied to {path}.', { path: state.projectPackage.path })}</p>
+        )}
+      </ComposerNotice>
     )
 
   return (

@@ -9,14 +9,16 @@ import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
 import { continueOn } from '@/mexerica/ai-fallback/continue-on'
 import { fallbackCandidatesForModel } from '@/mexerica/ai-fallback/equivalent-models'
-import { heldOnPi } from '@/mexerica/engine/pi-switch'
 import { isBergaStep } from '@/mexerica/berga/step-key'
+import { cloudWorkRuntime } from '@/mexerica/cloud-work/device'
+import { heldOnPi } from '@/mexerica/engine/pi-switch'
 import { endUsageWait } from '@/mexerica/limit-continuation/moved'
 import { quotaSpentByTurn } from '@/mexerica/opencode-turn-quota'
 import { teamRuntimeFallbacks } from '@/models'
 
 import { resolveConversationChatRuntime } from './conversation-chat-route'
 import { moveConversationRuntime } from './conversation-runtime-move'
+import { availableAsFallback } from './fallback-availability'
 import { turnFailureCause } from './openab-acp-errors'
 import { userSetupFailure } from './plain-failure'
 import { listRuntimeInstances, listRuntimeQuotas } from './runtime-catalog'
@@ -93,8 +95,11 @@ function recentlyFailed(conversation: AgentConversation, now = Date.now()): stri
 
 /** The agents after the conversation's own, each the fallback of the one before, until one repeats. */
 async function fallbackList(conversation: Conversation): Promise<string[]> {
+  const { sessionId: workId, teamId, userId, runtimeId } = conversation
+
   // The dispatcher's per-Bot rule already picked this Task's machine, including any allowed backup.
   if (
+    runtimeId === cloudWorkRuntime({ workId, teamId, userId }) ||
     conversation.botTopicOf ||
     conversation.agentRuntime === 'mexerica-engine' ||
     // Mexerica: it came from the embedded engine, which never left its connection on its own either.
@@ -149,8 +154,8 @@ async function fallBack(
   for (const { id, requiredModel } of candidates) {
     const instance = listed.find((candidate) => candidate.id === id)
 
-    // Removed, without its model, or not one this turn's sender may run on: passed over unnamed.
-    if (id === runtimeId || !instance || instance.local?.modelOff) continue
+    // Skip unavailable models and computers this sender cannot use without naming them.
+    if (id === runtimeId || !instance || !(await availableAsFallback(instance))) continue
     if (failed.includes(id)) skipped.push({ label: instance.label, reason: 'failed recently' })
     else if (lowOnUsage(quotaSpentByTurn(quotas.find((quota) => quota.runtimeId === id))))
       skipped.push({ label: instance.label, reason: 'low on usage' })

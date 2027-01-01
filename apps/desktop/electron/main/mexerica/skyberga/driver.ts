@@ -40,7 +40,8 @@ import {
 import type { DriverResult } from './session-controller.ts'
 import type { PointWindow } from './point-reply.ts'
 import { ordinaryOrigin } from './browser-page.ts'
-import type { WindowInput } from './live-keys.ts'
+import { overSelected } from './live-keys.ts'
+import type { PutBackInput, WindowInput } from './live-keys.ts'
 import type { createActionRunner } from './action-runner.ts'
 import { toElectron } from './windows-places.ts'
 import { namedAsMac } from './windows-ax.ts'
@@ -186,13 +187,17 @@ export function desktopDriver(
     return prepareWindowRequest({ action: 'paste', text }, target, signal)
   }
 
+  const preparePutBack = (input: PutBackInput, target: PointWindow, signal: AbortSignal) =>
+    prepareWindowRequest(overSelected(input), target, signal)
+
   function prepareQuickInput(input: WindowInput, target: InputTarget, signal: AbortSignal) {
     return prepareWindowRequest(input, target, signal)
   }
 
   /** One executor request for the exact front window the caller admitted. Pasting is for Act only. */
   async function prepareWindowRequest(
-    input: WindowInput | { action: 'paste'; text: string },
+    input: (WindowInput | { action: 'paste'; text: string }) &
+      Partial<Pick<PutBackInput, 'chosen'>>,
     target: InputTarget,
     signal: AbortSignal,
   ) {
@@ -203,7 +208,7 @@ export function desktopDriver(
       signal.aborted ||
       !active ||
       active.mode === 'show' ||
-      (input.action === 'paste' && active.mode !== 'act') ||
+      ((input.action === 'paste' || input.chosen) && active.mode !== 'act') ||
       !current(active) ||
       !sample ||
       sample.appPid !== target.appPid ||
@@ -289,6 +294,7 @@ export function desktopDriver(
     metadata,
     prepare,
     preparePaste,
+    preparePutBack,
     prepareQuickInput,
     browser,
     prepareBrowserAction: isolated.prepare,
