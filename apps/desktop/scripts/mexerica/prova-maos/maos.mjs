@@ -264,7 +264,7 @@ olho('aperta', NOTAS, 'Agora Não')
 await wait(1500)
 await nota()
 const quantas = (k) => visto.eventos.filter((e) => e[0] === visto.pagina && e[1] === k).length
-const SO = 'tres'
+const SO = 'lista'
 const tres = {
   enviar: {
     diz: ['send', '127.0.0.1'],
