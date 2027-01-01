@@ -13,9 +13,11 @@ import type { RuntimeModelCatalog } from '@/lib/claude-code-preview/runtime-mode
 /** As the relay names the provider in the agent's own config (mexerica-ai.mjs). */
 export const MEXERICA_AI_PROVIDER = 'mexerica-ai'
 
-const offeredRoutes = () =>
+export const offeredRoutes = (hidden: readonly string[] = []) =>
   config.mexericaAiGateway.enabled
-    ? chatRoutes(config.mexericaAiGateway.routes).map(({ id }) => id)
+    ? chatRoutes(config.mexericaAiGateway.routes)
+        .map(({ id }) => id)
+        .filter((id) => !hidden.includes(id))
     : []
 
 /** Whether this account may use IA do Mexerica on this server. */
@@ -92,6 +94,12 @@ export async function answersByMexericaAi(
 
   return false
 }
+
+/** The routes the computer's owner took out of Mexerica AI's list in the embedded engine. */
+export const hiddenRoutes = (status: LocalRuntimeStatus | undefined): string[] =>
+  status?.mexericaEngine?.profiles.flatMap(({ kind, hiddenModels }) =>
+    kind === 'managed' ? (hiddenModels ?? []) : [],
+  ) ?? []
 
 /** The agent's own models with the IA do Mexerica routes first. */
 export function withMexericaAiModels(

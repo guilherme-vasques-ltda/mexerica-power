@@ -36,7 +36,13 @@ export const providerName = (model) =>
  */
 export function fileRoute(model, { apiKey, google }) {
   const frames = FRAME_APIS.has(model.api) && model.input?.includes('image') && { video: 'frames' }
-  const route = { count: 1, bytes: 25_000_000, pages: 0, kinds: { ...frames } }
+  const route = {
+    count: 1,
+    bytes: 25_000_000,
+    pages: 0,
+    images: Boolean(frames),
+    kinds: { ...frames },
+  }
   if (!apiKey) return route
   const api = `${model.api} ${host(model)}`
   if (api === 'anthropic-messages api.anthropic.com')
@@ -56,6 +62,14 @@ export function fileRoute(model, { apiKey, google }) {
       kinds: { ...frames, pdf: 'file', ...(GEMINI_VIDEO.has(model.id) && { video: 'file' }) },
     }
   return route
+}
+
+/** How one file goes: a video too big or of a format not taken whole goes as still images. */
+export function fileMode(route, { kind, mime, size }) {
+  const mode = route.kinds[kind]
+  if (mode !== 'file' || kind !== 'video') return mode
+  if (mime !== 'video/quicktime' && size <= route.bytes) return mode
+  return route.images ? 'frames' : undefined
 }
 
 const dataUrl = ({ mime, data }) => `data:${mime};base64,${data}`

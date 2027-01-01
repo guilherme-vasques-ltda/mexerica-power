@@ -16,6 +16,7 @@ import { entityRef, entityRefPart } from '@/lib/agent/entity-refs'
 import { inviteToConversation } from '@/lib/agent/mentions'
 import { toolError } from '@/lib/mcp/protocol'
 import { mayReadChrome, REFUSED_READ } from '@/mexerica/chrome-extension/model-lock'
+import { stampPiReplyOrigin } from '@/mexerica/engine/reply-origin'
 import { recordNewsDelivery } from '@/mexerica/news-only/delivery'
 import { stampBotReply } from '@/mexerica/bot-chat-plan/reply-link'
 import { ANSWERED_NOTE, postUnlessAnswered } from '@/mexerica/channels/same-answer'
@@ -310,6 +311,7 @@ export function channelToolModule(inChat = false): PreviewToolModule {
 
             // Mexerica (MEX-2043): only records which verified turn wrote this post; the post itself is done.
             if (postedId) await stampBotReply({ ctx, channel, postId: postedId }).catch(() => false)
+            if (postedId) await stampPiReplyOrigin(ctx, self, channel, postedId).catch(() => {})
             if (postedId) await recordNewsDelivery(ctx, channel, postedId).catch(() => {})
             const posted = { posted: true, channelId: id, files: files.length }
             // Only a hint: the post is already out, and a failed check changes nothing.
