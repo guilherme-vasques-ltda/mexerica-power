@@ -1,7 +1,7 @@
 // Applies what the AI answered over the book as it is now: a person's block stays and gains a
 // suggestion, a block the AI was not shown is left alone, and the server says where a text comes from.
 import { fitDepth } from './outline'
-import { WIKI_LIMITS, isItem, newId } from './schema'
+import { WIKI_LIMITS, isItem, newId, partSources } from './schema'
 
 import type { BlockDraft, UpdateReply } from './ai-parse'
 import type { WikiBlock, WikiBook, WikiPage, WikiSource } from './schema'
@@ -29,6 +29,7 @@ export function applyOps(
   const why: Why = new Map()
 
   for (const { reply, shown, sources, pageSources } of ops) {
+    const from = (page: string) => partSources(pages.get(page)?.sources ?? [], sources)
     const explain = (id: string, reason: string | undefined) => {
       if (reason) why.set(id, { reason, sources })
     }
@@ -39,7 +40,14 @@ export function applyOps(
 
       taken.add(id)
       explain(id, reason)
-      blocks.push({ id, page, ...(heading ? { heading } : {}), text, by: 'ai', sources })
+      blocks.push({
+        id,
+        page,
+        ...(heading ? { heading } : {}),
+        text,
+        by: 'ai',
+        sources: from(page),
+      })
     }
 
     for (const { page, heading, text, remove, reason } of reply.parts) {
@@ -58,13 +66,13 @@ export function applyOps(
           ...block,
           outdated: {
             at: now,
-            sources,
+            sources: from(page),
             ...(reason ? { reason } : {}),
             ...(remove ? {} : { suggestion: text }),
           },
         }
       else if (remove) blocks.splice(at, 1)
-      else blocks[at] = { ...block, text, sources } satisfies WikiBlock
+      else blocks[at] = { ...block, text, sources: from(page) } satisfies WikiBlock
     }
     for (const { parent, title, about, blocks: parts } of reply.newPages) {
       if (pages.size >= WIKI_LIMITS.pages) continue

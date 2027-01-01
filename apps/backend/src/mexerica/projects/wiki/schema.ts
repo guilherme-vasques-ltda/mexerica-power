@@ -183,6 +183,21 @@ export function mergeSources(sources: readonly WikiSource[], paths: number): Wik
   return [...merged.values()]
 }
 
+/**
+ * What a part of that page comes from: the files of its own page, and everything else its request
+ * carried, because whoever reads the answer has to see all of it.
+ */
+export function partSources(page: readonly WikiSource[], carried: readonly WikiSource[]) {
+  const own = new Set(page.map(sourceKey))
+  const others = carried.flatMap((source): WikiSource[] => {
+    if (source.kind !== 'repo') return [source]
+
+    return own.has(sourceKey(source)) ? [] : [{ ...source, paths: [] }]
+  })
+
+  return mergeSources([...page, ...others], WIKI_LIMITS.blockPaths)
+}
+
 /** Whether a reader finds the same words by the same writer; a pending suggestion does not count. */
 export const sameBlock = (a: WikiBlock, b: WikiBlock) =>
   a.page === b.page && (a.heading ?? '') === (b.heading ?? '') && a.text === b.text && a.by === b.by

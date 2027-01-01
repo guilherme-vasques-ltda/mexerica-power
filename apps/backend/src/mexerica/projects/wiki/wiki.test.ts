@@ -5,7 +5,8 @@ import { blocksFromMarkdown, parsePageWrites, parseUpdateReply } from './ai-pars
 import { readOutline } from './outline'
 import { versionView } from './present-versions'
 import { nextSave } from './save'
-import { newId, sourceKey } from './schema'
+import { newId, partSources, sourceKey } from './schema'
+import { sourceFiles } from './source-data'
 import { usedToday } from './store'
 import { stripContacts } from './text'
 import { planUndo } from './undo'
@@ -533,6 +534,50 @@ describe('writing the book', () => {
     expect(await gone.run()).toEqual({})
     expect(gone.state.wiki.pages).toEqual([])
     expect(gone.state.finished).toBeUndefined()
+  })
+})
+
+describe('what a page is written from', () => {
+  test('every page of a request reads its own files, and the parts of a guide that are about it', async () => {
+    const filler = (word: string) => `${word} filler. `.repeat(200)
+    const guide = `# Power\n\n${filler('opening')}\n- **Vault.** Keeps every secret sealed.\n- **Alarms.** Ring at the hour.\n\n${filler('ending')}`
+    const files = ['README.md', 'apps/a.ts', 'apps/b.ts', 'bridge/README.md']
+    const text = await sourceFiles(
+      new Map([
+        [
+          'acme/app',
+          {
+            repo: 'acme/app',
+            sha: 'h1',
+            files,
+            read: async (path: string) =>
+              path === 'README.md' ? guide : `${path} says ${filler('code')}`,
+          },
+        ],
+      ]),
+      [
+        page('vault', { title: 'Vault', sources: [repo('acme/app', 'README.md', 'apps')] }),
+        page('alarms', { title: 'Alarms', sources: [repo('acme/app', 'README.md', 'apps')] }),
+        page('bridge', { title: 'Bridge', sources: [repo('acme/app', 'bridge')] }),
+      ],
+      6_000,
+    )
+
+    expect(text.length).toBeLessThan(6_300)
+    expect(text).toContain('Keeps every secret sealed')
+    expect(text).toContain('Ring at the hour')
+    expect(text).toContain('bridge/README.md says')
+    expect(text.split('### acme/app/apps/a.ts')).toHaveLength(2)
+  })
+
+  test('a part names the files of its own page, and keeps whatever else its request carried', () => {
+    const carried = [repo('acme/app', 'src'), repo('acme/app', 'ios'), repo('acme/site', 'web')]
+
+    expect(partSources([repo('acme/app', 'src')], [...carried, note('n1')])).toEqual([
+      repo('acme/app', 'src'),
+      repo('acme/site'),
+      note('n1'),
+    ])
   })
 })
 

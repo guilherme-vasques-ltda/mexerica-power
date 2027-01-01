@@ -5,7 +5,7 @@ import { outlinePrompt, writePrompt } from './ai-prompt'
 import { bookIndex, groupPages } from './book-visibility'
 import { readOutline } from './outline'
 import { RunFailure } from './run'
-import { UNTITLED, WIKI_LIMITS, isItem, mergeSources, newId, sourceKey } from './schema'
+import { UNTITLED, WIKI_LIMITS, isItem, newId, partSources, sourceKey } from './schema'
 import { repoOverview, sourceFiles } from './source-data'
 import { firstWords } from './text'
 
@@ -14,7 +14,7 @@ import type { PageDraft } from './ai-parse'
 import type { WikiItem } from './items'
 import type { WikiRun } from './run'
 import type { WikiBlock, WikiBook, WikiSource } from './schema'
-import type { RepoSnapshot } from './source-data'
+import type { RepoSnapshot, Subject } from './source-data'
 
 /** The most pages one outline plans. */
 const OUTLINE = 60
@@ -146,14 +146,14 @@ async function planPages(
 /** Everything the given sources say now: files, notes, Works and the project's own words. */
 export async function sourceText(
   run: WikiRun,
-  sources: readonly WikiSource[],
+  pages: readonly Subject[],
   chars?: number,
 ): Promise<string> {
-  const cited = new Set(sources.map(sourceKey))
+  const cited = new Set(pages.flatMap((page) => page.sources).map(sourceKey))
   const repos = run.repos.filter((repo) => cited.has(`repo:${keyOf(repo)}`))
   const files = await sourceFiles(
     new Map((await snapshotsOf(run, repos)).map((row) => [row.repo.toLowerCase(), row])),
-    sources,
+    pages,
     chars,
   )
 
@@ -184,7 +184,7 @@ export async function writeBook(run: WikiRun) {
     if (!group) return
     const sources = group.pages.flatMap((page) => page.sources)
     const unread = run.unread
-    const data = await sourceText(run, sources)
+    const data = await sourceText(run, group.pages)
 
     if (run.unread > unread) throw new RunFailure('repo_unavailable', true)
     const drafts = data
@@ -226,6 +226,7 @@ function writePages(
   const taken = new Set([...book.pages, ...book.blocks].map((row) => row.id))
   const written = [...drafts].flatMap(([page, draft]) => {
     const old = book.blocks.filter((block) => block.page === page)
+    const own = book.pages.find((row) => row.id === page)?.sources ?? []
     const placed = draft.blocks.map((part): WikiBlock => {
       const same = old.find((block) => block.heading === part.heading)
 
@@ -234,7 +235,7 @@ function writePages(
 
       taken.add(id)
 
-      return { id, page, ...part, by: 'ai', sources: mergeSources(sources, WIKI_LIMITS.blockPaths) }
+      return { id, page, ...part, by: 'ai', sources: partSources(own, sources) }
     })
 
     return [

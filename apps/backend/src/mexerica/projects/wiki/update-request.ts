@@ -93,8 +93,11 @@ export async function askUpdate(run: WikiRun, planned: UpdateRequest): Promise<W
   const blocks = book.blocks.filter((block) => asked.has(block.page))
   const whole = new Set(request.repos.filter((part) => part.whole).map((part) => part.repo))
   const reread = request.pages
-    .flatMap((page) => page.sources)
-    .filter((source) => source.kind === 'repo' && whole.has(source.repo))
+    .map((page) => ({
+      ...page,
+      sources: page.sources.filter((source) => source.kind === 'repo' && whole.has(source.repo)),
+    }))
+    .filter((page) => page.sources.length)
   const data = [
     ...(request.pages.length
       ? [
