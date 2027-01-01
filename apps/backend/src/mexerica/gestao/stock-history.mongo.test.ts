@@ -30,7 +30,6 @@ const QUOTE = {
 }
 const orderIds: string[] = []
 const machineIds: string[] = []
-const teamIds: string[] = []
 
 async function clean() {
   await Promise.all([
@@ -41,7 +40,6 @@ async function clean() {
   ])
   orderIds.length = 0
   machineIds.length = 0
-  teamIds.length = 0
 }
 
 describe.skipIf(!enabled)('stock history limit', () => {
@@ -131,7 +129,6 @@ describe.skipIf(!enabled)('stock history limit', () => {
 
     orderIds.push(...allOrders.map(({ _id }) => _id))
     machineIds.push(machineId)
-    teamIds.push(activeTeam, ...historicalOrders.map(({ teamId }) => teamId))
     await stockMachines().insertOne(machine)
     await stockOrders().insertMany(allOrders)
     await cloudCheckouts().insertMany([activeSale, ...historicalSales])
