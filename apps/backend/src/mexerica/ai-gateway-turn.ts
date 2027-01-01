@@ -170,6 +170,12 @@ export async function mintMexericaAiTurnToken(turn: MexericaAiTurn): Promise<str
   return (await signInternalToken(claims)) ?? signClaims(claims)
 }
 
+/** The route names a runtime offers, which its agent reads when it starts. */
+export const offeredModels = (chats: readonly MexericaAiRoute[]) => ({
+  [MEXERICA_AI_MODELS_ENV]: chats.map((r) => r.id).join(','),
+  [MEXERICA_AI_IMAGE_MODELS_ENV]: chats.flatMap((r) => (r.images ? [r.id] : [])).join(','),
+})
+
 /** The runtime env of a turn, with its IA do Mexerica token and route names when it is on. */
 export async function withMexericaAiTurn<T extends { runtimeEnv?: Record<string, string> }>(
   access: T,
@@ -188,8 +194,7 @@ export async function withMexericaAiTurn<T extends { runtimeEnv?: Record<string,
         runtimeEnv: {
           ...access.runtimeEnv,
           [MEXERICA_AI_TOKEN_ENV]: token,
-          [MEXERICA_AI_MODELS_ENV]: chats.map((r) => r.id).join(','),
-          [MEXERICA_AI_IMAGE_MODELS_ENV]: chats.flatMap((r) => (r.images ? [r.id] : [])).join(','),
+          ...offeredModels(chats),
         },
       }
     : access
