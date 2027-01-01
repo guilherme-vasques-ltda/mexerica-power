@@ -85,10 +85,11 @@ export function PiMove({
   disabled?: boolean
 }) {
   const research = useResearchOffer(useCurrentUser()?.id ?? '') !== null
-  const queryKey = ['user', 'engine-move', teamId, bot, runtimeId] as const
+  // Every engine the Agent was on has an answer kept, and a move makes all of them old.
+  const queryKey = ['user', 'engine-move', teamId, bot] as const
   const { data: move } = useQuery(
     {
-      queryKey,
+      queryKey: [...queryKey, runtimeId],
       queryFn: async () => (await window.api.engineMove?.({ teamId, sessionId: bot })) ?? null,
       staleTime: 15_000,
       retry: false,
