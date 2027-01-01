@@ -541,14 +541,10 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
       emit: state.emit,
       provider: args.endpoint.provider ?? 'claude-code',
     })
-  const persistHandedOff = (
-    toolError: string,
-    extra: { onLocalDisconnect?: (frame: Record<string, unknown>) => void } = {},
-  ) =>
+  const persistHandedOff = (toolError: string) =>
     !compact &&
     persistHandedOffPreviewTurn({
       ...args,
-      ...extra,
       run: state.current(),
       provider: args.endpoint.provider ?? 'claude-code',
       orderedParts: [
@@ -622,9 +618,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
     if (!isolated && (unanswered || lostToReattach(err, state.signal))) {
       lost.abort(new RunHandoff('connection lost'))
       if (!wait || receipt.accepted) await execution.handOff()
-      await persistHandedOff(CONNECTION_LOST_TOOL_ERROR, {
-        onLocalDisconnect: args.endpoint.local ? state.emit : undefined,
-      })
+      await persistHandedOff(CONNECTION_LOST_TOOL_ERROR)
       // A held send has its own receipt (computer-wait).
       if (!compact && !wait)
         await reportLostPrompt(args, handOff, {
