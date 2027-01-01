@@ -11,6 +11,7 @@ export type RowState = {
   status?: CopyStatus
   bytes?: number | null
   busy?: boolean
+  baseChanged?: boolean
 }
 
 export function CopyItem({
@@ -70,6 +71,11 @@ export function CopyItem({
             </span>
           )}
         </div>
+        {state.baseChanged && (
+          <p className="text-[12px] text-status-warning">
+            {t('The original has changed since this copy was made.')}
+          </p>
+        )}
         <code className="block text-[12px] text-secondary">{row.lead.branch}</code>
         <p className="break-all text-[12px] text-tertiary">{row.location}</p>
         <p className="text-[12px] text-secondary">{lines.join(' · ')}</p>

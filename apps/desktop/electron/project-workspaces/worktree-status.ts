@@ -136,6 +136,7 @@ export async function worktreeStatus(root: string, id: string, baseBranch: strin
   const status = await checkoutStatus(root, id)
   const base = await commitOf(root, `refs/heads/${baseBranch}`)
 
+  if (base) status.baseTip = base
   if (base && status.head) {
     const counts = await inspectGit(
       root,

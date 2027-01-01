@@ -32,9 +32,11 @@ export function IsolatedCopiesSection({
   teamId,
   onOpenConversation,
   isActive = conversationActive,
+  advice,
 }: {
   teamId: string
   onOpenConversation?: (sessionId: string) => void
+  advice?: (counts: number[]) => React.ReactNode
   isActive?: (sessionId: string, teamId: string) => Promise<boolean>
 }) {
   const [copies, setCopies] = useState<{
@@ -112,9 +114,14 @@ export function IsolatedCopiesSection({
           : [await workspaceRequest('project-workspaces:status', teamId, { id: row.lead.id })]
         const busy = row.lead.sessionId ? await isActive(row.lead.sessionId, teamId) : false
 
-        patch(row.key, { status: summarize(raw), busy })
+        patch(row.key, {
+          status: summarize(raw),
+          busy,
+          baseChanged:
+            !row.setId && Boolean(raw[0]?.baseTip && raw[0].baseTip !== row.lead.baseCommit),
+        })
       } catch {
-        patch(row.key, { status: undefined })
+        patch(row.key, { status: undefined, baseChanged: false })
       }
     },
     [teamId, isActive, patch],
@@ -151,7 +158,7 @@ export function IsolatedCopiesSection({
     return () => {
       cancelled = true
     }
-  }, [shape, loadStatus, loadSize])
+  }, [shape, loadStatus, loadSize, copies])
 
   async function openFolder(row: CopyRow) {
     try {
@@ -194,17 +201,32 @@ export function IsolatedCopiesSection({
         {showingComparison ? (
           <div className="space-y-2">
             {pairs.map((pair) => (
-              <ul key={pair[0]?.key} className="grid gap-2 md:grid-cols-2">
-                {pair.map((row) => (
-                  <CopyItem
-                    key={row.key}
-                    row={row}
-                    state={states[row.key] ?? {}}
-                    onOpenFolder={() => void openFolder(row)}
-                    onOpenConversation={onOpenConversation}
-                  />
-                ))}
-              </ul>
+              <div key={pair.map((row) => row.key).join(':')}>
+                <ul className="grid gap-2 md:grid-cols-2">
+                  {pair.map((row) => (
+                    <CopyItem
+                      key={row.key}
+                      row={row}
+                      state={states[row.key] ?? {}}
+                      onOpenFolder={() => void openFolder(row)}
+                      onOpenConversation={onOpenConversation}
+                    />
+                  ))}
+                </ul>
+                {pair.length === 2 &&
+                  pair.every((row) => {
+                    const state = states[row.key]
+
+                    return (
+                      state?.status &&
+                      !state.status.missing &&
+                      !state.busy &&
+                      !state.status.operation &&
+                      !state.status.locked
+                    )
+                  }) &&
+                  advice?.(pair.map((row) => states[row.key]!.status!.changed))}
+              </div>
             ))}
           </div>
         ) : (

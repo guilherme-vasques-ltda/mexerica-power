@@ -159,3 +159,11 @@ Na conversa particular com o Berga, peça “Mostre antes de enviar o que cada e
 ## Recuperar arquivos de outro computador
 
 Com os dois computadores conectados à sua conta, abra **Últimas alterações no outro computador** na conversa. Confira os arquivos da última resposta guardada naquele computador. Selecione os que devem voltar à versão anterior e confirme. Uma mudança de acesso, arquivo ou rodada pode exigir nova conferência. A recuperação usa as versões que o aplicativo guardou naquele computador. Ela pode alterar os arquivos no local original e não desfaz mensagens ou ações em outros serviços. Não restaure o disco inteiro para desfazer uma resposta.
+
+### Conferir cópias e recuperar versões
+
+Em **Comparar versões**, o aviso de mudança do original compara a versão salva de origem com a usada para criar a cópia. Confira também os arquivos ainda sem salvar. Quando há duas cópias disponíveis, o Conselho do Berga está ativo e os trabalhos estão parados, use **Pedir conselho**. Descreva cada proposta com suas palavras. A prévia inclui contagens de alterações. Os arquivos e conversas não são anexados. Confira os participantes e os limites antes de confirmar.
+
+Na transferência de projeto, marque só os arquivos necessários. Arquivos grandes, links e formatos de credenciais reconhecidos ficam de fora. Confira a seleção mesmo assim. Se a conexão cair, repita a transferência e use apenas a pasta indicada na confirmação. O destino pode guardar uma pasta incompleta da tentativa anterior.
+
+Em **Últimas alterações no outro computador**, desmarque os arquivos criados na última resposta para salvar as versões anteriores dos demais. Se o outro aplicativo oferecer a opção, escolha **Salvar versões anteriores em Downloads no outro computador**. A cópia fica lá, em um arquivo compactado, sem substituir o projeto. Selecione até 100 arquivos e 25 MB por vez. **Desfazer** continua alterando os arquivos no lugar.

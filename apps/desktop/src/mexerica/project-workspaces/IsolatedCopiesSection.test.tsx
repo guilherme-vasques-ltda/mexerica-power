@@ -83,6 +83,7 @@ async function mount(
         <IsolatedCopiesSection
           teamId={`team-${String(Math.random())}`}
           onOpenConversation={() => {}}
+          advice={(counts) => <p>Review pair {counts.join('/')}</p>}
           isActive={() => Promise.resolve(opts.active === true)}
         />
       )
@@ -234,4 +235,26 @@ test('a finished copy is not listed', async () => {
     assert.doesNotMatch(body.textContent, /projects\/old|\bold\b/)
     assert.match(body.textContent, /No isolated copies/)
   })
+})
+
+test('only an available pair offers advice and shows a changed source', async () => {
+  const other = { ...one, id: 'other' }
+
+  await mount(
+    [one, other],
+    async ({ body, click }) => {
+      await click('Compare versions')
+      assert.match(body.textContent, /Review pair 0\/0/)
+      assert.match(body.textContent, /original has changed/)
+    },
+    { statuses: { one: { ...clean, baseTip: 'newer' } } },
+  )
+  await mount(
+    [one, other],
+    async ({ body, click }) => {
+      await click('Compare versions')
+      assert.doesNotMatch(body.textContent, /Review pair/)
+    },
+    { statuses: { other: { ...clean, missing: true } } },
+  )
 })

@@ -13,7 +13,8 @@ import { ApprovalReplyStatus } from '../../channels/ApprovalReplyStatus'
 
 import { Button } from '../../ui/button'
 
-import { DistributionDraft, distributionDraft } from './DistributionDraft'
+import { DistributionDraft } from './DistributionDraft'
+import { distributionDraft } from './distribution-requests'
 import { CardConversationContext } from './connectCardContext'
 import { asksHere, AuthorizationActionContext } from './parts'
 import { useDecisionKeys } from './useDecisionKeys'

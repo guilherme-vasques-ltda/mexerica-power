@@ -149,3 +149,5 @@ Antes de aprovar um encaminhamento no Desktop, confira o Agente e o pedido compl
 O cartão mostra quando o Agente respondeu à tentativa automática de recuperação. Antes dessa resposta, a retomada continua sem confirmação.
 
 Na conferência antes da distribuição, os métodos exigidos mostram o pacote, a skill e os provedores escolhidos, sem identificar contas. O acesso segue os ajustes de cada Agente; a confirmação não amplia permissões. Para corrigir uma etapa, recuse a prévia e envie o pedido corrigido em uma nova mensagem, para uma nova conferência.
+
+No computador, use **Editar** na prévia para corrigir o texto de cada especialista. Clique em **Copiar**, recuse o pedido original, cole a nova mensagem na conversa e confira a próxima prévia. Só aprove a versão que quiser executar. Ao retomar, uma mudança de computador ou de instruções pode exigir nova conferência.
