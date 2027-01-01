@@ -1418,6 +1418,8 @@ private func askDownload() {
 
 if CommandLine.arguments.dropFirst() == ["--download-ask"] {
     askDownload()
+    exit(0)
+}
 
 /// The text of one field, or the selection of a part of it, for "undo". The names of the field go out
 /// first, and its text is only read after main says that they are not the ones of a password.
