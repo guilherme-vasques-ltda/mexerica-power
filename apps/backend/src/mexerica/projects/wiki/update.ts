@@ -9,6 +9,7 @@ import { applyOps } from './merge'
 import { pruneBook } from './prune'
 import { RunFailure, WikiGone, ownerSees, readable, startRun, wikiRunDeps } from './run'
 import { sourcesOf } from './schema'
+import { DayFull } from './spending'
 import { usedToday } from './store'
 import { planUpdate } from './update-plan'
 import { askUpdate } from './update-request'
@@ -41,7 +42,10 @@ export async function runWikiUpdate(
   let outcome: Outcome
 
   try {
-    outcome = await update(input, deps)
+    outcome = await update(input, deps).catch((error: unknown) => {
+      if (error instanceof DayFull) return { wait: 'limit' as const }
+      throw error
+    })
   } catch (error) {
     if (error instanceof WikiGone) return {}
     const known = error instanceof RunFailure ? error : new RunFailure('failed', true)
@@ -148,10 +152,17 @@ async function review(run: WikiRun): Promise<boolean> {
   const plan = await planUpdate(run, changes)
   const ops: WikiOp[] = []
 
-  for (const request of plan.requests) {
-    const op = await askUpdate(run, request)
+  try {
+    for (const request of plan.requests) {
+      const op = await askUpdate(run, request)
 
-    if (op) ops.push(op)
+      if (op) ops.push(op)
+    }
+  } catch (error) {
+    // What was answered stays. The covered commits do not move on, so the next day reviews the rest.
+    if (error instanceof DayFull && ops.length)
+      await run.save({ apply: (current) => applyOps(current, ops, run.deps.now()) })
+    throw error
   }
   const news = run.items.filter((item) => plan.itemsAt && item.at > plan.itemsAt)
   const now = run.deps.now()

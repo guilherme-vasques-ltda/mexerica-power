@@ -7,6 +7,8 @@
 import { spawn, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import {
+  appendFileSync,
+  closeSync,
   existsSync,
   mkdirSync,
   openSync,
@@ -282,14 +284,17 @@ async function edit(folder, args, job, signal) {
   await installProgram(signal)
   signal.throwIfAborted()
   mkdirSync(temporary)
+  const output = ['out', 'err'].map((name) => openSync(join(job, name), 'a'))
   const child = spawn(program, args, {
     cwd: videos,
     env: environment(videos, temporary),
-    stdio: ['ignore', 'inherit', 'inherit'],
+    stdio: ['ignore', ...output],
     // A group of its own, so that it can be ended with what it started.
     detached: !windows,
     windowsHide: true,
   })
+
+  for (const file of output) closeSync(file)
   const ended = new Promise((resolve, reject) => {
     child.once('error', (error) => reject(new Error(`the editor did not start: ${error.message}`)))
     child.once('exit', (code) => resolve(code ?? 1))
@@ -306,6 +311,15 @@ async function edit(folder, args, job, signal) {
     return code
   } finally {
     signal.removeEventListener('abort', end)
+  }
+}
+
+/** Removes the work's own folder, or leaves it: the end of the work does not wait for it. */
+function discard(folder) {
+  try {
+    rmSync(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 })
+  } catch {
+    // The same command removes it before it starts again.
   }
 }
 
@@ -341,11 +355,11 @@ function start(job, call) {
 }
 
 function launch(job, call) {
-  const [out, err] = ['out', 'err'].map((name) => openSync(join(job, name), 'w'))
+  for (const name of ['out', 'err']) writeFileSync(join(job, name), '')
   const worker = spawn(process.execPath, again('job', turnFile, job, ...call), {
     detached: true,
     windowsHide: true,
-    stdio: ['ignore', out, err],
+    stdio: 'ignore',
   })
 
   if (!worker.pid) stop('the work could not be started')
@@ -362,9 +376,11 @@ async function ask(...call) {
   const forget = () =>
     rmSync(job, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 })
 
-  const over = existsSync(exit)
-    ? Date.now() - statSync(exit).mtimeMs > KEPT_FOR
-    : existsSync(pid) && !alive(Number(readFileSync(pid, 'utf8')))
+  const age = (file) => Date.now() - statSync(file).mtimeMs
+  const unfinished = () =>
+    existsSync(pid) ? !alive(Number(readFileSync(pid, 'utf8'))) : existsSync(job) && age(job) > 5000
+
+  const over = existsSync(exit) ? age(exit) > KEPT_FOR : unfinished()
 
   if (over) forget()
   mkdirSync(dirname(job), { recursive: true })
@@ -433,6 +449,19 @@ if (first === 'status') {
   launch(rest[1], rest.slice(2))
 } else if (first === 'job' && dirname(rest[1] ?? '') === join(own, 'jobs')) {
   const [, job, kind, ...args] = rest
+
+  // Kept by name, not held open: Windows does not remove a folder while a file in it is open.
+  for (const [say, file] of [
+    ['log', 'out'],
+    ['error', 'err'],
+  ]) {
+    const print = console[say]
+
+    console[say] = (text) => {
+      print(text)
+      appendFileSync(join(job, file), `${text}\n`)
+    }
+  }
   const ended = new AbortController()
   const watch = setInterval(() => {
     if (!answering()) ended.abort(new Error('the person stopped this'))
@@ -448,9 +477,9 @@ if (first === 'status') {
     console.error(`error: ${error.message}${error.cause?.code ? ` (${error.cause.code})` : ''}`)
   }
   clearInterval(watch)
-  rmSync(join(job, 'tmp'), { recursive: true, force: true, maxRetries: 20, retryDelay: 100 })
+  discard(join(job, 'tmp'))
   // Nobody asks for stopped work again: the next answer starts it anew.
-  if (ended.signal.aborted) rmSync(job, { recursive: true, force: true, maxRetries: 20 })
+  if (ended.signal.aborted) discard(job)
   else save(join(job, 'exit'), String(code))
   process.exit(code)
 } else stop('use: run.mjs status | prepare [speech] | --folder "/path/to/videos" edit ...')
