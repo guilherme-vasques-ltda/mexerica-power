@@ -206,11 +206,18 @@ try {
         { name: 'connector' },
       )
 
-    await callConnector()
+    // The Agent is already running: the first message after the grant has to reach the connector.
+    await check(
+      'a connector granted to a running Agent is called on the first message',
+      async () => {
+        const found = await callConnector()
 
-    // A running Pi keeps the tools it started with: this says whether it took the new one.
-    note(
-      `connector granted to a running Agent: ${server.orders.calls.length ? 'used at once' : 'not offered'}`,
+        must(
+          server.orders.calls.length === 1,
+          `one call to the connector, got ${result(found.last)}`,
+        )
+        must(result(found.last).includes('ORDER-SHIPPED'), 'its answer')
+      },
     )
 
     await check('Stop ends the running command and leaves no process of it', () =>
@@ -241,7 +248,7 @@ try {
         )
       },
     )
-    await check('a connector tool is called and answers', async () => {
+    await check('the connector still answers after the app opens again', async () => {
       const calls = server.orders.calls.length
       const found = await callConnector()
 
