@@ -5,7 +5,8 @@ import type { WebContents } from 'electron'
 
 const CORNER_WORLD = 1104
 
-type PageFacts = { kind: 'blocked' | 'credential' } | { kind: 'ready'; lines: string[] }
+type PageFacts =
+  { kind: 'blocked' | 'credential' } | { kind: 'ready'; lines: string[]; excerpt: string }
 
 const VISIBLE_PAGE = String.raw`(readText) => {
   const marked = globalThis
@@ -39,11 +40,15 @@ const VISIBLE_PAGE = String.raw`(readText) => {
     if (credential.test(description) || code.test(description)) seen.add(field)
     if (seen.has(field) && visible(field)) return { kind: 'credential' }
   }
-  if (!readText) return { kind: 'ready', lines: [] }
+  if (!readText) return { kind: 'ready', lines: [], excerpt: '' }
 
   const editable = 'input, textarea, select, option, [role="textbox"], [contenteditable]'
   const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
   const lines = []
+  const prose = 'p, li, dd, blockquote, td'
+  const controls = 'a, button, label, nav, [role="button"], [role="link"], [role="navigation"]'
+  const blocks = new Map()
+  let fallback = ''
   let length = 0
   let nodes = 0
 
@@ -63,16 +68,24 @@ const VISIBLE_PAGE = String.raw`(readText) => {
     length += line.length
     if (length > 4000 || lines.length > 150) return { kind: 'blocked' }
     lines.push(line)
+    if (parent.closest(controls)) continue
+    fallback ||= line
+    const block = parent.closest(prose)
+    if (block) {
+      if (!blocks.has(block)) blocks.set(block, [])
+      blocks.get(block).push(line)
+    }
   }
 
-  return { kind: 'ready', lines }
+  const excerpt = blocks.values().next().value?.join(' ') ?? fallback
+  return { kind: 'ready', lines, excerpt }
 }`
 
 export async function inspectCornerPage(
   page: WebContents,
   current: () => boolean,
   readText: boolean,
-): Promise<PageFacts> {
+): Promise<{ kind: 'blocked' | 'credential' } | { kind: 'ready'; excerpt: string }> {
   if (!current() || page.isDestroyed()) return { kind: 'blocked' }
   try {
     const frame = page.mainFrame
@@ -85,10 +98,17 @@ export async function inspectCornerPage(
     if (!current() || page.isDestroyed() || frame !== page.mainFrame) return { kind: 'blocked' }
     if (facts.kind === 'credential') return { kind: 'credential' }
     if (facts.kind !== 'ready') return { kind: 'blocked' }
-    if (facts.lines.some((line) => namesSecret(line) || tellsSecret(line)))
+    if ([...facts.lines, facts.excerpt].some((line) => namesSecret(line) || tellsSecret(line)))
       return { kind: 'blocked' }
 
-    return { kind: 'ready', lines: facts.lines.map(redactAxLabel).filter(Boolean) }
+    const excerpt = redactAxLabel(facts.excerpt).trim()
+    const limit =
+      excerpt.length > 280 ? new Intl.Segmenter().segment(excerpt).containing(279) : null
+
+    return {
+      kind: 'ready',
+      excerpt: limit ? `${excerpt.slice(0, limit.index).trimEnd()}…` : excerpt,
+    }
   } catch {
     return { kind: 'blocked' }
   }

@@ -26,7 +26,10 @@ class Field {
   }
 }
 
-function documentOf(lines: string[], fields: Field[] = []) {
+function documentOf(
+  lines: (string | { text: string; block?: object; control?: boolean })[],
+  fields: Field[] = [],
+) {
   const frame: { framesInSubtree: unknown[] } = { framesInSubtree: [] }
   const context = createContext({
     HTMLInputElement: Field,
@@ -38,10 +41,16 @@ function documentOf(lines: string[], fields: Field[] = []) {
       querySelector: () => null,
       querySelectorAll: () => fields,
       createTreeWalker() {
-        const nodes = lines.map((textContent) => ({
-          textContent,
+        const nodes = lines.map((line) => ({
+          textContent: typeof line === 'string' ? line : line.text,
           parentElement: {
-            closest: () => false,
+            closest: (selector: string) => {
+              if (typeof line === 'string') return null
+              if (selector.startsWith('a, ')) return line.control ? {} : null
+              if (selector.startsWith('p, ')) return line.block ?? null
+
+              return null
+            },
             checkVisibility: () => true,
             getClientRects: () => [1],
           },
@@ -78,11 +87,43 @@ test('frames and secret text block inspection before anything can reach a caller
 
   assert.deepEqual(await inspectCornerPage(open.page, () => true, true), {
     kind: 'ready',
-    lines: ['Find available rooms'],
+    excerpt: 'Find available rooms',
   })
   assert.deepEqual(await inspectCornerPage(protectedPage.page, () => true, true), {
     kind: 'blocked',
   })
   open.frame.framesInSubtree.push({})
   assert.deepEqual(await inspectCornerPage(open.page, () => true, false), { kind: 'blocked' })
+})
+
+test('a reading gives one useful excerpt instead of the full page and control labels', async () => {
+  const block = {}
+  const { page } = documentOf([
+    { text: 'Pesquisar', control: true },
+    'Pousada de teste',
+    { text: 'Preço:', block },
+    { text: '43 unidades', block },
+    { text: 'Mês', control: true },
+    { text: 'Detalhes da cobrança', block: {} },
+  ])
+
+  assert.deepEqual(await inspectCornerPage(page, () => true, true), {
+    kind: 'ready',
+    excerpt: 'Preço: 43 unidades',
+  })
+  assert.deepEqual(
+    await inspectCornerPage(documentOf([{ text: 'Enviar', control: true }]).page, () => true, true),
+    { kind: 'ready', excerpt: '' },
+  )
+  assert.deepEqual(
+    await inspectCornerPage(
+      documentOf([
+        { text: 'Preço: 43 unidades', block },
+        { text: 'Seu código de verificação é 482913', control: true },
+      ]).page,
+      () => true,
+      true,
+    ),
+    { kind: 'blocked' },
+  )
 })

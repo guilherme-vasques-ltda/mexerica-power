@@ -1,19 +1,25 @@
 // The model of a topic that has not started (MEP-1539): until its first message the owner may move
 // it to another connection and model the Bot could have opened it on. It holds the session's run
 // claim while it writes, so no turn starts over a half-changed topic; a send that had already read
-// the topic is refused by `assertTopicPickCurrent` once it holds that claim.
+// the topic is refused by `assertTopicPickCurrent` once it holds that claim. A topic whose model is
+// gone (engine/pi-switch.ts) may move too, started or not: what waits in its queue then goes on.
 import { updateConversationSettings } from '@/lib/agent/db/settings-history'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
+import { parseLocalRuntimeId } from '@/lib/agent/devices/local-runtime/address'
 import { hasPendingUserMessages } from '@/lib/agent/pending-messages'
 import { claimAgentRunForSession } from '@/lib/agent/run-admission'
 import { refusal } from '@/lib/claude-code-preview/runtime-refusal'
 import { AppError } from '@/lib/errors'
+import { heldOnPi } from '@/mexerica/engine/pi-switch'
+import { ENGINE } from '@/mexerica/engine/report'
+import { place } from '@/mexerica/engine/switch'
 
-import { topicModelRuntime } from './model'
+import { topicModelRuntime, topicModelUnavailable } from './model'
 import { whileTopicsHeld } from './reserve'
 import { topicPickRuntime } from './store'
 
 import type { AgentConversation } from '@/lib/agent/db/shared'
+import type { RuntimeInstance } from '@/lib/claude-code-preview/runtime-instances'
 
 type ModelPick = NonNullable<AgentConversation['botTopicModel']>
 
@@ -25,6 +31,33 @@ export const setBotTopicModel = (
   topicId: string,
   pick: ModelPick,
 ) => whileTopicsHeld(bot, (now) => changeModel(now, topicId, pick))
+
+const address = ({ id, label, provider }: RuntimeInstance) => ({
+  runtimeId: id,
+  runtimeLabel: label,
+  agentRuntime: provider,
+})
+
+/** The owner's choice for a topic its Pi no longer answers: its history goes along. */
+async function leavePi(topic: AgentConversation, pick: ModelPick, instance: RuntimeInstance) {
+  if (instance.local?.modelOff) throw topicModelUnavailable()
+  const from = parseLocalRuntimeId(topic.runtimeId ?? '')
+  const sameComputer = from !== undefined && from?.deviceId === instance.local?.deviceId
+
+  await place(
+    topic,
+    { selection: address(instance), config: { model: pick.modelId } },
+    {
+      filter: { botTopicOf: topic.botTopicOf },
+      set: { botTopicModel: pick },
+      unset: {
+        mexericaPiMove: '',
+        // A folder is of one computer, and the built-in engine runs in none.
+        ...(sameComputer && instance.provider !== ENGINE ? {} : { workspace: '' as const }),
+      },
+    },
+  )
+}
 
 async function changeModel(
   bot: AgentConversation & { teamId: string },
@@ -48,6 +81,12 @@ async function changeModel(
   if (!release) throw started()
   try {
     const topic = await agentConversations().findOne(scope)
+
+    if (topic && (await heldOnPi(topic))) {
+      await leavePi(topic, pick, instance)
+
+      return address(instance)
+    }
 
     if (
       !topic ||
@@ -79,7 +118,7 @@ async function changeModel(
     release()
   }
 
-  return { runtimeId: instance.id, runtimeLabel: instance.label, agentRuntime: instance.provider }
+  return address(instance)
 }
 
 /**

@@ -18,6 +18,7 @@ type Change = {
   sessionId: string | null
   connected?: boolean
   groupPhotoChanged?: boolean
+  runtimeMoved?: boolean
   listedRow?: 'changed' | 'restored' | 'activity'
 }
 
@@ -61,7 +62,7 @@ type Cached = { agents?: { sessionId: string }[] } | undefined
  */
 export function applyChange(
   client: QueryClient,
-  { teamId, sessionId, connected: up, groupPhotoChanged, listedRow }: Change,
+  { teamId, sessionId, connected: up, groupPhotoChanged, runtimeMoved, listedRow }: Change,
 ) {
   if (up !== undefined) {
     // Told again what it already knows (every view that asks to follow hears it): nothing to read.
@@ -79,9 +80,13 @@ export function applyChange(
   }
   chatChanged(sessionId)
   if (sessionId && wakeList(teamId)) readLists(client, teamId)
-  // Older rows beyond the first page also need to catch up after a photo change.
-  if (groupPhotoChanged)
+  // Older rows beyond the first page also need to catch up after a photo change or a move.
+  if (groupPhotoChanged || runtimeMoved)
     void client.invalidateQueries({ queryKey: queryKeys.agentSessions(teamId) })
+  if (runtimeMoved) {
+    void client.invalidateQueries({ queryKey: ['user', 'engine-move', teamId, sessionId] })
+    window.dispatchEvent(new Event('nuphos:conversation-runtime-moved'))
+  }
   if (sessionId && listedRow) void relistRow(client, teamId, sessionId, listedRow)
   // Only a list shows it: an open chat was told of the message itself.
   if (listedRow === 'activity') return
