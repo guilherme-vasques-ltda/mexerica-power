@@ -9,7 +9,7 @@ import { DISPATCH_TOOL } from './preview-tools/antigravity-dispatcher'
 
 import type { BashTerminalEvidence } from './bash-terminal-evidence'
 import type { PlanReport } from './plan-update'
-import type { ShownSignal } from '@/mexerica/outside-signals/detect'
+import type { StepMarks } from '@/mexerica/step-marks'
 
 export type PreviewTextMetadata = {
   messageId?: string
@@ -29,7 +29,7 @@ export type PreviewAgentUpdate =
       kind: 'runtime-state'
       snapshot: import('./runtime-execution-snapshot').SessionExecutionState
     }
-  | {
+  | ({
       kind: 'tool'
       toolCallId: string
       title: string
@@ -58,9 +58,7 @@ export type PreviewAgentUpdate =
        * `runtime-state` snapshot's `tools[].terminal` (openab#41), not this field.
        */
       terminalId?: string
-      /** Mexerica: why the outside text this call read may carry an order for the Bot. */
-      outsideSignals?: ShownSignal[]
-    }
+    } & StepMarks)
   // The provider's reported usage for a finished turn. The runtime relays it as
   // a non-schema `turn_usage` session update carrying ACP `PromptResponse.usage`
   // and the agent's `_meta.quota`; the recorder reads them, so both stay `unknown` here.

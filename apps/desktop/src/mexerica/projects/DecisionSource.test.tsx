@@ -166,6 +166,7 @@ const { createRoot } = await import('react-dom/client')
 const { queryClient } = await import('../../lib/query/client')
 const { DecisionSource } = await import('./DecisionSource')
 const { DecisionExplorer } = await import('./DecisionExplorer')
+const { claimUnsavedText } = await import('../unsaved-text/kept')
 const body = dom.document.body
 let root: ReturnType<typeof createRoot>
 
@@ -289,6 +290,35 @@ test('coming back to the window keeps the open editor, what was typed and what i
   assert.equal(preview.proposal.conditions[0]?.action, 'set')
   // Sending Ana's untouched summary back would undo what Bia wrote.
   assert.equal(preview.proposal.summary, undefined)
+})
+
+test('a decision half edited is back after the app closes, over the version it started from', async () => {
+  const typed = (name: string) =>
+    [...body.querySelectorAll('label')]
+      .find((item) => item.textContent?.trim() === name)
+      ?.querySelector('input')?.value
+  const reopen = async () => {
+    await act(async () => root.unmount())
+    queryClient.clear()
+    await render()
+    await click('Edit decision')
+  }
+
+  claimUnsavedText('ana')
+  await render()
+  await click('Edit decision')
+  await fill('Audience', 'South')
+  await fill('Reason', 'New delivery area')
+  current = { ...before, version: 2 }
+  await reopen()
+  assert.equal(typed('Audience'), 'South')
+  assert.equal(typed('Reason'), 'New delivery area')
+  assert.match(body.textContent ?? '', /This decision was replaced\./)
+  await click('Preview')
+  await click('Confirm decision')
+  await reopen()
+  assert.equal(typed('Reason'), '')
+  dom.localStorage.clear()
 })
 
 test('a card keeps its open editor and says so when someone else changes the decision', async () => {

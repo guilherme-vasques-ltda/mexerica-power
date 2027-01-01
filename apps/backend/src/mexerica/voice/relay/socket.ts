@@ -35,6 +35,7 @@ import {
   relayProviderGate,
 } from './requests'
 import { openAIRouter, voiceRouter } from './router'
+import { holdPlace } from './shared-places'
 import { freeTakenElsewhere, shareTicket, takeTicket } from './shared-tickets'
 
 import type { VoiceRouteDeps } from '../routes'
@@ -60,10 +61,11 @@ export function mountRelayRoutes(
   const relay: RelayDeps = { ...defaultRelayDeps, ...deps.relay }
   const slots =
     relay.slots ??
-    new RelaySlots(() => ({
-      maxCalls: settings.maxCalls,
-      maxCallsPerPerson: settings.maxCallsPerPerson,
-    }))
+    new RelaySlots(
+      () => ({ maxCalls: settings.maxCalls, maxCallsPerPerson: settings.maxCallsPerPerson }),
+      Date.now,
+      holdPlace,
+    )
   const relayOn = createMiddleware<{ Variables: AuthVariables }>(async (c, next) => {
     if (!settings.enabled || !settings.realtime || settings.maxCalls < 1)
       throw new AppError(404, 'not_found', 'Live calls are not available')
@@ -109,7 +111,7 @@ export function mountRelayRoutes(
     }
 
     if (reachesChat(ticket)) slots.prepare(ticket.id, whoSpeaks(relay.persona(ticket), ticket.car))
-    await shareTicket(ticket)
+    await shareTicket(slots, ticket, settings.maxCallsPerPerson)
 
     return c.json({ call: openedCall(ticket, settings.maxCallSeconds) })
   })

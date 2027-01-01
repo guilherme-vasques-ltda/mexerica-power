@@ -382,6 +382,34 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       expect((await sale()).renewal!.cycle.periodStart).toEqual(end)
     })
 
+    test('a right payment whose plan is granted late still brings the computer back', async () => {
+      await retained()
+      const keepUntil = new Date(clock.getTime() + 24 * 60 * MINUTE)
+
+      await cloudCheckouts().updateOne({ teamId }, { $set: { 'renewal.keepUntil': keepUntil } })
+      await resume(other, 'granted-late')
+      await act('approve')
+      const granted = (value: boolean) =>
+        cloudCheckouts().updateOne(
+          { teamId },
+          { $set: { 'simulated.invoices.$[last].autumn.granted': value } },
+          { arrayFilters: [{ 'last.quote': { $exists: true } }] },
+        )
+
+      await granted(false)
+      const paid = clock
+
+      for (const minutes of [1, 45, 90]) await passes(new Date(paid.getTime() + minutes * MINUTE))
+      const waiting = await sale()
+
+      expect(waiting.renewal?.status).toBe('retained')
+      expect(waiting.paymentReview).toBeUndefined()
+      await granted(true)
+      await passes(clock)
+      expect((await sale()).renewal).toMatchObject({ status: 'active', review: false })
+      expect(await stockDenial(await device())).toBeNull()
+    })
+
     test('a late payment made for the new offer still reaches a person', async () => {
       await retained()
       version = 2

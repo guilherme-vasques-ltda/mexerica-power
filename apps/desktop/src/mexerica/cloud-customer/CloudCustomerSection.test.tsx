@@ -735,3 +735,20 @@ test('the monthly amount is never shown as the yearly one while that offer loads
     await view.unmount()
   }
 })
+
+test('a refund of an older purchase does not hide the computer in use', async () => {
+  const view = await mount({
+    kind: 'subscription',
+    status: 'active',
+    computers: [{ deviceId: 'device-1' }],
+    refund: { status: 'requested', at: '2099-06-01T12:00:00.000Z' },
+  })
+
+  try {
+    assert.ok(view.container.textContent?.includes('Ready'))
+    assert.ok(view.container.textContent?.includes('Refund in progress'))
+    assert.ok(button(view.container, 'Open computer'))
+  } finally {
+    await view.unmount()
+  }
+})

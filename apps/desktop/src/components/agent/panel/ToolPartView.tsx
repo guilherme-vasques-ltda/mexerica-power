@@ -7,6 +7,7 @@ import { useContext, useState } from 'react'
 import { t } from '../../../i18n'
 import { readActed } from '../../../mexerica/act-alone/acted'
 import { ActedLine } from '../../../mexerica/act-alone/ActedLine'
+import { RefusedChannelLine } from '../../../mexerica/activity-detail/RefusedChannelLine'
 import { SavedAnswerLine } from '../../../mexerica/saved-answers/SavedAnswerLine'
 import { readUsedSavedAnswer } from '../../../mexerica/saved-answers/used'
 import { FileChanges } from '../../../mexerica/approvals/FileChanges'
@@ -148,6 +149,8 @@ export function ToolPartView({
   const used = part.state === 'output-available' && readUsedSavedAnswer(part.toolName, part.output)
 
   if (used) return <SavedAnswerLine used={used} />
+  // Mexerica: what nobody was there to approve says what would let it run.
+  if (part.needsFullAccess && part.errorText) return <RefusedChannelLine text={part.errorText} />
 
   return (
     <div className="text-[12.5px]" data-tool-call-id={part.toolCallId}>

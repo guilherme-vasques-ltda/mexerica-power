@@ -43,7 +43,7 @@ const announced = async () => {
 }
 const openCode = own('oc', 'opencode')
 const pi = own('pi', 'pi')
-const boxOpenCode = own('box-oc', 'opencode', { box: {} })
+const boxOpenCode = own('box-oc', 'opencode', { box: {}, deviceId: 'box' })
 const pick = (rows: RuntimeInstance[], options = {}) =>
   defaultConversationRuntimeId(rows, 'me', options)
 
@@ -69,11 +69,28 @@ describe('the switch on', () => {
     expect(mexericaBotCapabilities()).toMatchObject({ mexericaEngine: 1 })
   })
 
-  test('an OpenCode nobody used never stands in for another agent', () => {
+  test('an OpenCode nobody used gives way to another agent of its computer', () => {
     const on = { openCodeLast: true }
 
     expect(pick([openCode, pi], on)).toBe('pi')
-    expect(pick([boxOpenCode, pi], on)).toBe('pi')
+    expect(pick([boxOpenCode, own('box-pi', 'pi', { box: {}, deviceId: 'box' })], on)).toBe(
+      'box-pi',
+    )
+  })
+
+  test('and never sends the work to another computer', () => {
+    const on = { openCodeLast: true }
+    const mine = own('oc', 'opencode', { deviceId: 'mine' })
+    const theirs = own('codex', 'codex', {
+      ownerUserId: 'teammate',
+      deviceId: 'theirs',
+      addedBy: { userId: 'me' },
+    })
+
+    expect(pick([boxOpenCode, own('pi', 'pi', { deviceId: 'mine' })], on)).toBe('box-oc')
+    expect(pick([boxOpenCode, theirs], on)).toBe('box-oc')
+    expect(pick([mine, theirs], on)).toBe('oc')
+    expect(pick([mine, theirs, own('pi', 'pi', { deviceId: 'mine' })], on)).toBe('pi')
   })
 
   test('OpenCode stays for whoever used or asked for it, or has nothing else', () => {

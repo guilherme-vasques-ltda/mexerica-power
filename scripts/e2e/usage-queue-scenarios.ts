@@ -13,6 +13,9 @@ import type { Stack } from './stack.ts'
 import type { Scenario } from './ui.ts'
 import type { Page } from 'playwright-core'
 
+/** What the queue strip says over a message that waits for a limit to renew. */
+const HELD = /^Usage limit reached\. These are sent when it renews/
+
 /** Queues `refused` behind a turn that then ends, and waits until the agent has refused it. The
  *  markers are `<name>-ahead` and `<name>-held`. */
 async function refuseQueued(page: Page, stack: Stack, name: string, refused: string) {
@@ -82,7 +85,7 @@ export const usageQueueScenarios: Scenario[] = [
       if (/turn-interrupted|usage limit/.test(before))
         throw new Error('A fire refused for usage was recorded as failed instead of kept waiting')
       // #5355: the fires came from a Trigger, not this person, and the Task still says why it waits.
-      await page.getByText(/^Usage limit reached\. These are sent when it renews/).waitFor()
+      await page.getByText(HELD).waitFor()
       await page.screenshot({ path: `${artifacts}/usage-held-fires.png` })
 
       // Moved to an agent with usage left: every fire runs there.
@@ -127,7 +130,7 @@ export const usageQueueScenarios: Scenario[] = [
       rmSync(release, { force: true })
       try {
         await refuseQueued(page, stack, 'usage', 'Out of usage E2E_USAGE_LIMIT')
-        await page.getByText(/^Usage limit reached\. These are sent when it renews/).waitFor()
+        await page.getByText(HELD).waitFor()
         await page.screenshot({ path: `${artifacts}/usage-held-queue.png` })
         if (await page.getByText('Runs after the turn ahead').isVisible())
           throw new Error('A queue held by the usage limit says it runs after the turn ahead')
@@ -182,11 +185,34 @@ export const usageQueueScenarios: Scenario[] = [
           .getByText(/The usage limit was reached/)
           .first()
           .waitFor()
+        if (await page.getByText(HELD).isVisible())
+          throw new Error('A message refused for a key spent for good waits for a renewal')
+        if (await page.getByRole('button', { name: 'Take back' }).isVisible())
+          throw new Error('A message refused for a key spent for good is still in the queue')
       } finally {
         rmSync(release, { force: true })
       }
     },
   },
+  ...['daily', 'weekly', 'monthly'].map((limit): Scenario => ({
+    // The other side of the scenario above: this limit renews, so the message waits for it.
+    name: `a provider key out of its ${limit} limit holds the queued message instead of failing it`,
+    run: async (page, stack) => {
+      const release = join(artifacts, 'release')
+
+      rmSync(release, { force: true })
+      try {
+        await refuseQueued(page, stack, `key-${limit}`, `Spent key E2E_KEY_${limit.toUpperCase()}`)
+        await page.getByText(HELD).waitFor()
+        await page.screenshot({ path: `${artifacts}/key-${limit}-limit-held-queue.png` })
+        if (await page.getByText('Request failed').isVisible())
+          throw new Error(`A message refused for a ${limit} limit shows as a failed request`)
+        await page.getByRole('button', { name: 'Take back' }).click()
+      } finally {
+        rmSync(release, { force: true })
+      }
+    },
+  })),
   {
     // A disabled provider key (403) is a sign-in to repair: the turn fails once and is not retried.
     name: 'a disabled provider key tells the person to sign in again and is not retried',
@@ -221,7 +247,7 @@ export const usageQueueScenarios: Scenario[] = [
       rmSync(release, { force: true })
       await refuseQueued(page, stack, 'compact', 'Compact first E2E_COMPACTION_LIMIT')
       rmSync(release, { force: true })
-      await page.getByText(/^Usage limit reached\. These are sent when it renews/).waitFor()
+      await page.getByText(HELD).waitFor()
       await send(page, 'Then this E2E_DELIVERY:compact-next')
       await new Promise((resolve) => setTimeout(resolve, 8_000))
       await page.screenshot({ path: `${artifacts}/usage-compaction-held.png` })

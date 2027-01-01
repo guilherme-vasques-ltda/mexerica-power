@@ -106,6 +106,9 @@ export function CloudCustomerStatus({
           )}
         </p>
       )}
+      {isSubscription && answer.refund?.status === 'requested' && status !== 'refund_requested' && (
+        <p className="mt-2 text-[13px] text-secondary">{t('Refund in progress')}</p>
+      )}
       {isSubscription &&
         answer.status === 'renewalDue' &&
         answer.graceUntil &&

@@ -3,7 +3,6 @@ import test from 'node:test'
 
 import {
   CLOUD_CUSTOMER_POLL_MS,
-  cloudComputerCount,
   cloudCustomerVisible,
   cloudDisplayStatus,
   cloudReservationAttempt,
@@ -123,7 +122,6 @@ test('every server answer has an explicit visibility and plain status', () => {
 
 test('selected offers require bounded business people and report included computers', () => {
   assert.equal(isSelectedCloudOffer(offer, selection), true)
-  assert.equal(cloudComputerCount(offer.units), 2)
   assert.equal(isSelectedCloudOffer({ ...offer, maxPeople: undefined }, selection), false)
   assert.equal(isSelectedCloudOffer({ ...offer, maxPeople: 2 }, selection), false)
   assert.equal(isSelectedCloudOffer({ ...offer, people: 2 }, selection), false)
