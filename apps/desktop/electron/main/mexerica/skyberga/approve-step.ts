@@ -184,6 +184,7 @@ export const buttonOnPage = (step: WorkStep, at: AxFacts | null, window?: StepWi
     : null
 
 const nameAt = ({ label, title, description }: AxFacts) => label || title || description || ''
+
 /** For the other buttons of a window, whether they are called the same as the one with the cursor. */
 export const sameName = (at: AxFacts) => (name: string) => norm(name) === norm(nameAt(at))
 

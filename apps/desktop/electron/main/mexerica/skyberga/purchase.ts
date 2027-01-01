@@ -5,7 +5,7 @@
 // request pays once.
 import { careOf } from './careful-labels.ts'
 import { paysNow } from './pay-labels.ts'
-import { pointsAt } from './pointing-words.ts'
+import { goesOn, pointsAt } from './pointing-words.ts'
 import { amountIn } from './step-activity.ts'
 import type { SessionDependencies } from './session-controller.ts'
 import type { SkybergaHold } from './hold.ts'
@@ -106,6 +106,8 @@ export function createPurchase(
 
       // "Only 30" said to the question is still about that payment.
       if (hold().takeChange() === 'pay' && request?.sessionId === sessionId) return
+      // "Go on" is still about the purchase they asked for, when it was not paid yet.
+      if (request?.sessionId === sessionId && wanted(request?.text ?? '') && goesOn(text)) return
       paying = null
       request = sessionId ? { sessionId, text } : null
     },

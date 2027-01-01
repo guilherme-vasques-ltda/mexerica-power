@@ -270,18 +270,16 @@ export function createStepWork(deps: Deps) {
           step = named
           current.steps[index] = named
         }
-        let at: ReturnType<Deps['cursor']> = null
-        const cursor = () => {
-          at = target ? deps.cursor(target.window) : null
-
-          return at
-        }
-        const named = () => (target ? namesUnder(step, cursor) : [])
+        const has: { cursor: ReturnType<Deps['cursor']> } = { cursor: null }
+        const named = () =>
+          target ? namesUnder(step, () => (has.cursor = deps.cursor(target.window))) : []
         // One reading may go unanswered, and a key nobody knows the place of is not pressed.
         const under = await watchFor(named, signal)
 
         if (signal.aborted) return 'stopped'
         if (!under) return fail('locked')
+        const at = has.cursor
+
         if (leftButton(step, at)) return fail('target_changed')
         const ending = keyThatEnds(step, at, {
           written: hasDraft(drafts),
@@ -335,6 +333,7 @@ export function createStepWork(deps: Deps) {
           continue
         }
         const { generation } = current.grant
+
         deps.paid?.(true)
         const { outcome, sent, savedOnDesktop, tab, another, askedName } = await run(step)
 
