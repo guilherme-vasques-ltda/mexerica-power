@@ -79,6 +79,9 @@ const dayOf = (now: Date) => now.toISOString().slice(0, 10)
 export const usedToday = (wiki: Pick<WikiDoc, 'runs'> | null, now: Date) =>
   wiki?.runs?.day === dayOf(now) ? wiki.runs.count : 0
 
+export const tokensToday = (wiki: Pick<WikiDoc, 'runs'> | null, now: Date) =>
+  wiki?.runs?.day === dayOf(now) ? (wiki.runs.tokens ?? 0) : 0
+
 /** Keeps a run's lease alive; false when the run no longer holds it. */
 export async function renewWikiLease(
   teamId: string,
@@ -94,21 +97,36 @@ export async function renewWikiLease(
   return matchedCount > 0
 }
 
-/** Counts an update the moment it first asks the AI, whatever comes out of it. */
-export async function countWikiRun(teamId: string, projectId: string, now: Date) {
+/** Adds to what today already has; another day starts from zero. */
+async function addToday(
+  teamId: string,
+  projectId: string,
+  now: Date,
+  added: { count: number; tokens: number },
+) {
   const day = dayOf(now)
+  const plus = (field: 'count' | 'tokens') => ({
+    $add: [
+      { $cond: [{ $eq: ['$runs.day', day] }, { $ifNull: [`$runs.${field}`, 0] }, 0] },
+      added[field],
+    ],
+  })
+  const doc = await projectWikis().findOneAndUpdate(
+    { _id: projectId, teamId },
+    [{ $set: { runs: { day, count: plus('count'), tokens: plus('tokens') } } }],
+    { returnDocument: 'after', projection: { runs: 1 } },
+  )
 
-  await projectWikis().updateOne({ _id: projectId, teamId }, [
-    {
-      $set: {
-        runs: {
-          day,
-          count: { $cond: [{ $eq: ['$runs.day', day] }, { $add: ['$runs.count', 1] }, 1] },
-        },
-      },
-    },
-  ])
+  return doc?.runs
 }
+
+/** Counts an update the moment it first asks the AI, whatever comes out of it. */
+export const countWikiRun = (teamId: string, projectId: string, now: Date) =>
+  addToday(teamId, projectId, now, { count: 1, tokens: 0 })
+
+/** Adds what one request of an update spent. */
+export const spendWikiTokens = (teamId: string, projectId: string, now: Date, tokens: number) =>
+  addToday(teamId, projectId, now, { count: 0, tokens })
 
 /**
  * Ends a run and frees its lease. With `wait` the work stays for later; without it only what

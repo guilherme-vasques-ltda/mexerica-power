@@ -17,7 +17,16 @@ import { repoAccessDetail } from './github'
 import { projectItems } from './items'
 import { branchCommit, compareCommits, repoFile, repoTree } from './repo-files'
 import { saveBook } from './save'
-import { countWikiRun, finishWikiRun, getWiki, renewWikiLease } from './store'
+import { WIKI_LIMITS } from './schema'
+import { DayFull, estimateTokens, usageTokens } from './spending'
+import {
+  countWikiRun,
+  finishWikiRun,
+  getWiki,
+  renewWikiLease,
+  spendWikiTokens,
+  tokensToday,
+} from './store'
 import { wikiRuntimeDeps } from './update-runtime'
 
 import type { ProjectDoc, ProjectRepo } from '../schema'
@@ -58,6 +67,7 @@ export const wikiRunDeps = {
   answer: (question: Parameters<typeof ownAiAnswer>[0]) => ownAiAnswer(question, connect),
   renew: renewWikiLease,
   count: countWikiRun,
+  spend: spendWikiTokens,
   save: saveBook,
   finish: finishWikiRun,
   now: () => new Date(),
@@ -104,15 +114,6 @@ export type WikiRun = {
   save: (input: Pick<SaveInput, 'apply' | 'draft'>) => Promise<void>
   /** Tokens spent so far, unless some answer came without its usage. */
   tokens: () => number | undefined
-}
-
-function usageTokens(usage: unknown): number | undefined {
-  const { totalTokens, inputTokens, outputTokens } = (usage ?? {}) as Record<string, unknown>
-  const count = (value: unknown) => (typeof value === 'number' && value >= 0 ? value : undefined)
-  const input = count(inputTokens)
-  const output = count(outputTokens)
-
-  return count(totalTokens) ?? (input === undefined ? output : input + (output ?? 0))
 }
 
 /**
@@ -209,24 +210,43 @@ export function startRun(input: {
       await run.check()
       // The text was put together from items that are not the same any more.
       if (wordsOf(run.items) !== carried) throw new RunFailure('failed', true)
-      // Writing the book the first time is outside the daily limit.
-      if (!asked && run.wiki.revision > 0) await deps.count(teamId, projectId, deps.now())
+      // Writing the book the first time is outside the daily limits.
+      const updating = run.wiki.revision > 0
+
+      if (
+        updating &&
+        tokensToday(run.wiki, deps.now()) + estimateTokens(system, text) > WIKI_LIMITS.dayTokens
+      )
+        throw new DayFull()
+      if (!asked && updating) await deps.count(teamId, projectId, deps.now())
       asked += 1
       let usage: unknown
-      const reply = await deps.answer({
-        provider: target.provider,
-        endpoint: target.endpoint,
-        system,
-        text,
-        ...(target.model ? { model: target.model } : {}),
-        scope: { teamId, sessionId: `project-wiki:${projectId}` },
-        onUsage: (report) => {
-          usage = report.usage
-        },
-        maxChars: 300_000,
-        timeoutMs: ANSWER_MS,
-        signal: new AbortController().signal,
-      })
+      let reply: string | undefined
+
+      try {
+        reply = await deps.answer({
+          provider: target.provider,
+          endpoint: target.endpoint,
+          system,
+          text,
+          ...(target.model ? { model: target.model } : {}),
+          scope: { teamId, sessionId: `project-wiki:${projectId}` },
+          onUsage: (report) => {
+            usage = report.usage
+          },
+          maxChars: 300_000,
+          timeoutMs: ANSWER_MS,
+          signal: new AbortController().signal,
+        })
+      } finally {
+        // An answer that failed was spent all the same.
+        if (updating) {
+          const tokens = usageTokens(usage) || estimateTokens(system, text, reply ?? '')
+          const runs = await deps.spend(teamId, projectId, deps.now(), tokens)
+
+          if (runs) run.wiki = { ...run.wiki, runs }
+        }
+      }
       const tokens = usageTokens(usage)
 
       spent = spent === undefined || tokens === undefined ? undefined : spent + tokens
