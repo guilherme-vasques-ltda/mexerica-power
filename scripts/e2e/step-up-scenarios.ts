@@ -123,7 +123,7 @@ export const stepUpScenarios: Scenario[] = [
       // Connecting a credential; the body is checked only after the code.
       const connect = () => as('POST', `/teams/${teamId}/database-connections`, {})
 
-      signedInAgo(stack.mongoUri, email, 11)
+      signedInAgo(stack.mongoUri, email, 31)
       mustAskForCode(await mint(), 'creating a CLI token')
       mustAskForCode(await connect(), 'connecting a credential')
 
@@ -135,7 +135,7 @@ export const stepUpScenarios: Scenario[] = [
       must(minted.status === 201, `the CLI token after the code, got ${minted.text}`)
       mustNotAsk(await connect(), 'connecting a credential after the code')
 
-      signedInAgo(stack.mongoUri, email, 11)
+      signedInAgo(stack.mongoUri, email, 31)
       mustAskForCode(await mint(), 'creating a CLI token ten minutes after the code')
       account = { email, as, teamId, agentToken: (minted.body as { token: string }).token }
     },
@@ -197,7 +197,7 @@ export const stepUpScenarios: Scenario[] = [
       const authenticator = await turnOnMfa(as)
 
       try {
-        signedInAgo(stack.mongoUri, stack.email, 11)
+        signedInAgo(stack.mongoUri, stack.email, 31)
         // The scenario before leaves its error toast up; it would cover these shots.
         const toasts = page.getByRole('region', { name: 'Notifications' })
 

@@ -103,6 +103,35 @@ test('one request pays once, also when nobody saw the page answer', async () => 
   }
 })
 
+test('what the app does by itself finds no purchase asked for before, nor one given back', async () => {
+  const session = 'one'
+  let changing: 'pay' | null = null
+  const purchase = createPurchase(
+    () => session,
+    () => ({ wait: async () => null, takeChange: () => changing }) as never,
+  )
+
+  purchase.asked('buy this')
+  changing = 'pay'
+  purchase.forget()
+  assert.equal(purchase.mayPay(), false)
+  changing = null
+  purchase.asked('buy this')
+  const intent = {
+    action: 'click',
+    grant: { sessionId: session },
+    target: { semantic: { redactedLabel: 'Buy now' } },
+  }
+
+  assert.equal(
+    await purchase.atLock('payment', intent as never, new AbortController().signal, true),
+    'go',
+  )
+  purchase.forget()
+  purchase.settled(false)
+  assert.equal(purchase.mayPay(), false)
+})
+
 test('a request to give, withdraw, sell or bid may pay, and one about something else may not', () => {
   const may = (text: string) => {
     const purchase = createPurchase(

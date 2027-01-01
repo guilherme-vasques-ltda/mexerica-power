@@ -7,8 +7,8 @@ export function mexericaCloudSaleConfig(nodeEnv = optional('NODE_ENV')) {
 
   if (mode !== 'off' && mode !== 'simulated')
     throw new Error('MEXERICA_CLOUD_SALE must be "off" or "simulated"')
-  if (mode === 'simulated' && nodeEnv === 'production')
-    throw new Error('MEXERICA_CLOUD_SALE=simulated is not allowed in production')
+  if (mode === 'simulated' && nodeEnv !== 'development' && nodeEnv !== 'test')
+    throw new Error('MEXERICA_CLOUD_SALE=simulated is allowed only in development or test')
 
   return {
     mode: mode as MexericaCloudSaleMode,

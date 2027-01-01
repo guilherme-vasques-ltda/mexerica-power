@@ -12,6 +12,7 @@ import { AppError } from '@/lib/errors'
 import { eligibleMachines, healthyMachine } from './machines'
 import { covers } from './commerce'
 import { STOCK_OFFER, ensureStockIndexes, stockMachines, stockOrders } from './store'
+import { requireSeatsCoverCurrentMembers } from './seat-check'
 
 import type { ReadCommerce, StockQuote } from './commerce'
 import type { StockOrder } from './store'
@@ -100,6 +101,8 @@ export async function reserveMachine(
   try {
     await withTransaction(async (session) => {
       reserved.length = 0
+      if (quote.people !== undefined)
+        await requireSeatsCoverCurrentMembers(teamId, quote.people, session)
       for (let unit = 1; unit <= units; unit++) {
         const order: StockOrder = {
           _id: unit === 1 ? purchaseId : randomUUID(),
