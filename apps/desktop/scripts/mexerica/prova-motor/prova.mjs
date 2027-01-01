@@ -71,7 +71,9 @@ try {
       },
     )
     if (query.status !== 0) throw new Error(query.stderr || `UI Automation exit ${query.status}`)
-    return JSON.parse(query.stdout)
+    const native = JSON.parse(query.stdout)
+    assert.equal(native.Address, url)
+    return native
   }
   let opening
   for (let n = 0; n < 30 && !opening; n++) {
