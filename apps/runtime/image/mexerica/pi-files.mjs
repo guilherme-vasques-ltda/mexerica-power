@@ -5,10 +5,12 @@
 // not at all, and both the chat and the model are told so.
 import { randomUUID } from 'node:crypto'
 import { writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { attachedMedia, inspectFile, videoFrames } from './file-media.mjs'
-import { fileRoute, promptIndex, providerName, withParts } from './file-payload.mjs'
+import { attachedMedia, fileError, inspectFile, videoFrames } from './file-media.mjs'
+import { fileMode, fileRoute, promptIndex, providerName, withParts } from './file-payload.mjs'
+import { googleFilesDeclared } from './google-files.mjs'
 
 export const PI_FILES = fileURLToPath(import.meta.url)
 
@@ -30,7 +32,7 @@ const REASONS = {
   refused: 'the provider already refused this kind of file in this conversation',
   limit: 'it is over the limit for size, length, pages or number of files',
   format: 'its format is not accepted, or it is damaged or protected by a password',
-  no_ffmpeg: 'this computer has no ffmpeg, which is needed to read a video',
+  no_ffmpeg: 'nothing on this computer can read a video: it has no ffmpeg',
   unavailable: 'it could not be read on this computer',
 }
 
@@ -96,7 +98,14 @@ function fileParts(file, number) {
   ]
 }
 
-const destination = (model) => JSON.stringify([model.provider, model.api, model.baseUrl, model.id])
+/** Read from the runtime's own home each time, so taking a declaration back counts at once. */
+const googleAllowed = ({ provider }) => {
+  const { NUPHOS_AGENT_HOME: home, PI_CODING_AGENT_DIR: dir, NUPHOS_TEAM_ID: team } = process.env
+  return googleFilesDeclared(home ? join(home, '.pi', 'agent') : (dir ?? ''), provider, team)
+}
+
+const destination = (model) =>
+  JSON.stringify([model.provider, model.api, model.baseUrl, model.id, googleAllowed(model)])
 
 export default function files(pi) {
   let turn
@@ -109,7 +118,7 @@ export default function files(pi) {
   async function plan(found, model, ctx) {
     const route = fileRoute(model, {
       apiKey: !ctx.modelRegistry.isUsingOAuth(model),
-      google: process.env.MEXERICA_GOOGLE_FILES === '1',
+      google: googleAllowed(model),
     })
     const going = []
     const left = []
@@ -117,27 +126,24 @@ export default function files(pi) {
     for (const each of found) {
       let file = each
       try {
-        const mode = route.kinds[file.kind]
         // A PDF is read either way: for its pages, or for the text that stands in for it.
-        if (!mode && file.kind !== 'pdf') throw Object.assign(new Error(), { code: 'unsupported' })
+        if (!route.kinds[file.kind] && file.kind !== 'pdf') throw fileError('unsupported')
         file = await inspectFile(file, ctx.signal)
-        if (!mode) throw Object.assign(new Error(), { code: 'unsupported' })
-        if (refused.has(destination(model) + file.kind))
-          throw Object.assign(new Error(), { code: 'refused' })
-        const over =
+        const mode = fileMode(route, file)
+        if (!mode) throw fileError('unsupported')
+        if (refused.has(destination(model) + file.kind)) throw fileError('refused')
+        if (
           going.length >= route.count ||
-          bytes + file.size > route.bytes ||
+          (mode === 'file' && bytes + file.size > route.bytes) ||
           (file.kind === 'pdf' && file.pageCount > route.pages) ||
           (file.kind === 'video' && going.some(({ kind }) => kind === 'video'))
-        if (over) throw Object.assign(new Error(), { code: 'limit' })
-        if (mode === 'file' && file.mime === 'video/quicktime')
-          throw Object.assign(new Error(), { code: 'format' })
-        going.push({
-          ...file,
-          mode,
-          ...(mode === 'frames' && { frames: await videoFrames(file, ctx.signal) }),
-        })
-        bytes += file.size
+        )
+          throw fileError('limit')
+        const frames = mode === 'frames' ? await videoFrames(file, ctx.signal) : []
+        const size = mode === 'file' ? file.size : frames.reduce((n, f) => n + f.bytes.length, 0)
+        if (bytes + size > route.bytes) throw fileError('limit')
+        going.push({ ...file, mode, frames })
+        bytes += size
       } catch (error) {
         ctx.signal?.throwIfAborted()
         const reason = REASONS[error?.code] ? error.code : 'unavailable'
@@ -216,13 +222,16 @@ export default function files(pi) {
     try {
       // Every request of the turn carries the files, as the model asks again after each tool. One
       // that would go elsewhere than the person approved is asked about again.
-      if (current.to !== destination(model)) {
-        current.to = destination(model)
-        current.ready = undefined
-        if (current.sent) current.id = `files-${randomUUID()}`
-        current.sent = false
-      }
-      current.ready ??= await prepare(current, model, ctx)
+      do {
+        if (current.to !== destination(model)) {
+          if (current.to) current.id = `files-${randomUUID()}`
+          current.to = destination(model)
+          current.ready = undefined
+          current.sent = false
+        }
+        current.ready ??= await prepare(current, model, ctx)
+        // Google's declaration may have been taken back while the person decided.
+      } while (current.ready.kinds.length > 0 && current.to !== destination(model))
     } catch {
       if (ctx.signal?.aborted) return undefined
       current.ready = broken(current, ctx)

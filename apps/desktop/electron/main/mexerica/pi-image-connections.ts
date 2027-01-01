@@ -8,7 +8,7 @@ import {
   piAgentRoot,
 } from '../../../../runtime/image/mexerica/pi-connections.mjs'
 
-import { cardAddress } from './pi-connections.ts'
+import { cardAddress } from './pi-pair.ts'
 
 import type { ImageConnection, ImageConnections } from './image-connections.ts'
 

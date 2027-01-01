@@ -1,5 +1,5 @@
 import { readBinding, unavailable } from './bindings.ts'
-import { advertisedModels, connectionModels, hiddenModels } from './catalog-models.ts'
+import { advertisedModels, connectionModels } from './catalog-models.ts'
 import {
   adoptLegacyProfile,
   availableLegacy,
@@ -9,35 +9,19 @@ import {
   profileProtocol,
   renameProfile,
 } from './catalog-profile.ts'
+import { copyableConnection, piReport } from './catalog-pi.ts'
 import { advertisedProfiles, recordPublicSearch } from './catalog-report.ts'
 import { connectedImage } from './image-cards.ts'
+import { decisionModels } from './reply-decision.ts'
 import { engineVersion } from './inventory.ts'
 import { engineProfile, scopeOf, verifiedProgram } from './profile.ts'
-import { decisionModels } from './reply-decision.ts'
 
-import type { EngineSetup, LocalEngine, Profile } from '../../../../src/mexerica/engine/contract'
-import type { KeyStore } from '../compatible-connection.ts'
-import type { ImageConnection, ImageConnections } from '../image-connections.ts'
-import type { EngineCards } from './card.ts'
 import type { ModelMenuRequest } from './catalog-models.ts'
-import type { EngineHost } from './host.ts'
-import type { Identity } from './profile.ts'
-import type { QuickDecision } from './quick-decision.ts'
+import type { CatalogSettings } from './catalog-settings.ts'
+import type { EngineSetup, LocalEngine, Profile } from '../../../../src/mexerica/engine/contract'
+import type { ImageConnection } from '../image-connections.ts'
 
-type Settings = {
-  quickDecision?: QuickDecision
-  connections?: ImageConnections
-  legacy?: EngineCards
-  modelList?: () => boolean
-  cardOff?: (card: string) => boolean
-  host: EngineHost
-  file: string
-  root: string
-  keys: KeyStore
-  identity: () => Identity | null
-  notify: () => void
-}
-export function selectionCatalog(settings: Settings) {
+export function selectionCatalog(settings: CatalogSettings) {
   const { host, file, root, keys, identity, notify, connections, legacy, modelList, cardOff } =
     settings
   let live: { scope: string; data: LocalEngine; images: ImageConnection[] } | undefined
@@ -100,8 +84,9 @@ export function selectionCatalog(settings: Settings) {
         if (cardOff?.(profile.card)) throw unavailable()
         const { account: key, folder } = engineProfile(root, account.scope, profile.instanceId)
         const binding = await readBinding(keys, key)
+        const protocol = profileProtocol(profile, binding, legacy, account.identity.owner)
 
-        row.protocol = profileProtocol(profile, binding, legacy, account.identity.owner)
+        if (protocol) row.protocol = protocol
         await host.probe(profile.instanceId)
         const image = connectedImage(binding, host, keys, key, profile, account.check)
         const options = { owner: account.identity.owner, legacy, list: modelList?.() }
@@ -109,13 +94,15 @@ export function selectionCatalog(settings: Settings) {
         if (image) images.push(image)
         row.ready = true
         row.models = advertisedModels(folder, binding, options)
-        row.hiddenModels = hiddenModels(folder, binding)
         const decisions = decisionModels(binding, account.identity, {
           cards: legacy,
           quickDecision: settings.quickDecision,
         })
 
         if (decisions.length) row.decisionModels = decisions
+        const { piConnection } = settings
+
+        Object.assign(row, await piReport(folder, binding, { ...options, piConnection }))
         recordPublicSearch(state, profile.instanceId, binding)
       } catch {
         /* Keep the identity visible for recovery. Never repair it by opening a CLI. */
@@ -172,7 +159,7 @@ export function selectionCatalog(settings: Settings) {
     connections.list = (ownerId, api) => {
       const session = identity()
 
-      if (session?.owner !== ownerId || session.server !== api || !current()) return []
+      if (!session || session.owner !== ownerId || session.server !== api || !current()) return []
 
       return live?.images ?? []
     }
@@ -202,6 +189,12 @@ export function selectionCatalog(settings: Settings) {
       run((account, rows) =>
         adoptLegacyProfile(legacyDeps, account, rows, id, ref, (next) => save(account, next)),
       ),
+    copyable: (id: string) =>
+      run((account, rows) => {
+        const item = rows.find((row) => row.instanceId === id)
+
+        return copyableConnection({ keys, root, legacy }, account, item, modelList?.())
+      }),
     remove: (id: string) =>
       run(async (account, rows) => {
         if (!rows.some((row) => row.instanceId === id)) throw unavailable()

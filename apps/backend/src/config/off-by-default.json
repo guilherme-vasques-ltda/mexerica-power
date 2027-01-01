@@ -84,6 +84,10 @@
       "reason": "A pilot of the image of a team's last 30 days of use. Waits for a decision to open it to every team.",
       "decideBy": "2027-01-31"
     },
+    "MEXERICA_WEB": {
+      "reason": "The web client needs its own address, server and keys, so each server chooses to turn it on.",
+      "decideBy": "2027-01-31"
+    },
     "MEXERICA_WHATSAPP_TURN_TEAMS": {
       "reason": "A pilot of Agents that answer on WhatsApp. Waits for a decision to open it to every team.",
       "decideBy": "2027-01-31"

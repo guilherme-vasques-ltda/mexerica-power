@@ -81,12 +81,16 @@ import {
   handedOff,
   lostToReattach,
   lostToRevocation,
+  lostUnanswered,
   stopWhenRevoked,
 } from './chat-preview-handoff'
+import { reportLostPrompt } from './chat-preview-lost'
 import { turnPermissions } from './chat-preview-permission'
 import { createPreviewPlanDisplay, isPlanStep, ranToolCount } from './chat-preview-plan'
 import { carriedUserMessages, preparePreviewTurn } from './chat-preview-prepare'
 import { createPreviewRunState, createPreviewToolLog, queuedHandOff } from './chat-preview-run'
+import { continueAfterLimit } from '@/mexerica/limit-continuation/continue'
+import { isLimitNote } from '@/mexerica/limit-continuation/note'
 import { watchNativeReads } from '@/mexerica/outside-check/native-reads'
 import { handlePreviewToolUpdate, trackSteerCutOff } from './chat-preview-tool-update'
 import { appendAgentRunError, appendAgentRunPhase } from './run-frames'
@@ -363,6 +367,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
       locale: args.locale,
       message: prepared.message,
       text: prepared.text,
+      ...(isLimitNote(args.messages.at(-1)?.id) ? { continuesCutTurn: true as const } : {}),
       executionId,
       captureCompletionSnapshot,
       ...(compact ? { compaction: { target: args.compactionTarget } } : {}),
@@ -509,7 +514,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
     })
 
   // Mexerica (MEP-1981): a compaction's command and output are no messages, however it ends.
-  const persistInterrupted = async (error: unknown) =>
+  const persistInterrupted = async (error: unknown, next?: string) =>
     !compact &&
     persistInterruptedPreviewTurn({
       ...args,
@@ -524,6 +529,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
       finalStepStart: 0,
       steered,
       error,
+      ...(next ? { next } : {}),
       diagnostics: await diagnostic.finish(error),
       emit: state.emit,
       provider: args.endpoint.provider ?? 'claude-code',
@@ -600,12 +606,26 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
         new Date(),
         receipt.deliveryId,
       )
-    if (!isolated && lostToReattach(err, state.signal)) {
+    const unanswered =
+      Boolean(args.queued && args.endpoint.local) &&
+      !compact &&
+      !wait &&
+      lostUnanswered(err, state.signal)
+
+    if (!isolated && (unanswered || lostToReattach(err, state.signal))) {
       lost.abort(new RunHandoff('connection lost'))
       if (!wait || receipt.accepted) await execution.handOff()
       await persistHandedOff(CONNECTION_LOST_TOOL_ERROR, {
         onLocalDisconnect: args.endpoint.local ? state.emit : undefined,
       })
+      // A held send has its own receipt (computer-wait).
+      if (!compact && !wait)
+        await reportLostPrompt(args, handOff, {
+          id: executionId,
+          sentAt: new Date(startedAt),
+          ...(err instanceof OpenAbConnectionLostError ? { sentTo: err.sentTo } : {}),
+          carried: prepared.carried,
+        })
       await clearActiveTurn({ preserveHandoff: true })
       state.finish()
 
@@ -632,7 +652,24 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
 
     // A send that will be sent again, or that no computer took, never ran.
     if (!resent && (!wait || receipt.accepted)) {
-      await persistInterrupted(err)
+      await persistInterrupted(
+        err,
+        compact || timedOut || isolated || state.signal.aborted
+          ? undefined
+          : await continueAfterLimit(
+              {
+                userId,
+                actorUserId,
+                teamId,
+                sessionId,
+                runtimeId: args.endpoint.runtimeId,
+                locale: args.locale,
+              },
+              args.queued ?? args.startedBy,
+              toolLog.list().filter((step) => !isPlanStep(step)),
+              err,
+            ),
+      )
       execution.end(state.signal.aborted ? 'interrupted' : 'failed')
     }
 

@@ -51,14 +51,14 @@ export const engineReport = z
             label: z.string().trim().min(1).max(200),
             model: z.string().trim().min(1).max(200),
             models: z.array(z.string().trim().min(1).max(200)).max(1000).optional(),
-            /** What the person took out of their list; older apps do not say. */
+            sourceInstanceId: z.union([z.guid(), z.literal('default')]).optional(),
+            publicSearchRevision: z.guid().optional(),
+            /** Hidden from new choices by the owner; an Agent already on one keeps it. */
             hiddenModels: z
               .array(z.string().trim().min(1).max(200))
               .max(1000)
               .optional()
               .catch(undefined),
-            sourceInstanceId: z.union([z.guid(), z.literal('default')]).optional(),
-            publicSearchRevision: z.guid().optional(),
             decisionModels: z.array(z.string().trim().min(1).max(200)).max(8).optional(),
             /** The provider picked when the key was connected; older apps do not say. */
             company: z
@@ -69,6 +69,12 @@ export const engineReport = z
               .catch(undefined),
             kind: z.enum(['card', 'managed']),
             ready: z.boolean(),
+            /** The connection Pi keeps there with the same key at the same address, never the key. */
+            piConnection: z
+              .string()
+              .regex(/^key-[a-z\d-]{1,40}$/u)
+              .optional()
+              .catch(undefined),
             botTopicRelay: z
               .unknown()
               .transform((value) => (value === 1 ? (1 as const) : undefined))
@@ -105,10 +111,12 @@ export type EngineSummary = {
   publicSearchRevision?: string
   model?: string
   models?: string[]
+  hiddenModels?: string[]
   /** How a person reads each model, where its id alone does not say. */
   modelNames?: Record<string, string>
   decisionModels?: string[]
   company?: string
+  piConnection?: string
   kind?: 'card' | 'managed'
 }
 
@@ -123,7 +131,7 @@ export function externalVersion(
     !report.version
   )
     return {}
-  const prefix = `${provider} `
+  const prefix = provider + ' '
   const value = report.version.startsWith(prefix)
     ? report.version.slice(prefix.length)
     : report.version

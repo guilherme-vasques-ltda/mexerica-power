@@ -5,6 +5,7 @@ import { deleteTeamWithBoxes } from '@/lib/agent/devices/box-delete'
 import { stopTeamTurns } from '@/lib/agent/devices/revoked-turns'
 import { fetchDirectoryTeams, fetchDirectoryUsers } from '@/lib/agent/directory'
 import { AppError } from '@/lib/errors'
+import { prepareTeamDeletion } from '@/mexerica/cloud-checkout/team-deletion'
 import {
   deleteTeamForAdmin,
   getTeamForAdmin,
@@ -79,7 +80,7 @@ export function registerAdminDirectoryRoutes(adminRoutes: Hono<{ Variables: Admi
     // Boxes store the id in lowercase and are matched exactly; the team is found in either case.
     const teamId = c.req.param('id').toLowerCase()
     const result = await deleteTeamWithBoxes(teamId, (boxes) =>
-      deleteTeamForAdmin(teamId, boxes, stopTeamTurns),
+      deleteTeamForAdmin(teamId, boxes, (id) => prepareTeamDeletion(id, stopTeamTurns)),
     )
 
     if (result === 'team_not_found') {

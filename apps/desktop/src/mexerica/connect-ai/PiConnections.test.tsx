@@ -132,6 +132,28 @@ test('two connections to one service are listed apart, and each is changed by it
   assert.deepEqual(calls.at(-1), ['remove', 'key-two'])
 })
 
+test('a Google connection asks for its own declaration, and any other for none', async () => {
+  const asked: unknown[][] = []
+
+  Object.assign((dom as unknown as { api: object }).api, {
+    googleAccessRead: async (...args: unknown[]) => {
+      asked.push(args)
+
+      return { status: 'missing', termsVersion: 'v1', billing: 'unknown', privateAllowed: false }
+    },
+  })
+  connections = [{ ...row('key-g', 'Gemini'), card: 'google' }, row('key-one', 'Work')]
+  await show()
+  await click(starting('Gemini'))
+  await act(async () => new Promise((resolve) => setTimeout(resolve, 20)))
+  assert.deepEqual(asked, [['team', 'key-g']])
+  assert.ok(button('Declare professional use'))
+  await click(button('Connect your AI'))
+  await click(starting('Work'))
+  assert.ok(!button('Declare professional use'))
+  assert.equal(asked.length, 1)
+})
+
 async function connectDeepSeek() {
   await show()
   await click(button('Add connection'))

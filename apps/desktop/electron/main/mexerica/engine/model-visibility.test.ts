@@ -4,7 +4,6 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
-import { hiddenModels } from './catalog-models.ts'
 import {
   chooseVisibility,
   observeModels,
@@ -103,19 +102,4 @@ test('batch, free and TEE copies and non-text models arrive hidden but can be ch
     'lab/a',
     'lab/a:free',
   ])
-})
-
-test('only what the person hid from Mexerica AI is told to the other engines', (t) => {
-  const folder = mkdtempSync(join(tmpdir(), 'hidden-models-'))
-
-  t.after(() => rmSync(folder, { recursive: true, force: true }))
-  const seen = observeModels({ showNew: true, seen: [], available: [] }, ['fast', 'slow'])
-  const managed = { kind: 'managed', model: 'fast' } as Parameters<typeof hiddenModels>[1]
-  const card = { kind: 'card', model: 'fast' } as Parameters<typeof hiddenModels>[1]
-
-  writeModelVisibility(folder, seen)
-  assert.equal(hiddenModels(folder, managed), undefined)
-  writeModelVisibility(folder, chooseVisibility(seen, { visible: ['fast'], showNew: true }))
-  assert.deepEqual(hiddenModels(folder, managed), ['slow'])
-  assert.equal(hiddenModels(folder, card), undefined)
 })

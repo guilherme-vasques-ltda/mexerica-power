@@ -34,6 +34,7 @@ import { quickQuestionPreloadApi } from './quick-question-preload'
 import { replySuggestionsPreloadApi } from './reply-suggestions-preload'
 import { responseStylePreloadApi } from './response-style-preload'
 import { botInterviewPreloadApi } from './bot-interview-preload'
+import { savedAnswersPreloadApi } from './saved-answers-preload'
 import { teamNoticePreloadApi } from './team-notice-preload'
 import { instructionReviewPreloadApi } from './instruction-review-preload'
 import { instructionVersionsPreloadApi } from './instruction-versions-preload'
@@ -118,6 +119,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     ...teamNoticePreloadApi,
     ...instructionReviewPreloadApi,
     ...botInterviewPreloadApi,
+    ...savedAnswersPreloadApi,
     ...instructionVersionsPreloadApi,
     ...approvalDefaultPreloadApi,
     ...agentCredentialsPreloadApi,

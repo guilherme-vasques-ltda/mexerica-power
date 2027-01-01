@@ -19,6 +19,11 @@ export const MAX_MODELS: number
 export function piAgentRoot(home: string): string
 export function listConnections(dir: string): PiConnection[]
 export function connectionKey(dir: string, id: string): string | null
+export function findConnection(
+  dir: string,
+  connection: { protocol: PiProtocol; baseUrl: string; key: string },
+): string | undefined
+export function addModels(dir: string, id: string, models: readonly PiModel[]): void
 export function saveConnection(
   dir: string,
   connection: {
@@ -33,3 +38,6 @@ export function saveConnection(
 ): string
 export function renameConnection(dir: string, id: string, name: string): void
 export function removeConnection(dir: string, id: string, homesRoot?: string): void
+/** `project` and each team's answers, as google-access-record.ts writes them. */
+export type PiGoogleAccess = { project?: unknown; teams?: Record<string, unknown> }
+export function saveGoogleAccess(dir: string, id: string, change: PiGoogleAccess): void

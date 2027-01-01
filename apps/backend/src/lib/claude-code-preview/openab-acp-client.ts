@@ -52,6 +52,7 @@ export class OpenAbAcpClient extends OpenAbAcpLifecycle {
   supportsComputerWait = false
   /** Mexerica: the runtime holds a prompt to `dev.openab/requiredModel`. */
   supportsRequiredModel = false
+  private promptInstance: string | undefined
   private readonly pending = new Map<number, PendingCall>()
   private readonly sessionUpdateHandlers = new Map<
     string,
@@ -98,6 +99,9 @@ export class OpenAbAcpClient extends OpenAbAcpLifecycle {
 
     this.supportsComputerWait = capabilities?._meta?.['ai.mexerica/computerWait'] === 1
     this.supportsRequiredModel = capabilities?._meta?.['dev.openab/requiredModel'] === true
+    const instance = capabilities?._meta?.['ai.mexerica/promptInstance']
+
+    this.promptInstance = typeof instance === 'string' ? instance : undefined
 
     return result
   }
@@ -266,9 +270,9 @@ export class OpenAbAcpClient extends OpenAbAcpLifecycle {
       watchdog.dispose()
     })
   }
-  cancel(sessionId: string, requireDelivery = false): void {
+  cancel(sessionId: string, requireDelivery = false, stopBackground = false): void {
     if (this.sessionUpdateHandlers.has(sessionId)) this.cancelledSessions.add(sessionId)
-    const delivered = cancelSession(this.socket, sessionId)
+    const delivered = cancelSession(this.socket, sessionId, stopBackground)
 
     if (delivered) {
       for (const call of this.pending.values()) {
@@ -288,7 +292,7 @@ export class OpenAbAcpClient extends OpenAbAcpLifecycle {
     params: Record<string, unknown>,
     context: PendingCallContext & { abortSignal?: AbortSignal; triggerTimeoutMs?: number } = {},
     timeoutMs = this.callTimeoutMs,
-    closeOnTimeout = false,
+    retireOnTimeout = false,
     progressWindowMs = 0,
     firstOutputMs = 0,
   ): Promise<JsonRpcResult> {
@@ -333,7 +337,7 @@ export class OpenAbAcpClient extends OpenAbAcpLifecycle {
           this.cancel(pendingContext.sessionId)
           // A stall still had live frames; only silence implicates the shared socket.
           if (!hard && !timer.stalled()) this.retireTransport()
-        } else if (closeOnTimeout) this.closeSocket()
+        } else if (retireOnTimeout) this.retireTransport()
       }
       const timer = createCallTimer(onTimeout, timeoutMs, progressWindowMs, firstOutputMs)
 
@@ -478,7 +482,13 @@ export class OpenAbAcpClient extends OpenAbAcpLifecycle {
     if ([...this.pending.values()].some((call) => call.accepted === false)) this.retire()
     for (const pending of this.pending.values()) {
       clearTimeout(pending.timer)
-      pending.reject(new OpenAbConnectionLostError(event?.reason, pending.accepted === true))
+      pending.reject(
+        new OpenAbConnectionLostError(
+          event?.reason,
+          pending.accepted === true,
+          this.promptInstance,
+        ),
+      )
     }
     this.pending.clear()
     // Observers hear nothing: a lost transport is not the end of the agent's

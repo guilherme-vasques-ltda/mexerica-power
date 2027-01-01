@@ -1,3 +1,4 @@
+import clsx from 'clsx'
 import { useEffect, useRef } from 'react'
 
 import { AskedQuestion } from '../../components/channels/AskedQuestion'
@@ -19,17 +20,24 @@ export default function WorkQuestion({
   conversation,
   inputRequest,
   onClose,
+  bare,
 }: {
   teamId: string
   conversation: AgentConversation
   inputRequest: AgentInputRequest
-  onClose: () => void
+  /** Opened from a row, which it closes back to; without it the question stays where it is. */
+  onClose?: () => void
+  /** A quick question without its card, for a narrow column. */
+  bare?: boolean
 }) {
+  const opened = Boolean(onClose)
   const box = useRef<HTMLDivElement>(null)
 
-  useEffect(() => box.current?.focus(), [])
+  useEffect(() => {
+    if (opened) box.current?.focus()
+  }, [opened])
   const answer = async (given: DecisionAnswer, requestId = inputRequest.id) => {
-    onClose()
+    onClose?.()
     const taken = await answerDecision(
       teamId,
       conversation.sessionId,
@@ -47,14 +55,18 @@ export default function WorkQuestion({
       role="group"
       tabIndex={-1}
       aria-label={inputRequest.question}
-      className="mb-2 ms-5 me-1 flex flex-col items-start gap-1 outline-none"
+      className={clsx('mb-2 flex flex-col items-start gap-1 outline-none', onClose && 'ms-5 me-1')}
       onKeyDown={(event) => {
-        if (event.key === 'Escape') onClose()
+        if (event.key === 'Escape') onClose?.()
       }}
     >
       <div className="w-full min-w-0">
         {isQuickQuestion(inputRequest) ? (
-          <QuickAnswer request={inputRequest} onAnswer={(given) => void answer(given)} />
+          <QuickAnswer
+            request={inputRequest}
+            bare={bare}
+            onAnswer={(given) => void answer(given)}
+          />
         ) : (
           <AskedQuestion
             request={{ ...conversation, inputRequest }}
@@ -64,9 +76,11 @@ export default function WorkQuestion({
           />
         )}
       </div>
-      <Button size="sm" variant="ghost" onClick={onClose}>
-        {t('Close')}
-      </Button>
+      {onClose && (
+        <Button size="sm" variant="ghost" onClick={onClose}>
+          {t('Close')}
+        </Button>
+      )}
     </div>
   )
 }

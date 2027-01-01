@@ -145,6 +145,19 @@ function checkedName(name, key) {
 const savedKey = (entry) =>
   typeof entry?.key === 'string' ? entry.key.replace(/\$([$!])/gu, '$1') : ''
 
+/** Keeps what was declared for a connection beside it, where google-files.mjs reads it. */
+export function saveGoogleAccess(dir, id, change) {
+  const { models } = files(dir)
+  const config = read(models)
+  const entry = isKeyConnection(id) ? config.providers?.[id] : undefined
+  if (!entry) throw new Error('Unknown connection')
+  const googleAccess = { ...entry.googleAccess, ...change }
+  writeJson(models, {
+    ...config,
+    providers: { ...config.providers, [id]: { ...entry, googleAccess } },
+  })
+}
+
 /** The connections in this agent directory, never with a key. */
 export function listConnections(dir) {
   const { auth, models } = files(dir)
@@ -159,6 +172,37 @@ export function listConnections(dir) {
       models: (entry.models ?? []).map((model) => model.id),
       ready: Boolean(savedKey(keys[id])),
     }))
+}
+
+/** The id of the connection that already has this key at this address, never another account's. */
+export function findConnection(dir, { protocol, baseUrl, key }) {
+  const { auth, models } = files(dir)
+  const route = piRoute(protocol, baseUrl)
+  const keys = read(auth)
+  return Object.entries(read(models).providers ?? {}).find(
+    ([id, entry]) =>
+      isKeyConnection(id) &&
+      entry.api === route.api &&
+      entry.baseUrl === route.baseUrl &&
+      savedKey(keys[id]) === key,
+  )?.[0]
+}
+
+/** Lists more models on one connection, after the ones it has; its key stays as it is. */
+export function addModels(dir, id, models) {
+  const { models: file } = files(dir)
+  const config = read(file)
+  const entry = isKeyConnection(id) ? config.providers?.[id] : undefined
+  if (!entry) throw new Error('Unknown connection')
+  const listed = new Set(entry.models.map((model) => model.id))
+  const more = models.filter((model) => !listed.has(model.id))
+  if (listed.size + more.length > MAX_MODELS || more.some(({ id: model }) => !MODEL_ID.test(model)))
+    throw new Error('Enter at least one model ID.')
+  const next = [...entry.models, ...more.map((model) => modelEntry(model, entry.name))]
+  writeJson(file, {
+    ...config,
+    providers: { ...config.providers, [id]: { ...entry, models: next } },
+  })
 }
 
 /** Adds a connection, or with `id` gives that one a new key and its current models. */

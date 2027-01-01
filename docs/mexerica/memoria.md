@@ -35,6 +35,12 @@ No Desktop, em **Memórias e instruções → Pessoal → Memórias**, abra **Hi
 
 **Consultada antes da correção** confirma que houve uma consulta explícita registrada. A versão recebida e o uso na resposta precisam de confirmação na conversa. O histórico só oferece o atalho quando há registros verificáveis. A ausência da lista deixa o impacto em aberto. Pausar a memória, bloquear a origem ou marcá-la como temporária retira as conversas correspondentes da lista. Corrigir ou marcar uma conversa como conferida preserva as mensagens.
 
+## Respostas guardadas
+
+No Desktop (as telas ainda não existem no celular, na extensão nem na CLI), depois de responder a uma pergunta de preferência do Agente, marque **Usar esta resposta nas próximas vezes** e escolha onde vale: este Agente, este projeto ou a equipe. Para projeto ou equipe, o app mostra antes o texto que será guardado e quem vai ver. Não vale para aprovação, pagamento, envio, acesso nem senha.
+
+Quando o Agente usa uma resposta guardada, a conversa mostra qual foi, com **Perguntar desta vez** e **Mudar resposta**. Em **Memórias e instruções → Respostas guardadas** dá para buscar, mudar e apagar. Com mais de uma resposta para a mesma pergunta, vale a do Agente, depois a do projeto e depois a da equipe. Com a memória pausada elas não são usadas, e você ainda pode apagá-las.
+
 ## Revisar o que mudou
 
 A revisão periódica começa desligada. Ative-a em **Preferências**. O servidor verifica uma página de até oito memórias pessoais por hora e por conta na equipe. A cada minuto cada processo pode reservar até quatro contas elegíveis. O cursor percorre os registros. A leitura de evidências limita-se às tarefas de origem e a seis tarefas recentes, com até 16 mensagens da pessoa por tarefa. Não há chamada de modelo nessa rotina.
