@@ -42,7 +42,7 @@ const outcomes = []
 let stage = 'mongo'
 let failure
 let openedApp
-const checks = { switch: false, urdu: {}, appearance: {} }
+const checks = { switch: false, urdu: {}, appearance: {}, liveTheme: false }
 
 function item(id, status, reason) {
   return { id, status, reason }
@@ -284,6 +284,7 @@ async function checkUrdu(app, panel, channelTitle) {
     await app.page.locator('aside [data-sidebar-row]').filter({ hasText: channelTitle }).first().click()
     await until('the app theme has changed', () => app.page.evaluate((light) =>
       document.documentElement.classList.contains('light') === light, mode === 'light'), 9000)
+    await app.page.evaluate((theme) => window.api.appSetNativeTheme(theme), mode)
     const rtlPanel = await openBar(app)
     try {
       await type(rtlPanel, `${prefix}abrir ${start}`)
@@ -328,6 +329,13 @@ async function checkUrdu(app, panel, channelTitle) {
         })()`)
         if (!bounds) throw new Error('Urdu controls do not fit in right-to-left layout')
         checks.urdu[mode] = true
+        if (dark) {
+          await app.page.evaluate(() => window.api.appSetNativeTheme('light'))
+          await until('the Urdu windows follow a live theme change', async () =>
+            (await hud.evaluate(`document.documentElement.classList.contains('light')`)) &&
+            (await corner.evaluate(`document.documentElement.classList.contains('light')`)), 9000)
+          checks.liveTheme = true
+        }
       } finally {
         guest.close()
         corner.close()
