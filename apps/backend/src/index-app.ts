@@ -65,6 +65,7 @@ import { startInitiativeSweeper, stopInitiativeSweeper } from '@/mexerica/bot-in
 import { startLoopSweeper, stopLoopSweeper } from '@/mexerica/loops/sweeper'
 import { startFollowUpSweeper, stopFollowUpSweeper } from '@/mexerica/mail/follow-up-sweeper'
 import { startIssueSyncSweeper, stopIssueSyncSweeper } from '@/mexerica/project-issues/sync-sweeper'
+import { startVaultOpeningSweep, stopVaultOpeningSweep } from '@/mexerica/vault-openings/sweep'
 import { startWorkflowSweeper, stopWorkflowSweeper } from '@/mexerica/workflows/sweeper'
 import { projectDataDeps } from '@/mexerica/projects/cleanup'
 import {
@@ -423,6 +424,7 @@ export async function startMexericaJobs(): Promise<void> {
   startFollowUpSweeper()
   startInitiativeSweeper()
   startWorkflowSweeper()
+  startVaultOpeningSweep()
   startIssueSyncSweeper()
   startProjectDeletionSweeper(projectDataDeps)
   startProjectWikiJobs()
@@ -458,6 +460,7 @@ export async function stopMexericaJobs(): Promise<void> {
   stopFollowUpSweeper()
   stopInitiativeSweeper()
   stopWorkflowSweeper()
+  stopVaultOpeningSweep()
   stopIssueSyncSweeper()
   stopProjectDeletionSweeper()
   stopProjectWikiJobs()
