@@ -30,6 +30,8 @@ export type SentAction = Leaving & {
   refused?: true
   /** The conversations it went through, from the one that made it up to the Task. */
   line?: string[]
+  /** The turn of one of them was cut short after it. */
+  cut?: true
 }
 
 /** A Task's work may go out from a thread it started, or from one of theirs. */
@@ -66,13 +68,14 @@ const hashed = (step: StoredStep, value: unknown) =>
 
 /**
  * When the work last went on after a stop: the server asked again, or a pause or a usage limit
- * ended, in any conversation of `line`. What went out before then may already be done.
+ * ended, in any conversation of `line`. What went out before then may already be done. `waiting`
+ * are those whose pause nobody answered yet, where what went out is as uncertain.
  */
-async function askedAgainAt(
+async function stopsOf(
   userId: string,
   { step, resumedAt }: { step: StoredStep; resumedAt?: Date },
   line: string[],
-): Promise<number> {
+): Promise<{ since: number; waiting: Set<string> }> {
   const sessionId = { $in: line }
   const [asked, pauses] = await Promise.all([
     agentMessages().findOne(
@@ -87,12 +90,15 @@ async function askedAgainAt(
       { sort: { createdAt: -1 }, projection: { createdAt: 1 } },
     ),
     turnPauses()
-      .find({ sessionId }, { projection: { settledAt: 1, expiresAt: 1 } })
+      .find({ sessionId }, { projection: { sessionId: 1, settledAt: 1, expiresAt: 1 } })
       .toArray(),
   ])
   const now = new Date()
 
-  return Math.max(
+  const waiting = new Set(
+    pauses.filter((one) => !one.settledAt && one.expiresAt > now).map((one) => one.sessionId),
+  )
+  const since = Math.max(
     ...[
       resumedAt,
       // One nobody answered in time ends by itself and is never marked as settled.
@@ -104,6 +110,8 @@ async function askedAgainAt(
       asked?.createdAt,
     ].map((at) => at?.getTime() ?? 0),
   )
+
+  return { since, waiting }
 }
 
 /** The open step this conversation works for, and the conversations from it up to the Task. */
@@ -170,9 +178,14 @@ export async function heldAgain(
     args: hashed(step, args),
   }
   const same = (step.sent ?? []).filter((one) => doesAgain(one, call))
-  const since = await askedAgainAt(who.userId, work, [
+  const { since, waiting } = await stopsOf(who.userId, work, [
     ...new Set([...line, ...same.flatMap((one) => one.line ?? [])]),
   ])
+
+  // A paused turn's own late call is still the same turn.
+  waiting.delete(who.sessionId)
+  const uncertain = (one: SentAction) =>
+    one.cut || one.at.getTime() < since || one.line?.some((id) => waiting.has(id))
   const path = `steps.${String(step.index)}`
   const write = async (refused: boolean) => {
     const row: SentAction = { ...call, line, at: new Date(), ...(refused ? { refused: true } : {}) }
@@ -187,7 +200,7 @@ export async function heldAgain(
   }
 
   if (same.some((one) => one.refused && one.at.getTime() >= since)) return NOT_AGAIN
-  if (same.some((one) => !one.refused && one.at.getTime() < since)) {
+  if (same.some((one) => !one.refused && uncertain(one))) {
     const question = AGAIN[await accountLanguage(who.userId)]
     const answer = await sentOnceDeps
       .card(who, `${question} · ${shownCall(tool, args)}`)

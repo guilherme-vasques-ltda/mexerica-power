@@ -366,6 +366,40 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a step asked again, with MongoDB
     expect(lines).toHaveLength(4)
   })
 
+  test('a thread whose turn was cut short after paying holds the Task too', async () => {
+    answers('rejected')
+    for (const end of ['error', 'timeout', 'cancelled'] as const) {
+      const [task, thread, other] = await family(2)
+      const cut = async (sessionId: string) => {
+        noteBergaRunEnd({ userId: USER, teamId: TEAM, sessionId }, end)
+        await Bun.sleep(50)
+      }
+
+      await cut(thread!.sessionId)
+      await heldAgain(thread!, 'pay_invoice', { invoice: '1' })
+      await cut(other!.sessionId)
+      // Neither a cut before it paid, nor one in a thread that had no part in it.
+      expect(await heldAgain(task!, 'pay_invoice', { invoice: '1' })).toBeUndefined()
+      await heldAgain(thread!, 'pay_invoice', { invoice: '2' })
+      await cut(thread!.sessionId)
+      for (const who of [task!, other!])
+        expect(await heldAgain(who, 'pay_invoice', { invoice: '2' })).toContain('Not done')
+    }
+    expect(lines).toHaveLength(3)
+  })
+
+  test('so does one still waiting in a pause, but not its own late call', async () => {
+    answers('rejected')
+    const [task, thread] = await family(1)
+
+    await pauseOf(thread!.sessionId)
+    for (let call = 0; call < 2; call++)
+      expect(await heldAgain(thread!, 'pay_invoice', { invoice: '1' })).toBeUndefined()
+    for (let call = 0; call < 2; call++)
+      expect(await heldAgain(task!, 'pay_invoice', { invoice: '1' })).toContain('Not done')
+    expect(lines).toHaveLength(1)
+  })
+
   test('the reminder a silent thread gets counts like one to the Task', async () => {
     answers('rejected')
     const [task, thread] = await family(1)
