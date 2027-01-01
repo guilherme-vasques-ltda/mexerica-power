@@ -92,7 +92,10 @@ export async function resetBeforeSignIn(
   reset = requestAgentReset,
   box = isBox,
   fresh = unstarted,
-  adds: (ref: LocalAgentRef, by: { userId: string; teamId: string }) => Promise<boolean> = addsToOwnPi,
+  adds: (
+    ref: LocalAgentRef,
+    by: { userId: string; teamId: string },
+  ) => Promise<boolean> = addsToOwnPi,
 ): Promise<void> {
   const ref = parseLocalRuntimeId(runtimeId)
 

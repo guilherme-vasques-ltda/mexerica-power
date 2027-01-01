@@ -53,7 +53,7 @@ export function nextStep(
   }
   if (!step.args) return step
   const sent = messages.map(({ content }) => textOf(content)).join('\n')
-  const filled = JSON.stringify(step.args).replaceAll(/\{\{(.+?)\}\}/gu, (_, pattern: string) =>
+  const filled = JSON.stringify(step.args).replaceAll(/\{\{([^{}]+)\}\}/gu, (_, pattern: string) =>
     JSON.stringify(
       new RegExp(JSON.parse(`"${pattern}"`) as string, 'u').exec(sent)?.[1] ?? 'NOT-FOUND',
     ).slice(1, -1),

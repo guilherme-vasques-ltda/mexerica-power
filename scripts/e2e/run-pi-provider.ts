@@ -16,7 +16,7 @@ const id = () => `call_${crypto.randomUUID().replaceAll('-', '').slice(0, 20)}`
 function sendEvents(response: ServerResponse, events: [name: string | undefined, data: Json][]) {
   response.writeHead(200, { 'content-type': 'text/event-stream' })
   for (const [name, data] of events)
-    response.write(`${name ? `event: ${name}\n` : ''}data: ${JSON.stringify(data)}\n\n`)
+    response.write(`${name ? 'event: ' + name + '\n' : ''}data: ${JSON.stringify(data)}\n\n`)
 }
 
 function openai(response: ServerResponse, body: Json, step: Step) {
@@ -149,7 +149,9 @@ export async function startProvider(
     )
     let text = ''
 
-    request.on('data', (chunk) => (text += String(chunk)))
+    request.on('data', (chunk) => {
+      text += String(chunk)
+    })
     request.on('end', () => {
       const json = (status: number, body: Json) => {
         response.writeHead(status, { 'content-type': 'application/json' })
@@ -178,7 +180,9 @@ export async function startProvider(
       const step = stepIn[format](body)
 
       if (step.status) return json(step.status, { error: { message: 'E2E provider error' } })
-      ;({ openai, claude: anthropic, gemini })[format](response, body, step)
+      const answer = { openai, claude: anthropic, gemini }[format]
+
+      answer(response, body, step)
     })
   })
 

@@ -31,7 +31,9 @@ async function connector() {
   const server = createServer((request, response) => {
     let body = ''
 
-    request.on('data', (chunk) => (body += String(chunk)))
+    request.on('data', (chunk) => {
+      body += String(chunk)
+    })
     request.on('end', () => {
       const message = (body ? JSON.parse(body) : {}) as Json
       const results: Record<string, () => Json> = {
