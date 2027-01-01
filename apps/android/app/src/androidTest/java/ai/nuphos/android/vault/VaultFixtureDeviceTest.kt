@@ -1,6 +1,7 @@
 package ai.nuphos.android.vault
 
 import ai.nuphos.android.R
+import ai.nuphos.android.data.Http
 import ai.nuphos.android.data.VaultApi
 import ai.nuphos.android.model.NuphosUser
 import ai.nuphos.android.session.AuthSession
@@ -60,7 +61,7 @@ class VaultFixtureDeviceTest {
 
     private fun json(code: Int, body: String, request: okhttp3.Request) =
         Response.Builder().request(request).protocol(Protocol.HTTP_1_1).code(code).message("fixture")
-            .body(body.toResponseBody(ai.nuphos.android.data.Http.jsonMedia)).build()
+            .body(body.toResponseBody(Http.jsonMedia)).build()
 
     private fun dev(d: Dev) = JSONObject().put("id", d.id).put("name", d.name).put("publicKey", d.publicKey).put("state", d.state).also { if (computerKey) it.put("computer", d.computer) }
 
@@ -87,7 +88,7 @@ class VaultFixtureDeviceTest {
                     val id = path.removePrefix("devices/")
                     devices.removeAll { it.id == id }
                     items.values.forEach { i -> i.keys = i.keys.filter { it.first != id } }
-                    json(200, "{}", request)
+                    json(200, """{"sessionEnded":false}""", request)
                 }
                 method == "GET" && path == "items" -> json(200, JSONObject().put("items", JSONArray(items.map { (name, i) ->
                     JSONObject().put("name", name).put("updatedAt", i.updatedAt).put("deviceIds", JSONArray(i.keys.map { it.first }))
@@ -118,18 +119,29 @@ class VaultFixtureDeviceTest {
         runCatching { KeyStore.getInstance("AndroidKeyStore").apply { load(null) }.deleteEntry(alias()) }
     }
 
-    @Before fun before() { wipeKeys() }
-    @After fun after() { wipeKeys() }
+    /** Approving, removing and typed entries use the app's own clients, so those answer from the fixture too. */
+    private val originals = listOf("client", "chatClient").map { name ->
+        val field = Http::class.java.getDeclaredField(name).also { it.isAccessible = true }
+        field to field.get(null)
+    }
+
+    @Before fun before() { wipeKeys(); originals.forEach { (field, _) -> field.set(null, client) } }
+    @After fun after() { originals.forEach { (field, value) -> field.set(null, value) }; wipeKeys() }
 
     private fun str(id: Int, vararg args: Any) = context.getString(id, *args)
     private fun enter(text: String) = android.os.ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand(text)).use { it.readBytes() }
 
     /** Waits for [text], typing the PIN whenever the system's confirm-credential screen has taken the foreground. */
-    private fun await(text: String, timeoutMs: Long = 30_000) {
+    private fun await(text: String, timeoutMs: Long = 30_000) =
+        await(text, timeoutMs) { compose.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
+
+    private fun await(what: String, timeoutMs: Long, done: () -> Boolean) {
         val end = System.currentTimeMillis() + timeoutMs
         var typedAt = 0L
         while (System.currentTimeMillis() < end) {
-            if (compose.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()) return
+            // The page only moves on while the test lets it draw.
+            compose.waitForIdle()
+            if (done()) return
             val root = instrumentation.uiAutomation.rootInActiveWindow
             // One try per prompt: a second PIN typed while it closes counts as a wrong attempt and locks the screen out.
             if (root != null && root.packageName?.toString() != ownPackage && System.currentTimeMillis() - typedAt > 10_000) {
@@ -145,7 +157,7 @@ class VaultFixtureDeviceTest {
             "[${it.viewIdResourceName} ${it.text ?: ""}]" + (0 until it.childCount).joinToString("") { i -> dump(it.getChild(i)) }
         }.orEmpty()
         val front2 = dump(instrumentation.uiAutomation.rootInActiveWindow)
-        fail("never showed: front=$front2 $text; front=$front; devices=${devices.size}; $seen")
+        fail("never showed: front=$front2 $what; front=$front; devices=${devices.size}; $seen")
     }
 
     private fun gone(text: String) = compose.waitUntil(10_000) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isEmpty() }
@@ -154,8 +166,10 @@ class VaultFixtureDeviceTest {
         (if (last) nodes.onLast() else nodes[0]).performClick()
     }
     private fun fill(name: String, value: String) {
+        // The list's own search sits behind the form once there is something to search.
         val fields = compose.onAllNodes(hasSetTextAction())
-        fields[0].performTextInput(name); fields[1].performTextInput(value)
+        val last = fields.fetchSemanticsNodes().lastIndex
+        fields[last - 1].performTextInput(name); fields[last].performTextInput(value)
     }
 
     private fun open() {
@@ -180,8 +194,12 @@ class VaultFixtureDeviceTest {
         click(str(R.string.mexerica_vault_add))
         fill(name, value)
         click(str(R.string.vault_save))
+        // The name is also in the open form, so the saved item is what says it is done.
+        await("$name saved", 30_000) { synchronized(this) { name in items } }
         await(name)
     }
+
+    private fun SemanticsNodeInteraction.isEnabledNow() = runCatching { assertIsEnabled() }.isSuccess
 
     private fun openSecurity() {
         click(str(R.string.mexerica_vault_security))
@@ -218,13 +236,22 @@ class VaultFixtureDeviceTest {
         compose.onNodeWithText("s3cret-value").assertDoesNotExist()
     }
 
-    @Test fun newItemsSkipComputersAndAnOldBackendRefuses() {
+    @Test fun newItemsSkipComputersAndUnconfirmedDevicesAndAnOldBackendRefuses() {
         assumeTrue(secure)
         setUp()
         // Two more devices appear on the server; the next save reads them afresh.
         val other = VaultCrypto.generateDeviceKey()
         devices += Dev("d-mac", "Mac", VaultCrypto.b64(other.publicKey), "enrolled", computer = true)
         devices += Dev("d-tablet", "Tablet", VaultCrypto.b64(other.publicKey), "enrolled")
+        addItem("early", "v")
+        assertEquals("a device nobody compared gets nothing", listOf(devices.first().id), items.getValue("early").keys.map { it.first })
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag("vault-confirm-d-tablet").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("vault-confirm-d-tablet").performScrollTo().performClick()
+        compose.onNodeWithTag("vault-confirm-match").performClick()
+        // Once confirmed it gets what it missed, which takes this phone's key and so may ask for the PIN.
+        await("early handed to the tablet", 30_000) { synchronized(this) { items.getValue("early").keys.any { it.first == "d-tablet" } } }
+        await("no longer unconfirmed", 30_000) { compose.onAllNodesWithTag("vault-confirm-d-tablet").fetchSemanticsNodes().isEmpty() }
+        compose.waitUntil(10_000) { compose.onNodeWithText(str(R.string.mexerica_vault_add)).isEnabledNow() }
         addItem("personal", "v")
         assertEquals(setOf("d-tablet", devices.first().id), items.getValue("personal").keys.map { it.first }.toSet())
         computerKey = false
