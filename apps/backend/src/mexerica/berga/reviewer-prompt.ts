@@ -1,12 +1,12 @@
-import { agentConversations } from '@/lib/agent/db/shared'
-import { getTeamMembership } from '@/lib/identity'
-
 import { eligibleBot } from './dispatch-deps'
 import { bergaRequests } from './dispatch-store'
 import { assertReviewerAllowed, reviewerRuntime, reviewerUnavailable } from './reviewer-runtime'
 
 import type { ReviewerPick } from './reviewer-pick'
 import type { PromptTurnArgs } from '@/lib/claude-code-preview/prompt-turn-args'
+
+import { agentConversations } from '@/lib/agent/db/shared'
+import { getTeamMembership } from '@/lib/identity'
 
 /** A retry, queued turn or manually reopened job still has the original lock. */
 export async function assertActiveReviewer(args: PromptTurnArgs, pick: ReviewerPick) {
@@ -49,7 +49,7 @@ export async function assertActiveReviewer(args: PromptTurnArgs, pick: ReviewerP
 
   return args.delegationInputId === opening ||
     args.delegationInputId === `${opening}-retry` ||
-    args.delegationInputId === step.retryId
+    (step.retryId !== undefined && args.delegationInputId === step.retryId)
     ? { scope, requestId: request._id, key: step.key }
     : undefined
 }

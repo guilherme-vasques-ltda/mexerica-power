@@ -1,11 +1,11 @@
-import { logEvent } from '@/lib/observability'
-
 import { lastTextChunkTracker } from './codex-turn-settle'
 import { isAdapterWarning } from './openab-acp-timers'
 import { previewTextMetadata } from './preview-text-metadata'
 import { redactStreamedUpdates } from './streamed-token-redaction'
 
 import type { PreviewAgentUpdate, PreviewTextMetadata } from './preview-agent-update'
+
+import { logEvent } from '@/lib/observability'
 
 type PromptTarget = { conversationId: string; provider: string; runtimeId?: string }
 
@@ -41,7 +41,7 @@ export function redactedPromptUpdates(
     last: text.last,
     flush: live.flush,
     onTextDelta: (delta: string, metadata?: PreviewTextMetadata) => {
-      if (!isAdapterWarning(delta, metadata?.messageId)) firstOutput()
+      if (delta.trim() && !isAdapterWarning(delta, metadata?.messageId)) firstOutput()
       live.deliver({ kind: 'text', text: delta, ...metadata })
     },
     onAgentUpdate: (update: PreviewAgentUpdate) => {
