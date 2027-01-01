@@ -1,6 +1,6 @@
-// Mexerica: `node --experimental-strip-types scripts/e2e/run-pi-pilot.ts`. The server's switch for
-// Pi: nobody, a list of teams, everyone. Three times over it opens, an Agent moves and talks, it closes,
-// and the Agent goes back by itself with the whole conversation. Only the model provider is simulated.
+// Mexerica: `node --experimental-strip-types scripts/e2e/run-pi-pilot.ts`. The server's switch for Pi,
+// opened and closed three times: an Agent moves and talks, then goes back by itself with the whole
+// conversation. Only the model provider is simulated.
 import { must } from './binding-access-scenarios.ts'
 import { KEY, startMove } from './pi-move-setup.ts'
 import { until } from './processes.ts'
@@ -79,9 +79,10 @@ await prove(async () => {
     const [to, teams] = round === 2 ? ['everyone'] : ['teams', `another-team,${teamId}`]
 
     await took(`the switch to ${to}`, () => position(to!, teams))
-    await until('Pi on the computer', async () => (await runtime('pi'))?.local?.online, 3 * 60_000)
     if (round === 1)
       must((await local('/copy', { instanceId, models: ['first', 'second'] })) === true, 'the copy')
+    // A Pi with no key and no Mexerica AI is not shown to its person.
+    await until('Pi on the computer', async () => (await runtime('pi'))?.local?.online, 3 * 60_000)
     await until('the move to be ready', async () => (await go.offer())?.ready, 3 * 60_000)
     await took('the move to Pi', () => go.moved('the move to Pi'))
     const pi = (await runtime('pi'))!.id as string

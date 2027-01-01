@@ -26,7 +26,7 @@ export async function startServer(env: Record<string, string> = {}) {
   await until('MongoDB to become primary', async () => initiateReplicaSet(mongoUri), 2 * 60_000)
   const url = `http://127.0.0.1:${String(port)}`
 
-  const backend = (more: Record<string, string>) =>
+  const backend = (more: Record<string, string>, folder = BACKEND) =>
     spawn(
       'backend',
       [
@@ -37,7 +37,7 @@ export async function startServer(env: Record<string, string> = {}) {
         'src/index.ts',
       ],
       {
-        cwd: BACKEND,
+        cwd: folder,
         env: {
           ...backendEnv(port, url, mongoUri),
           ...fakes,
@@ -63,14 +63,14 @@ export async function startServer(env: Record<string, string> = {}) {
   let child = backend(env)
 
   await ready()
-  /** The same server and data, started again with other settings. */
-  const restart = async (more: Record<string, string>) => {
+  /** The same data, with the server started again with other settings, or from another version. */
+  const restart = async (more: Record<string, string>, folder?: string) => {
     // A process group cannot be signalled on Windows: its tree is ended by number.
     if (process.platform === 'win32')
       execFileSync('taskkill', ['/F', '/T', '/PID', String(child.pid)], { stdio: 'ignore' })
     else await stop(child)
     await until('the backend to be gone', async () => !(await fetch(url).catch(() => null)))
-    child = backend(more)
+    child = backend(more, folder)
     await ready()
   }
 
