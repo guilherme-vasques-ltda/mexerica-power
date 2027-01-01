@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 707] -- One loop decides what each step may do next. */
+/* eslint max-lines: ["error", 720] -- One loop decides what each step may do next. */
 // Work in several steps across apps. It keeps what is left to do, waits out a pause, gives a slow
 // screen time to catch up and stops only when it is done or no longer knows what happened.
 import { randomUUID } from 'node:crypto'
@@ -52,6 +52,7 @@ import {
 } from './work-step.ts'
 
 import type { SkybergaHold } from './hold.ts'
+import type { UntoldNote } from './notes/told.ts'
 import type { SkybergaSessionController } from './session-controller.ts'
 import type { SkybergaWork } from './work.ts'
 import type { createStepHands } from './step-hands.ts'
@@ -80,6 +81,7 @@ type Deps = ReturnType<typeof createStepHands> & {
   over?: (job: Pick<Job, 'id' | 'grant' | 'turnId' | 'steps' | 'report' | 'absent'>) => void
   /** Told whether a step may have gone out, and before each one that nothing is known of it. */
   paid?: (sent: boolean) => void
+  untoldNote?: UntoldNote
 }
 
 type Ending = Exclude<WorkReport['status'], 'running' | 'paused' | 'done'>
@@ -111,6 +113,15 @@ export function createStepWork(deps: Deps) {
   let shown: ReturnType<typeof shownAfter> | null = null
   /** The last time the person stopped the Bot or wrote to it, and the turns stopped for good. */
   const dropped = { at: -1, turns: new Set<string>() }
+
+  /** Whether the Agent gets with this report a note it did not have. A saved request has no Agent. */
+  function tellNote({ saved, report, turnId }: Job, window?: StepWindow) {
+    const note = saved ? null : deps.untoldNote?.(turnId, window?.bundleId)
+
+    if (note) report.personNote = note
+
+    return !!note
+  }
 
   async function perform(current: Job, signal: AbortSignal): Promise<Ending | null> {
     const attempted = effects
@@ -253,6 +264,7 @@ export function createStepWork(deps: Deps) {
 
           return fail('screen_unavailable')
         }
+        if (!opens(step) && tellNote(current, target?.window)) return fail('read_note')
         if (!step.ends && attempted.pressedAgain(step, target, () => deps.cursor(target!.window))) {
           report('failed', 'already_handled')
 
@@ -558,6 +570,7 @@ export function createStepWork(deps: Deps) {
       const { cut, ...screen } = sight.screen
 
       current.report.screen = ending === 'failed' && cut ? sight.screen : screen
+      if (!current.report.personNote) tellNote(current, sight.window)
     }
     if (sight) shown = shownAfter(sight, current, safariForm(sight))
     const { report } = current

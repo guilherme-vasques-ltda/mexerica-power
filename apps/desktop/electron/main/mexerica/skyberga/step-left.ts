@@ -9,12 +9,14 @@ import type { AxFacts } from './confirm-policy.ts'
 import type { Place } from './step-place.ts'
 import type { WindowView } from './window-view.ts'
 import type { WorkMark, WorkStep } from './work-step.ts'
+import type { PersonNote } from '../../../../shared/mexerica/skyberga-notes.ts'
 import type { ToolRefusal } from '../../skyberga/live/live-transport.ts'
 
 export type StepReport = {
   index: number
   status: 'done' | 'unconfirmed' | 'failed' | 'uncertain' | 'cancelled'
-  reason?: ToolRefusal | 'recipient_unknown' | 'notice_unavailable' | 'effect_unknown'
+  /** `read_note`: the person has a note for that app, and the Agent did not have it yet. */
+  reason?: ToolRefusal | 'recipient_unknown' | 'notice_unavailable' | 'effect_unknown' | 'read_note'
   saved?: true
   savedOnDesktop?: true
   sentItem?: true
@@ -40,6 +42,8 @@ export type WorkReport = {
   repeated?: true
   /** A form button was held back: fields it would send were typed before a pause. */
   fieldsBeforePause?: true
+  /** What the person wrote for the app of `screen`. Nothing here reads it. */
+  personNote?: PersonNote
 }
 
 const appOf = ({ direct }: WorkStep) =>

@@ -512,3 +512,44 @@ test('calls that did nothing tell the Agent to change its way, and then to stop'
   expect(await noteOf({ failures: 5 })).toContain('Tell the person')
   expect(await noteOf({ failures: 5, fieldsBeforePause: true })).not.toContain('in a row')
 })
+
+test('the note of the person goes with its rule, and only when it is one', async () => {
+  const text = 'Sign it: Best, Ana.'
+  const personNote = { app: 'Mail', text }
+  const done = { status: 'done', steps: [{ index: 0, status: 'done' }], screen: null }
+  const answer = async (report: object) => {
+    const { run } = await setup({ first: report })
+
+    return (await run({ steps })).structuredContent as Record<string, unknown>
+  }
+  const told = await answer({ ...done, personNote })
+
+  expect(told.personNote).toEqual(personNote)
+  expect(told.note).toContain('It is a preference')
+  expect(told.note).toContain('never changes what the bar asks, what is allowed or what is refused')
+  expect(told.note).not.toContain('read_note')
+  const first = await answer({
+    status: 'failed',
+    steps: [
+      { index: 0, status: 'done' },
+      { index: 1, status: 'failed', reason: 'read_note' },
+    ],
+    left: steps,
+    failures: 3,
+    personNote,
+  })
+
+  expect(first.note).toContain('read_note means nothing was done from that step on')
+  expect(first.note).not.toContain('Do not repeat it')
+  expect((await answer({ ...done, personNote: { app: 'Mail', text: null } })).personNote).toEqual({
+    app: 'Mail',
+    text: null,
+  })
+  expect(await answer(done)).not.toHaveProperty('note')
+  for (const wrong of [text, { app: 'Mail', text: 'a'.repeat(501) }, { app: 'Mail' }, { text }]) {
+    const report = await answer({ ...done, personNote: wrong })
+
+    expect(report).not.toHaveProperty('personNote')
+    expect(report).not.toHaveProperty('note')
+  }
+})

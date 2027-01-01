@@ -1171,6 +1171,32 @@
       }
     },
     {
+      "kind": "new",
+      "text": {
+        "en": "On Mac, write a note for an app, such as “sign it: Best, Ana” for Mail, and Skyberga follows it only there. It’s in **Settings → Skyberga → App notes**. A note doesn’t change what it asks before doing something.",
+        "pt-BR": "No Mac, escreva uma nota para um aplicativo, como “assine: Abraço, Ana” no Mail, e a Skyberga segue só nele. Fica em **Configurações → Skyberga → Notas por aplicativo**. A nota não muda o que ela pergunta antes de fazer.",
+        "pt-PT": "No Mac, escreva uma nota para uma app, como “assine: Abraço, Ana” no Mail, e a Skyberga segue-a só aí. Está em **Definições → Skyberga → Notas por app**. A nota não muda o que ela pergunta antes de fazer.",
+        "es": "En el Mac, escribe una nota para una app, como «firma: Un abrazo, Ana» en Mail, y Skyberga la sigue solo ahí. Está en **Ajustes → Skyberga → Notas por app**. La nota no cambia lo que te pregunta antes de hacer algo.",
+        "es-AR": "En la Mac, escribí una nota para una app, como “firmá: Un abrazo, Ana” en Mail, y Skyberga la sigue solo ahí. Está en **Ajustes → Skyberga → Notas por app**. La nota no cambia lo que te pregunta antes de hacer algo.",
+        "fr": "Sur Mac, écrivez une note pour une app, par exemple « signe : Bien à vous, Ana » dans Mail, et Skyberga ne la suit que là. Elle se trouve dans **Paramètres → Skyberga → Notes par app**. La note ne change pas ce que Skyberga demande avant d’agir.",
+        "it": "Sul Mac, scrivi una nota per un’app, per esempio “firma: Un abbraccio, Ana” in Mail, e Skyberga la segue solo lì. È in **Impostazioni → Skyberga → Note per app**. La nota non cambia quello che ti chiede prima di agire.",
+        "de": "Schreib auf dem Mac eine Notiz für eine App, zum Beispiel „unterschreibe: Viele Grüße, Ana“ in Mail, und Skyberga hält sich nur dort daran. Du findest sie unter **Einstellungen → Skyberga → Notizen pro App**. Eine Notiz ändert nicht, was Skyberga dich vorher fragt.",
+        "pl": "Na Macu napisz notatkę do aplikacji, na przykład „podpisuj: Pozdrawiam, Ana” w Mail, a Skyberga zastosuje ją tylko tam. Znajdziesz ją w **Ustawienia → Skyberga → Notatki do aplikacji**. Notatka nie zmienia tego, o co Skyberga pyta przed działaniem.",
+        "ru": "На Mac напишите заметку для приложения, например «подписывай: С уважением, Ана» в Mail, и Skyberga будет следовать ей только там. Она находится в **Настройки → Skyberga → Заметки для приложений**. Заметка не меняет того, о чём Skyberga спрашивает перед действием.",
+        "uk": "На Mac напишіть нотатку для застосунку, наприклад «підписуй: З повагою, Ана» у Mail, і Skyberga дотримуватиметься її лише там. Вона в **Налаштування → Skyberga → Нотатки для застосунків**. Нотатка не змінює того, про що Skyberga питає перед дією.",
+        "id": "Di Mac, tulis catatan untuk sebuah app, misalnya “tanda tangani: Salam, Ana” di Mail, dan Skyberga mengikutinya hanya di sana. Ada di **Pengaturan → Skyberga → Catatan per app**. Catatan tidak mengubah apa yang ditanyakannya sebelum bertindak.",
+        "ja": "Mac で、アプリごとにメモを書けます。たとえば Mail に「署名：よろしくお願いします、Ana」と書くと、Skyberga はそのアプリでだけ従います。**設定 → Skyberga → アプリごとのメモ**にあります。メモを書いても、実行前に確認する内容は変わりません。",
+        "ko": "Mac에서 앱에 메모를 적어 두세요. 예를 들어 Mail에 “서명: 감사합니다, Ana”라고 쓰면 Skyberga가 그 앱에서만 따릅니다. **설정 → Skyberga → 앱별 메모**에 있습니다. 메모는 실행 전에 묻는 내용을 바꾸지 않습니다.",
+        "zh-CN": "在 Mac 上为某个 App 写一条备注，比如在 Mail 里写“签名：祝好，Ana”，Skyberga 只会在那里照做。位置：**设置 → Skyberga → 按 App 的备注**。备注不会改变它在操作前要问你的内容。",
+        "zh-TW": "在 Mac 上為某個 App 寫一則備註，例如在 Mail 裡寫「簽名：祝好，Ana」，Skyberga 只會在那裡照做。位置：**設定 → Skyberga → 依 App 的備註**。備註不會改變它在操作前要問你的內容。",
+        "th": "บน Mac เขียนโน้ตให้แอปหนึ่ง เช่น “ลงชื่อ: ด้วยความนับถือ Ana” ใน Mail แล้ว Skyberga จะทำตามเฉพาะในแอปนั้น อยู่ที่ **การตั้งค่า → Skyberga → โน้ตแยกตามแอป** โน้ตไม่เปลี่ยนสิ่งที่ Skyberga ถามก่อนลงมือทำ",
+        "hi": "Mac पर किसी ऐप के लिए नोट लिखें, जैसे Mail में “साइन करो: शुभकामनाएँ, Ana”, और Skyberga उसे सिर्फ़ वहीं मानेगा। यह **सेटिंग्स → Skyberga → ऐप के नोट** में है। नोट से यह नहीं बदलता कि कुछ करने से पहले वह आपसे क्या पूछता है।",
+        "bn": "Mac-এ কোনো অ্যাপের জন্য নোট লিখুন, যেমন Mail-এ “সই করো: শুভেচ্ছা, Ana”, আর Skyberga শুধু সেখানেই তা মানবে। এটি আছে **সেটিংস → Skyberga → অ্যাপের নোট**-এ। কিছু করার আগে সে যা জিজ্ঞেস করে, নোট তা বদলায় না।",
+        "ur": "Mac پر کسی ایپ کے لیے نوٹ لکھیں، جیسے Mail میں “دستخط کرو: نیک تمنائیں، Ana”، اور Skyberga اسے صرف وہیں مانے گا۔ یہ **ترتیبات → Skyberga → ایپ کے نوٹس** میں ہے۔ نوٹ سے یہ نہیں بدلتا کہ کچھ کرنے سے پہلے وہ آپ سے کیا پوچھتا ہے۔",
+        "gn": "Mac-pe, ehai peteĩ nota peteĩ app-pe g̃uarã, péicha “emboguapy: Aguyje, Ana” Mail-pe, ha Skyberga ojapo upéicha upépe añoite. Oĩ **Ñemboheko → Skyberga → App-kuéra nota**-pe. Nota nomoambuéi mba’épa oporandu ndéve ojapo mboyve."
+      }
+    },
+    {
       "kind": "fixed",
       "text": {
         "en": "On Mac, **Skyberga** no longer takes an advert that changes on a page for the effect of its click: if it didn’t see what the click did, it says it isn’t confirmed. Presses on the Calculator are now confirmed, and faster.",

@@ -1,4 +1,4 @@
-/* eslint max-lines: ["error", 567] -- One small Mac, whole, for the tests that cross several apps. */
+/* eslint max-lines: ["error", 570] -- One small Mac, whole, for the tests that cross several apps. */
 // A small Mac made of data, for the tests that cross several apps: a site with a form, a chat and a
 // note. The session, the locks, the resolver and the steps under test are the real ones.
 import { createActionRunner } from './action-runner.ts'
@@ -189,11 +189,13 @@ export async function fakeSession(
     holdMs = 5,
     bar = true,
     over,
+    untoldNote,
     ...overrides
   }: Partial<SessionDependencies> & {
     holdMs?: number
     bar?: boolean
     over?: Parameters<typeof createStepWork>[0]['over']
+    untoldNote?: Parameters<typeof createStepWork>[0]['untoldNote']
   } = {},
 ) {
   const owner = { deviceId: 'mac', userId: 'person', conversationId: 'chat' }
@@ -539,6 +541,7 @@ export async function fakeSession(
     hold,
     sessions: controller,
     over,
+    untoldNote,
     mayPay: purchase.mayPay,
     declined: purchase.declined,
     paid: purchase.settled,

@@ -5,6 +5,7 @@ import type {
   LivePauseReason,
 } from '../../../../../../packages/skyberga/src/v1.4.ts'
 import type { LiveToolV15 } from '../../../../../../packages/skyberga/src/v1.5.ts'
+import type { PersonNote } from '../../../../shared/mexerica/skyberga-notes.ts'
 import type { DuplexUsage } from './duplex-usage.ts'
 
 export const pcmRate = 16_000
@@ -40,6 +41,8 @@ export const TOOL_REFUSALS = Object.freeze([
 ] as const)
 export type ToolRefusal = (typeof TOOL_REFUSALS)[number]
 export type ToolOutcome = { ok: true } | { ok: false; reason: ToolRefusal }
+/** What the model hears. `read_note`: nothing was done yet, as it did not have the note of this app. */
+export type ToolReply = ToolOutcome | { ok: false; reason: 'read_note'; personNote: PersonNote }
 export const toolDone: ToolOutcome = Object.freeze({ ok: true })
 export const refused = (reason: ToolRefusal): ToolOutcome => ({ ok: false, reason })
 export type Events = {
@@ -48,7 +51,7 @@ export type Events = {
   voice(): void
   disconnected(reason?: LivePauseReason): void
   speaking?(value: boolean): void
-  tool(call: ToolCall): Promise<ToolOutcome>
+  tool(call: ToolCall): Promise<ToolReply>
   /** The line so far of what the person said or what the model answered, when transcribed. */
   caption?(speaker: Speaker, text: string): void
   duplexUsage?(usage: DuplexUsage, final: boolean): void
