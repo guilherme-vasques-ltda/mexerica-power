@@ -50,3 +50,21 @@ test('a card answered as its turn ends opens no run that nobody would close', ()
   expect(state.current()).toBe(run)
   expect(getLocalActiveAgentRun('u1', 'conv-late')).toBeNull()
 })
+
+test('a finished turn stops following its run, which is kept for an hour', () => {
+  const run = createAgentRun('u1', 'conv-over', 'st-over', {
+    requestId: 'req-over',
+    userId: 'u1',
+    sessionId: 'conv-over',
+    streamId: 'st-over',
+    route: '/agent/chat',
+    method: 'POST',
+  })
+
+  registerAgentRun(run)
+  const state = createPreviewRunState({ run, userId: 'u1', sessionId: 'conv-over' })
+
+  state.finish()
+  run.abortController.abort()
+  expect(state.signal.aborted).toBe(false)
+})

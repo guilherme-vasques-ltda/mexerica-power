@@ -23,6 +23,7 @@ export async function mcpDestinations(
   body: Uint8Array | undefined,
   { sessionId, userId }: AgentRef,
   teamId: string,
+  service?: string,
 ): Promise<string | undefined> {
   const call = callOf(body)
 
@@ -31,15 +32,16 @@ export async function mcpDestinations(
 
   return waiting.length > 0
     ? waitingText(waiting)
-    : heldAgain({ sessionId, userId }, call.name, call.args)
+    : heldAgain({ sessionId, userId }, call.name, call.args, service)
 }
 
 /** What the Agent is told when a step asked again would do this call twice. */
 export async function mcpHeldAgain(
   body: Uint8Array,
   who: { sessionId: string; userId: string },
+  service?: string,
 ): Promise<string | undefined> {
   const call = callOf(body)
 
-  return call && heldAgain(who, call.name, call.args)
+  return call && heldAgain(who, call.name, call.args, service)
 }

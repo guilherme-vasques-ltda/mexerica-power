@@ -1,5 +1,4 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 322] -- The fixed lock (MEP-1220) is read here, on the raw node, before redaction. */
 import { createHash } from 'node:crypto'
 import { isOverlayTarget } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type {

@@ -2,6 +2,7 @@ import { ObjectId } from 'mongodb'
 
 import { users, teams } from '@/lib/identity/shared'
 
+import { paysForMore, waitingFor } from '../cloud-commerce/billing-waiting'
 import { cloudCheckouts } from '../cloud-checkout/store'
 import { stockOrders } from '../cloud-stock/store'
 import { purchaseIdOf } from '../cloud-stock/orders'
@@ -73,13 +74,15 @@ export function billingState(sale: CheckoutRecord): BillingState {
   if (sale.refundedAt) return 'refunded'
   if (sale.refundRequestedAt && !HELD_REFUNDS.includes(sale.review ?? '')) return 'refund_requested'
   if (needsPerson(sale)) return 'needs_support'
-  if (sale.phase === 'closed') return 'ended'
+  if (sale.phase === 'closed' || sale.subscriptionEndedAt) return 'ended'
   if (sale.renewal) return sale.renewal.status
   if (sale.phase === 'released') return 'released'
   if (sale.confirmedAt) return 'active'
 
   return 'pending'
 }
+
+const WAITING_LIMIT = 100
 
 /** Left out of lists, where nothing reads them. */
 const LIGHT = { simulated: 0, session: 0, retentionEmails: 0 }
@@ -241,12 +244,28 @@ export async function billingSummary(now = new Date()) {
     number
   >
   let customers = 0
+  const waiting: CheckoutRecord[] = []
 
   for (const sale of sales) {
     if (!hasPlan(sale)) continue
     customers += 1
     counts[billingState(sale)] += 1
+    if (!sale.refundedAt && (needsPerson(sale) || paysForMore(sale))) waiting.push(sale)
   }
+  waiting.sort((one, other) => one.createdAt.getTime() - other.createdAt.getTime())
+  const shown = waiting.slice(0, WAITING_LIMIT)
+  const labels = await labelsFor(shown)
 
-  return { generatedAt: now.toISOString(), total: customers, states: counts }
+  return {
+    generatedAt: now.toISOString(),
+    total: customers,
+    states: counts,
+    waitingTotal: waiting.length,
+    waiting: shown.map((sale) => ({
+      purchaseId: sale._id,
+      team: { id: sale.teamId, name: labels.teams.get(sale.teamId) ?? '' },
+      boughtAt: sale.createdAt.toISOString(),
+      ...(waitingFor(sale) ?? { reason: sale.review ?? 'renewal_review', actions: [] }),
+    })),
+  }
 }

@@ -41,7 +41,9 @@ const textKey = (value: string) =>
   value.trim().normalize('NFKC').replace(/[.!]$/u, '').toLowerCase()
 
 export function localEvidence(condition: string, fresh: readonly string[]) {
-  const literal = /^(?:aparecer|it shows|you see) [“"‘']([^”"’']+)[”"’']$/iu.exec(condition)?.[1]
+  const literal = /^(?:(?:aparecer|it shows|you see) )?[“"‘'«„「『]([^”"“’'»」』]+)[”"“’'»」』]$/iu
+    .exec(condition)?.[1]
+    ?.trim()
   const status = new Set<string>()
 
   if (literal) {

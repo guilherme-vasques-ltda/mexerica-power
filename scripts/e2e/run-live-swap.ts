@@ -6,27 +6,23 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
 import { agentLog } from './agent-log.ts'
-import { artifacts, signalGroup, stopAll, until } from './processes.ts'
+import { artifacts, stopAll, until } from './processes.ts'
 import { startStack } from './stack.ts'
-import { linger, nextServer, retire, sleep } from './swap-steps.ts'
+import { OUTSIDE, outsideStack, untilTold } from './swap-outside.ts'
+import { PLAN, runPlan } from './swap-plan.ts'
+import { linger, sleep } from './swap-steps.ts'
 import { openStreams } from './swap-streams.ts'
+import { minutesOf, taskRuns } from './swap-tasks.ts'
 
 const { MongoClient } = (await import(
   resolve(import.meta.dirname, '../../apps/backend/node_modules/mongodb')
 )) as typeof import('mongodb')
-const HERE = resolve(import.meta.dirname, '../../apps/backend')
-/** The apps/backend of another version; swaps alternate between it and this one. */
-const OTHER = process.env.SWAP_OTHER ?? HERE
 /** App change streams kept open. */
 const STREAMS = Number(process.env.SWAP_STREAMS ?? 100)
 /** Conversations writing. */
 const CHATS = Number(process.env.SWAP_CHATS ?? 20)
 /** One conversation in this many asks for an approval in every turn. */
 const APPROVE_EVERY = Number(process.env.SWAP_APPROVE_EVERY ?? 5)
-/** Steps: swap, kill-new, kill-old or kill-proxy. */
-const PLAN = (process.env.SWAP_PLAN ?? 'swap,swap,kill-new,swap,kill-old,kill-proxy,swap').split(
-  ',',
-)
 /** Long enough that some turns outlive the drain and are handed to the next server. */
 const WORK_MS = [0, 0, 3_000, 12_000, 25_000, 70_000]
 const pick = <T>(all: T[]) => all[randomInt(all.length)]
@@ -40,10 +36,20 @@ let failed: boolean
 
 try {
   console.log(`Artifacts: ${artifacts}`)
-  const stack = await startStack({ redis: true, proxy: true })
+  const claims = join(artifacts, 'claims.jsonl')
+  const stack = OUTSIDE
+    ? await outsideStack(OUTSIDE)
+    : await startStack({
+        redis: true,
+        proxy: true,
+        backendStub: {
+          preload: resolve(import.meta.dirname, 'claim-log.ts'),
+          env: { E2E_CLAIM_LOG: claims },
+        },
+      })
   const headers = { authorization: `Bearer ${stack.token}`, 'content-type': 'application/json' }
   const mongo = await new MongoClient(stack.mongoUri).connect()
-  const db = mongo.db('nuphos_e2e')
+  const db = mongo.db(OUTSIDE?.db ?? 'nuphos_e2e')
   const conversations = db.collection('agent_conversations')
   const messages = db.collection('agent_messages')
 
@@ -187,42 +193,9 @@ try {
   const people = Array.from({ length: CHATS }, (_, index) => person(index))
 
   await sleep(10_000)
-  // The first server is the stack's own; its process group ends with the swap.
-  let current = stack.firstBackend
-  let version = process.env.E2E_FIRST_BACKEND ?? HERE
-  let proxyDowns = 0
+  const open = () => streams.state.open
+  const ran = OUTSIDE ? await untilTold(stack, open) : await runPlan(stack, open)
 
-  for (const step of PLAN) {
-    const next = version === HERE ? OTHER : HERE
-    const at = Date.now()
-
-    if (step === 'kill-proxy') {
-      proxyDowns++
-      await stack.restartProxy(500)
-    } else if (step === 'kill-old') {
-      // The server in use dies without a word; the next one is started after it.
-      signalGroup(current, 'SIGKILL')
-      current = await nextServer(stack, next)
-      version = next
-    } else {
-      const server = await nextServer(stack, next)
-
-      await sleep(2_500)
-      // Killed as it takes its first requests, the new server leaves the old one going on.
-      if (step === 'kill-new') signalGroup(server, 'SIGKILL')
-      else {
-        const exited = retire(current)
-
-        current = server
-        version = next
-        await exited
-      }
-    }
-    console.log(
-      `STEP ${step} ${String(Math.round((Date.now() - at) / 1000))}s open=${String(streams.state.open)}`,
-    )
-    await sleep(15_000)
-  }
   streams.state.stopped = true
   await Promise.all(people)
   await sleep(10_000)
@@ -252,6 +225,16 @@ try {
       due: Math.floor(now / 60_000) - Math.floor(madeAt / 60_000),
       started: events(marker, 'start'),
       finished: events(marker, 'finish'),
+      ...minutesOf(
+        (
+          await messages
+            .find(
+              { role: 'user', 'parts.text': { $regex: marker } },
+              { projection: { createdAt: 1 } },
+            )
+            .toArray()
+        ).map((row) => row.createdAt as Date),
+      ),
     })),
   )
   const sorted = (values: number[]) => values.toSorted((a, b) => a - b)
@@ -262,7 +245,7 @@ try {
   for (const line of wrong) console.log(`WRONG ${line}`)
   console.log(
     `RESULT ${JSON.stringify({
-      plan: PLAN.join(','),
+      plan: OUTSIDE ? 'outside' : PLAN.join(','),
       streams: STREAMS,
       chats: CHATS,
       messages: sent.length,
@@ -277,7 +260,8 @@ try {
         worst1pct: at(streams.state.gaps, 0.99),
       },
       answerWaitMs: { half: at(seen, 0.5), worst1pct: at(seen, 0.99) },
-      proxyDowns,
+      ...ran,
+      tasks: taskRuns(claims),
     })}`,
   )
   failed = wrong.length > 0 || runs.some((r) => r.started > r.due + 1 || r.started !== r.finished)

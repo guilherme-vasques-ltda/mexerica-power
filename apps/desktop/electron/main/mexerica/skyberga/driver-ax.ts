@@ -7,6 +7,7 @@ import { documentText } from './document-text.ts'
 import { showsPage } from './recipient.ts'
 import { numbersShown } from './step-evidence.ts'
 import { tabOf } from './step-tab.ts'
+import { windowsPagePresentation } from './windows-ax.ts'
 import type { MessageProbe } from './step-draft.ts'
 import type { WindowAddress } from './safety-gate.ts'
 
@@ -115,10 +116,12 @@ export function decodeDriverAx(
     metadata
   const tab = tabOf(metadata)
 
-  const numbers = showsPage(metadata) ? '' : numbersShown(result.observations)
+  const page = showsPage(metadata)
+  const numbers = page ? '' : numbersShown(result.observations)
 
   const state = {
     ...(numbers && { numbers }),
+    ...windowsPagePresentation(result, nodes, { browser: page, hasSite: Boolean(metadata.site) }),
     ...(metadata.bundleId ? { bundleId: metadata.bundleId } : {}),
     ...(metadata.site && { site: metadata.site }),
     ...(tab && { tab }),

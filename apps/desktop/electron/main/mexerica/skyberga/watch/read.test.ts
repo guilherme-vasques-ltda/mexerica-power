@@ -47,13 +47,32 @@ test('unindexed macOS display rows are local evidence only, never action targets
 })
 
 test('unindexed secure controls and truncated observations cannot be watched', () => {
-  const secure = decode({
-    ...driver,
-    observations: [...driver.observations, { role: 'AXSecureTextField' }],
-  })
+  for (const control of [
+    { role: 'AXSecureTextField' },
+    { role: 'AXTextField', subrole: 'AXSecureTextField' },
+  ]) {
+    const secure = decode({ ...driver, observations: [...driver.observations, control] })
+
+    assert.ok(secure)
+    assert.deepEqual(watchObservation(secure), { kind: 'unavailable' })
+  }
   const cut = decode({ ...driver, observations_truncated: true })
 
-  assert.ok(secure && cut)
-  assert.deepEqual(watchObservation(secure), { kind: 'unavailable' })
+  assert.ok(cut)
   assert.deepEqual(watchObservation(cut), { kind: 'unavailable' })
+})
+
+test('secret titles and descriptions on unindexed rows mark the reading as secret', () => {
+  for (const field of ['title', 'description']) {
+    const snapshot = decode({
+      ...driver,
+      observations: [...driver.observations, { role: 'AXGroup', [field]: 'Senha do Wi-Fi' }],
+    })
+
+    assert.ok(snapshot)
+    const result = watchObservation(snapshot)
+
+    assert.equal(result.kind, 'text')
+    if (result.kind === 'text') assert.equal(result.secret, true)
+  }
 })

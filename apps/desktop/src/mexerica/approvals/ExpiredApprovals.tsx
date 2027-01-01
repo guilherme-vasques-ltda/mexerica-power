@@ -3,6 +3,7 @@ import { relativeTimeFromNow } from '../../components/agent/panel/textUtils'
 import { useToolApproval } from '../../components/channels/useToolApproval'
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
+import { PaymentSent } from '../payment-card/PaymentAsked'
 import { PocketCode } from '../pocket/PocketCode'
 import { PocketMore } from '../pocket/PocketMore'
 
@@ -101,13 +102,14 @@ function ExpiredRow({
           <p className="break-words text-[12.5px] text-secondary">{asks.said}</p>
         )}
         <p className="text-[12px] text-tertiary">{[botName, when].filter(Boolean).join(' · ')}</p>
-        {named && (asks.command ?? asks.changes ?? asks.details) !== undefined && (
+        {named && (asks.command ?? asks.changes ?? asks.details ?? asks.payment) !== undefined && (
           <PocketMore>
             {asks.command !== undefined && (
               <PocketCode command label={t('Command|noun')} value={asks.command} />
             )}
             {asks.changes && <FileChanges changes={asks.changes} />}
             {asks.details !== undefined && <PocketCode label={t('Data')} value={asks.details} />}
+            {asks.payment && <PaymentSent payment={asks.payment} input={asks.sent} />}
           </PocketMore>
         )}
       </div>

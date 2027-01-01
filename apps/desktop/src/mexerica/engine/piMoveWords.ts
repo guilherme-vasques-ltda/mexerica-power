@@ -12,11 +12,19 @@ const searchOnPi = (research: boolean) =>
       )
 
 /** What the person reads before an Agent changes engines. */
-export function words({ to, ownKey, publicSearch }: EngineMove, research: boolean) {
+export function words({ to, ownKey, publicSearch, unfinished }: EngineMove, research: boolean) {
   const session = t(
     'The bot starts a new session. Your conversation stays here. Only this bot changes.',
   )
 
+  if (unfinished)
+    return {
+      action: t('Finish going back'),
+      title: t('Finish going back to the built-in AI?'),
+      description: t(
+        'The Agent is already on the built-in AI, but some of its topics stayed on Pi. This brings them back too. Your conversations stay here.',
+      ),
+    }
   if (to === 'engine')
     return {
       action: t('Go back to the built-in AI'),

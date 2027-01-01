@@ -19,4 +19,9 @@ test('only exact new status or literal text confirms a condition locally', () =>
   )
   assert.equal(localEvidence('aparecer “Concluído”', ['Não concluído']), 'wait')
   assert.equal(localEvidence('aparecer “Concluído”', ['Concluído']), 'found')
+  assert.equal(
+    localEvidence(conditionOf('Préviens-moi quand « Terminé »') ?? '', ['Terminé']),
+    'found',
+  )
+  assert.equal(localEvidence(conditionOf('「完了」ときに知らせて') ?? '', ['未完了']), 'wait')
 })

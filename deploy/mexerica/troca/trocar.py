@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Troca a versao do servidor com ele no ar, atras do proxy local (LEIA-ME.md).
 
-  trocar.py estado | proxy | trocar <imagem> | voltar | direto
+  trocar.py estado | proxy | trocar <imagem> | voltar | copias <quantas> | direto
 
 A API nova sobe ao lado da atual, numa porta livre. So depois de pronta a atual recebe o aviso
 de saida. Se a nova falhar em qualquer ponto, a atual continua ou volta sozinha.
@@ -30,6 +30,8 @@ PADRAO = {
     "observaSegundos": 10,
     "memoriaLivreMb": 3584,
     "estado": "/var/lib/mexerica-troca",
+    # Opcoes que vem logo depois de `podman`, como a pasta de quem guarda os conteineres em outro lugar.
+    "opcoesPodman": [],
 }
 
 
@@ -46,8 +48,11 @@ def diz(texto):
     print(time.strftime("%H:%M:%S"), texto, flush=True)
 
 
+opcoes_podman = []
+
+
 def podman(*args, ok=True, segundos=60):
-    r = subprocess.run(["podman", *map(str, args)], capture_output=True, text=True, timeout=segundos)
+    r = subprocess.run(["podman", *opcoes_podman, *map(str, args)], capture_output=True, text=True, timeout=segundos)
     # O comando de criacao pode levar segredo: o erro diz so qual acao falhou.
     exige(r.returncode == 0 or not ok, f"podman {args[0]} falhou")
     return r
@@ -61,6 +66,7 @@ def le_config():
     exige(len(cfg["portas"]) >= 2, "sao precisas ao menos duas portas")
     exige(not cfg["portasGestao"] or len(cfg["portasGestao"]) == len(cfg["portas"]),
           "portasGestao precisa de uma porta por API")
+    opcoes_podman[:] = cfg["opcoesPodman"]
     return cfg
 
 
@@ -70,7 +76,7 @@ def caddyfile(cfg):
         return f"""http://:{publica} {{
   bind 127.0.0.1
   reverse_proxy {' '.join(f'127.0.0.1:{p}' for p in portas)} {{
-    lb_policy least_conn
+    lb_policy round_robin
     lb_try_duration 10s
     lb_try_interval 100ms
 {saude}    flush_interval -1
@@ -131,7 +137,9 @@ def espera(condicao, segundos):
 def comando_da_nova(cfg, modelo, imagem, p, quando):
     """O mesmo comando que criou a API atual, com outra imagem, porta e nome."""
     antigo = list(modelo["Config"]["CreateCommand"])
-    exige(antigo[1:2] in (["run"], ["create"]), "nao sei repetir a criacao desta API")
+    acao = next((i for i, x in enumerate(antigo) if i and x in ("run", "create")), None)
+    exige(acao, "nao sei repetir a criacao desta API")
+    antigo = antigo[acao - 1:]
     da_imagem = {modelo["Config"].get("Image"), modelo.get("ImageName"), modelo["Image"],
                  "sha256:" + modelo["Image"].removeprefix("sha256:")}
     completo = modelo.get("ImageName") or ""
@@ -178,17 +186,18 @@ def copia_trava_de_espera(velha, nova):
         podman("exec", "--user", "0", nova, "mkdir", "-m", "755", TRAVA_DE_ESPERA, ok=False)
 
 
-def substitui(cfg, velha, imagem):
+def sobe(cfg, modelo, imagem):
+    """Sobe mais uma API e so volta com ela pronta; se falhar, retira e nada muda."""
     livres = [p for p in cfg["portas"] if p not in {porta(c) for c in apis(cfg) if ligada(c)}]
     exige(livres, "nenhuma porta livre para a API nova")
-    exige(memoria_livre_mb() >= cfg["memoriaLivreMb"], "memoria livre insuficiente para duas APIs")
+    exige(memoria_livre_mb() >= cfg["memoriaLivreMb"], "memoria livre insuficiente para mais uma API")
     p = livres[0]
-    nova, comando = comando_da_nova(cfg, velha, imagem, p, time.strftime("%Y%m%d-%H%M%S"))
-    diz(f"subindo {nova} na porta {p}; {nome(velha)} continua atendendo")
+    nova, comando = comando_da_nova(cfg, modelo, imagem, p, time.strftime("%Y%m%d-%H%M%S"))
+    diz(f"subindo {nova} na porta {p}; {nome(modelo)} continua atendendo")
     podman(*comando)
     try:
         podman("start", nova)
-        copia_trava_de_espera(nome(velha), nova)
+        copia_trava_de_espera(nome(modelo), nova)
         exige(espera(lambda: pronta(cfg, p), cfg["prontaSegundos"]), "a API nova nao ficou pronta a tempo")
         # O proxy confere a saude a cada segundo; a nova precisa continuar pronta antes da saida da atual.
         for _ in range(4):
@@ -198,9 +207,18 @@ def substitui(cfg, velha, imagem):
         podman("rm", "--force", "--time", "5", nova, ok=False)
         diz("a nova foi retirada; nada mudou para quem usa")
         raise
+    return nova, p
+
+
+def para(cfg, c):
+    podman("stop", "--time", cfg["saidaSegundos"] + 5, nome(c), segundos=cfg["saidaSegundos"] + 60)
+
+
+def substitui(cfg, velha, imagem):
+    nova, p = sobe(cfg, velha, imagem)
     diz(f"{nova} pronta; {nome(velha)} recebe o aviso de saida")
     try:
-        podman("stop", "--time", cfg["saidaSegundos"] + 5, nome(velha), segundos=cfg["saidaSegundos"] + 60)
+        para(cfg, velha)
         fim = time.monotonic() + cfg["observaSegundos"]
         while time.monotonic() < fim:
             exige(pronta(cfg, p), "a API nova falhou depois da troca")
@@ -247,6 +265,23 @@ def voltar(cfg):
     trocar(cfg, anterior.read_text().strip())
 
 
+def copias(cfg, quantas):
+    """Muda quantas APIs iguais atendem, uma de cada vez e sem pausa."""
+    exige(1 <= quantas < len(cfg["portas"]), "use de 1 ate o numero de portas menos uma, a livre da troca")
+    atuais = [c for c in apis(cfg) if ligada(c)]
+    exige(atuais, "nenhuma API ligada")
+    exige(all(pronta(cfg, porta(c)) for c in atuais), "ha API ligada que nao esta pronta")
+    exige(len({c["Image"] for c in atuais}) == 1, "ha duas versoes no ar: termine a troca antes")
+    for _ in range(quantas - len(atuais)):
+        nova, _ = sobe(cfg, atuais[-1], atuais[-1]["Image"])
+        diz(f"{nova} pronta e atendendo")
+    for c in atuais[:max(0, len(atuais) - quantas)]:
+        diz(f"{nome(c)} recebe o aviso de saida; as outras continuam atendendo")
+        para(cfg, c)
+        podman("rm", nome(c))
+    diz(f"{quantas} no ar")
+
+
 def direto(cfg):
     """Tira o proxy: uma API passa a atender na porta de sempre. Ha uma pausa enquanto ela sobe."""
     atuais = [c for c in apis(cfg) if ligada(c)]
@@ -277,7 +312,7 @@ def direto(cfg):
         raise
     diz(f"caminho direto depois de {time.monotonic() - inicio:.0f} s de pausa; as APIs de antes saem agora")
     for c in atuais:
-        podman("stop", "--time", cfg["saidaSegundos"] + 5, nome(c), segundos=cfg["saidaSegundos"] + 60)
+        para(cfg, c)
 
 
 def estado(cfg):
@@ -299,7 +334,8 @@ def main(args):
     if args == ["estado"]:
         estado(cfg)
         return
-    exige(args in (["voltar"], ["direto"]) or (len(args) == 2 and args[0] == "trocar"), __doc__)
+    numero = len(args) == 2 and args[0] == "copias" and args[1].isdecimal()
+    exige(numero or args in (["voltar"], ["direto"]) or (len(args) == 2 and args[0] == "trocar"), __doc__)
     pasta = Path(cfg["estado"])
     pasta.mkdir(mode=0o700, parents=True, exist_ok=True)
     with open(pasta / "trava", "w") as trava:
@@ -308,7 +344,12 @@ def main(args):
         except BlockingIOError:
             raise Recusa("outra troca esta em andamento") from None
         acao = {"voltar": voltar, "direto": direto}.get(args[0])
-        acao(cfg) if acao else trocar(cfg, args[1])
+        if acao:
+            acao(cfg)
+        elif numero:
+            copias(cfg, int(args[1]))
+        else:
+            trocar(cfg, args[1])
 
 
 if __name__ == "__main__":

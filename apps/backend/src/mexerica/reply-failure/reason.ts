@@ -14,6 +14,7 @@ export const REPLY_FAILURE_REASONS = [
   'opencode_config',
   'no_model',
   'chat_model_incompatible',
+  'project_plugins',
   'unknown',
 ] as const
 
@@ -29,6 +30,7 @@ const PATTERNS: [FailureReason, RegExp][] = [
     /could not validate the effective opencode configuration|app on the bot's computer needs an update/i,
   ],
   ['no_model', /no model chosen: connect an ai or choose a model/i],
+  ['project_plugins', /\bOpenCode 1 does not open this project in Mexerica\b/u],
   ['chat_model_incompatible', /^This model does not support chat\. Choose another model\.$/m],
   [
     'tools',

@@ -71,6 +71,8 @@ export type Stack = {
   backendEnv: Record<string, string> // The backend's environment, for a replica; needs `redis`.
   cloudflareState: () => string // State of the newest Cloudflare authorization.
   cloudflareShare: () => unknown
+  /** A server this run did not start, whose log it cannot read. */
+  outside?: true
 }
 
 /** Only named in the commands a Box is sent: nothing here downloads it. */
@@ -89,7 +91,7 @@ export async function startStack(
     backendStub?: { preload: string; env: Record<string, string> }
   } = {},
 ): Promise<Stack> {
-  const [mongoPort, apiPort, storagePort, ...slots] = await freePorts(6)
+  const [mongoPort, apiPort, storagePort, ...slots] = await freePorts(8)
   const backendPort = options.proxy ? slots[0] : apiPort
   const mongoUri = startMongo(mongoPort)
   const fakes = {

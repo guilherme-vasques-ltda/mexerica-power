@@ -24,7 +24,10 @@ const READ_LIMIT = 96
 const LINE_LIMIT = 256
 const steady = (title: string) => title.normalize('NFKC').replace(/\p{Nd}+/gu, '#')
 
-export function confirmsWatchLines(reply: Extract<WatchRead, { kind: 'text' }>, evidence: string[]) {
+export function confirmsWatchLines(
+  reply: Extract<WatchRead, { kind: 'text' }>,
+  evidence: string[],
+) {
   return evidence.every(
     (line) =>
       reply.lines.some((raw) => redactAxLabel(raw) === line) &&
@@ -151,11 +154,15 @@ export function watchObservation(snapshot: AxSnapshot): WatchRead {
 
   for (const row of snapshot.watchObservations ?? []) {
     if (!row || typeof row !== 'object') continue
-    const { role, label, value, parent_index, depth } = row as Record<string, unknown>
+    const { role, subrole, title, description, label, value, parent_index, depth } = row as Record<
+      string,
+      unknown
+    >
 
     if (typeof role !== 'string') continue
-    if (/password|secure/i.test(role)) return { kind: 'unavailable' }
-    if (role === 'AXHeading' || [label, value].some(secretWord)) secret = true
+    if ([role, subrole].some((name) => typeof name === 'string' && /password|secure/i.test(name)))
+      return { kind: 'unavailable' }
+    if (role === 'AXHeading' || [label, value, title, description].some(secretWord)) secret = true
     if (!DISPLAY.has(role) || !recognized(parent_index, depth)) continue
     const text =
       (typeof label === 'string' && label.trim()) || (typeof value === 'string' && value.trim())

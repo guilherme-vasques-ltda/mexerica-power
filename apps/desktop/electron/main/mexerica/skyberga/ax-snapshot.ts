@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { OverlayTarget } from '../../../../../../packages/skyberga/src/v1.2.ts'
+import type { WindowsPagePresentation } from './windows-ax.ts'
 
 type Bounds = OverlayTarget['bounds']
 export type Node = {
@@ -17,7 +18,7 @@ export type Node = {
   element_token?: string
 }
 /** Structured output from get_window_state, with display metadata supplied by the main process. */
-export type AxSnapshot = {
+export type AxSnapshot = WindowsPagePresentation & {
   snapshot_id: string
   pid: number
   window_id: number
@@ -33,7 +34,6 @@ export type AxSnapshot = {
   bundleId?: string
   /** `started/helper:number`: when the app started and the helper's number for the tab in front. */
   tab?: string
-  /** The shape of the numbers the window only shows, with no digit. */
   numbers?: string
   /** The driver stopped before the end: of a whole read, or only of a short one (`start`). */
   cut?: true | 'start'

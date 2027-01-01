@@ -5,6 +5,7 @@ import { UNNAMED } from '@/mexerica/dispatched-tool/permission-name'
 import { withoutSecrets } from '@/mexerica/secret-values'
 
 import type { PreviewToolCall } from '@/lib/claude-code-preview/decision-waiter'
+import type { PaymentDetails } from '../payment-card/details'
 
 export type AskedAction = {
   /** The call's own title, as the agent or the server wrote it. */
@@ -14,6 +15,8 @@ export type AskedAction = {
   command?: string
   /** The rest of the input, as JSON text. */
   input?: string
+  /** What it would pay, already without secrets. */
+  payment?: PaymentDetails
 }
 
 const LINE_MAX = 300
@@ -55,6 +58,7 @@ export async function askedAction(
     description: await masked(description, LINE_MAX),
     command: await masked(command, INPUT_MAX),
     input: text === '{}' ? undefined : await masked(text, INPUT_MAX),
+    payment: toolCall.payment,
   }
   const known = Object.entries(asked).filter(([, value]) => value !== undefined)
 

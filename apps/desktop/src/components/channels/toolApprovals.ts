@@ -6,10 +6,13 @@ import {
   isWithheldInput,
 } from '../../mexerica/chat/approval-copy.ts'
 import { approvalMarks } from '../../mexerica/outside-signals/approval-marks.ts'
+import { paymentAction } from '../../mexerica/payment-card/payment.ts'
+import { paymentField } from '../../mexerica/payment-card/payment-field.ts'
 
 import type { AgentApprovalCard } from '../../api/agent-input-request'
 import type { RuntimeExecution } from '../../lib/runtimeExecution.ts'
 import type { ToolRisk } from '../../mexerica/outside-signals/tool-risk.ts'
+import type { Payment } from '../../mexerica/payment-card/payment-field.ts'
 import type { AutomationOffer } from '../../mexerica/trigger-editor/automationAction.ts'
 
 /** A tool call the Bot's turn waits on, for its owner to allow or reject. */
@@ -25,6 +28,8 @@ export type PendingToolApproval = {
   risk?: ToolRisk
   /** Mexerica: what the owner may allow this automation for good (MEP-1790). */
   automation?: AutomationOffer
+  /** Mexerica: what it pays, as the server read it from the call. */
+  payment?: Payment
   /** When it was asked, epoch milliseconds. */
   at: number
   persistent?: true
@@ -62,15 +67,16 @@ export function pendingToolApprovals(
       const input = request.toolCall?.input
       const title = (request.toolCall?.title ?? tool?.title)?.trim() ?? ''
       const said = (input as { description?: unknown } | null | undefined)?.description
+      const marks = approvalMarks(request.toolCall)
 
       return {
         waitId: request.waitId,
         toolCallId: request.ref!,
-        title: approvalTitle(title, input),
+        title: marks.payment ? paymentAction(marks.payment) : approvalTitle(title, input),
         description: (tool?.description ?? (typeof said === 'string' ? said : ''))?.trim() ?? '',
         // The title already says the action, and the tool's name is all the input has left.
         input: title === 'local_cua' && isWithheldInput(input) ? undefined : input,
-        ...approvalMarks(request.toolCall),
+        ...marks,
         at: request.createdAt,
         ...(request.toolCall?.planStatus !== undefined && {
           planStatus: request.toolCall.planStatus,
@@ -115,13 +121,19 @@ function recordedApproval(
   const tool = tools.find((candidate) => candidate.id === card.toolCallId)
   const input = card.action && recordedInput(card.action)
   const title = card.action?.title ?? tool?.title
+  const paid = paymentField(card.action?.payment)
 
   return {
     waitId: card.waitId,
     toolCallId: card.toolCallId,
-    title: title ? approvalTitle(title, input) : approvalToolTitle(card.toolName),
+    title: paid.payment
+      ? paymentAction(paid.payment)
+      : title
+        ? approvalTitle(title, input)
+        : approvalToolTitle(card.toolName),
     description: card.action?.description ?? tool?.description ?? '',
     ...(input !== undefined && !isWithheldInput(input) && { input }),
+    ...paid,
     at: Date.parse(card.askedAt),
     persistent: true,
     ...(card.explainable && { explainable: true as const }),

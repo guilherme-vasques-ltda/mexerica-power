@@ -11,6 +11,7 @@ import { BergaScreenContext } from '../../../mexerica/berga/screen/context'
 import { useBergaCorrection } from '../../../mexerica/berga/useBergaCorrection'
 import { BrowserLive } from '../../../mexerica/browser-live/BrowserLive'
 import { UndoGate } from '../../../mexerica/chat/checkpoints'
+import { ChatSlot } from '../../../mexerica/chat/ChatSlots'
 import { InlineBackgroundWork } from '../../../mexerica/chat/InlineBackgroundWork'
 import { RewindNotice } from '../../../mexerica/chat/rewind/RewindNotice'
 import { RewindScope } from '../../../mexerica/chat/rewind/RewindScope'
@@ -342,6 +343,7 @@ function MessageList({
         onOpenAgentSettings={onOpenAgentSettings}
       />
       <ConversationDeliveryNotice sessionId={tab.sessionId} error={tab.error} />
+      <ChatSlot at="line" />
       <div className="h-px" />
     </div>
   )
