@@ -5,7 +5,7 @@ import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
 
-import { CodexTurnFailedError, withoutFailureNotice } from './codex-turn-failure'
+import { withoutFailureNotice } from './codex-turn-failure'
 import { hostUpdateHint } from './host-minimum-version'
 import { agentHostAway } from './openab-acp-connect'
 import {
@@ -31,21 +31,28 @@ export const isRuntimeRefusal = (error: unknown) =>
   error instanceof AppError && error.code === 'runtime_not_accepting_message'
 
 /**
- * Out of usage that the allowance resetting ends. Codex streams its spend limit in the middle of a
- * turn: one that had answered or run a tool by then is recorded, as sending it again would run its
- * tools a second time.
+ * Out of usage that the allowance resetting ends. A limit can arrive in the middle of a turn: one
+ * that had answered or run a tool by then is recorded, as sending it again would run its tools a
+ * second time.
  */
 export const outOfUsageUntilReset = (error: unknown): boolean =>
   Boolean(runtimeUsageExhaustedMessage(error)) &&
   usageNoticeResets(providerNotice(error) ?? '') &&
-  !(error instanceof CodexTurnFailedError && turnProduced(error))
+  !turnProduced(error)
+
+/** The same limit, once the turn had acted: it goes on from there, and never runs again. */
+export const limitCutTurn = (error: unknown): boolean =>
+  turnProduced(error) &&
+  Boolean(runtimeUsageExhaustedMessage(error)) &&
+  usageNoticeResets(providerNotice(error) ?? '')
 
 /**
  * The provider's own 429, in the form each adapter reports it: Claude Code's `API Error: <status>`
  * and Codex's last retry status. Anchored, because a notice that merely quotes a 429 — an MCP
  * server's upstream failure, a count — is a failure of the turn's work, not a refusal to run it.
  */
-const PROVIDER_RATE_LIMIT = /^(?:API Error: 429\b|exceeded retry limit, last status: 429\b)/u
+const PROVIDER_RATE_LIMIT =
+  /^(?:API Error: 429\b|The model provider refused the request: 429: |exceeded retry limit, last status: 429\b)/u
 
 /**
  * The errors of turns that answered, thought or ran a tool before they failed. The queues above a

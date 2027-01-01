@@ -160,6 +160,26 @@ describe('outOfUsageUntilReset', () => {
     expect(outOfUsageUntilReset(acted)).toBe(false)
   })
 
+  test('nor is any other agent’s turn that a limit cut after it answered or ran a tool', () => {
+    const limit = () =>
+      wrapped(
+        'API Error: 400 You have reached your specified API usage limits. You will regain access on 2027-01-01 at 00:00 UTC.',
+      )
+    const waits = { waitsOutUsage: true }
+    const nothing = { text: '', reasoning: '', tools: 0 }
+
+    expect(resentAfter(limit(), waits, nothing)).toBe(true)
+    for (const made of [
+      { ...nothing, tools: 1 },
+      { ...nothing, text: 'I sent the first of the two emails.' },
+    ]) {
+      const cut = limit()
+
+      expect(resentAfter(cut, waits, made)).toBe(false)
+      expect(outOfUsageUntilReset(cut)).toBe(false)
+    }
+  })
+
   test('a limit with no reset has none when Codex streams it as text either', () => {
     for (const notice of [
       'Quota exceeded. Check your plan and billing details.',

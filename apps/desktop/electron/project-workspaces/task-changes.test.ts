@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
-import { mkdtemp, mkdir, realpath, rm, symlink, writeFile } from 'node:fs/promises'
+import { mkdtemp, mkdir, readFile, realpath, rm, symlink, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
@@ -90,6 +90,33 @@ test('reports a modified tracked file with hunks only', async (t) => {
   assert.match(file.patch ?? '', /^@@ /)
   assert.match(file.patch ?? '', /-a b\n\+changed/)
   assert.equal(file.patch?.includes('diff --git'), false)
+})
+
+test("a file the person's Git wrote with its own line endings shows only the changed line", async (t) => {
+  const { temp, worktreeRoot, record } = await fixture(t)
+  const home = { HOME: process.env.HOME, USERPROFILE: process.env.USERPROFILE }
+  const file = path.join(worktreeRoot, 'readme.txt')
+
+  t.after(() => {
+    for (const [key, value] of Object.entries(home)) {
+      if (value === undefined) delete process.env[key]
+      else process.env[key] = value
+    }
+  })
+  await writeFile(path.join(temp, '.gitconfig'), '[core]\n\tautocrlf = true\n')
+  process.env.HOME = temp
+  process.env.USERPROFILE = temp
+  await rm(file)
+  git(worktreeRoot, 'checkout', '--', 'readme.txt')
+  assert.equal(await readFile(file, 'utf8'), 'a b\r\nbase\r\n')
+  await writeFile(file, 'a b\r\nchanged\r\n')
+  const result = await taskChanges(record, { ignoreWhitespace: false })
+
+  assert.ok(result.state === 'ready')
+  assert.deepEqual(
+    result.files.map(({ path: name, additions, deletions }) => [name, additions, deletions]),
+    [['readme.txt', 1, 1]],
+  )
 })
 
 test('reports a staged added tracked file', async (t) => {

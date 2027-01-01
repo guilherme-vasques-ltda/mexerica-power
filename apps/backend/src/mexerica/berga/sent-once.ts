@@ -7,6 +7,7 @@ import { getConversationBySessionId } from '@/lib/agent/db'
 import { agentMessages } from '@/lib/agent/db/shared'
 import { threadReminderId } from '@/lib/agent/thread-report-notice'
 import { db } from '@/lib/db'
+import { redactSecretsSync } from '@/lib/secrets/scan'
 
 import { SHOWN_COMMAND_CHARS } from '../command-guard/refusals'
 import { askChatCardOutcome, defaultAccessCardDeps } from '../computer-access/access-card'
@@ -30,6 +31,7 @@ const MINOR = ['made', 'draft']
 const KEPT = 200
 const TOOL_CHARS = 120
 const SHOWN_CHARS = 200
+const SHOWN_ITEMS = 3
 
 /** Not the store's own handle: what the store imports checks its calls here. */
 const requests = () => db().collection<BergaRequestDoc>('mexerica_berga_requests')
@@ -101,17 +103,37 @@ async function stepOf(userId: string, sessionId: string) {
 }
 
 const SECRET =
-  /secret|passw|senha|token|api_?key|authorization|credential|cookie|cvv|cvc|^card$|card_?number/iu
+  'secret passw passphrase senha token apikey accesskey privatekey authorization credential cookie bearer signature jwt cvv cvc securitycode creditcard cardnumber'.split(
+    ' ',
+  )
+const SECRET_WHOLE = new Set(['card', 'pwd', 'pass', 'pin', 'otp', 'auth'])
+
+function hides(field: string) {
+  const name = field.toLowerCase().replace(/[-_]/gu, '')
+
+  return SECRET_WHOLE.has(name) || SECRET.some((word) => name.includes(word))
+}
 
 const cut = (text: string, max: number) => (text.length > max ? `${text.slice(0, max - 1)}…` : text)
 
-const shown = (tool: string, args: unknown) =>
-  cut(
-    `${tool} ${JSON.stringify(args, (key, value: unknown) =>
-      SECRET.test(key) ? '•••' : typeof value === 'string' ? cut(value, SHOWN_CHARS) : value,
-    )}`,
-    SHOWN_COMMAND_CHARS,
-  )
+/** The call as the card shows it: no secrets, and the short fields first, so a long one never hides an amount. */
+function shown(tool: string, args: unknown) {
+  const size = (value: unknown) => JSON.stringify(value)?.length ?? 0
+  const text = JSON.stringify(args ?? {}, (key, value: unknown) => {
+    if (hides(key)) return '•••'
+    if (value && typeof value === 'object' && !Array.isArray(value))
+      return Object.fromEntries(Object.entries(value).toSorted(([, a], [, b]) => size(a) - size(b)))
+    if (Array.isArray(value) && value.length > SHOWN_ITEMS)
+      return [
+        ...(value as unknown[]).slice(0, SHOWN_ITEMS),
+        `+${String(value.length - SHOWN_ITEMS)}`,
+      ]
+
+    return typeof value === 'string' ? cut(redactSecretsSync(value), SHOWN_CHARS) : value
+  })
+
+  return cut(`${tool} ${text}`, SHOWN_COMMAND_CHARS)
+}
 
 export const sentOnceDeps = {
   card: (who: { userId: string; sessionId: string }, line: string) =>
