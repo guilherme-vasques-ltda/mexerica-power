@@ -1,7 +1,8 @@
 import { flushPendingOperatorNotices, notifyStockLevel } from './operator-notices'
 import { advanceCheckout } from './reconcile'
 import { processRefundRequest } from './refund'
-import { cloudCheckouts, cloudRefundRequests } from './store'
+import { cloudCheckouts, cloudRefundRequests, cloudSubscriptionEndings } from './store'
+import { processSubscriptionEnding } from './subscription-end'
 
 import type { SalePorts } from './ports'
 
@@ -10,7 +11,15 @@ export async function advancePendingCheckouts(ports: SalePorts, now = new Date()
   const active = await cloudCheckouts()
     .find(
       {
-        phase: { $in: ['pending', 'sent', 'open'] },
+        $or: [
+          { phase: { $in: ['pending', 'sent', 'open'] } },
+          {
+            phase: 'linked',
+            expansionDeliveryPending: true,
+            billingActionId: { $exists: false },
+            'renewal.status': { $in: ['active', 'ending'] },
+          },
+        ],
         refundRequestedAt: { $exists: false },
         manualReview: { $exists: false },
       },
@@ -20,6 +29,11 @@ export async function advancePendingCheckouts(ports: SalePorts, now = new Date()
     .limit(limit)
     .toArray()
   const pendingRefunds = await cloudRefundRequests()
+    .find({}, { projection: { _id: 1 } })
+    .sort({ checkedAt: 1, requestedAt: 1 })
+    .limit(limit)
+    .toArray()
+  const endings = await cloudSubscriptionEndings()
     .find({}, { projection: { _id: 1 } })
     .sort({ checkedAt: 1, requestedAt: 1 })
     .limit(limit)
@@ -128,6 +142,8 @@ export async function advancePendingCheckouts(ports: SalePorts, now = new Date()
     checkedOrders.add(_id)
     await advanceCheckout(_id, ports, now).catch(() => failed.push(_id))
   }
+  for (const { _id } of endings)
+    await processSubscriptionEnding(_id, ports, now).catch(() => failed.push(_id))
   await notifyStockLevel(ports, now)
   await flushPendingOperatorNotices(ports, now)
 

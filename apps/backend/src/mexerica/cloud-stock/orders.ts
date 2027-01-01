@@ -184,6 +184,7 @@ export async function linkPaidPurchase(
   purchaseId: string,
   readCommerce: ReadCommerce,
   now = new Date(),
+  onLinked?: (before: StockOrder, order: StockOrder, session: ClientSession) => Promise<void>,
 ): Promise<StockOrder[]> {
   const units = await ordersInPurchase(purchaseId)
   const order = units.find((unit) => unit._id === purchaseId) ?? units[0]
@@ -260,6 +261,7 @@ export async function linkPaidPurchase(
         session,
       )
       await recordDeliveredComputer(current, deviceId, now, session)
+      await onLinked?.(current, { ...current, status: 'linked', deviceId, linkedAt: now }, session)
     })
   }
 

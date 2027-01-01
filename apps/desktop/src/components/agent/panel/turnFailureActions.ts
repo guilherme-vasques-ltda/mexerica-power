@@ -17,6 +17,8 @@ type TurnSwitchAgent = {
   fallbackDialog?: ReactNode
   /** This computer's agent whose CLI would not start: Settings' installer repairs it. */
   reinstall?: CliLoginProvider
+  /** Mexerica: the agent runs on this computer, which can be moved to OpenCode 2. */
+  onThisComputer?: boolean
 }
 
 /** Switch runtime on the latest failure line; null where the viewer may not move the agent. */

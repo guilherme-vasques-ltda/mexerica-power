@@ -10,6 +10,15 @@ import type { CloudSubscription, RenewalSnapshot } from './renewal'
 
 /** The quote this payment was made for, when it is the one accepted to resume and a new one. */
 export function acceptedQuote(sale: CheckoutRecord, snapshot: RenewalSnapshot | null) {
+  const scheduled = sale.scheduledChange?.quote
+
+  if (
+    scheduled &&
+    snapshot?.stripe &&
+    sameQuote(snapshot.stripe.quote, scheduled) &&
+    !sameQuote(sale.quote, scheduled)
+  )
+    return scheduled
   const attempt = sale.resumeAttempt
   const quote = attempt?.quote
 

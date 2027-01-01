@@ -100,12 +100,13 @@ async function advance(orderId: string, ports: RenewalPorts, now: Date, eventId?
       sale.renewal?.status === 'retained' &&
       sale.resumeAttempt.keepUntil.getTime() === sale.renewal.keepUntil?.getTime() &&
       result.subscription.status === 'active'
+    const operatorPlanChange = Boolean(newQuote && sale.scheduledChange && quote)
 
     if (newQuote) {
       const units = await ordersInPurchase(orderId, session)
 
       await stockOrders().updateMany(
-        { _id: { $in: units.filter((unit) => unit.status === 'linked').map(({ _id }) => _id) } },
+        { _id: { $in: units.filter((unit) => unit.status !== 'closed').map(({ _id }) => _id) } },
         { $set: { quote: newQuote } },
         { session },
       )
@@ -118,8 +119,18 @@ async function advance(orderId: string, ports: RenewalPorts, now: Date, eventId?
           ...(newQuote ? { quote: newQuote } : {}),
           ...(resumePaid ? { 'resumeAttempt.status': 'complete' } : {}),
         },
-        ...(renewal.cycle.invoiceId !== fresh.subscription.cycle.invoiceId
-          ? { $unset: { paymentUnappliedAt: '' } }
+        ...(renewal.cycle.invoiceId !== fresh.subscription.cycle.invoiceId ||
+        operatorPlanChange ||
+        resumePaid
+          ? {
+              $unset: {
+                ...(renewal.cycle.invoiceId !== fresh.subscription.cycle.invoiceId
+                  ? { paymentUnappliedAt: '' }
+                  : {}),
+                ...(operatorPlanChange ? { scheduledChange: '' } : {}),
+                ...(resumePaid ? { operatorCancellation: '', subscriptionEndedAt: '' } : {}),
+              },
+            }
           : {}),
       },
       { session },
@@ -166,7 +177,7 @@ async function advance(orderId: string, ports: RenewalPorts, now: Date, eventId?
         },
         session,
       )
-    if (newQuote)
+    if (newQuote && !operatorPlanChange)
       await appendCloudHistory(
         {
           ...history,
@@ -203,7 +214,7 @@ async function advance(orderId: string, ports: RenewalPorts, now: Date, eventId?
         },
         session,
       )
-    if (cancelled)
+    if (cancelled && !sale.operatorCancellation)
       await appendCloudHistory(
         {
           ...history,
