@@ -2,6 +2,11 @@ import { isDeepStrictEqual } from 'node:util'
 
 import { withTransaction } from '@/lib/db'
 
+import {
+  appendCloudHistory,
+  ensureCloudHistoryIndexes,
+  paymentQuoteOf,
+} from '../cloud-history/store'
 import { cloudCheckouts, cloudSaleEvents } from '../cloud-checkout/store'
 
 import { ordersInPurchase } from '../cloud-stock/orders'
@@ -52,8 +57,10 @@ async function advance(orderId: string, ports: RenewalPorts, now: Date, eventId?
     stripeCustomerId: linked.subscription.stripeCustomerId,
     current: structuredClone(linked.subscription.cycle),
   })
+
   let applied = false
 
+  await ensureCloudHistoryIndexes()
   await withTransaction(async (session) => {
     applied = false
     const sale = await cloudCheckouts().findOne({ _id: orderId }, { session })
@@ -103,7 +110,7 @@ async function advance(orderId: string, ports: RenewalPorts, now: Date, eventId?
         { session },
       )
     }
-    await cloudCheckouts().updateOne(
+    const updated = await cloudCheckouts().updateOne(
       { _id: orderId },
       {
         $set: {
@@ -117,6 +124,94 @@ async function advance(orderId: string, ports: RenewalPorts, now: Date, eventId?
       },
       { session },
     )
+
+    if (!updated.matchedCount) return
+    const history = {
+      purchase: sale._id,
+      team: sale.teamId,
+      time: now,
+      actor: 'provider' as const,
+    }
+    const invoiceId = snapshot?.stripe?.invoiceId ?? renewal.cycle.invoiceId
+    const paymentQuote = snapshot?.stripe ? paymentQuoteOf(snapshot.stripe.quote) : undefined
+    const payment = paymentQuote ? { paymentQuote } : {}
+    const cycleChanged = renewal.cycle.invoiceId !== fresh.subscription.cycle.invoiceId
+    const previously = fresh.subscription.status
+    const cancelAt = snapshot?.stripe?.cancelAt
+    const cancelled =
+      previously !== 'ending' &&
+      previously !== 'retained' &&
+      (!!cancelAt ||
+        renewal.status === 'ending' ||
+        renewal.status === 'retained' ||
+        (snapshot?.stripe?.settlement === 'paid' && !snapshot.stripe.subscriptionActive))
+
+    if (resumePaid)
+      await appendCloudHistory(
+        {
+          ...history,
+          kind: 'resumed',
+          idempotencyKey: `resumed:${invoiceId}`,
+          ...payment,
+        },
+        session,
+      )
+    else if (cycleChanged)
+      await appendCloudHistory(
+        {
+          ...history,
+          kind: 'renewed',
+          idempotencyKey: `renewed:${invoiceId}`,
+          ...payment,
+        },
+        session,
+      )
+    if (newQuote)
+      await appendCloudHistory(
+        {
+          ...history,
+          kind: 'plan_changed',
+          actor: 'customer',
+          idempotencyKey: `plan_changed:${invoiceId}`,
+          ...payment,
+        },
+        session,
+      )
+    if (snapshot?.stripe?.settlement === 'failed')
+      await appendCloudHistory(
+        { ...history, kind: 'payment_failed', idempotencyKey: `payment_failed:${invoiceId}` },
+        session,
+      )
+    if (renewal.status === 'suspended' && sale.renewal?.status !== 'suspended')
+      await appendCloudHistory(
+        {
+          ...history,
+          kind: 'suspended',
+          actor: 'system',
+          idempotencyKey: `suspended:${invoiceId}`,
+        },
+        session,
+      )
+    if (renewal.status === 'retained' && sale.renewal?.status !== 'retained' && renewal.keepUntil)
+      await appendCloudHistory(
+        {
+          ...history,
+          kind: 'kept',
+          actor: 'system',
+          keepUntil: renewal.keepUntil,
+          idempotencyKey: `kept:${renewal.keepUntil.toISOString()}`,
+        },
+        session,
+      )
+    if (cancelled)
+      await appendCloudHistory(
+        {
+          ...history,
+          kind: 'cancelled',
+          idempotencyKey: `cancelled:${cancelAt?.toISOString() ?? renewal.cycle.invoiceId}`,
+        },
+        session,
+      )
     applied = true
   })
 

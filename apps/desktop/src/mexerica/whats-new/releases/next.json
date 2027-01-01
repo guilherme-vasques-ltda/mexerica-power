@@ -1429,6 +1429,32 @@
         "ur": "ڈیسک ٹاپ پر، **Wiki** یا **Drive** میں محفوظ نہ کیے گئے متن کی وجہ سے ایپ بند کرنا، اس سے باہر نکلنا یا اپ ڈیٹ کے لیے دوبارہ شروع کرنا اب نہیں اٹکتا۔ ایپ بند ہو جاتی ہے، اور وہ صفحہ دوبارہ کھولنے پر متن وہیں ہوتا ہے۔",
         "gn": "Desktop-pe, remboty, resẽ térã remoñepyrũ jey jave rembopyahu hag̃ua, nopytavéima peteĩ jehaipyre nreñongatúiva rupi **Wiki** térã **Drive**-pe. Pe app oñemboty, ha pe jehaipyre oĩ gueteri upépe reipeʼa jey vove pe kuatiarogue."
       }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "For anyone with automations on **Pi**: without **Full Access**, the Agent no longer posts, reads or reacts in another channel when it runs by itself. It works as on OpenCode now. When that happens, the conversation and the automation say so and show where to turn on **Full Access**.",
+        "pt-BR": "Para quem tem automações no **Pi**: sem **Acesso total**, o Agente não posta, não lê nem reage mais em outro canal quando roda sozinho. Agora funciona como no OpenCode. Quando isso acontece, a conversa e a automação avisam e mostram onde ligar o **Acesso total**.",
+        "pt-PT": "Para quem tem automações no **Pi**: sem **Acesso total**, o Agente já não publica, lê nem reage noutro canal quando corre sozinho. Agora funciona como no OpenCode. Quando isso acontece, a conversa e a automação avisam e mostram onde ligar o **Acesso total**.",
+        "es": "Para quien tiene automatizaciones en **Pi**: sin **Acceso total**, el Agente ya no publica, lee ni reacciona en otro canal cuando se ejecuta solo. Ahora funciona como en OpenCode. Cuando pasa, la conversación y la automatización lo dicen y muestran dónde activar **Acceso total**.",
+        "es-AR": "Para quien tiene automatizaciones en **Pi**: sin **Acceso total**, el Agente ya no publica, lee ni reacciona en otro canal cuando corre solo. Ahora funciona como en OpenCode. Cuando pasa, la conversación y la automatización te avisan y muestran dónde activar **Acceso total**.",
+        "fr": "Pour qui a des automatisations sur **Pi** : sans **Accès complet**, l’Agent ne publie, ne lit et ne réagit plus dans un autre canal quand il travaille seul. Il fonctionne maintenant comme sur OpenCode. Quand cela arrive, la conversation et l’automatisation le disent et montrent où activer **Accès complet**.",
+        "it": "Per chi ha automazioni su **Pi**: senza **Accesso completo**, l’Agente non pubblica, non legge e non reagisce più in un altro canale quando lavora da solo. Ora funziona come su OpenCode. Quando succede, la conversazione e l’automazione lo dicono e mostrano dove attivare **Accesso completo**.",
+        "de": "Für alle mit Automatisierungen auf **Pi**: Ohne **Voller Zugriff** postet, liest und reagiert der Agent nicht mehr in einem anderen Kanal, wenn er allein läuft. Das ist jetzt wie bei OpenCode. Wenn das passiert, sagen es die Unterhaltung und die Automatisierung und zeigen, wo du **Voller Zugriff** einschaltest.",
+        "pl": "Dla osób z automatyzacjami na **Pi**: bez opcji **Pełny dostęp** Agent, gdy działa sam, nie publikuje już, nie czyta i nie reaguje na innym kanale. Działa teraz tak jak na OpenCode. Gdy tak się stanie, rozmowa i automatyzacja o tym informują i pokazują, gdzie włączyć **Pełny dostęp**.",
+        "ru": "Для тех, у кого есть автоматизации на **Pi**: без режима **Полный доступ** Агент, работая сам, больше не пишет, не читает и не ставит реакции в другом канале. Теперь всё как на OpenCode. Когда это случается, разговор и автоматизация сообщают об этом и показывают, где включить **Полный доступ**.",
+        "uk": "Для тих, хто має автоматизації на **Pi**: без режиму **Повний доступ** Агент, працюючи сам, більше не пише, не читає і не ставить реакції в іншому каналі. Тепер усе як на OpenCode. Коли таке стається, розмова й автоматизація повідомляють про це і показують, де ввімкнути **Повний доступ**.",
+        "id": "Untuk yang punya otomatisasi di **Pi**: tanpa **Akses Penuh**, Agen tidak lagi memposting, membaca, atau memberi reaksi di saluran lain saat berjalan sendiri. Kini sama seperti di OpenCode. Saat itu terjadi, percakapan dan otomatisasi memberi tahu dan menunjukkan tempat mengaktifkan **Akses Penuh**.",
+        "ja": "**Pi** で自動化を使っている方へ：**フルアクセス**がオフの場合、エージェントは自動で動くときに別のチャンネルへの投稿、閲覧、リアクションをしなくなりました。OpenCode と同じ動作です。そのときは会話と自動化に表示され、**フルアクセス**をオンにする場所も案内します。",
+        "ko": "**Pi**에서 자동화를 쓰는 분께: **전체 권한**이 없으면 에이전트가 혼자 실행될 때 더 이상 다른 채널에 글을 올리거나, 읽거나, 반응을 남기지 않습니다. 이제 OpenCode와 같습니다. 이런 일이 생기면 대화와 자동화에 표시되고 **전체 권한**을 켜는 곳을 알려 줍니다.",
+        "zh-CN": "适用于在 **Pi** 上使用自动化的用户：未开启**完全访问**时，智能体自行运行时不再在其他频道发帖、读取或回应，现在与 OpenCode 一致。出现这种情况时，对话和自动化会说明，并指出在哪里开启**完全访问**。",
+        "zh-TW": "適用於在 **Pi** 上使用自動化的使用者：未開啟**完整存取**時，智慧體自行執行時不再於其他頻道發文、讀取或回應，現在與 OpenCode 一致。發生這種情況時，對話和自動化會說明，並指出在哪裡開啟**完整存取**。",
+        "th": "สำหรับผู้ที่มีระบบอัตโนมัติบน **Pi**: หากไม่มี **สิทธิ์เต็ม** เอเจนต์จะไม่โพสต์ อ่าน หรือแสดงความรู้สึกในช่องอื่นเมื่อทำงานเองอีกต่อไป ตอนนี้เหมือนกับบน OpenCode เมื่อเกิดขึ้น การสนทนาและระบบอัตโนมัติจะแจ้งและแสดงที่เปิด **สิทธิ์เต็ม**",
+        "hi": "जिनके **Pi** पर स्वचालन हैं, उनके लिए: **पूर्ण प्रवेश** के बिना, एजेंट खुद चलते समय अब दूसरे चैनल में पोस्ट नहीं करता, पढ़ता नहीं और प्रतिक्रिया नहीं देता। अब यह OpenCode जैसा ही है। ऐसा होने पर बातचीत और स्वचालन बताते हैं और दिखाते हैं कि **पूर्ण प्रवेश** कहाँ चालू करना है।",
+        "bn": "যাঁদের **Pi**-তে অটোমেশন আছে তাঁদের জন্য: **সম্পূর্ণ অ্যাক্সেস** ছাড়া এজেন্ট নিজে চলার সময় আর অন্য চ্যানেলে পোস্ট করে না, পড়ে না বা প্রতিক্রিয়া দেয় না। এখন এটা OpenCode-এর মতোই। এমন হলে কথোপকথন ও অটোমেশন তা জানায় এবং **সম্পূর্ণ অ্যাক্সেস** কোথায় চালু করতে হয় দেখায়।",
+        "ur": "جن کے پاس **Pi** پر آٹومیشنز ہیں ان کے لیے: **مکمل رسائی** کے بغیر ایجنٹ خود چلتے وقت اب دوسرے چینل میں نہ پوسٹ کرتا ہے، نہ پڑھتا ہے اور نہ ردعمل دیتا ہے۔ اب یہ OpenCode جیسا ہی ہے۔ ایسا ہونے پر گفتگو اور آٹومیشن بتاتی ہیں اور دکھاتی ہیں کہ **مکمل رسائی** کہاں آن کرنی ہے۔",
+        "gn": "Umi oguerekóva automatización **Pi**-pe g̃uarã: **Ojeikepaite** ỹre, Agente nomoherakuãvéima, nomoñe'ẽvéima ha nombohováivéima ambue canal-pe omba'apo jave ha'eño. Ko'ág̃a oiko OpenCode-pe guáicha. Upéva oiko jave, ñomongeta ha automatización omombe'u ha ohechauka moõpa emyandyta **Ojeikepaite**."
+      }
     }
   ]
 }

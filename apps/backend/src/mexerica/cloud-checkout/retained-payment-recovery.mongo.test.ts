@@ -189,6 +189,80 @@ describe.skipIf(!enabled)('retained payment recovery', () => {
     ).toHaveLength(1)
   })
 
+  test.each([
+    ['before the deadline', new Date(paidAt.getTime() + 60_000), 'resume_payment_unapplied'],
+    ['after the deadline', afterKeep, 'payment_after_keep_until'],
+  ])(
+    'a payment that matches no accepted offer reaches a person %s',
+    async (_when, first, reason) => {
+      const sale = checkout(randomUUID())
+      const other = { ...quote, version: 8 }
+      const read = () => cloudCheckouts().findOne({ _id: sale._id })
+
+      sale.resumeAttempt = {
+        attemptKey: 'current',
+        keepUntil,
+        requestedAt: paidAt,
+        status: 'open',
+        quote: { ...quote, version: 9 },
+      }
+      ids.push(sale._id)
+      await cloudCheckouts().insertOne(sale)
+      const mismatched: SalePorts = {
+        ...ports,
+        find: async (id) => {
+          const row = await cloudCheckouts().findOne({ _id: id })
+
+          if (!row) return 'absent'
+          const found = provider(row)
+
+          return id === sale._id ? { ...found, stripe: { ...found.stripe, quote: other } } : found
+        },
+      }
+
+      await advancePendingCheckouts(mismatched, first)
+      expect(await read()).toMatchObject({ paymentUnappliedAt: first })
+      expect((await read())?.paymentReview).toBeUndefined()
+      const due = new Date(first.getTime() + 120_000)
+
+      await advancePendingCheckouts(mismatched, due)
+      await advancePendingCheckouts(mismatched, new Date(due.getTime() + 1))
+      expect(await read()).toMatchObject({ paymentReview: reason, renewal: { status: 'retained' } })
+      expect(
+        notices.filter((notice) => notice.kind === 'needs_person' && notice.orderId === sale._id),
+      ).toHaveLength(1)
+    },
+  )
+
+  test.each([
+    ['a payment on its way', { payment: 'pending' as const }],
+    ['a refunded payment', { settlement: 'refunded' as const }],
+  ])('%s does not call anybody while the files are kept', async (_what, change) => {
+    const sale = checkout(randomUUID())
+
+    sale.resumeAttempt = { attemptKey: 'k', keepUntil, requestedAt: paidAt, status: 'open' }
+    await cloudCheckouts().insertOne(sale)
+    ids.push(sale._id)
+    const found = provider(sale)
+    const quiet: SalePorts = {
+      ...ports,
+      find: async () => ({
+        ...found,
+        ...('payment' in change ? change : {}),
+        stripe: { ...found.stripe, ...('settlement' in change ? change : {}) },
+      }),
+    }
+
+    for (const minutes of [1, 90])
+      await watchRetainedPayment(
+        (await cloudCheckouts().findOne({ _id: sale._id }))!,
+        quiet,
+        new Date(paidAt.getTime() + minutes * 60_000),
+        'payment_after_keep_until',
+      )
+    expect((await cloudCheckouts().findOne({ _id: sale._id }))?.paymentReview).toBeUndefined()
+  })
+
   test('a reclaim marks an unapplied payment immediately', async () => {
     const sale = checkout(randomUUID(), true)
 

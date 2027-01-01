@@ -372,6 +372,26 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('automation permissions', () => {
     expect((await list()).leftOut[1]?.steps[0]).toEqual({ ...folder, allowed: false })
   })
 
+  test.each(['pi', 'opencode'])('on %s it lists only another channel', async (provider) => {
+    const post = { toolCallId: 'p', title: 'mcp__nuphos-tools__channel_post' }
+    const skipped = { alwaysAsks: true, unanswered: false }
+    const run = automationRun(turn({ endpoint: { runtimeId, provider } }), false)
+
+    await agentConversations().updateOne({ sessionId }, { $set: { agentRuntime: provider } })
+    expect(await run?.decide(inside)).toBeUndefined()
+    await run?.leftOut(inside, refused)
+    expect((await list()).leftOut).toEqual([])
+    await run?.leftOut(post, { ...skipped, otherChannel: 'post' })
+    await run?.askOnly().leftOut(post, { ...skipped, otherChannel: 'use' })
+    const { state, leftOut } = await list()
+
+    expect(state).toBe('not_applied')
+    expect(leftOut[0]?.steps).toEqual([
+      { otherChannel: 'post', allowed: false },
+      { otherChannel: 'use', allowed: false },
+    ])
+  })
+
   test('a step skipped after words of others is listed with nothing to allow for good', async () => {
     const refused = { alwaysAsks: false, unanswered: false }
 

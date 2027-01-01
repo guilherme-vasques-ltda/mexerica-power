@@ -1,0 +1,115 @@
+import { config } from '@/config'
+
+import { cloudSaleWiring } from '../cloud-sale-simulator/wiring'
+import { isRecordId } from './profiles'
+import { billingCustomer } from './billing-detail'
+import { BILLING_STATES, billingCustomers, billingSummary } from './billing-data'
+
+import type { Operation, OperationResult } from './operations'
+import type { SalePorts } from '../cloud-checkout/ports'
+
+export type BillingDeps = {
+  enabled?: () => boolean
+  ports?: () => SalePorts
+  termHmac?: (term: string) => string
+}
+
+const invalid = (code: string): OperationResult => ({ status: 400, body: { error: { code } } })
+const missing: OperationResult = { status: 404, body: { error: { code: 'not_found' } } }
+
+function enabled(deps?: BillingDeps) {
+  return deps?.enabled?.() ?? config.mexericaCloudSale.mode === 'simulated'
+}
+
+function ports(deps?: BillingDeps) {
+  return deps?.ports?.() ?? cloudSaleWiring().simulator.ports
+}
+
+export function billingOperations(deps?: BillingDeps): Record<string, Operation> {
+  return {
+    'POST /v1/billing/summary': {
+      action: 'billing.summary.read',
+      capability: 'billing.read',
+      limit: 'read',
+      recordFirst: true,
+      async run({ now }) {
+        if (!enabled(deps)) return missing
+
+        return { body: await billingSummary(now) }
+      },
+    },
+    'POST /v1/billing/customers': {
+      action: 'billing.customers.search',
+      capability: 'billing.read',
+      limit: 'search',
+      async run({ body }) {
+        if (!enabled(deps)) return missing
+        const search = body.search
+        const state = body.state
+        const limit = body.limit ?? 50
+        const cursor = body.cursor
+
+        if (
+          (search !== undefined &&
+            (typeof search !== 'string' || !search.trim() || search.trim().length > 254)) ||
+          (state !== undefined &&
+            (typeof state !== 'string' ||
+              !BILLING_STATES.includes(state as (typeof BILLING_STATES)[number]))) ||
+          typeof limit !== 'number' ||
+          !Number.isInteger(limit) ||
+          limit < 1 ||
+          limit > 100 ||
+          (cursor !== undefined && (typeof cursor !== 'string' || cursor.length > 2048))
+        )
+          return invalid('invalid_filter')
+        try {
+          return {
+            body: await billingCustomers({
+              ...(typeof search === 'string' ? { search: search.trim() } : {}),
+              ...(typeof state === 'string'
+                ? { state: state as (typeof BILLING_STATES)[number] }
+                : {}),
+              limit,
+              ...(typeof cursor === 'string' ? { cursor } : {}),
+            }),
+            ...(typeof search === 'string' && deps?.termHmac
+              ? { termHmac: deps.termHmac(search) }
+              : {}),
+          }
+        } catch (error) {
+          if (error instanceof Error && error.message === 'Invalid billing cursor')
+            return invalid('invalid_cursor')
+          throw error
+        }
+      },
+    },
+    'POST /v1/billing/customer': {
+      action: 'billing.customer.read',
+      capability: 'billing.read',
+      limit: 'read',
+      recordFirst: true,
+      target: (body) => (isRecordId(body.teamId) ? { kind: 'team', id: body.teamId } : undefined),
+      async run({ body, now }) {
+        if (!enabled(deps)) return missing
+        if (!isRecordId(body.teamId) || typeof body.purchaseId !== 'string')
+          return invalid('invalid_customer')
+        if (
+          body.paymentsCursor !== undefined &&
+          (typeof body.paymentsCursor !== 'string' || body.paymentsCursor.length > 2048)
+        )
+          return invalid('invalid_cursor')
+        const customer = await billingCustomer({
+          teamId: body.teamId,
+          purchaseId: body.purchaseId,
+          ports: ports(deps),
+          now,
+          ...(typeof body.paymentsCursor === 'string'
+            ? { paymentsCursor: body.paymentsCursor }
+            : {}),
+        })
+
+        return customer ? { body: customer } : missing
+      },
+    },
+  }
+}

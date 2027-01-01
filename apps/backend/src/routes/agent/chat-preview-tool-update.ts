@@ -17,8 +17,8 @@ import { shownToolError, shownToolOutput } from '@/mexerica/device-apps/model-on
 import { withoutOptionImages } from '@/mexerica/option-images/shown'
 import { onlyRetitles } from '@/mexerica/dispatched-tool/title-words'
 import { dropNotAsked } from '@/mexerica/not-asked'
-import { outsideSignalsField } from '@/mexerica/outside-signals/detect'
 import { ownSearchSignals } from '@/mexerica/outside-signals/tool-result'
+import { stepMarks } from '@/mexerica/step-marks'
 import { withoutImageData } from '@/mexerica/tool-images'
 
 import type { createPreviewToolLog } from './chat-preview-tool-log'
@@ -59,7 +59,7 @@ export function consumePreviewToolPresentation(
     })
     const step = log.list().find((entry) => entry.toolCallId === id)
 
-    const signals = outsideSignalsField(step?.outsideSignals)
+    const signals = stepMarks(step ?? {})
 
     if (step?.errorText !== undefined)
       emitToolError(emit, id, state.toolName, step.errorText, signals)
@@ -81,9 +81,9 @@ function emitToolError(
   toolCallId: string,
   toolName: string | undefined,
   errorText: unknown,
-  signals: ReturnType<typeof outsideSignalsField> = {},
+  marks: ReturnType<typeof stepMarks> = {},
 ): void {
-  const frame = { type: 'tool-output-error', toolCallId, errorText, ...signals }
+  const frame = { type: 'tool-output-error', toolCallId, errorText, ...marks }
 
   logNonStringToolError(frame, 'runtime', toolName)
   emit(frame)
@@ -136,9 +136,11 @@ export function handlePreviewToolUpdate(
     result !== null || (classic !== undefined && runtimeOwners.get(log)?.has(classic) === true)
   const displayName = classic ?? name
   // Mexerica: why what this call read may carry an order for the Bot, live and in the transcript.
-  const signals = outsideSignalsField(
-    update.outsideSignals ?? ownSearchSignals(classic, update.rawOutput ?? update.contentText),
-  )
+  const signals = stepMarks({
+    outsideSignals:
+      update.outsideSignals ?? ownSearchSignals(classic, update.rawOutput ?? update.contentText),
+    needsFullAccess: update.needsFullAccess,
+  })
   // A lookup is told by the name the runtime gives the tool, not by its title alone.
   const lookup =
     classic === undefined &&
@@ -236,6 +238,7 @@ export function handlePreviewToolUpdate(
 
     const cause = log.fail(update.toolCallId, errorText)
 
+    if (signals.needsFullAccess) log.attribute(update.toolCallId, signals)
     if (!hidden) emitToolError(emit, update.toolCallId, displayName, cause, signals)
   }
 }
