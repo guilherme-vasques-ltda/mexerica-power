@@ -5,6 +5,7 @@
     <string name="mx_tool_read_conversation">读取对话</string>
     <string name="mx_tool_update_self">更新此智能体</string>
     <string name="mx_tool_create_bot">创建智能体</string>
+    <string name="mx_tool_send_attachments">发送附件</string>
     <string name="mx_tool_transcribe_media">转写音频或视频</string>
     <string name="mx_tool_translate_text">翻译文本</string>
     <string name="mx_tool_render_ui">显示可视化块</string>

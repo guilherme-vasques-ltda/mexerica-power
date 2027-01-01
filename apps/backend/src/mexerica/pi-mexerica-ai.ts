@@ -11,7 +11,7 @@ import type { LocalAgentSignIn } from '@/lib/claude-code-preview/local-agent-acc
 import type { RuntimeModelCatalog } from '@/lib/claude-code-preview/runtime-models'
 
 /** As the relay names the provider in the agent's own config (mexerica-ai.mjs). */
-const PROVIDER = 'mexerica-ai'
+export const MEXERICA_AI_PROVIDER = 'mexerica-ai'
 
 const offeredRoutes = () =>
   config.mexericaAiGateway.enabled
@@ -98,10 +98,10 @@ export function withMexericaAiModels(
   { models, controls }: RuntimeModelCatalog,
   routes: readonly string[] = offeredRoutes(),
 ): RuntimeModelCatalog {
-  const ours = routes.map((id) => ({ id: `${PROVIDER}/${id}`, name: id }))
+  const ours = routes.map((id) => ({ id: `${MEXERICA_AI_PROVIDER}/${id}`, name: id }))
 
   return {
-    models: [...ours, ...models.filter(({ id }) => !id.startsWith(`${PROVIDER}/`))],
+    models: [...ours, ...models.filter(({ id }) => !id.startsWith(`${MEXERICA_AI_PROVIDER}/`))],
     ...(controls ? { controls } : {}),
   }
 }
