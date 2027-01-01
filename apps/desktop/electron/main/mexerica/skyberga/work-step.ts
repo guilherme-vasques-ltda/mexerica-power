@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 317] -- What a step is, and what it does, is read in one place. */
+/* eslint max-lines: ["error", 318] -- What a step is, and what it does, is read in one place. */
 // One step of a longer job, as the Bot writes it: the same fields as a Live `act`, plus whether
 // it sends or deletes for good.
 import { readCall } from '../../skyberga/live/live-tools-schema.ts'

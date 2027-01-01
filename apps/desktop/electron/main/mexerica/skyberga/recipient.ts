@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 320] -- What a step is and what it does are read in one place. */
+/* eslint max-lines: ["error", 322] -- What a step is and what it does are read in one place. */
 // Who a message goes to. The Bot says who it is for, and only the window can say who is open: how
 // its title begins, or the heading above where the message is written. A name anywhere else, such as
 // in a list of conversations, inside a message or after the first part of the title, proves nothing.
