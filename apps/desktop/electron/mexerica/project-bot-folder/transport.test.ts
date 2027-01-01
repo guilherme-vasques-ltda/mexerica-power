@@ -73,7 +73,10 @@ test('a message with a grant reaches the Agent once its folder is in place, and 
 
 test('whatever comes while the folder is looked for keeps its place, and the message goes without it', async () => {
   let found: (folder: string) => void = () => {}
-  const { log, send } = setup(() => new Promise((resolve) => (found = resolve)))
+  const looked = new Promise<string>((resolve) => {
+    found = resolve
+  })
+  const { log, send } = setup(() => looked)
 
   send(message(grant()))
   send('{"method":"session/cancel"}')
