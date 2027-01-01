@@ -6,43 +6,62 @@
 //
 // Serialized into the adapters with `.toString()`, so each one uses nothing but the others.
 
-/** The folders linked in the project's folder a session works in. */
+/**
+ * The folders linked in the project's folder a session works in. `reach`: what the Agent's program
+ * may write to besides, without asking.
+ */
 export async function mexericaLinkedFolders(
   cwd,
   file = process.env.MEXERICA_PROJECT_FOLDERS_FILE,
   owner = process.env.MEXERICA_PROJECT_FOLDERS_OWNER,
+  reach = [],
 ) {
   if (!file || !owner || typeof cwd !== 'string') return []
   const fs = await import('node:fs/promises')
   const path = await import('node:path')
   const real = (folder) => fs.realpath(folder).catch(() => null)
-  const folders = []
 
   try {
     const { repos } = JSON.parse(await fs.readFile(file, 'utf8'))
     const here = await real(cwd)
     const list = await real(file)
-    const holdsList = (folder) => {
-      const way = path.relative(folder, list)
+    const holds = (folder, inner) => {
+      const way = path.relative(folder, inner)
 
       return !path.isAbsolute(way) && way.split(path.sep)[0] !== '..'
     }
 
-    if (!here || !list || holdsList(here)) return []
+    if (!here || !list || holds(here, list)) return []
+    const folders = new Set()
+
     for (const repo of Array.isArray(repos) ? repos : []) {
       if (repo.owner !== owner || (await real(repo.root)) !== here) continue
       const link = await fs.readlink(path.join(repo.root, repo.name)).catch(() => null)
 
       if (link === null || path.resolve(repo.root, link) !== path.resolve(repo.path)) continue
       // Picked as a real folder: one that became a link leads somewhere the person did not pick.
-      if ((await real(repo.path)) === repo.path && !holdsList(repo.path)) folders.push(repo.path)
+      if ((await real(repo.path)) === repo.path && !holds(repo.path, list)) folders.add(repo.path)
     }
+    const open = [here, ...(await Promise.all(reach.map(real)))].filter(Boolean)
+
+    // One inside a folder the Agent already writes to could be moved and made a link within a turn,
+    // and is not needed: the Agent reaches it from there.
+    return [...folders].filter(
+      (folder) =>
+        !open.some((other) => holds(other, folder)) &&
+        ![...folders].some((other) => other !== folder && holds(other, folder)),
+    )
   } catch {
     // Without the list, the Agent asks before it touches a linked folder.
     return []
   }
+}
 
-  return [...new Set(folders)]
+/** The same for a turn of Codex, which writes to the temporary folders without asking. */
+export async function mexericaLinkedForCodex(cwd, file, owner) {
+  const { TMPDIR, TEMP, TMP } = process.env
+
+  return mexericaLinkedFolders(cwd, file, owner, ['/tmp', TMPDIR, TEMP, TMP])
 }
 
 /** Opens a session with the folders linked there. */

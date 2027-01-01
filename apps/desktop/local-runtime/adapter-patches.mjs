@@ -5,6 +5,7 @@ import { nuphosDesktopClaudeEnv } from './claude-session-env.mjs'
 import { mexericaKeptFetch } from './mexerica/kept-fetch.mjs'
 import {
   mexericaLinkedFolders,
+  mexericaLinkedForCodex,
   mexericaLinkedRepos,
   mexericaRelinkClaude,
 } from './mexerica/linked-repos.mjs'
@@ -39,7 +40,12 @@ export function patchDesktopBridge(source) {
 }
 
 const SKILLS_SYNC = `${nuphosLocalSyncSkills.toString()}\n${mexericaKeptFetch.toString()}\n`
-const LINKED_REPOS = [mexericaLinkedFolders, mexericaLinkedRepos, mexericaRelinkClaude].join('\n')
+const LINKED_REPOS = [
+  mexericaLinkedFolders,
+  mexericaLinkedForCodex,
+  mexericaLinkedRepos,
+  mexericaRelinkClaude,
+].join('\n')
 
 /** The import nuphosLocalSyncSkills needs, in place of the image's own sync. */
 const importTeamSkills = (source) =>
@@ -110,7 +116,7 @@ export function patchDesktopAdapter(source, provider) {
     patched = replaceOnce(
       patched,
       'const sessionState = this.getSessionState(params.sessionId);\n    sessionState.currentTurnId = null;',
-      'const sessionState = this.getSessionState(params.sessionId);\n    sessionState.additionalDirectories = await mexericaLinkedFolders(sessionState.cwd);\n    sessionState.currentTurnId = null;',
+      'const sessionState = this.getSessionState(params.sessionId);\n    sessionState.additionalDirectories = await mexericaLinkedForCodex(sessionState.cwd);\n    sessionState.currentTurnId = null;',
     )
     patched = replaceOnce(
       patched,
