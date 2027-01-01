@@ -456,7 +456,7 @@ describe.skipIf(!enabled)('reclaiming retained machines', () => {
     deviceIds.push(secondLinked.deviceId!)
     const secondBoxes = await listTeamBoxes(secondTeam.teamId)
 
-    expect(secondBoxes.map(({ deviceId }) => deviceId)).toEqual([secondLinked.deviceId])
+    expect(secondBoxes.map(({ deviceId }) => deviceId)).toEqual([secondLinked.deviceId!])
     expect(secondBoxes.every(({ box }) => box?.teamId === secondTeam.teamId)).toBe(true)
     expect(secondBoxes.some(({ deviceId }) => deviceId === order.deviceId)).toBe(false)
   })
