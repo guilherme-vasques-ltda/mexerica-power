@@ -25,6 +25,7 @@ test('a project’s folder and its links must touch none of a reserved Bot’s, 
 
   at('loja/sub')
   symlinkSync(root, path.join(home, 'other-name'), 'junction')
+  symlinkSync(path.join(root, 'later'), path.join(home, 'to-later'), 'junction')
   assert.equal(await standsApart(root, [], mine), true)
   assert.equal(await standsApart(root, [kept, path.join(home, 'loja-2')], mine), true)
   for (const reserved of [
@@ -34,6 +35,8 @@ test('a project’s folder and its links must touch none of a reserved Bot’s, 
     // Not there yet, and through a link.
     path.join(root, 'later'),
     path.join(home, 'other-name'),
+    path.join(home, 'other-name', 'later', 'deeper'),
+    path.join(home, 'to-later'),
     site,
     path.join(home, 'code'),
   ])
