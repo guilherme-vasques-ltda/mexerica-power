@@ -98,6 +98,14 @@ describe.skipIf(!enabled)('customer cloud purchase status', () => {
     })
   })
 
+  test('a purchase waiting for support never offers the payment page again', async () => {
+    await cloudCheckouts().updateOne({ _id: purchaseId }, { $set: { review: 'plan_not_granted' } })
+    expect(
+      await customerPurchaseView({ teamId, userId, isAdministrator: true, now, connected }),
+    ).toEqual({ step: 'needs_support' })
+    await cloudCheckouts().updateOne({ _id: purchaseId }, { $unset: { review: '' } })
+  })
+
   test('a linked order is preparing until its machine is reporting healthy', async () => {
     await stockOrders().updateOne(
       { _id: purchaseId },

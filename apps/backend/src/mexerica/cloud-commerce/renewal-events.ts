@@ -93,7 +93,12 @@ async function advance(orderId: string, ports: RenewalPorts, now: Date, eventId?
 
     await cloudCheckouts().updateOne(
       { _id: orderId },
-      { $set: { renewal, ...(resumePaid ? { 'resumeAttempt.status': 'complete' } : {}) } },
+      {
+        $set: { renewal, ...(resumePaid ? { 'resumeAttempt.status': 'complete' } : {}) },
+        ...(renewal.cycle.invoiceId !== fresh.subscription.cycle.invoiceId
+          ? { $unset: { paymentUnappliedAt: '' } }
+          : {}),
+      },
       { session },
     )
     applied = true

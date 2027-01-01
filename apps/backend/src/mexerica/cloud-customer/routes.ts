@@ -149,19 +149,11 @@ export function createCloudCustomerRoutes(
     },
   )
 
-  app.delete(
-    '/notify-me',
-    guards.requireAuth,
-    guards.requireTeamMember,
-    guards.requireAdministrator,
-    async (c) => {
-      const { userId, role } = humanSession(c)
+  app.delete('/notify-me', guards.requireAuth, guards.requireTeamMember, async (c) => {
+    const { userId } = humanSession(c)
 
-      if (role !== 'ADMINISTRATOR') throw new AppError(404, 'not_found', 'Not found')
-
-      return c.json(await removeCloudNotifyMe(userId))
-    },
-  )
+    return c.json(await removeCloudNotifyMe(userId))
+  })
 
   return app
 }

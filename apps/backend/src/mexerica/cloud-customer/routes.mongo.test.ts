@@ -12,6 +12,7 @@ import { teams, users } from '@/lib/identity/shared'
 import { requireAuth, requireTeamMember, requireTeamRole } from '@/middleware/auth/core'
 import { createAgentDeviceRoutes } from '@/routes/agent/routes-devices'
 
+import { advancePendingCheckouts } from '../cloud-checkout/worker'
 import { reserveForCheckout } from '../cloud-checkout/reserve'
 import { cloudCheckouts } from '../cloud-checkout/store'
 import { resolveCloudOffer } from '../cloud-commerce/offer'
@@ -471,6 +472,12 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('read-only customer Cloud contrac
     expect((await post(agent)).status).toBe(404)
     expect((await post(cli.token)).status).toBe(404)
     expect(await (await post(adminToken)).json()).toEqual({ subscribed: true, created: true })
+    const byMember = await app.request(`${customerPath()}/notify-me`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${viewerToken}` },
+    })
+
+    expect(await byMember.json()).toEqual({ subscribed: false, removed: false })
     const removed = await app.request(`${customerPath()}/notify-me`, {
       method: 'DELETE',
       headers: { Authorization: `Bearer ${adminToken}` },
@@ -597,6 +604,48 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('read-only customer Cloud contrac
       renewal: { status: 'active' },
       resumeAttempt: { status: 'complete' },
     })
+  })
+
+  test('someone who pays late twice gets the computer back both times', async () => {
+    const sale = await completeHttpPurchase('late-twice')
+    const saved = async () => (await cloudCheckouts().findOne({ _id: sale._id }))!
+    const pass = async (at: Date) => {
+      clock = at
+      const machine = (await stockMachines().findOne({ provider: `customer-test-${teamId}` }))!
+
+      await receiveSignal(
+        {
+          machineId: machine._id,
+          generation: machine.generation,
+          healthy: true,
+          size: {
+            vcpus: STOCK_OFFER.vcpus,
+            memoryGb: STOCK_OFFER.memoryGb,
+            diskGb: STOCK_OFFER.diskGb,
+          },
+        },
+        clock,
+      )
+      await advancePendingCheckouts(simulator.ports, clock)
+      await simulator.renewalPass(clock)
+      await simulator.deliveryPass(clock)
+    }
+
+    await pass(clock)
+    for (const month of [1, 2]) {
+      const end = (await saved()).renewal!.cycle.periodEnd.getTime()
+
+      clock = new Date(end + 1_000)
+      await simulator.act((await saved()).session!.checkoutId, 'renew')
+      await pass(new Date(end + graceMs + 120_000))
+      expect((await saved()).renewal?.status, String(month)).toBe('suspended')
+      clock = new Date(end + graceMs + 600_000)
+      await simulator.act((await saved()).session!.checkoutId, 'approve')
+      await pass(new Date(end + graceMs + 661_000))
+      expect((await saved()).paymentReview, String(month)).toBeUndefined()
+      expect((await saved()).renewal?.status, String(month)).toBe('active')
+      expect((await stockOrders().findOne({ teamId }))?.access?.suspendedAt).toBeUndefined()
+    }
   })
 
   test('resume closes after keepUntil', async () => {

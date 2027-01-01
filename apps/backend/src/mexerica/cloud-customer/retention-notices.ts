@@ -245,11 +245,11 @@ export async function sendCloudRetentionEmails(
   let sent = 0
   let failed = 0
 
-  for (const { _id } of sales) {
+  const remind = async (_id: string) => {
     const sale = await cloudCheckouts().findOne({ _id })
     const keepUntil = sale?.renewal?.keepUntil
 
-    if (!sale || !keepUntil || !sale.renewal?.allocation.userId) continue
+    if (!sale || !keepUntil || !sale.renewal?.allocation.userId) return
     if (
       canRetry(sale, keepUntil, null, now) &&
       (await sendOne(sale, ports, keepUntil, null, [], now, send))
@@ -258,11 +258,18 @@ export async function sendCloudRetentionEmails(
     const due = reminders.filter((time) => keepUntil.getTime() - now.getTime() <= time)
     const nearest = due[0]
 
-    if (!nearest || !canRetry(sale, keepUntil, nearest, now)) continue
-    const skipped = due.slice(1)
-
-    if (await sendOne(sale, ports, keepUntil, nearest, skipped, now, send)) sent += 1
+    if (!nearest || !canRetry(sale, keepUntil, nearest, now)) return
+    if (await sendOne(sale, ports, keepUntil, nearest, due.slice(1), now, send)) sent += 1
     else failed += 1
+  }
+
+  for (const { _id } of sales) {
+    try {
+      await remind(_id)
+    } catch {
+      failed += 1
+      logEvent('warn', 'cloud_sale.retention_check_failed', { purchase_id: _id })
+    }
   }
 
   return { checked: sales.length, sent, failed }

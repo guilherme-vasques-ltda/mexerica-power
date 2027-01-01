@@ -429,7 +429,7 @@
   "GET /teams/:teamId/mexerica-cloud-simulator": "admin",
   "POST /teams/:teamId/mexerica-cloud-simulator/market": "admin",
   "POST /teams/:teamId/mexerica-cloud/notify-me": "admin",
-  "DELETE /teams/:teamId/mexerica-cloud/notify-me": "admin",
+  "DELETE /teams/:teamId/mexerica-cloud/notify-me": "member",
   "PUT /agent/memories/:memoryId/recall": "user",
   "PUT /agent/memory-settings": "user",
   "PUT /agent/mexerica-transcription/keys/mamute": "user",

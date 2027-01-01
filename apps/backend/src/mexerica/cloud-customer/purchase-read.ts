@@ -102,6 +102,7 @@ export async function customerPurchaseView(args: {
   }
 
   const canReopenPayment =
+    step !== 'needs_support' &&
     args.isAdministrator &&
     order.userId === args.userId &&
     (!sale.confirmedAt || resumeInProgress) &&

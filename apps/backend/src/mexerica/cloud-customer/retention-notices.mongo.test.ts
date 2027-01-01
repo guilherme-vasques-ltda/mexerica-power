@@ -186,6 +186,39 @@ describe.skipIf(!enabled)('cloud computer retention emails', () => {
     expect(emails).toHaveLength(2)
   })
 
+  test('a provider failure for one purchase does not silence the others', async () => {
+    const failing = `${checkoutId}-failing`
+
+    await cloudCheckouts().deleteOne({ _id: checkoutId })
+    await retainedSale(new Date(keepUntil.getTime() + 1_000))
+    const copy = (await cloudCheckouts().findOne({ _id: checkoutId }))!
+
+    await cloudCheckouts().insertOne({
+      ...copy,
+      _id: failing,
+      attemptKey: 'fixture-failing',
+      renewal: { ...copy.renewal!, keepUntil },
+    })
+    emails.length = 0
+    const result = await sendCloudRetentionEmails(
+      {
+        find: async (id) => {
+          if (id === failing) throw new Error('provider unavailable')
+
+          return oldPayment
+        },
+      },
+      [60_000, 10_000],
+      301_000,
+      now,
+      { send: sender },
+    )
+
+    await cloudCheckouts().deleteOne({ _id: failing })
+    expect(result).toMatchObject({ sent: 1, failed: 1 })
+    expect(emails).toHaveLength(1)
+  })
+
   test('retention email HTML carries its language and automatic text direction', async () => {
     await cloudCheckouts().deleteOne({ _id: checkoutId })
     await users().updateOne({ _id: accountId }, { $set: { language: 'ur' } })
