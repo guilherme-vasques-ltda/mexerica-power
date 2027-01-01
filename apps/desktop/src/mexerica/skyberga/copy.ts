@@ -42,6 +42,7 @@ import { PANEL_LOCALES } from './copy.panel-locales.ts'
 import { QUICK_LOCALES, QUICK_PT_BR } from './copy.quick.ts'
 import { RESULT_ACTION_LOCALES, RESULT_ACTION_PT_BR } from './copy.result-action.ts'
 import { RESULT_LOCALES, RESULT_PT_BR } from './copy.result.ts'
+import { SAVED_LOCALES, SAVED_PT_BR } from './copy.saved.ts'
 import { SETTINGS_PT_BR } from './copy.settings.ts'
 import { SETTINGS_LOCALES } from './copy.settings-locales.ts'
 import { V12_PT_BR } from './copy.v12.ts'
@@ -64,6 +65,7 @@ export const SKY_PT_BR = {
   ...OPEN_PT_BR,
   ...ANSWER_PT_BR,
   ...REPLY_PT_BR,
+  ...SAVED_PT_BR,
   ...LIVE_COST_PT_BR,
   ...LIVE_PAUSE_PT_BR,
   ...LIVE_PROVIDERS_PT_BR,
@@ -130,6 +132,7 @@ function translation(key: SkyKey, language: SkyLanguage): string {
     OPEN_LOCALES[language],
     ANSWER_LOCALES[language],
     REPLY_LOCALES[language],
+    SAVED_LOCALES[language],
     LIVE_COST_LOCALES[language],
     LIVE_PAUSE_LOCALES[language],
     LIVE_PROVIDERS_LOCALES[language],
