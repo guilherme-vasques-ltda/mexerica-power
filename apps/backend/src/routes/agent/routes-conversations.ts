@@ -141,6 +141,7 @@ agent.get('/conversations', onceEach, async (c) => {
     teamId,
     taskCompletion,
     c.req.query('listedLifecycle') === 'true',
+    fromSignedInApp(c),
   )
 
   // `parents`: the page's threads' parents that sit on another page, so a
