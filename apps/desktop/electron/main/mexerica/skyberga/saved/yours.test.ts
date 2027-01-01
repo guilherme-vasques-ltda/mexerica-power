@@ -34,7 +34,7 @@ async function rig(steps = SHEET, right = true, arrives: boolean | 'early' = fal
   const mac = fakeMac()
   const safari = mac.windows.Safari!
   const pressed: string[] = []
-  const at = { secure: false, lets: true, behind: 0, back: 0, tab: '1/helper:1:1' }
+  const at = { secure: false, lets: true, behind: 0, back: 0, tab: '1/helper:1:1', unseen: false }
   const button = (label: string, press = () => {}) => ({
     role: 'AXButton',
     label,
@@ -60,7 +60,7 @@ async function rig(steps = SHEET, right = true, arrives: boolean | 'early' = fal
   const where = () => {
     const front = session.surface()
 
-    return front && { window: { ...front, site: safari.site }, tab: at.tab }
+    return at.unseen || !front ? null : { window: { ...front, site: safari.site }, tab: at.tab }
   }
   const locked = () => session.controller.snapshot(session.owner)?.state === 'paused_human'
   /** As the guard does when a password field gets the cursor. */
@@ -264,6 +264,21 @@ test('another tab of the same site gets no press, and another address of the sam
       assert.equal((await ended).how, how)
       assert.equal(pressed.length, how === 'done' ? 2 : 0)
     }
+})
+
+test('a page seen first before it had its title is still the one to press in', async () => {
+  for (const unseen of [true, false]) {
+    const { at, ended, focus, passwords, pressed, safari } = await rig()
+
+    focus()
+    at.unseen = true
+    safari.title = 'Ponto'
+    await new Promise((done) => setTimeout(done, 1000))
+    at.unseen = unseen
+    passwords.carryOn()
+    assert.deepEqual(await ended, { how: 'done' })
+    assert.deepEqual(pressed, ['Entrar', 'Registrar'])
+  }
 })
 
 test('a wrong password is not tried again', async () => {

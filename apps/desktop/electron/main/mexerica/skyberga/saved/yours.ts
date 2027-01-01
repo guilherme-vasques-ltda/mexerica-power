@@ -116,8 +116,9 @@ export function createYours(deps: YoursDeps) {
       try {
         while (await asked(signal)) {
           const place = seen as Place | null
+          const front = deps.where()
           // The page where the password was typed is no longer the one in front.
-          const moved = !!place?.secure && otherTab(place.tab, deps.where()?.tab)
+          const moved = !!place?.secure && otherTab(place.tab, front?.tab)
 
           if (!deps.secure() && (!deps.paused() || (await deps.resume()))) {
             const now = await deps.look(signal).catch(() => null)
@@ -128,11 +129,11 @@ export function createYours(deps: YoursDeps) {
             if (now) return { how: 'front', landing: landingOf(now) }
           } else if (place && pressed(next)) {
             if (moved) return { how: 'elsewhere' }
+            // Its title as it is now: the page may have been seen first while it was loading.
+            const identity = front && sameLanding(place, front) ? front.window.identity : undefined
+
             if (await deps.behind(place.window, turnId).catch(() => false))
-              return {
-                how: 'behind',
-                landing: { ...landingOf(place), identity: place.window.identity },
-              }
+              return { how: 'behind', landing: { ...landingOf(place), identity } }
             await deps.back()
           }
           if (signal.aborted) return null
