@@ -21,7 +21,7 @@ const APPS = [NOTES, EDITOR, CHROME]
 
 function rig(mode: SkybergaGrant['mode'] = 'background', platform: NodeJS.Platform = 'darwin') {
   const grant = { sessionId: 's', mode } as SkybergaGrant
-  const seen = { front: EDITOR, shown: APPS, raised: [] as string[], sent: [] as unknown[] }
+  const seen = { off: false, front: EDITOR, shown: APPS, raised: [] as string[], sent: [] as unknown[] }
   const windowOf = (bundleId: string) => {
     const found = seen.shown.find((one) => one.bundleId === bundleId)
 
@@ -56,6 +56,7 @@ function rig(mode: SkybergaGrant['mode'] = 'background', platform: NodeJS.Platfo
     written: async () => null,
     waited: async () => false,
     sendWindow: async (_, input, { appPid, behind }) => {
+      if (behind && seen.off) return 'refused'
       seen.sent.push([input.action, appPid, behind === true])
 
       return 'sent'
@@ -142,6 +143,16 @@ test('what does not work behind yet brings the app to the front first', async ()
   await r.direct({ action: 'keys', keys: 'cmd+n' })
   assert.deepEqual(r.seen.raised, ['com.apple.Notes'])
   assert.deepEqual(r.seen.sent, [['live_keys', 1, false]])
+})
+
+test('an item the app turns off while it is behind is chosen in front, once', async () => {
+  const r = rig()
+
+  await r.direct(toNotes)
+  r.seen.off = true
+  assert.equal((await r.direct({ action: 'menu', menu: 'View > As List' })).ok, true)
+  assert.deepEqual(r.seen.raised, ['com.apple.Notes'])
+  assert.deepEqual(r.seen.sent, [['menu', 1, false]])
 })
 
 test('a browser, Act and other systems come to the front as before', async () => {
