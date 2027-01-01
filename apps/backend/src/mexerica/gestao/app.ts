@@ -18,7 +18,7 @@ import { createRefusal } from './refusal'
 import { endGestaoSession } from './sessions'
 import { createSignInSteps } from './sign-in'
 import { signInLimiter } from './sign-in-limit'
-import { WindowLimit } from './window-limit'
+import { windowLimits } from './window-limit'
 
 import type { GestaoAuditEntry } from './audit'
 import type { Operation } from './operations'
@@ -62,12 +62,7 @@ export function createGestaoApp(deps: Deps) {
   const nonces = deps.nonces ?? new NonceMemory()
   const claimNonce = deps.claimNonce ?? claimSharedNonce
   const now = deps.now ?? (() => new Date())
-  const general = new WindowLimit(deps.perMinute ?? 120, 60_000)
-  const searches = new WindowLimit(deps.searchesPer10Minutes ?? 30, 10 * 60_000)
-  const browses = new WindowLimit(deps.browsesPer10Minutes ?? 60, 10 * 60_000)
-  const refreshes = new WindowLimit(60, 10 * 60_000)
-  const reads = new WindowLimit(deps.readsPer10Minutes ?? 120, 10 * 60_000)
-  const ticketWrites = new WindowLimit(60, 10 * 60_000)
+  const { general, searches, browses, refreshes, reads, ticketWrites } = windowLimits(deps)
   /** Requests turned away at the channel: counted here, never written to the database. */
   const unsigned = { count: 0 }
   const pastSignInLimit = signInLimiter(deps.signInPerAddress ?? 20, deps.pastSharedLimit)
