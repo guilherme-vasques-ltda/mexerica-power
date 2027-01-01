@@ -27,7 +27,7 @@ export function SubIssueLevel({
   onOpen: (issueId: string) => void
   onOpenTask?: (sessionId: string) => void
 }) {
-  const { at, expanded } = useBoard()
+  const { at, bots, expanded } = useBoard()
   const children = useInfiniteQuery(childrenQuery(at, parentId), queryClient)
   const reorder = useReorder(at, parentId)
   const { update } = useUpdateIssue(at)
@@ -101,6 +101,8 @@ export function SubIssueLevel({
       )}
       {starting && (
         <StartDialog
+          at={at}
+          faces={bots}
           issue={starting}
           onClose={() => setStarting(undefined)}
           onStarted={(sessionId) => {

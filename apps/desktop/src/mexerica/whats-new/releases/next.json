@@ -519,6 +519,32 @@
         "ur": "**مکمل ایجنٹ** کے معمولات اب آپ کی اپنی Exa یا Firecrawl کلید سے انٹرنیٹ پر تلاش کر سکتے ہیں۔ اسے **ویب تلاش** میں آن کریں۔ CPF، CNPJ، رقم یا پاس ورڈ والی تلاش بھیجنے سے پہلے ہی رد کر دی جاتی ہے۔",
         "gn": "**Agente oĩmbáva** rembiapo jepigua ikatúma oheka internet-pe nde llave Exa térã Firecrawl rupive. Emyandy **Jeheka webpe**-pe. Peteĩ jeheka orekóva CPF, CNPJ, viru térã ñe’ẽñemi noñemondói."
       }
+    },
+    {
+      "kind": "new",
+      "text": {
+        "en": "Link a project to Linear and work on its **Issues** beside the chat: list, board and a page for each issue, with sub-issues and comments. If you agree, your jobs keep their issue up to date by themselves, and your Agent can split a big issue into parts.",
+        "pt-BR": "Ligue um projeto ao Linear e cuide das **Issues** ao lado da conversa: lista, quadro e a página de cada issue, com subissues e comentários. Se você permitir, seus trabalhos atualizam a issue sozinhos, e o seu Agente pode dividir uma issue grande em partes.",
+        "pt-PT": "Ligue um projeto ao Linear e trate das **Issues** ao lado da conversa: lista, quadro e a página de cada issue, com subissues e comentários. Se permitir, os seus trabalhos atualizam a issue sozinhos, e o seu Agente pode dividir uma issue grande em partes.",
+        "es": "Vincula un proyecto a Linear y gestiona sus **Issues** junto al chat: lista, tablero y la página de cada issue, con subissues y comentarios. Si lo permites, tus trabajos actualizan la issue por sí solos, y tu Agente puede dividir una issue grande en partes.",
+        "es-AR": "Vinculá un proyecto a Linear y manejá sus **Issues** al lado del chat: lista, tablero y la página de cada issue, con subissues y comentarios. Si lo permitís, tus trabajos actualizan la issue solos, y tu Agente puede dividir una issue grande en partes.",
+        "fr": "Reliez un projet à Linear et gérez ses **Issues** à côté de la discussion : liste, tableau et page de chaque issue, avec sous-issues et commentaires. Si vous l’autorisez, vos travaux mettent l’issue à jour tout seuls, et votre Agent peut diviser une grande issue en parties.",
+        "it": "Collega un progetto a Linear e gestisci le sue **Issues** accanto alla chat: elenco, bacheca e la pagina di ogni issue, con sotto-issue e commenti. Se lo permetti, i tuoi lavori aggiornano la issue da soli, e il tuo Agente può dividere una issue grande in parti.",
+        "de": "Verknüpfe ein Projekt mit Linear und bearbeite seine **Issues** neben dem Chat: Liste, Board und eine Seite für jedes Issue, mit Unter-Issues und Kommentaren. Wenn du zustimmst, halten deine Aufträge ihr Issue selbst aktuell, und dein Agent kann ein großes Issue in Teile aufteilen.",
+        "pl": "Połącz projekt z Linear i zajmuj się jego **Issues** obok czatu: lista, tablica i strona każdego zgłoszenia, z podzgłoszeniami i komentarzami. Jeśli się zgodzisz, Twoje prace same aktualizują zgłoszenie, a Agent może podzielić duże zgłoszenie na części.",
+        "ru": "Свяжите проект с Linear и работайте с его **Issues** рядом с чатом: список, доска и страница каждой задачи с подзадачами и комментариями. Если вы разрешите, ваши работы сами обновляют задачу, а ваш Агент может разделить большую задачу на части.",
+        "uk": "Зв’яжіть проєкт із Linear і працюйте з його **Issues** поруч із чатом: список, дошка та сторінка кожної задачі з підзадачами й коментарями. Якщо ви дозволите, ваші роботи самі оновлюють задачу, а ваш Агент може розділити велику задачу на частини.",
+        "id": "Hubungkan proyek ke Linear dan kerjakan **Issues**-nya di samping obrolan: daftar, papan, dan halaman tiap issue, lengkap dengan sub-issue dan komentar. Jika Anda mengizinkan, pekerjaan Anda memperbarui issue-nya sendiri, dan Agen Anda dapat membagi issue besar menjadi beberapa bagian.",
+        "ja": "プロジェクトを Linear につなぐと、チャットの横で**Issues**を扱えます。一覧、ボード、サブ issue やコメント付きの各 issue のページがあります。許可すると、あなたの仕事が issue を自動で更新し、エージェントが大きな issue を分割することもできます。",
+        "ko": "프로젝트를 Linear에 연결하고 채팅 옆에서 **Issues**를 관리하세요. 목록, 보드, 그리고 하위 이슈와 댓글이 있는 이슈별 페이지를 볼 수 있습니다. 허용하면 내 작업이 이슈를 스스로 업데이트하고, 에이전트가 큰 이슈를 여러 부분으로 나눌 수 있습니다.",
+        "zh-CN": "将项目关联到 Linear，在聊天旁处理它的 **Issues**：列表、看板，以及每个 issue 的页面，包含子 issue 和评论。您同意后，您的工作会自动更新对应的 issue，您的智能体还可以把大的 issue 拆成几部分。",
+        "zh-TW": "將專案連結到 Linear，在聊天旁處理它的 **Issues**：清單、看板，以及每個 issue 的頁面，包含子 issue 和留言。您同意後，您的工作會自動更新對應的 issue，您的代理還可以把大的 issue 拆成幾部分。",
+        "th": "เชื่อมโปรเจกต์กับ Linear แล้วจัดการ **Issues** ข้างแชต: รายการ บอร์ด และหน้าของแต่ละ issue พร้อม issue ย่อยและความคิดเห็น หากคุณอนุญาต งานของคุณจะอัปเดต issue เอง และเอเจนต์ของคุณแบ่ง issue ใหญ่ออกเป็นส่วน ๆ ได้",
+        "hi": "किसी प्रोजेक्ट को Linear से जोड़ें और चैट के बगल में उसके **Issues** सँभालें: सूची, बोर्ड और हर issue का पेज, उप-issue और टिप्पणियों के साथ। आपकी अनुमति से आपके काम अपना issue खुद अपडेट करते हैं, और आपका एजेंट बड़े issue को हिस्सों में बाँट सकता है।",
+        "bn": "একটি প্রকল্প Linear-এর সঙ্গে যুক্ত করে চ্যাটের পাশেই তার **Issues** সামলান: তালিকা, বোর্ড এবং প্রতিটি issue-এর পাতা, উপ-issue ও মন্তব্যসহ। আপনি অনুমতি দিলে আপনার কাজগুলো নিজেই issue হালনাগাদ করে, আর আপনার এজেন্ট বড় issue কয়েক ভাগে ভাগ করতে পারে।",
+        "ur": "کسی پروجیکٹ کو Linear سے جوڑیں اور چیٹ کے ساتھ ہی اس کے **Issues** سنبھالیں: فہرست، بورڈ اور ہر issue کا صفحہ، ذیلی issues اور تبصروں کے ساتھ۔ آپ اجازت دیں تو آپ کے کام اپنا issue خود اپ ڈیٹ کرتے ہیں، اور آپ کا ایجنٹ بڑے issue کو حصوں میں بانٹ سکتا ہے۔",
+        "gn": "Embojoaju peteĩ proyecto Linear ndive ha eñangareko umi **Issues** rehe ñomongeta ykére: lista, tablero ha peteĩteĩ issue rogue, subissue ha ñe’ẽmbohovái reheve. Remoneĩramo, ne rembiapokuéra ombopyahu ijehegui issue, ha ne Agente ikatu omboja’o peteĩ issue tuicháva."
+      }
     }
   ]
 }
