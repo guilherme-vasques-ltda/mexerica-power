@@ -1118,6 +1118,32 @@
         "ur": "جب کوئی ایجنٹ نیا ٹاسک کھولنے یا کسی دوسرے ٹاسک میں لکھنے کی اجازت مانگے تو بات چیت میں اب **ایک بار منظور کریں** اور **مسترد کریں** نظر آتے ہیں۔ پہلے صرف انتظار کا لکھا ہوتا تھا، کوئی بٹن نہیں تھا۔",
         "gn": "Peteĩ Agente ojeruréramo oipe’a hag̃ua tembiapo térã ohai hag̃ua ambuépe, pe ñomongeta ko’ág̃a ohechauka **Omonéĩ peteĩ jey** ha **Onega**. Yma he’ínte oha’arõha, ndaipóri votõ."
       }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "On Windows with a recent Git, the app reads project folders again: working copies, their changes and sending to GitHub.",
+        "pt-BR": "No Windows com um Git recente, o app volta a ler as pastas de projeto: cópias de trabalho, alterações e envio ao GitHub.",
+        "pt-PT": "No Windows com um Git recente, a app volta a ler as pastas de projeto: cópias de trabalho, alterações e envio para o GitHub.",
+        "es": "En Windows con un Git reciente, la app vuelve a leer las carpetas de proyecto: copias de trabajo, cambios y envío a GitHub.",
+        "es-AR": "En Windows con un Git reciente, la app vuelve a leer las carpetas de proyecto: copias de trabajo, cambios y envío a GitHub.",
+        "fr": "Sous Windows avec une version récente de Git, l’app lit de nouveau les dossiers de projet : copies de travail, modifications et envoi vers GitHub.",
+        "it": "Su Windows con un Git recente, l’app legge di nuovo le cartelle dei progetti: copie di lavoro, modifiche e invio a GitHub.",
+        "de": "Unter Windows mit einem aktuellen Git liest die App Projektordner wieder: Arbeitskopien, Änderungen und das Senden an GitHub.",
+        "pl": "W systemie Windows z nowym Gitem aplikacja znów odczytuje foldery projektów: kopie robocze, zmiany i wysyłanie do GitHub.",
+        "ru": "В Windows с новой версией Git приложение снова читает папки проектов: рабочие копии, изменения и отправку в GitHub.",
+        "uk": "У Windows із новою версією Git застосунок знову читає теки проєктів: робочі копії, зміни та надсилання в GitHub.",
+        "id": "Di Windows dengan Git terbaru, aplikasi kembali membaca folder proyek: salinan kerja, perubahan, dan pengiriman ke GitHub.",
+        "ja": "新しい Git を入れた Windows で、プロジェクトのフォルダーを再び読み取れるようになりました。作業コピー、変更、GitHub への送信が対象です。",
+        "ko": "최신 Git을 쓰는 Windows에서 앱이 프로젝트 폴더를 다시 읽습니다. 작업 사본, 변경 사항, GitHub로 보내기가 해당됩니다.",
+        "zh-CN": "在装有新版 Git 的 Windows 上，应用又能读取项目文件夹了：工作副本、更改和发送到 GitHub。",
+        "zh-TW": "在裝有新版 Git 的 Windows 上，應用程式又能讀取專案資料夾了：工作副本、變更和傳送到 GitHub。",
+        "th": "บน Windows ที่ใช้ Git รุ่นใหม่ แอปอ่านโฟลเดอร์โปรเจกต์ได้อีกครั้ง ทั้งสำเนางาน การเปลี่ยนแปลง และการส่งไปยัง GitHub",
+        "hi": "नए Git वाले Windows पर ऐप प्रोजेक्ट फ़ोल्डर फिर से पढ़ता है: काम की कॉपियाँ, बदलाव और GitHub पर भेजना।",
+        "bn": "নতুন Git-সহ Windows-এ অ্যাপ আবার প্রকল্পের ফোল্ডার পড়তে পারে: কাজের কপি, পরিবর্তন এবং GitHub-এ পাঠানো।",
+        "ur": "نئے Git والے Windows پر ایپ دوبارہ پروجیکٹ فولڈر پڑھتی ہے: کام کی نقلیں، تبدیلیاں اور GitHub پر بھیجنا۔",
+        "gn": "Windows-pe Git ipyahúva ndive, aplicación omoñe’ẽ jey proyecto carpeta: kopia de trabajo, ñemoambue ha ñemondo GitHub-pe."
+      }
     }
   ]
 }
