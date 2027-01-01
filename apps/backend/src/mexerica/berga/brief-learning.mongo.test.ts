@@ -8,6 +8,7 @@ import { personalCredentials } from '@/models'
 import { BERGA_TEAM_DATA } from '../team-data/berga-data'
 
 import { bergaBrief, updateBergaBrief } from './brief'
+import { taskSetKey } from './brief-content'
 import { MAX_RULES } from './brief-learning'
 import { noteBergaComposioEvent } from './brief-signals'
 import { briefPreferences, briefSignals, setupBriefIndexes } from './brief-store'
@@ -24,7 +25,7 @@ const team = new ObjectId().toHexString()
 const t0 = new Date('2099-12-11T17:00:00Z')
 const at = (minutes: number) => new Date(t0.getTime() + minutes * 60_000)
 const nextDay = 24 * 60
-const noTasks = { waiting: 0, blocked: 0, failed: 0, ready: 0, done: 0 }
+const noTasks = { waiting: 0, blocked: 0, failed: 0, ready: 0, done: 0, changeKey: taskSetKey([]) }
 const language = 'pt-BR'
 const deps: Partial<BriefDeps> = {
   gitResource: () => Promise.resolve(null),
@@ -388,6 +389,28 @@ describe.skipIf(!mongoEnabled)('what the BERGA brief learned, in Mongo', () => {
     expect(tomorrow.learned).toMatchObject([{ answer: 'later' }])
     expect(tomorrow.items.some((item) => item.kind === 'mail')).toBe(false)
     expect(tomorrow.items.find((item) => item.kind === 'digest')?.detail).toContain('Boletins')
+  })
+
+  test('the same saved notice stays quiet across languages and wakes the summary when renamed', async () => {
+    const scope = await person()
+    const news = await triggerFor(scope, 'Boletins')
+    const first = await answerNext(scope, news, 'later', 1)
+
+    expect(first.items.find((item) => item.kind === 'digest')).toBeDefined()
+    const tomorrow = await bergaBrief(scope, { language: 'en', now: at(nextDay), deps })
+
+    expect(tomorrow.later.map((item) => item.id)).toEqual(first.later.map((item) => item.id))
+    expect(tomorrow.later[0]?.title).not.toBe(first.later[0]?.title)
+    expect(tomorrow.items.find((item) => item.kind === 'digest')).toBeUndefined()
+    await briefSignals().updateOne(scope, { $set: { receivedAt: at(2) } })
+    expect(
+      (await read(scope, nextDay)).items.find((item) => item.kind === 'digest'),
+    ).toBeUndefined()
+    await agentTriggers().updateOne({ _id: news._id }, { $set: { name: 'Notícias' } })
+    const renamed = await read(scope, nextDay)
+
+    expect(renamed.later.map((item) => item.id)).toEqual(tomorrow.later.map((item) => item.id))
+    expect(renamed.items.find((item) => item.kind === 'digest')?.detail).toContain('Notícias')
   })
 
   test('acting on the summary settles only the cards it told about', async () => {

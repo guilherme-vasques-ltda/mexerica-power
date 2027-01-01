@@ -31,7 +31,14 @@ export const taskSetKey = (keys: string[]) =>
 /** Never infer sameness from counts alone. Older readers can omit changeKey. */
 export function summaryContent(tasks: TaskCounts | null, later: Listed[]): string | undefined {
   if (!tasks?.changeKey) return undefined
-  const notices = later.map(({ id, at, title }) => fingerprint([id, at, title]))
+  // A calendar time is part of the event. For mail and PRs, `at` is when a signal arrived.
+  const notices = later.map(({ id, kind, at, sourceTitle }) =>
+    fingerprint([
+      id,
+      sourceTitle,
+      kind === 'meeting' || kind === 'meeting_changed' ? at : undefined,
+    ]),
+  )
 
   return fingerprint([tasks.changeKey, notices.toSorted((a, b) => a.localeCompare(b, 'en'))])
 }

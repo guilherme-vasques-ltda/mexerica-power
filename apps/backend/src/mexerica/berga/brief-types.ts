@@ -130,6 +130,8 @@ export type Draft = Omit<BergaBriefItem, 'urgent' | 'held' | 'answers'> & { crit
 /** A card with what its owner said about it. */
 export type Listed = Draft & {
   dismissed: boolean
+  /** The original name used in a saved notice, independent of the app's language. */
+  sourceTitle?: string
   answered?: BriefAnswer
   /** The rule that would cover it, for cards that take answers. */
   ruleKey?: string
