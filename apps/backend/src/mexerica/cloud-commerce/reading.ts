@@ -34,6 +34,7 @@ type StripeInvoice = Cycle & {
   paidAt: Date | null
   settlement: 'paid' | 'pending' | 'failed' | 'refunded' | 'disputed' | 'review'
   subscriptionActive: boolean
+  cancelAt?: Date
 }
 
 type AutumnGrant = Cycle & {
