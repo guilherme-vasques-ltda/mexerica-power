@@ -136,6 +136,22 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('details of a cloud purchase', ()
     expect(await details(admin, true)).toEqual({})
   })
 
+  test('a pending refund stays in sight after a newer purchase', async () => {
+    await cloudCheckouts().insertMany([
+      { ...sale, phase: 'released', refundRequestedAt: now },
+      {
+        ...sale,
+        _id: `${purchaseId}-next`,
+        attemptKey: 'next',
+        phase: 'released',
+        createdAt: new Date(now.getTime() + 1_000),
+      },
+    ])
+    expect(await details(admin, true)).toEqual({
+      refund: { status: 'requested', at: now.toISOString() },
+    })
+  })
+
   test('"notify me" is read back for the person and team that asked, until the e-mail', async () => {
     await requestCloudNotifyMe(teamId, admin, now)
     expect(await details(admin, true)).toEqual({ notifyMe: true })

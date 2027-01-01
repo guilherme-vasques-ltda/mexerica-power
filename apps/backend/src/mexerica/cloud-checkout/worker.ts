@@ -42,7 +42,7 @@ export async function advancePendingCheckouts(ports: SalePorts, now = new Date()
       {
         phase: 'linked',
         'renewal.status': 'retained',
-        'renewal.keepUntil': { $lte: now },
+        $or: [{ 'renewal.keepUntil': { $lte: now } }, { resumeAttempt: { $exists: true } }],
         paymentReview: { $exists: false },
       },
       { projection: { _id: 1 } },
@@ -79,7 +79,12 @@ export async function advancePendingCheckouts(ports: SalePorts, now = new Date()
     .find(
       {
         paymentReview: {
-          $in: ['payment_after_keep_until', 'payment_after_reclaim', 'suspended_payment_unapplied'],
+          $in: [
+            'payment_after_keep_until',
+            'payment_after_reclaim',
+            'suspended_payment_unapplied',
+            'resume_payment_unapplied',
+          ],
         },
       },
       { projection: { _id: 1 } },
