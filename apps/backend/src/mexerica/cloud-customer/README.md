@@ -58,6 +58,20 @@ A state is `needs_support` while the purchase waits for a person, and `pending` 
 
 Payment data is read from the sale provider. If it is unavailable, the customer response includes its other fields and sets `payments` to `null`. The response never includes a full card number, provider secret, or IP address.
 
+### Subscription actions
+
+`POST /v1/billing/preview` and `POST /v1/billing/act` require `billing.act`, in addition to the management panel's signed-in owner session. An owner with only `billing.read`, a viewer, and every request while `MEXERICA_CLOUD_SALE` is off cannot use them; the switch-off response is 404.
+
+Both requests name `teamId`, `purchaseId`, `action`, a unique `attemptKey`, the exact current `teamName`, and a short `reason`. `change_plan` accepts only `audience`, `people`, and `interval`; the server gets the approved offer and computed charge from the sale provider. `cancel` also takes `when: "period_end" | "now"`. `undo_cancel`, `suspend`, and `resume` take no more action fields.
+
+`preview` returns the effect, `effectiveAt`, provider-computed `amount`, and, for a plan change, the selected plan. It also returns a two-minute `fingerprint`, its `expiresAt`, and passkey `confirmation` options and ticket. Show this result before asking the operator for the passkey. `act` sends the same action fields plus that `fingerprint`, `expiresAt`, confirmation `ticket`, and passkey `response`; it also requires the team name again. A changed purchase, quote, or computer set answers `409 changed` and needs a fresh preview.
+
+An upgrade applies now; a lower-priced plan takes effect at renewal and can be changed back before then. If the change needs more computers, they are reserved before the provider is charged; no available stock answers `409 no_stock`. A plan that would need fewer computers than the team currently uses answers `409 computers_in_use` with the affected device IDs. The server never releases a computer as part of these actions. A selection below active seats answers `409 seats_in_use`; a missing approved offer answers `409 offer_unavailable`. A plan does not change while the operator suspension holds: `409 operator_suspended`. While an extra computer is still being delivered, another plan change or an immediate cancellation answers `409 busy`.
+
+`cancel` at period end schedules the end. `cancel` now ends the provider subscription without a refund and retains files until `keepUntil`, with the usual retention notices. Operator suspension is independent of payment suspension: either one keeps the computer blocked. `resume` removes only the operator suspension; payment must still be resolved separately, and this action never marks a payment as paid. The customer subscription response is `blocked` while operator suspension remains.
+
+`act` answers `202` with `status: "pending"` if the provider has not confirmed the result; the existing worker retries with the saved idempotency key. The same `attemptKey` is safe to retry. While an action is pending, other actions and a customer resume for that purchase answer `409 busy`.
+
 ## Test
 
 Use an isolated local MongoDB replica set with a disposable database. Point `MONGODB_URI` and `TEST_MONGODB_URI` at it, set `MONGODB_DB` to that database, and run from `apps/backend`:

@@ -10,7 +10,15 @@ export async function advancePendingCheckouts(ports: SalePorts, now = new Date()
   const active = await cloudCheckouts()
     .find(
       {
-        phase: { $in: ['pending', 'sent', 'open'] },
+        $or: [
+          { phase: { $in: ['pending', 'sent', 'open'] } },
+          {
+            phase: 'linked',
+            expansionDeliveryPending: true,
+            billingActionId: { $exists: false },
+            'renewal.status': { $in: ['active', 'ending'] },
+          },
+        ],
         refundRequestedAt: { $exists: false },
         manualReview: { $exists: false },
       },

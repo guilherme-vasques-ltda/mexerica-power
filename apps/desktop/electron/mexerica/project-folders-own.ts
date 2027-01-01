@@ -8,6 +8,7 @@ import { missingFile } from '../project-workspaces/store.ts'
 import { isPickedFolders } from './project-folders-core.ts'
 
 import type { PickedFolders } from './project-folders-core.ts'
+import type { LinkedRepo } from './project-repos/linked.ts'
 
 export type Vault = { seal: (value: string) => Buffer; open: (bytes: Buffer) => string }
 
@@ -76,6 +77,8 @@ export class OwnFolders {
   private known: PickedFolders | undefined
   /** The file as the app left it. */
   private left: string | undefined
+  /** The file leaves out links the app knows. */
+  private held = false
 
   constructor(file: string, vault: () => Vault | undefined) {
     this.file = file
@@ -93,11 +96,18 @@ export class OwnFolders {
     this.write(next)
   }
 
-  /** Puts the app's own list back where the Agents' programs read it. */
-  restore() {
+  /**
+   * Puts the app's own list back where the Agents' programs read it, with only the links `stands`
+   * answers for. The others stay known, and out of the file.
+   */
+  restore(stands: (link: LinkedRepo) => boolean = () => true) {
     const known = this.load()
+    const repos = known.repos?.filter(stands)
+    const held = (known.repos?.length ?? 0) - (repos?.length ?? 0)
 
-    if (contentOf(this.file) !== this.left) this.write(known)
+    if (contentOf(this.file) === this.left && held === 0 && !this.held) return
+    this.leave(held > 0 ? { ...known, repos } : known)
+    this.held = held > 0
   }
 
   private load(): PickedFolders {
@@ -119,6 +129,12 @@ export class OwnFolders {
   }
 
   private write(data: PickedFolders) {
+    this.leave(data)
+    this.known = data
+    this.held = false
+  }
+
+  private leave(data: PickedFolders) {
     const { folders, repos } = data
     let mark: string | undefined
 
@@ -130,7 +146,6 @@ export class OwnFolders {
     const content = JSON.stringify({ folders, ...(repos && { repos }), ...(mark && { mark }) })
 
     replaceFile(this.file, content)
-    this.known = data
     this.left = content
   }
 }
