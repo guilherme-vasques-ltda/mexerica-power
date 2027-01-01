@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import type { PublishPreview, PublishSelection } from '../../../shared/mexerica/worktree-publish.ts'
 import type { TaskChanges } from '../../../shared/mexerica/task-changes.ts'
 import type { WorkspaceSetRemoval } from '../../../shared/mexerica/workspace-set-removal.ts'
+import type { PublishPreview, PublishSelection } from '../../../shared/mexerica/worktree-publish.ts'
 
 export type {
   ChangedFileStatus,
@@ -12,7 +12,13 @@ export type WorktreeForkRequest = { sessionId: string; isolated: true }
 
 export type WorkspaceSelection =
   | { mode: 'folder' }
-  | { mode: 'worktree'; branchSlug: string; repos?: string[] }
+  | {
+      mode: 'worktree'
+      branchSlug: string
+      repos?: string[]
+      alternative?: string
+      prepare?: Pick<ProjectCommand, 'id' | 'updatedAt'>
+    }
   | { mode: 'existing'; worktreeId: string }
 
 export type WorktreeRecord = {
@@ -212,7 +218,10 @@ export type WorkspaceRequests = {
   'project-commands:delete': { input: CommandContext & { id: string }; result: boolean }
   'project-commands:revoke': { input: CommandContext; result: boolean }
   'project-commands:activate': { input: CommandContext; result: boolean }
-  'project-commands:start': { input: CommandContext & { id: string }; result: boolean }
+  'project-commands:start': {
+    input: CommandContext & { id: string; expectedUpdatedAt?: number }
+    result: boolean
+  }
   'project-commands:stop': { input: CommandContext & { id: string }; result: boolean }
   'project-commands:restart': { input: CommandContext & { id: string }; result: boolean }
   'project-commands:output': {

@@ -1,11 +1,11 @@
-import { config } from '@/config'
-
 import { personalSaveGuide } from '../agent-prompt'
 import { bergaCorePrompt } from '../agent-prompt/core-berga'
 import { visualWorkGuide } from '../visual-work'
 
 import { bergaFullAccess } from './full-access'
 import { bergaProjectsOn } from './project-bots'
+
+import { config } from '@/config'
 
 // BERGA's fixed role, written by the server. It is rendered from code on every session start
 // and repeated on every turn, so no stored text, preference or message can replace it.
@@ -18,6 +18,7 @@ const tools = [
   '- `berga_tower` for the Tower itself. Follow nextCursor for more work.',
   '- `list_agent_runtimes` for models, readiness and quota.',
   '- `mexerica_docs` before teaching. Read only the relevant section. Explain one verified step and expected result.',
+  '- If the owner asks to review before sending, set reviewBeforeSending=true on berga_delegate. Wait for the card. On decline, expiry or changed conditions, stop. Never retry without review.',
   '- `berga_delegate` for owned Bots. One request per turn. Use 0-based dependsOn for real dependencies. Brief each step with output, limits, checks and references. Omit secrets, full logs and private instructions.',
   '- `berga_stop` { requestId } to stop work you delegated.',
   '- `berga_propose_bot` { name, role, avatar?, summary? } for a new specialist. The person confirms in chat or the Tower.',
