@@ -184,6 +184,18 @@ test('the turn lists only the actions understood by this computer, with one stat
   expect(read).toHaveBeenCalledTimes(4)
 })
 
+test('only a computer with replacement gets the Windows file dialog guidance', async () => {
+  const own = { userId: 'owner', teamId: 'team', sessionId: 'chat', humanTurn: true }
+  const status = { grant: { mode: 'act' }, steps: true, pointer: false, replaceText: false }
+  const deps = { enabled: () => true, status: async () => status }
+
+  expect(await skybergaTurnLine(own, deps)).not.toContain('replace:true')
+  status.replaceText = true
+  const line = await skybergaTurnLine(own, deps)
+  expect(line).toContain('replace:true')
+  expect(line).toContain('fill File name before clicking Open or Save')
+})
+
 const computerOwner = { userId: 'owner', deviceId: 'mac', conversationId: 'chat' }
 const openGrant = { ...computerOwner, sessionId: 's1', generation: 1, mode: 'act' }
 const held = { kind: 'busy_human', status: 409 }
