@@ -2027,6 +2027,32 @@
         "ur": "ایجنٹ کمپیوٹر پر والٹ کی جو کلید کھولتا ہے، وہ اب 10 منٹ تک رہنے کے بجائے وہ درخواست ختم ہوتے ہی حذف ہو جاتی ہے، یا کوئی اور لکھے تو اس سے پہلے۔",
         "gn": "Peteĩ Agente oipe’áva Bóveda clave computadora-pe ko’áĝa oñembogue opa vove upe mba’ejerure, térã mboyve ambue tapicha ohai ramo, opyta rangue 10 aravo’i peve."
       }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "Messages to OpenCode no longer wait for minutes when its automatic update stops at a question nobody sees. A copy that another program keeps is left as it is.",
+        "pt-BR": "As mensagens para o OpenCode não ficam mais minutos esperando quando a atualização automática dele para numa pergunta que ninguém vê. Uma cópia mantida por outro programa fica como está.",
+        "pt-PT": "As mensagens para o OpenCode já não ficam minutos à espera quando a atualização automática dele para numa pergunta que ninguém vê. Uma cópia mantida por outro programa fica como está.",
+        "es": "Los mensajes a OpenCode ya no esperan minutos cuando su actualización automática se detiene en una pregunta que nadie ve. Una copia que mantiene otro programa se queda como está.",
+        "es-AR": "Los mensajes a OpenCode ya no esperan minutos cuando su actualización automática se detiene en una pregunta que nadie ve. Una copia que mantiene otro programa queda como está.",
+        "fr": "Les messages envoyés à OpenCode n’attendent plus plusieurs minutes quand sa mise à jour automatique s’arrête sur une question que personne ne voit. Une copie gérée par un autre programme reste telle quelle.",
+        "it": "I messaggi a OpenCode non aspettano più minuti quando il suo aggiornamento automatico si ferma su una domanda che nessuno vede. Una copia gestita da un altro programma resta com’è.",
+        "de": "Nachrichten an OpenCode warten nicht mehr minutenlang, wenn sein automatisches Update bei einer Frage stehen bleibt, die niemand sieht. Eine Kopie, die ein anderes Programm verwaltet, bleibt unverändert.",
+        "pl": "Wiadomości do OpenCode nie czekają już kilku minut, gdy jego automatyczna aktualizacja zatrzyma się na pytaniu, którego nikt nie widzi. Kopia utrzymywana przez inny program pozostaje bez zmian.",
+        "ru": "Сообщения для OpenCode больше не ждут по несколько минут, когда его автоматическое обновление останавливается на вопросе, которого никто не видит. Копия, которой управляет другая программа, остаётся как есть.",
+        "uk": "Повідомлення для OpenCode більше не чекають кілька хвилин, коли його автоматичне оновлення зупиняється на запитанні, якого ніхто не бачить. Копія, якою керує інша програма, лишається як є.",
+        "id": "Pesan ke OpenCode tidak lagi menunggu beberapa menit saat pembaruan otomatisnya berhenti pada pertanyaan yang tidak dilihat siapa pun. Salinan yang dikelola program lain dibiarkan apa adanya.",
+        "ja": "OpenCode の自動更新が誰にも見えない質問で止まっても、メッセージが何分も待たされることはなくなりました。別のプログラムが管理しているコピーは、そのままにします。",
+        "ko": "OpenCode의 자동 업데이트가 아무도 볼 수 없는 질문에서 멈춰도 이제 메시지가 몇 분씩 기다리지 않습니다. 다른 프로그램이 관리하는 사본은 그대로 둡니다.",
+        "zh-CN": "当 OpenCode 的自动更新停在没人看得到的提问上时，发给它的消息不再等待好几分钟。由其他程序管理的副本保持原样。",
+        "zh-TW": "當 OpenCode 的自動更新停在沒人看得到的提問上時，傳給它的訊息不再等待好幾分鐘。由其他程式管理的副本保持原樣。",
+        "th": "ข้อความถึง OpenCode จะไม่ต้องรอหลายนาทีอีกต่อไป เมื่อการอัปเดตอัตโนมัติหยุดที่คำถามที่ไม่มีใครเห็น สำเนาที่โปรแกรมอื่นดูแลจะคงไว้ตามเดิม",
+        "hi": "जब OpenCode का अपने-आप होने वाला अपडेट ऐसे सवाल पर रुकता है जो किसी को नहीं दिखता, तब उसके संदेश अब कई मिनट नहीं रुकते। जिस कॉपी को कोई दूसरा प्रोग्राम संभालता है, वह जैसी है वैसी रहती है।",
+        "bn": "OpenCode-এর স্বয়ংক্রিয় আপডেট কেউ দেখতে পায় না এমন প্রশ্নে থামলে তার বার্তাগুলো আর কয়েক মিনিট অপেক্ষা করে না। অন্য প্রোগ্রাম যে কপি রাখে, তা যেমন আছে তেমনই থাকে।",
+        "ur": "جب OpenCode کی خودکار اپ ڈیٹ ایسے سوال پر رک جائے جو کسی کو نظر نہیں آتا، تو اس کے پیغامات اب کئی منٹ انتظار نہیں کرتے۔ جس کاپی کو کوئی دوسرا پروگرام سنبھالتا ہے وہ ویسی ہی رہتی ہے۔",
+        "gn": "Umi ñe’ẽmondo OpenCode-pe ndoha’arõvéima heta minuto iñembohekopyahu ijehegui opytárõ peteĩ porandu avave ohecha’ỹvape. Kópia ambue programa oñangarekóva opyta oĩháicha."
+      }
     }
   ]
 }
