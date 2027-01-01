@@ -197,6 +197,7 @@ export function Workspace({
             tasks={data.tasks}
             issues={data.issues}
             ask={ask}
+            creates={state.link.sync.createIssue}
             viewer={meta?.viewer ?? null}
             saving={change.isPending}
             onConnect={props.onConnectLinear}

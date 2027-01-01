@@ -47,6 +47,7 @@ export function Banners({
   tasks,
   issues,
   ask,
+  creates,
   viewer,
   saving,
   onConnect,
@@ -62,6 +63,8 @@ export function Banners({
   issues: Issue[]
   /** The question still open for this person, if any. */
   ask?: 'updates' | 'create'
+  /** The project creates issues, so a yes covers that too. */
+  creates?: boolean
   viewer: Person | null
   saving: boolean
   onConnect?: () => void
@@ -133,13 +136,14 @@ export function Banners({
             ? t('Can your Tasks create issues in your name?')
             : t('Can your Tasks update Linear in your name?')
         }
-        text={
-          ask === 'create'
-            ? t(
-                'New Tasks without an issue will get one in Linear, in your name, with the Task title.',
-              )
-            : t('The issue gets its status, short comments, the Task title and the PR address.')
-        }
+        text={[
+          ask === 'updates' &&
+            t('The issue gets its status, short comments, the Task title and the PR address.'),
+          creates &&
+            t('New Tasks without an issue will get one in Linear, in your name, with the Task title.'),
+        ]
+          .filter(Boolean)
+          .join(' ')}
       >
         <Button size="sm" disabled={saving} onClick={() => onConsent(true)}>
           {ask === 'create' ? t('Allow') : t('Allow updates')}

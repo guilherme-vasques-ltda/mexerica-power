@@ -127,6 +127,11 @@ test('someone without access sees no names and no issues', async () => {
   assert.equal(of('projectIssues').length, 0)
 })
 
+test('while the project creates issues, the first question says so', async () => {
+  await open('consent')
+  assert.match(page().textContent ?? '', /update Linear in your name.*without an issue will get one/)
+})
+
 test('the yes is sent with the generation of the link', async () => {
   await open('consent')
   await press(button(/^Allow updates$/))

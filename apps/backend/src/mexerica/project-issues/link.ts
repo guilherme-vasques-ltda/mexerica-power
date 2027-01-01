@@ -171,7 +171,10 @@ export async function saveLink(
   await agree(generation, sync)
 }
 
-/** Whoever switches creation on answers it for themselves, if their own yes already counts. */
+/**
+ * Whoever switches creation on answers it for themselves, if their own yes already counts. Turning
+ * the updates back on answers nothing.
+ */
 export async function saveSync(
   userId: string,
   place: LinkPlace,
@@ -190,6 +193,7 @@ export async function saveSync(
   })
 
   if (saved.matchedCount === 0) throw changed()
-  if (switchedOn) await saveCreateConsent({ ...place, userId }, before.generation, true)
+  if (switchedOn && !before.sync.createIssue)
+    await saveCreateConsent({ ...place, userId }, before.generation, true)
   await makeDue({ teamId: place.teamId, projectId: place.projectId })
 }

@@ -20,8 +20,8 @@ async function setup() {
   let revision = 1
 
   await h.addKey(bia, [h.linear().red])
-  const creation = async (createIssue: boolean) => {
-    const sync = { enabled: true, createIssue }
+  const creation = async (createIssue: boolean, enabled = true) => {
+    const sync = { enabled, createIssue }
 
     await h.as({ userId: ana })('PATCH', `${base}/link`, { sync, expectedRevision: revision++ })
   }
@@ -123,6 +123,18 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('creating issues needs its own ye
     await s.sweep()
     expect(created()).toBe(1)
     expect(await at.state(ana)).toMatchObject({ create: 'yes', askCreate: false })
+  })
+
+  test('turning the updates back on keeps a no about creating', async () => {
+    const at = await setup()
+
+    await at.say(ana, { allowed: true, create: false })
+    await at.creation(true, false)
+    await at.creation(true)
+    await s.addTask(at.project._id, ana)
+    await s.sweep()
+    expect(created()).toBe(0)
+    expect(await at.state(ana)).toMatchObject({ create: 'no', askCreate: false })
   })
 
   test('switching it on gives no answer to who has not said yes', async () => {
