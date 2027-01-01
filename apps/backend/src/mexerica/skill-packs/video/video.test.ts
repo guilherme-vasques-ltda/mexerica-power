@@ -3,6 +3,7 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   realpathSync,
   rmSync,
@@ -11,7 +12,7 @@ import {
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-import { afterAll, describe, expect, test } from 'bun:test'
+import { afterAll, beforeEach, describe, expect, test } from 'bun:test'
 
 import { discoverSkills } from '@/lib/agent/skill-store/github/discover'
 import { scanSkill } from '@/mexerica/skill-validation/scan'
@@ -104,11 +105,21 @@ describe('run.mjs', () => {
   writeFileSync(join(videos, 'talk.mp4'), 'x')
   afterAll(() => rmSync(home, { recursive: true, force: true }))
   const script = join(import.meta.dir, 'run.mjs')
+  const programs = join(home, 'programs')
+  const turn = join(home, 'session', '.mexerica-turn.json')
+  /** What the agent's adapter writes while an answer runs (apps/runtime/image/mexerica/turn-running.mjs). */
+  const answer = (pid = process.pid) => {
+    const ffmpeg = join(import.meta.dir, '../../../../../runtime/image/mexerica/ffmpeg.mjs')
+
+    mkdirSync(join(home, 'session'), { recursive: true })
+    writeFileSync(turn, JSON.stringify({ pid, programs, ffmpeg }))
+  }
+
+  beforeEach(() => answer())
   const env = {
     HOME: home,
     USERPROFILE: home,
-    LOCALAPPDATA: home,
-    XDG_CACHE_HOME: join(home, 'cache'),
+    NUPHOS_SESSION_HOME: join(home, 'session'),
     PATH: `${join(home, 'bin')}:/usr/bin:/bin`,
   }
   const run = (...args: string[]) => {
@@ -133,38 +144,90 @@ describe('run.mjs', () => {
     expect(stderr).toContain(message)
     expect(status).toBe(1)
   })
+  const began = join(videos, 'began')
+  const editor = (script: string) => {
+    const program = join(programs, 'video', 'program', '5.6.11')
+
+    rmSync(began, { force: true })
+    for (const folder of [join(home, 'bin'), program]) mkdirSync(folder, { recursive: true })
+    for (const name of ['ffmpeg', 'ffprobe'])
+      writeFileSync(join(home, 'bin', name), '#!/bin/sh\nexit 0\n', { mode: 0o755 })
+    writeFileSync(join(program, 'ffmpeg-skill'), `#!/bin/sh\necho $$ >> began\n${script}\n`, {
+      mode: 0o755,
+    })
+  }
+  const begun = async () => {
+    while (!existsSync(began)) await Bun.sleep(50)
+
+    return Number(readFileSync(began, 'utf8'))
+  }
+  const linux = test.skipIf(process.platform !== 'linux')
+  const call = ['--folder', videos, 'edit', 'talk.mp4', '-o', 'b.mp4']
+
   // Mexerica stops a computer's command after 30 seconds, with everything it started.
-  test.skipIf(process.platform !== 'linux')(
+  linux(
     'an edit outlives the command that asked for it, and the same command brings its result once',
     async () => {
-      const own = join(home, 'cache', 'mexerica-video')
-      const program = join(own, 'program', '5.6.11')
-      const began = join(videos, 'began')
-
-      for (const folder of [join(home, 'bin'), program]) mkdirSync(folder, { recursive: true })
-      for (const name of ['ffmpeg', 'ffprobe'])
-        writeFileSync(join(home, 'bin', name), '#!/bin/sh\nexit 0\n', { mode: 0o755 })
-      writeFileSync(
-        join(program, 'ffmpeg-skill'),
-        '#!/bin/sh\necho x >> began\nsleep 2\necho made "$4"\nexit 3\n',
-        { mode: 0o755 },
-      )
-      const call = ['--folder', videos, 'edit', 'talk.mp4', '-o', 'b.mp4']
+      editor('sleep 2\necho made "$4"\nexit 3')
       const first = spawn(node, [script, ...call], { env, detached: true, stdio: 'ignore' })
 
-      while (!existsSync(began)) await Bun.sleep(50)
+      await begun()
       process.kill(-first.pid!, 'SIGKILL')
 
       expect(run(...call)).toMatchObject({ status: 3, stdout: 'made b.mp4\n' })
-      expect(readFileSync(began, 'utf8')).toBe('x\n')
+      expect(readFileSync(began, 'utf8').trim().split('\n')).toHaveLength(1)
     },
   )
 
-  test('the work it starts by itself keeps to the same rules', () => {
-    const job = join(home, 'cache', 'mexerica-video', 'jobs', 'a')
+  linux.each([
+    ['the person stops the answer', () => rmSync(turn)],
+    ['the app closes', () => answer(spawnSync('true').pid)],
+  ])(
+    'when %s, the edit no command waits for ends and leaves nothing half done',
+    async (_, stop) => {
+      editor(
+        'touch ".b.ffskill-out$$.mp4" .other.ffskill-out1.mp4\nsleep 60 & echo $! > child\nwait',
+      )
+      const first = spawn(node, [script, ...call], { env, detached: true, stdio: 'ignore' })
+      const pid = await begun()
 
-    mkdirSync(job, { recursive: true })
-    expect(run('job', job, videos, 'mcp').stderr).toContain('not a command this skill runs')
-    expect(run('job', job, home, 'edit').stderr).toContain('holds more than videos')
+      while (!existsSync(join(videos, 'child'))) await Bun.sleep(50)
+      process.kill(-first.pid!, 'SIGKILL')
+      stop()
+      const stopped = Date.now()
+      const gone = (id: number) => spawnSync('kill', ['-0', String(id)]).status !== 0
+
+      while (!gone(pid) || readdirSync(join(programs, 'video', 'jobs')).length > 0) {
+        expect(Date.now() - stopped).toBeLessThan(4000)
+        await Bun.sleep(50)
+      }
+      expect(gone(Number(readFileSync(join(videos, 'child'), 'utf8')))).toBe(true)
+      expect(readdirSync(videos).filter((name) => name.includes('ffskill'))).toEqual([
+        '.other.ffskill-out1.mp4',
+      ])
+      rmSync(join(videos, 'child'))
+      // The next answer starts it anew.
+      answer()
+      editor('exit 0')
+      expect(run(...call).status).toBe(0)
+    },
+  )
+
+  test('without an answer that Stop can reach, nothing starts', () => {
+    rmSync(turn)
+    expect(run(...call)).toMatchObject({ status: 1, stdout: '' })
+    expect(run(...call).stderr).toContain('Stop could not reach this work')
+  })
+
+  test('the work it starts by itself keeps to the same rules', () => {
+    const job = join(programs, 'video', 'jobs', 'a')
+    const work = (...args: string[]) => {
+      mkdirSync(job, { recursive: true })
+
+      return run('job', turn, job, 'edit', ...args).stderr
+    }
+
+    expect(work(videos, 'mcp')).toContain('not a command this skill runs')
+    expect(work(home, 'edit')).toContain('holds more than videos')
   })
 })

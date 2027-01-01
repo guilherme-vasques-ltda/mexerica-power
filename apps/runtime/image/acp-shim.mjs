@@ -55,6 +55,7 @@ import {
   searchAsks,
 } from './mexerica/search-asks.mjs'
 import { piApprovalRequest, piToolName } from './mexerica/pi-approvals.mjs'
+import { turnPlace, turnStarted, turnStopped } from './mexerica/turn-running.mjs'
 import { vaultMasker } from './mexerica/vault-mask.mjs'
 import { openCodeAcceptsPure } from './mexerica/opencode-v2-config.mjs'
 import {
@@ -564,6 +565,8 @@ export function runShim({
   // session/prompt ids in flight, by session, and the sessions running a turn the
   // agent started on its own.
   const prompts = new Map()
+  // Mexerica: what ends each session's mark that an answer runs (mexerica/turn-running.mjs).
+  const answered = new Map()
   // Per-session steering state (`spec.promptSteering`): client id, live agent id,
   // accrued usage, at most one unacknowledged handoff, and queued concurrent steers.
   const turns = new Map()
@@ -1005,7 +1008,10 @@ export function runShim({
         queued.delete(promptSession)
         // Signal idle before answering the prompt so OpenAB settles out of active
         // atomically when the prompt request resolves.
-        if (!prompting(promptSession)) write(sessionState(promptSession, 'idle'))
+        if (!prompting(promptSession)) {
+          answered.get(promptSession)?.()
+          write(sessionState(promptSession, 'idle'))
+        }
       }
       const reply =
         turn?.usage && message.result
@@ -1243,6 +1249,7 @@ export function runShim({
       context?.env || spawnEnv || provider === 'opencode'
         ? agentEnv(provider, context, runtimeEnv, servers)
         : undefined
+    turnPlace(env?.NUPHOS_SESSION_HOME)
     const cwd = typeof message.params?.cwd === 'string' ? message.params.cwd : process.cwd()
     const bound = `${env?.NUPHOS_SESSION_HOME ?? ''}\n${spec.boundTo?.(context?.env, servers) ?? ''}`
     if (!agent) {
@@ -1420,6 +1427,7 @@ export function runShim({
       return
     }
     if (message.method === 'session/cancel') {
+      turnStopped()
       // A stop also ends the prompts and queued steers waiting behind the one it cancels.
       for (const waiting of queued.get(sessionId) ?? [])
         write({ jsonrpc: '2.0', id: waiting.id, result: { stopReason: 'cancelled' } })
@@ -1496,6 +1504,7 @@ export function runShim({
     const sessionId = message.params.sessionId
     failedPrompts.delete(sessionId)
     prompts.set(message.id, sessionId)
+    answered.set(sessionId, turnStarted(sessionId))
     if (spec.promptSteering)
       turns.set(sessionId, {
         clientId: message.id,

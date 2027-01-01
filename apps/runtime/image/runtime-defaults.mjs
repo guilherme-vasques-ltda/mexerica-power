@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { trackTurns, turnPlace } from './mexerica/turn-running.mjs'
 import { nuphosReplyImages } from './reply-images.mjs'
 import { nuphosSessionHomeEnv } from './session-home.mjs'
 import { nuphosOpenTeamSkills, nuphosShowTeamSkills } from './team-skills.mjs'
@@ -340,6 +341,11 @@ export async function nuphosTraceRestore(params, operation, restore) {
 // New sessions get their ID from the adapter. Restores can replay messages
 // before returning, so install their stream handler before starting the replay.
 export async function nuphosRunSession(agent, params, method, syncSkills) {
+  const meta = params?._meta
+  const env = meta?.claudeCode?.options?.env ?? meta?.['ai.nuphos/codex']?.env ?? {}
+
+  trackTurns(agent)
+  turnPlace(nuphosSessionHomeEnv(env).HOME)
   if (method === 'newSession') {
     await syncSkills(params)
     await nuphosShowTeamSkills(agent)
