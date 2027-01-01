@@ -9,7 +9,18 @@ import { fakeMac, fakeSession } from './fake-mac.ts'
 import { paysNow } from './pay-labels.ts'
 import { readWorkSteps } from './work-step.ts'
 
-import type { FakeControl } from './fake-mac.ts'
+import type { FakeControl, FakeMac } from './fake-mac.ts'
+
+/** A button whose press is seen on the page. */
+const button = (mac: FakeMac, label: string, inside?: number): FakeControl => ({
+  role: 'AXButton',
+  label,
+  inside,
+  press() {
+    mac.sent.push(label)
+    mac.windows.Safari!.controls.push({ role: 'AXStaticText', label: `Got ${label}` })
+  },
+})
 
 async function press(label: string, request: string, title?: string, around?: FakeControl[]) {
   const mac = fakeMac()
@@ -18,7 +29,7 @@ async function press(label: string, request: string, title?: string, around?: Fa
   safari.controls = [
     { role: 'AXGroup', label: '' },
     { role: 'AXStaticText', label: 'Total R$ 300,00', inside: 0 },
-    { role: 'AXButton', label, inside: 0, press: () => void mac.sent.push(label) },
+    button(mac, label, 0),
   ] as FakeControl[]
   if (around) safari.controls = [...around, { ...safari.controls[2]!, inside: undefined }]
   if (title) safari.title = title
@@ -82,6 +93,49 @@ test('a page that asks for a card takes the payment, whatever its title and addr
   const { asked } = await press('Reservar', wanted, undefined, card('Número de pessoas'))
 
   assert.deepEqual(asked, [['send', 'lab.test']])
+})
+
+test('a form filled in before, sent or not, does not refuse the payment of another page', async () => {
+  const click = (label: string) => ({ action: 'click', role: 'AXButton', label })
+  const fields = ['Nome', 'Cidade'].map((label) => ({ role: 'AXTextField', label }))
+  const filled = fields.map((field) => ({ ...field, action: 'type', text: 'Rita' }))
+
+  for (const first of [filled, [...filled, { ...click('Reservar'), what: 'form' }]]) {
+    const mac = fakeMac()
+    const safari = mac.windows.Safari!
+    safari.controls = [...fields, button(mac, 'Reservar')]
+    mac.front = 'Safari'
+    const { steps, controller, hold, purchase } = await fakeSession(mac, { bar: false })
+    let asked: unknown[] = []
+
+    hold.subscribe((now) => {
+      if (!now) return
+      asked.push([now.kind, now.to])
+      hold.shown(now.id, now.check)
+      hold.accept(now.id)
+    })
+    const work = async (turn: string, list: object[]) => {
+      const id = randomUUID()
+
+      steps.start(controller.grant()!, turn, id, readWorkSteps(list)!)
+      await steps.wait(id, 15_000)
+    }
+
+    await work('first', first)
+    safari.controls = [
+      { role: 'AXStaticText', label: 'Total: R$ 80,00' },
+      button(mac, 'Comprar agora'),
+    ] as FakeControl[]
+    mac.sent.length = 0
+    asked = []
+    purchase.asked('Paga a conta de luz que está nesta página.')
+    await work('second', [
+      { action: 'open_url', url: 'https://lab.test/conta' },
+      click('Comprar agora'),
+    ])
+
+    assert.deepEqual([asked, mac.sent], [[['pay', 'R$ 80,00 · lab.test']], ['Comprar agora']])
+  }
 })
 
 test('a price in the name hides no booking', async () => {
