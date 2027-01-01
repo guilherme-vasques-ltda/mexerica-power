@@ -95,17 +95,19 @@ const PLACE_ANSWERS: Record<string, Answer> = {
       issueLabels: { nodes: [{ id: 'l1', name: 'Bug', color: '#f00' }] },
     }),
   ProjectIssuesTeamMeta: (view, { id }) =>
-    view.sees(id) ? ok(view, {
-      team: {
-        ...view.team(id),
-        states: {
-          nodes: [{ id: 'state', name: 'Doing', type: 'started', color: '#f80', position: 2 }],
-        },
-        labels: { nodes: [] },
-        members: { nodes: [] },
-        cycles: { nodes: [] },
-      },
-    }) : missing(),
+    view.sees(id)
+      ? ok(view, {
+          team: {
+            ...view.team(id),
+            states: {
+              nodes: [{ id: 'state', name: 'Doing', type: 'started', color: '#f80', position: 2 }],
+            },
+            labels: { nodes: [] },
+            members: { nodes: [] },
+            cycles: { nodes: [] },
+          },
+        })
+      : missing(),
 }
 
 export function answerOf(
