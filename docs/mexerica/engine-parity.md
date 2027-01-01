@@ -6,6 +6,8 @@ What the embedded engine (`mexerica-engine`) does, what the other engines do, an
 - **`e2e/`** is a run through the real server with the packaged computer runtime and the real Pi, on
   Linux, with only the model (and a connector) simulated. It runs by hand, not in the automated suite:
   `node --experimental-strip-types scripts/e2e/run-pi.ts`, and `run-pi-<subject>.ts` beside it.
+- **`e2e/pi-installed.ts`** is a run in the installed app, on a Mac and on Windows, with the same simulated
+  model: `pi-installed-ci.mjs` beside it prepares a disposable machine, installs the app and runs it.
 - **Bench** is a local run of the real Pi, and of the verified embedded module where named, against a
   simulated provider and connector. It is not part of the automated suite.
 - **Code** means the source was read and the path was not run.
@@ -17,14 +19,14 @@ Paths: `engine/` is `apps/desktop/electron/main/mexerica/engine/`, `image/` is `
 
 ## Work on the computer
 
-| Function                 | Embedded                           | Pi                                                       | Proof                                                                                                                                                                                               | Missing in Pi                                                                       |
-| ------------------------ | ---------------------------------- | -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| Terminal                 | No                                 | Yes (`bash`)                                             | `engine/chat-tools.ts:14`; `e2e/run-pi.ts`; `runtime-test/mexerica-windows-bash.test.mjs`                                                                                                           | On Windows without a Bash, Pi downloads one; the download is tested with a stand-in |
-| Files: read, write, edit | No                                 | Yes                                                      | `engine/chat-tools.ts:14`; `e2e/run-pi.ts`, `e2e/run-pi-keys.ts`: read, and edit after a yes                                                                                                        | Nothing found                                                                       |
-| Work in a chosen folder  | No, refused                        | Yes, the session folder                                  | `server/engine/placement.ts` (`isEngineBot`); bench                                                                                                                                                 | Choosing it in the app not checked                                                  |
-| Approvals before acting  | Nothing to approve on the computer | Asks before commands, changes, connectors, outside reads | `runtime-test/mexerica-pi.test.mjs`; `e2e/run-pi.ts` yes and no; bench cancel                                                                                                                       | The look of the card in the app not checked                                         |
-| Full access              | Does not apply                     | Decided by the server, as for other engines              | `e2e/run-pi.ts`: a command runs on its own                                                                                                                                                          | Nothing found                                                                       |
-| Stop                     | Yes                                | Yes, ends a command and a waiting card                   | `engine/chat-tools.test.ts:60`; `e2e/run-pi.ts`; bench: command stopped in 0.5 s, no process left; `runtime-test/mexerica-windows-bash.test.mjs`, run on Windows: also ends what Git’s Bash started | The button in the app not checked                                                   |
+| Function                 | Embedded                           | Pi                                                       | Proof                                                                                                                                                                                               | Missing in Pi                                                                     |
+| ------------------------ | ---------------------------------- | -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| Terminal                 | No                                 | Yes (`bash`)                                             | `engine/chat-tools.ts:14`; `e2e/run-pi.ts`; `runtime-test/mexerica-windows-bash.test.mjs`                                                                                                           | Nothing found. On Windows without a Bash, Pi downloads one: `e2e/pi-installed.ts` |
+| Files: read, write, edit | No                                 | Yes                                                      | `engine/chat-tools.ts:14`; `e2e/run-pi.ts`, `e2e/run-pi-keys.ts`: read, and edit after a yes                                                                                                        | Nothing found                                                                     |
+| Work in a chosen folder  | No, refused                        | Yes, the session folder                                  | `server/engine/placement.ts` (`isEngineBot`); bench                                                                                                                                                 | Choosing it in the app not checked                                                |
+| Approvals before acting  | Nothing to approve on the computer | Asks before commands, changes, connectors, outside reads | `runtime-test/mexerica-pi.test.mjs`; `e2e/run-pi.ts` yes and no; bench cancel                                                                                                                       | Nothing found. The card: `e2e/pi-installed.ts`, yes and no                        |
+| Full access              | Does not apply                     | Decided by the server, as for other engines              | `e2e/run-pi.ts`: a command runs on its own                                                                                                                                                          | Nothing found                                                                     |
+| Stop                     | Yes                                | Yes, ends a command and a waiting card                   | `engine/chat-tools.test.ts:60`; `e2e/run-pi.ts`; bench: command stopped in 0.5 s, no process left; `runtime-test/mexerica-windows-bash.test.mjs`, run on Windows: also ends what Git’s Bash started | Nothing found. The button: `e2e/pi-installed.ts`, no process left                 |
 
 ## Mexerica tools and context
 
@@ -89,12 +91,31 @@ Each was run with the real Pi, on Mexerica AI, by `e2e/run-pi-faults.ts`, `e2e/r
 | Mexerica AI                      | Yes                                | Yes                                                                                                         | `engine/managed.test.ts:43`, `runtime-test/mexerica-pi.test.mjs:97`; bench; once with a real Gemini model through a gateway: talk, tools with approval, a refusal, an image, a PDF as text and the limit | Other models behind it, and the official service, not checked                                |
 | The person's own key             | Yes                                | Several connections, each with its own key: OpenAI, Anthropic and Gemini formats, and a server of one's own | `runtime-test/mexerica-pi-connections.test.mjs`; `e2e/run-pi-keys.ts`; once with a real Gemini model, the same steps                                                                                     | The real OpenAI and Anthropic services, and a PDF sent whole to the real Google, not checked |
 | Several profiles of one provider | Yes                                | Yes, a name of its own per connection                                                                       | `engine/catalog.test.ts:120`; `e2e/run-pi-keys.ts`: four side by side, two of one service                                                                                                                | Nothing found                                                                                |
-| Where a key is kept              | System credential store            | A file in the account's home, copied per conversation                                                       | Code: `engine/host.ts`, `image/pi-session.mjs:81`                                                                                                                                                        | The system credential store                                                                  |
+| Where a key is kept              | System credential store            | A file in the account's home, copied per conversation                                                       | Code: `engine/host.ts`, `image/pi-session.mjs:81`                                                                                                                                                        | Nothing: a file is the choice made, and the dialog of the move says it                       |
 | List of models                   | Yes, with the ones the owner hides | Mexerica AI routes, without the ones the owner hid, and Pi's own                                            | `engine/catalog.test.ts:60`, `engine/catalog-pi.test.ts`; `server/pi-mexerica-ai.test.ts`                                                                                                                | Nothing found                                                                                |
 | Effort and fast mode             | No choices offered                 | What the computer reports for Pi                                                                            | Code: `server/engine/report.ts` (`engineStatus`)                                                                                                                                                         | Not checked with Pi                                                                          |
-| Private Linux server             | Yes                                | Not checked                                                                                                 | `engine/vps.test.ts:50`                                                                                                                                                                                  | Not checked                                                                                  |
+| Private Linux server             | Off in this code                   | Yes, from the first CLI that carries Pi; the published 0.40.0 and 0.41.0 do not                             | `engine/vps.test.ts:50`; `e2e/run-pi-own-server.ts`: installed, joined, updated to this code, killed in a turn, stopped, updated again, on Mexerica AI                                                   | A key of one's own on that server not run; a reboot tried only as a stop and a start         |
 | Hosted cloud computer            | No                                 | The image has the adapter                                                                                   | Code: `apps/backend/src/lib/claude-code-preview/local-runtime-catalog.ts`                                                                                                                                | Not checked                                                                                  |
 | Part of the app, updated with it | Yes, verified by digest            | Yes, at a fixed version                                                                                     | `engine/catalog.test.ts:21`; `apps/desktop/electron/main/mexerica/bundled-pi.test.ts`; every `e2e/` run uses it                                                                                          | An update of the installed app not checked                                                   |
+
+## What is still open
+
+Every row above that names something missing in Pi falls in one of these, each with its ticket. What a
+move leaves behind by design is in the next section. What has to be built comes before anything of
+the embedded engine is deleted (the order is in MEP-2826).
+
+| Kind               | What                                                                                                                                                | What closes it                                                   | Ticket   |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- | -------- |
+| To build           | Images made with a Gemini key                                                                                                                       | Pi lends that key to the image connection, as it does the others | MEP-2896 |
+| To build           | The quick reply decision                                                                                                                            | A replacement on Pi, or the decision to go without it            | MEP-2897 |
+| To build           | The move to Pi on iPhone, Android and the CLI                                                                                                       | The same offer the Desktop makes                                 | MEP-2898 |
+| To build           | A hosted cloud computer, and a key of one's own on a private Linux server                                                                           | Pi run on each                                                   | MEP-2899 |
+| Maintainer decides | Two people on one shared computer                                                                                                                   | One working folder for both, as now, or one each                 | MEP-2900 |
+| To check           | The real OpenAI and Anthropic services, and a whole PDF to the real Google                                                                          | A run with a key of each                                         | MEP-2901 |
+| To check           | Cost shown in the app, effort and fast mode, the text of a chat summary                                                                             | A run that looks at each                                         | MEP-2901 |
+| To check           | Choosing a folder and a provider's error in the app                                                                                                 | A run that looks at each                                         | MEP-2901 |
+| To check           | Audio, a real connector, a Plugins plan up to the sending, a search with a result, the server tools not called yet, other models behind Mexerica AI | A run of each through the real server                            | MEP-2901 |
+| To check           | An update of the installed app, on a Mac and on Windows                                                                                             | A run from one version to the next                               | MEP-2901 |
 
 ## Moving an Agent
 
@@ -120,15 +141,23 @@ not. `GET /agent/bots/:sessionId/engine` says which way is open, to the Agent's 
 
 Tests: `server/engine/pi-move.test.ts`, `server/engine/pi-move.mongo.test.ts`,
 `server/engine/pi-move-own-key.mongo.test.ts` and `engine/catalog-pi.test.ts`.
-`scripts/e2e/run-pi-move.ts` runs both engines through the real server. The bench ran the
-embedded module and the real Pi in turns over two round trips.
+`scripts/e2e/run-pi-move.ts` runs both engines through the real server. `scripts/e2e/run-pi-round-trip.ts`
+takes an Agent with 45 messages of the person's to Pi, back and to Pi again, and after each move
+counts what the person sees, what the model is sent, the file, the connector's calls and an open
+question, which holds the move until it is answered. The bench ran the embedded module and the real
+Pi in turns over two round trips.
 
 ### What a move loses, in either direction
 
 - **Older messages in the agent's context.** About 32,000 characters of recent text go along, plus the
-  saved summary. The transcript in the app stays whole. Pi can be told to read the rest with
-  `read_conversation`; the embedded engine has no such tool.
+  saved summary. The transcript in the app stays whole. The embedded engine was sent every message of
+  an open session, so going to Pi another 32,000 characters hold the older ones: the short ones whole,
+  the beginning of the long ones (`server/engine/earlier-turns.ts`). Past that, Pi is told to read
+  the rest with `read_conversation`. Coming back, only the recent text goes: the embedded engine
+  has no such tool, and is given no more than that after a day without use either.
 - **Results of earlier tool calls.** The name and the input go along; the output does not.
+  The embedded engine stores no call, so what it answered in a chat is read from the chat itself
+  (`server/engine/chat-answers.ts`).
 - **Images and other media of earlier messages.** Only text is carried.
 - **The agent's reasoning and its native session.** The destination always opens a new session, also
   when returning. The embedded engine's return point and Pi's session file are not reused.
@@ -138,7 +167,9 @@ embedded module and the real Pi in turns over two round trips.
 
 The embedded engine offers these only on a key of the person's own:
 
-- The card that approves one public search. Pi searches with the server's tools instead.
+- The card that approves one public search. It does not go to Pi, which searches with the person's own
+  key from **Settings > Web research**, or with the server's search when its administrator turns it on.
+  The dialog of the move says so to an Agent's owner who had the card.
 - The quick reply decision.
 - Generating images with a Gemini key.
 

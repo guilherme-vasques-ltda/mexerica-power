@@ -388,13 +388,39 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a step asked again, with MongoDB
     expect(lines).toHaveLength(3)
   })
 
+  test('one whose computer was lost holds the Task, until a turn of it ends by itself', async () => {
+    answers('rejected')
+    const [task, thread] = await family(1)
+    const chat = { sessionId: thread!.sessionId }
+
+    for (const args of [{ invoice: '1' }, { to: 'ana@acme.test' }]) {
+      const tool = 'invoice' in args ? 'pay_invoice' : 'send_email'
+
+      await agentConversations().updateOne(chat, {
+        $set: { 'claudeCodePreviewContext.handedOffTurnKey': 'lost' },
+      })
+      await heldAgain(thread!, tool, args)
+      expect(await heldAgain(thread!, tool, { ...args, note: 'b' })).toBeUndefined()
+      expect(await heldAgain(task!, tool, args)).toContain('Not done')
+    }
+    await heldAgain(thread!, 'publish_post', { title: 'a' })
+    await Bun.sleep(2)
+    await agentConversations().updateOne(chat, {
+      $set: {
+        mexericaLastTurn: { startedAt: new Date(), at: new Date(), ended: 'normal', models: null },
+      },
+    })
+    expect(await heldAgain(task!, 'publish_post', { title: 'a' })).toBeUndefined()
+    expect(lines).toHaveLength(2)
+  })
+
   test('so does one still waiting in a pause, but not its own late call', async () => {
     answers('rejected')
     const [task, thread] = await family(1)
 
     await pauseOf(thread!.sessionId)
-    for (let call = 0; call < 2; call++)
-      expect(await heldAgain(thread!, 'pay_invoice', { invoice: '1' })).toBeUndefined()
+    for (const invoice of ['1', '2'])
+      expect(await heldAgain(thread!, 'pay_invoice', { invoice })).toBeUndefined()
     for (let call = 0; call < 2; call++)
       expect(await heldAgain(task!, 'pay_invoice', { invoice: '1' })).toContain('Not done')
     expect(lines).toHaveLength(1)

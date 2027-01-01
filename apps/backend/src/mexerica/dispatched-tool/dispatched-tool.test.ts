@@ -129,9 +129,16 @@ const options = [
   { optionId: 'reject', name: 'Reject', kind: 'reject_once' },
 ]
 
+let calls = 0
+
 async function decide(
   call: Call,
-  setting: { conversationId: string; fullAccess?: boolean; run?: UnattendedRun },
+  setting: {
+    conversationId: string
+    fullAccess?: boolean
+    run?: UnattendedRun
+    provider?: string
+  },
   updates = call.updates,
   { id = 'call-1', answer }: { id?: string; answer?: string } = {},
 ) {
@@ -155,6 +162,7 @@ async function decide(
         options,
       },
       knownTool: log.states.get(id),
+      ...(setting.provider ? { provider: setting.provider } : {}),
       emit: (frame) => frames.push(frame),
       handleTool: () => {},
       ...(setting.run ? { run: setting.run } : {}),
@@ -358,6 +366,48 @@ describe('a lookup through the dispatcher stays harmless where its input shows i
   })
 })
 
+describe('on Pi, what it never asked about opens no card through the dispatcher', () => {
+  const run = { deadlineAt: Date.now() + 60_000, channelIds: ['channel-1'] }
+  const post = { channelId: 'channel-2', text: 'hi' }
+  const through = (tool: string, args: Payload) => runtimes['Antigravity dispatcher']!(tool, args)
+  const on = (call: Call, conversationId: string, provider: string, automatic = false) =>
+    decide(call, { conversationId, provider, ...(automatic ? { run } : {}) }, call.updates, {
+      id: `pi-${String(++calls)}`,
+    })
+
+  test('an Agent posts and reads a schema as before, and still asks for the rest', async () => {
+    for (const automatic of [false, true])
+      expect((await on(through('channel_post', post), PLAIN, 'pi', automatic)).decision).toBe(
+        'dispatcher',
+      )
+    const schema = { title: 'mcp__nuphos-tools__nuphos_tool', rawInput: { tool: 'save_memory' } }
+    const read = { updates: [{ ...schema, status: 'pending' }], permission: schema }
+
+    expect((await on(read, PLAIN, 'pi')).decision).toBe('dispatcher')
+    expect((await on(read, BERGA, 'pi')).decision).toBe('dispatcher')
+    expect((await on(through('save_memory', { text: 'x' }), PLAIN, 'pi')).decision).toBe('asked')
+  })
+
+  test('Berga, who always asked, keeps its card, and its refusal when nobody is there', async () => {
+    for (const [tool, args] of [
+      ['channel_post', post],
+      ['channel_read', { channelId: 'channel-2' }],
+    ] as const)
+      for (const automatic of [false, true]) {
+        const pi = await on(through(tool, args), BERGA, 'pi', automatic)
+        const other = await on(through(tool, args), BERGA, 'opencode', automatic)
+
+        expect(pi.decision).not.toBe('dispatcher')
+        expect(pi.decision).toBe(other.decision as string)
+      }
+  })
+
+  test('any other runtime asks as it did', async () => {
+    for (const provider of ['opencode', 'codex', 'antigravity'])
+      expect((await on(through('channel_post', post), PLAIN, provider)).decision).toBe('asked')
+  })
+})
+
 describe('the step is recorded as the tool it runs', () => {
   test.each(Object.keys(runtimes))('%s', async (runtime) => {
     const call = runtimes[runtime]!('memory_get', { memoryId: 'memory-1' })
@@ -399,7 +449,6 @@ describe('the call shape', () => {
 })
 
 const dispatchers = Object.keys(runtimes).filter((runtime) => runtime.includes('dispatcher'))
-let calls = 0
 
 describe('an approval through the dispatcher counts for that call only', () => {
   test.each(dispatchers)('%s offers no standing approval', async (runtime) => {

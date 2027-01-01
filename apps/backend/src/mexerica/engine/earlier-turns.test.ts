@@ -1,0 +1,94 @@
+import { expect, test } from 'bun:test'
+
+import { previewHistoryPreamble } from '@/lib/claude-code-preview/preview-history-preamble'
+
+import { earlierTurns } from './earlier-turns'
+
+import type { UIMessage } from 'ai'
+
+const moved = { agentRuntime: 'pi' as const, mexericaPiMove: { runtimeId: 'engine' } }
+const LONG = 'a "ripe"\ntangerine '.repeat(40)
+
+const notice = (at: number, text: string): UIMessage => ({
+  id: `wake-${String(at)}`,
+  role: 'user',
+  parts: [
+    {
+      type: 'text',
+      text: `New messages in a Mexerica channel.\n\n${JSON.stringify(
+        {
+          messages: [
+            {
+              index: at,
+              sender: { type: 'user', id: 'u', name: 'Ana', fromOwner: true },
+              text: `<channel-message>\n${text}\n</channel-message>`,
+            },
+          ],
+          note: 'You are the only agent in this channel.',
+        },
+        null,
+        2,
+      )}`,
+    },
+  ],
+  metadata: {
+    version: 1,
+    sender: { type: 'system', id: 'channel:chat', displayName: 'Chat' },
+    source: 'agent.resource',
+    sentAt: '2026-12-20T12:00:00.000Z',
+  },
+})
+const reply = (at: number): UIMessage => ({
+  id: `reply-${String(at)}`,
+  role: 'assistant',
+  parts: [{ type: 'text', text: `answer ${String(at)}` }],
+})
+const talk = (turns: number, more = LONG) =>
+  Array.from({ length: turns }, (_, at) => [
+    notice(at, `fact-${String(at)} ${more}`),
+    reply(at),
+  ]).flat()
+
+test('every message that does not go whole keeps its beginning, and its fence', () => {
+  const prior = talk(45)
+  const whole = previewHistoryPreamble(prior, null, false, 0)!
+  const told = earlierTurns(moved, prior)!
+
+  expect(whole).not.toContain('fact-4 ')
+  for (let at = 0; at < 45; at++) {
+    expect(`${told}${whole}`.split(`fact-${String(at)} `)).toHaveLength(2)
+    expect(`${told}${whole}`).toContain(`answer ${String(at)}`)
+  }
+  expect(told.split('<channel-message>')).toHaveLength(told.split('</channel-message>').length)
+  expect(told.length).toBeLessThan(33_000)
+  expect(told).not.toContain('You are the only agent')
+})
+
+test('short messages stay whole, and only a very long past loses its oldest', () => {
+  expect(earlierTurns(moved, talk(60, 'yes'))).not.toMatch(/…(?!")/u)
+  const told = earlierTurns(moved, talk(900))!
+
+  expect(told.length).toBeLessThan(33_000)
+  expect(told).not.toContain('fact-0 ')
+})
+
+test('a message typed to the Agent itself is kept too', () => {
+  const typed: UIMessage = {
+    id: 'typed',
+    role: 'user',
+    parts: [{ type: 'text', text: `the code is LIME ${LONG.repeat(3)}` }],
+  }
+
+  expect(earlierTurns(moved, [typed, ...talk(45)])).toContain('the code is LIME')
+})
+
+test('nothing is added when all of it goes whole, or for an Agent that did not move', () => {
+  expect(earlierTurns(moved, talk(3))).toBeNull()
+  expect(earlierTurns({ agentRuntime: 'pi' }, talk(45))).toBeNull()
+  expect(
+    earlierTurns(
+      { agentRuntime: 'mexerica-engine', mexericaPiMove: moved.mexericaPiMove },
+      talk(45),
+    ),
+  ).toBeNull()
+})

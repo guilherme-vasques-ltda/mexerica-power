@@ -58,3 +58,17 @@ test('one line with the switch, on by default, and no list of programs', async (
   assert.equal(toggle?.getAttribute('aria-checked'), 'false')
   root.unmount()
 })
+
+test('the programs Homebrew keeps are named, with no promise to update them', async () => {
+  const { setEngineUpdates } = await import('../engine-updates/use-engine-updates')
+  const container = dom.document.createElement('div')
+  const root = createRoot(container as unknown as HTMLElement)
+
+  await act(async () => {
+    root.render(createElement(AutoUpdatesRow))
+    await settle()
+    setEngineUpdates({ ...state, homebrew: ['Codex', 'Claude Code'] })
+  })
+  assert.match(container.textContent, /In Homebrew's folder: Codex and Claude Code\./u)
+  root.unmount()
+})

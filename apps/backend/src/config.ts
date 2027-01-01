@@ -17,6 +17,7 @@ import { dashboardsConfig } from './config/dashboards'
 import { bool, optional, optionalList } from './config/env'
 import { meetingsConfig } from './config/meetings'
 import { messagingConfig } from './config/messaging'
+import { mexericaCloudSaleConfig } from './config/mexerica-cloud-sale'
 import { mexericaAiGatewayConfig } from './config/mexerica-ai-gateway'
 import { mexericaBergaAutopilotConfig } from './config/mexerica-berga-autopilot'
 import { mexericaBotStorageConfig } from './config/mexerica-bot-storage'
@@ -179,10 +180,12 @@ export const config = {
   mexericaLeanToolsCodex: bool('MEXERICA_LEAN_TOOLS_CODEX', true),
   mexericaEngineEnabled: bool('MEXERICA_ENGINE_ENABLED', false),
   mexericaEnginePiMove: bool('MEXERICA_ENGINE_PI_MOVE', false),
+  mexericaEngineRemoval: bool('MEXERICA_ENGINE_REMOVAL', false),
   mexericaBotResourceMonitor: bool('MEXERICA_BOT_RESOURCE_MONITOR', true),
   mexericaEngineImpossibl: bool('MEXERICA_ENGINE_IMPOSSIBL', true),
   mexericaEngineConcentrate: bool('MEXERICA_ENGINE_CONCENTRATE', true),
   mexericaGestao: mexericaGestaoConfig(),
+  mexericaCloudSale: mexericaCloudSaleConfig(core.nodeEnv),
   mexericaModeration: mexericaModerationConfig(),
   ...mexericaMemoryConfig(),
   mexericaMessageQueue: mexericaMessageQueueConfig(),

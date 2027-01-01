@@ -16,6 +16,7 @@ import type {
 } from '../../../../../packages/skyberga/src/bar.ts'
 import type { SessionSnapshot } from './bridge.ts'
 import type { SkyKey } from './copy.ts'
+import type { ReactNode } from 'react'
 
 export type PointAct = 'start' | 'fix' | 'seen'
 /** What the bar shows and what it asks of main. */
@@ -24,6 +25,8 @@ export type BarWiring = {
   onMove: (move: BarMove) => void
   onProof?: (proof: BarProof) => void
   onPoint?: (act: PointAct) => void
+  /** Over the box to write, while the bar is open. */
+  above?: ReactNode
 }
 
 const PROBLEM: Record<PointProblem, SkyKey> = {

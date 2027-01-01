@@ -8,12 +8,15 @@ import type { CheckoutRecord } from './store'
 export type RetainedPaymentResult = 'clear' | 'unapplied' | 'late' | 'unknown'
 
 export function retainedPaymentResult(
-  sale: Pick<CheckoutRecord, '_id' | 'session' | 'quote' | 'renewal'>,
+  sale: Pick<
+    CheckoutRecord,
+    '_id' | 'session' | 'quote' | 'renewal' | 'confirmedAt' | 'paymentConfirmedAt' | 'resumeAttempt'
+  >,
   found: ProviderCheckout | 'absent',
-  keepUntil: Date,
+  keepUntil: Date | null,
   now: Date,
 ): RetainedPaymentResult {
-  if (found === 'absent' || !Number.isFinite(keepUntil.getTime())) return 'unknown'
+  if (found === 'absent' || (keepUntil && !Number.isFinite(keepUntil.getTime()))) return 'unknown'
   const session = sale.session
 
   if (
@@ -25,10 +28,23 @@ export function retainedPaymentResult(
     (found.stripe &&
       (found.stripe.orderId !== sale._id ||
         found.stripe.customerId !== session.stripeCustomerId ||
-        !sameQuote(found.stripe.quote, sale.quote)))
+        ![sale.quote, sale.resumeAttempt?.quote].some(
+          (quote) => quote && sameQuote(found.stripe!.quote, quote),
+        )))
   )
     return 'unknown'
-  if (found.payment === 'none') return 'clear'
+  if (found.state === 'open') return 'unknown'
+  if (found.payment === 'none') {
+    const applied = sale.renewal?.cycle
+
+    if (!applied) return sale.confirmedAt || sale.paymentConfirmedAt ? 'unknown' : 'clear'
+
+    return found.cycle &&
+      found.cycle.invoiceId !== applied.invoiceId &&
+      found.cycle.periodStart >= applied.periodEnd
+      ? 'clear'
+      : 'unknown'
+  }
   if (found.payment === 'unknown') return 'unknown'
 
   const paymentAt =
@@ -42,7 +58,7 @@ export function retainedPaymentResult(
   )
     return 'unknown'
 
-  if (paymentAt >= keepUntil) return 'late'
+  if (keepUntil && paymentAt >= keepUntil) return 'late'
   const applied = sale.renewal?.cycle.invoiceId
   const invoiceId = found.stripe?.invoiceId ?? found.cycle?.invoiceId
 
@@ -59,22 +75,94 @@ export async function markRetainedPaymentReview(
     { _id: sale._id, paymentReview: { $exists: false } },
     { $set: { paymentReview: reason, 'renewal.review': true } },
   )
+  const current = saved.modifiedCount
+    ? reason
+    : (await cloudCheckouts().findOne({ _id: sale._id }, { projection: { paymentReview: 1 } }))
+        ?.paymentReview
 
-  if (saved.modifiedCount)
+  if (current === reason)
     await notifyOnce(sale._id, 'needs_person', ports, `needs_person:${reason}`, now)
 }
 
 export async function watchRetainedPayment(
-  sale: Pick<CheckoutRecord, '_id' | 'session' | 'quote' | 'renewal' | 'paymentReview'>,
+  sale: Pick<
+    CheckoutRecord,
+    | '_id'
+    | 'session'
+    | 'quote'
+    | 'renewal'
+    | 'paymentReview'
+    | 'paymentUnappliedAt'
+    | 'reclaiming'
+    | 'confirmedAt'
+    | 'paymentConfirmedAt'
+    | 'resumeAttempt'
+  >,
   ports: RetainedPaymentPort,
   now: Date,
   reason: 'payment_after_keep_until' | 'payment_after_reclaim',
 ) {
-  if (sale.paymentReview || !sale.renewal?.keepUntil) return
+  const keepUntil = sale.renewal?.keepUntil
+  const suspended = sale.renewal?.status === 'suspended'
+
+  if (!keepUntil && !suspended) return
+  if (sale.paymentReview) {
+    if (
+      sale.paymentReview === 'payment_after_keep_until' ||
+      sale.paymentReview === 'payment_after_reclaim' ||
+      sale.paymentReview === 'suspended_payment_unapplied'
+    )
+      await notifyOnce(sale._id, 'needs_person', ports, `needs_person:${sale.paymentReview}`, now)
+
+    return
+  }
   const found = await ports.find(sale._id)
 
-  const result = retainedPaymentResult(sale, found, sale.renewal.keepUntil, now)
+  const result = retainedPaymentResult(sale, found, keepUntil ?? null, now)
 
-  if (result === 'late' || (result === 'unapplied' && reason === 'payment_after_reclaim'))
+  if (result === 'late') {
     await markRetainedPaymentReview(sale, reason, ports, now)
+
+    return
+  }
+  if (result !== 'unapplied') {
+    if (result === 'clear' && sale.paymentUnappliedAt)
+      await cloudCheckouts().updateOne(
+        { _id: sale._id, paymentUnappliedAt: sale.paymentUnappliedAt },
+        { $unset: { paymentUnappliedAt: '' } },
+      )
+
+    return
+  }
+
+  if (suspended && (found === 'absent' || found.payment !== 'paid')) return
+
+  const saved = await cloudCheckouts().findOneAndUpdate(
+    { _id: sale._id, paymentUnappliedAt: { $exists: false } },
+    { $set: { paymentUnappliedAt: now } },
+    { returnDocument: 'after', projection: { paymentUnappliedAt: 1 } },
+  )
+  const startedAt =
+    sale.paymentUnappliedAt ??
+    saved?.paymentUnappliedAt ??
+    (await cloudCheckouts().findOne({ _id: sale._id }, { projection: { paymentUnappliedAt: 1 } }))
+      ?.paymentUnappliedAt ??
+    now
+  const waitMs = ports.unappliedReviewWaitMs ?? 60 * 60_000
+
+  if (
+    sale.reclaiming ||
+    reason === 'payment_after_reclaim' ||
+    now.getTime() - startedAt.getTime() >= waitMs
+  )
+    await markRetainedPaymentReview(
+      sale,
+      sale.reclaiming
+        ? 'payment_after_reclaim'
+        : suspended
+          ? 'suspended_payment_unapplied'
+          : reason,
+      ports,
+      now,
+    )
 }

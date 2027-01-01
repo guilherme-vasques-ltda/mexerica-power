@@ -1,9 +1,11 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // What a work that stopped still has to do, from its own record and not from what the Bot remembers.
+import { namesUnder, pressedName } from './approve-step.ts'
 import { textFingerprint } from './step-draft.ts'
 import { norm } from './named-alike.ts'
 import { DRAFT_SHORTCUTS, saves } from './work-step.ts'
 
+import type { AxFacts } from './confirm-policy.ts'
 import type { Place } from './step-place.ts'
 import type { WindowView } from './window-view.ts'
 import type { WorkMark, WorkStep } from './work-step.ts'
@@ -42,6 +44,7 @@ const appOf = ({ direct }: WorkStep) =>
 type Block =
   | { status: 'cancelled'; reason?: 'notice_unavailable' }
   | { status: 'uncertain'; reason: 'already_handled' | 'unconfirmed' }
+  | { status: 'failed'; reason: 'target_changed' }
 
 const action = ({ step, direct, selector }: WorkStep) =>
   selector
@@ -50,9 +53,33 @@ const action = ({ step, direct, selector }: WorkStep) =>
       ? ['keys', direct.keys]
       : direct
 
-export function effectRecord(typed: Map<string, string>) {
+const nameOf = (step: WorkStep) =>
+  (step.approves ?? (step.ends === 'delete' ? step.mark?.to : step.recipient))
+    ?.normalize('NFKC')
+    .toLowerCase()
+    .replace(/^@/, '')
+
+/** What goes out, and to whom, whatever it says. */
+const outgoing = (step: WorkStep) => JSON.stringify([step.ends, nameOf(step) ?? null])
+
+/** How many times each thing goes out. */
+function tally(steps: readonly WorkStep[]) {
+  const counts = new Map<string, number>()
+
+  for (const step of steps)
+    if (step.ends) counts.set(outgoing(step), (counts.get(outgoing(step)) ?? 0) + 1)
+
+  return counts
+}
+
+/** `planned`: all that a saved request does. Nothing else goes out in its turn. */
+export function effectRecord(typed: Map<string, string>, planned?: readonly WorkStep[]) {
+  const allowed = planned && tally(planned)
+  const gone: WorkStep[] = []
   const attempts = new Map<string, Block>()
   const interrupted = new Set<string>()
+  /** The buttons that send, pay, delete or approve, pressed with nothing on the screen to say so. */
+  const unseen = new Map<string, string[]>()
   const windowKey = ({ window }: Place) => `${window.appPid}:${window.windowId}`
   const at = (steps: readonly WorkStep[], place: Place | null) => {
     const first = steps[0]!
@@ -66,13 +93,22 @@ export function effectRecord(typed: Map<string, string>) {
   const saveAt = (place: Place) => `save:${windowKey(place)}:${textAt(place)}`
   const terminal = (step: WorkStep) => step.ends || saves(step)
   const key = (step: WorkStep, text: string) =>
-    textFingerprint(
-      JSON.stringify([
-        step.ends ?? 'save',
-        step.recipient?.normalize('NFKC').toLowerCase().replace(/^@/, ''),
-        text,
-      ]),
+    textFingerprint(JSON.stringify([step.ends ?? 'save', nameOf(step), text]))
+
+  /** What is not in the saved request, or already went out as often as it says. */
+  function unplanned(steps: readonly WorkStep[]): Block | undefined {
+    if (!allowed) return
+    const all = tally([...gone, ...steps])
+    const extra = steps.find(
+      (step) => step.ends && all.get(outgoing(step))! > (allowed.get(outgoing(step)) ?? 0),
     )
+
+    if (!extra) return
+
+    return allowed.has(outgoing(extra))
+      ? { status: 'uncertain', reason: 'already_handled' }
+      : { status: 'failed', reason: 'target_changed' }
+  }
 
   return {
     textAt,
@@ -83,10 +119,34 @@ export function effectRecord(typed: Map<string, string>) {
       interrupted.add(at([step], place))
       if (index > 0) interrupted.add(at(steps, place))
     },
+    /** Pressed, and nobody saw what it did: it is never pressed again by guess. */
+    unseen(step: WorkStep, place: Place | null, under: readonly string[] = []) {
+      const name = pressedName(step)
+
+      if (!place) return
+      for (const one of name ? [name] : under)
+        unseen.set(windowKey(place), [...(unseen.get(windowKey(place)) ?? []), one])
+    },
+    /** Whether this presses one of those again, also by a key with the cursor on it. */
+    pressedAgain(step: WorkStep, place: Place | null, focus: () => AxFacts | null | undefined) {
+      const before = place && unseen.get(windowKey(place))
+
+      if (!before) return false
+      const name = pressedName(step)
+      const names = name ? [name] : namesUnder(step, focus)
+
+      // A button is also found by part of its name, so either one may be the other cut short.
+      // With no answer about the cursor, it may still be on that same button.
+      return (
+        !names ||
+        names.some((one) => before.some((past) => past.includes(one) || one.includes(past)))
+      )
+    },
     add(step: WorkStep, place: Place | null, cancelled?: 'cancelled' | 'notice_unavailable') {
       if (!cancelled && place && step.step?.action === 'type_text')
         typed.set(windowKey(place), textFingerprint(step.step.args.text))
       if (!terminal(step)) return
+      gone.push(step)
       const block: Block = cancelled
         ? {
             status: 'cancelled',
@@ -142,6 +202,9 @@ export function effectRecord(typed: Map<string, string>) {
       )
         return { status: 'uncertain', reason: 'already_handled' }
       if (textInDoubt && terminal(current)) return { status: 'uncertain', reason: 'unconfirmed' }
+      const extra = unplanned(index > 0 ? [current] : steps)
+
+      if (extra) return extra
       if (!attempts.size) return
       const saved = place && saves(current) && attempts.get(saveAt(place))
 

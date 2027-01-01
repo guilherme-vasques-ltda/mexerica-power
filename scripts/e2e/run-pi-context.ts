@@ -147,6 +147,18 @@ await prove(async () => {
   }
   pass('a team skill and a personal one are listed with their place and read without a card')
 
+  const folder = '{{A skill listed without a location is in (/[^\\s<>]+)/<name>}}'
+  const builtIn = await agent.turn('Use aws', [
+    { tool: 'read', args: { path: `${folder}/aws/SKILL.md` } },
+  ])
+
+  must(
+    /name: aws\b/u.test(String(builtIn.last.messages.at(-1).content)),
+    `the skill aws, got ${JSON.stringify(builtIn.last.messages.at(-1)).slice(0, 500)}`,
+  )
+  must(builtIn.cards.length === 0, 'no card to read a skill of Mexerica')
+  pass('a skill of Mexerica is read from the folder said once for all of them')
+
   const file = await attach(stack, 'notes.txt', Buffer.from('FILE-CONTENT-ONE'), 'text/plain')
   const opened = await agent.turn(
     'Read the file',

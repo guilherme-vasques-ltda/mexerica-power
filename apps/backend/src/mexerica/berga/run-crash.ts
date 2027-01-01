@@ -65,9 +65,13 @@ export async function noteCrash(task: { userId: string; teamId: string; sessionI
 
 /**
  * Marks what went out through this chat, a Task or one it opened, whose turn was cut short: whoever
- * goes on with the work cannot tell whether it was done.
+ * goes on with the work cannot tell whether it was done. What went out up to `settled` is known.
  */
-export async function noteCutShort(task: { userId: string; teamId: string; sessionId: string }) {
+export async function noteCutShort(
+  task: { userId: string; teamId: string; sessionId: string },
+  settled = new Date(0),
+  only: Record<`row.${string}`, unknown> = {},
+) {
   await bergaRequests().updateMany(
     {
       userId: task.userId,
@@ -76,7 +80,12 @@ export async function noteCutShort(task: { userId: string; teamId: string; sessi
       'steps.sent.line': task.sessionId,
     },
     { $set: { 'steps.$[step].sent.$[row].cut': true } },
-    { arrayFilters: [{ 'step.sent.line': task.sessionId }, { 'row.line': task.sessionId }] },
+    {
+      arrayFilters: [
+        { 'step.sent.line': task.sessionId },
+        { 'row.line': task.sessionId, 'row.at': { $gt: settled }, ...only },
+      ],
+    },
   )
 }
 

@@ -7,6 +7,7 @@ import {
 } from '@/lib/agent/db'
 import { runtimeAddress, sameRuntimeUrl } from '@/lib/agent/devices/local-runtime/address'
 import { logEvent } from '@/lib/observability'
+import { savedOutputMeta } from '@/mexerica/calm-shutdown/saved-output'
 import { HandoffContentionError, admitSessionResumeGeneration } from '@/mexerica/handoff-admission'
 import { StaleHandoffAbortError } from '@/mexerica/handoff-turn-fence'
 import { assertMachineMemoryRoom } from '@/mexerica/machine-memory/admission'
@@ -88,6 +89,8 @@ export async function attachOpenAbSession(
   runtime: OpenAbSessionRuntime | undefined,
   onResume?: (sessionId: string, defaults: RuntimeDefaults, workingDirectory?: string) => void,
   confirmBeforeLoad?: () => Promise<HandoffLoadFence | null>,
+  /** Its last server died: it may have heard output it never saved. */
+  serverDied?: boolean,
 ): Promise<{
   openabSessionId: string
   fresh: boolean
@@ -143,6 +146,7 @@ export async function attachOpenAbSession(
     throw new StaleHandoffAbortError()
   }
   const loadFence = rawFence ?? undefined
+  const received = serverDied && stored ? await savedOutputMeta(stored.openabSessionId) : undefined
 
   try {
     if (stored && sameRuntimeUrl(stored.runtimeUrl, endpoint.url)) {
@@ -173,6 +177,7 @@ export async function attachOpenAbSession(
           systemPrompt,
           sessionRuntime,
           resumeFence,
+          received,
         )
         .catch((error: unknown) => rethrowAttachAbort(error, loadFence))
 

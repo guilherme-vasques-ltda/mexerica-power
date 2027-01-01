@@ -112,10 +112,14 @@ export async function windowsBash({
 // Windows knows a program by the one that started it, and a program Git's Bash starts loses that
 // link: ending the Bash, as Pi does on Stop, leaves it running. Bash itself keeps both in one group,
 // which each command writes down before it begins, with its own number in Windows and its program.
-const NOTE_GROUP = `unset BASH_ENV
-{ read -r group </proc/$$/pgid; read -r id </proc/$$/winpid; read -r program </proc/$$/winexename; } 2>/dev/null
+// Then it reads the file it would have read without this, the app's runtime-guard.sh.
+const NOTE_GROUP = `{ read -r group </proc/$$/pgid; read -r id </proc/$$/winpid; read -r program </proc/$$/winexename; } 2>/dev/null
 [ "$group" = "$$" ] && printf '%s\\n' "$id" "$program" >"$MEXERICA_BASH_GROUPS/$group"
-unset group id program
+unset group id program BASH_ENV
+if [ -n "$MEXERICA_BASH_ENV" ]; then
+  export BASH_ENV="$MEXERICA_BASH_ENV"
+  [ -r "$BASH_ENV" ] && . "$BASH_ENV"
+fi
 `
 const LIST_GROUPS = `for entry in /proc/[0-9]*; do
   read -r group <"$entry/pgid" && read -r id <"$entry/winpid" || continue
@@ -150,12 +154,13 @@ function endGroups(groups) {
 
 let notes
 
-/** Has every Bash this process starts from now on write its group down. A BASH_ENV of the person's stays. */
+/** Has every Bash this process starts from now on write its group down. */
 export function noteBashGroups(platform = process.platform) {
-  if (platform !== 'win32' || notes || process.env.BASH_ENV) return
+  if (platform !== 'win32' || notes) return
   notes = mkdtempSync(join(tmpdir(), 'mexerica-bash-'))
   const script = join(notes, 'note.sh')
   writeFileSync(script, NOTE_GROUP)
+  if (process.env.BASH_ENV) process.env.MEXERICA_BASH_ENV = process.env.BASH_ENV
   process.env.BASH_ENV = script.replaceAll('\\', '/')
   process.env.MEXERICA_BASH_GROUPS = notes.replaceAll('\\', '/')
   process.once('exit', () => rmSync(notes, { recursive: true, force: true }))

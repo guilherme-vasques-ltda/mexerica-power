@@ -37,9 +37,9 @@ export type DesktopBridge = NonNullable<ReturnType<typeof desktopBridge>>
 export type PanelReply = NonNullable<Parameters<Parameters<DesktopBridge['host']['onReply']>[0]>[0]>
 export type Availability = Awaited<ReturnType<DesktopBridge['host']['availability']>>
 
-let destination: 'jev' | 'protectedApps' | 'live' | 'quick' | undefined
+let destination: 'jev' | 'protectedApps' | 'live' | 'quick' | 'saved' | undefined
 
-export function settingsDestination(part?: 'jev' | 'protectedApps' | 'live' | 'quick') {
+export function settingsDestination(part?: 'jev' | 'protectedApps' | 'live' | 'quick' | 'saved') {
   const previous = destination
 
   destination = part

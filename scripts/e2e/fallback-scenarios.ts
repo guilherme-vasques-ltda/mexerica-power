@@ -150,10 +150,11 @@ export const fallbackScenarios: Scenario[] = [
     'a session limit hit mid-turn ends the turn at once and moves down the fallback list',
     'Mid-turn limit E2E_SESSION_LIMIT E2E_DELIVERY:session-limit',
     /hit your session limit/,
+    true,
   ),
 ]
 
-function movesDown(name: string, prompt: string, expected?: RegExp): Scenario {
+function movesDown(name: string, prompt: string, expected?: RegExp, cut = false): Scenario {
   return {
     name,
     ...(expected && { expected }),
@@ -166,7 +167,8 @@ function movesDown(name: string, prompt: string, expected?: RegExp): Scenario {
       )
       const fallBackTo = (fallbackRuntimeId: string | null) =>
         owner('PUT', `${team}/runtime-fallbacks/${first}`, { fallbackRuntimeId })
-      const { read, settled, say } = conversation(stack, stack.token)
+      const { sessionId, read, settled, say } = conversation(stack, stack.token)
+      const conversationPath = `/agent/conversations/${sessionId}`
       const onSecond = () =>
         agentLog(stack).filter((e) => e.agent === 'second' && e.event === 'finish').length
       const before = onSecond()
@@ -183,8 +185,26 @@ function movesDown(name: string, prompt: string, expected?: RegExp): Scenario {
 
         if (move?.reason !== 'failure' || move.to?.label !== 'Claude Code in E2E second agent')
           throw new Error(`The move does not say a failed turn moved it: ${JSON.stringify(move)}`)
-        // The owner's interrupted turn goes on by itself on the agent it moved to.
-        await until('the turn to go on on E2E second agent', async () => onSecond() > before)
+        if (!cut) {
+          // The owner's interrupted turn goes on by itself on the agent it moved to.
+          await until('the turn to go on on E2E second agent', async () => onSecond() > before)
+
+          return
+        }
+        // It had already answered in part, so it is not run again: a request to go on waits.
+        await until('the request to go on to wait in the queue', async () =>
+          (
+            await owner<{ messages: { id: string }[] }>(
+              'GET',
+              `${conversationPath}/queue?teamId=${stack.teamId}`,
+            )
+          ).messages.some((message) => message.id.includes('-after-limit-')),
+        )
+        // Left there, it would run during a later scenario.
+        await owner('PATCH', `${conversationPath}/archive`, {
+          teamId: stack.teamId,
+          archived: true,
+        })
       } finally {
         await fallBackTo(null)
       }

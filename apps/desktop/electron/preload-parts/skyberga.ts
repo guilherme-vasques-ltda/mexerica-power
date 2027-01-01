@@ -1,5 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint max-lines: ["error", 303] -- The bridge of Skyberga is read in one place. */
 import { createChatBridge } from './skyberga-chat.ts'
+import { createSavedBridge } from './skyberga-saved.ts'
 import { createLiveKeychainBridge, createSkybergaLiveBridge } from './skyberga-live.ts'
 import { STEP_RESULT_IPC, isStepResult } from '../../shared/mexerica/skyberga-result.ts'
 import type { StepResult } from '../../shared/mexerica/skyberga-result.ts'
@@ -271,6 +273,7 @@ export function createSkybergaPreloadApi(ipc: RendererIpc, isMainFrame: boolean)
     live: createSkybergaLiveBridge(ipc, isMainFrame)!,
     liveKeychain: createLiveKeychainBridge(ipc),
     point,
+    saved: createSavedBridge(ipc, listen),
     async resizeContent(size: { width: number; height: number }) {
       if (!size || ![size.width, size.height].every((n) => Number.isFinite(n) && n > 0)) return
       await ipc.invoke(SETTINGS_IPC.resize, { width: size.width, height: size.height })

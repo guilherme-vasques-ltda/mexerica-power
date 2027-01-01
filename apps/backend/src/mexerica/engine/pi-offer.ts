@@ -8,6 +8,7 @@ import { AppError } from '@/lib/errors'
 
 import { engineDefaultModel, requireEmbedded, requireLiveTarget } from './choice'
 import { engineTopics, picked } from './pi-move'
+import { piMoveOn } from './removal'
 import { ENGINE } from './report'
 
 import type { AgentConversation } from '@/lib/agent/db/shared'
@@ -20,6 +21,8 @@ export type PiMoveOffer =
       runtimeId: string
       /** The Agent's AI is connected with a key of the person's own. */
       ownKey: boolean
+      /** That key also pays for the search a person confirms in the chat, which Pi does not have. */
+      publicSearch?: true
       /** Pi can take it now; false for a key that has to be copied there first. */
       ready: boolean
       /** What the Agent and its private topics use, which Pi has to offer. */
@@ -52,7 +55,7 @@ async function toPi(
 ): Promise<PiMoveOffer | null> {
   const here = parseLocalRuntimeId(source.id)
 
-  if (!config.mexericaEnginePiMove || bot.workspace || !here) return null
+  if (!piMoveOn() || bot.workspace || !here) return null
   if (!passes(() => requireEmbedded(source, bot.userId))) return null
   const engine = requireEmbedded(source, bot.userId)
   const { userId, deviceId } = here
@@ -67,6 +70,8 @@ async function toPi(
     fromRuntimeId: source.id,
     runtimeId,
     ownKey,
+    ...(config.mexericaDirectSearch.enabled &&
+      engine.publicSearchRevision && { publicSearch: true as const }),
     ready:
       Boolean(target && (ownKey ? engine.piConnection : target.local?.mexericaAi)) &&
       passes(() => requireLiveTarget(target!, bot.userId)),

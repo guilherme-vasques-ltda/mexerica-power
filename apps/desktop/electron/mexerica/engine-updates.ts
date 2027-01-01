@@ -39,11 +39,14 @@ export type EnginePersisted = {
   /** When the app last looked for the engines, by a check or on its own. */
   scannedAt?: number
   engines: Partial<Record<LocalAgentProvider, Remembered & { manual?: true }>>
+  /** The names of the programs in use from Homebrew's folders, which the app does not update. */
+  homebrew?: string[]
 }
 
 export type EngineUpdateDeps = {
   now: () => number
   installed: () => Promise<InstalledEngine[]>
+  homebrew?: () => Promise<string[]>
   version: (provider: LocalAgentProvider) => Promise<string | undefined>
   update: (provider: LocalAgentProvider, mode: EngineMode) => Promise<void>
   /** A task or turn runs on this computer now. */
@@ -66,6 +69,7 @@ export function parseEnginePersisted(value: unknown): EnginePersisted {
       raw.engines && typeof raw.engines === 'object'
         ? Object.fromEntries(Object.entries(raw.engines).filter(([id]) => external(id)))
         : {},
+    ...(Array.isArray(raw.homebrew) ? { homebrew: raw.homebrew.map(String) } : {}),
   }
 }
 
@@ -101,10 +105,10 @@ export class EngineUpdates {
     const engines = Object.entries(this.persisted.engines).map(([name, entry]) =>
       toEngineUpdateEntry(name, entry, this.status, this.failures),
     )
-    const { enabled, scannedAt } = this.persisted
+    const { enabled, scannedAt, homebrew = [] } = this.persisted
     const at = scannedAt ? { scannedAt: new Date(scannedAt).toISOString() } : {}
 
-    return { enabled, checking: this.running, scanning: this.scanning, ...at, engines }
+    return { enabled, checking: this.running, scanning: this.scanning, ...at, engines, homebrew }
   }
 
   /** Finds the engines and their versions now, updating none, whatever the switch or a task. */
@@ -125,6 +129,8 @@ export class EngineUpdates {
 
   private async look(): Promise<{ engine: InstalledEngine; version: string | undefined }[]> {
     const installed = (await this.deps.installed()).filter(({ provider }) => external(provider))
+
+    this.persisted = { ...this.persisted, homebrew: (await this.deps.homebrew?.()) ?? [] }
 
     return Promise.all(
       installed.map(async (engine) => ({ engine, version: await this.read(engine.provider) })),

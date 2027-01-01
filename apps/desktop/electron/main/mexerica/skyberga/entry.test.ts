@@ -158,7 +158,7 @@ test('a send in Chrome goes only after the countdown of this session', async () 
     countdown: true,
   })
   assert.equal(await request(ask), 'go')
-  assert.deepEqual(held, [{ kind: 'send', count: 1, what: 'form', to: 'site.test' }])
+  assert.deepEqual(held, [{ kind: 'send', what: 'form', to: 'site.test' }])
   for (const refused of ['cancelled', 'interrupted', 'notice_unavailable', null]) {
     outcome = refused
     assert.equal(await request(ask), refused)

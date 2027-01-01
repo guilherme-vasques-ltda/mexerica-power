@@ -1,34 +1,58 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { directLine } from '../../skyberga/live/live-step-copy.ts'
 import { isBarDestination } from '../../../../../../packages/skyberga/src/bar.ts'
+import { shownName } from './approve-step.ts'
+import { paysNow } from './pay-labels.ts'
 import type { LiveStepLine } from '../../skyberga/live/live-step-copy.ts'
-import type { EndingKind, HoldFor } from './hold.ts'
+import type { HoldFor } from './hold.ts'
+import type { StepWindow } from './window-view.ts'
 import type { WorkStep } from './work-step.ts'
 
-const same = <T>(values: readonly T[]): T | null =>
-  values.every((value) => value === values[0]) ? (values[0] ?? null) : null
+const named = (value: string | null | undefined) => (isBarDestination(value) ? value.trim() : null)
 
-export function endingOf(
-  steps: readonly WorkStep[],
-  index: number,
-  kind: EndingKind,
-  site?: string | null,
-): HoldFor {
-  const marks = steps.slice(index).flatMap(({ mark }) => (mark?.ends === kind ? [mark] : []))
+/** The item a click just selected. Null once anything else may have moved the selection. */
+export const pickedBy = ({ step, selector }: WorkStep): string | null =>
+  step?.action === 'click' &&
+  !step.args.to &&
+  /^AX(?:Image|Cell|Row|TextField|StaticText)$/u.test(selector?.role ?? '')
+    ? (selector?.redactedLabel ?? null)
+    : null
 
-  if (marks.length === 1 && marks[0]?.what === 'form' && site) {
-    const host = new URL(site).hostname
+type Around = { window?: StepWindow; picked?: string | null }
 
-    return { kind, count: 1, what: 'form', to: isBarDestination(host) ? host : null }
+/** What the question before this step says. */
+export function questionOf(step: WorkStep, { window, picked }: Around = {}): HoldFor {
+  const { ends, mark, selector, said } = step
+  const what = mark?.what ?? 'other'
+  const label = selector?.redactedLabel ?? ''
+  const told = named(said.to as string | undefined)
+
+  if (ends === 'approve') return { kind: 'approve', what, to: shownName(step) || null }
+  if (ends === 'delete') {
+    // In Finder it deletes what is selected, whatever the Bot says that is.
+    const sure = !!selector || window?.bundleId !== 'com.apple.finder'
+
+    return { kind: 'delete', what, to: named(picked) ?? (sure ? told : null) }
   }
+  if (paysNow(label, false)) return { kind: 'pay', what, to: paidBy(label, told) }
+  const site = what === 'form' && window?.site
 
-  return {
-    kind,
-    count: marks.length,
-    what: same(marks.map(({ what }) => what)) ?? 'other',
-    to: same(marks.map(({ to }) => to)),
-  }
+  return { kind: 'send', what, to: site ? named(new URL(site).hostname) : named(mark?.to) }
 }
+
+/** The first amount and the currency signs: later numbers could be joined into another amount. */
+const sum = (text: string) =>
+  [/\p{Nd}(?:[.,]?\p{Nd})*/u.exec(text)?.[0], ...(text.match(/\p{Sc}/gu) ?? [])].join(' ')
+
+/** What the Bot says is paid, unless the button itself says another amount. */
+function paidBy(label: string, told: string | null) {
+  const amount = amountIn(label)
+
+  return amount && (!told || sum(told) !== sum(amount)) ? amount : told
+}
+
+/** A button that says how much, as in "Pay $50". */
+export const amountIn = (label: string) => (/\p{Nd}/u.test(label) ? named(label) : null)
 
 export function activityOf(next?: WorkStep): LiveStepLine {
   if (!next) return { kind: 'doing', doing: 'check', label: '' }

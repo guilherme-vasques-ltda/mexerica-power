@@ -163,49 +163,48 @@ test('every word of the bar is in the 21 languages', () => {
   }
 })
 
-test('the countdown keeps Cancel, Pause and Stop out, with no false acknowledgement of paint', async () => {
-  const ending = {
-    kind: 'send',
-    what: 'message',
-    to: 'Bia',
-    id: crypto.randomUUID(),
-    check: crypto.randomUUID(),
-    count: 1,
-    seconds: 3,
-    endsAt: Date.now() + 3000,
-  } as const
-  const r = await mount(fixtures.idle!, { ending })
-  const cancel = () => r.container.querySelector('button[data-bar-cancel]')!
+test('the question names the thing, and each button answers only this question', async () => {
+  for (const [kind, to, asks] of [
+    ['send', 'Ana', 'Send to Ana?'],
+    ['send', null, 'Send?'],
+    ['delete', 'teste.txt', 'Delete teste.txt?'],
+    ['pay', '$50 to the Store', 'Pay $50 to the Store?'],
+    ['approve', 'Approve (8)', 'Press “Approve (8)”?'],
+  ] as const) {
+    const ending = {
+      kind,
+      to,
+      what: 'other',
+      id: crypto.randomUUID(),
+      check: crypto.randomUUID(),
+    } as const
+    const r = await mount(fixtures.idle!, { ending })
+    const at = (name: string) => () => r.container.querySelector(`button[data-bar-${name}]`)!
 
-  assert.notEqual(r.shape(), 'small')
-  assert.ok(r.button('Pause'))
-  assert.ok(r.button('Stop'))
-  assert.match(r.bar().textContent, /Message.*Sending in 3 s.*Bia.*Cancel/)
-  const first = cancel()
-
-  for (const seconds of [2, 1]) {
-    await r.render({ ending: { ...ending, check: crypto.randomUUID(), seconds } })
-    assert.equal(cancel(), first)
-    assert.match(r.bar().textContent, new RegExp(`Sending in ${seconds} s`))
+    assert.notEqual(r.shape(), 'small')
+    assert.ok(r.button('Pause'))
+    assert.ok(r.button('Stop'))
+    assert.equal(r.container.querySelector('[data-bar-question]')?.textContent, asks)
+    assert.deepEqual(r.proofs, [])
+    await r.fire('click', {}, at('yes'))
+    await r.fire('click', {}, at('cancel'))
+    assert.deepEqual(r.proofs, [
+      { type: 'holdYes', id: ending.id },
+      { type: 'holdCancel', id: ending.id },
+    ])
+    await r.render({ ending: null })
+    assert.equal(at('yes')(), null)
+    assert.deepEqual(r.commands, [])
   }
-  assert.deepEqual(r.proofs, [])
-  await r.fire('pointerdown', {}, cancel)
-  assert.deepEqual(r.proofs, [{ type: 'holdCancel', id: ending.id }])
-  await r.render({ ending: null })
-  assert.equal(cancel(), null)
-  assert.deepEqual(r.commands, [])
 })
 
-test('a new countdown waits for Cancel to stay visible through a frame after a resize', async () => {
+test('a new question waits for its buttons to stay visible through a frame after a resize', async () => {
   const ending = {
     kind: 'send',
     what: 'message',
     to: 'Bia',
     id: crypto.randomUUID(),
     check: crypto.randomUUID(),
-    count: 1,
-    seconds: 3,
-    endsAt: Date.now() + 3000,
   } as const
   const original = {
     frame: globalThis.requestAnimationFrame,
@@ -234,9 +233,9 @@ test('a new countdown waits for Cancel to stay visible through a frame after a r
       '[data-bar-title]',
       '[data-bar-end]',
       '[data-bar-action="pause"]',
-      '[data-bar-time]',
-      '[data-bar-destination]',
+      '[data-bar-question]',
       '[data-bar-cancel]',
+      '[data-bar-yes]',
     ].map((selector) => r.container.querySelector(selector)!)
     let top = 62
     let covered = false
@@ -266,7 +265,7 @@ test('a new countdown waits for Cancel to stay visible through a frame after a r
     assert.deepEqual(r.proofs, [
       { type: 'holdShown', id: ending.id, check: ending.check, x: 172, y: 78 },
     ])
-    await r.render({ ending: { ...ending, check: crypto.randomUUID(), seconds: 2 } })
+    await r.render({ ending: { ...ending, check: crypto.randomUUID() } })
     frame()
     await r.render({ ending: null })
     frame()
@@ -279,20 +278,17 @@ test('a new countdown waits for Cancel to stay visible through a frame after a r
   }
 })
 
-test('a whole batch says how many and a paused session never presents it as going out', async () => {
+test('a paused session never shows the question', async () => {
   const ending = {
     kind: 'delete',
     what: 'file',
     to: null,
     id: crypto.randomUUID(),
     check: crypto.randomUUID(),
-    count: 4,
-    seconds: 3,
-    endsAt: Date.now() + 3000,
   } as const
   const r = await mount(fixtures.idle!, { ending })
 
-  assert.match(r.bar().textContent, /Items: 4.*Deleting permanently in 3 s/)
+  assert.match(r.bar().textContent, /Delete\?/)
   assert.equal(r.container.querySelectorAll('[data-bar-ending]').length, 1)
   const other = await mount(paused('manual'), { ending })
 
@@ -540,9 +536,6 @@ test('prior uncertainty leaves the next request’s safety messages and countdow
     to: null,
     id: crypto.randomUUID(),
     check: crypto.randomUUID(),
-    count: 1,
-    seconds: 3,
-    endsAt: Date.now() + 3000,
   } as const
 
   assert.deepEqual(

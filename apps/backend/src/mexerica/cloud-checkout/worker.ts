@@ -50,6 +50,19 @@ export async function advancePendingCheckouts(ports: SalePorts, now = new Date()
     .sort({ checkedAt: 1 })
     .limit(limit)
     .toArray()
+  const suspended = await cloudCheckouts()
+    .find(
+      {
+        phase: 'linked',
+        'renewal.status': 'suspended',
+        paymentReview: { $exists: false },
+        manualReview: { $exists: false },
+      },
+      { projection: { _id: 1 } },
+    )
+    .sort({ checkedAt: 1 })
+    .limit(limit)
+    .toArray()
   const reclaimed = await cloudCheckouts()
     .find(
       {
@@ -57,6 +70,26 @@ export async function advancePendingCheckouts(ports: SalePorts, now = new Date()
         reclaimedAt: { $exists: true },
         paymentReview: { $exists: false },
       },
+      { projection: { _id: 1 } },
+    )
+    .sort({ checkedAt: 1 })
+    .limit(limit)
+    .toArray()
+  const reviewNotices = await cloudCheckouts()
+    .find(
+      {
+        paymentReview: {
+          $in: ['payment_after_keep_until', 'payment_after_reclaim', 'suspended_payment_unapplied'],
+        },
+      },
+      { projection: { _id: 1 } },
+    )
+    .sort({ checkedAt: 1 })
+    .limit(limit)
+    .toArray()
+  const reclaiming = await cloudCheckouts()
+    .find(
+      { reclaiming: { $exists: true }, paymentReview: { $exists: false } },
       { projection: { _id: 1 } },
     )
     .sort({ checkedAt: 1 })
@@ -79,7 +112,13 @@ export async function advancePendingCheckouts(ports: SalePorts, now = new Date()
     checkedOrders.add(_id)
     await advanceCheckout(_id, ports, now).catch(() => failed.push(_id))
   }
-  for (const { _id } of [...retained, ...reclaimed]) {
+  for (const { _id } of [
+    ...retained,
+    ...suspended,
+    ...reclaimed,
+    ...reviewNotices,
+    ...reclaiming,
+  ]) {
     if (checkedOrders.has(_id)) continue
     checkedOrders.add(_id)
     await advanceCheckout(_id, ports, now).catch(() => failed.push(_id))
