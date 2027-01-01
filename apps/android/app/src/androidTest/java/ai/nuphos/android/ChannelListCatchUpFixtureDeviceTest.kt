@@ -40,7 +40,8 @@ import java.util.concurrent.atomic.AtomicInteger
 @RunWith(AndroidJUnit4::class)
 class ChannelListCatchUpFixtureDeviceTest {
     private val inst = InstrumentationRegistry.getInstrumentation()
-    private val token = "synthetic-list-catch-up"
+    /** One login per test: the app keeps nothing more for one that signed out. */
+    private val token = "synthetic-list-catch-up-${java.util.UUID.randomUUID()}"
     private val team = Team("aaaaaaaaaaaaaaaaaaaaaaaa", "Fixture A")
     private val other = Team("bbbbbbbbbbbbbbbbbbbbbbbb", "Fixture B")
 
@@ -103,8 +104,8 @@ class ChannelListCatchUpFixtureDeviceTest {
         })
         // No change stream, as on a backend without it.
         swap("chatClient", answers(404) { "{}" })
-        chats = LaunchChats.cache(target); chats.forget(token)
-        lists = LaunchLists.preferences(context); lists.forget(token)
+        chats = LaunchChats.cache(target)
+        lists = LaunchLists.preferences(context)
         inst.runOnMainSync {
             scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
             savedAccess = access().value
