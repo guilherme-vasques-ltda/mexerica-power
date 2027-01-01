@@ -161,7 +161,7 @@ export function WorkTreeRow({
             <ChevronRight
               className={clsx(
                 'size-3.5 transition-transform motion-reduce:transition-none',
-                expanded ? 'rotate-90' : 'rtl:rotate-180',
+                expanded && 'rotate-90',
               )}
             />
           </button>

@@ -193,13 +193,13 @@ export function TopicRail({
           <>
             <IconButton
               label={t('Previous')}
-              icon={<ChevronLeft className="rtl:rotate-180" />}
+              icon={<ChevronLeft />}
               disabled={offset <= 0}
               onClick={() => scroll(-1)}
             />
             <IconButton
               label={t('Next')}
-              icon={<ChevronRight className="rtl:rotate-180" />}
+              icon={<ChevronRight />}
               disabled={offset >= Math.round(((count - slots) * (width - 56)) / slots) - 1}
               onClick={() => scroll(1)}
             />
