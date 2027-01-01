@@ -19,6 +19,7 @@ import {
   focusReader,
   lookAtSurface,
   probeSurface,
+  quickSurface,
   readSurface,
   sharedLook,
   stepWindow,
@@ -55,7 +56,8 @@ export function desktopDriver(
   const watch = watchSurface(executable)
   const probe = probeSurface(executable)
 
-  const surface = sharedLook(executable)
+  const quick = process.platform === 'darwin' ? quickSurface(executable) : null
+  const surface = sharedLook(executable, quick?.read)
 
   const focus = focusReader(executable)
   const read: Parameters<typeof createDriverWindowObserver>[0] = async (tool, args, signal) => {
@@ -287,6 +289,7 @@ export function desktopDriver(
       host = undefined
       spareExecutor.drop()
       probe.close()
+      quick?.close()
       await Promise.allSettled([old?.close(), browser.interrupt()])
     },
   }
