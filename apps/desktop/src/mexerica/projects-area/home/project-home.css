@@ -45,13 +45,13 @@
 :root:has(.project-home) .workspace-dock-toggle {
   margin-top: 4px;
 }
-.project-home-side > .project-home-bar,
+.project-home-side .project-home-bar,
 .project-settings > .project-home-bar,
 .project-home[data-panel='false'] > .project-home-chat > .project-home-bar,
 [dir='rtl'] .project-home-chat > .project-home-bar {
   padding-right: var(--project-bar-end);
 }
-[dir='rtl'] .project-home-side > .project-home-bar {
+[dir='rtl'] .project-home-side .project-home-bar {
   padding-right: 12px;
 }
 .project-home-side h2 {
@@ -405,7 +405,7 @@
     display: none;
   }
   .project-home > .project-home-chat > .project-home-bar,
-  [dir='rtl'] .project-home-side > .project-home-bar {
+  [dir='rtl'] .project-home-side .project-home-bar {
     padding-right: var(--project-bar-end);
   }
   .project-home-side {

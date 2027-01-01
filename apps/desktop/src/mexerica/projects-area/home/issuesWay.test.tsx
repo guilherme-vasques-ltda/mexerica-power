@@ -217,11 +217,12 @@ test('from the tab to an issue and back lands where the person was, the chat unt
   assert.equal(dom.document.activeElement as unknown, row())
 })
 
-test('the tab put away takes no room from the one on screen', async () => {
+test('the tabs leave the panel its height, and the workspace button its corner', async () => {
   const style = dom.document.createElement('style')
 
   style.textContent = `${readFileSync(new URL('project-home.css', import.meta.url), 'utf8')}
-    .flex { display: flex }`
+    .flex { display: flex }
+    div.project-home { --project-bar-end: 44px }`
   dom.document.body.append(style)
   await open(P)
   const shown = () =>
@@ -230,6 +231,10 @@ test('the tab put away takes no room from the one on screen', async () => {
     )
 
   assert.deepEqual(shown(), ['flex', 'none'])
+  assert.equal(
+    dom.getComputedStyle(find('.project-home-side .project-home-bar') as never).paddingRight,
+    '44px',
+  )
   await press(button(/^Issues$/))
   assert.deepEqual(shown(), ['flex'])
 })
