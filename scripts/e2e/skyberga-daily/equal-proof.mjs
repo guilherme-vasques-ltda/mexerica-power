@@ -11,7 +11,7 @@ import { host, live, orders } from './sites.mjs'
 const ASKED = `document.querySelector('[data-bar-question]')?.textContent ?? null`
 const YES = `document.querySelector('[data-bar-yes]')?.click()`
 
-export async function equalProof({ requests, type, ledger, device, say, panel, parts = 6, times = 7, long = false }) {
+export async function equalProof({ requests, type, ledger, device, say, panel, parts = 6, times = 7, long = false, mac }) {
   for (let part = 0; part < parts; part++) {
     const changes = part % 2 === 1
     const key = `9-${long ? 'long' : 'equal'}-${String(part)}`
@@ -45,6 +45,10 @@ export async function equalProof({ requests, type, ledger, device, say, panel, p
 
       live.changed = ''
       const opened = await call([{ action: 'open_url', url: `${host('pedidos')}?muda=${order}${long ? '&longa' : ''}` }])()
+      const took = opened.steps?.[0]?.ms
+
+      if (!opened.screen || took > 6000)
+        say(JSON.stringify({ slow: took, status: opened.status, safari: mac.run(`osascript -e 'tell application "System Events" to get name of first process whose frontmost is true' -e 'tell application "Safari" to get {name, index, visible, miniaturized, URL of current tab, count of tabs} of every window' 2>&1; ps -axo lstart,comm | grep MacOS/Safari; exit 0`).trim() }))
       const lines = (opened.screen?.controls ?? '').split('\n').filter((line) => /^AXButton "Cancelar/u.test(line))
       const label = lines.map((line) => JSON.parse(/"(?:[^"\\]|\\.)*"/u.exec(line)[0])).find((name) => name.includes(`${what} `) && name.includes(day))
 

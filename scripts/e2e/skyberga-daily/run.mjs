@@ -204,13 +204,13 @@ try {
   }
   if (flags.formula) {
     reset(mac)
-    for (const person of [true, false])
+    for (const person of [false, true])
       await formulaProof({ requests, type: (text) => type(panel, text), device, say, mac, page: app.page, panel, person })
   }
   if (flags.equal) {
     reset(mac)
-    await equalProof({ requests, type: (text) => type(panel, text), ledger: site.ledger, device, say, panel })
-    await equalProof({ requests, type: (text) => type(panel, text), ledger: site.ledger, device, say, panel, parts: 1, long: true })
+    await equalProof({ requests, type: (text) => type(panel, text), ledger: site.ledger, device, say, panel, mac })
+    await equalProof({ requests, type: (text) => type(panel, text), ledger: site.ledger, device, say, panel, mac, parts: 1, long: true })
     say('equal over')
   }
   if (flags.person) {
