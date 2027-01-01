@@ -14,7 +14,7 @@ export const WATCH_PHASES = [
 
 export type WatchPhase = Exclude<(typeof WATCH_PHASES)[number], 'choose'>
 export const watchActive = (phase: WatchPhase | 'choose') =>
-  phase === 'watching' || phase === 'paused' || phase === 'unavailable'
+  phase === 'watching' || phase === 'paused' || phase === 'unavailable' || phase === 'sleep'
 export type WatchChoice = { id: number; app: string; title: string }
 export type WatchFrame = {
   phase: WatchPhase | 'choose'
@@ -28,7 +28,8 @@ export type WatchFrame = {
 }
 
 export type WatchRequest =
-  { type: 'watchStart'; id: number; minutes: 15 | 30 | 60 } | { type: 'watchStop' | 'watchAgain' }
+  | { type: 'watchStart'; id: number; minutes: 15 | 30 | 60 }
+  | { type: 'watchStop' | 'watchAgain' | 'watchResume' }
 
 const record = (v: unknown): Record<string, unknown> | null =>
   v !== null && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : null
@@ -62,7 +63,8 @@ export function isWatchRequest(v: unknown): v is WatchRequest {
   const r = record(v)
 
   if (!r) return false
-  if (r.type === 'watchStop' || r.type === 'watchAgain') return Object.keys(r).length === 1
+  if (r.type === 'watchStop' || r.type === 'watchAgain' || r.type === 'watchResume')
+    return Object.keys(r).length === 1
 
   return (
     r.type === 'watchStart' &&

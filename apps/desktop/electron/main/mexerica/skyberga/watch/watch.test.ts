@@ -18,6 +18,7 @@ const flush = () => new Promise<void>((resolve) => setImmediate(resolve))
 function setup(t: TestContext, first: WatchRead) {
   t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 0 })
   let answer = first
+  let offset = 0
   const phases: WatchPhase[] = []
   const read = t.mock.fn(async (_target: number, _signal: AbortSignal) => answer)
   const assess = t.mock.fn(async () => false)
@@ -26,6 +27,8 @@ function setup(t: TestContext, first: WatchRead) {
     match: (condition, fresh) => (fresh.includes(condition) ? 'found' : 'uncertain'),
     assess,
     changed: (state) => phases.push(state?.phase ?? 'stopped'),
+    now: () => Date.now() + offset,
+    monotonic: Date.now,
   })
   const next = async (reply: WatchRead) => {
     answer = reply
@@ -33,7 +36,16 @@ function setup(t: TestContext, first: WatchRead) {
     await flush()
   }
 
-  return { watch, phases, read, assess, next }
+  return {
+    watch,
+    phases,
+    read,
+    assess,
+    next,
+    jump: (ms: number) => {
+      offset += ms
+    },
+  }
 }
 
 test('only new evidence counts; stops reading after one alert', async (t) => {
@@ -97,15 +109,63 @@ test('pause cancels the read and the original deadline still applies', async (t)
   assert.deepEqual(phases, ['watching', 'paused', 'expired'])
 })
 
-test('sleep between starting the reading and receiving its data never alerts later', async (t) => {
+test('system sleep cancels the current read and requires an explicit restart of reading', async (t) => {
   const { watch, phases, read } = setup(t, text('pending'))
 
   watch.start(1, 'ready')
   watch.sleep()
   await flush()
-  assert.equal(watch.active(), false)
+  assert.equal(watch.active(), true)
   assert.deepEqual(phases, ['watching', 'sleep'])
   assert.equal(read.mock.calls[0]?.arguments[1]?.aborted, true)
+  watch.resume()
+  assert.deepEqual(phases, ['watching', 'sleep'])
+})
+
+test('a wall clock jump pauses before the next read and discards the old baseline', async (t) => {
+  const { watch, phases, read, assess, next, jump } = setup(t, text('pending'))
+
+  watch.start(1, 'ready')
+  await flush()
+  jump(60_000)
+  await next(text('ready'))
+  assert.deepEqual(phases, ['watching', 'sleep'])
+  assert.equal(read.mock.callCount(), 1)
+  watch.resumeAfterSleep()
+  await flush()
+  await next(text('ready'))
+  assert.deepEqual(phases, ['watching', 'sleep', 'watching'])
+  await next(text('still working'))
+  assert.equal(assess.mock.callCount(), 0)
+  await next(text('ready'))
+  assert.deepEqual(phases, ['watching', 'sleep', 'watching', 'found'])
+})
+
+test('a clock jump while a reading is pending cannot produce a stale alert', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 0 })
+  let clockOffset = 0
+  let ready: ((reply: WatchRead) => void) | undefined
+  const pending = new Promise<WatchRead>((resolve) => {
+    ready = resolve
+  })
+  let reading = 0
+  const phases: WatchPhase[] = []
+
+  const watch = createWatch({
+    read: async () => (++reading === 1 ? text('pending') : pending),
+    match: () => 'found',
+    changed: (state) => phases.push(state?.phase ?? 'stopped'),
+    now: () => Date.now() + clockOffset,
+    monotonic: Date.now,
+  })
+
+  watch.start(1, 'ready')
+  await flush()
+  t.mock.timers.tick(WATCH_INTERVAL_MS)
+  clockOffset += 60_000
+  ready?.(text('ready'))
+  await flush()
+  assert.deepEqual(phases, ['watching', 'sleep'])
 })
 
 test('a new value is not exported when a secret label was already in the window', async (t) => {

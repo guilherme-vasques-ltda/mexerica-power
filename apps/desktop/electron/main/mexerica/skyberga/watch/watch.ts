@@ -1,8 +1,10 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { WatchPhase } from '../../../../../../../packages/skyberga/src/watch.ts'
+import { watchActive } from '../../../../../../../packages/skyberga/src/watch.ts'
 
 export const WATCH_INTERVAL_MS = 5_000
 export const WATCH_HOUR_MS = 60 * 60_000
+const CLOCK_GRACE_MS = 2_500
 
 export type WatchRead =
   | {
@@ -35,13 +37,14 @@ type Options<Target> = {
     lines: readonly string[],
     place: string,
     signal: AbortSignal,
+    valid: () => boolean,
   ) => Promise<boolean>
   changed: (state: { phase: WatchPhase; until: number } | null) => void
   now?: () => number
+  monotonic?: () => number
 }
 
-const active = (phase: WatchPhase) =>
-  phase === 'watching' || phase === 'paused' || phase === 'unavailable'
+const paused = (phase: WatchPhase) => phase === 'paused' || phase === 'sleep'
 
 function count(lines: readonly string[]) {
   const result = new Map<string, number>()
@@ -71,17 +74,26 @@ export function createWatch<Target>({
   assess,
   changed,
   now = Date.now,
+  monotonic = () => performance.now(),
 }: Options<Target>) {
   let job: Job<Target> | null = null
   let tick: ReturnType<typeof setTimeout> | undefined
   let deadline: ReturnType<typeof setTimeout> | undefined
+  const stamp = () => ({ wall: now(), steady: monotonic() })
+
+  function jumped(before: ReturnType<typeof stamp>, maxDelay = Infinity) {
+    const elapsed = now() - before.wall
+    const steady = monotonic() - before.steady
+
+    return Math.abs(elapsed - steady) > CLOCK_GRACE_MS || elapsed > maxDelay
+  }
 
   function publish(current: Job<Target>) {
     changed({ phase: current.phase, until: current.until })
   }
 
   function finish(phase: WatchPhase) {
-    if (!job || !active(job.phase)) return
+    if (!job || !watchActive(job.phase)) return
     clearTimeout(tick)
     clearTimeout(deadline)
     job.request?.abort()
@@ -91,23 +103,54 @@ export function createWatch<Target>({
     publish(job)
   }
 
+  function pause(phase: 'paused' | 'sleep') {
+    if (!job || !watchActive(job.phase) || job.phase === 'sleep' || job.phase === phase) return
+    clearTimeout(tick)
+    job.request?.abort()
+    job.request = null
+    job.previous = null
+    if (phase === 'sleep') job.mayShare = false
+    job.phase = phase
+    publish(job)
+  }
+
+  function resume(phase: 'paused' | 'sleep') {
+    if (job?.phase !== phase) return
+    if (now() >= job.until) return finish('expired')
+    job.phase = 'watching'
+    publish(job)
+    void look(job)
+  }
+
   function later(current: Job<Target>) {
     clearTimeout(tick)
-    tick = setTimeout(() => void look(current), WATCH_INTERVAL_MS)
+    const scheduled = stamp()
+
+    tick = setTimeout(() => {
+      if (job !== current) return
+      if (jumped(scheduled, WATCH_INTERVAL_MS + CLOCK_GRACE_MS)) pause('sleep')
+      else void look(current)
+    }, WATCH_INTERVAL_MS)
   }
 
   async function look(current: Job<Target>) {
-    if (job !== current || !active(current.phase) || current.phase === 'paused') return
+    if (job !== current || !watchActive(current.phase) || paused(current.phase)) return
     if (now() >= current.until) return finish('expired')
     const request = new AbortController()
+    const began = stamp()
 
     current.request = request
 
-    const valid = () =>
-      job === current &&
-      current.request === request &&
-      !request.signal.aborted &&
-      now() < current.until
+    const valid = () => {
+      if (job !== current || current.request !== request || request.signal.aborted) return false
+      if (jumped(began)) {
+        pause('sleep')
+
+        return false
+      }
+
+      return now() < current.until
+    }
 
     try {
       const reply = await read(current.target, request.signal).catch((): WatchRead => ({
@@ -165,11 +208,15 @@ export function createWatch<Target>({
       )
         return
       current.checked = true
-      const found = await assess(current.condition, fresh, reply.place, request.signal).catch(
-        () => false,
-      )
+      const found = await assess(
+        current.condition,
+        fresh,
+        reply.place,
+        request.signal,
+        valid,
+      ).catch(() => false)
 
-      if (!found || !valid()) return
+      if (!valid() || !found) return
       const confirmation = await read(current.target, request.signal)
 
       if (
@@ -193,7 +240,7 @@ export function createWatch<Target>({
   }
 
   function start(target: Target, condition: string, duration = WATCH_HOUR_MS) {
-    if (job && active(job.phase)) return false
+    if (job && watchActive(job.phase)) return false
     const current: Job<Target> = {
       target,
       condition,
@@ -215,24 +262,12 @@ export function createWatch<Target>({
 
   return {
     start,
-    active: () => job !== null && active(job.phase),
+    active: () => job !== null && watchActive(job.phase),
     stop: () => finish('stopped'),
-    sleep: () => finish('sleep'),
-    pause() {
-      if (!job || !active(job.phase) || job.phase === 'paused') return
-      clearTimeout(tick)
-      job.request?.abort()
-      job.request = null
-      job.previous = null
-      job.phase = 'paused'
-      publish(job)
-    },
-    resume() {
-      if (job?.phase !== 'paused') return
-      job.phase = 'watching'
-      publish(job)
-      void look(job)
-    },
+    sleep: () => pause('sleep'),
+    pause: () => pause('paused'),
+    resume: () => resume('paused'),
+    resumeAfterSleep: () => resume('sleep'),
     clear() {
       clearTimeout(tick)
       clearTimeout(deadline)

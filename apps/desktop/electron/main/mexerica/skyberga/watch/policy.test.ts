@@ -25,3 +25,29 @@ test('only exact new status or literal text confirms a condition locally', () =>
   )
   assert.equal(localEvidence(conditionOf('「完了」ときに知らせて') ?? '', ['未完了']), 'wait')
 })
+
+test('an explicit successful export status confirms only an unnamed export', () => {
+  assert.equal(
+    localEvidence('a exportação terminar', ['Gravação final.mov foi exportada com sucesso']),
+    'found',
+  )
+  assert.equal(
+    localEvidence('the export finishes', ['New slide.pdf was exported successfully']),
+    'found',
+  )
+  for (const lines of [
+    ['Vídeo.mp4 não foi exportado com sucesso'],
+    ['Vídeo.mp4 foi exportado com sucesso parcial'],
+    ['Exemplo: Vídeo.mp4 foi exportado com sucesso'],
+    ['Não sei se Vídeo.mp4 foi exportado com sucesso'],
+    ['Vídeo.mp4 foi exportado com sucesso', 'A exportação falhou'],
+  ]) {
+    assert.notEqual(localEvidence('a exportação terminar', lines), 'found')
+  }
+  assert.notEqual(
+    localEvidence('a exportação de Gravação final.mov terminar', [
+      'Outro vídeo.mp4 foi exportado com sucesso',
+    ]),
+    'found',
+  )
+})

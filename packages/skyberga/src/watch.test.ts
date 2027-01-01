@@ -26,6 +26,8 @@ test('a password, one-time code or hidden control character is not watch evidenc
 
 test('a picker command can select only an existing slot and a preset duration', () => {
   assert.equal(isWatchRequest({ type: 'watchStart', id: 1, minutes: 60 }), true)
+  assert.equal(isWatchRequest({ type: 'watchResume' }), true)
+  assert.equal(isWatchRequest({ type: 'watchResume', windowId: 2 }), false)
   assert.equal(isWatchRequest({ type: 'watchStart', id: -1, minutes: 60 }), false)
   assert.equal(isWatchRequest({ type: 'watchStart', id: 0, minutes: 600 }), false)
   assert.equal(isWatchRequest({ type: 'watchStart', id: 0, minutes: 60, windowId: 2 }), false)

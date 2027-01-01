@@ -40,6 +40,11 @@ export function conditionOf(text: string) {
 const textKey = (value: string) =>
   value.trim().normalize('NFKC').replace(/[.!]$/u, '').toLowerCase()
 
+const FILE_EXPORTED =
+  /^[\p{L}\p{N}][\p{L}\p{N} _-]{0,79}\.[a-z0-9]{1,8} (foi exportad[oa] com sucesso|was exported successfully)$/u
+const REPORTED_STATUS =
+  /(?:^|[\s_-])(?:não|se|talvez|exemplo|erro|falha|not|if|maybe|example|error|failure)(?=[\s_.-]|$)/u
+
 export function localEvidence(condition: string, fresh: readonly string[]) {
   const literal = /^(?:(?:aparecer|it shows|you see) )?[“"‘'«„「『]([^”"“’'»」』]+)[”"“’'»」』]$/iu
     .exec(condition)?.[1]
@@ -52,9 +57,11 @@ export function localEvidence(condition: string, fresh: readonly string[]) {
     return 'wait' as const
   }
   const words = textKey(condition)
+  const exportInPortuguese = /^(?:a )?exportação terminar$/u.test(words)
+  const exportInEnglish = /^(?:the )?export finishes$/u.test(words)
 
-  if (/^(?:a )?exportação terminar$/u.test(words)) status.add('exportação concluída')
-  if (/^(?:the )?export finishes$/u.test(words)) status.add('export complete')
+  if (exportInPortuguese) status.add('exportação concluída')
+  if (exportInEnglish) status.add('export complete')
   const batch = /^(?:o )?lote (\d{1,8}) terminar$/u.exec(words)?.[1]
 
   if (batch) {
@@ -62,6 +69,14 @@ export function localEvidence(condition: string, fresh: readonly string[]) {
     status.add(`lote ${batch} pronto`)
   }
   if (fresh.some((line) => status.has(textKey(line)))) return 'found' as const
+  const only = fresh.length === 1 && fresh[0] ? textKey(fresh[0]) : ''
+
+  if (
+    (exportInPortuguese || exportInEnglish) &&
+    FILE_EXPORTED.test(only) &&
+    !REPORTED_STATUS.test(only)
+  )
+    return 'found' as const
   if (fresh.every((line) => !/\p{L}{3}/u.test(line) || /^(?:\d+%|tempo:|time:)/iu.test(line)))
     return 'wait' as const
 

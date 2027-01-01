@@ -35,7 +35,9 @@ export function confirmsWatchLines(
   )
 }
 
-export const sameWatchWindow = (a: Sample, b: Sample) =>
+type WatchAddress = Pick<Sample, 'windowId' | 'appPid' | 'startTime' | 'bundleId'>
+
+export const sameWatchWindow = (a: WatchAddress, b: WatchAddress) =>
   a.windowId === b.windowId &&
   a.appPid === b.appPid &&
   a.startTime === b.startTime &&

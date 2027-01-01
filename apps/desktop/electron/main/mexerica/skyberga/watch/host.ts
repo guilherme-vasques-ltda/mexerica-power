@@ -9,7 +9,9 @@ import { redactAxLabel } from '../decision-redaction.ts'
 import { workInCourse } from '../../../../../../../packages/skyberga/src/bar.ts'
 import { matchesProtectedApp, systemApps, isShellSurface } from '../surface-policy.ts'
 import { matches } from '../session-link.ts'
-import { confirmsWatchLines, watchReader } from './read.ts'
+import { usableChoice } from './choices.ts'
+import type { Choice } from './choices.ts'
+import { confirmsWatchLines, sameWatchWindow, watchReader } from './read.ts'
 import { conditionOf, localEvidence, stopWords } from './policy.ts'
 import { createWatch } from './watch.ts'
 import type { WatchFrame, WatchRequest } from '../../../../../../../packages/skyberga/src/watch.ts'
@@ -18,10 +20,6 @@ import type { Sample } from '../surface-look.ts'
 
 type Core = NonNullable<ReturnType<typeof createDesktopSession>>
 type Scope = NonNullable<ReturnType<Core['active']>>
-type Choice = Pick<
-  Sample,
-  'appPid' | 'windowId' | 'appName' | 'windowTitle' | 'startTime' | 'bundleId' | 'focused'
->
 const run = promisify(execFile)
 const clean = (value: string) => redactAxLabel(value).slice(0, 160)
 const route = (teamId: string) => `/teams/${encodeURIComponent(teamId)}/skyberga/watch`
@@ -34,26 +32,6 @@ async function offer(owner: Scope, signal: AbortSignal) {
   const callJson = await api()
 
   return callJson<{ available?: unknown }>('GET', query(owner), undefined, 5_000, undefined, signal)
-}
-
-function usableChoice(value: unknown): value is Choice {
-  if (typeof value !== 'object' || value === null) return false
-  const item = value as Partial<Choice>
-
-  return (
-    typeof item.appPid === 'number' &&
-    Number.isSafeInteger(item.appPid) &&
-    item.appPid > 0 &&
-    typeof item.windowId === 'number' &&
-    Number.isSafeInteger(item.windowId) &&
-    item.windowId > 0 &&
-    typeof item.focused === 'boolean' &&
-    typeof item.startTime === 'string' &&
-    /^\d+:\d+$/u.test(item.startTime) &&
-    [item.appName, item.windowTitle, item.bundleId].every(
-      (x) => typeof x === 'string' && x.length > 0,
-    )
-  )
 }
 
 export function createWatchHost(
@@ -99,7 +77,7 @@ export function createWatchHost(
   const watch = createWatch({
     read,
     match: localEvidence,
-    async assess(condition, lines, place, signal) {
+    async assess(condition, lines, place, signal, valid) {
       if (!scope || !target || !frame?.ai || !owns(scope) || !ready()) return false
       const { conversationId, deviceId, teamId } = scope
 
@@ -117,7 +95,7 @@ export function createWatchHost(
       const confirmation = await read(target, signal)
 
       if (
-        signal.aborted ||
+        !valid() ||
         !scope ||
         !owns(scope) ||
         !ready() ||
@@ -141,7 +119,8 @@ export function createWatchHost(
     changed(update) {
       if (frame && update) {
         frame = { ...frame, ...update }
-        if (!watch.active() && update.phase !== 'stopped') notice(frame)
+        if (update.phase === 'sleep' || (!watch.active() && update.phase !== 'stopped'))
+          notice(frame)
       } else frame = null
       if (!watch.active()) core.driver.holdProbe(false, 'watch')
       changed()
@@ -209,8 +188,17 @@ export function createWatchHost(
 
       return
     }
-    if (intent.type === 'watchAgain') {
-      if (frame && !watch.active()) await pick(frame.condition)
+    if (intent.type === 'watchAgain' || intent.type === 'watchResume') {
+      if (intent.type === 'watchAgain') {
+        if (frame && !watch.active()) await pick(frame.condition)
+      } else if (
+        scope &&
+        owns(scope) &&
+        ready() &&
+        core.controller.grant()?.mode === 'background'
+      ) {
+        watch.resumeAfterSleep()
+      }
 
       return
     }
@@ -244,10 +232,7 @@ export function createWatchHost(
         !scope ||
         !owns(scope) ||
         frame !== confirmed ||
-        chosen.appPid !== entry.appPid ||
-        chosen.windowId !== entry.windowId ||
-        chosen.startTime !== entry.startTime ||
-        chosen.bundleId !== entry.bundleId ||
+        !sameWatchWindow(chosen, entry) ||
         chosen.windowTitle.slice(0, 160) !== entry.windowTitle
       )
         return
