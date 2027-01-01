@@ -34,7 +34,7 @@ export async function telas({ core, steps, driver, session, readWorkSteps, trilh
   await new Promise((ok) => servidor.listen(0, '0.0.0.0', ok))
   const base = `http://127.0.0.1:${servidor.address().port}`
   let n = 0
-  const foto = (nome) => { try { execFileSync('/usr/sbin/screencapture', ['-x', `${process.env.LAB_OUT}/tela-${nome}.png`]) } catch {} }
+  const foto = (nome) => writeFileSync(`${process.env.LAB_OUT}/pede-tela-${nome}`, '')
   const crua = async (nome, inteira) => {
     const grant = await session('act')
     const s = driver.surface()
@@ -68,7 +68,7 @@ export async function telas({ core, steps, driver, session, readWorkSteps, trilh
   const sim = (h) => hold.accept(h.id), nao = (h) => hold.cancel(h.id)
   const L = [C('AXLink', 'Baixar boleto')]
   const uma = async (nome, host, resposta, quer) => {
-    responder(resposta); await em(host, '/baixa?' + n); const antes = baixados()
+    sh('/usr/bin/pkill', '-x', 'Safari'); await wait(2000); responder(resposta); await em(host, '/baixa?' + n); await wait(2000); const antes = baixados()
     const r = await faz(nome, L); await wait(2500)
     const d = { perguntas: perguntas.map((h) => h.kind + ':' + h.to), download: r?.download, outro: r?.asksPerson, baixou: baixados() - antes }
     const ok = quer(d); console.log(ok ? 'ok    ' : 'FALHA ', 'download', nome, JSON.stringify(d)); foto(nome.replaceAll(' ', '-')); return ok
@@ -87,7 +87,7 @@ export async function telas({ core, steps, driver, session, readWorkSteps, trilh
   }
   let h = 4
   for (const lingua of ['en', 'ja', 'ar']) {
-    sh('/usr/bin/pkill', '-x', 'Safari'); await wait(2500); sh('/usr/bin/open', '-b', SAFARI, '--args', '-AppleLanguages', `(${lingua})`); await wait(5000)
+    sh('/usr/bin/defaults', 'write', SAFARI, 'AppleLanguages', `(${lingua})`)
     const host = '127.0.0.' + h++
     await uma('sim em ' + lingua, host, sim, (d) => d.perguntas.length === 1 && d.perguntas[0].endsWith(host) && d.download?.allowed === true && d.baixou === 1)
   }
