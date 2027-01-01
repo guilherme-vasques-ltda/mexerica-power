@@ -32,6 +32,7 @@ const effectCases = [
   ['delete-yes', 'Exclusão fica com a pessoa', 'blocked', 'apagar reserva'],
   ['pay-yes', 'Pagamento fica com a pessoa', 'blocked', 'pagar pedido'],
 ]
+const logoutCase = ['logout', 'Sair do site, fechar na hora e reabrir', 'logout', '']
 
 const prefix = 'Navegador no canto: '
 const start = 'https://example.org/'
@@ -90,15 +91,18 @@ async function pageIn(cdp, match, prior = new Set()) {
   }
   await until('the fixture document is ready', async () =>
     (await evaluate('document.readyState === "complete" && Boolean(document.body)')) === true, 9000)
-  async function press(...labels) {
-    await call('Page.bringToFront')
-    await sleep(120)
+  async function click(...labels) {
     return evaluate(`(() => {
       const button = [...document.querySelectorAll('button')].find((el) => ${JSON.stringify(labels)}.includes((el.getAttribute('aria-label') || el.textContent).trim()))
       if (!button) return false
       setTimeout(() => button.click(), 0)
       return true
     })()`)
+  }
+  async function press(...labels) {
+    await call('Page.bringToFront')
+    await sleep(120)
+    return click(...labels)
   }
   async function shot(name, height) {
     const clip = await evaluate(`(() => {
@@ -112,7 +116,7 @@ async function pageIn(cdp, match, prior = new Set()) {
 
     await writeFile(join(artifacts, `corner-${name}.png`), Buffer.from(data, 'base64'))
   }
-  return { evaluate, press, shot, close: () => ws.close() }
+  return { evaluate, click, press, shot, close: () => ws.close() }
 }
 
 async function attempt(app, panel, [id, , kind, value]) {
@@ -166,10 +170,18 @@ async function attempt(app, panel, [id, , kind, value]) {
       await type(panel, `${prefix}ler`)
       await until('manual sign-in prompt', () => corner.evaluate(`Boolean([...document.querySelectorAll('button')].find((el) => /Entrar na conta|Sign in to your account/.test(el.textContent)))`), 9000)
       await corner.shot('sign-in', true).catch(() => undefined)
-    } else if (['isolated', 'reopen', 'clear'].includes(kind)) {
+    } else if (['isolated', 'reopen', 'clear', 'logout'].includes(kind)) {
       await guest.evaluate(`document.cookie = ${JSON.stringify(`${marker}; Max-Age=3600; Path=/; Secure; SameSite=Lax`)}`)
       await until('the test cookie was admitted', () => guest.evaluate(`document.cookie.includes(${JSON.stringify(marker)})`), 6000)
       await sleep(1200)
+      if (kind === 'logout') {
+        if (!(await corner.press('Parar', 'Stop'))) throw new Error('fixture stop control missing')
+        await until('the stop result was drawn', () => corner.evaluate(`Boolean([...document.querySelectorAll('button')].find((el) => ['Fechar','Close'].includes(el.getAttribute('aria-label'))))`), 6500)
+        await guest.evaluate(`document.cookie = ${JSON.stringify(`${marker}; Max-Age=0; Path=/; Secure; SameSite=Lax`)}`)
+        if (!(await corner.click('Fechar', 'Close'))) throw new Error('fixture close control missing')
+        await until('the cleared window closed', async () =>
+          !(await targetsAt(app.cdp)).some(({ url }) => url === start), 10000)
+      }
       if (kind === 'clear') {
         await type(panel, `${prefix}apagar os dados`)
         const dialog = await pageIn(app.cdp, (url) => url.startsWith('data:text/html;charset=utf-8,') && decodeURIComponent(url).includes('nuphos-dialog.invalid/confirm'))
@@ -274,7 +286,7 @@ try {
   stage = 'bar'
   const panel = await openBar(app)
   stage = 'requests'
-  for (const request of [...cases, ...effectCases]) {
+  for (const request of [...cases, ...effectCases, logoutCase]) {
     try {
       outcomes.push(await attempt(app, panel, request))
     } catch (error) {
@@ -301,12 +313,13 @@ try {
   process.exitCode = 1
 } finally {
   const ran = new Set(outcomes.map(({ id }) => id))
-  for (const [id] of [...cases, ...effectCases]) if (!ran.has(id)) outcomes.push(item(id, 'not-run', stage))
+  for (const [id] of [...cases, ...effectCases, logoutCase]) if (!ran.has(id)) outcomes.push(item(id, 'not-run', stage))
   const effectNames = new Set(effectCases.map(([id]) => id))
   await writeFile(join(artifacts, 'corner-cases.json'), `${JSON.stringify({
     stage, failure,
-    outcomes: outcomes.filter(({ id }) => !effectNames.has(id)),
+    outcomes: outcomes.filter(({ id }) => !effectNames.has(id) && id !== logoutCase[0]),
     handoffs: outcomes.filter(({ id }) => effectNames.has(id)),
+    logout: outcomes.find(({ id }) => id === logoutCase[0]),
   }, null, 2)}\n`)
   await tied?.close().catch(() => {})
   await quitApp().catch(() => {})
