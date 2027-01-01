@@ -91,7 +91,12 @@ export async function startMoveAi(models: string[]) {
         tools?: { function: { name: string } }[]
       }
 
-      const got = { key: String(request.headers.authorization).slice(-4), model, messages }
+      const got = {
+        key: String(request.headers.authorization).slice(-4),
+        model,
+        messages,
+        offered: tools?.map((t) => t.function.name),
+      }
 
       appendFileSync(join(artifacts, 'own-key-ai.jsonl'), `${JSON.stringify(got)}\n`)
       // The app also asks without tools, to suggest what the person types next: not a turn.
