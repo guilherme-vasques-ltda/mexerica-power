@@ -154,7 +154,9 @@ describe.skipIf(!enabled)('retained payment recovery', () => {
     ids.push(sale._id)
     await cloudCheckouts().insertOne(sale)
     await watchRetainedPayment(sale, ports, afterKeep, 'payment_after_keep_until')
-    expect((await cloudCheckouts().findOne({ _id: sale._id }))?.paymentUnappliedAt).toEqual(afterKeep)
+    expect((await cloudCheckouts().findOne({ _id: sale._id }))?.paymentUnappliedAt).toEqual(
+      afterKeep,
+    )
     expect((await cloudCheckouts().findOne({ _id: sale._id }))?.paymentReview).toBeUndefined()
 
     await watchRetainedPayment(
@@ -182,8 +184,9 @@ describe.skipIf(!enabled)('retained payment recovery', () => {
     expect((await cloudCheckouts().findOne({ _id: sale._id }))?.paymentReview).toBe(
       'payment_after_keep_until',
     )
-    expect(notices.filter((notice) => notice.kind === 'needs_person' && notice.orderId === sale._id))
-      .toHaveLength(1)
+    expect(
+      notices.filter((notice) => notice.kind === 'needs_person' && notice.orderId === sale._id),
+    ).toHaveLength(1)
   })
 
   test('a reclaim marks an unapplied payment immediately', async () => {
@@ -196,8 +199,9 @@ describe.skipIf(!enabled)('retained payment recovery', () => {
     expect((await cloudCheckouts().findOne({ _id: sale._id }))?.paymentReview).toBe(
       'payment_after_reclaim',
     )
-    expect(notices.filter((notice) => notice.kind === 'needs_person' && notice.orderId === sale._id))
-      .toHaveLength(1)
+    expect(
+      notices.filter((notice) => notice.kind === 'needs_person' && notice.orderId === sale._id),
+    ).toHaveLength(1)
   })
 
   test('the Mongo pass resumes a reclaim interrupted after reclaiming was saved', async () => {
@@ -211,8 +215,9 @@ describe.skipIf(!enabled)('retained payment recovery', () => {
     expect((await cloudCheckouts().findOne({ _id: sale._id }))?.paymentReview).toBe(
       'payment_after_reclaim',
     )
-    expect(notices.filter((notice) => notice.kind === 'needs_person' && notice.orderId === sale._id))
-      .toHaveLength(1)
+    expect(
+      notices.filter((notice) => notice.kind === 'needs_person' && notice.orderId === sale._id),
+    ).toHaveLength(1)
   })
 
   test('the Mongo pass retries the notice if the process stopped after saving review', async () => {
@@ -222,10 +227,12 @@ describe.skipIf(!enabled)('retained payment recovery', () => {
     await cloudCheckouts().insertOne(sale)
     await advancePendingCheckouts(ports, afterKeep)
 
-    expect(notices.filter((notice) => notice.kind === 'needs_person' && notice.orderId === sale._id))
-      .toHaveLength(1)
+    expect(
+      notices.filter((notice) => notice.kind === 'needs_person' && notice.orderId === sale._id),
+    ).toHaveLength(1)
     await advancePendingCheckouts(ports, new Date(afterKeep.getTime() + 1))
-    expect(notices.filter((notice) => notice.kind === 'needs_person' && notice.orderId === sale._id))
-      .toHaveLength(1)
+    expect(
+      notices.filter((notice) => notice.kind === 'needs_person' && notice.orderId === sale._id),
+    ).toHaveLength(1)
   })
 })

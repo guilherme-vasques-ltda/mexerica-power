@@ -1,7 +1,4 @@
-import {
-  CLOUD_SALE_SIMULATOR_MARKETS,
-  simulatorMarkets,
-} from '../cloud-sale-simulator/market'
+import { CLOUD_SALE_SIMULATOR_MARKETS, simulatorMarkets } from '../cloud-sale-simulator/market'
 
 import { sameTeam } from './sign-in-erasure'
 

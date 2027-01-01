@@ -19,7 +19,11 @@ describe('cloud sale worker', () => {
   test('a shared claim lets only one replica run its Mongo passes', async () => {
     let claimed = false
     let passes = 0
-    const tasks = [async () => void (passes += 1)]
+    const tasks = [
+      async () => {
+        passes += 1
+      },
+    ]
     const claim = async () => {
       if (claimed) return false
       claimed = true
@@ -43,9 +47,13 @@ describe('cloud sale worker', () => {
           async () => {
             throw new Error('checkout pass failed')
           },
-          async () => void completed.push('renewal'),
+          async () => {
+            completed.push('renewal')
+          },
         ],
-        report: (error) => errors.push(error),
+        report: (error) => {
+          errors.push(error)
+        },
       }),
     )
 
@@ -56,22 +64,30 @@ describe('cloud sale worker', () => {
   test('shutdown waits for the current pass and prevents another one', async () => {
     let release!: () => void
     let started!: () => void
-    const began = new Promise<void>((resolve) => (started = resolve))
-    const waiting = new Promise<void>((resolve) => (release = resolve))
+    const began = new Promise<void>((resolve) => {
+      started = resolve
+    })
+    const waiting = new Promise<void>((resolve) => {
+      release = resolve
+    })
     const ports = {} as SalePorts
     const simulator = {} as CloudSaleSimulator
     const stop = startCloudSaleWorker(ports, simulator, {
       claim: async () => true,
-      tasks: [async () => {
-        started()
-        await waiting
-      }],
+      tasks: [
+        async () => {
+          started()
+          await waiting
+        },
+      ],
       isShuttingDown: () => false,
     })
 
     await began
     let stopped = false
-    const finishing = stop().then(() => (stopped = true))
+    const finishing = stop().then(() => {
+      stopped = true
+    })
 
     await Promise.resolve()
     expect(stopped).toBe(false)

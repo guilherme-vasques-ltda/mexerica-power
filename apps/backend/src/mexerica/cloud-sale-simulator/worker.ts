@@ -49,7 +49,8 @@ export function startCloudSaleWorker(
     now,
     isShuttingDown: overrides.isShuttingDown ?? isShuttingDown,
     tasks,
-    report: overrides.report ?? ((error) => logError('mexerica.cloud_sale.worker_pass_failed', error)),
+    report:
+      overrides.report ?? ((error) => logError('mexerica.cloud_sale.worker_pass_failed', error)),
   }
   let stopped = false
   let running = false

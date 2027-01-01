@@ -18,11 +18,7 @@ export function createSimulatorActions(
     return cloudCheckouts().findOne({ 'simulated.session.checkoutId': token })
   }
 
-  async function act(
-    token: string,
-    action: SimulatedAction,
-    delivery: SimulatorDelivery = 'once',
-  ) {
+  async function act(token: string, action: SimulatedAction, delivery: SimulatorDelivery = 'once') {
     const record = await checkoutByToken(token)
     const simulation = record?.simulated
     const previous = simulation?.invoices.at(-1)
@@ -57,6 +53,7 @@ export function createSimulatorActions(
       simulation.invoices.push(invoice)
       simulation.state = 'open'
       const openedAt = now()
+
       simulation.session = {
         ...simulation.session,
         openedAt,

@@ -22,6 +22,8 @@ const record = (): CheckoutRecord => {
     generation: 1,
     quote: {} as CheckoutRecord['quote'],
     phase: 'open',
+    checkedAt: new Date(0),
+    createdAt: new Date(0),
     simulated: {
       session: {
         checkoutId: 'checkout',
@@ -40,7 +42,7 @@ const record = (): CheckoutRecord => {
 
 describe('simulator signed event delivery', () => {
   test('verifies events delivered twice with the same signature and id', async () => {
-    const received: Array<{ id: string; invoiceId: string }> = []
+    const received: { id: string; invoiceId: string }[] = []
     const deliver = createSimulatorEventDelivery(
       {} as SalePorts,
       () => new Date(0),

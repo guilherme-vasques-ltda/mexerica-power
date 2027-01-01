@@ -19,11 +19,7 @@ function date(value: unknown): Date | undefined | null {
 }
 
 const text = (value: unknown) =>
-  value === undefined
-    ? undefined
-    : typeof value === 'string' && value.length <= 80
-      ? value
-      : null
+  value === undefined ? undefined : typeof value === 'string' && value.length <= 80 ? value : null
 
 export function auditReadOperation(audit: typeof readGestaoAudit = readGestaoAudit): Operation {
   return {

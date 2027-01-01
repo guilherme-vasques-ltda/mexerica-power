@@ -78,9 +78,14 @@ function invoice(invoiceId: string, paidAt: Date, payment: ProviderCheckout['pay
 
 describe('retained payment provider contract', () => {
   test('a missing payment on an already confirmed purchase is unknown, not clear', () => {
-    expect(retainedPaymentResult(sale, invoice('invoice-original', openedAt, 'none'), keepUntil, openedAt)).toBe(
-      'unknown',
-    )
+    expect(
+      retainedPaymentResult(
+        sale,
+        invoice('invoice-original', openedAt, 'none'),
+        keepUntil,
+        openedAt,
+      ),
+    ).toBe('unknown')
   })
 
   test('a paid newest renewal invoice is unapplied when it is not the applied invoice', () => {

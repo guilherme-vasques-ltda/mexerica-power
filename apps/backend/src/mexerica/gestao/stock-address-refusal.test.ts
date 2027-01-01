@@ -7,7 +7,9 @@ const machineId = '11111111-2222-4333-8444-555555555555'
 test('a refused stock address request records its machine target', async () => {
   const userId = 'u-viewer'
   const { app, entries } = setup({
-    sessions: { [OWNER_TOKEN]: { id: 'session', userId, passkeyAt: new Date('2099-03-20T12:00:00Z') } },
+    sessions: {
+      [OWNER_TOKEN]: { id: 'session', userId, passkeyAt: new Date('2099-03-20T12:00:00Z') },
+    },
     grants: { [userId]: { id: 'viewer', userId, role: 'viewer' } },
   })
   const response = await app.request(

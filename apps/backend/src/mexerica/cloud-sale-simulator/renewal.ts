@@ -8,7 +8,10 @@ import type { RenewalCommand } from '../cloud-commerce/renewal-delivery'
 import type { SalePorts } from '../cloud-checkout/ports'
 import type { SimulatorSettings } from './types'
 
-export function createSimulatorRenewal(ports: SalePorts, settings: SimulatorSettings): RenewalPorts {
+export function createSimulatorRenewal(
+  ports: SalePorts,
+  settings: SimulatorSettings,
+): RenewalPorts {
   return {
     graceMs: settings.graceMs,
     keepMs: settings.keepMs,
@@ -55,7 +58,8 @@ export function createSimulatorRenewalPasses(
       .toArray()
     const failed: string[] = []
 
-    for (const { _id } of due) await advanceCloudRenewal(_id, renewal, at).catch(() => failed.push(_id))
+    for (const { _id } of due)
+      await advanceCloudRenewal(_id, renewal, at).catch(() => failed.push(_id))
 
     return { checked: due.length, failed }
   }

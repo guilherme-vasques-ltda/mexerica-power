@@ -32,7 +32,9 @@ describe.skipIf(!enabled)('machine audit filter', () => {
   })
 
   test('returns only records for the requested machine', async () => {
-    const page = await readGestaoAudit({ filter: { operatorId: `operator-${tag}`, machineId: first } })
+    const page = await readGestaoAudit({
+      filter: { operatorId: `operator-${tag}`, machineId: first },
+    })
 
     expect(page.entries).toHaveLength(1)
     expect(page.entries[0]).toMatchObject({

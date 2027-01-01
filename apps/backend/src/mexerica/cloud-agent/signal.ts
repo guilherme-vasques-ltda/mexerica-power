@@ -139,7 +139,8 @@ export async function acceptSignal(
     hashes.length && observedAddress
       ? createHash('sha256').update(observedAddress).digest('hex')
       : undefined
-  const found = hashes.length && legacyHash ? await egressProblem(machine, hashes, legacyHash) : undefined
+  const found =
+    hashes.length && legacyHash ? await egressProblem(machine, hashes, legacyHash) : undefined
   const quarantine = machine.quarantine ?? found
   const encryptedAddress = observedAddress ? sealAddress(observedAddress) : undefined
   const fresh = await agentMachines().updateOne(

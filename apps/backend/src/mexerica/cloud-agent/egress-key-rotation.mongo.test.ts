@@ -56,6 +56,7 @@ describe.skipIf(!enabled)('cloud-agent egress hash rotation', () => {
       new Date('2099-03-20T12:00:00Z'),
     )
     const keys = generateKeyPairSync('ed25519')
+
     publicKey = keys.publicKey.export({ format: 'jwk' }).x!
     privateKey = keys.privateKey
 
@@ -67,11 +68,7 @@ describe.skipIf(!enabled)('cloud-agent egress hash rotation', () => {
     const now = new Date('2099-03-20T12:00:00Z')
 
     expect(
-      await acceptSignal(
-        signed(publicKey, privateKey, now.getTime()),
-        '203.0.113.27',
-        now,
-      ),
+      await acceptSignal(signed(publicKey, privateKey, now.getTime()), '203.0.113.27', now),
     ).toEqual({ healthy: true, problems: [] })
   })
 

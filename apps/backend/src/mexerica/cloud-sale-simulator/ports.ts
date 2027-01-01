@@ -40,12 +40,7 @@ export function createCloudSaleSimulator(settings: SimulatorSettings): CloudSale
 
       if (!context || !context.enabledRegion || !context.compatibleAI)
         throw new Error('No simulated offer is available for this team')
-      const result = resolveCloudOffer(
-        context.offer,
-        context.market,
-        true,
-        order.quote.interval,
-      )
+      const result = resolveCloudOffer(context.offer, context.market, true, order.quote.interval)
 
       if (!('quote' in result)) throw new Error('The simulated offer is unavailable')
 
@@ -69,14 +64,18 @@ export function createCloudSaleSimulator(settings: SimulatorSettings): CloudSale
       const session = {
         checkoutId,
         url: `${publicBackendUrl}/cloud-sale-simulator/checkout/${checkoutId}`,
-        stripeCustomerId: record.simulated?.session.stripeCustomerId ?? `sim-customer-${record.teamId}`,
+        stripeCustomerId:
+          record.simulated?.session.stripeCustomerId ?? `sim-customer-${record.teamId}`,
         openedAt: at,
         expiresAt: new Date(at.getTime() + settings.sessionTtlMs),
       }
       const simulated = {
         session,
         state: 'open' as const,
-        invoices: [...(record.simulated?.invoices ?? []), nextInvoice(record, record.simulated, at)],
+        invoices: [
+          ...(record.simulated?.invoices ?? []),
+          nextInvoice(record, record.simulated, at),
+        ],
         attachKeys: [...(record.simulated?.attachKeys ?? []), intent.idempotencyKey],
         refundKeys: record.simulated?.refundKeys ?? [],
       }
@@ -157,7 +156,12 @@ export function createCloudSaleSimulator(settings: SimulatorSettings): CloudSale
   const deliverRenewal = (command: Parameters<typeof deliverSimulatorRenewal>[0]) =>
     deliverSimulatorRenewal(command, now)
   const passes = createSimulatorRenewalPasses(renewal, deliverRenewal, now)
-  const actions = createSimulatorActions(ports, createSimulatorEventDelivery(ports, now), now, settings)
+  const actions = createSimulatorActions(
+    ports,
+    createSimulatorEventDelivery(ports, now),
+    now,
+    settings,
+  )
 
   return {
     ports,

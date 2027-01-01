@@ -5,15 +5,7 @@ import type { SalePorts } from '../cloud-checkout/ports'
 import type { CheckoutRecord } from '../cloud-checkout/store'
 
 export type SimulatedAction =
-  | 'approve'
-  | 'refuse'
-  | 'expire'
-  | 'refund'
-  | 'renew'
-  | 'cancel'
-  | 'late'
-  | 'pause'
-  | 'incomplete'
+  'approve' | 'refuse' | 'expire' | 'refund' | 'renew' | 'cancel' | 'late' | 'pause' | 'incomplete'
 
 export type SimulatorDelivery = 'once' | 'twice' | 'out_of_order'
 

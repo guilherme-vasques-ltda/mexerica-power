@@ -184,7 +184,10 @@ export function createGestaoApp(deps: Deps) {
     if (!operation) return c.json({ error: { code: 'not_found' } }, 404)
     const requestedTarget =
       operation.action === 'stock.address.read' ? operation.target?.(parsed) : undefined
-    const base = { action: operation.action, ...(requestedTarget ? { target: requestedTarget } : {}) }
+    const base = {
+      action: operation.action,
+      ...(requestedTarget ? { target: requestedTarget } : {}),
+    }
     // The page refreshing by itself is not the operator at work: it must not hold off the idle end.
     const auto = operation.limit === 'browse' && parsed.auto === true && parsed.cursor === undefined
     const decision = await authorize(channel.session, at, {

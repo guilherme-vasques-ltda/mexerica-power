@@ -62,9 +62,7 @@ import { githubAccountRulesRoutes } from '@/mexerica/github-account-rules/routes
 import { createSharedTaskRoutes } from '@/mexerica/shared-tasks/routes'
 import { createUsageSpikeRoutes } from '@/mexerica/usage-spike/routes'
 import { createCloudCustomerRoutes } from '@/mexerica/cloud-customer/routes'
-import {
-  createCloudSaleSimulatorTeamRoutes,
-} from '@/mexerica/cloud-sale-simulator/routes'
+import { createCloudSaleSimulatorTeamRoutes } from '@/mexerica/cloud-sale-simulator/routes'
 import { cloudSaleWiring } from '@/mexerica/cloud-sale-simulator/wiring'
 import { registerSkybergaRoutes } from '@/mexerica/skyberga/wiring'
 import { requireAuth, requireTeamMember, requireTeamRole } from '@/middleware/auth'

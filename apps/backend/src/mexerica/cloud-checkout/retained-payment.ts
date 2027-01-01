@@ -8,7 +8,10 @@ import type { CheckoutRecord } from './store'
 export type RetainedPaymentResult = 'clear' | 'unapplied' | 'late' | 'unknown'
 
 export function retainedPaymentResult(
-  sale: Pick<CheckoutRecord, '_id' | 'session' | 'quote' | 'renewal' | 'confirmedAt' | 'paymentConfirmedAt'>,
+  sale: Pick<
+    CheckoutRecord,
+    '_id' | 'session' | 'quote' | 'renewal' | 'confirmedAt' | 'paymentConfirmedAt'
+  >,
   found: ProviderCheckout | 'absent',
   keepUntil: Date,
   now: Date,
@@ -88,14 +91,12 @@ export async function watchRetainedPayment(
 ) {
   if (!sale.renewal?.keepUntil) return
   if (sale.paymentReview) {
-    if (sale.paymentReview === 'payment_after_keep_until' || sale.paymentReview === 'payment_after_reclaim')
-      await notifyOnce(
-        sale._id,
-        'needs_person',
-        ports,
-        `needs_person:${sale.paymentReview}`,
-        now,
-      )
+    if (
+      sale.paymentReview === 'payment_after_keep_until' ||
+      sale.paymentReview === 'payment_after_reclaim'
+    )
+      await notifyOnce(sale._id, 'needs_person', ports, `needs_person:${sale.paymentReview}`, now)
+
     return
   }
   const found = await ports.find(sale._id)
@@ -104,6 +105,7 @@ export async function watchRetainedPayment(
 
   if (result === 'late') {
     await markRetainedPaymentReview(sale, reason, ports, now)
+
     return
   }
   if (result !== 'unapplied') {
@@ -112,6 +114,7 @@ export async function watchRetainedPayment(
         { _id: sale._id, paymentUnappliedAt: sale.paymentUnappliedAt },
         { $unset: { paymentUnappliedAt: '' } },
       )
+
     return
   }
 
@@ -123,14 +126,16 @@ export async function watchRetainedPayment(
   const startedAt =
     sale.paymentUnappliedAt ??
     saved?.paymentUnappliedAt ??
-    (await cloudCheckouts().findOne(
-      { _id: sale._id },
-      { projection: { paymentUnappliedAt: 1 } },
-    ))?.paymentUnappliedAt ??
+    (await cloudCheckouts().findOne({ _id: sale._id }, { projection: { paymentUnappliedAt: 1 } }))
+      ?.paymentUnappliedAt ??
     now
   const waitMs = ports.unappliedReviewWaitMs ?? 60 * 60_000
 
-  if (sale.reclaiming || reason === 'payment_after_reclaim' || now.getTime() - startedAt.getTime() >= waitMs)
+  if (
+    sale.reclaiming ||
+    reason === 'payment_after_reclaim' ||
+    now.getTime() - startedAt.getTime() >= waitMs
+  )
     await markRetainedPaymentReview(
       sale,
       sale.reclaiming ? 'payment_after_reclaim' : reason,

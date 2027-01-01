@@ -24,7 +24,11 @@ const actions: SimulatedAction[] = [
 ]
 const deliveries: SimulatorDelivery[] = ['once', 'twice', 'out_of_order']
 const escape = (value: string) =>
-  value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
+  value
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
 
 function page(token: string, state: string, payment: string) {
   const path = `/cloud-sale-simulator/checkout/${encodeURIComponent(token)}`
@@ -50,13 +54,7 @@ export function createCloudSaleSimulatorRoutes(simulator: CloudSaleSimulator) {
     if (!record?.simulated || !latest) throw new AppError(404, 'not_found', 'Not found')
     c.header('Cache-Control', 'private, no-store')
 
-    return c.html(
-      page(
-        c.req.param('token'),
-        record.simulated.state,
-        latest.payment,
-      ),
-    )
+    return c.html(page(c.req.param('token'), record.simulated.state, latest.payment))
   })
 
   app.post('/checkout/:token/action', async (c) => {
@@ -92,16 +90,16 @@ function offerPage(teamId: string, billingCountry: string) {
     <button type="submit">Save test market</button></form></main></body></html>`
 }
 
-export function createCloudSaleSimulatorTeamRoutes(
-  adminGate: MiddlewareHandler<TeamEnv>,
-) {
+export function createCloudSaleSimulatorTeamRoutes(adminGate: MiddlewareHandler<TeamEnv>) {
   const app = new Hono<TeamEnv>()
 
   app.get('/', adminGate, async (c) => {
     const teamId = c.get('team')?.id
 
-    if (!teamId) throw new AppError(404, 'not_found', 'Not found')
+    if (!teamId || !c.get('sessionId') || c.get('agentRun') || c.get('cliToken'))
+      throw new AppError(404, 'not_found', 'Not found')
     const saved = await readSimulatorMarket(teamId)
+
     c.header('Cache-Control', 'private, no-store')
 
     return c.html(offerPage(teamId, saved?.billingCountry ?? ''))
@@ -109,10 +107,12 @@ export function createCloudSaleSimulatorTeamRoutes(
 
   app.post('/market', adminGate, async (c) => {
     const teamId = c.get('team')?.id
+
+    if (!teamId || !c.get('sessionId') || c.get('agentRun') || c.get('cliToken'))
+      throw new AppError(404, 'not_found', 'Not found')
     const body = await c.req.parseBody()
     const billingCountry = body.billingCountry
 
-    if (!teamId) throw new AppError(404, 'not_found', 'Not found')
     if (
       typeof billingCountry !== 'string' ||
       !SIMULATOR_BILLING_COUNTRIES.includes(

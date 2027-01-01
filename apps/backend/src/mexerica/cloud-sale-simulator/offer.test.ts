@@ -22,19 +22,13 @@ describe('test-only cloud sale offer', () => {
   test('resolves only the simulator page’s stored billing countries', () => {
     for (const billingCountry of SIMULATOR_BILLING_COUNTRIES) {
       expect(
-        resolveCloudOffer(
-          TEST_SIMULATOR_OFFER,
-          { billingCountry, lockedCurrency: null },
-          true,
-        ).status,
+        resolveCloudOffer(TEST_SIMULATOR_OFFER, { billingCountry, lockedCurrency: null }, true)
+          .status,
       ).toBe('review')
     }
     expect(
-      resolveCloudOffer(
-        TEST_SIMULATOR_OFFER,
-        { billingCountry: null, lockedCurrency: null },
-        true,
-      ).status,
+      resolveCloudOffer(TEST_SIMULATOR_OFFER, { billingCountry: null, lockedCurrency: null }, true)
+        .status,
     ).toBe('unavailable')
   })
 })

@@ -9,6 +9,14 @@ import type { SimulatorDelivery } from './types'
 const eventKey = randomBytes(32)
 const eventFields = ['id', 'environment', 'orderId', 'invoiceId', 'teamId'] as const
 
+type ReceiveSimulatorEvent = (
+  source: Parameters<typeof receiveSaleEvent>[0],
+  rawBody: string,
+  signature: string,
+  ports: SalePorts,
+  now?: Date,
+) => Promise<unknown>
+
 export function verifySimulatorEvent(rawBody: string, signature: string): SaleEvent | null {
   try {
     const provided = Buffer.from(signature, 'hex')
@@ -21,7 +29,9 @@ export function verifySimulatorEvent(rawBody: string, signature: string): SaleEv
     const event = parsed as Record<string, unknown>
 
     if (
-      Object.keys(event).some((field) => !eventFields.includes(field as (typeof eventFields)[number])) ||
+      Object.keys(event).some(
+        (field) => !eventFields.includes(field as (typeof eventFields)[number]),
+      ) ||
       typeof event.id !== 'string' ||
       event.environment !== 'test' ||
       !['orderId', 'invoiceId', 'teamId'].some((field) => typeof event[field] === 'string')
@@ -53,7 +63,7 @@ function signedEvent(record: CheckoutRecord, invoice: SimulatedInvoice) {
 export function createSimulatorEventDelivery(
   ports: SalePorts,
   now: () => Date,
-  receive: typeof receiveSaleEvent = receiveSaleEvent,
+  receive: ReceiveSimulatorEvent = receiveSaleEvent,
 ) {
   return async (record: CheckoutRecord, delivery: SimulatorDelivery) => {
     const invoices = record.simulated?.invoices ?? []
