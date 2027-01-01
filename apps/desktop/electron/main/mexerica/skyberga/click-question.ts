@@ -4,12 +4,10 @@
 import { forBar } from './amount.ts'
 import { aimedAt, aimKey } from './aim.ts'
 import { endingOfDrop, endingOfLabel } from './label-ending.ts'
-import { askShowing, NOT_READ } from './message-text.ts'
 
 import type { ActionIntent } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { HoldFor, SkybergaHold } from './hold.ts'
 import type { Agreed, Aim } from './aim.ts'
-import type { MessageShown } from './message-text.ts'
 
 /** Null when it takes no question. */
 export function clickQuestion(
@@ -30,11 +28,7 @@ export function clickQuestion(
  * button, and `changed` when the yes was for another.
  */
 export const asksFirst =
-  (
-    hold: () => Pick<SkybergaHold, 'wait'>,
-    message: (intent: ActionIntent, signal: AbortSignal) => Promise<MessageShown> = async () =>
-      NOT_READ,
-  ) =>
+  (hold: () => Pick<SkybergaHold, 'wait'>) =>
   (intent: ActionIntent, aim?: Aim | null, agreed?: Agreed) => {
     if (agreed && agreed.kind !== 'approve' && agreed.aim !== aimKey(aim))
       return async () => 'changed' as const
@@ -43,12 +37,8 @@ export const asksFirst =
     if (!question || question.kind === agreed?.kind) return null
 
     return async (signal: AbortSignal) => {
-      const held = await askShowing(
-        question,
-        () => message(intent, signal),
-        (shown) => hold().wait(intent.grant, shown, signal),
-      )
+      const held = await hold().wait(intent.grant, question, signal)
 
-      return held === 'changed' ? held : held !== null && typeof held === 'object'
+      return held !== null && typeof held === 'object'
     }
   }

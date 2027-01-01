@@ -3,7 +3,9 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import { isShownMessage } from '../../../../../../packages/skyberga/src/bar.ts'
-import { messageShown } from './message-text.ts'
+import { messageShown, readShown } from './message-text.ts'
+
+import type { MessageFrom } from './execution-adapter.ts'
 
 const shown = (raw: string | null) => messageShown(raw).message
 
@@ -36,4 +38,23 @@ test('what was not read, is empty or is too long says nothing, and any change ha
   assert.equal(messageShown('Oi').mark, messageShown('Oi').mark)
   assert.notEqual(messageShown('Oi').mark, messageShown('Oi ').mark)
   assert.notEqual(messageShown('Oi').mark, messageShown('Oi\u200b').mark)
+})
+
+test('the box with the cursor is read only when the text is surely the one that goes', async () => {
+  const window = { appPid: 1, windowId: 2 } as never
+  const read = async (from: MessageFrom) =>
+    readShown(
+      {
+        checkCapture: () => ({ kind: 'allowed', surface: window }) as never,
+        readMessage: async () => 'Oi, Bia',
+      },
+      {} as never,
+      window,
+      from,
+      new AbortController().signal,
+    )
+
+  assert.equal((await read({ byCursor: true })).message, 'Oi, Bia')
+  assert.equal((await read({ byCursor: false, draft: {} as never })).message, 'Oi, Bia')
+  assert.deepEqual(await read({ byCursor: false }), { mark: null })
 })

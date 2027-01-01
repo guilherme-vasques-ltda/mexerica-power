@@ -4,13 +4,11 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
 
-import { asksFirst } from './click-question.ts'
 import { fakeMac, fakeSession } from './fake-mac.ts'
-import { messageShown } from './message-text.ts'
+import { askShowing, messageShown } from './message-text.ts'
 import { textFingerprint } from './step-draft.ts'
 import { readWorkSteps } from './work-step.ts'
 
-import type { ActionIntent } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { FakeMac } from './fake-mac.ts'
 import type { Hold } from './hold.ts'
 
@@ -114,30 +112,23 @@ test('a password is not shown, and a field nobody can read leaves the question a
   assert.deepEqual([secret.mac.sent.length, unread.mac.sent.length], [1, 1])
 })
 
-test('a click that came alone asks the same way', async () => {
-  const intent = {
-    action: 'click',
-    args: { button: 'left' },
-    target: { semantic: { role: 'AXButton', redactedLabel: 'Send' } },
-  } as unknown as ActionIntent
-  const signal = new AbortController().signal
+test('asked again each time the message is another one, and never on a text that left', async () => {
   const ask = async (texts: (string | null)[]) => {
     const asked: unknown[] = []
-    const question = asksFirst(
-      () => ({
-        wait: async (_, { message }) => {
-          asked.push(message)
-
-          return { grant: intent.grant, lookAgain: false }
-        },
-      }),
+    const held = await askShowing(
+      { kind: 'send', what: 'message', to: 'Bia' },
       async () => messageShown(texts.shift() ?? null),
-    )(intent)
+      async ({ message }) => {
+        asked.push(message)
 
-    return [await question!(signal), asked]
+        return { grant: 1 }
+      },
+    )
+
+    return [held, asked]
   }
 
-  assert.deepEqual(await ask(['Oi', 'Oi']), [true, ['Oi']])
-  assert.deepEqual(await ask(['Oi', 'Olá', 'Olá']), [true, ['Oi', 'Olá']])
+  assert.deepEqual(await ask(['Oi', 'Oi']), [{ grant: 1 }, ['Oi']])
+  assert.deepEqual(await ask(['Oi', 'Olá', 'Olá']), [{ grant: 1 }, ['Oi', 'Olá']])
   assert.deepEqual(await ask(['Oi', null]), ['changed', ['Oi']])
 })

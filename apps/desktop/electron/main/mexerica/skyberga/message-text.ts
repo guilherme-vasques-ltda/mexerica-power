@@ -59,6 +59,8 @@ export async function readShown(
   from: MessageFrom,
   signal: AbortSignal,
 ): Promise<MessageShown> {
+  // A click says nothing of where the text it sends is: the cursor may be in another box.
+  if (!from.draft && !from.byCursor) return NOT_READ
   const here = () => {
     const now = checkCapture(grant)
 
