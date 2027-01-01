@@ -21,6 +21,11 @@ export function wearsChannelMark(chat: Partial<Chat> | null | undefined) {
   )
 }
 
+/** Whether a conversation goes under Channels: a chat with one Agent, or with one from outside, goes under Agents. */
+export const listsAsChannel = (
+  chat: Pick<AgentConversation, 'kind' | 'group' | 'faces' | 'external' | 'externalBotDirect'>,
+) => chat.kind === 'channel' && !botOfChannel(chat) && !chat.external && !chat.externalBotDirect
+
 /** Who in the team sees a channel, in the words every channel screen uses. */
 export const channelAccess = (value: GeneralAccess) =>
   ({

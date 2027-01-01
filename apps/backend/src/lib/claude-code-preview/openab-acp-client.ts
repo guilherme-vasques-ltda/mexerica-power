@@ -17,6 +17,7 @@ import { rememberPushedRuntimeState } from './runtime-state-store'
 import { acpInitializeParams } from '@/mexerica/acp-initialize'
 import { DeviceRuntimeSocket } from '@/lib/agent/devices/local-runtime/socket'
 import { publicSearchUnavailable } from '@/mexerica/engine/public-search-policy'
+import { newOutput } from '@/mexerica/calm-shutdown/received-output'
 import { StaleHandoffAbortError } from '@/mexerica/handoff-turn-fence'
 import { parseRuntimeFrame } from '@/mexerica/secrets/runtime-frame'
 import { TriggerTimedOut } from '@/mexerica/trigger-timeout'
@@ -168,6 +169,7 @@ export class OpenAbAcpClient extends OpenAbAcpLifecycle {
     systemPrompt?: string,
     runtime?: OpenAbSessionRuntime,
     fence?: SessionResumeFence,
+    received?: Record<string, unknown>,
   ): Promise<{ alive: boolean }> {
     if (fence?.signal?.aborted) {
       throw new StaleHandoffAbortError('Reservation lost before session/resume')
@@ -188,13 +190,19 @@ export class OpenAbAcpClient extends OpenAbAcpLifecycle {
         handoffEpoch: epoch,
       })
     }
-    const meta = this.attachResumeFenceMeta(systemPrompt, runtime, fence)
+    const { _meta: meta } = this.attachResumeFenceMeta(systemPrompt, runtime, fence)
+    const allMeta = { ...(meta as Record<string, unknown> | undefined), ...received }
 
     return {
       alive: resumeSessionAlive(
         await this.call(
           'session/resume',
-          { sessionId, cwd, mcpServers, ...meta },
+          {
+            sessionId,
+            cwd,
+            mcpServers,
+            ...(Object.keys(allMeta).length > 0 ? { _meta: allMeta } : {}),
+          },
           { sessionId, ...(fence?.signal ? { abortSignal: fence.signal } : {}) },
         ),
       ),
@@ -383,6 +391,7 @@ export class OpenAbAcpClient extends OpenAbAcpLifecycle {
       return
     }
     if (message.method === 'session/update') {
+      if (this.hears(message.params) && !newOutput(message.params)) return
       refreshSessionTimers(this.pending.values(), message.params)
       rememberPushedRuntimeState(this, message.params)
       routeOpenAbSessionUpdate({
@@ -417,6 +426,18 @@ export class OpenAbAcpClient extends OpenAbAcpLifecycle {
 
     settlePendingCall(pending, message, observed ? this.cancelledSessions : undefined)
     this.closeRetiredTransportIfDrained()
+  }
+
+  /** What arrives where nobody listens any more was not received. */
+  private hears(params: unknown): boolean {
+    const { sessionId } = (params ?? {}) as { sessionId?: string }
+
+    if (!sessionId) return false
+
+    return (
+      this.sessionUpdateHandlers.has(sessionId) ||
+      [...this.pending.values()].some((call) => call.sessionId === sessionId && call.onTextDelta)
+    )
   }
 
   private retireTransport(): void {

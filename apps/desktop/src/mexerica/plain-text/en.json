@@ -1572,5 +1572,21 @@
   "The messages after this reply leave this chat, and the Bot no longer receives them. What was said in channels, files, memories and Jobs stay as they are. You can undo this.": "The messages after this reply leave this chat, and the Agent no longer receives them. What was said in channels, files, memories and Jobs stay as they are. You can undo this.",
   "A teammate's Bot, reached through a channel": "A teammate's Agent, reached through a channel",
   "Searches, reads, creates and edits pages and comments in Confluence. What a Bot reads can show up in the channels it is in.": "Searches, reads, creates and edits pages and comments in Confluence. What an Agent reads can show up in the channels it is in.",
-  "Bots in channels and webhooks": "Agents in channels and webhooks"
+  "Bots in channels and webhooks": "Agents in channels and webhooks",
+  "The Task goes on. It will try again on its own.": "The Job goes on. It will try again on its own.",
+  "The Task goes on.": "The Job goes on.",
+  "Can your Tasks update Linear in your name?": "Can your Jobs update Linear in your name?",
+  "The issue gets its status, short comments, the Task title and the PR address.": "The issue gets its status, short comments, the Job title and the PR address.",
+  "Choose one so Linear follows this Task.": "Choose one so Linear follows this Job.",
+  "When you link, your Tasks update Linear in your name: the issue gets its status, short comments, the Task title and the PR address.": "When you link, your Jobs update Linear in your name: the issue gets its status, short comments, the Job title and the PR address.",
+  "Create an issue for each new Task": "Create an issue for each new Job",
+  "When a Task starts without an issue. When off, you choose one.": "When a Job starts without an issue. When off, you choose one.",
+  "Use my account for my Tasks": "Use my account for my Jobs",
+  "The issue shows your name, the Task title and the PR address. Each person chooses their own.": "The issue shows your name, the Job title and the PR address. Each person chooses their own.",
+  "Start a Task on {id}": "Start a Job on {id}",
+  "Start Task": "Start Job",
+  "Open the Task {title}": "Open the Job {title}",
+  "Tasks on this issue": "Jobs on this issue",
+  "There is already a Task on this issue": "There is already a Job on this issue",
+  "Could not start the Task": "Could not start the Job"
 }
