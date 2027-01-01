@@ -4,32 +4,13 @@ import { join } from 'node:path'
 
 import { client, must } from './binding-access-scenarios.ts'
 import { mongo } from './database.ts'
-import { bundleWith, connectGoogle, pdf, received, startGoogle } from './pi-google.ts'
+import { bundleWith, connectGoogle, fetchThenSay, pdf, received, startGoogle } from './pi-google.ts'
 import { artifacts, until } from './processes.ts'
 import { agentOn, attach, pass, piOn, prove } from './run-pi-common.ts'
 import { startSecondComputer } from './second-computer.ts'
 import { startStack } from './stack.ts'
 
 import type { Json } from './run-pi-common.ts'
-
-/** What the model does: fetches the file of the last post as its wake tells it to, then says something. */
-function fetchThenSay(body: string) {
-  const turns = (JSON.parse(body) as Json).contents as { parts: Json[] }[]
-  const last = turns.findLastIndex(({ parts }) => parts.some((p) => p.text?.includes('"getFiles"')))
-  const wake = JSON.stringify(turns[last] ?? '').replaceAll('\\', '')
-  const before = /"before": (\d+)/u.exec(wake)?.[1]
-  const channelId = /channelId ([0-9a-f-]{36})/u.exec(wake)?.[1]
-  const fetched = turns.slice(last + 1).some(({ parts }) => parts.some((p) => p.functionResponse))
-
-  if (!before || !channelId || fetched) return { text: 'READ' }
-
-  return {
-    functionCall: {
-      name: 'mcp__nuphos_tools__channel_read',
-      args: { label: 'Get the file', channelId, before: Number(before), limit: 1 },
-    },
-  }
-}
 
 await prove(async () => {
   console.log(`Artifacts: ${artifacts}`)

@@ -233,6 +233,8 @@ async function reconcile(record: CheckoutRecord, ports: SalePorts, now: Date) {
     }
   }
   if (record.phase === 'linked') {
+    if (record.renewal?.status === 'suspended')
+      return watchRetainedPayment(record, ports, now, 'payment_after_keep_until')
     if (
       record.renewal?.status === 'retained' &&
       record.renewal.keepUntil &&

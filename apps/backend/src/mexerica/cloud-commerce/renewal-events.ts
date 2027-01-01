@@ -84,8 +84,23 @@ async function advance(orderId: string, ports: RenewalPorts, now: Date, eventId?
       now,
       ports.keepMs,
     )
+    const resumePaid =
+      !!sale.resumeAttempt &&
+      sale.resumeAttempt.status !== 'complete' &&
+      sale.renewal?.status === 'retained' &&
+      sale.resumeAttempt.keepUntil.getTime() === sale.renewal.keepUntil?.getTime() &&
+      result.subscription.status === 'active'
 
-    await cloudCheckouts().updateOne({ _id: orderId }, { $set: { renewal } }, { session })
+    await cloudCheckouts().updateOne(
+      { _id: orderId },
+      {
+        $set: { renewal, ...(resumePaid ? { 'resumeAttempt.status': 'complete' } : {}) },
+        ...(renewal.cycle.invoiceId !== fresh.subscription.cycle.invoiceId
+          ? { $unset: { paymentUnappliedAt: '' } }
+          : {}),
+      },
+      { session },
+    )
     applied = true
   })
 
