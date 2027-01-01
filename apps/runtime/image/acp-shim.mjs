@@ -14,6 +14,7 @@
 //   the patched adapters apply them.
 // - Nuphos's instructions, in whatever form the agent accepts them.
 import { execFileSync, spawn } from 'node:child_process'
+import { randomUUID } from 'node:crypto'
 import { lstatSync, mkdirSync, realpathSync, symlinkSync, unlinkSync } from 'node:fs'
 import { basename, dirname, join, sep } from 'node:path'
 import { homedir } from 'node:os'
@@ -62,6 +63,7 @@ import {
   piModelOption,
   piReportedConfiguration,
   piTurnError,
+  writePiInstructions,
   writePiMcpServers,
 } from './pi-session.mjs'
 import { nuphosProcessDeathMessage } from './process-death.mjs'
@@ -306,7 +308,11 @@ export const PROVIDERS = {
     mcpServers: (env, servers) => writePiMcpServers(env.PI_CODING_AGENT_DIR, servers),
     // pi-acp ends a failed turn as if Pi had replied; Pi's session file says why it failed.
     turnError: (env, sessionId) => piTurnError(env.PI_CODING_AGENT_DIR, sessionId),
+    // Each open writes the agent directory again, and only a start adds Mexerica AI to it.
+    boundTo: () => randomUUID(),
+    personalSkills: true,
     instruct: null,
+    writeInstructions: writePiInstructions,
     serialPrompts: true,
   },
 }
@@ -1206,6 +1212,8 @@ export function runShim({
     const { [SPAWN_ENV_META]: spawnEnv, ...openMeta } = message.params?._meta ?? {}
     // This process's own, which its credential bridge and skill sync read.
     if (spawnEnv) Object.assign(runtimeEnv, spawnEnv)
+    // Read by the skills sync, here and on Desktop.
+    if (context && spec.personalSkills) context.personalSkills = true
     // Before the agent starts under this session's home: some read their skills only then.
     const { skills: teamSkills } = await nuphosSyncRuntimeSkills(message.params)
     const servers =
@@ -1270,6 +1278,7 @@ export function runShim({
       text = [text, silentMcpNotice(silent)].filter(Boolean).join('\n\n')
     }
     spec.mcpServers?.(agentEnvironment, params.mcpServers)
+    const instructed = spec.instruct || spec.writeInstructions?.(agentEnvironment, text)
     if (provider === 'pi' && params.sessionId) {
       piConfirmed.delete(params.sessionId)
       piSettingModel.delete(params.sessionId)
@@ -1283,7 +1292,7 @@ export function runShim({
       if (sessionId && typeof params.cwd === 'string') sessionDirectories.set(sessionId, params.cwd)
       // A new session's first prompt can come before the agent reports it is connecting.
       if (spec.mcpReady && !params.sessionId && params.mcpServers.length) mcpWait(sessionId)
-      if (sessionId && !spec.instruct) {
+      if (sessionId && !instructed) {
         contextUsed.delete(sessionId)
         for (const map of [pendingInstructions, givenInstructions]) {
           if (text) map.set(sessionId, text)

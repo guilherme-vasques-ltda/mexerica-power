@@ -97,11 +97,29 @@ export function piAgentDir(runtimeHome, sessionHome, workspace = process.cwd()) 
     enableInstallTelemetry: false,
     // A workspace's own extensions and settings never load: no terminal is there to ask.
     defaultProjectTrust: 'never',
-    skills: [join(workspace, '.agents', 'skills')],
+    // Pi keeps the first of two skills with one name: the team's before the person's own.
+    skills: [
+      join(workspace, '.agents', 'skills'),
+      join(sessionHome, '.agents', 'skills'),
+      join(sessionHome, 'personal-skills', '.claude', 'skills'),
+    ],
     // Mexerica: Pi asks before what OpenCode asks about (mexerica/pi-approvals.mjs).
     extensions: [PI_APPROVALS],
   })
   return dir
+}
+
+/**
+ * Gives a conversation's instructions to Pi as part of its system prompt, which a summary of the
+ * conversation leaves alone; Pi reads the file each time it opens a session. False when the
+ * session has no agent directory of its own: the runtime's belongs to the person.
+ */
+export function writePiInstructions(env, text) {
+  if (!env.NUPHOS_SESSION_HOME) return false
+  const file = join(env.PI_CODING_AGENT_DIR, 'APPEND_SYSTEM.md')
+  if (text) writeFileSync(file, text, { mode: 0o600 })
+  else rmSync(file, { force: true })
+  return true
 }
 
 // Pi reads `$NAME` in these values as an environment variable and a leading `!` as a command
