@@ -12,6 +12,7 @@ import { decisionSourceOf } from '../projects/decision-navigation'
 import { GroupWiki } from '../projects/GroupWiki'
 import { openProjectList, openProjectPage } from '../projects/project-page'
 import {
+  useCapability,
   useProjectBotEnabled,
   useProjectCatalog,
   useProjectManagementEnabled,
@@ -92,6 +93,7 @@ function ProjectsArea({
   const userId = useCurrentUser()?.id
   const hasBot = useProjectBotEnabled(teamId)
   const keepsWiki = useProjectWikiPagesEnabled(teamId)
+  const hasIssues = useCapability(teamId, 'issues')
   const catalog = useProjectCatalog(teamId)
   const { projects } = catalog
   const manage = useProjectManagementEnabled(teamId)
@@ -241,7 +243,8 @@ function ProjectsArea({
       </>
     )
 
-  const place = ownsBot && !group ? projectPlaceOf(filter) : undefined
+  const at = group ? undefined : projectPlaceOf(filter)
+  const place = ownsBot ? at : undefined
   const captain = talkTo && (
     <button type="button" className="plugin-button" onClick={() => setChat({ draft: '' })}>
       {t('Talk to the captain')}
@@ -277,6 +280,12 @@ function ProjectsArea({
       </>
     )
 
+  // The maker of a private project has the issues beside its Bot instead.
+  const issues =
+    hasIssues && !ownsBot
+      ? { open: at?.screen === 'issues', ...(at?.screen === 'issues' && { issueId: at.issueId }) }
+      : undefined
+
   if (!group)
     return (
       <>
@@ -291,6 +300,8 @@ function ProjectsArea({
           onMove={move}
           onChanged={refetch}
           onNavigate={onFilterChange}
+          issues={issues}
+          onOpenConversation={onOpenConversation}
           actions={
             <>
               <GroupWiki

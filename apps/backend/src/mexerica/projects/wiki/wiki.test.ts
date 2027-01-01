@@ -7,7 +7,7 @@ import { versionView } from './present-versions'
 import { nextSave } from './save'
 import { newId, partSources, sourceKey } from './schema'
 import { sourceFiles } from './source-data'
-import { usedToday } from './store'
+import { tokensToday, usedToday } from './store'
 import { stripContacts } from './text'
 import { planUndo } from './undo'
 import { runWikiUpdate } from './update'
@@ -65,6 +65,10 @@ type World = {
   left: boolean
   projectGone: boolean
   answer: (text: string, call: number) => string | undefined
+  /** Runs each time a file is read. */
+  onRead?: () => void
+  /** What the AI says it spent; null when it does not say. */
+  spent: number | null
   patch?: string
 }
 
@@ -80,6 +84,7 @@ function world(over: Partial<World> = {}, wiki: Partial<WikiDoc> = {}) {
     left: false,
     projectGone: false,
     answer: () => '=== none',
+    spent: 10,
     ...over,
   }
   const state = {
@@ -167,18 +172,36 @@ function world(over: Partial<World> = {}, wiki: Partial<WikiDoc> = {}) {
         : null
     },
     tree: async (_team: string, name: string) => at.repos[name]!.files,
-    repoFile: async (_team: string, name: string, path: string) =>
-      `content of ${name}/${path} ${at.patch ?? ''}`.trim(),
+    repoFile: async (_team: string, name: string, path: string) => {
+      at.onRead?.()
+
+      return `content of ${name}/${path} ${at.patch ?? ''}`.trim()
+    },
     answer: async ({ text, system, onUsage }: Parameters<WikiRunDeps['answer']>[0]) => {
       state.asked.push(text)
       state.systems.push(system)
-      onUsage?.({ usage: { totalTokens: 10 } })
+      if (at.spent !== null) onUsage?.({ usage: { totalTokens: at.spent } })
 
       return at.answer(text, state.asked.length - 1)
     },
     renew: async () => Boolean(state.wiki.lease),
     count: async () => {
-      state.wiki.runs = { day: '2026-12-31', count: usedToday(state.wiki, state.now) + 1 }
+      state.wiki.runs = {
+        day: state.now.toISOString().slice(0, 10),
+        count: usedToday(state.wiki, state.now) + 1,
+        tokens: tokensToday(state.wiki, state.now),
+      }
+
+      return state.wiki.runs
+    },
+    spend: async (_team: string, _project: string, _now: Date, tokens: number) => {
+      state.wiki.runs = {
+        day: state.now.toISOString().slice(0, 10),
+        count: usedToday(state.wiki, state.now),
+        tokens: tokensToday(state.wiki, state.now) + tokens,
+      }
+
+      return state.wiki.runs
     },
     save: async (input: Parameters<WikiRunDeps['save']>[0]) => {
       const last = state.versions.find((row) => row.revision === state.wiki.revision) ?? null
@@ -752,6 +775,67 @@ describe('what came from a note that is gone', () => {
     expect(state.wiki.itemsAt).toEqual(NOW)
   })
 
+  test('a note outside the latest ones, forgotten while an update reads files, never goes to the AI', async () => {
+    const { at, state, run } = world(
+      { repos: { 'acme/app': { open: true, head: 'h1', files: ['src/a.ts'] } } },
+      {
+        revision: 1,
+        itemsAt: NOW,
+        brief: 'Project: Power',
+        heads: { 'acme/app': 'h0' },
+        pages: [page('code', { sources: [repo('acme/app', 'src')] })],
+        blocks: [
+          block('code-part', 'code', { sources: [repo('acme/app', 'src')] }),
+          block('plans-part', 'code', {
+            text: 'We are buying Rival Corp',
+            sources: [repo('acme/app', 'src'), note('old')],
+          }),
+        ],
+      },
+    )
+
+    at.diffs['acme/app h0...h1'] = { files: ['src/a.ts'], whole: true }
+    at.onRead = () => at.dead.add('note:old')
+    at.answer = (text) => (isWrite(text) ? write(text) : '=== none')
+    expect(await run(2)).toEqual({ wait: 'queue' })
+    expect(state.asked).toEqual([])
+    expect(state.finished).toMatchObject({ failures: 2, wait: { why: 'queue' } })
+    expect(state.wiki.heads['acme/app']).toBe('h0')
+    expect(await run(2)).toEqual({})
+    expect(state.finished).not.toHaveProperty('failures')
+    expect(state.asked.length).toBeGreaterThan(0)
+    expect(state.asked.join()).not.toContain('Rival')
+  })
+
+  test('instructions and parts edited while an update reads files go only as they are now', async () => {
+    const { at, state, run } = world(
+      {
+        instructions: 'Old plan',
+        repos: { 'acme/app': { open: true, head: 'h1', files: ['src/a.ts'] } },
+      },
+      {
+        revision: 1,
+        itemsAt: NOW,
+        brief: 'Project: Power',
+        heads: { 'acme/app': 'h0' },
+        pages: [page('code', { sources: [repo('acme/app', 'src'), { kind: 'project' }] })],
+        blocks: [block('code-part', 'code', { text: 'Old part', sources: [{ kind: 'project' }] })],
+      },
+    )
+
+    at.diffs['acme/app h0...h1'] = { files: ['src/a.ts'], whole: true }
+    at.onRead = () => {
+      at.instructions = 'New plan'
+      state.wiki.blocks[0]!.text = 'New part'
+    }
+    expect(await run()).toEqual({ wait: 'queue' })
+    expect(state.asked).toEqual([])
+    expect(await run()).toEqual({})
+    expect(state.asked.join()).toContain('New plan')
+    expect(state.asked.join()).toContain('New part')
+    expect(state.asked.join()).not.toMatch(/Old (?:plan|part)/u)
+  })
+
   test('a note forgotten between two requests of an update is not in the second', async () => {
     const { at, state, run } = world(
       {
@@ -1125,6 +1209,76 @@ describe('keeping the book up to date', () => {
     state.wiki.auto.perDay = 6
     state.now = new Date('2027-01-01T00:00:01Z')
     expect(await run()).toEqual({})
+  })
+
+  test('past 93 thousand tokens in a day, updates wait for the next one without asking the AI', async () => {
+    const { at, state, run } = world({ repos: app('h1'), spent: 92_900 }, covered(1))
+
+    at.diffs['acme/app h0...h1'] = { files: ['src/p0/x.ts'] }
+    at.diffs['acme/app h1...h2'] = { files: ['src/p0/x.ts'] }
+    expect(await run()).toEqual({})
+    expect(tokensToday(state.wiki, NOW)).toBe(92_900)
+    at.repos = app('h2')
+    expect(await run()).toEqual({ wait: 'limit' })
+    expect(state.finished!.wait).toEqual({ why: 'limit', until: new Date('2027-01-01T00:00:00Z') })
+    expect(state.finished!.error).toBeUndefined()
+    expect(state.asked).toHaveLength(1)
+    expect(usedToday(state.wiki, NOW)).toBe(1)
+    expect(state.wiki.heads['acme/app']).toBe('h1')
+    state.now = new Date('2027-01-01T00:00:01Z')
+    expect(await run()).toEqual({})
+    expect(state.wiki.heads['acme/app']).toBe('h2')
+    expect(tokensToday(state.wiki, state.now)).toBe(92_900)
+  })
+
+  test('a day that fills up in the middle of an update keeps what was written and reviews the rest later', async () => {
+    const closed = (name: string) => ({ head: 'h1', files: [], open: false, name })
+    const { at, state, run } = world(
+      { repos: { 'acme/a': closed('a'), 'acme/b': closed('b') }, spent: 92_900 },
+      {
+        revision: 1,
+        heads: { 'acme/a': 'h0', 'acme/b': 'h0' },
+        pages: ['a', 'b'].map((id) => page(id, { sources: [repo(`acme/${id}`, 'src')] })),
+        blocks: ['a', 'b'].map((id) =>
+          block(`${id}-part`, id, { sources: [repo(`acme/${id}`, 'src')] }),
+        ),
+      },
+    )
+
+    at.diffs['acme/a h0...h1'] = { files: ['src/x.ts'] }
+    at.diffs['acme/b h0...h1'] = { files: ['src/x.ts'] }
+    at.answer = (text) => `=== ${/^=== ([ab])$/mu.exec(text)![1]!}\nFresh text`
+    expect(await run()).toEqual({ wait: 'limit' })
+    expect(state.asked).toHaveLength(1)
+    const fresh = () => state.wiki.blocks.filter((row) => row.text === 'Fresh text').length
+
+    expect(fresh()).toBe(1)
+    expect(state.wiki.heads).toEqual({ 'acme/a': 'h0', 'acme/b': 'h0' })
+    at.spent = 10
+    state.now = new Date('2027-01-01T00:00:01Z')
+    expect(await run()).toEqual({})
+    expect(fresh()).toBe(2)
+    expect(state.wiki.heads).toEqual({ 'acme/a': 'h1', 'acme/b': 'h1' })
+  })
+
+  test('an AI that does not say what it spent is counted by size, also when it fails', async () => {
+    const { at, state, run } = world({ repos: app('h1'), spent: null }, covered(1))
+
+    at.diffs['acme/app h0...h1'] = { files: ['src/p0/x.ts'] }
+    at.answer = () => undefined
+    expect(await run()).toEqual({ error: 'ai_failed', wait: 'retry' })
+    expect(tokensToday(state.wiki, NOW)).toBe(
+      Math.ceil((state.systems[0]!.length + state.asked[0]!.length) / 3),
+    )
+  })
+
+  test('writing the book the first time is outside the daily tokens', async () => {
+    const { at, state, run } = world({ repos: app('h1'), spent: 200_000 })
+
+    at.answer = (text) => (isOutline(text) ? outline([{ id: 'p0', paths: ['src'] }]) : write(text))
+    expect(await run()).toEqual({})
+    expect(state.asked.length).toBeGreaterThan(1)
+    expect(tokensToday(state.wiki, NOW)).toBe(0)
   })
 
   test('a computer that is off keeps the work, and a failed answer changes nothing', async () => {
