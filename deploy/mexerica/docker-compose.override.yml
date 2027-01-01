@@ -108,10 +108,6 @@ services:
       ATLAS_REDIS_SENTINELS: redis-sentinel:26379
       ATLAS_REDIS_MASTER: mexerica
       REDIS_PASSWORD: ${REDIS_PASSWORD:?defina REDIS_PASSWORD no .env (veja deploy/mexerica/env.exemplo)}
-      # Cliente web (docs/web-client.md). Sem as variaveis, nada muda na API.
-      MEXERICA_WEB: ${MEXERICA_WEB:-false}
-      MEXERICA_WEB_ORIGIN: ${MEXERICA_WEB_ORIGIN:-}
-      MEXERICA_WEB_IP_KEY: ${MEXERICA_WEB_IP_KEY:-}
       RESEND_API_KEY: ${RESEND_API_KEY:-}
       MEXERICA_EMAIL_FROM: ${MEXERICA_EMAIL_FROM:-${NUPHOS_EMAIL_FROM:-}}
       NUPHOS_EMAIL_FROM: ${NUPHOS_EMAIL_FROM:-${MEXERICA_EMAIL_FROM:-}}
@@ -556,21 +552,15 @@ services:
   # subir, mas os trabalhos ja na fila existem so aqui (veja producao.md).
   redis:
     image: docker.io/valkey/valkey:8.1.12-alpine@sha256:c3b7a10e8080c9de0c61791a78c791b293fa440e791d7b67bcd2be968f3446a7
-    networks: [data, web-sessions]
+    networks: [data]
     environment:
       REDIS_PASSWORD: ${REDIS_PASSWORD:?defina REDIS_PASSWORD no .env (veja deploy/mexerica/env.exemplo)}
-      MEXERICA_WEB_REDIS_PASSWORD: ${MEXERICA_WEB_REDIS_PASSWORD:-}
     entrypoint: ['/bin/sh', '-ec']
     command:
       - |
         umask 077
         rm -f /tmp/valkey.conf
         printf 'requirepass %s\nappendonly yes\nmaxmemory-policy noeviction\ndir /data\n' "$$REDIS_PASSWORD" > /tmp/valkey.conf
-        # O usuario do servidor da pagina, limitado as chaves e comandos dele; so existe
-        # com a senha dele.
-        if [ -n "$$MEXERICA_WEB_REDIS_PASSWORD" ]; then
-          printf 'user mexerica-web on >%s resetkeys ~mexerica:web:* resetchannels -@all +get +set +getdel +del +hset +hgetall +hdel\n' "$$MEXERICA_WEB_REDIS_PASSWORD" >> /tmp/valkey.conf
-        fi
         chown valkey:valkey /tmp/valkey.conf
         exec docker-entrypoint.sh valkey-server /tmp/valkey.conf
     volumes:
@@ -582,32 +572,6 @@ services:
       retries: 30
       start_period: 5s
     restart: always
-  # Servidor da pagina do cliente web (docs/web-client.md). So sobe no perfil `web`.
-  # Nao recebe a senha do banco nem a geral do Redis, e nao entra na rede `data`.
-  web:
-    profiles: [web]
-    image: mexerica-backend:local
-    command: ['bun', 'run', 'src/mexerica/web-server/index.ts']
-    restart: always
-    networks: [default, web-sessions]
-    depends_on:
-      backend:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-    environment:
-      NODE_ENV: production
-      MEXERICA_WEB: ${MEXERICA_WEB:-false}
-      MEXERICA_WEB_ORIGIN: ${MEXERICA_WEB_ORIGIN:-}
-      MEXERICA_WEB_IP_KEY: ${MEXERICA_WEB_IP_KEY:-}
-      MEXERICA_WEB_API_URL: http://backend:3000
-      MEXERICA_WEB_API_PUBLIC_URL: ${MEXERICA_PUBLIC_BACKEND_URL}
-      MEXERICA_WEB_REDIS_URL: redis://mexerica-web:${MEXERICA_WEB_REDIS_PASSWORD:-}@redis:6379
-      MEXERICA_WEB_SECRET: ${MEXERICA_WEB_SECRET:-}
-      MEXERICA_WEB_CLIENT_IP_SOURCE: ${MEXERICA_WEB_CLIENT_IP_SOURCE:-cloudflare}
-    volumes:
-      # Os arquivos construidos (apps/desktop/dist-web).
-      - ${MEXERICA_WEB_FILES_DIR:-./web-files}:/app/web:ro
   # O Sentinel aponta para o Redis pelo nome do servico. Com um so Redis ele nao
   # troca de servidor; esta aqui porque o backend so conecta por ele.
   redis-sentinel:
@@ -662,9 +626,6 @@ services:
 # para fora (internal); o cloudflared sai pela rede padrao.
 networks:
   gestao:
-    internal: true
-  # So o Redis e o servidor da pagina web.
-  web-sessions:
     internal: true
 
 volumes:

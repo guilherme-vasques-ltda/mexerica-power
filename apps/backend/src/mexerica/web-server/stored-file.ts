@@ -53,10 +53,13 @@ export function createStoredFile(config: ApiConfig) {
 
     if (!/^https?:\/\//u.test(address)) return missing()
     // Nothing of the person goes to the storage: the address is its own credential.
-    const stored = await fetch(address, { signal: request.signal })
+    // A redirect is not followed: it could lead to an address inside the network.
+    const stored = await fetch(address, { redirect: 'error', signal: request.signal }).catch(
+      () => null,
+    )
 
-    if (!stored.ok) {
-      await stored.body?.cancel()
+    if (!stored?.ok) {
+      await stored?.body?.cancel()
 
       return refusal(502, 'file_unavailable', 'This file is not available')
     }

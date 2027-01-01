@@ -10,11 +10,20 @@ installation changes.
 
 1. Build the files with `pnpm --dir apps/desktop run web:build` and put the content of
    `apps/desktop/dist-web` where the server reads it (`MEXERICA_WEB_FILES`, `/app/web` by default;
-   with the Compose file, the folder named by `MEXERICA_WEB_FILES_DIR`).
+   with Compose, the folder named by `MEXERICA_WEB_FILES_DIR`).
 2. Give the address its own host, such as `web.example.com`, over HTTPS, pointing at port 19600 of
    the page's server.
-3. Set the variables and start the `web` profile: `docker compose --profile web up -d`. Restart
-   the API too, so that it reads them.
+3. Set the variables and add `deploy/mexerica/web.compose.yml` to the Compose command:
+
+   ```bash
+   cd deploy/compose
+   docker compose -f docker-compose.yml -f docker-compose.override.yml \
+     -f ../mexerica/web.compose.yml up -d
+   ```
+
+   The first time, this restarts Redis and the API once, so choose a quiet moment. Keep the third
+   file in every later command, updates and restores included. Without it an installation is not
+   changed at all.
 
 | Variable                        | Read by | What it is                                                          |
 | ------------------------------- | ------- | ------------------------------------------------------------------- |
@@ -38,7 +47,7 @@ Its own user, limited to its own keys and commands:
 user mexerica-web on >PASSWORD resetkeys ~mexerica:web:* resetchannels -@all +get +set +getdel +del +hset +hgetall +hdel
 ```
 
-With the Compose file it is created when `MEXERICA_WEB_REDIS_PASSWORD` is set. With replicas, write
+With `web.compose.yml` it is created when `MEXERICA_WEB_REDIS_PASSWORD` is set. With replicas, write
 it in the configuration file of every node. The server does not use Sentinel, which would need the
 server's general password: give it the address of the node that takes writes. While Redis is out,
 or is a replica that refuses writes, people are asked to try again, and no session is kept in memory.

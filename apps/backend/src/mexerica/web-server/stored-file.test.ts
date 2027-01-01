@@ -15,10 +15,21 @@ describe.skipIf(!REDIS_URL)('a file of a conversation', () => {
   let asked: (string | null)[] = []
   let fetched: Headers[] = []
   let refuse = false
+  let detour = false
+  let inside = 0
+  const internal = Bun.serve({
+    port: 0,
+    fetch: () => {
+      inside += 1
+
+      return new Response('internal')
+    },
+  })
   const storage = Bun.serve({
     port: 0,
     fetch: (request) => {
       fetched.push(new Headers(request.headers))
+      if (detour) return Response.redirect(`http://localhost:${String(internal.port)}/`, 302)
 
       return new Response(SVG, { headers: { 'content-type': 'image/svg+xml' } })
     },
@@ -39,11 +50,14 @@ describe.skipIf(!REDIS_URL)('a file of a conversation', () => {
   afterAll(async () => {
     await web.close()
     await storage.stop(true)
+    await internal.stop(true)
   })
   beforeEach(() => {
     asked = []
     fetched = []
     refuse = false
+    detour = false
+    inside = 0
   })
 
   const read = (from: string, file = 'f1', held: string | undefined = cookie) =>
@@ -82,6 +96,15 @@ describe.skipIf(!REDIS_URL)('a file of a conversation', () => {
     refuse = true
     expect((await read(ROUTE)).status).toBe(403)
     expect(fetched).toHaveLength(0)
+  })
+
+  test('follows no redirect of the storage', async () => {
+    detour = true
+    const answer = await read(ROUTE)
+
+    expect(answer.status).toBe(502)
+    expect(await answer.text()).not.toContain('internal')
+    expect(inside).toBe(0)
   })
 
   test('needs a session, and this page', async () => {
