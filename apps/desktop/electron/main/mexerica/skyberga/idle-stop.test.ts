@@ -35,3 +35,22 @@ test('use after the session ended does not arm the timer again', (t) => {
   t.mock.timers.tick(60 * minute)
   assert.equal(stops, 0)
 })
+
+test('a watch alone extends the session; ending it starts a fresh idle timer', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  let stops = 0
+  const idle = createIdleStop(() => stops++)
+
+  idle.start()
+  idle.watching(true)
+  t.mock.timers.tick(60 * minute)
+  assert.equal(stops, 0)
+  idle.watching(false)
+  t.mock.timers.tick(SESSION_IDLE_MS)
+  assert.equal(stops, 1)
+  idle.clear()
+  idle.watching(true)
+  idle.watching(false)
+  t.mock.timers.tick(SESSION_IDLE_MS)
+  assert.equal(stops, 1)
+})

@@ -103,4 +103,5 @@ export type BarUpdate = Activity &
     hearsStop: boolean
     point?: PointHelp
     saved?: BarSaved
+    watch?: import('./watch.ts').WatchFrame
   }

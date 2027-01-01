@@ -8,6 +8,7 @@ import { ProgressWheel } from '../delegation-card/ProgressWheel'
 import { MexeriquinhaImage } from '../MexeriquinhaImage'
 
 import { sky } from './copy.ts'
+import { WatchStop } from './WatchCard'
 import { JobResults } from './JobResults'
 import { PointButton } from './PointButton'
 import { useClickGuard } from './useClickGuard.ts'
@@ -74,6 +75,7 @@ export type SkybergaBarProps = {
   onMove: (move: BarMove) => void
   /** Starts pointing, from the small bar. In full, the line below has it. */
   onPoint?: () => void
+  onWatchStop?: () => void
   /** The conversation, or what the person has to answer. */
   children?: ReactNode
 }
@@ -190,7 +192,7 @@ function Words({ view, small }: Pick<SkybergaBarProps, 'view' | 'small'>) {
  * Around a camera, the face and the buttons go to its sides and the words below it.
  */
 export function SkybergaBar(props: SkybergaBarProps) {
-  const { view, small, open, frame, onEnd, onOpen, onPoint, children } = props
+  const { view, small, open, frame, onEnd, onOpen, onPoint, onWatchStop, children } = props
   const drag = useDrag(props.onMove)
   // Kept here, not in the button, which is drawn again when the bar changes size.
   const clickCounts = useClickGuard(`${view.action ?? ''}/${String(view.canResume)}`)
@@ -272,6 +274,7 @@ export function SkybergaBar(props: SkybergaBarProps) {
           {!notch && face}
           <Words view={view} small={small} />
           {small && onPoint && <PointButton onPoint={onPoint} />}
+          {onWatchStop && <WatchStop stop={onWatchStop} />}
           {!(notch && small) && action}
           {!notch && buttons}
         </div>

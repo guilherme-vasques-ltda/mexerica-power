@@ -3,8 +3,9 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 
 import { savedBarView } from './bar-saved.ts'
+import { FloatingBar } from './FloatingBar'
+import { watchedBar } from './bar-watch.ts'
 import { CropUnsent } from './CropUnsent'
-import { HoldNotice } from './HoldNotice'
 import { scopeOf } from './bridge.ts'
 import { useHudVoice, useNoDictation } from './dictation.ts'
 import { useContentSize, useHudSettings } from './hud-shell-hooks.ts'
@@ -12,12 +13,9 @@ import { HudPoint } from './HudPoint'
 import { HudReplyArea } from './HudReply'
 import { pcPanel } from './pc.ts'
 import { PointAndAskCard } from './PointAndAskCard'
-import { BarPoint } from './PointHelp'
 import { canPoint } from './point-rules.ts'
 import { resolveSkybergaPreloadApi } from './preload-adapter.ts'
-import { CloseJob } from './JobResults'
 import { useEndedJobs } from './useEndedJobs.ts'
-import { SkybergaBar } from './SkybergaBar'
 import { SkybergaHudView } from './SkybergaHud'
 import { SkybergaUnavailable } from './SkybergaUnavailable'
 import { useBarShape } from './useBarShape.ts'
@@ -133,18 +131,25 @@ function HudShell({ api, conversationId, autoStart, now = Date.now, bar, ...prop
 
   const result = useHudResult(props.result, snapshot, crop.sending)
   const job = useEndedJobs(bar?.update, snapshot?.sessionId ?? null, result.hides)
-  const barState = savedBarView({
-    snapshot,
-    refused: hud.refused,
-    live,
-    recording: voice?.recording,
-    update: job.update,
-    kept: job.kept,
-    sending: crop.sending,
-  })
+  const watch = bar?.update.watch
+  const barState = watchedBar(
+    savedBarView({
+      snapshot,
+      refused: hud.refused,
+      live,
+      recording: voice?.recording,
+      update: job.update,
+      kept: job.kept,
+      sending: crop.sending,
+    }),
+    bar,
+  )
   const pointable = bar !== undefined && canPoint(bar, snapshot?.state)
   const { open, small, setOpen, hover } = useBarShape(
-    barState.attention || Boolean(props.localNotice) || crop.unsent,
+    barState.attention ||
+      Boolean(watch && watch.phase !== 'watching') ||
+      Boolean(props.localNotice) ||
+      crop.unsent,
     `${snapshot?.state === 'paused_human' ? 'paused' : ''}/${String(bar?.update.home)}/${barState.results.map(({ text }) => text).join()}`,
     dictated,
     pointable,
@@ -232,28 +237,23 @@ function HudShell({ api, conversationId, autoStart, now = Date.now, bar, ...prop
       }
     >
       {bar && (
-        <SkybergaBar
+        <FloatingBar
+          bar={bar}
+          snapshot={snapshot}
           view={barState}
           small={small}
           open={open}
-          frame={bar.update}
           resuming={hud.resuming}
           onPause={hud.pause}
           onResume={hud.resume}
           onEnd={barState.end === 'stop' ? stop : props.onClose}
           onOpen={setOpen}
-          onMove={bar.onMove}
           onPoint={pointable ? () => bar.onPoint?.('start') : undefined}
+          shortcut={settings.shortcuts?.pointAndAsk}
+          closeJob={result.dismiss ? undefined : job.close}
         >
-          {!small && (
-            <BarPoint {...bar} state={snapshot?.state} shortcut={settings.shortcuts?.pointAndAsk} />
-          )}
-          {barState.toClose && !result.dismiss && <CloseJob onClose={job.close} />}
-          {barState.ending && bar.onProof && (
-            <HoldNotice ending={barState.ending} answer={bar.onProof} />
-          )}
           {view}
-        </SkybergaBar>
+        </FloatingBar>
       )}
       {selection && (
         <div ref={cropRef} className="min-w-0">

@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 315] -- Both ways a request leaves the panel stay side by side. */
+/* eslint max-lines: ["error", 335] -- Both ways a request leaves the panel stay side by side. */
 import { ipcMain } from 'electron'
 
 import { raiseWindow } from '../../../window-raise.ts'
@@ -11,6 +11,7 @@ import { sameGrant } from './safety-gate.ts'
 import { matches } from './session-link.ts'
 import { SETTINGS_IPC, fields } from './settings-wire.ts'
 import { toScreen } from './windows-places.ts'
+import { isWatchRequest } from '../../../../../../packages/skyberga/src/watch.ts'
 
 import type { PanelState, createDesktopSession } from './desktop-session.ts'
 import type { TrustedFrame } from './ipc.ts'
@@ -34,6 +35,10 @@ export type PanelHostHooks = {
   pointing?: Pointer
   /** The saved request being done again, for the bar. */
   saved?: () => BarSaved | null
+  watch?: Pick<
+    ReturnType<typeof import('./watch/host.ts').createWatchHost>,
+    'frame' | 'command' | 'text'
+  >
   /** The panel's microphone on this Mac. False leaves it to the voice of the conversation. */
   onVoice?: (type: 'startVoice' | 'stopVoice' | 'cancelVoice') => boolean
 }
@@ -87,6 +92,7 @@ export function registerPanelHost(
     const said = hold.answer(text)
 
     if (said === 'answered') return null
+    if (await hooks?.watch?.text(text)) return null
     if (hooks?.onQuickText) {
       const result = await hooks.onQuickText(text)
       const current = controller.grant()
@@ -111,10 +117,12 @@ export function registerPanelHost(
   let heard: { sessionId: string; now: BarUpdate['live'] } | null = null
   const bar = (): BarUpdate => {
     const saved = hooks?.saved?.()
+    const watch = hooks?.watch?.frame()
 
     return {
       ...work.activity(),
       ...(saved && { saved }),
+      ...(watch && { watch }),
       ending: hold.current(),
       halt: work.halt(),
       hearsStop: hooks?.hearsStop?.() ?? false,
@@ -124,7 +132,11 @@ export function registerPanelHost(
     }
   }
   /** For the icon in the app: how it goes, with no countdown to answer and no result to close. */
-  const iconState = (): BarUpdate => ({ ...bar(), ending: null, job: null })
+  const iconState = (): BarUpdate => {
+    const { watch: _watch, ...publicBar } = bar()
+
+    return { ...publicBar, ending: null, job: null }
+  }
   const showBar = () => {
     const hud = state.hud?.win
     const app = state.source?.webContents
@@ -185,6 +197,7 @@ export function registerPanelHost(
       return null
     if (request.type === 'context') return context.conversationId
     if (request.type === 'barState') return bar()
+    if (isWatchRequest(request)) return hooks?.watch?.command(request)
     if (request.type === 'holdYes') return hold.accept(request.id)
     if (request.type === 'holdCancel') return hold.cancel(request.id)
     if (request.type === 'holdHidden') return hold.unavailable(request.id)

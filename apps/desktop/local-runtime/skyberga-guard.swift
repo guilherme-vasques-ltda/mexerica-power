@@ -1149,6 +1149,39 @@ private final class SurfaceWatch {
 
 // "--pages <pattern>" at the end of either names the apps whose pages are reported too.
 var arguments = Array(CommandLine.arguments.dropFirst())
+if arguments.count == 4, arguments[0] == "--watch-window",
+   let pid = Int32(arguments[1]), let id = Int(arguments[2]), pid > 0, id > 0 {
+    let process = ProcessIdentity.find(pid)?.identity
+    let started = process.map { "\($0.startSeconds):\($0.startMicroseconds)" }
+    let windows = CGWindowListCopyWindowInfo([.optionAll, .excludeDesktopElements],
+                                             kCGNullWindowID) as? [[String: Any]]
+    guard let windows else { exit(1) }
+    let found = started == arguments[3] && windows.contains { row in
+        row[kCGWindowNumber as String] as? Int == id &&
+        row[kCGWindowOwnerPID as String] as? Int32 == pid
+    }
+    print(found ? "present" : "closed")
+    exit(0)
+}
+if arguments == ["--watch-windows"] {
+    let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements],
+                                             kCGNullWindowID) as? [[String: Any]] ?? []
+    let choices = windows.compactMap { row -> [String: Any]? in
+        guard row[kCGWindowLayer as String] as? Int == 0,
+              let pid = row[kCGWindowOwnerPID as String] as? Int32,
+              let id = row[kCGWindowNumber as String] as? Int,
+              let app = NSRunningApplication(processIdentifier: pid),
+              let bundle = app.bundleIdentifier, let name = app.localizedName,
+              let process = ProcessIdentity.find(pid)?.identity,
+              let title = row[kCGWindowName as String] as? String, !title.isEmpty
+        else { return nil }
+        return ["appPid": pid, "windowId": id, "bundleId": bundle, "appName": name,
+                "windowTitle": String(title.prefix(160)), "focused": app.isActive,
+                "startTime": "\(process.startSeconds):\(process.startMicroseconds)"]
+    }
+    FileHandle.standardOutput.write(try JSONSerialization.data(withJSONObject: Array(choices.prefix(32))))
+    exit(0)
+}
 var pageApps: String?
 if let mode = arguments.first, ["--surface", "--watch-surface", "--probe-surface"].contains(mode),
    let flag = arguments.firstIndex(of: "--pages") {

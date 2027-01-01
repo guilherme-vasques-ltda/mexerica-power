@@ -120,6 +120,8 @@ export function DesktopHud() {
     () => ({
       update,
       onProof,
+      onWatch: (request: import('../../../../../packages/skyberga/src/watch.ts').WatchRequest) =>
+        bridge?.host.request(request),
       above: saved && <SavedNames state={saved} send={sendSaved} offer={!answered} />,
       onMove: (move: BarMove) => bridge?.host.request({ type: 'bar', move }),
       onPoint:
