@@ -492,7 +492,7 @@ describe.skipIf(!mongoEnabled)('BERGA brief in Mongo', () => {
 
     await agentConversations().insertOne({ ...job })
     const deps = { ...noGit, decisions: () => Promise.resolve({ count: 1, latest: t0 }) }
-    const on = (day: number) => ({ language, now: at(day * 1440), deps })
+    const on = (day: number): BriefOptions => ({ language, now: at(day * 1440), deps })
     const read = async (day: number, preview = false) => {
       const brief = await bergaBrief(scope, {
         ...on(day),
