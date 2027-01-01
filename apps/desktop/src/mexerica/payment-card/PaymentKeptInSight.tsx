@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 
 import { PocketFacts } from '../pocket/PocketFacts'
 
-import { amountFacts, receiverFact } from './payment'
+import { amountLine, receiverFact } from './payment'
 
 import type { Payment } from './payment-field'
 
@@ -45,11 +45,11 @@ export function PaymentKeptInSight({ payment }: { payment: Payment }) {
 
   return (
     // Read aloud, the card has already said it.
-    <div ref={ref} aria-hidden className="mt-3 text-[13.5px] leading-[1.5] empty:hidden">
+    <div ref={ref} aria-hidden className="-mb-1 mt-3 text-[13.5px] leading-[1.3] empty:hidden">
       {(away.amount || away.receiver) && (
         <PocketFacts
           facts={[
-            ...(away.amount ? amountFacts(payment) : []),
+            ...(away.amount ? [amountLine(payment)] : []),
             ...(away.receiver ? [receiverFact(payment)] : []),
           ]}
         />
