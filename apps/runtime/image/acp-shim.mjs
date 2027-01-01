@@ -50,6 +50,7 @@ import {
   assertNoProjectOpenCodeConfig,
   openCodeConfigHome,
 } from './mexerica/opencode-config-home.mjs'
+import { openCodeImported } from './mexerica/opencode-import.mjs'
 import { openCodeSessionPolicy } from './mexerica/opencode-shell.mjs'
 import { openCodeSubagents, subagentTitle } from './mexerica/opencode-subagents.mjs'
 import { silentMcpNotice, silentMcpServers } from './mexerica/silent-mcp.mjs'
@@ -1493,6 +1494,7 @@ export function runShim({
       piConfirmed.delete(params.sessionId)
       piSettingModel.delete(params.sessionId)
     }
+    if (openCode2 && params.sessionId) await openCodeImported(agentEnvironment)
     if (params.sessionId) opening.add(params.sessionId)
     transforms.set(message.id, async (reply) => {
       opening.delete(params.sessionId)
