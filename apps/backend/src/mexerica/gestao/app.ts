@@ -17,10 +17,12 @@ import { NO_STORE } from './entry-headers'
 import { createRefusal } from './refusal'
 import { endGestaoSession } from './sessions'
 import { createSignInSteps } from './sign-in'
+import { signInLimiter } from './sign-in-limit'
 import { WindowLimit } from './window-limit'
 
 import type { GestaoAuditEntry } from './audit'
 import type { Operation } from './operations'
+import type { PastShared } from './sign-in-limit'
 import type { GestaoEntrySettings } from '@/config/mexerica-gestao'
 import type { Context } from 'hono'
 
@@ -39,6 +41,7 @@ type Deps = {
     finishPasskey?: typeof finishGestaoPasskey
   }
   signInPerAddress?: number
+  pastSharedLimit?: PastShared
   nonces?: NonceMemory
   claimNonce?: typeof claimSharedNonce
   now?: () => Date
@@ -67,7 +70,7 @@ export function createGestaoApp(deps: Deps) {
   const ticketWrites = new WindowLimit(60, 10 * 60_000)
   /** Requests turned away at the channel: counted here, never written to the database. */
   const unsigned = { count: 0 }
-  const signInLimit = new WindowLimit(deps.signInPerAddress ?? 20, 10 * 60_000)
+  const pastSignInLimit = signInLimiter(deps.signInPerAddress ?? 20, deps.pastSharedLimit)
   const signIn = createSignInSteps({
     requestCode: deps.login?.requestCode ?? requestGestaoCode,
     verifyCode: deps.login?.verifyCode ?? verifyGestaoCode,
@@ -149,7 +152,7 @@ export function createGestaoApp(deps: Deps) {
     const at = now()
 
     if (step) {
-      if (signInLimit.hit(channel.clientIp ?? 'unknown', at.getTime()))
+      if (await pastSignInLimit(channel.clientIp ?? 'unknown', at.getTime()))
         return step.action === 'session.code'
           ? c.json({ ok: true }, 202)
           : c.json({ error: { code: 'rate_limited' } }, 429)
