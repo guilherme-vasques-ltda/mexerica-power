@@ -3,7 +3,7 @@ import { DAY } from '../berga/brief-policy'
 import { getAccount, mailAccounts } from './accounts'
 import { mailErrors } from './errors'
 import { allowed, canCheck, followUpStockEnabled, watchAccount } from './follow-up-guard'
-import { inspectThread, sourcePeer } from './follow-up-policy'
+import { inspectThread, isListDelivery, sourcePeer } from './follow-up-policy'
 import { activeStock, eligibleStock, observeStock, stockTerms } from './follow-up-stock-policy'
 import { readFollowUpThread } from './follow-up-thread'
 
@@ -92,6 +92,7 @@ export function unchangedRequest(
 
   return (
     !!source &&
+    !isListDelivery(source) &&
     thread.every(
       (entry) =>
         entry.id === source.id ||
