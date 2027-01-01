@@ -12862,6 +12862,7 @@
   "The pace changed on this call, but it was not saved for the next ones.": "この通話の速さは変わりましたが、次回以降の通話用には保存されませんでした。",
   "The pace did not change. The call goes on.": "速さは変わりませんでした。通話は続いています。",
   "The page and all its versions in the Bot’s Drive are deleted permanently.": "ページと、エージェントの Drive にあるすべてのバージョンが完全に削除されます。",
+  "The page shows: “{excerpt}”": "ページには「{excerpt}」と表示されています。",
   "The paying connection has no credit or reached its limit.": "支払い用の接続にクレジットがないか、上限に達しました。",
   "The performance dashboard is being shaped around MongoDB first. PostgreSQL metrics and query insights will follow later.": "パフォーマンスダッシュボードはまず MongoDB を中心に構築しています。PostgreSQL のメトリクスとクエリインサイトは後日対応予定です。",
   "The person who turned on updates is not available right now.": "更新をオンにした人は今は対応できません。",

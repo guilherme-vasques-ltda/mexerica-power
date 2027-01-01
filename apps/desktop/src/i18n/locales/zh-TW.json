@@ -12862,6 +12862,7 @@
   "The pace changed on this call, but it was not saved for the next ones.": "這次通話的說話節奏已變更，但未儲存供之後的通話使用。",
   "The pace did not change. The call goes on.": "說話節奏未變更。通話繼續。",
   "The page and all its versions in the Bot’s Drive are deleted permanently.": "頁面及其在智慧體 Drive 中的所有版本都會永久刪除。",
+  "The page shows: “{excerpt}”": "頁面顯示：「{excerpt}」",
   "The paying connection has no credit or reached its limit.": "付款連線沒有餘額或已達上限。",
   "The performance dashboard is being shaped around MongoDB first. PostgreSQL metrics and query insights will follow later.": "效能儀表板會先以 MongoDB 為核心設計。PostgreSQL 指標與查詢洞察將於之後推出。",
   "The person who turned on updates is not available right now.": "開啟更新的人現在無法處理。",

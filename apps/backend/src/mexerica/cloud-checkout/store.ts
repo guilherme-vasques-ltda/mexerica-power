@@ -128,6 +128,9 @@ export type CheckoutRecord = {
   operatorRefunds?: string[]
   /** A paid expansion still has reserved machines to deliver through the checkout worker. */
   expansionDeliveryPending?: boolean
+  /** When the worker last gave this purchase its turn to renew, and to deliver what renewal asked. */
+  renewalTriedAt?: Date
+  deliveryTriedAt?: Date
   /** A scheduled downgrade is not the purchase quote until the provider renews it. */
   scheduledChange?: { actionId: string; quote: StockQuote }
   /** Preserves payment suspension while an operator's period-end cancellation is scheduled. */
