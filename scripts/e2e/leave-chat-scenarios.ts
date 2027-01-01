@@ -36,12 +36,15 @@ export const leaveChatScenarios: Scenario[] = [
       await row.waitFor({ timeout: 30_000 })
       const offered = await bothMenus(page, row, GROUP, 'leave-chat')
 
-      if (!offered.includes('Leave chat') || offered.some((label) => label.startsWith('Archive')))
+      if (
+        !offered.includes('Leave channel') ||
+        offered.some((label) => label.startsWith('Archive'))
+      )
         throw new Error(`A teammate's group chat offers ${offered.join(', ')}`)
-      await page.getByRole('menuitem', { name: 'Leave chat' }).click()
-      const confirm = page.getByRole('dialog', { name: 'Leave chat', exact: true })
+      await page.getByRole('menuitem', { name: 'Leave channel' }).click()
+      const confirm = page.getByRole('dialog', { name: 'Leave channel', exact: true })
 
-      await confirm.getByRole('button', { name: 'Leave chat', exact: true }).click()
+      await confirm.getByRole('button', { name: 'Leave channel', exact: true }).click()
       await confirm.waitFor({ state: 'detached' })
       await row.waitFor({ state: 'detached', timeout: 15_000 })
       await until('the server to drop the chat from my shared list', async () =>

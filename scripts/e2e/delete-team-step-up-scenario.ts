@@ -35,9 +35,6 @@ export const deleteTeamStepUpScenario: Scenario = {
     try {
       signedInAgo(stack.mongoUri, stack.email, 11)
       await openFromSearch(page, 'Team settings')
-      const more = page.getByRole('button', { name: 'Show more options', exact: true })
-
-      if (await more.isVisible()) await more.click()
       const remove = page.getByRole('button', { name: 'Delete', exact: true })
 
       await remove.scrollIntoViewIfNeeded()

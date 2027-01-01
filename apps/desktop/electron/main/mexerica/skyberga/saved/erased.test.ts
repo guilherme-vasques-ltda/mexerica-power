@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { mkdtemp, readdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -41,6 +42,9 @@ test('the requests of a deleted account go, and those of one signed out stay', a
 
   for (const account of [GONE, LEFT, HERE]) await store.change(account, () => saved('bom dia'))
   await writeFile(join(root, 'f'.repeat(64)), 'cut')
+  const cut = `${createHash('sha256').update(GONE).digest('hex')}.${'1'.repeat(8)}`
+
+  await writeFile(join(root, cut), 'half written')
 
   for (const unsure of [
     () => new Response('gone', { status: 404 }),

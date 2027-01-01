@@ -109,7 +109,16 @@ export function createSavedStore(root: string, vault: () => Vault) {
         return found
       }),
     /** The person chose to begin again, or the account is no more. */
-    erase: (account: string) => inTurn(() => rm(pathOf(account), { force: true })),
+    erase: (account: string) =>
+      inTurn(async () => {
+        const name = hash(account)
+        // Also what a write that was cut left beside it.
+        const names = (await readdir(root).catch(() => [])).filter(
+          (one) => one === name || one.startsWith(`${name}.`),
+        )
+
+        for (const one of names) await rm(join(root, one), { force: true })
+      }),
   }
 }
 

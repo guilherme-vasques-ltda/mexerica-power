@@ -5,6 +5,7 @@ import { reserveForCheckout } from '../cloud-checkout/reserve'
 import { sameQuote } from '../cloud-stock/commerce'
 import { stockOrders } from '../cloud-stock/store'
 
+import { matchesReviewed } from './customer-input'
 import { customerPurchaseView } from './purchase-read'
 import { cloudReturnTarget } from './return-target'
 import { resolveCustomerOffer } from './read'
@@ -49,12 +50,7 @@ export async function reserveCloudPurchase(
   }
   const quote = resolved.quote
 
-  if (
-    args.request.revision !== String(quote.version) ||
-    args.request.currency !== quote.currency.toUpperCase() ||
-    args.request.amountMinor !== quote.amountMinor ||
-    args.request.units !== (quote.units ?? 1)
-  )
+  if (!matchesReviewed(args.request, quote))
     throw new AppError(409, 'quote_changed', 'Review the current offer before reserving')
 
   const target = cloudReturnTarget(args.request.returnTo, args.teamId)
