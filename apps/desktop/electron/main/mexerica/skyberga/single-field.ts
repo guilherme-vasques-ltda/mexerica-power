@@ -20,13 +20,18 @@ export function singleField(nodes: AxSnapshot['nodes'], title: string) {
     button.enabled === false
   )
     return
-  const label = field.title || field.description
+  // With no name of its own, people read the text right before it as one.
+  const before = nodes.findLast(({ role, index }) => role === 'AXStaticText' && index < field.index)
+  const label = field.title || field.description || before?.label
   const headings = nodes.filter(({ role }) => role === 'AXHeading')
   const [heading] = headings
 
-  if (!label || headings.length !== 1 || !heading || (heading.label || heading.title) !== title)
-    return
-  if (nodes.filter(({ role }) => role === 'AXWebArea').length !== 1) return
+  if (!label || headings.length !== 1 || !heading) return
+  const [area, another] = nodes.filter(({ role }) => role === 'AXWebArea')
+  const names = [title, area?.label || area?.title || area?.description]
+
+  // A browser may add its own name to that of the window, and the page keeps its title.
+  if (!area || another || !names.includes(heading.label || heading.title)) return
   if (nodes.some(({ role }) => role === 'AXList' || role === 'AXTable' || role === 'AXLog')) return
   if (
     !nodes.some(

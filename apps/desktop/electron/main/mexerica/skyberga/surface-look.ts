@@ -6,6 +6,7 @@ import { isBounds } from '../../../../../../packages/skyberga/src/v1.2.ts'
 import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.2.ts'
 import { readFocus } from './confirm-policy.ts'
 import type { AxFacts } from './confirm-policy.ts'
+import { redactKeepingReceipt } from './receipt-number.ts'
 import { isSurfaceIdentity } from './safety-gate.ts'
 import type { Surface, WindowAddress } from './safety-gate.ts'
 import { createSurfaceWatch } from './surface-watch.ts'
@@ -132,6 +133,23 @@ export async function lookAtSurface(executable: string): Promise<Sample | null> 
     })
 
     return sampleOf(JSON.parse(stdout) as Sample)
+  } catch {
+    return null
+  }
+}
+
+/** What a question of macOS itself says, '' when it cannot be read and null when there is none. */
+export const promptReader = (executable: string) => async (): Promise<string | null> => {
+  if (process.platform !== 'darwin') return null
+  try {
+    const { stdout } = await promisify(execFile)(executable, ['--system-prompt'], {
+      encoding: 'utf8',
+      timeout: 1000,
+      maxBuffer: 16384,
+    })
+    const { text } = JSON.parse(stdout) as { text?: unknown }
+
+    return typeof text === 'string' ? redactKeepingReceipt(text, '') : null
   } catch {
     return null
   }

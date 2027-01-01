@@ -32,6 +32,8 @@ export type WorkReport = {
   marks: ({ index: number } & WorkMark)[]
   left: Record<string, unknown>[]
   screen: WindowView | null
+  /** macOS itself is asking the person something, over the window in front: what it says. */
+  systemPrompt?: string
   /** The person or a safety check paused this work and it went on. */
   resumed?: true
   /** Calls in a row of this request that did nothing, this one too. */

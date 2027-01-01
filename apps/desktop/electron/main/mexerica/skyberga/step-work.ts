@@ -67,6 +67,8 @@ type Deps = ReturnType<typeof createStepHands> & {
   hold: Pick<SkybergaHold, 'wait'>
   /** Whether the person asked to pay or pointed at the button, and nothing was paid for it yet. */
   mayPay?: () => boolean
+  /** What a question of macOS itself says, when there is one on the screen. */
+  systemPrompt?: () => Promise<string | null>
   /** The person said no to a payment. */
   declined?: () => void
   /** A job is over, however it ended. */
@@ -482,6 +484,10 @@ export function createStepWork(deps: Deps) {
     }
     if (sight) shown = shownAfter(sight, current, safariForm(sight))
     const { report } = current
+    const doubt = !sight || ending || report.steps.some(({ status }) => status !== 'done')
+    const prompt = go && doubt ? await deps.systemPrompt?.() : null
+
+    if (typeof prompt === 'string') report.systemPrompt = prompt
     const { reason } = report.steps.at(-1) ?? {}
 
     // Told by the step itself: the Agent goes on from the panel, and nothing is missing.
