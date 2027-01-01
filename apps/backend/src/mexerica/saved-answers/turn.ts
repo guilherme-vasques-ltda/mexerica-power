@@ -55,7 +55,7 @@ async function places(ctx: PreviewToolContext): Promise<Place[]> {
   if (await inReservedBoundary(sessionId)) return []
   const conversation = await getConversationBySessionId(sessionId)
 
-  if (!conversation || conversation.kind === 'channel') return []
+  if (!conversation || conversation.kind === 'channel' || conversation.projectVisit) return []
   const family = await withRoot(conversation)
   const ownTopic = conversation.botTopicOf !== undefined
 
