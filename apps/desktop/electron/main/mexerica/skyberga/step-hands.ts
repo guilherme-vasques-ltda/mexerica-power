@@ -102,7 +102,14 @@ export function createStepHands(deps: Deps) {
     const wanted = new URL(url).origin
     const seen = await watchFor(
       async () => {
+        const started = performance.now()
         const state = await read(grant, either).catch(() => null)
+        if (process.env.MEXERICA_SKYBERGA_PROOF_TRACE === '1')
+          console.info('[windows-proof] origin', {
+            saw: !!state, web: !!state && showsPage(state),
+            site: !!state?.site, wanted: state?.site === wanted,
+            ms: Math.round(performance.now() - started),
+          })
 
         return state && showsPage(state) && state.site === wanted ? true : null
       },
@@ -115,6 +122,8 @@ export function createStepHands(deps: Deps) {
 
   async function read(grant: SkybergaGrant, signal: AbortSignal): Promise<AxSnapshot | null> {
     const admitted = deps.checkCapture(grant)
+    if (process.env.MEXERICA_SKYBERGA_PROOF_TRACE === '1' && admitted.kind !== 'allowed')
+      console.info('[windows-proof] capture-refused', admitted.kind)
 
     return admitted.kind === 'allowed'
       ? deps.snapshot({ grant, target: admitted.surface }, signal)
@@ -168,8 +177,11 @@ export function createStepHands(deps: Deps) {
       })
 
       if (locked) return nothing('locked')
+      const outcome = actionOutcome(result)
+      if (process.env.MEXERICA_SKYBERGA_PROOF_TRACE === '1')
+        console.info('[windows-proof] control', step.action, result.verification, outcome.ok ? 'ok' : outcome.reason)
 
-      return { outcome: actionOutcome(result), sent: result.verification !== 'not_dispatched' }
+      return { outcome, sent: result.verification !== 'not_dispatched' }
     } finally {
       deps.finishTurn(grant, turnId)
     }

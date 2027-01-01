@@ -205,12 +205,20 @@ export function answer({ site, method, path, query, values, ledger, receipt }) {
   return null
 }
 
-export async function startSites(port = PORT) {
+export async function startSites(port = PORT, { readOnly = false } = {}) {
   const ledger = []
   let tickets = 104729
   const server = createServer(async (req, res) => {
     const site = /^([a-z]+)\.test(?::|$)/.exec(req.headers.host ?? '')?.[1]
     const url = new URL(req.url, 'http://site.test')
+    if (readOnly && req.method !== 'GET') {
+      ledger.push({ site: 'blocked-write', values: {} })
+      return res.writeHead(405).end()
+    }
+    if (readOnly && site === 'entrega' && url.pathname === '/rascunho-local')
+      return res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(
+        page('Rascunho de endereço', field('endereco-local', 'Onde entregar', 'Rua Velha, 10')),
+      )
     let body = ''
 
     for await (const chunk of req) {
@@ -244,6 +252,7 @@ export async function startSites(port = PORT) {
 
   return {
     ledger,
+    readOnly,
     close: () => {
       server.closeAllConnections()
       server.close()

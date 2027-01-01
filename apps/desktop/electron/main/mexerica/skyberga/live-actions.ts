@@ -124,6 +124,12 @@ export function createLiveDirect(deps: Deps) {
     signal: AbortSignal,
     there?: StillThere,
   ): Promise<LiveDirectResult> {
+    const changed = (stage: string) => {
+      if (process.env.MEXERICA_SKYBERGA_PROOF_TRACE === '1')
+        console.info('[windows-proof] keys-target-changed', stage)
+
+      return 'target_changed' as const
+    }
     // This key was chosen before the person was done, so the model looks again first.
     if (await deps.waited(signal)) return signal.aborted ? 'live_paused' : 'person_busy'
     const admitted = deps.checkCapture(grant)
@@ -131,7 +137,7 @@ export function createLiveDirect(deps: Deps) {
     if (admitted.kind !== 'allowed') return refusal(admitted.kind)
     const surface = deps.surface()
 
-    if (!surface || !sameSurface(surface, admitted.surface)) return 'target_changed'
+    if (!surface || !sameSurface(surface, admitted.surface)) return changed('before')
     if (isOwnApp({ pid: surface.appPid, bundleId: surface.bundleId, name: surface.appName }))
       return 'protected_app'
     const target = {
@@ -150,7 +156,7 @@ export function createLiveDirect(deps: Deps) {
     const saving = input.action === 'live_keys' && savesWith(input.keys)
     const onDisk = saving ? await deps.written(surface, signal) : null
 
-    if (there && !(await there(surface))) return 'target_changed'
+    if (there && !(await there(surface))) return changed('there')
     // A window that has just opened takes a moment to say where the cursor is, and no answer locks.
     await watchFor(() => deps.focus(surface), signal, { watchMs: 1500, pollMs: 100 })
     // The page and the focus may change during that reading, so every lock is read after it.
@@ -161,11 +167,11 @@ export function createLiveDirect(deps: Deps) {
     const now = deps.surface()
 
     if (!now || !sameSurface(now, again.surface) || !sameSurface(now, surface))
-      return 'target_changed'
+      return changed('after')
     const focus = openPlace(now, again.surface.bundleId ?? now.bundleId, input)
 
     if (!focus) return 'locked'
-    if (input.action === 'live_keys' && there?.asks?.(now, deps.focus(now))) return 'target_changed'
+    if (input.action === 'live_keys' && there?.asks?.(now, deps.focus(now))) return changed('asks')
     if (
       input.action === 'menu' &&
       confirmReason({ label: menuPath(input.menu), role: 'AXMenuItem' })
@@ -184,7 +190,7 @@ export function createLiveDirect(deps: Deps) {
       input.action === 'live_keys' && !input.draft && movesCursor(input.keys) && focus.cursor
     const outcome = await deps.sendWindow(grant, input, target, signal)
 
-    if (outcome === 'refused') return input.action === 'menu' ? 'not_found' : 'target_changed'
+    if (outcome === 'refused') return input.action === 'menu' ? 'not_found' : changed('executor')
     if (outcome === 'unknown') return 'failed'
     // The helper read the field back before it said so.
     if (input.action === 'name_text') return 'done'

@@ -170,14 +170,17 @@ async function readDriverWindow(
     | { probe?: MessageProbe; readFields?: boolean; whole?: boolean },
 ): Promise<AxSnapshot | null> {
   const surface = await frontmost()
+  const tracing = process.env.MEXERICA_SKYBERGA_PROOF_TRACE === '1'
 
   if (
     signal.aborted ||
     !surface?.frontmost ||
     !hasSurfaceIdentity(surface.surfaceIdentity) ||
     ('expectedIdentity' in only && only.expectedIdentity !== surface.surfaceIdentity)
-  )
+  ) {
+    if (tracing) console.info('[windows-proof] snapshot-before', !!surface, signal.aborted)
     return null
+  }
   const before = { ...surface, windowFrame: { ...surface.windowFrame } }
   // The sample may be taken anywhere during the RPC. Its start bounds its maximum age.
   const startedAt = monotonicNow()
@@ -186,7 +189,7 @@ async function readDriverWindow(
   const result = await read('get_window_state', args, signal)
   const after = await frontmost()
 
-  return !signal.aborted &&
+  const snapshot = !signal.aborted &&
     after?.frontmost &&
     before.surfaceIdentity === after.surfaceIdentity &&
     before.site === after.site &&
@@ -207,6 +210,20 @@ async function readDriverWindow(
         'readFields' in only && only.readFields,
       )
     : null
+  if (tracing && !snapshot)
+    console.info('[windows-proof] snapshot-missed', {
+      data: !!result,
+      after: !!after,
+      frame: !!after && after.windowFrame.x === before.windowFrame.x &&
+        after.windowFrame.y === before.windowFrame.y &&
+        after.windowFrame.width === before.windowFrame.width &&
+        after.windowFrame.height === before.windowFrame.height,
+      identity: before.surfaceIdentity === after?.surfaceIdentity,
+      site: before.site === after?.site,
+      aborted: signal.aborted,
+    })
+
+  return snapshot
 }
 
 /**
