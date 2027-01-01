@@ -99,7 +99,7 @@ async function room(
   teamId: string,
   limits: SpanLimits,
   now: Date,
-  session: ClientSession,
+  session?: ClientSession,
 ) {
   const month = monthStart(now)
   const day = dayStart(now)
@@ -117,6 +117,28 @@ async function room(
   }
 }
 
+/** What the team could start with now, read without taking anything. */
+export async function startRoom(
+  teamId: string,
+  limits: SpanLimits,
+  now: Date,
+): Promise<{ secondsLeft: number; refused?: SpanRefusal }> {
+  const left = await room('', teamId, limits, now)
+  const refused = refusal(left, limits)
+
+  return { secondsLeft: Math.max(0, left.teamLeft), ...(refused ? { refused } : {}) }
+}
+
+function refusal(
+  { running, teamLeft, serverLeft }: Awaited<ReturnType<typeof room>>,
+  { maxRunning }: SpanLimits,
+): SpanRefusal | undefined {
+  if (teamLeft < LEAST_LEASE_SEC) return 'no_hours'
+  if (serverLeft < LEAST_LEASE_SEC) return 'server_limit'
+
+  return running >= maxRunning ? 'busy' : undefined
+}
+
 async function grant(
   machineId: string,
   teamId: string,
@@ -127,12 +149,11 @@ async function grant(
   await db()
     .collection<{ _id: string; rev: number }>(CLOUD_WORK_SPANS)
     .updateOne({ _id: GATE }, { $inc: { rev: 1 } }, { upsert: true, session })
-  const { running, teamLeft, serverLeft } = await room(machineId, teamId, limits, now, session)
+  const left = await room(machineId, teamId, limits, now, session)
+  const refused = refusal(left, limits)
 
-  if (teamLeft < LEAST_LEASE_SEC) return { refused: 'no_hours' }
-  if (serverLeft < LEAST_LEASE_SEC) return { refused: 'server_limit' }
-  if (running >= limits.maxRunning) return { refused: 'busy' }
-  const seconds = Math.floor(Math.min(LEASE_SEC, teamLeft, serverLeft))
+  if (refused) return { refused }
+  const seconds = Math.floor(Math.min(LEASE_SEC, left.teamLeft, left.serverLeft))
 
   return { until: new Date(now.getTime() + seconds * 1_000) }
 }

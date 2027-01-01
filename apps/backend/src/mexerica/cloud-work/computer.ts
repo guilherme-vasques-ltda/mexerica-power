@@ -200,6 +200,8 @@ export async function startCloudComputer(
   const limits = await deps.limits(owner.teamId, deps.now())
 
   if (!limits) return { refused: 'off' }
+  if (!(await deps.isMember(owner.userId, owner.teamId)))
+    throw new AppError(403, 'forbidden', 'Only a member of this team can use its cloud computers.')
   const row = await recordOf(owner, deps)
 
   if (!row) return { refused: 'busy' }
@@ -223,7 +225,8 @@ export async function restartIfNeeded(
   deps: CloudWorkDeps,
   since?: Date,
 ): Promise<void> {
-  if (workId && deviceId && (await deps.busy(userId, deviceId, since)))
+  if (!workId || !deviceId || !(await deps.isMember(userId, teamId))) return
+  if (await deps.busy(userId, deviceId, since))
     await startCloudComputer({ workId, teamId, userId }, deps)
 }
 
