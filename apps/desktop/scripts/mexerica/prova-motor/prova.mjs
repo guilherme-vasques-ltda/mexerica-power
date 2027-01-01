@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { execFileSync, spawn } from 'node:child_process'
-import { copyFile, mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises'
+import { copyFile, mkdir, mkdtemp, readFile, readdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { setTimeout } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
@@ -90,6 +90,10 @@ try {
     })
   } finally {
     await copyFile(join(fixtures, 'corner-cases.json'), join(output, 'corner-cases.json')).catch(() => {})
+    for (const name of await readdir(fixtures)) {
+      if (/^corner-[a-z-]+\.png$/u.test(name))
+        await copyFile(join(fixtures, name), join(output, name))
+    }
   }
   summary.fullRequests = 'See corner-cases.json for pass, blocked and not-run counts.'
 } finally {

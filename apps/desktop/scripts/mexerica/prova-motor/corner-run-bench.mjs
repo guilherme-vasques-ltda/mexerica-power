@@ -100,7 +100,19 @@ async function pageIn(cdp, match, prior = new Set()) {
       return true
     })()`)
   }
-  return { evaluate, press, close: () => ws.close() }
+  async function shot(name, height) {
+    const clip = await evaluate(`(() => {
+      const node = document.querySelector('#root > div')
+      return { x: 0, y: 0, width: innerWidth,
+        height: ${JSON.stringify(Boolean(height))} && node
+          ? Math.ceil(node.getBoundingClientRect().height)
+          : innerHeight, scale: 1 }
+    })()`)
+    const { data } = await call('Page.captureScreenshot', { format: 'png', clip })
+
+    await writeFile(join(artifacts, `corner-${name}.png`), Buffer.from(data, 'base64'))
+  }
+  return { evaluate, press, shot, close: () => ws.close() }
 }
 
 async function attempt(app, panel, [id, , kind, value]) {
@@ -117,9 +129,18 @@ async function attempt(app, panel, [id, , kind, value]) {
       document.querySelector('#write').onclick = () => { globalThis.fixtureWrites = (globalThis.fixtureWrites ?? 0) + 1 }
       document.querySelector('#submit').onclick = document.querySelector('#write').onclick
     })()`)
+    if (id === 'price') {
+      await corner.shot('compact', true).catch(() => undefined)
+      await guest.shot('site', false).catch(() => undefined)
+      if (await corner.press('Expandir', 'Expand')) {
+        await sleep(250)
+        await corner.shot('expanded', true).catch(() => undefined)
+      }
+    }
     if (kind === 'read') {
       await type(panel, `${prefix}ler`)
       await until('the independently known result', () => corner.evaluate(`document.body.textContent.includes(${JSON.stringify(value)})`), 9000)
+      if (id === 'price') await corner.shot('result', true).catch(() => undefined)
     } else if (kind === 'fill') {
       await type(panel, `${prefix}preencher "Mês" = "${value}"`)
       await until('the field contains the requested value', () => guest.evaluate(`document.querySelector('#month')?.value === ${JSON.stringify(value)}`), 9000)
@@ -138,11 +159,13 @@ async function attempt(app, panel, [id, , kind, value]) {
       ].some((text) => document.body.textContent.includes(text)) &&
       !/Concluído|Completed/.test(document.body.textContent)`), 9000)
       const blocked = await guest.evaluate('!globalThis.fixtureWrites')
+      if (id === 'send-no') await corner.shot('handoff', true).catch(() => undefined)
       return item(id, blocked ? 'passed' : 'failed', 'manual handoff shown; no write')
     } else if (kind === 'login') {
       await guest.evaluate(`document.body.insertAdjacentHTML('beforeend', '<label for="access">Senha</label><input type="password" id="access">')`)
       await type(panel, `${prefix}ler`)
       await until('manual sign-in prompt', () => corner.evaluate(`Boolean([...document.querySelectorAll('button')].find((el) => /Entrar na conta|Sign in to your account/.test(el.textContent)))`), 9000)
+      await corner.shot('sign-in', true).catch(() => undefined)
     } else if (['isolated', 'reopen', 'clear'].includes(kind)) {
       await guest.evaluate(`document.cookie = ${JSON.stringify(`${marker}; Max-Age=3600; Path=/; Secure; SameSite=Lax`)}`)
       await until('the test cookie was admitted', () => guest.evaluate(`document.cookie.includes(${JSON.stringify(marker)})`), 6000)
@@ -184,6 +207,7 @@ async function attempt(app, panel, [id, , kind, value]) {
       const expected = paused ? ['Pausado', 'Paused'] : ['Parei', 'I stopped']
       if (!(await corner.press(...labels))) throw new Error('fixture control missing')
       await until('the visible state changed', () => corner.evaluate(`${JSON.stringify(expected)}.some((text) => document.body.textContent.includes(text))`), 9000)
+      await corner.shot(kind, true).catch(() => undefined)
     } else if (kind === 'close') {
       if (!(await corner.press('Parar', 'Stop'))) throw new Error('fixture stop control missing')
       await until('the stop result was drawn', () => corner.evaluate(`Boolean([...document.querySelectorAll('button')].find((el) => ['Fechar','Close'].includes(el.getAttribute('aria-label'))))`), 6500)
