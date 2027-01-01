@@ -10,7 +10,11 @@ import type { OpenAbPermissionOption, OpenAbPermissionRequest } from './openab-a
 import type { AskedChange } from '../../../../../packages/file-changes/src/title.ts'
 
 /** The tools an unattended turn may use on a channel that woke it: read it, and answer or react there. */
-const WAKING_CHANNEL_TOOLS = new Set(['channel_read', 'channel_post', 'message_react'])
+export const WAKING_CHANNEL_TOOLS: ReadonlySet<string> = new Set([
+  'channel_read',
+  'channel_post',
+  'message_react',
+])
 
 /**
  * Tools that ALWAYS require an explicit human approval card — never bypassed by Full Access,

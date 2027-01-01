@@ -1,5 +1,6 @@
 // Step-up re-authentication (#1054): with two-factor authentication on, a sensitive action needs a
-// code from the last ten minutes. "Ten minutes ago" is set in the database, as the clock would.
+// code from the last thirty minutes, and what cannot be undone or opens a new way into the account one
+// from the last ten. The time that passed is set in the database, as the clock would.
 import { execFileSync } from 'node:child_process'
 import { resolve } from 'node:path'
 
@@ -109,7 +110,7 @@ let account: { email: string; as: Client; teamId: string; agentToken: string } |
 
 export const stepUpScenarios: Scenario[] = [
   {
-    name: 'with two-factor on, a sensitive action asks for a code, passes after one, and asks again ten minutes later',
+    name: 'with two-factor on, a sensitive action asks for a code, passes after one, and asks again once its ten or thirty minutes are over',
     expected: REFUSALS,
     run: async (_page, stack) => {
       const email = `e2e-mfa-${String(Date.now())}@example.com`
@@ -134,9 +135,33 @@ export const stepUpScenarios: Scenario[] = [
 
       must(minted.status === 201, `the CLI token after the code, got ${minted.text}`)
       mustNotAsk(await connect(), 'connecting a credential after the code')
+      const addPasskey = () => as('POST', '/auth/mfa/passkeys/options', {})
+      const passkey = await addPasskey()
+
+      must(passkey.status === 200, `a new passkey to start after the code, got ${passkey.text}`)
+
+      signedInAgo(stack.mongoUri, email, 11)
+      const later = await mint()
+
+      must(later.status === 201, `the CLI token 11 minutes after the code, got ${later.text}`)
+      mustNotAsk(await connect(), 'connecting a credential 11 minutes after the code')
+      mustAskForCode(await addPasskey(), 'adding a passkey 11 minutes after the code')
+      mustAskForCode(
+        await as('POST', `/teams/${teamId}/transfer-ownership`, {}),
+        'transferring the team 11 minutes after the code',
+      )
+      mustAskForCode(
+        await as('DELETE', `/teams/${teamId}`),
+        'deleting the team 11 minutes after the code',
+      )
+      mustAskForCode(
+        await as('POST', '/auth/account-deletion', {}),
+        'deleting the account 11 minutes after the code',
+      )
 
       signedInAgo(stack.mongoUri, email, 31)
-      mustAskForCode(await mint(), 'creating a CLI token ten minutes after the code')
+      mustAskForCode(await mint(), 'creating a CLI token 31 minutes after the code')
+      mustAskForCode(await connect(), 'connecting a credential 31 minutes after the code')
       account = { email, as, teamId, agentToken: (minted.body as { token: string }).token }
     },
   },
@@ -170,7 +195,7 @@ export const stepUpScenarios: Scenario[] = [
       const connect = (token: string) =>
         client(stack.apiUrl, token)('POST', `/teams/${teamId}/database-connections`, {})
 
-      // The session is past its ten minutes, so the same request asks it for a code.
+      // The session is past its thirty minutes, so the same request asks it for a code.
       mustAskForCode(
         await as('POST', `/teams/${teamId}/database-connections`, {}),
         'the old session',

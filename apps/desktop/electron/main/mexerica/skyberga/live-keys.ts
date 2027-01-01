@@ -104,6 +104,14 @@ export function fitsNameField(keys: string) {
   return /^(?:return|enter|escape)$/.test(key) && !parts.length
 }
 
+/**
+ * Keys that only move the cursor, select or erase in a text. What sends, pastes or may delete
+ * something else is not here.
+ */
+export const movesCursor = (keys: string) =>
+  /^(?:(?:cmd|opt|shift)\+)*(?:left|right|up|down|home|end|pageup|pagedown)$/.test(keys) ||
+  /^(?:cmd\+a|(?:opt\+)?(?:delete|backspace|forwarddelete))$/.test(keys)
+
 export const fitsNameInput = (input: WindowInput) =>
   input.action === 'name_text' || (input.action === 'live_keys' && fitsNameField(input.keys))
 
@@ -136,6 +144,37 @@ export function isLiveShortcut(value: unknown): value is string {
   return !LIVE_BLOCKED.some(
     (combo) => combo.length === parts.length && combo.every((part) => parts.includes(part)),
   )
+}
+
+const KEY_NAMES = new Map([
+  ['option', 'opt'],
+  ['alt', 'opt'],
+  ['command', 'cmd'],
+  ['meta', 'cmd'],
+  ['control', 'ctrl'],
+  ['esc', 'escape'],
+  ['arrowup', 'up'],
+  ['arrowdown', 'down'],
+  ['arrowleft', 'left'],
+  ['arrowright', 'right'],
+])
+
+/**
+ * The shortcut by the names used here: a model also writes "Option+Right" or "cmd+alt+f". Every
+ * rule about what a key may do reads these names, so nothing else may reach them.
+ */
+export function shortcutOf(value: unknown): string | null {
+  if (typeof value !== 'string') return null
+  const parts = value.split('+')
+  const keys = parts
+    .map((part) => {
+      const name = parts.length > 1 || part.length > 1 ? part.trim().toLowerCase() : part
+
+      return KEY_NAMES.get(name) ?? name
+    })
+    .join('+')
+
+  return isLiveShortcut(keys) ? keys : null
 }
 
 /** What the executor may receive for the front window. */

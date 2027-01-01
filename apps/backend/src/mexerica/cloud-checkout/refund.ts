@@ -1,7 +1,8 @@
 import { paidInvoice } from '../cloud-commerce/reading'
 
 import { notifyOnce } from './operator-notices'
-import { finishRefund, holdRefundRequest, recordRefundRequest } from './refund-state'
+import { finishRefund } from './refund-finish'
+import { holdRefundRequest, recordRefundRequest } from './refund-state'
 import { ensureRefundRequest, recordLatePaymentRequest } from './refund-late'
 import { cloudRefundRequests } from './store'
 

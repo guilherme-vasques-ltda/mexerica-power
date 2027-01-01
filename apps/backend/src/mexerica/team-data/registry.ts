@@ -38,6 +38,7 @@ import { CLOUD_AGENT_DATA } from './cloud-agent-data'
 import { CLOUD_RECOVERY_DATA } from './cloud-recovery-data'
 import { CLOUD_MACHINES_TEAM_DATA } from './cloud-machines-data'
 import { CLOUD_STOCK_TEAM_DATA } from './cloud-stock-data'
+import { CLOUD_HISTORY_TEAM_DATA } from './cloud-history-data'
 import { CLOUD_SALE_SIMULATOR_TEAM_DATA } from './cloud-sale-simulator-data'
 import { CODING_PLUGIN_DATA } from './coding-plugin-data'
 import { COMPOSIO_SERVER_DATA } from './composio-server-data'
@@ -188,6 +189,7 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
   ...CHAT_PREVIEW_TEAM_DATA,
   ...CLOUD_MACHINES_TEAM_DATA,
   ...CLOUD_STOCK_TEAM_DATA,
+  ...CLOUD_HISTORY_TEAM_DATA,
   ...CLOUD_SALE_SIMULATOR_TEAM_DATA,
   CLOUD_RECOVERY_DATA,
   ...BOX_ACCOUNTS_TEAM_DATA,

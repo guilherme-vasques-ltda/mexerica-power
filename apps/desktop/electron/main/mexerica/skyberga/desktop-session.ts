@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 358] -- The Skyberga wiring stays in one place. */
+/* eslint max-lines: ["error", 365] -- The Skyberga wiring stays in one place. */
 import { join } from 'node:path'
 import { app, clipboard, screen } from 'electron'
 import { abortChat } from '../../../agent/chat-abort.ts'
@@ -56,6 +56,7 @@ import { nativeHelper, windowsDriver } from './windows.ts'
 import { skybergaProviderKeychain } from './settings-ipc.ts'
 import { desktopFeatures } from '../../../../../../packages/skyberga/src/release.ts'
 import { ownDecision, scopedDecisionKeychain } from './byok-settings.ts'
+import { toElectron } from './windows-places.ts'
 import type { SkybergaGrant, DecisionConfig } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { createSkybergaHudWindow } from './hud-window.ts'
 import type { Binding } from './session-link.ts'
@@ -218,7 +219,13 @@ export function createDesktopSession(state: PanelState) {
     resolver: pointed.resolver,
     browser: driver.browser,
     prepareBrowserAction: driver.prepareBrowserAction,
-    prepare: driver.prepare,
+    prepare: (...args) => {
+      const drop = args[6]
+
+      if (drop) state.hud?.dropsAt(toElectron(drop))
+
+      return driver.prepare(...args)
+    },
     highlight: overlay.preclick,
     describeSensitiveAction,
   })

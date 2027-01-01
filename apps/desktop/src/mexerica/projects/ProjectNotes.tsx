@@ -18,13 +18,14 @@ import { NOTE_LIMITS } from './contract'
 import { EditedElsewhere } from './EditedElsewhere'
 import { hasComputer } from '../computer/here'
 import { VaultInApp } from '../computer/VaultInApp'
-import { draftOver, unsavedText } from './note-editing'
+import { draftOver } from './note-editing'
 import { asItem, readOnlyNotes } from './note-item'
 import { NoteList } from './NoteList'
 import { PrivateNotes } from './PrivateNotes'
 import { refreshProjectWiki } from './decision-queries'
 import { useCapability, projectNotesQuery, usePrivateNotesEnabled } from './queries'
 import { projectGone } from './save-error'
+import { useNoteDraft } from './useNoteDraft'
 
 import type { NoteDraft, NoteKind, ProjectNote } from './contract'
 import type { Audience, Editing } from './note-editing'
@@ -33,6 +34,8 @@ import type { Ref } from 'react'
 export type NoteInProgress = {
   unsaved: string | null
   focus: () => void
+  /** Lets go of what was typed, for a screen that closes without it. */
+  discard: () => void
 }
 
 type Props = { teamId: string; projectId: string; ref?: Ref<NoteInProgress> }
@@ -50,15 +53,13 @@ export function ProjectNotes(props: Props) {
 
 function ScopedNotes({ teamId, projectId, ref, userId }: Props & { userId: string }) {
   const [state, setState] = useState<'active' | 'forgotten'>('active')
-  const [draft, setDraft] = useState<NoteDraft>({ kind: 'decision', text: '' })
-  const [editing, setEditing] = useState<Editing>()
   const [next, setNext] = useState<Editing>()
   const field = useRef<HTMLTextAreaElement>(null)
   const role = useTeamRole(teamId)
   const reader = useCapability(teamId, 'wikiReader') || role === 'VIEWER'
   const privateNotes = usePrivateNotesEnabled(teamId)
-  const [chosen, setAudience] = useState<Audience>('me')
-  const audience: Audience = editing?.audience ?? (privateNotes ? chosen : 'project')
+  const { draft, setDraft, editing, setEditing, audience, setAudience, unsaved, discard } =
+    useNoteDraft([teamId, userId, projectId], privateNotes)
   const notes = useQuery(projectNotesQuery(teamId, userId, projectId, state), queryClient)
   const wiki =
     useCapability(teamId, 'projectWiki') &&
@@ -113,7 +114,6 @@ function ScopedNotes({ teamId, projectId, ref, userId }: Props & { userId: strin
     queryClient,
   )
   const busy = save.isPending || drop.isPending || review.isPending
-  const unsaved = unsavedText(draft, editing)
 
   useImperativeHandle(
     ref,
@@ -123,8 +123,9 @@ function ScopedNotes({ teamId, projectId, ref, userId }: Props & { userId: strin
         flushSync(() => setState('active'))
         field.current?.focus()
       },
+      discard,
     }),
-    [unsaved],
+    [unsaved, discard],
   )
   const edit = (target: Editing) => {
     setEditing(target)

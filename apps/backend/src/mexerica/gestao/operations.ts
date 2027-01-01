@@ -3,6 +3,7 @@ import { createHmac, hkdfSync } from 'node:crypto'
 import { ticketOperations } from '../support-chat/operations'
 
 import { accessOf } from './access'
+import { billingOperations } from './billing'
 import { decodeCursor, findGestaoAccount, listGestaoAccounts } from './accounts'
 import { auditReadOperation } from './audit-operation'
 import { readGestaoAudit } from './audit-read'
@@ -106,6 +107,7 @@ export function createOperations(deps: {
   personActions?: PersonActionDeps
   stock?: StockDeps
   tickets?: ReturnType<typeof ticketOperations>
+  billing?: NonNullable<Parameters<typeof billingOperations>[0]>
 }): Record<string, Operation> {
   const overview = deps.overview ?? cachedGestaoOverview
   const list = deps.list ?? listGestaoAccounts
@@ -124,6 +126,7 @@ export function createOperations(deps: {
     ...pageOperations(deps.termHmac),
     ...personActionOperations(deps.personActions),
     ...stockOperations(deps.stock),
+    ...billingOperations({ ...deps.billing, termHmac: deps.termHmac }),
     ...moderationOperations(),
     ...publicationReviewOperations(),
     ...(deps.tickets ?? ticketOperations()),

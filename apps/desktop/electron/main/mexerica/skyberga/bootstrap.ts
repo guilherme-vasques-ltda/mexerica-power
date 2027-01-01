@@ -365,7 +365,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
         })
     }
     idle.used()
-    if (snapshot.overlay) state.hud?.follow(toElectron(snapshot.overlay.bounds))
+    state.hud?.follow(snapshot.overlay ? toElectron(snapshot.overlay.bounds) : null)
     // While pointing the helper keeps every click but those on the panel, so its buttons still work.
     state.hud?.setClickThrough(!state.measured)
     voice.refresh()
