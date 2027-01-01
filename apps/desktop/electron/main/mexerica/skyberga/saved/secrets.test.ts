@@ -212,11 +212,26 @@ test('a password or a code told in an ordinary message is refused', () => {
     assert.equal(why(type('Mensagem', text)), 'secret', text)
 })
 
+test('the other ways people write one are refused too', () => {
+  for (const text of (
+    'a senha ficou azul|a senha nova vai ser azul|password will be blue|das WLAN-Passwort heißt blau|' +
+    'senha "azul"|password “blue”|pw: blue|pass is hunter|密码就是abc|パスワードは「あお」|G 482913|482·913|' +
+    '48 29 13|4/8/2/9/1/3|use 482913 para entrar|quatro oito dois nove'
+  ).split('|'))
+    assert.equal(why(type('Mensagem', text)), 'secret', text)
+  for (const keys of [
+    ['Botão 4', 'Botão 8', 'Botão 2'],
+    ['Tecla quatro', 'Tecla oito', 'Tecla dois'],
+    ['Numpad4', 'Numpad8', 'Numpad2'],
+  ])
+    assert.equal(why(...keys.map(click)), 'secret', keys[0])
+})
+
 test('a message about passwords, numbers and lists with none in it stays', () => {
   for (const text of (
     'Esqueci a senha, pode me ajudar?|Troque a senha e avise a equipe|I forgot my password|' +
     'Reset your password today|O relatório é azul|A-4|R$ 482.913,00|Ligue 3 ou 4 vezes|' +
-    'Sala 4, 8 pessoas|Versão 1.2.3|Reunião dia 3/4|1. Abrir 2. Ler 3. Fechar|Você tem 1 minuto?|pin the message to the top|v1.2.3.4'
+    'Sala 4, 8 pessoas|Versão 1.2.3|Reunião dia 3/4|1. Abrir 2. Ler 3. Fechar|Você tem 1 minuto?|pin the message to the top|v1.2.3.4|Comprei um carro|Use 3 ovos|Botão azul|31/12/2026 01/01/2027|Um ou dois por dia'
   ).split('|'))
     assert.equal(why(type('Mensagem', text)), null, text)
 })
