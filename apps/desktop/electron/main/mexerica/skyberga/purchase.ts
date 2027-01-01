@@ -4,7 +4,7 @@
 // In any other request the Bot got there alone, and it is left to the person with no question. One
 // request pays once.
 import { aimKey } from './aim.ts'
-import { books } from './booking-labels.ts'
+import { books, finishes } from './booking-labels.ts'
 import { careOf } from './careful-labels.ts'
 import { paysNow } from './pay-labels.ts'
 import { goesOn, pointsAt } from './pointing-words.ts'
@@ -89,6 +89,8 @@ export function createPurchase(
     }
     // Another request, or this one already paid, while it was asked.
     if (request !== asked || signal.aborted) return 'cancelled'
+    // "Continue" may only lead to the button that pays, which asks for itself.
+    if (!paysNow(name, false) && finishes(name)) return 'go'
     // A click that came alone is never tried again.
     paying = agreed ? request : null
     request = null

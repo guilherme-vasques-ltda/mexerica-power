@@ -188,6 +188,18 @@ Abre por cima da lista, que fica montada: voltar cai na mesma linha e rolagem.
 - **Comentar** fica sempre embaixo; o rascunho sobrevive a uma falha e a ir e voltar.
 - **Propriedades** ao lado.
 
+## Conversa do projeto compartilhado (Desktop)
+
+`mexerica/project-talk/`: projeto de equipe ou de pessoas escolhidas, em servidor com `projectTalk`.
+
+- **Abre na conversa.** No topo, gomo, nome, quem participa e quem vê; **Trabalhos** leva à página de grupos, que tem **Voltar à conversa**.
+- **Falas:** pessoas com foto e nome; respostas com rosto, nome do Agente e, em cinza, de quem foi a IA ("na IA de Caio", "na sua IA").
+- **Caixa:** **@** oferece o Agente do projeto e só os Agentes da própria pessoa ("só os seus Agentes"); embaixo, "Quem responde: …, na sua IA" e quais IAs respondem. Na primeira citação de um Agente seu, uma confirmação diz que a resposta fica visível para quem vê o projeto.
+- **Sem computador ou IA:** aviso em `status.attention` embaixo da mensagem, com **Pedir de novo** ou **Escolher IA**. Outra falha usa a frase de sempre, acima da caixa.
+- **Linhas no meio:** quem entrou e quem mudou Instruções (com **Ver**) ou Regras.
+- **Adicionar pessoa:** antes de salvar, confirmação de que ela lê a conversa inteira.
+- Imagem de fora só carrega com um clique.
+
 ## Vários Agentes na conversa do projeto (Desktop)
 
 `mexerica/project-agents/`: só na conversa do Agente do projeto, em projeto "Só eu" e servidor com `projectAgents`.

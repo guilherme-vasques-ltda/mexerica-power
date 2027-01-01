@@ -3,7 +3,7 @@
 // sends, pays or deletes: cut short, a reading does not prove that there is no other button like it.
 import { amountsIn } from './amount.ts'
 import { namesOf } from './beside.ts'
-import { books } from './booking-labels.ts'
+import { books, finishes } from './booking-labels.ts'
 import { paysNow } from './pay-labels.ts'
 import { sameSurface } from './surface-policy.ts'
 
@@ -70,7 +70,8 @@ function needsEnd(planned: WorkStep) {
   return (
     ends !== null &&
     (step?.action === 'click' || under !== undefined) &&
-    (!sendsForm(planned) || namesOf(planned).some((name) => paysNow(name, false) || books(name)))
+    (!sendsForm(planned) ||
+      namesOf(planned).some((name) => paysNow(name, false) || books(name) || finishes(name)))
   )
 }
 

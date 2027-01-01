@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 324] -- One driver, with every way it reads and acts. */
+/* eslint max-lines: ["error", 330] -- One driver, with every way it reads and acts. */
 import { downloadAsk } from './download-ask.ts'
 import { fileMark } from './save-sheet.ts'
 import { screen } from 'electron'
@@ -46,7 +46,8 @@ import type { PutBackInput, WindowInput } from './live-keys.ts'
 import type { createActionRunner } from './action-runner.ts'
 import { toElectron } from './windows-places.ts'
 import { namedAsMac } from './windows-ax.ts'
-import { x11Action, x11Ax } from './x11-driver.ts'
+import { atRest, cellCall, leavesSheet } from './engine-cell.ts'
+import { engineAction, x11Ax } from './x11-driver.ts'
 
 type Runner = Parameters<typeof createActionRunner>[0]
 
@@ -141,7 +142,12 @@ export function desktopDriver(
     )
       return null
     if (process.platform === 'linux')
-      return draft || drop ? null : x11Action(host, call, signal, expiresAt)
+      return draft || drop ? null : engineAction(host, call, signal, expiresAt)
+    if (leavesSheet(intent, sample.bundleId)) return null
+    const cell = !draft && cellCall(intent, sample.bundleId, call.args)
+
+    // What the person is writing in a cell stays as they left it.
+    if (cell) return atRest(focus(sample)) ? engineAction(host, cell, signal, expiresAt) : null
     const job = await prepareNativeExecution(
       executorPath,
       {

@@ -152,7 +152,7 @@ export function ToolPartView({
 
   if (used) return <SavedAnswerLine used={used} />
   // Mexerica: what nobody was there to approve says what would let it run.
-  if (part.needsFullAccess && part.errorText) return <RefusedChannelLine text={part.errorText} />
+  if (part.needsFullAccess && part.errorText) return <RefusedChannelLine part={part} />
 
   return (
     <div className="text-[12.5px]" data-tool-call-id={part.toolCallId}>
