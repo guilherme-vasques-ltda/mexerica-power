@@ -100,7 +100,7 @@ function insteadOfOpenCode<T extends Pick<RuntimeInstance, 'id' | 'provider' | '
 ): T | undefined {
   if (picked?.provider !== 'opencode' || recentIds[0] === picked.id) return undefined
 
-  return among.find((instance) => instance.local?.mexericaAi)
+  return among.find((instance) => instance.local?.mexericaAi && sameComputer(instance, picked))
 }
 
 export function validateRequestedAgentRuntime(
