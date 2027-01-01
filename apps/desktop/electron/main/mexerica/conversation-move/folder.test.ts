@@ -14,8 +14,7 @@ import {
   projectFolderReply,
 } from './folder.ts'
 
-const git =
-  process.platform === 'win32' ? 'C:\\Program Files\\Git\\cmd\\git.exe' : '/usr/bin/git'
+const git = process.platform === 'win32' ? 'C:\\Program Files\\Git\\cmd\\git.exe' : '/usr/bin/git'
 
 test('says whether a folder exists, and nothing else', async () => {
   const dir = mkdtempSync(path.join(tmpdir(), 'folder-check-'))

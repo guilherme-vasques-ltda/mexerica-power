@@ -176,6 +176,7 @@ agent.post('/conversations/:sessionId/runtime', async (c) => {
       'A bot or job cannot give teammates use of a computer.',
     )
   const { conversation, userId } = await ownedConversation(c, body.teamId)
+
   if (body.projectChanges?.length) {
     assertMoveOwner(conversation, userId)
     if (!fromSignedInApp(c))

@@ -27,9 +27,9 @@ function safeRelativePath(value: string) {
           part !== '..' &&
           !part.startsWith('.') &&
           !isSecretName(part) &&
-          !/^(?:mexerica-secret-|id_ed25519|id_ecdsa|credentials(?:[.]|$)|secrets?(?:[.]|$))|[.](?:p12|pfx|jks|kdbx)$/i.test(
-            part,
-          ),
+          !/^(?:mexerica-secret-|id_ed25519|id_ecdsa)/i.test(part) &&
+          !/^(?:credentials|secrets?)(?:[.]|$)/i.test(part) &&
+          !/[.](?:p12|pfx|jks|kdbx)$/i.test(part),
       )
   )
 }
