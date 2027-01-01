@@ -110,9 +110,7 @@ export async function placeLink(
     return { ...linked, root, name }
   await mkdir(root, { recursive: true })
   const next =
-    kept && !(await at(path.join(root, name)))
-      ? name
-      : await freeName(root, linked.fullName, taken)
+    kept && !(await at(path.join(root, name))) ? name : await freeName(root, linked.fullName, taken)
 
   await symlink(linked.path, path.join(root, next), 'junction')
   const placed = { ...linked, root, name: next }

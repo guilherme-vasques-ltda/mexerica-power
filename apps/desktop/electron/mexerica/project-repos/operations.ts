@@ -8,14 +8,7 @@ import { FOLDER_MOVED } from '../../../shared/mexerica/project-folders.ts'
 import { folderIdentity, isInside } from '../../project-workspaces/paths.ts'
 import { defaultProjectFolder, tooBroad } from '../project-folders-core.ts'
 
-import {
-  folderName,
-  isCheckoutOf,
-  placeLink,
-  removeLink,
-  sameRepo,
-  swapLink,
-} from './linked.ts'
+import { folderName, isCheckoutOf, placeLink, removeLink, sameRepo, swapLink } from './linked.ts'
 
 import type { LinkRefusal } from '../../../shared/mexerica/project-folders.ts'
 import type { LinkedRepo, RepoKey } from './linked.ts'
@@ -91,7 +84,8 @@ export async function runRepoLink(
   if (!(await isCheckoutOf(folder.path, fullName))) return refuse('other_repository')
   if (before?.path === folder.path && before.identity === folder.identity) return look()
   // The copy in the project's own folder needs no link.
-  if (folder.path === path.join(await realpath(root).catch(() => root), folderName(fullName))) return unlink()
+  if (folder.path === path.join(await realpath(root).catch(() => root), folderName(fullName)))
+    return unlink()
   const placed = await placeLink(
     root,
     { ...key, ...folder },

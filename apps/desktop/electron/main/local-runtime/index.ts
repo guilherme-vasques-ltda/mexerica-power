@@ -19,6 +19,7 @@ import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../../client-versio
 import { BotStorageDeviceStream } from '../../mexerica/bot-storage-device.ts'
 import { whatsappBridgeStreams } from '../../mexerica/whatsapp-bridge-stream.ts'
 import { runtimeOverridePath } from '../../mexerica/cli-host-paths.ts'
+import { PROJECT_FOLDERS_FILE } from '../../mexerica/project-folders-core.ts'
 import { approveNativeTool } from '../../mexerica/native-tool-approval.ts'
 import { connectBotData } from '../../mexerica/bot-data/channels.ts'
 import { withBotData } from '../../mexerica/bot-data/device.ts'
@@ -248,7 +249,12 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
       withCustomAgentLaunch(
         withProviderKey(
           withAgentCredentials(
-            withMexericaAi(new OpenabProcess(), mexericaAi),
+            withMexericaAi(
+              new OpenabProcess({
+                projectFoldersFile: path.join(app.getPath('userData'), PROJECT_FOLDERS_FILE),
+              }),
+              mexericaAi,
+            ),
             agentCredentials.broker,
             () =>
               createHelperWrapper(

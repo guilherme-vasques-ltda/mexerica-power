@@ -3,6 +3,7 @@ import { nuphosBoxDesktopMcpServers } from './box-desktop-mcp.mjs'
 import { nuphosAuthorizeComputerUse } from './computer-use-permission.mjs'
 import { nuphosDesktopClaudeEnv } from './claude-session-env.mjs'
 import { mexericaKeptFetch } from './mexerica/kept-fetch.mjs'
+import { mexericaLinkedRepos } from './mexerica/linked-repos.mjs'
 import { nuphosReloadSkillPlugins } from './skills-reload.mjs'
 import { nuphosLocalSyncSkills } from './skills-sync.mjs'
 import { withCodexNoAi, withTerminalKeyTurn } from './terminal-key-turn.mjs'
@@ -72,7 +73,7 @@ export function patchDesktopAdapter(source, provider) {
     throw new Error('Desktop adapter patch anchor moved: skills sync')
   patched = patched.replaceAll(
     'await nuphosSyncRuntimeSkills(params);',
-    'await nuphosLocalSyncSkills(params);',
+    'await mexericaLinkedRepos(params);\n    await nuphosLocalSyncSkills(params);',
   )
   if (provider === 'claude-code') {
     // A Linux Box gives every session a `nuphos-desktop` server on the Box's desktop.
@@ -131,7 +132,7 @@ export function patchDesktopAdapter(source, provider) {
       ? `${nuphosAuthorizeComputerUse.toString()}\n${nuphosBoxDesktopMcpServers.toString()}\n`
       : ''
 
-  const out = `${shebang}${computerUse}${claudeEnv}${SKILLS_SYNC}${patched.slice(shebang.length)}`
+  const out = `${shebang}${computerUse}${claudeEnv}${SKILLS_SYNC}${mexericaLinkedRepos.toString()}\n${patched.slice(shebang.length)}`
 
   return provider === 'claude-code' || provider === 'codex' ? withTerminalKeyTurn(out) : out
 }
