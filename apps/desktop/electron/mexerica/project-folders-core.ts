@@ -35,7 +35,12 @@ export type PickedFolder = {
   identity: string
 }
 /** `repos`, absent until the first one, is beside `folders` so that an older app leaves it alone. */
-export type PickedFolders = { folders: PickedFolder[]; repos?: LinkedRepo[] }
+export type PickedFolders = {
+  folders: PickedFolder[]
+  repos?: LinkedRepo[]
+  /** The app left a file of finds beside this list, so a missing one was taken away. */
+  finds?: true
+}
 
 export const isPickedFolders = (value: unknown): value is PickedFolders =>
   Array.isArray((value as PickedFolders | null)?.folders) &&
