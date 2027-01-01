@@ -2,7 +2,7 @@
 // Saved requests on the computer itself: the password vault, the installed apps and the session.
 import { join } from 'node:path'
 
-import { ipcMain, safeStorage } from 'electron'
+import { ipcMain } from 'electron'
 
 import { activeLocaleCode } from '../../../i18n.ts'
 import { knownSite } from '../open-names.ts'
@@ -10,6 +10,7 @@ import { effectiveQuickSettings } from '../settings-wire.ts'
 import { setVolume } from '../volume.ts'
 import { desktopApps } from '../windows-apps.ts'
 
+import { systemVault } from './desktop-vault.ts'
 import { createSavedHost } from './host.ts'
 import { createSavedStore } from './store.ts'
 
@@ -17,14 +18,6 @@ import type { PanelState, createDesktopSession } from '../desktop-session.ts'
 import type { SavedHostDeps } from './host.ts'
 
 type Core = NonNullable<ReturnType<typeof createDesktopSession>>
-
-const vault = () =>
-  safeStorage.isEncryptionAvailable()
-    ? {
-        seal: (text: string) => safeStorage.encryptString(text),
-        open: (bytes: Buffer) => safeStorage.decryptString(bytes),
-      }
-    : null
 
 export function startSaved(
   core: Core,
@@ -45,7 +38,7 @@ export function startSaved(
     trusted,
     account,
     steps,
-    store: createSavedStore(join(core.dir, 'skyberga-saved-v1'), vault),
+    store: createSavedStore(join(core.dir, 'skyberga-saved-v1'), systemVault),
     on: () =>
       process.platform === 'darwin' &&
       account() !== null &&

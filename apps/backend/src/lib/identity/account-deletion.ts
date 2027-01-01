@@ -46,6 +46,17 @@ export async function getDeletionRequest(userId: string) {
   }
 }
 
+/**
+ * Whether the account is no more. A computer asks it about what it keeps of an account, which by
+ * then has no sign-in to ask with. It says nothing of an account that exists or never did.
+ */
+export async function accountErased(userId: string) {
+  if (!ObjectId.isValid(userId)) return false
+  const request = await requests().findOne({ _id: userId, status: 'completed' })
+
+  return !!request && !(await users().findOne({ _id: new ObjectId(userId) }))
+}
+
 export async function requestAccountDeletion(user: NuphosUser, input: unknown) {
   const body = input as { confirmation?: unknown; code?: unknown; password?: unknown } | null
 

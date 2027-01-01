@@ -2,7 +2,7 @@
 // The saved requests of each account on this computer, in one file locked with the password vault of
 // the system. A file this app did not write, was cut or is of another account runs nothing.
 import { createHash, randomUUID } from 'node:crypto'
-import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
 import { isSavedList } from '../../../../../shared/mexerica/skyberga-saved/types.ts'
@@ -87,7 +87,28 @@ export function createSavedStore(root: string, vault: () => Vault) {
 
         return true
       }),
-    /** The person chose to begin again. */
+    /** Whose files are here. One that cannot be opened tells nothing, and stays. */
+    accounts: () =>
+      inTurn(async () => {
+        const lock = vault()
+        const names = lock ? await readdir(root).catch(() => []) : []
+        const found: string[] = []
+
+        for (const name of names) {
+          try {
+            const account = record(
+              JSON.parse(lock!.open(await readFile(join(root, name)))),
+            )?.account
+
+            if (typeof account === 'string' && hash(account) === name) found.push(account)
+          } catch {
+            // Cut, changed or of another computer.
+          }
+        }
+
+        return found
+      }),
+    /** The person chose to begin again, or the account is no more. */
     erase: (account: string) => inTurn(() => rm(pathOf(account), { force: true })),
   }
 }

@@ -1,99 +1,37 @@
 // Mexerica: `node --experimental-strip-types scripts/e2e/run-pi-move.ts`. An Agent on a key of the
 // person's own goes from the built-in AI to Pi and back: the server, both engines and the copy of
 // the connection are the real ones, and only the model provider is not. ENGINE_FILE is core.mjs.
-import { execFileSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
-import { join, resolve } from 'node:path'
+import { join } from 'node:path'
 
-import { client, must } from './binding-access-scenarios.ts'
+import { must } from './binding-access-scenarios.ts'
 import { mongo } from './database.ts'
-import { startKeyAi } from './key-ai-stub.ts'
-import { artifacts, freePorts, stopAll, until } from './processes.ts'
-import { DESKTOP_DIR, startSecondComputer } from './second-computer.ts'
-import { startStack } from './stack.ts'
+import { KEY, startMove } from './pi-move-setup.ts'
+import { artifacts, stopAll, until } from './processes.ts'
 
 type Json = Record<string, any>
 
-const KEY = 'e2e-own-key-0001'
-const host = join(DESKTOP_DIR, 'build', 'e2e-engine-host.mjs')
-const engineFile =
-  process.env.ENGINE_FILE ??
-  join(DESKTOP_DIR, 'build/local-runtime/.cache/mexerica-engine/core.mjs')
 let failed = false
 
 try {
   console.log(`Artifacts: ${artifacts}`)
-  execFileSync('bun', [resolve(import.meta.dirname, 'engine-host-build.ts'), host], {
-    cwd: DESKTOP_DIR,
-    stdio: 'inherit',
-  })
-  const ai = await startKeyAi(['first', 'second', 'third'])
-  const stack = await startStack({
-    backendStub: {
-      preload: resolve(import.meta.dirname, 'cli-release-stub.ts'),
-      env: { MEXERICA_ENGINE_ENABLED: 'true', MEXERICA_ENGINE_PI_MOVE: 'true' },
-    },
-  })
-  const as = client(stack.apiUrl, stack.token)
-  const { teamId } = stack
-  const owner = mongo(
+  const {
+    ai,
     stack,
-    `return (await db.collection('users').findOne({ email: args }))._id.toHexString()`,
-    stack.email,
-  ) as string
-  const [port] = await freePorts(1)
-  const computer = await startSecondComputer(stack, 'E2E Pi move', {
-    builtHost: host,
-    runtimeDir: process.env.RUNTIME_DIR,
-    env: {
-      E2E_ENGINE_OWNER: owner,
-      E2E_ENGINE_FILE: engineFile,
-      E2E_ENGINE_PORT: String(port),
-    },
-  })
-  /** What the window asks its computer for. */
-  const local = async (path: string, body: Json = {}) => {
-    const response = await fetch(`http://127.0.0.1:${String(port)}${path}`, {
-      method: 'POST',
-      body: JSON.stringify(body),
-    })
-    const text = await response.text()
-
-    must(response.ok, `${path} to be done, got ${text}`)
-
-    return (JSON.parse(text) as { value: any }).value
-  }
-  const runtimes = async () =>
-    ((await as('GET', `/teams/${teamId}/agent-runtimes?mexericaEngine=1`)).body as Json)
-      .runtimes as Json[]
-  const runtime = async (provider: string) =>
-    (await runtimes()).find(
-      (row) => row.provider === provider && String(row.id).includes(computer.deviceId),
-    )
-  const connection = await local('/connect', {
-    key: KEY,
-    baseUrl: ai.baseUrl,
-    models: ['first', 'second', 'third'],
-  })
-  const { instanceId } = connection as Json
-
-  await local('/show', { instanceId, visible: ['first', 'second'] })
-  await until(
-    'the built-in AI to be online',
-    async () => (await runtime('mexerica-engine'))?.local?.signedIn,
-  )
-  const engine = (await runtime('mexerica-engine'))!
-  const made = await as('POST', `/agent/bots?teamId=${teamId}`, {
-    title: 'Own key Agent',
-    runtimeId: engine.id,
-    agentRuntime: 'mexerica-engine',
-  })
-
-  must(made.status === 201, `the Agent to be made, got ${made.text}`)
-  const botId = (made.body as Json).sessionId as string
-  const conversation = async () =>
-    (await as('GET', `/agent/conversations/${botId}?teamId=${teamId}`)).body as Json
+    owner,
+    computer,
+    local,
+    runtime,
+    instanceId,
+    engine,
+    botId,
+    conversation,
+    offer,
+    move,
+    moved,
+  } = await startMove()
+  const { teamId } = stack
   const say = async (word: string, more = '') => {
     const response = await fetch(`${stack.apiUrl}/agent/chat`, {
       method: 'POST',
@@ -126,25 +64,6 @@ try {
       2 * 60_000,
     )
   }
-  const offer = async () =>
-    ((await as('GET', `/agent/bots/${botId}/engine?teamId=${teamId}`)).body as Json).move as Json
-  const move = async (known?: Json) => {
-    const { fromRuntimeId, runtimeId } = known ?? (await offer())
-
-    return as('POST', `/agent/bots/${botId}/engine?teamId=${teamId}`, {
-      teamId,
-      fromRuntimeId,
-      runtimeId,
-    })
-  }
-  const moved = (label: string) =>
-    until(label, async () => {
-      const answer = await move()
-
-      if (answer.status !== 200) throw new Error(answer.text)
-
-      return true
-    })
   const last = () => ai.requests.at(-1)!
 
   await say('ON-BUILT-IN')
