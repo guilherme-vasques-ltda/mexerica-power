@@ -63,6 +63,8 @@ export type SavedCard =
   | { kind: 'removed'; request: SavedRequest }
   | { kind: 'missing'; name: string }
   | { kind: 'stopped'; request: SavedRequest; at: number; reason: StopReason }
+  /** The AI found a step under another name. */
+  | { kind: 'renamed'; request: SavedRequest; at: number; step: SavedStep }
   /** It was asked for while something else was still being done. */
   | { kind: 'busy' }
   | { kind: 'full' }
@@ -85,7 +87,7 @@ export type SavedState = {
 /** A step as it is, or the words the person wrote in the place of one. */
 export type EditedStep = { step: SavedStep } | { text: string; was?: SavedStep }
 export type SavedCommand =
-  | { type: 'state' | 'close' | 'replace' | 'askName' | 'startOver' }
+  | { type: 'state' | 'close' | 'replace' | 'update' | 'askName' | 'startOver' }
   | { type: 'name'; name: string }
   | { type: 'save'; id?: string; name: string; steps: EditedStep[] }
   | { type: 'remove' | 'restore'; id: string }
@@ -245,6 +247,11 @@ const CARDS: Record<SavedCard['kind'], (card: Fields) => boolean> = {
     isSavedRequest(card.request) &&
     index(card.at) &&
     oneOf(card.reason, STOP_REASONS),
+  renamed: (card) =>
+    !!only(card, ['kind', 'request', 'at', 'step']) &&
+    isSavedRequest(card.request) &&
+    index(card.at) &&
+    isSavedStep(card.step),
   busy: (card) => !!only(card, ['kind']),
   full: (card) => !!only(card, ['kind']),
   vault: (card) => !!only(card, ['kind']),

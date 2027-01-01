@@ -41,6 +41,8 @@ export type SendPorts<A extends Account> = {
   arrived(account: A, scope: OutboxScope, id: string): Promise<boolean>
   delivered(scope: OutboxScope, id: string): void
   online(): boolean
+  /** The agent's program is being updated: the message waits for the end. */
+  held?: (send: KeptSend) => boolean
   wait?: (run: () => void, ms: number) => () => void
 }
 
@@ -84,6 +86,7 @@ export function offlineSender<A extends Account>(
 
     if (send.state === 'failed') return 'next' as const
     if (Date.now() - send.createdAt > TOO_OLD_MS) return await refuse()
+    if (ports.held?.(send)) return 'later' as const
     const stop = new AbortController()
 
     sending.set(send.id, stop)

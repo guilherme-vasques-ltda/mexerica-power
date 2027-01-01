@@ -4,7 +4,7 @@ import { sessionsByConversation } from '@/lib/claude-code-preview/agent-chat-reg
 import { useRedis } from '@/lib/test/doubles/redis'
 
 import { newOutput } from './received-output'
-import { savedOutputMeta } from './saved-output'
+import { heardOrSavedMeta, noteSaved, savedOutputMeta } from './saved-output'
 import { savingOutput } from './saving-output'
 
 import type { TeamSession } from '@/lib/claude-code-preview/team-openab-runtime'
@@ -36,4 +36,18 @@ test('only what was heard before a save began counts as saved, and only once it 
   await savingOutput('team', 'chat', () => Promise.reject(new Error('no database'))).catch(() => {})
   expect(await savedOutputMeta('sess')).toMatchObject({ 'ai.mexerica/outputReceived': { n: 3 } })
   sessionsByConversation.clear()
+})
+
+test('a server that holds a session again asks for nothing another one already stored', async () => {
+  const from = (n: number, run = 'a') => ({ 'ai.mexerica/outputReceived': { run, n } })
+
+  keys.clear()
+  hear(10)
+  expect(await heardOrSavedMeta('sess')).toEqual(from(10))
+  await noteSaved('sess', { run: 'a', n: 40 })
+  expect(await heardOrSavedMeta('sess')).toEqual(from(40))
+  hear(41)
+  expect(await heardOrSavedMeta('sess')).toEqual(from(41))
+  await noteSaved('sess', { run: 'b', n: 2 })
+  expect(await heardOrSavedMeta('sess')).toEqual(from(2, 'b'))
 })

@@ -19,6 +19,7 @@ export type CustomerSubscription = {
   kind: 'subscription'
   status: Status
   periodEnd?: string
+  keepUntil?: string
 }
 
 const status = (value: Status): CustomerSubscription => ({ kind: 'subscription', status: value })
@@ -31,7 +32,12 @@ function lifecycle(subscription: CloudSubscription, now: Date): CustomerSubscrip
 
   const periodEnd = cycle.periodEnd.toISOString()
 
-  if (phase === 'retained') return { ...status('ended'), periodEnd }
+  if (phase === 'retained')
+    return {
+      ...status('ended'),
+      periodEnd,
+      ...(subscription.keepUntil ? { keepUntil: subscription.keepUntil.toISOString() } : {}),
+    }
   if (phase === 'ending') return { ...status('ending'), periodEnd }
   if (cycle.periodEnd <= now) return status('renewalDue')
 

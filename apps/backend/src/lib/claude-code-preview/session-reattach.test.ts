@@ -45,6 +45,7 @@ const renewed: string[] = []
 useRedis({
   withRedis: (op) =>
     op({
+      get: async (key: string) => keys.get(key) ?? null,
       set: async (key: string, value: string) => {
         keys.set(key, value)
 

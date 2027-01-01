@@ -10,7 +10,7 @@ import { isShuttingDown } from '@/lib/lifecycle'
 import { errorTelemetryProperties, logError, logEvent } from '@/lib/observability'
 import { notifyLiveActivities } from '@/lib/push/live-activities'
 import { reattachNext } from '@/mexerica/calm-shutdown/next-loss'
-import { receivedMeta } from '@/mexerica/calm-shutdown/received-output'
+import { heardOrSavedMeta } from '@/mexerica/calm-shutdown/saved-output'
 import { getSessionResumeFence } from '@/mexerica/handoff-admission'
 
 import { registry, sessionsByConversation } from './agent-chat-registry'
@@ -147,7 +147,7 @@ export async function resumeSessionOn(
       session.systemPrompt,
       await storedRuntime(session),
       getSessionResumeFence(session),
-      receivedMeta(session.openabSessionId),
+      await heardOrSavedMeta(session.openabSessionId),
     )
   } catch (error) {
     if (session.client === client) {
