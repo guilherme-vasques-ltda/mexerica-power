@@ -308,15 +308,26 @@ test('a field that cannot be read is written as before, and no older text takes 
 })
 
 test('when the page moves as it is typed in, the text of another field is never kept', async () => {
-  const mac = desk({ nome: { text: 'Ana' }, cidade: { text: 'Recife', y: 40 } })
-  const ready = mac.type('nome', ' Souza')
+  let nome = 'Ana'
+  const cidade = { text: 'Recife', y: 40 }
+  const mac = desk({
+    nome: {
+      get text() {
+        return nome
+      },
+      // A warning above pushes the fields down: the second one is now where the first one was.
+      set text(typed) {
+        nome = typed
+        this.y = -40
+        cidade.y = 0
+      },
+    },
+    cidade,
+  })
 
-  // A warning above pushes the fields down: the second one is now where the first one was.
-  mac.boxes.nome!.y = -40
-  mac.boxes.cidade!.y = 0
-  await ready
+  await mac.type('nome', ' Souza')
   assert.equal(await mac.back(), 'none')
-  assert.deepEqual([mac.boxes.nome!.text, mac.boxes.cidade!.text], ['Ana Souza', 'Recife'])
+  assert.deepEqual([nome, cidade.text], ['Ana Souza', 'Recife'])
 })
 
 test('a field that puts what was typed in its own format goes back all the same', async () => {
