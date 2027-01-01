@@ -3,9 +3,11 @@
 import { Hono } from 'hono'
 import { z } from 'zod'
 
+import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 import { zv } from '@/lib/validate'
 
+import { createProjectAgentRoutes } from './agents/routes'
 import {
   changeGroup,
   createGroup,
@@ -16,14 +18,14 @@ import {
   placementSchema,
   readArea,
 } from './area'
-import { createProjectAgentRoutes } from './agents/routes'
 import { createBotRoutes } from './bot-routes'
 import { PROJECT_ID } from './schema'
 import { readProject } from './service'
+import { createProjectTalkRoutes } from './talk/routes'
 
 import type { OwnsThread } from './area-refs'
-import type { ProjectDeps } from './service'
 import type { TeamAuthVariables } from './route-env'
+import type { ProjectDeps } from './service'
 import type { Context } from 'hono'
 
 type Env = { Variables: TeamAuthVariables }
@@ -53,6 +55,10 @@ export function createAreaRoutes(live: ProjectDeps, on: () => boolean, owns: Own
 
   app.route('/', createBotRoutes(live, on))
   app.route('/', createProjectAgentRoutes(on))
+  app.route(
+    '/',
+    createProjectTalkRoutes(() => on() && config.projectTalk),
+  )
   app.get('/:projectId/area', areaOnly, project, async (c) =>
     c.json(await readArea(await owner(c, c.req.valid('param').projectId))),
   )

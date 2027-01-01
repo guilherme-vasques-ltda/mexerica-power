@@ -64,6 +64,7 @@ export function serializeConversationDoc(
     mexericaWorkRequest,
     mexericaLastTurn,
     mexericaHandedTurn: _handedTurn,
+    mexericaLineDropped: _lineDropped,
     // Send only open requests. Legacy pendingDecision is no longer read or sent.
     pendingDecision: _pendingDecision,
     inputRequests: _inputRequests,

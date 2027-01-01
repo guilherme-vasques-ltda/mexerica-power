@@ -13,7 +13,9 @@ import { createMexericaAiRoutes } from '@/mexerica/ai-gateway-routes'
 import { createCloudAgentRoutes } from '@/mexerica/cloud-agent/routes'
 import { createCloudSaleSimulatorRoutes } from '@/mexerica/cloud-sale-simulator/routes'
 import { cloudSaleWiring } from '@/mexerica/cloud-sale-simulator/wiring'
-import { startCloudSaleWorker } from '@/mexerica/cloud-sale-simulator/worker'
+import { createCloudSaleEventRoutes } from '@/mexerica/cloud-sale/event-routes'
+import { cloudSaleEnabled, cloudSaleRuntime } from '@/mexerica/cloud-sale/runtime'
+import { startCloudSaleWorker } from '@/mexerica/cloud-sale/worker'
 import {
   startAutopilotScheduler,
   stopAutopilotScheduler,
@@ -234,10 +236,12 @@ app.use('*', limitRequestBody)
 
 app.get('/openapi.json', (c) => c.json(openApiDocument))
 app.route('/health', health)
-if (config.mexericaCloudSale.mode === 'simulated') {
+if (cloudSaleEnabled())
   app.route('/cloud-machines', createCloudAgentRoutes({ observedAddress: clientIp }))
+if (config.mexericaCloudSale.mode === 'simulated')
   app.route('/cloud-sale-simulator', createCloudSaleSimulatorRoutes(cloudSaleWiring().simulator))
-}
+if (config.mexericaCloudSale.mode === 'test')
+  app.route('/cloud-sale', createCloudSaleEventRoutes(cloudSaleRuntime().ports))
 // Public OIDC issuer metadata for AWS BYOS web-identity federation. AWS STS
 // fetches these unauthenticated, so they live outside the auth'd route tree.
 app.route('/.well-known', wellKnownRoutes)
@@ -443,11 +447,11 @@ export async function startMexericaJobs(): Promise<void> {
   startConversationFileMoveSweep()
   stopImageSweep ??= startImageSweep()
   stopUnfinishedUploadSweep ??= startUnfinishedUploadSweep()
-  if (config.mexericaCloudSale.mode === 'simulated') {
-    const { simulator } = cloudSaleWiring()
+  if (cloudSaleEnabled()) {
+    const sale = cloudSaleRuntime()
 
-    await simulator.ensureIndexes()
-    stopCloudSaleWorker ??= startCloudSaleWorker(simulator.ports, simulator)
+    await sale.ensureIndexes()
+    stopCloudSaleWorker ??= startCloudSaleWorker(sale.ports, sale)
   }
 }
 

@@ -8,6 +8,12 @@ import {
   projectCited,
 } from '../projects/agents/store'
 import { PROJECT_LIMITS_COLLECTION, projectLimits } from '../projects/held-limit'
+import {
+  TALK_MESSAGES_COLLECTION,
+  TALK_RUNS_COLLECTION,
+  talkMessages,
+  talkRuns,
+} from '../projects/talk/store'
 import { eraseVaultChoicesOf, vaultChoices } from '../projects/vault/store'
 
 import { eraseOwnProjectRows } from './project-deliverables-data'
@@ -21,12 +27,17 @@ const placements = () => db().collection('mexerica_project_placements')
 const folders = () => db().collection('mexerica_project_folders')
 const deletions = () => db().collection('mexerica_project_deletions')
 const projects = () =>
-  db().collection<{ memberIds: string[]; rules?: unknown; personalDriveFolder?: unknown }>(
-    'mexerica_projects',
-  )
+  db().collection<{
+    memberIds: string[]
+    rules?: unknown
+    personalDriveFolder?: unknown
+    guidanceChanged?: { userId: string }
+  }>('mexerica_projects')
 
 /** What a project holds. An eraser of one of these may have failed just before this one runs. */
 const HELD = [
+  TALK_MESSAGES_COLLECTION,
+  TALK_RUNS_COLLECTION,
   'mexerica_project_issue_links',
   'mexerica_notebook_entries',
   'mexerica_deliverable_comments',
@@ -50,6 +61,10 @@ export const PROJECTS_TEAM_DATA: TeamDataEntry = {
     for (const name of HELD) await eraseOwnProjectRows(db().collection(name), userId)
     await projects().deleteMany({ createdBy: userId, visibility: { $ne: 'team' } })
     await projects().updateMany({ memberIds: userId }, { $pull: { memberIds: userId } })
+    await projects().updateMany(
+      { 'guidanceChanged.userId': userId },
+      { $set: { 'guidanceChanged.userId': '' } },
+    )
     await projects().updateMany(
       { createdBy: userId },
       { $set: { createdBy: '' }, $unset: { rules: '', personalDriveFolder: '' } },
@@ -126,6 +141,27 @@ export const PROJECT_AGENTS_TEAM_DATA: TeamDataEntry[] = [
     why: 'Delivery state of projects, which do not migrate yet',
     eraseTeam: (teamId) => projectCited().deleteMany({ teamId: sameTeam(teamId) }),
     eraseAccount: (userId) => projectCited().deleteMany({ userId }),
+  },
+]
+
+/** The one conversation of each shared project (MEP-2716). */
+export const PROJECT_TALK_TEAM_DATA: TeamDataEntry[] = [
+  {
+    collection: TALK_MESSAGES_COLLECTION,
+    holds:
+      "What was said in each shared project's conversation: the text, who wrote it or whose AI answered, and their name",
+    exported: false,
+    why: 'It belongs to projects, which do not migrate yet',
+    eraseTeam: (teamId) => talkMessages().deleteMany({ teamId: sameTeam(teamId) }),
+    eraseAccount: (userId) => talkMessages().deleteMany({ userId }),
+  },
+  {
+    collection: TALK_RUNS_COLLECTION,
+    holds: 'Which Agent each message of a project conversation asked and how it stands (ids only)',
+    exported: false,
+    why: 'Delivery state of projects, which do not migrate yet',
+    eraseTeam: (teamId) => talkRuns().deleteMany({ teamId: sameTeam(teamId) }),
+    eraseAccount: (userId) => talkRuns().deleteMany({ userId }),
   },
 ]
 

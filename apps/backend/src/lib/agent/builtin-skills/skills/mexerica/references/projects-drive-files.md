@@ -271,7 +271,7 @@ Choose **Review · Comments** in the private preview. Use **Comment on the page*
 
 ### Draw on a page on Desktop
 
-Choose **Draw on the page**, next to **Comment on the page** in the built-in browser. The app takes a photo of what is visible and shows it over the page; you draw on the photo, never on the page. Only the visible area goes in: scroll to what you want first, and nothing off screen is included. Use the pencil, arrow, text, eraser and colors, **Undo annotation** and **Clear annotations**, then **Done** and write the change.
+Choose **Draw on the page** in the built-in browser; **Comment on the page** is next to it, or under **More actions** when the panel is narrow, together with the other less used buttons. The app takes a photo of what is visible and shows it over the page; you draw on the photo, never on the page. Only the visible area goes in: scroll to what you want first, and nothing off screen is included. Use the pencil, arrow, text, eraser and colors, **Undo annotation** and **Clear annotations**, then **Done** and write the change.
 
 - In a private preview, the drawing is one more numbered mark of an open **Review · Comments**, with the same five-mark and 5 MB limits, editing and removal. Without a review it goes alone, with **Add to chat**, and the chosen version file goes with it.
 - In the regular browser, **Comment** adds the note and the drawing to the message draft. Nothing is sent, and what was already in the draft stays.

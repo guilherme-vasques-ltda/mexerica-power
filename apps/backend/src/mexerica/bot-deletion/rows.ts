@@ -130,6 +130,7 @@ export const BY_BOT: Record<string, string> = {
   mexerica_berga_councils: 'participantBotIds',
   mexerica_project_agents: 'agentId',
   mexerica_project_cited: 'agentId',
+  mexerica_project_talk_runs: 'agentId',
 }
 
 const rows = (name: string) => db().collection<Row>(name)
