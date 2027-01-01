@@ -11,6 +11,7 @@ import { queueWebhookEvents } from '@/lib/webhooks/store'
 import { wasDeletedWithBot } from '@/mexerica/bot-deletion/store'
 import { visitBelow } from '@/mexerica/projects/agents/child'
 import { readPrepared } from '@/mexerica/request-reads/reads'
+import { bornIn } from '@/mexerica/projects/vault/above'
 
 import { fallbackTitle } from '../title-fallback'
 
@@ -109,7 +110,7 @@ export async function upsertConversationShell(
           mexericaProjectId: data.projectWork.projectId,
           projectBotId: data.projectWork.botId,
         }
-      : {}),
+      : await bornIn(data)),
     ...(visit ? { projectVisit: visit, mexericaProjectId: visit.projectId } : {}),
     ...(data.source === 'webhook' ? { webhookDispatched: true as const } : {}),
     metadata: {

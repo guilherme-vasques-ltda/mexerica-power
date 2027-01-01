@@ -1,7 +1,7 @@
 // Where the person is inside a project (MEP-1974), read from the address under Projects:
 // <project> is its Bot's chat, <project>/work its Trabalhos, <project>/work/<conversation> one of
 // them, and <project>/groups the groups page. Its settings are <project>/settings,
-// <project>/context[/wiki|/rules[/<rule>]], <project>/library and <project>/members. Its Linear
+// <project>/context[/wiki|/rules[/<rule>]], <project>/library, <project>/vault and <project>/members. Its Linear
 // issues are <project>/issues, and one of them <project>/issues/<issue>.
 import type { ProjectVisibility } from '../../projects/contract.ts'
 
@@ -18,6 +18,7 @@ export type SettingsPlace =
   | { screen: 'settings' }
   | { screen: 'context'; tab: ContextTab; ruleId?: string }
   | { screen: 'library' }
+  | { screen: 'vault' }
   | { screen: 'members' }
 
 export const isSettingsPlace = (place: ProjectPlace): place is SettingsPlace =>
@@ -33,7 +34,8 @@ export function projectPlaceOf(filter: string | undefined): ProjectPlace | undef
   if (!screen) return { screen: 'chat' }
   if (screen === 'work')
     return { screen, ...(detail && SEGMENT.test(detail) ? { sessionId: detail } : {}) }
-  if (screen === 'settings' || screen === 'library' || screen === 'members') return { screen }
+  if (screen === 'settings' || screen === 'library' || screen === 'vault' || screen === 'members')
+    return { screen }
   // An id that cannot be an issue's leads to the chat, saying nothing.
   if (screen === 'issues') {
     if (!detail) return { screen }

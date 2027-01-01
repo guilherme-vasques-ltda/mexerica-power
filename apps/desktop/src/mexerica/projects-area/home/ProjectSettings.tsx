@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { Button } from '../../../components/ui/button'
 import { IconButton } from '../../../components/ui/icon-button'
 import { t } from '../../../i18n'
+import { useCapability } from '../../projects/queries'
 
 import { ContextPanel } from './ContextPanel'
 import { GeneralPanel } from './GeneralPanel'
@@ -12,6 +13,7 @@ import { LibraryPanel } from './LibraryPanel'
 import { MembersPanel } from './MembersPanel'
 import { SECTIONS, sectionOf } from './sections'
 import { useProjectEdits } from './useProjectEdits'
+import { VaultPanel } from './VaultPanel'
 import { WikiPanel } from './WikiPanel'
 
 import type { ProjectBot } from '../../../../shared/mexerica/project-home'
@@ -48,7 +50,10 @@ export function ProjectSettings({
   onOpenConversation: (sessionId: string) => void
 }) {
   const editing = useProjectEdits(teamId, project)
-  const section = sectionOf(place)
+  const hasVault = useCapability(teamId, 'vault')
+  const asked = sectionOf(place)
+  // An address kept from a server that had it.
+  const section = asked === 'vault' && !hasVault ? 'general' : asked
   // Once open, these stay behind the others with what is being written in them.
   const [context, keepContext] = useState<SettingsPlace & { screen: 'context' }>()
   const [wiki, keepWiki] = useState(false)
@@ -75,17 +80,21 @@ export function ProjectSettings({
       </header>
       <div className="project-settings-page">
         <nav aria-label={t('Project settings')}>
-          {SECTIONS.map(({ id, Icon, label, place: first }) => (
-            <button
-              key={id}
-              type="button"
-              aria-current={section === id ? 'page' : undefined}
-              onClick={() => onGo(id === 'context' && section !== id && context ? context : first)}
-            >
-              <Icon aria-hidden className="size-4 shrink-0" />
-              <span>{label()}</span>
-            </button>
-          ))}
+          {SECTIONS.filter(({ id }) => id !== 'vault' || hasVault).map(
+            ({ id, Icon, label, place: first }) => (
+              <button
+                key={id}
+                type="button"
+                aria-current={section === id ? 'page' : undefined}
+                onClick={() =>
+                  onGo(id === 'context' && section !== id && context ? context : first)
+                }
+              >
+                <Icon aria-hidden className="size-4 shrink-0" />
+                <span>{label()}</span>
+              </button>
+            ),
+          )}
         </nav>
         <div className="project-settings-body">
           <h2>{SECTIONS.find(({ id }) => id === section)?.label()}</h2>
@@ -115,6 +124,7 @@ export function ProjectSettings({
           {section === 'library' && (
             <LibraryPanel teamId={teamId} project={project} editing={editing} />
           )}
+          {section === 'vault' && <VaultPanel teamId={teamId} projectId={project.id} />}
           {section === 'members' && (
             <MembersPanel
               teamId={teamId}

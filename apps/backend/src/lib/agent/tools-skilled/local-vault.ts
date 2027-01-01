@@ -1,6 +1,8 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { z } from 'zod'
 
 import { AppError } from '@/lib/errors'
+import { listForProject, openForProject } from '@/mexerica/projects/vault/tools'
 
 import { listLocalVaultItems, readLocalVaultItem } from '../devices/local-runtime/instances'
 
@@ -43,7 +45,9 @@ export function createVaultTools(devices: LocalExecDevice[], turn: LocalExecTurn
           'Pass a device ID as for local_exec. Read one with vault_get.',
         execute: ({ device: id }: { device?: string }) =>
           onComputer(id, 'vault_list', 'vault_list_failed', (deviceId, actorId) =>
-            listLocalVaultItems(computer(deviceId, actorId)).catch(said),
+            listForProject(turn, () => listLocalVaultItems(computer(deviceId, actorId))).catch(
+              said,
+            ),
           ),
       },
       { device },
@@ -57,7 +61,9 @@ export function createVaultTools(devices: LocalExecDevice[], turn: LocalExecTurn
           'Run the commands that use it with local_exec, whose output comes back with the value masked as [vault:NAME]; never print it, nor read it in your own shell. Pass owner and item as vault_list lists them.',
         execute: ({ device: id, owner, item }: { device?: string; owner: string; item: string }) =>
           onComputer(id, `vault_get ${owner}/${item}`, 'vault_get_failed', (deviceId, actorId) =>
-            readLocalVaultItem(computer(deviceId, actorId), { owner, item })
+            openForProject(turn, { owner, item }, () =>
+              readLocalVaultItem(computer(deviceId, actorId), { owner, item }),
+            )
               .then((path) => ({ path }))
               .catch(said),
           ),

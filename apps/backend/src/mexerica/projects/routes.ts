@@ -10,30 +10,26 @@ import { AppError } from '@/lib/errors'
 import { getTeamMembers } from '@/lib/identity/teams'
 import { zv } from '@/lib/validate'
 
-import { registerSelection, wikiCapabilities } from './selection'
 import { linearEnabled } from '../linear/availability'
 import { ownsProjectThread } from '../plugins/overview'
 import { services } from '../plugins/runtime'
-
-import { createConfirmationFollowRoutes } from '../workflows/confirmation/follow-routes'
 import { createIssueRoutes } from '../project-issues/routes'
+import { createConfirmationFollowRoutes } from '../workflows/confirmation/follow-routes'
 import { createWorkflowRoutes } from '../workflows/routes'
 
 import { createAreaRoutes } from './area-routes'
 import { projectCapabilities } from './capabilities'
 import { projectDataDeps } from './cleanup'
-import { createDriveFolderRoutes } from './drive-folder-routes'
-import { createFolderRoutes } from './folders-routes'
-import { createWikiRoutes } from './wiki/routes'
 import { moveBot } from './conversation'
 import { projectCrudRoutes } from './crud-routes'
 import { createDecisionRoutes } from './decision-routes'
-import { deliverableCorrectionsOn, deliverableShortcutsOn } from './deliverables/availability'
+import { deliverableCapabilities } from './deliverables/availability'
+import { createDriveFolderRoutes } from './drive-folder-routes'
+import { createFolderRoutes } from './folders-routes'
 import { noteDelete, notePatch, notesQuery, version } from './note-route-input'
 import { changeNote, createNote, listNotes, noteSchema } from './notes'
 import { ruleReceiptRoutes } from './rule-receipt-routes'
 import { PROJECT_ID, linkBotSchema } from './schema'
-import { createSelectedProject, selectedProjectSchema } from './selected-project'
 import {
   createSealed,
   deleteSealed,
@@ -46,13 +42,17 @@ import {
   sealedSchema,
   updateSealed,
 } from './sealed'
+import { createSelectedProject, selectedProjectSchema } from './selected-project'
+import { registerSelection, wikiCapabilities } from './selection'
 import { readProject, serializeProject } from './service'
 import { mongoProjectStore } from './store'
+import { createVaultRoutes } from './vault/routes'
+import { createWikiRoutes } from './wiki/routes'
 
-import type { LinearDeps } from '../linear/connections'
 import type { OwnsThread } from './area-refs'
-import type { ProjectActor, ProjectDeps } from './service'
 import type { TeamAuthVariables } from './route-env'
+import type { ProjectActor, ProjectDeps } from './service'
+import type { LinearDeps } from '../linear/connections'
 import type { Context } from 'hono'
 
 type Env = { Variables: TeamAuthVariables }
@@ -101,6 +101,7 @@ export function createProjectRoutes(
     workflows?: () => boolean
     drive?: () => boolean
     wiki?: () => boolean
+    vault?: () => boolean
     owns?: OwnsThread
     linear?: LinearDeps
     issues?: () => boolean
@@ -119,6 +120,7 @@ export function createProjectRoutes(
   const commentsOn = deps.deliverableComments ?? (() => config.mexericaDeliverableComments)
   const driveOn = deps.drive ?? (() => config.mexericaBotStorage.shared)
   const wikiOn = deps.wiki ?? (() => config.projectWiki)
+  const vaultOn = deps.vault ?? (() => config.projectVault)
   const workflowsOn = deps.workflows ?? (() => config.mexericaWorkflows)
   const app = new Hono<Env>()
 
@@ -167,12 +169,8 @@ export function createProjectRoutes(
         (deps.issues ?? linearEnabled)(),
         wikiOn(),
       ),
-      ...(deliverablesOn() && deliverableShortcutsOn(actor(c).teamId)
-        ? { deliverableShortcuts: 1 }
-        : {}),
-      ...(deliverablesOn() && deliverableCorrectionsOn(actor(c).teamId)
-        ? { deliverableCorrections: 1 }
-        : {}),
+      ...(vaultOn() ? { projectVault: 1 } : {}),
+      ...(deliverablesOn() ? deliverableCapabilities(actor(c).teamId) : {}),
     }),
   )
   app.post('/from-selection', zv('json', selectedProjectSchema), async (c) => {
@@ -288,6 +286,7 @@ export function createProjectRoutes(
   )
   app.route('/', createAreaRoutes(live, areaOn, deps.owns ?? liveOwns))
   app.route('/', createFolderRoutes(live, managementOn))
+  app.route('/', createVaultRoutes(live, vaultOn))
   app.route('/', createDriveFolderRoutes(actor, driveOn))
   app.route('/', createIssueRoutes(live, deps.linear))
   app.route('/', createWorkflowRoutes(live, workflowsOn))

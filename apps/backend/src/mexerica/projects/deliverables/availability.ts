@@ -11,3 +11,9 @@ export const deliverableShortcutsOn = (teamId: string) =>
 
 export const deliverableCorrectionsOn = (teamId: string) =>
   reaches(config.mexericaDeliverableCorrections, teamId)
+
+/** What the server announces for a team whose project deliverables are on. */
+export const deliverableCapabilities = (teamId: string) => ({
+  ...(deliverableShortcutsOn(teamId) ? { deliverableShortcuts: 1 } : {}),
+  ...(deliverableCorrectionsOn(teamId) ? { deliverableCorrections: 1 } : {}),
+})
