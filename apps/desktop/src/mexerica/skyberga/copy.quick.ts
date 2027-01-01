@@ -5,8 +5,9 @@
 import type { Locale } from '../../i18n/languages.ts'
 
 export const QUICK_PT_BR = {
-  "Corner browser": "Navegador no canto",
-  "The corner browser is off in Skyberga settings.": "O Navegador no canto está desligado nos Ajustes da Skyberga.",
+  'Corner browser': 'Navegador no canto',
+  'The corner browser is off in Skyberga settings.':
+    'O Navegador no canto está desligado nos Ajustes da Skyberga.',
   'Skyberga Quick': 'Skyberga Rápido',
   'Enable Skyberga Quick': 'Ativar o Skyberga Rápido',
   'Unlocks local speed features below. Every option obeys the main switch, protected apps and single-use approval.':
@@ -116,8 +117,9 @@ export type QuickKey = keyof typeof QUICK_PT_BR
 export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, string>> = {
   'pt-BR': QUICK_PT_BR,
   es: {
-    "Corner browser": "Navegador en la esquina",
-    "The corner browser is off in Skyberga settings.": "El navegador en la esquina está desactivado en los ajustes de Skyberga.",
+    'Corner browser': 'Navegador en la esquina',
+    'The corner browser is off in Skyberga settings.':
+      'El navegador en la esquina está desactivado en los ajustes de Skyberga.',
     'Skyberga Quick': 'Skyberga Rápido',
     'Enable Skyberga Quick': 'Activar Skyberga Rápido',
     'Unlocks local speed features below. Every option obeys the main switch, protected apps and single-use approval.':
@@ -222,8 +224,9 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Se detuvo porque un paso no produjo el resultado esperado.',
   },
   fr: {
-    "Corner browser": "Navigateur dans le coin",
-    "The corner browser is off in Skyberga settings.": "Le navigateur dans le coin est désactivé dans les réglages de Skyberga.",
+    'Corner browser': 'Navigateur dans le coin',
+    'The corner browser is off in Skyberga settings.':
+      'Le navigateur dans le coin est désactivé dans les réglages de Skyberga.',
     'Skyberga Quick': 'Skyberga Rapide',
     'Enable Skyberga Quick': 'Activer Skyberga Rapide',
     'Unlocks local speed features below. Every option obeys the main switch, protected apps and single-use approval.':
@@ -328,8 +331,9 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Arrêté car une étape n’a pas produit le résultat attendu.',
   },
   id: {
-    "Corner browser": "Peramban di sudut",
-    "The corner browser is off in Skyberga settings.": "Peramban di sudut dinonaktifkan di pengaturan Skyberga.",
+    'Corner browser': 'Peramban di sudut',
+    'The corner browser is off in Skyberga settings.':
+      'Peramban di sudut dinonaktifkan di pengaturan Skyberga.',
     'Skyberga Quick': 'Skyberga Cepat',
     'Enable Skyberga Quick': 'Aktifkan Skyberga Cepat',
     'Unlocks local speed features below. Every option obeys the main switch, protected apps and single-use approval.':
@@ -433,8 +437,9 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Dihentikan karena suatu langkah tidak menghasilkan efek yang diharapkan.',
   },
   ja: {
-    "Corner browser": "画面の隅のブラウザ",
-    "The corner browser is off in Skyberga settings.": "画面の隅のブラウザは Skyberga の設定でオフになっています。",
+    'Corner browser': '画面の隅のブラウザ',
+    'The corner browser is off in Skyberga settings.':
+      '画面の隅のブラウザは Skyberga の設定でオフになっています。',
     'Skyberga Quick': 'Skyberga クイック',
     'Enable Skyberga Quick': 'Skyberga クイックを有効にする',
     'Unlocks local speed features below. Every option obeys the main switch, protected apps and single-use approval.':
@@ -539,8 +544,9 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       '手順で期待された結果が得られなかったため停止しました。',
   },
   ko: {
-    "Corner browser": "화면 모서리 브라우저",
-    "The corner browser is off in Skyberga settings.": "Skyberga 설정에서 화면 모서리 브라우저가 꺼져 있습니다.",
+    'Corner browser': '화면 모서리 브라우저',
+    'The corner browser is off in Skyberga settings.':
+      'Skyberga 설정에서 화면 모서리 브라우저가 꺼져 있습니다.',
     'Skyberga Quick': 'Skyberga 빠른 모드',
     'Enable Skyberga Quick': 'Skyberga 빠른 모드 켜기',
     'Unlocks local speed features below. Every option obeys the main switch, protected apps and single-use approval.':
@@ -644,8 +650,9 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       '단계에서 예상한 결과가 나타나지 않아 중지했습니다.',
   },
   th: {
-    "Corner browser": "เบราว์เซอร์ที่มุมจอ",
-    "The corner browser is off in Skyberga settings.": "เบราว์เซอร์ที่มุมจอปิดอยู่ในการตั้งค่าของ Skyberga",
+    'Corner browser': 'เบราว์เซอร์ที่มุมจอ',
+    'The corner browser is off in Skyberga settings.':
+      'เบราว์เซอร์ที่มุมจอปิดอยู่ในการตั้งค่าของ Skyberga',
     'Skyberga Quick': 'Skyberga แบบเร็ว',
     'Enable Skyberga Quick': 'เปิดใช้งาน Skyberga แบบเร็ว',
     'Unlocks local speed features below. Every option obeys the main switch, protected apps and single-use approval.':
@@ -747,8 +754,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'หยุดการทำงานเนื่องจากขั้นตอนหนึ่งไม่เกิดผลลัพธ์ตามที่คาดไว้',
   },
   'zh-CN': {
-    "Corner browser": "角落浏览器",
-    "The corner browser is off in Skyberga settings.": "角落浏览器已在 Skyberga 设置中关闭。",
+    'Corner browser': '角落浏览器',
+    'The corner browser is off in Skyberga settings.': '角落浏览器已在 Skyberga 设置中关闭。',
     'Skyberga Quick': 'Skyberga 快捷模式',
     'Enable Skyberga Quick': '启用 Skyberga 快捷模式',
     'Unlocks local speed features below. Every option obeys the main switch, protected apps and single-use approval.':
@@ -846,8 +853,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       '某一步骤未产生预期结果，已停止。',
   },
   'zh-TW': {
-    "Corner browser": "角落瀏覽器",
-    "The corner browser is off in Skyberga settings.": "角落瀏覽器已在 Skyberga 設定中關閉。",
+    'Corner browser': '角落瀏覽器',
+    'The corner browser is off in Skyberga settings.': '角落瀏覽器已在 Skyberga 設定中關閉。',
     'Skyberga Quick': 'Skyberga 快速模式',
     'Enable Skyberga Quick': '啟用 Skyberga 快速模式',
     'Unlocks local speed features below. Every option obeys the main switch, protected apps and single-use approval.':
@@ -945,8 +952,9 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       '某一步驟未產生預期結果，已停止。',
   },
   'es-AR': {
-    "Corner browser": "Navegador en la esquina",
-    "The corner browser is off in Skyberga settings.": "El navegador en la esquina está desactivado en los ajustes de Skyberga.",
+    'Corner browser': 'Navegador en la esquina',
+    'The corner browser is off in Skyberga settings.':
+      'El navegador en la esquina está desactivado en los ajustes de Skyberga.',
     'Skyberga Quick': 'Skyberga Rápido',
     'Enable Skyberga Quick': 'Activar Skyberga Rápido',
     'Unlocks local speed features below. Every option obeys the main switch, protected apps and single-use approval.':
@@ -1051,8 +1059,9 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Se frenó porque un paso no produjo el resultado esperado.',
   },
   'pt-PT': {
-    "Corner browser": "Navegador no canto",
-    "The corner browser is off in Skyberga settings.": "O Navegador no canto está desativado nas definições da Skyberga.",
+    'Corner browser': 'Navegador no canto',
+    'The corner browser is off in Skyberga settings.':
+      'O Navegador no canto está desativado nas definições da Skyberga.',
     'Skyberga Quick': 'Skyberga Rápido',
     'Enable Skyberga Quick': 'Ativar Skyberga Rápido',
     'Unlocks local speed features below. Every option obeys the main switch, protected apps and single-use approval.':
@@ -1157,8 +1166,9 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Parou porque um passo não produziu o resultado esperado.',
   },
   hi: {
-    "Corner browser": "कोने का ब्राउज़र",
-    "The corner browser is off in Skyberga settings.": "कोने का ब्राउज़र Skyberga की सेटिंग में बंद है।",
+    'Corner browser': 'कोने का ब्राउज़र',
+    'The corner browser is off in Skyberga settings.':
+      'कोने का ब्राउज़र Skyberga की सेटिंग में बंद है।',
     'Skyberga Quick': 'Skyberga क्विक',
     'Enable Skyberga Quick': 'Skyberga क्विक चालू करें',
     'Unlocks local speed features below. Every option obeys the main switch, protected apps and single-use approval.':
@@ -1261,8 +1271,9 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'क्योंकि एक चरण ने अपेक्षित परिणाम नहीं दिया, इसलिए रुक गया।',
   },
   it: {
-    "Corner browser": "Browser nell’angolo",
-    "The corner browser is off in Skyberga settings.": "Il browser nell’angolo è disattivato nelle impostazioni di Skyberga.",
+    'Corner browser': 'Browser nell’angolo',
+    'The corner browser is off in Skyberga settings.':
+      'Il browser nell’angolo è disattivato nelle impostazioni di Skyberga.',
     'Skyberga Quick': 'Skyberga Rapido',
     'Enable Skyberga Quick': 'Attiva Skyberga Rapido',
     'Unlocks local speed features below. Every option obeys the main switch, protected apps and single-use approval.':
@@ -1368,8 +1379,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Fermato perché un passaggio non ha prodotto il risultato previsto.',
   },
   bn: {
-    "Corner browser": "কোণের ব্রাউজার",
-    "The corner browser is off in Skyberga settings.": "Skyberga সেটিংসে কোণের ব্রাউজার বন্ধ আছে।",
+    'Corner browser': 'কোণের ব্রাউজার',
+    'The corner browser is off in Skyberga settings.': 'Skyberga সেটিংসে কোণের ব্রাউজার বন্ধ আছে।',
     'Skyberga Quick': 'Skyberga কুইক',
     'Enable Skyberga Quick': 'Skyberga কুইক চালু করুন',
     'Unlocks local speed features below. Every option obeys the main switch, protected apps and single-use approval.':
@@ -1473,8 +1484,9 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'একটি ধাপ প্রত্যাশিত ফল না দেওয়ায় থেমে গেছে।',
   },
   ru: {
-    "Corner browser": "Браузер в углу",
-    "The corner browser is off in Skyberga settings.": "Браузер в углу отключён в настройках Skyberga.",
+    'Corner browser': 'Браузер в углу',
+    'The corner browser is off in Skyberga settings.':
+      'Браузер в углу отключён в настройках Skyberga.',
     'Skyberga Quick': 'Skyberga Быстро',
     'Enable Skyberga Quick': 'Включить Skyberga Быстро',
     'Unlocks local speed features below. Every option obeys the main switch, protected apps and single-use approval.':
@@ -1579,8 +1591,9 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Остановлено, так как шаг не дал ожидаемого результата.',
   },
   ur: {
-    "Corner browser": "کونے کا براؤزر",
-    "The corner browser is off in Skyberga settings.": "کونے کا براؤزر Skyberga کی ترتیبات میں بند ہے۔",
+    'Corner browser': 'کونے کا براؤزر',
+    'The corner browser is off in Skyberga settings.':
+      'کونے کا براؤزر Skyberga کی ترتیبات میں بند ہے۔',
     'Skyberga Quick': 'Skyberga کوئیک',
     'Enable Skyberga Quick': 'Skyberga کوئیک آن کریں',
     'Unlocks local speed features below. Every option obeys the main switch, protected apps and single-use approval.':
@@ -1683,8 +1696,9 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'ایک قدم نے متوقع نتیجہ نہیں دیا، اس لیے رک گیا۔',
   },
   gn: {
-    "Corner browser": "Kundahára yképe",
-    "The corner browser is off in Skyberga settings.": "Kundahára yképe oñembogue Skyberga ñembohekópe.",
+    'Corner browser': 'Kundahára yképe',
+    'The corner browser is off in Skyberga settings.':
+      'Kundahára yképe oñembogue Skyberga ñembohekópe.',
     'Skyberga Quick': 'Skyberga Pya’e',
     'Enable Skyberga Quick': 'Emyendy Skyberga Pya’e',
     'Unlocks local speed features below. Every option obeys the main switch, protected apps and single-use approval.':
@@ -1787,8 +1801,9 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Opyta peteĩ jehasa nome’ẽi rupi oha’arõva.',
   },
   de: {
-    "Corner browser": "Browser in der Ecke",
-    "The corner browser is off in Skyberga settings.": "Der Browser in der Ecke ist in den Skyberga-Einstellungen ausgeschaltet.",
+    'Corner browser': 'Browser in der Ecke',
+    'The corner browser is off in Skyberga settings.':
+      'Der Browser in der Ecke ist in den Skyberga-Einstellungen ausgeschaltet.',
     'Skyberga Quick': 'Skyberga Schnell',
     'Enable Skyberga Quick': 'Skyberga Schnell aktivieren',
     'Unlocks local speed features below. Every option obeys the main switch, protected apps and single-use approval.':
@@ -1894,8 +1909,9 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Gestoppt, weil ein Schritt nicht das erwartete Ergebnis brachte.',
   },
   pl: {
-    "Corner browser": "Przeglądarka w rogu",
-    "The corner browser is off in Skyberga settings.": "Przeglądarka w rogu jest wyłączona w ustawieniach Skyberga.",
+    'Corner browser': 'Przeglądarka w rogu',
+    'The corner browser is off in Skyberga settings.':
+      'Przeglądarka w rogu jest wyłączona w ustawieniach Skyberga.',
     'Skyberga Quick': 'Skyberga Szybki',
     'Enable Skyberga Quick': 'Włącz Skyberga Szybki',
     'Unlocks local speed features below. Every option obeys the main switch, protected apps and single-use approval.':
@@ -2000,8 +2016,9 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Zatrzymano, ponieważ krok nie dał oczekiwanego wyniku.',
   },
   uk: {
-    "Corner browser": "Браузер у кутку",
-    "The corner browser is off in Skyberga settings.": "Браузер у кутку вимкнено в налаштуваннях Skyberga.",
+    'Corner browser': 'Браузер у кутку',
+    'The corner browser is off in Skyberga settings.':
+      'Браузер у кутку вимкнено в налаштуваннях Skyberga.',
     'Skyberga Quick': 'Skyberga Швидкий',
     'Enable Skyberga Quick': 'Увімкнути Skyberga Швидкий',
     'Unlocks local speed features below. Every option obeys the main switch, protected apps and single-use approval.':
