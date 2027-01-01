@@ -38,6 +38,7 @@ const { values } = parseArgs({ options: { app: { type: 'string' }, only: { type:
 const executable = resolve(values.app!)
 const resources = join(dirname(executable), realHome ? '../Resources' : 'resources')
 let app: Open | undefined
+let restorePi: (() => void) | undefined
 const { note, passed, fail, check, done, failed } = report(() => app)
 
 try {
@@ -254,7 +255,7 @@ try {
 
     await quit(app, executable)
     app = undefined
-    await fakeGoogle(resources)
+    restorePi = await fakeGoogle(resources)
 
     connectGoogle(join(agentHome, 'users', userId), stack.teamId)('declared')
     app = await launch(executable, stack.email, root)
@@ -274,6 +275,8 @@ try {
 } finally {
   if (app) await close(app).catch(() => {})
   await stopAll()
+  // The next scenario runs on the same installed app, and its Pi has to reach GitHub.
+  restorePi?.()
   if (windows)
     for (const name of ['mongod.exe', 'rustfs.exe', 'bun.exe'])
       try {

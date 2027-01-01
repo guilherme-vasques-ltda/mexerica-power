@@ -1,6 +1,6 @@
 // Mexerica: the PDF of pi-installed.ts. Only a connection by key to some providers asks before a file
 // goes, so the installed Pi gets one to Google, whose address is answered on this computer.
-import { writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 
@@ -14,9 +14,15 @@ import { until } from './wikis-app-open.ts'
 import type { Stack } from './stack.ts'
 import type { Page } from 'playwright-core'
 
-/** Test only: the Pi installed with the app calls this computer instead of Google. */
+/** Test only: the installed Pi calls this computer and nobody else, until the return puts it back. */
 export async function fakeGoogle(resources: string) {
-  pointPi(join(resources, 'local-runtime'), await startGoogle(fetchThenSay))
+  const root = join(resources, 'local-runtime')
+  const cli = join(root, 'adapters', 'pi', 'pi', 'dist', 'bundle', 'cli.js')
+  const original = readFileSync(cli, 'utf8')
+
+  pointPi(root, await startGoogle(fetchThenSay))
+
+  return () => writeFileSync(cli, original)
 }
 
 /** A PDF dropped on an Agent's chat: nothing of the original leaves before Approve once. */
