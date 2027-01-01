@@ -126,6 +126,7 @@ export const SHIM_SOURCES = [
   'mexerica/pi-usage.mjs',
   'mexerica/windows-bash.mjs',
   'mexerica/windows-bash-words.mjs',
+  'mexerica/windows-short-home.mjs',
   'mexerica/pi-key-redaction.mjs',
   'mexerica/pi-known-models.mjs',
   'mexerica/vault-mask.mjs',

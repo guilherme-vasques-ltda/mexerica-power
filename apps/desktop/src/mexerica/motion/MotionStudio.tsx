@@ -286,7 +286,7 @@ export default function MotionStudio(props: Props) {
             }}
           >
             {steps[step + 1]}
-            <ArrowRight size={15} className="rtl:rotate-180" />
+            <ArrowRight size={15} />
           </Button>
         )}
       </div>

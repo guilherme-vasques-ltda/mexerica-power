@@ -100,11 +100,7 @@ export function ProjectTalk({
   return (
     <section className="project-talk" aria-label={project.name}>
       <header className="project-home-bar">
-        <IconButton
-          label={t('Back')}
-          icon={<ArrowLeft aria-hidden className="rtl:rotate-180" />}
-          onClick={onBack}
-        />
+        <IconButton label={t('Back')} icon={<ArrowLeft aria-hidden />} onClick={onBack} />
         <ProjectGomo projectId={project.id} className="size-7" />
         <div className="project-home-title">
           <h1>{project.name}</h1>

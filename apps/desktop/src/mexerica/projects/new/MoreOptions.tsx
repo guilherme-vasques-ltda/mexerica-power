@@ -35,10 +35,7 @@ export function MoreOptions({
   return (
     <Collapsible.Root>
       <Collapsible.Trigger className="group flex items-center gap-1.5 rounded-md text-secondary outline-none hover:text-main focus-visible:ring-2 focus-visible:ring-line-focus">
-        <ChevronRight
-          aria-hidden
-          className="size-3.5 group-data-[panel-open]:rotate-90 rtl:rotate-180 rtl:group-data-[panel-open]:rotate-90"
-        />
+        <ChevronRight aria-hidden className="size-3.5 group-data-[panel-open]:rotate-90" />
         {t('More options')}
       </Collapsible.Trigger>
       <Collapsible.Panel className="pt-3">
