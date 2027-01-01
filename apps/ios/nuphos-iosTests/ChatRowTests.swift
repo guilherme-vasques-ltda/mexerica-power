@@ -395,6 +395,11 @@ enum ChatRowTests {
         #expect(ChatRow.failureReport(rowId: "interrupted.c.cut", in: [asked, cutReply]) == nil)
         cut.continueWith = nil
         #expect(ChatRow.failedTurn(in: [asked, ChatMessage(id: "c", role: .assistant, parts: [.turnInterrupted(cut)])], userId: "me", foreignChat: false) == nil)
+        // A reply a usage limit cut goes on by itself: Retry would ask for the same work twice.
+        for code in ["limit_waits", "limit_moved"] {
+            let limited = ChatPart.TurnInterruptedPart(json: .object(["type": .string("turn-interrupted"), "id": .string("int"), "reason": .string("error"), "message": .string("It goes on by itself."), "code": .string(code)]))!
+            #expect(ChatRow.failedTurn(in: [asked, ChatMessage(id: "l", role: .assistant, parts: [.turnInterrupted(limited)])], userId: "me", foreignChat: false) == nil)
+        }
         // Copy reports the headline, the error and its time; a stopped line has none.
         let headline = String(localized: "Turn failed.")
         #expect(ChatRow.failureReport(rowId: "interrupted.f.int", in: [asked, failed]) == "\(headline)\nThe agent could not start.\n2026-01-01T00:00:00.000Z")
