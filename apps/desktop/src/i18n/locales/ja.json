@@ -12998,6 +12998,8 @@
   "The update is waiting. Continue it or cancel it.": "更新は待機中です。続けるかキャンセルしてください。",
   "The update took too long. It will try again later, or you can try now.": "更新に時間がかかりすぎました。後でもう一度試します。今すぐ再試行することもできます。",
   "The update will start when Bots and tasks finish replying.": "エージェントやジョブの返信が終わるとアップデートが開始されます。",
+  "The usage limit was reached. Part of this was already done, and the Agent goes on from there by itself when the limit renews.": "利用上限に達しました。一部はすでに完了しています。上限が更新されると、エージェントが自動でその続きから進めます。",
+  "The usage limit was reached. Part of this was already done. The Agent moved to another AI and goes on from there by itself.": "利用上限に達しました。一部はすでに完了しています。エージェントは別のAIに切り替わり、その続きから自動で進めます。",
   "The usage limit was reached. Try again later.": "利用上限に達しました。しばらくしてからもう一度お試しください。",
   "The user approved this execution (per-command approval or a standing allow rule)": "ユーザーがこの実行を承認しました（コマンド単位の承認、または常時許可ルール）",
   "The validator was truncated by the metadata safety budget.": "バリデータはメタデータの安全上限により切り捨てられました。",

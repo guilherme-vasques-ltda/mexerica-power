@@ -12998,6 +12998,8 @@
   "The update is waiting. Continue it or cancel it.": "Aktualizacja czeka. Kontynuuj ją lub ją anuluj.",
   "The update took too long. It will try again later, or you can try now.": "Aktualizacja trwała zbyt długo. Spróbuje ponownie później lub możesz spróbować teraz.",
   "The update will start when Bots and tasks finish replying.": "Aktualizacja rozpocznie się, gdy Agenci i zlecenia zakończą odpowiadanie.",
+  "The usage limit was reached. Part of this was already done, and the Agent goes on from there by itself when the limit renews.": "Osiągnięto limit wykorzystania. Część jest już zrobiona. Agent sam ruszy od tego miejsca, gdy limit się odnowi.",
+  "The usage limit was reached. Part of this was already done. The Agent moved to another AI and goes on from there by itself.": "Osiągnięto limit wykorzystania. Część jest już zrobiona. Agent przeszedł na inne AI i sam rusza od tego miejsca.",
   "The usage limit was reached. Try again later.": "Osiągnięto limit wykorzystania. Spróbuj ponownie później.",
   "The user approved this execution (per-command approval or a standing allow rule)": "Użytkownik zatwierdził to wykonanie (zatwierdzenie na podstawie polecenia lub reguła stałego zezwolenia)",
   "The validator was truncated by the metadata safety budget.": "Walidator został obcięty ze względu na budżet bezpieczeństwa metadanych.",

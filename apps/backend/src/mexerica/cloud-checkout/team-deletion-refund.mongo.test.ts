@@ -17,6 +17,9 @@ import {
 } from './store'
 import { advancePendingCheckouts } from './worker'
 import { prepareTeamDeletion } from './team-deletion'
+import { processRefundRequest } from './refund'
+import { createCloudSaleSimulator } from '../cloud-sale-simulator/ports'
+import { CLOUD_STOCK_TEAM_DATA } from '../team-data/cloud-stock-data'
 
 import type { SalePorts } from './ports'
 
@@ -227,6 +230,201 @@ describe.skipIf(!enabled)('refund requests before team deletion', () => {
       status: 'reserved',
       refundRequested: true,
     })
+  })
+
+  test('an already queued refund can finish after team erasure using the configured provider', async () => {
+    const buyer = await makeTeam()
+    const order = await makeOrder(buyer, { paid: true, delivered: false })
+    const sale = (await cloudCheckouts().findOne({ _id: order._id }))!
+    const session = {
+      checkoutId: 'fixture-checkout',
+      url: 'https://fixture.invalid/checkout',
+      stripeCustomerId: 'fixture-buyer',
+      openedAt: NOW,
+      expiresAt: new Date(NOW.getTime() + 60000),
+    }
+    const cycle = {
+      subscriptionId: 'fixture-sub',
+      invoiceId: 'fixture-invoice',
+      periodStart: NOW,
+      periodEnd: new Date(NOW.getTime() + 86400000),
+    }
+
+    await cloudCheckouts().updateOne(
+      { _id: order._id },
+      {
+        $set: {
+          session,
+          cycle,
+          simulated: {
+            session,
+            state: 'complete',
+            attachKeys: [],
+            refundKeys: [],
+            invoices: [
+              {
+                cycle,
+                payment: 'paid',
+                createdAt: NOW,
+                stripe: {
+                  ...cycle,
+                  orderId: order._id,
+                  customerId: session.stripeCustomerId,
+                  quote: sale.quote,
+                  amountPaidMinor: sale.quote.amountMinor,
+                  paidAt: NOW,
+                  settlement: 'paid',
+                  subscriptionActive: true,
+                },
+                autumn: {
+                  ...cycle,
+                  customerId: buyer.teamId,
+                  planId: sale.quote.planId,
+                  version: sale.quote.version,
+                  granted: true,
+                },
+              },
+            ],
+          },
+        },
+      },
+    )
+    const { ports } = createCloudSaleSimulator({
+      offerContext: async () => null,
+      graceMs: 60000,
+      keepMs: 300000,
+      remindBeforeMs: [60000],
+      sessionTtlMs: 900000,
+      now: () => NOW,
+    })
+
+    expect(await ports.find(order._id)).toMatchObject({ payment: 'paid' })
+    expect(await deleteTeam(buyer.teamId, buyer.ownerId)).toBe('deleted')
+    expect(await cloudRefundRequests().findOne({ _id: order._id })).not.toBeNull()
+    for (const entry of CLOUD_STOCK_TEAM_DATA) await entry.eraseTeam?.(buyer.teamId)
+    expect(await cloudCheckouts().findOne({ _id: order._id })).toBeNull()
+    expect(await processRefundRequest(order._id, ports, NOW)).toBe('refunded')
+  })
+
+  test('another refunded invoice cannot finish the queued invoice', async () => {
+    const buyer = await makeTeam()
+    const order = await makeOrder(buyer, { paid: true, delivered: false })
+    const session = {
+      checkoutId: 'same-checkout',
+      url: 'https://fixture.invalid/checkout',
+      stripeCustomerId: 'same-buyer',
+      openedAt: NOW,
+      expiresAt: new Date(NOW.getTime() + 60000),
+    }
+    const cycle = {
+      subscriptionId: 'same-sub',
+      invoiceId: 'invoice-A',
+      periodStart: NOW,
+      periodEnd: new Date(NOW.getTime() + 86400000),
+    }
+
+    await cloudCheckouts().updateOne({ _id: order._id }, { $set: { session, cycle } })
+    expect(await deleteTeam(buyer.teamId, buyer.ownerId)).toBe('deleted')
+    expect(await cloudRefundRequests().findOne({ _id: order._id })).toMatchObject({
+      invoiceId: 'invoice-A',
+    })
+    const read = { ...cycle, invoiceId: 'invoice-B' }
+    const ports: SalePorts = {
+      ...workerPorts(),
+      find: async () => ({
+        ...session,
+        state: 'complete',
+        payment: 'paid',
+        cycle: read,
+        stripe: {
+          ...read,
+          orderId: order._id,
+          customerId: session.stripeCustomerId,
+          quote: QUOTE,
+          amountPaidMinor: QUOTE.amountMinor,
+          paidAt: NOW,
+          settlement: 'refunded',
+          subscriptionActive: false,
+        },
+        autumn: {
+          ...read,
+          customerId: buyer.teamId,
+          planId: QUOTE.planId,
+          version: QUOTE.version,
+          granted: false,
+        },
+      }),
+    }
+
+    expect(await processRefundRequest(order._id, ports, NOW)).not.toBe('refunded')
+    expect(await cloudRefundRequests().findOne({ _id: order._id })).not.toBeNull()
+  })
+
+  test('a newer invoice never takes the refund of the one that was paid first', async () => {
+    const buyer = await makeTeam()
+    const order = await makeOrder(buyer, { paid: true, delivered: false })
+    const session = {
+      checkoutId: 'two-invoices',
+      url: 'https://fixture.invalid/checkout',
+      stripeCustomerId: 'same-buyer',
+      openedAt: NOW,
+      expiresAt: new Date(NOW.getTime() + 60_000),
+    }
+    const cycle = {
+      subscriptionId: 'same-sub',
+      invoiceId: 'invoice-A',
+      periodStart: NOW,
+      periodEnd: new Date(NOW.getTime() + 86_400_000),
+    }
+    const asked: (string | undefined)[] = []
+    let invoiceId = 'invoice-B'
+    let settlement: 'paid' | 'refunded' = 'paid'
+    const ports: SalePorts = {
+      ...workerPorts(),
+      find: async () => ({
+        ...session,
+        state: 'complete',
+        payment: 'paid',
+        cycle: { ...cycle, invoiceId },
+        stripe: {
+          ...cycle,
+          invoiceId,
+          orderId: order._id,
+          customerId: session.stripeCustomerId,
+          quote: QUOTE,
+          amountPaidMinor: QUOTE.amountMinor,
+          paidAt: NOW,
+          settlement,
+          subscriptionActive: settlement === 'paid',
+        },
+        autumn: {
+          ...cycle,
+          customerId: buyer.teamId,
+          planId: QUOTE.planId,
+          version: QUOTE.version,
+          granted: settlement === 'paid',
+        },
+      }),
+      refund: async (_orderId, _key, invoice) => {
+        asked.push(invoice)
+        settlement = 'refunded'
+
+        return 'refunded'
+      },
+    }
+
+    await cloudCheckouts().updateOne({ _id: order._id }, { $set: { session, cycle } })
+    expect(await deleteTeam(buyer.teamId, buyer.ownerId)).toBe('deleted')
+    expect(await processRefundRequest(order._id, ports, NOW)).toBe('requested')
+    expect(asked).toEqual([])
+    expect(await cloudRefundRequests().findOne({ _id: order._id })).toMatchObject({
+      invoiceId: 'invoice-A',
+      hold: 'refund_incomplete',
+    })
+    await cloudRefundRequests().updateOne({ _id: order._id }, { $unset: { hold: '' } })
+    invoiceId = 'invoice-A'
+    expect(await processRefundRequest(order._id, ports, NOW)).toBe('refunded')
+    expect(asked).toEqual(['invoice-A'])
   })
 
   test('delivery and unpaid reservations never create a deletion refund', async () => {
