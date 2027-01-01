@@ -104,7 +104,14 @@ const ask = async (doc: BergaRequestDoc, line: string) => {
 
   return askChatCardOutcome(
     { userId: doc.userId, sessionId: doc.originSessionId, conversationOwnerUserId: doc.userId },
-    { toolName: 'berga_delegate', line, deviceId: '', access: 'command', protectedCard: true },
+    {
+      toolName: 'berga_delegate',
+      line,
+      phoneLine: line,
+      deviceId: '',
+      access: 'command',
+      protectedCard: true,
+    },
   )
 }
 

@@ -12,7 +12,7 @@ import { stopRequest } from './dispatch-stop'
 import { bergaRequests, LIMITS, requestView } from './dispatch-store'
 import { isBerga } from './marker'
 import { projectsOfSteps } from './project-bots'
-import { reserveRequest } from './request-slots'
+import { claimReviewMode, reserveRequest } from './request-slots'
 import { assertDispatchReviewer } from './reviewer-dispatch'
 import { reviewerOfOwnerTurn, reviewerTurnRefused } from './reviewer-pick'
 import { BERGA_STEP_KEY_PREFIX } from './step-key'
@@ -133,6 +133,7 @@ export async function dispatchBerga(
   const inline = !options?.returnToOrigin && isBerga(origin)
 
   if (existing) return resume(existing, origin, stepsHash, inline)
+  await claimReviewMode(id, !!options?.reviewBeforeSending)
   const bots = new Map<string, AgentConversation>()
 
   for (const botId of new Set(parsed.map((step) => step.botId)))
