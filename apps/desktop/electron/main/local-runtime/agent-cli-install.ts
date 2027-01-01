@@ -42,7 +42,7 @@ type Installable = (typeof INSTALLABLE)[number]
 const NPM_PACKAGE = {
   codex: '@openai/codex',
   pi: '@earendil-works/pi-coding-agent',
-  opencode: 'opencode-ai',
+  opencode: '@opencode/cli',
   // Every release so far is a prerelease, which a bare name never matches.
   dsh: '@deepseek-ai/dsh@latest',
   codebuddy: '@tencent-ai/codebuddy-code',

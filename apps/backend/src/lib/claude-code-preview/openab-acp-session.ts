@@ -6,9 +6,10 @@ import { takeResponsesAttachmentMeta } from '@/mexerica/engine/responses-attachm
 import { runtimeCapability } from './openab-acp-runtime-meta'
 import { runsBehindAcpShim } from './runtime-provider'
 import { ownRequestMeta } from '@/mexerica/own-request/own-request'
+import { turnGrantsMeta } from '@/mexerica/projects/turn-grants'
 import { turnUndoMeta } from '@/mexerica/turn-undo/meta'
 
-import type { ProjectMemoryGrant } from './private-task'
+import type { TurnGrants } from '@/mexerica/projects/turn-grants'
 import type { TurnUndoContext } from '@/mexerica/turn-undo/meta'
 import type { OpenAbPermissionRequest } from './openab-acp-permission'
 import type { PreviewAgentUpdate, PreviewTextMetadata } from './preview-agent-update'
@@ -194,13 +195,12 @@ export function sessionMeta(
   return { _meta: meta }
 }
 
-export type PromptSessionContext = {
+export type PromptSessionContext = TurnGrants & {
   mcpServers: AcpHttpMcpServer[]
   systemPrompt?: string
   runtime?: OpenAbSessionRuntime
   /** Changed standing instructions for this prompt only; the Codex adapter injects them. */
   instructionsUpdate?: string
-  projectMemory?: ProjectMemoryGrant
   engineTopicRelay?: EngineTopicRelay
   computerWaitDelivery?: { id: string; expiresAtMs: number }
   publicSearch?: { revision: string; signal: AbortSignal }
@@ -233,7 +233,7 @@ export function promptMeta(
             : {}),
           ...turnUndoMeta(context.turn),
           ...ownRequestMeta(context.ownRequest),
-          ...(context.projectMemory ? { 'ai.mexerica/projectMemory': context.projectMemory } : {}),
+          ...turnGrantsMeta(context),
           ...(context.computerWaitDelivery
             ? {
                 'ai.mexerica/computerWait': {

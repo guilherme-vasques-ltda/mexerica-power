@@ -40,31 +40,57 @@ const PLACED = /[\\/]mexerica-attachments-[A-Za-z0-9_-]+[\\/]0[\\/][^\\/]+$/u
 // How a prompt names one: as pi-acp writes a link, or as OpenAB does, [name](address), with the
 // person's text right after it.
 const LINK = /(^\[Context\] |\]\()(?=(file:\/\/\S+))/gmu
+const CHANNEL_READ = /nuphos[-_]tools_+channel_read$/u
+
+function placed(address) {
+  try {
+    const path = realpathSync(address)
+    const stat = lstatSync(path)
+    return PLACED.test(path) && stat.isFile() ? { path, size: stat.size } : undefined
+  } catch {
+    return undefined // Not a file of this computer.
+  }
+}
 
 /** The file a link leads to: a name may hold the bracket that also ends the link. */
-function placed(mark, address) {
+function linked(mark, address) {
   const ends = [...address.matchAll(/\)/gu)].map(({ index }) => index).reverse()
-  for (const end of mark === '](' ? ends : [address.length])
-    try {
-      const path = realpathSync(fileURLToPath(address.slice(0, end)))
-      const stat = lstatSync(path)
-      if (PLACED.test(path) && stat.isFile()) return { path, size: stat.size }
-    } catch {
-      // Not a file of this computer.
-    }
+  for (const end of mark === '](' ? ends : [address.length]) {
+    const file = URL.canParse(address.slice(0, end)) && placed(new URL(address.slice(0, end)))
+    if (file) return file
+  }
   return undefined
 }
 
-/** The PDF, audio and video files a prompt carries, in order. */
-export function attachedMedia(prompt) {
-  const files = new Map()
-  for (const [, mark, address] of String(prompt ?? '').matchAll(LINK)) {
-    const file = placed(mark, address)
+/** The PDF, audio and video among `files`, in order, each once. */
+function media(files) {
+  const found = new Map()
+  for (const file of files) {
     const name = file && basename(file.path)
     const kind = name && fileKind(name)
-    if (kind) files.set(file.path, { ...file, name, kind })
+    if (kind) found.set(file.path, { ...file, name, kind })
   }
-  return [...files.values()]
+  return [...found.values()]
+}
+
+/** The PDF, audio and video files a prompt carries. */
+export const attachedMedia = (prompt) =>
+  media([...String(prompt ?? '').matchAll(LINK)].map(([, mark, address]) => linked(mark, address)))
+
+/**
+ * The same, for what people posted in the Agent's chat: the app's messages are posts there, and
+ * channel_read brings their files. Looking back over older posts fetches nothing to send.
+ */
+export function postedMedia({ toolName, input, content, isError }) {
+  if (isError || !CHANNEL_READ.test(toolName)) return []
+  if (input?.before !== undefined && input.limit !== 1) return []
+  try {
+    const { messages } = JSON.parse(content.map(({ text }) => text ?? '').join(''))
+    const posts = messages.filter(({ sender }) => sender?.type === 'user')
+    return media(posts.flatMap(({ files = [] }) => files.map(({ path }) => placed(path))))
+  } catch {
+    return [] // Not a page of posts.
+  }
 }
 
 /** The length of a mono 16-bit PCM WAV of 8 to 48 kHz, the only recording that is sent. */

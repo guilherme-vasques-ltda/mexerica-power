@@ -29,6 +29,13 @@ export const electronMainBuild = {
       'undici',
       'tldts',
     ],
+    output: {
+      // A chunk loads before the file that imports it. `main.ts` imports app-paths first, but a module
+      // that moved to a shared chunk still read userData before app-paths had set it.
+      codeSplitting: {
+        groups: [{ name: 'app-paths', test: /electron[\\/]main[\\/]app-paths\.ts$/, priority: 1 }],
+      },
+    },
   },
 } satisfies NonNullable<InlineConfig['build']>
 

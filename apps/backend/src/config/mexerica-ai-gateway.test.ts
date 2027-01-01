@@ -11,6 +11,7 @@ const keys = [
   'MEXERICA_AI_GATEWAY_URL',
   'MEXERICA_AI_GATEWAY_TOKEN',
   'MEXERICA_AI_GATEWAY_ROUTES',
+  'MEXERICA_AI_GATEWAY_IMAGE_ROUTES',
   'MEXERICA_AI_GATEWAY_ESTIMATE_USD_PER_MTOK',
   'MEXERICA_AI_GATEWAY_DAILY_TOKENS',
   'MEXERICA_AI_GATEWAY_DAILY_USD',
@@ -155,6 +156,20 @@ describe('mexericaAiGatewayConfig', () => {
     expect(() => mexericaAiGatewayConfig()).toThrow(TypeError)
     process.env.MEXERICA_AI_GATEWAY_ROUTES = 'fast-1.5=dynamic/fast, mexerica@2=dynamic/main'
     expect(mexericaAiGatewayConfig().routes.map((r) => r.id)).toEqual(['fast-1.5', 'mexerica@2'])
+  })
+
+  test('a route takes images only when the server names it', () => {
+    env('https://gateway.ai.cloudflare.com/v1/acct/gw/compat')
+    process.env.MEXERICA_AI_GATEWAY_ROUTES = 'fast=dynamic/fast, mexerica=dynamic/main'
+    expect(mexericaAiGatewayConfig().routes.some(({ images }) => images)).toBe(false)
+    process.env.MEXERICA_AI_GATEWAY_IMAGE_ROUTES = 'mexerica, other'
+    expect(mexericaAiGatewayConfig()).toMatchObject({
+      imageTokens: 10_000,
+      routes: [
+        { id: 'fast', route: 'dynamic/fast' },
+        { id: 'mexerica', route: 'dynamic/main', images: true },
+      ],
+    })
   })
 
   test('hosted tools default off with no worst case, and the flag holds only with a USD worst case', () => {

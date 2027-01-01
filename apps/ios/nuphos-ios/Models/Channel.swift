@@ -273,6 +273,8 @@ enum ChannelItem: Equatable, Sendable {
     case typing([ChannelAgent], fallback: Bool = false)
     /// In a Bot's chat: a question the Bot or an agent under it waits on (#1848).
     case question(BotQuestion)
+    /// In a Bot's chat: a tool call the Bot's turn waits on.
+    case approval(ChatApproval)
     /// In a Bot's chat: an artifact or chart the Bot made in its own conversation, for a viewer who may open it.
     case card(ToolCard)
 }
@@ -288,7 +290,8 @@ extension ChannelPost {
     static func items(posts: [ChannelPost], events: [AgentConversationDetail.TimelineEvent],
                       typing: [ChannelAgent], questions: [BotQuestion] = [],
                       cards: [(at: Date, card: ToolCard)] = [],
-                      fallback: ChannelAgent? = nil, replyFailures: Bool = false) -> [(id: String, item: ChannelItem)] {
+                      fallback: ChannelAgent? = nil, replyFailures: Bool = false,
+                      approvals: [ChatApproval] = []) -> [(id: String, item: ChannelItem)] {
         var rows: [(at: Date, id: String, item: ChannelItem)] = []
         var previous: Date?
         for (index, post) in posts.enumerated() {
@@ -322,6 +325,9 @@ extension ChannelPost {
         for question in questions {
             let at = question.request.askedAt.flatMap(NuphosAPI.parseDate) ?? .distantPast
             rows.append((at: at, id: "question.\(question.id)", item: ChannelItem.question(question)))
+        }
+        for approval in approvals {
+            rows.append((at: Date(timeIntervalSince1970: approval.askedAt / 1000), id: "approval.\(approval.id)", item: ChannelItem.approval(approval)))
         }
         for (at, card) in cards { rows.append((at: at, id: "card.\(card.id)", item: ChannelItem.card(card))) }
         // Stable: posts keep their order where their times tie.

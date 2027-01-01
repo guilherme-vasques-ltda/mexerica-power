@@ -85,6 +85,7 @@ export async function startWeb(
     files: root,
     apiUrl: `http://localhost:${String(api.port)}`,
     apiPublicUrl: 'https://api.example.test',
+    storageOrigin: 'https://storage.example.test',
     redisUrl: user.url,
     secret: SECRET,
     ipKey: 'test-only-ip-key-'.repeat(3),

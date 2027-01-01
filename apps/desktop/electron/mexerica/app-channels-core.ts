@@ -47,6 +47,12 @@ import { projectChannels } from './projects'
 import { terminalKeyChannels } from './terminal-key-channels'
 import { voiceChannels } from './voice-realtime'
 import { taskCompletionChannels } from './task-completion'
+import { memoryCenterChannels } from './memory-center'
+import { memoryMethodChannels } from './memory-methods'
+import { mcpExtrasChannels } from './mcp-extras'
+import { gmailReviewChannels } from './gmail-reviews'
+import { chatSummaryChannels } from './chat-summary'
+import { returnReminderChannels } from './return-reminder/channels'
 import type { SignInInput } from '../../shared/mexerica/mail-contract'
 import type {
   ConnectionNameTarget,
@@ -84,6 +90,13 @@ export const mexericaCoreAppChannels = {
   ...taskCompletionChannels,
   ...engineUpdatesChannels,
   ...terminalKeyChannels,
+  // What an open conversation asks for: the page opens the last one with the first screen.
+  ...memoryCenterChannels,
+  ...memoryMethodChannels,
+  ...mcpExtrasChannels,
+  ...gmailReviewChannels,
+  ...chatSummaryChannels,
+  ...returnReminderChannels,
   'atlas:gmailAccounts': (_e: unknown, teamId: string, botId?: string) =>
     readGmailAccounts(teamId, botId),
   'atlas:writeGmailAccount': (_e: unknown, teamId: string, change: GmailChange) =>

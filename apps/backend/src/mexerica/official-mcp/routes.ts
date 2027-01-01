@@ -6,6 +6,7 @@ import { zv } from '@/lib/validate'
 
 import { newBotsChoice } from '../account-bots'
 import { appLink } from '../app-link'
+import { notesAnswer } from '../berga/answered'
 import { botAccessChoice } from '../connection-bot-access'
 import { appSessionGate } from '../skill-packs/scope-gates'
 
@@ -196,8 +197,8 @@ export function createOfficialMcpRoutes(deps: FlowDeps = {}) {
 
   const proxy = createOfficialMcpProxyHandler(deps)
 
-  session.on(['POST', 'GET', 'DELETE'], '/:provider', proxy)
-  session.on(['POST', 'GET', 'DELETE'], '/:provider/:connection', proxy)
+  session.on(['POST', 'GET', 'DELETE'], '/:provider', notesAnswer, proxy)
+  session.on(['POST', 'GET', 'DELETE'], '/:provider/:connection', notesAnswer, proxy)
 
   return { team, callback, session }
 }

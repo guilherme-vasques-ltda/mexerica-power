@@ -11,6 +11,7 @@ import {
 } from '@/lib/claude-code-preview/agent-chat-runtime'
 import { logError } from '@/lib/observability'
 import { withoutCompactionReplies } from '@/mexerica/auto-compaction/handed-on'
+import { withLostTurns } from '@/mexerica/berga/left-turn'
 import { callsById } from '@/mexerica/dispatched-tool/repeated-id'
 import { observeRunProof } from '@/mexerica/run-proof/observe'
 import { createTurnRepeatGuard } from '@/mexerica/turn-guards/frames'
@@ -117,5 +118,5 @@ registerBackgroundToolPersistence()
 
 const shown = withoutCompactionReplies(autonomous)
 
-setClaudeCodeAutonomousUpdateHandler(shown.update)
+setClaudeCodeAutonomousUpdateHandler(withLostTurns(shown.update))
 setClaudeCodeAutonomousPermissionHandler(shown.permission)

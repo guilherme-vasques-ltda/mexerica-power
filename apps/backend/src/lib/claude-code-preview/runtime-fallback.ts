@@ -1,15 +1,13 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { randomUUID } from 'node:crypto'
 
 import { ObjectId } from 'mongodb'
 
-import { startConversationTurn } from '@/lib/agent/conversation-turn'
 import { agentConversations, getConversationBySessionId } from '@/lib/agent/db'
 import { pushTimelineEvent } from '@/lib/agent/db/participants'
 import { conversationSettings } from '@/lib/agent/db/settings-history'
-import { systemSender } from '@/lib/agent/message-metadata'
 import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
+import { continueOn } from '@/mexerica/ai-fallback/continue-on'
 import { fallbackCandidatesForModel } from '@/mexerica/ai-fallback/equivalent-models'
 import { isBergaStep } from '@/mexerica/berga/step-key'
 import { quotaSpentByTurn } from '@/mexerica/opencode-turn-quota'
@@ -20,6 +18,7 @@ import { moveConversationRuntime } from './conversation-runtime-move'
 import { turnFailureCause } from './openab-acp-errors'
 import { userSetupFailure } from './plain-failure'
 import { listRuntimeInstances, listRuntimeQuotas } from './runtime-catalog'
+import { turnActed } from './runtime-refusal'
 
 import type { RuntimeInstance } from './runtime-instances'
 import type { RuntimeQuota } from './runtime-quota'
@@ -266,32 +265,12 @@ export async function fallBackAfterFailure(
     })
 
     // The owner's interrupted turn goes on by itself on the agent it moved to. It runs as
-    // the owner, so a teammate's failed turn is left for them to send again.
-    if (moved && actorId === conversation.userId) continueOn(conversation, moved)
+    // the owner, so a teammate's failed turn is left for them to send again. One that had acted
+    // waits to be asked, unless it ran out of usage, which has its own rule (limit-continuation).
+    const asks = turnActed(error) && cause !== 'usage_limit'
+
+    if (moved && actorId === conversation.userId && !asks) continueOn(conversation, moved)
   } catch (fallbackError) {
     logError('agent.runtime_fallback.error', fallbackError, { session_id: sessionId })
   }
-}
-
-/** Queues the next turn behind the failed run, which still holds the session. */
-function continueOn(conversation: Conversation, moved: AgentConversation): void {
-  const { userId, teamId, sessionId } = conversation
-
-  startConversationTurn(
-    {
-      userId,
-      teamId,
-      targetSessionId: sessionId,
-      messageId: randomUUID(),
-      locale: conversation.metadata?.locale ?? 'en-US',
-    },
-    moved,
-    'The agent this conversation ran on stopped before finishing, so it moved to you. Check what was already done, then continue the task from where it stopped.',
-    'agent.resource',
-    systemSender('nuphos', 'Nuphos'),
-  )
-    .then(({ run }) => run)
-    .catch((error: unknown) => {
-      logError('agent.runtime_fallback.continue_failed', error, { session_id: sessionId })
-    })
 }

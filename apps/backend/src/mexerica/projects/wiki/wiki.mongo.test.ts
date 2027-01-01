@@ -320,6 +320,64 @@ describe.skipIf(!enabled)('project Wiki in Mongo', () => {
     expect(await read(id)).not.toHaveProperty('pending')
   })
 
+  test('a first writing that fails three times in a row stops until someone asks again', async () => {
+    const id = randomUUID()
+    const fail = async (failures: number, now: Date) => {
+      await claimDueWiki(now)
+      // News that arrives during the run does not bring it back either.
+      await markWikiDue(team, id, 'code', new Date(now.getTime() + 1))
+      await finishWikiRun({
+        teamId: team,
+        projectId: id,
+        leaseId: (await read(id))!.lease!.id,
+        startedAt: now,
+        now,
+        error: 'ai_failed',
+        failures,
+        wait: { until: new Date(now.getTime() + MINUTE), why: 'retry' },
+      })
+    }
+
+    await projectWikis().insertOne({ ...wikiDoc(id), revision: 0, toWrite: ['later'] })
+    await markWikiDue(team, id, 'manual', NOW)
+    await fail(1, NOW)
+    await fail(2, at(10))
+    expect(await read(id)).toHaveProperty('pending')
+    await fail(3, at(20))
+    expect(await read(id)).toMatchObject({ state: 'failed', error: 'ai_failed', failures: 3 })
+    expect(await read(id)).not.toHaveProperty('pending')
+    await markWikiDue(team, id, 'code', at(30))
+    expect(await claimDueWiki(at(600))).toBeNull()
+    await markWikiDue(team, id, 'manual', at(700))
+    const again = await read(id)
+
+    expect(again).toMatchObject({ state: 'idle', pending: { reasons: ['manual'] } })
+    expect(again).not.toHaveProperty('failures')
+    expect(again).not.toHaveProperty('error')
+    expect(again?.toWrite).toEqual(['later'])
+    expect((await claimDueWiki(at(700)))?._id).toBe(id)
+  })
+
+  test('a book already written keeps trying after failing', async () => {
+    const id = randomUUID()
+
+    await projectWikis().insertOne(wikiDoc(id))
+    await markWikiDue(team, id, 'manual', NOW)
+    const lease = await claimDueWiki(NOW)
+
+    await finishWikiRun({
+      teamId: team,
+      projectId: id,
+      leaseId: lease!.lease!.id,
+      startedAt: NOW,
+      now: NOW,
+      error: 'ai_failed',
+      failures: 3,
+      wait: { until: at(60), why: 'retry' },
+    })
+    expect(await read(id)).toMatchObject({ pending: { until: at(60) } })
+  })
+
   test('what updates spend adds up by day, next to their count', async () => {
     const id = randomUUID()
 

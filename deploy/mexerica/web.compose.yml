@@ -53,6 +53,8 @@ services:
       MEXERICA_WEB_IP_KEY: ${MEXERICA_WEB_IP_KEY:-}
       MEXERICA_WEB_API_URL: http://backend:3000
       MEXERICA_WEB_API_PUBLIC_URL: ${MEXERICA_PUBLIC_BACKEND_URL}
+      # A mesma origem dos enderecos assinados, como no docker-compose.override.yml.
+      MEXERICA_WEB_STORAGE_ORIGIN: ${ARQUIVOS_S3_ENDPOINT:-${RUSTFS_PUBLIC_URL:-}}
       MEXERICA_WEB_REDIS_URL: redis://mexerica-web:${MEXERICA_WEB_REDIS_PASSWORD:-}@redis:6379
       MEXERICA_WEB_SECRET: ${MEXERICA_WEB_SECRET:-}
       MEXERICA_WEB_CLIENT_IP_SOURCE: ${MEXERICA_WEB_CLIENT_IP_SOURCE:-cloudflare}

@@ -10,6 +10,7 @@ use crate::acp::connection::{
 };
 use crate::acp::pool::session_lost;
 use crate::acp::protocol::JsonRpcMessage;
+use crate::acp::connection::quiet_updates::is_quiet_update;
 use crate::acp::{
     classify_notification, parse_turn_result, AcpEvent, ContentBlock, SessionPool, TurnResult,
 };
@@ -1695,7 +1696,9 @@ impl AdapterRouter {
                                 // approval close silently, which is the exact
                                 // silence this relay exists to break.
                                 relay_saw_traffic = true;
-                                idle_activity.mark_agent_relay();
+                                if !is_quiet_update(&notification) {
+                                    idle_activity.mark_agent_relay();
+                                }
                                 // A permission request parks this loop on a human
                                 // for as long as they take. Nothing is forwarded
                                 // meanwhile, so the relay stamp above ages out and

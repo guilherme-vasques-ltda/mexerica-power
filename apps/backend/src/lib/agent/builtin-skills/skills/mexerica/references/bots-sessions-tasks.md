@@ -170,6 +170,8 @@ In a job, if 30 seconds pass after you send and the AI has shown nothing yet (no
 
 **When the usage runs out in the middle of a request:** what the Agent already did stays done and is never run again by itself. When the limit renews, the Agent is asked to go on from where it stopped, in the same conversation. If the AI no longer has that part of the conversation, for example after you moved it to another AI, the Agent stops, and the conversation lists the steps already run and asks you to tell it to continue.
 
+**When a request fails for another reason after the Agent acted:** if the Agent had already written a file, sent or published something, or run a command, nothing is run again by itself, also when the conversation moves to another AI in your fallback list. The chat stays read, an answered question stays answered, and the conversation lists the steps already run: check them and tell the Agent to continue. Reading and searching do not count, so a request that failed after only those behaves as before. When Mexerica cannot tell what a step did, it counts as an action.
+
 In a chat with an Agent, the same notice appears under the **Thinking…** line, 30 seconds after your message, if no Agent answering it has shown anything or posted. It has only **Keep waiting**: a message sent in a chat cannot be taken back, so there is no stop button there. Several Agents share one notice, and someone who can only read the chat sees it without the button.
 
 ## Topics with the same Agent (Desktop)
@@ -200,11 +202,12 @@ For a built-in provider, both the server and the connected Desktop must support 
 
 ## Quick question (Desktop)
 
-Choose **New → Quick question**, or search for it with Ctrl/Cmd+K. It appears only on Desktop, and only when both the server and the Desktop app are up to date. It is not an Agent: it uses the person's own AI connection and model, and it has no tools, files, conversation history, MCP services or team data. Each question is a fresh answer, except that a follow-up can carry the previous question and answer.
+Choose **New → Quick question**, or search for it with Ctrl/Cmd+K. It appears only on Desktop, and only when both the server and the Desktop app are up to date. It is not an Agent: it uses the person's own AI connection and model, and it has no tools, files, conversation history, MCP services or team data. Each question is a fresh answer, except that a follow-up can carry the previous question and answer. With web search on, the search also takes the text of the previous question, never its answer.
 
 - **Web search is off until you turn it on** for that question with **Search the web**. The switch shows the service in use and the limits. Without a service or key, the switch stays off and explains why, with a link to **Settings → Web research**. Turning it on uses the same service in use as the Agents; Mexerica never switches services.
 - **Limits per question:** one search (up to five results) and two page reads on your own account. The server's daily and per-turn limits still apply. The number of calls does not change with what a page or the AI says.
 - **Sources:** each source shows its title, site, date when known, and one state: **Found in search**, **Partial read** (only part of the page was read) or **Page consulted**. The answer is plain text; a **[n]** links to the source with that number. An image, link or formatting written by the AI stays as plain text: it does not load or open.
+- **Take it further:** under the answer, the button opens a preview of the excerpt (the selected text, or the whole answer) to edit, with the sources you mark. **An Agent** puts it as a draft in your private chat with one of your Agents; nothing is sent. **My Drive** saves a copy only you can see, with no public link. An address on your local network or one with a password appears as **Private link**, starts unchecked, and goes without the address. For a partial read, **Read the rest** shows the next part without spending another search, for about five minutes.
 - **AIs without support:** if the AI cannot take a question this way, you are told, and no search is spent. Questions are checked for keys and passwords before they are sent.
 - **Not saved:** neither the question nor the answer is stored on the server. The app keeps the last answer in memory, apart for each account and team, until **New question** or until the app closes.
 

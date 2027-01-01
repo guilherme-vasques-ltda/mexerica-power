@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 345] -- The Skyberga wiring stays in one place. */
+/* eslint max-lines: ["error", 347] -- The Skyberga wiring stays in one place. */
 import { join } from 'node:path'
 import { app, clipboard, screen } from 'electron'
 import { abortChat } from '../../../agent/chat-abort.ts'
@@ -50,6 +50,7 @@ import { sessionPictures } from './session-pictures.ts'
 import { cloudRequest, matches } from './session-link.ts'
 import { createHold } from './hold.ts'
 import { createPurchase } from './purchase.ts'
+import { asksFirst } from './click-question.ts'
 import { createWork } from './work.ts'
 import { nativeHelper, windowsDriver } from './windows.ts'
 import { skybergaProviderKeychain } from './settings-ipc.ts'
@@ -281,6 +282,7 @@ export function createDesktopSession(state: PanelState) {
     decisionSettings: decision,
     startMode: () => (values().allowAct ? prefs.mode(account()) : 'show'),
     atLock: purchase.atLock,
+    question: asksFirst(() => hold),
     modeChosen: (mode) => prefs.rememberMode(account(), mode),
   })
   const { controller } = runtime

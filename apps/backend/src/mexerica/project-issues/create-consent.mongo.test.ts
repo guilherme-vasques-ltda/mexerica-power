@@ -52,6 +52,26 @@ async function saidBefore() {
   return at
 }
 
+describe.skipIf(!process.env.TEST_MONGODB_URI)('a yes from who only reads', () => {
+  test('is refused and never counts later, and a no is taken', async () => {
+    const { base, put, state, earlier } = await setup()
+    const generation = put.link.generation as string
+    const viewer = h.as({ userId: bia, role: 'VIEWER' })
+    const say = async (body: object) =>
+      (await viewer('PUT', `${base}/consent`, { ...body, generation })).status
+
+    expect(await say({ allowed: true, creating: true })).toBe(403)
+    expect(await say({ allowed: true })).toBe(403)
+    expect(await say({ allowed: true, create: true })).toBe(403)
+    expect((await state(bia)).consent).toBe('unset')
+    await earlier(bia)
+    await s.tick()
+    expect(created()).toBe(0)
+    expect(await say({ allowed: false })).toBe(200)
+    expect((await state(bia)).consent).toBe('no')
+  })
+})
+
 const carrying = (issueId: string) => ({
   linkedResources: [
     {
