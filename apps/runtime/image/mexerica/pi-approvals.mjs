@@ -8,6 +8,8 @@ import { homedir } from 'node:os'
 import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { windowsBash } from './windows-bash.mjs'
+
 export const PI_APPROVALS = fileURLToPath(import.meta.url)
 
 const QUESTION = 'mexerica-approval'
@@ -103,11 +105,14 @@ export default function approvals(pi) {
     if (!piAsks(event.toolName, event.input, ctx.cwd)) return undefined
     const call = { id: event.toolCallId, tool: event.toolName, input: event.input }
     const allowed = await ctx.ui.confirm(QUESTION, JSON.stringify(call), { signal: ctx.signal })
-    return allowed
-      ? undefined
-      : {
-          block: true,
-          reason: 'The person did not approve this action. Do not try it another way.',
-        }
+    if (!allowed)
+      return {
+        block: true,
+        reason: 'The person did not approve this action. Do not try it another way.',
+      }
+    if (event.toolName !== 'bash') return undefined
+    const say = (text) => ctx.ui.notify(`${text}\n\n`, 'info')
+    const reason = await windowsBash({ say, signal: ctx.signal })
+    return reason ? { block: true, reason } : undefined
   })
 }
