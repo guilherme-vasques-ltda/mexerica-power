@@ -1,0 +1,202 @@
+// Mexerica: `node --experimental-strip-types scripts/e2e/run-automatic-channels.ts`. What an Agent may do
+// in a channel in a turn nobody is watching, the same list on Pi and on OpenCode: the real server,
+// OpenAB and CLIs, and a simulated model.
+import { mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+
+import { client, must } from './binding-access-scenarios.ts'
+import { startKeyAi } from './key-ai-stub.ts'
+import { steps } from './mexerica-ai-steps.ts'
+import { artifacts, until } from './processes.ts'
+import {
+  agentOn,
+  grantMexericaAi,
+  pass,
+  prove,
+  RUNTIME_DIR,
+  startPiServer,
+} from './run-pi-common.ts'
+import { startSecondComputer } from './second-computer.ts'
+import { createTrigger } from './trigger-scenarios.ts'
+
+import type { Step } from './mexerica-ai-steps.ts'
+import type { Json } from './run-pi-common.ts'
+
+const opencode = process.env.OPENCODE ?? '/usr/bin/opencode'
+/** Longer than the server waits to call again an Agent that did not answer. */
+const QUIET_MS = 12_000
+const DISPATCHER: Record<string, string> = {
+  pi: 'mcp__nuphos_tools__nuphos_tool',
+  opencode: 'nuphos-tools_nuphos_tool',
+}
+
+await prove(async () => {
+  const ai = await startKeyAi(['e2e'])
+  const stack = await startPiServer()
+  const as = client(stack.apiUrl, stack.token)
+  const { teamId } = stack
+  const team = `teamId=${teamId}`
+
+  grantMexericaAi(stack, stack.email)
+  const runtimes = async () =>
+    ((await as('GET', `/teams/${teamId}/agent-runtimes`)).body as Json).runtimes as Json[]
+  const owner = String((await runtimes()).find((r) => r.local?.ownerUserId)?.local.ownerUserId)
+  const computer = await startSecondComputer(stack, 'E2E computer', {
+    runtimeDir: RUNTIME_DIR,
+    env: { PATH: `${dirname(opencode)}:${process.env.PATH ?? ''}` },
+    prepare: (home, agentHome) => {
+      const bin = join(home, '.local', 'bin')
+      const own = join(agentHome, 'users', owner, 'opencode-home')
+      const config = join(own, '.config', 'opencode')
+      const share = join(own, '.local', 'share', 'opencode')
+
+      for (const dir of [bin, config, share]) mkdirSync(dir, { recursive: true })
+      symlinkSync(opencode, join(bin, 'opencode'))
+      writeFileSync(
+        join(config, 'opencode.json'),
+        JSON.stringify({
+          model: 'e2e/e2e',
+          provider: {
+            e2e: {
+              npm: '@ai-sdk/openai-compatible',
+              name: 'e2e',
+              options: { baseURL: ai.baseUrl, apiKey: 'e2e' },
+              models: { e2e: { name: 'e2e', limit: { context: 400_000, output: 8_000 } } },
+            },
+          },
+        }),
+      )
+      writeFileSync(join(share, 'auth.json'), JSON.stringify({ e2e: { type: 'api', key: 'e2e' } }))
+    },
+  })
+  const channel = async (title?: string) =>
+    String(((await as('POST', '/agent/channels', { teamId, title })).body as Json).sessionId)
+  const posts = async (id: string) =>
+    JSON.stringify((await as('GET', `/agent/conversations/${id}?${team}`)).body.messages)
+  const post = async (id: string, text: string) => {
+    const sent = await as('POST', `/agent/conversations/${id}/channel-messages`, { teamId, text })
+
+    must(sent.status < 300, `the post to be taken, got ${sent.text}`)
+  }
+
+  /** What each case came to on one engine. */
+  async function results(provider: string) {
+    const ours = (r: Json) =>
+      r.provider === provider && String(r.id).includes(computer.deviceId) && r.local?.online
+
+    await until(`${provider} to be online`, async () => (await runtimes()).some(ours), 120_000)
+    const runtime = (await runtimes()).find(ours)!
+    const agent = await agentOn(stack, runtime.id, { title: `Agent ${provider}` })
+    const places = {
+      woke: await channel(`Woke ${provider}`),
+      other: await channel(`Other ${provider}`),
+      own: await channel(),
+    }
+
+    for (const id of Object.values(places)) {
+      const joined = await as('POST', `/agent/conversations/${id}/agents`, {
+        teamId,
+        sessionId: agent.sessionId,
+      })
+
+      must(joined.status < 300, `the Agent to join, got ${joined.text}`)
+    }
+    await agent.idle()
+    const call = (tool: string, args: Json): Step => ({
+      tool: DISPATCHER[provider],
+      args: { tool, arguments: { label: 'Work', ...args } },
+    })
+    const logged = (event: string) =>
+      readFileSync(join(artifacts, 'backend.log'), 'utf8')
+        .split('\n')
+        .filter((line) => line.includes(`"event":"${event}"`))
+        .map((line) => JSON.parse(line) as Json)
+    /** How often the server ran `tool`: a refused call never reaches it. */
+    const ran = (tool: string) =>
+      logged('mexerica.lean_tools.dispatched').filter(
+        (e) => e.runtime === provider && e.step === 'run' && e.tool === tool,
+      ).length
+    const refusals = () => logged('agent.openab_permission.denied').length
+    const found: Record<string, string> = {}
+    /** One automatic turn that does `step`, then answers where it was called, or is called again. */
+    const turn = async (name: string, step: Step, from?: string) => {
+      const mark = `END-${provider}-${name}`
+      const answer = from ? [call('channel_post', { channelId: from, text: 'Answered' })] : []
+      const text = steps(`Case ${name}`, [step, ...answer, { text: mark }])
+      const refusedBefore = refusals()
+      let cards = 0
+      let busyAt = Date.now()
+
+      await (from ? post(from, text) : routine(text))
+      await until(
+        `${provider}: ${name}`,
+        async () => {
+          if (await agent.waiting()) {
+            await agent.decide('allow')
+            cards += 1
+          }
+
+          if ((await agent.read()).activeStreamId) busyAt = Date.now()
+          // OpenCode ends its turn on a refusal, and the server calls it again a few times.
+          const stopped = refusals() > refusedBefore && Date.now() - busyAt > QUIET_MS
+
+          return stopped || (await agent.texts()).some((said) => said.includes(mark))
+        },
+        120_000,
+      )
+      await agent.idle()
+
+      return cards
+    }
+    const routine = async (text: string) => {
+      const trigger = await createTrigger(stack, agent.sessionId, `Routine ${provider}`, text)
+      const fired = await as('POST', `/agent/triggers/${trigger.id}/test-fire?${team}`)
+
+      must(fired.status < 300, `the routine to run, got ${fired.text}`)
+    }
+    const writes = async (name: string, target: string, from?: string) => {
+      const words = `SAID-${provider}-${name}`
+      const cards = await turn(name, call('channel_post', { channelId: target, text: words }), from)
+      // The person's own post carries the same words inside its steps.
+      const times = ((JSON.parse(await posts(target)) ?? []) as Json[]).filter((m) =>
+        (m.parts as Json[]).some((p) => p.text === words),
+      ).length
+
+      found[name] = `${String(times)} posted, ${String(cards)} asked`
+    }
+
+    await writes('answer-where-called', places.woke, places.woke)
+    await writes('post-elsewhere', places.other, places.woke)
+    await writes('routine-posts-elsewhere', places.other)
+    await writes('own-chat-posts-elsewhere', places.other, places.own)
+    const react = { messageId: 'm-1', emoji: '👀', action: 'add' }
+
+    for (const [name, tool, channelId, more] of [
+      ['read-where-called', 'channel_read', places.woke, {}],
+      ['read-elsewhere', 'channel_read', places.other, {}],
+      ['react-where-called', 'message_react', places.woke, react],
+      ['react-elsewhere', 'message_react', places.other, react],
+    ] as const) {
+      const before = ran(tool)
+      const cards = await turn(name, call(tool, { channelId, ...more }), places.woke)
+
+      found[name] = `${String(ran(tool) - before)} ran, ${String(cards)} asked`
+    }
+    await agent.fullAccess(true)
+    await writes('full-access-posts-elsewhere', places.other, places.woke)
+    await writes('full-access-routine-posts-elsewhere', places.other)
+    console.log(provider, JSON.stringify(found, null, 2))
+
+    return found
+  }
+
+  const pi = await results('pi')
+  const other = await results('opencode')
+
+  writeFileSync(join(artifacts, 'cases.json'), JSON.stringify({ pi, opencode: other }, null, 2))
+  must(
+    JSON.stringify(pi) === JSON.stringify(other),
+    `the same on both, got ${JSON.stringify({ pi, other })}`,
+  )
+  pass('an automatic turn uses channels the same way on Pi and on OpenCode')
+})

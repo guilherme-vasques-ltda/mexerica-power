@@ -138,6 +138,7 @@ async function decide(
     fullAccess?: boolean
     run?: UnattendedRun
     provider?: string
+    ownerChat?: boolean
   },
   updates = call.updates,
   { id = 'call-1', answer }: { id?: string; answer?: string } = {},
@@ -169,6 +170,7 @@ async function decide(
     },
     {
       refuseExecution,
+      inOwnerBotChat: async () => setting.ownerChat === true,
       getSessionBypass: async () => setting.fullAccess === true,
       hasPendingMessages: async () => false,
       registerWait: async (wait) => {
@@ -376,10 +378,7 @@ describe('on Pi, what it never asked about opens no card through the dispatcher'
     })
 
   test('an Agent posts and reads a schema as before, and still asks for the rest', async () => {
-    for (const automatic of [false, true])
-      expect((await on(through('channel_post', post), PLAIN, 'pi', automatic)).decision).toBe(
-        'dispatcher',
-      )
+    expect((await on(through('channel_post', post), PLAIN, 'pi')).decision).toBe('dispatcher')
     const schema = { title: 'mcp__nuphos-tools__nuphos_tool', rawInput: { tool: 'save_memory' } }
     const read = { updates: [{ ...schema, status: 'pending' }], permission: schema }
 
@@ -406,6 +405,47 @@ describe('on Pi, what it never asked about opens no card through the dispatcher'
     for (const provider of ['opencode', 'codex', 'antigravity'])
       expect((await on(through('channel_post', post), PLAIN, provider)).decision).toBe('asked')
   })
+})
+
+describe('an automatic turn on Pi uses channels as it does on OpenCode', () => {
+  const REFUSED = JSON.stringify({ outcome: { outcome: 'selected', optionId: 'reject' } })
+  const elsewhere = { channelId: 'channel-2' }
+  const places: [string, Payload, Payload, string][] = [
+    ['the channel that woke it', { channelId: 'channel-1' }, {}, 'unattended'],
+    ['another channel', elsewhere, {}, REFUSED],
+    ['no channel named', {}, {}, REFUSED],
+    ['another channel, with Full Access', elsewhere, { fullAccess: true }, 'bypass'],
+    ["another channel, from the owner's own chat", elsewhere, { ownerChat: true }, 'asked'],
+    ['another channel, in a Task', elsewhere, { route: 'agent.thread' }, 'asked'],
+  ]
+  const actions = {
+    channel_read: {},
+    channel_post: { text: 'hi' },
+    message_react: { messageId: 'm-1', emoji: '👀', action: 'add' },
+  }
+
+  for (const [place, where, { route = 'agent.resource', ...setting }, expected] of places)
+    test.each(Object.entries(actions))(`${place}: %s`, async (tool, args) => {
+      const run = {
+        deadlineAt: Date.now() + 60_000,
+        channelIds: ['channel-1'],
+        trace: { route: String(route) },
+      }
+      const decided = async (form: string, provider: string) => {
+        const call = runtimes[form]!(tool, { ...where, ...args })
+
+        return (
+          await decide(call, { conversationId: PLAIN, run, provider, ...setting }, call.updates, {
+            id: `automatic-${String(++calls)}`,
+          })
+        ).decision
+      }
+
+      expect({
+        pi: await decided('Antigravity dispatcher', 'pi'),
+        opencode: await decided('OpenCode dispatcher', 'opencode'),
+      }).toEqual({ pi: expected, opencode: expected })
+    })
 })
 
 describe('the step is recorded as the tool it runs', () => {
