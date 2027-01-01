@@ -5,7 +5,7 @@ import { loadLinks } from '@/lib/agent/db/resource-links'
 
 import { operationClientId } from '../linear/links'
 import { prepareLinkedTask, queueTaskRequest, wakeTaskRequest } from '../linear/task-delivery'
-import { currentTaskOwner, taskDestination } from '../linear/task-destination'
+import { currentTaskOwner, taskDestination, taskOptions } from '../linear/task-destination'
 
 import { scopedIssue } from './read'
 import { withSession, issueNotFound } from './session'
@@ -51,6 +51,19 @@ async function openOnIssue(place: LinkPlace, userId: string, orgId: string, issu
       isOpen(row) &&
       effectiveIssue(row, bySession.get(row.sessionId), orgId) === issueId,
   )
+}
+
+/** The Bots of the person that can take an issue, by the same rule starting one checks. */
+export async function startBots(person: Owner, place: LinkPlace) {
+  const link = await findIssueLink(place.teamId, place.projectId)
+
+  if (!link) throw issueNotFound()
+  const owner = await currentTaskOwner(person.teamId, person.userId)
+  const account = await viewerAccount(person, link.orgId)
+
+  if (!account) throw issueNotFound()
+
+  return { bots: (await taskOptions(owner, account.id)).bots }
 }
 
 export async function startFromIssue(
