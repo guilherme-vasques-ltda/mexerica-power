@@ -71,9 +71,9 @@ try {
   if (native.status !== 0) throw new Error(native.stderr || `Native heading probe: ${native.error}`)
   const rows = JSON.parse(native.stdout)
   console.log('EDGE UIA ' + JSON.stringify(rows))
-  assert.ok(rows.some(({ Name, Heading }) => Name === 'Available inventory' && Heading === 80051))
-  assert.ok(rows.some(({ Name, Heading }) => Name === 'Contact proof' && Heading === 80052))
-  assert.ok(!rows.some(({ Name, Heading }) => Name === 'Ordinary text probe' && Heading >= 80051))
+  assert.ok(rows.some(({ Name, Heading }) => Name === 'Available inventory' && Heading === 1))
+  assert.ok(rows.some(({ Name, Heading }) => Name === 'Contact proof' && Heading === 2))
+  assert.ok(rows.some(({ Name, Heading }) => Name === 'Ordinary text probe' && Heading === 0))
 } finally {
   await motor?.fechar()
   site.close()
