@@ -10,7 +10,7 @@ export type RetainedPaymentResult = 'clear' | 'unapplied' | 'late' | 'unknown'
 export function retainedPaymentResult(
   sale: Pick<
     CheckoutRecord,
-    '_id' | 'session' | 'quote' | 'renewal' | 'confirmedAt' | 'paymentConfirmedAt'
+    '_id' | 'session' | 'quote' | 'renewal' | 'confirmedAt' | 'paymentConfirmedAt' | 'resumeAttempt'
   >,
   found: ProviderCheckout | 'absent',
   keepUntil: Date | null,
@@ -28,7 +28,9 @@ export function retainedPaymentResult(
     (found.stripe &&
       (found.stripe.orderId !== sale._id ||
         found.stripe.customerId !== session.stripeCustomerId ||
-        !sameQuote(found.stripe.quote, sale.quote)))
+        ![sale.quote, sale.resumeAttempt?.quote].some(
+          (quote) => quote && sameQuote(found.stripe!.quote, quote),
+        )))
   )
     return 'unknown'
   if (found.state === 'open') return 'unknown'
@@ -94,6 +96,7 @@ export async function watchRetainedPayment(
     | 'reclaiming'
     | 'confirmedAt'
     | 'paymentConfirmedAt'
+    | 'resumeAttempt'
   >,
   ports: RetainedPaymentPort,
   now: Date,

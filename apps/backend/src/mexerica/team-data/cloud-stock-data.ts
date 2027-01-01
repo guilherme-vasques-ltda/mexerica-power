@@ -28,8 +28,12 @@ export const CLOUD_STOCK_TEAM_DATA: TeamDataEntry[] = [
     exported: false,
     why: 'An order of this server',
     eraseTeam: (teamId) => stockOrders().deleteMany({ teamId: sameTeam(teamId) }),
+    // On a delivered computer the id is its address, as in `agent_devices`: the team still uses it.
     eraseAccount: (userId) =>
-      stockOrders().updateMany({ userId: sameTeam(userId) }, { $set: { userId: '' } }),
+      stockOrders().updateMany(
+        { userId: sameTeam(userId), status: { $ne: 'linked' } },
+        { $set: { userId: '' } },
+      ),
   },
   {
     collection: CLOUD_NOTIFY_ME,
@@ -45,6 +49,11 @@ export const CLOUD_STOCK_TEAM_DATA: TeamDataEntry[] = [
     exported: false,
     why: 'An order of this server',
     eraseTeam: (teamId) => cloudCheckouts().deleteMany({ teamId: sameTeam(teamId) }),
+    eraseAccount: (userId) =>
+      cloudCheckouts().updateMany(
+        { 'resumeAttempt.userId': sameTeam(userId) },
+        { $unset: { 'resumeAttempt.userId': '' } },
+      ),
   },
   {
     collection: CLOUD_REFUND_REQUESTS,

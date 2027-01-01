@@ -14,6 +14,7 @@ import {
 import { removeCloudNotifyMe, requestCloudNotifyMe } from './notify-me'
 import { customerPurchaseView } from './purchase-read'
 import { readCloudCustomer } from './read'
+import { readResumeOffer } from './resume-offer-read'
 import { reserveCloudPurchase } from './reserve-purchase'
 import { resumeCloudPurchase } from './resume-purchase'
 
@@ -97,7 +98,14 @@ export function createCloudCustomerRoutes(
       }),
     ])
 
-    return c.json(purchase ? { ...result, purchase } : result)
+    const resumeOffer =
+      role === 'ADMINISTRATOR' ? await readResumeOffer(teamId, settings, purchase) : null
+
+    return c.json({
+      ...result,
+      ...(purchase ? { purchase } : {}),
+      ...(resumeOffer ? { resumeOffer } : {}),
+    })
   })
 
   app.post(

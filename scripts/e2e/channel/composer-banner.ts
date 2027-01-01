@@ -19,7 +19,7 @@ const layout = (page: Page) =>
 
     scroller.scrollTop = scroller.scrollHeight
     const newest = [...scroller.querySelectorAll('.group\\/post')].at(-1)
-    const banner = [...document.querySelectorAll('[role="region"]')].find(
+    const banner = [...document.querySelectorAll('[role="group"]')].find(
       (el) => front(el) && el.textContent?.includes('Pressure on'),
     )
 
