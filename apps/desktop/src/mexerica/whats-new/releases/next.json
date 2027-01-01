@@ -1585,6 +1585,32 @@
         "ur": "Desktop پر دو ونڈوز کھلی ہوں تو ایک میں سائن ان کرنے سے اب دوسری میں بھی آپ کا اکاؤنٹ کھل جاتا ہے۔",
         "gn": "Desktop-pe, oĩ jave mokõi ventana ijurujáva, reikérõ ne cuenta-pe peteĩvape, ko’ág̃a ojepe’a avei ne cuenta ambuépe."
       }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "An Agent on the built-in AI no longer shows as **Unavailable** while its computer is on and it can answer.",
+        "pt-BR": "Um Agente na IA incluída não aparece mais como **Indisponível** quando o computador dele está ligado e ele pode responder.",
+        "pt-PT": "Um Agente na IA incluída já não aparece como **Indisponível** quando o computador dele está ligado e ele pode responder.",
+        "es": "Un Agente en la IA incluida ya no aparece como **No disponible** cuando su computadora está encendida y puede responder.",
+        "es-AR": "Un Agente en la IA incluida ya no aparece como **No disponible** cuando su computadora está encendida y puede responder.",
+        "fr": "Un Agent sur l’IA intégrée ne s’affiche plus comme **Indisponible** quand son ordinateur est allumé et qu’il peut répondre.",
+        "it": "Un Agente sull’IA inclusa non appare più come **Non disponibile** quando il suo computer è acceso e può rispondere.",
+        "de": "Ein Agent mit der integrierten KI wird nicht mehr als **Nicht verfügbar** angezeigt, wenn sein Computer eingeschaltet ist und er antworten kann.",
+        "pl": "Agent korzystający z wbudowanej AI nie jest już oznaczony jako **Niedostępne**, gdy jego komputer jest włączony i może on odpowiadać.",
+        "ru": "Агент на встроенном ИИ больше не отображается как **Недоступно**, когда его компьютер включён и он может отвечать.",
+        "uk": "Агент на вбудованому ШІ більше не позначається як **Недоступний**, коли його комп’ютер увімкнено і він може відповідати.",
+        "id": "Agen yang memakai AI bawaan tidak lagi tampil sebagai **Tidak tersedia** saat komputernya menyala dan ia dapat menjawab.",
+        "ja": "内蔵AIを使うエージェントが、コンピューターがオンで返信できるのに**利用不可**と表示されることはなくなりました。",
+        "ko": "기본 제공 AI를 쓰는 에이전트가 컴퓨터가 켜져 있고 답할 수 있는데도 **사용할 수 없음**으로 표시되지 않습니다.",
+        "zh-CN": "使用内置 AI 的智能体，在电脑开着且能回复时，不再显示为**不可用**。",
+        "zh-TW": "使用內建 AI 的代理，在電腦開著且能回覆時，不再顯示為**無法使用**。",
+        "th": "เอเจนต์ที่ใช้ AI ในตัวจะไม่แสดงว่า**ไม่พร้อมใช้งาน**อีก เมื่อคอมพิวเตอร์ของเอเจนต์เปิดอยู่และตอบได้",
+        "hi": "इन-बिल्ट AI पर चलने वाला एजेंट अब **अनुपलब्ध** नहीं दिखता, जब उसका कंप्यूटर चालू हो और वह जवाब दे सकता हो।",
+        "bn": "বিল্ট-ইন AI-তে থাকা এজেন্ট আর **অনুপলব্ধ** দেখায় না, যখন তার কম্পিউটার চালু থাকে এবং সে উত্তর দিতে পারে।",
+        "ur": "بلٹ اِن AI پر موجود ایجنٹ اب **دستیاب نہیں** نہیں دکھاتا، جب اس کا کمپیوٹر آن ہو اور وہ جواب دے سکتا ہو۔",
+        "gn": "Peteĩ Agente oĩva IA oúva ndive-pe ndojehechaukavéima **Ndojeguerekói** ramo, icomputadora hendy jave ha ikatu jave ombohovái."
+      }
     }
   ]
 }
