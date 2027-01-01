@@ -172,13 +172,20 @@ async function live(
   {
     yes = false,
     typed = false,
+    bundle = 'test.messenger',
     during,
-  }: { yes?: boolean; typed?: boolean; during?: (mac: FakeMac) => void } = {},
+  }: {
+    yes?: boolean
+    typed?: boolean
+    bundle?: string
+    during?: (mac: FakeMac) => void
+  } = {},
 ) {
   const mac = fakeMac()
 
   for (const app of ['Messenger', 'Safari'])
     mac.windows[app]!.key = (now, keys) => void now.sent.push(app + ':' + keys)
+  mac.windows.Messenger!.bundle = bundle
   mac.front = 'Messenger'
   mac.focusOf = focus
   const { controller, hold, direct, surface } = await fakeSession(mac, { bar: false })
@@ -206,6 +213,12 @@ async function live(
 
   return [asked, mac.sent]
 }
+
+test('a Return said to Live in an event asks, as it may invite the guests', async () => {
+  const guests = { role: 'AXTextField', label: 'Guests' }
+
+  assert.deepEqual(await live(() => guests, { bundle: 'com.apple.iCal' }), [1, []])
+})
 
 test('Live asks by where the cursor is when the key goes out, not by what was typed before', async () => {
   assert.deepEqual(await live(() => MESSAGE, { typed: true }), [1, []])

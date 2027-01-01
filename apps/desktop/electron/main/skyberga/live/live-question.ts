@@ -5,7 +5,12 @@ import { keyThatEnds, leftButton } from '../../mexerica/skyberga/approve-step.ts
 import { questionOf } from '../../mexerica/skyberga/step-activity.ts'
 import { NO_DRAFTS } from '../../mexerica/skyberga/recipient.ts'
 import { fieldInFocus } from '../../mexerica/skyberga/return-question.ts'
-import { readWorkSteps, returns, sendsOnReturn } from '../../mexerica/skyberga/work-step.ts'
+import {
+  isCalendar,
+  readWorkSteps,
+  returns,
+  sendsOnReturn,
+} from '../../mexerica/skyberga/work-step.ts'
 import { sameSurface } from '../../mexerica/skyberga/surface-policy.ts'
 import { refused } from './live-transport.ts'
 
@@ -70,9 +75,9 @@ export function createLiveQuestion(
         const read = readWorkSteps([action])?.[0]
         let window = front()
         const ending = (field: WorkStep | null) => {
-          const step =
-            read &&
-            sendsOnReturn(field ? [field, read] : [read], NO_DRAFTS, window?.bundleId).at(-1)
+          // What the window has is not read here, and a Return in an event may invite its guests.
+          const app = isCalendar(window?.bundleId) ? '' : window?.bundleId
+          const step = read && sendsOnReturn(field ? [field, read] : [read], NO_DRAFTS, app).at(-1)
 
           return step?.ends ? step : null
         }
