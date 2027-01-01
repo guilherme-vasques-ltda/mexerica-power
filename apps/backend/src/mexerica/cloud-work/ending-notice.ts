@@ -13,7 +13,6 @@ import { ENDING_CARD, endingCardId, isEndingCard } from './ending-card'
 
 import type { EndingKind } from './ending-card'
 
-
 /** Title, body, what keeps the computer and what lets it go. */
 const COPY: Record<EndingKind, [string, string, string, string]> = {
   left: [

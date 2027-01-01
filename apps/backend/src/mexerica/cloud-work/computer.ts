@@ -11,8 +11,8 @@ import { hostStartFor } from '../box-drivers/host-start'
 import { endCloudMachine, ref } from '../box-drivers/lifecycle'
 
 import { markCloudStart, readyCloudDevice, removeCloudDevice } from './device'
-import { keptFiles } from './kept'
-import { withFiles } from './package'
+import { dropKept, keptFiles } from './kept'
+import { prepared } from './package'
 import { closeSpan, markSpanReady, openSpan, openSpanOf } from './spans'
 
 import type { CloudMachine } from '../box-drivers/machines'
@@ -134,7 +134,10 @@ async function order(row: CloudMachine, stopAfterSeconds: number, deps: CloudWor
       requestId: row._id,
       size: row.size,
       stopAfterSeconds,
-      setup: kept && stage ? withFiles(deps.setup(), stage.downloadUrl, kept.sha256) : deps.setup(),
+      setup: prepared(
+        deps.setup(),
+        kept && stage ? { url: stage.downloadUrl, sha256: kept.sha256 } : undefined,
+      ),
       host: hostStartFor(driver, { ...hostEnv(), NUPHOS_JOIN_TOKEN: token }),
       ordered: async (machineId) => {
         if (!(await machines.setMachine(row._id, machineId))) throw gone()
@@ -251,7 +254,7 @@ export async function abandonStart(
   await stop(row, span, deps)
 }
 
-/** Ends the computer of this person's work, with its disk: they deleted it, or the work. */
+/** Ends the computer of this person's work, with its disk and the files kept of it: they deleted it, or the work. */
 export async function endCloudWork(owner: CloudWorkOwner, deps: CloudWorkDeps): Promise<void> {
   const row = await deps.lifecycle.machines.findByWork(owner.workId)
 
@@ -259,6 +262,8 @@ export async function endCloudWork(owner: CloudWorkOwner, deps: CloudWorkDeps): 
   if (row?.teamId === owner.teamId && row.userId === owner.userId)
     await endCloudMachine(deps.lifecycle, row)
   await removeCloudDevice(owner)
+  // Last, so a server still keeping its files sees the computer gone, or has them dropped here.
+  await dropKept(owner)
 }
 
 /** Starts it again when something has needed it since. */

@@ -45,6 +45,9 @@ function ensureIndexes(): Promise<unknown> {
   return indexed
 }
 
+/** A package still not whole after this long was left by a server that stopped. */
+const ABANDONED_MS = 60 * 60_000
+
 const objectKey = ({ _id }: Pick<KeptWork, '_id'>) => `mexerica/v1/cloud-work/kept/${_id}/files`
 
 let opened: { at: FilesPlace; name: string; provider: BotStorageProvider } | undefined
@@ -116,18 +119,35 @@ export async function keepFiles(
   await ensureIndexes()
   // Recorded first, so what a server that stopped halfway left behind is found and removed.
   await keptWork().insertOne(row)
-  const written = await provider.write(objectKey(row), body, size)
-  const back = await provider.read(objectKey(row))
+  try {
+    const written = await provider.write(objectKey(row), body, size)
+    const back = await provider.read(objectKey(row))
 
-  if (written.sha256 !== sha256 || back?.size !== size || (await digest(back.body)) !== sha256)
-    throw new Error('The files kept are not the ones on the computer')
-  await keptWork().updateOne({ _id: row._id }, { $set: { ready: true } })
+    if (written.sha256 !== sha256 || back?.size !== size || (await digest(back.body)) !== sha256)
+      throw new Error('The files kept are not the ones on the computer')
+    const { matchedCount } = await keptWork().updateOne({ _id: row._id }, { $set: { ready: true } })
+
+    if (!matchedCount) throw new Error('The files were deleted while they were being kept')
+  } catch (error) {
+    await drop([row]).catch(() => undefined)
+    throw error
+  }
   await drop(
     await keptWork()
-      .find({ workId, _id: { $ne: row._id } })
+      .find({
+        workId,
+        $or: [
+          { ready: true, at: { $lt: now } },
+          { ready: false, at: { $lt: new Date(now.getTime() - ABANDONED_MS) } },
+        ],
+      })
       .toArray(),
   )
 }
+
+/** Whether this very package is there, whole. */
+export const isKept = async ({ workId, teamId, userId }: CloudWorkOwner, sha256: string) =>
+  (await keptWork().countDocuments({ workId, teamId, userId, sha256, ready: true })) > 0
 
 /** The work's files as last kept, for this person alone; none when it never had a computer end. */
 export async function keptFiles({ workId, teamId, userId }: CloudWorkOwner) {
@@ -151,8 +171,22 @@ export async function keptFiles({ workId, teamId, userId }: CloudWorkOwner) {
   }
 }
 
+/** Whose files are kept. */
+export const keptOwners = async (): Promise<CloudWorkOwner[]> =>
+  (
+    await keptWork()
+      .aggregate<{ _id: CloudWorkOwner }>([
+        { $group: { _id: { workId: '$workId', teamId: '$teamId', userId: '$userId' } } },
+      ])
+      .toArray()
+  ).map(({ _id }) => _id)
+
 export async function dropKept(
-  filter: { workId: string } | { teamId: string } | { userId: string },
+  filter: CloudWorkOwner | { teamId: string } | { userId: string },
 ): Promise<void> {
-  await drop(await keptWork().find(filter).toArray())
+  await drop(
+    await keptWork()
+      .find({ ...filter })
+      .toArray(),
+  )
 }

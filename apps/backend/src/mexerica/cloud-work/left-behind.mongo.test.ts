@@ -182,13 +182,20 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a cloud computer left by a delet
     const told = { key: 'k', until: new Date(Date.now() + 60_000) }
 
     await archive(task)
-    await tellEnding({ userId, teamId, sessionId: task, name: 'Planilha', ...told })
+    await tellEnding({ kind: 'left', userId, teamId, sessionId: task, name: 'Planilha', ...told })
     const kept = await agentMessages().find({ sessionId: task }).toArray()
 
     expect(JSON.stringify(kept)).toContain('Planilha')
     expect((await agentConversations().findOne({ sessionId: task }))?.archivedAt).toBeDefined()
     expect(
-      await tellEnding({ userId, teamId, sessionId: randomUUID(), name: 'x', ...told }).then(
+      await tellEnding({
+        kind: 'left',
+        userId,
+        teamId,
+        sessionId: randomUUID(),
+        name: 'x',
+        ...told,
+      }).then(
         () => 'told',
         () => 'not told',
       ),

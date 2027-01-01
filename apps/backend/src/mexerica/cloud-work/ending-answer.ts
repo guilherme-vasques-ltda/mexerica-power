@@ -4,7 +4,7 @@ import { resolveInputRequestRecord } from '@/lib/agent/db/pending-decision'
 import { AppError } from '@/lib/errors'
 
 import { startCloudComputer } from './computer'
-import { endMachineAlone } from './deliver'
+import { endUnkept } from './deliver'
 import { cloudWorkDeps } from './deps'
 import { endingCardId, endingKind } from './ending-card'
 import { openSpanOf } from './spans'
@@ -79,7 +79,9 @@ export async function answerEnding(
   if (kind === 'left') {
     if (!letGo) await setConversationArchived(sessionId, false, { source: 'user', userId: actorId })
   } else if (!letGo) await turnOn(await askedAbout(task, request.id, kind, deps), sessionId, deps)
-  else if (kind === 'unkept' && answer !== 'dismissed')
-    await endMachineAlone(await askedAbout(task, request.id, kind, deps), deps)
+  else if (kind === 'unkept' && answer !== 'dismissed') {
+    if (!(await endUnkept(await askedAbout(task, request.id, kind, deps), deps)))
+      throw noLongerOpen()
+  }
   if (!(await resolveInputRequestRecord(sessionId, userId, request.id))) throw noLongerOpen()
 }

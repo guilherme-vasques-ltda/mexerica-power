@@ -6,7 +6,7 @@ import { logError, logEvent } from '@/lib/observability'
 
 import { botDeletions } from '../bot-deletion/store'
 
-import { endMachineAlone } from './deliver'
+import { endUnkept } from './deliver'
 import { closeEndingCards } from './ending-notice'
 import { TOLD_BEFORE_MS } from './left-behind'
 import { lastSpanEnd, openSpanOf } from './spans'
@@ -34,7 +34,7 @@ async function check(row: CloudMachine, sessionId: string, deps: CloudWorkDeps):
   const now = deps.now().getTime()
 
   if (expiresAt) {
-    if (expiresAt.getTime() <= now && (await endMachineAlone(row, deps)))
+    if (expiresAt.getTime() <= now && (await endUnkept(row, deps)))
       logEvent('info', 'mexerica.cloud_work.expired', { team_id: teamId, cloud_machine_id: _id })
 
     return
