@@ -99,7 +99,7 @@ const defaults: Deps = {
 
 // Both group and private channel wakes run on the bot session with origin "trigger".
 // Only a single, verified owner chat can authorize a channel wake.
-async function audience(ctx: PreviewToolContext, deps: Deps) {
+export async function driveAudience(ctx: PreviewToolContext, deps: Deps = defaults) {
   const { userId, conversationOwnerUserId = userId } = ctx
 
   if (
@@ -185,7 +185,7 @@ function handlers(
   room: string | null,
 ) {
   const allowed = async () => {
-    const current = await audience(ctx, deps)
+    const current = await driveAudience(ctx, deps)
 
     return current?.bot.sessionId === bot.sessionId && current.room === room
   }
@@ -261,7 +261,7 @@ export async function driveToolModule(
   overrides: Partial<Deps> = {},
 ): Promise<PreviewToolModule> {
   const deps = { ...defaults, ...overrides }
-  const currentAudience = await audience(ctx, deps).catch(() => null)
+  const currentAudience = await driveAudience(ctx, deps).catch(() => null)
 
   const t = normalizeLanguage(ctx.locale) === 'pt-BR' ? copy['pt-BR'] : copy.en
 
