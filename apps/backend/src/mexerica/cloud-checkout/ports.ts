@@ -70,10 +70,15 @@ export type SalePorts = {
   payments?: (purchaseId: string, cursor: string | undefined) => Promise<SalePaymentPage>
   unappliedReviewWaitMs?: number
   /**
-   * Finds an existing refund for this order before creating one (keys may expire), and returns
-   * `refunded` only when money is back and the subscription and plan are ended.
+   * Returns the money of `invoiceId` and of no other invoice. Finds an existing refund for it
+   * before creating one (keys may expire), and returns `refunded` only when money is back and the
+   * subscription and plan are ended.
    */
-  refund: (orderId: string, idempotencyKey: string) => Promise<'pending' | 'refunded'>
+  refund: (
+    orderId: string,
+    idempotencyKey: string,
+    invoiceId?: string,
+  ) => Promise<'pending' | 'refunded'>
   /** Only the event kind and, when relevant, purchase id leave this process. */
   notifyOperator: (kind: OperatorNoticeKind, orderId: string | null) => Promise<void>
 }

@@ -10,6 +10,7 @@ import { refusal } from '@/lib/claude-code-preview/runtime-refusal'
 import { AppError } from '@/lib/errors'
 
 import { topicModelRuntime } from './model'
+import { whileTopicsHeld } from './reserve'
 import { topicPickRuntime } from './store'
 
 import type { AgentConversation } from '@/lib/agent/db/shared'
@@ -19,7 +20,13 @@ type ModelPick = NonNullable<AgentConversation['botTopicModel']>
 const started = () =>
   new AppError(409, 'topic_started', 'This topic already started and keeps its model.')
 
-export async function setBotTopicModel(
+export const setBotTopicModel = (
+  bot: AgentConversation & { teamId: string },
+  topicId: string,
+  pick: ModelPick,
+) => whileTopicsHeld(bot, (now) => changeModel(now, topicId, pick))
+
+async function changeModel(
   bot: AgentConversation & { teamId: string },
   topicId: string,
   pick: ModelPick,
@@ -60,6 +67,8 @@ export async function setBotTopicModel(
           runtimeLabel: instance.label,
           initialSessionConfig: { ...kept, model: pick.modelId },
         },
+        // A connection the person chose is no longer where a move of the Bot left the topic.
+        ...(topic.runtimeId !== instance.id && { $unset: { mexericaPiMove: '' as const } }),
       },
       // What a new chat starts on, not a change in it: the chip shows it, not a line in the chat.
       { actorId: bot.userId, via: 'new_chat' },
