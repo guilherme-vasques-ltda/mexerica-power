@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 708] -- One loop decides what each step may do next. */
+/* eslint max-lines: ["error", 717] -- One loop decides what each step may do next. */
 // Work in several steps across apps. It keeps what is left to do, waits out a pause, gives a slow
 // screen time to catch up and stops only when it is done or no longer knows what happened.
 import { randomUUID } from 'node:crypto'
@@ -35,7 +35,15 @@ import { bindDesktopShortcut } from './save-desktop.ts'
 import { gaveUpWith, refusalCheck, safariForm } from './step-retry.ts'
 import { leftWhole } from './step-whole.ts'
 import { heldTabs, refusedSend, shownAfter } from './step-tab.ts'
-import { afterSend, afterStep, hasDraft, isBrowser, newRequest, NO_DRAFTS } from './recipient.ts'
+import {
+  afterSend,
+  afterStep,
+  hasBody,
+  hasDraft,
+  isBrowser,
+  newRequest,
+  NO_DRAFTS,
+} from './recipient.ts'
 import { effectRecord, reportedAs, startingReport, stepReport, stepsLeft } from './step-left.ts'
 import { cutWork, workLookup } from './step-lookup.ts'
 import { jobOf, resultRecord } from './step-result.ts'
@@ -402,6 +410,7 @@ export function createStepWork(deps: Deps) {
             window: target?.window,
             picked: on && on !== 'many' ? on.name : null,
             checkout: place.checked()?.checkout,
+            body: hasBody(drafts),
           })
 
           if (question.kind === 'pay' && deps.mayPay?.() === false) return fail('locked')

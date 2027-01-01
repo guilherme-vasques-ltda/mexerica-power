@@ -27,17 +27,31 @@ export type Seen = { windowTitle?: string | null; bundleId?: string; site?: stri
 const booksAndPays = (label: string, { windowTitle, bundleId, site }: Seen = {}) =>
   books(label) && confirmReason({ windowTitle, bundleId, url: site }) === 'payment'
 
-type Around = { window?: Seen; picked?: string | null; checkout?: Sight['checkout'] }
+type Around = {
+  window?: Seen
+  picked?: string | null
+  checkout?: Sight['checkout']
+  /** The text of a message was written there. */
+  body?: boolean
+}
 
-/** What sends the form of a page that asks for a card, and not a message to someone. */
-const sendsForm = ({ mark, direct, recipient }: WorkStep) =>
-  mark?.what === 'form' || (!recipient && returns(direct))
+/**
+ * What sends the form of a page that asks for a card, and not a message written there to someone. A
+ * button whose own name says what goes, as "Send code", is the form only when the Bot says so.
+ */
+function sendsForm({ mark, direct, aim, recipient }: WorkStep, body = false) {
+  if (mark?.what === 'form') return true
+  if (recipient && body) return false
+
+  return returns(direct) || (!!aim && (!aim.ends || !/\s/u.test(aim.name.trim())))
+}
 
 /**
  * What the question before this step says. Its target is read on the screen: what the Bot says is
  * only who a message goes to, which the window already had to show.
  */
-export function questionOf(step: WorkStep, { window, picked, checkout }: Around = {}): HoldFor {
+export function questionOf(step: WorkStep, around: Around = {}): HoldFor {
+  const { window, picked, checkout, body } = around
   const { ends, mark, selector, said, aim } = step
   const what = mark?.what ?? 'other'
   const label = aim?.name ?? selector?.redactedLabel ?? ''
@@ -45,7 +59,7 @@ export function questionOf(step: WorkStep, { window, picked, checkout }: Around 
   if (ends === 'approve') return { kind: 'approve', what, to: shownName(step) || null }
   const host = window?.site && new URL(window.site).hostname
 
-  const charges = !!checkout && sendsForm(step)
+  const charges = !!checkout && sendsForm(step, body)
   const named = aim?.charges || paysNow(label, false) || booksAndPays(label, window)
 
   if (ends === 'send' && (charges || named)) {
