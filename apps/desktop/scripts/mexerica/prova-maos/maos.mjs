@@ -321,6 +321,28 @@ const cobertos = [
   { nome: 'protegido', antes: () => frente(NOTAS), passos: () => [], app: 'Ajustes do Sistema', recusa: true, valeu: async () => true },
 ]
 const focoDe = (id) => JSON.stringify(Object.entries(foco(id) ?? {}).sort())
+if (existsSync(new URL('./so-menus', import.meta.url))) {
+  const cobre = async () => { writeFileSync('/tmp/coberta.txt', 'x'); await frente(EDITOR, '/tmp/coberta.txt'); sh('/tmp/lab/vigia', 'cobre', EDITOR); await wait(500) }
+  const estado = { [NOTAS]: () => textoNota().slice(0, 30), [FINDER]: () => novas(), [CALC]: () => JSON.stringify(ver(CALC).filter((n) => n.role === 'AXWindow').map((n) => n.f)) }
+  await calc(); await nota(); await pasta()
+  for (const id of [NOTAS, FINDER, CALC]) {
+    await frente(id)
+    console.log('LISTA frente', id, sh('/tmp/lab/menus', id, 'lista').slice(0, 2500))
+    await cobre()
+    console.log('LISTA coberta', id, sh('/tmp/lab/menus', id, 'lista').slice(0, 2500))
+  }
+  const itens = [[NOTAS, 'Arquivo > Nova Nota'], [NOTAS, 'Visualizar > Mostrar Pastas'], [NOTAS, 'Visualizar > Ocultar Pastas'], [FINDER, 'Arquivo > Nova Pasta'], [FINDER, 'Visualizar > como Lista'], [FINDER, 'Visualizar > como Ícones'], [CALC, 'Visualizar > Científica'], [CALC, 'Visualizar > Básica'], [CALC, 'Editar > Copiar']]
+  for (let r = 1; r <= 3; r++)
+    for (const modo of ['AXPress', 'AXPick', 'tecla'])
+      for (const [id, item] of itens) {
+        if (id === FINDER) await pasta()
+        else await frente(id)
+        await cobre()
+        const antes = estado[id]()
+        console.log('MENU', r, sh('/tmp/lab/menus', id, modo, item).trim(), '| antes', antes, '| depois', estado[id]())
+      }
+  process.exit(0)
+}
 const placar = {}
 for (let r = 1; r <= Number(process.env.LAB_COBERTAS || 5); r++)
   for (const separado of [false, true])
