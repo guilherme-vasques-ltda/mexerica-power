@@ -156,7 +156,9 @@ async function waitForBox(
 ): Promise<boolean> {
   if (queue.length === 0) return false
   try {
-    if (!(await wakeOfflineBox(target?.runtimeId))) return false
+    const askedAt = new Date(Math.max(...queue.map((item) => Date.parse(item.receivedAt))))
+
+    if (!(await wakeOfflineBox(target?.runtimeId, undefined, askedAt))) return false
   } catch (error) {
     if (
       !(error instanceof AppError) ||
@@ -234,7 +236,7 @@ export async function startQueuedTurn(
 
   await recoverQueuedCardReplies(target, pending)
   // A paused turn keeps its queue for the person to decide, but for what it admits (MEP-1574).
-  const gate = await pauseGate(sessionId)
+  const gate = await pauseGate(sessionId, target)
   const waiting = queueHead(gate ? pending.filter(gate.admits) : pending, userId)
 
   if (waitingOutRefusal(waiting[0], released) || (gate && !waiting.length)) return
@@ -261,7 +263,7 @@ export async function startQueuedTurn(
       return
     }
     // Read again: the turn that held the session until now may have ended in a pause.
-    const paused = await pauseGate(sessionId)
+    const paused = await pauseGate(sessionId, target)
     const next = queueHead(paused ? queue.filter(paused.admits) : queue, userId)
 
     if (paused && !next.length) return

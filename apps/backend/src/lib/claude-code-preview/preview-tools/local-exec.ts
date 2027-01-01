@@ -14,6 +14,7 @@ import { createLocalExecTool } from '@/lib/agent/tools-skilled/local-tools'
 import { createLocalUploadTool } from '@/lib/agent/tools-skilled/local-upload'
 import { createVaultTools } from '@/lib/agent/tools-skilled/local-vault'
 import { commandApproval, gateComputerTools } from '@/mexerica/computer-access/command-approval'
+import { reachableComputers } from '@/mexerica/vault-openings/turn'
 import { getAgentCredentialOptions } from '@/routes/agent/credential-options'
 import { getAgentCredentialAccess } from '@/routes/agent-sessions/shared'
 
@@ -96,7 +97,10 @@ export async function resolveAvailableLocalExecDevices(
       }),
   )
 
-  return devices.filter((device): device is LocalExecDevice => device !== null)
+  return reachableComputers(
+    ctx,
+    devices.filter((device): device is LocalExecDevice => device !== null),
+  )
 }
 
 export async function localExecToolModule(ctx: PreviewToolContext): Promise<PreviewToolModule> {

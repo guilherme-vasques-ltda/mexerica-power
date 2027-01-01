@@ -73,7 +73,9 @@ test('short messages stay whole, and only a very long past loses its oldest', ()
   const told = earlierTurns(moved, talk(900))!
 
   expect(told.length).toBeLessThan(33_000)
-  expect(told).not.toContain('fact-0 ')
+  // The owner's first request keeps its place; what came right after it is what is lost.
+  expect(told).toContain('Earlier owner message: "fact-0 ')
+  expect(told).not.toContain('fact-1 ')
 })
 
 test('a message typed to the Agent itself is kept too', () => {
@@ -287,4 +289,40 @@ test('a shortened intermediate request keeps its middle and end outside the prio
   expect(told.length).toBeLessThanOrEqual(32_000)
   for (const phrase of ['Check ', 'the date', 'never publish.'])
     expect(told.includes(phrase)).toBe(true)
+})
+
+test("in the Agent's chat, the owner's first post keeps its place and nobody else's takes it", () => {
+  const other = notice(0, `Someone else asks. ${LONG}`)
+  const posts = other.parts[0] as { text: string }
+
+  posts.text = posts.text.replace('"fromOwner": true', '"fromOwner": false')
+  const prior = [other, reply(0), notice(1, 'Draft my offer.'), reply(1), ...talk(900)]
+  const told = earlierTurns(moved, prior)!
+
+  expect(told.length).toBeLessThanOrEqual(32_000)
+  expect(told).toContain('Earlier owner message: "Draft my offer."')
+  expect(told).not.toContain('Someone else asks.')
+})
+
+test("a long correction posted in the Agent's chat keeps its end after a follow-up", () => {
+  const prior = [
+    notice(0, 'Draft my offer.'),
+    reply(0),
+    notice(1, `Change this. ${LONG.repeat(12)} Never send it.`),
+    reply(1),
+    notice(2, 'How long will it take?'),
+    reply(2),
+    ...Array.from({ length: 6 }, (_, i) => ({
+      ...reply(i + 3),
+      parts: [{ type: 'text' as const, text: 'a'.repeat(10_000) }],
+    })),
+  ]
+
+  for (const agentRuntime of ['pi', 'mexerica-engine'] as const) {
+    const told = earlierTurns({ ...moved, agentRuntime }, prior)!
+
+    expect(told.length).toBeLessThanOrEqual(32_000)
+    expect(told).toContain('Draft my offer.')
+    expect(told).toContain('Never send it.')
+  }
 })

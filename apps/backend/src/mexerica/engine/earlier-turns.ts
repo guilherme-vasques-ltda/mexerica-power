@@ -52,7 +52,9 @@ function shortened(message: UIMessage, max: number, left?: number) {
   return posts
     .map(({ index, sender, text }) => {
       const body = text.endsWith(FENCE) ? text.slice(0, -FENCE.length).trimEnd() : text
-      const shown = body.length > max && body !== text ? `${cut(body, max)}\n${FENCE}` : text
+      // The owner's own post may correct itself at its end, so it keeps more than its start.
+      const kept = sender?.fromOwner && max >= 200 ? ownerExcerpt(body, max) : cut(body, max)
+      const shown = body.length > max && body !== text ? `${kept}\n${FENCE}` : text
 
       return `User: ${JSON.stringify({ index, from: sender?.name, fromOwner: sender?.fromOwner, text: shown })}`
     })
@@ -87,25 +89,30 @@ function fairShare(lengths: number[], budget: number) {
   return Infinity
 }
 
-// Only authenticated, direct requests can take space from the older tail. Never lift quoted
-// replies, tool inputs, or a chat notice into the owner's own words.
-function directRequest(message: UIMessage, owner: string) {
-  return (
-    message.metadata != null &&
-    isOwnerMessage(message, owner) &&
-    Boolean(messageText(message).trim())
-  )
-}
+const unfenced = (text: string) => text.replaceAll(/<\/?channel-message>/gu, ' ')
 
-// Keep the end of a correction even if a later question displaced it from the priority set.
+const typedByOwner = (message: UIMessage, owner: string) =>
+  message.metadata != null && isOwnerMessage(message, owner) ? messageText(message).trim() : ''
+
+/** What the owner posted in the chat whose notice this is: the server marks those posts. */
+const postedByOwner = (message: UIMessage) =>
+  (postsIn(message) ?? [])
+    .filter(({ sender }) => sender?.fromOwner)
+    .map(({ text }) => unfenced(text).trim())
+    .join('\n')
+    .trim()
+
+// Only authenticated requests can take space from the older tail: typed to the Agent, or, in its
+// chat, the posts marked as the owner's. Never lift quoted replies, tool inputs or others' words.
 // Count the quoted form: escaping a control character can take six times the room.
-function ownerLine(message: UIMessage, share: number, priority = false) {
-  const whole = historyLine(message)
-
-  if (whole.length <= share) return whole
+function ownerLine(message: UIMessage, text: string, share: number, priority = false) {
   const size = priority ? Math.max(share, 1_500) : share
-  const text = messageText(message).trim()
   const label = 'Earlier owner message: '
+  // A chat's notice also holds other people's posts: only the owner's own words take the room.
+  const posted = postsIn(message) !== undefined
+  const whole = posted ? label + JSON.stringify(text) : historyLine(message)
+
+  if (whole.length <= (posted ? size : share)) return whole
   let max = size - label.length - 2
 
   while (max > 0) {
@@ -115,7 +122,7 @@ function ownerLine(message: UIMessage, share: number, priority = false) {
     max = Math.floor((max * (size - label.length - 2)) / (line.length - label.length))
   }
 
-  return label + '[…]'
+  return `${label}[…]`
 }
 
 export function earlierTurns(
@@ -140,18 +147,27 @@ export function earlierTurns(
   )
   const selected = new Map<UIMessage, string>()
 
-  // Give the original request and the two latest ones room, so a follow-up cannot
-  // displace the previous correction. The newest split message stays with startOf.
-  const requests = new Set(
-    Number.isFinite(share) && !isBerga(agent)
-      ? left.filter((m) => m !== newest && directRequest(m, agent.userId))
-      : [],
-  )
-  const direct = [...requests]
-  const priority = new Set([...direct.slice(0, 1), ...direct.slice(-2)])
+  // Give the original request and the two latest ones room, so a follow-up cannot displace the
+  // previous correction. What is typed to the Agent counts first, then what is posted in its chat.
+  // The newest split message stays with startOf.
+  const older = Number.isFinite(share) && !isBerga(agent) ? left.filter((m) => m !== newest) : []
+  const typed = new Map(
+    older.flatMap((m) => {
+      const text = typedByOwner(m, agent.userId)
 
-  for (const message of priority) {
-    const line = ownerLine(message, share, true)
+      return text ? [[m, text] as const] : []
+    }),
+  )
+  const asked = older.flatMap((m) => {
+    const text = typed.get(m) ?? postedByOwner(m)
+
+    return text ? [[m, text] as const] : []
+  })
+  const latest = typed.size ? [...typed] : asked
+  const priority = new Map([...asked.slice(0, 1), ...latest.slice(-2)])
+
+  for (const [message, text] of priority) {
+    const line = ownerLine(message, text, share, true)
 
     room -= line.length + 1
     selected.set(message, line)
@@ -159,9 +175,8 @@ export function earlierTurns(
 
   for (const message of left.toReversed()) {
     if (selected.has(message)) continue
-    const line = requests.has(message)
-      ? ownerLine(message, share)
-      : fitted(message, share, startOf(message))
+    const text = typed.get(message)
+    const line = text ? ownerLine(message, text, share) : fitted(message, share, startOf(message))
 
     if (line.length + 1 > room) break
     room -= line.length + 1

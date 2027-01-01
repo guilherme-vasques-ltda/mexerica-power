@@ -1,10 +1,12 @@
 // OpenCode connects the MCP servers of a session before it opens the session: 2.x one at a time,
 // about 30 s for each that never answers, and 1.x about 60 s however many there are. So they are
-// all asked first, at once, and the session opens without the silent ones.
+// all asked first, at once, and the session opens without the silent ones. One that answered can
+// still fail when OpenCode connects it, which OpenCode says only in its status or its log.
 import http from 'node:http'
 import https from 'node:https'
 
 import { nuphosProxyEnv } from '../mcp-bridge-config.mjs'
+import { openCodeFetch } from '../opencode-session.mjs'
 
 const HANDSHAKE = JSON.stringify({
   jsonrpc: '2.0',
@@ -53,6 +55,40 @@ export async function silentMcpServers(servers, timeoutMs, env = process.env) {
     servers.map((server) => server.url && isSilent(server, timeoutMs, env).catch(() => false)),
   )
   return servers.filter((_, index) => silent[index])
+}
+
+/** The servers OpenCode 1.x opened without, after asking it once to connect them again. */
+export async function openCodeLostMcp(endpoint, servers, directory) {
+  // A busy computer, where a server is lost most easily, answers slowly too.
+  const ask = (path, method) =>
+    openCodeFetch(endpoint, path, directory, { method, signal: AbortSignal.timeout(20_000) })
+  const lost = async () => {
+    const response = await ask('/mcp', 'GET')
+    if (!response.ok) throw new Error(`OpenCode answered ${response.status}`)
+    const status = await response.json()
+    return servers.filter(({ name }) => status[name]?.status !== 'connected')
+  }
+  let missing = []
+  try {
+    missing = await lost()
+    if (!missing.length) return missing
+    await Promise.allSettled(
+      missing.map(({ name }) => ask(`/mcp/${encodeURIComponent(name)}/connect`, 'POST')),
+    )
+    return await lost()
+  } catch {
+    return missing
+  }
+}
+
+/**
+ * The server a line of OpenCode 2.x's log says it gave up on. 2.x has tried it again by then when
+ * the connection dropped, and answers no one else's questions about it.
+ */
+export function openCode2LostMcp(line) {
+  const [, quoted, plain] =
+    /message="mcp connect failed" server=(?:("(?:[^"\\]|\\.)*")|(\S+))/u.exec(line) ?? []
+  return quoted ? JSON.parse(quoted) : plain
 }
 
 /** What the Agent is told of them, worded as the server's own notices are. */

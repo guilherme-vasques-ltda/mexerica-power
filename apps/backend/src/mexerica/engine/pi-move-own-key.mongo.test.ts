@@ -176,7 +176,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       await connectDb()
     })
     beforeEach(() => {
-      config.mexericaEnginePiMove = true
+      config.mexericaPi = 'everyone'
       computer = {
         online: true,
         ready: true,
@@ -188,7 +188,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       }
     })
     afterEach(async () => {
-      config.mexericaEnginePiMove = false
+      config.mexericaPi = 'off'
       await agentConversations().deleteMany({ teamId })
     })
     afterAll(async () => {
@@ -341,7 +341,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       })
       computer.pair = PAIR
       await move(bot, 'pi')
-      config.mexericaEnginePiMove = false
+      config.mexericaPi = 'off'
       expect(await offer(bot)).toMatchObject({ to: 'engine', runtimeId: engineId, ready: true })
       await move(bot, ENGINE)
       expect(await offer(bot)).toBeNull()

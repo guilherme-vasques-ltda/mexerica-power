@@ -3,6 +3,7 @@ import { ObjectId } from 'mongodb'
 
 import { AppError } from '@/lib/errors'
 import { teams } from '@/lib/identity/shared'
+import { requestOrigin } from '@/lib/request-origin'
 
 import { seatsUsed } from '../plans'
 
@@ -21,7 +22,7 @@ import { resumeCloudPurchase } from './resume-purchase'
 
 import type { CustomerReadSettings } from './read'
 import type { AuthVariables, TeamAuthVariables } from '@/lib/identity/request-variables'
-import type { MiddlewareHandler } from 'hono'
+import type { Context, MiddlewareHandler } from 'hono'
 
 type Env = { Variables: TeamAuthVariables }
 
@@ -56,9 +57,15 @@ export function createCloudCustomerRoutes(
   },
 ) {
   const app = new Hono<Env>()
+  const forRequest = (c: Context): CustomerReadSettings => ({
+    ...settings,
+    offerContext: (teamId, selection) =>
+      settings.offerContext(teamId, selection, requestOrigin(c)?.country),
+  })
 
   app.get('/', guards.requireAuth, guards.requireTeamMember, async (c) => {
     const { teamId, userId, role } = humanSession(c)
+    const local = forRequest(c)
     const requestedInterval = c.req.query('interval')
     const requestedAudience = c.req.query('audience')
     const requestedPeople = c.req.query('people')
@@ -86,7 +93,7 @@ export function createCloudCustomerRoutes(
           canPurchase: role === 'ADMINISTRATOR',
           seatsUsed: activeSeats,
         },
-        settings,
+        local,
         requestedInterval === 'year' ? 'year' : 'month',
         selection,
       ),
@@ -101,7 +108,7 @@ export function createCloudCustomerRoutes(
 
     const isAdministrator = role === 'ADMINISTRATOR'
     const [resumeOffer, details] = await Promise.all([
-      isAdministrator ? readResumeOffer(teamId, settings, purchase) : null,
+      isAdministrator ? readResumeOffer(teamId, local, purchase) : null,
       result.kind === 'hidden' ? {} : customerDetails({ teamId, userId, isAdministrator }),
     ])
 
@@ -125,7 +132,7 @@ export function createCloudCustomerRoutes(
       const request = parseCloudReserveRequest(await c.req.json().catch(() => null))
       const purchase = await reserveCloudPurchase(
         { teamId, userId, seatsUsed: await currentSeatsUsed(teamId), request },
-        settings,
+        forRequest(c),
       )
 
       return c.json({ purchase }, 201)
@@ -142,7 +149,7 @@ export function createCloudCustomerRoutes(
 
       if (role !== 'ADMINISTRATOR') throw new AppError(404, 'not_found', 'Not found')
       const request = parseCloudResumeRequest(await c.req.json().catch(() => null))
-      const purchase = await resumeCloudPurchase({ teamId, userId, request }, settings)
+      const purchase = await resumeCloudPurchase({ teamId, userId, request }, forRequest(c))
 
       return c.json({ purchase })
     },

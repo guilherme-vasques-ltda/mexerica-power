@@ -13,7 +13,9 @@ import { createMexericaAiRoutes } from '@/mexerica/ai-gateway-routes'
 import { createCloudAgentRoutes } from '@/mexerica/cloud-agent/routes'
 import { createCloudSaleSimulatorRoutes } from '@/mexerica/cloud-sale-simulator/routes'
 import { cloudSaleWiring } from '@/mexerica/cloud-sale-simulator/wiring'
-import { startCloudSaleWorker } from '@/mexerica/cloud-sale-simulator/worker'
+import { createCloudSaleEventRoutes } from '@/mexerica/cloud-sale/event-routes'
+import { cloudSaleEnabled, cloudSaleRuntime } from '@/mexerica/cloud-sale/runtime'
+import { startCloudSaleWorker } from '@/mexerica/cloud-sale/worker'
 import {
   startAutopilotScheduler,
   stopAutopilotScheduler,
@@ -26,6 +28,7 @@ import { createBotStorageObjectRoutes } from '@/mexerica/bot-storage/routes'
 import { createPageOpenerRoutes } from '@/mexerica/pages/opener'
 import { startPlanBoxSweep } from '@/mexerica/box-idle/plan-sweep'
 import { startIdleBoxSweep } from '@/mexerica/box-idle/sweep'
+import { startCloudWorkSweep } from '@/mexerica/cloud-work/sweep'
 import { calendlyHookRoutes, createCalendlyNoticeRoutes } from '@/mexerica/calendly/hook-routes'
 import { createChatSettingsRoutes } from '@/mexerica/chat-settings/routes'
 import { createChatSummaryRoutes } from '@/mexerica/chat-summary/routes'
@@ -64,6 +67,7 @@ import { startInitiativeSweeper, stopInitiativeSweeper } from '@/mexerica/bot-in
 import { startLoopSweeper, stopLoopSweeper } from '@/mexerica/loops/sweeper'
 import { startFollowUpSweeper, stopFollowUpSweeper } from '@/mexerica/mail/follow-up-sweeper'
 import { startIssueSyncSweeper, stopIssueSyncSweeper } from '@/mexerica/project-issues/sync-sweeper'
+import { startVaultOpeningSweep, stopVaultOpeningSweep } from '@/mexerica/vault-openings/sweep'
 import { startWorkflowSweeper, stopWorkflowSweeper } from '@/mexerica/workflows/sweeper'
 import { projectDataDeps } from '@/mexerica/projects/cleanup'
 import {
@@ -232,10 +236,12 @@ app.use('*', limitRequestBody)
 
 app.get('/openapi.json', (c) => c.json(openApiDocument))
 app.route('/health', health)
-if (config.mexericaCloudSale.mode === 'simulated') {
+if (cloudSaleEnabled())
   app.route('/cloud-machines', createCloudAgentRoutes({ observedAddress: clientIp }))
+if (config.mexericaCloudSale.mode === 'simulated')
   app.route('/cloud-sale-simulator', createCloudSaleSimulatorRoutes(cloudSaleWiring().simulator))
-}
+if (config.mexericaCloudSale.mode === 'test')
+  app.route('/cloud-sale', createCloudSaleEventRoutes(cloudSaleRuntime().ports))
 // Public OIDC issuer metadata for AWS BYOS web-identity federation. AWS STS
 // fetches these unauthenticated, so they live outside the auth'd route tree.
 app.route('/.well-known', wellKnownRoutes)
@@ -391,6 +397,7 @@ let stopSlackDecisionReconcileSweep: (() => Promise<void>) | undefined
 let stopIdleReplaySweep: (() => void) | undefined
 let stopIdleBoxSweep: (() => void) | undefined
 let stopPlanBoxSweep: (() => void) | undefined
+let stopCloudWorkSweep: (() => void) | undefined
 let stopImageSweep: (() => void) | undefined
 let stopUnfinishedUploadSweep: (() => void) | undefined
 let stopCompletionNoticeSweep: (() => Promise<void>) | undefined
@@ -421,6 +428,7 @@ export async function startMexericaJobs(): Promise<void> {
   startFollowUpSweeper()
   startInitiativeSweeper()
   startWorkflowSweeper()
+  startVaultOpeningSweep()
   startIssueSyncSweeper()
   startProjectDeletionSweeper(projectDataDeps)
   startProjectWikiJobs()
@@ -432,17 +440,18 @@ export async function startMexericaJobs(): Promise<void> {
   startComposioCatalogRefresh()
   stopIdleBoxSweep = startIdleBoxSweep()
   stopPlanBoxSweep = startPlanBoxSweep()
+  stopCloudWorkSweep = startCloudWorkSweep()
   stopModelCatalogRefresh = startModelCatalogRefresh()
   startMessageSearchBackfill()
   startPdfReading()
   startConversationFileMoveSweep()
   stopImageSweep ??= startImageSweep()
   stopUnfinishedUploadSweep ??= startUnfinishedUploadSweep()
-  if (config.mexericaCloudSale.mode === 'simulated') {
-    const { simulator } = cloudSaleWiring()
+  if (cloudSaleEnabled()) {
+    const sale = cloudSaleRuntime()
 
-    await simulator.ensureIndexes()
-    stopCloudSaleWorker ??= startCloudSaleWorker(simulator.ports, simulator)
+    await sale.ensureIndexes()
+    stopCloudSaleWorker ??= startCloudSaleWorker(sale.ports, sale)
   }
 }
 
@@ -455,6 +464,7 @@ export async function stopMexericaJobs(): Promise<void> {
   stopFollowUpSweeper()
   stopInitiativeSweeper()
   stopWorkflowSweeper()
+  stopVaultOpeningSweep()
   stopIssueSyncSweeper()
   stopProjectDeletionSweeper()
   stopProjectWikiJobs()
@@ -463,6 +473,7 @@ export async function stopMexericaJobs(): Promise<void> {
   stopIdleReplaySweep = undefined
   stopIdleBoxSweep?.()
   stopPlanBoxSweep?.()
+  stopCloudWorkSweep?.()
   stopImageSweep?.()
   stopImageSweep = undefined
   stopUnfinishedUploadSweep?.()

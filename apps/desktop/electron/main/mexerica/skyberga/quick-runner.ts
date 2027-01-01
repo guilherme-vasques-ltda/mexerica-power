@@ -374,17 +374,17 @@ export function createQuickRunner(deps: QuickRunnerDeps) {
       }
 
       cache.invalidate()
-      const res = await deps.pressKeys({
+      const { error, ...res } = await deps.pressKeys({
         shortcut: shortcutFor(intent, platform),
         surface: inspected.surface,
         grant,
         signal,
       })
 
-      if (!res.ok) return fail(intent.kind, grant.mode, start, res.error ?? 'quick_unsupported')
+      if (!res.ok) return fail(intent.kind, grant.mode, start, error ?? 'quick_unsupported')
       emit(intent.kind, grant.mode, start, true)
 
-      return { handled: true, ok: true, intent: intent.kind }
+      return { handled: true, intent: intent.kind, ...res, ok: true }
     },
   }
 }

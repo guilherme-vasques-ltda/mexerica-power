@@ -109,6 +109,9 @@ test('registerPanelHost intercepts HUD text when onQuickText handles it and pass
         generation++
       }
 
+      if (text === 'desfaz')
+        return { handled: true, ok: true, intent: 'history', notice: 'quick_undone' }
+
       return quickEnabled && text === 'rola para baixo'
         ? { handled: true, ok: false, intent: 'scroll', error: 'quick_unsupported' }
         : { handled: false }
@@ -129,6 +132,8 @@ test('registerPanelHost intercepts HUD text when onQuickText handles it and pass
 
     // Handled locally -> NOT forwarded to source/model.
     assert.equal(await preload.host.sendText('rola para baixo'), 'quick_unsupported')
+    // Done, and with something to say about it.
+    assert.equal(await preload.host.sendText('desfaz'), 'quick_undone')
     assert.deepEqual(asked, [])
 
     // Anything else goes to Skyberga's own conversation, unchanged, and to no window.

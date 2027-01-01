@@ -57,8 +57,8 @@ struct EditBotSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
-                    field("Name") {
-                        TextField("Name", text: $name)
+                    field("agent.name") {
+                        TextField("agent.name", text: $name)
                             .accessibilityIdentifier("edit-bot-name")
                             .padding(.horizontal, 14)
                             .frame(height: 44)

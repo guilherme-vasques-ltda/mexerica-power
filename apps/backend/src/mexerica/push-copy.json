@@ -255,7 +255,11 @@
       "routineReadyTitle": "Your routine is complete",
       "routineReadyLink": "Open in Mexerica",
       "routineCodeTitle": "Routine notice code",
-      "routineCodeBody": "Use {code} to confirm your routine notice."
+      "routineCodeBody": "Use {code} to confirm your routine notice.",
+      "cloudComputerEndingTitle": "Cloud computer ending",
+      "cloudComputerEndingBody": "The cloud computer of {name} will be deleted in 24 hours, with the files that are only there. To keep it, unarchive the job.",
+      "cloudComputerEndingKeep": "Keep the computer",
+      "cloudComputerEndingDelete": "Let it be deleted"
     },
     "pt-BR": {
       "presenceOnlineTitle": "{device} voltou a ficar online",
@@ -321,7 +325,11 @@
       "routineReadyTitle": "Sua rotina foi concluída",
       "routineReadyLink": "Abrir no Mexerica",
       "routineCodeTitle": "Código do aviso da rotina",
-      "routineCodeBody": "Use {code} para confirmar o aviso da rotina."
+      "routineCodeBody": "Use {code} para confirmar o aviso da rotina.",
+      "cloudComputerEndingTitle": "Computador da nuvem será apagado",
+      "cloudComputerEndingBody": "O computador da nuvem de {name} será apagado em 24 horas, com os arquivos que só existem nele. Para manter, desarquive o trabalho.",
+      "cloudComputerEndingKeep": "Manter o computador",
+      "cloudComputerEndingDelete": "Pode apagar"
     },
     "es": {
       "presenceOnlineTitle": "{device} volvió a conectarse",
@@ -387,7 +395,11 @@
       "routineReadyTitle": "Tu rutina ha terminado",
       "routineReadyLink": "Abrir en Mexerica",
       "routineCodeTitle": "Código del aviso de rutina",
-      "routineCodeBody": "Usa {code} para confirmar el aviso de rutina."
+      "routineCodeBody": "Usa {code} para confirmar el aviso de rutina.",
+      "cloudComputerEndingTitle": "El ordenador en la nube se eliminará",
+      "cloudComputerEndingBody": "El ordenador en la nube de {name} se eliminará en 24 horas, con los archivos que solo están en él. Para conservarlo, desarchiva el trabajo.",
+      "cloudComputerEndingKeep": "Conservar el ordenador",
+      "cloudComputerEndingDelete": "Se puede eliminar"
     },
     "fr": {
       "presenceOnlineTitle": "{device} est de nouveau en ligne",
@@ -453,7 +465,11 @@
       "routineReadyTitle": "Votre routine est terminée",
       "routineReadyLink": "Ouvrir dans Mexerica",
       "routineCodeTitle": "Code de notification de routine",
-      "routineCodeBody": "Utilisez {code} pour confirmer la notification de routine."
+      "routineCodeBody": "Utilisez {code} pour confirmer la notification de routine.",
+      "cloudComputerEndingTitle": "L’ordinateur cloud va être supprimé",
+      "cloudComputerEndingBody": "L’ordinateur cloud de {name} sera supprimé dans 24 heures, avec les fichiers qui n’existent que là. Pour le garder, désarchivez la tâche.",
+      "cloudComputerEndingKeep": "Garder l’ordinateur",
+      "cloudComputerEndingDelete": "Le laisser supprimer"
     },
     "id": {
       "presenceOnlineTitle": "{device} kembali online",
@@ -519,7 +535,11 @@
       "routineReadyTitle": "Rutinitas Anda selesai",
       "routineReadyLink": "Buka di Mexerica",
       "routineCodeTitle": "Kode pemberitahuan rutinitas",
-      "routineCodeBody": "Gunakan {code} untuk mengonfirmasi pemberitahuan rutinitas."
+      "routineCodeBody": "Gunakan {code} untuk mengonfirmasi pemberitahuan rutinitas.",
+      "cloudComputerEndingTitle": "Komputer cloud akan dihapus",
+      "cloudComputerEndingBody": "Komputer cloud untuk {name} akan dihapus dalam 24 jam, beserta file yang hanya ada di sana. Untuk menyimpannya, batalkan pengarsipan pekerjaan.",
+      "cloudComputerEndingKeep": "Simpan komputer",
+      "cloudComputerEndingDelete": "Biarkan dihapus"
     },
     "ja": {
       "presenceOnlineTitle": "{device} が再びオンラインになりました",
@@ -585,7 +605,11 @@
       "routineReadyTitle": "ルーチンが完了しました",
       "routineReadyLink": "Mexericaで開く",
       "routineCodeTitle": "ルーチン通知の確認コード",
-      "routineCodeBody": "コード {code} を入力して通知を確認してください。"
+      "routineCodeBody": "コード {code} を入力して通知を確認してください。",
+      "cloudComputerEndingTitle": "クラウドコンピュータが削除されます",
+      "cloudComputerEndingBody": "{name} のクラウドコンピュータは、そこにしかないファイルとともに24時間後に削除されます。残すには、ジョブのアーカイブを解除してください。",
+      "cloudComputerEndingKeep": "コンピュータを残す",
+      "cloudComputerEndingDelete": "削除してよい"
     },
     "ko": {
       "presenceOnlineTitle": "{device}이(가) 다시 온라인 상태가 되었습니다",
@@ -651,7 +675,11 @@
       "routineReadyTitle": "루틴이 완료되었습니다",
       "routineReadyLink": "Mexerica에서 열기",
       "routineCodeTitle": "루틴 알림 인증 코드",
-      "routineCodeBody": "루틴 알림을 확인하려면 {code}를 입력하세요."
+      "routineCodeBody": "루틴 알림을 확인하려면 {code}를 입력하세요.",
+      "cloudComputerEndingTitle": "클라우드 컴퓨터가 삭제됩니다",
+      "cloudComputerEndingBody": "{name}의 클라우드 컴퓨터가 그곳에만 있는 파일과 함께 24시간 후 삭제됩니다. 유지하려면 작업을 보관 해제하세요.",
+      "cloudComputerEndingKeep": "컴퓨터 유지",
+      "cloudComputerEndingDelete": "삭제해도 됨"
     },
     "th": {
       "presenceOnlineTitle": "{device} กลับมาออนไลน์อีกครั้ง",
@@ -717,7 +745,11 @@
       "routineReadyTitle": "กิจวัตรของคุณเสร็จแล้ว",
       "routineReadyLink": "เปิดใน Mexerica",
       "routineCodeTitle": "รหัสยืนยันการแจ้งเตือน",
-      "routineCodeBody": "ใช้รหัส {code} เพื่อยืนยันการแจ้งเตือนกิจวัตร"
+      "routineCodeBody": "ใช้รหัส {code} เพื่อยืนยันการแจ้งเตือนกิจวัตร",
+      "cloudComputerEndingTitle": "คอมพิวเตอร์คลาวด์จะถูกลบ",
+      "cloudComputerEndingBody": "คอมพิวเตอร์คลาวด์ของ {name} จะถูกลบใน 24 ชั่วโมง พร้อมไฟล์ที่มีอยู่เฉพาะในนั้น หากต้องการเก็บไว้ ให้เลิกเก็บงานถาวร",
+      "cloudComputerEndingKeep": "เก็บคอมพิวเตอร์ไว้",
+      "cloudComputerEndingDelete": "ให้ลบได้"
     },
     "zh-Hans": {
       "presenceOnlineTitle": "{device} 已重新上线",
@@ -783,7 +815,11 @@
       "routineReadyTitle": "你的自动化例程已完成",
       "routineReadyLink": "在 Mexerica 中打开",
       "routineCodeTitle": "例程通知验证码",
-      "routineCodeBody": "使用 {code} 确认例程通知。"
+      "routineCodeBody": "使用 {code} 确认例程通知。",
+      "cloudComputerEndingTitle": "云电脑即将删除",
+      "cloudComputerEndingBody": "{name} 的云电脑将在 24 小时后删除，仅存于其中的文件也会一并删除。如需保留，请取消归档该任务。",
+      "cloudComputerEndingKeep": "保留电脑",
+      "cloudComputerEndingDelete": "可以删除"
     },
     "zh-Hant": {
       "presenceOnlineTitle": "{device} 已重新上線",
@@ -849,7 +885,11 @@
       "routineReadyTitle": "你的自動化例程已完成",
       "routineReadyLink": "在 Mexerica 中開啟",
       "routineCodeTitle": "例程通知驗證碼",
-      "routineCodeBody": "使用 {code} 確認例程通知。"
+      "routineCodeBody": "使用 {code} 確認例程通知。",
+      "cloudComputerEndingTitle": "雲端電腦即將刪除",
+      "cloudComputerEndingBody": "{name} 的雲端電腦將在 24 小時後刪除，僅存於其中的檔案也會一併刪除。如需保留，請取消封存該工作。",
+      "cloudComputerEndingKeep": "保留電腦",
+      "cloudComputerEndingDelete": "可以刪除"
     },
     "pt-PT": {
       "presenceOnlineTitle": "{device} voltou a ficar online",
@@ -915,7 +955,11 @@
       "routineReadyTitle": "A sua rotina foi concluída",
       "routineReadyLink": "Abrir no Mexerica",
       "routineCodeTitle": "Código do aviso da rotina",
-      "routineCodeBody": "Use {code} para confirmar o aviso da rotina."
+      "routineCodeBody": "Use {code} para confirmar o aviso da rotina.",
+      "cloudComputerEndingTitle": "O computador na nuvem vai ser eliminado",
+      "cloudComputerEndingBody": "O computador na nuvem de {name} vai ser eliminado dentro de 24 horas, com os ficheiros que só existem nele. Para o manter, desarquive o trabalho.",
+      "cloudComputerEndingKeep": "Manter o computador",
+      "cloudComputerEndingDelete": "Pode eliminar"
     },
     "es-AR": {
       "presenceOnlineTitle": "{device} volvió a estar en línea",
@@ -981,7 +1025,11 @@
       "routineReadyTitle": "Tu rutina terminó",
       "routineReadyLink": "Abrir en Mexerica",
       "routineCodeTitle": "Código del aviso de rutina",
-      "routineCodeBody": "Usá {code} para confirmar el aviso de rutina."
+      "routineCodeBody": "Usá {code} para confirmar el aviso de rutina.",
+      "cloudComputerEndingTitle": "La computadora en la nube se va a eliminar",
+      "cloudComputerEndingBody": "La computadora en la nube de {name} se va a eliminar en 24 horas, con los archivos que solo están ahí. Para conservarla, desarchivá el trabajo.",
+      "cloudComputerEndingKeep": "Conservar la computadora",
+      "cloudComputerEndingDelete": "Se puede eliminar"
     },
     "it": {
       "presenceOnlineTitle": "{device} è tornato online",
@@ -1047,7 +1095,11 @@
       "routineReadyTitle": "La tua routine è terminata",
       "routineReadyLink": "Apri in Mexerica",
       "routineCodeTitle": "Codice di notifica della routine",
-      "routineCodeBody": "Usa {code} per confermare la notifica della routine."
+      "routineCodeBody": "Usa {code} per confermare la notifica della routine.",
+      "cloudComputerEndingTitle": "Il computer cloud verrà eliminato",
+      "cloudComputerEndingBody": "Il computer cloud di {name} verrà eliminato tra 24 ore, con i file che si trovano solo lì. Per conservarlo, ripristina l’attività dall’archivio.",
+      "cloudComputerEndingKeep": "Conserva il computer",
+      "cloudComputerEndingDelete": "Può essere eliminato"
     },
     "de": {
       "presenceOnlineTitle": "{device} ist wieder online",
@@ -1113,7 +1165,11 @@
       "routineReadyTitle": "Deine Routine ist abgeschlossen",
       "routineReadyLink": "In Mexerica öffnen",
       "routineCodeTitle": "Code für Routinebenachrichtigungen",
-      "routineCodeBody": "Bestätige die Routinebenachrichtigung mit {code}."
+      "routineCodeBody": "Bestätige die Routinebenachrichtigung mit {code}.",
+      "cloudComputerEndingTitle": "Cloud-Computer wird gelöscht",
+      "cloudComputerEndingBody": "Der Cloud-Computer von {name} wird in 24 Stunden gelöscht, samt den Dateien, die nur dort liegen. Um ihn zu behalten, hole die Aufgabe aus dem Archiv zurück.",
+      "cloudComputerEndingKeep": "Computer behalten",
+      "cloudComputerEndingDelete": "Darf gelöscht werden"
     },
     "pl": {
       "presenceOnlineTitle": "{device} znów jest online",
@@ -1179,7 +1235,11 @@
       "routineReadyTitle": "Twoja rutyna została zakończona",
       "routineReadyLink": "Otwórz w Mexerica",
       "routineCodeTitle": "Kod powiadomienia o rutynie",
-      "routineCodeBody": "Użyj kodu {code}, aby potwierdzić powiadomienie."
+      "routineCodeBody": "Użyj kodu {code}, aby potwierdzić powiadomienie.",
+      "cloudComputerEndingTitle": "Komputer w chmurze zostanie usunięty",
+      "cloudComputerEndingBody": "Komputer w chmurze zadania {name} zostanie usunięty za 24 godziny wraz z plikami, które są tylko na nim. Aby go zachować, przywróć zadanie z archiwum.",
+      "cloudComputerEndingKeep": "Zachowaj komputer",
+      "cloudComputerEndingDelete": "Można usunąć"
     },
     "ru": {
       "presenceOnlineTitle": "{device} снова в сети",
@@ -1245,7 +1305,11 @@
       "routineReadyTitle": "Ваша процедура завершена",
       "routineReadyLink": "Открыть в Mexerica",
       "routineCodeTitle": "Код уведомления о процедуре",
-      "routineCodeBody": "Введите код {code}, чтобы подтвердить уведомление."
+      "routineCodeBody": "Введите код {code}, чтобы подтвердить уведомление.",
+      "cloudComputerEndingTitle": "Облачный компьютер будет удалён",
+      "cloudComputerEndingBody": "Облачный компьютер задачи {name} будет удалён через 24 часа вместе с файлами, которые есть только на нём. Чтобы сохранить его, верните задачу из архива.",
+      "cloudComputerEndingKeep": "Сохранить компьютер",
+      "cloudComputerEndingDelete": "Можно удалить"
     },
     "uk": {
       "presenceOnlineTitle": "{device} знову в мережі",
@@ -1311,7 +1375,11 @@
       "routineReadyTitle": "Вашу процедуру завершено",
       "routineReadyLink": "Відкрити в Mexerica",
       "routineCodeTitle": "Код сповіщення про процедуру",
-      "routineCodeBody": "Введіть код {code}, щоб підтвердити сповіщення."
+      "routineCodeBody": "Введіть код {code}, щоб підтвердити сповіщення.",
+      "cloudComputerEndingTitle": "Хмарний комп’ютер буде видалено",
+      "cloudComputerEndingBody": "Хмарний комп’ютер завдання {name} буде видалено через 24 години разом із файлами, які є лише на ньому. Щоб зберегти його, поверніть завдання з архіву.",
+      "cloudComputerEndingKeep": "Зберегти комп’ютер",
+      "cloudComputerEndingDelete": "Можна видалити"
     },
     "hi": {
       "presenceOnlineTitle": "{device} फिर से ऑनलाइन है",
@@ -1377,7 +1445,11 @@
       "routineReadyTitle": "आपकी रूटीन पूरी हो गई है",
       "routineReadyLink": "Mexerica में खोलें",
       "routineCodeTitle": "रूटीन सूचना का कोड",
-      "routineCodeBody": "रूटीन सूचना की पुष्टि के लिए {code} डालें।"
+      "routineCodeBody": "रूटीन सूचना की पुष्टि के लिए {code} डालें।",
+      "cloudComputerEndingTitle": "क्लाउड कंप्यूटर हटाया जाएगा",
+      "cloudComputerEndingBody": "{name} का क्लाउड कंप्यूटर 24 घंटे में हटा दिया जाएगा, साथ ही वे फ़ाइलें भी जो केवल उसमें हैं। इसे रखने के लिए काम को संग्रह से वापस लाएँ।",
+      "cloudComputerEndingKeep": "कंप्यूटर रखें",
+      "cloudComputerEndingDelete": "हटा सकते हैं"
     },
     "bn": {
       "presenceOnlineTitle": "{device} আবার অনলাইনে আছে",
@@ -1443,7 +1515,11 @@
       "routineReadyTitle": "আপনার রুটিন শেষ হয়েছে",
       "routineReadyLink": "Mexerica-তে খুলুন",
       "routineCodeTitle": "রুটিন বিজ্ঞপ্তির কোড",
-      "routineCodeBody": "রুটিন বিজ্ঞপ্তি নিশ্চিত করতে {code} ব্যবহার করুন।"
+      "routineCodeBody": "রুটিন বিজ্ঞপ্তি নিশ্চিত করতে {code} ব্যবহার করুন।",
+      "cloudComputerEndingTitle": "ক্লাউড কম্পিউটার মুছে ফেলা হবে",
+      "cloudComputerEndingBody": "{name}-এর ক্লাউড কম্পিউটার ২৪ ঘণ্টার মধ্যে মুছে ফেলা হবে, শুধু সেখানে থাকা ফাইলসহ। এটি রাখতে কাজটি আর্কাইভ থেকে ফিরিয়ে আনুন।",
+      "cloudComputerEndingKeep": "কম্পিউটার রাখুন",
+      "cloudComputerEndingDelete": "মুছে ফেলা যাবে"
     },
     "ur": {
       "presenceOnlineTitle": "{device} دوبارہ آن لائن ہے",
@@ -1509,7 +1585,11 @@
       "routineReadyTitle": "آپ کا معمول مکمل ہو گیا",
       "routineReadyLink": "Mexerica میں کھولیں",
       "routineCodeTitle": "معمول کی اطلاع کا کوڈ",
-      "routineCodeBody": "معمول کی اطلاع کی تصدیق کے لیے {code} درج کریں۔"
+      "routineCodeBody": "معمول کی اطلاع کی تصدیق کے لیے {code} درج کریں۔",
+      "cloudComputerEndingTitle": "کلاؤڈ کمپیوٹر حذف ہو جائے گا",
+      "cloudComputerEndingBody": "{name} کا کلاؤڈ کمپیوٹر 24 گھنٹے میں حذف ہو جائے گا، ان فائلوں سمیت جو صرف اسی میں ہیں۔ اسے رکھنے کے لیے کام کو آرکائیو سے واپس لائیں۔",
+      "cloudComputerEndingKeep": "کمپیوٹر رکھیں",
+      "cloudComputerEndingDelete": "حذف کر سکتے ہیں"
     },
     "gn": {
       "presenceOnlineTitle": "{device} oĩ jey online",
@@ -1575,7 +1655,11 @@
       "routineReadyTitle": "Opa ne tembiapo",
       "routineReadyLink": "Eipe’a Mexerica-pe",
       "routineCodeTitle": "Código marandurã",
-      "routineCodeBody": "Eiporu {code} emoneĩ hag̃ua marandu."
+      "routineCodeBody": "Eiporu {code} emoneĩ hag̃ua marandu.",
+      "cloudComputerEndingTitle": "Oñemboguéta komputadóra arai pegua",
+      "cloudComputerEndingBody": "{name} komputadóra arai pegua oñemboguéta 24 aravópe, umi marandurenda oĩva upépe añoite ndive. Reñongatuséramo, eguenohẽ tembiapo archivo-gui.",
+      "cloudComputerEndingKeep": "Eñongatu komputadóra",
+      "cloudComputerEndingDelete": "Ikatu oñembogue"
     }
   }
 }

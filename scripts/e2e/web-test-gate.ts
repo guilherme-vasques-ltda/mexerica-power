@@ -6,6 +6,18 @@ import { until } from './processes.ts'
 
 import type { Page } from 'playwright-core'
 
+const closeGate = (page: Page) =>
+  page.route('**/api/**', (route) =>
+    route.fulfill({ status: 302, headers: { location: 'https://gate.outside.test/login' } }),
+  )
+
+/** The sign-out reaches the server as soon as it can, with nobody touching the page. */
+export async function openGate(page: Page) {
+  await page.unroute('**/api/**')
+  await until('no cookie left', async () => (await page.context().cookies()).length === 0)
+}
+
+/** Leaves the gate closed again: the sign-out that comes next must hold all the same. */
 export async function gateEnds(page: Page, photo: (name: string) => Promise<unknown>) {
   const question = 'Quais pedidos da padaria saem no portão?'
   const strip = page.getByRole('region', { name: 'Na fila deste aparelho' })
@@ -16,9 +28,7 @@ export async function gateEnds(page: Page, photo: (name: string) => Promise<unkn
     if (request.method() === 'POST' && request.url().endsWith('/api/agent/chat'))
       sent.push(request.postData() ?? '')
   })
-  await page.route('**/api/**', (route) =>
-    route.fulfill({ status: 302, headers: { location: 'https://gate.outside.test/login' } }),
-  )
+  await closeGate(page)
   await page.getByRole('textbox', { name: 'Mensagem' }).first().click()
   await page.keyboard.type(question)
   await page.keyboard.press('Enter')
@@ -34,4 +44,5 @@ export async function gateEnds(page: Page, photo: (name: string) => Promise<unkn
   await page.waitForTimeout(1500)
   assert.equal(await shown.count(), 1, 'the kept message shows once')
   assert.equal(sent.filter((body) => body.includes(question)).length, 1, 'and went once')
+  await closeGate(page)
 }

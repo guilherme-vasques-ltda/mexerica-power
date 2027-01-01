@@ -1062,6 +1062,36 @@ test('text nobody could confirm is not sent', async () => {
   assert.deepEqual(mac.sent, [])
 })
 
+test('a replacement without exact read-back stops before Return or Save and is not repeated', async () => {
+  const platform = Object.getOwnPropertyDescriptor(process, 'platform')!
+
+  Object.defineProperty(process, 'platform', { ...platform, value: 'win32' })
+  try {
+    const { all, mac } = await rig((mac) => {
+      mac.silent = 1
+      mac.windows.Notes!.controls.push({ role: 'AXButton', label: 'Save' })
+    })
+    const replace = { action: 'type', role: 'AXTextArea', text: 'Replacement', replace: true }
+    const report = await all([
+      { action: 'open_app', app: 'Notes' },
+      replace,
+      { action: 'keys', keys: 'return' },
+      { action: 'click', role: 'AXButton', label: 'Save', what: 'file', to: 'Example' },
+    ])
+
+    assert.equal(report?.status, 'uncertain', JSON.stringify(report?.steps))
+    assert.deepEqual(statuses(report), ['done', 'uncertain'])
+    assert.equal(report?.steps.at(-1)?.reason, 'unconfirmed')
+    const acted = [...mac.acted]
+
+    assert.equal((await all([replace]))?.steps.at(-1)?.reason, 'already_handled')
+    assert.deepEqual(mac.acted, acted)
+    assert.deepEqual(mac.sent, [])
+  } finally {
+    Object.defineProperty(process, 'platform', platform)
+  }
+})
+
 test('a write nobody could confirm is not repeated in a new batch of the same request', async () => {
   const { all, mac } = await rig((mac) => {
     mac.silent = 1
@@ -1266,7 +1296,8 @@ test('a keyboard step is asked about by its kind, and a no ends the list', async
     assert.equal((await all([action]))?.status, 'cancelled')
     assert.deepEqual(
       seen.map((n) => [n.kind, n.to]),
-      [[kind, 'Bia']],
+      // What goes is never what the Bot says it is.
+      [[kind, kind === 'send' ? 'Bia' : null]],
     )
     assert.deepEqual(mac.acted, [])
   }

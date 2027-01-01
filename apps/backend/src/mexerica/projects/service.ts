@@ -169,13 +169,18 @@ export async function updateProject(
   const wikiChanged =
     (rest.instructions !== undefined && rest.instructions !== current.instructions) ||
     (nextRepos !== undefined && JSON.stringify(nextRepos) !== JSON.stringify(current.repos))
+  const nextRules = rules ? keepRules(rules, current) : undefined
+  const guidanceChanged =
+    (rest.instructions !== undefined && rest.instructions !== current.instructions) ||
+    (nextRules !== undefined && JSON.stringify(nextRules) !== JSON.stringify(current.rules ?? []))
   const saved = await deps.store.update(
     actor.teamId,
     id,
     expectedRevision,
     {
       ...rest,
-      ...(rules ? { rules: keepRules(rules, current) } : {}),
+      ...(nextRules ? { rules: nextRules } : {}),
+      ...(guidanceChanged ? { guidanceChanged: { userId: actor.userId, at: deps.now() } } : {}),
       ...(nextRepos ? { repos: nextRepos } : {}),
       memberIds: members,
     },

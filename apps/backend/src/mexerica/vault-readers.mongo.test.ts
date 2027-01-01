@@ -33,6 +33,8 @@ import {
 import { ids, seedTeam } from '@/mexerica/team-data/origin/fixtures'
 import { boxesDomain } from '@/mexerica/team-data/origin/machines'
 import { tieAddedDevice } from '@/mexerica/vault-approval/approval'
+import { plantCloudDevice } from '@/mexerica/cloud-work/device'
+import { protectBox } from '@/mexerica/vault-readers'
 import { MARKS_BEGAN, vaultAccount } from '@/mexerica/vault-restart/test-account'
 import { entries, putVaultEntry } from '@/mexerica/vault-entries/store'
 import { registerAdminDirectoryRoutes } from '@/routes/admin/directory'
@@ -362,6 +364,29 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('personal Vault readers', () => {
 
     await deleteBox(user, second.deviceId)
     expect(await listed(user)).toEqual([phone])
+  })
+
+  test('a cloud computer is no personal device, and takes only its own key out as it goes', async () => {
+    const { user, phone, caller } = await setup()
+    const own = { workId: randomUUID(), teamId: 'team', userId: user }
+    const deviceId = await plantCloudDevice(own, new Date())
+    const reader = await addVaultDevice(user, 'Cloud', key, { userId: user, deviceId })
+
+    await approveVaultDevice(user, reader.id, caller)
+    await putVaultItem(user, 'shared', 'fixture', keys(phone, reader.id), null)
+    expect(
+      await linkVaultDevice(user, phone, deviceId).catch((error: { code: string }) => error.code),
+    ).toBe('vault_computer_link')
+    await items().updateOne({ userId: user }, { $set: { keys: keys(reader.id) } })
+    expect(await protectBox(user, deviceId).catch((error: { code: string }) => error.code)).toBe(
+      'vault_box_in_use',
+    )
+
+    await items().updateOne({ userId: user }, { $set: { keys: keys(phone, reader.id) } })
+    await protectBox(user, deviceId)
+    await deleteAgentDevice(user, deviceId)
+    expect(await listed(user)).not.toContain(reader.id)
+    expect((await items().findOne({ userId: user }))?.keys.map((k) => k.deviceId)).toEqual([phone])
   })
 
   test('only the owner or an administrator takes a Box and its key away', async () => {
