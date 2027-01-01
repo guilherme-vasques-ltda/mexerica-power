@@ -1,27 +1,18 @@
-// Mexerica: the installed Desktop moves from OpenCode 1 to OpenCode 2 on screen, against
-// pi-installed-server.ts, with the published OpenCodes and a simulated AI. Each round starts on
-// OpenCode 1 with a conversation that has history and ends with the same conversation on OpenCode 2.
-// On a disposable computer, because it replaces this account's OpenCode and its data:
+// Mexerica: the installed Desktop moves from OpenCode 1 to 2 on screen, keeping a conversation. It
+// replaces this account's OpenCode, so only on a disposable computer:
 // node scripts/e2e/opencode-move-installed.ts --app <executable> [--rounds 1-5]
-// E2E_ARTIFACTS keeps logs and screenshots; MONGOD and RUSTFS name the two stores.
-import { execFileSync, execSync } from 'node:child_process'
+import { execFileSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
-import {
-  cpSync,
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  readdirSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs'
-import { homedir } from 'node:os'
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { delimiter, join, resolve } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { parseArgs } from 'node:util'
 
 import { must } from './binding-access-scenarios.ts'
 import { steps } from './mexerica-ai-steps.ts'
+import { openCodeHere } from './opencode-move-programs.ts'
+import { moveScreen } from './opencode-move-screen.ts'
+import { keptWhole } from './opencode-move-talk.ts'
 import { startOwnProvider } from './opencode-own-provider.ts'
 import { launch, quit, realHome, shot, signIn, type, windows } from './pi-installed-app.ts'
 import { report } from './pi-installed-report.ts'
@@ -40,70 +31,21 @@ const { values } = parseArgs({
 const executable = resolve(values.app!)
 
 // The app only touches programs in folders no other account can write to (engine-probe.ts).
-process.umask(0o022)
+process.umask(0o077)
 const [first, last] = values.rounds.split('-').map(Number) as [number, number]
 const WAYS = ['settings', 'running', 'notice', 'closed', 'offline'] as const
 const OLD = ['1.19.6', '1.18.35']
-const MOVE = 'Move to OpenCode 2'
 const MINUTES = 60_000
 
 let app: Open | undefined
 const { note, passed, fail, failed } = report(() => app)
 
-/** Where npm keeps this person's programs, as a terminal of theirs would put them. */
 const root = profile()
-const home = realHome ? homedir() : join(root, 'home')
-const prefix = windows ? join(home, 'AppData', 'Roaming', 'npm') : join(home, '.local')
-const programs = windows ? prefix : join(prefix, 'bin')
-const modules = join(prefix, windows ? '' : 'lib', 'node_modules')
-const npmrc = join(home, '.npmrc')
 const userData = join(root, 'app-data', 'Mexerica')
-/** The folder of each account that signed in here. */
-const users = () => {
-  const folder = join(userData, 'local-runtime', 'users')
-
-  return existsSync(folder) ? readdirSync(folder).map((name) => join(folder, name)) : []
-}
-const shell = (command: string) => execSync(command, { stdio: 'pipe', encoding: 'utf8' })
-const versionHere = () =>
-  /\d[\d.]*/u.exec(
-    shell(`"${join(programs, windows ? 'opencode.cmd' : 'opencode')}" --version`),
-  )?.[0]
-
-/** OpenCode `version` as this person's only one, with no conversation of another round. */
-function installOld(version: string) {
-  const kept = join(root, `npm-${version}`)
-
-  if (!existsSync(kept))
-    shell(`npm install -g --no-audit --no-fund --prefix "${kept}" opencode-ai@${version}`)
-  for (const name of ['opencode-ai', '@opencode'])
-    rmSync(join(modules, name), { recursive: true, force: true, maxRetries: 5 })
-  for (const name of ['opencode', 'opencode2'])
-    for (const ending of ['', '.cmd', '.ps1'])
-      rmSync(join(programs, name + ending), { force: true })
-  // OpenCode's conversations: the account's own and the ones of the app's Agents.
-  const places = [
-    home,
-    ...users().flatMap((user) => readdirSync(user).map((name) => join(user, name))),
-  ]
-
-  for (const place of places)
-    for (const folder of ['.local/share/opencode', '.local/state/opencode', '.mexerica'])
-      rmSync(join(place, folder), { recursive: true, force: true, maxRetries: 5 })
-  cpSync(kept, prefix, { recursive: true, verbatimSymlinks: true })
-  must(
-    versionHere() === version,
-    `OpenCode ${version} to be installed, got ${String(versionHere())}`,
-  )
-}
-
-/** What a user message said, without what Mexerica adds around it. */
-const userTexts = (request: Json) =>
-  (request.messages as Json[])
-    .filter((m) => m.role === 'user')
-    .map((m) => JSON.stringify(m.content))
-
-const times = (text: string, part: string) => text.split(part).length - 1
+const { home, npmrc, modules, prefix, programs, users, versionHere, installOld } = openCodeHere(
+  root,
+  userData,
+)
 
 try {
   note(`System: ${process.platform} ${process.arch}; app: ${executable}`)
@@ -180,37 +122,7 @@ try {
 
         return marker
       }
-      const opened = async () => {
-        const back = app!.page.getByRole('button', { name: 'Back to app' })
-
-        if (await back.isVisible()) await back.click()
-        await app!.page.getByRole('tab', { name: /^Jobs/ }).click()
-        await app!.page.locator('[data-sidebar-row]').filter({ hasText: title }).first().click()
-        await app!.page.getByRole('textbox', { name: 'Message' }).waitFor()
-      }
-      const button = () => app!.page.getByRole('button', { name: MOVE, exact: true })
-      const settings = async () => {
-        await app!.page.getByRole('button', { name: stack.email, exact: true }).click()
-        await app!.page.getByRole('menuitem', { name: /^Settings/ }).click()
-        await app!.page.getByRole('searchbox', { name: 'Search settings' }).fill('AI for Agents')
-        await app!.page.keyboard.press('Enter')
-        await button().first().waitFor({ timeout: 90_000 })
-      }
-      const agree = async () => {
-        await button().first().click()
-        const dialog = app!.page.getByRole('alertdialog')
-
-        await dialog.waitFor()
-        await shot(app!.page, `${String(round)}-warning`)
-        await dialog.getByRole('button', { name: MOVE, exact: true }).click()
-      }
-      const done = async () => {
-        await app!.page
-          .getByText('This computer now uses OpenCode 2')
-          .first()
-          .waitFor({ timeout: 6 * MINUTES })
-        await shot(app!.page, `${String(round)}-moved`)
-      }
+      const { opened, button, settings, agree, done } = moveScreen(() => app!, title, String(round))
 
       const before = say(title)
 
@@ -341,35 +253,7 @@ try {
       await chat.idle()
       await shot(app.page, `${String(round)}-after`)
 
-      // What the model got with the last message: everything said before, once each and in order.
-      const request = provider.requests.findLast((r) => JSON.stringify(r.messages).includes(after))!
-      const said = userTexts(request).join('\n')
-      const places = marks.map((marker) => said.indexOf(marker))
-
-      for (const marker of marks)
-        must(
-          times(said, marker) === times(steps(marker, [{ text: `DONE-${marker}` }]), marker),
-          `${marker} once, got ${String(times(said, marker))}`,
-        )
-      must(
-        places.every((place, i) => i === 0 || place > places[i - 1]!),
-        'the order to be kept',
-      )
-      // And what the person sees: each message and each answer once.
-      const messages = await chat.messages()
-      const texts = await chat.texts()
-
-      for (const marker of marks) {
-        const mine = messages.filter(
-          (m) => m.role === 'user' && JSON.stringify(m.parts).includes(marker),
-        )
-
-        must(mine.length === 1, `${marker} sent once, got ${String(mine.length)}`)
-        must(
-          times(texts.join('\n'), `DONE-${marker}`) === 1,
-          `${marker} answered once, got ${String(times(texts.join('\n'), `DONE-${marker}`))}`,
-        )
-      }
+      await keptWhole(chat, marks, provider.requests)
       rmSync(join(workspace, '.opencode'), { recursive: true, force: true })
       await quit(app, executable)
       app = undefined

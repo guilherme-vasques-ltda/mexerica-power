@@ -23,10 +23,6 @@ import { OpenCodeMove } from './opencode-move.ts'
 
 import type { LocalAgentProvider } from '../main/local-runtime/providers.ts'
 import type { EnginePersisted, InstalledEngine } from './engine-updates.ts'
-import type {
-  EngineUpdatesState,
-  OpenCodeMoveResult,
-} from '../../src/mexerica/engine-updates/contract.ts'
 
 const TICK_MS = 2 * 60_000
 /** How often a move to OpenCode 2 looks whether the reply in progress ended. */
@@ -34,6 +30,9 @@ const IDLE_LOOK_MS = 3000
 /** After launch, so a start is not slowed by it. */
 const LAUNCH_DELAY_MS = 30_000
 
+type EngineUpdatesState = ReturnType<EngineUpdates['state']>
+type OpenCodeMoveResult =
+  { ok: true } | { ok: false; errorKind: ReturnType<typeof classifyEngineUpdateError> }
 type UserEnv = (fresh?: boolean) => Promise<NodeJS.ProcessEnv>
 
 let envOf: UserEnv = (_fresh) => Promise.resolve(process.env)
