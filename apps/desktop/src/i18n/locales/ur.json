@@ -13565,6 +13565,7 @@
   "This sign-in is no longer accepted. Sign in again.": "یہ سائن ان اب قبول نہیں کیا جاتا۔ دوبارہ سائن ان کریں۔",
   "This signs {name} out on {device} and deletes its CLI history and settings there. Tasks on it stop working; their history stays in Nuphos.": "یہ {device} پر {name} کو سائن آؤٹ کرتا ہے اور وہاں اس کی CLI تاریخ اور ترتیبات کو حذف کر دیتا ہے۔ اس پر موجود ٹاسک کام کرنا بند کر دیتے ہیں؛ ان کی تاریخ Nuphos میں رہتی ہے۔",
   "This signs {name} out on {device} and deletes its settings there. Tasks on it stop working; their history stays in Nuphos.": "یہ {device} پر {name} کو سائن آؤٹ کرتا ہے اور وہاں سے اس کی ترتیبات کو حذف کر دیتا ہے۔ اس پر موجود ٹاسک کام کرنا بند کر دیتے ہیں؛ ان کی تاریخ Nuphos میں رہتی ہے۔",
+  "This site asks you to sign in again whenever the browser closes.": "براؤزر بند کرنے پر یہ سائٹ دوبارہ سائن ان کرنے کو کہتی ہے۔",
   "This site is waiting for a passkey": "یہ سائٹ پاسکی کا انتظار کر رہی ہے",
   "This skill brings scripts. Nothing runs when it is installed.": "یہ skill اسکرپٹ لاتا ہے۔ انسٹال ہونے پر کچھ نہیں چلتا۔",
   "This skill could not be checked and is unavailable. Check that its files are text.": "اس skill کو چیک نہیں کیا جا سکا اور یہ دستیاب نہیں ہے۔ چیک کریں کہ اس کی فائلیں ٹیکسٹ ہیں۔",

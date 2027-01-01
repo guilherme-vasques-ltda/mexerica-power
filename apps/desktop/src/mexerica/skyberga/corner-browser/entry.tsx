@@ -20,6 +20,7 @@ const copy: CornerCopy = {
   manual: t('You are in control'),
   manualHint: t('I can only see the page when you give back control.'),
   loginHint: t('Sign in to your account on this site.'),
+  loginAgain: t('This site asks you to sign in again whenever the browser closes.'),
   stopped: t('I stopped'),
   done: t('Completed'),
   pause: t('Pause'),

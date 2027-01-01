@@ -30,6 +30,7 @@ const copy: CornerCopy = {
   manual: 'Você está no controle',
   manualHint: 'Só volto a ver a página quando você devolver.',
   loginHint: 'Entre na sua conta.',
+  loginAgain: 'Este site pede para entrar de novo sempre que o navegador fecha.',
   stopped: 'Parei',
   done: 'Concluído',
   pause: 'Pausar',
@@ -127,6 +128,13 @@ test('login and manual control do not show an approval or resume button', async 
     }),
     [{ type: 'return' }],
   )
+})
+
+test('a site that did not keep its entry explains why the person is signing in again', async () => {
+  await mount({ mode: 'login', again: true }, (button, text) => {
+    assert.match(text(), /Este site pede para entrar de novo sempre que o navegador fecha\./u)
+    button('Entrar na conta')
+  })
 })
 
 test('a stopped request offers close and opening its existing page without saying it sent', async () => {

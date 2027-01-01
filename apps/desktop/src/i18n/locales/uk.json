@@ -13565,6 +13565,7 @@
   "This sign-in is no longer accepted. Sign in again.": "Цей вхід більше не приймається. Увійдіть знову.",
   "This signs {name} out on {device} and deletes its CLI history and settings there. Tasks on it stop working; their history stays in Nuphos.": "Це виводить {name} з {device} і видаляє його історію CLI і налаштування там. Доручення на ньому перестають працювати; їхня історія залишається в Nuphos.",
   "This signs {name} out on {device} and deletes its settings there. Tasks on it stop working; their history stays in Nuphos.": "Це виводить {name} з {device} і видаляє його налаштування. Доручення на ньому перестають працювати; їх історія залишається в Nuphos.",
+  "This site asks you to sign in again whenever the browser closes.": "Цей сайт просить увійти знову щоразу, коли ви закриваєте браузер.",
   "This site is waiting for a passkey": "Цей сайт очікує на ключ доступу",
   "This skill brings scripts. Nothing runs when it is installed.": "Цей навик приносить сценарії. Після встановлення нічого не працює.",
   "This skill could not be checked and is unavailable. Check that its files are text.": "Цей навик неможливо перевірити та він недоступний. Перевірте, чи файли є текстовими.",

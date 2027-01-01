@@ -13565,6 +13565,7 @@
   "This sign-in is no longer accepted. Sign in again.": "Questo accesso non è più accettato. Accedi di nuovo.",
   "This signs {name} out on {device} and deletes its CLI history and settings there. Tasks on it stop working; their history stays in Nuphos.": "Questo disconnette {name} su {device} ed elimina la cronologia e le impostazioni di CLI lì. I lavori su di esso smettono di funzionare; la loro storia rimane a Nuphos.",
   "This signs {name} out on {device} and deletes its settings there. Tasks on it stop working; their history stays in Nuphos.": "Questo disconnette {name} su {device} e cancella le sue impostazioni lì. I lavori su di esso smettono di funzionare; la loro storia rimane a Nuphos.",
+  "This site asks you to sign in again whenever the browser closes.": "Questo sito ti chiede di accedere di nuovo ogni volta che chiudi il browser.",
   "This site is waiting for a passkey": "Questo sito è in attesa di una passkey",
   "This skill brings scripts. Nothing runs when it is installed.": "Questa abilità porta script. Non viene eseguito nulla quando è installato.",
   "This skill could not be checked and is unavailable. Check that its files are text.": "Questa abilità non può essere verificata e non è disponibile. Controlla che i suoi file siano testo.",

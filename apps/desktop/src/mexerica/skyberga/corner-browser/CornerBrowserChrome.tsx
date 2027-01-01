@@ -15,6 +15,7 @@ export type CornerCopy = {
   manual: string
   manualHint: string
   loginHint: string
+  loginAgain: string
   stopped: string
   done: string
   pause: string
@@ -52,7 +53,13 @@ export function CornerBrowserChrome({ view, copy, onAction }: Props) {
   const ResizeIcon = expanded ? Minimize2 : Maximize2
   const resize = expanded ? copy.shrink : copy.expand
   const subtitle =
-    state.mode === 'manual' ? copy.manualHint : state.mode === 'login' ? copy.loginHint : site
+    state.mode === 'manual'
+      ? copy.manualHint
+      : state.mode === 'login'
+        ? state.again
+          ? copy.loginAgain
+          : copy.loginHint
+        : site
 
   return (
     <section

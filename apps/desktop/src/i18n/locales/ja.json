@@ -13565,6 +13565,7 @@
   "This sign-in is no longer accepted. Sign in again.": "このサインインは受け付けられなくなりました。再度サインインしてください。",
   "This signs {name} out on {device} and deletes its CLI history and settings there. Tasks on it stop working; their history stays in Nuphos.": "{device} で {name} からサインアウトし、CLI の履歴と設定を削除します。そのエンジンのジョブは動作しなくなりますが、履歴は Nuphos に残ります。",
   "This signs {name} out on {device} and deletes its settings there. Tasks on it stop working; their history stays in Nuphos.": "{device} で {name} からサインアウトし、その設定を削除します。そのエンジンのジョブは動作しなくなりますが、履歴は Nuphos に残ります。",
+  "This site asks you to sign in again whenever the browser closes.": "このサイトでは、ブラウザを閉じるたびにログインし直す必要があります。",
   "This site is waiting for a passkey": "このサイトはパスキーを待っています",
   "This skill brings scripts. Nothing runs when it is installed.": "このスキルにはスクリプトが含まれています。インストール時に何も実行されません。",
   "This skill could not be checked and is unavailable. Check that its files are text.": "このスキルは確認できなかったため利用できません。ファイルがテキスト形式か確認してください。",

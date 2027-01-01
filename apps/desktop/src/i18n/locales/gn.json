@@ -13565,6 +13565,7 @@
   "This sign-in is no longer accepted. Sign in again.": "Ko jeike noñemoneĩvéima. Eike jey.",
   "This signs {name} out on {device} and deletes its CLI history and settings there. Tasks on it stop working; their history stays in Nuphos.": "Kóva ofirma {name} osẽ {device}-pe ha ombogue CLI hembiasakue ha ñemboheko upépe. Umi tembiapo hesegua ndomba’apói; hembiasakue opyta Nuphos-pe.",
   "This signs {name} out on {device} and deletes its settings there. Tasks on it stop working; their history stays in Nuphos.": "Kóva ofirma {name} osẽ {device}-pe ha ombogue iñemohenda upépe. Umi tembiapo hesegua ndomba’apói; hembiasakue opyta Nuphos-pe.",
+  "This site asks you to sign in again whenever the browser closes.": "Ko tenda ojerure reike jey hag̃ua emboty jave kundahára.",
   "This site is waiting for a passkey": "Ko tenda oha’arõ peteĩ clave de paso",
   "This skill brings scripts. Nothing runs when it is installed.": "Ko katupyry ogueru guión. Mba’eve ndoikói oñemboguapy jave.",
   "This skill could not be checked and is unavailable. Check that its files are text.": "Ko katupyry ndaikatúi ojehecha ha ndojeguerekói. Ejesareko umi archivo orekóva ha’eha jehaipyre.",

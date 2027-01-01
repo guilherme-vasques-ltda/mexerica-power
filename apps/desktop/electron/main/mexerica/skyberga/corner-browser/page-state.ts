@@ -5,7 +5,7 @@ import type { WebContents } from 'electron'
 
 const CORNER_WORLD = 1104
 
-type PageFacts = { kind: 'blocked' } | { kind: 'ready'; lines: string[] }
+type PageFacts = { kind: 'blocked' | 'credential' } | { kind: 'ready'; lines: string[] }
 
 const VISIBLE_PAGE = String.raw`(readText) => {
   const marked = globalThis
@@ -37,7 +37,7 @@ const VISIBLE_PAGE = String.raw`(readText) => {
     const description = attributes + ' ' + labels
 
     if (credential.test(description) || code.test(description)) seen.add(field)
-    if (seen.has(field) && visible(field)) return { kind: 'blocked' }
+    if (seen.has(field) && visible(field)) return { kind: 'credential' }
   }
   if (!readText) return { kind: 'ready', lines: [] }
 
@@ -82,8 +82,9 @@ export async function inspectCornerPage(
       { code: `(${VISIBLE_PAGE})(${String(readText)})` },
     ])
 
-    if (!current() || page.isDestroyed() || frame !== page.mainFrame || facts.kind !== 'ready')
-      return { kind: 'blocked' }
+    if (!current() || page.isDestroyed() || frame !== page.mainFrame) return { kind: 'blocked' }
+    if (facts.kind === 'credential') return { kind: 'credential' }
+    if (facts.kind !== 'ready') return { kind: 'blocked' }
     if (facts.lines.some((line) => namesSecret(line) || tellsSecret(line)))
       return { kind: 'blocked' }
 

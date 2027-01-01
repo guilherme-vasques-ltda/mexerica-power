@@ -20,6 +20,7 @@ type Options = {
   owner: AbortSignal
   stoppedText: string
   scope: { account: string; server: string }
+  loginSites: Set<string>
 }
 
 export async function openCornerSession(options: Options) {
@@ -45,6 +46,7 @@ export async function openCornerSession(options: Options) {
   let lastEscape = 0
   let documentGeneration = 0
   let manualDocument: number | undefined
+  let manualLoginHost: string | undefined
   let previousResult: CornerBrowserState | undefined
   let saving: ReturnType<typeof setTimeout> | undefined
 
@@ -104,6 +106,7 @@ export async function openCornerSession(options: Options) {
         answer?.(false)
         expanded = true
         manualDocument = documentGeneration
+        manualLoginHost = state.mode === 'login' ? host : undefined
         previousResult = state.mode === 'stopped' || state.mode === 'done' ? state : undefined
 
         return show({ mode: 'manual' })
@@ -126,6 +129,8 @@ export async function openCornerSession(options: Options) {
         })
 
         if (returned) {
+          if (manualLoginHost === host) options.loginSites.add(host)
+          manualLoginHost = undefined
           manualDocument = undefined
           show({ mode: 'working' })
         }
@@ -208,6 +213,16 @@ export async function openCornerSession(options: Options) {
 
     return null
   }
+  const initial = lease.grant()
+
+  if (
+    initial &&
+    (await inspectCornerPage(page, initial.current, false)).kind === 'credential' &&
+    initial.current()
+  ) {
+    lease.pause()
+    show({ mode: 'login', again: options.loginSites.has(host) })
+  }
 
   return {
     close,
@@ -231,14 +246,14 @@ export async function openCornerSession(options: Options) {
       const result = await inspectCornerPage(page, grant.current, true)
 
       if (!grant.current()) return null
-      if (result.kind === 'blocked') {
+      if (result.kind === 'credential') {
         lease.pause()
-        show({ mode: 'login' })
+        show({ mode: 'login', again: options.loginSites.has(host) })
 
         return null
       }
 
-      return result.lines
+      return result.kind === 'ready' ? result.lines : null
     },
     ask(title: string, timeout: string, signal: AbortSignal) {
       if (state.mode !== 'working' || owner.aborted || signal.aborted) return Promise.resolve(false)

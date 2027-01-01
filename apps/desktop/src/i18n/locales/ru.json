@@ -13565,6 +13565,7 @@
   "This sign-in is no longer accepted. Sign in again.": "Этот вход больше не принимается. Войдите снова.",
   "This signs {name} out on {device} and deletes its CLI history and settings there. Tasks on it stop working; their history stays in Nuphos.": "Это выполнит выход {name} на {device} и удалит там его историю и настройки CLI. Работы на нем перестанут работать; их история останется в Nuphos.",
   "This signs {name} out on {device} and deletes its settings there. Tasks on it stop working; their history stays in Nuphos.": "Это выполнит выход {name} на {device} и удалит там его настройки. Работы на нем перестанут работать; их история останется в Nuphos.",
+  "This site asks you to sign in again whenever the browser closes.": "Этот сайт просит войти снова каждый раз, когда вы закрываете браузер.",
   "This site is waiting for a passkey": "Этот сайт ожидает ввода ключа доступа",
   "This skill brings scripts. Nothing runs when it is installed.": "Этот навык приносит сценарии. При установке ничего не запускается.",
   "This skill could not be checked and is unavailable. Check that its files are text.": "Этот навык не удалось проверить, и он недоступен. Убедитесь, что его файлы являются текстовыми.",

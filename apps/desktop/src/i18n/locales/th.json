@@ -13565,6 +13565,7 @@
   "This sign-in is no longer accepted. Sign in again.": "การลงชื่อเข้าใช้นี้ใช้ไม่ได้แล้ว ลงชื่อเข้าใช้อีกครั้ง",
   "This signs {name} out on {device} and deletes its CLI history and settings there. Tasks on it stop working; their history stays in Nuphos.": "การดำเนินการนี้จะออกจากระบบ {name} บน {device} และลบประวัติ CLI และการตั้งค่าบนเครื่องนั้น ภารกิจบนเอนจินนี้จะหยุดทำงาน แต่ประวัติยังคงอยู่ใน Nuphos",
   "This signs {name} out on {device} and deletes its settings there. Tasks on it stop working; their history stays in Nuphos.": "การดำเนินการนี้จะออกจากระบบ {name} บน {device} และลบการตั้งค่าบนเครื่องนั้น ภารกิจบนเอนจินนี้จะหยุดทำงาน แต่ประวัติยังคงอยู่ใน Nuphos",
+  "This site asks you to sign in again whenever the browser closes.": "เว็บไซต์นี้ขอให้ลงชื่อเข้าใช้อีกครั้งทุกครั้งที่ปิดเบราว์เซอร์",
   "This site is waiting for a passkey": "เว็บไซต์นี้กำลังรอพาสคีย์",
   "This skill brings scripts. Nothing runs when it is installed.": "สกิลนี้มีสคริปต์ ไม่มีสิ่งใดทำงานเมื่อติดตั้ง",
   "This skill could not be checked and is unavailable. Check that its files are text.": "ตรวจสอบสกิลนี้ไม่ได้และไม่สามารถใช้งานได้ โปรดตรวจสอบว่าไฟล์เป็นไฟล์ข้อความ",

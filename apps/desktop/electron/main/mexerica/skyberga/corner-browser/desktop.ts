@@ -27,6 +27,7 @@ const clearProfile = async (scope: { account: string; server: string }) =>
 export function startCornerBrowser(options: Options) {
   let active: Corner | null = null
   let pending: AbortController | undefined
+  const loginSites = new Set<string>()
   const close = () => {
     pending?.abort()
     active?.close()
@@ -34,6 +35,7 @@ export function startCornerBrowser(options: Options) {
   }
   const off = authSession.subscribe((next, previous) => {
     close()
+    loginSites.clear()
     if (
       previous.userId &&
       (!next.token || next.userId !== previous.userId || next.api !== previous.api)
@@ -85,6 +87,7 @@ export function startCornerBrowser(options: Options) {
           pending?.abort()
           if (active) await active.clear()
           else await clearProfile(scope)
+          loginSites.clear()
           active = null
 
           return ok
@@ -100,6 +103,7 @@ export function startCornerBrowser(options: Options) {
             preload: join(dirname(fileURLToPath(import.meta.url)), 'skyberga-corner-preload.cjs'),
             partition: options.partition,
             scope,
+            loginSites,
             requestedUrl: command.url,
             owner: AbortSignal.any([attempt.signal, signal]),
             stoppedText: t('I stopped'),

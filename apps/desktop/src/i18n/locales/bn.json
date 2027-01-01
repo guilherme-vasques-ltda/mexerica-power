@@ -13565,6 +13565,7 @@
   "This sign-in is no longer accepted. Sign in again.": "এই সাইন-ইন আর গ্রহণ করা হচ্ছে না। আবার সাইন ইন করুন।",
   "This signs {name} out on {device} and deletes its CLI history and settings there. Tasks on it stop working; their history stays in Nuphos.": "এটি {device} এ {name} সাইন আউট করে এবং এর CLI ইতিহাস এবং সেটিংস মুছে দেয়। এটিতে জবগুলি কাজ করা বন্ধ করে দেয়; তাদের ইতিহাস Nuphos এ থাকে।",
   "This signs {name} out on {device} and deletes its settings there. Tasks on it stop working; their history stays in Nuphos.": "এটি {device}-এ {name} সাইন আউট করে এবং সেখানে এর সেটিংস মুছে দেয়। এটিতে জবগুলি কাজ করা বন্ধ করে দেয়; তাদের ইতিহাস Nuphos এ থাকে।",
+  "This site asks you to sign in again whenever the browser closes.": "ব্রাউজার বন্ধ হলে এই সাইটে আবার সাইন ইন করতে হয়।",
   "This site is waiting for a passkey": "এই সাইট একটি পাসকি জন্য অপেক্ষা করছে",
   "This skill brings scripts. Nothing runs when it is installed.": "এই skill স্ক্রিপ্ট নিয়ে আসে। এটি ইনস্টল করা হলে কিছুই চলে না।",
   "This skill could not be checked and is unavailable. Check that its files are text.": "এই skill চেক করা যায়নি এবং অনুপলব্ধ. এর ফাইলগুলি পাঠ্য কিনা তা পরীক্ষা করুন।",

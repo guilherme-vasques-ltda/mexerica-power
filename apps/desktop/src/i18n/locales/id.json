@@ -13565,6 +13565,7 @@
   "This sign-in is no longer accepted. Sign in again.": "Proses masuk ini tidak lagi diterima. Masuk lagi.",
   "This signs {name} out on {device} and deletes its CLI history and settings there. Tasks on it stop working; their history stays in Nuphos.": "Ini mengeluarkan {name} di {device} dan menghapus riwayat CLI serta pengaturannya di sana. Pekerjaan di sana berhenti bekerja; riwayatnya tetap ada di Nuphos.",
   "This signs {name} out on {device} and deletes its settings there. Tasks on it stop working; their history stays in Nuphos.": "Ini mengeluarkan {name} di {device} dan menghapus pengaturannya di sana. Pekerjaan di sana berhenti bekerja; riwayatnya tetap ada di Nuphos.",
+  "This site asks you to sign in again whenever the browser closes.": "Situs ini meminta Anda masuk lagi setiap kali peramban ditutup.",
   "This site is waiting for a passkey": "Situs ini sedang menunggu kunci sandi",
   "This skill brings scripts. Nothing runs when it is installed.": "Skill ini membawa skrip. Tidak ada yang dijalankan saat dipasang.",
   "This skill could not be checked and is unavailable. Check that its files are text.": "Skill ini tidak dapat diperiksa dan tidak tersedia. Pastikan berkasnya berupa teks.",

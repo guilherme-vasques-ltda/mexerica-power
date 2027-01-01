@@ -13565,6 +13565,7 @@
   "This sign-in is no longer accepted. Sign in again.": "此登入已不再被接受。請重新登入。",
   "This signs {name} out on {device} and deletes its CLI history and settings there. Tasks on it stop working; their history stays in Nuphos.": "這會在 {device} 上登出 {name}，並刪除其 CLI 歷史記錄與設定。其上的工作將停止運作，歷史記錄則會保留在 Nuphos 中。",
   "This signs {name} out on {device} and deletes its settings there. Tasks on it stop working; their history stays in Nuphos.": "這會在 {device} 上登出 {name} 並刪除其設定。其上的工作將停止運作，歷史記錄則會保留在 Nuphos 中。",
+  "This site asks you to sign in again whenever the browser closes.": "每次關閉瀏覽器後，這個網站都會要求你重新登入。",
   "This site is waiting for a passkey": "這個網站正在等待密碼金鑰",
   "This skill brings scripts. Nothing runs when it is installed.": "此技能包含腳本。安裝時不會執行任何內容。",
   "This skill could not be checked and is unavailable. Check that its files are text.": "無法檢查這項技能，暫時無法使用。請確認其檔案為文字格式。",

@@ -67,9 +67,9 @@ test('a password field stays protected after the page shows its value as text', 
   const field = new Field('password')
   const { page } = documentOf(['recovery phrase'], [field])
 
-  assert.deepEqual(await inspectCornerPage(page, () => true, false), { kind: 'blocked' })
+  assert.deepEqual(await inspectCornerPage(page, () => true, false), { kind: 'credential' })
   field.type = 'text'
-  assert.deepEqual(await inspectCornerPage(page, () => true, true), { kind: 'blocked' })
+  assert.deepEqual(await inspectCornerPage(page, () => true, true), { kind: 'credential' })
 })
 
 test('frames and secret text block inspection before anything can reach a caller', async () => {
