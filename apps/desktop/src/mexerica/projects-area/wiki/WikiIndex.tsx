@@ -4,6 +4,7 @@ import { useMemo, useRef, useState } from 'react'
 
 import { Button } from '../../../components/ui/button'
 import { IconButton } from '../../../components/ui/icon-button'
+import { InputGroup, InputGroupInput } from '../../../components/ui/input-group'
 import { t } from '../../../i18n'
 import { connectPersonalCredential } from '../../../views/settings/personalCredentials'
 
@@ -102,10 +103,13 @@ export function WikiIndex({
   return (
     <nav aria-label={t('Wiki index')} className="flex min-h-0 flex-1 flex-col pe-1 pb-2 ps-3 pt-1">
       <WikiBookHeader projectName={projectName} onBack={onBack} />
-      <label className="me-2 mt-1 mb-2 flex h-[34px] flex-none items-center gap-2 rounded-lg bg-surface-sunken ps-2.5 pe-1 text-tertiary focus-within:ring-2 focus-within:ring-line-focus">
+      <InputGroup
+        render={<label />}
+        className="me-2 mt-1 mb-2 flex h-[34px] flex-none items-center gap-2 rounded-lg bg-surface-sunken ps-2.5 pe-1 text-tertiary"
+      >
         <Search aria-hidden className="size-4 shrink-0" />
         <span className="sr-only">{t('Search the Wiki')}</span>
-        <input
+        <InputGroupInput
           ref={input}
           value={query}
           onChange={(event) => setQuery(event.target.value)}
@@ -129,7 +133,7 @@ export function WikiIndex({
           placeholder={t('Search the Wiki')}
           aria-label={t('Search the Wiki')}
           autoComplete="off"
-          className="h-full min-w-0 flex-1 bg-transparent text-[13px] text-primary outline-none placeholder:text-tertiary"
+          className="h-full text-[13px] text-primary placeholder:text-tertiary"
         />
         {query && (
           <IconButton
@@ -140,7 +144,7 @@ export function WikiIndex({
             onClick={clear}
           />
         )}
-      </label>
+      </InputGroup>
       <div id="wiki-index-tree" className="flex min-h-0 flex-1 flex-col">
         {trimmed ? (
           <div
