@@ -35,6 +35,8 @@ export async function insideProjectWall(
   if (isProjectBot(to)) return bot === target
   // A cited Agent's side conversation for a project (MEP-2961) is reached only by its own work.
   if (to?.projectVisit) return from?.projectVisit?.visitId === to.projectVisit.visitId
+  // Nor does that work act on anything outside it.
+  if (from?.projectVisit && !reading) return false
   if (!bot) {
     // A deleted project's Bot, back from the archive, is one Berga may give work to like any other.
     const released = to?.projectBotId === target

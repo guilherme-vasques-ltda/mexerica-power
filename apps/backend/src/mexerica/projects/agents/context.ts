@@ -3,6 +3,7 @@
 // else is answering now. None of it is ever part of the person's message.
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { fenceUntrusted } from '@/lib/agent/untrusted-content'
+import { markSuspectTurn } from '@/mexerica/outside-check/suspect-turn'
 
 import { projectCited } from './store'
 
@@ -39,6 +40,8 @@ async function forProjectBot(botId: string, userId: string, putBack: (() => Prom
     })
     const done = fresh.map((doc) => doc._id)
 
+    // Before the replies are handed over: a failure here keeps them for a later turn.
+    if (fresh.some((doc) => doc.held)) await markSuspectTurn(botId)
     await projectCited().updateMany({ _id: { $in: done } }, { $set: { told: true } })
     putBack.push(() => projectCited().updateMany({ _id: { $in: done } }, { $set: { told: false } }))
     blocks.push(

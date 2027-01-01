@@ -219,6 +219,11 @@ describe.skipIf(!enabled)('other Agents in a project’s conversation (MEP-2961)
         },
       ],
     })
+    let shown = ''
+
+    during = async () => {
+      shown = (await projectCited().findOne({ visitId: turns[0]!.sessionId }))?.history ?? ''
+    }
     await send([lia], 'What do you think?')
     await settled()
     const visit = turns[0]!.sessionId
@@ -236,7 +241,8 @@ describe.skipIf(!enabled)('other Agents in a project’s conversation (MEP-2961)
     // The history went apart, as content; and a copied reply is never the person's own words.
     const doc = await projectCited().findOne({ visitId: visit })
 
-    expect(doc?.history).toContain('only-here')
+    expect(shown).toContain('only-here')
+    expect(doc?.history).toBe('')
     expect((await writtenByPerson(userId, [botId])).join('\n')).not.toContain('tangerine')
   })
 

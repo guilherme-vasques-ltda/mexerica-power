@@ -13,10 +13,17 @@ import { installTurnRunner, resetTurnRunner } from '@/lib/agent/turn-runner'
 import { closeDb, connectDb } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { teams } from '@/lib/identity/shared'
+import {
+  inSuspectTurn,
+  markSuspectTurn,
+  ownerWroteAgain,
+} from '@/mexerica/outside-check/suspect-turn'
 
+import { insideProjectWall } from '../bot-wall'
 import { projectLimitOf } from '../held-limit'
 import { projects } from '../store'
 
+import { citedTurnContext } from './context'
 import { addProjectAgent } from './members'
 import { createProjectAgentRoutes } from './routes'
 import { sendToCited } from './send'
@@ -167,6 +174,36 @@ describe.skipIf(!enabled)('the limits of a cited Agent (MEP-2961)', () => {
       mexericaProjectId: projectId,
     })
     expect((await agentConversations().findOne({ sessionId }))?.projectBotId).toBeUndefined()
+  })
+
+  test('a held reply keeps the turn that first reads it asking', async () => {
+    await setSessionBypass(botId, userId, true)
+    await citedTurnContext(botId, userId)
+    during = async () => markSuspectTurn(await visitId())
+    await send()
+    await settled()
+    during = undefined
+    expect(await inSuspectTurn(botId)).toBe(true)
+
+    // The person writes to the project's own Agent next: its turn starts, then reads the reply.
+    await ownerWroteAgain({ sessionId: botId, userId, humanTurn: true, signedIn: true }, [
+      { id: randomUUID() },
+    ])
+    expect(await citedTurnContext(botId, userId)).toContain('agent-replies')
+    expect(await inSuspectTurn(await visitId())).toBe(true)
+    expect(await getSessionBypass(botId, userId)).toBe(false)
+  })
+
+  test('work below the side conversation acts on nothing outside it', async () => {
+    const visit = await visitId()
+    const work = (await agentConversations().findOne({ teamId, parentSessionId: visit }))!.sessionId
+
+    for (const from of [visit, work]) {
+      expect(await insideProjectWall(from, teo)).toBe(false)
+      expect(await insideProjectWall(from, botId)).toBe(false)
+    }
+    expect(await insideProjectWall(visit, work)).toBe(true)
+    expect(await insideProjectWall(work, visit)).toBe(true)
   })
 
   test('only a person in the signed-in app reaches the routes', async () => {

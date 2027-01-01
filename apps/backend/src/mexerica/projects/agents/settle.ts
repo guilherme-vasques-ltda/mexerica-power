@@ -49,7 +49,8 @@ async function answerTo(doc: CitedDoc) {
 async function finish(id: string, state: CitedDoc['state']) {
   await projectCited().updateOne(
     { _id: id, state: { $in: ['running', 'copying'] } },
-    { $set: { state, updatedAt: new Date() } },
+    // What it was shown of the conversation is not kept once it is over.
+    { $set: { state, history: '', updatedAt: new Date() } },
   )
 }
 
@@ -61,7 +62,11 @@ async function copy(doc: CitedDoc, said: string) {
   const agent = await callableAgent(agentId, scope)
 
   if (!agent || !(await isProjectMember(scope, agentId))) return finish(doc._id, 'failed')
-  if (await inSuspectTurn(visitId)) await markSuspectTurn(botId)
+  if (await inSuspectTurn(visitId)) {
+    // Kept with the citation: the mark may be lifted before the project's Agent reads the reply.
+    await projectCited().updateOne({ _id: doc._id }, { $set: { held: true } })
+    await markSuspectTurn(botId)
+  }
   try {
     const kept = await appendConversationMessages({
       sessionId: botId,

@@ -35,6 +35,8 @@ export type CitedDoc = {
   history: string
   /** The project's own Agent was cited in the same message. */
   alsoBot: boolean
+  /** The side conversation was held for something it read when the reply left it. */
+  held?: boolean
   /** The project's own Agent has been told of the reply. */
   told?: boolean
   createdAt: Date

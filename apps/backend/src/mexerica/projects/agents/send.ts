@@ -98,7 +98,7 @@ export async function sendToCited(scope: Scope, send: CitedSend) {
         logError('mexerica.projects.cited_start_failed', error, { session_id: agent.sessionId })
         await projectCited().updateOne(
           { _id, state: 'running' },
-          { $set: { state: 'failed', updatedAt: new Date() } },
+          { $set: { state: 'failed', history: '', updatedAt: new Date() } },
         )
       })
     }),
