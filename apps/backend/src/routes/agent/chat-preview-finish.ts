@@ -4,7 +4,6 @@
 // their tool steps, give the conversation a title, and record what the
 // agent's memory tools did this turn.
 
-import { appendTranscriptMessages } from '@/lib/agent/db'
 import { deliverWaitingAnswers } from '@/lib/agent/deliver-waiting-answers'
 import { mergePreviewMemoryActivity } from '@/lib/agent/memory-slots/preview-activity-store'
 import { partsWithoutFailureNotice } from '@/lib/claude-code-preview/codex-turn-failure'
@@ -29,8 +28,9 @@ import { withRunTurnKey } from '@/mexerica/turn-undo/reply-key'
 import { replyMessageId } from '@/mexerica/chat-receipts/reply-id'
 
 import { finishPreviewTurnMemory } from './chat-preview-memory'
+import { storeTurn } from './chat-preview-store'
 import { traceAgentChatError } from './trace'
-import { getFirstTranscriptMessage, uiMessagesToTranscript } from './transcript'
+import { uiMessagesToTranscript } from './transcript'
 import { storedTranscriptTail } from './transcript-tail'
 
 import type { PreviewTurnMemory } from './chat-preview-memory'
@@ -39,25 +39,6 @@ import type { PreviewToolStep } from '@/lib/claude-code-preview/preview-transcri
 import type { TurnDiagnostics } from '@/lib/claude-code-preview/turn-diagnostics'
 import type { CompletedCompactionTurn } from '@/mexerica/auto-compaction/schedule'
 import type { UIMessage } from 'ai'
-
-type StoredTurn = Record<
-  'sessionId' | 'teamId' | 'userId' | 'firstMessage' | 'locale' | 'provider',
-  string
->
-
-function storeTurn(turn: StoredTurn, messages: ReturnType<typeof uiMessagesToTranscript>) {
-  return appendTranscriptMessages({
-    sessionId: turn.sessionId,
-    userId: turn.userId,
-    teamId: turn.teamId,
-    title: '',
-    firstMessage: getFirstTranscriptMessage(messages, turn.firstMessage || 'New chat'),
-    messages,
-    locale: turn.locale,
-    provider: turn.provider,
-    preserveTitle: true,
-  })
-}
 
 export async function finishPreviewTurn(args: {
   run: AgentRun
