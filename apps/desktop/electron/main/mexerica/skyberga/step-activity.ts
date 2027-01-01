@@ -37,9 +37,11 @@ type Around = {
 
 /**
  * What sends the form of a page that asks for a card, and not a message written there to someone. A
- * button whose own name says what goes, as "Send code", is the form only when the Bot says so.
+ * button whose own name says what goes, as "Send code", is the form only when the Bot says so. One
+ * that does not say what it does, as "Next", is asked by its name.
  */
 function sendsForm({ mark, direct, aim, recipient }: WorkStep, body = false) {
+  if (aim?.unsaid) return false
   if (mark?.what === 'form') return true
   if (recipient && body) return false
 

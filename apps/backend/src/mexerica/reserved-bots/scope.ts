@@ -7,6 +7,8 @@
 import { AppError } from '@/lib/errors'
 import { runWithHiddenSessions } from '@/lib/identity/token-team-scope'
 
+import { asAgentRequest } from '../own-request/agent-written'
+
 import { hiddenProjectBots, projectLine, reservedViewFor, teamsOf } from './boundary'
 import { namesAny, namesOutside } from './targets'
 
@@ -43,9 +45,9 @@ export async function asAgent(
   ])
   const hidden = new Set([...hide, ...roots, ...projectBots])
 
-  if (hidden.size === 0 && !project) return next()
+  if (hidden.size === 0 && !project) return asAgentRequest(next)
   if ((await namesAny(hidden, c.req)) || (project && (await namesOutside(project, c.req))))
     throw new AppError(404, 'not_found', 'Conversation not found')
 
-  return runWithHiddenSessions(hidden, next, project ?? undefined)
+  return runWithHiddenSessions(hidden, () => asAgentRequest(next), project ?? undefined)
 }

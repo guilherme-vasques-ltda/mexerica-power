@@ -25,6 +25,8 @@ type Change = {
 // Teams whose push stream is up. Any other team's chats poll: before the first connect, while
 // it is down (an error, a proxy that blocks it), or on a backend without it (#3914).
 const connected = new Set<string>()
+/** Teams whose stream went down: an Agent moved until it is back was not heard. */
+const dropped = new Set<string>()
 
 /** Whether a team's chats hear of their changes now, so they need no poll. */
 export const pushed = (teamId: string) => connected.has(teamId)
@@ -64,6 +66,9 @@ export function applyChange(
   client: QueryClient,
   { teamId, sessionId, connected: up, groupPhotoChanged, runtimeMoved, listedRow }: Change,
 ) {
+  const back = up === true && dropped.delete(teamId)
+  const moved = runtimeMoved || back
+
   if (up !== undefined) {
     // Told again what it already knows (every view that asks to follow hears it): nothing to read.
     if (up === connected.has(teamId)) return
@@ -72,6 +77,7 @@ export function applyChange(
       followPace(teamId)
     } else {
       connected.delete(teamId)
+      dropped.add(teamId)
       leavePace(teamId)
       // Its next read may be half a minute away, and what changes until then is not heard.
       readLists(client, teamId)
@@ -81,10 +87,12 @@ export function applyChange(
   chatChanged(sessionId)
   if (sessionId && wakeList(teamId)) readLists(client, teamId)
   // Older rows beyond the first page also need to catch up after a photo change or a move.
-  if (groupPhotoChanged || runtimeMoved)
+  if (groupPhotoChanged || moved)
     void client.invalidateQueries({ queryKey: queryKeys.agentSessions(teamId) })
-  if (runtimeMoved) {
-    void client.invalidateQueries({ queryKey: ['user', 'engine-move', teamId, sessionId] })
+  if (moved) {
+    void client.invalidateQueries({
+      queryKey: ['user', 'engine-move', teamId, ...(sessionId ? [sessionId] : [])],
+    })
     window.dispatchEvent(new Event('nuphos:conversation-runtime-moved'))
   }
   if (sessionId && listedRow) void relistRow(client, teamId, sessionId, listedRow)

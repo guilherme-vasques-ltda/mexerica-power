@@ -4,7 +4,7 @@
 import { approves, asksToApprove } from '../../../../shared/mexerica/skyberga-saved/approves.ts'
 
 import { careOf } from './careful-labels.ts'
-import { sendsForm } from './form-buttons.ts'
+import { mayPay, sendsForm } from './form-buttons.ts'
 import { redactAxLabel, standsIn } from './decision-client.ts'
 import { endingOfButton, endingOfLabel, targetIn } from './label-ending.ts'
 import { menuPath } from './live-keys.ts'
@@ -201,6 +201,15 @@ export const buttonOnPage = (step: WorkStep, at: AxFacts | null, window?: StepWi
     : null
 
 const nameAt = ({ label, title, description }: AxFacts) => label || title || description || ''
+
+/** Whether the button with the cursor may pay, on a page that asks for a card, or nobody can tell. */
+export async function mayPayAt(at: AxFacts | null, look: () => Promise<Sight | null>) {
+  if (at?.role !== 'AXButton' || !mayPay(nameAt(at))) return false
+  const sight = await look()
+  const aim = sight?.aim?.(at.role, nameAt(at))
+
+  return aim && aim !== 'many' ? !!aim.charges || !!aim.unsaid : sight?.takesCard !== false
+}
 
 /** The control to look for on the screen before the question: the one clicked, or under the key. */
 export function aimsAt(step: WorkStep, at: AxFacts | null) {
