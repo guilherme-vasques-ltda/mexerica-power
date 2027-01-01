@@ -110,15 +110,30 @@ test('no field of LibreOffice takes such a formula, not even on a second line', 
 })
 
 test('only a window proven to be a text document takes text outside a cell', () => {
-  const window = (roles: string[], more: object = {}) =>
-    ({ bundleId: calc, nodes: roles.map((role) => ({ role })), ...more }) as never
-  const text = ['AXWindow', 'AXTextArea', 'AXToolbar']
+  // As the engine tells each window on a Mac: neither the bars nor the table of a sheet are in it.
+  const font = [
+    { role: 'AXGroup', title: 'Font Name' },
+    { role: 'AXComboBox', title: 'Font Name', automation_id: 'fontnamecombobox' },
+  ]
+  const text = [{ role: 'AXWindow', title: 'letter.odt' }, { role: 'AXTextArea' }, ...font]
+  const window = (nodes: object[], more: object = {}) =>
+    ({ bundleId: calc, nodes, ...more }) as never
 
   assert.equal(joinsFormula(window(text), 'AXTextArea'), false)
   for (const [why, seen] of [
     ['cut short', window(text, { cut: 'start' })],
-    ['a table', window([...text, 'AXTable'])],
-    ['a wizard', window(['AXWindow', 'AXTextArea'])],
+    ['a sheet with the line hidden', window([...text, { role: 'AXTextField', title: 'A1' }])],
+    [
+      'a sheet with no cell read',
+      window([...text, { role: 'AXComboBox', title: 'Total', automation_id: 'pos_window' }]),
+    ],
+    [
+      'the wizard',
+      window([
+        { role: 'AXWindow', title: 'Function Wizard' },
+        { role: 'AXTextArea', title: 'For~mula:', automation_id: 'ed_formula' },
+      ]),
+    ],
     ['nothing read', window([])],
   ] as const)
     assert.equal(joinsFormula(seen, 'AXTextArea'), true, why)
