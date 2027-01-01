@@ -103,7 +103,7 @@ export type SalePorts = {
   find: (orderId: string) => Promise<ProviderCheckout | 'absent'>
   /** Payment data is read from this provider and is never copied into application records. */
   payments?: (purchaseId: string, cursor: string | undefined) => Promise<SalePaymentPage>
-  /** Every purchase's payments, newest first. */
+  /** Every purchase's payments, newest first. Throws `Invalid billing cursor` for a cursor it did not make. */
   allPayments?: (query: {
     group: SalePaymentGroup | undefined
     cursor: string | undefined
