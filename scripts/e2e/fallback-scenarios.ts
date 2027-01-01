@@ -201,7 +201,10 @@ function movesDown(name: string, prompt: string, expected?: RegExp, cut = false)
           ).messages.some((message) => message.id.includes('-after-limit-')),
         )
         // Left there, it would run during a later scenario.
-        await owner('DELETE', `${conversationPath}?teamId=${stack.teamId}`)
+        await owner('PATCH', `${conversationPath}/archive`, {
+          teamId: stack.teamId,
+          archived: true,
+        })
       } finally {
         await fallBackTo(null)
       }

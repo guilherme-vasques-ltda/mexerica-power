@@ -33,6 +33,11 @@ export const diskScenarios: Scenario[] = [
           .getByText(`moved this job from Claude Code · E2E fixture agent to`)
           .filter({ visible: true })
           .waitFor()
+        // The note of the move sits where the handoff banner goes, until it is closed.
+        await page
+          .getByRole('group', { name: `The conversation now runs on ${LAPTOP}` })
+          .getByRole('button', { name: 'Dismiss', exact: true })
+          .click()
         const banner = diskPressure(page, LAPTOP, 93)
 
         await banner.waitFor()
@@ -113,6 +118,11 @@ export const diskScenarios: Scenario[] = [
           .getByText(`moved this job from Claude Code · E2E fixture agent to`)
           .filter({ visible: true })
           .waitFor()
+        // The note of the move sits where the handoff banner goes, until it is closed.
+        await page
+          .getByRole('group', { name: `The conversation now runs on ${BOX}` })
+          .getByRole('button', { name: 'Dismiss', exact: true })
+          .click()
         const banner = diskPressure(page, BOX, 93)
 
         await banner.getByRole('button', { name: 'Free space' }).click()
