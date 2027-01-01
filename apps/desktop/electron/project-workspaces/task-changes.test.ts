@@ -92,10 +92,9 @@ test('reports a modified tracked file with hunks only', async (t) => {
   assert.equal(file.patch?.includes('diff --git'), false)
 })
 
-test("a file the person's Git wrote with its own line endings shows only the changed line", async (t) => {
-  const { temp, worktreeRoot, record } = await fixture(t)
+/** The person's Git as Git for Windows installs it. */
+async function windowsLineEndings(t: TestContext, temp: string) {
   const home = { HOME: process.env.HOME, USERPROFILE: process.env.USERPROFILE }
-  const file = path.join(worktreeRoot, 'readme.txt')
 
   t.after(() => {
     for (const [key, value] of Object.entries(home)) {
@@ -106,16 +105,45 @@ test("a file the person's Git wrote with its own line endings shows only the cha
   await writeFile(path.join(temp, '.gitconfig'), '[core]\n\tautocrlf = true\n')
   process.env.HOME = temp
   process.env.USERPROFILE = temp
+}
+
+test("a file the person's Git wrote with its own line endings shows only the changed line", async (t) => {
+  const { temp, worktreeRoot, record } = await fixture(t)
+  const file = path.join(worktreeRoot, 'readme.txt')
+
+  await windowsLineEndings(t, temp)
   await rm(file)
   git(worktreeRoot, 'checkout', '--', 'readme.txt')
   assert.equal(await readFile(file, 'utf8'), 'a b\r\nbase\r\n')
-  await writeFile(file, 'a b\r\nchanged\r\n')
+  for (const written of ['a b\r\nchanged\r\n', 'a b\nchanged\n', 'a b\r\nchanged\n']) {
+    await writeFile(file, written)
+    const result = await taskChanges(record, { ignoreWhitespace: false })
+
+    assert.ok(result.state === 'ready')
+    assert.deepEqual(
+      result.files.map(({ path: name, additions, deletions }) => [name, additions, deletions]),
+      [['readme.txt', 1, 1]],
+    )
+  }
+})
+
+test('a file saved with mixed line endings shows only the changed line', async (t) => {
+  const { temp, worktreeRoot, record } = await fixture(t)
+  const file = path.join(worktreeRoot, 'mixed.txt')
+
+  await writeFile(file, 'one\r\ntwo\nthree\r\n')
+  git(worktreeRoot, '-c', 'core.autocrlf=false', 'add', 'mixed.txt')
+  git(worktreeRoot, '-c', 'core.autocrlf=false', 'commit', '-m', 'mixed')
+  record.baseBranch = 'gone'
+  record.baseCommit = git(worktreeRoot, 'rev-parse', 'HEAD')
+  await windowsLineEndings(t, temp)
+  await writeFile(file, 'one\r\nchanged\nthree\r\n')
   const result = await taskChanges(record, { ignoreWhitespace: false })
 
   assert.ok(result.state === 'ready')
   assert.deepEqual(
     result.files.map(({ path: name, additions, deletions }) => [name, additions, deletions]),
-    [['readme.txt', 1, 1]],
+    [['mixed.txt', 1, 1]],
   )
 })
 

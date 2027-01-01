@@ -32,6 +32,7 @@ import { parseArgs } from 'node:util'
 
 import { patchDesktopAdapter, patchDesktopBridge, patchDesktopShim } from './adapter-patches.mjs'
 import { deviceAppsHelperArgs } from './mexerica/device-apps-helper.mjs'
+import { moduleFiles } from './mexerica/module-files.mjs'
 import { checkPi, stagePi } from './mexerica/pi-package.mjs'
 import { findBrokenLinks, findMissingShared } from './bundle-check.mjs'
 import {
@@ -101,10 +102,12 @@ export const SHIM_SOURCES = [
   'mexerica/opencode-model-choice.mjs',
   'mexerica/opencode-v2-config.mjs',
   'mexerica/opencode-shell.mjs',
+  'mexerica/opencode-always.mjs',
   'mexerica/opencode-call-first.mjs',
   'mexerica/search-asks.mjs',
   'mexerica/dsh-page-asks.mjs',
   'mexerica/opencode-config-home.mjs',
+  'mexerica/opencode-import.mjs',
   'mexerica/opencode-subagents.mjs',
   'mexerica/silent-mcp.mjs',
   'mexerica/mexerica-ai.mjs',
@@ -514,25 +517,8 @@ export async function prepare({
     cpSync(join(RUNTIME_DIR, 'dsh-sign-in.mjs'), join(out, 'dsh-sign-in.mjs'))
     cpSync(join(RUNTIME_DIR, 'hermes-login.mjs'), join(out, 'hermes-login.mjs'))
     cpSync(join(RUNTIME_DIR, 'hermes-providers.json'), join(out, 'hermes-providers.json'))
-    cpSync(join(RUNTIME_DIR, 'pi-login.mjs'), join(out, 'pi-login.mjs'))
-    cpSync(join(RUNTIME_DIR, 'pi-session.mjs'), join(out, 'pi-session.mjs'))
-    for (const name of [
-      'pi-approvals',
-      'pi-files',
-      'file-media',
-      'file-payload',
-      'google-files',
-      'pdf-text',
-      'pi-notices',
-      'pi-connections',
-      'pi-key-login',
-      'pi-key-redaction',
-      'pi-known-models',
-      'fetched-program',
-      'windows-bash',
-      'windows-bash-words',
-    ])
-      cpSync(join(RUNTIME_DIR, `mexerica/${name}.mjs`), join(out, `mexerica/${name}.mjs`))
+    for (const file of moduleFiles(RUNTIME_DIR, 'pi-login.mjs'))
+      cpSync(join(RUNTIME_DIR, file), join(out, file))
     // How Pi's and DSH's wrappers launch a `.cmd` on Windows.
     cpSync(join(RUNTIME_DIR, 'cmd-shell.mjs'), join(out, 'cmd-shell.mjs'))
     cpSync(join(RUNTIME_DIR, 'browser-login.mjs'), join(out, 'browser-login.mjs'))

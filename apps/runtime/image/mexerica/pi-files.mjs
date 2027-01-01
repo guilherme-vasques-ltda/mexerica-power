@@ -27,6 +27,10 @@ const INSTRUCTIONS =
   'Cite only what you used, as “excerpt” [1, p. 2] for a PDF or “excerpt” [1, 100-400 ms] for a ' +
   'recording. Say when your reading is partial or uncertain.'
 
+const INSTALL_FFMPEG = [process.execPath, fileURLToPath(new URL('ffmpeg.mjs', import.meta.url))]
+  .map((path) => `"${path.replaceAll('\\', '/')}"`)
+  .join(' ')
+
 const REASONS = {
   declined: 'the person did not approve sending it (or nobody answered in time)',
   unsupported: 'the model in use does not take this kind of file in this connection',
@@ -57,6 +61,8 @@ function wayOut(file, reason) {
     return 'No text could be extracted from it: it may be a scan. Suggest images of the pages, or an Anthropic or OpenAI connection by API key that reads PDFs.'
   if (file.kind === 'audio')
     return 'If you have the transcribe_media tool, offer to use it. Otherwise suggest pasting a transcript, or sending a mono 16-bit WAV of up to 20 minutes to gpt-6.3-astra by OpenAI API key.'
+  if (reason === 'no_ffmpeg')
+    return `Offer to download FFmpeg, a free program of about 100 MB, and only after a yes run \`${INSTALL_FFMPEG}\`; then ask the person to send the video again. Otherwise suggest images of the moments that matter.`
   return 'Suggest images of the moments that matter, or a video of up to 60 seconds and 16 MB with a model that reads images.'
 }
 

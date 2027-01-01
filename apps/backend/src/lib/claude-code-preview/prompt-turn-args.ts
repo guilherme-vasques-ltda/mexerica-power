@@ -6,6 +6,7 @@ import type { AgentSessionOrigin } from '@/lib/agent/message-origin'
 import type { CompactionTarget } from '@/mexerica/auto-compaction/policy'
 import type { ComputerWaitDelivery } from '@/mexerica/computer-wait/dispatch'
 import type { EngineTopicRelay } from '@/mexerica/engine/topic-host'
+import type { ProjectFolderGrant } from '@/mexerica/projects/agent-folder'
 import type { RuntimeAttachment } from './runtime-attachments'
 import type { TeamRuntimeEndpoint, TeamSession } from './team-openab-runtime'
 import type { renewTurnCredentials } from './turn-credential-renewal'
@@ -35,6 +36,8 @@ export type PromptTurnArgs = {
   message: string
   personalMemory?: (session: TeamSession) => Promise<string | undefined>
   projectMemory?: (session: TeamSession) => Promise<ProjectMemoryGrant | undefined>
+  /** Mexerica (MEP-2839): the project's folder, for the project's own Bot and this message only. */
+  projectFolder?: () => Promise<ProjectFolderGrant | undefined>
   /** The user's own words, sent last so a leading slash command reaches the agent. */
   text: string
   attachments?: RuntimeAttachment[]

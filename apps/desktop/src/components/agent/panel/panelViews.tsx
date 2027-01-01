@@ -16,6 +16,7 @@ import { runtimeConfirmedStop, stopAnnouncement } from '../../../mexerica/chat/s
 import { QuoteBanner } from '../../../mexerica/chat-quote/QuoteBanner'
 import { useConversationQuote } from '../../../mexerica/chat-quote/useConversationQuote'
 import { ChatUiTeamContext } from '../../../mexerica/chat-ui/chatUiTeam'
+import { useSpeakerBox } from '../../../mexerica/chat/useSpeakerBox'
 import { CitationDraftKeyContext } from '../../../mexerica/citations/citationContext'
 import { ComputerWaitRecoveryCards } from '../../../mexerica/computer-wait/ComputerWaitRecovery'
 import { promoteQueued } from '../../../mexerica/computer-wait/promote'
@@ -433,6 +434,7 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
       : undefined,
     shown?.sessionId,
   )
+  const speakerBox = useSpeakerBox()
   const composerProps = shown && {
     outbox: localDelivery,
     placeholder: shown.berga ? t('Ask Berga') : undefined,
@@ -478,6 +480,7 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
         }
       : undefined,
     imageScope,
+    ...speakerBox,
   }
 
   return (

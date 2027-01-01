@@ -1,10 +1,11 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { MotionConfig, Reorder } from 'framer-motion'
-import { useEffect, useId, useRef, useState } from 'react'
+import { useContext, useEffect, useId, useRef, useState } from 'react'
 
 import { api } from '../../api'
 import { t } from '../../i18n'
 import { isMac } from '../../lib/platform'
+import { RailNamesContext } from '../../mexerica/berga/screen/rail/railNames'
 
 import { sidebarShortcutPage } from './sidebar-shortcuts'
 import { moveTab, pageBeside, setSidebarTabOrder } from './sidebar-tab-order'
@@ -15,7 +16,7 @@ import { useSidebarShortcutHints } from './useSidebarShortcutHints'
 
 import type { SidebarTabOrder } from './sidebar-tab-order'
 import type { SidebarPage } from './swipe-gesture'
-import type { KeyboardEvent } from 'react'
+import type { KeyboardEvent, ReactNode } from 'react'
 
 /**
  * Semantic mode switches, each with a visible count: unread Bots and Tasks, open questions on the Inbox.
@@ -29,6 +30,7 @@ export function SidebarPageTabs({
   panels = true,
   shortcutsOnly = false,
   inboxLabel,
+  bots,
 }: {
   page: SidebarPage
   onPage: (page: SidebarPage) => void
@@ -40,8 +42,11 @@ export function SidebarPageTabs({
   panels?: boolean
   shortcutsOnly?: boolean
   inboxLabel?: string
+  /** Mexerica: what the Conversations tab wears in Berga's new screen. */
+  bots?: { icon: ReactNode; mark: ReactNode }
 }) {
   const vertical = orientation === 'vertical'
+  const named = useContext(RailNamesContext)
   const labels = [t('Conversations'), t('Tasks'), inboxLabel ?? t('Inbox')]
   const order = useSidebarTabOrder()
   const showHints = useSidebarShortcutHints()
@@ -148,7 +153,8 @@ export function SidebarPageTabs({
               key={SIDEBAR_PAGES[id]}
               page={id}
               label={label(id)}
-              caption={vertical ? undefined : labels[id]}
+              caption={vertical && !named ? undefined : labels[id]}
+              dress={id === 0 ? bots : undefined}
               shortcutHint={showHints ? String(index + 1) : undefined}
               tooltipSide={vertical ? 'right' : undefined}
               shortcut={`${isMac ? 'ctrl' : 'alt'}+${String(index + 1)}`}

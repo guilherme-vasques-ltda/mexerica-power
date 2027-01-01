@@ -633,6 +633,7 @@ test('offline, Send itself keeps the message; an older server gets only text', a
     const editor = host.querySelector<HTMLElement>('[role=textbox]')
 
     assert.ok(editor)
+    assert.match(host.querySelector('[role="status"]')?.textContent ?? '', /^No connection\./)
     const type = async (text: string) => {
       await act(async () => {
         editor.textContent = text

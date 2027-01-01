@@ -40,7 +40,7 @@ import { toast } from '../ui/toast'
 import { Tooltip } from '../ui/tooltip'
 
 import { agentSessionUrl } from './sessionUrl'
-import { SummaryIcon } from './summary/ChatSummaryToggle'
+import { SummaryIcon } from './summary/SummaryIcon'
 import { useArchiveSession } from './useArchiveSession'
 
 import type { ReactNode } from 'react'

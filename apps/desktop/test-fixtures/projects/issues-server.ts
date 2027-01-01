@@ -38,9 +38,11 @@ const failure = (status: number, code: string, message: string) => ({
 })
 
 function linkState(screen: string): LinkState {
-  if (!(linked ?? !['unlinked', 'link'].includes(screen)))
-    return { linked: false, access: 'none', canEdit: true }
+  if (!(linked ?? !['unlinked', 'unlinkedmember', 'link'].includes(screen)))
+    return { linked: false, access: 'none', canEdit: screen !== 'unlinkedmember' }
   if (screen === 'noaccount') return { linked: true, access: 'none', canEdit: false }
+  if (screen === 'noaccess')
+    return { linked: true, access: 'none', canEdit: false, connected: true }
   if (screen === 'reconnect') return { linked: true, access: 'reconnect', canEdit: true }
   if (screen === 'unavailable') return { linked: true, access: 'unavailable', canEdit: true }
 
@@ -48,7 +50,8 @@ function linkState(screen: string): LinkState {
     linked: true,
     access: 'ok',
     canEdit: true,
-    canWrite: screen !== 'readonly' && screen !== 'issuereadonly',
+    canWrite: !['readonly', 'issuereadonly', 'viewer'].includes(screen),
+    ...(screen === 'viewer' && { readOnly: 'role' as const }),
     consent: consent ?? (screen === 'consent' ? 'unset' : 'yes'),
     create: create ?? (['consent', 'askcreate'].includes(screen) ? 'unset' : 'yes'),
     askCreate: screen === 'askcreate' && create === null,

@@ -68,13 +68,14 @@ test('Codex leaves out the servers of the account', () => {
 test('Codex leaves out the settings of the project, and is told to read its guidance', () => {
   const locked = mexericaPlanConfig(
     { 'ai.nuphos/codex': { env } },
-    { projects: { '/project': { trust_level: 'trusted' } }, developer_instructions: 'Be brief.' },
+    { sandbox_mode: 'read-only', developer_instructions: 'Be brief.' },
     [],
     '/project',
   )
 
   assert.deepEqual(locked.projects, { '/project': { trust_level: 'untrusted' } })
   assert.deepEqual(locked.project_root_markers, [])
+  assert.equal(locked.sandbox_mode, undefined)
   assert.match(locked.developer_instructions, /^Be brief\.\n\n.*AGENTS\.md/)
 })
 

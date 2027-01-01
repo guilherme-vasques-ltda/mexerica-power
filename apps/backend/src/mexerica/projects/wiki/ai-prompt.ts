@@ -50,7 +50,7 @@ export function outlinePrompt(input: {
           ...input.index,
         ]
       : []),
-    `Output only {"pages":[{"id":"short-slug","parent":"id or null","title":"up to 60 characters","about":"one sentence of up to 140 characters","sources":["1 to 6: ${sources}"],"depends":["ids of pages this one needs"],"related":["ids"]}]}.`,
+    `Output only {"pages":[{"id":"short-slug","parent":"id or null","title":"up to 60 characters","about":"one sentence of up to 140 characters on what it covers, without details that may change","sources":["1 to 6: ${sources}"],"depends":["ids of pages this one needs"],"related":["ids"]}]}.`,
     untrusted(input.data),
   ].join('\n')
 }
@@ -61,7 +61,7 @@ export function writePrompt(input: {
   data: string
 }): string {
   return [
-    'Write the pages listed under "Write". For each, output a line "=== id" and then its Markdown, without the page title. Where it says it has no title, output "=== id | title of up to 60 characters | one sentence of up to 140 characters" instead. A page that has pages inside it introduces them. Output nothing else.',
+    'Write the pages listed under "Write". For each, output a line "=== id" and then its Markdown, without the page title. Where it says it has no title, output "=== id | title of up to 60 characters | one sentence of up to 140 characters on what it covers, without details that may change" instead. A page that has pages inside it introduces them. Output nothing else.',
     'The book:',
     ...input.index,
     '',
@@ -79,8 +79,9 @@ export function updatePrompt(input: { index: readonly string[]; data: string }):
   return [
     'The project changed. Rewrite only the sections that became wrong or incomplete for the reader; most changes need nothing.',
     'For each changed section output "=== page-id | ## Its heading | what changed for the reader, in one short sentence" and the whole new section; for the opening of a page, "=== page-id | opening | the sentence" and the whole opening. To drop a section that is no longer true, write only (remove) under its line.',
+    'Notes, documents and finished work come whole, as they are now. What a section took from one of them and it no longer says must go: never keep it as something from the past.',
     'Rewrite only sections you were shown. To another page of the book you can add a section with a new heading.',
-    'For something new and important, output "=== new | parent-id | Title | one sentence" and the page. Use "-" as parent-id for a chapter.',
+    'For something new and important, output "=== new | parent-id | Title | one sentence on what it covers" and the page. Use "-" as parent-id for a chapter.',
     'If nothing needs to change, output only "=== none".',
     'The book:',
     ...input.index,
