@@ -1,0 +1,161 @@
+// Mexerica: what a file the person attached is, read from the copy on this computer, with the limits
+// the app keeps for selected files. Nothing here leaves the computer.
+import { execFile } from 'node:child_process'
+import { lstatSync, readFileSync, realpathSync } from 'node:fs'
+import { basename } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { promisify } from 'node:util'
+
+import { readPdf } from './pdf-text.mjs'
+
+const run = promisify(execFile)
+
+export const LIMITS = {
+  bytes: 25_000_000,
+  audioMs: 20 * 60_000,
+  videoBytes: 16_000_000,
+  videoMs: 60_000,
+  frames: 12,
+}
+const MAX_EDGE = 960
+// The first call may install it on a server's runtime.
+const FFMPEG_MS = 90_000
+const VIDEO = { mp4: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm' }
+const KINDS = { pdf: 'pdf', wav: 'audio', mp3: 'audio', m4a: 'audio', aac: 'audio', ogg: 'audio' }
+for (const extension of ['oga', 'opus', 'flac', 'aiff', 'wma', 'amr']) KINDS[extension] = 'audio'
+for (const extension of [...Object.keys(VIDEO), 'm4v', 'mkv', 'avi']) KINDS[extension] = 'video'
+
+const extensionOf = (name) => name.split('.').at(-1).toLowerCase()
+export const fileKind = (name) => (name.includes('.') ? KINDS[extensionOf(name)] : undefined)
+
+/** A failure the person can be told about: `code` names it. */
+export const fileError = (code) => Object.assign(new Error(code), { code })
+
+// Only a file this turn's attachment job placed (attachment-job.mjs): a message that merely names
+// another path of this computer sends nothing.
+const PLACED = /[\\/]mexerica-attachments-[A-Za-z0-9_-]+[\\/]0[\\/][^\\/]+$/u
+const LINK = /^\[Context\] (file:\/\/\S+)$/gmu
+
+/** The PDF, audio and video files a prompt carries, in order. */
+export function attachedMedia(prompt) {
+  const files = new Map()
+  for (const [, url] of String(prompt ?? '').matchAll(LINK)) {
+    try {
+      const path = realpathSync(fileURLToPath(url))
+      const name = basename(path)
+      const kind = fileKind(name)
+      if (kind && PLACED.test(path) && lstatSync(path).isFile())
+        files.set(path, { path, name, kind, size: lstatSync(path).size })
+    } catch {
+      // Not a file of this computer.
+    }
+  }
+  return [...files.values()]
+}
+
+/** The length of a mono 16-bit PCM WAV of 8 to 48 kHz, the only recording that is sent. */
+export function wavDurationMs(bytes) {
+  const text = (from, to) => bytes.toString('latin1', from, to)
+  if (
+    bytes.length <= 44 ||
+    text(0, 4) !== 'RIFF' ||
+    text(8, 16) !== 'WAVEfmt ' ||
+    bytes.readUInt32LE(4) !== bytes.length - 8 ||
+    bytes.readUInt32LE(16) !== 16 ||
+    bytes.readUInt16LE(20) !== 1 ||
+    bytes.readUInt16LE(22) !== 1 ||
+    bytes.readUInt16LE(32) !== 2 ||
+    bytes.readUInt16LE(34) !== 16 ||
+    text(36, 40) !== 'data'
+  )
+    throw fileError('format')
+  const rate = bytes.readUInt32LE(24)
+  const pcm = bytes.readUInt32LE(40)
+  if (
+    rate < 8000 ||
+    rate > 48_000 ||
+    bytes.readUInt32LE(28) !== rate * 2 ||
+    pcm !== bytes.length - 44 ||
+    pcm % 2 !== 0
+  )
+    throw fileError('format')
+  return Math.ceil((pcm * 1000) / (rate * 2))
+}
+
+function videoMime(name, bytes) {
+  const mime = VIDEO[extensionOf(name)]
+  const webm = bytes.length > 4 && bytes.readUInt32BE(0) === 0x1a45dfa3
+  const iso = bytes.toString('latin1', 4, 8) === 'ftyp'
+  if (!mime || (mime === 'video/webm' ? !webm : !iso)) throw fileError('format')
+  return mime
+}
+
+async function ffmpeg(command, args, options = {}) {
+  try {
+    const { stdout } = await run(command, ['-v', 'error', '-protocol_whitelist', 'file', ...args], {
+      timeout: FFMPEG_MS,
+      maxBuffer: 16 * 1024 * 1024,
+      windowsHide: true,
+      ...options,
+    })
+    return stdout
+  } catch (error) {
+    if (options.signal?.aborted) throw error
+    throw fileError(error?.code === 'ENOENT' || error?.code === 127 ? 'no_ffmpeg' : 'format')
+  }
+}
+
+export function frameTimes(durationMs) {
+  const count = Math.min(LIMITS.frames, Math.max(1, Math.floor(durationMs / 1000)))
+  return Array.from({ length: count }, (_, i) => Math.floor(((i + 0.5) * durationMs) / count))
+}
+
+/** Still images of a video, evenly spaced, as JPEG. */
+export async function videoFrames(file, signal) {
+  const frames = []
+  for (const atMs of frameTimes(file.durationMs)) {
+    const jpeg = await ffmpeg(
+      'ffmpeg',
+      [
+        ...['-ss', String(atMs / 1000), '-i', file.path, '-frames:v', '1'],
+        '-vf',
+        `scale=${String(MAX_EDGE)}:${String(MAX_EDGE)}:force_original_aspect_ratio=decrease`,
+        ...['-f', 'image2pipe', '-c:v', 'mjpeg', 'pipe:1'],
+      ],
+      { encoding: 'buffer', signal },
+    )
+    if (jpeg.length === 0) throw fileError('format')
+    frames.push({ atMs, bytes: jpeg })
+  }
+  return frames
+}
+
+/** The file with its bytes and its pages or length, or the reason it cannot be sent. */
+export async function inspectFile(file, signal) {
+  if (file.size === 0) throw fileError('format')
+  if (file.size > (file.kind === 'video' ? LIMITS.videoBytes : LIMITS.bytes))
+    throw fileError('limit')
+  const bytes = readFileSync(file.path)
+  if (file.kind === 'pdf') {
+    if (bytes.toString('latin1', 0, 5) !== '%PDF-') throw fileError('format')
+    const pdf = await readPdf(file.path).catch(() => {
+      throw fileError('format')
+    })
+    return { ...file, ...pdf, bytes, mime: 'application/pdf' }
+  }
+  if (file.kind === 'audio') {
+    const durationMs = wavDurationMs(bytes)
+    if (durationMs > LIMITS.audioMs) throw fileError('limit')
+    return { ...file, durationMs, bytes, mime: 'audio/wav' }
+  }
+  const mime = videoMime(file.name, bytes)
+  const seconds = await ffmpeg(
+    'ffprobe',
+    ['-show_entries', 'format=duration', '-of', 'csv=p=0', file.path],
+    { signal },
+  )
+  const durationMs = Math.floor(Number(seconds) * 1000)
+  if (!(durationMs > 0)) throw fileError('format')
+  if (durationMs > LIMITS.videoMs) throw fileError('limit')
+  return { ...file, durationMs, bytes, mime }
+}

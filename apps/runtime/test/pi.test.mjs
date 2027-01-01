@@ -90,8 +90,14 @@ test("a session's MCP servers become the mcp.json Pi reads", () => {
           args: ['bridge.mjs'],
           env: { OPENAB_CREDENTIALS_DIR: '/run/creds' },
           exposure: 'direct',
+          timeout: 180,
         },
-        web: { url: 'https://example.com/mcp', headers: { 'X-Key': 'v' }, exposure: 'direct' },
+        web: {
+          url: 'https://example.com/mcp',
+          headers: { 'X-Key': 'v' },
+          exposure: 'direct',
+          timeout: 180,
+        },
       },
     })
   } finally {
