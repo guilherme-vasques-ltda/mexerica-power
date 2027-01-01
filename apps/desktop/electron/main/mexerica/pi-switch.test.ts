@@ -48,7 +48,7 @@ test('on and off again, each once however often it is said', async () => {
   assert.deepEqual([pi.on(), bundledFirst.pi], [false, false])
 })
 
-test('off, a computer with conversations on it still answers them', async () => {
+test('off, a computer with conversations on it still lists their Pi', async () => {
   const { pi } = setup()
 
   bundledCli.pi = '/app/pi'

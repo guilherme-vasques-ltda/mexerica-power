@@ -54,7 +54,7 @@ export async function onlyOnPi(
 /** Opens this Agent's chat and waits for its own box: the one of the chat before is still there. */
 export async function openHeld(page: Page, { title }: Held) {
   await openAgent(page, title)
-  await page.getByText(`Message ${title}`).first().waitFor()
+  await page.getByText(`Message ${title}`).first().waitFor({ state: 'attached' })
   await sleep(2000)
 }
 
@@ -92,7 +92,8 @@ export async function chooseOther(page: Page, { agent }: Held, i: number) {
     .getByRole('option', { name: /second/u })
     .first()
     .click()
-  await page.getByRole('button', { name: 'Apply', exact: true }).click()
+  // By the keyboard: notices of other programs on a test computer may lie over the button.
+  await page.getByRole('button', { name: 'Apply', exact: true }).press('Enter')
   await reply(page, i)
     .first()
     .waitFor({ timeout: 2 * 60_000 })
