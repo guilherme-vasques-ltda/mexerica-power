@@ -25,7 +25,7 @@ test('shows dependencies and an unconfirmed recovery on the corresponding parts'
 
   expect(html).toContain('Waiting for step Prices')
   expect(html).toContain('data-request-step="0"')
-  expect(html).toContain('Automatic recovery was triggered; task restart is unconfirmed.')
+  expect(html).toContain('Automatic recovery started. Work resumption is unconfirmed.')
   expect(
     parseTower({ items: [], requests: [{ id: 'old', steps: [{ status: 'running' }] }] })
       .requests[0]!.steps[0]!.recoveryAttempted,

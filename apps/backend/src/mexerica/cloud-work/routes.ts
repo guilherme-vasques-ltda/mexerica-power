@@ -36,7 +36,7 @@ export function createCloudWorkRoutes(deps = live) {
     zv('query', z.object({ projectId: z.string().regex(PROJECT_ID).optional() })),
     async (c) => {
       if (!fromSignedInApp(c))
-        throw new AppError(403, 'forbidden', 'Sign in to Mexerica to check cloud computers')
+        throw new AppError(403, 'forbidden', 'Sign in to check Mexerica Cloud')
       const teamId = c.get('teamId')
       const userId = c.get('userId')
       const { projectId } = c.req.valid('query')

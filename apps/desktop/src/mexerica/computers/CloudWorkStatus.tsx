@@ -13,13 +13,13 @@ type Props = { teamId: string } & (
 )
 
 function availabilityMessage(availability: CloudAvailability) {
-  if (availability.available) return t('Cloud computers can accept a new task now.')
+  if (availability.available) return t('Mexerica Cloud is available for new work.')
 
   return {
-    off: t('Cloud computers are unavailable here.'),
-    no_plan: t('This team’s plan has no cloud computer hours.'),
-    no_hours: t('This team has used its cloud computer hours for this month.'),
-    busy: t('All cloud computers this team can use are busy. Try again later.'),
+    off: t('Mexerica Cloud is unavailable here.'),
+    no_plan: t('This team’s plan has no Mexerica Cloud hours.'),
+    no_hours: t('This team has used its Mexerica Cloud hours for this month.'),
+    busy: t('Mexerica Cloud is busy. Try again later.'),
   }[availability.reason]
 }
 
@@ -51,12 +51,12 @@ export function CloudWorkStatus({ teamId, projectId, onOpen }: Props) {
     return null
   const message = availability
     ? availabilityMessage(availability)
-    : t('Could not check cloud computers.')
+    : t('Could not check Mexerica Cloud.')
   const work = confirmed?.work ?? []
   const hours = availability && remainingHours(availability)
 
   return (
-    <section className="min-w-0 px-3 py-2 text-xs text-secondary" aria-label={t('Cloud computers')}>
+    <section className="min-w-0 px-3 py-2 text-xs text-secondary" aria-label="Mexerica Cloud">
       <p className="flex flex-wrap items-center gap-2" role="status">
         <Cloud aria-hidden className="size-3.5 shrink-0 text-primary" />
         <span>{status.isLoading ? t('Loading…') : message}</span>
@@ -68,7 +68,7 @@ export function CloudWorkStatus({ teamId, projectId, onOpen }: Props) {
         )}
       </p>
       {projectId && status.isSuccess && work.length === 0 && (
-        <p className="mt-1">{t('None of your tasks in this project are on a cloud computer.')}</p>
+        <p className="mt-1">{t('You have no work in Mexerica Cloud for this project.')}</p>
       )}
       {onOpen && work.length > 0 && (
         <ul className="mt-1 max-h-32 space-y-1 overflow-auto">

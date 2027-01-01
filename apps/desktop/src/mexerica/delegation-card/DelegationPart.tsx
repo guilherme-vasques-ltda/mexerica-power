@@ -43,7 +43,7 @@ export function DelegationPart({
           {!stepReason(step, botName) && <StepWait step={step} steps={steps} />}
           {step.recoveryAttempted && (
             <p className="px-2 text-[12px] text-secondary">
-              {t('Automatic recovery was triggered; task restart is unconfirmed.')}
+              {t('Automatic recovery started. Work resumption is unconfirmed.')}
             </p>
           )}
           {stops?.below(step)}

@@ -16,5 +16,5 @@ test('shows the dependency and unconfirmed recovery in the new Berga screen', ()
 
   expect(html).toContain('Waiting for step Prices')
   expect(html).toContain('data-request-step="0"')
-  expect(html).toContain('Automatic recovery was triggered; task restart is unconfirmed.')
+  expect(html).toContain('Automatic recovery started. Work resumption is unconfirmed.')
 })

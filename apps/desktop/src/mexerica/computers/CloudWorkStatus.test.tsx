@@ -22,9 +22,9 @@ test('shows an unsuccessful check instead of an earlier successful result', () =
   }
   const markup = renderToStaticMarkup(<CloudWorkStatus teamId="team" />)
 
-  expect(markup).toContain('Could not check cloud computers.')
+  expect(markup).toContain('Could not check Mexerica Cloud.')
   expect(markup).toContain('Try again')
-  expect(markup).not.toContain('can accept a new task now')
+  expect(markup).not.toContain('available for new work')
 })
 
 test('tells the person when cloud computers are unavailable and keeps older servers quiet', () => {
@@ -37,7 +37,7 @@ test('tells the person when cloud computers are unavailable and keeps older serv
   expect(renderToStaticMarkup(<CloudWorkStatus teamId="team" />)).toBe('')
   expect(
     renderToStaticMarkup(<CloudWorkStatus teamId="team" projectId="project" onOpen={() => {}} />),
-  ).toContain('Cloud computers are unavailable here.')
+  ).toContain('Mexerica Cloud is unavailable here.')
 
   status.data = null
   expect(renderToStaticMarkup(<CloudWorkStatus teamId="team" />)).toBe('')
