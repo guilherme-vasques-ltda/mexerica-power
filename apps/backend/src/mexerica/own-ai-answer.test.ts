@@ -227,15 +227,21 @@ test('a Pi with no key of its own answers through Mexerica AI, and only when no 
     payerUserId: 'owner',
   }
 
-  client.prompt.mockRejectedValue(new OpenAbRpcError('Authentication required', -32000))
-  expect(await ownAiAnswerLater(asked, connect, complete)).toBe('Two things')
+  expect(await ownAiAnswerLater(asked, connect, complete, () => Promise.resolve(true))).toBe(
+    'Two things',
+  )
   expect(complete.mock.calls[0]?.at(4)).toMatchObject({ routeId: undefined })
   expect(complete.mock.calls[0]?.at(2)).toBe('Conversation')
-  expect(client.close).toHaveBeenCalled()
-  await expect(
-    ownAiAnswerLater({ ...asked, model: 'key-work/gpt' }, connect, complete),
-  ).rejects.toThrow('Authentication required')
-  client.prompt.mockRejectedValue(new OpenAbRpcError('Offline', -32603))
-  await expect(ownAiAnswerLater(asked, connect, complete)).rejects.toThrow('Offline')
+  expect(connect).not.toHaveBeenCalled()
+
+  // A refused key is the person's to fix: nothing is spent on Mexerica AI in its place.
+  client.prompt.mockRejectedValue(new OpenAbRpcError('Authentication required', -32000))
+  for (const [model, keyless] of [
+    [undefined, false],
+    ['key-work/gpt', true],
+  ] as const)
+    await expect(
+      ownAiAnswerLater({ ...asked, model }, connect, complete, () => Promise.resolve(keyless)),
+    ).rejects.toThrow('Authentication required')
   expect(complete).toHaveBeenCalledTimes(1)
 })

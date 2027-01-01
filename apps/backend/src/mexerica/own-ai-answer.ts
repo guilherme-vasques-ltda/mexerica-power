@@ -1,6 +1,7 @@
 // One short answer from the AI a conversation already runs on, in a session of its own that has no
 // tools, no files, no history and no other server: the text it reads can never make it act.
-import { isRuntimeAuthRequired } from '@/lib/claude-code-preview/acp-refusal-notice'
+import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence'
+import { localRuntimeStatus } from '@/lib/claude-code-preview/local-runtime-report'
 import { redactSignedTokens } from '@/lib/claude-code-preview/mcp-token'
 import { OpenAbAcpClient } from '@/lib/claude-code-preview/openab-acp-client'
 import { supportsRuntimeAuthority } from '@/lib/claude-code-preview/openab-acp-session'
@@ -69,6 +70,17 @@ const dial = (endpoint: TeamRuntimeEndpoint): Promise<ToollessClient> =>
 type LaterText = () => Promise<string>
 type Connect = (endpoint: TeamRuntimeEndpoint) => Promise<ToollessClient>
 
+/** A Pi with no key answers its turns through Mexerica AI. One whose key was refused is not that. */
+async function piWithoutKeys({ runtimeId }: TeamRuntimeEndpoint) {
+  if (!runtimeId) return false
+  const status = await localRuntimeStatus(runtimeId, {
+    getPresence: (userId, deviceId) => runtimePresenceStore().get(userId, deviceId),
+    ended: () => Promise.resolve(false),
+  })
+
+  return status.authenticated === false
+}
+
 /** The same question to a Mexerica AI route: the server asks it, with no session and no tools. */
 async function viaMexericaAi(
   question: ToollessQuestion<string | LaterText>,
@@ -99,6 +111,7 @@ export async function ownAiAnswerLater(
   question: ToollessQuestion<string | LaterText>,
   connect: Connect = dial,
   complete = completeViaMexericaAi,
+  keyless = piWithoutKeys,
 ): Promise<string | undefined> {
   const { provider, endpoint, system, text, model, scope, maxChars, timeoutMs, signal } = question
 
@@ -106,10 +119,11 @@ export async function ownAiAnswerLater(
   if (!(await mayAnswerOn(provider, model, [scope?.sessionId, question.about]))) return
   if (provider === 'pi' && model?.startsWith(MEXERICA_AI))
     return viaMexericaAi(question, model.slice(MEXERICA_AI.length), complete)
+  if (provider === 'pi' && !model && (await keyless(endpoint)))
+    return viaMexericaAi(question, undefined, complete)
   const client = await connect(endpoint)
   let sessionId: string | undefined
   let answer = ''
-  let asked: string | undefined
   const cancel = () => {
     if (sessionId) client.cancel(sessionId)
     client.close()
@@ -160,7 +174,7 @@ export async function ownAiAnswerLater(
     sessionId = (await client.createSession('/workspace', [], system, runtime)).sessionId
     if (question.ready && !(await question.ready())) return
     if (signal.aborted) return
-    asked = typeof text === 'function' ? await text() : text
+    const asked = typeof text === 'function' ? await text() : text
 
     if (signal.aborted || expired) return
     const result = await client.prompt(
@@ -187,19 +201,6 @@ export async function ownAiAnswerLater(
   } catch (error) {
     // An intentionally cut or oversized response must not trigger a second generation.
     if (answer.length > maxChars) return
-    // A Pi with no key of its own: its turns run on Mexerica AI, so this answer does too.
-    if (
-      provider === 'pi' &&
-      !model &&
-      asked !== undefined &&
-      !answer &&
-      isRuntimeAuthRequired(error)
-    )
-      return await viaMexericaAi(
-        { ...question, text: asked, ready: undefined },
-        undefined,
-        complete,
-      )
     throw error
   } finally {
     clearTimeout(deadline)

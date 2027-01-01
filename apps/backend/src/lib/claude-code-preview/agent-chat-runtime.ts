@@ -1,14 +1,14 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable max-lines -- the origin's file plus the Mexerica hooks */
 import { getConversationPreviewAttachment, isTurnRevoked } from '@/lib/agent/db'
+import { loadRefreshResumeFence, setSessionResumeFence } from '@/mexerica/handoff-admission'
 import { sameRuntimeUrl } from '@/lib/agent/devices/local-runtime/address'
 import { admitDelta } from '@/lib/agent/memory-slots/delta'
 import { AppError } from '@/lib/errors'
+import { OpenAbConnectionLostError } from './openab-acp-errors'
 import { RunHandoff } from '@/lib/lifecycle'
 import { matchesCompactionTarget } from '@/mexerica/auto-compaction/policy'
 import { compactionBlocksPrompt, finishRuntimePrompt } from '@/mexerica/auto-compaction/runtime'
-import { confirmReviewerExecution } from '@/mexerica/berga/reviewer-evidence'
-import { assertActiveReviewer } from '@/mexerica/berga/reviewer-prompt'
 import {
   confirmTopicPromptModel,
   readPromptModel,
@@ -16,19 +16,18 @@ import {
   topicModelUnavailable,
 } from '@/mexerica/bot-topics/model'
 import { confirmChromeModel } from '@/mexerica/chrome-extension/model-lock'
-import { loadRefreshResumeFence, setSessionResumeFence } from '@/mexerica/handoff-admission'
-import { mexericaPromptContext } from '@/mexerica/turn-undo/prompt-context'
-import { withZipContents } from '@/mexerica/zip/attached-zips'
-
-import { registry } from './agent-chat-registry'
-import { OpenAbConnectionLostError } from './openab-acp-errors'
 import { isChromeModelRefused } from '@/mexerica/chrome-extension/model-refusal'
+import { confirmReviewerExecution } from '@/mexerica/berga/reviewer-evidence'
+import { assertActiveReviewer } from '@/mexerica/berga/reviewer-prompt'
 import { computerWaitDeliveryFor } from '@/mexerica/computer-wait/rules'
 import { publicSearchUnavailable } from '@/mexerica/engine/public-search-policy'
 import { captureReplyOrigin } from '@/mexerica/engine/reply-origin'
 import { CUT_STOP_REASON, isClaudeCut } from '@/mexerica/cut-reply/cut'
 import { prepareFileTouchTurn } from '@/mexerica/file-touch/preview'
+import { mexericaPromptContext } from '@/mexerica/turn-undo/prompt-context'
+import { withZipContents } from '@/mexerica/zip/attached-zips'
 
+import { registry } from './agent-chat-registry'
 import {
   setClaudeCodeAutonomousPermissionHandler,
   setClaudeCodeAutonomousUpdateHandler,
@@ -65,7 +64,6 @@ import {
 } from './team-openab-runtime'
 import { renewTurnCredentials } from './turn-credential-renewal'
 import { probeFailure } from './turn-diagnostics'
-
 import { cameBack } from '@/mexerica/calm-shutdown/moving'
 
 import type { PromptTurnArgs } from './prompt-turn-args'
