@@ -12,14 +12,14 @@ The selected offer includes `revision`, `currency`, `amountMinor`, `audience`, `
 
 The answer also carries, each only when there is something to show:
 
-| Field             | Who            | Meaning                                                                                                                   |
-| ----------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `graceUntil`      | members        | With `renewalDue`: the payment is late and the computer works until then.                                                 |
-| `suspended: true` | members        | With `renewalDue`: the computer stopped. There is no deletion date: `keepUntil` exists only once the subscription ended.  |
-| `plan`            | members        | `audience`, `people`, `interval` and `units` bought; administrators also get `currency` and `amountMinor`.                |
-| `computers`       | members        | `[{ deviceId }]`, the delivered computers this person may open.                                                           |
-| `refund`          | administrators | `{ status: 'requested' \| 'refunded', at }` of the team's latest purchase. After `refunded` the answer is an offer again. |
-| `notifyMe: true`  | administrators | This person waits for the availability e-mail of this team.                                                               |
+| Field             | Who            | Meaning                                                                                                                                                                                       |
+| ----------------- | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `graceUntil`      | members        | With `renewalDue`: the payment is late and the computer works until then.                                                                                                                     |
+| `suspended: true` | members        | With `renewalDue`: the computer stopped. There is no deletion date: `keepUntil` exists only once the subscription ended.                                                                      |
+| `plan`            | members        | `audience`, `people`, `interval` and `units` bought; administrators also get `currency` and `amountMinor`.                                                                                    |
+| `computers`       | members        | `[{ deviceId }]`, the delivered computers this person may open.                                                                                                                               |
+| `refund`          | administrators | `{ status: 'requested' \| 'refunded', at }` of the team: a pending refund first, even from an older purchase, otherwise the latest purchase's. After `refunded` the answer is an offer again. |
+| `notifyMe: true`  | administrators | This person waits for the availability e-mail of this team.                                                                                                                                   |
 
 ## Reserve a purchase
 

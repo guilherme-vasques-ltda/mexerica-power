@@ -90,7 +90,12 @@ export function cloudDisplayStatus(
   answer: CloudCustomerAnswer | undefined,
 ): CloudDisplayStatus | null {
   if (!answer || answer.kind === 'hidden') return null
-  if (answer.refund?.status === 'requested') return 'refund_requested'
+  // A refund of an older purchase does not hide what the team has now.
+  if (
+    answer.refund?.status === 'requested' &&
+    (answer.kind !== 'subscription' || answer.status === 'blocked')
+  )
+    return 'refund_requested'
   if (answer.refund?.status === 'refunded') return 'refunded'
   if (answer.kind === 'subscription' && answer.status === 'blocked') return 'needs_support'
   if (answer.kind === 'subscription' && answer.status === 'renewalDue')
@@ -251,7 +256,6 @@ export async function reviewAndReserveCloudOffer(
   if (
     answer.kind !== 'offer' ||
     answer.purchase ||
-    answer.refund?.status === 'requested' ||
     !isSelectedCloudOffer(answer.offer, selection) ||
     !sameCloudOffer(offer, answer.offer)
   )
@@ -280,10 +284,6 @@ export async function reviewAndResumeCloudOffer(
   const result = await transport.resume(teamId, cloudResumeRequest(offer, attemptKey))
 
   return { kind: 'resumed', answer, result }
-}
-
-export function cloudComputerCount(units: number | undefined): number {
-  return Number.isSafeInteger(units) && units! > 0 ? units! : 1
 }
 
 export function purchaseIsInProgress(purchase: CloudCustomerPurchase | undefined): boolean {

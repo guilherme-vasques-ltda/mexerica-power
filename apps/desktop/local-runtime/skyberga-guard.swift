@@ -1303,6 +1303,16 @@ if arguments.first == "--focus" {
             .compactMap { $0 }.joined(separator: " ")
         result = ["focus": kind, "role": role]
         if named != nil { result["nameField"] = true }
+        // Where the cursor is, how much is selected and how long the text is. Never the text.
+        if ["AXTextField", "AXTextArea", "AXComboBox"].contains(role),
+           let selected = read(item, kAXSelectedTextRangeAttribute), CFGetTypeID(selected) == AXValueGetTypeID() {
+            var range = CFRange()
+            if AXValueGetValue(unsafeBitCast(selected, to: AXValue.self), .cfRange, &range),
+               range.location >= 0, range.length >= 0 {
+                let length = read(item, kAXNumberOfCharactersAttribute) as? Int ?? 0
+                result["cursor"] = "\(range.location):\(range.length):\(max(0, length))"
+            }
+        }
         if !label.isEmpty { result["label"] = label }
         if let title = text(read(item, kAXTitleAttribute)) { result["title"] = title }
         if let description = text(read(item, kAXDescriptionAttribute)) { result["description"] = description }
