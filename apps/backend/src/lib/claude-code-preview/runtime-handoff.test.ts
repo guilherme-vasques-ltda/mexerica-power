@@ -76,13 +76,16 @@ let onClearHandedOffTurn: (() => Promise<void>) | undefined
 let onConfirmAdoption: (() => Promise<void>) | undefined
 let forceClaimFail = false
 let restoredOwner = false
+/** What each resume told the computer it already had. */
+const askedAfter: unknown[] = []
 const holders = new Map<string, string>()
 let emit: (update: OpenAbSessionUpdate) => void = noop
 let acquire: ReturnType<typeof spyOn>
 
 const client = {
-  loadSession: async (session: string, _cwd: string, servers: unknown) => {
+  loadSession: async (session: string, _cwd: string, servers: unknown, ...rest: unknown[]) => {
     loads.push({ session, servers })
+    askedAfter.push(rest[3])
     for (const update of replay) emit(update)
 
     return { alive: true }
@@ -97,6 +100,9 @@ const client = {
   onClosed: () => noop,
   onRetired: () => noop,
 } as unknown as TeamPreviewClient
+
+/** Turns this server wrote down as carried, and whether the handoff was still there then. */
+const carried: { turn: string; stillHandedOff: boolean }[] = []
 
 useRedis({
   redisEnabled: () => activeStream !== null || forceRedisReservation,
@@ -140,7 +146,12 @@ useRedis({
 
         return stored.get(arg1) === arg2 && stored.delete(arg1) ? 1 : 0
       },
-      hset: async (_key: string, fields: Record<string, string>) => {
+      hset: async (_key: string, fields: string | Record<string, string>) => {
+        if (typeof fields === 'string') {
+          carried.push({ turn: fields, stillHandedOff: stored.has(fields) })
+
+          return 1
+        }
         for (const [field, value] of Object.entries(fields)) stored.set(field, value)
 
         return Object.keys(fields).length
@@ -328,6 +339,8 @@ beforeEach(() => {
   forceClaimFail = false
   restoredOwner = false
   loads.length = 0
+  askedAfter.length = 0
+  holders.clear()
   persisted.length = 0
   workLost.length = 0
   emit = noop
@@ -412,6 +425,16 @@ test('a handoff inside the window is still adopted, and its turn resumes', async
 
   expect(loads).toEqual([{ session: 'sess_live', servers: expect.any(Array) }])
   expect(workLost).toEqual([])
+})
+
+test('a turn taken over is written down as carried before its handoff goes', async () => {
+  carried.length = 0
+  stored.set('team:conv', JSON.stringify(handoff(Date.now() - HANDOFF_SETTLE_MS)))
+
+  await adoptRuntimeHandoffs()
+
+  expect(carried).toEqual([{ turn: 'team:conv', stillHandedOff: true }])
+  expect(stored.size).toBe(0)
 })
 
 test('a failed adoption is retried a bounded number of times, never dropped silently', async () => {
@@ -615,6 +638,19 @@ test('crash adoption saves output replayed inside session/resume, under the dura
   ])
   expect(getLocalActiveAgentRun('owner', 'conv')).toBeNull()
 })
+
+test.each([
+  [true, { 'ai.mexerica/outputReceived': { run: 'run', n: 7 } }],
+  [undefined, undefined],
+])(
+  'a turn is asked for from its last save on only when its server died: %p',
+  async (carrierDied, asked) => {
+    forceRedisReservation = true
+    holders.set('mexerica:agent:output-saved:sess_live', JSON.stringify({ run: 'run', n: 7 }))
+    await adoptRuntimeHandoff({ ...handoff(Date.now()), carrierDied })
+    expect(askedAfter).toEqual([asked])
+  },
+)
 
 test('crash adoption skips a conversation moved away from its attachment', async () => {
   hasAttachment = false

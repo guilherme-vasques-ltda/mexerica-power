@@ -37,8 +37,9 @@ export function updateAgentCli(
   provider: LocalAgentProvider,
   env: NodeJS.ProcessEnv,
   args = SELF_UPDATE_ARGS[provider],
+  checked?: string,
 ): Promise<string> {
-  const file = SELF_UPDATE_ARGS[provider] ? findAgentCli(provider, env) : null
+  const file = SELF_UPDATE_ARGS[provider] ? (checked ?? findAgentCli(provider, env)) : null
 
   if (!args || !file)
     return Promise.reject(new Error('Install the runtime on this computer first.'))

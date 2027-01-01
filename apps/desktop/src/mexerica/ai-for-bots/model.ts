@@ -23,9 +23,11 @@ type NowInput = {
   offer: { data: LocalEngine | null | undefined; isLoading: boolean; isError: boolean }
   links: ConnectAiLink[]
   cardName: (card: ConnectAiLink['card']) => string
+  /** Set while the engine is being retired: this computer's own agent, which takes its place. */
+  pi?: { runtimeId: string | null; connections: { name: string; ready: boolean }[]; ai: boolean }
 }
 
-export function nowStatus({ engineEnabled, offer, links, cardName }: NowInput): NowStatus {
+export function nowStatus({ engineEnabled, offer, links, cardName, pi }: NowInput): NowStatus {
   if (engineEnabled) {
     if (offer.isError) return { kind: 'unavailable' }
     if (!offer.data) return offer.isLoading ? { kind: 'checking' } : { kind: 'unavailable' }
@@ -34,11 +36,21 @@ export function nowStatus({ engineEnabled, offer, links, cardName }: NowInput): 
     if (ready.some((profile) => profile.card === 'mexerica')) return { kind: 'mexerica' }
     const own = ready.at(0) ?? offer.data.profiles.find((profile) => profile.primary)
 
-    return own ? { kind: 'own', name: own.label } : { kind: 'included' }
+    if (own) return { kind: 'own', name: own.label }
+
+    return pi ? onPi(pi) : { kind: 'included' }
   }
   const link = links.at(0)
 
   return link ? { kind: 'own', name: cardName(link.card) } : { kind: 'choose' }
+}
+
+function onPi({ runtimeId, connections, ai }: NonNullable<NowInput['pi']>): NowStatus {
+  const own = connections.find((connection) => connection.ready)
+
+  if (own) return { kind: 'own', name: own.name }
+
+  return runtimeId && ai ? { kind: 'mexerica' } : { kind: 'choose' }
 }
 
 /** The Bots' own engine and the custom ACP program are not programs a person installed. */

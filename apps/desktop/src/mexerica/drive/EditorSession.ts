@@ -13,6 +13,7 @@ import {
   backUp,
   exportName,
   fields,
+  keptOnDisk,
   openWork,
   personalCopy,
   receive,
@@ -67,8 +68,8 @@ export function useEditor({ doc, teamId, wiki, onChange }: EditorProps, key?: st
   useEffect(() => {
     if (!dirty && !pending) return
     const warn = (event: BeforeUnloadEvent) => {
-      // Another account takes this window: the text is backed up for who typed it.
-      if (accountLeft() && key && backedUp(key)) return
+      // Kept for who typed it, it is back when they open the document again.
+      if (key && (accountLeft() ? backedUp(key) : keptOnDisk(key))) return
       event.preventDefault()
       toast.info(t('Unsaved changes'), t('Save or discard the pending changes, then try again.'))
     }

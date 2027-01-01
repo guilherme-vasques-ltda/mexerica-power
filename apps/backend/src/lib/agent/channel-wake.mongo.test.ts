@@ -80,6 +80,26 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       await closeDb()
     })
 
+    test('two notices of one chat in the same turn show its posts once', async () => {
+      await post('Just once')
+      const channel = (await agentConversations().findOne({ sessionId: channelId }))!
+      const notice = (id: string) => ({
+        id,
+        source: 'agent.resource',
+        metadata: channelNoticeSender('team', channel, 'chan'),
+        renderedText: channelNotice(channel),
+      })
+      const { messages, markRead } = await withChannelPosts(bot, owner, [
+        notice('requeued'),
+        notice('newer'),
+      ])
+
+      expect(messages.map(({ id }) => id)).toEqual(['requeued'])
+      expect(messages[0]!.renderedText).toContain('Just once')
+      await markRead()
+      expect(await wake()).toBe('')
+    })
+
     test('a package command its owner posts carries what it asks for; another person’s does not', async () => {
       const at = { botId: bot, teamId: 'team', ownerId: owner }
 
