@@ -59,3 +59,21 @@ test('the place before each turn is told once, so a server that dies leaves it t
   hear(9)
   expect(told).toEqual([4, 7])
 })
+
+test('hearing that a turn ended on another server does not count its words as received', () => {
+  const hear = (n: number, state?: string) =>
+    newOutput(
+      piece(
+        'elsewhere',
+        { run: 'a', n },
+        state ? { sessionUpdate: 'runtime_state', snapshot: { state } } : undefined,
+      ),
+    )
+
+  expect(hear(1, 'idle')).toBe(true)
+  expect(hear(2, 'active')).toBe(true)
+  expect(hear(5, 'idle')).toBe(true)
+  // That server died, and this one asks for the rest.
+  expect([hear(3), hear(4), hear(5, 'idle')]).toEqual([true, true, true])
+  expect(hear(4)).toBe(false)
+})
