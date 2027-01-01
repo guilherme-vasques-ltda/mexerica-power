@@ -124,8 +124,8 @@ export async function checkNativeDraft(
   })
 }
 
-/** `draft`: the field that was written in. `byKey`: a key sends it, so it is the one with the cursor. */
-export type MessageFrom = { draft?: DraftCheck; byKey: boolean }
+/** `draft`: the field that was written in. `byCursor`: it is surely the one with the cursor. */
+export type MessageFrom = { draft?: DraftCheck; byCursor: boolean }
 
 /** The text of the message about to go, or null when it was not read. Only this process gets it. */
 export async function readNativeMessage(

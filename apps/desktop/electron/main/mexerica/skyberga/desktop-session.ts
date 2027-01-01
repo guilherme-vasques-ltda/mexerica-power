@@ -311,7 +311,7 @@ export function createDesktopSession(state: PanelState) {
               { checkCapture, ...driver.reading },
               grant,
               now.surface,
-              { byKey: false },
+              { byCursor: false },
               signal,
             )
           : NOT_READ

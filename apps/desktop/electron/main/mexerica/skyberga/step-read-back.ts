@@ -2,6 +2,7 @@
 // Reads fields back, to prove that they still show what was written there, with their window in
 // front. Only fingerprints of the texts are compared. The message of a send is read for its question.
 import { NOT_READ, readShown } from './message-text.ts'
+import { isBody } from './recipient.ts'
 import { sameSurface } from './safety-gate.ts'
 
 import type { MessageDeps, MessageShown } from './message-text.ts'
@@ -56,13 +57,16 @@ export function createReadBack(deps: ReadBackDeps) {
     grant: SkybergaGrant,
     signal: AbortSignal,
     place: Place | null,
+    /** The step before it: the cursor is still where that one wrote. */
+    before?: WorkStep,
   ): Promise<MessageShown> {
     const live = deps.signalFor(grant)
 
     if (step.ends !== 'send' || step.mark?.what === 'form' || !live || !place) return NOT_READ
     if (!deps.allowAct() || !deps.appsAllowed()) return NOT_READ
-    const byKey = step.direct?.action === 'keys' && step.under === undefined
-    const from = { byKey, ...(place.draft && { draft: place.draft }) }
+    const key = step.direct?.action === 'keys' && step.under === undefined
+    const wrote = before?.step?.action === 'type_text' && isBody(before)
+    const from = { byCursor: key || wrote, ...(place.draft && { draft: place.draft }) }
 
     return readShown(deps, grant, place.window, from, AbortSignal.any([live, signal]))
   }

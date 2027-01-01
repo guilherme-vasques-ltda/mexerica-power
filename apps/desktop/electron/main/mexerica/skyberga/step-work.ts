@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 665] -- One loop decides what each step may do next. */
+/* eslint max-lines: ["error", 667] -- One loop decides what each step may do next. */
 // Work in several steps across apps. It keeps what is left to do, waits out a pause, gives a slow
 // screen time to catch up and stops only when it is done or no longer knows what happened.
 import { randomUUID } from 'node:crypto'
@@ -257,6 +257,8 @@ export function createStepWork(deps: Deps) {
           current.report.marks = startingReport(current.id, current.steps).marks
           continue
         }
+        const message = () =>
+          deps.message(step, current.grant, signal, target, current.steps[index - 1])
         const run = (action: WorkStep) =>
           runThroughPause(deps, action, current.grant, current.turnId, signal, target)
 
@@ -334,7 +336,7 @@ export function createStepWork(deps: Deps) {
           current.steps[index] = step
         }
         if (step.ends === 'send' && agreed === index) {
-          const { mark } = await deps.message(step, current.grant, signal, target)
+          const { mark } = await message()
 
           if (mark !== said) {
             const after = await deps.work.checkpoint(current.grant, signal)
@@ -369,7 +371,7 @@ export function createStepWork(deps: Deps) {
           })
 
           if (question.kind === 'pay' && deps.mayPay?.() === false) return fail('locked')
-          const shown = await deps.message(step, current.grant, signal, target)
+          const shown = await message()
           const held = await deps.hold.wait(current.grant, withMessage(question, shown), signal)
 
           if (!held) return 'stopped'

@@ -141,7 +141,7 @@ export function registerDesktopLive(
         { checkCapture: (now) => runtime.checkCapture(now), ...driver.reading },
         grant,
         window,
-        { byKey },
+        { byCursor: byKey },
         signal,
       ),
   )

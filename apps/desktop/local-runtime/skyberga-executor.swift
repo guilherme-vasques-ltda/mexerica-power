@@ -141,16 +141,17 @@ private struct DraftProbe: Decodable {
     }
 }
 
-/// The text of the message about to go, for the question on the bar. A key sends the field with the
-/// cursor. A button sends the field that was written in or, when that is not known, a text area with
-/// the cursor: a field of one line may be the subject. Never a password.
+/// The text of the message about to go, for the question on the bar. It is the field that was
+/// written in or, when that is not known, the one with the cursor. A field of one line may be the
+/// subject, so it only counts when a key sends it or the message was just written there. Never a
+/// password.
 private struct MessageProbe: Decodable {
     let pid: Int32
     let startTime: String
     let windowId: CGWindowID
     let behind: Bool
     let draft: DraftCheck?
-    let byKey: Bool
+    let byCursor: Bool
 
     func read() -> String? {
         let deadline = DispatchTime.now().uptimeNanoseconds + 500_000_000
@@ -162,7 +163,7 @@ private struct MessageProbe: Decodable {
                               direction: nil, keys: nil, menu: nil, drop: nil, amount: nil, hold: nil)
         return inPlace(request, deadline: deadline) { app, window in
             guard !IsSecureEventInputEnabled(),
-                  let field = (byKey ? nil : draft?.place(app, window, request)) ?? focused(app, window)
+                  let field = draft?.place(app, window, request) ?? focused(app, window)
             else { return nil }
             return written(field)
         }
@@ -171,7 +172,7 @@ private struct MessageProbe: Decodable {
     private func focused(_ app: AXUIElement, _ window: AXUIElement) -> AXUIElement? {
         guard let field = element(attr(app, kAXFocusedUIElementAttribute)), !secure(field),
               let role = attr(field, kAXRoleAttribute) as? String,
-              byKey ? textRoles.contains(role) : role == "AXTextArea",
+              byCursor ? textRoles.contains(role) : role == "AXTextArea",
               let enclosing = container(field), CFEqual(enclosing, window) else { return nil }
         return field
     }
