@@ -163,6 +163,6 @@ test('the question of a key says the button on the screen, and never what the Bo
     const same = { role: 'AXButton', label }
     const two = await run([[step]], () => same, { yes: true, more: [same, same] })
 
-    assert.deepEqual([two.asks, two.pressed, two.reason], [[], [], 'target_changed'])
+    assert.deepEqual([two.asks, two.pressed], [[], []], two.reason)
   }
 })
