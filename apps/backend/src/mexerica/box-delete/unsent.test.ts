@@ -6,12 +6,14 @@ import type { LocalRuntimeStatus } from '@/lib/agent/devices/local-runtime/proto
 
 const ids = ['11111111-1111-4111-8111-111111111111', '22222222-2222-4222-8222-222222222222']
 const box = { userId: 'user-1', deviceId: 'device-1' }
-const status = (over: object = {}) => async () =>
-  ({
-    unsentInAgentCheck: true,
-    instances: ids.map((instanceId) => ({ provider: 'codex', instanceId })),
-    ...over,
-  }) as unknown as LocalRuntimeStatus
+const status =
+  (over: object = {}) =>
+  async () =>
+    ({
+      unsentInAgentCheck: true,
+      instances: ids.map((instanceId) => ({ provider: 'codex', instanceId })),
+      ...over,
+    }) as unknown as LocalRuntimeStatus
 const counted = (files: number, commits = 0, noRemote = false) =>
   JSON.stringify({ unsent: { files, commits, noRemote } })
 const read = (replies: string[], deps = { status: status() }) =>
