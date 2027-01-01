@@ -20,16 +20,32 @@ export async function prepareWorkspace(
   const multi = readMultiRepoEnabled()
   const repos = setRepos(selection, multi)
 
-  if (needsMoreRepos(project, selection, multi)) return null
+  if (needsMoreRepos(project, selection, multi) || !current()) return null
+  const ready = (copy: WorktreeRecord) =>
+    copy.state === 'ready' &&
+    copy.sessionId === reservation.sessionId &&
+    copy.runtimeId === reservation.runtimeId &&
+    Boolean(copy.workspacePath?.trim())
   if (repos && selection.mode === 'worktree') {
-    if (!current()) return null
     const set = await workspaceRequest('project-workspaces:create-set', teamId, {
       ...reservation,
       repos,
       branchSlug: selection.branchSlug,
     })
 
-    return current() ? { sessionId: reservation.sessionId, workspacePath: set.root } : null
+    if (!current()) return null
+    if (
+      set.closedAt !== undefined ||
+      !set.root?.trim() ||
+      set.sessionId !== reservation.sessionId ||
+      set.runtimeId !== reservation.runtimeId ||
+      set.members.length !== repos.length ||
+      new Set(set.members.map((m) => m.id)).size !== repos.length ||
+      !set.members.every((member) => member.setId === set.id && ready(member))
+    )
+      throw new Error('Incomplete workspace set')
+
+    return { sessionId: reservation.sessionId, workspacePath: set.root }
   }
   const result =
     selection.mode === 'worktree'
@@ -42,6 +58,12 @@ export async function prepareWorkspace(
           id: selection.worktreeId,
         })
 
+  if (
+    !ready(result) ||
+    result.projectKey !== project.projectKey ||
+    (selection.mode === 'existing' && result.id !== selection.worktreeId)
+  )
+    throw new Error('Unexpected workspace binding')
   if (current()) return result
   await workspaceRequest('project-workspaces:release', teamId, {
     id: result.id,
