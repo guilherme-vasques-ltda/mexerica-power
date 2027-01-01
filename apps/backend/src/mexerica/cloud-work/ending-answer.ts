@@ -9,7 +9,7 @@ import { endUnkept } from './deliver'
 import { cloudWorkDeps } from './deps'
 import { endingCardId, endingKind } from './ending-card'
 import { lastSpans, openSpanOf } from './spans'
-import { usedSince } from './undelivered'
+import { named, toTell, usedSince } from './undelivered'
 
 import type { AgentConversation } from '@/lib/agent/db'
 import type { InputRequest } from '@/lib/agent/db/pending-decision'
@@ -17,6 +17,8 @@ import type { DecisionAnswer } from '@/lib/agent/decision-answer'
 import type { CloudMachine } from '../box-drivers/machines'
 import type { CloudWorkDeps } from './deps'
 import type { EndingKind } from './ending-card'
+
+const UUID = 36
 
 type Task = Pick<AgentConversation, 'sessionId' | 'userId'>
 
@@ -30,7 +32,7 @@ async function askedAbout(
   kind: EndingKind,
   deps: CloudWorkDeps,
 ): Promise<CloudMachine> {
-  const id = requestId.slice(endingCardId(kind, '').length).replace(/-\d+$/, '')
+  const id = requestId.slice(endingCardId(kind, '').length).slice(0, UUID)
   const row = await deps.lifecycle.machines.find(id)
 
   if (
@@ -38,7 +40,7 @@ async function askedAbout(
     row.endingAt ||
     row.userId !== userId ||
     // Its own Task, or the one told of it after its Agent was deleted.
-    ![row.workId, row.notice?.task, row.unkept?.told].includes(sessionId) ||
+    ![row.workId, row.notice?.tasks[0], row.unkept?.told?.[0]].includes(sessionId) ||
     (await openSpanOf(row._id))
   )
     throw noLongerOpen()
@@ -100,7 +102,13 @@ export async function answerEnding(
     const { on } = await lastSpans(row._id)
 
     // Used since, it holds more than what the card spoke of.
-    if (!row.unkept || usedSince(row.unkept.at, on) || !(await endUnkept(row, deps)))
+    // Nor a Task there that it did not name.
+    if (
+      !row.unkept ||
+      usedSince(row.unkept.at, on) ||
+      !named(row.unkept.told, await toTell(row)) ||
+      !(await endUnkept(row, deps))
+    )
       throw noLongerOpen()
   }
   if (!(await close())) throw noLongerOpen()
