@@ -146,6 +146,24 @@ test('the bar says which request is being done, where it is and how it ended', (
   assert.deepEqual(stopped.wheel, ['done', 'failed', 'queued'])
 })
 
+test('a question says which request it is from, and at which step', () => {
+  const ending = { id: 'a', check: 'b', kind: 'approve', what: 'other', to: 'Approve (8)' } as const
+  const view = savedBarView({
+    snapshot: skybergaFixtures.idle,
+    language: 'en',
+    update: {
+      ...NO_ACTIVITY,
+      ending,
+      saved: { name: 'timesheet', at: 1, total: 3, step: 'Click Approve (3)', state: 'running' },
+    },
+  } as Parameters<typeof savedBarView>[0])
+
+  assert.deepEqual(
+    [view.title, view.detail, view.ending, view.mascot],
+    ['timesheet', '2 of 3: Click Approve (3)', ending, 'precisa-resposta'],
+  )
+})
+
 test('while the person types a password, Continue is there and only a click chooses it', async () => {
   for (const snapshot of [skybergaFixtures.idle, skybergaFixtures.secure_input]) {
     const view = bar({ yours: 'type' }, snapshot)

@@ -59,6 +59,17 @@ export function savedBarView(input: BarInput): BarView {
   // The field holds the session while the person types, so this comes before any pause.
   if (saved?.yours && !view.ending) return { ...view, ...yoursPart(saved, language) }
 
+  // Which request is asking, and at which step. The question itself is below it.
+  if (saved && view.ending) {
+    const { name, step } = saved
+    const detail = sky(
+      '{at} of {total}: {step}',
+      { at: saved.at + 1, total: saved.total, step },
+      language,
+    )
+
+    return { ...view, title: name, short: name, wheel: wheelOf(saved), detail }
+  }
   if (!saved || view.attention || (paused && halt !== 'stopped')) return view
   const { name, state, step, help } = saved
   const place = { at: saved.at + 1, total: saved.total }

@@ -228,8 +228,9 @@ test('the keys go to a helper, one window is pressed behind it, and all is as it
     did.push('keys')
     if (at.front) lock.on = false
 
-    return { front: () => at.front, stop: () => did.push('keys back') }
+    return { front: () => at.front, stop: () => void did.push('keys back') }
   })
+
   mac.front = 'Safari'
   const window = { ...session.surface()!, bundleId: 'com.apple.Safari' }
 

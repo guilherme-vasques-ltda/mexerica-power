@@ -35,7 +35,12 @@ function takeKeys(helper: string) {
     front = false
   })
 
-  return { front: () => front, stop: () => child.stdin.end() }
+  return {
+    front: () => front,
+    stop() {
+      child.stdin.end()
+    },
+  }
 }
 
 export function yoursOnDesktop(
