@@ -1589,6 +1589,32 @@
     {
       "kind": "new",
       "text": {
+        "en": "In a project's conversation you can now call your other Agents: add them under Members and cite them with **@**. Each one cited answers once, following the project's instructions, rules and Wiki. Without a citation, only the project's Agent answers.",
+        "pt-BR": "Na conversa do projeto agora dá para chamar os seus outros Agentes: adicione-os em Membros e cite com **@**. Cada citado responde uma vez, seguindo as Instruções, as Regras e a Wiki do projeto. Sem citar, responde só o Agente do projeto.",
+        "pt-PT": "Na conversa do projeto já pode chamar os seus outros Agentes: adicione-os em Membros e mencione-os com **@**. Cada um responde uma vez, seguindo as instruções, as regras e a Wiki do projeto. Sem menção, responde só o Agente do projeto.",
+        "es": "En la conversación del proyecto ya puedes llamar a tus otros Agentes: añádelos en Miembros y cítalos con **@**. Cada citado responde una vez, siguiendo las instrucciones, las reglas y la Wiki del proyecto. Sin cita, solo responde el Agente del proyecto.",
+        "es-AR": "En la conversación del proyecto ya podés llamar a tus otros Agentes: agregalos en Miembros y citalos con **@**. Cada citado responde una vez, siguiendo las instrucciones, las reglas y la Wiki del proyecto. Si no citás a nadie, responde solo el Agente del proyecto.",
+        "fr": "Dans la conversation d’un projet, vous pouvez désormais appeler vos autres Agents : ajoutez-les dans Membres et citez-les avec **@**. Chacun répond une fois, en suivant les instructions, les règles et le Wiki du projet. Sans citation, seul l’Agent du projet répond.",
+        "it": "Nella conversazione del progetto ora puoi chiamare gli altri tuoi Agenti: aggiungili in Membri e citali con **@**. Ognuno risponde una volta, seguendo le istruzioni, le regole e la Wiki del progetto. Senza citazioni risponde solo l’Agente del progetto.",
+        "de": "In der Projektunterhaltung kannst du jetzt deine anderen Agenten rufen: Füge sie unter Mitglieder hinzu und erwähne sie mit **@**. Jeder antwortet einmal und folgt den Anweisungen, Regeln und dem Wiki des Projekts. Ohne Erwähnung antwortet nur der Agent des Projekts.",
+        "pl": "W rozmowie projektu możesz teraz wywołać swoich innych Agentów: dodaj ich w sekcji Członkowie i wywołaj przez **@**. Każdy odpowiada raz, stosując instrukcje, reguły i Wiki projektu. Bez wywołania odpowiada tylko Agent projektu.",
+        "ru": "В беседе проекта теперь можно вызывать других ваших Агентов: добавьте их в разделе участников и упомяните через **@**. Каждый отвечает один раз, следуя инструкциям, правилам и Wiki проекта. Без упоминания отвечает только Агент проекта.",
+        "uk": "У розмові проєкту тепер можна викликати інших ваших Агентів: додайте їх у розділі учасників і згадайте через **@**. Кожен відповідає один раз, дотримуючись інструкцій, правил і Wiki проєкту. Без згадки відповідає лише Агент проєкту.",
+        "id": "Di percakapan proyek, kini Anda bisa memanggil Agen Anda yang lain: tambahkan di Anggota dan sebut dengan **@**. Masing-masing menjawab sekali, mengikuti instruksi, aturan, dan Wiki proyek. Tanpa sebutan, hanya Agen proyek yang menjawab.",
+        "ja": "プロジェクトの会話で、他の自分のAgentを呼び出せるようになりました。「メンバー」に追加して **@** で指定します。指定されたAgentは、プロジェクトの指示、ルール、Wikiに従って1回回答します。指定がなければプロジェクトのAgentだけが回答します。",
+        "ko": "이제 프로젝트 대화에서 다른 내 Agent를 부를 수 있습니다. 구성원에 추가하고 **@**로 호출하세요. 호출된 Agent는 프로젝트의 지침, 규칙, Wiki를 따라 한 번씩 답합니다. 호출이 없으면 프로젝트 Agent만 답합니다.",
+        "zh-CN": "现在可以在项目对话中呼叫你的其他 Agent：在“成员”中添加，并用 **@** 提及。被提及的每个 Agent 按项目的说明、规则和 Wiki 回答一次。未提及时只有项目的 Agent 回答。",
+        "zh-TW": "現在可以在專案對話中呼叫你的其他 Agent：在「成員」中新增，並用 **@** 提及。被提及的每個 Agent 依照專案的說明、規則和 Wiki 回答一次。未提及時只有專案的 Agent 回答。",
+        "th": "ในการสนทนาของโปรเจกต์ ตอนนี้เรียก Agent อื่นของคุณได้แล้ว: เพิ่มในสมาชิกแล้วกล่าวถึงด้วย **@** แต่ละตัวตอบหนึ่งครั้งตามคำสั่ง กฎ และ Wiki ของโปรเจกต์ หากไม่กล่าวถึง จะมีเพียง Agent ของโปรเจกต์ที่ตอบ",
+        "hi": "प्रोजेक्ट की बातचीत में अब आप अपने दूसरे Agent बुला सकते हैं: उन्हें सदस्यों में जोड़ें और **@** से उल्लेख करें। हर उल्लेखित Agent प्रोजेक्ट के निर्देश, नियम और Wiki मानते हुए एक बार जवाब देता है। उल्लेख न होने पर सिर्फ़ प्रोजेक्ट का Agent जवाब देता है।",
+        "bn": "প্রকল্পের কথোপকথনে এখন আপনার অন্য Agent-দের ডাকা যায়: সদস্য অংশে তাদের যোগ করুন এবং **@** দিয়ে উল্লেখ করুন। উল্লেখ করা প্রতিটি Agent প্রকল্পের নির্দেশনা, নিয়ম ও Wiki মেনে একবার উত্তর দেয়। উল্লেখ না থাকলে শুধু প্রকল্পের Agent উত্তর দেয়।",
+        "ur": "پروجیکٹ کی گفتگو میں اب آپ اپنے دوسرے Agent بلا سکتے ہیں: انہیں اراکین میں شامل کریں اور **@** سے ذکر کریں۔ ہر مذکور Agent پروجیکٹ کی ہدایات، قواعد اور Wiki کے مطابق ایک بار جواب دیتا ہے۔ ذکر نہ ہو تو صرف پروجیکٹ کا Agent جواب دیتا ہے۔",
+        "gn": "Proyecto ñomongetápe ikatúma rehenói ne Agente ambuekuéra: embojoapy Miembro-pe ha embohéra **@** reheve. Peteĩteĩ ombohovái peteĩ jey, omoañete proyecto Instrucción, Regla ha Wiki. Reimbohéraiha, proyecto Agente añoite ombohovái."
+      }
+    },
+    {
+      "kind": "new",
+      "text": {
         "en": "**Skyberga on Mac: click by number.** Say “show numbers”, or choose **Show numbers** in the bar, and every button, field and link of the window gets a number. Say or type the number and Skyberga clicks it.",
         "pt-BR": "**Skyberga no Mac: clique pelo número.** Diga “mostre os números”, ou toque em **Mostrar números** na barra, e cada botão, campo e link da janela ganha um número. Diga “clique no 7” e a Skyberga clica.",
         "pt-PT": "**Skyberga no Mac: clique pelo número.** Diga “mostre os números”, ou escolha **Mostrar números** na barra, e cada botão, campo e ligação da janela ganha um número. Diga “clique no 7” e a Skyberga clica.",

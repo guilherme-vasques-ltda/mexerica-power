@@ -115,6 +115,8 @@ export function personalMemoryForTurn(
       !current.claudeCodePreview?.forceNew &&
       // Mexerica (MEP-1974): personal memories do not reach a project's Bot or its work.
       !projectBotAbove(current) &&
+      // Mexerica (MEP-2961): nor a cited Agent answering in a project.
+      !current.projectVisit &&
       (!current.memoryProvider || current.memoryProvider === resolution?.providerId)
     )
   }

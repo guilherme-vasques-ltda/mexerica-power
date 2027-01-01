@@ -76,6 +76,10 @@ export const queueOrderNotice = (
   session: ClientSession,
 ) => queueNotice(orderNoticeId(orderId, eventKey), kind, orderId, now, session)
 
+/** Lets the same event call a person again, should it come back after being settled. */
+export const forgetOrderNotice = (orderId: string, eventKey: string, session: ClientSession) =>
+  cloudOperatorNotices().deleteOne({ _id: orderNoticeId(orderId, eventKey) }, { session })
+
 export async function notifyOnce(
   orderId: string,
   kind: OperatorNoticeKind,

@@ -1,6 +1,12 @@
 // What projects keep (MEP-500), for the registry.
 import { db } from '@/lib/db'
 
+import {
+  PROJECT_AGENTS_COLLECTION,
+  PROJECT_CITED_COLLECTION,
+  projectAgents,
+  projectCited,
+} from '../projects/agents/store'
 import { PROJECT_LIMITS_COLLECTION, projectLimits } from '../projects/held-limit'
 
 import { eraseOwnProjectRows } from './project-deliverables-data'
@@ -100,6 +106,27 @@ export const PROJECT_LIMITS_TEAM_DATA: TeamDataEntry = {
   eraseTeam: (teamId) => projectLimits().deleteMany({ teamId: sameTeam(teamId) }),
   eraseAccount: (userId) => projectLimits().deleteMany({ userId }),
 }
+
+/** Other Agents in a project's conversation (MEP-2961). */
+export const PROJECT_AGENTS_TEAM_DATA: TeamDataEntry[] = [
+  {
+    collection: PROJECT_AGENTS_COLLECTION,
+    holds: 'Which of their Agents each person added to a project (ids only)',
+    exported: false,
+    why: 'It names projects, which do not migrate yet',
+    eraseTeam: (teamId) => projectAgents().deleteMany({ teamId: sameTeam(teamId) }),
+    eraseAccount: (userId) => projectAgents().deleteMany({ userId }),
+  },
+  {
+    collection: PROJECT_CITED_COLLECTION,
+    holds:
+      'Each Agent cited in a project conversation: ids, how its answer stands and the text it was shown of that conversation',
+    exported: false,
+    why: 'Delivery state of projects, which do not migrate yet',
+    eraseTeam: (teamId) => projectCited().deleteMany({ teamId: sameTeam(teamId) }),
+    eraseAccount: (userId) => projectCited().deleteMany({ userId }),
+  },
+]
 
 /** What each person's computers said about a project's folders: never a path (MEP-1314). */
 export const PROJECT_FOLDERS_TEAM_DATA: TeamDataEntry = {
