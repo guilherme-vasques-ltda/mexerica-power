@@ -28,7 +28,7 @@ test('a list that moved by a row is not the window that was numbered', () => {
 
   assert.ok(first)
   // The same buttons in the same places: only the words beside them tell the rows apart.
-  assert.equal(layout(numbered(before)), layout(numbered(after)))
+  assert.notEqual(layout(before, numbered(before)), layout(after, numbered(after)))
   assert.notEqual(stamp(before, first.identity), stamp(after, first.identity))
   assert.equal(stamp(before, first.identity), stamp(fakeWindow(['Ana', 'Bruno']), first.identity))
 })

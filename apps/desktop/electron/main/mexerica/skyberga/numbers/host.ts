@@ -44,7 +44,7 @@ export function createNumbersHost(core: Core, keys: Keys, changed: () => void) {
     return !enabled() || !state || state === 'stopped' || state === 'paused_human'
   }
 
-  async function read(): Promise<Reading | null> {
+  async function read(): Promise<Reading | 'protected' | null> {
     const grant = core.controller.grant()
     const signal = grant && core.controller.signalFor(grant)
 
@@ -59,6 +59,7 @@ export function createNumbersHost(core: Core, keys: Keys, changed: () => void) {
       (front) => core.runtime.checkCapture(grant, front),
     )
 
+    if (admitted.kind === 'policy_denied') return 'protected'
     if (admitted.kind !== 'allowed') return null
     const window = core.driver.metadata(admitted.surface, seen)
 
@@ -138,6 +139,7 @@ export function createNumbersHost(core: Core, keys: Keys, changed: () => void) {
     press,
     stopped,
     changed,
+    asking: () => core.hold.current() !== null,
     draw: (badges) => core.overlay.numbers(badges),
     onEscape(leave) {
       const taken = keys.register('Escape', leave)

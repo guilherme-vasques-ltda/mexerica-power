@@ -13,12 +13,12 @@ export type Badge = {
 const HEIGHT = 20
 
 const crowded = (one: Numbered, all: readonly Numbered[]) =>
-  one.box.height <= 32 &&
-  one.box.width <= 48 &&
+  one.box.height <= 48 &&
+  one.box.width <= 64 &&
   all.some(
     (other) =>
       other !== one &&
-      other.box.width <= 48 &&
+      other.box.width <= 64 &&
       Math.abs(other.box.y - one.box.y) < 8 &&
       Math.abs(other.box.x - one.box.x) <= one.box.width + 12,
   )
@@ -35,7 +35,8 @@ export function badges(
     let place = { x: x - width * 0.7, y: y - HEIGHT * 0.7 }
 
     if (one.role === 'AXLink') place = { x: x - width - 2, y: y + (h - HEIGHT) / 2 }
-    else if (crowded(one, page)) place = { x: x + (w - width) / 2, y: y + h - 4 }
+    // Packed together: under its own button, and mostly on it so that it is not read as the next's.
+    else if (crowded(one, page)) place = { x: x + (w - width) / 2, y: y + h - HEIGHT * 0.7 }
     else if (w > 60 && h > 60) place = { x: x + 4, y: y + 4 }
 
     return {

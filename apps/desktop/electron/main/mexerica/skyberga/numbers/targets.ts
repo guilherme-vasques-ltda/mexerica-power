@@ -96,29 +96,31 @@ export function numbered(snapshot: AxSnapshot): Numbered[] {
 
 const digest = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex')
 
-/** Whether the window has the same controls in the same places. */
-export const layout = (list: readonly Numbered[]) => digest(list.map(({ identity }) => identity))
-
-/**
- * For the one about to be pressed. In a list that scrolled by a row, "Open" is again where "Open"
- * was, so the words beside it must be the same too.
- */
-export function stamp(snapshot: AxSnapshot, chosen: string) {
-  const list = numbered(snapshot)
-  const one = list.find(({ identity }) => identity === chosen)
-
-  if (!one) return null
-  const beside = snapshot.nodes.flatMap(({ role, label, title, text, frame }) => {
+/** The words on the same line as a control. */
+const beside = (snapshot: AxSnapshot, { box }: Numbered) =>
+  snapshot.nodes.flatMap(({ role, label, title, text, frame }) => {
     const words = label ?? title ?? text
 
     return role === 'AXStaticText' &&
       words &&
       frame &&
-      frame.y < one.box.y + one.box.height &&
-      frame.y + frame.height > one.box.y
+      frame.y < box.y + box.height &&
+      frame.y + frame.height > box.y
       ? [[words, frame.x, frame.y]]
       : []
   })
 
-  return digest([layout(list), beside])
+/**
+ * Whether the window has the same controls in the same places, with the same words beside them: in a
+ * list that scrolled by a row, "Open" is again where "Open" was.
+ */
+export const layout = (snapshot: AxSnapshot, list: readonly Numbered[]) =>
+  digest(list.map((one) => [one.identity, beside(snapshot, one)]))
+
+/** For the one about to be pressed: it and everything around it as when it got its number. */
+export function stamp(snapshot: AxSnapshot, chosen: string) {
+  const list = numbered(snapshot)
+  const one = list.find(({ identity }) => identity === chosen)
+
+  return one ? digest([list.map(({ identity }) => identity), chosen, beside(snapshot, one)]) : null
 }

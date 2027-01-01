@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The numbers on screen: shown, paged, redone when the window changes and gone after one choice.
 import { badges, chosenBadge } from './place.ts'
-import { layout, numbered, PAGE } from './targets.ts'
+import { layout, numbered, PAGE, stamp } from './targets.ts'
 
 import type { BarNumbers } from '../../../../../../../packages/skyberga/src/bar.ts'
 import type { AxSnapshot } from '../ax-resolver.ts'
@@ -12,11 +12,13 @@ import type { Numbered } from './targets.ts'
 export type Reading = { snapshot: AxSnapshot; window: { appPid: number; windowId: number } }
 export type NumberDeps = {
   /** The whole front window, or null when it may not or cannot be read. */
-  read: () => Promise<Reading | null>
+  read: () => Promise<Reading | 'protected' | null>
   draw: (badges: readonly Badge[]) => void
   press: (reading: Reading, identity: string, said: string) => Promise<QuickRunError | null>
   /** Esc once takes the numbers away; the call returned gives the key back. */
   onEscape: (leave: () => void) => () => void
+  /** A question about the one chosen is up. */
+  asking: () => boolean
   /** The session is over or paused. */
   stopped: () => boolean
   changed: () => void
@@ -26,12 +28,24 @@ export type NumberDeps = {
 
 type Shown = { reading: Reading; list: Numbered[]; layout: string; from: number }
 
+/** What a number stood for, to tell whether it still does. */
+const meant = ({ reading, list }: Shown, number: number) => {
+  const one = list[number - 1]
+
+  return one ? stamp(reading.snapshot, one.identity) : null
+}
+/** A number said this soon after new ones came may be the one seen before. */
+const JUST_CHANGED_MS = 2500
+const CHOSEN_MS = 600
+
 export function createNumbers(deps: NumberDeps) {
   const { every = 400, idleMs = 120_000 } = deps
   let shown: Shown | null = null
   let bar: BarNumbers | null = null
   let epoch = 0
   let moving: string | null = null
+  /** The numbers the window had before it changed, and when the new ones came. */
+  let before: { shown: Shown; at: number } | null = null
   let lost = 0
   let since = 0
   let timer: ReturnType<typeof setTimeout> | undefined
@@ -59,6 +73,7 @@ export function createNumbers(deps: NumberDeps) {
     release = undefined
     shown = null
     moving = null
+    before = null
     deps.draw([])
     say(next)
   }
@@ -66,7 +81,12 @@ export function createNumbers(deps: NumberDeps) {
   const taken = (reading: Reading, from = 0): Shown => {
     const list = numbered(reading.snapshot)
 
-    return { reading, list, layout: layout(list), from: from < list.length ? from : 0 }
+    return {
+      reading,
+      list,
+      layout: layout(reading.snapshot, list),
+      from: from < list.length ? from : 0,
+    }
   }
 
   function watch(mine: number) {
@@ -78,9 +98,10 @@ export function createNumbers(deps: NumberDeps) {
   async function look(mine: number) {
     if (mine !== epoch || !shown) return
     if (deps.stopped() || Date.now() - since > idleMs) return end()
-    const reading = await deps.read()
+    const read = await deps.read()
 
     if (mine !== epoch || !shown) return
+    const reading = read === 'protected' ? null : read
     const next = reading && taken(reading, shown.from)
 
     if (next && moving === null && next.layout === shown.layout) {
@@ -93,10 +114,12 @@ export function createNumbers(deps: NumberDeps) {
     if (next && next.layout === moving) {
       shown = next
       moving = null
+      if (before) before.at = Date.now()
       draw(next)
       say(view(next, 'renewed'))
     } else {
       if (moving === null) {
+        before = { shown, at: 0 }
         deps.draw([])
         say({ state: 'changed' })
       }
@@ -114,6 +137,7 @@ export function createNumbers(deps: NumberDeps) {
     // The first reading of a session may come while the driver is still starting.
     if (!reading && mine === epoch) reading = await deps.read()
     if (mine !== epoch) return null
+    if (reading === 'protected') return 'quick_protected_app'
     const next = reading && taken(reading)
 
     if (!next?.list.length) return 'quick_point_first'
@@ -134,6 +158,7 @@ export function createNumbers(deps: NumberDeps) {
 
     if (from < 0 || from >= shown.list.length) return
     shown = { ...shown, from }
+    before = null
     since = Date.now()
     draw(shown)
     say(view(shown, 'showing', said))
@@ -152,6 +177,14 @@ export function createNumbers(deps: NumberDeps) {
 
       return null
     }
+    const old = before && Date.now() - before.at < JUST_CHANGED_MS ? before.shown : null
+
+    if (old && meant(old, number) !== meant(now, number)) {
+      before = null
+      say(view(now, 'renewed', said))
+
+      return null
+    }
     const badge = badges(page(now), now.from + 1, now.reading.snapshot.windowFrame)[
       number - now.from - 1
     ]
@@ -167,7 +200,17 @@ export function createNumbers(deps: NumberDeps) {
     const mine = epoch
 
     say({ state: 'clicking', ...about })
-    const error = await deps.press(now.reading, one.identity, said)
+    const at = Date.now()
+    // It goes once the click is on its way; while a question is up it stays to show which one.
+    const tidy = setInterval(() => {
+      if (mine !== epoch || (Date.now() - at >= CHOSEN_MS && !deps.asking())) {
+        clearInterval(tidy)
+        if (mine === epoch) deps.draw([])
+      }
+    }, 100)
+    const error = await deps
+      .press(now.reading, one.identity, said)
+      .finally(() => clearInterval(tidy))
 
     // Other numbers may have been asked for while a question about this one was up.
     if (mine !== epoch) return error

@@ -30,6 +30,7 @@ function setup(first: AxSnapshot = fakeWindow(names(3))) {
       return () => state.keys--
     },
     stopped: () => false,
+    asking: () => false,
     changed: () => {},
     every: 5,
   })
@@ -96,4 +97,18 @@ test('Esc takes them away', async () => {
   state.escape()
   assert.deepEqual(onScreen(), [])
   assert.equal(numbers.current(), null)
+})
+
+test('a number said as the window changed does not press what took its place', async () => {
+  const { numbers, pressed, state } = setup(fakeWindow(['Ana', 'Bruno']))
+
+  await numbers.show()
+  state.snapshot = fakeWindow(['Bruno', 'Carla'])
+  await sleep(60)
+  await numbers.choose(1, '1')
+  assert.equal(pressed.length, 0)
+  assert.equal(numbers.current()?.state, 'renewed')
+  // Said again, with the new numbers in view, it is about them.
+  await numbers.choose(1, '1')
+  assert.equal(pressed.length, 1)
 })
