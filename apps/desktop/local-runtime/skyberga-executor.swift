@@ -955,34 +955,12 @@ private func drawnBySystem(_ item: AXUIElement) -> Bool {
     return role == "AXSheet" || (role == "AXSplitGroup" && attr(item, kAXWindowAttribute) == nil)
 }
 
-/// Safari counts the words beside an option as part of it, and at its middle those words answer and
-/// not the option. It is then the only one of its kind, at that very place, next to them.
-private func ownOption(in parent: AXUIElement, _ role: String, _ place: CGRect) -> AXUIElement? {
-    guard role == "AXRadioButton" || role == "AXCheckBox",
-          let children = attr(parent, kAXChildrenAttribute) as? [AXUIElement], children.count <= 64 else { return nil }
-    let options = children.filter { child in
-        attr(child, kAXRoleAttribute) as? String == role && frame(child).map { near($0, place) } == true
-    }
-    var actions: CFArray?
-    guard options.count == 1, AXUIElementCopyActionNames(options[0], &actions) == .success,
-          (actions as? [String])?.contains(kAXPressAction) == true else { return nil }
-    return options[0]
-}
-
-/// Whether this is only words inside that place, and not something that covers it.
-private func isWords(_ item: AXUIElement, in place: CGRect) -> Bool {
-    ["AXStaticText", "AXGroup"].contains(attr(item, kAXRoleAttribute) as? String ?? "") &&
-        frame(item).map { place.insetBy(dx: -1, dy: -1).contains($0) } == true
-}
-
 /// The requested control at its own center. What is drawn there may be a part of it, as the words of
 /// a button in a page, so its parents count. Chrome answers the first question from its last look at
 /// the page and only then looks again, so a different answer is asked a few more times. The windows that
 /// open and save a file answer for all they hold, so the control is looked for inside them. A menu opened
 /// there answers for nothing past their edges, so its items are looked for from the window.
-/// `words`: an option may be found by the words beside it, which only a press on itself can use.
-private func exactElementAtCenter(_ app: AXUIElement, _ request: Request, field: DraftCheck? = nil,
-                                  words: Bool = false) -> AXUIElement? {
+private func exactElementAtCenter(_ app: AXUIElement, _ request: Request, field: DraftCheck? = nil) -> AXUIElement? {
     let center = (field?.bounds ?? request.bounds).rect
     let role = field?.role ?? request.role
     for attempt in 0..<5 {
@@ -992,13 +970,10 @@ private func exactElementAtCenter(_ app: AXUIElement, _ request: Request, field:
         var current: AXUIElement?
         _ = AXUIElementCopyElementAtPosition(app, Float(center.midX), Float(center.midY), &current)
         if let current, drawnBySystem(current) { return onlyElement(in: current, request, field: field) }
-        var onlyWords = words
         for _ in 0..<8 {
             guard let item = current else { break }
             if attr(item, kAXRoleAttribute) as? String == role,
                let place = frame(item), near(place, center) { return item }
-            if onlyWords, let option = ownOption(in: item, role, center) { return option }
-            onlyWords = onlyWords && isWords(item, in: center)
             current = element(attr(item, kAXParentAttribute))
         }
     }
@@ -1088,8 +1063,7 @@ private func perform(_ request: Request) -> Evidence {
     } else if request.mode == "background" {
         hit = exactBackgroundElement(app, window, request)
     } else {
-        hit = exactElementAtCenter(app, request, words: request.action == "click" && request.button == "left" &&
-                                       request.drop == nil)
+        hit = exactElementAtCenter(app, request)
     }
     guard let hit, !secure(hit), let hitFrame = frame(hit),
           let enclosing = container(hit), let bounds = frame(enclosing),
