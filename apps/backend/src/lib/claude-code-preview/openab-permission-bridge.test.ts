@@ -2,6 +2,7 @@
 
 import { RunHandoff } from '@/lib/lifecycle'
 import { noReservedBots, useReservedBoundary } from '@/lib/test/doubles/reserved-boundary'
+import { noPlanFirst, usePlanFirst } from '@/lib/test/doubles/plan-first'
 import { readPassingTools } from '@/mexerica/outside-signals/session-tools'
 import { describe, expect, test } from 'bun:test'
 
@@ -14,6 +15,8 @@ import {
 import { approvalCardOf } from './openab-permission-card'
 
 import type { KnownTool } from './unattended-permission'
+
+usePlanFirst(noPlanFirst)
 
 useReservedBoundary(noReservedBots)
 
@@ -85,6 +88,25 @@ test('a connector call that edits keeps its own approval policy', () => {
   expect(
     approvalCardOf({ ...tool, title: 'mcp__plugin__edit' }, undefined, false).chatClosable,
   ).toBe(false)
+})
+
+test('a plan that waits refuses before Full Access or an allowed search can answer', async () => {
+  const outcome = await handleOpenAbPermissionRequest(
+    {
+      userId: 'user-1',
+      conversationId: 'conversation-1',
+      request,
+      emit: () => undefined,
+      handleTool: () => undefined,
+    },
+    {
+      refusePlan: async () => true,
+      answerWebCall: async () => 'allow',
+      getSessionBypass: async () => true,
+    } as unknown as BridgeDeps,
+  )
+
+  expect(outcome).toEqual({ outcome: { outcome: 'selected', optionId: 'reject-once' } })
 })
 
 test('a waiting message supersedes a file edit before its card is shown', async () => {

@@ -41,6 +41,7 @@ export function Composer(props: ComposerProps) {
     onImportSession,
     nextPrompt,
     workspaceControl,
+    planControl,
     outbox,
     runtimeState,
     executing = false,
@@ -213,8 +214,7 @@ export function Composer(props: ComposerProps) {
                   />
                 )}
                 <ComposerSecondaryControls
-                  {...{ credentialSelector, bypassControl, runtimeControl }}
-                  agentMenuOpen={agentMenuOpen}
+                  {...{ credentialSelector, bypassControl, runtimeControl, agentMenuOpen }}
                   setAgentMenuOpen={setAgentMenuOpen}
                 />
                 {!readOnly && hasPayload && state.readText().trim() && (
@@ -224,6 +224,7 @@ export function Composer(props: ComposerProps) {
                   />
                 )}
                 <MachineRamStatus {...machine} />
+                {planControl}
                 {modelSession && !readOnly && (
                   <span className="ms-auto flex items-center gap-1 empty:hidden">
                     <NativeToolsProof session={modelSession} config={modelControl.data} />
@@ -233,10 +234,8 @@ export function Composer(props: ComposerProps) {
             }
             send={
               <ComposerSendControls
-                runtimeCanCancel={runtimeCanCancel}
                 canSteer={steersOnSend}
-                canSendNow={canSendNow}
-                {...{ executing, hero, readOnly, slackThread }}
+                {...{ executing, hero, readOnly, slackThread, runtimeCanCancel, canSendNow }}
                 hasQueueablePayload={hasPayload}
                 preparing={pastes.waiting}
                 sendDisabled={sendDisabled}

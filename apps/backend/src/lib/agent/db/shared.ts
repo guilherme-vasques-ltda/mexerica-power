@@ -24,6 +24,7 @@ import type { ApprovalCard } from '@/mexerica/decision-cards/store'
 import type { GmailGrant } from '@/mexerica/gmail-policy'
 import type { OpeningRules } from '@/mexerica/projects/rule-receipt'
 import type { SessionCheckpoint } from '@/mexerica/session-checkpoint'
+import type { PlanFirst } from '@/mexerica/plan-first/state'
 import type { TaskPlan } from '@/mexerica/task-plan/plan'
 import type { Collection, ObjectId } from 'mongodb'
 
@@ -294,6 +295,8 @@ export type AgentConversation = ConversationTaskState & {
   /** Mexerica (MEP-1353): files carried from the previous computer, relative to the workspace. */
   mexericaMovedFiles?: { folder: string; at: Date }
   mexericaTaskPlan?: TaskPlan
+  /** Mexerica (MEP-2722): the person asked to approve the plan before anything changes. */
+  mexericaPlanFirst?: PlanFirst
   todoAdoptionRemindedAt?: Date
   /** Mexerica (MEP-902): structured progress checkpoint written by the session's agent. */
   checkpoint?: SessionCheckpoint
