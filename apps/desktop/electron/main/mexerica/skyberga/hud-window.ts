@@ -282,8 +282,8 @@ export function createSkybergaHudWindow(
       placed(bar?.move(step) ?? false)
       options.bar?.moved()
     },
-    /** Goes to the screen where the work is. */
-    follow(target: Rectangle) {
+    /** Goes to the screen where the work is, and never stays over the target. */
+    follow(target: Rectangle | null) {
       if (!win.isDestroyed()) placed(bar?.follow(target) ?? false)
     },
     screensChanged() {
