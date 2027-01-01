@@ -79,6 +79,32 @@
       }
     },
     {
+      "kind": "new",
+      "text": {
+        "en": "In **Skill packs**, install **Video editing**: your Agent cuts the pauses, makes your recording vertical, adds captions and joins clips, always in a new file.",
+        "pt-BR": "Em **Pacotes de skills**, instale **Video editing**: seu Agente tira as pausas, põe a gravação em pé, legenda e junta vídeos, sempre em um arquivo novo.",
+        "pt-PT": "Em **Pacotes de skills**, instale **Video editing**: o seu Agente retira as pausas, põe a gravação na vertical, legenda e junta vídeos, sempre num ficheiro novo.",
+        "es": "En **Paquetes de skills**, instala **Video editing**: tu Agente quita las pausas, pone la grabación en vertical, añade subtítulos y une vídeos, siempre en un archivo nuevo.",
+        "es-AR": "En **Paquetes de skills**, instalá **Video editing**: tu Agente saca las pausas, pone la grabación en vertical, agrega subtítulos y une videos, siempre en un archivo nuevo.",
+        "fr": "Dans **Packs de skills**, installez **Video editing** : votre Agent coupe les pauses, passe l’enregistrement à la verticale, ajoute des sous-titres et assemble des vidéos, toujours dans un nouveau fichier.",
+        "it": "In **Confezioni Skill**, installa **Video editing**: il tuo Agente toglie le pause, mette la registrazione in verticale, aggiunge i sottotitoli e unisce i video, sempre in un nuovo file.",
+        "de": "Installiere unter **Skill-Pakete** das Paket **Video editing**: Dein Agent schneidet Pausen heraus, bringt die Aufnahme ins Hochformat, fügt Untertitel hinzu und verbindet Clips, immer in einer neuen Datei.",
+        "pl": "W **Pakiety Skills** zainstaluj **Video editing**: Twój Agent wytnie pauzy, ustawi nagranie w pionie, doda napisy i połączy filmy, zawsze w nowym pliku.",
+        "ru": "В разделе **Наборы Skills** установите **Video editing**: ваш Агент вырежет паузы, сделает запись вертикальной, добавит субтитры и соединит видео, всегда в новом файле.",
+        "uk": "У розділі **Набори Skills** установіть **Video editing**: ваш Агент виріже паузи, зробить запис вертикальним, додасть субтитри та з’єднає відео, завжди в новому файлі.",
+        "id": "Di **Paket skill**, pasang **Video editing**: Agen Anda memotong jeda, membuat rekaman menjadi vertikal, menambahkan teks, dan menggabungkan video, selalu dalam file baru.",
+        "ja": "**スキルパック**で**Video editing**をインストールすると、エージェントが間を詰め、録画を縦長にし、字幕を付け、動画をつなぎます。結果は必ず新しいファイルになります。",
+        "ko": "**스킬 팩**에서 **Video editing**을 설치하세요. 에이전트가 멈춘 구간을 잘라내고, 녹화를 세로로 바꾸고, 자막을 넣고, 영상을 이어 붙입니다. 결과는 항상 새 파일로 저장됩니다.",
+        "zh-CN": "在**技能包**中安装 **Video editing**：您的智能体可以剪掉停顿、把录像改成竖屏、添加字幕并拼接视频，结果始终保存为新文件。",
+        "zh-TW": "在**技能包**中安裝 **Video editing**：您的智慧體可以剪掉停頓、把錄影改成直式、加上字幕並串接影片，結果一律存成新檔案。",
+        "th": "ใน **แพ็กสกิล** ติดตั้ง **Video editing** แล้วเอเจนต์ของคุณจะตัดช่วงเงียบ ปรับวิดีโอเป็นแนวตั้ง ใส่คำบรรยาย และต่อคลิป โดยบันทึกเป็นไฟล์ใหม่เสมอ",
+        "hi": "**Skill पैक** में **Video editing** इंस्टॉल करें: आपका एजेंट ठहराव काटता है, रिकॉर्डिंग को खड़ा करता है, कैप्शन जोड़ता है और वीडियो मिलाता है, हमेशा एक नई फ़ाइल में।",
+        "bn": "**Skill প্যাক**-এ **Video editing** ইনস্টল করুন: আপনার এজেন্ট বিরতি কেটে দেয়, রেকর্ডিং খাড়া করে, ক্যাপশন যোগ করে এবং ভিডিও জোড়া দেয়, সবসময় নতুন ফাইলে।",
+        "ur": "**Skill پیک** میں **Video editing** انسٹال کریں: آپ کا ایجنٹ وقفے کاٹتا ہے، ریکارڈنگ کو عمودی کرتا ہے، کیپشن لگاتا ہے اور ویڈیوز جوڑتا ہے، ہمیشہ نئی فائل میں۔",
+        "gn": "**Skills paquete-kuéra**-pe emohenda **Video editing**: ne Agente oikytĩ kirirĩ, omoñembo’y nde grabación, omoĩ subtítulo ha ombojoaju video, akóinte peteĩ archivo pyahúpe."
+      }
+    },
+    {
       "kind": "improved",
       "text": {
         "en": "In the **Helper jobs** tree you can now reply, stop and try again without opening the conversation. What waits for you or failed comes first.",
