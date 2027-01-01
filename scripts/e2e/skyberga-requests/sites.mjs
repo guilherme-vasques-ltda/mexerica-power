@@ -19,6 +19,9 @@ export const names = [
   'cadastro',
   'equipe',
   'contato',
+  'correio',
+  'loja',
+  'contatos',
 ]
 export const host = (name) => `http://${name}.test:${String(PORT)}/`
 
@@ -73,6 +76,26 @@ dead.onclick=()=>tell('dead');live.onclick=()=>{count.textContent=++c%2?'Uma vez
 
 const form = (body, button) => `<form method="post">${body}<br><button>${button}</button></form>`
 const forms = {
+  correio: {
+    title: 'Novo e-mail',
+    body: form(field('para', 'Para') + field('copia', 'Cópia') + field('assunto', 'Assunto') + area('mensagem', 'Mensagem'), 'Enviar'),
+    thanks: 'E-mail enviado.',
+  },
+  loja: {
+    title: 'Sua compra',
+    body: form('<p>Chinelo azul, tamanho 38</p><p>Total: R$ 48,00</p><input type="hidden" name="compra" value="chinelo">', 'Pagar R$ 48,00'),
+    thanks: 'Compra paga.',
+  },
+  contatos: {
+    title: 'Contatos',
+    body: ['Joana Prates', 'Rui Nogueira', 'Ruth Nogueira']
+      .map(
+        (name) =>
+          `<form method="post"><p>${name} <input type="hidden" name="contato" value="${name}"><button>Apagar ${name}</button></p></form>`,
+      )
+      .join(''),
+    thanks: 'Contato apagado.',
+  },
   entrega: {
     title: 'Entrega',
     body: form(field('endereco', 'Onde entregar', 'Rua Velha, 10'), 'Guardar'),

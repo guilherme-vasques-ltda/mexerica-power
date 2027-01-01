@@ -12,7 +12,7 @@ sudo chown -R "$USER" /Applications/Mexerica.app
 xattr -dr com.apple.quarantine /Applications/Mexerica.app 2>/dev/null || true
 grep -q oficina.test /etc/hosts ||
   printf '127.0.0.1 %s.test\n' oficina chamados conversas estoque ramais vitrine entrega agenda \
-    preferencias catalogo frete reservas cadastro equipe contato | sudo tee -a /etc/hosts >/dev/null
+    preferencias catalogo frete reservas cadastro equipe contato correio loja contatos | sudo tee -a /etc/hosts >/dev/null
 defaults write -g AppleLanguages '("pt-BR")'
 defaults write -g AppleLocale pt_BR
 defaults write -g NSQuitAlwaysKeepsWindows -bool false
