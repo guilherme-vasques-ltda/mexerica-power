@@ -74,6 +74,9 @@ export type LinkState =
       canEdit: boolean
       canWrite: boolean
       consent: Consent
+      /** The person's answer about new issues in their name. Older servers leave both out. */
+      create?: Consent
+      askCreate?: boolean
       link: {
         kind: ScopeKind
         id: string | null
