@@ -84,6 +84,7 @@ import {
   piModelOption,
   piReportedConfiguration,
   piSessionFile,
+  piSessionHasMessages,
   piTurnError,
   writePiInstructions,
   writePiMcpServers,
@@ -96,6 +97,9 @@ export const SESSION_META = 'ai.nuphos/session'
 // The env OpenAB gives a session's process at spawn, sent here when it hands the session a
 // process it started earlier (`[pool] prewarm`).
 export const SPAWN_ENV_META = 'ai.nuphos/spawnEnv'
+// Mexerica: the error the server answers by sending the turn again with the conversation's history
+// (apps/backend/src/mexerica/session-history.ts).
+const HISTORY_GONE = { code: -32012, message: 'The agent no longer has this conversation' }
 const ADOPT_PRELOAD = new URL('./agent-adopt.mjs', import.meta.url).href
 
 // Same principal-scoped keys the Codex adapter forwards; nothing else in the
@@ -112,6 +116,9 @@ const SESSION_ENV = new Set([
   'NUPHOS_PLAN_API_TOKEN',
   // Mexerica: the IA do Mexerica route names the backend offers (mexerica/mexerica-ai.mjs).
   'MEXERICA_AI_MODELS',
+  'MEXERICA_AI_IMAGE_MODELS',
+  // Mexerica: the server sends a turn again with the history when its session is gone.
+  'MEXERICA_RESENDS_HISTORY',
   // Mexerica: the server answers before a search or a page (mexerica/search-asks.mjs).
   'MEXERICA_WEB_SEARCH_ASKS',
   // The backend clears these for a selected connector, so the runtime's own do
@@ -362,6 +369,8 @@ export const PROVIDERS = {
     mcpServers: (env, servers) => writePiMcpServers(env.PI_CODING_AGENT_DIR, servers),
     // pi-acp ends a failed turn as if Pi had replied; Pi's session file says why it failed.
     turnError: (env, sessionId) => piTurnError(env.PI_CODING_AGENT_DIR, sessionId),
+    // Mexerica: and opens an empty session in place of one whose file is gone, as if it were it.
+    sessionGone: (env, sessionId) => !piSessionHasMessages(env.PI_CODING_AGENT_DIR, sessionId),
     // Mexerica: nor does it report what a turn spent (mexerica/pi-usage.mjs).
     turnStart: (env, sessionId) => piTurnStart(piSessionFile(env.PI_CODING_AGENT_DIR, sessionId)),
     turnUsage: (env, sessionId, start) =>
@@ -679,6 +688,8 @@ export function runShim({
   const autonomous = new Set()
   // Sessions being loaded or resumed: the history the agent replays is not a turn.
   const opening = new Set()
+  // Mexerica: the session asked for is gone, so the next prompt goes back for the history.
+  let historyGone = false
   // A prompt's turn can end before its answer reaches the client, and a wakeup can
   // start in between; until the answer, the session's later updates wait here.
   const held = new Map()
@@ -1504,6 +1515,12 @@ export function runShim({
       piConfirmed.delete(params.sessionId)
       piSettingModel.delete(params.sessionId)
     }
+    if (
+      params.sessionId &&
+      context?.env?.MEXERICA_RESENDS_HISTORY === '1' &&
+      spec.sessionGone?.(agentEnvironment, params.sessionId)
+    )
+      historyGone = true
     if (openCode2 && params.sessionId) await openCodeImported(agentEnvironment)
     if (params.sessionId) opening.add(params.sessionId)
     transforms.set(message.id, async (reply) => {
@@ -1685,6 +1702,10 @@ export function runShim({
         return { ...reply, result: withHeldModel(sessionId, reply.result) }
       })
     if (message.method !== 'session/prompt') return send(message)
+    if (historyGone) {
+      historyGone = false
+      return write({ jsonrpc: '2.0', id: message.id, error: HISTORY_GONE })
+    }
     if (awaitingModel.has(sessionId))
       return write({
         jsonrpc: '2.0',

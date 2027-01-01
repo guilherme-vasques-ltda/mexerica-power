@@ -26,6 +26,7 @@ import { publicSearchUnavailable } from '@/mexerica/engine/public-search-policy'
 import { captureReplyOrigin } from '@/mexerica/engine/reply-origin'
 import { CUT_STOP_REASON, isClaudeCut } from '@/mexerica/cut-reply/cut'
 import { prepareFileTouchTurn } from '@/mexerica/file-touch/preview'
+import { historyGone } from '@/mexerica/session-history'
 import { mexericaPromptContext } from '@/mexerica/turn-undo/prompt-context'
 import { withZipContents } from '@/mexerica/zip/attached-zips'
 
@@ -434,11 +435,9 @@ async function promptTurn(
     } finally {
       if (!ready) await restoreNotices(session, putBack)
     }
-    const { lead, given, instructions } = prepared
     let acceptedRules: Promise<void> | undefined
-
-    const result = await client
-      .prompt(
+    const deliver = ({ lead, given, instructions }: Awaited<ReturnType<typeof promptLead>>) =>
+      client.prompt(
         session.openabSessionId,
         args.text,
         text.onTextDelta,
@@ -473,6 +472,14 @@ async function promptTurn(
         attachments,
         [personal, fileTouchLead, lead].filter(Boolean).join('\n\n'),
       )
+    const result = await deliver(prepared)
+      .catch(async (error: unknown) => {
+        if (!historyGone(error)) throw error
+        await markBackgroundWorkLost(session, 'session_lost')
+        if (compaction || activeTurn.cancelled) return { stopReason: 'cancelled', unsent: true }
+
+        return deliver(await promptLead(session, args, true, attachments.length > 0, putBack))
+      })
       .catch(async (error: unknown) => {
         if (isClaudeCut(error)) return { stopReason: CUT_STOP_REASON }
         // The connection had closed already, so the client sent nothing.
@@ -484,6 +491,7 @@ async function promptTurn(
         await acceptedRules
       })
 
+    if ('unsent' in result) return { stopReason: 'cancelled', unsent: true }
     if (reviewer && promptModel) await confirmReviewerExecution(reviewer, promptModel, result)
 
     return await finishRuntimePrompt(client, session, result, text.last(), capture)
