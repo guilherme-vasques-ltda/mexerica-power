@@ -34,15 +34,16 @@ export async function promptLead(
     session.endpoint.provider === 'mexerica-engine',
     args.openingProjectRequest,
   )
+  const work = await backgroundWorkPrompt(session, args, putBack)
   // The lead ends with the current message's header, nearest its words.
   const lead = [
     hasAttachments
       ? 'Attached files are already on this runtime. Use your native image/file reading tools to inspect them before answering.'
       : '',
-    await retractedPrompt(session, fresh, putBack),
+    await retractedPrompt(session, work.lost === 'session_lost', putBack),
     session.endpoint.provider === 'codex' ? '' : update.text,
     decisions,
-    await backgroundWorkPrompt(session, fresh, args, putBack),
+    work.message,
   ]
     .filter(Boolean)
     .join('\n\n')

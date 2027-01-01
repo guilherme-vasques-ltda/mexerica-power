@@ -2,7 +2,12 @@
 package ai.nuphos.android.model
 
 /** A display projection only. The original parts and wire payload are never rewritten. */
-data class TransferUpload(val groupId: String, val names: List<String>) {
+data class TransferUpload(
+    val groupId: String,
+    val names: List<String>,
+    /** Files of this group already shown by the photos inside the message, so not drawn again. */
+    val inMessage: List<String> = emptyList(),
+) {
     companion object {
         private val id = Regex("[a-fA-F0-9]{24}")
         private val instruction = Regex(
@@ -27,29 +32,35 @@ data class TransferUpload(val groupId: String, val names: List<String>) {
             private val joinedLabels: Set<String> = emptySet(),
         ) {
             /**
-             * The photos inside the message that [uploads] does not already show: a phone sends one both
-             * ways. Each upload hides one photo of its name; a photo saved without a file name is taken
-             * for an upload that is an image and has no photo of its own name.
+             * What [uploads] adds to the [photos] inside the message. A phone sends a photo both ways,
+             * and the one in the message is the one that stays: an upload expires after a day. Each photo
+             * hides one file of its name; a photo saved without a file name hides an uploaded image.
              */
-            fun inlineImages(parts: List<ChatPart>): List<ChatPart.File> {
-                val images = parts.filterIsInstance<ChatPart.File>().filter { it.mediaType.startsWith("image/") }
+            fun uploadsBeside(photos: List<ChatPart.File>): List<TransferUpload> {
                 // Only ambiguous legacy labels join several names. Structured names can contain commas.
-                val names = uploads.flatMap { upload ->
-                    if (upload.groupId in joinedLabels) upload.names.single().split(", ") else upload.names
-                }.map { it.trim() }.groupingBy { it }.eachCount().toMutableMap()
-                // Match named photos first, so a nameless photo cannot take their slot.
-                val unmatched = images.filterNot { image ->
-                    val name = image.filename?.trim() ?: return@filterNot false
-                    val count = names[name] ?: return@filterNot false
-                    if (count == 1) names.remove(name) else names[name] = count - 1
-                    true
+                val unclaimed = uploads.map { upload ->
+                    (if (upload.groupId in joinedLabels) upload.names.single().split(", ") else upload.names)
+                        .map { it.trim() }.toMutableList()
                 }
-                var remaining = names.entries.sumOf { (name, count) -> if (refKind(name) == RefKind.Image) count else 0 }
-                return unmatched.filterNot { image ->
-                    val name = image.filename?.trim()
-                    val duplicate = remaining > 0 && (name.isNullOrEmpty() || name == "Image")
-                    if (duplicate) remaining--
-                    duplicate
+                val inMessage = uploads.map { mutableListOf<String>() }
+                fun claim(matches: (String) -> Boolean): Boolean {
+                    val group = unclaimed.indexOfFirst { it.any(matches) }
+                    if (group >= 0) inMessage[group] += unclaimed[group].removeAt(unclaimed[group].indexOfFirst(matches))
+                    return group >= 0
+                }
+                // Match named photos first, so a nameless photo cannot take their slot.
+                val unmatched = photos.filterNot { photo ->
+                    val name = photo.filename?.trim() ?: return@filterNot false
+                    claim { it == name }
+                }
+                unmatched.forEach { photo ->
+                    val name = photo.filename?.trim()
+                    if (name.isNullOrEmpty() || name == "Image") claim { refKind(it) == RefKind.Image }
+                }
+                return uploads.mapIndexedNotNull { group, upload ->
+                    val hidden = inMessage[group].toMutableList()
+                    val names = upload.names.filterNot { hidden.remove(it.trim()) }
+                    if (names.isEmpty()) null else upload.copy(names = names, inMessage = inMessage[group])
                 }
             }
         }

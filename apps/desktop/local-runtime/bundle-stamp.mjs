@@ -20,6 +20,7 @@ export const PATCH_SOURCES = [
 ]
 export const STAMP_SOURCES = [
   'prepare.mjs',
+  'mexerica/pi-package.mjs',
   'computer-use-permission.swift',
   'mexerica/skyberga-windows.cs',
   'mac-screen-host.swift',
@@ -64,6 +65,7 @@ export const RUNTIME_SOURCES = [
   'mexerica/opencode-subagents.mjs',
   'mexerica/silent-mcp.mjs',
   'mexerica/mexerica-ai.mjs',
+  'mexerica/pi-approvals.mjs',
   'mexerica/vault-mask.mjs',
   'mexerica/vault-mask-filter.mjs',
   'mexerica/whatsapp-turn-profile.mjs',
@@ -80,6 +82,8 @@ export const RUNTIME_SOURCES = [
   'pi-session.mjs',
   'pi-acp/package.json',
   'pi-acp/package-lock.json',
+  'pi/package.json',
+  'pi/package-lock.json',
   'browser-login.mjs',
   'cursor-login.mjs',
   'codebuddy-login.mjs',
@@ -106,6 +110,7 @@ export const RUNTIME_SOURCES = [
     'project-instructions.mjs',
     'ask-user-question.mjs',
     'mcp-delivery.mjs',
+    'plan-first.mjs',
     'real-path.mjs',
   ].map((file) => `claude-agent-acp/${file}`),
   ...[
@@ -118,6 +123,7 @@ export const RUNTIME_SOURCES = [
     'process-death.mjs',
     'ask-user-input.mjs',
     'file-notice.mjs',
+    'plan-first.mjs',
     'ultrafast.mjs',
     'turn-usage.mjs',
     'stderr-tail.mjs',

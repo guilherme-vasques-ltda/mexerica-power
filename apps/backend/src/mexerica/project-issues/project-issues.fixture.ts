@@ -14,6 +14,7 @@ export type FakeIssue = {
   parentId?: string | null
   order?: number
   state?: string
+  stateType?: string
   stateId?: string
   assigneeId?: string
 }

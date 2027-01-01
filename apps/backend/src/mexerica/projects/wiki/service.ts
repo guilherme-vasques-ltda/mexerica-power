@@ -81,23 +81,23 @@ export async function updateWikiSettings(
 
   if (auto.runtimeId && (auto.on || input.runtimeId))
     await checkOwnRuntime(actor, auto.runtimeId, deps)
+  const same =
+    before.on === auto.on &&
+    before.userId === auto.userId &&
+    before.runtimeId === auto.runtimeId &&
+    before.model === auto.model
+
+  // Another person or AI ends the writing under way, which would go on with the one before.
   await projectWikis().updateOne(
     { _id: projectId, teamId: actor.teamId },
-    auto.on
+    same
       ? { $set: { auto, updatedAt: now } }
       : {
           $set: { auto, updatedAt: now, state: 'idle' },
-          $unset: { pending: '', lease: '', error: '' },
+          $unset: { lease: '', error: '', failures: '', ...(auto.on ? {} : { pending: '' }) },
         },
   )
-  if (
-    auto.on &&
-    (!before.on ||
-      before.userId !== auto.userId ||
-      before.runtimeId !== auto.runtimeId ||
-      before.model !== auto.model)
-  )
-    await markWikiDue(actor.teamId, projectId, 'manual', now)
+  if (auto.on && !same) await markWikiDue(actor.teamId, projectId, 'manual', now)
 
   return getWikiPage(actor, projectId, deps)
 }

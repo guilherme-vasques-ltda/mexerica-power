@@ -51,6 +51,7 @@ import {
   startIdleCompactionSweeper,
   stopIdleCompactionSweeper,
 } from '@/mexerica/idle-compaction/sweeper'
+import { startKeptDeliveriesSweep, stopKeptDeliveriesSweep } from '@/mexerica/kept-deliveries/sweep'
 import { startOwedWakesSweep, stopOwedWakesSweep } from '@/mexerica/owed-wakes/sweep'
 import { startIdleReplaySweeper } from '@/mexerica/idle-replay/sweeper'
 import { createInitiativeRoutes } from '@/mexerica/bot-initiative/routes'
@@ -393,6 +394,7 @@ export async function startMexericaJobs(): Promise<void> {
   setupComputerWaitReceipts()
   stopComputerWaitSweep = startComputerWaitSweep()
   await startOwedWakesSweep()
+  await startKeptDeliveriesSweep()
   stopSlackDecisionReconcileSweep = startSlackDecisionReconcileSweep()
   if (availableProvider('slack')) startSlackRecovery()
   startMexericaDataErasure()
@@ -431,6 +433,7 @@ export async function startMexericaJobs(): Promise<void> {
 export async function stopMexericaJobs(): Promise<void> {
   stopComputerWaitSweep?.()
   stopOwedWakesSweep()
+  stopKeptDeliveriesSweep()
   stopBellSweep?.()
   stopLoopSweeper()
   stopFollowUpSweeper()

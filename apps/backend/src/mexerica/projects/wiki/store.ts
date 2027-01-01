@@ -121,6 +121,7 @@ export async function finishWikiRun(input: {
   startedAt: Date
   now: Date
   error?: string
+  failures?: number
   wait?: { until: Date; why: WikiWait }
 }) {
   const { wait } = input
@@ -132,6 +133,7 @@ export async function finishWikiRun(input: {
         $set: {
           state: input.error ? 'failed' : 'idle',
           error: input.error ? { $literal: input.error } : '$$REMOVE',
+          failures: input.failures ?? '$$REMOVE',
           lease: '$$REMOVE',
           updatedAt: input.now,
           pending: wait

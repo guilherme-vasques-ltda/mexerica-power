@@ -77,7 +77,13 @@ export async function sweepDueWikis(now = new Date(), run = runWikiUpdate): Prom
 
       return
     }
-    void run({ teamId: doc.teamId, projectId: doc._id, leaseId: doc.lease!.id, startedAt: now })
+    void run({
+      teamId: doc.teamId,
+      projectId: doc._id,
+      leaseId: doc.lease!.id,
+      startedAt: now,
+      failures: doc.failures,
+    })
       .catch((error: unknown) => {
         logError('mexerica.project_wiki.run_failed', error, {
           team_id: doc.teamId,
