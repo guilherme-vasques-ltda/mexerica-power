@@ -76,7 +76,7 @@ sudo killall tccd >/dev/null 2>&1 || true
 
 # The 42 rows run without a model: nothing is probed or installed for one.
 picked=
-if [[ ${1:-} != baseline42 && ${1:-} != cold20 ]]; then
+if [[ ${1:-} != baseline42 && ${1:-} != cold20 && ${1:-} != finder ]]; then
 stage=free_probe
 log "$stage"
 picked=
@@ -128,6 +128,14 @@ run() {
   tail -n "+$((emitted + 1))" "$report" | grep -E '^REPLAY (ready|interrupted|case_start|case|pause|summary) \{' || true
   return "$status"
 }
+
+if [[ ${1:-} == finder ]]; then
+  stage=finder
+  log "$stage"
+  REPLAY_FINDER=1 run deterministic 4 || true
+  stage=done
+  exit 0
+fi
 
 if [[ ${1:-} == cold20 ]]; then
   # A Safari ended between rows must not bring its tabs back.

@@ -407,7 +407,20 @@ private func hitAt(_ point: CGPoint) -> (item: AXUIElement, owner: pid_t)? {
 
 /// Whether the app of the request takes a click there. The mark Mexerica draws is a helper that lets
 /// the pointer through, so it does not count.
+/// Bench only: who is over a point, by the two ways macOS tells it.
+private func benchHit(_ request: Request, _ point: CGPoint) {
+    let hit = hitAt(point)
+    let rows = (CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]] ?? []).compactMap { row -> String? in
+        guard let b = row[kCGWindowBounds as String] as? NSDictionary, let r = CGRect(dictionaryRepresentation: b), r.contains(point) else { return nil }
+        return "\(row[kCGWindowOwnerName as String] as? String ?? "?")/\(row[kCGWindowOwnerPID as String] as? Int32 ?? 0)/n\(row[kCGWindowLayer as String] as? Int ?? 0)/\(Int(r.minX)),\(Int(r.minY)),\(Int(r.width))x\(Int(r.height))"
+    }
+    let role = hit.flatMap { attr($0.item, kAXRoleAttribute) as? String } ?? "-"
+    let line = "\(request.action) \(request.button ?? "-") \(request.role) at \(Int(point.x)),\(Int(point.y)) want \(request.pid) hit \(hit?.owner ?? 0) \(role) app \(getppid()) rows \(rows.joined(separator: " ; "))"
+    FileHandle.standardError.write(Data("BENCH_HIT \(line.replacingOccurrences(of: "\n", with: " "))\n".utf8))
+}
+
 private func onTop(_ request: Request, _ point: CGPoint) -> Bool {
+    benchHit(request, point)
     guard let owner = hitAt(point)?.owner else { return false }
     return owner == request.pid || (owner != getppid() && parent(of: owner) == getppid())
 }

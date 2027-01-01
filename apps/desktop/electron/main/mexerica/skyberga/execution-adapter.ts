@@ -49,6 +49,8 @@ function launch(executable: string, warm = false) {
   const child = spawn(executable, warm ? ['--warm'] : [], { stdio: ['pipe', 'pipe', 'pipe'] })
   // Bench only: numbers from the executor about when the first key was due, nothing about the screen.
   child.stderr.on('data', (chunk) => {
+    for (const [, hit] of String(chunk).matchAll(/^BENCH_HIT (.*)$/gm))
+      console.log(`BENCH_HIT ${JSON.stringify({ at: Date.now(), hit })}`)
     for (const [, ms, started, parts] of String(chunk).matchAll(/^BENCH_KEY (-?\d{1,7}) ([01]) (\d{1,4})$/gm))
       console.log(`BENCH_KEY {"at":${Date.now()},"ms":${ms},"started":${started === '1'},"parts":${parts}}`)
   })

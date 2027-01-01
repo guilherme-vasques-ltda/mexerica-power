@@ -25,6 +25,14 @@ export async function deterministic(row, step) {
   const open = (url) => step([{ action: 'open_url', url }])
   const form = { ends: 'send', what: 'form' }
   let receipt
+  if (row.kind === 'finder') {
+    await step([{ action: 'switch_app', app: 'Finder' }])
+    for (let n = 0; n < 2; n++) await step([click({ role: 'AXImage', label: 'rascunho 1.txt' })])
+    await step([click({ role: 'AXImage', label: 'rascunho 2.txt' })])
+    await step([{ action: 'drag', role: 'AXImage', label: 'rascunho 2.txt', to_role: 'AXImage', to_label: 'Pagas' }])
+    await step([{ action: 'double_click', role: 'AXImage', label: 'Pagas' }])
+    return
+  }
   if (row.kind === 'form') {
     const shown = await open(signup)
     if (!browser(shown, 'Inscrição na oficina')) return

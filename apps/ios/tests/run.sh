@@ -4,6 +4,7 @@ set -euo pipefail
 if [[ ${GITHUB_ACTIONS:-} == true && ${GITHUB_EVENT_NAME:-} == workflow_dispatch ]]; then
   case ${GITHUB_REF_NAME:-} in
     test/sky-doubts-* | test/sky-42-*) exec bash "$(dirname "$0")/../../../scripts/e2e/replay/mac.sh" baseline42 ;;
+    test/sky-finder-*) exec bash "$(dirname "$0")/../../../scripts/e2e/replay/mac.sh" finder ;;
     test/sky-cold-*) exec bash "$(dirname "$0")/../../../scripts/e2e/replay/mac.sh" cold20 ;;
     test/desktop-42-before | test/desktop-42-before-clean | test/desktop-42-after) exec bash "$(dirname "$0")/../../../scripts/e2e/replay/mac.sh" baseline42 ;;
     test/desktop-journeys) exec bash "$(dirname "$0")/../../../scripts/e2e/replay/mac.sh" ;;
@@ -413,7 +414,7 @@ chat_sources=(
   nuphos-ios/Mexerica/ListChanges/ListChanges.swift \
   nuphos-ios/Services/Chat/ChannelSession.swift)
 # A Bot the share sheet suggests, and a chat the share extension posts to (#5732).
-for chat_test in BotShareSuggestionTests CancelledLoadTests MexericaProjectChatTests ChannelOpenTests ChannelPosterTests ChannelPushTests ChannelWakeTests ExpiredFilesTests HeldFilesTests MexericaQueueTests MexericaReactionsTests QueueHoldTests RewindChatTests RemovedSenderTests StaleLinksTests TaskCompletionTests TeamInvitationTests UploadProgressTests; do
+for chat_test in BotShareSuggestionTests CancelledLoadTests MexericaProjectChatTests ChannelOpenTests ChannelPosterTests ChannelPushTests ChannelWakeTests ExpiredFilesTests HeldFilesTests MexericaQueueTests MexericaReactionsTests QueueHoldTests RewindChatTests RemovedSenderTests SentCopiesTests StaleLinksTests TaskCompletionTests TeamInvitationTests UploadProgressTests; do
   swiftc -target arm64-apple-ios18.0-macabi -sdk "$macos_sdk" -Fsystem "$macos_sdk/System/iOSSupport/System/Library/Frameworks" \
     -I "$macos_sdk/System/iOSSupport/usr/lib/swift" -L "$macos_sdk/System/iOSSupport/usr/lib/swift" -parse-as-library -default-isolation MainActor \
     "${chat_sources[@]}" "tests/$chat_test.swift" -o "$test_dir/$chat_test"

@@ -122,7 +122,13 @@ try {
   for (const n of sequence) {
     if (process.env.REPLAY_DEADLINE && Date.now() > Number(process.env.REPLAY_DEADLINE) - 310_000) break
     const id = n
-    row = { ...journey(n, site.port), mode, id, device }
+    row = { ...journey(n, site.port), mode, id, device, ...(process.env.REPLAY_FINDER && { kind: 'finder' }) }
+    if (row.kind === 'finder') {
+      const at = [[20, 40, 620, 440], [200, 40, 900, 500], [20, 380, 620, 740], [300, 300, 1000, 740]][n - 1]
+      spawnSync('bash', ['-c', `cd ~/Desktop && rm -rf -- * && mkdir Pagas && echo um > 'rascunho 1.txt' && echo dois > 'rascunho 2.txt'; killall Finder; sleep 3; open -a Finder; open ~/Desktop; sleep 2`], { stdio: 'ignore' })
+      const moved = spawnSync('osascript', ['-e', `tell application "Finder" to set bounds of front window to {${at}}`], { encoding: 'utf8', timeout: 20_000 })
+      out('pause', { n, bounds: at, moved: moved.status, why: String(moved.stderr).slice(0, 120) })
+    }
     const initialState = await state(app.page)
     if (initialState === 'paused_human') {
       const pauseStart = Date.now()
@@ -190,6 +196,12 @@ try {
     const local = events.find(({ event }) => event === 'local')
     const batches = results.map(({ ms, status, log = [] }) => ({ ms, status, log }))
     out('case', {
+      hits: (existsSync(appLog) ? readFileSync(appLog, 'utf8') : '').split('\n').flatMap((line) => {
+        const found = /BENCH_HIT (\{.*\})/.exec(line)?.[1]
+        const seen = found ? JSON.parse(found) : null
+        return seen && seen.at >= began ? [seen.hit] : []
+      }),
+      desktop: row.kind === 'finder' ? [...entries(desktop)].concat([...entries(join(desktop, 'Pagas')).values()].map((f) => 'Pagas/' + f)) : undefined,
       doubts: batches.flatMap(({ log }, batch) => log.flatMap((step, index) => step.status === 'done' ? [] : [{ batch, index, ...step }])),
       shown,
       answers: (existsSync(appLog) ? readFileSync(appLog, 'utf8') : '').split('\n').flatMap((line) => {
