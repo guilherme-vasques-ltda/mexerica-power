@@ -20,6 +20,7 @@ import { linkedCheckout, releaseCheckout } from './checkout-transitions'
 import { sendCheckout } from './send'
 import { recordPaidPayment } from './payment-history'
 import { cloudCheckouts } from './store'
+import { linkPaidExpansion } from './link-expanded-purchase'
 import { watchRetainedPayment } from './retained-payment'
 import { requestUndeliveredTeamRefunds } from './refund-state'
 import { MACHINE_REPLACEMENT_DELAY_MS, REFUND_AFTER_PAYMENT_MS } from './timing'
@@ -242,6 +243,8 @@ async function reconcile(record: CheckoutRecord, ports: SalePorts, now: Date) {
       (record.renewal.keepUntil <= now || record.resumeAttempt)
     )
       return watchRetainedPayment(record, ports, now, 'payment_after_keep_until')
+
+    if (record.expansionDeliveryPending) return linkPaidExpansion(record, ports, now)
 
     return
   }

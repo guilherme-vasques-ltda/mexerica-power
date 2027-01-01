@@ -22,6 +22,7 @@ export type CloudHistoryKind =
   | 'resumed'
   | 'plan_changed'
   | 'cancelled'
+  | 'cancel_undone'
   | 'refund_requested'
   | 'refunded'
   | 'reclaimed'
@@ -33,9 +34,15 @@ export type CloudHistoryEntry = {
   kind: CloudHistoryKind
   time: Date
   actor: 'customer' | 'operator' | 'system' | 'provider'
+  actorId?: string
   idempotencyKey: string
   keepUntil?: Date
   paymentQuote?: Pick<StockQuote, 'version' | 'currency' | 'amountMinor'>
+  actionQuote?: Pick<
+    StockQuote,
+    'version' | 'currency' | 'amountMinor' | 'audience' | 'people' | 'interval' | 'units'
+  >
+  reason?: string
 }
 
 export const cloudHistory = () => db().collection<CloudHistoryEntry>(CLOUD_HISTORY)
