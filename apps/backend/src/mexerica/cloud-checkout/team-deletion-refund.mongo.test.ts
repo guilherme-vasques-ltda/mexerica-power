@@ -3,13 +3,22 @@ import { ObjectId } from 'mongodb'
 
 import { closeDb, connectDb, db } from '@/lib/db'
 import { deleteTeam } from '@/lib/identity/team-removal'
+import { deleteTeamForAdmin } from '@/lib/identity/directory-admin'
 import { listTeamBoxes } from '@/lib/agent/devices/store'
 
 import { receiveSignal, registerMachine } from '../cloud-stock/machines'
 import { linkPaidOrder, reserveMachine } from '../cloud-stock/orders'
 import { ensureStockIndexes, stockMachines, stockOrders } from '../cloud-stock/store'
-import { cloudCheckouts, cloudRefundRequests, ensureCheckoutIndexes } from './store'
+import {
+  cloudCheckouts,
+  cloudOperatorNotices,
+  cloudRefundRequests,
+  ensureCheckoutIndexes,
+} from './store'
+import { advancePendingCheckouts } from './worker'
 import { prepareTeamDeletion } from './team-deletion'
+
+import type { SalePorts } from './ports'
 
 const enabled = Boolean(process.env.TEST_MONGODB_URI)
 const NOW = new Date()
@@ -31,6 +40,7 @@ const orderIds: string[] = []
 async function clean() {
   await Promise.all([
     cloudRefundRequests().deleteMany({ _id: { $in: orderIds } }),
+    cloudOperatorNotices().deleteMany({ orderId: { $in: orderIds } }),
     cloudCheckouts().deleteMany({ _id: { $in: orderIds } }),
     stockOrders().deleteMany({ _id: { $in: orderIds } }),
     stockMachines().deleteMany({ _id: { $in: machineIds } }),
@@ -112,6 +122,23 @@ async function makeOrder(
   return order
 }
 
+function workerPorts(): SalePorts {
+  const unused = async () => {
+    throw new Error('unused sale provider')
+  }
+
+  return {
+    environment: 'test',
+    verify: { stripe: () => null, autumn: () => null },
+    offer: unused,
+    preview: unused,
+    attach: unused,
+    find: async () => 'absent',
+    refund: async () => 'pending',
+    notifyOperator: async () => undefined,
+  }
+}
+
 describe.skipIf(!enabled)('refund requests before team deletion', () => {
   beforeAll(async () => {
     await connectDb()
@@ -125,19 +152,19 @@ describe.skipIf(!enabled)('refund requests before team deletion', () => {
     await closeDb()
   })
 
-  test('a paid purchase with no delivered computer is queued before deletion', async () => {
+  test('a paid, undelivered purchase is queued only after deletion', async () => {
     const buyer = await makeTeam()
     const order = await makeOrder(buyer, { paid: true, delivered: false })
-    let refundBeforeDelete = false
+    let refundBeforeDelete = true
 
     expect(
       await deleteTeam(buyer.teamId, buyer.ownerId, undefined, async (teamId) => {
-        await prepareTeamDeletion(teamId, async () => undefined, NOW)
+        await prepareTeamDeletion(teamId, async () => undefined)
         refundBeforeDelete = Boolean(await cloudRefundRequests().findOne({ _id: order._id }))
       }),
     ).toBe('deleted')
 
-    expect(refundBeforeDelete).toBe(true)
+    expect(refundBeforeDelete).toBe(false)
     const request = await cloudRefundRequests().findOne({ _id: order._id })
     const deleted = await db()
       .collection('teams')
@@ -146,7 +173,56 @@ describe.skipIf(!enabled)('refund requests before team deletion', () => {
     expect(request).toMatchObject({ _id: order._id })
     expect(request?.requestedAt).toBeInstanceOf(Date)
     expect(request).not.toHaveProperty('teamId')
-    expect(deleted?.deletedAt?.getTime()).toBeGreaterThanOrEqual(request!.requestedAt.getTime())
+    expect(request!.requestedAt.getTime()).toBeGreaterThanOrEqual(deleted!.deletedAt!.getTime())
+    expect(await stockOrders().findOne({ _id: order._id })).toMatchObject({
+      status: 'reserved',
+      refundRequested: true,
+    })
+  })
+
+  test('failure before deletion leaves the paid purchase and team untouched', async () => {
+    const buyer = await makeTeam()
+    const order = await makeOrder(buyer, { paid: true, delivered: false })
+
+    await expect(
+      deleteTeam(buyer.teamId, buyer.ownerId, undefined, (teamId) =>
+        prepareTeamDeletion(teamId, async () => {
+          throw new Error('turn cleanup unavailable')
+        }),
+      ),
+    ).rejects.toThrow('turn cleanup unavailable')
+    expect(
+      (
+        await db()
+          .collection('teams')
+          .findOne({ _id: new ObjectId(buyer.teamId) })
+      )?.deletedAt,
+    ).toBeUndefined()
+    expect(await cloudRefundRequests().findOne({ _id: order._id })).toBeNull()
+  })
+
+  test('admin deletion uses the same post-delete refund path', async () => {
+    const buyer = await makeTeam()
+    const order = await makeOrder(buyer, { paid: true, delivered: false })
+
+    expect(await deleteTeamForAdmin(buyer.teamId)).toBe('deleted')
+    expect(await cloudRefundRequests().findOne({ _id: order._id })).toMatchObject({
+      _id: order._id,
+    })
+  })
+
+  test('the sale pass recovers a crash immediately after team deletion', async () => {
+    const buyer = await makeTeam()
+    const order = await makeOrder(buyer, { paid: true, delivered: false })
+
+    await db()
+      .collection('teams')
+      .updateOne({ _id: new ObjectId(buyer.teamId) }, { $set: { deletedAt: NOW } })
+    await advancePendingCheckouts(workerPorts(), NOW)
+
+    expect(await cloudRefundRequests().findOne({ _id: order._id })).toMatchObject({
+      _id: order._id,
+    })
     expect(await stockOrders().findOne({ _id: order._id })).toMatchObject({
       status: 'reserved',
       refundRequested: true,
@@ -173,7 +249,7 @@ describe.skipIf(!enabled)('refund requests before team deletion', () => {
 
     expect(
       await deleteTeam(unpaidTeam.teamId, unpaidTeam.ownerId, undefined, async (teamId) => {
-        await prepareTeamDeletion(teamId, async () => undefined, NOW)
+        await prepareTeamDeletion(teamId, async () => undefined)
         refundBeforeDelete = Boolean(await cloudRefundRequests().findOne({ _id: unpaid._id }))
       }),
     ).toBe('deleted')

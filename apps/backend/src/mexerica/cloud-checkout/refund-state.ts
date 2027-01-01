@@ -1,4 +1,6 @@
 import { withTransaction } from '@/lib/db'
+import { ObjectId } from 'mongodb'
+import { teams } from '@/lib/identity/shared'
 
 import { eligibleMachines } from '../cloud-stock/machines'
 import { ordersInPurchase, releaseReservation } from '../cloud-stock/orders'
@@ -171,6 +173,13 @@ export async function recordRefundRequest(
 
 /** Requests refunds for paid, wholly undelivered purchases before team erasure removes their rows. */
 export async function requestUndeliveredTeamRefunds(teamId: string, now: Date): Promise<void> {
+  if (!ObjectId.isValid(teamId)) return
+  const team = await teams().findOne(
+    { _id: new ObjectId(teamId), deletedAt: { $exists: true } },
+    { projection: { _id: 1 } },
+  )
+
+  if (!team) return
   const sales = await cloudCheckouts()
     .find({
       teamId,

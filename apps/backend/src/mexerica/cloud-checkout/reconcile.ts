@@ -3,7 +3,9 @@
 // leaves the computer held with the reason.
 
 import { isDeepStrictEqual } from 'node:util'
+import { ObjectId } from 'mongodb'
 
+import { teams } from '@/lib/identity/shared'
 import { confirmedPaymentAt, createCommerceReader } from '../cloud-commerce/reading'
 import { covers } from '../cloud-stock/commerce'
 import { linkPaidPurchase, ordersInPurchase } from '../cloud-stock/orders'
@@ -17,6 +19,7 @@ import { linkedCheckout, releaseCheckout } from './checkout-transitions'
 import { sendCheckout } from './send'
 import { cloudCheckouts } from './store'
 import { watchRetainedPayment } from './retained-payment'
+import { requestUndeliveredTeamRefunds } from './refund-state'
 import { MACHINE_REPLACEMENT_DELAY_MS, REFUND_AFTER_PAYMENT_MS } from './timing'
 
 import type { ReadCommerce } from '../cloud-stock/commerce'
@@ -213,6 +216,22 @@ async function reconcile(record: CheckoutRecord, ports: SalePorts, now: Date) {
     return watchRetainedPayment(record, ports, now, 'payment_after_reclaim')
   if (record.phase === 'released') return watchReleased(record, ports, now)
   if (record.manualReview) return
+  if (
+    record.phase === 'open' &&
+    (record.paymentConfirmedAt || record.confirmedAt) &&
+    ObjectId.isValid(record.teamId)
+  ) {
+    const deletedTeam = await teams().findOne(
+      { _id: new ObjectId(record.teamId), deletedAt: { $exists: true } },
+      { projection: { _id: 1 } },
+    )
+
+    if (deletedTeam) {
+      await requestUndeliveredTeamRefunds(record.teamId, now)
+
+      return
+    }
+  }
   if (record.phase === 'linked') {
     if (
       record.renewal?.status === 'retained' &&
