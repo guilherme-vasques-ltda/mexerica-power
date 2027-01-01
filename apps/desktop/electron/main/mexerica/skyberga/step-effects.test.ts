@@ -255,3 +255,32 @@ test('a saved request in the middle of a turn does not make it forget what it se
   assert.equal((await run(send, 'asked-again'))?.status, 'done')
   assert.deepEqual(mac.sent, ['message:Ticket', 'message:Ticket'])
 })
+
+test('a session that starts over with a saved request leaves the next turn free to send', async () => {
+  const mac = fakeMac()
+  const { steps, controller, owner } = await fakeSession(mac)
+  let id = 0
+  const run = (actions: object[], turn: string) => {
+    const work = readWorkSteps(actions)!
+    const name = 'id-' + String(++id)
+    const planned = turn.startsWith('saved-') ? work : undefined
+
+    steps.start(controller.grant()!, turn, name, work, undefined, undefined, planned)
+
+    return steps.wait(name, 12_000)
+  }
+
+  assert.equal((await run(note.slice(0, 1), 'agent'))?.status, 'done')
+  const { sessionId, generation } = controller.grant()!
+
+  await controller.command(owner, { type: 'stop', sessionId, generation })
+  // What the session before it left behind is put away first.
+  for (let tries = 0; !controller.grant() && tries < 50; tries++) {
+    await controller.command(owner, { type: 'start', conversationId: owner.conversationId })
+    await new Promise((done) => setTimeout(done, 20))
+  }
+  assert.notEqual(controller.grant()?.sessionId, sessionId)
+  assert.equal((await run(note.slice(0, 1), 'saved-1'))?.status, 'done')
+  assert.equal((await run(send, 'agent'))?.status, 'done')
+  assert.deepEqual(mac.sent, ['message:Ticket'])
+})

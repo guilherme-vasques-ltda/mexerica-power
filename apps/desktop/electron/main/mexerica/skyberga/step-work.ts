@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 515] -- One loop decides what each step may do next. */
+/* eslint max-lines: ["error", 516] -- One loop decides what each step may do next. */
 // Work in several steps across apps. It keeps what is left to do, waits out a pause, gives a slow
 // screen time to catch up and stops only when it is done or no longer knows what happened.
 import { randomUUID } from 'node:crypto'
@@ -466,7 +466,8 @@ export function createStepWork(deps: Deps) {
       previous?.abort.abort()
       // Only the person can ask for the same send again.
       if (previous && previous.turnId !== turnId) {
-        if (planned) aside ??= { turnId: previous.turnId, effects }
+        if (planned && previous.grant.sessionId === grant.sessionId)
+          aside ??= { turnId: previous.turnId, effects }
         effects = aside?.turnId === turnId ? aside.effects : effectRecord(typed, planned)
         if (!planned) aside = null
         drafts = newRequest(drafts)
