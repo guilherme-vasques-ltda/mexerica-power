@@ -1,0 +1,68 @@
+name: Prova descartavel do pacote assinado
+# Só neste ramo, nunca na main. Sem segredo nem ambiente; não publica nada.
+on:
+  push:
+    branches: [ensaio/pacote-0187]
+permissions: {}
+env:
+  RUN: '53086228083'
+  PARA: 0.187.0
+jobs:
+  pacote:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, macos-26]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 50
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+      - name: Programs
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --global bun@1.4.4 @openai/codex@0.177.4
+          node "$(npm root -g)/bun/install.js"
+          bun --version; codex --version
+          bun install --frozen-lockfile --ignore-scripts
+          cd apps/backend && bun install --frozen-lockfile
+      - name: Signed package
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [ "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN" --jq '[.path, .event, .head_repository.full_name, .head_branch] | join(" ")')" = ".github/workflows/mexerica-envio-desktop.yml workflow_dispatch $GITHUB_REPOSITORY main" ]
+          mkdir pacote && cd pacote
+          gh run download "$RUN" --repo "$GITHUB_REPOSITORY" --pattern "desktop-release-$PARA-$RUN*" --dir baixado
+          if [ "$RUNNER_OS" = Windows ]; then f=Mexerica-$PARA-x64.exe; else f=Mexerica-$PARA-arm64.zip; fi
+          find baixado -type f \( -name "$f" -o -name SHA256SUMS.txt \) -exec mv {} . \;
+          grep -E " \*?$f\$" SHA256SUMS.txt > soma.txt && test -s soma.txt
+          if [ "$RUNNER_OS" = Windows ]; then
+            sha256sum -c soma.txt
+            powershell -NoProfile -Command "Start-Process -Wait -FilePath '.\\$f' -ArgumentList '/S'"
+            echo "APP=$(cygpath -w "$(cygpath "$LOCALAPPDATA")/Programs/Mexerica/Mexerica.exe")" >> "$GITHUB_ENV"
+          else
+            shasum -a 256 -c soma.txt
+            mkdir -p "$HOME/Applications" && ditto -xk "$f" "$HOME/Applications"
+            codesign --verify --deep --strict "$HOME/Applications/Mexerica.app" && spctl --assess --type execute -v "$HOME/Applications/Mexerica.app"
+            echo "APP=$HOME/Applications/Mexerica.app/Contents/MacOS/Mexerica" >> "$GITHUB_ENV"
+          fi
+      - name: Codex project and Git in the installed app
+        shell: bash
+        timeout-minutes: 30
+        run: node --experimental-strip-types ensaio/pacote/pacote.mjs "$APP" prova
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        if: always()
+        with:
+          name: pacote-${{ matrix.os }}-${{ github.run_attempt }}
+          path: prova
+          retention-days: 7
