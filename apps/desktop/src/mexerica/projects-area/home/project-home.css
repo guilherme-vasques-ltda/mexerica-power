@@ -162,6 +162,10 @@
 .project-home .project-home-narrow {
   display: none;
 }
+/* The tab put away gives its room to the one on screen. */
+.project-home-side [hidden] {
+  display: none;
+}
 /* The issues and the settings lie over the chat, which stays as it was. */
 .project-home-issues {
   position: absolute;
