@@ -1,6 +1,6 @@
 // A real Redis (Valkey) user held to the same rules as in production, and the server in front of an
 // API written by each test.
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -55,6 +55,14 @@ export async function webKeys(admin: Redis) {
 
 export const SECRET = 'test-only-secret-'.repeat(3)
 
+/** Read as a file: this folder imports nothing of `routes/`. */
+const apiRoutes = () =>
+  Object.keys(
+    JSON.parse(
+      readFileSync(join(import.meta.dirname, '../../routes/route-access.json'), 'utf8'),
+    ) as Record<string, unknown>,
+  )
+
 type Handler = (request: Request) => Response | Promise<Response>
 
 /** The server on a real port, its Redis user, and an API whose answers the test chooses. */
@@ -86,7 +94,7 @@ export async function startWeb(
 
   mkdirSync(join(root, 'web'))
   writeFileSync(join(root, 'web/index.html'), '<!doctype html>')
-  app.web = createWebApp(config)
+  app.web = createWebApp(config, apiRoutes())
   const store = createStore(user.url, SECRET)
   const sessions = createSessions(store, config.apiUrl)
 

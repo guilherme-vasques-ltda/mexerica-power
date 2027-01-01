@@ -61,7 +61,7 @@ spawn('web-redis', [
   ...['--bind', '127.0.0.1', '--port', String(sessionsPort), '--save', ''],
   ...['--user', 'mexerica-web', 'on', `>${password}`, ...rules.split(' ')],
 ])
-spawn('web', ['bun', 'run', 'src/mexerica/web-server/index.ts'], {
+spawn('web', ['bun', 'run', 'src/web-server.ts'], {
   cwd: join(import.meta.dirname, '../../apps/backend'),
   env: {
     MEXERICA_WEB: 'true',

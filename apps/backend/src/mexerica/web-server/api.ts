@@ -1,5 +1,5 @@
 // Everything under `/api`.
-import { apiPath, isPassed } from './allowed'
+import { apiPath } from './allowed'
 import { apiHeaders } from './api-call'
 import { clearCookie, readCookie } from './cookies'
 import { createEntry } from './entry'
@@ -11,6 +11,7 @@ import { createSignIn, SIGN_INS } from './sign-in'
 import { createSocial } from './social'
 import { createStoredFile, STORED_FILE_PATH } from './stored-file'
 
+import type { IsPassed } from './allowed'
 import type { Sessions } from './sessions'
 import type { Store } from './store'
 import type { WebServerConfig } from '@/config/web'
@@ -23,13 +24,14 @@ export type ApiDeps = {
   config: Pick<WebServerConfig, 'apiUrl' | 'apiPublicUrl' | 'origin' | 'ipKey'>
   sessions: Sessions
   store: Store
+  isPassed: IsPassed
 }
 
-export function createApi({ config, sessions, store }: ApiDeps) {
+export function createApi({ config, sessions, store, isPassed }: ApiDeps) {
   const entry = createEntry(store, sessions)
   const signIn = createSignIn(config, entry)
   const social = createSocial({ config, store, entry })
-  const storedFile = createStoredFile(config)
+  const storedFile = createStoredFile(config, isPassed)
 
   /** Whether the API itself no longer takes the token, told apart from a refusal of one route. */
   async function refused(token: string) {

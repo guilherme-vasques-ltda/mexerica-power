@@ -105,9 +105,12 @@ describe('the built page', () => {
 })
 
 test('the server does not start unless it is turned on', () => {
-  const run = Bun.spawnSync([process.execPath, 'run', join(import.meta.dir, 'index.ts')], {
-    env: { PATH: process.env.PATH ?? '' },
-  })
+  const run = Bun.spawnSync(
+    [process.execPath, 'run', join(import.meta.dir, '../../web-server.ts')],
+    {
+      env: { PATH: process.env.PATH ?? '' },
+    },
+  )
 
   expect(run.exitCode).toBe(1)
   expect(run.stderr.toString()).toContain('MEXERICA_WEB=true')

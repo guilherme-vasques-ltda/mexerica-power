@@ -1,7 +1,5 @@
 // The closed list of what is passed to the API: the routes of routes.json, made from the page's
 // code by apps/desktop/web/routes.mjs, and nothing else.
-import declared from '@/routes/route-access.json'
-
 import list from './routes.json'
 
 type Pattern = { method: string; parts: (string | null)[]; literals: number; rest: boolean }
@@ -43,7 +41,10 @@ export function createMatcher(passed: string[], all: string[]) {
   }
 }
 
-export const isPassed = createMatcher(list.passed, Object.keys(declared))
+export type IsPassed = ReturnType<typeof createMatcher>
+
+/** `all` is every route of the API, as the entry of the server reads them. */
+export const passedBy = (all: string[]) => createMatcher(list.passed, all)
 
 /**
  * The path as the API will read it, or null for one that could be read two ways. The URL parser

@@ -2,11 +2,15 @@ import { connect } from 'node:net'
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 
-import { createMatcher, isPassed } from './allowed'
+import declared from '@/routes/route-access.json'
+
+import { createMatcher, passedBy } from './allowed'
+import list from './routes.json'
 import { startWeb } from './test-support'
 
 import type { Web } from './test-support'
 
+const isPassed = passedBy(Object.keys(declared))
 const TOKEN = `nus_${'Ab0_-'.repeat(9).slice(0, 43)}`
 const ROUTE = '/api/agent/conversations'
 
@@ -440,6 +444,17 @@ describe('the closed list', () => {
     expect(passes('POST', '/files/a/b')).toBe(true)
     expect(passes('DELETE', '/teams/1/things/2')).toBe(false)
     expect(passes('GET', '/teams/1/things/')).toBe(false)
+  })
+
+  test('a route of the API that is not listed wins over a listed one that takes a value there', () => {
+    const byListAlone = passedBy([])
+    const shadowed = Object.keys(declared)
+      .filter((key) => !list.passed.includes(key))
+      .map((key) => key.split(' ') as [string, string])
+      .filter(([method, path]) => byListAlone(method, path))
+
+    expect(shadowed.length).toBeGreaterThan(0)
+    expect(shadowed.filter(([method, path]) => isPassed(method, path))).toEqual([])
   })
 
   test('the real list keeps credentials and the operator’s area out', () => {

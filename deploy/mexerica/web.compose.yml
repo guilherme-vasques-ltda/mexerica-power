@@ -38,7 +38,7 @@ services:
   # entra na rede `data`.
   web:
     image: mexerica-backend:local
-    command: ['bun', 'run', 'src/mexerica/web-server/index.ts']
+    command: ['bun', 'run', 'src/web-server.ts']
     restart: always
     networks: [default, web-sessions]
     depends_on:

@@ -1,11 +1,12 @@
 // A file of a conversation, read for the page: the page may only connect to this server, and the
 // object storage answers no other origin. The page names the API's own route for the file, never an
 // address; the address comes from the API.
-import { apiPath, isPassed } from './allowed'
+import { apiPath } from './allowed'
 import { apiHeaders } from './api-call'
 import { webClientRefused } from './forward'
 import { DATA_HEADERS, refusal } from './headers'
 
+import type { IsPassed } from './allowed'
 import type { ApiConfig } from './api-call'
 import type { Visitor } from '@/mexerica/web-client-channel'
 
@@ -20,7 +21,7 @@ const missing = () => refusal(404, 'not_found', 'Not found')
 
 type Group = { files?: { id?: unknown; downloadUrl?: unknown }[] }
 
-export function createStoredFile(config: ApiConfig) {
+export function createStoredFile(config: ApiConfig, isPassed: IsPassed) {
   return async (request: Request, url: URL, visitor: Visitor, token: string) => {
     const from = url.searchParams.get('from') ?? ''
 

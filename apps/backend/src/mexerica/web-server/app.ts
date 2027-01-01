@@ -1,4 +1,5 @@
 // The page's own server: the built files, and `/api` passed on to the backend.
+import { passedBy } from './allowed'
 import { createApi } from './api'
 import { visitorOf } from './client-ip'
 import { refusal } from './headers'
@@ -10,11 +11,11 @@ import type { WebServerConfig } from '@/config/web'
 
 const RETRY_MS = 30_000
 
-export function createWebApp(config: WebServerConfig) {
+export function createWebApp(config: WebServerConfig, routes: string[]) {
   const files = pageFiles(config.files)
   const store = createStore(config.redisUrl, config.secret)
   const sessions = createSessions(store, config.apiUrl)
-  const api = createApi({ config, sessions, store })
+  const api = createApi({ config, sessions, store, isPassed: passedBy(routes) })
   const retry = setInterval(() => {
     void sessions.retryPending().catch(() => {})
   }, RETRY_MS)
