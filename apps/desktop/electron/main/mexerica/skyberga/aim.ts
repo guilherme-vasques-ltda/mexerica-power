@@ -1,8 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The very button a press reaches, as one reading of the window shows it. The question before it is
 // pressed says this, and the yes is good for this alone.
-import { amountIn, amountsIn } from './amount.ts'
-import { besideOf, nameOf, toldApart } from './beside.ts'
+import { amountIn, amountsIn, isPart, totalIn } from './amount.ts'
+import { besideOf, nameOf, toldApart, twinsOf } from './beside.ts'
 import { standsIn } from './decision-client.ts'
 import { endingOfButton, targetIn } from './label-ending.ts'
 import { foldedItems, norm } from './named-alike.ts'
@@ -45,19 +45,30 @@ function reached(nodes: Nodes, node: Node): Node | null {
   }
   const point = center(node)
 
-  return nodes.find((one) => BUTTON.test(one.role) && covers(one, point)) ?? null
+  const size = ({ frame }: Node) => (frame ? frame.width * frame.height : Infinity)
+
+  // A card that is a link may have a button over it.
+  return (
+    nodes
+      .filter((one) => BUTTON.test(one.role) && covers(one, point))
+      .sort((a, b) => size(a) - size(b))[0] ?? null
+  )
 }
 
-/** How much a whole window speaks of, when it is a single amount. */
-function onlyAmount({ nodes, cut }: Window) {
+/** What a payment is for: its own card, when that says which or how much, or the total shown. */
+function paidAt({ nodes, cut }: Window, button: Node) {
+  const card = besideOf(nodes, button)
+
+  if (card && (twinsOf(nodes, button).length || (amountsIn(card).length === 1 && !isPart(card))))
+    return card
   if (cut) return null
-  const all = new Set(
+  const totals = new Set(
     nodes.flatMap(({ label, title, description }) =>
-      [label, title, description].flatMap((text) => (text ? amountsIn(text) : [])),
+      [label, title, description].flatMap((text) => (text && totalIn(text)) || []),
     ),
   )
 
-  return all.size === 1 ? [...all][0]! : null
+  return totals.size === 1 ? [...totals][0]! : null
 }
 
 /** What a press on this part of the window does. */
@@ -67,11 +78,14 @@ export function aimAt(window: Window, node: Node | undefined): Aim | null {
   const at = reached(nodes, node) ?? node
   const ending = endingOfButton(at)
   const name = ending?.name ?? nameOf(at)
-  const pays = paysNow(name, false) && !amountIn(name)
 
   return {
     name,
-    beside: (pays && onlyAmount(window)) || besideOf(nodes, at),
+    beside: paysNow(name, false)
+      ? amountIn(name)
+        ? null
+        : paidAt(window, at)
+      : besideOf(nodes, at),
     ends: ending?.ends ?? null,
   }
 }

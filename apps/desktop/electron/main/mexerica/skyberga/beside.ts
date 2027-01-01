@@ -40,7 +40,7 @@ function treeOf(nodes: readonly Part[]) {
 
   for (const node of nodes) {
     add(inside, node.parent_index, node)
-    if (node.enabled !== false) add(alike, kindOf(node), node)
+    add(alike, kindOf(node), node)
   }
   const tree = {
     alike,
@@ -61,7 +61,7 @@ type Tree = {
 const trees = new WeakMap<readonly Part[], Tree>()
 const kindOf = (node: Part) => `${node.role} ${norm(nameOf(node))}`
 
-/** The other controls of this kind and name in the window. */
+/** The other controls of this kind and name in the window, also those turned off. */
 export const twinsOf = (nodes: readonly Part[], one: Part): readonly Part[] =>
   (treeOf(nodes).alike.get(kindOf(one)) ?? []).filter((node) => node !== one)
 
@@ -97,7 +97,8 @@ export function besideOf(nodes: readonly Part[], button: Part): string | null {
   if (card && (twins.length || CARD.test(card.role))) {
     const texts = textsIn(tree, card, button)
 
-    if (texts.length) return shown(texts)
+    // Cut, a list of several things would name the first of them, whichever this one is for.
+    if (texts.length) return twins.length || texts.length === 1 || fits(texts) ? shown(texts) : null
   }
 
   return twins.length ? flat(tree, button, twins) : null
@@ -146,12 +147,16 @@ function flat(tree: Tree, button: Part, twins: readonly Part[]): string | null {
   return shown((ends ? run.slice(-size) : run.slice(0, size)).flatMap(textIn))
 }
 
-/** One line for the bar. Cut, it still starts as the card does. */
-export function shown(texts: readonly string[]): string | null {
-  const line = [...new Set(texts)]
+const lineOf = (texts: readonly string[]) =>
+  [...new Set(texts)]
     .join(' · ')
     .replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\s]+/gu, ' ')
     .trim()
+const fits = (texts: readonly string[]) => Array.from(lineOf(texts)).length <= ROOM
+
+/** One line for the bar. Cut, it still starts as the card does. */
+export function shown(texts: readonly string[]): string | null {
+  const line = lineOf(texts)
   const all = Array.from(line)
 
   return !line ? null : all.length <= ROOM ? line : all.slice(0, ROOM - 1).join('') + '…'

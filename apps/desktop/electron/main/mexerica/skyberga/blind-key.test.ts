@@ -6,6 +6,7 @@ import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
 
 import { readCall } from '../../skyberga/live/live-tools-schema.ts'
+import { keyThatEnds } from './approve-step.ts'
 import { fakeMac, fakeSession } from './fake-mac.ts'
 import { endingOfLabel } from './label-ending.ts'
 import { readWorkSteps } from './work-step.ts'
@@ -19,7 +20,13 @@ const key = (keys: string, more = {}) => ({ action: 'keys', keys, ...more })
 async function run(
   lists: object[][],
   focus: () => AxFacts,
-  { yes = false, app = 'Safari', bundle = 'com.apple.Safari', more = [] as FakeControl[] } = {},
+  {
+    yes = false,
+    app = 'Safari',
+    bundle = 'com.apple.Safari',
+    more = [] as FakeControl[],
+    sends = true,
+  } = {},
 ) {
   const mac = fakeMac()
   const safari = mac.windows.Safari!
@@ -29,6 +36,7 @@ async function run(
     now.sent.push(keys)
     now.windows[app]!.controls.push({ role: 'AXStaticText', label: 'Changed' })
   }
+  if (!sends) mac.windows[app]!.controls = safari.controls.filter(({ role }) => role !== 'AXButton')
   mac.windows[app]!.controls.push(...more)
   mac.front = app
   mac.focusOf = focus
@@ -95,10 +103,50 @@ test('a Return in a calendar adds an event, and sends nothing', async () => {
       const { asks, pressed } = await run(lists, () => ({ role: 'AXTextField', label: 'Email' }), {
         app: 'Calendar',
         bundle: 'com.apple.iCal',
+        sends: false,
       })
 
       assert.deepEqual([asks, pressed], [[], ['return']])
     }
+})
+
+test('a Return never invites anyone without a yes', async () => {
+  const guests = { role: 'AXTextField', label: 'Email' }
+  const sheet = { role: 'AXSheet', label: 'Send the invitation to Ana?' }
+
+  for (const [app, bundle, at] of [
+    ['Calendar', 'com.apple.iCal', guests],
+    ['Calendar', 'com.apple.iCal', sheet],
+    ['Notes', 'com.apple.Notes', sheet],
+  ] as const)
+    for (const mark of [{}, { ends: 'send' }, { ends: 'send', what: 'form' }]) {
+      const { pressed, reason } = await run(
+        [[type('Email', 'ana'), key('return', mark)]],
+        () => at,
+        { app, bundle, more: [{ role: 'AXButton', label: 'Enviar' }] },
+      )
+
+      assert.deepEqual(pressed, [], `${app} ${at.role} ${reason}`)
+    }
+})
+
+test('cmd+f outside a browser does not make a message a search', async () => {
+  const { pressed } = await run(
+    [[key('cmd+f'), key('o'), key('i'), key('return')]],
+    () => ({ role: 'AXTextField' }),
+    { app: 'Messenger', bundle: 'test.messenger' },
+  )
+
+  assert.ok(!pressed.includes('return'))
+})
+
+test('the name of a button leaves the computer with what is private in it covered', () => {
+  const step = readWorkSteps([key('space')])![0]!
+  const at = { role: 'AXButton', label: 'Responder a maria@exemplo.com' }
+  const asked = keyThatEnds(step, at, { written: true })
+
+  assert.ok(asked?.mark?.to)
+  assert.doesNotMatch(asked.mark.to, /maria@/u)
 })
 
 test('a Return in the box that looks for a word in the page only searches', async () => {
@@ -123,6 +171,25 @@ test('a Return in the box that looks for a word in the page only searches', asyn
   const chat = await run([[key('return', { ends: 'send' })]], () => ({ role: 'AXTextArea' }))
 
   assert.deepEqual(chat.pressed, [])
+})
+
+test('a button that signs someone up asks, and a page of sign-ups does not', () => {
+  const signs =
+    'Inscrever-se|Quero me inscrever|Fazer inscrição|Cadastrar|Criar conta|Confirmar presença|Sign up|' +
+    "Register|Subscribe|Join|Enroll|RSVP|Create account|Inscribirse|S'inscrire|Registrieren|Iscriviti|" +
+    'Zarejestruj się|Зарегистрироваться|Зареєструватися|登録する|가입하기|立即注册|ลงทะเบียนเลย'
+
+  for (const label of signs.split('|'))
+    assert.equal(endingOfLabel(label, 'AXButton'), 'send', label)
+  for (const label of [
+    'Inscrições',
+    'Inscritos',
+    'Cadastros',
+    'Registered',
+    'Subscriptions',
+    'Salvar cadastro',
+  ])
+    assert.equal(endingOfLabel(label, 'AXButton'), null, label)
 })
 
 test('a button that books asks, and a list of bookings does not', () => {
