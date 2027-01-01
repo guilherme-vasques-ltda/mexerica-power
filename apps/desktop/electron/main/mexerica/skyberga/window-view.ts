@@ -91,7 +91,7 @@ const TAB = /^AX(?:RadioButton|TabButton)$/
 const FOLLOWS_TYPING = /Button$|^AXImage$|^AXMenuItem$/
 
 /** Whether a node is inside a field: what was typed shows there too. */
-function insideField({ nodes }: AxSnapshot) {
+function insideField({ nodes }: AxSnapshot, writable?: ReadonlySet<number>) {
   const byIndex = new Map(nodes.map((node) => [node.index, node]))
 
   return (parent: number | null) => {
@@ -99,7 +99,8 @@ function insideField({ nodes }: AxSnapshot) {
       const node = byIndex.get(at)
 
       if (!node) return false
-      if (FIELDS.has(node.role) || node.role === 'AXSecureTextField') return true
+      if (FIELDS.has(node.role) || node.role === 'AXSecureTextField' || writable?.has(at))
+        return true
       at = node.parent_index
     }
 
@@ -265,12 +266,13 @@ export function sightOf(snapshot: AxSnapshot, probe?: MessageProbe): Sight {
 }
 
 export function windowView(snapshot: AxSnapshot): WindowView {
-  const typed = insideField(snapshot)
+  const typed = insideField(snapshot, snapshot.windowsEditing?.writable)
   let above = ''
   const controls = snapshot.nodes.flatMap((node) => {
     const { role, label, title, description, enabled, parent_index } = node
 
     if (role === 'AXSecureTextField' || enabled === false || typed(parent_index)) return []
+    if (snapshot.windowsEditing?.hideLabel.has(node.index)) return []
     // The driver gives a field with no name what was typed in it as its label.
     const text = (FIELDS.has(role) ? '' : label) || title || description || ''
     const name = redactKeepingReceipt(text, above)
@@ -281,7 +283,6 @@ export function windowView(snapshot: AxSnapshot): WindowView {
       ? [{ role, label: name, ...(node.text && { text: node.text }) }]
       : []
   })
-
   const pageText = snapshot.pageText
     ?.slice(0, MAX_CONTROLS)
     .map((text, at, words) => redactKeepingReceipt(text, words[at - 1] ?? ''))

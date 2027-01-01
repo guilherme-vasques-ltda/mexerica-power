@@ -5,6 +5,10 @@ import { FIELDS } from './single-field.ts'
 import type { AxSnapshot } from './ax-resolver.ts'
 
 type Row = Record<string, unknown>
+export type WindowsPagePresentation = {
+  pageText?: readonly string[]
+  windowsEditing?: { writable: ReadonlySet<number>; hideLabel: ReadonlySet<number> }
+}
 
 const ROLES: Record<string, string> = {
   Edit: 'AXTextField',
@@ -73,23 +77,31 @@ const PAGE_TEXT = new Set([
   'AXHeaderItem',
 ])
 
-export function windowsPageText(result: Row, nodes: AxSnapshot['nodes']) {
+export function windowsPagePresentation(
+  result: Row,
+  nodes: AxSnapshot['nodes'],
+): WindowsPagePresentation {
   if (result.windowsRead !== true) return {}
   const byIndex = new Map(nodes.map((node) => [node.index, node]))
-  const writable = new Set(
-    Array.isArray(result.elements)
-      ? result.elements.flatMap((row: Row | null) => {
-          const actions = row?.actions
+  const writable = new Set<number>()
+  const hideLabel = new Set<number>()
 
-          if (!row || !Array.isArray(actions)) return []
+  for (const row of Array.isArray(result.elements) ? result.elements : []) {
+    const index: unknown = row?.element_index
+    const actions: unknown[] = Array.isArray(row?.actions) ? row.actions : []
 
-          return actions.includes('set_value') ||
-            (row.role === 'AXGroup' && actions.includes('text'))
-            ? [row.element_index]
-            : []
-        })
-      : [],
-  )
+    if (typeof index !== 'number' || row.role === 'AXWebArea') continue
+    const rich =
+      row.role === 'AXGroup' && (actions.includes('set_value') || actions.includes('text'))
+    const spin = row.role === 'AXIncrementor'
+
+    if (rich || spin || actions.includes('set_value')) writable.add(index)
+    if (
+      (spin && row.value === row.label) ||
+      (rich && (row.value == null || row.value === row.label))
+    )
+      hideLabel.add(index)
+  }
   const insidePage = (row: Row) => {
     let parent = row.parent_index
 
@@ -136,7 +148,7 @@ export function windowsPageText(result: Row, nodes: AxSnapshot['nodes']) {
     ),
   ]
 
-  return pageText.length ? { pageText } : {}
+  return { windowsEditing: { writable, hideLabel }, ...(pageText.length && { pageText }) }
 }
 
 export const namedAsMac = (window: Row | null) =>

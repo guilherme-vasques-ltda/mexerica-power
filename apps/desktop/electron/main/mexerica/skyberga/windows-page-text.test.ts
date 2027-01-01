@@ -136,3 +136,56 @@ test('Windows page text is capped and flags that more was found', () => {
   assert.equal(screen.pageTextMore, true)
   assert.equal(screen.more, false)
 })
+
+test('only the fixed labels of editable Edge controls appear in the displayed controls', () => {
+  const elements = [
+    { element_index: 1, role: 'Document', automation_id: 'RootWebArea' },
+    {
+      element_index: 2,
+      role: 'Group',
+      label: 'rich draft',
+      actions: ['text'],
+      parent_index: 1,
+      depth: 1,
+    },
+    { element_index: 3, role: 'Text', label: 'rich draft', parent_index: 2, depth: 2 },
+    {
+      element_index: 4,
+      role: 'Spinner',
+      label: '482913',
+      value: '482913',
+      parent_index: 1,
+      depth: 1,
+    },
+    { element_index: 5, role: 'Text', label: '482913', parent_index: 4, depth: 2 },
+    {
+      element_index: 6,
+      role: 'Spinner',
+      label: 'Quantity',
+      value: '12',
+      parent_index: 1,
+      depth: 1,
+    },
+    { element_index: 7, role: 'Group', label: 'Products', parent_index: 1, depth: 1 },
+    { element_index: 8, role: 'Text', label: 'Wheel', parent_index: 7, depth: 2 },
+  ]
+  const reading = decodeDriverAx(
+    windowsAx({
+      pid: at.appPid,
+      window_id: at.windowId,
+      snapshot_id: 's1',
+      total_element_count: elements.length,
+      elements,
+    }),
+    at,
+    metadata,
+    100,
+  )
+
+  assert.ok(reading)
+  assert.deepEqual(
+    sightOf(reading).screen.controls.map(({ label }) => label),
+    ['Quantity', 'Products', 'Wheel'],
+  )
+  assert.ok(reading.nodes.some(({ label }) => label === 'rich draft'))
+})
