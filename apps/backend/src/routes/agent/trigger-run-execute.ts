@@ -319,6 +319,7 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
       locale,
       endpoint: chatRuntime.endpoint,
       onRunHandoff: attachFrameSink,
+      ...(params.onPromptLost ? { onPromptLost: params.onPromptLost } : {}),
       onTurnUsage: (report) => {
         recordRuntimeTurnUsage({
           sessionId,
@@ -337,6 +338,7 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
       ...(params.turnContext ? { turnContext: params.turnContext } : {}),
       ...(params.clientResendsRefusal ? { clientResendsRefusal: true } : {}),
       ...(params.waitsOutUsage ? { waitsOutUsage: true } : {}),
+      ...(params.startedBy ? { startedBy: params.startedBy } : {}),
       ...(slackThread && {
         slackThread: {
           teamId: slackThread.slackWorkspaceId,

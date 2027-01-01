@@ -2,6 +2,7 @@
 
 import { RunHandoff } from '@/lib/lifecycle'
 import { noReservedBots, useReservedBoundary } from '@/lib/test/doubles/reserved-boundary'
+import { noPlanFirst, usePlanFirst } from '@/lib/test/doubles/plan-first'
 import { readPassingTools } from '@/mexerica/outside-signals/session-tools'
 import { describe, expect, test } from 'bun:test'
 
@@ -14,6 +15,8 @@ import {
 import { approvalCardOf } from './openab-permission-card'
 
 import type { KnownTool } from './unattended-permission'
+
+usePlanFirst(noPlanFirst)
 
 useReservedBoundary(noReservedBots)
 
@@ -85,6 +88,25 @@ test('a connector call that edits keeps its own approval policy', () => {
   expect(
     approvalCardOf({ ...tool, title: 'mcp__plugin__edit' }, undefined, false).chatClosable,
   ).toBe(false)
+})
+
+test('a plan that waits refuses before Full Access or an allowed search can answer', async () => {
+  const outcome = await handleOpenAbPermissionRequest(
+    {
+      userId: 'user-1',
+      conversationId: 'conversation-1',
+      request,
+      emit: () => undefined,
+      handleTool: () => undefined,
+    },
+    {
+      refusePlan: async () => true,
+      answerWebCall: async () => 'allow',
+      getSessionBypass: async () => true,
+    } as unknown as BridgeDeps,
+  )
+
+  expect(outcome).toEqual({ outcome: { outcome: 'selected', optionId: 'reject-once' } })
 })
 
 test('a waiting message supersedes a file edit before its card is shown', async () => {
@@ -1135,6 +1157,49 @@ test('OpenAB computer-use approval keeps the safe summary only in the pending re
   expect(tools[0]).toMatchObject({ rawInput: { tool: 'chrome_open', arguments: '[REDACTED]' } })
   expect(JSON.stringify({ frames, tools })).not.toContain('example.test')
   expect(JSON.stringify({ frames, tools, waits })).not.toContain('PRIVATE_')
+})
+
+test('Full Access never answers for the person when Pi asks to send attached files', async () => {
+  const ask = async (title: string, run?: { deadlineAt: number }) => {
+    let asked = false
+    const result = await handleOpenAbPermissionRequest(
+      {
+        userId: 'user-1',
+        conversationId: 'conversation-1',
+        request: {
+          sessionId: 'openab-session',
+          toolCall: { toolCallId: 'files-1', title, kind: 'other', rawInput: { files: [] } },
+          options: [
+            { optionId: 'yes', name: 'Yes', kind: 'allow_once' },
+            { optionId: 'no', name: 'No', kind: 'reject_once' },
+          ],
+        },
+        emit: () => undefined,
+        handleTool: () => undefined,
+        ...(run && { run: { ...run, trace: { route: 'agent.resource' } } }),
+      },
+      {
+        getSessionBypass: async () => true,
+        hasPendingMessages: async () => false,
+        inOwnerBotChat: async () => false,
+        registerWait: async (wait) => ({ ...wait, createdAt: 1, waitId: 'wait-files' }),
+        awaitDecision: async () => {
+          asked = true
+
+          return { timedOut: false, decision: { payload: { decision: 'denied' }, resolvedAt: 2 } }
+        },
+      },
+    )
+
+    return { asked, allowed: JSON.stringify(result).includes('"yes"') }
+  }
+
+  expect(await ask('mcp__nuphos-tools__send_attachments')).toEqual({ asked: true, allowed: false })
+  expect(await ask('mcp__nuphos-tools__send_attachments', { deadlineAt: 1 })).toEqual({
+    asked: false,
+    allowed: false,
+  })
+  expect(await ask('bash')).toEqual({ asked: false, allowed: true })
 })
 
 describe('meeting_join always requires human approval (MEP-827)', () => {

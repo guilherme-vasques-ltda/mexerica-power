@@ -95,6 +95,8 @@ export type AgentTrigger = {
    */
   executionCredentialAccess?: AgentCredentialAccess
   packageConnections?: string[]
+  /** Mexerica: the private chat that opened with the Agent whose package brought this routine. */
+  packageChatId?: string
   executionAuthorizationStatus?: TriggerExecutionAuthorizationStatus
   executionAuthorizationCheckedAt?: Date
   executionAuthorizationError?: string
@@ -176,6 +178,8 @@ export type AgentTrigger = {
   archiveEpoch?: number
   /** Webhook deliveries that arrived inside the minimum-interval window, oldest first. */
   heldDeliveries?: unknown[]
+  /** Mexerica (MEP-1716): accepted from their sender, and not in the conversation yet. */
+  keptDeliveries?: import('@/mexerica/kept-deliveries/entry').KeptDelivery[]
   /** Mexerica (MEP-906): compact diagnostics of the latest webhook delivery. */
   lastWebhookDelivery?: LastWebhookDelivery
   /** When a scheduled fire last reached the worker, whatever the turn's outcome. */

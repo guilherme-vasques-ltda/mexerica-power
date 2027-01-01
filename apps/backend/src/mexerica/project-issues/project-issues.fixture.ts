@@ -14,6 +14,9 @@ export type FakeIssue = {
   parentId?: string | null
   order?: number
   state?: string
+  stateType?: string
+  stateId?: string
+  assigneeId?: string
 }
 export type FakeReaction = { id: string; emoji: string; userId: string }
 export type FakeComment = {
@@ -48,6 +51,12 @@ function fakeData() {
     launch,
     issues: [...issues] as [FakeIssue, FakeIssue, FakeIssue, ...FakeIssue[]],
     comments: new Map<string, FakeComment>(),
+    /** URLs attached to issues, as "issueId url". */
+    attachments: new Set<string>(),
+    /** The teams' git automation rules. */
+    automations: [] as object[],
+    /** The teams Linear names for the project, whoever asks. */
+    launchTeams: [red],
     /** Private Linear teams. */
     closed: new Set<string>(),
     /** Tokens Linear refuses. */
@@ -56,6 +65,10 @@ function fakeData() {
       ignoreFilter: false,
       dropAnswerOnce: false,
       refuseParent: null as object | null,
+      /** The next attachment is made, and Linear answers that it already exists. */
+      attachExists: false,
+      /** Linear answers 503 to everything. */
+      down: false,
     },
   }
 }
@@ -79,6 +92,7 @@ export function fakeWorkspace() {
     const person = people.get(token)
 
     calls.push({ operation, token, variables })
+    if (data.faults.down) return new Response('{}', { status: 503 })
     if (!person || data.refused.has(token)) return new Response('{}', { status: 401 })
     const body = answerOf(data, person, operation, variables)
 

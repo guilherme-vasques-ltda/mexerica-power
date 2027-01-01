@@ -20,6 +20,8 @@ export type Variables = Record<string, unknown> & {
     subIssueSortOrder?: number
     emoji: string
     commentId: string
+    stateId?: string
+    assigneeId?: string
   }
 }
 
@@ -95,7 +97,7 @@ export function viewOf(data: FakeData, person: Person, variables: Variables) {
   const comment = ({ userId, parentId, reactions, issueId, ...rest }: FakeComment) => ({
     ...rest,
     parent: parentId ? { id: parentId } : null,
-    user: user(userId),
+    user: userId ? user(userId) : null,
     reactions: reactions.map((each) => ({
       id: each.id,
       emoji: each.emoji,

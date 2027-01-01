@@ -34,6 +34,7 @@ import { heldInFull } from '../../../mexerica/queue/held'
 import { MexericaQueuedStrip } from '../../../mexerica/queue/MexericaQueuedStrip'
 import { firstSteerableQueuedId } from '../../../mexerica/queue/sendFirstQueued'
 import { useQueueCapabilities } from '../../../mexerica/queue/state'
+import { PlanFirstSlot } from '../../../mexerica/plan-first/PlanFirstSlot'
 import { TurnGuardNotice } from '../../../mexerica/turn-guards/TurnGuardNotice'
 import { TurnPauseSlot } from '../../../mexerica/turn-pause/TurnPauseSlot'
 import { MexericaLiveCall } from '../../../mexerica/voice/live-call/LiveCall'
@@ -45,6 +46,9 @@ import { cardAsides } from '../../../views/inbox/dismissQuestion'
 import { unsentPlace } from '../../../views/inbox/unsentAnswers'
 import { cardAnswers } from '../../../views/inbox/useInbox'
 import { VisualizePromptContext, useLocalPromptSeed } from '../visualize/visualizePromptContext'
+
+import { useScrollbarInset } from '../../../mexerica/berga/screen/useScrollbarInset'
+import { useWaitingLine } from '../../../mexerica/berga/screen/useWaitingLine'
 
 import { ChatColumn } from './ChatColumn'
 import { Composer } from './Composer'
@@ -356,15 +360,24 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
     questions,
     box: composer,
   })
+  const waitingLine = useWaitingLine(
+    teamId ?? '',
+    currentUserId ?? '',
+    Boolean(shown?.berga && !shown.foreign && !shown.readOnly),
+    (sessionId) => void c.openConversation(sessionId),
+  )
+
+  useScrollbarInset(composer, shown?.sessionId, Boolean(shown?.berga))
   // Only when there is something to show: a node here also silences the prompt suggestion.
   const aboveStatus =
-    plan || quote.activeQuote || leftOff ? (
+    plan || quote.activeQuote || leftOff || waitingLine ? (
       <>
         {leftOff}
         {plan && <PlanStrip {...plan} />}
         {quote.activeQuote && (
           <QuoteBanner quote={quote.activeQuote} onCancel={quote.clearActiveQuote} />
         )}
+        {waitingLine}
       </>
     ) : undefined
   const voiceHeld = shown && <VoiceSuspendedNotice suspension={voiceSuspension} />
@@ -592,6 +605,14 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
                   sessionId={shown.sessionId}
                   teamId={teamId}
                 />
+                {serverHasConversation(shown) && !shown.foreign && !shown.readOnly && (
+                  <PlanFirstSlot
+                    sessionId={shown.sessionId}
+                    teamId={teamId}
+                    streaming={shown.streaming}
+                    onSend={(text) => stableSendInActive(text, [])}
+                  />
+                )}
                 <TurnGuardNotice streamId={shown.streamId} />
                 {shown.messages.length === 0 ? (
                   <DelayedPanelReveal>

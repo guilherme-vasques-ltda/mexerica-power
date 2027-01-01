@@ -106,11 +106,10 @@ export function filterBook(book: WikiBook, sees: (sources: readonly WikiSource[]
       ...block,
       ...(block.heading ? { heading: clean(block.heading) } : {}),
       text: clean(block.text),
-      ...(outdated
+      ...(outdated && sees(outdated.sources)
         ? {
             outdated: {
-              at: outdated.at,
-              ...(outdated.reason ? { reason: outdated.reason } : {}),
+              ...outdated,
               ...(outdated.suggestion ? { suggestion: clean(outdated.suggestion) } : {}),
             },
           }

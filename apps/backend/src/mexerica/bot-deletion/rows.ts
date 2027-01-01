@@ -66,6 +66,7 @@ export const BY_SESSION: Record<string, string> = {
   mexerica_held_messages: 'sessionId',
   mexerica_idle_compactions: 'sessionId',
   mexerica_linear_item_links: 'sessionId',
+  mexerica_project_issue_tasks: 'sessionId',
   mexerica_loops: 'sessionId',
   mexerica_goals: 'sessionId',
   mexerica_alone_actions: 'sessionId',

@@ -6,6 +6,7 @@ import { visibleWiki } from './access'
 import { carriesSecret } from './ai-parse'
 import { blockView } from './present'
 import { saveBook } from './save'
+import { WIKI_LIMITS, mergeSources } from './schema'
 import { projectFor, savedOr, stillThere, wikiServiceDeps } from './service-access'
 import { getWiki } from './store'
 
@@ -25,16 +26,25 @@ export async function patchWikiBlock(
   const wiki = await getWiki(actor.teamId, projectId)
   const seen = wiki && (await visibleWiki(project, actor.userId, wiki))
 
-  if (!seen?.blocks.some((block) => block.id === blockId))
-    throw new AppError(404, 'project_wiki_block_not_found', 'Block not found')
+  const read = seen?.blocks.find((block) => block.id === blockId)
+
+  if (!read) throw new AppError(404, 'project_wiki_block_not_found', 'Block not found')
   if ('text' in input && (await carriesSecret(input.text)))
     throw new AppError(400, 'invalid_project_wiki', 'Remove credentials from the Wiki')
   const edited = ({ outdated, ...block }: WikiBlock): WikiBlock => {
     if ('text' in input) return { ...block, text: input.text, by: actor.userId }
-    if (!outdated || (input.suggestion === 'accept' && !outdated.suggestion))
+    // Only the suggestion this person was shown: another may have come, or be from what they cannot see.
+    if (!outdated || outdated.at.getTime() !== read.outdated?.at.getTime())
       throw new AppError(400, 'project_wiki_no_suggestion', 'This block has no suggestion')
+    if (input.suggestion === 'accept' && !outdated.suggestion)
+      throw new AppError(400, 'project_wiki_no_suggestion', 'This block has no suggestion')
+    if (input.suggestion !== 'accept') return block
 
-    return input.suggestion === 'accept' ? { ...block, text: outdated.suggestion! } : block
+    return {
+      ...block,
+      text: outdated.suggestion!,
+      sources: mergeSources([...block.sources, ...outdated.sources], WIKI_LIMITS.blockPaths),
+    }
   }
   const saved = savedOr(
     await saveBook({

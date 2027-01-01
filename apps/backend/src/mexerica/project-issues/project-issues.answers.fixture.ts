@@ -1,6 +1,7 @@
 // What the fake Linear answers to each operation of the project issues.
 import { COMMENT_ANSWERS } from './project-issues.comments.fixture'
 import { matches } from './project-issues.filter.fixture'
+import { SYNC_ANSWERS } from './project-issues.sync.fixture'
 import { about, conflict, missing, ok, page, viewOf } from './project-issues.views.fixture'
 
 import type { FakeData, Person } from './project-issues.fixture'
@@ -19,6 +20,7 @@ const ISSUE_ANSWERS: Record<string, Answer> = {
     about(view, id, (found) => ({
       ...view.issue(found, 100),
       description: 'body',
+      creator: view.viewer,
       above: view.above(found, 5),
       children: { nodes: view.childrenOf(id).map((each) => view.ref(each)) },
       relations: { nodes: [] },
@@ -61,6 +63,8 @@ const ISSUE_ANSWERS: Record<string, Answer> = {
     found.title = input.title ?? found.title
     if (input.parentId !== undefined) found.parentId = input.parentId
     found.order = input.subIssueSortOrder ?? found.order
+    found.stateId = input.stateId ?? found.stateId
+    found.assigneeId = input.assigneeId ?? found.assigneeId
 
     return { data: { issueUpdate: { success: true, issue: view.issue(found, 100) } } }
   },
@@ -83,7 +87,7 @@ const PLACE_ANSWERS: Record<string, Answer> = {
   ProjectIssuesTeams: (view) => ok(view, { teams: page(view.person.teams.map(view.team)) }),
   ProjectIssuesProjectTeams: (view) =>
     view.projects().length
-      ? ok(view, { project: { teams: { nodes: [view.team(view.data.red)] } } })
+      ? ok(view, { project: { teams: { nodes: view.data.launchTeams.map(view.team) } } })
       : missing(),
   ProjectIssuesWorkspaceLabels: (view) =>
     ok(view, {
@@ -91,17 +95,19 @@ const PLACE_ANSWERS: Record<string, Answer> = {
       issueLabels: { nodes: [{ id: 'l1', name: 'Bug', color: '#f00' }] },
     }),
   ProjectIssuesTeamMeta: (view, { id }) =>
-    ok(view, {
-      team: {
-        ...view.team(id),
-        states: {
-          nodes: [{ id: 'state', name: 'Doing', type: 'started', color: '#f80', position: 2 }],
-        },
-        labels: { nodes: [] },
-        members: { nodes: [] },
-        cycles: { nodes: [] },
-      },
-    }),
+    view.sees(id)
+      ? ok(view, {
+          team: {
+            ...view.team(id),
+            states: {
+              nodes: [{ id: 'state', name: 'Doing', type: 'started', color: '#f80', position: 2 }],
+            },
+            labels: { nodes: [] },
+            members: { nodes: [] },
+            cycles: { nodes: [] },
+          },
+        })
+      : missing(),
 }
 
 export function answerOf(
@@ -110,7 +116,11 @@ export function answerOf(
   operation: string,
   variables: Record<string, unknown>,
 ): object {
-  const answer = ISSUE_ANSWERS[operation] ?? PLACE_ANSWERS[operation] ?? COMMENT_ANSWERS[operation]
+  const answer =
+    ISSUE_ANSWERS[operation] ??
+    PLACE_ANSWERS[operation] ??
+    COMMENT_ANSWERS[operation] ??
+    SYNC_ANSWERS[operation]
   const sent = variables as Variables
 
   return answer ? answer(viewOf(data, person, sent), sent) : missing()

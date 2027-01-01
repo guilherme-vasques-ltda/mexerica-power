@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { instructionsUpdate } from '@/lib/instructions/prompt'
+import { CannotContinueError, stepsOfNote } from '@/mexerica/limit-continuation/note'
 import { projectDecisionContext } from '@/mexerica/projects/prompt'
 
 import { backgroundWorkPrompt } from './background-work'
@@ -34,15 +35,19 @@ export async function promptLead(
     session.endpoint.provider === 'mexerica-engine',
     args.openingProjectRequest,
   )
+  const work = await backgroundWorkPrompt(session, args, putBack)
+
+  if (args.continuesCutTurn && work.lost === 'session_lost')
+    throw new CannotContinueError(stepsOfNote(`${args.message}\n${args.text}`))
   // The lead ends with the current message's header, nearest its words.
   const lead = [
     hasAttachments
       ? 'Attached files are already on this runtime. Use your native image/file reading tools to inspect them before answering.'
       : '',
-    await retractedPrompt(session, fresh, putBack),
+    await retractedPrompt(session, work.lost === 'session_lost', putBack),
     session.endpoint.provider === 'codex' ? '' : update.text,
     decisions,
-    await backgroundWorkPrompt(session, fresh, args, putBack),
+    work.message,
   ]
     .filter(Boolean)
     .join('\n\n')

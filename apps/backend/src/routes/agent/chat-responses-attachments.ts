@@ -19,17 +19,19 @@ export {
 export async function resolveChatTurnRuntime(
   resume: Parameters<typeof queueForSignIn>[0] & { teamId: string | undefined; sessionId: string },
   direct: boolean,
+  /** Mexerica: a request that waits for a plan is never queued, since a queue would not keep its lock. */
+  planned = false,
 ) {
   const { teamId, conversation, userId, sessionId, body } = resume
   const runtime =
-    (direct ? null : await queueForSignIn(resume)) ??
+    (direct || planned ? null : await queueForSignIn(resume)) ??
     (await resolveConversationChatRuntime(teamId, conversation, {
       userId,
       sessionId,
       ...(body.agentRuntime ? { runtime: body.agentRuntime } : {}),
       ...(body.runtimeId ? { runtimeId: body.runtimeId } : {}),
     }).catch((error: unknown) => {
-      if (direct) throw error
+      if (direct || planned) throw error
 
       return queueForOfflineComputer(error, resume)
     }))

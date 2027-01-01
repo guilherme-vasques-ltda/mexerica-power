@@ -18,6 +18,7 @@ import { todoToolRefs } from '../entity-refs/todo-tool.ts'
 import { isImageCardPart } from '../images/contract.ts'
 import { isDeliverableCardPart } from '../projects-area/deliverables/deliverableToolResult.ts'
 import { isResearchCardPart } from '../research/sources.ts'
+import { isUsedSavedAnswerPart } from '../saved-answers/used.ts'
 import { isSpaceCardPart } from '../specialists/space-card.ts'
 
 import type { Part, ToolPart } from '../../components/agent/panel/parts.ts'
@@ -60,6 +61,7 @@ function isRichCardPart(part: ToolPart): boolean {
   if (isSupportReportCardPart(part) || isResearchCardPart(part)) return true
   if (isImageCardPart(part) || isSpaceCardPart(part) || isDeliverableCardPart(part)) return true
   if (todoToolRefs(part).length > 0 || isActedPart(part) || isDelegationCardPart(part)) return true
+  if (isUsedSavedAnswerPart(part)) return true
 
   return isDeviceAppCardPart(part)
 }

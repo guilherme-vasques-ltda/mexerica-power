@@ -39,15 +39,17 @@ const REF = `
 const ancestors = (levels: number): string =>
   levels > 1 ? `${REF} parent { ${ancestors(levels - 1)} }` : REF
 
+const NAMED_ORG = 'organization { id name }'
+
 export const ORGANIZATION_QUERY = 'query ProjectIssuesOrganization { organization { id name } }'
 
 export const TEAM_NAME_QUERY = `
-  query ProjectIssuesTeamName($id: String!) { ${ORG} team(id: $id) { ${TEAM} } }
+  query ProjectIssuesTeamName($id: String!) { ${NAMED_ORG} team(id: $id) { ${TEAM} } }
 `
 
 export const PROJECT_NAME_QUERY = `
   query ProjectIssuesProjectName($id: String!) {
-    ${ORG}
+    ${NAMED_ORG}
     project(id: $id) { id name teams(first: 50) { nodes { visibility } } }
   }
 `
@@ -88,6 +90,7 @@ export const ISSUE_DETAIL_QUERY = `
     issue(id: $id) {
       ${issueFields(ALONE)}
       description
+      creator { ${PERSON} }
       above: parent { ${ancestors(5)} }
       children(first: 50, filter: $children) { nodes { ${REF} } }
       relations(first: 50) { nodes { id type relatedIssue { ${REF} } } }
@@ -147,7 +150,7 @@ export const TEAM_META_QUERY = `
       ${TEAM}
       states(first: 100) { nodes { ${STATE} } }
       labels(first: 100) { nodes { ${LABEL} } }
-      members(first: 100) { nodes { ${PERSON} } }
+      members(first: 100) { nodes { ${PERSON} url } }
       cycles(first: 50) { nodes { ${CYCLE} completedAt } }
     }
   }

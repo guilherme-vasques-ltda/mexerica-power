@@ -13,12 +13,15 @@ import {
   OpenAbRpcError,
 } from '@/lib/claude-code-preview/openab-acp-errors'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
+import { noPlanFirst, usePlanFirst } from '@/lib/test/doubles/plan-first'
 import { useChatPreviewPrepare } from '@/lib/test/doubles/chat-preview-prepare'
 import { useClaudeCodePreviewRuntime } from '@/lib/test/doubles/claude-code-preview-runtime'
 import { useRedis } from '@/lib/test/doubles/redis'
 
 import type { appendTranscriptMessages } from '@/lib/agent/db'
 import type { PendingUserMessage } from '@/lib/agent/pending-messages'
+
+usePlanFirst(noPlanFirst)
 
 type TranscriptMessages = Parameters<typeof appendTranscriptMessages>[0]['messages']
 
@@ -260,6 +263,40 @@ test('an admitted local turn stores and streams one uncertain result without res
   expect(run.frames.join('')).not.toContain('turn-interrupted')
 })
 
+test('a send to a computer that nothing accepted can be asked about later, and only a send', async () => {
+  const { buildPendingUserMessage } = await import('@/lib/agent/pending-messages')
+
+  cause = new OpenAbConnectionLostError(offline, false, 'process-1')
+  const send = async (id: string, extra: object) => {
+    const lost: unknown[] = []
+    const run = createAgentRun('user-failure', 'session-failure', id)
+    const args = turnArgs(run)
+    const outcome = await runClaudeCodePreviewChatTurn({
+      ...args,
+      endpoint: { ...args.endpoint, local: { userId: 'device-owner', deviceId: 'mac' } },
+      direct: true,
+      onPromptLost: (prompt) => lost.push(prompt),
+      ...extra,
+    }).catch((error: Error) => error.message)
+
+    return { outcome, lost }
+  }
+  const queued = buildPendingUserMessage({
+    renderedText: 'fix it',
+    source: 'app',
+    actorUserId: 'user-failure',
+  })
+
+  expect(await send('run-unanswered', { queued })).toEqual({
+    outcome: 'local-connection-lost',
+    lost: [expect.objectContaining({ sentTo: 'process-1' })],
+  })
+  expect((await send('run-unanswered-routine', {})).outcome).toContain(offline)
+  // An older engine cannot say whether it arrived.
+  cause = new OpenAbConnectionLostError(offline)
+  expect((await send('run-unanswered-older', { queued })).outcome).toContain(offline)
+})
+
 test('a persisted client ID cannot hide the local disconnect notice on SSE reconnect', async () => {
   cause = new OpenAbConnectionLostError(offline, true)
   const run = createAgentRun('user-failure', 'session-failure', 'client-stream')
@@ -408,6 +445,7 @@ test('a queued turn whose agent is out of usage records nothing, so it waits in 
   const before = persisted.length
   const run = createAgentRun('user-failure', 'session-failure', 'run-usage-limit')
 
+  beforeAnyTool = true
   await expect(
     runClaudeCodePreviewChatTurn({
       ...turnArgs(run),
@@ -415,7 +453,34 @@ test('a queued turn whose agent is out of usage records nothing, so it waits in 
       waitsOutUsage: true,
     }),
   ).rejects.toThrow('weekly limit')
+  beforeAnyTool = false
   expect(persisted).toHaveLength(before)
+})
+
+test('a limit that cuts a turn after it ran a tool records it, and its message never runs again', async () => {
+  const { drainPendingUserMessages, enqueuePendingUserMessage } =
+    await import('@/lib/agent/pending-messages')
+  const queued = waiting('user-message', 'fix it')
+
+  cause = outOfUsage()
+  const before = persisted.length
+
+  await enqueuePendingUserMessage('user-failure', 'session-failure', queued)
+  await expect(
+    runClaudeCodePreviewChatTurn({
+      ...turnArgs(createAgentRun('user-failure', 'session-failure', 'run-usage-cut')),
+      queued,
+    }),
+  ).rejects.toThrow('session limit')
+  expect(persisted).toHaveLength(before + 1)
+  expect(persisted.at(-1)!.messages.at(-1)!.parts).toContainEqual(
+    expect.objectContaining({ toolCallId: 'saved', state: 'output-available' }),
+  )
+  const [next, ...others] = await drainPendingUserMessages('user-failure', 'session-failure')
+
+  expect(others).toEqual([])
+  expect(next).toMatchObject({ id: 'user-message-after-limit-1', usageHold: expect.any(Object) })
+  expect(next!.renderedText).not.toContain('fix it')
 })
 
 // Claude Code reports a 429 after its own retries on any model call in the turn, so one arrives
@@ -535,9 +600,11 @@ test("a person's queued message whose agent is out of usage goes back to the que
   const run = createAgentRun('user-failure', 'session-failure', 'run-usage-queued')
 
   await enqueuePendingUserMessage('user-failure', 'session-failure', queued)
+  beforeAnyTool = true
   await expect(runClaudeCodePreviewChatTurn({ ...turnArgs(run), queued })).rejects.toMatchObject({
     code: 'message_queued',
   })
+  beforeAnyTool = false
   expect(persisted).toHaveLength(before)
   // #4816: the copy stored before the refusal leaves the transcript; it shows only as waiting.
   expect(unstored.at(-1)).toEqual(['user-message'])
@@ -581,6 +648,12 @@ test('a direct send whose agent is out of usage is still recorded with the reaso
   expect(persisted.at(-1)!.messages.at(-1)!.parts).toContainEqual(
     expect.objectContaining({ type: 'turn-interrupted' }),
   )
+  // What goes on with it waits for the limit, never the message itself.
+  const { drainPendingUserMessages } = await import('@/lib/agent/pending-messages')
+
+  expect(await drainPendingUserMessages('user-failure', 'session-failure')).toEqual([
+    expect.objectContaining({ id: 'user-message-after-limit-1' }),
+  ])
 })
 
 // #2872: a direct send carries its message too, for a refusal to queue, and Stop used to queue it.

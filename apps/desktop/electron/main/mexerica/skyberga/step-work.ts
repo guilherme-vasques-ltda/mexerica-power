@@ -421,6 +421,8 @@ export function createStepWork(deps: Deps) {
         effects = effectRecord(typed)
       }
       const previous = job
+
+      deps.turn?.(turnId)
       const front: StepWindow | null = deps.here(grant)
       const steps = sendsOnReturn(asSaid, drafts, front?.bundleId)
 

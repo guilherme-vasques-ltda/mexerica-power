@@ -1,15 +1,21 @@
-// The person's own Slack account, read only: a user token with user scopes and no bot.
+// The person's own Slack account: a user token with user scopes and no bot. It reads, and writes
+// only for who allowed replies.
 import { config } from '@/config'
+import { logEvent } from '@/lib/observability'
 
+import { revokeUnlessHeld } from '../accounts'
+import { inboxAccounts } from '../store'
+import { withAccess } from '../tokens'
 import { InboxError } from '../types'
 
-import { slackRequest } from './client'
+import { asAccount, slackRequest } from './client'
 import { forgetContexts, threadContext } from './context'
 import { forgetExcerpts } from './excerpts'
 import { forgetLookups, personOf } from './lookups'
 import { followFromLink } from './follow-link'
 import { listThreads, threadOf } from './read'
-import { acknowledgeGap, slackRecovery } from './recovery-store'
+import { acknowledgeGap, markBroken, slackRecovery } from './recovery-store'
+import { SLACK_WRITE_SCOPE, slackReplies } from './reply'
 import { unwant } from './sweep-store'
 import { followThread, slackReady, slackThreads } from './store'
 
@@ -46,14 +52,54 @@ function grantFrom(token: TokenFields, scopes: string[], deps: InboxDeps): Inbox
   }
 }
 
+/** A sign-in that fails after Slack gave its token must not leave it standing there. */
+async function revokeRefused(user: TokenFields, workspaceId: string | undefined, deps: InboxDeps) {
+  const { id: externalUserId, access_token: accessToken } = user
+
+  if (!accessToken) return
+  // Not knowing whose it is, revoking could end the account where it is in use.
+  if (!externalUserId || !workspaceId) {
+    logEvent('warn', 'mexerica.personal_inbox.grant_not_revoked', {
+      source: 'slack',
+      reason: 'identity_unknown',
+    })
+
+    return
+  }
+  const grant = { accessToken, refreshToken: null, expiresAt: null, scopes: [] }
+  const account = { source: 'slack' as const, externalUserId, workspaceId }
+
+  await revokeUnlessHeld(account, () => grant, deps).catch(() => false)
+}
+
+/**
+ * Signing in again replaces the token held, and one that ended without its event would take with it
+ * what was missed. So each is asked about first; one not proven to work counts as a loss.
+ */
+async function checkHeld(externalUserId: string, workspaceId: string, deps: InboxDeps) {
+  const held = await inboxAccounts()
+    .find({ source: 'slack', workspaceId, externalUserId, status: 'active' })
+    .toArray()
+
+  // At the same time: the sign-in waits for the slowest, not for one after another.
+  await Promise.all(
+    held.map(({ _id }) =>
+      withAccess(_id, deps, (access) => asAccount(access, 'auth.test', {}, deps)).catch(() =>
+        markBroken([_id.toHexString()]),
+      ),
+    ),
+  )
+}
+
 export const slackInboxProvider: InboxProvider = {
   source: 'slack',
   available: () => !!(app().clientId && app().clientSecret && app().signingSecret),
-  canReply: () => false,
-  authorizeUrl: ({ redirectUri, state }) =>
+  canReply: () => true,
+  replies: slackReplies,
+  authorizeUrl: ({ redirectUri, state, write }) =>
     `https://slack.com/oauth/v2/authorize?${new URLSearchParams({
       client_id: app().clientId ?? '',
-      user_scope: SLACK_INBOX_SCOPES.join(','),
+      user_scope: [...SLACK_INBOX_SCOPES, ...(write ? [SLACK_WRITE_SCOPE] : [])].join(','),
       redirect_uri: redirectUri,
       state,
     }).toString()}`,
@@ -66,31 +112,43 @@ export const slackInboxProvider: InboxProvider = {
     )
     const user = (reply.authed_user ?? {}) as TokenFields
     const team = (reply.team ?? {}) as { id?: string; name?: string }
-    const grant = grantFrom(user, SLACK_INBOX_SCOPES, deps)
 
-    if (!user.id || !team.id || !SLACK_INBOX_SCOPES.every((each) => grant.scopes.includes(each))) {
-      throw new InboxError('auth')
-    }
-    const access = {
-      accountId: `sign-in:${team.id}:${user.id}`,
-      externalUserId: user.id,
-      workspaceId: team.id,
-      scopes: grant.scopes,
-      accessToken: grant.accessToken,
-      generation: 0,
-    }
-    const found = await personOf(access, user.id, deps)
-    const workspace = team.name ?? team.id
+    try {
+      const grant = grantFrom(user, SLACK_INBOX_SCOPES, deps)
 
-    return {
-      grant,
-      identity: {
+      if (
+        !user.id ||
+        !team.id ||
+        !SLACK_INBOX_SCOPES.every((each) => grant.scopes.includes(each))
+      ) {
+        throw new InboxError('auth')
+      }
+      const access = {
+        accountId: `sign-in:${team.id}:${user.id}`,
         externalUserId: user.id,
         workspaceId: team.id,
-        name: `${found?.display || user.id} · ${workspace}`,
-        person: found?.name ?? '',
-        workspace,
-      },
+        scopes: grant.scopes,
+        accessToken: grant.accessToken,
+        generation: 0,
+      }
+      const found = await personOf(access, user.id, deps)
+      const workspace = team.name ?? team.id
+
+      await checkHeld(user.id, team.id, deps)
+
+      return {
+        grant,
+        identity: {
+          externalUserId: user.id,
+          workspaceId: team.id,
+          name: `${found?.display || user.id} · ${workspace}`,
+          person: found?.name ?? '',
+          workspace,
+        },
+      }
+    } catch (error) {
+      await revokeRefused(user, team.id, deps)
+      throw error
     }
   },
 
