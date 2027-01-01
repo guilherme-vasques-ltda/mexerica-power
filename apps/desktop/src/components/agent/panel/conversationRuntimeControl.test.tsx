@@ -4,7 +4,7 @@ import { expect, mock, test } from 'bun:test'
 let moveCalls = 0
 let checks = 0
 let notice: string | undefined
-let checkResult: unknown = {}
+let checkResult: unknown = { computer: null, losing: [], canGrant: false }
 let moveError: unknown
 const moveResult: unknown = {
   runtimeId: 'next',
@@ -222,7 +222,9 @@ test('Bot and Task runtime controls preserve access, confirmation, and move dedu
   expect(moveCalls).toBe(0)
   const confirmation = render()?.confirm
 
-  expect(confirmation?.description).toBe(notice)
+  expect(confirmation?.description).toBe(
+    'The conversation history moves to Next runtime. ' + notice,
+  )
   confirmation?.onConfirm()
   confirmation?.onConfirm()
   await settle()
@@ -295,7 +297,9 @@ test('files that stay behind keep the conversation moving under Move without fil
 
   expect(confirmation?.confirmLabel).toBe('Move without files')
   expect(confirmation?.icon).toBeUndefined()
-  expect(confirmation?.description).toBe('Only the conversation moves; its files do not go along.')
+  expect(confirmation?.description).toBe(
+    'The conversation history moves to Next runtime. Only the conversation moves; its files do not go along.',
+  )
 
   slots.length = 0
   checkResult = {
@@ -312,7 +316,7 @@ test('files that stay behind keep the conversation moving under Move without fil
   expect(confirmation?.confirmLabel).toBe('Move without files')
   expect(confirmation?.icon).toBeUndefined()
   expect(confirmation?.description).toBe(
-    'This conversation has 620 files (240 MB), over the limit of 500 files or 200 MB. Only the conversation moves; its files do not go along.',
+    'The conversation history moves to Next runtime. This conversation has 620 files (240 MB), over the limit of 500 files or 200 MB. Only the conversation moves; its files do not go along.',
   )
   confirmation?.onConfirm()
   await settle()
