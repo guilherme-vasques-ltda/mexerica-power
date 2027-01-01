@@ -28,10 +28,13 @@ describe('MEXERICA_CLOUD_SALE', () => {
     })
   })
 
-  test('allows simulated mode outside production', () => {
+  test('allows simulated mode only in development and test', () => {
     process.env.MEXERICA_CLOUD_SALE = 'simulated'
 
+    expect(mexericaCloudSaleConfig('development')).toMatchObject({ mode: 'simulated' })
     expect(mexericaCloudSaleConfig('test')).toMatchObject({ mode: 'simulated' })
+    for (const nodeEnv of ['production', 'staging', ''])
+      expect(() => mexericaCloudSaleConfig(nodeEnv)).toThrow('allowed only in development or test')
   })
 
   test('refuses unknown values', () => {
@@ -40,10 +43,17 @@ describe('MEXERICA_CLOUD_SALE', () => {
     expect(() => mexericaCloudSaleConfig('test')).toThrow('must be "off" or "simulated"')
   })
 
-  test('refuses simulated mode in production', () => {
+  test('refuses simulated mode without NODE_ENV', () => {
     process.env.MEXERICA_CLOUD_SALE = 'simulated'
+    const original = process.env.NODE_ENV
+    delete process.env.NODE_ENV
 
-    expect(() => mexericaCloudSaleConfig('production')).toThrow('not allowed in production')
+    try {
+      expect(() => mexericaCloudSaleConfig()).toThrow('allowed only in development or test')
+    } finally {
+      if (original === undefined) delete process.env.NODE_ENV
+      else process.env.NODE_ENV = original
+    }
   })
 
   test('reads a bounded delay before reporting a paid invoice that is still unapplied', () => {
