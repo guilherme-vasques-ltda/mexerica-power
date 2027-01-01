@@ -23,8 +23,6 @@ export type StatedAnswer = {
   choices?: string[]
   text?: string
   at: Date
-  /** The rest of the card, so the person may later keep this answer. */
-  card?: Pick<InputRequest, 'body' | 'options' | 'multiSelect'>
   /** The person asked not to be offered it again. */
   muted?: true
 }
@@ -172,16 +170,7 @@ export async function rememberAnswer(
     if (!teamId || !key || !said) return
     await ensureIndex()
     const muted = (await statedAnswers({ userId, teamId }, key)).some(({ stated }) => stated.muted)
-    const { body, options, multiSelect } = request
-    const card = { body, options, multiSelect }
-    const stated: StatedAnswer = {
-      key,
-      by: userId,
-      ...said,
-      at: now,
-      card,
-      ...(muted && { muted }),
-    }
+    const stated: StatedAnswer = { key, by: userId, ...said, at: now, ...(muted && { muted }) }
 
     await agentConversations().updateOne(
       { sessionId, userId, closedInputRequests: { $elemMatch: { id: requestId } } },

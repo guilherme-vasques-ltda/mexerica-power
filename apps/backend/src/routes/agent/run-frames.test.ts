@@ -1,4 +1,3 @@
-// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import '@/routes/agent'
 
 import { expect, test } from 'bun:test'
@@ -10,7 +9,7 @@ const mirrored: string[] = []
 
 useRedis({ redisEnabled: () => false, withRedis: async () => null })
 useAgentRunStore({
-  mirrorAgentRunFrame: (_userId: string, _sessionId: string, _streamId: string, frame: string) => {
+  mirrorAgentRunFrame: (_userId: string, _streamId: string, frame: string) => {
     mirrored.push(frame)
   },
 })

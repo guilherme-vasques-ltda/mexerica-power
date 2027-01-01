@@ -3,7 +3,7 @@
 import type { AgentConversation } from '@/lib/agent/db'
 
 type Kept = {
-  $set?: Pick<AgentConversation, 'credentialAccess' | 'mexericaGmailGrant' | 'heldFromBot'>
+  $set?: Pick<AgentConversation, 'credentialAccess' | 'mexericaGmailGrant'>
   $unset?: Record<string, ''>
 }
 type Keep = (sessionId: string) => Promise<Kept | null>

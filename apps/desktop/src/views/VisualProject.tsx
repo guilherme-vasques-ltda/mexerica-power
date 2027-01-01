@@ -14,7 +14,6 @@ import {
   useProjectNotesEnabled,
   useServerProjects,
 } from '../mexerica/projects/queries'
-import { useCanEditTeam } from '../mexerica/viewer-canvas/useCanEditTeam'
 
 export type Target = { teamId: string; path: 'architecture' | 'designs' }
 
@@ -25,10 +24,8 @@ export function VisualProject({ teamId, path, id, name }: Target & { id: string;
   const user = useCurrentUser()?.id ?? ''
   const enabled = useProjectNotesEnabled(teamId)
   const projects = useServerProjects(teamId)
-  const canEdit = useCanEditTeam(teamId)
 
-  // A note is a write too.
-  if (!canEdit || !enabled || !projects.length) return null
+  if (!enabled || !projects.length) return null
   const url = `${WEB_BASE_URL}/teams/${teamId}/${path}/${id}`
   const save = async () => {
     setSaving(true)

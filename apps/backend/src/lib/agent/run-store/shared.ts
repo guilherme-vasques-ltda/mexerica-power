@@ -77,7 +77,7 @@ export function activeRunReservationKey(userId: string, sessionId: string): stri
   return `${activeRunKey(userId, sessionId)}:reservation`
 }
 
-export type ParsedEntry = { id: string; frame: string; sessionId?: string }
+export type ParsedEntry = { id: string; frame: string }
 
 export function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms))
@@ -93,18 +93,16 @@ export function parseEntries(raw: unknown): ParsedEntry[] {
 
     if (typeof id !== 'string' || !Array.isArray(fields)) continue
     // fields is a flat [k, v, k, v, ...] array.
-    const values: Record<string, string> = {}
-
-    for (let i = 0; i < fields.length - 1; i += 2) values[fields[i]!] = fields[i + 1]!
-    if (typeof values.f === 'string') out.push({ id, frame: values.f, sessionId: values.s })
+    for (let i = 0; i < fields.length - 1; i += 2) {
+      if (fields[i] === 'f' && typeof fields[i + 1] === 'string') {
+        out.push({ id, frame: fields[i + 1]! })
+        break
+      }
+    }
   }
 
   return out
 }
-
-// Entries without a conversation were written by an earlier version and expire with the buffer.
-export const belongs = (entry: ParsedEntry, sessionId: string) =>
-  entry.sessionId === undefined || entry.sessionId === sessionId
 
 /** Marker used by the agent route to detect end-of-stream while tailing
  *  another replica's run. Must match AGENT_STREAM_DONE_EVENT in agent.ts. */

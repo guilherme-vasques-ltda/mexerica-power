@@ -31,7 +31,6 @@ export async function startSecondComputer(
     env: extra = {},
     prepare,
     token = stack.token,
-    builtHost,
   }: {
     apiUrl?: string
     runtimeDir?: string
@@ -41,15 +40,13 @@ export async function startSecondComputer(
     prepare?: (home: string, agentHome: string) => void
     /** Whose sign-in the computer carries; the team's owner by default. */
     token?: string
-    /** A host already built, in place of the one `nuphos agent` runs. */
-    builtHost?: string
   } = {},
 ) {
   const deviceId = randomUUID()
   const home = join(artifacts, `computer-${deviceId.slice(0, 8)}`)
   const agentHome = join(home, '.nuphos-agent')
   // Beside the app's node_modules, which the host resolves its keyring module from.
-  const host = builtHost ?? join(DESKTOP_DIR, 'build', 'e2e-host.mjs')
+  const host = join(DESKTOP_DIR, 'build', 'e2e-host.mjs')
 
   // Signed in as `nuphos login` leaves it, beside the app's sign-in files the artifacts leave out.
   const cliConfig = join(artifacts, 'sign-in', `computer-${deviceId.slice(0, 8)}.yaml`)
@@ -62,20 +59,19 @@ export async function startSecondComputer(
     JSON.stringify({ deviceId, label, createdAt: new Date().toISOString() }),
   )
   prepare?.(home, agentHome)
-  if (!builtHost)
-    execFileSync(
-      'bun',
-      [
-        'build',
-        'electron/main/local-runtime/cli-host.ts',
-        '--target=node',
-        '--format=esm',
-        '--external',
-        '@napi-rs/keyring',
-        `--outfile=${host}`,
-      ],
-      { cwd: DESKTOP_DIR, stdio: 'ignore' },
-    )
+  execFileSync(
+    'bun',
+    [
+      'build',
+      'electron/main/local-runtime/cli-host.ts',
+      '--target=node',
+      '--format=esm',
+      '--external',
+      '@napi-rs/keyring',
+      `--outfile=${host}`,
+    ],
+    { cwd: DESKTOP_DIR, stdio: 'ignore' },
+  )
   const env = {
     HOME: home,
     NUPHOS_AGENT_HOME: agentHome,

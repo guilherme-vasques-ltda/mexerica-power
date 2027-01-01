@@ -6,7 +6,6 @@ import ai.nuphos.android.model.splitAtTables
 import ai.nuphos.android.model.TextSegment
 
 import ai.nuphos.android.mexerica.listchanges.ListChanges
-import ai.nuphos.android.mexerica.nuphosClearOfTopBar
 import ai.nuphos.android.mexerica.RuntimeEngine
 import ai.nuphos.android.mexerica.engineDescription
 import ai.nuphos.android.mexerica.nextprompt.NextPrompt
@@ -738,8 +737,7 @@ private fun BotRuntimeCard(
     val installation = if (RuntimeEngine.enabled) store.creationRuntimes?.firstOrNull { it.id == runtimeId && store.selectedTeam?.id == session.teamId } else null
     val canChoose = owns && (!RuntimeEngine.enabled || (bot.agentRuntime != "mexerica-engine" && installation?.provider != "mexerica-engine"))
     if (showModel && canChoose && models != null) ai.nuphos.android.ui.chat.ModelSettingsSheet(models) { showModel = false }
-    val quota = if (owns) runtimeId?.let(quotas::get)
-        ?.forModel(models?.config?.options?.firstOrNull { it.kind == "model" }?.currentValue) else null
+    val quota = if (owns) runtimeId?.let(quotas::get) else null
     ai.nuphos.android.ui.chat.SummaryCard {
         Row(
             Modifier.fillMaxWidth(),
@@ -1094,7 +1092,7 @@ internal fun ChannelTranscript(session: ChannelSession, items: List<ChannelItem>
         // iOS TranscriptList: a filled, neutral capsule (secondarySystemBackground, label tint) with no shadow.
         if (!atLatest) Surface(
             onClick = { scope.launch { state.animateScrollToItem(0) } },
-            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 12.dp).nuphosClearOfTopBar().size(40.dp)
+            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 12.dp).size(40.dp)
                 .semantics { contentDescription = scrollToLatest },
             shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainer, contentColor = MaterialTheme.colorScheme.onSurface,
         ) { Box(contentAlignment = Alignment.Center) { Icon(painterResource(R.drawable.chat_lucide_arrow_down), null, Modifier.size(18.dp)) } }
@@ -1223,7 +1221,7 @@ private fun PostRow(session: ChannelSession, post: ChannelPost, first: Boolean, 
                 )
             }
             // A person's files show above their words, as on iOS.
-            if (post.uploads.isNotEmpty()) ChannelFiles(post.uploads, mine, session::transferGroup, allowed, downloads, refs = refs, emptyIsGone = true)
+            if (post.uploads.isNotEmpty()) ChannelFiles(post.uploads, mine, session::transferGroup, allowed, downloads, refs = refs)
             // A post on its way shows the photos and files it is uploading: up to four 84dp thumbnails, 6 apart,
             // 12 corners.
             if (post.sending) session.sendingAttachments[post.id]?.takeIf { it.isNotEmpty() }?.let { attachments ->
@@ -1275,7 +1273,7 @@ private fun PostRow(session: ChannelSession, post: ChannelPost, first: Boolean, 
                 ai.nuphos.android.ui.chat.UploadProgressBar(progress, Modifier.testTag("channel-upload-progress"))
             }
             // An agent's files show below its words, every group in one grid.
-            if (post.downloads.isNotEmpty()) ChannelFiles(post.downloads.map { TransferUpload(it, emptyList()) }, mine, session::transferGroup, allowed, downloads, emptyIsGone = true)
+            if (post.downloads.isNotEmpty()) ChannelFiles(post.downloads.map { TransferUpload(it, emptyList()) }, mine, session::transferGroup, allowed, downloads)
             // The objects it names, under its words (#6602).
             if (post.refs.isNotEmpty()) EntityTray(post.refs, session.entities) { onLink(it.ref.url) }
             // Under the bubble on its side, as on Desktop; the add button joins the chips once there are some.

@@ -1,5 +1,4 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-export { conversationStoppedSince, markConversationStopped } from './db/conversation-stop'
 export { getAdminConversations, getAdminConversationStats } from './db/admin'
 export { getAdminConversationWithMessages, getAdminFeedback } from './db/admin-feedback'
 export {

@@ -5,8 +5,8 @@ import { mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act, createElement, Fragment } from 'react'
 
-import type { RuntimeInstance } from '../../../types/runtime'
 import type { RuntimeControl } from './RuntimeSelector'
+import type { RuntimeInstance } from '../../../types/runtime'
 
 // Only the hooks that reach the API are stood in for; the banner's own words are real.
 const noop = () => null
@@ -180,7 +180,7 @@ test('a live disk reading belongs to one notice and disappears on recovery', asy
   const render = (used: number, canMove = false, cpuPercent = 12) =>
     act(() => root.render(createElement(Harness, { used, canMove, cpuPercent })))
   const status = () => container.querySelector('[role=status]')
-  const pressure = () => container.querySelector('[role=group]')
+  const pressure = () => container.querySelector('[role=region]')
 
   await render(94)
   assert.match(status()?.textContent ?? '', /disk is almost full \(94%\)/)

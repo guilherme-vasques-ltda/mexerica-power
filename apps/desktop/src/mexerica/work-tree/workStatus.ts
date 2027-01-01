@@ -10,8 +10,7 @@ import type { RuntimeExecution } from '../../lib/runtimeExecution.ts'
 import type { SubAgentState } from '../../lib/subAgentState.ts'
 
 /** `waiting` asks the viewer and `paused` waits on something else; `done` needs proof. */
-export type WorkStatus =
-  SubAgentState | 'paused' | 'blocked' | 'failed' | 'review' | 'unconfirmed' | 'stopped'
+export type WorkStatus = SubAgentState | 'paused' | 'blocked' | 'failed' | 'review' | 'unconfirmed'
 
 type Conversation = Pick<
   AgentConversation,
@@ -22,7 +21,6 @@ type Conversation = Pick<
   | 'approvalCards'
   | 'readOnly'
   | 'workExecution'
-  | 'expiredApproval'
 >
 
 type Outcome = { stopReason?: string; result?: { stopReason?: string } | null; error?: unknown }
@@ -115,14 +113,10 @@ export function workStatusOf(
 
     return ended || cut ? 'unconfirmed' : 'done'
   }
-  // The person stopped it: only its phase says so, since the turn comes back idle.
-  if (runtime?.phase === 'cancelled') return 'stopped'
-  if (cut || conversation.expiredApproval) return 'unconfirmed'
-  const lost = ['disconnected', 'unknown', 'unsupported'].includes(runtime?.state ?? '')
-  const reason = outcome?.result?.stopReason ?? outcome?.stopReason
+  if (cut || ['disconnected', 'unknown', 'unsupported'].includes(runtime?.state ?? ''))
+    return 'unconfirmed'
 
-  if (!lost && reason === 'end_turn') return 'done'
-
-  // The server keeps how the turn ended after the runtime forgot it.
-  return conversation.workExecution?.lastTurn?.ended === 'failed' ? 'failed' : 'unconfirmed'
+  return (outcome?.result?.stopReason ?? outcome?.stopReason) === 'end_turn'
+    ? 'done'
+    : 'unconfirmed'
 }

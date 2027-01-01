@@ -8,8 +8,6 @@ import { Button } from '../../components/ui/button'
 import { IconButton } from '../../components/ui/icon-button'
 import { t } from '../../i18n'
 
-import { hasComputer } from '../computer/here'
-import { VaultInApp } from '../computer/VaultInApp'
 import { findDuplicateSecrets, isValidSecretName, maskSecretValue } from './detectPastedSecrets'
 
 import type { PastedSecretItem, SecretDuplicateKind } from './detectPastedSecrets'
@@ -104,17 +102,15 @@ export function PastedSecretChips(props: PastedSecretChipsProps) {
         <Button type="button" size="xs" variant="ghost" disabled={busy} onClick={onDiscardAll}>
           {t('Discard')}
         </Button>
-        {hasComputer() && (
-          <Button
-            type="button"
-            size="xs"
-            variant="primary"
-            disabled={saveDisabled}
-            onClick={onSaveAll}
-          >
-            {saveLabel}
-          </Button>
-        )}
+        <Button
+          type="button"
+          size="xs"
+          variant="primary"
+          disabled={saveDisabled}
+          onClick={onSaveAll}
+        >
+          {saveLabel}
+        </Button>
       </div>
     </div>
   )
@@ -229,13 +225,9 @@ function SecretChipDetails({
         </p>
       )}
 
-      {hasComputer() ? (
-        <p className="text-[12px] leading-relaxed text-tertiary">
-          {t('Saved encrypted in the Vault on this computer. Never sent to the chat.')}
-        </p>
-      ) : (
-        <VaultInApp />
-      )}
+      <p className="text-[12px] leading-relaxed text-tertiary">
+        {t('Saved encrypted in the Vault on this computer. Never sent to the chat.')}
+      </p>
 
       <div className="flex items-center justify-between gap-1.5 border-t border-line-control/60 pt-2">
         <Button

@@ -39,10 +39,7 @@ export function ReadOnlyConversationNotice({
   slackThread,
   action,
   secondary,
-  reason,
 }: {
-  /** Why, when the caller knows more than who shared it. */
-  reason?: string
   activitySource?: AgentConversation['activitySource']
   slackThread?: AgentSlackThread | null
   /** What the viewer can do instead, beside the reason. */
@@ -56,10 +53,10 @@ export function ReadOnlyConversationNotice({
         className={clsx(
           'min-w-0 flex-1 text-[13px] text-secondary',
           // Beside an action the reason wraps rather than hide its end.
-          action || reason ? 'leading-snug' : 'truncate',
+          action ? 'leading-snug' : 'truncate',
         )}
       >
-        {reason ?? conversationReadOnlyLabel(activitySource, Boolean(slackThread))}
+        {conversationReadOnlyLabel(activitySource, Boolean(slackThread))}
       </span>
       {secondary && (
         <Button type="button" variant="ghost" size="sm" onClick={secondary.onSelect}>

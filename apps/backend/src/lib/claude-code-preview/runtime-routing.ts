@@ -54,10 +54,9 @@ export function defaultConversationRuntimeId(
 
   // A ready team agent runs it: the caller resolves the team's own.
   if (instances.some((instance) => instance.kind !== 'local' && usable(instance))) return undefined
-  const boxes = instances.filter((instance) => instance.local?.box && usable(instance))
-  const box = boxes[0]
+  const box = instances.find((instance) => instance.local?.box && usable(instance))
 
-  if (box) return (insteadOfOpenCode(box, boxes, recentIds) ?? box).id
+  if (box) return box.id
   // Nothing else could run it: the owner signing in to an agent is the choice.
   const own = (instance: (typeof instances)[number]) =>
     instance.provider !== 'mexerica-engine' &&
@@ -70,21 +69,7 @@ export function defaultConversationRuntimeId(
     )
   const rank = (id: string) => (recentIds.includes(id) ? recentIds.indexOf(id) : Infinity)
 
-  const mine = instances.filter(own).sort((a, b) => rank(a.id) - rank(b.id))
-
-  return (insteadOfOpenCode(mine[0], mine, recentIds) ?? mine[0])?.id
-}
-
-/** Mexerica: the agent that answers through IA do Mexerica, where OpenCode would only be a default:
- *  it stays for whoever used it in their latest conversation. */
-function insteadOfOpenCode<T extends Pick<RuntimeInstance, 'id' | 'provider' | 'local'>>(
-  picked: T | undefined,
-  among: readonly T[],
-  recentIds: readonly string[],
-): T | undefined {
-  if (picked?.provider !== 'opencode' || recentIds[0] === picked.id) return undefined
-
-  return among.find((instance) => instance.local?.mexericaAi)
+  return instances.filter(own).sort((a, b) => rank(a.id) - rank(b.id))[0]?.id
 }
 
 export function validateRequestedAgentRuntime(

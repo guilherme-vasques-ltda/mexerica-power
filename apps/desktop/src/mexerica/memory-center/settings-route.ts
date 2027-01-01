@@ -14,7 +14,6 @@ const labels = {
   reviews: t('Reviews'),
   methods: t('Methods'),
   projects: t('Projects'),
-  'saved-answers': t('Saved answers'),
 }
 
 export type MemorySettingsTab = keyof typeof labels

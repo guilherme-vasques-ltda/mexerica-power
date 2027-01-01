@@ -104,14 +104,7 @@ sidebarFavoritesRoutes.put('/', zv('json', replaceSchema), async (c) => {
     saved = await collection.findOneAndUpdate(
       { teamId, userId, revision: expectedRevision },
       {
-        $set: {
-          entries: [
-            // One it reads but may not change comes back in both lists.
-            ...entries.filter((entry) => !keptFromCaller(entry)),
-            ...kept.filter(keptFromCaller),
-          ],
-          updatedAt: now,
-        },
+        $set: { entries: [...entries, ...kept.filter(keptFromCaller)], updatedAt: now },
         $inc: { revision: 1 },
       },
       { returnDocument: 'after' },

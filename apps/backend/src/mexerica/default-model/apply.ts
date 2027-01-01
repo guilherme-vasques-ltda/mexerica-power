@@ -12,7 +12,6 @@ import { newBotPlacement } from '../engine/routes'
 import { iosModelLimitCapabilities } from '../ios-model-limits/guard'
 import { modelCatalogCapabilities } from '../model-catalog/routes'
 import { botInterviewCapabilities } from '../bot-interview/capability'
-import { instructionCompareCapabilities } from '../instruction-compare/capability'
 import { instructionReviewCapabilities } from '../instruction-audit/capability'
 import { instructionVersionsCapabilities } from '../instruction-versions/capability'
 import { replyFailureCapabilities } from '../reply-failure/timeline'
@@ -100,7 +99,6 @@ export const mexericaBotCapabilities = () => ({
   ...reservedBotCapabilities(),
   ...instructionReviewCapabilities(),
   ...botInterviewCapabilities(),
-  ...instructionCompareCapabilities(),
   ...instructionVersionsCapabilities(),
   ...publicBotsCapabilities(),
 })

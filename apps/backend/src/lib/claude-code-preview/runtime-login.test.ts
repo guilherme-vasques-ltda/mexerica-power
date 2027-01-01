@@ -8,7 +8,7 @@ import { cancelRuntimeLogin, performRuntimeLogin } from './runtime-login'
 
 import type { RuntimeLoginDeps } from './runtime-login'
 import { loginFrameReader } from './runtime-login-frames'
-import { addsToOwnPi, resetBeforeSignIn, unstarted } from './runtime-login-signer'
+import { resetBeforeSignIn, unstarted } from './runtime-login-signer'
 import {
   claimRuntimeLogin,
   publicLogin,
@@ -705,37 +705,6 @@ test('only a pending agent with no CLI, never registered or signed in, counts as
   expect(await counts(added, { agents: [{ provider: 'codex', instanceId: id }] })).toBe(false)
   expect(await counts(added, { signIns: [{ agent: id }] })).toBe(false)
   expect(await counts(undefined)).toBe(false)
-})
-
-test('a second connection joins the person’s own Pi; anyone else’s sign-in resets it first', async () => {
-  const id = '3f8b2a8e-6a55-4b8e-9f0e-0c6f3a1d2b4c'
-  const at = new Date()
-  const signIn = { agent: id, userId: 'lead', teamId: 'team', at }
-  const start = async (records: object, provider = 'pi') => {
-    const done = resetter()
-
-    await resetBeforeSignIn(
-      'team',
-      `local_host_box_${provider}_${id}`,
-      'lead',
-      done.reset,
-      async () => true,
-      async () => false,
-      (ref, by) => addsToOwnPi(ref, by, async () => records),
-    )
-
-    return done.asked.length
-  }
-
-  expect(await start({ signIns: [signIn] })).toBe(0)
-  expect(await start({ signIns: [{ ...signIn, userId: 'other' }] })).toBe(1)
-  expect(await start({ signIns: [{ ...signIn, teamId: 'other' }] })).toBe(1)
-  expect(await start({ signIns: [{ ...signIn, endedAt: at }] })).toBe(1)
-  expect(await start({})).toBe(1)
-  expect(
-    await start({ signIns: [signIn], pendingResets: [{ agent: { instanceId: id }, at }] }),
-  ).toBe(1)
-  expect(await start({ signIns: [signIn] }, 'codex')).toBe(1)
 })
 
 test('a sign-in does not start while its computer cannot reset the agent', async () => {

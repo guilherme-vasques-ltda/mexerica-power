@@ -1,4 +1,3 @@
-// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useCallback, useMemo, useRef, useState } from 'react'
 
 import type { Design, DesignPage } from '../schema'
@@ -10,7 +9,6 @@ const LIMIT = 100
 export function useDesignHistory(
   designRef: RefObject<Design>,
   setDesign: Dispatch<SetStateAction<Design>>,
-  canEdit: boolean,
 ) {
   // The stacks live in refs so no state updater has to reach into another;
   // the two booleans are what the toolbar renders.
@@ -26,13 +24,11 @@ export function useDesignHistory(
 
   const push = useCallback(
     (snapshot: DesignPage[]) => {
-      // Nothing of a Viewer's to undo, and undoing past a teammate's edit would save.
-      if (!canEdit) return
       pastRef.current = [...pastRef.current, snapshot].slice(-LIMIT)
       futureRef.current = []
       sync()
     },
-    [canEdit, sync],
+    [sync],
   )
 
   const record = useCallback(() => push(designRef.current.pages), [designRef, push])

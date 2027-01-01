@@ -46,7 +46,7 @@ const turn = {
 }
 const client = {
   getSessionConfigOptions: async (id: string) => ({
-    configOptions: [{ name: 'Model', id: 'model', currentValue: `${id}-default`, options: [] }],
+    configOptions: [{ name: 'Model', id: 'model', currentValue: id + '-default', options: [] }],
   }),
 }
 
@@ -139,18 +139,4 @@ test('links the signed-in private turn only, never a different destination, turn
   ).toBeUndefined()
   signedIn = false
   expect(await privateReplyOrigin(ctx, grant, bot, chat)).toBeUndefined()
-})
-
-test('on Pi only a key the person connected is remembered, never Mexerica AI or a subscription', async () => {
-  const pi = {
-    ...turn,
-    endpoint: { runtimeId: 'runtime', provider: 'pi' as const, url: '', authKey: '' },
-  }
-
-  for (const model of ['mexerica-ai/fast', 'anthropic/claude'])
-    await captureReplyOrigin(pi, 'native', model, client)
-  expect(writes).toEqual([])
-  await captureReplyOrigin(pi, 'native', 'key-openai-ab12cd/gpt', client)
-  expect(writes).toHaveLength(1)
-  expect(writes[0]?.where).toMatchObject({ agentRuntime: 'pi' })
 })

@@ -128,7 +128,6 @@ function harness(
       queueState: () => Promise.resolve('idle'),
       readRecentMessages: () => Promise.resolve(messages),
       readOwnerSpan: () => Promise.resolve(span === undefined ? messages : span),
-      tookOthersAnswer: () => Promise.resolve(false),
     },
     readHistory: () => Promise.resolve({ conversation, messages }),
     signToken: () => 'tok',

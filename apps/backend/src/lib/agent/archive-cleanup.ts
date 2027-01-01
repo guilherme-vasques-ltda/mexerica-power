@@ -1,4 +1,3 @@
-// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { mapPool } from '@/lib/concurrency'
 import { logError } from '@/lib/observability'
 
@@ -87,19 +86,15 @@ export async function retryArchivedTaskTriggers(sessionIds?: string[]): Promise<
 }
 
 /**
- * The sweep reclaims every home generation queued for an archived conversation,
- * including the copies moves left behind; a conversation in use keeps them. One
- * whose runtime is offline waits. Only the sweep: two reclaims of one home at once let the second
+ * The sweep reclaims the home generations archives queued; one whose runtime is
+ * offline waits. Only the sweep: two reclaims of one home at once let the second
  * find it set aside and call it gone while the first is still removing it (#4629).
  */
 export async function retryArchivedHomes(): Promise<void> {
   const { reclaimPendingArchiveHome } =
     await import('@/lib/claude-code-preview/runtime-session-home')
   const pending = await agentConversations()
-    .find(
-      { archivedAt: { $exists: true }, 'archiveHomePendingEpochs.0': { $exists: true } },
-      { projection: { sessionId: 1 } },
-    )
+    .find({ 'archiveHomePendingEpochs.0': { $exists: true } }, { projection: { sessionId: 1 } })
     .toArray()
 
   for (const { sessionId } of pending) {

@@ -64,7 +64,7 @@ export function runStartChatWith(
     run: () => Promise<TransferUploadPart>
     filePaths?: string[]
   },
-  prepared?: PreparedWorkspace & { planFirst?: { source: string } },
+  prepared?: PreparedWorkspace,
   // Kept for later (MEP-725), the draft is taken only once it is on disk.
 ): boolean | Promise<boolean> {
   const {
@@ -134,7 +134,6 @@ export function runStartChatWith(
     agentRuntime: newConversationRuntime.provider,
     runtimeId: newConversationRuntime.id,
     workspace,
-    ...(prepared?.planFirst && { planFirst: prepared.planFirst }),
     mexericaProjectId,
     ...(mexericaProjectGroupId && { mexericaProjectGroupId }),
     ...(initialConfig ? { initialSessionConfig: initialConfig } : {}),
@@ -154,16 +153,7 @@ export function runStartChatWith(
       creation,
     )
 
-  if (keepsNow(kept)) {
-    // A kept message goes out later, when its copy no longer matches the project.
-    if (prepared?.planFirst) {
-      toast.error(t('You are offline'), t('See the plan first when the connection is back.'))
-
-      return false
-    }
-
-    return keep()
-  }
+  if (keepsNow(kept)) return keep()
 
   // Preserve the mode while transcript sync and the first turn initialize permissions.
   setBypassBySession((prev) => ({
@@ -235,10 +225,8 @@ export function runStartChatWith(
         url: urlRef.current,
         kubeContext: kubeContextRef.current ?? undefined,
         canvasContext,
-        ...(!prepared?.planFirst && {
-          ...(takesOfflineSends() ? { keepUnsent: 'first' as const } : {}),
-          ...computerWaitFields(userMsg.id, { runtimeId: newConversationRuntime.id }, 'turn'),
-        }),
+        ...(takesOfflineSends() ? { keepUnsent: 'first' as const } : {}),
+        ...computerWaitFields(userMsg.id, { runtimeId: newConversationRuntime.id }, 'turn'),
       })
       .catch((err: unknown) => turnStartFailed(setTabs, sId, sessionId, err))
   }

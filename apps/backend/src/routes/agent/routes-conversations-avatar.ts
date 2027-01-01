@@ -35,7 +35,7 @@ import { fromSignedInApp, isAgentCaller } from '@/mexerica/berga/guard'
 import { createBotForCaller } from '@/mexerica/bot-from-maker'
 import { assertGeneralRuntime } from '@/mexerica/engine/placement'
 import { mexericaBotCapabilities, newBotWithTeamDefault } from '@/mexerica/default-model/apply'
-import { botEngineMove, changeBotEngine } from '@/mexerica/engine/routes'
+import { changeBotEngine } from '@/mexerica/engine/routes'
 import { setTeammatesMcp } from '@/mexerica/mcp-admin-only'
 import { refuseMakingOutsideProject } from '@/mexerica/reserved-bots/caller'
 import { instructionSourceOf } from '@/mexerica/instruction-versions/source'
@@ -226,7 +226,6 @@ const createBotBody = z
 
 agent.get('/bots/capabilities', (c) => c.json({ ...AVATAR_FEATURES, ...mexericaBotCapabilities() }))
 
-agent.get('/bots/:sessionId/engine', botEngineMove)
 agent.post('/bots/:sessionId/engine', changeBotEngine)
 
 agent.post('/bots', async (c) => {

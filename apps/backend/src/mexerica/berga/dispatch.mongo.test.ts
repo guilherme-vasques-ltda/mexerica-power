@@ -10,13 +10,11 @@ import { getSessionBypass } from '@/lib/agent/auto-mode/store'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { deliverTaskReport } from '@/lib/agent/task-report-delivery'
 import { taskReports } from '@/lib/agent/task-reports'
-import { mergeToolHandlers } from '@/lib/claude-code-preview/preview-tool-context'
 import { closeDb, connectDb, db } from '@/lib/db'
 import { teams } from '@/lib/identity/shared'
 import { useAgentRunStore } from '@/lib/test/doubles/agent-run-store'
 import { useConversationTurn } from '@/lib/test/doubles/conversation-turn'
 import { useIdentity } from '@/lib/test/doubles/identity'
-import { useMemoryAudience } from '@/lib/test/doubles/memory-audience'
 import { useRedis } from '@/lib/test/doubles/redis'
 import { useThreadRuntime } from '@/lib/test/doubles/thread-runtime'
 import { BERGA_TEAM_DATA } from '@/mexerica/team-data/berga-data'
@@ -47,7 +45,6 @@ import { routePolicies } from './routing-policy'
 import { refuse } from './routing-text'
 import { answerBergaProposal, proposeBerga } from './proposals'
 import { registerBerga } from './routes'
-import { leaderTools } from './tools'
 
 import type { BergaStep } from './dispatch'
 import type { AgentConversation } from '@/lib/agent/db'
@@ -72,7 +69,6 @@ const routes: { botId: string; key: string; locale: string }[] = []
 const released: string[] = []
 const real = { ...bergaDispatchDeps }
 
-useMemoryAudience({ memoryAudience: () => Promise.resolve('private') })
 useRedis({ redisEnabled: () => redisOn })
 useIdentity({
   getTeamMembership: (userId: string) =>
@@ -231,31 +227,6 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA dispatch', () => {
 
         return Promise.resolve()
       },
-    })
-  })
-
-  test('a request keeps the name Berga gave it, and a repeated turn never conflicts over it', async () => {
-    const { berga_delegate: delegate } = await mergeToolHandlers(leaderTools(), {
-      ...actor,
-      turnKey: 'named',
-      ownerRequestId: 'named',
-      turnOrigin: 'user',
-      bergaRole: 'leader',
-    })
-    const named = (await delegate!({ title: 'Contract and meeting', steps })).structuredContent
-
-    expect(named).toMatchObject({ title: 'Contract and meeting' })
-    expect((await requestOf()).title).toBe('Contract and meeting')
-
-    const again = (await delegate!({ title: 'Another name', steps })).structuredContent
-
-    expect(again).toMatchObject({
-      id: (await requestOf())._id,
-      title: 'Contract and meeting',
-    })
-    expect((await delegate!({ title: 'x'.repeat(61), steps })).isError).toBe(true)
-    expect(await dispatchBerga(actor, 'unnamed', steps)).toMatchObject({
-      title: 'Check the contract (+1)',
     })
   })
 

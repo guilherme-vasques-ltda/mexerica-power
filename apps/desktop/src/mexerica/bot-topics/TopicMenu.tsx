@@ -38,7 +38,7 @@ export function RenameTopic({
       announceChatTitle({ sessionId: tab.id, teamId, title: result.title })
       close()
     } catch (error) {
-      toast.apiError(t('Could not rename the chat'), error, {
+      toast.apiError(t('Could not rename chat'), error, {
         fallback: t('Check your connection and try again.'),
       })
       setSaving(false)
@@ -46,7 +46,7 @@ export function RenameTopic({
   }
 
   return (
-    <Modal open title={t('Rename the chat')} appearance="prompt" width={420} onClose={close}>
+    <Modal open title={t('Rename chat')} appearance="prompt" width={420} onClose={close}>
       <form
         className="space-y-4 px-5 pb-5"
         onSubmit={(e) => {

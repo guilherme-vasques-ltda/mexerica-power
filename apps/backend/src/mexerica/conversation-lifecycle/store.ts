@@ -2,7 +2,6 @@ import { agentConversations } from '@/lib/agent/db/shared'
 import { logError } from '@/lib/observability'
 import { agentTriggers, liveTriggerShapeFilter } from '@/lib/agent/trigger-db'
 import { loops } from '@/mexerica/loops/store'
-import { markWikiDueQuietly } from '@/mexerica/projects/wiki/mark'
 
 import { lifecycleOf } from './lifecycle'
 
@@ -19,10 +18,6 @@ const lifecycleFields = {
   memberSettledAt: 1,
   memberSnoozedUntil: 1,
   memberSnoozeWoke: 1,
-  teamId: 1,
-  mexericaProjectId: 1,
-  kind: 1,
-  avatar: 1,
 } as const
 
 /** Applies the user's transition and returns what they now see; null when gone. */
@@ -53,15 +48,6 @@ export async function setConversationLifecycle(
       projection: lifecycleFields,
     },
   )
-
-  if (
-    planned.state === 'settled' &&
-    updated?.teamId &&
-    updated.mexericaProjectId &&
-    !updated.kind &&
-    !updated.avatar
-  )
-    await markWikiDueQuietly(updated.teamId, updated.mexericaProjectId, 'work', now)
 
   return updated ? lifecycleOf(updated as LifecycleProjection, userId, now) : null
 }

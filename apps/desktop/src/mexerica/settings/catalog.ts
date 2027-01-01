@@ -126,7 +126,6 @@ const KEYWORDS: Partial<Record<string, string[]>> = {
   [PROJECTS_SECTION]: [t('Repositories'), 'GitHub', t('New project'), t('Project instructions')],
   [BOTS_SECTION]: [
     t('Global rules'),
-    t('Channels'),
     t('Group chats'),
     t('Groups'),
     t('Instructions'),

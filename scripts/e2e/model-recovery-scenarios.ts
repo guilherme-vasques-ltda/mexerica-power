@@ -5,7 +5,6 @@ import { rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { agentLog } from './agent-log.ts'
-import { aiListOpener } from './ai-list.ts'
 import { forgetComputer } from './computer-scenarios.ts'
 import { artifacts, until } from './processes.ts'
 import { fixtureBundle, signedInAgent, startSecondComputer } from './second-computer.ts'
@@ -53,9 +52,9 @@ export const modelRecoveryScenarios: Scenario[] = [
         await send(page, 'Before the move E2E_DELIVERY:model-recovery')
         await page.getByText('ACK E2E_DELIVERY:model-recovery').waitFor({ timeout: 60_000 })
         // The move a person makes: the computer's row in the runtime menu, then its Codex.
-        await (await aiListOpener(page)).click()
+        await page.getByRole('button', { name: /^AI:/ }).click()
         await pickInRow(page, LABEL, /^Codex\b/)
-        await page.getByText('moved this job from Claude Code · E2E fixture agent to').waitFor({
+        await page.getByText('moved this job from Claude Code in E2E fixture agent to').waitFor({
           timeout: 60_000,
         })
 

@@ -1,24 +1,8 @@
 // A usage limit can cut a turn that already answered or ran a tool. Its message never runs again:
-// once the limit renews, the agent is asked to go on from where it stopped, in the same session.
-import { noticeChannelId } from '@/lib/agent/db/channel-notes'
-import { systemSender } from '@/lib/agent/message-system-sender'
-import { speaksInOf } from '@/lib/agent/pending-message-types'
+// the conversation says which steps were run, and the person decides whether the agent continues.
+import { limitCutTurn } from '@/lib/claude-code-preview/runtime-refusal'
+import { fillTemplate, pushTemplate, savedLanguage } from '@/mexerica/push-copy'
 import { safeToolName } from '@/mexerica/turn-pause/observer'
-
-import { LIMIT_SENDER } from './sender'
-
-import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
-
-const NOTE_ID = /^(.+)-after-limit-(\d+)$/u
-
-export const isLimitNote = (messageId: string | undefined) => NOTE_ID.test(messageId ?? '')
-
-/** One per cut: a message cut again asks under its next number. */
-function noteId(messageId: string) {
-  const [, first = messageId, count = '0'] = NOTE_ID.exec(messageId) ?? []
-
-  return `${first}-after-limit-${String(Number(count) + 1)}`
-}
 
 /**
  * The tools a turn ran, by name and count only: never what they were given or answered. A step
@@ -39,93 +23,14 @@ export function stepsDone(steps: readonly { toolName: string }[]): string {
   return [...named, ...(unnamed ? [`${named.length ? '+' : ''}${String(unnamed)}`] : [])].join(', ')
 }
 
-const STEPS = 'Steps already run: '
-
-/** What the note says was run, to tell the person when the agent cannot go on. */
-export const stepsOfNote = (text: string) =>
-  text
-    .split('\n')
-    .find((line) => line.startsWith(STEPS))
-    ?.slice(STEPS.length)
-
-/** What the agent reads, after the line people see. */
-const instruction = (steps: string, channelId?: string) =>
-  [
-    'The usage limit of your AI stopped you in the middle of the last request. Go on from where you stopped.',
-    'Nothing is run again for you. Do not repeat a step that already ran, above all one with an outside effect (a message sent, something published, paid, signed or deleted). If you cannot tell whether a step took effect, check first or ask the person.',
-    ...(steps ? [`${STEPS}${steps}`] : []),
-    ...(channelId
-      ? [
-          `You were answering in the chat ${channelId}: say it there with channel_post, since your turn's own text is never shown in the chat.`,
-        ]
-      : []),
-    'Anything that needs approval asks again.',
-  ].join('\n')
-
-/**
- * The message that takes the place of `cut` in the queue. A chat's wake and a person's send become
- * a note of ours, as the chat's posts are read and the person's words must not show twice. Any
- * other keeps who sent it, so its answer goes where the first one would.
- */
-export function continuationOf(
-  cut: PendingUserMessage,
-  seen: string,
-  steps: string,
-): PendingUserMessage {
-  const channelId =
-    (cut.source === 'agent.resource' ? noticeChannelId(cut.metadata?.sender.id) : undefined) ??
-    speaksInOf(cut)
-  const {
-    answers: _answers,
-    answerSessionId: _session,
-    answerAttachments: _files,
-    chat,
-    contentHash: _hash,
-    computerWait: _wait,
-    awayTries: _away,
-    offlineSince: _offline,
-    queueSequence: _sequence,
-    ...kept
-  } = cut
-  const ours = cut.source === 'app' || chat || channelId || cut.answers || cut.computerWait
-
-  return {
-    ...kept,
-    ...(ours ? { source: 'agent.resource', metadata: systemSender(LIMIT_SENDER, 'Mexerica') } : {}),
-    ...(channelId ? { speaksIn: channelId } : {}),
-    id: noteId(cut.id),
-    renderedText: `${seen}\n\n${instruction(steps, channelId)}`,
-    receivedAt: new Date().toISOString(),
-    ownTurn: true,
-    // Past the quick tries: the limit it waits for was just reached.
-    attempts: 3,
-  }
-}
-
-/** The agent no longer holds the turn it should go on with, so only the person can say what to do. */
-export class CannotContinueError extends Error {
-  constructor(readonly steps = '') {
-    super(
-      [
-        'The usage limit stopped the agent halfway, and it no longer has that turn, so it did not go on by itself.',
-        ...(steps ? [`${STEPS}${steps}.`] : []),
-        'Ask it to continue if you want it to.',
-      ].join(' '),
-    )
-    this.name = 'CannotContinueError'
-  }
-}
-
-/** What the conversation says of a cut turn: the limit and what comes next, or only what to do. */
-export const sayingNext = <T extends { message: string }>(
-  interruption: T,
+/** What the conversation says under a reply that a limit cut, in the person's language. */
+export async function askAfterLimit(
+  turn: { actorUserId: string; locale: string },
+  steps: readonly { toolName: string }[],
   error: unknown,
-  next?: string,
-): T =>
-  next
-    ? {
-        ...interruption,
-        message:
-          error instanceof CannotContinueError ? next : [interruption.message, next].join(' '),
-      }
-    : interruption
+): Promise<string | undefined> {
+  if (!limitCutTurn(error)) return undefined
+  const language = (await savedLanguage(turn.actorUserId).catch(() => null)) ?? turn.locale
+
+  return fillTemplate(pushTemplate(language, 'limitAskNotice'), { steps: stepsDone(steps) || '–' })
+}

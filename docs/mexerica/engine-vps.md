@@ -53,12 +53,3 @@ official downloads and the selected provider.
   during verification. Each Linux release has its own directory. A failed
   check stops startup. Reinstall that runtime from the official release.
   Reverting the CLI requires the corresponding approved package.
-
-## Moving to Pi
-
-The embedded engine on a private server is off in this code (`MEXERICA_ENGINE_VPS_ENABLED`), so no
-Agent there has to move. If it is ever turned on, a
-Mexerica AI connection follows the same rules as on Desktop, but one with a key does not move. The
-Vault gives that key only to an authorized turn, and Pi keeps its keys in a file, where no longer
-sharing the item would not take the key back. Moving it would need the owner to sign Pi in with the
-same key on that server, and the host to compare the two and report the pair (`piConnection`).

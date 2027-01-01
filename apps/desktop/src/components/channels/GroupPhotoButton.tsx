@@ -20,12 +20,10 @@ export function GroupPhotoButton({
   teamId,
   chat,
   title,
-  mark,
 }: {
   teamId: string
   chat: GroupPhotoChat
   title: string
-  mark?: boolean
 }) {
   const [open, setOpen] = useState(false)
 
@@ -43,7 +41,6 @@ export function GroupPhotoButton({
           groupPhoto={chat.groupPhoto}
           title={title}
           loading={false}
-          mark={mark}
         />
       </button>
       {open && (

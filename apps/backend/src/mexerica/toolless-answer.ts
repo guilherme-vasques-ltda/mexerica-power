@@ -96,7 +96,7 @@ export const toollessDeps: ToollessDeps = {
 
 async function runAcpAnswer<T>(
   client: ToollessClient,
-  provider: 'claude-code' | 'pi',
+  provider: 'claude-code',
   ask: ToollessAsk<T>,
   remaining: () => number,
   defaults?: RuntimeDefaults,
@@ -203,8 +203,8 @@ async function tryGateway<T>(
 }
 
 /**
- * One answer from a model that cannot act: IA do Mexerica first, then the person's own Claude or Pi in
- * a session with no tools. Throws when neither can answer or the answer cannot be used.
+ * One answer from a model that cannot act: IA do Mexerica first, then the person's own Claude in a
+ * session with no tools. Throws when neither can answer or the answer cannot be used.
  */
 export async function toollessAnswer<T>(
   deps: ToollessDeps,
@@ -222,7 +222,7 @@ export async function toollessAnswer<T>(
   try {
     const target = await raceDeadline(() => deps.resolveRuntime(scope), resolveBudget)
 
-    if (target.provider !== 'claude-code' && target.provider !== 'pi') throw runtimeUnsupported()
+    if (target.provider !== 'claude-code') throw runtimeUnsupported()
     const connectBudget = remaining()
 
     if (connectBudget < MIN_REMAINING_MS) throw autopilotTimeoutError()

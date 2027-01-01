@@ -20,8 +20,6 @@ import { useSearchExtras } from '../../mexerica/search/useSearchExtras'
 import { useSearchCommands } from '../../mexerica/search/useSearchCommands'
 import { AgentAvatar } from '../agent/AgentAvatar'
 import { Avatar } from '../Avatar'
-import { wearsChannelMark } from '../../mexerica/channels/channel'
-import { ChannelRowMark } from '../../mexerica/channels/ChannelMark'
 import { ChatIcon } from '../channels/channelParts'
 import { onBotsPage } from '../sidebar/chat-item'
 
@@ -230,9 +228,7 @@ export function SearchResults({
         query={query}
         selected={at === selectedIndex}
         avatar={
-          wearsChannelMark(conversation) && conversation.kind === 'channel' ? (
-            <ChannelRowMark size={24} />
-          ) : conversation.kind === 'channel' ? (
+          conversation.kind === 'channel' ? (
             <ChatIcon faces={conversation.faces} title={conversation.title} size={24} />
           ) : (
             // A Task wears its runtime's mark, as in the sidebar.

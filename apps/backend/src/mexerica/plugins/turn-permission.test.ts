@@ -1,13 +1,10 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { noReservedBots, useReservedBoundary } from '@/lib/test/doubles/reserved-boundary'
-import { noPlanFirst, usePlanFirst } from '@/lib/test/doubles/plan-first'
 import { describe, expect, test } from 'bun:test'
 
 import { permissionAfterPluginRead } from './turn-guard'
 
 import type { handleOpenAbPermissionRequest } from '@/lib/claude-code-preview/openab-permission-bridge'
-
-usePlanFirst(noPlanFirst)
 
 useReservedBoundary(noReservedBots)
 

@@ -70,7 +70,6 @@ export async function askInterview(
         model:
           storedPick(liveAttachment(bot) ?? undefined).model ?? bot.initialSessionConfig?.model,
         scope: { teamId: bot.teamId, sessionId: bot.sessionId },
-        payerUserId: bot.userId,
         maxChars: ANSWER_CHARS,
         timeoutMs: ASK_TIMEOUT_MS,
         signal,
@@ -87,13 +86,9 @@ export async function askInterview(
             return client.createSession(...args)
           },
           prompt: (...args) => client.prompt(...args),
-          cancel: (id) => {
-            client.cancel(id)
-          },
+          cancel: (id) => client.cancel(id),
           closeSession: (id) => client.closeSession(id),
-          close: () => {
-            client.close()
-          },
+          close: () => client.close(),
         }
       },
     )

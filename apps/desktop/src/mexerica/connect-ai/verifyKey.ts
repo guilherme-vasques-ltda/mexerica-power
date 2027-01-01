@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useMemo, useRef, useState } from 'react'
 
-import { isLoopbackUrl, urlProblem } from '../../views/settings/customProviderDraft'
+import { urlProblem } from '../../views/settings/customProviderDraft'
 
 import { keyIssuerConflict } from './apiKeyIssuer'
 import { chosenModels, providerEndpoint } from './catalog'
@@ -54,8 +54,6 @@ export function useConnectionChecks(
   apiKey: string,
   model: string,
   active: boolean,
-  /** A server on this computer that answers any key may be saved. */
-  unprovedHere = false,
 ) {
   const [custom, setCustom] = useState<CompatibleProtocol>('openai-chat')
   const protocol = entry?.protocol ?? custom
@@ -76,10 +74,7 @@ export function useConnectionChecks(
     apiKey,
     input,
   )
-  const accepted =
-    results.key === 'ok' ||
-    results.key === 'restricted' ||
-    (unprovedHere && !entry && results.key === 'unverified' && isLoopbackUrl(baseUrl))
+  const accepted = results.key === 'ok' || results.key === 'restricted'
   const toolsAllowed = usable && toolTestAllowed(limit)
   const shownModel = apiKey && selected.includes(apiKey) ? '' : selected
   const summary = capabilitySummary({

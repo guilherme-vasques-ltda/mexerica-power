@@ -14,7 +14,7 @@ import {
 } from '@/lib/composio-triggers'
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
-import { getRedis, redisEnabled } from '@/lib/redis'
+import { claimRun, getRedis, redisEnabled } from '@/lib/redis'
 import { noteBergaComposioEvent } from '@/mexerica/berga/brief-signals'
 import { personalCredentials } from '@/models'
 import { deliverToTrigger, deliveryResponse, refuse } from '@/routes/webhook-delivery'
@@ -34,21 +34,13 @@ const MAX_BODY_BYTES = 1024 * 1024
 // its signature would still pass.
 const REPLAY_WINDOW_MS = 10 * 60 * 1000
 
-// A server that stops before it took the event frees it for Composio's retry.
-const OPEN_MS = 60_000
-const OPEN = 'open'
-
 const seen = new Map<string, number>()
 
 /** Claims a delivery to one Trigger once; without Redis, in this process only. */
-async function claimDelivery(claim: string): Promise<boolean | typeof OPEN> {
+async function claimDelivery(claim: string): Promise<boolean> {
   const key = `composio:webhook:${claim}`
 
-  if (redisEnabled()) {
-    if ((await getRedis().set(key, OPEN, 'PX', OPEN_MS, 'NX')) === 'OK') return true
-
-    return (await getRedis().get(key)) === OPEN ? OPEN : false
-  }
+  if (redisEnabled()) return claimRun(key, REPLAY_WINDOW_MS)
   const now = Date.now()
 
   for (const [id, at] of seen) if (now - at > REPLAY_WINDOW_MS) seen.delete(id)
@@ -56,12 +48,6 @@ async function claimDelivery(claim: string): Promise<boolean | typeof OPEN> {
   seen.set(key, now)
 
   return true
-}
-
-/** From here on a retry is a replay. */
-async function settleDelivery(claim: string): Promise<void> {
-  if (redisEnabled())
-    await getRedis().set(`composio:webhook:${claim}`, 'taken', 'PX', REPLAY_WINDOW_MS)
 }
 
 /** Lets Composio's retry of a delivery we refused through. */
@@ -153,35 +139,20 @@ composioWebhookRoutes.post('/', async (c) => {
   for (const trigger of triggers) {
     const claim = `${webhookId}:${String(trigger._id)}`
 
-    const claimed = await claimDelivery(claim)
-
-    if (claimed === OPEN) {
-      outcomes.push({
-        kind: 'retry',
-        reason: 'delivery_in_progress',
-        retryAfterSeconds: OPEN_MS / 1000,
-      })
-      continue
-    }
-    if (!claimed) {
+    if (!(await claimDelivery(claim))) {
       replayed++
       continue
     }
     let outcome: DeliveryOutcome | null
 
     try {
-      outcome = await deliverEvent(trigger, {
-        accountId,
-        slug,
-        data: envelope.data,
-        fireId: `composio:${webhookId}`,
-      })
+      outcome = await deliverEvent(trigger, { accountId, slug, data: envelope.data })
     } catch (error) {
       // A 5xx is retried by Composio; for this Trigger and the ones after it, that is no replay.
       await releaseDelivery(claim)
       throw error
     }
-    await (outcome?.kind === 'retry' ? releaseDelivery : settleDelivery)(claim)
+    if (outcome?.kind === 'retry') await releaseDelivery(claim)
     if (outcome) outcomes.push(outcome)
   }
   const retries = outcomes.flatMap((outcome) => (outcome.kind === 'retry' ? [outcome] : []))
@@ -210,7 +181,7 @@ composioWebhookRoutes.post('/', async (c) => {
  */
 async function deliverEvent(
   trigger: AgentTrigger,
-  event: { accountId: string; slug: string; data: unknown; fireId: string },
+  event: { accountId: string; slug: string; data: unknown },
 ): Promise<DeliveryOutcome | null> {
   const binding = trigger.composio
   const triggerId = String(trigger._id)
@@ -252,5 +223,5 @@ async function deliverEvent(
   // Mexerica: the owner's private brief keeps the ids of an event that passed every check above.
   await noteBergaComposioEvent(trigger, payload)
 
-  return deliverToTrigger(trigger, payload, undefined, event.fireId)
+  return deliverToTrigger(trigger, payload)
 }

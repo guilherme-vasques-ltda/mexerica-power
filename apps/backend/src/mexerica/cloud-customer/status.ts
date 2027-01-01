@@ -40,7 +40,6 @@ function lifecycle(subscription: CloudSubscription, now: Date): CustomerSubscrip
 
 function payment(sale: CheckoutRecord | null): CustomerSubscription {
   if (!sale || sale.phase === 'released') return status('blocked')
-  if (sale.paymentReview) return status('blocked')
   if (sale.review === 'payment_not_confirmed' || sale.review === 'session_unconfirmed')
     return status('confirmingPayment')
   if (sale.review) return status('blocked')
@@ -57,11 +56,7 @@ export async function customerSubscription(teamId: string, graceMs: number, now:
     : await sales.findOne(
         {
           teamId,
-          $or: [
-            { phase: { $nin: ['released', 'closed'] } },
-            { phase: 'released', review: 'paid_after_release' },
-            { phase: 'closed', paymentReview: { $exists: true } },
-          ],
+          $or: [{ phase: { $ne: 'released' } }, { review: 'paid_after_release' }],
         },
         { sort: { createdAt: -1 } },
       )

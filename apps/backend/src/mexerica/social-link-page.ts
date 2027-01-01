@@ -107,15 +107,10 @@ export function socialLinkResultPage(acceptLanguage: string | undefined) {
   })
 }
 
-/** `web` is the web client's address, for a sign-in that started there: never an app link. */
-export function socialLinkReturnPage(
-  acceptLanguage: string | undefined,
-  handoff = false,
-  web?: string,
-) {
+export function socialLinkReturnPage(acceptLanguage: string | undefined, handoff = false) {
   const lang = language(acceptLanguage)
   const { openApp } = copies[lang]
-  const href = handoff ? SOCIAL_LINK_RETURN_PATH : (web ?? appLink('open'))
+  const href = handoff ? SOCIAL_LINK_RETURN_PATH : appLink('open')
 
   return browserPage({
     lang,
@@ -127,7 +122,6 @@ export function socialLinkReturnPage(
 export function socialLinkPage(
   acceptLanguage: string | undefined,
   mode: 'entry' | 'invalid' | 'restart' | 'cooldown',
-  web?: string,
 ) {
   const lang = language(acceptLanguage)
   const copy = copies[lang]
@@ -138,13 +132,10 @@ export function socialLinkPage(
       ? `<p role="alert">${copy[mode]}</p>`
       : `<p>${copy.instructions}</p>${error}${form}`
 
-  // Only an app sign-in ends in the app.
-  const native = web ? '' : '<p class="muted">' + copy.native + '</p>'
-
   return browserPage({
     lang,
     title: `${copy.title} · ${BRAND_NAME}`,
     heading: copy.title,
-    body: `${content}<p><a href="${web ?? '/auth/social/login'}">${copy.back}</a></p>${native}`,
+    body: `${content}<p><a href="/auth/social/login">${copy.back}</a></p><p class="muted">${copy.native}</p>`,
   })
 }

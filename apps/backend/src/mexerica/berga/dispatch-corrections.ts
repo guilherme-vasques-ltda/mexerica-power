@@ -76,7 +76,7 @@ export async function correctionStep(doc: BergaRequestDoc, step: StoredStep) {
     room.metadata?.source !== 'agent.thread' ||
     room.delegation?.requestId !== step.key ||
     !privateRoom(room, doc, await externalLinks([step.sessionId])) ||
-    !(await sameBoundary(doc.originSessionId, step.sessionId, { reading: true }))
+    !(await sameBoundary(doc.originSessionId, step.sessionId))
   )
     return null
 

@@ -78,7 +78,7 @@ test('shows group and coordinator preferences, saves a group without changing Be
   await click('Edit · Berga')
   assert.equal(body.querySelector('textarea')?.value, 'Daily plan')
   await click('Cancel')
-  await click('Channels')
+  await click('Groups')
   await click('Edit · Sales')
   const field = body.querySelector('textarea')!
 

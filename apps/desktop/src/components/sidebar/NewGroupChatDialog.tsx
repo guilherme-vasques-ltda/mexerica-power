@@ -1,19 +1,17 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { Loader2 } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { Loader2, Users } from 'lucide-react'
+import { useState } from 'react'
 
 import { api } from '../../api'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { t } from '../../i18n'
 import { externalMention, useExternalBots } from '../../mexerica/bot-bridge/useExternalBots'
 import { useInviteRoster } from '../../mexerica/groups/useInviteRoster'
-import { ChannelAccessField, ChannelNameField } from '../../mexerica/channels/ChannelFields'
-import { MemberPicker } from '../../mexerica/channels/MemberPicker'
-import { PickedNotice } from '../../mexerica/channels/PickedNotice'
-import { useOpenChannels } from '../../mexerica/channels/useOpenChannels'
+import { GuestNotice } from '../../mexerica/guest-bot/GuestNotice'
 import { addableAgents, teammateBots } from '../agent/channelPeople'
-import type { GeneralAccess } from '../../api/agent-types'
+import { PersonFace } from '../agent/PersonFace'
 import type { Pickable } from '../agent/PersonFace'
+import { TeammatePicker } from '../agent/TeammatePicker'
 import { useTeamDirectory } from '../agent/useTeamDirectory'
 import { inviteGroup, missingInvites } from '../../mexerica/groups/groupInvites'
 import { markChannel } from '../channels/channelKind'
@@ -21,7 +19,11 @@ import { Modal } from '../Modal'
 import { Button } from '../ui/button'
 import { toast } from '../ui/toast'
 
-/** "New channel": its name, who in the team sees it and who is in it; nothing exists until Create. */
+/**
+ * "New Group Chat": a name and who is in it, and nothing exists until Create.
+ * An empty name leaves the chat called by its members, as the backend names it.
+ * The intent stays a group even when it starts with one Bot and no title.
+ */
 export function NewGroupChatDialog({
   teamId,
   onClose,
@@ -33,11 +35,6 @@ export function NewGroupChatDialog({
 }) {
   const viewerId = useCurrentUser()?.id ?? ''
   const [name, setName] = useState('')
-  const [unnamed, setUnnamed] = useState(false)
-  const nameRef = useRef<HTMLInputElement>(null)
-  // An older server only makes channels for the people added.
-  const { available: openable } = useOpenChannels(teamId)
-  const [access, setAccess] = useState<GeneralAccess>('none')
   const { members, retryMembers } = useInviteRoster(teamId)
   const [picked, setPicked] = useState<Pickable[]>([])
   const [busy, setBusy] = useState(false)
@@ -59,6 +56,16 @@ export function NewGroupChatDialog({
   ]
   const [created, setCreated] = useState<string>()
   const [missing, setMissing] = useState<Pickable[]>()
+
+  const groupNotice = picked.some(
+    (member) => member.agent && !member.guest && !member.externalLinkId,
+  )
+    ? t(
+        'Adding your Bot lets everyone here talk to it. Anything that needs approval still waits for you in its own chat.',
+      )
+    : t(
+        'Everyone here sees each message and decides for themselves whether to reply, as in any group chat.',
+      )
 
   const toggle = (member: Pickable) =>
     setPicked((current) =>
@@ -83,25 +90,12 @@ export function NewGroupChatDialog({
 
       return
     }
-    // A name typed with its # is the name after it.
-    const title = name.replace(/^[#\s]+/u, '').trim()
-
-    if (!title) {
-      setUnnamed(true)
-      nameRef.current?.focus()
-
-      return
-    }
     setBusy(true)
     let chat = created
 
     try {
       if (!chat) {
-        const made = openable
-          ? window.api.mexericaCreateChannel(teamId, title, access)
-          : api.agentCreateChannel(teamId, true, title)
-
-        chat = (await made).sessionId
+        chat = (await api.agentCreateChannel(teamId, true, name.trim())).sessionId
         markChannel(chat)
         setCreated(chat)
       }
@@ -138,31 +132,48 @@ export function NewGroupChatDialog({
       open
       title={t('New Group Chat')}
       appearance="prompt"
-      width={480}
+      width={440}
       onClose={() => {
         if (!busy) onClose()
       }}
     >
       <form
-        className="titlebar-no-drag flex flex-col gap-4 px-5 pt-1 pb-5"
+        className="titlebar-no-drag flex flex-col gap-3 px-5 pt-1 pb-5"
         onSubmit={(event) => {
           event.preventDefault()
           if (!busy) void create()
         }}
       >
-        <ChannelNameField
-          ref={nameRef}
-          value={name}
-          error={unnamed ? t('Give the channel a name.') : undefined}
-          disabled={busy || !!created}
-          onChange={(next) => {
-            setName(next)
-            setUnnamed(false)
-          }}
-        />
-        {openable && !created && (
-          <ChannelAccessField value={access} disabled={busy} onChange={setAccess} />
-        )}
+        <div className="flex items-center gap-3">
+          <div aria-hidden className="flex shrink-0 items-center">
+            {!picked.length && <Users className="mx-1 size-6 text-tertiary" />}
+            {picked.slice(0, 3).map((person) => (
+              <PersonFace
+                key={person.id}
+                person={person}
+                size={32}
+                className="rounded-full ring-2 ring-surface-sheet not-first:-ms-2"
+              />
+            ))}
+            {picked.length > 3 && (
+              <span className="ms-1 text-[12px] text-secondary">+{picked.length - 3}</span>
+            )}
+          </div>
+          <input
+            aria-label={t('Group chat name')}
+            placeholder={t('Name (optional)')}
+            autoFocus
+            maxLength={200}
+            value={name}
+            disabled={busy || !!created}
+            onChange={(event) => setName(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key !== 'Escape') event.stopPropagation()
+              if (event.key === 'Enter' && event.nativeEvent.isComposing) event.preventDefault()
+            }}
+            className="min-w-0 flex-1 rounded-md border border-main bg-main px-3 py-2 text-[13px] text-main outline-none focus:border-line-focus"
+          />
+        </div>
         {created ? (
           <p
             role="status"
@@ -179,9 +190,7 @@ export function NewGroupChatDialog({
                 : t('Failed to load participants')}
           </p>
         ) : (
-          <MemberPicker
-            teamId={teamId}
-            label={{ text: t('Who takes part') }}
+          <TeammatePicker
             members={members}
             retryMembers={retryMembers}
             invitable={invitable}
@@ -190,7 +199,12 @@ export function NewGroupChatDialog({
             onToggle={toggle}
           />
         )}
-        {!created && <PickedNotice picked={picked} />}
+        {!created && picked.length > 0 && (
+          <p aria-live="polite" className="text-[13px] leading-relaxed text-secondary">
+            {groupNotice}
+          </p>
+        )}
+        {picked.some((member) => member.guest) && <GuestNotice />}
         <div className="flex justify-end gap-2">
           <Button
             type="button"
@@ -204,7 +218,7 @@ export function NewGroupChatDialog({
           </Button>
           <Button type="submit" variant="primary" size="sm" disabled={busy}>
             {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-            {created ? t('Retry') : t('Create channel')}
+            {created ? t('Retry') : t('Create')}
           </Button>
         </div>
       </form>

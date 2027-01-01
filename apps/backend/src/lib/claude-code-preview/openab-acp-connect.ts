@@ -39,9 +39,6 @@ const DEFAULT_RETIRE_GRACE_MS = 30_000
 /** The agent host did not take the connection: it is down, restarting or out of reach. */
 export class OpenAbConnectError extends Error {}
 
-/** The connection had closed already, so the client sent nothing on it. */
-export class OpenAbConnectionClosedError extends OpenAbConnectError {}
-
 /** The agent host is away: its computer offline, or the host did not take the connection. */
 export const agentHostAway = (error: unknown) =>
   error instanceof OpenAbConnectError ||

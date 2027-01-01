@@ -10,7 +10,6 @@ import { closeDb, connectDb } from '@/lib/db'
 import { useAgentsIdentity } from '@/lib/test/doubles/agents-identity'
 import { useIdentity } from '@/lib/test/doubles/identity'
 import { useTokenRevocation } from '@/lib/test/doubles/token-revocation'
-import { BERGA_SOURCE } from '@/mexerica/berga/marker'
 import { agentSessions } from '@/routes/agent-sessions'
 
 import * as recall from './recall'
@@ -172,16 +171,5 @@ describe.skipIf(!mongoEnabled)('the meetings a Bot reads and leaves (MEP-1974)',
   test('an ordinary Bot reaches another ordinary one’s call, never a reserved one’s', async () => {
     await expectReach(ordinary.bot, another, true)
     await expectReach(ordinary.bot, reserved, false)
-  })
-
-  test('Berga reads the call of a project’s job and does not leave it', async () => {
-    const berga = await conversation({ metadata: { source: BERGA_SOURCE } })
-
-    left.mockClear()
-    expect(await ask(berga, 'meeting_transcript_read', own.call)).toContain(`dito em ${own.botId}`)
-    expect(await ask(berga, 'meeting_leave', own.call)).toContain(
-      'That conversation is not in a meeting.',
-    )
-    expect(left).not.toHaveBeenCalled()
   })
 })

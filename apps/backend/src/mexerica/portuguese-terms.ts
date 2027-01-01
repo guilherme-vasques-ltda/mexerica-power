@@ -39,10 +39,6 @@ export function singularPortuguese(token: string) {
   )
 }
 
-/** One form for a plain word and its plural in -s ("troca", "trocas"), only to compare two texts. */
-export const withoutPlural = (word: string) =>
-  /^\p{L}{3,}[aeiou]s$/u.test(word) ? word.slice(0, -1) : word
-
 export function portugueseAlternatives(query: string) {
   const terms = new Set<string>()
 

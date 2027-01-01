@@ -5,7 +5,6 @@ import path from 'node:path'
 
 import { captureMain } from './analytics.ts'
 
-import type { Socket } from 'node:net'
 import type { Dispatcher } from 'undici'
 
 type DialFailure = {
@@ -49,22 +48,6 @@ subscribe('undici:request:headers', (message) => {
     status: response.statusCode,
     ...(response.statusCode === 409 && reason && /^mac_[a-z_]{1,48}$/u.test(reason) && { reason }),
   })
-})
-
-// Nor the bytes of a message still arriving, which only the connection under it counts.
-const connections = new Map<string, { socket?: Socket }>()
-
-subscribe('undici:client:sendHeaders', (message) => {
-  const { request, socket } = message as {
-    request: { origin: string; path: string }
-    socket: Socket
-  }
-  const dialed = new URL(request.origin).host + request.path
-  const connection = connections.get(dialed)
-
-  if (!connection) return
-  connections.delete(dialed)
-  connection.socket = socket
 })
 
 /**
@@ -216,13 +199,12 @@ export function routeBackendSocketsThroughSystemProxy(
 /**
  * The one way this app opens a WebSocket to its backend. `url` may be http(s) or ws(s).
  * `onRefused` gets the status the server answered with instead of upgrading, and the reason if it gave one.
- * `bytesReceived` counts what has arrived on the connection, parts of an unfinished message included.
  */
 export function dialBackend(
   url: URL | string,
   headers: Record<string, string>,
   onRefused?: (status: number, reason?: string) => void,
-): WebSocket & { bytesReceived: () => number | undefined } {
+): WebSocket {
   const target = new URL(String(url).replace(/^http/u, 'ws'))
 
   // Diagnostics identify a handshake by URL. Two views of the same display
@@ -233,9 +215,6 @@ export function dialBackend(
 
   connectErrors.delete(target.hostname)
   refusals.set(dialed, undefined)
-  const connection: { socket?: Socket } = {}
-
-  connections.set(dialed, connection)
   const entries = proxyEntries(proxyRules.get(target.host) ?? 'DIRECT')
   const tried = (proxyTries.get(target.host) ?? 0) % entries.length
   const entry = entries[tried] ?? 'DIRECT'
@@ -258,8 +237,6 @@ export function dialBackend(
     const refusal = refusals.get(dialed)
 
     refusals.delete(dialed)
-    // A dial that failed before sending its headers still holds its entry.
-    if (connections.get(dialed) === connection) connections.delete(dialed)
     if (refusal) onRefused?.(refusal.status, refusal.reason)
     // No answer from the backend: this proxy may be the one that is down, so the next dial
     // uses the next entry. A backend that answered was reached, and the proxy stays.
@@ -277,5 +254,5 @@ export function dialBackend(
     captureMain('backend_socket_dial_failed', { ...failure, $process_person_profile: false })
   })
 
-  return Object.assign(socket, { bytesReceived: () => connection.socket?.bytesRead })
+  return socket
 }

@@ -5,21 +5,12 @@ import path from 'node:path'
 import { inspectGit } from './git.ts'
 import { managedWorktreePath, setMemberPath } from './paths.ts'
 import { forgetFailedCheckout } from './registry.ts'
-import { snapshotCommit } from './snapshot.ts'
 import { addCheckout } from './worktree-cleanup.ts'
 import { gitOperation } from './worktree-status.ts'
 
 import type { AuthorizedProject } from './projects.ts'
 import type { StoredWorktree } from './registry.ts'
 import type { Worktrees } from './worktrees.ts'
-
-export type CreateCopyInput = {
-  projectId: string
-  sessionId: string
-  runtimeId: string
-  branchSlug: string
-  snapshot?: boolean
-}
 
 export type CheckoutInput = {
   id: string
@@ -28,8 +19,6 @@ export type CheckoutInput = {
   branch: string
   bind: boolean
   fromId?: string
-  /** The copy starts from the project as it is on disk, uncommitted changes included. */
-  snapshot?: boolean
   setId?: string
   root?: string
 }
@@ -60,7 +49,7 @@ export async function checkoutWorktree(
     )
       throw new Error('Source worktree cannot be forked')
     start = source.git.head
-  } else if (input.snapshot) start = await snapshotCommit(git.root, git.head, guard)
+  }
   const worktreeRoot = input.setId
     ? setMemberPath(store.directory, input.setId, path.basename(input.root ?? ''))
     : managedWorktreePath(store.directory, git.repositoryId, input.id)
@@ -103,7 +92,6 @@ export async function checkoutWorktree(
     state: 'creating',
     identity: null,
     ...(input.setId ? { setId: input.setId } : {}),
-    ...(input.snapshot && { forPlan: true }),
   }
 
   store.registry.update((data) => {

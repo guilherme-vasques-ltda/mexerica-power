@@ -19,7 +19,7 @@ import { draftForAgent, isAgentCaller } from '@/mexerica/trigger-guard'
 import { parseTriggerPrecheck } from '@/mexerica/trigger-precheck'
 
 import { agentConversations } from '../db/shared'
-import { agentMayChangeTask, assertCanCreateTrigger } from '../trigger-access'
+import { assertCanCreateTrigger } from '../trigger-access'
 import { agentTriggers, generateWebhookSecret } from '../trigger-db'
 import { changedBy, writeTrigger } from '../trigger-history'
 import { parsePayloadFilters } from '../trigger-payload-filter'
@@ -68,8 +68,6 @@ export async function createTrigger(
   validateCreateTriggerShape(input)
   const place = placeOfNewTrigger(input, ctx)
 
-  if (!(await agentMayChangeTask(ctx, input.targetSessionId)))
-    throw new AppError(404, 'not_found', 'Conversation not found')
   await assertBindableSession(input.targetSessionId, ctx.teamId, ctx.userId)
   await assertTriggerTimeoutTarget(input.timeoutSeconds, input.targetSessionId)
   await assertStopPointsTarget(input.stopPoints, input.targetSessionId)
@@ -144,8 +142,7 @@ export async function createTrigger(
     resolved: ComposioTriggerBinding | undefined,
   ): Promise<{ doc: AgentTrigger & { _id: ObjectId } } | { existing: AgentTrigger }> {
     const credentials = await resolveTriggerCredentialSelection(ctx)
-    const { packageConnections, packageChatId } =
-      ctx.via === 'bot_import' ? input : ({} as Partial<CreateTriggerInput>)
+    const packageConnections = ctx.via === 'bot_import' ? input.packageConnections : undefined
 
     // The instance exists before the row that routes its events, so an enabled
     // Trigger never sits in MongoDB with nothing watching for it.
@@ -161,7 +158,6 @@ export async function createTrigger(
       userId: ctx.userId,
       ...credentials,
       ...(packageConnections ? { packageConnections } : {}),
-      ...(packageChatId ? { packageChatId } : {}),
       executionAuthorizationStatus: 'unchecked',
       ...(ctx.teamId ? { teamId: ctx.teamId } : {}),
       name,

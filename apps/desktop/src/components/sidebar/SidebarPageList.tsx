@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { UnreadSwitch } from '../../mexerica/home/UnreadSwitch'
+import { UnreadDirections } from '../../mexerica/home/UnreadDirections'
 import clsx from 'clsx'
 import { Archive, Plus } from 'lucide-react'
 import { useRef, useState } from 'react'
@@ -12,7 +12,6 @@ import { LifecycleFilterSwitch } from '../../mexerica/conversation-lifecycle/Lif
 import { botSubtasksOf } from '../../mexerica/home/bot-subtasks'
 import { BotSessionGroups, NewSessionButton } from '../../mexerica/home/BotSessionGroups'
 import { BotSubtasks } from '../../mexerica/home/BotSubtasks'
-import { ProjectsSidebarSection } from '../../mexerica/projects/sidebar-section/ProjectsSidebarSection'
 import { useBotSections } from '../../mexerica/home/useBotSections'
 import { SkeletonReveal } from '../SkeletonReveal'
 import { IconButton } from '../ui/icon-button'
@@ -212,7 +211,31 @@ export function SidebarPageList({
         </div>
       )}
       {showUnreadFilter && (
-        <UnreadSwitch unreadOnly={unreadOnly} onChange={setUnreadOnly} list={taskList} />
+        <div className="flex shrink-0 px-2.5 pb-1.5">
+          <div
+            role="group"
+            aria-label={t('Unread')}
+            className="inline-flex gap-0.5 rounded-lg bg-surface-sunken p-0.5"
+          >
+            {[false, true].map((value) => (
+              <button
+                key={String(value)}
+                type="button"
+                aria-pressed={unreadOnly === value}
+                onClick={() => setUnreadOnly(value)}
+                className={clsx(
+                  'rounded-md px-2 py-0.5 text-[11.5px] font-medium outline-none focus-visible:ring-1 focus-visible:ring-line-focus',
+                  unreadOnly === value
+                    ? 'bg-surface-raised text-main'
+                    : 'text-tertiary hover:text-secondary',
+                )}
+              >
+                {value ? t('Unread') : t('All|readFilter')}
+              </button>
+            ))}
+          </div>
+          <UnreadDirections list={taskList} />
+        </div>
       )}
       <nav
         ref={taskList}
@@ -226,36 +249,25 @@ export function SidebarPageList({
         {filtered ? (
           content(t('Nothing to read'), unread.length > 0)
         ) : page === 0 ? (
-          <>
-            {showUnreadFilter && (
-              <ProjectsSidebarSection
-                teamId={listProps.scope.teamId}
-                currentHref={listProps.currentHref}
-                onSelect={listProps.onSelect}
-                isGroupCollapsed={props.isGroupCollapsed}
-                toggleGroup={props.toggleGroup}
-              />
+          <SidebarBotPins
+            bots={source.flatMap((section) => section.items)}
+            order={listProps.botPins?.order}
+            onPlace={listProps.botPins?.place}
+            pinned={pinned}
+            toggle={listProps.toggleFavorite}
+            onItemMenu={listProps.onItemMenu}
+            onSelect={listProps.onSelect}
+            teamId={listProps.scope.teamId}
+            visible={activePage && sidebarVisible}
+          >
+            {!capyArranged && capy}
+            {content(
+              lifecycle?.enabled && lifecycle.filter !== 'active'
+                ? t('No conversations to show.')
+                : t('No Bots yet'),
+              hasItems,
             )}
-            <SidebarBotPins
-              bots={source.flatMap((section) => section.items)}
-              order={listProps.botPins?.order}
-              onPlace={listProps.botPins?.place}
-              pinned={pinned}
-              toggle={listProps.toggleFavorite}
-              onItemMenu={listProps.onItemMenu}
-              onSelect={listProps.onSelect}
-              teamId={listProps.scope.teamId}
-              visible={activePage && sidebarVisible}
-            >
-              {!capyArranged && capy}
-              {content(
-                lifecycle?.enabled && lifecycle.filter !== 'active'
-                  ? t('No conversations to show.')
-                  : t('No Bots yet'),
-                hasItems,
-              )}
-            </SidebarBotPins>
-          </>
+          </SidebarBotPins>
         ) : (
           <div className="shrink-0">
             <PersonalCapy teamId={listProps.scope.teamId} active={activePage} tasks />

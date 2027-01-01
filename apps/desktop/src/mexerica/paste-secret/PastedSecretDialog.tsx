@@ -5,8 +5,6 @@ import { KeyRound } from 'lucide-react'
 import { SECRET_NAME } from '../../components/agent/panel/secretCardModel'
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
-import { hasComputer } from '../computer/here'
-import { VaultInApp } from '../computer/VaultInApp'
 import { MODAL_FOOTER_CLASS } from '../dialog/ModalLayout'
 
 export function PastedSecretDialog({
@@ -46,22 +44,16 @@ export function PastedSecretDialog({
                   'Sent in the chat, the AI sees its value. Save it to your Vault instead, and Bots use it by name.',
                 )}
               </AlertDialogPrimitive.Description>
-              {hasComputer() ? (
-                <label className="mt-3 flex flex-col gap-1 text-[12.5px] text-secondary">
-                  {t('Name in the Vault')}
-                  <input
-                    value={name}
-                    spellCheck={false}
-                    autoComplete="off"
-                    onChange={(event) => onNameChange(event.target.value)}
-                    className="rounded-md border border-line-control bg-surface px-2.5 py-1.5 font-mono text-[12.5px] text-main outline-none focus:border-line-focus"
-                  />
-                </label>
-              ) : (
-                <div className="mt-3">
-                  <VaultInApp />
-                </div>
-              )}
+              <label className="mt-3 flex flex-col gap-1 text-[12.5px] text-secondary">
+                {t('Name in the Vault')}
+                <input
+                  value={name}
+                  spellCheck={false}
+                  autoComplete="off"
+                  onChange={(event) => onNameChange(event.target.value)}
+                  className="rounded-md border border-line-control bg-surface px-2.5 py-1.5 font-mono text-[12.5px] text-main outline-none focus:border-line-focus"
+                />
+              </label>
             </div>
           </div>
           <div className={MODAL_FOOTER_CLASS}>
@@ -80,11 +72,9 @@ export function PastedSecretDialog({
             >
               {t('Send anyway')}
             </Button>
-            {hasComputer() && (
-              <Button type="button" size="sm" disabled={!validName || saving} onClick={onSave}>
-                {saving ? t('Saving…') : t('Save to Vault')}
-              </Button>
-            )}
+            <Button type="button" size="sm" disabled={!validName || saving} onClick={onSave}>
+              {saving ? t('Saving…') : t('Save to Vault')}
+            </Button>
           </div>
         </AlertDialogPrimitive.Popup>
       </AlertDialogPrimitive.Portal>

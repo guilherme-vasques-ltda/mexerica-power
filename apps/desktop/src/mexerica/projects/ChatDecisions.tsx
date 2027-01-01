@@ -1,11 +1,8 @@
-import { Gavel } from 'lucide-react'
-import { useContext, useState } from 'react'
+import { useState } from 'react'
 
 import { DECISION_ID, DECISION_TOOL } from '../../../shared/mexerica/project-decisions'
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
-import { BergaScreenContext } from '../berga/screen/context'
-import { BergaMenuEntry } from '../berga/screen/menuEntries'
 import { objectOf, payloadOf } from '../chat/tool-payload'
 import { shortToolName } from '../tool-labels'
 
@@ -47,8 +44,6 @@ function decisionOffer(message: Tab['messages'][number]) {
   }
 }
 
-const revealed = (node: HTMLElement | null) => node?.scrollIntoView?.({ block: 'nearest' })
-
 export function ChatDecisions({
   teamId,
   userId,
@@ -60,7 +55,6 @@ export function ChatDecisions({
 }) {
   const enabled = useCapability(teamId, 'decisions')
   const [manual, setManual] = useState(false)
-  const inMenu = useContext(BergaScreenContext)
 
   if (!enabled || tab.slackThread || tab.botTopicOf) return null
   const delivered = tab.streaming ? tab.messages.slice(0, -1) : tab.messages
@@ -102,29 +96,12 @@ export function ChatDecisions({
           ))}
         </details>
       )}
-      {!active && inMenu && (
-        <BergaMenuEntry
-          id="decisions"
-          label={t('Project decisions')}
-          selected={manual}
-          icon={<Gavel aria-hidden className="size-3.5" />}
-          onSelect={() => setManual(!manual)}
-        />
-      )}
-      {!active && !inMenu && (
+      {!active && (
         <Button size="sm" variant="ghost" aria-expanded={manual} onClick={() => setManual(!manual)}>
           {t('Project decisions')}
         </Button>
       )}
-      {!active && manual && !inMenu && (
-        <DecisionExplorer key={key} teamId={teamId} userId={userId} />
-      )}
-      {!active && manual && inMenu && (
-        // Opened from the + menu it lands below the fold, so it is brought into view.
-        <div ref={revealed}>
-          <DecisionExplorer key={key} teamId={teamId} userId={userId} />
-        </div>
-      )}
+      {!active && manual && <DecisionExplorer key={key} teamId={teamId} userId={userId} />}
     </section>
   )
 }

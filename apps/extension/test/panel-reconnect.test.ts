@@ -41,7 +41,6 @@ describe.skipIf(!chromePath)('the side panel after the background restarts', () 
   let panelPage = ''
   const chats: string[] = []
   let answerChat: () => Response | Promise<Response> = () => new Response(null, { status: 500 })
-  let handedOn: object | undefined
 
   const send = <T>(method: string, params: object = {}, sessionId?: string): Promise<T> =>
     new Promise((done, fail) => {
@@ -101,7 +100,6 @@ describe.skipIf(!chromePath)('the side panel after the background restarts', () 
     }
     if (pathname === '/teams') return json({ teams: [{ id: 't1', name: 'Team' }] })
     if (pathname.endsWith('/agent-runtimes')) return json({ runtimes: [] })
-    if (handedOn && /^\/agent\/conversations\/[^/]+$/.test(pathname)) return json(handedOn)
     if (pathname === '/agent/conversations/s') {
       return json({ runtimeId: 'r', agentRuntime: 'claude-code', messages: [] })
     }
@@ -254,45 +252,6 @@ describe.skipIf(!chromePath)('the side panel after the background restarts', () 
 
     expect(refused).toMatchObject({ ok: false, code: 'no_tab' })
     expect(JSON.stringify(refused)).not.toContain('-text')
-  }, 20_000)
-
-  test('an answer that goes on in another server still shows when this one leaves', async () => {
-    const stream = (...frames: object[]) =>
-      new Response(frames.map((frame) => `data: ${JSON.stringify(frame)}\n\n`).join(''), {
-        headers: { ...CORS, 'content-type': 'text/event-stream' },
-      })
-    const question = { id: 'q1', role: 'user', parts: [{ type: 'text', text: 'long work' }] }
-
-    chats.length = 0
-    answerChat = () => {
-      handedOn = { messages: [question], activeRun: { streamId: 'next-server' } }
-      answerChat = () => {
-        handedOn = undefined
-
-        return stream(
-          { type: 'text-start' },
-          { type: 'text-delta', delta: 'late answer' },
-          { type: 'atlas-turn-complete' },
-          { type: 'atlas-stream-done' },
-        )
-      }
-
-      return stream(
-        { type: 'atlas-turn-paused', reason: 'shutdown' },
-        { type: 'atlas-stream-done' },
-      )
-    }
-    await pressSend('long work')
-    while (chats.length < 2) await Bun.sleep(20)
-    await Bun.sleep(300)
-    expect(JSON.parse(chats[1]!)).toMatchObject({ resume: true, streamId: 'next-server' })
-    expect(
-      await inExtension<string>(
-        `return document.getElementById('chat-list').textContent`,
-        panelPage,
-      ),
-    ).toContain('late answer')
-    expect(await banner()).not.toContain('shutdown')
   }, 20_000)
 
   const mentionKey = 'mexerica.xMentionPending'

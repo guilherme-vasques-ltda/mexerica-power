@@ -2,7 +2,6 @@
 // The server keeps ciphertext; the renderer gets the text of the person's own notes to show.
 import { randomUUID } from 'node:crypto'
 
-import { NOTE_LIMITS } from '../../../src/mexerica/projects/contract.ts'
 import { call } from '../../atlas/client.ts'
 import { fingerprint } from '../../vault/crypto.ts'
 import { fail } from '../../vault/vault.ts'
@@ -18,13 +17,14 @@ import {
   writeKeyring,
 } from './keyring.ts'
 import { localState } from './local-state.ts'
+import { NOTE_LIMITS } from '../../../src/mexerica/projects/contract.ts'
+
 import { startOver } from './reset.ts'
 import { rotateIfReaderLeft } from './rotation.ts'
 import { openRow, sealedRows } from './rows.ts'
 import { sealNote } from './seal.ts'
 
-import type { AnyProjectOperation } from '../../../shared/mexerica/project-folders.ts'
-import type { NoteDraft } from '../../../src/mexerica/projects/contract.ts'
+import type { NoteDraft, ProjectOperation } from '../../../src/mexerica/projects/contract.ts'
 import type {
   PrivateDevice,
   PrivateNote,
@@ -237,7 +237,7 @@ const PRIVATE_KINDS = new Set<string>([
 /** The "só eu" operations main answers itself, or null for any other. */
 export async function privateOperation(
   teamId: string,
-  op: AnyProjectOperation,
+  op: ProjectOperation,
 ): Promise<{ ok: true; value: unknown } | null> {
   if (!PRIVATE_KINDS.has((op as { kind?: unknown } | null)?.kind as string)) return null
   const value = await runPrivate(teamId, op as PrivateOperation)

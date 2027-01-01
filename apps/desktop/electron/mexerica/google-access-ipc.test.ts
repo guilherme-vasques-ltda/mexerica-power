@@ -46,22 +46,6 @@ test('the preload and IPC keep Google declarations tied to the signed-in person 
       },
     },
   })
-  const piCalls: unknown[] = []
-
-  t.mock.module('./pi-connections.ts', {
-    namedExports: {
-      changePiGoogleAccess: async (
-        _event: unknown,
-        action: string,
-        { teamId }: { teamId: string },
-        id: string,
-      ) => {
-        piCalls.push([action, teamId, id])
-
-        return { status: 'missing' }
-      },
-    },
-  })
   const { googleAccessChannels } = await import('./google-access-ipc.ts')
 
   t.mock.module('electron', {
@@ -105,11 +89,7 @@ test('the preload and IPC keep Google declarations tied to the signed-in person 
 
   assert.equal(revoked.status, 'revoked')
   assert.equal(revoked.privateAllowed, false)
-  // A connection Pi keeps is asked of Pi's own file.
-  assert.equal((await enginePreload.googleAccessRead('one', 'key-google-1a2b3c')).status, 'missing')
-  assert.deepEqual(piCalls, [['read', 'one', 'key-google-1a2b3c']])
-  await assert.rejects(enginePreload.googleAccessRead('one', 'other-1'))
   event = {} as IpcMainInvokeEvent
   await assert.rejects(enginePreload.googleAccessRead('one', connectionId))
-  assert.equal(releases, 7)
+  assert.equal(releases, 6)
 })

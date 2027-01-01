@@ -389,7 +389,6 @@ test('a host without pointer support still offers addressed steps and results', 
     steps: true,
     recipients: true,
     pointer: false,
-    files: true,
     stepResult: 1,
   })
 })
@@ -404,7 +403,6 @@ test('only the trusted app sees progress and the final answer; loss of access cl
     steps: true,
     recipients: true,
     pointer: true,
-    files: true,
     stepResult: 1,
   })
   assert.equal(await request(notice), true)

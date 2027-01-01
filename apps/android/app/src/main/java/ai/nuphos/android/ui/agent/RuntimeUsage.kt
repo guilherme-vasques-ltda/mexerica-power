@@ -139,8 +139,7 @@ internal data class ResetsIn(val days: Long, val hours: Long, val minutes: Long)
 internal fun resetsInText(at: ResetsIn?): String? = at?.text(androidx.compose.ui.platform.LocalContext.current.resources)
 
 @Composable
-fun RuntimeUsage(usage: RuntimeQuota?, compact: Boolean = false) {
-    val quota = if (compact) usage?.withMostLeft else usage
+fun RuntimeUsage(quota: RuntimeQuota?, compact: Boolean = false) {
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         if (quota?.available != true || quota.windows.isEmpty()) {
             Text(stringResource(R.string.agent_usage_unavailable), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

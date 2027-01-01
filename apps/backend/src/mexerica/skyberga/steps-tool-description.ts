@@ -3,13 +3,9 @@
 export const STEPS_DESCRIPTION =
   "Act on the person's computer in an open Skyberga session. Open a requested app or URL directly. " +
   'Batch known steps on a stable target. End the list at a focus, menu, window or tab change. ' +
-  'In Background on Mac, switch_app may leave that app behind the window in front: go on, the next steps go to it. ' +
   'Prefer to type the fields of a page form and click its button in one call, with what: form ' +
   'on the button. what: form is never for a message: writing in a To and a Message field is ' +
   'a message, and its button needs `to` with the name of the person or group. ' +
-  'To rename or move a file or folder, or to make a folder for it, use move_file with from and to instead of the ' +
-  'windows of Finder: it works on the disk, never replaces anything and needs no window. done means it is at the new path. ' +
-  'There, not_found means there is nothing at from, and target_changed that something already has the new name. ' +
   'Use the returned screen (app, title, roles, labels and optional text excerpts) for the next call. ' +
   'Use steps: [] only for a needed fresh view. Check the field before typing literal text; never ' +
   'send an unconfirmed edit. Look before asking. If ambiguous, offer up to four matching names. ' +

@@ -425,8 +425,6 @@ describe.skipIf(!mongoEnabled)('project notes in Mongo', () => {
       'A API calcula o desconto.',
     ])
     expect(await listNotes(store, as(bia), loja._id, 'desconto')).toHaveLength(1)
-    expect(await listNotes(store, as(bia), loja._id, 'descontos')).toHaveLength(1)
-    expect(await listNotes(store, as(bia), loja._id, '?')).toHaveLength(0)
     expect(await status(listNotes(store, as(bia), hidden._id))).toBe(404)
     expect(await status(createNote(store, as(bia), hidden._id, { kind: 'note', text: 'x' }))).toBe(
       404,

@@ -271,22 +271,3 @@ test('replaying the onboarding effect resolves a new workspace only once', async
     await act(async () => root.unmount())
   }
 })
-
-test('in the browser with no AI, says to connect it in the computer app', async () => {
-  const page = globalThis as { mexericaNoComputer?: boolean }
-
-  page.mexericaNoComputer = true
-  instances = []
-  localState = null
-
-  try {
-    const view = await render({ dismissable: true })
-    const text = view.host.textContent ?? ''
-
-    assert.match(text, /Connect your AI in the Mexerica app on a computer/)
-    assert.doesNotMatch(text, /Use your existing Claude or ChatGPT plan/)
-    await view.unmount()
-  } finally {
-    delete page.mexericaNoComputer
-  }
-})

@@ -1,6 +1,6 @@
 // A goal or a review starts its turn without bringing permissions, unlike a message: Codex runs it
 // with those of the last turn, or with the read-only ones a session opens with. So the ones chosen
-// for the conversation are set first. "See the plan first" keeps the profile it opened with.
+// for the conversation are set first.
 
 export function patchCodexCommandPermissions(source) {
   const replaceOnce = (text, from, to) => {
@@ -21,8 +21,7 @@ export function patchCodexCommandPermissions(source) {
   return replaceOnce(
     patched,
     method,
-    `  async mexericaApplyPermissions({ sessionId, agentMode, additionalDirectories, mexericaPlanFirst }) {
-    if (mexericaPlanFirst) return;
+    `  async mexericaApplyPermissions({ sessionId, agentMode, additionalDirectories }) {
     await this.codexClient.threadSettingsUpdate({
       threadId: sessionId,
       approvalPolicy: agentMode.approvalPolicy,

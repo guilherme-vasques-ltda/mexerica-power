@@ -30,15 +30,7 @@ const INITIATOR = /^[A-Za-z0-9_-]{32,128}$/u
 type Approved = { grant: InboxGrant; identity: InboxIdentity }
 
 export async function startSignIn(
-  input: {
-    teamId: string
-    userId: string
-    source: InboxSource
-    initiator: string
-    /** The account signing in again; what it could write is asked for again. */
-    accountId?: string
-    write?: boolean
-  },
+  input: { teamId: string; userId: string; source: InboxSource; initiator: string },
   deps: InboxDeps = {},
 ): Promise<{ authorizeUrl: string; expiresAt: string }> {
   const provider = requireProvider(input.source)
@@ -51,16 +43,6 @@ export async function startSignIn(
   const membership = await currentEntry(teamId, userId)
 
   if (membership === null) throw notMember()
-  const again =
-    input.accountId && ObjectId.isValid(input.accountId)
-      ? await inboxAccounts().findOne({
-          teamId,
-          userId,
-          source,
-          _id: new ObjectId(input.accountId),
-        })
-      : null
-  const write = input.write === true || provider.replies?.allowed(again?.scopes ?? []) === true
   const state = randomToken()
   const verifier = randomToken()
   const _id = sha256(state)
@@ -75,7 +57,6 @@ export async function startSignIn(
     membership,
     source,
     phase: 'authorizing',
-    ...(write && { write }),
     initiatorHash: sha256(input.initiator),
     secret: sealCalendar(verifier, pendingContext(_id, 'secret')),
     createdAt: new Date(now),
@@ -87,7 +68,6 @@ export async function startSignIn(
       redirectUri: inboxCallbackUri()!,
       state,
       codeChallenge: codeChallenge(verifier),
-      ...(write && { write }),
     }),
     expiresAt: expiresAt.toISOString(),
   }
@@ -131,7 +111,6 @@ export async function finishCallback(
         code: query.code,
         redirectUri: inboxCallbackUri()!,
         verifier: openCalendar(pending.secret, pendingContext(_id, 'secret')),
-        ...(pending.write && { write: true }),
       },
       deps,
     )
@@ -176,21 +155,19 @@ async function keep(
   const now = new Date(deps.now?.() ?? Date.now())
   const previous = await inboxAccounts().findOne(where)
   const _id = previous?._id ?? new ObjectId()
-  const fields = { membership, name, person, workspace, status: 'active' as const, updatedAt: now }
-  const authorization = {
+  const fields = {
+    membership,
+    name,
+    person,
+    workspace,
+    status: 'active' as const,
     scopes: grant.scopes,
     grant: sealCalendar(JSON.stringify(grant), accountContext({ _id })),
+    updatedAt: now,
   }
 
   if (!previous) {
-    const row: InboxAccountRow = {
-      _id,
-      ...where,
-      ...fields,
-      ...authorization,
-      generation: 1,
-      createdAt: now,
-    }
+    const row: InboxAccountRow = { _id, ...where, ...fields, generation: 1, createdAt: now }
 
     await inboxAccounts().insertOne(row)
 
@@ -199,20 +176,9 @@ async function keep(
   if (previous.membership !== membership) {
     await inboxMarks().deleteMany({ accountId: _id.toHexString() })
   }
-  const writes = (scopes: string[]) => availableProvider(source)?.replies?.allowed(scopes) === true
-  // The same account connected again, without writing, keeps the authorization that still writes.
-  const keepsHeld =
-    previous.status === 'active' &&
-    previous.membership === membership &&
-    writes(previous.scopes) &&
-    !writes(grant.scopes)
   const updated = await inboxAccounts().findOneAndUpdate(
     { _id, generation: previous.generation },
-    {
-      $set: { ...fields, ...(!keepsHeld && authorization) },
-      $inc: { generation: 1 },
-      $unset: { lease: '' },
-    },
+    { $set: fields, $inc: { generation: 1 }, $unset: { lease: '' } },
     { returnDocument: 'after' },
   )
 

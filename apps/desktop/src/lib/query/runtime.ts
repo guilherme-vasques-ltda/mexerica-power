@@ -2,8 +2,6 @@ import { keepPreviousData, queryOptions, useQuery } from '@tanstack/react-query'
 
 import { api } from '../../api.ts'
 
-import { sidePollMs } from '../../mexerica/chat-relist/listPace.ts'
-
 import { queryKeys } from './keys.ts'
 
 import type {
@@ -31,13 +29,6 @@ const QUOTA_HISTORY_POLL_MS = 600_000
 
 export type PolledRuntimeStatus = OpenAbRuntimeStatus & { fetchedAtMs: number }
 
-/** Every agent is up: one that is away or starting is watched as closely as ever. */
-const allUp = (instances: readonly RuntimeInstance[] = []) =>
-  instances.length > 0 &&
-  instances.every(
-    ({ local, notReady, starting }) => local?.online !== false && !notReady && !starting,
-  )
-
 const presence = (instances: readonly RuntimeInstance[]) =>
   JSON.stringify(instances.map(({ id, local }) => [id, local?.usageAt]))
 
@@ -62,8 +53,7 @@ export const useRuntimeInstancesQuery = (teamId?: string) =>
   useQuery({
     ...runtimeInstancesQuery(teamId ?? ''),
     enabled: Boolean(teamId),
-    refetchInterval: ({ state }) =>
-      allUp(state.data) ? sidePollMs(teamId ?? '', INSTANCES_POLL_MS) : INSTANCES_POLL_MS,
+    refetchInterval: INSTANCES_POLL_MS,
   })
 
 const byRuntime = (quotas: RuntimeQuota[]): ReadonlyMap<string, RuntimeQuota> =>

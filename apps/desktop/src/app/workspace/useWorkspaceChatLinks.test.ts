@@ -5,7 +5,6 @@ import { runInNewContext } from 'node:vm'
 
 import ts from 'typescript'
 
-import { hasComputer } from '../../mexerica/computer/here.ts'
 import {
   openStorageSetupLink,
   STORAGE_CONNECT_ANCHOR,
@@ -72,7 +71,6 @@ function setup(teamId: string | null = 'team') {
           return { useWorkspacePane: () => ({ active: true }) }
         if (name.endsWith('/useChatLinkMenuActions')) return { useChatLinkMenuActions: () => ({}) }
         if (name.endsWith('/files/settings-link')) return { openStorageSetupLink }
-        if (name.endsWith('/computer/here')) return { hasComputer }
 
         return {}
       },
@@ -153,18 +151,4 @@ test('explicit external action remains available on linked badges', () => {
   links.stableOpenSessionResource(url, true)
   assert.deepEqual(opened, [])
   assert.deepEqual(external, [url])
-})
-
-test('without a computer, a link leaves for a tab of the browser itself', () => {
-  const page = globalThis as { mexericaNoComputer?: boolean }
-
-  page.mexericaNoComputer = true
-  try {
-    const { links, opened } = setup()
-
-    links.openNuphosLinkFromChat(url)
-    assert.deepEqual(opened, [])
-  } finally {
-    delete page.mexericaNoComputer
-  }
 })

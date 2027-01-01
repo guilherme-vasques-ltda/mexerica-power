@@ -1,4 +1,3 @@
-// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 #[allow(clippy::all, dead_code, unused)]
 pub mod acp_schema;
 pub mod acp_server;
@@ -29,7 +28,6 @@ pub mod session_snapshot;
 pub mod session_owners;
 pub mod session_requests;
 pub mod session_operations;
-pub mod undelivered_prompts;
 
 /// Split text into chunks of at most `limit` bytes, breaking at newline or
 /// space boundaries when possible. Safe for multi-byte UTF-8 (e.g. Chinese).

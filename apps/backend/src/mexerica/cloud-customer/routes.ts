@@ -22,20 +22,13 @@ export function createCloudCustomerRoutes(
   app.get('/', guards.requireAuth, guards.requireTeamMember, async (c) => {
     const teamId = c.get('team')?.id
     const role = c.get('teamRole')
-    const requestedInterval = c.req.query('interval')
 
     if (!teamId || !role || !c.get('sessionId') || c.get('agentRun') || c.get('cliToken'))
       throw new AppError(404, 'not_found', 'Not found')
-    if (requestedInterval && requestedInterval !== 'month' && requestedInterval !== 'year')
-      throw new AppError(400, 'invalid_interval', 'Unsupported billing interval')
     c.header('Cache-Control', 'private, no-store')
 
     return c.json(
-      await readCloudCustomer(
-        { teamId, canPurchase: role === 'ADMINISTRATOR' },
-        settings,
-        requestedInterval === 'year' ? 'year' : 'month',
-      ),
+      await readCloudCustomer({ teamId, canPurchase: role === 'ADMINISTRATOR' }, settings),
     )
   })
 

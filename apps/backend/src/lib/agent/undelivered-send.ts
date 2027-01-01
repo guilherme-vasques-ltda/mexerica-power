@@ -4,7 +4,6 @@
 import { randomUUID } from 'node:crypto'
 
 import { sessionsByConversation } from '@/lib/claude-code-preview/agent-chat-registry'
-import { usageCutTurn } from '@/lib/claude-code-preview/runtime-refusal'
 import { logError, logEvent } from '@/lib/observability'
 import { keepUndeliveredComputerWait } from '@/mexerica/computer-wait/notice'
 import { isLateApprovalNotice, markLateApprovalDelivery } from '@/mexerica/decision-cards/store'
@@ -13,14 +12,11 @@ import { channelIdOf } from './channel-wake'
 import { noteReplyFailed } from './reply-failed'
 import { appendConversationMessages } from './db'
 import { reopenInputRequest } from './db/pending-decision'
-import { NEVER_DELIVERED, reclaimLostPrompt } from './lost-prompt'
 import { systemSender } from './message-metadata'
 import { recordFiresDropped, triggerIdOf } from './trigger-missed-runs'
 
 import type { InputRequest } from './db/pending-decision'
-import type { LostPrompt } from './lost-prompt'
 import type { PendingUserMessage } from './pending-messages'
-import type { TeamSession } from '@/lib/claude-code-preview/team-openab-runtime'
 
 /** Stores a person's send that will not run, and why, where everyone in the conversation sees it. */
 export async function keepUndeliveredSend(
@@ -87,51 +83,21 @@ export async function reopenUndeliveredAnswer(
  *
  * MEP-781: what that says of the turn. `kept` only when the runtime proves it: back on the air
  * and running it or holding its outcome. `unknown` when nothing does: no reattach under way, one
- * superseded or shutting down, or a state that tells neither. `undelivered` when the runtime gave
- * the prompt back: its agent never had it. One a person stopped meanwhile reads as `unknown`.
+ * superseded or shutting down, or a state that tells neither.
  */
 export async function lostTurnFate(data: {
   teamId?: string
   targetSessionId: string
-  lost?: LostPrompt
-}): Promise<'restarted' | 'undelivered' | 'kept' | 'unknown'> {
+}): Promise<'restarted' | 'kept' | 'unknown'> {
   const session = sessionsByConversation.get(`${data.teamId}:${data.targetSessionId}`)
 
-  while (session?.reattached) {
-    const { reattached } = session
-    // A reattach that gave up lost the turn as surely as a restart (#5543).
-    const back = await reattached.catch(() => 'gave up' as const)
+  if (!session?.reattached) return 'unknown'
+  // A reattach that gave up lost the turn as surely as a restart (#5543).
+  const back = await session.reattached.catch(() => 'gave up' as const)
 
-    if (back === 'gave up') return 'restarted'
-    // False means superseded or shutting down; only a session back on the air says anything.
-    if (!back) return 'unknown'
-    try {
-      return await askTurnFate(session, data, () => session.reattached !== reattached)
-    } catch (error) {
-      // The connection dropped under the question: it is asked again once the session is back.
-      if (session.reattached === reattached) throw error
-    }
-  }
-
-  return 'unknown'
-}
-
-async function askTurnFate(
-  session: TeamSession,
-  data: { targetSessionId: string; lost?: LostPrompt },
-  dropped: () => boolean,
-): Promise<'restarted' | 'undelivered' | 'kept' | 'unknown'> {
-  const prompt = await reclaimLostPrompt(session, data.targetSessionId, data.lost).catch(
-    (error: unknown) => {
-      if (dropped()) throw error
-
-      // An older runtime does not know the request.
-      return 'taken' as const
-    },
-  )
-
-  if (prompt === 'undelivered') return 'undelivered'
-  if (prompt === 'stopped') return 'unknown'
+  if (back === 'gave up') return 'restarted'
+  // False means superseded or shutting down; only a session back on the air says anything.
+  if (!back) return 'unknown'
   const { state, lastOutcome } = await session.client.getSessionExecutionState(
     session.openabSessionId,
   )
@@ -155,26 +121,14 @@ export async function runtimeRestarted(data: {
   return (await lostTurnFate(data)) === 'restarted'
 }
 
-/**
- * A person's turn in the app that its runtime's restart cut off: the message is sent again when the
- * agent never had it, and otherwise the conversation says the cut, unless `told` already did.
- */
+/** A person's turn in the app that its runtime's restart cut off: the conversation says so. */
 export async function noteLostTurn(data: {
   userId: string
   teamId: string
   targetSessionId: string
-  lost?: LostPrompt
-  told?: boolean
 }): Promise<void> {
   try {
-    const fate = await lostTurnFate(data)
-
-    if (fate === 'undelivered' && (await data.lost?.putBack())) return
-    if (data.told || (fate !== 'undelivered' && fate !== 'restarted')) return
-    await sayTurnCutOff(
-      data,
-      `This message ${fate === 'undelivered' ? NEVER_DELIVERED : LOST_TURN}`,
-    )
+    if (await runtimeRestarted(data)) await sayTurnCutOff(data, `This message ${LOST_TURN}`)
   } catch (error) {
     logError('agent.chat.lost_turn_check_failed', error, { session_id: data.targetSessionId })
   }
@@ -217,8 +171,6 @@ export async function keepUndelivered(
   reason: string,
   /** The failure, which decides whether a signed-out Bot's owner is told; none uses reason. */
   error?: unknown,
-  /** The queue stopped waiting for the turn's usage limit. */
-  gaveUp = false,
 ): Promise<void> {
   if (
     reason !== LOST_TURN &&
@@ -230,9 +182,7 @@ export async function keepUndelivered(
     ))
   )
     return
-  // An answer the agent acted on before its usage ran out was read too; its chat says the reply failed.
-  const acted = usageCutTurn(error)
-  const channelId = channelIdOf(message) ?? (acted ? message.answers?.channelId : undefined)
+  const channelId = channelIdOf(message)
 
   if (channelId) {
     logEvent('warn', 'agent.channel.wake_undelivered', {
@@ -241,20 +191,14 @@ export async function keepUndelivered(
       message_id: message.id,
       reason,
     })
-    await noteReplyFailed(
-      channelId,
-      data.targetSessionId,
-      error ?? new Error(reason),
-      undefined,
-      gaveUp,
-    )
+    await noteReplyFailed(channelId, data.targetSessionId, error ?? new Error(reason))
   }
   // A send held for its computer is said without its text, which its sender gets back as a draft.
   if (message.chat && message.computerWait)
     await keepUndeliveredComputerWait({ ...message, computerWait: message.computerWait }, reason)
   else if (message.chat) await keepUndeliveredSend(data, message, `This message ${reason}`)
   // An answer whose turn a restart cut off was read: it stays answered (#5109), see requeuedAfter.
-  if (message.answers && reason !== LOST_TURN && !acted)
+  if (message.answers && reason !== LOST_TURN)
     await reopenUndeliveredAnswer(data, message.answers, reason)
 }
 

@@ -1,4 +1,3 @@
-// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ArrowUpRight, Copy, RefreshCw } from 'lucide-react'
 
 import { api } from '../../api'
@@ -6,7 +5,6 @@ import { Modal } from '../../components/Modal'
 import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
 import { locale, t } from '../../i18n'
-import { hasComputer } from '../computer/here'
 import { ModalBody, ModalFooter } from '../dialog/ModalLayout'
 
 import { copyDesktopAboutVersion, getAboutLinks, openDesktopAboutLink } from './about'
@@ -87,12 +85,10 @@ function VersionRow({ onOpenUpdates }: { onOpenUpdates: () => void }) {
           {t('Copy version')}
         </Button>
       )}
-      {hasComputer() && (
-        <Button size="sm" variant="secondary" onClick={onOpenUpdates}>
-          <RefreshCw aria-hidden className="h-3.5 w-3.5" />
-          {t('Check for updates')}
-        </Button>
-      )}
+      <Button size="sm" variant="secondary" onClick={onOpenUpdates}>
+        <RefreshCw aria-hidden className="h-3.5 w-3.5" />
+        {t('Check for updates')}
+      </Button>
     </div>
   )
 }

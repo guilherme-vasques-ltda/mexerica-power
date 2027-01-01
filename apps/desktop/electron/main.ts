@@ -115,8 +115,6 @@ import * as terminal from './terminal'
 
 initDeepLinkWindowHooks({ focusedAppWindow, showMainWindow })
 
-app.commandLine.appendSwitch('blink-settings', 'dnsPrefetchingEnabled=false')
-
 // Electron implements elastic overscroll through a renderer-process switch.
 // Set it before app readiness so shared renderer processes also receive it;
 // a per-window scrollBounce preference can be missed when Chromium reuses a

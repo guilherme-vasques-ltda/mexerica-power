@@ -97,9 +97,9 @@ test('a folded branch reports waiting for you over failed over running', () => {
   assert.equal(inside(), 'running')
   const rows = visibleRows(buildWorkTree('root', family, states), 'all', new Set(['a']))
 
-  assert.deepEqual(ids(rows), ['a', 'b'], 'a branch with work going on comes before a quiet one')
-  assert.equal(rows[0]?.expanded, false)
-  assert.equal(rows[0]?.hasChildren, true)
+  assert.deepEqual(ids(rows), ['b', 'a'])
+  assert.equal(rows[1]?.expanded, false)
+  assert.equal(rows[1]?.hasChildren, true)
 })
 
 test('a filter keeps the branches above what it matches, and counts only those siblings', () => {

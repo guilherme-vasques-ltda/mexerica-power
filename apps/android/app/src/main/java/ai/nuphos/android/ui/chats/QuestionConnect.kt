@@ -1,4 +1,3 @@
-// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.ui.chats
 
 import ai.nuphos.android.R
@@ -57,9 +56,9 @@ fun rememberQuestionConnect(open: OpenQuestions?, allowed: () -> Boolean): (BotQ
         if (open != null) scope.launch {
             val own = question.personalCredentials
             if (own != null) {
-                // Read afresh: a provider can refuse an account after the list was last loaded.
-                store.loadCredentialOptions(force = true)
-                val connected = store.credentialCatalog?.connectedPersonal
+                store.loadCredentialOptions()
+                val connected = store.credentialCatalog?.allItems
+                    ?.filter { it.provider.selectionKey == "personalCredentialIds" }?.map { it.id }?.toSet()
                 if (allowed()) open.useOwn(own, question, connected, ::signIn)
             } else open.storedSelection(question)?.let { selection = it; connecting = question }
         }

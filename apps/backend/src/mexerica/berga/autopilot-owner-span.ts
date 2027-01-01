@@ -1,6 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { agentMessages } from '@/lib/agent/db/shared'
-import { tookOthersAnswer } from '@/mexerica/others-answer-mark'
 
 import type { AgentMessage } from '@/lib/agent/db/shared'
 
@@ -32,13 +31,3 @@ export async function liveOwnerSpan(
 
   return docs.length > OWNER_SPAN_LIMIT ? null : docs
 }
-
-/** What the gate reads about the stretch an automatic reply would answer. */
-export type SpanDeps = {
-  /** Everything since the owner's last message, that message included; null when not found or too long. */
-  readOwnerSpan: (userId: string, sessionId: string) => Promise<AgentMessage[] | null>
-  /** Whether a colleague's kept answer reached the Agent since then, with no step to show it. */
-  tookOthersAnswer: (sessionId: string, since: Date) => Promise<boolean>
-}
-
-export const liveSpanDeps: SpanDeps = { readOwnerSpan: liveOwnerSpan, tookOthersAnswer }

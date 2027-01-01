@@ -110,10 +110,7 @@ export const inputs = {
       (v) => [v.name, v.relation, v.contact, v.notes, v.addNote].some((f) => f !== undefined),
       { message: 'Nothing to change.' },
     ),
-  personal_notes_find: z
-    .object({ label, query, id: id.optional() })
-    .strict()
-    .refine((v) => !v.id || !v.query, { message: 'Use query to search, or id to read one note.' }),
+  personal_notes_find: z.object({ label, query }).strict(),
   personal_note_create: z
     .object({
       label,
@@ -156,7 +153,7 @@ export const DESCRIPTIONS: Record<PersonalAreaTool, string> = {
     'Update a contact found with personal_people_find: change its name, category (relation), contact details (send the whole new value, keeping what was there) or notes, and add one dated line to its history with addNote (a recent fact, a decision, a preference). Never removes the contact.' +
     AUTO,
   personal_notes_find:
-    'Notes first for plans, logistics and meeting arrangements. Query one distinctive term. Omit to list titles. Stop on proof in the excerpt. To read one whole note, pass its id from a result, without query; never replace a clipped body.',
+    'Notes first for plans, logistics and meeting arrangements. Query one distinctive term. Omit to list titles. Stop on proof in the excerpt.',
   personal_note_create: "Save a note in the person's Notes area." + AUTO,
   personal_note_update:
     'Update a note found with personal_notes_find: replace its title, body or category, or add text to its end with append. Never removes the note.' +

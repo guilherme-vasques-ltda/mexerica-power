@@ -1,7 +1,6 @@
 import { Server as ServerIcon } from 'lucide-react'
 
 import { t } from '../../i18n'
-import { offeredSections } from '../../mexerica/computer/here'
 import { UiIcon } from '../ui/ui-icon'
 
 import {
@@ -69,9 +68,9 @@ export function sectionsFor(
     case 'team':
       return teamSections(rootIntegrations, rootIntegrationsLoading, agentSessionItems)
     case 'aws-account':
-      return offeredSections(awsSections())
+      return awsSections()
     case 'gcp-project':
-      return offeredSections(gcpSections())
+      return gcpSections()
     case 'cloudflare-account':
       return cloudflareSections()
     case 'linode-account':
@@ -79,11 +78,11 @@ export function sectionsFor(
     case 'hetzner-account':
       return hetznerSections()
     case 'tencent-account':
-      return offeredSections(tencentSections())
+      return tencentSections()
     case 'aliyun-account':
-      return offeredSections(aliyunSections())
+      return aliyunSections()
     case 'volcengine-account':
-      return offeredSections(volcengineSections())
+      return volcengineSections()
     case 'azure-subscription':
       // The apps drill-down is a settings-style navigation (isSettingsNavigation
       // returns teamSections above); this case keeps the switch exhaustive and

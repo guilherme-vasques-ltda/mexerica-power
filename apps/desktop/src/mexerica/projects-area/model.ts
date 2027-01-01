@@ -54,11 +54,11 @@ export const STATE_ORDER: TaskState[] = ['waiting', 'working', 'done', 'stopped'
 
 export const stateLabel = (state: TaskState) =>
   ({
-    waiting: t('Waiting for you'),
-    working: t('Running'),
+    waiting: t('Waiting for you|task'),
+    working: t('Doing'),
     done: t('Done|task'),
     stopped: t('Stopped|task'),
-    failed: t('Failed'),
+    failed: t('Something went wrong|task'),
   })[state]
 
 /** The one action of a task in each state. */

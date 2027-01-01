@@ -1,6 +1,4 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import type { Coverage } from './wiki-search'
-
 export const copy = {
   en: {
     published:
@@ -11,7 +9,6 @@ export const copy = {
       'Project only. Compare review and authorization separately even for the same actor. Per source distinguish required, waived and unstated. Never transfer requirements. Rules outside their dates cannot conflict.',
     narrow:
       'All terms required. If no retry yet, try only the full code, company name or one shared topic word. Keep the original conditions.',
-    near: 'No page has every word. near lists pages with some of them. They are leads, not answers. Use wiki_read only when the title fits the company and topic asked. Otherwise say that no page was found.',
     missingPolicy:
       'For company policy gaps, if the user allows other sources and team memory is available, next use memory_get scope="team" once with the topic and all missing companies. Label team leads. No private sources or implied approval.',
     wikiOnly: 'Wiki only. After checking relevant pages, report missing details and stop.',
@@ -55,7 +52,6 @@ export const copy = {
       'Projeto. Compare revisão e autorização em separado, mesmo se a área for a mesma. Distinga exigência, dispensa e silêncio por fonte. Não transfira requisitos. Regra fora da vigência não gera conflito.',
     narrow:
       'Todos os termos obrigatórios. Se ainda não repetiu, tente só o código completo, o nome da empresa ou uma palavra do tema comum. Preserve as condições.',
-    near: 'Nenhuma página tem todas as palavras. near lista páginas com algumas delas. São pistas, não respostas. Use wiki_read só se o título servir à empresa e ao tema pedidos. Senão, diga que não encontrou a página.',
     missingPolicy:
       'Para lacunas na regra empresarial, se outras fontes forem permitidas e houver memória da equipe, consulte agora memory_get scope="team" uma vez com o assunto e todas as empresas pendentes. Identifique a pista da equipe. Sem fontes privadas ou aprovação implícita.',
     wikiOnly: 'Só Wiki. Após ler as páginas pertinentes, informe o que faltar e pare.',
@@ -121,9 +117,7 @@ export function wikiSearchNote(
   count: number,
   unread: number,
   lookupLimit?: string,
-  near = false,
 ) {
-  if (query && near) return [t.note, t.near].join(' ')
   if (!query || unread) return t.note
   if (count)
     return lookupLimit === 'wiki'
@@ -134,15 +128,6 @@ export function wikiSearchNote(
 
   return [t.note, lookupLimit === 'wiki' ? t.wikiOnly : t.missingPolicy].join(' ')
 }
-
-/** The note of a search, from what it could and could not read. */
-export const coverageNote = (
-  t: typeof copy.en,
-  query: string | undefined,
-  count: number,
-  { unread, near }: Coverage,
-  lookupLimit?: string,
-) => wikiSearchNote(t, query, count, unread, lookupLimit, Boolean(near))
 
 // The version supplied by the caller is a comparison only, never a selector.
 // Only the current published snapshot can reach the agent.

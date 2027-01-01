@@ -13,14 +13,11 @@ import {
 import { classifyPreviewInterruption } from '@/lib/claude-code-preview/preview-transcript'
 import { OpenAbRpcError } from '@/lib/claude-code-preview/openab-acp-errors'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
-import { noPlanFirst, usePlanFirst } from '@/lib/test/doubles/plan-first'
 import { useChatPreviewFinish } from '@/lib/test/doubles/chat-preview-finish'
 import { useChatPreviewPrepare } from '@/lib/test/doubles/chat-preview-prepare'
 import { useClaudeCodePreviewRuntime } from '@/lib/test/doubles/claude-code-preview-runtime'
 import { useLocalRuntimePresence } from '@/lib/test/doubles/local-runtime-presence'
 import { useRedis } from '@/lib/test/doubles/redis'
-
-usePlanFirst(noPlanFirst)
 
 const restoreFailed = 'Could not restore the saved session; it is kept for the next attempt'
 

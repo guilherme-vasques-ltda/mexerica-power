@@ -1,7 +1,5 @@
 // One short answer from the AI a conversation already runs on, in a session of its own that has no
 // tools, no files, no history and no other server: the text it reads can never make it act.
-import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence'
-import { localRuntimeStatus } from '@/lib/claude-code-preview/local-runtime-report'
 import { redactSignedTokens } from '@/lib/claude-code-preview/mcp-token'
 import { OpenAbAcpClient } from '@/lib/claude-code-preview/openab-acp-client'
 import { supportsRuntimeAuthority } from '@/lib/claude-code-preview/openab-acp-session'
@@ -11,16 +9,10 @@ import {
   toollessTurnRuntime,
 } from '@/mexerica/berga/autopilot-toolless'
 
-import { completeViaMexericaAi } from './berga/autopilot-gateway'
 import { mayAnswerOn } from './chrome-extension/model-lock'
 import { ENGINE } from './engine/report'
-import { MEXERICA_AI_PROVIDER } from './pi-mexerica-ai'
 
 import type { OpenAbSessionRuntime } from '@/lib/claude-code-preview/openab-acp-session'
-import type {
-  TurnUsageReport,
-  PreviewAgentUpdate,
-} from '@/lib/claude-code-preview/preview-agent-update'
 import type { OpenAbProvider } from '@/lib/claude-code-preview/runtime-provider'
 import type { TeamRuntimeEndpoint } from '@/lib/claude-code-preview/team-openab-runtime'
 
@@ -37,24 +29,18 @@ export type ToollessQuestion<Text = string> = {
   nativeDecision?: boolean
   /** The conversation asked for; the AI built into Desktop needs it to open a session. */
   scope?: { teamId: string; sessionId: string }
-  /** Whose Mexerica AI answers when the model is one of its routes, which Pi reaches only in a turn. */
-  payerUserId?: string
   /** Another conversation the text comes from, such as the chat it sums up. */
   about?: string
   /** Asked once the session is open, right before the text goes to the AI; false sends nothing. */
   ready?: () => Promise<boolean>
-  /** The runtime's reported usage for the turn, when it reports one. */
-  onUsage?: (report: TurnUsageReport) => void
   maxChars: number
   timeoutMs: number
   signal: AbortSignal
 }
 
-const MEXERICA_AI = `${MEXERICA_AI_PROVIDER}/`
-
 /** The AIs that can prove a session of theirs has no tools. */
 export const answersWithoutTools = (provider: OpenAbProvider | undefined) =>
-  provider === 'claude-code' || provider === 'pi' || provider === ENGINE
+  provider === 'claude-code' || provider === ENGINE
 
 function provesToolless(provider: OpenAbProvider | undefined, init: Record<string, unknown>) {
   if (provider !== ENGINE) return toollessTurnRuntime(init)
@@ -70,57 +56,15 @@ const dial = (endpoint: TeamRuntimeEndpoint): Promise<ToollessClient> =>
 type LaterText = () => Promise<string>
 type Connect = (endpoint: TeamRuntimeEndpoint) => Promise<ToollessClient>
 
-/** A Pi with no key answers its turns through Mexerica AI. One whose key was refused is not that. */
-async function piWithoutKeys({ runtimeId }: TeamRuntimeEndpoint) {
-  if (!runtimeId) return false
-  const status = await localRuntimeStatus(runtimeId, {
-    getPresence: (userId, deviceId) => runtimePresenceStore().get(userId, deviceId),
-    ended: () => Promise.resolve(false),
-  })
-
-  return status.authenticated === false
-}
-
-/** The same question to a Mexerica AI route: the server asks it, with no session and no tools. */
-async function viaMexericaAi(
-  question: ToollessQuestion<string | LaterText>,
-  routeId: string | undefined,
-  complete: typeof completeViaMexericaAi,
-): Promise<string | undefined> {
-  const { scope, payerUserId: userId, system, text, maxChars, timeoutMs } = question
-
-  if (!scope || !userId || question.nativeDecision) return
-  const signal = AbortSignal.any([question.signal, AbortSignal.timeout(timeoutMs)])
-
-  if (question.ready && !(await question.ready())) return
-  const asked = typeof text === 'function' ? await text() : text
-
-  if (signal.aborted) return
-  const answer = await complete({ userId, teamId: scope.teamId }, system, asked, signal, {
-    routeId,
-    maxTokens: Math.max(64, Math.ceil(maxChars / 2)),
-  })
-
-  if (signal.aborted || !answer || answer.length > maxChars) return
-
-  return redactSignedTokens(answer.trim()) || undefined
-}
-
 /** The answer, or nothing when the AI cannot prove it has no tools, is cut short or says nothing. */
 export async function ownAiAnswerLater(
   question: ToollessQuestion<string | LaterText>,
   connect: Connect = dial,
-  complete = completeViaMexericaAi,
-  keyless = piWithoutKeys,
 ): Promise<string | undefined> {
   const { provider, endpoint, system, text, model, scope, maxChars, timeoutMs, signal } = question
 
   if (signal.aborted || !answersWithoutTools(provider)) return
   if (!(await mayAnswerOn(provider, model, [scope?.sessionId, question.about]))) return
-  if (provider === 'pi' && model?.startsWith(MEXERICA_AI))
-    return viaMexericaAi(question, model.slice(MEXERICA_AI.length), complete)
-  if (provider === 'pi' && !model && (await keyless(endpoint)))
-    return viaMexericaAi(question, undefined, complete)
   const client = await connect(endpoint)
   let sessionId: string | undefined
   let answer = ''
@@ -129,16 +73,6 @@ export async function ownAiAnswerLater(
     client.close()
   }
   let expired = false
-  let usageReport: TurnUsageReport | undefined
-  const onAgentUpdate = question.onUsage
-    ? (update: PreviewAgentUpdate) => {
-        if (update.kind !== 'turn-usage') return
-        const { kind: _kind, ...report } = update
-
-        usageReport = report
-        question.onUsage?.(report)
-      }
-    : undefined
   const deadline = setTimeout(() => {
     expired = true
     cancel()
@@ -184,18 +118,13 @@ export async function ownAiAnswerLater(
         answer += delta
         if (answer.length > maxChars) cancel()
       },
-      onAgentUpdate,
+      undefined,
       denyAllPermissions,
       undefined,
       // Desktop reads the session's settings again on each request.
       provider === ENGINE ? { mcpServers: [], systemPrompt: system, runtime } : undefined,
     )
 
-    if (!usageReport && question.onUsage && result.usage && typeof result.usage === 'object')
-      question.onUsage({
-        usage: result.usage,
-        ...(typeof result.stopReason === 'string' ? { stopReason: result.stopReason } : {}),
-      })
     if (!signal.aborted && result.stopReason === 'end_turn' && answer.length <= maxChars)
       return redactSignedTokens(answer.trim()) || undefined
   } catch (error) {

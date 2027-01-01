@@ -126,7 +126,7 @@ test('the menu item asks first, says groups stay, then rewinds and reads the cha
   await render({}, <Menu messageId="a1" ofBot />)
   await click('Rewind to here')
   assert.deepEqual(calls, [])
-  assert.match(dom.document.body.textContent ?? '', /What was said in channels/)
+  assert.match(dom.document.body.textContent ?? '', /What was said in group chats/)
   await click('Rewind')
   assert.deepEqual(calls, [['rewind', 'c1', 'a1', 't1']])
   assert.equal(reads, 1)

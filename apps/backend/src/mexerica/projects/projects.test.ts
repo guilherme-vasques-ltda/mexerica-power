@@ -89,7 +89,6 @@ function harness(
   workflows = false,
   drive = false,
   area = false,
-  wiki = false,
 ) {
   const store = memoryStore()
   const moves: unknown[] = []
@@ -120,13 +119,10 @@ function harness(
       deliverableComments: () => comments,
       workflows: () => workflows,
       drive: () => drive,
-      issues: () => false,
-      wiki: () => wiki,
       removeNotes: async () => {},
       renameBot: async () => {},
       keepAreaOfViewers: async () => {},
       releaseBot: async () => {},
-      wikiDue: async () => {},
       deletions: memoryDeletions(),
       move: async (move) => {
         moves.push(move)
@@ -412,7 +408,6 @@ describe('project Drive folder', () => {
     expect(await (await on.call('GET', '/capabilities')).json()).toMatchObject({
       wikiSelection: 1,
       projectDriveFolder: 1,
-      projectOwnFolder: 1,
     })
   })
 

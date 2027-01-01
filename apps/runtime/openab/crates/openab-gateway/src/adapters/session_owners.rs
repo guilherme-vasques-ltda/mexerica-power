@@ -147,12 +147,6 @@ impl SessionOwners {
         self.ledger.lock().owners.get(channel).cloned()
     }
 
-    pub fn owned_by(&self, binding: &str) -> Vec<String> {
-        let ledger = self.ledger.lock();
-        let owned = ledger.owners.iter().filter(|(_, owner)| *owner == binding);
-        owned.map(|(channel, _)| channel.clone()).collect()
-    }
-
     /// Records `binding` as the owner of an unowned channel. At the cap, the binding's oldest
     /// claim that is past its grace period and not `in_use` makes room. A claim that cannot
     /// be written is undone: after a restart it would belong to whoever resumed first.

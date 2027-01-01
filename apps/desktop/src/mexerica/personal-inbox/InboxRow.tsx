@@ -1,4 +1,4 @@
-import { AlarmClock, Bell, BellOff, Mail, MailOpen, X } from 'lucide-react'
+import { AlarmClock, Mail, MailOpen, X } from 'lucide-react'
 import { useId } from 'react'
 
 import { INBOX_SOURCE_NAMES } from '../../../shared/mexerica/personal-inbox'
@@ -22,7 +22,6 @@ export function InboxRow({
   onRead,
   onSnooze,
   onDismiss,
-  onFollow,
 }: {
   teamId: string
   item: InboxItem
@@ -33,13 +32,11 @@ export function InboxRow({
   onRead: (read: boolean) => void
   onSnooze: (until: Date) => void
   onDismiss: () => void
-  onFollow: () => void
 }) {
   const detailId = useId()
   const facts = [
     ...item.reasons.map(reasonText),
     item.place,
-    item.person,
     account,
     item.due && dueText(item.due, locale),
     relativeTimeFromNow(item.at),
@@ -75,23 +72,6 @@ export function InboxRow({
           )}
         </button>
         <span className="flex shrink-0 items-center gap-0.5 py-2.5 pe-2">
-          {item.following !== undefined && (
-            <Button
-              size="xs"
-              variant="ghost"
-              title={item.following ? t('Unfollow thread') : t('Follow thread')}
-              aria-label={
-                item.following ? t('Stop following {title}', about) : t('Follow {title}', about)
-              }
-              onClick={onFollow}
-            >
-              {item.following ? (
-                <BellOff aria-hidden className="size-3.5" />
-              ) : (
-                <Bell aria-hidden className="size-3.5" />
-              )}
-            </Button>
-          )}
           <Button
             size="xs"
             variant="ghost"

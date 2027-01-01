@@ -51,8 +51,6 @@ let failThis = false
 let cloneResult: 'cloning' | 'ready' | 'refused' = 'cloning'
 let cloneStates: RepoCloneState[] = []
 let localReposList: LocalRepo[] = []
-let linked: { path: string; name: string; moved: boolean } | undefined
-let refuseLink: string | undefined
 const cloned = new Set<string>()
 const calls: (ProjectOperation | { kind: string; [key: string]: unknown })[] = []
 const messages: string[] = []
@@ -64,11 +62,7 @@ const thisComputer = (): ThisComputer => ({
   path: folder === 'moved' ? null : PATH,
   repos: [
     { fullName: 'acme/site', state: 'ready' },
-    {
-      fullName: 'acme/api',
-      state: cloned.has('acme/api') || (linked && !linked.moved) ? 'ready' : 'missing',
-      ...(linked ? { linked } : {}),
-    },
+    { fullName: 'acme/api', state: cloned.has('acme/api') ? 'ready' : 'missing' },
   ],
 })
 
@@ -112,17 +106,6 @@ Object.assign(dom, {
             computers: [{ ...thisComputer(), updatedAt: '2026-12-18T10:00:00.000Z' }, mesa()],
           },
         }
-      if (op.kind === 'locateRepo') {
-        if (refuseLink) return { ok: false, status: 422, message: 'x', code: refuseLink }
-        linked = { path: '/home/ana/code/api', name: 'api', moved: false }
-
-        return { ok: true, value: thisComputer() }
-      }
-      if (op.kind === 'unlinkRepo') {
-        linked = undefined
-
-        return { ok: true, value: thisComputer() }
-      }
       if (op.kind === 'forgetComputer') return { ok: true, value: null }
       if (op.kind === 'localRepos') return { ok: true, value: localReposList }
       if (op.kind === 'clones') return { ok: true, value: cloneStates }
@@ -181,13 +164,11 @@ Object.assign(dom, {
 
 mock.module('../../hooks/useCurrentUser', () => ({ useCurrentUser: () => ({ id: 'owner' }) }))
 const notify = (text: string) => messages.push(text)
-const closed: unknown[] = []
 
 mock.module('../../components/ui/toast', () => ({
   toast: {
     success: notify,
     error: notify,
-    close: (id: unknown) => closed.push(id),
     apiError: (title: string, _error: unknown, opts?: { fallback?: string }) =>
       messages.push(opts?.fallback ? `${title} / ${opts.fallback}` : title),
   },
@@ -222,8 +203,6 @@ afterEach(async () => {
   cloneResult = 'cloning'
   cloneStates = []
   localReposList = []
-  linked = undefined
-  refuseLink = undefined
   cloned.clear()
   calls.length = 0
   messages.length = 0
@@ -586,64 +565,5 @@ test('publishing publicly waits for I understand', async () => {
   assert.equal(
     (calls.find((item) => item.kind === 'publishLocal') as { isPublic?: boolean })?.isPublic,
     true,
-  )
-})
-
-const named = (label: string) =>
-  body.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)
-
-const press = async (label: string) => {
-  const found = named(label)
-
-  assert.ok(found, `Missing ${label}`)
-  await act(async () => found.click())
-  await settle()
-}
-
-test('a repository already on the computer is located, shows where it is, and is unlinked', async () => {
-  await render()
-  await press('Locate the folder of acme/api')
-  assert.deepEqual(
-    calls.find((item) => item.kind === 'locateRepo'),
-    { kind: 'locateRepo', projectId: project.id, fullName: 'acme/api' },
-  )
-  const text = body.textContent ?? ''
-
-  assert.match(text, /acme\/apiReady/)
-  assert.match(text, /\/home\/ana\/code\/api/)
-  assert.match(text, /Isolated copies and undo leave this folder out\./)
-  assert.ok(named('Change the folder of acme/api'))
-  await press('Stop using this folder for acme/api')
-  assert.deepEqual(messages, ['Unlinked. The folder and its files are still on this computer.'])
-  assert.doesNotMatch(body.textContent ?? '', /\/home\/ana\/code\/api/)
-  assert.ok(named('Locate the folder of acme/api'))
-})
-
-test('a folder that is not the repository says so and changes nothing', async () => {
-  await render()
-  refuseLink = 'other_repository'
-  await press('Locate the folder of acme/api')
-  refuseLink = 'too_broad'
-  await press('Locate the folder of acme/api')
-  assert.deepEqual(messages, [
-    'That folder is not acme/api. Choose the one that has this repository.',
-    'Choose the folder of this repository only.',
-  ])
-  // What the first try said is gone once the person tries again.
-  assert.deepEqual(closed, [1])
-  assert.match(body.textContent ?? '', /acme\/apiNot cloned here yet/)
-})
-
-test('a linked folder that is gone asks to be located again, and another computer has no buttons', async () => {
-  linked = { path: '/home/ana/code/api', name: 'api', moved: true }
-  await render()
-  assert.equal(
-    body.querySelector('[role="alert"]')?.textContent,
-    'The folder is no longer there. Locate it again.',
-  )
-  assert.ok(named('Locate the folder of acme/api'))
-  assert.equal(
-    body.querySelectorAll('button[aria-label="Change the folder of acme/site"]').length,
-    1,
   )
 })

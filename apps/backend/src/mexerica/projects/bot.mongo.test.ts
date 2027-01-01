@@ -18,7 +18,6 @@ import { closeDb, connectDb } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { teams } from '@/lib/identity/shared'
 
-import { BERGA_SOURCE } from '../berga/marker'
 import { isBotTopicRoot } from '../bot-topics/root'
 import { reservedMemoryGate } from '../reserved-bots/memory'
 import { observerMayReach, sameBoundary } from '../reserved-bots/boundary'
@@ -418,53 +417,6 @@ describe.skipIf(!mongoEnabled)('a project opens on its own Bot (MEP-1974)', () =
     expect(await hiddenProjectBots([team], a)).not.toContain(a)
     expect(await hiddenProjectBots([team], a)).toContain(b)
     expect(await hiddenProjectBots([team], outsider)).toEqual(expect.arrayContaining([a, b]))
-  })
-
-  test('no other Agent reads or messages what its Bot opened, and Berga only reads it', async () => {
-    const project = await newProject({ name: 'Padaria' })
-    const { sessionId: bot } = await open(project)
-    const child = await work(bot)
-    const grandchild = await work(child)
-    const inside = [child, grandchild]
-    const outsider = await plain({ avatar: '05-rembrandt' })
-    const outside = [outsider, await work(outsider)]
-    const berga = await plain({ metadata: { source: BERGA_SOURCE } })
-    // Only placed in the project by its person: still a conversation like any other.
-    const placed = await plain({ mexericaProjectId: project._id })
-
-    for (const target of inside) {
-      await say(target, 'receita da Padaria')
-      for (const reader of [...outside, '']) {
-        expect(await lines(reader, target)).toBeUndefined()
-        expect(await observerMayReach(reader, target)).toBe(false)
-        expect(await sameBoundary(reader, target)).toBe(false)
-      }
-      for (const sender of [...outside, berga])
-        expect(await code(send(sender, target))).not.toBe('ok')
-      for (const reader of [undefined, bot, berga])
-        expect(await lines(reader, target)).toContain('receita da Padaria')
-      expect(await sameBoundary(berga, target)).toBe(false)
-      expect(await sameBoundary(berga, target, { reading: true })).toBe(true)
-      expect(await code(send(bot, target))).toBe('ok')
-    }
-    for (const reader of outside) {
-      expect(await listed({ reservedFrom: reader })).not.toEqual(expect.arrayContaining([child]))
-      expect(await hiddenProjectBots([team], reader)).toEqual(
-        expect.arrayContaining([bot, ...inside]),
-      )
-      expect(await observerMayReach(reader, placed)).toBe(true)
-    }
-    for (const seen of [await listed(), await listed({ reservedFrom: berga })])
-      expect(seen).toEqual(expect.arrayContaining(inside))
-    const hiddenFromBerga = await hiddenProjectBots([team], berga)
-
-    expect(hiddenFromBerga).toContain(bot)
-    for (const id of inside) expect(hiddenFromBerga).not.toContain(id)
-    // With the project gone, its Bot is one Berga may give work to again, and nobody else's.
-    await deleteProject(live, as(ana), project._id)
-    expect(await sameBoundary(berga, bot)).toBe(true)
-    expect(await sameBoundary(outsider, bot)).toBe(false)
-    expect(await sameBoundary(berga, child)).toBe(false)
   })
 
   test('a Trabalho is born in the project, at any depth, and says so to the agent', async () => {

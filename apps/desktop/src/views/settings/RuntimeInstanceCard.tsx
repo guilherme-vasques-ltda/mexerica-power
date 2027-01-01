@@ -15,7 +15,6 @@ import { t } from '../../i18n'
 import { agentTier } from '../../lib/agentName'
 import { queryKeys } from '../../lib/query/keys'
 import { useRuntimeStatusQuery } from '../../lib/query/runtime'
-import { hasComputer } from '../../mexerica/computer/here'
 import { RuntimeCardIcon } from '../../mexerica/connect-ai/RuntimeCardIcon'
 import { CONNECT_AI_SECTION } from '../../mexerica/connect-ai/settings-nav'
 import { engineDetails } from '../../mexerica/engine/settings'
@@ -239,13 +238,7 @@ export function RuntimeInstanceCard({
         ) : (
           <>
             <CustomProviderSettings instance={instance} />
-            {hasComputer() && (
-              <VaultTokenSection
-                teamId={teamId}
-                instance={instance}
-                edit={canEdit && setSigningIn}
-              />
-            )}
+            <VaultTokenSection teamId={teamId} instance={instance} edit={canEdit && setSigningIn} />
             {runtime?.credentialRevoked ? (
               <p className="px-4 py-4 text-xs leading-relaxed text-secondary">
                 {t(

@@ -20,9 +20,7 @@ export const archiveSharedTaskScenarios: Scenario[] = [
   {
     name: "a teammate's Task is archived for you alone, and only your mention brings it back",
     // The owner's messages wait for their offline computer.
-    // A message that failed to launch may already be gone when it is dropped at the end.
-    expected:
-      /queued_launch_failed|"method":"DELETE","path":"\/agent\/conversations\/[0-9a-f-]+\/queue\/[0-9a-f-]+","status":404/,
+    expected: /queued_launch_failed/,
     run: async (page, stack) => {
       const owner = await joinTeam(stack, 'archive-task-owner')
       const member = await joinTeam(stack, 'archive-task-member')

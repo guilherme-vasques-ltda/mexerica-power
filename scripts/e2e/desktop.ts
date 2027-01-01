@@ -44,8 +44,11 @@ const DESKTOP_DIR = resolve(import.meta.dirname, '../../apps/desktop')
 const BIN = join(DESKTOP_DIR, 'node_modules', '.bin')
 let localRenderer: string | undefined
 
-export async function prepareLocalRenderer(): Promise<string | undefined> {
-  if (process.env.CI || process.env.E2E_RENDERER === 'dev') return
+export async function prepareLocalRenderer(chain: string): Promise<string | undefined> {
+  const mode = process.env.E2E_RENDERER
+
+  if (process.env.CI || mode === 'dev') return
+  if (mode !== 'built' && (chain === '1' || chain === '2b')) return
 
   const outDir = join(artifacts, 'desktop-renderer')
   const build = spawn(
@@ -68,8 +71,6 @@ export type Desktop = {
   page: Page
   profile: string
   vitePort: number
-  /** Whether the window runs off the Vite dev server rather than a compiled renderer. */
-  devServer: boolean
   traceNextScenario: () => Promise<void>
   close: (failed?: boolean) => Promise<void>
   /** Hands `url` to the app as the system does on Linux: a second app, which passes it on and quits. */
@@ -175,7 +176,6 @@ export async function startDesktop(
     page: page!,
     profile,
     vitePort,
-    devServer: !built,
     traceNextScenario: async () => {
       if (started) await tracing.stopChunk()
       else await tracing.start({ screenshots: true, snapshots: true })

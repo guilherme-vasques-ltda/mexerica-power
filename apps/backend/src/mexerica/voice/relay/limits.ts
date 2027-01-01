@@ -62,7 +62,7 @@ export class RelaySlots {
   ) {}
 
   /** Keeps a place for a new call, or refuses: the server is full or the person is already on one. */
-  open(call: Omit<CallTicket, 'id'>, id: string = randomUUID()): CallTicket {
+  open(call: Omit<CallTicket, 'id'>): CallTicket {
     this.sweep()
     const { maxCalls, maxCallsPerPerson } = this.limits()
     const mine = [...this.places.values()].filter((place) => place.userId === call.userId)
@@ -71,7 +71,7 @@ export class RelaySlots {
       throw new AppError(409, 'voice_call_active', 'A live call is already open for this person')
     if (this.places.size >= maxCalls)
       throw new AppError(503, 'voice_relay_busy', 'The server has no room for another call')
-    const ticket = { ...call, id }
+    const ticket = { ...call, id: randomUUID() }
 
     this.places.set(ticket.id, { ...ticket, connected: false, expiresAt: this.now() + TICKET_MS })
 
@@ -95,13 +95,6 @@ export class RelaySlots {
     const place = this.places.get(id)
 
     if (place) place.who = who
-  }
-
-  /** This person's calls asked for here and not connected here yet. */
-  waiting(userId: string) {
-    return [...this.places.values()]
-      .filter((place) => place.userId === userId && !place.connected)
-      .map((place) => place.id)
   }
 
   release(id: string) {

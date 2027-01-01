@@ -4,8 +4,6 @@ import { createHash } from 'node:crypto'
 import { ObjectId } from 'mongodb'
 import { z } from 'zod'
 
-import { isRole } from '@/mexerica/channels/role'
-
 export const MIGRATION_LIMITS = {
   compressedBytes: 100_000_000,
   expandedBytes: 500 * 1024 * 1024,
@@ -153,7 +151,6 @@ export const portableSchemas = {
     archivedAt: date.optional(),
     avatar: text.optional(),
     instructions: text.optional(),
-    mexericaBotRole: text.refine(isRole).optional(),
     parentSessionId: id.optional(),
     participantIds: texts.optional(),
     generalAccess: z.enum(['none', 'view', 'reply']).optional(),

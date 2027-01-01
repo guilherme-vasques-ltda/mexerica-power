@@ -3,7 +3,6 @@ import { randomUUID } from 'node:crypto'
 import { openCalendar, sealCalendar } from '../google-calendar/seal'
 
 import { providerOf } from './providers'
-import { markBroken } from './slack/recovery-store'
 import { accountContext, inboxAccounts } from './store'
 import { InboxError } from './types'
 
@@ -23,7 +22,7 @@ export function grantOf(row: InboxAccountRow): InboxGrant {
 
 /** Makes the account unusable and drops its tokens, unless something newer was written. */
 export async function markReconnect(row: Pick<InboxAccountRow, '_id' | 'generation'>) {
-  const { modifiedCount } = await inboxAccounts().updateOne(
+  await inboxAccounts().updateOne(
     { _id: row._id, generation: row.generation, status: 'active' },
     {
       $set: { status: 'reconnect', updatedAt: new Date() },
@@ -31,9 +30,6 @@ export async function markReconnect(row: Pick<InboxAccountRow, '_id' | 'generati
       $unset: { grant: '', lease: '' },
     },
   )
-
-  // Noted now: signed in again before the next sign of life, the loss would not show.
-  if (modifiedCount > 0) await markBroken([row._id.toHexString()])
 }
 
 /**

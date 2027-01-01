@@ -5,7 +5,6 @@ import {
   ChevronRight,
   ChevronsUpDown,
   Loader2,
-  LogOut,
   Monitor,
   Settings,
   SlidersHorizontal,
@@ -13,7 +12,6 @@ import {
 } from 'lucide-react'
 
 import { t } from '../../i18n'
-import { hasComputer } from '../../mexerica/computer/here'
 import { Kbd } from '../ui/kbd'
 import {
   Menu,
@@ -33,7 +31,6 @@ export type TeamSwitcherActions = {
   onOpenSettings?: () => void
   onOpenMyPreferences?: () => void
   onCreateTeam?: () => void
-  onLogout?: () => void
 }
 
 export function TeamSwitcherMenu({
@@ -43,7 +40,6 @@ export function TeamSwitcherMenu({
   onOpenSettings,
   onOpenMyPreferences,
   onCreateTeam,
-  onLogout,
 }: TeamSwitcherActions & {
   teamSegment: BreadcrumbSegment
   /** The top bar's trigger: no fill at rest, as wide as its name up to a limit. */
@@ -129,14 +125,6 @@ export function TeamSwitcherMenu({
               )}
             </MenuContent>
           </MenuSubmenu>
-          {!hasComputer() && onLogout && (
-            <>
-              <MenuSeparator />
-              <MenuItem icon={<LogOut className="h-3.5 w-3.5" />} onClick={() => onLogout()}>
-                {t('Log out')}
-              </MenuItem>
-            </>
-          )}
         </MenuContent>
       </Menu>
     </div>

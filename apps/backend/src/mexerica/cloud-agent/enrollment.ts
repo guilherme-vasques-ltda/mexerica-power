@@ -9,8 +9,6 @@ import { AppError } from '@/lib/errors'
 
 import { endPreviousInstall } from '../cloud-binding/reinstall'
 import { renewGeneration } from '../cloud-stock/machines'
-import { hasReentryWipe } from '../cloud-stock/reentry-proof'
-import { stockMachines } from '../cloud-stock/store'
 
 import { ENROLLMENT_CODE_PREFIX, ENROLLMENT_TTL_MS } from './contract'
 import { stockGeneration } from './generation'
@@ -57,10 +55,6 @@ export async function issueEnrollment(
   machineId: string,
   now = new Date(),
 ): Promise<{ code: string; expiresAt: Date; generation: number }> {
-  const machine = await stockMachines().findOne({ _id: machineId })
-
-  if (machine?.reentryRequired && !hasReentryWipe(machine))
-    throw new AppError(409, 'isolation_unproven', 'Confirm the wipe before enrolling this install')
   const generation = await renewMachine(machineId, now)
   const code = `${ENROLLMENT_CODE_PREFIX}${randomBytes(32).toString('base64url')}`
   const expiresAt = new Date(now.getTime() + ENROLLMENT_TTL_MS)

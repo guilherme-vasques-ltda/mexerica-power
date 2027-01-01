@@ -10,7 +10,6 @@ import { unstoreRequeuedMessages } from '@/lib/agent/db'
 import { takePendingUserMessages } from '@/lib/agent/pending-queue'
 import { usageResetsAtOf } from '@/lib/agent/reply-failed'
 import { requeueTurnQueue } from '@/lib/agent/session-released'
-import { lostSendSince } from '@/lib/agent/turn-offline'
 import { bindPreviewRunFrameBridge } from '@/lib/claude-code-preview/run-frame-bridge'
 import { outOfUsageUntilReset } from '@/lib/claude-code-preview/runtime-refusal'
 import { deliverHeld } from '@/mexerica/queue-delivery/deliver'
@@ -28,7 +27,6 @@ import { turnInputMessages } from './turn-start-frame'
 import type { AgentChatBody, AgentRun } from './types'
 import type { ConversationTriggerRunKind } from '@/lib/agent/conversation-trigger-run'
 import type { AgentSessionOrigin } from '@/lib/agent/message-origin'
-import type { LostPrompt } from '@/lib/agent/lost-prompt'
 import type { PendingUserMessage } from '@/lib/agent/pending-messages'
 import type { PreviewDecision, PreviewWait } from '@/lib/claude-code-preview/decision-waiter'
 import type { TurnUsageReport } from '@/lib/claude-code-preview/preview-agent-update'
@@ -106,16 +104,12 @@ export type PreviewChatTurnArgs = {
   clientResendsRefusal?: boolean
   /** A headless caller that puts its messages back while its agent is out of usage. */
   waitsOutUsage?: boolean
-  /** The queued message a headless turn runs, for the one that goes on if a limit cuts it. */
-  startedBy?: PendingUserMessage
   /** The message this turn runs: a refusal puts it at the head of the session queue. */
   queued?: PendingUserMessage
   /** `queued` was sent just now and never waited there, so a Stop is aimed at it. */
   direct?: boolean
   onComputerWaitAccepted?: () => Promise<void>
   onRunHandoff?: (next: AgentRun) => void
-  /** The connection dropped with the turn left to the runtime. */
-  onPromptLost?: (prompt: LostPrompt) => void
   /** The usage the runtime reported for this turn, for per-turn accounting. */
   onTurnUsage?: (report: TurnUsageReport) => void
 }
@@ -165,9 +159,6 @@ export function queuedHandOff(turn: PreviewChatTurnArgs, state: PreviewRunState)
 
       return taken
     },
-    /** A send lost before its prompt waits out the redial, as other messages do. */
-    waitsOutRedial: (error: unknown) =>
-      !state.signal.aborted && lostSendSince(error, turn.queued) !== undefined,
     /** requeueUnsent; a send this turn took from the queue is put back. */
     requeue: async (
       carried: PendingUserMessage[],
@@ -212,11 +203,7 @@ export async function requeueUnsent(
   // A send that never left the queue is counted where it waits, unless taken back.
   const waiting = Boolean(queued) && !turn.direct && !handedOff
 
-  await requeueTurnQueue(turn.userId, turn.sessionId, carried, queued, {
-    usage,
-    waiting,
-    offlineSince: lostSendSince(error, queued),
-  })
+  await requeueTurnQueue(turn.userId, turn.sessionId, carried, queued, { usage, waiting })
   steered.length = 0
   // A copy left behind still runs on the retry (turn-history), so a failed removal only shows it.
   await unstoreRequeuedMessages({

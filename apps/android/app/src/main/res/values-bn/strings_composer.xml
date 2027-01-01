@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
 <resources>
     <string name="composer_draft_save_failed">এই ড্রাফ্ট সংরক্ষণ করা যায়নি। জায়গা খালি করে আবার চেষ্টা করুন।</string>
     <string name="composer_voice_unavailable">ভয়েস ইনপুট ব্যবহার করতে টিম বেছে নিন ও AI শেয়ারে সম্মতি দিন।</string>
@@ -114,7 +113,7 @@
     <string name="composer_loading_attachments">সংযুক্তি লোড হচ্ছে…</string>
     <string name="composer_save_file">%1$s সংরক্ষণ করুন</string>
     <string name="composer_downloading">ডাউনলোড হচ্ছে...</string>
-    <string name="composer_attachments_expired">ফাইলের মেয়াদ শেষ — এটি আর পাওয়া যাবে না।</string>
+    <string name="composer_attachments_expired">সংযুক্তির মেয়াদ শেষ বা অনুপলব্ধ</string>
     <string name="composer_save_failed">ফাইল সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।</string>
     <string name="composer_retry_attachments">সংযুক্তি আবার চেষ্টা করুন</string>
     <string name="composer_no_computers_connected">কোনো কম্পিউটার যুক্ত নেই</string>

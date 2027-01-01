@@ -21,7 +21,7 @@ import type { AgentConversation, AgentCredentialAccess } from '@/lib/agent/db'
 import type { CredentialSource } from '@/lib/agent/db/credential-source'
 
 type Choice = ConnectionPair & Pick<ConnectionPolicy, 'mode' | 'effects'>
-type Kept = Pick<AgentConversation, 'credentialAccess' | 'mexericaGmailGrant' | 'heldFromBot'>
+type Kept = Pick<AgentConversation, 'credentialAccess' | 'mexericaGmailGrant'>
 
 const choices = () => db().collection<Choice>('mexerica_connection_policies')
 
@@ -84,8 +84,6 @@ export async function heldFields(source: CredentialSource) {
       (gmail === undefined
         ? undefined
         : { ids: gmail ? [gmail] : [], activeId: gmail, revision: 1 }),
-    heldFromBot:
-      isBot(source) || source.wasBot ? source.sessionId : (source.botTopicOf ?? source.heldFromBot),
   }
   const has = Object.entries(kept).filter(([, value]) => value)
   const lacks = Object.entries(kept).filter(([, value]) => !value)

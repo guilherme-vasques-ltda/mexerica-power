@@ -11,7 +11,6 @@ import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
 import { UiIcon } from '../../components/ui/ui-icon'
 import { t } from '../../i18n'
-import { hasComputer } from '../../mexerica/computer/here'
 import { renderTeamIcon } from '../../mexerica/renderTeamIcon'
 import { ChatPreviewsCard } from '../../mexerica/chat-ui/ChatPreviewsCard'
 import { CHAT_SETTINGS_ENTRY } from '../../mexerica/settings/chat-settings-entry'
@@ -235,7 +234,7 @@ export function GeneralSection({
               focusOnOpen={anchor === CHAT_SETTINGS_ENTRY}
             />
 
-            {hasComputer() && <DataMigrationCard team={team} />}
+            <DataMigrationCard team={team} />
 
             <DangerZone team={team} onTeamRemoved={onTeamRemoved} />
           </MoreOptions>

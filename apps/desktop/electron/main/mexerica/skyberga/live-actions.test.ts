@@ -111,7 +111,6 @@ function rig(
   }
   const run = createLiveDirect({
     platform: 'darwin',
-    moveFile: async () => assert.fail('no file is moved here'),
     current: () => true,
     checkCapture: () =>
       options.admission ?? {

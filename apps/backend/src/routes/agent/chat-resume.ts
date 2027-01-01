@@ -1,4 +1,3 @@
-// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { streamAgentRunFromRedis } from '@/lib/agent/run-store'
 import { startTraceSpan } from '@/lib/agent/tracing'
 import { AppError } from '@/lib/errors'
@@ -206,7 +205,6 @@ export async function resumeFromRedisOrThrow(params: ResumeParams): Promise<Resp
   // a transient Redis probe miss cannot turn into a user-visible HTTP 409.
   const remote = await streamAgentRunFromRedis(
     runOwnerUserId,
-    id,
     streamId,
     body.resumeFrom,
     resumeTrace,

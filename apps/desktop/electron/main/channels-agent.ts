@@ -2,9 +2,9 @@
 import { BrowserWindow, dialog } from 'electron'
 
 import * as agent from '../agent'
+import { getConversationKept, listConversationsKept } from '../mexerica/kept-chats/requests'
 import { writeComplianceExportZip } from '../complianceExport'
 import { deleteConversationWithImages } from '../mexerica/chat-images'
-import { getConversationKept, listConversationsKept } from '../mexerica/kept-chats/requests'
 import { catalogApproval } from '../mexerica/mcp-catalog'
 import { refreshNoticeSilence } from '../mexerica/notice-silence.ts'
 
@@ -124,8 +124,12 @@ export const agentChannels = {
   ) => listConversationsKept(teamId, options),
   'agent:moveConversationRuntime': (
     _e: unknown,
-    ...args: Parameters<typeof agent.moveConversationRuntime>
-  ) => agent.moveConversationRuntime(...args),
+    sessionId: string,
+    teamId: string,
+    runtimeId: string,
+    grantComputerUse?: boolean,
+    carryFiles?: boolean,
+  ) => agent.moveConversationRuntime(sessionId, teamId, runtimeId, grantComputerUse, carryFiles),
   'agent:retryConversationMoveFiles': (_e: unknown, sessionId: string, teamId: string) =>
     agent.retryConversationMoveFiles(sessionId, teamId),
   'agent:renameConversation': (_e: unknown, sessionId: string, title: string, teamId?: string) =>

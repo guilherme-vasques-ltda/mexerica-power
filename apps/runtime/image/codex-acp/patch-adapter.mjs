@@ -16,7 +16,6 @@ import {
 import { patchCodexUserInput } from './ask-user-input.mjs'
 import { patchCodexCommandPermissions } from './command-permissions.mjs'
 import { patchCodexFileNotice } from './file-notice.mjs'
-import { patchCodexPlanFirst } from './plan-first.mjs'
 import { patchCodexTurnUsage } from './turn-usage.mjs'
 import { patchCodexUltrafast } from './ultrafast.mjs'
 
@@ -202,14 +201,9 @@ export function patchAdapter(source, helper, runtime) {
   // request_user_input asks through Nuphos; see native-question.mjs.
   const asking = patchCodexFileNotice(
     patchCodexTurnUsage(
-      patchCodexUltrafast(
-        patchCodexUserInput(patchCodexPlanFirst(patchCodexCommandPermissions(instructed))),
-      ),
+      patchCodexUltrafast(patchCodexUserInput(patchCodexCommandPermissions(instructed))),
     ),
   )
-  const planFirst = readFileSync(new URL('./plan-first.mjs', import.meta.url), 'utf8')
-    .split('export function patchCodexPlanFirst')[0]
-    .replaceAll(/^export /gmu, '')
   const stderrTailModule = readFileSync(
     new URL('./stderr-tail.mjs', import.meta.url),
     'utf8',
@@ -230,7 +224,7 @@ export function patchAdapter(source, helper, runtime) {
         )
         .replace(
           '// src/index.ts',
-          `${restoreHistory}\n${sessionHome}\n${processDeath}\n${codexDeath}\n${stderrTailModule}\n${helper}\n${planFirst}\n${steering}\n${mcpBridge}\n${nativeQuestion}\n// src/index.ts`,
+          `${restoreHistory}\n${sessionHome}\n${processDeath}\n${codexDeath}\n${stderrTailModule}\n${helper}\n${steering}\n${mcpBridge}\n${nativeQuestion}\n// src/index.ts`,
         ),
       'Codex',
       runtime,

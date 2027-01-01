@@ -1,26 +1,19 @@
 import { afterAll, beforeEach, expect, spyOn, test } from 'bun:test'
 
-import { recordDeviceAgents } from '@/lib/agent/devices/agent-registry-store'
-import { forgetOwnSignIn } from '@/lib/agent/devices/agent-sign-ins'
-import * as presenceAlerts from '@/lib/agent/devices/presence-alerts'
-import { nudgeDeps } from '@/lib/agent/sign-in-request'
-import { unavailableReason } from '@/lib/agent/thread-runtime'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useDb } from '@/lib/test/doubles/db'
 import { useSessionExecutionState } from '@/lib/test/doubles/session-execution-state'
 
 import { registry, sessionsByConversation } from './agent-chat-registry'
 import { runClaudeCodePreviewPrompt } from './agent-chat-runtime'
-import { cliSignedIn } from './local-agent-access'
 import { OpenAbAcpClient } from './openab-acp-client'
-import {
-  authRefusedRuntimes,
-  forgetAuthRefusal,
-  signInRefusedRuntimes,
-} from './runtime-auth-refusal'
+import { authRefusedRuntimes } from './runtime-auth-refusal'
 
-import type { AcpSocket } from './openab-acp-session'
+import { nudgeDeps } from '@/lib/agent/sign-in-request'
+import { unavailableReason } from '@/lib/agent/thread-runtime'
+
 import type { ConversationPreviewAttachment } from '@/lib/agent/db/shared'
+import type { AcpSocket } from './openab-acp-session'
 
 type Frame = { id?: number; method?: string; params?: Record<string, unknown> }
 type WireError = { code: number; message: string; data?: { code: number; message: string } }
@@ -74,8 +67,8 @@ const gateway = Bun.serve({
 afterAll(() => gateway.stop(true))
 
 const TEAM = 'team-test'
-const RUNTIME = 'local_user-test_device-test_codex'
-const OTHER = 'local_user-test_device-test'
+const RUNTIME = 'local:user-test:device-test:codex'
+const OTHER = 'local:user-test:device-test:claude-code'
 const endpoint = {
   url: `ws://127.0.0.1:${String(gateway.port)}/acp`,
   authKey: 'fixture',
@@ -97,47 +90,26 @@ useAgentDb({
   markConversationWorkLost: async () => {},
 })
 
-/** The agent in the computer's registry, when a test needs one there. */
-let registered: { provider: string; signedIn: boolean } | null = null
-
-type Row = { teamId: string; runtimeId: string; signedOut?: boolean }
-type Filter = { teamId?: string; runtimeId?: string | { $in: string[] }; signedOut?: boolean }
+type Row = { teamId: string; runtimeId: string }
 const refusals: Row[] = []
-const matching = (filter: Filter) => (row: Row) =>
-  (filter.teamId === undefined || row.teamId === filter.teamId) &&
-  (filter.signedOut === undefined || row.signedOut === filter.signedOut) &&
-  (filter.runtimeId === undefined ||
-    (typeof filter.runtimeId === 'string'
-      ? row.runtimeId === filter.runtimeId
-      : filter.runtimeId.$in.includes(row.runtimeId)))
 const refusalCollection = {
-  findOneAndUpdate: async (filter: Row, update: { $set: Partial<Row> }) => {
-    const row = refusals.find(matching(filter))
-
-    if (!row) refusals.push({ ...filter, ...update.$set })
-    const before = row ? { ...row } : null
-
-    if (row) Object.assign(row, update.$set)
-
-    return before
+  updateOne: async (filter: Row) => {
+    if (!refusals.some((row) => row.runtimeId === filter.runtimeId)) refusals.push({ ...filter })
   },
-  deleteMany: async (filter: Filter) => {
-    refusals.splice(0, refusals.length, ...refusals.filter((row) => !matching(filter)(row)))
+  deleteOne: async (filter: Row) => {
+    const at = refusals.findIndex((row) => row.runtimeId === filter.runtimeId)
+
+    if (at >= 0) refusals.splice(at, 1)
   },
-  find: (filter: Filter) => ({ toArray: async () => refusals.filter(matching(filter)) }),
+  find: (filter: { teamId: string }) => ({
+    toArray: async () => refusals.filter((row) => row.teamId === filter.teamId),
+  }),
 }
 
 useDb({
   db: () => ({
     collection: (name: string) =>
-      name === 'runtime_auth_refusals'
-        ? refusalCollection
-        : {
-            findOne: async () => (registered ? { agents: [registered] } : null),
-            findOneAndUpdate: async () => (registered ? { agents: [registered] } : null),
-            updateOne: async () => ({ matchedCount: 1 }),
-            countDocuments: async () => 0,
-          },
+      name === 'runtime_auth_refusals' ? refusalCollection : { findOne: async () => null },
   }),
 })
 useSessionExecutionState({
@@ -146,7 +118,7 @@ useSessionExecutionState({
 
 const client = await OpenAbAcpClient.connect({
   ...endpoint,
-  socketFactory: () => new WebSocket(endpoint.url, ['acp.v1']),
+  socketFactory: () => new WebSocket(endpoint.url, ['acp.v1']) as unknown as AcpSocket,
 })
 
 // Restored below: the registry is shared by every suite in the process.
@@ -159,13 +131,13 @@ afterAll(() => {
 })
 
 // Context delivered long ago makes an open session load again (session/resume).
-const send = (teamId = TEAM) => {
-  const open = sessionsByConversation.get(`${teamId}:conversation`)
+const send = () => {
+  const open = sessionsByConversation.get(`${TEAM}:conversation`)
 
   if (open) open.contextDeliveredAt = 0
 
   return runClaudeCodePreviewPrompt({
-    teamId,
+    teamId: TEAM,
     conversationId: 'conversation',
     userId: 'user-test',
     locale: 'en-US',
@@ -189,15 +161,9 @@ const signedInComputer = (provider: 'codex' | 'claude-code') => ({
 const ready = async (runtimeId: string, provider: 'codex' | 'claude-code') =>
   !unavailableReason(signedInComputer(provider), (await authRefusedRuntimes(TEAM)).has(runtimeId))
 
-const signedOutAlert = spyOn(presenceAlerts, 'agentSignedOut').mockResolvedValue()
-
-afterAll(() => signedOutAlert.mockRestore())
-
 beforeEach(() => {
   refuse = null
-  registered = null
   refusals.length = 0
-  signedOutAlert.mockClear()
 })
 
 const stages = [
@@ -227,15 +193,6 @@ for (const [method, stage, error] of stages)
     expect(await ready(RUNTIME, 'codex')).toBe(true)
   })
 
-test('a completed sign-in clears it without a turn', async () => {
-  refuse = { method: 'session/prompt', error: CODEX_REFRESH_EXPIRED }
-  await expect(send()).rejects.toThrow()
-  expect(await ready(RUNTIME, 'codex')).toBe(false)
-
-  await forgetAuthRefusal(RUNTIME)
-  expect(await ready(RUNTIME, 'codex')).toBe(true)
-})
-
 test('a generic -32000 or a usage limit from the runtime marks nothing', async () => {
   for (const error of [
     wrapped(-32000, 'Internal server error'),
@@ -246,104 +203,4 @@ test('a generic -32000 or a usage limit from the runtime marks nothing', async (
   }
 
   expect(refusals).toEqual([])
-})
-
-const readsSignedOut = async () => (await signInRefusedRuntimes([RUNTIME])).has(RUNTIME)
-
-test('a refused sign-in reads signed out and alerts its owner once, until it signs in', async () => {
-  refuse = { method: 'session/prompt', error: CODEX_REFRESH_EXPIRED }
-  await expect(send()).rejects.toThrow()
-  await expect(send()).rejects.toThrow()
-
-  expect(await readsSignedOut()).toBe(true)
-  expect(signedOutAlert).toHaveBeenCalledTimes(1)
-  expect(signedOutAlert.mock.calls[0]?.slice(0, 3)).toMatchObject([
-    'user-test',
-    'device-test',
-    { runtimeId: RUNTIME, label: 'Codex' },
-  ])
-
-  await forgetAuthRefusal(RUNTIME)
-  expect(await readsSignedOut()).toBe(false)
-})
-
-test('a lapsed plan is not a sign-out', async () => {
-  refuse = {
-    method: 'session/prompt',
-    error: wrapped(
-      -32603,
-      'Internal error: Claude Code can’t use your Claude subscription. Pay or renew at https://example.com/billing',
-    ),
-  }
-  await expect(send()).rejects.toThrow()
-
-  expect(await ready(RUNTIME, 'codex')).toBe(false)
-  expect(await readsSignedOut()).toBe(false)
-  expect(signedOutAlert).not.toHaveBeenCalled()
-})
-
-const refuseSignIn = async () => {
-  refuse = { method: 'session/prompt', error: CODEX_REFRESH_EXPIRED }
-  await expect(send()).rejects.toThrow()
-}
-
-test('its status reads signed out while the CLI still reports the sign-in', async () => {
-  const ref = { userId: 'user-test', deviceId: 'device-test', provider: 'codex' as const }
-  const ended = async () => false
-
-  expect(await cliSignedIn(ref, true, { ended })).toBe(true)
-  await refuseSignIn()
-  expect(await cliSignedIn(ref, true)).toBe(false)
-})
-
-test('the computer signing the CLI in again clears it, a report still signed in does not', async () => {
-  const report = () =>
-    recordDeviceAgents('user-test', 'device-test', {
-      agents: { codex: { cli: { installed: true, loggedIn: true } } },
-    })
-
-  await refuseSignIn()
-  registered = { provider: 'codex', signedIn: true }
-  await report()
-  expect(await readsSignedOut()).toBe(true)
-
-  registered = { provider: 'codex', signedIn: false }
-  await report()
-  expect(await readsSignedOut()).toBe(false)
-})
-
-test('a sign-in with the CLI itself, as Desktop reports it, clears it', async () => {
-  await refuseSignIn()
-  await forgetOwnSignIn('user-test', 'device-test', 'codex')
-  expect(await readsSignedOut()).toBe(false)
-})
-
-test('an agent its computer already reports signed out is not alerted twice', async () => {
-  registered = { provider: 'codex', signedIn: false }
-  await refuseSignIn()
-  expect(signedOutAlert).not.toHaveBeenCalled()
-})
-
-test('a computer that reports the sign-out after a refused turn alerts no second time', async () => {
-  await refuseSignIn()
-  registered = { provider: 'codex', signedIn: true }
-  const signedOut = { codex: { cli: { installed: true, loggedIn: false } } }
-
-  await recordDeviceAgents('user-test', 'device-test', { agents: signedOut })
-  expect(signedOutAlert).toHaveBeenCalledTimes(1)
-})
-
-test('a second team, or a lapsed plan in between, neither alerts again nor signs it in', async () => {
-  await refuseSignIn()
-  await expect(send('team-other')).rejects.toThrow()
-
-  refuse = {
-    method: 'session/prompt',
-    error: wrapped(-32603, 'Internal error: Claude Code can’t use your Claude subscription.'),
-  }
-  await expect(send()).rejects.toThrow()
-  expect(await readsSignedOut()).toBe(true)
-  await refuseSignIn()
-
-  expect(signedOutAlert).toHaveBeenCalledTimes(1)
 })

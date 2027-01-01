@@ -59,8 +59,7 @@ function validMessage(raw: string | undefined) {
 
 async function checkReady(ctx: PublishContext, record: StoredWorktree) {
   ctx.guard()
-  if (record.state !== 'ready' || record.forPlan)
-    throw new GithubGitError('unavailable', 'Worktree is unavailable')
+  if (record.state !== 'ready') throw new GithubGitError('unavailable', 'Worktree is unavailable')
   const status = await ctx.store.readStatus(record)
 
   if (

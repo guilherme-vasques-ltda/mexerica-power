@@ -7,7 +7,6 @@ import { useState } from 'react'
 import { api } from '../../api'
 import { t } from '../../i18n'
 import { addProject } from '../../lib/taskProjects'
-import { hasComputer } from '../../mexerica/computer/here'
 import { NewProjectButton } from '../../mexerica/projects/NewProjectButton'
 import { ProjectEditor } from '../../mexerica/project-memory/ProjectEditor'
 import { Button } from '../ui/button'
@@ -87,13 +86,11 @@ export function AddProjectButton({ teamId }: { teamId: string }) {
               <Popover.Title className="text-[13px] font-medium text-main">
                 {t('Add project')}
               </Popover.Title>
-              {hasComputer() && (
-                <Popover.Description className="mt-2 text-[12px] leading-relaxed text-secondary">
-                  {t(
-                    'Group related tasks in a local folder. New tasks in the project use that folder when running on this computer.',
-                  )}
-                </Popover.Description>
-              )}
+              <Popover.Description className="mt-2 text-[12px] leading-relaxed text-secondary">
+                {t(
+                  'Group related tasks in a local folder. New tasks in the project use that folder when running on this computer.',
+                )}
+              </Popover.Description>
               <div className="mt-4 flex flex-wrap justify-end gap-2">
                 <NewProjectButton teamId={teamId} onOpen={() => setOpen(false)} />
                 <Button
@@ -106,17 +103,15 @@ export function AddProjectButton({ teamId }: { teamId: string }) {
                 >
                   {t('Project memory')}
                 </Button>
-                {hasComputer() && (
-                  <Button
-                    size="sm"
-                    onClick={() => {
-                      setOpen(false)
-                      add()
-                    }}
-                  >
-                    {t('Choose folder')}
-                  </Button>
-                )}
+                <Button
+                  size="sm"
+                  onClick={() => {
+                    setOpen(false)
+                    add()
+                  }}
+                >
+                  {t('Choose folder')}
+                </Button>
               </div>
             </Popover.Popup>
           </Popover.Positioner>

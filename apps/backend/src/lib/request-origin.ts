@@ -8,7 +8,6 @@ import { getConnInfo } from 'hono/bun'
 import { config } from '@/config'
 import { logEvent } from '@/lib/observability'
 import { BRAND_NAME } from '@/mexerica/brand'
-import { signedVisitor } from '@/mexerica/web-client-channel'
 
 import type { ClientIpSource } from '@/config/core'
 import type { Context } from 'hono'
@@ -61,13 +60,7 @@ export function clientIp(
   c: Context,
   source: ClientIpSource = config.clientIpSource,
 ): string | undefined {
-  // Signed by the web page's server, which saw the visitor; this request's peer is that server.
-  const visitor = signedVisitor(c)
-  const ip = visitor
-    ? isIP(visitor.ip) !== 0
-      ? visitor.ip
-      : undefined
-    : resolveClientIp(c, source)
+  const ip = resolveClientIp(c, source)
 
   if (!ip) reportUnresolvedClientIp(c, source)
 
@@ -107,20 +100,14 @@ export function requestOrigin(
   const ip = clientIp(c, source)
 
   if (!ip) return undefined
-  const visitor = signedVisitor(c)
-
-  if (visitor) return located(ip, visitor.city, visitor.country)
   if (source.kind !== 'cloudflare') return { ip }
 
   // Cloudflare sends the city as UTF-8 bytes, but header values are read as latin1.
   const city = Buffer.from(c.req.header('CF-IPCity') ?? '', 'latin1')
     .toString('utf8')
     .trim()
+  const country = c.req.header('CF-IPCountry')?.trim()
 
-  return located(ip, city, c.req.header('CF-IPCountry')?.trim())
-}
-
-function located(ip: string, city: string, country: string | undefined): RequestOrigin {
   // Shape-checked, since they end up in emails: a place name, an ISO code.
   return {
     ip,
@@ -150,7 +137,7 @@ export function signInSource(
   const userAgent = c.req.header('User-Agent')?.trim()
 
   return {
-    ...(signedVisitor(c) || source.kind === 'cloudflare' ? (requestOrigin(c, source) ?? {}) : {}),
+    ...(source.kind === 'cloudflare' ? (requestOrigin(c, source) ?? {}) : {}),
     ...(client ? { client } : {}),
     ...(userAgent ? { userAgent } : {}),
   }

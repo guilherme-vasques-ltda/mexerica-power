@@ -541,22 +541,18 @@ test("a group chat's owner renames it from its header", async () => {
   group(false)
   await render()
   assert.ok(container.textContent.includes('Launch room'))
-  assert.equal(
-    buttonNamed(container, 'Rename channel: Launch room'),
-    undefined,
-    'a member reads it',
-  )
+  assert.equal(buttonNamed(container, 'Rename chat: Launch room'), undefined, 'a member reads it')
 
   group(true)
   await render()
-  const rename = buttonNamed(container, 'Rename channel: Launch room')
+  const rename = buttonNamed(container, 'Rename chat: Launch room')
 
   assert.ok(rename, 'its owner renames it from the header')
   await act(() => rename.click())
   const input = dom.document.body.querySelector<HTMLInputElement>('input[aria-label="Name"]')
 
   assert.ok(input, 'a rename dialog opens')
-  assert.ok(dom.document.body.textContent.includes('Rename channel'))
+  assert.ok(dom.document.body.textContent.includes('Rename chat'))
   await act(() => {
     Object.getOwnPropertyDescriptor(dom.HTMLInputElement.prototype, 'value')?.set?.call(
       input,

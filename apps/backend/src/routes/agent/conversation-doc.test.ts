@@ -35,21 +35,3 @@ test('a list row carries the task report and when it was filed', () => {
   })
   expect(Object.keys(NOT_IN_A_ROW).some((field) => field.startsWith('taskReport'))).toBe(false)
 })
-
-test('what a move replaced stays on the server', () => {
-  const doc = serializeConversationDoc({
-    runtimeMigration: { previous: { workspace: { path: '/Users/ana/private' } } },
-  })
-
-  expect(doc).not.toHaveProperty('runtimeMigration')
-})
-
-test('a list row says a step expired without an answer, and nothing about the step', () => {
-  const card = { waitId: 'w', toolCallId: 'c', toolName: 'Bash', actorUserId: 'u' }
-  const row = (status: string) =>
-    listRow(serializeConversationDoc({ approvalCards: [{ ...card, status }] }))
-
-  expect(row('timed_out')).toMatchObject({ expiredApproval: true })
-  expect(row('timed_out').approvalCards).toBeUndefined()
-  expect(row('answered').expiredApproval).toBeUndefined()
-})

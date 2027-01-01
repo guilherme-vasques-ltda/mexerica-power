@@ -1,5 +1,14 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { Suspense, lazy, use, useCallback, useEffect, useState, useSyncExternalStore } from 'react'
+import {
+  Suspense,
+  lazy,
+  use,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+} from 'react'
 
 import { api, onSessionRejected } from './api'
 import {
@@ -25,6 +34,10 @@ import { useRestartProbe } from './mexerica/desktop-updates/useRestartProbe'
 import { UpdatesDialogHost } from './mexerica/desktop-updates/UpdatesDialogHost'
 import { PanelErrorBoundary } from './mexerica/error-recovery/PanelErrorBoundary'
 import { LegalConsentGate } from './mexerica/legal-consent/LegalConsentGate'
+import {
+  WorkListMemory,
+  createWorkListMemory,
+} from './mexerica/projects-area/home/work-list-memory'
 import { showLocalLanguageNotice } from './mexerica/settings/language'
 import { WhatsNewHost } from './mexerica/whats-new/WhatsNewHost'
 import { TerminalKeyQuestion } from './mexerica/terminal-key/TerminalKeyQuestion'
@@ -76,6 +89,8 @@ function SignedInApp() {
   // Signing in to one more account, over the workspace.
   const adding = useSyncExternalStore(subscribeAddAccount, addAccountRequest)
   const signedIn = auth.status === 'authenticated'
+  const accountId = signedIn ? auth.user.id : undefined
+  const workLists = useMemo(() => (accountId ? createWorkListMemory() : null), [accountId])
 
   useRestartProbe(adding === null)
   const switching = Boolean(adding?.switching && signedIn)
@@ -183,11 +198,13 @@ function SignedInApp() {
       <div className="contents" inert={adding !== null}>
         <PanelErrorBoundary panel="workspace" resetKey={auth.user.id}>
           <LegalConsentGate userId={auth.user.id} onLogout={() => void logout()}>
-            <LazyWorkspace
-              user={auth.user}
-              onUserUpdated={(user) => setAuth({ status: 'authenticated', user })}
-              onLogout={() => logout()}
-            />
+            <WorkListMemory value={workLists}>
+              <LazyWorkspace
+                user={auth.user}
+                onUserUpdated={(user) => setAuth({ status: 'authenticated', user })}
+                onLogout={() => logout()}
+              />
+            </WorkListMemory>
             <TerminalKeyQuestion active={adding === null} />
             <UsageDataQuestion active={adding === null} />
             <UpdatesDialogHost key={auth.user.id} />

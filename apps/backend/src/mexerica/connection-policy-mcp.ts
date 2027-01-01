@@ -1,7 +1,6 @@
 import { credentialSourceOf } from '@/lib/agent/db/credential-source'
 
 import { enforceConfiguredConnectionPolicy } from './connection-policy-store'
-import { assertPlanAllows } from './plan-first/gate'
 import { hasDuplicateKeys } from './strict-json'
 
 import type { AgentRef } from '@/lib/agents/identity'
@@ -101,7 +100,6 @@ export async function enforceMcpConnectionPolicy(
   const needsCheck = mcpBodyNeedsCheck(body)
 
   if (needsCheck === false) return
-  await assertPlanAllows(agent.sessionId, false)
   const source = await credentialSourceOf(agent.sessionId)
 
   await enforceConfiguredConnectionPolicy(

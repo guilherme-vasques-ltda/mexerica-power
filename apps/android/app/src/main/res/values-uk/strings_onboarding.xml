@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
 <resources>
     <string name="onboarding_more">більше</string>
     <string name="onboarding_switch_account">Змінити обліковий запис</string>
@@ -102,6 +101,7 @@
     <string name="onboarding_claim_slow">Займає більше часу, ніж зазвичай</string>
     <string name="onboarding_claim_ready">Готовий</string>
     <string name="onboarding_claim_instabox_body">InstaBox запускає комп’ютери. Ваш комп’ютер Nuphos — один із них, тож ваші Агенти зберігають файли й інструменти в одному місці та працюють, навіть коли телефон заблоковано.</string>
+    <string name="onboarding_claim_instabox_visit">Відвідайте instabox.sh</string>
     <string name="onboarding_claim_failed">Безкоштовний комп’ютер не запустився. Можете використати свій.</string>
     <string name="onboarding_claim_nubie_failed">Не вдалося налаштувати Mexeriquinha. Спробуйте ще раз.</string>
     <string name="onboarding_connector_connect">Підключити %1$s</string>

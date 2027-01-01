@@ -5,23 +5,17 @@ import { teamDirectory } from '@/lib/agent/team-directory'
 import { AppError } from '@/lib/errors'
 
 import { isAgentCaller } from '../berga/guard'
-import { withBotRoles } from '../channels/role'
 import { ERROR_COPY } from '../error-copy'
 
 import type { AgentCaller } from '../berga/guard'
 
-/**
- * The team's people and Bots; teammates' Bots only for an app that says it shows the notice, and
- * the Bots' roles only for a signed-in person.
- */
+/** The team's people and Bots; teammates' Bots only for an app that says it shows the notice. */
 export async function appDirectory(
   viewerId: string,
   teamId: string,
   query: { q?: string; guests?: string },
-  person: boolean,
 ) {
-  const listed = await teamDirectory(teamId, viewerId, query.q ?? '')
-  const members = person ? await withBotRoles(listed) : listed
+  const members = await teamDirectory(teamId, viewerId, query.q ?? '')
 
   if (query.guests === '1') return members
 

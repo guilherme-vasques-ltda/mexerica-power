@@ -1,4 +1,3 @@
-// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { redisEnabled } from '@/lib/redis'
 
 import {
@@ -19,7 +18,6 @@ import type { AgentRunStoreTrace } from './trace'
  *  run by tailing its Redis Stream. Returns null when no run is recorded. */
 export async function streamAgentRunFromRedis(
   userId: string,
-  sessionId: string,
   streamId: string,
   resumeFrom: number | undefined,
   trace?: AgentRunStoreTrace,
@@ -130,7 +128,7 @@ export async function streamAgentRunFromRedis(
       heartbeat()
       heartbeatTimer = setInterval(heartbeat, SSE_HEARTBEAT_INTERVAL_MS)
 
-      const ctx = { key, oKey, sessionId, startIndex, startedAt, trace, state, emit, close }
+      const ctx = { key, oKey, startIndex, startedAt, trace, state, emit, close }
 
       await backfillAgentRunHistory(ctx)
       if (state.sawDone || state.closed) return

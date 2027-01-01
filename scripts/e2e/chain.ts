@@ -41,7 +41,7 @@ export function chain(
       if (existsSync(marker)) throw new Error(`Run one chain per artifacts dir: ${artifacts}`)
       writeFileSync(marker, name)
       console.log(`Artifacts: ${artifacts}`)
-      renderer = await prepareLocalRenderer()
+      renderer = await prepareLocalRenderer(name)
       stack = await startStack(options)
       desktop = await startDesktop(stack.apiUrl)
       desktop.page.setDefaultTimeout(30_000)

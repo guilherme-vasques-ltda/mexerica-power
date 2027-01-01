@@ -22,7 +22,6 @@ import {
 import { noteBergaRunEnd } from '@/mexerica/berga/run-crash-hook'
 import { scheduleContextCompactionAfterTurn } from '@/mexerica/auto-compaction/schedule'
 import { withTurnSticker } from '@/mexerica/reactions/sticker'
-import { sayingNext } from '@/mexerica/limit-continuation/note'
 import { TurnPaused } from '@/mexerica/turn-pause/guard'
 import { withRunTurnKey } from '@/mexerica/turn-undo/reply-key'
 import { replyMessageId } from '@/mexerica/chat-receipts/reply-id'
@@ -168,16 +167,13 @@ export async function persistInterruptedPreviewTurn(args: {
   finalStepStart: number
   steered: UIMessage[]
   error: unknown
-  /** What comes next for a turn a usage limit cut, in the person's language. */
+  /** What to do about a turn a usage limit cut, in the person's language. */
   next?: string
   emit: (frame: Record<string, unknown>) => void
 }): Promise<void> {
   const { run, sessionId, teamId, userId } = args
-  const interruption = sayingNext(
-    classifyPreviewInterruption(args.error, run.abortController.signal.aborted),
-    args.error,
-    args.next,
-  )
+  const cause = classifyPreviewInterruption(args.error, run.abortController.signal.aborted)
+  const interruption = args.next ? { ...cause, message: `${cause.message} ${args.next}` } : cause
 
   if (!(run.abortController.signal.reason instanceof TurnPaused))
     noteBergaRunEnd({ userId, teamId, sessionId }, interruption.reason)

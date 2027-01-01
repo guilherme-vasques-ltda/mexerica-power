@@ -5,9 +5,6 @@
 // configuration (a region, a base URL, the chosen model), and every other entry links to the
 // session's, so other programs keep their settings. The login stays shared (XDG_DATA_HOME/opencode).
 //
-// Its permission rules are not lost either: they are written into what each session starts with
-// (mexerica/opencode-shell.mjs), where they can restrict and never allow more.
-//
 // OpenCode also reads ~/.opencode as configuration, and a session can write there: it does not
 // start while that folder holds configuration, tools or plugins. Its bin/, where OpenCode's own
 // installer puts the CLI, is left alone.
@@ -18,7 +15,6 @@ import {
   mkdtempSync,
   readdirSync,
   readFileSync,
-  realpathSync,
   rmSync,
   statSync,
   symlinkSync,
@@ -26,7 +22,7 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, join, resolve } from 'node:path'
+import { join } from 'node:path'
 
 // The settings a provider and model choice need; nothing here starts a program.
 const KEPT_KEYS = [
@@ -137,72 +133,6 @@ export function openCodeProviderSettings(dir) {
     : settings
 }
 
-// OpenCode 1.x's older way to write a rule: `tools: { write: false }`.
-const EDIT_TOOLS = ['write', 'edit', 'patch', 'multiedit']
-const EFFECTS = ['allow', 'ask', 'deny']
-// A value OpenCode would refuse denies: what the person meant by it is not known.
-const effect = (value) => (EFFECTS.includes(value) ? value : 'deny')
-
-/** The rules of one configuration level, in OpenCode's order: [tool pattern, rule] pairs. */
-function levelRules({ tools, permission, permissions }) {
-  const map = {}
-  for (const [name, on] of Object.entries(isObject(tools) ? tools : {}))
-    map[EDIT_TOOLS.includes(name) ? 'edit' : name] = on === false ? 'deny' : 'allow'
-  const own = isObject(permission) ? permission : permission ? { '*': permission } : {}
-  // A key keeps the place it first had.
-  for (const [key, value] of Object.entries(own))
-    map[key] = isObject(value)
-      ? Object.fromEntries(Object.entries(value).map(([name, rule]) => [name, effect(rule)]))
-      : effect(value)
-  // OpenCode 2.x writes a list instead.
-  const list = (Array.isArray(permissions) ? permissions : [])
-    .filter((rule) => typeof rule?.action === 'string')
-    .map((rule) => [rule.action, { [rule.resource ?? '*']: effect(rule.effect) }])
-  return [...Object.entries(map), ...list]
-}
-
-const RULE_KEYS = ['tools', 'permission', 'permissions', 'agent', 'agents']
-
-/**
- * The permission rules of OpenCode's global configuration in `dirs`, a later folder read after an
- * earlier one: `rules` for every agent and `agents` by name. A file that sets rules and cannot be
- * read throws: a denial in it would be lost.
- */
-export function openCodeGlobalRules(dirs) {
-  const rules = []
-  const agents = {}
-  for (const dir of dirs) {
-    let config = {}
-    for (const name of CONFIG_FILES) {
-      let text
-      try {
-        text = readFileSync(join(dir, name), 'utf8')
-      } catch (error) {
-        if (['ENOENT', 'ENOTDIR'].includes(error.code)) continue
-        throw new Error(`Could not read OpenCode's configuration file ${name}: ${error.code}.`)
-      }
-      const file = parseJsonc(text)
-      if (!isObject(file)) {
-        if (!/"?(?:permissions?|tools)"?\s*:/u.test(text)) continue
-        throw new Error(
-          `OpenCode's configuration file ${name} sets permissions but is not valid. Correct it and try again.`,
-        )
-      }
-      const listed = [...(config.permissions ?? []), ...(file.permissions ?? [])]
-      config = merge(
-        config,
-        Object.fromEntries(RULE_KEYS.filter((key) => key in file).map((key) => [key, file[key]])),
-      )
-      if (listed.length) config.permissions = listed
-    }
-    rules.push(...levelRules(config))
-    for (const group of [config.agent, config.agents])
-      for (const [name, agent] of Object.entries(isObject(group) ? group : {}))
-        if (isObject(agent)) (agents[name] ??= []).push(...levelRules(agent))
-  }
-  return { rules, agents }
-}
-
 /** Throws when ~/.opencode holds OpenCode configuration, tools or plugins. */
 export function assertNoHomeOpenCodeConfig(home) {
   const dir = join(home, '.opencode')
@@ -218,35 +148,6 @@ export function assertNoHomeOpenCodeConfig(home) {
     throw new Error(
       "OpenCode cannot start for a Bot while ~/.opencode holds configuration, tools or plugins. Move them to OpenCode's configuration folder.",
     )
-}
-
-/**
- * Throws when the project holds OpenCode settings of its own, in `cwd` or any folder above it. They
- * can name programs, and nothing of the project runs while its plan waits for the person.
- */
-export function assertNoProjectOpenCodeConfig(cwd) {
-  const names = (dir) => {
-    try {
-      return readdirSync(dir).map((name) => name.toLowerCase())
-    } catch {
-      return []
-    }
-  }
-  const settings = (name) => CONFIG_FILES.includes(name) && name !== 'config.json'
-
-  const above = (dir) => (dirname(dir) === dir ? [dir] : [dir, ...above(dirname(dir))])
-
-  // OpenCode reads the folders above the real one, which a link to `cwd` hides.
-  for (const dir of new Set([...above(resolve(cwd)), ...above(realpathSync(cwd))]))
-    if (
-      names(dir).some(settings) ||
-      names(join(dir, '.opencode')).some(
-        (name) => settings(name) || name === 'plugin' || name === 'plugins',
-      )
-    )
-      throw new Error(
-        'The plan did not start: this project has its own OpenCode settings or plugins, which can run before you approve.',
-      )
 }
 
 function link(target, path) {
@@ -300,7 +201,7 @@ function skipPluginInstall(dir) {
   )
 }
 
-export const configHome = (env) => env.XDG_CONFIG_HOME || join(env.HOME ?? '', '.config')
+const configHome = (env) => env.XDG_CONFIG_HOME || join(env.HOME ?? '', '.config')
 
 /**
  * The env OpenCode starts with, under a private configuration home, and how to remove it. The

@@ -1,7 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // #4619: a move used to wait for the turn to end; it stops the turn as Stop does instead.
 import { agentEvents, agentLog } from './agent-log.ts'
-import { MOVE_WAITS } from './move-menu-scenarios.ts'
 import { artifacts, until } from './processes.ts'
 import { newTask, pickAgent, send } from './ui.ts'
 
@@ -11,7 +10,6 @@ import type { Scenario } from './ui.ts'
 export const moveMidTurnScenarios: Scenario[] = [
   {
     name: 'move a Task while it answers, and its turn stops and the next message runs on the new agent',
-    expected: MOVE_WAITS,
     run: async (page, stack) => {
       await newTask(page)
       await pickAgent(page, 'E2E fixture agent')
@@ -20,11 +18,9 @@ export const moveMidTurnScenarios: Scenario[] = [
         agentEvents(stack).includes('start E2E_DELIVERY:move-held'),
       )
       await pickAgent(page, 'E2E second agent')
-      // The move waits for the response; this one is told to stop it.
-      await page.getByRole('button', { name: 'Stop and move now' }).click()
       await page
         .getByText(
-          'moved this job from Claude Code · E2E fixture agent to Claude Code · E2E second agent',
+          'moved this job from Claude Code in E2E fixture agent to Claude Code in E2E second agent',
         )
         .filter({ visible: true })
         .waitFor()

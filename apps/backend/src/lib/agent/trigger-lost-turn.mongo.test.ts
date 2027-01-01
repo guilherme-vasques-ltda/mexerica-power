@@ -141,7 +141,6 @@ function reattach(back: keyof typeof RUNTIME, pending?: Promise<unknown>) {
       ? {}
       : { reattached: (pending ?? Promise.resolve()).then(() => reattached) }),
     client: {
-      reclaimPrompt: async () => false,
       getSessionExecutionState: async () => {
         if (!state) throw new Error('runtime state unreadable')
 

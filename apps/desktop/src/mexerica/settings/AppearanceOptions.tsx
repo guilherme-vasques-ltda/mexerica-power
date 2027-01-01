@@ -1,7 +1,6 @@
 import { t } from '../../i18n'
 import { SubHeader } from '../../views/settings/shared'
 import { AppIconPicker } from '../AppIconPicker'
-import { BergaScreenSetting } from '../berga/screen/ScreenSetting'
 import { ChatSettingsShortcut } from '../chat-ui/ChatSettingsShortcut'
 import { DetectCodePreference } from '../code-detect/DetectCodePreference'
 import { ConclusionImagePreference } from '../conclusion-image/ConclusionImagePreference'
@@ -48,7 +47,6 @@ export function AppearanceOptions({
         <PhrasePreference />
         <MentionModelsPreference />
         {teamId && <SpecialistPilotSetting teamId={teamId} userId={userId} />}
-        {teamId && <BergaScreenSetting teamId={teamId} userId={userId} />}
         <PromptLinkPreference />
       </section>
       <section>

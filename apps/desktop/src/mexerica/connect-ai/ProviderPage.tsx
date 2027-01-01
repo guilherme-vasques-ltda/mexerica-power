@@ -12,7 +12,6 @@ import type { ReactNode } from 'react'
 /** One provider's page in Add connection: its key, its saved key or, for Mexerica AI, a model. */
 export function ProviderPage({
   selected,
-  inFile = false,
   name,
   gateway,
   heading: Heading,
@@ -32,8 +31,6 @@ export function ProviderPage({
   onManaged,
 }: {
   selected: CardId
-  /** The key goes to a file of this computer's agent, not to the credential store. */
-  inFile?: boolean
   name: string
   /** The provider relays the conversation to other AIs with the person's key. */
   gateway: boolean
@@ -65,13 +62,9 @@ export function ProviderPage({
       <p className="mb-6 text-[13px] text-tertiary">
         {selected === 'mexerica'
           ? t('Mexerica AI needs no key: it uses your account.')
-          : inFile
-            ? t(
-                'Paste this service’s access key. It is tested before it is saved, stays in a file on this computer and is never sent to Mexerica’s server.',
-              )
-            : t(
-                'Paste this service’s access key. It is tested before it is saved and kept only in this computer’s secure credential store.',
-              )}
+          : t(
+              'Paste this service’s access key. It is tested before it is saved and kept only in this computer’s secure credential store.',
+            )}
       </p>
       {gateway && (
         <p className="mb-4 text-xs leading-5 text-secondary">

@@ -1,9 +1,4 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import clsx from 'clsx'
-import { useContext } from 'react'
-
-import { BergaScreenContext } from '../../../mexerica/berga/screen/context'
-
 import { currentModel } from './creditNotice'
 import { AgentStatusBanner } from './ReadOnlyNotice'
 
@@ -38,20 +33,9 @@ export function ComposerOverlays({
   diskCovered: boolean
 }) {
   const model = runtimeControl?.model ?? currentModel(modelControl?.data)
-  const newScreen = useContext(BergaScreenContext)
 
   return (
-    <div
-      className={
-        inFlow
-          ? undefined
-          : clsx(
-              'absolute inset-x-0 bottom-full',
-              // The waiting line stays, so it takes its own room instead of covering a message.
-              newScreen && 'has-[[data-waiting-line]]:static',
-            )
-      }
-    >
+    <div className={inFlow ? undefined : 'absolute inset-x-0 bottom-full'}>
       {aboveStatus}
       {!readOnly && runtimeControl && (
         <AgentStatusBanner

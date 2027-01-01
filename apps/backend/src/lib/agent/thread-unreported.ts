@@ -8,7 +8,7 @@ import { agentConversations, agentMessages } from './db/shared'
 import { toolNameOf } from './db/transcript-tool-output'
 import { systemSender } from './message-metadata'
 import { taskReports } from './task-reports'
-import { threadReminderId, threadReportNoticeId } from './thread-report-notice'
+import { threadReportNoticeId } from './thread-report-notice'
 
 import type { AgentConversation } from './db'
 import type { MessageMetadata } from './message-metadata'
@@ -148,7 +148,7 @@ async function remindUnreported(agent: AgentConversation, message: WokeMessage, 
       userId,
       teamId,
       targetSessionId: sessionId,
-      messageId: threadReminderId(sessionId, message.id),
+      messageId: `thread-reminder-${sessionId}-${message.id}`,
       locale: agent.metadata?.locale ?? 'en-US',
     },
     agent,

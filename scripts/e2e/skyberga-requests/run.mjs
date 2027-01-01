@@ -135,12 +135,7 @@ try {
   const stack = await startStack({
     backendStub: {
       preload: resolve(import.meta.dirname, '../cli-release-stub.ts'),
-      env: {
-        LINEAR_TOKEN_ENCRYPTION_KEY: randomBytes(32).toString('base64'),
-        // As in production: with the short ones of the other scenarios, a slow network ends a request.
-        NUPHOS_TUNNEL_HEARTBEAT_MS: '5000',
-        NUPHOS_TUNNEL_IDLE_TIMEOUT_MS: '15000',
-      },
+      env: { LINEAR_TOKEN_ENCRYPTION_KEY: randomBytes(32).toString('base64') },
     },
   })
   const [cdpPort] = await freePorts(1)

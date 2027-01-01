@@ -86,10 +86,7 @@ function sourceOf(value: unknown, isManaged: boolean): ResearchSource[] {
   ]
 }
 
-/** Whether the call is one of Mexerica's own searches or page reads, whatever came of it. */
-export const isResearchCall = (part: ResearchPart) => TOOL.test(part.toolName)
-
-type ResearchPart = { toolName: string; state?: string; output?: unknown; errorText?: string }
+type ResearchPart = { toolName: string; state?: string; output?: unknown }
 
 export function readResearchSources(part: ResearchPart): ResearchSources | null {
   if (!TOOL.test(part.toolName) || part.state !== 'output-available') return null
@@ -102,13 +99,5 @@ export function readResearchSources(part: ResearchPart): ResearchSources | null 
   return sources.length ? { service: payload.service.slice(0, 40), sources } : null
 }
 
-/** A routine's search that did not run for lack of a service, a key or this Agent's permission. */
-export const researchNotSetUp = (part: ResearchPart): boolean =>
-  part.state === 'output-error' &&
-  isResearchCall(part) &&
-  // Each runtime wraps an error its own way, so the code is not always the first word.
-  part.errorText?.includes('research_not_set_up: ') === true
-
-/** A research call with a card of its own, so what it brought, or why it did not run, is not folded away. */
-export const isResearchCardPart = (part: ResearchPart) =>
-  readResearchSources(part) !== null || researchNotSetUp(part)
+/** A research call that brought sources: a card of its own, so the sources are never folded away. */
+export const isResearchCardPart = (part: ResearchPart) => readResearchSources(part) !== null

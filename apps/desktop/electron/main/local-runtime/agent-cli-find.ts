@@ -134,9 +134,6 @@ export function claudeCodeScript(file: string): string {
 /** The last CLI found inside a Microsoft Store app, which only an async lookup can find, or picked by hand. */
 export const storeCli: Partial<Record<LocalAgentProvider, string>> = {}
 
-/** Mexerica: the CLIs this app carries, which run before any the computer has (bundled-pi.ts). */
-export const bundledCli: Partial<Record<LocalAgentProvider, string>> = {}
-
 /** The command each agent installs as, when it is not the provider's own id. */
 const CLI_NAME: Partial<Record<LocalAgentProvider, string>> = {
   'claude-code': 'claude',
@@ -149,9 +146,6 @@ const CLI_NAME: Partial<Record<LocalAgentProvider, string>> = {
  *  then to the copy a desktop app (Claude, ChatGPT) keeps for itself. */
 export function findAgentCli(provider: LocalAgentProvider, env: NodeJS.ProcessEnv): string | null {
   requireExternal(provider)
-  const included = bundledCli[provider]
-
-  if (included && executable(included)) return included
   const home = homeOf(env)
   const dirs = [
     ...(envValue(env, 'PATH') ?? '').split(path.delimiter).filter(Boolean),

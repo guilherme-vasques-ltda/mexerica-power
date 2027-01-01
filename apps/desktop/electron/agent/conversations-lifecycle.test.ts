@@ -144,13 +144,11 @@ test('only opted-in archive reads request storage', async () => {
 test('focus is an optional hint on an existing team listing', async () => {
   await listConversations('team-a', { desktopFocused: true })
   await listConversations('team-a', { desktopFocused: false })
-  await listConversations('team-a', { desktopFocused: true, focusOnly: true })
   assert.deepEqual(
     calls.map((call) => call.path),
     [
       '/agent/conversations?teamId=team-a&desktopFocused=true',
       '/agent/conversations?teamId=team-a',
-      '/agent/conversations?teamId=team-a&desktopFocused=true&focusOnly=true',
     ],
   )
 })

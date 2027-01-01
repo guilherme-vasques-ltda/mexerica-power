@@ -4,8 +4,6 @@ export type WorkTreeScope = { userId: string; teamId: string; workId: string }
 
 export type WorkTreeView = {
   collapsed: ReadonlySet<string>
-  /** Opened by the person, where branches start folded. */
-  expanded?: ReadonlySet<string>
   /** Absent until a pill is chosen in this work. */
   filter?: SubAgentsFilter
   /** Rows drawn past the first ones. */

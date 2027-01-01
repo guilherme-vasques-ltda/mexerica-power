@@ -57,27 +57,6 @@ function deps(overrides: Partial<BoxUpdateDeps> = {}) {
   return { value, calls }
 }
 
-test('an agent that came with the computer’s CLI is current and has no update of its own', async () => {
-  const cli = { installed: true, loggedIn: false, bundled: true }
-  const { value } = deps({
-    status: async () =>
-      ({
-        cliVersion: '0.5.0',
-        agentUpdate: {},
-        agents: { pi: { version: 'pi 1.12.0', cli }, codex: { version: 'codex 0.8.0' } },
-      }) as unknown as LocalRuntimeStatus,
-    latestAgentVersions: async () => ({ pi: '1.13.0', codex: '0.9.0' }),
-  })
-  const update = await boxUpdateStatus(claude, value)
-
-  expect(update?.agents[0]).toEqual({
-    provider: 'pi',
-    currentVersion: '1.12.0',
-    latestVersion: '1.12.0',
-  })
-  expect(update?.targets).toEqual(['runtime', 'codex'])
-})
-
 const host = (agentUpdate: LocalRuntimeStatus['agentUpdate']) =>
   deps({
     status: async () =>

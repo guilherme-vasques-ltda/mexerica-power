@@ -76,8 +76,6 @@ class OwnCredentialCardFixtureDeviceTest {
     private var savedAccess: Any? = null
     private var savedOnRevoked: () -> Unit = {}
     @Volatile private var claimed = false
-    /** Connected before, and since refused by Google. */
-    @Volatile private var refused = false
     private var shown: Activity? = null
     private var launch: Intent? = null
     private lateinit var browser: Instrumentation.ActivityMonitor
@@ -119,7 +117,6 @@ class OwnCredentialCardFixtureDeviceTest {
             val text = when (path) {
                 "/agent/credential-options" -> if (claimed)
                     """{"options":{"personalCredentials":[{"provider":"gmail","login":"riley@example.com"}]}}"""
-                    else if (refused) """{"options":{"personalCredentials":[{"provider":"gmail","login":"riley@example.com","status":"reconnect_required"}]}}"""
                     else """{"options":{}}"""
                 "/personal-credentials/gmail/start" ->
                     """{"authorizeUrl":"https://accounts.example.com/o/oauth2/auth?fixture=1","state":"fixture-state"}"""
@@ -151,14 +148,7 @@ class OwnCredentialCardFixtureDeviceTest {
         Http::class.java.getDeclaredField("client").also { it.isAccessible = true }.set(null, original)
     }
 
-    @Test fun anOwnGmailNotConnectedYetIsSignedInToFromTheCard() = signsInToGmailFromTheCard()
-
-    @Test fun anOwnGmailNeedingReconnectIsSignedInToFromTheCard() {
-        refused = true
-        signsInToGmailFromTheCard()
-    }
-
-    private fun signsInToGmailFromTheCard() {
+    @Test fun anOwnGmailNotConnectedYetIsSignedInToFromTheCard() {
         val transport = Transport()
         val session = ChannelSession(team.id, "bot-mail", "Mail Helper", transport)
         val connectors = ConnectorsStore(ConnectorApi(token))

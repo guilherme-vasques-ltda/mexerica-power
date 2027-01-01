@@ -34,8 +34,7 @@ import { actionOutcome, createLiveToolBridge } from './live-tool-bridge.ts'
 import { sameScope } from './live-snapshot.ts'
 import { liveStepText } from './live-step-copy.ts'
 import { LiveFault } from './live-transport.ts'
-import { createBehind } from '../../mexerica/skyberga/behind.ts'
-import { liveDirectDeps, liveDirectFor } from '../../mexerica/skyberga/live-actions.ts'
+import { liveDirectFor } from '../../mexerica/skyberga/live-actions.ts'
 import { defaultBrowserClosed } from '../../mexerica/skyberga/browser-closed.ts'
 import { createStepHands } from '../../mexerica/skyberga/step-hands.ts'
 import { createStepWork } from '../../mexerica/skyberga/step-work.ts'
@@ -132,12 +131,14 @@ export function registerDesktopLive(
     ...createStepHands({
       allowAct: () => core.values().allowAct,
       appsAllowed,
+      checkCapture: runtime.checkCapture,
       ...driver.reading,
       written: driver.written,
       knownWindow: driver.surface,
       focus: driver.focus,
+      metadata: driver.metadata,
       snapshot: driver.snapshot,
-      ...createBehind(core, liveDirectDeps(core)),
+      direct,
       submit: (intent, turnId, only) => runtime.submit(intent, turnId, only),
       finishTurn: (grant, turnId) => runtime.finishTurn(grant, turnId),
       signalFor: controller.signalFor.bind(controller),

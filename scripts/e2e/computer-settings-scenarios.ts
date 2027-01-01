@@ -6,7 +6,7 @@ import { hostname } from 'node:os'
 import { join } from 'node:path'
 
 import { artifacts, until } from './processes.ts'
-import { openComputers, shootBothThemes } from './ui.ts'
+import { openComputers, openFromSearch, shootBothThemes } from './ui.ts'
 
 import type { Scenario } from './ui.ts'
 import type { Page } from 'playwright-core'
@@ -24,13 +24,10 @@ async function openSettings(page: Page) {
   await page.getByRole('switch', { name: 'Install updates automatically' }).waitFor()
 }
 
-/** This computer's Updates, through the account menu. */
-async function openUpdates(page: Page, email: string) {
-  await page.getByRole('button', { name: email, exact: true }).click()
-  await page.getByRole('menuitem', { name: 'Help', exact: true }).click()
-  await page.getByRole('menuitem', { name: 'Check for updates' }).click()
-
-  return page.getByRole('dialog', { name: 'Updates', exact: true })
+/** This computer's Updates page, through ⌘K's Settings. */
+async function openUpdates(page: Page) {
+  await openFromSearch(page, 'Settings')
+  await page.getByRole('navigation').getByRole('button', { name: 'Updates', exact: true }).click()
 }
 
 async function close(page: Page) {
@@ -46,16 +43,14 @@ export const computerSettingsScenarios: Scenario[] = [
     // With a self-hosted backend Updates says the app does not look for updates and offers the
     // download, rather than a check that would do nothing (#6820).
     name: "this computer's Updates offers the download with a self-hosted backend, not a check that does nothing",
-    run: async (page, stack) => {
-      const updates = await openUpdates(page, stack.email)
-
-      await updates.getByText(NO_CHECKS, { exact: true }).waitFor({ timeout: 10_000 })
-      await updates.getByRole('button', { name: 'Download installer', exact: true }).waitFor()
-      if ((await updates.getByRole('button', { name: 'Check for updates' }).count()) > 0)
+    run: async (page) => {
+      await openUpdates(page)
+      await page.getByText(NO_CHECKS, { exact: true }).waitFor({ timeout: 10_000 })
+      await page.getByRole('button', { name: 'Download installer', exact: true }).waitFor()
+      if ((await page.getByRole('button', { name: 'Check for updates' }).count()) > 0)
         throw new Error('Updates offers a check that does nothing with this server')
       await shootBothThemes(page, 'updates-self-hosted')
-      await page.keyboard.press('Escape')
-      await updates.waitFor({ state: 'hidden' })
+      await page.getByText('Back to app', { exact: true }).click()
     },
   },
   {

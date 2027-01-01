@@ -297,27 +297,6 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Linear access on MongoDB', () =>
     ).toEqual([accountId, oauth, workspace].sort((a, b) => a.localeCompare(b)))
   })
 
-  test('"All" includes a Linear connected with a key alone, as far as the Bot is allowed', async () => {
-    const { accountId } = await connectKey()
-    const select = (credentialAccess: Record<string, unknown>) =>
-      agentConversations().updateOne(
-        { sessionId: BOT },
-        { $set: { credentialAccess: credentialAccess as never } },
-      )
-    const usable = async () =>
-      (await usableLinearAccounts(ctx(), 'read', deps)).map((each) => each.id)
-
-    await select({ allCredentials: true, personalCredentialIds: [] })
-    expect(await usable()).toEqual([accountId])
-    await select({ allCredentials: true, teamIdentity: ['linear'] })
-    expect(await usable()).toEqual([])
-    await select({ personalCredentialIds: [] })
-    expect(await usable()).toEqual([])
-    await select({ allCredentials: true })
-    await setAccountBot({ teamId, userId, membership: 0 }, accountId, BOT, [])
-    expect(await usable()).toEqual([])
-  })
-
   test('a team workspace is used only when every reader of the conversation has access', async () => {
     const workspace = await seedWorkspace([userId])
     const bindingId = workspace.slice('workspace:'.length)

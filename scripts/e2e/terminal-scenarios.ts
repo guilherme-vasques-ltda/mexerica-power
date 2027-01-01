@@ -34,15 +34,34 @@ const measure = () => {
 
 /** Mounts one terminal view from the app's own modules and sweeps the height of its pane. */
 const sweep = async ({
+  module,
   exportName,
   heights,
 }: {
-  exportName: 'SshTerminalView' | 'ExecTerminalView'
+  module: string
+  exportName: string
   heights: number[]
 }) => {
-  const modules = e2eModules
-  const { createElement, createRoot, ThemeContext } = modules
-  const view = modules[exportName] as Parameters<typeof createElement>[0]
+  // The app runs off vite in dev, so its sources import by URL, and the react URL vite
+  // rewrote into them is the instance already running the app.
+  const depUrl = async (file: string, needle: string) => {
+    const source = await (await fetch(file)).text()
+    const url = [...source.matchAll(/from "([^"]+)"/g)]
+      .map(([, href]) => href)
+      .find((href) => href?.includes(needle))
+
+    if (!url) throw new Error(`no ${needle} import left in ${file}`)
+
+    return url
+  }
+  // A variable, not a literal: these are the renderer's own URLs, which tsc cannot resolve.
+  const themeUrl = '/src/hooks/useTheme.ts'
+  const react = await import(/* @vite-ignore */ await depUrl(themeUrl, '/react.js'))
+  const client = await import(/* @vite-ignore */ await depUrl('/src/main.tsx', 'react-dom_client'))
+  const { createElement } = react.createElement ? react : react.default
+  const { createRoot } = client.createRoot ? client : client.default
+  const { ThemeContext } = await import(/* @vite-ignore */ themeUrl)
+  const view = (await import(/* @vite-ignore */ module))[exportName]
   // Fictional, and enough to render: an SSH session that reports itself connected, a pod
   // exec whose start never settles, so neither view reaches for a host that is not there.
   const props = {
@@ -201,8 +220,11 @@ export const terminalScenarios: Scenario[] = [
       const heights = [700, 704, 708, 712, 716, 720, 724]
       const cut: string[] = []
 
-      for (const exportName of ['SshTerminalView', 'ExecTerminalView'] as const) {
-        const over = await page.evaluate(sweep, { exportName, heights })
+      for (const [module, exportName] of [
+        ['/src/components/SshTerminalView.tsx', 'SshTerminalView'],
+        ['/src/components/PodTerminalView.tsx', 'ExecTerminalView'],
+      ]) {
+        const over = await page.evaluate(sweep, { module, exportName, heights })
 
         if (over.length > 0)
           cut.push(

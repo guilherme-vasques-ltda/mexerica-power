@@ -1,4 +1,5 @@
-import { sameQuote } from '../cloud-stock/commerce'
+import { isDeepStrictEqual } from 'node:util'
+
 import { resolveCloudOffer } from './offer'
 
 import type { StockQuote } from '../cloud-stock/commerce'
@@ -14,9 +15,9 @@ export type CheckoutPreview = {
   quote: StockQuote
 }
 
-export function canStartCheckout(order: StockOrder, at: Date, allowLinked = false) {
+export function canStartCheckout(order: StockOrder, at: Date) {
   return (
-    (order.status === 'reserved' || (allowLinked && order.status === 'linked')) &&
+    order.status === 'reserved' &&
     order._id.trim() !== '' &&
     order.teamId.trim() !== '' &&
     order.expiresAt !== undefined &&
@@ -40,9 +41,9 @@ export function prepareCloudCheckout(
   )
     return null
 
-  const result = resolveCloudOffer(offer, preview.market, true, order.quote.interval, order.quote)
+  const result = resolveCloudOffer(offer, preview.market, true, order.quote)
 
-  if (result.status !== 'confirmed' || !sameQuote(result.quote, preview.quote)) return null
+  if (result.status !== 'confirmed' || !isDeepStrictEqual(result.quote, preview.quote)) return null
 
   return {
     idempotencyKey: `cloud:attach:${order._id}`,

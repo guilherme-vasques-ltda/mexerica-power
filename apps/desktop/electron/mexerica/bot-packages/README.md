@@ -21,19 +21,14 @@ packages/<id>/
   card.json          Como a tela mostra: autor, categoria, rosto, resumo, exemplos
   skills/<nome>/     As skills, em SKILL.md e arquivos de texto
   files.json         Gerado das skills por pack.ts; não edite
-comum-redes/skills/  Skills que vários pacotes de redes usam, guardadas uma vez
-descriptions.json    As descrições das skills, geradas por pack.ts; não edite
-catalog.ts           Os pacotes oferecidos, sem os arquivos das skills
-bundle.ts            O ZIP do pacote, carregado só ao instalar ou salvar
+catalog.ts           Os pacotes oferecidos
 ```
-
-Para usar uma skill comum, liste-a em `skills` no manifesto com `directory` igual a `skills/<nome>` e não crie a pasta no pacote: `pack.ts` a copia de `comum-redes/`. Ao mudar uma skill comum, aumente `source.version` de cada pacote que a usa.
 
 ## Criar ou mudar um pacote
 
 1. Edite a pasta e aumente `source.version`.
 2. Rode `node electron/mexerica/bot-packages/pack.ts` em `apps/desktop`.
-3. Num pacote novo, inclua em `catalog.ts` e em `bundle.ts`.
+3. Num pacote novo, inclua em `catalog.ts`.
 4. Rode `pnpm test`.
 
 No pacote `mexerica-motion`, os arquivos de `skills/estudio/motor/` têm um sufixo `.txt` para que as ferramentas do Desktop os tratem como texto. O `pack.ts` retira esse sufixo dos arquivos `.mjs`, `.js`, `.py` e `.html` ao montar `files.json`. O Bot os lê pelos nomes originais. A versão 2.0.0 permite preparar e revisar uma ficha por cena na conversa direta do Desktop. A 2.1.0 envia os pedidos à fal.ai pelo servidor, com a chave salva em Configurações e um passe curto (`fal_key_use`), sem pedir `FAL_KEY`. O servidor só envia depois que a pessoa aprova o cartão do lote.
@@ -62,16 +57,6 @@ Use `/demo` para conferir os três exemplos de `skills/conferir/demo.md`. O serv
 Com `MEXERICA_FISCAL_BR_ENABLED`, procure **Fiscal Brasil** nos Agentes completos. Instale sem conectar contas e teste `/inicio` e `/guia`. O roteiro da primeira conversa e o guia ficam em `skills/empresa-br/`. O guia lista os comandos. Mantenha a lista alinhada com o manifesto ao atualizar o pacote.
 
 As referências têm data de pesquisa. Revise a vigência por competência e marque a data de cada revisão. Os exemplos de cálculo são fictícios. Os scripts são texto para uso opcional em ambiente privado e não rodam na instalação. As seis rotinas chegam desligadas e pedem apenas resumos. A instrução não limita as ferramentas da automação. Use um Agente privado por empresa; não grave fichas nas memórias pessoais ou da equipe.
-
-## Gravatanga
-
-Agente de LinkedIn, sempre no catálogo e sem conexão obrigatória. O Otto é um conector próprio, não um serviço de Mexerica Plugins, por isso não entra em `requirements`. Usa as quatro skills de `comum-redes/` (`marca`, `ideia`, `conferir`, `aprender`). A leitura da ficha da marca pelo `id` precisa de um servidor atualizado. O limite de 3.000 caracteres nas instruções tem data: revise a data junto com o número. O tamanho é contado pela ferramenta `contar_post` do servidor (`bot-packages/contar-post.ts`), que só os pacotes de redes recebem: alguns motores não dão terminal ao Agente. No LinkedIn ela conta unidades UTF-16, porque a ajuda deles não diz como conta. A rotina de sexta chega desligada e só pergunta.
-
-## Xuxu
-
-Agente do X, posts e comentários, sempre no catálogo e sem conexão obrigatória. Usa as quatro skills de `comum-redes/`. Os comentários chegam só por print ou texto colado.
-
-A contagem é a ferramenta `contar_post` do servidor, com a regra de https://docs.x.com/fundamentals/counting-characters lida em 31/12/2026. `contar-post.test.ts`, no backend, tem os tamanhos dados pela biblioteca `twitter-text`. A lista de terminações de site sem `https://` é curta de propósito.
 
 ## Atualização
 

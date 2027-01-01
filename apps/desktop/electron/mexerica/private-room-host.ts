@@ -9,7 +9,6 @@
 // request is cancelled, so the agent answers in text without touching anything.
 import { withBotStorage } from './bot-storage-device.ts'
 import { PrivateRoomDeviceStream, withPrivateRoom } from './private-room-device.ts'
-import { withScreenRender } from './screen-render/stream.ts'
 import { fetchRoomKey, privateAtlasRequest, thisPrivateDevice } from './private-room.ts'
 
 import type { PrivateAgent } from './private-room-device.ts'
@@ -32,9 +31,9 @@ const PRIVATE_PROMPT =
 const record = (raw: unknown): Record<string, unknown> =>
   typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>) : {}
 
-/** The status the tunnel announces: bot storage, private rooms and screen drawing, all done here. */
+/** The status the tunnel announces: bot storage and private rooms, both read by this computer. */
 export const withDeviceHosts = (status: () => LocalRuntimeTunnelStatus) =>
-  withScreenRender(withPrivateRoom(withBotStorage(status)))
+  withPrivateRoom(withBotStorage(status))
 
 /** The tunnel's private-room stream, for tunnel-streams.ts. */
 export function privateRoomStreams(runtime: Runtime) {

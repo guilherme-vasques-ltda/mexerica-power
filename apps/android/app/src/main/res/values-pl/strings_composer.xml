@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
 <resources>
     <string name="composer_draft_save_failed">Nie udało się zapisać szkicu. Zwolnij miejsce i spróbuj ponownie.</string>
     <string name="composer_voice_unavailable">Wybierz zespół i potwierdź udostępnianie AI, aby korzystać z głosu.</string>
@@ -114,7 +113,7 @@
     <string name="composer_loading_attachments">Wczytywanie załączników…</string>
     <string name="composer_save_file">Zapisz %1$s</string>
     <string name="composer_downloading">Pobieram…</string>
-    <string name="composer_attachments_expired">Plik wygasł — nie jest już dostępny.</string>
+    <string name="composer_attachments_expired">Załączniki wygasły lub są niedostępne</string>
     <string name="composer_save_failed">Nie udało się zapisać pliku. Spróbuj ponownie.</string>
     <string name="composer_retry_attachments">Ponów załączniki</string>
     <string name="composer_no_computers_connected">Brak połączonych komputerów</string>

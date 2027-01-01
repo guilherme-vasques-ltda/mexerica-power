@@ -1,9 +1,9 @@
 // MEP-1209: detect live host pressure (memory, disk, CPU) on an already-open conversation and
 // rank healthy alternate runtimes with spare capacity so the user can move explicitly.
-import { MEMORY_WARN_PERCENT } from '../../../shared/mexerica/machine-memory.ts'
 import { t } from '../../i18n/index.ts'
 import { diskWarning } from '../../views/settings/boxMetricsPresentation.ts'
 
+import { MEMORY_WARN_PERCENT } from '../../../shared/mexerica/machine-memory.ts'
 import { machineMemory, sessionLabel } from './presentation.ts'
 
 import type { AgentDevice } from '../../api/device-types.ts'
@@ -39,6 +39,7 @@ export type PressureHandoffPlan = {
   pressure: HostPressureState
   deviceName: string
   bestTarget: HandoffTarget | null
+  requiresLocalConfirmation: boolean
 }
 
 export type RankHandoffInput = {
@@ -54,6 +55,7 @@ export type BuildPressurePlanInput = {
   device: AgentDevice | undefined
   devices: AgentDevice[]
   runtimeControl: RuntimeControl | undefined
+  hasUnsyncedLocalFiles?: boolean
   diskSnoozed?: boolean
 }
 
@@ -63,7 +65,7 @@ export const pressureDismissKey = (sessionId: string | undefined, deviceId: stri
 
 /** Reads live pressure signals only; stale and offline readings never trigger a handoff prompt. */
 export function detectHostPressure(device: AgentDevice | undefined): HostPressureState | null {
-  if (device?.metricsStatus !== 'live') return null
+  if (!device || device.metricsStatus !== 'live') return null
 
   const memory = machineMemory(device)
   const disk = diskWarning(device)
@@ -172,6 +174,7 @@ export function buildPressureHandoffPlan({
   device,
   devices,
   runtimeControl,
+  hasUnsyncedLocalFiles = false,
   diskSnoozed = false,
 }: BuildPressurePlanInput): PressureHandoffPlan | null {
   if (!active) return null
@@ -201,6 +204,7 @@ export function buildPressureHandoffPlan({
     pressure: { ...pressure, reasons },
     deviceName: pressure.deviceName,
     bestTarget,
+    requiresLocalConfirmation: bestTarget !== null && hasUnsyncedLocalFiles,
   }
 }
 

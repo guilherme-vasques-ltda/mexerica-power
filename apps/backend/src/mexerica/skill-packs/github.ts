@@ -38,8 +38,6 @@ export async function latestCommit(
   pack: SkillPackSource,
   etag: string | null,
 ): Promise<LatestCommit> {
-  // The version is ours to move, so the source is not asked for a newer one.
-  if (pack.commit) return { status: 'new', sha: pack.commit, etag: null }
   const url = `https://api.github.com/repos/${encodeURIComponent(pack.owner)}/${encodeURIComponent(pack.repo)}/commits/HEAD`
   const response = await pinnedFetch(url, {
     headers: {

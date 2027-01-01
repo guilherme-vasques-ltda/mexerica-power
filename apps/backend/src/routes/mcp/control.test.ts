@@ -36,8 +36,6 @@ let active: { streamId: string } | null
 let frames: Record<string, { id: string; frame: string }[]>
 // A self-hosted compose stack runs without Redis: runs live in this process only.
 let redisOn: boolean
-// Redis is on, but the read of a stream failed.
-let framesUnreadable: boolean
 
 useReservedBoundary(noReservedBots)
 useArchiveCleanup({ cleanUpArchived: async () => {} })
@@ -95,8 +93,8 @@ usePendingMessages({
 })
 useAgentRunStore({
   getActiveAgentRunForSession: async () => (redisOn ? active : null),
-  readAgentRunFramesAfter: async (_owner, _session, streamId, after, count) => {
-    if (!redisOn || framesUnreadable) return null
+  readAgentRunFramesAfter: async (_owner, streamId, after, count) => {
+    if (!redisOn) return null
     const all = frames[streamId] ?? []
     const from = after === '-' ? 0 : all.findIndex((entry) => entry.id === after) + 1
 
@@ -137,7 +135,6 @@ beforeEach(() => {
   active = null
   frames = {}
   redisOn = true
-  framesUnreadable = false
   agentRuns.clear()
 })
 
@@ -427,22 +424,6 @@ describe('nuphos_events', () => {
       turn_ended: true,
       cursor: 'st1/3',
     })
-  })
-
-  test('a run this process holds for another conversation is not read', async () => {
-    framesUnreadable = true
-    active = { streamId: 'st1' }
-    agentRuns.set('k', {
-      key: 'k',
-      userId: ME,
-      sessionId: 's2',
-      streamId: 'st1',
-      done: false,
-      createdAt: Date.now(),
-      frames: [frame({ type: 'text-delta', id: 't', delta: 'Hi' })],
-    } as never)
-
-    expect(body(await nuphosEvents({ session_id: 's1' }, ctx))).toMatchObject({ events: [] })
   })
 
   test('with nothing running there is nothing to read', async () => {

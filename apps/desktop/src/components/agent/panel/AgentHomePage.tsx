@@ -40,7 +40,6 @@ export function AgentHomePage({
   project,
   projectLabel,
   workspaceControl,
-  planControl,
   projectRules,
   continueSessions,
   onImportSession,
@@ -79,7 +78,6 @@ export function AgentHomePage({
   project?: string | null
   projectLabel?: string
   workspaceControl?: ReactNode
-  planControl?: ReactNode
   projectRules?: ReactNode
   /** Offers the Claude Code and Codex conversations of this computer. */
   continueSessions?: ReactNode
@@ -126,7 +124,6 @@ export function AgentHomePage({
                   variant="hero"
                   newChat
                   workspaceControl={workspaceControl}
-                  planControl={planControl}
                   onSend={onSend}
                   outbox={outbox}
                   queued={queued}

@@ -1,22 +1,17 @@
 // What a Task uses of its Bot's that is kept by the Bot's id, outside the selection: official
 // accounts, packs, Calendly, Todoist and Linear. A tool only the Bot itself may use is not here.
 import { isBot } from '@/lib/agent/db/read-state'
-import { agentConversations } from '@/lib/agent/db/shared'
-import { personalCredentials } from '@/models'
 
 import { stateOf } from './bot-packs/model'
 import { botPacks, mongoPackStore } from './bot-packs/store'
 import { botSourceOf } from './bot-topics/bot-source'
 import { calendlyConnections } from './calendly/store'
 import { DEFAULT_BOT, newBotsDefault } from './linear/connections'
-import { linearGrants, linearKeys } from './linear/store'
-import { LINEAR_VERBS } from './linear/types'
+import { linearGrants } from './linear/store'
 import { accountsOpenTo, keepAccounts } from './official-mcp/kept-accounts'
-import { projectBotAbove } from './projects/bot-marker'
 import { todoistConnections } from './todoist/store'
 
 import type { PackStates } from './bot-packs/model'
-import type { LinearVerb } from './linear/types'
 import type { CredentialSource } from '@/lib/agent/db/credential-source'
 
 type Scope = { teamId: string; userId: string }
@@ -81,57 +76,18 @@ async function withinAccountBots(next: CredentialSource, held: CredentialSource,
   })
 }
 
-/** The person's own Linear accounts, also one no choice was ever made for. */
-async function ownLinearAccounts({ teamId, userId }: Scope) {
-  const [keys, signedIn] = await Promise.all([
-    linearKeys()
-      .find({ teamId, userId }, { projection: { _id: 1 } })
-      .toArray(),
-    personalCredentials()
-      .find({ userId, provider: 'linear' }, { projection: { teamId: 1 } })
-      .toArray(),
-  ])
-
-  return [
-    ...keys.map(({ _id }) => `key:${_id.toHexString()}`),
-    ...signedIn
-      .filter((credential) => !credential.teamId || credential.teamId === teamId)
-      .map(({ _id }) => `oauth:${_id.toHexString()}`),
-  ]
-}
-
-/** The Bot whose Linear choices hold for `source`, as the updates read it; null once deleted. */
-async function linearBotOf(source: CredentialSource) {
-  if (isBot(source) || source.wasBot) return source
-  const sessionId = source.botTopicOf ?? source.heldFromBot
-
-  return sessionId
-    ? agentConversations().findOne({ sessionId, userId: source.userId, teamId: source.teamId })
-    : undefined
-}
-
-/** A Bot's verbs on each account; with no Bot at all, the selection alone decides. */
+/** A Bot's verbs on each workspace; outside a Bot the selection alone decides. */
 async function withinLinear(next: CredentialSource, held: CredentialSource, scope: Scope) {
-  const [there, here, rows, own] = await Promise.all([
-    linearBotOf(next),
-    linearBotOf(held),
-    linearGrants().find(scope).toArray(),
-    ownLinearAccounts(scope),
-  ])
-  const verbs = (account: string, bot: typeof here): readonly LinearVerb[] => {
-    if (bot === undefined) return LINEAR_VERBS
-    if (!bot) return []
+  if (!isBot(next) || !isBot(held)) return true
+  const rows = await linearGrants().find(scope).toArray()
+  const verbs = (account: string, { sessionId }: CredentialSource) => {
     const of = (id: string) => rows.find((row) => row.account === account && row.botId === id)
-    const named = of(bot.sessionId)?.verbs
 
-    // A Bot that was a project's own may only what was chosen for it by name.
-    if (own.includes(account) && projectBotAbove(bot)) return named ?? []
-
-    return named ?? of(DEFAULT_BOT)?.verbs ?? newBotsDefault()
+    return (of(sessionId) ?? of(DEFAULT_BOT))?.verbs ?? newBotsDefault()
   }
 
-  return [...new Set([...rows.map(({ account }) => account), ...own])].every((account) =>
-    verbs(account, there).every((verb) => verbs(account, here).includes(verb)),
+  return rows.every(({ account }) =>
+    verbs(account, next).every((verb) => verbs(account, held).includes(verb)),
   )
 }
 

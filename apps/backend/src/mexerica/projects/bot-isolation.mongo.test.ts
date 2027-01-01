@@ -7,11 +7,8 @@ import { config } from '@/config'
 import { createBot } from '@/lib/agent/bots'
 import { agentConversations, agentMessages, upsertConversationShell } from '@/lib/agent/db'
 import { agentMemories } from '@/lib/agent/memory-native/store/shared'
-import { reminders } from '@/lib/agent/reminders'
 import { agentTokenUsage } from '@/lib/agent/token-usage-db'
-import { agentTriggers } from '@/lib/agent/trigger-db'
 import { createSessionTools } from '@/lib/agent/tools-sessions'
-import { mintPreviewMcpToken } from '@/lib/claude-code-preview/mcp-token'
 import { closeDb, connectDb, db } from '@/lib/db'
 import { signNuphosToken } from '@/lib/identity/auth'
 import { createUserSession, userSessions } from '@/lib/identity/sessions'
@@ -19,10 +16,7 @@ import { teams, users } from '@/lib/identity/shared'
 import { isHiddenSession, runWithHiddenSessions } from '@/lib/identity/token-team-scope'
 import { JOURNAL_COLLECTION } from '@/lib/journal'
 import { nuphosAsk } from '@/routes/mcp/ask'
-import { withoutReservedSessions } from '@/routes/mcp/reserved'
 
-import { BERGA_SOURCE } from '../berga/marker'
-import { loops } from '../loops/store'
 import { messageSearchIndex, setupMessageSearchIndexes } from '../search/store'
 
 import { openProjectBot, releaseProjectBot } from './bot'
@@ -248,9 +242,6 @@ describe.skipIf(!mongoEnabled)('a project’s Bot reaches its project alone (MEP
     await messageSearchIndex().deleteMany({ teamId: team })
     await agentTokenUsage().deleteMany({ teamId: team } as never)
     await agentMemories().deleteMany({ teamId: team })
-    await agentTriggers().deleteMany({ teamId: team } as never)
-    await reminders().deleteMany({ teamId: team })
-    await loops().deleteMany({ teamId: team })
     await db().collection(JOURNAL_COLLECTION).deleteMany({ 'actor.teamId': team })
     await userSessions().deleteMany({ userId: ana })
     await users().deleteOne({ _id: new ObjectId(ana) })
@@ -280,11 +271,11 @@ describe.skipIf(!mongoEnabled)('a project’s Bot reaches its project alone (MEP
         path,
         ['bot', 'work', 'otherBot', 'otherWork', 'loose', 'ordinary'],
       ])
-      // An ordinary Bot keeps what it had: everything of its person's but the projects' Bots and work.
+      // An ordinary Bot keeps what it had: everything of its person's but the projects' Bots.
       const seen = told((await call(runOf(ordinary), path)).text)
 
       expect([path, seen.includes('loose'), seen.includes('ordinary')]).toEqual([path, true, true])
-      expect([path, ...seen.filter((one) => /bot|work/iu.test(one))]).toEqual([path])
+      expect([path, seen.includes('bot'), seen.includes('otherBot')]).toEqual([path, false, false])
     }
     const { text } = await call(runOf(own.bot), `/agent/conversations?teamId=${team}&limit=100`)
 
@@ -397,215 +388,6 @@ describe.skipIf(!mongoEnabled)('a project’s Bot reaches its project alone (MEP
       expect(
         (await call(bearer, '/agent/channels', 'POST', { teamId: team, title: 'Equipe' })).status,
       ).toBe(201)
-  })
-
-  describe('Berga reads the work of a project and changes nothing in it', () => {
-    let berga = ''
-    const row = (sessionId: string) => agentConversations().findOne({ sessionId })
-
-    beforeAll(async () => {
-      berga = await plain({ metadata: { source: BERGA_SOURCE }, agentRuntime: 'claude-code' })
-    })
-
-    test('by the address of the conversation', async () => {
-      const at = `/agent/conversations/${own.work}`
-      const before = await row(own.work)
-
-      expect((await call(runOf(berga), `${at}?teamId=${team}`)).status).toBe(200)
-      for (const [path, method, body] of [
-        ['title', 'PATCH', { title: 'Outro nome' }],
-        ['archive', 'PATCH', { archived: true }],
-        ['cancel-runtime', 'POST', {}],
-      ] as const)
-        expect([
-          path,
-          (await call(runOf(berga), `${at}/${path}`, method, { teamId: team, ...body })).status,
-        ]).toEqual([path, 404])
-      expect(await row(own.work)).toEqual(before)
-      for (const bearer of [person, runOf(own.bot)])
-        expect(
-          (await call(bearer, `${at}/title`, 'PATCH', { teamId: team, title: 'Trabalho' })).status,
-        ).toBe(200)
-    })
-
-    test('with the tools and the accesses of the work itself', async () => {
-      const at = `/agent-sessions/${own.work}/teams/${team}/mcp-tools`
-      const list = { jsonrpc: '2.0', id: 1, method: 'tools/list' }
-
-      expect((await call(runOf(berga), at, 'POST', list)).status).toBe(403)
-      for (const bearer of [person, runOf(own.work)])
-        expect((await call(bearer, at, 'POST', list)).status).toBe(200)
-    })
-
-    test('with an automation that writes in it', async () => {
-      const make = async (bearer: string, targetSessionId: string) =>
-        (
-          await call(bearer, `/teams/${team}/agent-triggers`, 'POST', {
-            name: 'Resumo',
-            triggerType: 'webhook',
-            messageTemplate: 'faça o resumo',
-            targetSessionId,
-          })
-        ).status
-      const conversationOf = (sessionId: string) =>
-        mintPreviewMcpToken({
-          userId: ana,
-          sessionId,
-          teamId: team,
-          apiOrigin: 'https://backend.test',
-        })
-
-      for (const bearer of [await conversationOf(berga), runOf(berga)])
-        expect(await make(bearer, own.work)).toBe(404)
-      expect(await agentTriggers().countDocuments({ targetSessionId: own.work })).toBe(0)
-      expect(await make(await conversationOf(berga), berga)).toBe(201)
-      for (const bearer of [person, await conversationOf(own.bot), await conversationOf(own.work)])
-        expect(await make(bearer, own.work)).toBe(201)
-      // What the project's Bot left as a draft is changed by it and by the person, not by Berga.
-      const draft = await agentTriggers().findOne({ targetSessionId: own.work, lifecycle: 'draft' })
-      const at = `/teams/${team}/agent-triggers/${draft!._id.toHexString()}`
-
-      for (const bearer of [await conversationOf(berga), runOf(berga)]) {
-        expect((await call(bearer, at)).status).toBe(200)
-        expect((await call(bearer, at, 'PATCH', { messageTemplate: 'outra' })).status).toBe(404)
-        expect((await call(bearer, at, 'DELETE')).status).toBe(404)
-      }
-      expect(await agentTriggers().findOne({ _id: draft!._id })).toEqual(draft)
-      const renamed = { name: 'Resumo do dia' }
-
-      for (const bearer of [person, await conversationOf(own.bot)])
-        expect((await call(bearer, at, 'PATCH', renamed)).status).toBe(200)
-    })
-
-    test('with a reminder, a loop or a place in a group', async () => {
-      const due = new Date(Date.now() + 3_600_000)
-      const mine = { userId: ana, teamId: team, sessionId: own.work }
-      const reminder = new ObjectId()
-      const loop = new ObjectId()
-      const group = await plain({ kind: 'channel', agentSessionIds: [own.work] })
-      const held = async () => [
-        await reminders()
-          .find(mine, { projection: { _id: 1, status: 1 } })
-          .toArray(),
-        await loops().findOne({ _id: loop }),
-        (await row(group))?.agentSessionIds,
-      ]
-
-      await reminders().insertOne({
-        ...mine,
-        _id: reminder,
-        text: 'da Ana',
-        dueAt: due,
-        timeZone: 'UTC',
-        status: 'pending',
-        attempts: 0,
-        nextAttemptAt: due,
-        createdAt: now,
-      })
-      await loops().insertOne({
-        ...mine,
-        _id: loop,
-        requestedBy: ana,
-        reason: 'da Ana',
-        check: 'olhe',
-        status: 'active',
-        maxChecks: 5,
-        checks: 0,
-        deadlineAt: due,
-        wakes: [],
-        tokens: 0,
-        createdAt: now,
-        updatedAt: now,
-      } as never)
-      const before = await held()
-      const ask = { teamId: team, sessionId: own.work, text: 'oi', dueAt: due.toISOString() }
-      const home = `/teams/${team}/mexerica-home/loops/${loop.toHexString()}`
-      const changes = [
-        ['/agent/reminders', 'POST', ask],
-        [`/teams/${team}/agent-reminders`, 'POST', ask],
-        [`/agent/reminders/${reminder.toHexString()}`, 'DELETE'],
-        [`${home}/pause`, 'POST'],
-        [home, 'DELETE'],
-        [`/agent/conversations/${group}/agents/${own.work}?teamId=${team}`, 'DELETE'],
-      ] as const
-
-      for (const [path, method, body] of changes)
-        expect([path, method, (await call(runOf(berga), path, method, body)).status]).toEqual([
-          path,
-          method,
-          404,
-        ])
-      expect(await held()).toEqual(before)
-      for (const [path, method, body] of changes)
-        expect([path, (await call(person, path, method, body)).status < 300]).toEqual([path, true])
-    })
-
-    test('and the favorites it saves as it read them are not there twice', async () => {
-      const at = `/teams/${team}/favorites`
-      const read = async (bearer: string) =>
-        JSON.parse((await call(bearer, at)).text) as {
-          entries: { label: string; key: string }[]
-          revision: number
-        }
-      const save = async (bearer: string, entries?: { label: string; key: string }[]) => {
-        const now = await read(bearer)
-
-        return call(bearer, at, 'PUT', {
-          expectedRevision: now.revision,
-          entries: entries ?? now.entries,
-        })
-      }
-      const keys = [own.work, loose].map((one) => `c:${one}`)
-
-      await save(
-        person,
-        keys.map((key) => ({ label: 'Chat', key })),
-      )
-      for (const bearer of [runOf(berga), person]) {
-        expect((await save(bearer)).status).toBe(200)
-        const saved = (await read(person)).entries.map(({ key }) => key)
-
-        expect(saved).toHaveLength(keys.length)
-        expect(new Set(saved)).toEqual(new Set(keys))
-      }
-    })
-
-    test('and still follows it with the tools, which ask by POST', async () => {
-      const check = {
-        jsonrpc: '2.0',
-        id: 1,
-        method: 'tools/call',
-        params: { name: 'nuphos_check', arguments: { session_id: own.work } },
-      }
-
-      expect((await call(runOf(berga), '/mcp', 'POST', check)).text).toContain(own.work)
-      expect((await call(runOf(ordinary), '/mcp', 'POST', check)).text).toContain('not found')
-    })
-
-    test('with the tools other programs use', async () => {
-      const asks = (observer: string) => {
-        const names = ['nuphos_check', 'nuphos_events', 'nuphos_files', 'nuphos_list_queue']
-        const acts = ['nuphos_ask', 'nuphos_stop', 'nuphos_archive_session', 'nuphos_new_one']
-        const opened = async () => ({ content: [{ type: 'text' as const, text: 'opened' }] })
-        const tools = withoutReservedSessions(
-          Object.fromEntries([...names, ...acts].map((name) => [name, opened])),
-          { userId: ana, observer } as unknown as McpCallContext,
-        )
-        const open = async (list: string[]) => {
-          const answers = await Promise.all(
-            list.map(async (name) => JSON.stringify(await tools[name]!({ session_id: own.work }))),
-          )
-
-          return answers.map((answer) => answer.includes('opened'))
-        }
-
-        return Promise.all([open(names), open(acts)])
-      }
-      const all = [true, true, true, true]
-
-      expect(await asks(berga)).toEqual([all, all.map(() => false)])
-      expect(await asks(own.bot)).toEqual([all, all])
-    })
   })
 
   test('once its project is gone it reaches what was of the project, and nothing loose', async () => {

@@ -17,7 +17,6 @@ import { mfaChallenge } from '../lib/stepUp'
 import { BRAND_NAME } from '../mexerica/brand'
 import { brandLogo } from '../mexerica/brandAssets'
 import { MadeInBrazilFooter } from '../mexerica/MadeInBrazilFooter'
-import { pendingWebMfa } from '../mexerica/webSignIn'
 
 import { LoginAccounts } from './LoginAccounts'
 import { LoginApiEndpoint, LoginServerMenu } from './LoginApiEndpoint'
@@ -46,7 +45,7 @@ type Props = {
 
 export function LoginView({ onLogin, accounts = [], notice, onCancel, switching }: Props) {
   const { resolved } = useTheme()
-  const [mfa, setMfa] = useState<{ token: string; method: Method } | null>(pendingWebMfa)
+  const [mfa, setMfa] = useState<{ token: string; method: Method } | null>(null)
   const [recipient, setRecipient] = useState('')
   const step = mfa ? 'mfa' : recipient ? 'code' : 'start'
   const attempt = useRef(0)

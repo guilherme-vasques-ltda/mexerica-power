@@ -1,15 +1,18 @@
 // MEP-1018: whether a conversation's project folder exists on this computer, asked before the
 // conversation moves here. Only the answer leaves: never the folder's contents.
 import { stat } from 'node:fs/promises'
-import { isAbsolute, win32 } from 'node:path'
+import { isAbsolute } from 'node:path'
 
-import { isFolderPath, unsentChangesReply } from './unsent.ts'
+const MAX_PATH = 4096
 
 export async function folderExistsReply(path: unknown): Promise<string> {
-  // A folder of a Windows computer is not here: that is an answer, not a bad question.
-  if (typeof path === 'string' && win32.isAbsolute(path) && !isAbsolute(path))
-    return JSON.stringify({ exists: false })
-  if (!isFolderPath(path)) return JSON.stringify({ error: 'invalid_path' })
+  if (
+    typeof path !== 'string' ||
+    path.length > MAX_PATH ||
+    path.includes('\0') ||
+    !isAbsolute(path)
+  )
+    return JSON.stringify({ error: 'invalid_path' })
   const exists = await stat(path).then(
     (entry) => entry.isDirectory(),
     () => false,
@@ -51,7 +54,6 @@ export async function projectFolderReply(
 /** The answer to a conversation moving here, or undefined when the request is not about one. */
 export function moveFolderReply(request: Record<string, unknown>): Promise<string> | undefined {
   if (request.action === 'folder') return folderExistsReply(request.path)
-  if (request.action === 'unsentChanges') return unsentChangesReply(request.path)
   if (request.action === 'projectFolder') return projectFolderReply(request)
 
   return undefined

@@ -73,7 +73,6 @@ function live(
     },
     direct: liveDirectTool({
       platform: 'darwin',
-      moveFile: async () => 'failed',
       current: () => true,
       checkKey: () => ({ kind: 'allowed' }),
       checkCapture: () => ({ kind: 'allowed', surface }),

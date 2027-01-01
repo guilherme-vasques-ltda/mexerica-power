@@ -1,95 +1,73 @@
-// A saved project's folder in Drive (MEP-1608, MEP-2830): the one made for it, in its maker's own Drive
-// or the team's, or one of the team's picked by hand. It shows who opens the folder, which who sees
-// the project never changes.
+// A project's shortcut to a folder of the team's Drive (MEP-1608). It only opens the read-only
+// browser, which checks the person's own access: nothing is created, moved or shared here.
+import { Folder } from 'lucide-react'
 import { useState } from 'react'
 
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 import { useDriveBrowser } from '../drive/browser'
+import { start } from '../drive/library'
+import { useDriveLibrary } from '../drive/useDriveLibrary'
 
 import { DriveFolderPicker } from './DriveFolderPicker'
-import { noFolderForMembers, whoOpens } from './drive-folder-words'
-import { DriveFolderPath, OpenDriveFolder } from './DriveFolderRow'
-import { useDriveFolderMaker } from './useDriveFolderMaker'
-import { useFolderMissing } from './useFolderMissing'
-
-import type { ProjectDraft, ServerProject } from './contract'
-import type { ReactNode } from 'react'
+import { openProjectDriveFolder } from './project-page'
 
 type Props = {
   teamId: string
   userId: string
-  project: ServerProject
-  draft: Pick<ProjectDraft, 'driveFolder' | 'visibility'>
+  folder: string
+  editable: boolean
   disabled: boolean
   onChange: (folder: string | null) => void
-  /** The server already saved the folder it made. */
-  onMade?: (saved: ServerProject) => void
 }
 
-export function DriveFolderField(props: Props) {
-  const { teamId, userId, project, draft, disabled, onChange, onMade } = props
+export function DriveFolderField({ teamId, userId, folder, editable, disabled, onChange }: Props) {
   const { available } = useDriveBrowser(teamId, userId)
-  const maker = useDriveFolderMaker(teamId, onMade)
   const [choosing, setChoosing] = useState(false)
-  const team = draft.driveFolder === undefined ? project.driveFolder : draft.driveFolder
-  const path = team ?? (draft.driveFolder ? undefined : project.personalDriveFolder)
-  const own = !team && Boolean(path)
-  const editable = project.canEdit
-  // Made where who sees the project now can open it, so not over a choice still to be saved.
-  const settled = draft.driveFolder === undefined && draft.visibility === project.visibility
-  const makes = maker.offered && editable && settled && project.visibility !== 'members'
-  const fits = own === (project.visibility === 'private')
-  const busy = disabled || maker.pending
-  const create = (label: string) => (
-    <Button size="xs" variant="secondary" disabled={busy} onClick={() => maker.make(project.id)}>
-      {label}
-    </Button>
-  )
 
-  if (!available || (!path && !editable)) return null
+  if (!available || (!folder && !editable)) return null
 
   return (
     <div role="group" aria-label={t('Drive folder')} className="mt-4 text-[13px] text-main">
       <p>{t('Drive folder')}</p>
-      {(path || draft.visibility === 'members') && (
-        <p className="mt-0.5 text-[12px] text-secondary">
-          {path ? whoOpens(draft, own) : noFolderForMembers()}
-        </p>
-      )}
+      <p className="mt-0.5 text-[12px] text-secondary">
+        {t(
+          "A shortcut to a folder path in the team's Drive. If the folder is renamed, choose it again. It does not change who can open it.",
+        )}
+      </p>
       <div className="mt-1.5 flex flex-wrap items-center gap-2">
-        {path && (
+        {folder && (
           <>
-            <DriveFolderPath path={path} own={own} />
-            <OpenDriveFolder teamId={teamId} userId={userId} path={path} own={own} />
+            <span className="flex min-w-0 items-center gap-1.5 font-medium break-all">
+              <Folder className="size-4 shrink-0 text-secondary" aria-hidden />
+              {folder}
+            </span>
+            <Button
+              size="xs"
+              variant="secondary"
+              onClick={() => openProjectDriveFolder(teamId, folder)}
+            >
+              {t('Open folder')}
+            </Button>
           </>
         )}
-        {makes && !path && create(t('Create folder'))}
-        {makes &&
-          path &&
-          !fits &&
-          create(own ? t('Create one for the team') : t('Create one only I open'))}
         {editable && (
           <Button
             size="xs"
-            variant={path ? 'ghost' : 'secondary'}
-            disabled={busy}
+            variant={folder ? 'ghost' : 'secondary'}
+            disabled={disabled}
             onClick={() => setChoosing(true)}
           >
-            {path ? t('Change') : t('Choose folder')}
+            {folder ? t('Change') : t('Choose folder')}
           </Button>
         )}
-        {editable && team && (
-          <Button size="xs" variant="ghost" disabled={busy} onClick={() => onChange(null)}>
+        {editable && folder && (
+          <Button size="xs" variant="ghost" disabled={disabled} onClick={() => onChange(null)}>
             {t('Remove')}
           </Button>
         )}
       </div>
-      {path && (
-        <MissingFolder teamId={teamId} userId={userId} path={path} own={own}>
-          {makes && fits && create(t('Create folder'))}
-        </MissingFolder>
-      )}
+      {folder && <MissingFolder teamId={teamId} userId={userId} folder={folder} />}
       {choosing && (
         <DriveFolderPicker
           teamId={teamId}
@@ -105,39 +83,21 @@ export function DriveFolderField(props: Props) {
   )
 }
 
-function MissingFolder({
-  children,
-  ...folder
-}: Parameters<typeof useFolderMissing>[0] & { children: ReactNode }) {
-  if (!useFolderMissing(folder)) return null
+/** Drive folders are paths, so one that was renamed or emptied lists nothing. */
+function MissingFolder({ teamId, userId, folder }: Pick<Props, 'teamId' | 'userId' | 'folder'>) {
+  const { rows, loading, failed } = useDriveLibrary({
+    teamId,
+    userId,
+    page: 'team.drive',
+    location: start('team.drive', folder),
+    browseOnly: true,
+  })
+
+  if (loading || failed || rows.folders.length || rows.docs.length || rows.files.length) return null
 
   return (
-    <div className="mt-1.5 flex flex-wrap items-center gap-2">
-      <p role="status" className="text-[12px] text-warning">
-        {t('This folder is empty or was renamed in Drive.')}
-      </p>
-      {children}
-    </div>
-  )
-}
-
-/** Said before who sees the project is saved: the folder stays where it is, open to who it was. */
-export function DriveFolderStays({ project, draft }: Pick<Props, 'project' | 'draft'>) {
-  const { visibility, driveFolder, personalDriveFolder } = project
-
-  if (draft.visibility === visibility) return null
-  const stays =
-    driveFolder && visibility === 'team'
-      ? t('The folder {folder} in Drive stays open to everyone in the team.', {
-          folder: driveFolder,
-        })
-      : personalDriveFolder && visibility === 'private'
-        ? t('The project’s folder in Drive stays yours alone. Nobody else opens it.')
-        : ''
-
-  return stays ? (
-    <p role="status" className="text-[12px] text-secondary">
-      {stays}
+    <p role="status" className="mt-1.5 text-[12px] text-warning">
+      {t('This folder is empty or was renamed in Drive.')}
     </p>
-  ) : null
+  )
 }

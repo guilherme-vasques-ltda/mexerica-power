@@ -19,7 +19,6 @@ export function SidebarOwnHeader({
   onOpenSettings,
   onOpenMyPreferences: _preferences,
   onCreateTeam,
-  onLogout,
   canGoBack = false,
   canGoForward = false,
   ...header
@@ -32,7 +31,6 @@ export function SidebarOwnHeader({
         teamSegment={teamSegment}
         onOpenSettings={onOpenSettings}
         onCreateTeam={onCreateTeam}
-        onLogout={onLogout}
       />
     </>
   )

@@ -1,4 +1,3 @@
-import { fetchStored } from './fetch-stored.ts'
 import { readCappedBytes } from './read-capped.ts'
 
 import type { TransferGroup } from './types'
@@ -40,9 +39,7 @@ export async function readBoundedFile(
   const file = group.files.find((f) => f.id === args.fileId)
 
   if (!file?.downloadUrl) return null
-  const res = await fetchStored(args, { id: file.id, downloadUrl: file.downloadUrl }).catch(
-    () => null,
-  )
+  const res = await fetch(file.downloadUrl).catch(() => null)
 
   if (!res?.ok || !res.body) return null
   const bytes = await readCappedBytes(res.body, args.maxBytes)

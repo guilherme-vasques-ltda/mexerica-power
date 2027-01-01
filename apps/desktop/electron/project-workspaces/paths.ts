@@ -49,8 +49,8 @@ function trimNameEdges(value: string) {
   let start = 0
   let end = value.length
 
-  while (start < end && !/[a-z0-9]/.test(value.charAt(start))) start += 1
-  while (end > start && !/[a-z0-9]/.test(value.charAt(end - 1))) end -= 1
+  while (start < end && !/[a-z0-9]/.test(value[start])) start += 1
+  while (end > start && !/[a-z0-9]/.test(value[end - 1])) end -= 1
 
   return value.slice(start, end)
 }

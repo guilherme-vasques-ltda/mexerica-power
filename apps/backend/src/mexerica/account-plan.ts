@@ -54,12 +54,3 @@ export async function accountPlan(runtimeId: string | undefined): Promise<boolea
 
   return paidByPlan(ref.provider, agent.cli, quota)
 }
-
-/** The turn with whether its account's plan paid it, when its computer says so now. */
-export async function withAccountPlan<T extends { runtimeId?: string }>(
-  turn: T,
-): Promise<T & { accountPlan?: boolean }> {
-  if (!turn.runtimeId) return turn
-
-  return { ...turn, accountPlan: await accountPlan(turn.runtimeId).catch(() => undefined) }
-}

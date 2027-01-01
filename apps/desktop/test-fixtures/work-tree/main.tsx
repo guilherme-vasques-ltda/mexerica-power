@@ -1,6 +1,6 @@
 // The Sub-tasks tree of the job summary, with fictitious data: ?theme=light|dark,
 // ?locale=pt-BR|ur, ?state=ready|partial|loading|failed, ?width=300, ?deep and ?old (server without
-// the model and computer of each step). ?list=short|long draws a whole list instead, as a project does.
+// the model and computer of each step).
 import '@fontsource-variable/nunito'
 
 import { createRoot } from 'react-dom/client'
@@ -19,13 +19,10 @@ localStorage.setItem('atlas.theme', theme)
 localStorage.setItem('nuphos.theme', theme)
 localStorage.setItem('nuphos.chatSummarySubAgentsFilter', 'all')
 document.documentElement.classList.toggle('light', theme === 'light')
-window.api = {
-  agentCancelRuntime: () => Promise.resolve({ ok: true, status: 'cancelled' }),
-} as unknown as typeof window.api
+window.api = {} as typeof window.api
 
-const [{ subTasksSection }, { Shop }] = await Promise.all([
+const [{ subTasksSection }] = await Promise.all([
   import('../../src/mexerica/work-tree/subTasksSection'),
-  import('./Shop'),
   import('../../src/index.css'),
 ])
 
@@ -146,19 +143,13 @@ const section = subTasksSection({
   onOpen: () => {},
 })
 
-const list = params.get('list')
-
 createRoot(document.getElementById('root')!).render(
-  list ? (
-    <Shop long={list === 'long'} width={Number(params.get('width') ?? 360)} />
-  ) : (
-    <main className="min-h-screen bg-surface-sheet p-3 text-main">
-      <div
-        style={{ width: Number(params.get('width') ?? 360) }}
-        className="rounded-xl border border-line-control px-3.5 py-3"
-      >
-        {section?.content}
-      </div>
-    </main>
-  ),
+  <main className="min-h-screen bg-surface-sheet p-3 text-main">
+    <div
+      style={{ width: Number(params.get('width') ?? 360) }}
+      className="rounded-xl border border-line-control px-3.5 py-3"
+    >
+      {section?.content}
+    </div>
+  </main>,
 )

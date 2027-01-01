@@ -17,7 +17,7 @@ import type { BotStorageContext } from '../bot-storage/files'
 import type { StorageSpace } from '../bot-storage/types'
 import type { DriveInput, DriveScope } from './contract'
 import type { DocumentRow } from './storage'
-import type { ClientSession, Filter } from 'mongodb'
+import type { Filter } from 'mongodb'
 
 const MAX_FOLDERS = 2000
 /** The longest folder a document accepts. */
@@ -41,7 +41,7 @@ export function documentsIn(space: StorageSpace, folder?: string): Filter<Docume
 }
 
 /** Makes the folder, or finds it already there: two people making it at once keep a single one. */
-export async function createFolder(space: StorageSpace, folder: string, session?: ClientSession) {
+export async function createFolder(space: StorageSpace, folder: string) {
   const { modifiedCount } = await storageSpaces().updateOne(
     {
       _id: space._id,
@@ -49,15 +49,11 @@ export async function createFolder(space: StorageSpace, folder: string, session?
       [`folders.${MAX_FOLDERS - 1}`]: { $exists: false },
     },
     { $addToSet: { folders: folder } },
-    { session },
   )
 
   if (modifiedCount) return { folder, created: true }
   if (
-    await storageSpaces().findOne(
-      { _id: space._id, folders: folder },
-      { projection: { _id: 1 }, session },
-    )
+    await storageSpaces().findOne({ _id: space._id, folders: folder }, { projection: { _id: 1 } })
   )
     return { folder, created: false }
   throw new BotStorageError(409, 'storage_folder_limit', 'Too many folders in this space')

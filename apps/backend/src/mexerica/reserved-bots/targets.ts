@@ -56,15 +56,9 @@ export function idCandidates(parts: {
 }
 
 /** Whether `observer` may reach every session the candidates name. A person (null) reaches all. */
-export async function mayReachAll(
-  observer: string | null,
-  candidates: string[],
-  { reading = true } = {},
-): Promise<boolean> {
+export async function mayReachAll(observer: string | null, candidates: string[]): Promise<boolean> {
   if (observer === null || candidates.length === 0) return true
-  const reached = await Promise.all(
-    candidates.map((id) => observerMayReach(observer, id, { reading })),
-  )
+  const reached = await Promise.all(candidates.map((id) => observerMayReach(observer, id)))
 
   return reached.every(Boolean)
 }

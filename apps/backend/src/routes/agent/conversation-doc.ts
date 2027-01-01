@@ -13,7 +13,6 @@ import type { ClosedInputRequest } from '@/lib/agent/db/closed-input-requests'
 import type { ConversationInputRequests } from '@/lib/agent/db/pending-decision'
 import type { AgentConversation, ConversationPreviewContext } from '@/lib/agent/db/shared'
 import type { AgentTokenUsageSummary } from '@/lib/agent/token-usage'
-import type { ApprovalCard } from '@/mexerica/decision-cards/store'
 
 export function serializeConversationDoc(
   conversation: Record<string, unknown>,
@@ -23,18 +22,12 @@ export function serializeConversationDoc(
   const {
     _id,
     runtimeOperation: _runtimeOperation,
-    runtimeMigration: _runtimeMigration,
     mexericaTaskPlan: _mexericaTaskPlan,
     mexericaChromeAsks: _mexericaChromeAsks,
     mexericaChromeStops: _mexericaChromeStops,
     mexericaChromeReadAt: _mexericaChromeReadAt,
-    mexericaSavedAnswers: _mexericaSavedAnswers,
-    mexericaOthersAnswerAt: _mexericaOthersAnswerAt,
-    mexericaUsedAnswers: _mexericaUsedAnswers,
     mexericaGoogleReadAt: _mexericaGoogleReadAt,
     mexericaOpensPages: _mexericaOpensPages,
-    // Sent to a signed-in person as `role` (mexerica/channels/role.ts).
-    mexericaBotRole: _mexericaBotRole,
     // Sent to the owner as `rewinds` (mexerica/rewind/view.ts).
     mexericaRewinds: _mexericaRewinds,
     mexericaRewoundAt: _mexericaRewoundAt,
@@ -44,7 +37,6 @@ export function serializeConversationDoc(
     mexericaMemberUnreadMarks: _mexericaMemberUnreadMarks,
     previousRuntimeUrls: _previousRuntimeUrls,
     mexericaPreviousEngine: _mexericaPreviousEngine,
-    mexericaPiMove: _mexericaPiMove,
     // Raw ids; the detail route sends them rendered (conversation-timeline.ts).
     timelineEvents: _timelineEvents,
     // Sent per viewer as `watching` (conversation-view.ts).
@@ -68,7 +60,7 @@ export function serializeConversationDoc(
     pendingDecision: _pendingDecision,
     inputRequests: _inputRequests,
     closedInputRequests,
-    approvalCards, // The viewer serializer publishes only public card fields.
+    approvalCards: _approvalCards, // The viewer serializer publishes only public card fields.
     composerCardReceipts: _composerCardReceipts,
     pluginReadAt: _pluginReadAt,
     externalBotDirectLink,
@@ -85,10 +77,6 @@ export function serializeConversationDoc(
   const workExecution = workExecutionOf(mexericaWorkRequest, mexericaLastTurn)
 
   if (workExecution) rest.workExecution = workExecution
-
-  // A turn that ends after nobody approved its step did not do it: the lists must not say Done.
-  if ((approvalCards as ApprovalCard[] | undefined)?.some(({ status }) => status === 'timed_out'))
-    rest.expiredApproval = true
 
   // Mexerica (MEP-1782): the points a running turn is under are the owner's automation text.
   if (rest.claudeCodePreviewContext) {

@@ -1,6 +1,6 @@
 import '@/routes/agent'
 
-import { beforeEach, expect, spyOn, test } from 'bun:test'
+import { beforeEach, expect, test } from 'bun:test'
 
 import { CodexTurnFailedError } from '@/lib/claude-code-preview/codex-turn-failure'
 import { OpenAbRpcError } from '@/lib/claude-code-preview/openab-acp-errors'
@@ -8,9 +8,7 @@ import { OPENAB_PROVIDERS } from '@/lib/claude-code-preview/runtime-provider'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useChatPreviewPrepare } from '@/lib/test/doubles/chat-preview-prepare'
 import { useClaudeCodePreviewRuntime } from '@/lib/test/doubles/claude-code-preview-runtime'
-import { noPlanFirst, usePlanFirst } from '@/lib/test/doubles/plan-first'
 import { useRedis } from '@/lib/test/doubles/redis'
-import { CannotContinueError, stepsOfNote } from '@/mexerica/limit-continuation/note'
 
 import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
 import type { OpenAbProvider } from '@/lib/claude-code-preview/runtime-provider'
@@ -21,24 +19,11 @@ const wrapped = (notice: string) =>
   new OpenAbRpcError(`**Internal Error** (code: -32603)\nInternal error: ${notice}`, -32603)
 const detail = (notice: string) =>
   new OpenAbRpcError(`**Internal Error** (code: -32603)\nInternal error\n> ${notice}`, -32603)
-/** As the gateway relays it: its own -32603 around the adapter's error. */
-const provider429 = (body: Record<string, unknown>) => {
-  const message = `Internal error: The model provider refused the request: 429: ${JSON.stringify(body)}`
+const claudeLimit = () => wrapped("You've hit your session limit · resets 8am (UTC)")
 
-  return new OpenAbRpcError(message, -32603, { code: -32603, message })
-}
-const daily = () =>
-  provider429({
-    message:
-      'Rate limit reached for gpt-x on tokens per day (TPD): Limit 1000, Used 1000. Please try again in 2h0m0s.',
-    type: 'tokens',
-    param: null,
-    code: 'rate_limit_exceeded',
-  })
-
-/** How each engine says its allowance ran out. An engine without words of its own relays its provider's. */
+/** How each engine says its allowance ran out. An engine without words of its own is given Claude Code's. */
 const LIMITS: Partial<Record<OpenAbProvider, () => Error>> = {
-  'claude-code': () => wrapped("You've hit your session limit · resets 8am (UTC)"),
+  'claude-code': claudeLimit,
   codex: () => new CodexTurnFailedError('You’ve hit your usage limit. Try again at 5:12 PM.'),
   opencode: () =>
     wrapped('The model provider refused the request: Free usage limit reached. Try again later.'),
@@ -46,24 +31,15 @@ const LIMITS: Partial<Record<OpenAbProvider, () => Error>> = {
     detail(
       'API error (status 402 Payment Required): Grok Build usage balance exhausted requestId=r1',
     ),
-  pi: daily,
-  'mexerica-engine': () =>
-    provider429({
-      message: 'You have used today’s IA do Mexerica allowance.',
-      type: 'mexerica_ai_error',
-      code: 'mexerica_ai_limit',
-    }),
 }
 
 /** What the agent did outside, in order. Done twice, it shows twice. */
 let effects: string[] = []
 let prompts: string[] = []
 let persisted: UIMessage[][] = []
-let sessionLost = false
-let limit: () => Error = daily
+let limit: () => Error = claudeLimit
 let text = ''
 
-usePlanFirst(noPlanFirst)
 useRedis({ redisEnabled: () => false, withRedis: async () => null })
 useAgentDb({
   isTurnRevoked: () => Promise.resolve(false),
@@ -92,9 +68,6 @@ useChatPreviewPrepare({
 useClaudeCodePreviewRuntime({
   runClaudeCodePreviewPrompt: async (args) => {
     prompts.push(args.text)
-    if (args.continuesCutTurn && sessionLost) throw new CannotContinueError(stepsOfNote(args.text))
-    await args.authorizeComputerWait?.()
-    args.onPromptAccepted?.()
     const send = (name: string) => {
       effects.push(name)
       args.onAgentUpdate?.({
@@ -127,7 +100,6 @@ beforeEach(() => {
   effects = []
   prompts = []
   persisted = []
-  sessionLost = false
 })
 
 const SESSION = 'session-limit'
@@ -188,82 +160,19 @@ const lastNotice = () =>
     (part) => part.type === 'turn-interrupted',
   )?.message
 
-for (const provider of [...OPENAB_PROVIDERS, 'mexerica-engine' as const])
+for (const provider of OPENAB_PROVIDERS)
   for (const headless of [false, true])
-    test(`${provider}, ${headless ? 'a headless turn' : "a person's send"}: a limit after a step goes on from there and repeats nothing`, async () => {
-      limit = LIMITS[provider] ?? daily
+    test(`${provider}, ${headless ? 'a headless turn' : "a person's send"}: a limit after a step records it, and nothing runs again`, async () => {
+      limit = LIMITS[provider] ?? claudeLimit
       const ran = await untilSettled(provider, sent(headless ? 'agent.thread' : 'app'), headless)
 
-      expect(effects).toEqual(['first', 'second'])
-      expect(prompts.filter((prompt) => prompt.includes(REQUEST))).toHaveLength(1)
-      expect(ran).toHaveLength(2)
-      expect(ran[1]).toMatchObject({
-        id: `${ran[0]!.id}-after-limit-1`,
-        usageHold: expect.any(Object),
-        retryAfter: expect.any(String),
-      })
-      expect(stepsOfNote(prompts[1]!)).toBe('send_email x1')
-      expect(persisted[0]!.at(-1)!.parts).toContainEqual(
-        expect.objectContaining({
-          type: 'turn-interrupted',
-          message: expect.stringContaining('goes on from there by itself when the limit renews'),
-        }),
+      expect(effects).toEqual(['first'])
+      expect(prompts).toHaveLength(1)
+      expect(ran).toHaveLength(1)
+      expect(lastNotice()).toContain(
+        // Codex's limit was never sent again: its reply keeps only Codex's own words.
+        provider === 'codex'
+          ? 'You’ve hit your usage limit.'
+          : 'Ask it to continue if you want. Steps already run: send_email x1.',
       )
     })
-
-test('an engine that lost the session stops, and the person is told what was run', async () => {
-  sessionLost = true
-  limit = daily
-  const ran = await untilSettled('pi', sent('app'), false)
-
-  expect(effects).toEqual(['first'])
-  expect(ran).toHaveLength(2)
-  expect(lastNotice()).toContain(
-    'Ask it to continue if you want. Steps already run: send_email x1.',
-  )
-})
-
-test('an allowance that never comes back by itself is recorded, and nothing waits for it', async () => {
-  limit = () =>
-    provider429({
-      message: 'You exceeded your current quota, please check your plan and billing details.',
-      type: 'insufficient_quota',
-      param: null,
-      code: 'insufficient_quota',
-    })
-  const ran = await untilSettled('pi', sent('agent.thread'), true)
-
-  expect(effects).toEqual(['first'])
-  expect(ran).toHaveLength(1)
-})
-
-test('a send held for its computer goes on the same way once the computer took it', async () => {
-  const dispatch = await import('@/mexerica/computer-wait/dispatch')
-  const transitions = await import('@/mexerica/computer-wait/transitions')
-  const authorized = spyOn(dispatch, 'authorizeComputerWaitPrompt').mockResolvedValue({
-    id: 'delivery-1',
-  } as never)
-  const dispatched = spyOn(transitions, 'markComputerWaitDispatched').mockResolvedValue(true)
-
-  limit = daily
-  try {
-    const ran = await untilSettled(
-      'pi',
-      {
-        ...sent('app'),
-        computerWait: {
-          waitId: 'w-limit',
-          expiresAt: new Date(Date.now() + 60 * 60_000).toISOString(),
-        },
-      },
-      false,
-    )
-
-    expect(effects).toEqual(['first', 'second'])
-    expect(ran).toHaveLength(2)
-    expect(ran[1]!.computerWait).toBeUndefined()
-  } finally {
-    authorized.mockRestore()
-    dispatched.mockRestore()
-  }
-})

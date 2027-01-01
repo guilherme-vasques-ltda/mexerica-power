@@ -1,5 +1,3 @@
-// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { shownMovedAgentLabel } from '../../../mexerica/chat/localAgentLabel'
 import { Avatar } from '../../Avatar'
 
 import { AgentProviderIcon } from './icons'
@@ -29,7 +27,7 @@ export function Runtime({ runtime }: { runtime: AgentTimelineRuntime }) {
         runtimeId={runtime.runtimeId}
         className="h-3 w-3 shrink-0"
       />
-      <span className="truncate font-medium">{shownMovedAgentLabel(runtime)}</span>
+      <span className="truncate font-medium">{runtime.label}</span>
     </span>
   )
 }

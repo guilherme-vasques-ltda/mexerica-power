@@ -13,9 +13,8 @@ import type { MiddlewareHandler } from 'hono'
 export async function refuseAgentIntoReserved(
   c: Parameters<typeof callerMayReach>[0],
   sessionId: string | undefined,
-  { reading = true } = {},
 ): Promise<void> {
-  if (!(await callerMayReach(c, sessionId, { reading })))
+  if (!(await callerMayReach(c, sessionId)))
     throw new AppError(404, 'not_found', 'Conversation not found')
 }
 
@@ -35,7 +34,7 @@ export const reservedRouteGuard: MiddlewareHandler<{ Variables: AuthVariables }>
 ) => {
   const sessionId = c.req.param('sessionId')
 
-  await refuseAgentIntoReserved(c, sessionId, { reading: /^(?:GET|HEAD)$/u.test(c.req.method) })
+  await refuseAgentIntoReserved(c, sessionId)
   if (c.req.method === 'GET' && !(await mayReadChrome(reservedObserver(c) ?? '', [sessionId])))
     throw new AppError(409, CHROME_MODEL_REFUSED, REFUSED_READ)
   await next()

@@ -119,8 +119,10 @@ export const personalAccountScenarios: Scenario[] = [
       )
 
       const directOAuth = await page.evaluateHandle(
-        async ({ teamIds }) => {
-          const { api, queryClient, queryKeys } = e2eModules
+        async ({ apiPath, cachePath, keysPath, teamIds }) => {
+          const { api } = await import(apiPath)
+          const { queryClient } = await import(cachePath)
+          const { queryKeys } = await import(keysPath)
           const original = api.atlasGetTeamGoogleClient
           const refresh = () =>
             Promise.all(
@@ -140,7 +142,12 @@ export const personalAccountScenarios: Scenario[] = [
             await refresh()
           }
         },
-        { teamIds: [stack.teamId, teamId] },
+        {
+          apiPath: '/src/api.ts',
+          cachePath: '/src/lib/query/client.ts',
+          keysPath: '/src/lib/query/keys.ts',
+          teamIds: [stack.teamId, teamId],
+        },
       )
 
       const connectors = connectorsPage(page)

@@ -173,14 +173,12 @@ export async function promoteQueuedSend(args: {
     // The short grace's bookkeeping stays behind: the held send keeps its own deadline.
     const {
       offlineSince: _offline,
-      awayTries: _away,
+      attempts: _attempts,
       retryAfter: _retry,
       refusedAt: _refused,
       usageHold: _usage,
-      ...unmarked
+      ...rest
     } = item
-    // Its tries stay numbered: the agent may have been about to get one (queue-delivery).
-    const rest = { ...unmarked, ...(item.attempts && { awayTries: item.attempts }) }
     const queueSequence = await placeOf(item, queue, { owner, sessionId, teamId })
 
     if ((await readMoveEpoch(owner, sessionId, messageId)) !== moveEpoch) throw alreadyStarted()

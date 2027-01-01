@@ -3,8 +3,7 @@ import { categoryChoice } from './category-contract'
 import type { CategoryChoice } from './category-contract'
 import type { ServerProject } from './contract'
 
-/** Text as a search compares it: no accents, no capitals. */
-export const plain = (text: string) =>
+const plain = (text: string) =>
   text
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/gu, '')

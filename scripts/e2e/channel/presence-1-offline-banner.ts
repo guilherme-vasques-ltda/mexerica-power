@@ -12,7 +12,6 @@ import {
   pickRuntime,
 } from '../channel-helpers.ts'
 import { artifacts, until } from '../processes.ts'
-import { openMembers } from '../members.ts'
 
 import type { Stack } from '../stack.ts'
 import type { Scenario } from '../ui.ts'
@@ -104,11 +103,9 @@ export default {
       const note =
         'The computer this Agent runs on is asleep or disconnected. Wake or reconnect the computer, or reopen Mexerica after an update. You can also switch this Agent to a Box or another AI.'
 
-      // The Bot's menu among the channel's members gives the same sentence (#7214), so the chat
-      // has read the Bot as offline by the time its composer is checked.
-      const side = await openMembers(page)
-
-      await side.getByRole('button', { name: /E2E Bot/ }).click()
+      // The Members card's people list gives the Bot the same sentence (#7214), so the chat has
+      // read the Bot as offline by the time its composer is checked.
+      await page.getByRole('button', { name: 'Members' }).first().click()
       await page.getByText(note, { exact: true }).waitFor({ timeout: 30_000 })
       await shootBothThemes(page, 'presence-offline-share')
       await page.keyboard.press('Escape')

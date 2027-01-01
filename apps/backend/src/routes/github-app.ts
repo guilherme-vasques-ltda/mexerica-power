@@ -42,7 +42,6 @@ import { publicProtocol } from '@/mexerica/app-link'
 import { dispatchGithubBotWebhook } from '@/mexerica/bot-dispatch/github-dispatch'
 import { BotDispatchTransientError } from '@/mexerica/bot-dispatch/idempotency'
 import { requireInstallationAdmin } from '@/mexerica/github-installation-admin'
-import { noteGithubWikiEvent } from '@/mexerica/projects/wiki/due'
 
 import type { InstallFlowState } from '@/lib/byos/github-install-flow'
 import type { ResourceWakeOptions } from '@/mexerica/bot-dispatch/resource-guard'
@@ -239,9 +238,6 @@ function returnToClient(c: Context, state: InstallFlowState) {
 type InstallationEvent = {
   action?: string
   installation?: { id?: number; account?: { login?: string } | null }
-  ref?: unknown
-  repository?: { full_name?: unknown } | null
-  pull_request?: { merged?: unknown; base?: { ref?: unknown } | null } | null
 }
 
 const ROUTED_GITHUB_EVENTS = new Set([
@@ -380,7 +376,6 @@ githubAppRoutes.post('/webhook', async (c) => {
   }
 
   await handleGithubLifecycleEvent(event, payload, delivery)
-  await noteGithubWikiEvent(event, payload)
 
   const deliveryId = delivery === '?' ? '' : delivery
 

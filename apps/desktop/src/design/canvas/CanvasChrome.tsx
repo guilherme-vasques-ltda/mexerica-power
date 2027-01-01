@@ -1,4 +1,3 @@
-// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useLayoutEffect } from 'react'
 
 import { registerCanvas } from '../../activeCanvas'
@@ -21,7 +20,6 @@ import type { useReactFlow } from '@xyflow/react'
 import type { Dispatch, SetStateAction } from 'react'
 
 type Props = {
-  canEdit: boolean
   onReview: (id: string) => void
   onAsk?: () => void
   selectedFrames: { id: string }[]
@@ -103,7 +101,6 @@ export function CanvasChrome(p: Props) {
       </div>
 
       <Toolbar
-        canEdit={p.canEdit}
         name={p.design.name}
         onRename={(name) => {
           p.setDesign((d) => ({ ...d, name }))

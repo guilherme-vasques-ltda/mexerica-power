@@ -382,7 +382,7 @@ export async function joinMeeting(
   }
 }
 
-/** The meeting of the caller's own Task, or of another Task its owner has, to act in it. */
+/** The meeting of the caller's own Task, or of another Task its owner has. */
 async function meetingOf(actor: ThreadActor, threadId = actor.sessionId) {
   const caller = await authorizeThreadActor(actor)
   const task = await getConversationBySessionId(threadId)
@@ -392,7 +392,7 @@ async function meetingOf(actor: ThreadActor, threadId = actor.sessionId) {
     task.meeting.endedAt ||
     task.userId !== caller.userId ||
     task.teamId !== caller.teamId ||
-    !(await observerMayReach(actor.sessionId, threadId, { reading: false }))
+    !(await observerMayReach(actor.sessionId, threadId))
   )
     throw new Error('That conversation is not in a meeting.')
 

@@ -1,6 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { noReservedBots, useReservedBoundary } from '@/lib/test/doubles/reserved-boundary'
-import { noPlanFirst, usePlanFirst } from '@/lib/test/doubles/plan-first'
 import { describe, expect, test } from 'bun:test'
 
 import { createArtifactTool } from '@/lib/agent/tools-skilled/artifact-tool'
@@ -19,8 +18,6 @@ import { createPreviewAssistantPartAccumulator } from '@/lib/claude-code-preview
 
 import { createPreviewToolLog } from './chat-preview-tool-log'
 import { consumePreviewToolPresentation, handlePreviewToolUpdate } from './chat-preview-tool-update'
-
-usePlanFirst(noPlanFirst)
 
 useReservedBoundary(noReservedBots)
 

@@ -35,7 +35,6 @@ import { assertPackageRoutineCaller } from '@/mexerica/bot-packages/routine-conn
 import { chatTools } from '@/mexerica/engine/chat'
 import { auditNativeTools } from '@/mexerica/mcp-call-audit/native'
 import { runtimeMcpCatalog } from '@/mexerica/mcp-discovery/runtime-catalog'
-import { planFirstGate } from '@/mexerica/plan-first/gate'
 import { callerMayReach, reservedObserver } from '@/mexerica/reserved-bots/caller'
 import { asAgent } from '@/mexerica/reserved-bots/scope'
 import { webRefusal } from '@/mexerica/chrome-extension/web-lock'
@@ -143,10 +142,9 @@ const dashboardPanelSessionAuth: MiddlewareHandler<{ Variables: AgentVars }> = a
 
 agentSessions.use('*', previewMcpOrSessionAuth, dashboardPanelSessionAuth)
 // Mexerica (MEP-1574): whatever credential came in, an agent works in no session across the line
-// around a reserved Bot: neither its cards nor its tools, files and credentials. Here it acts as that
-// session, so being able to read it is not enough.
+// around a reserved Bot: neither its cards nor its tools, files and credentials.
 agentSessions.use('/:sessionId/*', async (c, next) => {
-  if (!(await callerMayReach(c, c.req.param('sessionId'), { reading: false })))
+  if (!(await callerMayReach(c, c.req.param('sessionId'))))
     throw new AppError(403, 'forbidden', 'Session not found or not owned by caller')
   await next()
 })
@@ -176,7 +174,6 @@ agentSessions.use('/:sessionId/*', async (c, next) => {
 const teamScoped = new Hono<{ Variables: AgentVars & TeamAuthVariables & ChatAuth }>()
 
 teamScoped.use('*', requireTeamMember())
-teamScoped.use('*', planFirstGate())
 teamScoped.use('*', requireCloudCredentialRole())
 teamScoped.use('*', countPluginExecute())
 

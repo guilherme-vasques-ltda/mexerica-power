@@ -2,7 +2,6 @@ import { Check } from 'lucide-react'
 
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
-import { hasComputer } from '../computer/here'
 
 import { ComputerRow } from './ComputerRow'
 import { useFirstUse } from './useFirstUse'
@@ -33,11 +32,9 @@ export function FirstUseGuide({
         </span>
         {!ai && <Button onClick={onConnectAi}>{t('Connect')}</Button>}
       </Step>
-      {hasComputer() && (
-        <Step done={computer === 'ready'} muted={!ai && computer === 'ready'}>
-          <ComputerRow link={computer} marker={false} />
-        </Step>
-      )}
+      <Step done={computer === 'ready'} muted={!ai && computer === 'ready'}>
+        <ComputerRow link={computer} marker={false} />
+      </Step>
       <Step done={false} muted>
         <span className="min-w-0 flex-1 text-tertiary">{t('Create your first Bot')}</span>
       </Step>

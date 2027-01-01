@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
 <resources>
     <string name="onboarding_more">Plus</string>
     <string name="onboarding_switch_account">Changer de compte</string>
@@ -102,6 +101,7 @@
     <string name="onboarding_claim_slow">Plus long que d’habitude</string>
     <string name="onboarding_claim_ready">Prêt</string>
     <string name="onboarding_claim_instabox_body">InstaBox fait tourner des ordinateurs. Votre ordinateur Mexerica en fait partie : vos Agents gardent leurs fichiers et leurs outils au même endroit et continuent de travailler quand votre téléphone est verrouillé.</string>
+    <string name="onboarding_claim_instabox_visit">Visiter instabox.sh</string>
     <string name="onboarding_claim_failed">Votre ordinateur gratuit n’a pas démarré. Vous pouvez utiliser votre propre ordinateur à la place.</string>
     <string name="onboarding_claim_nubie_failed">Impossible de configurer Mexeriquinha. Réessayez.</string>
     <string name="onboarding_connector_connect">Connecter %1$s</string>

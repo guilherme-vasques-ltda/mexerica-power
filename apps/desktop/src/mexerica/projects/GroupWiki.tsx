@@ -18,23 +18,18 @@ export function GroupWiki({
 }) {
   const decisions = useCapability(teamId, 'decisions')
   const wiki = useCapability(teamId, 'projectWiki')
-  const book = useCapability(teamId, 'projectWikiPages')
   const [open, setOpen] = useState(false)
   const [warning, setWarning] = useState<string | null>(null)
   const ref = useRef<NoteInProgress>(null)
 
-  if (!wiki && !decisions && !book) return null
+  if (!wiki && !decisions) return null
 
   return (
     <>
       <Button
         size="sm"
         variant="ghost"
-        onClick={() => {
-          if (book) onNavigate(`${projectId}/book`)
-          else if (decisions) onNavigate(`${projectId}/wiki`)
-          else setOpen(true)
-        }}
+        onClick={() => (decisions ? onNavigate(`${projectId}/wiki`) : setOpen(true))}
       >
         {t('Wiki')}
       </Button>

@@ -20,8 +20,6 @@ Modelo do Pi (só o Pi; os outros provedores continuam como estão): modelo salv
 
 Os modelos do Vercel AI Gateway que estão no Vercel Token Pass aparecem no grupo **Vercel Token Pass**, antes dos grupos da Vercel AI Gateway, e saem dos grupos normais. O grupo é só visual: o valor escolhido continua o id real do modelo e os números 1–9 seguem a ordem visível. A busca “token pass” acha o grupo com todos os modelos do passe. A chave do cartão Vercel avisa que a mesma chave serve o Token Pass e o catálogo completo da Vercel, que é cobrado à parte, e recomenda criar a chave com “Restrict to Token Pass only”.
 
-Mudar o Agente para o Pi e voltar (Desktop, `mexerica/engine/PiMove.tsx`): nos detalhes do Agente, em **Onde ele roda**, um `Button` `secondary` pequeno, só para o dono e só quando o servidor diz que dá: **Mudar para o Pi** ou, depois, **Voltar para a IA incluída**. Um clique abre o `AppAlertDialog`, que diz o que o Agente ganha ou deixa de usar e que a IA, o modelo e a conversa continuam; com chave da pessoa, diz também que ela fica salva para o Pi naquele computador. Se a volta existe mas não dá agora, o botão fica desabilitado com uma linha que diz o que conferir. Sem caminho, nada aparece.
-
 ## 5.31 Chave de IA do terminal (Desktop)
 
 `mexerica/terminal-key/*`: uma pergunta única por conta neste computador, só quando o terminal já tem uma chave de IA para Claude Code, Codex ou Pi, nada está conectado para esse programa no app e o servidor anuncia `ownRequest: 1`. Aparece depois do aceite dos termos e nunca por cima da tela de trocar de conta.

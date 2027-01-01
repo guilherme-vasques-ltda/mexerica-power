@@ -10,11 +10,6 @@ export const reloadScenarios: Scenario[] = [
     name: 'a window reload asks the dev server for its document, not its modules',
     run: async (page, _stack, desktop) => {
       if (!desktop) throw new Error("This scenario needs the main suite's window")
-      if (!desktop.devServer) {
-        console.log('SKIP the module cache under test belongs to the dev server')
-
-        return
-      }
       const origin = `:${String(desktop.vitePort)}/`
       const cdp = await page.context().newCDPSession(page)
       const asked: string[] = []

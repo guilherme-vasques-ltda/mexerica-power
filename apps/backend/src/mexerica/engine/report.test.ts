@@ -101,7 +101,6 @@ function fixture(live: LocalRuntimeStatus | undefined = status, platform = 'darw
   }
   const deps: LocalRuntimeCatalogDeps = {
     isMember: async () => true,
-    signInRefused: async () => new Set(),
     access: {
       getDevice: async () => box,
       listDevices: async () => [box],

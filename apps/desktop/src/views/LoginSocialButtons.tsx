@@ -8,7 +8,6 @@ import { Button } from '../components/ui/button'
 import { toast } from '../components/ui/toast'
 import { UiIcon } from '../components/ui/ui-icon'
 import { t } from '../i18n'
-import { tellWebSignIn } from '../mexerica/webSignIn'
 
 import type { SocialOption, SocialProvider, UserInfo } from '../types'
 
@@ -32,8 +31,6 @@ export function LoginSocialButtons({
   }
 
   useEffect(load, [])
-  // What the browser's sign-in with a provider came back with, when it failed.
-  useEffect(tellWebSignIn, [])
 
   // No in-flight guard: each click re-launches the auth flow so the user can
   // retry freely (e.g. after closing the browser window without finishing).

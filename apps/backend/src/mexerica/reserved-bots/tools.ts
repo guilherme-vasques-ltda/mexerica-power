@@ -7,7 +7,6 @@ import { nuphosToolName, parseToolUpdate } from '@/lib/claude-code-preview/previ
 import { RENDER_UI_TOOL } from '@/mexerica/chat-ui/render-ui-tool'
 import { dispatchedToolName } from '@/mexerica/dispatched-tool/permission-name'
 import { isToolSearch } from '@/mexerica/dispatched-tool/title-words'
-import { offeredOnly } from '@/mexerica/tool-allow-list'
 
 import { reservedRootOf } from './boundary'
 
@@ -61,7 +60,17 @@ export const RESERVED_ALLOWED_TOOLS: ReadonlySet<string> = new Set([
 
 /** The modules a reserved Bot is offered: every definition and handler outside the list is dropped. */
 export function reservedToolModules(modules: PreviewToolModule[]): PreviewToolModule[] {
-  return offeredOnly(modules, RESERVED_ALLOWED_TOOLS)
+  return modules
+    .map((module) => ({
+      definitions: module.definitions.filter((definition) =>
+        RESERVED_ALLOWED_TOOLS.has(String((definition as { name?: unknown }).name)),
+      ),
+      handlers: (ctx: Parameters<PreviewToolModule['handlers']>[0]) =>
+        Object.fromEntries(
+          Object.entries(module.handlers(ctx)).filter(([name]) => RESERVED_ALLOWED_TOOLS.has(name)),
+        ),
+    }))
+    .filter((module) => module.definitions.length > 0)
 }
 
 /** Whether this session is, or is below, a reserved Bot. */

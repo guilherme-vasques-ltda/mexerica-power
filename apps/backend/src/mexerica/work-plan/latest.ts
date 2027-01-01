@@ -50,13 +50,9 @@ const source: WorkPlanSource = {
 
     if (!run) return null
     for (const local of agentRuns.values())
-      if (
-        local.streamId === run.streamId &&
-        local.userId === userId &&
-        local.sessionId === sessionId
-      )
+      if (local.streamId === run.streamId && local.userId === userId)
         return { frames: local.frames }
-    const frames = (await readAgentRunFrames(userId, sessionId, run.streamId, FRAMES))?.frames ?? []
+    const frames = (await readAgentRunFrames(userId, run.streamId, FRAMES))?.frames ?? []
 
     return { frames, cut: frames.length >= FRAMES }
   },

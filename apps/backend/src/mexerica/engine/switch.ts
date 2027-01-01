@@ -8,13 +8,10 @@ import { AppError } from '@/lib/errors'
 
 import { chooseEngine, requireEngineEnabled, unavailable } from './choice'
 import { busy, whileIdle } from './idle'
-import { choosePi, engineTopics, piModels, piMove, piTopics } from './pi-move'
 import { recoverEngine } from './recovery'
 
 import type { AgentConversation } from '@/lib/agent/db/shared'
-import type { RuntimeDefaults } from '@/lib/claude-code-preview/openab-acp-session'
 import type { RuntimeInstance } from '@/lib/claude-code-preview/runtime-instances'
-import type { Filter } from 'mongodb'
 
 type Request = {
   userId: string
@@ -25,23 +22,13 @@ type Request = {
   recover?: boolean
 }
 
-export const engineStore = {
+const store = {
   read: async ({ sessionId, teamId, userId }: Request): Promise<AgentConversation | null> =>
     agentConversations().findOne({ sessionId, teamId, userId }),
   write: updateConversationSettings,
   catalog: listRuntimeInstances,
   idle: whileIdle,
   close: closeMovedSession,
-  models: piModels,
-  engineTopics,
-  piTopics,
-}
-
-type PiStore = 'models' | 'engineTopics' | 'piTopics'
-type Choice = {
-  selection: Pick<AgentConversation, 'runtimeId' | 'runtimeLabel' | 'agentRuntime'>
-  config?: RuntimeDefaults
-  previous?: NonNullable<AgentConversation['mexericaPreviousEngine']>
 }
 
 function endpoints(instances: RuntimeInstance[], request: Request) {
@@ -53,161 +40,76 @@ function endpoints(instances: RuntimeInstance[], request: Request) {
   return { source, target }
 }
 
-/** Moves one idle conversation, only while it is still the one that was read. */
-async function place(
-  row: AgentConversation,
-  { selection, config }: Choice,
-  own: {
-    filter: Filter<AgentConversation>
-    set: Partial<AgentConversation>
-    unset: Partial<Record<keyof AgentConversation, ''>>
-  },
-  deps: Pick<typeof engineStore, 'write' | 'close'>,
-) {
-  const { teamId = '', sessionId, userId, runtimeId } = row
-  const now = new Date()
-  const oldUrl = row.claudeCodePreview?.runtimeUrl
-  const saved = await deps.write(
-    {
-      teamId,
-      sessionId,
-      userId,
-      runtimeId,
-      agentRuntime: row.agentRuntime,
-      settingsRevision: row.settingsRevision ?? { $exists: false },
-      kind: { $ne: 'channel' },
-      archivedAt: { $exists: false },
-      workspace: row.workspace ?? { $exists: false },
-      'inputRequests.status': { $ne: 'open' },
-      'claudeCodePreviewContext.activeTurnKey': { $exists: false },
-      'claudeCodePreviewContext.activeScheduledTriggerId': { $exists: false },
-      $or: [
-        { runtimeOperation: { $exists: false } },
-        { 'runtimeOperation.expiresAt': { $lte: now } },
-      ],
-      ...own.filter,
-    },
-    {
-      $set: {
-        ...selection,
-        ...own.set,
-        ...(config ? { initialSessionConfig: config } : {}),
-        runtimeMigration: {
-          fromRuntimeId: runtimeId,
-          toRuntimeId: selection.runtimeId ?? '',
-          movedAt: now,
-          movedBy: userId,
-        },
-      },
-      ...(oldUrl ? { $addToSet: { previousRuntimeUrls: oldUrl } } : {}),
-      $unset: {
-        ...own.unset,
-        ...(!config ? { initialSessionConfig: '' as const } : {}),
-        claudeCodePreview: '',
-        claudeCodePreviewContext: '',
-        pendingUnsignedSteers: '',
-        runtimeFallback: '',
-        modelFallback: '',
-        instructionsDigest: '',
-      },
-    },
-    { actorId: userId, via: 'runtime_move', client: 'desktop' },
-  )
-
-  if (!saved.matchedCount) throw busy()
-  deps.close(teamId, sessionId)
-}
-
-const ownBot: Filter<AgentConversation> = { avatar: { $type: 'string' } }
-
 // The old session ends only after the new address, model and return choice are durable.
-export async function switchEngine(
-  request: Request,
-  given: Omit<typeof engineStore, PiStore> &
-    Partial<Pick<typeof engineStore, PiStore>> = engineStore,
-) {
+export async function switchEngine(request: Request, deps = store) {
   requireEngineEnabled()
-  const deps = { ...engineStore, ...given }
-  const { teamId, userId, fromRuntimeId } = request
+  const { teamId, sessionId, userId, fromRuntimeId } = request
   const bot = await deps.read(request)
 
   if (!isLiveBotOf(bot, userId, teamId)) throw new AppError(404, 'not_found', 'Bot not found.')
   if (bot.runtimeId !== fromRuntimeId) throw busy()
-  const pi = request.recover ? undefined : piMove(fromRuntimeId, request.runtimeId)
-
-  if (bot.workspace && pi !== 'to-engine') throw unavailable()
-  const topics =
-    pi === 'to-pi'
-      ? await deps.engineTopics(bot)
-      : pi === 'to-engine'
-        ? await deps.piTopics(bot, request.runtimeId)
-        : []
+  if (bot.workspace) throw unavailable()
 
   const change = async () => {
     const catalog = await deps.catalog(teamId, userId, true)
     const { source, target } = endpoints(catalog, request)
-
-    if (pi) return movePi(bot, topics, source, target, deps)
-    const choice: Choice = request.recover
+    const { selection, config, previous } = request.recover
       ? recoverEngine(bot, source, target, catalog)
       : chooseEngine(bot, source, target)
-    const { previous } = choice
-
-    await place(
-      bot,
-      choice,
+    const now = new Date()
+    const oldUrl = bot.claudeCodePreview?.runtimeUrl
+    const saved = await deps.write(
       {
-        filter: ownBot,
-        set: previous ? { mexericaPreviousEngine: previous } : {},
-        unset: previous ? {} : { mexericaPreviousEngine: '' },
+        teamId,
+        sessionId,
+        userId,
+        runtimeId: fromRuntimeId,
+        agentRuntime: bot.agentRuntime,
+        settingsRevision: bot.settingsRevision ?? { $exists: false },
+        avatar: { $type: 'string' },
+        kind: { $ne: 'channel' },
+        archivedAt: { $exists: false },
+        workspace: { $exists: false },
+        'inputRequests.status': { $ne: 'open' },
+        'claudeCodePreviewContext.activeTurnKey': { $exists: false },
+        'claudeCodePreviewContext.activeScheduledTriggerId': { $exists: false },
+        $or: [
+          { runtimeOperation: { $exists: false } },
+          { 'runtimeOperation.expiresAt': { $lte: now } },
+        ],
       },
-      deps,
-    )
-
-    return choice.selection
-  }
-
-  return deps.idle(bot, change, undefined, request.recover, topics)
-}
-
-/**
- * A topic answers on Pi whichever of the two its Agent is on, but on the engine only beside it. So
- * topics leave the engine first and return last: stopping midway leaves every one answering.
- */
-async function movePi(
-  bot: AgentConversation,
-  topics: AgentConversation[],
-  source: RuntimeInstance | undefined,
-  target: RuntimeInstance,
-  deps: typeof engineStore,
-) {
-  const rows = target.provider === 'pi' ? [...topics, bot] : [bot, ...topics]
-  // Every choice is made before the first write: one model the destination lacks moves nothing.
-  const moves = []
-
-  for (const row of rows)
-    moves.push({ row, choice: await choosePi(row, source, target, deps.models) })
-  for (const { row, choice } of moves) {
-    const { workspace, back, selection, config } = choice
-    const topicModel = row.botTopicModel && config.model
-
-    await place(
-      row,
-      choice,
       {
-        filter: row === bot ? ownBot : { botTopicOf: bot.sessionId },
-        set: {
-          mexericaPiMove: back,
-          ...(workspace ? { workspace } : {}),
-          ...(topicModel
-            ? { botTopicModel: { runtimeId: selection.runtimeId, modelId: topicModel } }
-            : {}),
+        $set: {
+          ...selection,
+          ...(previous ? { mexericaPreviousEngine: previous } : {}),
+          ...(config ? { initialSessionConfig: config } : {}),
+          runtimeMigration: {
+            fromRuntimeId,
+            toRuntimeId: target.id,
+            movedAt: now,
+            movedBy: userId,
+          },
         },
-        unset: row.workspace ? { workspace: '' } : {},
+        ...(oldUrl ? { $addToSet: { previousRuntimeUrls: oldUrl } } : {}),
+        $unset: {
+          ...(!previous ? { mexericaPreviousEngine: '' as const } : {}),
+          ...(!config ? { initialSessionConfig: '' as const } : {}),
+          claudeCodePreview: '',
+          claudeCodePreviewContext: '',
+          pendingUnsignedSteers: '',
+          runtimeFallback: '',
+          modelFallback: '',
+          instructionsDigest: '',
+        },
       },
-      deps,
+      { actorId: userId, via: 'runtime_move', client: 'desktop' },
     )
+
+    if (!saved.matchedCount) throw busy()
+    deps.close(teamId, sessionId)
+
+    return selection
   }
 
-  return { runtimeId: target.id, runtimeLabel: target.label, agentRuntime: target.provider }
+  return deps.idle(bot, change, undefined, request.recover)
 }

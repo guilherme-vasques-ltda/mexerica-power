@@ -32,8 +32,7 @@ const PAYEE =
 /** What a filter looks for, not where it forwards. */
 const LOOKED_FOR = /^(?:criteria|conditions?|exceptions?)/u
 
-/** The words in a tool's name, however it joins them. */
-export const words = (tool: string) =>
+const words = (tool: string) =>
   tool
     .replace(/([a-z\d])([A-Z])/gu, '$1_$2')
     .toLowerCase()

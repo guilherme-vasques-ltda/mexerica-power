@@ -11,7 +11,6 @@ import { RepoStates } from './RepoStates'
 import type { ThisComputer, ComputerFolders } from '../../../../shared/mexerica/project-folders'
 import type { LocalRepo } from '../../../../shared/mexerica/project-start'
 import type { ServerProject } from '../contract'
-import type { LinkControl } from './RepoLink'
 import type { CloneControl } from './RepoStates'
 
 export function ThisComputerCard({
@@ -24,7 +23,6 @@ export function ThisComputerCard({
   onChoose,
   onDefault,
   clone,
-  link,
   onSaved,
   onCloneStarted,
   localRepos,
@@ -39,7 +37,6 @@ export function ThisComputerCard({
   onChoose: () => void
   onDefault: () => void
   clone?: CloneControl
-  link?: LinkControl
   onSaved: (saved: ServerProject) => void
   onCloneStarted: () => void
   localRepos: LocalRepo[]
@@ -87,12 +84,7 @@ export function ThisComputerCard({
         </div>
         <Switch checked={cloneEnabled} label={t('Git from the app')} onChange={onToggleClone} />
       </div>
-      <RepoStates
-        repos={computer.repos}
-        here
-        clone={moved ? undefined : clone}
-        link={moved ? undefined : link}
-      />
+      <RepoStates repos={computer.repos} here clone={moved ? undefined : clone} />
       {!moved && cloneEnabled && localRepos.length > 0 && (
         <ul className="space-y-1">
           {localRepos.map((repo) => (

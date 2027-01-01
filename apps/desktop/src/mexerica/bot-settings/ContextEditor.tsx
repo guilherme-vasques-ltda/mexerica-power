@@ -42,7 +42,7 @@ export function ContextEditor({
     queryClient,
   )
   const group = item.scope === 'group'
-  const name = group ? item.title || t('Channel') : BERGA_NAME
+  const name = group ? item.title || t('Group chats') : BERGA_NAME
 
   return (
     <div className="w-full min-w-0 rounded-[10px] bg-surface-sunken px-3 py-2">

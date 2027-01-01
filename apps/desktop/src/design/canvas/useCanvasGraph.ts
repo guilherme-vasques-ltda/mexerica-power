@@ -1,4 +1,3 @@
-// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { NodeChangeset } from '@xyflow/react'
 import { useCallback, useInsertionEffect, useMemo, useRef, useState } from 'react'
 
@@ -17,7 +16,6 @@ type Args = {
   patchPage: (fn: (p: DesignPage) => DesignPage) => void
   history: ReturnType<typeof useDesignHistory>
   busyRef: RefObject<boolean>
-  canEdit: boolean
 }
 
 /**
@@ -25,7 +23,7 @@ type Args = {
  * the source of truth: nodes are rebuilt from the page whenever it changes for
  * a non-drag reason, and a drag commits its positions back when it stops.
  */
-export function useCanvasGraph({ page, patchPage, history, busyRef, canEdit }: Args) {
+export function useCanvasGraph({ page, patchPage, history, busyRef }: Args) {
   // The history object is rebuilt every render; its functions are stable.
   const { record, begin, commit } = history
   const [rfNodes, setRfNodes] = useState<Node[]>([])
@@ -68,8 +66,8 @@ export function useCanvasGraph({ page, patchPage, history, busyRef, canEdit }: A
     [page, selectedIds],
   )
   const buildEdges = useCallback(
-    () => (page ? buildFlowEdges(page, canEdit ? onLabelChange : undefined) : []),
-    [page, canEdit, onLabelChange],
+    () => (page ? buildFlowEdges(page, onLabelChange) : []),
+    [page, onLabelChange],
   )
   const [nodeSource, setNodeSource] = useState<(() => Node[]) | null>(null)
   const [edgeSource, setEdgeSource] = useState<(() => Edge[]) | null>(null)

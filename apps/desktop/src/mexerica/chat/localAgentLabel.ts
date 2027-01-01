@@ -10,10 +10,3 @@ export function shownLocalAgentLabel(label: string, computer: string | undefined
 
   return `${label.slice(0, -suffix.length)} · ${name}`
 }
-
-/** The same for a line in the history, which keeps the label but not the computer's own name. */
-export function shownMovedAgentLabel(runtime: { label: string; runtimeId?: string }): string {
-  const at = runtime.runtimeId?.startsWith('local_') ? runtime.label.indexOf(' in ') : -1
-
-  return at > 0 ? shownLocalAgentLabel(runtime.label, runtime.label.slice(at + 4)) : runtime.label
-}

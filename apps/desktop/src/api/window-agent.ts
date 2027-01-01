@@ -28,7 +28,6 @@ import type {
   AgentPersistedMessage,
   AgentSlackThread,
   ConversationMoveCheck,
-  ConversationMoveOptions,
   ConversationMoveFilesStatusView,
   ConversationMoveFilesSummary,
 } from './agent-types.ts'
@@ -56,7 +55,6 @@ export type WindowAgentApi = AgentDecisionApi & {
     runtimeId: string,
     grantComputerUse?: boolean,
     carryFiles?: boolean,
-    options?: ConversationMoveOptions,
   ): Promise<{
     runtimeId: string
     runtimeLabel: string
@@ -126,7 +124,6 @@ export type WindowAgentApi = AgentDecisionApi & {
       taskCompletion?: boolean
       listedLifecycle?: boolean
       desktopFocused?: boolean
-      focusOnly?: boolean
       sort?: 'activity' | 'created' | 'archived'
       archivedStorage?: boolean
       pendingDecision?: boolean

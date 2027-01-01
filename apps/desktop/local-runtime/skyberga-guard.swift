@@ -1016,29 +1016,6 @@ func keyWindow(_ windows: [[String: Any]], bounded: Bool = false) -> [String: An
     }
 }
 
-/// The window that an open app would use, without the app being in front. Nil unless one copy of the
-/// app runs and macOS shows the window it says has the focus.
-func windowOf(app bundle: String) -> (Int32, Int)? {
-    let copies = NSRunningApplication.runningApplications(withBundleIdentifier: bundle)
-    guard copies.count == 1, !copies[0].isHidden, AXIsProcessTrusted(),
-          let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements],
-              kCGNullWindowID) as? [[String: Any]] else { return nil }
-    let pid = copies[0].processIdentifier
-    let app = AXUIElementCreateApplication(pid)
-    AXUIElementSetMessagingTimeout(app, 0.1)
-    var value: AnyObject?
-    guard AXUIElementCopyAttributeValue(app, kAXFocusedWindowAttribute as CFString, &value) == .success,
-          let value, CFGetTypeID(value) == AXUIElementGetTypeID(),
-          let focused = axFrame(unsafeBitCast(value, to: AXUIElement.self)) else { return nil }
-    let row = windows.first { row in
-        guard row[kCGWindowLayer as String] as? Int == 0, row[kCGWindowOwnerPID as String] as? Int32 == pid,
-              let info = row[kCGWindowBounds as String] as? [String: Any],
-              let frame = CGRect(dictionaryRepresentation: info as CFDictionary) else { return false }
-        return sameFrame(frame, focused)
-    }
-    return (row?[kCGWindowNumber as String] as? Int).map { (pid, $0) }
-}
-
 // Native metadata only. An explicit background window is sampled by both PID and CGWindowID.
 // `pageApps` also reports the pages of an app whose bundle or name matches it.
 func surface(_ target: (Int32, Int)?, _ pageApps: String?) -> [String: Any]? {
@@ -1119,14 +1096,10 @@ private final class SurfaceWatch {
     func probe() {
         tabTrack = TabTrack()
         DispatchQueue.global(qos: .userInitiated).async { [self] in
-            while let line = readLine() {
-                let asked = line.split(separator: " ").compactMap { Int($0) }
-                guard asked.count == 1 || asked.count == 3, asked.allSatisfy({ $0 > 0 }) else { break }
-                let target = asked.count == 3 ? Int32(exactly: asked[1]).map { ($0, asked[2]) } : nil
-                guard asked.count == 1 || target != nil else { break }
+            while let line = readLine(), let id = Int(line), id > 0 {
                 DispatchQueue.main.sync {
                     guard getppid() == self.owner else { exit(0) }
-                    self.send(asked[0], surface(target, self.pageApps))
+                    self.send(id, surface(nil, self.pageApps))
                 }
             }
             exit(0)
@@ -1169,9 +1142,6 @@ if arguments.first == "--surface" {
     let target: (Int32, Int)?
     if arguments.count == 3, let pid = Int32(arguments[1]), let id = Int(arguments[2]), pid > 1, id > 0 {
         target = (pid, id)
-    } else if arguments.count == 3, arguments[1] == "--app" {
-        guard let window = windowOf(app: arguments[2]) else { exit(1) }
-        target = window
     } else if arguments.count == 1 { target = nil }
     else { exit(1) }
     guard let result = surface(target, pageApps) else { exit(1) }
@@ -1240,10 +1210,8 @@ if arguments.first == "--focus" {
     func failed(_ status: AXError) throws -> Never {
         try answer(["focus": "error", "code": Int(status.rawValue)])
     }
-    let behind = arguments.count == 4 && arguments[3] == "--behind"
-    guard arguments.count == 3 || behind,
-          let pid = Int32(arguments[1]), let id = Int(arguments[2]), pid > 1, id > 0,
-          behind || NSWorkspace.shared.frontmostApplication?.processIdentifier == pid,
+    guard arguments.count == 3, let pid = Int32(arguments[1]), let id = Int(arguments[2]), pid > 1, id > 0,
+          NSWorkspace.shared.frontmostApplication?.processIdentifier == pid,
           let rows = CGWindowListCopyWindowInfo([.optionIncludingWindow], CGWindowID(id)) as? [[String: Any]],
           let row = rows.first(where: { $0[kCGWindowNumber as String] as? Int == id }),
           row[kCGWindowOwnerPID as String] as? Int32 == pid,

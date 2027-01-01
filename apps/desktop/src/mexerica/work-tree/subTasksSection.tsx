@@ -35,7 +35,6 @@ export function subTasksSection({
       <SubAgentsSection
         key={`${teamId}:${sessionId}`}
         subAgents={nodes}
-        teamId={teamId}
         onOpen={onOpen}
         listing={listing}
         onRetry={retryListing}

@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { execFileSync } from 'node:child_process'
 import { fileMark } from './save-sheet.ts'
 import { screen } from 'electron'
 import { CuaHost } from '../../local-runtime/cua-host.ts'
@@ -7,7 +8,6 @@ import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.2
 import type { SurfaceIdentity, WindowAddress } from './safety-gate.ts'
 import { sameSurface } from './surface-policy.ts'
 import { tabOf } from './step-tab.ts'
-import type { InputTarget } from './step-tab.ts'
 import type { DraftCheck } from './step-draft.ts'
 import {
   createDriverWindowObserver,
@@ -16,10 +16,8 @@ import {
 } from './driver-window.ts'
 import { driverRecord } from './browser-attachment.ts'
 import {
-  focusReader,
   lookAtSurface,
   probeSurface,
-  readSurface,
   sharedLook,
   stepWindow,
   watchSurface,
@@ -35,7 +33,9 @@ import {
 } from './execution-adapter.ts'
 import type { DriverResult } from './session-controller.ts'
 import type { PointWindow } from './point-reply.ts'
+import { readFocus } from './confirm-policy.ts'
 import { ordinaryOrigin } from './browser-page.ts'
+import type { AxFacts } from './confirm-policy.ts'
 import type { WindowInput } from './live-keys.ts'
 import type { createActionRunner } from './action-runner.ts'
 import { toElectron } from './windows-places.ts'
@@ -57,7 +57,21 @@ export function desktopDriver(
 
   const surface = sharedLook(executable)
 
-  const focus = focusReader(executable)
+  /** The control that takes the next key in this front window, decoded for the fixed lock. */
+  function focus(target: WindowAddress): AxFacts | null {
+    try {
+      return readFocus(
+        execFileSync(executable, ['--focus', String(target.appPid), String(target.windowId)], {
+          encoding: 'utf8',
+          timeout: 250,
+          maxBuffer: 16384,
+          stdio: ['ignore', 'pipe', 'ignore'],
+        }),
+      )
+    } catch {
+      return null
+    }
+  }
   const read: Parameters<typeof createDriverWindowObserver>[0] = async (tool, args, signal) => {
     const live = grant()
 
@@ -171,18 +185,18 @@ export function desktopDriver(
     return prepareWindowRequest({ action: 'paste', text }, target, signal)
   }
 
-  function prepareQuickInput(input: WindowInput, target: InputTarget, signal: AbortSignal) {
+  function prepareQuickInput(input: WindowInput, target: PointWindow, signal: AbortSignal) {
     return prepareWindowRequest(input, target, signal)
   }
 
   /** One executor request for the exact front window the caller admitted. Pasting is for Act only. */
   async function prepareWindowRequest(
     input: WindowInput | { action: 'paste'; text: string },
-    target: InputTarget,
+    target: PointWindow,
     signal: AbortSignal,
   ) {
     const active = grant()
-    const sample = await probe.read(signal, target.behind && target)
+    const sample = await probe.read(signal)
 
     if (
       signal.aborted ||
@@ -248,8 +262,6 @@ export function desktopDriver(
 
   return {
     surface,
-    /** The window of an open app, also when another app is in front. */
-    windowOf: (bundleId: string) => readSurface(executable, bundleId),
     probe: probe.read,
     holdProbe: probe.hold,
     look: () => lookAtSurface(executable),

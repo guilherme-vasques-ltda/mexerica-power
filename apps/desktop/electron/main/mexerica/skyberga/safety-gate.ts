@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 398] -- The own-app page check sits with the other browser checks. */
+/* eslint max-lines: ["error", 390] -- The own-app page check sits with the other browser checks. */
 import { isProbed } from './surface-probe.ts'
 import {
   canCapture,
@@ -153,10 +153,6 @@ export function sameGrant(a: SkybergaGrant, b: SkybergaGrant): boolean {
   )
 }
 
-/** The window a background step was told to use, which may be behind another one. */
-const covered = (grant: SkybergaGrant, seen: Surface | null | undefined, behind: boolean) =>
-  behind && grant.mode === 'background' && seen ? seen : undefined
-
 export class SafetyGate {
   private readonly deps: SafetyDependencies
   readonly typedLine = new TypedLineTracker()
@@ -209,10 +205,9 @@ export class SafetyGate {
   /**
    * Surface facts are trusted metadata only. Call before requesting AX, geometry or pixels.
    * `seen` is the window the caller has just looked at; without it, the gate looks itself.
-   * `behind`: in the background that window may be covered by another one.
    */
-  capture(grant: SkybergaGrant, seen?: Surface | null, behind = false): CaptureAdmission {
-    const admitted = this.inspect(grant, covered(grant, seen, behind), seen)
+  capture(grant: SkybergaGrant, seen?: Surface | null): CaptureAdmission {
+    const admitted = this.inspect(grant, undefined, seen)
 
     if (admitted.kind !== 'allowed') return admitted
     const { windowId, appPid, identity, bundleId, appName } = admitted.surface
@@ -340,10 +335,9 @@ export class SafetyGate {
     keys: string,
     target: WindowAddress,
     seen?: Surface | null,
-    behind = false,
   ): CuaGateResult {
     try {
-      const admitted = this.inspect(grant, covered(grant, seen, behind), seen)
+      const admitted = this.inspect(grant, undefined, seen)
 
       if (admitted.kind !== 'allowed') return admitted
       const { surface, page } = admitted
@@ -364,9 +358,9 @@ export class SafetyGate {
   }
 
   /** After a key left for the window; `certain` is false when it may not have arrived. */
-  recordKey(keys: string, target: WindowAddress, certain: boolean, behind = false): void {
+  recordKey(keys: string, target: WindowAddress, certain: boolean): void {
     this.typedLine.recordKey(target, keys, certain, () => {
-      const surface = this.deps.surface(behind ? target : undefined)
+      const surface = this.deps.surface()
       const same = surface?.appPid === target.appPid && surface.windowId === target.windowId
 
       return !same || isShellSurface(surface)

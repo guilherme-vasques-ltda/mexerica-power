@@ -1,5 +1,4 @@
 import { resolveDownloads } from './download'
-import { fetchStored } from './fetch-stored'
 import { PREVIEW_TEXT_MAX_BYTES, PreviewTooLargeError, readCappedText } from './read-capped'
 
 // One ready file's text, for an in-app preview. Bytes come main-process ⇄ S3
@@ -18,7 +17,7 @@ export async function readText(args: {
   const tooLarge = { tooLarge: true as const, fileName: file.fileName }
 
   if (file.size !== null && file.size > PREVIEW_TEXT_MAX_BYTES) return tooLarge
-  const res = await fetchStored(args, { id: file.id, downloadUrl: file.downloadUrl })
+  const res = await fetch(file.downloadUrl)
 
   if (!res.ok) throw new Error(`Preview failed: HTTP ${String(res.status)}`)
   try {

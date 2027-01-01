@@ -1,4 +1,3 @@
-// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Handle, Position } from '@xyflow/react'
 import clsx from 'clsx'
 import { useEffect, useRef, useState } from 'react'
@@ -18,39 +17,15 @@ const HANDLE: CSSProperties = {
   border: '2px solid rgb(var(--color-background-base))',
 }
 
-export function FrameHandles({ visible, connectable }: { visible: boolean; connectable: boolean }) {
+export function FrameHandles({ visible }: { visible: boolean }) {
   const style = { ...HANDLE, opacity: visible ? 1 : 0 }
 
   return (
     <>
-      <Handle
-        isConnectable={connectable}
-        type="source"
-        position={Position.Top}
-        id="top"
-        style={style}
-      />
-      <Handle
-        isConnectable={connectable}
-        type="source"
-        position={Position.Right}
-        id="right"
-        style={style}
-      />
-      <Handle
-        isConnectable={connectable}
-        type="source"
-        position={Position.Bottom}
-        id="bottom"
-        style={style}
-      />
-      <Handle
-        isConnectable={connectable}
-        type="source"
-        position={Position.Left}
-        id="left"
-        style={style}
-      />
+      <Handle type="source" position={Position.Top} id="top" style={style} />
+      <Handle type="source" position={Position.Right} id="right" style={style} />
+      <Handle type="source" position={Position.Bottom} id="bottom" style={style} />
+      <Handle type="source" position={Position.Left} id="left" style={style} />
     </>
   )
 }
@@ -65,18 +40,17 @@ export function EditableTitle({
   value: string
   placeholder: string
   className?: string
-  /** Absent: the title is only shown. */
-  onChange?: (next: string) => void
+  onChange: (next: string) => void
 }) {
   const [draft, setDraft] = useState<string | null>(null)
 
   if (draft === null) {
     return (
       <span
-        className={clsx('truncate', onChange && 'cursor-text', className)}
+        className={clsx('cursor-text truncate', className)}
         onDoubleClick={(e) => {
           e.stopPropagation()
-          if (onChange) setDraft(value)
+          setDraft(value)
         }}
       >
         {value || placeholder}
@@ -87,7 +61,7 @@ export function EditableTitle({
     const next = draft.trim()
 
     setDraft(null)
-    if (next !== value) onChange?.(next || placeholder)
+    if (next !== value) onChange(next || placeholder)
   }
 
   return (

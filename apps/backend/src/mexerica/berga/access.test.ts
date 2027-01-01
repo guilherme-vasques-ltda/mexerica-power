@@ -1,10 +1,7 @@
 import { expect, test } from 'bun:test'
-import { noPlanFirst, usePlanFirst } from '@/lib/test/doubles/plan-first'
 
 import { previewSessionAccess } from '@/lib/claude-code-preview/credentials-mcp'
 import { verifyPreviewMcpToken } from '@/lib/claude-code-preview/mcp-token'
-
-usePlanFirst(noPlanFirst)
 
 test('coordination bearer works only on the exact native tools mount, including renewal', async () => {
   const path = '/agent-sessions/session/teams/team/mcp-tools'

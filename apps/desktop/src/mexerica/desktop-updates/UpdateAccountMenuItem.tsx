@@ -1,15 +1,11 @@
-// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { RefreshCw } from 'lucide-react'
 
 import { MenuItem } from '../../components/ui/menu'
 import { useUpdaterState } from '../../components/useReadyUpdate'
 import { t } from '../../i18n'
-import { hasComputer } from '../computer/here'
 
 export function UpdateAccountMenuItem({ onOpen }: { onOpen: () => void }) {
   const state = useUpdaterState()
-
-  if (!hasComputer()) return null
 
   return (
     <MenuItem

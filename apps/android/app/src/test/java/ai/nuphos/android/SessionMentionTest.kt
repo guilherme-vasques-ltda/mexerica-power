@@ -81,11 +81,11 @@ class SessionMentionTest {
     @Test fun aCitationIsSeparateFromCallingAnotherBotWithTheSameTitle() {
         val one = ChannelAgent("first", "Review", ownerId = "1", ownerName = "Ana", mentionModes = true)
         val two = one.copy(sessionId = "second", ownerName = "Omar")
-        val text = one.mentionLabel(true, listOf(one, two)) + " " + two.mentionLabel(false, listOf(one, two))
+        val text = one.mentionLabel(true) + " " + two.mentionLabel(false)
         val picks = SessionMention.botMentions(text, listOf(one, two), emptyMap())
         assertEquals(listOf("first" to "reference", "second" to "wake"), picks.values.toList())
         assertEquals(listOf("first" to "reference"),
-            SessionMention.botMentions(one.mentionLabel(true, listOf(one, two)), emptyList(), picks).values.toList())
+            SessionMention.botMentions(one.mentionLabel(true), emptyList(), picks).values.toList())
         assertTrue(SessionMention.botMentions("@Review", listOf(one, two), picks).isEmpty())
         assertTrue(SessionMention.botMentions(text, listOf(one.copy(mentionModes = false)), emptyMap()).isEmpty())
     }
@@ -165,32 +165,5 @@ class SessionMentionTest {
         val links = mapOf("@Ann" to "https://web.mexerica.app/teams/t/agent/s1")
         assertEquals("@Ann Lee and https://web.mexerica.app/teams/t/agent/s1 ",
             SessionMention.expand("@Ann Lee and @Ann ", links, listOf(PersonMention("lee", "Ann Lee"))))
-    }
-
-    @Test fun aLoneNameIsBareAndOnlyNamesakesShowOwnerOrCode() {
-        val nina = ChannelAgent("agent-5aef2a", "Nina", "1", mentionModes = true, ownerName = "Guilherme")
-        val other = ChannelAgent("agent-9b1c3d", "Nina", "2", mentionModes = true, ownerName = "Ana")
-        val twin = ChannelAgent("agent-0f0f0f", "Nina", "1", mentionModes = true, ownerName = "Guilherme")
-        val silva = ChannelAgent("silva", "Nina Silva", "2", ownerName = "Ana")
-        assertEquals("@Nina", nina.mentionLabel(false, listOf(nina, silva)))
-        assertEquals("@Nina (Guilherme)", nina.mentionLabel(false, listOf(nina, other)))
-        assertEquals("@Nina (Guilherme · 5aef2a)", nina.mentionLabel(false, listOf(nina, twin)))
-    }
-
-    @Test fun aBareNameIsReadOnlyWholeAndAQuotedOneOnlyWhenPicked() {
-        val nina = ChannelAgent("nina", "Nina", "1", mentionModes = true, ownerName = "Guilherme")
-        // No mention modes, yet its name is still a longer one than Nina's.
-        val silva = ChannelAgent("silva", "Nina Silva", "2", ownerName = "Ana")
-        val picked = mapOf("@Nina" to ("nina" to "wake"))
-        fun woken(text: String, picks: Map<String, Pair<String, String>> = emptyMap(), taken: Set<String> = emptySet()) =
-            SessionMention.botMentions(text, listOf(nina, silva), picks, taken).values.map { it.first }
-        assertEquals(listOf("nina"), woken("oi @Nina, veja"))
-        for (picks in listOf(emptyMap(), picked)) {
-            assertTrue(woken("oi @Nina Silva", picks).isEmpty())
-            assertTrue(woken("oi @Ninas", picks).isEmpty())
-        }
-        assertTrue(woken("ela disse “Nina” ontem").isEmpty())
-        assertEquals(listOf("nina"), woken("veja “Nina”", mapOf("“Nina”" to ("nina" to "reference"))))
-        assertTrue(woken("oi @Nina", taken = setOf("Nina")).isEmpty())
     }
 }

@@ -10,7 +10,6 @@ import type {
   BergaStepStatus,
   StoredStep,
 } from './dispatch-store'
-import type { ProjectOfStep } from './project-bots'
 import type { BergaOutcomeKind } from './step-outcome'
 import type { BergaUntilView } from './until/view'
 
@@ -46,7 +45,6 @@ export type BergaRequestView = {
     index: number
     botId: string
     title: string
-    project?: ProjectOfStep
     status: BergaStepStatus
     blockedBy?: number[]
     sessionId?: string

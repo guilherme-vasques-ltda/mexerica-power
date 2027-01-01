@@ -81,7 +81,6 @@ function validWorktree(value: unknown): value is StoredWorktree {
       (typeof value.pullNumber === 'number' &&
         Number.isSafeInteger(value.pullNumber) &&
         value.pullNumber > 0)) &&
-    (value.forPlan === undefined || typeof value.forPlan === 'boolean') &&
     (value.setId === undefined ||
       (typeof value.setId === 'string' && uuidPattern.test(value.setId)))
   )
@@ -165,11 +164,6 @@ export function conversationBinding(registry: Registry, sessionId: string) {
   const match = registry.bindings.find((binding) => binding.sessionId === sessionId)
 
   return match && requireWorktree(registry.worktrees, match.id)
-}
-
-/** Lets a conversation work outside the copy it started in. */
-export function releaseConversation(registry: Registry, sessionId: string) {
-  registry.bindings = registry.bindings.filter((entry) => entry.sessionId !== sessionId)
 }
 
 export function forgetFailedCheckout(

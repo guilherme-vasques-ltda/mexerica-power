@@ -1,6 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
-import { Gauge } from 'lucide-react'
 
 import { useLocalRuntimeState } from '../../../hooks/useLocalRuntimeState'
 import { t } from '../../../i18n'
@@ -12,7 +11,6 @@ import {
   quotaWindowLine,
   quotaWindowTone,
 } from '../../../lib/runtimeQuota'
-import { BergaMenuEntry } from '../../../mexerica/berga/screen/menuEntries'
 import { useConnectAiCard } from '../../../mexerica/connect-ai/state'
 import { agentProvider } from '../../../types/runtime'
 import { QUOTA_LABEL_CLASS } from '../../../views/settings/runtimePresentation'
@@ -127,14 +125,11 @@ export function ComposerPlan({
   picker,
   open,
   onOpen,
-  inMenu,
 }: {
   control: RuntimeControl
   picker?: ModelControl
   open: boolean
   onOpen: () => void
-  /** Berga's new screen: a row of the AI menu instead of a meter in the box. */
-  inMenu?: boolean
 }) {
   const quota = usePlanQuota(control, picker)
 
@@ -160,18 +155,6 @@ export function ComposerPlan({
     'inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-1.5 tabular-nums hover:bg-state-hover focus-visible:ring-2 focus-visible:ring-line-focus',
     QUOTA_LABEL_CLASS[quotaWindowTone(tightest)],
   )
-
-  if (inMenu)
-    return (
-      <BergaMenuEntry
-        id="plan"
-        label={t('{percent}% left', { percent: left })}
-        hint={[name, ...lines].join('\n')}
-        className={QUOTA_LABEL_CLASS[quotaWindowTone(tightest)]}
-        icon={<Gauge aria-hidden className="size-3.5" />}
-        onSelect={control.statusOnly ? undefined : onOpen}
-      />
-    )
 
   return (
     <Tooltip

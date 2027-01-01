@@ -85,7 +85,7 @@ test('a group chat asks for confirmation from its menu, by a member and by its o
   for (const isOwner of [false, true]) {
     const items = menuFor({ kind: 'channel', isOwner })
 
-    assert.ok(items.some((item) => item.label === 'Leave channel'))
+    assert.ok(items.some((item) => item.label === 'Leave chat'))
     assert.ok(!items.some((item) => item.label.startsWith('Archive')))
     calls.length = 0
     items.find((item) => item.key === 'leave')?.onSelect()
@@ -118,7 +118,7 @@ test('a Task shared with you is archived from its menu too, for you alone, at on
 test('a Task and a Bot keep Archive', () => {
   assert.ok(labels({ isOwner: true }).includes('Archive Job'))
   assert.ok(labels({ avatar: '05-rembrandt', isOwner: true }).includes('Archive Agent'))
-  assert.ok(!labels({ isOwner: true }).includes('Leave channel'))
+  assert.ok(!labels({ isOwner: true }).includes('Leave chat'))
   assert.ok(!labels({ isOwner: true }).includes('Leave job'))
 })
 
@@ -206,9 +206,9 @@ test('only its owner moves a Bot to a project; a teammate reads which one it is 
   queryClient.clear()
 })
 
-test("a group chat's owner changes its photo from its menu, beside Rename channel", () => {
+test("a group chat's owner changes its photo from its menu, beside Rename chat", () => {
   const items = menuFor({ kind: 'channel', group: true, isOwner: true, groupPhoto: 'cGhvdG8=' })
-  const rename = items.findIndex((item) => item.label === 'Rename channel')
+  const rename = items.findIndex((item) => item.label === 'Rename chat')
 
   assert.equal(items[rename + 1]?.label, 'Change photo')
   calls.length = 0

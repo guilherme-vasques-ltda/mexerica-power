@@ -1,24 +1,26 @@
 import { beforeEach, expect, test } from 'bun:test'
 
-import { localRuntimeId } from '@/lib/agent/devices/local-runtime/address'
-import { nudgeDeps } from '@/lib/agent/sign-in-request'
-import { unavailableReason } from '@/lib/agent/thread-runtime'
 import { useDb } from '@/lib/test/doubles/db'
 
 import { OpenAbConnectionLostError, OpenAbRpcError } from './openab-acp-errors'
 import { authRefusedRuntimes, forgetAuthRefusal, noteTurnSignIn } from './runtime-auth-refusal'
 
+import { nudgeDeps } from '@/lib/agent/sign-in-request'
+import { unavailableReason } from '@/lib/agent/thread-runtime'
+
 type Row = { teamId: string; runtimeId: string }
 const rows: Row[] = []
 const key = (row: Row) => `${row.teamId}/${row.runtimeId}`
 const collection = {
-  findOneAndUpdate: (filter: Row) => {
+  updateOne: (filter: Row) => {
     if (!rows.some((row) => key(row) === key(filter))) rows.push({ ...filter })
 
-    return Promise.resolve(null)
+    return Promise.resolve()
   },
-  deleteMany: (filter: { runtimeId: string }) => {
-    rows.splice(0, rows.length, ...rows.filter((row) => row.runtimeId !== filter.runtimeId))
+  deleteOne: (filter: Row) => {
+    const at = rows.findIndex((row) => key(row) === key(filter))
+
+    if (at >= 0) rows.splice(at, 1)
 
     return Promise.resolve()
   },
@@ -75,7 +77,7 @@ test('a completed sign-in clears the refusal', async () => {
   )
   expect(await ready(CODEX, 'codex')).toBe(false)
 
-  await forgetAuthRefusal(CODEX)
+  await forgetAuthRefusal(TEAM, CODEX)
   expect(await ready(CODEX, 'codex')).toBe(true)
 })
 
@@ -117,20 +119,4 @@ test('asking someone to sign a refused agent in is not turned away as already si
   await failed(new OpenAbRpcError('Authentication required', -32000))
 
   expect(await nudgeDeps.signedIn(TEAM, CODEX, 'user-test')).toBe(false)
-})
-
-test('only an agent with a single sign-in reads signed out after a refusal', async () => {
-  const told: string[] = []
-  const refuse = (provider: 'codex' | 'pi' | 'opencode') =>
-    noteTurnSignIn(
-      TEAM,
-      localRuntimeId({ userId: 'a'.repeat(24), deviceId: crypto.randomUUID(), provider }),
-      Promise.reject(new OpenAbRpcError('Authentication required', -32000)),
-      async () => {
-        told.push(provider)
-      },
-    ).catch(() => {})
-
-  for (const provider of ['codex', 'pi', 'opencode'] as const) await refuse(provider)
-  expect(told).toEqual(['codex'])
 })

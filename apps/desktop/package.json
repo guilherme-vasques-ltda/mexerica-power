@@ -9,14 +9,13 @@
     "build": "tsc -b --noEmit && vite build",
     "typecheck": "node node_modules/typescript-native/bin/tsc -b --noEmit",
     "lint": "node --max-old-space-size=8192 node_modules/eslint/bin/eslint.js .",
-    "test": "node --experimental-strip-types --experimental-test-module-mocks --test-timeout=180000 --test \"electron/**/*.test.ts\" \"src/**/*.test.ts\" \"scripts/*.test.ts\" \"scripts/mexerica/*.test.mjs\" \"local-runtime/*.test.mjs\" \"local-runtime/mexerica/engine-bench/*.test.mjs\" \"web/**/*.test.ts\"",
+    "test": "node --experimental-strip-types --experimental-test-module-mocks --test-timeout=180000 --test \"electron/**/*.test.ts\" \"src/**/*.test.ts\" \"scripts/*.test.ts\" \"scripts/mexerica/*.test.mjs\" \"local-runtime/*.test.mjs\" \"local-runtime/mexerica/engine-bench/*.test.mjs\"",
     "smoke:desktop": "node scripts/mexerica/smoke-cdp.mjs",
     "electron:build": "vite build && electron-builder",
     "electron:start": "electron .",
     "release": "vite build && electron-builder --publish always",
     "local-runtime:prepare": "node local-runtime/prepare.mjs",
     "postinstall": "node scripts/prepare-terminal.mjs",
-    "web:build": "node web/routes.mjs --check && vite build -c vite.web.config.mjs",
     "test:ui": "node scripts/test-ui.mjs",
     "chrome-extension:check": "tsc -p chrome-extension/tsconfig.json --noEmit",
     "chrome-extension:build": "node scripts/build-chrome-extension.mjs"
@@ -200,10 +199,6 @@
       "url": "https://download.mexerica.app/desktop/releases"
     },
     "extraResources": [
-      {
-        "from": "../../LICENSE",
-        "to": "LICENSE"
-      },
       {
         "from": "../../NOTICE",
         "to": "NOTICE"

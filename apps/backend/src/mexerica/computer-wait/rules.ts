@@ -96,7 +96,6 @@ export function isEligibleWaitPart(raw: unknown): boolean {
 export type PromotionOriginal = {
   offlineSince?: string
   attempts?: number
-  awayTries?: number
   retryAfter?: string
   refusedAt?: string
   usageHold?: NonNullable<PendingUserMessage['usageHold']>
@@ -115,7 +114,6 @@ export function promotionOriginalOf(item: PendingUserMessage): PromotionOriginal
   return {
     ...(item.offlineSince !== undefined ? { offlineSince: item.offlineSince } : {}),
     ...(item.attempts !== undefined ? { attempts: item.attempts } : {}),
-    ...(item.awayTries !== undefined ? { awayTries: item.awayTries } : {}),
     ...(item.retryAfter !== undefined ? { retryAfter: item.retryAfter } : {}),
     ...(item.refusedAt !== undefined ? { refusedAt: item.refusedAt } : {}),
     ...(item.usageHold !== undefined ? { usageHold: item.usageHold } : {}),
@@ -153,7 +151,6 @@ export function restorePromotedItem(wait: {
     ...item,
     ...(patch.offlineSince !== undefined ? { offlineSince: patch.offlineSince } : {}),
     ...(patch.attempts !== undefined ? { attempts: patch.attempts } : {}),
-    awayTries: patch.awayTries,
     ...(patch.retryAfter !== undefined ? { retryAfter: patch.retryAfter } : {}),
     ...(patch.refusedAt !== undefined ? { refusedAt: patch.refusedAt } : {}),
     ...(patch.usageHold !== undefined ? { usageHold: patch.usageHold } : {}),

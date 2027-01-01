@@ -1182,15 +1182,6 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('held sends: order, receipts, pro
     })
 
     const intentId = `promote-concurrent-${target.id}`
-    const retryPolling = Promise.withResolvers<'polling'>()
-    const firstRejected = Promise.withResolvers<void>()
-    const origFindOne = Reflect.get(Collection.prototype, 'findOne') as (
-      this: Collection,
-      filter: Record<string, unknown>,
-      options?: unknown,
-    ) => Promise<unknown>
-    let retryReads = 0
-    let readSpy: { mockRestore: () => void } | undefined
     const firstPromise = promoteQueuedSend({
       conversation: await conversation(),
       userId: owner,
@@ -1198,31 +1189,17 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('held sends: order, receipts, pro
       intentId,
       expectedRuntimeId: runtimeId,
     })
-    let retryOutcome: Promise<unknown> | undefined
+    let retryPromise: Promise<unknown> | undefined
 
     try {
       await enteredSwap.promise
-      // The third read of the intent is the retry inside its wait loop; hold it there.
-      readSpy = spyOn(Collection.prototype, 'findOne').mockImplementation(async function (
-        this: Collection,
-        filter: Record<string, unknown>,
-        options?: unknown,
-      ) {
-        if (filter.intentId === intentId && ++retryReads === 3) {
-          retryPolling.resolve('polling')
-          await firstRejected.promise
-        }
-
-        return await origFindOne.call(this, filter, options)
-      } as never)
-      retryOutcome = promoteQueuedSend({
+      retryPromise = promoteQueuedSend({
         conversation: await conversation(),
         userId: owner,
         messageId: target.id,
         intentId,
         expectedRuntimeId: runtimeId,
-      }).catch((error: unknown) => error)
-      expect(await Promise.race([retryPolling.promise, retryOutcome])).toBe('polling')
+      })
 
       // A concurrent reorder write started before commit mutates the entry so promotion loses the swap.
       expect(
@@ -1234,8 +1211,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('held sends: order, receipts, pro
       finishSwap.resolve()
 
       await expect(firstPromise).rejects.toMatchObject({ code: 'computer_wait_already_started' })
-      firstRejected.resolve()
-      expect(await retryOutcome).toMatchObject({ code: 'computer_wait_already_started' })
+      await expect(retryPromise).rejects.toMatchObject({ code: 'computer_wait_already_started' })
       // The ordinary entry remains intact in Redis instead of being deleted on conflict.
       expect((await listPendingUserMessages(owner, sessionId)).map((e) => e.id)).toEqual([
         a.id,
@@ -1243,9 +1219,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('held sends: order, receipts, pro
       ])
     } finally {
       finishSwap.resolve()
-      firstRejected.resolve()
-      await Promise.allSettled([firstPromise, retryOutcome])
-      readSpy?.mockRestore()
+      await Promise.allSettled([firstPromise, ...(retryPromise ? [retryPromise] : [])])
       spy.mockRestore()
     }
   })
@@ -1356,31 +1330,28 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('held sends: order, receipts, pro
 
     await computerWaits().updateOne(
       { _id: wait._id },
-      { $set: { expiresAt: new Date(now.getTime() + 60_000) } },
+      { $set: { expiresAt: new Date(now.getTime() + 15) } },
     )
     const origEnqueue = pendingMessages.enqueuePendingUserMessage
-    const realNow = Date.now.bind(Date)
-    let written = false
-    let clock: { mockRestore: () => void } | undefined
+    let delayed = false
     const spy = spyOn(pendingMessages, 'enqueuePendingUserMessage').mockImplementation(
       async (...args) => {
-        if (clock || args[2]?.id !== item.id) return await origEnqueue(...args)
-        // The write starts in time and the clock passes the deadline before it returns.
-        written = await origEnqueue(...args)
-        clock = spyOn(Date, 'now').mockImplementation(() => realNow() + 61_000)
+        if (!delayed && args[2]?.id === item.id) {
+          delayed = true
+          await new Promise((resolve) => setTimeout(resolve, 35))
+        }
 
-        return written
+        return await origEnqueue(...args)
       },
     )
 
     try {
       await sweepComputerWaits(now)
-      expect(written).toBeTrue()
+      expect(delayed).toBeTrue()
       expect(
         (await listPendingUserMessages(owner, sessionId)).some((e) => e.id === item.id),
       ).toBeFalse()
     } finally {
-      clock?.mockRestore()
       spy.mockRestore()
     }
   })

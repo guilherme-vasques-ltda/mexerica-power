@@ -7,7 +7,6 @@ import { checkGithubSkillUpdates, updateGithubSkills } from '@/lib/agent/skill-s
 import { deleteSkillByName, skillPackageExists } from '@/lib/agent/skill-store/service'
 import { AppError } from '@/lib/errors'
 
-import { packArchive } from './archive'
 import { executablesIn } from './executables'
 import { stillBehind } from './notices'
 import { locks } from './locks'
@@ -19,7 +18,6 @@ import { fromPack, packRepo, SKILL_PACK_SOURCES, skillPackSource } from './sourc
 import { storedScopeOrigins } from './stored-origins'
 import { scopeUpdateId, scopeUpdates } from './watch'
 
-import type { Archive, Download } from './archive'
 import type { Locks } from './locks'
 import type { PackOrigin, Provenance } from './provenance'
 import type { Reviews } from './reviews'
@@ -28,6 +26,9 @@ import type { ScopeUpdate } from './watch'
 import type { GithubSkillCandidate } from '@/lib/agent/skill-store/github/install'
 import type { GithubSkillUpdate } from '@/lib/agent/skill-store/github/updates'
 import type { SkillMutationContext } from '@/lib/agent/skill-store/service'
+
+type Download = typeof fetchRepoArchive
+export type Archive = Awaited<ReturnType<Download>>
 
 export type SkillPackDeps = {
   sources: readonly SkillPackSource[]
@@ -119,19 +120,16 @@ export function packDownload(
       (refs === 'head' && ref !== null)
     )
       throw new AppError(404, 'source_not_found', 'Not part of this skill pack')
-    const known = pack.commit
-      ? ref === pack.commit
-      : ref !== null && (await deps.offered.has(pack, ref))
-
-    if (ref !== null && !known)
+    if (ref !== null && !(await deps.offered.has(pack, ref)))
       throw new AppError(
         409,
         'skill_pack_unknown_commit',
         'This version is not on the official source, review the pack again',
       )
-    const archive = await packArchive(pack, ref, deps.download)
+    const archive = await deps.download(...args)
+    const bytes = [...archive.files.values()].reduce((sum, data) => sum + data.byteLength, 0)
 
-    if (!archive)
+    if (bytes > pack.maxBytes)
       throw new AppError(413, 'skill_pack_too_large', 'This skill pack is larger than allowed')
     if (ref === null) await deps.offered.record(pack, archive.commitSha)
     seen?.(archive)

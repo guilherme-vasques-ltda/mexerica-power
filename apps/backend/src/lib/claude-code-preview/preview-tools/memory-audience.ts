@@ -18,7 +18,7 @@ export type MemoryAudience = 'private' | 'shared-user' | 'team' | null
 /** Read at execution and disclosure, never cache a private grant on tool assembly. */
 export async function memoryAudience(
   ctx: PreviewToolContext,
-  { internalDelegation = false, ownTopic = false } = {},
+  { internalDelegation = false } = {},
 ): Promise<MemoryAudience> {
   try {
     if (!ctx.turnKey) return null
@@ -30,8 +30,7 @@ export async function memoryAudience(
 
     if (
       !conversation ||
-      // Mexerica: a kept answer also reaches the owner's topics; nothing else asks for them.
-      (conversation.botTopicOf !== undefined && !ownTopic) ||
+      conversation.botTopicOf !== undefined ||
       conversation.sessionId !== ctx.sessionId ||
       conversation.teamId !== ctx.teamId ||
       conversation.userId !== (ctx.conversationOwnerUserId ?? ctx.userId) ||

@@ -16,7 +16,7 @@ import { useRedis } from '@/lib/test/doubles/redis'
 import { registry, sessionsByConversation } from './agent-chat-registry'
 import { openConversationSession, runClaudeCodePreviewPrompt } from './agent-chat-runtime'
 
-import type { AgentConversation, BackgroundWorkLoss } from '@/lib/agent/db'
+import type { AgentConversation } from '@/lib/agent/db'
 import type { ConversationPreviewAttachment } from '@/lib/agent/db/shared'
 import type { ServerWebSocket } from 'bun'
 
@@ -108,7 +108,6 @@ const endpoint = {
   provider: 'opencode' as const,
 }
 let stored: ConversationPreviewAttachment | null = null
-let workLost: BackgroundWorkLoss | null = null
 let access: () => unknown = () => {}
 let accessChecks = 0
 let routeUrl = endpoint.url
@@ -147,16 +146,8 @@ useAgentDb({
   },
   isConversationArchived: async () => false,
   consumeConversationRetracted: async () => false,
-  consumeConversationWorkLost: async () => {
-    const mark = workLost
-
-    workLost = null
-
-    return mark
-  },
-  markConversationWorkLost: async (_id: string, _team: string, reason) => {
-    workLost = reason
-  },
+  consumeConversationWorkLost: async () => null,
+  markConversationWorkLost: async () => {},
 })
 
 const forget = () => {
@@ -167,7 +158,6 @@ const forget = () => {
 beforeEach(async () => {
   forget()
   stored = null
-  workLost = null
   on = {}
   dropAt = undefined
   access = () => {}

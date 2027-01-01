@@ -18,8 +18,6 @@ import { toast } from '../../components/ui/toast'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { t } from '../../i18n'
 import { vaultItemsQuery, vaultStatusQuery } from '../../lib/query/vault'
-import { hasComputer } from '../computer/here'
-import { VaultInApp } from '../computer/VaultInApp'
 import { AgentReason } from '../pocket/AgentReason'
 import { PocketActions } from '../pocket/Pocket'
 import { PocketCard } from '../pocket/PocketCard'
@@ -39,11 +37,7 @@ import type { CardAnswerState } from '../../components/agent/panel/replyTarget'
  * like any Vault item, shared with it so the agent opens it by name, and never sent to the
  * chat or the model. Only its name goes back as the reply.
  */
-export function VaultSecretCard(props: Parameters<typeof SecretCard>[0]) {
-  return hasComputer() ? <SecretCard {...props} /> : <VaultInApp />
-}
-
-function SecretCard({
+export function VaultSecretCard({
   toolCallId,
   requestId,
   name,

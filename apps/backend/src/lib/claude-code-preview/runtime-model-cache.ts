@@ -26,12 +26,7 @@ export function createRuntimeModelCatalog(deps: {
     userId?: string,
   ): Promise<RuntimeModelCatalog> => {
     const instance = await deps.requireInstance(teamId, runtimeId, userId)
-    const key = JSON.stringify([
-      teamId,
-      runtimeId,
-      model ?? null,
-      instance.local?.mexericaAi ?? false,
-    ])
+    const key = JSON.stringify([teamId, runtimeId, model ?? null])
     const pending = joins.get(key)
 
     if (pending) return pending

@@ -34,7 +34,6 @@ import {
 } from '@/mexerica/chat-settings/card'
 import { chatSettingsOf } from '@/mexerica/chat-settings/request'
 import { withExplanation } from '@/mexerica/question-explain/tool'
-import { consultSavedAnswers, withAskAgain } from '@/mexerica/saved-answers/consult'
 import { skybergaChatOf } from '@/mexerica/skyberga/chat-marker'
 import { NOT_IN_SKYBERGA } from '@/mexerica/skyberga/session-permission'
 import { keptOptionDetails } from '@/mexerica/option-images/resolve'
@@ -79,13 +78,11 @@ type ClassicTools = Record<string, unknown>
 const REQUEST = 'request_user_decision'
 
 function classicDecisionTools(): ClassicTools {
-  return withAskAgain(
-    withExplanation(
-      withStopPoint(
-        withChatSettings(
-          withChatConnect(
-            createUserDecisionTools({ agentOrigin: 'user', onExplicitUserDecision: () => {} }),
-          ),
+  return withExplanation(
+    withStopPoint(
+      withChatSettings(
+        withChatConnect(
+          createUserDecisionTools({ agentOrigin: 'user', onExplicitUserDecision: () => {} }),
         ),
       ),
     ),
@@ -175,10 +172,9 @@ function requestHandler(
 ): ToolHandler {
   const handle = async (raw: Record<string, unknown>) => {
     if (await skybergaChatOf(ctx.sessionId)) return toolError(NOT_IN_SKYBERGA)
-    const { askAgain, ...input } = raw
     // Written out in the body too, for clients that draw only question and body.
-    const written = withQuestionsInBody(input)
-    const args = written === undefined ? input : { ...input, body: written }
+    const written = withQuestionsInBody(raw)
+    const args = written === undefined ? raw : { ...raw, body: written }
     // What the agent is told it asked: the Desktop app draws the Connect and secure input
     // cards and a phone the secure input card; elsewhere (Slack, Discord, Lark) the question
     // goes out as plain text.
@@ -211,9 +207,6 @@ function requestHandler(
 
     if (typeof desktop === 'string') return toolError(desktop)
 
-    const kept = askAgain === true ? undefined : await consultSavedAnswers(ctx, args)
-
-    if (kept) return kept
     const clarification = await privateClarification(ctx, tool, args)
 
     if (clarification) return clarification

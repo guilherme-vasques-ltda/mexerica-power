@@ -1,10 +1,8 @@
 import { agentSignIn } from '@/lib/agent/devices/agent-sign-ins'
-import { localRuntimeId } from '@/lib/agent/devices/local-runtime/address'
 import { requireAgentSignInAccess, requireDeviceUse } from '@/lib/agent/devices/manage-access'
 import { agentDevices } from '@/lib/agent/devices/store'
 import { AppError } from '@/lib/errors'
 
-import { signInRefusedRuntimes } from './runtime-auth-refusal'
 import { runtimeLabel } from './runtime-provider'
 
 import type { RegisteredAgent } from '@/lib/agent/devices/agent-registry'
@@ -46,9 +44,6 @@ export type LocalAgentSignIn = {
   /** Its sign-in ended: a new sign-in renews it, through Nuphos or, for a default agent on its
    * owner's own computer, the CLI's own (forgetOwnSignIn). */
   signInEnded?: true
-  /** The provider refused its last turn's sign-in, though the CLI may still report it: a turn
-   * that runs or a new sign-in clears this, so one can still be sent. */
-  signInRefused?: true
 }
 
 /** Whether the agent is signed in, and as whom when that was done through Nuphos. */
@@ -56,7 +51,6 @@ export function localAgentSignIn(
   device: AgentDevice,
   agent: Pick<RegisteredAgent, 'provider' | 'instanceId'>,
   reported: boolean | null,
-  refused = false,
 ): LocalAgentSignIn {
   const signIn = agentSignIn(device, agent)
 
@@ -67,29 +61,24 @@ export function localAgentSignIn(
     ...(signIn && reported
       ? { signedInBy: { userId: signIn.userId, at: signIn.at.toISOString() } }
       : {}),
-    // `signedIn` stays as reported: nothing that reads it may stop the turn that would clear this.
-    ...(refused && reported !== false ? { signInRefused: true as const } : {}),
   }
 }
 
 export type LocalStatusDeps = { ended?: (ref: LocalAgentRef) => Promise<boolean> }
 
-/** Whether a sign-in of this computer's agent has ended, or was refused. */
+/** Whether a sign-in of this computer's agent has ended. */
 async function localSignInEnded(ref: LocalAgentRef): Promise<boolean> {
   const device = await agentDevices().findOne(
     { userId: ref.userId, deviceId: ref.deviceId },
     { projection: { signIns: 1 } },
   )
 
-  if (device && agentSignIn(device, ref)?.endedAt) return true
-  const runtimeId = localRuntimeId(ref)
-
-  return (await signInRefusedRuntimes([runtimeId])).has(runtimeId)
+  return Boolean(device && agentSignIn(device, ref)?.endedAt)
 }
 
 /**
  * Whether the agent reads signed in, as a sign-in request checks it: its CLI stays logged in
- * once its sign-in ended or was refused, but runs nothing until a new one.
+ * once its sign-in ended, but runs nothing until a new one.
  */
 export async function cliSignedIn(
   ref: LocalAgentRef,

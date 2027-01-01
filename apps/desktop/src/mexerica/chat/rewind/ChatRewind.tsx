@@ -58,7 +58,7 @@ export function ChatRewindScope({
           open={asking !== null}
           title={t('Rewind to this reply?')}
           description={t(
-            'The messages after this reply leave this chat, and the Bot no longer receives them. What was said in channels, files, memories and Jobs stay as they are. You can undo this.',
+            'The messages after this reply leave this chat, and the Bot no longer receives them. What was said in group chats, files, memories and Jobs stay as they are. You can undo this.',
           )}
           icon={<History className="h-4 w-4" />}
           confirmLabel={t('Rewind')}

@@ -51,21 +51,17 @@ import {
   startIdleCompactionSweeper,
   stopIdleCompactionSweeper,
 } from '@/mexerica/idle-compaction/sweeper'
-import { startKeptDeliveriesSweep, stopKeptDeliveriesSweep } from '@/mexerica/kept-deliveries/sweep'
-import { startOwedWakesSweep, stopOwedWakesSweep } from '@/mexerica/owed-wakes/sweep'
 import { startIdleReplaySweeper } from '@/mexerica/idle-replay/sweeper'
 import { createInitiativeRoutes } from '@/mexerica/bot-initiative/routes'
 import { startInitiativeSweeper, stopInitiativeSweeper } from '@/mexerica/bot-initiative/sweeper'
 import { startLoopSweeper, stopLoopSweeper } from '@/mexerica/loops/sweeper'
 import { startFollowUpSweeper, stopFollowUpSweeper } from '@/mexerica/mail/follow-up-sweeper'
-import { startIssueSyncSweeper, stopIssueSyncSweeper } from '@/mexerica/project-issues/sync-sweeper'
 import { startWorkflowSweeper, stopWorkflowSweeper } from '@/mexerica/workflows/sweeper'
 import { projectDataDeps } from '@/mexerica/projects/cleanup'
 import {
   startProjectDeletionSweeper,
   stopProjectDeletionSweeper,
 } from '@/mexerica/projects/deletion'
-import { startProjectWikiJobs, stopProjectWikiJobs } from '@/mexerica/projects/wiki/due'
 import { ISSUER_PATH, RESOURCE_PATH } from '@/mexerica/external-mcp/contract'
 import { createExternalMcp } from '@/mexerica/external-mcp/routes'
 import { createMcpCallAuditRoutes } from '@/mexerica/mcp-call-audit/routes'
@@ -89,8 +85,6 @@ import { startGoogleRevocationSweep } from '@/mexerica/google-direct-revocations
 import { startPublicBotsSweep } from '@/mexerica/public-bots-sweep'
 import { limitRequestBody } from '@/mexerica/request-body-limit'
 import { createSkillPackNoticeRoutes } from '@/mexerica/skill-packs/notices'
-import { availableProvider } from '@/mexerica/personal-inbox/availability'
-import { startSlackRecovery } from '@/mexerica/personal-inbox/slack/recovery'
 import { startSlackDecisionReconcileSweep } from '@/mexerica/slack-decision-retry'
 import { registerSlackDecisionCardHooks } from '@/mexerica/slack-decision-wiring'
 import { startMexericaDataErasure } from '@/mexerica/team-data/erasure'
@@ -116,7 +110,6 @@ import type { AuthVariables } from '@/middleware/auth'
 import { responseCompression } from '@/middleware/compression'
 import { jsonEtag } from '@/middleware/etag'
 import { requestLog } from '@/middleware/request-log'
-import { webClientAddress } from '@/mexerica/web-client-channel'
 import { otelHono } from '@/otel'
 import { adminRoutes } from '@/routes/admin'
 import { requireAdmin } from '@/routes/admin/auth'
@@ -192,11 +185,6 @@ app.use(trimTrailingSlash())
 // the metric keeps its meaning and only the wire shrinks.
 app.use('*', responseCompression())
 app.use('*', requestId())
-// Before anything reads where a request came from: the address the web page's server signed.
-app.use(
-  '*',
-  webClientAddress(() => config.web.ipKey),
-)
 // otelHono must come right after requestId() so it can stamp the request_id
 // on the server span; and before any route handlers / cors so the span
 // covers the whole pipeline.
@@ -393,10 +381,7 @@ export async function startMexericaJobs(): Promise<void> {
   void hearChromeStops()
   setupComputerWaitReceipts()
   stopComputerWaitSweep = startComputerWaitSweep()
-  await startOwedWakesSweep()
-  await startKeptDeliveriesSweep()
   stopSlackDecisionReconcileSweep = startSlackDecisionReconcileSweep()
-  if (availableProvider('slack')) startSlackRecovery()
   startMexericaDataErasure()
   startPluginWorker()
   startPublicBotsSweep()
@@ -411,9 +396,7 @@ export async function startMexericaJobs(): Promise<void> {
   startFollowUpSweeper()
   startInitiativeSweeper()
   startWorkflowSweeper()
-  startIssueSyncSweeper()
   startProjectDeletionSweeper(projectDataDeps)
-  startProjectWikiJobs()
   startIdleCompactionSweeper(undefined, {
     loadPriorMessages: (intent) =>
       loadIdleCompactionPriorMessages(intent, persistedMessageToUiMessage),
@@ -432,16 +415,12 @@ export async function startMexericaJobs(): Promise<void> {
 
 export async function stopMexericaJobs(): Promise<void> {
   stopComputerWaitSweep?.()
-  stopOwedWakesSweep()
-  stopKeptDeliveriesSweep()
   stopBellSweep?.()
   stopLoopSweeper()
   stopFollowUpSweeper()
   stopInitiativeSweeper()
   stopWorkflowSweeper()
-  stopIssueSyncSweeper()
   stopProjectDeletionSweeper()
-  stopProjectWikiJobs()
   stopIdleCompactionSweeper()
   stopIdleReplaySweep?.()
   stopIdleReplaySweep = undefined

@@ -157,22 +157,6 @@ mock.module('../projects/client', () => ({
 mock.module('../../lib/taskProjects', () => ({
   startNextTaskIn: (...args: unknown[]) => calls.push(['startNextTaskIn', ...args]),
 }))
-mock.module('./wiki', () => ({
-  ProjectWikiScreen: (props: {
-    place: { view: string }
-    project: { name: string }
-    onAsk?: (prefix: string) => void
-  }) =>
-    createElement(
-      'div',
-      { 'data-wiki-book': props.place.view },
-      props.project.name,
-      createElement('button', { onClick: () => props.onAsk?.('About “Home”: ') }, 'Ask the Wiki'),
-    ),
-  useProjectWikiPagesEnabled: () => wikiFeatures.includes('projectWikiPages'),
-  openProjectWiki: () => {},
-  WikiSettings: () => null,
-}))
 const { ProjectsPage } = await import('./ProjectsPage')
 
 const { CurrentUserContext } = await import('../../hooks/useCurrentUser')
@@ -250,29 +234,6 @@ test('shared projects offer a single Wiki entry for decisions and notes', async 
   } finally {
     await view.close()
     wikiFeatures = []
-  }
-})
-
-test('a book address opens the Wiki screen only where the server offers it', async () => {
-  wikiFeatures = ['projectWikiPages']
-  const book = await render(`${P}/book`, 'ana')
-
-  try {
-    assert.equal(
-      book.container.querySelector('[data-wiki-book]')?.getAttribute('data-wiki-book'),
-      'home',
-    )
-  } finally {
-    await book.close()
-    wikiFeatures = []
-  }
-  const old = await render(`${P}/book`, 'ana')
-
-  try {
-    assert.equal(old.container.querySelector('[data-wiki-book]'), null)
-    assert.match(old.container.textContent ?? '', /Mexerica/)
-  } finally {
-    await old.close()
   }
 })
 
@@ -416,28 +377,6 @@ test('a group: the question first with Reply, one action per task, move and ask'
     assert.deepEqual(view.opened.at(-1), ['ask', 'Fix the menu', { send: true }])
   } finally {
     await view.close()
-  }
-})
-
-test('a project without a conversation of its own asks about its Wiki in a new job there', async () => {
-  calls.length = 0
-  wikiFeatures = ['projectWikiPages']
-  const view = await render(`${P}/book`, 'someone')
-
-  try {
-    await act(() => button(view.container, 'Ask the Wiki').click())
-    await act(() => Promise.resolve())
-    assert.deepEqual(calls.at(-1), [
-      'startNextTaskIn',
-      'team',
-      '/home/me/Mexerica/mexerica',
-      'Mexerica',
-      P,
-    ])
-    assert.deepEqual(view.opened, [['ask', 'About “Home”: ', { send: false, replace: false }]])
-  } finally {
-    await view.close()
-    wikiFeatures = []
   }
 })
 

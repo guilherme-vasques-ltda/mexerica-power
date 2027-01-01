@@ -48,10 +48,6 @@ const STREAMDOWN_CONTROLS = {
   table: { copy: true, download: true, fullscreen: true },
   mermaid: { download: true, copy: true, fullscreen: true, panZoom: true },
 }
-const BARE_FIGURES = {
-  ...STREAMDOWN_CONTROLS,
-  mermaid: { download: false, copy: false, fullscreen: false, panZoom: false },
-}
 
 function extractText(node: ReactNode): string {
   if (node == null || node === false || node === true) return ''
@@ -157,7 +153,6 @@ function createComponents(
   teamId?: string,
   onLinkClick?: (href: string, beside: boolean) => boolean,
   renderLink?: (href: string, children: ReactNode, options?: LinkRenderOptions) => ReactNode | null,
-  bareFigures = false,
 ): StreamdownComponents {
   return {
     img: ({ src, alt, width, height }) => {
@@ -263,8 +258,7 @@ function createComponents(
       )
     },
     hr: () => <hr className="my-3 border-line-control" />,
-    table: ({ children }) =>
-      bareFigures ? <table>{children}</table> : <SortableTable>{children}</SortableTable>,
+    table: ({ children }) => <SortableTable>{children}</SortableTable>,
     thead: ({ children }) => <thead className="bg-surface-sunken/60">{children}</thead>,
     tbody: ({ children }) => <tbody>{children}</tbody>,
     tr: ({ children }) => <tr>{children}</tr>,
@@ -306,8 +300,6 @@ type Props = {
   disableRawHtml?: boolean
   /** Show ```mermaid fences as code instead of drawing them. */
   disableDiagrams?: boolean
-  /** Draw diagrams and tables alone, without their buttons, zoom and sorting. */
-  bareFigures?: boolean
   /** Render ```nuphos-visualize fences live. Only for an agent's own replies. */
   visualize?: boolean
   selectInlineCode?: boolean
@@ -325,7 +317,6 @@ export const MessageResponse = memo(
     streaming = false,
     disableRawHtml = false,
     disableDiagrams = false,
-    bareFigures = false,
     visualize = false,
     conclusionText = false,
     selectInlineCode = false,
@@ -334,8 +325,8 @@ export const MessageResponse = memo(
     renderLink,
   }: Props) => {
     const components = useMemo(
-      () => createComponents(teamId, onLinkClick, renderLink, bareFigures),
-      [teamId, onLinkClick, renderLink, bareFigures],
+      () => createComponents(teamId, onLinkClick, renderLink),
+      [teamId, onLinkClick, renderLink],
     )
     const lifted = useMemo(
       () => (streaming ? null : liftLongFences(children)),
@@ -387,7 +378,7 @@ export const MessageResponse = memo(
             <Streamdown
               mode={streaming ? 'streaming' : 'static'}
               isAnimating={streaming}
-              controls={bareFigures ? BARE_FIGURES : STREAMDOWN_CONTROLS}
+              controls={STREAMDOWN_CONTROLS}
               mermaid={mermaid}
               translations={translations}
               lineNumbers={false}
@@ -413,7 +404,6 @@ export const MessageResponse = memo(
     prev.streaming === next.streaming &&
     prev.disableRawHtml === next.disableRawHtml &&
     prev.disableDiagrams === next.disableDiagrams &&
-    prev.bareFigures === next.bareFigures &&
     prev.visualize === next.visualize &&
     prev.conclusionText === next.conclusionText &&
     prev.selectInlineCode === next.selectInlineCode &&

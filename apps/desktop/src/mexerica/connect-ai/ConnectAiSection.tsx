@@ -5,48 +5,56 @@ import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { RUNTIME_INSTANCES_CHANGED } from '../../hooks/useRuntimeInstances'
 import { useThisComputer } from '../../hooks/useThisComputer'
 import { t } from '../../i18n'
+import { SectionHeader } from '../../views/settings/shared'
 import { PageCrumbs } from '../shell/PageCrumbs'
-import { hasComputer } from '../computer/here'
 import { cardActions } from '../engine/cardActions'
 import { useEngineCapability } from '../engine/useEngineEnabled'
 import { useEngineOffer } from '../engine/useEngineOffer'
 
-import { AddConnection } from './AddConnection'
-import { cardName, cardTitle } from './cardName'
+import { CardGrid } from './CardGrid'
+import { cardName } from './cardName'
 import { CONNECT_AI_PROVIDERS } from './catalog'
-import { dropDraft, EMPTY, keepDraft, leftDraft } from './connectAiDraft'
+import { dropDraft, keepDraft, leftDraft } from './connectAiDraft'
 import { ConnectionDetail } from './ConnectAiParts'
 import { pageOf } from './connectAiView'
 import { ConnectionList } from './ConnectionList'
 import { KeysOff, Unavailable } from './ConnectNotices'
 import { useMexericaAiModels } from './mexerica-ai-offer'
 import { takeConnectionOpening } from './openConnection'
-import { PiConnectionPage } from './PiConnectionViews'
 import { PlanSetupPage } from './PlanSetupPage'
 import { ProviderPage } from './ProviderPage'
 import { RemoveAiConnection } from './RemoveAiConnection'
 import { useCardProfiles } from './useCardProfiles'
 import { useConnectionRows } from './useConnectionRows'
-import { usePiConnections } from './usePiConnections'
 import { KeyForm } from './KeyForm'
-import { useConnectionChecks } from './verifyKey'
+import { hostOf, useConnectionChecks } from './verifyKey'
 
 import type { CardId, CardsDraft } from './connectAiDraft'
-import type { ConnectAiProps, View } from './connectAiView'
+import type { View } from './connectAiView'
 import type { LocalEngine } from '../engine/contract'
 
-export function ConnectAiSection(props: ConnectAiProps) {
+type Props = {
+  teamId: string | undefined
+  /** Inside a step that has its own heading: no title and no intro. */
+  bare?: boolean
+  showPlans?: boolean
+  /** A card was just connected, as the runtime it added. */
+  onConnected?: (runtimeId: string) => void
+}
+
+const EMPTY: CardsDraft = { selected: null, url: '', model: '' }
+
+export function ConnectAiSection(props: Props) {
   const user = useCurrentUser()
 
   return <Cards key={user?.id} {...props} />
 }
 
-function Cards({ teamId, bare = false, onConnected, showPlans = hasComputer() }: ConnectAiProps) {
+function Cards({ teamId, bare = false, onConnected, showPlans = true }: Props) {
   const here = useThisComputer()
   const offer = useEngineOffer()
   const { profiles, confirmed, pending, eligibility } = useCardProfiles(teamId, offer.data, here)
   const { available: enabled, checking } = useEngineCapability()
-  const pi = usePiConnections(teamId)
   const managedOffer = useMexericaAiModels(enabled)
   const models = managedOffer.data ?? []
   const [cards, setCards] = useState<CardsDraft>(leftDraft)
@@ -68,14 +76,15 @@ function Cards({ teamId, bare = false, onConnected, showPlans = hasComputer() }:
   const savedKey = page === 'connect' && selected !== 'mexerica' ? legacy[0] : undefined
   const embedded = page === 'detail' && replacing && detail?.kind === 'card' ? detail : undefined
   const removing = profiles.find((row) => row.instanceId === removeId)
-  const name = embedded?.label ?? cardTitle(selected, url)
+  const name =
+    selected === 'mexerica'
+      ? cardName(selected)
+      : (embedded?.label ?? entry?.name ?? (hostOf(url) || cardName('other')))
   const asksKey =
     Boolean(embedded) ||
     (page === 'connect' && selected !== null && selected !== 'mexerica' && !(savedKey && useSaved))
 
-  // A new key goes to this computer's own agent; without one, to the engine inside the app.
-  const toPi = Boolean(pi.runtimeId) && page === 'connect' && selected !== 'mexerica'
-  const checks = useConnectionChecks(entry, url, key.trim(), model, enabled && asksKey, toPi)
+  const checks = useConnectionChecks(entry, url, key.trim(), model, enabled && asksKey)
   const value = checks.value
   const change = (next: CardsDraft) => {
     setCards(next)
@@ -111,7 +120,6 @@ function Cards({ teamId, bare = false, onConnected, showPlans = hasComputer() }:
     profiles: enabled ? profiles : [],
     eligibility,
     subscriptions: showPlans,
-    pi,
     open: openDetail,
   })
 
@@ -157,18 +165,6 @@ function Cards({ teamId, bare = false, onConnected, showPlans = hasComputer() }:
     done,
   })
 
-  const savePi = async () => {
-    if (!here || !teamId || !selected || !value) return
-    setSaving(true)
-    const label = selected === 'other' ? name : cardName(selected)
-    const runtimeId = await pi.connect({ card: selected, label, value })
-
-    setSaving(false)
-    if (!runtimeId) return
-    onConnected?.(runtimeId)
-    done()
-  }
-
   const crumbs = (trail: { label: string; go?: () => void }[]) => (
     <PageCrumbs home={t('Connect your AI')} trail={trail} onHome={() => go('list')} />
   )
@@ -179,9 +175,9 @@ function Cards({ teamId, bare = false, onConnected, showPlans = hasComputer() }:
       {...{ cards, saving, setKey, entry, checks, name, model, embedded, teamId }}
       apiKey={key}
       change={embedded ? setCards : change}
-      canSave={Boolean(value && here && teamId && (toPi || offer.data))}
+      canSave={Boolean(value && here && teamId && offer.data)}
       onCancel={() => (embedded ? closeEditor() : go('add'))}
-      onSave={() => void (toPi ? savePi() : save())}
+      onSave={() => void save()}
     />
   )
 
@@ -193,10 +189,16 @@ function Cards({ teamId, bare = false, onConnected, showPlans = hasComputer() }:
       return (
         <>
           {crumbs([{ label: t('Add connection') }])}
-          <AddConnection
-            bare={bare}
-            notice={keysOff}
-            saved={[...profiles, ...pi.connections].map((item) => item.card)}
+          <SectionHeader
+            sub={bare}
+            title={t('Add connection')}
+            description={t(
+              'Choose where your AI is. You can have more than one connection to the same provider.',
+            )}
+          />
+          {keysOff}
+          <CardGrid
+            saved={profiles.map((item) => item.card)}
             legacy={offer.data?.legacy?.map((item) => item.card) ?? []}
             offered={models.length > 0 || Boolean(managed)}
             off={offer.data?.cardsOff}
@@ -218,7 +220,6 @@ function Cards({ teamId, bare = false, onConnected, showPlans = hasComputer() }:
           ])}
           <ProviderPage
             {...{ selected, name, saving, models, managedModel, savedKey, useSaved }}
-            inFile={toPi}
             gateway={entry?.gateway === true}
             heading={Title}
             ready={Boolean(here && teamId && offer.data)}
@@ -247,9 +248,6 @@ function Cards({ teamId, bare = false, onConnected, showPlans = hasComputer() }:
         />
       )
 
-    if (page === 'pi' && typeof view === 'object' && 'pi' in view)
-      return <PiConnectionPage {...pi} id={view.pi} heading={Title} onLeave={() => go('list')} />
-
     if (page === 'detail' && detail)
       return (
         <>
@@ -271,7 +269,7 @@ function Cards({ teamId, bare = false, onConnected, showPlans = hasComputer() }:
 
     return (
       <ConnectionList
-        {...{ rows, quotas, inventory, teamId, saving, bare, pi }}
+        {...{ rows, quotas, inventory, teamId, saving, bare }}
         canAdd={enabled || showPlans}
         empty={!rows.length && !offer.isLoading}
         notice={
@@ -281,7 +279,6 @@ function Cards({ teamId, bare = false, onConnected, showPlans = hasComputer() }:
           </>
         }
         onAdd={() => go('add')}
-        onPi={(id) => go({ pi: id })}
       />
     )
   }

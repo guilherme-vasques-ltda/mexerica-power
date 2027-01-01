@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable max-lines -- the file was at the limit; the upstream update adds its lines */
-import { Bot, Plus, Search } from 'lucide-react'
+import { Bot, Plus, Users } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
 import { api } from '../../api'
@@ -10,8 +10,6 @@ import { receiveAgentAvatars } from '../../lib/agentAvatarChoices'
 import { usable } from '../../lib/agentName'
 import { usePublicBots } from '../../mexerica/guest-bot/usePublicBots'
 import { QuickQuestionMenuItem } from '../../mexerica/quick-question/QuickQuestionMenuItem'
-import { ChannelMark } from '../../mexerica/channels/ChannelMark'
-import { useOpenChannels } from '../../mexerica/channels/useOpenChannels'
 import { binding, newBotBinding } from '../../mexerica/engine/newBot'
 import { useBotVps } from '../../mexerica/engine/useBotVps'
 import { FirstUseGuide } from '../../mexerica/first-use/FirstUseGuide'
@@ -36,7 +34,6 @@ import {
   LazyBotTemplateDialog,
   LazyBotTemplatePicker,
   LazyConnectAiStep,
-  LazyFindChannel,
   LazyNewGroupChatDialog,
 } from './NewChatLazyDialogs'
 
@@ -66,8 +63,6 @@ export function NewChatButton({
   const [needsAi, setNeedsAi] = useState(false)
   const [importOpen, setImportOpen] = useState(false)
   const [groupOpen, setGroupOpen] = useState(false)
-  const [finding, setFinding] = useState(false)
-  const openChannels = useOpenChannels(teamId)
   const externalBots = useExternalBots(teamId)
   const connectingExternal = useRef(false)
   const externalOffer = useExternalCapabilities(teamId)
@@ -131,14 +126,9 @@ export function NewChatButton({
             <MenuItem icon={<Bot className="size-3.5" />} onClick={() => setOpen(true)}>
               {t('New Bot')}
             </MenuItem>
-            <MenuItem icon={<ChannelMark size={16} />} onClick={() => setGroupOpen(true)}>
+            <MenuItem icon={<Users className="size-3.5" />} onClick={() => setGroupOpen(true)}>
               {t('New Group Chat')}
             </MenuItem>
-            {openChannels.available && (
-              <MenuItem icon={<Search className="size-3.5" />} onClick={() => setFinding(true)}>
-                {t('Find a channel')}
-              </MenuItem>
-            )}
             <QuickQuestionMenuItem teamId={teamId} />
             {offersGrok && (
               <MenuItem onClick={() => connectExternal()}>{t('Connect external Bot')}</MenuItem>
@@ -266,16 +256,6 @@ export function NewChatButton({
           onClose={() => setGroupOpen(false)}
           onCreated={(sessionId) => {
             setGroupOpen(false)
-            onCreated(sessionId)
-          }}
-        />
-      )}
-      {finding && (
-        <LazyFindChannel
-          teamId={teamId}
-          onClose={() => setFinding(false)}
-          onOpen={(sessionId) => {
-            setFinding(false)
             onCreated(sessionId)
           }}
         />

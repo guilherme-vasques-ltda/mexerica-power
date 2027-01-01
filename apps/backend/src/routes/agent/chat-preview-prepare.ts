@@ -29,7 +29,6 @@ import { previewCompactionSummary } from '@/lib/claude-code-preview/preview-tran
 import { isDirectTaskTurn } from '@/lib/claude-code-preview/private-task'
 import { runtimeAttachments } from '@/lib/claude-code-preview/runtime-attachments'
 import { BotTopicPromptUnavailable } from '@/lib/instructions/prompt'
-import { planFirstLead } from '@/mexerica/plan-first/wording'
 import { renderStoredMessage, storedMessageBody } from '@/mexerica/stored-message-text'
 import { ownerWroteAgain } from '@/mexerica/outside-check/suspect-turn'
 import { lookupLimit } from '@/mexerica/lookup-limit'
@@ -44,10 +43,7 @@ import { beginCompactionTurn } from '@/mexerica/auto-compaction/active-turn'
 import { reserveCorrectionTurn } from '@/mexerica/berga/dispatch-correction-turn'
 import { coordinationOnlyFor } from '@/mexerica/berga/full-access'
 import { AppError } from '@/lib/errors'
-import {
-  broughtByPackage,
-  packageRoutineConnections,
-} from '@/mexerica/bot-packages/routine-connections'
+import { packageRoutineConnections } from '@/mexerica/bot-packages/routine-connections'
 import { routineWebNote } from '@/mexerica/bot-packages/routine-search'
 import {
   runsPackageRoutines,
@@ -287,9 +283,6 @@ export async function persistPreviewTurnContext(
       activeTurnOrigin: args.origin,
       activeTurnUserId: args.actorUserId ?? args.userId,
       ...(connections ? { activePackageConnections: connections } : {}),
-      ...(!connections && args.origin === 'trigger' && (await broughtByPackage(args))
-        ? { activePackageTurn: true as const }
-        : {}),
       ...(personsOwnTurn(
         args,
         incoming.map((message) => message.id),
@@ -604,7 +597,6 @@ export async function preparePreviewTurn(
                 await withItemJobs(
                   [
                     args.turnContext,
-                    planFirstLead(conversation?.mexericaPlanFirst),
                     args.resume
                       ? ''
                       : await workflowFailureLead(delivered, { sessionId, teamId, userId }),

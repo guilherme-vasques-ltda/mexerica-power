@@ -2,14 +2,12 @@
 // Puts a turn's attachments on the runtime's disk and prints their paths. A fixed
 // program: only signed download references travel on job stdin, and image bytes never
 // pass through ACP or a shell command. Desktop bundles this file for its local runtime.
-import { createHash } from 'node:crypto'
-import { mkdir, mkdtemp, readFile, readdir, lstat, rename, rm, utimes } from 'node:fs/promises'
-import { createReadStream, createWriteStream } from 'node:fs'
+import { mkdir, mkdtemp, readFile, readdir, lstat, rm } from 'node:fs/promises'
+import { createWriteStream } from 'node:fs'
 import { extname, join } from 'node:path'
 import { Readable, Transform } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import { text } from 'node:stream/consumers'
-import { setTimeout as sleep } from 'node:timers/promises'
 // As a panel runner, argv[2] is the run directory holding params.json. As a Desktop
 // local runtime's own `attachments` job, the file list arrives on stdin.
 const localRoot = process.argv[2] === '--local-root' ? process.argv[3] : undefined
@@ -35,40 +33,6 @@ const deadline = new AbortController()
 setTimeout(() => deadline.abort(), 110_000).unref()
 process.on('uncaughtException', report)
 const expected = (message) => Object.assign(new Error(message), { expected: true })
-// Trying again cannot help with what this computer refused, or with an answer we reject.
-const lasting = (error) =>
-  error.expected ? !error.transient : ['ENOSPC', 'EACCES', 'EPERM', 'EROFS'].includes(error.code)
-const save = async (file, path) => {
-  const response = await fetch(file.url, {
-    signal: deadline.signal,
-    redirect: 'error',
-  })
-  if (!response.ok || !response.body) {
-    await response.body?.cancel()
-    throw Object.assign(expected(`the download link answered HTTP ${response.status}`), {
-      transient: [502, 503, 504].includes(response.status),
-    })
-  }
-  let size = 0
-  await pipeline(
-    Readable.fromWeb(response.body),
-    new Transform({
-      transform(chunk, _encoding, done) {
-        size += chunk.length
-        done(
-          size > file.size
-            ? expected(`the file is larger than the ${file.size} bytes it was uploaded with`)
-            : null,
-          chunk,
-        )
-      },
-    }),
-    // 'w', not 'wx': a retry overwrites what a broken attempt left in this new folder.
-    createWriteStream(path, { mode: 0o600 }),
-    { signal: deadline.signal },
-  )
-  if (size !== file.size) throw expected(`only ${size} of ${file.size} bytes arrived`)
-}
 const { files, secret } = JSON.parse(
   process.argv[2] && !localRoot
     ? await readFile(join(process.argv[2], 'params.json'), 'utf8')
@@ -100,52 +64,14 @@ for (const entry of await readdir(root, { withFileTypes: true })) {
   if (info?.isDirectory() && info.mtimeMs < cutoff)
     await rm(path, { recursive: true, force: true }).catch(() => {})
 }
-const prefix = secret === true ? 'mexerica-secret-' : 'mexerica-attachments-'
-const digest = async (path) => {
-  const hash = createHash('sha256')
-  await pipeline(createReadStream(path), hash)
-  return hash.digest('hex')
-}
-// The same file must get the same path every time: a retried message is matched against the
-// one already in the agent's history. Only the URL's signature changes between tries. An
-// existing folder is never removed, because the agent may be using or have edited it.
-// Secrets and inline files keep their own folder.
-const publish = async ({ dir, path }, { url, name, size }) => {
-  if (secret === true || url.startsWith('data:')) return path
-  const identity = JSON.stringify([new URL(url).pathname, name, size])
-  const stable = join(
-    root,
-    'mexerica-attachments-' + createHash('sha256').update(identity).digest('hex').slice(0, 32),
-  )
-  const published = stable + path.slice(dir.length)
-  try {
-    await rename(dir, stable)
-    return published
-  } catch {
-    // Taken. Reuse it only if it is ours and still holds exactly this file.
-    try {
-      const folder = await lstat(stable)
-      const mine = folder.uid === (process.getuid?.() ?? folder.uid)
-      if (!folder.isDirectory() || !mine || !(await lstat(published)).isFile()) return path
-      if ((await digest(published)) !== (await digest(path))) return path
-      // In use again, so its week starts over.
-      await utimes(stable, new Date(), new Date())
-    } catch {
-      return path
-    }
-    await rm(dir, { recursive: true, force: true }).catch(() => {})
-    return published
-  }
-}
-const downloads = []
+const dir = await mkdtemp(
+  join(root, secret === true ? 'mexerica-secret-' : 'mexerica-attachments-'),
+)
+const paths = []
 try {
-  for (const file of files) {
+  for (const [index, file] of files.entries()) {
     current = file.name
-    // A folder per file, so a file's path does not depend on what else came with it.
-    const dir = await mkdtemp(join(root, prefix))
-    const download = { dir }
-    downloads.push(download)
-    const folder = join(dir, '0')
+    const folder = join(dir, String(index))
     await mkdir(folder, { mode: 0o700 })
     let name = file.name
       .split(/[\\/]/)
@@ -171,24 +97,34 @@ try {
     )
       name = `_${name}`
     const path = join(folder, !name || name === '.' || name === '..' ? 'attachment' : name)
-    // A gateway error or a dropped connection usually passes. The waits add up to 31
-    // seconds, enough for a storage server to restart and still inside the deadline.
-    for (let attempt = 0; ; attempt++) {
-      try {
-        await save(file, path)
-        break
-      } catch (error) {
-        if (attempt === 5 || lasting(error)) throw error
-        await sleep(1000 * 2 ** attempt, undefined, { signal: deadline.signal })
-      }
-    }
-    download.path = path
+    const response = await fetch(file.url, {
+      signal: deadline.signal,
+      redirect: 'error',
+    })
+    if (!response.ok || !response.body)
+      throw expected(`the download link answered HTTP ${response.status}`)
+    let size = 0
+    await pipeline(
+      Readable.fromWeb(response.body),
+      new Transform({
+        transform(chunk, _encoding, done) {
+          size += chunk.length
+          done(
+            size > file.size
+              ? expected(`the file is larger than the ${file.size} bytes it was uploaded with`)
+              : null,
+            chunk,
+          )
+        },
+      }),
+      createWriteStream(path, { mode: 0o600, flags: 'wx' }),
+      { signal: deadline.signal },
+    )
+    if (size !== file.size) throw expected(`only ${size} of ${file.size} bytes arrived`)
+    paths.push(path)
   }
-  const paths = []
-  for (const [index, download] of downloads.entries())
-    paths.push(await publish(download, files[index]))
   process.stdout.write(JSON.stringify({ paths }))
 } catch (error) {
-  for (const { dir } of downloads) await rm(dir, { recursive: true, force: true })
+  await rm(dir, { recursive: true, force: true })
   report(error)
 }

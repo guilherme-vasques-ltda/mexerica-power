@@ -40,9 +40,6 @@ export async function mcpMayReach(
 /** These return what a session holds. */
 const READS = new Set(['nuphos_ask', 'nuphos_check', 'nuphos_events', 'nuphos_files'])
 
-/** These change nothing in the session they name; any other tool is taken to. */
-const ONLY_READ = new Set(['nuphos_check', 'nuphos_events', 'nuphos_files', 'nuphos_list_queue'])
-
 /** MCP tools that take a session id, under whatever argument name, answer "not found" for one inside a boundary the caller is not in. */
 export function withoutReservedSessions(
   tools: Record<string, ToolHandler>,
@@ -58,8 +55,7 @@ export function withoutReservedSessions(
       async (args: Record<string, unknown>) => {
         const ids = idCandidates({ args })
 
-        if (!(await mayReachAll(observer, ids, { reading: ONLY_READ.has(name) })))
-          return toolError('Session not found')
+        if (!(await mayReachAll(observer, ids))) return toolError('Session not found')
         if (READS.has(name) && !(await mayReadChrome(observer, ids))) return toolError(REFUSED_READ)
 
         return handler(args)

@@ -2,8 +2,6 @@
 import { OpenAbAcpClient } from '@/lib/claude-code-preview/openab-acp-client'
 import { afterEach, beforeEach, expect, test } from 'bun:test'
 
-import { OpenAbRpcError } from '@/lib/claude-code-preview/acp-refusal-notice'
-import { markTurnProduced, resentAfter } from '@/lib/claude-code-preview/runtime-refusal'
 import { AppError } from '@/lib/errors'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useBoxWake } from '@/lib/test/doubles/box-wake'
@@ -296,69 +294,6 @@ test('a computer offline past the grace fails the queued message and tells its s
   expect(noticeText()).not.toContain('could not finish')
 })
 
-// Codex gives up on the ChatGPT account lookup after 15s; a turn it stops there ran nothing.
-const unchecked = () =>
-  new OpenAbRpcError('Internal error: workspace routing discovery timed out', -32603)
-
-/** The turn fails as the runtime runs it, having made `text` first. */
-function uncheckedUntil(answers: () => boolean, text = '') {
-  installTurnRunner({
-    claimAgentRunForSession: async () => () => {},
-    hasActiveAgentRunForSession: async () => false,
-    claimAgentRunOrEnqueue: async () => ({ mode: 'run', carried: [], release: () => {} }),
-    runAgentForTrigger: async (args) => {
-      if (args.sessionId === 'target' && !answers()) {
-        const error = unchecked()
-
-        resentAfter(error, args, { text, reasoning: '', tools: 0 })
-        throw error
-      }
-      runs.push(args)
-
-      return { status: 'completed' }
-    },
-  })
-}
-
-test('a wake whose account lookup fails waits in the queue, then runs', async () => {
-  let answers = false
-
-  uncheckedUntil(() => answers)
-  await enqueuePendingUserMessage('owner', 'target', threadMessage())
-
-  await startQueuedTurn('owner', 'target')
-  const [waiting] = await listPendingUserMessages('owner', 'target')
-
-  expect(waiting?.offlineSince).toBeString()
-  answers = true
-  await startQueuedTurn('owner', 'target')
-  await settle()
-  expect(runs.map((run) => run.sessionId)).toEqual(['target'])
-  expect(await hasPendingUserMessages('owner', 'target')).toBe(false)
-  expect(notices()).toHaveLength(0)
-})
-
-test('an account lookup still failing past the grace tells the sender', async () => {
-  uncheckedUntil(() => false)
-  await enqueuePendingUserMessage('owner', 'target', {
-    ...threadMessage(),
-    offlineSince: new Date(Date.now() - 61_000).toISOString(),
-  })
-
-  await expect(startQueuedTurn('owner', 'target')).rejects.toThrow('workspace routing')
-  await settle()
-  expect(await hasPendingUserMessages('owner', 'target')).toBe(false)
-  expect(noticeText()).toContain('workspace routing discovery timed out')
-})
-
-test('a turn that said something before the lookup failed is not run again', async () => {
-  uncheckedUntil(() => false, 'On it.')
-  await enqueuePendingUserMessage('owner', 'target', threadMessage())
-
-  await expect(startQueuedTurn('owner', 'target')).rejects.toThrow('workspace routing')
-  expect(await hasPendingUserMessages('owner', 'target')).toBe(false)
-})
-
 test('an archived sender is still told, and its notice turn restores it', async () => {
   installTurnRunner({
     claimAgentRunForSession: async () => () => {},
@@ -509,49 +444,6 @@ test('an answer that can never run reopens the question with one plain line', as
     '> Your earlier answer did not run: Internal error: something broke while reading the answer\n\nPick one.',
   )
 })
-
-test.each([
-  ['a limit that renews', "You've hit your session limit · resets 8am (UTC)"],
-  ['credits that ran out', 'Your workspace is out of credits'],
-])(
-  'an answer its agent acted on before %s stopped it stays answered, and is not kept to run again',
-  async (_what, notice) => {
-    installTurnRunner({
-      claimAgentRunOrEnqueue: async () => ({ mode: 'run', carried: [], release: () => {} }),
-      runAgentForTrigger: async () => {
-        const error = new OpenAbRpcError(
-          `**Internal Error** (code: -32603)\nInternal error: ${notice}`,
-          -32603,
-        )
-
-        markTurnProduced(error)
-        throw error
-      },
-    })
-
-    const { run } = await startConversationTurn(
-      {
-        ...data,
-        messageId: 'answer',
-        answers: {
-          id: 'q3',
-          category: 'approval',
-          question: 'Send the email?',
-          status: 'open',
-          askedAt: new Date(),
-        },
-      },
-      { ...base, sessionId: 'target' },
-      'Your question (requestId q3) was answered from the Inbox.',
-      'agent.resource',
-      systemSender('nuphos:decision', 'Nuphos'),
-    )
-
-    await expect(run).rejects.toThrow(notice)
-    expect(reopened).toHaveLength(0)
-    expect(waiting).toHaveLength(0)
-  },
-)
 
 test('a notice whose stream closed before its prompt was sent waits for the computer', async () => {
   // A computer's stream, which refuses a send once it is closed.

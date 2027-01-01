@@ -2,17 +2,18 @@
 // They live beside the Bot and channel notebooks in `mexerica_notebook_entries`, under the target
 // `project:<id>`, and who reads them follows the project's visibility at the moment of reading.
 import { randomUUID } from 'node:crypto'
+
 import { MongoServerError } from 'mongodb'
 import type { NoteChange, NoteInput } from './note-input'
 
 import { projectOrigins, verifyCapture, copyId } from '../wiki-source'
 import { AppError } from '@/lib/errors'
+
 import { digest } from '@/mexerica/memory-control/settings'
 import { findNotes, checkAccess, view } from './find-notes'
 import { entries, indexes, normalize } from '@/mexerica/notebooks/store'
 
 import { checkedReferences, effectiveRevision, projectReferenceFields } from './references'
-import { markWikiDueQuietly } from './wiki/mark'
 import { canEditProject, canSeeProject } from './access'
 
 import type { ProjectActor } from './service'
@@ -173,7 +174,6 @@ export async function createNote(
     if (error instanceof MongoServerError && error.code === 11000) conflict()
     throw error
   }
-  await markWikiDueQuietly(actor.teamId, projectId, 'decision', now)
 
   return view(actor, canEditProject(project, actor.userId, actor.role), row)
 }
@@ -289,7 +289,6 @@ export async function changeNote(
     throw error
   }
   if (!row) return conflict()
-  await markWikiDueQuietly(actor.teamId, projectId, 'decision', meta.updatedAt)
 
   return action === 'forget' ? { ok: true } : { item: view(actor, canEdit, row) }
 }

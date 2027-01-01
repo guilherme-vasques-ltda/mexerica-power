@@ -172,7 +172,7 @@ test('coming back keeps folded branches, the filter and the scroll of that work 
   setSubAgentsFilter('all')
   const back = await mount({ chats }, 'kept')
 
-  assert.deepEqual(back.names(), ['A', 'B'], 'what is going on inside A puts it first')
+  assert.deepEqual(back.names(), ['B', 'A'])
   assert.equal(tree(back.node).scrollTop, 40)
   await back.close()
   const other = await mount({ chats: family }, 'root')
@@ -329,8 +329,8 @@ test('the indent stops growing at level 6 while the level stays true', async () 
   const tree = await mount({ chats: chain }, 'deep')
   const indent = (title: string) => tree.item(title).parentElement!.style.paddingInlineStart
 
-  assert.equal(indent('d6'), '90px')
-  assert.equal(indent('d10'), '90px')
+  assert.equal(indent('d6'), '60px')
+  assert.equal(indent('d10'), '60px')
   assert.equal(tree.item('d10').getAttribute('aria-level'), '10')
   await tree.close()
 })

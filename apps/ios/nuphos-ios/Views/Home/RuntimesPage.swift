@@ -177,7 +177,7 @@ struct RuntimesPage: View {
             ForEach(orderedBoxes) { box in
                 Section {
                     SelectorBoxHeader(box: box, current: false, expanded: true, metricsUnavailable: store.agentDevicesError, showsChevron: false,
-                                      accessory: box.device?.isStockBox == true ? nil : AnyView(HStack(spacing: 4) { softwareChip(box); menu(box) }))
+                                      accessory: box.device?.isStockBox == true ? nil : AnyView(HStack(spacing: 4) { softwareChip(box); actions(box) }))
                         .listRowInsets(EdgeInsets(top: 16, leading: 20, bottom: 16, trailing: 12))
                     #if os(iOS) && !NUPHOS_SHARE_EXTENSION
                     // This iPhone's own state and Stop, above its runtimes as a Box's are.
@@ -331,25 +331,6 @@ struct RuntimesPage: View {
                 .accessibilityLabel("Computer actions")
                 .accessibilityIdentifier("actions-\(box.id)")
             }
-        }
-    }
-
-    /// The page renders with every load reading, every few seconds, and an open menu that is built again
-    /// drops the tap being made on it: this one is built again only when what it offers can change.
-    private func menu(_ box: SelectorBox) -> some View {
-        Steady(device: box.device?.withoutMetrics, agents: box.agents, waits: waitsForThisIPhone(box), menu: actions(box))
-            .equatable()
-    }
-
-    /// The menu comes built, so that nothing read to build it, such as the computers, renders this view.
-    private struct Steady<Menu: View>: View, Equatable {
-        let device: AgentDevice?
-        let agents: [RuntimeInstance]
-        let waits: Bool
-        let menu: Menu
-        var body: some View { menu }
-        static func == (old: Self, new: Self) -> Bool {
-            old.device == new.device && old.agents == new.agents && old.waits == new.waits
         }
     }
 

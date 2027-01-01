@@ -285,7 +285,7 @@ function DrivePageView({
       <div className="flex h-full min-h-0 flex-col text-main">
         {choices.isError && (
           <p role="alert" className="px-5 py-2 text-sm text-warning">
-            {t('Could not load people, channels and Bots.')}{' '}
+            {t('Could not load people, groups and Bots.')}{' '}
             <Button size="xs" variant="ghost" onClick={() => void choices.refetch()}>
               {t('Retry')}
             </Button>

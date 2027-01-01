@@ -3,15 +3,12 @@ import { ObjectId } from 'mongodb'
 
 import { logError } from '@/lib/observability'
 
-import { channelIdOf } from './channel-wake'
-import { NEVER_DELIVERED } from './lost-prompt'
 import { requeueTurnQueue } from './session-released'
 import { writeRunSettled } from './trigger-anomaly-write'
 import { agentTriggers } from './trigger-db'
 import { firesBySlot, triggerIdOf } from './trigger-missed-runs'
 import { LOST_TURN, lostTurnFate, requeuedAfter } from './undelivered-send'
 
-import type { LostPrompt } from './lost-prompt'
 import type { PendingUserMessage } from './pending-messages'
 
 type Report = (
@@ -61,7 +58,7 @@ export async function reportIfRestarted(
   messages: PendingUserMessage[],
   unmarkRead: ((cutOff?: PendingUserMessage[]) => Promise<PendingUserMessage[]>) | undefined,
   ranTools: boolean,
-  { reportUndelivered, lost }: { reportUndelivered: Report; lost?: LostPrompt },
+  { reportUndelivered }: { reportUndelivered: Report },
 ): Promise<void> {
   const failed = (error: unknown) => {
     logError('agent.thread.lost_turn_check_failed', error, { session_id: data.targetSessionId })
@@ -69,7 +66,7 @@ export async function reportIfRestarted(
   let fate: Awaited<ReturnType<typeof lostTurnFate>>
 
   try {
-    fate = await lostTurnFate({ ...data, lost })
+    fate = await lostTurnFate(data)
   } catch (error) {
     failed(error)
     fate = 'unknown'
@@ -82,15 +79,7 @@ export async function reportIfRestarted(
     }
     // Whether the turn went on is unknown: none of its fires is reconciled as run.
     if (fate === 'unknown') return
-    const undelivered = fate === 'undelivered'
-
-    // What the turn drained from the queue into the same prompt waits again too.
-    if (undelivered) await lost?.putBack()
-    // The agent never had these, so a person's send goes again as a wake or a fire does.
-    const again = undelivered
-      ? (message: PendingUserMessage) =>
-          Boolean(message.chat ?? channelIdOf(message) ?? triggerIdOf(message))
-      : await requeuedAfter(data, messages, ranTools)
+    const again = await requeuedAfter(data, messages, ranTools)
     const [head, ...rest] = ((await unmarkRead?.(messages)) ?? messages).filter(again)
 
     await requeueTurnQueue(data.userId, data.targetSessionId, rest, head)
@@ -98,32 +87,9 @@ export async function reportIfRestarted(
     await reportUndelivered(
       data,
       messages.filter((m) => !again(m)),
-      undelivered ? NEVER_DELIVERED : LOST_TURN,
+      LOST_TURN,
     )
   } catch (error) {
     failed(error)
-  }
-}
-
-/**
- * A person's own sends whose computer went away before their agent had them: they go again once it
- * is back and says so. The turn already told them the computer dropped, and what else a turn
- * carries was settled then, so nothing more is said or sent.
- */
-export async function sendAgainIfUndelivered(
-  data: Parameters<Report>[0],
-  messages: PendingUserMessage[],
-  unmarkRead: ((cutOff?: PendingUserMessage[]) => Promise<PendingUserMessage[]>) | undefined,
-  lost: LostPrompt | undefined,
-): Promise<void> {
-  if (!lost || !messages.every((message) => message.chat)) return
-  try {
-    if ((await lostTurnFate({ ...data, lost })) !== 'undelivered') return
-    await lost.putBack()
-    const [head, ...rest] = (await unmarkRead?.(messages)) ?? messages
-
-    await requeueTurnQueue(data.userId, data.targetSessionId, rest, head)
-  } catch (error) {
-    logError('agent.thread.lost_turn_check_failed', error, { session_id: data.targetSessionId })
   }
 }

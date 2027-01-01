@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 330] -- One hand for every kind of step. */
+/* eslint max-lines: ["error", 320] -- One hand for every kind of step. */
 // The hands behind work in several steps: the same gate, resolver, executor and fixed lock as Live.
 import { randomUUID } from 'node:crypto'
 
@@ -48,10 +48,6 @@ type Deps = ReadBackDeps & {
   knownWindow?: (target: WindowAddress) => StepWindow | null
   /** The control that takes the next key, as the fixed lock reads it. */
   focus: (target: WindowAddress) => AxFacts | null
-  /** Makes the window ready for this control: one that is behind may have to come to the front. */
-  reach?: (step: WorkStep, grant: SkybergaGrant, signal: AbortSignal) => Promise<boolean>
-  /** What was chosen behind in another request is no longer the place of this one. */
-  turn?: (turnId: string) => void
   metadata: (target: WindowAddress) => Parameters<typeof windowSelector>[0] | null
   snapshot: LongReads &
     ((
@@ -179,8 +175,6 @@ export function createStepHands(deps: Deps) {
   ): Promise<StepResult> {
     const planned = directOf(step)
 
-    if (!planned && deps.reach && !(await deps.reach(step, grant, signal)))
-      return { outcome: refused('target_changed'), sent: false }
     if (!planned)
       return control(step as Extract<WorkStep, { direct: null }>, grant, turnId, signal, place)
     const live = deps.signalFor(grant)
@@ -228,7 +222,6 @@ export function createStepHands(deps: Deps) {
 
   return {
     readsBack: deps.readsBack,
-    turn: deps.turn,
     matchesDraft: readBack.matchesDraft,
     arrives,
     async returnTo(target: StepWindow, grant: SkybergaGrant, signal: AbortSignal) {

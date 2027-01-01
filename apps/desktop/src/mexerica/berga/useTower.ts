@@ -78,19 +78,12 @@ export function useTower(teamId: string, userId: string, onOpenInbox: () => void
   )
   const groups = useMemo(() => grouped(kept, filter.tab), [kept, filter.tab])
 
-  /** The Inbox question a piece of work waits on. */
-  function questionFor(row: Pick<TowerRow, 'sessionId' | 'questionId'>) {
-    const all = questions ?? []
-
-    return (
-      all.find((entry) => row.questionId && entry.request.id === row.questionId) ??
-      all.find((entry) => entry.conversation.sessionId === row.sessionId)
-    )
-  }
-
   // As the Inbox tab and then the question would: the sidebar shows the Inbox list too.
   function answerInInbox(row: TowerRow) {
-    const question = questionFor(row)
+    const all = questions ?? []
+    const question =
+      all.find((entry) => row.questionId && entry.request.id === row.questionId) ??
+      all.find((entry) => entry.conversation.sessionId === row.sessionId)
 
     setSidebarMode(teamId, 2)
     if (question) selectInboxQuestion(teamId, question.request.id)
@@ -109,7 +102,6 @@ export function useTower(teamId: string, userId: string, onOpenInbox: () => void
     setFilter,
     change: (next: Partial<TowerFilter>) => setFilter({ ...filter, ...next }),
     answerInInbox,
-    questionFor,
     councilQuestion: (row: TowerRow) =>
       row.owned && row.inbox
         ? selectedCouncilQuestion(

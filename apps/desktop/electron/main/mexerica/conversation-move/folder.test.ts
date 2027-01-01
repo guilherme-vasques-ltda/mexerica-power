@@ -18,9 +18,6 @@ test('says whether a folder exists, and nothing else', async () => {
     assert.deepEqual(JSON.parse(await folderExistsReply(path.join(dir, 'gone'))), {
       exists: false,
     })
-    assert.deepEqual(JSON.parse(await folderExistsReply('C:\\work\\gone-from-here')), {
-      exists: false,
-    })
     assert.deepEqual(JSON.parse(await folderExistsReply(file)), { exists: false })
   } finally {
     rmSync(dir, { recursive: true, force: true })

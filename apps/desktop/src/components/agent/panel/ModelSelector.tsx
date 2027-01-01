@@ -1,8 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import clsx from 'clsx'
 import { Cpu, Loader2 } from 'lucide-react'
 
 import { t } from '../../../i18n'
-import { useAiMenu } from '../../../mexerica/berga/screen/useAiMenu'
 import { ChatModelPicker } from '../../../mexerica/chat/ChatModelPicker'
 import { chatSpeedMode } from '../../../mexerica/chat/chatSpeedMode'
 import { ModelPickerChip } from '../../../mexerica/chat/ModelPickerChip'
@@ -14,14 +14,14 @@ import { useModelShortcut } from '../../../mexerica/chat/useModelShortcut'
 import { Menu, MenuPanel } from '../../ui/menu'
 import { SummaryMenuNote, SummaryMenuRow, SummaryRow } from '../summary/ChatSummaryRows'
 
+import { ModelEffortPanel } from './ModelEffortPanel'
+import { ModelMenuFooter } from './ModelFooter'
 import { ModelMenu } from './ModelMenu'
-import { ModelPanelFooter } from './ModelPanelFooter'
 import { effortName, modelHint, modelName, unconfirmedModelName } from './modelSelectorParts'
 
 import type { ChatEngine } from '../../../mexerica/chat/ChatEngineRow'
 import type { AgentProvider } from '../../../types/runtime'
 import type { useSessionConfig } from './useSessionConfig'
-import type { RefObject } from 'react'
 
 export type ModelControl = Pick<
   ReturnType<typeof useSessionConfig>,
@@ -48,7 +48,6 @@ export function ModelSelector({
   asRow,
   inComposer,
   provider,
-  chipAnchor,
 }: {
   control: ModelControl
   disabled: boolean
@@ -58,8 +57,6 @@ export function ModelSelector({
   asRow?: boolean
   inComposer?: boolean
   provider?: AgentProvider
-  /** Given the chip's element, for what opens anchored to it. */
-  chipAnchor?: RefObject<HTMLElement | null>
 }) {
   const { data, loading, slow, saving, error, writeError } = control
   // A refused change reports its own reason; a stalled connection keeps its note.
@@ -100,8 +97,6 @@ export function ModelSelector({
     setOpen,
     Boolean(model),
   )
-
-  const ai = useAiMenu({ inComposer, setOpen, chipRef, chipAnchor, finalFocus })
 
   useApplyEnginePick(control)
   useEffortStepShortcut({
@@ -173,15 +168,30 @@ export function ModelSelector({
     />
   )
   const panelFooter = (
-    <ModelPanelFooter
-      effort={effortColumn ? undefined : effort}
-      {...{ fast, saving, sliderRef, footer }}
-      blocked={blocked && !saving}
-      onSelect={select}
-      listsAbove={Boolean(model || effort)}
-      searchable={Boolean(searchable)}
-      rows={ai.rows(Boolean(searchable))}
-    />
+    <>
+      {((effort && !effortColumn) || fast) && (
+        <div className={clsx((model || effort) && 'border-t border-line-control/60')}>
+          <ModelEffortPanel
+            effort={effortColumn ? undefined : effort}
+            fast={fast}
+            blocked={blocked && !saving}
+            saving={saving}
+            sliderRef={sliderRef}
+            onSelect={select}
+          />
+        </div>
+      )}
+      {footer.lines.length > 0 && (
+        <div
+          className={clsx(
+            'px-1 pb-1',
+            (model || effort || fast) && 'border-t border-line-control/60 pt-1',
+          )}
+        >
+          <ModelMenuFooter {...footer} inPopover={Boolean(searchable)} />
+        </div>
+      )}
+    </>
   )
 
   const quick = inComposer && model && effort && (
@@ -192,9 +202,7 @@ export function ModelSelector({
     return (
       <>
         <ChatModelPicker
-          {...{ open, setOpen, blocked, chipRef, menuRef }}
-          finalFocus={ai.finalFocus}
-          onOpenChangeComplete={ai.onOpenChangeComplete}
+          {...{ open, setOpen, blocked, chipRef, menuRef, finalFocus }}
           model={searchable}
           trigger={
             asRow ? (
@@ -242,10 +250,7 @@ export function ModelSelector({
     <Menu
       open={control.open}
       onOpenChange={control.setOpen}
-      onOpenChangeComplete={(shown) => {
-        onOpenChangeComplete(shown)
-        ai.onOpenChangeComplete(shown)
-      }}
+      onOpenChangeComplete={onOpenChangeComplete}
     >
       {asRow ? (
         <SummaryMenuRow
@@ -267,7 +272,7 @@ export function ModelSelector({
         ref={menuRef}
         side={asRow ? 'bottom' : undefined}
         align={asRow ? 'end' : undefined}
-        finalFocus={ai.finalFocus}
+        finalFocus={finalFocus}
         className="w-72"
         footer={panelFooter}
       >

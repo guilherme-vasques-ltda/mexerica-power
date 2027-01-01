@@ -3,9 +3,7 @@ import { spawn } from 'node:child_process'
 
 import { localDiagnostics } from '../local-diagnostics/service.ts'
 import { localExecArgs, localExecShell } from '../localExecShell.ts'
-import { envValue } from '../main/local-runtime/agent-cli-apps.ts'
 import { taskkillTree } from '../main/local-runtime/process-tree.ts'
-import { ownNodeEnv } from '../mexerica/own-node.ts'
 import { maskVaultValues } from '../mexerica/vault-masks.ts'
 import { resolveShellEnv } from '../shell-env.ts'
 
@@ -31,7 +29,7 @@ async function localExecEnv(): Promise<NodeJS.ProcessEnv> {
 
   if (process.platform !== 'win32') env.PATH ||= DEFAULT_UNIX_PATH
 
-  return { ...env, ...ownNodeEnv(process.execPath, envValue(env, 'PATH')) }
+  return env
 }
 
 // Abort hooks for in-flight local commands, keyed by agent session. Lets a

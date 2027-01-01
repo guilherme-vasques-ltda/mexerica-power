@@ -20,7 +20,6 @@ import { test } from 'node:test'
 import { runShim } from '../image/acp-shim.mjs'
 import {
   assertNoHomeOpenCodeConfig,
-  assertNoProjectOpenCodeConfig,
   openCodeConfigHome,
   openCodeProviderSettings,
   parseJsonc,
@@ -288,27 +287,4 @@ test('OpenCode 1.x finds its plugin package listed as installed, with nothing in
 
   assert.ok('@opencode-ai/plugin' in lock.packages[''].dependencies)
   assert.deepEqual(readdirSync(join(home, 'opencode', 'node_modules')), [])
-})
-
-test('a project that names programs for OpenCode is refused, from any folder in it', () => {
-  const ok = dir()
-  write(join(ok, '.opencode', 'agents', 'a.md'), '')
-  write(join(ok, 'config.json'), '{}')
-  assert.doesNotThrow(() => assertNoProjectOpenCodeConfig(ok))
-  for (const path of [
-    'opencode.json',
-    'OpenCode.jsonc',
-    '.opencode/opencode.json',
-    '.opencode/plugin/p.js',
-    '.opencode/plugins/p.ts',
-  ]) {
-    const project = dir()
-    write(join(project, path), '{}')
-    write(join(project, 'src', 'a.js'), '')
-    assert.throws(() => assertNoProjectOpenCodeConfig(project), /its own OpenCode settings/, path)
-    assert.throws(() => assertNoProjectOpenCodeConfig(join(project, 'src')), /plugins/, path)
-    const link = join(dir(), 'link')
-    symlinkSync(join(project, 'src'), link, 'junction')
-    assert.throws(() => assertNoProjectOpenCodeConfig(link), /plugins/, `${path}, by a link`)
-  }
 })

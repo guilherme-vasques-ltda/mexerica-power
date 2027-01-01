@@ -21,8 +21,8 @@ class SentAttachmentsTest {
         val before = message.forWire.parts
         val row = ChatRow.rows(listOf(message)).filterIsInstance<ChatRow.User>().single()
         assertEquals("Read these", row.text)
-        assertEquals(listOf("report.txt"), row.uploads.single().names)
-        assertEquals(listOf("photo.jpg"), row.imageNames)
+        assertEquals(listOf("photo.jpg", "report.txt"), row.uploads.single().names)
+        assertTrue(row.images.isEmpty())
         assertEquals(before, message.forWire.parts)
         assertTrue(message.forWire.text.contains("transfer-pull.sh"))
     }
@@ -101,50 +101,29 @@ class SentAttachmentsTest {
     @Test fun aPhotoSentBothInlineAndUploadedIsShownOnce() {
         for (saved in listOf(false, true)) for (sent in listOf(upload("photo.jpg", "report.txt"), ChatPart.Text(text = instruction()))) {
             val row = row(photo("photo.jpg", saved = saved), sent)
-            assertEquals("saved=$saved", listOf("photo.jpg"), row.imageNames)
-            assertEquals(listOf("report.txt"), row.uploads.single().names)
-            assertEquals(listOf("photo.jpg"), row.uploads.single().inMessage)
+            assertTrue("saved=$saved", row.images.isEmpty())
+            assertEquals(listOf("photo.jpg", "report.txt"), row.uploads.single().names)
         }
     }
 
     @Test fun aPhotoInALegacyLabelThatCannotBeSplitIsShownOnce() {
         for (name in listOf("photo.jpg", "Image")) {
-            val row = row(photo(name), ChatPart.Text(text = instruction("photo.jpg, notes, draft.txt", 2)))
-            assertEquals(name, listOf(name), row.imageNames)
-            assertEquals(name, listOf("photo.jpg"), row.uploads.single().inMessage)
+            assertTrue(name, row(photo(name), ChatPart.Text(text = instruction("photo.jpg, notes, draft.txt", 2))).images.isEmpty())
         }
     }
 
     @Test fun aPhotoSavedWithoutAFileNameIsNotShownBesideItsUpload() {
         for (name in listOf(null, "Image")) {
-            val alone = row(photo(name), upload("photo.jpg"))
-            assertEquals("$name", 1, alone.images.size)
-            assertTrue("$name", alone.uploads.isEmpty())
-            val beside = row(photo(name), upload("report.txt"))
-            assertEquals("$name", 1, beside.images.size)
-            assertEquals("$name", listOf("report.txt"), beside.uploads.single().names)
-            val both = row(photo(name, "AA=="), photo("photo.jpg"), upload("photo.jpg", "report.txt"))
-            assertEquals(listOf(name, "photo.jpg"), both.imageNames)
-            assertEquals("The upload of its name is the named photo's", listOf("photo.jpg"), both.uploads.single().inMessage)
+            assertTrue("$name", row(photo(name), upload("photo.jpg")).images.isEmpty())
+            assertEquals("$name", 1, row(photo(name), upload("report.txt")).images.size)
+            assertEquals("The upload is the named photo's", listOf(name),
+                row(photo(name, "AA=="), photo("photo.jpg"), upload("photo.jpg")).imageNames)
         }
     }
 
     @Test fun eachUploadHidesOnePhotoOfItsName() {
         val row = row(photo("image.png", "AA=="), photo("image.png", "AQ=="), upload("image.png"))
-        assertEquals(listOf("data:image/jpeg;base64,AA==", "data:image/jpeg;base64,AQ=="), row.images)
-        assertTrue(row.uploads.isEmpty())
-    }
-
-    @Test fun anUploadThatIsOnlyTheMessagesPhotoIsNotDrawn() {
-        val row = row(photo("photo.jpg"), upload("photo.jpg"))
-        assertEquals(listOf("photo.jpg"), row.imageNames)
-        assertTrue(row.uploads.isEmpty())
-    }
-
-    @Test fun eachPhotoInTheMessageHidesOneUploadedFileOfItsName() {
-        val row = row(photo("image.png", "AA=="), upload("image.png", "image.png"))
-        assertEquals(1, row.images.size)
-        assertEquals(listOf("image.png"), row.uploads.single().names)
+        assertEquals(listOf("data:image/jpeg;base64,AQ=="), row.images)
     }
 
     @Test fun aSavedPhotoIsWrittenBackAsItWasSaved() {

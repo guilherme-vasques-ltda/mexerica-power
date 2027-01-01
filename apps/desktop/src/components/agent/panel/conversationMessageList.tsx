@@ -6,19 +6,18 @@ import { Fragment, useContext, useMemo } from 'react'
 
 import { t } from '../../../i18n'
 import { runtimeAllows, runtimeIsExecuting } from '../../../lib/runtimeExecution'
-import { BergaAssistantMessage } from '../../../mexerica/berga/BergaSpeech'
-import { BergaScreenContext } from '../../../mexerica/berga/screen/context'
 import { useBergaCorrection } from '../../../mexerica/berga/useBergaCorrection'
+import { BergaAssistantMessage } from '../../../mexerica/berga/BergaSpeech'
 import { BrowserLive } from '../../../mexerica/browser-live/BrowserLive'
 import { UndoGate } from '../../../mexerica/chat/checkpoints'
-import { InlineBackgroundWork } from '../../../mexerica/chat/InlineBackgroundWork'
 import { RewindNotice } from '../../../mexerica/chat/rewind/RewindNotice'
 import { RewindScope } from '../../../mexerica/chat/rewind/RewindScope'
-import { ConversationDeliveryNotice } from '../../../mexerica/chat-connect/UnconfirmedMessageNotice'
-import { assistantQuoteAttrs, quotableMessageAttrs } from '../../../mexerica/chat-quote/contract'
-import { useRevealRequestedArtifact } from '../../../mexerica/favorite-panel/useRevealRequestedArtifact'
 import { UnreadFromHere } from '../../../mexerica/mark-unread/UnreadFromHere'
 import { PersonalMemoryScope } from '../../../mexerica/memory-center/PersonalMessageMemory'
+import { ConversationDeliveryNotice } from '../../../mexerica/chat-connect/UnconfirmedMessageNotice'
+import { InlineBackgroundWork } from '../../../mexerica/chat/InlineBackgroundWork'
+import { assistantQuoteAttrs, quotableMessageAttrs } from '../../../mexerica/chat-quote/contract'
+import { useRevealRequestedArtifact } from '../../../mexerica/favorite-panel/useRevealRequestedArtifact'
 import { StepResultNotice } from '../../../mexerica/skyberga/StepResultNotice'
 import { useStepResult } from '../../../mexerica/skyberga/useStepResult'
 import { LocalVideo } from '../../../mexerica/video-attachments/history'
@@ -43,10 +42,10 @@ import { AgentHomeAnimation } from './homeAnimation'
 import { OpenQuestionCards } from './OpenQuestionCards'
 import { CollapsedWorkView } from './partChrome'
 import { collapseRepeatedFailures } from './repeatedFailures'
-import { ReplyFooter } from './replyFooter'
 import { DEFERRED_MESSAGE_STYLE } from './status'
+import { ReplyFooter } from './replyFooter'
 import { TabSignInCard } from './TabSignInCard'
-import { TimelineEventLine } from './TimelineEventLine'
+import { MovingSessionLine, TimelineEventLine } from './TimelineEventLine'
 import { placeTimelineEvents } from './timelineEvents'
 import { isShownMessage } from './turnBoundaries'
 import { UserMessage } from './UserMessage'
@@ -104,7 +103,6 @@ function MessageList({
   onRequestFeedbackComment: (messageId: string) => void
 }) {
   const unconfirmed = tab.error === unconfirmedChatNotice()
-  const newScreen = useContext(BergaScreenContext)
 
   useReportVisibleError(unconfirmed ? null : tab.error, 'agent_conversation_error')
   useSessionDesktops(tab, teamId)
@@ -200,8 +198,8 @@ function MessageList({
   )
 
   return (
-    // The composer's inner padding, so messages stay inside its edges; none in Berga's new screen.
-    <div className={clsx('flex flex-col', newScreen ? 'gap-3' : 'gap-4 px-3')}>
+    // The composer's inner padding, so messages stay inside its edges.
+    <div className="flex flex-col gap-4 px-3">
       {hasEarlier && (
         <div
           // Read by SessionFindBar: part of the conversation is not in the DOM.
@@ -256,8 +254,7 @@ function MessageList({
                 key={m.id}
                 data-message-id={m.id}
                 {...quotableMessageAttrs(m.id, m.metadata?.sender.displayName || t('You'))}
-                // A new turn: the room goes above it.
-                className={clsx(!newScreen && 'mt-4', 'transition-shadow first:mt-0')}
+                className="mt-4 transition-shadow first:mt-0" // A new turn: the room goes above it.
                 style={wrapperStyle}
               >
                 <UserMessage
@@ -326,6 +323,7 @@ function MessageList({
         <BrowserLive team={teamId} session={tab.sessionId} onDrawn={onWaitingCardDrawn} />
       )}
       <OpenQuestionCards tab={tab} now={now} onWaitingCardDrawn={onWaitingCardDrawn} />
+      {tab.movingTo && <MovingSessionLine label={tab.movingTo} />}
       <InlineBackgroundWork
         tab={tab}
         teamId={teamId}
@@ -352,25 +350,22 @@ export function ConversationMessageList(props: Parameters<typeof MessageList>[0]
   const { teamId, isTeamAdmin } = props
   const { sessionId, title: name } = props.tab
   const open = useContext(ConnectCardContext)?.openQuestions
-  const newScreen = useContext(BergaScreenContext) && Boolean(props.tab.berga)
   const conversation = useMemo(
     () => (teamId && sessionId ? { teamId, sessionId, name, isTeamAdmin } : null),
     [teamId, sessionId, name, isTeamAdmin],
   )
 
   return (
-    <BergaScreenContext.Provider value={newScreen}>
-      <DecisionCardsProvider tab={props.tab}>
-        <CardConversationContext.Provider value={conversation}>
-          <RewindScope tab={props.tab} teamId={teamId}>
-            <OpenQuestionsContext.Provider value={open?.length ? open : undefined}>
-              <PersonalMemoryScope tab={props.tab} teamId={teamId}>
-                <UndoGate tab={props.tab} list={<MessageList {...props} />} />
-              </PersonalMemoryScope>
-            </OpenQuestionsContext.Provider>
-          </RewindScope>
-        </CardConversationContext.Provider>
-      </DecisionCardsProvider>
-    </BergaScreenContext.Provider>
+    <DecisionCardsProvider tab={props.tab}>
+      <CardConversationContext.Provider value={conversation}>
+        <RewindScope tab={props.tab} teamId={teamId}>
+          <OpenQuestionsContext.Provider value={open?.length ? open : undefined}>
+            <PersonalMemoryScope tab={props.tab} teamId={teamId}>
+              <UndoGate tab={props.tab} list={<MessageList {...props} />} />
+            </PersonalMemoryScope>
+          </OpenQuestionsContext.Provider>
+        </RewindScope>
+      </CardConversationContext.Provider>
+    </DecisionCardsProvider>
   )
 }

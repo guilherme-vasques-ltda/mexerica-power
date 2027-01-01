@@ -1,8 +1,5 @@
-import { t } from '../../i18n/index.ts'
-
 import { listProjects, ProjectError, updateProject } from './client.ts'
-import { PROJECT_LIMITS } from './contract.ts'
-import { isBranchName, usedWithBots } from './repo-entry.ts'
+import { usedWithBots } from './repo-entry.ts'
 
 import type { ProjectDraft, ProjectRepo, ServerProject } from './contract.ts'
 
@@ -26,12 +23,6 @@ export function withNewRepos(
   const known = new Set([...draft, ...opened].map((repo) => repo.fullName.toLowerCase()))
 
   return [...draft, ...saved.filter((repo) => !known.has(repo.fullName.toLowerCase()))]
-}
-
-/** Why the server would refuse the draft's repositories, in words for the person. */
-export function draftProblem({ repos }: ProjectDraft): string | undefined {
-  if (repos.some((repo) => !isBranchName(repo.branch))) return t('Check the branch names.')
-  if (repos.length > PROJECT_LIMITS.repos) return t('This project already has 20 repositories.')
 }
 
 /** Whether the server's project already is what this draft asks for, in every field it sends. */

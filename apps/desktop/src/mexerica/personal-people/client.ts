@@ -2,7 +2,6 @@ import { useQuery } from '@tanstack/react-query'
 
 import { NOW, queryClient } from '../../lib/query/client'
 
-import { capabilityPollMs } from '../capability-pace'
 import { parseSnapshot } from './contract'
 
 import type { PeopleCommand, PeopleOperation, PeopleRequest, PeopleScope } from './contract'
@@ -118,7 +117,7 @@ export const peopleCapabilityQuery = (scope: PeopleScope) => ({
   enabled: Boolean(scope.server && scope.teamId && scope.userId),
   staleTime: 0,
   gcTime: 0,
-  refetchInterval: capabilityPollMs,
+  refetchInterval: 30_000,
   retry: false,
 })
 

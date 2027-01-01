@@ -459,17 +459,3 @@ test('Claude Code on a model its endpoint does not serve counts as the agent fai
     ),
   ).toBe(true)
 })
-
-test('an Agent that came from the embedded engine never changes connection by itself on Pi', async () => {
-  conversation.agentRuntime = 'pi'
-  conversation.mexericaPiMove = { runtimeId: 'engine' }
-  offline = true
-  usedPercent = { a: 99 }
-  expect(await fallBackBeforeTurn(conversation, 'owner')).toBe(conversation)
-  await fallBackAfterFailure('session', new AppError(503, 'runtime_offline', ''), 'owner')
-  expect(moves).toEqual([])
-  expect(continued).toEqual([])
-
-  delete conversation.mexericaPiMove
-  expect((await fallBackBeforeTurn(conversation, 'owner'))?.runtimeId).toBe('b')
-})

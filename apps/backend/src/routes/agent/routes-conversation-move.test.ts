@@ -531,24 +531,6 @@ test('the owner reads the latest status and retry clears retryAfter and starts t
   assertNoAbsolutePaths(body)
 })
 
-test('preview says the move can wait and, for another computer, what was not sent', async () => {
-  seedConversation({
-    runtimeId: `local_${OWNER}_origem`,
-    workspace: { kind: 'folder', path: '/Users/dev/p', runtimeId: `local_${OWNER}_origem` },
-  })
-  const away = `/conversations/s1/runtime-move?runtimeId=local_${OWNER}_destino`
-  let body = await json(await request(away))
-
-  expect(body.waitsForTurn).toBe(true)
-  expect(body.unsent).toEqual({ state: 'unknown', reason: 'offline' })
-  localPresence.set('origem', { status: {} })
-  body = await json(await request(away))
-  expect(body.unsent).toEqual({ state: 'unknown', reason: 'unsupported' })
-  body = await json(await request(`/conversations/s1/runtime-move?runtimeId=local_${OWNER}_origem`))
-  expect(body.waitsForTurn).toBe(true)
-  expect(body).not.toHaveProperty('unsent')
-})
-
 test('the services of the destination are read only for a pilot team and for its owner alone', async () => {
   const pilot = config.mexericaMoveServices.teams
   const target = `local_${OWNER}_destino`

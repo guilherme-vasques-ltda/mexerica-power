@@ -10,11 +10,10 @@ import { toolError, toolResult } from '@/lib/mcp/protocol'
 import { botOfConversation } from '@/mexerica/bot-storage/bots'
 import { normalizeLanguage } from '@/mexerica/error-copy'
 
-import { copy, wikiReadInfo, coverageNote } from './tool-copy'
+import { copy, wikiReadInfo, wikiSearchNote } from './tool-copy'
 import { internalBot, internalChannel } from './turn-audience'
 
 import type { DriveDoc, DriveEntry } from './contract'
-import type { Coverage } from './wiki-search'
 import type {
   PreviewToolContext,
   PreviewToolModule,
@@ -56,7 +55,7 @@ type DriveService = {
     bot: StorageBot,
     wiki: boolean,
     query?: string,
-    coverage?: Coverage,
+    coverage?: { unread: number },
   ): Promise<DriveEntry[]>
   readBotDocument(bot: StorageBot, id: string, wiki: boolean): Promise<DriveDoc>
   createBotDocument(
@@ -215,17 +214,19 @@ function handlers(
     }
   const listing = (wiki: boolean) =>
     run(list, async ({ query }) => {
-      const coverage: Coverage = { unread: 0 }
+      const coverage = { unread: 0 }
       const docs = wiki
         ? await drive.listBotDocuments(bot, true, query, coverage)
         : await drive.listBotDocuments(bot, false, query)
 
       const note =
-        wiki && !room ? coverageNote(t, query, docs.length, coverage, ctx.lookupLimit) : t.note
+        wiki && !room
+          ? wikiSearchNote(t, query, docs.length, coverage.unread, ctx.lookupLimit)
+          : t.note
       const result = {
         ...(wiki && query ? coverage : {}),
         documents: docs.map((doc) => summary(doc, wiki)),
-        ...(wiki && query && !docs.length && (room || !coverage.near) ? { hint: t.none } : {}),
+        ...(wiki && query && !docs.length ? { hint: t.none } : {}),
         note: wiki ? [note, t.companyOnly].join(' ') : note,
       }
 

@@ -121,22 +121,17 @@ type StoredAttachment = {
   pendingSessionConfig?: RuntimeDefaults
 }
 
-/**
- * A session's settings: what it last reported, or what it started with until it has, then any
- * queued change. A control it no longer lists is not sent again: an older runtime refuses the
- * whole turn over one it does not offer. The model it started on stays until another is reported.
- */
+/** A session's settings: those it started with, overridden by any change it confirmed. */
 export function storedPick(
   attachment?: StoredAttachment,
   provider?: OpenAbProvider,
 ): RuntimeDefaults {
   const reported = pickOf(attachment?.sessionConfig ?? [])
-  const started = attachment?.runtimeDefaults
 
   if (provider === 'pi' && reported.model === '') delete reported.model
 
   return {
-    ...(attachment?.sessionConfig?.length ? started?.model && { model: started.model } : started),
+    ...attachment?.runtimeDefaults,
     ...reported,
     ...attachment?.pendingSessionConfig,
   }

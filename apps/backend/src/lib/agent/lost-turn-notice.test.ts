@@ -3,7 +3,6 @@ import { beforeEach, expect, test } from 'bun:test'
 import { sessionsByConversation } from '@/lib/claude-code-preview/agent-chat-registry'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 
-import { NEVER_DELIVERED } from './lost-prompt'
 import { noteLostTurn } from './undelivered-send'
 
 import type { appendConversationMessages } from './db'
@@ -12,7 +11,6 @@ import type { TeamSession } from '@/lib/claude-code-preview/team-openab-runtime'
 let appended: Parameters<typeof appendConversationMessages>[0][] = []
 
 useAgentDb({
-  conversationStoppedSince: async () => false,
   appendConversationMessages: async (data) => {
     appended.push(data)
   },
@@ -63,120 +61,4 @@ test('a turn the runtime kept running or finished, or a session that did not com
   sessionsByConversation.delete('team:task')
   await noteLostTurn(target)
   expect(appended).toEqual([])
-})
-
-/** A restarted runtime, giving a prompt back or not; `puts` counts how often it waits again. */
-async function lose(reclaim: () => Promise<boolean>, putBackCovers = true, told = false) {
-  const asked: string[] = []
-  let puts = 0
-
-  sessionsByConversation.set('team:task', {
-    openabSessionId: 'sess-1',
-    reattached: Promise.resolve(true),
-    client: {
-      reclaimPrompt: async (_session: string, id: string) => {
-        asked.push(id)
-
-        return reclaim()
-      },
-      getSessionExecutionState: async () => ({ state: 'dormant' }),
-    },
-  } as unknown as TeamSession)
-  await noteLostTurn({
-    ...target,
-    told,
-    lost: {
-      id: 'prompt-1',
-      sentAt: new Date(),
-      putBack: async () => {
-        puts += 1
-
-        return putBackCovers
-      },
-    },
-  })
-
-  return { asked, puts, said: appended.map((entry) => entry.messages[0]?.parts) }
-}
-
-test('a send the agent never received waits again, with nothing said', async () => {
-  expect(await lose(async () => true)).toEqual({ asked: ['prompt-1'], puts: 1, said: [] })
-})
-
-test('a send that never ran and cannot wait again says it was not sent', async () => {
-  expect((await lose(async () => true, false)).said).toEqual([
-    [{ type: 'text', text: `This message ${NEVER_DELIVERED}` }],
-  ])
-})
-
-test('a prompt the runtime may have delivered is not sent again', async () => {
-  // It reached the agent, or an older runtime does not know the request.
-  for (const reclaim of [
-    async () => false,
-    async (): Promise<boolean> => {
-      throw new Error('Method not found')
-    },
-  ]) {
-    appended = []
-    const { puts, said } = await lose(reclaim)
-
-    expect(puts).toBe(0)
-    expect(said).toEqual([
-      [{ type: 'text', text: expect.stringMatching(/^This message was cut off/) }],
-    ])
-  }
-})
-
-test('a turn that already said its computer dropped only sends again', async () => {
-  expect((await lose(async () => true, true, true)).puts).toBe(1)
-  expect((await lose(async () => false, true, true)).said).toEqual([])
-})
-
-test('a connection that drops under the question is asked again once it is back', async () => {
-  for (const [drops, puts] of [
-    ['reclaim', 1],
-    ['state', 0],
-  ] as const) {
-    appended = []
-    let asked = 0
-    const session = {
-      openabSessionId: 'sess-1',
-      reattached: Promise.resolve(true),
-      client: {
-        reclaimPrompt: async () => {
-          if (drops === 'reclaim') drop()
-
-          return drops === 'reclaim'
-        },
-        getSessionExecutionState: async () => {
-          drop()
-
-          return { state: 'idle' }
-        },
-      },
-    } as unknown as TeamSession
-    // The first question loses its connection, and the session comes back on another.
-    const drop = () => {
-      asked += 1
-      if (asked > 1) return
-      session.reattached = Promise.resolve(true)
-      throw new Error('OpenAB ACP connection closed')
-    }
-    let put = 0
-
-    sessionsByConversation.set('team:task', session)
-    await noteLostTurn({
-      ...target,
-      lost: {
-        id: 'prompt-1',
-        sentAt: new Date(),
-        putBack: async () => {
-          put += 1
-
-          return true
-        },
-      },
-    })
-    expect([asked, put, appended.length]).toEqual([2, puts, 1 - puts])
-  }
 })

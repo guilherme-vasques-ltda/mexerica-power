@@ -71,8 +71,7 @@ async function openVault(fresh = false) {
 
   if (fresh) await page.reload()
   await openFromSearch(page, 'Settings')
-  await page.getByRole('button', { name: 'Keys and passwords', exact: true }).click()
-  await page.getByRole('button', { name: /^Vault/ }).click()
+  await page.getByRole('button', { name: 'Vault', exact: true }).click()
 }
 
 try {

@@ -12,7 +12,6 @@ import { IconButton } from '../../components/ui/icon-button'
 import { fieldClass } from '../../components/ui/input-group'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
-import { BergaMenuEntry } from '../berga/screen/menuEntries'
 import { useBroadcastModeEnabled } from '../broadcast-mode/broadcastStore'
 
 import { reminderAccount, requestReminder } from './client'
@@ -20,14 +19,7 @@ import { returnReminders } from './preference'
 
 import type { ReminderScope } from '../../../shared/mexerica/return-reminder'
 
-export function ReturnReminderTrigger({
-  scope,
-  inMenu,
-}: {
-  scope: ReminderScope
-  /** Berga's new screen: a row of the header's menu instead of a button. */
-  inMenu?: boolean
-}) {
+export function ReturnReminderTrigger({ scope }: { scope: ReminderScope }) {
   const enabled = returnReminders.use()
   const presenting = useBroadcastModeEnabled()
   const account = reminderAccount()
@@ -39,20 +31,11 @@ export function ReturnReminderTrigger({
       key={JSON.stringify([account, scope.teamId, scope.sessionId])}
       scope={scope}
       account={account}
-      inMenu={inMenu}
     />
   )
 }
 
-function ReminderEditor({
-  scope,
-  account,
-  inMenu,
-}: {
-  scope: ReminderScope
-  account: string
-  inMenu?: boolean
-}) {
+function ReminderEditor({ scope, account }: { scope: ReminderScope; account: string }) {
   const [draft, setDraft] = useState<{ id: string | null; text: string } | null>(null)
   const [saving, setSaving] = useState(false)
   const [hasReminder, setHasReminder] = useState(false)
@@ -120,28 +103,13 @@ function ReminderEditor({
 
   return (
     <>
-      {inMenu ? (
-        <BergaMenuEntry
-          id="reminder"
-          label={hasReminder ? t('Edit reminder') : t('Remind me')}
-          icon={
-            hasReminder ? (
-              <Bell className="size-3.5 text-link" />
-            ) : (
-              <BellPlus className="size-3.5" />
-            )
-          }
-          onSelect={() => void open()}
-        />
-      ) : (
-        <IconButton
-          size="sm"
-          label={hasReminder ? t('Edit reminder') : t('Remind on return')}
-          icon={hasReminder ? <Bell /> : <BellPlus />}
-          className={clsx('titlebar-no-drag', hasReminder && 'text-link')}
-          onClick={() => void open()}
-        />
-      )}
+      <IconButton
+        size="sm"
+        label={hasReminder ? t('Edit reminder') : t('Remind on return')}
+        icon={hasReminder ? <Bell /> : <BellPlus />}
+        className={clsx('titlebar-no-drag', hasReminder && 'text-link')}
+        onClick={() => void open()}
+      />
       <Modal
         open={draft !== null}
         onClose={() => !saving && setDraft(null)}

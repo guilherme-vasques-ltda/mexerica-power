@@ -6,7 +6,6 @@ import { renewHeldSessions } from './session-holder'
 import { observeSession, reattachAfterTransportLoss, untilOnline } from './session-reattach'
 
 import type { OpenAbSessionUpdate } from './openab-acp-client'
-import type { SessionConfigOption } from './session-config-options'
 import type { TeamPreviewClient, TeamSession } from './team-openab-runtime'
 
 import { localRuntimeUrl } from '@/lib/agent/devices/local-runtime/address'
@@ -26,12 +25,7 @@ const endpoint = {
   authKey: 'fixture',
   provider: 'claude-code' as const,
 }
-let attachment: {
-  openabSessionId: string
-  runtimeUrl: string
-  forceNew?: boolean
-  sessionConfig?: SessionConfigOption[]
-} | null
+let attachment: { openabSessionId: string; runtimeUrl: string; forceNew?: boolean } | null
 
 let attachmentError: Error | null = null
 let attachmentErrorOnce = false
@@ -177,12 +171,7 @@ test('resumes an observed session on a fresh transport when its transport closes
   await Bun.sleep(5)
 
   expect(session.client).toBe(replacement)
-  // It held the session, so it asks for what was lost on the way.
-  const received = { 'ai.mexerica/outputReceived': {} }
-
-  expect(replacement.loads).toEqual([
-    ['sess-1', '/workspace', [], 'context', undefined, undefined, received],
-  ])
+  expect(replacement.loads).toEqual([['sess-1', '/workspace', [], 'context', undefined]])
   expect(await session.reattached).toBe(true)
 })
 
@@ -449,27 +438,6 @@ test('a reattach onto a live inner agent leaves nothing to report', async () => 
   expect(workLost).toBeNull()
 })
 
-// A model picked after the last reply is in the database only: the agent has not
-// recorded it, and this session still holds the settings of that reply.
-test('a reattach sends the model stored now, not the one of the last turn', async () => {
-  const replacement = fakeClient('replacement')
-
-  acquire = spyOn(registry, 'acquire').mockResolvedValue(replacement)
-  session.runtime = { defaults: { model: 'last-turn' } }
-  attachment!.sessionConfig = [
-    {
-      id: 'model',
-      kind: 'model',
-      name: 'Model',
-      currentValue: 'picked-since',
-      options: [{ value: 'picked-since', name: 'Picked since' }],
-    },
-  ]
-
-  expect(await reattachAfterTransportLoss(session, session.client, [0], instant)).toBe(true)
-  expect(replacement.loads[0]?.[4]).toEqual({ defaults: { model: 'picked-since' } })
-})
-
 test('a runtime that stays unreachable is reported as lost contact, not certain death', async () => {
   // The runtime pod was replaced; every retry fails to connect. Nothing here
   // ever reaches a resume, so the in-memory mark is never set — and the pod
@@ -614,32 +582,6 @@ test('a bookkeeping read that keeps throwing reports nothing', async () => {
   expect(await reattachAfterTransportLoss(session, session.client, [0, 0], instant)).toBe(false)
   expect(acquire).not.toHaveBeenCalled()
   expect(workLost).toBeNull()
-})
-
-test('a connection a turn moved to, dropped while the last one is still being replaced, is replaced too', async () => {
-  const dropped = fakeClient('dropped too')
-  const replacement = fakeClient('replacement')
-  let online = false
-
-  acquire = spyOn(registry, 'acquire').mockImplementation(async () => {
-    if (!online) throw new Error('the computer is offline')
-
-    return replacement
-  })
-  const lost = session.client as ReturnType<typeof fakeClient>
-
-  observeSession(session)
-  lost.close()
-  await Bun.sleep(5)
-  // The first attempt failed and waits for the next; a new turn opens its own connection.
-  session.client = dropped
-  observeSession(session)
-  online = true
-  dropped.close()
-
-  expect(await session.reattached).toBe(true)
-  expect(session.client).toBe(replacement)
-  expect(replacement.loads).toHaveLength(1)
 })
 
 test('a replacement closing during resume does not start a second reattach loop', async () => {

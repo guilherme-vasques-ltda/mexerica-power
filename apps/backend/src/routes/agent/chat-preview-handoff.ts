@@ -17,22 +17,6 @@ export function lostToReattach(error: unknown, signal: AbortSignal): boolean {
   return error instanceof OpenAbConnectionLostError && error.admitted && !signal.aborted
 }
 
-/**
- * The connection to a computer closed on a prompt written but not accepted. That computer can say
- * later whether the prompt arrived; until then its sender is told the connection dropped.
- */
-export function lostUnanswered(
-  error: unknown,
-  signal: AbortSignal,
-): error is OpenAbConnectionLostError {
-  return (
-    error instanceof OpenAbConnectionLostError &&
-    !error.admitted &&
-    Boolean(error.sentTo) &&
-    !signal.aborted
-  )
-}
-
 /** The connection went because whoever sent this turn lost the computer: it ends as stopped. */
 export async function lostToRevocation(
   error: unknown,

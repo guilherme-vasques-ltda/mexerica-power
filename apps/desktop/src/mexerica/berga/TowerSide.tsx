@@ -1,6 +1,6 @@
 import clsx from 'clsx'
 import { Maximize2, Minimize2, TowerControl, X } from 'lucide-react'
-import { lazy, Suspense, useEffect } from 'react'
+import { useEffect } from 'react'
 
 import { usePaneId } from '../../app/workspace/WorkspacePaneContext'
 import { setSidebarMode } from '../../components/sidebar/sidebarModeStore'
@@ -8,30 +8,19 @@ import { IconButton } from '../../components/ui/icon-button'
 import { StatusDot } from '../../components/ui/status-dot'
 import { t } from '../../i18n'
 import { setChatSummaryOpen } from '../../lib/chatSummaryPanel'
-import { PanelErrorBoundary } from '../error-recovery/PanelErrorBoundary'
 import { PanelResizeHandle } from '../PanelResizeHandle'
 
 import { LazyTowerFeed } from './LazyTower'
 import { useBergaAttention } from './queries'
-import { setTowerColumn, useTowerColumn } from './screen/column'
-import { useBergaScreen } from './screen/preference'
 import { setTowerPanel, useTowerPanel } from './tower-panel'
 
 import type { OpenAdjustmentDraft } from './useStepAdjustment'
 
-const Column = lazy(() => import('./screen/TowerColumn').then((m) => ({ default: m.TowerColumn })))
-
 /** The Control tower's button in BERGA's chat header, beside the summary's. */
 export function TowerToggle({ teamId, userId }: { teamId: string; userId: string }) {
   const paneId = usePaneId()
-  const panel = useTowerPanel()
-  const column = useTowerColumn()
-  const newScreen = useBergaScreen(teamId, userId)
-  const open = newScreen ? column.open : panel.open
+  const { open } = useTowerPanel()
   const { urgent } = useBergaAttention(teamId, userId, Boolean(userId))
-
-  // The new screen's column has its own collapse button: this one only brings it back.
-  if (newScreen && open) return null
 
   return (
     <span className="titlebar-no-drag relative ml-0.5 flex-shrink-0">
@@ -44,8 +33,7 @@ export function TowerToggle({ teamId, userId }: { teamId: string; userId: string
         onClick={() => {
           // One panel at a time on the chat's right edge: the tower takes the summary's place.
           if (!open) setChatSummaryOpen(paneId, false)
-          if (newScreen) setTowerColumn({ open: true })
-          else setTowerPanel({ open: !open })
+          setTowerPanel({ open: !open })
         }}
       />
       {urgent && (
@@ -61,38 +49,23 @@ export function TowerToggle({ teamId, userId }: { teamId: string; userId: string
 
 const resizeTower = (width: number) => setTowerPanel({ width })
 
-type SidePanelProps = {
-  teamId: string
-  userId: string
-  summaryOpen: boolean
-  onOpenConversation: (sessionId: string) => void
-  onOpenAdjustment?: OpenAdjustmentDraft
-}
-
-/** The chat's right side: today's panel, or the column of Berga's new screen when it is on. */
-export function TowerSidePanel(props: SidePanelProps) {
-  if (!useBergaScreen(props.teamId, props.userId)) return <Panel {...props} />
-
-  return (
-    <PanelErrorBoundary panel="tower" resetKey={`${props.teamId}:${props.userId}`}>
-      <Suspense fallback={null}>
-        <Column {...props} />
-      </Suspense>
-    </PanelErrorBoundary>
-  )
-}
-
 /**
  * The Control tower beside BERGA's chat, on the right: resizable by its left edge, closable,
  * and expanded over the whole chat. Opening the summary panel closes it, and the other way round.
  */
-function Panel({
+export function TowerSidePanel({
   teamId,
   userId,
   summaryOpen,
   onOpenConversation,
   onOpenAdjustment,
-}: SidePanelProps) {
+}: {
+  teamId: string
+  userId: string
+  summaryOpen: boolean
+  onOpenConversation: (sessionId: string) => void
+  onOpenAdjustment?: OpenAdjustmentDraft
+}) {
   const { open, expanded, width } = useTowerPanel()
 
   useEffect(() => {

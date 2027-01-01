@@ -4,14 +4,11 @@
 
 import { db } from '@/lib/db'
 
-import type { CloudAllocation, CloudSubscription, RenewalAction } from '../cloud-commerce/renewal'
+import type { CloudSubscription, RenewalAction } from '../cloud-commerce/renewal'
 import type { StockQuote } from '../cloud-stock/commerce'
-import type { OperatorNoticeKind } from './ports'
 
 export const CLOUD_CHECKOUTS = 'mexerica_cloud_checkouts'
 export const CLOUD_SALE_EVENTS = 'mexerica_cloud_sale_events'
-export const CLOUD_REFUND_REQUESTS = 'mexerica_cloud_refund_requests'
-export const CLOUD_OPERATOR_NOTICES = 'mexerica_cloud_operator_notices'
 
 export type BillingCycle = {
   subscriptionId: string
@@ -30,98 +27,38 @@ export type CheckoutSession = {
 
 export type RenewalRecord = Pick<
   CloudSubscription,
-  'cycle' | 'status' | 'graceUntil' | 'review' | 'keepUntil'
+  'cycle' | 'status' | 'graceUntil' | 'review'
 > & {
-  allocation: CloudAllocation
-  allocations: CloudAllocation[]
   binding: string
   revision: number
   checkedAt: Date
-  pending: { id: string; kind: RenewalAction; revision: number; orderId?: string }[]
-  delivery?: { id: string; until: Date; actionId?: string }
-}
-
-export type CheckoutUnit = {
-  orderId: string
-  unit: number
-  machineId: string
-  generation: number
+  pending: { id: string; kind: RenewalAction; revision: number }[]
+  delivery?: { id: string; until: Date }
 }
 
 export type CheckoutRecord = {
-  /** The first unit's order id and the purchase id. */
+  /** The order's id. */
   _id: string
   teamId: string
   attemptKey: string
   machineId: string
   generation: number
   quote: StockQuote
-  /** Per-unit reservation identities, retained after release for the management stock view. */
-  units?: CheckoutUnit[]
   /** `pending`: never sent. `sent`: asked, result not confirmed yet. */
-  phase: 'pending' | 'sent' | 'open' | 'linked' | 'released' | 'closed'
+  phase: 'pending' | 'sent' | 'open' | 'linked' | 'released'
   /** While set and ahead, another run is sending this command. */
   sendingUntil?: Date
   session?: CheckoutSession
   cycle?: BillingCycle
   renewal?: RenewalRecord
-  reclaiming?: { orderId: string; at: Date }
-  reclaimedAt?: Date
   /** Why it needs reconciliation. The computer stays as it is meanwhile. */
   review?: string
-  /** A person took responsibility; automatic delivery stays paused until explicitly resolved. */
-  manualReview?: string
-  /** First time a sent checkout had no provider session; the operator gets ten minutes of grace. */
-  sessionUnconfirmedAt?: Date
-  /** First time the provider said paid and its details did not match this purchase. */
-  paymentUnconfirmedAt?: Date
-  /** Set once before asking the provider; every retry uses the same refund key. */
-  refundRequestedAt?: Date
-  /** Set only after the provider confirms the refund. */
-  refundedAt?: Date
-  /** First provider-confirmed payment time, whether or not the plan was granted. */
-  paymentConfirmedAt?: Date
-  /** A payment after the retention deadline needs an operator before this machine can move. */
-  paymentReview?: string
   /** When payment and plan were first confirmed for this order. */
   confirmedAt?: Date
   /** When it was linked or released. */
   closedAt?: Date
   checkedAt: Date
   createdAt: Date
-}
-
-export type CloudRefundRequest = {
-  /** The purchase/order ID; no team, person, or quote is retained here. */
-  _id: string
-  checkoutId?: string
-  stripeCustomerId?: string
-  subscriptionId?: string
-  invoiceId?: string
-  planId?: string
-  planVersion?: number
-  paidAt: Date
-  requestedAt: Date
-  /** The longest unread goes first, so held requests never keep a new one waiting. */
-  checkedAt?: Date
-  hold?: 'disputed' | 'refund_incomplete'
-}
-
-export type CloudOperatorNotice = {
-  _id: string
-  kind: OperatorNoticeKind
-  orderId: string | null
-  createdAt: Date
-  sentAt?: Date
-  sendingUntil?: Date
-  retryAfter?: Date
-}
-
-export type CloudStockNoticeState = {
-  _id: 'stock-level'
-  level: 'normal' | 'low_stock' | 'out_of_stock'
-  revision: number
-  updatedAt: Date
 }
 
 export type SaleSource = 'stripe' | 'autumn'
@@ -137,11 +74,6 @@ export type SaleEventRecord = {
 
 export const cloudCheckouts = () => db().collection<CheckoutRecord>(CLOUD_CHECKOUTS)
 export const cloudSaleEvents = () => db().collection<SaleEventRecord>(CLOUD_SALE_EVENTS)
-export const cloudRefundRequests = () => db().collection<CloudRefundRequest>(CLOUD_REFUND_REQUESTS)
-export const cloudOperatorNotices = () =>
-  db().collection<CloudOperatorNotice>(CLOUD_OPERATOR_NOTICES)
-export const cloudStockNoticeState = () =>
-  db().collection<CloudStockNoticeState>(CLOUD_OPERATOR_NOTICES)
 
 let indexes: Promise<unknown> | undefined
 

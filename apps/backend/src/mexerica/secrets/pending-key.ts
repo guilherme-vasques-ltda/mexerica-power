@@ -49,18 +49,14 @@ const TELEGRAM_VALUE = /(?<!\d)\d{1,16}(?:(?::|%3a)(?:A[\w-]*)?|%3?)?$/i
 const TELEGRAM_WHOLE = /(?<!\d)\d{5,16}(?::|%3a)A[\w-]{34,}$/i
 // A private key block, from its first line to its last. The line may still be arriving.
 const BLOCK_OPENING = /^-----B(?:E|EG|EGI|EGIN(?: [A-Z0-9 ]{0,64}-{0,5})?)?$/
-const BLOCK_FIRST = /^-----BEGIN [A-Z0-9 ]{0,64}PRIVATE KEY(?: BLOCK)?-----/
-const BLOCK_LAST = /-----END [A-Z0-9 ]{0,64}PRIVATE KEY(?: BLOCK)?-----/
+const BLOCK_FIRST = /^-----BEGIN [A-Z0-9 ]{0,64}PRIVATE KEY-----/
+const BLOCK_LAST = /-----END [A-Z0-9 ]{0,64}PRIVATE KEY-----/
 // So many short words in a row are a sentence about the block, not the key inside it.
 const SENTENCE_WORDS = 8
 const SHORT_WORD = 16
 const NAME_REACH = 64
 // Longer than any key. Without it, each chunk would scan again a run that never ends.
 const MAX_HELD = 8_192
-// A PGP block carries every subkey, and a photo.
-const MAX_HELD_PGP = 40_000
-// What a block may say before the key: `Version: ...`, `Comment: ...`. The last may still be arriving.
-const BLOCK_HEADERS = /^(?:[\s>]*[A-Za-z][A-Za-z-]{0,32}:[^\n]*(?:\n|$))+/
 
 /**
  * Where a key that may still be growing begins at the end of `raw`; raw.length when none. `next` is
@@ -112,13 +108,10 @@ function openBlockStart(text: string): number {
   const first = BLOCK_FIRST.exec(block)?.[0]
 
   if (!first || BLOCK_LAST.test(block)) return text.length
-  if (block.length > (first.includes(' BLOCK') ? MAX_HELD_PGP : MAX_HELD)) return text.length
   let short = 0
 
   // The last word may still be growing.
-  const body = block.slice(first.length).replace(BLOCK_HEADERS, '')
-
-  for (const word of body.trimStart().split(/\s+/).slice(0, -1)) {
+  for (const word of block.slice(first.length).trimStart().split(/\s+/).slice(0, -1)) {
     short = word.length < SHORT_WORD ? short + 1 : 0
     if (short === SENTENCE_WORDS) return text.length
   }
@@ -132,7 +125,7 @@ function pendingStart(text: string, next = '', ended = false): number {
 
   while (run > 0 && KEY_CHARACTER.test(text[run - 1] ?? ' ')) run--
   const tail = text.slice(run)
-  const starts = [text.length]
+  const starts = [text.length, openBlockStart(text)]
   const key = KEY_START.exec(tail)
 
   if (key) starts.push(run + key.index)
@@ -159,10 +152,7 @@ function pendingStart(text: string, next = '', ended = false): number {
     if (number.end < text.length) starts.push(pendingStart(text.slice(0, number.end), '', true))
   }
 
-  return Math.min(
-    openBlockStart(text),
-    ...starts.filter((start) => text.length - start <= MAX_HELD),
-  )
+  return Math.min(...starts.filter((start) => text.length - start <= MAX_HELD))
 }
 
 /** Whether `text` is at most how a key begins, such as `npm`, or a number: nothing secret yet. */

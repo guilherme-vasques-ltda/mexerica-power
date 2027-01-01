@@ -7,8 +7,7 @@ import { farol } from '../../../src/mexerica/games/examples.ts'
 import { isGame, parseProposal, revise } from '../../../src/mexerica/games/project.ts'
 import { createGame } from '../../../src/mexerica/games/simulation.js'
 
-import { botPackageBundle } from './bundle.ts'
-import { listBotPackages } from './catalog.ts'
+import { botPackageBundle, listBotPackages } from './catalog.ts'
 import { packageFiles } from './pack.ts'
 
 import type { Game } from '../../../src/mexerica/games/project.ts'

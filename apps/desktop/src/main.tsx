@@ -28,10 +28,6 @@ import { GlobalVoiceInputIndicator } from './mexerica/voice/GlobalVoiceInputIndi
 import { installChunkPreloadRecovery } from './mexerica/error-recovery/chunkReload'
 import { ShowOnScreenHost } from './mexerica/show-on-screen/ShowOnScreenHost'
 
-declare const __E2E_MODULES__: boolean
-
-if (typeof __E2E_MODULES__ !== 'undefined' && __E2E_MODULES__) void import('./mexerica/e2e/modules')
-
 initAnalytics()
 
 if (isMac) {

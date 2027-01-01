@@ -48,11 +48,6 @@ const OPTIONAL_READ_REFUSALS = [
     'gmail_accounts_disabled',
   ],
   [/^\/agent\/conversations\/[a-f0-9-]{36}\/guest-chats$/, 403, 'public_bots_disabled'],
-  [
-    /^\/teams\/[a-f0-9]{24}\/mexerica-skill-approval\/proposals$/,
-    404,
-    'mexerica_skill_proposals_disabled',
-  ],
 ] as const
 
 function optionalReadRefusal(line: string): boolean {
@@ -101,26 +96,15 @@ export function backendLog(from = 0): string[] {
 // Counting it would make `backendLog(backendLines())` skip the first line logged after the mark.
 export const backendLines = () => backendLog().length - 1
 
-/** The app reads every AI's models again as the list changes, so also those of one on its way out:
- *  removed, or on a computer that is disconnected. */
+/** The app reads every AI's models again as the list changes, so also those of one on its way out. */
 function readOfRemovedAgent(line: string, lines: string[]): boolean {
   const read =
-    /"level":"info".*"method":"GET","path":"[^"]+\/agent-runtimes\/local_[0-9a-f]+_([0-9a-f-]{36})(?:_([^"/]+))?\/model-config","status":404,"error_code":"runtime_not_found"/.exec(
+    /"level":"info".*"method":"GET","path":"[^"]+\/agent-runtimes\/local_[0-9a-f]+_([0-9a-f-]{36})_([^"/]+)\/model-config","status":404,"error_code":"runtime_not_found"/.exec(
       line,
     )
 
   if (!read) return false
   const [, device = '', agent = ''] = read
-
-  const tunnel = lines
-    .slice(0, lines.indexOf(line))
-    .findLast(
-      (other) =>
-        /"agent\.local_runtime\.tunnel_(opened|closed)"/.test(other) &&
-        other.includes(`"device_id":"${device}"`),
-    )
-
-  if (tunnel?.includes('tunnel_closed')) return true
 
   return lines.some((other) => {
     const removed =
@@ -132,25 +116,22 @@ function readOfRemovedAgent(line: string, lines: string[]): boolean {
   })
 }
 
-/** Stop or an answer ends the request a card is about to read, so only a read after that chat's own. */
-function readOfEndedApproval(line: string, lines: string[]): boolean {
+/** Stop ends the request a card is about to read, so only a read right after that chat's own Stop. */
+function readOfStoppedApproval(line: string, lines: string[]): boolean {
   const read =
     /"level":"info".*"method":"GET","path":"(\/agent\/conversations\/[0-9a-f-]{36})\/tool-approvals\/[0-9a-f-]{36}","status":404,"error_code":"not_found"/.exec(
       line,
     )
 
   if (!read) return false
-  const chat = `"method":"POST","path":"${read[1] ?? ''}/`
-  const ended = new RegExp(`${chat}(cancel-runtime|tool-approvals/[0-9a-f-]{36})","status":200`)
+  const stop = `"method":"POST","path":"${read[1] ?? ''}/cancel-runtime","status":200`
 
-  return lines.slice(0, lines.indexOf(line)).some((other) => ended.test(other))
+  return lines.slice(0, lines.indexOf(line)).some((other) => other.includes(stop))
 }
 
 /** The backend's refused or failed requests and logged errors since `from` lines in, but those `expected` of the scenario asking. */
 export function backendFailures(from: number, expected?: RegExp): string[] {
   const lines = backendLog(from)
-  // What ends a computer or an approval may be the last thing the scenario before did.
-  const all = backendLog()
 
   return lines.filter(
     (line) =>
@@ -160,8 +141,8 @@ export function backendFailures(from: number, expected?: RegExp): string[] {
       !HOST_STOPPED.test(line) &&
       !NOT_RESUMABLE.test(line) &&
       !optionalReadRefusal(line) &&
-      !readOfRemovedAgent(line, all) &&
-      !readOfEndedApproval(line, all) &&
+      !readOfRemovedAgent(line, lines) &&
+      !readOfStoppedApproval(line, lines) &&
       !expected?.test(line),
   )
 }

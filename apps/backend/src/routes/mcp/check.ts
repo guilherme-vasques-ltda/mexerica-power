@@ -7,12 +7,11 @@ import {
 import { openInputRequests } from '@/lib/agent/db/pending-decision'
 import { transcriptTurnDiagnostics } from '@/lib/agent/db/transcript-diagnostics'
 import { getLiveTurn } from '@/lib/agent/live-turn'
-import { usageHeld } from '@/lib/agent/pending-message-types'
-import { listPendingUserMessages, queuedAnswers } from '@/lib/agent/pending-queue'
+import { queuedAnswers } from '@/lib/agent/pending-queue'
 import { toolError, toolResult } from '@/lib/mcp/protocol'
 import { hasActiveAgentRunForSession } from '@/routes/agent'
 import { actsForPerson } from '@/routes/mcp/bot-scope'
-import { holdNote } from '@/routes/mcp/queue-hold'
+import { holdNote, queueHold } from '@/routes/mcp/queue-hold'
 import { mcpMayReach } from '@/routes/mcp/reserved'
 import { toolAuthorizations } from '@/routes/mcp/tool-authorizations'
 import { partsToText } from '@/routes/mcp/transcript'
@@ -98,24 +97,16 @@ export async function nuphosCheck(
   if (requests.length) {
     return toolResult({ status: 'waiting_for_input', ...details, answer: answer ?? '' })
   }
-  // A queued prompt has no turn yet, and neither has a queue waiting out a usage limit: the last
-  // reply is not its answer. An open question still comes first: the caller can act on that. A
-  // teammate's prompt is not counted: the owner's queue never takes it, so it would not end.
-  const queue = await listPendingUserMessages(conversation.userId, sessionId)
-  const held = usageHeld(queue[0])
-  const asked = queue.some(
-    ({ source, actorUserId = conversation.userId }) =>
-      source === 'mcp' && actorUserId === conversation.userId,
-  )
+  // Queued behind a usage limit: no turn runs, but it continues once the limit resets.
+  // An open question still comes first: that is what the caller can act on.
+  const held = await queueHold(conversation.userId, sessionId)
 
-  if (held || asked) {
+  if (held) {
     return toolResult({
       status: 'running',
       ...details,
-      ...(held ? { held } : {}),
-      progress: {
-        message: `No turn is running.${held ? holdNote(held) : ' A prompt is queued and runs when the session starts its next turn.'}`,
-      },
+      held,
+      progress: { message: `No turn is running.${holdNote(held)}` },
     })
   }
   if (interrupted) {

@@ -93,6 +93,4 @@ export type BergaStep = {
   /** A different report arrived after the outcome and was held for the owner to review. */
   held?: boolean
   usageHeld?: true
-  /** The project the step works in; an older server sends none. */
-  project?: { id: string; name: string }
 }

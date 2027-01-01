@@ -1,32 +1,12 @@
-// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.data
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.*
 
 @Serializable
-data class RuntimeQuota(val runtimeId: String, val available: Boolean, val reason: String? = null, val windows: List<Window> = emptyList(),
-    val provider: String? = null) {
+data class RuntimeQuota(val runtimeId: String, val available: Boolean, val reason: String? = null, val windows: List<Window> = emptyList()) {
     val needsSignIn: Boolean get() = !available && reason == "Sign in required"
     val reportsFreeCredit: Boolean get() = windows.any { it.id == FREE_CREDIT_WINDOW }
-
-    /**
-     * The usage [model] draws on, as Desktop's `modelQuota` has it: Antigravity meters Gemini apart from Claude and
-     * GPT, whose windows are the `3p-` ones. A model of neither, or none, keeps every window.
-     */
-    fun forModel(model: String?): RuntimeQuota {
-        fun names(family: String) = model?.contains(family, ignoreCase = true) == true
-        val thirdParty = names("claude") || names("gpt")
-        return if (provider != "antigravity" || names("gemini") == thirdParty) this
-        else copy(windows = windows.filter { (it.id?.startsWith("3p-") == true) == thirdParty })
-    }
-
-    /**
-     * The usage in a list of runtimes, where no model applies, as Desktop's `pickerQuotaRow` has it: the model family
-     * with the most left, since another one running out does not stop the runtime.
-     */
-    val withMostLeft: RuntimeQuota get() =
-        listOf("gemini", "claude").map(::forModel).filter { it.tightest != null }.minByOrNull { it.tightest!!.usedPercent } ?: this
 
     /** The window closest to running out decides what a single-line usage bar shows (iOS `RuntimeQuota.tightest`). */
     val tightest: Window? get() = if (available) windows.maxByOrNull { it.usedPercent } else null

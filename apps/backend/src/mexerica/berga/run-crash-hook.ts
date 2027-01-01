@@ -2,7 +2,7 @@
 // cause whether a step crashed. It never throws into the turn that ended.
 import { logError } from '@/lib/observability'
 
-import { markRunCrashed, noteCrash } from './run-crash'
+import { markRunCrashed } from './run-crash'
 import { cancelRepeat, isVerifying } from './until/cancel'
 
 import type { RunEnd } from './run-crash'
@@ -12,7 +12,6 @@ type Task = { userId: string; teamId: string; sessionId: string }
 /** A cancel ends a repeating step, and one whose attempt already closed waits on the checks, not on its Task. */
 async function record(task: Task, end: RunEnd) {
   if (end === 'cancelled') return cancelRepeat(task)
-  await noteCrash(task)
 
   return (await isVerifying(task)) ? false : markRunCrashed(task, end)
 }

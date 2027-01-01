@@ -5,51 +5,30 @@ import { Modal } from '../../../components/Modal'
 import { Button } from '../../../components/ui/button'
 import { Checkbox } from '../../../components/ui/checkbox'
 import { t } from '../../../i18n'
-import { BergaMenuEntry } from '../screen/menuEntries'
 
 import { useCouncilWrite } from './queries'
 
 import type { CouncilScope } from '../../../../shared/mexerica/council'
 
-export function CouncilSettings({
-  scope,
-  enabled,
-  inMenu,
-}: {
-  scope: CouncilScope
-  enabled: boolean
-  /** Berga's new screen: a row of the + menu instead of a button. */
-  inMenu?: boolean
-}) {
+export function CouncilSettings({ scope, enabled }: { scope: CouncilScope; enabled: boolean }) {
   const [open, setOpen] = useState(false)
   const [stopOpen, setStopOpen] = useState(false)
   const write = useCouncilWrite<{ enabled: boolean }>(scope)
-  const show = () => {
-    setStopOpen(false)
-    setOpen(true)
-  }
 
   return (
     <>
-      {inMenu ? (
-        <BergaMenuEntry
-          id="council-settings"
-          label={t('Council settings')}
-          hint={enabled ? undefined : t('Council is off.')}
-          icon={<Settings2 aria-hidden className="size-3.5" />}
-          onSelect={show}
-        />
-      ) : (
-        <Button
-          size="icon-sm"
-          variant="ghost"
-          aria-label={t('Council settings')}
-          title={t('Council settings')}
-          onClick={show}
-        >
-          <Settings2 aria-hidden className="size-4" />
-        </Button>
-      )}
+      <Button
+        size="icon-sm"
+        variant="ghost"
+        aria-label={t('Council settings')}
+        title={t('Council settings')}
+        onClick={() => {
+          setStopOpen(false)
+          setOpen(true)
+        }}
+      >
+        <Settings2 aria-hidden className="size-4" />
+      </Button>
       {open && (
         <Modal
           open

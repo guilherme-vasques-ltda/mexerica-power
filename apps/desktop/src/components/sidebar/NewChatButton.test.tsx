@@ -322,13 +322,13 @@ test('connect before creating, preserving the name and avatar when returning to 
     ])
     assert.deepEqual(opened, ['made-chat'])
     // New Group Chat only opens its dialog: nothing exists until Create.
-    await pick('New channel')
+    await pick('New Group Chat')
     await act(async () => {
       await import('./NewGroupChatDialog')
       await new Promise((resolve) => setTimeout(resolve, 0))
     })
     assert.deepEqual(groups, [])
-    assert.ok(container.querySelector('[data-modal="New channel"]'))
+    assert.ok(container.querySelector('[data-modal="New Group Chat"]'))
     assert.deepEqual(opened, ['made-chat'])
     assert.deepEqual(introductions, ['made-bot'])
   } finally {

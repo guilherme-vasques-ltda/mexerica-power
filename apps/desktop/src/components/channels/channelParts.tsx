@@ -4,7 +4,6 @@ import { useContext } from 'react'
 
 import { t } from '../../i18n'
 import { showBotAccess } from '../../lib/botDetailsPanel'
-import { ChannelMark } from '../../mexerica/channels/ChannelMark'
 import { AgentAvatar } from '../agent/AgentAvatar'
 import { Avatar } from '../Avatar'
 import { Button } from '../ui/button'
@@ -122,10 +121,7 @@ export function ChatHeaderIcon({
   groupPhoto,
   title,
   loading,
-  mark,
 }: {
-  /** A channel's # in place of its members' faces. */
-  mark?: boolean
   faces?: ChannelFace[]
   groupPhoto?: string
   title: string
@@ -133,13 +129,6 @@ export function ChatHeaderIcon({
 }) {
   if (loading)
     return <span aria-hidden="true" className="size-7 shrink-0 rounded-full bg-state-hover" />
-
-  if (mark)
-    return (
-      <span className="flex size-7 shrink-0 items-center justify-center text-secondary">
-        <ChannelMark size={24} />
-      </span>
-    )
 
   return <ChatIcon faces={faces} groupPhoto={groupPhoto} title={title} size={28} />
 }

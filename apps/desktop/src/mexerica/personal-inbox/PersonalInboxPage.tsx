@@ -9,7 +9,6 @@ import { AccountsSection } from '../connector-accounts/ConnectorAccountsPage'
 
 import { inboxDescription, inboxTitle } from './card-copy'
 import { noticeText } from './copy'
-import { FollowLink } from './FollowLink'
 import { useDisconnectInbox, usePersonalInbox, useStartInbox } from './queries'
 import { needsNotice } from './view'
 
@@ -34,7 +33,7 @@ export function PersonalInboxPage({ teamId }: { teamId: string }) {
         type="button"
         size="sm"
         disabled={start.isPending}
-        onClick={() => start.mutate({ source: account.source, accountId: account.id })}
+        onClick={() => start.mutate(account.source)}
       >
         {t('Sign in again')}
       </Button>
@@ -50,25 +49,16 @@ export function PersonalInboxPage({ teamId }: { teamId: string }) {
       </div>
       {read.data?.sources
         .filter((source) => source.available)
-        .map(({ source, followsLinks }) => (
-          <div key={source} className="space-y-3">
-            <AccountsSection
-              title={INBOX_SOURCE_NAMES[source]}
-              smallLogo={<CloudLogo provider={source} size={28} />}
-              accounts={read.data!.accounts.filter((each) => each.source === source).map(view)}
-              bots={[]}
-              add={{ disabled: start.isPending, onClick: () => start.mutate({ source }) }}
-              empty={t('No account connected yet.')}
-            />
-            {followsLinks && (
-              <FollowLink
-                teamId={teamId}
-                accounts={read.data!.accounts.filter(
-                  (each) => each.source === source && each.status === 'active',
-                )}
-              />
-            )}
-          </div>
+        .map(({ source }) => (
+          <AccountsSection
+            key={source}
+            title={INBOX_SOURCE_NAMES[source]}
+            smallLogo={<CloudLogo provider={source} size={28} />}
+            accounts={read.data!.accounts.filter((each) => each.source === source).map(view)}
+            bots={[]}
+            add={{ disabled: start.isPending, onClick: () => start.mutate(source) }}
+            empty={t('No account connected yet.')}
+          />
         ))}
       <ConfirmDialog
         open={leaving !== undefined}

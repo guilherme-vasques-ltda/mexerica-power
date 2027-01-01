@@ -1,4 +1,3 @@
-// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import {
   Plus as PlusIcon,
   RotateCcw as RotateCcwIcon,
@@ -23,7 +22,6 @@ import type { Dispatch, SetStateAction } from 'react'
 
 type ToolbarProps = {
   diagram: Diagram
-  canEdit: boolean
   editing: boolean
   readOnly: boolean
   threeD: boolean
@@ -44,7 +42,6 @@ type ToolbarProps = {
 
 export function Toolbar({
   diagram,
-  canEdit,
   editing,
   readOnly,
   threeD,
@@ -103,7 +100,7 @@ export function Toolbar({
       >
         <input
           value={diagram.name}
-          readOnly={!canEdit || readOnly}
+          readOnly={readOnly}
           onChange={(e) => onNameChange(e.target.value)}
           className="rounded focus:ring-1 focus:ring-line-focus"
           style={{
@@ -148,7 +145,7 @@ export function Toolbar({
           </>
         )}
         {/* Browse / Edit — editing only exists in 2D. */}
-        {canEdit && !threeD && !readOnly && (
+        {!threeD && !readOnly && (
           <div style={segGroup}>
             {(['browse', 'edit'] as const).map((m) => (
               <button key={m} onClick={() => onSetMode(m)} style={segBtn(mode === m)}>

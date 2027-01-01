@@ -2,16 +2,19 @@
 import { getConversationBySessionId } from '@/lib/agent/db'
 import { postText } from '@/lib/agent/db/channels'
 import { agentMessages } from '@/lib/agent/db/shared'
+import type { ReplyOrigin } from '@/lib/agent/db/shared'
 import { isActiveTeamMember } from '@/lib/agent/devices/team-membership'
 import { parseMessageMetadata } from '@/lib/agent/message-metadata'
-import { resolveLocalRuntimeEndpoint } from '@/lib/claude-code-preview/local-runtime-catalog'
+import {
+  listOwnLocalRuntimes,
+  resolveLocalRuntimeEndpoint,
+} from '@/lib/claude-code-preview/local-runtime-catalog'
 import { logEvent } from '@/lib/observability'
 import { oneToOneChat } from '@/mexerica/one-to-one-chat'
 import { ownAiAnswer } from '@/mexerica/own-ai-answer'
 import { keyCheckLeft, reserveKeyCheck } from '@/mexerica/voice/key-store'
 
 import { generateReplies } from './generate'
-import { listOwnKeyRuntimes } from './pi-keys'
 import { samePick } from './preferences'
 import { REPLY_CONTEXT_MESSAGES } from './prompt'
 import { readPreferences, replySuggestionsOn } from './store'
@@ -19,7 +22,6 @@ import { replyStyle } from './style'
 
 import type { ReplyLine } from './prompt'
 import type { AgentConversation } from '@/lib/agent/db'
-import type { ReplyOrigin } from '@/lib/agent/db/shared'
 
 /** The most one person's own AI is asked in a day (UTC). */
 export const REPLY_SUGGESTIONS_PER_DAY = 200
@@ -108,7 +110,7 @@ export const replySuggestionDeps = {
   style: replyStyle,
   bot: waitingBot,
   newest: newestOf,
-  runtimes: listOwnKeyRuntimes,
+  runtimes: listOwnLocalRuntimes,
   endpoint: resolveLocalRuntimeEndpoint,
   left: (userId: string) => keyCheckLeft(...budget(userId)),
   reserve: (userId: string) => reserveKeyCheck(...budget(userId)),

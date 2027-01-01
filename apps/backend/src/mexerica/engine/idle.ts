@@ -89,8 +89,6 @@ export async function whileIdle<T>(
   change: () => Promise<T>,
   deps = checks,
   recover = false,
-  /** Conversations that change with the Bot and must be idle too. */
-  topics: Work[] = [],
 ) {
   const releases: (() => void)[] = []
   const reserve = async (task: Work) => {
@@ -113,7 +111,7 @@ export async function whileIdle<T>(
 
   try {
     await reserve(bot)
-    for (const task of [...topics, ...(await deps.tasks(bot))]) await reserve(task)
+    for (const task of await deps.tasks(bot)) await reserve(task)
 
     return await change()
   } finally {

@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 645] -- Keep interruption and input cleanup under one executor owner. */
+/* eslint max-lines: ["error", 640] -- Keep interruption and input cleanup under one executor owner. */
 import {
   isActionIntent,
   isExecutionMode,
@@ -15,7 +15,6 @@ import { unreadName } from './step-name.ts'
 import { isLegacyRequest, SafetyGate } from './safety-gate.ts'
 import { SkybergaSessionController } from './session-controller.ts'
 import { tabOf } from './step-tab.ts'
-import type { InputTarget } from './step-tab.ts'
 
 import type { CuaGateResult, SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { CuaInputCleanup, ReleaseCuaInput } from '../../local-runtime/cua-input-cleanup.ts'
@@ -194,10 +193,10 @@ export function createSkybergaRuntime(options: Options) {
     return (guard?.isAvailable() ? guard : launchGuard()).recover()
   }
 
-  function checkCapture(grant: SkybergaGrant, seen?: Surface | null, behind = false) {
+  function checkCapture(grant: SkybergaGrant, seen?: Surface | null) {
     if (!connected() || inputCleanup.blocked) return offline
 
-    return options.grantAllowed(grant) ? gate.capture(grant, seen, behind) : denied
+    return options.grantAllowed(grant) ? gate.capture(grant, seen) : denied
   }
 
   /** Whether an app or a site may be opened now, with or without a window in front. */
@@ -475,35 +474,31 @@ export function createSkybergaRuntime(options: Options) {
     keys: string,
     target: PointWindow,
     seen?: Surface | null,
-    behind = false,
   ): CuaGateResult {
     if (!connected() || inputCleanup.blocked) return offline
 
-    return options.grantAllowed(grant) ? gate.key(grant, keys, target, seen, behind) : denied
+    return options.grantAllowed(grant) ? gate.key(grant, keys, target, seen) : denied
   }
 
   /** Sends one closed Quick input with the watchdog armed for its tag, like the protected paste. */
   async function quickInput(
     grant: SkybergaGrant,
     input: WindowInput,
-    target: InputTarget,
+    target: PointWindow & import('./step-tab.ts').TabWatch,
     signal: AbortSignal,
   ): Promise<QuickInputOutcome> {
     const watchdog = guard
-    const behind = target.behind === true && input.action === 'menu'
     /** Every rule again over a new look, which does not hold the process. */
     const allowed = async () => {
       if (signal.aborted || !isExecutionMode(grant.mode)) return false
-      const seen = options.probe && (await options.probe(signal, behind ? target : undefined))
+      const seen = options.probe && (await options.probe(signal))
       const keys = keyOf(input)
-      const look = () =>
-        keys ? checkKey(grant, keys, target, seen, behind) : checkCapture(grant, seen, behind)
 
       return (
         !signal.aborted &&
         // A step's key asks about its tab with every look, the last one right before the key.
         !target.moved?.(tabOf(seen)) &&
-        look().kind === 'allowed'
+        (keys ? checkKey(grant, keys, target, seen) : checkCapture(grant, seen)).kind === 'allowed'
       )
     }
 
@@ -514,7 +509,7 @@ export function createSkybergaRuntime(options: Options) {
     if (controller.sharedInput.active() || activeExecutor) return 'refused'
     const clearPrevious = controller.clearOnNextInput()
     const keys = keyOf(input)
-    const record = (certain: boolean) => keys && gate.recordKey(keys, target, certain, behind)
+    const record = (certain: boolean) => keys && gate.recordKey(keys, target, certain)
     const pending = await options.prepareQuickInput(input, target, signal)
 
     if (!pending) return 'refused'

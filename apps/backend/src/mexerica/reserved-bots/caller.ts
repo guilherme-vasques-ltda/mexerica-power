@@ -19,15 +19,11 @@ export function reservedObserver(c: Caller): string | null {
   return c.get('cliToken')?.botSessionId ?? ''
 }
 
-/** Whether the caller may reach a conversation the server has already resolved, to read it or to change it. */
-export async function callerMayReach(
-  c: Caller,
-  sessionId: string | undefined,
-  { reading = true } = {},
-): Promise<boolean> {
+/** Whether the caller may reach a conversation the server has already resolved. */
+export async function callerMayReach(c: Caller, sessionId: string | undefined): Promise<boolean> {
   const observer = reservedObserver(c)
 
-  return observer === null || !sessionId || observerMayReach(observer, sessionId, { reading })
+  return observer === null || !sessionId || observerMayReach(observer, sessionId)
 }
 
 /**

@@ -53,7 +53,6 @@ export type CreateTriggerInput = {
   /** Ordinary trigger creation defaults to enabled. */
   enabled?: boolean
   packageConnections?: string[]
-  packageChatId?: string
   /** Webhook flood guard: min seconds between runs (default from config; 0 disables). */
   minIntervalSeconds?: number
   payloadFilters?: unknown

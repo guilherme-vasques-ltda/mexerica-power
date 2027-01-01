@@ -26,7 +26,6 @@ import { createFolderSet, createWorkspaceSet, requireWorkspaceSet } from './work
 import { WorktreeStatusCache, gitOperation, verifiedWorktreeStatus } from './worktree-status.ts'
 
 import type { Registry, StoredWorktree, WorkspaceSetRecord } from './registry.ts'
-import type { CreateCopyInput } from './worktree-checkout.ts'
 import type { SetAction, SetActionAuthorize, SetActionMaintain } from './worktree-set-actions.ts'
 import type { CreateSetInput, SetFolderInput } from './worktree-sets.ts'
 
@@ -159,7 +158,11 @@ export class Worktrees {
     }
   }
 
-  async create(input: CreateCopyInput, guard: () => void, fromId?: string) {
+  async create(
+    input: { projectId: string; sessionId: string; runtimeId: string; branchSlug: string },
+    guard: () => void,
+    fromId?: string,
+  ) {
     const sessionId = requireUuid(input.sessionId)
     const slug = branchSlug(input.branchSlug)
     const project = await this.project(input.projectId)
@@ -189,7 +192,6 @@ export class Worktrees {
             branch: `mep/${slug}-${id.slice(0, 8)}`,
             bind: true,
             fromId,
-            snapshot: input.snapshot === true,
           },
           guard,
         )

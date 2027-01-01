@@ -23,7 +23,7 @@ function parseRequester(value: unknown): TowerItem['requester'] {
   return { userId, name, ...(avatarUrl ? { avatarUrl } : {}) }
 }
 
-export function parseProject(value: unknown): TowerItem['project'] {
+function parseProject(value: unknown): TowerItem['project'] {
   if (!isRaw(value)) return
   const id = text(value.id)
   const name = text(value.name)?.trim()

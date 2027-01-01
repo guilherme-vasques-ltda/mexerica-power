@@ -5,7 +5,7 @@ import { dialog } from 'electron'
 import { accountSignal, stillCurrent } from '../../account-request'
 import { agentAccount, callJson } from '../../agent/http'
 
-import { listBotPackages } from './catalog'
+import { botPackageBundle, listBotPackages } from './catalog'
 
 const PREFIX = '/agent/mexerica-bot-packages/'
 const METHODS = new Set(['GET', 'PUT'])
@@ -27,7 +27,6 @@ function refused(error: unknown): Answer {
 
 /** Sends the package this app carries; the server decides what in the Bot it may change. */
 async function update(bot: string, id: string): Promise<Answer> {
-  const { botPackageBundle } = await import('./bundle')
   const bytes = botPackageBundle(id)
 
   if (!bytes || !BOT.test(bot)) return { ok: false, status: 400 }
@@ -67,7 +66,6 @@ export const botPackageChannels = {
     update(bot, id).catch(refused),
   /** True once saved, false when the person gave up. */
   'mexerica:botPackageSave': async (_e: unknown, id: string) => {
-    const { botPackageBundle } = await import('./bundle')
     const bytes = botPackageBundle(id)
 
     if (!bytes) throw new Error('This package is unavailable.')

@@ -95,9 +95,7 @@ export function AccountCard({
             <span className="block truncate text-[12px] text-tertiary">{account.detailNote}</span>
           )}
           {account.status.attention && (
-            <span className="block break-words text-[12px] text-warning">
-              {account.status.text}
-            </span>
+            <span className="block truncate text-[12px] text-warning">{account.status.text}</span>
           )}
         </span>
         <span className="flex flex-wrap items-center gap-2">

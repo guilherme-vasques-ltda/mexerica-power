@@ -5,7 +5,6 @@ import {
   INBOX_COVERAGES,
   INBOX_ITEM_REASONS,
   INBOX_REASONS,
-  INBOX_REPLY_STATES,
   INBOX_SOURCES,
   isInboxItemUrl,
 } from './personal-inbox.ts'
@@ -14,7 +13,6 @@ import type {
   InboxAccount,
   InboxContext,
   InboxItem,
-  InboxReplyOutcome,
   InboxSourceState,
   PersonalInbox,
 } from './personal-inbox.ts'
@@ -28,23 +26,7 @@ function parseSource(value: unknown): InboxSourceState | null {
 
   if (!row || !oneOf(row.source, INBOX_SOURCES)) return null
 
-  return {
-    source: row.source,
-    available: row.available === true,
-    canReply: row.canReply === true,
-    ...(row.followsLinks === true && { followsLinks: true }),
-  }
-}
-
-function parseGap(value: unknown): Pick<InboxAccount, 'gap'> {
-  const gap = record(value)
-
-  if (!gap || !time(gap.from) || !time(gap.to)) return {}
-  const { from, to } = gap
-
-  return {
-    gap: { from, to, recovering: gap.recovering === true, truncated: gap.truncated === true },
-  }
+  return { source: row.source, available: row.available === true, canReply: row.canReply === true }
 }
 
 function parseAccount(value: unknown): InboxAccount | null {
@@ -63,7 +45,6 @@ function parseAccount(value: unknown): InboxAccount | null {
     ...(oneOf(row.reason, INBOX_REASONS) && { reason: row.reason }),
     checkedAt: time(row.checkedAt) ? row.checkedAt : new Date(0).toISOString(),
     ...(time(row.retryAt) && { retryAt: row.retryAt }),
-    ...parseGap(row.gap),
   }
 }
 
@@ -73,21 +54,6 @@ function parseDue(value: unknown): InboxItem['due'] {
   if (string(due?.date) && /^\d{4}-\d{2}-\d{2}$/.test(due.date)) return { date: due.date }
 
   return time(due?.at) ? { at: due.at } : undefined
-}
-
-function parseOpenReply(value: unknown): Pick<InboxItem, 'reply'> {
-  const reply = record(value)
-
-  if (!reply || !text(reply.operationId)) return {}
-  const state = oneOf(reply.state, INBOX_REPLY_STATES) ? reply.state : 'unknown'
-
-  return {
-    reply: {
-      operationId: reply.operationId,
-      state,
-      ...(reply.canResolve === true && { canResolve: true }),
-    },
-  }
 }
 
 function parseItem(value: unknown): InboxItem | null {
@@ -123,8 +89,6 @@ function parseItem(value: unknown): InboxItem | null {
     url: row.url,
     read: row.read === true,
     ...(time(row.snoozedUntil) && { snoozedUntil: row.snoozedUntil }),
-    ...(typeof row.following === 'boolean' && { following: row.following }),
-    ...parseOpenReply(row.reply),
   }
 }
 
@@ -173,37 +137,5 @@ export function parseInboxContext(value: unknown): InboxContext | null {
       : []
   })
 
-  return {
-    entries,
-    partial: body.partial === true || entries.length < body.entries.length,
-    ...parseReplyTarget(body.reply),
-  }
-}
-
-function parseReplyTarget(value: unknown): Pick<InboxContext, 'reply'> {
-  const reply = record(value)
-
-  if (!reply || !text(reply.as) || !string(reply.place)) return {}
-
-  return {
-    reply: {
-      as: reply.as,
-      place: reply.place,
-      ...(text(reply.person) && { person: reply.person }),
-      shared: reply.shared === true,
-      allowed: reply.allowed === true,
-    },
-  }
-}
-
-/** A state the app does not know is not known to have arrived. */
-export function parseInboxReply(value: unknown): InboxReplyOutcome {
-  const body = record(value)
-  const state = oneOf(body?.state, INBOX_REPLY_STATES) ? body.state : 'unknown'
-
-  return {
-    state,
-    ...(text(body?.reason) && { reason: body.reason }),
-    ...(body?.canResolve === true && { canResolve: true }),
-  }
+  return { entries, partial: body.partial === true || entries.length < body.entries.length }
 }

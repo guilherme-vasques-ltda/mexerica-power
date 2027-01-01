@@ -41,41 +41,6 @@ export async function startRedis(): Promise<Record<string, string>> {
   return { ATLAS_REDIS_ENABLED: 'true', ATLAS_REDIS_SENTINELS: `127.0.0.1:${sentinelPort}` }
 }
 
-const CADDY_IMAGE = 'caddy:2.11.9-alpine'
-
-/** The local proxy in front of the servers: new requests go to one that answers /health/ready. */
-export async function startProxy(port: number, servers: number[]) {
-  const file = join(artifacts, 'Caddyfile')
-  const caddy = process.env.CADDY ?? 'caddy'
-
-  writeFileSync(
-    file,
-    `{
-  admin off
-  auto_https off
-}
-http://:${String(port)} {
-  bind 127.0.0.1
-  reverse_proxy ${servers.map((server) => `127.0.0.1:${String(server)}`).join(' ')} {
-    lb_policy ${process.env.E2E_PROXY_POLICY ?? 'least_conn'}
-    lb_try_duration 10s
-    lb_try_interval 100ms
-    health_uri /health/ready
-    health_interval 1s
-    health_timeout 2s
-    flush_interval -1
-  }
-}
-`,
-  )
-  const args = ['run', '--config', file, '--adapter', 'caddyfile']
-  const image = ['docker', 'run', '--rm', '--network', 'host', '-v', `${file}:${file}:ro`]
-  const start = () =>
-    spawn('proxy', installed(caddy) ? [caddy, ...args] : [...image, CADDY_IMAGE, 'caddy', ...args])
-
-  return { start, child: start() }
-}
-
 /** Starts a replica on its own address and, once it is ready, sends the newest one SIGTERM. */
 export async function rollBackend(
   backends: ChildProcess[],

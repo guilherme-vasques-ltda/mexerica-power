@@ -11,9 +11,6 @@ import { markTaskWorkspacePreparing, nextTaskIntent } from '../../../lib/taskPro
 import { shownRuntimeStateLabel } from '../../../mexerica/chat/runtime-labels.ts'
 import { onLocalRuntime } from '../../../mexerica/computer-wait/sendFields.ts'
 import { keepSend, keepsNow, keepsTurns } from '../../../mexerica/files/keep-send.ts'
-import { offersPlanFirst } from '../../../../shared/mexerica/plan-first.ts'
-import { planFirstPicked } from '../../../mexerica/plan-first/pick.ts'
-import { startWithPlan } from '../../../mexerica/plan-first/start.ts'
 import { prepareWorkspace } from '../../../mexerica/project-workspaces/prepare-turn.ts'
 import {
   knownConversationWorktree,
@@ -148,17 +145,6 @@ export function useTurnDispatch(acc: Acc) {
 
       const intent = nextTaskIntent(teamId)
       const selection = intent?.workspace
-
-      if (planFirstPicked() && offersPlanFirst(newConversationRuntime?.provider))
-        return startWithPlan({
-          teamId,
-          folder: intent?.path,
-          runtime: newConversationRuntime,
-          current: (runtimeId) =>
-            nextTaskIntent(teamId) === intent &&
-            selectionCurrent(teamId ?? '', runtimeId, currentUser),
-          start,
-        })
 
       if (intent?.path && selection && selection.mode !== 'folder' && teamId) {
         const chosen = newConversationRuntime

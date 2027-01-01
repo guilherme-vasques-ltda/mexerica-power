@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
 <resources>
     <string name="composer_draft_save_failed">Impossibile salvare questa bozza. Libera spazio e riprova.</string>
     <string name="composer_voice_unavailable">Scegli un team e conferma la condivisione IA per usare la dettatura vocale.</string>
@@ -114,7 +113,7 @@
     <string name="composer_loading_attachments">Caricamento allegati…</string>
     <string name="composer_save_file">Salva %1$s</string>
     <string name="composer_downloading">Download in corso...</string>
-    <string name="composer_attachments_expired">File scaduto: non è più disponibile.</string>
+    <string name="composer_attachments_expired">Allegati scaduti o non disponibili</string>
     <string name="composer_save_failed">Impossibile salvare il file. Riprova.</string>
     <string name="composer_retry_attachments">Riprova allegati</string>
     <string name="composer_no_computers_connected">Nessun computer collegato</string>

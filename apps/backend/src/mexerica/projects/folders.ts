@@ -5,7 +5,6 @@ import { createHash } from 'node:crypto'
 
 import { z } from 'zod'
 
-import { parseLocalRuntimeId } from '@/lib/agent/devices/local-runtime/address'
 import { db } from '@/lib/db'
 
 import type { ProjectDoc } from './schema'
@@ -21,8 +20,7 @@ type FolderDoc = {
   device: string
   label: string
   folder: FolderState
-  /** `name`: what its folder is called in the project's, when not the repository's own name. */
-  repos: { fullName: string; state: RepoFolderState; name?: string }[]
+  repos: { fullName: string; state: RepoFolderState }[]
   updatedAt: Date
 }
 
@@ -32,7 +30,6 @@ export const projectFolders = () => db().collection<FolderDoc>('mexerica_project
 
 /** An opaque reference the computer derives; never its hardware id. */
 export const DEVICE_REF = /^[a-f0-9]{32}$/u
-const FOLDER_NAME = /^[A-Za-z0-9_-][A-Za-z0-9._-]{0,110}$/u
 const REPO = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})\/[A-Za-z0-9_-][A-Za-z0-9._-]{0,99}$/u
 // eslint-disable-next-line no-control-regex
 const label = z.string().transform((value) => value.replace(/[\u0000-\u001f\u007f]/gu, '').trim())
@@ -44,11 +41,7 @@ export const folderReportSchema = z
     repos: z
       .array(
         z
-          .object({
-            fullName: z.string().regex(REPO),
-            state: z.enum(['ready', 'missing']),
-            name: z.string().regex(FOLDER_NAME).optional(),
-          })
+          .object({ fullName: z.string().regex(REPO), state: z.enum(['ready', 'missing']) })
           .strict(),
       )
       .max(20),
@@ -111,31 +104,6 @@ export async function readFolders(owner: FolderOwner, project: ProjectDoc) {
   const keep = inProject(project)
 
   return docs.map((doc) => serialize(doc, keep))
-}
-
-/**
- * What the project's repositories are called in its folder on the computer a conversation runs on, for
- * those the person already had there beside a copy. By repository, in lower case; empty elsewhere.
- */
-export async function repoNamesOn(
-  project: Pick<ProjectDoc, '_id' | 'teamId'>,
-  runtimeId: string | undefined,
-): Promise<ReadonlyMap<string, string>> {
-  const local = runtimeId ? parseLocalRuntimeId(runtimeId) : undefined
-
-  if (!local) return new Map()
-  const device = createHash('sha256')
-    .update(`mexerica-project-folders\0${local.deviceId}`)
-    .digest('hex')
-    .slice(0, 32)
-  const owner = { teamId: project.teamId, projectId: project._id, userId: local.userId }
-  const doc = await projectFolders().findOne({ _id: idOf(owner, device) })
-
-  return new Map(
-    (doc?.repos ?? []).flatMap(({ fullName, name }) =>
-      name ? [[fullName.toLowerCase(), name] as const] : [],
-    ),
-  )
 }
 
 /** A computer the person no longer uses for the project. */

@@ -12,12 +12,6 @@ import { namesAny, namesOutside } from './targets'
 
 import type { Context } from 'hono'
 
-// A tool that only reads is asked for by POST too, and each tool checks what it changes.
-const TOOLS = /\/mcp(?:-tools)?\/?$/u
-
-const onlyReads = ({ method, path }: Context['req']) =>
-  method === 'GET' || method === 'HEAD' || TOOLS.test(path)
-
 export type AgentPrincipal = {
   /** The conversation the credential was made for, or the Bot it is bound to. '' when it names none. */
   observer: string
@@ -35,9 +29,8 @@ export async function asAgent(
   const teamIds = teamId ? [teamId] : await teamsOf(userId)
   const [{ hide, roots }, projectBots, project] = await Promise.all([
     reservedViewFor(teamIds, observer),
-    // Mexerica (MEP-1974): nor the own Bot of a project it does not work for. What an agent may only
-    // read is out of its reach in a request that changes something, whatever that request names.
-    hiddenProjectBots(teamIds, observer, { reading: onlyReads(c.req) }),
+    // Mexerica (MEP-1974): nor the own Bot of a project it does not work for.
+    hiddenProjectBots(teamIds, observer),
     // And a project's Bot, with the work it opened, meets nothing outside its project.
     projectLine(observer),
   ])

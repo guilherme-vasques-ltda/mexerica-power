@@ -5,7 +5,6 @@ import { Plus, Star } from 'lucide-react'
 import { AgentProviderIcon } from '../../components/agent/panel/icons'
 import { Tooltip } from '../../components/ui/tooltip'
 import { t } from '../../i18n'
-import { ProviderMark } from '../connect-ai/logos/ProviderLogo'
 
 import type { ChatEngineChoice } from './chatEngines'
 import type { KeyboardEvent, ReactNode } from 'react'
@@ -114,15 +113,11 @@ export function ChatEngineRail({
             current={engine.current}
             onClick={() => onView(engine.key)}
           >
-            {engine.provider === 'pi' ? (
-              <ProviderMark id="other" className="size-4" />
-            ) : (
-              <AgentProviderIcon
-                provider={engine.provider}
-                runtimeId={engine.iconRuntimeId}
-                className="size-4"
-              />
-            )}
+            <AgentProviderIcon
+              provider={engine.provider}
+              runtimeId={engine.iconRuntimeId}
+              className="size-4"
+            />
           </RailButton>
         ))}
       </div>

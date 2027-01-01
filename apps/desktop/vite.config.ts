@@ -61,12 +61,11 @@ const keepModulesCached: Plugin = {
 
 export default defineConfig(({ command, mode }) => ({
   base: './',
-  define: Object.fromEntries(
-    ['__E2E_DECISION_FILES__', '__E2E_MODULES__'].map((name) => [
-      name,
-      JSON.stringify((command === 'serve' || mode === 'e2e') && process.env.NUPHOS_E2E === '1'),
-    ]),
-  ),
+  define: {
+    __E2E_DECISION_FILES__: JSON.stringify(
+      (command === 'serve' || mode === 'e2e') && process.env.NUPHOS_E2E === '1',
+    ),
+  },
   // The app icon picker shows the images in brand/, outside this package.
   server: { fs: { allow: [searchForWorkspaceRoot(process.cwd()), '../../brand'] } },
   // The XLSX worker loads this on demand; prebundle it before opening a preview

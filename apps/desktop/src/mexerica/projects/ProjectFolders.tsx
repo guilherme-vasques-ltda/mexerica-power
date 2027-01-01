@@ -21,7 +21,6 @@ import {
   useDefaultFolder as defaultProjectFolder,
 } from './folders-client'
 import { projectKeys } from './queries'
-import { useRepoLink } from './clone/useRepoLink'
 import { PublishFolderDialog } from './start/PublishFolderDialog'
 
 import type { RepoCloneState } from '../../../shared/mexerica/project-clone'
@@ -153,11 +152,7 @@ export function ProjectFolders({ teamId, project, onSaved }: ProjectSectionProps
       })
   }, [clones.data, teamId, userId, project.id])
 
-  const link = useRepoLink(teamId, project.id, async (next) => {
-    queryClient.setQueryData(thisKey, next)
-    await queryClient.invalidateQueries({ queryKey: computersKey })
-  })
-  const busy = choose.isPending || defaultFolder.isPending || forget.isPending || link.busy
+  const busy = choose.isPending || defaultFolder.isPending || forget.isPending
   const others = thisComputer
     ? (computers.data ?? []).filter((computer) => computer.device !== thisComputer.device)
     : []
@@ -202,7 +197,6 @@ export function ProjectFolders({ teamId, project, onSaved }: ProjectSectionProps
           onChoose={() => choose.mutate()}
           onDefault={() => defaultFolder.mutate()}
           clone={clone}
-          link={cloneEnabled ? link : undefined}
           onSaved={onSaved}
           onCloneStarted={() => void queryClient.invalidateQueries({ queryKey: clonesKey })}
           localRepos={cloneEnabled ? (localRepos.data ?? []) : []}

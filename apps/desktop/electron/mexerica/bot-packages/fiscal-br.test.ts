@@ -3,8 +3,7 @@ import { test } from 'node:test'
 
 import { strFromU8, unzipSync } from 'fflate'
 
-import { botPackageBundle } from './bundle.ts'
-import { listBotPackages } from './catalog.ts'
+import { botPackageBundle, listBotPackages } from './catalog.ts'
 import manifest from './packages/gestao-tributaria-br/manifest.json' with { type: 'json' }
 
 const id = 'gestao-tributaria-br'

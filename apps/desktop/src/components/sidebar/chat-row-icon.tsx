@@ -1,5 +1,3 @@
-import { wearsChannelMark } from '../../mexerica/channels/channel'
-import { ChannelRowMark } from '../../mexerica/channels/ChannelMark'
 import { ExternalBotAvatar } from '../../mexerica/bot-bridge/ExternalBotAvatar'
 import { AgentAvatar } from '../agent/AgentAvatar'
 import { ChatIcon } from '../channels/channelParts'
@@ -21,9 +19,7 @@ export function chatRowIcon(conversation: AgentConversation): Pick<Item, 'icon' 
   // A chat wears its members' faces, never an agent's own.
   if (conversation.kind === 'channel')
     return {
-      iconNode: wearsChannelMark(conversation) ? (
-        <ChannelRowMark />
-      ) : (
+      iconNode: (
         <ChatIcon
           faces={conversation.faces}
           groupPhoto={conversation.groupPhoto}

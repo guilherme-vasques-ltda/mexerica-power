@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
 <resources>
     <string name="composer_draft_save_failed">Не удалось сохранить черновик. Освободите место и попробуйте снова.</string>
     <string name="composer_voice_unavailable">Выберите команду и подтвердите обмен с ИИ, чтобы использовать голосовой ввод.</string>
@@ -114,7 +113,7 @@
     <string name="composer_loading_attachments">Загрузка вложений…</string>
     <string name="composer_save_file">Сохранить %1$s</string>
     <string name="composer_downloading">Загрузка…</string>
-    <string name="composer_attachments_expired">Срок действия файла истёк — он больше недоступен.</string>
+    <string name="composer_attachments_expired">Вложения устарели или недоступны</string>
     <string name="composer_save_failed">Не удалось сохранить файл. Попробуйте снова.</string>
     <string name="composer_retry_attachments">Повторить вложения</string>
     <string name="composer_no_computers_connected">Нет подключённых компьютеров</string>

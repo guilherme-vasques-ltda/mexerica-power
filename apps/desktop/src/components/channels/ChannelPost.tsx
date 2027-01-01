@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
+import { Inbox } from 'lucide-react'
 import { memo } from 'react'
 
 import { t } from '../../i18n'
@@ -10,7 +11,6 @@ import { useClockPresentation } from '../../mexerica/clock-format/preference'
 import { EntityList } from '../../mexerica/entity-refs/EntityList'
 import { useStudioPost } from '../../mexerica/chat/useStudioPost'
 import { GuestBadge } from '../../mexerica/guest-bot/GuestBot'
-import { AnsweredPost, PostedSavedAnswers } from '../../mexerica/saved-answers/PostedAnswers'
 import { AgentAvatar } from '../agent/AgentAvatar'
 import { MessageResponse } from '../agent/MessageResponse'
 import { linkMentions } from '../agent/panel/messageMentionText'
@@ -130,8 +130,11 @@ export const ChannelMessage = memo(function ChannelMessage({
   const quote = metadata.replyTo && (
     <ReplyQuote reply={metadata.replyTo} mine={mine && Boolean(text)} standalone={!text} />
   )
-  const answered = (
-    <AnsweredPost {...{ teamId, metadata, mine, text, at }} inInbox={answeredInInbox} />
+  const answered = answeredInInbox && (
+    <span className="flex items-center gap-1 px-1 text-[11px] leading-4 text-tertiary">
+      <Inbox size={11} aria-hidden />
+      {t('Answered in Inbox')}
+    </span>
   )
   const chips = <ReactionChips target={reactTo} message={message} align={mine ? 'end' : 'start'} />
   // Beside the reply button on hover, a step further out.
@@ -253,7 +256,6 @@ export const ChannelMessage = memo(function ChannelMessage({
               {metadata.guest && <GuestBadge />}
             </div>
           )}
-          <PostedSavedAnswers {...{ teamId, metadata }} channelId={links.channelId} />
           {!text && quote}
           {files}
           {text && (

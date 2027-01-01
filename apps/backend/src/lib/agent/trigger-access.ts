@@ -3,7 +3,6 @@ import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
 import { isHiddenSession } from '@/lib/identity/token-team-scope'
 
-import { observerMayReach } from '@/mexerica/reserved-bots/boundary'
 import { assertAgentMayChange } from '@/mexerica/trigger-guard'
 
 import { getConversationBySessionId } from './db'
@@ -16,8 +15,6 @@ export type TriggerActorContext = {
   userId: string
   /** Mexerica (MEP-713): the request came from a Bot or a task (agent token or run), not the person. */
   agentCaller?: true
-  /** Mexerica (MEP-1974): the conversation an agent's credential was made for, '' when it names none. */
-  observer?: string
   teamId?: string
   /**
    * Agent session the mutation originates from. Used to recover the approved
@@ -68,14 +65,6 @@ export async function assertCanCreateTrigger(actor: TriggerActorContext): Promis
   }
 }
 
-/** Mexerica (MEP-1974): an agent puts or changes no Trigger in a Task it may only read. */
-export async function agentMayChangeTask(
-  actor: TriggerActorContext,
-  targetSessionId: string,
-): Promise<boolean> {
-  return observerMayReach(actor.observer ?? null, targetSessionId, { reading: false })
-}
-
 /** Every change belongs to the owner of the Trigger's Task. */
 export function canManageTrigger(resource: TeamOwnedTriggerResource, userId: string): boolean {
   return resource.userId === userId
@@ -123,12 +112,6 @@ export async function assertTriggerAccess(
       throw new AppError(404, 'not_found', 'Trigger not found')
     }
     await assertTeamMember(actor)
-    if (
-      level !== 'read' &&
-      resource.targetSessionId &&
-      !(await agentMayChangeTask(actor, resource.targetSessionId))
-    )
-      throw new AppError(404, 'not_found', 'Trigger not found')
   }
   if (!(await readsTriggerConversation(resource, actorContext.userId))) {
     throw new AppError(404, 'not_found', 'Trigger not found')

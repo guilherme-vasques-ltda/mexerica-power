@@ -68,10 +68,6 @@ function ProviderRow({
   }
 
   if (!agent?.available) return null
-  const pi = state?.agents.pi
-
-  // A new key goes to Connect your AI, which this computer's Pi serves; a saved one stays here.
-  if (provider === 'opencode' && !saved && pi?.available && pi.cli?.installed) return null
 
   if (editing)
     return (

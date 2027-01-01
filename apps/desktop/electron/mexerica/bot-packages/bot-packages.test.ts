@@ -7,26 +7,19 @@ import { strFromU8, unzipSync } from 'fflate'
 import { isMexeriquinha } from '../../../src/mexerica/mexeriquinhas.ts'
 import { botTemplateBundle, listBotTemplates } from '../../agent/bot-templates.ts'
 
-import { botPackageBundle } from './bundle.ts'
-import { listBotPackages } from './catalog.ts'
-import { packageDescriptions, packageFiles, packageIds } from './pack.ts'
+import { botPackageBundle, listBotPackages } from './catalog.ts'
+import { packageFiles, packageIds } from './pack.ts'
 
 const packages = listBotPackages()
 
 test('every package folder is offered once, and its generated files are current', () => {
   assert.deepEqual(packages.map((entry) => entry.id).sort(), packageIds())
-  for (const id of packageIds()) {
+  for (const id of packageIds())
     assert.deepEqual(
       JSON.parse(readFileSync(new URL(`./packages/${id}/files.json`, import.meta.url), 'utf8')),
       packageFiles(id),
       `${id}: run pack.ts`,
     )
-    assert.deepEqual(
-      JSON.parse(readFileSync(new URL('./descriptions.json', import.meta.url), 'utf8'))[id],
-      packageDescriptions(id),
-      `${id}: run pack.ts`,
-    )
-  }
 })
 
 test('a package is complete: instructions, skills, commands and notes, all described', () => {

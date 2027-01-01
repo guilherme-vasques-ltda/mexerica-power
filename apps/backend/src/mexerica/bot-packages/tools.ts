@@ -1,19 +1,17 @@
 // `read_bot_package` (MEP-1935): the Bot reads a skill or a command its own package brought, on any
 // AI, since only some of them load skills by themselves. It reads text and grants nothing. The
 // starting notes are for the owner to read, so they are not given here.
+import { z } from 'zod'
+
 import { getConversationBySessionId } from '@/lib/agent/db'
 import { toolInputJsonSchema } from '@/lib/claude-code-preview/preview-tools/ai-sdk-adapter'
 import { toolError, toolResult } from '@/lib/mcp/protocol'
 
 import { isBergaStep } from '../berga/step-key'
-import { SCREEN_DEFINITIONS, SCREEN_PACKAGES, screenHandlers } from '../screen-render/tool'
 
 import { CONFERIR_CONTA, conferirConta } from './conta'
-import { CONTAR_POST, SOCIAL_PACKAGES } from './contar-post'
 import { livePackageDeps, readPackage } from './context'
 import { missingNote, missingProviders } from './model'
-import { contarComOrigem } from './origem-fonte'
-import { packageItem, READ_BOT_PACKAGE } from './own-read'
 
 import type { PackageDeps } from './context'
 import type {
@@ -22,17 +20,24 @@ import type {
 } from '@/lib/claude-code-preview/preview-tool-context'
 import type { ToolHandler } from '@/lib/mcp/protocol'
 
+const input = z
+  .object({
+    name: z.string().trim().min(1).max(65),
+    file: z.string().trim().min(1).max(512).optional(),
+  })
+  .strict()
+
 const READ = {
-  name: READ_BOT_PACKAGE,
+  name: 'read_bot_package',
   description:
     'Read one of the skills or commands listed under "Your package" in your instructions. Pass its name; for a skill, pass file to read another of its files.',
-  inputSchema: toolInputJsonSchema(packageItem),
+  inputSchema: toolInputJsonSchema(input),
 }
 
 const EMPTY: PreviewToolModule = { definitions: [], handlers: () => ({}) }
 
 async function read(ctx: PreviewToolContext, args: Record<string, unknown>, deps: PackageDeps) {
-  const parsed = packageItem.safeParse(args)
+  const parsed = input.safeParse(args)
 
   if (!parsed.success) return toolError('package_name_required: pass a name from your package')
   const context = await readPackage(ctx.sessionId, ctx.teamId, deps)
@@ -100,24 +105,15 @@ export async function botPackageToolModule(
 
   if (!installed || ![installed.skills, installed.commands].some((l) => l.length)) return EMPTY
   const conta = installed.packageId === 'contabilidade-brasil'
-  const social = SOCIAL_PACKAGES.has(installed.packageId)
-  const screens = SCREEN_PACKAGES.has(installed.packageId)
 
   return {
-    definitions: [
-      READ,
-      ...(conta ? [CONFERIR_CONTA] : []),
-      ...(social ? [CONTAR_POST] : []),
-      ...(screens ? SCREEN_DEFINITIONS : []),
-    ],
+    definitions: conta ? [READ, CONFERIR_CONTA] : [READ],
     handlers: (current) => {
       const handlers: Record<string, ToolHandler> = {
         read_bot_package: (args) => read(current, args, deps),
       }
 
       if (conta) handlers.conferir_conta = (args) => Promise.resolve(conferirConta(args))
-      if (social) handlers.contar_post = (args) => contarComOrigem(args, current)
-      if (screens) Object.assign(handlers, screenHandlers(current))
 
       return handlers
     },

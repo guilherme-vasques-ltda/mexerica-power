@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
 <resources>
     <string name="onboarding_more">その他</string>
     <string name="onboarding_switch_account">アカウントを切り替え</string>
@@ -102,6 +101,7 @@
     <string name="onboarding_claim_slow">いつもより時間がかかっています</string>
     <string name="onboarding_claim_ready">準備完了</string>
     <string name="onboarding_claim_instabox_body">InstaBox はコンピュータを動かします。Nuphos のコンピュータもその一つなので、エージェントはファイルとツールを一か所に置き、電話がロックされても作業を続けます。</string>
+    <string name="onboarding_claim_instabox_visit">instabox.sh を開く</string>
     <string name="onboarding_claim_failed">無料のコンピュータは起動しませんでした。代わりに自分のコンピュータを使えます。</string>
     <string name="onboarding_claim_nubie_failed">Mexeriquinha を設定できませんでした。もう一度お試しください。</string>
     <string name="onboarding_connector_connect">%1$s を接続</string>

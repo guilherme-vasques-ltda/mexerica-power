@@ -68,7 +68,7 @@ class VaultCryptoTest {
             VaultCrypto.openPacket(roomKey, "b", VaultCrypto.seal(roomKey, "a", "v".toByteArray(StandardCharsets.UTF_8)))
         }
         val tampered = VaultCrypto.seal(roomKey, "a", "v".toByteArray(StandardCharsets.UTF_8)).toByteArray()
-        tampered[20] = (if (tampered[20] == 'A'.code.toByte()) 'B' else 'A').code.toByte()
+        tampered[20] = 'A'.code.toByte()
         assertThrows(Exception::class.java) { VaultCrypto.openPacket(roomKey, "a", String(tampered)) }
     }
 

@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
 <resources>
     <string name="composer_draft_save_failed">यह ड्राफ़्ट सहेजा नहीं जा सका। जगह खाली कर फिर से प्रयास करें।</string>
     <string name="composer_voice_unavailable">आवाज़ इनपुट के लिए टीम चुनें और AI साझा करने की सहमति दें।</string>
@@ -114,7 +113,7 @@
     <string name="composer_loading_attachments">अनुलग्नक लोड हो रहे हैं…</string>
     <string name="composer_save_file">%1$s सहेजें</string>
     <string name="composer_downloading">डाउनलोड हो रहा है...</string>
-    <string name="composer_attachments_expired">फ़ाइल की अवधि समाप्त — अब उपलब्ध नहीं है।</string>
+    <string name="composer_attachments_expired">अनुलग्नक समाप्त या अनुपलब्ध</string>
     <string name="composer_save_failed">फ़ाइल सहेजी नहीं जा सकी। फिर से प्रयास करें।</string>
     <string name="composer_retry_attachments">अनुलग्नक फिर से आज़माएँ</string>
     <string name="composer_no_computers_connected">कोई कंप्यूटर नहीं जुड़ा</string>

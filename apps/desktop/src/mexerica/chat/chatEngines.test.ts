@@ -126,14 +126,3 @@ test('two agents of one engine on one computer are told apart by their own names
     ],
   )
 })
-
-test('the keys this computer’s own agent serves are offered, without its brand', () => {
-  const keys = agent('keys', 'pi', { local: local('laptop', 'Work laptop') })
-  const engines = chatEngines(
-    [keys, laptopCodex],
-    'codex-laptop',
-    new Map([['keys', 'Access keys']]),
-  )
-
-  assert.deepEqual(engines.find(({ key }) => key === 'card:keys')?.label, 'Access keys')
-})

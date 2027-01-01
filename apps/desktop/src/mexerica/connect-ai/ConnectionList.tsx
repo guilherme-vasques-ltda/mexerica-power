@@ -6,10 +6,8 @@ import { quotaRows } from '../../lib/runtimeQuota'
 import { SectionHeader } from '../../views/settings/shared'
 
 import { DefaultModelPicker } from './DefaultModelPicker'
-import { PiConnectionList } from './PiConnectionViews'
 import { useConnectionOrder } from './useConnectionOrder'
 
-import type { PiConnections } from '../../../shared/mexerica/pi-connections'
 import type { RuntimeQuota } from '../../types/runtime'
 import type { ReactNode } from 'react'
 
@@ -96,11 +94,9 @@ export function ConnectionList({
   teamId,
   saving,
   bare,
-  pi,
   empty,
   notice,
   onAdd,
-  onPi,
 }: {
   rows: ConnectionRow[]
   inventory?: 'pending' | 'error' | 'success'
@@ -109,12 +105,9 @@ export function ConnectionList({
   teamId?: string
   saving: boolean
   bare: boolean
-  /** With an agent of its own here, new keys go to its file, not to the credential store. */
-  pi?: PiConnections
   empty: boolean
   notice: ReactNode
   onAdd: () => void
-  onPi?: (id: string) => void
 }) {
   const byId = new Map(rows.map((row) => [row.runtimeId, row]))
   const ids = rows.map((row) => row.runtimeId)
@@ -133,15 +126,9 @@ export function ConnectionList({
       {!bare && (
         <SectionHeader
           title={t('Connect your AI')}
-          description={
-            pi?.runtimeId
-              ? t(
-                  'Choose where your AI is. You can have more than one connection to the same provider.',
-                )
-              : t(
-                  'Pick an AI and paste its key. Your Bots on this computer can then use it. The key is tested before it is saved and kept only in this computer’s secure credential store.',
-                )
-          }
+          description={t(
+            'Pick an AI and paste its key. Your Bots on this computer can then use it. The key is tested before it is saved and kept only in this computer’s secure credential store.',
+          )}
         />
       )}
       <div className="space-y-4">
@@ -247,7 +234,6 @@ export function ConnectionList({
           <DefaultModelPicker key={teamId} teamId={teamId} rows={rows} inventory={inventory} />
         )}
       </div>
-      {pi && onPi && <PiConnectionList connections={pi.connections} onOpen={onPi} />}
     </>
   )
 }

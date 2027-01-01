@@ -136,25 +136,6 @@ test('restores a Cost Management tab as Dashboards with its open dashboard', () 
   assert.equal(list.restoredTitle, 'Dashboards')
 })
 
-test('drops a saved tab whose page is hidden without a computer', () => {
-  const page = globalThis as { mexericaNoComputer?: boolean }
-  const tab = createWorkspaceTab(TEAM)
-  const terminal = { ...tab.navHistory[0], active: 'team.terminal' }
-  const persisted = serializeWorkspace(
-    [{ ...tab, active: 'team.terminal', navHistory: [terminal] }],
-    tab.id,
-  )
-
-  page.mexericaNoComputer = true
-  try {
-    const state = hydrateWorkspaceState({ s: persisted })
-
-    assert.equal(state.buckets.s, undefined)
-  } finally {
-    delete page.mexericaNoComputer
-  }
-})
-
 test('writes every resident session and skips churn that does not change navigation', () => {
   const writes: PersistedWorkspaceBySession[] = []
   const store = createWorkspaceStore(hydrateWorkspaceState({ 'session-a': persistedStrip(1, 0) }))

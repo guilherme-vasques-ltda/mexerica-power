@@ -7,16 +7,13 @@ import { getTeamMembership } from '@/lib/identity'
 import { currentEntry } from '@/mexerica/official-mcp/membership'
 import { effectiveCredentialAccess } from '@/mexerica/personal-owner-access'
 import { canSeeProject } from '@/mexerica/projects/access'
-import { projectBotAbove } from '@/mexerica/projects/bot-marker'
 import { othersTalkTo } from '@/mexerica/projects/conversation'
 import { mongoProjectStore } from '@/mexerica/projects/store'
 
 import { grantsForAccount } from './connections'
-import { selectsOwnLinear } from './selection'
 
 import type { Owner, ViewGrants } from './connections'
 import type { TaskConfirmInput } from './task-contract'
-import type { LinearVerb } from './types'
 import type { AgentConversation } from '@/lib/agent/db'
 
 const destinationDenied = () =>
@@ -55,22 +52,20 @@ function taskBot(
   )
 }
 
-/**
- * Whether the person's grant and the Bot's own account choice let it do this in Linear. A Bot that
- * was a project's own may only what the person chose for it by name, as in its tools.
- */
-export async function botMay(bot: AgentConversation, grants: ViewGrants, verb: LinearVerb) {
-  const verbs =
-    grants.bots.find((row) => row.botId === bot.sessionId)?.verbs ??
-    (projectBotAbove(bot) ? [] : grants.newBots)
+async function botMayRead(bot: AgentConversation, grants: ViewGrants) {
+  const verbs = grants.bots.find((row) => row.botId === bot.sessionId)?.verbs ?? grants.newBots
 
-  return verbs.includes(verb) && ownLinearSelected(bot)
-}
+  if (!verbs.includes('read')) return false
 
-/** Whether a conversation's connections include the person's own Linear. */
-export async function ownLinearSelected(conversation: AgentConversation) {
   try {
-    return selectsOwnLinear(await effectiveCredentialAccess(conversation))
+    const { teamIdentity, personalCredentialIds } = (await effectiveCredentialAccess(bot)) ?? {}
+
+    return (
+      (teamIdentity === undefined ||
+        (Array.isArray(teamIdentity) && !teamIdentity.includes('linear'))) &&
+      (personalCredentialIds === undefined ||
+        (Array.isArray(personalCredentialIds) && personalCredentialIds.includes('linear')))
+    )
   } catch {
     return false
   }
@@ -96,7 +91,7 @@ export async function taskOptions(owner: Owner, accountId: string) {
     bots
       .filter((bot) => taskBot(bot, owner))
       .map(async (bot) =>
-        (await botMay(bot, grants, 'read')) ? { id: bot.sessionId, name: bot.title } : null,
+        (await botMayRead(bot, grants)) ? { id: bot.sessionId, name: bot.title } : null,
       ),
   )
 
@@ -123,7 +118,7 @@ export async function taskDestination(
     !project ||
     !canSeeProject(project, owner.userId) ||
     !taskBot(bot, owner) ||
-    !(await botMay(bot, grants, 'read'))
+    !(await botMayRead(bot, grants))
   )
     throw destinationDenied()
 

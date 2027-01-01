@@ -16,8 +16,6 @@ import { ReferencePicker } from '../wiki/References'
 import { addNote, addPrivateNote, dropNote, editNote, editPrivateNote } from './client'
 import { NOTE_LIMITS } from './contract'
 import { EditedElsewhere } from './EditedElsewhere'
-import { hasComputer } from '../computer/here'
-import { VaultInApp } from '../computer/VaultInApp'
 import { draftOver, unsavedText } from './note-editing'
 import { asItem, readOnlyNotes } from './note-item'
 import { NoteList } from './NoteList'
@@ -161,8 +159,7 @@ function ScopedNotes({ teamId, projectId, ref, userId }: Props & { userId: strin
           'Everyone who sees the project reads these. They also go into tasks where every reader sees the project.',
         )}
       </p>
-      {privateNotes && state === 'active' && !hasComputer() && <VaultInApp />}
-      {privateNotes && state === 'active' && hasComputer() && (
+      {privateNotes && state === 'active' && (
         <PrivateNotes
           teamId={teamId}
           projectId={projectId}

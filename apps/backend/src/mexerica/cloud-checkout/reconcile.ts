@@ -3,28 +3,43 @@
 // leaves the computer held with the reason.
 
 import { isDeepStrictEqual } from 'node:util'
-import { ObjectId } from 'mongodb'
 
-import { teams } from '@/lib/identity/shared'
-import { confirmedPaymentAt, createCommerceReader } from '../cloud-commerce/reading'
+import { createCommerceReader } from '../cloud-commerce/reading'
 import { covers } from '../cloud-stock/commerce'
-import { linkPaidPurchase, ordersInPurchase } from '../cloud-stock/orders'
+import { linkPaidOrder, releaseReservation } from '../cloud-stock/orders'
+import { stockOrders } from '../cloud-stock/store'
+import { withTransaction } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 
-import { flag } from './flag'
-import { notifyOnce } from './operator-notices'
-import { requestAndProcessRefund, requestLatePaymentRefund } from './refund'
-import { replaceUnavailableUnits } from './replace'
-import { linkedCheckout, releaseCheckout } from './checkout-transitions'
 import { sendCheckout } from './send'
 import { cloudCheckouts } from './store'
-import { watchRetainedPayment } from './retained-payment'
-import { requestUndeliveredTeamRefunds } from './refund-state'
-import { MACHINE_REPLACEMENT_DELAY_MS, REFUND_AFTER_PAYMENT_MS } from './timing'
 
 import type { ReadCommerce } from '../cloud-stock/commerce'
 import type { ProviderCheckout, SalePorts } from './ports'
 import type { CheckoutRecord } from './store'
+
+const flag = (orderId: string, review: string) =>
+  cloudCheckouts().updateOne({ _id: orderId, phase: { $ne: 'linked' } }, { $set: { review } })
+
+const linked = (orderId: string, closedAt: Date) =>
+  cloudCheckouts().updateOne(
+    { _id: orderId },
+    { $set: { phase: 'linked', closedAt }, $unset: { review: '', sendingUntil: '' } },
+  )
+
+/** Both or neither, and only from the phase the proof was about. */
+async function release(orderId: string, phase: CheckoutRecord['phase'], now: Date) {
+  await withTransaction(async (session) => {
+    const closed = await cloudCheckouts().updateOne(
+      { _id: orderId, phase },
+      { $set: { phase: 'released', closedAt: now }, $unset: { review: '', sendingUntil: '' } },
+      { session },
+    )
+
+    if (closed.matchedCount && !(await releaseReservation(orderId, session)))
+      await session.abortTransaction()
+  })
+}
 
 /** Keeps the first session and cycle confirmed; a different one later is never adopted. */
 async function pin(record: CheckoutRecord, found: ProviderCheckout) {
@@ -39,14 +54,10 @@ async function pin(record: CheckoutRecord, found: ProviderCheckout) {
   )
     return null
   await cloudCheckouts().updateOne(
-    {
-      _id: record._id,
-      phase: { $in: ['sent', 'open'] },
-      refundRequestedAt: { $exists: false },
-    },
+    { _id: record._id, phase: { $in: ['sent', 'open'] } },
     {
       $set: { phase: 'open', session, ...(cycle ? { cycle } : {}) },
-      $unset: { review: '', sendingUntil: '', sessionUnconfirmedAt: '' },
+      $unset: { review: '', sendingUntil: '' },
     },
   )
 
@@ -57,14 +68,13 @@ async function activate(
   record: CheckoutRecord,
   { session, cycle }: NonNullable<Awaited<ReturnType<typeof pin>>>,
   found: ProviderCheckout,
-  ports: SalePorts,
   now: Date,
 ) {
-  let currentRecord = record
-  let coveredThisPass = false
-  let paymentConfirmedThisPass: Date | undefined
-  let link = cycle
-    ? {
+  const load = createCommerceReader(async () => {
+    if (!cycle) return null
+
+    return {
+      link: {
         ...cycle,
         orderId: record._id,
         teamId: record.teamId,
@@ -72,199 +82,66 @@ async function activate(
         stripeCustomerId: session.stripeCustomerId,
         checkoutOpenedAt: session.openedAt,
         checkoutExpiresAt: session.expiresAt,
-      }
-    : null
-  const load = createCommerceReader(async () => {
-    if (!link) return null
-
-    return {
-      link,
+      },
       stripe: found.stripe,
       autumn: found.autumn,
     }
   }, now)
   const read: ReadCommerce = async (order) => {
-    const paidAt = link && confirmedPaymentAt(order, link, found.stripe, now)
-
-    if (paidAt) {
-      paymentConfirmedThisPass = paidAt
-      await cloudCheckouts().updateOne(
-        { _id: currentRecord._id, paymentConfirmedAt: { $exists: false } },
-        { $set: { paymentConfirmedAt: paidAt }, $unset: { paymentUnconfirmedAt: '' } },
-      )
-    }
     const reading = await load(order)
 
-    if (covers(reading, order.quote, now)) {
-      coveredThisPass = true
+    if (covers(reading, order.quote, now))
       await cloudCheckouts().updateOne(
-        { _id: currentRecord._id, confirmedAt: { $exists: false } },
+        { _id: record._id, confirmedAt: { $exists: false } },
         { $set: { confirmedAt: now } },
       )
-    }
 
     return reading
   }
 
   try {
-    let orders = await linkPaidPurchase(currentRecord._id, read, now)
+    const order = await linkPaidOrder(record._id, read, now)
 
-    let activeOrders = orders.filter((order) => order.status !== 'closed')
-
-    if (activeOrders.length && activeOrders.every((order) => order.status === 'linked'))
-      return await linkedCheckout(currentRecord._id, now)
-    let waiting = orders.filter(
-      (order) => order.status === 'reserved' && order.linkIssue === 'machine_unavailable',
-    )
-    const paymentAt = currentRecord.paymentConfirmedAt ?? paymentConfirmedThisPass
-
-    if (!paymentConfirmedThisPass && (found.payment !== 'none' || found.state !== 'open'))
-      return await flag(
-        currentRecord,
-        'payment_not_confirmed',
-        ports,
-        now,
-        found.payment === 'paid',
-      )
-
-    if (
-      paymentAt &&
-      paymentConfirmedThisPass &&
-      !coveredThisPass &&
-      now.getTime() - paymentAt.getTime() >= REFUND_AFTER_PAYMENT_MS
-    ) {
-      if (!found.stripe?.subscriptionActive) {
-        const outcome = await requestAndProcessRefund(currentRecord._id, ports, now, false, true)
-
-        if (outcome !== 'unavailable') return
-      }
-
-      return await flag(currentRecord, 'plan_not_granted', ports, now)
-    }
-
-    if (coveredThisPass && waiting.length) {
-      const due = waiting.some(
-        (unit) =>
-          unit.machineUnavailableAt &&
-          now.getTime() - unit.machineUnavailableAt.getTime() >= MACHINE_REPLACEMENT_DELAY_MS,
-      )
-
-      if (due) {
-        const moved = await replaceUnavailableUnits(currentRecord._id, now)
-
-        if (moved.length) {
-          for (const unit of moved)
-            await notifyOnce(
-              currentRecord._id,
-              'moved',
-              ports,
-              `moved:${unit._id}:${unit.machineId}:${String(unit.generation)}`,
-              now,
-            )
-          currentRecord =
-            (await cloudCheckouts().findOne({ _id: currentRecord._id })) ?? currentRecord
-          if (link) link = { ...link, generation: currentRecord.generation }
-          orders = await linkPaidPurchase(currentRecord._id, read, now)
-          activeOrders = orders.filter((unit) => unit.status !== 'closed')
-
-          if (activeOrders.length && activeOrders.every((unit) => unit.status === 'linked'))
-            return await linkedCheckout(currentRecord._id, now)
-          waiting = orders.filter(
-            (unit) => unit.status === 'reserved' && unit.linkIssue === 'machine_unavailable',
-          )
-        }
-      }
-      if (
-        waiting.length &&
-        paymentAt &&
-        now.getTime() - paymentAt.getTime() >= REFUND_AFTER_PAYMENT_MS
-      ) {
-        const outcome = await requestAndProcessRefund(currentRecord._id, ports, now)
-
-        if (outcome !== 'unavailable') return
-      }
-      if (waiting.length && activeOrders.length === 1)
-        return await flag(currentRecord, 'machine_unavailable', ports, now)
-    }
+    if (order.status === 'linked') return await linked(record._id, now)
   } catch (error) {
     if (!(error instanceof AppError)) throw error
 
-    return flag(currentRecord, error.code, ports, now)
+    return flag(record._id, error.code)
   }
-  if (paymentConfirmedThisPass) return
+  if (found.payment !== 'none' || found.state !== 'open')
+    return flag(record._id, 'payment_not_confirmed')
 }
 
 /** A released order is only watched: money on it needs a person, and takes no other computer. */
-async function watchReleased(record: CheckoutRecord, ports: SalePorts, now: Date) {
-  if (record.refundedAt) return
+async function watchReleased(record: CheckoutRecord, ports: SalePorts) {
   const found = await ports.find(record._id)
 
-  if (found === 'absent') return
-  if (found.payment === 'paid' && found.stripe?.settlement === 'paid') {
-    const outcome = await requestLatePaymentRefund(record._id, ports, now, found)
-
-    if (outcome !== 'unavailable') return outcome
-  }
-  if (found.payment !== 'none' || found.autumn?.granted)
-    return flag(record, 'paid_after_release', ports, now)
+  if (found !== 'absent' && (found.payment !== 'none' || found.autumn?.granted))
+    await flag(record._id, 'paid_after_release')
 }
 
 async function reconcile(record: CheckoutRecord, ports: SalePorts, now: Date) {
-  if (record.refundedAt) return
-  if (record.refundRequestedAt) return requestAndProcessRefund(record._id, ports, now, true)
-  if (record.phase === 'closed')
-    return watchRetainedPayment(record, ports, now, 'payment_after_reclaim')
-  if (record.phase === 'released') return watchReleased(record, ports, now)
-  if (record.manualReview) return
-  if (
-    record.phase === 'open' &&
-    (record.paymentConfirmedAt || record.confirmedAt) &&
-    ObjectId.isValid(record.teamId)
-  ) {
-    const deletedTeam = await teams().findOne(
-      { _id: new ObjectId(record.teamId), deletedAt: { $exists: true } },
-      { projection: { _id: 1 } },
-    )
-
-    if (deletedTeam) {
-      await requestUndeliveredTeamRefunds(record.teamId, now)
-
-      return
-    }
-  }
-  if (record.phase === 'linked') {
-    if (
-      record.renewal?.status === 'retained' &&
-      record.renewal.keepUntil &&
-      record.renewal.keepUntil <= now
-    )
-      return watchRetainedPayment(record, ports, now, 'payment_after_keep_until')
-
-    return
-  }
-  const orders = await ordersInPurchase(record._id)
-  const order = orders.find((unit) => unit.status !== 'closed')
+  if (record.phase === 'released') return watchReleased(record, ports)
+  const order = await stockOrders().findOne({ _id: record._id })
 
   if (!order) return
-  const activeOrders = orders.filter((unit) => unit.status !== 'closed')
-
-  if (activeOrders.every((unit) => unit.status === 'linked')) return linkedCheckout(record._id, now)
+  if (order.status === 'linked') return linked(record._id, order.linkedAt ?? now)
   if (record.phase === 'pending') {
     // Never sent, so no session can exist: the window closing is proof enough.
-    if (order.expiresAt && order.expiresAt <= now) await releaseCheckout(record._id, 'pending', now)
+    if (order.expiresAt && order.expiresAt <= now) await release(record._id, 'pending', now)
 
     return
   }
   const found = await ports.find(record._id)
 
-  if (found === 'absent') return flag(record, 'session_unconfirmed', ports, now)
+  if (found === 'absent') return flag(record._id, 'session_unconfirmed')
   const pinned = await pin(record, found)
 
-  if (!pinned) return flag(record, 'provider_mismatch', ports, now)
+  if (!pinned) return flag(record._id, 'provider_mismatch')
   if (found.state === 'expired' && found.payment === 'none' && !found.autumn?.granted)
-    return releaseCheckout(record._id, 'open', now)
+    return release(record._id, 'open', now)
 
-  return activate(record, pinned, found, ports, now)
+  return activate(record, pinned, found, now)
 }
 
 /**
@@ -282,11 +159,27 @@ export async function advanceCheckout(
     { $set: { checkedAt: now } },
   )
 
-  if (!before) return before
+  if (!before || before.phase === 'linked') return before
   if (before.phase === 'pending' || before.phase === 'sent') await sendCheckout(orderId, ports, now)
   const record = await read()
 
   if (record) await reconcile(record, ports, now)
 
   return read()
+}
+
+/** For a restartable worker: the longest unchecked first, one failure not stopping the rest. */
+export async function advancePendingCheckouts(ports: SalePorts, now = new Date(), limit = 100) {
+  const records = await cloudCheckouts()
+    .find({ phase: { $in: ['pending', 'sent', 'open'] } }, { projection: { _id: 1 } })
+    .sort({ checkedAt: 1 })
+    .limit(limit)
+    .toArray()
+  const failed: string[] = []
+
+  for (const { _id } of records) {
+    await advanceCheckout(_id, ports, now).catch(() => failed.push(_id))
+  }
+
+  return { checked: records.length, failed }
 }

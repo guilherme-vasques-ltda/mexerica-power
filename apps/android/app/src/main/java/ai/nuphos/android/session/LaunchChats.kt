@@ -9,7 +9,6 @@ import ai.nuphos.android.model.ChannelAgent
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
 import java.io.File
-import java.util.concurrent.ConcurrentHashMap
 
 /**
  * The last read of each chat opened lately, so a launch opens a chat on what it showed last time
@@ -21,18 +20,6 @@ import java.util.concurrent.ConcurrentHashMap
 class LaunchChats(private val dir: File, private val clock: () -> Long = System::currentTimeMillis) {
     fun detail(token: String, sessionId: String): AgentConversationDetail? =
         read(token, sessionId)?.let { runCatching { Http.json.decodeFromString(AgentConversationDetail.serializer(), it) }.getOrNull() }
-
-    private class Counted(val modified: Long, val length: Long, val messages: Int?)
-    private val counted = ConcurrentHashMap<String, Counted>()
-
-    /** How many messages the chat had at the read kept of it; null when none is. A file is decoded once, until it is written again. */
-    fun messageCount(token: String, sessionId: String): Int? {
-        val file = file(token, sessionId)
-        val modified = file.lastModified(); val length = file.length()
-        if (!file.isFile) { counted.remove(file.name); return null }
-        counted[file.name]?.takeIf { it.modified == modified && it.length == length }?.let { return it.messages }
-        return detail(token, sessionId)?.messageCount.also { counted[file.name] = Counted(modified, length, it) }
-    }
 
     fun agents(token: String, channelId: String): List<ChannelAgent>? =
         read(token, agentsName(channelId))?.let { runCatching { Http.json.decodeFromString(AGENTS, it) }.getOrNull() }
@@ -71,7 +58,6 @@ class LaunchChats(private val dir: File, private val clock: () -> Long = System:
 
     /** One login's chats, for a session that holds no token of its own. */
     inner class Login(private val token: String) {
-        fun messageCount(sessionId: String) = this@LaunchChats.messageCount(token, sessionId)
         fun detail(sessionId: String) = this@LaunchChats.detail(token, sessionId)
         fun agents(channelId: String) = this@LaunchChats.agents(token, channelId)
         fun forgetChat(sessionId: String) = this@LaunchChats.forgetChat(token, sessionId)

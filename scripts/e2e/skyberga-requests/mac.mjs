@@ -76,7 +76,7 @@ export function reset(mac, { files = {}, folders = [], notes = [] } = {}) {
         return `osascript -l JavaScript -e ${quote(add)} >/dev/null`
       }),
       ...(notes.length ? ['pkill -9 -x Notes'] : []),
-      'killall Finder 2>/dev/null; sleep 2; open -a Finder',
+      'open -a Finder',
       'exit 0',
     ].join('\n'),
   )

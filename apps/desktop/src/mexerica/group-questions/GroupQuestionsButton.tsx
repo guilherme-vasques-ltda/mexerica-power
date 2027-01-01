@@ -21,9 +21,9 @@ import type { ChannelAgent } from '../../api/channel-face'
 function statusOf(question: GroupQuestion) {
   if (question.status === 'delivered') return t('Sent')
   if (question.status === 'cancelled') return t('Cancelled')
-  if (question.reason === 'agent_paused') return t('The agent was paused in this channel.')
+  if (question.reason === 'agent_paused') return t('The agent was paused in this group.')
   if (question.reason === 'agent_changed' || question.reason === 'group_changed')
-    return t('Access to the channel or agent changed.')
+    return t('Access to the group or agent changed.')
   if (question.reason === 'expired') return t('The scheduled time was missed.')
   if (question.status === 'failed') return t('Failed')
 

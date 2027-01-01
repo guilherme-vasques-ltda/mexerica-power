@@ -25,7 +25,6 @@ import { sessionDesktops, withDesktops } from '@/lib/claude-code-preview/session
 import { READY_FOR_NEXT_MESSAGE } from '@/lib/claude-code-preview/session-execution-state'
 import { logError } from '@/lib/observability'
 import { getSlackAgentThreadsBySessionIds } from '@/lib/slack/agent-bot'
-import { listedBotRoleField } from '@/mexerica/channels/role'
 import { viewerLifecycle } from '@/mexerica/conversation-lifecycle/view'
 import { markableUnread } from '@/mexerica/mark-unread/service'
 
@@ -112,8 +111,6 @@ export async function serializeConversationList<T extends ListedConversation>(
   /** Also say where the lifecycle filter puts each row, `lifecycle` itself unchanged: a client that
    *  lists every row takes a filter's rows from it, without a second listing. */
   listedLifecycle = false,
-  /** An Agent's role is for people: only a signed-in app is told it. */
-  signedInApp = false,
 ): Promise<Record<string, unknown>[]> {
   const sessionIds = conversations.map((conversation) => conversation.sessionId)
   const slackThreadsPromise: Promise<SlackAgentThreadSummary[]> = getSlackAgentThreadsBySessionIds(
@@ -231,7 +228,6 @@ export async function serializeConversationList<T extends ListedConversation>(
           answering[index],
         ),
       ),
-      ...(signedInApp ? listedBotRoleField(conversation, viewer.id) : {}),
       ...(lifecycles && taskCompletion ? { lifecycle: lifecycles[index] } : {}),
       ...(lifecycles && listedLifecycle ? { listedLifecycle: lifecycles[index] } : {}),
       ...(markable.has(conversation.sessionId) && { canMarkUnread: true }),

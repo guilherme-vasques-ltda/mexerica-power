@@ -27,8 +27,6 @@ export type PreviewToolContext = {
   /** Who started the active turn: a live user, or a trigger/automation/alert. */
   turnOrigin?: AgentSessionOrigin
   packageRoutine?: true
-  /** A routine the package brought that runs as an ordinary turn. */
-  packageTurn?: true
   routineCatalog?: ToolHandler
   /** Immutable turn origin bound to the caller's verified MCP token (`tor`). */
   callerTurnOrigin?: AgentSessionOrigin

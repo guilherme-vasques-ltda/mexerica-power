@@ -80,11 +80,7 @@ stub('./live-point.ts', { createLivePoint: () => ({ forget() {}, dispose() {} })
 stub('../../local-runtime/mac-screen.ts', { screenHost: () => '/helper' })
 stub('../../local-runtime/screen-permission-probe.ts', { screenPermission: async () => true })
 stub('../../mexerica/skyberga/session-link.ts', { desktopRequest: () => null })
-stub('../../mexerica/skyberga/live-actions.ts', {
-  liveDirectFor: () => null,
-  liveDirectDeps: () => null,
-})
-stub('../../mexerica/skyberga/behind.ts', { createBehind: () => ({}) })
+stub('../../mexerica/skyberga/live-actions.ts', { liveDirectFor: () => null })
 const { registerDesktopLive } = await import('./desktop-live.ts')
 
 const front = (appName: string, windowId: number, more = {}) => ({

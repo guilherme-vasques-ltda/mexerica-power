@@ -1,4 +1,3 @@
-// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.data
 
 import kotlinx.coroutines.CancellationException
@@ -42,10 +41,6 @@ data class TransferDownloadFile(
     val safeName: String get() = fileName.substringAfterLast('/').substringAfterLast('\\')
         .filter { !it.isISOControl() }.trim().take(200).takeUnless { it.isBlank() || it == "." || it == ".." } ?: "attachment"
 }
-
-/** The server answered that the group's files are expired or removed, so reading it again can't bring them back. As iOS's `isGone`. */
-internal val Throwable.isTransferGone: Boolean
-    get() = (serverCode() ?: (this as? NuphosApi.Failure.Http)?.errorCode) in setOf("transfer_expired", "transfer_not_found")
 
 /** Storage requests never use Http.client, bearer headers, cookies or redirects. */
 class TransferDownloads(private val storage: Call.Factory = OkHttpClient.Builder()

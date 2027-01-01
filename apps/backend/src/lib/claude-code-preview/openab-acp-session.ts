@@ -224,13 +224,7 @@ export function promptMeta(
     ...(acknowledge ? { 'ai.nuphos/acknowledgePrompt': true } : {}),
     ...(context
       ? {
-          // Also names this send, so a restarted runtime can tell whether its agent ever had it.
-          ...(context.executionId
-            ? {
-                'ai.mexerica/executionId': context.executionId,
-                'ai.nuphos/promptId': context.executionId,
-              }
-            : {}),
+          ...(context.executionId ? { 'ai.mexerica/executionId': context.executionId } : {}),
           ...turnUndoMeta(context.turn),
           ...ownRequestMeta(context.ownRequest),
           ...(context.projectMemory ? { 'ai.mexerica/projectMemory': context.projectMemory } : {}),

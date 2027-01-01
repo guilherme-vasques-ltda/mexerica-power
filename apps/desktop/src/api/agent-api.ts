@@ -15,7 +15,6 @@ import type { AgentAuditListArgs, AgentMemoryScope } from './agent-audit-types.t
 import type { ToolApprovalChoice, ToolApprovalIdentity, DecisionAnswer } from './agent-chat-types'
 import type { CreateAgentTriggerInput, UpdateAgentTriggerInput } from './agent-trigger-types.ts'
 import type {
-  ConversationMoveOptions,
   AgentCredentialSelection,
   AgentPersistedMessage,
   GeneralAccess,
@@ -75,7 +74,6 @@ export const agentApi = {
     runtimeId: string,
     grantComputerUse?: boolean,
     carryFiles?: boolean,
-    options?: ConversationMoveOptions,
   ) =>
     window.api.agentMoveConversationRuntime(
       sessionId,
@@ -83,7 +81,6 @@ export const agentApi = {
       runtimeId,
       grantComputerUse,
       carryFiles,
-      options,
     ),
   agentCheckConversationMove: (sessionId: string, teamId: string, runtimeId: string) =>
     window.api.agentCheckConversationMove(sessionId, teamId, runtimeId),

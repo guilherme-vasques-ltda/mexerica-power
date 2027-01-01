@@ -1,12 +1,14 @@
 // One answer from the person's own AI, with no Agent, no tools and no history. Web research runs only
 // when they turn it on, and only after the AI's session proved it has no tools. Nothing is stored.
-import { resolveLocalRuntimeEndpoint } from '@/lib/claude-code-preview/local-runtime-catalog'
+import {
+  listOwnLocalRuntimes,
+  resolveLocalRuntimeEndpoint,
+} from '@/lib/claude-code-preview/local-runtime-catalog'
 import { OpenAbAcpClient } from '@/lib/claude-code-preview/openab-acp-client'
 import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
 import { logEvent } from '@/lib/observability'
 import { redactSecrets } from '@/lib/secrets/scan'
-import { listOwnKeyRuntimes } from '@/mexerica/next-prompt/replies/pi-keys'
 import { ownAiAnswerLater } from '@/mexerica/own-ai-answer'
 import { researchRunDeps } from '@/mexerica/research/wiring'
 import { withoutSecrets } from '@/mexerica/secret-values'
@@ -35,7 +37,7 @@ const connect: NonNullable<Parameters<typeof ownAiAnswerLater>[1]> = (endpoint) 
 /** What the service runs on; tests replace the computer, the AI and the research service. */
 export const quickQuestionDeps = {
   member: (userId: string, teamId: string): Promise<unknown> => getTeamMembership(userId, teamId),
-  runtimes: listOwnKeyRuntimes,
+  runtimes: listOwnLocalRuntimes,
   endpoint: resolveLocalRuntimeEndpoint,
   mayTry: (userId: string) => reserveKeyCheck(`quick-question:${userId}`, TRIES_PER_MINUTE, 60_000),
   /** Each question id is answered once, so a repeat never pays again. */

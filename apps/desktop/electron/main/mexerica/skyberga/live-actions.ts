@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 365] -- Every lock of a key or a scroll is read here, in order. */
+/* eslint max-lines: ["error", 340] -- Every lock of a key or a scroll is read here, in order. */
 // Live steps with no located control: keys and scrolling on the front window, opening or
 // switching apps and opening a web address. They run right away; protected apps, secure input
 // and Mexerica itself are refused, and a payment, password or Vault place is left to the person.
@@ -9,7 +9,6 @@ import { isOwnApp } from '../../../mexerica/own-desktop.ts'
 
 import { ordinaryWebDestination } from './browser-page.ts'
 import { appOpenLocked, axLock, confirmReason } from './confirm-policy.ts'
-import { createFileMoves } from './file-moves.ts'
 import { validateInstantUrl } from './instant.ts'
 import { fitsNameInput, isLiveShortcut, isMenuPath, keyOf, menuPath } from './live-keys.ts'
 import { sameSurface } from './safety-gate.ts'
@@ -20,7 +19,6 @@ import { refused, toolDone } from '../../skyberga/live/live-transport.ts'
 import type { AxFacts } from './confirm-policy.ts'
 import type { CaptureAdmission, Surface } from './safety-gate.ts'
 import type { createDesktopSession } from './desktop-session.ts'
-import type { MoveFileResult, MoveFileStep } from './file-moves.ts'
 import type { LiveDirectResult, LiveDirectStep } from './live-direct-step.ts'
 import type { LiveKeysInput, WindowInput } from './live-keys.ts'
 import type { PointWindow } from './point-reply.ts'
@@ -30,8 +28,7 @@ import type { CuaGateResult, SkybergaGrant } from '../../../../../../packages/sk
 
 export type { LiveDirectResult, LiveDirectStep }
 
-type Core = NonNullable<ReturnType<typeof createDesktopSession>>
-export type Deps = {
+type Deps = {
   platform: NodeJS.Platform
   current: (grant: SkybergaGrant) => boolean
   checkCapture: (grant: SkybergaGrant) => CaptureAdmission
@@ -53,7 +50,7 @@ export type Deps = {
   sendWindow: (
     grant: SkybergaGrant,
     input: WindowInput,
-    target: import('./step-tab.ts').InputTarget,
+    target: PointWindow & import('./step-tab.ts').TabWatch,
     signal: AbortSignal,
   ) => Promise<QuickInputOutcome>
   apps: {
@@ -63,7 +60,6 @@ export type Deps = {
     open: (app: ResolvedQuickApp) => Promise<void>
   }
   openExternal: (url: string) => Promise<void>
-  moveFile: (step: MoveFileStep) => Promise<MoveFileResult>
 }
 
 /** Whether this is still the window a key or a scroll was meant for. */
@@ -73,11 +69,6 @@ export type StillThere = ((surface: Surface) => Promise<boolean>) & import('./st
 const OPEN_WATCH = { watchMs: 10_000, pollMs: 250 }
 /** The reading before a key or a scroll never holds it for longer than this. */
 const TRACE_MS = 400
-const FOLDER_PATHS = {
-  Desktop: 'desktop',
-  Documents: 'documents',
-  Downloads: 'downloads',
-} as const
 const BUNDLE_LIKE = /^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/
 
 function refusal(kind: Exclude<CaptureAdmission['kind'], 'allowed'>): LiveDirectResult {
@@ -296,11 +287,6 @@ export function createLiveDirect(deps: Deps) {
         return app(grant, step.app, true, signal)
       case 'open_url':
         return url(grant, step.url, signal)
-      case 'move_file': {
-        const admitted = deps.checkOpen(grant)
-
-        return admitted.kind === 'allowed' ? deps.moveFile(step) : refusal(admitted.kind)
-      }
     }
   }
 }
@@ -322,15 +308,13 @@ export function liveDirectTool(deps: Deps) {
 }
 
 /** The Live steps wired to this desktop's gate, executor, apps and browser opener. */
-export const liveDirectFor = (core: Core) => liveDirectTool(liveDirectDeps(core))
-
-export function liveDirectDeps(core: Core): Deps {
+export function liveDirectFor(core: NonNullable<ReturnType<typeof createDesktopSession>>) {
   const { driver } = core
 
-  return {
+  return liveDirectTool({
     platform: process.platform,
     current: core.current,
-    checkCapture: (grant) => core.runtime.checkCapture(grant),
+    checkCapture: core.runtime.checkCapture,
     checkOpen: core.runtime.checkOpen,
     checkKey: core.runtime.checkKey,
     surface: () => driver.surface(),
@@ -349,10 +333,5 @@ export function liveDirectDeps(core: Core): Deps {
     sendWindow: core.runtime.quickInput,
     apps: desktopApps(core.root, () => core.values().userApps.map(({ bundleId }) => bundleId)),
     openExternal: async (url) => (await import('electron')).shell.openExternal(url),
-    moveFile: async (step) => {
-      const { app } = await import('electron')
-
-      return createFileMoves((name) => app.getPath(FOLDER_PATHS[name]))(step)
-    },
-  }
+  })
 }

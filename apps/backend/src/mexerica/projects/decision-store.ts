@@ -11,7 +11,6 @@ import { canEditProject, canSeeProject } from './access'
 import { subjectKey } from './decision'
 import { NOTE_LIMITS, noteTarget, projectNoteHash } from './notes'
 import { mongoProjectStore, projects } from './store'
-import { markWikiDueQuietly } from './wiki/mark'
 
 import type { Decision, DecisionSnapshot } from './decision'
 import type { ProjectDoc } from './schema'
@@ -218,7 +217,6 @@ export async function saveDecision(input: Save) {
     if (!(error instanceof MongoServerError && error.code === 11000)) throw error
   }
   await decisionAccess(actor, project._id, true)
-  if (saved) await markWikiDueQuietly(actor.teamId, project._id, 'decision')
 
   return saved as NotebookEntry | null
 }

@@ -18,9 +18,7 @@ case "$OPENAB_AGENT_COMMAND" in
   'node /opt/acp-shim.mjs antigravity') agy acp --help ;;
   'node /opt/acp-shim.mjs opencode') opencode --version ;;
   # A home of its own: the check writes logs, and the runtime's home holds only the login.
-  # The Anthropic provider's SDK too, which Hermes cannot install on demand here.
-  'node /opt/acp-shim.mjs hermes') HERMES_HOME="$(mktemp -d)" hermes acp --check
-    /opt/hermes/.venv/bin/python -I -c 'import anthropic' ;;
+  'node /opt/acp-shim.mjs hermes') HERMES_HOME="$(mktemp -d)" hermes acp --check ;;
   'node /opt/acp-shim.mjs dsh') dsh --version ;;
   *) fail "unexpected agent command $OPENAB_AGENT_COMMAND" ;;
 esac

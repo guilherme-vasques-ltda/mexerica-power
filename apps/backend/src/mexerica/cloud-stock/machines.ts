@@ -140,15 +140,6 @@ export const eligibleMachines = (now: Date): Filter<StockMachine> => ({
 })
 
 /** Yes or no only: a buyer is never told how many there are. */
-export async function offerAvailable(now: Date, units = 1): Promise<boolean> {
-  if (!Number.isSafeInteger(units) || units < 1 || units > 20) return false
-
-  return (
-    (
-      await stockMachines()
-        .find(eligibleMachines(now), { projection: { _id: 1 } })
-        .limit(units)
-        .toArray()
-    ).length === units
-  )
+export async function offerAvailable(now: Date): Promise<boolean> {
+  return Boolean(await stockMachines().findOne(eligibleMachines(now), { projection: { _id: 1 } }))
 }

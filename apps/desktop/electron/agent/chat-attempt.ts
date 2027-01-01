@@ -101,7 +101,6 @@ export async function postChatAttempt(
         runtimeId: args.runtimeId,
         initialSessionConfig: args.initialSessionConfig,
         workspace: args.workspace,
-        planFirst: shouldResume ? undefined : args.planFirst,
         mexericaProjectId: args.mexericaProjectId,
         mexericaProjectGroupId: args.mexericaProjectGroupId,
         // Resolved by the server when this turn is admitted; a resume admits nothing.

@@ -13,7 +13,6 @@ import { PLAN_PROGRAMS } from './planPrograms'
 import { useLegacyAiLinks } from './state'
 
 import type { ConnectionRow } from './ConnectionList'
-import type { PiConnections } from '../../../shared/mexerica/pi-connections'
 import type { PlanProgram } from './planPrograms'
 import type { ThisComputer } from '../../lib/agentName'
 import type { RuntimeQuota } from '../../types/runtime'
@@ -33,7 +32,6 @@ export function useConnectionRows({
   profiles,
   eligibility,
   subscriptions,
-  pi,
   open,
 }: {
   teamId?: string
@@ -41,15 +39,10 @@ export function useConnectionRows({
   profiles: Profile[]
   eligibility: (profile: Profile) => ConnectionRow['eligibility']
   subscriptions: boolean
-  /** The connections by key this computer's own agent keeps: one row, as they run in one agent. */
-  pi?: PiConnections
   open: (profile: Profile) => void
 }) {
   const instances = useQuery(
-    {
-      ...runtimeInstancesQuery(teamId ?? ''),
-      enabled: Boolean(teamId && (subscriptions || pi?.connections.length)),
-    },
+    { ...runtimeInstancesQuery(teamId ?? ''), enabled: Boolean(teamId && subscriptions) },
     queryClient,
   )
   const { data: links } = useLegacyAiLinks()
@@ -121,27 +114,7 @@ export function useConnectionRows({
         }))
     : []
 
-  const agent = instances.data?.find((row) => row.id === pi?.runtimeId)
-  const own: ConnectionRow[] =
-    pi?.runtimeId && pi.connections.length
-      ? [
-          {
-            runtimeId: pi.runtimeId,
-            label: t('Access keys'),
-            detail: pi.connections.map(({ name }) => name).join(' · '),
-            eligibility: instances.isError
-              ? 'error'
-              : instances.isPending
-                ? 'loading'
-                : agent?.local?.online && agent.local.signedIn && !agent.local.probeError
-                  ? 'ready'
-                  : 'unavailable',
-            logo: <ProviderLogo id="other" name={t('Access keys')} />,
-          },
-        ]
-      : []
-
   const inventory = teamId && subscriptions ? instances.status : 'success'
 
-  return { rows: [...own, ...keys, ...plans], quotas, inventory }
+  return { rows: [...keys, ...plans], quotas, inventory }
 }

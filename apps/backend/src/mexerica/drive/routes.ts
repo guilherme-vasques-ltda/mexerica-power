@@ -20,7 +20,6 @@ import { registerWikiSuggestions } from './wiki-suggestion-routes'
 import { changeFor, createFor, readFor, withdrawPublication } from './service'
 import { registerSourceWatches } from './source-watch/routes'
 
-import type { Coverage } from './wiki-search'
 import type { BotStorageContext } from '../bot-storage/files'
 import type { AuthVariables } from '@/middleware/auth'
 import type { Context, Hono } from 'hono'
@@ -110,12 +109,12 @@ export function registerDrive(
     if (query.length > 256) throw new AppError(400, 'invalid_request', 'Query too long')
 
     const wiki = c.req.query('wiki') === 'true'
-    const coverage: Coverage = { unread: 0 }
+    const coverage = { unread: 0 }
     const items = await listFor(ctx, actor, wiki, query, coverage)
 
     return c.json(
       wiki && config.wikiReferences && c.req.query('coverage') === 'true'
-        ? { items, unread: coverage.unread }
+        ? { items, ...coverage }
         : items,
     )
   })

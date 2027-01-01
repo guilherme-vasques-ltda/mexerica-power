@@ -6,7 +6,6 @@ import { useThisComputer } from '../../hooks/useThisComputer'
 import { withEngine } from '../../mexerica/chat/chatEngine'
 import { useConnectAiCard, useLegacyAiLinks } from '../../mexerica/connect-ai/state'
 import { EngineChoice } from '../../mexerica/engine/EngineChoice'
-import { PiMove } from '../../mexerica/engine/PiMove'
 import { botConnectionOptions } from '../../mexerica/engine/legacyChoices'
 import { useEngineEnabled } from '../../mexerica/engine/useEngineEnabled'
 import { RuntimeUsageRows } from '../../views/settings/RuntimeUsageBar'
@@ -111,15 +110,6 @@ export function BotRuntimeSection({
             model={model.data?.options.find((option) => option.kind === 'model')?.currentValue}
           />
         )}
-      {enabled && owned && runtimeId && (provider === 'pi' || provider === 'mexerica-engine') && (
-        <PiMove
-          key={`move-${runtimeId}`}
-          teamId={teamId}
-          bot={bot}
-          runtimeId={runtimeId}
-          disabled={runtime?.selectDisabled || model.saving}
-        />
-      )}
       <ModelSelector
         control={picker}
         disabled={!owned}

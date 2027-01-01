@@ -19,10 +19,6 @@ export async function openProjectBot(
   return bot
 }
 
-/** Makes the project's folder in the Drive of who sees it, or answers the one already there. */
-export const makeDriveFolder = async (teamId: string, projectId: string) =>
-  project(await request(teamId, { kind: 'makeDriveFolder', projectId }))
-
 export const saveProjectRules = async (
   teamId: string,
   saved: Pick<ServerProject, 'id' | 'revision'>,

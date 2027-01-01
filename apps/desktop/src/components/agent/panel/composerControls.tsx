@@ -6,7 +6,6 @@ import { useId } from 'react'
 
 import { t } from '../../../i18n'
 import { useComposerSendKeyMode } from '../../../mexerica/composer-send/preference'
-import { ComposerWhereItRuns } from '../../../mexerica/where-it-runs/ComposerWhereItRuns'
 import { Button } from '../../ui/button'
 import { Menu, MenuContent, MenuItem, MenuTrigger } from '../../ui/menu'
 
@@ -296,14 +295,12 @@ export function ComposerSecondaryControls({
   runtimeControl,
   agentMenuOpen,
   setAgentMenuOpen,
-  menuAnchor,
 }: Pick<
   ComponentProps<typeof Composer>,
   'credentialSelector' | 'bypassControl' | 'runtimeControl'
 > & {
   agentMenuOpen: boolean
   setAgentMenuOpen: (open: boolean) => void
-  menuAnchor?: RefObject<HTMLElement | null>
 }) {
   const runtime = runtimeControl?.statusOnly && !runtimeControl.value ? undefined : runtimeControl
 
@@ -313,13 +310,6 @@ export function ComposerSecondaryControls({
     <ComposerTools>
       {runtime?.statusOnly ? (
         <ComposerRuntime control={runtime} />
-      ) : runtime?.movable ? (
-        <ComposerWhereItRuns
-          control={runtime}
-          agentMenuOpen={agentMenuOpen}
-          setAgentMenuOpen={setAgentMenuOpen}
-          menuAnchor={menuAnchor}
-        />
       ) : (
         runtime && (
           <RuntimeSelector

@@ -12,8 +12,6 @@ export type ConversationShellInput = {
   userId: string
   teamId?: string
   title: string
-  /** The title was chosen for it, not taken from what the person wrote. */
-  titleChosen?: true
   firstMessage: string
   locale?: string
   provider?: string

@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
 <resources>
     <string name="onboarding_more">Hetave mba’e</string>
     <string name="onboarding_switch_account">Ombohasa cuenta</string>
@@ -102,6 +101,7 @@
     <string name="onboarding_claim_slow">Ogueraha areve</string>
     <string name="onboarding_claim_ready">Oĩma preparádo</string>
     <string name="onboarding_claim_instabox_body">InstaBox omongu’e computadora-kuéra. Ne Nuphos computadora ha’e peteĩva umíva apytégui, upévare ne Agente-kuéra oñongatu imba’e’oka ha hembipuru peteĩ hendápe ha omba’apo meme ne teléfono oñemboty jave.</string>
+    <string name="onboarding_claim_instabox_visit">Eike instabox.sh-pe</string>
     <string name="onboarding_claim_failed">Computadora gratis noñepyrũri. Eiporu ne mba’e.</string>
     <string name="onboarding_claim_nubie_failed">Ndaikatúi oñemboheko Mexeriquinha. Eha’ã jey.</string>
     <string name="onboarding_connector_connect">Ombojoaju %1$s.</string>

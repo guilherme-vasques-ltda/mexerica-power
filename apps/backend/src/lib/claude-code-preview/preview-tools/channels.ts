@@ -16,11 +16,8 @@ import { entityRef, entityRefPart } from '@/lib/agent/entity-refs'
 import { inviteToConversation } from '@/lib/agent/mentions'
 import { toolError } from '@/lib/mcp/protocol'
 import { mayReadChrome, REFUSED_READ } from '@/mexerica/chrome-extension/model-lock'
-import { stampPiReplyOrigin } from '@/mexerica/engine/reply-origin'
 import { recordNewsDelivery } from '@/mexerica/news-only/delivery'
 import { stampBotReply } from '@/mexerica/bot-chat-plan/reply-link'
-import { ANSWERED_NOTE, postUnlessAnswered } from '@/mexerica/channels/same-answer'
-import { takeUsedAnswers } from '@/mexerica/saved-answers/posted'
 
 import { toolInputJsonSchema } from './ai-sdk-adapter'
 import { withFiles } from './channel-files'
@@ -40,8 +37,6 @@ import { requestOwner } from './decision-requests'
 import { askOwner, ownerDecision, ownerQuestionHint } from './owner-question'
 
 import type { PreviewToolContext, PreviewToolModule } from '../preview-tool-context'
-import type { AgentConversation } from '@/lib/agent/db'
-import type { Filter } from 'mongodb'
 
 const read = z
   .object({
@@ -266,31 +261,16 @@ export function channelToolModule(inChat = false): PreviewToolModule {
               ? []
               : [...refs.slice(0, 10 - cards.length), ...cards].map(entityRefPart)
 
-            const usedAnswers = await takeUsedAnswers(ctx, channel, self).catch(() => [])
-            const send = (requireConversation?: Filter<AgentConversation>) =>
-              postAsAgent(
-                id,
-                speaker,
-                text,
-                [...parts, ...objects],
-                replyTo,
-                undefined,
-                self.sessionId,
-                false,
-                parsed.data.inThread === true,
-                undefined,
-                usedAnswers,
-                requireConversation,
-              )
-            // Only its own plain words can repeat another Agent's: not a card, a file or a Task's report.
-            const wordsOnly =
-              speaker.sessionId === self.sessionId &&
-              !decision &&
-              parts.length + objects.length + usedAnswers.length === 0
-            const { postedId, answeredIn } = await (
-              wordsOnly
-                ? postUnlessAnswered(channel, speaker, send)
-                : send().then((postedId) => ({ postedId, answeredIn: undefined }))
+            const postedId = await postAsAgent(
+              id,
+              speaker,
+              text,
+              [...parts, ...objects],
+              replyTo,
+              undefined,
+              self.sessionId,
+              false,
+              parsed.data.inThread === true,
             ).catch(async (err: unknown) => {
               // A card whose post never went out points at nothing.
               if (typeof requestId === 'string')
@@ -298,20 +278,8 @@ export function channelToolModule(inChat = false): PreviewToolModule {
               throw err
             })
 
-            if (answeredIn) {
-              const page = await readChannelMessages(answeredIn, self.sessionId, self.userId)
-
-              return {
-                ...(await withFiles(answeredIn, self, page)),
-                posted: false,
-                channelId: id,
-                note: ANSWERED_NOTE,
-              }
-            }
-
             // Mexerica (MEX-2043): only records which verified turn wrote this post; the post itself is done.
             if (postedId) await stampBotReply({ ctx, channel, postId: postedId }).catch(() => false)
-            if (postedId) await stampPiReplyOrigin(ctx, self, channel, postedId).catch(() => {})
             if (postedId) await recordNewsDelivery(ctx, channel, postedId).catch(() => {})
             const posted = { posted: true, channelId: id, files: files.length }
             // Only a hint: the post is already out, and a failed check changes nothing.

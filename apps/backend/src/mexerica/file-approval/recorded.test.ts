@@ -8,7 +8,6 @@ import { handleOpenAbPermissionRequest } from '@/lib/claude-code-preview/openab-
 import { parseToolUpdate } from '@/lib/claude-code-preview/preview-agent-update'
 import { UNNAMED } from '@/mexerica/dispatched-tool/permission-name'
 import { noReservedBots, useReservedBoundary } from '@/lib/test/doubles/reserved-boundary'
-import { noPlanFirst, usePlanFirst } from '@/lib/test/doubles/plan-first'
 import { createPreviewToolLog } from '@/routes/agent/chat-preview-tool-log'
 import { handlePreviewToolUpdate } from '@/routes/agent/chat-preview-tool-update'
 
@@ -17,8 +16,6 @@ import recorded from './recorded.json'
 
 import type { PreviewToolCall } from '@/lib/claude-code-preview/decision-waiter'
 import type { PreviewAgentUpdate } from '@/lib/claude-code-preview/preview-agent-update'
-
-usePlanFirst(noPlanFirst)
 
 useReservedBoundary(noReservedBots)
 

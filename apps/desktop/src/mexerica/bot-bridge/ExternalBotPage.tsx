@@ -221,7 +221,7 @@ export function ExternalBotPage({
                       disabled={busy}
                       onClick={() => void act(bot.id, 'pause', !grant.paused)}
                     >
-                      {grant.paused ? t('Resume in this channel') : t('Pause in this channel')}
+                      {grant.paused ? t('Resume in this group') : t('Pause in this group')}
                     </Button>
                   )}
                   <Button

@@ -1,5 +1,4 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { trackTurns, turnPlace } from './mexerica/turn-running.mjs'
 import { nuphosReplyImages } from './reply-images.mjs'
 import { nuphosSessionHomeEnv } from './session-home.mjs'
 import { nuphosOpenTeamSkills, nuphosShowTeamSkills } from './team-skills.mjs'
@@ -111,9 +110,8 @@ export async function nuphosSyncRuntimeSkills(params, run) {
   // The owner's personal skills go to this conversation's own home and are offered to
   // Claude Code as an additional directory, so no other conversation on the runtime
   // loads them. The home is derived from the conversation id, never taken from the
-  // session. Only Claude's options and the shim's Pi (acp-shim.mjs) ask for them.
-  const home =
-    options || params?._meta?.['ai.nuphos/session']?.personalSkills ? sessionHome : undefined
+  // session. Only Claude supplies the options that enable personal skills.
+  const home = options ? sessionHome : undefined
 
   // A prompt re-syncs the team bundle too (#3365): one round trip, answered 304 when
   // nothing changed.
@@ -192,13 +190,12 @@ export async function nuphosSyncRuntimeSkills(params, run) {
     Promise.all([team.sync(5_000), syncPersonal(5_000, true)]).catch(() => {})
   // Present even when empty, so a skill synced for a later turn is picked up.
   await fs.mkdir(skills, { recursive: true })
-  if (options)
-    options.additionalDirectories = [
-      ...(options.additionalDirectories ?? []).filter((dir) => dir !== personal),
-      personal,
-    ]
+  options.additionalDirectories = [
+    ...(options.additionalDirectories ?? []).filter((dir) => dir !== personal),
+    personal,
+  ]
 
-  return { synced: Promise.resolve(team.synced), skills: team.names() }
+  return { synced: Promise.resolve(team.synced) }
 }
 
 // Run inside the native adapter once a session has discovered its controls,
@@ -343,11 +340,6 @@ export async function nuphosTraceRestore(params, operation, restore) {
 // New sessions get their ID from the adapter. Restores can replay messages
 // before returning, so install their stream handler before starting the replay.
 export async function nuphosRunSession(agent, params, method, syncSkills) {
-  const meta = params?._meta
-  const env = meta?.claudeCode?.options?.env ?? meta?.['ai.nuphos/codex']?.env ?? {}
-
-  trackTurns(agent)
-  turnPlace(nuphosSessionHomeEnv(env).HOME)
   if (method === 'newSession') {
     await syncSkills(params)
     await nuphosShowTeamSkills(agent)

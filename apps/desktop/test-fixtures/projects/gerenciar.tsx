@@ -85,7 +85,6 @@ Object.assign(window, {
           reposForBots: 1,
           projectFolders: 1,
           projectDriveFolder: 1,
-          projectOwnFolder: 1,
           ...(!params.has('antigo') ? { projectCategories: 1 } : {}),
         },
         list: {
@@ -167,7 +166,6 @@ createRoot(root).render(
             <ProjectPage
               teamId="demo"
               projectId={params.has('novo') ? undefined : String(projects[2]?.id)}
-              onNavigate={() => undefined}
             />
           ) : (
             <ProjectManagement teamId="demo" />

@@ -71,8 +71,6 @@ export type ProjectDoc = {
   folder: string
   /** A path in the team's Drive (MEP-1608): a shortcut only, so it never grants access to it. */
   driveFolder?: string
-  /** The folder made in its maker's own Drive (MEP-2830): sent to that person alone, never to an agent. */
-  personalDriveFolder?: { ownerId: string; path: string }
   repos: ProjectRepo[]
   instructions: string
   rules?: ProjectRule[]

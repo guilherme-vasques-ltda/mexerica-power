@@ -10,13 +10,11 @@ import { addStockMachine, listStock, setStockMachine } from '../cloud-stock/oper
 import { stockMachines } from '../cloud-stock/store'
 
 import { enrollOperations } from './stock-enroll'
-import { reclaimOperations } from './stock-reclaim'
 import { STOCK_PAGE, stockView } from './stock-view'
 
 import type { MachinePlace, MachineTerms } from '../cloud-stock/store'
 import type { Operation, OperationResult } from './operations'
 import type { EnrollDeps } from './stock-enroll'
-import type { ReclaimDeps } from './stock-reclaim'
 
 export { STALLED_RESERVATION_MS, stockView } from './stock-view'
 
@@ -81,16 +79,15 @@ const eligibleIds = async (now: Date) =>
     ).map((machine) => machine._id),
   )
 
-export type StockDeps = EnrollDeps &
-  ReclaimDeps & {
-    list?: typeof listStock
-    sales?: typeof saleSummaries
-    eligible?: typeof eligibleIds
-    addresses?: typeof machinesWithAddresses
-    address?: typeof machineAddress
-    add?: typeof addStockMachine
-    set?: typeof setStockMachine
-  }
+export type StockDeps = EnrollDeps & {
+  list?: typeof listStock
+  sales?: typeof saleSummaries
+  eligible?: typeof eligibleIds
+  addresses?: typeof machinesWithAddresses
+  address?: typeof machineAddress
+  add?: typeof addStockMachine
+  set?: typeof setStockMachine
+}
 
 export function stockOperations(deps: StockDeps = {}): Record<string, Operation> {
   const list = deps.list ?? listStock
@@ -105,7 +102,6 @@ export function stockOperations(deps: StockDeps = {}): Record<string, Operation>
 
   return {
     ...enrollOperations(deps),
-    ...reclaimOperations(deps),
     'GET /v1/stock': {
       action: 'stock.list',
       capability: 'stock.read',
@@ -224,8 +220,6 @@ export function stockOperations(deps: StockDeps = {}): Record<string, Operation>
           )
         } catch (error) {
           if (error instanceof AppError && error.status === 404) return BAD('unknown_machine')
-          if (error instanceof AppError && error.status === 409)
-            return { status: 409, body: { error: { code: error.code } } }
           throw error
         }
 

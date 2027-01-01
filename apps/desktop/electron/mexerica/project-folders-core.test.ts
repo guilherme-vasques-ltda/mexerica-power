@@ -1,13 +1,5 @@
 import assert from 'node:assert/strict'
-import {
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  realpathSync,
-  renameSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs'
+import { mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
@@ -20,9 +12,7 @@ import {
   findPicked,
   isPickedFolders,
   ownerRef,
-  reportedRepos,
   setPicked,
-  settleLinks,
   thisComputer,
   tooBroad,
 } from './project-folders-core.ts'
@@ -146,52 +136,4 @@ test('a folder one account picks is never another account’s, on this or anothe
   setPicked(data, key(ana))
   assert.equal(findPicked(data, key(ana)), undefined)
   assert.equal(findPicked(data, key(bruno))?.path, '/bruno/loja')
-})
-
-test('a linked repository is ready where it is, and the server hears no path of it', async () => {
-  const { home: temp, done } = sandbox()
-  const home = realpathSync(temp)
-
-  try {
-    const root = path.join(home, 'Mexerica', 'loja')
-    const folder = path.join(home, 'code', 'meu-site')
-
-    mkdirSync(path.join(folder, '.git'), { recursive: true })
-    mkdirSync(path.join(root, 'site', '.git'), { recursive: true })
-    const item = {
-      owner: 'o',
-      teamId: 't',
-      projectId: 'p',
-      fullName: 'acme/site',
-      ...(await folderIdentity(folder)),
-      root: path.join(home, 'before'),
-      name: 'site',
-    }
-    const see = async (linked: (typeof item)[]) =>
-      (await thisComputer(undefined, 'Mexerica/loja', repos, device, home, linked)).repos
-    const settled = await settleLinks(root, [item])
-    const here = await see(settled)
-
-    // A copy has the repository's own name there, so the link took another one.
-    assert.deepEqual(here[0], {
-      fullName: 'acme/site',
-      state: 'ready',
-      linked: { path: folder, name: 'site-2', moved: false },
-    })
-    assert.equal(realpathSync(path.join(root, 'site-2')), folder)
-    assert.deepEqual(reportedRepos(here, true), [
-      { fullName: 'acme/site', state: 'ready', name: 'site-2' },
-      { fullName: 'acme/api', state: 'missing' },
-    ])
-    assert.equal(JSON.stringify(reportedRepos(here, false)).includes('site-2'), false)
-    renameSync(folder, `${folder}-old`)
-    const gone = await see(await settleLinks(root, settled))
-
-    // What is left is the copy in the project's folder, which the link had not touched.
-    assert.deepEqual([gone[0]?.state, gone[0]?.linked?.moved], ['ready', true])
-    assert.equal(existsSync(path.join(root, 'site-2')), false)
-    assert.deepEqual(reportedRepos(gone, true)[0], { fullName: 'acme/site', state: 'ready' })
-  } finally {
-    done()
-  }
 })

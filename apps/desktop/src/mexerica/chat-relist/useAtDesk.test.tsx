@@ -47,14 +47,7 @@ test('a window in use says so while its list rests, and only then', async () => 
     listPollMs('team', [{ activityPushed: true } as AgentConversation], 60_000)
     jest.advanceTimersByTime(1_000)
     assert.deepEqual(asked, [
-      {
-        teamId: 'team',
-        scope: 'mine',
-        archived: 'exclude',
-        limit: 1,
-        desktopFocused: true,
-        focusOnly: true,
-      },
+      { teamId: 'team', scope: 'mine', archived: 'exclude', limit: 1, desktopFocused: true },
     ])
 
     focused = false

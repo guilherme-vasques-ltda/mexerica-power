@@ -14,8 +14,7 @@ import { createAgentDeviceRoutes } from '@/routes/agent/routes-devices'
 import { reserveForCheckout } from '../cloud-checkout/reserve'
 import { cloudCheckouts } from '../cloud-checkout/store'
 import { resolveCloudOffer } from '../cloud-commerce/offer'
-import { renewalRecord } from '../cloud-commerce/renewal-record'
-import { readLinkedSubscription } from '../cloud-commerce/renewal-state'
+import { readLinkedSubscription, renewalRecord } from '../cloud-commerce/renewal-state'
 import { receiveSignal, registerMachine } from '../cloud-stock/machines'
 import { linkPaidOrder, releaseReservation } from '../cloud-stock/orders'
 import { STOCK_OFFER, stockMachines, stockOrders } from '../cloud-stock/store'
@@ -180,7 +179,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('read-only customer Cloud contrac
       now,
     )
   }
-  async function reserve(attemptKey = 'fixture-attempt') {
+  async function reserve() {
     await available()
     if (!('quote' in quote)) throw new Error('Fixture offer was rejected')
 
@@ -188,7 +187,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('read-only customer Cloud contrac
       {
         teamId,
         userId: admin.toHexString(),
-        attemptKey,
+        attemptKey: 'fixture-attempt',
         quote: quote.quote,
         expiresAt: new Date(now.getTime() + 30 * 60_000),
       },
@@ -297,87 +296,6 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('read-only customer Cloud contrac
     expect(await read()).toEqual(state('blocked'))
   })
 
-  test('a reclaimed closed purchase is history and the team can reserve and receive again', async () => {
-    const previous = await reserve('closed-history')
-
-    await withTransaction(async (session) => {
-      expect(await releaseReservation(previous._id, session)).toBe(true)
-      await stockOrders().updateOne(
-        { _id: previous._id },
-        { $set: { status: 'closed', closedAt: now } },
-        { session },
-      )
-      await cloudCheckouts().updateOne(
-        { _id: previous._id },
-        { $set: { phase: 'closed', reclaimedAt: now } },
-        { session },
-      )
-    })
-    expect(await read()).toMatchObject({ kind: 'offer' })
-    salesEnabled = false
-    expect(await read()).toEqual({ kind: 'hidden' })
-    salesEnabled = true
-
-    const next = await reserve('new-after-reclaim')
-
-    expect(await read()).toEqual(state('awaitingPayment'))
-    await linkPaidOrder(
-      next._id,
-      async () => ({
-        paid: true,
-        granted: true,
-        quote: next.quote,
-        periodStart: now,
-        periodEnd,
-      }),
-      now,
-    )
-    const cycle = {
-      subscriptionId: 'new-subscription',
-      invoiceId: 'new-invoice',
-      periodStart: now,
-      periodEnd,
-    }
-    const session = {
-      checkoutId: 'new-checkout',
-      stripeCustomerId: 'new-customer',
-      url: 'https://example.test/new-checkout',
-      openedAt: now,
-      expiresAt: new Date(now.getTime() + 30 * 60_000),
-    }
-
-    await cloudCheckouts().updateOne(
-      { _id: next._id },
-      { $set: { phase: 'linked', cycle, session, confirmedAt: now } },
-    )
-    expect(await read()).toEqual({ ...state('active'), periodEnd: periodEnd.toISOString() })
-  })
-
-  test('a closed purchase with an open payment review still blocks the team', async () => {
-    const previous = await reserve('closed-payment-review')
-
-    await withTransaction(async (session) => {
-      expect(await releaseReservation(previous._id, session)).toBe(true)
-      await stockOrders().updateOne(
-        { _id: previous._id },
-        { $set: { status: 'closed', closedAt: now } },
-        { session },
-      )
-      await cloudCheckouts().updateOne(
-        { _id: previous._id },
-        {
-          $set: {
-            phase: 'closed',
-            reclaimedAt: now,
-            paymentReview: 'payment_after_reclaim',
-          },
-        },
-        { session },
-      )
-    })
-    expect(await read()).toEqual(state('blocked'))
-  })
-
   test('commercial lifecycle follows renewal and never reports host state or provider fields', async () => {
     const order = await reserve()
 
@@ -426,13 +344,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('read-only customer Cloud contrac
       ['ending', { ...state('ending'), periodEnd: periodEnd.toISOString() }],
       ['retained', { ...state('ended'), periodEnd: periodEnd.toISOString() }],
     ] as const) {
-      const renewal = renewalRecord(
-        undefined,
-        { ...linked.subscription, status: phase },
-        [],
-        now,
-        60_000,
-      )
+      const renewal = renewalRecord(undefined, { ...linked.subscription, status: phase }, [], now)
 
       await cloudCheckouts().updateOne({ _id: order._id }, { $set: { renewal } })
       expect(await read()).toEqual(expected)

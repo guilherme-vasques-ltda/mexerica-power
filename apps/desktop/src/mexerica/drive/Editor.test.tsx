@@ -547,7 +547,7 @@ test('a group whose owner left explains why it is read-only and its payer moves 
 
   latest = { ...left, payerLeft: undefined, canEdit: true, sequence: 8 }
   await open({ ...left, canMove: true })
-  assert.match(container.textContent, /owner of this channel left the team/)
+  assert.match(container.textContent, /owner of this group left the team/)
   assert.equal(container.querySelector('textarea'), null)
   await click('Move to my place')
   assert.deepEqual(moves, [{ sequence: 7, confirm: false }])
@@ -564,7 +564,7 @@ test('old copies are dropped only after confirmation, and old servers show no mo
   await act(async () => root.unmount())
   moveEnabled = false
   await open({ ...doc, canMove: true, leftovers: 2, payerLeft: true, canEdit: false })
-  assert.match(container.textContent, /owner of this channel left the team/)
+  assert.match(container.textContent, /owner of this group left the team/)
   assert.equal(button('Delete old copies'), undefined)
   assert.equal(button('Move to my place'), undefined)
 })

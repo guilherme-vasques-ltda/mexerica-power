@@ -19,9 +19,6 @@ import { hasCloudOnboardingBinding } from '../../lib/connectorCategories'
 import { recordSessionVisit } from '../../lib/sessionHistory'
 import { ReturnReminderTrigger } from '../../mexerica/return-reminder/ReturnReminderTrigger'
 import { ActivityDetailMenu } from '../../mexerica/activity-detail/ActivityDetailMenu'
-import { BergaHeaderMenu } from '../../mexerica/berga/screen/BergaHeaderMenu'
-import { BergaScreenContext } from '../../mexerica/berga/screen/context'
-import { useBergaScreen } from '../../mexerica/berga/screen/preference'
 import { BergaFace, bergaSummary, bergaTitle } from '../../mexerica/berga/summary'
 import { TowerSidePanel, TowerToggle } from '../../mexerica/berga/TowerSide'
 import { BotTopicStrip } from '../../mexerica/bot-topics/BotTopicStrip'
@@ -95,7 +92,6 @@ export function WorkspaceAgentPane({
   useEffect(() => setChatSummaryDocked(paneId, dockOpen), [paneId, dockOpen])
   const { berga, ...project } = useConversationProject({ ws, teamId, paneInFront })
   const savedSessionId = currentHeading.saved ? selectedSessionId : null
-  const bergaScreen = useBergaScreen(teamId, user.id)
 
   useEffect(() => {
     if (paneInFront && savedSessionId) recordSessionVisit(user.id, teamId, savedSessionId)
@@ -150,26 +146,9 @@ export function WorkspaceAgentPane({
     [setAuditChatLocate, workspaceActions],
   )
   const transcriptRef = useRef<HTMLDivElement>(null)
-  const headerMenuRef = useRef<HTMLButtonElement>(null)
-  // Berga's new screen keeps one menu in the header: every other button becomes a row of it.
-  const oneMenu = Boolean(berga) && bergaScreen
-  const menuAnchor = oneMenu ? headerMenuRef : undefined
   const [titlebarRef, { compact, tight }] = useTitlebarFit()
 
   const mayRename = currentHeading.canRename === true
-  const tower = berga && (
-    <TowerSidePanel
-      teamId={teamId}
-      userId={user.id}
-      summaryOpen={summaryOpen}
-      onOpenConversation={handleSessionChange}
-      onOpenAdjustment={
-        paneInFront && !workspaceExpanded && !ws.settingsOpen
-          ? ws.openConversationWithDraft
-          : undefined
-      }
-    />
-  )
 
   return (
     <main
@@ -184,15 +163,7 @@ export function WorkspaceAgentPane({
         ws.mainPageOpen || !foreground ? 'hidden' : 'flex',
       )}
     >
-      <div
-        className={clsx(
-          'workspace-session-body min-h-0 w-full flex-1',
-          // Berga's new screen: the tower's column runs the full height, beside the header.
-          oneMenu
-            ? 'grid grid-cols-[minmax(0,1fr)_auto] grid-rows-[auto_auto_minmax(0,1fr)]'
-            : 'flex flex-col',
-        )}
-      >
+      <div className="workspace-session-body flex min-h-0 w-full flex-1 flex-col">
         <div
           ref={titlebarRef}
           className={clsx(
@@ -201,11 +172,7 @@ export function WorkspaceAgentPane({
             // The viewport-anchored dock toggle (see `.workspace-dock-toggle`)
             // sits over this header only while the dock is closed; once it is
             // open the toggle rides the dock's own tab strip instead.
-            dockOpen
-              ? 'pr-3'
-              : oneMenu
-                ? 'pr-[calc(var(--caption-reserve)+0.75rem)]'
-                : 'pr-[var(--dock-toggle-pad)]',
+            dockOpen ? 'pr-3' : 'pr-[var(--dock-toggle-pad)]',
           )}
         >
           <CornerSidebarToggle />
@@ -214,7 +181,7 @@ export function WorkspaceAgentPane({
             key={`heading-${selectedSessionId ?? 'home'}`}
             className="titlebar-drag flex min-w-0 flex-1 self-stretch items-center gap-2 overflow-hidden text-[13px] font-medium text-secondary"
           >
-            {berga && (!oneMenu || pane?.sidebarCollapsed) && <BergaFace />}
+            {berga && <BergaFace />}
             {topicBot && <TopicHeadingBot teamId={teamId} bot={topicBot} />}
             {selectedSessionId && !berga && !topicBot && (
               <AgentAvatar
@@ -226,12 +193,7 @@ export function WorkspaceAgentPane({
               />
             )}
             {/* In a topic the title is where the person is, as strong as a group chat's name. */}
-            <span
-              className={clsx(
-                topicBot ? 'flex min-w-0 text-main' : 'contents',
-                oneMenu && !pane?.sidebarCollapsed && '!hidden',
-              )}
-            >
+            <span className={clsx(topicBot ? 'flex min-w-0 text-main' : 'contents')}>
               <EditableConversationTitle
                 key={`title-${selectedSessionId ?? 'home'}`}
                 sessionId={selectedSessionId}
@@ -278,7 +240,6 @@ export function WorkspaceAgentPane({
               sessionId={savedSessionId}
               kind="agent"
               visible={foreground && !ws.mainPageOpen && !workspaceExpanded}
-              menuAnchor={menuAnchor}
             />
           )}
           {savedSessionId &&
@@ -289,10 +250,9 @@ export function WorkspaceAgentPane({
               <ReturnReminderTrigger
                 key={JSON.stringify([user.id, teamId, savedSessionId])}
                 scope={{ userId: user.id, teamId, sessionId: savedSessionId }}
-                inMenu={oneMenu}
               />
             )}
-          {selectedSessionId && !oneMenu && <ActivityDetailMenu />}
+          {selectedSessionId && <ActivityDetailMenu />}
           {savedSessionId && !berga && !topicBot && (
             <SessionHeaderMenu
               key={`menu-${savedSessionId}`}
@@ -322,32 +282,20 @@ export function WorkspaceAgentPane({
               summaryInMenu={tight}
             />
           )}
-          {(!savedSessionId || berga || topicBot) && !oneMenu && pane?.split && (
+          {(!savedSessionId || berga || topicBot) && pane?.split && (
             <PaneMenu onClosePane={pane.closePane} />
           )}
-          {berga && savedSessionId && <IncognitoToggle bot={savedSessionId} inMenu={oneMenu} />}
+          {berga && savedSessionId && <IncognitoToggle bot={savedSessionId} />}
           {berga && <TowerToggle teamId={teamId} userId={user.id} />}
           {savedSessionId && (
             <ChatSummaryToggle
               active={paneInFront}
-              hidden={tight || oneMenu}
+              hidden={tight}
               pendingCount={inputQueue.requests.length}
               sessionId={savedSessionId}
             />
           )}
-          {!oneMenu && pane?.split && <PaneCloseButton onClosePane={pane.closePane} />}
-          {oneMenu && (
-            <BergaHeaderMenu
-              anchor={headerMenuRef}
-              sessionId={savedSessionId}
-              pendingCount={inputQueue.requests.length}
-              activity={Boolean(selectedSessionId)}
-              dockOpen={dockOpen}
-              dockInMenu={foreground && !ws.mainPageOpen}
-              onToggleDock={workspaceActions.toggleDock}
-              onClosePane={pane?.split ? pane.closePane : undefined}
-            />
-          )}
+          {pane?.split && <PaneCloseButton onClosePane={pane.closePane} />}
           {/* The rest of the header moves the window, so a pane moves by its grip. Electron cuts
             no-drag holes in page order, so the grip comes after the drag area it sits over. */}
           <PaneGrip label={currentHeading.title} />
@@ -365,48 +313,41 @@ export function WorkspaceAgentPane({
           rootRef={transcriptRef}
           active={paneInFront && !workspaceExpanded}
         />
-        <HeaderEdge
-          className={clsx(
-            '@container relative flex min-h-0 min-w-0 flex-1',
-            oneMenu && 'col-start-1 row-start-3',
-          )}
-        >
+        <HeaderEdge className="@container relative flex min-h-0 min-w-0 flex-1">
           <div ref={transcriptRef} className="flex min-h-0 min-w-0 flex-1">
-            <BergaScreenContext.Provider value={oneMenu}>
-              <ProjectCommandsDock.Provider value={project.openCommands}>
-                <AgentPanel
-                  key={`agent-main-${teamId}`}
-                  variant="page"
-                  open={!workspaceExpanded && foreground}
-                  userName={user.name}
-                  runtimeUrlRef={runtimeUrlRef}
-                  teamId={teamId}
-                  isTeamAdmin={currentTeam?.role === 'ADMINISTRATOR'}
-                  runtimeKubeContextRef={runtimeKubeContextRef}
-                  unbound={unbound}
-                  autoFocusComposer={paneInFront && !dockOpen}
-                  // A pane in the background that opens a chat must not take the keyboard.
-                  focusComposerOnOpen={paneInFront}
-                  newChatRequest={ws.newChatRequest}
-                  newChatDraftId={paneId}
-                  sessionId={selectedSessionId}
-                  sessionReadOnly={selectedSessionReadOnly}
-                  openQuestions={openQuestions}
-                  onSessionChange={handleSessionChange}
-                  onOpenNuphosLink={stableOpenNuphosLinkFromChat}
-                  onOpenAgentSettings={handleOpenAgentSettings}
-                  pendingImport={foreground ? agentSidebarPendingImport : null}
-                  onImportConsumed={handleImportConsumed}
-                  pendingForkSessionId={foreground ? agentSidebarPendingFork : null}
-                  onForkConsumed={clearAgentSidebarPendingFork}
-                  pendingLocate={foreground ? auditChatLocate : null}
-                  onLocateConsumed={handleLocateConsumed}
-                  pendingPrompt={foreground ? pendingChatPrompt : null}
-                  onPromptConsumed={consumeChatPrompt}
-                  onTitleChange={handleTitleChange}
-                />
-              </ProjectCommandsDock.Provider>
-            </BergaScreenContext.Provider>
+            <ProjectCommandsDock.Provider value={project.openCommands}>
+              <AgentPanel
+                key={`agent-main-${teamId}`}
+                variant="page"
+                open={!workspaceExpanded && foreground}
+                userName={user.name}
+                runtimeUrlRef={runtimeUrlRef}
+                teamId={teamId}
+                isTeamAdmin={currentTeam?.role === 'ADMINISTRATOR'}
+                runtimeKubeContextRef={runtimeKubeContextRef}
+                unbound={unbound}
+                autoFocusComposer={paneInFront && !dockOpen}
+                // A pane in the background that opens a chat must not take the keyboard.
+                focusComposerOnOpen={paneInFront}
+                newChatRequest={ws.newChatRequest}
+                newChatDraftId={paneId}
+                sessionId={selectedSessionId}
+                sessionReadOnly={selectedSessionReadOnly}
+                openQuestions={openQuestions}
+                onSessionChange={handleSessionChange}
+                onOpenNuphosLink={stableOpenNuphosLinkFromChat}
+                onOpenAgentSettings={handleOpenAgentSettings}
+                pendingImport={foreground ? agentSidebarPendingImport : null}
+                onImportConsumed={handleImportConsumed}
+                pendingForkSessionId={foreground ? agentSidebarPendingFork : null}
+                onForkConsumed={clearAgentSidebarPendingFork}
+                pendingLocate={foreground ? auditChatLocate : null}
+                onLocateConsumed={handleLocateConsumed}
+                pendingPrompt={foreground ? pendingChatPrompt : null}
+                onPromptConsumed={consumeChatPrompt}
+                onTitleChange={handleTitleChange}
+              />
+            </ProjectCommandsDock.Provider>
           </div>
           {berga && savedSessionId && (
             <IncognitoSidePanel
@@ -416,7 +357,19 @@ export function WorkspaceAgentPane({
               foreground={paneInFront && !workspaceExpanded && !ws.settingsOpen}
             />
           )}
-          {!oneMenu && tower}
+          {berga && (
+            <TowerSidePanel
+              teamId={teamId}
+              userId={user.id}
+              summaryOpen={summaryOpen}
+              onOpenConversation={handleSessionChange}
+              onOpenAdjustment={
+                paneInFront && !workspaceExpanded && !ws.settingsOpen
+                  ? ws.openConversationWithDraft
+                  : undefined
+              }
+            />
+          )}
           {savedSessionId && (
             <ChatSummaryPanel
               key={savedSessionId}
@@ -433,7 +386,6 @@ export function WorkspaceAgentPane({
             />
           )}
         </HeaderEdge>
-        {oneMenu && tower}
       </div>
     </main>
   )

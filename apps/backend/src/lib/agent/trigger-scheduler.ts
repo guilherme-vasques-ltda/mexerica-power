@@ -30,7 +30,6 @@ import { startMissedRunDetector, stopMissedRunDetector } from './trigger-missed-
 import {
   AGENT_TRIGGER_QUEUE,
   buildBullMQConnection,
-  maxServerDeaths,
   TRIGGER_WORKER_CONCURRENCY,
 } from './trigger-scheduler-setup'
 // Straight to the section module, not the trigger-service barrel: the barrel
@@ -137,7 +136,7 @@ export async function initTriggerScheduler(): Promise<boolean> {
         }
         await processScheduledTrigger(job, _queue!)
       }).catch(endJob),
-    { connection, concurrency: TRIGGER_WORKER_CONCURRENCY, maxStalledCount: maxServerDeaths() },
+    { connection, concurrency: TRIGGER_WORKER_CONCURRENCY },
   )
 
   _worker.on('failed', (job, err) => {

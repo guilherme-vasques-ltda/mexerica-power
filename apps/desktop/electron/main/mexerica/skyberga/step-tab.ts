@@ -5,7 +5,6 @@ import { isBody, isField, recipientOf } from './recipient.ts'
 import { sameSurface } from './surface-policy.ts'
 import { sameWindow } from './window-view.ts'
 
-import type { PointWindow } from './point-reply.ts'
 import type { Drafts } from './recipient.ts'
 import type { StepBinding } from './step-draft.ts'
 import type { WorkReport } from './step-left.ts'
@@ -69,8 +68,6 @@ export const tabOf = (seen: { startTime?: string; stepTab?: string } | null | un
 
 /** What goes along with a key or a click, to ask again about the tab right before it. */
 export type TabWatch = { moved?: (tab: string | undefined) => boolean }
-/** Where a key, a scroll or a menu goes. `behind`: that window may be covered by another one. */
-export type InputTarget = PointWindow & TabWatch & { behind?: true }
 
 type Loaded = Pick<Sight, 'tab' | 'tabNames'> & { window: Pick<StepWindow, 'bundleId'> }
 type Tabbed = { tab?: string; exact?: boolean }

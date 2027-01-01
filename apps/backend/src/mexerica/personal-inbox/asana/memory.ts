@@ -42,19 +42,6 @@ export function keptOf({ accountId, generation }: InboxAccess, now: number): Kep
   return kept
 }
 
-/** One read in the account's name: nothing is asked while Asana asked to wait. */
-export async function paced<T>(access: InboxAccess, now: number, work: () => Promise<T>) {
-  const kept = keptOf(access, now)
-
-  if (kept.retryAt && kept.retryAt > now) throw new InboxError('rate_limited', kept.retryAt)
-  try {
-    return await work()
-  } catch (error) {
-    if (error instanceof InboxError && error.kind === 'rate_limited') kept.retryAt = error.retryAt
-    throw error
-  }
-}
-
 const waiting = (kept: Kept, retryAt: number): InboxListing => {
   const items = itemsOf(kept.known)
 

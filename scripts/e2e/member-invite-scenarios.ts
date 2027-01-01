@@ -3,7 +3,6 @@ import { joinTeam } from './dashboard-scenarios.ts'
 import { rest, rowOf } from './leave-helpers.ts'
 import { artifacts, until } from './processes.ts'
 
-import { openMembers } from './members.ts'
 import { openBots } from './ui.ts'
 
 import type { Scenario } from './ui.ts'
@@ -45,18 +44,16 @@ export const memberInviteScenarios: Scenario[] = [
       await page.reload()
       await openBots(page)
       await rowOf(page, GROUP).click()
-      const side = await openMembers(page)
-
-      await side.getByRole('button', { name: 'Add to channel' }).click()
-      const search = page.getByRole('textbox', { name: 'Search Agents and people' })
+      await page.locator('button[title="Members"]').first().click()
+      const search = page.getByLabel('Search teammates')
 
       await search.waitFor()
       if ((await page.getByText('Only the owner can change who has access.').count()) > 0)
         throw new Error('A member of a group chat was told only the owner invites')
       await search.fill(newcomer.email)
-      await page.getByRole('dialog').getByRole('checkbox').first().click()
+      await page.locator('.t-share-in button[aria-pressed]').first().click()
       await shootBothThemes(page, 'picked')
-      await page.getByRole('button', { name: 'Add 1', exact: true }).click()
+      await page.getByRole('button', { name: 'Add 1 person' }).click()
       await until('the invited teammate to be in the chat', async () =>
         (await people()).includes(newcomer.id),
       )

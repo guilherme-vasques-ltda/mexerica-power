@@ -54,7 +54,6 @@ O túnel não muda: ele continua falando com a porta 3000.
 trocar.py estado
 trocar.py trocar <imagem já baixada>
 trocar.py voltar
-trocar.py direto
 ```
 
 - A nova não ficou pronta: ela é retirada, e a atual nem recebe o aviso.
@@ -63,15 +62,9 @@ trocar.py direto
 
 ## Desligar
 
-`trocar.py direto` para o proxy e sobe uma API igual na porta 3000. Quem usa sente uma pausa: o tempo
-de a API subir. Os turnos em andamento terminam na API de antes ou passam para a nova. Se a nova não
-ficar pronta, o proxy volta sozinho.
-
-Se só o proxy falhou, `podman start <proxy>` resolve em segundos, sem trocar nada.
-
-Para ligar de novo, siga "Ligar".
+Pare o proxy e suba a API com `PORT=3000`, sem as etiquetas. Há uma pausa, como ao ligar.
 
 ## Ensaiar
 
 `sh ensaio.sh` usa Podman e APIs de mentira. Troca, volta, tenta uma versão que não sobe e uma que
-cai depois de pronta, com pedidos correndo, e falha se algum pedido for recusado. No fim, tira o proxy.
+cai depois de pronta, com pedidos correndo, e falha se algum pedido for recusado.

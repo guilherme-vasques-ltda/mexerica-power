@@ -14,13 +14,7 @@ import type { CreateProject, ProjectDoc, UpdateProject } from './schema'
 import type { ProjectStore } from './store'
 import type { NuphosTeamRole } from '@/lib/identity/types'
 
-export type ProjectActor = {
-  teamId: string
-  userId: string
-  role: NuphosTeamRole
-  /** The person signed in to an app, never a token an agent may hold. */
-  signedIn?: boolean
-}
+export type ProjectActor = { teamId: string; userId: string; role: NuphosTeamRole }
 
 export type ProjectDeps = {
   store: ProjectStore
@@ -37,8 +31,6 @@ export type ProjectDeps = {
   releaseBot?: (teamId: string, projectId: string, userId: string) => Promise<void>
   /** What was asked to go and is not all gone yet (MEP-1974). */
   deletions?: ProjectDeletions
-  /** A change to instructions or repositories marks the project's Wiki due (MEP-2771). */
-  wikiDue?: (teamId: string, projectId: string) => Promise<void>
 }
 
 export function serializeProject(doc: ProjectDoc, actor: ProjectActor, now = new Date()) {
@@ -48,9 +40,6 @@ export function serializeProject(doc: ProjectDoc, actor: ProjectActor, now = new
     ...(doc.category !== undefined ? { category: doc.category } : {}),
     folder: homeFolder(doc.folder),
     ...(doc.driveFolder !== undefined ? { driveFolder: doc.driveFolder } : {}),
-    ...(actor.signedIn && doc.personalDriveFolder?.ownerId === actor.userId
-      ? { personalDriveFolder: doc.personalDriveFolder.path }
-      : {}),
     repos: doc.repos.map((repo) => ({ ...repo, useWithBots: repo.useWithBots !== false })),
     instructions: doc.instructions,
     // Its maker's alone, drafts too, whoever else sees the project (MEP-1974).
@@ -165,10 +154,6 @@ export async function updateProject(
     visibility === 'members'
       ? await checkedMembers(deps, actor.teamId, memberIds ?? current.memberIds)
       : []
-  const nextRepos = repos ? keptRepos(repos, current.repos) : undefined
-  const wikiChanged =
-    (rest.instructions !== undefined && rest.instructions !== current.instructions) ||
-    (nextRepos !== undefined && JSON.stringify(nextRepos) !== JSON.stringify(current.repos))
   const saved = await deps.store.update(
     actor.teamId,
     id,
@@ -176,7 +161,7 @@ export async function updateProject(
     {
       ...rest,
       ...(rules ? { rules: keepRules(rules, current) } : {}),
-      ...(nextRepos ? { repos: nextRepos } : {}),
+      ...(repos ? { repos: keptRepos(repos, current.repos) } : {}),
       memberIds: members,
     },
     deps.now(),
@@ -186,7 +171,6 @@ export async function updateProject(
     throw new AppError(409, 'project_changed', 'The project changed elsewhere; refresh and retry')
   await deps.keepAreaOfViewers?.(saved)
   await deps.renameBot?.(saved, current.name)
-  if (wikiChanged) await deps.wikiDue?.(actor.teamId, id)
 
   return saved
 }

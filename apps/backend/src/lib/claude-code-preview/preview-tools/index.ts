@@ -21,7 +21,6 @@ import { routineAgendaModule } from '@/mexerica/routine-agenda/tools'
 import { withRenameUndo } from '@/mexerica/act-alone/rename'
 import { coordinatesOnly } from '@/mexerica/berga/full-access'
 import { personalMemoryOnly, personalMemoryTools } from '@/mexerica/berga/memory'
-import { holdAgain } from '@/mexerica/berga/sent-tools'
 import {
   leaderTools,
   offeredEmailFollowUp,
@@ -32,7 +31,6 @@ import {
 import { botStorageToolModule } from '@/mexerica/bot-storage/tools'
 import { botTopicRelayTools } from '@/mexerica/bot-topics/relay-tools'
 import { chatMcpStatusModule } from '@/mexerica/chat-mcp-status'
-import { savedAnswerToolModule } from '@/mexerica/saved-answers/tool'
 import { teamUiCatalog } from '@/mexerica/chat-ui/previews-routes'
 import { renderUiTools } from '@/mexerica/chat-ui/render-ui-tool'
 import { chatSettingsToolModule } from '@/mexerica/chat-settings/tools'
@@ -47,11 +45,9 @@ import { calendlyToolModule } from '@/mexerica/calendly/tools'
 import { tregToolModule } from '@/mexerica/official-mcp/treg/tools'
 import { todoistToolModule } from '@/mexerica/todoist/tools'
 import { driveToolModule } from '@/mexerica/drive/tools'
-import { lockWebTools } from '@/mexerica/chrome-extension/web-lock'
+import { holdsGoogle, lockWebTools } from '@/mexerica/chrome-extension/web-lock'
 import { checkOwnReads } from '@/mexerica/outside-check/own-tools'
-import { PLAN_FIRST_TOOLS, inPlanFirst } from '@/mexerica/plan-first/lock'
 import { guardProjectReads } from '@/mexerica/plugins/turn-guard'
-import { offeredOnly } from '@/mexerica/tool-allow-list'
 import { itemJobToolModule } from '@/mexerica/item-jobs/tool'
 import { leanToolModules } from '@/mexerica/lean-tools'
 import { linearToolModuleFor } from '@/mexerica/linear/tools'
@@ -283,10 +279,14 @@ export const EXTRA_MODULES: ModuleFactory[] = [
   (ctx) => newsOnlyToolModule(ctx),
   () => Promise.resolve(supportReportToolModule()),
   // Mexerica: with research on the person's own key, the automatic search chain is not offered.
-  (ctx) => import('@/mexerica/bot-packages/routine-web').then((m) => m.webModule(ctx)),
+  (ctx) =>
+    config.mexericaResearch.enabled
+      ? import('@/mexerica/research/wiring').then((m) => m.researchToolModule(ctx))
+      : import('@/mexerica/websearch/tools').then((m) =>
+          m.webSearchToolModule(ctx, { holdsGoogle }),
+        ),
   (ctx) => import('@/mexerica/images/wiring').then((m) => m.imageToolModule(ctx)),
   (ctx) => import('@/mexerica/images/wiring').then((m) => m.falToolModule(ctx)),
-  () => Promise.resolve(savedAnswerToolModule()),
 ]
 
 /**
@@ -325,7 +325,6 @@ export async function previewToolModules(ctx: PreviewToolContext): Promise<Previ
             ...(await offeredProjectDecisions(ctx)),
             onlyTool(threadToolModule(), 'list_agent_runtimes'),
             onlyTool(decisionToolModule(), 'request_user_decision'),
-            savedAnswerToolModule(),
             followUpToolModule(),
             await newsOnlyToolModule(ctx),
             await personalAreasToolModule(ctx),
@@ -344,13 +343,10 @@ export async function previewToolModules(ctx: PreviewToolContext): Promise<Previ
   ])
   // Mexerica (MEP-1574): a reserved Bot, and what runs below it, is offered an allow-list only.
   const reserved = await inReservedBoundary(ctx.sessionId)
-  const planFirst = await inPlanFirst(ctx.sessionId)
-  const guarded = (modules: PreviewToolModule[], turn: PreviewToolContext) => {
-    const own = guardProjectReads(modules, turn)
-    const bounded = reserved ? reservedToolModules(own) : own
-
-    return planFirst ? offeredOnly(bounded, PLAN_FIRST_TOOLS) : bounded
-  }
+  const guarded = (modules: PreviewToolModule[], turn: PreviewToolContext) =>
+    reserved
+      ? reservedToolModules(guardProjectReads(modules, turn))
+      : guardProjectReads(modules, turn)
 
   return toolModulesForRuntime(
     brandModules(
@@ -369,7 +365,7 @@ export async function previewToolModules(ctx: PreviewToolContext): Promise<Previ
             // Mexerica: pages and searches are checked for orders, for a person who turned it on (MEP-1744).
             ...checkOwnReads(
               lockWebTools(
-                guardDestinations(holdAgain(await withReactionTools(extras, ctx), ctx), ctx),
+                guardDestinations(await withReactionTools(extras, ctx), ctx),
                 ctx.sessionId,
               ),
               ctx,

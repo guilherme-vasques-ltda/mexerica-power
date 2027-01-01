@@ -6,7 +6,6 @@ import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
 
-import { sidePollMs } from '../chat-relist/listPace'
 import {
   decideHeldMessage,
   decisionFailure,
@@ -34,7 +33,7 @@ const heldMessagesQuery = (teamId: string, userId: string) =>
   queryOptions({
     queryKey: [...queryKeys.team(teamId), 'held-messages', userId] as const,
     queryFn: () => readHeldMessages(teamId),
-    refetchInterval: ({ state }) => (state.data?.length ? POLL_MS : sidePollMs(teamId, POLL_MS)),
+    refetchInterval: POLL_MS,
     // A failure is read again at the next poll; what is shown stays meanwhile.
     retry: false,
   })

@@ -7,7 +7,6 @@ import {
   useLatestArtifactRequest,
 } from '../../mexerica/favorite-panel/botChat'
 import { isImageCardPart } from '../../mexerica/images/contract'
-import { isResearchCall, researchNotSetUp } from '../../mexerica/research/sources'
 import { usePublishSessionArtifacts } from '../agent/artifacts/useSessionArtifacts'
 import { renderCardToolPart } from '../agent/panel/cardToolParts'
 import { fromPersistedMessages } from '../agent/panel/persistence'
@@ -16,7 +15,6 @@ import { useAgentSessions } from '../sidebar/agentSessions'
 import type { TimelineRow } from './ChannelMessages'
 import type { OpenLink } from '../agent/panel/LocalUrlChip'
 import type { Message } from '../agent/panel/model'
-import type { ToolPart } from '../agent/panel/parts'
 
 /** The Bot turns read back for their cards: enough for a chat on screen. */
 const TAIL = 40
@@ -87,18 +85,10 @@ export function useBotChatCards(
     canApprove: false,
   }
 
-  // A routine without a key says so on every run: only the newest offers where to add it, and none
-  // once a later search had a key.
-  const lastSearch = messages
-    .flatMap((message) => message.parts)
-    .findLast((part): part is ToolPart => part.type === 'tool' && isResearchCall(part))
-  const notSearched = lastSearch && researchNotSetUp(lastSearch) ? lastSearch : undefined
-
   return messages.flatMap((message) =>
     message.parts.flatMap((part) => {
       if (part.type !== 'tool') return []
-      if (!CARD_TOOLS.has(part.toolName) && !isImageCardPart(part) && part !== notSearched)
-        return []
+      if (!CARD_TOOLS.has(part.toolName) && !isImageCardPart(part)) return []
       const key = `card-${part.toolCallId}`
       const card = renderCardToolPart(part, key, context)
 

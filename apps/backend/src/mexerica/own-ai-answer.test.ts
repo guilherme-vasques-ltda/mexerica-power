@@ -1,7 +1,5 @@
 import { expect, mock, test } from 'bun:test'
 
-import { OpenAbRpcError } from '@/lib/claude-code-preview/acp-refusal-notice'
-
 import { ENGINE } from './engine/report'
 import { ownAiAnswer, ownAiAnswerLater } from './own-ai-answer'
 
@@ -190,58 +188,4 @@ test('a native decision is never forwarded to an older chat-only Desktop', async
       MEXERICA_REPLY_DECISION: 'chosen',
     },
   })
-})
-
-test('on Pi, a Mexerica AI route is asked by the server itself, paid by the person', async () => {
-  const { connect } = fixture(engine)
-  const complete = mock((..._args: unknown[]) => Promise.resolve(' Done '))
-  const onPi = { ...question, provider: 'pi' as const, model: 'mexerica-ai/fast' }
-  const ask = (more: object) => ownAiAnswerLater({ ...onPi, ...more }, connect, complete)
-
-  expect(await ask({ payerUserId: 'person' })).toBe('Done')
-  expect(complete.mock.calls[0]?.[0]).toEqual({ userId: 'person', teamId: 'team' })
-  expect(complete.mock.calls[0]?.[4]).toMatchObject({ routeId: 'fast' })
-  expect(await ask({})).toBeUndefined()
-  expect(await ask({ payerUserId: 'person', ready: async () => false })).toBeUndefined()
-  expect(complete).toHaveBeenCalledTimes(1)
-  expect(connect).not.toHaveBeenCalled()
-})
-
-test('a Pi with no key of its own answers through Mexerica AI, and only when no model was chosen', async () => {
-  const pi = {
-    agentInfo: { name: 'pi-acp', version: 'pi-acp@0.0.34+mexerica-toolless-turn.1' },
-    agentCapabilities: {
-      _meta: {
-        ...engine.agentCapabilities._meta,
-        'dev.openab/adapterVersion': 'pi-acp@0.0.34+mexerica-toolless-turn.1',
-      },
-    },
-  }
-  const { client, connect } = fixture(pi)
-  const complete = mock((..._args: unknown[]) => Promise.resolve('Two things'))
-  const asked = {
-    ...question,
-    provider: 'pi' as const,
-    model: undefined,
-    scope: { teamId: 'team', sessionId: '' },
-    payerUserId: 'owner',
-  }
-
-  expect(await ownAiAnswerLater(asked, connect, complete, () => Promise.resolve(true))).toBe(
-    'Two things',
-  )
-  expect(complete.mock.calls[0]?.at(4)).toMatchObject({ routeId: undefined })
-  expect(complete.mock.calls[0]?.at(2)).toBe('Conversation')
-  expect(connect).not.toHaveBeenCalled()
-
-  // A refused key is the person's to fix: nothing is spent on Mexerica AI in its place.
-  client.prompt.mockRejectedValue(new OpenAbRpcError('Authentication required', -32000))
-  for (const [model, keyless] of [
-    [undefined, false],
-    ['key-work/gpt', true],
-  ] as const)
-    await expect(
-      ownAiAnswerLater({ ...asked, model }, connect, complete, () => Promise.resolve(keyless)),
-    ).rejects.toThrow('Authentication required')
-  expect(complete).toHaveBeenCalledTimes(1)
 })

@@ -100,35 +100,6 @@ test('the models of an AI removed meanwhile may be missing, but not those of ano
   )
 })
 
-test('the models of a disconnected computer may be missing, but not once it is back', () => {
-  const device = '01234567-89ab-cdef-0123-456789abcdef'
-  const read = {
-    level: 'info',
-    event: 'http.request',
-    method: 'GET',
-    path: `/teams/t/agent-runtimes/local_123456789012345678901234_${device}_codex/model-config`,
-    status: 404,
-    error_code: 'runtime_not_found',
-  }
-  const tunnel = (state: string, id = device) => ({
-    level: 'info',
-    event: `agent.local_runtime.tunnel_${state}`,
-    device_id: id,
-  })
-
-  log([tunnel('opened'), tunnel('closed'), read])
-  assert.deepEqual(backendFailures(0), [])
-  log([tunnel('closed'), tunnel('opened'), read])
-  assert.equal(backendFailures(0).length, 1)
-  log([tunnel('closed', 'another'), read])
-  assert.equal(backendFailures(0).length, 1)
-  log([read, tunnel('closed')])
-  assert.equal(backendFailures(0).length, 1)
-  // Closed by the scenario before, and the computer's own runtime, which names no agent.
-  log([tunnel('closed'), { ...read, path: read.path.replace('_codex', '') }])
-  assert.deepEqual(backendFailures(1), [])
-})
-
 test('AI consent may refuse optional offers but not writes or unrelated endpoints', () => {
   const http = {
     level: 'info',
@@ -273,11 +244,5 @@ test('an approval may be gone once its own chat was stopped, but not before or i
   log([stop, read(other)])
   assert.equal(backendFailures(0).length, 1)
   log([stop, { ...read(chat), method: 'POST' }])
-  assert.equal(backendFailures(0).length, 1)
-  const answer = { ...read(chat), method: 'POST', status: 200, error_code: undefined }
-
-  log([answer, read(chat)])
-  assert.deepEqual(backendFailures(0), [])
-  log([answer, read(other)])
   assert.equal(backendFailures(0).length, 1)
 })

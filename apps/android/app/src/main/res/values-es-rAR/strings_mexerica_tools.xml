@@ -5,12 +5,10 @@
     <string name="mx_tool_read_conversation">Leer conversación</string>
     <string name="mx_tool_update_self">Actualizar este Agente</string>
     <string name="mx_tool_create_bot">Crear un Agente</string>
-    <string name="mx_tool_send_attachments">Enviar adjuntos</string>
     <string name="mx_tool_transcribe_media">Transcribir audio o video</string>
     <string name="mx_tool_translate_text">Traducir texto</string>
     <string name="mx_tool_render_ui">Mostrar un bloque visual</string>
     <string name="mx_step_naming_this_task">Nombrando este trabajo</string>
     <string name="mx_tool_failed">%1$s falló</string>
     <string name="mx_tool_method_propose">Sugerir una forma de trabajar</string>
-    <string name="mx_tool_read_bot_package">Leer sus propias instrucciones</string>
 </resources>

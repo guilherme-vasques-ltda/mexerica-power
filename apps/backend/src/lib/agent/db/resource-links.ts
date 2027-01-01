@@ -1,8 +1,6 @@
-// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { config } from '@/config'
 import { db, withTransaction } from '@/lib/db'
 import { AppError } from '@/lib/errors'
-import { wakeTasks } from '@/mexerica/project-issues/sync-wake'
 
 import { agentConversations, escapeRegExp } from './shared'
 
@@ -27,16 +25,7 @@ export async function setupLinkIndexes() {
 
 // Move the old array and insert the new binding in the same transaction. Writing
 // the parent serializes simultaneous first binds and racing archive operations.
-/** Mexerica: a link stored may be news for the Task's Linear issue. */
 export async function storeResource(actor: ResourceActor, resource: SessionResource) {
-  const stored = await writeResource(actor, resource)
-
-  await wakeTasks([actor.sessionId])
-
-  return stored
-}
-
-async function writeResource(actor: ResourceActor, resource: SessionResource) {
   let result = resource
   const scope = {
     sessionId: actor.sessionId,

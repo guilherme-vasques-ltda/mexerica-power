@@ -46,7 +46,7 @@ export async function updateConversationTitle(
   if (!next) return false
   const result = await agentConversations().updateOne(
     { sessionId, userId, titleManuallySet: { $ne: true } },
-    { $set: { title: next, titleNamed: next } },
+    { $set: { title: next } },
   )
 
   return result.matchedCount > 0

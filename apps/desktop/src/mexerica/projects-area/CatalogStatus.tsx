@@ -10,7 +10,7 @@ export function CatalogStatus({ catalog: { loading, failed, retry } }: Props) {
   if (!loading && !failed) return null
 
   return (
-    <div className="text-[13px] text-tertiary">
+    <div className="projects-empty">
       {loading ? (
         <p role="status">{t('Loading…')}</p>
       ) : (

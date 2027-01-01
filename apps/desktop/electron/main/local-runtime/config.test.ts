@@ -61,27 +61,6 @@ test('only OpenCode on a cloud computer relays Mexerica AI by itself', () => {
   assert.equal(relays({ ownsMachine: true }), false)
 })
 
-test('Pi relays Mexerica AI by itself on every computer', () => {
-  for (const ownsMachine of [undefined, true])
-    assert.equal(agentEnv({ ...launch, provider: 'pi', ownsMachine }).MEXERICA_AI_RELAY, '1')
-})
-
-test('only OpenCode is told where the person keeps their own OpenCode configuration', () => {
-  const folder = (over: Partial<LocalRuntimeLaunch>) =>
-    agentEnv({ ...launch, ...over }).MEXERICA_OPENCODE_OWNER_CONFIG
-
-  assert.equal(folder({}), undefined)
-  assert.equal(folder({ provider: 'opencode' }), path.join('/Users/me', '.config', 'opencode'))
-  assert.equal(
-    folder({ provider: 'opencode', env: { USERPROFILE: '/Users/win' } }),
-    path.join('/Users/win', '.config', 'opencode'),
-  )
-  assert.equal(
-    folder({ provider: 'opencode', env: { ...launch.env, XDG_CONFIG_HOME: '/xdg' } }),
-    path.join('/xdg', 'opencode'),
-  )
-})
-
 test('the agent is told where the backend proxy is kept, never given it as its own', () => {
   const file = '/data/backend-proxy'
   const env = agentEnv({ ...launch, env: { ...launch.env, NUPHOS_BACKEND_PROXY_FILE: file } })

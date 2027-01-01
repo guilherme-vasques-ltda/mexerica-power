@@ -1,4 +1,3 @@
-// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { lintSource } from '@secretlint/core'
 import { describe, expect, test } from 'bun:test'
 
@@ -136,12 +135,8 @@ describe('redactSecrets', () => {
     expect(flag.matches.some((m) => m.kind === 'secret-flag')).toBe(true)
   })
 
-  test.each([
-    ['RSA ', ''],
-    ['PGP ', ' BLOCK'],
-  ])('%sprivate key blocks', async (before, after) => {
-    const label = `${before}PRIVATE KEY${after}`
-    const pem = `-----BEGIN ${label}-----\nMIIEow...base64...\n-----END ${label}-----`
+  test('PEM private key blocks', async () => {
+    const pem = '-----BEGIN RSA PRIVATE KEY-----\nMIIEow...base64...\n-----END RSA PRIVATE KEY-----'
     const { redacted } = await redactSecrets(`cat > key.pem <<'EOF'\n${pem}\nEOF`)
 
     expect(redacted).not.toContain('MIIEow')

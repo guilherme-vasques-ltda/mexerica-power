@@ -2,30 +2,29 @@
 import clsx from 'clsx'
 
 import { t } from '../../../i18n'
-import { useBergaBoxMenus } from '../../../mexerica/berga/screen/useBergaBoxMenus'
+import { withEngine } from '../../../mexerica/chat/chatEngine'
 import { ComposerCard } from '../../../mexerica/chat/ComposerCard'
-import { NativeToolsProof } from '../../../mexerica/chat/NativeToolsProof'
-import { CitationChipsList } from '../../../mexerica/citations/CitationChip'
+import { ComposerContext } from '../../../mexerica/chat/ChatContextStatus'
 import { RenewalQuestion } from '../../../mexerica/compact/RenewalQuestion'
-import { ConversationMoveNotice } from '../../../mexerica/conversation-move/ConversationMoveNotice'
-import { moveKey } from '../../../mexerica/conversation-move/moveStore'
-import { ComposerAttachments } from '../../../mexerica/image-input/ComposerAttachments'
-import { MachineRamStatus } from '../../../mexerica/machine-memory/MachineRamStatus'
+import { NativeToolsProof } from '../../../mexerica/chat/NativeToolsProof'
 import { NextPromptBar } from '../../../mexerica/next-prompt/NextPromptBar'
+import { MachineRamStatus } from '../../../mexerica/machine-memory/MachineRamStatus'
 import { CopyPromptLinkButton } from '../../../mexerica/prompt-link/CopyPromptLinkButton'
+import { CitationChipsList } from '../../../mexerica/citations/CitationChip'
+import { ComposerAttachments } from '../../../mexerica/image-input/ComposerAttachments'
 import { QuickSendKeycaps } from '../../../mexerica/quick-send/QuickSendKeycaps'
 import { modelSupportsNativeAudio } from '../../../mexerica/voice/nativeAudio'
 
 import { ComposerEditor, ComposerSendControls, ComposerSecondaryControls } from './composerControls'
 import { editorEvents } from './composerEditorEvents'
 import { ComposerAttachmentMenu } from './composerMenus'
-import { ComposerModelRow } from './ComposerModelRow'
 import { ComposerOverlays } from './ComposerOverlays'
 import { ComposerPlan } from './ComposerPlan'
+import { ModelSelector } from './ModelSelector'
 import { OfflineComposeActions } from './offlineCompose'
 import { ReadOnlyConversationNotice } from './ReadOnlyNotice'
-import { useComposer } from './useComposer'
 
+import { useComposer } from './useComposer'
 import type { ComposerProps } from './useComposer'
 
 export function Composer(props: ComposerProps) {
@@ -40,7 +39,6 @@ export function Composer(props: ComposerProps) {
     onImportSession,
     nextPrompt,
     workspaceControl,
-    planControl,
     outbox,
     runtimeState,
     executing = false,
@@ -55,7 +53,6 @@ export function Composer(props: ComposerProps) {
     replies,
     queued,
     aboveStatus,
-    hint,
   } = props
   const {
     streaming,
@@ -93,10 +90,6 @@ export function Composer(props: ComposerProps) {
     canCompleteSuggestion,
     readOnly,
   } = useComposer(props)
-  // Without an AI menu the controls that move into it stay in the box.
-  const { aiAnchor, plusItems, plusClosed } = useBergaBoxMenus(
-    Boolean(picker) && picker?.data?.status !== 'unsupported',
-  )
 
   return (
     <div className={clsx(hero && 'pt-5', !hero && (sidebar ? 'pb-2' : 'pb-3'))}>
@@ -106,13 +99,6 @@ export function Composer(props: ComposerProps) {
         {attachments.ui}
         {memoryHold.notice}
         {retirement.notice}
-        {runtimeControl?.movable && (
-          <ConversationMoveNotice
-            moveId={moveKey(runtimeControl.teamId, runtimeControl.sessionId)}
-            responding={runtimeState?.state === 'active'}
-            onCancelled={() => state.ref.current?.focus()}
-          />
-        )}
         {pressureHandoff.banner}
         {!readOnly && (
           <OfflineComposeActions
@@ -173,7 +159,8 @@ export function Composer(props: ComposerProps) {
                 <ReadOnlyConversationNotice
                   activitySource={activitySource}
                   slackThread={slackThread}
-                  {...readOnlyNotice}
+                  action={readOnlyNotice?.action}
+                  secondary={readOnlyNotice?.secondary}
                 />
               ) : (
                 <ComposerEditor
@@ -194,10 +181,9 @@ export function Composer(props: ComposerProps) {
             }
             attach={
               <ComposerAttachmentMenu
-                extraItems={plusItems(sources.items)}
+                extraItems={sources.items}
                 open={state.attachmentMenuOpen}
                 onOpenChange={state.setAttachmentMenuOpen}
-                onOpenChangeComplete={plusClosed}
                 {...{ readOnly, hero, onImportSession }}
                 localSessionsBySource={state.localSessionsBySource}
                 localSessionsLoading={state.localSessionsLoading}
@@ -210,18 +196,16 @@ export function Composer(props: ComposerProps) {
             }
             tools={
               <>
-                {!readOnly && hint}
                 {runtimeControl && (
                   <ComposerPlan
                     {...{ control: runtimeControl, picker, open: agentMenuOpen }}
                     onOpen={() => setAgentMenuOpen(true)}
-                    inMenu={Boolean(aiAnchor)}
                   />
                 )}
                 <ComposerSecondaryControls
-                  {...{ credentialSelector, bypassControl, runtimeControl, agentMenuOpen }}
+                  {...{ credentialSelector, bypassControl, runtimeControl }}
+                  agentMenuOpen={agentMenuOpen}
                   setAgentMenuOpen={setAgentMenuOpen}
-                  menuAnchor={aiAnchor}
                 />
                 {!readOnly && hasPayload && state.readText().trim() && (
                   <CopyPromptLinkButton
@@ -229,8 +213,7 @@ export function Composer(props: ComposerProps) {
                     ariaLabel={t('Copy request link')}
                   />
                 )}
-                <MachineRamStatus {...machine} menuAnchor={aiAnchor} />
-                {planControl}
+                <MachineRamStatus {...machine} />
                 {modelSession && !readOnly && (
                   <span className="ms-auto flex items-center gap-1 empty:hidden">
                     <NativeToolsProof session={modelSession} config={modelControl.data} />
@@ -240,8 +223,10 @@ export function Composer(props: ComposerProps) {
             }
             send={
               <ComposerSendControls
+                runtimeCanCancel={runtimeCanCancel}
                 canSteer={steersOnSend}
-                {...{ executing, hero, readOnly, slackThread, runtimeCanCancel, canSendNow }}
+                canSendNow={canSendNow}
+                {...{ executing, hero, readOnly, slackThread }}
                 hasQueueablePayload={hasPayload}
                 preparing={pastes.waiting}
                 sendDisabled={sendDisabled}
@@ -280,11 +265,24 @@ export function Composer(props: ComposerProps) {
             }
           />
         </div>
-        <ComposerModelRow
-          {...{ picker, runtimeControl, modelSession, modelLocked, runtimeState, readOnly }}
-          openRuntimes={setAgentMenuOpen}
-          menuAnchor={aiAnchor}
-        />
+        <div className="@container mt-1 flex min-w-0 flex-wrap items-center gap-1 text-xs text-secondary empty:hidden">
+          {picker && (
+            <ModelSelector
+              control={withEngine(picker, runtimeControl, setAgentMenuOpen)}
+              provider={runtimeControl?.value?.provider}
+              disabled={readOnly || Boolean(modelLocked)}
+              disabledHint={modelLocked}
+              inComposer
+            />
+          )}
+          {picker && !readOnly && (
+            <ComposerContext
+              sessionId={modelSession?.sessionId}
+              runtimeState={modelSession ? runtimeState : undefined}
+              modelControl={picker}
+            />
+          )}
+        </div>
         {actions.secretDialog}
       </div>
     </div>

@@ -1,4 +1,3 @@
-// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.model
 
 import androidx.annotation.StringRes
@@ -25,18 +24,12 @@ data class CredentialCatalog(
         val detail: String?,
         // A computer that is offline or has local exec off; listed only while selected, so it can be unticked.
         val unavailable: Boolean = false,
-        // The member's own account its provider now refuses, until they sign in to it again.
-        val refused: Boolean = false,
     )
 
     data class Section(val provider: Provider, val items: List<Item>)
 
     val isEmpty: Boolean get() = sections.isEmpty()
     val allItems: List<Item> get() = sections.flatMap { it.items }
-
-    /** The member's own providers with an account that still works. */
-    val connectedPersonal: Set<String>
-        get() = allItems.filter { it.provider.selectionKey == "personalCredentialIds" && !it.refused }.map { it.id }.toSet()
 
     /**
      * Only what answers a question asking for [providers], as the server decides: a credential of that
@@ -63,8 +56,7 @@ data class CredentialCatalog(
                     row[it]?.stringValue?.takeIf { v -> v.isNotEmpty() && v != label }
                 }
                 val unavailable = provider.optionsKey == "devices" && row["available"]?.boolValue == false
-                Item(provider, id, label, if (provider.optionsKey == "devices") computerDetail(detail, unavailable) else detail, unavailable,
-                    refused = row["status"]?.stringValue == "reconnect_required")
+                Item(provider, id, label, if (provider.optionsKey == "devices") computerDetail(detail, unavailable) else detail, unavailable)
             }
             if (items.isEmpty()) null else Section(provider, items)
         },

@@ -1,24 +1,23 @@
 import { Hono } from 'hono'
+import { createMiddleware } from 'hono/factory'
 import { z } from 'zod'
 
+import { getReadableConversation } from '@/lib/agent/db'
 import { AppError } from '@/lib/errors'
 import { findEmbeddedSecret } from '@/lib/secrets/scan'
 import { zv } from '@/lib/validate'
 
+import { withContentRule } from '../agent-prompt/content-rule'
+import { isBerga } from '../berga/marker'
 import { assertNoSecretInInstructions } from '../instruction-secrets'
+import { reserveKeyCheck } from '../voice/key-store'
 
-import {
-  appSessionOnly,
-  interviewFailed as failed,
-  ownInterviewBot,
-  spendInterview as spend,
-} from './access'
 import { askInterview, canInterview } from './ask'
 import {
   ADJUST_SYSTEM,
   adjustPrompt,
   INSTRUCTIONS_CHARS,
-  interviewQuestion,
+  interviewSystem,
   readAdjusted,
   readSuggestedCases,
   SUGGEST_SYSTEM,
@@ -42,6 +41,9 @@ import type { Context } from 'hono'
 
 type Env = { Variables: AuthVariables }
 
+/** The most a person's own AI is asked for interviews in a day (UTC). */
+export const INTERVIEWS_PER_DAY = 100
+const DAY_MS = 24 * 60 * 60 * 1000
 const PATH = '/conversations/:sessionId/interviews'
 const teamId = z.string().optional()
 const text = z.string().trim().max(TEXT_CHARS)
@@ -69,9 +71,28 @@ const adjustBody = zv('json', z.object({ note: text.min(1), teamId }).strict())
 const notFound = () => new AppError(404, 'not_found', 'Bot not found')
 const unanswered = () =>
   new AppError(409, 'interview_unanswered', 'Only a whole answer can be judged.')
+const FAILED: Record<InterviewFailure, string> = {
+  unsupported: "This Bot's AI cannot answer without tools, or its computer needs an update.",
+  offline: 'The computer that runs this Bot is offline.',
+  sign_in: "Sign in to this Bot's AI again.",
+  timeout: 'The AI took too long.',
+  no_answer: 'The AI gave no usable answer.',
+}
+const failed = (failure: InterviewFailure) =>
+  new AppError(409, `interview_${failure}`, FAILED[failure])
 
 /** Cases and answers are as private as the instructions: only the owner, signed in to the app. */
-const appSession = appSessionOnly('Sign in to the app to interview a Bot')
+const appSession = createMiddleware<Env>(async (c, next) => {
+  if (
+    !c.get('sessionId') ||
+    c.get('cliToken') ||
+    c.get('agentRun') ||
+    c.get('previewConversationOwnerUserId')
+  )
+    throw new AppError(403, 'session_required', 'Sign in to the app to interview a Bot')
+  c.header('Cache-Control', 'no-store')
+  await next()
+})
 
 const view = (row: InterviewDoc, bot: InterviewBot) => ({
   id: row._id,
@@ -99,6 +120,12 @@ function answerOf(asked: Asked): string {
   throw failed(asked.failure)
 }
 
+async function spend(bot: InterviewBot) {
+  if (!canInterview(bot)) throw failed('unsupported')
+  if (!(await reserveKeyCheck(`bot-interview:${bot.userId}`, INTERVIEWS_PER_DAY, DAY_MS)))
+    throw new AppError(429, 'interview_limit', 'Too many tests today. Try again tomorrow.')
+}
+
 export type InterviewRouteDeps = {
   /** The team the request names, once the caller is known to be in it. */
   teamOf: (c: Context<Env>, bodyTeamId?: string) => Promise<string | undefined>
@@ -114,17 +141,37 @@ export function createBotInterviewRoutes({ teamOf, ask = askInterview }: Intervi
   // The cases this server is asking about now, so a cancel also stops the AI.
   const running = new Map<string, AbortController>()
 
-  const ownBot = (c: Context<Env>, bodyTeamId?: string) => ownInterviewBot(c, teamOf, bodyTeamId)
+  async function ownBot(c: Context<Env>, bodyTeamId?: string): Promise<InterviewBot> {
+    const userId = c.get('userId')
+    const team = await teamOf(c, bodyTeamId)
+    const bot = await getReadableConversation(c.req.param('sessionId') ?? '', userId, team)
+
+    if (
+      !team ||
+      !bot?.avatar ||
+      bot.teamId !== team ||
+      bot.userId !== userId ||
+      bot.botTopicOf ||
+      isBerga(bot)
+    )
+      throw notFound()
+
+    return { ...bot, teamId: team }
+  }
 
   async function run(bot: InterviewBot, id: string, prompt: string) {
     const stop = new AbortController()
 
     running.set(id, stop)
     try {
-      const question = interviewQuestion(bot.title, bot.instructions, prompt)
-      const asked = await ask(bot, question, stop.signal).catch((): Asked => ({
-        failure: 'no_answer',
-      }))
+      const asked = await ask(
+        bot,
+        {
+          system: withContentRule(interviewSystem(bot.title ?? '', bot.instructions ?? '')),
+          text: prompt,
+        },
+        stop.signal,
+      ).catch((): Asked => ({ failure: 'no_answer' }))
 
       await endInterview(
         bot,

@@ -1105,9 +1105,11 @@ private struct NotificationsPage: View {
 
 // MARK: - 5 Claim
 
-/// What InstaBox is, when its name is tapped: a short panel, a third of the screen. It links to no website:
-/// App Review limits links that lead to purchases outside the App Store (guideline 3.1.1).
+/// What InstaBox is, when its name is tapped: a short panel, a third of the screen.
 private struct InstaBoxInfo: View {
+    @Environment(\.openURL) private var openURL
+    @Environment(\.dismiss) private var dismiss
+
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 10) {
@@ -1121,6 +1123,13 @@ private struct InstaBoxInfo: View {
             Text("InstaBox runs computers. Your Mexerica computer is one of them, so your Bots keep their files and tools in one place and keep working when your phone is locked.")
                 .font(.subheadline).foregroundStyle(Theme.body)
                 .fixedSize(horizontal: false, vertical: true)
+            Button {
+                dismiss()
+                openURL(URL(string: "https://instabox.sh")!)
+            } label: {
+                Label("Visit instabox.sh", systemImage: "arrow.up.right").font(.subheadline.weight(.semibold))
+            }
+            .tint(Theme.heading)
         }
         .padding(24)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -1142,7 +1151,8 @@ private struct InstaBoxLinks: ViewModifier {
                 return .handled
             })
             .sheet(isPresented: $showing) {
-                InstaBoxInfo()
+                // Inside the panel, the link goes to the website itself.
+                InstaBoxInfo().environment(\.openURL, OpenURLAction { _ in .systemAction })
             }
     }
 }

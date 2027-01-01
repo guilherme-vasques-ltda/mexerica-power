@@ -1,4 +1,3 @@
-// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The turn a conversation is still running, read from the same SSE frames a
 // reopened Desktop tab replays (this replica's run buffer, else the Redis
 // mirror), so another agent reading the transcript sees it too.
@@ -118,7 +117,7 @@ async function runningFrames(
   const active = await getActiveAgentRunForSession(ownerUserId, sessionId)
 
   if (!active) return null
-  const mirrored = await readAgentRunFrames(ownerUserId, sessionId, active.streamId, FRAME_WINDOW)
+  const mirrored = await readAgentRunFrames(ownerUserId, active.streamId, FRAME_WINDOW)
 
   return {
     frames: mirrored?.frames ?? [],

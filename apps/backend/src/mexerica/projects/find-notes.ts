@@ -2,7 +2,6 @@ import { getTeamMembership } from '@/lib/identity'
 import { AppError } from '@/lib/errors'
 import { entries, terms } from '../notebooks/store'
 import { searchHybrid } from '../memory-hybrid/search'
-import { withoutPlural } from '../portuguese-terms'
 import { canSeeProject } from './access'
 import { NOTE_LIMITS } from './note-input'
 import type { ProjectDoc } from './schema'
@@ -29,20 +28,6 @@ export async function checkAccess(store: ProjectStore, actor: ProjectActor, proj
   return live
 }
 
-/** Every word of the search, in the singular or the plural: a note keeps its words as written. */
-function everyWord(query: string): Filter<NotebookEntry> {
-  const words = terms(query)
-
-  // A search with no word in it, such as "?", finds nothing.
-  if (!words.length) return { words: { $in: [] } }
-
-  return {
-    $and: words.map((word) => ({
-      words: { $in: [...new Set([word, withoutPlural(word), `${word}s`])] },
-    })),
-  }
-}
-
 export function findNotes(actor: ProjectActor, query: string, filter: Filter<NotebookEntry>) {
   return searchHybrid<NotebookEntry>({
     collection: entries(),
@@ -54,9 +39,10 @@ export function findNotes(actor: ProjectActor, query: string, filter: Filter<Not
     text: (row) => row.text,
     lexical: (where) =>
       entries()
-        .find(query.trim() ? { $and: [where, everyWord(query)] } : where, {
-          projection: { hybridVector: 0, decisionHistory: 0 },
-        })
+        .find(
+          { ...where, ...(query.trim() ? { words: { $all: terms(query) } } : {}) },
+          { projection: { hybridVector: 0, decisionHistory: 0 } },
+        )
         .sort({ updatedAt: -1 })
         .limit(NOTE_LIMITS.perKind * 2)
         .toArray(),

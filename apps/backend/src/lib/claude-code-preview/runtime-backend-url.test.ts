@@ -1,5 +1,4 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
-import { noPlanFirst, usePlanFirst } from '@/lib/test/doubles/plan-first'
 
 import { config } from '@/config'
 import { useNoBotPacks } from '@/lib/test/no-bot-packs'
@@ -11,8 +10,6 @@ import {
   pickPublicBackendUrl,
   pickRuntimeBackendUrl,
 } from './runtime-backend-url'
-
-usePlanFirst(noPlanFirst)
 
 const inCluster = {
   podNamespace: 'nuphos',

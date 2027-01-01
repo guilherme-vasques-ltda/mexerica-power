@@ -1,6 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // What a person does in the app that most scenarios repeat.
-import { aiListOpener } from './ai-list.ts'
 import { artifacts, until } from './processes.ts'
 
 import type { Desktop } from './desktop.ts'
@@ -50,7 +49,7 @@ export const waitForDecisionClickHold = (page: Page) => page.waitForTimeout(1_00
 
 /** Moves the open conversation to `label`'s Claude Code runtime. */
 export async function pickAgent(page: Page, label: string, provider = 'Claude Code') {
-  const opener = await aiListOpener(page)
+  const opener = page.getByRole('button', { name: /^AI:/ })
 
   await opener.click()
   await pickInRow(page, label, new RegExp(`^${provider}`), opener)
@@ -58,12 +57,7 @@ export async function pickAgent(page: Page, label: string, provider = 'Claude Co
 
 /** Hovers a computer's row, then takes the runtime by key without pressing its action chips.
  *  With `opener`, a menu that closed before the key was pressed is opened again. */
-export async function pickInRow(
-  page: Page,
-  row: string,
-  item: RegExp,
-  opener?: Pick<Locator, 'click'>,
-) {
+export async function pickInRow(page: Page, row: string, item: RegExp, opener?: Locator) {
   // Offline rows have no submenu until their computer comes back.
   const trigger = page
     .getByRole('menu')
@@ -276,7 +270,6 @@ export async function pickCatalogConnector(
 
 export async function openStats(page: Page, email: string) {
   await page.getByRole('button', { name: email, exact: true }).click()
-  await page.getByRole('menuitem', { name: 'Usage', exact: true }).click()
   await page.getByRole('menuitem', { name: 'Stats', exact: true }).click()
 }
 

@@ -1,8 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { isSupportReportCardPart } from '../../../../shared/mexerica/support'
 import { UiBlockToolPart } from '../../../mexerica/chat-ui/UiBlockToolPart'
-import { readDelegation } from '../../../mexerica/delegation-card/delegation'
-import { DelegationToolPart } from '../../../mexerica/delegation-card/DelegationToolPart'
 import { DeviceAppToolPart } from '../../../mexerica/device-apps/DeviceAppCard'
 import { isDeviceAppCardPart } from '../../../mexerica/device-apps/model'
 import { EntityList } from '../../../mexerica/entity-refs/EntityList'
@@ -11,13 +8,13 @@ import { isImageCardPart } from '../../../mexerica/images/contract'
 import { falBatchId } from '../../../mexerica/images/fal-batch'
 import { FalBatchToolPart } from '../../../mexerica/images/FalBatchCard'
 import { ImageOrderToolPart } from '../../../mexerica/images/ImageOrderCard'
-import { DeliverableCard } from '../../../mexerica/projects-area/deliverables/DeliverableCard'
 import { readDeliverableCard } from '../../../mexerica/projects-area/deliverables/deliverableToolResult'
-import { ResearchSetupCard } from '../../../mexerica/research/ResearchSetupCard'
+import { DeliverableCard } from '../../../mexerica/projects-area/deliverables/DeliverableCard'
 import { ResearchSourcesCard } from '../../../mexerica/research/ResearchSourcesCard'
-import { readResearchSources, researchNotSetUp } from '../../../mexerica/research/sources'
-import { readSpaceCard } from '../../../mexerica/specialists/space-card'
+import { readResearchSources } from '../../../mexerica/research/sources'
 import { SpaceCard } from '../../../mexerica/specialists/SpaceCard'
+import { readSpaceCard } from '../../../mexerica/specialists/space-card'
+import { isSupportReportCardPart } from '../../../../shared/mexerica/support'
 import { SupportReportToolPart } from '../../../mexerica/support/SupportReportCard'
 import { ArtifactToolPart } from '../artifacts/ArtifactCard'
 import { PermissionGrantCard } from '../PermissionGrantCard'
@@ -88,11 +85,6 @@ export function renderCardToolPart(
   const found = readResearchSources(part)
 
   if (found) return <ResearchSourcesCard key={key} found={found} now={now} />
-  if (researchNotSetUp(part)) return <ResearchSetupCard key={key} />
-  const handed = readDelegation(part)
-
-  if (handed && teamId)
-    return <DelegationToolPart key={key} handed={handed} teamId={teamId} onOpen={onOpen} />
   const space = readSpaceCard(part)
 
   if (space && teamId) return <SpaceCard key={key} teamId={teamId} device={space} />

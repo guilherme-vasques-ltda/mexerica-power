@@ -138,7 +138,7 @@ export const settingsHistoryScenarios: Scenario[] = [
         await pickAgent(page, 'E2E second agent')
         await page
           .getByText(
-            'moved this job from Claude Code · E2E fixture agent to Claude Code · E2E second agent',
+            'moved this job from Claude Code in E2E fixture agent to Claude Code in E2E second agent',
           )
           .filter({ visible: true })
           .waitFor()
@@ -146,7 +146,7 @@ export const settingsHistoryScenarios: Scenario[] = [
         await page.getByText('ACK E2E_DELIVERY:retune-moved', { exact: true }).waitFor()
         await line(
           page,
-          /moved this job from Claude Code · E2E fixture agent to Claude Code · E2E second agent\s*·\s*fixture/,
+          /moved this job from Claude Code in E2E fixture agent to Claude Code in E2E second agent\s*·\s*fixture/,
         ).waitFor()
 
         const response = await fetch(

@@ -6,14 +6,7 @@ import { t } from '../../i18n'
 
 import { noticeText, sourcesText } from './copy'
 import { InboxRow } from './InboxRow'
-import {
-  useAckGap,
-  useInboxFollow,
-  useInboxMark,
-  useInboxReturn,
-  usePersonalInbox,
-  useStartInbox,
-} from './queries'
+import { useInboxMark, useInboxReturn, usePersonalInbox, useStartInbox } from './queries'
 import { needsNotice, shownItems } from './view'
 
 import type { InboxItem, InboxMark } from '../../../shared/mexerica/personal-inbox'
@@ -34,8 +27,6 @@ function walk(event: KeyboardEvent<HTMLElement>) {
 export function PersonalInbox({ teamId }: { teamId: string }) {
   const read = usePersonalInbox(teamId)
   const mark = useInboxMark(teamId)
-  const follow = useInboxFollow(teamId)
-  const ack = useAckGap(teamId)
   const start = useStartInbox(teamId)
   const [open, setOpen] = useState<string>()
   // The row leaving the list, and where the focus goes once it has: a row, or the title.
@@ -78,22 +69,14 @@ export function PersonalInbox({ teamId }: { teamId: string }) {
       action,
       ...(until && { until: until.toISOString() }),
     })
-  /** Keeps the keyboard beside where a row was, once it leaves the list. */
-  const aside = (item: InboxItem) => {
+  /** Takes the row off the list and keeps the keyboard beside where it was. */
+  const leave = (item: InboxItem, action: 'dismiss' | 'snooze', until?: Date) => {
     const at = items.findIndex(({ key }) => key === item.key)
     const to = (items[at + 1] ?? items[at - 1])?.key
 
     setLeaving({ gone: item.key, to })
     setAtTitle(!to)
-  }
-  const leave = (item: InboxItem, action: 'dismiss' | 'snooze', until?: Date) => {
-    aside(item)
     send(item, action, until)
-  }
-  const toggleFollow = (item: InboxItem) => {
-    // Followed and nothing else: unfollowing takes the row away.
-    if (item.following && !item.reasons.includes('mention')) aside(item)
-    follow.mutate(item, { onError: () => setLeaving(undefined) })
   }
   const dismiss = (item: InboxItem) => {
     leave(item, 'dismiss')
@@ -134,22 +117,12 @@ export function PersonalInbox({ teamId }: { teamId: string }) {
           className="flex flex-wrap items-center gap-2 px-4 py-2 text-[13px] text-secondary"
         >
           <span className="min-w-0 flex-1">{noticeText(account)}</span>
-          {account.status === 'active' && account.gap && !account.gap.recovering && (
-            <Button
-              size="xs"
-              variant="secondary"
-              disabled={ack.isPending}
-              onClick={() => ack.mutate({ accountId: account.id, until: account.gap!.to })}
-            >
-              {t('Got it')}
-            </Button>
-          )}
           {account.status === 'reconnect' && (
             <Button
               size="xs"
               variant="secondary"
               disabled={start.isPending}
-              onClick={() => start.mutate({ source: account.source, accountId: account.id })}
+              onClick={() => start.mutate(account.source)}
             >
               {t('Sign in again')}
             </Button>
@@ -175,7 +148,6 @@ export function PersonalInbox({ teamId }: { teamId: string }) {
             onRead={(seen) => send(item, seen ? 'read' : 'unread')}
             onSnooze={(until) => leave(item, 'snooze', until)}
             onDismiss={() => dismiss(item)}
-            onFollow={() => toggleFollow(item)}
           />
         ))}
       </ul>

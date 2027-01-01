@@ -2,7 +2,6 @@
 import { Hono } from 'hono'
 
 import { getReadableConversation } from '@/lib/agent/db'
-import { wakeWhereReplyFailed } from '@/lib/agent/deliver-waiting-answers'
 import { conversationSettingsHistoryResponseSchema } from '@/lib/api/conversation-settings'
 import { conversationSessionConfig } from '@/lib/claude-code-preview/session-config'
 import { AppError } from '@/lib/errors'
@@ -95,12 +94,8 @@ sessionConfigRoutes.patch('/conversations/:sessionId/model-config', async (c) =>
     },
   )
 
-  if (body.configId === 'model') {
-    // The introduction that waited for a model starts now; the answer does not wait for it.
-    void introduceOnceChosen(conversation.sessionId, c.get('userId'))
-    // Another model may take what this one refused: chats still without a reply are tried again.
-    void wakeWhereReplyFailed(conversation.sessionId)
-  }
+  // The introduction that waited for a model starts now; the answer does not wait for it.
+  if (body.configId === 'model') void introduceOnceChosen(conversation.sessionId, c.get('userId'))
 
   return c.json(await limitedOptions(c, state))
 })

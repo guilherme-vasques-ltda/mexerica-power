@@ -3,13 +3,12 @@
 import { AppError } from '@/lib/errors'
 
 import { executablesAmong } from './executables'
-import { withSkillLocks, writeAsPack } from './pack-writes'
 import { defaultSkillPackDeps, packDownload, packOrigins, reviewAgain } from './packs'
+import { withSkillLocks, writeAsPack } from './pack-writes'
 import { reviewedCommits } from './reviews'
 import { packRepo, skillPackSource } from './sources'
 
-import type { Archive } from './archive'
-import type { SkillPackDeps, SkillPackUpdate } from './packs'
+import type { Archive, SkillPackDeps, SkillPackUpdate } from './packs'
 import type { SkillPackSource } from './sources'
 import type { SkillMutationContext } from '@/lib/agent/skill-store/service'
 

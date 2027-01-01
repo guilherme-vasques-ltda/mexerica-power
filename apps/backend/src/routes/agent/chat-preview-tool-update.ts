@@ -16,7 +16,6 @@ import { shownCuaInput } from '@/mexerica/computer-use/native-cua'
 import { shownToolError, shownToolOutput } from '@/mexerica/device-apps/model-only'
 import { withoutOptionImages } from '@/mexerica/option-images/shown'
 import { onlyRetitles } from '@/mexerica/dispatched-tool/title-words'
-import { dropNotAsked } from '@/mexerica/not-asked'
 import { outsideSignalsField } from '@/mexerica/outside-signals/detect'
 import { ownSearchSignals } from '@/mexerica/outside-signals/tool-result'
 import { withoutImageData } from '@/mexerica/tool-images'
@@ -128,9 +127,6 @@ export function handlePreviewToolUpdate(
 
     return
   }
-
-  // Mexerica: a question a kept answer met was never asked.
-  if (dropNotAsked(log, classic, update)) return
 
   const runtimeOwned =
     result !== null || (classic !== undefined && runtimeOwners.get(log)?.has(classic) === true)

@@ -11,8 +11,7 @@ import { useIdentity } from '@/lib/test/doubles/identity'
 import { requireAuth } from '@/middleware/auth'
 
 import { cloudCheckouts } from '../cloud-checkout/store'
-import { renewalRecord } from '../cloud-commerce/renewal-record'
-import { readLinkedSubscription } from '../cloud-commerce/renewal-state'
+import { readLinkedSubscription, renewalRecord } from '../cloud-commerce/renewal-state'
 import { STOCK_OFFER, stockMachines, stockOrders } from '../cloud-stock/store'
 import { prototypes } from '../prototypes/store'
 
@@ -416,7 +415,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('publishing a page of a Bot', () 
       ] as const) {
         await cloudCheckouts().updateOne(
           { _id: orderId },
-          { $set: { renewal: renewalRecord(undefined, subscription, [], now, 60_000) } },
+          { $set: { renewal: renewalRecord(undefined, subscription, [], now) } },
         )
         expect(await pageCloudUntil(OWNER, CLOUD.toHexString())).toBe(expected)
       }

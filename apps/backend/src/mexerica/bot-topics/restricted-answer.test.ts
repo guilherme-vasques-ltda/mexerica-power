@@ -93,23 +93,3 @@ test('unmarked hosts and unsafe providers never receive the question or an MCP s
     await isolatedTopicAnswer(defaults, fixture(capabilities, 'NO_ANSWER').connect),
   ).toBeUndefined()
 })
-
-test('an Agent on Pi answers its topic once its computer proves the session has no tools', async () => {
-  const pi = { ...defaults, endpoint: { ...endpoint, provider: 'pi' as const } }
-  const says = (version: string) => ({
-    agentCapabilities: {
-      mcpCapabilities: { http: false },
-      _meta: {
-        ...capabilities.agentCapabilities._meta,
-        'dev.openab/adapterVersion': version,
-      },
-    },
-  })
-  const live = fixture(says(`pi-acp@0.0.34+${TOOLLESS_TURN_MARK}`))
-
-  expect(await isolatedTopicAnswer(pi, live.connect)).toBe('Version two.')
-  const old = fixture(says('pi-acp@0.0.34'))
-
-  expect(await isolatedTopicAnswer(pi, old.connect)).toBeUndefined()
-  expect(old.createSession).not.toHaveBeenCalled()
-})

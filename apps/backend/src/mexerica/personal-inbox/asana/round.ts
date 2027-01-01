@@ -12,19 +12,13 @@ export const MAX_STORY_READS = 40
 export const MAX_REREADS = 10
 const STORY_PAGES = 3
 const AT_ONCE = 5
-/** Past this into the round no new request begins: the server stops waiting at 20 seconds. */
+/** Past this into the round no more stories are asked: the server stops waiting at 20 seconds. */
 const ROUND_MS = 9_000
 
 type Activity = { reasons: string[]; person?: string; at: string }
 
-/** What is known of each task; `gap` says why its stories were not read whole. */
-type Entry = {
-  found: Found
-  activity: Activity
-  modifiedAt: string
-  gap?: 'access' | 'limit'
-  checkedAt: number
-}
+/** What is known of each task; `modifiedAt` is null while its stories were not read whole. */
+type Entry = { found: Found; activity: Activity; modifiedAt: string | null; checkedAt: number }
 
 export type Known = Map<string, Entry>
 
@@ -77,24 +71,20 @@ function gap(gaps: Gaps, error: unknown) {
   } else gaps.reason ??= error.kind === 'access' ? 'access' : 'unreachable'
 }
 
-async function openTasks(access: InboxAccess, deps: InboxDeps, gaps: Gaps, deadline: number) {
-  const workspaces = await listWorkspaces(access.accessToken, deps, deadline)
+async function openTasks(access: InboxAccess, deps: InboxDeps, gaps: Gaps) {
+  const workspaces = await listWorkspaces(access.accessToken, deps)
   const found: Found[] = []
-  // Workspaces whose open tasks are now known: those that answered in full and those that refused.
+  // Workspaces whose open tasks are now known: those that answered and those that refused.
   const seen = new Set<string>()
   let answered = 0
 
   if (!workspaces.whole) gaps.reason = 'limit'
-  for (const [at, workspace] of workspaces.rows.entries()) {
-    if (at && Date.now() > deadline) {
-      gaps.reason ??= 'limit'
-      break
-    }
+  for (const workspace of workspaces.rows) {
     try {
-      const tasks = await listTasks(workspace.gid, access.accessToken, deps, deadline)
+      const tasks = await listTasks(workspace.gid, access.accessToken, deps)
 
       answered++
-      if (!tasks.late) seen.add(workspace.gid)
+      seen.add(workspace.gid)
       if (!tasks.whole) gaps.reason ??= 'limit'
       for (const task of tasks.rows) {
         found.push({ workspace, task, ref: `${workspace.gid}:${task.gid}` })
@@ -113,64 +103,58 @@ async function openTasks(access: InboxAccess, deps: InboxDeps, gaps: Gaps, deadl
   return { found, settled, none: answered === 0 && workspaces.rows.length > 0 }
 }
 
-type Round = { access: InboxAccess; known: Known; deps: InboxDeps; gaps: Gaps; deadline: number }
+type Round = { access: InboxAccess; known: Known; deps: InboxDeps; gaps: Gaps }
 
-async function readTask(found: Found, { access, known, deps, gaps, deadline }: Round) {
+async function readTask(found: Found, { access, known, deps, gaps }: Round) {
   const { task, ref } = found
-  const before = known.get(ref)
-  const checkedAt = deps.now?.() ?? Date.now()
-  const keep = (activity: Activity, missing?: Entry['gap']) => {
-    known.set(ref, { found, activity, modifiedAt: task.modifiedAt, gap: missing, checkedAt })
+  const keep = (stories: AsanaStory[], whole: boolean) => {
+    known.set(ref, {
+      found,
+      activity: activityOf(task, stories, access.externalUserId),
+      modifiedAt: whole ? task.modifiedAt : null,
+      checkedAt: deps.now?.() ?? Date.now(),
+    })
   }
 
   try {
-    const options = { pages: STORY_PAGES, deadline }
-    const stories = await listStories(task.gid, access.accessToken, deps, options)
-    const activity = activityOf(task, stories.rows, access.externalUserId)
+    const stories = await listStories(task.gid, access.accessToken, deps, { pages: STORY_PAGES })
 
-    if (stories.whole) keep(activity)
-    // Part of the stories does not take back newer activity that an earlier read found.
-    else keep(before && before.activity.at > activity.at ? before.activity : activity, 'limit')
+    if (!stories.whole) gaps.reason ??= 'limit'
+    keep(stories.rows, stories.whole)
   } catch (error) {
     // The task is still listed as the person's: it stays, with nothing its stories would tell.
-    // Any other failure keeps what was known of it, and it waits its turn again.
-    if (error instanceof InboxError && error.kind === 'access') {
-      keep(activityOf(task, [], access.externalUserId), 'access')
-    } else if (before) before.checkedAt = checkedAt
+    // Any other failure keeps what was known of it until it can be read again.
+    if (error instanceof InboxError && error.kind === 'access') keep([], false)
     gap(gaps, error)
   }
 }
 
-/**
- * The tasks to read now. Those never read go first, then those that changed, then those not read
- * whole together with the ones read longest ago. Known tasks take turns by when they were read.
- */
+/** The tasks to read now: those never read or changed, then those read longest ago. */
 function queueOf(found: Found[], known: Known) {
-  const byCheck = (rows: Found[]) =>
-    rows.toSorted((a, b) => (known.get(a.ref)?.checkedAt ?? 0) - (known.get(b.ref)?.checkedAt ?? 0))
-  const fresh = found
-    .filter(({ ref }) => !known.has(ref))
-    .toSorted((a, b) => Date.parse(b.task.modifiedAt) - Date.parse(a.task.modifiedAt))
-  const seen = found.filter(({ ref }) => known.has(ref))
-  const changed = seen.filter(({ ref, task }) => known.get(ref)?.modifiedAt !== task.modifiedAt)
-  const rest = seen.filter((each) => !changed.includes(each))
-  const half = rest.filter(({ ref }) => known.get(ref)?.gap)
-  const oldest = byCheck(rest.filter((each) => !half.includes(each))).slice(0, MAX_REREADS)
+  const stale = found
+    .filter(({ ref, task }) => known.get(ref)?.modifiedAt !== task.modifiedAt)
+    .toSorted(
+      (a, b) =>
+        Number(known.has(a.ref)) - Number(known.has(b.ref)) ||
+        Date.parse(b.task.modifiedAt) - Date.parse(a.task.modifiedAt),
+    )
+  const checkedAt = ({ ref }: Found) => known.get(ref)?.checkedAt ?? 0
+  const oldest = found
+    .filter((each) => !stale.includes(each))
+    .toSorted((a, b) => checkedAt(a) - checkedAt(b))
+    .slice(0, MAX_REREADS)
 
-  return {
-    queue: [...fresh, ...byCheck(changed), ...byCheck([...half, ...oldest])],
-    urgent: fresh.length + changed.length,
-  }
+  return { queue: [...stale, ...oldest], stale: stale.length }
 }
 
-/** Reads stories up to the ceiling; a new or changed task left out makes the answer not whole. */
-async function refresh(found: Found[], round: Round) {
-  const { queue, urgent } = queueOf(found, round.known)
+/** Reads stories up to the ceiling; only a changed task left out makes the answer not whole. */
+async function refresh(found: Found[], round: Round, deadline: number) {
+  const { queue, stale } = queueOf(found, round.known)
   let asked = 0
   const worker = async () => {
     while (asked < queue.length && !round.gaps.retryAt) {
-      if (asked >= MAX_STORY_READS || Date.now() > round.deadline) {
-        if (asked < urgent) round.gaps.reason ??= 'limit'
+      if (asked >= MAX_STORY_READS || Date.now() > deadline) {
+        if (asked < stale) round.gaps.reason ??= 'limit'
 
         return
       }
@@ -179,10 +163,6 @@ async function refresh(found: Found[], round: Round) {
   }
 
   await Promise.all(Array.from({ length: AT_ONCE }, worker))
-  // A task still not read whole keeps the answer partial, whether or not its turn came.
-  for (const { gap: missing } of round.known.values()) {
-    if (missing) round.gaps.reason ??= missing
-  }
 }
 
 export async function readRound(
@@ -192,7 +172,7 @@ export async function readRound(
 ): Promise<{ listing: InboxListing; retryAt?: number }> {
   const gaps: Gaps = {}
   const deadline = Date.now() + ROUND_MS
-  const { found, settled, none } = await openTasks(access, deps, gaps, deadline)
+  const { found, settled, none } = await openTasks(access, deps, gaps)
   const open = new Set(found.map(({ ref }) => ref))
 
   for (const ref of known.keys()) {
@@ -203,7 +183,7 @@ export async function readRound(
 
     if (entry) entry.found = each
   }
-  await refresh(found, { access, known, deps, gaps, deadline })
+  await refresh(found, { access, known, deps, gaps }, deadline)
   const items = itemsOf(known)
   const coverage = !gaps.reason ? 'complete' : none && !items.length ? 'unavailable' : 'partial'
 

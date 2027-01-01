@@ -6,7 +6,6 @@ import { findLinearWorkspace } from '@/lib/byos/account-integrations'
 import { AppError } from '@/lib/errors'
 
 import { withLinearAccount } from './access'
-import { accountOfRef } from './account-handle'
 import { LinearApiError, linearQuery } from './api'
 import { reconnect } from './connections'
 import { resolveAccountRef } from './grants'
@@ -60,10 +59,37 @@ export const sourceChanged = () =>
 async function personalTaskAccount(owner: Owner, id: string): Promise<TaskAccount> {
   const ref = await resolveAccountRef(owner, id)
 
-  if (ref.source === 'workspace') throw issueDenied()
-  const viewerId = ref.source === 'key' ? ref.row.linearUser : ref.credential.providerUserId
+  if (ref.source === 'key') {
+    const row = ref.row
 
-  return { ...accountOfRef(owner, ref), viewerId }
+    if (row.status !== 'active') throw reconnect()
+
+    return {
+      id: ref.id,
+      source: 'key',
+      viewerId: row.linearUser,
+      name: row.name,
+      linearUser: row.linearName || null,
+      organizationId: row.organizationId,
+      organization: null,
+      handle: { source: 'key', userId: owner.userId, connectionId: row._id, envelope: row.token },
+    }
+  }
+  if (ref.source !== 'oauth') throw issueDenied()
+  const row = ref.credential
+
+  if (row.reconnectRequiredAt || !row.encryptedAccessToken) throw reconnect()
+
+  return {
+    id: ref.id,
+    source: 'oauth',
+    viewerId: row.providerUserId,
+    name: row.workspaceName ?? 'Linear',
+    linearUser: row.login || null,
+    organizationId: row.workspaceId ?? null,
+    organization: null,
+    handle: { source: 'oauth', userId: owner.userId, credentialId: row._id },
+  }
 }
 
 function issueLink(url: string, identifier: string) {

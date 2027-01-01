@@ -26,9 +26,6 @@ const DAY_FIRST = /(?<!\d)\d{1,2}[/.-]\d{1,2}[/.-](?:19|20)\d{2}(?!\d)/gu
 const YEAR_FIRST = /(?<!\d)(?:19|20)\d{2}[/-]\d{2}[/-]\d{2}(?!\d)/gu
 const JOINED_NUMBER = /(?<!\d)\d+[.,][\d.,]*\d/gu
 const YEAR = /^(?:19|20)\d{2}$/u
-const ANY_YEAR = /(?<!\d)(?:19|20)\d{2}(?!\d)/gu
-// A longer run of years can spell a document or an amount.
-const YEARS_KEPT = 4
 const SHORT_NUMBER = /^\d{1,3}$/u
 const LOOSE_DIGITS = 7
 const MONEY = /[$€£]|\b(?:reais|brl|usd|mil|milhao|milhoes|bilhao|bilhoes)\b/u
@@ -50,7 +47,7 @@ const numbers = (text: string) => plain(text).match(JOINED_NUMBER) ?? []
 /** Pages each turn's own searches returned: their addresses are public already. */
 const found = new Map<string, Set<string>>()
 
-export function remember(turn: string, urls: readonly string[]) {
+function remember(turn: string, urls: readonly string[]) {
   const seen = found.get(turn) ?? new Set()
 
   for (const url of urls) seen.add(url)
@@ -98,7 +95,6 @@ export async function isPublicText(
   const sent = tokens(known)
   const company = tokens(teamName)
 
-  if ((plain(text).match(ANY_YEAR)?.length ?? 0) > YEARS_KEPT) return false
   if (MONEY.test(plain(text)) || (await groupRisk(text))) return false
   if (company.length > 1 && ` ${sent.join(' ')} `.includes(` ${company.join(' ')} `)) return false
 
@@ -122,14 +118,14 @@ function addressText(url: string): string | null {
 const refused = () =>
   new WebSearchError(
     'private_data_refused',
-    'Nothing was sent. Leave out company and personal names, CPF, CNPJ, amounts, passwords and keys, and use at most four years. Try again with general terms only, such as the tax, the rule or the agency.',
+    'Nothing was sent. Leave out company and personal names, CPF, CNPJ, amounts, passwords and keys. Try again with general terms only, such as the tax, the rule or the agency.',
   )
 
-export type PublicWords = () => Promise<{ words: ReadonlySet<string>; teamName?: string }>
-
-/** What a routine may send: a text, or a page, which its own search may have just returned. */
-export function outgoing(read: PublicWords) {
-  let known: ReturnType<PublicWords> | undefined
+export function guardRoutineSearch(
+  engine: WebSearchEngine,
+  read: () => Promise<{ words: ReadonlySet<string>; teamName?: string }>,
+): WebSearchEngine {
+  let known: ReturnType<typeof read> | undefined
   const check = async (text: string | null) => {
     known ??= read()
     const { words, teamName } = await known
@@ -138,19 +134,8 @@ export function outgoing(read: PublicWords) {
   }
 
   return {
-    query: check,
-    page: async (turn: string | undefined, url: string) => {
-      if (!turn || !found.get(turn)?.has(url)) await check(addressText(url))
-    },
-  }
-}
-
-export function guardRoutineSearch(engine: WebSearchEngine, read: PublicWords): WebSearchEngine {
-  const sent = outgoing(read)
-
-  return {
     async search(input, scope) {
-      await sent.query(input.query)
+      await check(input.query)
       const result = await engine.search(input, scope)
 
       if (scope.turnKey)
@@ -162,7 +147,8 @@ export function guardRoutineSearch(engine: WebSearchEngine, read: PublicWords): 
       return result
     },
     async fetchPage(input, scope) {
-      await sent.page(scope.turnKey, input.url)
+      if (!scope.turnKey || !found.get(scope.turnKey)?.has(input.url))
+        await check(addressText(input.url))
 
       return engine.fetchPage(input, scope)
     },
@@ -170,9 +156,8 @@ export function guardRoutineSearch(engine: WebSearchEngine, read: PublicWords): 
   }
 }
 
-export const publicWords =
-  (ctx: PreviewToolContext): PublicWords =>
-  async () => {
+export const routineSearchEngine = (ctx: PreviewToolContext): WebSearchEngine =>
+  guardRoutineSearch(createWebSearchEngine({ holdsGoogle }), async () => {
     const [context, team] = await Promise.all([
       readPackage(ctx.sessionId, ctx.teamId),
       ctx.teamId
@@ -184,10 +169,7 @@ export const publicWords =
       words: context ? packageWords(context.installed) : new Set(),
       teamName: team?.name,
     }
-  }
-
-export const routineSearchEngine = (ctx: PreviewToolContext): WebSearchEngine =>
-  guardRoutineSearch(createWebSearchEngine({ holdsGoogle }), publicWords(ctx))
+  })
 
 /** The web tools a routine can really use: a search needs a service that is on for this server. */
 export function routineWebTools(settings = config.mexericaWebsearch): string[] {
@@ -203,12 +185,7 @@ export function routineWebTools(settings = config.mexericaWebsearch): string[] {
 }
 
 /** What a routine is told of the web, so its summary never passes for a search it did not make. */
-export function routineWebNote(
-  available = routineWebTools(),
-  research = config.mexericaResearch.enabled,
-): string {
-  if (research)
-    return 'When the task asks for recent changes, rules or anything else from the internet, use research_search, with general terms only: never a company or personal name, CPF, CNPJ, amount, password or key.'
+export function routineWebNote(available = routineWebTools()): string {
   if (available.includes('web_search'))
     return 'You may also search the public web, with general terms only: never a company or personal name, CPF, CNPJ, amount, password or key.'
   const read = available.length

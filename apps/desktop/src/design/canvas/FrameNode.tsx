@@ -1,4 +1,3 @@
-// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { NodeResizer } from '@xyflow/react'
 import clsx from 'clsx'
 import { AlertTriangle, Download, Play } from 'lucide-react'
@@ -70,17 +69,14 @@ export function FrameNode({ data, selected }: NodeProps) {
           value={frame.title}
           placeholder="Screen"
           className="max-w-[16rem] font-medium text-main"
-          onChange={
-            canvas.canEdit
-              ? (title) => canvas.updateObject(frame.id, (o) => ({ ...o, title }), { record: true })
-              : undefined
+          onChange={(title) =>
+            canvas.updateObject(frame.id, (o) => ({ ...o, title }), { record: true })
           }
         />
         <Menu>
           <MenuTrigger
             className="nodrag nopan rounded px-1.5 py-0.5 text-[11px] text-tertiary hover:bg-state-hover hover:text-main"
             title={t('Frame size')}
-            disabled={!canvas.canEdit}
           >
             {preset
               ? FRAME_PRESETS[preset].label
@@ -161,7 +157,7 @@ export function FrameNode({ data, selected }: NodeProps) {
           />
         )}
       </div>
-      <FrameHandles visible={selected && !interactive} connectable={canvas.canEdit} />
+      <FrameHandles visible={selected && !interactive} />
     </div>
   )
 }

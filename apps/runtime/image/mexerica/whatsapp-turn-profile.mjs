@@ -27,9 +27,6 @@ const TURN_SERVERS = {
 /** Sessions opened with the profile, by the env that asked, so none is reopened even without the flag. */
 const mexericaWhatsappTurnSessions = (globalThis.mexericaWhatsappTurnSessions ??= new Map())
 
-/** The model, effort and speed each of those sessions was opened to run with. */
-const mexericaWhatsappTurnDefaults = (globalThis.mexericaWhatsappTurnDefaults ??= new Map())
-
 /** The env a session asks for the profile with, if any; asking for two at once is refused. */
 export function mexericaWhatsappTurnAsked(params) {
   const env = params?._meta?.claudeCode?.options?.env ?? {}
@@ -44,15 +41,6 @@ export function mexericaWhatsappTurn(params) {
     mexericaWhatsappTurnAsked(params) ||
     (typeof params?.sessionId === 'string' &&
       (globalThis.mexericaWhatsappTurnSessions ?? new Map()).has(params.sessionId))
-  )
-}
-
-/** Whether a setting is one the turn was opened to run with, which the runtime applies once it is open. */
-export function mexericaWhatsappTurnDefault({ sessionId, configId, value }) {
-  return (
-    ['model', 'effort', 'fast'].includes(configId) &&
-    value !== undefined &&
-    mexericaWhatsappTurnDefaults.get(sessionId)?.[configId] === value
   )
 }
 
@@ -130,8 +118,6 @@ export function mexericaWhatsappTurnProfile(options, params, sessionId) {
     params.mcpServers = params.mcpServers.filter((entry) => entry.name === name)
     options.systemPrompt = { type: 'preset', preset: 'claude_code' }
   }
-  const defaults = params._meta?.['ai.nuphos/runtimeDefaults']
-  if (defaults) mexericaWhatsappTurnDefaults.set(sessionId, defaults)
   options.tools = []
   options.allowedTools = []
   options.disallowedTools = [
@@ -149,7 +135,6 @@ export function mexericaWhatsappTurnProfile(options, params, sessionId) {
   options.forwardSubagentText = false
   options.extraArgs = { 'replay-user-messages': '' }
   options.persistSession = false
-  options.promptSuggestions = false
   options.env = {
     ...options.env,
     ENABLE_TOOL_SEARCH: 'false',
@@ -187,8 +172,10 @@ export function patchClaudeWhatsappTurnProfile(source) {
     '    async resumeSession(params) {\n',
     '    async unstable_forkSession(params) {\n',
   ]
-  const setMode = '    async setSessionMode(params) {\n'
-  const setOption = '    async setSessionConfigOption(params) {\n'
+  const reconfigure = [
+    '    async setSessionMode(params) {\n',
+    '    async setSessionConfigOption(params) {\n',
+  ]
   const initialMode =
     '        const initialPermissionMode = creationOpts.permissionMode ?? permissionMode;\n'
   const permission =
@@ -198,8 +185,7 @@ export function patchClaudeWhatsappTurnProfile(source) {
     instructions,
     query,
     ...reopen,
-    setMode,
-    setOption,
+    ...reconfigure,
     initialMode,
     permission,
   ])
@@ -209,7 +195,6 @@ export function patchClaudeWhatsappTurnProfile(source) {
   const functions = [
     mexericaWhatsappTurnAsked,
     mexericaWhatsappTurn,
-    mexericaWhatsappTurnDefault,
     mexericaWhatsappTurnParams,
     mexericaWhatsappTurnServer,
     mexericaWhatsappTurnProfile,
@@ -228,13 +213,8 @@ export function patchClaudeWhatsappTurnProfile(source) {
         `        if (mexericaWhatsappTurn(params)) mexericaWhatsappTurnProfile(options, params, sessionId);\n${query}`,
     )
   for (const anchor of reopen) patched = patched.replace(anchor, () => `${anchor}${REFUSE_REOPEN}`)
-  patched = patched
-    .replace(setMode, () => `${setMode}${REFUSE_RECONFIGURE}`)
-    .replace(
-      setOption,
-      () =>
-        `${setOption}    if (!mexericaWhatsappTurnDefault(params)) {\n${REFUSE_RECONFIGURE}    }\n`,
-    )
+  for (const anchor of reconfigure)
+    patched = patched.replace(anchor, () => `${anchor}${REFUSE_RECONFIGURE}`)
   patched = patched.replace(
     initialMode,
     () =>
@@ -250,7 +230,6 @@ export function patchClaudeWhatsappTurnProfile(source) {
     ...functions.map(String),
     `const TURN_SERVERS = ${JSON.stringify(TURN_SERVERS)};`,
     'const mexericaWhatsappTurnSessions = (globalThis.mexericaWhatsappTurnSessions ??= new Map());',
-    'const mexericaWhatsappTurnDefaults = (globalThis.mexericaWhatsappTurnDefaults ??= new Map());',
     patched,
   ].join('\n')
 }

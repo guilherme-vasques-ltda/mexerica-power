@@ -11,7 +11,7 @@ type Marked = Pick<AgentConversation, 'sessionId' | 'projectBotOf' | 'projectBot
 /** Every conversation but the projects' own Bots, as a Mongo filter: they open from their project. */
 export const NOT_PROJECT_BOT = { projectBotOf: { $exists: false } } as const
 
-/** The database itself refuses a second Bot for the same project, and finds the work they opened. */
+/** The database itself refuses a second Bot for the same project. */
 export async function setupProjectBotIndex(): Promise<void> {
   await agentConversations().createIndex(
     { teamId: 1, projectBotOf: 1 },
@@ -20,14 +20,6 @@ export async function setupProjectBotIndex(): Promise<void> {
       unique: true,
       background: true,
       partialFilterExpression: { projectBotOf: { $exists: true } },
-    },
-  )
-  await agentConversations().createIndex(
-    { teamId: 1, projectBotId: 1 },
-    {
-      name: 'work_of_project_bots',
-      background: true,
-      partialFilterExpression: { projectBotId: { $exists: true } },
     },
   )
 }

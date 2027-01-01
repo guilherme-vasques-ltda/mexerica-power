@@ -25,24 +25,15 @@ export type DecisionAnswer = QuestionAnswer & {
  * answered in: a private channel whose only members are the two.
  */
 export async function ownerBotChat(botId: string, owner: string): Promise<string | undefined> {
-  const chats = await ownerBotChats(botId, owner)
+  const chats = (
+    await agentConversations()
+      .find(privateBotChat(botId, owner), {
+        projection: { sessionId: 1, userId: 1, participantIds: 1 },
+      })
+      .toArray()
+  ).filter((chat) => conversationParticipantIds(chat).length === 1)
 
   return chats.length === 1 ? chats[0]!.sessionId : undefined
-}
-
-/** Every open 1:1 chat the owner has with this Bot, the last used first. */
-export async function ownerBotChats(
-  botId: string,
-  owner: string,
-): Promise<Pick<AgentConversation, 'sessionId'>[]> {
-  const chats = await agentConversations()
-    .find(privateBotChat(botId, owner), {
-      projection: { sessionId: 1, userId: 1, participantIds: 1 },
-      sort: { lastActiveAt: -1 },
-    })
-    .toArray()
-
-  return chats.filter((chat) => conversationParticipantIds(chat).length === 1)
 }
 
 function privateBotChat(botId: string, owner: string): Filter<AgentConversation> {

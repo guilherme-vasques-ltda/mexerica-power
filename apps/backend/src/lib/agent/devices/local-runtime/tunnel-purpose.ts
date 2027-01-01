@@ -23,5 +23,3 @@ export type TunnelPurpose =
   // offline, never a leak.
   | 'private'
   | 'whatsapp'
-  // One HTML screen drawn as a PNG by the person's Desktop.
-  | 'render'

@@ -1,5 +1,4 @@
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
-
 import { AppError } from '@/lib/errors'
 import { getNuphosUserById, signInTime } from '@/lib/identity/auth'
 import { isMfaEnabled } from '@/lib/identity/mfa'
@@ -31,7 +30,6 @@ import {
   socialLinkResultPage,
   socialLinkReturnPage,
 } from '@/mexerica/social-link-page'
-import { webHome } from '@/mexerica/web-return'
 
 import type { SocialProvider } from '@/lib/identity/social'
 import type { SignIn } from '@/lib/identity/start-session'
@@ -59,23 +57,21 @@ const isOtherSite = (c: Context) => {
 }
 
 const handoffPage = (c: Context) =>
-  c.html(socialLinkReturnPage(c.req.header('Accept-Language'), true, webHome(c)), 200, {
+  c.html(socialLinkReturnPage(c.req.header('Accept-Language'), true), 200, {
     Refresh: `0; url=${SOCIAL_LINK_RETURN_PATH}`,
   })
 
 export async function returnNativeSocialLink(c: Context) {
   const lang = c.req.header('Accept-Language')
 
-  if (isOtherSite(c)) return c.html(socialLinkPage(lang, 'restart', webHome(c)), 403)
+  if (isOtherSite(c)) return c.html(socialLinkPage(lang, 'restart'), 403)
   const token = getCookie(c, SOCIAL_LINK_COOKIE)
   const receipt = token ? await readSocialLinkReceipt(token) : null
 
-  if (!receipt) return c.html(socialLinkPage(lang, 'restart', webHome(c)), 400)
+  if (!receipt) return c.html(socialLinkPage(lang, 'restart'), 400)
   const handoff = await findSocialLinkHandoff(receipt)
 
-  return handoff
-    ? redirectToNative(c, handoff, receipt.code)
-    : c.html(socialLinkReturnPage(lang, false, webHome(c)))
+  return handoff ? redirectToNative(c, handoff, receipt.code) : c.html(socialLinkReturnPage(lang))
 }
 
 export async function beginConfirmation(
@@ -99,23 +95,23 @@ export async function beginConfirmation(
     maxAge: SOCIAL_LINK_TTL_SECONDS,
   })
 
-  return c.html(socialLinkPage(c.req.header('Accept-Language'), 'entry', webHome(c)))
+  return c.html(socialLinkPage(c.req.header('Accept-Language'), 'entry'))
 }
 
 export async function confirmSocialLink(c: Context) {
   const lang = c.req.header('Accept-Language')
 
-  if (isOtherSite(c)) return c.html(socialLinkPage(lang, 'restart', webHome(c)), 403)
+  if (isOtherSite(c)) return c.html(socialLinkPage(lang, 'restart'), 403)
   const token = getCookie(c, SOCIAL_LINK_COOKIE)
   const pending = token ? await findSocialLinkConfirmation(token) : null
 
   if (!pending)
     return token && (await readSocialLinkReceipt(token))
       ? handoffPage(c)
-      : c.html(socialLinkPage(lang, 'restart', webHome(c)), 400)
+      : c.html(socialLinkPage(lang, 'restart'), 400)
   const delivery = pending.handle ? await findPendingNativeSession(pending.handle) : null
 
-  if (pending.handle && !delivery) return c.html(socialLinkPage(lang, 'restart', webHome(c)), 400)
+  if (pending.handle && !delivery) return c.html(socialLinkPage(lang, 'restart'), 400)
   const body = await c.req.parseBody().catch(() => ({}) as Record<string, unknown>)
   const code = typeof body.code === 'string' ? body.code.trim() : ''
 
@@ -134,16 +130,16 @@ export async function confirmSocialLink(c: Context) {
     deleteCookie(c, SOCIAL_LINK_COOKIE, linkCookie)
     const user = await getNuphosUserById(userId)
 
-    if (!user) return c.html(socialLinkPage(lang, 'restart', webHome(c)), 400)
+    if (!user) return c.html(socialLinkPage(lang, 'restart'), 400)
 
     return await finishSignIn(c, { user, signedInAt }, pending, delivery, true)
   } catch (error) {
     if (error instanceof AppError && error.code === 'otp_invalid')
-      return c.html(socialLinkPage(lang, 'invalid', webHome(c)), 400)
+      return c.html(socialLinkPage(lang, 'invalid'), 400)
     deleteCookie(c, SOCIAL_LINK_COOKIE, linkCookie)
 
     return c.html(
-      socialLinkPage(lang, 'restart', webHome(c)),
+      socialLinkPage(lang, 'restart'),
       error instanceof AppError && error.status === 429 ? 429 : 400,
     )
   }

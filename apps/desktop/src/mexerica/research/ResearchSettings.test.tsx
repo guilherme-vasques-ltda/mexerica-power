@@ -27,7 +27,6 @@ const { researchKey, researchStateKey } = await import('./use-research')
 const { ResearchSettingsSection } = await import('./ResearchSettingsSection')
 const { BotResearchSection } = await import('./BotResearchSection')
 const { ResearchSourcesCard } = await import('./ResearchSourcesCard')
-const { ResearchSetupCard } = await import('./ResearchSetupCard')
 
 const USER = 'user-1'
 const TEAM = 'team-1'
@@ -190,22 +189,4 @@ test('an expired source warns beside its link and keeps the date the reply depen
   assert.equal(atExpiry.match(/Source may be outdated/g)?.length, 2)
   assert.match(atExpiry, /href="https:\/\/example\.com\/returns"/)
   assert.match(atExpiry, /Last read:/)
-})
-
-test('a routine that could not search says so and offers where to add the key', () => {
-  const card = (offered: object | null) => {
-    settle(both, offered)
-
-    return renderToStaticMarkup(
-      createElement(
-        CurrentUserContext.Provider,
-        { value: { id: USER } as never },
-        createElement(ResearchSetupCard),
-      ),
-    )
-  }
-
-  assert.match(card(offer), /did not search the internet/)
-  assert.match(card(offer), /<button[^>]*>(?:<span[^>]*>)?Open Web research</)
-  assert.equal(card(null), '')
 })

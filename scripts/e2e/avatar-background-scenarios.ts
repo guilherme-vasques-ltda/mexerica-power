@@ -1,7 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // A Bot's background, picked in Change avatar and saved through the real backend.
 import { client, must } from './binding-access-scenarios.ts'
-import { openMembers } from './members.ts'
 import { artifacts, until } from './processes.ts'
 
 import type { Scenario } from './ui.ts'
@@ -93,13 +92,20 @@ export const avatarBackgroundScenarios: Scenario[] = [
 
       await post.waitFor({ timeout: 60_000 })
       await post.locator('[data-avatar-background="sky"]').first().waitFor({ timeout: 10_000 })
+      // This chat's members button: the one wearing the Bot's face. Stacked faces overlap, so
+      // the disc is in the button rather than fully on screen.
+      const members = page
+        .locator('button[title="Members"]')
+        .filter({ has: page.locator('[data-avatar-background="sky"]') })
+        .first()
+
+      await members.waitFor({ timeout: 10_000 })
       await page.screenshot({ path: `${artifacts}/avatar-background-chat.png` })
       await shootBothThemes(page, 'sky-chat')
-      const members = await openMembers(page)
-
-      await members.locator('[data-avatar-background="sky"]').first().waitFor({ timeout: 10_000 })
+      await members.click()
       await page.screenshot({ path: `${artifacts}/avatar-background-members.png` })
       await shootBothThemes(page, 'sky-members')
+      await page.keyboard.press('Escape')
     },
   },
 ]
