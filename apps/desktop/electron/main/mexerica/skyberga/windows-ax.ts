@@ -1,6 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The driver names Windows controls by their UI Automation type. The rules of Skyberga read the
 // names of the Mac, so the window is translated here once. `Control.Role` in skyberga-windows.cs matches it.
+import { FIELDS } from './single-field.ts'
+import type { AxSnapshot } from './ax-resolver.ts'
+
 type Row = Record<string, unknown>
 
 const ROLES: Record<string, string> = {
@@ -48,6 +51,7 @@ export function windowsAx(window: Row | null): Row | null {
   return (
     window && {
       ...window,
+      windowsRead: true,
       elements: rows(window.elements, (row) => ({
         ...row,
         role: roleOf(row),
@@ -58,6 +62,60 @@ export function windowsAx(window: Row | null): Row | null {
       observations: rows(window.observations, (row) => ({ ...row, role: roleOf(row) })),
     }
   )
+}
+
+const PAGE_TEXT = new Set([
+  'AXStaticText',
+  'AXHeading',
+  'AXTable',
+  'AXRow',
+  'AXCell',
+  'AXHeaderItem',
+])
+
+export function windowsPageText(result: Row, nodes: AxSnapshot['nodes']) {
+  if (result.windowsRead !== true) return {}
+  const byIndex = new Map(nodes.map((node) => [node.index, node]))
+  const insidePage = (row: Row) => {
+    let parent = row.parent_index
+
+    for (let depth = 0; typeof parent === 'number' && depth < 64; depth++) {
+      const node = byIndex.get(parent)
+
+      if (!node || FIELDS.has(node.role) || node.role === 'AXSecureTextField') return false
+      if (node.role === 'AXWebArea') return true
+      parent = node.parent_index
+    }
+
+    return false
+  }
+  const labels = (value: unknown, shown: (row: Row) => boolean) =>
+    Array.isArray(value)
+      ? value.slice(0, 10_000).flatMap((raw: Row | null) => {
+          if (!raw || raw.in_web_content !== true || !shown(raw) || !insidePage(raw)) return []
+          const { label, value, automation_id } = raw
+
+          return typeof label === 'string' && label !== value && label !== automation_id
+            ? [label.slice(0, 2048)]
+            : []
+        })
+      : []
+  const pageText = [
+    ...labels(
+      result.observations,
+      (row) => typeof row.role === 'string' && PAGE_TEXT.has(row.role),
+    ),
+    ...labels(
+      result.elements,
+      (row) =>
+        row.is_password === false &&
+        row.enabled !== false &&
+        typeof row.role === 'string' &&
+        FIELDS.has(row.role),
+    ),
+  ]
+
+  return pageText.length ? { pageText } : {}
 }
 
 export const namedAsMac = (window: Row | null) =>

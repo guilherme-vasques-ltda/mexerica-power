@@ -1,0 +1,107 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { decodeDriverAx } from './driver-window.ts'
+import { sightOf } from './window-view.ts'
+import { windowsAx } from './windows-ax.ts'
+
+const at = { appPid: 17, windowId: 18 }
+const metadata = {
+  appName: 'Microsoft Edge',
+  windowTitle: 'Inventory probe',
+  bundleId: 'msedge.exe',
+  site: 'https://inventory.example',
+  frontmost: true,
+  displayId: '1',
+  scale: 1,
+  windowFrame: { x: 0, y: 0, width: 800, height: 600 },
+  surfaceIdentity: '17:18:123456',
+}
+const elements = [
+  { element_index: 14, role: 'Document', automation_id: 'RootWebArea' },
+  {
+    element_index: 17,
+    role: 'Edit',
+    label: 'Requester',
+    automation_id: 'requester',
+    is_password: false,
+    parent_index: 14,
+    depth: 1,
+    in_web_content: true,
+  },
+  {
+    element_index: 18,
+    role: 'Edit',
+    label: 'secret value',
+    value: 'secret value',
+    is_password: true,
+    parent_index: 14,
+    depth: 1,
+    in_web_content: true,
+  },
+  {
+    element_index: 19,
+    role: 'Edit',
+    label: 'field value',
+    value: 'field value',
+    is_password: false,
+    parent_index: 14,
+    depth: 1,
+    in_web_content: true,
+  },
+]
+const observations = [
+  { role: 'Text', label: 'Available inventory', parent_index: 14, in_web_content: true },
+  { role: 'Table', label: 'Parts stock', parent_index: 14, in_web_content: true },
+  { role: 'DataItem', label: 'Blue sprocket', parent_index: 14, in_web_content: true },
+  { role: 'DataItem', label: '47 units', parent_index: 14, in_web_content: true },
+  { role: 'Text', label: 'chrome text', parent_index: 14 },
+  { role: 'Text', label: 'typed text', parent_index: 17, in_web_content: true },
+  { role: 'Text', label: 'password text', parent_index: 18, in_web_content: true },
+  { role: 'Text', value: 'unlabelled value', parent_index: 14, in_web_content: true },
+]
+const read = (seen: object[], window = metadata) => {
+  const reading = decodeDriverAx(
+    windowsAx({
+      pid: at.appPid,
+      window_id: at.windowId,
+      snapshot_id: 's1',
+      total_element_count: elements.length,
+      elements,
+      observations: seen,
+    }),
+    at,
+    window,
+    100,
+  )
+  assert.ok(reading)
+
+  return sightOf(reading)
+}
+
+test('Edge shows page text independently of actionable controls and destination evidence', () => {
+  const withText = read(observations)
+  const withoutText = read([])
+  assert.deepEqual(
+    { ...withText.screen },
+    {
+      ...withoutText.screen,
+      pageText: ['Available inventory', 'Parts stock', 'Blue sprocket', '47 units', 'Requester'],
+    },
+  )
+  assert.deepEqual(withText.names, withoutText.names)
+  assert.deepEqual(withText.pageTexts, withoutText.pageTexts)
+  assert.equal(withText.content, withoutText.content)
+})
+
+test('a window without a verified site never exports renderer observations', () => {
+  const noSite = { ...metadata, site: '' }
+  assert.deepEqual(read(observations, noSite).screen, read([], noSite).screen)
+})
+
+test('Windows page text is capped and flags that more was found', () => {
+  const { screen } = read(Array.from({ length: 180 }, () => observations[0]!))
+  assert.equal(screen.pageText?.length, 150)
+  assert.equal(screen.pageTextMore, true)
+  assert.equal(screen.more, false)
+})

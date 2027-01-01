@@ -1,6 +1,32 @@
 {
   "items": [
     {
+      "kind": "fixed",
+      "text": {
+        "en": "In the Windows preview, Skyberga can read more page text in Edge, including headings, table cells and field names.",
+        "pt-BR": "Na prévia do Windows, a Skyberga lê mais texto das páginas no Edge, incluindo títulos, células de tabela e nomes de campos.",
+        "pt-PT": "Na pré-visualização do Windows, a Skyberga lê mais texto das páginas no Edge, incluindo títulos, células de tabelas e nomes de campos.",
+        "es": "En la vista previa de Windows, Skyberga puede leer más texto de las páginas en Edge, incluidos encabezados, celdas de tablas y nombres de campos.",
+        "es-AR": "En la vista previa de Windows, Skyberga puede leer más texto de las páginas en Edge, incluidos encabezados, celdas de tablas y nombres de campos.",
+        "fr": "Dans l’aperçu Windows, Skyberga lit davantage de texte sur les pages dans Edge, notamment les titres, les cellules de tableau et les noms de champs.",
+        "it": "Nell’anteprima per Windows, Skyberga legge più testo delle pagine in Edge, tra cui titoli, celle delle tabelle e nomi dei campi.",
+        "de": "In der Windows-Vorschau kann Skyberga in Edge mehr Seitentext lesen, darunter Überschriften, Tabellenzellen und Feldnamen.",
+        "pl": "W wersji zapoznawczej dla Windows Skyberga odczytuje w Edge więcej tekstu ze stron, w tym nagłówki, komórki tabel i nazwy pól.",
+        "ru": "В предварительной версии для Windows Skyberga читает больше текста страниц в Edge, включая заголовки, ячейки таблиц и названия полей.",
+        "uk": "У попередній версії для Windows Skyberga читає більше тексту сторінок в Edge, зокрема заголовки, клітинки таблиць і назви полів.",
+        "id": "Di versi pratinjau Windows, Skyberga dapat membaca lebih banyak teks halaman di Edge, termasuk judul, sel tabel, dan nama kolom isian.",
+        "ja": "Windows プレビューでは、Skyberga が Edge のページから見出し、表のセル、入力欄の名前など、より多くのテキストを読み取れます。",
+        "ko": "Windows 미리 보기에서 Skyberga가 Edge 페이지의 제목, 표 셀, 필드 이름 등 더 많은 텍스트를 읽을 수 있습니다.",
+        "zh-CN": "在 Windows 预览版中，Skyberga 可以在 Edge 中读取更多页面文本，包括标题、表格单元格和字段名称。",
+        "zh-TW": "在 Windows 預覽版中，Skyberga 可以在 Edge 中讀取更多網頁文字，包括標題、表格儲存格和欄位名稱。",
+        "th": "ในรุ่นตัวอย่างบน Windows Skyberga อ่านข้อความหน้าเว็บใน Edge ได้มากขึ้น รวมถึงหัวข้อ เซลล์ตาราง และชื่อช่องกรอกข้อมูล",
+        "hi": "Windows प्रीव्यू में Skyberga अब Edge के पेजों का ज़्यादा टेक्स्ट पढ़ सकती है, जिसमें शीर्षक, तालिका के सेल और फ़ील्ड के नाम शामिल हैं।",
+        "bn": "Windows প্রিভিউতে Skyberga Edge-এর পাতায় শিরোনাম, টেবিলের ঘর ও ফিল্ডের নামসহ আরও বেশি লেখা পড়তে পারে।",
+        "ur": "Windows پیش منظر میں Skyberga، Edge کے صفحات پر مزید متن پڑھ سکتی ہے، جس میں سرخیاں، جدول کے خانے اور فیلڈ کے نام شامل ہیں۔",
+        "gn": "Windows ra’ãha-pe, Skyberga omoñe’ẽve Edge kuatiarogue jehaipyre, umíva apytépe teratee, tabla ryepypegua ha tenda oñemyenyhẽva réra."
+      }
+    },
+    {
       "kind": "new",
       "text": {
         "en": "Each project can have a **Wiki**: your AI writes a small book about what the project is, what it does, its parts and its decisions. It updates by itself, only where something changed, and never overwrites what a person wrote. Open it in the project's settings.",

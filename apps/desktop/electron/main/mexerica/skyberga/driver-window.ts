@@ -10,13 +10,13 @@ import { readDisplayMessage } from './step-draft.ts'
 import { documentText } from './document-text.ts'
 import { longReads, readArgs } from './driver-read.ts'
 import { showsPage } from './recipient.ts'
+import { windowsPageText } from './windows-ax.ts'
 import { numbersShown } from './step-evidence.ts'
 import { otherTab, tabOf } from './step-tab.ts'
 import type { MessageProbe } from './step-draft.ts'
 import { aimedArea, withinPointWindow } from './point-capture.ts'
 import type { PointPinCapture } from './point-capture.ts'
 import type { SurfaceIdentity, WindowAddress } from './safety-gate.ts'
-
 type Metadata = Pick<
   AxSnapshot,
   | 'frontmost'
@@ -47,7 +47,7 @@ const integer = (value: unknown): value is number =>
   typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
 const str = (v: unknown) => (typeof v === 'string' ? v : undefined)
 
-/** Decode the Spike's tree_format=elements. Keep only the allowlisted fields, including no observations. */
+/** Decode only the allowlisted window fields. */
 export function decodeDriverAx(
   value: unknown,
   target: WindowAddress,
@@ -131,10 +131,11 @@ export function decodeDriverAx(
     metadata
   const tab = tabOf(metadata)
 
-  const numbers = showsPage(metadata) ? '' : numbersShown(result.observations)
-
+  const page = showsPage(metadata)
+  const numbers = page ? '' : numbersShown(result.observations)
   const state = {
     ...(numbers && { numbers }),
+    ...(page && metadata.site && windowsPageText(result, nodes)),
     ...(metadata.bundleId ? { bundleId: metadata.bundleId } : {}),
     ...(metadata.site && { site: metadata.site }),
     ...(tab && { tab }),
@@ -154,7 +155,6 @@ export function decodeDriverAx(
   }
 
   if (probe) readDisplayMessage(state, result, probe)
-
   return state
 }
 
