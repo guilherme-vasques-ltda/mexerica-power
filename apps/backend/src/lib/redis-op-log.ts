@@ -56,7 +56,8 @@ function safely<T>(read: () => T): T | undefined {
  * are not seen and leave `command` unset. Nothing here throws.
  */
 export function trackRedisOp(client: RedisQueueView) {
-  const caller = safely(() => callerFrame(new Error('redis op caller').stack))
+  // The stack is only turned into text when an op fails: that costs more than most ops do.
+  const origin = new Error('redis op caller')
   const context = turn.getStore()
   const start = performance.now()
   const queued = safely(() => client.commandQueue.length)
@@ -80,7 +81,7 @@ export function trackRedisOp(client: RedisQueueView) {
     fields() {
       return {
         role: 'client',
-        caller,
+        caller: safely(() => callerFrame(origin.stack)),
         command,
         elapsed_ms: Math.round(performance.now() - start),
         status: safely(() => client.status),
