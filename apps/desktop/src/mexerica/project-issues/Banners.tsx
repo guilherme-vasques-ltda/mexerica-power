@@ -26,7 +26,7 @@ function Banner({
   return (
     <div
       role="status"
-      className={`mx-3.5 mb-2 flex shrink-0 items-center gap-2.5 rounded-[10px] py-2 pe-2 ps-3 text-[13px] ${asks ? 'bg-state-selected' : 'bg-surface-sunken'}`}
+      className={`mx-[var(--issues-edge,0.875rem)] mb-2 flex shrink-0 items-center gap-2.5 rounded-[10px] py-2 pe-2 ps-3 text-[13px] ${asks ? 'bg-state-selected' : 'bg-surface-sunken'}`}
     >
       {icon}
       <p className="min-w-0 flex-1 text-main">
@@ -44,6 +44,7 @@ export function Banners({
   offline,
   stale,
   readOnly,
+  byRole = false,
   tasks,
   issues,
   ask,
@@ -59,6 +60,8 @@ export function Banners({
   /** The last refresh failed; what is shown is from before. */
   stale: boolean
   readOnly: boolean
+  /** It is their role that only reads, not the account. */
+  byRole?: boolean
   tasks: IssueTask[]
   issues: Issue[]
   /** The question still open for this person, if any. */
@@ -117,9 +120,13 @@ export function Banners({
       <Banner
         icon={<Eye className="h-4 w-4 shrink-0 text-tertiary" aria-hidden />}
         title={t('Read only.')}
-        text={t('To change issues, connect your own Linear account.')}
+        text={
+          byRole
+            ? t('Your role in this team lets you see the issues, not change them.')
+            : t('To change issues, connect your own Linear account.')
+        }
       >
-        {onConnect && (
+        {onConnect && !byRole && (
           <Button variant="secondary" size="sm" onClick={onConnect}>
             {t('Connect my account')}
           </Button>

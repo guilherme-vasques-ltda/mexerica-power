@@ -1,5 +1,6 @@
 // A linked project the person can see: the header, filters, banners and the list or the board.
 import { useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 
 import { t } from '../../i18n'
 
@@ -158,6 +159,19 @@ export function Workspace({
   const name = linkName(state.link)
   const clear = () => setChoices(START)
 
+  const actions = (
+    <HeaderActions
+      linkName={name}
+      linkState={freshness}
+      failed={failed}
+      view={view}
+      onSettings={() => setDialog('settings')}
+      onView={() => setView(view === 'list' ? 'board' : 'list')}
+      onKeys={() => setDialog('keys')}
+      onCreate={canCreate ? () => create() : undefined}
+    />
+  )
+
   return (
     <BoardContext.Provider value={board}>
       <div className="relative flex min-h-0 flex-1 flex-col">
@@ -166,18 +180,13 @@ export function Workspace({
           inert={Boolean(props.issueId)}
           className={`flex min-h-0 flex-1 flex-col ${props.issueId ? 'invisible' : ''}`}
         >
-          <Header projectName={props.projectName} onBack={props.onBack}>
-            <HeaderActions
-              linkName={name}
-              linkState={freshness}
-              failed={failed}
-              view={view}
-              onSettings={() => setDialog('settings')}
-              onView={() => setView(view === 'list' ? 'board' : 'list')}
-              onKeys={() => setDialog('keys')}
-              onCreate={canCreate ? () => create() : undefined}
-            />
-          </Header>
+          {props.actionsIn === undefined ? (
+            <Header projectName={props.projectName} onBack={props.onBack}>
+              {actions}
+            </Header>
+          ) : (
+            props.actionsIn && createPortal(actions, props.actionsIn)
+          )}
           <Toolbar
             tab={choices.tab}
             chips={choices.chips}
@@ -196,6 +205,7 @@ export function Workspace({
             offline={!online}
             stale={data.list.isError && Boolean(data.list.data)}
             readOnly={!state.canWrite}
+            byRole={state.readOnly === 'role'}
             tasks={data.tasks}
             issues={data.issues}
             ask={ask}
@@ -236,6 +246,7 @@ export function Workspace({
             writes={state.link.sync.enabled && state.consent === 'yes'}
             offline={!online}
             readOnly={!state.canWrite}
+            byRole={state.readOnly === 'role'}
             onGo={props.onIssueChange}
             onCreate={() => create()}
             onHelp={() => setDialog('keys')}

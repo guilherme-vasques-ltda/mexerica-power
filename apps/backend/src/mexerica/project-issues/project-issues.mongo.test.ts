@@ -420,6 +420,33 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('project issues from Linear', () 
     }
   })
 
+  test('a project for chosen people shows its issues to them alone, each by their own account', async () => {
+    const { base } = await linked(
+      { kind: 'all' },
+      { visibility: 'members', memberIds: [caio, dora] },
+    )
+
+    await addKey(bia, [linear.red, linear.blue])
+    await addKey(caio, [linear.blue])
+    const left = as({ userId: bia, role: 'ADMINISTRATOR' })
+
+    for (const path of ['', '/link', '/meta', '/options', '/bots', `/${linear.issues[0].id}`]) {
+      const res = await left('GET', `${base}${path}`)
+
+      expect([path, res.status]).toEqual([path, 404])
+      expect(JSON.stringify(res.body)).toContain('project_not_found')
+    }
+    const seen = await as({ userId: caio })('GET', base)
+
+    expect(seen.body.issues.length).toBeGreaterThan(0)
+    expect(new Set(seen.body.issues.map((each: { team: { id: string } }) => each.team.id))).toEqual(
+      new Set([linear.blue]),
+    )
+    const none = await as({ userId: dora })('GET', `${base}/link`)
+
+    expect(none.body).toEqual({ linked: true, access: 'none', canEdit: false })
+  })
+
   test('only who edits the project changes the link, on the revision they saw', async () => {
     const { base, key } = await linked({ kind: 'team', id: linear.red })
     const bias = await addKey(bia, [linear.red])
@@ -484,6 +511,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('project issues from Linear', () 
     const count = linear.issues.length
 
     expect((await viewer('GET', base)).status).toBe(200)
+    expect((await viewer('GET', `${base}/link`)).body).toMatchObject({
+      canWrite: false,
+      readOnly: 'role',
+    })
     expect((await viewer('POST', base, { id, title: 'x', teamId: linear.red })).status).toBe(403)
     expect((await viewer('PATCH', `${base}/${issue.id}`, { title: 'x' })).status).toBe(403)
     expect((await viewer('POST', `${base}/${issue.id}/comments`, { id, body: 'x' })).status).toBe(
