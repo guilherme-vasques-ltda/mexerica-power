@@ -1,10 +1,12 @@
 // Mexerica: `node --experimental-strip-types scripts/e2e/run-automatic-channels.ts`. What an Agent may do
 // in a channel in a turn nobody is watching, the same list on Pi and on OpenCode: the real server,
-// OpenAB and CLIs, and a simulated model. SHOTS=1 also opens the Desktop on what a refusal leaves.
+// OpenAB and CLIs, and a simulated model. SHOTS=1 also opens the Desktop on what a refusal
+// leaves, in the language of LOCALE.
 import { mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 
 import { client, must } from './binding-access-scenarios.ts'
+import { mongo } from './database.ts'
 import { startDesktop } from './desktop.ts'
 import { startKeyAi } from './key-ai-stub.ts'
 import { steps } from './mexerica-ai-steps.ts'
@@ -20,7 +22,7 @@ import {
 import { startSecondComputer } from './second-computer.ts'
 import { signInScenarios } from './sign-in-scenarios.ts'
 import { createTrigger } from './trigger-scenarios.ts'
-import { closeEditBot, openBotTask, openBots, openEditBot, openRow } from './ui.ts'
+import { openBotTask, openBots, openRow } from './ui.ts'
 
 import type { Step } from './mexerica-ai-steps.ts'
 import type { Json } from './run-pi-common.ts'
@@ -29,18 +31,32 @@ import type { Stack } from './stack.ts'
 const opencode = process.env.OPENCODE ?? '/usr/bin/opencode'
 /** Longer than the server waits to call again an Agent that did not answer. */
 const QUIET_MS = 12_000
+/** The language of the person's account, and of the app in the pictures. */
+const LOCALE = process.env.LOCALE ?? 'en'
+const catalog = (path: string) =>
+  JSON.parse(
+    readFileSync(join(import.meta.dirname, '../../apps/desktop/src', path), 'utf8'),
+  ) as Record<string, string>
+const words = catalog(
+  LOCALE === 'en' ? 'mexerica/plain-text/en.json' : `i18n/locales/${LOCALE}.json`,
+)
+const said = (text: string) => words[text] ?? text
 const DISPATCHER: Record<string, string> = {
   pi: 'mcp__nuphos_tools__nuphos_tool',
   opencode: 'nuphos-tools_nuphos_tool',
 }
 
-/** The conversation and the automation of each Agent, as its owner sees them. */
+/** The conversation, the access and the automation of each Agent, as its owner sees them. */
 async function shots(stack: Stack, agents: { provider: string; title: string }[]) {
   const { page } = await startDesktop(stack.apiUrl)
-  const shot = (name: string) => page.screenshot({ path: join(artifacts, `${name}.png`) })
+  const shot = (name: string) => page.screenshot({ path: join(artifacts, `${name}-${LOCALE}.png`) })
+  const speak = async (locale: string) => {
+    await page.evaluate((value) => localStorage.setItem('nuphos.locale', value), locale)
+    await page.reload()
+  }
 
   page.setDefaultTimeout(30_000)
-  await page.evaluate(() => localStorage.setItem('nuphos.locale', 'en'))
+  await speak('en')
   for (const scenario of signInScenarios) await scenario.run(page, stack)
   try {
     for (const { provider, title } of agents) {
@@ -48,27 +64,38 @@ async function shots(stack: Stack, agents: { provider: string; title: string }[]
       await openRow(page, title)
       await openBotTask(page)
       await page.getByText(`END-${provider}-full-access-routine`).first().waitFor()
-      const line = page.getByText('could not post in another channel').first()
+      await speak(LOCALE)
+      const change = page.getByRole('button', { name: said('Change access'), exact: true }).first()
 
       // Only the part of a long conversation in sight is drawn.
+      await page.getByText(`END-${provider}-full-access-routine`).first().waitFor()
       await page.mouse.move(850, 400)
       await until('the refusal in the conversation', async () => {
-        if (await line.isVisible()) return true
+        if (await page.getByText(`END-${provider}-answer-where-called`).first().isVisible())
+          return change.isVisible()
         await page.mouse.wheel(0, -400)
         await page.waitForTimeout(300)
 
         return false
       })
-      await line.scrollIntoViewIfNeeded()
       await shot(`${provider}-conversation`)
-      const panel = await openEditBot(page, 'Automations')
+      await change.click()
+      const tabs = page.getByRole('tablist', { name: said('Edit Bot'), exact: true })
 
-      await shot(`${provider}-automations`)
-      await panel.getByRole('button', { name: 'Edit', exact: true }).first().click()
-      await page.getByText('Post in another channel').first().scrollIntoViewIfNeeded()
+      await tabs.waitFor()
+      await page.waitForTimeout(1_000)
+      await shot(`${provider}-access`)
+      await tabs.getByRole('tab', { name: said('Automations'), exact: true }).click()
+      await page.getByText(`Routine ${provider}`).filter({ visible: true }).last().click()
+      await page.getByRole('button', { name: said('Edit'), exact: true }).last().click()
+      const dialog = page.getByRole('dialog', { name: said('Edit automation'), exact: true })
+
+      await dialog.getByText(said('Post in another channel')).scrollIntoViewIfNeeded()
       await shot(`${provider}-automation`)
-      await page.keyboard.press('Escape')
-      await closeEditBot(page)
+      await dialog.getByRole('button', { name: said('Change access'), exact: true }).waitFor()
+      await speak('en')
+      if (await page.getByRole('button', { name: 'Back to app', exact: true }).isVisible())
+        await page.getByRole('button', { name: 'Back to app', exact: true }).click()
     }
     pass('the owner sees it on Desktop, in the conversation and in the automation')
   } catch (error) {
@@ -85,6 +112,11 @@ await prove(async () => {
   const team = `teamId=${teamId}`
 
   grantMexericaAi(stack, stack.email)
+  mongo(
+    stack,
+    `await db.collection('users').updateOne({ email: args.email }, { $set: { language: args.language } })`,
+    { email: stack.email, language: LOCALE },
+  )
   const runtimes = async () =>
     ((await as('GET', `/teams/${teamId}/agent-runtimes`)).body as Json).runtimes as Json[]
   const owner = String((await runtimes()).find((r) => r.local?.ownerUserId)?.local.ownerUserId)
@@ -227,7 +259,7 @@ await prove(async () => {
     ).body as Json
 
     must(
-      told.length > 0 && told.every(({ errorText }) => /Full Access/u.test(String(errorText))),
+      told.length > 0 && told.every(({ errorText }) => String(errorText).includes(said('Full Access'))),
       `${provider}: the conversation to say what was refused, got ${JSON.stringify(told)}`,
     )
     found['the routine says'] = JSON.stringify((leftOut as Json[]).map(({ steps }) => steps))
