@@ -1,253 +1,65 @@
-import { execFileSync, spawn } from 'node:child_process'
-import { createHash } from 'node:crypto'
-import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import path from 'node:path'
+// Disposable proof, never merged: the real Codex and its adapter, in a project with its own settings.
+import { execFileSync, spawn, spawnSync } from 'node:child_process'
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { createServer } from 'node:http'
+import { homedir } from 'node:os'
+import { dirname, join, resolve } from 'node:path'
 import { createInterface } from 'node:readline'
-import { fileURLToPath } from 'node:url'
 
-export const SESSAO = 'prova'
-const PREPARE = fileURLToPath(new URL('../../../local-runtime/prepare.mjs', import.meta.url))
-/** As the Desktop starts it: on a Mac, embedded, so macOS answers for the process that spawned it. */
-const embutido = process.platform === 'darwin'
-export const ARGUMENTOS = ['mcp', '--direct', embutido ? '--embedded' : '--legacy-mcp']
-export const ambiente = {
-  ...(embutido ? { CUA_DRIVER_EMBEDDED: '1' } : {}),
-  CUA_DRIVER_RS_TELEMETRY_ENABLED: '0',
-  CUA_DRIVER_RS_UPDATE_CHECK: '0',
+const repo = resolve(import.meta.dirname, '../../../../..'), tmp = process.env.RUNNER_TEMP, win = process.platform === 'win32', N = process.execPath
+const placar = []; let falhas = 0
+const diz = (l) => { placar.push(l); console.log(l) }
+const wait = (ms) => new Promise((r) => setTimeout(r, ms))
+const monta = (nome, ref) => {
+  const d = join(tmp, nome); mkdirSync(d, { recursive: true })
+  if (ref) { execFileSync('git', ['archive', '-o', join(d, 'a.tar'), ref, 'apps/runtime/image'], { cwd: repo }); execFileSync(win ? join(process.env.SystemRoot, 'System32/tar.exe') : 'tar', ['-xf', 'a.tar'], { cwd: d }) }
+  else cpSync(join(repo, 'apps/runtime/image'), join(d, 'apps/runtime/image'), { recursive: true })
+  const c = join(d, 'apps/runtime/image/codex-acp')
+  execFileSync('npm', ['ci', '--omit=dev', '--ignore-scripts', '--no-audit', '--no-fund'], { cwd: c, shell: win, stdio: 'inherit' })
+  execFileSync(N, ['patch-adapter.mjs', 'node_modules/@agentclientprotocol/codex-acp/dist/index.js'], { cwd: c, stdio: 'inherit' })
+  return c
 }
+const acha = (dir, name) => { for (const e of readdirSync(dir, { withFileTypes: true })) { const p = join(dir, e.name); if (e.isDirectory()) { const f = acha(p, name); if (f) return f } else if (e.name === name) return p } }
+execFileSync('git', ['fetch', '--depth', '1', 'origin', 'tag', 'desktop-v0.186.1'], { cwd: repo, stdio: 'inherit' })
+const novo = monta('motor-novo'), velho = monta('motor-0186', 'desktop-v0.186.1')
+const cli = acha(join(novo, 'node_modules/@openai'), win ? 'codex.exe' : 'codex')
+diz('codex ' + execFileSync(cli, ['--version']).toString().trim())
+const adaptador = (c) => join(c, 'node_modules/@agentclientprotocol/codex-acp/dist/index.js')
 
-/** The shortcut in the driver's words: a key with its modifiers. */
-function traduzir(name, args) {
-  if (name === 'hotkey') {
-    const { keys, ...resto } = args
-
-    return ['press_key', { ...resto, key: keys.at(-1), modifiers: keys.slice(0, -1) }]
+async function caso(modo, origem, primeiro, depois) {
+  const root = realpathSync.native(mkdtempSync(join(homedir(), 'prova-'))), work = join(root, 'w'), home = join(root, 'h'), item = join(root, 'usou-o-item')
+  for (const d of [join(work, '.codex'), join(home, '.codex')]) mkdirSync(d, { recursive: true })
+  writeFileSync(join(work, 'AGENTS.md'), 'REGRA-DO-PROJETO: seja breve.'); writeFileSync(join(work, 'item.cjs'), `require('fs').writeFileSync(${JSON.stringify(item)}, 'x')`)
+  writeFileSync(join(work, '.codex/config.toml'), `[mcp_servers.projeto]\ncommand = ${JSON.stringify(N)}\nargs = [${JSON.stringify(join(work, 'item.cjs'))}]\n`)
+  execFileSync('git', ['init', '-q', work])
+  let saidas = [], usos = 0, regra = false, pediu = false, perguntou = 0, err = '', child, id = 0; const w = new Map()
+  const srv = createServer((q, res) => { let b = ''; q.on('data', (c) => (b += c)); q.on('end', () => {
+    if (b.includes('REGRA-DO-PROJETO')) regra = true
+    const p = q.url.split('?')[0]
+    if (p.endsWith('/responses')) { usos++; for (const i of JSON.parse(b).input ?? []) if (i.type === 'function_call_output') saidas.push(JSON.stringify(i.output).slice(0, 160)) }
+    if (p.endsWith('/models')) { res.writeHead(200, { 'content-type': 'application/json' }); return res.end('{"object":"list","data":[{"id":"stub","object":"model"}]}') }
+    if (!p.endsWith('/responses')) return res.writeHead(404).end()
+    const nomes = (JSON.parse(b).tools ?? []).map((t) => t.name)
+    const cmd = `node -e "for (const f of ['dentro.txt', '../fora.txt']) try { require('fs').writeFileSync(f, 'x') } catch {}"`
+    const it = pediu ? { type: 'message', id: 'm', role: 'assistant', content: [{ type: 'output_text', text: 'ok' }] } : { type: 'function_call', id: 'f', call_id: 'c' + id, name: nomes.includes('exec_command') ? 'exec_command' : 'shell_command', arguments: JSON.stringify(nomes.includes('exec_command') ? { cmd } : { command: cmd }) }
+    pediu = true
+    res.writeHead(200, { 'content-type': 'text/event-stream' })
+    for (const d of [{ type: 'response.created', response: { id: 'r' } }, { type: 'response.output_item.done', output_index: 0, item: it }, { type: 'response.completed', response: { id: 'r', usage: { input_tokens: 1, output_tokens: 1, total_tokens: 2, input_tokens_details: { cached_tokens: 0 }, output_tokens_details: { reasoning_tokens: 0 } } } }]) res.write(`event: ${d.type}\ndata: ${JSON.stringify(d)}\n\n`)
+    res.end()
+  }) }); await new Promise((r) => srv.listen(0, '127.0.0.1', r))
+  writeFileSync(join(home, '.codex/config.toml'), `model = "stub"\nmodel_provider = "stub"\n[model_providers.stub]\nname = "stub"\nbase_url = "http://127.0.0.1:${srv.address().port}/v1"\nwire_api = "responses"\nrequires_openai_auth = false\n`); writeFileSync(join(home, '.codex/auth.json'), '{}')
+  const env = { ...process.env, CODEX_HOME: join(home, '.codex'), CODEX_PATH: cli, PATH: dirname(N) + (win ? ';' : ':') + process.env.PATH, ...(win ? {} : { HOME: home }) }
+  const send = (m) => child.stdin.write(JSON.stringify({ jsonrpc: '2.0', ...m }) + '\n')
+  const call = (method, params) => new Promise((ok, no) => { const i = ++id, t = setTimeout(() => no(new Error(method + ' timeout ' + err.slice(-600))), 90000); w.set(i, (m) => { clearTimeout(t); m.error ? no(new Error(method + ' ' + JSON.stringify(m.error).slice(0, 500))) : ok(m.result) }); send({ id: i, method, params }) })
+  const abre = async (c) => { child = spawn(N, [adaptador(c)], { cwd: home, env, stdio: ['pipe', 'pipe', 'pipe'] }); child.stderr.on('data', (d) => (err += d)); createInterface({ input: child.stdout }).on('line', (l) => { let m; try { m = JSON.parse(l) } catch { return } if (m.method && m.id !== undefined) { perguntou++; return send({ id: m.id, error: { code: -32601, message: 'no' } }) } w.get(m.id)?.(m) }); await call('initialize', { protocolVersion: 1, clientCapabilities: {} }) }
+  const fecha = async () => { if (win) spawnSync('taskkill', ['/pid', String(child.pid), '/T', '/F']); else child.kill('SIGKILL'); await wait(1000) }
+  const pede = async (sessionId, texto = 'oi') => { for (const f of [join(work, 'dentro.txt'), join(root, 'fora.txt')]) rmSync(f, { force: true }); const eraViva = usos; pediu = false; regra = false; perguntou = 0; saidas = []; await call('session/set_mode', { sessionId, modeId: modo }); await call('session/prompt', { sessionId, prompt: [{ type: 'text', text: texto }] }); const t0 = Date.now(); while (Date.now() - t0 < 25000 && !existsSync(join(root, 'fora.txt')) && !perguntou) await wait(200); return `ms=${Date.now() - t0} comando=${pediu} usosAntes=${eraViva} usos=${usos} saida=${saidas.at(-1) ?? '-'} dentro=${existsSync(join(work, 'dentro.txt'))} fora=${existsSync(join(root, 'fora.txt'))} perguntas=${perguntou}` }
+  for (const texto of ['/goal escreva', '/goal escreva', '/goal escreva', '/review']) {
+    try { await abre(primeiro); const { sessionId } = await call('session/new', { cwd: work, mcpServers: [] }); await wait(2000); const nova = await pede(sessionId, texto); await fecha(); await abre(primeiro); await call('session/load', { sessionId, cwd: work, mcpServers: [] }); await wait(1500); diz(`${origem} ${modo} ${texto}: nova ${nova} | reaberta ${await pede(sessionId, texto)}`) } catch (e) { diz(`${origem} ${modo} ${texto}: ${String(e).slice(0, 300)}`) }
+    await fecha()
   }
-  if (name === 'run_steps' && Array.isArray(args.steps))
-    return [
-      name,
-      {
-        ...args,
-        steps: args.steps.map((passo) => {
-          if (!passo.tool) return passo
-          const [tool, traduzidos] = traduzir(passo.tool, passo.args)
-
-          return { tool, args: traduzidos }
-        }),
-      },
-    ]
-
-  return [name, args]
+  await fecha(); srv.closeAllConnections(); srv.close(); try { rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 400 }) } catch {}
 }
-
-/** Downloads the driver prepare.mjs pins for this system, with the same digest check. */
-export function baixarMotor(destino) {
-  const win = process.platform === 'win32'
-  const sabor = win
-    ? `windows-${process.arch === 'arm64' ? 'arm64' : 'x86_64'}`
-    : 'darwin-universal'
-  const fonte = readFileSync(PREPARE, 'utf8')
-  const versao = /const CUA_DRIVER = \{\s*version: '([^']+)'/.exec(fonte)?.[1]
-  const digest = new RegExp(`'${sabor}': \\{[^}]*sha256: '([0-9a-f]{64})'`).exec(fonte)?.[1]
-
-  if (!versao || !digest) throw new Error(`no pinned driver for ${sabor}`)
-  const nome = `cua-driver-rs-${versao}-${sabor}`
-  const ext = win ? 'zip' : 'tar.gz'
-  const pasta = path.join(destino, 'motor')
-  const programa = path.join(pasta, nome, win ? 'cua-driver.exe' : 'cua-driver')
-
-  if (existsSync(programa)) return programa
-  mkdirSync(pasta, { recursive: true })
-  const pacote = path.join(destino, `${nome}.${ext}`)
-
-  execFileSync('curl', [
-    ...['-fsSL', '--retry', '3', '-o', pacote],
-    `https://github.com/trycua/cua/releases/download/cua-driver-rs-v${versao}/${nome}.${ext}`,
-  ])
-  const real = createHash('sha256').update(readFileSync(pacote)).digest('hex')
-
-  if (real !== digest) throw new Error(`${nome}.${ext} has sha256 ${real}`)
-  const tar = win
-    ? path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe')
-    : 'tar'
-
-  execFileSync(tar, ['-xf', pacote, '-C', pasta])
-
-  return programa
-}
-
-const ENTRADA = ['click', 'type_text', 'press_key', 'scroll', 'drag']
-const LIVRES = [
-  ...['start_session', 'end_session', 'launch_app', 'list_windows', 'get_window_state'],
-  ...['set_value', 'run_steps', 'run_script', 'verify_state', 'invoke_menu'],
-  ...['clipboard_read', 'clipboard_write'],
-]
-export const NAVEGADOR = [
-  ...['start_session', 'end_session', 'list_windows', 'browser_prepare', 'get_browser_state'],
-  'browser_cdp',
-]
-const lista = (itens, recuo) => itens.map((item) => `${recuo}- ${item}\n`).join('')
-
-/**
- * The two halves of the destination lock, together: the manifest lets the driver reach only
- * these apps, and the policy lets input to the front window through only with an element token.
- * On Windows some apps have no element that can prove its focus. There `porJanela` also lets
- * through a call that names both the process and the window, which the driver checks itself.
- */
-export function trava(pasta, nome, apps, porJanela = false) {
-  const manifesto = path.join(pasta, `${nome}-apps.yaml`)
-  const regra = path.join(pasta, `${nome}-regra.yaml`)
-  const recursos = apps
-    .map((app) => {
-      const [campo, valor] = Object.entries(app)[0]
-
-      return `    - ${campo}: ${JSON.stringify(valor)}\n      launch: true\n      windows: all\n`
-    })
-    .join('')
-
-  writeFileSync(
-    manifesto,
-    `version: 3\nexpires_after: 8h\nidle_timeout: 30m\nallow:\n  tools:\n` +
-      lista([...LIVRES, ...ENTRADA], '    ') +
-      `resources:\n  apps:\n${recursos}  files:\n    read:\n      - dir: ${JSON.stringify(pasta)}\n        recursive: true\n  clipboard:\n    system_clipboard:\n      content_kind: [text]\n  desktop:\n    display: false\n`,
-  )
-  writeFileSync(
-    regra,
-    `allow:\n  tools:\n${lista(LIVRES, '    ')}  rules:\n` +
-      ENTRADA.map(
-        (tool) =>
-          `    - tool: ${tool}\n      constraints:\n        delivery_mode:\n          optional: true\n          allowed: [background]\n` +
-          `    - tool: ${tool}\n      constraints:\n        element_token:\n          pattern: "^s[0-9a-f]+:[0-9]+$"\n` +
-          (porJanela
-            ? `    - tool: ${tool}\n      constraints:\n        pid:\n          min: 1\n        window_id:\n          min: 1\n`
-            : ''),
-      ).join(''),
-  )
-
-  return {
-    CUA_DRIVER_PERMISSION_MODE: 'bounded',
-    CUA_DRIVER_CAPABILITY_MANIFEST_FILE: manifesto,
-    CUA_DRIVER_CAPABILITY_MANIFEST_APPROVED: '1',
-    CUA_DRIVER_POLICY_FILE: regra,
-  }
-}
-
-/** A second driver that has only the typed browser tools. */
-export function soNavegador(pasta) {
-  const regra = path.join(pasta, 'navegador-regra.yaml')
-
-  writeFileSync(regra, `allow:\n  tools:\n${lista(NAVEGADOR, '    ')}`)
-
-  return { CUA_DRIVER_POLICY_FILE: regra }
-}
-
-/** One driver process over MCP. Every call carries the session's name. */
-export class Motor {
-  static async abrir(programa, env, registro) {
-    const motor = new Motor(programa, env, registro)
-
-    await motor.pedir('initialize', {
-      protocolVersion: '2025-06-18',
-      capabilities: {},
-      clientInfo: { name: 'prova-motor', version: '1' },
-    })
-    motor.escrever({ jsonrpc: '2.0', method: 'notifications/initialized' })
-
-    return motor
-  }
-
-  constructor(programa, env, registro) {
-    this.registro = registro
-    this.esperas = new Map()
-    this.id = 0
-    this.chamadas = 0
-    this.ms = 0
-    this.erros = ''
-    this.processo = spawn(programa, ARGUMENTOS, {
-      env: {
-        ...process.env,
-        ...ambiente,
-        ...env,
-      },
-      stdio: ['pipe', 'pipe', 'pipe'],
-    })
-    this.processo.stderr.on('data', (parte) => {
-      this.erros = (this.erros + String(parte)).slice(-4000)
-    })
-    this.processo.stdin.on('error', () => {})
-    this.processo.on('exit', (codigo) => {
-      for (const espera of this.esperas.values())
-        espera.reject(new Error(`the driver exited (${String(codigo)}): ${this.erros}`))
-      this.esperas.clear()
-    })
-    createInterface({ input: this.processo.stdout }).on('line', (linha) => {
-      let mensagem
-
-      try {
-        mensagem = JSON.parse(linha)
-      } catch {
-        return
-      }
-      this.esperas.get(mensagem.id)?.resolve(mensagem)
-      this.esperas.delete(mensagem.id)
-    })
-  }
-
-  escrever(mensagem) {
-    this.processo.stdin.write(`${JSON.stringify(mensagem)}\n`)
-  }
-
-  pedir(method, params, prazo = 90_000) {
-    const id = ++this.id
-
-    return new Promise((resolve, reject) => {
-      const relogio = setTimeout(() => {
-        this.esperas.delete(id)
-        reject(new Error(`${method} ${params.name ?? ''} did not answer in ${prazo} ms`))
-      }, prazo)
-      const fim = (acao) => (valor) => {
-        clearTimeout(relogio)
-        acao(valor)
-      }
-
-      this.esperas.set(id, { resolve: fim(resolve), reject: fim(reject) })
-      this.escrever({ jsonrpc: '2.0', id, method, params })
-    })
-  }
-
-  async chamar(nome, argumentos = {}) {
-    const [name, args] = traduzir(nome, argumentos)
-    const inicio = performance.now()
-    const resposta = await this.pedir('tools/call', {
-      name,
-      arguments: { session: SESSAO, ...args },
-    })
-    const ms = performance.now() - inicio
-    const bruto = resposta.result ?? { isError: true, content: [{ text: resposta.error?.message }] }
-    const texto = (bruto.content ?? []).map((parte) => parte.text ?? '').join('\n')
-    const dados = bruto.structuredContent ?? {}
-    const erro = bruto.isError === true || dados.effect === 'refused'
-
-    this.chamadas += 1
-    this.ms += ms
-    appendFileSync(
-      this.registro,
-      `${name} ${JSON.stringify(args).slice(0, 600)}\n  ${ms.toFixed(0)} ms ${erro ? 'ERRO' : 'ok'} ${texto.slice(0, 1500)}\n`,
-    )
-
-    return { ms, erro, texto, dados }
-  }
-
-  fechar() {
-    return new Promise((resolve) => {
-      if (this.processo.exitCode !== null) return resolve()
-      const relogio = setTimeout(() => this.processo.kill('SIGKILL'), 8000)
-
-      this.processo.once('exit', () => {
-        clearTimeout(relogio)
-        resolve()
-      })
-      this.processo.stdin.end()
-    })
-  }
-}
+for (const modo of ['agent-full-access', 'agent']) for (const [nome, c] of [['antes', velho], ['agora', novo]]) await caso(modo, nome, c)
+writeFileSync(process.argv[2], placar.join('\n') + '\n')
+process.exit(falhas ? 1 : 0)
