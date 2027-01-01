@@ -72,7 +72,7 @@ async function aplicativo() {
   const exe = EXE
   const T = perfil ??= mkdtempSync(join(realpathSync.native(tmpdir()), 'mexerica-smoke-')), casa = join(T, 'home')
   for (const d of ['home', 'app-data/Mexerica', 'session-data']) mkdirSync(join(T, d), { recursive: true })
-  const env = { ...process.env, ...(mac ? {} : { HOME: casa }), NUPHOS_E2E: '1', MEXERICA_SMOKE_HOME: T, MEXERICA_API_URL: 'http://127.0.0.1:19500', ...(win ? { USERPROFILE: casa, APPDATA: join(casa, 'AppData', 'Roaming'), LOCALAPPDATA: join(casa, 'AppData', 'Local') } : {}) }
+  const env = { ...process.env, ...(mac ? {} : { HOME: casa }), NUPHOS_E2E: '1', NUPHOS_CLI_CONFIG: join(T, 'cli.yaml'), MEXERICA_SMOKE_HOME: T, MEXERICA_API_URL: 'http://127.0.0.1:19500', ...(win ? { USERPROFILE: casa, APPDATA: join(casa, 'AppData', 'Roaming'), LOCALAPPDATA: join(casa, 'AppData', 'Local') } : {}) }
   const fd = openSync(join(OUT, `app-${rodada}.log`), 'a')
   const c = spawn(exe, ['--remote-debugging-port=31950', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--disable-background-timer-throttling', ...(mac ? ['--use-mock-keychain'] : win ? [] : ['--no-sandbox'])], { env, stdio: ['ignore', fd, fd], detached: !win })
   const { chromium } = createRequire(join(W, 'pw', 'x.js'))('playwright-core')
