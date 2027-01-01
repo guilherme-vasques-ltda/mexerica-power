@@ -1,6 +1,9 @@
 import { describe, expect, test } from 'bun:test'
 
+import { approvedFirst } from '@/lib/claude-code-preview/preview-tools/local-cua-approval'
 import { WAKING_CHANNEL_TOOLS } from '@/lib/claude-code-preview/unattended-permission'
+import { toolResult } from '@/lib/mcp/protocol'
+import { commandApproval } from '@/mexerica/computer-access/command-approval'
 
 import { piAsks } from '../../../../runtime/image/mexerica/pi-approvals.mjs'
 
@@ -24,6 +27,29 @@ describe('a dispatched call that runs without a card', () => {
         name,
         unasked: !WAKING_CHANNEL_TOOLS.has(name),
       })
+  })
+
+  // Were Pi counted among the runtimes that ask, nobody would ask about these at all.
+  test('on Pi, the computer tools let through here ask by themselves', () => {
+    const turn = { userId: 'u1', teamId: 't1', sessionId: 's1', locale: 'en' }
+    const own = () => Promise.resolve(toolResult({}))
+    const names = ['local_browser', 'local_cua']
+    const tools = approvedFirst(
+      {
+        definitions: names.map((name) => ({ name })),
+        handlers: () => ({ local_browser: own, local_cua: own }),
+      },
+      names,
+    ).handlers({ ...turn, agentRuntime: 'pi' })
+
+    for (const name of names)
+      expect({ name, unasked: PI_UNASKED.has(name), asks: tools[name] !== own }).toEqual({
+        name,
+        unasked: true,
+        asks: true,
+      })
+    expect(PI_UNASKED.has('local_exec')).toBe(true)
+    expect(commandApproval(turn, 'pi')).toBeDefined()
   })
 
   test('on any other runtime, none', () => {
