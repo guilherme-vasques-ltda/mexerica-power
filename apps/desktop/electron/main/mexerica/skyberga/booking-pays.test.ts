@@ -144,12 +144,19 @@ test('a button that does not say what it does asks by its name on a page that as
   for (const label of ['Assinar', 'Renovar assinatura', 'Start free trial', 'Avançar', 'Weiter']) {
     const click = { action: 'click', role: 'AXButton', label }
 
-    for (const step of [click, { ...click, what: 'other' }, { ...click, what: 'other', to: 'Loja' }])
+    for (const step of [
+      click,
+      { ...click, what: 'other' },
+      { ...click, what: 'other', to: 'Loja' },
+    ])
       assert.deepEqual((await run(step, label)).asked, [['approve', label]], JSON.stringify(step))
     // One question for each press, and none on any other page.
     assert.equal((await run({ action: 'keys', keys: 'space' }, label)).asked.length, 1, label)
     assert.equal((await run({ ...click, what: 'form' }, label)).asked.length, 1, label)
-    for (const step of [{ ...click, what: 'other' }, { action: 'keys', keys: 'space' }]) {
+    for (const step of [
+      { ...click, what: 'other' },
+      { action: 'keys', keys: 'space' },
+    ]) {
       const { asked, reason } = await run(step, label, card('Nome'))
 
       assert.deepEqual([asked, reason === 'locked'], [[], false], label)

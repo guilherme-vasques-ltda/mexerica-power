@@ -208,9 +208,7 @@ export async function mayPayAt(at: AxFacts | null, look: () => Promise<Sight | n
   const sight = await look()
   const aim = sight?.aim?.(at.role, nameAt(at))
 
-  return aim && aim !== 'many'
-    ? !!aim.charges || !!aim.unsaid
-    : sight?.takesCard !== false
+  return aim && aim !== 'many' ? !!aim.charges || !!aim.unsaid : sight?.takesCard !== false
 }
 
 /** The control to look for on the screen before the question: the one clicked, or under the key. */

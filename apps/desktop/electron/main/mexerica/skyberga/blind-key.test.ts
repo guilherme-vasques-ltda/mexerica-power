@@ -98,7 +98,10 @@ test('a key on a button asks nothing with no text written, or when it only goes 
 
 test('a key on a button that the reading does not show is left alone where a card may be asked', async () => {
   for (const label of ['Concluir', 'Assinar'])
-    for (const where of [{ more: [{ role: 'AXTextField', label: 'Card number' }] }, { cut: true }]) {
+    for (const where of [
+      { more: [{ role: 'AXTextField', label: 'Card number' }] },
+      { cut: true },
+    ]) {
       const at = () => ({ role: 'AXButton', label })
       const { asks, pressed } = await run([[key('space')]], at, { ...where, yes: true })
 

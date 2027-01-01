@@ -100,7 +100,12 @@ export async function unsaidEffect(
 
 /** A name without the arrow or the dots beside it. */
 const bareOf = (label: string) =>
-  (label.normalize('NFKC').toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu) ?? []).join(' ')
+  (
+    label
+      .normalize('NFKC')
+      .toLowerCase()
+      .match(/[\p{L}\p{M}\p{N}]+/gu) ?? []
+  ).join(' ')
 
 export function sendsForm(label: string): boolean {
   const name = label.normalize('NFKC').toLowerCase().replace(/\s+/gu, ' ').trim()
