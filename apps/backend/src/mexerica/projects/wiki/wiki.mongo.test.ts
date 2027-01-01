@@ -795,6 +795,9 @@ describe.skipIf(!enabled)('project Wiki in Mongo', () => {
     const text = await projectWikiContext(own, project)
 
     expect(text).toContain('Page home')
+    // Enough to cite the page with its link, and only the pages every reader sees.
+    expect(text).toContain(`/teams/${team}/projects/${project._id}/book/`)
+    expect(text).toContain('- home | Page home')
     expect(text).not.toMatch(/vault/iu)
     expect(text.match(/<\/mexerica_project_wiki>/gu)).toHaveLength(1)
     expect(await projectWikiContext({ ...own, kind: 'channel' }, project)).toContain('Page home')

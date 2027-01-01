@@ -54,9 +54,11 @@ export function mexericaNavigation(teamScope: Scope, rest: string[]): Navigation
       'team.projects',
       rest[1]
         ? {
-            filter: (rest[2] === 'deliverables' || rest[2] === 'wiki'
-              ? rest.slice(1, 4)
-              : rest.slice(1, 3)
+            filter: (rest[2] === 'book'
+              ? rest.slice(1, 5)
+              : rest[2] === 'deliverables' || rest[2] === 'wiki'
+                ? rest.slice(1, 4)
+                : rest.slice(1, 3)
             ).join('/'),
           }
         : {},

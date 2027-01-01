@@ -50,6 +50,8 @@ export type ProjectCapabilities = {
   issueSplit?: boolean
   /** Project workflows (MEP-1389). */
   workflows: boolean
+  /** The project Wiki as a book (MEP-2771). */
+  projectWikiPages: boolean
 }
 
 export function parseProjectCapabilities(input: unknown): ProjectCapabilities {
@@ -89,5 +91,6 @@ export function parseProjectCapabilities(input: unknown): ProjectCapabilities {
     ...(value?.projectIssues === 1 ? { issues: true } : {}),
     ...(value?.projectIssueSplit === 1 ? { issueSplit: true } : {}),
     workflows: value?.projectWorkflows === 1,
+    projectWikiPages: value?.projectWikiPages === 1,
   }
 }

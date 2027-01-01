@@ -2,8 +2,9 @@
 // it in a native dialog, keeps it in its own file and checks it is still the same folder. The
 // server only hears, per computer, an opaque reference, its name and whether each folder is ready.
 import type { IssuesOperation } from './project-issues/request.ts'
-import type { ProjectFilesOperation } from './project-files.ts'
 import type { ProjectHttpRequest, ProjectOperation } from '../../src/mexerica/projects/contract.ts'
+import type { ProjectFilesOperation } from './project-files.ts'
+import type { WikiOperation } from './project-wiki.ts'
 
 export type FolderState = 'default' | 'chosen' | 'moved'
 export type RepoFolderState = 'ready' | 'missing'
@@ -67,7 +68,8 @@ export type FolderOperation =
     }
 
 /** Everything the renderer may ask main about projects. */
-export type AnyProjectOperation = ProjectOperation | FolderOperation | IssuesOperation
+export type AnyProjectOperation =
+  ProjectOperation | FolderOperation | IssuesOperation | WikiOperation
 
 const LOCAL_FOLDER_KINDS = new Set([
   'thisComputer',
