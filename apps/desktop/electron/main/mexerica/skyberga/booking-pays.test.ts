@@ -258,6 +258,32 @@ test('a button that does not say what it does asks by its name on a page that as
   }
 })
 
+test('a link or a picture drawn as a button asks too on a page that asks for a card', async () => {
+  for (const role of ['AXLink', 'AXImage', 'AXStaticText'])
+    for (const label of ['Concluir', 'Assinar', 'Termos de uso']) {
+      const step = { action: 'click', role, label, what: 'other' }
+      const run = (request: string, field = 'Número do cartão') =>
+        press(label, request, undefined, [...card(field), { role, label }], step)
+      const wanted = await run('Compra o ingresso para mim.')
+      const alone = await run('abre o site e segue')
+      const plain = await run('abre o site e segue', 'Número de pessoas')
+      const name = `${role} ${label}`
+
+      assert.deepEqual(plain.asked, [], name)
+      if (label === 'Termos de uso') assert.deepEqual([wanted.asked, alone.asked], [[], []], name)
+      else if (label === 'Assinar')
+        assert.deepEqual(
+          [wanted.asked, alone.asked],
+          [[['approve', label]], [['approve', label]]],
+          name,
+        )
+      else {
+        assert.deepEqual([wanted.asked.length, wanted.asked[0]?.[0]], [1, 'pay'], name)
+        assert.deepEqual([alone.asked, alone.reason], [[], 'locked'], name)
+      }
+    }
+})
+
 test('to go on leaves the purchase to the button that pays', async () => {
   for (const first of ['Continuar', 'Avançar']) {
     const mac = fakeMac()

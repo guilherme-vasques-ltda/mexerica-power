@@ -204,7 +204,7 @@ const nameAt = ({ label, title, description }: AxFacts) => label || title || des
 
 /** Whether the button with the cursor may pay, on a page that asks for a card, or nobody can tell. */
 export async function mayPayAt(at: AxFacts | null, look: () => Promise<Sight | null>) {
-  if (at?.role !== 'AXButton' || !mayPay(nameAt(at))) return false
+  if (!at || !mayPay(at.role, nameAt(at))) return false
   const sight = await look()
   const aim = sight?.aim?.(at.role, nameAt(at))
 

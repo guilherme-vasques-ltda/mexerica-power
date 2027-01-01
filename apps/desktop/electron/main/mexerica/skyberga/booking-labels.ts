@@ -69,15 +69,31 @@ const FINISHES = new RegExp(
   'u',
 )
 
-export const finishes = (label: string) =>
-  FINISHES.test(
-    (
-      label
-        .normalize('NFC')
-        .toLowerCase()
-        .match(/[\p{L}\p{M}\p{N}]+/gu) ?? []
-    ).join(' '),
-  )
+const wordsOf = (label: string) =>
+  (
+    label
+      .normalize('NFC')
+      .toLowerCase()
+      .match(/[\p{L}\p{M}\p{N}]+/gu) ?? []
+  ).join(' ')
+
+export const finishes = (label: string) => FINISHES.test(wordsOf(label))
+
+/** What a page may draw as a button: a link, a picture or only words. */
+const DRAWN = /^AX(?:Link|Image|StaticText|Group|Heading|Unknown)$/u
+export const isDrawn = (role: string) => DRAWN.test(role)
+
+/** Whether a press on this finishes what the page asks, for a button or for what is drawn as one. */
+export const finishesAs = (role: string, label: string) =>
+  (role === 'AXButton' || isDrawn(role)) && finishes(label)
+
+/** To subscribe, by a whole name: a longer one is a text about it. */
+const SUBSCRIBES = new RegExp(
+  `^(?:${'subscribe|assinar|assine|assinar plano|assine já|subscrever|suscribirse|suscribirme|suscríbete|suscribite|s abonner|je m abonne|abonnez vous|abonnieren|abonnati|subskrybuj|подписаться|оформить подписку|підписатися|оформити підписку|berlangganan|登録する|定期購入|購読する|구독|구독하기|订阅|訂閱|สมัครสมาชิก|सदस्यता लें|সাবস্ক্রাইব করুন|سبسکرائب کریں'})(?: (?:now|agora|ahora|maintenant|ora|jetzt|teraz|сейчас|зараз|sekarang))?$`,
+  'u',
+)
+
+export const subscribes = (label: string) => SUBSCRIBES.test(wordsOf(label))
 
 export function books(label: string): boolean {
   const name = label.normalize('NFC').toLowerCase()

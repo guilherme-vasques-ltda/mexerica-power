@@ -3,7 +3,7 @@
 // pressed says this, and the yes is good for this alone.
 import { amountIn, amountsIn, isPart, totalIn } from './amount.ts'
 import { besideOf, nameOf, twinsOf } from './beside.ts'
-import { books, finishes } from './booking-labels.ts'
+import { books, finishesAs } from './booking-labels.ts'
 import { asksCard } from './confirm-policy.ts'
 import { standsIn } from './decision-client.ts'
 import { mayPay } from './form-buttons.ts'
@@ -26,7 +26,7 @@ export type Aim = {
   ends: Ending['ends'] | null
   /** It books, orders or finishes on a page that asks for a card: it pays, whatever its name says. */
   charges?: true
-  /** A button of such a page whose name does not say what it does: it may pay. */
+  /** A button of such a page, or what is drawn as one, whose name does not say what it does: it may pay. */
   unsaid?: true
 }
 /** What the person said yes to. */
@@ -97,8 +97,8 @@ export function aimAt(window: Window, node: Node | undefined): Aim | null {
   const ending = endingOfButton(at)
   const name = ending?.name ?? nameOf(at)
   const card = asksCard(nodes)
-  const charges = (books(name) || (at.role === 'AXButton' && finishes(name))) && card
-  const unsaid = card && !charges && !ending && at.role === 'AXButton' && mayPay(name)
+  const charges = (books(name) || finishesAs(at.role, name)) && card
+  const unsaid = card && !charges && !ending && mayPay(at.role, name)
 
   return {
     role: at.role,

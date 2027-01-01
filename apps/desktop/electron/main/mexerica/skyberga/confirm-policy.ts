@@ -2,7 +2,7 @@
 // Vault and a payment, where the action waits on the approval card. No setting turns it off.
 // Main asks here with the raw local facts, before any redaction, and the trusted bundle id;
 // only the class leaves. Protected apps and secure input stay refused before.
-import { books, finishes } from './booking-labels.ts'
+import { books, finishesAs } from './booking-labels.ts'
 import { paysNow } from './pay-labels.ts'
 import {
   CARD_FIELDS,
@@ -173,16 +173,21 @@ export const asksCard = (nodes: readonly AxFacts[]) =>
 export function axLocks(nodes: readonly (AxFacts & Pressed)[], place: AxPlace) {
   const locks = pressLocks(nodes, (node) => axLock(node, place))
   const card = asksCard(nodes)
-  const charges = pressLocks(nodes, ({ role, label, title, description }) => {
-    const pays = (name?: string) =>
-      !!name && (books(name) || (role === 'AXButton' && finishes(name)))
+  const payment = ({ role, label, title, description }: AxFacts) => {
+    const pays = (name?: string) => !!name && (books(name) || finishesAs(role, name))
 
     return card && [label, title, description].some(pays) ? 'payment' : null
-  })
+  }
+  const charges = pressLocks(nodes, payment)
 
   return (node: AxFacts & Pressed, parents: readonly (AxFacts & Pressed)[]): AxLocks => ({
     lock: axLock(node, place) ?? locks.around(parents),
-    clickLock: locks.under(node) ?? charges.around([node, ...parents]) ?? charges.under(node),
+    clickLock:
+      locks.under(node) ??
+      charges.around([node, ...parents]) ??
+      charges.under(node) ??
+      // Only drawn as a button, and inside none.
+      (charges.reached([node, ...parents]) ? null : payment(node)),
   })
 }
 
