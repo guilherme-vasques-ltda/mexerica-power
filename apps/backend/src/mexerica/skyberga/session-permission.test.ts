@@ -192,6 +192,7 @@ test('only a computer with replacement gets the Windows file dialog guidance', a
   expect(await skybergaTurnLine(own, deps)).not.toContain('replace:true')
   status.replaceText = true
   const line = await skybergaTurnLine(own, deps)
+
   expect(line).toContain('replace:true')
   expect(line).toContain('fill File name before clicking Open or Save')
 })
