@@ -41,6 +41,8 @@
     "test-fixtures/turn-changes/*.tsx",
     "test-fixtures/work-tree/*.tsx",
     "test-fixtures/work-tree/*.ts",
+    "test-fixtures/berga-screen/*.tsx",
+    "test-fixtures/berga-screen/*.ts",
     "test-fixtures/activity-detail/*.tsx",
     "test-fixtures/detected-code/*.tsx",
     "test-fixtures/cut-reply/*.tsx",

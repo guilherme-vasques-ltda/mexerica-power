@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "pi-acp": "0.0.34"
+    "pi-acp": "0.0.34",
+    "unpdf": "3.1.0"
   },
   "overrides": {
     "zod": "^4.6.6"
