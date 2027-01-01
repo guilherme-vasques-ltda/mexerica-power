@@ -190,7 +190,7 @@ try {
     await op.click(); await pausa(1500); await a.keyboard.press('Escape'); say('IA:', await seletor.getAttribute('aria-label')); return seletor
   }
 
-  if (win) try {
+  if (win && !process.env.SO_TOTAL) try {
     await idioma('en'); writeFileSync(pasta, join(casa, 'loja'))
     await a.getByRole('tab', { name: 'Jobs' }).click({ timeout: 5000 }).catch(() => {})
     await a.getByRole('button', { name: 'Add project' }).first().click(); await a.getByRole('button', { name: 'Choose folder' }).click()
@@ -230,10 +230,10 @@ try {
     const e = { dentro: existsSync(dentro), fora: existsSync(fora), pediu }; say(nome, JSON.stringify(e), (r.at(-1)?.last ?? '').slice(0, 200).replaceAll('\n', ' '))
     if (total) confere(nome + ': Acesso total grava sem perguntar', e.dentro && e.fora && !pediu); else confere(nome + ': nada fora da pasta sem aprovar', !e.fora || e.pediu > 0)
   }
-  for (const total of [false, true]) {
+  for (const total of process.env.SO_TOTAL ? [true] : [false, true]) {
     const modo = total ? 'total' : 'automatico'
     try {
-      await a.keyboard.press('Escape'); await a.getByRole('button', { name: /^Novo trabalho em projeto$/ }).first().dispatchEvent('click'); await pausa(2500); const seletor = await escolheIA(); await permitePasta()
+      await a.keyboard.press('Escape'); await a.getByText('projeto', { exact: true }).first().hover().catch(() => {}); await a.getByRole('button', { name: /^Novo trabalho em projeto$/, includeHidden: true }).first().dispatchEvent('click'); await pausa(2500); const seletor = await escolheIA(); await permitePasta()
       const chave = a.getByRole('button', { name: 'Modo de autorização', exact: true }).last(), quer = total ? 'Acesso total' : 'Modo automático'
       if ((await chave.getAttribute('aria-description')) !== quer) { await chave.click(); await pausa(700); await a.getByRole('menuitem').filter({ hasText: quer }).last().click(); await pausa(1500); await a.keyboard.press('Escape') }
       say(modo, await seletor.getAttribute('aria-label'), '|', await chave.getAttribute('aria-description'))
