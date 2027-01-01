@@ -266,9 +266,9 @@ export class OpenAbAcpClient extends OpenAbAcpLifecycle {
       watchdog.dispose()
     })
   }
-  cancel(sessionId: string, requireDelivery = false): void {
+  cancel(sessionId: string, requireDelivery = false, stopBackground = false): void {
     if (this.sessionUpdateHandlers.has(sessionId)) this.cancelledSessions.add(sessionId)
-    const delivered = cancelSession(this.socket, sessionId)
+    const delivered = cancelSession(this.socket, sessionId, stopBackground)
 
     if (delivered) {
       for (const call of this.pending.values()) {
