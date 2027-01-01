@@ -139,9 +139,18 @@ export async function openAgent(page: Page, title: string) {
 }
 
 export async function type(page: Page, text: string) {
-  await page.getByRole('textbox', { name: 'Message' }).click()
+  const box = page.getByRole('textbox', { name: 'Message' })
+
+  await box.click()
   await page.keyboard.insertText(text)
   await page.keyboard.press('Enter')
+  // A chat still opening can ignore Enter: as a person would, press it again while the text is there.
+  for (let i = 0; i < 10; i++) {
+    await sleep(1500)
+    if (!(await box.first().textContent())?.includes(text.slice(0, 20))) return
+    await page.keyboard.press('Enter')
+  }
+  throw new Error('the message stayed in its box')
 }
 
 /** A file dragged onto the composer, as from the Finder or Explorer. */
