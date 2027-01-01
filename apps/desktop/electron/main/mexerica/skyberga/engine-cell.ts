@@ -34,7 +34,12 @@ export function staysInSheet(typed: string) {
     bare
       .split('(')
       .slice(0, -1)
-      .map((before) => before.trimEnd().split(/[^\p{L}\p{N}_.]/u).at(-1)!)
+      .map((before) =>
+        before
+          .trimEnd()
+          .split(/[^\p{L}\p{N}_.]/u)
+          .at(-1)!,
+      )
       .every((name) => !/\p{L}|_/u.test(name) || COUNTS.has(name.toUpperCase()))
   )
 }
@@ -58,3 +63,9 @@ export function cellCall(
     args: { session, pid, window_id, element_token, value: intent.args.text },
   }
 }
+
+/** Typing this in a cell may send what the sheet holds somewhere else. */
+export const leavesSheet = (intent: ActionIntent, bundleId: string | null | undefined) =>
+  intent.action === 'type_text' &&
+  cellCall(intent, bundleId, {}) !== null &&
+  !staysInSheet(intent.args.text)

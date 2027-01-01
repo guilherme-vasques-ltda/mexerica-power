@@ -40,7 +40,7 @@ import type { WindowInput } from './live-keys.ts'
 import type { createActionRunner } from './action-runner.ts'
 import { toElectron } from './windows-places.ts'
 import { namedAsMac } from './windows-ax.ts'
-import { cellCall, staysInSheet } from './engine-cell.ts'
+import { cellCall, leavesSheet } from './engine-cell.ts'
 import { engineAction, x11Ax } from './x11-driver.ts'
 
 type Runner = Parameters<typeof createActionRunner>[0]
@@ -128,9 +128,9 @@ export function desktopDriver(
       return null
     if (process.platform === 'linux')
       return draft || drop ? null : engineAction(host, call, signal, expiresAt)
+    if (leavesSheet(intent, sample.bundleId)) return null
     const cell = !draft && cellCall(intent, sample.bundleId, call.args)
 
-    if (cell && !staysInSheet(cell.args.value)) return null
     if (cell) return engineAction(host, cell, signal, expiresAt)
     const job = await prepareNativeExecution(
       executorPath,
