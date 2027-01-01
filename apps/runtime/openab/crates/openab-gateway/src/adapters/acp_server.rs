@@ -734,9 +734,9 @@ fn refresh_session_passthrough(session: &mut AcpSession, params: Option<&Value>)
 
 const PERMISSION_POLICY_META_KEY: &str = "dev.openab/permissionPolicy";
 const PERMISSION_RELAY_TIMEOUT_SECS: u64 = 900;
-/// Covers a client noticing its lost connection and reattaching (Nuphos: up to ~10 s to detect a
-/// moved device tunnel, then resume retries at 0, 1, 2, 5 and 10 s).
-const PERMISSION_REATTACH_GRACE: std::time::Duration = std::time::Duration::from_secs(30);
+/// Covers a client noticing its lost connection and reattaching. As long as the card stays open to
+/// the person (2 min), so a server that restarts does not cancel a call they may have allowed.
+const PERMISSION_REATTACH_GRACE: std::time::Duration = std::time::Duration::from_secs(120);
 
 fn permission_relay_requested(params: Option<&Value>) -> bool {
     params
@@ -6473,6 +6473,26 @@ mod acp_requests {
             relay.await.unwrap().unwrap(),
             json!({"outcome": {"outcome": "selected", "optionId": "allow"}})
         );
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn permission_request_waits_for_a_server_that_takes_over_a_minute_to_restart() {
+        let registry = new_reply_registry();
+        let relay = tokio::spawn(async move {
+            request_permission(
+                &registry,
+                &crate::adapters::session_operations::SessionOperations::default(),
+                "acp_channel",
+                true,
+                json!({"sessionId": "sess_inner", "options": []}),
+            )
+            .await
+        });
+
+        tokio::time::sleep(std::time::Duration::from_secs(112)).await;
+        assert!(!relay.is_finished(), "the server may still come back");
+        tokio::time::sleep(std::time::Duration::from_secs(10)).await;
+        assert!(relay.is_finished(), "nobody came back to answer");
     }
 
     // A session whose client never asked to answer permission requests has nobody to approve a
