@@ -89,7 +89,7 @@ Choose **Move up** to swap a waiting message with the one above it. If the Agent
 
 ## Stopping with a screen reader on Desktop
 
-Choose **Stop** in a conversation. The screen reader announces the request and then whether the stop was confirmed, even if the agent had not started writing. If the request fails or Mexerica can only stop the turn here, the notification says what happened. The announcements leave the message box where you were writing and stay with the conversation where you pressed Stop.
+Choose **Stop** in a conversation. The screen reader announces the request and then whether the stop was confirmed, even if the agent had not started writing. If the request fails or Mexerica can only stop the turn here, the notification says what happened. The announcements leave the message box where you were writing and stay with the conversation where you pressed Stop. On an Agent that uses Codex on a computer, Stop also ends the command that request was running; a command an earlier request left running, such as a local server, goes on.
 
 If a tool ignores Stop and keeps sending updates, Mexerica tries to end its process after about 30 seconds. This needs an updated Desktop app or Mexerica CLI on the computer the Agent runs on. An older one may keep waiting for the tool. Repeating Stop does not extend that time. The deadline applies only to the current reply. Actions already completed stay in effect.
 

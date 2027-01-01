@@ -1847,6 +1847,32 @@
       }
     },
     {
+      "kind": "fixed",
+      "text": {
+        "en": "With Codex, **Stop** now also ends the command that was running. Before, the chat stopped and the command went on to the end. What you left running in an earlier request stays on.",
+        "pt-BR": "No Codex, **Parar** agora também encerra o comando que estava rodando. Antes, a conversa parava e o comando ia até o fim. O que você deixou rodando num pedido anterior continua.",
+        "pt-PT": "No Codex, **Parar** agora também termina o comando que estava em execução. Antes, a conversa parava e o comando ia até ao fim. O que deixou em execução num pedido anterior continua.",
+        "es": "En Codex, **Detener** ahora también termina el comando que se estaba ejecutando. Antes, la conversación se detenía y el comando seguía hasta el final. Lo que dejaste en marcha en una petición anterior continúa.",
+        "es-AR": "En Codex, **Detener** ahora también termina el comando que se estaba ejecutando. Antes, la conversación se detenía y el comando seguía hasta el final. Lo que dejaste corriendo en un pedido anterior continúa.",
+        "fr": "Avec Codex, **Arrêter** met maintenant fin aussi à la commande en cours. Avant, la conversation s’arrêtait et la commande allait jusqu’au bout. Ce que vous avez laissé tourner lors d’une demande précédente continue.",
+        "it": "Con Codex, **Ferma** ora termina anche il comando in esecuzione. Prima la conversazione si fermava e il comando andava avanti fino alla fine. Quello che hai lasciato in esecuzione in una richiesta precedente continua.",
+        "de": "Bei Codex beendet **Stopp** jetzt auch den laufenden Befehl. Bisher hielt der Chat an und der Befehl lief bis zum Ende weiter. Was Sie in einer früheren Anfrage laufen ließen, läuft weiter.",
+        "pl": "W Codex przycisk **Zatrzymaj** kończy teraz także uruchomione polecenie. Wcześniej rozmowa się zatrzymywała, a polecenie działało do końca. To, co zostało uruchomione we wcześniejszej prośbie, działa dalej.",
+        "ru": "В Codex кнопка **Остановить** теперь завершает и выполнявшуюся команду. Раньше чат останавливался, а команда работала до конца. То, что вы оставили работать в более раннем запросе, продолжает работать.",
+        "uk": "У Codex кнопка **Зупинити** тепер завершує й команду, що виконувалася. Раніше чат зупинявся, а команда працювала до кінця. Те, що ви залишили працювати в попередньому запиті, працює далі.",
+        "id": "Di Codex, **Hentikan** kini juga mengakhiri perintah yang sedang berjalan. Sebelumnya, percakapan berhenti tetapi perintahnya berjalan sampai selesai. Yang Anda biarkan berjalan dari permintaan sebelumnya tetap berjalan.",
+        "ja": "Codex では、**停止**を押すと実行中のコマンドも終了するようになりました。以前は会話が止まっても、コマンドは最後まで動いていました。前の依頼で動かしたままにしたものは、そのまま動き続けます。",
+        "ko": "Codex에서 **중지**를 누르면 이제 실행 중이던 명령도 끝납니다. 이전에는 대화만 멈추고 명령은 끝까지 실행되었습니다. 이전 요청에서 실행해 둔 것은 계속 실행됩니다.",
+        "zh-CN": "使用 Codex 时，**停止**现在也会结束正在运行的命令。以前对话停了，命令仍会运行到结束。您在之前的请求中留着运行的内容会继续运行。",
+        "zh-TW": "使用 Codex 時，**停止**現在也會結束正在執行的指令。以前對話停了，指令仍會執行到結束。您在先前的請求中留著執行的內容會繼續執行。",
+        "th": "เมื่อใช้ Codex ปุ่ม **หยุด** จะจบคำสั่งที่กำลังทำงานอยู่ด้วยแล้ว ก่อนหน้านี้การสนทนาหยุด แต่คำสั่งยังทำงานต่อจนจบ สิ่งที่คุณเปิดทิ้งไว้ในคำขอก่อนหน้ายังทำงานต่อ",
+        "hi": "Codex में **रोकें** अब चल रही कमांड को भी बंद करता है। पहले बातचीत रुक जाती थी और कमांड अंत तक चलती रहती थी। पिछले अनुरोध में जो आपने चलता छोड़ा था, वह चलता रहता है।",
+        "bn": "Codex-এ **থামান** এখন চলমান কমান্ডটিও শেষ করে। আগে কথোপকথন থামত, কিন্তু কমান্ড শেষ পর্যন্ত চলত। আগের অনুরোধে আপনি যা চালু রেখেছিলেন, তা চলতে থাকে।",
+        "ur": "Codex میں **روکیں** اب چلتی ہوئی کمانڈ کو بھی ختم کرتا ہے۔ پہلے گفتگو رک جاتی تھی اور کمانڈ آخر تک چلتی رہتی تھی۔ پچھلی درخواست میں جو آپ نے چلتا چھوڑا تھا وہ چلتا رہتا ہے۔",
+        "gn": "Codex-pe, **Epyta** ombotýma avei comando oikóva hína. Yma, ñemongeta opyta ha comando oho opa peve. Rehejava’ekue oiko peteĩ jerure mboyveguápe oiko gueteri."
+      }
+    },
+    {
       "kind": "improved",
       "text": {
         "en": "With a fallback list, a conversation now uses more of the weekly or monthly limit of your main AI: it moves to the next one under 5% left, no longer 10%.",
