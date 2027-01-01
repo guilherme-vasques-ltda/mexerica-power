@@ -34,6 +34,7 @@ let chosen: boolean | undefined
 let narrow = false
 let summary = false
 let snapshot: { open: boolean; width: number } | undefined
+let waiting = 0
 
 function current() {
   saved ??= read()
@@ -77,7 +78,20 @@ export function useTowerColumn() {
   return useSyncExternalStore(subscribe, current, current)
 }
 
+/** How much waits while the column is collapsed, for the line above the box. */
+export function setTowerWaiting(count: number) {
+  waiting = count
+  emit()
+}
+
+const readWaiting = () => waiting
+
+export function useTowerWaiting() {
+  return useSyncExternalStore(subscribe, readWaiting, readWaiting)
+}
+
 export function resetTowerColumnForTest() {
+  waiting = 0
   saved = undefined
   chosen = undefined
   snapshot = undefined

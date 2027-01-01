@@ -20,7 +20,18 @@ export type PiConnections = {
   connections: PiConnectionRow[]
 }
 
+/** Where an Agent can go: from the built-in AI to Pi, or back. */
+export type EngineMove = {
+  to: 'pi' | 'engine'
+  ready: boolean
+  /** Its AI is connected with a key of the person's own, which Pi keeps on the computer too. */
+  ownKey?: boolean
+}
+export type EngineMoveRequest = { teamId: string; sessionId: string; to?: EngineMove['to'] }
+
 export type PiConnectionsApi = {
+  engineMove?(request: EngineMoveRequest): Promise<EngineMove | null>
+  engineMoveStart?(request: EngineMoveRequest): Promise<{ runtimeId: string }>
   piConnections?(): Promise<PiConnections>
   piConnect?(setup: EngineSetup): Promise<{ runtimeId: string }>
   piConnectionRename?(id: string, name: string): Promise<void>

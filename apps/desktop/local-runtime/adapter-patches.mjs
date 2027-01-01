@@ -3,6 +3,11 @@ import { nuphosBoxDesktopMcpServers } from './box-desktop-mcp.mjs'
 import { nuphosAuthorizeComputerUse } from './computer-use-permission.mjs'
 import { nuphosDesktopClaudeEnv } from './claude-session-env.mjs'
 import { mexericaKeptFetch } from './mexerica/kept-fetch.mjs'
+import {
+  mexericaLinkedFolders,
+  mexericaLinkedRepos,
+  mexericaRelinkClaude,
+} from './mexerica/linked-repos.mjs'
 import { nuphosReloadSkillPlugins } from './skills-reload.mjs'
 import { nuphosLocalSyncSkills } from './skills-sync.mjs'
 import { withCodexNoAi, withTerminalKeyTurn } from './terminal-key-turn.mjs'
@@ -34,6 +39,7 @@ export function patchDesktopBridge(source) {
 }
 
 const SKILLS_SYNC = `${nuphosLocalSyncSkills.toString()}\n${mexericaKeptFetch.toString()}\n`
+const LINKED_REPOS = [mexericaLinkedFolders, mexericaLinkedRepos, mexericaRelinkClaude].join('\n')
 
 /** The import nuphosLocalSyncSkills needs, in place of the image's own sync. */
 const importTeamSkills = (source) =>
@@ -72,7 +78,8 @@ export function patchDesktopAdapter(source, provider) {
     throw new Error('Desktop adapter patch anchor moved: skills sync')
   patched = patched.replaceAll(
     'await nuphosSyncRuntimeSkills(params);',
-    'await nuphosLocalSyncSkills(params);',
+    // Codex keeps for good the folders a session opens with, so it gets these with each turn only.
+    `${provider === 'codex' ? '' : 'await mexericaLinkedRepos(params);\n    '}await nuphosLocalSyncSkills(params);`,
   )
   if (provider === 'claude-code') {
     // A Linux Box gives every session a `nuphos-desktop` server on the Box's desktop.
@@ -96,10 +103,15 @@ export function patchDesktopAdapter(source, provider) {
     patched = replaceOnce(
       patched,
       'async prompt(params) {\n        await globalThis.nuphosRefreshSkills?.(this, params);',
-      'async prompt(params) {\n        try {\n            return await this.nuphos_promptTurn(params);\n        } finally {\n            if (!globalThis.mexericaVoiceTurnSessions?.has(params.sessionId)) void globalThis.nuphosRefreshSkills?.(this, params, true);\n        }\n    }\n    async nuphos_promptTurn(params) {\n        if (!globalThis.mexericaVoiceTurnSessions?.has(params.sessionId)) await globalThis.nuphosRefreshSkills?.(this, params);',
+      'async prompt(params) {\n        try {\n            await mexericaRelinkClaude(this, params.sessionId);\n            return await this.nuphos_promptTurn(params);\n        } finally {\n            if (!globalThis.mexericaVoiceTurnSessions?.has(params.sessionId)) void globalThis.nuphosRefreshSkills?.(this, params, true);\n        }\n    }\n    async nuphos_promptTurn(params) {\n        if (!globalThis.mexericaVoiceTurnSessions?.has(params.sessionId)) await globalThis.nuphosRefreshSkills?.(this, params);',
     )
   }
   if (provider === 'codex') {
+    patched = replaceOnce(
+      patched,
+      'const sessionState = this.getSessionState(params.sessionId);\n    sessionState.currentTurnId = null;',
+      'const sessionState = this.getSessionState(params.sessionId);\n    sessionState.additionalDirectories = await mexericaLinkedFolders(sessionState.cwd);\n    sessionState.currentTurnId = null;',
+    )
     patched = replaceOnce(
       patched,
       'async handleElicitation(params) {\n    try {',
@@ -131,7 +143,7 @@ export function patchDesktopAdapter(source, provider) {
       ? `${nuphosAuthorizeComputerUse.toString()}\n${nuphosBoxDesktopMcpServers.toString()}\n`
       : ''
 
-  const out = `${shebang}${computerUse}${claudeEnv}${SKILLS_SYNC}${patched.slice(shebang.length)}`
+  const out = `${shebang}${computerUse}${claudeEnv}${SKILLS_SYNC}${LINKED_REPOS}\n${patched.slice(shebang.length)}`
 
   return provider === 'claude-code' || provider === 'codex' ? withTerminalKeyTurn(out) : out
 }

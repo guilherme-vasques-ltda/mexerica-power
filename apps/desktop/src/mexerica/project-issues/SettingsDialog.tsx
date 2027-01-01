@@ -52,6 +52,7 @@ export function SettingsDialog({
   saving,
   onSync,
   onConsent,
+  onCreateConsent,
   onChange,
   onUnlink,
   onClose,
@@ -61,6 +62,7 @@ export function SettingsDialog({
   saving: boolean
   onSync: (sync: IssueSync) => void
   onConsent: (allowed: boolean) => void
+  onCreateConsent: (allowed: boolean) => void
   onChange: () => void
   onUnlink: () => void
   onClose: () => void
@@ -136,6 +138,19 @@ export function SettingsDialog({
             saving={saving}
             onChange={onConsent}
           />
+          {sync.enabled && sync.createIssue && state.create !== undefined && (
+            <Row
+              nested
+              title={t('Create issues in my name')}
+              text={t(
+                'New Tasks without an issue get one in Linear with the Task title. Each person chooses their own.',
+              )}
+              checked={consent === 'yes' && state.create === 'yes'}
+              disabled={consent !== 'yes' || !state.canWrite}
+              saving={saving}
+              onChange={onCreateConsent}
+            />
+          )}
           <p className="pt-1 text-[12.5px] text-secondary">
             {t(
               'This is for what the Agent does on its own. What you change here by hand always goes to Linear.',

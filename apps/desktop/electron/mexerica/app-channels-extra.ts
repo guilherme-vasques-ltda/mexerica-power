@@ -8,13 +8,14 @@ import { checkpointChannels } from './checkpoints/channels'
 import { deliverablesExportChannels } from './deliverables-export'
 import { equivalentModelChannels } from './equivalent-models'
 import { autoCompactionChannels } from './auto-compaction'
-import { teamChannels } from './channels'
 import { chatSummaryChannels } from './chat-summary'
 import { quickQuestionChannels } from './quick-question'
 import { replySuggestionChannels } from './reply-suggestions'
 import { responseStyleChannels } from './response-style'
 import { botInterviewChannels } from './bot-interview'
+import { savedAnswerChannels } from './saved-answers'
 import { instructionReviewChannels } from './instruction-review'
+import { instructionCompareChannels } from './instruction-compare'
 import { instructionVersionsChannels } from './instruction-versions'
 import { gmailReviewChannels } from './gmail-reviews'
 import { mcpExtrasChannels } from './mcp-extras'
@@ -50,7 +51,6 @@ export const mexericaExtraAppChannels = {
   ...agentCredentialChannels,
   ...equivalentModelChannels,
   ...autoCompactionChannels,
-  ...teamChannels,
   ...chatSummaryChannels,
   ...quickQuestionChannels,
   ...replySuggestionChannels,
@@ -58,6 +58,8 @@ export const mexericaExtraAppChannels = {
   ...agentExchangeChannels,
   ...instructionReviewChannels,
   ...botInterviewChannels,
+  ...savedAnswerChannels,
+  ...instructionCompareChannels,
   ...instructionVersionsChannels,
   ...memoryCenterChannels,
   ...memoryMethodChannels,

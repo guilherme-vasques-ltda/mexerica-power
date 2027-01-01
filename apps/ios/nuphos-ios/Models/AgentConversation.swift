@@ -215,6 +215,14 @@ struct AgentConversation: Codable, Identifiable, Equatable, Hashable, Sendable {
     var instructions: String?
     /// The project a task or Bot is in (MEP-500); absent from a server without projects.
     var mexericaProjectId: String?
+    /// The role its owner wrote on Desktop, on the viewer's own Bot; read through `writtenRole`.
+    var role: String?
+
+    /// The written role as one line, or nil for none.
+    var writtenRole: String? {
+        let line = role?.split(whereSeparator: \.isNewline).joined(separator: " ").trimmingCharacters(in: .whitespacesAndNewlines)
+        return line?.isEmpty == false ? line : nil
+    }
 
     var id: String { sessionId }
 
@@ -336,6 +344,7 @@ struct AgentConversation: Codable, Identifiable, Equatable, Hashable, Sendable {
         instructions = try? c.decodeIfPresent(String.self, forKey: .instructions)
         presence = try? c.decodeIfPresent(BotPresence.self, forKey: .presence)
         mexericaProjectId = try? c.decodeIfPresent(String.self, forKey: .mexericaProjectId)
+        role = try? c.decodeIfPresent(String.self, forKey: .role)
     }
 
     init(

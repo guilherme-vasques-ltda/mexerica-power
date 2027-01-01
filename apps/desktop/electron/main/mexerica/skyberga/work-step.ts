@@ -5,6 +5,7 @@ import { readCall } from '../../skyberga/live/live-tools-schema.ts'
 import { WORK_KINDS, isBarDestination } from '../../../../../../packages/skyberga/src/bar.ts'
 
 import { careOf } from './careful-labels.ts'
+import { readMoveFile } from './file-moves.ts'
 import { menuPath } from './live-keys.ts'
 import { savesWith } from './step-evidence.ts'
 import { afterStep, hasDraft, isDraft, NO_DRAFTS } from './recipient.ts'
@@ -72,6 +73,8 @@ export const moves = ({ step }: WorkStep) => step?.action !== 'type_text'
 
 export const opens = ({ direct }: WorkStep) =>
   direct?.action === 'open_app' || direct?.action === 'switch_app' || direct?.action === 'open_url'
+/** It works on the disk: what is in front neither matters nor changes. */
+export const offScreen = ({ direct }: WorkStep) => direct?.action === 'move_file'
 /** It goes out to whatever is open. */
 export const goesOut = ({ ends, direct, stays }: WorkStep) =>
   ends !== null || (!stays && returns(direct))
@@ -170,6 +173,20 @@ export function shortcutAt(step: WorkStep, bind: () => Place | null): WorkStep {
 
 function readStep(value: unknown, place: string | null): WorkStep | null {
   if (!record(value)) return null
+  const move = readMoveFile(value)
+
+  if (move)
+    return {
+      direct: move,
+      selector: null,
+      step: null,
+      said: value,
+      ends: null,
+      recipient: null,
+      marked: false,
+      mark: null,
+      keepsGoing: false,
+    }
   const { ends: said, until_stopped: until, what, to, ...input } = value
   const call = readCall('act', input)
 

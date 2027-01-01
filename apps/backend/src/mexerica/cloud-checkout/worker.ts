@@ -37,6 +37,31 @@ export async function advancePendingCheckouts(ports: SalePorts, now = new Date()
     .sort({ checkedAt: 1 })
     .limit(limit)
     .toArray()
+  const retained = await cloudCheckouts()
+    .find(
+      {
+        phase: 'linked',
+        'renewal.status': 'retained',
+        'renewal.keepUntil': { $lte: now },
+        paymentReview: { $exists: false },
+      },
+      { projection: { _id: 1 } },
+    )
+    .sort({ checkedAt: 1 })
+    .limit(limit)
+    .toArray()
+  const reclaimed = await cloudCheckouts()
+    .find(
+      {
+        phase: 'closed',
+        reclaimedAt: { $exists: true },
+        paymentReview: { $exists: false },
+      },
+      { projection: { _id: 1 } },
+    )
+    .sort({ checkedAt: 1 })
+    .limit(limit)
+    .toArray()
   const checkedOrders = new Set<string>()
   const failed: string[] = []
 
@@ -50,6 +75,11 @@ export async function advancePendingCheckouts(ports: SalePorts, now = new Date()
     await processRefundRequest(_id, ports, now).catch(() => failed.push(_id))
   }
   for (const { _id } of released) {
+    if (checkedOrders.has(_id)) continue
+    checkedOrders.add(_id)
+    await advanceCheckout(_id, ports, now).catch(() => failed.push(_id))
+  }
+  for (const { _id } of [...retained, ...reclaimed]) {
     if (checkedOrders.has(_id)) continue
     checkedOrders.add(_id)
     await advanceCheckout(_id, ports, now).catch(() => failed.push(_id))
