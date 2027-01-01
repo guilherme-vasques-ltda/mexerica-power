@@ -32,6 +32,7 @@ const QUESTION = {
   send: ['Send?', 'Send to {to}?'],
   delete: ['Delete?', 'Delete {to}?'],
   pay: ['Pay?', 'Pay {to}?'],
+  approve: ['Press it?', 'Press “{to}”?'],
 } as const
 
 function answerAt(button: HTMLButtonElement | null) {

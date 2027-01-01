@@ -151,6 +151,7 @@ Skyberga can keep a request under a name and do it again without AI.
 - **Edit or delete:** in Settings, or say "delete the request good morning". **Undo** brings back the last one deleted, for about 10 minutes and until the app closes.
 - **What it keeps:** up to 100 requests of up to 20 simple steps: opening an app or a site, clicking, typing, menus, shortcuts, scrolling, the volume, and sending a message or a form.
 - **Sending:** the request keeps who the message goes to. It asks before each send, every time, and nothing goes out without a yes. In one run it sends only what the request has, never a second message to the same person. If it cannot tell whether a message went out, it stops and does not send it again.
+- **Approving:** "Approve", "Authorize", "Allow", "Accept", "Decline" and the like answer in your name, so a saved request asks before each one, every time. The question shows the button as it is named on the screen now, with its number, such as "Approve (8)". If the name changes before the click, nothing is pressed.
 - **What it does not keep:** requests that pay or delete something, or that send without saying to whom.
 - **Passwords and codes are never saved.** A request with one is refused. Web addresses are kept without what comes after `?` or `#`.
 - **Counts do not matter:** a link or a tab saved as "Inbox (3)" is also found as "Inbox (5)", when only one fits. Buttons need the same name.

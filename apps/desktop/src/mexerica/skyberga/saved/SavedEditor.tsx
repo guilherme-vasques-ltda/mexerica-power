@@ -14,7 +14,7 @@ import { sky } from '../copy.ts'
 
 import { problemText } from './saved-copy.ts'
 import { StepIcon } from './SavedSteps'
-import { wordsOf } from './step-line.ts'
+import { asksFirst, wordsOf } from './step-line.ts'
 
 import type {
   EditedStep,
@@ -91,6 +91,9 @@ function StepRow({
             className="text-[13px]"
           />
         </InputGroup>
+        {draft.was && asksFirst(draft.was) && (
+          <span className="shrink-0 text-[12px] text-secondary">{sky('asks first')}</span>
+        )}
         <IconButton size="sm" label={sky('Remove step')} icon={<X />} onClick={onRemove} />
       </div>
       {problem && (
