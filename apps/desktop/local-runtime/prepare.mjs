@@ -33,6 +33,7 @@ import { parseArgs } from 'node:util'
 import { patchDesktopAdapter, patchDesktopBridge, patchDesktopShim } from './adapter-patches.mjs'
 import { deviceAppsHelperArgs } from './mexerica/device-apps-helper.mjs'
 import { moduleFiles } from './mexerica/module-files.mjs'
+import { namePiKeyModels } from './mexerica/pi-acp-models.mjs'
 import { markPiNotices } from './mexerica/pi-acp-notices.mjs'
 import { checkPi, stagePi } from './mexerica/pi-package.mjs'
 import { findBrokenLinks, findMissingShared } from './bundle-check.mjs'
@@ -198,7 +199,7 @@ function buildShim(provider, out) {
     rmSync(join(out, 'node_modules', '.bin'), { recursive: true, force: true })
   }
   if (provider === 'pi') {
-    patch('node_modules/pi-acp/dist/index.js', markPiNotices)
+    patch('node_modules/pi-acp/dist/index.js', (source) => namePiKeyModels(markPiNotices(source)))
     stagePi(join(RUNTIME_DIR, 'pi'), join(cache, 'adapter-work-pi'), out, install)
   }
   writeFileSync(join(out, '.complete'), '')

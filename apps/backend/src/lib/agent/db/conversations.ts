@@ -10,6 +10,7 @@ import { admitToProject } from '@/lib/identity/token-team-scope'
 import { queueWebhookEvents } from '@/lib/webhooks/store'
 import { wasDeletedWithBot } from '@/mexerica/bot-deletion/store'
 import { visitBelow } from '@/mexerica/projects/agents/child'
+import { readPrepared } from '@/mexerica/request-reads/reads'
 
 import { fallbackTitle } from '../title-fallback'
 
@@ -200,7 +201,9 @@ export async function getConversation(
 export async function getConversationBySessionId(
   sessionId: string,
 ): Promise<AgentConversation | null> {
-  return withLinks(await agentConversations().findOne({ sessionId }))
+  return readPrepared(`conversation:${sessionId}`, async () =>
+    withLinks(await agentConversations().findOne({ sessionId })),
+  )
 }
 
 export async function setConversationPreviewContext(

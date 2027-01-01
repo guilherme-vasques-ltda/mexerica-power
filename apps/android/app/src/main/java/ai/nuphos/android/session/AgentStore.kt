@@ -1479,7 +1479,10 @@ class AgentStore(
         return rows
     }
 
-    suspend fun reload() {
+    /** Runs on [workScope]: leaving Conversations cancels its poll, and the read it replaced is dropped too, so none would arrive. */
+    suspend fun reload() = workScope.launch { readHistory() }.join()
+
+    private suspend fun readHistory() {
         if (disposed || !hasAiAccess()) return
         val team = selectedTeam
         if (team == null) {
