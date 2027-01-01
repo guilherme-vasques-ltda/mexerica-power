@@ -150,7 +150,7 @@ Skyberga can keep a request under a name and do it again without AI.
 - **Do it again:** say or write the name, choose it in the open bar, or choose **Do it now** in Settings. The bar shows each step. Saying "stop" pauses it, and **Continue** goes on.
 - **Edit or delete:** in Settings, or say "delete the request good morning". **Undo** brings back the last one deleted, for about 10 minutes and until the app closes.
 - **What it keeps:** up to 100 requests of up to 20 simple steps: opening an app or a site, clicking, typing, menus, shortcuts, scrolling, the volume, and sending a message or a form.
-- **Sending:** the request keeps who the message goes to. Each time, Skyberga gives the same notice as for any other send, so the person can cancel it. In one run it sends only what the request has, never a second message to the same person. If it cannot tell whether a message went out, it stops and does not send it again.
+- **Sending:** the request keeps who the message goes to. It asks before each send, every time, and nothing goes out without a yes. In one run it sends only what the request has, never a second message to the same person. If it cannot tell whether a message went out, it stops and does not send it again.
 - **What it does not keep:** requests that pay or delete something, or that send without saying to whom.
 - **Passwords and codes are never saved.** A request with one is refused. Web addresses are kept without what comes after `?` or `#`.
 - **If the screen changed** and a button is not there, it stops, clicks nothing else and says at which step. Nothing that may have worked is done twice.
