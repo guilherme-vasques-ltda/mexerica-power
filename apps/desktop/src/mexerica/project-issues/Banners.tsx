@@ -140,7 +140,9 @@ export function Banners({
           ask === 'updates' &&
             t('The issue gets its status, short comments, the Task title and the PR address.'),
           creates &&
-            t('New Tasks without an issue will get one in Linear, in your name, with the Task title.'),
+            t(
+              'New Tasks without an issue will get one in Linear, in your name, with the Task title.',
+            ),
         ]
           .filter(Boolean)
           .join(' ')}
