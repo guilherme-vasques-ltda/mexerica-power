@@ -14,6 +14,7 @@ import {
 import { notifyOnce, queueOrderNotice } from '../cloud-checkout/operator-notices'
 import { stockOrders } from '../cloud-stock/store'
 
+import { historyKind, leavesPurchase, providerAction } from './billing-action-provider'
 import { suspendComputers } from './billing-action-suspend'
 
 import type {
@@ -25,36 +26,6 @@ import type { ProviderActionResult, SalePorts } from '../cloud-checkout/ports'
 
 function actionQuote(command: BillingActionCommand) {
   return command.action === 'change_plan' ? command.quote : undefined
-}
-
-async function providerAction(action: CloudBillingAction, ports: SalePorts) {
-  const command = action.command
-
-  if (command.action === 'change_plan')
-    return ports.changePlan?.(
-      action.purchaseId,
-      command.quote,
-      command.effectiveAt,
-      command.amountMinor,
-      action.idempotencyKey,
-    )
-  if (command.action === 'cancel')
-    return ports.cancel?.(action.purchaseId, command.when, action.idempotencyKey)
-  if (command.action === 'undo_cancel')
-    return ports.undoCancel?.(action.purchaseId, action.idempotencyKey)
-  if (command.action === 'suspend') return ports.suspend?.(action.purchaseId, action.idempotencyKey)
-  if (command.action === 'resume') return ports.resume?.(action.purchaseId, action.idempotencyKey)
-
-  throw new Error('This action never goes to the provider')
-}
-
-function historyKind(command: BillingActionCommand) {
-  if (command.action === 'change_plan') return 'plan_changed' as const
-  if (command.action === 'cancel') return 'cancelled' as const
-  if (command.action === 'undo_cancel') return 'cancel_undone' as const
-  if (command.action === 'suspend') return 'suspended' as const
-
-  return 'resumed' as const
 }
 
 function retainedRenewal(sale: CheckoutRecord, now: Date, keepMs: number) {
@@ -112,7 +83,7 @@ async function finishBillingAction(
     const command = action.command
     const quote = actionQuote(command)
     let renewal = sale.renewal
-    const set: Record<string, unknown> = {}
+    const set: Record<string, unknown> = { lastBillingActionId: action._id }
     const unset: Record<string, ''> = { billingActionId: '' }
 
     if (command.action === 'change_plan' && quote) {
@@ -184,9 +155,13 @@ async function finishBillingAction(
       )
     }
 
+    const kept =
+      command.action === 'refund' && command.full && providerResult.status === 'refused'
+        ? { $pull: { operatorRefunds: command.paymentId } }
+        : {}
     const updated = await cloudCheckouts().updateOne(
       { _id: sale._id, billingActionId: action._id },
-      { $set: set, $unset: unset },
+      { $set: set, $unset: unset, ...kept },
       { session },
     )
 
@@ -198,6 +173,7 @@ async function finishBillingAction(
     )
 
     if (!nowDone.modifiedCount) throw new Error('Subscription action changed')
+    if (providerResult.status === 'refused') return
     const historyQuote = quote ?? sale.quote
 
     await appendCloudHistory(
@@ -223,6 +199,10 @@ async function finishBillingAction(
           ? { keepUntil: renewal.keepUntil }
           : {}),
         paymentQuote: paymentQuoteOf(historyQuote),
+        ...(command.action === 'refund'
+          ? { refund: { amountMinor: command.amountMinor, currency: command.currency } }
+          : {}),
+        ...(command.action === 'grant_credits' ? { credits: command.credits } : {}),
       },
       session,
     )
@@ -247,7 +227,11 @@ export async function processBillingAction(
   } catch {
     result = undefined
   }
-  if (!result || result.status === 'pending') {
+  if (
+    !result ||
+    result.status === 'pending' ||
+    (result.status === 'refused' && !leavesPurchase(action.command))
+  ) {
     await cloudBillingActions().updateOne(
       { _id: action._id, status: 'pending' },
       { $set: { providerResult: { status: 'pending' } } },

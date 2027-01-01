@@ -928,6 +928,25 @@ test('the list of one account is not seen from another', async () => {
   at.account = 'hub#bia'
   assert.deepEqual([(await state()).list, (await state()).card], [[], null])
   assert.equal(await host.hears('modo foco'), null)
+  at.account = 'hub#ana'
+  assert.deepEqual((await state()).list[0]?.steps, [open('Notes')])
+  assert.ok(await host.hears('modo foco'))
+})
+
+test('a request with a step the person had to do in a protected app is not saved without it', async () => {
+  const { bot, host, mac, state } = await rig()
+
+  await bot([open('Notes')])
+  mac.unknown = 1
+  const refused = await bot([note])
+
+  assert.equal(refused?.steps.at(-1)?.reason, 'protected_app')
+  await bot([open('Messenger')])
+  await host.hears('salve isso como bom dia')
+  assert.deepEqual(
+    [(await state()).list, (await state()).card],
+    [[], { kind: 'refused', why: 'other' }],
+  )
 })
 
 test('with no password vault nothing is saved, and the card says so', async () => {

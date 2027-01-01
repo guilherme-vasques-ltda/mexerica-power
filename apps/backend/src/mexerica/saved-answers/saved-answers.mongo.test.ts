@@ -789,6 +789,21 @@ mongoSuite('answer once', () => {
     }
   })
 
+  test('a topic that answers for a project neither keeps nor is offered one', async () => {
+    const root = await bot({ agentRuntime: 'claude-code' })
+    const topic = (fields: Partial<AgentConversation> = {}) =>
+      chat({ botTopicOf: root.sessionId, agentRuntime: 'claude-code', ...fields })
+    const visit = await topic({
+      projectVisit: { projectId: crypto.randomUUID(), visitId: crypto.randomUUID() },
+    })
+
+    await kept(root, 'agent')
+
+    expect((await ask(await turn(await topic()))).error).toBe(true)
+    expect((await ask(await turn(visit))).error).toBe(false)
+    expect((await keep(ana, await answered(visit), 'agent')).status).not.toBe(201)
+  })
+
   test("a topic holds its own restrictions and its Agent's", async () => {
     const root = await bot({ agentRuntime: 'claude-code' })
     const topic = () => chat({ botTopicOf: root.sessionId, agentRuntime: 'claude-code' })
