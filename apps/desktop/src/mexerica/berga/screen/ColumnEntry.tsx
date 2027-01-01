@@ -9,7 +9,7 @@ import { mexeriquinhaArt } from '../../mexeriquinhas'
 import { LazyWorkQuestion } from '../../work-tree/LazyWorkQuestion'
 
 import { EntryDetails } from './EntryDetails'
-import { entryView } from './entry-view'
+import { entryView, stepConversation } from './entry-view'
 
 import type { InboxQuestion } from '../../../views/inbox/inboxItems'
 import type { useTower } from '../useTower'
@@ -40,7 +40,7 @@ export function ColumnEntry({
   const detailsId = useId()
   const { request, row } = entry
   const { title, who, botId, progress, why } = entryView(entry, names)
-  const conversation = request ? request.originSessionId : row.sessionId
+  const conversation = request ? stepConversation(request) : row.sessionId
   const asked = row
     ? [row]
     : request.steps.flatMap(({ sessionId }) => (sessionId ? [{ sessionId }] : []))

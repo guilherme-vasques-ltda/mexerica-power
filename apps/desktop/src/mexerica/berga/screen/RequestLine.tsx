@@ -11,22 +11,11 @@ import { requestStatusLabel } from '../labels'
 import { requestDisplayStatus, requestPaused } from '../tower-model'
 
 import { EntryDetails } from './EntryDetails'
-import { entryView } from './entry-view'
+import { entryView, stepConversation } from './entry-view'
 
 import type { BergaRequest } from '../contract'
 
 const STOPPED = new Set(['blocked', 'failed', 'unknown'])
-
-/** The conversation of the step that needs the person, else the one moving, else the latest. */
-function stepConversation({ steps, originSessionId }: BergaRequest): string {
-  const opened = steps.filter((step) => step.sessionId)
-  const current =
-    opened.find((step) => partStatusOf(step) === 'waiting') ??
-    opened.find((step) => partStatusOf(step) === 'running') ??
-    opened.at(-1)
-
-  return current?.sessionId ?? originSessionId
-}
 
 /** What the closed line ends with: words when it asks for the person or stopped, else how far. */
 function lineState(request: BergaRequest, progress: string) {
