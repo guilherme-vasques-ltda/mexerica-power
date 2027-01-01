@@ -72,6 +72,8 @@ export type TriggerRunParams = {
   clientResendsRefusal?: boolean
   /** An agent out of usage is not recorded either; the caller requeues its messages. */
   waitsOutUsage?: boolean
+  /** The queued message it runs: if a usage limit cuts the turn, what goes on is asked in its place. */
+  startedBy?: PendingUserMessage
   /** The channels whose posts this turn answers. */
   channelIds?: string[]
   /** Only channel posts started this turn: its end is not pushed to the owner. */

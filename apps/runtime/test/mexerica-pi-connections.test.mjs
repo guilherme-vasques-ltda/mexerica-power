@@ -282,3 +282,22 @@ test('a conversation opens with a thinking level its learned model takes', () =>
   open({}, { modelRegistry: { getAll: () => [model('pi', { reasoning: true }), model('key-a')] } })
   assert.deepEqual(done, ['key-a', 'off'])
 })
+
+test('what Desktop builds into the app imports nothing but Node and its own files', () => {
+  const image = new URL('../image/mexerica/pi-connections.mjs', import.meta.url)
+  const pending = [image.href]
+  const seen = new Set()
+  while (pending.length) {
+    const file = pending.pop()
+    if (seen.has(file)) continue
+    seen.add(file)
+    const source = readFileSync(new URL(file), 'utf8')
+    for (const [, still, lazy] of source.matchAll(/\bfrom\s+'([^']+)'|\bimport\('([^']+)'\)/gu)) {
+      const name = still ?? lazy
+      if (name.startsWith('node:')) continue
+      assert.match(name, /^\.{1,2}\//u, `${file} imports ${name}`)
+      pending.push(new URL(name, file).href)
+    }
+  }
+  assert.ok(seen.size > 1)
+})
