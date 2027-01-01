@@ -265,6 +265,8 @@ export function createStepPlace({
       return to.way
     },
     checked: () => checked,
+    /** How far from view the control of the step is, when the page has to be scrolled for it. */
+    gap: () => away?.gap ?? 0,
     /** The only place where this step may land. */
     of(index: number, bind = false): Shown | null {
       if (bind) {

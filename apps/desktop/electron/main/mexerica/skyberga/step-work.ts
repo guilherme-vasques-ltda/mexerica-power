@@ -87,6 +87,8 @@ type Ending = Exclude<WorkReport['status'], 'running' | 'paused' | 'done'>
 
 const RECIPIENT_POLL_MS = 100
 const SCROLL_PAUSE_MS = 350
+/** About how far one turn of the wheel takes a page: more than asked for would pass the control by. */
+const TURN_PX = 200
 const SCROLL_MAX_MS = 10 * 60_000
 
 export function createStepWork(deps: Deps) {
@@ -286,7 +288,8 @@ export function createStepWork(deps: Deps) {
 
         if (still === 'up' || still === 'down') {
           if (scrolls > 7 || paused || current.grant.mode !== 'act') return fail('target_changed')
-          const scroll = { action: 'window_scroll', direction: still, amount: scrolls ? 10 : 6 }
+          const amount = Math.min(10, Math.max(1, Math.ceil(place.gap() / TURN_PX)))
+          const scroll = { action: 'window_scroll', direction: still, amount }
           const { outcome } = await run(readWorkSteps([scroll])![0]!)
 
           if (!outcome.ok && outcome.reason !== 'unconfirmed') return fail('target_changed')
