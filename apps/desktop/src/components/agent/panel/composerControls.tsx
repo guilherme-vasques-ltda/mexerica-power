@@ -6,6 +6,7 @@ import { useId } from 'react'
 
 import { t } from '../../../i18n'
 import { useComposerSendKeyMode } from '../../../mexerica/composer-send/preference'
+import { useStopGuard } from '../../../mexerica/composer-send/useStopGuard'
 import { ComposerWhereItRuns } from '../../../mexerica/where-it-runs/ComposerWhereItRuns'
 import { Button } from '../../ui/button'
 import { Menu, MenuContent, MenuItem, MenuTrigger } from '../../ui/menu'
@@ -171,6 +172,7 @@ function SendControls({
   onStop: () => void
 }) {
   const sendKeyMode = useComposerSendKeyMode()
+  const guarded = useStopGuard(onSubmit, onStop)
 
   if (readOnly && slackThread) return <OpenSlackThreadButton thread={slackThread} />
   if (runtimeCanCancel && !readOnly) {
@@ -222,7 +224,7 @@ function SendControls({
             </Menu>
           )}
         <button
-          onClick={onStop}
+          {...guarded.stop}
           className={clsx(
             hero ? 'w-8 h-8 rounded-full' : 'w-7 h-7 rounded-md',
             'bg-action-primary hover:bg-action-primary/90 text-inverse flex items-center justify-center transition-colors',
@@ -248,7 +250,7 @@ function SendControls({
     // A disabled button gets no hover, so the reason sits on its wrapper.
     <span className="inline-flex" title={sendBlockedReason ?? undefined}>
       <button
-        onClick={onSubmit}
+        {...guarded.send}
         disabled={sendDisabled || preparing}
         aria-busy={preparing}
         aria-label={

@@ -2,6 +2,7 @@ import { isFolderOperation } from '../../shared/mexerica/project-folders.ts'
 import { agentsRequest, isAgentsOperation } from '../../shared/mexerica/project-agents.ts'
 import { homeRequest, isHomeOperation } from '../../shared/mexerica/project-home.ts'
 import { isIssuesOperation, issuesRequest } from '../../shared/mexerica/project-issues/request.ts'
+import { isVaultOperation, vaultRequest } from '../../shared/mexerica/project-vault.ts'
 import { isWikiOperation, wikiRequest } from '../../shared/mexerica/project-wiki.ts'
 import {
   isWorkflowsOperation,
@@ -55,6 +56,7 @@ export async function runProjects(
     else if (isAreaOperation(op)) request = areaRequest(teamId, op)
     else if (isHomeOperation(op)) request = homeRequest(teamId, op)
     else if (isAgentsOperation(op)) request = agentsRequest(teamId, op)
+    else if (isVaultOperation(op)) request = vaultRequest(teamId, op)
     else if (isWikiOperation(op)) request = wikiRequest(teamId, op)
     else if (isIssuesOperation(op)) request = issuesRequest(teamId, op)
     else request = projectRequest(teamId, op)

@@ -89,7 +89,7 @@ export async function requestSubscriptionEndings(
       continue
     // A management action still waiting must not bring the subscription back.
     const waiting = await cloudBillingActions().updateMany(
-      { purchaseId: _id, status: 'pending' },
+      { purchaseId: _id, status: 'pending', 'command.action': { $ne: 'refund' } },
       { $set: { status: 'done', completedAt: now } },
       { session },
     )

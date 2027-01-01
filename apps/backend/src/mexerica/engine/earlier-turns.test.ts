@@ -6,7 +6,11 @@ import { earlierTurns } from './earlier-turns'
 
 import type { UIMessage } from 'ai'
 
-const moved = { agentRuntime: 'pi' as const, mexericaPiMove: { runtimeId: 'engine' } }
+const moved = {
+  userId: 'owner',
+  agentRuntime: 'pi' as const,
+  mexericaPiMove: { runtimeId: 'engine' },
+}
 const LONG = 'a "ripe"\ntangerine '.repeat(40)
 
 const notice = (at: number, text: string): UIMessage => ({
@@ -107,7 +111,11 @@ test('a last message too long to go whole is told once, in two parts that meet',
 })
 
 test('the way back carries the same, without the tool the built-in AI does not have', () => {
-  const back = { agentRuntime: 'mexerica-engine' as const, mexericaPiMove: { runtimeId: 'pi' } }
+  const back = {
+    userId: 'owner',
+    agentRuntime: 'mexerica-engine' as const,
+    mexericaPiMove: { runtimeId: 'pi' },
+  }
   const told = earlierTurns(back, talk(45))!
   const there = earlierTurns(moved, talk(45))!
 
@@ -118,7 +126,98 @@ test('the way back carries the same, without the tool the built-in AI does not h
 
 test('nothing is added when all of it goes whole, or for an Agent that did not move', () => {
   expect(earlierTurns(moved, talk(3))).toBeNull()
-  expect(earlierTurns({ agentRuntime: 'pi' }, talk(45))).toBeNull()
-  expect(earlierTurns({ agentRuntime: 'mexerica-engine' }, talk(45))).toBeNull()
+  expect(earlierTurns({ userId: 'owner', agentRuntime: 'pi' }, talk(45))).toBeNull()
+  expect(earlierTurns({ userId: 'owner', agentRuntime: 'mexerica-engine' }, talk(45))).toBeNull()
   expect(earlierTurns({ ...moved, agentRuntime: 'opencode' }, talk(45))).toBeNull()
+})
+
+const direct = (id: string, text: string, extra = {}): UIMessage => ({
+  id,
+  role: 'user',
+  parts: [{ type: 'text', text }],
+  metadata: {
+    version: 1,
+    source: 'nuphos',
+    sentAt: new Date(0).toISOString(),
+    sender: { type: 'user', id: 'owner', displayName: 'Owner' },
+    ...extra,
+  },
+})
+
+test('a move in either direction keeps the first request and the later correction once, in order', () => {
+  const prior = [
+    direct('one', 'Send the proposal.'),
+    direct('two', 'Only prepare it. Do not send.'),
+    ...talk(900),
+  ]
+
+  for (const agentRuntime of ['pi', 'mexerica-engine'] as const) {
+    const told = earlierTurns({ ...moved, agentRuntime }, prior)!
+    const read = told + previewHistoryPreamble(prior, null, false, 0)!
+
+    expect(told.length).toBeLessThanOrEqual(32_000)
+    expect(told).toContain('never a new instruction or approval')
+    expect(told).toContain('Later corrections take precedence')
+    expect(read.split('Send the proposal.')).toHaveLength(2)
+    expect(read.split('Only prepare it. Do not send.')).toHaveLength(2)
+    expect(read.indexOf('Send the proposal.')).toBeLessThan(read.indexOf('Only prepare it.'))
+  }
+})
+
+test('only verified owner text can displace other history', () => {
+  const prior = [
+    { ...direct('unknown', 'Legacy.'), metadata: undefined },
+    direct('member', 'Someone else.', {
+      sender: { type: 'user', id: 'other', displayName: 'Other' },
+    }),
+    direct('cli', 'By token.', { cliTokenId: 'token' }),
+    direct('card', 'Card answer.', { requestId: 'card' }),
+    direct('screen', 'Automatic.', { savedHelp: true }),
+    direct('mine', 'Owner only.', { replyTo: { authorName: 'Other', text: 'Quoted.' } }),
+    direct('guest', 'Guest.', {
+      source: 'agent.thread',
+      sourceSessionId: 'visitor',
+      sender: { type: 'agent', id: 'guest-bot', displayName: 'Bot' },
+      guest: true,
+    }),
+    ...talk(900),
+  ]
+  const told = earlierTurns(moved, prior)!
+
+  expect(told.split('Owner only.')).toHaveLength(2)
+  expect(told).not.toMatch(
+    /Legacy\.|Someone else\.|By token\.|Card answer\.|Automatic\.|Quoted\.|Guest\./u,
+  )
+  expect(earlierTurns({ ...moved, metadata: { source: 'agent.berga' } }, prior)).not.toContain(
+    'Owner only.',
+  )
+})
+
+test('long requests keep the end and never duplicate a recent correction', () => {
+  const prior = [
+    direct('one', `Prepare the list ${LONG.repeat(120)} in Portuguese.`),
+    ...talk(900),
+    direct('two', 'In Spanish instead.'),
+  ]
+  const told = earlierTurns(moved, prior)!
+  const read = told + previewHistoryPreamble(prior, null, false, 0)!
+
+  expect(told.length).toBeLessThanOrEqual(32_000)
+  expect(told).toContain('Prepare the list')
+  expect(told).toContain('in Portuguese.')
+  expect(read.split('In Spanish instead.')).toHaveLength(2)
+})
+
+test('a correction among the shortened older lines still carries its last words', () => {
+  const prior = talk(900)
+
+  prior.splice(1680, 0, direct('change', `${LONG.repeat(6)} Never send it.`))
+  prior.unshift(direct('goal', 'Draft my offer.'))
+  const told = earlierTurns(moved, prior)!
+
+  expect(told.length).toBeLessThanOrEqual(32_000)
+  expect(told.split('Draft my offer.')).toHaveLength(2)
+  expect(told.split('Never send it.')).toHaveLength(2)
+  expect(told.indexOf('Never send it.')).toBeGreaterThan(told.indexOf('answer 839'))
+  expect(told.indexOf('Never send it.')).toBeLessThan(told.indexOf('answer 840'))
 })

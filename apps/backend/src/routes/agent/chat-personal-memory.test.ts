@@ -56,6 +56,7 @@ function fixture(
     fail?: boolean
     empty?: boolean
     policyError?: boolean
+    projectVisit?: boolean
   } = {},
 ) {
   const calls: string[] = []
@@ -84,7 +85,10 @@ function fixture(
       },
     },
   }
-  const task = { claudeCodePreview: { openabSessionId: 'attached' } } as AgentConversation
+  const task = {
+    claudeCodePreview: { openabSessionId: 'attached' },
+    ...(options.projectVisit ? { projectVisit: { projectId: 'p', visitId: 'task' } } : {}),
+  } as AgentConversation
   const verify = async () => {
     if (options.policyError) throw new Error('policy unavailable')
     if (options.audience === false) return
@@ -118,6 +122,13 @@ test('no opt-in skips the live lookup; change of audience or revoked opt-in disc
   expect(empty.calls).toEqual(['allowed', 'opt-in'])
   for (const options of [{ release: false }, { audience: false }, { fail: true }])
     expect(await fixture(options).load(session)).toBeUndefined()
+})
+
+test('an Agent answering for a project recalls nothing of the person', async () => {
+  const { calls, load } = fixture({ projectVisit: true })
+
+  expect(await load(session)).toBeUndefined()
+  expect(calls).toEqual(['allowed'])
 })
 
 test('automation, mixed queues, missing session proof and disabled providers skip automatic recall', () => {

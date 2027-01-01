@@ -116,7 +116,9 @@ export function NoteList({
             {note.kind === 'decision' ? t('Decision') : t('Note')}
           </span>
           <div className="min-w-0 flex-1 break-words text-[12px]">
-            <span className="whitespace-pre-wrap">{note.text}</span>
+            <span id={`note-${note.id}`} className="whitespace-pre-wrap">
+              {note.text}
+            </span>
             {wiki && note.source && (
               <Button
                 type="button"
@@ -149,6 +151,7 @@ export function NoteList({
                   size="icon-sm"
                   variant="ghost"
                   aria-label={t('Edit')}
+                  aria-describedby={`note-${note.id}`}
                   disabled={busy}
                   onClick={() => edit(note)}
                 >
@@ -159,6 +162,7 @@ export function NoteList({
                 size="icon-sm"
                 variant="ghost"
                 aria-label={t('Forget')}
+                aria-describedby={`note-${note.id}`}
                 disabled={busy}
                 onClick={() => ask({ id: note.id, version: note.version, purge: false })}
               >
@@ -171,6 +175,7 @@ export function NoteList({
               size="icon-sm"
               variant="ghost"
               aria-label={t('Delete forever')}
+              aria-describedby={`note-${note.id}`}
               disabled={busy}
               onClick={() => ask({ id: note.id, version: note.version, purge: true })}
             >

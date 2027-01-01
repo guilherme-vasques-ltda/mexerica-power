@@ -32,18 +32,23 @@ const failure = (code: string, status: BillingActionError['status'] = 409): Bill
   body: { error: { code } },
 })
 
+/** The name of a deleted team is no longer shown anywhere, so its id is typed instead. */
+export const teamNameToType = (team: { _id: ObjectId; name: string; deletedAt?: Date }) =>
+  team.deletedAt ? team._id.toHexString() : team.name.trim()
+
 export async function loadBillingActionContext(
   request: BillingActionRequest,
   now: Date,
 ): Promise<{ context: BillingActionContext } | BillingActionError> {
+  const refunding = request.action === 'refund'
   const sale = await cloudCheckouts().findOne({
     _id: request.purchaseId,
     teamId: request.teamId,
-    phase: 'linked',
+    phase: refunding ? { $in: ['linked', 'closed'] } : 'linked',
   })
 
   if (!sale?.renewal) return failure('not_found', 404)
-  if (sale.billingActionId) return failure('busy')
+  if (sale.billingActionId || (refunding && sale.refundRequestedAt)) return failure('busy')
   // A computer still on its way would be left held by a purchase that ended or changed again.
   if (
     sale.expansionDeliveryPending &&
@@ -52,6 +57,8 @@ export async function loadBillingActionContext(
   )
     return failure('busy')
   if (
+    !refunding &&
+    request.action !== 'grant_credits' &&
     sale.resumeAttempt &&
     sale.resumeAttempt.status !== 'complete' &&
     sale.resumeAttempt.keepUntil > now
@@ -59,16 +66,20 @@ export async function loadBillingActionContext(
     return failure('busy')
   const team = ObjectId.isValid(request.teamId)
     ? await teams().findOne(
-        { _id: new ObjectId(request.teamId), deletedAt: { $exists: false } },
-        { projection: { name: 1, members: 1 } },
+        {
+          _id: new ObjectId(request.teamId),
+          ...(refunding ? {} : { deletedAt: { $exists: false } }),
+        },
+        { projection: { name: 1, members: 1, deletedAt: 1 } },
       )
     : null
 
   if (!team) return failure('not_found', 404)
-  if (team.name.trim() !== request.teamName) return failure('team_name_mismatch')
+  if (teamNameToType(team) !== request.teamName) return failure('team_name_mismatch')
   const orders = await ordersInPurchase(sale._id)
 
-  if (!orders.some((order) => order.status === 'linked')) return failure('not_found', 404)
+  if (!refunding && !orders.some((order) => order.status === 'linked'))
+    return failure('not_found', 404)
   const context = {
     sale,
     orders,
@@ -94,7 +105,14 @@ export function actionStateError(
     orders.some((order) => order.status !== 'closed' && order.access?.operatorSuspendedAt)
   )
     return failure('operator_suspended')
-  if (request.action === 'cancel' && !['active', 'grace', 'suspended'].includes(status))
+  // A late payment can leave the subscription running after its files' time began.
+  const runsLate = request.values.when === 'now' && !!sale.paymentReview
+
+  if (
+    request.action === 'cancel' &&
+    !['active', 'grace', 'suspended'].includes(status) &&
+    !(status === 'retained' && runsLate)
+  )
     return failure('subscription_changed')
   if (
     request.action === 'undo_cancel' &&
@@ -111,6 +129,8 @@ export function actionStateError(
   return null
 }
 
+type RefundValues = { paymentId: string; amountMinor: number }
+
 export type BillingActionView = {
   fingerprint: string
   intent: ReturnType<typeof billingIntent>
@@ -120,6 +140,8 @@ export type BillingActionView = {
   effect: string
   plan?: { audience: string; people: number; interval: string; units: number; amountMinor: number }
   paymentSuspended?: boolean
+  /** The payment money goes back from, and what was already returned of it. */
+  refund?: { paidMinor: number; refundedMinor: number; paidAt: string }
   keepUntil?: Date
   commandPreview?: PlanChangePreview
   /** Set for a stopped purchase, whose command changes our records alone. */
@@ -142,6 +164,7 @@ export async function makeBillingActionView(
   let commandPreview: PlanChangePreview | undefined
   let plan: BillingActionView['plan']
   let keepUntil: Date | undefined
+  let refund: BillingActionView['refund']
   let canonical: Record<string, unknown> = { effectiveAt: 'immediate', amountMinor, currency }
 
   if (request.action === 'change_plan') {
@@ -201,13 +224,41 @@ export async function makeBillingActionView(
       effect = 'ends_at_period_end_without_refund'
     } else {
       effect = 'ends_now_without_refund_and_keeps_files'
-      keepUntil = new Date(now.getTime() + keepMs)
+      keepUntil =
+        sale.renewal!.status === 'retained'
+          ? sale.renewal!.keepUntil
+          : new Date(now.getTime() + keepMs)
     }
     canonical = {
       when: request.values.when,
       effectiveAt: request.values.when === 'now' ? 'immediate' : effectiveAt.toISOString(),
       amountMinor: 0,
     }
+  } else if (request.action === 'refund') {
+    const { paymentId, amountMinor: asked } = request.values as RefundValues
+
+    if (!ports.payment || !ports.refundPayment) return failure('sale_unavailable', 503)
+    const found = await ports.payment(sale._id, paymentId)
+
+    if (!found) return failure('unknown_payment')
+    if (found.status === 'disputed') return failure('payment_disputed')
+    if (!['paid', 'refunded', 'refund_pending'].includes(found.status))
+      return failure('payment_changed')
+    const refundedMinor = found.refundedMinor ?? (found.status === 'paid' ? 0 : found.amountMinor)
+
+    if (asked > found.amountMinor - refundedMinor) return failure('amount_too_high')
+    amountMinor = asked
+    currency = found.currency
+    effect = 'money_returned_subscription_unchanged'
+    refund = {
+      paidMinor: found.amountMinor,
+      refundedMinor,
+      paidAt: found.date.toISOString(),
+    }
+    canonical = { paymentId, amountMinor, currency, ...refund }
+  } else if (request.action === 'grant_credits') {
+    if (!ports.grantCredits) return failure('sale_unavailable', 503)
+    effect = 'credits_added'
   } else if (request.action === 'undo_cancel') {
     effect = 'cancellation_removed'
   } else if (request.action === 'suspend') {
@@ -227,6 +278,7 @@ export async function makeBillingActionView(
     currency,
     effect,
     ...(plan ? { plan } : {}),
+    ...(refund ? { refund } : {}),
     ...(request.action === 'resume' ? { paymentSuspended } : {}),
     ...(keepUntil ? { keepUntil } : {}),
     ...(commandPreview ? { commandPreview } : {}),
