@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { cellCall, leavesSheet, staysInSheet } from './engine-cell.ts'
+import { cellCall, joinsFormula, leavesSheet, staysInSheet } from './engine-cell.ts'
 import { engineAction } from './x11-driver.ts'
 
 const intent = (label: string, text: string, role = 'AXTextField') =>
@@ -107,4 +107,21 @@ test('no field of LibreOffice takes such a formula, not even on a second line', 
   assert.equal(leavesSheet(intent('Input line', '=SUM(A1:A9)', 'AXTextArea'), calc), false)
   assert.equal(leavesSheet(intent('B3', '187\n=SUM(A1:A9)'), calc), false)
   assert.equal(leavesSheet(intent('Body', out, 'AXTextArea'), 'com.apple.Notes'), false)
+})
+
+test('only a window proven to be a text document takes text outside a cell', () => {
+  const window = (roles: string[], more: object = {}) =>
+    ({ bundleId: calc, nodes: roles.map((role) => ({ role })), ...more }) as never
+  const text = ['AXWindow', 'AXTextArea', 'AXToolbar']
+
+  assert.equal(joinsFormula(window(text), 'AXTextArea'), false)
+  for (const [why, seen] of [
+    ['cut short', window(text, { cut: 'start' })],
+    ['a table', window([...text, 'AXTable'])],
+    ['a wizard', window(['AXWindow', 'AXTextArea'])],
+    ['nothing read', window([])],
+  ] as const)
+    assert.equal(joinsFormula(seen, 'AXTextArea'), true, why)
+  assert.equal(joinsFormula(window([], { bundleId: 'com.apple.TextEdit' }), 'AXTextArea'), false)
+  assert.equal(joinsFormula(window([]), 'AXTextField'), false)
 })

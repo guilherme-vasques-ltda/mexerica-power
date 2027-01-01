@@ -46,23 +46,34 @@ export function staysInSheet(typed: string) {
   )
 }
 
+const named = ({ title, label }: { title?: string; label?: string }) => title || label || ''
+const cellIn = (nodes: readonly Node[]) =>
+  nodes.some((node) => node.automation_id === 'pos_window' || ADDRESS.test(named(node)))
+
 /** Nobody is writing in a cell: what is typed in one is then all it will hold. */
 export const atRest = (focus: AxFacts | null) =>
-  focus?.role === 'AXTable' ||
-  (focus?.role === 'AXTextField' && ADDRESS.test(focus.title || focus.label || ''))
+  focus?.role === 'AXTable' || (focus?.role === 'AXTextField' && ADDRESS.test(named(focus)))
 
 /** One character: key by key, or after what a cell holds, no step has the whole formula to check. */
 export const spells = (keys: string, bundleId: string | null | undefined) =>
   bundleId === CALC && /^(?:(?:shift|opt)\+)*[^+]$/iu.test(keys)
 
-/** The line of the formula, a cell being written in and the formula wizard: all but a whole cell. */
+/**
+ * A text of LibreOffice that may be a part of a formula: its line, a cell being written in or the
+ * wizard. Only a window read to its end, with its bars and no table, is a text document.
+ */
 export const joinsFormula = (
-  { bundleId, nodes }: { bundleId?: string; nodes: readonly Node[] },
+  { bundleId, nodes, cut }: { bundleId?: string; nodes: readonly Node[]; cut?: unknown },
   role: string,
-) =>
-  bundleId === CALC &&
-  role === 'AXTextArea' &&
-  nodes.some(({ automation_id: id }) => id === 'pos_window' || id === 'ed_formula')
+) => {
+  const has = (...roles: string[]) => nodes.some((node) => roles.includes(node.role))
+
+  return (
+    bundleId === CALC &&
+    role === 'AXTextArea' &&
+    (!!cut || !has('AXToolbar') || has('AXTable', 'AXCell') || cellIn(nodes))
+  )
+}
 
 /** The engine call that writes this cell, or null for any other control. */
 export function cellCall(
