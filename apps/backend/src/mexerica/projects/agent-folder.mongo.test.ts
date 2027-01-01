@@ -112,6 +112,18 @@ const ask = (sessionId: string, over?: object): Promise<ProjectFolderGrant | und
 const stored = (sessionId: string) =>
   agentConversations().findOne({ sessionId }, { projection: { projectFolder: 1 } })
 
+/** A later turn, once the word the first one got is no longer good. */
+const next = (sessionId: string, fields: object = {}) =>
+  agentConversations().updateOne(
+    { sessionId },
+    {
+      $set: {
+        claudeCodePreviewContext: { activeTurnKey: 'next', ...fields },
+        'projectFolder.at': new Date(Date.now() - 11_000),
+      },
+    },
+  )
+
 async function reserved(path: string, over: object = {}) {
   const sessionId = crypto.randomUUID()
   const now = new Date()
@@ -258,6 +270,35 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the project’s folder for its o
       { $set: { 'claudeCodePreviewContext.activeTurnKey': 'next' } },
     )
     expect(await enters(keeper)).toBe('in')
+  })
+
+  describe('what a turn left running', () => {
+    test('holds a reserved Bot back through a turn that came without the folder', async () => {
+      const { sessionId } = await projectBot()
+      const keeper = await reserved('/x/kept')
+
+      await ask(sessionId)
+      background = true
+      await next(sessionId)
+      expect(await enters(keeper)).toBe('reserved_bot_folder')
+      background = false
+      expect(await enters(keeper)).toBe('in')
+    })
+
+    test('stays on record when the next message is refused the folder', async () => {
+      const { project, sessionId } = await projectBot()
+      const keeper = await reserved('/x/kept')
+
+      await ask(sessionId)
+      background = true
+      await next(sessionId, { ownerRequestId: 'm1' })
+      await projects().updateOne({ _id: project._id }, { $set: { visibility: 'team' } })
+      expect(await projectFolderForTurn(turnOf(sessionId), 'next', 0)?.()).toBeUndefined()
+      expect((await stored(sessionId))?.projectFolder).toMatchObject({ runtimeId, turnKey: 'turn' })
+      expect(await enters(keeper)).toBe('reserved_bot_folder')
+      background = false
+      expect(await enters(keeper)).toBe('in')
+    })
   })
 
   test('a turn that has it takes only what its person types', async () => {

@@ -29,6 +29,8 @@ type Turn = {
   turnKey: string
   streamId: string
   runtimeId: string
+  /** What an earlier turn left on record: it stands when this one is refused. */
+  before?: NonNullable<AgentConversation['projectFolder']>
 }
 
 export type ProjectFolderGrant = Pick<Turn, 'userId' | 'teamId' | 'sessionId'> & {
@@ -103,6 +105,8 @@ async function grantFor(turn: Turn): Promise<ProjectFolderGrant | undefined> {
   )
   const projectId = bot?.projectBotOf
 
+  turn.before = bot?.projectFolder?.turnKey === turnKey ? undefined : bot?.projectFolder
+
   if (!bot || !projectId) return
   const [project, root, alone] = await Promise.all([
     mongoProjectStore.get(teamId, projectId),
@@ -141,7 +145,7 @@ export function projectFolderForTurn(
     voiceOriginOf(args.messages.at(-1)?.metadata)
   )
     return
-  const turn = { userId, teamId, sessionId, turnKey, streamId, runtimeId }
+  const turn: Turn = { userId, teamId, sessionId, turnKey, streamId, runtimeId }
 
   return async (): Promise<ProjectFolderGrant | undefined> => {
     const grant = await grantFor(turn).catch((error: unknown) => {
@@ -151,7 +155,7 @@ export function projectFolderForTurn(
     if (!grant)
       await agentConversations().updateOne(
         { ...mine(turn), 'projectFolder.turnKey': turnKey },
-        { $unset: { projectFolder: '' } },
+        turn.before ? { $set: { projectFolder: turn.before } } : { $unset: { projectFolder: '' } },
       )
 
     return grant ?? undefined

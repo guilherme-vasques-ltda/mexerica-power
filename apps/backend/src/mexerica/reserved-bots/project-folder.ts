@@ -15,15 +15,19 @@ export const GRANT_MS = 10_000
 async function inUse(bot: AgentConversation, now = Date.now()) {
   const running = bot.claudeCodePreviewContext?.activeTurnKey
 
-  // A later message that came without the folder took it back.
-  if (!bot.projectFolder || (running && running !== bot.projectFolder.turnKey)) return false
-  if (now - bot.projectFolder.at.getTime() < GRANT_MS) return true
-  if (await activeRunForSession(bot.userId, bot.sessionId)) return true
+  if (!bot.projectFolder) return false
+  // A later message that came without the folder took it back from the Agent, not from what it left running.
+  const taken = running && running !== bot.projectFolder.turnKey
+
+  if (!taken && now - bot.projectFolder.at.getTime() < GRANT_MS) return true
+  if (!taken && (await activeRunForSession(bot.userId, bot.sessionId))) return true
   const { conversationExecutionState } =
     await import('@/lib/claude-code-preview/session-execution-state')
   const state = await conversationExecutionState(bot)
 
-  return state.state !== 'disconnected' && workIn({ sessions: [state] }) !== undefined
+  const left = taken ? { ...state, state: 'idle', requests: [] } : state
+
+  return state.state !== 'disconnected' && workIn({ sessions: [left] }) !== undefined
 }
 
 /** Whether one is at work there, on a computer `here` tells. */
