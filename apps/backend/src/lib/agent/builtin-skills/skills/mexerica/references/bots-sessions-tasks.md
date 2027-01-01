@@ -103,6 +103,8 @@ In the conversation's queue on Desktop, when you're already writing, you can cli
 
 If you open the Desktop app with no internet, the screen says **You are offline** and the app opens by itself when the internet comes back. If it says **Could not reach the server**, the internet is there but the server did not answer: check the connection and choose **Try again**.
 
+If the internet drops while a conversation is open, **No connection** appears above the message box in the Desktop app. A reply on its way stops growing on the screen, and the rest appears by itself when the internet comes back.
+
 For the messages that wait under **Queued on this device**:
 
 - **Nothing is lost:** you can leave the conversation or close the app. When the app is open and has internet again, it sends what was waiting by itself, in order, one message at a time in each conversation. On Android the system can also send it with the app closed. A message is delivered once, even if the app had to try several times.
@@ -167,6 +169,8 @@ In a job, if 30 seconds pass after you send and the AI has shown nothing yet (no
 **When an AI is out of usage (Desktop):** messages waiting for that AI are kept, not lost. Above the message box, the conversation says they are sent when the usage renews, and in how long when the AI reports it. When the AI gives no renewal time, the tries get further apart, up to one hour, and after about a day the message is marked as not sent, with the reason. To send them sooner, move the conversation to another AI. When the provider's credit is spent or the key reached its total limit, nothing renews by itself: the message is not sent again, and the Agent shows **Out of usage** until it replies in a chat again. Add credit with the provider or move the conversation to another AI, then send the message again.
 
 **When the usage runs out in the middle of a request:** what the Agent already did stays done and is never run again by itself. When the limit renews, the Agent is asked to go on from where it stopped, in the same conversation. If the AI no longer has that part of the conversation, for example after you moved it to another AI, the Agent stops, and the conversation lists the steps already run and asks you to tell it to continue.
+
+**When a request fails for another reason after the Agent acted:** if the Agent had already written a file, sent or published something, or run a command, nothing is run again by itself, also when the conversation moves to another AI in your fallback list. The chat stays read, an answered question stays answered, and the conversation lists the steps already run: check them and tell the Agent to continue. Reading and searching do not count, so a request that failed after only those behaves as before. When Mexerica cannot tell what a step did, it counts as an action.
 
 In a chat with an Agent, the same notice appears under the **Thinking…** line, 30 seconds after your message, if no Agent answering it has shown anything or posted. It has only **Keep waiting**: a message sent in a chat cannot be taken back, so there is no stop button there. Several Agents share one notice, and someone who can only read the chat sees it without the button.
 

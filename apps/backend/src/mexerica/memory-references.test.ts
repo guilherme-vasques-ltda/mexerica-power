@@ -220,6 +220,7 @@ test('gateway sends a reference only for completed visible searches with the swi
         hostedTools: false,
         hostedToolWorstCaseTokens: 0,
         hostedToolWorstCaseUsd: 0,
+        imageTokens: 10_000,
       },
       store: {
         reserve: () => Promise.resolve('held' as const),

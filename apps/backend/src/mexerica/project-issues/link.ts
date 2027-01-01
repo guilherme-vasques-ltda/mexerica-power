@@ -11,7 +11,7 @@ import { issueNotFound, withSession } from './session'
 import { findIssueLink, prepareIssueLinks, projectIssueLinks } from './store'
 import { consentFor, fillCreateConsent, saveConsent } from './sync-store'
 import { makeDue } from './sync-wake'
-import { viewerAccount } from './viewer'
+import { hasOwnAccount, viewerAccount } from './viewer'
 
 import type { LinkInput } from './input'
 import type { LinearSession, ProjectSeen } from './session'
@@ -92,6 +92,8 @@ export async function readLink(
   if (!link) return { linked: false, access: 'none' as LinkAccess, canEdit }
   const { access, name, organization, own } = await seen(owner, link, fetch)
 
+  if (access === 'none' && (await hasOwnAccount(owner)))
+    return { linked: true, access, canEdit, connected: true }
   if (access !== 'ok') return { linked: true, access, canEdit }
   const consent = await consentFor({ ...place, userId: owner.userId }, link.generation)
 
@@ -100,6 +102,7 @@ export async function readLink(
     access,
     canEdit,
     canWrite: own === true && owner.teamRole !== 'VIEWER',
+    ...(owner.teamRole === 'VIEWER' && { readOnly: 'role' as const }),
     consent: answerOf(consent),
     create: answerOf(consent?.create),
     askCreate: creates(link.sync) && Boolean(consent?.allowed && !consent.create),

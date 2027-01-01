@@ -211,7 +211,7 @@ export function ProjectWikiScreen({
       <WikiFirst
         wiki={wiki}
         project={project}
-        aside={writing ? index(done) : headerAside}
+        aside={writing || wiki.pages.length ? index(done) : headerAside}
         bar={bar}
         writerName={screen.writerName}
         waitingComputer={screen.waitingComputer}

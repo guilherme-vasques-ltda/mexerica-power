@@ -3,103 +3,32 @@
 // Needs ffmpeg, here and for Pi. RUNTIME_DIR is as in run-pi.ts.
 import { execFileSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
-import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { createServer } from 'node:http'
+import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-
-import { googleRevision, GOOGLE_TERMS } from '../../apps/runtime/image/mexerica/google-files.mjs'
-import {
-  saveConnection,
-  saveGoogleAccess,
-} from '../../apps/runtime/image/mexerica/pi-connections.mjs'
 
 import { client, must } from './binding-access-scenarios.ts'
 import { mongo } from './database.ts'
-import { artifacts, freePorts, stopAll, until } from './processes.ts'
-import { DESKTOP_DIR, startSecondComputer } from './second-computer.ts'
+import { bundleWith, connectGoogle, pdf, received, startGoogle } from './pi-google.ts'
+import { artifacts, stopAll, until } from './processes.ts'
+import { startSecondComputer } from './second-computer.ts'
 import { startStack } from './stack.ts'
 
 type Json = Record<string, any>
-
-const MODEL = 'gemini-3.1-pro-preview'
-const builtDir = process.env.RUNTIME_DIR ?? join(DESKTOP_DIR, 'build', 'local-runtime', 'linux-x64')
-const received: string[] = []
-
-/** Google's answer to every request, whatever it carries. */
-async function startGoogle() {
-  const [port] = await freePorts(1)
-  const server = createServer(async (req, res) => {
-    let body = ''
-
-    for await (const chunk of req) body += String(chunk)
-    if (req.method !== 'POST') return void res.end('{"models":[]}')
-    received.push(body)
-    res.writeHead(200, { 'content-type': 'text/event-stream' })
-    res.end(
-      `data: ${JSON.stringify({
-        candidates: [
-          {
-            content: { role: 'model', parts: [{ text: `ANSWER-${String(received.length)}` }] },
-            finishReason: 'STOP',
-          },
-        ],
-        usageMetadata: { promptTokenCount: 9, candidatesTokenCount: 1, totalTokenCount: 10 },
-      })}\n\n`,
-    )
-  })
-
-  await new Promise<void>((done) => server.listen(port, '127.0.0.1', done))
-
-  return `http://127.0.0.1:${String(port)}`
-}
-
-/** The built runtime, whose Pi reaches `google` at Google's address and nobody else. */
-function bundleWith(google: string) {
-  const root = join(artifacts, 'pi-files-bundle')
-  const cli = join(root, 'adapters', 'pi', 'pi', 'dist', 'bundle', 'cli.js')
-
-  cpSync(builtDir, root, { recursive: true })
-  const source = readFileSync(cli, 'utf8')
-  const shebang = /^#!.*\n/u.exec(source)?.[0] ?? ''
-
-  writeFileSync(join(cli, '..', 'e2e-google.js'), googleOnly(google))
-  writeFileSync(cli, `${shebang}import './e2e-google.js'\n${source.slice(shebang.length)}`)
-
-  return root
-}
-
-const googleOnly = (google: string) => `
-const real = globalThis.fetch
-const sent = (input, init) => {
-  const url = new URL(input?.url ?? input)
-  if (url.hostname === '127.0.0.1') return real(input, init)
-  if (url.hostname !== 'generativelanguage.googleapis.com') throw new Error('not in this test')
-  const next = ${JSON.stringify(google)} + url.pathname + url.search
-  return input instanceof Request ? real(new Request(next, input), init) : real(next, init)
-}
-Object.defineProperty(globalThis, 'fetch', { get: () => sent, set() {}, configurable: true })
-`
-
-const pdf = Buffer.from(
-  `%PDF-1.4
-1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj
-2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj
-3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 300 200]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>endobj
-4 0 obj<</Length 44>>stream
-BT /F1 18 Tf 20 100 Td (E2E-PDF-TEXT) Tj ET
-endstream endobj
-5 0 obj<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>endobj
-trailer<</Root 1 0 R>>
-%%EOF
-`,
-)
 
 function clip() {
   const file = join(artifacts, 'clip.mp4')
 
   execFileSync('ffmpeg', [
-    ...['-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc=d=2:s=320x240'],
-    ...['-pix_fmt', 'yuv420p', file],
+    '-v',
+    'error',
+    '-y',
+    '-f',
+    'lavfi',
+    '-i',
+    'testsrc=d=2:s=320x240',
+    '-pix_fmt',
+    'yuv420p',
+    file,
   ])
 
   return readFileSync(file)
@@ -118,37 +47,11 @@ try {
     `return (await db.collection('users').findOne({ email: args }))._id.toHexString()`,
     stack.email,
   ) as string
-  let dir = ''
-  let id = ''
-  const declare = (status: 'declared' | 'revoked') =>
-    saveGoogleAccess(dir, id, {
-      teams: {
-        [teamId]: {
-          status,
-          termsVersion: GOOGLE_TERMS,
-          professional: true,
-          adult: true,
-          regionEligible: true,
-          billingActive: true,
-          countryCode: 'BR',
-          projectId: 'e2e-project',
-          credentialRevision: googleRevision(dir, id),
-        },
-      },
-    })
+  let declare!: ReturnType<typeof connectGoogle>
   const computer = await startSecondComputer(stack, 'E2E Pi files computer', {
     runtimeDir: bundleWith(google),
     prepare: (_home, agentHome) => {
-      dir = join(agentHome, 'users', userId, 'pi-home', '.pi', 'agent')
-      mkdirSync(dir, { recursive: true, mode: 0o700 })
-      id = saveConnection(dir, {
-        name: 'Google',
-        protocol: 'openai-chat',
-        baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai',
-        models: [{ id: MODEL, input: ['text', 'image'] }],
-        key: 'e2e-google-key',
-        start: true,
-      })
+      declare = connectGoogle(join(agentHome, 'users', userId), teamId)
     },
   })
   const pi = async () =>

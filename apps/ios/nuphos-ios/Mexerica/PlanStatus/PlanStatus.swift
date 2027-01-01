@@ -49,7 +49,11 @@ enum PlanStatus {
 
     /// The answer's body: only seven days names a duration, so any other answer is good for this call.
     static func body(_ request: Request, _ answer: Answer, resolutionId: String) -> [String: String] {
-        var body = ["decision": answer == .deny ? "reject" : "allow", "waitId": request.waitId, "resolutionId": resolutionId]
+        body(waitId: request.waitId, answer, resolutionId: resolutionId)
+    }
+
+    static func body(waitId: String, _ answer: Answer, resolutionId: String) -> [String: String] {
+        var body = ["decision": answer == .deny ? "reject" : "allow", "waitId": waitId, "resolutionId": resolutionId]
         if answer == .sevenDays { body["duration"] = "sevenDays" }
         return body
     }

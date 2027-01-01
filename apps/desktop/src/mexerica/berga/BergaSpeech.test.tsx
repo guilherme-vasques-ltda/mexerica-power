@@ -32,6 +32,7 @@ mock.module('../../components/agent/panel/AssistantMessage', () => ({
     ),
 }))
 
+const { ChatSpeakerContext, useSpeakerBox } = await import('../chat/useSpeakerBox')
 const { BergaAssistantMessage, BergaTyping } = await import('./BergaSpeech')
 
 const berga = { berga: true, sessionId: 'berga-1', agentRuntime: 'claude-code' as AgentProvider }
@@ -111,4 +112,36 @@ test("another chat's status line is the plain line it always was", () => {
 
   assert.equal(html, '<div class="status">Pensando…</div>')
   assert.equal(faces.length, 0)
+})
+
+test('a chat with a speaker of its own wears that face and name, and says so in its box', () => {
+  const speaker = { id: 'bot-1', name: 'Agente do projeto', avatar: 'designer', to: 'Loja Aurora' }
+  const said = (value: typeof speaker | null) =>
+    renderToStaticMarkup(
+      createElement(
+        ChatSpeakerContext,
+        { value },
+        createElement(BergaAssistantMessage, {
+          tab: bot,
+          message: { id: 'm1', role: 'assistant', parts: [] },
+          streaming: false,
+          now: 0,
+        } as never),
+        createElement(function Box() {
+          const { placeholder, hint } = useSpeakerBox()
+
+          return createElement('label', null, placeholder, hint)
+        }),
+      ),
+    )
+  const html = said(speaker)
+
+  assert.match(html, /data-face="designer"/)
+  assert.match(html, />Agente do projeto</)
+  assert.match(html, /<label>Message Loja Aurora/)
+  assert.match(html, /Who answers: /)
+  const plain = said(null)
+
+  assert.doesNotMatch(plain, /data-face|data-berga-speech/)
+  assert.match(plain, /<label><\/label>/)
 })

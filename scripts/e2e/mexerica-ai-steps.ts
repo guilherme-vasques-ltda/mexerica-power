@@ -38,7 +38,9 @@ export function nextStep(
   const fromTool = (m: { content?: unknown }) =>
     /^Attached image\(s\) from tool/u.test(textOf(m.content))
   const asked = messages.findLastIndex((m) => m.role === 'user' && !isResult(m) && !fromTool(m))
-  const list = /E2E_STEPS(\[.*\])E2E_END/su.exec(textOf(messages[asked]?.content))?.[1]
+  // A new session gets earlier messages in the same one; the current one is after its own header.
+  const said = textOf(messages[asked]?.content).split('</nuphos_message_metadata>').at(-1)!
+  const list = /E2E_STEPS(\[.*\])E2E_END/su.exec(said)?.[1]
 
   if (!list) return { text: 'ok' }
   // A channel hands the message over inside a JSON string, so its quotes arrive escaped.

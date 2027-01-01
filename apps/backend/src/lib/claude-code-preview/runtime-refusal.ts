@@ -66,8 +66,23 @@ const produced = new WeakSet<object>()
 const turnProduced = (error: unknown) =>
   error !== null && typeof error === 'object' && produced.has(error)
 
-/** What a turn made before it failed: its answer, its thinking, and how many tools it ran. */
-type TurnOutput = { text: string; reasoning: string; tools: number }
+/** The errors of turns that wrote, sent, published or ran something before they failed. */
+const acted = new WeakSet<object>()
+
+export const turnActed = (error: unknown) =>
+  error !== null && typeof error === 'object' && acted.has(error)
+
+/**
+ * What started such a turn never runs again by itself: the agent acted, or its usage ran out once
+ * it had made something.
+ */
+export const mustNotRunAgain = (error: unknown) => turnActed(error) || usageCutTurn(error)
+
+/**
+ * What a turn made before it failed: its answer, its thinking, how many tools it ran, and whether
+ * any of them did more than read (mexerica/acted-turn).
+ */
+type TurnOutput = { text: string; reasoning: string; tools: number; acted?: boolean }
 
 /**
  * Whether it made anything at all. The adapters stream their own failure notice as the turn's
@@ -79,6 +94,11 @@ const turnMade = (error: unknown, made: TurnOutput) =>
 /** Exported for the tests that stand in for a turn; a turn says so through `resentAfter`. */
 export const markTurnProduced = (error: unknown) => {
   if (error !== null && typeof error === 'object') produced.add(error)
+}
+
+export const markTurnActed = (error: unknown) => {
+  markTurnProduced(error)
+  if (error !== null && typeof error === 'object') acted.add(error)
 }
 
 /**
@@ -120,6 +140,7 @@ export const resentAfter = (
   made?: TurnOutput,
 ) => {
   if (made && turnMade(error, made)) markTurnProduced(error)
+  if (made?.acted) markTurnActed(error)
 
   return (
     ((turn.clientResendsRefusal || Boolean(turn.queued)) && isRuntimeRefusal(error)) ||

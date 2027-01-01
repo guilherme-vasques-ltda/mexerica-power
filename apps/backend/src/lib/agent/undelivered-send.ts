@@ -4,7 +4,7 @@
 import { randomUUID } from 'node:crypto'
 
 import { sessionsByConversation } from '@/lib/claude-code-preview/agent-chat-registry'
-import { usageCutTurn } from '@/lib/claude-code-preview/runtime-refusal'
+import { mustNotRunAgain } from '@/lib/claude-code-preview/runtime-refusal'
 import { logError, logEvent } from '@/lib/observability'
 import { keepUndeliveredComputerWait } from '@/mexerica/computer-wait/notice'
 import { isLateApprovalNotice, markLateApprovalDelivery } from '@/mexerica/decision-cards/store'
@@ -230,8 +230,8 @@ export async function keepUndelivered(
     ))
   )
     return
-  // An answer the agent acted on before its usage ran out was read too; its chat says the reply failed.
-  const acted = usageCutTurn(error)
+  // An answer the agent acted on was read too; its chat says the reply failed.
+  const acted = mustNotRunAgain(error)
   const channelId = channelIdOf(message) ?? (acted ? message.answers?.channelId : undefined)
 
   if (channelId) {
@@ -260,7 +260,8 @@ export async function keepUndelivered(
 
 /**
  * Tells which of the messages a restart that cut off a turn the queue sends again, since a wake or
- * a Trigger's fire has nobody to tell (#5370). A wake whose chat has the answer it posted before
+ * a Trigger's fire has nobody to tell (#5370). None is once the agent `acted`: it would do it twice.
+ * A wake whose chat has the answer it posted before
  * the restart is not among them (#5554), nor is a fire that already ran a tool, which sending
  * again would run a second time (#6001): that fire is dropped, and the owner hears of it once.
  * An answer it delivered was read and stays answered (#5109); the conversation says the cut
@@ -270,14 +271,21 @@ export async function requeuedAfter(
   data: { userId: string; teamId?: string; targetSessionId: string },
   messages: readonly PendingUserMessage[],
   ranTools: boolean,
+  acted = false,
 ) {
   if (ranTools) await recordFiresDropped(messages)
   const again = (message: PendingUserMessage) =>
-    channelIdOf(message) ?? (ranTools ? undefined : triggerIdOf(message))
+    acted ? undefined : (channelIdOf(message) ?? (ranTools ? undefined : triggerIdOf(message)))
   const kept = messages.filter((message) => !again(message))
 
-  if (kept.some((m) => m.answers) && !kept.some((m) => m.chat))
-    await sayTurnCutOff(data, `The turn your answer started ${LOST_TURN}`)
+  const answered = kept.some((m) => m.answers)
+
+  if ((answered || acted) && !kept.some((m) => m.chat)) {
+    const turn = answered ? 'The turn your answer started' : 'This turn'
+    const next = acted ? ' It was not run again: ask the agent to continue if you want.' : ''
+
+    await sayTurnCutOff(data, `${turn} ${LOST_TURN}${next}`)
+  }
 
   return again
 }

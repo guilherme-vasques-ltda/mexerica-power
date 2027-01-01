@@ -31,6 +31,7 @@ import { logError } from '@/lib/observability'
 import { appendMcpServerNotices } from '@/lib/mcp/declaration-budget'
 import { automationRun } from '@/mexerica/automation-permissions/decide'
 import { watchOutside } from '@/mexerica/act-alone/outside'
+import { watchActing } from '@/mexerica/acted-turn/watch'
 import { runPackageRoutinePrompt } from '@/mexerica/bot-packages/routine-runtime'
 import { appendPackCatalog } from '@/mexerica/bot-packs/prompt'
 import { chromeConnected } from '@/mexerica/chrome-extension/links'
@@ -61,6 +62,7 @@ import { observeRunProof } from '@/mexerica/run-proof/observe'
 import { callsById } from '@/mexerica/dispatched-tool/repeated-id'
 import { observeTodoAdoption } from '@/mexerica/todo-policy/adoption'
 import { askPlanAgain, isPlan, planReady } from '@/mexerica/plan-first/stages'
+import { projectFolderForTurn } from '@/mexerica/projects/agent-folder'
 import { putBackHeld } from '@/mexerica/queue-delivery/holds'
 import { TriggerTimedOut } from '@/mexerica/trigger-timeout'
 import { createTurnRepeatGuard, turnQuietFrame } from '@/mexerica/turn-guards/frames'
@@ -303,6 +305,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
   })
 
   const plan = createPreviewPlanDisplay(state.emit, toolLog)
+  const acting = watchActing()
   const nativeReads = watchNativeReads(
     { sessionId, userId: actorUserId, conversationOwnerUserId: userId },
     (update) => handlePreviewToolUpdate(state.emit, toolLog, update),
@@ -322,6 +325,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
   await outside?.started
   const handleTool = (update: Parameters<typeof handlePreviewToolUpdate>[2]) => {
     calls.tool(update)
+    acting.tool(update)
     repeats.tool(update)
     proof.tool(update)
     pausing.tool(update)
@@ -379,6 +383,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
         engineTopicRelay?.scope === 'topic'
           ? undefined
           : projectGrantForTurn(args, executionId, prepared.carried.length),
+      projectFolder: projectFolderForTurn(args, executionId, prepared.carried.length),
       attachments: prepared.attachments,
       freshSessionMessage: prepared.freshSessionMessage,
       endpoint: args.endpoint,
@@ -630,6 +635,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
       state.finish()
 
       if (args.endpoint.local) return 'local-connection-lost'
+      if (acting.acted()) args.onCutAfterActing?.()
 
       return ranToolCount(toolLog.list()) ? 'connection-lost-after-tools' : 'connection-lost'
     }
@@ -637,8 +643,8 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
     const timedOut = err instanceof TriggerTimedOut
     const redialing = !compact && !isolated && !wait && handOff.waitsOutRedial(err)
     // Read first: a turn that acted is marked even where nothing below sends it again.
-    const sentAgain =
-      !compact && resentAfter(err, args, { ...acc, tools: ranToolCount(toolLog.list()) })
+    const made = { ...acc, tools: ranToolCount(toolLog.list()), acted: acting.acted() }
+    const sentAgain = !compact && resentAfter(err, args, made)
     const resent =
       redialing ||
       (!compact &&

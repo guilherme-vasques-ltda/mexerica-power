@@ -178,6 +178,8 @@ export const localRuntimeStatusSchema = z.object({
   localBrowserView: z.boolean().optional(),
   /** This computer's Desktop draws HTML screens as PNGs. */
   screenRender: z.boolean().optional(),
+  /** Mexerica (MEP-2839): its app finds a project's folder for the project's own Bot, by message. */
+  projectBotFolder: z.boolean().optional(),
   /** This computer opens a conversation's desktop on request (`method: 'desktop'`), or its own screen (#5321), and serves it over WebRTC (`webrtc`, #7476). */
   desktopOpen: z.boolean().optional(),
   ownScreen: z.boolean().optional(),

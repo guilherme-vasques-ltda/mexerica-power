@@ -320,6 +320,7 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
       endpoint: chatRuntime.endpoint,
       onRunHandoff: attachFrameSink,
       ...(params.onPromptLost ? { onPromptLost: params.onPromptLost } : {}),
+      ...(params.onCutAfterActing ? { onCutAfterActing: params.onCutAfterActing } : {}),
       onTurnUsage: (report) => {
         recordRuntimeTurnUsage({
           sessionId,

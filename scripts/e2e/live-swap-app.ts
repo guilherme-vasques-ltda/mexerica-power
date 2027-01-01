@@ -18,6 +18,8 @@ export const BOT = 'Swap Agent'
 const SWAPS = Number(process.env.SWAPS ?? 3)
 const TICK = 'E2E_DELIVERY:routine-tick'
 const WORK_MS = [0, 3_000, 12_000, 25_000]
+/** One message in this many asks for an approval. */
+const APPROVE_EVERY = Number(process.env.E2E_APPROVE_EVERY ?? 3)
 
 /** What a person does in this app. */
 export type Hands = {
@@ -74,7 +76,7 @@ export async function runSwaps(stack: SwapStack, sessionId: string, hands: Hands
     while (!run.stopped) {
       const marker = `E2E_DELIVERY:app-t${String(turn)}x`
       const work = WORK_MS[turn % WORK_MS.length]
-      const approval = turn % 3 === 1
+      const approval = turn % APPROVE_EVERY === 1 % APPROVE_EVERY
       const at = Date.now()
       const resent = await hands.send(
         `Work ${approval ? 'E2E_PERMISSION_TITLED ' : ''}E2E_WORK_MS=${String(work)} ${marker}`,

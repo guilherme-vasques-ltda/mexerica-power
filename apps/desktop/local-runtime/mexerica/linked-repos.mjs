@@ -7,40 +7,50 @@
 // Serialized into the adapters with `.toString()`, so each one uses nothing but the others.
 
 /**
- * The folders linked in the project's folder a session works in. `reach`: what the Agent's program
- * may write to besides, without asking.
+ * The folders linked in the project's folder a session works in. A project's own Bot works in a folder
+ * of its own: the project's is given too, while the app says its `conversation` may have it. `reach`:
+ * what the Agent's program may write to besides, without asking.
  */
 export async function mexericaLinkedFolders(
   cwd,
   file = process.env.MEXERICA_PROJECT_FOLDERS_FILE,
   owner = process.env.MEXERICA_PROJECT_FOLDERS_OWNER,
+  conversation = undefined,
   reach = [],
 ) {
   if (!file || !owner || typeof cwd !== 'string') return []
   const fs = await import('node:fs/promises')
   const path = await import('node:path')
   const real = (folder) => fs.realpath(folder).catch(() => null)
+  const read = async (name) => JSON.parse(await fs.readFile(name, 'utf8').catch(() => '{}'))
 
   try {
-    const { repos } = JSON.parse(await fs.readFile(file, 'utf8'))
+    const { repos } = await read(file)
     const here = await real(cwd)
-    const list = await real(file)
+    const data = await real(path.dirname(file))
     const holds = (folder, inner) => {
       const way = path.relative(folder, inner)
 
       return !path.isAbsolute(way) && way.split(path.sep)[0] !== '..'
     }
 
-    if (!here || !list || holds(here, list)) return []
+    if (!here || !data || holds(here, data)) return []
     const folders = new Set()
+    const { bots } = await read(path.join(data, 'mexerica-project-bots.json'))
+    const given = conversation ? bots?.[conversation] : undefined
+    const root =
+      given?.owner === owner && (await real(given.root)) === given.root && !holds(given.root, data)
+        ? given.root
+        : undefined
 
+    if (root) folders.add(root)
     for (const repo of Array.isArray(repos) ? repos : []) {
-      if (repo.owner !== owner || (await real(repo.root)) !== here) continue
+      if (repo.owner !== owner || (await real(repo.root)) !== (root ?? here)) continue
       const link = await fs.readlink(path.join(repo.root, repo.name)).catch(() => null)
 
       if (link === null || path.resolve(repo.root, link) !== path.resolve(repo.path)) continue
       // Picked as a real folder: one that became a link leads somewhere the person did not pick.
-      if ((await real(repo.path)) === repo.path && !holds(repo.path, list)) folders.add(repo.path)
+      if ((await real(repo.path)) === repo.path && !holds(repo.path, data)) folders.add(repo.path)
     }
     const open = [here, ...(await Promise.all(reach.map(real)))].filter(Boolean)
 
@@ -58,10 +68,10 @@ export async function mexericaLinkedFolders(
 }
 
 /** The same for a turn of Codex, which writes to the temporary folders without asking. */
-export async function mexericaLinkedForCodex(cwd, file, owner) {
+export async function mexericaLinkedForCodex(cwd, conversation, file, owner) {
   const { TMPDIR, TEMP, TMP } = process.env
 
-  return mexericaLinkedFolders(cwd, file, owner, ['/tmp', TMPDIR, TEMP, TMP])
+  return mexericaLinkedFolders(cwd, file, owner, conversation, ['/tmp', TMPDIR, TEMP, TMP])
 }
 
 /** Opens a session with the folders linked there. */
@@ -84,7 +94,8 @@ export async function mexericaRelinkClaude(agent, sessionId, file, owner) {
   const made = session?.creationParams
 
   if (!made) return
-  const folders = await mexericaLinkedFolders(made.cwd, file, owner)
+  const conversation = made._meta?.claudeCode?.options?.env?.NUPHOS_SESSION_ID
+  const folders = await mexericaLinkedFolders(made.cwd, file, owner, conversation)
   const before = made.additionalDirectories ?? []
 
   if (folders.length === before.length && folders.every((folder) => before.includes(folder))) return

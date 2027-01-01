@@ -2,6 +2,7 @@
 /* eslint-disable max-lines -- the origin's file plus the Mexerica hooks */
 import { getConversationPreviewAttachment, isTurnRevoked } from '@/lib/agent/db'
 import { reportRefusedSignIn } from '@/lib/agent/devices/agent-registry-store'
+import { namingConnectors } from '@/mexerica/dispatched-tool/connector-title'
 import { loadRefreshResumeFence, setSessionResumeFence } from '@/mexerica/handoff-admission'
 import { sameRuntimeUrl } from '@/lib/agent/devices/local-runtime/address'
 import { admitDelta } from '@/lib/agent/memory-slots/delta'
@@ -25,6 +26,7 @@ import { publicSearchUnavailable } from '@/mexerica/engine/public-search-policy'
 import { captureReplyOrigin } from '@/mexerica/engine/reply-origin'
 import { CUT_STOP_REASON, isClaudeCut } from '@/mexerica/cut-reply/cut'
 import { prepareFileTouchTurn } from '@/mexerica/file-touch/preview'
+import { historyGone } from '@/mexerica/session-history'
 import { mexericaPromptContext } from '@/mexerica/turn-undo/prompt-context'
 import { withZipContents } from '@/mexerica/zip/attached-zips'
 
@@ -416,10 +418,12 @@ async function promptTurn(
     const putBack: (() => Promise<unknown>)[] = []
     // A cancelled or refused turn has not delivered the notices consumed by promptLead.
     let prepared
+    let projectFolder
     let ready = false
 
     try {
       prepared = await promptLead(session, args, fresh, attachments.length > 0, putBack)
+      projectFolder = await args.projectFolder?.()
       if (
         activeTurn.cancelled ||
         (await isTurnRevoked(args.conversationId, args.turnKey)) ||
@@ -431,16 +435,14 @@ async function promptTurn(
     } finally {
       if (!ready) await restoreNotices(session, putBack)
     }
-    const { lead, given, instructions } = prepared
     let acceptedRules: Promise<void> | undefined
-
-    const result = await client
-      .prompt(
+    const deliver = ({ lead, given, instructions }: Awaited<ReturnType<typeof promptLead>>) =>
+      client.prompt(
         session.openabSessionId,
         args.text,
         text.onTextDelta,
         fileTouch?.forwardUpdates(text.onAgentUpdate) ?? text.onAgentUpdate,
-        args.onPermissionRequest,
+        namingConnectors(args.onPermissionRequest, nextContext.mcpServers),
         () => {
           args.onPromptAccepted?.()
           if (!activeTurn.cancelled) admitDelta(session, personal)
@@ -462,6 +464,7 @@ async function promptTurn(
           instructionsUpdate: instructions,
           engineTopicRelay: args.engineTopicRelay,
           projectMemory,
+          projectFolder,
           computerWaitDelivery,
           triggerTimeoutMs: args.triggerTimeoutMs,
           ...mexericaPromptContext(args, session),
@@ -469,6 +472,14 @@ async function promptTurn(
         attachments,
         [personal, fileTouchLead, lead].filter(Boolean).join('\n\n'),
       )
+    const result = await deliver(prepared)
+      .catch(async (error: unknown) => {
+        if (!historyGone(error)) throw error
+        await markBackgroundWorkLost(session, 'session_lost')
+        if (compaction || activeTurn.cancelled) return { stopReason: 'cancelled', unsent: true }
+
+        return deliver(await promptLead(session, args, true, attachments.length > 0, putBack))
+      })
       .catch(async (error: unknown) => {
         if (isClaudeCut(error)) return { stopReason: CUT_STOP_REASON }
         // The connection had closed already, so the client sent nothing.
@@ -480,6 +491,7 @@ async function promptTurn(
         await acceptedRules
       })
 
+    if ('unsent' in result) return { stopReason: 'cancelled', unsent: true }
     if (reviewer && promptModel) await confirmReviewerExecution(reviewer, promptModel, result)
 
     return await finishRuntimePrompt(client, session, result, text.last(), capture)
