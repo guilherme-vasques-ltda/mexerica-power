@@ -22,7 +22,7 @@ export const windows = process.platform === 'win32'
 export const realHome = process.platform === 'darwin'
 
 /** The command lines of every process on this computer. */
-const processes = () =>
+export const processes = () =>
   windows
     ? execFileSync(
         'powershell',

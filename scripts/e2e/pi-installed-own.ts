@@ -16,6 +16,7 @@ import {
   launch,
   openAgent,
   post,
+  processes,
   realHome,
   shot,
   signIn,
@@ -46,7 +47,10 @@ const old = resolve(values.old!)
 let app: Open | undefined
 const { note, passed, fail, done, failed } = report(() => app)
 
-/** Installs Pi as its site says, and has its command note each start. Returns how many there were. */
+const carriedPiRuns = () => /adapters[\\/]pi[\\/]pi[\\/]dist/u.test(processes())
+
+/** Installs Pi as its site says, and has its command note each start. Returns how many were to answer:
+ * the app also runs it to read its version. */
 function installPi(root: string) {
   const home = realHome ? homedir() : join(root, 'home')
   const prefix = windows ? join(home, 'AppData', 'Roaming', 'npm') : join(home, '.local')
@@ -60,18 +64,26 @@ function installPi(root: string) {
   if (windows) {
     const shim = readFileSync(command, 'utf8')
 
-    writeFileSync(command, shim.replace(/^@ECHO off\r?\n/iu, `$&echo started>>"${ran}"\r\n`))
+    writeFileSync(
+      command,
+      shim.replace(/^@ECHO off\r?\n/iu, `$&if "%~1"=="--mode" echo started %~2>>"${ran}"\r\n`),
+    )
     must(readFileSync(command, 'utf8') !== shim, 'the command of Pi to note its starts')
   } else {
     execFileSync('mv', [command, `${command}-installed`])
     writeFileSync(
       command,
-      `#!/bin/sh\necho started >>'${ran}'\nexec '${command}-installed' "$@"\n`,
+      `#!/bin/sh\necho "started $*" >>'${ran}'\nexec '${command}-installed' "$@"\n`,
       { mode: 0o755 },
     )
   }
 
-  return () => (existsSync(ran) ? readFileSync(ran, 'utf8').split('\n').length - 1 : 0)
+  return () =>
+    existsSync(ran)
+      ? readFileSync(ran, 'utf8')
+          .split('\n')
+          .filter((line) => line.includes('rpc')).length
+      : 0
 }
 
 try {
@@ -138,14 +150,16 @@ try {
 
     return { cards, asked: JSON.stringify(ai.requests.slice(from)) }
   }
+  // Counted from when the app opens, which may start Pi before the next message.
+  let started = 0
   /** The next answer comes from the person's Pi, which knows everything said before. */
   const goesOn = async (when: string) => {
-    const started = starts()
     const { asked } = await talk()
     const missing = sent.filter((i) => !asked.includes(`MSG-${number(i)}`))
 
     must(String((await agent.read()).runtimeId) === pi.id, `${when}: the Agent where it was`)
     must(starts() > started, `${when}: the person’s own Pi to be started`)
+    must(!carriedPiRuns(), `${when}: the Pi in the app not to run`)
     must(!missing.length, `${when}: the whole conversation, without ${missing.join()}`)
     must((await pis()).length === 1, `${when}: one Pi on the computer`)
     passed(`${when}: the person’s own Pi answers, with the whole conversation`)
@@ -163,6 +177,7 @@ try {
 
   await close(app)
   app = undefined
+  started = starts()
   if (values.upgrade) {
     note(`installing over it: ${values.upgrade}`)
     execSync(values.upgrade, { stdio: 'inherit' })
