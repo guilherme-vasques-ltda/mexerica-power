@@ -13,6 +13,23 @@ if args[2] == "folhas" {
   if let w = a(app, kAXFocusedWindowAttribute) { var q = [(w as! AXUIElement, 0)]; var n = 0; while !q.isEmpty && n < 400 { let (e, k) = q.removeFirst(); n += 1; let r = a(e, kAXRoleAttribute) as? String ?? ""; if ["AXSheet", "AXPopover", "AXButton", "AXStaticText", "AXTextField"].contains(r) { print("FOLHA", k, d(e)) }; for c in a(e, kAXChildrenAttribute) as? [AXUIElement] ?? [] { q.append((c, k + 1)) } } }
   exit(0)
 }
+func ident(_ e: AXUIElement) -> String { "\(a(e, kAXRoleAttribute) ?? "?" as AnyObject)/\(a(e, kAXSubroleAttribute) ?? "-" as AnyObject)#\(a(e, "AXIdentifier") ?? "-" as AnyObject) modal=\(a(e, "AXModal") ?? "-" as AnyObject)" }
+if args[2] == "cadeia" {
+  print("JANELA", a(app, kAXFocusedWindowAttribute).map { ident($0 as! AXUIElement) } ?? "nil", "foco", a(app, kAXFocusedUIElementAttribute).map { ident($0 as! AXUIElement) } ?? "nil")
+  for w in a(app, kAXWindowsAttribute) as? [AXUIElement] ?? [] {
+    print("W", d(w), ident(w), "folhas", (a(w, "AXSheets") as? [AXUIElement] ?? []).count)
+    var q = [(w, 0)]; var n = 0
+    while !q.isEmpty && n < 600 { let (e, k) = q.removeFirst(); n += 1
+      let r = a(e, kAXRoleAttribute) as? String ?? ""
+      if r == "AXWebArea" { print("WEB", k) }
+      let t = a(e, kAXTitleAttribute) as? String ?? "", v = a(e, kAXValueAttribute) as? String ?? ""
+      if k > 0 && ((r == "AXButton" && !t.isEmpty && k > 1) || (r == "AXStaticText" && v.count > 12) || ["AXSheet", "AXPopover", "AXDialog"].contains(r)) {
+        print("ITEM", k, ident(e), t, v); var c: AXUIElement? = e
+        for _ in 0..<6 { guard let x = c, let p = a(x, kAXParentAttribute) else { break }; let pe = p as! AXUIElement; print("   pai", ident(pe), f(pe), "filhos", (a(pe, kAXChildrenAttribute) as? [AXUIElement] ?? []).map { a($0, kAXRoleAttribute) as? String ?? "?" }.joined(separator: " ").prefix(200)); c = pe }
+      }
+      for c in a(e, kAXChildrenAttribute) as? [AXUIElement] ?? [] { q.append((c, k + 1)) } } }
+  exit(0)
+}
 var hit: AXUIElement?
 let s = AXUIElementCopyElementAtPosition(app, Float(args[2])!, Float(args[3])!, &hit)
 print("PONTO", args[2], args[3], s.rawValue)

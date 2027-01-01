@@ -56,14 +56,10 @@ export async function telas({ core, steps, driver, session, readWorkSteps, trilh
   }
   const abre = async (p) => { sh('/usr/bin/open', '-b', SAFARI, base + p); await wait(4000); eventos.length = 0 }
   const ponto = (...x) => console.log(sh('/tmp/lab/ponto', ...x))
-  await abre('/baixa'); await wait(5000); ponto('janelas')
-  for (let k = 0; k < 4; k++) {
-    if (k) await abre('/baixa?' + k)
-    const r = await faz('baixa ' + k, [C('AXLink', 'Baixar boleto')])
-    console.log('AVISO', k, JSON.stringify({ texto: r?.systemPrompt, tela: !!r?.screen }))
-    foto('aviso-' + k); ponto('janelas')
-    const d = await faz('depois ' + k, [C('AXLink', 'Baixar boleto')])
-    console.log('AVISO depois', k, JSON.stringify({ texto: d?.systemPrompt, tela: !!d?.screen }), 'direto', JSON.stringify(await driver.systemPrompt()))
+  console.log(sh('/usr/bin/python3', new URL('./textos.py', import.meta.url).pathname))
+  for (let k = 0; k < 2; k++) {
+    await abre('/baixa?' + k); await wait(k ? 0 : 5000)
+    await faz('baixa ' + k, [C('AXLink', 'Baixar boleto')]); await wait(1500)
+    foto('aviso-' + k); ponto(SAFARI, 'cadeia'); await crua('pergunta-' + k)
   }
-  ponto(SAFARI, 'folhas')
 }
