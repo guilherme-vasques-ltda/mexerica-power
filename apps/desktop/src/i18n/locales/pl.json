@@ -8808,6 +8808,7 @@
   "Paste this into {field} and save:": "Wklej to do {field} i zapisz:",
   "Paste this message in your chat with Grok. It asks Grok to create the routine that receives Mexerica’s notice.": "Wklej tę wiadomość w czacie z Grok. Prosi ona Grok o utworzenie rutyny, która odbiera powiadomienie z Mexerica.",
   "Paste this service’s access key. It is tested before it is saved and kept only in this computer’s secure credential store.": "Wklej klucz dostępu tej usługi. Jest testowany przed zapisaniem i przechowywany wyłącznie w bezpiecznym magazynie danych uwierzytelniających tego komputera.",
+  "Paste this service’s access key. It is tested before it is saved, stays in a file on this computer and is never sent to Mexerica’s server.": "Wklej klucz dostępu do tej usługi. Jest sprawdzany przed zapisaniem, pozostaje w pliku na tym komputerze i nigdy nie jest wysyłany na serwer Mexerica.",
   "Paste your Otto key": "Wklej swój klucz Otto",
   "Paste your Recall.ai API key": "Wklej klucz Recall.ai API",
   "Paste your key. It is kept only in the Keychain on this Mac.": "Wklej swój klucz. Jest przechowywany wyłącznie w pęku kluczy na tym komputerze Mac.",
