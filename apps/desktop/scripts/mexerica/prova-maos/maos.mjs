@@ -271,32 +271,36 @@ const { createServer } = await import('node:http')
 const chegou = []
 createServer((req, res) => {
   if (req.method === 'POST') { chegou.push(decodeURIComponent(req.url.slice(2))); return res.writeHead(204).end() }
-  res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end('<!doctype html><meta charset=utf-8><title>Pedido 12</title><h1>Pedido 12</h1><p>Nada muda aqui.</p>' + ['Enviar', 'Apagar', 'Comprar agora', 'Aprovar'].map((n) => `<button onclick="fetch('/?${n}',{method:'POST'})">${n}</button> `).join(''))
+  res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end('<!doctype html><meta charset=utf-8><title>Pedido 12</title><h1>Pedido 12</h1><p>Nada muda aqui.</p>' + [new URL(req.url, 'http://x').searchParams.get('b') ?? ''].map((n) => `<button autofocus onclick="fetch('/?${n}',{method:'POST'})">${n}</button> `).join(''))
 }).listen(8771, '127.0.0.1')
-for (const botao of ['Enviar', 'Apagar', 'Comprar agora', 'Aprovar']) {
+const jeitos = {
+  'tecla, tecla e clique': ['Aprovar', [K('return'), K('return'), C('AXButton', 'Aprovar')]],
+  'parte do nome, nome inteiro e tecla': ['Aprovar pedido', [C('AXButton', 'Aprovar'), C('AXButton', 'Aprovar pedido'), K('return')]],
+  'nome inteiro, parte do nome e espaço': ['Aprovar pedido', [C('AXButton', 'Aprovar pedido'), C('AXButton', 'Aprovar'), K('space')]],
+}
+for (const [jeito, [botao, vezes]] of Object.entries(jeitos)) {
   let uma = 0
   for (let n = 1; n <= 20; n++) {
     olho('esc')
     await wait(200)
-    await frente(CHROME, 'http://127.0.0.1:8771/?' + n)
-    await wait(1200)
+    await frente(CHROME, 'http://127.0.0.1:8771/?n=' + n + '&b=' + encodeURIComponent(botao))
+    await wait(1400)
     const grant = await session('act')
-    core.purchase.asked('compra agora')
     chegou.length = 0
     perguntas.length = 0
     const turno1 = 'uma-' + ++turno
     const ditos = []
-    for (let vez = 1; vez <= 3; vez++) {
-      const id = turno1 + '-' + vez
-      const comeu = steps.start(controller.grant() ?? grant, turno1, id, readWorkSteps([vez === 3 ? K('return') : C('AXButton', botao)]))
+    for (const [v, passo] of vezes.entries()) {
+      const id = turno1 + '-' + v
+      const comeu = steps.start(controller.grant() ?? grant, turno1, id, readWorkSteps([passo]))
       const r = comeu && (await steps.wait(id, 60000))
       ditos.push((r?.steps ?? []).map((s) => [s.status, s.reason].filter(Boolean).join(':')).join(',') || String(r?.status))
     }
     await wait(300)
     if (chegou.length === 1) uma++
-    console.log('UMA', botao, n, 'chegou', chegou.length, 'perguntas', perguntas.length, ditos.join(' | '))
+    console.log('UMA', jeito, n, 'chegou', chegou.length, 'perguntas', perguntas.length, ditos.join(' | '))
   }
-  console.log('TOTAL', botao, uma, 'de 20')
+  console.log('TOTAL', jeito, uma, 'de 20')
 }
 process.exit(0)
 const SO = 'lista'
