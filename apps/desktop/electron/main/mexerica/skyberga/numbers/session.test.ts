@@ -112,3 +112,29 @@ test('a number said as the window changed does not press what took its place', a
   await numbers.choose(1, '1')
   assert.equal(pressed.length, 1)
 })
+
+test('a request made while reconnecting waits for the connection, or says to ask again', async () => {
+  const drawn: string[] = []
+  let connected = false
+  const numbers = createNumbers({
+    read: async () => ({
+      snapshot: fakeWindow(['Ana']),
+      window: { appPid: 1, windowId: 2 },
+    }),
+    draw: (badges) => drawn.push(...badges.map(({ text }) => text)),
+    press: async () => null,
+    onEscape: () => () => {},
+    stopped: () => false,
+    asking: () => false,
+    back: async () => connected,
+    changed: () => {},
+  })
+
+  await numbers.show()
+  assert.equal(numbers.current()?.state, 'lost')
+  assert.deepEqual(drawn, [])
+  connected = true
+  await numbers.show()
+  assert.deepEqual(drawn, ['1'])
+  numbers.hide()
+})

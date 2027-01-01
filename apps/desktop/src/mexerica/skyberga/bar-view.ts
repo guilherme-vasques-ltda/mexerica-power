@@ -289,7 +289,7 @@ export function barView(input: BarInput): BarView {
           update.halt === 'unconfirmed')) ||
       liveNeedsPerson(live, snapshot),
     // What waits for the person comes before the numbers.
-    ...numbersPart(ending || needs ? null : update.numbers, say),
+    ...numbersPart(update.numbers, say, Boolean(ending || needs)),
   }
 }
 

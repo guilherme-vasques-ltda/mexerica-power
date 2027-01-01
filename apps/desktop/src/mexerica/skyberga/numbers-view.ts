@@ -5,24 +5,40 @@ import type { SkyKey } from './copy.ts'
 
 type Say = (key: SkyKey, vars?: Record<string, string>) => string
 
-/** What the numbers put on the bar, or nothing when something else waits for the person. */
-export function numbersPart(numbers: BarNumbers | null | undefined, say: Say) {
+/**
+ * What the numbers put on the bar. While something else waits for the person, only what they said
+ * to choose, so they see what the question is about.
+ */
+export function numbersPart(numbers: BarNumbers | null | undefined, say: Say, waiting: boolean) {
   if (!numbers) return null
+  const said = numbers.said && { said: { who: 'user' as const, text: numbers.said } }
+
+  if (waiting) return { ...said }
   const { title, detail } = numbersWords(numbers, say)
+  const { state } = numbers
 
   return {
     title,
     short: title,
     detail,
     attention: true,
-    ...(numbers.said && { said: { who: 'user' as const, text: numbers.said } }),
+    // With numbers on screen the way out is theirs: Hide, Esc or Stop.
+    ...(state !== 'clicking' && state !== 'clicked' && state !== 'lost' && { action: null }),
+    ...said,
   }
 }
 
 function numbersWords(numbers: BarNumbers, say: Say) {
-  const { state, asked = 0, from = 1, to = 1, label } = numbers
+  const { state, asked = 0, from = 1, to = 1, total = 0, label } = numbers
   const range = { from: String(from), to: String(to) }
-  const how = say('Say “click 7” or type the number.')
+  // An example that is on screen: the seventh of these, or the twelfth of a later page.
+  const n = String(from > 1 ? from + 11 : Math.min(7, to))
+  const how =
+    from > 1
+      ? say('Say “click {n}” or “previous”.', { n })
+      : total > to
+        ? say('Say “click {n}” or “next”.', { n })
+        : say('Say “click {n}”.', { n })
 
   switch (state) {
     case 'showing':
@@ -38,6 +54,11 @@ function numbersWords(numbers: BarNumbers, say: Say) {
       return {
         title: say('There is no number {n}', { n: String(asked) }),
         detail: say('Choose from {from} to {to}.', range),
+      }
+    case 'lost':
+      return {
+        title: say('Ask again'),
+        detail: say('The connection dropped for a moment. Ask for the numbers again.'),
       }
     case 'clicking':
       return {

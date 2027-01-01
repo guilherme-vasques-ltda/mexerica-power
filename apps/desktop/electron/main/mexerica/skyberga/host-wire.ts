@@ -72,7 +72,7 @@ export type PanelRequest =
   | { type: 'send'; text: string }
   | { type: 'bar'; move: BarMove }
   | { type: 'point'; act: 'start' | 'fix' | 'seen' }
-  | { type: 'numbers'; act: 'show' | 'hide' | 'next' | 'previous' }
+  | { type: 'numbers'; act: 'show' | 'hide' | 'next' | 'previous' | 'type' }
   | { type: 'settings'; part: 'jev' | 'protectedApps' | 'live' | 'quick' | 'saved' }
   | {
       type:
@@ -232,7 +232,7 @@ export function isPanelRequest(v: unknown): v is PanelRequest {
       ['start', 'fix', 'seen'].some((act) => act === v.act)) ||
     (fields(v, ['type', 'act']) &&
       v.type === 'numbers' &&
-      ['show', 'hide', 'next', 'previous'].some((act) => act === v.act)) ||
+      ['show', 'hide', 'next', 'previous', 'type'].some((act) => act === v.act)) ||
     (fields(v, ['type', 'part']) &&
       v.type === 'settings' &&
       (v.part === 'jev' ||

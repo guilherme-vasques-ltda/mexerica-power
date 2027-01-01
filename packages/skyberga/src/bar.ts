@@ -91,6 +91,8 @@ export const NUMBER_STATES = [
   'missing',
   'clicking',
   'clicked',
+  /** Asked while the app was reconnecting, and it did not come back in time. */
+  'lost',
 ] as const
 export type BarNumbers = {
   state: (typeof NUMBER_STATES)[number]

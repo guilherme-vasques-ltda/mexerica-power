@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The numbers in the app: the reading, the drawing, Esc and the click of the chosen one.
 import { randomUUID } from 'node:crypto'
+import { setTimeout as sleep } from 'node:timers/promises'
 
 import { isActionIntent } from '../../../../../../../packages/skyberga/src/v1.3.ts'
 import { actionOutcome } from '../../../skyberga/live/live-tool-bridge.ts'
@@ -25,6 +26,9 @@ export type NumbersBar = {
   ask: (act: 'show' | 'hide' | 'next' | 'previous') => null
 }
 
+/** How long a request waits for the connection before the person is told to ask again. */
+const BACK_MS = 10_000
+
 type Core = NonNullable<ReturnType<typeof createDesktopSession>>
 type Keys = {
   register: (key: string, press: () => void) => boolean
@@ -42,6 +46,19 @@ export function createNumbersHost(core: Core, keys: Keys, changed: () => void) {
     const state = grant && core.controller.snapshot(grant)?.state
 
     return !enabled() || !state || state === 'stopped' || state === 'paused_human'
+  }
+
+  const disconnected = () => {
+    const grant = core.controller.grant()
+    const now = grant && core.controller.snapshot(grant)
+
+    return now?.state === 'paused_human' && now.pauseReason === 'disconnected'
+  }
+
+  async function back() {
+    for (let waited = 0; waited < BACK_MS && disconnected(); waited += 250) await sleep(250)
+
+    return !disconnected()
   }
 
   async function read(): Promise<Reading | 'protected' | null> {
@@ -138,6 +155,7 @@ export function createNumbersHost(core: Core, keys: Keys, changed: () => void) {
     read,
     press,
     stopped,
+    back,
     changed,
     asking: () => core.hold.current() !== null,
     draw: (badges) => core.overlay.numbers(badges),

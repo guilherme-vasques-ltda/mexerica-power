@@ -28,6 +28,7 @@ export type BarWiring = {
   onProof?: (proof: BarProof) => void
   onPoint?: (act: PointAct) => void
   onNumbers?: (act: NumbersAct) => void
+  onNumberText?: (text: string) => void
   /** Over the box to write, while the bar is open. */
   above?: ReactNode
 }
@@ -91,14 +92,15 @@ export function BarPoint({
   update,
   onPoint,
   onNumbers,
+  onNumberText,
   state,
   shortcut = DEFAULT_SHORTCUTS.pointAndAsk,
-}: Pick<BarWiring, 'update' | 'onPoint' | 'onNumbers'> & {
+}: Pick<BarWiring, 'update' | 'onPoint' | 'onNumbers' | 'onNumberText'> & {
   state?: SessionSnapshot['state']
   shortcut?: string
 }) {
   if (update.numbers && onNumbers)
-    return <NumbersRow numbers={update.numbers} onNumbers={onNumbers} />
+    return <NumbersRow numbers={update.numbers} onNumbers={onNumbers} onText={onNumberText} />
   if (!onPoint || !canPoint({ update, onPoint }, state)) return null
 
   return (

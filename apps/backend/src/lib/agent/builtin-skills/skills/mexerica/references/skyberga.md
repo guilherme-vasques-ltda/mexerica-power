@@ -150,7 +150,7 @@ Type a request in the panel or hold the microphone to dictate it. Check the word
 A way to choose a control without naming it. Nothing goes to an AI model.
 
 - **Ask:** say or type “mostre os números” (“show numbers”, “muestra los números”), or choose **Show numbers** beside **Point** in the bar. Each visible button, field and link of the front window gets a number, as do sidebar rows and the files in a Finder folder.
-- **Choose:** say or type “clique no 7”, “sete”, “7” or “click 7”. Skyberga clicks that control and the numbers go away. It needs **Act** mode. Other languages can type or say the digit.
+- **Choose:** say or type “clique no 7”, “sete”, “7” or “click 7”. Skyberga clicks that control and the numbers go away. It needs **Act** mode. Other languages can type or say the digit. While numbers are on screen the bar has a box to write the number in. A request made while the app is reconnecting is done once it is back, or the bar says to ask again.
 - **More than 30:** “próximos” (“next”) and “anteriores” (“previous”), or the buttons in the bar.
 - **The window moved:** when it scrolls or changes, the numbers go away and come back once it stops. A number is pressed only if the same control is still in the same place with the same words around it, also above and below when other controls like it are on the page.
 - **Send, delete, pay:** Skyberga asks first, as for any click; choosing the number of a button that pays counts as pointing at it. The question names the target when the button says it.

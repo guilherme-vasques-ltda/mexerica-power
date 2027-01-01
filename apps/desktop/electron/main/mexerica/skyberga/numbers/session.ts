@@ -21,6 +21,8 @@ export type NumberDeps = {
   asking: () => boolean
   /** The session is over or paused. */
   stopped: () => boolean
+  /** Waits for a lost connection to come back. False when it did not. */
+  back?: () => Promise<boolean>
   changed: () => void
   every?: number
   idleMs?: number
@@ -132,6 +134,14 @@ export function createNumbers(deps: NumberDeps) {
   async function show(said?: string): Promise<QuickRunError | null> {
     end()
     const mine = epoch
+
+    // Kept, and done as soon as the app is connected again.
+    if (deps.back && !(await deps.back())) {
+      if (mine === epoch) say({ state: 'lost' })
+
+      return null
+    }
+    if (mine !== epoch) return null
     let reading = await deps.read()
 
     // The first reading of a session may come while the driver is still starting.

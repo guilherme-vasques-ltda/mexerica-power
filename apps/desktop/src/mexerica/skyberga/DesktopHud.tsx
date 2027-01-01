@@ -130,6 +130,10 @@ export function DesktopHud() {
       onNumbers: pcPanel
         ? undefined
         : (act: NumbersAct) => bridge?.host.request({ type: 'numbers', act }),
+      onNumberText: (text: string) =>
+        bridge?.host.sendText
+          ? void bridge.host.sendText(text)
+          : bridge?.host.request({ type: 'send', text }),
     }),
     [bridge, update, onProof, saved, sendSaved, answered],
   )

@@ -241,7 +241,11 @@ export function registerPanelHost(
 
       return null
     }
-    if (request.type === 'numbers') return hooks?.numbers?.ask(request.act) ?? null
+    // The box for the number takes the keyboard, which a click alone does not give this window.
+    if (request.type === 'numbers')
+      return request.act === 'type'
+        ? (state.hud.setFocus('composer') ?? null)
+        : (hooks?.numbers?.ask(request.act) ?? null)
     if (request.type === 'point') {
       if (!hooks?.pointing) return null
       if (process.platform === 'win32' && request.act === 'start') state.hud.setFocus('passive')
