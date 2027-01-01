@@ -1,0 +1,137 @@
+// Keeps an opened Vault item while its turn runs, and takes it back when nothing else did (MEP-3002).
+import { agentConversations } from '@/lib/agent/db/shared'
+import { logError } from '@/lib/observability'
+import { items as vaultItems } from '@/lib/vault'
+
+import { turnAsked } from '../chrome-extension/turn-asked'
+import { vaultGate } from '../projects/vault/gate'
+
+import { closeVaultOpenings, openingHost } from './close'
+import { indexVaultOpenings, vaultOpenings } from './store'
+
+import type { VaultOpening } from './store'
+
+const TICK_MS = 30_000
+const RENEW_EVERY_MS = 2 * 60_000
+/** What a computer keeps an item for on its own (VAULT_FILE_TTL_MS in the Desktop). */
+const LASTS_MS = 10 * 60_000
+const BATCH = 20
+
+/** Whether the conversation's Agent is at work, on this server, another one, or on its own. */
+async function atWork(sessionId: string): Promise<boolean> {
+  const [{ hasActiveAgentRunForSession }, { conversationExecutionState }, conversation] =
+    await Promise.all([
+      import('@/lib/agent/run-admission'),
+      import('@/lib/claude-code-preview/session-execution-state'),
+      agentConversations().findOne({ sessionId }),
+    ])
+
+  if (!conversation) return false
+  if (await hasActiveAgentRunForSession(conversation.userId, sessionId)) return true
+
+  return (await conversationExecutionState(conversation)).state === 'active'
+}
+
+/** The rule it was opened under, asked again. */
+async function stillMay(opening: VaultOpening): Promise<boolean> {
+  const { userId, teamId, sessionId, itemId } = opening
+  const [now, item] = await Promise.all([
+    turnAsked({ userId, sessionId }),
+    vaultItems().findOne({ _id: itemId }, { projection: { userId: 1, name: 1 } }),
+  ])
+
+  if (now.key !== opening.turnKey || !item || (opening.alone && !now.alone)) return false
+  const gate = await vaultGate({ userId, teamId, sessionId })
+
+  return !gate || (await gate.items([{ owner: item.userId, item: item.name }]))[0] === true
+}
+
+async function look(
+  opening: VaultOpening,
+  now: Date,
+  host: typeof openingHost,
+  working: typeof atWork,
+) {
+  const known = await agentConversations().findOne(
+    { sessionId: opening.sessionId },
+    { projection: { _id: 1 } },
+  )
+
+  if (!known) {
+    await closeVaultOpenings([opening], host)
+    await vaultOpenings().deleteOne({ _id: opening._id })
+
+    return
+  }
+  const kept =
+    !opening.closing && (await stillMay(opening))
+      ? opening.turnKey !== null && (await working(opening.sessionId))
+      : undefined
+
+  // Nobody is at it, though its turn never said it ended: it is not renewed, and runs out.
+  if (kept === false && now.getTime() - opening.renewedAt.getTime() < LASTS_MS) return
+  if (!kept) {
+    await closeVaultOpenings([opening], host)
+
+    return
+  }
+  if ((await host.state(opening.computer)) === 'offline') return
+  if (await host.renew(opening))
+    await vaultOpenings().updateOne({ _id: opening._id }, { $set: { renewedAt: now } })
+  else await closeVaultOpenings([opening], host)
+}
+
+export async function sweepVaultOpenings(
+  now = new Date(),
+  host = openingHost,
+  working = atWork,
+): Promise<void> {
+  const due = { checkedAt: { $lte: new Date(now.getTime() - RENEW_EVERY_MS) } }
+
+  for (;;) {
+    const rows = await vaultOpenings().find(due).sort({ checkedAt: 1 }).limit(BATCH).toArray()
+
+    if (rows.length === 0) return
+    await Promise.all(
+      rows.map(async ({ _id }) => {
+        // One server at a time takes each.
+        const opening = await vaultOpenings().findOneAndUpdate(
+          { _id, ...due },
+          { $set: { checkedAt: now } },
+        )
+
+        if (!opening) return
+        await look(opening, now, host, working).catch((error: unknown) => {
+          logError('mexerica.vault_openings.check_failed', error, { session_id: opening.sessionId })
+        })
+      }),
+    )
+  }
+}
+
+let timer: ReturnType<typeof setInterval> | undefined
+let sweeping = false
+
+export function startVaultOpeningSweep(): void {
+  if (timer) return
+  const failed = (error: unknown) => {
+    logError('mexerica.vault_openings.sweep_failed', error)
+  }
+
+  indexVaultOpenings().catch(failed)
+  timer = setInterval(() => {
+    if (sweeping) return
+    sweeping = true
+    sweepVaultOpenings()
+      .catch(failed)
+      .finally(() => {
+        sweeping = false
+      })
+  }, TICK_MS)
+  timer.unref()
+}
+
+export function stopVaultOpeningSweep(): void {
+  clearInterval(timer)
+  timer = undefined
+}

@@ -1,14 +1,25 @@
 // What typed Vault entries keep, for the registry (MEP-561): the person's own, sealed on their
 // devices, gone with the account as the legacy items are.
-import { eraseVaultFiles, sweepPendingFiles } from '../vault-entries/files'
 import { eraseVaultProofs } from '../vault-approval/proof'
+import { eraseVaultFiles, sweepPendingFiles } from '../vault-entries/files'
 import { eraseVaultEntries } from '../vault-entries/store'
+import { VAULT_OPENINGS_COLLECTION, vaultOpenings } from '../vault-openings/store'
 import { eraseVaultPasswords, eraseVaultRecoveryWraps } from '../vault-password/store'
 import { eraseVaultRestarts } from '../vault-restart/restart'
 
 import type { TeamDataEntry } from './registry'
 
 export const VAULT_ENTRIES_TEAM_DATA: TeamDataEntry[] = [
+  {
+    collection: VAULT_OPENINGS_COLLECTION,
+    holds:
+      'The Vault items open on a computer while a turn runs (MEP-3002): ids of the conversation, turn, person, computer and item, and times; never a name, a value or a path. Each leaves once the computer says it is gone, or with its conversation',
+    exported: false,
+    why: 'It is about turns running now, on computers of this team',
+    eraseTeam: (teamId) => vaultOpenings().deleteMany({ teamId }),
+    eraseAccount: (userId) =>
+      vaultOpenings().deleteMany({ $or: [{ userId }, { 'computer.userId': userId }] }),
+  },
   {
     collection: 'mexerica_vault_entries',
     holds:

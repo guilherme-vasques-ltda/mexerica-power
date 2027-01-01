@@ -3,6 +3,7 @@ import { clearConversationPreviewTurn } from '@/lib/agent/db/conversations-runti
 import { agentConversations } from '@/lib/agent/db/shared'
 
 import { withHandoffAdoptionRenewal as runWithRenewal } from './resume-fence'
+import { endVaultTurn } from './vault-openings/turn'
 
 import type { HandoffRenewalState } from './resume-fence'
 import type { AgentConversation } from '@/lib/agent/db/shared'
@@ -271,16 +272,16 @@ export async function clearConversationHandedOffTurn(
 }
 
 /** Clears handedOffTurnKey or releases adoption lease depending on whether a turnKey is bound. */
-export function clearOrReleaseHandoffTurn(
+export async function clearOrReleaseHandoffTurn(
   sessionId: string,
   teamId: string,
   turnKey: string | undefined,
   adoptionId: string | undefined,
   store: HandoffCleanupStore,
 ): Promise<void> {
-  if (turnKey) return store.clearConversationHandedOffTurn(sessionId, teamId, turnKey, adoptionId)
-
-  return adoptionId
-    ? store.releaseConversationHandoffAdoption(sessionId, teamId, adoptionId)
-    : Promise.resolve()
+  if (turnKey) {
+    await store.clearConversationHandedOffTurn(sessionId, teamId, turnKey, adoptionId)
+    await endVaultTurn(sessionId, turnKey)
+  } else if (adoptionId)
+    await store.releaseConversationHandoffAdoption(sessionId, teamId, adoptionId)
 }
