@@ -51,6 +51,8 @@ export async function pdfToAgent(page: Page, stack: Stack, runtimeId: string) {
   writeFileSync(file, pdf)
   await reload(page)
   await openAgent(page, 'Pi files Agent')
+  // The composer of the chat left behind answers to the same name until this one's is drawn.
+  await page.locator('[role="textbox"][aria-placeholder="Message Pi files Agent"]').waitFor()
   await drop(page, file)
   await type(page, 'Read this contract')
   const send = page.locator('[data-decision-card]').getByRole('button', { name: 'Approve once' })
