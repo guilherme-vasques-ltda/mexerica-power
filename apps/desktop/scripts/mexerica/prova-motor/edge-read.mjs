@@ -1,4 +1,5 @@
-import { spawn } from 'node:child_process'
+import assert from 'node:assert/strict'
+import { spawn, spawnSync } from 'node:child_process'
 import { createServer } from 'node:http'
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -7,7 +8,7 @@ import { baixarMotor, Motor } from './motor.mjs'
 
 const out = process.argv[process.argv.indexOf('--saida') + 1]
 const html = `<!doctype html><html lang="en"><title>Inventory probe</title>
-<h1>Available inventory</h1><table><caption>Parts stock</caption>
+<h1>Available inventory</h1><h2>Contact proof</h2><p>Ordinary text probe</p><table><caption>Parts stock</caption>
 <thead><tr><th scope="col">Part number</th><th scope="col">In stock</th></tr></thead>
 <tbody><tr><td>Blue sprocket</td><td>47 units</td></tr></tbody></table>
 <form><label for="requester">Requester</label><input id="requester"><button>Look up</button></form>`
@@ -49,14 +50,14 @@ try {
     })
     const elements = dados.elements ?? []
     const observations = dados.observations ?? []
-    const terms = ['Available inventory', 'Blue sprocket', '47 units', 'Requester']
-    const found = (rows, label) =>
-      rows.some((row) => [row.label, row.title, row.description].includes(label))
-    const verdict = terms.map((label) => ({
-      label,
-      element: found(elements, label),
-      observation: found(observations, label),
-    }))
+    const terms = ['Available inventory', 'Contact proof', 'Ordinary text probe']
+    const pick = (rows) =>
+      rows
+        .filter((row) => terms.some((term) => [row.label, row.title, row.description].includes(term)))
+        .map(({ role, label, in_web_content, heading_level, description }) => ({
+          role, label, in_web_content, heading_level, description,
+        }))
+    const verdict = { elements: pick(elements), observations: pick(observations) }
     const trace = { whole, truncated: dados.truncated === true, elements, observations, verdict }
     writeFileSync(
       join(out, `edge-read-${whole ? 'whole' : 'short'}.json`),
@@ -64,6 +65,15 @@ try {
     )
     console.log(`EDGE READ ${whole ? 'whole' : 'short'} ${JSON.stringify(verdict)}`)
   }
+  const native = spawnSync('pwsh', [
+    '-NoProfile', '-File', join(import.meta.dirname, 'headings.ps1'), '-WindowId', String(window.window_id),
+  ], { encoding: 'utf8', timeout: 15_000 })
+  if (native.status !== 0) throw new Error(native.stderr || `Native heading probe: ${native.error}`)
+  const rows = JSON.parse(native.stdout)
+  console.log('EDGE UIA ' + JSON.stringify(rows))
+  assert.ok(rows.some(({ Name, Heading }) => Name === 'Available inventory' && Heading === 80051))
+  assert.ok(rows.some(({ Name, Heading }) => Name === 'Contact proof' && Heading === 80052))
+  assert.ok(!rows.some(({ Name, Heading }) => Name === 'Ordinary text probe' && Heading >= 80051))
 } finally {
   await motor?.fechar()
   site.close()
