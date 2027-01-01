@@ -139,6 +139,8 @@ class VaultFixtureDeviceTest {
         val end = System.currentTimeMillis() + timeoutMs
         var typedAt = 0L
         while (System.currentTimeMillis() < end) {
+            // The page only moves on while the test lets it draw.
+            compose.waitForIdle()
             if (done()) return
             val root = instrumentation.uiAutomation.rootInActiveWindow
             // One try per prompt: a second PIN typed while it closes counts as a wrong attempt and locks the screen out.
