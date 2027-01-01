@@ -7,7 +7,7 @@ import { createHash } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { mkdir, open, rename, rm } from 'node:fs/promises'
 import { userInfo } from 'node:os'
-import { delimiter, dirname, join } from 'node:path'
+import { delimiter, join } from 'node:path'
 import { promisify } from 'node:util'
 
 import { DOWNLOADING } from './windows-bash-words.mjs'
@@ -88,22 +88,18 @@ async function install(folder, signal) {
 
   if (!archive) throw new Error(`there is none for ${process.arch}`)
   const partial = `${folder}.${process.pid}`
-  const file = `${partial}.exe`
+  const file = join(partial, 'git.exe')
+  // Where the archive unpacks itself: beside its own file, whatever address it is given.
+  const unpacked = join(partial, 'PortableGit')
 
-  await mkdir(dirname(folder), { recursive: true })
+  await mkdir(partial, { recursive: true })
   try {
     await download(archive, file, signal)
-    // The archive unpacks itself: -y asks nothing, -gm2 opens no window.
-    await run(file, ['-y', '-gm2', `-o"${partial}"`], {
-      signal,
-      timeout: EXTRACT_TIMEOUT_MS,
-      windowsHide: true,
-      windowsVerbatimArguments: true,
-    })
-    if (!existsSync(join(partial, 'bin', 'bash.exe'))) throw new Error('it did not unpack')
-    await settle(partial, folder)
+    // -y asks nothing, -gm2 opens no window.
+    await run(file, ['-y', '-gm2'], { signal, timeout: EXTRACT_TIMEOUT_MS, windowsHide: true })
+    if (!existsSync(join(unpacked, 'bin', 'bash.exe'))) throw new Error('it did not unpack')
+    await settle(unpacked, folder)
   } finally {
-    await rm(file, { force: true, maxRetries: 5 }).catch(() => {})
     await rm(partial, { recursive: true, force: true, maxRetries: 5 }).catch(() => {})
   }
 }
