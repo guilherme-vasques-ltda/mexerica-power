@@ -37,6 +37,7 @@ Copie só o que muda para `troca.json`, ao lado do comando (ou aponte `TROCA_CON
 | `observaSegundos`                    | `10`                      | quanto a nova é observada depois da troca                              |
 | `memoriaLivreMb`                     | `3584`                    | mínimo livre para começar                                              |
 | `estado`                             | `/var/lib/mexerica-troca` | trava e versão anterior                                                |
+| `opcoesPodman`                       | `[]`                      | opções logo depois de `podman`, como `["--root", "/pasta"]`            |
 
 ## Ligar (há uma última pausa)
 
