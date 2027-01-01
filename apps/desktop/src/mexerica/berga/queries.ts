@@ -9,6 +9,7 @@ import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { locale } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
+import { sidePollMs } from '../chat-relist/listPace'
 
 import {
   bergaCapabilities,
@@ -68,7 +69,7 @@ export const towerQuery = (teamId: string, userId: string) =>
     queryFn: ({ pageParam }) => readTower(teamId, pageParam || undefined),
     initialPageParam: '',
     getNextPageParam: (last) => last.nextCursor ?? undefined,
-    refetchInterval: POLL_MS,
+    refetchInterval: () => sidePollMs(teamId, POLL_MS),
   })
 
 export const attentionQuery = (teamId: string, userId: string) =>

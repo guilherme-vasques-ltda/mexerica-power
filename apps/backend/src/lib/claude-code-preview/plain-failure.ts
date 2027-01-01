@@ -6,6 +6,9 @@ import { OpenAbRpcError, runtimeProductStateMessage } from './openab-acp-errors'
 
 export const CONTEXT_TOO_LONG_MESSAGE =
   'This conversation is too long for the model. Start a new Task, or switch to a model with a larger context.'
+/** Opens as the sentence above, which an app that does not know this one still explains. */
+export const HISTORY_STARTED_OVER_MESSAGE =
+  'This conversation is too long for the model. Your next message continues from its recent history. If this happens again, send a shorter message or switch to a model with a larger context.'
 export const MODEL_UNAVAILABLE_MESSAGE =
   "This model isn't available through the agent's current API endpoint or key. Pick another model, or check the endpoint's model list."
 export const PROVIDER_UNREACHABLE_MESSAGE =
@@ -14,6 +17,8 @@ export const AGENT_CLI_UNSTARTABLE_MESSAGE =
   "This runtime couldn't start on its computer. Switch this Bot to another runtime, or reinstall it there from its official installer, then resend your message."
 const OPENCODE_START_COLLISION_MESSAGE =
   'OpenCode could not start. Send your message again. If it keeps failing, update OpenCode on the computer or choose another AI for the Bot.'
+const PROJECT_RUNS_BEFORE_APPROVAL_MESSAGE =
+  'The plan did not start and nothing ran: this project has its own OpenCode settings or plugins, which can run before you approve. Choose Claude Code or Codex to see the plan first, or send the request without it.'
 
 export const CHAT_MODEL_INCOMPATIBLE_CODE = 'chat_model_incompatible'
 export const CHAT_MODEL_INCOMPATIBLE_MESSAGE =
@@ -35,6 +40,8 @@ export function chatModelRefusal(error: unknown): AppError | undefined {
  */
 const CONTEXT_TOO_LONG =
   /context_length_exceeded|exceeds? the (?:model(?:['’]s)? )?context (?:limit|length|window)|maximum context length|prompt is too long|out of room in the model['’]s context window|total text input size exceeds|too large to compact/iu
+/** The agent's CLI giving up on compaction: its session cannot take another prompt. */
+const HISTORY_BEYOND_COMPACTION = /too large to compact/iu
 /**
  * How providers and proxies word a model they do not serve: LiteLLM, Anthropic, OpenAI;
  * OpenCode Go's region block (`This model is not available in your country`, relayed by
@@ -59,6 +66,9 @@ const PROVIDER_UNREACHABLE = /\bUnable to connect to API \((?:EPROTO|ECONNRESET|
  */
 const AGENT_CLI_UNSTARTABLE =
   /\bspawn (?:[^\n]*[\\/](?:codex|claude)(?:\.exe)? )?(?:EINVAL|ENOENT|EACCES|UNKNOWN)\b|\bMissing optional dependency @openai\/codex-|\bClaude Code native binary\b/u
+/** The runtime's refusal to hold a plan in a project whose own OpenCode settings can run (MEP-2722). */
+const PROJECT_RUNS_BEFORE_APPROVAL =
+  /\bthis project has its own OpenCode settings or plugins, which can run before you approve\b/u
 /**
  * OpenCode 2.x's `opencode acp` when the server it starts first exits before it is ready. Its
  * stderr, the real cause, is dropped; the usual one is several OpenCode processes on one data
@@ -83,6 +93,12 @@ const said = (error: unknown, pattern: RegExp) => {
   return false
 }
 
+export const historyBeyondCompaction = (error: unknown) => said(error, HISTORY_BEYOND_COMPACTION)
+
+/** Either way Codex's lookup of the ChatGPT account's workspace fails. */
+export const codexAccountLookupFailed = (error: unknown) =>
+  said(error, /\bworkspace routing discovery (?:failed|timed out)\b/u)
+
 /**
  * A failure the user's own setup caused: a conversation too long for the model, a model the
  * endpoint does not serve, an agent CLI that cannot start, or a computer that cannot reach
@@ -102,16 +118,19 @@ export function userSetupFailure(error: unknown): keyof typeof USER_SETUP_MESSAG
  * The provider's own text stays in the logs.
  */
 export function plainTurnFailure(error: unknown): string | undefined {
+  if (historyBeyondCompaction(error)) return HISTORY_STARTED_OVER_MESSAGE
   const setup = userSetupFailure(error)
 
   if (setup) return USER_SETUP_MESSAGE[setup]
+  if (said(error, PROJECT_RUNS_BEFORE_APPROVAL)) return PROJECT_RUNS_BEFORE_APPROVAL_MESSAGE
   if (said(error, OPENCODE_START_COLLISION)) return OPENCODE_START_COLLISION_MESSAGE
   if (isChromeModelRefused(error)) return error.message
   if (error instanceof AppError && error.code === CHAT_MODEL_INCOMPATIBLE_CODE)
     return CHAT_MODEL_INCOMPATIBLE_MESSAGE
 
-  // attachmentFailure's message already names the file and what to change.
-  return error instanceof AppError && error.code === 'attachment_failed'
+  // These messages already say what to change.
+  return error instanceof AppError &&
+    (error.code === 'attachment_failed' || error.code === 'plan_first_unavailable')
     ? error.message
     : runtimeProductStateMessage(error)
 }

@@ -97,6 +97,7 @@ function harness() {
       management: () => false,
       deliverables: () => false,
       workflows: () => false,
+      wiki: () => false,
       owns: async (_scope, _connection, thread) => thread !== 'thread_elsewhere',
     }),
   )
@@ -226,6 +227,7 @@ describe.skipIf(!database)('Projects • personal area (MEP-620)', () => {
       reposForBots: 1,
       projectCategories: 1,
       projectIssues: 1,
+      projectIssueSplit: 1,
     })
     expect((await call('GET', `/${open._id}/area`)).status).toBe(404)
     expect((await call('POST', `/${open._id}/area/groups`, { name: 'A' })).status).toBe(404)
@@ -244,6 +246,7 @@ describe.skipIf(!database)('Projects • personal area (MEP-620)', () => {
       reposForBots: 1,
       projectCategories: 1,
       projectIssues: 1,
+      projectIssueSplit: 1,
       projectsArea: 1,
       projectBot: 1,
       projectRules: 1,

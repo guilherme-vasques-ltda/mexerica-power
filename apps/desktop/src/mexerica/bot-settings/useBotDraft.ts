@@ -17,6 +17,7 @@ import { announceChatTitle } from '../../lib/chatTitleEvents'
 import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
 import { saveBotIdentity } from '../../lib/saveBotIdentity'
+import { useOpenChannels } from '../channels/useOpenChannels'
 import { usePublicBots } from '../guest-bot/usePublicBots'
 import { centerKey } from '../memory-center/queries'
 import { derivedMexeriquinha, isMexeriquinha, mexeriquinhaArt } from '../mexeriquinhas'
@@ -30,6 +31,7 @@ type Edits = {
   instructions?: string
   isPublic?: boolean
   teammatesMcp?: boolean
+  role?: string
 }
 
 /**
@@ -39,6 +41,7 @@ type Edits = {
 export function useBotDraft(teamId: string, bot: string, title: string, savedInstructions: string) {
   const [edits, setEdits] = useState<Edits>({})
   const [saving, setSaving] = useState(false)
+  const [instructionSaves, setInstructionSaves] = useState(0)
   const inFlight = useRef(false)
   const currentAvatar = useAgentAvatarPick(bot)
   const photo = trustedAvatarURL(currentAvatar)
@@ -54,20 +57,26 @@ export function useBotDraft(teamId: string, bot: string, title: string, savedIns
     ?.bots.find((row) => row.sessionId === bot)
   const savedPublic = listed?.public
   const savedTeammatesMcp = listed?.teammatesMcp
+  // A server with channels keeps what the Bot does; an older one has nowhere to put it.
+  const { available: channels } = useOpenChannels(teamId)
+  const savedRole = channels && listed ? (listed.role ?? '') : undefined
 
   const name = edits.name ?? title
   const avatar = edits.avatar ?? savedAvatar ?? undefined
   const background = edits.background ?? savedBackground
   const instructions = edits.instructions ?? savedInstructions
+  const instructionsDirty = instructions !== savedInstructions
   const isPublic = edits.isPublic ?? savedPublic
   const teammatesMcp = edits.teammatesMcp ?? savedTeammatesMcp
+  const role = edits.role ?? savedRole
   const dirty =
     (edits.name !== undefined && name.trim() !== title) ||
     avatar !== (savedAvatar ?? undefined) ||
     background !== savedBackground ||
-    instructions !== savedInstructions ||
+    instructionsDirty ||
     isPublic !== savedPublic ||
-    teammatesMcp !== savedTeammatesMcp
+    teammatesMcp !== savedTeammatesMcp ||
+    role?.trim() !== savedRole
 
   const edit = (next: Edits) => setEdits((held) => ({ ...held, ...next }))
   // A part that saved leaves the draft, so a later failure retries only what is still unsaved.
@@ -113,11 +122,12 @@ export function useBotDraft(teamId: string, bot: string, title: string, savedIns
           },
         },
       )
-      if (instructions !== savedInstructions) {
+      if (instructionsDirty) {
         const result = await api.agentSetBotInstructions(bot, instructions, teamId)
 
         await setChatInstructions(queryClient, teamId, bot, result.instructions)
         saved('instructions')
+        setInstructionSaves((count) => count + 1)
       }
       if (isPublic !== undefined && isPublic !== savedPublic) {
         await api.agentSetBotPublic(bot, teamId, isPublic)
@@ -131,6 +141,11 @@ export function useBotDraft(teamId: string, bot: string, title: string, savedIns
         await api.agentSetTeammatesMcp(bot, teamId, teammatesMcp)
         await queryClient.invalidateQueries({ queryKey: queryKeys.teamDirectory(teamId) })
         saved('teammatesMcp')
+      }
+      if (role !== undefined && role.trim() !== savedRole) {
+        await window.api.mexericaSetBotRole(teamId, bot, role.trim())
+        await queryClient.invalidateQueries({ queryKey: queryKeys.teamDirectory(teamId) })
+        saved('role')
       }
       setEdits({})
     } catch (error) {
@@ -154,8 +169,11 @@ export function useBotDraft(teamId: string, bot: string, title: string, savedIns
     avatar,
     background,
     instructions,
+    instructionsDirty,
+    instructionSaves,
     isPublic: publicBots ? isPublic : undefined,
     teammatesMcp,
+    role,
     photo,
     defaultArt: photo ? undefined : mexeriquinhaArt(bot, currentAvatar),
     dirty,

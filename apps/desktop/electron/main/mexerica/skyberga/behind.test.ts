@@ -21,7 +21,13 @@ const APPS = [NOTES, EDITOR, CHROME]
 
 function rig(mode: SkybergaGrant['mode'] = 'background', platform: NodeJS.Platform = 'darwin') {
   const grant = { sessionId: 's', mode } as SkybergaGrant
-  const seen = { off: false, front: EDITOR, shown: APPS, raised: [] as string[], sent: [] as unknown[] }
+  const seen = {
+    off: false,
+    front: EDITOR,
+    shown: APPS,
+    raised: [] as string[],
+    sent: [] as unknown[],
+  }
   const windowOf = (bundleId: string) => {
     const found = seen.shown.find((one) => one.bundleId === bundleId)
 
@@ -70,6 +76,7 @@ function rig(mode: SkybergaGrant['mode'] = 'background', platform: NodeJS.Platfo
       },
     },
     openExternal: async () => {},
+    moveFile: async () => 'done',
   } as Deps
   const behind = createBehind(
     {
@@ -143,6 +150,17 @@ test('what does not work behind yet brings the app to the front first', async ()
   await r.direct({ action: 'keys', keys: 'cmd+n' })
   assert.deepEqual(r.seen.raised, ['com.apple.Notes'])
   assert.deepEqual(r.seen.sent, [['live_keys', 1, false]])
+})
+
+test('a file moves on the disk with no app brought to the front', async () => {
+  const r = rig()
+
+  await r.direct(toNotes)
+  const move = { action: 'move_file', from: 'Desktop/a.txt', to: 'Documents/a.txt' } as const
+
+  assert.equal((await r.direct(move)).ok, true)
+  assert.deepEqual(r.seen.raised, [])
+  assert.equal(r.place(), 1)
 })
 
 test('an item the app turns off while it is behind is chosen in front, once', async () => {

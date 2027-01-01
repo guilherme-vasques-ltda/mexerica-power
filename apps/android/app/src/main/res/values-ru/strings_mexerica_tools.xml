@@ -5,10 +5,12 @@
     <string name="mx_tool_read_conversation">Прочитать разговор</string>
     <string name="mx_tool_update_self">Обновите этого Агента</string>
     <string name="mx_tool_create_bot">Создайте Агента</string>
+    <string name="mx_tool_send_attachments">Отправить вложения</string>
     <string name="mx_tool_transcribe_media">Расшифруйте аудио или видео</string>
     <string name="mx_tool_translate_text">Перевести текст</string>
     <string name="mx_tool_render_ui">Показать визуальный блок</string>
     <string name="mx_step_naming_this_task">Название этой работы</string>
     <string name="mx_tool_failed">%1$s не удалось</string>
     <string name="mx_tool_method_propose">Предложить способ работы</string>
+    <string name="mx_tool_read_bot_package">Прочитать свои инструкции</string>
 </resources>

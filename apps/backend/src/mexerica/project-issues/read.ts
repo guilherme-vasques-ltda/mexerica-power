@@ -1,10 +1,11 @@
 // The issues of a linked project, as the person asking sees them in Linear.
+import { agentWrites } from './agent-writes'
 import { historyView } from './history'
 import { openLinked } from './open'
 import { ISSUES_QUERY, ISSUE_ACTIVITY_QUERY, ISSUE_DETAIL_QUERY, ISSUE_QUERY } from './queries'
-import { inScope, issueFilter } from './scope'
+import { childrenFilter, inScope, issueFilter } from './scope'
 import { issueNotFound } from './session'
-import { issueView, nextCursor, paged, teamView } from './shape'
+import { issueView, nextCursor, teamView } from './shape'
 
 import type { RawHistory } from './history'
 import type { LinkPlace } from './link'
@@ -24,6 +25,7 @@ export async function listIssues(
   return openLinked(owner, place, fetch, async (session, scope) => {
     const data = await session.read<{ issues: Page<RawIssue> }>(ISSUES_QUERY, {
       filter: issueFilter(scope, filters, !session.visible(null)),
+      children: childrenFilter(session, scope),
       first: limit,
       after: after ?? null,
     })
@@ -31,7 +33,7 @@ export async function listIssues(
     return {
       issues: data.issues.nodes
         .filter((issue) => inScope(scope, issue) && session.visible(issue.team))
-        .map(issueView),
+        .map((issue) => issueView(session, scope, issue)),
       nextCursor: nextCursor(data.issues),
     }
   })
@@ -45,7 +47,11 @@ export async function scopedIssue<T extends ScopedIssue = RawIssue>(
   query = ISSUE_QUERY,
   variables: Record<string, unknown> = {},
 ): Promise<T> {
-  const { issue } = await session.read<{ issue: T | null }>(query, { id, ...variables })
+  const { issue } = await session.read<{ issue: T | null }>(query, {
+    id,
+    children: childrenFilter(session, scope),
+    ...variables,
+  })
 
   if (!issue || !inScope(scope, issue) || !session.visible(issue.team)) throw issueNotFound()
 
@@ -53,16 +59,17 @@ export async function scopedIssue<T extends ScopedIssue = RawIssue>(
 }
 
 type Ref = ScopedIssue & { team: { visibility?: string } } & Record<string, unknown>
+type Above = Ref & { parent?: Above | null }
 type Detail = RawIssue & {
-  parent: Ref | null
+  above: Above | null
   children: Nodes<Ref>
   relations: Nodes<{ id: string; type: string; relatedIssue: Ref }>
   inverseRelations: Nodes<{ id: string; type: string; issue: Ref }>
-  attachments: Nodes<unknown>
+  attachments: Nodes<{ id: string }>
 }
 type Activity = ScopedIssue & {
   team: { visibility?: string }
-  comments: Page<unknown>
+  comments: Page<{ id: string }>
   history: Page<RawHistory>
 }
 
@@ -73,8 +80,10 @@ export async function readIssue(
   cursors: { commentsAfter?: string; historyAfter?: string },
   fetch?: LinearFetch,
 ) {
+  const agent = await agentWrites(place, id)
+
   return openLinked(owner, place, fetch, async (session, scope) => {
-    const { parent, children, relations, inverseRelations, attachments, ...issue } =
+    const { above, children, relations, inverseRelations, attachments, ...issue } =
       await scopedIssue<Detail>(session, scope, id, ISSUE_DETAIL_QUERY)
     const { comments, history } = await scopedIssue<Activity>(
       session,
@@ -89,9 +98,20 @@ export async function readIssue(
     const visible = (ref: Ref) => inScope(scope, ref) && session.visible(ref.team)
     const refView = (ref: Ref) => ({ ...ref, team: teamView(ref.team) })
 
+    /** Up from the issue until one that may not be shown; the nearest comes last. */
+    const ancestors: Ref[] = []
+
+    for (let node = above; node && visible(node); node = node.parent ?? null) {
+      const { parent: _, ...ref } = node
+
+      ancestors.unshift(refView(ref))
+    }
+
     return {
-      issue: issueView(issue),
-      parent: parent && visible(parent) ? refView(parent) : null,
+      issue: issueView(session, scope, issue),
+      agentCreated: agent.created,
+      parent: ancestors.at(-1) ?? null,
+      ancestors,
       children: children.nodes.filter(visible).map(refView),
       relations: [
         ...relations.nodes.map((each) => ({
@@ -109,8 +129,11 @@ export async function readIssue(
       ]
         .filter((relation) => visible(relation.issue))
         .map((relation) => ({ ...relation, issue: refView(relation.issue) })),
-      attachments: attachments.nodes,
-      comments: paged(comments),
+      attachments: attachments.nodes.map((each) => ({ ...each, agent: agent.wrote(each.id) })),
+      comments: {
+        nodes: comments.nodes.map((each) => ({ ...each, agent: agent.wrote(each.id) })),
+        nextCursor: nextCursor(comments),
+      },
       history: {
         nodes: history.nodes.map((entry) => historyView(session, entry)),
         nextCursor: nextCursor(history),

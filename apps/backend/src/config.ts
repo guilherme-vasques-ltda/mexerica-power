@@ -48,6 +48,7 @@ import { mexericaGithubAccountRulesConfig } from './config/mexerica-github-accou
 import { legalConsentVersion } from './config/mexerica-legal-consent'
 import { mexericaMemoryConfig } from './config/mexerica-memory'
 import { mexericaIdleWarmCompactionEnabled } from './config/mexerica-idle-compaction'
+import { instructionCompareEnabled } from './config/mexerica-instruction-compare'
 import { mexericaKeptChatsEnabled } from './config/mexerica-kept-chats'
 import { mexericaMoveServicesConfig } from './config/mexerica-move-services'
 import { mexericaUsageImageConfig } from './config/mexerica-usage-image'
@@ -118,6 +119,7 @@ import { otelConfig } from './config/otel'
 import { platformConfig } from './config/platform'
 import { storageConfig } from './config/storage'
 import { voiceConfig } from './config/voice'
+import { webConfig } from './config/web'
 import { webhooksConfig } from './config/webhooks'
 import { webrtcConfig } from './config/webrtc'
 
@@ -141,6 +143,7 @@ export const config = {
   dashboards: dashboardsConfig(),
   box: boxConfig(),
   voice: voiceConfig(),
+  web: webConfig(),
   meetings: meetingsConfig(),
   mexericaAiGateway: mexericaAiGatewayConfig(),
   mexericaLegalConsentVersion: legalConsentVersion(optional('MEXERICA_LEGAL_CONSENT_VERSION')),
@@ -155,6 +158,7 @@ export const config = {
   mexericaBergaUntil: bool('MEXERICA_BERGA_UNTIL', true),
   mexericaBergaConsultation: bool('MEXERICA_BERGA_CONSULTATION', false),
   mexericaBergaRequiredMethod: bool('MEXERICA_BERGA_REQUIRED_METHOD', true),
+  mexericaBergaProjects: bool('MEXERICA_BERGA_PROJECTS', false),
   mexericaBergaNoticeReplies: bool('MEXERICA_BERGA_NOTICE_REPLIES', true),
   mexericaBotStorage: mexericaBotStorageConfig(),
   mexericaWorkImages: bool('MEXERICA_WORK_IMAGES', true),
@@ -174,6 +178,7 @@ export const config = {
   mexericaFollowUpEndNote: bool('MEXERICA_FOLLOW_UP_END_NOTE', true),
   mexericaLeanToolsCodex: bool('MEXERICA_LEAN_TOOLS_CODEX', true),
   mexericaEngineEnabled: bool('MEXERICA_ENGINE_ENABLED', false),
+  mexericaEnginePiMove: bool('MEXERICA_ENGINE_PI_MOVE', false),
   mexericaBotResourceMonitor: bool('MEXERICA_BOT_RESOURCE_MONITOR', true),
   mexericaEngineImpossibl: bool('MEXERICA_ENGINE_IMPOSSIBL', true),
   mexericaEngineConcentrate: bool('MEXERICA_ENGINE_CONCENTRATE', true),
@@ -197,6 +202,7 @@ export const config = {
   mexericaWorkflowConfirmations: bool('MEXERICA_WORKFLOW_CONFIRMATIONS', true),
   mexericaWorkflowRepairs: mexericaWorkflowRepairsEnabled(),
   mexericaAutomationDraft: automationDraftEnabled(),
+  mexericaInstructionCompare: instructionCompareEnabled(),
   mexericaProjectDeliverables: mexericaProjectDeliverablesEnabled(),
   mexericaMcpCallAudit: mexericaMcpCallAuditConfig(),
   mexericaConnectorUsage: mexericaConnectorUsageConfig(),
@@ -232,6 +238,8 @@ export const config = {
   mexericaGoogleCalendar: mexericaGoogleCalendarConfig(),
   mexericaVaultEntries: mexericaVaultEntriesConfig(),
   mexericaReuseOpenClarifications: bool('MEXERICA_REUSE_OPEN_CLARIFICATIONS', true),
+  /** A person may keep an answer and have agents consult it before asking again. */
+  mexericaSavedAnswers: bool('MEXERICA_SAVED_ANSWERS', true),
   mexericaDecisionFiles: mexericaDecisionFilesConfig(),
   mexericaReactions: mexericaReactionsConfig(),
   mexericaMcpRecoveryNotices: bool('MEXERICA_MCP_RECOVERY_NOTICES', true),

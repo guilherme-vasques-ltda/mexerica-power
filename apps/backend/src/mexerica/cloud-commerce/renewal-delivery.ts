@@ -65,7 +65,8 @@ export async function deliverRenewalAction(
     throw new RangeError('Invalid lease')
   const leaseFilter: Filter<CheckoutRecord> = {
     _id: orderId,
-    phase: 'linked',
+    phase: { $in: ['linked', 'open'] },
+    reclaiming: { $exists: false },
     'renewal.checkedAt': { $lte: now },
     'renewal.pending.0': { $exists: true },
     $or: [{ 'renewal.delivery': { $exists: false } }, { 'renewal.delivery.until': { $lte: now } }],

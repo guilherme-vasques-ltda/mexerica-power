@@ -9,12 +9,15 @@ import { externalLinks } from '@/mexerica/internal-audience'
 import { entries } from '@/mexerica/notebooks/store'
 
 import { canEditProject, canSeeProject } from './access'
+import { inert } from './inert'
 import { othersTalkTo } from './conversation'
 import { confirmedDecisionLines } from './decision-prompt'
+import { repoNamesOn } from './folders'
 import { noteTarget } from './notes'
 import { eligibleRules } from './rule-validity'
 import { homeFolder, repoFolder, reposForBots } from './schema'
 import { mongoProjectStore } from './store'
+import { projectWikiContext } from './wiki/prompt'
 import { withheldDecisions } from './withheld'
 
 import type { Sharing } from './conversation'
@@ -27,12 +30,14 @@ type Placed = Pick<AgentConversation, 'userId' | 'teamId' | 'workspace'> &
     Pick<
       AgentConversation,
       | 'sessionId'
+      | 'runtimeId'
       | 'avatar'
       | 'kind'
       | 'participantIds'
       | 'generalAccess'
       | 'public'
       | 'projectBotId'
+      | 'projectBotOf'
     >
   > & {
     mexericaProjectId?: string
@@ -44,8 +49,7 @@ export type ProjectNote = { kind: 'note' | 'decision'; text: string }
 /** The most the notes add to a turn, newest decisions first. */
 export const NOTES_BUDGET = 6_000
 
-/** Team-written text cannot open or close the project block. */
-export const inert = (text: string) => text.replace(/<(\/?\s*mexerica_project)/giu, '&lt;$1')
+export { inert }
 
 export function renderProjectBlock(
   project: ProjectDoc,
@@ -55,13 +59,19 @@ export function renderProjectBlock(
   companyWiki = config.wikiReferences &&
     config.mexericaBotStorage.enabled &&
     config.mexericaBotStorage.shared,
+  wiki = '',
+  names: ReadonlyMap<string, string> = new Map(),
 ): string {
   const root = workspacePath ? '.' : `~/${homeFolder(project.folder)}`
   const where = workspacePath ? 'your working directory' : `\`${root}\``
-  const repos = reposForBots(project.repos).map(
-    (repo) =>
-      `- ${repo.fullName}, branch \`${repo.branch}\` → \`${root}/${repoFolder(repo.fullName)}\``,
-  )
+  const repos = reposForBots(project.repos).map((repo) => {
+    const own = `\`${root}/${repoFolder(repo.fullName)}\``
+    const name = names.get(repo.fullName.toLowerCase())
+    // An isolated copy of the project's folder leaves the linked ones out, and is not told apart here.
+    const folder = name ? `\`${root}/${name}\`, or ${own} when that one is not there` : own
+
+    return `- ${repo.fullName}, branch \`${repo.branch}\` → ${folder}`
+  })
   const instructions = project.instructions.trim()
 
   return [
@@ -89,6 +99,7 @@ export function renderProjectBlock(
         ]
       : []),
     ...renderNotes(notes, companyWiki),
+    ...(wiki ? ['', wiki] : []),
     '</mexerica_project>',
   ].join('\n')
 }
@@ -220,14 +231,22 @@ export async function projectPrompt(
     if (project.visibility !== 'team' && othersTalkTo(conversation)) return null
 
     const { notes } = await readNotes(conversation, project).catch(() => ({ notes: [] }))
+    const wiki = config.projectWiki
+      ? await projectWikiContext(conversation, project).catch(() => '')
+      : ''
 
     const rules =
       mode === 'receipt-startup'
         ? []
         : eligibleRules(project, clock()).filter((rule) => mode === 'turn' || !rule.expiry)
 
+    const names = await repoNamesOn(
+      project,
+      conversation.workspace?.runtimeId ?? conversation.runtimeId,
+    ).catch(() => undefined)
+
     return {
-      text: `\n\n${renderProjectBlock(project, conversation.workspace?.path, notes, rules)}`,
+      text: `\n\n${renderProjectBlock(project, conversation.workspace?.path, notes, rules, undefined, wiki, names)}`,
       project,
       rules,
     }

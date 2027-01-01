@@ -61,6 +61,11 @@ test('only OpenCode on a cloud computer relays Mexerica AI by itself', () => {
   assert.equal(relays({ ownsMachine: true }), false)
 })
 
+test('Pi relays Mexerica AI by itself on every computer', () => {
+  for (const ownsMachine of [undefined, true])
+    assert.equal(agentEnv({ ...launch, provider: 'pi', ownsMachine }).MEXERICA_AI_RELAY, '1')
+})
+
 test('only OpenCode is told where the person keeps their own OpenCode configuration', () => {
   const folder = (over: Partial<LocalRuntimeLaunch>) =>
     agentEnv({ ...launch, ...over }).MEXERICA_OPENCODE_OWNER_CONFIG

@@ -92,6 +92,8 @@ async function fallbackList(conversation: Conversation): Promise<string[]> {
   if (
     conversation.botTopicOf ||
     conversation.agentRuntime === 'mexerica-engine' ||
+    // Mexerica: it came from the embedded engine, which never left its connection on its own either.
+    (conversation.agentRuntime === 'pi' && conversation.mexericaPiMove) ||
     isBergaStep(conversation.delegation?.requestId)
   )
     return []
@@ -207,6 +209,10 @@ export async function fallBackBeforeTurn<T extends AgentConversation | null>(
     return conversation
   }
 }
+
+/** fallBackBeforeTurn for a claimed session; true when the conversation moved. */
+export const movedToFallback = async (conversation: AgentConversation, actorId: string) =>
+  (await fallBackBeforeTurn(conversation, actorId, true)).runtimeId !== conversation.runtimeId
 
 async function beforeTurnReason(conversation: Conversation): Promise<RuntimeFallbackReason | null> {
   const current = (await listRuntimeInstances(conversation.teamId, conversation.userId)).filter(

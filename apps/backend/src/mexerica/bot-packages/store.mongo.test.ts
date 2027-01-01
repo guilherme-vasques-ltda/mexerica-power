@@ -10,6 +10,7 @@ import { closeDb, connectDb } from '@/lib/db'
 
 import { freshPackage, packageContents } from './model'
 import { readPackageRoutines } from './routine-checks'
+import { broughtByPackage } from './routine-connections'
 import { botPackages, eraseBotPackages, mongoPackageStore as store } from './store'
 import { packageArchive } from './test-support'
 
@@ -182,6 +183,59 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the real package store', () => {
       await agentTriggers().updateOne({ _id: first._id }, { $set: { targetSessionId: mover } })
       expect(await read()).toEqual(['unverified', 'deleted'])
       expect(await read({ botId: mover })).toEqual(['unverified', 'unverified'])
+    } finally {
+      await agentTriggers().deleteMany({ teamId: owner.teamId })
+      await triggerHistory().deleteMany({ teamId: owner.teamId })
+    }
+  })
+
+  test('an automation that copies the key of a package routine is not taken for one', async () => {
+    const [drafts] = ROUTINE_KEYS as [string, string]
+    const add = async (via: 'bot_import' | 'request') => {
+      const trigger: AgentTrigger & { _id: ObjectId } = {
+        _id: new ObjectId(),
+        teamId: owner.teamId,
+        userId: owner.ownerId,
+        targetSessionId: owner.botId,
+        name: drafts,
+        triggerType: 'cron',
+        cronExpression: '0 9 * * *',
+        messageTemplate: 'Review.',
+        enabled: true,
+        createdAt: NOW,
+        updatedAt: NOW,
+        dedupeKey: `bot-import:${randomBytes(32).toString('hex')}:bot:humanana:${drafts}`,
+      }
+
+      await writeTrigger(
+        { after: trigger, by: { actorId: owner.ownerId, via } },
+        async (session) => {
+          await agentTriggers().insertOne(trigger, { session })
+
+          return true
+        },
+      )
+
+      return trigger._id.toHexString()
+    }
+    const brought = (scheduledTriggerId?: string, over: Partial<typeof owner> = {}) => {
+      const { botId: sessionId, teamId, ownerId: userId } = { ...owner, ...over }
+
+      return broughtByPackage({ sessionId, teamId, userId, scheduledTriggerId })
+    }
+
+    try {
+      await store.replace(owner, { ...installed, routines: ROUTINE_KEYS, revision: 2 }, NOW)
+      const copied = await add('request')
+
+      expect(await brought(copied)).toBe(false)
+      const real = await add('bot_import')
+
+      expect(await brought(real)).toBe(true)
+      expect(await brought(copied)).toBe(false)
+      expect(await brought()).toBe(false)
+      for (const over of [{ ownerId: 'other' }, { teamId: 'other' }, { botId: randomUUID() }])
+        expect(await brought(real, over)).toBe(false)
     } finally {
       await agentTriggers().deleteMany({ teamId: owner.teamId })
       await triggerHistory().deleteMany({ teamId: owner.teamId })

@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { noReservedBots, useReservedBoundary } from '@/lib/test/doubles/reserved-boundary'
+import { noPlanFirst, usePlanFirst } from '@/lib/test/doubles/plan-first'
 import { expect, mock, spyOn, test } from 'bun:test'
 
 import { config } from '@/config'
@@ -18,6 +19,8 @@ import { stepsToolDefinition } from './steps-tool'
 import * as wiring from './wiring'
 
 import type { KnownTool } from '@/lib/claude-code-preview/unattended-permission'
+
+usePlanFirst(noPlanFirst)
 
 useReservedBoundary(noReservedBots)
 
@@ -165,17 +168,20 @@ test('the agent hears that Skyberga is open only in its owner’s own turn', asy
 test('the turn lists only the actions understood by this computer, with one status read', async () => {
   const actions = stepsToolDefinition.inputSchema.properties.steps.items.properties.action.enum
   const own = { ...turn, humanTurn: true }
-  const status = { grant: { mode: 'background' }, steps: true, pointer: false }
+  const status = { grant: { mode: 'background' }, steps: true, pointer: false, files: false }
   const read = mock(async () => ({ ...status }))
   const deps = { enabled: () => true, status: read }
-  const basic = actions.filter((action) => !['double_click', 'drag', 'menu'].includes(action))
+  const newer = ['double_click', 'drag', 'menu', 'move_file']
+  const basic = actions.filter((action) => !newer.includes(action))
 
   expect(await skybergaTurnLine(own, deps)).toContain(`actions: ${basic.join(', ')}.`)
   status.pointer = true
+  expect(await skybergaTurnLine(own, deps)).not.toContain('move_file')
+  status.files = true
   expect(await skybergaTurnLine(own, deps)).toContain(`actions: ${actions.join(', ')}.`)
   status.steps = false
   expect(await skybergaTurnLine(own, deps)).not.toContain('actions:')
-  expect(read).toHaveBeenCalledTimes(3)
+  expect(read).toHaveBeenCalledTimes(4)
 })
 
 const computerOwner = { userId: 'owner', deviceId: 'mac', conversationId: 'chat' }

@@ -1,4 +1,6 @@
 // What the board is drawn and edited with, per team in scope, exactly as Linear keeps it.
+import { AppError } from '@/lib/errors'
+
 import { openLinked } from './open'
 import {
   ALL_TEAMS_QUERY,
@@ -53,6 +55,17 @@ type TeamMeta = {
   cycles: Nodes<unknown>
 }
 
+async function readTeam(session: LinearSession, id: string) {
+  const { team } = await session
+    .read<{ team: TeamMeta | null }>(TEAM_META_QUERY, { id })
+    .catch((error: unknown) => {
+      if (error instanceof AppError && error.code === 'linear_not_found') return { team: null }
+      throw error
+    })
+
+  return team && session.visible(team) ? team : null
+}
+
 export async function readMeta(
   owner: Owner,
   place: LinkPlace,
@@ -61,13 +74,17 @@ export async function readMeta(
 ) {
   return openLinked(owner, place, fetch, async (session, scope) => {
     const { ids, nextCursor: next } = await teamsInScope(session, scope, after)
-    const workspace = await session.read<{ issueLabels: Nodes<unknown> }>(WORKSPACE_LABELS_QUERY)
+    const workspace = await session.read<{ viewer: unknown; issueLabels: Nodes<unknown> }>(
+      WORKSPACE_LABELS_QUERY,
+    )
     const teams = []
 
     for (const id of ids) {
-      const { team } = await session.read<{ team: TeamMeta | null }>(TEAM_META_QUERY, { id })
+      const team = await readTeam(session, id)
 
-      if (!team || !session.visible(team)) throw issueNotFound()
+      // A project can name a team this account does not reach; the others still draw the board.
+      if (!team && scope.kind !== 'team') continue
+      if (!team) throw issueNotFound()
       teams.push({
         id: team.id,
         key: team.key,
@@ -79,6 +96,6 @@ export async function readMeta(
       })
     }
 
-    return { teams, nextCursor: next }
+    return { viewer: workspace.viewer, teams, nextCursor: next }
   })
 }

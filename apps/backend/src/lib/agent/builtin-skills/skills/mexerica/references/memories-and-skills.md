@@ -4,7 +4,7 @@ On iPhone, open **You → Skill packs** when available to see the skills availab
 
 ## Where to change a rule on Desktop
 
-- **Agent settings** → **Global rules** for the read-only summary. Expand **Berga** for private coordination preferences. The CEO role is fixed. Select an Agent → **Instructions** for its mission. Use **Groups** for guidance shared only within a group you own.
+- **Agent settings** → **Global rules** for the read-only summary. Expand **Berga** for private coordination preferences. The CEO role is fixed. Select an Agent → **Instructions** for its mission. Use **Channels** for guidance shared only within a channel you own.
 - **Memories and instructions** → **Personal** for your profile facts and preferences, **Team** for shared rules. A private topic can add local instructions.
 - Each project keeps its own rules. For the **Team Wiki**, see `projects-drive-files` → **Team Wiki in Settings**. No instruction grants access or replaces approval.
 
@@ -25,6 +25,12 @@ On Desktop, open either instruction list to switch directly between personal and
 - **Projects:** project memories synced across devices with explicit owner/reader controls and manual selection of what text goes to the server.
 
 In **Personal → Memories** and **Team → Memories**, switch from **Active** to **Removed** to find removed memories in that scope. Older clients may still show separate settings entries.
+
+### Saved answers (Desktop)
+
+The saved-answer screens are on Desktop only for now, and appear when the server offers the feature. After answering an Agent's preference question, tick **Use this answer next time** and choose where it applies: this Agent, this project or the team. For a project or the team, the app first shows the exact text to be kept and who will see it. It is not used for approvals, payments, sending, access or passwords.
+
+When an Agent uses one, the chat says **I used a saved answer**, with **Ask me this time** (sends a normal message) and **Change answer**. **Memories and instructions → Saved answers** lists them, with the details the question gave, who kept each one and who changed it since, to search, change or delete. The same question with different details is asked again or checked against the list, never answered on its own. With more than one answer, the Agent's wins, then the project's, then the team's. While memory is paused they are not used, and you can still delete them. Deleting one stops its use, but the notices already shown in a chat stay.
 
 ### When an answer depends on context
 
@@ -83,6 +89,12 @@ Reusable instruction packages that teach Agents how your team works. Skills guid
   - **Skill packs** (on by default; the server can turn it off): official curated packs downloaded from reviewed GitHub commits (up to **50 skills** per install/update; locally edited skills are never overwritten). Current packs:
     - **Matt Pocock skills** (MIT): engineering and productivity skills for coding agents.
     - **Cinetic** (MIT, by Leonxlnx): motion design for launch films, product demos and explainer videos rendered from code. Pick **cinetic-studio** for new films; it needs Python 3.10+ with NumPy (the Agent installs NumPy in the film's own Python environment) and FFmpeg with ffprobe. On a server or self-hosted Agent computer, FFmpeg installs by itself the first time the Agent runs it (about 430 MB, needs network access). On a Mac, Windows or Linux computer running Mexerica Desktop, install FFmpeg there first (for example `brew install ffmpeg` on a Mac). The older **cinetic** skill renders with Remotion and Node 22+; Remotion has its own license, paid for companies with more than 3 people.
+    - **Video editing** (MIT, ffmpeg-skill by kajisho5): the Agent edits recordings the person already has: cuts pauses, makes them vertical, adds captions, picks the best moments, joins clips, adds a logo. To generate new footage or build a film from a script, use the video studio instead.
+      - Use it only with the person's own videos or ones from somebody they trust: it does not isolate a hostile file. The video is edited on the computer where the Agent runs; what is said becomes text that the AI in use reads.
+      - The person installs nothing by hand. What is missing is downloaded once, after they approve one command: FFmpeg (57 MB on a Mac with an Apple chip, 120 MB on Windows), the editor (42 MB) and, for captions and choosing moments by speech, a speech model (250 MB, Whisper small, Apache 2.0). FFmpeg comes from gyan.dev (Windows) or Martin Riedl's builds (Mac, Linux), at a fixed version; one the person already has is used instead. Node.js is the app's own. It needs the app version that brought this, or newer.
+      - **Stop** ends the edit within seconds, also one that goes on between commands, and removes its unfinished files. Ending the answer or closing the app does the same.
+      - It reads and writes only the folder the person names and its own cache, so a logo or a song goes in that folder too. It never replaces a file: each result has a new name. Mexerica picks the editor's version; it does not update by itself.
+      - Hesitations in Portuguese may stay in, and names and numbers in captions need checking. The built-in AI cannot run it: use Claude Code, Codex, OpenCode or another AI that runs commands.
   - **Discover skills** (on by default): search the public `skills.sh` catalog through your server, preview files, and install from the author's GitHub after confirming a safety checkbox (nothing executes during install).
 - **A skill you put in the Agents' folder by hand stopped working:** the `.claude/skills` and `.agents/skills` folders inside the workspace folder are managed by Mexerica, and Agents do not use skills placed there by hand. Your files are not deleted: when a job starts, or at a later start, they move to a folder named `kept-skills-` plus a short code, inside `.claude` or `.agents`. If the whole `.claude` or `.agents` folder was a shortcut to another place, only the shortcut is renamed (`kept-claude-…` or `kept-agents-…`) and the files it leads to stay as they are.
   - **To find them on Desktop:** open this computer's settings in **Settings → Computers** and click **Open** next to **Workspace folder**. `.claude` and `.agents` are hidden folders, so turn on hidden files in your file manager. On a self-hosted Agent computer the workspace folder is `/workspace`, and its log says where the files went.
@@ -109,14 +121,14 @@ Other files changed here are listed by name, because updating replaces or remove
 ## Connections and skills per Agent
 
 If a team skill set to **On request** is unavailable, the owner sees a notice in **Skills** and in chat details in an updated Desktop app. An older one does not show this notice. Select **Try again** to refresh the list without changing access or saved choices.
-The owner of an Agent can decide how the Agent sees each thing it may already use: connected tool servers, Mexerica Plugins connections, connected accounts such as Titanos, and team skills. Built-in skills are not in the list. On Desktop, open **Agent settings**, pick your Agent and select **Skills**. **Manage skills** opens the library. Pick **Team** or **Personal**, then discover a skill, import from your computer or install from GitHub. Team skills are offered by default once approved. Personal skills follow you on your turns with Claude Code.
+The owner of an Agent can decide how the Agent sees each thing it may already use: connected tool servers, Mexerica Plugins connections, connected accounts such as Titanos, and team skills. Built-in skills are not in the list. On Desktop, open **Agent settings**, pick your Agent and select **Skills**. **Manage skills** opens the library. Pick **Team** or **Personal**, then discover a skill, import from your computer or install from GitHub. Team skills are offered by default once approved. Personal skills follow you on your turns with Claude Code and Pi.
 
 The Agent's own package lists its installed skills and required connections separately. The built-in AI does not load these skills. The choices below configure what a compatible AI is offered. They take effect for this Agent as soon as you choose. They also appear for services under **Connections**. In chat details look for **Connections and skills**.
 - **Always** (the default, as before): ready every time.
 - **On request**: the Agent sees one short line about it and loads it only when needed, by asking for it by name. It shows from the Agent's next message in that chat, stays for that chat only, and the Agent can drop it again (it stops working right away and leaves the Agent's instructions from its next message). A pack loaded in a message only works from the next message.
 - **Off**: hidden from the Agent. The Agent cannot load it either.
 Servers and connections that are Off, or On request and not loaded, are also refused if the Agent tries to use them. **Team skills are different:** On request and Off only stop offering the skill to the Agent, from its next message; they do not block the skill's files, so do not use them to keep a skill's content secret from an Agent.
-When someone else talks to the Agent in its own shared conversation, the owner's connections are not named in the short list. In a group chat the Agent works on its owner's behalf, so an On request connection can be named and loaded there; one that is Off is still refused.
+When someone else talks to the Agent in its own shared conversation, the owner's connections are not named in the short list. In a channel the Agent works on its owner's behalf, so an On request connection can be named and loaded there; one that is Off is still refused.
 A Mexerica Plugins connection carried over from an older setup is not in the list and keeps working as before.
 Choosing a state never gives the Agent new access: it can only narrow what it already has. Approvals and permissions stay exactly the same (a tool that asks for approval still asks). Another chat or another Agent does not inherit what was loaded, and if the Agent loses access to something, it is removed the next time. The short list is kept small (about 40 entries and 4 KB), and with no "On request" items there is no list at all.
 

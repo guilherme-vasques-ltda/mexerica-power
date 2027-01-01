@@ -46,6 +46,7 @@ import { CONNECTION_NAMES_TEAM_DATA } from './connection-names-data'
 import { CONVERSATION_FILE_MOVES_TEAM_DATA } from './conversation-file-moves-data'
 import { DEVICE_APPS_TEAM_DATA } from './device-apps-data'
 import { EXTERNAL_MCP_TEAM_DATA } from './external-mcp-data'
+import { BOT_COMPARISON_TEAM_DATA } from './bot-comparison-data'
 import { BOT_INTERVIEW_TEAM_DATA } from './bot-interview-data'
 import { FEATURE_TEAM_DATA } from './feature-data'
 import { GITHUB_ACCOUNT_RULES_TEAM_DATA } from './github-account-rules-data'
@@ -66,7 +67,11 @@ import { PLUGIN_PLATFORM_DATA } from './plugin-platform-data'
 import { OPENAI_ASYNC_TEAM_DATA } from './openai-async-data'
 import { OTTO_TEAM_DATA } from './otto-data'
 import { PERSONAL_WORK_TEAM_DATA } from './personal-work-data'
-import { PROJECT_ISSUE_LINKS_TEAM_DATA } from './project-issues-data'
+import {
+  PROJECT_ISSUE_CONSENTS_TEAM_DATA,
+  PROJECT_ISSUE_LINKS_TEAM_DATA,
+  PROJECT_ISSUE_TASKS_TEAM_DATA,
+} from './project-issues-data'
 import { PROTOTYPES_TEAM_DATA } from './prototypes-data'
 import { OUTSIDE_CHECK_DATA } from './outside-check-data'
 import { RESEARCH_TEAM_DATA } from './research-data'
@@ -164,10 +169,13 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
   ...OTTO_TEAM_DATA,
   ...LINEAR_TEAM_DATA,
   PROJECT_ISSUE_LINKS_TEAM_DATA,
+  PROJECT_ISSUE_CONSENTS_TEAM_DATA,
+  PROJECT_ISSUE_TASKS_TEAM_DATA,
   ...TODOIST_TEAM_DATA,
   ...PERSONAL_INBOX_TEAM_DATA,
   ...BOT_DELETION_TEAM_DATA,
   BOT_INTERVIEW_TEAM_DATA,
+  BOT_COMPARISON_TEAM_DATA,
   INSTRUCTION_VERSIONS_TEAM_DATA,
   ...CONNECTION_NAMES_TEAM_DATA,
   ...GITHUB_ACCOUNT_RULES_TEAM_DATA,

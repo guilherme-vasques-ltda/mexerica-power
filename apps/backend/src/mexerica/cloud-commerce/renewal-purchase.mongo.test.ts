@@ -152,6 +152,7 @@ function renewalPorts(orders: StockOrder[], teamId: string): RenewalPorts {
 
   return {
     graceMs: 0,
+    keepMs: 60_000,
     read: async () => ({
       cycle,
       stripe: {
@@ -238,7 +239,11 @@ describe.skipIf(!enabled)('purchase-wide renewals and legacy orders', () => {
     const purchase = await makePurchase(3)
 
     expect(
-      await advanceCloudRenewal(purchase.purchaseId, { graceMs: 0, read: async () => null }, at(0)),
+      await advanceCloudRenewal(
+        purchase.purchaseId,
+        { graceMs: 0, keepMs: 60_000, read: async () => null },
+        at(0),
+      ),
     ).toBe(true)
     const suspended = await deliverAll(purchase.purchaseId, 3, at(1))
 
@@ -282,11 +287,132 @@ describe.skipIf(!enabled)('purchase-wide renewals and legacy orders', () => {
     ).toEqual([])
   })
 
+  test('a partial purchase suspends delivered units and a later unit follows that period', async () => {
+    const purchase = await makePurchase(3)
+    const later = purchase.orders[1]!
+
+    await stockOrders().updateOne(
+      { _id: later._id },
+      { $set: { status: 'reserved', linkIssue: 'machine_unavailable' }, $unset: { deviceId: '' } },
+    )
+    await cloudCheckouts().updateOne({ _id: purchase.purchaseId }, { $set: { phase: 'open' } })
+
+    expect(
+      await advanceCloudRenewal(
+        purchase.purchaseId,
+        { graceMs: 0, keepMs: 60_000, read: async () => null },
+        at(0),
+      ),
+    ).toBe(true)
+    expect(await deliverAll(purchase.purchaseId, 2, at(1))).toEqual(
+      purchase.orders.filter(({ _id }) => _id !== later._id).map(({ _id }) => _id),
+    )
+    expect(
+      await stockOrders().countDocuments({
+        status: 'linked',
+        _id: { $ne: later._id },
+        'access.suspendedAt': at(1),
+      }),
+    ).toBe(2)
+
+    await stockOrders().updateOne(
+      { _id: later._id, status: 'reserved' },
+      {
+        $set: { status: 'linked', deviceId: randomUUID(), linkedAt: at(2) },
+        $unset: { linkIssue: '' },
+      },
+    )
+    await cloudCheckouts().updateOne({ _id: purchase.purchaseId }, { $set: { phase: 'linked' } })
+
+    expect(
+      await advanceCloudRenewal(
+        purchase.purchaseId,
+        { graceMs: 0, keepMs: 60_000, read: async () => null },
+        at(2),
+      ),
+    ).toBe(true)
+    const deliveredLater: string[] = []
+
+    expect(
+      await deliverRenewalAction(
+        purchase.purchaseId,
+        async (command) => {
+          await applyRenewalAccess(command, at(3), applySessions)
+          deliveredLater.push(command.orderId)
+        },
+        at(3),
+        60_000,
+      ),
+    ).toBe(true)
+    expect(deliveredLater).toEqual([later._id])
+    expect(await stockOrders().findOne({ _id: later._id })).toMatchObject({
+      status: 'linked',
+      access: { suspendedAt: at(3) },
+    })
+  })
+
+  test('relocating a delivered unit rebinds the partial renewal', async () => {
+    const purchase = await makePurchase(3)
+    const primary = purchase.orders[0]!
+    const waiting = purchase.orders[1]!
+    const newMachineId = randomUUID()
+
+    await cloudCheckouts().updateOne({ _id: purchase.purchaseId }, { $set: { phase: 'open' } })
+    await stockOrders().updateOne(
+      { _id: waiting._id },
+      { $set: { status: 'reserved', linkIssue: 'machine_unavailable' }, $unset: { deviceId: '' } },
+    )
+    expect(
+      await advanceCloudRenewal(
+        purchase.purchaseId,
+        { graceMs: 0, keepMs: 60_000, read: async () => null },
+        at(0),
+      ),
+    ).toBe(true)
+
+    await stockMachines().updateOne(
+      { _id: primary.machineId, orderId: primary._id },
+      { $set: { blocked: true }, $unset: { orderId: '' } },
+    )
+    await stockMachines().insertOne({
+      _id: newMachineId,
+      provider: 'synthetic-provider',
+      providerRef: randomUUID(),
+      region: 'eu',
+      generation: 1,
+      verified: true,
+      blocked: false,
+      healthy: true,
+      lastSignalAt: at(1),
+      size: { vcpus: 4, memoryGb: 8, diskGb: 80 },
+      orderId: primary._id,
+      createdAt: at(0),
+    })
+    const moved = { ...primary, machineId: newMachineId }
+
+    await stockOrders().updateOne({ _id: primary._id }, { $set: { machineId: newMachineId } })
+    await withTransaction((session) => rebindRenewal(primary, moved, session))
+
+    const rebound = await cloudCheckouts().findOne({ _id: purchase.purchaseId })
+
+    expect(rebound?.renewal?.allocations?.find(({ _id }) => _id === primary._id)).toMatchObject({
+      machineId: newMachineId,
+    })
+    expect(await deliverAll(purchase.purchaseId, 2, at(1))).toEqual([
+      primary._id,
+      purchase.orders[2]!._id,
+    ])
+  })
+
   test('an unhealthy unit does not block ready units from resuming', async () => {
     const purchase = await makePurchase(3)
 
     expect(
-      await advanceCloudRenewal(purchase.purchaseId, { graceMs: 0, read: async () => null }, at(0)),
+      await advanceCloudRenewal(
+        purchase.purchaseId,
+        { graceMs: 0, keepMs: 60_000, read: async () => null },
+        at(0),
+      ),
     ).toBe(true)
     await deliverAll(purchase.purchaseId, 3, at(1))
     const first = purchase.orders[0]!
@@ -376,7 +502,11 @@ describe.skipIf(!enabled)('purchase-wide renewals and legacy orders', () => {
     }
 
     expect(
-      await advanceCloudRenewal(purchase.purchaseId, { graceMs: 0, read: async () => null }, at(0)),
+      await advanceCloudRenewal(
+        purchase.purchaseId,
+        { graceMs: 0, keepMs: 60_000, read: async () => null },
+        at(0),
+      ),
     ).toBe(true)
     await expect(
       deliverRenewalAction(purchase.purchaseId, apply(firstTry), firstTry, leaseMs),
@@ -449,7 +579,11 @@ describe.skipIf(!enabled)('purchase-wide renewals and legacy orders', () => {
       const now = at(minute)
 
       expect(
-        await advanceCloudRenewal(purchase.purchaseId, { graceMs: 0, read: async () => null }, now),
+        await advanceCloudRenewal(
+          purchase.purchaseId,
+          { graceMs: 0, keepMs: 60_000, read: async () => null },
+          now,
+        ),
       ).toBe(true)
       await deliverRenewalAction(
         purchase.purchaseId,
@@ -476,7 +610,11 @@ describe.skipIf(!enabled)('purchase-wide renewals and legacy orders', () => {
 
     await stockMachines().updateOne({ _id: waiting!.machineId }, { $inc: { generation: 1 } })
     expect(
-      await advanceCloudRenewal(purchase.purchaseId, { graceMs: 0, read: async () => null }, at(0)),
+      await advanceCloudRenewal(
+        purchase.purchaseId,
+        { graceMs: 0, keepMs: 60_000, read: async () => null },
+        at(0),
+      ),
     ).toBe(true)
     const suspended: string[] = []
 
@@ -539,6 +677,71 @@ describe.skipIf(!enabled)('purchase-wide renewals and legacy orders', () => {
     expect(
       await deliverRenewalAction(purchase.purchaseId, async () => undefined, at(2), 60_000),
     ).toBe(false)
+  })
+
+  test('every delivered allocation suspends and resumes when any unit is waiting', async () => {
+    for (const waitingIndex of [0, 1, 2]) {
+      const purchase = await makePurchase(3)
+      const waiting = purchase.orders[waitingIndex]!
+      const delivered = purchase.orders.filter((order) => order._id !== waiting._id)
+
+      await stockMachines().updateOne({ _id: waiting.machineId }, { $inc: { generation: 1 } })
+      expect(
+        await advanceCloudRenewal(
+          purchase.purchaseId,
+          { graceMs: 0, keepMs: 60_000, read: async () => null },
+          at(0),
+        ),
+      ).toBe(true)
+      const suspended: string[] = []
+
+      while (suspended.length < delivered.length) {
+        expect(
+          await deliverRenewalAction(
+            purchase.purchaseId,
+            async (command) => {
+              await applyRenewalAccess(command, at(1), applySessions)
+              suspended.push(command.orderId)
+            },
+            at(1),
+            60_000,
+          ),
+        ).toBe(true)
+      }
+      expect(new Set(suspended)).toEqual(new Set(delivered.map((order) => order._id)))
+      expect(
+        (await cloudCheckouts().findOne({ _id: purchase.purchaseId }))?.renewal?.pending,
+      ).toEqual([expect.objectContaining({ kind: 'suspend', orderId: waiting._id })])
+
+      await Promise.all(
+        delivered.map((order) =>
+          stockMachines().updateOne({ _id: order.machineId }, { $set: { lastSignalAt: at(2) } }),
+        ),
+      )
+      expect(
+        await advanceCloudRenewal(
+          purchase.purchaseId,
+          renewalPorts(purchase.orders, purchase.team.toHexString()),
+          at(2),
+        ),
+      ).toBe(true)
+      const resumed: string[] = []
+
+      while (resumed.length < delivered.length) {
+        expect(
+          await deliverRenewalAction(
+            purchase.purchaseId,
+            async (command) => {
+              await applyRenewalAccess(command, at(2), applySessions)
+              resumed.push(command.orderId)
+            },
+            at(2),
+            60_000,
+          ),
+        ).toBe(true)
+      }
+      expect(new Set(resumed)).toEqual(new Set(delivered.map((order) => order._id)))
+    }
   })
 
   test('an open purchase rebinds a moved first unit while another unit waits', async () => {
@@ -625,6 +828,8 @@ describe.skipIf(!enabled)('purchase-wide renewals and legacy orders', () => {
       },
       attach: async () => undefined,
       find: async () => found,
+      refund: async () => 'pending',
+      notifyOperator: async () => undefined,
     }
 
     await advanceCheckout(purchase.purchaseId, ports, at(-1))
@@ -636,6 +841,63 @@ describe.skipIf(!enabled)('purchase-wide renewals and legacy orders', () => {
     expect(
       await stockOrders().countDocuments({ purchaseId: purchase.purchaseId, status: 'linked' }),
     ).toBe(3)
+  })
+
+  test('a moved unit rebinds a renewal after another unit linked since it was saved', async () => {
+    const purchase = await makePurchase(3)
+    const primary = purchase.orders[0]!
+    const late = purchase.orders[2]!
+
+    await cloudCheckouts().updateOne({ _id: purchase.purchaseId }, { $set: { phase: 'open' } })
+    await stockOrders().updateOne(
+      { _id: late._id },
+      { $set: { status: 'reserved' }, $unset: { deviceId: '' } },
+    )
+    expect(
+      await advanceCloudRenewal(
+        purchase.purchaseId,
+        renewalPorts(purchase.orders, purchase.team.toHexString()),
+        at(0),
+      ),
+    ).toBe(true)
+    expect(
+      (await cloudCheckouts().findOne({ _id: purchase.purchaseId }))?.renewal?.allocations,
+    ).toHaveLength(2)
+    await stockOrders().updateOne(
+      { _id: late._id, status: 'reserved' },
+      { $set: { status: 'linked', deviceId: randomUUID(), linkedAt: at(1) } },
+    )
+    await cloudCheckouts().updateOne({ _id: purchase.purchaseId }, { $set: { phase: 'linked' } })
+
+    const targetMachineId = randomUUID()
+    const moved = { ...primary, machineId: targetMachineId }
+
+    await stockMachines().updateOne(
+      { _id: primary.machineId, orderId: primary._id },
+      { $set: { blocked: true }, $unset: { orderId: '' } },
+    )
+    await stockMachines().insertOne({
+      _id: targetMachineId,
+      provider: 'synthetic-provider',
+      providerRef: randomUUID(),
+      region: 'eu',
+      generation: primary.generation,
+      verified: true,
+      blocked: false,
+      healthy: true,
+      lastSignalAt: at(1),
+      size: { vcpus: 4, memoryGb: 8, diskGb: 80 },
+      orderId: primary._id,
+      createdAt: at(1),
+    })
+    await stockOrders().updateOne({ _id: primary._id }, { $set: { machineId: targetMachineId } })
+    await withTransaction((session) => rebindRenewal(primary, moved, session))
+
+    const rebound = await cloudCheckouts().findOne({ _id: purchase.purchaseId })
+    const linked = rebound && (await readLinkedSubscription(rebound, 0))
+
+    expect(rebound?.renewal?.allocations).toHaveLength(3)
+    expect(linked?.subscription.allocations).toHaveLength(3)
   })
 
   test('a relocating unit suspends on its new install after the other units', async () => {
@@ -686,7 +948,11 @@ describe.skipIf(!enabled)('purchase-wide renewals and legacy orders', () => {
 
     await startRelocation(operator, move, at(-1))
     expect(
-      await advanceCloudRenewal(purchase.purchaseId, { graceMs: 0, read: async () => null }, at(0)),
+      await advanceCloudRenewal(
+        purchase.purchaseId,
+        { graceMs: 0, keepMs: 60_000, read: async () => null },
+        at(0),
+      ),
     ).toBe(true)
     for (const order of purchase.orders.slice(0, 2)) {
       expect(
@@ -760,7 +1026,11 @@ describe.skipIf(!enabled)('purchase-wide renewals and legacy orders', () => {
     await stockMachines().updateOne({ _id: order.machineId }, { $inc: { generation: 1 } })
 
     expect(
-      await advanceCloudRenewal(purchase.purchaseId, { graceMs: 0, read: async () => null }, at(0)),
+      await advanceCloudRenewal(
+        purchase.purchaseId,
+        { graceMs: 0, keepMs: 60_000, read: async () => null },
+        at(0),
+      ),
     ).toBe(false)
     expect((await cloudCheckouts().findOne({ _id: purchase.purchaseId }))?.renewal).toBeUndefined()
   })
@@ -782,7 +1052,7 @@ describe.skipIf(!enabled)('purchase-wide renewals and legacy orders', () => {
     expect(
       await advanceCloudRenewal(
         purchase.purchaseId,
-        { graceMs: 0, read: async () => null },
+        { graceMs: 0, keepMs: 60_000, read: async () => null },
         at(1_440),
       ),
     ).toBe(true)

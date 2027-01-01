@@ -57,16 +57,13 @@ export const isBarDestination = (value: unknown): value is string =>
 export type BarEnding = {
   id: string
   check: string
-  seconds: number
-  endsAt: number
-  kind: 'send' | 'delete'
+  kind: 'send' | 'delete' | 'pay'
   what: (typeof WORK_KINDS)[number]
-  count: number
   to: string | null
 }
 export type BarProof =
   | { type: 'holdShown'; id: string; check: string; x: number; y: number }
-  | { type: 'holdCancel' | 'holdHidden'; id: string }
+  | { type: 'holdYes' | 'holdCancel' | 'holdHidden'; id: string }
 /** Whether what works outside the session, such as a batch in Chrome, stopped with the pause. */
 export const HALTS = ['running', 'stopping', 'stopped', 'unconfirmed'] as const
 export type Halt = (typeof HALTS)[number]

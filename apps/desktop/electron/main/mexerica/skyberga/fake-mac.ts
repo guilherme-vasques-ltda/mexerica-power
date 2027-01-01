@@ -1,4 +1,4 @@
-/* eslint max-lines: ["error", 450] -- One small Mac, whole, for the tests that cross several apps. */
+/* eslint max-lines: ["error", 462] -- One small Mac, whole, for the tests that cross several apps. */
 // A small Mac made of data, for the tests that cross several apps: a site with a form, a chat and a
 // note. The session, the locks, the resolver and the steps under test are the real ones.
 import { createActionRunner } from './action-runner.ts'
@@ -8,6 +8,7 @@ import { createHold } from './hold.ts'
 import { longReads } from './driver-read.ts'
 import { display, fakeRead } from './fake-reading.ts'
 import { createPurchase } from './purchase.ts'
+import { asksFirst } from './click-question.ts'
 import { SkybergaSessionController } from './session-controller.ts'
 import type { readDisplayMessage } from './step-draft.ts'
 import { createStepHands } from './step-hands.ts'
@@ -68,6 +69,8 @@ export type FakeMac = Pick<Parameters<typeof createStepHands>[0], 'knownWindow'>
   /** Whether the window in front is the field where Finder edits a name. */
   nameField?: () => boolean
   windows: Record<string, FakeWindow>
+  /** What is on its disk, as `Desktop/name.txt`. */
+  files: Set<string>
   /** The app in front, or null for the empty desk. */
   front: string | null
   /** What really left this Mac: forms and messages sent. */
@@ -120,6 +123,7 @@ export function fakeMac(): FakeMac {
     mac.windows[app]?.controls[at]?.value ?? ''
 
   return {
+    files: new Set(['Desktop/notes.txt']),
     windows: {
       Safari: window(10, 'Safari', 'com.apple.Safari', [
         { role: 'AXTextField', label: 'Name' },
@@ -336,6 +340,7 @@ export async function fakeSession(
     confirmCrop: () => {},
     startMode: () => 'act',
     atLock: purchase.atLock,
+    question: asksFirst(() => hold),
     ...overrides,
   })
 
@@ -394,6 +399,12 @@ export async function fakeSession(
       running: async () => true,
       open: ({ bundleId }) => open(bundleId),
     },
+    moveFile: async ({ from, to }) => {
+      if (!mac.files.has(from)) return 'not_found'
+      await act(`file:${from}>${to}`, () => mac.files.delete(from) && mac.files.add(to))
+
+      return 'done'
+    },
     openExternal: async () => {
       await open('com.apple.Safari')
       mac.opened?.()
@@ -401,11 +412,14 @@ export async function fakeSession(
   })
 
   const work = createWork(controller)
-  const hold = createHold(controller, work, holdMs)
+  const hold = createHold(controller, work)
 
+  // The person reads the question for `holdMs` and says yes, unless the test answers first.
   if (bar)
     hold.subscribe((value) => {
-      if (value) hold.shown(value.id, value.check)
+      if (!value) return
+      hold.shown(value.id, value.check)
+      setTimeout(() => hold.accept(value.id), holdMs)
     })
   const hands = createStepHands({
     knownWindow: mac.knownWindow,
@@ -435,6 +449,7 @@ export async function fakeSession(
     work,
     hold,
     sessions: controller,
+    mayPay: purchase.mayPay,
     ...hands,
     async appears(step, grant, signal) {
       if (mac.unready > 0 && mac.appearing) await pause(mac.appearing())

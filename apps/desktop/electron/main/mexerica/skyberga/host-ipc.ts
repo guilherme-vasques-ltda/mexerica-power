@@ -81,6 +81,10 @@ export function registerPanelHost(
     const grant = controller.grant()
 
     if (!source || !panel || !context || !grant) return null
+    // Something else than yes or no is a new request, and the question ended as a no.
+    const said = hold.answer(text)
+
+    if (said === 'answered') return null
     if (hooks?.onQuickText) {
       const result = await hooks.onQuickText(text)
       const current = controller.grant()
@@ -174,6 +178,7 @@ export function registerPanelHost(
       return null
     if (request.type === 'context') return context.conversationId
     if (request.type === 'barState') return bar()
+    if (request.type === 'holdYes') return hold.accept(request.id)
     if (request.type === 'holdCancel') return hold.cancel(request.id)
     if (request.type === 'holdHidden') return hold.unavailable(request.id)
     if (request.type === 'holdShown') {

@@ -32,6 +32,7 @@ import { parseArgs } from 'node:util'
 
 import { patchDesktopAdapter, patchDesktopBridge, patchDesktopShim } from './adapter-patches.mjs'
 import { deviceAppsHelperArgs } from './mexerica/device-apps-helper.mjs'
+import { checkPi, stagePi } from './mexerica/pi-package.mjs'
 import { findBrokenLinks, findMissingShared } from './bundle-check.mjs'
 import {
   ATTACHMENT_JOB,
@@ -57,27 +58,33 @@ export const ADAPTERS = {
     profile: 'mexerica/whatsapp-turn-profile.mjs',
     voiceProfile: 'mexerica/voice-turn-profile.mjs',
     version:
-      'claude-agent-acp@0.74.0+mexerica-whatsapp-turn.1+mexerica-guest-turn.1+mexerica-guest-turn.2+mexerica-toolless-turn.1+mexerica-voice-turn.1',
+      'claude-agent-acp@0.74.0+mexerica-whatsapp-turn.1+mexerica-guest-turn.1+mexerica-guest-turn.2+mexerica-toolless-turn.1+mexerica-voice-turn.1+mexerica-plan-first.1',
   },
   codex: {
     dir: 'codex-acp',
     patchTarget: 'node_modules/@agentclientprotocol/codex-acp/dist/index.js',
     entry: 'node_modules/@agentclientprotocol/codex-acp/dist/index.js',
-    version: 'codex-acp@1.1.4',
+    version: 'codex-acp@1.1.4+mexerica-plan-first.1',
   },
   // Agents that speak ACP themselves run behind the image's ACP shim, on the
   // computer's own CLI.
   grok: { shim: true, entry: 'index.mjs', version: 'grok@acp-shim' },
   antigravity: { shim: true, entry: 'index.mjs', version: 'antigravity-cli@acp-shim' },
-  opencode: { shim: true, entry: 'index.mjs', version: 'opencode@acp-shim' },
+  opencode: { shim: true, entry: 'index.mjs', version: 'opencode@acp-shim+mexerica-plan-first.1' },
   dsh: { shim: true, entry: 'index.mjs', version: 'dsh@acp-shim' },
   hermes: { shim: true, entry: 'index.mjs', version: 'hermes@acp-shim' },
-  // Pi speaks its own RPC: the shim runs it through the pi-acp adapter, installed beside it.
+  // Pi speaks its own RPC: the shim runs it through the pi-acp adapter, installed beside it with
+  // Pi itself (mexerica/pi-package.mjs).
   cursor: { shim: true, entry: 'index.mjs', version: 'cursor@acp-shim' },
   codebuddy: { shim: true, entry: 'index.mjs', version: 'codebuddy@acp-shim' },
   minimax: { shim: true, entry: 'index.mjs', version: 'minimax@acp-shim' },
   custom: { shim: true, entry: 'index.mjs', version: 'custom@acp-shim' },
-  pi: { shim: true, dir: 'pi-acp', entry: 'index.mjs', version: 'pi-acp@0.0.34' },
+  pi: {
+    shim: true,
+    dir: 'pi-acp',
+    entry: 'index.mjs',
+    version: 'pi-acp@0.0.34+mexerica-toolless-turn.1+mexerica-plan-first.1',
+  },
 }
 /** The shim and the modules it imports, as the image ships them. */
 export const SHIM_SOURCES = [
@@ -88,6 +95,9 @@ export const SHIM_SOURCES = [
   'opencode-session.mjs',
   'mexerica/antigravity-schedule.mjs',
   'mexerica/upload-fetch.mjs',
+  'mexerica/turn-running.mjs',
+  'mexerica/fetched-program.mjs',
+  'mexerica/ffmpeg.mjs',
   'mexerica/opencode-model-choice.mjs',
   'mexerica/opencode-v2-config.mjs',
   'mexerica/opencode-shell.mjs',
@@ -95,7 +105,23 @@ export const SHIM_SOURCES = [
   'mexerica/search-asks.mjs',
   'mexerica/dsh-page-asks.mjs',
   'mexerica/opencode-config-home.mjs',
+  'mexerica/opencode-subagents.mjs',
+  'mexerica/silent-mcp.mjs',
   'mexerica/mexerica-ai.mjs',
+  'mexerica/pi-approvals.mjs',
+  'mexerica/pi-turn-profile.mjs',
+  'mexerica/pi-tool-images.mjs',
+  'mexerica/pi-files.mjs',
+  'mexerica/file-media.mjs',
+  'mexerica/file-payload.mjs',
+  'mexerica/google-files.mjs',
+  'mexerica/pdf-text.mjs',
+  'mexerica/pi-notices.mjs',
+  'mexerica/pi-usage.mjs',
+  'mexerica/windows-bash.mjs',
+  'mexerica/windows-bash-words.mjs',
+  'mexerica/pi-key-redaction.mjs',
+  'mexerica/pi-known-models.mjs',
   'mexerica/vault-mask.mjs',
   'pi-session.mjs',
   'process-death.mjs',
@@ -151,19 +177,23 @@ function buildShim(provider, out) {
     join(out, 'index.mjs'),
     `import { runShim } from './acp-shim.mjs'\n\nrunShim({ provider: ${JSON.stringify(provider)} })\n`,
   )
+  const install = (cwd) =>
+    run(
+      'npm',
+      ['ci', '--omit=dev', '--omit=optional', '--ignore-scripts', '--no-audit', '--no-fund'],
+      cwd,
+    )
   // The adapter the shim runs the agent through, at the version its lockfile pins.
   const { dir } = ADAPTERS[provider]
 
   if (dir) {
     for (const file of ['package.json', 'package-lock.json'])
       cpSync(join(RUNTIME_DIR, dir, file), join(out, file))
-    run(
-      'npm',
-      ['ci', '--omit=dev', '--omit=optional', '--ignore-scripts', '--no-audit', '--no-fund'],
-      out,
-    )
+    install(out)
     rmSync(join(out, 'node_modules', '.bin'), { recursive: true, force: true })
   }
+  if (provider === 'pi')
+    stagePi(join(RUNTIME_DIR, 'pi'), join(cache, 'adapter-work-pi'), out, install)
   writeFileSync(join(out, '.complete'), '')
 
   return out
@@ -486,6 +516,23 @@ export async function prepare({
     cpSync(join(RUNTIME_DIR, 'hermes-providers.json'), join(out, 'hermes-providers.json'))
     cpSync(join(RUNTIME_DIR, 'pi-login.mjs'), join(out, 'pi-login.mjs'))
     cpSync(join(RUNTIME_DIR, 'pi-session.mjs'), join(out, 'pi-session.mjs'))
+    for (const name of [
+      'pi-approvals',
+      'pi-files',
+      'file-media',
+      'file-payload',
+      'google-files',
+      'pdf-text',
+      'pi-notices',
+      'pi-connections',
+      'pi-key-login',
+      'pi-key-redaction',
+      'pi-known-models',
+      'fetched-program',
+      'windows-bash',
+      'windows-bash-words',
+    ])
+      cpSync(join(RUNTIME_DIR, `mexerica/${name}.mjs`), join(out, `mexerica/${name}.mjs`))
     // How Pi's and DSH's wrappers launch a `.cmd` on Windows.
     cpSync(join(RUNTIME_DIR, 'cmd-shell.mjs'), join(out, 'cmd-shell.mjs'))
     cpSync(join(RUNTIME_DIR, 'browser-login.mjs'), join(out, 'browser-login.mjs'))
@@ -620,6 +667,7 @@ export async function prepare({
 
     if (missing.length)
       throw new Error(`${target}: missing shared runtime code: ${missing.join(', ')}`)
+    if (target === `${process.platform}-${process.arch}`) checkPi(join(out, 'adapters', 'pi'))
     rmSync(final, { recursive: true, force: true })
     renameSync(out, final)
     console.log(`[local-runtime] staged ${final}`)

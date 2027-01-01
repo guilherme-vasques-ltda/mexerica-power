@@ -1,11 +1,11 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 480] -- One loop decides what each step may do next. */
+/* eslint max-lines: ["error", 489] -- One loop decides what each step may do next. */
 // Work in several steps across apps. It keeps what is left to do, waits out a pause, gives a slow
 // screen time to catch up and stops only when it is done or no longer knows what happened.
 import { randomUUID } from 'node:crypto'
 
 import { pauseFor, STEP_WATCH_MS, watchFor } from './step-evidence.ts'
-import { activityOf, endingOf } from './step-activity.ts'
+import { activityOf, pickedBy, questionOf } from './step-activity.ts'
 import { changedBeforeSend, noteHeld, runThroughPause } from './step-held.ts'
 import { answeredBy } from './page-answer.ts'
 import { createNameSteps } from './step-name.ts'
@@ -21,6 +21,8 @@ import { cutWork, workLookup } from './step-lookup.ts'
 import { jobOf, resultRecord } from './step-result.ts'
 import {
   editsDraft,
+  moves,
+  offScreen,
   opens,
   readWorkSteps,
   saves,
@@ -29,7 +31,7 @@ import {
   typedIn,
 } from './work-step.ts'
 
-import type { EndingKind, SkybergaHold } from './hold.ts'
+import type { SkybergaHold } from './hold.ts'
 import type { SkybergaSessionController } from './session-controller.ts'
 import type { SkybergaWork } from './work.ts'
 import type { createStepHands } from './step-hands.ts'
@@ -48,6 +50,8 @@ type Deps = ReturnType<typeof createStepHands> & {
   /** Tells when the session pauses or goes on. */
   sessions: Pick<SkybergaSessionController, 'subscribe' | 'gaveUp'>
   hold: Pick<SkybergaHold, 'wait'>
+  /** Whether the person's own last request asked for a payment. */
+  mayPay?: () => boolean
 }
 
 type Ending = Exclude<WorkReport['status'], 'running' | 'paused' | 'done'>
@@ -64,6 +68,7 @@ export function createStepWork(deps: Deps) {
   let session = ''
   const started = new Set<string>()
   let drafts = NO_DRAFTS
+  let picked: string | null = null
   const names = createNameSteps(
     (grant) => deps.nameField(grant),
     (grant) => deps.here(grant),
@@ -76,7 +81,8 @@ export function createStepWork(deps: Deps) {
 
   async function perform(current: Job, signal: AbortSignal): Promise<Ending | null> {
     const attempted = effects
-    const countedUntil = new Map<EndingKind, number>()
+    /** The step the person said yes to. */
+    let agreed = -1
     /** Typing nobody could confirm since the last app was opened. */
     let textInDoubt = false
     const look = () => {
@@ -148,7 +154,11 @@ export function createStepWork(deps: Deps) {
         const go = await deps.work.checkpoint(current.grant, signal)
 
         if (!go) return 'stopped'
-        if (go.lookAgain) countedUntil.clear()
+        // Whoever paused it may have selected something else.
+        if (go.lookAgain) {
+          agreed = -1
+          picked = null
+        }
         if (go.lookAgain && !go.dropped) current.heldAt = current.report.steps.length
         current.grant = go.grant
         if (
@@ -193,11 +203,10 @@ export function createStepWork(deps: Deps) {
           await pauseFor(SCROLL_PAUSE_MS, signal)
           continue
         }
-        if (step.ends && (countedUntil.get(step.ends) ?? 0) <= index) {
-          const kind = step.ends
+        if (step.ends && agreed !== index) {
           const sending = { paused, signal, place: target }
 
-          if (kind === 'send' && (await changedBeforeSend(deps, current, index, sending))) {
+          if (step.ends === 'send' && (await changedBeforeSend(deps, current, index, sending))) {
             const after = await deps.work.checkpoint(current.grant, signal)
 
             if (!after) return 'stopped'
@@ -205,12 +214,13 @@ export function createStepWork(deps: Deps) {
 
             return fail('target_changed')
           }
-          const end = attempted.countableEnd(current.steps, index, target)
-          const notice = endingOf(current.steps.slice(0, end), index, kind, target?.window.site)
-          const held = await deps.hold.wait(current.grant, notice, signal)
+          const question = questionOf(step, { window: target?.window, picked })
+
+          if (question.kind === 'pay' && deps.mayPay?.() === false) return fail('locked')
+          const held = await deps.hold.wait(current.grant, question, signal)
 
           if (!held) return 'stopped'
-          // Continue counts again, but only after the place is looked at again.
+          // Continue asks again, but only after the place is looked at again.
           if (held === 'interrupted') continue
           if (held === 'cancelled' || held === 'notice_unavailable') {
             attempted.add(step, target, held)
@@ -220,17 +230,20 @@ export function createStepWork(deps: Deps) {
             return 'cancelled'
           }
           current.grant = held.grant
-          countedUntil.set(kind, end)
-          if (previous?.reread) continue
+          agreed = index
+          // Answering takes a while: the place is looked at again right before the step.
+          continue
         }
         const { generation } = current.grant
         const { outcome, sent, savedOnDesktop, tab, another, askedName } = await run(step)
 
         if (sent && !askedName) attempted.add(step, target)
+        if (sent && moves(step)) picked = outcome.ok ? pickedBy(step) : null
         if (sent) names.sent(step, target?.window.bundleId)
-        if (sent) current.tabs = heldTabs(step, tab, current.tabs, outcome, generation)
+        if (sent && !offScreen(step))
+          current.tabs = heldTabs(step, tab, current.tabs, outcome, generation)
         // A name is not a draft: nothing of it waits to be sent.
-        if (sent && !step.ends && !step.name) {
+        if (sent && !step.ends && !step.name && !offScreen(step)) {
           place.written(step, outcome.ok, tab)
           drafts = afterStep({ ...drafts, site: target?.window.site }, step)
         }
@@ -327,7 +340,7 @@ export function createStepWork(deps: Deps) {
 
   async function finish(current: Job, signal: AbortSignal) {
     const ending = await perform(current, signal).catch((): Ending => 'uncertain')
-    // Esc during the countdown also pauses: the answer does not wait for Continue.
+    // Esc during the question also pauses: the answer does not wait for Continue.
     const go = deps.work.paused() ? null : await deps.work.checkpoint(current.grant, signal)
 
     const view = () => (go ? deps.look(go.grant, signal).catch(() => null) : Promise.resolve(null))
@@ -414,6 +427,7 @@ export function createStepWork(deps: Deps) {
       if (!ended) return null
       if (session !== grant.sessionId) {
         session = grant.sessionId
+        picked = null
         started.clear()
         typed.clear()
         drafts = NO_DRAFTS
@@ -430,7 +444,10 @@ export function createStepWork(deps: Deps) {
       previous?.abort.abort()
       // Only the person can ask for the same send again.
       if (previous && previous.turnId !== turnId) effects = effectRecord(typed)
-      if (previous && previous.turnId !== turnId) drafts = newRequest(drafts)
+      if (previous && previous.turnId !== turnId) {
+        drafts = newRequest(drafts)
+        picked = null
+      }
       const abort = new AbortController()
       const lookupClosed = dropped.turns.has(turnId)
 
