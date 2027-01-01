@@ -55,7 +55,7 @@ export function readOwnAgents(dir: string): LocalAgentProvider[] | undefined {
   }
 }
 
-/** Whether this list was already offered the Pi a server keeps for IA do Mexerica. */
+/** Whether this list was already offered the Pi that answers through IA do Mexerica. */
 function offeredPi(dir: string): boolean {
   try {
     return JSON.parse(readFileSync(path.join(dir, FILE), 'utf8')).piOffered === true
@@ -159,10 +159,11 @@ export class OwnAgents {
       listed = LOCAL_AGENT_PROVIDERS.filter((_, index) => adopted[index])
       writeOwnAgents(dir, listed)
     }
-    // Mexerica: a server's Pi needs no sign-in to answer through IA do Mexerica.
-    const server = this.deps.ownsMachine || serverRuntime()
-
-    if (server && this.deps.bundle()?.adapters.pi && !offeredPi(dir)) {
+    if (
+      this.deps.bundle()?.adapters.pi &&
+      !offeredPi(dir) &&
+      (await this.deps.offersPi?.().catch(() => false))
+    ) {
       const env = await this.deps.userEnv()
       const home = prepareHomeFor(this.deps, 'pi', userId, env)
 

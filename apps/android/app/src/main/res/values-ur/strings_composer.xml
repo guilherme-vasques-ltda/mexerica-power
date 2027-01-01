@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
 <resources>
     <string name="composer_draft_save_failed">یہ ڈرافٹ محفوظ نہیں ہو سکا۔ جگہ خالی کر کے دوبارہ کوشش کریں۔</string>
     <string name="composer_voice_unavailable">وائس ان پٹ کے لیے ٹیم منتخب کریں اور AI شیئر کی تصدیق کریں۔</string>
@@ -113,7 +114,7 @@
     <string name="composer_loading_attachments">منسلکات لوڈ ہو رہے ہیں…</string>
     <string name="composer_save_file">%1$s محفوظ کریں</string>
     <string name="composer_downloading">ڈاؤن لوڈ ہو رہا ہے…</string>
-    <string name="composer_attachments_expired">منسلکات ختم یا دستیاب نہیں</string>
+    <string name="composer_attachments_expired">فائل کی میعاد ختم ہو گئی — اب دستیاب نہیں۔</string>
     <string name="composer_save_failed">فائل محفوظ نہیں ہو سکی۔ دوبارہ کوشش کریں۔</string>
     <string name="composer_retry_attachments">منسلکات دوبارہ کوشش کریں</string>
     <string name="composer_no_computers_connected">کوئی کمپیوٹر منسلک نہیں</string>

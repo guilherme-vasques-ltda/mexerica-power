@@ -1,6 +1,32 @@
 {
   "items": [
     {
+      "kind": "new",
+      "text": {
+        "en": "**Pi** now comes with Mexerica, with nothing to install. It uses your computer’s terminal and files, and asks before it runs a command or changes a file.",
+        "pt-BR": "O **Pi** agora já vem com o Mexerica, sem instalar nada. Ele usa o terminal e os arquivos do seu computador, e pede aprovação antes de rodar um comando ou mudar um arquivo.",
+        "pt-PT": "O **Pi** já vem agora com o Mexerica, sem instalar nada. Usa o terminal e os ficheiros do seu computador, e pede aprovação antes de executar um comando ou alterar um ficheiro.",
+        "es": "**Pi** ahora viene con Mexerica, sin instalar nada. Usa la terminal y los archivos de tu ordenador, y pide aprobación antes de ejecutar un comando o cambiar un archivo.",
+        "es-AR": "**Pi** ahora viene con Mexerica, sin instalar nada. Usa la terminal y los archivos de tu computadora, y pide aprobación antes de ejecutar un comando o cambiar un archivo.",
+        "fr": "**Pi** est maintenant fourni avec Mexerica, sans rien installer. Il utilise le terminal et les fichiers de votre ordinateur, et demande votre accord avant d’exécuter une commande ou de modifier un fichier.",
+        "it": "**Pi** ora è incluso in Mexerica, senza installare nulla. Usa il terminale e i file del tuo computer, e chiede l’approvazione prima di eseguire un comando o modificare un file.",
+        "de": "**Pi** ist jetzt in Mexerica enthalten, ohne Installation. Es nutzt das Terminal und die Dateien deines Computers und fragt, bevor es einen Befehl ausführt oder eine Datei ändert.",
+        "pl": "**Pi** jest teraz częścią Mexerica i nie wymaga instalacji. Korzysta z terminala i plików na Twoim komputerze i pyta, zanim uruchomi polecenie lub zmieni plik.",
+        "ru": "**Pi** теперь входит в Mexerica, ничего устанавливать не нужно. Он использует терминал и файлы вашего компьютера и спрашивает, прежде чем выполнить команду или изменить файл.",
+        "uk": "**Pi** тепер входить до Mexerica, нічого встановлювати не треба. Він використовує термінал і файли вашого комп’ютера й запитує, перш ніж виконати команду або змінити файл.",
+        "id": "**Pi** kini sudah termasuk dalam Mexerica, tanpa perlu memasang apa pun. Pi memakai terminal dan file di komputer Anda, dan meminta persetujuan sebelum menjalankan perintah atau mengubah file.",
+        "ja": "**Pi** が Mexerica に含まれるようになり、インストールは不要です。コンピューターのターミナルとファイルを使い、コマンドの実行やファイルの変更の前に確認します。",
+        "ko": "이제 **Pi**가 Mexerica에 포함되어 따로 설치할 필요가 없습니다. 컴퓨터의 터미널과 파일을 사용하며, 명령을 실행하거나 파일을 변경하기 전에 승인을 요청합니다.",
+        "zh-CN": "**Pi** 现已随 Mexerica 提供，无需安装。它会使用您电脑上的终端和文件，并在运行命令或更改文件之前征求您的同意。",
+        "zh-TW": "**Pi** 現已隨 Mexerica 提供，無需安裝。它會使用您電腦上的終端機和檔案，並在執行命令或變更檔案之前徵求您的同意。",
+        "th": "ตอนนี้ **Pi** มาพร้อมกับ Mexerica โดยไม่ต้องติดตั้งอะไรเพิ่ม ใช้เทอร์มินัลและไฟล์ในคอมพิวเตอร์ของคุณ และขออนุมัติก่อนรันคำสั่งหรือเปลี่ยนไฟล์",
+        "hi": "**Pi** अब Mexerica के साथ आता है, कुछ भी इंस्टॉल नहीं करना पड़ता। यह आपके कंप्यूटर के टर्मिनल और फ़ाइलों का उपयोग करता है, और कमांड चलाने या फ़ाइल बदलने से पहले पूछता है।",
+        "bn": "**Pi** এখন Mexerica-এর সঙ্গেই আসে, কিছু ইনস্টল করতে হয় না। এটি আপনার কম্পিউটারের টার্মিনাল ও ফাইল ব্যবহার করে, এবং কমান্ড চালানো বা ফাইল বদলানোর আগে অনুমতি চায়।",
+        "ur": "**Pi** اب Mexerica کے ساتھ ہی آتا ہے، کچھ انسٹال کرنے کی ضرورت نہیں۔ یہ آپ کے کمپیوٹر کا ٹرمینل اور فائلیں استعمال کرتا ہے، اور کمانڈ چلانے یا فائل بدلنے سے پہلے پوچھتا ہے۔",
+        "gn": "**Pi** oúma ko’ág̃a Mexerica ndive, natekotevẽi emohenda mba’eve. Oipuru nde computadora terminal ha archivo-kuéra, ha oporandu omongu’e mboyve peteĩ comando térã omoambue mboyve peteĩ archivo."
+      }
+    },
+    {
       "kind": "improved",
       "text": {
         "en": "New projects start with a choice: **Simple** or **With code**. A new project starts visible only to you and opens as soon as you create it.",
@@ -284,6 +310,32 @@
         "bn": "নতুন Git-সহ Windows-এ অ্যাপ আবার প্রকল্পের ফোল্ডার পড়তে পারে: কাজের কপি, GitHub-এ পাঠানো এবং কথোপকথন সরানোর আগে না পাঠানো ফাইলের নোটিশ।",
         "ur": "نئے Git والے Windows پر ایپ دوبارہ پروجیکٹ فولڈر پڑھتی ہے: کام کی نقلیں، GitHub پر بھیجنا اور گفتگو منتقل کرنے سے پہلے نہ بھیجی گئی فائلوں کی اطلاع۔",
         "gn": "Windows-pe Git ipyahúva ndive, aplicación omoñe’ẽ jey proyecto carpeta: kopia de trabajo, ñemondo GitHub-pe ha marandu archivo noñemondóiva rehegua oñembohasa mboyve peteĩ ñemongeta."
+      }
+    },
+    {
+      "kind": "new",
+      "text": {
+        "en": "The routines of **Complete Agents** can now search the internet with your own Exa or Firecrawl key. Turn it on in **Web research**. A search with a CPF, a CNPJ, an amount or a password is refused before it leaves.",
+        "pt-BR": "As rotinas dos **Agentes completos** agora podem pesquisar na internet com a sua chave da Exa ou da Firecrawl. Ative em **Pesquisa na web**. Uma pesquisa com CPF, CNPJ, valor ou senha é recusada antes de sair.",
+        "pt-PT": "As rotinas dos **Agentes completos** já podem pesquisar na Internet com a sua chave da Exa ou da Firecrawl. Ative em **Pesquisa na Web**. Uma pesquisa com CPF, CNPJ, valor ou palavra-passe é recusada antes de sair.",
+        "es": "Las rutinas de los **Agentes completos** ya pueden buscar en internet con tu clave de Exa o Firecrawl. Actívalo en **Búsqueda web**. Una búsqueda con CPF, CNPJ, importe o contraseña se rechaza antes de salir.",
+        "es-AR": "Las rutinas de los **Agentes completos** ya pueden buscar en internet con tu clave de Exa o Firecrawl. Activalo en **Búsqueda web**. Una búsqueda con CPF, CNPJ, importe o contraseña se rechaza antes de salir.",
+        "fr": "Les routines des **Agents complets** peuvent désormais chercher sur Internet avec votre clé Exa ou Firecrawl. Activez-le dans **Recherche web**. Une recherche contenant un CPF, un CNPJ, un montant ou un mot de passe est refusée avant tout envoi.",
+        "it": "Le routine degli **Agenti completi** ora possono cercare su internet con la tua chiave Exa o Firecrawl. Attivalo in **Ricerca web**. Una ricerca con CPF, CNPJ, importo o password viene rifiutata prima dell’invio.",
+        "de": "Die Routinen der **Vollständigen Agenten** können jetzt mit deinem eigenen Exa- oder Firecrawl-Schlüssel im Internet suchen. Aktiviere das unter **Websuche**. Eine Suche mit CPF, CNPJ, Betrag oder Passwort wird vor dem Senden abgelehnt.",
+        "pl": "Rutyny z sekcji **Kompletni Agenci** mogą teraz szukać w internecie za pomocą Twojego klucza Exa lub Firecrawl. Włącz to w **Wyszukiwanie w sieci**. Wyszukiwanie z CPF, CNPJ, kwotą lub hasłem jest odrzucane przed wysłaniem.",
+        "ru": "Регулярные задачи из раздела **Готовые Агенты** теперь могут искать в интернете с вашим ключом Exa или Firecrawl. Включите это в разделе **Поиск в интернете**. Запрос с CPF, CNPJ, суммой или паролем отклоняется до отправки.",
+        "uk": "Регулярні завдання з розділу **Готові Агенти** тепер можуть шукати в інтернеті з вашим ключем Exa або Firecrawl. Увімкніть це в розділі **Пошук в інтернеті**. Запит із CPF, CNPJ, сумою чи паролем відхиляється до надсилання.",
+        "id": "Rutinitas **Agen lengkap** kini dapat mencari di internet dengan kunci Exa atau Firecrawl Anda sendiri. Aktifkan di **Pencarian web**. Pencarian yang memuat CPF, CNPJ, nominal, atau kata sandi ditolak sebelum dikirim.",
+        "ja": "**すぐ使えるエージェント**の定期実行で、ご自身の Exa または Firecrawl のキーを使ってインターネットを検索できるようになりました。**ウェブ検索**で有効にしてください。CPF、CNPJ、金額、パスワードを含む検索は、送信前に拒否されます。",
+        "ko": "**완성된 에이전트**의 루틴이 이제 내 Exa 또는 Firecrawl 키로 인터넷을 검색할 수 있습니다. **웹 검색**에서 켜세요. CPF, CNPJ, 금액, 비밀번호가 들어간 검색은 보내기 전에 거부됩니다.",
+        "zh-CN": "**完整智能体**的例行任务现在可以用您自己的 Exa 或 Firecrawl 密钥搜索互联网。请在**网页搜索**中开启。包含 CPF、CNPJ、金额或密码的搜索会在发送前被拒绝。",
+        "zh-TW": "**完整智慧體**的例行工作現在可以用您自己的 Exa 或 Firecrawl 金鑰搜尋網際網路。請在**網頁搜尋**中開啟。包含 CPF、CNPJ、金額或密碼的搜尋會在送出前遭到拒絕。",
+        "th": "กิจวัตรของ**เอเจนต์แบบครบชุด**ค้นหาในอินเทอร์เน็ตด้วยคีย์ Exa หรือ Firecrawl ของคุณเองได้แล้ว เปิดใช้ได้ที่**ค้นหาเว็บ** การค้นหาที่มี CPF, CNPJ, จำนวนเงิน หรือรหัสผ่านจะถูกปฏิเสธก่อนส่งออกไป",
+        "hi": "**पूरे एजेंट** के रूटीन अब आपकी अपनी Exa या Firecrawl कुंजी से इंटरनेट पर खोज सकते हैं। इसे **वेब खोज** में चालू करें। CPF, CNPJ, राशि या पासवर्ड वाली खोज भेजे जाने से पहले ही रोक दी जाती है।",
+        "bn": "**সম্পূর্ণ এজেন্ট**-এর রুটিন এখন আপনার নিজের Exa বা Firecrawl কী দিয়ে ইন্টারনেটে খুঁজতে পারে। **ওয়েব অনুসন্ধান**-এ চালু করুন। CPF, CNPJ, টাকার অঙ্ক বা পাসওয়ার্ড থাকা অনুসন্ধান পাঠানোর আগেই প্রত্যাখ্যান করা হয়।",
+        "ur": "**مکمل ایجنٹ** کے معمولات اب آپ کی اپنی Exa یا Firecrawl کلید سے انٹرنیٹ پر تلاش کر سکتے ہیں۔ اسے **ویب تلاش** میں آن کریں۔ CPF، CNPJ، رقم یا پاس ورڈ والی تلاش بھیجنے سے پہلے ہی رد کر دی جاتی ہے۔",
+        "gn": "**Agente oĩmbáva** rembiapo jepigua ikatúma oheka internet-pe nde llave Exa térã Firecrawl rupive. Emyandy **Jeheka webpe**-pe. Peteĩ jeheka orekóva CPF, CNPJ, viru térã ñe’ẽñemi noñemondói."
       }
     }
   ]
