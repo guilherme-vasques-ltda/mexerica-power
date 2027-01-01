@@ -17,7 +17,6 @@ import { executeAgentForTrigger } from './trigger-run-execute'
 
 import type { Work } from './berga-server-death.mongo.test'
 
-const { BANK, OWNER, TEAM } = process.env as Record<string, string>
 const endpoint = {
   url: 'wss://fixture.invalid/acp',
   authKey: 'k',
@@ -26,6 +25,8 @@ const endpoint = {
 }
 const route = async () => ({ runtime: 'claude-code', runtimeId: 'fixture', endpoint })
 const working = new Map<string, () => Promise<void>>()
+/** Where the outside is, as the last work said. */
+let bank = ''
 
 useFakeRuntimeRequests()
 useConversationChatRoute({ resolveConversationChatRuntime: route as never })
@@ -41,21 +42,21 @@ useClaudeCodePreviewRuntime({
   },
 })
 sentOnceDeps.card = async () => {
-  await fetch(`${BANK}/asked`, { method: 'POST' })
+  await fetch(`${bank}/asked`, { method: 'POST' })
 
   return 'unanswered'
 }
 
 /** What the Agent does: the call as its tools make it, then the rest of its turn. */
-async function act({ sessionId, tool, hang }: Work) {
+async function act({ sessionId, owner, tool, hang }: Work) {
   if (tool) {
     const args = { payee: 'Sol', to: 'sol@acme.test', invoice: '4512' }
 
-    if (!(await heldAgain({ userId: OWNER!, sessionId }, tool, args)))
-      await fetch(`${BANK}/paid`, { method: 'POST' })
+    if (!(await heldAgain({ userId: owner, sessionId }, tool, args)))
+      await fetch(`${bank}/paid`, { method: 'POST' })
   }
   if (!hang) return
-  await fetch(`${BANK}/hanging`, { method: 'POST' })
+  await fetch(`${bank}/hanging`, { method: 'POST' })
   await new Promise(() => {})
 }
 
@@ -68,12 +69,14 @@ test('serves until it is killed', async () => {
     fetch: async (request) => {
       const work = (await request.json()) as Work
 
+      bank = work.bank
+
       if (work.sameTurn) await act(work)
       else {
         working.set(work.sessionId, () => act(work))
         await executeAgentForTrigger({
-          userId: OWNER!,
-          teamId: TEAM!,
+          userId: work.owner,
+          teamId: work.team,
           sessionId: work.sessionId,
           nuphosToken: 'fixture',
           messages: [{ id: randomUUID(), role: 'user', parts: [{ type: 'text', text: 'go' }] }],
@@ -88,6 +91,6 @@ test('serves until it is killed', async () => {
     },
   })
 
-  await fetch(`${BANK}/up`, { method: 'POST', body: String(server.port) })
+  process.send!(server.port)
   await new Promise(() => {})
 }, 2_147_483_647)

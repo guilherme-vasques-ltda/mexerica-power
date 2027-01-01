@@ -9,7 +9,9 @@ import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { closeDb, connectDb } from '@/lib/db'
 import { bergaRequests } from '@/mexerica/berga/dispatch-store'
 
-export type Work = {
+export type Work = Task & { bank: string; owner: string; team: string }
+
+type Task = {
   sessionId: string
   tool?: string
   /** The turn goes on after it, until its server dies. */
@@ -22,38 +24,41 @@ const OWNER = new ObjectId().toHexString()
 const TEAM = new ObjectId().toHexString()
 /** What the outside saw, in order: each payment, each card, and each turn that waits to be killed. */
 let seen: string[] = []
-let up: ((port: string) => void) | undefined
 const bank = Bun.serve({
   port: 0,
   hostname: '127.0.0.1',
-  fetch: async (request) => {
-    const what = new URL(request.url).pathname.slice(1)
-
-    if (what === 'up') up?.(await request.text())
-    else seen.push(what)
+  fetch: (request) => {
+    seen.push(new URL(request.url).pathname.slice(1))
 
     return new Response()
   },
 })
 
 async function serve() {
-  const port = new Promise<string>((resolve) => {
+  let up: (port: unknown) => void
+  const port = new Promise<unknown>((resolve) => {
     up = resolve
   })
   const child = Bun.spawn(
     [process.execPath, 'test', './src/routes/agent/berga-server-death.fixture.ts'],
     {
       cwd: new URL('../../..', import.meta.url).pathname,
-      env: { ...process.env, BANK: bank.url.origin, OWNER, TEAM },
+      ipc: (said) => {
+        up(said)
+      },
       stdout: 'ignore',
       stderr: 'ignore',
     },
   )
-  const at = `http://127.0.0.1:${await port}`
+  const at = `http://127.0.0.1:${String(await port)}`
   const server = {
-    does: (work: Work) => fetch(at, { method: 'POST', body: JSON.stringify(work) }),
+    does: (task: Task) => {
+      const work: Work = { ...task, bank: bank.url.origin, owner: OWNER, team: TEAM }
+
+      return fetch(at, { method: 'POST', body: JSON.stringify(work) })
+    },
     /** Starts a turn and kills the server in the middle of it. */
-    diesIn: async (work: Work) => {
+    diesIn: async (work: Task) => {
       const hanging = seen.filter((what) => what === 'hanging').length
 
       server.does({ ...work, hang: true }).catch(() => {})
