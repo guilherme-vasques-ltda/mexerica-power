@@ -71,7 +71,8 @@ test('a command stays in view with the reason', async () => {
       part={{
         type: 'tool',
         toolCallId: 'refused',
-        toolName: 'bash',
+        // Pi names a call by what it says it does.
+        toolName: 'Build the report',
         input: { command: 'make report' },
         state: 'output-error',
         errorText: 'The Agent could not run a command.',

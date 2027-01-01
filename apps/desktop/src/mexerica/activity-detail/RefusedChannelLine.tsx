@@ -4,7 +4,7 @@ import { Lock } from 'lucide-react'
 import { useContext } from 'react'
 
 import { CardConversationContext } from '../../components/agent/panel/connectCardContext'
-import { getCommandFromInput, isCommandTool } from '../../components/agent/panel/toolPartUtils'
+import { getCommandFromInput } from '../../components/agent/panel/toolPartUtils'
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 import { isBotRow } from '../../lib/agentAvatarChoices'
@@ -14,7 +14,7 @@ import { openBotEditor } from '../bot-settings/openBotEditor'
 import type { ToolPart } from '../../components/agent/panel/parts'
 
 export function RefusedChannelLine({ part }: { part: ToolPart }) {
-  const command = isCommandTool(part) && getCommandFromInput(part.input)
+  const command = getCommandFromInput(part.input)
   const opened = useOpenedConversation(useContext(CardConversationContext)?.sessionId ?? '')
 
   return (
