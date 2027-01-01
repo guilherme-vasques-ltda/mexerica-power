@@ -27,6 +27,9 @@ import type { AgentConversation } from '@/lib/agent/db'
 import type { RuntimeFallbackReason } from '@/lib/agent/db/timeline-events'
 
 const LOW_PERCENT_LEFT = 10
+/** A tenth of a week is most of a day's work, so a long window is used closer to its end. */
+const LOW_PERCENT_LEFT_LONG = 5
+const LONG_WINDOW = /^(?:weekly|monthly|billing cycle)/iu
 /** A window this close to its reset is not worth leaving the agent for. */
 const RESET_GRACE_MS = 30 * 60_000
 /** An agent a turn failed on is not tried again for this long, so a fallback never loops. */
@@ -68,13 +71,14 @@ async function onBox(conversation: Conversation): Promise<boolean> {
   return Boolean(instances.find((entry) => entry.id === conversation.runtimeId)?.local?.box)
 }
 
-/** Some usage window has under 10% left and does not reset within 30 minutes. */
+/** Some usage window is under its margin (10%, or 5% of a week or more) and does not reset within 30 minutes. */
 export function lowOnUsage(quota: RuntimeQuota | undefined, now = Date.now()): boolean {
   if (!quota?.available) return false
 
   return quota.windows.some(
     (window) =>
-      100 - window.usedPercent < LOW_PERCENT_LEFT &&
+      100 - window.usedPercent <
+        (LONG_WINDOW.test(window.label) ? LOW_PERCENT_LEFT_LONG : LOW_PERCENT_LEFT) &&
       !(window.resetsAt && Date.parse(window.resetsAt) - now < RESET_GRACE_MS),
   )
 }
