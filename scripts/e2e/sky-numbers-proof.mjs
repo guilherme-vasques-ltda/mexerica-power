@@ -56,7 +56,7 @@ const drawn = () =>
       return { at: Number(line.slice(0, at)), numbers: JSON.parse(line.slice(at + 1)).numbers }
     })
 const pidOf = (process) => sh('pgrep', ['-x', process]).split('\n')[0]
-const controls = (process) => JSON.parse(sh(process.env.LISTER, [pidOf(process)]) || '{"items":[]}')
+const controls = (name) => JSON.parse(sh(process.env.LISTER, [pidOf(name)]) || '{"items":[]}')
 const gap = (badge, item) => {
   const x = badge.x + badge.width / 2
   const y = badge.y + badge.height / 2
@@ -80,9 +80,19 @@ const words = () =>
 
 /** Asks for the numbers and waits for the drawing. */
 async function show(say = 'mostre os números') {
+  await type(panel, '')
+  await panel.evaluate(`(() => {
+    const input = document.querySelector('input[type=text]')
+    input.focus()
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, ${JSON.stringify(say)})
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+  })()`)
+  await sleep(200)
   const before = drawn().length
   const began = Date.now() / 1000
-  await type(panel, say)
+  await panel.evaluate(
+    `document.querySelector('input[type=text]').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))`,
+  )
   for (const end = Date.now() + 8000; Date.now() < end; await sleep(100)) {
     const next = drawn().slice(before).find(({ numbers }) => numbers.length)
 
@@ -176,6 +186,7 @@ try {
   await sleep(6000)
   await front('Safari')
   const first = await show()
+  result.safety.push({ case: 'first numbers', ms: first.ms, count: first.badges.length })
   await barShot('numbers')
   shot('safari-numbers')
   await type(panel, 'próximos')
