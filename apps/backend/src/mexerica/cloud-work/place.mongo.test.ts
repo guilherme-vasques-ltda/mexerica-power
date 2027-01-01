@@ -31,6 +31,8 @@ import { placeInCloud, wakeCloudComputer } from './place'
 import { cloudWorkSpans } from './spans'
 import { sweepCloudWork } from './sweep'
 
+import type { AgentConversation } from '@/lib/agent/db'
+
 let bench = cloudBench()
 
 const wake = async (runtimeId: string | undefined, _admit?: unknown, askedAt = bench.now()) => {
@@ -150,8 +152,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('work sent to the cloud', () => {
     expect(bench.api.sandboxes.size).toBe(1)
   })
 
-  test('opening a file wakes it, for its own person in its own team, within its hours', async () => {
-    const { runtimeId } = await placeInCloud(work(), bench.deps)
+  test('opening a file wakes it, for its own person in its conversation, within its hours', async () => {
+    const { workId } = work()
+    const { runtimeId } = await placeInCloud({ workId, teamId, userId }, bench.deps)
     let asked = 0
     const ready = async () => {
       asked += 1
@@ -159,12 +162,22 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('work sent to the cloud', () => {
       return asked > 2
     }
     const open = (who = {}) =>
-      wakeForFiles(runtimeId, { teamId, userId, ...who }, bench.deps, ready)
+      wakeForFiles({ teamId, userId, runtimeId, sessionId: workId, ...who }, bench.deps, ready)
 
     await wake(runtimeId)
     await settled(runtimeId)
     bench.pass(11)
     await sweepCloudWork(bench.deps)
+    // None of its conversations yet, and then others'.
+    await open()
+    const elsewhere = randomUUID()
+    const row = { teamId, userId, title: '', firstMessage: '', messageCount: 1 }
+
+    await agentConversations().insertMany([
+      { ...row, sessionId: workId, runtimeId },
+      { ...row, sessionId: elsewhere, runtimeId: 'another' },
+    ] as AgentConversation[])
+    await open({ sessionId: elsewhere })
     await open({ userId: new ObjectId().toHexString() })
     await open({ teamId: new ObjectId().toHexString() })
     expect(bench.on()).toBe(0)

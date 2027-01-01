@@ -11,8 +11,6 @@ import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence
 import { DeviceRuntimeSocket } from '@/lib/agent/devices/local-runtime/socket'
 import { AppError } from '@/lib/errors'
 import { createTransfer, finalizeTransfer, resolveDownloads } from '@/lib/file-transfer/service'
-import { cloudWorkDeps } from '@/mexerica/cloud-work/deps'
-import { wakeForFiles } from '@/mexerica/cloud-work/open-files'
 import {
   CONVERSATION_SESSION_ID,
   isSafeConversationRelativePath,
@@ -94,14 +92,6 @@ async function runtimeFileOperation(
   // Reading a transcript does not grant access to its runtime filesystem.
   if (!conversation || conversation.teamId !== teamId || conversation.userId !== userId)
     throw new AppError(404, 'not_found', 'Conversation not found')
-  // Mexerica: a cloud computer asleep has the file on its disk.
-  if (conversation.runtimeId === runtimeId)
-    await wakeForFiles(runtimeId, { teamId, userId }, cloudWorkDeps(), () =>
-      resolveLocalRuntimeEndpoint(teamId, runtimeId, userId, 'control').then(
-        () => true,
-        () => false,
-      ),
-    )
   const instance = await requireRuntimeInstance(teamId, runtimeId, userId)
 
   if (instance.status !== 'active') throw unavailable()
