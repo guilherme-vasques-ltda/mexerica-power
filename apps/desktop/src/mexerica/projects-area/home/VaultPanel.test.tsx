@@ -27,6 +27,7 @@ const V = 'a'.repeat(64)
 const sent: unknown[] = []
 const placed: unknown[] = []
 const stored: unknown[] = []
+
 type Item = { id: string; name: string; on: boolean; added?: boolean }
 type Answer = {
   before: boolean
