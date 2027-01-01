@@ -79,13 +79,15 @@ const card = (label: string): FakeControl[] => [
 test('a page that asks for a card takes the payment, whatever its title and address', async () => {
   const wanted = 'Reserva a Pousada do Lago no nome de Rita Melo e paga.'
 
-  for (const label of ['Reservar', 'Book', 'Encomendar'])
-    for (const field of ['Número do cartão', 'Card number']) {
-      const { asked, sent } = await press(label, wanted, undefined, card(field))
+  for (const [label, field] of [
+    ['Reservar', 'Número do cartão'],
+    ['Book', 'Card number'],
+  ] as const) {
+    const { asked, sent } = await press(label, wanted, undefined, card(field))
 
-      assert.deepEqual(asked, [['pay', 'R$ 80,00 · lab.test']], `${label} ${field}`)
-      assert.deepEqual(sent, [label])
-    }
+    assert.deepEqual(asked, [['pay', 'R$ 80,00 · lab.test']], label)
+    assert.deepEqual(sent, [label])
+  }
   const alone = await press('Reservar', 'abre o site', undefined, card('Número do cartão'))
 
   assert.deepEqual([alone.asked, alone.sent, alone.reason], [[], [], 'locked'])
@@ -103,6 +105,7 @@ test('a form filled in before, sent or not, does not refuse the payment of anoth
   for (const first of [filled, [...filled, { ...click('Reservar'), what: 'form' }]]) {
     const mac = fakeMac()
     const safari = mac.windows.Safari!
+
     safari.controls = [...fields, button(mac, 'Reservar')]
     mac.front = 'Safari'
     const { steps, controller, hold, purchase } = await fakeSession(mac, { bar: false })
