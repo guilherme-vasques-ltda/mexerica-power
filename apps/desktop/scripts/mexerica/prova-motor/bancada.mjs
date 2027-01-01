@@ -270,20 +270,7 @@ export async function bench(out, say) {
   const uri = await database(spawnLogged, casa)
   const files = await storage(spawnLogged, casa)
   const url = 'http://127.0.0.1:31990'
-  const { backendEnv } = await import(pathToFileURL(join(root, 'scripts/e2e/backend-env.ts')).href)
   const bun = win ? join(globalRoot(), 'bun/bin/bun.exe') : 'bun'
-  // The project's conversation ships off: on only on this server of the proof.
-  spawnLogged(
-    'servidor',
-    bun,
-    ['run', '--preload', join(root, 'scripts/e2e/cli-release-stub.ts'), 'src/index.ts'],
-    {
-      cwd: backend,
-      env: { ...backendEnv(31990, url, uri), ...files, MEXERICA_PROJECT_TALK: 'true' },
-    },
-  )
-  await until('o servidor', async () => (await fetch(url + '/health/ready')).ok, 120_000)
-  say('servidor pronto')
   spawnLogged(
     'telas',
     process.execPath,
@@ -300,8 +287,47 @@ export async function bench(out, say) {
   )
   await until('as telas', async () => (await fetch('http://localhost:31901/')).ok)
 
+  // One server at a time, each with a database of its own, from this checkout or another.
+  let log
+  let server
+  const startServer = async (name, { from = root, talk = false } = {}) => {
+    if (server) await end(server)
+    const { backendEnv } = await import(
+      pathToFileURL(join(from, 'scripts/e2e/backend-env.ts')).href
+    )
+    log = join(out, `servidor-${name}.log`)
+    server = spawnLogged(
+      `servidor-${name}`,
+      bun,
+      ['run', '--preload', join(from, 'scripts/e2e/cli-release-stub.ts'), 'src/index.ts'],
+      {
+        cwd: join(from, 'apps/backend'),
+        env: {
+          ...backendEnv(31990, url, uri),
+          ...files,
+          MONGODB_DB: `prova_${name}`,
+          // The project's conversation ships off: on only where the proof asks for it.
+          ...(talk ? { MEXERICA_PROJECT_TALK: 'true' } : {}),
+        },
+      },
+    )
+    await until(`o servidor ${name}`, async () => (await fetch(url + '/health/ready')).ok, 120_000)
+    say('servidor', name, 'pronto')
+  }
+  // The production server, from its own commit: it knows nothing of the conversation.
+  const checkout = async (sha) => {
+    const from = join(temp, 'antigo')
+    if (!existsSync(join(from, 'apps/backend'))) {
+      if (CI) sh(`git fetch --depth=1 origin ${sha}`)
+      sh(`git worktree add --force --detach "${from}" ${sha}`)
+    }
+    sh('bun install --frozen-lockfile --ignore-scripts', from)
+    sh('bun install --frozen-lockfile', join(from, 'apps/backend'))
+    return from
+  }
+
   const code = (email) =>
-    readFileSync(join(out, 'servidor.log'), 'utf8')
+    readFileSync(log, 'utf8')
       .split('\n')
       .filter((l) => l.includes(email) && l.includes('auth.email_otp.dev_code'))
       .map((l) => /"sign_in_code"\s*:\s*"(\d{6})"/.exec(l)?.[1])
@@ -398,5 +424,5 @@ export async function bench(out, say) {
     }
     return { page, close: () => end(app) }
   }
-  return { signIn, openApp, stop }
+  return { startServer, checkout, signIn, openApp, stop }
 }

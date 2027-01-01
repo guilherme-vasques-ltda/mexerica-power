@@ -315,6 +315,7 @@ try {
   const log = join(out, 'pedidos.jsonl')
   for (const p of everyone) p.fake = await model({ person: p.name, words: WORDS, log })
   b = await bench(out, say)
+  await b.startServer('ligado', { talk: true })
   // Read only now: the workflow checks out little of the repository until the bench completes it.
   texts = dictionary('pt-BR')
 
@@ -577,6 +578,191 @@ try {
       )
     }
 }
+// With the switch off, and against the production server, the app is as it was before.
+const PRODUCTION = '5ca6ca51623015dbbde0e2fd0244327200ea954e'
+const talkTraces = async (p) =>
+  (await p.page
+    .locator('.project-talk, .project-talk-notice, textarea.project-talk-input')
+    .count()) +
+  (await p.page.getByRole('button', { name: L('Back to the conversation'), exact: true }).count())
+
+/** Reaches a project from wherever the app is, until `ready` shows. */
+const goTo = async (p, name, ready) => {
+  await p.page.bringToFront()
+  await p.page.reload()
+  await wait(6000)
+  await dismiss(p)
+  for (let i = 0; i < 6; i++) {
+    const named = await p.page
+      .getByText(name, { exact: true })
+      .first()
+      .click({ timeout: 2000 })
+      .then(
+        () => true,
+        () => false,
+      )
+    await wait(2500)
+    if (await ready.isVisible().catch(() => false)) return
+    if (!named || i)
+      await p.page
+        .getByRole('button', { name: L('Back'), exact: true })
+        .first()
+        .click({ timeout: 3000 })
+        .catch(() => {})
+    await wait(1500)
+  }
+  await ready.waitFor()
+}
+
+async function off(label, from, port) {
+  const who = (name, at, agent) => ({
+    ...person(name, at, agent),
+    key: `${name.toLowerCase()}-${label}`,
+  })
+  const owner = who('Ana', port)
+  const other = who('Bia', port + 1)
+  owner.email = `ana-${label}@example.com`
+  other.email = `bia-${label}@example.com`
+  owner.fake = ana.fake
+  owner.apiKey = ana.apiKey
+  try {
+    await b.startServer(label, from ? { from } : {})
+    for (const p of [owner, other]) {
+      Object.assign(p, await b.signIn(p.email))
+      await p
+        .api('PATCH', '/auth/me', { name: p.name, username: p.name.toLowerCase(), avatarURL: '' })
+        .catch(() => say('sem nome'))
+      p.id = (await p.api('GET', '/auth/me')).id
+    }
+    team = (await owner.api('POST', '/teams', { name: 'Loja Piloto' })).team.id
+    await owner.api('POST', `/teams/${team}/invitations`, { inviteeEmail: other.email })
+    await other.api(
+      'POST',
+      `/invitations/${(await other.api('GET', '/invitations')).invitations[0].id}/accept`,
+    )
+    Object.assign(owner, await b.openApp(owner))
+    await dismiss(owner)
+    await setupAi(owner)
+    const base = `/teams/${team}/mexerica-projects`
+    const create = async (name, visibility) => {
+      const made = await owner.api('POST', base, {
+        name,
+        repos: [],
+        instructions: '',
+        visibility,
+        memberIds: [],
+      })
+      return (made.project ?? made).id
+    }
+    const shared = await create(PROJECT, 'members')
+    const saved = async () => (await owner.api('GET', base)).projects.find((x) => x.id === shared)
+    const groups = owner.page.locator('.projects-head h1', { hasText: PROJECT })
+    const dialog = () => owner.page.getByRole('alertdialog').count()
+
+    await goTo(owner, PROJECT, groups)
+    await shot(owner, `${label}-projeto-compartilhado`)
+    check(`${label}: projeto compartilhado abre como antes`, (await talkTraces(owner)) === 0)
+    const talk = await owner.ask('GET', `${base}/${shared}/talk`)
+    check(
+      `${label}: a conversa de equipe nao existe no servidor`,
+      talk.status === 404,
+      String(talk.status),
+    )
+
+    // Without the conversation there is no button for it here: the app opens its own address.
+    const settings = async () => {
+      await goTo(owner, PROJECT, groups)
+      await owner.page.evaluate(
+        (href) => window.dispatchEvent(new CustomEvent('nuphos:open-in-app', { detail: href })),
+        `/teams/${team}/projects/settings/${shared}`,
+      )
+      await owner.page.getByText(L('Who sees it'), { exact: true }).first().waitFor()
+      await wait(1500)
+    }
+    await settings()
+    await owner.page.locator('label', { hasText: 'Bia' }).getByRole('checkbox').click()
+    await button(owner, L('Save')).click()
+    await wait(1500)
+    const askedAdd = await dialog()
+    await shot(owner, `${label}-adicionar-pessoa`)
+    await until(
+      'Bia no projeto',
+      async () => (await saved()).memberIds.includes(other.id),
+      20_000,
+    ).catch(() => {})
+    check(
+      `${label}: adicionar pessoa salva sem dialogo novo`,
+      !askedAdd && (await saved()).memberIds.includes(other.id),
+    )
+
+    await settings()
+    await owner.page.getByLabel(L('Who sees it'), { exact: true }).first().click()
+    await owner.page.getByRole('option', { name: L('Everyone in the team'), exact: true }).click()
+    await button(owner, L('Save')).click()
+    await wait(1500)
+    const askedOpen = await dialog()
+    await shot(owner, `${label}-abrir-para-a-equipe`)
+    await until(
+      'aberto para a equipe',
+      async () => (await saved()).visibility === 'team',
+      20_000,
+    ).catch(() => {})
+    check(
+      `${label}: abrir para a equipe salva sem dialogo novo`,
+      !askedOpen && (await saved()).visibility === 'team',
+    )
+    await goTo(owner, PROJECT, groups)
+    check(`${label}: nada da tela nova depois de salvar`, (await talkTraces(owner)) === 0)
+
+    const own = await create('Caderno da Ana', 'private')
+    const bot = (await owner.api('POST', `${base}/${own}/bot`, {})).sessionId
+    await owner.api('POST', `/agent/conversations/${bot}/runtime?teamId=${team}`, {
+      teamId: team,
+      runtimeId: owner.runtime.id,
+    })
+    const input = owner.page.getByRole('textbox').last()
+    await goTo(owner, 'Caderno da Ana', input)
+    const n = label === 'producao' ? '96' : '95'
+    await input.click()
+    await owner.page.keyboard.type(`pergunta-${n} de Ana: conversa particular`)
+    await button(owner, L('Send')).click()
+    const answered = await seen(owner, `resposta-${n} na conversa particular de Ana.`, 120_000)
+    // A turn that goes on after its answer would still be there now.
+    await wait(10_000)
+    const idle = (await owner.page.getByText('Respondendo').count()) === 0
+    await shot(owner, `${label}-projeto-particular`)
+    check(
+      `${label}: a conversa do projeto particular funciona`,
+      answered && idle && (await talkTraces(owner)) === 0,
+      `respondeu ${answered}, parado ${idle}`,
+    )
+  } catch (e) {
+    check(`${label}: roteiro ate o fim`, false, String(e?.stack ?? e).slice(0, 1500))
+    if (owner.page) {
+      await shot(owner, `falha-${owner.key}`)
+      writeFileSync(
+        join(out, `falha-${owner.key}.txt`),
+        await owner.page
+          .locator('body')
+          .innerText()
+          .catch(() => ''),
+      )
+    }
+  } finally {
+    await owner.close?.()
+  }
+}
+
+if (b) {
+  for (const p of everyone) await p.close?.()
+  await off('desligado', undefined, 31995)
+  try {
+    await off('producao', await b.checkout(PRODUCTION), 31997)
+  } catch (e) {
+    check('producao: servidor do commit de producao', false, String(e?.stack ?? e).slice(0, 800))
+  }
+}
+
 const numbered = results.filter((r) => /^mensagem (0\d|1\d|20) de /.test(r.name))
 say(
   `MENSAGENS ${numbered.filter((r) => r.ok).length} de 20 | conferencias ${results.filter((r) => r.ok).length} de ${results.length}`,

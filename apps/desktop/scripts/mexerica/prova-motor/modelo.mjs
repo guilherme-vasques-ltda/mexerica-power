@@ -84,7 +84,9 @@ export async function model({ person, words, log }) {
       if (path.endsWith('count_tokens')) return void json({ input_tokens: 100 })
       const text = talk
         ? `resposta-${n} de ${agent} na IA de ${person}. ${followed.join(' ')}`
-        : 'ok'
+        : n
+          ? `resposta-${n} na conversa particular de ${person}.`
+          : 'ok'
       // Claude Code checks a model with a request that does not stream.
       if (!body.stream) return void json(message(body.model, text))
       res.writeHead(200, { 'content-type': 'text/event-stream' }).end(reply(body.model, text))
