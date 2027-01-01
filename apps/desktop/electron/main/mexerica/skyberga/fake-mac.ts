@@ -1,4 +1,4 @@
-/* eslint max-lines: ["error", 525] -- One small Mac, whole, for the tests that cross several apps. */
+/* eslint max-lines: ["error", 533] -- One small Mac, whole, for the tests that cross several apps. */
 // A small Mac made of data, for the tests that cross several apps: a site with a form, a chat and a
 // note. The session, the locks, the resolver and the steps under test are the real ones.
 import { createActionRunner } from './action-runner.ts'
@@ -186,6 +186,8 @@ export async function fakeSession(
 ) {
   const owner = { deviceId: 'mac', userId: 'person', conversationId: 'chat' }
   let reads = 0
+  /** The field written last, which has the cursor while its window is in front. */
+  let cursor: FakeControl | null = null
   const readings = new Map<string, FakeWindow>()
   const surface = (): Surface | null => {
     if (mac.empty > 0) {
@@ -290,8 +292,10 @@ export async function fakeSession(
           if (draft && mac.checkDraft?.(draft) === false) return 'not_dispatched'
 
           return act(window.app + ':' + intent.action + ':' + (control.label ?? ''), () => {
-            if (typed) control.value = intent.args.text
-            else control.press?.(mac)
+            if (typed) {
+              control.value = intent.args.text
+              cursor = control
+            } else control.press?.(mac)
             silent = mac.silent > 0
             if (silent) mac.silent--
           })
@@ -367,10 +371,14 @@ export async function fakeSession(
   }
   const focus = (): AxFacts | null => {
     if (mac.focusOf) return mac.focusOf()
+    const here = mac.front === null ? undefined : mac.windows[mac.front]?.controls
+    const written = cursor && here?.includes(cursor) ? cursor : null
 
     return mac.nameField?.()
       ? { role: 'AXTextField', nameField: true }
-      : { role: mac.focusRole?.() ?? 'AXTextArea' }
+      : written && !mac.focusRole
+        ? { role: written.role, ...(written.label && { label: written.label }) }
+        : { role: mac.focusRole?.() ?? 'AXTextArea' }
   }
   const liveDeps: DirectDeps = {
     platform: 'darwin',
