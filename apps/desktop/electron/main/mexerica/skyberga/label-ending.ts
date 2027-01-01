@@ -34,7 +34,10 @@ export type Ending = { ends: EndingKind; name: string }
 const opensEnding = (name: string) => {
   const action = actionOpening(name)
 
-  return paysNow(name, true) || (!!action && (!!endingOfLabel(action) || trashes(name)))
+  // A few words, as "Sign up" or "Create an account". A longer text only mentions it.
+  const signs = careOf(spoken(name)).signs && name.trim().split(/\s+/u).length <= 4
+
+  return paysNow(name, true) || signs || (!!action && (!!endingOfLabel(action) || trashes(name)))
 }
 
 /**

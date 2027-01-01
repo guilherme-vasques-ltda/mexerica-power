@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
 
 import { fakeMac, fakeSession } from './fake-mac.ts'
+import { unsaidEffect } from './form-buttons.ts'
 import { readWorkSteps } from './work-step.ts'
 
 const type = (label: string) => ({ action: 'type', role: 'AXTextField', label, text: 'Ana' })
@@ -60,6 +61,35 @@ test('a button of a form asks before it goes out, whatever its name and however 
 test('a button that signs someone up never goes out with no mark', async () => {
   for (const label of ['Quero participar', 'Cadastrar', 'Inscrever-se', 'Sign up', 'Register'])
     for (const apart of [false, true]) assert.equal((await run(label, {}, apart))[1], 0, label)
+})
+
+test('a button nobody knows is not pressed until the Agent says what it does', async () => {
+  for (const label of ['Tô dentro', 'Garantir minha vaga', 'Count me in', 'Continuar', 'OK', '→'])
+    for (const apart of [false, true]) assert.deepEqual(await run(label, {}, apart), [0, 0], label)
+  assert.deepEqual(await run('Calcular frete', { what: 'other' }, false), [0, 1])
+})
+
+test('common buttons of a filled page are pressed at once, with nothing said of them', async () => {
+  const names =
+    'Próximo|Voltar|Buscar|Salvar|Cancelar|Fechar|Editar|Adicionar|Atualizar|Ver detalhes|Mostrar mais|' +
+    'Menu|Ajuda|Filtrar|Ordenar por preço|Copiar link|Imprimir|Expandir|Escolher data|12'
+
+  for (const label of names.split('|')) assert.deepEqual(await run(label, {}, false), [0, 1], label)
+})
+
+test('the text inside such a button counts as the button', async () => {
+  const asked: string[] = []
+  const on = (name: string) => async (role: string) => {
+    asked.push(role)
+
+    return { role: 'AXButton', name }
+  }
+  const [text] = readWorkSteps([{ action: 'click', role: 'AXStaticText', label: 'Tô dentro' }])!
+
+  assert.equal(await unsaidEffect(text!, on('Tô dentro')), true)
+  assert.equal(await unsaidEffect(text!, on('Ver detalhes')), false)
+  assert.equal(await unsaidEffect(text!, async () => null), false)
+  assert.deepEqual(asked, ['AXStaticText', 'AXStaticText'])
 })
 
 test('what only moves, searches, saves or cancels does not ask', async () => {

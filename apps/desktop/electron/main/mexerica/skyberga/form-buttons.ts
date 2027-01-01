@@ -3,6 +3,8 @@
 // Only those known to do something else with the form do not.
 import { careOf } from './careful-labels.ts'
 
+import type { WorkStep } from './work-step.ts'
+
 const list = (words: string) =>
   words
     .normalize('NFKC')
@@ -30,6 +32,54 @@ const ELSEWHERE = new Set(
     | اگلا | واپس | تلاش کریں | محفوظ کریں | ترمیم کریں | شامل کریں | بند کریں
   `),
 )
+
+/** What only shows, sorts or copies something, by how its name begins. */
+const SHOWS = new RegExp(
+  `^(?:${list(`
+    see | show | view | more | less | details | expand | collapse | menu | help | filter | sort | copy | print | preview
+    | refresh | zoom | play | pause | choose | select | attach | settings
+    | ver | veja | mostrar | exibir | mais | menos | detalhes | expandir | recolher | ajuda | filtrar | filtros | ordenar
+    | copiar | imprimir | visualizar | atualizar | escolher | selecionar | anexar | configurações
+    | más | detalles | contraer | ayuda | actualizar | elegir | seleccionar | adjuntar
+    | voir | afficher | plus | moins | détails | développer | réduire | aide | filtrer | trier | copier | imprimer
+    | choisir | sélectionner | joindre
+    | vedi | mostra | altro | dettagli | espandi | comprimi | aiuto | filtra | ordina | copia | stampa | scegli | seleziona | allega
+    | anzeigen | mehr | weniger | einblenden | ausblenden | menü | hilfe | filtern | sortieren | kopieren | drucken | auswählen
+    | pokaż | więcej | szczegóły | rozwiń | zwiń | pomoc | filtruj | sortuj | kopiuj | drukuj | wybierz
+    | показать | ещё | подробнее | развернуть | свернуть | меню | помощь | фильтр | копировать | печать | выбрать
+    | показати | більше | докладніше | розгорнути | згорнути | допомога | копіювати | друк | вибрати
+    | lihat | tampilkan | selengkapnya | bantuan | urutkan | salin | cetak | pilih
+  `).join('|')})(?![\\p{L}\\p{M}])`,
+  'u',
+)
+
+/** Whether a name leaves in doubt that the button sends what was filled in. A day or a page does not. */
+const inDoubt = (label: string) => {
+  const name = label.normalize('NFKC').toLowerCase().trim()
+
+  return sendsForm(name) && !SHOWS.test(name) && !/^\p{Nd}+$/u.test(name)
+}
+
+const PARTS = /^AX(?:StaticText|Image|Group)$/u
+
+/**
+ * A click in a page with text not sent yet, on a button whose name does not say what it does, when
+ * the Bot did not say it either. `button`: the one that has the part that was named inside.
+ */
+export async function unsaidEffect(
+  { ends, said, step, selector }: WorkStep,
+  button: (role: string, label: string) => Promise<{ role: string; name: string } | null>,
+): Promise<boolean> {
+  if (ends || said.what !== undefined || step?.action !== 'click') return false
+  if (step.args.to || step.args.button === 'right' || !selector) return false
+  const { role, redactedLabel: label } = selector
+
+  if (role === 'AXButton') return inDoubt(label)
+  if (!PARTS.test(role)) return false
+  const on = await button(role, label)
+
+  return on?.role === 'AXButton' && inDoubt(on.name)
+}
 
 export function sendsForm(label: string): boolean {
   const name = label.normalize('NFKC').toLowerCase().replace(/\s+/gu, ' ').trim()
