@@ -1,12 +1,5 @@
 import clsx from 'clsx'
-import {
-  CircleAlert,
-  CirclePause,
-  Clock3,
-  LoaderCircle,
-  ScanEye,
-  TriangleAlert,
-} from 'lucide-react'
+import { LoaderCircle } from 'lucide-react'
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 
 import { Button } from '../../components/ui/button'
@@ -18,6 +11,7 @@ import { mailClient } from './client'
 import { mailError } from './errors'
 import { draftFor } from './follow-up-draft'
 import { modeLabel } from './follow-up-label'
+import { stateMarks } from './follow-up-marks'
 import { FollowUpActions } from './FollowUpActions'
 import { FollowUpMessage } from './FollowUpMessage'
 import { FollowUpTiming, FollowUpWhen } from './FollowUpTiming'
@@ -28,14 +22,6 @@ import type { Message } from '../../../shared/mexerica/mail-contract'
 import type { FollowUpCard } from '../../../shared/mexerica/mail-follow-ups'
 import type { FollowUpList, MailScope } from './client'
 import type { FollowUpCardAction } from './FollowUpActions'
-
-const stateMarks = {
-  pending: { Icon: CircleAlert, tone: 'text-link' },
-  review: { Icon: ScanEye, tone: 'text-link' },
-  unavailable: { Icon: TriangleAlert, tone: 'text-status-danger' },
-  scheduled: { Icon: Clock3, tone: 'text-secondary' },
-  paused: { Icon: CirclePause, tone: 'text-secondary' },
-}
 
 export function FollowUpCardRow({
   item,
@@ -147,7 +133,9 @@ export function FollowUpCardRow({
         return
       }
       await client.changeReminder(
-        action === 'snooze' ? { ...key, action, until: new Date(Date.now() + 3600000).toISOString() } : { ...key, action },
+        action === 'snooze'
+          ? { ...key, action, until: new Date(Date.now() + 3600000).toISOString() }
+          : { ...key, action },
       )
       const active = document.activeElement
 

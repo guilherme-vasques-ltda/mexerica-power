@@ -51,7 +51,7 @@ export function StockReply({
     source.from[0]?.address.toLowerCase() !== proof.peer
   )
     return null
-  if (saved || notice.canPrepare === false)
+  if (saved)
     return (
       <p role="status">
         {t('Draft saved')} · {t('Drafts|mail')}

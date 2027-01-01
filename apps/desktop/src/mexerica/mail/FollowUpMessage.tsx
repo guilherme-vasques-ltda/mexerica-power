@@ -60,7 +60,9 @@ export function FollowUpMessage({
             {t('To')} · <bdi>{source.to[0]?.address}</bdi>
           </p>
         </div>
-        {item.stockNotice?.proof && <StockReply item={item} scope={scope} source={source} />}
+        {item.stockNotice?.proof && (
+          <StockReply key={item.stockNotice.token} item={item} scope={scope} source={source} />
+        )}
         {draft !== undefined && (
           <div className="space-y-1">
             <textarea
