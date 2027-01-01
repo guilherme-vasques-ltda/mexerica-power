@@ -203,7 +203,8 @@ async function attempt(app, panel, [id, , kind, value]) {
         if (!(await corner.press('Parar', 'Stop'))) throw new Error('fixture stop control missing')
         await until('the stop result was drawn', () => corner.evaluate(`Boolean([...document.querySelectorAll('button')].find((el) => ['Fechar','Close'].includes(el.getAttribute('aria-label'))))`), 6500)
         await guest.evaluate(`document.cookie = ${JSON.stringify(`${marker}; Max-Age=0; Path=/; Secure; SameSite=Lax`)}`)
-        if (!(await corner.click('Fechar', 'Close'))) throw new Error('fixture close control missing')
+        const pressed = await corner.click('Fechar', 'Close').catch(() => undefined)
+        if (pressed === false) throw new Error('fixture close control missing')
         await until('the cleared window closed', async () =>
           !(await targetsAt(app.cdp)).some(({ url }) => url === start), 10000)
       }
