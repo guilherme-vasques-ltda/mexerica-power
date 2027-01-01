@@ -6,7 +6,7 @@ import type { ServerConfig } from '../../local-runtime/cua-host.ts'
 import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.2.ts'
 import type { SurfaceIdentity, WindowAddress } from './safety-gate.ts'
 import { sameSurface } from './surface-policy.ts'
-import { tabOf } from './step-tab.ts'
+import { sameTab, tabOf } from './step-tab.ts'
 import type { InputTarget } from './step-tab.ts'
 import type { DraftCheck } from './step-draft.ts'
 import {
@@ -148,13 +148,15 @@ export function desktopDriver(
 
     if (!job) return null
     let result: DriverResult = 'unknown'
+    const tab = tabOf(sample)
+    const still = async () => sameTab(tab, tabOf(await probe.read(signal, target)))
 
     return {
       child: job.child,
       eventTag: job.eventTag,
-      tab: tabOf(sample),
+      tab,
       async write() {
-        result = await job.send()
+        result = await job.send(intent.grant.mode === 'background' && tab ? still : undefined)
 
         return result
       },

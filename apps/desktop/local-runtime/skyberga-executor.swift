@@ -60,6 +60,7 @@ private struct Request: Decodable {
     let button, text, direction, keys, menu: String?
     let drop: Bounds?
     let amount: Double?
+    let hold: Bool?
 }
 
 private struct Bounds: Decodable {
@@ -1025,6 +1026,12 @@ private func perform(_ request: Request) -> Evidence {
 
     // Refuse the replacement before reading editable values or issuing any mutation.
     guard controlMatches() else { return refused }
+    // With the control in hand, main looks at the tab once more. From here on it is this control, in
+    // the tab it was found in, or none.
+    if request.hold == true {
+        FileHandle.standardOutput.write(Data("held\n".utf8))
+        guard readLine() == "go" else { return refused }
+    }
     let isText = request.action == "type_text" || request.action == "paste"
     if isText && !textRoles.contains(role) { return refused }
     let webText = isText && insideWebPage(hit)
@@ -1123,6 +1130,7 @@ private func perform(_ request: Request) -> Evidence {
     // An app can say it does not support what it was asked and do it anyway, so this route is only
     // for a control that was not asked anything yet. A refusal always means nothing was tried.
     if via == nil, result == .actionUnsupported {
+        guard request.hold != true else { return refused }
         // The PID route targets coordinates, so check the live element at the same binding too.
         if request.action != "paste" {
             var current: AXUIElement?
