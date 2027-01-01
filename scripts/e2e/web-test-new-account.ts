@@ -4,18 +4,15 @@ import { join } from 'node:path'
 
 import type { Browser, Page } from 'playwright-core'
 
-/** Calls the page's server refused for not being on its list; an answer of the API has an id. */
+// The page's server refuses in JSON. An answer of the API has an id, or no body with a feature off.
 export function routesRefused(page: Page) {
   const refused: string[] = []
 
   page.on('response', (answer) => {
     const { pathname } = new URL(answer.url())
+    const { 'content-type': type, 'x-request-id': id } = answer.headers()
 
-    if (
-      answer.status() === 404 &&
-      pathname.startsWith('/api/') &&
-      !answer.headers()['x-request-id']
-    )
+    if (answer.status() === 404 && pathname.startsWith('/api/') && type && !id)
       refused.push(`${answer.request().method()} ${pathname}`)
   })
 

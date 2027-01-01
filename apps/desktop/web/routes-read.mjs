@@ -162,7 +162,10 @@ export function methodOf(call, names) {
   return []
 }
 
-/** A request written down to be sent elsewhere: `{ method, path }` or `['POST', path]`. */
+/**
+ * A request written down to be sent elsewhere: `{ method, path }`, `['POST', path]` or, with the
+ * method said only where it is sent, `{ path, body }`.
+ */
 export function written(node, names) {
   let method = null
   let path = null
@@ -176,6 +179,7 @@ export function written(node, names) {
 
     method = of('method')
     path = of('path')
+    if (!method && path && of('body')) return { methods: [], path }
   } else if (ts.isArrayLiteralExpression(node)) [method, path] = node.elements
   if (!method || !path) return null
   const methods = texts(method, names).filter((m) => METHODS.has(m))

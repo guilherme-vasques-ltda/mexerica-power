@@ -1015,6 +1015,7 @@
     "POST /invitations/:invitationId/accept",
     "POST /invitations/:invitationId/reject",
     "POST /lark/pair-code",
+    "POST /mexerica-bot-bridge/owner/:teamId",
     "POST /mexerica-calendly/notices/seen",
     "POST /mexerica-chat-summary",
     "POST /mexerica-chat-summary/excerpt-question",
