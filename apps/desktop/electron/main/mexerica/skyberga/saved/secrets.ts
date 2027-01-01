@@ -143,6 +143,8 @@ function wordsOf(step: SavedStep): string[] {
       return [step.app]
     case 'menu':
       return [step.menu]
+    case 'send':
+      return [step.to ?? '', 'label' in step ? step.label : '']
     case 'type':
       return [step.label ?? '', step.text]
     case 'click':

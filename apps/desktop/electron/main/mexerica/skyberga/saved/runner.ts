@@ -3,9 +3,9 @@
 // asks for, with no Bot in between. Only the volume, which no window has, is changed here.
 import { randomUUID } from 'node:crypto'
 
-import { readWorkSteps } from '../work-step.ts'
+import { norm } from '../named-alike.ts'
 
-import { forEngine } from './savable.ts'
+import { engineSteps, forEngine } from './savable.ts'
 
 import type {
   SavedRequest,
@@ -15,12 +15,14 @@ import type {
 import type { SkybergaGrant } from '../../../../../../../packages/skyberga/src/v1.3.ts'
 import type { StepReport, WorkReport } from '../step-left.ts'
 import type { SkybergaStepWork } from '../step-work.ts'
+import type { WorkStep } from '../work-step.ts'
 import type { VolumeAction } from '../volume.ts'
 
 const WAIT_MS = 60_000
 
 const REASONS: Partial<Record<NonNullable<StepReport['reason']>, StopReason>> = {
   not_found: 'missing',
+  recipient_unknown: 'missing',
   app_unsure: 'missing',
   target_changed: 'missing',
   screen_unavailable: 'missing',
@@ -35,12 +37,20 @@ const REASONS: Partial<Record<NonNullable<StepReport['reason']>, StopReason>> = 
   already_handled: 'unsure',
 }
 
+const ENDINGS: Partial<Record<WorkReport['status'], StopReason>> = {
+  uncertain: 'unsure',
+  cancelled: 'refused',
+}
+
 export type Progress = {
   request: SavedRequest
   at: number
   state: 'running' | 'done' | 'stopped'
 }
-type Ended = { how: 'done' } | { how: 'cut' } | { how: 'stopped'; at: number; reason: StopReason }
+type Ended =
+  | { how: 'done' }
+  | { how: 'cut' }
+  | { how: 'stopped'; at: number; reason: StopReason; screen?: WorkReport['screen'] }
 type Run = { turnId: string; abort: AbortController }
 type Deps = {
   steps: Pick<SkybergaStepWork, 'start' | 'lastAsked' | 'wait' | 'subscribe' | 'drop'>
@@ -51,6 +61,24 @@ type Deps = {
   changed: () => void
   /** How long the end of a request stays on the bar. */
   shownMs?: number
+}
+
+const COUNT = /[([（［]\p{Nd}{1,6}\+?[)\]）］]$/u
+/** What only leads somewhere. In a file the number is part of its name, and "Approve (3)" says how many. */
+const COUNTED = /^AX(?:Link|RadioButton|Tab|StaticText)$/u
+
+const bare = (label: string) => norm(label.trimEnd().replace(COUNT, ''))
+
+/** "Inbox (3)" as the only "Inbox" with another count on this screen, by its whole name. */
+function recounted(step: SavedStep, screen: WorkReport['screen'] | undefined): SavedStep | null {
+  if (step.action !== 'click' || !COUNTED.test(step.role) || !COUNT.test(step.label.trimEnd()))
+    return null
+  const name = bare(step.label)
+  const same = screen?.controls.filter(
+    ({ role, label }) => role === step.role && bare(label) === name,
+  )
+
+  return name && same?.length === 1 && !screen?.more ? { ...step, label: same[0]!.label } : null
 }
 
 /** The steps in the lists the engine takes, and the volume between them. */
@@ -86,11 +114,12 @@ export function createSavedRunner(deps: Deps) {
   async function engine(
     request: SavedRequest,
     list: { first: number; steps: SavedStep[] },
+    planned: readonly WorkStep[],
     turnId: string,
     signal: AbortSignal,
   ): Promise<Ended> {
     const grant = deps.grant()
-    const work = readWorkSteps(list.steps)
+    const work = engineSteps(list.steps)
     const id = randomUUID()
 
     if (!grant || signal.aborted) return { how: 'cut' }
@@ -104,7 +133,9 @@ export function createSavedRunner(deps: Deps) {
     const off = deps.steps.subscribe(tell)
 
     try {
-      if (!deps.steps.start(grant, turnId, id, work, deps.steps.lastAsked()))
+      const asked = deps.steps.lastAsked()
+
+      if (!deps.steps.start(grant, turnId, id, work, asked, undefined, planned))
         return { how: 'stopped', at: list.first, reason: 'failed' }
       for (;;) {
         const report = await deps.steps.wait(id, WAIT_MS)
@@ -115,9 +146,14 @@ export function createSavedRunner(deps: Deps) {
         if (report.status === 'done') return { how: 'done' }
         if (report.status === 'stopped') return { how: 'cut' }
         const last = report.steps.at(-1)
-        const reason = report.status === 'uncertain' ? 'unsure' : REASONS[last?.reason ?? 'failed']
+        const reason = ENDINGS[report.status] ?? (last?.reason && REASONS[last.reason])
 
-        return { how: 'stopped', at: list.first + (last?.index ?? 0), reason: reason ?? 'failed' }
+        return {
+          how: 'stopped',
+          at: list.first + (last?.index ?? 0),
+          reason: reason ?? 'failed',
+          screen: report.screen,
+        }
       }
     } finally {
       off()
@@ -125,13 +161,26 @@ export function createSavedRunner(deps: Deps) {
   }
 
   async function steps(request: SavedRequest, from: number, turnId: string, signal: AbortSignal) {
+    const planned = engineSteps(request.steps.slice(from)) ?? []
+
     for (const list of listsOf(request.steps, from)) {
       show({ request, at: list.first, state: 'running' })
       const [step] = list.steps
 
       if (step?.action !== 'volume') {
-        const ended = await engine(request, list, turnId, signal)
+        let ended = await engine(request, list, planned, turnId, signal)
 
+        // Once for each step, and only when what was saved is nowhere on the screen.
+        for (let tried = -1; ended.how === 'stopped' && ended.reason === 'missing';) {
+          const at: number = ended.at - list.first
+          const again = ended.at === tried ? null : recounted(list.steps[at]!, ended.screen)
+
+          if (!again) break
+          tried = ended.at
+          list.steps = [again, ...list.steps.slice(at + 1)]
+          list.first = ended.at
+          ended = await engine(request, list, planned, turnId, signal)
+        }
         if (ended.how !== 'done') return ended
         continue
       }

@@ -6,6 +6,7 @@ import '@/routes/agent'
 import { randomUUID } from 'node:crypto'
 
 import { test } from 'bun:test'
+import { Hono } from 'hono'
 
 import { agentConversations } from '@/lib/agent/db/shared'
 import { connectDb } from '@/lib/db'
@@ -13,6 +14,8 @@ import { useClaudeCodePreviewRuntime } from '@/lib/test/doubles/claude-code-prev
 import { useConversationChatRoute } from '@/lib/test/doubles/conversation-chat-route'
 import { useFakeRuntimeRequests } from '@/lib/test/doubles/runtime-request-store'
 import { withoutCompactionReplies } from '@/mexerica/auto-compaction/handed-on'
+import { notesAnswer } from '@/mexerica/berga/answered'
+import { bergaRequests } from '@/mexerica/berga/dispatch-store'
 import { withLostTurns } from '@/mexerica/berga/left-turn'
 import { heldAgain, sentOnceDeps } from '@/mexerica/berga/sent-once'
 import { acquireConversationHandoffAdoption } from '@/mexerica/handoff-turn-fence'
@@ -52,17 +55,45 @@ sentOnceDeps.card = async () => {
   return 'unanswered'
 }
 
-/** What the Agent does: the call as its tools make it, then the rest of its turn. */
-async function act({ sessionId, owner, tool, hang }: Work) {
-  if (tool) {
-    const args = { payee: 'Sol', to: 'sol@acme.test', invoice: '4512' }
-
-    if (!(await heldAgain({ userId: owner, sessionId }, tool, args)))
-      await fetch(`${bank}/paid`, { method: 'POST' })
-  }
-  if (!hang) return
+async function hanging() {
   await fetch(`${bank}/hanging`, { method: 'POST' })
   await new Promise(() => {})
+}
+
+/** A tool call, on the server it reaches. */
+const tools = new Hono().post('/call', notesAnswer, async (c) => {
+  const { sessionId, owner, tool, hang, tells, ...work } = await c.req.json<Work>()
+  const args = { payee: 'Sol', to: 'sol@acme.test', invoice: '4512' }
+
+  bank = work.bank
+  if (!(await heldAgain({ userId: owner, sessionId }, tool!, args)))
+    await fetch(`${bank}/paid`, { method: 'POST' })
+  if (tells) await fetch(`${bank}/answering`, { method: 'POST' })
+  if (hang === 'call') await hanging()
+
+  return c.json('done')
+})
+
+/** What the Agent does: the call as its tools make it, then the rest of its turn. */
+async function act(work: Work, own: string) {
+  if (work.tool) {
+    const started = new Date()
+    const answer = await fetch(`${work.through ?? own}/call`, {
+      method: 'POST',
+      body: JSON.stringify(work),
+    })
+      .then((reply) => reply.json())
+      .catch(() => undefined)
+
+    const unmarked = () =>
+      bergaRequests().findOne({
+        userId: work.owner,
+        'steps.sent': { $elemMatch: { told: false, at: { $gte: started } } },
+      })
+
+    if (answer) while (await unmarked()) await Bun.sleep(5)
+  }
+  if (work.hang === true) await hanging()
 }
 
 const live = withLostTurns(withoutCompactionReplies(autonomous).update)
@@ -108,14 +139,16 @@ test('serves until it is killed', async () => {
     hostname: '127.0.0.1',
     idleTimeout: 0,
     fetch: async (request) => {
+      if (request.url.endsWith('/call')) return tools.fetch(request)
+      const own = server.url.origin
       const work = (await request.json()) as Work
 
       bank = work.bank
 
       if (work.carried) await carry(work)
-      else if (work.sameTurn) await act(work)
+      else if (work.sameTurn) await act(work, own)
       else {
-        working.set(work.sessionId, () => act(work))
+        working.set(work.sessionId, () => act(work, own))
         await executeAgentForTrigger({
           userId: work.owner,
           teamId: work.team,
