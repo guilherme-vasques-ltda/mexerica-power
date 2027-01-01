@@ -105,8 +105,13 @@ test('OpenCode 2 takes the place of 1, once the reply in progress ended', posix,
   assert.deepEqual([now.old, now.next, now.left], [false, true, false])
   assert.deepEqual(log, [
     'moving',
-    ...['waiting', 'idle', 'moving'],
-    ...['waiting', 'idle', 'moving', 'restart on 2.7.0'],
+    'waiting',
+    'idle',
+    'moving',
+    'waiting',
+    'idle',
+    'moving',
+    'restart on 2.7.0',
     'ended',
   ])
 })
@@ -187,6 +192,44 @@ for (const had of [false, true])
       assert.ok(moved.note)
     },
   )
+
+/** Runs `work` with the new package held open, as Windows refuses to move it; `cut` stops its copy halfway. */
+async function held(cut: boolean, work: () => Promise<void>) {
+  const fsp = (await import('node:fs/promises')).default
+  const { syncBuiltinESMExports } = await import('node:module')
+  const { rename, cp } = fsp
+
+  fsp.rename = async (from, to) => {
+    if (String(from).endsWith(path.join('new', 'lib', 'node_modules', '@opencode', 'cli')))
+      throw Object.assign(new Error('operation not permitted'), { code: 'EPERM' })
+    await rename(from, to)
+  }
+  fsp.cp = async (from, to, options) => {
+    if (!cut) return cp(from, to, options)
+    mkdirSync(path.join(String(to), 'bin'), { recursive: true })
+    throw new Error('no space left')
+  }
+  syncBuiltinESMExports()
+  try {
+    await work()
+  } finally {
+    Object.assign(fsp, { rename, cp })
+    syncBuiltinESMExports()
+  }
+}
+
+for (const had of [false, true])
+  test(`a new package that cannot be moved is copied (${String(had)})`, posix, async () => {
+    const { move, tree } = setup(undefined, had)
+    const before = tree()
+
+    await held(true, () => assert.rejects(move.start(), /no space left/u))
+    assert.deepEqual(tree(), before)
+    await held(false, () => move.start())
+    const now = tree()
+
+    assert.deepEqual([now.version, now.old, now.next, now.left], ['2.7.0', false, true, false])
+  })
 
 test('only an OpenCode the app can put back is offered', posix, () => {
   const { root, command, env } = setup()

@@ -3,7 +3,17 @@
 // and the way back.
 import { execFile } from 'node:child_process'
 import { existsSync, realpathSync } from 'node:fs'
-import { copyFile, lstat, mkdir, readdir, readlink, rename, rm, symlink } from 'node:fs/promises'
+import {
+  copyFile,
+  cp,
+  lstat,
+  mkdir,
+  readdir,
+  readlink,
+  rename,
+  rm,
+  symlink,
+} from 'node:fs/promises'
 import path from 'node:path'
 
 import { cmdLaunchOptions, cmdShell } from '../../../runtime/image/cmd-shell.mjs'
@@ -91,6 +101,16 @@ export const there = (file: string) =>
     () => false,
   )
 export const remove = (file: string) => patiently(() => rm(file, { recursive: true, force: true }))
+
+/** Windows moves no folder with a file open in it, as a scan of a new program keeps it, but copies it. */
+async function moveFolder(from: string, to: string): Promise<void> {
+  try {
+    await patiently(() => rename(from, to))
+  } catch (error) {
+    if (!/^(?:EPERM|EACCES|EBUSY)$/u.test((error as NodeJS.ErrnoException).code ?? '')) throw error
+    await cp(from, to, { recursive: true, verbatimSymlinks: true })
+  }
+}
 
 /** Puts a copy of `from`, a file or a link, at `to` in one step, so the command is never missing. */
 export async function put(from: string, to: string): Promise<void> {
@@ -198,7 +218,7 @@ export async function swap(install: OpenCodeInstall): Promise<void> {
     await mkdir(path.dirname(at.package), { recursive: true })
     if (await there(at.package))
       await patiently(() => rename(at.package, path.join(at.before, 'package')))
-    await patiently(() => rename(at.newPackage, at.package))
+    await moveFolder(at.newPackage, at.package)
   }
   for (const name of await commands(at.newBin))
     await put(path.join(at.newBin, name), path.join(at.bin, name))
@@ -212,13 +232,13 @@ export async function restore({ install, hadPackage }: Note): Promise<void> {
   for (const name of kept) await put(path.join(at.before, name), path.join(at.bin, name))
   for (const name of await commands(at.newBin))
     if (!kept.includes(name)) await remove(path.join(at.bin, name))
-  if (!at.package || !at.newPackage) return
+  if (!at.package) return
   const old = path.join(at.before, 'package')
 
   if (await there(old)) {
     await remove(at.package)
     await patiently(() => rename(old, at.package))
-  } else if (!hadPackage && !(await there(at.newPackage))) await remove(at.package)
+  } else if (!hadPackage) await remove(at.package)
 }
 
 /** What a copy interrupted halfway leaves beside the commands. */
