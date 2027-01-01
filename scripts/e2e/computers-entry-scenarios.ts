@@ -1,6 +1,7 @@
 // Buttons that manage computers open Settings › Computers, not a separate page (#4327).
 import { join } from 'node:path'
 
+import { aiListOpener } from './ai-list.ts'
 import { artifacts } from './processes.ts'
 import { newTask, openBotTask, send } from './ui.ts'
 
@@ -20,7 +21,7 @@ async function expectComputersInSettings(page: Page, shot: string, behind: Locat
 }
 
 async function manageFromRuntimeMenu(page: Page, within: Locator) {
-  await within.getByRole('button', { name: /^AI:/ }).first().click()
+  await (await aiListOpener(page, within)).click()
   await page.getByRole('menuitem', { name: 'Manage computers and AI' }).click()
 }
 

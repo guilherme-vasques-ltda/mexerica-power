@@ -89,6 +89,8 @@ async function shootCell(page: Page, who: string, title: string, file: string) {
 export const teamActivityScenarios: Scenario[] = [
   {
     name: "a member sees the whole team's activity and stats, with only their own sessions titled",
+    // The app may ask for the teammate's private session, and the server refuses it.
+    expected: /"path":"\/agent\/conversations\/e2e-private-\d+","status":404/,
     run: async (page, stack) => {
       // The teammate signs in and makes a team, so the app's own person joins it as a member.
       const anonymous = api(stack, '')

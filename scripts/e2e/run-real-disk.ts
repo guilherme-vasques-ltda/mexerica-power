@@ -86,7 +86,7 @@ try {
   console.log(`Real statfs after filling: ${usedPercent().toFixed(1)}% used`)
   await chooseLocal(page)
   await page
-    .getByText('moved this job from Claude Code in E2E fixture agent to')
+    .getByText('moved this job from Claude Code · E2E fixture agent to')
     .filter({ visible: true })
     .waitFor()
   await send(page, 'Check the fictional release on this computer')

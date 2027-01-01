@@ -20,9 +20,26 @@ defaults write -g ApplePersistenceIgnoreState -bool true
 defaults write com.apple.TextEdit NSQuitAlwaysKeepsWindows -bool false
 touch ~/.disposable-mac
 killall Finder Dock SystemUIServer cfprefsd 2>/dev/null || true
-# Notes greets once: Return goes past it.
+# Notes greets once and then offers iCloud: both would stand in the way of every request with notes.
 open -a Notes && sleep 4
-osascript -e 'tell application "System Events" to key code 36' || true
-sleep 1 && pkill -9 -x Notes || true
+for _ in 1 2 3 4 5 6; do
+  osascript >/dev/null 2>&1 <<'APPLE' || true
+tell application "System Events" to tell process "Notes"
+  set frontmost to true
+  repeat with label in {"Continuar", "Continue", "Cancelar", "Cancel"}
+    try
+      click button (label as text) of sheet 1 of window 1
+      delay 1
+    end try
+  end repeat
+end tell
+APPLE
+  sleep 1
+done
+pkill -9 -x Notes || true
+open -a Notes && sleep 3
+echo "Notes, to look at before the run:"
+osascript -e 'tell application "System Events" to tell process "Notes" to get {name of windows, count of sheets of window 1}' || true
+pkill -9 -x Notes || true
 plutil -extract CFBundleShortVersionString raw /Applications/Mexerica.app/Contents/Info.plist
 sw_vers -productVersion
