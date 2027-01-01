@@ -1,8 +1,10 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { transferFile } from '@mexerica/sandbox'
 import { z } from 'zod'
 
 import { config } from '@/config'
 import { AppError } from '@/lib/errors'
+import { sandboxBinding } from '@/mexerica/sandbox/binding'
 import { createTransfer, finalizeTransfer, releaseTransfer } from '@/lib/file-transfer/service'
 import { logEvent } from '@/lib/observability'
 
@@ -110,132 +112,137 @@ export async function dispatchLocalUpload(
   const device = await requireShellAccess(actorId, teamId, deviceId, 'exec', access)
 
   if (!device.allowLocalExec) return { error: 'device_unavailable' }
-  const socket = new DeviceRuntimeSocket(
-    { userId: device.userId, actorId, deviceId, teamId, purpose: 'upload' },
-    options.deps ?? { bus: tunnelBus(), presence: runtimePresenceStore() },
-  )
-  const transfers = options.transfers ?? {
-    create: createTransfer,
-    finalize: finalizeTransfer,
-    release: releaseTransfer,
-  }
-
-  return new Promise((resolve) => {
-    let settled = false
-    let groupId: string | undefined
-    let confirmed = false
-    let delivered = false
-    let busy = false
-    // A transfer whose file never arrived gives its hourly slot back, so a
-    // failing upload the agent retries does not use up the team's limit. The
-    // upload URLs only ever went to this computer's private stream.
-    const release = async (id: string) => {
-      if (!transfers.release) return
-      try {
-        await transfers.release(scope, id)
-      } catch (error) {
-        logEvent('warn', 'agent.local_upload.release_failed', {
-          team_id: teamId,
-          group_id: id,
-          error: error instanceof Error ? error.message : String(error),
-        })
-      }
+  const binding = await sandboxBinding(device, teamId)
+  const send = () => {
+    const socket = new DeviceRuntimeSocket(
+      { userId: device.userId, actorId, deviceId, teamId, purpose: 'upload' },
+      options.deps ?? { bus: tunnelBus(), presence: runtimePresenceStore() },
+    )
+    const transfers = options.transfers ?? {
+      create: createTransfer,
+      finalize: finalizeTransfer,
+      release: releaseTransfer,
     }
-    // A transfer nobody confirmed is checked against storage, which marks an
-    // object that never arrived as failed for whoever pulls it; only then, and
-    // only if it did not arrive, is its slot given back. A check that fails
-    // proves nothing, so it keeps the slot.
-    const check = async (id: string) => {
-      const view = await transfers.finalize(scope, id).catch(() => undefined)
 
-      if (view && view.status !== 'ready') await release(id)
-    }
-    // Ends the stream. Before the transfer exists this is the caller's answer;
-    // after it, the caller already has its answer and this runs in the background.
-    const finish = (result?: LocalUploadError) => {
-      if (settled) return
-      settled = true
-      clearTimeout(timer)
-      socket.close()
-      if (!groupId) resolve(result ?? { error: 'upload_failed' })
-      else if (!confirmed) void check(groupId)
-      // The computer confirmed, but storage did not have the file.
-      else if (!delivered) void release(groupId)
-    }
-    // The caller waits only until the transfer exists; the bytes then get as
-    // long as the signed URL they travel on.
-    let timer = setTimeout(() => {
-      finish({ error: 'upload_timeout' })
-    }, options.timeoutMs ?? 120_000)
-
-    socket.addEventListener('open', () => {
-      socket.send(JSON.stringify({ path }))
-    })
-    socket.addEventListener('close', () => {
-      finish({ error: 'device_disconnected_or_update_required' })
-    })
-    socket.addEventListener('message', (event) => {
-      void (async () => {
-        if (settled) return
+    return new Promise<LocalUploadResult>((resolve) => {
+      let settled = false
+      let groupId: string | undefined
+      let confirmed = false
+      let delivered = false
+      let busy = false
+      // A transfer whose file never arrived gives its hourly slot back, so a
+      // failing upload the agent retries does not use up the team's limit. The
+      // upload URLs only ever went to this computer's private stream.
+      const release = async (id: string) => {
+        if (!transfers.release) return
         try {
-          const message = JSON.parse(String(event.data))
+          await transfers.release(scope, id)
+        } catch (error) {
+          logEvent('warn', 'agent.local_upload.release_failed', {
+            team_id: teamId,
+            group_id: id,
+            error: error instanceof Error ? error.message : String(error),
+          })
+        }
+      }
+      // A transfer nobody confirmed is checked against storage, which marks an
+      // object that never arrived as failed for whoever pulls it; only then, and
+      // only if it did not arrive, is its slot given back. A check that fails
+      // proves nothing, so it keeps the slot.
+      const check = async (id: string) => {
+        const view = await transfers.finalize(scope, id).catch(() => undefined)
 
-          if (message.t === 'error') {
-            finish({
-              error: fileErrors.has(message.error) ? message.error : 'upload_failed',
-            })
+        if (view && view.status !== 'ready') await release(id)
+      }
+      // Ends the stream. Before the transfer exists this is the caller's answer;
+      // after it, the caller already has its answer and this runs in the background.
+      const finish = (result?: LocalUploadError) => {
+        if (settled) return
+        settled = true
+        clearTimeout(timer)
+        socket.close()
+        if (!groupId) resolve(result ?? { error: 'upload_failed' })
+        else if (!confirmed) void check(groupId)
+        // The computer confirmed, but storage did not have the file.
+        else if (!delivered) void release(groupId)
+      }
+      // The caller waits only until the transfer exists; the bytes then get as
+      // long as the signed URL they travel on.
+      let timer = setTimeout(() => {
+        finish({ error: 'upload_timeout' })
+      }, options.timeoutMs ?? 120_000)
 
-            return
-          }
-          if (message.t === 'done') {
-            finish({ error: 'upload_not_ready' })
+      socket.addEventListener('open', () => {
+        socket.send(JSON.stringify({ path }))
+      })
+      socket.addEventListener('close', () => {
+        finish({ error: 'device_disconnected_or_update_required' })
+      })
+      socket.addEventListener('message', (event) => {
+        void (async () => {
+          if (settled) return
+          try {
+            const message = JSON.parse(String(event.data))
 
-            return
-          }
-          if (busy || message.t !== 'post') {
-            finish({ error: 'invalid_upload_response' })
-
-            return
-          }
-          busy = true
-          let result: unknown
-
-          if (message.suffix === '' && !groupId) {
-            const { files } = intent.parse(message.body)
-            const created = await transfers.create(scope, 'upload', files)
-
-            if (settled) {
-              // The caller was already answered with an error; do not leave it
-              // pending, and give back the slot of a transfer nobody can use.
-              void check(created.groupId)
+            if (message.t === 'error') {
+              finish({
+                error: fileErrors.has(message.error) ? message.error : 'upload_failed',
+              })
 
               return
             }
-            groupId = created.groupId
-            result = created
-            clearTimeout(timer)
-            timer = setTimeout(finish, config.fileTransfer.presignExpirySeconds * 1000)
-            resolve({ groupId, fileName: files[0]!.fileName, size: files[0]!.size })
-          } else if (groupId && message.suffix === `/${groupId}/finalize` && !confirmed) {
-            const view = await transfers.finalize(scope, groupId)
+            if (message.t === 'done') {
+              finish({ error: 'upload_not_ready' })
 
-            result = view
-            confirmed = true
-            delivered = view.status === 'ready'
-          } else {
-            finish({ error: 'invalid_upload_request' })
+              return
+            }
+            if (busy || message.t !== 'post') {
+              finish({ error: 'invalid_upload_response' })
 
-            return
+              return
+            }
+            busy = true
+            let result: unknown
+
+            if (message.suffix === '' && !groupId) {
+              const { files } = intent.parse(message.body)
+              const created = await transfers.create(scope, 'upload', files)
+
+              if (settled) {
+                // The caller was already answered with an error; do not leave it
+                // pending, and give back the slot of a transfer nobody can use.
+                void check(created.groupId)
+
+                return
+              }
+              groupId = created.groupId
+              result = created
+              clearTimeout(timer)
+              timer = setTimeout(finish, config.fileTransfer.presignExpirySeconds * 1000)
+              resolve({ groupId, fileName: files[0]!.fileName, size: files[0]!.size })
+            } else if (groupId && message.suffix === `/${groupId}/finalize` && !confirmed) {
+              const view = await transfers.finalize(scope, groupId)
+
+              result = view
+              confirmed = true
+              delivered = view.status === 'ready'
+            } else {
+              finish({ error: 'invalid_upload_request' })
+
+              return
+            }
+            busy = false
+            if (!settled) socket.send(JSON.stringify({ result }))
+          } catch (error) {
+            finish(errorFrom(error))
           }
-          busy = false
-          if (!settled) socket.send(JSON.stringify({ result }))
-        } catch (error) {
-          finish(errorFrom(error))
-        }
-      })()
+        })()
+      })
+      void socket.connect().catch(() => {
+        finish({ error: 'device_unavailable' })
+      })
     })
-    void socket.connect().catch(() => {
-      finish({ error: 'device_unavailable' })
-    })
-  })
+  }
+
+  return binding ? transferFile(binding, 'upload', send) : send()
 }
