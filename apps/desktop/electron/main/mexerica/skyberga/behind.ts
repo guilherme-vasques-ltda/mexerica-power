@@ -95,6 +95,14 @@ export function createBehind(core: Core, deps: Deps) {
       if (next !== turnId) held = null
       turnId = next
     },
+    /** Keeps this window as the place while it is covered: a browser too, for one press. */
+    pin(this: void, bundleId: string, sessionId: string, turn: string) {
+      held = { bundleId, sessionId }
+      turnId = turn
+    },
+    unpin(this: void) {
+      held = null
+    },
     reach: async (step: WorkStep, grant: SkybergaGrant, signal: AbortSignal) =>
       pressedThere(step) || raise(grant, signal),
     async direct(

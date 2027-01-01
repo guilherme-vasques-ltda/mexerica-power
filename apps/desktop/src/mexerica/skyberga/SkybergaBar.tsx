@@ -107,6 +107,8 @@ function Action({ view, small, resuming, onPause, onResume, clickCounts, beganRe
       }}
       onClick={(event) => {
         if (resume) {
+          // What is being typed may be a password, so no key continues.
+          if (view.byHand && event.detail === 0) return
           // Clicks in a row that paused never continue. A key press has no detail.
           if (clickCounts() && (event.detail === 0 || beganRef.current === 'resume')) onResume()
 

@@ -1,0 +1,100 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+// Lets go of a password field on this Mac. A helper with nowhere to write is the app in front for a
+// moment, and macOS and the browser turn the lock of the field off by themselves. No window of
+// Mexerica takes a key or moves, and nobody moves the cursor out of the field.
+import { spawn } from 'node:child_process'
+
+import { watchFor } from '../step-evidence.ts'
+import { nativeHelper } from '../windows.ts'
+
+import type { registerDesktopLive } from '../../../skyberga/live/desktop-live.ts'
+import type { createDesktopSession } from '../desktop-session.ts'
+import type { SkybergaGrant } from '../../../../../../../packages/skyberga/src/v1.3.ts'
+import type { YoursDeps } from './yours.ts'
+
+type Core = Pick<
+  NonNullable<ReturnType<typeof createDesktopSession>>,
+  'controller' | 'runtime' | 'work' | 'root'
+>
+type Hands = NonNullable<ReturnType<typeof registerDesktopLive>['password']>
+type Mode = SkybergaGrant['mode']
+
+const FREE = { watchMs: 3000, pollMs: 50 }
+
+/** The helper that takes the keys. `front`: it has them. */
+function takeKeys(helper: string) {
+  const child = spawn(helper, ['--take-keys'], { stdio: ['pipe', 'pipe', 'ignore'] })
+  let front = false
+
+  child.stdout.once('data', () => {
+    front = true
+  })
+  child.on('error', () => {})
+  child.stdin.on('error', () => {})
+  child.once('exit', () => {
+    front = false
+  })
+
+  return { front: () => front, stop: () => child.stdin.end() }
+}
+
+export function yoursOnDesktop(
+  { controller, runtime, work, root }: Core,
+  hands: Hands,
+  keysOf = () => takeKeys(nativeHelper(root, 'guard')),
+): YoursDeps {
+  const secure = () => runtime.guard?.health().secureInput ?? true
+  let held: { bundleId: string; mode: Mode; keys: ReturnType<typeof keysOf> } | null = null
+
+  async function setMode(mode: Mode) {
+    const grant = controller.grant()
+
+    if (!grant || grant.mode === mode) return true
+    const { sessionId, generation } = grant
+
+    return (await controller.command(grant, { type: 'setMode', sessionId, generation, mode })).ok
+  }
+
+  return {
+    look: async (signal) => {
+      const grant = controller.grant()
+
+      return grant && hands.sees(grant, signal)
+    },
+    secure,
+    paused: work.paused,
+    resume: () => work.resume(),
+    async behind({ bundleId }, turnId) {
+      const grant = controller.grant()
+
+      if (!grant || !bundleId || held) return false
+      const keys = keysOf()
+
+      held = { bundleId, mode: grant.mode, keys }
+      const free = await watchFor(
+        () => (keys.front() && !secure() ? true : null),
+        new AbortController().signal,
+        FREE,
+      )
+
+      // In the background a window may be covered, and only its buttons are pressed.
+      if (!free || !(await setMode('background'))) return false
+      hands.pin(bundleId, grant.sessionId, turnId)
+
+      return work.resume()
+    },
+    async back() {
+      if (!held) return
+      const { bundleId, mode, keys } = held
+
+      hands.unpin()
+      // Before the page is in front again, where its field could take the cursor back.
+      const asBefore = await setMode(mode)
+
+      await hands.open({ bundleId, name: '', sensitive: false, ownApp: false }).catch(() => {})
+      keys.stop()
+      held = null
+      if (!asBefore) await setMode(mode)
+    },
+  }
+}

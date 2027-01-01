@@ -1,0 +1,308 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+
+import { isSavedStep } from '../../../../../shared/mexerica/skyberga-saved/types.ts'
+import { jumpClock } from '../../../../../test-fixtures/clock/jump-clock.ts'
+import {
+  stepTemplates,
+  stepWords,
+  templateLocales,
+} from '../../../../../shared/mexerica/skyberga-saved/step-words.ts'
+import { fakeMac, fakeSession } from '../fake-mac.ts'
+import { readWorkSteps } from '../work-step.ts'
+
+import { mayHelp } from './help.ts'
+import { readStep } from './read-step.ts'
+import { createSavedRecorder } from './recorder.ts'
+import { createSavedRunner } from './runner.ts'
+import { unsavable } from './savable.ts'
+import { createYours } from './yours.ts'
+import { yoursOnDesktop } from './yours-desktop.ts'
+
+import type { SavedStep } from '../../../../../shared/mexerica/skyberga-saved/types.ts'
+import type { WorkReport } from '../step-left.ts'
+
+jumpClock()
+const yours: SavedStep = { action: 'yours' }
+const open: SavedStep = { action: 'open_app', app: 'Safari' }
+const click = (label: string): SavedStep => ({ action: 'click', role: 'AXButton', label })
+const SHEET = [open, yours, click('Entrar'), click('Registrar')]
+
+/** A page with a password, and what comes after it. `right`: whether the password is accepted. */
+async function rig(steps = SHEET, right = true) {
+  const mac = fakeMac()
+  const safari = mac.windows.Safari!
+  const pressed: string[] = []
+  const at = { secure: false, lets: true, behind: 0, back: 0 }
+  const button = (label: string, press = () => {}) => ({
+    role: 'AXButton',
+    label,
+    press: () => {
+      pressed.push(label)
+      press()
+    },
+  })
+  const inside = () => {
+    safari.controls = [button('Registrar'), button('Aprovar (8)')]
+  }
+  const login = (label = 'Entrar') => {
+    safari.controls = [
+      { role: 'AXSecureTextField', label: 'Senha' },
+      button(label, () => right && inside()),
+    ]
+  }
+
+  login()
+  const session = await fakeSession(mac)
+  const passwords = createYours({
+    look: async (signal) => {
+      const grant = session.controller.grant()!
+      const sight = at.secure ? null : await session.sees(grant, signal)
+
+      return sight
+    },
+    secure: () => at.secure,
+    paused: session.work.paused,
+    resume: session.work.resume,
+    async behind() {
+      at.behind++
+      if (at.lets) at.secure = false
+
+      return at.lets
+    },
+    async back() {
+      at.back++
+    },
+  })
+  const runner = createSavedRunner({
+    steps: session.steps,
+    grant: () => session.controller.grant(),
+    checkpoint: session.work.checkpoint,
+    volume: async () => true,
+    changed: () => {},
+    yours: passwords,
+  })
+  const request = { id: 'a', name: 'folha de ponto', steps }
+  const until = async (ready: () => unknown) => {
+    for (let n = 0; n < 2000 && !ready(); n++) await new Promise((done) => setTimeout(done, 20))
+    assert.ok(ready())
+  }
+  const ended = runner.run(request)
+
+  await until(() => runner.progress()?.yours)
+  // Long enough for the page to be looked at.
+  await new Promise((done) => setTimeout(done, 2000))
+
+  return { ...session, mac, safari, pressed, at, login, inside, passwords, runner, ended, until }
+}
+
+test('the person types the password, and Continue presses the button after it once', async () => {
+  const { at, ended, passwords, pressed, runner } = await rig()
+
+  assert.deepEqual([runner.progress()?.at, runner.progress()?.yours, pressed], [1, 'type', []])
+  at.secure = true
+  assert.equal(passwords.carryOn(), true)
+  assert.deepEqual(await ended, { how: 'done' })
+  assert.deepEqual([pressed, at.behind, at.back], [['Entrar', 'Registrar'], 1, 1])
+  assert.equal(passwords.carryOn(), false)
+})
+
+test('a lock that stays on leaves everything to the person, and lets go at the next try', async () => {
+  const { at, ended, passwords, pressed, runner, until } = await rig()
+
+  Object.assign(at, { secure: true, lets: false })
+  passwords.carryOn()
+  await until(() => runner.progress()?.yours === 'leave')
+  assert.deepEqual([pressed, at.back], [[], 1])
+  at.secure = false
+  passwords.carryOn()
+  assert.equal((await ended).how, 'done')
+  assert.deepEqual([pressed, at.behind], [['Entrar', 'Registrar'], 1])
+})
+
+test('what is no button waits for the cursor to leave the field', async () => {
+  const { at, passwords, pressed, runner, until } = await rig([
+    open,
+    yours,
+    { ...click('Entrar'), role: 'AXLink' } as SavedStep,
+  ])
+
+  at.secure = true
+  passwords.carryOn()
+  await until(() => runner.progress()?.yours === 'leave')
+  assert.deepEqual([at.behind, pressed], [0, []])
+  runner.cut()
+})
+
+test('another site or another window in its place gets no press', async () => {
+  for (const secure of [true, false])
+    for (const change of [{ site: 'https://other.test' }, { id: 999 }]) {
+      const { at, ended, passwords, pressed, safari } = await rig()
+
+      at.secure = secure
+      Object.assign(safari, change)
+      passwords.carryOn()
+      assert.equal((await ended).how, 'stopped')
+      assert.deepEqual(pressed, [])
+    }
+})
+
+test('a wrong password is not tried again', async () => {
+  for (const secure of [true, false]) {
+    const { at, ended, passwords, pressed } = await rig(SHEET, false)
+
+    at.secure = secure
+    passwords.carryOn()
+    assert.deepEqual(await ended, { how: 'stopped', at: 1, reason: 'yours' })
+    assert.deepEqual(pressed, ['Entrar'])
+  }
+})
+
+test('two buttons of that name, or another name, get no press', async () => {
+  for (const labels of [['Entrar', 'Entrar'], ['Não entrar'], ['Entrar e excluir conta']]) {
+    const { at, ended, passwords, pressed, safari } = await rig()
+
+    safari.controls = [
+      safari.controls[0]!,
+      ...labels.map((label) => ({ role: 'AXButton', label, press: () => pressed.push(label) })),
+    ] as typeof safari.controls
+    at.secure = true
+    passwords.carryOn()
+    assert.equal((await ended).how, 'stopped')
+    assert.deepEqual(pressed, [])
+  }
+})
+
+test('the person who entered by themselves is not asked to enter again', async () => {
+  const { ended, inside, passwords, pressed } = await rig()
+
+  inside()
+  passwords.carryOn()
+  assert.equal((await ended).how, 'done')
+  assert.deepEqual(pressed, ['Registrar'])
+})
+
+test('a button that approves keeps its question, and is never skipped', async () => {
+  const steps = [open, yours, click('Aprovar (3)')]
+  const { at, ended, hold, login, passwords, pressed } = await rig(steps)
+  const asked: unknown[] = []
+
+  hold.subscribe((notice) => notice && asked.push(notice.to))
+  login('Aprovar (8)')
+  at.secure = true
+  passwords.carryOn()
+  assert.equal((await ended).how, 'done')
+  assert.deepEqual([asked, pressed], [['Aprovar (8)'], ['Aprovar (8)']])
+})
+
+test('cancel ends the wait', async () => {
+  const { ended, passwords, pressed, runner } = await rig()
+
+  runner.cut()
+  assert.deepEqual(await ended, { how: 'cut' })
+  assert.deepEqual([passwords.carryOn(), pressed], [false, []])
+})
+
+test('the keys go to a helper, one window is pressed behind it, and all is as it was after', async () => {
+  const mac = fakeMac()
+  const session = await fakeSession(mac)
+  const did: string[] = []
+  const lock = { on: true }
+  const at = { front: true }
+  const { controller, work, sees } = session
+  const mode = () => controller.grant()?.mode
+  const hands = {
+    sees,
+    pin: (app: string) => did.push('pin ' + app),
+    unpin: () => did.push('unpin'),
+    open: async ({ bundleId }: { bundleId: string }) => did.push(`open ${bundleId} ${mode()!}`),
+  }
+  const core = {
+    controller,
+    work,
+    root: '',
+    runtime: { guard: { health: () => ({ secureInput: lock.on }) } },
+  }
+  const made = yoursOnDesktop(core as never, hands as never, () => {
+    did.push('keys')
+    if (at.front) lock.on = false
+
+    return { front: () => at.front, stop: () => did.push('keys back') }
+  })
+  mac.front = 'Safari'
+  const window = { ...session.surface()!, bundleId: 'com.apple.Safari' }
+
+  assert.equal(await made.behind(window, 'turn'), true)
+  assert.equal(mode(), 'background')
+  await made.back()
+  const all = ['keys', 'pin com.apple.Safari', 'unpin', 'open com.apple.Safari act', 'keys back']
+
+  assert.deepEqual([did, mode()], [all, 'act'])
+  did.length = 0
+  Object.assign(at, { front: false })
+  lock.on = true
+  assert.equal(await made.behind(window, 'turn'), false)
+  await made.back()
+  assert.deepEqual([did, mode()], [all.filter((what) => !what.startsWith('pin')), 'act'])
+})
+
+test('a stop is saved with nothing about the field, and no key right after it', () => {
+  assert.ok(isSavedStep(yours))
+  assert.ok(!isSavedStep({ ...yours, label: 'Senha' }))
+  assert.equal(unsavable(SHEET), null)
+  for (const keys of ['return', 'enter', 'space', 'tab'])
+    assert.deepEqual(unsavable([open, yours, { action: 'keys', keys }]), { why: 'other', at: 2 })
+  assert.equal(unsavable([open, yours, click('Entrar'), { action: 'keys', keys: 'cmd+n' }]), null)
+  assert.ok(!mayHelp({ id: 'a', name: 'x', steps: SHEET }, 3))
+  for (const locale of templateLocales) {
+    assert.ok(stepTemplates(locale).yours, locale)
+    assert.deepEqual(readStep(stepWords(yours, locale), locale), yours, locale)
+  }
+})
+
+const report = (statuses: WorkReport['steps'][number]['status'][], reason?: 'locked') =>
+  ({
+    status: reason ? 'failed' : 'done',
+    steps: statuses.map((status, index) => ({
+      index,
+      status,
+      ...(status === 'failed' && { reason }),
+    })),
+  }) as WorkReport
+
+test('a password in what was just done is kept as a stop', () => {
+  const recorder = createSavedRecorder({
+    account: () => 'ana',
+    target: async () => null,
+    changed: () => {},
+  })
+  const site = { action: 'open_url', url: 'https://ponto.test/' }
+  const secret = { action: 'type', role: 'AXSecureTextField', text: 'girassol' }
+  const named = { action: 'type', role: 'AXTextField', label: 'Senha', text: 'girassol' }
+  const enter = { action: 'click', role: 'AXButton', label: 'Entrar' }
+  const job = (steps: object[], ...told: Parameters<typeof report>) =>
+    recorder.job(readWorkSteps(steps)!, report(...told))
+
+  for (const field of [secret, named]) {
+    recorder.clear()
+    job([site, field], ['done', 'failed'], 'locked')
+    assert.deepEqual(recorder.now(), { steps: [site] }, 'with nothing after it there is no stop')
+    recorder.yours(null)
+    job([enter], ['done'])
+    assert.deepEqual(recorder.now(), { steps: [site, yours, enter] })
+    assert.ok(!JSON.stringify(recorder.now()).includes('girassol'))
+  }
+  recorder.clear()
+  recorder.yours(1)
+  job([site, enter], ['done', 'done'])
+  assert.deepEqual(recorder.now(), { steps: [site, yours, enter] })
+  recorder.clear()
+  recorder.yours(null)
+  assert.deepEqual(recorder.now(), { why: 'nothing' })
+  recorder.add([{ action: 'open_app', app: 'Mail' }])
+  recorder.yours(null)
+  recorder.add([{ action: 'open_app', app: 'Notes' }])
+  assert.equal(JSON.stringify(recorder.now()).includes('yours'), false)
+  recorder.dispose()
+})

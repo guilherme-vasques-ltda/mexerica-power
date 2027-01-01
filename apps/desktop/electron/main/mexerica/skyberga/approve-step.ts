@@ -74,6 +74,13 @@ export function namedNow(step: WorkStep, { screen, named }: Sight): WorkStep | n
     : null
 }
 
+/** Whether this is still the window and the site where the password was typed. */
+export const landsOn = ({ lands }: WorkStep, { window }: Sight) =>
+  !lands ||
+  (lands.appPid === window.appPid &&
+    lands.windowId === window.windowId &&
+    lands.site === window.site)
+
 /** A page may take this long to show it. */
 const APPEAR = { watchMs: 6000, pollMs: 250 }
 

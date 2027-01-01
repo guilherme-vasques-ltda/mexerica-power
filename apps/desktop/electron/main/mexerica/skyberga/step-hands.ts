@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 337] -- One hand for every kind of step. */
+/* eslint max-lines: ["error", 345] -- One hand for every kind of step. */
 // The hands behind work in several steps: the same gate, resolver, executor and fixed lock as Live.
 import { randomUUID } from 'node:crypto'
 
@@ -265,6 +265,12 @@ export function createStepHands(deps: Deps) {
       )
 
       return !either.aborted && outcome.ok
+    },
+    /** What the window in front shows, with no field read. */
+    async sees(this: void, grant: SkybergaGrant, signal: AbortSignal) {
+      const state = await read(grant, signal)
+
+      return state && !signal.aborted ? sightOf(state) : null
     },
     readWhole: (window: WindowAddress | null) => deps.snapshot.readWhole(window),
     nameField: (grant: SkybergaGrant) => nameFieldOf(deps.checkCapture(grant), deps.focus),

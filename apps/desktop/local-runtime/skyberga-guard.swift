@@ -1310,6 +1310,35 @@ if arguments.first == "--focus" {
     try answer(result)
 }
 
+final class NoKeys: NSPanel {
+    override var canBecomeKey: Bool { true }
+    override func keyDown(with event: NSEvent) {}
+    override func performKeyEquivalent(with event: NSEvent) -> Bool { true }
+}
+
+/// The app in front for a moment, with nowhere to write: a password field lets go, and the keys of a
+/// person still typing go nowhere. No window of Mexerica moves. It ends with its standard input.
+func takeKeys() -> Never {
+    let app = NSApplication.shared
+    app.setActivationPolicy(.accessory)
+    let panel = NoKeys(contentRect: NSRect(x: 0, y: 0, width: 1, height: 1),
+                       styleMask: [.borderless], backing: .buffered, defer: false)
+    panel.isOpaque = false
+    panel.backgroundColor = .clear
+    panel.level = .floating
+    panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
+    NotificationCenter.default.addObserver(forName: NSWindow.didBecomeKeyNotification, object: panel, queue: .main) { _ in
+        FileHandle.standardOutput.write(Data("front\n".utf8))
+    }
+    FileHandle.standardInput.readabilityHandler = { if $0.availableData.isEmpty { exit(0) } }
+    DispatchQueue.main.async {
+        app.activate(ignoringOtherApps: true)
+        panel.makeKeyAndOrderFront(nil)
+    }
+    app.run()
+    exit(0)
+}
+
 if CommandLine.arguments.dropFirst().first == "--self-test" {
     let editor = CGRect(x: 100, y: 100, width: 113, height: 36)
     let inside = CGRect(x: 103, y: 103, width: 107, height: 30)
@@ -1479,6 +1508,7 @@ if CommandLine.arguments.dropFirst().first == "--self-test" {
     exit(0)
 }
 
+if CommandLine.arguments.dropFirst() == ["--take-keys"] { takeKeys() }
 guard CommandLine.arguments.count == 2, CommandLine.arguments[1].hasPrefix("/") else { exit(64) }
 _ = signal(SIGPIPE, SIG_IGN)
 _ = fcntl(STDOUT_FILENO, F_SETFL, O_NONBLOCK)

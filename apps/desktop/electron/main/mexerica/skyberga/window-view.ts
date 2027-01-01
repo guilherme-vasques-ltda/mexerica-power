@@ -47,6 +47,8 @@ export type Sight = {
   pair?: string
   /** Every control of a role by its name, also past what `screen` holds. Never sent. */
   named?: (role: string) => string[]
+  /** A password field is on the screen. Nothing else is said of it. */
+  secure?: boolean
   /** A field of the browser itself, outside the page. */
   own?: (step: WorkStep) => boolean
   /** The content that typing leaves as it is: no fields, and no buttons, which often follow them. */
@@ -230,6 +232,7 @@ export function sightOf(snapshot: AxSnapshot, probe?: MessageProbe): Sight {
 
   return {
     screen: windowView(snapshot),
+    secure: snapshot.nodes.some(({ role }) => role === 'AXSecureTextField'),
     named: (role) =>
       snapshot.nodes.flatMap((node) =>
         node.role === role && node.enabled !== false ? node.label || node.title || [] : [],

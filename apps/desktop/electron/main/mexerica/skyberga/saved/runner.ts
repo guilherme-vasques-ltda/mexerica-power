@@ -4,10 +4,10 @@
 import { randomUUID } from 'node:crypto'
 
 import { asksToApprove } from '../../../../../shared/mexerica/skyberga-saved/approves.ts'
-import { bareName, counts } from '../approve-step.ts'
 
 import { mayHelp } from './help.ts'
-import { engineSteps, forEngine } from './savable.ts'
+import { ENDINGS, REASONS, listsOf, recounted } from './runner-parts.ts'
+import { engineSteps } from './savable.ts'
 
 import type {
   SavedRequest,
@@ -15,36 +15,15 @@ import type {
   StopReason,
 } from '../../../../../shared/mexerica/skyberga-saved/types.ts'
 import type { SkybergaGrant } from '../../../../../../../packages/skyberga/src/v1.3.ts'
-import type { StepReport, WorkReport } from '../step-left.ts'
+import type { WorkReport } from '../step-left.ts'
 import type { Job } from '../step-result.ts'
 import type { SkybergaStepWork } from '../step-work.ts'
-import type { WorkStep } from '../work-step.ts'
+import type { Landing, WorkStep } from '../work-step.ts'
 import type { VolumeAction } from '../volume.ts'
 import type { SkybergaSavedHelp } from './help.ts'
+import type { SkybergaYours } from './yours.ts'
 
 const WAIT_MS = 60_000
-
-const REASONS: Partial<Record<NonNullable<StepReport['reason']>, StopReason>> = {
-  not_found: 'missing',
-  recipient_unknown: 'missing',
-  app_unsure: 'missing',
-  target_changed: 'missing',
-  screen_unavailable: 'missing',
-  locked: 'yours',
-  protected_app: 'yours',
-  show_mode: 'mode',
-  act_only: 'mode',
-  actions_disabled: 'mode',
-  apps_off: 'mode',
-  person_busy: 'person',
-  unconfirmed: 'unsure',
-  already_handled: 'unsure',
-}
-
-const ENDINGS: Partial<Record<WorkReport['status'], StopReason>> = {
-  uncertain: 'unsure',
-  cancelled: 'refused',
-}
 
 export type Progress = {
   request: SavedRequest
@@ -52,6 +31,8 @@ export type Progress = {
   state: 'running' | 'done' | 'stopped'
   /** The AI is looking for this step, or found one of them. */
   help?: true
+  /** The person types a password. `leave`: the cursor has to leave the field first. */
+  yours?: 'type' | 'leave'
 }
 /** A control that was found under another name. */
 export type Renamed = { at: number; step: SavedStep }
@@ -65,7 +46,7 @@ type Ended =
       screen?: WorkReport['screen']
       absent?: boolean
     }
-type Run = { turnId: string; abort: AbortController }
+type List = { first: number; steps: SavedStep[] }
 type Deps = {
   steps: Pick<SkybergaStepWork, 'start' | 'lastAsked' | 'wait' | 'subscribe' | 'drop'>
   grant: () => SkybergaGrant | null
@@ -75,47 +56,15 @@ type Deps = {
   changed: () => void
   /** Asks the AI for a step that was not found. Null when it cannot be asked. */
   help?: () => SkybergaSavedHelp['find'] | null
+  /** Waits for the person to type a password. */
+  yours?: Pick<SkybergaYours, 'pass' | 'back' | 'left'>
   /** How long the end of a request stays on the bar. */
   shownMs?: number
 }
 
-/** What only leads somewhere. In a file the number is part of its name, and "Approve (3)" says how many, which its question shows. */
-const COUNTED = /^AX(?:Link|RadioButton|Tab|StaticText)$/u
-
-/** "Inbox (3)" as the only "Inbox" with another count on this screen, by its whole name. */
-function recounted(step: SavedStep, screen: WorkReport['screen'] | undefined): SavedStep | null {
-  if (
-    step.action !== 'click' ||
-    !counts(step.label) ||
-    !(COUNTED.test(step.role) || asksToApprove(step))
-  )
-    return null
-  const name = bareName(step.label)
-  const same = screen?.controls.filter(
-    ({ role, label }) => role === step.role && bareName(label) === name,
-  )
-
-  return name && same?.length === 1 && !screen?.more ? { ...step, label: same[0]!.label } : null
-}
-
-/** The steps in the lists the engine takes, and the volume between them. */
-function listsOf(steps: readonly SavedStep[], from: number) {
-  const lists: { first: number; steps: SavedStep[] }[] = []
-
-  for (const [at, step] of steps.entries()) {
-    if (at < from) continue
-    const last = lists.at(-1)
-
-    if (last && forEngine(step) && last.steps.every(forEngine)) last.steps.push(step)
-    else lists.push({ first: at, steps: [step] })
-  }
-
-  return lists
-}
-
 export function createSavedRunner(deps: Deps) {
   let progress: Progress | null = null
-  let current: Run | null = null
+  let current: { turnId: string; abort: AbortController } | null = null
   let fade: ReturnType<typeof setTimeout> | undefined
   /** The lists that stopped at a control their own window, read whole, does not have. */
   const absent = new Set<string>()
@@ -132,13 +81,14 @@ export function createSavedRunner(deps: Deps) {
 
   async function engine(
     request: SavedRequest,
-    list: { first: number; steps: SavedStep[] },
+    list: List,
     planned: readonly WorkStep[],
     turnId: string,
     signal: AbortSignal,
+    lands?: Landing,
   ): Promise<Ended> {
     const grant = deps.grant()
-    const work = engineSteps(list.steps)
+    const work = engineSteps(list.steps)?.map((step) => (lands ? { ...step, lands } : step))
     const id = randomUUID()
 
     if (!grant || signal.aborted) return { how: 'cut' }
@@ -180,6 +130,29 @@ export function createSavedRunner(deps: Deps) {
     }
   }
 
+  /** The same list, where a name on the screen now may have another count. */
+  async function counted(
+    request: SavedRequest,
+    list: List,
+    ...rest: [readonly WorkStep[], string, AbortSignal, Landing?]
+  ): Promise<Ended> {
+    let ended = await engine(request, list, ...rest)
+
+    // Once for each step, and only when what was saved is nowhere on the screen.
+    for (let tried = -1; ended.how === 'stopped' && ended.reason === 'missing';) {
+      const at: number = ended.at - list.first
+      const again = ended.at === tried ? null : recounted(list.steps[at]!, ended.screen)
+
+      if (!again) break
+      tried = ended.at
+      list.steps = [again, ...list.steps.slice(at + 1)]
+      list.first = ended.at
+      ended = await engine(request, list, ...rest)
+    }
+
+    return ended
+  }
+
   /** The one step that was not found goes to the AI, once in a run, and the rest is done here. */
   async function helped(
     request: SavedRequest,
@@ -203,6 +176,47 @@ export function createSavedRunner(deps: Deps) {
     return { ...ended, helped: true, ...(found.step && { renamed: { at, step: found.step } }) }
   }
 
+  /** The password is the person's. Then the button after it, once, and only where they typed it. */
+  async function person(
+    request: SavedRequest,
+    at: number,
+    turnId: string,
+    signal: AbortSignal,
+  ): Promise<Ended> {
+    const { yours } = deps
+    const next = request.steps[at + 1]
+    const ask = (how: 'type' | 'leave') => show({ request, at, state: 'running', yours: how })
+
+    ask('type')
+    const passed = await yours?.pass(next, turnId, signal, () => ask('leave'))
+
+    if (!passed) return yours ? { how: 'cut' } : { how: 'stopped', at, reason: 'yours' }
+    if (passed.how === 'elsewhere') return { how: 'stopped', at, reason: 'yours' }
+    if (passed.how === 'gone') {
+      // A question is never skipped, only a button that did what the person did by themselves.
+      const skip = passed.entered && !!next && !asksToApprove(next)
+
+      return steps(request, at + (skip ? 2 : 1), turnId, signal)
+    }
+    if (next?.action !== 'click' && next?.action !== 'send')
+      return steps(request, at + 1, turnId, signal)
+    const planned = engineSteps(request.steps.slice(at + 1)) ?? []
+    const list = { first: at + 1, steps: [next] }
+
+    show({ request, at: at + 1, state: 'running' })
+    const lands = next.action === 'click' ? passed.landing : undefined
+    const ended = await counted(request, list, planned, turnId, signal, lands).finally(() =>
+      passed.how === 'behind' ? yours!.back() : undefined,
+    )
+
+    if (ended.how !== 'done') return ended
+    // Still there: what was typed is wrong or incomplete, and trying again could lock the account.
+    if (request.steps[at + 2]?.action !== 'yours' && !(await yours!.left(passed.landing, signal)))
+      return signal.aborted ? { how: 'cut' } : { how: 'stopped', at, reason: 'yours' }
+
+    return steps(request, at + 2, turnId, signal)
+  }
+
   async function steps(
     request: SavedRequest,
     from: number,
@@ -216,20 +230,10 @@ export function createSavedRunner(deps: Deps) {
       show({ request, at: list.first, state: 'running' })
       const [step] = list.steps
 
+      if (step?.action === 'yours') return person(request, list.first, turnId, signal)
       if (step?.action !== 'volume') {
-        let ended = await engine(request, list, planned, turnId, signal)
+        const ended = await counted(request, list, planned, turnId, signal)
 
-        // Once for each step, and only when what was saved is nowhere on the screen.
-        for (let tried = -1; ended.how === 'stopped' && ended.reason === 'missing';) {
-          const at: number = ended.at - list.first
-          const again = ended.at === tried ? null : recounted(list.steps[at]!, ended.screen)
-
-          if (!again) break
-          tried = ended.at
-          list.steps = [again, ...list.steps.slice(at + 1)]
-          list.first = ended.at
-          ended = await engine(request, list, planned, turnId, signal)
-        }
         if (ended.how === 'stopped' && ended.absent && mayAsk)
           return (await helped(request, ended.at, turnId, signal, ended.screen)) ?? ended
         if (ended.how !== 'done') return ended
@@ -252,7 +256,7 @@ export function createSavedRunner(deps: Deps) {
       if (gone && turnId === current?.turnId) absent.add(id)
     },
     async run(request: SavedRequest, from = 0): Promise<Ended> {
-      const mine: Run = { turnId: `saved-${randomUUID()}`, abort: new AbortController() }
+      const mine = { turnId: `saved-${randomUUID()}`, abort: new AbortController() }
 
       current = mine
       const ended = await steps(request, from, mine.turnId, mine.abort.signal).catch((): Ended => ({

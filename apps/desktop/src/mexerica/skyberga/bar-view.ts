@@ -42,6 +42,7 @@ export type BarView = {
   onAir: { mic: boolean; screen: boolean }
   action: 'pause' | 'resume' | null
   canResume: boolean
+  byHand?: true
   end: 'stop' | 'close'
   /** The person has something to answer, or something failed: the bar opens by itself. */
   attention: boolean
