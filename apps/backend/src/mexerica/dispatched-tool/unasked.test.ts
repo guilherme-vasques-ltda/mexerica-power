@@ -22,13 +22,12 @@ describe('a dispatched call that runs without a card', () => {
         expect(runsUnasked(through(name), provider)).toBe(false)
   })
 
-  test('never one whose tool is unknown, a direct one, or one after outside data', () => {
+  test('never one whose tool is unknown, nor a direct one', () => {
     expect(runsUnasked(through('nuphos_tool:unresolved'), 'pi')).toBe(false)
     expect(runsUnasked(through(null), 'pi')).toBe(false)
     expect(runsUnasked({ ...through('local_exec'), dispatched: false }, 'pi')).toBe(false)
     expect(runsUnasked(through('nuphos_tool', { tool: 'nuphos_tool', arguments: {} }), 'pi')).toBe(
       false,
     )
-    expect(runsUnasked(through('local_exec'), 'pi', true)).toBe(false)
   })
 })

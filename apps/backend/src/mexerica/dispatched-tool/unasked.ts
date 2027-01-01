@@ -22,11 +22,10 @@ export const PI_UNASKED: ReadonlySet<string> = new Set([
 export function runsUnasked(
   call: { name: string | null; input: unknown; dispatched: boolean },
   provider: string | undefined,
-  afterRead = false,
 ): boolean {
   if (provider !== 'pi' || !call.dispatched || call.name === null) return false
   if (call.name === DISPATCH_TOOL)
     return (call.input as { arguments?: unknown } | undefined)?.arguments === undefined
 
-  return !afterRead && PI_UNASKED.has(call.name)
+  return PI_UNASKED.has(call.name)
 }

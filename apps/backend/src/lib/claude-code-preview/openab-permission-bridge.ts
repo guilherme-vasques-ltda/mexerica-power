@@ -6,6 +6,7 @@ import { isHandedOff } from '@/lib/lifecycle'
 import { requiresOwnerApprovalInMeeting } from '@/lib/meetings/restricted-profile'
 import { logEvent } from '@/lib/observability'
 import { renameAsks } from '@/mexerica/act-alone/rename'
+import { isBergaSession } from '@/mexerica/berga/marker'
 import { refuseExecution } from '@/mexerica/berga/permission'
 import { readsOwnPackage } from '@/mexerica/bot-packages/own-read'
 import { PLAN_FIRST_REFUSAL, refusePlanExecution } from '@/mexerica/plan-first/lock'
@@ -39,6 +40,7 @@ import {
 } from './decision-waiter'
 import { approvalCardOf, logSupersededPermission } from './openab-permission-card'
 import { askableInOwnerBotChat } from './owner-bot-chat'
+import { DISPATCH_TOOL } from './preview-tools/antigravity-dispatcher'
 import {
   allowOnce,
   allowedUnattended,
@@ -314,7 +316,11 @@ export async function handleOpenAbPermissionRequest(
   const summary = revealedTool === 'local_cua' ? nativeCuaApprovalSummary(guard.input) : undefined
   const shownOptions = approvalOptionsForTool(request.options, mustAsk || call.dispatched)
   const ownPackage = !mustAsk && readsOwnPackage(call, args.request, args.otherCalls)
-  const unasked = !mustAsk && runsUnasked(call, args.provider, args.afterRead)
+  // Berga reached its tools through the dispatcher before any other Agent on Pi did, and always asked.
+  const unasked =
+    !mustAsk &&
+    runsUnasked(call, args.provider) &&
+    (call.name === DISPATCH_TOOL || !(await isBergaSession(args.conversationId)))
 
   const refusal = guard.refusal ?? outward?.advice
 
