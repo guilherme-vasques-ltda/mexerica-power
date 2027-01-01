@@ -60,8 +60,21 @@ export function fakeBoxDriver(provider: string, options: FakeOptions = {}) {
 export function memoryCloudMachineStore(): CloudMachineStore {
   const rows = new Map<string, CloudMachine>()
   const copy = (row: CloudMachine | undefined) => (row ? { ...row } : null)
+  const setWhileKept = async (id: string, fields: Partial<CloudMachine>) => {
+    const row = rows.get(id)
+
+    if (!row || row.endingAt) return false
+    Object.assign(row, fields)
+
+    return true
+  }
 
   return {
+    setMachine: (id, machineId) => setWhileKept(id, { machineId }),
+    setJoinToken: (id, joinTokenRef) => setWhileKept(id, { joinTokenRef }),
+    find: async (id) => copy(rows.get(id)),
+    findByWork: async (workId) => copy([...rows.values()].find((row) => row.workId === workId)),
+    listWork: async () => [...rows.values()].filter((row) => row.workId).map((row) => ({ ...row })),
     insert: async (machine) => {
       if (rows.has(machine._id)) throw new Error('duplicate')
       rows.set(machine._id, { ...machine })
@@ -81,14 +94,15 @@ export function memoryCloudMachineStore(): CloudMachineStore {
 
       return copy(row)
     },
-    setExpiresAt: async (id, expiresAt) => {
+    markUnjoinedEnding: async (id, now) => {
       const row = rows.get(id)
 
-      if (!row || row.endingAt) return false
-      row.expiresAt = expiresAt
+      if (!row || row.deviceId) return false
+      row.endingAt ??= now
 
       return true
     },
+    setExpiresAt: (id, expiresAt) => setWhileKept(id, { expiresAt }),
     setSize: async (id, size) => {
       const row = rows.get(id)
 

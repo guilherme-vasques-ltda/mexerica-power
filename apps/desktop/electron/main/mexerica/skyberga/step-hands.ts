@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 345] -- One hand for every kind of step. */
+/* eslint max-lines: ["error", 347] -- One hand for every kind of step. */
 // The hands behind work in several steps: the same gate, resolver, executor and fixed lock as Live.
 import { randomUUID } from 'node:crypto'
 
@@ -17,7 +17,9 @@ import type { fileMark } from './save-sheet.ts'
 import { showsPage } from './recipient.ts'
 import { directOf, nameFieldOf } from './step-name.ts'
 import { createReadBack } from './step-read-back.ts'
+import { aimKey } from './aim.ts'
 import { pressesAnswer } from './approve-step.ts'
+import { questionOf } from './step-activity.ts'
 import { returnThatSends } from './return-question.ts'
 import { opens } from './work-step.ts'
 
@@ -122,12 +124,13 @@ export function createStepHands(deps: Deps) {
   }
 
   async function control(
-    { selector, step, ends, lands }: Extract<WorkStep, { direct: null }>,
+    planned: Extract<WorkStep, { direct: null }>,
     grant: SkybergaGrant,
     turnId: string,
     signal: AbortSignal,
     place: InTab<Shown> | null,
   ): Promise<StepResult> {
+    const { selector, step, ends } = planned
     const nothing = (reason: Parameters<typeof refused>[0]) => ({
       outcome: refused(reason),
       sent: false,
@@ -157,8 +160,8 @@ export function createStepHands(deps: Deps) {
     try {
       const result = await deps.submit(intent, turnId, {
         signal,
-        counted: ends !== null,
-        held: lands !== undefined,
+        ...(ends && { agreed: { kind: questionOf(planned).kind, aim: aimKey(planned.aim) } }),
+        held: planned.lands !== undefined,
         goesOn: ends === null,
         retried: true,
         onLocked: () => {

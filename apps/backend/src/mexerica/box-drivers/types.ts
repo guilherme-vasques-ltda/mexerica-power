@@ -30,6 +30,10 @@ export type CreateCloudMachine = {
   requestId?: string
   /** Installs what the host needs, and must succeed before the host starts. */
   setup?: HostStart
+  /** The provider stops it by itself after this long. */
+  stopAfterSeconds?: number
+  /** Told which machine it is as soon as it is ordered, before anything runs on it. */
+  ordered?: (machineId: string) => Promise<void>
   /** Run once the machine is up; it joins the machine as a computer. */
   host: HostStart
   size?: string
@@ -67,11 +71,13 @@ export type BoxDriver = {
   ephemeral: boolean
   macos: boolean
   desktop: boolean
+  /** Only this server starts its machines, within its own limits; neither apps nor Bots are offered it. */
+  serverOnly?: boolean
   create: (input: CreateCloudMachine) => Promise<CloudMachineRef>
   /** Only a provider that keeps the machine while it is stopped has these. */
   pause?: (machine: CloudMachineRef) => Promise<void>
   /** Starts the machine again and makes sure its host runs, which a stop may have ended. */
-  resume?: (machine: CloudMachineRef, host: HostStart) => Promise<void>
+  resume?: (machine: CloudMachineRef, host: HostStart, stopAfterSeconds?: number) => Promise<void>
   /** True once the machine is gone, also when it already was; false when it may still run. */
   destroy: (machine: CloudMachineRef) => Promise<boolean>
   state: (machine: CloudMachineRef) => Promise<CloudMachineState>

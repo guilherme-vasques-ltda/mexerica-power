@@ -4,9 +4,15 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { db } from '@/lib/db'
 import { getNuphosUserForCredential } from '@/lib/identity'
 
+import { mongoCloudMachineStore } from '@/mexerica/box-drivers/machines'
 import { stockDenial } from '@/mexerica/cloud-binding/gate'
 
-import { claimBoxAgentDevice, getAgentDevice, insertJoinedAgentDevice } from './store'
+import {
+  claimBoxAgentDevice,
+  deleteAgentDevice,
+  getAgentDevice,
+  insertJoinedAgentDevice,
+} from './store'
 
 import type { AgentDeviceRegistration } from './store'
 import type { Collection } from 'mongodb'
@@ -31,6 +37,8 @@ type DeviceJoinToken = {
   deviceId?: string
   /** Made for a stock computer, which is checked again when the token is used. */
   stock?: true
+  /** Made for a machine the server ordered, which takes only the computer this token joins. */
+  cloudMachineId?: string
 }
 
 const joinTokens = (): Collection<DeviceJoinToken> =>
@@ -61,6 +69,7 @@ export async function issueDeviceJoinToken(
     expiresInSec?: number
     deviceId?: string
     stock?: true
+    cloudMachineId?: string
     signedInAt?: Date
   },
 ): Promise<{ token: string; expiresAt: Date }> {
@@ -76,6 +85,7 @@ export async function issueDeviceJoinToken(
     ...(options.label ? { label: options.label } : {}),
     ...(options.deviceId ? { deviceId: options.deviceId } : {}),
     ...(options.stock ? { stock: true as const } : {}),
+    ...(options.cloudMachineId ? { cloudMachineId: options.cloudMachineId } : {}),
     createdAt: options.signedInAt ?? now,
     expiresAt,
   })
@@ -134,6 +144,16 @@ export async function redeemDeviceJoinToken(
     },
     { credentialHash, credentialIssuedAt: used.createdAt },
   )
+  // Linked last, so a machine never points at a computer that was not kept. One being ended takes
+  // none: the computer goes, and its credential was never handed out.
+  if (
+    used.cloudMachineId &&
+    !(await mongoCloudMachineStore().setDevice(used.cloudMachineId, used.userId, deviceId))
+  ) {
+    await deleteAgentDevice(used.userId, deviceId)
+
+    return null
+  }
 
   return { userId: used.userId, deviceId, credential }
 }

@@ -15,7 +15,6 @@ function setUp(serverId = 'server-a', api = fakeBoatApi(), apiKey = 'boat_test')
   const driver = boatDriver({
     apiKey,
     serverId,
-    autoStopSeconds: 1_800,
     fetch: api.fetch,
     wait: async () => {},
   })

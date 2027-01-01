@@ -3,6 +3,7 @@ import { t } from '../../../i18n'
 import { measuredCost } from '../../delegation-card/delegation'
 import { approxUsd } from '../../voice/cost'
 import { PauseStatus, RequestActions } from '../RequestActions'
+import { useRequestStops } from '../useRequestStops'
 
 import { ColumnSteps } from './ColumnSteps'
 
@@ -25,11 +26,19 @@ export function EntryDetails({
   conversation: string
   onOpenConversation: ((sessionId: string) => void) | undefined
 }) {
+  const stops = useRequestStops(request, teamId, refresh)
   const cost = request && measuredCost(request)
 
   return (
     <>
-      {request && <ColumnSteps steps={request.steps} names={names} onOpen={onOpenConversation} />}
+      {request && (
+        <ColumnSteps
+          steps={request.steps}
+          names={names}
+          onOpen={onOpenConversation}
+          stops={stops}
+        />
+      )}
       {request && <PauseStatus request={request} />}
       <div className="flex flex-wrap items-center gap-1.5 ps-4">
         {onOpenConversation && (
