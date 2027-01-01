@@ -4,6 +4,8 @@
 import { cloudMachineLifecycleDeps, endCloudMachines } from '../box-drivers/lifecycle'
 import { CLOUD_MACHINES, cloudMachines } from '../box-drivers/machines'
 
+import { CLOUD_WORK_SPANS, cloudWorkSpans } from '../cloud-work/spans'
+
 import { sameTeam } from './sign-in-erasure'
 
 import type { TeamDataEntry } from './types'
@@ -29,5 +31,15 @@ export const CLOUD_MACHINES_TEAM_DATA: TeamDataEntry[] = [
           .toArray(),
       ),
     eraseAccount: async (userId) => endAll(await cloudMachines().find({ userId }).toArray()),
+  },
+  // After the machines, whose end closes what they still count.
+  {
+    collection: CLOUD_WORK_SPANS,
+    holds: 'When each of the team’s cloud computers was on, for its monthly hours',
+    exported: false,
+    why: 'It counts use of this server’s own provider account',
+    eraseTeam: (teamId) => cloudWorkSpans().deleteMany({ teamId, to: { $exists: true } }),
+    // The team used those hours, so they still count, without saying who did.
+    eraseAccount: (userId) => cloudWorkSpans().updateMany({ userId }, { $set: { userId: '' } }),
   },
 ]
