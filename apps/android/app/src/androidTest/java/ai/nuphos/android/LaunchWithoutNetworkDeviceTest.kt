@@ -21,6 +21,7 @@ import ai.nuphos.android.session.AiAccess
 import ai.nuphos.android.session.AuthSession
 import ai.nuphos.android.session.LaunchConsent
 import ai.nuphos.android.session.LaunchLists
+import ai.nuphos.android.session.LaunchTerms
 import ai.nuphos.android.ui.NuphosRoot
 import ai.nuphos.android.ui.theme.NuphosTheme
 import java.io.File
@@ -60,6 +61,7 @@ class LaunchWithoutNetworkDeviceTest {
     private lateinit var consent: LaunchConsent
     private val lists by lazy { LaunchLists.preferences(app) }
     private var consentBefore: String? = null
+    private var termsBefore: String? = null
     private var accessBefore: Any? = null
     private lateinit var revokedBefore: () -> Unit
     private var auth: AuthSession? = null
@@ -86,7 +88,9 @@ class LaunchWithoutNetworkDeviceTest {
         AiAccess.onRevoked = {}
         inst.runOnMainSync { AiAccess.revoke() }
         consentBefore = consentPrefs.getString("accepted", null)
+        termsBefore = consentPrefs.getString("terms", null)
         consent = LaunchConsent.preferences(app)
+        LaunchTerms.preferences(app).remember(token, ada.id)
         // An earlier test may have left the lists it showed, and a launch would open on them.
         lists.forget(token)
         lists.forget(otherToken)
@@ -126,6 +130,7 @@ class LaunchWithoutNetworkDeviceTest {
                     "changed" -> reply(200, """{"version":"2099-01-01","accepted":true}""")
                     else -> reply(200, """{"version":"${AccountApi.AI_CONSENT_VERSION}","accepted":true}""")
                 }
+                path == "/auth/legal-consent" -> reply(200, """{"version":"v","terms":{"requiredVersion":"v","accepted":true},"privacy":{"requiredVersion":"v","accepted":true},"allAccepted":true}""")
                 path == "/auth/sessions/current" -> reply(204, "")
                 path == "/teams" -> reply(200, """{"teams":[{"id":"$team","name":"Example Labs"}]}""")
                 path == "/agent/conversations" && request.url.queryParameter("kind") == "channel" -> reply(200, """{"conversations":[
@@ -161,7 +166,10 @@ class LaunchWithoutNetworkDeviceTest {
         originals.forEach { (name, client) -> Http::class.java.getDeclaredField(name).also { it.isAccessible = true }.set(null, client) }
         tokens.accounts = emptyList()
         tokens.clear()
-        consentPrefs.edit().apply { consentBefore?.let { putString("accepted", it) } ?: remove("accepted") }.commit()
+        consentPrefs.edit().apply {
+            consentBefore?.let { putString("accepted", it) } ?: remove("accepted")
+            termsBefore?.let { putString("terms", it) } ?: remove("terms")
+        }.commit()
         AiAccess.onRevoked = revokedBefore
         inst.runOnMainSync { accessState().value = accessBefore }
     }

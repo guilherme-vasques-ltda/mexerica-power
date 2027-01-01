@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android
 
 import android.content.ComponentName
@@ -123,7 +124,7 @@ class ProfileLayoutDeviceTest {
         compose.onNodeWithContentDescription("Son of Man, Peek").performScrollTo()
         compose.onNodeWithContentDescription("Napoleon, Bleed").assertIsSelected()
         capture("app-icon")
-        compose.onNodeWithContentDescription("Nuphos").performClick()
+        compose.onNodeWithContentDescription("Mexerica").performClick()
         assertEquals(PackageManager.COMPONENT_ENABLED_STATE_ENABLED, state("A"))
         assertEquals(PackageManager.COMPONENT_ENABLED_STATE_DISABLED, state("B2"))
         compose.onNodeWithContentDescription("Napoleon, Bleed").performClick()

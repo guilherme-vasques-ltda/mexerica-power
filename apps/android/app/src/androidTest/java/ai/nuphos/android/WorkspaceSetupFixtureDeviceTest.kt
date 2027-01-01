@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android
 
 import android.content.Context
@@ -92,6 +93,8 @@ class WorkspaceSetupFixtureDeviceTest {
                 val discovery = request.method == "GET" && path == "/teams/discoverable"
                 val favorites = request.method == "GET" && path in setOf("/teams/${a.id}/favorites", "/teams/${b.id}/favorites", "/teams/${c.id}/favorites")
                 val consent = request.method == "GET" && path == "/auth/ai-consent"
+                // As a server without the Terms or what Mexerica adds to Home.
+                val absent = request.method == "GET" && (path == "/auth/legal-consent" || path.endsWith("/capabilities") || path.endsWith("/notice") || path.endsWith("/agent-changes"))
                 val connectors = request.method == "GET" && path in setOf("/teams/${a.id}/connectors", "/teams/${b.id}/connectors", "/teams/${c.id}/connectors")
                 val history = request.method == "GET" && path == "/agent/conversations" && request.url.queryParameter("teamId") in setOf(a.id, b.id, c.id)
                 val plans = request.method == "GET" && path == "/agent/plans" && request.url.queryParameter("teamId") in setOf(a.id, b.id, c.id)
@@ -100,7 +103,7 @@ class WorkspaceSetupFixtureDeviceTest {
                 val backgroundRead = request.method == "GET" && (path == "/agent/credential-options" || path == "/agent/devices" || path.endsWith("/agent-runtimes/quota"))
                 // What the pages read to know whether the workspace has a runtime yet.
                 val runtimes = request.method == "GET" && path.matches(Regex("/teams/[a-f0-9]{24}/agent-runtimes"))
-                if (!create && !join && !accept && !invitationsRead && !teamRead && !discovery && !favorites && !history && !consent && !connectors && !plans && !members && !backgroundRead && !runtimes) unexpected += request
+                if (!create && !join && !accept && !invitationsRead && !teamRead && !discovery && !favorites && !history && !consent && !connectors && !plans && !members && !backgroundRead && !runtimes && !absent) unexpected += request
                 var code = 200
                 val body = when {
                     create || join -> {
@@ -122,6 +125,7 @@ class WorkspaceSetupFixtureDeviceTest {
                         """{"invitations":[{"id":"inv1","teamId":"${c.id}","team":{"id":"${c.id}","name":"${c.name}"},"inviteeEmail":"me@example.com","role":"EDITOR"}]}"""
                     consent -> """{"version":"2026-11-23","accepted":true}"""
                     connectors -> "{}"
+                    absent -> { code = 404; "{}" }
                     favorites -> """{"entries":[],"revision":0}"""
                     history -> """{"conversations":[],"nextCursor":null}"""
                     plans -> """{"plans":[],"hasMore":false}"""
