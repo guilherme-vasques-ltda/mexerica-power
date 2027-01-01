@@ -122,6 +122,16 @@ const auth = () =>
     ),
   )
 
+test('the window learns that the search confirmed in the chat stays behind', async () => {
+  state.offer = { ...own, publicSearch: true }
+  assert.deepEqual(await channels['agent:engineMove'](event, request), {
+    to: 'pi',
+    ready: true,
+    ownKey: true,
+    publicSearch: true,
+  })
+})
+
 test('moving copies the key once on this computer and sends the server only the two addresses', async () => {
   state.offer = own
   state.refusals = ['engine_key_not_in_pi', 'model_not_offered']

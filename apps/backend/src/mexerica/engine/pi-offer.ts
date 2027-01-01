@@ -20,6 +20,8 @@ export type PiMoveOffer =
       runtimeId: string
       /** The Agent's AI is connected with a key of the person's own. */
       ownKey: boolean
+      /** That key also pays for the search a person confirms in the chat, which Pi does not have. */
+      publicSearch?: true
       /** Pi can take it now; false for a key that has to be copied there first. */
       ready: boolean
       /** What the Agent and its private topics use, which Pi has to offer. */
@@ -67,6 +69,8 @@ async function toPi(
     fromRuntimeId: source.id,
     runtimeId,
     ownKey,
+    ...(config.mexericaDirectSearch.enabled &&
+      engine.publicSearchRevision && { publicSearch: true as const }),
     ready:
       Boolean(target && (ownKey ? engine.piConnection : target.local?.mexericaAi)) &&
       passes(() => requireLiveTarget(target!, bot.userId)),
