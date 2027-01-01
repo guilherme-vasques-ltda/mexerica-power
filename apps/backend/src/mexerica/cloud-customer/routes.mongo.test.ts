@@ -255,14 +255,20 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('read-only customer Cloud contrac
       },
       body: JSON.stringify(body),
     })
-  const resumeHttp = (body: unknown, token = adminToken) =>
+  const resumeHttp = (body: object, token = adminToken) =>
     app.request(`${customerPath()}/resume`, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${token}`,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify(body),
+      body: JSON.stringify({
+        revision: '9',
+        currency: 'BRL',
+        amountMinor: 42,
+        units: 1,
+        ...body,
+      }),
     })
 
   async function completeHttpPurchase(attemptKey: string) {

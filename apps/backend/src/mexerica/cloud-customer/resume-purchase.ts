@@ -2,11 +2,14 @@ import { AppError } from '@/lib/errors'
 import type { Filter } from 'mongodb'
 
 import { prepareCloudResumeCheckout } from '../cloud-commerce/checkout'
+import { attachInTime } from '../cloud-checkout/attach'
 import { cloudCheckouts } from '../cloud-checkout/store'
 import type { CheckoutRecord } from '../cloud-checkout/store'
 import { ordersInPurchase, purchaseIdOf, teamOrder } from '../cloud-stock/orders'
 
-import { customerPurchaseView } from './purchase-read'
+import { matchesReviewed } from './customer-input'
+import { customerPurchaseView, resumePageOpen } from './purchase-read'
+import { resolveResumeOffer } from './resume-offer'
 import { cloudReturnTarget } from './return-target'
 
 import type { CustomerReadSettings } from './read'
@@ -26,8 +29,7 @@ export async function resumeCloudPurchase(
   const now = settings.now?.() ?? new Date()
   const order = await teamOrder(args.teamId)
 
-  if (!order || order.status !== 'linked' || order.userId !== args.userId)
-    throw new AppError(404, 'not_found', 'Not found')
+  if (!order || order.status !== 'linked') throw new AppError(404, 'not_found', 'Not found')
   const purchaseId = purchaseIdOf(order)
   const sale = await cloudCheckouts().findOne({ _id: purchaseId, teamId: args.teamId })
   const keepUntil = sale?.renewal?.keepUntil
@@ -48,17 +50,19 @@ export async function resumeCloudPurchase(
 
   if (!target) throw new AppError(400, 'invalid_return_target', 'Unsupported return target')
   const previous = sale.resumeAttempt
-  const sessionExpiresAt = sale.session?.expiresAt
-  const hasLiveSession = !!sessionExpiresAt && sessionExpiresAt > now
+  const pageOpen = resumePageOpen(sale, now)
 
   if (previous?.attemptKey === args.request.attemptKey) {
     if (
       previous.keepUntil.getTime() !== keepUntil.getTime() ||
+      previous.userId !== args.userId ||
+      !previous.quote ||
+      !matchesReviewed(args.request, previous.quote) ||
       sale.returnTo !== target.name ||
       sale.returnUrl !== target.url
     )
       throw new AppError(409, 'attempt_conflict', 'This resume attempt was already used')
-    if (previous.status === 'open' && hasLiveSession) {
+    if (previous.status === 'open' && pageOpen) {
       const reopened = await cloudCheckouts().findOneAndUpdate(
         {
           _id: sale._id,
@@ -84,9 +88,9 @@ export async function resumeCloudPurchase(
         connected: settings.connected,
       })
     }
-    if (previous.status === 'open' && !hasLiveSession)
+    if (previous.status === 'open' && !pageOpen)
       throw new AppError(409, 'attempt_expired', 'Start a new resume attempt')
-  } else if (previous && previous.status !== 'complete' && hasLiveSession) {
+  } else if (pageOpen) {
     throw new AppError(409, 'resume_in_progress', 'A resume payment is already open')
   }
 
@@ -106,15 +110,20 @@ export async function resumeCloudPurchase(
     found.payment !== 'none'
   )
     throw new AppError(409, 'payment_confirming', 'A payment for this purchase is being confirmed')
-  const [offer, preview, units] = await Promise.all([
-    ports.offer(order),
-    ports.preview(order),
-    ordersInPurchase(purchaseId),
-  ])
+  const units = (await ordersInPurchase(purchaseId)).filter((unit) => unit.status !== 'closed')
 
   if (units.some((unit) => unit.status !== 'linked')) throw unavailable()
+  const { quote } = await resolveResumeOffer(sale, settings)
+
+  if (!quote) throw new AppError(409, 'offer_unavailable', 'This offer is not available')
+  if ((quote.units ?? 1) !== units.length)
+    throw new AppError(409, 'needs_support', 'This purchase needs support before it can resume')
+  if (!matchesReviewed(args.request, quote))
+    throw new AppError(409, 'quote_changed', 'Review the current offer before resuming')
+  const accepted = { ...order, quote }
+  const [offer, preview] = await Promise.all([ports.offer(accepted), ports.preview(accepted)])
   const intent = prepareCloudResumeCheckout(
-    order,
+    accepted,
     offer,
     preview,
     now,
@@ -129,6 +138,8 @@ export async function resumeCloudPurchase(
     keepUntil,
     requestedAt: now,
     status: 'pending' as const,
+    userId: args.userId,
+    quote,
   }
   const filter: Filter<CheckoutRecord> = {
     _id: sale._id,
@@ -177,13 +188,17 @@ export async function resumeCloudPurchase(
     if (
       !current ||
       current.reclaiming ||
-      current.resumeAttempt?.attemptKey !== args.request.attemptKey ||
-      current.resumeAttempt.keepUntil.getTime() !== keepUntil.getTime()
+      current.resumeAttempt?.keepUntil.getTime() !== keepUntil.getTime()
     )
       throw unavailable()
+    if (
+      current.resumeAttempt.attemptKey !== args.request.attemptKey ||
+      current.resumeAttempt.userId !== args.userId
+    )
+      throw new AppError(409, 'resume_in_progress', 'A resume payment is being opened')
   }
 
-  await ports.attach(intent)
+  await attachInTime(ports, intent, settings.attachTimeoutMs)
   const opened = await cloudCheckouts().updateOne(
     {
       _id: sale._id,
@@ -197,7 +212,8 @@ export async function resumeCloudPurchase(
     { $set: { 'resumeAttempt.status': 'open' } },
   )
 
-  if (!opened.matchedCount) throw unavailable()
+  if (!opened.matchedCount)
+    throw new AppError(409, 'resume_in_progress', 'Another attempt took this payment')
 
   return customerPurchaseView({
     teamId: args.teamId,
