@@ -82,6 +82,15 @@ export const POINT_PROBLEMS = [
 export type PointProblem = (typeof POINT_PROBLEMS)[number]
 /** `lesson`: the short example of how to point, shown once. */
 export type PointHelp = { problem: PointProblem | null; lesson: boolean }
+/** A saved request being done again. `step` is translated, and never holds the text it types. */
+export type BarSaved = {
+  name: string
+  /** The step it is at, from 0. */
+  at: number
+  total: number
+  step: string
+  state: 'running' | 'done' | 'stopped'
+}
 export type BarUpdate = Activity &
   BarFrame & {
     ending: BarEnding | null
@@ -90,4 +99,5 @@ export type BarUpdate = Activity &
     /** "Stop" said alone pauses right now, with the microphone of this Mac already open. */
     hearsStop: boolean
     point?: PointHelp
+    saved?: BarSaved
   }

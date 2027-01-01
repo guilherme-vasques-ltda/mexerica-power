@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 392] -- The engine card (MEP-1078) is wired with the other settings. */
+/* eslint max-lines: ["error", 425] -- The engine card (MEP-1078) is wired with the other settings. */
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { BrowserWindow, dialog, globalShortcut, ipcMain, powerMonitor, session } from 'electron'
@@ -33,6 +33,7 @@ import { desktopFeatures } from '../../../../../../packages/skyberga/src/release
 import { keyDialog, scopedKeyDialog } from './byok-dialog.ts'
 import { ownDecisionPatch } from './byok-settings.ts'
 import { credentialDialogs } from './credential-window.ts'
+import { startSaved } from './saved/desktop.ts'
 import { matches } from './session-link.ts'
 import { registerSkybergaSettingsIpc, pickMacProtectedApp } from './settings-ipc.ts'
 import { desktopEngineStatus } from './engine-status.ts'
@@ -145,7 +146,12 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
     desktopFeatures.live,
     () => state.hud?.shown() ?? false,
     results.show,
+    {
+      job: ({ steps, report }) => requests?.recorder.job(steps, report),
+      outside: () => requests?.recorder.spoil('other'),
+    },
   )
+  const requests = live.steps && startSaved(core, state, settingsFrame, live.steps)
   const panelProtocol = session.fromPartition(partition).protocol
   const manageKey = keyDialog(core.keychain, openCredentialDialog)
 
@@ -176,6 +182,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
         controller.refreshDecisionSettings()
       if (patch.shortcuts) bindShortcut()
       voice.changed()
+      requests?.changed()
       if (patch.liveConfig || patch.liveConsent !== undefined || patch.liveCapCents !== undefined)
         state.hud?.win.webContents.mainFrame.send(SETTINGS_IPC.liveChange)
     },
@@ -189,6 +196,18 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
 
   const quiet = createQuiet()
   const quickHost = createQuickHostHooks(core, undefined, undefined, undefined, quiet.setVolume)
+
+  /** A saved request first: its name is a command the person made. */
+  const onText = async (text: string) => {
+    const heard = await requests?.hears(text)
+
+    if (heard) return heard
+    const result = await quickHost.onQuickText(text)
+
+    if (result.handled && result.ok) void requests?.recorder.instant(text, result.intent)
+
+    return result
+  }
 
   state.cropTaken = () => quickHost.forget()
   const screenAway = watchScreenAway(powerMonitor, () => voice.refresh())
@@ -208,11 +227,17 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
     },
     liveOn: () => live.on?.() ?? false,
     microphone,
-    control: (...args) => quickHost.control(...args),
-    instant: quickHost.onQuickText,
-    send(text) {
+    control: (action) => {
+      if (action === 'cancel') requests?.cut()
+
+      return quickHost.control(action)
+    },
+    instant: onText,
+    async send(text) {
       const grant = controller.grant()
 
+      // "When I say" has a word that keeps it from the instant commands.
+      if (await requests?.hears(text)) return
       quickHost.forget()
       if (grant) sendRequest(grant, text)
     },
@@ -230,7 +255,8 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
   })
   const removeHost = registerPanelHost(state, core, trusted, {
     away: screenAway.away,
-    onQuickText: quickHost.onQuickText,
+    onQuickText: onText,
+    saved: () => requests?.bar() ?? null,
     onVoice: (...args) => voice.request(...args),
     // A request waiting for an answer is already in view, and only the shortcut goes to it.
     onShow: () => focusPanel(false),
@@ -367,6 +393,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
       screenAway.dispose()
       voice.dispose()
       results.dispose()
+      requests?.dispose()
       live.dispose?.()
       offIpc()
       availability.dispose()

@@ -118,11 +118,26 @@ const isPointHelp = (v: unknown) =>
   typeof v.lesson === 'boolean' &&
   (v.problem === null || POINT_PROBLEMS.some((problem) => problem === v.problem))
 
-export function isBarUpdate(v: unknown): v is BarUpdate {
-  if (typeof v !== 'object' || v === null || !('point' in v)) return isBarState(v)
-  const { point, ...state } = v
+const count = (v: unknown) => typeof v === 'number' && Number.isSafeInteger(v) && v >= 0
+const isBarSaved = (v: unknown) =>
+  fields(v, ['name', 'at', 'total', 'step', 'state']) &&
+  typeof v.name === 'string' &&
+  v.name.length <= 60 &&
+  typeof v.step === 'string' &&
+  line(v.step) &&
+  count(v.at) &&
+  count(v.total) &&
+  (v.state === 'running' || v.state === 'done' || v.state === 'stopped')
 
-  return isPointHelp(point) && isBarState(state)
+export function isBarUpdate(v: unknown): v is BarUpdate {
+  if (typeof v !== 'object' || v === null) return false
+  const { point, saved, ...state } = v as Record<string, unknown>
+
+  return (
+    (!('point' in v) || isPointHelp(point)) &&
+    (!('saved' in v) || isBarSaved(saved)) &&
+    isBarState(state)
+  )
 }
 
 const isBarState = (v: unknown): v is BarUpdate =>
