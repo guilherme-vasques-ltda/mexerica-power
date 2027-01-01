@@ -3,6 +3,7 @@
 // as it is named now.
 import { approves, asksToApprove } from '../../../../shared/mexerica/skyberga-saved/approves.ts'
 
+import { finishes } from './booking-labels.ts'
 import { careOf } from './careful-labels.ts'
 import { sendsForm } from './form-buttons.ts'
 import { redactAxLabel, standsIn } from './decision-client.ts'
@@ -201,6 +202,14 @@ export const buttonOnPage = (step: WorkStep, at: AxFacts | null, window?: StepWi
     : null
 
 const nameAt = ({ label, title, description }: AxFacts) => label || title || description || ''
+
+/** Whether the button with the cursor finishes a page that asks for a card, or nobody can tell. */
+export async function finishesAt(at: AxFacts | null, look: () => Promise<Sight | null>) {
+  if (at?.role !== 'AXButton' || !finishes(nameAt(at))) return false
+  const aim = (await look())?.aim?.(at.role, nameAt(at))
+
+  return !aim || aim === 'many' || !!aim.charges
+}
 
 /** The control to look for on the screen before the question: the one clicked, or under the key. */
 export function aimsAt(step: WorkStep, at: AxFacts | null) {

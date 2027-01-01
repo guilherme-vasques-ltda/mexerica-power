@@ -23,7 +23,13 @@ const button = (mac: FakeMac, label: string, inside?: number): FakeControl => ({
   },
 })
 
-async function press(label: string, request: string, title?: string, around?: FakeControl[]) {
+async function press(
+  label: string,
+  request: string,
+  title?: string,
+  around?: FakeControl[],
+  step: object = { action: 'click', role: 'AXButton', label },
+) {
   const mac = fakeMac()
   const safari = mac.windows.Safari!
 
@@ -35,6 +41,8 @@ async function press(label: string, request: string, title?: string, around?: Fa
   if (around) safari.controls = [...around, { ...safari.controls[2]!, inside: undefined }]
   if (title) safari.title = title
   mac.front = 'Safari'
+  // Only a key goes to what has the cursor.
+  if ('keys' in step) mac.focusOf = () => ({ role: 'AXButton', label })
   const { steps, controller, hold, purchase } = await fakeSession(mac, { bar: false })
   const asked: [string, string | null][] = []
 
@@ -46,7 +54,7 @@ async function press(label: string, request: string, title?: string, around?: Fa
     hold.accept(now.id)
   })
   const id = randomUUID()
-  const list = readWorkSteps([{ action: 'click', role: 'AXButton', label }])!
+  const list = readWorkSteps([step])!
 
   steps.start(controller.grant()!, 'turn', id, list)
   const report = await steps.wait(id, 15_000)
@@ -96,6 +104,66 @@ test('a page that asks for a card takes the payment, whatever its title and addr
   const { asked } = await press('Reservar', wanted, undefined, card('Número de pessoas'))
 
   assert.deepEqual(asked, [['send', 'lab.test']])
+})
+
+test('a button that only finishes or goes on asks to pay on a page that asks for a card', async () => {
+  const wanted = 'Compra o ingresso para mim.'
+  const around = card('Número do cartão')
+
+  for (const label of ['Concluir', 'Continuar', 'Salvar e continuar', 'Confirm']) {
+    const click = { action: 'click', role: 'AXButton', label }
+
+    for (const step of [
+      click,
+      { ...click, what: 'other' },
+      { ...click, what: 'other', to: 'Loja do Lago' },
+      { action: 'keys', keys: 'space' },
+      { action: 'keys', keys: 'return' },
+    ]) {
+      const name = `${label} ${JSON.stringify(step)}`
+      const run = (request: string, page = around) => press(label, request, undefined, page, step)
+      const { asked } = await run(wanted)
+
+      assert.deepEqual([asked.length, asked[0]?.[0]], [1, 'pay'], name)
+      assert.match(asked[0]![1]!, /^R\$ 80,00/u, name)
+      const alone = await run('preenche o meu cadastro')
+
+      assert.deepEqual([alone.asked, alone.sent, alone.reason], [[], [], 'locked'], name)
+      const plain = await run('segue em frente', card('Número de pessoas'))
+
+      assert.deepEqual(plain.asked, [], name)
+    }
+  }
+})
+
+test('to go on leaves the purchase to the button that pays', async () => {
+  const mac = fakeMac()
+  const safari = mac.windows.Safari!
+
+  safari.controls = [
+    ...card('Número do cartão'),
+    button(mac, 'Continuar'),
+    button(mac, 'Pagar'),
+  ] as FakeControl[]
+  mac.front = 'Safari'
+  const { steps, controller, hold, purchase } = await fakeSession(mac, { bar: false })
+  const asked: string[] = []
+
+  purchase.asked('Compra o ingresso para mim.')
+  hold.subscribe((now) => {
+    if (!now) return
+    asked.push(now.kind)
+    hold.shown(now.id, now.check)
+    hold.accept(now.id)
+  })
+  for (const label of ['Continuar', 'Pagar', 'Pagar']) {
+    const id = randomUUID()
+    const list = readWorkSteps([{ action: 'click', role: 'AXButton', label, what: 'other' }])!
+
+    steps.start(controller.grant()!, id, id, list)
+    await steps.wait(id, 15_000)
+  }
+  assert.deepEqual([asked, mac.sent], [['pay', 'pay'], ['Continuar', 'Pagar']])
 })
 
 test('the field of a card is known in every language, and is not any card nor any date', async () => {
