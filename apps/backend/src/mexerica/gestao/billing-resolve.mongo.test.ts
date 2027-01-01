@@ -17,6 +17,7 @@ import {
 } from '../cloud-checkout/store'
 import { advanceCloudRenewal } from '../cloud-commerce/renewal-events'
 import { bindingOf } from '../cloud-commerce/renewal-state'
+import { customerSubscription } from '../cloud-customer/status'
 import { cloudHistory } from '../cloud-history/store'
 import { ensureStockIndexes, stockMachines, stockOrders } from '../cloud-stock/store'
 
@@ -257,13 +258,13 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('purchases stopped for a person',
     return { ports, called, post }
   }
 
-  const bodyFor = ({ _id, teamId }: Stopped, action: string, how?: string) => ({
+  const bodyFor = ({ _id, teamId }: Stopped, action: string, how?: string, teamName = TEAM) => ({
     teamId,
     purchaseId: _id,
     action,
     ...(how ? { how } : {}),
     attemptKey: `attempt-${randomUUID()}`,
-    teamName: TEAM,
+    teamName,
     reason: 'Settled with the customer',
   })
   const act = async (
@@ -414,15 +415,89 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('purchases stopped for a person',
     expect((await stockMachines().findOne({ _id: `machine-${sale._id}` }))?.orderId).toBe(sale._id)
   })
 
+  test.each(['first', 'second'] as const)(
+    'with the %s computer never delivered, the other renews and the difference stays listed',
+    async (undelivered) => {
+      const sale = await stopped(partial, { waiting: true })
+      const two = { ...quote, units: 2, amountMinor: 2 }
+
+      await cloudCheckouts().updateOne({ _id: sale._id }, { $set: { quote: two } })
+      await stockOrders().updateMany({ purchaseId: sale._id }, { $set: { quote: two } })
+      if (undelivered === 'first') {
+        await stockOrders().updateOne(
+          { _id: sale._id },
+          {
+            $set: { status: 'reserved', deliveryPaused: true },
+            $unset: { deviceId: '', linkedAt: '' },
+          },
+        )
+        await stockOrders().updateOne(
+          { _id: `${sale._id}-2` },
+          {
+            $set: { status: 'linked', deviceId: `device-${sale.teamId}`, linkedAt: NOW },
+            $unset: { deliveryPaused: '' },
+          },
+        )
+      }
+      const gestao = panel(() => latest(sale, { subscriptionActive: true, quote: two }))
+      const body = bodyFor(sale, 'resolve_handoff', 'close_waiting')
+
+      expect((await gestao.post('/v1/billing/preview', body)).body.computers).toEqual({
+        paidUnits: 2,
+        keptUnits: 1,
+        subscriptionContinues: true,
+      })
+      expect((await act(gestao, body)).status).toBe(200)
+      const { cycle, stripe } = latest(sale, {
+        subscriptionActive: true,
+        quote: two,
+        amountPaidMinor: 2,
+        paidAt: new Date(sale.cycle.periodEnd.getTime() + 1_000),
+      })
+      const read = async () => ({
+        cycle: cycle!,
+        stripe,
+        autumn: {
+          ...cycle!,
+          customerId: sale.teamId,
+          planId: quote.planId,
+          version: 1,
+          granted: true,
+        },
+      })
+
+      await advanceCloudRenewal(sale._id, { graceMs: DAY, keepMs: DAY, read }, NOW)
+      expect((await saleOf(sale)).renewal).toMatchObject({
+        status: 'active',
+        cycle: { invoiceId: cycle!.invoiceId },
+      })
+      expect(await customerSubscription(sale.teamId, DAY, NOW)).toMatchObject({ status: 'active' })
+      const listed = async () =>
+        (await billingSummary(NOW)).waiting.find(({ purchaseId }) => purchaseId === sale._id)
+
+      expect(await listed()).toMatchObject({
+        reason: 'paying_for_undelivered',
+        actions: [{ action: 'change_plan' }, { action: 'cancel' }],
+      })
+      await cloudCheckouts().updateOne({ _id: sale._id }, { $set: { 'quote.units': 1 } })
+      expect(await listed()).toBeUndefined()
+    },
+  )
+
   test('a deleted team can have its waiting closed, never resumed', async () => {
     const sale = await stopped(partial, { waiting: true })
     const gestao = panel(() => latest(sale, { subscriptionActive: true }))
 
     await teams().updateOne({ _id: new ObjectId(sale.teamId) }, { $set: { deletedAt: NOW } })
     expect(
-      await gestao.post('/v1/billing/preview', bodyFor(sale, 'resolve_handoff', 'resume_delivery')),
+      await gestao.post(
+        '/v1/billing/preview',
+        bodyFor(sale, 'resolve_handoff', 'resume_delivery', sale.teamId),
+      ),
     ).toMatchObject({ status: 409, body: { error: { code: 'team_deleted' } } })
-    expect((await act(gestao, bodyFor(sale, 'resolve_handoff', 'close_waiting'))).status).toBe(200)
+    expect(
+      (await act(gestao, bodyFor(sale, 'resolve_handoff', 'close_waiting', sale.teamId))).status,
+    ).toBe(200)
   })
 
   test('a held refund is tried again, except while it is disputed', async () => {

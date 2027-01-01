@@ -10,6 +10,7 @@ import { seatsUsed } from '../plans'
 import { billingIntent } from './billing-action-input'
 import type { BillingActionRequest } from './billing-action-input'
 
+import type { ResolutionDetails } from '../cloud-commerce/billing-waiting'
 import type { PlanChangePreview, SalePorts } from '../cloud-checkout/ports'
 import type { CheckoutRecord, ResolutionCommand } from '../cloud-checkout/store'
 import type { StockOrder } from '../cloud-stock/store'
@@ -122,7 +123,7 @@ export type BillingActionView = {
   keepUntil?: Date
   commandPreview?: PlanChangePreview
   /** Set for a stopped purchase, whose command changes our records alone. */
-  resolution?: { sale: CheckoutRecord; command: ResolutionCommand }
+  resolution?: { sale: CheckoutRecord; command: ResolutionCommand; details: ResolutionDetails }
 }
 
 export async function makeBillingActionView(

@@ -2,7 +2,7 @@ import { ObjectId } from 'mongodb'
 
 import { teams } from '@/lib/identity/shared'
 
-import { planResolution } from '../cloud-commerce/billing-resolution'
+import { planResolution } from '../cloud-commerce/billing-waiting'
 import { billingActionFingerprint } from '../cloud-commerce/billing-action-state'
 import { cloudCheckouts } from '../cloud-checkout/store'
 import { ordersInPurchase } from '../cloud-stock/orders'
@@ -36,7 +36,10 @@ const failure = (code: string, status: BillingActionError['status'] = 409): Bill
   body: { error: { code } },
 })
 
-/** The team may already be deleted: its stopped purchases still need an end. */
+/**
+ * The team may already be deleted: its stopped purchases still need an end. Its name is no longer
+ * shown anywhere, so its id is typed instead.
+ */
 export async function makeResolutionView(
   request: BillingActionRequest,
   ports: SalePorts,
@@ -53,7 +56,8 @@ export async function makeResolutionView(
       : null
 
   if (!sale || !team) return failure('not_found', 404)
-  if (team.name.trim() !== request.teamName) return failure('team_name_mismatch')
+  if ((team.deletedAt ? request.teamId : team.name.trim()) !== request.teamName)
+    return failure('team_name_mismatch')
   const how = request.values.how as string | undefined
 
   if (how === 'resume_delivery' && team.deletedAt) return failure('team_deleted')
@@ -61,10 +65,15 @@ export async function makeResolutionView(
 
   if ('code' in planned)
     return failure(planned.code, planned.code === 'provider_unavailable' ? 503 : 409)
-  const { command } = planned
+  const { command, details } = planned
   const intent = billingIntent(request, {
     ...request.values,
-    preview: { command, review: sale.review ?? null, manualReview: sale.manualReview ?? null },
+    preview: {
+      command,
+      details,
+      review: sale.review ?? null,
+      manualReview: sale.manualReview ?? null,
+    },
   })
 
   return {
@@ -79,6 +88,6 @@ export async function makeResolutionView(
     amountMinor: 0,
     currency: sale.quote.currency,
     effect: EFFECTS['how' in command ? command.how : command.action],
-    resolution: { sale, command },
+    resolution: { sale, command, details },
   }
 }

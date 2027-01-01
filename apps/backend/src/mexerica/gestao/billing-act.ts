@@ -184,6 +184,7 @@ function actionOperation(stage: 'preview' | 'act', deps: BillingActionDeps): Ope
           body: {
             action: request.action,
             effect: view.effect,
+            ...view.resolution?.details,
             effectiveAt: view.effectiveAt.toISOString(),
             amount: { minor: view.amountMinor, currency: view.currency },
             ...(view.plan ? { plan: { ...view.plan, currency: view.currency } } : {}),

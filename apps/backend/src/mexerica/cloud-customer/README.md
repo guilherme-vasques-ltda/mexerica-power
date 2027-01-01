@@ -82,6 +82,12 @@ These actions use the same `preview` and `act` requests, passkey, and access rec
 - `resolve_handoff` with `how: "resume_delivery"` lets the waiting computers be delivered. With `how: "close_waiting"`, computers never delivered go back to the stock and the purchase continues with the delivered ones.
 - `retry_refund` lifts the hold of a refund, so the next pass asks the provider again.
 
+`preview` also answers what is being settled: `payment` (amount, currency, `paidAt`) for `resolve_payment`; `computers` (`paidUnits`, `keptUnits`, `subscriptionContinues`) for `close_waiting`; and `sendsRefund` for `retry_refund`, true when the next pass may return the money. Show them before the passkey.
+
+Closing what waits does not change the charge. While a subscription charges for more computers than it delivered, the purchase stays in `waiting` with `paying_for_undelivered` and the subscription actions `change_plan` and `cancel`.
+
+A deleted team's name is not shown, so for it `teamName` is the team's id.
+
 Other answers: `409 changed` when the reason to act is gone, `409 payment_changed` when the subscription is not paid and active, `409 payment_disputed`, `409 team_deleted`, `409 busy`, and `503 provider_unavailable`. If the cause is still there, the purchase stops again and a person is called again.
 
 ## Test
