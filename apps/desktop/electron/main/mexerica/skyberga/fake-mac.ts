@@ -1,4 +1,4 @@
-/* eslint max-lines: ["error", 570] -- One small Mac, whole, for the tests that cross several apps. */
+/* eslint max-lines: ["error", 578] -- One small Mac, whole, for the tests that cross several apps. */
 // A small Mac made of data, for the tests that cross several apps: a site with a form, a chat and a
 // note. The session, the locks, the resolver and the steps under test are the real ones.
 import { createActionRunner } from './action-runner.ts'
@@ -11,6 +11,7 @@ import { display, fakeRead } from './fake-reading.ts'
 import { createPurchase } from './purchase.ts'
 import { asksFirst } from './click-question.ts'
 import { SkybergaSessionController } from './session-controller.ts'
+import type { DownloadAsk } from './download-ask.ts'
 import type { readDisplayMessage } from './step-draft.ts'
 import { createStepHands } from './step-hands.ts'
 import { createStepWork } from './step-work.ts'
@@ -67,6 +68,10 @@ export type FakeMac = Pick<Parameters<typeof createStepHands>[0], 'knownWindow'>
   readsNoFields?: boolean
   /** As on the preview of Windows: sending, paying and deleting are left to the person. */
   locked?: boolean
+  /** What Safari asks about a download, over its page. */
+  downloadAsk?: () => DownloadAsk | null
+  /** The person protected the app in front, or it is a bank. */
+  guarded?: boolean
   /** Whether the browser is closed when an address is about to open. */
   browserClosed?: boolean
   /** Called when an address was handed to the browser. */
@@ -228,6 +233,7 @@ export async function fakeSession(
   const checkCapture = (grant?: SkybergaGrant): CaptureAdmission => {
     // The real gate refuses the grant from before a pause.
     if (grant && controller.signalFor(grant) === null) return { kind: 'policy_denied', status: 403 }
+    if (mac.guarded) return { kind: 'policy_denied', status: 403 }
     const front = surface()
 
     // The real gate answers this when macOS reports no window in front.
@@ -544,6 +550,8 @@ export async function fakeSession(
     untoldNote,
     mayPay: purchase.mayPay,
     declined: purchase.declined,
+    downloadAsk: async () => mac.downloadAsk?.() ?? null,
+    mayAnswer: (grant) => checkCapture(grant).kind === 'allowed',
     paid: purchase.settled,
     ...hands,
     async appears(step, grant, signal) {

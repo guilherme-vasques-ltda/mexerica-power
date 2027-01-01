@@ -49,6 +49,10 @@ export const STEPS_DESCRIPTION =
   'After typing on a page, say this on any such button from the start. Do not ask the person about it. ' +
   'target_changed: the window or its content changed. Verify the target from screen or return ' +
   'to it before acting. ' +
+  'download: Safari asked whether that site may download files, and the bar asked the person. allowed: true means they said yes and it is allowed: the download goes on by itself, so do not click the link again. ' +
+  'allowed: false means it was not allowed: say so and stop. allowed: null means it is unknown: ask them to check. ' +
+  'asksPerson: true means Safari is asking something only the person may answer: tell them to look at Safari and answer there. Never press it. ' +
+  'unsaved: true means the event of Calendar may not be saved, even if it already shows in the calendar: never say it is created while unsaved is true. With its editor open and the cursor in the title, press return once, then look. With no editor open, look for the event in the calendar, and add it again only if it is not there. ' +
   'screen.cut: true means the page is too long to be checked whole: in that same list, more ' +
   'typing or a send after the first field is refused. Do not scroll, search, open the page again ' +
   'or try again, in this call or another: say the page is too large to be checked and ask the ' +

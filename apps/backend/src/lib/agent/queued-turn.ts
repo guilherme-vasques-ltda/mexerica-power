@@ -179,7 +179,7 @@ async function waitForBox(
       if (target) await noteRefusedFires(error, target, refused)
     }
   }
-  retryQueuedTurn(userId, sessionId)
+  retryQueuedTurn(userId, sessionId, 'computer')
 
   return true
 }

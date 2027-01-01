@@ -1596,6 +1596,7 @@
   "POST /teams/:teamId/mexerica-project-deliverables/:projectId": "member",
   "POST /teams/:teamId/mexerica-project-deliverables/:projectId/:deliverableId/comments": "member",
   "POST /teams/:teamId/mexerica-project-deliverables/:projectId/:deliverableId/comments/:commentId/replies": "member",
+  "POST /teams/:teamId/mexerica-projects/:projectId/vault/keys": "member",
   "POST /teams/:teamId/mexerica-projects/:projectId/decisions/confirm": "member",
   "POST /teams/:teamId/mexerica-projects/:projectId/decisions/preview": "member",
   "POST /teams/:teamId/mexerica-projects/wiki-selection": "member",

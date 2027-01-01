@@ -113,6 +113,18 @@ test('everything starts off: Skyberga, Act mode and the consent to send labels',
   assert.equal(bridge.current().decision.consent, false)
 })
 
+test('the corner browser switch is independent and is absent when main does not offer it', async () => {
+  const without = await mount(ON)
+  const { toggle, click, bridge } = await mount({ ...ON, cornerBrowser: true })
+
+  assert.equal(without.toggle('Corner browser'), null)
+  assert.equal(toggle('Corner browser').getAttribute('aria-checked'), 'true')
+  await click(toggle('Corner browser'))
+  assert.equal(toggle('Corner browser').getAttribute('aria-checked'), 'false')
+  assert.equal(bridge.current().cornerBrowser, false)
+  assert.equal(bridge.current().enabled, true)
+})
+
 test('with Skyberga off the rest is disabled but still readable', async () => {
   const { container, toggle, button, click, bridge } = await mount()
 

@@ -278,6 +278,19 @@ test('the note comes before the first step in its app, once in each request', as
   assert.equal((await run(message, 'next'))?.status, 'done')
 })
 
+test('moving a file works in no app, so a note does not hold it', async () => {
+  const mac = fakeMac()
+
+  mac.front = 'Messenger'
+  const { run } = await steps(new Map([[MESSENGER.bundleId, 'Escreva curto.']]), mac)
+  const moved = await run([
+    { action: 'move_file', from: 'Desktop/notes.txt', to: 'Documents/notes.txt' },
+  ])
+
+  assert.equal(moved?.status, 'done')
+  assert.ok(mac.files.has('Documents/notes.txt'))
+})
+
 test('the note of one app never goes with another, nor does one that was erased', async () => {
   const notes = new Map([[MESSENGER.bundleId, 'Escreva curto.']])
   const { run } = await steps(notes)
