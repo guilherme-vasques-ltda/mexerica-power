@@ -12,7 +12,9 @@ import { redactSecretsSync } from '@/lib/secrets/scan'
 import { SHOWN_COMMAND_CHARS } from '../command-guard/refusals'
 import { askChatCardOutcome, defaultAccessCardDeps } from '../computer-access/access-card'
 import { COMMAND_CARD_WAIT_MS } from '../computer-access/command-approval'
+import { LIMIT_NOTE_ID } from '../limit-continuation/sender'
 import { accountLanguage } from '../push-copy'
+import { turnPauses } from '../turn-pause/store'
 
 import { AGAIN } from './sent-copy'
 import { doesAgain, leavingOf } from './sent-kind'
@@ -58,24 +60,43 @@ const hashed = (step: StoredStep, value: unknown) =>
     .update(JSON.stringify([step.key, inOrder(value)]))
     .digest('hex')
 
-/** When the server last asked the Task again; what went out before then may already be done. */
-async function askedAgainAt(userId: string, step: StoredStep): Promise<number> {
-  const reminder = await agentMessages().findOne(
-    {
-      sessionId: step.sessionId,
-      userId,
-      messageId: { $regex: `^${threadReminderId(step.sessionId, '')}` },
-    },
-    { sort: { createdAt: -1 }, projection: { createdAt: 1 } },
-  )
+/**
+ * When the work last went on after a stop: the server asked the Task again, or a pause or a usage
+ * limit ended. What went out before then may already be done. `caller` is the Task or its thread.
+ */
+async function askedAgainAt(
+  userId: string,
+  { step, resumedAt }: { step: StoredStep; resumedAt?: Date },
+  caller: string,
+): Promise<number> {
+  const sessionId = { $in: [step.sessionId, caller] }
+  const [asked, pause] = await Promise.all([
+    agentMessages().findOne(
+      {
+        sessionId,
+        userId,
+        $or: [
+          { messageId: { $regex: `^${threadReminderId(step.sessionId, '')}` } },
+          { messageId: { $regex: LIMIT_NOTE_ID } },
+        ],
+      },
+      { sort: { createdAt: -1 }, projection: { createdAt: 1 } },
+    ),
+    turnPauses().findOne(
+      { sessionId, status: { $in: ['resuming', 'resumed'] } },
+      { sort: { settledAt: -1 }, projection: { settledAt: 1 } },
+    ),
+  ])
 
   return Math.max(
     ...[
+      resumedAt,
+      pause?.settledAt,
       step.retriedAt,
       step.methodResumeAt,
       step.lastCrashAt,
       step.repeat?.attempts.at(-1)?.startedAt,
-      reminder?.createdAt,
+      asked?.createdAt,
     ].map((at) => at?.getTime() ?? 0),
   )
 }
@@ -93,7 +114,8 @@ async function stepOf(userId: string, sessionId: string) {
     })
     const step = doc?.steps.find((one) => one.sessionId === at)
 
-    if (doc && step) return isSettled(step) ? undefined : { id: doc._id, step }
+    if (doc && step)
+      return isSettled(step) ? undefined : { id: doc._id, step, resumedAt: doc.resumedAt }
     const conversation = await getConversationBySessionId(at)
 
     next = conversation?.userId === userId ? conversation.parentSessionId : undefined
@@ -172,7 +194,7 @@ export async function heldAgain(
     tool: tool.slice(0, TOOL_CHARS),
     args: hashed(step, args),
   }
-  const since = await askedAgainAt(who.userId, step)
+  const since = await askedAgainAt(who.userId, work, who.sessionId)
   const same = (step.sent ?? []).filter((one) => doesAgain(one, call))
   const path = `steps.${String(step.index)}`
   const write = async (refused: boolean) => {
