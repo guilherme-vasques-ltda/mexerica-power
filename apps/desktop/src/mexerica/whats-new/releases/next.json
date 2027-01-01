@@ -415,6 +415,32 @@
         "ur": "**مکمل ایجنٹ** کے معمولات اب آپ کی اپنی Exa یا Firecrawl کلید سے انٹرنیٹ پر تلاش کر سکتے ہیں۔ اسے **ویب تلاش** میں آن کریں۔ CPF، CNPJ، رقم یا پاس ورڈ والی تلاش بھیجنے سے پہلے ہی رد کر دی جاتی ہے۔",
         "gn": "**Agente oĩmbáva** rembiapo jepigua ikatúma oheka internet-pe nde llave Exa térã Firecrawl rupive. Emyandy **Jeheka webpe**-pe. Peteĩ jeheka orekóva CPF, CNPJ, viru térã ñe’ẽñemi noñemondói."
       }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "In a channel, Agents no longer repeat each other. When a message calls several at once, the first one answers and another writes only to add something.",
+        "pt-BR": "Num canal, os Agentes não repetem mais a mesma resposta. Quando uma mensagem chama vários de uma vez, o primeiro responde e outro só escreve se tiver algo a acrescentar.",
+        "pt-PT": "Num canal, os Agentes já não repetem a mesma resposta. Quando uma mensagem chama vários de uma vez, o primeiro responde e outro só escreve se tiver algo a acrescentar.",
+        "es": "En un canal, los Agentes ya no repiten la misma respuesta. Cuando un mensaje llama a varios a la vez, responde el primero y otro solo escribe si tiene algo que añadir.",
+        "es-AR": "En un canal, los Agentes ya no repiten la misma respuesta. Cuando un mensaje llama a varios a la vez, responde el primero y otro solo escribe si tiene algo para agregar.",
+        "fr": "Dans un canal, les Agents ne répètent plus la même réponse. Quand un message en appelle plusieurs à la fois, le premier répond et un autre n’écrit que s’il a quelque chose à ajouter.",
+        "it": "In un canale gli Agenti non ripetono più la stessa risposta. Quando un messaggio ne chiama diversi insieme, il primo risponde e un altro scrive solo se ha qualcosa da aggiungere.",
+        "de": "In einem Kanal wiederholen Agenten nicht mehr dieselbe Antwort. Ruft eine Nachricht mehrere zugleich auf, antwortet der erste, und ein anderer schreibt nur, wenn er etwas zu ergänzen hat.",
+        "pl": "W kanale Agenci nie powtarzają już tej samej odpowiedzi. Gdy wiadomość wywołuje kilku naraz, odpowiada pierwszy, a inny pisze tylko wtedy, gdy ma coś do dodania.",
+        "ru": "В канале Агенты больше не повторяют один и тот же ответ. Если сообщение вызывает сразу нескольких, отвечает первый, а другой пишет, только если ему есть что добавить.",
+        "uk": "У каналі Агенти більше не повторюють ту саму відповідь. Якщо повідомлення викликає відразу кількох, відповідає перший, а інший пише, лише якщо має що додати.",
+        "id": "Di sebuah kanal, para Agen tidak lagi mengulang jawaban yang sama. Saat satu pesan memanggil beberapa Agen sekaligus, yang pertama menjawab dan yang lain hanya menulis jika ada yang perlu ditambahkan.",
+        "ja": "チャンネルで、エージェントが同じ返信を繰り返さなくなりました。1 つのメッセージで複数のエージェントが呼ばれると、最初のエージェントが返信し、ほかのエージェントは付け加えることがあるときだけ書き込みます。",
+        "ko": "채널에서 에이전트들이 같은 답을 되풀이하지 않습니다. 메시지 하나가 여러 에이전트를 한꺼번에 부르면 첫 번째가 답하고, 다른 에이전트는 덧붙일 내용이 있을 때만 글을 씁니다.",
+        "zh-CN": "在频道中，智能体不再重复同样的回答。一条消息同时叫到多个智能体时，由第一个回答，其他智能体只在有补充时才发言。",
+        "zh-TW": "在頻道中，智慧體不再重複同樣的回答。一則訊息同時叫到多個智慧體時，由第一個回答，其他智慧體只在有補充時才發言。",
+        "th": "ในช่อง เอเจนต์จะไม่ตอบซ้ำกันอีก เมื่อข้อความหนึ่งเรียกเอเจนต์หลายตัวพร้อมกัน ตัวแรกจะตอบ ส่วนตัวอื่นจะเขียนเฉพาะเมื่อมีอะไรจะเสริม",
+        "hi": "चैनल में एजेंट अब एक ही जवाब नहीं दोहराते। जब एक संदेश कई एजेंट को एक साथ बुलाता है, तो पहला जवाब देता है और दूसरा तभी लिखता है जब उसके पास जोड़ने के लिए कुछ हो।",
+        "bn": "চ্যানেলে এজেন্টরা আর একই উত্তর বারবার দেয় না। একটি বার্তা একসঙ্গে কয়েকজনকে ডাকলে প্রথমজন উত্তর দেয়, আর অন্যজন কেবল কিছু যোগ করার থাকলে লেখে।",
+        "ur": "چینل میں ایجنٹ اب ایک ہی جواب نہیں دہراتے۔ جب ایک پیغام کئی ایجنٹوں کو ایک ساتھ بلاتا ہے تو پہلا جواب دیتا ہے اور دوسرا صرف تب لکھتا ہے جب اس کے پاس کچھ اضافہ کرنے کو ہو۔",
+        "gn": "Peteĩ canal-pe, umi Agente ndojapovéima peteĩchagua mbohovái. Peteĩ marandu ohenói jave heta Agente-pe oñondive, peteĩha ombohovái ha ambue ohai oguerekóramo añoite mba’e ombojoapýva."
+      }
     }
   ]
 }
