@@ -30,7 +30,6 @@ export function LibraryPanel({ teamId, project, editing }: Props) {
   const hasDeliverables = useDeliverablesEnabled(teamId)
   const hasDriveFolder = useProjectDriveFolderEnabled(teamId)
   const { draft, change, saving } = editing
-  const folder = draft.driveFolder === undefined ? project.driveFolder : draft.driveFolder
 
   return (
     <div className="project-home-stack">
@@ -51,8 +50,8 @@ export function LibraryPanel({ teamId, project, editing }: Props) {
         <DriveFolderField
           teamId={teamId}
           userId={userId}
-          folder={folder ?? ''}
-          editable={project.canEdit}
+          project={project}
+          draft={draft}
           disabled={saving}
           onChange={(driveFolder) => change({ driveFolder })}
         />

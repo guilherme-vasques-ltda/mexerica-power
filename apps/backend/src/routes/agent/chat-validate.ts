@@ -16,6 +16,7 @@ import { sessionConfigPickSchema } from '@/lib/claude-code-preview/session-confi
 import { AppError } from '@/lib/errors'
 import { fromSignedInApp } from '@/mexerica/berga/guard'
 import { hasComposerText } from '@/mexerica/decision-cards/chat-reply'
+import { planFirstProvider } from '@/mexerica/plan-first/runtime'
 import { withoutRewoundMessages } from '@/mexerica/rewind/client-tail'
 
 export type IncomingChatBody =
@@ -84,6 +85,15 @@ export function validateChatBody(body: AgentChatBody): void {
       'workspace must be { kind: "folder", path } with an absolute path',
     )
   }
+  if (
+    body.planFirst !== undefined &&
+    (!body.workspace ||
+      !isFolderWorkspace({ kind: 'folder', path: body.planFirst?.source }) ||
+      body.planFirst.source === body.workspace.path ||
+      !planFirstProvider(body.agentRuntime) ||
+      body.computerWait)
+  )
+    throw new AppError(409, 'plan_first_unavailable', 'This request cannot wait for a plan')
   const baseIndex = body.baseIndex ?? 0
 
   if (!Number.isInteger(baseIndex) || baseIndex < 0) {

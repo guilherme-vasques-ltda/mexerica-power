@@ -22,6 +22,7 @@ import { createWorkflowRoutes } from '../workflows/routes'
 import { createAreaRoutes } from './area-routes'
 import { projectCapabilities } from './capabilities'
 import { projectDataDeps } from './cleanup'
+import { createDriveFolderRoutes } from './drive-folder-routes'
 import { createFolderRoutes } from './folders-routes'
 import { createWikiRoutes } from './wiki/routes'
 import { moveBot } from './conversation'
@@ -70,6 +71,7 @@ const actor = (c: Context<Env>): ProjectActor => ({
   teamId: c.get('teamId'),
   userId: c.get('userId'),
   role: c.get('teamRole'),
+  signedIn: Boolean(c.get('sessionId')) && !c.get('cliToken'),
 })
 const project = zv('param', z.object({ projectId: z.string().regex(PROJECT_ID) }))
 const bot = zv('param', z.object({ sessionId: z.string().min(1).max(128) }))
@@ -286,6 +288,7 @@ export function createProjectRoutes(
   )
   app.route('/', createAreaRoutes(live, areaOn, deps.owns ?? liveOwns))
   app.route('/', createFolderRoutes(live, managementOn))
+  app.route('/', createDriveFolderRoutes(actor, driveOn))
   app.route('/', createIssueRoutes(live, deps.linear))
   app.route('/', createWorkflowRoutes(live, workflowsOn))
   app.route('/', createConfirmationFollowRoutes(live.now, workflowsOn))
