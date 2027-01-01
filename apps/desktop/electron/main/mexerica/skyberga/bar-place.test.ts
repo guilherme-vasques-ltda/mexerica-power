@@ -98,6 +98,38 @@ test('it goes to the monitor where the work is', () => {
   assert.equal(place.follow({ x: 9000, y: 9000, width: 10, height: 10 }), false)
 })
 
+test('it leaves the point of a click it covers, and comes back after it', () => {
+  const { place, state, drag } = rig()
+  const home = { x: 536, y: 0, width: 440, height: 56 }
+  const clearAt = (x: number, y: number) =>
+    !(
+      x >= state.bounds.x &&
+      x < state.bounds.x + state.bounds.width &&
+      y >= state.bounds.y &&
+      y < state.bounds.y + state.bounds.height
+    )
+
+  place.resize({ width: 440, height: 56 })
+  assert.equal(place.follow({ x: 100, y: 300, width: 40, height: 40 }), false)
+  assert.equal(place.follow({ x: 700, y: 40, width: 20, height: 10 }), true)
+  assert.ok(clearAt(710, 45))
+  assert.deepEqual(place.frame(), { notch: null, home: false })
+  // It may grow meanwhile, as for a question.
+  place.resize({ width: 600, height: 300 })
+  assert.ok(clearAt(710, 45))
+  place.resize({ width: 440, height: 56 })
+  assert.equal(place.follow(null), true)
+  assert.deepEqual(state.bounds, home)
+  assert.equal(place.follow(null), false)
+  drag([600, 20], [364, 520])
+  const dragged = { ...state.bounds }
+
+  place.follow({ x: 500, y: 520, width: 20, height: 10 })
+  assert.ok(clearAt(510, 525))
+  place.follow({ x: 100, y: 300, width: 40, height: 40 })
+  assert.deepEqual(state.bounds, dragged)
+})
+
 test('a dragged bar keeps its place on each monitor, and a double click sends it home', () => {
   const { place, state, drag } = rig()
 
