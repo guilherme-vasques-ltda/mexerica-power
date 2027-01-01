@@ -64,6 +64,13 @@ export function startSaved(
       return url ? { action: 'open_url', url } : null
     },
     barChanged: () => state.barMoved?.(),
+    forgetPurchase: core.purchase.forget,
+    mayAsk: () => core.takesHelp(core.active()?.conversationId ?? ''),
+    ask(text) {
+      const place = core.active()
+
+      return place && core.chat.help(place, text)
+    },
   })
   // The person is writing a password in the middle of it: that request has a part only they know.
   const offSecure = core.controller.subscribe((snapshot) => {

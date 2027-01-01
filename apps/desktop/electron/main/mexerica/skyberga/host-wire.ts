@@ -120,7 +120,8 @@ const isPointHelp = (v: unknown) =>
 
 const count = (v: unknown) => typeof v === 'number' && Number.isSafeInteger(v) && v >= 0
 const isBarSaved = (v: unknown) =>
-  fields(v, ['name', 'at', 'total', 'step', 'state']) &&
+  (fields(v, ['name', 'at', 'total', 'step', 'state']) ||
+    (fields(v, ['name', 'at', 'total', 'step', 'state', 'help']) && v.help === true)) &&
   typeof v.name === 'string' &&
   v.name.length <= 60 &&
   typeof v.step === 'string' &&

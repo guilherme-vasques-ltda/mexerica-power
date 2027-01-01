@@ -40,6 +40,7 @@ const COMMANDS: Record<SavedCommand['type'], (value: unknown) => boolean> = {
   state: (value) => !!only(value, ['type']),
   close: (value) => !!only(value, ['type']),
   replace: (value) => !!only(value, ['type']),
+  update: (value) => !!only(value, ['type']),
   askName: (value) => !!only(value, ['type']),
   startOver: (value) => !!only(value, ['type']),
   name: (value) => typeof only(value, ['type', 'name'])?.name === 'string',
