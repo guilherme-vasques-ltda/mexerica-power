@@ -358,8 +358,9 @@ export function createStepWork(deps: Deps) {
           if (!sight) return fail('screen_unavailable')
           const aim = sight.aim?.(chosen.role, chosen.label)
 
-          if (!aim || aim === 'many' || (agreed === index && aimKey(aim) !== aimKey(step.aim)))
-            return fail('target_changed')
+          // Cut short, a reading does not prove that there is no other button like it.
+          if (!aim || aim === 'many' || aim.cut) return fail('target_changed')
+          if (agreed === index && aimKey(aim) !== aimKey(step.aim)) return fail('target_changed')
           step = { ...step, aim }
           current.steps[index] = step
         }

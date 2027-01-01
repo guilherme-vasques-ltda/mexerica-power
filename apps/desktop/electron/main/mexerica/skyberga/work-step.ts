@@ -7,6 +7,7 @@ import { WORK_KINDS, isBarDestination } from '../../../../../../packages/skyberg
 
 import { ofPage, sendsForm } from './form-buttons.ts'
 import { endingOfButton, endingOfDrop, endingOfLabel } from './label-ending.ts'
+import { ownName } from './beside.ts'
 import { paysNow } from './pay-labels.ts'
 import { readMoveFile } from './file-moves.ts'
 import { menuPath } from './live-keys.ts'
@@ -149,7 +150,7 @@ function endingOf(
   const pressed = item
     ? endingOfLabel(item, 'AXMenuItem')
     : step?.action === 'click' && !step.args.to
-      ? endingOfButton({ role: selector.role, label: selector.redactedLabel })?.ends
+      ? endingOfButton({ role: selector.role, label: ownName(selector.redactedLabel) })?.ends
       : null
 
   // What the button says it does comes before what the Bot says of it.
@@ -159,10 +160,11 @@ function endingOf(
   if (step?.action !== 'click') return null
   if (step.args.to) return endingOfDrop(step.args.to.redactedLabel)
 
-  const ends = endingOfLabel(selector.redactedLabel, selector.role)
+  const name = ownName(selector.redactedLabel)
+  const ends = endingOfLabel(name, selector.role)
   const inForm = what === 'form' && selector.role === 'AXButton' && step.args.button !== 'right'
 
-  return ends ?? (inForm && sendsForm(selector.redactedLabel) ? 'send' : null)
+  return ends ?? (inForm && sendsForm(name) ? 'send' : null)
 }
 
 export function shortcutAt(step: WorkStep, bind: () => Place | null): WorkStep {
@@ -229,13 +231,14 @@ function readStep(value: unknown, place: string | null): WorkStep | null {
 
   if (keepsGoing && direct?.action !== 'window_scroll') return null
   const ends = endingOf(call, said, what)
-  const pays = ends === 'send' && !!selector && paysNow(selector.redactedLabel, false)
+  const name = selector && ownName(selector.redactedLabel)
+  const pays = ends === 'send' && !!name && paysNow(name, false)
   // Of a payment it is how much and to whom, and of a deletion what goes: no window has to show
   // either as the person it writes to.
   const recipient = pays || ends === 'delete' ? null : (to?.trim() ?? null)
   const marked = ends === 'send' && !pays && (said === 'send' || direct?.action === 'keys')
   // By its name it is no message, also when the Bot did not say what it is.
-  const signs = ends === 'send' && !pays && !!selector && ofPage(selector.redactedLabel)
+  const signs = ends === 'send' && !pays && !!name && ofPage(name)
   const mark =
     ends || what
       ? {

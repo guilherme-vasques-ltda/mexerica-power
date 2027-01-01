@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // A button that the Bot says belongs to a form sends it, whatever it is called: "I want to join".
 // Only those known to do something else with the form do not.
+import { ownName } from './beside.ts'
 import { books } from './booking-labels.ts'
 import { careOf } from './careful-labels.ts'
 
@@ -81,7 +82,7 @@ export async function unsaidEffect(
   if (step.args.to || step.args.button === 'right' || !selector) return false
   const { role, redactedLabel: label } = selector
 
-  if (role === 'AXButton') return inDoubt(label)
+  if (role === 'AXButton') return inDoubt(ownName(label))
   if (!PARTS.test(role)) return false
   const on = await button(role, label)
 

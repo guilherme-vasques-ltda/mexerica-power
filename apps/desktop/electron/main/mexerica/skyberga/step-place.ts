@@ -16,7 +16,7 @@ import {
   safariForm,
   settledPage,
 } from './step-retry.ts'
-import { wholeToType } from './step-whole.ts'
+import { wholeFor } from './step-whole.ts'
 import { filled, otherTab, placeFrom, stillInTab } from './step-tab.ts'
 import { sameWindow } from './window-view.ts'
 import { editsDraft, goesOut, moves, needsPlace, offScreen, opens } from './work-step.ts'
@@ -231,7 +231,7 @@ export function createStepPlace({
         place.draft = earlier.draft
       }
       if (isDraft(step) && !sight.page) place.draft = sight.draft?.(step) ?? null
-      const whole = await wholeToType(sight, step, read, readWhole, !shown?.wrote)
+      const whole = await wholeFor(sight, step, read, readWhole, !shown?.wrote)
 
       if (typeof whole === 'string') return whole
       if (whole !== sight) firstForm &&= safariForm(whole)
