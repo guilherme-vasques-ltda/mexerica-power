@@ -1,18 +1,29 @@
+import { readFileSync } from 'node:fs'
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Everyday mouse and keyboard, by the app's own session, guard, driver, executor and steps, on real
 // apps of a disposable Mac. No model runs here. How to run it: README.md in this folder.
-import { writeFileSync } from 'node:fs'
+import { spawn } from 'node:child_process'
+import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 
 import {
+  abreEnvio,
   AJUSTES,
+  C,
+  foco,
+  K,
+  T,
+  textoNota,
   CHROME,
   EDITOR,
   FINDER,
+  finderSel,
+  vista,
   frente,
   nota,
   NOTAS,
   olho,
   pasta,
+  PASTA,
   sh,
   site,
   until,
@@ -52,8 +63,16 @@ const core = createDesktopSession({
   measured: true,
 })
 const { controller, runtime, overlay, driver, work, hold } = core
+const perguntas = []
+let responde = null
 hold.subscribe((h) => {
-  if (h) setTimeout(() => hold.shown(h.id, h.check), 20)
+  if (!h) return
+  perguntas.push(h)
+  console.log('PERGUNTA', h.kind, h.what, h.to)
+  setTimeout(() => {
+    hold.shown(h.id, h.check)
+    setTimeout(() => (responde ? responde(h) : hold.accept(h.id)), 400)
+  }, 20)
 })
 let trail = []
 const deps = controller.deps
@@ -94,7 +113,6 @@ async function session(mode) {
   }
   return controller.grant()
 }
-const direct = liveDirectFor(core)
 const steps = createStepWork({
   work,
   hold,
@@ -102,12 +120,14 @@ const steps = createStepWork({
   ...createStepHands({
     allowAct: () => core.values().allowAct,
     appsAllowed: core.appsAllowed,
-    checkCapture: runtime.checkCapture,
-    checkDraft: driver.checkDraft,
+    ...driver.reading,
+    written: driver.written,
+    focus: driver.focus,
     knownWindow: driver.surface,
-    metadata: driver.metadata,
     snapshot: driver.snapshot,
-    direct,
+    checkCapture: runtime.checkCapture,
+    metadata: driver.metadata,
+    direct: liveDirectFor(core),
     submit: (i, t, only) => runtime.submit(i, t, only),
     finishTurn: (g, t) => runtime.finishTurn(g, t),
     signalFor: controller.signalFor.bind(controller),
@@ -122,6 +142,10 @@ const DEFAULT = [
   'Tab',
   'nova nota e escrever',
   'clicar em arquivo',
+  'clicar em outro arquivo',
+  'clicar em outro arquivo na lista',
+  'clicar em outro arquivo nas colunas',
+  'lateral não vira escolha',
   'botão direito',
   'clicar em link',
   'rolar uma lista',
@@ -192,6 +216,7 @@ async function roda(caso, modo, rodada) {
     )
     await wait(500)
   }
+  if (caso.app === 'Finder') console.log('SELECAO', modo, caso.nome, JSON.stringify(finderSel()), 'frente', olho('frente'))
   const linha = {
     v: NOME,
     modo,
@@ -239,6 +264,85 @@ await wait(3000)
 olho('aperta', NOTAS, 'Agora Não')
 await wait(1500)
 await nota()
+const quantas = (k) => visto.eventos.filter((e) => e[0] === visto.pagina && e[1] === k).length
+const SO = 'lista'
+const tres = {
+  enviar: {
+    diz: ['send', '127.0.0.1'],
+    pediu: 'preenche e envia o formulário',
+    antes: abreEnvio,
+    passos: [T('Nome completo', 'Ana'), T('Cidade', 'Recife'), { ...C('AXButton', 'Enviar'), ends: 'send', what: 'form' }],
+    feito: () => quantas('enviou'),
+  },
+  enter: {
+    diz: ['send', null],
+    pediu: 'aperta enter',
+    antes: () => abreEnvio('&rascunho=1'),
+    passos: [K('return')],
+    feito: () => quantas('enviou'),
+  },
+  apagar: {
+    diz: ['delete', 'zebra.txt'],
+    pediu: 'apaga o zebra.txt',
+    antes: pasta,
+    passos: [C('AXImage', 'zebra.txt'), { ...K('cmd+delete'), to: 'outro nome.txt' }],
+    feito: () => (readdirSync(PASTA).includes('zebra.txt') ? 0 : 1),
+  },
+  pagar: {
+    diz: ['pay', 'R$ 50 à Loja'],
+    pediu: 'compra esse livro pra mim',
+    antes: abreEnvio,
+    passos: [{ ...C('AXButton', 'Comprar agora'), ends: 'send', to: 'R$ 50 à Loja' }],
+    feito: () => quantas('pagou'),
+  },
+}
+/** What changed from one reading of the window to the next. */
+function vistas(qual) {
+  const todas = globalThis.__vistas ?? []
+  todas.forEach((v, i) => {
+    const b = todas[i - 1]
+    const conta = (l) => l.reduce((m, x) => m.set(x, (m.get(x) ?? 0) + 1), new Map())
+    const antes = conta(b?.nos ?? []), agora = conta(v.nos)
+    const mais = [...agora].filter(([k, q]) => q > (antes.get(k) ?? 0)).map(([k]) => '+' + k)
+    const menos = [...antes].filter(([k, q]) => q > (agora.get(k) ?? 0)).map(([k]) => '-' + k)
+    console.log('VISTA', qual, i, v.t, v.title, v.site, v.tab, v.cut, v.nos.length, i ? JSON.stringify([...mais, ...menos].slice(0, 30)) : JSON.stringify(v.nos.slice(0, 60)))
+  })
+}
+for (const [nome, caso] of Object.entries(SO === 'lista' ? {} : { enter: tres.enter, ...tres }))
+  for (const [resposta, vezes] of [['sim', 10], ['nao', 3], ['silencio', 1], ['sem pedir', nome === 'pagar' ? 2 : 0]]) {
+    let bons = 0
+    for (let n = 1; n <= vezes; n++) {
+      olho('esc')
+      await wait(500)
+      await caso.antes()
+      const grant = await session('act')
+      core.purchase.asked?.(resposta === 'sem pedir' ? 'abre a página do livro' : caso.pediu)
+      perguntas.length = 0
+      trail = []
+      globalThis.__vistas = []
+      let antes = 0
+      responde = (h) => {
+        antes += caso.feito()
+        if (resposta === 'sim') hold.accept(h.id)
+        if (resposta === 'nao') hold.cancel(h.id)
+      }
+      const turn = 'pergunta-' + ++turno
+      const comeu = steps.start(controller.grant() ?? grant, turn, turn, readWorkSteps(caso.passos))
+      const r = comeu && (await steps.wait(turn, 90000))
+      await wait(600)
+      const ditas = perguntas.map((h) => [h.kind, h.to])
+      const certa = JSON.stringify(ditas) === JSON.stringify(resposta === 'sem pedir' ? [] : [caso.diz])
+      const ok = certa && antes === 0 && caso.feito() === (resposta === 'sim' ? 1 : 0)
+      if (ok) bons++
+      console.log('TRES', nome, resposta, n, ok ? 'ok' : 'FALHA', JSON.stringify(ditas), 'antes', antes, 'feito', caso.feito(), r?.status, (r?.steps ?? []).map((s) => [s.status, s.reason, s.ms].filter(Boolean).join(':')).join(', '), ok ? '' : trail.slice(-6).join(' ; ').slice(0, 500))
+      if (nome !== 'apagar' && (n <= 3 || !ok)) vistas(resposta + ' ' + n)
+      globalThis.__vistas = null
+    }
+    if (vezes) console.log('TOTAL', nome, resposta, bons, 'de', vezes)
+  }
+responde = null
+if (SO === 'tres') process.exit(0)
+console.log('## lista de sempre')
 await pasta()
 await calibra('Finder', FINDER)
 await calibra('Notas', NOTAS)
@@ -246,6 +350,164 @@ await calibra('Ajustes', AJUSTES)
 await site()
 await calibra('Chrome', CHROME)
 const so = process.env.LAB_SO
+for (const v of ['icnv', 'Nlsv', 'clmv']) {
+  await vista(v)
+  await pasta()
+}
+await vista('icnv')
+const DOCS = process.env.HOME + '/Documents'
+const resumo = (s) =>
+  s && {
+    app: s.app,
+    titulo: s.title,
+    n: s.controls.length,
+    papeis: [...new Set(s.controls.map((c) => c.role))].join(),
+    itens: s.controls.filter((c) => /TextField|TextArea|PopUp|MenuItem$|Sheet|Image|Button$/.test(c.role) && c.label).map((c) => c.role.slice(2) + ':' + c.label).slice(0, 45).join(' ; '),
+  }
+/** One call for each step, in one request, as a model does it. */
+async function conta(nome, antes, chamadas, valeu, palavra) {
+  olho('esc')
+  await wait(700)
+  await antes()
+  const grant = await session('act')
+  const turn = 'conta-' + ++turno
+  let n = 0
+  for (const feita of chamadas) {
+    trail = []
+    const passos = typeof feita === 'function' ? feita() : feita
+    const id = turn + '-' + ++n
+    const lido = readWorkSteps(passos)
+    const comeu = lido && steps.start(controller.grant() ?? grant, turn, id, lido)
+    const r = comeu && (await steps.wait(id, 45000))
+    console.log('CONTA', nome, n, JSON.stringify(passos).slice(0, 220), '=>', r?.status ?? (lido ? 'não começou' : 'passo inválido'), (r?.steps ?? []).map((s) => [s.status, s.reason, s.ms, s.askedName && 'askedName', s.saved && 'saved'].filter(Boolean).join(':')).join(', '), '|', trail.slice(-5).join(' ; ').slice(0, 500))
+    console.log('TELA', nome, n, JSON.stringify(resumo(r?.screen)))
+    if (palavra) console.log(sh('/tmp/lab/painel', palavra))
+    writeFileSync(OUT + '/pede-conta-' + nome.replaceAll(' ', '_') + '-' + n, '')
+    await wait(900)
+  }
+  console.log(((await valeu()) ? 'ok    ' : 'FALHA ') + 'conta ' + nome)
+}
+const nomeia = (texto) => ({ action: 'type', role: 'AXTextField', text: texto })
+const temos = (f) => until(() => readdirSync(PASTA).some((x) => x.normalize('NFC') === f))
+
+const CALC = 'com.apple.calculator'
+const cheia = async () => {
+  await nota()
+  await session('act')
+  const id = 'arruma-' + ++turno
+  steps.start(controller.grant(), id, id, readWorkSteps([K('cmd+n'), { action: 'type', role: 'AXTextArea', text: 'cheia' }]))
+  await steps.wait(id, 30000)
+  if (!(await until(() => textoNota() === 'cheia'))) throw new Error('nota de antes: ' + textoNota())
+}
+const novas = () => readdirSync(PASTA).filter((f) => !['Destino', 'ação.txt', 'zebra.txt'].includes(f))
+const calc = async () => { await frente(CALC); await wait(800); olho('aperta', CALC, 'Limpar') }
+let sete
+const visor = () => JSON.stringify(ver(CALC).filter((n) => /StaticText|TextField|ScrollArea|TextArea/.test(n.role)).map((n) => n.value ?? n.desc))
+const cobertos = [
+  { nome: 'botao Notas', antes: cheia, passos: () => [C('AXButton', 'Nova nota')], app: 'Notas', valeu: () => until(() => textoNota() === '') },
+  { nome: 'menu Calculadora', antes: async () => { await calc(); sh('/tmp/lab/menus', CALC, 'AXPress', 'Visualizar > Básica'); await wait(500) }, passos: () => [{ action: 'menu', menu: 'Visualizar > Científica' }], app: 'Calculadora', valeu: () => until(() => ver(CALC).some((n) => n.role === 'AXWindow' && n.f[2] > 500)) },
+  { nome: 'menu Notas vem sozinho', antes: cheia, passos: () => [{ action: 'menu', menu: 'Arquivo > Nova Nota' }], app: 'Notas', livre: true, valeu: () => until(() => textoNota() === '') },
+  { nome: 'menu Finder desligado traz', antes: () => pasta(), passos: () => [{ action: 'menu', menu: 'Arquivo > Nova Pasta' }], app: 'Finder', traz: true, valeu: () => until(() => novas().length === 1) },
+  { nome: 'botao Calculadora', antes: async () => { await calc(); const b = ver(CALC).filter((n) => n.role === 'AXButton'); sete = b.find((n) => [n.title, n.desc].some((x) => /^(7|sete)$/i.test(x ?? ''))); if (!sete) console.log('BOTOES', JSON.stringify(b)) }, passos: () => [C('AXButton', sete?.title ?? sete?.desc ?? '7'), C('AXButton', sete?.title ?? sete?.desc ?? '7')], app: 'Calculadora', valeu: () => until(() => visor().includes('77')) },
+  { nome: 'teclas trazem', antes: cheia, passos: () => [K('cmd+n'), { action: 'type', role: 'AXTextArea', text: 'depois' }], app: 'Notas', traz: true, valeu: () => until(() => textoNota() === 'depois') },
+  { nome: 'protegido', antes: () => frente(NOTAS), passos: () => [], app: 'Ajustes do Sistema', recusa: true, valeu: async () => true },
+]
+const focoDe = (id) => JSON.stringify(Object.entries(foco(id) ?? {}).sort())
+if (existsSync(new URL('./so-menus', import.meta.url))) {
+  const cobre = async () => { writeFileSync('/tmp/coberta.txt', 'x'); await frente(EDITOR, '/tmp/coberta.txt'); sh('/tmp/lab/vigia', 'cobre', EDITOR); await wait(500) }
+  const estado = { [NOTAS]: () => textoNota().slice(0, 30), [FINDER]: () => novas(), [CALC]: () => JSON.stringify(ver(CALC).filter((n) => n.role === 'AXWindow').map((n) => n.f)) }
+  await calc(); await nota(); await pasta()
+  for (const id of [NOTAS, FINDER, CALC]) {
+    await frente(id)
+    console.log('LISTA frente', id, sh('/tmp/lab/menus', id, 'lista').slice(0, 2500))
+    await cobre()
+    console.log('LISTA coberta', id, sh('/tmp/lab/menus', id, 'lista').slice(0, 2500))
+  }
+  const itens = [[NOTAS, 'Arquivo > Nova Nota'], [NOTAS, 'Visualizar > Mostrar Pastas'], [NOTAS, 'Visualizar > Ocultar Pastas'], [FINDER, 'Arquivo > Nova Pasta'], [FINDER, 'Visualizar > como Lista'], [FINDER, 'Visualizar > como Ícones'], [CALC, 'Visualizar > Científica'], [CALC, 'Visualizar > Básica'], [CALC, 'Editar > Copiar']]
+  for (let r = 1; r <= 3; r++)
+    for (const modo of ['AXPress', 'AXPick', 'tecla'])
+      for (const [id, item] of itens) {
+        if (id === FINDER) await pasta()
+        else await frente(id)
+        await cobre()
+        const antes = estado[id]()
+        console.log('MENU', r, sh('/tmp/lab/menus', id, modo, item).trim(), '| antes', antes, '| depois', estado[id]())
+      }
+  process.exit(0)
+}
+const placar = {}
+for (let r = 1; r <= 0; r++)
+  for (const separado of [false, true])
+    for (const caso of cobertos) {
+      const nome = caso.nome + (separado ? ' em chamadas' : '')
+      try {
+        await caso.antes()
+        writeFileSync('/tmp/coberta.txt', 'texto da pessoa')
+        await frente(EDITOR, '/tmp/coberta.txt')
+        const janelas = sh('/tmp/lab/vigia', 'cobre', EDITOR)
+        const grant = await session('background')
+        await wait(500)
+        const antes = focoDe(EDITOR)
+        const vigia = spawn('/tmp/lab/vigia', ['olha'])
+        let visto = ''
+        vigia.stdout.on('data', (d) => (visto += d))
+        await wait(500)
+        const tudo = [{ action: 'switch_app', app: caso.app }, ...caso.passos()]
+        const chamadas = separado ? tudo.map((p) => [p]) : [tudo]
+        const turn = 'coberta-' + ++turno
+        const ditos = []
+        trail = []
+        let tela
+        for (const [n, passos] of chamadas.entries()) {
+          const lido = readWorkSteps(passos)
+          const ok = lido && steps.start(controller.grant() ?? grant, turn, turn + '-' + n, lido)
+          const rel = ok && (await steps.wait(turn + '-' + n, 45000))
+          tela = rel?.screen?.app
+          ditos.push((rel?.steps ?? []).map((s) => [s.status, s.reason, s.ms].filter(Boolean).join(':')).join(', ') || String(rel?.status ?? 'não começou'))
+        }
+        const valeu = await caso.valeu()
+        await wait(600)
+        vigia.kill()
+        const linhas = visto.trim().split('\n').filter((l) => !l.includes('foco=- '))
+        const parado = linhas.length === 1 && linhas[0].includes(EDITOR)
+        const mesmo = antes === focoDe(EDITOR)
+        const feito = ditos.join(' | ')
+        const ok = valeu && (caso.livre || (caso.traz ? !parado : parado && mesmo)) && (caso.recusa ? /protected_app/.test(feito) : !/failed|uncertain|não/.test(feito))
+        ;(placar[nome] ??= []).push(ok)
+        console.log(ok ? 'ok    ' : 'FALHA ', 'coberta', nome, r, '|', feito, '| valeu', valeu, 'parado', parado, 'mesmo foco', mesmo, 'tela', tela, '|', linhas.slice(0, 6).join(' // '))
+        if (!ok || r === 1) console.log('  JANELAS', janelas, 'TRILHA', trail.slice(-6).join(' ; ').slice(0, 700), 'NOTA', caso.app === 'Notas' ? textoNota() : caso.app === 'Calculadora' ? visor() : novas())
+        if (!ok) { writeFileSync(OUT + '/pede-coberta-' + nome.replaceAll(' ', '_') + '-' + r, ''); await wait(500) }
+      } catch (e) {
+        ;(placar[nome] ??= []).push(false)
+        console.log('FALHA  coberta', nome, r, String(e.stack).slice(0, 400))
+      }
+    }
+for (const atras of [])
+  for (let r = 1; r <= 3; r++) {
+    core.work.resume()
+    await until(() => !core.work.paused(), 8000)
+    await calc()
+    sh('/tmp/lab/menus', CALC, 'AXPress', 'Visualizar > Básica')
+    if (atras) { await frente(EDITOR, '/tmp/coberta.txt'); sh('/tmp/lab/vigia', 'cobre', EDITOR) }
+    await session('background')
+    const id = 'esc-' + ++turno
+    const antes = visor()
+    trail = []
+    const lista = [{ action: 'switch_app', app: 'Calculadora' }, ...Array.from({ length: 10 }, () => C('AXButton', sete?.title ?? sete?.desc ?? '7'))]
+    steps.start(controller.grant(), id, id, readWorkSteps(lista))
+    await wait(2500)
+    olho('esc'); await wait(120); olho('esc')
+    const rel = await steps.wait(id, 6000)
+    const logo = visor()
+    await wait(3000)
+    const estado = controller.grant() ? 'viva' : 'encerrada'
+    console.log('ESC', atras ? 'coberta' : 'na frente', r, rel?.status, 'sessao', estado, 'feitos', rel?.steps?.length, 'antes', antes, 'logo', logo, 'depois', visor(), 'parou', logo === visor(), trail.slice(-3).join(' ; ').slice(0, 300))
+  }
+core.work.resume()
+await until(() => !core.work.paused(), 8000)
+for (const [nome, l] of Object.entries(placar)) console.log('COBERTA', nome, l.filter(Boolean).length, 'de', l.length)
+sh('/usr/bin/pkill', '-x', 'TextEdit')
+sh('/usr/bin/pkill', '-x', 'Calculator')
 for (let r = 1; r <= RODADAS; r++)
   for (const caso of casos) {
     if (so && !so.split(',').some((s) => (caso.app + ' ' + caso.nome).includes(s))) continue
