@@ -65,7 +65,7 @@ export function readSurface(
         encoding: 'utf8',
         timeout: withPages ? 500 : 250,
         maxBuffer: 16384,
-        stdio: ['ignore', 'pipe', 'ignore'],
+        stdio: ['ignore', 'pipe', tracing ? 'pipe' : 'ignore'],
       }),
     ) as Sample
 
@@ -74,8 +74,9 @@ export function readSurface(
     return sample
   } catch (error) {
     if (tracing) {
-      const details = error as { code?: string; status?: number }
-      console.info('[windows-proof] surface process', details.code ?? 'exit', details.status ?? '')
+      const details = error as { code?: string; status?: number; stderr?: string }
+      const stage = /^surface-stage:([a-z-]+)$/m.exec(details.stderr ?? '')?.[1]
+      console.info('[windows-proof] surface process', details.code ?? 'exit', details.status ?? '', stage ?? '')
     }
     return null
   }

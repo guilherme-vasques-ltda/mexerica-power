@@ -155,6 +155,10 @@ static class Tools {
 
 static class Windows {
   const int Topmost = 8, ToolWindow = 0x80;
+  static void TraceSurface(string stage) {
+    if (Environment.GetEnvironmentVariable("MEXERICA_SKYBERGA_PROOF_TRACE") == "1")
+      Console.Error.WriteLine("surface-stage:" + stage);
+  }
 
   public static int PidOf(IntPtr window) { int pid; Native.GetWindowThreadProcessId(window, out pid); return pid; }
   static string Kind(IntPtr window) { var text = new StringBuilder(256); Native.GetClassName(window, text, 256); return text.ToString(); }
@@ -186,8 +190,14 @@ static class Windows {
   }
   public static IntPtr Front() {
     var front = Native.GetForegroundWindow();
-    if (front == IntPtr.Zero) return front;
-    return Bar(front) ? First(Native.GetWindow(front, 2)) : Shell(front) ? IntPtr.Zero : front;
+    if (front == IntPtr.Zero) { TraceSurface("no-foreground"); return front; }
+    if (Bar(front)) {
+      var under = First(Native.GetWindow(front, 2));
+      if (under == IntPtr.Zero) TraceSurface("no-window-under-bar");
+      return under;
+    }
+    if (Shell(front)) { TraceSurface("shell-foreground"); return IntPtr.Zero; }
+    return front;
   }
   /** The first ordinary window from this one down. */
   static IntPtr First(IntPtr from) {
@@ -244,16 +254,16 @@ static class Windows {
     var window = id > 0 ? new IntPtr(id) : Front();
     if (window == IntPtr.Zero || (pid > 0 && PidOf(window) != pid)) return null;
     var frame = Frame(window);
-    if (frame == null) return null;
+    if (frame == null) { TraceSurface("no-frame"); return null; }
     using (var app = AppOf(window)) {
-      if (app == null) return null;
+      if (app == null) { TraceSurface("no-application"); return null; }
       var host = PidOf(window);
       var file = FileOf(app.Path);
       var name = NameOf(app.Path);
       var title = Title(window);
       string started;
       using (var owner = Program.Find(host)) {
-        if (owner == null) return null;
+        if (owner == null) { TraceSurface("no-process"); return null; }
         started = owner.StartTime;
       }
       var place = frame.Value;
