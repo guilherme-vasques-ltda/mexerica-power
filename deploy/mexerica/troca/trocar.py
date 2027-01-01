@@ -214,6 +214,16 @@ def para(cfg, c):
     podman("stop", "--time", cfg["saidaSegundos"] + 5, nome(c), segundos=cfg["saidaSegundos"] + 60)
 
 
+def retira(cfg, c):
+    """Uma troca interrompida deixa a API antiga saindo: ela termina o que faz antes de ser retirada."""
+    def saindo():
+        return json.loads(podman("inspect", "--type", "container", c["Id"]).stdout)[0]["State"]["Status"] == "stopping"
+    if saindo():
+        diz(f"{nome(c)} ainda esta saindo de uma troca interrompida; espero")
+        espera(lambda: not saindo(), cfg["saidaSegundos"] + 15)
+    podman("rm", "--force", "--time", "5", nome(c))
+
+
 def substitui(cfg, velha, imagem):
     nova, p = sobe(cfg, velha, imagem)
     diz(f"{nova} pronta; {nome(velha)} recebe o aviso de saida")
@@ -240,17 +250,23 @@ def trocar(cfg, imagem):
     todas = apis(cfg)
     atuais = [c for c in todas if ligada(c)]
     exige(atuais, "nenhuma API ligada")
-    exige(all(pronta(cfg, porta(c)) for c in atuais), "ha API ligada que nao esta pronta")
-    exige(len(atuais) < len(cfg["portas"]), "falta uma porta livre para a troca")
+    exige(espera(lambda: all(pronta(cfg, porta(c)) for c in atuais), 30), "ha API ligada que nao esta pronta")
     alvo = podman("image", "inspect", "--format", "{{.Id}}", imagem).stdout.strip().removeprefix("sha256:")
     pendentes = [c for c in atuais if c["Image"].removeprefix("sha256:") != alvo]
     if not pendentes:
         diz("esta versao ja esta no ar")
         return
+    interrompida = len(atuais) == len(cfg["portas"]) and len(pendentes) < len(atuais)
+    exige(interrompida or len(atuais) < len(cfg["portas"]), "falta uma porta livre para a troca")
     # As paradas de trocas antigas saem agora; as desta ficam para conferencia.
     for c in todas:
         if not ligada(c):
-            podman("rm", nome(c))
+            retira(cfg, c)
+    if interrompida:
+        # Parou com a nova ja no ar e a antiga ainda atendendo: uma sai e as outras seguem.
+        sobra = pendentes.pop(0)
+        diz(f"{nome(sobra)} sobrou de uma troca interrompida e recebe o aviso de saida")
+        para(cfg, sobra)
     anterior = Path(cfg["estado"]) / "anterior"
     for c in pendentes:
         inicio = time.monotonic()
@@ -339,10 +355,15 @@ def main(args):
     pasta = Path(cfg["estado"])
     pasta.mkdir(mode=0o700, parents=True, exist_ok=True)
     with open(pasta / "trava", "w") as trava:
-        try:
-            fcntl.flock(trava, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError:
-            raise Recusa("outra troca esta em andamento") from None
+        def pega():
+            try:
+                fcntl.flock(trava, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                return False
+            return True
+
+        # Quem vigia as copias segura a trava por um instante a cada conferencia; outra troca, por minutos.
+        exige(espera(pega, 5), "outra troca esta em andamento")
         acao = {"voltar": voltar, "direto": direto}.get(args[0])
         if acao:
             acao(cfg)
