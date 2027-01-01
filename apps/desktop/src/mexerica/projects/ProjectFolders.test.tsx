@@ -181,11 +181,13 @@ Object.assign(dom, {
 
 mock.module('../../hooks/useCurrentUser', () => ({ useCurrentUser: () => ({ id: 'owner' }) }))
 const notify = (text: string) => messages.push(text)
+const closed: unknown[] = []
 
 mock.module('../../components/ui/toast', () => ({
   toast: {
     success: notify,
     error: notify,
+    close: (id: unknown) => closed.push(id),
     apiError: (title: string, _error: unknown, opts?: { fallback?: string }) =>
       messages.push(opts?.fallback ? `${title} / ${opts.fallback}` : title),
   },
@@ -627,6 +629,8 @@ test('a folder that is not the repository says so and changes nothing', async ()
     'That folder is not acme/api. Choose the one that has this repository.',
     'Choose the folder of this repository only.',
   ])
+  // What the first try said is gone once the person tries again.
+  assert.deepEqual(closed, [1])
   assert.match(body.textContent ?? '', /acme\/apiNot cloned here yet/)
 })
 

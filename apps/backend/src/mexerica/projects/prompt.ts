@@ -30,6 +30,7 @@ type Placed = Pick<AgentConversation, 'userId' | 'teamId' | 'workspace'> &
     Pick<
       AgentConversation,
       | 'sessionId'
+      | 'runtimeId'
       | 'avatar'
       | 'kind'
       | 'participantIds'
@@ -239,9 +240,10 @@ export async function projectPrompt(
         ? []
         : eligibleRules(project, clock()).filter((rule) => mode === 'turn' || !rule.expiry)
 
-    const names = await repoNamesOn(project, conversation.workspace?.runtimeId).catch(
-      () => undefined,
-    )
+    const names = await repoNamesOn(
+      project,
+      conversation.workspace?.runtimeId ?? conversation.runtimeId,
+    ).catch(() => undefined)
 
     return {
       text: `\n\n${renderProjectBlock(project, conversation.workspace?.path, notes, rules, undefined, wiki, names)}`,

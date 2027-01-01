@@ -1,3 +1,5 @@
+import { useRef } from 'react'
+
 import { useMutation } from '@tanstack/react-query'
 
 import { toast } from '../../../components/ui/toast'
@@ -26,15 +28,23 @@ export function useRepoLink(
   projectId: string,
   onChanged: (next: ThisComputer) => Promise<void>,
 ): LinkControl {
+  // An error stays on screen until it is closed; the next try closes the one before.
+  const said = useRef<string | undefined>(undefined)
+  const onMutate = () => {
+    if (said.current) toast.close(said.current)
+    said.current = undefined
+  }
   const locate = useMutation(
     {
       mutationFn: (fullName: string) => locateRepository(teamId, projectId, fullName),
+      onMutate,
       onSuccess: onChanged,
       onError: (error: unknown, fullName) => {
         const says = refusal(error)
 
-        if (says) toast.error(says(fullName))
-        else toast.apiError(t('Could not change the folder'), error)
+        said.current = says
+          ? toast.error(says(fullName))
+          : toast.apiError(t('Could not change the folder'), error)
       },
     },
     queryClient,
@@ -42,11 +52,14 @@ export function useRepoLink(
   const unlink = useMutation(
     {
       mutationFn: (fullName: string) => unlinkRepository(teamId, projectId, fullName),
+      onMutate,
       onSuccess: async (next) => {
         await onChanged(next)
         toast.success(t('Unlinked. The folder and its files are still on this computer.'))
       },
-      onError: (error: unknown) => toast.apiError(t('Could not change the folder'), error),
+      onError: (error: unknown) => {
+        said.current = toast.apiError(t('Could not change the folder'), error)
+      },
     },
     queryClient,
   )

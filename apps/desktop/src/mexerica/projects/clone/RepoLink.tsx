@@ -14,7 +14,7 @@ export type LinkControl = {
 /** Points a repository to the folder the person already has on this computer. */
 export function RepoLinkActions({ repo, link }: { repo: RepoFolder; link: LinkControl }) {
   const { fullName, state, linked } = repo
-  const ready = state === 'ready'
+  const ready = state === 'ready' && !linked?.moved
 
   return (
     <>

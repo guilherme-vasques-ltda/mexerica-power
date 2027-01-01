@@ -12,7 +12,7 @@ import { errorHandler } from '@/lib/errors'
 import { PROJECT_FOLDERS_TEAM_DATA } from '../team-data/projects-data'
 
 import { keepFoldersOfViewers, projectFolders, repoNamesOn } from './folders'
-import { renderProjectBlock } from './prompt'
+import { projectBlock, renderProjectBlock } from './prompt'
 import { createProjectRoutes } from './routes'
 import { mongoProjectStore, projects } from './store'
 
@@ -188,6 +188,14 @@ describe.skipIf(!database)('Projects • folders on each computer', () => {
 
     expect(told).toContain('`./site-2`, or `./site` when that one is not there')
     expect(told).toContain('→ `./api`')
+    // The project's own Agent has no folder of its own, only the computer it runs on.
+    for (const place of [
+      { runtimeId },
+      { workspace: { kind: 'folder' as const, path: '/x', runtimeId } },
+    ])
+      expect(
+        await projectBlock({ teamId: team, userId: ana, mexericaProjectId: open._id, ...place }),
+      ).toContain('/site-2`')
     for (const other of [
       undefined,
       'not-a-local-runtime',

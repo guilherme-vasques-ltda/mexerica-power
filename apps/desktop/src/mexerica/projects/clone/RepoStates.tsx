@@ -1,3 +1,5 @@
+import clsx from 'clsx'
+
 import { Button } from '../../../components/ui/button'
 import { t } from '../../../i18n'
 
@@ -112,7 +114,13 @@ export function RepoStates({
   return (
     <ul className="space-y-1">
       {repos.map((repo) => (
-        <li key={repo.fullName} className="flex flex-wrap items-center gap-2 text-[12px]">
+        <li
+          key={repo.fullName}
+          className={clsx(
+            'flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px]',
+            repo.linked && 'pb-2',
+          )}
+        >
           <span className="min-w-0 flex-1 truncate text-secondary">{repo.fullName}</span>
           {rowContent(repo, here, clone)}
           {link && <RepoLinkActions repo={repo} link={link} />}
