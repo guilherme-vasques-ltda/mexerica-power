@@ -61,7 +61,12 @@ export async function billingCustomer(input: {
     .toArray()
   const teamId = ObjectId.isValid(sale.teamId) ? new ObjectId(sale.teamId) : null
   const [team, history, renewals, computers] = await Promise.all([
-    teamId ? teams().findOne({ _id: teamId }, { projection: { name: 1, members: 1 } }) : null,
+    teamId
+      ? teams().findOne(
+          { _id: teamId, deletedAt: { $exists: false } },
+          { projection: { name: 1, members: 1 } },
+        )
+      : null,
     cloudHistory().find({ purchase: sale._id }).sort({ time: -1 }).toArray(),
     cloudHistory().countDocuments({ purchase: sale._id, kind: 'renewed' }),
     computersFor(sale, orders, input.now),

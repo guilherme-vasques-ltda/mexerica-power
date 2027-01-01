@@ -10,7 +10,7 @@ import { operationBody } from './body'
 import { accountCodeFor } from './connector-report'
 import { CHANNEL_HEADERS, NonceMemory, verifyChannel } from './channel'
 import { finishGestaoPasskey, requestGestaoCode, verifyGestaoCode } from './login'
-import { claimNonce as claimSharedNonce, requiresWriteNonce } from './nonces'
+import { claimNonce as claimSharedNonce, requiresReadNonce, requiresWriteNonce } from './nonces'
 import { operationScope } from './operation-scope'
 import { createOperations, termHmacFor } from './operations'
 import { NO_STORE } from './entry-headers'
@@ -139,7 +139,7 @@ export function createGestaoApp(deps: Deps) {
     if (!operation && !step) return c.json({ error: { code: 'not_found' } }, 404)
     const nonce = c.req.header(CHANNEL_HEADERS.nonce) ?? ''
 
-    if (operation?.capability === 'people.read' && (await claimNonce(nonce)) !== 'claimed')
+    if (requiresReadNonce(operation?.capability) && (await claimNonce(nonce)) !== 'claimed')
       return c.json({ error: { code: 'not_found' } }, 404)
     const parsed = await operationBody(c.req.raw, channel.bodyHash)
 

@@ -12,13 +12,15 @@ import { receiveSignal, registerMachine } from '../cloud-stock/machines'
 import { STOCK_OFFER, stockMachines, stockOrders } from '../cloud-stock/store'
 import { reserveForCheckout } from '../cloud-checkout/reserve'
 import { releaseCheckout } from '../cloud-checkout/checkout-transitions'
+import { flag } from '../cloud-checkout/flag'
 import { cloudCheckouts } from '../cloud-checkout/store'
 import { renewalRecord } from '../cloud-commerce/renewal-record'
 import { startCloudSubscription } from '../cloud-commerce/renewal'
 import { CLOUD_HISTORY, appendCloudHistory, cloudHistory, ensureCloudHistoryIndexes } from './store'
 import { MEXERICA_TEAM_DATA } from '../team-data/registry'
 
-import type { RetainedPaymentPort } from '../cloud-checkout/ports'
+import type { RetainedPaymentPort, SalePorts } from '../cloud-checkout/ports'
+import type { CheckoutRecord } from '../cloud-checkout/store'
 import type { SessionDeps } from '../cloud-binding/sessions'
 
 const now = new Date('2099-06-01T12:00:00Z')
@@ -114,6 +116,30 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('cloud purchase history', () => {
 
     return { machineId, providerRef }
   }
+
+  test('a failed payment seen after the purchase was erased writes nothing', async () => {
+    const record: CheckoutRecord = {
+      _id: purchase,
+      teamId: team,
+      attemptKey: purchase,
+      machineId: 'machine-erased',
+      generation: 1,
+      quote,
+      phase: 'open',
+      checkedAt: now,
+      createdAt: now,
+    }
+    const failed = () => flag(record, 'payment_failed', {} as SalePorts, now, false, 'invoice-1')
+
+    orders.add(purchase)
+    await cloudCheckouts().insertOne(record)
+    await failed()
+    expect(await cloudHistory().countDocuments({ purchase, kind: 'payment_failed' })).toBe(1)
+    await cloudCheckouts().deleteOne({ _id: purchase })
+    await cloudHistory().deleteMany({ team })
+    await failed()
+    expect(await cloudHistory().countDocuments({ purchase })).toBe(0)
+  })
 
   test('a provider event delivered twice is recorded once', async () => {
     const event = {
