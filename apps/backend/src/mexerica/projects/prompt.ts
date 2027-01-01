@@ -12,6 +12,7 @@ import { canEditProject, canSeeProject } from './access'
 import { inert } from './inert'
 import { othersTalkTo } from './conversation'
 import { confirmedDecisionLines } from './decision-prompt'
+import { repoNamesOn } from './folders'
 import { noteTarget } from './notes'
 import { eligibleRules } from './rule-validity'
 import { homeFolder, repoFolder, reposForBots } from './schema'
@@ -58,13 +59,18 @@ export function renderProjectBlock(
     config.mexericaBotStorage.enabled &&
     config.mexericaBotStorage.shared,
   wiki = '',
+  names: ReadonlyMap<string, string> = new Map(),
 ): string {
   const root = workspacePath ? '.' : `~/${homeFolder(project.folder)}`
   const where = workspacePath ? 'your working directory' : `\`${root}\``
-  const repos = reposForBots(project.repos).map(
-    (repo) =>
-      `- ${repo.fullName}, branch \`${repo.branch}\` → \`${root}/${repoFolder(repo.fullName)}\``,
-  )
+  const repos = reposForBots(project.repos).map((repo) => {
+    const own = `\`${root}/${repoFolder(repo.fullName)}\``
+    const name = names.get(repo.fullName.toLowerCase())
+    // An isolated copy of the project's folder leaves the linked ones out, and is not told apart here.
+    const folder = name ? `\`${root}/${name}\`, or ${own} when that one is not there` : own
+
+    return `- ${repo.fullName}, branch \`${repo.branch}\` → ${folder}`
+  })
   const instructions = project.instructions.trim()
 
   return [
@@ -233,8 +239,12 @@ export async function projectPrompt(
         ? []
         : eligibleRules(project, clock()).filter((rule) => mode === 'turn' || !rule.expiry)
 
+    const names = await repoNamesOn(project, conversation.workspace?.runtimeId).catch(
+      () => undefined,
+    )
+
     return {
-      text: `\n\n${renderProjectBlock(project, conversation.workspace?.path, notes, rules, undefined, wiki)}`,
+      text: `\n\n${renderProjectBlock(project, conversation.workspace?.path, notes, rules, undefined, wiki, names)}`,
       project,
       rules,
     }

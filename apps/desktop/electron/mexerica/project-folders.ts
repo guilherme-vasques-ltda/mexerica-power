@@ -4,7 +4,7 @@ import { shell } from 'electron'
 
 import { FOLDER_MOVED, folderRequest } from '../../shared/mexerica/project-folders.ts'
 import { accountGone } from '../account-request.ts'
-import { agentAccount, callJson } from '../agent/http.ts'
+import { agentAccount, AtlasHttpError, callJson } from '../agent/http.ts'
 import { parseProject, projectRequest } from '../../src/mexerica/projects/contract.ts'
 import { folderIdentity } from '../project-workspaces/paths.ts'
 
@@ -17,6 +17,7 @@ import {
   defaultProjectFolder,
   findPicked,
   pickedState,
+  reportedRepos,
   setPicked,
   settleLinks,
   thisComputer,
@@ -24,31 +25,30 @@ import {
 } from './project-folders-core.ts'
 import { device, keyFor, picked, pickFolder, projectIdOf } from './project-folders-store.ts'
 
-import type { FolderOperation } from '../../shared/mexerica/project-folders.ts'
+import type { FolderOperation, ThisComputer } from '../../shared/mexerica/project-folders.ts'
 import type { LinkOperation } from './project-repos/operations.ts'
 
 type ProjectResponse =
   { ok: true; value: unknown } | { ok: false; status: number; message: string; code?: string }
 
 /** Tells the server how this computer stands; an older server without the route is fine. */
-async function report(
-  teamId: string,
-  projectId: string,
-  state: Awaited<ReturnType<typeof thisComputer>>,
-) {
-  try {
-    await callJson(
+async function report(teamId: string, projectId: string, state: ThisComputer) {
+  const account = await agentAccount()
+  const send = (named: boolean) =>
+    callJson(
       'PUT',
       `/teams/${encodeURIComponent(teamId)}/mexerica-projects/${projectId}/folders/${state.device}`,
-      {
-        label: state.label,
-        folder: state.folder,
-        // Where a linked folder is stays on this computer.
-        repos: state.repos.map(({ fullName, state: ready }) => ({ fullName, state: ready })),
-      },
+      { label: state.label, folder: state.folder, repos: reportedRepos(state.repos, named) },
       15_000,
-      await agentAccount(),
+      account,
     )
+
+  try {
+    // A server from before the names refuses the whole report for one.
+    await send(true).catch((error: unknown) => {
+      if (error instanceof AtlasHttpError && error.status === 400) return send(false)
+      throw error
+    })
   } catch {
     // The state is shown here either way; the next look reports it again.
   }

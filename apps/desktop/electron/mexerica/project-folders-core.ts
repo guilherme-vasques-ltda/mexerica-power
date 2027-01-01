@@ -159,11 +159,24 @@ export async function repoStates(
       return {
         fullName,
         state: place && (await isGitFolder(place)) ? ('ready' as const) : ('missing' as const),
-        ...(link ? { linked: { path: link.path, moved } } : {}),
+        ...(link ? { linked: { path: link.path, name: link.name, moved } } : {}),
       }
     }),
   )
 }
+
+/**
+ * What the server hears of the repositories. Where a linked folder is stays on this computer; its name
+ * in the project's folder goes along when it is not the repository's own, for the Agent to be told.
+ */
+export const reportedRepos = (repos: RepoFolder[], named: boolean) =>
+  repos.map(({ fullName, state, linked }) => ({
+    fullName,
+    state,
+    ...(named && linked && !linked.moved && linked.name !== folderName(fullName)
+      ? { name: linked.name }
+      : {}),
+  }))
 
 /** This computer's view of a project: where it is here and how each repository stands. */
 export async function thisComputer(

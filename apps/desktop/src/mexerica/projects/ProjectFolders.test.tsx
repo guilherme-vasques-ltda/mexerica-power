@@ -51,7 +51,7 @@ let failThis = false
 let cloneResult: 'cloning' | 'ready' | 'refused' = 'cloning'
 let cloneStates: RepoCloneState[] = []
 let localReposList: LocalRepo[] = []
-let linked: { path: string; moved: boolean } | undefined
+let linked: { path: string; name: string; moved: boolean } | undefined
 let refuseLink: string | undefined
 const cloned = new Set<string>()
 const calls: (ProjectOperation | { kind: string; [key: string]: unknown })[] = []
@@ -114,7 +114,7 @@ Object.assign(dom, {
         }
       if (op.kind === 'locateRepo') {
         if (refuseLink) return { ok: false, status: 422, message: 'x', code: refuseLink }
-        linked = { path: '/home/ana/code/api', moved: false }
+        linked = { path: '/home/ana/code/api', name: 'api', moved: false }
 
         return { ok: true, value: thisComputer() }
       }
@@ -631,7 +631,7 @@ test('a folder that is not the repository says so and changes nothing', async ()
 })
 
 test('a linked folder that is gone asks to be located again, and another computer has no buttons', async () => {
-  linked = { path: '/home/ana/code/api', moved: true }
+  linked = { path: '/home/ana/code/api', name: 'api', moved: true }
   await render()
   assert.equal(
     body.querySelector('[role="alert"]')?.textContent,

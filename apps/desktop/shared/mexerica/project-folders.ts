@@ -12,8 +12,8 @@ export type LinkRefusal = 'other_repository' | 'too_broad'
 export type RepoFolder = {
   fullName: string
   state: RepoFolderState
-  /** This computer only: the folder the person picked for it, and whether it is gone from there. */
-  linked?: { path: string; moved: boolean }
+  /** This computer only: the folder the person picked for it, what the project's folder calls it, and whether it is gone. */
+  linked?: { path: string; name: string; moved: boolean }
 }
 
 /** One of the person's computers, as the server keeps it: never a path. */
@@ -133,8 +133,14 @@ function parseRepos(value: unknown): RepoFolder[] {
           {
             fullName: repo.fullName,
             state: repo.state,
-            ...(typeof repo.linked?.path === 'string'
-              ? { linked: { path: repo.linked.path, moved: repo.linked.moved === true } }
+            ...(typeof repo.linked?.path === 'string' && typeof repo.linked.name === 'string'
+              ? {
+                  linked: {
+                    path: repo.linked.path,
+                    name: repo.linked.name,
+                    moved: repo.linked.moved,
+                  },
+                }
               : {}),
           },
         ]
