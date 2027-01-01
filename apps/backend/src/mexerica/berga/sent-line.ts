@@ -37,9 +37,13 @@ function hides(field: string) {
 
 const cut = (text: string, max: number) => (text.length > max ? `${text.slice(0, max - 1)}…` : text)
 
+/** Without what makes a screen show text in another order than the one that goes out. */
+const inReadingOrder = (text: string) => text.replace(/\p{Bidi_Control}/gu, '')
+
 /** Hidden before it is cut, since half a secret is still part of one. */
 function clean(value: unknown, max: number): unknown {
-  if (typeof value === 'string') return cut(withoutCardNumbers(redactSecretsSync(value)), max)
+  if (typeof value === 'string')
+    return cut(withoutCardNumbers(redactSecretsSync(inReadingOrder(value))), max)
   if (typeof value !== 'number') return value
   const hidden = withoutCardNumbers(String(value))
 
@@ -107,6 +111,8 @@ function body(args: unknown) {
 export function shownCall(tool: string, args: unknown): string {
   const lead = leads(args).map(({ name, text }) => `${JSON.stringify(name)}:${text}`)
   const call = `${cut(tool, NAME_CHARS)} ${body(args)}`
+  const line = lead.length ? `${lead.join(' ')} · ${call}` : call
 
-  return cut(lead.length ? `${lead.join(' ')} · ${call}` : call, SHOWN_COMMAND_CHARS)
+  // Names of fields and of the tool come from outside too, and would turn what follows them.
+  return cut(inReadingOrder(line), SHOWN_COMMAND_CHARS)
 }
