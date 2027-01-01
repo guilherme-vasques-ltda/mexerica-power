@@ -14,11 +14,27 @@ import { t } from '../../i18n'
 import { activityDetailOptions } from './labels'
 import { setActivityDetailLevel, useActivityDetailLevel } from './preference'
 
+export function ActivityDetailOptions() {
+  const level = useActivityDetailLevel()
+
+  return (
+    <MenuGroup>
+      <MenuGroupLabel>{t('Technical activity')}</MenuGroupLabel>
+      {activityDetailOptions().map((option) => (
+        <MenuItem
+          key={option.value}
+          selected={option.value === level}
+          onClick={() => setActivityDetailLevel(option.value)}
+        >
+          {option.label}
+        </MenuItem>
+      ))}
+    </MenuGroup>
+  )
+}
+
 /** Conversation header menu for choosing how much technical activity is shown. */
 export function ActivityDetailMenu() {
-  const level = useActivityDetailLevel()
-  const options = activityDetailOptions()
-
   return (
     <Menu>
       <Tooltip content={t('Technical activity')} side="bottom">
@@ -31,18 +47,7 @@ export function ActivityDetailMenu() {
         </MenuTrigger>
       </Tooltip>
       <MenuContent align="end" className="w-max min-w-[220px]">
-        <MenuGroup>
-          <MenuGroupLabel>{t('Technical activity')}</MenuGroupLabel>
-          {options.map((option) => (
-            <MenuItem
-              key={option.value}
-              selected={option.value === level}
-              onClick={() => setActivityDetailLevel(option.value)}
-            >
-              {option.label}
-            </MenuItem>
-          ))}
-        </MenuGroup>
+        <ActivityDetailOptions />
       </MenuContent>
     </Menu>
   )

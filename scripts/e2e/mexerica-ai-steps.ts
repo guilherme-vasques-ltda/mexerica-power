@@ -1,7 +1,63 @@
-// Mexerica: what a message tells the model in mexerica-ai-stub.ts to do.
+// Mexerica: what a message tells the simulated models (mexerica-ai-stub.ts, run-pi-provider.ts) to do.
 export const GATEWAY_URL = 'https://gateway.ai.cloudflare.com/v1/e2e/e2e/compat'
 
-export type Step = { text?: string; tool?: string; args?: unknown }
+export type Step = {
+  text?: string
+  tool?: string
+  /** A string may hold `{{pattern}}`: the first group of that pattern in what the model was sent. */
+  args?: unknown
+  /** Prompt tokens, how many of them were cached, and output tokens. */
+  usage?: [prompt: number, cached: number, output: number]
+  /** Answers with this error instead, `times` times (always by default). */
+  status?: number
+  times?: number
+  /** Waits before answering, or closes the connection halfway through the answer. */
+  delayMs?: number
+  cut?: boolean
+}
 
 export const steps = (say: string, list: Step[]) =>
   `${say}\nE2E_STEPS${JSON.stringify(list)}E2E_END`
+
+const textOf = (content: unknown): string =>
+  typeof content === 'string'
+    ? content
+    : Array.isArray(content)
+      ? content.map((part: { text?: string }) => part.text ?? '').join('\n')
+      : ''
+
+const refused = new Map<string, number>()
+
+/** What the model does next: one step per tool result since the person's last message. */
+export function nextStep(
+  messages: { role: string; content?: unknown }[],
+  isResult: (message: { role: string; content?: unknown }) => boolean = ({ role }) =>
+    role === 'tool',
+): Step {
+  // Pi hands an image a tool read over as a message of the person's.
+  const fromTool = (m: { content?: unknown }) =>
+    /^Attached image\(s\) from tool/u.test(textOf(m.content))
+  const asked = messages.findLastIndex((m) => m.role === 'user' && !isResult(m) && !fromTool(m))
+  const list = /E2E_STEPS(\[.*\])E2E_END/su.exec(textOf(messages[asked]?.content))?.[1]
+
+  if (!list) return { text: 'ok' }
+  const step = (JSON.parse(list) as Step[])[messages.slice(asked).filter(isResult).length]
+
+  if (!step) return { text: 'ok' }
+  if (step.status) {
+    const key = `${String(messages.length)}:${list}`
+    const seen = (refused.get(key) ?? 0) + 1
+
+    refused.set(key, seen)
+    if (seen > (step.times ?? Infinity)) return { ...step, status: undefined }
+  }
+  if (!step.args) return step
+  const sent = messages.map(({ content }) => textOf(content)).join('\n')
+  const filled = JSON.stringify(step.args).replaceAll(/\{\{([^{}]+)\}\}/gu, (_, pattern: string) =>
+    JSON.stringify(
+      new RegExp(JSON.parse(`"${pattern}"`) as string, 'u').exec(sent)?.[1] ?? 'NOT-FOUND',
+    ).slice(1, -1),
+  )
+
+  return { ...step, args: JSON.parse(filled) as unknown }
+}

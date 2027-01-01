@@ -20,9 +20,8 @@ export const connectorScenarios: Scenario[] = [
     name: 'a personal Connect starts authorization without leaving the current route',
     run: async (page, stack) => {
       const fixture = await page.evaluateHandle(
-        async ({ apiPath, queryPath, teamId }) => {
-          const { api } = await import(apiPath)
-          const { queryClient } = await import(queryPath)
+        async ({ teamId }) => {
+          const { api, queryClient } = e2eModules
           const readinessKey = ['github-app-ready', teamId]
           const originalReady = api.atlasGithubAppReady
           const originalStart = api.atlasStartPersonalCredential
@@ -55,11 +54,7 @@ export const connectorScenarios: Scenario[] = [
             },
           }
         },
-        {
-          apiPath: '/src/api.ts',
-          queryPath: '/src/lib/query/client.ts',
-          teamId: stack.teamId,
-        },
+        { teamId: stack.teamId },
       )
 
       try {

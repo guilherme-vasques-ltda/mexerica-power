@@ -1,7 +1,13 @@
 // What the chat says about a tool call and its approval, in plain words (MEP-983): one line
 // with what the Bot wants to do, and a card that quotes it.
 import { t } from '../../i18n/index.ts'
-import { isProgressLabel, mexericaToolLabel, plain, toolDisplayName } from '../tool-labels.ts'
+import { connectorAction } from '../approvals/other-actions.ts'
+import {
+  isProgressLabel,
+  mexericaToolLabel,
+  ownToolAction,
+  toolDisplayName,
+} from '../tool-labels.ts'
 
 const MAX_ACTION = 60
 
@@ -56,10 +62,21 @@ export function approvalTitle(title: string, input?: unknown): string {
     return computerActionText(typeof tool === 'string' ? tool : '')
   }
 
-  if (!/^[a-z]+(?:_[a-z\d]+)+$/u.test(title)) return toolDisplayName(title)
-  const label = mexericaToolLabel(title)
+  const label = /^[a-z]+(?:_[a-z\d]+)+$/u.test(title) ? mexericaToolLabel(title) : ''
+  const ai = label !== t('Using a tool|tool') && label !== '' && isProgressLabel(label)
 
-  return label === t('Using a tool|tool') ? plain(title) : label
+  // Its command stands below, and without one the name alone approves nothing.
+  if (title === 'local_exec') return label
+
+  // The catalog's own name says less than the connector's tool it calls.
+  const called = title.endsWith('mcp_call') ? connectorAction(title, input) : null
+
+  return (
+    called ??
+    ownToolAction(title) ??
+    (ai ? label : connectorAction(title, input)) ??
+    toolDisplayName(title)
+  )
 }
 
 /** The same for a call known only by its tool's name. */

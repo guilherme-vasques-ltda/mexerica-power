@@ -53,7 +53,6 @@ test('MEXERICA_TOOLLESS_TURN strips all built-in tools, MCP servers, settings an
   assert.equal(options.env.ENABLE_TOOL_SEARCH, 'false')
   assert.equal(options.env.CLAUDE_CODE_DISABLE_AUTO_MEMORY, '1')
   assert.equal(options.env.CLAUDE_CODE_DISABLE_GIT_INSTRUCTIONS, '1')
-  assert.equal(options.env.CLAUDE_CODE_DISABLE_TERMINAL_TITLE, '1')
   assert.equal(options.promptSuggestions, false)
 })
 

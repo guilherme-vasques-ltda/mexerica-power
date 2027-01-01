@@ -22,6 +22,7 @@ import { conflict, documents, readContent, writeContent } from './storage'
 
 import type { Actor } from './access'
 import type { View } from './catalog'
+import type { Coverage } from './wiki-search'
 import type { DriveDoc, DriveInput } from './contract'
 import type { DocumentRow } from './storage'
 import type { StorageBot } from '../bot-storage/bots'
@@ -256,7 +257,7 @@ export async function listBotDocuments(
   bot: StorageBot,
   wiki: boolean,
   query?: string,
-  coverage?: { unread: number },
+  coverage?: Coverage,
 ) {
   return listFor(storageContext(), await botActor(bot), wiki, query, coverage)
 }

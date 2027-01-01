@@ -103,6 +103,8 @@ In the conversation's queue on Desktop, when you're already writing, you can cli
 
 If you open the Desktop app with no internet, the screen says **You are offline** and the app opens by itself when the internet comes back. If it says **Could not reach the server**, the internet is there but the server did not answer: check the connection and choose **Try again**.
 
+If the internet drops while a conversation is open, **No connection** appears above the message box in the Desktop app. A reply on its way stops growing on the screen, and the rest appears by itself when the internet comes back.
+
 For the messages that wait under **Queued on this device**:
 
 - **Nothing is lost:** you can leave the conversation or close the app. When the app is open and has internet again, it sends what was waiting by itself, in order, one message at a time in each conversation. On Android the system can also send it with the app closed. A message is delivered once, even if the app had to try several times.
