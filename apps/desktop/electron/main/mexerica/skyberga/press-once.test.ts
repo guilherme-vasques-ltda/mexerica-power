@@ -12,23 +12,27 @@ type Press = { name?: string; key?: string; turn?: string }
 const click = (name: string, turn?: string): Press => ({ name, turn })
 const key = (keys: string, turn?: string): Press => ({ key: keys, turn })
 
-/** Presses `label` in each of these ways, and tells why each was refused and how many clicks came. */
-async function presses(label: string, ways: Press[], tells = false) {
+/**
+ * Presses `label` in each of these ways, and tells why each was refused and how many presses came.
+ * `silent` is the one reading of the cursor that gets no answer.
+ */
+async function presses(label: string, ways: Press[], { tells = false, silent = 0 } = {}) {
   const mac = fakeMac()
-  const controls = mac.windows.Safari!.controls
+  const safari = mac.windows.Safari!
+  const { controls } = safari
   let pressed = 0
 
-  controls.push({
-    role: 'AXButton',
-    label,
-    press: () => {
-      pressed++
-      if (tells) controls.push({ role: 'AXStaticText', label: `Receipt ${String(pressed)}` })
-    },
-  })
+  let readings = 0
+  const press = () => {
+    pressed++
+    if (tells) controls.push({ role: 'AXStaticText', label: `Receipt ${String(pressed)}` })
+  }
+
+  controls.push({ role: 'AXButton', label, press })
+  safari.key = press
   mac.front = 'Safari'
   // The cursor is on the button, where a key presses it too.
-  mac.focusOf = () => ({ role: 'AXButton', label })
+  mac.focusOf = () => (++readings === silent ? null : { role: 'AXButton', label })
   const { steps, controller, hold, purchase } = await fakeSession(mac, { bar: false })
 
   hold.subscribe((now) => {
@@ -79,13 +83,33 @@ for (const [name, label, ways] of again)
     assert.equal(second, 'already_handled')
   })
 
+test('one reading of the cursor without an answer never lets a second press out', async () => {
+  const [enter, once] = [key('return'), click('Approve')]
+  const pairs = [
+    [enter, enter],
+    [key('space'), key('space')],
+    [enter, once],
+    [once, enter],
+  ]
+  const places = Array.from({ length: 9 }, (_, index) => index + 1)
+  const counts = await Promise.all(
+    pairs.flatMap((pair) => places.map((silent) => presses('Approve', pair, { silent }))),
+  )
+
+  assert.deepEqual(
+    counts.filter(({ pressed }) => pressed > 1),
+    [],
+  )
+  assert.ok(counts.some(({ pressed }) => pressed === 1))
+})
+
 test('a new request of the person, an approval that was seen and another button go on', async () => {
   const twice = async (label: string, turns: [string, string], tells = false) =>
     (
       await presses(
         label,
         turns.map((turn) => click(label, turn)),
-        tells,
+        { tells },
       )
     ).pressed
 

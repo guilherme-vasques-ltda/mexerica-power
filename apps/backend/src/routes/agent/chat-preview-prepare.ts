@@ -60,6 +60,7 @@ import { isBerga, isBergaSession } from '@/mexerica/berga/marker'
 import { withoutQuestionIds } from '@/mexerica/berga/prompt'
 import { requiredReviewerForTurn, reviewerTurnRefused } from '@/mexerica/berga/reviewer-pick'
 import { resolveTurnReply, takenWithReply as reply } from '@/mexerica/chat-connect-reply'
+import { withChatAnswers } from '@/mexerica/engine/chat-answers'
 import { isPublicSearchNotice } from '@/mexerica/engine/public-search-notice'
 import { publicSearchUnavailable } from '@/mexerica/engine/public-search-policy'
 import {
@@ -575,6 +576,7 @@ export async function preparePreviewTurn(
     teamId,
     prior: messages.slice(0, messages.length - inputCount),
   })
+  const history = await withChatAnswers(conversation, messages).catch(() => messages)
   const attachments =
     args.resume || answerOnly
       ? []
@@ -719,7 +721,7 @@ export async function preparePreviewTurn(
       withCorrection(
         forModel(
           lead(
-            previewHistoryPreamble(messages, compactionSummary, uncertain, inputCount, continuity),
+            previewHistoryPreamble(history, compactionSummary, uncertain, inputCount, continuity),
           ),
         ),
       ),

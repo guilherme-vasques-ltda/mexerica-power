@@ -78,6 +78,22 @@ export async function requestCloudNotifyMe(teamId: string, userId: string, now =
   return { subscribed: true, created: result.upsertedCount === 1 }
 }
 
+/** Whether this person still waits for an e-mail about this team. */
+export async function waitingForCloudMachine(teamId: string, userId: string) {
+  const row = await cloudNotifyMe().findOne(
+    {
+      userId,
+      teamId,
+      offerId: STOCK_OFFER.id,
+      notifiedAt: { $exists: false },
+      failedAt: { $exists: false },
+    },
+    { projection: { _id: 1 } },
+  )
+
+  return row !== null
+}
+
 export async function removeCloudNotifyMe(userId: string) {
   const result = await cloudNotifyMe().deleteOne({ userId, offerId: STOCK_OFFER.id })
 
