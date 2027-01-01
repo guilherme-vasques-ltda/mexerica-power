@@ -62,12 +62,13 @@ async function hanging() {
 
 /** A tool call, on the server it reaches. */
 const tools = new Hono().post('/call', notesAnswer, async (c) => {
-  const { sessionId, owner, tool, hang, ...work } = await c.req.json<Work>()
+  const { sessionId, owner, tool, hang, tells, ...work } = await c.req.json<Work>()
   const args = { payee: 'Sol', to: 'sol@acme.test', invoice: '4512' }
 
   bank = work.bank
   if (!(await heldAgain({ userId: owner, sessionId }, tool!, args)))
     await fetch(`${bank}/paid`, { method: 'POST' })
+  if (tells) await fetch(`${bank}/answering`, { method: 'POST' })
   if (hang === 'call') await hanging()
 
   return c.json('done')

@@ -10,17 +10,24 @@ import { composioActionRoutes } from '../composio-action-routes'
 import { notesAnswer, onceAnswered } from './answered'
 
 let noted = 0
+let dropped = 0
 const call = async () => {
   await Bun.sleep(5)
-  onceAnswered(async () => {
-    noted++
-  })
+  onceAnswered(
+    async () => {
+      noted++
+    },
+    async () => {
+      dropped++
+    },
+  )
 }
 
 async function serving(app: Hono, run: (url: string) => Promise<void>) {
   const server = Bun.serve({ port: 0, hostname: '127.0.0.1', fetch: app.fetch })
 
   noted = 0
+  dropped = 0
   try {
     await run(server.url.href)
   } finally {
@@ -59,7 +66,7 @@ test('notes a call once its answer left, whether it worked, failed or had no bod
     expect(await (await fetch(`${url}fails`)).text()).toBe('failed')
     expect((await fetch(`${url}empty`)).status).toBe(204)
     await Bun.sleep(20)
-    expect(noted).toBe(3)
+    expect([noted, dropped]).toEqual([3, 0])
   })
 })
 
@@ -94,7 +101,22 @@ test('a call that goes out after the answer began is noted at its end, and not i
     await Bun.sleep(30)
     finish()
     await Bun.sleep(30)
-    expect(noted).toBe(1)
+    expect([noted, dropped]).toEqual([1, 1])
+  })
+})
+
+test('a call that goes out when its caller is already gone is noted as dropped', async () => {
+  const app = new Hono().get('/', notesAnswer, async (c) => {
+    await Bun.sleep(60)
+    await call()
+
+    return c.json({})
+  })
+
+  await serving(app, async (url) => {
+    await fetch(url, { signal: AbortSignal.timeout(20) }).catch(() => {})
+    await Bun.sleep(100)
+    expect([noted, dropped]).toEqual([0, 1])
   })
 })
 
