@@ -114,9 +114,9 @@ const teamSkillsNote = (names) =>
   `The team's own skills are in \`~/.agents/skills\`, not in the workspace: ${names.join(', ')}. ` +
   'Read `~/.agents/skills/<name>/SKILL.md` before a task one of them covers.'
 
-// Cursor refuses a folder it was not told to trust, and ACP has no way to ask. --trust also loads
-// that folder's hooks and MCP servers; its .cursor/cli.json permissions stay off. Releases before
-// 2026.05.16 have no --disable-project-configs, and no trust check either: they get neither.
+// Cursor refuses a folder it was not told to trust, and ACP has no way to ask. The two flags go
+// together: with --trust alone, that folder's .cursor/cli.json allows commands nobody approved.
+// Releases before 2026.05.16 have neither --disable-project-configs nor a trust check.
 function cursorTrustFlags(env) {
   const launch = cmdShell(env.NUPHOS_AGENT_EXECUTABLE || 'cursor-agent', ['--version'])
   const { stdout } = spawnSync(launch.file, launch.args, {
