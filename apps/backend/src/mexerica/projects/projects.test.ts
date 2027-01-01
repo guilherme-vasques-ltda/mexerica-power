@@ -122,6 +122,7 @@ function harness(
       drive: () => drive,
       issues: () => false,
       wiki: () => wiki,
+      vault: () => false,
       removeNotes: async () => {},
       renameBot: async () => {},
       keepAreaOfViewers: async () => {},
