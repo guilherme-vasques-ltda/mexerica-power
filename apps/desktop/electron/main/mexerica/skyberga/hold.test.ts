@@ -173,6 +173,20 @@ test('the bar wire takes the question and its answers, and no other text', () =>
     { text: 'a message' },
   ])
     assert.equal(isBarUpdate({ ...frame, job: { ...job, ...other } }), false)
+  for (const [message, fits] of [
+    ['Bom dia, equipe!\nAté já 👩‍👧', true],
+    [null, true],
+    ['', false],
+    ['a'.repeat(20_001), false],
+    ['A\u202eB', false],
+    ['A\u200bB', false],
+    ['A\tB', false],
+  ] as const)
+    assert.equal(isBarUpdate({ ...frame, ending: { ...ending, message } }), fits)
+  assert.equal(
+    isBarUpdate({ ...frame, ending: { ...ending, kind: 'delete', message: 'a' } }),
+    false,
+  )
   for (const type of ['holdYes', 'holdCancel', 'holdHidden'])
     assert.equal(isPanelRequest({ type, id }), true)
   assert.equal(isPanelRequest(proof), true)
