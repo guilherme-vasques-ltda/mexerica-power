@@ -10,6 +10,7 @@ import openApiDocument from '@/generated/api/openapi.json'
 import { configureTurnRunner } from '@/lib/agent/turn-runner'
 import { errorHandler, notFoundHandler } from '@/lib/errors'
 import { createMexericaAiRoutes } from '@/mexerica/ai-gateway-routes'
+import { createCloudAgentRoutes } from '@/mexerica/cloud-agent/routes'
 import {
   startAutopilotScheduler,
   stopAutopilotScheduler,
@@ -44,6 +45,7 @@ import { setupComputerWaitReceipts } from '@/routes/agent/chat-computer-wait-rec
 import { resolveVerifiedTeamId } from '@/routes/agent/team-scope'
 import { createConnectionPolicyRoutes } from '@/mexerica/connection-policy-routes'
 import { runtimeCallerScope } from '@/mexerica/device-apps/runtime-caller'
+import { clientIp } from '@/lib/request-origin'
 import { createPublicBotsGuestTurnRoutes } from '@/mexerica/guest-turn'
 import { renameGuideBots } from '@/mexerica/guide-bot-name'
 import { loadIdleCompactionPriorMessages } from '@/mexerica/idle-compaction/service'
@@ -227,6 +229,8 @@ app.use('*', limitRequestBody)
 
 app.get('/openapi.json', (c) => c.json(openApiDocument))
 app.route('/health', health)
+if (config.mexericaCloudSale.mode === 'simulated')
+  app.route('/cloud-machines', createCloudAgentRoutes({ observedAddress: clientIp }))
 // Public OIDC issuer metadata for AWS BYOS web-identity federation. AWS STS
 // fetches these unauthenticated, so they live outside the auth'd route tree.
 app.route('/.well-known', wellKnownRoutes)
