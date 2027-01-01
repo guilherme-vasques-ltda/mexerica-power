@@ -540,6 +540,36 @@ describe.skipIf(!mongoEnabled)('a project’s Bot reaches its project alone (MEP
         expect([path, (await call(person, path, method, body)).status < 300]).toEqual([path, true])
     })
 
+    test('and the favorites it saves as it read them are not there twice', async () => {
+      const at = `/teams/${team}/favorites`
+      const read = async (bearer: string) =>
+        JSON.parse((await call(bearer, at)).text) as {
+          entries: { label: string; key: string }[]
+          revision: number
+        }
+      const save = async (bearer: string, entries?: { label: string; key: string }[]) => {
+        const now = await read(bearer)
+
+        return call(bearer, at, 'PUT', {
+          expectedRevision: now.revision,
+          entries: entries ?? now.entries,
+        })
+      }
+      const keys = [own.work, loose].map((one) => `c:${one}`)
+
+      await save(
+        person,
+        keys.map((key) => ({ label: 'Chat', key })),
+      )
+      for (const bearer of [runOf(berga), person]) {
+        expect((await save(bearer)).status).toBe(200)
+        const saved = (await read(person)).entries.map(({ key }) => key)
+
+        expect(saved).toHaveLength(keys.length)
+        expect(new Set(saved)).toEqual(new Set(keys))
+      }
+    })
+
     test('and still follows it with the tools, which ask by POST', async () => {
       const check = {
         jsonrpc: '2.0',
