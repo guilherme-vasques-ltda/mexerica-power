@@ -165,6 +165,7 @@ type User {
   id: ID!
   name: String!
   avatarUrl: String
+  url: String!
 }
 
 input IssueFilter {
@@ -1772,6 +1773,7 @@ type Issue {
     orderBy: PaginationOrderBy
   ): CommentConnection!
   createdAt: DateTime!
+  creator: User
   cycle: Cycle
   description: String
   dueDate: TimelessDate

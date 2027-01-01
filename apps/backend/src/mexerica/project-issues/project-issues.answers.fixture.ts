@@ -20,6 +20,7 @@ const ISSUE_ANSWERS: Record<string, Answer> = {
     about(view, id, (found) => ({
       ...view.issue(found, 100),
       description: 'body',
+      creator: view.viewer,
       above: view.above(found, 5),
       children: { nodes: view.childrenOf(id).map((each) => view.ref(each)) },
       relations: { nodes: [] },
