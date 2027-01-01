@@ -194,7 +194,9 @@ test('only a computer with replacement gets the Windows file dialog guidance', a
   const line = await skybergaTurnLine(own, deps)
 
   expect(line).toContain('replace:true')
+  expect(line).toContain('not to add text')
   expect(line).toContain('fill File name before clicking Open or Save')
+  expect(line).toContain('If the filename is not confirmed, do not click Open or Save')
 })
 
 const computerOwner = { userId: 'owner', deviceId: 'mac', conversationId: 'chat' }

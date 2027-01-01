@@ -130,8 +130,9 @@ export async function skybergaTurnLine(
     'Do not ask again or use another computer or browser control tool. ' +
     `Only these actions: ${stepActions(live.pointer, live.files).join(', ')}.` +
     (live.replaceText
-      ? ' To replace all text in a field, use type with replace:true and the exact new value. ' +
+      ? ' Use type with replace:true only to replace the whole value as requested, not to add text. ' +
         'In a Windows file dialog, fill File name before clicking Open or Save. ' +
+        'If the filename is not confirmed, do not click Open or Save. ' +
         'The to value on a save identifies the file to check; it does not fill File name. ' +
         'Do not send a selection shortcut first.'
       : '')
