@@ -109,5 +109,7 @@ Other sites' pictures in an email show only in the Desktop app.
 
 The Vault and private notes (they open in the computer app), adding a passkey, joining a computer by
 command, exporting a team, remote desktops and terminals, and anything that needs this computer's
-files or programs. Attaching a file is not there yet. A computer already connected with the Desktop
+files or programs. Attaching a file is not there yet. Connecting Grok, Muse or Dots and
+making a new private address also belong to the app, because the key they make outlives the browser's
+session; the page says so. A computer already connected with the Desktop
 app stays there to be chosen.
