@@ -9,6 +9,7 @@ import { isOwnApp } from '../../../mexerica/own-desktop.ts'
 
 import { ordinaryWebDestination } from './browser-page.ts'
 import { appOpenLocked, axLock, confirmReason } from './confirm-policy.ts'
+import { spells } from './engine-cell.ts'
 import { createFileMoves } from './file-moves.ts'
 import { validateInstantUrl } from './instant.ts'
 import {
@@ -168,6 +169,8 @@ export function createLiveDirect(deps: Deps) {
     const focus = openPlace(now, again.surface.bundleId ?? now.bundleId, input)
 
     if (!focus) return 'locked'
+    if (input.action === 'live_keys' && spells(input.keys, again.surface.bundleId ?? now.bundleId))
+      return 'locked'
     if ((deps.locked ?? previewLocked)() && inputEnds(input, deps.focus(now), now.bundleId))
       return 'locked'
     if (input.action === 'live_keys' && there?.asks?.(now, deps.focus(now))) return 'target_changed'

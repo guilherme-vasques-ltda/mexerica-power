@@ -2,6 +2,8 @@
 // A cell of LibreOffice takes a value written to it and ignores it. The engine that reads the window
 // knows the way: it goes to the cell by its address, types and commits it, and reads it back.
 import type { ActionIntent } from '../../../../../../packages/skyberga/src/v1.3.ts'
+import type { Node } from './ax-snapshot.ts'
+import type { AxFacts } from './confirm-policy.ts'
 
 const CALC = 'org.libreoffice.script'
 const ADDRESS = /^[a-z]{1,3}[1-9]\d{0,6}$/iu
@@ -43,6 +45,24 @@ export function staysInSheet(typed: string) {
       .every((name) => !/\p{L}|_/u.test(name) || COUNTS.has(name.toUpperCase()))
   )
 }
+
+/** Nobody is writing in a cell: what is typed in one is then all it will hold. */
+export const atRest = (focus: AxFacts | null) =>
+  focus?.role === 'AXTable' ||
+  (focus?.role === 'AXTextField' && ADDRESS.test(focus.title || focus.label || ''))
+
+/** One character: key by key, or after what a cell holds, no step has the whole formula to check. */
+export const spells = (keys: string, bundleId: string | null | undefined) =>
+  bundleId === CALC && /^(?:(?:shift|opt)\+)*[^+]$/iu.test(keys)
+
+/** The line of the formula, a cell being written in and the formula wizard: all but a whole cell. */
+export const joinsFormula = (
+  { bundleId, nodes }: { bundleId?: string; nodes: readonly Node[] },
+  role: string,
+) =>
+  bundleId === CALC &&
+  role === 'AXTextArea' &&
+  nodes.some(({ automation_id: id }) => id === 'pos_window' || id === 'ed_formula')
 
 /** The engine call that writes this cell, or null for any other control. */
 export function cellCall(
