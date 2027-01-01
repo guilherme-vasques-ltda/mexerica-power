@@ -489,7 +489,7 @@ private struct MexericaPersonEditorSheet: View {
                 }
 
                 Section {
-                    TextField("Name", text: $name)
+                    TextField("person.name", text: $name)
                     if name.trimmingCharacters(in: .whitespacesAndNewlines).utf16.count > MexericaPeopleLimits.maxName {
                         Text(MexericaPeopleStore.validationMessage(for: .nameTooLong(name.trimmingCharacters(in: .whitespacesAndNewlines).utf16.count)))
                             .font(.caption)

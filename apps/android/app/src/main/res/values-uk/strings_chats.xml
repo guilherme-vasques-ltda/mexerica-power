@@ -113,7 +113,7 @@
     <string name="chats_members_load_failed">Не вдалося завантажити учасників</string>
     <string name="chats_members_retry">Повторіть спробу</string>
     <string name="chats_new_group_chat">Новий груповий чат</string>
-    <string name="chats_new_group_name">Ім\'я (необов\'язково)</string>
+    <string name="chats_new_group_name">Назва (необов\'язково)</string>
     <string name="chats_new_group_name_note">Без назви чат матиме імена учасників.</string>
     <string name="chats_new_group_search">Пошук колег і Агентів</string>
     <string name="chats_new_group_alone_title">Поки що тут лише ви</string>
