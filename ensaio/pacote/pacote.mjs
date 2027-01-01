@@ -67,7 +67,7 @@ try {
   porta.on('upgrade', (q, s, head) => {
     const n = passa(q)
     n.on('upgrade', (x, u, first) => { s.write(`HTTP/1.1 101 Switching Protocols\r\n${Object.entries(x.headers).map(([k, v]) => `${k}: ${v}`).join('\r\n')}\r\n\r\n`); if (first.length) s.write(first); if (head.length) u.write(head); u.pipe(s).pipe(u); u.on('error', () => s.destroy()); s.on('error', () => u.destroy()) })
-    n.on('response', () => s.destroy()); n.on('error', () => s.destroy()); n.end()
+    n.on('response', (x) => { s.write(`HTTP/1.1 ${x.statusCode} ${x.statusMessage}\r\nconnection: close\r\ncontent-length: 0\r\n\r\n`); s.end(); x.resume() }); n.on('error', () => s.destroy()); n.end()
   })
   await new Promise((r) => porta.listen(31991, '127.0.0.1', r))
   say('servidor pronto')
@@ -172,7 +172,8 @@ try {
   await pausa(6000); await shot('01-entrou'); say('entrou, versão', (await a.evaluate(() => navigator.userAgent)).match(/Mexerica\/[\d.]+/)?.[0] ?? '')
 
   const ligaCodex = async () => { for (let i = 0; i < 12; i++) { const x = await a.evaluate(() => window.api.localRuntimeAdopt('codex').catch(() => {}).then(() => window.api.localRuntimeSetCustomProvider('codex', { baseUrl: 'http://127.0.0.1:31950/v1', models: ['modelo-de-teste'], apiKey: 'chave-falsa-123456' })).then(() => window.api.localRuntimeAdopt('codex')).then(() => 'ok').catch((e) => 'E ' + e.message)); if (x === 'ok') return say('codex ligado'); say('codex:', x.slice(0, 200)); await pausa(5000) } throw new Error('o Codex não ligou') }
-  await ligaCodex(); await pausa(10_000)
+  await ligaCodex()
+  await ate('o computador aparecer no servidor', async () => { const t = (await api('GET', '/teams')).teams[0].id; return (await api('GET', `/teams/${t}/agent-runtimes`)).runtimes.find((r) => r.provider === 'codex' && r.local?.online) }, 120_000); say('o servidor vê o Codex deste computador'); await pausa(5000)
   for (const n of ['Não usar', 'Dispensar']) await a.getByRole('button', { name: n, exact: true }).first().click({ timeout: 2000 }).catch(() => {})
   const ve = (nome) => a.getByRole('button', { name: nome, exact: true }).last().isVisible().catch(() => false)
   const autoriza = async () => { for (const q of nav.contexts().flatMap((c) => c.pages())) { const b = q.getByRole('button', { name: /^(Autorizar|Authorize)$/ }).first(); if (q !== a && (await b.isVisible().catch(() => false))) { await b.click().catch(() => {}); say('pasta autorizada pela janela'); return } } }
