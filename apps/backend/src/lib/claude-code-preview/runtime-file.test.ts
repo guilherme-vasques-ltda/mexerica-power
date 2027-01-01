@@ -325,6 +325,7 @@ test('stages conversation files with area home and the imported prefix', async (
 
 test('a cloud job never gives its owner interactive access to files', async () => {
   const runtimeId = 'local_owner_managed'
+
   conversation = { sessionId: 's', userId: 'owner', teamId: 'team', runtimeId }
   await expect(conversationFileManifest('team', 'owner', runtimeId, 's')).rejects.toMatchObject({
     status: 403,
