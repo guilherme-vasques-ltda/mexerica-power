@@ -37,3 +37,16 @@ test('a computer that does not say which browser it uses, or what runs, waits as
   assert.equal(await browserClosed(async () => '', list(), 'darwin'), false)
   assert.equal(await browserClosed(safari, list(), 'win32'), false)
 })
+
+test('Windows distinguishes the browser executable from another process with a similar name', async () => {
+  const edge = async () => 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe'
+  const desktop = '"explorer.exe","123","Console","1","9,000 K"'
+  const webview = '"msedgewebview2.exe","456","Console","1","8,000 K"'
+
+  assert.equal(await browserClosed(edge, list(desktop, webview), 'win32'), true)
+  assert.equal(
+    await browserClosed(edge, list(desktop, '"MSEDGE.EXE","789","Console","1","7,000 K"'), 'win32'),
+    false,
+  )
+  assert.equal(await browserClosed(edge, list('Access denied'), 'win32'), false)
+})
