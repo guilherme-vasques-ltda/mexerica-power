@@ -113,7 +113,9 @@ export function desktopDriver(
       !current(intent.grant) ||
       !controlIdentity ||
       // A search box may have no name at all. The executor checks that it still has none.
-      (intent.action !== 'type_text' && !Object.values(controlIdentity).some(Boolean))
+      (intent.action !== 'type_text' &&
+        intent.target.semantic.role !== 'AXTextArea' &&
+        !Object.values(controlIdentity).some(Boolean))
     )
       return null
     const { target } = intent

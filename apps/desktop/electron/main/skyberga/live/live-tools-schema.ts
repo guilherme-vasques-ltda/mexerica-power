@@ -198,8 +198,12 @@ export function readCall(tool: LiveToolV15, input: unknown) {
     return direct ? { ...nothing, selector: { role: 'AXWindow', redactedLabel: '' }, direct } : null
   }
   if (!keys.every((key) => allowed.includes(key)) || !isRole(value.role)) return null
-  // The body of a note or a document has no name, so typing may leave it out.
-  const nameless = writeTool(tool) && value.action === 'type' && !value.label
+  // The body of a note or a document has no name, so typing and clicking in it may leave it out.
+  const { action = 'click' } = value
+  const nameless =
+    writeTool(tool) &&
+    !value.label &&
+    (action === 'type' || (action === 'click' && value.role === 'AXTextArea'))
 
   if (!nameless && !plain(value.label, 120)) return null
   const selector = { role: value.role, redactedLabel: nameless ? '' : (value.label as string) }

@@ -241,6 +241,10 @@ async function fieldRefusal(
     : reason
 }
 
+/** How long a screen that does not change is given to show a control, or to let go of it. */
+const STILL_MS = 1500
+const STEADY: ReadonlySet<ToolRefusal> = new Set(['target_changed', 'not_found'])
+
 type Check = {
   place: Place | null
   look: () => Promise<Sight | null>
@@ -257,8 +261,31 @@ export function refusalCheck(
   const cold = step.step?.action === 'type_text' && openedOrigin(steps, index) !== null
   let until = 0
   let tries = 1
+  let still: { content: string; since: number } | null = null
+  /** Whether nothing moved on the screen for a while: what is not there now is not on its way. */
+  const settled = async (look: Check['look']) => {
+    const content = (await look())?.content
 
-  return async (reason: ToolRefusal, { place, look, appears }: Check) => {
+    if (!content) still = null
+    else if (still?.content !== content) still = { content, since: performance.now() }
+
+    return !!still && performance.now() - still.since >= STILL_MS
+  }
+  /** Until the step's control shows, or the screen it is not on has settled. */
+  const comes = async ({ look, appears }: Check) => {
+    const shows = appears(step)
+
+    for (;;) {
+      if (await settled(look)) return false
+      const shown = await Promise.race([shows, pauseFor(250, signal).then(() => null)])
+
+      if (shown !== null) return shown
+      if (signal.aborted || performance.now() >= until) return false
+    }
+  }
+
+  return async (reason: ToolRefusal, check: Check) => {
+    const { place, look, appears } = check
     if (!MAY_BE_LATE.has(reason) || (step.ends && reason === 'person_busy')) return reason
     const failure = () => fieldRefusal(reason, step, place, look)
 
@@ -279,7 +306,7 @@ export function refusalCheck(
     if (
       !signal.aborted &&
       performance.now() < until &&
-      (await appears(step)) &&
+      (await (cold || !STEADY.has(reason) ? appears(step) : comes(check))) &&
       performance.now() < until
     )
       return null

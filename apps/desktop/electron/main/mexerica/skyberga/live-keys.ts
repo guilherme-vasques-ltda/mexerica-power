@@ -52,6 +52,7 @@ export const LIVE_KEYS = Object.freeze([
   ',',
   '.',
   '/',
+  '`',
   'return',
   'enter',
   'tab',
