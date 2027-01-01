@@ -4,6 +4,7 @@ import { finalAction, saving, sending } from '../../../../shared/mexerica/skyber
 import { sameGrant } from './safety-gate.ts'
 import { saves } from './work-step.ts'
 
+import type { Sight } from './window-view.ts'
 import type { BarJob } from '../../../../../../packages/skyberga/src/bar.ts'
 import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { ResultLine, StepResult } from '../../../../shared/mexerica/skyberga-result.ts'
@@ -39,6 +40,12 @@ export type Job = RecordOfWork & {
   /** It stopped at a control that the window it was meant for, read whole, does not have. */
   absent?: boolean
   tabs?: Tabs
+  /** The step that went out last, or is going out. */
+  tried?: number
+  /** It runs a request the person saved. */
+  saved?: boolean
+  /** What the Agent was shown when it asked for these steps. */
+  before?: Sight
   /** How many steps were done when the person paused. */
   heldAt?: number
 }

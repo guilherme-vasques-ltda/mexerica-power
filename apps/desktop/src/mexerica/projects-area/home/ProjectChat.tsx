@@ -4,7 +4,12 @@ import { ArrowLeft, ListTree } from 'lucide-react'
 import { Button } from '../../../components/ui/button'
 import { IconButton } from '../../../components/ui/icon-button'
 import { t } from '../../../i18n'
+import { ChatSlotsContext } from '../../chat/chatSlotsContext'
 import { ChatSpeakerContext } from '../../chat/useSpeakerBox'
+import { ProjectCastProvider } from '../../project-agents/ProjectCastProvider'
+import { useProjectAgents } from '../../project-agents/queries'
+import { FoundLines, FoundQuestion } from '../../projects/found/FoundFolders'
+import { useFoundFolders } from '../../projects/found/useFoundFolders'
 import { ProjectGomo } from '../../projects/sidebar-section/ProjectGomo'
 import { visibilityLabel } from '../../projects/sidebar-section/works'
 import { rowsOf } from '../../work-tree/tree'
@@ -90,7 +95,10 @@ export function ProjectChat({
     ? { ...row.face, name: row.face.name, provider: row.conversation.agentRuntime }
     : null
   const actions = useWorkTreeActions({ teamId, nodes, onOpen: onOpenWork, onActed: () => {} })
+  const found = useFoundFolders(teamId, project)
   const waiting = nodes.filter(({ state }) => state === 'waiting').length
+  const { agents } = useProjectAgents(teamId, project.id)
+  const members = agents.map((agent) => agent.name).join(', ')
   const allOff = project.repos.length > 0 && project.repos.every((r) => r.useWithBots === false)
   const chat = (sessionId: string, speaker: ChatSpeaker | null, onLeft: () => void) => (
     <ChatSpeakerContext key={sessionId} value={speaker}>
@@ -137,7 +145,8 @@ export function ProjectChat({
             <div className="project-home-title">
               <h1>{project.name}</h1>
               <p>
-                {t('Bot of the project')} · {visibilityLabel(project.visibility)}
+                {t('Bot of the project')}
+                {members && `, ${members}`} · {visibilityLabel(project.visibility)}
               </p>
             </div>
           </>
@@ -175,7 +184,18 @@ export function ProjectChat({
       <div className="project-home-chats">
         <div className="project-home-one" data-covered={Boolean(workId)} inert={Boolean(workId)}>
           {bot ? (
-            chat(bot.sessionId, { ...bot, id: bot.sessionId, to: project.name }, () => {})
+            <ChatSlotsContext
+              value={{ line: <FoundLines {...found} />, question: <FoundQuestion {...found} /> }}
+            >
+              <ProjectCastProvider
+                teamId={teamId}
+                projectId={project.id}
+                bot={bot}
+                onOpenConversation={onOpenConversation}
+              >
+                {chat(bot.sessionId, { ...bot, id: bot.sessionId, to: project.name }, () => {})}
+              </ProjectCastProvider>
+            </ChatSlotsContext>
           ) : (
             <BotPending error={error} retry={retry} host={host} />
           )}

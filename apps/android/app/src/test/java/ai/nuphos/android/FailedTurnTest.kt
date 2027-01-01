@@ -59,6 +59,18 @@ class FailedTurnTest {
         assertFalse(line.isError)
     }
 
+    @Test fun aReplyThatGoesOnAfterAUsageLimitOffersNoRetryAndKeepsOneLine() {
+        fun limited(code: String, message: String) = JsonValue.parse(
+            """{"type":"turn-interrupted","id":"limit","reason":"error","code":"$code","message":"$message","createdAt":"2027-01-01T03:00:00Z"}""")!!
+        val reducer = UIStreamReducer(ChatMessage("reply", parts = emptyList()))
+        for ((code, message) in listOf("limit_waits" to "It goes on when the limit renews.", "limit_moved" to "It went on with another AI.")) {
+            reducer.apply(limited(code, message))
+            val messages = listOf(prompt(), reducer.message)
+            assertNull(ChatRow.failedTurn(messages, "viewer", false))
+            assertEquals(listOf(message), ChatRow.rows(messages).filterIsInstance<ChatRow.Hint>().map { it.text })
+        }
+    }
+
     @Test fun reportContainsLocalizedHeadlineExactErrorAndRecordedTime() {
         assertEquals("Turn failed.\nSynthetic provider failure\n2026-11-19T03:00:00Z",
             ChatRow.failureReport("interrupted.reply.failure", listOf(reply())))

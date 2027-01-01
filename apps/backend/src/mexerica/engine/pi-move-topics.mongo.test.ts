@@ -1,0 +1,321 @@
+// A move to Pi or back with something in its way: a write that fails at each step, a topic being opened.
+import { randomUUID } from 'node:crypto'
+
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
+import { ObjectId } from 'mongodb'
+
+import { config } from '@/config'
+import { agentConversations } from '@/lib/agent/db/shared'
+import { localRuntimeId } from '@/lib/agent/devices/local-runtime/address'
+import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence'
+import { agentDevices } from '@/lib/agent/devices/store'
+import { closeDb, connectDb } from '@/lib/db'
+import { teams, users } from '@/lib/identity/shared'
+import { setBotTopicModel } from '@/mexerica/bot-topics/repick'
+import { whileTopicsHeld } from '@/mexerica/bot-topics/reserve'
+import { createBotTopic } from '@/mexerica/bot-topics/store'
+import { withMexericaAiModels } from '@/mexerica/pi-mexerica-ai'
+
+import { piMoveOffer } from './pi-offer'
+import { ENGINE, engineReport } from './report'
+import { engineStore, switchEngine } from './switch'
+import { useEnabledEngine } from './test-enabled'
+
+import type { AgentConversation } from '@/lib/agent/db/shared'
+import type { LocalRuntimeInstance } from '@/lib/claude-code-preview/local-runtime-catalog'
+
+useEnabledEngine()
+
+type Bot = AgentConversation & { teamId: string }
+type Side = 'pi' | typeof ENGINE
+
+const { nodeEnv } = config
+const userId = new ObjectId().toHexString()
+const teamId = new ObjectId().toHexString()
+const deviceId = `desk-${randomUUID()}`
+const instanceId = `engine-${randomUUID()}`
+const engineId = localRuntimeId({ userId, deviceId, provider: ENGINE, instanceId })
+const piId = localRuntimeId({ userId, deviceId, provider: 'pi' })
+const models = ['first', 'second']
+const profile = { instanceId, label: 'Built-in', kind: 'managed' as const, model: 'first', models }
+
+const instance = (provider: Side): LocalRuntimeInstance => ({
+  id: provider === 'pi' ? piId : engineId,
+  provider,
+  label: provider,
+  status: 'active',
+  kind: 'local',
+  createdAt: '',
+  local: {
+    deviceId,
+    deviceLabel: 'Desk',
+    ownerUserId: userId,
+    signedIn: true,
+    online: true,
+    ...(provider === 'pi'
+      ? { mexericaAi: true as const }
+      : {
+          instanceId,
+          engine: { ...profile, origin: 'embedded' as const, version: '1.8.0' },
+        }),
+  },
+})
+const catalog = async () => [instance(ENGINE), instance('pi')]
+const deps = {
+  ...engineStore,
+  catalog,
+  models: async () => withMexericaAiModels({ models: [] }, models),
+}
+
+async function add(extra: Partial<AgentConversation>) {
+  const sessionId = randomUUID()
+
+  await agentConversations().insertOne({
+    sessionId,
+    userId,
+    teamId,
+    title: 'Release notes',
+    firstMessage: '',
+    messageCount: 0,
+    createdAt: new Date(),
+    lastActiveAt: new Date(),
+    agentRuntime: ENGINE,
+    runtimeId: engineId,
+    initialSessionConfig: { model: 'second' },
+    generalAccess: 'none',
+    ...extra,
+  })
+
+  return sessionId
+}
+const row = async (sessionId: string) => (await agentConversations().findOne({ sessionId })) as Bot
+const move = (sessionId: string, to: Side, over: Partial<typeof deps> = {}) =>
+  switchEngine(
+    {
+      userId,
+      teamId,
+      sessionId,
+      fromRuntimeId: to === 'pi' ? engineId : piId,
+      runtimeId: to === 'pi' ? piId : engineId,
+    },
+    { ...deps, ...over },
+  )
+const offer = (sessionId: string) =>
+  piMoveOffer(
+    { userId, teamId, sessionId },
+    { ...engineStore, read: (request) => agentConversations().findOne(request), catalog },
+  )
+/** Where the Agent and every topic of it are. */
+const places = async (bot: string) => {
+  const rows = await agentConversations()
+    .find({ $or: [{ sessionId: bot }, { botTopicOf: bot }] })
+    .toArray()
+
+  return [...new Set(rows.map(({ runtimeId }) => runtimeId))]
+}
+
+describe.skipIf(!process.env.TEST_MONGODB_URI)('an Agent and its topics change together', () => {
+  beforeAll(async () => {
+    await connectDb()
+    const date = new Date()
+
+    await users().insertOne({
+      _id: new ObjectId(userId),
+      name: 'Example',
+      username: userId,
+      email: `${userId}@example.invalid`,
+      language: 'en',
+      avatarURL: '',
+      createdAt: date,
+      updatedAt: date,
+    })
+    await teams().insertOne({
+      _id: new ObjectId(teamId),
+      name: 'Test',
+      avatarUrl: '',
+      ownerID: new ObjectId(userId),
+      contactEmails: [],
+      createdAt: date,
+      updatedAt: date,
+      members: [{ userId: new ObjectId(userId), role: 'ADMINISTRATOR', joinedAt: date }],
+    })
+    await agentDevices().insertOne({
+      deviceId,
+      userId,
+      label: 'Desk',
+      platform: 'linux',
+      allowLocalExec: false,
+      createdAt: date,
+      updatedAt: date,
+    })
+  })
+  beforeEach(async () => {
+    config.mexericaEnginePiMove = true
+    // One server and no Redis: its own memory is what reserves a conversation.
+    config.nodeEnv = 'development'
+    const conn = randomUUID()
+
+    await runtimePresenceStore().claim(userId, deviceId, conn, {
+      conn,
+      seenAt: Date.now(),
+      status: {
+        agents: {},
+        mexericaEngine: engineReport.parse({
+          version: 1,
+          build: '1.8.0',
+          profiles: [{ ...profile, ready: true, botTopicRelay: 1 }],
+        }),
+      },
+    })
+  })
+  afterEach(async () => {
+    config.mexericaEnginePiMove = false
+    config.nodeEnv = nodeEnv
+    await agentConversations().deleteMany({ teamId })
+  })
+  afterAll(async () => {
+    await agentDevices().deleteMany({ userId })
+    await users().deleteOne({ _id: new ObjectId(userId) })
+    await teams().deleteOne({ _id: new ObjectId(teamId) })
+    await closeDb()
+  })
+
+  const TOPICS = 3
+
+  for (const to of ['pi', ENGINE] as const)
+    for (let step = 1; step <= TOPICS + 1; step++)
+      test(`to ${to}, cut at write ${String(step)}: what is offered next ends it`, async () => {
+        const bot = await add({ avatar: 'codaba' })
+
+        for (let at = 0; at < TOPICS; at++) await add({ botTopicOf: bot })
+        if (to === ENGINE) await move(bot, 'pi')
+        let writes = 0
+        const write: typeof engineStore.write = async (...args) => {
+          if (++writes === step) throw new Error('Database unavailable')
+
+          return engineStore.write(...args)
+        }
+
+        await expect(move(bot, to, { write })).rejects.toThrow('Database unavailable')
+        // The way back is there whatever the switches say.
+        if (to === ENGINE) config.mexericaEnginePiMove = false
+        const next = await offer(bot)
+
+        expect(next).toMatchObject({ to: to === 'pi' ? 'pi' : 'engine', ready: true })
+        expect('unfinished' in next!).toBe(to === ENGINE && step > 1)
+        await switchEngine({ ...next!, userId, teamId, sessionId: bot }, deps)
+        expect(await places(bot)).toEqual([to === 'pi' ? piId : engineId])
+        // Nothing is left to end, and asking once more changes nothing.
+        await expect(move(bot, to)).rejects.toMatchObject({ code: 'conversation_busy' })
+        config.mexericaEnginePiMove = true
+        expect(await offer(bot)).not.toHaveProperty('unfinished')
+      })
+
+  test('a way to Pi that was cut can still be undone once the way there is switched off', async () => {
+    const bot = await add({ avatar: 'codaba' })
+
+    for (let at = 0; at < TOPICS; at++) await add({ botTopicOf: bot })
+    let writes = 0
+
+    await expect(
+      move(bot, 'pi', {
+        write: async (...args) => {
+          if (++writes === 3) throw new Error('Database unavailable')
+
+          return engineStore.write(...args)
+        },
+      }),
+    ).rejects.toThrow('Database unavailable')
+    config.mexericaEnginePiMove = false
+    const next = await offer(bot)
+
+    expect(next).toMatchObject({ to: 'engine', unfinished: true })
+    await switchEngine({ ...next!, userId, teamId, sessionId: bot }, deps)
+    expect(await places(bot)).toEqual([engineId])
+    expect(await offer(bot)).toBeNull()
+  })
+
+  test('a topic its owner put on Pi is not one a cut return left there', async () => {
+    const bot = await add({ avatar: 'codaba' })
+    const topic = await add({ botTopicOf: bot })
+
+    await move(bot, 'pi')
+    await expect(
+      move(bot, ENGINE, {
+        write: async (filter, ...rest) => {
+          if (filter.sessionId === topic) throw new Error('Database unavailable')
+
+          return engineStore.write(filter, ...rest)
+        },
+      }),
+    ).rejects.toThrow('Database unavailable')
+    expect(await offer(bot)).toMatchObject({ unfinished: true })
+    await setBotTopicModel(await row(bot), topic, { runtimeId: engineId, modelId: 'first' })
+    // And then back to Pi, by choice: its models are not there to be asked for.
+    await agentConversations().updateOne(
+      { sessionId: topic },
+      { $set: { agentRuntime: 'pi', runtimeId: piId } },
+    )
+    expect(await offer(bot)).toMatchObject({ to: 'pi' })
+    config.mexericaEnginePiMove = false
+    expect(await offer(bot)).toBeNull()
+  })
+
+  /** Moves the Agent to Pi and, once its topics were read and before anything is written, does `meanwhile`. */
+  const moveDuring = async <T>(bot: string, meanwhile: (seen: Bot) => Promise<T>) => {
+    const seen = await row(bot)
+    let asked: Promise<PromiseSettledResult<T>[]> | undefined
+
+    await move(bot, 'pi', {
+      write: async (...args) => {
+        asked ??= Promise.allSettled([meanwhile(seen)])
+        await Bun.sleep(150)
+        const written = await engineStore.write(...args)
+
+        // With no model of its own to look up on a computer that is not there.
+        await agentConversations().updateOne(
+          { sessionId: bot },
+          { $unset: { initialSessionConfig: '' } },
+        )
+
+        return written
+      },
+    })
+
+    return (await asked)![0]!
+  }
+
+  test('a topic opened while its Agent goes to Pi starts on Pi', async () => {
+    const bot = await add({ avatar: 'codaba' })
+
+    await add({ botTopicOf: bot })
+    const opened = await moveDuring(bot, (seen) => createBotTopic(seen))
+
+    expect(opened.status).toBe('fulfilled')
+    expect(await agentConversations().countDocuments({ botTopicOf: bot })).toBe(2)
+    expect(await places(bot)).toEqual([piId])
+  })
+
+  test('a topic is not put on the engine its Agent is leaving', async () => {
+    const bot = await add({ avatar: 'codaba' })
+    const topic = await add({ botTopicOf: bot, agentRuntime: 'codex', runtimeId: 'other' })
+    const chosen = await moveDuring(bot, (seen) =>
+      setBotTopicModel(seen, topic, { runtimeId: engineId, modelId: 'first' }),
+    )
+
+    expect(chosen).toMatchObject({ status: 'rejected', reason: { code: 'model_unavailable' } })
+    expect((await row(topic)).runtimeId).toBe('other')
+  })
+
+  test('an Agent whose topic is being opened waits to move, then takes it along', async () => {
+    const bot = await add({ avatar: 'codaba' })
+
+    await whileTopicsHeld(await row(bot), async () => {
+      await expect(move(bot, 'pi')).rejects.toMatchObject({ code: 'conversation_busy' })
+      await add({ botTopicOf: bot })
+    })
+    expect(await places(bot)).toEqual([engineId])
+    await move(bot, 'pi')
+    expect(await places(bot)).toEqual([piId])
+  })
+})

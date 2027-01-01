@@ -8,10 +8,10 @@ import { agentAccount, AtlasHttpError, callJson } from '../agent/http.ts'
 import { parseProject, projectRequest } from '../../src/mexerica/projects/contract.ts'
 import { folderIdentity } from '../project-workspaces/paths.ts'
 
-import { cancelClone, cloneStates, startClone } from './project-clone/clone.ts'
+import { cancelClone, cloneStates } from './project-clone/clone.ts'
 import { CLONE_GENERIC_ERROR, runRepoClone } from './project-clone/repo-operation.ts'
 import { runProjectFiles } from './project-files.ts'
-import { runRepoLink } from './project-repos/operations.ts'
+import { cloneHere, linkRepo, linksForMessage, runFound } from './project-repos/on-computer.ts'
 import { LOCAL_GENERIC_ERROR, runLocalStart } from './project-start/operations.ts'
 import {
   defaultProjectFolder,
@@ -34,7 +34,7 @@ import {
 } from './project-folders-store.ts'
 
 import type { FolderOperation, ThisComputer } from '../../shared/mexerica/project-folders.ts'
-import type { LinkOperation } from './project-repos/operations.ts'
+import type { SignedIn } from '../account-request.ts'
 
 type ProjectResponse =
   { ok: true; value: unknown } | { ok: false; status: number; message: string; code?: string }
@@ -138,42 +138,22 @@ async function folderForTask(teamId: string, op: { folder: unknown; projectId?: 
   return root
 }
 
-/** One repository of a project: the folder the person already has for it, picked or let go. */
-async function linkRepo(teamId: string, op: LinkOperation): Promise<ProjectResponse> {
-  const account = await agentAccount()
-  const { owner } = await keyFor(teamId, projectIdOf(op.projectId))
+async function serverProjects(teamId: string, account: SignedIn, timeout = 15_000) {
+  const { path: route } = projectRequest(teamId, { kind: 'list' })
+  const answer = await callJson<{ projects?: unknown[] }>('GET', route, undefined, timeout, account)
 
-  return runRepoLink(teamId, op, {
-    owner,
-    project: async () => {
-      const { path: route } = projectRequest(teamId, { kind: 'list' })
-      const answer = await callJson<{ projects?: unknown[] }>(
-        'GET',
-        route,
-        undefined,
-        15_000,
-        account,
-      )
-
-      return (
-        (answer.projects ?? [])
-          .flatMap((item) => parseProject(item) ?? [])
-          .find((item) => item.id === op.projectId) ?? null
-      )
-    },
-    appData: appData(),
-    localFolder: (target) => localFolder(teamId, target),
-    look: (target) => look(teamId, target),
-    pick: pickFolder,
-    links: {
-      read: () => picked().read().repos ?? [],
-      write: (repos) =>
-        picked().update((data) => {
-          data.repos = repos
-        }),
-    },
-  })
+  return (answer.projects ?? []).flatMap((item) => parseProject(item) ?? [])
 }
+
+/** Before a message: which linked folders it may use, when the server has to be asked. */
+export const linksFor = (signedIn: { api: string; userId: string } | undefined) =>
+  linksForMessage(signedIn, serverProjects)
+
+const foldersOf = (teamId: string) => ({
+  projects: serverProjects,
+  localFolder: (target: { projectId: string; folder: string }) => localFolder(teamId, target),
+  look: (target: { projectId: string; folder: string; repos: string[] }) => look(teamId, target),
+})
 
 /** Where a project conversation moving onto this computer works, resolved here; null when it moved. */
 export const projectFolderHere = (teamId: string, projectId: string, folder: string) =>
@@ -210,7 +190,11 @@ export async function runFolders(teamId: string, op: FolderOperation): Promise<P
     }
     case 'locateRepo':
     case 'unlinkRepo':
-      return linkRepo(teamId, op)
+      return linkRepo(teamId, op, foldersOf(teamId))
+    case 'findFolders':
+    case 'useFound':
+    case 'declineFound':
+      return { ok: true, value: await runFound(teamId, op, foldersOf(teamId)) }
     case 'cloneRepo':
       try {
         const account = await agentAccount()
@@ -221,7 +205,7 @@ export async function runFolders(teamId: string, op: FolderOperation): Promise<P
           parseProject,
           fetchProjects: (route) => callJson('GET', route, undefined, 15_000, account),
           localFolder: (target) => localFolder(teamId, target),
-          startClone: (input, ctx) => startClone(teamId, input, ctx),
+          startClone: (input, ctx) => cloneHere(teamId, input, ctx),
           look: (target) => look(teamId, target),
         })
       } catch (error) {
@@ -255,18 +239,7 @@ export async function runFolders(teamId: string, op: FolderOperation): Promise<P
       return {
         ok: true,
         value: await runProjectFiles(op, {
-          projects: async () => {
-            const { path: route } = projectRequest(teamId, { kind: 'list' })
-            const answer = await callJson<{ projects?: unknown[] }>(
-              'GET',
-              route,
-              undefined,
-              8_000,
-              account,
-            )
-
-            return (answer.projects ?? []).flatMap((item) => parseProject(item) ?? [])
-          },
+          projects: () => serverProjects(teamId, account, 8_000),
           localFolder: (target) => localFolder(teamId, target),
           reveal: (file) => shell.showItemInFolder(file),
         }),

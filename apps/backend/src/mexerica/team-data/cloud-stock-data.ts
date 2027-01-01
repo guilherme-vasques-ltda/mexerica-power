@@ -2,11 +2,16 @@
 // deleted team's order and checkout go; the machine it held stays held, so it is never offered again unchecked.
 import {
   CLOUD_CHECKOUTS,
+  CLOUD_BILLING_ACTIONS,
   CLOUD_OPERATOR_NOTICES,
   CLOUD_REFUND_REQUESTS,
   CLOUD_SALE_EVENTS,
+  CLOUD_SUBSCRIPTION_ENDINGS,
   cloudCheckouts,
+  cloudBillingActions,
 } from '../cloud-checkout/store'
+import { requestSubscriptionEndings } from '../cloud-checkout/subscription-end'
+import { keepSimulatedRefunds } from '../cloud-sale-simulator/refund'
 import { STOCK_MACHINES, STOCK_ORDERS, stockOrders } from '../cloud-stock/store'
 import { CLOUD_NOTIFY_ME, cloudNotifyMe } from '../cloud-customer/notify-me'
 
@@ -44,11 +49,28 @@ export const CLOUD_STOCK_TEAM_DATA: TeamDataEntry[] = [
     eraseAccount: (userId) => cloudNotifyMe().deleteMany({ userId: sameTeam(userId) }),
   },
   {
+    collection: CLOUD_BILLING_ACTIONS,
+    holds: 'Idempotent operator actions on a team subscription, and their provider status',
+    exported: false,
+    why: 'A subscription action must be retried with its original provider key',
+    eraseTeam: (teamId) => cloudBillingActions().deleteMany({ teamId: sameTeam(teamId) }),
+    eraseAccount: (userId) =>
+      cloudBillingActions().updateMany(
+        { operatorId: sameTeam(userId) },
+        { $set: { operatorId: '' } },
+      ),
+  },
+  {
     collection: CLOUD_CHECKOUTS,
     holds: 'The checkout of a team’s computer order: quote, provider references and state',
     exported: false,
     why: 'An order of this server',
-    eraseTeam: (teamId) => cloudCheckouts().deleteMany({ teamId: sameTeam(teamId) }),
+    eraseTeam: async (teamId) => {
+      await requestSubscriptionEndings(sameTeam(teamId), new Date())
+      await keepSimulatedRefunds(sameTeam(teamId))
+
+      return cloudCheckouts().deleteMany({ teamId: sameTeam(teamId) })
+    },
     eraseAccount: (userId) =>
       cloudCheckouts().updateMany(
         { 'resumeAttempt.userId': sameTeam(userId) },
@@ -62,6 +84,13 @@ export const CLOUD_STOCK_TEAM_DATA: TeamDataEntry[] = [
     why: 'A requested refund must finish even if its team is deleted',
     keptBecause:
       'Only the order ID, provider references and times remain until the refund and subscription are closed',
+  },
+  {
+    collection: CLOUD_SUBSCRIPTION_ENDINGS,
+    holds: 'Purchases whose subscription must still end because their team was deleted',
+    exported: false,
+    why: 'A subscription must end even after its team is erased',
+    keptBecause: 'Only the purchase ID and times remain until the provider confirms the end',
   },
   {
     collection: CLOUD_OPERATOR_NOTICES,

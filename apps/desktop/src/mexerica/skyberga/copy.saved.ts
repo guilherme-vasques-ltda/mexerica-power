@@ -79,6 +79,9 @@ export const SAVED_PT_BR = {
   'It was not done.': 'Não foi feito.',
   'Continue from here': 'Continuar daqui',
   '{at} of {total}: {step}': '{at} de {total}: {step}',
+  'Type the password on the page, then choose Continue.':
+    'Digite a senha na página e escolha Continuar.',
+  'The password stays with you and is never saved.': 'A senha fica com você e nunca é salva.',
   'Paused at {at} of {total}.': 'Pausado em {at} de {total}.',
   'I stopped at step {at} of {total}.': 'Parei no passo {at} de {total}.',
   '{at} of {total}: I did not find “{name}”. AI is looking.':
@@ -172,6 +175,10 @@ export const SAVED_LOCALES: Record<Exclude<Locale, 'en'>, Record<SavedKey, strin
     'It was not done.': 'Não foi feito.',
     'Continue from here': 'Continuar daqui',
     '{at} of {total}: {step}': '{at} de {total}: {step}',
+    'Type the password on the page, then choose Continue.':
+      'Escreva a palavra-passe na página e escolha Continuar.',
+    'The password stays with you and is never saved.':
+      'A palavra-passe fica consigo e nunca é guardada.',
     'Paused at {at} of {total}.': 'Em pausa em {at} de {total}.',
     'I stopped at step {at} of {total}.': 'Parei no passo {at} de {total}.',
     '{at} of {total}: I did not find “{name}”. AI is looking.':
@@ -262,6 +269,10 @@ export const SAVED_LOCALES: Record<Exclude<Locale, 'en'>, Record<SavedKey, strin
     'It was not done.': 'No se hizo.',
     'Continue from here': 'Continuar desde aquí',
     '{at} of {total}: {step}': '{at} de {total}: {step}',
+    'Type the password on the page, then choose Continue.':
+      'Escribe la contraseña en la página y elige Continuar.',
+    'The password stays with you and is never saved.':
+      'La contraseña es solo tuya y nunca se guarda.',
     'Paused at {at} of {total}.': 'En pausa en {at} de {total}.',
     'I stopped at step {at} of {total}.': 'Me detuve en el paso {at} de {total}.',
     '{at} of {total}: I did not find “{name}”. AI is looking.':
@@ -352,6 +363,10 @@ export const SAVED_LOCALES: Record<Exclude<Locale, 'en'>, Record<SavedKey, strin
     'It was not done.': 'No se hizo.',
     'Continue from here': 'Continuar desde acá',
     '{at} of {total}: {step}': '{at} de {total}: {step}',
+    'Type the password on the page, then choose Continue.':
+      'Escribí la contraseña en la página y elegí Continuar.',
+    'The password stays with you and is never saved.':
+      'La contraseña es solo tuya y nunca se guarda.',
     'Paused at {at} of {total}.': 'En pausa en {at} de {total}.',
     'I stopped at step {at} of {total}.': 'Me detuve en el paso {at} de {total}.',
     '{at} of {total}: I did not find “{name}”. AI is looking.':
@@ -441,6 +456,10 @@ export const SAVED_LOCALES: Record<Exclude<Locale, 'en'>, Record<SavedKey, strin
     'It was not done.': 'Cela n’a pas été fait.',
     'Continue from here': 'Continuer à partir d’ici',
     '{at} of {total}: {step}': '{at} sur {total} : {step}',
+    'Type the password on the page, then choose Continue.':
+      'Saisissez le mot de passe sur la page, puis choisissez Continuer.',
+    'The password stays with you and is never saved.':
+      'Le mot de passe reste avec vous et n’est jamais enregistré.',
     'Paused at {at} of {total}.': 'En pause à {at} sur {total}.',
     'I stopped at step {at} of {total}.': 'Je me suis arrêté à l’étape {at} sur {total}.',
     '{at} of {total}: I did not find “{name}”. AI is looking.':
@@ -530,6 +549,10 @@ export const SAVED_LOCALES: Record<Exclude<Locale, 'en'>, Record<SavedKey, strin
     'It was not done.': 'Non è stato fatto.',
     'Continue from here': 'Continua da qui',
     '{at} of {total}: {step}': '{at} di {total}: {step}',
+    'Type the password on the page, then choose Continue.':
+      'Scrivi la password nella pagina, poi scegli Continua.',
+    'The password stays with you and is never saved.':
+      'La password resta a te e non viene mai salvata.',
     'Paused at {at} of {total}.': 'In pausa a {at} di {total}.',
     'I stopped at step {at} of {total}.': 'Mi sono fermato al passaggio {at} di {total}.',
     '{at} of {total}: I did not find “{name}”. AI is looking.':
@@ -623,6 +646,10 @@ export const SAVED_LOCALES: Record<Exclude<Locale, 'en'>, Record<SavedKey, strin
     'It was not done.': 'Das wurde nicht gemacht.',
     'Continue from here': 'Ab hier fortfahren',
     '{at} of {total}: {step}': '{at} von {total}: {step}',
+    'Type the password on the page, then choose Continue.':
+      'Geben Sie das Passwort auf der Seite ein und wählen Sie dann Fortsetzen.',
+    'The password stays with you and is never saved.':
+      'Das Passwort bleibt bei Ihnen und wird nie gespeichert.',
     'Paused at {at} of {total}.': 'Pausiert bei {at} von {total}.',
     'I stopped at step {at} of {total}.': 'Ich habe bei Schritt {at} von {total} angehalten.',
     '{at} of {total}: I did not find “{name}”. AI is looking.':
@@ -713,6 +740,10 @@ export const SAVED_LOCALES: Record<Exclude<Locale, 'en'>, Record<SavedKey, strin
     'It was not done.': 'Nie zostało zrobione.',
     'Continue from here': 'Kontynuuj od tego miejsca',
     '{at} of {total}: {step}': '{at} z {total}: {step}',
+    'Type the password on the page, then choose Continue.':
+      'Wpisz hasło na stronie, a potem wybierz Kontynuuj.',
+    'The password stays with you and is never saved.':
+      'Hasło zostaje u Ciebie i nigdy nie jest zapisywane.',
     'Paused at {at} of {total}.': 'Wstrzymano na {at} z {total}.',
     'I stopped at step {at} of {total}.': 'Zatrzymano na kroku {at} z {total}.',
     '{at} of {total}: I did not find “{name}”. AI is looking.':
@@ -804,6 +835,10 @@ export const SAVED_LOCALES: Record<Exclude<Locale, 'en'>, Record<SavedKey, strin
     'It was not done.': 'Не сделано.',
     'Continue from here': 'Продолжить отсюда',
     '{at} of {total}: {step}': '{at} из {total}: {step}',
+    'Type the password on the page, then choose Continue.':
+      'Введите пароль на странице и выберите «Продолжить».',
+    'The password stays with you and is never saved.':
+      'Пароль остаётся у вас и никогда не сохраняется.',
     'Paused at {at} of {total}.': 'Пауза на {at} из {total}.',
     'I stopped at step {at} of {total}.': 'Остановка на шаге {at} из {total}.',
     '{at} of {total}: I did not find “{name}”. AI is looking.':
@@ -895,6 +930,10 @@ export const SAVED_LOCALES: Record<Exclude<Locale, 'en'>, Record<SavedKey, strin
     'It was not done.': 'Не зроблено.',
     'Continue from here': 'Продовжити звідси',
     '{at} of {total}: {step}': '{at} з {total}: {step}',
+    'Type the password on the page, then choose Continue.':
+      'Введіть пароль на сторінці й виберіть «Продовжити».',
+    'The password stays with you and is never saved.':
+      'Пароль залишається у вас і ніколи не зберігається.',
     'Paused at {at} of {total}.': 'Пауза на {at} з {total}.',
     'I stopped at step {at} of {total}.': 'Зупинка на кроці {at} з {total}.',
     '{at} of {total}: I did not find “{name}”. AI is looking.':
@@ -986,6 +1025,10 @@ export const SAVED_LOCALES: Record<Exclude<Locale, 'en'>, Record<SavedKey, strin
     'It was not done.': 'Belum dilakukan.',
     'Continue from here': 'Lanjutkan dari sini',
     '{at} of {total}: {step}': '{at} dari {total}: {step}',
+    'Type the password on the page, then choose Continue.':
+      'Ketik kata sandi di halaman, lalu pilih Lanjutkan.',
+    'The password stays with you and is never saved.':
+      'Kata sandi tetap pada Anda dan tidak pernah disimpan.',
     'Paused at {at} of {total}.': 'Dijeda di {at} dari {total}.',
     'I stopped at step {at} of {total}.': 'Saya berhenti di langkah {at} dari {total}.',
     '{at} of {total}: I did not find “{name}”. AI is looking.':
@@ -1077,6 +1120,10 @@ export const SAVED_LOCALES: Record<Exclude<Locale, 'en'>, Record<SavedKey, strin
     'It was not done.': '行っていません。',
     'Continue from here': 'ここから続ける',
     '{at} of {total}: {step}': '{at}/{total}：{step}',
+    'Type the password on the page, then choose Continue.':
+      'ページでパスワードを入力し、「続ける」を選んでください。',
+    'The password stays with you and is never saved.':
+      'パスワードはあなただけのもので、保存されることはありません。',
     'Paused at {at} of {total}.': '{at}/{total} で一時停止中。',
     'I stopped at step {at} of {total}.': '手順 {at}/{total} で止まりました。',
     '{at} of {total}: I did not find “{name}”. AI is looking.':
@@ -1165,6 +1212,10 @@ export const SAVED_LOCALES: Record<Exclude<Locale, 'en'>, Record<SavedKey, strin
     'It was not done.': '하지 않았습니다.',
     'Continue from here': '여기서부터 계속',
     '{at} of {total}: {step}': '{at}/{total}: {step}',
+    'Type the password on the page, then choose Continue.':
+      '페이지에 비밀번호를 입력한 다음 계속을 선택하세요.',
+    'The password stays with you and is never saved.':
+      '비밀번호는 본인만 알고 있으며 절대 저장되지 않습니다.',
     'Paused at {at} of {total}.': '{at}/{total}에서 일시정지됨.',
     'I stopped at step {at} of {total}.': '{at}/{total} 단계에서 멈췄습니다.',
     '{at} of {total}: I did not find “{name}”. AI is looking.':
@@ -1251,6 +1302,8 @@ export const SAVED_LOCALES: Record<Exclude<Locale, 'en'>, Record<SavedKey, strin
     'It was not done.': '没有执行。',
     'Continue from here': '从这里继续',
     '{at} of {total}: {step}': '第 {at} 步，共 {total} 步：{step}',
+    'Type the password on the page, then choose Continue.': '请在页面上输入密码，然后选择“继续”。',
+    'The password stays with you and is never saved.': '密码只由您保管，绝不会被保存。',
     'Paused at {at} of {total}.': '已在第 {at} 步暂停，共 {total} 步。',
     'I stopped at step {at} of {total}.': '停在了第 {at} 步，共 {total} 步。',
     '{at} of {total}: I did not find “{name}”. AI is looking.':
@@ -1337,6 +1390,9 @@ export const SAVED_LOCALES: Record<Exclude<Locale, 'en'>, Record<SavedKey, strin
     'It was not done.': '沒有執行。',
     'Continue from here': '從這裡繼續',
     '{at} of {total}: {step}': '第 {at} 步，共 {total} 步：{step}',
+    'Type the password on the page, then choose Continue.':
+      '請在頁面上輸入密碼，然後選擇「繼續」。',
+    'The password stays with you and is never saved.': '密碼只由您保管，絕不會被儲存。',
     'Paused at {at} of {total}.': '已在第 {at} 步暫停，共 {total} 步。',
     'I stopped at step {at} of {total}.': '停在了第 {at} 步，共 {total} 步。',
     '{at} of {total}: I did not find “{name}”. AI is looking.':
@@ -1425,6 +1481,8 @@ export const SAVED_LOCALES: Record<Exclude<Locale, 'en'>, Record<SavedKey, strin
     'It was not done.': 'ยังไม่ได้ทำ',
     'Continue from here': 'ทำต่อจากตรงนี้',
     '{at} of {total}: {step}': '{at} จาก {total}: {step}',
+    'Type the password on the page, then choose Continue.': 'พิมพ์รหัสผ่านในหน้านี้ แล้วเลือกทำต่อ',
+    'The password stays with you and is never saved.': 'รหัสผ่านอยู่กับคุณและไม่ถูกบันทึกเลย',
     'Paused at {at} of {total}.': 'หยุดพักที่ {at} จาก {total}',
     'I stopped at step {at} of {total}.': 'หยุดที่ขั้นตอน {at} จาก {total}',
     '{at} of {total}: I did not find “{name}”. AI is looking.':
@@ -1514,6 +1572,10 @@ export const SAVED_LOCALES: Record<Exclude<Locale, 'en'>, Record<SavedKey, strin
     'It was not done.': 'यह नहीं किया गया।',
     'Continue from here': 'यहाँ से जारी रखें',
     '{at} of {total}: {step}': '{total} में से {at}: {step}',
+    'Type the password on the page, then choose Continue.':
+      'पेज पर पासवर्ड लिखें, फिर जारी रखें चुनें।',
+    'The password stays with you and is never saved.':
+      'पासवर्ड आपके पास रहता है और कभी सहेजा नहीं जाता।',
     'Paused at {at} of {total}.': '{total} में से {at} पर रुका हुआ।',
     'I stopped at step {at} of {total}.': '{total} में से चरण {at} पर रुक गया।',
     '{at} of {total}: I did not find “{name}”. AI is looking.':
@@ -1603,6 +1665,10 @@ export const SAVED_LOCALES: Record<Exclude<Locale, 'en'>, Record<SavedKey, strin
     'It was not done.': 'এটি করা হয়নি।',
     'Continue from here': 'এখান থেকে চালিয়ে যান',
     '{at} of {total}: {step}': '{total}টির মধ্যে {at}: {step}',
+    'Type the password on the page, then choose Continue.':
+      'পৃষ্ঠায় পাসওয়ার্ড লিখুন, তারপর চালিয়ে যান বেছে নিন।',
+    'The password stays with you and is never saved.':
+      'পাসওয়ার্ড আপনার কাছেই থাকে, কখনও সংরক্ষণ করা হয় না।',
     'Paused at {at} of {total}.': '{total}টির মধ্যে {at} নম্বরে বিরতি।',
     'I stopped at step {at} of {total}.': '{total}টির মধ্যে {at} নম্বর ধাপে থেমেছে।',
     '{at} of {total}: I did not find “{name}”. AI is looking.':
@@ -1692,6 +1758,10 @@ export const SAVED_LOCALES: Record<Exclude<Locale, 'en'>, Record<SavedKey, strin
     'It was not done.': 'یہ نہیں کیا گیا۔',
     'Continue from here': 'یہاں سے جاری رکھیں',
     '{at} of {total}: {step}': '{total} میں سے {at}: {step}',
+    'Type the password on the page, then choose Continue.':
+      'صفحے پر پاس ورڈ لکھیں، پھر جاری رکھیں منتخب کریں۔',
+    'The password stays with you and is never saved.':
+      'پاس ورڈ آپ کے پاس رہتا ہے اور کبھی محفوظ نہیں ہوتا۔',
     'Paused at {at} of {total}.': '{total} میں سے {at} پر رکا ہوا۔',
     'I stopped at step {at} of {total}.': '{total} میں سے مرحلہ {at} پر رک گیا۔',
     '{at} of {total}: I did not find “{name}”. AI is looking.':
@@ -1781,6 +1851,10 @@ export const SAVED_LOCALES: Record<Exclude<Locale, 'en'>, Record<SavedKey, strin
     'It was not done.': 'Ndojejapói.',
     'Continue from here': 'Ejapove ko’águive',
     '{at} of {total}: {step}': '{at} {total}-gui: {step}',
+    'Type the password on the page, then choose Continue.':
+      'Ehai contraseña kuatiaroguépe, upéi eiporavo Eku’ejey.',
+    'The password stays with you and is never saved.':
+      'Contraseña opyta nendive ha araka’eve noñeñongatúi.',
     'Paused at {at} of {total}.': 'Opytu’u {at} {total}-pe.',
     'I stopped at step {at} of {total}.': 'Apyta tembiaporã {at} {total}-pe.',
     '{at} of {total}: I did not find “{name}”. AI is looking.':
