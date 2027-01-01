@@ -3,10 +3,8 @@ import '@/routes/agent'
 
 import { expect, test } from 'bun:test'
 
-import { persistHandedOffPreviewTurn } from './chat-preview-finish'
 import { runClaudeCodePreviewChatTurn } from './chat-preview-turn'
 import { createAgentRun } from './run-registry'
-import { streamAgentRunResponse } from './run-stream'
 
 import {
   OpenAbConnectionLostError,
@@ -26,8 +24,6 @@ usePlanFirst(noPlanFirst)
 type TranscriptMessages = Parameters<typeof appendTranscriptMessages>[0]['messages']
 
 const persisted: { messages: TranscriptMessages }[] = []
-let seeded: TranscriptMessages = []
-let disconnectStorageFailure: 'write' | 'read' | undefined
 let cause: string | Error = ''
 let prompts = 0
 let cleared = 0
@@ -47,9 +43,7 @@ const unstored: string[][] = []
 useAgentDb({
   isTurnRevoked: () => Promise.resolve(revoked),
   appendTranscriptMessages: (args) => {
-    if (disconnectStorageFailure === 'write') return Promise.reject(new Error('write unavailable'))
-    const occupied = new Set(seeded.map((message) => message.id))
-    const messages = [...seeded, ...args.messages.filter((message) => !occupied.has(message.id))]
+    const { messages } = args
 
     persisted.push({ messages })
 
@@ -59,15 +53,12 @@ useAgentDb({
       lastIndex: messages.length - 1,
     })
   },
-  getConversationMessages: async () => {
-    if (disconnectStorageFailure === 'read') throw new Error('read unavailable')
-
-    return persisted.at(-1)!.messages.map((message) => ({
+  getConversationMessages: async () =>
+    persisted.at(-1)!.messages.map((message) => ({
       ...message,
       messageId: message.id,
       createdAt: new Date(),
-    }))
-  },
+    })),
   unstoreRequeuedMessages: (args) => {
     unstored.push(args.messageIds)
 
@@ -227,7 +218,7 @@ test('a lost runtime connection hands the turn to the reattached session instead
   expect(run.done).toBe(true)
 })
 
-test('an admitted local turn stores and streams one uncertain result without resending', async () => {
+test('an admitted local turn whose line dropped is not sent again and says nothing yet', async () => {
   const before = prompts
 
   cause = new OpenAbConnectionLostError(offline, true)
@@ -243,24 +234,17 @@ test('an admitted local turn stores and streams one uncertain result without res
   expect(prompts - before).toBe(1)
 
   const messages = persisted.at(-1)!.messages
-  const notice = messages.at(-1)
 
-  expect(notice?.id).toMatch(/^local-turn-disconnect:[0-9a-f-]+$/u)
-  expect(notice).toMatchObject({
-    metadata: { sender: { type: 'system' } },
-    parts: [{ type: 'text', text: expect.stringContaining('The turn was not sent again.') }],
-  })
-  expect(messages.at(-2)!.parts).toContainEqual(
+  // Only a computer that stays away is told: local-turn-disconnect.mongo.test.ts.
+  expect(messages.some(({ metadata }) => metadata?.sender.type === 'system')).toBe(false)
+  expect(messages.at(-1)!.parts).toContainEqual(
     expect.objectContaining({
       toolCallId: 'pending',
       errorText: expect.stringContaining('could not be confirmed'),
     }),
   )
-  const catchUp = run.frames.filter((frame) => frame.includes('atlas-transcript-tail'))
-
-  expect(catchUp).toHaveLength(1)
-  expect(catchUp[0]).toContain(notice!.id)
   expect(run.frames.join('')).not.toContain('turn-interrupted')
+  expect(run.done).toBe(true)
 })
 
 test('a send to a computer that nothing accepted can be asked about later, and only a send', async () => {
@@ -295,70 +279,6 @@ test('a send to a computer that nothing accepted can be asked about later, and o
   // An older engine cannot say whether it arrived.
   cause = new OpenAbConnectionLostError(offline)
   expect((await send('run-unanswered-older', { queued })).outcome).toContain(offline)
-})
-
-test('a persisted client ID cannot hide the local disconnect notice on SSE reconnect', async () => {
-  cause = new OpenAbConnectionLostError(offline, true)
-  const run = createAgentRun('user-failure', 'session-failure', 'client-stream')
-  const args = turnArgs(run)
-  const message = { ...args.messages[0]!, id: 'client-stream:connection-lost' }
-
-  seeded = [message]
-  try {
-    await runClaudeCodePreviewChatTurn({
-      ...args,
-      messages: [message],
-      endpoint: { ...args.endpoint, local: { userId: 'device-owner', deviceId: 'mac' } },
-    })
-    const messages = persisted.at(-1)!.messages
-    const notices = messages.filter((entry) => entry.metadata?.sender.type === 'system')
-
-    expect(messages[0]).toEqual(message)
-    expect(notices).toHaveLength(1)
-
-    const noticeId = notices[0]!.id
-
-    expect(noticeId).not.toBe(message.id)
-    const frame = run.frames.findIndex((entry) => entry.includes('atlas-transcript-tail'))
-
-    expect(frame).toBeGreaterThanOrEqual(0)
-    const resumed = await streamAgentRunResponse(run, frame).text()
-    const alreadyRead = await streamAgentRunResponse(run, frame + 1).text()
-
-    expect(resumed.split(noticeId)).toHaveLength(2)
-    expect(alreadyRead).not.toContain(noticeId)
-  } finally {
-    seeded = []
-  }
-})
-
-test('local disconnect still warns on the stream if storing or reading back the notice fails', async () => {
-  for (const failure of ['write', 'read'] as const) {
-    const run = createAgentRun('user-failure', 'session-failure', `run-local-lost-${failure}`)
-    const frames: Record<string, unknown>[] = []
-
-    disconnectStorageFailure = failure
-    try {
-      await persistHandedOffPreviewTurn({
-        ...turnArgs(run),
-        provider: 'claude-code',
-        orderedParts: [],
-        steered: [],
-        onLocalDisconnect: (frame) => {
-          frames.push(frame)
-        },
-      })
-    } finally {
-      disconnectStorageFailure = undefined
-    }
-    expect(frames).toEqual([
-      expect.objectContaining({
-        type: 'turn-interrupted',
-        reason: 'cancelled',
-        message: expect.stringContaining('The turn was not sent again.'),
-      }),
-    ])
-  }
 })
 
 test('a connection lost before the turn ran any tool is a plain connection loss', async () => {
