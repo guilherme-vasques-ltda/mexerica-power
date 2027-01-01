@@ -63,7 +63,7 @@ COPY mexerica/connect-ai-login.mjs /opt/nuphos-runtime/mexerica/
 # Mexerica: the IA do Mexerica relay acp-shim.mjs starts for OpenCode, and the OpenCode
 # modules acp-shim.mjs and opencode-session.mjs import.
 COPY mexerica/upload-fetch.mjs mexerica/turn-running.mjs mexerica/fetched-program.mjs mexerica/ffmpeg.mjs mexerica/antigravity-schedule.mjs mexerica/mexerica-ai.mjs mexerica/pi-approvals.mjs mexerica/pi-turn-profile.mjs mexerica/pi-tool-images.mjs mexerica/pi-key-redaction.mjs mexerica/pi-known-models.mjs mexerica/pi-files.mjs mexerica/file-media.mjs mexerica/file-payload.mjs mexerica/google-files.mjs mexerica/pdf-text.mjs mexerica/pi-notices.mjs mexerica/pi-usage.mjs mexerica/windows-bash.mjs mexerica/windows-bash-words.mjs mexerica/opencode-v2-config.mjs mexerica/opencode-model-choice.mjs \
-     mexerica/opencode-shell.mjs mexerica/opencode-call-first.mjs mexerica/opencode-config-home.mjs mexerica/opencode-subagents.mjs mexerica/silent-mcp.mjs mexerica/vault-mask.mjs mexerica/search-asks.mjs mexerica/dsh-page-asks.mjs /opt/mexerica/
+     mexerica/opencode-shell.mjs mexerica/opencode-always.mjs mexerica/opencode-call-first.mjs mexerica/opencode-config-home.mjs mexerica/opencode-subagents.mjs mexerica/silent-mcp.mjs mexerica/vault-mask.mjs mexerica/search-asks.mjs mexerica/dsh-page-asks.mjs /opt/mexerica/
 # COPY --chmod also affects newly created destination directories.
 # Runtime helpers must be traversable by the non-root init and agent containers.
 RUN chmod 755 /opt/nuphos-runtime /opt/nuphos-runtime/mexerica \
