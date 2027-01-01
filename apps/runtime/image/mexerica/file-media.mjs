@@ -7,6 +7,7 @@ import { basename } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 
+import { fetchedFfmpeg, hasFetchedFfmpeg } from './ffmpeg.mjs'
 import { readPdf } from './pdf-text.mjs'
 
 const run = promisify(execFile)
@@ -103,9 +104,10 @@ function videoMime(name, bytes) {
   return mime
 }
 
-async function ffmpeg(command, args, options = {}) {
+/** The computer's own program, or the copy Mexerica downloaded when the person agreed to it. */
+async function ffmpeg(name, args, options = {}, program = name) {
   try {
-    const { stdout } = await run(command, ['-v', 'error', '-protocol_whitelist', 'file', ...args], {
+    const { stdout } = await run(program, ['-v', 'error', '-protocol_whitelist', 'file', ...args], {
       timeout: FFMPEG_MS,
       maxBuffer: 16 * 1024 * 1024,
       windowsHide: true,
@@ -114,7 +116,9 @@ async function ffmpeg(command, args, options = {}) {
     return stdout
   } catch (error) {
     if (options.signal?.aborted) throw error
-    throw fileError(error?.code === 'ENOENT' || error?.code === 127 ? 'no_ffmpeg' : 'format')
+    if (error?.code !== 'ENOENT' && error?.code !== 127) throw fileError('format')
+    if (program !== name || !hasFetchedFfmpeg()) throw fileError('no_ffmpeg')
+    return ffmpeg(name, args, options, fetchedFfmpeg(name))
   }
 }
 
