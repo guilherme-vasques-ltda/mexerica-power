@@ -132,6 +132,7 @@ function WorkCard({
               ends={split ? part.ends : undefined}
               title={titleOf(part)}
               reason={part.state === 'failed' ? part.note : undefined}
+              sessionId={sessionId}
               standing={<Standing node={part} split={split} />}
               who={part.face ?? { id: sessionId }}
               onOpen={() => onOpen(sessionId)}

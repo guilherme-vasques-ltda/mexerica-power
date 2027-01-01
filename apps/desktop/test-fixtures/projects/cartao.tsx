@@ -13,6 +13,7 @@ document.documentElement.classList.add(theme)
 Object.assign(window, { api: { appSetNativeTheme: () => Promise.resolve() } })
 
 const { ThemeProvider } = await import('../../src/hooks/ThemeProvider')
+const { publishRuntimeStates } = await import('../../src/lib/agentRuntimeStates')
 const { useRequestStops } = await import('../../src/mexerica/berga/useRequestStops')
 const { DelegationCard } = await import('../../src/mexerica/delegation-card/DelegationCard')
 
@@ -45,6 +46,11 @@ const requests: Record<string, BergaStep[]> = {
   uma: [cost],
 }
 const none = () => undefined
+
+publishRuntimeStates([
+  [plan.title, { state: 'active', changedAt: new Date(Date.now() - 12 * 60_000).toISOString() }],
+])
+
 const OPEN = new Set(['running', 'pending', 'attention'])
 
 export function Card({ id, steps }: { id: string; steps: BergaStep[] }) {

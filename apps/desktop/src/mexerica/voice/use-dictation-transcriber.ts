@@ -10,6 +10,7 @@ import { locale, t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 
 import { sendTake, TakeDiscarded } from './dictation-take'
+import { localDictationOn, useLocalDictationOn } from './local-dictation'
 import { modelChoiceHeld, savedModelSelection } from './model-selection'
 import { museWav } from './muse-wav'
 import { speechToTextName } from './providers'
@@ -146,6 +147,7 @@ function takeDeps(
         (requestId) => window.api.mexericaTranscribeOnServer(as, team, take, words, requestId),
         signal,
       ),
+    local: (wav) => window.api.mexericaTranscribeLocally!(wav.bytes),
     toWav: museWav,
   }
 }
@@ -244,7 +246,7 @@ export function useOwnKeyDictation() {
     const expected = currentVoiceToTextAccount(id)
 
     if (!signed || !expected || signed.account !== expected || id !== userId.current) return false
-    if (savedModelSelection(signed.account, 'stt')) return true
+    if (localDictationOn(signed.account) || savedModelSelection(signed.account, 'stt')) return true
     const chosen = savedVoiceToText(signed.account)
 
     // A pick opens the microphone, so the take says what to change instead of the plan.
@@ -264,7 +266,8 @@ export function usePersonalDictation() {
   const user = useCurrentUser()
   const userId = useRef(user?.id)
   const voice = useVoiceCapabilities(user?.id ?? '')
-  const offered = Boolean(voice?.stt.length || voice?.modelCatalog?.stt.length)
+  const local = useLocalDictationOn(currentVoiceToTextAccount(user?.id))
+  const offered = local || Boolean(voice?.stt.length || voice?.modelCatalog?.stt.length)
 
   useEffect(() => {
     userId.current = user?.id
@@ -280,6 +283,7 @@ export function usePersonalDictation() {
     const expected = currentVoiceToTextAccount(id)
 
     if (!signed || !expected || signed.account !== expected) return null
+    if (localDictationOn(signed.account)) return null
     if (!signed.safe) return voiceToTextFailure('voice_insecure_server', null)
     const { voice, keys, unknown } = await voiceOffer(id)
     const model = savedModelSelection(signed.account, 'stt')
