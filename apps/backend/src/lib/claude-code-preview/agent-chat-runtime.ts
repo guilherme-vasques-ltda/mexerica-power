@@ -2,6 +2,7 @@
 /* eslint-disable max-lines -- the origin's file plus the Mexerica hooks */
 import { getConversationPreviewAttachment, isTurnRevoked } from '@/lib/agent/db'
 import { reportRefusedSignIn } from '@/lib/agent/devices/agent-registry-store'
+import { namingConnectors } from '@/mexerica/dispatched-tool/connector-title'
 import { loadRefreshResumeFence, setSessionResumeFence } from '@/mexerica/handoff-admission'
 import { sameRuntimeUrl } from '@/lib/agent/devices/local-runtime/address'
 import { admitDelta } from '@/lib/agent/memory-slots/delta'
@@ -440,7 +441,7 @@ async function promptTurn(
         args.text,
         text.onTextDelta,
         fileTouch?.forwardUpdates(text.onAgentUpdate) ?? text.onAgentUpdate,
-        args.onPermissionRequest,
+        namingConnectors(args.onPermissionRequest, nextContext.mcpServers),
         () => {
           args.onPromptAccepted?.()
           if (!activeTurn.cancelled) admitDelta(session, personal)
