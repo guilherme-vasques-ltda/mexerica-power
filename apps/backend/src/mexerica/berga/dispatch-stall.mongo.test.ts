@@ -329,6 +329,34 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA stalled step, on a real qu
     expect(started).toHaveLength(0)
   })
 
+  test('a reviewed step does not launch if instructions change during task preparation', async () => {
+    const { reviewedStep } = await import('./dispatch-review')
+    const { startStep } = await import('./dispatch-step')
+    await dispatch('changed-after-preparation')
+    started.length = 0
+    const doc = await requestOf()
+    const step = doc.steps[0]!
+    const bot = (await agentConversations().findOne({ sessionId: INBOX }))!
+    const route = { reason: 'Bot machine' }
+    const { stamp } = await reviewedStep(doc, step, bot, route)
+    await bergaRequests().updateOne(
+      { _id: doc._id },
+      { $set: { 'steps.0.status': 'pending', 'steps.0.reviewStamp': stamp } },
+    )
+    const current = await requestOf()
+    bergaDispatchDeps.forecastRoute = async () => route
+    bergaDispatchDeps.prepareThread = async () => {
+      await agentConversations().updateOne(
+        { sessionId: INBOX },
+        { $set: { instructions: 'Changed after preparation' } },
+      )
+      return { threadId: step.sessionId, messageId: 'message' } as never
+    }
+    await startStep(current, current.steps[0]!)
+    expect(started).toHaveLength(0)
+    expect((await taskOf()).status).toBe('failed')
+  })
+
   test('a quiet step is asked again once, in the same Task, however many sweeps run', async () => {
     await dispatch('retry-once')
     const task = await taskOf()

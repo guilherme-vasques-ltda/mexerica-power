@@ -27,3 +27,34 @@ test('the reviewed revision changes with the recipient, instructions, access, de
     revision,
   )
 })
+
+test('a reviewed step rejects a changed recipient or route before launch', async () => {
+  const { assertReviewed, reviewedStep } = await import('./dispatch-review')
+  const step = {
+    index: 0,
+    botId: 'a',
+    title: 'Review',
+    prompt: 'Check',
+    dependsOn: [],
+    sessionId: 'job',
+    key: 'key',
+    status: 'starting',
+  } satisfies import('./dispatch-store').StoredStep
+  const doc = { steps: [step] } as unknown as import('./dispatch-store').BergaRequestDoc
+  const bot = {
+    sessionId: 'a',
+    title: 'Agent',
+    instructions: 'Original',
+  } as import('@/lib/agent/db').AgentConversation
+  const route = { runtimeId: 'machine', reason: 'Selected' }
+  const { stamp } = await reviewedStep(doc, step, bot, route)
+  const reviewed = { ...step, reviewStamp: stamp }
+
+  await assertReviewed(doc, reviewed, bot, route)
+  await expect(
+    assertReviewed(doc, reviewed, { ...bot, instructions: 'Changed' }, route),
+  ).rejects.toThrow('changed')
+  await expect(
+    assertReviewed(doc, reviewed, bot, { ...route, runtimeId: 'other' }),
+  ).rejects.toThrow('changed')
+})

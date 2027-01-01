@@ -123,6 +123,18 @@ async function launchStep(
     return false
   }
   if (step.projectDeadline) await activeDeadline(doc, step)
+  if (step.reviewStamp) {
+    const { assertReviewed } = await import('./dispatch-review')
+    const currentBot = await eligibleBot(scope, step.botId, doc.originSessionId)
+    const currentRoute = await bergaDispatchDeps.forecastRoute(scope, currentBot, step, doc.locale)
+
+    await assertReviewed(
+      doc,
+      { ...pinned, methodPin: latest.pin ?? pinned.methodPin },
+      currentBot,
+      currentRoute,
+    )
+  }
   await bergaDispatchDeps.startTurn({
     ...actor,
     targetSessionId: threadId,
