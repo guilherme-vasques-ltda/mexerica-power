@@ -63,6 +63,24 @@ codesign --verify --strict --verbose=1 "$app/Contents/Resources/local-runtime/sk
 echo "PACOTE versao $(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist")"
 mkdir -p "$repo/apps/desktop/build/local-runtime"
 cp -R "$app/Contents/Resources/local-runtime" "$repo/apps/desktop/build/local-runtime/darwin-arm64"
+stage=sonda
+log "$stage"
+res="$app/Contents/Resources"
+npx -y @electron/asar extract "$res/app.asar" "$res/app" > "$work/asar.log" 2>&1 || { tail "$work/asar.log"; exit 1; }
+mv "$res/app.asar" "$work/app.asar"
+main=$(node -p "JSON.parse(require('fs').readFileSync('$res/app/package.json','utf8')).main")
+echo "PACOTE entrada $main"
+cp "$repo/scripts/e2e/replay/sonda.mjs" "$res/app/sonda.mjs"
+node -e '
+const fs=require("fs"),path=require("path");const [root,main]=process.argv.slice(1);const f=path.join(root,main);
+const code=fs.readFileSync(f,"utf8");const rel=path.relative(path.dirname(f),path.join(root,"sonda.mjs"));
+const esm=/^\s*import[\s{*"]/m.test(code.slice(0,5000));
+const at=path.join(path.dirname(f),"antes-da-sonda"+path.extname(f));fs.renameSync(f,at);
+const a="./"+path.basename(at),b=rel.startsWith(".")?rel:"./"+rel;
+fs.writeFileSync(f,esm?`import ${JSON.stringify(b)};await import(${JSON.stringify(a)})\n`:`require(${JSON.stringify(b)});require(${JSON.stringify(a)})\n`);
+console.log("PACOTE esm",esm)' "$res/app" "$main"
+codesign --force --sign - --entitlements "$repo/apps/desktop/build/entitlements.mac.plist" "$app" > "$work/sign.log" 2>&1 || { cat "$work/sign.log"; exit 1; }
+codesign -dv "$res/local-runtime/skyberga-guard" 2>&1 | grep -E "Signature|TeamIdentifier" | sed 's/TeamIdentifier=.*/TeamIdentifier=presente/'
 stage=conversas
 log "$stage"
 mkdir -p /tmp/lab; : > /tmp/lab/conversas.log

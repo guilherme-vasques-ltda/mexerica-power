@@ -1,8 +1,8 @@
-name: Prova descartavel da busca no pacote assinado
+name: Ensaio descartavel do Enter recusado
 # Só neste ramo, nunca na main. Sem segredo nem ambiente; não publica nada.
 on:
   push:
-    branches: [test/sky-signed-search]
+    branches: [test/sky-locked-signed]
 permissions: {}
 env:
   ENVIO: '53110299903'
