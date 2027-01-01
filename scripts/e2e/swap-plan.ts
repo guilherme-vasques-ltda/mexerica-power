@@ -11,6 +11,7 @@ import type { Stack } from './stack.ts'
 const HERE = resolve(import.meta.dirname, '../../apps/backend')
 /** The apps/backend of another version; swaps alternate between it and this one. */
 const OTHER = process.env.SWAP_OTHER ?? HERE
+
 /** kill-one kills one of several servers and starts it again; hold-N waits N minutes. */
 export const PLAN = (
   process.env.SWAP_PLAN ?? 'swap,swap,kill-new,swap,kill-old,kill-proxy,swap'
@@ -61,5 +62,6 @@ export async function runPlan(stack: Stack, open: () => number) {
     )
     await sleep(15_000)
   }
+
   return { proxyDowns, mostMemoryMb: mostMemoryMb() }
 }
