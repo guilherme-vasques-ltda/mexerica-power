@@ -5,21 +5,20 @@ import { ObjectId } from 'mongodb'
 import { agentConversations, getConversationBySessionId } from '@/lib/agent/db'
 import { pushTimelineEvent } from '@/lib/agent/db/participants'
 import { conversationSettings } from '@/lib/agent/db/settings-history'
-import { parseLocalRuntimeId } from '@/lib/agent/devices/local-runtime/address'
-import { getAgentDevice } from '@/lib/agent/devices/store'
 import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
 import { continueOn } from '@/mexerica/ai-fallback/continue-on'
 import { fallbackCandidatesForModel } from '@/mexerica/ai-fallback/equivalent-models'
-import { heldOnPi } from '@/mexerica/engine/pi-switch'
 import { isBergaStep } from '@/mexerica/berga/step-key'
 import { cloudWorkRuntime } from '@/mexerica/cloud-work/device'
+import { heldOnPi } from '@/mexerica/engine/pi-switch'
 import { endUsageWait } from '@/mexerica/limit-continuation/moved'
 import { quotaSpentByTurn } from '@/mexerica/opencode-turn-quota'
 import { teamRuntimeFallbacks } from '@/models'
 
 import { resolveConversationChatRuntime } from './conversation-chat-route'
 import { moveConversationRuntime } from './conversation-runtime-move'
+import { availableAsFallback } from './fallback-availability'
 import { turnFailureCause } from './openab-acp-errors'
 import { userSetupFailure } from './plain-failure'
 import { listRuntimeInstances, listRuntimeQuotas } from './runtime-catalog'
@@ -156,11 +155,7 @@ async function fallBack(
     const instance = listed.find((candidate) => candidate.id === id)
 
     // Skip unavailable models and computers this sender cannot use without naming them.
-    if (id === runtimeId || !instance || instance.local?.modelOff) continue
-    const ref = instance.kind === 'local' ? parseLocalRuntimeId(id) : undefined
-
-    // An explicit cloud placement uses a computer and hours reserved for that work alone.
-    if (ref && (await getAgentDevice(ref.userId, ref.deviceId))?.cloudWork) continue
+    if (id === runtimeId || !instance || !(await availableAsFallback(instance))) continue
     if (failed.includes(id)) skipped.push({ label: instance.label, reason: 'failed recently' })
     else if (lowOnUsage(quotaSpentByTurn(quotas.find((quota) => quota.runtimeId === id))))
       skipped.push({ label: instance.label, reason: 'low on usage' })
