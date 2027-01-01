@@ -299,3 +299,24 @@ test('only refusals in a row count, and a lost connection keeps its own pace', a
   assert.deepEqual(world.waits, [500, 2000, 500])
   assert.deepEqual(world.delivered, ['a'])
 })
+
+test('a message for an agent being updated stays on disk and goes once at the end', async () => {
+  let updating = true
+  const { box, sender, world } = setup({ held: ({ id }) => updating && id === 'a' })
+
+  await box().enqueue(scope, message('a', { busy: 1 }))
+  sender.kick()
+  await sender.settled()
+  assert.deepEqual(world.posts, [])
+  assert.deepEqual(
+    (await box().list(scope)).map(({ id, state, busy }) => [id, state, busy]),
+    [['a', 'offline', 1]],
+  )
+
+  updating = false
+  sender.kick()
+  sender.kick()
+  await sender.settled()
+  assert.deepEqual(world.posts, ['a'])
+  assert.deepEqual(await box().list(scope), [])
+})

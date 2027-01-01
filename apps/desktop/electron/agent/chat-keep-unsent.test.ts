@@ -59,6 +59,7 @@ mock.module('./stream-errors.ts', {
 
 const { startChat } = await import('./chat.ts')
 const { onUnsentMessage } = await import('../mexerica/keep-unsent.ts')
+const { engineHold } = await import('../mexerica/engine-hold.ts')
 const args = {
   streamId: 'stream',
   sessionId: 'conversation',
@@ -190,4 +191,46 @@ test('a turn that no window shows is heard by who started it, and by no window',
   await startChat(args, (event) => void heard.push((event as { type: string }).type))
   assert.deepEqual(heard, ['runtime-not-ready', 'end'])
   assert.deepEqual(events, [])
+})
+
+const runtimeId = 'local_ana_fixture-device_codex'
+
+function pending() {
+  let resolve = () => {}
+  const promise = new Promise<void>((done) => {
+    resolve = done
+  })
+
+  return { promise, resolve }
+}
+
+test('a send during an update of its agent is handed to this device without a try', async () => {
+  const calls = posts()
+  const held = pending()
+  const done = engineHold.update('codex', () => held.promise)
+
+  onUnsentMessage(async () => true)
+  events.length = 0
+  await startChat({ ...args, runtimeId, keepUnsent: 'turn' })
+  assert.deepEqual(calls, [])
+  assert.deepEqual(typesOf(), ['kept', 'end'])
+  held.resolve()
+  await done
+})
+
+test('one this device cannot keep waits for the update, then goes', async () => {
+  const calls = posts()
+  const held = pending()
+  const done = engineHold.update('codex', () => held.promise)
+
+  events.length = 0
+  const sent = startChat({ ...args, runtimeId })
+
+  await new Promise((resolve) => setTimeout(resolve, 20))
+  assert.deepEqual(calls, [])
+  held.resolve()
+  await done
+  await sent
+  assert.ok(calls.length > 0)
+  assert.equal(engineHold.busy(), false)
 })
