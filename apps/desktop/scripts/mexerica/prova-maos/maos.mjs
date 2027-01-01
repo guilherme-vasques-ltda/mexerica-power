@@ -267,57 +267,47 @@ olho('aperta', NOTAS, 'Agora Não')
 await wait(1500)
 await nota()
 
-const LINHAS = 'Entrega na terça\nPortão azul\nFalar com Nair\n'
 const { createServer } = await import('node:http')
-createServer((_, res) => res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end('<!doctype html><meta charset=utf-8><title>Recado</title><h1>Recado</h1><textarea autofocus rows=8 cols=40 aria-label=Texto>' + LINHAS + '</textarea>')).listen(8771, '127.0.0.1')
-const RECADO = process.env.HOME + '/Documents/recado.txt'
-const lugares = {
-  Editor: async () => {
-    sh('/usr/bin/pkill', '-9', '-x', 'TextEdit')
-    await wait(500)
-    writeFileSync(RECADO, LINHAS)
-    sh('/usr/bin/open', '-b', EDITOR, RECADO)
-    await until(() => olho('frente') === EDITOR, 8000)
-    await wait(1500)
-  },
-  Chrome: async (n) => {
-    await frente(CHROME, 'http://127.0.0.1:8771/?n=' + n)
-    await wait(1400)
-  },
-}
-// [key, whether the cursor has somewhere to go]
-const teclas = [
-  ['cmd+down', null], ['right', false], ['left', true], ['shift+left', true], ['opt+left', true],
-  ['cmd+up', true], ['left', false], ['down', true], ['shift+down', true], ['cmd+a', true], ['delete', true], ['delete', false],
-]
-for (const [lugar, abre] of Object.entries(lugares)) {
-  const conta = { certo: 0, moveu: 0, feitoFalso: 0, paradas: 0 }
-  const tempos = []
-  for (let n = 1; n <= 10; n++) {
-    olho('esc')
-    await wait(200)
-    await abre(n)
-    const grant = await session('act')
-    const turn = 'teclas-' + ++turno
-    const ditos = []
-    for (const [v, [tecla, anda]] of teclas.entries()) {
-      const id = turn + '-' + v
+const folha = (corpo) => '<!doctype html><meta charset=utf-8><title>Conversas</title><h1>Conversas</h1>' + corpo
+createServer((req, res) => {
+  const u = new URL(req.url, 'http://x')
+  const ms = Number(u.searchParams.get('ms') ?? 0)
+  const diz = (corpo) => res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(folha(corpo))
+  if (u.pathname === '/caio') return setTimeout(() => diz('<h2>Caio</h2><textarea aria-label="Escreva para Caio"></textarea><button>Mandar</button>'), ms)
+  if (u.pathname === '/favicon.ico') return res.writeHead(404).end()
+  diz('<ul><li><a href="/caio?ms=' + ms + '&n=' + u.searchParams.get('n') + '">Caio</a></ul><p>Escolha uma conversa.')
+}).listen(8771, '127.0.0.1')
+for (const [nome, app] of [['Chrome', CHROME], ['Safari', 'com.apple.Safari']])
+  for (const ms of [100, 1000, 2500]) {
+    const placar = { nova: 0, feito: 0, duvida: 0, outro: 0 }
+    const tempos = []
+    for (let n = 1; n <= 10; n++) {
+      olho('esc')
+      await wait(200)
+      await frente(app, 'http://127.0.0.1:8771/?ms=' + ms + '&n=' + nome + ms + '-' + n)
+      await wait(1500)
+      const grant = await session('act')
+      const turn = 'link-' + ++turno
+      const roda1 = async (id, lista) => {
+        const ok = steps.start(controller.grant() ?? grant, turn, turn + id, readWorkSteps(lista))
+        return ok && (await steps.wait(turn + id, 60000))
+      }
+      const olhou = await roda1('a', [])
       const t0 = performance.now()
-      const ok = steps.start(controller.grant() ?? grant, turn, id, readWorkSteps([K(tecla)]))
-      const r = ok && (await steps.wait(id, 60000))
-      const ms = Math.round(performance.now() - t0)
+      const r = await roda1('b', [C('AXLink', 'Caio')])
+      const levou = Math.round(performance.now() - t0)
       const um = r?.steps?.[0]
-      const diz = [um?.status, um?.reason].filter(Boolean).join(':') || String(r?.status)
-      ditos.push(tecla + '=' + diz + ' ' + ms)
-      if (anda === true) { conta.moveu++; tempos.push(ms); if (diz === 'done') conta.certo++ }
-      if (anda === false && diz === 'done') conta.feitoFalso++
-      if (!/^(done|unconfirmed)$/.test(diz)) conta.paradas++
+      const nova = !!r?.screen?.controls?.some((c) => c.label.includes('Escreva para Caio'))
+      if (nova) placar.nova++
+      if (um?.status === 'done') placar.feito++
+      else if (um?.status === 'unconfirmed') placar.duvida++
+      else placar.outro++
+      tempos.push(levou)
+      console.log('LINK', nome, ms, n, um?.status, um?.reason ?? '', 'nova', nova, levou, 'antes', olhou?.screen?.controls?.length)
     }
-    console.log('TECLAS', lugar, n, ditos.join(' | '))
+    tempos.sort((a, b) => a - b)
+    console.log('TOTAL', nome, ms, JSON.stringify(placar), 'mediana', tempos[5], 'max', tempos.at(-1))
   }
-  tempos.sort((a, b) => a - b)
-  console.log('TOTAL', lugar, JSON.stringify(conta), 'mediana ms', tempos[tempos.length >> 1], 'max', tempos.at(-1))
-}
 process.exit(0)
 const SO = 'lista'
 const tres = {
