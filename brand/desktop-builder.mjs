@@ -95,7 +95,7 @@ export default {
     const out = join(release, 'evidence')
 
     try {
-      execFileSync(process.execPath, ['scripts/e2e/pi-installed-ci.mjs', '--out', out, '--switch'], {
+      execFileSync(process.execPath, ['scripts/e2e/pi-installed-ci.mjs', '--out', out, '--own'], {
         cwd,
         stdio: 'inherit',
       })
