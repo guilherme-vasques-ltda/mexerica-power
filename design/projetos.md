@@ -154,6 +154,12 @@ Em servidor compatível, **Fluxos de trabalho** tem pesquisa por nome, revisão 
 - **Atalhos**: C criar, J e K andar, Enter abrir, S estado, P prioridade, A responsável, I pegar para mim, L rótulo, B lista ou quadro, F filtrar, / pesquisar, ? ajuda. Calam enquanto se digita ou há lista ou janela aberta.
 - **Prévia**: `apps/desktop/test-fixtures/projects/issues.html?screen=…` (os nomes estão no topo de `issues.tsx`), com dados inventados.
 
+### A entrada pelo projeto
+
+- **Painel**: o título **Trabalhos** vira as abas **Trabalhos** e **Issues**; o projeto lembra a última. Sem `projectIssues`, o painel fica como era.
+- **Aba Issues**: abertas por estado, na ordem da lista: número, título, progresso das subissues e o estado do Trabalho, ou **Iniciar Trabalho**. Embaixo, **Ver lista e quadro**. Sem ligação, o convite abre a janela de ligar.
+- **Área**: `<projeto>/issues[/<issue>]` cobre o chat e o painel, como os ajustes; o chat fica montado e voltar devolve o foco. Fechada, coberta ou fora da tela, não consulta nem ouve o teclado.
+
 ### A página de uma issue
 
 Abre por cima da lista, que fica montada: voltar cai na mesma linha e rolagem.

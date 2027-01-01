@@ -129,6 +129,8 @@ export class RuntimeTunnelClient {
         secureFileRead: Boolean(this.deps.connectFile),
         whatsappBridge: Boolean(this.deps.connectWhatsapp),
         secureFileWrite: Boolean(this.deps.connectAttachments && this.deps.connectFile),
+        // Mexerica: whose adapter relays IA do Mexerica with the turn's own permission (config.ts).
+        mexericaAiAgents: ['pi'],
         webSearchAsks: ['opencode', 'hermes', 'grok', 'dsh'],
       },
     })
