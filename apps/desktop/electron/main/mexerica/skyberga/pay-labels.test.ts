@@ -81,6 +81,22 @@ test('buying with one click and sending an amount pay, and sending anything else
   )
 })
 
+test('giving, depositing, withdrawing, selling and bidding pay as a button, and as a link only open', () => {
+  const buttons =
+    'Donate|Donate $10|Place your bid|Deposit|Withdraw|Top up|Invest|Sell|Doar|Doar R$ 20|Depositar|Sacar|Investir|Dar um lance|Donar|Faire un don|Dona ora|Jetzt spenden|Wypłać|Пожертвовать|Поповнити|Tarik dana|दान करें|টাকা তুলুন|عطیہ کریں|寄付する|충전하기|ถอนเงิน|充值|儲值'
+
+  assert.deepEqual(wrong(buttons, true), [])
+  assert.deepEqual(wrong(buttons, false, true), [])
+  assert.deepEqual(wrong('Subscribe $9|Assinar R$ 21,90|Checkout $50|Recarregar R$ 30', true), [])
+  assert.deepEqual(
+    wrong(
+      'Subscribe|Unsubscribe|Checkout|Assinar|Assinar documento|Recarregar|Withdraw application|Sell your car guide|Donation history|Best sellers|Depositar arquivo|Meus lances|Investidores',
+      false,
+    ),
+    [],
+  )
+})
+
 test('ordinary words around shopping, files and forms stay free', () => {
   assert.deepEqual(
     wrong(

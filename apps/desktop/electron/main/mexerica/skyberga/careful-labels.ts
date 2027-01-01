@@ -60,8 +60,22 @@ const PAYS = pattern(
   achet achèt payer paye(?!\\p{L}) command(?:e|er)(?!\\p{L}) acquist compra(?:re|lo|la)(?!\\p{L})
   bayar beli kaufe kaufen bezahl bestell überweis оплат купи заказать закажи заплат сплат замов
   zapłać kup(?!\\p{L}) kupić zamów भुगतान खरीद পেমেন্ট কিনুন কিনে ادائیگی خرید
+  donat deposit withdraw top\\sup invest(?!ig) sell(?!\\p{L}) bid(?!\\p{L}) subscribe(?!\\p{L})
+  doar(?!\\p{L}) doe(?!\\p{L}) doação sacar saque(?!\\p{L}) lance(?!\\p{L}) recarga
+  recarreg\\p{L}*\\s(?:o\\s|meu\\s)*(?:celular|saldo)
+  assin(?:ar|a|e)(?!\\p{L})(?!.*(?:documento|contrato|pdf))
+  donar(?!\\p{L}) retirar\\s(?:dinero|fondos) inviert invertir vend(?:er|e|a|re|i)(?!\\p{L}) puj(?:ar|a)(?!\\p{L})
+  faire\\sun\\sdon enchér donare prelev spende einzahl auszahl verkauf biete(?!\\p{L}) gebot
+  wpłać wypłać darowizn zainwest sprzeda licyt doładuj
+  пожертв пополн поповн инвестир інвест прода ставк
+  donasi setor(?!\\p{L}) tarik\\sdana isi\\ssaldo jual(?!\\p{L}) tawaran
+  दान निवेश बेच बोली দান বিনিয়োগ বিক্রি عطیہ فروخت بولی
   `,
-  '支払 購入 注文 送金 買って 결제 구매 주문 송금 จ่าย ชำระ ซื้อ 支付 付款 购买 购买 转账 下单 購買 轉帳',
+  `
+  支払 購入 注文 送金 買って 결제 구매 주문 송금 จ่าย ชำระ ซื้อ 支付 付款 购买 购买 转账 下单 購買 轉帳
+  寄付 入金 出金 チャージ 投資 売却 入札 기부 입금 출금 충전 투자 판매 입찰 บริจาค ฝากเงิน ถอนเงิน เติมเงิน ลงทุน เสนอราคา
+  捐款 充值 提现 投资 卖出 出价 儲值 提現 賣出 出價
+  `,
 )
 
 // Where deleted things go. In Russian and Ukrainian the word is also a shopping cart.
