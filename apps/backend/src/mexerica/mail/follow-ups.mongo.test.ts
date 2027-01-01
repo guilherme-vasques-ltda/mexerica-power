@@ -1084,7 +1084,7 @@ test('20 labeled privacy, cancellation and concurrency cases keep the stock resu
   const subject = forwarded.payload?.headers?.find(({ name }) => name === 'Subject')
 
   if (subject) subject.value = 'Fwd: Fictitious request'
-  const cases: Array<[string, () => Promise<unknown>]> = [
+  const cases: [string, () => Promise<unknown>][] = [
     ['other team', () => readAt(read, { ...scope, teamId: another.teamId })],
     ['other member', () => readAt(read, { ...scope, userId: another.userId })],
     ['other account', () => readAt({ ...read, accountId: crypto.randomUUID() })],
