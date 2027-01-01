@@ -31,7 +31,7 @@ test('the sandboxed Skyberga preloads are self-contained when bundled together',
   for (const name of ['preload', 'skyberga-corner-preload']) {
     const bundled = await readFile(join(output, `${name}.cjs`), 'utf8')
 
-    assert.match(bundled, /mexericaSkybergaAppearance/u)
+    assert.match(bundled, /data-skyberga-app-theme/u)
     assert.doesNotMatch(bundled, /require\(["']\.\//u, name)
   }
 })

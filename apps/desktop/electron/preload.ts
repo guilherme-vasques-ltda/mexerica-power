@@ -53,7 +53,6 @@ import { lockSubFrame } from './preload-parts/subframe-lock'
 import { mobileSimulatorApi } from './mexerica/mobile-simulator-preload.ts'
 
 import type { CopyTransferSource } from '../shared/mexerica/copy-transfer.ts'
-import type { IsolatedAppearance } from '../shared/mexerica/isolated-appearance.ts'
 
 const api = {
   metaPdf: metaPdfApi,
@@ -128,13 +127,16 @@ if (process.isMainFrame) {
 
     if (language) localStorage.setItem('nuphos.locale', language.split('=')[1])
     if (dark) {
-      const appearance: IsolatedAppearance = {
-        dark: dark.endsWith('1'),
-        subscribe: (onDark) =>
-          api.onNativeThemeUpdated(({ shouldUseDarkColors }) => onDark(shouldUseDarkColors)),
-      }
+      let useDark = dark.endsWith('1')
+      const apply = () =>
+        document.documentElement?.setAttribute('data-skyberga-app-theme', useDark ? 'dark' : 'light')
 
-      contextBridge.exposeInMainWorld('mexericaSkybergaAppearance', appearance)
+      if (document.documentElement) apply()
+      else document.addEventListener('DOMContentLoaded', apply, { once: true })
+      api.onNativeThemeUpdated(({ shouldUseDarkColors }) => {
+        useDark = shouldUseDarkColors
+        apply()
+      })
     }
   }
 } else lockSubFrame()

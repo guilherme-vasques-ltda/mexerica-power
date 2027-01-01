@@ -6,10 +6,16 @@ import { api } from '../api'
 import { ThemeContext } from './useTheme'
 
 import type { ThemePreference } from './useTheme'
-import type { IsolatedAppearance } from '../../shared/mexerica/isolated-appearance.ts'
 import type { ReactNode } from 'react'
 
 const STORAGE_KEY = 'atlas.theme'
+const SKYBERGA_APP_THEME = 'data-skyberga-app-theme'
+
+function readAppAppearance() {
+  const theme = document.documentElement.getAttribute(SKYBERGA_APP_THEME)
+
+  return theme === 'dark' || theme === 'light' ? theme : undefined
+}
 
 function readStored(): ThemePreference {
   try {
@@ -47,18 +53,28 @@ function applyToDocument(resolved: 'light' | 'dark') {
 export function ThemeProvider({
   children,
   isolated = false,
-  appearance,
+  followAppAppearance = false,
 }: {
   children: ReactNode
   isolated?: boolean
-  appearance?: IsolatedAppearance
+  followAppAppearance?: boolean
 }) {
   const [preference, setPreferenceState] = useState<ThemePreference>(readStored)
   const [systemIsLight, setSystemIsLight] = useState<boolean>(systemPrefersLight)
-  const [nativeDark, setNativeDark] = useState(appearance?.dark)
+  const [appAppearance, setAppAppearance] = useState(() =>
+    followAppAppearance && typeof document !== 'undefined' ? readAppAppearance() : undefined,
+  )
 
-  useEffect(() => appearance?.subscribe(setNativeDark), [appearance])
+  useEffect(() => {
+    if (!followAppAppearance) return
+    const sync = () => setAppAppearance(readAppAppearance())
+    const observer = new MutationObserver(sync)
 
+    observer.observe(document.documentElement, { attributeFilter: [SKYBERGA_APP_THEME] })
+    sync()
+
+    return () => observer.disconnect()
+  }, [followAppAppearance])
   useEffect(() => {
     if (isolated) return
     const syncFirstTheme = () => setPreferenceState(readStored())
@@ -69,9 +85,7 @@ export function ThemeProvider({
     return () => window.removeEventListener('mexerica:first-theme', syncFirstTheme)
   }, [isolated])
 
-  const dark = nativeDark ?? !systemIsLight
-  const resolved =
-    nativeDark !== undefined || preference === 'system' ? (dark ? 'dark' : 'light') : preference
+  const resolved = appAppearance ?? (preference === 'system' ? (systemIsLight ? 'light' : 'dark') : preference)
 
   useEffect(() => {
     applyToDocument(resolved)

@@ -1,5 +1,4 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import type { IsolatedAppearance } from '../../../shared/mexerica/isolated-appearance.ts'
 import { CORNER_PAGE_IPC } from '../../../shared/mexerica/skyberga-corner.ts'
 import type {
   CornerBrowserPage,
@@ -11,22 +10,17 @@ const dark = process.argv.find((arg) => /^--mexerica-dark=[01]$/.test(arg))
 
 if (language) localStorage.setItem('nuphos.locale', language.split('=')[1])
 if (dark) {
-  const appearance: IsolatedAppearance = {
-    dark: dark.endsWith('1'),
-    subscribe(onDark) {
-      const onTheme = (_event: unknown, value: { shouldUseDarkColors?: unknown } | null) => {
-        if (typeof value?.shouldUseDarkColors === 'boolean') onDark(value.shouldUseDarkColors)
-      }
+  let useDark = dark.endsWith('1')
+  const apply = () =>
+    document.documentElement?.setAttribute('data-skyberga-app-theme', useDark ? 'dark' : 'light')
 
-      ipcRenderer.on('app:nativeThemeUpdated', onTheme)
-
-      return () => {
-        ipcRenderer.off('app:nativeThemeUpdated', onTheme)
-      }
-    },
-  }
-
-  contextBridge.exposeInMainWorld('mexericaSkybergaAppearance', appearance)
+  if (document.documentElement) apply()
+  else document.addEventListener('DOMContentLoaded', apply, { once: true })
+  ipcRenderer.on('app:nativeThemeUpdated', (_event, value: { shouldUseDarkColors?: unknown } | null) => {
+    if (typeof value?.shouldUseDarkColors !== 'boolean') return
+    useDark = value.shouldUseDarkColors
+    apply()
+  })
 }
 
 const page: CornerBrowserPage = {
