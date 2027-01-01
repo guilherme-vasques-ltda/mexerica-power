@@ -9,9 +9,12 @@ import type { UIMessage } from 'ai'
 
 import { RunHandoff } from '@/lib/lifecycle'
 import { useChatPreviewFinish } from '@/lib/test/doubles/chat-preview-finish'
+import { noPlanFirst, usePlanFirst } from '@/lib/test/doubles/plan-first'
 import { useChatPreviewPrepare } from '@/lib/test/doubles/chat-preview-prepare'
 import { useClaudeCodePreviewRuntime } from '@/lib/test/doubles/claude-code-preview-runtime'
 import { restartedToolText } from '@/mexerica/turn-restart/tool-text'
+
+usePlanFirst(noPlanFirst)
 
 const ENDPOINT = { url: 'ws://openab-team-t1.openab-runtimes.svc:8080/acp', authKey: 'k' }
 const seen = {

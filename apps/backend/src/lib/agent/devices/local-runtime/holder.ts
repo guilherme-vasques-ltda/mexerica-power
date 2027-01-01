@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 /* eslint-disable max-lines -- the file was at the limit; the fix re-checks the current permission when a stream opens */
 
 import { logEvent } from '@/lib/observability'
-import { markMoving } from '@/mexerica/calm-shutdown/moving'
+import { LINE_DROPPED, markMoving } from '@/mexerica/calm-shutdown/moving'
 
 import { reportedAgentsKey } from '../agent-registry'
 
@@ -353,7 +353,10 @@ export async function attachRuntimeTunnel(
       sawFrame()
     },
     closed(code, reason) {
-      if (!ended) logClosed(code, reason || 'The connection closed', own())
+      if (!ended) {
+        logClosed(code, reason || 'The connection closed', own())
+        if (code === LINE_DROPPED) void markMoving(userId, deviceId, true)
+      }
       end()
     },
   }

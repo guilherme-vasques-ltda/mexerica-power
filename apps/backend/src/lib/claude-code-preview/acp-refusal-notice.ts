@@ -88,7 +88,7 @@ const BALANCE_EXHAUSTED =
   /^(?:turn failed: )?Insufficient Balance(?: \(request_id: [^)\n]+\))?\.?$/u
 /** Credits run out: Codex's workspace, or its API account out of quota, OpenCode and OpenRouter. */
 const CREDITS_EXHAUSTED =
-  /^(?:Your workspace is out of credits|Quota exceeded\. Check your plan and billing details|(?:The model provider refused the request: )?(?:Free usage exceeded|This request requires more credits))\b/u
+  /^(?:Your workspace is out of credits|Quota exceeded\. Check your plan and billing details|You exceeded your current quota|(?:The model provider refused the request: )?(?:Free usage exceeded|This request requires more credits))\b/u
 /**
  * Claude Code signed in with a Claude subscription it can no longer use (plan ended, payment past
  * due). Adapters that send it also add `errorKind` on a `> ` line, read first; the wording is the
@@ -115,7 +115,11 @@ export const usageNoticeResets = (notice: string) =>
 /** An API account's own spend limit: an Anthropic key's, or a Codex key's, project's or organization's. */
 const SPEND_LIMIT =
   /^(?:(?:API Error: 400 )?You have reached your specified (?:[\w-]+ )?API usage limits|Your API (?:key|project|organization) has reached its spend limit)\b/u
-const isUsageLimitNotice = (n: string) => CLAUDE_USAGE_LIMIT.test(n) || SPEND_LIMIT.test(n)
+/** A provider's daily allowance, and that of the Mexerica AI. A limit per minute only throttles. */
+const DAILY_LIMIT =
+  /^(?:Rate limit reached for [^\n]*\bper day\b|You have used today['’]s IA do Mexerica allowance\b)/u
+const isUsageLimitNotice = (n: string) =>
+  CLAUDE_USAGE_LIMIT.test(n) || SPEND_LIMIT.test(n) || DAILY_LIMIT.test(n)
 const isProductStateNotice = (n: string) =>
   isUsageLimitNotice(n) || isAuthNotice(n) || isBalanceExhaustedNotice(n)
 
@@ -138,12 +142,28 @@ export function sanitizeUpstreamErrorText(text: string): string {
   })
 }
 
+/** Pi and OpenCode relay a provider's 429 as its JSON: its `message` is the notice. */
+const PROVIDER_429 = /^The model provider refused the request: 429: (\{.*\})$/u
+
+function providerSentence(notice: string): string {
+  const body = PROVIDER_429.exec(notice)?.[1]
+
+  if (!body) return notice
+  try {
+    const { message } = JSON.parse(body) as { message?: unknown }
+
+    return typeof message === 'string' && isProductStateNotice(message) ? message : notice
+  } catch {
+    return notice
+  }
+}
+
 /** The agent's own reason: after `Internal error: `, or a usage/sign-in notice on a `> ` line. */
 export function claudeNotice(error: unknown): string | undefined {
   const adapter = error instanceof OpenAbRpcError ? adapterError(error) : undefined
 
   if (adapter?.code !== -32603) return undefined
-  const notice = CLAUDE_NOTICE.exec(adapter.message)?.[1]?.trim()
+  const notice = providerSentence(CLAUDE_NOTICE.exec(adapter.message)?.[1]?.trim() ?? '')
   const detail = DETAIL_NOTICE.exec((error as OpenAbRpcError).message)?.[1]?.trim()
 
   return notice || (detail && isProductStateNotice(detail) ? detail : undefined)

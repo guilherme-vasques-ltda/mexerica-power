@@ -14,6 +14,7 @@ export type FakeIssue = {
   parentId?: string | null
   order?: number
   state?: string
+  stateType?: string
   stateId?: string
   assigneeId?: string
 }
@@ -54,6 +55,8 @@ function fakeData() {
     attachments: new Set<string>(),
     /** The teams' git automation rules. */
     automations: [] as object[],
+    /** The teams Linear names for the project, whoever asks. */
+    launchTeams: [red],
     /** Private Linear teams. */
     closed: new Set<string>(),
     /** Tokens Linear refuses. */

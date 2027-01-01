@@ -8,6 +8,7 @@ import {
   turnFailureCause,
 } from '@/lib/claude-code-preview/openab-acp-errors'
 import { plainTurnFailure } from '@/lib/claude-code-preview/plain-failure'
+import { limitCutTurn } from '@/lib/claude-code-preview/runtime-refusal'
 import { logError } from '@/lib/observability'
 
 import { agentConversations } from './db/shared'
@@ -87,7 +88,8 @@ export async function keepAnswersThatWait(
   messages: PendingUserMessage[],
   error: unknown,
 ): Promise<PendingUserMessage[]> {
-  const cause = turnFailureCause(error)
+  // An agent that acted on the answer before the limit cut it must not get it again.
+  const cause = limitCutTurn(error) ? 'other' : turnFailureCause(error)
   const answers = cause === 'other' ? [] : messages.filter((message) => message.answers)
 
   if (cause === 'other' || !answers.length) return messages

@@ -13,8 +13,9 @@
 // - The team's skills, the runtime defaults and the MCP credential bridge, exactly as
 //   the patched adapters apply them.
 // - Nuphos's instructions, in whatever form the agent accepts them.
-import { execFileSync, spawn } from 'node:child_process'
-import { lstatSync, mkdirSync, realpathSync, symlinkSync, unlinkSync } from 'node:fs'
+import { execFileSync, spawn, spawnSync } from 'node:child_process'
+import { randomUUID } from 'node:crypto'
+import { existsSync, lstatSync, mkdirSync, realpathSync, symlinkSync, unlinkSync } from 'node:fs'
 import { basename, dirname, join, sep } from 'node:path'
 import { homedir } from 'node:os'
 import { createInterface } from 'node:readline'
@@ -25,6 +26,7 @@ import { refuseSchedule } from './mexerica/antigravity-schedule.mjs'
 import { hermesProfile } from './hermes-session.mjs'
 import { nuphosBridgeMcpServers } from './mcp-bridge-config.mjs'
 import {
+  forgetOpenCodePrompt,
   openCodeBuild,
   openCodeCompatibleSession,
   openCodeEndpoint,
@@ -53,13 +55,19 @@ import {
   grokTakesPlugins,
   searchAsks,
 } from './mexerica/search-asks.mjs'
+import { piApprovalRequest, piToolName } from './mexerica/pi-approvals.mjs'
+import { piFileMessage } from './mexerica/pi-files.mjs'
+import { piNotice } from './mexerica/pi-notices.mjs'
+import { piTurnStart, piTurnUsage } from './mexerica/pi-usage.mjs'
 import { vaultMasker } from './mexerica/vault-mask.mjs'
 import { openCodeAcceptsPure } from './mexerica/opencode-v2-config.mjs'
 import {
   piAgentDir,
   piModelOption,
   piReportedConfiguration,
+  piSessionFile,
   piTurnError,
+  writePiInstructions,
   writePiMcpServers,
 } from './pi-session.mjs'
 import { nuphosProcessDeathMessage } from './process-death.mjs'
@@ -111,6 +119,22 @@ function customArgs(json) {
 const teamSkillsNote = (names) =>
   `The team's own skills are in \`~/.agents/skills\`, not in the workspace: ${names.join(', ')}. ` +
   'Read `~/.agents/skills/<name>/SKILL.md` before a task one of them covers.'
+
+// Cursor refuses a folder it was not told to trust, and ACP has no way to ask. The two flags go
+// together: with --trust alone, that folder's .cursor/cli.json allows commands nobody approved.
+// Releases before 2026.05.16 have neither --disable-project-configs nor a trust check.
+function cursorTrustFlags(env) {
+  const launch = cmdShell(env.NUPHOS_AGENT_EXECUTABLE || 'cursor-agent', ['--version'])
+  const { stdout } = spawnSync(launch.file, launch.args, {
+    ...cmdLaunchOptions(launch, env),
+    encoding: 'utf8',
+    timeout: 10_000,
+    windowsHide: true,
+  })
+  const version = /^\d{4}\.\d\d\.\d\d/.exec(stdout ?? '')?.[0]
+
+  return version && version < '2026.05.16' ? [] : ['--trust', '--disable-project-configs']
+}
 
 export const PROVIDERS = {
   grok: {
@@ -179,12 +203,18 @@ export const PROVIDERS = {
           env,
           servers,
           searchAsks(session),
+          session?.MEXERICA_PLAN_FIRST === '1',
         ),
       }
     },
     // OpenCode reads hidden skills and permissions only at startup.
     boundTo: (session, servers) =>
-      JSON.stringify([session?.NUPHOS_HIDDEN_SKILLS, servers, searchAsks(session)]),
+      JSON.stringify([
+        session?.NUPHOS_HIDDEN_SKILLS,
+        servers,
+        searchAsks(session),
+        session?.MEXERICA_PLAN_FIRST,
+      ]),
     // OpenCode keeps its login (auth.json) and its sessions in XDG_DATA_HOME/opencode,
     // and provider settings such as Bedrock's region in XDG_CONFIG_HOME/opencode. Only
     // those directories are shared with the runtime home; the rest of the XDG
@@ -205,12 +235,14 @@ export const PROVIDERS = {
     name: 'Hermes Agent',
     command: ['hermes', 'acp'],
     // A profile, and so a background daemon, of the session home's own: see hermes-session.mjs.
-    home: (runtimeHome, sessionHome, _env, session) => ({
+    home: (runtimeHome, sessionHome, runtimeEnv, session) => ({
       HERMES_HOME: hermesProfile(
         runtimeHome,
         sessionHome ?? runtimeHome,
         undefined,
         searchAsks(session),
+        // Only a computer's runtime names its agent home.
+        Boolean(runtimeEnv.NUPHOS_AGENT_HOME),
       ),
     }),
     // Hermes reads its hooks as it starts.
@@ -239,7 +271,7 @@ export const PROVIDERS = {
   cursor: {
     name: 'Cursor',
     // `cursor-agent`, not its shorter name `agent`, which other CLIs also install.
-    command: ['cursor-agent', 'acp'],
+    command: (env) => ['cursor-agent', ...cursorTrustFlags(env), 'acp'],
     // Its login as a file (cursor-login.mjs), not in a keychain every home shares.
     home: () => ({ AGENT_CLI_CREDENTIAL_STORE: 'file' }),
     // The login and settings: ~/.cursor on macOS, ~/.config/cursor elsewhere.
@@ -304,7 +336,15 @@ export const PROVIDERS = {
     mcpServers: (env, servers) => writePiMcpServers(env.PI_CODING_AGENT_DIR, servers),
     // pi-acp ends a failed turn as if Pi had replied; Pi's session file says why it failed.
     turnError: (env, sessionId) => piTurnError(env.PI_CODING_AGENT_DIR, sessionId),
+    // Mexerica: nor does it report what a turn spent (mexerica/pi-usage.mjs).
+    turnStart: (env, sessionId) => piTurnStart(piSessionFile(env.PI_CODING_AGENT_DIR, sessionId)),
+    turnUsage: (env, sessionId, start) =>
+      piTurnUsage(piSessionFile(env.PI_CODING_AGENT_DIR, sessionId), start),
+    // Each open writes the agent directory again, and only a start adds Mexerica AI to it.
+    boundTo: () => randomUUID(),
+    personalSkills: true,
     instruct: null,
+    writeInstructions: writePiInstructions,
     serialPrompts: true,
   },
 }
@@ -503,11 +543,12 @@ export function runShim({
   input = process.stdin,
   output = process.stdout,
   runtimeEnv = process.env,
-  spawnAgent = (command, env, handoff, filterStderr) => {
+  spawnAgent = (command, env, handoff, filterStderr, cwd) => {
     const launch = cmdShell(command[0], command.slice(1))
 
     return spawn(launch.file, launch.args, {
       ...cmdLaunchOptions(launch, env),
+      cwd,
       stdio: ['pipe', 'pipe', filterStderr ? 'pipe' : 'inherit', ...(handoff ? ['pipe'] : [])],
       windowsHide: true,
     })
@@ -546,8 +587,58 @@ export function runShim({
   const pendingInstructions = new Map()
   const givenInstructions = new Map()
   const contextUsed = new Map()
+  // What the session's latest prompt started from: when, its blocks, the instructions it led
+  // with, if any, and the context size before it.
+  const promptStart = new Map()
   // Mexerica: OpenCode sessions on its own default model, held until a model is chosen.
   const awaitingModel = new Set()
+  // The chosen model of each session resumed on another one because it was not offered. Until
+  // the agent takes a model, by a pick or once it lists this one, it stays the reported choice,
+  // so the agent's default is never recorded over it.
+  const heldModels = new Map()
+  const isModel = (option) => option?.category === 'model' || option?.id === 'model'
+  // What the session reports for what the agent says. Give it only the agent's own options.
+  const heldView = (sessionId, configOptions) => {
+    const held = heldModels.get(sessionId)
+    const model = configOptions?.find(isModel)
+    if (!held || !model) return configOptions
+    if (model.currentValue === held.value) {
+      heldModels.delete(sessionId)
+      return configOptions
+    }
+    held.configId = model.id
+    // An empty list says nothing: the agent may still be loading it.
+    held.listed ||= !!model.options?.length
+    const missing = model.options?.some((choice) => choice.value === held.value)
+      ? []
+      : [{ value: held.value, name: held.value }]
+    return configOptions.map((option) =>
+      option === model
+        ? { ...option, currentValue: held.value, options: [...(option.options ?? []), ...missing] }
+        : option,
+    )
+  }
+  const withHeldModel = (sessionId, result) =>
+    result?.configOptions && heldModels.has(sessionId)
+      ? { ...result, configOptions: heldView(sessionId, result.configOptions) }
+      : result
+  // A pick the agent takes replaces the held choice. A refused one leaves it held.
+  const releaseModel = (sessionId, configId, result) => {
+    if (configId === (result?.configOptions?.find(isModel)?.id ?? 'model'))
+      heldModels.delete(sessionId)
+  }
+  const holdModel = (sessionId, params, result) => {
+    heldModels.delete(sessionId)
+    const chosen = params._meta?.['ai.nuphos/runtimeDefaults']?.model
+    const model = result?.configOptions?.find(isModel)
+    // Pi may have saved a model without its provider's name.
+    const isChosen = (value) =>
+      value === chosen ||
+      (provider === 'pi' && !chosen.includes('/') && String(value).endsWith(`/${chosen}`))
+    if (!chosen || !model || isChosen(model.currentValue)) return
+    if (!model.options?.some((choice) => isChosen(choice.value)))
+      heldModels.set(sessionId, { value: chosen })
+  }
   // session/prompt ids in flight, by session, and the sessions running a turn the
   // agent started on its own.
   const prompts = new Map()
@@ -562,6 +653,14 @@ export function runShim({
   // A prompt's turn can end before its answer reaches the client, and a wakeup can
   // start in between; until the answer, the session's later updates wait here.
   const held = new Map()
+  // The names given to `autonomousTurns` prompts, and whose each one is, until
+  // its turn ends.
+  const promptIds = new Map()
+  const release = (sessionId) => {
+    const later = held.get(sessionId)
+    held.delete(sessionId)
+    for (const update of later ?? []) fromAgent(update)
+  }
   const queued = new Map()
   // Grok's background commands, by task: shown as the running terminal of the
   // tool that started them until the task itself reports how it ended.
@@ -570,6 +669,13 @@ export function runShim({
   const transforms = new Map()
   // Why each prompt's provider refused it; the agent's answer to the cancel closes them.
   const refused = new Map()
+  // Refused prompts still to be taken out of the agent's history once it answers the cancel.
+  const forgetting = new Set()
+  // Prompts OpenCode failed, taken out of its history only once another prompt carries all of
+  // one: nothing else brings it back, and the history or updates ahead of it are sent once.
+  const failedPrompts = new Map()
+  // The last text each Hermes session sent in its turn.
+  const said = new Map()
   // When the agent last sent anything for each session.
   const heard = new Map()
   const activityVersion = new Map()
@@ -616,6 +722,7 @@ export function runShim({
     log,
     isOpen: (sessionId) => sessionDirectories.has(sessionId),
     isWorking: (sessionId) => prompting(sessionId),
+    state: (sessionId, state) => write(sessionState(sessionId, state)),
     active: (sessionId, report) => {
       heard.set(sessionId, Date.now())
       const call = report && [...tools].findLast(([, tool]) => tool.session === sessionId)
@@ -646,12 +753,22 @@ export function runShim({
   let nextId = 0
   // A warm agent's channel for the session's env (agent-adopt.mjs), until a session takes it.
   let handoff
+  // Where the agent starts, when that is not the folder this process started in.
+  let folder
   // The throwaway session that warms it: true until the agent names it. Its updates are dropped.
   let warmSession
   let warming
+  // Mexerica: where each session's record of what it spent ended when its turn started.
+  const turnStarts = new Map()
   const piConfirmed = new Map()
   const piSettingModel = new Map()
 
+  // Only a known cause is reported when the agent exits while starting.
+  const noteCause = (child, passOn) =>
+    createInterface({ input: child.stderr }).on('line', (line) => {
+      if (line.includes('database is locked')) child.cause = 'database is locked'
+      if (passOn) process.stderr.write(`${line}\n`)
+    })
   const start = async (env, withoutStatus = false, cwd = process.cwd()) => {
     const previous = agent
 
@@ -689,12 +806,16 @@ export function runShim({
     }
 
     env = compatible.env
-    // Mexerica: IA do Mexerica through a loopback relay, only in an image that asks for it.
+    // Mexerica: IA do Mexerica through a loopback relay, only in a runtime that asks for it.
+    const relays =
+      env.MEXERICA_AI_RELAY === '1' &&
+      (provider === 'pi' || (provider === 'opencode' && !compatibleBridge))
+    const mexericaAi = relays ? await import('./mexerica/mexerica-ai.mjs') : undefined
     const ours =
-      provider === 'opencode' && !compatibleBridge && env.MEXERICA_AI_RELAY === '1'
-        ? await (await import('./mexerica/mexerica-ai.mjs')).openCodeMexericaAi(env)
-        : undefined
-    if (ours) env = ours.env
+      provider === 'pi'
+        ? await mexericaAi?.piMexericaAi(env)
+        : await mexericaAi?.openCodeMexericaAi(env)
+    if (ours?.env) env = ours.env
     const closeProviders = () => {
       compatible.close?.()
       ours?.close()
@@ -736,7 +857,8 @@ export function runShim({
             }
           : env,
         warm,
-        Boolean(compatibleBridge),
+        provider === 'opencode',
+        folder,
       )
     } catch (error) {
       closeProviders()
@@ -744,6 +866,7 @@ export function runShim({
     }
     child.once('exit', closeProviders)
     child.once('error', closeProviders)
+    if (child.stderr) noteCause(child, !compatibleBridge)
     if (compatibleBridge && child.stderr) reportOpenCodeStderr(child.stderr, log)
     handoff = warm ? child.stdio[3] : undefined
     agent = child
@@ -753,7 +876,8 @@ export function runShim({
     let initialized = false
     child.on('exit', (code, signal) => {
       if (agent !== child) return
-      if (endpoint && !initialized) {
+      // A client that closed its input is stopping the agent: nothing starts it again.
+      if (endpoint && !initialized && !input.readableEnded) {
         const retry = pendingInitialize
 
         restarting = start(originalEnv, true, cwd).then(() => {
@@ -762,7 +886,23 @@ export function runShim({
         void restarting.catch(() => onExit(code ?? 1))
         return
       }
-      if (!signal) return onExit(code ?? 1)
+      // After the lines its stderr still holds. Exiting drops what the output pipe has not taken
+      // yet, and a request that waited on the initialize is answered once its promise settles.
+      if (!signal)
+        return void setImmediate(() => {
+          // Nothing else answers the initialize of an agent that never started. A client that
+          // closed its input is stopping the agent and waits for nothing.
+          if (pendingInitialize && !input.readableEnded)
+            forward({
+              jsonrpc: '2.0',
+              id: pendingInitialize.id,
+              error: {
+                code: -32603,
+                message: `Internal error: ${spec.name} exited while starting${child.cause ? `: ${child.cause}` : ''}`,
+              },
+            })
+          setImmediate(() => output.write('', () => onExit(code ?? 1)))
+        })
       // Killed (the memory limit, most often): the turns in flight fail with the reason,
       // as Claude Code's and Codex's do, before the output closes.
       const reason = nuphosProcessDeathMessage(spec.name, `process terminated by signal ${signal}`)
@@ -852,6 +992,17 @@ export function runShim({
     })
   }
   const fromAgent = (message) => {
+    // Mexerica: Pi's approval question as the call it is about, and its tools by their own names.
+    if (provider === 'pi') {
+      const { sessionId } = message.params ?? {}
+      // Mexerica: pi-acp's own notices are no part of the answer (mexerica/pi-notices.mjs).
+      message = piNotice(piFileMessage(piApprovalRequest(message)), () =>
+        spec.turnError(agentEnvironment, sessionId),
+      )
+      if (!message) return
+      const { update } = message.params ?? {}
+      if (typeof update?.title === 'string') update.title = piToolName(update.title)
+    }
     const sessionId = message.params?.sessionId
     if (sessionId && (warmSession === true || sessionId === warmSession)) return
     if (sessionId) {
@@ -881,6 +1032,11 @@ export function runShim({
         ...message,
         params: { ...message.params, update: withoutModel(message.params.update) },
       }
+    if (kind === 'config_option_update' && heldModels.has(sessionId))
+      message = {
+        ...message,
+        params: { ...message.params, update: withHeldModel(sessionId, message.params.update) },
+      }
     if (kind === 'usage_update' && givenInstructions.has(sessionId) && !opening.has(sessionId)) {
       const used = message.params.update.used
       if (Number.isFinite(used) && used >= 0) {
@@ -895,8 +1051,12 @@ export function runShim({
       if (message.params.connected < message.params.total) mcpWait(sessionId)
     }
     if (message.method && held.has(sessionId)) return void held.get(sessionId).push(message)
+    if (provider === 'opencode' && message.method === 'session/request_permission')
+      subagents.asked(message)
     trace('agent', message)
     stalled.delete(sessionId)
+    if (provider === 'hermes' && kind === 'agent_message_chunk')
+      said.set(sessionId, message.params.update.content?.text)
     if (message.method === undefined && superseded.delete(message.id)) return
     if (message.method === undefined && turns.size > 0) {
       for (const [turnSession, turn] of turns) {
@@ -930,6 +1090,13 @@ export function runShim({
         }
       }
     }
+    if (message.method === undefined && forgetting.delete(message.id)) {
+      const promptSession = prompts.get(message.id)
+      return void forgetPrompt(promptSession, {
+        ...promptStart.get(promptSession),
+        cancelled: true,
+      }).then(() => fromAgent(message))
+    }
     if (message.method === undefined && prompts.has(message.id)) {
       const promptSession = prompts.get(message.id)
       prompts.delete(message.id)
@@ -950,12 +1117,36 @@ export function runShim({
         refused.get(message.id) ??
         (message.result && spec.turnError?.(agentEnvironment, promptSession))
       refused.delete(message.id)
+      const spent =
+        message.result &&
+        spec.turnUsage?.(agentEnvironment, promptSession, turnStarts.get(promptSession))
+      if (spent)
+        message = {
+          ...message,
+          result: {
+            ...message.result,
+            usage: spent.usage,
+            _meta: { ...message.result._meta, quota: spent.quota },
+          },
+        }
+      if (spec.refusal && message.error?.data?.errorName === 'APIError')
+        failedPrompts.set(promptSession, promptStart.get(promptSession))
+      // Hermes fails a turn with a bare `admitted_turn_failed`; why is the last text it sent. Only
+      // the provider's status goes in the error: the rest is reply text, which may hold the answer.
+      if (message.error?.data?.details === 'admitted_turn_failed' && said.get(promptSession)) {
+        const status = /^Provider said: (HTTP \d{3})\b/mu.exec(said.get(promptSession))?.[1]
+        const at = status ? ` (${status})` : ''
+        const details = `Hermes could not finish this turn${at}. Its reply says why.`
+        message.error = { ...message.error, data: { details } }
+      }
+      said.delete(promptSession)
       const next = queued.get(promptSession)?.shift()
       if (!next) {
         queued.delete(promptSession)
         // Signal idle before answering the prompt so OpenAB settles out of active
         // atomically when the prompt request resolves.
-        if (!prompting(promptSession)) write(sessionState(promptSession, 'idle'))
+        if (!prompting(promptSession) && !subagents.busy(promptSession))
+          write(sessionState(promptSession, 'idle'))
       }
       const reply =
         turn?.usage && message.result
@@ -987,8 +1178,8 @@ export function runShim({
       const later = held.get(promptSession)
       if (later)
         setTimeout(() => {
-          held.delete(promptSession)
-          for (const update of later) fromAgent(update)
+          // A newer prompt may have released it already and started its own.
+          if (held.get(promptSession) === later) release(promptSession)
         }, settleMs)
       return
     }
@@ -1039,12 +1230,20 @@ export function runShim({
         `tool_call ${String(toolCallId)} kind=${String(tool.kind)} ${status} after ${String(Date.now() - tool.started)}ms`,
       )
     }
+    if (provider === 'opencode' && kind && !opening.has(sessionId))
+      subagents.sent(message.params, TURN_OPENERS.has(kind))
     if (spec.autonomousTurns) {
       if (kind === 'turn_completed' && autonomous.delete(sessionId)) {
         write(message)
         return write(sessionState(sessionId, 'idle'))
       }
-      if (kind === 'turn_completed' && prompting(sessionId)) held.set(sessionId, [])
+      // Only the prompt's own turn: one the agent started itself can end while the
+      // prompt waits behind it, and holding then would keep back the whole answer.
+      if (kind === 'turn_completed') {
+        const promptId = message.params.update.prompt_id
+        if (prompts.get(promptIds.get(promptId)) === sessionId) held.set(sessionId, [])
+        promptIds.delete(promptId)
+      }
       // Output no prompt asked for opens a turn the agent started on its own: a
       // wakeup's reminder, its first thought or text, or a new tool. A tool update
       // alone is a background command reporting, not a turn.
@@ -1093,6 +1292,7 @@ export function runShim({
         return
       clearInterval(timer)
       refused.set(id, why)
+      if (agentEndpoint) forgetting.add(id)
       send({ jsonrpc: '2.0', method: 'session/cancel', params: { sessionId } })
     }, refusalPollMs)
     timer.unref?.()
@@ -1153,7 +1353,7 @@ export function runShim({
   }
 
   // Gives the warm agent the session's env and cwd; false when it cannot take them.
-  const adopt = async (env, cwd) => {
+  const adopt = async (env) => {
     const channel = handoff
     handoff = undefined
     if (!channel) return false
@@ -1167,7 +1367,7 @@ export function runShim({
       })
       channel.on('error', () => {})
       channel.once('close', () => resolve(false))
-      channel.write(`${JSON.stringify({ env, cwd })}\n`)
+      channel.write(`${JSON.stringify(env)}\n`)
     })
   }
 
@@ -1176,6 +1376,8 @@ export function runShim({
     const { [SPAWN_ENV_META]: spawnEnv, ...openMeta } = message.params?._meta ?? {}
     // This process's own, which its credential bridge and skill sync read.
     if (spawnEnv) Object.assign(runtimeEnv, spawnEnv)
+    // Read by the skills sync, here and on Desktop.
+    if (context && spec.personalSkills) context.personalSkills = true
     // Before the agent starts under this session's home: some read their skills only then.
     const { skills: teamSkills } = await nuphosSyncRuntimeSkills(message.params)
     const servers =
@@ -1202,7 +1404,9 @@ export function runShim({
       // the previous actor's when a teammate now acts in the conversation; restart it
       // under this one's before it opens the session. The client already holds the
       // initialize answer.
-      if (!(await adopt(env, message.params?.cwd))) {
+      // Cursor trusts only the folder it started in: one started ahead, elsewhere, cannot serve this.
+      if (provider === 'cursor' && cwd !== process.cwd() && existsSync(cwd)) folder = cwd
+      if (folder || !(await adopt(env))) {
         await start(env, false, cwd)
         if (restarting) await restarting
         if (initialize) await request('initialize', initialize.params)
@@ -1240,6 +1444,7 @@ export function runShim({
       text = [text, silentMcpNotice(silent)].filter(Boolean).join('\n\n')
     }
     spec.mcpServers?.(agentEnvironment, params.mcpServers)
+    const instructed = spec.instruct || spec.writeInstructions?.(agentEnvironment, text)
     if (provider === 'pi' && params.sessionId) {
       piConfirmed.delete(params.sessionId)
       piSettingModel.delete(params.sessionId)
@@ -1253,7 +1458,7 @@ export function runShim({
       if (sessionId && typeof params.cwd === 'string') sessionDirectories.set(sessionId, params.cwd)
       // A new session's first prompt can come before the agent reports it is connecting.
       if (spec.mcpReady && !params.sessionId && params.mcpServers.length) mcpWait(sessionId)
-      if (sessionId && !spec.instruct) {
+      if (sessionId && !instructed) {
         contextUsed.delete(sessionId)
         for (const map of [pendingInstructions, givenInstructions]) {
           if (text) map.set(sessionId, text)
@@ -1271,14 +1476,16 @@ export function runShim({
         if (needsModelChoice(params, result)) awaitingModel.add(sessionId)
         else awaitingModel.delete(sessionId)
       }
+      if (message.method !== 'session/new' && !awaitingModel.has(sessionId))
+        holdModel(sessionId, params, result)
       return {
         ...reply,
         result:
           provider === 'pi'
-            ? piReportedConfiguration(result, piConfirmed.get(sessionId))
+            ? withHeldModel(sessionId, piReportedConfiguration(result, piConfirmed.get(sessionId)))
             : context && awaitingModel.has(sessionId)
               ? withoutModel(result)
-              : result,
+              : withHeldModel(sessionId, result),
       }
     })
     send({ ...message, params })
@@ -1396,7 +1603,8 @@ export function runShim({
     ) {
       try {
         const result = await setSessionConfigOption(message.params)
-        return write({ jsonrpc: '2.0', id: message.id, result })
+        releaseModel(sessionId, message.params.configId, result)
+        return write({ jsonrpc: '2.0', id: message.id, result: withHeldModel(sessionId, result) })
       } catch (error) {
         return write({
           jsonrpc: '2.0',
@@ -1410,6 +1618,12 @@ export function runShim({
         ...reply,
         ...(reply.result ? { result: withoutModel(reply.result) } : {}),
       }))
+    else if (message.method === 'session/set_config_option' && heldModels.has(sessionId))
+      transforms.set(message.id, async (reply) => {
+        if (reply.error) return reply
+        releaseModel(sessionId, message.params.configId, reply.result)
+        return { ...reply, result: withHeldModel(sessionId, reply.result) }
+      })
     if (message.method !== 'session/prompt') return send(message)
     if (awaitingModel.has(sessionId))
       return write({
@@ -1422,10 +1636,63 @@ export function runShim({
       if (!queued.has(sessionId)) queued.set(sessionId, [])
       return void queued.get(sessionId).push(message)
     }
-    sendPrompt(message)
+    const failed = failedPrompts.get(sessionId)
+    // Awaited here, so that a Stop sent meanwhile still follows the prompt.
+    const blocks = failed && promptBlocks(message)
+    if (failed?.blocks.every((block) => blocks.includes(block)))
+      await forgetPrompt(sessionId, failed)
+    await sendPrompt(message)
   }
-  const sendPrompt = (message) => {
+  const promptBlocks = (message) => message.params.prompt.map((block) => JSON.stringify(block))
+  const forgetPrompt = async (sessionId, { since, cancelled, text, used }) => {
+    if (!agentEndpoint) return
+    const directory = sessionDirectories.get(sessionId)
+    if (!(await forgetOpenCodePrompt(agentEndpoint, sessionId, directory, since, cancelled))) return
+    // The history is as it was before the prompt. The empty context a refused turn reports
+    // is no compaction, and must not hide the next one.
+    if (text) pendingInstructions.set(sessionId, text)
+    else pendingInstructions.delete(sessionId)
+    if (used === undefined) contextUsed.delete(sessionId)
+    else contextUsed.set(sessionId, used)
+  }
+  // The agent may offer the chosen model by now. Its answer ends the hold only if the session
+  // really is on that model.
+  const retryHeldModel = async (sessionId) => {
+    const held = heldModels.get(sessionId)
+    if (!held?.listed) return
+    const params = { sessionId, configId: held.configId, value: held.value }
+    const result = await setSessionConfigOption(params).catch(() => undefined)
+    const configOptions = heldView(sessionId, result?.configOptions)
+    // Back on the chosen model: its other settings are no longer the default model's.
+    if (!heldModels.has(sessionId))
+      write({
+        jsonrpc: '2.0',
+        method: 'session/update',
+        params: { sessionId, update: { sessionUpdate: 'config_option_update', configOptions } },
+      })
+  }
+  const sendPrompt = async (message) => {
     const sessionId = message.params.sessionId
+    await retryHeldModel(sessionId)
+    const held = heldModels.get(sessionId)
+    if (held?.listed) {
+      write(sessionState(sessionId, 'idle'))
+      write({
+        jsonrpc: '2.0',
+        id: message.id,
+        error: {
+          code: -32603,
+          message: `Internal error: ${NO_MODEL_CHOSEN} ${held.value} is no longer available here, so the message was not sent.`,
+        },
+      })
+      // A refused prompt never finishes, so it sends the one queued behind it itself.
+      const next = queued.get(sessionId)?.shift()
+      return next && sendPrompt(next)
+    }
+    failedPrompts.delete(sessionId)
+    // The client has the last answer by now; holding on would catch this prompt's turn.
+    if (!prompting(sessionId)) release(sessionId)
+    if (spec.turnStart) turnStarts.set(sessionId, spec.turnStart(agentEnvironment, sessionId))
     prompts.set(message.id, sessionId)
     if (spec.promptSteering)
       turns.set(sessionId, {
@@ -1446,17 +1713,22 @@ export function runShim({
     const compaction = prompt?.length === 1 && /^\/comp(?:act|ress)$/u.test(prompt[0].text ?? '')
     const text = compaction ? undefined : pendingInstructions.get(sessionId)
     if (!compaction) pendingInstructions.delete(sessionId)
-    send(
-      text
-        ? {
-            ...message,
-            params: {
-              ...message.params,
-              prompt: [instructionsBlock(text), ...message.params.prompt],
-            },
-          }
-        : message,
-    )
+    if (spec.refusal)
+      promptStart.set(sessionId, {
+        since: Date.now(),
+        blocks: promptBlocks(message),
+        text,
+        used: contextUsed.get(sessionId),
+      })
+    const params = text
+      ? { ...message.params, prompt: [instructionsBlock(text), ...message.params.prompt] }
+      : { ...message.params }
+    if (spec.autonomousTurns) {
+      const promptId = `nuphos-${randomUUID()}`
+      promptIds.set(promptId, message.id)
+      params._meta = { ...params._meta, promptId }
+    }
+    send({ ...message, params })
   }
 
   // A prompt the agent has said nothing about for `stallLogMs`: what it was last doing.

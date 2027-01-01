@@ -5,6 +5,7 @@ import { shell } from 'electron'
 
 import { stillCurrent } from '../account-request.ts'
 import { localTerminals } from '../local-terminal.ts'
+import { removePlanCopy } from '../mexerica/plan-copy.ts'
 import { projectPublishChannels } from '../mexerica/worktree-publish/channels.ts'
 import { projectUsageChannels } from '../mexerica/worktree-usage/channels.ts'
 import { requireUuid } from '../project-workspaces/paths.ts'
@@ -283,6 +284,11 @@ export const projectWorkspaceChannels = {
         ),
     )
   }),
+  'project-workspaces:plan-done': handler(
+    'project-workspaces:plan-done',
+    ({ account, teamId, guard, store }, { sessionId }) =>
+      removePlanCopy({ account, teamId, guard, store, sessionId: requireUuid(sessionId) }),
+  ),
   ...projectCommandChannels,
   ...projectPublishChannels,
   ...projectUsageChannels,

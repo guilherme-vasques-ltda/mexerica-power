@@ -15,7 +15,7 @@ import { findTrabalho } from './sync-trabalho'
 import { viewerAccount } from './viewer'
 
 import type { ProjectIssueLink } from './store'
-import type { TaskLink } from './sync-store'
+import type { IssueConsent, TaskLink } from './sync-store'
 import type { LinearAccessAccount } from '../linear/access'
 import type { Owner } from '../linear/connections'
 import type { LinearVerb } from '../linear/types'
@@ -41,6 +41,8 @@ export type Ready = {
   link: ProjectIssueLink
   row: AgentConversation
   consentAt: Date
+  /** The owner's answer about creating issues. */
+  create: IssueConsent['create']
 }
 
 const closed = (code: string) => new SyncStop('closed', code)
@@ -75,7 +77,14 @@ export async function checkTask(task: WithId<TaskLink>): Promise<Ready> {
   if (!row || row.userId !== userId || row.mexericaProjectId !== projectId)
     throw closed('task_gone')
 
-  return { owner, link, row, consentAt: consent.at }
+  return { owner, link, row, consentAt: consent.at, create: consent.create }
+}
+
+/** Whether a new issue may be made for this Task: creation is on and its owner said yes before it. */
+export function mayCreate({ link, row, create }: Ready) {
+  const since = link.createSince && row.createdAt <= link.createSince
+
+  return Boolean(link.sync.createIssue && create?.allowed && row.createdAt > create.at && !since)
 }
 
 async function checkBot(owner: Owner, row: AgentConversation, account: string, verb: LinearVerb) {
@@ -104,6 +113,8 @@ export async function authorize(
 
   if (!task || task.issueId !== issueId || task.unlinked) throw new SyncStop('skip', 'task_changed')
   const ready = await checkTask(task)
+
+  if (verb === 'create' && !mayCreate(ready)) throw new SyncStop('skip', 'no_create_consent')
   const account = await viewerAccount(ready.owner, ready.link.orgId)
 
   if (!account || account.source === 'workspace')
