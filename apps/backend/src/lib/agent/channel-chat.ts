@@ -46,6 +46,7 @@ import { listPendingUserMessages } from './pending-queue'
 import { lastTurnTooLong, noteReplyFailed } from './reply-failed'
 import { sessionReleased } from './session-released'
 
+import type { UsedAnswer } from '@/mexerica/saved-answers/mark'
 import type { AgentConversation } from './db'
 import type { ReplyOrigin } from './db/shared'
 import type { MessageMetadata } from './message-metadata'
@@ -232,6 +233,10 @@ export async function postAsAgent(
   asGuest = false,
   inThread = false,
   replyOrigin?: ReplyOrigin,
+  /** Mexerica: the kept answers its turn used, shown above the post. */
+  usedAnswers: UsedAnswer[] = [],
+  /** Mexerica: what must still hold of the channel as the post is saved; it is not posted otherwise. */
+  requireConversation?: Filter<AgentConversation>,
 ): Promise<string | undefined> {
   const channel = await getConversationBySessionId(channelId)
 
@@ -256,11 +261,12 @@ export async function postAsAgent(
     : { id: randomUUID() }
   const createdTriggers = await takeCreatedTriggers(channel.sessionId, agent.sessionId)
 
-  await postChannelMessage(
+  const posted = await postChannelMessage(
     channel,
     {
       id,
       text,
+      ...(requireConversation ? { requireConversation } : {}),
       metadata: {
         version: 1,
         sender: {
@@ -275,6 +281,7 @@ export async function postAsAgent(
         sentAt: new Date().toISOString(),
         ...(shown ? { replyTo: quote } : {}),
         ...(createdTriggers.length > 0 ? { createdTriggers } : {}),
+        ...(usedAnswers.length > 0 ? { usedAnswers } : {}),
         ...(cliTokenId ? { cliTokenId } : {}),
         ...(asGuest ? GUEST_MARK : {}),
         ...(await postMark(via ?? agent.sessionId, asGuest)),
@@ -285,7 +292,7 @@ export async function postAsAgent(
     replyOrigin,
   )
 
-  return id
+  return posted || !requireConversation ? id : undefined
 }
 
 /**

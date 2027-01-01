@@ -8,6 +8,12 @@ import { LinearApiError, linearQuery } from '../linear/api'
 import type { LinearAccessAccount } from '../linear/access'
 import type { LinearFetch } from '../linear/api'
 
+/** Linear said no to a change: its own reason, when it gives one for people, travels with it. */
+const refusalOf = (error: LinearApiError) =>
+  error.refusal === null || error.alreadyExists || error.planLimit
+    ? error
+    : new AppError(422, 'linear_refused', error.refusal || 'Linear refused this change')
+
 export const issueNotFound = () => new AppError(404, 'linear_not_found', 'Linear issue not found')
 
 export type TeamSeen = { visibility?: string } | null | undefined
@@ -41,6 +47,8 @@ export function withSession<T>(
       } catch (error) {
         if (error instanceof LinearApiError && (error.notFound || error.status === 403))
           throw issueNotFound()
+        if (error instanceof LinearApiError && query.trimStart().startsWith('mutation'))
+          throw refusalOf(error)
         throw error
       }
     }

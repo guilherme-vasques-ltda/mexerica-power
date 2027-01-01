@@ -15,6 +15,7 @@ export function inScope(scope: IssueScope, issue: ScopedIssue): boolean {
 
 export type IssueFilters = {
   state?: string[]
+  stateType?: string[]
   assignee?: string[]
   label?: string[]
   priority?: number[]
@@ -45,6 +46,7 @@ export function issueFilter(scope: IssueScope, filters: IssueFilters, publicOnly
   if (scope.kind !== 'all') parts.push({ [scope.kind]: { id: { eq: scope.id } } })
   if (publicOnly) parts.push({ team: { visibility: { eq: 'public' } } })
   if (filters.state) parts.push({ state: byId(filters.state) })
+  if (filters.stateType) parts.push({ state: { type: { in: filters.stateType } } })
   if (filters.assignee) parts.push(optionalRelation('assignee', filters.assignee))
   if (filters.label) parts.push({ labels: { some: byId(filters.label) } })
   if (filters.priority) parts.push({ priority: { in: filters.priority } })
@@ -54,3 +56,7 @@ export function issueFilter(scope: IssueScope, filters: IssueFilters, publicOnly
 
   return parts.length ? { and: parts } : {}
 }
+
+/** The filter for the sub-issues connection of Linear: only sub-issues inside the link that may be shown. */
+export const childrenFilter = (session: { visible: (team: null) => boolean }, scope: IssueScope) =>
+  issueFilter(scope, {}, !session.visible(null))

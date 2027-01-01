@@ -6,9 +6,11 @@ import { useId } from 'react'
 import { t } from '../../../i18n'
 import { MemberChecks } from '../MemberChecks'
 
+import { visibilityOptions } from './visibility-options'
+
 import type { ProjectDraft, ProjectVisibility } from '../contract'
 
-/** Who sees a new project, each choice saying what it gives. */
+/** Who sees a project, each choice saying what it gives. */
 export function VisibilityRadios({
   teamId,
   visibility,
@@ -21,19 +23,6 @@ export function VisibilityRadios({
   onChange: (patch: Partial<ProjectDraft>) => void
 }) {
   const titleId = useId()
-  const options: { value: ProjectVisibility; label: string; text: string }[] = [
-    { value: 'private', label: t('Only me'), text: t('Only you see the project.') },
-    {
-      value: 'members',
-      label: t('People I choose'),
-      text: t('You and the people you select see the project.'),
-    },
-    {
-      value: 'team',
-      label: t('Everyone in the team'),
-      text: t('Everyone in the team sees the project.'),
-    },
-  ]
 
   return (
     <div className="space-y-1.5">
@@ -45,7 +34,7 @@ export function VisibilityRadios({
         onValueChange={(value: ProjectVisibility) => onChange({ visibility: value })}
         aria-labelledby={titleId}
       >
-        {options.map((option) => (
+        {visibilityOptions().map((option) => (
           <Radio.Root
             key={option.value}
             value={option.value}

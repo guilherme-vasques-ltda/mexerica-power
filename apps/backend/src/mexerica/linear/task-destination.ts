@@ -14,6 +14,7 @@ import { grantsForAccount } from './connections'
 
 import type { Owner, ViewGrants } from './connections'
 import type { TaskConfirmInput } from './task-contract'
+import type { LinearVerb } from './types'
 import type { AgentConversation } from '@/lib/agent/db'
 
 const destinationDenied = () =>
@@ -52,13 +53,18 @@ function taskBot(
   )
 }
 
-async function botMayRead(bot: AgentConversation, grants: ViewGrants) {
+/** Whether the person's grant and the Bot's own account choice let it do this in Linear. */
+export async function botMay(bot: AgentConversation, grants: ViewGrants, verb: LinearVerb) {
   const verbs = grants.bots.find((row) => row.botId === bot.sessionId)?.verbs ?? grants.newBots
 
-  if (!verbs.includes('read')) return false
+  return verbs.includes(verb) && ownLinearSelected(bot)
+}
 
+/** Whether a conversation's connections include the person's own Linear. */
+export async function ownLinearSelected(conversation: AgentConversation) {
   try {
-    const { teamIdentity, personalCredentialIds } = (await effectiveCredentialAccess(bot)) ?? {}
+    const { teamIdentity, personalCredentialIds } =
+      (await effectiveCredentialAccess(conversation)) ?? {}
 
     return (
       (teamIdentity === undefined ||
@@ -91,7 +97,7 @@ export async function taskOptions(owner: Owner, accountId: string) {
     bots
       .filter((bot) => taskBot(bot, owner))
       .map(async (bot) =>
-        (await botMayRead(bot, grants)) ? { id: bot.sessionId, name: bot.title } : null,
+        (await botMay(bot, grants, 'read')) ? { id: bot.sessionId, name: bot.title } : null,
       ),
   )
 
@@ -118,7 +124,7 @@ export async function taskDestination(
     !project ||
     !canSeeProject(project, owner.userId) ||
     !taskBot(bot, owner) ||
-    !(await botMayRead(bot, grants))
+    !(await botMay(bot, grants, 'read'))
   )
     throw destinationDenied()
 

@@ -17,6 +17,8 @@ export class LinearApiError extends Error {
     readonly planLimit = false,
     readonly alreadyExists = false,
     readonly notFound = false,
+    /** Set when Linear turned the request down: its message for people, or empty. */
+    readonly refusal: string | null = null,
   ) {
     super(planLimit ? 'Linear plan limit reached' : `Linear answered ${String(status)}`)
     this.name = 'LinearApiError'
@@ -63,17 +65,18 @@ export async function linearQuery<T>(
   }
   const payload = (await res.json().catch(() => null)) as {
     data?: T
-    errors?: unknown[]
+    errors?: { extensions?: { code?: string; userPresentableMessage?: string } }[]
   } | null
+  const errors = Array.isArray(payload?.errors) ? payload.errors : []
 
-  if (!res.ok) {
+  if (!res.ok && !(res.status === 400 && errors.length > 0)) {
     throw new LinearApiError(
       res.status,
       res.status === 429 ? retryAfterSeconds(res.headers.get('retry-after')) : null,
     )
   }
-  if (Array.isArray(payload?.errors) && payload.errors.length > 0) {
-    const message = JSON.stringify(payload.errors).toLowerCase()
+  if (errors.length > 0) {
+    const message = JSON.stringify(errors).toLowerCase()
     const planLimit =
       /plan|limit|upgrade|paid|seat|quota/u.test(message) && !/rate.?limit/u.test(message)
     const alreadyExists = /already exists|already been taken|conflict on insert|duplicate/u.test(
@@ -81,7 +84,10 @@ export async function linearQuery<T>(
     )
     const notFound = /not found|does not exist|could not find/u.test(message)
 
-    throw new LinearApiError(400, null, planLimit, alreadyExists, notFound)
+    const limited = errors.some((each) => each.extensions?.code === 'RATELIMITED')
+    const refusal = limited ? null : (errors[0]?.extensions?.userPresentableMessage ?? '')
+
+    throw new LinearApiError(limited ? 429 : 400, null, planLimit, alreadyExists, notFound, refusal)
   }
   if (payload?.data == null) throw new LinearApiError(502)
 

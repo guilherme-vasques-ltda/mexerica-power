@@ -24,6 +24,7 @@ export type StreamPurpose =
   | 'botData'
   | 'private'
   | 'whatsapp'
+  | 'render'
 
 export type OpenFrame = {
   t: 'open'
@@ -71,6 +72,8 @@ export type LocalRuntimeTunnelStatus = {
   localCua?: boolean
   chromeProfileV1?: boolean
   macPidInputV1?: boolean
+  /** This Desktop draws HTML screens as PNGs. */
+  screenRender?: boolean
   mexericaEngine?: { vps?: boolean; profiles: { instanceId: string }[] }
   agents: Partial<
     Record<
@@ -80,6 +83,8 @@ export type LocalRuntimeTunnelStatus = {
           installed: boolean
           loggedIn: boolean | null
           apiKey?: true
+          /** It came with this app or CLI, and updates with it. */
+          bundled?: true
           /** An added agent's CLI being installed, or why that failed. */
           installing?: true
           installError?: string

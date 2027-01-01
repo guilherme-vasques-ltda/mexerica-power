@@ -19,6 +19,7 @@ import type {
 import type { CompactWindowApi } from '../../shared/mexerica/compact'
 import type { RewindWindowApi } from '../../shared/mexerica/rewind'
 import type { AutoCompactionWindowApi } from '../../shared/mexerica/auto-compaction'
+import type { ChannelsWindowApi } from '../../shared/mexerica/channels'
 import type { ChatSummaryWindowApi } from '../../shared/mexerica/chat-summary'
 import type { QuickQuestionWindowApi } from '../../shared/mexerica/quick-question'
 import type { ReplySuggestionsWindowApi } from '../../shared/mexerica/reply-suggestions'
@@ -97,6 +98,7 @@ import type {
   PersonalComputer,
 } from './device-apps/contract'
 import type { EngineApi } from './engine/contract'
+import type { PiConnectionsApi } from '../../shared/mexerica/pi-connections'
 import type { DraftWindowApi } from './files/attachment-upload'
 import type { StorageWindowApi } from './files/window-api'
 import type { GmailAccounts, GmailChange } from './gmail-contract'
@@ -145,6 +147,7 @@ import type { ResearchWindowApi } from './research/window-api'
 import type { SkillsDiscoverWindowApi } from './skills-discover/window-api'
 import type { SupportWindowApi } from './support/window-api'
 import type { PlanRequest } from './task-plan/contract'
+import type { PlanFirstWindowApi } from './plan-first/window-api'
 import type { TurnPauseWindowApi } from './turn-pause/window-api'
 import type { AudioToolsWindowApi } from './voice/audio-tools-window-api'
 import type { BotVoice } from './voice/bot-voice'
@@ -174,6 +177,7 @@ export type MexericaWindowApi = BrowserProfilesApi &
   CatalogWindowApi &
   McpIconWindowApi &
   ComputerWaitWindowApi &
+  PlanFirstWindowApi &
   TurnPauseWindowApi &
   AudioToolsWindowApi &
   ResearchWindowApi &
@@ -217,6 +221,7 @@ export type MexericaWindowApi = BrowserProfilesApi &
   EquivalentModelsWindowApi &
   ModelCatalogWindowApi &
   AutoCompactionWindowApi &
+  ChannelsWindowApi &
   ChatSummaryWindowApi &
   QuickQuestionWindowApi &
   ReplySuggestionsWindowApi &
@@ -240,7 +245,7 @@ export type MexericaWindowApi = BrowserProfilesApi &
   MexericaBridge
 
 type VoiceBridge = import('./voice/relay-contract').GeminiBotApi
-type AiBridge = EngineApi & ConnectionChecksApi & VoiceBridge
+type AiBridge = EngineApi & PiConnectionsApi & ConnectionChecksApi & VoiceBridge
 type MexericaBridge = AiBridge & {
   metaPdf?: MetaPdfWindowApi
   mexericaSetBrowserPopupAudio?(guestId: number, muted: boolean): void

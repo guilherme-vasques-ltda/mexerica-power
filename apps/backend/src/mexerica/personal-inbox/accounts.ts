@@ -6,6 +6,7 @@ import { logEvent } from '@/lib/observability'
 import { openCalendar } from '../google-calendar/seal'
 
 import { providerOf } from './providers'
+import { inboxReplies } from './reply-store'
 import { inboxAccounts, inboxMarks, inboxPending, pendingContext, ready } from './store'
 import { grantOf } from './tokens'
 
@@ -84,6 +85,7 @@ async function clear(row: InboxAccountRow, deps: InboxDeps): Promise<boolean> {
   const accountId = row._id.toHexString()
 
   await inboxMarks().deleteMany({ accountId })
+  await inboxReplies().deleteMany({ accountId })
   await providerOf(row.source)?.forget?.(accountId)
 
   if (row.status !== 'active' || !row.grant) return true
@@ -120,4 +122,6 @@ export async function eraseWhere(
     await clear(removed, deps)
   }
   await inboxMarks().deleteMany(filter)
+  // A send settled without a record is left with no account to take it away.
+  await inboxReplies().deleteMany(filter)
 }

@@ -4,6 +4,7 @@ import { expect, mock, test } from 'bun:test'
 
 import { WebSearchError } from '../websearch/engine'
 
+import { PRIVATE, TEAM } from './private-data.fixture'
 import { guardRoutineSearch, packageWords, routineWebNote, routineWebTools } from './routine-search'
 
 import type { WebSearchEngine } from '../websearch/engine'
@@ -25,8 +26,6 @@ const skill = (...texts: string[]) => ({
   files: texts.map((text) => ({ path: 'SKILL.md', text })),
 })
 const words = packageWords({ skills: [skill(...Object.values(files))] })
-// Both words are the package's own, so only the rule on the team's name refuses it.
-const TEAM = 'Mercadoria Nacional'
 const page = 'https://www.in.gov.br/web/dou/-/ato-divulgado-912345678'
 
 function routine() {
@@ -84,29 +83,6 @@ const ROUTINES = [
   ['Importações e regras por produto', 'alteração NCM TEC defesa comercial China luminárias 2026'],
 ] as const
 
-// Invented data: the documents only pass the check digits.
-const PRIVATE = {
-  cnpj: '11.222.333/0001-81',
-  'cnpj with spaces': '11 222 333 0001 81',
-  'start of a cnpj': '11.222.333',
-  'cnpj with letters': '12.ABC.345/01DE-35',
-  cpf: '529.982.247-25',
-  'company name': 'Lumiarte Decorações Ltda',
-  'team name': TEAM,
-  person: 'Fulana Teixeira',
-  amount: 'R$ 48.350,27',
-  'amount without a sign': '48.350,27',
-  'round amount': '500 reais',
-  password: 'senha Tangerina#2026',
-  key: 'sk-ant-api03-abcdefghijklmnopqrstuvwxyz0123456789',
-  'name with hidden characters': 'Lumi\u200Barte',
-  'cnpj in pieces': '11|222|333|000|181',
-  'amount in pieces': 'faturamento 48 350',
-  'other digits': '\u0661\u0661\u0662\u0662',
-  'hidden characters': 'simples\uFE01\uFE02\uFE03',
-  'name spelled out': 'C a s a V e r d e',
-}
-
 for (const [name, general] of ROUTINES)
   test(`${name}: private data never leaves, and the general search goes on`, async () => {
     const run = routine()
@@ -133,6 +109,17 @@ test('dates, rules and norm numbers of the package still go', async () => {
   for (const query of ['Simples Nacional 31/12/2026', 'Decreto 70.235/1972 prazo', 'edital 9/2026'])
     await run.search(query)
   expect(run.sent).toHaveLength(3)
+})
+
+test('at most four years go in one search or address, counted inside dates too', async () => {
+  const run = routine()
+  const years = 'Simples Nacional 2023, prazo 2024, edital 2025 e multa 2026'
+
+  await run.search(years)
+  for (const query of [`${years} no prazo 2027`, `${years} no edital 31/12/2026`])
+    await refusal(run.search(query))
+  await refusal(run.open('https://www.gov.br/simples/2011/2022/2033/2018/2001'))
+  expect(run.sent).toEqual([years])
 })
 
 test('an address cannot carry private data either', async () => {
@@ -192,6 +179,7 @@ test('search is offered, and its absence told, by what this server has on', () =
   ])
   expect(routineWebTools({ ...settings, enabledRecipes: ['exa-public'] })).toContain('web_search')
   for (const available of [[], ['web_fetch']])
-    expect(routineWebNote(available)).toContain('did not search the internet')
-  expect(routineWebNote(['web_search', 'web_fetch'])).toContain('general terms only')
+    expect(routineWebNote(available, false)).toContain('did not search the internet')
+  expect(routineWebNote(['web_search', 'web_fetch'], false)).toContain('general terms only')
+  expect(routineWebNote([], true)).toMatch(/use research_search, with general terms only/)
 })

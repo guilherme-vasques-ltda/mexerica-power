@@ -51,12 +51,14 @@ import {
   startIdleCompactionSweeper,
   stopIdleCompactionSweeper,
 } from '@/mexerica/idle-compaction/sweeper'
+import { startKeptDeliveriesSweep, stopKeptDeliveriesSweep } from '@/mexerica/kept-deliveries/sweep'
 import { startOwedWakesSweep, stopOwedWakesSweep } from '@/mexerica/owed-wakes/sweep'
 import { startIdleReplaySweeper } from '@/mexerica/idle-replay/sweeper'
 import { createInitiativeRoutes } from '@/mexerica/bot-initiative/routes'
 import { startInitiativeSweeper, stopInitiativeSweeper } from '@/mexerica/bot-initiative/sweeper'
 import { startLoopSweeper, stopLoopSweeper } from '@/mexerica/loops/sweeper'
 import { startFollowUpSweeper, stopFollowUpSweeper } from '@/mexerica/mail/follow-up-sweeper'
+import { startIssueSyncSweeper, stopIssueSyncSweeper } from '@/mexerica/project-issues/sync-sweeper'
 import { startWorkflowSweeper, stopWorkflowSweeper } from '@/mexerica/workflows/sweeper'
 import { projectDataDeps } from '@/mexerica/projects/cleanup'
 import {
@@ -87,6 +89,8 @@ import { startGoogleRevocationSweep } from '@/mexerica/google-direct-revocations
 import { startPublicBotsSweep } from '@/mexerica/public-bots-sweep'
 import { limitRequestBody } from '@/mexerica/request-body-limit'
 import { createSkillPackNoticeRoutes } from '@/mexerica/skill-packs/notices'
+import { availableProvider } from '@/mexerica/personal-inbox/availability'
+import { startSlackRecovery } from '@/mexerica/personal-inbox/slack/recovery'
 import { startSlackDecisionReconcileSweep } from '@/mexerica/slack-decision-retry'
 import { registerSlackDecisionCardHooks } from '@/mexerica/slack-decision-wiring'
 import { startMexericaDataErasure } from '@/mexerica/team-data/erasure'
@@ -384,7 +388,9 @@ export async function startMexericaJobs(): Promise<void> {
   setupComputerWaitReceipts()
   stopComputerWaitSweep = startComputerWaitSweep()
   await startOwedWakesSweep()
+  await startKeptDeliveriesSweep()
   stopSlackDecisionReconcileSweep = startSlackDecisionReconcileSweep()
+  if (availableProvider('slack')) startSlackRecovery()
   startMexericaDataErasure()
   startPluginWorker()
   startPublicBotsSweep()
@@ -399,6 +405,7 @@ export async function startMexericaJobs(): Promise<void> {
   startFollowUpSweeper()
   startInitiativeSweeper()
   startWorkflowSweeper()
+  startIssueSyncSweeper()
   startProjectDeletionSweeper(projectDataDeps)
   startProjectWikiJobs()
   startIdleCompactionSweeper(undefined, {
@@ -420,11 +427,13 @@ export async function startMexericaJobs(): Promise<void> {
 export async function stopMexericaJobs(): Promise<void> {
   stopComputerWaitSweep?.()
   stopOwedWakesSweep()
+  stopKeptDeliveriesSweep()
   stopBellSweep?.()
   stopLoopSweeper()
   stopFollowUpSweeper()
   stopInitiativeSweeper()
   stopWorkflowSweeper()
+  stopIssueSyncSweeper()
   stopProjectDeletionSweeper()
   stopProjectWikiJobs()
   stopIdleCompactionSweeper()

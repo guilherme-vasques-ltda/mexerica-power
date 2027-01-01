@@ -101,7 +101,7 @@ function CheckCard({
         )}
       />
       <SettingsRow
-        label={t('Bots in groups and webhooks')}
+        label={t('Bots in channels and webhooks')}
         description={t(
           "The choice and the keys of the Bot's owner count, even when someone else is talking to it.",
         )}

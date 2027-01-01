@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Pi keeps everything it has in its agent directory: its login (auth.json), its settings,
 // its sessions and the MCP servers it connects to (mcp.json). pi-acp passes the session's
 // MCP servers nowhere, so they are written to that file, and they hold this conversation's
@@ -16,6 +17,12 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { join } from 'node:path'
+
+import { PI_APPROVALS } from './mexerica/pi-approvals.mjs'
+import { PI_FILES } from './mexerica/pi-files.mjs'
+import { PI_NOTICES } from './mexerica/pi-notices.mjs'
+import { PI_KNOWN_MODELS } from './mexerica/pi-known-models.mjs'
+import { withoutSavedKeys } from './mexerica/pi-key-redaction.mjs'
 
 /** The settings a sign-in writes: the model every conversation starts on. */
 export const MODEL_SETTINGS = ['defaultProvider', 'defaultModel']
@@ -95,9 +102,32 @@ export function piAgentDir(runtimeHome, sessionHome, workspace = process.cwd()) 
     enableInstallTelemetry: false,
     // A workspace's own extensions and settings never load: no terminal is there to ask.
     defaultProjectTrust: 'never',
-    skills: [join(workspace, '.agents', 'skills')],
+    // Pi keeps the first of two skills with one name: the team's before the person's own.
+    skills: [
+      join(workspace, '.agents', 'skills'),
+      join(sessionHome, '.agents', 'skills'),
+      join(sessionHome, 'personal-skills', '.claude', 'skills'),
+    ],
+    // Mexerica: Pi asks before what OpenCode asks about (mexerica/pi-approvals.mjs), knows the
+    // models of connections made with a key (mexerica/pi-known-models.mjs), sends the PDF, audio
+    // and video the person attached (mexerica/pi-files.mjs), and reports a summary of the
+    // conversation (mexerica/pi-notices.mjs).
+    extensions: [PI_APPROVALS, PI_KNOWN_MODELS, PI_FILES, PI_NOTICES],
   })
   return dir
+}
+
+/**
+ * Gives a conversation's instructions to Pi as part of its system prompt, which a summary of the
+ * conversation leaves alone; Pi reads the file each time it opens a session. False when the
+ * session has no agent directory of its own: the runtime's belongs to the person.
+ */
+export function writePiInstructions(env, text) {
+  if (!env.NUPHOS_SESSION_HOME) return false
+  const file = join(env.PI_CODING_AGENT_DIR, 'APPEND_SYSTEM.md')
+  if (text) writeFileSync(file, text, { mode: 0o600 })
+  else rmSync(file, { force: true })
+  return true
 }
 
 // Pi reads `$NAME` in these values as an environment variable and a leading `!` as a command
@@ -121,6 +151,8 @@ export function writePiMcpServers(agentDir, servers = []) {
           : { command: server.command, args: server.args ?? [], env: pairs(server.env) }),
         // Offered as tools of their own, as every other agent offers them.
         exposure: 'direct',
+        // Mexerica: Pi gives a call 60 seconds, less than a person has to answer a question.
+        timeout: 180,
       },
     ]),
   )
@@ -128,10 +160,30 @@ export function writePiMcpServers(agentDir, servers = []) {
 }
 
 // Providers echo part of a rejected key (OpenAI: `sk-proj-****abcd`), and the error is
-// shown to everyone in the conversation.
-const KEY = /\b(?:(?:sk|pk|rk)[-_]|xai-|gsk_|hf_|nvapi-|AIza)[\w*-]{4,}|\bBearer\s+\S+/gu
+// shown to everyone in the conversation. An error can also quote a URL that carries a secret.
+const KEY =
+  /\b(?:(?:sk|pk|rk)[-_]|xai-|gsk_|hf_|nvapi-|AIza|AQ\.)[\w*-]{4,}|\bBearer\s+\S+|(?<=:\/\/)[^\s/?#"']+(?=@)/gu
+// Query names come in any case (`apiKey`, `X-Amz-Signature`), unlike the key shapes above.
+const QUERY_SECRET = /(?<=[?&][\w-]*(?:key|token|secret|sig|signature|password)=)[^\s&#"')\]]+/giu
 
-export const redactKeys = (text) => text.replace(KEY, '[redacted]')
+export const redactKeys = (text) =>
+  text.replace(QUERY_SECRET, '[redacted]').replace(KEY, '[redacted]')
+
+/** The file Pi keeps a session in, or undefined before it wrote one. */
+export function piSessionFile(agentDir, sessionId) {
+  const sessions = join(agentDir, 'sessions')
+  try {
+    for (const folder of readdirSync(sessions)) {
+      const name = readdirSync(join(sessions, folder)).find((file) =>
+        file.endsWith(`_${sessionId}.jsonl`),
+      )
+      if (name) return join(sessions, folder, name)
+    }
+  } catch {
+    // No session yet.
+  }
+  return undefined
+}
 
 /**
  * Why a session's last turn failed, as Pi recorded it, or undefined. pi-acp drops the
@@ -139,36 +191,34 @@ export const redactKeys = (text) => text.replace(KEY, '[redacted]')
  * it had replied, so the answer is read from the session file Pi keeps.
  */
 export function piTurnError(agentDir, sessionId) {
-  const sessions = join(agentDir, 'sessions')
+  const file = piSessionFile(agentDir, sessionId)
+  if (!file) return undefined
+  let lines
   try {
-    for (const folder of readdirSync(sessions)) {
-      const name = readdirSync(join(sessions, folder)).find((file) =>
-        file.endsWith(`_${sessionId}.jsonl`),
-      )
-      if (!name) continue
-      // The last message, not the last line: after a prompt over the model's context Pi
-      // appends a context_edit that takes the error out of what it sends next time.
-      // Read from the end, past a line Pi is still writing.
-      const lines = readFileSync(join(sessions, folder, name), 'utf8')
-        .trimEnd()
-        .split('\n')
-      for (const line of lines.reverse()) {
-        let entry
-        try {
-          entry = JSON.parse(line)
-        } catch {
-          continue
-        }
-        if (entry?.type !== 'message') continue
-        const { message } = entry
-        return message?.role === 'assistant' && message.stopReason === 'error'
-          ? redactKeys(String(message.errorMessage || 'The model provider returned an error.'))
-          : undefined
-      }
-      return undefined
-    }
+    lines = readFileSync(file, 'utf8').trimEnd().split('\n')
   } catch {
     return undefined
+  }
+  // The last message, not the last line: after a prompt over the model's context Pi
+  // appends a context_edit that takes the error out of what it sends next time.
+  // Read from the end, past a line Pi is still writing.
+  for (const line of lines.reverse()) {
+    let entry
+    try {
+      entry = JSON.parse(line)
+    } catch {
+      continue
+    }
+    if (entry?.type !== 'message') continue
+    const { message } = entry
+    return message?.role === 'assistant' && message.stopReason === 'error'
+      ? redactKeys(
+          withoutSavedKeys(
+            agentDir,
+            String(message.errorMessage || 'The model provider returned an error.'),
+          ),
+        )
+      : undefined
   }
   return undefined
 }
