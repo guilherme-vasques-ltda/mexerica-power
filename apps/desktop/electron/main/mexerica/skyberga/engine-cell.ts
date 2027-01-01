@@ -58,22 +58,20 @@ export const atRest = (focus: AxFacts | null) =>
 export const spells = (keys: string, bundleId: string | null | undefined) =>
   bundleId === CALC && /^(?:(?:shift|opt)\+)*[^+]$/iu.test(keys)
 
+/** The box with the name of the font: the window of a document has it, and that of a wizard does not. */
+const FONT = 'fontnamecombobox'
+
 /**
  * A text of LibreOffice that may be a part of a formula: its line, a cell being written in or the
- * wizard. Only a window read to its end, with its bars and no table, is a text document.
+ * wizard. Only the window of a document, read to its end and with no cell, takes text.
  */
 export const joinsFormula = (
   { bundleId, nodes, cut }: { bundleId?: string; nodes: readonly Node[]; cut?: unknown },
   role: string,
-) => {
-  const has = (...roles: string[]) => nodes.some((node) => roles.includes(node.role))
-
-  return (
-    bundleId === CALC &&
-    role === 'AXTextArea' &&
-    (!!cut || !has('AXToolbar') || has('AXTable', 'AXCell') || cellIn(nodes))
-  )
-}
+) =>
+  bundleId === CALC &&
+  role === 'AXTextArea' &&
+  (!!cut || cellIn(nodes) || !nodes.some((node) => node.automation_id === FONT))
 
 /** The engine call that writes this cell, or null for any other control. */
 export function cellCall(

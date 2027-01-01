@@ -18,8 +18,11 @@ const type = (label: string, text: string, role = 'AXTextField') => ({
 const line = (text: string) => type('Input line', text, 'AXTextArea')
 const keys = (pressed: string) => ({ action: 'keys', keys: pressed })
 
-/** LibreOffice with a sheet open. A key that writes, or F2, leaves the cell being written in. */
-async function run(list: object[], { writing = false, bar = true } = {}) {
+/**
+ * LibreOffice with a sheet open, or a text document. A key that writes, or F2, leaves the cell
+ * being written in.
+ */
+async function run(list: object[], { writing = false, bar = true, sheet = true } = {}) {
   const mac = fakeMac()
 
   mac.windows = {
@@ -29,11 +32,13 @@ async function run(list: object[], { writing = false, bar = true } = {}) {
       bundle: 'org.libreoffice.script',
       site: undefined,
       controls: [
-        bar
+        bar && sheet
           ? { role: 'AXComboBox', label: 'B3', automation_id: 'pos_window' }
-          : { role: 'AXToolbar', label: 'Standard' },
+          : { role: 'AXComboBox', label: 'Font Name', automation_id: 'fontnamecombobox' },
         { role: 'AXTextArea', label: 'Input line' },
-        { role: 'AXTextField', label: 'B3', value: writing ? 'do dono' : '143' },
+        ...(sheet
+          ? [{ role: 'AXTextField', label: 'B3', value: writing ? 'do dono' : '143' }]
+          : []),
       ],
       key: (_, pressed) => {
         if (/^f2$|^(?:shift\+)?.$/u.test(pressed)) writing = true
@@ -51,7 +56,7 @@ async function run(list: object[], { writing = false, bar = true } = {}) {
   return {
     reason: report?.steps.at(-1)?.reason,
     status: report?.status,
-    cell: mac.windows.LibreOffice!.controls[2]!.value,
+    cell: mac.windows.LibreOffice!.controls[2]?.value,
     line: mac.windows.LibreOffice!.controls[1]!.value,
     acted: mac.acted,
   }
@@ -82,6 +87,12 @@ test('with the bar of the formula hidden a cell takes no pieces either', async (
 
     assert.deepEqual([after.reason, after.line], ['protected_app', undefined])
   }
+})
+
+test('a text document still takes what is typed in it', async () => {
+  const { status, line: body } = await run([line('Comprar leite')], { writing: true, sheet: false })
+
+  assert.deepEqual([status, body], ['done', 'Comprar leite'])
 })
 
 test('a formula that may take a sheet elsewhere stays with the person, and a sum is typed', async () => {
