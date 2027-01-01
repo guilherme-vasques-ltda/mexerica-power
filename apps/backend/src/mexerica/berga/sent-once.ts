@@ -8,9 +8,8 @@ import { agentMessages } from '@/lib/agent/db/shared'
 import { threadReminderId } from '@/lib/agent/thread-report-notice'
 import { db } from '@/lib/db'
 
-import { askChatCardOutcome, defaultAccessCardDeps } from '../computer-access/access-card'
-import { COMMAND_CARD_WAIT_MS } from '../computer-access/command-approval'
 import { LIMIT_NOTE_ID } from '../limit-continuation/sender'
+import { askPayment, heldPayment } from '../payment-card/ask'
 import { accountLanguage } from '../push-copy'
 import { turnPauses } from '../turn-pause/store'
 
@@ -157,20 +156,7 @@ async function stepOf(userId: string, sessionId: string) {
   return undefined
 }
 
-export const sentOnceDeps = {
-  card: (who: { userId: string; sessionId: string }, line: string) =>
-    askChatCardOutcome(
-      who,
-      {
-        toolName: 'confirm_again',
-        deviceId: 'again',
-        access: 'command',
-        line,
-        phoneLine: line,
-      },
-      { ...defaultAccessCardDeps, timeoutMs: COMMAND_CARD_WAIT_MS },
-    ),
-}
+export const sentOnceDeps = { card: askPayment }
 
 /**
  * Called right before a call leaves for the outside: writes it down and answers undefined when it
@@ -180,8 +166,15 @@ export async function heldAgain(
   who: { userId: string; sessionId: string },
   tool: string,
   args: unknown,
-  /** What had gone out, or been refused, when the person said yes to this same call. */
-  agreed: readonly SentAction[] = [],
+  {
+    agreed = [],
+    service,
+  }: {
+    /** What had gone out, or been refused, when the person said yes to this same call. */
+    agreed?: readonly SentAction[]
+    /** The connector it goes through, for the card to name. */
+    service?: string
+  } = {},
 ): Promise<string | undefined> {
   const leaving = leavingOf(tool, args)
 
@@ -283,6 +276,9 @@ export async function heldAgain(
         twice
           ? shownCall(tool, args, PAID_ALREADY[language])
           : `${AGAIN[language]} · ${shownCall(tool, args)}`,
+        call.kind === 'pay'
+          ? heldPayment(tool, args, twice ? 'repeated' : 'again', service)
+          : undefined,
       )
       .catch(() => 'rejected' as const)
 
@@ -294,5 +290,5 @@ export async function heldAgain(
     known = same
   }
 
-  return (await write()) ? undefined : heldAgain(who, tool, args, known)
+  return (await write()) ? undefined : heldAgain(who, tool, args, { agreed: known, service })
 }

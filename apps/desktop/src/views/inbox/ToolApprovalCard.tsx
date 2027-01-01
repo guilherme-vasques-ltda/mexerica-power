@@ -44,6 +44,7 @@ export function ToolApprovalCard({
     title: request.approvalTitle,
     description: request.body,
     input: request.input,
+    payment: request.payment,
   }
   const details = useRecordedApprovalDetails(
     teamId,
@@ -109,6 +110,8 @@ export function ToolApprovalCard({
             agentId={null}
             name={source.title || undefined}
             action={asks.action}
+            payment={asks.payment}
+            sent={asks.sent}
             known={saysWhatItAsks(asks)}
             partial={asks.cut}
             incomplete={request.approvalNeedsDetails && (!call || typeof call.input === 'string')}
