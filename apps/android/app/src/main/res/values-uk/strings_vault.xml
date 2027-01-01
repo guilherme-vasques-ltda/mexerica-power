@@ -30,7 +30,7 @@
     <string name="vault_delete">Видалити</string>
     <string name="vault_delete_title">Видалити %1$s?</string>
     <string name="vault_delete_body">Кожен пристрій втрачає його. Це неможливо скасувати.</string>
-    <string name="vault_name">Ім\'я</string>
+    <string name="vault_name">Назва</string>
     <string name="vault_name_rules">Літери, цифри, «.», «_» або «-», до 128.</string>
     <string name="vault_value">Значення</string>
     <string name="vault_too_large">До 64 КіБ.</string>

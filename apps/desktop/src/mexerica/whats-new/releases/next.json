@@ -1251,6 +1251,32 @@
     {
       "kind": "improved",
       "text": {
+        "en": "On Mac, **Skyberga** types and presses keys in about half the time.",
+        "pt-BR": "No Mac, a **Skyberga** digita e aperta teclas em cerca de metade do tempo.",
+        "pt-PT": "No Mac, a **Skyberga** escreve e carrega nas teclas em cerca de metade do tempo.",
+        "es": "En el Mac, **Skyberga** escribe y pulsa teclas en cerca de la mitad del tiempo.",
+        "es-AR": "En la Mac, **Skyberga** escribe y presiona teclas en cerca de la mitad del tiempo.",
+        "fr": "Sur Mac, **Skyberga** saisit du texte et appuie sur les touches en environ deux fois moins de temps.",
+        "it": "Sul Mac, **Skyberga** scrive e preme i tasti in circa metà del tempo.",
+        "de": "Auf dem Mac tippt **Skyberga** und drückt Tasten in etwa der halben Zeit.",
+        "pl": "Na Macu **Skyberga** wpisuje tekst i naciska klawisze mniej więcej dwa razy szybciej.",
+        "ru": "На Mac **Skyberga** печатает и нажимает клавиши примерно вдвое быстрее.",
+        "uk": "На Mac **Skyberga** друкує й натискає клавіші приблизно вдвічі швидше.",
+        "id": "Di Mac, **Skyberga** mengetik dan menekan tombol dalam kira-kira separuh waktu.",
+        "ja": "Mac で、**Skyberga** の文字入力とキー操作にかかる時間が約半分になりました。",
+        "ko": "Mac에서 **Skyberga**가 글자를 입력하고 키를 누르는 시간이 약 절반으로 줄었습니다.",
+        "zh-CN": "在 Mac 上，**Skyberga** 输入文字和按键所需的时间约为原来的一半。",
+        "zh-TW": "在 Mac 上，**Skyberga** 輸入文字和按鍵所需的時間約為原來的一半。",
+        "th": "บน Mac **Skyberga** พิมพ์และกดแป้นโดยใช้เวลาราวครึ่งหนึ่งของเดิม",
+        "hi": "Mac पर **Skyberga** अब लगभग आधे समय में टाइप करता है और कुंजियाँ दबाता है।",
+        "bn": "Mac-এ **Skyberga** এখন প্রায় অর্ধেক সময়ে টাইপ করে ও কী চাপে।",
+        "ur": "Mac پر **Skyberga** اب تقریباً آدھے وقت میں ٹائپ کرتا اور کلیدیں دباتا ہے۔",
+        "gn": "Mac-pe, **Skyberga** ohai ha ojopy teclakuéra haimete la mitad tiémpope."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
         "en": "Approval requests now say what will be done in plain words, in your language, and name the connector when the action belongs to one.",
         "pt-BR": "Os pedidos de autorização agora dizem o que será feito em palavras simples, no seu idioma, e trazem o nome do conector quando a ação é de um.",
         "pt-PT": "Os pedidos de autorização dizem agora o que será feito em palavras simples, no seu idioma, e mostram o nome do conector quando a ação é de um.",
@@ -1873,6 +1899,32 @@
       }
     },
     {
+      "kind": "fixed",
+      "text": {
+        "en": "With Codex, **Stop** now also ends the command that was running. Before, the chat stopped and the command went on to the end. What you left running in an earlier request stays on.",
+        "pt-BR": "No Codex, **Parar** agora também encerra o comando que estava rodando. Antes, a conversa parava e o comando ia até o fim. O que você deixou rodando num pedido anterior continua.",
+        "pt-PT": "No Codex, **Parar** agora também termina o comando que estava em execução. Antes, a conversa parava e o comando ia até ao fim. O que deixou em execução num pedido anterior continua.",
+        "es": "En Codex, **Detener** ahora también termina el comando que se estaba ejecutando. Antes, la conversación se detenía y el comando seguía hasta el final. Lo que dejaste en marcha en una petición anterior continúa.",
+        "es-AR": "En Codex, **Detener** ahora también termina el comando que se estaba ejecutando. Antes, la conversación se detenía y el comando seguía hasta el final. Lo que dejaste corriendo en un pedido anterior continúa.",
+        "fr": "Avec Codex, **Arrêter** met maintenant fin aussi à la commande en cours. Avant, la conversation s’arrêtait et la commande allait jusqu’au bout. Ce que vous avez laissé tourner lors d’une demande précédente continue.",
+        "it": "Con Codex, **Ferma** ora termina anche il comando in esecuzione. Prima la conversazione si fermava e il comando andava avanti fino alla fine. Quello che hai lasciato in esecuzione in una richiesta precedente continua.",
+        "de": "Bei Codex beendet **Stopp** jetzt auch den laufenden Befehl. Bisher hielt der Chat an und der Befehl lief bis zum Ende weiter. Was Sie in einer früheren Anfrage laufen ließen, läuft weiter.",
+        "pl": "W Codex przycisk **Zatrzymaj** kończy teraz także uruchomione polecenie. Wcześniej rozmowa się zatrzymywała, a polecenie działało do końca. To, co zostało uruchomione we wcześniejszej prośbie, działa dalej.",
+        "ru": "В Codex кнопка **Остановить** теперь завершает и выполнявшуюся команду. Раньше чат останавливался, а команда работала до конца. То, что вы оставили работать в более раннем запросе, продолжает работать.",
+        "uk": "У Codex кнопка **Зупинити** тепер завершує й команду, що виконувалася. Раніше чат зупинявся, а команда працювала до кінця. Те, що ви залишили працювати в попередньому запиті, працює далі.",
+        "id": "Di Codex, **Hentikan** kini juga mengakhiri perintah yang sedang berjalan. Sebelumnya, percakapan berhenti tetapi perintahnya berjalan sampai selesai. Yang Anda biarkan berjalan dari permintaan sebelumnya tetap berjalan.",
+        "ja": "Codex では、**停止**を押すと実行中のコマンドも終了するようになりました。以前は会話が止まっても、コマンドは最後まで動いていました。前の依頼で動かしたままにしたものは、そのまま動き続けます。",
+        "ko": "Codex에서 **중지**를 누르면 이제 실행 중이던 명령도 끝납니다. 이전에는 대화만 멈추고 명령은 끝까지 실행되었습니다. 이전 요청에서 실행해 둔 것은 계속 실행됩니다.",
+        "zh-CN": "使用 Codex 时，**停止**现在也会结束正在运行的命令。以前对话停了，命令仍会运行到结束。您在之前的请求中留着运行的内容会继续运行。",
+        "zh-TW": "使用 Codex 時，**停止**現在也會結束正在執行的指令。以前對話停了，指令仍會執行到結束。您在先前的請求中留著執行的內容會繼續執行。",
+        "th": "เมื่อใช้ Codex ปุ่ม **หยุด** จะจบคำสั่งที่กำลังทำงานอยู่ด้วยแล้ว ก่อนหน้านี้การสนทนาหยุด แต่คำสั่งยังทำงานต่อจนจบ สิ่งที่คุณเปิดทิ้งไว้ในคำขอก่อนหน้ายังทำงานต่อ",
+        "hi": "Codex में **रोकें** अब चल रही कमांड को भी बंद करता है। पहले बातचीत रुक जाती थी और कमांड अंत तक चलती रहती थी। पिछले अनुरोध में जो आपने चलता छोड़ा था, वह चलता रहता है।",
+        "bn": "Codex-এ **থামান** এখন চলমান কমান্ডটিও শেষ করে। আগে কথোপকথন থামত, কিন্তু কমান্ড শেষ পর্যন্ত চলত। আগের অনুরোধে আপনি যা চালু রেখেছিলেন, তা চলতে থাকে।",
+        "ur": "Codex میں **روکیں** اب چلتی ہوئی کمانڈ کو بھی ختم کرتا ہے۔ پہلے گفتگو رک جاتی تھی اور کمانڈ آخر تک چلتی رہتی تھی۔ پچھلی درخواست میں جو آپ نے چلتا چھوڑا تھا وہ چلتا رہتا ہے۔",
+        "gn": "Codex-pe, **Epyta** ombotýma avei comando oikóva hína. Yma, ñemongeta opyta ha comando oho opa peve. Rehejava’ekue oiko peteĩ jerure mboyveguápe oiko gueteri."
+      }
+    },
+    {
       "kind": "improved",
       "text": {
         "en": "With a fallback list, a conversation now uses more of the weekly or monthly limit of your main AI: it moves to the next one under 5% left, no longer 10%.",
@@ -1977,29 +2029,29 @@
       }
     },
     {
-      "kind": "improved",
+      "kind": "fixed",
       "text": {
-        "en": "On Mac, **Skyberga** types and presses keys in about half the time.",
-        "pt-BR": "No Mac, a **Skyberga** digita e aperta teclas em cerca de metade do tempo.",
-        "pt-PT": "No Mac, a **Skyberga** escreve e carrega nas teclas em cerca de metade do tempo.",
-        "es": "En el Mac, **Skyberga** escribe y pulsa teclas en cerca de la mitad del tiempo.",
-        "es-AR": "En la Mac, **Skyberga** escribe y presiona teclas en cerca de la mitad del tiempo.",
-        "fr": "Sur Mac, **Skyberga** saisit du texte et appuie sur les touches en environ deux fois moins de temps.",
-        "it": "Sul Mac, **Skyberga** scrive e preme i tasti in circa metà del tempo.",
-        "de": "Auf dem Mac tippt **Skyberga** und drückt Tasten in etwa der halben Zeit.",
-        "pl": "Na Macu **Skyberga** wpisuje tekst i naciska klawisze mniej więcej dwa razy szybciej.",
-        "ru": "На Mac **Skyberga** печатает и нажимает клавиши примерно вдвое быстрее.",
-        "uk": "На Mac **Skyberga** друкує й натискає клавіші приблизно вдвічі швидше.",
-        "id": "Di Mac, **Skyberga** mengetik dan menekan tombol dalam kira-kira separuh waktu.",
-        "ja": "Mac で、**Skyberga** の文字入力とキー操作にかかる時間が約半分になりました。",
-        "ko": "Mac에서 **Skyberga**가 글자를 입력하고 키를 누르는 시간이 약 절반으로 줄었습니다.",
-        "zh-CN": "在 Mac 上，**Skyberga** 输入文字和按键所需的时间约为原来的一半。",
-        "zh-TW": "在 Mac 上，**Skyberga** 輸入文字和按鍵所需的時間約為原來的一半。",
-        "th": "บน Mac **Skyberga** พิมพ์และกดแป้นโดยใช้เวลาราวครึ่งหนึ่งของเดิม",
-        "hi": "Mac पर **Skyberga** अब लगभग आधे समय में टाइप करता है और कुंजियाँ दबाता है।",
-        "bn": "Mac-এ **Skyberga** এখন প্রায় অর্ধেক সময়ে টাইপ করে ও কী চাপে।",
-        "ur": "Mac پر **Skyberga** اب تقریباً آدھے وقت میں ٹائپ کرتا اور کلیدیں دباتا ہے۔",
-        "gn": "Mac-pe, **Skyberga** ohai ha ojopy teclakuéra haimete la mitad tiémpope."
+        "en": "A Vault key that an Agent opens on a computer is now removed as soon as that request ends, or sooner if someone else writes, instead of staying for up to 10 minutes.",
+        "pt-BR": "A chave do Cofre que um Agente abre em um computador agora é apagada assim que aquele pedido termina, ou antes, se outra pessoa escrever, em vez de ficar por até 10 minutos.",
+        "pt-PT": "A chave do Cofre que um Agente abre num computador é agora apagada assim que esse pedido termina, ou antes, se outra pessoa escrever, em vez de ficar até 10 minutos.",
+        "es": "La clave de la Bóveda que un Agente abre en un ordenador ahora se borra en cuanto termina esa solicitud, o antes si escribe otra persona, en lugar de quedarse hasta 10 minutos.",
+        "es-AR": "La clave de la Bóveda que un Agente abre en una computadora ahora se borra apenas termina ese pedido, o antes si escribe otra persona, en lugar de quedar hasta 10 minutos.",
+        "fr": "Une clé du Coffre qu’un Agent ouvre sur un ordinateur est désormais supprimée dès la fin de cette demande, ou plus tôt si une autre personne écrit, au lieu de rester jusqu’à 10 minutes.",
+        "it": "Una chiave della Volta che un Agente apre su un computer ora viene eliminata appena finisce quella richiesta, o prima se scrive un’altra persona, invece di restare fino a 10 minuti.",
+        "de": "Ein Tresor-Schlüssel, den ein Agent auf einem Computer öffnet, wird jetzt entfernt, sobald diese Anfrage endet, oder früher, wenn eine andere Person schreibt, statt bis zu 10 Minuten zu bleiben.",
+        "pl": "Klucz ze Skarbca, który Agent otwiera na komputerze, jest teraz usuwany zaraz po zakończeniu tej prośby albo wcześniej, jeśli napisze ktoś inny, zamiast pozostawać do 10 minut.",
+        "ru": "Ключ из Хранилища, который Агент открывает на компьютере, теперь удаляется сразу после завершения этого запроса или раньше, если напишет другой человек, а не остаётся до 10 минут.",
+        "uk": "Ключ зі Сховища, який Агент відкриває на комп’ютері, тепер видаляється одразу після завершення цього запиту або раніше, якщо напише інша людина, а не залишається до 10 хвилин.",
+        "id": "Kunci Vault yang dibuka Agen di komputer kini dihapus begitu permintaan itu selesai, atau lebih cepat jika orang lain menulis, bukan bertahan hingga 10 menit.",
+        "ja": "エージェントがコンピューターで開いたボールトのキーは、最長 10 分残るのではなく、その依頼が終わるとすぐに、ほかの人が書き込んだ場合はその前に削除されるようになりました。",
+        "ko": "에이전트가 컴퓨터에서 연 보관함 키는 이제 최대 10분 동안 남지 않고 그 요청이 끝나는 즉시, 다른 사람이 글을 쓰면 그 전에 삭제됩니다.",
+        "zh-CN": "智能体在电脑上打开的保险库密钥，现在会在该请求结束后立即删除，如果其他人发来消息则会更早删除，不再保留最多 10 分钟。",
+        "zh-TW": "智慧體在電腦上開啟的保險庫金鑰，現在會在該要求結束後立即刪除，如果其他人傳來訊息則會更早刪除，不再保留最多 10 分鐘。",
+        "th": "คีย์ในห้องนิรภัยที่เอเจนต์เปิดบนคอมพิวเตอร์ จะถูกลบทันทีที่คำขอนั้นจบลง หรือก่อนหน้านั้นหากมีคนอื่นเขียนเข้ามา แทนที่จะอยู่นานถึง 10 นาที",
+        "hi": "एजेंट कंप्यूटर पर तिजोरी की जो कुंजी खोलता है, वह अब 10 मिनट तक रहने के बजाय वह अनुरोध पूरा होते ही हटा दी जाती है, या कोई और लिखे तो उससे पहले।",
+        "bn": "এজেন্ট কম্পিউটারে ভল্টের যে কী খোলে, তা এখন ১০ মিনিট পর্যন্ত না থেকে সেই অনুরোধ শেষ হলেই মুছে যায়, অন্য কেউ লিখলে তারও আগে।",
+        "ur": "ایجنٹ کمپیوٹر پر والٹ کی جو کلید کھولتا ہے، وہ اب 10 منٹ تک رہنے کے بجائے وہ درخواست ختم ہوتے ہی حذف ہو جاتی ہے، یا کوئی اور لکھے تو اس سے پہلے۔",
+        "gn": "Peteĩ Agente oipe’áva Bóveda clave computadora-pe ko’áĝa oñembogue opa vove upe mba’ejerure, térã mboyve ambue tapicha ohai ramo, opyta rangue 10 aravo’i peve."
       }
     }
   ]

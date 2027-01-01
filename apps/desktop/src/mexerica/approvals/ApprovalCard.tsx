@@ -5,6 +5,7 @@ import { t } from '../../i18n'
 import { ApprovalExplain } from '../approval-explain/ApprovalExplain'
 import { payLabel, paymentTitle } from '../payment-card/payment'
 import { PaymentAsked, PaymentSent } from '../payment-card/PaymentAsked'
+import { PaymentKeptInSight } from '../payment-card/PaymentKeptInSight'
 import { PocketActions } from '../pocket/Pocket'
 import { PocketCard } from '../pocket/PocketCard'
 import { AlwaysInAutomation } from '../trigger-editor/AlwaysInAutomation'
@@ -128,6 +129,7 @@ export const ApprovalCard = forwardRef<HTMLDivElement, ApprovalCardProps>(functi
         {beforeDetails}
         {wrapDetails ? wrapDetails(detail) : detail}
         {!known && !answered && <UnknownApproval {...{ partial, disabled, onAskAgain, onDeny }} />}
+        {payment && !answered && <PaymentKeptInSight payment={payment} />}
         {known && !answered && (
           <PocketActions>
             <Button
