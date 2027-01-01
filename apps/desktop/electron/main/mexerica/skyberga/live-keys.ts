@@ -2,6 +2,7 @@
 // Broad keyboard combos that Live may send to the admitted front window. Quick keeps its closed list.
 import { isQuickInput } from './quick-input.ts'
 import type { DraftCheck } from './step-draft.ts'
+import type { Part } from './field-reader.ts'
 
 import type { QuickInput } from './quick-input.ts'
 
@@ -85,7 +86,7 @@ export type MenuInput = { action: 'menu'; menu: string }
 /** Text for the field where Finder edits a name: written into that control, never as keys. */
 export type NameInput = { action: 'name_text'; text: string }
 /** What a field said before, written over what was just selected in it. Only "undo" asks for it. */
-export type PutBackInput = { action: 'put_back'; text: string }
+export type PutBackInput = { action: 'put_back'; text: string; chosen: Part }
 export type WindowInput = QuickInput | LiveKeysInput | MenuInput | NameInput
 
 /**
@@ -181,7 +182,17 @@ export function shortcutOf(value: unknown): string | null {
 
 /** Anything else with a text in it is refused: no step writes this way. */
 export const isPutBack = (input: WindowInput | PutBackInput) =>
-  input.action === 'put_back' && input.text.length > 0 && input.text.length <= 4096
+  input.action === 'put_back' &&
+  input.text.length <= 4096 &&
+  input.text.length + input.chosen.length > 0 &&
+  [input.chosen.at, input.chosen.length].every((n) => Number.isSafeInteger(n) && n >= 0) &&
+  /^[a-f0-9]{64}$/.test(input.chosen.whole)
+
+/** What "undo" asks of the executor: to write, or to erase, only over what it selected. */
+export const overSelected = ({ text, chosen }: PutBackInput) =>
+  text
+    ? ({ action: 'paste', text, chosen } as const)
+    : ({ action: 'live_keys', keys: 'delete', chosen } as const)
 
 /** What the executor may receive for the front window. */
 export function isWindowInput(input: WindowInput): boolean {

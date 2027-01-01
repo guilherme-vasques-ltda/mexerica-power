@@ -7,6 +7,7 @@ import { confirmReason } from './confirm-policy.ts'
 import { askField, READ_MS, sameField, spareReader } from './field-reader.ts'
 import { movesCursor } from './live-keys.ts'
 import { textFingerprint } from './step-draft.ts'
+import { namesSecret } from './saved/secrets.ts'
 import { otherTab, tabOf } from './step-tab.ts'
 import { isShellSurface } from './surface-policy.ts'
 import { changed, shows } from './text-change.ts'
@@ -37,7 +38,7 @@ type Kept = WindowAddress &
 type Rest<T> = T extends [unknown, ...infer R] ? R : never
 type Driver = Pick<
   ReturnType<typeof desktopDriver>,
-  'prepare' | 'prepareQuickInput' | 'preparePaste'
+  'prepare' | 'prepareQuickInput' | 'preparePutBack'
 >
 type Prepare = Parameters<typeof createActionRunner>[0]['prepare']
 export type PutBack = 'done' | 'none' | 'changed' | 'unsure'
@@ -81,7 +82,8 @@ export function createUndoText(
       executable,
       { pid, startTime, windowId, ...where },
       ({ role, names }) =>
-        !confirmReason({ appName, bundleId, windowTitle, url, role, label: names }),
+        !confirmReason({ appName, bundleId, windowTitle, url, role, label: names }) &&
+        !names.some((name) => namesSecret(name.replace(/(\p{Ll})(\p{Lu})/gu, '$1 $2'))),
       signal,
     )
 
@@ -205,11 +207,10 @@ export function createUndoText(
       const [target, signal] = rest
 
       if (input.action === 'put_back')
-        return undoing ? driver.preparePaste(input.text, target, signal) : null
+        return undoing ? driver.preparePutBack(input, target, signal) : null
       const keys = input.action === 'live_keys' ? input.keys : null
       const edits = keys !== null && EDITS.test(keys)
 
-      if (undoing) return driver.prepareQuickInput(input, ...rest)
       await settling
       const [was, job] = await Promise.all([
         edits ? read(target, signal) : null,
@@ -250,7 +251,7 @@ export function createUndoText(
      */
     async putBack(
       signal: AbortSignal,
-      write: (input: WindowInput | PutBackInput) => Promise<QuickInputOutcome>,
+      write: (input: PutBackInput) => Promise<QuickInputOutcome>,
     ): Promise<PutBack | null> {
       if (!executable) return null
       await settling
@@ -269,15 +270,13 @@ export function createUndoText(
         return 'changed'
       const { role, bounds, before } = entry
       const { at, length, old } = changed(before, entry.after)
-      const part = { at, length, whole: textFingerprint(entry.after) }
-      const chosen = async (where: Partial<Field>) =>
-        (await field(entry, signal, { ...where, part }))?.selected === true
+      const chosen = { at, length, whole: textFingerprint(entry.after) }
+      const select = async (where: Partial<Field>) =>
+        (await field(entry, signal, { ...where, part: chosen }))?.selected === true
 
-      if (!(await chosen({ role, bounds })) && !(await chosen({}))) return 'changed'
+      if (!(await select({ role, bounds })) && !(await select({}))) return 'changed'
       undoing = true
-      const sent = await write(
-        old ? { action: 'put_back', text: old } : { action: 'live_keys', keys: 'delete' },
-      ).finally(() => {
+      const sent = await write({ action: 'put_back', text: old, chosen }).finally(() => {
         undoing = false
       })
 
@@ -285,7 +284,9 @@ export function createUndoText(
       kept = kept.filter((one) => one !== entry)
       for (const wait of [0, 120, 300]) {
         await new Promise((resolve) => setTimeout(resolve, wait))
-        if ((await read(entry, signal))?.text === before) return 'done'
+        const is = await read(entry, signal)
+
+        if (is?.text === before && sameField(entry, is)) return 'done'
       }
 
       return 'unsure'

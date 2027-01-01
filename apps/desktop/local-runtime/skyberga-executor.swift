@@ -61,6 +61,7 @@ private struct Request: Decodable {
     let drop: Bounds?
     let amount: Double?
     let hold: Bool?
+    var chosen: Chosen?
 }
 
 private struct Bounds: Decodable {
@@ -97,6 +98,23 @@ private struct DraftCheck: Decodable {
               identity.matches(field), let value = written(field),
               fingerprint(value) == text else { return false }
         return true
+    }
+}
+
+/// A stretch of the text of a field, which "undo" selected. It only writes while that is still what is
+/// selected, in the same text, where the cursor is: the page may take the cursor elsewhere meanwhile.
+private struct Chosen: Decodable {
+    let at, length: Int
+    let whole: String
+
+    func holds(_ app: AXUIElement) -> Bool {
+        var now = CFRange()
+        guard let field = element(attr(app, kAXFocusedUIElementAttribute)), !secure(field),
+              let role = attr(field, kAXRoleAttribute) as? String, textRoles.contains(role),
+              let text = written(field), fingerprint(text) == whole,
+              let value = attr(field, kAXSelectedTextRangeAttribute), CFGetTypeID(value) == AXValueGetTypeID(),
+              AXValueGetValue(unsafeBitCast(value, to: AXValue.self), .cfRange, &now) else { return false }
+        return now.location == at && now.length == length
     }
 }
 
@@ -787,7 +805,7 @@ private func performNameField(_ request: Request, _ app: AXUIElement, _ window: 
         }
         return Evidence(verified: false, via: "ax-insert", observedSummary: "unconfirmed")
     }
-    guard request.draft == nil else { return refused }
+    guard request.draft == nil, request.chosen == nil else { return refused }
     if request.action == "name_text" {
         guard let text = request.text, !text.isEmpty, text.utf16.count <= 255,
               !text.unicodeScalars.contains(where: { $0.properties.generalCategory == .control })
@@ -839,7 +857,8 @@ private func performFrontWindow(_ request: Request) -> Evidence {
     // Both are drawn by another process, which never sees a key sent to this one.
     let sheet = attr(focusedWindow, kAXRoleAttribute) as? String == "AXSheet" ||
         attr(focusedWindow, kAXIdentifierAttribute) as? String == "open-panel"
-    guard frontWindowEvents(request, window, sheet: sheet) else { return refused }
+    guard request.chosen?.holds(app) ?? true,
+          frontWindowEvents(request, window, sheet: sheet) else { return refused }
     // Let posted events drain before main disarms the watchdog for this tag.
     Thread.sleep(forTimeInterval: 0.08)
     let mouse = request.action == "window_scroll" && request.mode == "act"
@@ -1060,6 +1079,7 @@ private func perform(_ request: Request) -> Evidence {
     let draft = request.action == "click" ? Draft(app, besides: hit) : nil
     let expected = isText ? expectedText(hit, prior, request.text) : nil
     if isText && (expected == nil || expected == prior.value) { return refused }
+    guard request.chosen?.holds(app) ?? true else { return refused }
     var via: String?
     var result: AXError = .actionUnsupported
     if webText, let text = request.text {
@@ -1231,13 +1251,12 @@ private func writtenMark(_ pid: pid_t, _ windowId: CGWindowID, save: [String]) -
 /// The text of one field, or the selection of a part of it, for "undo". The names of the field go out
 /// first, and its text is only read after main says that they are not the ones of a password.
 private struct FieldProbe: Decodable {
-    struct Part: Decodable { let at, length: Int; let whole: String }
     let pid: Int32
     let startTime: String
     let windowId: CGWindowID
     let role: String?
     let bounds: Bounds?
-    let part: Part?
+    let part: Chosen?
 
     static let maxText = 20_000
 
@@ -1256,7 +1275,7 @@ private struct FieldProbe: Decodable {
         return exactElementAtCenter(app, request)
     }
 
-    private func select(_ part: Part, in field: AXUIElement, of app: AXUIElement, _ text: String) -> Bool {
+    private func select(_ part: Chosen, in field: AXUIElement, of app: AXUIElement, _ text: String) -> Bool {
         let whole = text as NSString
         guard fingerprint(text) == part.whole, part.at >= 0, part.length >= 0, part.at <= whole.length,
               part.length <= whole.length - part.at else { return false }
