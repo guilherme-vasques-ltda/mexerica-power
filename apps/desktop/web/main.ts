@@ -41,6 +41,8 @@ const webChannels = {
   'window:take-page': () => null,
   // No changes of this computer to undo.
   'mexerica:checkpoints': () => null,
+  // No videos kept on this computer.
+  'mexerica:listLocalVideos': () => [],
   // No page of the computer's own browser to show.
   'browser:live': () => ({ tabs: [] }),
   ...Object.fromEntries(
