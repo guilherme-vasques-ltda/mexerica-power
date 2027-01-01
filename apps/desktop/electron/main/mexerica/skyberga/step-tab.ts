@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 312] -- Which tab and which form a step belongs to are read in one place. */
+/* eslint max-lines: ["error", 309] -- Which tab and which form a step belongs to are read in one place. */
 // Which tab of a browser the steps are in, and what was typed there. The helper numbers the page's
 // element and its address apart, and only the numbers leave it: `started/helper:element:address`.
 import { isBody, isBrowser, isField, recipientOf } from './recipient.ts'
@@ -186,20 +186,17 @@ const placed = (wrote: Wrote | undefined, window: StepWindow, tab: string | unde
 const scrolls = ({ step, direct }: WorkStep) =>
   step?.action === 'scroll' || direct?.action === 'window_scroll'
 
-const MOVES = /^(?:(?:shift\+)?tab|up|down|left|right|space)$/iu
-
 /**
- * It only scrolls, chooses an option or moves the cursor in the form. What was typed is read back
- * before the form goes, so a page that changed with it still sends nothing.
+ * It only scrolls, or chooses an option of the form. What was typed is read back before the form
+ * goes, so a page that changed with it still sends nothing.
  */
 const staysInForm = (step: WorkStep) =>
   scrolls(step) ||
   (!step.ends &&
-    ((step.step?.action === 'click' &&
-      step.step.args.button !== 'right' &&
-      !step.step.args.to &&
-      /^AX(?:RadioButton|CheckBox)$/u.test(step.selector?.role ?? '')) ||
-      (step.direct?.action === 'keys' && MOVES.test(step.direct.keys))))
+    step.step?.action === 'click' &&
+    step.step.args.button !== 'right' &&
+    !step.step.args.to &&
+    /^AX(?:RadioButton|CheckBox)$/u.test(step.selector?.role ?? ''))
 
 function adding(wrote: Wrote | undefined, field: WorkStep, tab: string, generation: number): Wrote {
   const here = sameTab(wrote?.tab, tab) ? wrote : undefined
