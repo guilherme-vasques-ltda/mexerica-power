@@ -176,6 +176,7 @@ function withoutGit() {
   }
 }
 
+if (windows) run('node --test apps/runtime/test/mexerica-windows-short-home.test.mjs')
 run('npm install --global bun@1.4.5 pnpm@10')
 // npm leaves only a .cmd shim on Windows, which a program started without a shell does not find.
 if (windows) {
