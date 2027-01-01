@@ -7,6 +7,7 @@ import { ObjectId } from 'mongodb'
 import { config } from '@/config'
 import { closeDb, connectDb } from '@/lib/db'
 import { errorHandler } from '@/lib/errors'
+import { teams } from '@/lib/identity/shared'
 import { DELIVERABLE_VERSIONS_TEAM_DATA } from '@/mexerica/team-data/deliverable-versions-data'
 import { DELIVERABLES_TEAM_DATA } from '@/mexerica/team-data/project-deliverables-data'
 
@@ -20,6 +21,7 @@ import { deliverables, mongoDeliverableStore, purgeExpiredDeliverables } from '.
 
 import type { ProjectDoc } from '../schema'
 import type { DeliverableDoc, DeliverableSource } from './schema'
+import type { DeliverableDeps } from './service'
 import type { NuphosTeamRole } from '@/lib/identity/types'
 import type { TeamAuthVariables } from '@/lib/identity/request-variables'
 
@@ -53,22 +55,22 @@ async function made(over: Partial<ProjectDoc> = {}) {
   return doc
 }
 
-type Who = { userId: string; role?: NuphosTeamRole }
+type Who = { userId: string; role?: NuphosTeamRole; teamId?: string }
 type Item = { id: string; revision: number; title: string; content?: string }
 type Version = { revision: number; title: string; content?: string; author: DeliverableSource }
 
-function harness() {
+function harness(deps: Partial<DeliverableDeps> = {}) {
   const app = new Hono<{ Variables: TeamAuthVariables }>()
   const who: Who = { userId: ana }
 
   app.onError(errorHandler)
   app.use('*', async (c, next) => {
-    c.set('teamId', team)
+    c.set('teamId', who.teamId ?? team)
     c.set('userId', who.userId)
     c.set('teamRole', who.role ?? 'EDITOR')
     await next()
   })
-  app.route('/', createDeliverableRoutes({ enabled: () => true, now: () => at }))
+  app.route('/', createDeliverableRoutes({ enabled: () => true, now: () => at, ...deps }))
   const call = async (method: string, path: string, body?: unknown) => {
     const res = await app.request(path, {
       method,
@@ -80,11 +82,19 @@ function harness() {
     return { status: res.status, body: (res.status === 204 ? {} : await res.json()) as never }
   }
 
-  return { call, as: (next: Who) => Object.assign(who, { role: undefined }, next) }
+  return {
+    call,
+    as: (next: Who) => Object.assign(who, { role: undefined, teamId: undefined }, next),
+  }
 }
 
-async function create(h: ReturnType<typeof harness>, projectId: string, title = 'Plano') {
-  const res = await h.call('POST', `/${projectId}`, { kind: 'plan', title, content: 'v1' })
+async function create(
+  h: ReturnType<typeof harness>,
+  projectId: string,
+  title = 'Plano',
+  folder = '',
+) {
+  const res = await h.call('POST', `/${projectId}`, { kind: 'plan', title, content: 'v1', folder })
 
   expect(res.status).toBe(201)
 
@@ -99,9 +109,24 @@ describe.skipIf(!database)('deliverable history and trash in Mongo', () => {
     if (config.mongoUri !== process.env.TEST_MONGODB_URI || !/test/i.test(config.mongoDb))
       throw new Error('Use an isolated test database')
     await connectDb()
+    await teams().insertOne({
+      _id: new ObjectId(team),
+      ownerID: new ObjectId(ana),
+      name: 'Deliverable approvals test',
+      avatarUrl: '',
+      contactEmails: [],
+      createdAt: at,
+      updatedAt: at,
+      members: [ana, bia, caio].map((id) => ({
+        userId: new ObjectId(id),
+        role: 'EDITOR',
+        joinedAt: at,
+      })),
+    })
   })
 
   afterAll(async () => {
+    await teams().deleteOne({ _id: new ObjectId(team) })
     await projects().deleteMany({ teamId: team })
     await deliverables().deleteMany({ teamId: team })
     await deliverableVersions().deleteMany({ teamId: team })
@@ -140,6 +165,176 @@ describe.skipIf(!database)('deliverable history and trash in Mongo', () => {
     await h.call('POST', url, { expectedApproval: null })
     expect((await h.call('POST', url, { expectedApproval })).status).toBe(409)
     expect(await approved()).toHaveLength(1)
+  })
+
+  test('the approvals list orders receipts by saved folder and title, breaking ties by document and revision', async () => {
+    const h = harness()
+    const project = await made()
+    const path = `/${project._id}`
+    const nested = await create(h, project._id, 'A', 'Pasta')
+    const later = await create(h, project._id, 'Z')
+    const first = await create(h, project._id, 'Plano')
+    const second = await create(h, project._id, 'Plano')
+
+    expect(
+      (await h.call('PATCH', `${path}/${first.id}`, { expectedRevision: 1, content: 'v2' })).status,
+    ).toBe(200)
+    for (const [id, revision] of [
+      [nested.id, 1],
+      [later.id, 1],
+      [first.id, 2],
+      [second.id, 1],
+      [first.id, 1],
+    ]) {
+      expect(
+        (
+          await h.call('POST', `${path}/${id}/versions/${String(revision)}/approval`, {
+            expectedApproval: null,
+          })
+        ).status,
+      ).toBe(200)
+    }
+
+    h.as({ userId: bia, role: 'VIEWER' })
+    const list = await h.call('GET', `${path}/approvals`)
+    const { items } = list.body as { items: { deliverableId: string; revision: number }[] }
+    const duplicateTitles = [first.id, second.id]
+      .sort((a, b) => a.localeCompare(b))
+      .flatMap((id) =>
+        id === first.id
+          ? [
+              [id, 1],
+              [id, 2],
+            ]
+          : [[id, 1]],
+      )
+
+    expect(list.status).toBe(200)
+    expect(items.map(({ deliverableId, revision }) => [deliverableId, revision])).toEqual([
+      ...duplicateTitles,
+      [later.id, 1],
+      [nested.id, 1],
+    ])
+    h.as({ userId: bia, teamId: new ObjectId().toHexString() })
+    expect((await h.call('GET', `${path}/approvals`)).status).toBe(404)
+  })
+
+  test('losing project access mid-request hides both the receipt list and the exact revision content', async () => {
+    const project = await made({ visibility: 'members', memberIds: [bia] })
+    const owner = harness()
+    const item = await create(owner, project._id)
+    const path = `/${project._id}`
+    const versionPath = `${path}/${item.id}/versions/1`
+    const revoked = { $set: { memberIds: [] } }
+
+    expect(
+      (await owner.call('POST', `${versionPath}/approval`, { expectedApproval: null })).status,
+    ).toBe(200)
+
+    const duringQuery = harness({
+      store: {
+        ...mongoDeliverableStore,
+        async list(...args) {
+          const rows = await mongoDeliverableStore.list(...args)
+
+          await projects().updateOne({ _id: project._id, teamId: team }, revoked)
+
+          return rows
+        },
+        async version(...args) {
+          const row = await mongoDeliverableStore.version(...args)
+
+          await projects().updateOne({ _id: project._id, teamId: team }, revoked)
+
+          return row
+        },
+      },
+    })
+
+    duringQuery.as({ userId: bia, role: 'VIEWER' })
+    expect((await duringQuery.call('GET', `${path}/approvals`)).status).toBe(404)
+    await projects().updateOne({ _id: project._id, teamId: team }, { $set: { memberIds: [bia] } })
+    expect((await duringQuery.call('GET', versionPath)).status).toBe(404)
+    expect((await owner.call('GET', versionPath)).body).toMatchObject({
+      item: { revision: 1, content: 'v1', approval: { userId: ana } },
+    })
+  })
+
+  test('the approvals list omits a deliverable moved to the trash during assembly', async () => {
+    const project = await made()
+    const owner = harness()
+    const item = await create(owner, project._id)
+    const path = `/${project._id}`
+
+    expect(
+      (
+        await owner.call('POST', `${path}/${item.id}/versions/1/approval`, {
+          expectedApproval: null,
+        })
+      ).status,
+    ).toBe(200)
+
+    const duringQuery = harness({
+      store: {
+        ...mongoDeliverableStore,
+        async list(...args) {
+          const rows = await mongoDeliverableStore.list(...args)
+
+          await mongoDeliverableStore.trash(team, project._id, item.id, 1, ana, at)
+
+          return rows
+        },
+      },
+    })
+    const list = await duringQuery.call('GET', `${path}/approvals`)
+
+    expect(list.status).toBe(200)
+    expect(list.body as { items: unknown[] }).toEqual({ items: [] })
+  })
+
+  test('removal from the team during the final lookup prevents returning approval data', async () => {
+    const project = await made()
+    const owner = harness()
+    const item = await create(owner, project._id)
+    const approvalsPath = `/${project._id}/approvals`
+    const versionPath = `/${project._id}/${item.id}/versions/1`
+    const member = { _id: new ObjectId(team), 'members.userId': new ObjectId(bia) }
+    const remove = () => teams().updateOne(member, { $set: { 'members.$.deletedAt': at } })
+    const restore = () => teams().updateOne(member, { $unset: { 'members.$.deletedAt': '' } })
+    let lookups = 0
+    const duringQuery = harness({
+      store: {
+        ...mongoDeliverableStore,
+        async list(...args) {
+          const rows = await mongoDeliverableStore.list(...args)
+
+          if (++lookups === 2) await remove()
+
+          return rows
+        },
+        async version(...args) {
+          const row = await mongoDeliverableStore.version(...args)
+
+          await remove()
+
+          return row
+        },
+      },
+    })
+    const approved = await owner.call('POST', `${versionPath}/approval`, { expectedApproval: null })
+
+    expect(approved.status).toBe(200)
+    duringQuery.as({ userId: bia, role: 'VIEWER' })
+    try {
+      expect((await duringQuery.call('GET', approvalsPath)).status).toBe(403)
+      await restore()
+      expect((await duringQuery.call('GET', versionPath)).status).toBe(403)
+    } finally {
+      await restore()
+    }
+    expect((await owner.call('GET', versionPath)).body).toMatchObject({
+      item: { revision: 1, content: 'v1', approval: { userId: ana } },
+    })
   })
 
   test('every save is a version with its author, and restoring one adds a new revision on top', async () => {
