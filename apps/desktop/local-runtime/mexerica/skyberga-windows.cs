@@ -158,6 +158,7 @@ static class Windows {
 
   public static int PidOf(IntPtr window) { int pid; Native.GetWindowThreadProcessId(window, out pid); return pid; }
   static string Kind(IntPtr window) { var text = new StringBuilder(256); Native.GetClassName(window, text, 256); return text.ToString(); }
+  public static bool IsDialog(IntPtr window) { return Kind(window) == "#32770"; }
   public static string Title(IntPtr window) { var text = new StringBuilder(1024); Native.GetWindowText(window, text, 1024); return text.ToString(); }
   public static IntPtr At(int x, int y) {
     return Native.GetAncestor(Native.WindowFromPoint(new Native.Point { X = x, Y = y }), 2);
@@ -1158,12 +1159,29 @@ sealed class Executor {
   }
 
   static string Lines(string text) { return text.Replace("\r\n", "\n").Replace('\r', '\n'); }
+  AutomationElement FileNameEditor(AutomationElement combo) {
+    if (role != "AXComboBox" || action != "type_text" || !Windows.IsDialog(window))
+      return null;
+    var childId = combo.Current.AutomationId == "FileNameControlHost" ? "1001" :
+      combo.Current.AutomationId == "1148" ? "1148" : null;
+    if (childId == null) return null;
+    var children = combo.FindAll(TreeScope.Children, new AndCondition(
+      new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Edit),
+      new PropertyCondition(AutomationElement.AutomationIdProperty, childId)));
+    if (children.Count != 1) return null;
+    var edit = children[0];
+    var bounds = Control.Frame(edit);
+    return edit.Current.ProcessId == pid && !edit.Current.IsPassword && bounds != null &&
+      place.Contains(bounds.Value) ? edit : null;
+  }
   Fields Type(AutomationElement item) {
     var text = Lines(Tools.Text(request, "text") ?? "");
     if (text.Length == 0 || text.Length > 4096 || text.Any(c => char.IsControl(c) && c != '\n')) return Refused;
     if (action != "paste" && !Control.IsText(role)) return Refused;
     if (text.Contains("\n") && role == "AXTextField") return Refused;
-    var before = Control.Value(item);
+    var edit = mode == "act" ? FileNameEditor(item) : null;
+    var field = edit ?? item;
+    var before = Control.Value(field);
     if (before == null) return TraceRefused("no-value");
     if (mode == "background") {
       var value = Control.As<ValuePattern>(item, ValuePattern.Pattern);
@@ -1172,19 +1190,21 @@ sealed class Executor {
       Do(() => value.SetValue(text.Replace("\n", "\r\n")));
       return Written(item, before, text, "ax-value");
     }
-    if (!item.Current.HasKeyboardFocus) {
+    if (!field.Current.HasKeyboardFocus) {
       if (!May(item)) return TraceRefused("before-focus");
-      Do(item.SetFocus);
-      for (var i = 0; i < 10 && !item.Current.HasKeyboardFocus; i++) Thread.Sleep(20);
+      Do(field.SetFocus);
+      for (var i = 0; i < 10 && !field.Current.HasKeyboardFocus; i++) Thread.Sleep(20);
     }
     var via = action == "paste" ? "paste-protected" : "pid-events";
     var first = true;
     foreach (var part in Parts(text)) {
-      if (!InFront() || !item.Current.HasKeyboardFocus || item.Current.IsPassword || !(first ? May(item) : InTime(900))) return first ? TraceRefused("focus-or-surface") : Told(via, "unconfirmed");
+      if (!InFront() || !field.Current.HasKeyboardFocus || field.Current.IsPassword ||
+          (edit != null && !Automation.Compare(edit, FileNameEditor(item) ?? item)) ||
+          !(first ? May(item) : InTime(900))) return first ? TraceRefused("focus-or-surface") : Told(via, "unconfirmed");
       if (!Send.Text(part, tag)) return first ? Refused : Told(via, "unconfirmed");
       first = false;
     }
-    return Written(item, before, text, via);
+    return Written(field, before, text, via);
   }
   static IEnumerable<string> Parts(string text) {
     foreach (Match part in Regex.Matches(text, "\n|[^\n]{1,100}[\uDC00-\uDFFF]?")) yield return part.Value;

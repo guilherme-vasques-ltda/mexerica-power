@@ -57,6 +57,7 @@ export function readSurface(
         ? [String(target.appPid), String(target.windowId)]
         : []
   const pages = withPages ? PAGES : []
+  const tracing = process.env.MEXERICA_SKYBERGA_PROOF_TRACE === '1'
 
   try {
     const value = JSON.parse(
@@ -68,8 +69,14 @@ export function readSurface(
       }),
     ) as Sample
 
-    return sampleOf(value)
-  } catch {
+    const sample = sampleOf(value)
+    if (tracing && !sample) console.info('[windows-proof] surface decode')
+    return sample
+  } catch (error) {
+    if (tracing) {
+      const details = error as { code?: string; status?: number }
+      console.info('[windows-proof] surface process', details.code ?? 'exit', details.status ?? '')
+    }
     return null
   }
 }
