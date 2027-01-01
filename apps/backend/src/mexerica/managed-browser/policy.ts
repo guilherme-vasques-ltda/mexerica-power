@@ -49,7 +49,10 @@ export function permitsManagedBrowserStream(
 ): boolean {
   if (!agentOnlyComputer(device)) return purpose !== 'managedBrowser'
 
-  return (device.cloudWork?.teamId ?? device.box?.teamId) === teamId && (purpose === 'managedBrowser' || internal.has(purpose))
+  return (
+    (device.cloudWork?.teamId ?? device.box?.teamId) === teamId &&
+    (purpose === 'managedBrowser' || internal.has(purpose))
+  )
 }
 
 export async function rejectManagedControl(runtimeId: string | undefined) {

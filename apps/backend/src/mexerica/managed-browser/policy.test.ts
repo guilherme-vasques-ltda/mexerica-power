@@ -55,11 +55,12 @@ test('admits Agent transport but denies every interactive stream even for the de
 })
 
 test('cloud work belongs to its original team without giving a person control', async () => {
-  const device = {cloudWork: {teamId:'team',workId:'job'}}
+  const device = { cloudWork: { teamId: 'team', workId: 'job' } }
   const load = async () => device as AgentDevice
-  expect(await managedBrowserBinding(runtime,'team',load)).toEqual({mode:'managed',ref})
-  expect(await managedBrowserBinding(runtime,'other',load)).toEqual({mode:'unknown'})
-  expect(permitsManagedBrowserStream(device,'team','managedBrowser')).toBe(true)
-  expect(permitsManagedBrowserStream(device,'other','transport')).toBe(false)
-  expect(permitsManagedBrowserStream(device,'team','browser')).toBe(false)
+
+  expect(await managedBrowserBinding(runtime, 'team', load)).toEqual({ mode: 'managed', ref })
+  expect(await managedBrowserBinding(runtime, 'other', load)).toEqual({ mode: 'unknown' })
+  expect(permitsManagedBrowserStream(device, 'team', 'managedBrowser')).toBe(true)
+  expect(permitsManagedBrowserStream(device, 'other', 'transport')).toBe(false)
+  expect(permitsManagedBrowserStream(device, 'team', 'browser')).toBe(false)
 })
