@@ -27,6 +27,8 @@ export type ProjectIssuesProps = {
   issueId: string | null
   onIssueChange: (issueId: string | null) => void
   onBack?: () => void
+  /** Where the page that holds the issues keeps their actions; its own header goes then. */
+  actionsIn?: HTMLElement | null
   /** Opens where a person connects their Linear account. */
   onConnectLinear?: () => void
   /** Opens the conversation of a Task. */
@@ -58,7 +60,9 @@ function Area({ at, props }: { at: Where; props: ProjectIssuesProps }) {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <Header projectName={props.projectName} onBack={props.onBack} />
+      {props.actionsIn === undefined && (
+        <Header projectName={props.projectName} onBack={props.onBack} />
+      )}
       <div className="flex min-h-0 flex-1 flex-col overflow-auto">
         {state ? (
           <Unseen at={at} state={state} props={props} onRetry={() => void link.refetch()} />
@@ -120,7 +124,11 @@ function Unseen({
     return (
       <>
         <Notice
-          title={t('Link this project to Linear')}
+          title={
+            state.canEdit
+              ? t('Link this project to Linear')
+              : t('This project is not linked to Linear yet')
+          }
           text={
             state.canEdit
               ? t('The issues show up here and the Agent keeps Linear up to date while it works.')

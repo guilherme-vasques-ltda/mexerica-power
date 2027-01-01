@@ -161,6 +161,22 @@ test('a payment the person did not ask for is not even asked about', async () =>
   assert.equal(happened, 0)
 })
 
+test('a payment goes on after the fields of its page were filled in', async () => {
+  const name = { action: 'type', role: 'AXTextField', label: 'Name', text: 'Ana' }
+  const [buy] = CASES.pay.list
+
+  for (const calls of [[[name, buy]], [[name], [buy]]]) {
+    const { report, questions, happened } = await run('pay', yes, undefined, calls)
+
+    assert.deepEqual(
+      questions.map(({ kind, to }) => [kind, to]),
+      [CASES.pay.asks],
+      JSON.stringify(report),
+    )
+    assert.equal(happened, 1)
+  }
+})
+
 test('a click that came alone is asked about by what it presses', () => {
   const asks = (redactedLabel: string, role = 'AXButton', args: object = { button: 'left' }) =>
     clickQuestion({
