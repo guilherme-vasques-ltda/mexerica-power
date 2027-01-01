@@ -67,7 +67,13 @@ export type Consent = 'yes' | 'no' | 'unset'
 
 export type LinkState =
   | { linked: false; access: 'none'; canEdit: boolean }
-  | { linked: true; access: 'none' | 'reconnect' | 'unavailable'; canEdit: boolean }
+  | {
+      linked: true
+      access: 'none' | 'reconnect' | 'unavailable'
+      canEdit: boolean
+      /** With no access: they already connected a Linear of their own. Older servers leave it out. */
+      connected?: boolean
+    }
   | {
       linked: true
       access: 'ok'

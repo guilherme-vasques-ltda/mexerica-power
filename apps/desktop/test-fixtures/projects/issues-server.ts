@@ -41,6 +41,8 @@ function linkState(screen: string): LinkState {
   if (!(linked ?? !['unlinked', 'unlinkedmember', 'link'].includes(screen)))
     return { linked: false, access: 'none', canEdit: screen !== 'unlinkedmember' }
   if (screen === 'noaccount') return { linked: true, access: 'none', canEdit: false }
+  if (screen === 'noaccess')
+    return { linked: true, access: 'none', canEdit: false, connected: true }
   if (screen === 'reconnect') return { linked: true, access: 'reconnect', canEdit: true }
   if (screen === 'unavailable') return { linked: true, access: 'unavailable', canEdit: true }
 
