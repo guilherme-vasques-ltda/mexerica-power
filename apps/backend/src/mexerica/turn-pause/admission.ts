@@ -2,7 +2,7 @@
 // place that says what may go on meanwhile; every way a turn starts or takes work off the queue
 // asks here.
 import { SLACK_CHANNEL_SENDER_PREFIX } from '@/lib/agent/db/channel-notes'
-import { piHeldConversation } from '@/mexerica/engine/pi-switch'
+import { heldOnPi, piHeldConversation } from '@/mexerica/engine/pi-switch'
 import { refusal } from '@/lib/claude-code-preview/runtime-refusal'
 import { logError } from '@/lib/observability'
 
@@ -50,8 +50,12 @@ const isItsEffect = (pause: TurnPause, message: Queued) =>
   message.id === pauseNoteId(pause._id, 'continue')
 
 /** What holds this session back, or null when nothing does. */
-export async function pauseGate(sessionId: string): Promise<PauseGate | null> {
-  if (await piHeldConversation(sessionId))
+export async function pauseGate(
+  sessionId: string,
+  /** The conversation, where the caller has just read it. */
+  known?: Parameters<typeof heldOnPi>[0],
+): Promise<PauseGate | null> {
+  if (await (known ? heldOnPi(known) : piHeldConversation(sessionId)))
     return { status: 'model_off', admits: outsideThePause, sources: CHANNEL_SOURCES }
   const pause = turnPauseActive() ? await currentPause(sessionId) : null
 

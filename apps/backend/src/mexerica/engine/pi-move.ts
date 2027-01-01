@@ -81,7 +81,9 @@ const notOffered = () =>
   new AppError(409, 'model_not_offered', 'The destination does not offer this Agent’s model.')
 
 export const picked = (row: AgentConversation) => {
-  const pick = row.claudeCodePreview ? storedPick(row.claudeCodePreview) : row.initialSessionConfig
+  const pick = row.claudeCodePreview
+    ? storedPick(row.claudeCodePreview, row.agentRuntime)
+    : row.initialSessionConfig
 
   return pick?.model === 'default' ? { ...pick, model: undefined } : (pick ?? {})
 }

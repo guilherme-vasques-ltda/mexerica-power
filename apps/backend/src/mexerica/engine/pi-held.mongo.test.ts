@@ -32,6 +32,7 @@ const { claimAgentRunOrEnqueue } = await import('@/routes/agent/claim-or-enqueue
 const { claimAgentRunForSession, hasActiveAgentRunForSession } =
   await import('@/routes/agent/run-registry')
 const { admitQueueableChat } = await import('@/routes/agent/session-queue-turn')
+const { keepsModel } = await import('./pi-move')
 const { returnFromPi } = await import('./pi-return')
 const { assertPiOn, heldOnPi } = await import('./pi-switch')
 const { ENGINE } = await import('./report')
@@ -228,6 +229,17 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a model only Pi has, once Pi is 
     const mine = engine('mine', 'key-a')
     const same = await add('key-a/second')
     const other = await add('key-b/second')
+    // Pi may list its models without saying which one it is on: the one it started on counts.
+    const unsaid = await add('key-a/second', {
+      claudeCodePreview: {
+        openabSessionId: 'sess',
+        runtimeUrl: 'ws://pi.invalid',
+        runtimeDefaults: { model: 'key-a/second' },
+        sessionConfig: [
+          { id: 'model', name: 'Model', kind: 'model', currentValue: '', options: [] },
+        ],
+      },
+    })
 
     listed = [pi, managed, mine]
     await goBack()
@@ -236,6 +248,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a model only Pi has, once Pi is 
       initialSessionConfig: { model: 'second' },
     })
     expect((await row(other)).runtimeId).toBe(piId)
+    expect(keepsModel(await row(unsaid), mine)).toBe(true)
     const doubtful = await add('key-a/second')
 
     listed = [pi, mine, engine('twin', 'key-a')]

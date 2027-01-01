@@ -3,7 +3,7 @@
 import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
-import { getConversationBySessionId } from '@/lib/agent/db'
+import { agentConversations } from '@/lib/agent/db/shared'
 import { parseLocalRuntimeId } from '@/lib/agent/devices/local-runtime/address'
 import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence'
 import { getAgentDevice } from '@/lib/agent/devices/store'
@@ -68,7 +68,12 @@ export async function heldOnPi(
 }
 
 export const piHeldConversation = async (sessionId: string) =>
-  heldOnPi(await getConversationBySessionId(sessionId))
+  heldOnPi(
+    await agentConversations().findOne(
+      { sessionId },
+      { projection: { _id: 0, teamId: 1, runtimeId: 1 } },
+    ),
+  )
 
 /** The last word before a prompt leaves, for what never waited in the queue (a chat channel's post). */
 export async function assertPiOn(teamId: string, runtimeId: string | undefined): Promise<void> {
