@@ -275,6 +275,15 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       await closeDb()
     })
 
+    test('a purchase suspended by management opens no payment', async () => {
+      await retained()
+      await stockOrders().updateMany({ teamId }, { $set: { 'access.operatorSuspendedAt': clock } })
+      await expect(resume(owner, 'while-suspended')).rejects.toMatchObject({
+        code: 'needs_support',
+      })
+      expect((await sale()).resumeAttempt).toBeUndefined()
+    })
+
     test('the buyer became a member: another administrator resumes the same computer', async () => {
       await retained()
       const before = await order()
