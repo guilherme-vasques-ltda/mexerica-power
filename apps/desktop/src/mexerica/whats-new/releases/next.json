@@ -1,6 +1,32 @@
 {
   "items": [
     {
+      "kind": "new",
+      "text": {
+        "en": "On Mac, ask Skyberga to watch one window and let you know when the text you’re waiting for appears. It only notifies you, and you can stop it at any time.",
+        "pt-BR": "No Mac, peça à Skyberga para vigiar uma janela e avisar quando aparecer o texto que você espera. Ela só avisa, e você pode parar a vigia quando quiser.",
+        "pt-PT": "No Mac, peça à Skyberga para vigiar uma janela e avisar quando aparecer o texto que espera. Ela só avisa, e pode parar a vigia quando quiser.",
+        "es": "En el Mac, pídele a Skyberga que vigile una ventana y te avise cuando aparezca el texto que esperas. Solo te avisa y puedes detener la vigilancia cuando quieras.",
+        "es-AR": "En la Mac, pedile a Skyberga que vigile una ventana y te avise cuando aparezca el texto que esperás. Solo te avisa y podés detener la vigilancia cuando quieras.",
+        "fr": "Sur Mac, demandez à Skyberga de surveiller une fenêtre et de vous prévenir quand le texte attendu apparaît. Il vous avertit sans agir, et vous pouvez arrêter la surveillance à tout moment.",
+        "it": "Sul Mac, chiedi a Skyberga di tenere d’occhio una finestra e di avvisarti quando compare il testo che aspetti. Ti avvisa senza intervenire e puoi interrompere il controllo in qualsiasi momento.",
+        "de": "Bitte Skyberga auf dem Mac, ein Fenster zu beobachten und dir Bescheid zu geben, sobald der erwartete Text erscheint. Skyberga benachrichtigt dich nur, und du kannst die Beobachtung jederzeit beenden.",
+        "pl": "Na Macu poproś Skyberga o obserwowanie jednego okna i powiadomienie, gdy pojawi się oczekiwany tekst. Skyberga tylko Cię powiadamia, a obserwację możesz zatrzymać w dowolnej chwili.",
+        "ru": "На Mac попросите Skyberga следить за одним окном и сообщить, когда появится нужный текст. Skyberga только уведомит вас, а наблюдение можно остановить в любой момент.",
+        "uk": "На Mac попросіть Skyberga стежити за одним вікном і повідомити, коли з’явиться потрібний текст. Skyberga лише сповістить вас, а спостереження можна зупинити будь-коли.",
+        "id": "Di Mac, minta Skyberga mengawasi satu jendela dan memberi tahu Anda saat teks yang ditunggu muncul. Skyberga hanya memberi tahu, dan Anda dapat berhenti mengawasi kapan saja.",
+        "ja": "Mac で Skyberga にウインドウを見守るよう頼むと、待っていたテキストが表示されたときに通知します。操作はせず、見守りはいつでも停止できます。",
+        "ko": "Mac에서 Skyberga에 창 하나를 지켜보다가 기다린 텍스트가 나타나면 알려 달라고 하세요. 알림만 보내며, 언제든지 지켜보기를 멈출 수 있습니다.",
+        "zh-CN": "在 Mac 上，请 Skyberga 留意一个窗口，在你等待的文字出现时通知你。它只会通知，不会执行操作，你可以随时停止。",
+        "zh-TW": "在 Mac 上，請 Skyberga 留意一個視窗，在你等待的文字出現時通知你。它只會通知，不會執行操作，你可以隨時停止。",
+        "th": "บน Mac ให้ Skyberga เฝ้าดูหน้าต่างหนึ่งบาน แล้วแจ้งเมื่อข้อความที่รอปรากฏขึ้น Skyberga จะแจ้งเตือนเท่านั้น และคุณหยุดเฝ้าดูได้ทุกเมื่อ",
+        "hi": "Mac पर Skyberga से एक विंडो पर नज़र रखने और मनचाहा टेक्स्ट दिखते ही बताने को कहें। वह सिर्फ़ सूचना देगा, और आप निगरानी कभी भी रोक सकते हैं।",
+        "bn": "Mac-এ Skyberga-কে একটি উইন্ডোতে নজর রাখতে বলুন, যাতে অপেক্ষায় থাকা লেখাটি দেখা দিলেই আপনাকে জানায়। এটি শুধু জানায়, আর আপনি যেকোনো সময় নজর রাখা বন্ধ করতে পারেন।",
+        "ur": "Mac پر Skyberga سے کہیں کہ ایک ونڈو پر نظر رکھے اور مطلوبہ متن ظاہر ہوتے ہی آپ کو بتائے۔ یہ صرف اطلاع دیتا ہے اور آپ کسی بھی وقت نگرانی روک سکتے ہیں۔",
+        "gn": "Mac-pe, ejerure Skyberga-pe omaña hag̃ua peteĩ ventána rehe ha tomomarandu ndéve ojehechauka vove pe jehaipyre reha’arõva. Omomarandu añoite, ha ikatu remombyta omaña hag̃ua reipotaha jave."
+      }
+    },
+    {
       "kind": "fixed",
       "text": {
         "en": "In the Windows preview, Skyberga can read more page text in Edge, including headings, table cells and field names.",
