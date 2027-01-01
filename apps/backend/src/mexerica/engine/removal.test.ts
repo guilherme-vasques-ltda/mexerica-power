@@ -54,6 +54,15 @@ describe('the switch is off by default', () => {
     expect(piMoveOn()).toBe(config.mexericaEnginePiMove)
   })
 
+  test('a team on the list is offered the move, and no other', () => {
+    config.mexericaEnginePiMoveTeams = ['pilot']
+    try {
+      expect([piMoveOn('pilot'), piMoveOn('other'), piMoveOn()]).toEqual([true, false, false])
+    } finally {
+      config.mexericaEnginePiMoveTeams = []
+    }
+  })
+
   test('OpenCode is still picked as before', () => {
     expect(pick([openCode, pi])).toBe('oc')
     expect(pick([boxOpenCode, pi])).toBe('box-oc')

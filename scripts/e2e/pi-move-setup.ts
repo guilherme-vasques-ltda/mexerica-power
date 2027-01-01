@@ -18,7 +18,10 @@ const engineFile =
   process.env.ENGINE_FILE ??
   join(DESKTOP_DIR, 'build/local-runtime/.cache/mexerica-engine/core.mjs')
 
-export async function startMove() {
+/** `env` is read each time the server starts, so a rehearsal can change it and start the server again. */
+export async function startMove({
+  env = { MEXERICA_ENGINE_ENABLED: 'true', MEXERICA_ENGINE_PI_MOVE: 'true' },
+}: { env?: Record<string, string> } = {}) {
   execFileSync('bun', [resolve(import.meta.dirname, 'engine-host-build.ts'), host], {
     cwd: DESKTOP_DIR,
     stdio: 'inherit',
@@ -27,7 +30,7 @@ export async function startMove() {
   const stack = await startStack({
     backendStub: {
       preload: resolve(import.meta.dirname, 'cli-release-stub.ts'),
-      env: { MEXERICA_ENGINE_ENABLED: 'true', MEXERICA_ENGINE_PI_MOVE: 'true' },
+      env,
     },
   })
   const as = client(stack.apiUrl, stack.token)

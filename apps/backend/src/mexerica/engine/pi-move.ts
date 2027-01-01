@@ -109,7 +109,7 @@ async function toPi(
   target: RuntimeInstance,
   models: PiModels,
 ) {
-  if (!piMoveOn()) throw unavailable()
+  if (!piMoveOn(row.teamId)) throw unavailable()
   const engine = requireEmbedded(source, row.userId)
   const prefix = piPrefix(engine)
 

@@ -180,6 +180,7 @@ export const config = {
   mexericaLeanToolsCodex: bool('MEXERICA_LEAN_TOOLS_CODEX', true),
   mexericaEngineEnabled: bool('MEXERICA_ENGINE_ENABLED', false),
   mexericaEnginePiMove: bool('MEXERICA_ENGINE_PI_MOVE', false),
+  mexericaEnginePiMoveTeams: optionalList('MEXERICA_ENGINE_PI_MOVE_TEAMS'),
   mexericaEngineRemoval: bool('MEXERICA_ENGINE_REMOVAL', false),
   mexericaBotResourceMonitor: bool('MEXERICA_BOT_RESOURCE_MONITOR', true),
   mexericaEngineImpossibl: bool('MEXERICA_ENGINE_IMPOSSIBL', true),

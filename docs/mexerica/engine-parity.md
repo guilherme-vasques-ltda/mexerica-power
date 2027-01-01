@@ -122,7 +122,7 @@ the embedded engine is deleted (the order is in MEP-2826).
 
 `MEXERICA_ENGINE_PI_MOVE=true` lets the owner of an idle Agent move it from the embedded engine to Pi
 on the same computer, through the existing `POST /agent/bots/:sessionId/engine`. It is off by default
-and nothing moves by itself. The way back works even with the variable off, while
+and nothing moves by itself. `MEXERICA_ENGINE_PI_MOVE_TEAMS` does the same for the teams it lists. The way back works even with the variable off, while
 `MEXERICA_ENGINE_ENABLED` is on. Turning that one off as well leaves no embedded engine to return to.
 The Desktop offers it in the Agent's details, under **Where it runs**; iPhone, Android and the CLI do
 not. `GET /agent/bots/:sessionId/engine` says which way is open, to the Agent's owner only.
@@ -148,7 +148,8 @@ Tests: `server/engine/pi-move.test.ts`, `server/engine/pi-move.mongo.test.ts`,
 `scripts/e2e/run-pi-move.ts` runs both engines through the real server. `scripts/e2e/run-pi-round-trip.ts`
 takes an Agent with 45 messages of the person's to Pi, back and to Pi again, and after each move
 counts what the person sees, what the model is sent, the file, the connector's calls and an open
-question, which holds the move until it is answered. `scripts/e2e/pi-installed-move.ts` does the same in the installed app, on a Mac and on Windows, and `pi-installed-finish.ts` finishes an interrupted return there. The bench ran the embedded module and the real
+question, which holds the move until it is answered. `scripts/e2e/pi-installed-move.ts` does the same in the installed app, on a Mac and on Windows, and `pi-installed-finish.ts` finishes an interrupted return there. `scripts/e2e/run-pi-pilot.ts` names one team, moves, forgets the team and
+returns, three times over. The bench ran the embedded module and the real
 Pi in turns over two round trips.
 
 ### What a move loses, in either direction
