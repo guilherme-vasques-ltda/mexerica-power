@@ -7,6 +7,7 @@ import { loadChannelsWhenNeeded, NotInBrowser } from './electron.ts'
 
 import { accountsChannels } from '../electron/main/channels-accounts'
 import { agentChannels } from '../electron/main/channels-agent'
+import { agentReadChannels } from '../electron/main/channels-agent-read'
 import { agentChannelChannels } from '../electron/main/channels-agent-channels'
 import { appChannels } from '../electron/main/channels-app'
 import { boxChannels } from '../electron/main/channels-box'
@@ -78,6 +79,7 @@ const channels = {
   ...monitoringChannels,
   ...gitChannels,
   ...agentChannels,
+  ...agentReadChannels,
   ...agentChannelChannels,
   ...boxChannels,
   ...webChannels,
