@@ -92,6 +92,85 @@ test('the text inside such a button counts as the button', async () => {
   assert.deepEqual(asked, ['AXStaticText', 'AXStaticText'])
 })
 
+/** What goes out of a filled page after each list of steps, one call each, with every question refused. */
+async function calls(
+  lists: object[][],
+  { part, turns = false }: { part?: string; turns?: boolean },
+) {
+  const mac = fakeMac()
+  const safari = mac.windows.Safari!
+  const press = (now: typeof mac) => void now.sent.push('pressed')
+
+  mac.front = 'Safari'
+  const inside = safari.controls.push({ role: 'AXButton', label: 'Tô dentro', press }) - 1
+
+  if (part) safari.controls.push({ role: part, label: 'Tô dentro', inside, press })
+  const { steps, controller, hold } = await fakeSession(mac, { bar: false })
+
+  hold.subscribe((now) => {
+    if (!now) return
+    hold.shown(now.id, now.check)
+    setTimeout(() => hold.cancel(now.id), 5)
+  })
+  let reason: string | undefined
+
+  for (const [at, list] of [[type('Name'), type('Email')], ...lists].entries()) {
+    const id = randomUUID()
+    let readings = 0
+
+    // The first look at the page for the press gets no answer.
+    mac.reading = () => {
+      if (at && part && ++readings === 1) mac.blind = 1
+    }
+    steps.start(
+      controller.grant()!,
+      turns ? `turn ${String(at)}` : 'turn',
+      id,
+      readWorkSteps(list)!,
+    )
+    reason = (await steps.wait(id, 20_000))?.steps.at(-1)?.reason
+  }
+
+  return { sent: mac.sent, reason }
+}
+const join = (mark = {}, role = 'AXButton') => ({
+  action: 'click',
+  role,
+  label: 'Tô dentro',
+  ...mark,
+})
+const SENDS = { what: 'form', ends: 'send' }
+
+test('a button the Agent said sends is not pressed by calling it something else', async () => {
+  const fields = [type('Name'), type('Email')]
+
+  for (const turns of [false, true])
+    for (const lists of [
+      [[...fields, join(SENDS)], [join({ what: 'other' })]],
+      [[join()], [join(SENDS)], [join({ what: 'other' })]],
+    ])
+      assert.deepEqual((await calls(lists, { turns })).sent, [], JSON.stringify([turns, lists]))
+})
+
+test('only what leaves the text on the page goes unasked', async () => {
+  assert.deepEqual(await calls([[join({ what: 'message' })]], {}), {
+    sent: [],
+    reason: 'effect_unknown',
+  })
+  for (const role of ['AXStaticText', 'AXImage', 'AXGroup', 'AXHeading', 'AXCell', 'AXUnknown'])
+    for (const mark of [{}, { what: 'form' }])
+      assert.deepEqual(
+        await calls([[join(mark, role)]], { part: role }),
+        { sent: [], reason: 'effect_unknown' },
+        role,
+      )
+})
+
+test('a name that shows something and then does more is in doubt', async () => {
+  for (const label of ['Escolher e confirmar', 'Choose and book', 'Select and continue'])
+    assert.deepEqual(await run(label, {}, false), [0, 0], label)
+})
+
 test('what only moves, searches, saves or cancels does not ask', async () => {
   for (const label of ['Próximo', 'Next →', 'Voltar', 'Buscar', 'Salvar', 'Cancelar', 'Cancel'])
     assert.deepEqual(await run(label, { what: 'form' }, false), [0, 1], label)

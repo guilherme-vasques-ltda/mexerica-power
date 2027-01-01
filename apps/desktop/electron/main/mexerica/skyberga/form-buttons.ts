@@ -50,15 +50,19 @@ const SHOW_WORDS = list(`
     | lihat | tampilkan | selengkapnya | bantuan | urutkan | salin | cetak | pilih
   `).join('|')
 const SHOWS = new RegExp(`^(?:${SHOW_WORDS})(?![\\p{L}\\p{M}])`, 'u')
+/** It does two things, and the second may send, as in "Select and continue". */
+const TWO = /\s(?:e|y|i|et|und|and|dan|и|і|&|\+)\s/u
 
 /** Whether a name leaves in doubt that the button sends what was filled in. A day or a page does not. */
 const inDoubt = (label: string) => {
   const name = label.normalize('NFKC').toLowerCase().trim()
 
-  return sendsForm(name) && !SHOWS.test(name) && !/^\p{Nd}+$/u.test(name)
+  return sendsForm(name) && (!SHOWS.test(name) || TWO.test(name)) && !/^\p{Nd}+$/u.test(name)
 }
 
-const PARTS = /^AX(?:StaticText|Image|Group)$/u
+const PARTS = /^AX(?:StaticText|Image|Group|Heading|Cell|Unknown)$/u
+/** What the Bot says of a button that leaves on the page what was typed there. */
+const KEEPS = new Set<unknown>(['other', 'note', 'file'])
 
 /**
  * A click in a page with text not sent yet, on a button whose name does not say what it does, when
@@ -68,7 +72,7 @@ export async function unsaidEffect(
   { ends, said, step, selector }: WorkStep,
   button: (role: string, label: string) => Promise<{ role: string; name: string } | null>,
 ): Promise<boolean> {
-  if (ends || said.what !== undefined || step?.action !== 'click') return false
+  if (ends || KEEPS.has(said.what) || step?.action !== 'click') return false
   if (step.args.to || step.args.button === 'right' || !selector) return false
   const { role, redactedLabel: label } = selector
 
