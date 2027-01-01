@@ -7,7 +7,7 @@ import { showsPage } from './recipient.ts'
 import { sameSurface } from './surface-policy.ts'
 import type { ControlIdentity } from './control-identity.ts'
 import type { AxSnapshot } from './ax-resolver.ts'
-import type { HoldFor } from './hold.ts'
+import type { Agreed } from './aim.ts'
 import type { Place } from './step-place.ts'
 import type { WorkStep } from './work-step.ts'
 import type { Sight, StepWindow } from './window-view.ts'
@@ -34,7 +34,7 @@ export type StepBinding = {
   moved?: (tab: string | undefined) => boolean
   draft?: DraftCheck
   /** What the person already said yes to. It is good for that, and not for a button that does another thing. */
-  agreed?: HoldFor['kind']
+  agreed?: Agreed
   /** The work goes on after this step even when its effect was not seen. */
   goesOn?: boolean
   /** Who asked tries again by itself when nothing was sent, and says it when it gives up. */

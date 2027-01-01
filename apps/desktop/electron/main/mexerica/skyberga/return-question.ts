@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // A Return with the cursor in a field sends what is written there, also when the person wrote it
 // and Skyberga did not. What the field holds is not read, so it is asked about in any case.
-import { NO_DRAFTS } from './recipient.ts'
+import { isDraft, NO_DRAFTS } from './recipient.ts'
 import { readWorkSteps, returns, sendsOnReturn } from './work-step.ts'
 
 import type { AxFacts } from './confirm-policy.ts'
@@ -50,4 +50,18 @@ export function returnThatSends(
   const sends = field && sendsOnReturn([field, step], NO_DRAFTS, window.bundleId)[1]
 
   return sends?.ends ? sends : null
+}
+
+/** A Return marked as sending with the cursor in a search box: it only searches. Null otherwise. */
+export function searchReturn(step: WorkStep, focus: AxFacts | null): WorkStep | null {
+  const { direct, recipient } = step
+
+  if (direct?.action !== 'keys' || !/^(?:return|enter)$/iu.test(direct.keys) || recipient)
+    return null
+  if (!focus || !/^AX(?:TextField|ComboBox)$/u.test(focus.role) || !nameOf(focus)) return null
+  const field = fieldInFocus(focus)
+
+  return field && !isDraft(field)
+    ? { ...step, ends: null, marked: false, mark: null, stays: true }
+    : null
 }

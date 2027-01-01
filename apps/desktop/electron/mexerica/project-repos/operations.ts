@@ -33,6 +33,8 @@ export type LinkDeps = {
   /** The native folder picker; null when the person gave up. */
   pick: (defaultPath: string) => Promise<string | null>
   links: { read: () => LinkedRepo[]; write: (links: LinkedRepo[]) => void }
+  /** What the app may link by itself later: not what the person let go, until they locate it. */
+  finds?: { accept: (key: RepoKey) => void; decline: (key: RepoKey) => void }
 }
 
 const refuse = (code: LinkRefusal): Answer => ({
@@ -72,7 +74,11 @@ export async function runRepoLink(
     return look()
   }
 
-  if (op.kind === 'unlinkRepo') return unlink()
+  if (op.kind === 'unlinkRepo') {
+    deps.finds?.decline(key)
+
+    return unlink()
+  }
   const root = await deps.localFolder({ projectId: project.id, folder: project.folder })
 
   if (root === null)
@@ -89,7 +95,14 @@ export async function runRepoLink(
   )
     return refuse('too_broad')
   if (!(await isCheckoutOf(folder.path, fullName))) return refuse('other_repository')
-  if (before?.path === folder.path && before.identity === folder.identity) return look()
+  deps.finds?.accept(key)
+  if (before?.path === folder.path && before.identity === folder.identity) {
+    const { auto, ...own } = before
+
+    if (auto) deps.links.write([...others(), own])
+
+    return look()
+  }
   // The copy in the project's own folder needs no link.
   if (folder.path === path.join(await realpath(root).catch(() => root), folderName(fullName)))
     return unlink()

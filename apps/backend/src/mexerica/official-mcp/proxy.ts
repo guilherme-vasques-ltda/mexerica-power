@@ -144,10 +144,11 @@ export function createOfficialMcpProxyHandler(deps: OfficialProxyDeps = {}) {
         throw new AppError(403, 'forbidden', 'Mailchimp draft change not approved. Do not retry.')
     }
     if (body && check?.allowed && check.writes) {
-      const held = await mcpHeldAgain(body, {
-        userId: usable.connection.userId,
-        sessionId: c.get('agent').sessionId,
-      })
+      const held = await mcpHeldAgain(
+        body,
+        { userId: usable.connection.userId, sessionId: c.get('agent').sessionId },
+        provider.id,
+      )
 
       if (held) throw new AppError(409, 'repeat_needs_approval', held)
     }

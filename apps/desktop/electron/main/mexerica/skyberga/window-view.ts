@@ -1,6 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint max-lines: ["error", 305] -- What one reading of a window tells is kept in one place. */
 import { createHash } from 'node:crypto'
 
+import { aimFor } from './aim.ts'
 import { redactAxLabel } from './decision-client.ts'
 import { ordinaryOrigin } from './browser-page.ts'
 import { openNames } from './window-names.ts'
@@ -22,6 +24,8 @@ export type WindowView = {
   app: string
   title: string
   controls: { role: string; label: string; text?: string }[]
+  pageText?: string[]
+  pageTextMore?: true
   /** More controls than fit here. */
   more: boolean
   /** The window is too long to be read whole. */
@@ -47,6 +51,8 @@ export type Sight = {
   pair?: string
   /** Every control of a role by its name, also past what `screen` holds. Never sent. */
   named?: (role: string) => string[]
+  /** What a press on this control does and for whom, read whole. Never sent. */
+  aim?: (role: string, label: string) => ReturnType<typeof aimFor>
   /** A field of the browser itself, outside the page. */
   own?: (step: WorkStep) => boolean
   /** The content that typing leaves as it is: no fields, and no buttons, which often follow them. */
@@ -89,15 +95,16 @@ const TAB = /^AX(?:RadioButton|TabButton)$/
 const FOLLOWS_TYPING = /Button$|^AXImage$|^AXMenuItem$/
 
 /** Whether a node is inside a field: what was typed shows there too. */
-function insideField({ nodes }: AxSnapshot) {
+function insideField({ nodes }: AxSnapshot, editing?: AxSnapshot['windowsEditing']) {
   const byIndex = new Map(nodes.map((node) => [node.index, node]))
 
-  return (parent: number | null) => {
+  return (parent: number | null, visible?: number) => {
     for (let at = parent, depth = 0; at !== null && depth < 64; depth++) {
       const node = byIndex.get(at)
 
       if (!node) return false
       if (FIELDS.has(node.role) || node.role === 'AXSecureTextField') return true
+      if (editing?.writable.has(at) && !editing.namedChoices.has(visible ?? -1)) return true
       at = node.parent_index
     }
 
@@ -234,6 +241,7 @@ export function sightOf(snapshot: AxSnapshot, probe?: MessageProbe): Sight {
       snapshot.nodes.flatMap((node) =>
         node.role === role && node.enabled !== false ? node.label || node.title || [] : [],
       ),
+    aim: (role, label) => aimFor(snapshot, role, label),
     window: {
       appPid: snapshot.pid,
       windowId: snapshot.window_id,
@@ -263,14 +271,15 @@ export function sightOf(snapshot: AxSnapshot, probe?: MessageProbe): Sight {
 }
 
 export function windowView(snapshot: AxSnapshot): WindowView {
-  const typed = insideField(snapshot)
+  const typed = insideField(snapshot, snapshot.windowsEditing)
   let above = ''
   const controls = snapshot.nodes.flatMap((node) => {
-    const { role, label, title, description, enabled, parent_index } = node
+    const { role, label, title, description, enabled, parent_index, index } = node
 
-    if (role === 'AXSecureTextField' || enabled === false || typed(parent_index)) return []
-    // The driver gives a field with no name what was typed in it as its label.
-    const text = (FIELDS.has(role) ? '' : label) || title || description || ''
+    if (role === 'AXSecureTextField' || enabled === false || typed(parent_index, index)) return []
+    if (snapshot.windowsEditing?.hideLabel.has(index)) return []
+    const fixedLabel = FIELDS.has(role) ? snapshot.windowsEditing?.fileNames.get(index) : label
+    const text = fixedLabel || title || description || ''
     const name = redactKeepingReceipt(text, above)
 
     above = text
@@ -279,11 +288,17 @@ export function windowView(snapshot: AxSnapshot): WindowView {
       ? [{ role, label: name, ...(node.text && { text: node.text }) }]
       : []
   })
+  const pageText = snapshot.pageText
+    ?.slice(0, MAX_CONTROLS)
+    .map((text, at, words) => redactKeepingReceipt(text, words[at - 1] ?? ''))
+    .filter(Boolean)
 
   return {
     app: redactAxLabel(snapshot.appName),
     title: redactAxLabel(snapshot.windowTitle),
     controls: controls.slice(0, MAX_CONTROLS),
+    ...(pageText?.length && { pageText }),
+    ...((snapshot.pageText?.length ?? 0) > MAX_CONTROLS && { pageTextMore: true as const }),
     more: snapshot.cut === true || controls.length > MAX_CONTROLS,
     ...(snapshot.cut === true && { cut: snapshot.cut }),
   }
