@@ -72,6 +72,20 @@ const KEY_SHAPES: RegExp[] = [
   /\beyJ[A-Za-z0-9_-]{5,4096}\.[A-Za-z0-9_-]{5,8192}\.[A-Za-z0-9_-]{5,4096}/g,
 ]
 
+/** Detect credential-shaped content without altering files or treating plain email as a key. */
+export function containsCredential(text: string): boolean {
+  return [PRIVATE_KEY, HEADER, BEARER, URL_USERINFO, QUERY_PARAM, ASSIGNMENT, ...KEY_SHAPES].some(
+    (pattern) => {
+      pattern.lastIndex = 0
+      const found = pattern.test(text)
+
+      pattern.lastIndex = 0
+
+      return found
+    },
+  )
+}
+
 /** The text with personal folder names, e-mail addresses, sign-ins, sensitive parameters, headers and keys hidden. */
 export function redactText(text: string): string {
   let out = text

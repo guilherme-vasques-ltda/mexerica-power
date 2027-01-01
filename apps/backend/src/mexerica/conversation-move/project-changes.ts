@@ -149,6 +149,38 @@ async function uploadProjectFile(input: {
   return { groupId: transfer.groupId, size: input.file.size, sha256: input.file.sha256 }
 }
 
+async function verifiedSelection(
+  conversation: Parameters<typeof previewProjectChanges>[0],
+  userId: string,
+  choices: ProjectChangeFile[],
+) {
+  const preview = await previewProjectChanges(conversation, userId)
+
+  if (!preview || 'unavailable' in preview)
+    throw new AppError(409, 'file_import_failed', 'Project changes are unavailable.')
+  const seen = new Set<string>()
+  const selected = choices.map((choice) => {
+    const current = preview.files.find((file) => file.path === choice.path)
+
+    if (
+      !current ||
+      seen.has(choice.path) ||
+      current.status !== choice.status ||
+      current.size !== choice.size ||
+      current.sha256 !== choice.sha256
+    )
+      throw new AppError(409, 'file_changed', 'Project changes changed while preparing the move.')
+    seen.add(choice.path)
+
+    return current
+  })
+
+  if (selected.length === 0)
+    throw new AppError(409, 'file_changed', 'Project changes changed while preparing the move.')
+
+  return selected
+}
+
 /** Stages only the explicitly selected paths, then imports them as an isolated package pre-move. */
 export async function carryProjectChanges(input: {
   conversation: Pick<
@@ -173,29 +205,7 @@ export async function carryProjectChanges(input: {
 
   if (!project || !canSeeProject(project, userId))
     throw new AppError(409, 'file_import_failed', 'Project changes are unavailable.')
-  const preview = await previewProjectChanges(conversation, userId)
-
-  if (!preview || 'unavailable' in preview)
-    throw new AppError(409, 'file_import_failed', 'Project changes are unavailable.')
-  const seen = new Set<string>()
-  const selected = input.selectedFiles.map((choice) => {
-    const current = preview.files.find((file) => file.path === choice.path)
-
-    if (
-      !current ||
-      seen.has(choice.path) ||
-      current.status !== choice.status ||
-      current.size !== choice.size ||
-      current.sha256 !== choice.sha256
-    )
-      throw new AppError(409, 'file_changed', 'Project changes changed while preparing the move.')
-    seen.add(choice.path)
-
-    return current
-  })
-
-  if (selected.length === 0)
-    throw new AppError(409, 'file_changed', 'Project changes changed while preparing the move.')
+  const selected = await verifiedSelection(conversation, userId, input.selectedFiles)
   const packageId = randomUUID()
   const staged: { path: string; size: number; sha256: string; groupId: string }[] = []
 
@@ -243,22 +253,6 @@ export async function carryProjectChanges(input: {
     (await finalizeTransfer(scope, manifestTransfer.groupId)).status !== 'ready'
   )
     throw new AppError(503, 'runtime_file_unavailable', 'Could not prepare the project manifest.')
-  const manifestUrl = (await resolveDownloads(scope, manifestTransfer.groupId)).files[0]
-    ?.downloadUrl
-
-  if (!manifestUrl)
-    throw new AppError(503, 'runtime_file_unavailable', 'Could not prepare the project manifest.')
-  await importProjectPackageFile({
-    teamId: conversation.teamId,
-    userId,
-    runtimeId: targetRuntimeId,
-    sessionId: conversation.sessionId,
-    destination: `project-changes/${packageId}/manifest.json`,
-    url: manifestUrl,
-    size: manifestBytes.byteLength,
-    sha256: createHash('sha256').update(manifestBytes).digest('hex'),
-  })
-
   for (const file of staged) {
     const download = (await resolveDownloads(scope, file.groupId)).files[0]?.downloadUrl
 
@@ -275,6 +269,25 @@ export async function carryProjectChanges(input: {
       sha256: file.sha256,
     })
   }
+
+  // The manifest is the completion marker. Recheck source access and the exact selection
+  // after the last file arrived. An interrupted package never receives this marker.
+  await verifiedSelection(conversation, userId, selected)
+  const manifestUrl = (await resolveDownloads(scope, manifestTransfer.groupId)).files[0]
+    ?.downloadUrl
+
+  if (!manifestUrl)
+    throw new AppError(503, 'runtime_file_unavailable', 'Could not prepare the project manifest.')
+  await importProjectPackageFile({
+    teamId: conversation.teamId,
+    userId,
+    runtimeId: targetRuntimeId,
+    sessionId: conversation.sessionId,
+    destination: `project-changes/${packageId}/manifest.json`,
+    url: manifestUrl,
+    size: manifestBytes.byteLength,
+    sha256: createHash('sha256').update(manifestBytes).digest('hex'),
+  })
 
   return {
     packageId,

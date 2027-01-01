@@ -6,6 +6,7 @@ import { realpath } from 'node:fs/promises'
 import path from 'node:path'
 
 import { vaultBytes } from './engine.ts'
+import { exportRound } from './export-round.ts'
 import { readJson, readTurns } from './read.ts'
 import { readCurrent } from './restore-fs.ts'
 import { listVaults } from './retention.ts'
@@ -226,6 +227,20 @@ export function checkpointUndo(deps: UndoDeps) {
   }
 
   return {
+    async copyRound(
+      sessionId: string,
+      teamId: string,
+      id: string,
+      rels: string[],
+      downloads: string,
+      valid: () => boolean,
+    ) {
+      const found = (await rounds(sessionId)).at(-1)
+
+      if (!found || found.record.teamId !== teamId || found.record.id !== id) return null
+
+      return exportRound(found.folder, found.record, rels, downloads, valid)
+    },
     latestForTeam: async (sessionId: string, teamId: string) => {
       const latest = (await rounds(sessionId)).at(-1)?.record
 

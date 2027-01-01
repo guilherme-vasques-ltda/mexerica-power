@@ -4,6 +4,7 @@ import { constants } from 'node:fs'
 import { lstat, open, realpath } from 'node:fs/promises'
 import path from 'node:path'
 
+import { containsCredential } from '../../../../../../packages/redaction/src/redact.ts'
 import { isSecretName } from '../../../mexerica/checkpoints/limits.ts'
 import { inspectGitLarge } from '../../../project-workspaces/git.ts'
 import { isInside } from '../../../project-workspaces/paths.ts'
@@ -71,6 +72,8 @@ function parseProjectNames(output: string) {
   return changes
 }
 
+class ExcludedProjectFile extends Error {}
+
 async function readProjectFile(root: string, relative: string) {
   const absolute = path.resolve(root, ...relative.split('/'))
 
@@ -84,6 +87,10 @@ async function readProjectFile(root: string, relative: string) {
     if (!stat.isDirectory() || stat.isSymbolicLink() || (await realpath(parent)) !== parent)
       throw new Error('Unsafe project path')
   }
+  const entry = await lstat(absolute)
+
+  if (!entry.isFile() || entry.nlink !== 1 || entry.size > MAX_FILE_BYTES)
+    throw new ExcludedProjectFile('Unsupported project file')
   const handle = await open(absolute, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0))
 
   try {
@@ -93,7 +100,8 @@ async function readProjectFile(root: string, relative: string) {
       throw new Error('Unsupported project file')
     const bytes = await handle.readFile()
 
-    if (bytes.includes('PRIVATE KEY-----')) throw new Error('Private key in project file')
+    if (bytes.includes('PRIVATE KEY-----') || containsCredential(bytes.toString('latin1')))
+      throw new ExcludedProjectFile('Sensitive project file')
 
     if (bytes.length !== stat.size) throw new Error('Project file changed')
 
@@ -128,7 +136,15 @@ export async function projectChangesManifest(folder: string): Promise<ProjectCha
       files.push({ path: change.path, status: 'deleted', size: 0 })
       continue
     }
-    const fingerprinted = await readProjectFile(root, change.path)
+    const fingerprinted = await readProjectFile(root, change.path).catch((error: unknown) => {
+      if (error instanceof ExcludedProjectFile) return null
+      throw error
+    })
+
+    if (!fingerprinted) {
+      skipped++
+      continue
+    }
 
     bytes += fingerprinted.size
     if (bytes > MAX_TOTAL_BYTES) throw new Error('Project change manifest exceeds size limit')
@@ -161,7 +177,20 @@ export async function uploadProjectChange(input: {
 }) {
   if (!safeRelativePath(input.path) || !Number.isSafeInteger(input.size) || input.size < 0)
     throw new Error('Invalid project file')
-  const file = await readProjectFile(await realpath(input.folder), input.path)
+  const root = await realpath(input.folder)
+  const listed = await inspectGitLarge(
+    root,
+    'ls-files',
+    '-z',
+    '--cached',
+    '--others',
+    '--exclude-standard',
+    '--',
+    ':(literal)' + input.path,
+  )
+
+  if (listed !== input.path + '\0') throw new Error('File no longer included')
+  const file = await readProjectFile(root, input.path)
 
   if (file.size !== input.size || file.sha256 !== input.sha256)
     throw new Error('Project file changed')

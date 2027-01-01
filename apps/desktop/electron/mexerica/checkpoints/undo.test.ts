@@ -439,3 +439,33 @@ test('remote undo binds one preview to this owner, team, machine, round and sele
   assert.equal(readFileSync(path.join(box.root, 'a.txt'), 'utf8'), 'v1')
   assert.equal(await run(final), null)
 })
+
+test('export on the other computer only includes selected previous versions and consumes the ticket', async (t) => {
+  const { unzipSync } = await import('fflate')
+  const box = await realBox()
+
+  t.after(box.done)
+  box.write('a.txt', 'before')
+  await round(box, () => {
+    box.write('a.txt', 'after')
+    box.write('b.txt', 'new')
+  })
+  const { undo, told, trashed } = setup(box)
+  const run = remoteHistory(undo, () => ({ userId: 'owner', epoch: 1 }), Date.now, box.base)
+  const query = { userId: 'owner', teamId: 't', sessionId: 'c1', runtimeId: 'r' }
+  const preview = await run({ ...query, action: 'historyPreview' })
+
+  assert.ok(preview && 'ticket' in preview && preview.canCopy)
+  const request = { ...query, action: 'historyCopy', ticket: preview.ticket, rels: ['a.txt'] }
+  const result = await run(request)
+
+  assert.ok(result && 'archive' in result)
+  const files = unzipSync(readFileSync(path.join(box.base, result.archive)))
+
+  assert.deepEqual(Object.keys(files), ['a.txt'])
+  assert.equal(Buffer.from(files['a.txt']).toString(), 'before')
+  assert.equal(readFileSync(path.join(box.root, 'a.txt'), 'utf8'), 'after')
+  assert.equal(await run({ ...request, action: 'historyRestore' }), null)
+  assert.deepEqual(told, [])
+  assert.deepEqual(trashed, [])
+})

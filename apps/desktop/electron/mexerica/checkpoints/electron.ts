@@ -59,6 +59,7 @@ const workerFile = path
 
 export const turnCheckpoints = checkpointService({
   userData,
+  downloads: app.getPath('downloads'),
   session: authSession,
   enabled: () => TURN_UNDO_ENABLED && serverAnnounces(),
   pool: new CheckpointPool(pathToFileURL(workerFile)),

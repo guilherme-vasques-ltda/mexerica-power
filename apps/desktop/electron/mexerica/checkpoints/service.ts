@@ -31,6 +31,7 @@ type Connect = (
 ) => SocketLike | null
 
 export type ServiceDeps = {
+  downloads?: string
   userData: string
   session: Pick<AuthSession, 'subscribe' | 'settled' | 'context'>
   /** The app's switch and the server's announcement, together. */
@@ -233,7 +234,7 @@ export function checkpointService(deps: ServiceDeps) {
 
   return {
     tracker,
-    remote: remoteHistory(undo, () => deps.session.context()),
+    remote: remoteHistory(undo, () => deps.session.context(), Date.now, deps.downloads),
     request,
     /** Follows the rounds of an agent's transport, everywhere but the app's own engine. */
     wrap(connect: Connect): Connect {

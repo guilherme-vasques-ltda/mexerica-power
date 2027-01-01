@@ -59,6 +59,10 @@ test('a selected project file arrives intact beside a deletion note, failures do
   }
 
   let damaged = false
+  let changed = false
+  let changeDuringImport = false
+  let failWrite = false
+  let completed = 0
 
   try {
     await writeFile(join(root, file.path), 'original')
@@ -84,7 +88,11 @@ test('a selected project file arrives intact beside a deletion note, failures do
 
       if (request.action === 'projectChanges')
         return JSON.stringify({
-          files: [file, removed, { ...file, path: 'not-selected' }],
+          files: [
+            changed ? { ...file, size: 18 } : file,
+            removed,
+            { ...file, path: 'not-selected' },
+          ],
           bytes: 16,
           skipped: 0,
         })
@@ -95,6 +103,9 @@ test('a selected project file arrives intact beside a deletion note, failures do
     })
     track(spyOn(runtime, 'importProjectPackageFile')).mockImplementation(async (entry) => {
       expect(entry.runtimeId).toBe(input.targetRuntimeId)
+      if (failWrite) throw new Error('Destination disconnected')
+      if (entry.destination.endsWith('/manifest.json')) completed++
+      else if (changeDuringImport) changed = true
       const params = {
         ...entry,
         action: 'import',
@@ -131,6 +142,20 @@ test('a selected project file arrives intact beside a deletion note, failures do
     expect(await Bun.file(join(folder, 'files', 'old.txt')).exists()).toBe(false)
     damaged = true
     await expect(carryProjectChanges(input)).rejects.toThrow('Destination rejected package')
+    damaged = false
+    changeDuringImport = true
+    await expect(carryProjectChanges(input)).rejects.toThrow('changed')
+    changeDuringImport = false
+    changed = false
+    failWrite = true
+    await expect(carryProjectChanges(input)).rejects.toThrow('disconnected')
+    expect(completed).toBe(1)
+    failWrite = false
+    const retry = await carryProjectChanges(input)
+
+    expect(retry.path).not.toBe(receipt.path)
+    expect(completed).toBe(2)
+    expect(await readFile(join(folder, 'files', file.path), 'utf8')).toBe(text)
     access.mockResolvedValue(null as never)
     await expect(carryProjectChanges(input)).rejects.toThrow()
     expect(await readFile(join(root, file.path), 'utf8')).toBe('original')
