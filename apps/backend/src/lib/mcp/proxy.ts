@@ -228,7 +228,7 @@ export function createTeamMcpProxyHandler(deps: TeamMcpProxyDeps = {}) {
       acceptLanguage: c.req.header('Accept-Language'),
     })
 
-    const waiting = await mcpDestinations(nextBody, c.get('agent'), teamId)
+    const waiting = await mcpDestinations(nextBody, c.get('agent'), teamId, server.name)
 
     if (waiting && callId !== undefined) return c.json(ok(callId, toolError(waiting)))
     try {

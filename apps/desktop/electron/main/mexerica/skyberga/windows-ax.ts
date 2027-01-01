@@ -5,6 +5,14 @@ import { FIELDS } from './single-field.ts'
 import type { AxSnapshot } from './ax-resolver.ts'
 
 type Row = Record<string, unknown>
+export type WindowsPagePresentation = {
+  pageText?: readonly string[]
+  windowsEditing?: {
+    writable: ReadonlySet<number>
+    hideLabel: ReadonlySet<number>
+    namedChoices: ReadonlySet<number>
+  }
+}
 
 const ROLES: Record<string, string> = {
   Edit: 'AXTextField',
@@ -72,24 +80,47 @@ const PAGE_TEXT = new Set([
   'AXCell',
   'AXHeaderItem',
 ])
+const spacing = (text: string) => text.replace(/\s+/gu, ' ').trim()
+const sameText = (label: unknown, value: unknown) =>
+  typeof label === 'string' && typeof value === 'string' && spacing(label) === spacing(value)
 
-export function windowsPageText(result: Row, nodes: AxSnapshot['nodes']) {
+export function windowsPagePresentation(
+  result: Row,
+  nodes: AxSnapshot['nodes'],
+  includePageText: boolean,
+): WindowsPagePresentation {
   if (result.windowsRead !== true) return {}
+  const writable = new Set<number>()
+  const editableControls = new Set<number>()
+  const hideLabel = new Set<number>()
+  const namedChoices = new Set<number>()
+
+  for (const row of Array.isArray(result.elements) ? result.elements : []) {
+    const index: unknown = row?.element_index
+    const actions: unknown[] = Array.isArray(row?.actions) ? row.actions : []
+
+    if (typeof index !== 'number' || row.role === 'AXWebArea') continue
+    const rich =
+      row.role === 'AXGroup' && (actions.includes('set_value') || actions.includes('text'))
+    const spin = row.role === 'AXIncrementor'
+
+    if (rich || spin) editableControls.add(index)
+    if (rich || spin || actions.includes('set_value')) writable.add(index)
+    if (((rich || spin) && sameText(row.label, row.value)) || (rich && row.value == null))
+      hideLabel.add(index)
+    if (
+      row.role === 'AXRadioButton' &&
+      actions.includes('select') &&
+      typeof row.label === 'string' &&
+      !sameText(row.label, row.value) &&
+      row.label !== row.automation_id
+    )
+      namedChoices.add(index)
+  }
+  const windowsEditing = { writable: editableControls, hideLabel, namedChoices }
+
+  if (!includePageText) return { windowsEditing }
   const byIndex = new Map(nodes.map((node) => [node.index, node]))
-  const writable = new Set(
-    Array.isArray(result.elements)
-      ? result.elements.flatMap((row: Row | null) => {
-          const actions = row?.actions
-
-          if (!row || !Array.isArray(actions)) return []
-
-          return actions.includes('set_value') ||
-            (row.role === 'AXGroup' && actions.includes('text'))
-            ? [row.element_index]
-            : []
-        })
-      : [],
-  )
   const insidePage = (row: Row) => {
     let parent = row.parent_index
 
@@ -116,7 +147,7 @@ export function windowsPageText(result: Row, nodes: AxSnapshot['nodes']) {
           if (!raw || raw.in_web_content !== true || !shown(raw) || !insidePage(raw)) return []
           const { label, value, automation_id } = raw
 
-          return typeof label === 'string' && label !== value && label !== automation_id
+          return typeof label === 'string' && !sameText(label, value) && label !== automation_id
             ? [label.slice(0, 2048)]
             : []
         })
@@ -136,7 +167,7 @@ export function windowsPageText(result: Row, nodes: AxSnapshot['nodes']) {
     ),
   ]
 
-  return pageText.length ? { pageText } : {}
+  return { windowsEditing, ...(pageText.length && { pageText }) }
 }
 
 export const namedAsMac = (window: Row | null) =>
