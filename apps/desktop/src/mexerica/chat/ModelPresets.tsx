@@ -69,6 +69,7 @@ function SavedSettings({ control, storageKey, blocked }: Props) {
     if (!canApply || !entry || locked || !control.selectPreset) return
     const message = t('Check the model settings. Some choices could not be applied.')
     setWorking(true)
+
     try {
       if (await control.selectPreset(entry.pick)) control.setOpen(false)
       else toast.error(message)
@@ -89,6 +90,7 @@ function SavedSettings({ control, storageKey, blocked }: Props) {
   const submit = () => {
     const label = name.trim()
     if (!label || locked) return
+
     if (
       items.some((row) => row.name !== editing && row.name.toLowerCase() === label.toLowerCase())
     ) {

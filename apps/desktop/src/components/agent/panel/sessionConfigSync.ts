@@ -177,9 +177,11 @@ export class SessionConfigSync {
 
   async selectPreset(pick: SessionConfigPick) {
     const { data, queued, saving, error } = this.snapshot
+
     if (!this.active || !data || this.streaming || queued || saving || error) return false
     const version = ++this.version
     const current = () => this.active && this.version === version
+
     this.pending = false
     clearTimeout(this.poll)
     clearTimeout(this.slowTimer)
@@ -191,7 +193,9 @@ export class SessionConfigSync {
         () => current() && !this.streaming,
         async (selection) => {
           const saved = await bounded(this.transport.write(selection), 40_000)
+
           if (current()) this.publish({ data: saved })
+
           return saved
         },
       )

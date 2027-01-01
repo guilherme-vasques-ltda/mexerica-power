@@ -7,6 +7,7 @@ import { applyPreset, available, currentPreset, parsePresets, presetKey } from '
 import type { SessionConfigSelection, SessionConfigState } from '../../api/session-config-types.ts'
 
 const pick = { model: 'sol', effort: 'high', fast: 'on' }
+
 function settings(): SessionConfigState {
   return {
     status: 'ready',
@@ -52,8 +53,10 @@ test('personal presets are scoped to this person, team and model connection', ()
     presetKey('a', 't', 'x.m'),
     presetKey('a', 't.x', 'm2'),
   ])
+
   assert.equal(keys.size, 4)
   const row = { name: 'Review', pick }
+
   assert.deepEqual(parsePresets(JSON.stringify([row])), [row])
   for (const extra of [
     { fast: 'other' },
@@ -68,6 +71,7 @@ test('personal presets are scoped to this person, team and model connection', ()
 
 test('only save confirmed settings, resolving defaults and rejecting hidden speed modes', () => {
   const data = settings()
+
   assert.deepEqual(currentPreset(data), { model: 'luna', effort: 'low', fast: 'off' })
   data.options[1].currentValue = 'default'
   assert.equal(currentPreset(data), undefined)
@@ -91,11 +95,14 @@ test('model first, then re-read the model-specific controls and confirm every se
     async (change) => {
       writes.push(change)
       const updated = data.options.find((o) => o.id === change.configId)!
+
       updated.currentValue = change.value
       data.options[1].id = 'thinking'
+
       return data
     },
   )
+
   assert.equal(saved, true)
   assert.deepEqual(writes, [
     { configId: 'model', value: 'sol' },
@@ -120,9 +127,11 @@ test('no fallbacks when a choice disappears, an acknowledgement mismatches, or t
         if (why === 'gone') data.options[1].options.pop()
         if (why === 'busy') data.status = 'busy'
         if (why === 'closed') active = false
+
         return data
       },
     )
+
     assert.equal(ok, false, why)
     assert.deepEqual(writes, ['model'])
   }
@@ -138,6 +147,7 @@ test('sync blocks a preset during a reply and never queues a partially applied c
     },
   })
   const stop = sync.start()
+
   t.after(stop)
   await new Promise((resolve) => setImmediate(resolve))
   sync.setStreaming(true)

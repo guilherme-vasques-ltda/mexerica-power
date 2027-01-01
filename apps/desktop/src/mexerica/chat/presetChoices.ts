@@ -18,9 +18,11 @@ const speeds = ['on', 'off', 'ultrafast']
 /** Keep local data out of a request unless every field has the exact expected shape. */
 export function parsePresets(raw: string | null): ModelPreset[] {
   const rows: unknown = JSON.parse(raw ?? '[]')
+
   if (!Array.isArray(rows)) throw new Error('Invalid model presets')
   for (const row of rows) {
     const { name, pick } = row as ModelPreset
+
     if (
       typeof name !== 'string' ||
       !name.trim() ||
@@ -31,6 +33,7 @@ export function parsePresets(raw: string | null): ModelPreset[] {
       Object.keys(pick).some((k) => !kinds.includes(k as keyof SessionConfigPick)) ||
       kinds.some((k) => {
         const value = pick[k]
+
         return (
           value !== undefined &&
           (typeof value !== 'string' || !value.trim() || value.length > (k === 'model' ? 500 : 100))
@@ -50,8 +53,10 @@ export function available(pick: SessionConfigPick, state: SessionConfigState) {
     (state.status === 'ready' || state.status === 'dormant') &&
     kinds.every((kind) => {
       const wanted = pick[kind]
+
       if (!wanted) return true
       const option = state.options.find((item) => item.kind === kind)
+
       if (kind === 'fast' && wanted !== 'off' && option?.description?.split(' — ')[1]?.trim())
         return false
 
@@ -63,15 +68,18 @@ export function available(pick: SessionConfigPick, state: SessionConfigState) {
 /** Save the settings actually in use, resolving a named default to its concrete value. */
 export function currentPreset(state: SessionConfigState): ModelPreset['pick'] | undefined {
   const model = state.options.find((item) => item.kind === 'model')
+
   if (!model) return
   const { current } = concreteModelChoices(
     model.options.map((o) => ({ ...o, id: o.value })),
     model.currentValue,
   )
+
   if (!current) return
   const effort = state.options.find((item) => item.kind === 'effort')
   const fast = state.options.find((item) => item.kind === 'fast')
   const pick: ModelPreset['pick'] = { model: current }
+
   if (effort) {
     pick.effort = resolvedEffort(effort.options, effort.currentValue)
     if (!pick.effort || pick.effort === 'default') return
@@ -95,9 +103,11 @@ export async function applyPreset(
   if (!pick.model) return false
   for (const kind of kinds) {
     const value = pick[kind]
+
     if (!value) continue
     if (kind !== 'model' && !available(pick, state)) return false
     const option = state.options.find((item) => item.kind === kind)
+
     if (!active() || !option || !available({ model: pick.model, [kind]: value }, state))
       return false
     if (option.currentValue !== value) {

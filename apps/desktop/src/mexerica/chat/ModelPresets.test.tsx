@@ -14,6 +14,7 @@ const browser: Record<string, unknown> = {
   localStorage: dom.localStorage,
   IS_REACT_ACT_ENVIRONMENT: true,
 }
+
 for (const key of Object.getOwnPropertyNames(dom))
   if (!(key in globalThis)) browser[key] = Reflect.get(dom, key)
 for (const [key, value] of Object.entries(browser))
@@ -53,6 +54,7 @@ const original: SessionConfigState = {
     },
   ],
 }
+
 mock.module('../../hooks/useCurrentUser', () => ({ useCurrentUser: () => ({ id: user }) }))
 mock.module('../../components/ui/toast', () => ({ toast: { error: mock(), apiError: mock() } }))
 Object.assign(dom, {
@@ -67,6 +69,7 @@ const { presetPreference } = await import('./presetPreference')
 
 test('save, rename, reopen in another chat, preview, apply, reject unsupported speed, delete and switch off', async () => {
   const el = document.createElement('div')
+
   document.body.append(el)
   el.dir = 'rtl'
   const root = createRoot(el)
@@ -84,6 +87,7 @@ test('save, rename, reopen in another chat, preview, apply, reject unsupported s
     refresh: mock(),
     selectPreset: async (pick) => {
       applied.push(pick)
+
       return true
     },
   }
@@ -97,7 +101,9 @@ test('save, rename, reopen in another chat, preview, apply, reject unsupported s
     )
   const button = (label: string) => {
     const found = [...el.querySelectorAll('button')].find((b) => b.textContent === label)
+
     assert.ok(found, label + ' not found in ' + el.textContent)
+
     return found
   }
   const click = (label: string) =>
@@ -108,6 +114,7 @@ test('save, rename, reopen in another chat, preview, apply, reject unsupported s
   const type = (text: string) =>
     act(() => {
       const input = el.querySelector('input')!
+
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, text)
       input.dispatchEvent(new window.Event('input', { bubbles: true }))
     })
@@ -128,6 +135,7 @@ test('save, rename, reopen in another chat, preview, apply, reject unsupported s
   assert.doesNotMatch(el.textContent!, /Careful/)
   user = 'one'
   const other = { ...original, options: [{ ...original.options[0], currentValue: 'luna' }] }
+
   await render(other, 'second')
   await click('Saved model settings')
   await click('Careful')
