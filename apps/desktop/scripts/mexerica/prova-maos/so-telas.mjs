@@ -56,11 +56,30 @@ export async function telas({ core, steps, driver, session, readWorkSteps, trilh
   }
   const abre = async (p) => { sh('/usr/bin/open', '-b', SAFARI, base + p); await wait(4000); eventos.length = 0 }
   const ponto = (...x) => console.log(sh('/tmp/lab/ponto', ...x))
-  await abre('/div'); await wait(6000); ponto('janelas')
-  for (const v of ['/opcoes', '/caixas']) {
-    await abre(v); const r = await crua(v.slice(1)); foto(v.slice(1))
-    for (const x of (r?.nodes ?? []).filter((x) => /RadioButton|CheckBox|StaticText/.test(x.role) && x.depth > 2).slice(0, 12)) { console.log('ALVO', x.role, x.label, JSON.stringify(x.frame)); ponto(SAFARI, String(x.frame.x + x.frame.width / 2), String(x.frame.y + x.frame.height / 2)) }
+  const certo = { ok: 0, errado: 0, nada: 0 }
+  await abre('/div'); await wait(6000)
+  for (const v of ['/li', '/div', '/tabela', '/antes']) {
+    await abre(v)
+    const g = await session('act'); const cap = core.runtime.checkCapture(g)
+    const r = cap.kind === 'allowed' ? await crua(v.slice(1)) : null
+    const nomes = r ? (await import('../../../electron/main/mexerica/skyberga/window-view.ts')).windowView(r).controls.filter((c) => c.role === 'AXButton' && c.label.startsWith('Cancelar')).map((c) => c.label) : []
+    console.log('NOMES', v, JSON.stringify(nomes))
+    await faz(v + ' sem dizer qual', [{ ...C('AXButton', 'Cancelar'), ends: 'delete', to: 'Boné preto' }])
+    for (const [i, nome] of nomes.entries()) {
+      await abre(v)
+      const l = [{ ...C('AXButton', nome), ends: 'delete', to: itens[(i + 1) % 4][0] }]
+      const grant = await session('act'); limpa(); perguntas.length = 0; eventos.length = 0
+      const id = 'igual-' + ++n; core.purchase.asked('cancela o pedido')
+      steps.start(grant, id, id, readWorkSteps(l)); const rel = await steps.wait(id, 60000); await wait(700)
+      const quem = eventos.splice(0)
+      if (!quem.length) certo.nada++; else if (quem.length === 1 && quem[0] === itens[i][2]) certo.ok++; else certo.errado++
+      console.log('IGUAL', v, i, JSON.stringify(rel?.steps?.at(-1)), 'perguntou', JSON.stringify(perguntas.map((h) => [h.kind, h.to])), 'página', JSON.stringify(quem), 'esperado', itens[i][2], trilha().slice(-4).join(' ; ').slice(0, 300))
+    }
   }
+  console.log('PLACAR', JSON.stringify(certo))
+  for (const v of ['/opcoes', '/caixas'])
+    for (const d of ['sexta', 'sábado']) for (let k = 0; k < 3; k++) { await abre(v); await faz(v + ' ' + d, [C('AXRadioButton', d)]) }
+  await abre('/caixas'); await faz('termos', [C('AXCheckBox', 'Aceito os termos')])
   await abre('/baixa'); await faz('baixa', [C('AXLink', 'Baixar boleto')]); await wait(2500)
   ponto('janelas'); ponto(SAFARI, 'folhas'); await crua('aviso'); foto('aviso')
   sh('/usr/bin/open', '-b', 'com.apple.iCal'); await wait(9000)
