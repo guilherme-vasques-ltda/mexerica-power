@@ -7,6 +7,7 @@ const sample = 'fictionalValue987654321'
 test.each([
   'https://example.test/teams/a/connector-oauth/',
   'https://example.test/push/live-activities/',
+  'https://example.test/cloud-sale-simulator/checkout/',
   'https://example.test/mexerica-storage/objects/',
   'https://example.test/mexerica-bot-bridge/k/',
   'https://hooks.slack.com/services/abc/',
