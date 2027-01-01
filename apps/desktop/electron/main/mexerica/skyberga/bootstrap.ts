@@ -153,7 +153,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
       outside: () => requests?.recorder.spoil('other'),
     },
   )
-  const requests = live.steps && startSaved(core, state, settingsFrame, live.steps)
+  const requests = live.steps && startSaved(core, state, settingsFrame, live.steps, live.password)
   const panelProtocol = session.fromPartition(partition).protocol
   const manageKey = keyDialog(core.keychain, openCredentialDialog)
 
@@ -278,6 +278,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
     onQuickText: onText,
     saved: () => requests?.bar() ?? null,
     ...(watch && { watch }),
+    onCarryOn: () => requests?.carryOn(),
     onVoice: (...args) => voice.request(...args),
     // A request waiting for an answer is already in view, and only the shortcut goes to it.
     onShow: () => focusPanel(false),

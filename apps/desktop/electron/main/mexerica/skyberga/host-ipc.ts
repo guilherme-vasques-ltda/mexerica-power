@@ -39,6 +39,8 @@ export type PanelHostHooks = {
     ReturnType<typeof import('./watch/host.ts').createWatchHost>,
     'frame' | 'command' | 'text'
   >
+  /** Continue, while a saved request waits for a password. */
+  onCarryOn?: () => void
   /** The panel's microphone on this Mac. False leaves it to the voice of the conversation. */
   onVoice?: (type: 'startVoice' | 'stopVoice' | 'cancelVoice') => boolean
 }
@@ -198,6 +200,11 @@ export function registerPanelHost(
     if (request.type === 'context') return context.conversationId
     if (request.type === 'barState') return bar()
     if (isWatchRequest(request)) return hooks?.watch?.command(request)
+    if (request.type === 'carryOn') {
+      hooks?.onCarryOn?.()
+
+      return null
+    }
     if (request.type === 'holdYes') return hold.accept(request.id)
     if (request.type === 'holdCancel') return hold.cancel(request.id)
     if (request.type === 'holdHidden') return hold.unavailable(request.id)

@@ -33,6 +33,7 @@ function setup(auth: 'person' | 'agent' | 'cli' | 'missing' = 'person', result =
   const deps = {
     connection: async () => ({ provider: 'claude-code', endpoint: {} }),
     member: async () => ({}),
+    throttle: async () => true,
     reserve: async (owner: string) => {
       if (reserved.has(owner)) return false
       reserved.add(owner)

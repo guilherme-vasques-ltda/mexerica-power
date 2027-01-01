@@ -85,6 +85,7 @@ export type PanelRequest =
         | 'context'
         | 'clearInk'
         | 'barState'
+        | 'carryOn'
         | 'show'
     }
 const line = (v: unknown) => v === null || (typeof v === 'string' && v.length <= 500)
@@ -123,7 +124,9 @@ const isPointHelp = (v: unknown) =>
 const count = (v: unknown) => typeof v === 'number' && Number.isSafeInteger(v) && v >= 0
 const isBarSaved = (v: unknown) =>
   (fields(v, ['name', 'at', 'total', 'step', 'state']) ||
-    (fields(v, ['name', 'at', 'total', 'step', 'state', 'help']) && v.help === true)) &&
+    (fields(v, ['name', 'at', 'total', 'step', 'state', 'help']) && v.help === true) ||
+    (fields(v, ['name', 'at', 'total', 'step', 'state', 'yours']) &&
+      (v.yours === 'type' || v.yours === 'leave'))) &&
   typeof v.name === 'string' &&
   v.name.length <= 60 &&
   typeof v.step === 'string' &&
@@ -239,6 +242,7 @@ export function isPanelRequest(v: unknown): v is PanelRequest {
         'context',
         'clearInk',
         'barState',
+        'carryOn',
         'show',
       ].some((t) => t === v.type))
   )

@@ -7,6 +7,7 @@ import { parseBotTopicRelay, relayBody } from '@/mexerica/bot-topics/relay-types
 import { keptInitiativeMark } from '@/mexerica/bot-initiative/mark'
 import { keptUsedAnswers } from '@/mexerica/saved-answers/mark'
 import { keptGuestMark } from '@/mexerica/guest-turn/mark'
+import { keptProjectCited } from '@/mexerica/projects/agents/mark'
 import { attributionWithHint, modelHintMetadata } from '@/mexerica/model-hint'
 import { keptOutsideSpans, outsideSpansBody } from '@/mexerica/outside-content'
 import { keptSavedHelp, savedHelpBody } from '@/mexerica/skyberga/saved-help'
@@ -89,6 +90,7 @@ export type MessageMetadata = MessageHintMetadata & {
   /** Triggers a Bot was set up with, shown as a line above its first message. */
   createdTriggers?: CreatedTrigger[]
   guest?: true // Mexerica: posted by a public Bot's guest turn, for people to see
+  projectCited?: true // Mexerica: a cited Agent's reply, copied into a project's conversation
   decisionId?: string // Mexerica: the question a decision notice closes (stop-points/decision-id.ts)
   usedAnswers?: UsedAnswer[] // Mexerica: the kept answers its turn used (saved-answers/posted.ts)
   initiative?: InitiativeMark // Mexerica: the Bot started this on its own (bot-initiative/mark.ts)
@@ -245,6 +247,7 @@ export function parseMessageMetadata(value: unknown): MessageMetadata | undefine
     ...keptSavedHelp(m),
     ...keptVoiceMark(m), // Mexerica: a request said in a live call stays one when stored
     ...keptGuestMark(m),
+    ...keptProjectCited(m),
     ...keptInitiativeMark(m),
     ...keptUsedAnswers(m),
     ...keptAskedBy(m),

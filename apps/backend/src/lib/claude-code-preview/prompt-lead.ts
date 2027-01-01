@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { instructionsUpdate } from '@/lib/instructions/prompt'
 import { CannotContinueError, handedOver, stepsOfNote } from '@/mexerica/limit-continuation/note'
+import { citedTurnContext } from '@/mexerica/projects/agents/context'
 import { projectDecisionContext } from '@/mexerica/projects/prompt'
 
 import { backgroundWorkPrompt } from './background-work'
@@ -26,6 +27,8 @@ export async function promptLead(
     args.conversationOwnerUserId === args.userId
       ? await projectDecisionContext(args.teamId, args.userId, args.conversationId).catch(() => '')
       : ''
+  // Mexerica (MEP-2961): other Agents in a project's conversation.
+  const cited = await citedTurnContext(args.conversationId, args.userId, putBack).catch(() => '')
   // Read standing rules after decision lookup so a slow lookup cannot hold a dated rule past midnight.
   const update = await instructionsUpdate(
     args.teamId,
@@ -49,6 +52,7 @@ export async function promptLead(
     await retractedPrompt(session, work.lost === 'session_lost', putBack),
     session.endpoint.provider === 'codex' ? '' : update.text,
     decisions,
+    cited,
     work.message,
   ]
     .filter(Boolean)

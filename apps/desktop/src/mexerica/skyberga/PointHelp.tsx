@@ -25,6 +25,8 @@ export type BarWiring = {
   onMove: (move: BarMove) => void
   onProof?: (proof: BarProof) => void
   onWatch?: (request: import('../../../../../packages/skyberga/src/watch.ts').WatchRequest) => void
+  /** Continue, while a saved request waits for a password. */
+  onCarryOn?: () => void
   onPoint?: (act: PointAct) => void
   /** Over the box to write, while the bar is open. */
   above?: ReactNode

@@ -12,7 +12,7 @@ import { listOwnKeyRuntimes } from '@/mexerica/next-prompt/replies/pi-keys'
 import { ownAiAnswerLater } from '@/mexerica/own-ai-answer'
 import { quickQuestionCatalog } from '@/mexerica/quick-question/catalog'
 import { withoutSecrets } from '@/mexerica/secret-values'
-import { claimOnce } from '@/mexerica/voice/key-store'
+import { claimOnce, reserveKeyCheck } from '@/mexerica/voice/key-store'
 import { isWatchLine, WATCH_TEXT_MAX } from '../../../../../packages/skyberga/src/watch'
 
 import type { SkybergaRouteEnv } from './wiring'
@@ -63,6 +63,7 @@ const live = {
     return { provider: found.instance.provider, endpoint, model }
   },
   member: getTeamMembership,
+  throttle: (userId: string) => reserveKeyCheck(`window-watch:${userId}`, 2, 60_000),
   reserve: (userId: string) => claimOnce(`window-watch-hour:${userId}`, 60 * 60_000),
   claim: (userId: string, requestId: string) =>
     claimOnce(`window-watch:${userId}:${requestId.toLowerCase()}`, 2 * 60 * 60_000),
@@ -97,6 +98,7 @@ export function registerWatchRoutes(app: Hono<SkybergaRouteEnv>, on: () => boole
     const signal = c.req.raw.signal
     const unknown = () => c.json({ result: 'unknown' })
 
+    if (!(await deps.throttle(userId))) return c.body(null, 429)
     if (!(await deps.claim(userId, id))) return c.body(null, 409)
     const connection = await deps
       .connection({ conversationId, deviceId, userId, teamId })

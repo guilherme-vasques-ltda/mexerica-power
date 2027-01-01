@@ -36,3 +36,18 @@ export function withoutBrowserChanges<S extends AxSnapshot>(snapshot: S): S {
 
   return { ...snapshot, nodes }
 }
+
+/**
+ * Whether the page asks for a password, or the window does when it shows no page. Chrome offers to
+ * keep the one just typed in a small window of its own, with a password field in it.
+ */
+export function asksPassword(snapshot: AxSnapshot): boolean {
+  const page = new Set<number>()
+
+  for (const { index, role, parent_index } of snapshot.nodes)
+    if (role === 'AXWebArea' || page.has(parent_index ?? -1)) page.add(index)
+
+  return snapshot.nodes.some(
+    ({ index, role }) => role === 'AXSecureTextField' && (!page.size || page.has(index)),
+  )
+}
