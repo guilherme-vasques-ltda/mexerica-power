@@ -6,6 +6,24 @@ app.setActivationPolicy(.regular)
 var windows: [NSWindow] = []
 var labels: [NSTextField] = []
 var passwords: [NSSecureTextField] = []
+var activations = 0
+let eventFile = input + ".actions"
+try "0".write(toFile: eventFile, atomically: true, encoding: .utf8)
+
+func actionSeen() {
+    activations += 1
+    try? String(activations).write(toFile: eventFile, atomically: true, encoding: .utf8)
+}
+
+final class WatchActionProbe: NSObject {
+    @objc func run(_ sender: NSButton) { actionSeen() }
+}
+let actionProbe = WatchActionProbe()
+var buttons: [NSButton] = []
+let eventProbe = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown, .keyDown, .scrollWheel]) { event in
+    actionSeen()
+    return event
+}
 for slot in 0...1 {
     let window = NSWindow(contentRect: NSRect(x: 150 + slot * 250, y: 250, width: 390, height: 175),
                           styleMask: [.titled, .closable, .miniaturizable], backing: .buffered, defer: false)
@@ -20,9 +38,13 @@ for slot in 0...1 {
     password.stringValue = "valor-ficticio"
     password.isHidden = true
     window.contentView?.addSubview(password)
+    let button = NSButton(title: "Executar", target: actionProbe, action: #selector(WatchActionProbe.run(_:)))
+    button.frame = NSRect(x: 265, y: 17, width: 95, height: 28)
+    window.contentView?.addSubview(button)
     windows.append(window)
     labels.append(label)
     passwords.append(password)
+    buttons.append(button)
 }
 windows[0].makeKeyAndOrderFront(nil)
 app.activate(ignoringOtherApps: true)
@@ -33,6 +55,7 @@ Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { _ in
           let obj = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
           let slot = obj["slot"] as? Int, windows.indices.contains(slot) else { return }
     saw = raw
+    if obj["probe"] as? Bool == true { buttons[slot].performClick(nil); return }
     if obj["close"] as? Bool == true { windows[slot].close(); return }
     if let text = obj["text"] as? String {
         labels[slot].stringValue = text

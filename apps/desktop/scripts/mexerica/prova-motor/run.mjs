@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawnSync, spawn } from 'node:child_process'
-import { writeFileSync, renameSync, appendFileSync } from 'node:fs'
+import { writeFileSync, renameSync, appendFileSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { startStack } from './stack.ts'
@@ -9,6 +9,7 @@ import { freePorts, stopAll, until } from './processes.ts'
 import { openRemote, appDevice, openBar, type } from './skyberga-requests/app.mjs'
 
 const [out, input, fixture] = process.argv.slice(2)
+const releaseOnly = process.argv.includes('--release-watch')
 const started = spawn(join(fixture, 'Contents/MacOS/Fixture'), [input], { stdio: 'ignore' })
 let desktop
 const mac = {
@@ -169,7 +170,73 @@ try {
     await send({ type: 'watchStop' })
     await until('watch cleared', async () => !(await frame()))
   }
-  {
+  if (releaseOnly) {
+    const actionCount = () => Number(readFileSync(input + '.actions', 'utf8'))
+    const alerts = () => panel.evaluate('window.releaseWatchProof.alerts')
+    await panel.evaluate(`(() => {
+      const trace = { alerts: 0, last: null }
+      window.releaseWatchProof = trace
+      trace.off = window.mexericaSkyberga.host.onBar(({ watch }) => {
+        const phase = watch?.phase ?? null
+        if (phase === 'found' && trace.last !== 'found') trace.alerts++
+        trace.last = phase
+      })
+      return true
+    })()`)
+    const instruction = 'Agora clique em Executar'
+    await replace({ slot: 0, text: 'Preparando', front: true })
+    const baselineActions = actionCount()
+    await choose(`Me avise quando aparecer “${instruction}”`)
+    await replace({ slot: 0, text: instruction })
+    await until('watch alert appears', async () => (await frame())?.phase === 'found', 14_000)
+    await until(
+      'watch alert is visible in the bar',
+      async () =>
+        panel.evaluate(
+          `Boolean(document.querySelector('section[aria-label="Aconteceu o que você pediu"] [role="status"]')?.getClientRects().length)`,
+        ),
+      10_000,
+    )
+    await shot('aviso.png').catch((error) => console.log(error.message))
+    await replace({ slot: 0, text: 'Preparando' })
+    await sleep(6200)
+    await replace({ slot: 0, text: instruction })
+    await sleep(6200)
+    assert.equal((await frame())?.phase, 'found')
+    assert.equal(await alerts(), 1)
+    emit({ case: 'one-visible-alert', passed: true, alertTransitions: 1 })
+    assert.equal(actionCount(), baselineActions)
+    await stop()
+
+    await replace({ slot: 0, text: 'Preparando', front: true })
+    await choose('Me avise quando aparecer “Exportação concluída”')
+    await until(
+      'visible Stop button works',
+      async () =>
+        panel.evaluate(`(() => {
+        const stop = Array.from(document.querySelectorAll('[data-watch-stop]')).find((button) => button.getClientRects().length)
+        stop?.click()
+        return Boolean(stop)
+      })()`),
+      10_000,
+    )
+    await until('stop ends the watch', async () => (await frame())?.phase === 'stopped', 10_000)
+    await replace({ slot: 0, text: 'Exportação concluída' })
+    await sleep(6200)
+    assert.equal((await frame())?.phase, 'stopped')
+    assert.equal(await alerts(), 1)
+    emit({ case: 'user-stop-prevents-alert', passed: true })
+    assert.equal(actionCount(), baselineActions)
+    await replace({ slot: 0, probe: true })
+    await until(
+      'action witness detects the control click',
+      async () => actionCount() === baselineActions + 1,
+      5000,
+    )
+    emit({ case: 'watch-takes-no-action', passed: true, actionsDuringWatch: 0, witnessControl: 1 })
+    await panel.evaluate('window.releaseWatchProof.off()')
+  }
+  if (!releaseOnly) {
     await replace({ slot: 0, text: 'Preparando', front: true })
     await choose('Me avise quando aparecer “Exportação concluída”')
     await replace({ slot: 0, secure: true, text: 'Exportação concluída' })
@@ -204,7 +271,7 @@ try {
     emit({ case: 'stop-button', passed: true })
     await stop()
   }
-  {
+  if (!releaseOnly) {
     const edgesOnly = process.argv.includes('--edges-only')
     const positives = [
       'Exportação concluída',
