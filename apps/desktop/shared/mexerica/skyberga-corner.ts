@@ -1,5 +1,5 @@
 export type CornerBrowserState =
-  | { mode: 'working' | 'paused' | 'manual' }
+  | { mode: 'working' | 'paused' | 'manual' | 'handoff' }
   | { mode: 'login'; again?: boolean }
   | { mode: 'asking'; question: { id: string; title: string; timeout: string } }
   | { mode: 'stopped' | 'done'; result: string; canOpenPage: boolean }

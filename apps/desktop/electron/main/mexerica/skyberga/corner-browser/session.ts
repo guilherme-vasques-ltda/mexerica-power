@@ -100,7 +100,13 @@ export async function openCornerSession(options: Options) {
         return close()
       case 'take':
       case 'open-page':
-        if (action.type === 'take' && state.mode !== 'working' && state.mode !== 'login') return
+        if (
+          action.type === 'take' &&
+          state.mode !== 'working' &&
+          state.mode !== 'login' &&
+          state.mode !== 'handoff'
+        )
+          return
         if (action.type === 'open-page' && state.mode !== 'done' && state.mode !== 'stopped') return
         lease.take()
         answer?.(false)
@@ -227,6 +233,11 @@ export async function openCornerSession(options: Options) {
   return {
     close,
     closed: owner,
+    handoff() {
+      if (state.mode !== 'working' && state.mode !== 'paused') return
+      lease.pause()
+      show({ mode: 'handoff' })
+    },
     async control(command: Parameters<typeof localControl>[1]) {
       const grant = lease.grant()
 

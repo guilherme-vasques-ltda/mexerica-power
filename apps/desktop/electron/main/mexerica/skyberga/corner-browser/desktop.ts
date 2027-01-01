@@ -120,6 +120,11 @@ export function startCornerBrowser(options: Options) {
           return opened ? ok : refused
         }
         if (!active || active.closed.aborted) return refused
+        if (command.kind === 'handoff') {
+          active.handoff()
+
+          return refused
+        }
         if (command.kind === 'read') {
           const lines = await active.read()
 
@@ -132,7 +137,10 @@ export function startCornerBrowser(options: Options) {
         if (command.kind === 'check')
           return (await active.control({ ...command, kind: 'check' })) ? ok : refused
         if (command.kind === 'link') {
-          const opened = await active.control({ ...command, kind: 'open' })
+          const browser = active
+          const opened = await browser.control({ ...command, kind: 'open' })
+
+          if (!opened && active === browser && !browser.closed.aborted) browser.handoff()
 
           return opened ? ok : refused
         }

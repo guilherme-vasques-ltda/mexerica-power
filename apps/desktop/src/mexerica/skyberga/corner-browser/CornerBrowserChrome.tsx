@@ -16,6 +16,7 @@ export type CornerCopy = {
   manualHint: string
   loginHint: string
   loginAgain: string
+  handoff: string
   stopped: string
   done: string
   pause: string
@@ -40,7 +41,9 @@ type Props = {
 }
 
 function statusOf(state: CornerBrowserState, copy: CornerCopy) {
-  return state.mode === 'asking' || state.mode === 'login' ? copy.needsYou : copy[state.mode]
+  return state.mode === 'asking' || state.mode === 'login' || state.mode === 'handoff'
+    ? copy.needsYou
+    : copy[state.mode]
 }
 
 const noDrag = '[-webkit-app-region:no-drag]'
@@ -59,7 +62,9 @@ export function CornerBrowserChrome({ view, copy, onAction }: Props) {
         ? state.again
           ? copy.loginAgain
           : copy.loginHint
-        : site
+        : state.mode === 'handoff'
+          ? copy.handoff
+          : site
 
   return (
     <section
@@ -141,10 +146,10 @@ export function CornerBrowserChrome({ view, copy, onAction }: Props) {
           </bdi>
         </div>
       )}
-      {state.mode === 'login' && (
+      {(state.mode === 'login' || state.mode === 'handoff') && (
         <div className="flex justify-end px-3 pb-2">
           <Button size="xs" onClick={() => onAction({ type: 'take' })}>
-            {copy.login}
+            {state.mode === 'handoff' ? copy.take : copy.login}
           </Button>
         </div>
       )}

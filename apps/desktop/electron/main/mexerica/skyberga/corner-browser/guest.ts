@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { session, WebContentsView } from 'electron'
 import { webDestination } from './destination.ts'
 import { openEgress } from './egress.ts'
+import { permitsModeRequest } from './request-mode.ts'
 
 export async function createTemporaryGuest(signal: AbortSignal) {
   signal.throwIfAborted()
@@ -38,7 +39,7 @@ export async function createTemporaryGuest(signal: AbortSignal) {
     privateSession.on('will-download', (event) => event.preventDefault())
     privateSession.webRequest.onBeforeRequest(({ url, method }, reply) =>
       reply({
-        cancel: closed || !webDestination(url) || (!manual && !['GET', 'HEAD'].includes(method)),
+        cancel: closed || !webDestination(url) || !permitsModeRequest(manual, method),
       }),
     )
     await privateSession.setProxy({

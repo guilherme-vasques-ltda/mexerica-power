@@ -8,8 +8,11 @@ test('corner requests never fall back to the personal browser or the planner', (
     kind: 'open',
     url: 'https://example.org',
   })
-  for (const action of ['pagar', 'enviar reserva', 'apagar reserva', 'open http://example.org'])
-    assert.deepEqual(cornerCommand(`Navegador no canto: ${action}`), { kind: 'unsupported' })
+  for (const action of ['pagar', 'enviar reserva', 'apagar reserva'])
+    assert.deepEqual(cornerCommand(`Navegador no canto: ${action}`), { kind: 'handoff' })
+  assert.deepEqual(cornerCommand('Navegador no canto: open http://example.org'), {
+    kind: 'unsupported',
+  })
   assert.deepEqual(cornerCommand('Navegador no canto: apagar os dados'), { kind: 'clear' })
 })
 

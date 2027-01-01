@@ -31,6 +31,7 @@ const copy: CornerCopy = {
   manualHint: 'Só volto a ver a página quando você devolver.',
   loginHint: 'Entre na sua conta.',
   loginAgain: 'Este site pede para entrar de novo sempre que o navegador fecha.',
+  handoff: 'Assuma o controle para terminar este passo no site.',
   stopped: 'Parei',
   done: 'Concluído',
   pause: 'Pausar',
@@ -135,6 +136,16 @@ test('a site that did not keep its entry explains why the person is signing in a
     assert.match(text(), /Este site pede para entrar de novo sempre que o navegador fecha\./u)
     button('Entrar na conta')
   })
+})
+
+test('the handoff does not offer approval or say the action finished', async () => {
+  const actions = await mount({ mode: 'handoff' }, (button, text) => {
+    assert.match(text(), /Assuma o controle para terminar este passo no site/u)
+    assert.doesNotMatch(text(), /Concluído|Continuar|Sim/u)
+    button('Assumir o controle')
+  })
+
+  assert.deepEqual(actions, [{ type: 'take' }])
 })
 
 test('a stopped request offers close and opening its existing page without saying it sent', async () => {
