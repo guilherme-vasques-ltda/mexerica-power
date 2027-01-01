@@ -7,6 +7,7 @@ import { Fragment, useContext, useMemo } from 'react'
 import { t } from '../../../i18n'
 import { runtimeAllows, runtimeIsExecuting } from '../../../lib/runtimeExecution'
 import { BergaAssistantMessage } from '../../../mexerica/berga/BergaSpeech'
+import { BergaScreenContext } from '../../../mexerica/berga/screen/context'
 import { useBergaCorrection } from '../../../mexerica/berga/useBergaCorrection'
 import { BrowserLive } from '../../../mexerica/browser-live/BrowserLive'
 import { UndoGate } from '../../../mexerica/chat/checkpoints'
@@ -103,6 +104,7 @@ function MessageList({
   onRequestFeedbackComment: (messageId: string) => void
 }) {
   const unconfirmed = tab.error === unconfirmedChatNotice()
+  const newScreen = useContext(BergaScreenContext)
 
   useReportVisibleError(unconfirmed ? null : tab.error, 'agent_conversation_error')
   useSessionDesktops(tab, teamId)
@@ -198,8 +200,8 @@ function MessageList({
   )
 
   return (
-    // The composer's inner padding, so messages stay inside its edges.
-    <div className="flex flex-col gap-4 px-3">
+    // The composer's inner padding, so messages stay inside its edges; none in Berga's new screen.
+    <div className={clsx('flex flex-col gap-4', !newScreen && 'px-3')}>
       {hasEarlier && (
         <div
           // Read by SessionFindBar: part of the conversation is not in the DOM.
@@ -349,22 +351,25 @@ export function ConversationMessageList(props: Parameters<typeof MessageList>[0]
   const { teamId, isTeamAdmin } = props
   const { sessionId, title: name } = props.tab
   const open = useContext(ConnectCardContext)?.openQuestions
+  const newScreen = useContext(BergaScreenContext) && Boolean(props.tab.berga)
   const conversation = useMemo(
     () => (teamId && sessionId ? { teamId, sessionId, name, isTeamAdmin } : null),
     [teamId, sessionId, name, isTeamAdmin],
   )
 
   return (
-    <DecisionCardsProvider tab={props.tab}>
-      <CardConversationContext.Provider value={conversation}>
-        <RewindScope tab={props.tab} teamId={teamId}>
-          <OpenQuestionsContext.Provider value={open?.length ? open : undefined}>
-            <PersonalMemoryScope tab={props.tab} teamId={teamId}>
-              <UndoGate tab={props.tab} list={<MessageList {...props} />} />
-            </PersonalMemoryScope>
-          </OpenQuestionsContext.Provider>
-        </RewindScope>
-      </CardConversationContext.Provider>
-    </DecisionCardsProvider>
+    <BergaScreenContext.Provider value={newScreen}>
+      <DecisionCardsProvider tab={props.tab}>
+        <CardConversationContext.Provider value={conversation}>
+          <RewindScope tab={props.tab} teamId={teamId}>
+            <OpenQuestionsContext.Provider value={open?.length ? open : undefined}>
+              <PersonalMemoryScope tab={props.tab} teamId={teamId}>
+                <UndoGate tab={props.tab} list={<MessageList {...props} />} />
+              </PersonalMemoryScope>
+            </OpenQuestionsContext.Provider>
+          </RewindScope>
+        </CardConversationContext.Provider>
+      </DecisionCardsProvider>
+    </BergaScreenContext.Provider>
   )
 }

@@ -165,4 +165,54 @@ const SCENES: Record<string, { tower: TowerPage; asked: AgentConversation[] }> =
   },
 }
 
+// The chat scenes: Berga's conversation beside the column.
+SCENES.chat = { tower: page(finished, [menu]), asked: [] }
+SCENES.card = { tower: page(finished, [folder, menu]), asked: [] }
+SCENES.collapsed = { tower: page(finished, [accountant, domain, folder, menu]), asked: questions }
+
+const words = (text: string) => ({ type: 'text' as const, text })
+const said = (id: string, text: string) => ({
+  id,
+  role: 'user' as const,
+  parts: [words(text)],
+  createdAt: Date.parse(now),
+  metadata: { sender: { type: 'user' as const, id: 'me', displayName: 'Ana' } },
+})
+const answered = (id: string, ...parts: unknown[]) => ({
+  id,
+  role: 'assistant' as const,
+  parts,
+  createdAt: Date.parse(now),
+})
+
+const delegated = {
+  type: 'tool',
+  toolCallId: 'delegate',
+  toolName: 'mcp__nuphos-tools__berga_delegate',
+  state: 'output-available',
+  input: {},
+  output: { content: [words(JSON.stringify(folder))] },
+}
+
+export function transcript(name: string) {
+  const start = [
+    said('u1', 'Oi'),
+    said('u2', 'Teste'),
+    answered(
+      'a1',
+      words(
+        'Oi, Ana 👋 Teste recebido, estou aqui.\n\nFicou pendente a checagem da `.capy`, para saber o que já foi mesclado ou está parado. Agora posso pedir isso ao Agente de Manutenção, que só olha e não apaga nada. Quer que eu peça?',
+      ),
+    ),
+  ]
+
+  if (name === 'chat') return start
+
+  return [
+    ...start,
+    said('u3', 'Pode pedir.'),
+    answered('a2', words('Pedi ao Agente de Manutenção. Aviso aqui quando terminar.'), delegated),
+  ]
+}
+
 export const scene = (name: string) => SCENES[name] ?? SCENES.common

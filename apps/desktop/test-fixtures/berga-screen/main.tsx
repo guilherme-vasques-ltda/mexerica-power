@@ -1,5 +1,6 @@
 // The Control tower column of Berga's new screen, with made-up work:
 // ?scene=common|waiting|empty|many, ?theme=light|dark, ?locale=pt-BR|ur.
+// The chat beside it: ?scene=chat|card|collapsed.
 import '@fontsource-variable/nunito'
 
 const params = new URLSearchParams(location.search)
@@ -8,15 +9,18 @@ const locale = params.get('locale') ?? 'pt-BR'
 
 localStorage.clear()
 localStorage.setItem('nuphos.locale', locale)
+localStorage.setItem('mexerica.bergaVisualGuide.v1:me:team', 'done')
 localStorage.setItem('atlas.theme', theme)
 localStorage.setItem('nuphos.theme', theme)
 document.documentElement.classList.toggle('light', theme === 'light')
 document.documentElement.dir = locale === 'ur' ? 'rtl' : 'ltr'
 
 const { scene } = await import('./samples')
-const data = scene(params.get('scene') ?? 'common')
+const name = params.get('scene') ?? 'common'
+const data = scene(name)
 
 const answers: Record<string, unknown> = {
+  apiUrlSync: () => 'https://example.invalid',
   mexericaBerga: (_team: string, op: { kind: string }) =>
     Promise.resolve({
       ok: true,
@@ -29,7 +33,20 @@ const answers: Record<string, unknown> = {
 // Every other call, at any depth, answers with nothing; a listener gets its unsubscribe.
 const silent = (name: string): unknown =>
   new Proxy(
-    () => (name.startsWith('on') || name === 'subscribe' ? () => {} : Promise.resolve({})),
+    () =>
+      name.startsWith('on') || name === 'subscribe'
+        ? () => {}
+        : Promise.resolve(
+            Object.assign([], {
+              groups: [],
+              conversations: [],
+              tabs: [],
+              mail: {},
+              agents: {},
+              stt: [],
+              tts: [],
+            }),
+          ),
     {
       get: (_target, key: string) => (key === 'then' ? undefined : silent(key)),
     },
@@ -40,4 +57,4 @@ window.api = new Proxy(answers, {
 }) as unknown as typeof window.api
 
 await import('../../src/index.css')
-await import('./preview')
+await (['chat', 'card', 'collapsed'].includes(name) ? import('./chat') : import('./preview'))

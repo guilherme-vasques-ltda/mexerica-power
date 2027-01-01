@@ -7,9 +7,8 @@ import { t } from '../../../i18n'
 import { isToolApprovalRow } from '../../../views/inbox/inboxItems'
 import { mexeriquinhaArt } from '../../mexeriquinhas'
 import { LazyWorkQuestion } from '../../work-tree/LazyWorkQuestion'
-import { PauseStatus, RequestActions } from '../RequestActions'
 
-import { ColumnSteps } from './ColumnSteps'
+import { EntryDetails } from './EntryDetails'
 import { entryView } from './entry-view'
 
 import type { InboxQuestion } from '../../../views/inbox/inboxItems'
@@ -112,21 +111,13 @@ export function ColumnEntry({
       )}
       {open && (
         <div id={detailsId} className="flex flex-col gap-2 pb-3 pe-2.5 ps-4">
-          {request && <ColumnSteps steps={request.steps} names={names} />}
-          {request && <PauseStatus request={request} />}
-          <div className="flex flex-wrap items-center gap-1.5 ps-4">
-            <Button size="sm" variant="ghost" onClick={() => onOpenConversation(conversation)}>
-              {t('Open conversation')}
-            </Button>
-            {request && (
-              <RequestActions
-                key={`${request.id}:${String(request.pause?.revision)}`}
-                request={request}
-                teamId={teamId}
-                refresh={refresh}
-              />
-            )}
-          </div>
+          <EntryDetails
+            request={request}
+            teamId={teamId}
+            names={names}
+            refresh={refresh}
+            onOpenConversation={() => onOpenConversation(conversation)}
+          />
         </div>
       )}
     </li>
