@@ -13,7 +13,6 @@ import { publicationReviewEnabled } from '../publication-review/names'
 import { startSupportRetention } from '../support-chat/retention'
 
 import { createGestaoApp } from './app'
-import { reclaimServerDeps } from './stock-reclaim-confirmation'
 
 export function startGestaoServer(listen: { idleTimeout?: number } = {}) {
   const settings = config.mexericaGestao
@@ -47,7 +46,6 @@ export function startGestaoServer(listen: { idleTimeout?: number } = {}) {
     pagesEnabled: () => settings.pagesEnabled && Boolean(config.mexericaPages),
     moderationOperator,
     publicationReview: publicationReviewEnabled,
-    data: { stock: reclaimServerDeps() },
   })
 
   try {

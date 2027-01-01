@@ -24,13 +24,21 @@ const noProvider: RetainedPaymentPort = {
   notifyOperator: () => Promise.resolve(),
 }
 
-const paymentPort = (): RetainedPaymentPort =>
+const provider = (): RetainedPaymentPort =>
   config.mexericaCloudSale.mode === 'simulated' ? cloudSaleWiring().simulator.ports : noProvider
+
+const paymentPort: RetainedPaymentPort = {
+  find: (orderId) => provider().find(orderId),
+  notifyOperator: (kind, orderId) => provider().notifyOperator(kind, orderId),
+  get unappliedReviewWaitMs() {
+    return provider().unappliedReviewWaitMs
+  },
+}
 
 /** What the running server uses to take a machine back. */
 export const reclaimServerDeps = (): ReclaimDeps => ({
   askReclaim: (asker, machineId, now) =>
     askChange(asker, { action: ACTION, targetId: machineId }, now),
   confirmReclaim,
-  paymentPort: paymentPort(),
+  paymentPort,
 })
