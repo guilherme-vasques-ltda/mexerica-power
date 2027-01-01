@@ -1,6 +1,7 @@
 // What a Task uses of its Bot's that is kept by the Bot's id, outside the selection: official
 // accounts, packs, Calendly, Todoist and Linear. A tool only the Bot itself may use is not here.
 import { isBot } from '@/lib/agent/db/read-state'
+import { agentConversations } from '@/lib/agent/db/shared'
 import { personalCredentials } from '@/models'
 
 import { stateOf } from './bot-packs/model'
@@ -9,11 +10,13 @@ import { botSourceOf } from './bot-topics/bot-source'
 import { calendlyConnections } from './calendly/store'
 import { DEFAULT_BOT, newBotsDefault } from './linear/connections'
 import { linearGrants, linearKeys } from './linear/store'
+import { LINEAR_VERBS } from './linear/types'
 import { accountsOpenTo, keepAccounts } from './official-mcp/kept-accounts'
 import { projectBotAbove } from './projects/bot-marker'
 import { todoistConnections } from './todoist/store'
 
 import type { PackStates } from './bot-packs/model'
+import type { LinearVerb } from './linear/types'
 import type { CredentialSource } from '@/lib/agent/db/credential-source'
 
 type Scope = { teamId: string; userId: string }
@@ -97,25 +100,38 @@ async function ownLinearAccounts({ teamId, userId }: Scope) {
   ]
 }
 
-/** A Bot's verbs on each account; outside a Bot the selection alone decides. */
+/** The Bot whose Linear choices hold for `source`, as the updates read it; null once deleted. */
+async function linearBotOf(source: CredentialSource) {
+  if (isBot(source) || source.wasBot) return source
+  const sessionId = source.botTopicOf ?? source.heldFromBot
+
+  return sessionId
+    ? agentConversations().findOne({ sessionId, userId: source.userId, teamId: source.teamId })
+    : undefined
+}
+
+/** A Bot's verbs on each account; with no Bot at all, the selection alone decides. */
 async function withinLinear(next: CredentialSource, held: CredentialSource, scope: Scope) {
-  if (!isBot(next) || !isBot(held)) return true
-  const [rows, own] = await Promise.all([
+  const [there, here, rows, own] = await Promise.all([
+    linearBotOf(next),
+    linearBotOf(held),
     linearGrants().find(scope).toArray(),
     ownLinearAccounts(scope),
   ])
-  const verbs = (account: string, bot: CredentialSource) => {
+  const verbs = (account: string, bot: typeof here): readonly LinearVerb[] => {
+    if (bot === undefined) return LINEAR_VERBS
+    if (!bot) return []
     const of = (id: string) => rows.find((row) => row.account === account && row.botId === id)
-    // A Bot that was a project's own may only what was chosen for it by name.
-    const byName = own.includes(account) && projectBotAbove(bot)
+    const named = of(bot.sessionId)?.verbs
 
-    return (
-      (of(bot.sessionId) ?? (byName ? { verbs: [] } : of(DEFAULT_BOT)))?.verbs ?? newBotsDefault()
-    )
+    // A Bot that was a project's own may only what was chosen for it by name.
+    if (own.includes(account) && projectBotAbove(bot)) return named ?? []
+
+    return named ?? of(DEFAULT_BOT)?.verbs ?? newBotsDefault()
   }
 
   return [...new Set([...rows.map(({ account }) => account), ...own])].every((account) =>
-    verbs(account, next).every((verb) => verbs(account, held).includes(verb)),
+    verbs(account, there).every((verb) => verbs(account, here).includes(verb)),
   )
 }
 

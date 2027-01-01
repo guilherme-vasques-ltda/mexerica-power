@@ -170,6 +170,29 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('what a Bot could not do', () => 
       expect((await s.ledger(sessionId))?.issueId ?? null).toBeNull()
     })
 
+  test('nor does its Task in two moves, nor under a chat of no Bot', async () => {
+    const { project, key } = await started()
+    const [reader, other] = [await addBot(), await addBot()]
+    const move = (sessionId: string, to: string | null) =>
+      nestInProject({ userId: ana, teamId: team }, sessionId, to)
+    const refused = { code: 'thread_gains_access' }
+
+    await allow(key.id, reader, ['read'])
+    const sessionId = await s.addTask(project._id, ana, { parentSessionId: reader })
+    const plain = await s.addTask(project._id, ana)
+
+    await expect(move(sessionId, plain)).rejects.toMatchObject(refused)
+    await move(sessionId, null)
+    await expect(move(sessionId, other)).rejects.toMatchObject(refused)
+    await expect(move(sessionId, plain)).rejects.toMatchObject(refused)
+    await move(sessionId, reader)
+    await move(sessionId, null)
+    await agentConversations().deleteOne({ sessionId: reader })
+    await expect(move(sessionId, other)).rejects.toMatchObject(refused)
+    await s.sweep()
+    expect((await s.ledger(sessionId))?.issueId ?? null).toBeNull()
+  })
+
   test('without any Linear of the person, such a Task still moves', async () => {
     const { project } = await started()
     const [former, other] = [await addBot(), await addBot()]
