@@ -157,7 +157,7 @@ try {
     const reply = `REPLY-${n}`
     const text = steps(`MSG-${n} how long will it take, round ${String(round)}?`, [
       post(reply),
-      { text: FILLER.repeat(34) },
+      { text: FILLER.repeat(17) },
     ]).replace(`"text":"${reply}"`, `"text":"R\\u0045PLY-${n}"`)
 
     await type(page, text)
