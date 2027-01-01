@@ -18,6 +18,7 @@ import {
 import { join } from 'node:path'
 
 import { PI_APPROVALS } from './mexerica/pi-approvals.mjs'
+import { PI_FILES } from './mexerica/pi-files.mjs'
 
 /** The settings a sign-in writes: the model every conversation starts on. */
 export const MODEL_SETTINGS = ['defaultProvider', 'defaultModel']
@@ -98,8 +99,9 @@ export function piAgentDir(runtimeHome, sessionHome, workspace = process.cwd()) 
     // A workspace's own extensions and settings never load: no terminal is there to ask.
     defaultProjectTrust: 'never',
     skills: [join(workspace, '.agents', 'skills')],
-    // Mexerica: Pi asks before what OpenCode asks about (mexerica/pi-approvals.mjs).
-    extensions: [PI_APPROVALS],
+    // Mexerica: Pi asks before what OpenCode asks about (mexerica/pi-approvals.mjs), and sends the
+    // PDF, audio and video the person attached (mexerica/pi-files.mjs).
+    extensions: [PI_APPROVALS, PI_FILES],
   })
   return dir
 }

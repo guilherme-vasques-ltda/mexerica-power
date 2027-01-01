@@ -55,6 +55,7 @@ import {
   searchAsks,
 } from './mexerica/search-asks.mjs'
 import { piApprovalRequest, piToolName } from './mexerica/pi-approvals.mjs'
+import { piFileMessage } from './mexerica/pi-files.mjs'
 import { vaultMasker } from './mexerica/vault-mask.mjs'
 import { openCodeAcceptsPure } from './mexerica/opencode-v2-config.mjs'
 import {
@@ -868,7 +869,7 @@ export function runShim({
   const fromAgent = (message) => {
     // Mexerica: Pi's approval question as the call it is about, and its tools by their own names.
     if (provider === 'pi') {
-      message = piApprovalRequest(message)
+      message = piFileMessage(piApprovalRequest(message))
       const { update } = message.params ?? {}
       if (typeof update?.title === 'string') update.title = piToolName(update.title)
     }

@@ -1137,6 +1137,49 @@ test('OpenAB computer-use approval keeps the safe summary only in the pending re
   expect(JSON.stringify({ frames, tools, waits })).not.toContain('PRIVATE_')
 })
 
+test('Full Access never answers for the person when Pi asks to send attached files', async () => {
+  const ask = async (title: string, run?: { deadlineAt: number }) => {
+    let asked = false
+    const result = await handleOpenAbPermissionRequest(
+      {
+        userId: 'user-1',
+        conversationId: 'conversation-1',
+        request: {
+          sessionId: 'openab-session',
+          toolCall: { toolCallId: 'files-1', title, kind: 'other', rawInput: { files: [] } },
+          options: [
+            { optionId: 'yes', name: 'Yes', kind: 'allow_once' },
+            { optionId: 'no', name: 'No', kind: 'reject_once' },
+          ],
+        },
+        emit: () => undefined,
+        handleTool: () => undefined,
+        ...(run && { run: { ...run, trace: { route: 'agent.resource' } } }),
+      },
+      {
+        getSessionBypass: async () => true,
+        hasPendingMessages: async () => false,
+        inOwnerBotChat: async () => false,
+        registerWait: async (wait) => ({ ...wait, createdAt: 1, waitId: 'wait-files' }),
+        awaitDecision: async () => {
+          asked = true
+
+          return { timedOut: false, decision: { payload: { decision: 'denied' }, resolvedAt: 2 } }
+        },
+      },
+    )
+
+    return { asked, allowed: JSON.stringify(result).includes('"yes"') }
+  }
+
+  expect(await ask('mcp__nuphos-tools__send_attachments')).toEqual({ asked: true, allowed: false })
+  expect(await ask('mcp__nuphos-tools__send_attachments', { deadlineAt: 1 })).toEqual({
+    asked: false,
+    allowed: false,
+  })
+  expect(await ask('bash')).toEqual({ asked: false, allowed: true })
+})
+
 describe('meeting_join always requires human approval (MEP-827)', () => {
   const optionsWithAlways = [
     { optionId: 'allow-always', name: 'Always allow', kind: 'allow_always' as const },
