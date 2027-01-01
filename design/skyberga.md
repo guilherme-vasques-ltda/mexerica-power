@@ -6,6 +6,10 @@ Parte do design system. Princípios, cores e checklist: [DESIGN.md](../DESIGN.md
 
 - **Mostrar na tela** (`mexerica/show-on-screen/`, só no Desktop): atalho global em duas janelas próprias. A **seleção** cobre o monitor do cursor com a tela congelada sob `--modal-scrim`; a área marcada fica clara, com contorno de 2 px `line.focus`, e uma faixa `surface.raised` no topo traz a instrução, as teclas e **Cancelar**. O **painel** (400 px, `surface.raised`, borda `line.control`, embaixo e ao centro do mesmo monitor) mostra uma etapa por vez: ouvindo (ponto `status.danger`, tempo em `tabular-nums`, **Revisar** e **Descartar**), transcrevendo, a prévia e os avisos. A prévia é obrigatória: imagem, pergunta editável, nome da conversa de destino e **Enviar**. Se outra conversa for aberta, o painel mostra o novo nome e espera outro clique. Só a prévia toma o foco do teclado, e por 1 s ignora `⌘↵`/`Ctrl+Enter`, que podia ser do app anterior. Esc descarta em qualquer etapa, menos durante o envio: o painel espera e diz se a mensagem saiu. O texto nunca promete que nada sai antes da prévia: a voz é transcrita ao terminar de falar. A linha de configuração usa o mesmo `GlobalShortcutCard` do ditado em outros apps.
 
+## Números para escolher (Mac)
+
+Selo de 20 px de altura (20 de largura com um algarismo, 27 com dois), fundo `#1B1511`, borda de 2 px `#F58A1F`, texto `#FFF8EE` 12,5 px pesado. Fica no canto de cima à esquerda do controle, quase todo para fora; antes do texto num link; embaixo em botões pequenos e juntos; dentro do canto em foto. O escolhido fica sozinho, laranja com texto `#2A1C14`, 25% maior. Até 30 por vez. Na barra: **Mostrar números** ao lado de **Apontar**; com números, o título diz o estado e a linha de baixo traz o intervalo, **Anteriores**, **Próximos** e **Esconder números** com a tecla Esc.
+
 ## Telas (seção 6)
 
 - **Navegador:** quando uma ação fica com a pessoa, ela a faz no navegador e pede à Skyberga para seguir com o restante. Não mostre cartão de aprovação.
