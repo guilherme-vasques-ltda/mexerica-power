@@ -1,4 +1,5 @@
 // What the Agent's screen may offer its owner: the way to Pi, the way back, or neither.
+import { config } from '@/config'
 import { isLiveBotOf } from '@/lib/agent/db/read-state'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { localRuntimeId, parseLocalRuntimeId } from '@/lib/agent/devices/local-runtime/address'
