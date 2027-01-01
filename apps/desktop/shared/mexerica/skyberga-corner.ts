@@ -10,6 +10,15 @@ export type CornerBrowserView = {
   expanded: boolean
 }
 
+export const CORNER_PAGE_IPC = 'skyberga-corner-page'
+
+export type CornerBrowserPage = {
+  current: () => Promise<CornerBrowserView | null>
+  subscribe: (listener: (view: CornerBrowserView) => void) => () => void
+  resize: (height: number) => Promise<void>
+  action: (action: CornerBrowserAction) => Promise<void>
+}
+
 export type CornerBrowserAction =
   | { type: 'answer'; id: string; yes: boolean }
   | {

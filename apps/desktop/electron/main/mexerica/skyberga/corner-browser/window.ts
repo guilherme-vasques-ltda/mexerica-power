@@ -1,16 +1,48 @@
 import { BrowserWindow, screen } from 'electron'
+import { CORNER_PAGE_IPC } from '../../../../../shared/mexerica/skyberga-corner.ts'
 import type { WebContentsView } from 'electron'
-import type { CornerBrowserView } from '../../../../../shared/mexerica/skyberga-corner.ts'
+import type {
+  CornerBrowserAction,
+  CornerBrowserView,
+} from '../../../../../shared/mexerica/skyberga-corner.ts'
 
 const SMALL = { width: 350, body: 185 }
 const LARGE = { width: 560, body: 325 }
 const MARGIN = 16
+const BUTTONS = new Set([
+  'pause',
+  'resume',
+  'stop',
+  'close',
+  'expand',
+  'shrink',
+  'take',
+  'return',
+  'open-page',
+  'copy',
+])
+
+function actionOf(value: unknown): CornerBrowserAction | null {
+  if (!value || typeof value !== 'object' || !('type' in value) || typeof value.type !== 'string')
+    return null
+  if (value.type !== 'answer')
+    return BUTTONS.has(value.type) ? (value as CornerBrowserAction) : null
+
+  return 'id' in value &&
+    typeof value.id === 'string' &&
+    value.id.length === 36 &&
+    'yes' in value &&
+    typeof value.yes === 'boolean'
+    ? { type: 'answer', id: value.id, yes: value.yes }
+    : null
+}
 
 export function createCornerWindow(
   document: string,
   preload: string,
   guest: WebContentsView,
   stop: () => void,
+  act: (action: CornerBrowserAction) => void | Promise<void>,
 ) {
   const win = new BrowserWindow({
     width: SMALL.width,
@@ -81,6 +113,24 @@ export function createCornerWindow(
     guest.setVisible(body > 0)
   }
 
+  const accepts = (frame: Electron.WebFrameMain | null) =>
+    !win.isDestroyed() && frame === win.webContents.mainFrame && frame?.url === document
+  const ipc = win.webContents.ipc
+
+  ipc.handle(`${CORNER_PAGE_IPC}:current`, (event) => (accepts(event.senderFrame) ? state : null))
+  ipc.handle(`${CORNER_PAGE_IPC}:resize`, (event, value: unknown) => {
+    if (!accepts(event.senderFrame) || !Number.isInteger(value) || typeof value !== 'number') return
+    if (value < 40 || value > 360 || value === header) return
+    header = value
+    layout()
+  })
+  ipc.handle(`${CORNER_PAGE_IPC}:action`, async (event, value: unknown) => {
+    if (!accepts(event.senderFrame) || !win.isVisible() || !win.isFocused()) return
+    const action = actionOf(value)
+
+    if (action) await act(action)
+  })
+
   return {
     win,
     async ready() {
@@ -94,15 +144,6 @@ export function createCornerWindow(
         return false
       }
     },
-    accepts(frame: Electron.WebFrameMain | null) {
-      return !win.isDestroyed() && frame === win.webContents.mainFrame && frame?.url === document
-    },
-    resize(value: unknown) {
-      if (typeof value !== 'number' || !Number.isInteger(value) || value < 40 || value > 360) return
-      if (value === header) return
-      header = value
-      layout()
-    },
     display(next: CornerBrowserView) {
       if (win.isDestroyed()) return
       const enteringManual = state?.state.mode !== 'manual' && next.state.mode === 'manual'
@@ -110,6 +151,7 @@ export function createCornerWindow(
 
       state = next
       layout()
+      win.webContents.send(`${CORNER_PAGE_IPC}:view`, next)
       if (!win.isVisible()) win.showInactive()
       if (enteringManual && !page.isDestroyed()) {
         win.focus()

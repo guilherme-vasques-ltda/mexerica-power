@@ -1,0 +1,10 @@
+html,
+body,
+#root {
+  min-height: 0;
+  background: transparent;
+}
+
+body {
+  overscroll-behavior: none;
+}

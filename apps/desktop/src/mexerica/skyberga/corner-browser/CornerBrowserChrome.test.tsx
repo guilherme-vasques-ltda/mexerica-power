@@ -1,0 +1,144 @@
+import assert from 'node:assert/strict'
+import { test } from 'bun:test'
+import { Window } from 'happy-dom'
+import { act } from 'react'
+import type {
+  CornerBrowserAction,
+  CornerBrowserState,
+} from '../../../../shared/mexerica/skyberga-corner.ts'
+import type { CornerCopy } from './CornerBrowserChrome.tsx'
+
+const dom = new Window()
+const browser: Record<string, unknown> = {
+  window: dom,
+  navigator: dom.navigator,
+  IS_REACT_ACT_ENVIRONMENT: true,
+}
+
+for (const key of Object.getOwnPropertyNames(dom))
+  if (!(key in globalThis)) browser[key] = Reflect.get(dom, key)
+for (const [key, value] of Object.entries(browser))
+  Object.defineProperty(globalThis, key, { configurable: true, writable: true, value })
+
+const { createRoot } = await import('react-dom/client')
+const { CornerBrowserChrome } = await import('./CornerBrowserChrome.tsx')
+const copy: CornerCopy = {
+  title: 'Navegador no canto',
+  working: 'Digitando',
+  paused: 'Pausado',
+  needsYou: 'Preciso de você',
+  manual: 'Você está no controle',
+  manualHint: 'Só volto a ver a página quando você devolver.',
+  loginHint: 'Entre na sua conta.',
+  stopped: 'Parei',
+  done: 'Concluído',
+  pause: 'Pausar',
+  resume: 'Continuar',
+  stop: 'Parar',
+  close: 'Fechar',
+  expand: 'Expandir',
+  shrink: 'Recolher',
+  take: 'Assumir o controle',
+  login: 'Entrar na conta',
+  return: 'Devolver',
+  yes: 'Sim',
+  no: 'Não',
+  copy: 'Copiar',
+  openPage: 'Abrir página',
+}
+
+async function mount(
+  state: CornerBrowserState,
+  exercise: (button: (name: string) => void, text: () => string) => void,
+) {
+  const container = dom.document.createElement('div')
+  const root = createRoot(container as unknown as HTMLElement)
+  const actions: CornerBrowserAction[] = []
+
+  try {
+    await act(() =>
+      root.render(
+        <CornerBrowserChrome
+          view={{ state, site: 'Pousada', host: 'example.org', expanded: true }}
+          copy={copy}
+          onAction={(action) => actions.push(action)}
+        />,
+      ),
+    )
+    exercise(
+      (name) => {
+        const control = [...container.querySelectorAll('button')].find(
+          (button) => (button.getAttribute('aria-label') ?? button.textContent) === name,
+        )
+
+        assert.ok(control, name)
+        control.click()
+      },
+      () => container.textContent ?? '',
+    )
+
+    return actions
+  } finally {
+    await act(() => root.unmount())
+  }
+}
+
+test('the question uses its own ticket and retains pause and stop', async () => {
+  const actions = await mount(
+    {
+      mode: 'asking',
+      question: {
+        id: 'ticket',
+        title: 'Enviar para Pousada?',
+        timeout: 'Sem resposta, não envio.',
+      },
+    },
+    (button, text) => {
+      assert.match(text(), /Enviar para Pousada\?/u)
+      button('Não')
+      button('Sim')
+      button('Pausar')
+      button('Parar')
+    },
+  )
+
+  assert.deepEqual(actions, [
+    { type: 'answer', id: 'ticket', yes: false },
+    { type: 'answer', id: 'ticket', yes: true },
+    { type: 'pause' },
+    { type: 'stop' },
+  ])
+})
+
+test('login and manual control do not show an approval or resume button', async () => {
+  assert.deepEqual(
+    await mount({ mode: 'login' }, (button, text) => {
+      assert.match(text(), /Preciso de você/u)
+      assert.doesNotMatch(text(), /Continuar|Sim/u)
+      button('Entrar na conta')
+    }),
+    [{ type: 'take' }],
+  )
+  assert.deepEqual(
+    await mount({ mode: 'manual' }, (button, text) => {
+      assert.match(text(), /Você está no controle/u)
+      assert.doesNotMatch(text(), /Continuar|Sim/u)
+      button('Devolver')
+    }),
+    [{ type: 'return' }],
+  )
+})
+
+test('a stopped request offers close and opening its existing page without saying it sent', async () => {
+  assert.deepEqual(
+    await mount(
+      { mode: 'stopped', result: 'O pedido não foi enviado.', canOpenPage: true },
+      (button, text) => {
+        assert.match(text(), /O pedido não foi enviado\./u)
+        button('Abrir página')
+        button('Fechar')
+      },
+    ),
+    [{ type: 'open-page' }, { type: 'close' }],
+  )
+})

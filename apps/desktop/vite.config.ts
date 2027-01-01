@@ -138,6 +138,7 @@ export default defineConfig(({ command, mode }) => ({
           'browser-preload': 'electron/browser-preload.ts',
           'vault-totp-setup-preload': 'electron/mexerica/vault-totp/setup-preload.ts',
           'skyberga-credential-preload': 'electron/mexerica/skyberga/credential-preload.ts',
+          'skyberga-corner-preload': 'electron/mexerica/skyberga/corner-preload.ts',
           'show-on-screen-preload': 'electron/mexerica/show-on-screen-page-preload.ts',
           'skyberga-voice-media-preload': 'electron/mexerica/skyberga/voice-media/preload.ts',
           // Both workers also run outside the app archive.
@@ -165,7 +166,12 @@ export default defineConfig(({ command, mode }) => ({
   build: {
     outDir: 'dist',
     rolldownOptions: {
-      input: ['index.html', 'local-runtime/skyberga-hud.html', 'local-runtime/show-on-screen.html'],
+      input: [
+        'index.html',
+        'local-runtime/skyberga-hud.html',
+        'local-runtime/skyberga-corner.html',
+        'local-runtime/show-on-screen.html',
+      ],
       output: {
         codeSplitting: {
           groups: [
