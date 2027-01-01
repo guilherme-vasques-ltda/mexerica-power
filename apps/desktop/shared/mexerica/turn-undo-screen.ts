@@ -32,6 +32,7 @@ export type UndoChange = 'created' | 'modified' | 'deleted'
 export type UndoTurn = {
   checkpointId: string
   turnKey: string
+  overlapped?: true
   startedAt: number
   endedAt: number
   created: number

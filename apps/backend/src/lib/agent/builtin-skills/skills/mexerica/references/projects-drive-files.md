@@ -306,3 +306,5 @@ When the owner explicitly asks Berga to have both authors review a checked pair,
 ### When access changes in the Wiki
 
 If the audience changes during a selection, select the source again after checking access. Never redirect the excerpt to another destination. If publishing rights end during comparison, the comparison closes. Verify access to the original separately from access to its publication. If a search returns several pages, match the requested title and read the page before reporting a policy. If reading fails, say the policy could not be verified. Never infer its terms from a title.
+
+If conversations work in the same folder at the same time, review the changes on the conversation page. Desktop does not assign those changes to one reply or offer to undo them.

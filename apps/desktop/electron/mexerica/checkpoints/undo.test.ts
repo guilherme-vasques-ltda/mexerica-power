@@ -376,3 +376,52 @@ test('a round whose first scan stopped at its limit never sends an older file to
     [['z.txt', 'created', 'no_copy']],
   )
 })
+
+for (const order of [
+  ['reader', 'writer'],
+  ['writer', 'reader'],
+]) {
+  test(`shared folder, ${order[0]} finishes first: neither snapshot proves authorship`, async (t) => {
+    const box = await realBox()
+
+    t.after(box.done)
+    box.write('a/item.txt', 'first')
+    box.write('b/item.txt', 'untouched')
+    const budget = { totalUsed: 0 }
+    const start = () => begin(box.folder, [box.base], budget, new AbortController().signal)
+    const snapshots = new Map([
+      ['reader', await start()],
+      ['writer', await start()],
+    ])
+
+    assert.equal(readFileSync(path.join(box.root, 'a/item.txt'), 'utf8'), 'first')
+    box.write('a/item.txt', 'new version')
+    for (const sessionId of order) {
+      const begun = snapshots.get(sessionId)
+
+      assert.ok(begun)
+      const turn = { teamId: 't', sessionId, turnKey: 'key-' + sessionId }
+      const record = await end(box.folder, [box.base], budget, {
+        begun,
+        turn,
+        flags: ['overlapped'],
+      })
+
+      assert.ok(record)
+      assert.deepEqual(
+        record.files.map((f) => [f.rel, f.skip]),
+        [['a/item.txt', 'overlapped']],
+      )
+      const { undo } = setup(box)
+
+      assert.equal((await undo.list(sessionId))[0]?.overlapped, true)
+      assert.deepEqual((await undo.preview(sessionId)).restorable, [])
+      const result = await undo.restore(sessionId, [record.id])
+
+      assert.ok(result.ok)
+      assert.deepEqual(result.restored, [])
+    }
+    assert.equal(readFileSync(path.join(box.root, 'a/item.txt'), 'utf8'), 'new version')
+    assert.equal(readFileSync(path.join(box.root, 'b/item.txt'), 'utf8'), 'untouched')
+  })
+}

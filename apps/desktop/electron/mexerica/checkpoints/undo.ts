@@ -47,6 +47,7 @@ const summary = ({ record }: Found): UndoTurn => {
   return {
     checkpointId: record.id,
     turnKey: record.turnKey,
+    ...(record.flags?.includes('overlapped') ? { overlapped: true as const } : {}),
     startedAt: record.startedAt,
     endedAt: record.endedAt,
     created: count('created'),
