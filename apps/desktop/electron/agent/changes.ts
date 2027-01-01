@@ -72,7 +72,7 @@ async function follow(teamId: string, signal: AbortSignal) {
       return
     }
     failures += 1
-    await abortableSleep(Math.min(30_000, 500 * 2 ** failures), signal).catch(() => undefined)
+    await abortableSleep(Math.max(15_000, Math.min(30_000, 500 * 2 ** failures)), signal).catch(() => undefined)
   }
 }
 
