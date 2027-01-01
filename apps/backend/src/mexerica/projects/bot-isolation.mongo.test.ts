@@ -271,11 +271,11 @@ describe.skipIf(!mongoEnabled)('a project’s Bot reaches its project alone (MEP
         path,
         ['bot', 'work', 'otherBot', 'otherWork', 'loose', 'ordinary'],
       ])
-      // An ordinary Bot keeps what it had: everything of its person's but the projects' Bots.
+      // An ordinary Bot keeps what it had: everything of its person's but the projects' Bots and work.
       const seen = told((await call(runOf(ordinary), path)).text)
 
       expect([path, seen.includes('loose'), seen.includes('ordinary')]).toEqual([path, true, true])
-      expect([path, seen.includes('bot'), seen.includes('otherBot')]).toEqual([path, false, false])
+      expect([path, ...seen.filter((one) => /bot|work/iu.test(one))]).toEqual([path])
     }
     const { text } = await call(runOf(own.bot), `/agent/conversations?teamId=${team}&limit=100`)
 
