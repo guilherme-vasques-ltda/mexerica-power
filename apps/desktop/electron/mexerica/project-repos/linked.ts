@@ -1,7 +1,7 @@
 // A repository of a project that lives in a folder the person picked on this computer (MEP-2839).
 // Nothing is moved or copied: the project's folder gets a link to it, so an Agent finds it where it
 // finds the others. Only what is kept here counts; a link made by anyone else gives nothing.
-import { lstat, mkdir, readlink, rm, symlink } from 'node:fs/promises'
+import { lstat, mkdir, readlink, rename, rm, symlink } from 'node:fs/promises'
 import path from 'node:path'
 
 import { gitMarker } from '../../project-memory/sources-git.ts'
@@ -12,8 +12,8 @@ import { parseGithubRemote } from '../github-git/remote.ts'
 
 export type RepoKey = { owner: string; teamId: string; projectId: string; fullName: string }
 
-/** The folder picked for one repository, what it was when picked, and its name in the project's folder. */
-export type LinkedRepo = RepoKey & { path: string; identity: string; name: string }
+/** The folder picked for one repository, what it was when picked, and where its link is: `root/name`. */
+export type LinkedRepo = RepoKey & { path: string; identity: string; root: string; name: string }
 
 const isText = (value: unknown) => typeof value === 'string'
 
@@ -27,6 +27,7 @@ export const isLinkedRepos = (value: unknown): value is LinkedRepo[] =>
       item?.fullName,
       item?.path,
       item?.identity,
+      item?.root,
       item?.name,
     ].every(isText),
   )
@@ -39,7 +40,8 @@ export const sameRepo = (item: RepoKey, key: RepoKey) =>
   item.projectId === key.projectId &&
   same(item.fullName, key.fullName)
 
-const folderName = (fullName: string) => fullName.split('/')[1] ?? fullName
+/** The folder a repository is cloned into inside its project's folder. */
+export const folderName = (fullName: string) => fullName.split('/')[1] ?? fullName
 
 /** Whether a folder is a checkout of this GitHub repository: one of its remotes points there. */
 export async function isCheckoutOf(folder: string, fullName: string): Promise<boolean> {
@@ -81,7 +83,7 @@ async function pointsTo(place: string, target: string): Promise<boolean> {
 }
 
 /** A name for the link that nothing in the project's folder has, the repository's own when it is free. */
-export async function freeName(root: string, fullName: string, taken: string[]): Promise<string> {
+async function freeName(root: string, fullName: string, taken: string[]): Promise<string> {
   const base = folderName(fullName)
 
   for (let count = 1; count < 100; count++) {
@@ -92,20 +94,47 @@ export async function freeName(root: string, fullName: string, taken: string[]):
   throw new Error('No name left for this repository')
 }
 
-/** Puts the link in the project's folder, or leaves it when it is right. Never touches a real folder. */
-export async function placeLink(root: string, linked: Pick<LinkedRepo, 'name' | 'path'>) {
-  const place = path.join(root, linked.name)
+/**
+ * Puts the link in the project's folder and answers where it is. What is already there stays: a copy
+ * of the repository, or anything else with its name, makes the link take another one.
+ */
+export async function placeLink(
+  root: string,
+  linked: Omit<LinkedRepo, 'root' | 'name'> & Partial<LinkedRepo>,
+  taken: string[] = [],
+): Promise<LinkedRepo> {
+  const { name, root: before } = linked
+  const kept = name !== undefined && path.basename(name) === name && !/^\.{0,2}$/u.test(name)
 
-  if (path.dirname(place) !== path.resolve(root)) throw new Error('Invalid repository')
-  if (await pointsTo(place, linked.path)) return
-  if (await at(place)) throw new Error('Something else is at this place in the project folder')
+  if (kept && before === root && (await pointsTo(path.join(root, name), linked.path)))
+    return { ...linked, root, name }
   await mkdir(root, { recursive: true })
-  await symlink(linked.path, place, 'junction')
+  const next =
+    kept && !(await at(path.join(root, name)))
+      ? name
+      : await freeName(root, linked.fullName, taken)
+
+  await symlink(linked.path, path.join(root, next), 'junction')
+  const placed = { ...linked, root, name: next }
+
+  if (kept && before !== undefined && before !== root)
+    await removeLink({ ...placed, root: before, name })
+
+  return placed
 }
 
 /** Takes the link out of the project's folder; the folder it leads to stays as it is. */
-export async function removeLink(root: string, linked: Pick<LinkedRepo, 'name' | 'path'>) {
-  const place = path.join(root, linked.name)
+export async function removeLink({ root, name, path: target }: LinkedRepo) {
+  const place = path.join(root, name)
 
-  if (await pointsTo(place, linked.path)) await rm(place)
+  if (await pointsTo(place, target)) await rm(place)
+}
+
+/** Changes the folder a repository is linked to: the new link is there before the old one goes. */
+export async function swapLink(before: LinkedRepo, next: LinkedRepo): Promise<LinkedRepo> {
+  await removeLink(before)
+  if (before.root !== next.root || (await at(path.join(next.root, before.name)))) return next
+  await rename(path.join(next.root, next.name), path.join(next.root, before.name))
+
+  return { ...next, name: before.name }
 }

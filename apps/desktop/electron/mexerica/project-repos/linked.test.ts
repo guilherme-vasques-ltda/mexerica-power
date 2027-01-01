@@ -17,7 +17,6 @@ import { test } from 'node:test'
 import { folderIdentity } from '../../project-workspaces/paths.ts'
 
 import {
-  freeName,
   isCheckoutOf,
   isLinkedRepos,
   linkedFolder,
@@ -65,50 +64,56 @@ test('a folder is a repository’s own by its remotes, whatever the folder is ca
     assert.equal(await isCheckoutOf(folder, 'acme/site'), false)
 })
 
+const linkTo = (folder: string) => ({ ...key, path: folder, identity: 'i' })
+
 test('the link leads to the folder, and taking it out leaves every file', async (t) => {
   const { home, root } = place(t)
-  const folder = path.join(home, 'code', 'site')
+  const folder = path.join(home, 'code', 'meu-site')
 
   checkout(folder, { origin: 'https://github.com/acme/site.git' })
-  const linked = { path: folder, name: await freeName(root, key.fullName, []) }
+  const linked = await placeLink(root, linkTo(folder))
 
-  assert.equal(linked.name, 'site')
-  await placeLink(root, linked)
-  await placeLink(root, linked)
+  assert.deepEqual([linked.root, linked.name], [root, 'site'])
+  assert.deepEqual(await placeLink(root, linked), linked)
   assert.equal(realpathSync(path.join(root, 'site')), folder)
-  await removeLink(root, linked)
-  await removeLink(root, linked)
+  await removeLink(linked)
+  await removeLink(linked)
   assert.equal(existsSync(path.join(root, 'site')), false)
   assert.equal(existsSync(path.join(folder, 'a.txt')), true)
 })
 
-test('a copy already in the project’s folder is never touched: the link gets another name', async (t) => {
+test('a copy or a link already there is never touched: the new link gets another name', async (t) => {
   const { home, root } = place(t)
   const folder = path.join(home, 'code', 'site')
+  const elsewhere = path.join(home, 'private')
 
   checkout(folder, { origin: 'https://github.com/acme/site.git' })
   checkout(path.join(root, 'site'), { origin: 'https://github.com/acme/site.git' })
-  await assert.rejects(placeLink(root, { path: folder, name: 'site' }))
-  await removeLink(root, { path: folder, name: 'site' })
+  mkdirSync(elsewhere)
+  symlinkSync(elsewhere, path.join(root, 'site-2'), 'junction')
+  const linked = await placeLink(root, linkTo(folder), ['Site-3'])
+
+  assert.equal(linked.name, 'site-4')
+  await removeLink({ ...linked, name: 'site' })
+  await removeLink({ ...linked, name: 'site-2' })
   assert.equal(existsSync(path.join(root, 'site', 'a.txt')), true)
-  assert.equal(await freeName(root, 'acme/site', []), 'site-2')
-  assert.equal(await freeName(root, 'acme/site', ['Site-2']), 'site-3')
+  assert.equal(realpathSync(path.join(root, 'site-2')), elsewhere)
 })
 
-test('a link someone else put there is neither followed nor replaced', async (t) => {
+test('the link follows the project to another folder, and a name from outside it is not used', async (t) => {
   const { home, root } = place(t)
   const folder = path.join(home, 'code', 'site')
-  const secret = path.join(home, 'private')
+  const next = path.join(home, 'Trabalho')
 
   checkout(folder, { origin: 'https://github.com/acme/site.git' })
-  mkdirSync(secret)
-  mkdirSync(root, { recursive: true })
-  symlinkSync(secret, path.join(root, 'site'), 'junction')
-  await assert.rejects(placeLink(root, { path: folder, name: 'site' }))
-  await removeLink(root, { path: folder, name: 'site' })
-  assert.equal(realpathSync(path.join(root, 'site')), secret)
-  for (const name of ['../site', 'a/b', '..'])
-    await assert.rejects(placeLink(root, { path: folder, name }))
+  const moved = await placeLink(next, await placeLink(root, linkTo(folder)))
+
+  assert.deepEqual([moved.root, moved.name], [next, 'site'])
+  assert.equal(existsSync(path.join(root, 'site')), false)
+  assert.equal(realpathSync(path.join(next, 'site')), folder)
+  await removeLink(moved)
+  for (const name of ['../site', 'a/b', '..', ''])
+    assert.match((await placeLink(next, { ...moved, name })).name, /^site(?:-\d)?$/u)
 })
 
 test('a picked folder that moved or was replaced is no longer the one picked', async (t) => {
@@ -116,7 +121,7 @@ test('a picked folder that moved or was replaced is no longer the one picked', a
   const folder = path.join(home, 'code', 'site')
 
   checkout(folder, { origin: 'https://github.com/acme/site.git' })
-  const linked = { ...key, ...(await folderIdentity(folder)), name: 'site' }
+  const linked = { ...key, ...(await folderIdentity(folder)), root: home, name: 'site' }
 
   assert.equal(await linkedFolder(linked), folder)
   renameSync(folder, `${folder}-old`)
@@ -126,7 +131,7 @@ test('a picked folder that moved or was replaced is no longer the one picked', a
 })
 
 test('what is kept is read only when well formed, and belongs to one account and project', () => {
-  const linked = { ...key, path: '/x', identity: 'i', name: 'site' }
+  const linked = { ...key, path: '/x', identity: 'i', root: '/p', name: 'site' }
 
   assert.equal(isLinkedRepos([linked]), true)
   for (const bad of [null, {}, [null], [{ ...linked, name: 1 }], [key]])
