@@ -9,6 +9,13 @@ import { freePorts, stopAll, until } from './processes.ts'
 import { openRemote, appDevice, openBar, type } from './skyberga-requests/app.mjs'
 
 const [out, input, fixture] = process.argv.slice(2)
+const clockFile = input + '.clock'
+const clockOnly = process.argv.includes('--clock-only')
+const offsetClock = (offset) => {
+  writeFileSync(clockFile + '.new', String(offset))
+  renameSync(clockFile + '.new', clockFile)
+}
+offsetClock(0)
 const started = spawn(join(fixture, 'Contents/MacOS/Fixture'), [input], { stdio: 'ignore' })
 let desktop
 const mac = {
@@ -27,7 +34,12 @@ const mac = {
     )
     const args = raw.slice(raw.indexOf(' --args ') + 8).split(' ')
     desktop = spawn('/Applications/Mexerica.app/Contents/MacOS/Mexerica', args, {
-      env: { PATH: process.env.PATH, HOME: process.env.HOME, ...opts },
+      env: {
+        PATH: process.env.PATH,
+        HOME: process.env.HOME,
+        ...opts,
+        ...(clockOnly && { WATCH_PROOF_CLOCK_FILE: clockFile }),
+      },
       stdio: ['ignore', 'ignore', 'pipe'],
     })
     desktop.on('exit', (code, signal) => console.log('Desktop exited:', code, signal))
@@ -165,7 +177,68 @@ try {
     await send({ type: 'watchStop' })
     await until('watch cleared', async () => !(await frame()))
   }
-  {
+  if (clockOnly) {
+    await replace({ slot: 0, text: 'Preparando', front: true })
+    await choose('Me avise quando aparecer “Exportação concluída”')
+    offsetClock(120_000)
+    await replace({ slot: 0, text: 'Exportação concluída' })
+    await until(
+      'watch pauses on a clock jump',
+      async () => (await frame())?.phase === 'sleep',
+      10_000,
+    )
+    await until(
+      'paused card shows resume and stop',
+      async () =>
+        panel.evaluate(`(() => {
+      const paused = document.querySelector('section[aria-label="Vigia pausada enquanto o Mac dormia"]')
+      const resume = paused?.querySelector('[data-watch-resume]')
+      const stop = paused?.querySelector('[data-watch-stop]')
+      return Boolean(resume?.getClientRects().length && resume.textContent === 'Retomar' && stop?.getClientRects().length)
+    })()`),
+      7000,
+    )
+    await shot('repouso-simulado.png')
+    await sleep(6200)
+    assert.equal((await frame())?.phase, 'sleep')
+    await panel.evaluate(`document.querySelector('[data-watch-resume]').click()`)
+    await until(
+      'resume restarts reading',
+      async () => (await frame())?.phase === 'watching',
+      10_000,
+    )
+    await sleep(6200)
+    assert.equal((await frame())?.phase, 'watching')
+    await replace({ slot: 0, text: 'Preparando' })
+    await sleep(6200)
+    await replace({ slot: 0, text: 'Exportação concluída' })
+    await until(
+      'only new post-resume text alerts',
+      async () => (await frame())?.phase === 'found',
+      14_000,
+    )
+    emit({
+      case: 'simulated-clock-jump',
+      paused: true,
+      resume: true,
+      missedTextDidNotAlert: true,
+      rereadDidAlert: true,
+    })
+    await stop()
+    await replace({ slot: 0, text: 'Preparando', front: true })
+    await choose('Me avise quando aparecer “Exportação concluída”')
+    offsetClock(240_000)
+    await until('watch pauses again', async () => (await frame())?.phase === 'sleep', 10_000)
+    await panel.evaluate(
+      `document.querySelector('section[aria-label="Vigia pausada enquanto o Mac dormia"] [data-watch-stop]').click()`,
+    )
+    await until(
+      'stop while the watch is paused',
+      async () => (await frame())?.phase === 'stopped',
+      10_000,
+    )
+    emit({ case: 'stop-after-clock-jump', passed: true })
+  } else {
     await replace({ slot: 0, text: 'Preparando', front: true })
     await choose('Me avise quando aparecer “Exportação concluída”')
     await replace({ slot: 0, secure: true, text: 'Exportação concluída' })
@@ -200,7 +273,7 @@ try {
     emit({ case: 'stop-button', passed: true })
     await stop()
   }
-  {
+  if (!clockOnly) {
     const edgesOnly = process.argv.includes('--edges-only')
     const positives = [
       'Exportação concluída',
