@@ -119,8 +119,8 @@ export function useComposerMentions(
             (device): MentionOption => ({ kind: 'device', device }),
           ),
           // Mexerica (MEP-2961): a project's chat is also its Agent's, which can be cited there.
-          ...matchSessions(sessions, query, only ? undefined : scope?.sessionId).flatMap((session) =>
-            botOptions(session, only?.agents, team.data),
+          ...matchSessions(sessions, query, only ? undefined : scope?.sessionId).flatMap(
+            (session) => botOptions(session, only?.agents, team.data),
           ),
           ...extras.options,
           ...(offersDevMention(query, reports) ? [{ kind: 'dev' } as const] : []),
