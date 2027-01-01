@@ -82,7 +82,7 @@ test('the percentage comes from a request’s steps, never from a single job', (
   assert.equal(view.who, 'E-mail and 1 more')
   assert.equal(
     entryView({ key: 'one', at: today, row: row('one', 'working') }, names).progress,
-    'In progress',
+    'Running',
   )
   assert.equal(
     entryView({ key: 'none', at: today, request: request('none', 'running', []) }, names).progress,

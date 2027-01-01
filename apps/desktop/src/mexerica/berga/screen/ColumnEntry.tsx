@@ -70,7 +70,8 @@ export function ColumnEntry({
         <span className="min-w-0">
           <span className="block truncate text-[14px] font-semibold text-primary">{title}</span>
           <span className="block truncate text-[13px] leading-[18px] text-secondary">{who}</span>
-          {why && (
+          {/* Opened, the step that stopped says it. */}
+          {why && !open && (
             <span className="block break-words text-[12px] leading-[17px] text-secondary">
               {why}
             </span>

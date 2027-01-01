@@ -30,7 +30,7 @@ export function entryView({ request, row }: Entry, names: ReadonlyMap<string, st
       title: row.title || t('Untitled'),
       who: row.botName ?? (row.botId && names.get(row.botId)) ?? t('Task'),
       botId: row.botId,
-      progress: statusLabel(row.live),
+      progress: row.live === 'working' ? t('Running') : statusLabel(row.live),
       why: undefined,
     }
 
