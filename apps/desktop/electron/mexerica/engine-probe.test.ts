@@ -5,6 +5,7 @@ import path from 'node:path'
 import { test } from 'node:test'
 
 import {
+  homebrewOnly,
   probeCwd,
   probeEnv,
   probeProgram,
@@ -200,3 +201,13 @@ test(
     assert.throws(() => readFileSync(record), /ENOENT/)
   },
 )
+
+test("a program in Homebrew's folder is named on a Mac, without being run", () => {
+  const at = (file: string | null, platform: NodeJS.Platform = 'darwin') =>
+    homebrewOnly('codex', {}, platform, () => file)
+
+  assert.equal(at('/opt/homebrew/bin/codex-not-here'), true)
+  assert.equal(at('/Users/ana/.local/bin/codex'), false)
+  assert.equal(at('/opt/homebrew/bin/codex-not-here', 'linux'), false)
+  assert.equal(at(null), false)
+})

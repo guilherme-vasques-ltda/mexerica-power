@@ -1,9 +1,11 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // What a work that stopped still has to do, from its own record and not from what the Bot remembers.
+import { namesUnder, pressedName } from './approve-step.ts'
 import { textFingerprint } from './step-draft.ts'
 import { norm } from './named-alike.ts'
 import { DRAFT_SHORTCUTS, saves } from './work-step.ts'
 
+import type { AxFacts } from './confirm-policy.ts'
 import type { Place } from './step-place.ts'
 import type { WindowView } from './window-view.ts'
 import type { WorkMark, WorkStep } from './work-step.ts'
@@ -52,7 +54,7 @@ const action = ({ step, direct, selector }: WorkStep) =>
       : direct
 
 const nameOf = (step: WorkStep) =>
-  (step.ends === 'delete' ? step.mark?.to : step.recipient)
+  (step.approves ?? (step.ends === 'delete' ? step.mark?.to : step.recipient))
     ?.normalize('NFKC')
     .toLowerCase()
     .replace(/^@/, '')
@@ -76,6 +78,8 @@ export function effectRecord(typed: Map<string, string>, planned?: readonly Work
   const gone: WorkStep[] = []
   const attempts = new Map<string, Block>()
   const interrupted = new Set<string>()
+  /** The buttons that send, pay, delete or approve, pressed with nothing on the screen to say so. */
+  const unseen = new Map<string, string[]>()
   const windowKey = ({ window }: Place) => `${window.appPid}:${window.windowId}`
   const at = (steps: readonly WorkStep[], place: Place | null) => {
     const first = steps[0]!
@@ -114,6 +118,29 @@ export function effectRecord(typed: Map<string, string>, planned?: readonly Work
       if (terminal(step)) return
       interrupted.add(at([step], place))
       if (index > 0) interrupted.add(at(steps, place))
+    },
+    /** Pressed, and nobody saw what it did: it is never pressed again by guess. */
+    unseen(step: WorkStep, place: Place | null, under: readonly string[] = []) {
+      const name = pressedName(step)
+
+      if (!place) return
+      for (const one of name ? [name] : under)
+        unseen.set(windowKey(place), [...(unseen.get(windowKey(place)) ?? []), one])
+    },
+    /** Whether this presses one of those again, also by a key with the cursor on it. */
+    pressedAgain(step: WorkStep, place: Place | null, focus: () => AxFacts | null | undefined) {
+      const before = place && unseen.get(windowKey(place))
+
+      if (!before) return false
+      const name = pressedName(step)
+      const names = name ? [name] : namesUnder(step, focus)
+
+      // A button is also found by part of its name, so either one may be the other cut short.
+      // With no answer about the cursor, it may still be on that same button.
+      return (
+        !names ||
+        names.some((one) => before.some((past) => past.includes(one) || one.includes(past)))
+      )
     },
     add(step: WorkStep, place: Place | null, cancelled?: 'cancelled' | 'notice_unavailable') {
       if (!cancelled && place && step.step?.action === 'type_text')

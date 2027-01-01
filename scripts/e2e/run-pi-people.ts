@@ -6,6 +6,7 @@ import { join } from 'node:path'
 
 import { client, must } from './binding-access-scenarios.ts'
 import { joinTeam } from './dashboard-scenarios.ts'
+import { dispatched } from './mexerica-ai-steps.ts'
 import { artifacts, until } from './processes.ts'
 import {
   agentOn,
@@ -91,10 +92,7 @@ await prove(async () => {
   ])
   const looked = await theirs.turn('Look for it', [
     { tool: 'mcp__nuphos_tools__memory_get', args: { label: 'Look', query: 'code' } },
-    {
-      tool: 'mcp__nuphos_tools__read_conversation',
-      args: { label: 'Read', session_id: mine.sessionId },
-    },
+    dispatched('read_conversation', { label: 'Read', session_id: mine.sessionId }),
     { tool: 'bash', args: { command: 'ls -a; cat mine.txt' } },
   ])
   const back = await mine.turn('And me', [

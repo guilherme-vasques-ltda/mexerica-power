@@ -36,7 +36,7 @@ export const STEPS_DESCRIPTION =
   'not_found for a field: nothing was typed there. Use the matching name and role from screen. ' +
   'app_unsure: an app has that name, but the computer cannot tell for sure which one it is. Never ' +
   'say it is not installed. Do not try its bundle id. Ask the person to open it, then skip that step and go on from screen. ' +
-  'already_handled: this request already attempted a send, permanent deletion, save or interrupted action. ' +
+  'already_handled: this request already attempted a send, an approval or refusal, permanent deletion, save or interrupted action. ' +
   'Use the earlier evidence, never this refusal, to say what happened. Do not try it again. ' +
   'uncertain: it may have happened. Do not report success, failure or cancellation. ' +
   'Check the returned screen, say what is unknown and never repeat the action. ' +

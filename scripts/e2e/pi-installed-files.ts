@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 
 import { must } from './binding-access-scenarios.ts'
+import { dispatched } from './mexerica-ai-steps.ts'
 import { fetchThenSay, pdf, pointPi, received, startGoogle } from './pi-google.ts'
 import { drop, openAgent, reload, shot, type } from './pi-installed-app.ts'
 import { artifacts } from './processes.ts'
@@ -23,12 +24,13 @@ function fetchThenPost(body: string) {
 
   if ('functionCall' in next || !channelId || body.includes(REPLY)) return next
 
-  return {
-    functionCall: {
-      name: 'mcp__nuphos_tools__channel_post',
-      args: { label: 'Reply', channelId, text: REPLY },
-    },
-  }
+  const { tool: name, args } = dispatched('channel_post', {
+    label: 'Reply',
+    channelId,
+    text: REPLY,
+  })
+
+  return { functionCall: { name, args } }
 }
 
 /** Test only: the installed Pi calls this computer and nobody else, until the return puts it back. */
