@@ -7446,6 +7446,7 @@
   "No changes yet": "まだ変更はありません",
   "No change|trend": "変化なし",
   "No channels connected yet. A team administrator connects one by its ID below.": "接続済みのチャンネルはまだありません。チームの管理者が下の欄から ID で接続できます。",
+  "No channels yet.": "チャンネルはまだありません。",
   "No check-in in this conversation yet": "この会話はまだ確認されていません",
   "No check-in since {time}": "{time} から確認されていません",
   "No checks match the current filters.": "現在の絞り込みに一致するチェックはありません。",
