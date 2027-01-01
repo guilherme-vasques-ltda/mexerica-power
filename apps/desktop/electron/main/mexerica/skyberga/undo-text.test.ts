@@ -35,6 +35,8 @@ function desk(boxes: Record<string, Box>, first = Object.keys(boxes)[0]!) {
     part: null as { at: number; length: number } | null,
     refuse: false,
     spare: false,
+    /** The way back writes nothing, and the cursor goes to this field. */
+    lost: null as string | null,
   }
   const frame = (name: string) => ({ x: 10, y: boxes[name]!.y ?? 0, width: 200, height: 20 })
   const ask = (async (_helper, { role, bounds, part, windowId }, plain) => {
@@ -74,7 +76,25 @@ function desk(boxes: Record<string, Box>, first = Object.keys(boxes)[0]!) {
       return { verification: 'unknown', evidence: { via: 'pid-events' } }
     },
   })
-  const preparePaste = async (text: string) => job(() => write(state.focus, text))
+  /** As the helper does: only over what was selected, in that text, where the cursor is. */
+  const preparePutBack = async ({ text, chosen }: PutBackInput) => {
+    const ready = job(() => {
+      if (state.lost) state.focus = state.lost
+      else write(state.focus, text)
+    })
+
+    return {
+      ...ready,
+      async send() {
+        const same =
+          state.part?.at === chosen.at &&
+          state.part.length === chosen.length &&
+          textFingerprint(boxes[state.focus]!.text) === chosen.whole
+
+        return same ? ready.send() : 'not_dispatched'
+      },
+    }
+  }
   const driver = {
     prepare: async ({ action, target, args }: never & Record<string, never>) => {
       const { send, ...rest } = job(() => {
@@ -89,7 +109,7 @@ function desk(boxes: Record<string, Box>, first = Object.keys(boxes)[0]!) {
         if (input.action === 'live_keys' && /delete/.test(input.keys)) write(state.focus, '')
       }),
   }
-  const undo = createUndoText({ ...driver, preparePaste } as never, {
+  const undo = createUndoText({ ...driver, preparePutBack } as never, {
     executable: '/helper',
     look: async () => state.front as never,
     grant: () => (state.session ? ({ sessionId: state.session, mode: state.mode } as never) : null),
@@ -155,7 +175,12 @@ function desk(boxes: Record<string, Box>, first = Object.keys(boxes)[0]!) {
 
       await ready!.write(() => true)
     },
-    back: () => undo.putBack(signal, press),
+    back: (meanwhile = () => {}) =>
+      undo.putBack(signal, (input) => {
+        meanwhile()
+
+        return press(input)
+      }),
   }
 }
 
@@ -321,6 +346,30 @@ test('a text that the person changed, or another window or tab, is not touched',
   }
 })
 
+test('when the cursor leaves before the way back is written, nothing else is erased or changed', async () => {
+  for (const before of ['', 'Ana Lima']) {
+    const mac = desk({ nome: { text: before }, lista: { text: 'mensagem importante', y: 40 } })
+
+    await mac.type('nome', 'Bia', { at: 0, length: before.length })
+    const answer = await mac.back(() => {
+      mac.state.focus = 'lista'
+      mac.state.part = { at: 0, length: 19 }
+    })
+
+    assert.equal(answer, 'changed')
+    assert.deepEqual([mac.boxes.nome!.text, mac.boxes.lista!.text], ['Bia', 'mensagem importante'])
+  }
+})
+
+test('another field with the earlier text in it is no proof that this one went back', async () => {
+  const mac = desk({ nome: { text: '' }, outro: { text: '', y: 40 } })
+
+  await mac.type('nome', 'Ana')
+  mac.state.lost = 'outro'
+  assert.equal(await mac.back(), 'unsure')
+  assert.equal(mac.boxes.nome!.text, 'Ana')
+})
+
 test('after a button, a menu or Return nothing is put back, and the answer says so', async () => {
   for (const act of [
     (mac: ReturnType<typeof desk>) => mac.click('AXButton'),
@@ -342,6 +391,14 @@ test('a password, a code or a card is never read, and the step writes all the sa
     ['', 'user_password'],
     ['Verification code'],
     ['Número do cartão'],
+    ['userPassword'],
+    ['loginPassword'],
+    ['pwd'],
+    ['PIN'],
+    ['API key'],
+    ['Token'],
+    ['CPF'],
+    ['Resposta secreta'],
   ]) {
     const mac = desk({ campo: { text: 'x', names } })
 
@@ -447,7 +504,10 @@ test('the text is gone after ten minutes, and with the session', async (t) => {
 test('no one else writes through the way back', async () => {
   const mac = desk({ nome: { text: 'Ana' } })
 
-  assert.equal(await mac.press({ action: 'put_back', text: 'x' }), 'refused')
+  assert.equal(
+    await mac.press({ action: 'put_back', text: 'x', chosen: { at: 0, length: 0, whole: '' } }),
+    'refused',
+  )
   assert.equal(mac.boxes.nome!.text, 'Ana')
 })
 
