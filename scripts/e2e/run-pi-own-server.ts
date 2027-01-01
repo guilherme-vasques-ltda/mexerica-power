@@ -16,6 +16,7 @@ import { dirname, join, resolve } from 'node:path'
 
 import { client, must } from './binding-access-scenarios.ts'
 import { keyModels, signInPi } from './pi-sign-in.ts'
+import { openVaultItem, ownerVault, VAULT_VALUE } from './pi-vault-item.ts'
 import { artifacts, until, withoutAgentClis } from './processes.ts'
 import {
   agentOn,
@@ -117,6 +118,7 @@ await prove(async () => {
     existsSync(log) ? readFileSync(log, 'utf8').trim().split('\n').filter(Boolean) : []
 
   grantMexericaAi(stack, stack.email)
+  const vault = ownerVault(stack, BUILT, env)
   const join_ = await as('POST', '/agent/devices/join-tokens', {
     label: 'Own server',
     expiresInSec: 600,
@@ -218,6 +220,8 @@ await prove(async () => {
     await onKey('KEY-FIRST')
     pass('a key of the person’s own, connected from afar, answers and runs a command there')
 
+    await openVaultItem(vault, own, provider, deviceId)
+
     systemctl('stop', UNIT)
     await until('the server to be off', async () => !(await piOn(stack, deviceId)))
     systemctl('start', UNIT)
@@ -241,7 +245,8 @@ await prove(async () => {
     const shown =
       JSON.stringify(await own.read()) + readFileSync(join(artifacts, 'backend.log'), 'utf8')
 
-    must(!shown.includes(KEY), 'the key to be in no conversation and no server log')
+    for (const secret of [KEY, VAULT_VALUE])
+      must(!shown.includes(secret), secret + ' to be in no conversation and no server log')
     pass('updated again with Pi in use, the Agent goes on with its history and its computer')
   } finally {
     remove()
