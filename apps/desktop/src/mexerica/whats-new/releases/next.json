@@ -2183,6 +2183,32 @@
         "ur": "Mac پر جب Safari پوچھتا ہے کہ کوئی سائٹ فائل ڈاؤن لوڈ کر سکتی ہے یا نہیں، تو Skyberga بار پر سائٹ کا نام دکھا کر آپ سے پوچھتی ہے اور تبھی اجازت دیتی ہے۔",
         "gn": "Mac-pe, Safari oporandu jave peteĩ sitio ikatúpa omboguejy peteĩ marandurenda, Skyberga oporandu ndéve barra-pe, sitio réra reheve, ha upéi añoite omoneĩ."
       }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "Sometimes, after you added or restarted an Agent’s AI, the Agent stayed silent as if its computer were off. Now it answers.",
+        "pt-BR": "Às vezes, depois que você adicionava ou reiniciava a IA de um Agente, ele ficava sem responder, como se o computador estivesse desligado. Agora ele responde.",
+        "pt-PT": "Por vezes, depois de adicionar ou reiniciar a IA de um Agente, ele ficava sem responder, como se o computador estivesse desligado. Agora responde.",
+        "es": "A veces, después de añadir o reiniciar la IA de un Agente, este se quedaba sin responder, como si su ordenador estuviera apagado. Ahora responde.",
+        "es-AR": "A veces, después de agregar o reiniciar la IA de un Agente, este se quedaba sin responder, como si su computadora estuviera apagada. Ahora responde.",
+        "fr": "Parfois, après l’ajout ou le redémarrage de l’IA d’un Agent, celui-ci restait sans répondre, comme si son ordinateur était éteint. Maintenant, il répond.",
+        "it": "A volte, dopo aver aggiunto o riavviato l’IA di un Agente, questo restava senza rispondere, come se il suo computer fosse spento. Ora risponde.",
+        "de": "Manchmal blieb ein Agent stumm, als wäre sein Computer ausgeschaltet, nachdem du seine KI hinzugefügt oder neu gestartet hattest. Jetzt antwortet er.",
+        "pl": "Czasami po dodaniu lub ponownym uruchomieniu AI Agenta nie odpowiadał on, jakby jego komputer był wyłączony. Teraz odpowiada.",
+        "ru": "Иногда после добавления или перезапуска ИИ Агента он молчал, как будто его компьютер выключен. Теперь он отвечает.",
+        "uk": "Іноді після додавання або перезапуску ШІ Агента він мовчав, ніби його комп’ютер вимкнено. Тепер він відповідає.",
+        "id": "Terkadang, setelah Anda menambahkan atau memulai ulang AI sebuah Agen, Agen itu diam seolah komputernya mati. Sekarang Agen menjawab.",
+        "ja": "エージェントの AI を追加または再起動したあと、コンピューターの電源が切れているかのようにエージェントが応答しないことがありました。今は応答します。",
+        "ko": "에이전트의 AI를 추가하거나 다시 시작한 뒤, 컴퓨터가 꺼진 것처럼 에이전트가 응답하지 않을 때가 있었습니다. 이제는 응답합니다.",
+        "zh-CN": "有时，在你添加或重启智能体的 AI 之后，智能体会像电脑已关机那样不回复。现在它会回复。",
+        "zh-TW": "有時，在您新增或重新啟動智慧體的 AI 之後，智慧體會像電腦已關機那樣不回覆。現在它會回覆。",
+        "th": "บางครั้ง หลังจากที่คุณเพิ่มหรือเริ่ม AI ของเอเจนต์ใหม่ เอเจนต์จะเงียบไปเหมือนคอมพิวเตอร์ปิดอยู่ ตอนนี้เอเจนต์ตอบแล้ว",
+        "hi": "कभी-कभी, किसी एजेंट का AI जोड़ने या फिर से शुरू करने के बाद, एजेंट ऐसे चुप रहता था मानो उसका कंप्यूटर बंद हो। अब वह जवाब देता है।",
+        "bn": "কখনও কখনও, কোনো এজেন্টের AI যোগ বা আবার চালু করার পর, এজেন্ট এমন চুপ থাকত যেন তার কম্পিউটার বন্ধ। এখন সে উত্তর দেয়।",
+        "ur": "کبھی کبھی، کسی ایجنٹ کی AI شامل کرنے یا دوبارہ شروع کرنے کے بعد، ایجنٹ یوں خاموش رہتا تھا جیسے اس کا کمپیوٹر بند ہو۔ اب وہ جواب دیتا ہے۔",
+        "gn": "Sapy'ánte, rembojoaju térã remoñepyrũ jey rire peteĩ Agente IA, Agente opyta kirirĩme, icomputadora oñembogue ramoguáicha. Ko'ág̃a ombohovái."
+      }
     }
   ]
 }
