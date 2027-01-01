@@ -229,7 +229,6 @@ export function useCanvasGraph({ page, patchPage, history, busyRef, canEdit }: A
     (_e: unknown, node: Node, dragged: Node[]) => {
       busyRef.current = true
       setDragging(true)
-
       sectionDrag.current = null
       if (!page) return
       const ids = new Set(dragged.map((n) => n.id))

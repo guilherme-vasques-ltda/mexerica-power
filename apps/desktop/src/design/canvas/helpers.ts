@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { insideSection, objectBox } from '../schema'
 
 import type { Design, DesignFrame, DesignObject, DesignPage, DesignSection } from '../schema'

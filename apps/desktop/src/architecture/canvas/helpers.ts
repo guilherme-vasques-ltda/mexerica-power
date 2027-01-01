@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { parseAtlasLink } from '../../lib/atlasLinkMention'
 
 import type { Diagram } from '../schema'
