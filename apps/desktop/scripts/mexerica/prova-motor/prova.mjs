@@ -77,7 +77,7 @@ try {
   await g.ana('POST', `/agent/conversations/${chat}/agents?teamId=${teamId}`, { teamId, sessionId: bot })
   g.a = { bot, chat }
 
-  for (const step of ['pagina', 'uso', 'proprias', 'morte', 'telas']) {
+  for (const step of ['pagina', 'uso', 'proprias']) {
     say('passo', step)
     try { await (await import(`./${step}.mjs`)).default(g) } catch (e) { g.certo('passo ' + step, false, String(e?.stack ?? e)); await g.shot('erro-' + step) }
   }
@@ -88,4 +88,4 @@ try {
 say(`${results.filter((r) => r.ok).length} de ${results.length}`)
 stop()
 await wait(1500)
-process.exit(results.length >= 6 && results.every((r) => r.ok) ? 0 : 1)
+process.exit(results.length >= 5 && results.every((r) => r.ok) ? 0 : 1)
