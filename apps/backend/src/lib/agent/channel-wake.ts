@@ -251,7 +251,7 @@ export async function withChannelPosts<
       for (const { channel, upTo } of read)
         await markChannelRead(channel.sessionId, agentSessionId, upTo)
 
-      return async (cutOff: M[] = []) => {
+      return async (cutOff: M[] = [], keepRead = false) => {
         const answered = new Set<string>()
 
         for (const { channel, from, upTo, count, hasUploads } of read)
@@ -261,7 +261,7 @@ export async function withChannelPosts<
             (await answeredSince(channel, agentSessionId, count))
           )
             answered.add(channel.sessionId)
-          else await unmarkChannelRead(channel.sessionId, agentSessionId, from, upTo)
+          else if (!keepRead) await unmarkChannelRead(channel.sessionId, agentSessionId, from, upTo)
 
         return cutOff.filter((message) => !answered.has(channelIdOf(message) ?? ''))
       }
