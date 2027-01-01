@@ -74,7 +74,14 @@ export function followedRequest(handed: BergaRequest, page: TowerPage | undefine
     ...handed,
     steps: handed.steps.map((step) =>
       MOVING.has(partStatusOf(step))
-        ? { ...step, status: 'unknown', ceiling: undefined, usageHeld: undefined }
+        ? {
+            ...step,
+            status: 'unknown',
+            ceiling: undefined,
+            usageHeld: undefined,
+            blockedBy: undefined,
+            recoveryAttempted: undefined,
+          }
         : step,
     ),
   }

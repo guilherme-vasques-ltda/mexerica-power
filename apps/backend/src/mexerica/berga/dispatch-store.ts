@@ -246,6 +246,9 @@ export function requestView(
       title: step.title,
       ...(step.project ? { project: step.project } : {}),
       status: step.status,
+      ...(!model && step.status === 'running' && step.retriedAt
+        ? { recoveryAttempted: true as const }
+        : {}),
       ...(step.prepared ? { sessionId: step.sessionId } : {}),
       ...(!model && canStopStep(doc, step) ? { canStop: true as const } : {}),
       ...(open && step.prepared && step.status === 'failed' && step.reasonCode === RUN_CRASHED

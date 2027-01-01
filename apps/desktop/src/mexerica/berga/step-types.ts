@@ -75,6 +75,8 @@ export type BergaStep = {
   /** It can be stopped by itself now; an older server never says so. */
   canStop?: true
   blockedBy?: number[]
+  /** Recovery was claimed; a task restart is not confirmed. */
+  recoveryAttempted?: true
   sessionId?: string
   botId: string
   title: string

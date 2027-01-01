@@ -4,6 +4,7 @@ import { t } from '../../../i18n'
 import { partStatusOf } from '../../delegation-card/delegation'
 import { PART_STATUSES, wordTone } from '../../delegation-card/partStatusView'
 import { stepReason } from '../labels'
+import { StepWait } from '../StepWait'
 
 import type { BergaStep } from '../step-types'
 import type { RequestStops } from '../useRequestStops'
@@ -26,7 +27,7 @@ export function ColumnSteps({
   const several = new Set(steps.map((step) => step.botId).filter(Boolean)).size > 1
 
   return (
-    <ul aria-label={t('Steps')} className="flex flex-col">
+    <ol aria-label={t('Steps')} className="flex flex-col">
       {steps.map((step, index) => {
         const status = partStatusOf(step)
         const { Icon, tone, label } = PART_STATUSES[status]
@@ -70,7 +71,12 @@ export function ColumnSteps({
         const action = stops?.button(step)
 
         return (
-          <li key={`${String(index)}-${step.title}`} className="text-[13.5px]">
+          <li
+            key={`${String(index)}-${step.title}`}
+            data-request-step={step.index}
+            tabIndex={step.index === undefined ? undefined : -1}
+            className="text-[13.5px]"
+          >
             <div className="flex items-start gap-1">
               {sessionId && onOpen ? (
                 <button
@@ -88,10 +94,16 @@ export function ColumnSteps({
               )}
               {action !== undefined && <span className="flex w-6 shrink-0 pt-0.5">{action}</span>}
             </div>
+            {!reason && <StepWait step={step} steps={steps} />}
+            {step.recoveryAttempted && (
+              <p className="text-[12px] text-secondary">
+                {t('Automatic recovery was triggered; task restart is unconfirmed.')}
+              </p>
+            )}
             {stops?.below(step)}
           </li>
         )
       })}
-    </ul>
+    </ol>
   )
 }

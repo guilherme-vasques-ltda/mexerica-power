@@ -209,3 +209,5 @@ In the Desktop Director's lesson editor, fill in the words, meaning and audience
 ### Share a correction with Berga
 
 On Desktop, open the actions on your own message in a private delegated job and choose **Notify Berga**. Review the exact excerpt and private destination. You can choose to replace one earlier correction. Berga considers the correction in the next summary of that request or in your next private conversation. On a closed request, open Berga to ask for a review. Changing the project's agreements or starting work again requires a separate decision. The option depends on server support.
+
+On Desktop, the delegation card links a waiting part to the earlier part it depends on. When automatic recovery is triggered for a stalled part, the card says the task restart is unconfirmed; the recovery trigger alone does not establish that the task has restarted. Older servers may not show this notice.

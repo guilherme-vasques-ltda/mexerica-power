@@ -82,7 +82,7 @@ No computador, **Vincular decisão** está disponível para respostas próprias 
 
 Em Lições do Diretor, **Testar estas palavras em dois exemplos** abre uma conferência local. O primeiro exemplo é o caso corrigido e o segundo deve ficar igual. Mostrar alarme falso se a expressão alcançar o segundo. Para comparar outro público, apagar os exemplos ao trocar de escopo. Fechar descarta os exemplos. Salvar a lição continua sendo uma ação separada.
 
-- **Espera por outra etapa:** na lista expandida e no detalhe do pedido, o link embaixo do título explica a primeira dependência e quantas mais faltam. Ativar o link leva o foco à linha da etapa anterior, sem abrir outra conversa. A linha some ao liberar, pausar ou encerrar. Uma falha mantém o motivo existente.
+- **Espera por outra etapa:** na lista expandida e no detalhe do pedido, o link embaixo do título explica a primeira dependência e quantas mais faltam. Ativar o link leva o foco à linha da etapa anterior, sem abrir outra conversa. A linha some ao liberar, pausar ou encerrar. Uma falha mantém o motivo existente. O cartão da conversa usa o mesmo link e leva o foco à etapa no próprio cartão. Quando a recuperação automática é acionada, o cartão informa que a retomada da tarefa ainda não está confirmada.
 
 ### Prazos diferentes nos entregáveis
 
