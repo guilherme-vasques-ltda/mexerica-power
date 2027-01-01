@@ -2,11 +2,11 @@ import { writeFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
-import { fromScratch, signIn } from '../desktop-sign-in.ts'
+import { signIn } from '../desktop-sign-in.ts'
 import { openApp, quitApp } from '../packaged-mac-app.ts'
 import { artifacts, freePorts, stopAll, until } from '../processes.ts'
 import { startMongo, startStack } from '../stack.ts'
-import { openBar, type } from './app.mjs'
+import { appDevice, openBar, type } from './app.mjs'
 
 const cases = [
   ['price', 'Ler o preço', 'read', 'Preço: 43 unidades'],
@@ -200,10 +200,26 @@ try {
   tied = app.browser
   stage = 'sign-in'
   await signIn(app.page, stack)
-  stage = 'agent'
-  await fromScratch(app.page)
-  await app.page.getByRole('textbox', { name: 'Nome do Agente' }).fill('Agente de bancada')
-  await app.page.getByRole('button', { name: 'Criar', exact: true }).click()
+  stage = 'app-device'
+  await appDevice(stack)
+  stage = 'agent-fixture'
+  const agentTitle = 'Agente de bancada'
+  const created = await fetch(`${stack.apiUrl}/agent/bots`, {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      authorization: `Bearer ${stack.token}`,
+    },
+    body: JSON.stringify({ teamId: stack.teamId, title: agentTitle, avatar: '07-ada' }),
+  })
+  if (created.status !== 201) {
+    const failure = new Error('Fixture account could not create an Agent')
+    failure.code = `AGENT_HTTP_${created.status}`
+    throw failure
+  }
+  await app.page.reload()
+  stage = 'agent-row'
+  await app.page.locator('aside [data-sidebar-row]').filter({ hasText: agentTitle }).first().click()
   await app.page.locator('[contenteditable=true]:visible').first().waitFor()
   stage = 'bar'
   const panel = await openBar(app)
