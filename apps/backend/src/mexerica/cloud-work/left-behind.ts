@@ -10,6 +10,7 @@ import { botDeletions } from '../bot-deletion/store'
 import { endCloudWork } from './computer'
 import { cloudDeviceId } from './device'
 import { closeEndingCards } from './ending-notice'
+import { keptOwners } from './kept'
 
 import type { AgentConversation } from '@/lib/agent/db/shared'
 import type { CloudMachine } from '../box-drivers/machines'
@@ -27,7 +28,7 @@ const finished = ({ archivedAt, archiveLog }: Task) =>
  * no longer points here, so those already seen are asked for by name.
  */
 function tasksOn(
-  { userId, tasks: seen = [] }: CloudMachine,
+  { userId, tasks: seen = [] }: Pick<CloudMachine, 'userId' | 'tasks'>,
   deviceId: string,
   erased: string[],
 ): Promise<Task[]> {
@@ -79,6 +80,17 @@ async function check(row: CloudMachine, workId: string, deps: CloudWorkDeps): Pr
     until,
   })
   await machines.setExpiresAt(row._id, until)
+}
+
+/** Files kept of a deleted Agent, whose computer went when its work was delivered: no Task is left. */
+export async function dropLeftKept(deps: CloudWorkDeps): Promise<void> {
+  for (const owner of await keptOwners()) {
+    const deletion = await botDeletions().findOne({ sessionIds: owner.workId })
+
+    if (!deletion || (await deps.lifecycle.machines.findByWork(owner.workId))) continue
+    if (!(await tasksOn(owner, cloudDeviceId(owner), deletion.sessionIds)).length)
+      await endCloudWork(owner, deps)
+  }
 }
 
 /** Runs before the expired ones are ended, so a Task brought back in time keeps its computer. */
