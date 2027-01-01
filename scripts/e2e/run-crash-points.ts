@@ -94,10 +94,11 @@ try {
     if (!good) wrong++
     console.log(`${good ? 'ok   ' : 'WRONG'} ${name} ${JSON.stringify({ ...facts, ...note })}`)
   }
-  const replies = async (chat: string, marker: string) =>
-    (await messages.find({ sessionId: chat, role: 'assistant' }).toArray())
-      .map((row) => JSON.stringify(row.parts).split(`ACK ${marker}`).length - 1)
-      .reduce((sum, n) => sum + n, 0)
+  const replies = async (chat: string, marker: string) => {
+    const rows = await messages.find({ sessionId: chat, role: 'assistant' }).toArray()
+
+    return JSON.stringify(rows).split(`ACK ${marker}`).length - 1
+  }
   // An Agent never written to before: no older recovery knows it.
   const newChat = async (index: number) => {
     const bot = await newBot(`Crash Agent ${String(index)}`)
@@ -122,15 +123,15 @@ try {
     const chat = randomUUID()
     const marker = `E2E_DELIVERY:heard-${String(index)}x`
     const before = deaths().length
-    const ask = (text: string) =>
-      must('POST', '/agent/chat', {
-        id: chat,
-        streamId: randomUUID(),
-        messages: [{ id: randomUUID(), role: 'user', parts: [{ type: 'text', text }] }],
-      }).catch(() => undefined)
+    const text = `Work E2E_WORK_MS=3000 ${marker}`
+    const message = { id: randomUUID(), role: 'user', parts: [{ type: 'text', text }] }
 
     arm('heard', `ACK ${marker}`, 1)
-    void ask(`Work E2E_WORK_MS=3000 ${marker}`)
+    void must('POST', '/agent/chat', {
+      id: chat,
+      streamId: randomUUID(),
+      messages: [message],
+    }).catch(() => undefined)
     await until('the server to die', async () => deaths().length > before, 60_000)
     const at = Date.now()
 
@@ -138,16 +139,11 @@ try {
     answers.push({ chat, marker, waitedMs: Date.now() - at })
   }
   if (ANSWERS) await sleep(30_000)
-  for (const { chat, marker, waitedMs } of answers)
-    told(
-      marker,
-      {
-        started: events(marker, 'start'),
-        finished: events(marker, 'finish'),
-        answered: await replies(chat, marker),
-      },
-      { waitedMs },
-    )
+  for (const { chat, marker, waitedMs } of answers) {
+    const [started, finished] = [events(marker, 'start'), events(marker, 'finish')]
+
+    told(marker, { started, finished, answered: await replies(chat, marker) }, { waitedMs })
+  }
   const posts: { chat: string; marker: string; id: string; note: object }[] = []
 
   for (let index = 0; index < POSTS; index++) {

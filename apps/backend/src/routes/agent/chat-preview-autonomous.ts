@@ -132,17 +132,12 @@ async function finishTurn(
 
   try {
     if (parts.length > 0) {
+      const message = { id: turn.messageId, parts }
+      const entry = { sessionId: conversationId, userId, teamId, message, locale }
+
       // Shutdown waits for this write: a closed tunnel ends the turn while storage is still open.
       await trackAgentProducer(() =>
-        savingOutput(teamId, conversationId, () =>
-          agentDb.appendAutonomousConversationTurn({
-            sessionId: conversationId,
-            userId,
-            teamId,
-            message: { id: turn.messageId, parts },
-            locale,
-          }),
-        ),
+        savingOutput(teamId, conversationId, () => agentDb.appendAutonomousConversationTurn(entry)),
       )
     }
     await empty.ask?.()

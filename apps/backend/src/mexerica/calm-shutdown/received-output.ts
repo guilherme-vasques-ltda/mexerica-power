@@ -19,7 +19,7 @@ export const lastReceived = (sessionId: string): Received | undefined => receive
  */
 export function newOutput(
   params: unknown,
-  onTurn?: (sessionId: string, before: Received) => void,
+  onTurn?: (sessionId: string, before: Received) => unknown,
 ): boolean {
   const {
     _meta: meta,
