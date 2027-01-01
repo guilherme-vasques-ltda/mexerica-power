@@ -129,7 +129,7 @@ function SignedInApp() {
 
   async function logout(rejected = false) {
     if (!rejected && !(await api.authMayLeave())) return
-    const undo = signOutLocally()
+    const undo = signOutLocally(false, rejected)
 
     try {
       await api.authLogout()

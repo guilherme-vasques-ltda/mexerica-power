@@ -91,7 +91,13 @@ export type NativeCuaApprovalSummary = {
 export type ToolApprovalDetails = {
   summary?: NativeCuaApprovalSummary
   /** Absent from a server that only knows the summary. */
-  call?: { title: string; input?: unknown; risk?: unknown; automation?: unknown }
+  call?: {
+    title: string
+    input?: unknown
+    risk?: unknown
+    automation?: unknown
+    payment?: unknown
+  }
 }
 
 export type AgentDecisionApi = {

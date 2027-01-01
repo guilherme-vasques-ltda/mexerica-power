@@ -4,11 +4,12 @@ import { config } from '@/config'
 
 import { resolveCloudOffer } from '../cloud-commerce/offer'
 import { validateCloudRetentionReminders } from '../cloud-commerce/retention'
-import { cloudCheckouts } from '../cloud-checkout/store'
+import { cloudCheckouts, ensureBillingActionIndexes } from '../cloud-checkout/store'
 import { ensureCloudHistoryIndexes } from '../cloud-history/store'
 import { simulatorPayments } from './payments'
 
 import { createSimulatorActions } from './actions'
+import { createSimulatorManagement } from './management'
 import { createSimulatorEventDelivery, verifySimulatorEvent } from './events'
 import { nextInvoice } from './invoice'
 import { refundSimulated, simulatedCheckout } from './refund'
@@ -29,7 +30,9 @@ export function createCloudSaleSimulator(settings: SimulatorSettings): CloudSale
     config.agent.publicBackendUrl ??
     `http://localhost:${String(config.port)}`
   ).replace(/\/$/, '')
+  const management = createSimulatorManagement(settings, now)
   const ports: SalePorts = {
+    ...management,
     environment: 'test',
     verify: { stripe: verifySimulatorEvent, autumn: verifySimulatorEvent },
     offer: async (order) => {
@@ -164,6 +167,7 @@ export function createCloudSaleSimulator(settings: SimulatorSettings): CloudSale
     remindBeforeMs,
     ensureIndexes: async () => {
       await Promise.all([
+        ensureBillingActionIndexes(),
         cloudCheckouts().createIndex(
           { 'simulated.session.checkoutId': 1 },
           { unique: true, sparse: true },
