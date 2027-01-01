@@ -148,6 +148,7 @@ export function registerDesktopLive(
       knownWindow: driver.surface,
       focus: driver.focus,
       snapshot: driver.snapshot,
+      seen: core.seen,
       ...createBehind(core, liveDirectDeps(core)),
       submit: (intent, turnId, only) => runtime.submit(intent, turnId, only),
       finishTurn: (grant, turnId) => runtime.finishTurn(grant, turnId),

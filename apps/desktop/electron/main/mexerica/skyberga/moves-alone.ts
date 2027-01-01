@@ -50,6 +50,9 @@ export function createMovesAlone() {
   let last: Map<string, string> | null = null
   let alone = new Set<string>()
 
+  const told = (before: Seen, after: Seen) =>
+    pageOf(before) === pageOf(after) ? retold(partsOf(before), partsOf(after)) : null
+
   return {
     /** A reading with no action of ours since the one before it. */
     idle(seen: Seen) {
@@ -64,12 +67,11 @@ export function createMovesAlone() {
     acted() {
       last = null
     },
+    /** Whether nothing but texts in their own place changed: an advert may have done it too. */
+    inPlace: (before: Seen, after: Seen) => !!told(before, after)?.length,
     /** Whether all that changed since `before` changes by itself too. */
     only(before: Seen, after: Seen) {
-      const places =
-        pageOf(before) === page && pageOf(after) === page
-          ? retold(partsOf(before), partsOf(after))
-          : null
+      const places = pageOf(before) === page ? told(before, after) : null
 
       return !!places?.length && places.every((place) => alone.has(place))
     },
