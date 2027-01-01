@@ -17,6 +17,7 @@ import {
   keyThatEnds,
   landsOn,
   leftButton,
+  mayPayAt,
   namedNow,
   namesUnder,
   pressesAnswer,
@@ -339,10 +340,9 @@ export function createStepWork(deps: Deps) {
         const at = has.cursor
 
         if (leftButton(step, at)) return fail('target_changed')
-        const ending = keyThatEnds(step, at, {
-          written: hasDraft(drafts),
-          page: !!target && isBrowser(target.window.bundleId ?? ''),
-        })
+        const page = !!target && isBrowser(target.window.bundleId ?? '')
+        const written = hasDraft(drafts) || (page && (await mayPayAt(at, look)))
+        const ending = keyThatEnds(step, at, { written, page })
 
         if (ending) {
           agreed = -1
@@ -351,7 +351,7 @@ export function createStepWork(deps: Deps) {
           current.report.marks = startingReport(current.id, current.steps).marks
           continue
         }
-        const onPage = !!target && isBrowser(target.window.bundleId ?? '') && hasDraft(drafts)
+        const onPage = page && hasDraft(drafts)
         const button = async (role: string, label: string) => {
           const sight = await look()
           const aim = sight?.aim?.(role, label)
