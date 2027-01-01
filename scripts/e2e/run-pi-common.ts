@@ -44,14 +44,14 @@ export const grantMexericaAi = (stack: Stack, email: string) =>
     email,
   )
 
-/** The stack with the simulated gateway, and one computer that runs the packaged Pi. */
-export async function startPi({
+/** The stack with the simulated gateway. */
+export async function startPiServer({
   env = {},
-  runtimeDir = RUNTIME_DIR,
   redis = false,
-}: { env?: Record<string, string>; runtimeDir?: string; redis?: boolean } = {}) {
+}: { env?: Record<string, string>; redis?: boolean } = {}) {
   console.log(`Artifacts: ${artifacts}`)
-  const stack = await startStack({
+
+  return startStack({
     redis,
     backendStub: {
       preload: resolve(import.meta.dirname, 'mexerica-ai-stub.ts'),
@@ -67,6 +67,15 @@ export async function startPi({
       },
     },
   })
+}
+
+/** That stack, and one computer that runs the packaged Pi. */
+export async function startPi({
+  env,
+  runtimeDir = RUNTIME_DIR,
+  redis,
+}: { env?: Record<string, string>; runtimeDir?: string; redis?: boolean } = {}) {
+  const stack = await startPiServer({ env, redis })
   const computer = await startSecondComputer(stack, 'E2E Pi computer', { runtimeDir })
 
   return { stack, computer, as: client(stack.apiUrl, stack.token) }

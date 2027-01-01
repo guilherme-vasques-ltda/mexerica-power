@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 394] -- The Live wiring stays in one place. */
+/* eslint max-lines: ["error", 395] -- The Live wiring stays in one place. */
 import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
 import * as electron from 'electron'
@@ -64,6 +64,7 @@ export function registerDesktopLive(
   done?: {
     job: NonNullable<Parameters<typeof createStepWork>[0]['over']>
     outside: () => void
+    planned: Parameters<typeof desktopRequest>[0]['planned']
   },
 ) {
   const { runtime, driver, controller, liveCapture, screenAllowed, appsAllowed, liveInput } = core
@@ -74,7 +75,7 @@ export function registerDesktopLive(
     ink: core.ink,
     hold: core.hold,
     openDownload: downloadOpener(electron),
-    outside: done?.outside,
+    ...{ outside: done?.outside, planned: done?.planned },
     prepareBrowser: driver.prepareBrowser,
     browserAllowed: driver.refreshBrowser,
   }

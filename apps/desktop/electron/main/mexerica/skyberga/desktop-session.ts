@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 352] -- The Skyberga wiring stays in one place. */
+/* eslint max-lines: ["error", 358] -- The Skyberga wiring stays in one place. */
 import { join } from 'node:path'
 import { app, clipboard, screen } from 'electron'
 import { abortChat } from '../../../agent/chat-abort.ts'
@@ -127,7 +127,12 @@ export function createDesktopSession(state: PanelState) {
     )
   }
 
-  const { pane, openChat } = ownChats({ state, connected, live: () => live !== null, appUrl })
+  const { pane, openChat, takesHelp } = ownChats({
+    state,
+    connected,
+    live: () => live !== null,
+    appUrl,
+  })
 
   const active = () => {
     const { binding } = state
@@ -317,6 +322,7 @@ export function createDesktopSession(state: PanelState) {
     chat,
     resultTarget: target(() => state.hud?.win.webContents),
     openChat,
+    takesHelp,
     controller,
     work,
     hold,

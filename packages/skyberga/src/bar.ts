@@ -57,7 +57,8 @@ export const isBarDestination = (value: unknown): value is string =>
 export type BarEnding = {
   id: string
   check: string
-  kind: 'send' | 'delete' | 'pay'
+  /** `approve`: a control that answers for the person. `to` is its name on the screen. */
+  kind: 'send' | 'delete' | 'pay' | 'approve'
   what: (typeof WORK_KINDS)[number]
   to: string | null
 }
@@ -90,6 +91,8 @@ export type BarSaved = {
   total: number
   step: string
   state: 'running' | 'done' | 'stopped'
+  /** The AI is looking for the control named in `step`, or it found one of them. */
+  help?: true
 }
 export type BarUpdate = Activity &
   BarFrame & {

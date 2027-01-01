@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
-import { covers } from '../cloud-stock/commerce'
+import { covers, sameQuote } from '../cloud-stock/commerce'
 
 import { prepareCloudCheckout } from './checkout'
 import { resolveCloudOffer } from './offer'
@@ -48,6 +48,16 @@ const order: StockOrder = {
 }
 
 describe('server quotes', () => {
+  test('audience and people distinguish new quotes without invalidating legacy rows', () => {
+    const personal = { ...quote, audience: 'personal' as const, people: 1 }
+    const businessOne = { ...quote, audience: 'business' as const, people: 2 }
+    const businessTwo = { ...quote, audience: 'business' as const, people: 3 }
+
+    expect(sameQuote(quote, { ...quote })).toBe(true)
+    expect(sameQuote(quote, personal)).toBe(false)
+    expect(sameQuote(businessOne, businessTwo)).toBe(false)
+  })
+
   test('selects an explicit price by billing country and never converts at checkout', () => {
     const international = {
       ...quote,

@@ -27,6 +27,8 @@ export type CheckoutSession = {
   stripeCustomerId: string
   openedAt: Date
   expiresAt: Date
+  /** The resume attempt this page was opened for; absent on a purchase or renewal page. */
+  resumeKey?: string
 }
 
 export type SimulatedInvoice = {
@@ -34,6 +36,8 @@ export type SimulatedInvoice = {
   payment: 'none' | 'pending' | 'paid' | 'unknown'
   stripe: CloudBillingSnapshot['stripe']
   autumn: CloudBillingSnapshot['autumn']
+  /** Set when a resumed purchase accepted a newer offer. */
+  quote?: StockQuote
   createdAt: Date
 }
 
@@ -66,6 +70,26 @@ export type CheckoutUnit = {
   generation: number
 }
 
+export type CloudResumeAttempt = {
+  attemptKey: string
+  keepUntil: Date
+  requestedAt: Date
+  status: 'pending' | 'open' | 'complete'
+  /** The administrator who opened this payment; only they get its link. */
+  userId?: string
+  /** What that person accepted. It becomes the purchase's quote when its payment is applied. */
+  quote?: StockQuote
+}
+
+export type CloudRetentionEmailAttempt = {
+  status: 'sending' | 'sent' | 'failed' | 'skipped'
+  sendingToken?: string
+  sendingUntil?: Date
+  retryAfter?: Date
+  sentAt?: Date
+  skippedAt?: Date
+}
+
 export type CheckoutRecord = {
   /** The first unit's order id and the purchase id. */
   _id: string
@@ -74,6 +98,11 @@ export type CheckoutRecord = {
   machineId: string
   generation: number
   quote: StockQuote
+  /** Fixed customer return destination; the server resolves it to a configured URL. */
+  returnTo?: 'web' | 'desktop'
+  returnUrl?: string
+  resumeAttempt?: CloudResumeAttempt
+  retentionEmails?: Record<string, CloudRetentionEmailAttempt>
   /** Exists only while MEXERICA_CLOUD_SALE=simulated. */
   simulated?: SimulatedCheckout
   /** Per-unit reservation identities, retained after release for the management stock view. */

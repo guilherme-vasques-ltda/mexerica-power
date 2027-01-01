@@ -10,7 +10,14 @@ import { chromium } from 'playwright-core'
 import type { ChildProcess } from 'node:child_process'
 import type { Browser, Page } from 'playwright-core'
 
-export type Account = { name: string; email: string; root: string; port: number }
+export type Account = {
+  name: string
+  email: string
+  root: string
+  port: number
+  /** Keeps the computer's own home: a Mac finds its keychain there. */
+  realHome?: boolean
+}
 export type Open = Account & { page: Page; browser: Browser; child: ChildProcess }
 
 export async function until<T>(what: string, check: () => Promise<T>, ms = 60_000) {
@@ -26,7 +33,10 @@ export async function until<T>(what: string, check: () => Promise<T>, ms = 60_00
 export function profile(): string {
   const root = mkdtempSync(join(realpathSync.native(tmpdir()), 'mexerica-smoke-'))
 
-  for (const folder of ['home', 'app-data/Mexerica', 'session-data'])
+  // Windows refuses an APPDATA that does not exist, and openApp points it inside the profile.
+  const windows = ['home/AppData/Roaming', 'home/AppData/Local']
+
+  for (const folder of [...windows, 'app-data/Mexerica', 'session-data'])
     mkdirSync(join(root, folder), { recursive: true })
 
   return root
@@ -41,13 +51,20 @@ export async function openApp(
   const log = openSync(join(out, `app-${account.name}.log`), 'a')
   // The signed-in account is also kept in the home folder, for the CLI; on Windows, in APPDATA.
   const home = join(account.root, 'home')
-  const child = spawn(executable, [`--remote-debugging-port=${String(account.port)}`], {
+  // A Linux folder build has no setuid sandbox helper.
+  const sandbox = process.platform === 'linux' ? ['--no-sandbox'] : []
+  const ownHome = account.realHome
+    ? {}
+    : {
+        HOME: home,
+        USERPROFILE: home,
+        APPDATA: join(home, 'AppData', 'Roaming'),
+        LOCALAPPDATA: join(home, 'AppData', 'Local'),
+      }
+  const child = spawn(executable, [`--remote-debugging-port=${String(account.port)}`, ...sandbox], {
     env: {
       ...process.env,
-      HOME: home,
-      USERPROFILE: home,
-      APPDATA: join(home, 'AppData', 'Roaming'),
-      LOCALAPPDATA: join(home, 'AppData', 'Local'),
+      ...ownHome,
       NUPHOS_E2E: '1',
       MEXERICA_SMOKE_HOME: account.root,
       MEXERICA_API_URL: server,
@@ -58,7 +75,11 @@ export async function openApp(
     'the app to answer',
     () => chromium.connectOverCDP(`http://127.0.0.1:${String(account.port)}`),
     120_000,
-  )
+  ).catch((error: unknown) => {
+    const how = child.exitCode === null ? 'still runs' : `ended with ${String(child.exitCode)}`
+
+    throw new Error(`${String(error)}; the app ${how}`)
+  })
   const page = await until('the app window', async () =>
     browser
       .contexts()

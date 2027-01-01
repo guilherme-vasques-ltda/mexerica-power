@@ -198,3 +198,46 @@ test('a short label for a code or an expiry date is a secret too', () => {
   for (const label of ['Cód. de segurança', 'Cod. seguridad', 'MM/AA', 'MM / YY'])
     assert.equal(why(type(label, '123')), 'secret', label)
 })
+
+test('a password or a code told in an ordinary message is refused', () => {
+  for (const text of (
+    'a senha é azul|A senha do Wi-Fi é girassol|my password is hunter2|The Wi-Fi password is blue|' +
+    'senha hunter2|password: blue|PIN = 48|la contraseña es azul|le mot de passe est bleu|' +
+    'das Passwort ist blau|la password è blu|hasło to zima|пароль: зима|пароль — зима|' +
+    'kata sandi adalah biru|पासवर्ड नीला है|密码是abc|パスワードはあおです|비밀번호는 파랑|รหัสผ่านคือฟ้า|' +
+    'G-482913|Seu código é G-482913|482.913|4 8 2 9 1 3|4-8-2-9|Use 4 8 2 9 1 3 para entrar|' +
+    '1. apple 2. river 3. stone 4. cloud 5. tiger 6. lemon 7. chair 8. ocean 9. piano 10. green 11. winter 12. bread|' +
+    '1 apple 2 river 3 stone 4 cloud 5 tiger 6 lemon 7 chair 8 ocean 9 piano 10 green 11 winter 12 bread'
+  ).split('|'))
+    assert.equal(why(type('Mensagem', text)), 'secret', text)
+})
+
+test('the other ways people write one are refused too', () => {
+  for (const text of (
+    'a senha ficou azul|a senha nova vai ser azul|password will be blue|das WLAN-Passwort heißt blau|' +
+    'senha "azul"|password “blue”|pw: blue|pass is hunter|密码就是abc|パスワードは「あお」|G 482913|482·913|' +
+    '48 29 13|4/8/2/9/1/3|use 482913 para entrar|quatro oito dois nove'
+  ).split('|'))
+    assert.equal(why(type('Mensagem', text)), 'secret', text)
+  for (const keys of [
+    ['Botão 4', 'Botão 8', 'Botão 2'],
+    ['Tecla quatro', 'Tecla oito', 'Tecla dois'],
+    ['Numpad4', 'Numpad8', 'Numpad2'],
+  ])
+    assert.equal(why(...keys.map(click)), 'secret', keys[0])
+})
+
+test('a message about passwords, numbers and lists with none in it stays', () => {
+  for (const text of (
+    'Esqueci a senha, pode me ajudar?|Troque a senha e avise a equipe|I forgot my password|' +
+    'Reset your password today|O relatório é azul|A-4|R$ 482.913,00|Ligue 3 ou 4 vezes|' +
+    'Sala 4, 8 pessoas|Versão 1.2.3|Reunião dia 3/4|1. Abrir 2. Ler 3. Fechar|Você tem 1 minuto?|pin the message to the top|v1.2.3.4|Comprei um carro|Use 3 ovos|Botão azul|31/12/2026 01/01/2027|Um ou dois por dia'
+  ).split('|'))
+    assert.equal(why(type('Mensagem', text)), null, text)
+})
+
+test('keys drawn on the screen are known by their names too', () => {
+  assert.equal(why(...['Dígito 4', 'Dígito 8', 'Dígito 2'].map(click)), 'secret')
+  assert.equal(why(...['quatro', 'oito', 'dois'].map(click)), 'secret')
+  assert.equal(why(...['Página 4', 'Página 8', 'Página 2'].map(click)), null)
+})

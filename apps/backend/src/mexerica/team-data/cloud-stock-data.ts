@@ -8,6 +8,7 @@ import {
   cloudCheckouts,
 } from '../cloud-checkout/store'
 import { STOCK_MACHINES, STOCK_ORDERS, stockOrders } from '../cloud-stock/store'
+import { CLOUD_NOTIFY_ME, cloudNotifyMe } from '../cloud-customer/notify-me'
 
 import { sameTeam } from './sign-in-erasure'
 
@@ -27,8 +28,20 @@ export const CLOUD_STOCK_TEAM_DATA: TeamDataEntry[] = [
     exported: false,
     why: 'An order of this server',
     eraseTeam: (teamId) => stockOrders().deleteMany({ teamId: sameTeam(teamId) }),
+    // On a delivered computer the id is its address, as in `agent_devices`: the team still uses it.
     eraseAccount: (userId) =>
-      stockOrders().updateMany({ userId: sameTeam(userId) }, { $set: { userId: '' } }),
+      stockOrders().updateMany(
+        { userId: sameTeam(userId), status: { $ne: 'linked' } },
+        { $set: { userId: '' } },
+      ),
+  },
+  {
+    collection: CLOUD_NOTIFY_ME,
+    holds: 'People who asked to hear when a cloud computer is available',
+    exported: false,
+    why: 'A private availability request, not shared team work',
+    eraseTeam: (teamId) => cloudNotifyMe().deleteMany({ teamId: sameTeam(teamId) }),
+    eraseAccount: (userId) => cloudNotifyMe().deleteMany({ userId: sameTeam(userId) }),
   },
   {
     collection: CLOUD_CHECKOUTS,
@@ -36,6 +49,11 @@ export const CLOUD_STOCK_TEAM_DATA: TeamDataEntry[] = [
     exported: false,
     why: 'An order of this server',
     eraseTeam: (teamId) => cloudCheckouts().deleteMany({ teamId: sameTeam(teamId) }),
+    eraseAccount: (userId) =>
+      cloudCheckouts().updateMany(
+        { 'resumeAttempt.userId': sameTeam(userId) },
+        { $unset: { 'resumeAttempt.userId': '' } },
+      ),
   },
   {
     collection: CLOUD_REFUND_REQUESTS,

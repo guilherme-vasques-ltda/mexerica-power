@@ -390,3 +390,25 @@ test('classifyEngineUpdateError maps raw errors to safe categories without leaki
   assert.equal(classifyEngineUpdateError(new Error('npm failed')), 'unknown')
   assert.equal(classifyEngineUpdateError(null), 'unknown')
 })
+
+test('the programs left to Homebrew are named and kept for the next launch', async () => {
+  const saved: EnginePersisted[] = []
+  const deps = {
+    now: () => 0,
+    installed: () => Promise.resolve([]),
+    homebrew: () => Promise.resolve(['Codex']),
+    version: () => Promise.resolve(undefined),
+    update: () => Promise.resolve(),
+    busy: () => Promise.resolve(false),
+    save: (value: EnginePersisted) => saved.push(structuredClone(value)),
+    changed: () => {},
+    fail: () => {},
+  }
+
+  assert.deepEqual((await new EngineUpdates({ ...deps, load: () => undefined }).scan()).homebrew, [
+    'Codex',
+  ])
+  assert.deepEqual(new EngineUpdates({ ...deps, load: () => saved.at(-1) }).state().homebrew, [
+    'Codex',
+  ])
+})

@@ -3,6 +3,8 @@ import { claimRun } from '@/lib/redis'
 import { logError } from '@/lib/observability'
 
 import { advancePendingCheckouts } from '../cloud-checkout/worker'
+import { notifyAvailableCloudMachines } from '../cloud-customer/notify-me'
+import { sendCloudRetentionEmails } from '../cloud-customer/retention-notices'
 
 import type { CloudSaleSimulator } from './types'
 import type { SalePorts } from '../cloud-checkout/ports'
@@ -43,6 +45,8 @@ export function startCloudSaleWorker(
     () => advancePendingCheckouts(ports, now()),
     () => simulator.renewalPass(now()),
     () => simulator.deliveryPass(now()),
+    () => notifyAvailableCloudMachines(now()),
+    () => sendCloudRetentionEmails(ports, simulator.remindBeforeMs, simulator.keepMs, now()),
   ]
   const deps: CloudSaleWorkerDeps = {
     claim: overrides.claim ?? claimRun,

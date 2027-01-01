@@ -4,6 +4,10 @@ import { withTransaction } from '@/lib/db'
 
 import { cloudCheckouts, cloudSaleEvents } from '../cloud-checkout/store'
 
+import { ordersInPurchase } from '../cloud-stock/orders'
+import { stockOrders } from '../cloud-stock/store'
+
+import { acceptedQuote, requoted } from './resume-quote'
 import { reconcileCloudSubscription } from './renewal'
 import { readLinkedSubscription } from './renewal-state'
 import { renewalRecord } from './renewal-record'
@@ -59,13 +63,12 @@ async function advance(orderId: string, ports: RenewalPorts, now: Date, eventId?
     const fresh = await readLinkedSubscription(sale, ports.graceMs, session)
 
     if (!fresh || !isDeepStrictEqual(fresh.subscription, linked.subscription)) return
-    const result = reconcileCloudSubscription(
-      fresh.subscription,
-      fresh.order,
-      snapshot,
-      now,
-      ports.graceMs,
-    )
+    const quote = acceptedQuote(sale, snapshot)
+    const reconcile = ({ subscription, order }: Pick<typeof fresh, 'subscription' | 'order'>) =>
+      reconcileCloudSubscription(subscription, order, snapshot, now, ports.graceMs)
+    const resumed = quote ? reconcile(requoted(fresh, quote)) : null
+    const newQuote = resumed?.subscription.status === 'active' ? quote : null
+    const result = newQuote ? resumed : reconcile(fresh)
 
     if (!result) return
     if (eventId) {
@@ -84,8 +87,36 @@ async function advance(orderId: string, ports: RenewalPorts, now: Date, eventId?
       now,
       ports.keepMs,
     )
+    const resumePaid =
+      !!sale.resumeAttempt &&
+      sale.resumeAttempt.status !== 'complete' &&
+      sale.renewal?.status === 'retained' &&
+      sale.resumeAttempt.keepUntil.getTime() === sale.renewal.keepUntil?.getTime() &&
+      result.subscription.status === 'active'
 
-    await cloudCheckouts().updateOne({ _id: orderId }, { $set: { renewal } }, { session })
+    if (newQuote) {
+      const units = await ordersInPurchase(orderId, session)
+
+      await stockOrders().updateMany(
+        { _id: { $in: units.filter((unit) => unit.status === 'linked').map(({ _id }) => _id) } },
+        { $set: { quote: newQuote } },
+        { session },
+      )
+    }
+    await cloudCheckouts().updateOne(
+      { _id: orderId },
+      {
+        $set: {
+          renewal,
+          ...(newQuote ? { quote: newQuote } : {}),
+          ...(resumePaid ? { 'resumeAttempt.status': 'complete' } : {}),
+        },
+        ...(renewal.cycle.invoiceId !== fresh.subscription.cycle.invoiceId
+          ? { $unset: { paymentUnappliedAt: '' } }
+          : {}),
+      },
+      { session },
+    )
     applied = true
   })
 

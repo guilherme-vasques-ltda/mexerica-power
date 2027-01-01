@@ -38,6 +38,10 @@ export type WorkStep = (
   marked: boolean
   /** For the person to read. Null for a step on the way. */
   mark: WorkMark | null
+  /** In a saved request, the name of what it approves, without its count. */
+  approves?: string
+  /** In a saved request, a key that presses whatever has the cursor. */
+  presses?: true
   saveAs?: string
   chooseDesktop?: true
   /** The step as it was asked, when `ends` was only supposed from a Return after a text. */

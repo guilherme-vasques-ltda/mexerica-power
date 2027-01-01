@@ -227,6 +227,22 @@ test('editing sends the steps left alone as they were, and the written ones as w
   ])
 })
 
+test('the editor says which steps ask the person first', async () => {
+  const click = (label: string) => ({ action: 'click', role: 'AXButton', label }) as const
+  const request = { ...MORNING, steps: [click('Download'), click('Approve (3)')] }
+  const { bridge } = main({ ...EMPTY, list: [request], card: { kind: 'saved', request } })
+
+  await mount(createElement(SavedList, { bridge, arrived: true }))
+  const rows = [...body().querySelectorAll('li')].filter((row) =>
+    row.querySelector('input[aria-label="Step"]'),
+  )
+
+  assert.deepEqual(
+    rows.map((row) => row.textContent.includes('asks first')),
+    [false, true],
+  )
+})
+
 test('what main refuses is said beside the step, and the editor stays open', async () => {
   const { bridge } = main(
     { ...EMPTY, list: [MORNING], card: { kind: 'saved', request: MORNING } },
@@ -252,4 +268,34 @@ test('a file changed by someone else runs nothing and can only be started over',
   assert.ok(!body().textContent?.includes('New request'))
   await press('Delete all and start over')
   assert.deepEqual(asked, [{ type: 'startOver' }])
+})
+
+test('the bar says that AI is looking, and that it helped', () => {
+  const view = (saved: BarSaved) =>
+    savedBarView({
+      snapshot: skybergaFixtures.snapshot,
+      update: { ...NO_ACTIVITY, saved },
+      language: 'en',
+    }).detail
+  const saved = { name: 'sales', at: 1, total: 3, step: 'Sales', help: true } as const
+
+  assert.equal(
+    view({ ...saved, state: 'running' }),
+    '2 of 3: I did not find “Sales”. AI is looking.',
+  )
+  assert.equal(view({ ...saved, state: 'done' }), 'Done, with help from AI.')
+})
+
+test('a new name is shown whole, and kept only when the person says so', async () => {
+  const step = { action: 'click', role: 'AXButton', label: 'Revenue and refunds' } as const
+  const request = { ...MORNING, steps: [{ ...step, label: 'Sales' }] }
+  const card = { kind: 'renamed', request, at: 0, step } as const
+  const { asked, bridge } = main({ ...EMPTY, list: [request], card })
+
+  const el = await mount(createElement(SavedCard, { card, send: bridge.command, onEdit() {} }))
+
+  assert.ok(el.textContent?.includes('“Sales” is now called “Revenue and refunds”.'))
+  assert.deepEqual(asked, [])
+  await press('Update request')
+  assert.deepEqual(asked, [{ type: 'update' }])
 })
