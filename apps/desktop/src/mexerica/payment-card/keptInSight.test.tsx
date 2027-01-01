@@ -93,7 +93,7 @@ test('what the request does not say is missing there too', () => {
   const card = drawn({ amount: '150' })
 
   expect(card.beside({ title: true, receiver: true })).toBe(
-    'Amount150CurrencyNot givenWho receives itNot given',
+    'Amount150 (Currency: Not given)Who receives itNot given',
   )
   card.close()
   const empty = drawn({ to: 'Sol' })

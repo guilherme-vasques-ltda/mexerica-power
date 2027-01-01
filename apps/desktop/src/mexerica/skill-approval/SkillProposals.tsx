@@ -129,10 +129,7 @@ function Proposal({
           if (!open) onCheckAgain()
         }}
       >
-        <ChevronRight
-          aria-hidden
-          className={open ? 'size-3.5 rotate-90' : 'size-3.5 rtl:-scale-x-100'}
-        />
+        <ChevronRight aria-hidden className={open ? 'size-3.5 rotate-90' : 'size-3.5'} />
         <span className="min-w-0">
           <span className="block truncate text-[13px] font-medium text-main">{proposal.name}</span>
           <span className="block text-[12px] text-tertiary">{author}</span>

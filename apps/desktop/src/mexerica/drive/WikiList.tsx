@@ -131,10 +131,7 @@ export function WikiList({
                         : t('Draft')}
                   </span>
                 )}
-                <ChevronRight
-                  aria-hidden
-                  className="size-4 shrink-0 text-tertiary rtl:rotate-180"
-                />
+                <ChevronRight aria-hidden className="size-4 shrink-0 text-tertiary" />
               </button>
             </li>
           ))}

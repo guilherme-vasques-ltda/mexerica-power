@@ -251,7 +251,7 @@ export function BotVoiceWorkspace({
                 disabled={currentPage === 0}
                 onClick={() => move(currentPage - 1)}
               >
-                <ChevronLeft aria-hidden className="size-4 rtl:rotate-180" />
+                <ChevronLeft aria-hidden className="size-4" />
               </Button>
               <span className="text-[12px] text-secondary">
                 {currentPage + 1} / {pages}
@@ -263,7 +263,7 @@ export function BotVoiceWorkspace({
                 disabled={currentPage >= pages - 1}
                 onClick={() => move(currentPage + 1)}
               >
-                <ChevronRight aria-hidden className="size-4 rtl:rotate-180" />
+                <ChevronRight aria-hidden className="size-4" />
               </Button>
             </div>
           )}
