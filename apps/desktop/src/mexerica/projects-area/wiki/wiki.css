@@ -94,6 +94,13 @@
 .wiki-md .message-response [data-streamdown='mermaid-block'] > div:last-child > div > div {
   min-height: 0;
 }
+/* A drawing of the book stands still: no dragging, and no shrinking in view as it opens. */
+.wiki-md .message-response [data-streamdown='mermaid'] {
+  pointer-events: none;
+}
+.wiki-md .message-response [data-streamdown='mermaid'] > div > div {
+  transition: none;
+}
 /* Mermaid styles its own drawing by id, which only !important outweighs. */
 .wiki-md .message-response [data-streamdown='mermaid'] .node rect {
   rx: 8px;
