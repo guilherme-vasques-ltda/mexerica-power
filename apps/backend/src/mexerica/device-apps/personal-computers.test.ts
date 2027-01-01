@@ -77,18 +77,13 @@ useDb({
                   }
                 : null
             }
-            if (name === 'teams' && team.equals(filter._id)) {
-              const wanted = filter.members.$elemMatch.userId as ObjectId
-
-              return members.some((id) => id.equals(wanted))
-                ? {
-                    _id: team,
-                    ownerID: ana,
-                    createdAt: sessionDate,
-                    members: members.map((userId) => ({ userId, role: 'member' })),
-                  }
-                : null
-            }
+            if (name === 'teams' && team.equals(filter._id))
+              return {
+                _id: team,
+                ownerID: ana,
+                createdAt: sessionDate,
+                members: members.map((userId) => ({ userId, role: 'member' })),
+              }
             throw new Error(`Unexpected read: ${name}`)
           },
         }
