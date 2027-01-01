@@ -94,7 +94,13 @@ export function rememberVaultValue(file, name, value) {
   } catch {
     masks = { key: randomBytes(32).toString('hex'), items: {} }
   }
-  masks.items[name] = valuePrints(Buffer.from(masks.key, 'hex'), value)
+  // Two people may each have an item of this name, and a value may change: both stay masked.
+  const prints = [
+    ...(masks.items[name] ?? []),
+    ...valuePrints(Buffer.from(masks.key, 'hex'), value),
+  ]
+
+  masks.items[name] = [...new Map(prints.map((print) => [print.mac, print])).values()]
   mkdirSync(dirname(file), { recursive: true, mode: 0o700 })
   const next = join(dirname(file), `.masks-${randomBytes(6).toString('hex')}`)
 

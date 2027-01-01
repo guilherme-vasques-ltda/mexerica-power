@@ -5,7 +5,11 @@ import { purchaseIdOf } from '../cloud-stock/commerce'
 import { endSimulated } from './refund'
 import type { UpdateOptions } from 'mongodb'
 
-import type { PlanChangePreview, ProviderActionResult } from '../cloud-checkout/ports'
+import type {
+  CreditBalance,
+  PlanChangePreview,
+  ProviderActionResult,
+} from '../cloud-checkout/ports'
 import type { SimulatedCheckout } from '../cloud-checkout/store'
 import type { StockQuote } from '../cloud-stock/commerce'
 import type { StockOrder } from '../cloud-stock/store'
@@ -38,6 +42,7 @@ export function createSimulatorManagement(settings: SimulatorSettings, now: () =
     unset: Record<string, ''> = {},
     invoiceId?: string,
     options?: Pick<UpdateOptions, 'arrayFilters'>,
+    credits?: number,
   ): Promise<ProviderActionResult> {
     const saved = await prior(orderId, key)
 
@@ -53,7 +58,9 @@ export function createSimulatorManagement(settings: SimulatorSettings, now: () =
       {
         ...(Object.keys(setFields).length ? { $set: setFields } : {}),
         ...(Object.keys(unset).length ? { $unset: unset } : {}),
-        $push: { 'simulated.managementActions': { key, kind, result } },
+        $push: {
+          'simulated.managementActions': { key, kind, result, ...(credits ? { credits } : {}) },
+        },
       },
       options,
     )
@@ -249,10 +256,33 @@ export function createSimulatorManagement(settings: SimulatorSettings, now: () =
     )
   }
 
+  async function creditBalance(teamId: string): Promise<CreditBalance> {
+    const sales = await cloudCheckouts()
+      .find({ teamId }, { projection: { 'simulated.managementActions': 1 } })
+      .toArray()
+    const granted = sales.flatMap(({ simulated }) => simulated?.managementActions ?? [])
+
+    return {
+      monthly: null,
+      purchased: granted.reduce((total, { credits }) => total + (credits ?? 0), 0),
+    }
+  }
+
   return {
     refundPayment,
-    grantCredits: (_teamId: string, orderId: string, _credits: number, key: string) =>
-      saveAction(orderId, key, 'grant_credits', actionResult('applied', now())),
+    grantCredits: (_teamId: string, orderId: string, credits: number, key: string) =>
+      saveAction(
+        orderId,
+        key,
+        'grant_credits',
+        actionResult('applied', now()),
+        {},
+        {},
+        undefined,
+        undefined,
+        credits,
+      ),
+    creditBalance,
     previewPlanChange,
     changePlan,
     cancel,

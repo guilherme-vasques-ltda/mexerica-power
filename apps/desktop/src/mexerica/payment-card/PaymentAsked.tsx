@@ -6,7 +6,7 @@ import { dataName } from '../pocket/data-names'
 import { PocketCode } from '../pocket/PocketCode'
 import { PocketFacts } from '../pocket/PocketFacts'
 
-import { currencyApart, paymentWarnings } from './payment'
+import { amountFacts, currencyFacts, paymentWarnings, receiverFact } from './payment'
 
 import type { Payment } from './payment-field'
 
@@ -24,26 +24,24 @@ function source({ account, service }: Payment): string {
 
 /** Who receives it, where it comes from and what it is for, always in sight, with what is missing. */
 export function PaymentAsked({ payment }: { payment: Payment }) {
-  const { amount, currency, to, toName, reason, more = [] } = payment
-  const unsaid = t('Not given|payment')
+  const { amount, reason, more = [] } = payment
+  const [receiverName, receiver] = receiverFact(payment)
+  // With an amount, the card's title says it.
+  const [[amountName, unsaid], ...currency] = amountFacts(payment)
+  const missingAmount = [
+    [amountName, <bdi data-payment-amount="">{unsaid}</bdi>] as const,
+    ...currency,
+  ]
 
   return (
     <div data-payment-asked="" className="flex flex-col gap-3">
       <div className="text-[13.5px] leading-[1.5]">
         <PocketFacts
           facts={[
-            ...(amount ? [] : [[t('Amount|payment'), unsaid] as const]),
-            ...(currencyApart(payment)
-              ? [[t('Currency|payment'), currency ?? t('Not given|currency')] as const]
-              : []),
-            [
-              t('Who receives it|payment'),
-              to && toName
-                ? t('{recipient} (name in the request: {name})', { recipient: to, name: toName })
-                : (to ?? unsaid),
-            ],
+            ...(amount ? currencyFacts(payment) : missingAmount),
+            [receiverName, <bdi data-payment-receiver="">{receiver}</bdi>],
             [t('Paid from|payment'), source(payment)],
-            [t('What for|payment'), reason ?? unsaid],
+            [t('What for|payment'), reason ?? t('Not given|payment')],
             ...more.map(([name, value]) => [dataName(name), yesOrNo[value]?.() ?? value] as const),
           ]}
         />

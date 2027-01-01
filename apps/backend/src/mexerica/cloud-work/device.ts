@@ -101,6 +101,10 @@ export async function markCloudStart(owner: CloudWorkOwner, failedAt?: Date): Pr
   )
 }
 
+/** The one a machine never joined, which its end does not know of. */
+export const removeCloudDevice = (owner: CloudWorkOwner) =>
+  agentDevices().deleteOne({ userId: owner.userId, deviceId: cloudDeviceId(owner) })
+
 /** A deleted team's that never got a machine; the others went with theirs. */
 export const eraseTeamCloudDevices = (teamId: string) =>
   agentDevices().deleteMany({ 'cloudWork.teamId': teamId })

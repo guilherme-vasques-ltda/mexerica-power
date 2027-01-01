@@ -82,6 +82,7 @@ import { continuedChatPost } from '@/mexerica/turn-pause/chat'
 import { withSpokenRequest } from '@/mexerica/voice/relay/spoken-note'
 import { resumedInputs } from '@/mexerica/turn-human'
 import { withReactionsContext } from '@/mexerica/reactions/turn-note'
+import { endVaultTurn } from '@/mexerica/vault-openings/turn'
 import { workflowFailureLead } from '@/mexerica/workflows/failure-excerpt'
 
 import { personalMemoryForTurn } from './chat-personal-memory'
@@ -769,6 +770,7 @@ export async function preparePreviewTurn(
           traceAgentChatError('agent.chat.preview_active_turn_clear.error', err, args.run.trace, {})
         },
       )
+      if (!options?.preserveHandoff) await endVaultTurn(sessionId, requestId)
       // What it posted in channels this turn wakes their other agents now, once.
       await wakeAfterTurn(sessionId).catch((err: unknown) => {
         traceAgentChatError('agent.channel.wake_after_turn.error', err, args.run.trace, {})

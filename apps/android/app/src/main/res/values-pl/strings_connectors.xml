@@ -30,7 +30,7 @@
     <string name="connectors_field_auth_token">Autoryzacja token</string>
     <string name="connectors_field_username">Nazwa użytkownika</string>
     <string name="connectors_field_password">Hasło</string>
-    <string name="connectors_field_name">Imię</string>
+    <string name="connectors_field_name">Nazwa</string>
     <string name="connectors_field_grafana_url">Grafana URL</string>
     <string name="connectors_field_service_account_token">Konto usługi token</string>
     <string name="connectors_field_client_secret">Sekret klienta</string>
