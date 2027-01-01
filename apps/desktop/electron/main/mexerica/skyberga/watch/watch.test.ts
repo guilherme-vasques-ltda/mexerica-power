@@ -141,7 +141,7 @@ test('a wall clock jump pauses before the next read and discards the old baselin
   assert.deepEqual(phases, ['watching', 'sleep', 'watching', 'found'])
 })
 
-test('a clock jump while a reading is pending cannot produce a stale alert', async (t) => {
+test('both clocks can advance during a pending read without producing a stale alert', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 0 })
   let clockOffset = 0
   let ready: ((reply: WatchRead) => void) | undefined
@@ -156,7 +156,7 @@ test('a clock jump while a reading is pending cannot produce a stale alert', asy
     match: () => 'found',
     changed: (state) => phases.push(state?.phase ?? 'stopped'),
     now: () => Date.now() + clockOffset,
-    monotonic: Date.now,
+    monotonic: () => Date.now() + clockOffset,
   })
 
   watch.start(1, 'ready')
@@ -165,6 +165,45 @@ test('a clock jump while a reading is pending cannot produce a stale alert', asy
   clockOffset += 60_000
   ready?.(text('ready'))
   await flush()
+  assert.deepEqual(phases, ['watching', 'sleep'])
+})
+
+test('an in-flight assessment cannot send after both clocks jump', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 0 })
+  let clockOffset = 0
+  let open: (() => void) | undefined
+  const pending = new Promise<void>((resolve) => {
+    open = resolve
+  })
+  let reading = 0
+  let attempted = false
+  let sent = false
+  const phases: WatchPhase[] = []
+  const clock = () => Date.now() + clockOffset
+  const watch = createWatch({
+    read: async () => text(++reading === 1 ? 'pending' : 'uncertain'),
+    match: () => 'uncertain',
+    async assess(_, _lines, _place, _signal, valid) {
+      attempted = true
+      await pending
+      sent = valid()
+
+      return sent
+    },
+    changed: (state) => phases.push(state?.phase ?? 'stopped'),
+    now: clock,
+    monotonic: clock,
+  })
+
+  watch.start(1, 'ready')
+  await flush()
+  t.mock.timers.tick(WATCH_INTERVAL_MS)
+  await flush()
+  assert.equal(attempted, true)
+  clockOffset += 60_000
+  open?.()
+  await flush()
+  assert.equal(sent, false)
   assert.deepEqual(phases, ['watching', 'sleep'])
 })
 

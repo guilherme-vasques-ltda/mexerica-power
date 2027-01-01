@@ -5,6 +5,7 @@ import { watchActive } from '../../../../../../../packages/skyberga/src/watch.ts
 export const WATCH_INTERVAL_MS = 5_000
 export const WATCH_HOUR_MS = 60 * 60_000
 const CLOCK_GRACE_MS = 2_500
+const PULSE_MS = 1_000
 
 export type WatchRead =
   | {
@@ -137,13 +138,14 @@ export function createWatch<Target>({
     if (job !== current || !watchActive(current.phase) || paused(current.phase)) return
     if (now() >= current.until) return finish('expired')
     const request = new AbortController()
-    const began = stamp()
+    let seen = stamp()
+    let pulse: ReturnType<typeof setTimeout> | undefined
 
     current.request = request
 
     const valid = () => {
       if (job !== current || current.request !== request || request.signal.aborted) return false
-      if (jumped(began)) {
+      if (jumped(seen, PULSE_MS + CLOCK_GRACE_MS)) {
         pause('sleep')
 
         return false
@@ -151,7 +153,15 @@ export function createWatch<Target>({
 
       return now() < current.until
     }
+    const beat = () => {
+      pulse = setTimeout(() => {
+        if (!valid()) return
+        seen = stamp()
+        beat()
+      }, PULSE_MS)
+    }
 
+    beat()
     try {
       const reply = await read(current.target, request.signal).catch((): WatchRead => ({
         kind: 'unavailable',
@@ -232,6 +242,7 @@ export function createWatch<Target>({
     } catch {
       if (valid()) current.previous = null
     } finally {
+      clearTimeout(pulse)
       if (current.request === request) {
         current.request = null
         later(current)
