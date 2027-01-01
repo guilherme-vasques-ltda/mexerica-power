@@ -48,8 +48,8 @@ export type LocalRuntimeLaunch = {
   env: NodeJS.ProcessEnv
   /** A machine Nuphos made (a Box, a managed runtime's pod), never a person's computer. */
   ownsMachine?: boolean
-  /** Mexerica (MEP-2839): where the app keeps the folders a person picked for their projects. */
-  projectFoldersFile?: string
+  /** Mexerica (MEP-2839): the app's list of the folders picked for projects, and whose picks count. */
+  projectFolders?: { file: string; owner: string }
   /** A custom provider's key: in openab's environment, passed on by name, never in its config. */
   secretEnv?: Record<string, string>
 }
@@ -153,8 +153,11 @@ export function agentEnv(launch: LocalRuntimeLaunch): Record<string, string> {
     ...(backendProxyFile ? { NUPHOS_BACKEND_PROXY_FILE: backendProxyFile } : {}),
     NUPHOS_CUA_PERMISSION_CLIENT: runtimeOverridePath(launch.bundle.root, 'cua-permission'),
     NUPHOS_RUNTIME_WORKSPACE: launch.workspace,
-    ...(launch.projectFoldersFile
-      ? { MEXERICA_PROJECT_FOLDERS_FILE: launch.projectFoldersFile }
+    ...(launch.projectFolders
+      ? {
+          MEXERICA_PROJECT_FOLDERS_FILE: launch.projectFolders.file,
+          MEXERICA_PROJECT_FOLDERS_OWNER: launch.projectFolders.owner,
+        }
       : {}),
     // Mexerica: Pi relays Mexerica AI by itself everywhere; OpenCode only on a cloud computer, which
     // has no app to do it.

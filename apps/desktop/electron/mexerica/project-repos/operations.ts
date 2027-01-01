@@ -6,7 +6,7 @@ import path from 'node:path'
 
 import { FOLDER_MOVED } from '../../../shared/mexerica/project-folders.ts'
 import { folderIdentity, isInside } from '../../project-workspaces/paths.ts'
-import { defaultProjectFolder, tooBroad } from '../project-folders-core.ts'
+import { defaultProjectFolder, holdsAppData, tooBroad } from '../project-folders-core.ts'
 
 import { folderName, isCheckoutOf, placeLink, removeLink, sameRepo, swapLink } from './linked.ts'
 
@@ -25,6 +25,8 @@ export type LinkOperation = {
 
 export type LinkDeps = {
   owner: string
+  /** Where the app keeps its own data. */
+  appData: string
   project: () => Promise<Project | null>
   localFolder: (target: { projectId: string; folder: string }) => Promise<string | null>
   look: (target: { projectId: string; folder: string; repos: string[] }) => Promise<unknown>
@@ -80,7 +82,12 @@ export async function runRepoLink(
   if (picked === null) return look()
   const folder = await folderIdentity(picked)
 
-  if (tooBroad(folder.path) || isInside(folder.path, root)) return refuse('too_broad')
+  if (
+    tooBroad(folder.path) ||
+    isInside(folder.path, root) ||
+    (await holdsAppData(folder.path, deps.appData))
+  )
+    return refuse('too_broad')
   if (!(await isCheckoutOf(folder.path, fullName))) return refuse('other_repository')
   if (before?.path === folder.path && before.identity === folder.identity) return look()
   // The copy in the project's own folder needs no link.

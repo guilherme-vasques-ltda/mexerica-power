@@ -111,9 +111,9 @@ export async function stopStaleOpenab(configPath: string): Promise<void> {
 
 /** One openab + adapter process tree on a fresh loopback port and a fresh key. */
 export class OpenabProcess {
-  private readonly machine: Pick<LocalRuntimeLaunch, 'ownsMachine' | 'projectFoldersFile'>
+  private readonly machine: Pick<LocalRuntimeLaunch, 'ownsMachine' | 'projectFolders'>
 
-  constructor(machine: Pick<LocalRuntimeLaunch, 'ownsMachine' | 'projectFoldersFile'> = {}) {
+  constructor(machine: Pick<LocalRuntimeLaunch, 'ownsMachine' | 'projectFolders'> = {}) {
     this.machine = machine
   }
 

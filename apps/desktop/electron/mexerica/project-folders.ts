@@ -16,6 +16,7 @@ import { LOCAL_GENERIC_ERROR, runLocalStart } from './project-start/operations.t
 import {
   defaultProjectFolder,
   findPicked,
+  holdsAppData,
   pickedState,
   reportedRepos,
   setPicked,
@@ -23,7 +24,14 @@ import {
   thisComputer,
   tooBroad,
 } from './project-folders-core.ts'
-import { device, keyFor, picked, pickFolder, projectIdOf } from './project-folders-store.ts'
+import {
+  appData,
+  device,
+  keyFor,
+  picked,
+  pickFolder,
+  projectIdOf,
+} from './project-folders-store.ts'
 
 import type { FolderOperation, ThisComputer } from '../../shared/mexerica/project-folders.ts'
 import type { LinkOperation } from './project-repos/operations.ts'
@@ -101,7 +109,8 @@ async function choose(teamId: string, op: { projectId: unknown; folder: unknown;
   if (folder !== null) {
     const identity = await folderIdentity(folder)
 
-    if (tooBroad(identity.path)) throw new Error('Choose a folder for this project only')
+    if (tooBroad(identity.path) || (await holdsAppData(identity.path, appData())))
+      throw new Error('Choose a folder for this project only')
     picked().update((data) => setPicked(data, key, identity))
   }
 
@@ -152,6 +161,7 @@ async function linkRepo(teamId: string, op: LinkOperation): Promise<ProjectRespo
           .find((item) => item.id === op.projectId) ?? null
       )
     },
+    appData: appData(),
     localFolder: (target) => localFolder(teamId, target),
     look: (target) => look(teamId, target),
     pick: pickFolder,

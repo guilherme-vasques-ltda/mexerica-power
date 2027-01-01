@@ -1,12 +1,12 @@
 // Where a project lives on this computer (MEP-1314), with no Electron in it so it is tested alone:
 // the folder picked for it, checked to still be the same folder, or the default under the home.
 import { createHash } from 'node:crypto'
-import { lstat } from 'node:fs/promises'
+import { lstat, realpath } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 
 import { PROJECT_FOLDER, isRepoName } from '../../src/mexerica/projects/contract.ts'
-import { folderIdentity } from '../project-workspaces/paths.ts'
+import { folderIdentity, isInside } from '../project-workspaces/paths.ts'
 
 import {
   folderName,
@@ -92,6 +92,10 @@ export function tooBroad(folder: string, home = os.homedir()): boolean {
 
   return resolved === path.resolve(home) || resolved === path.parse(resolved).root
 }
+
+/** A folder that holds the app's own data, from where an Agent could write the list of picked ones. */
+export const holdsAppData = async (folder: string, data: string) =>
+  isInside(folder, await realpath(data).catch(() => data))
 
 /** The picked folder checked again: still the same one, or moved. */
 export async function pickedState(picked: PickedFolder | undefined) {

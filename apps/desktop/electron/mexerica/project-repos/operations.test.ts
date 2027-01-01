@@ -27,6 +27,7 @@ function setup(t: { after: (done: () => void) => void }) {
 
   const deps: LinkDeps = {
     owner: 'o',
+    appData: path.join(home, 'config', 'app'),
     project: async () => ({ id: projectId, folder: 'Mexerica/loja', repos: [{ fullName }] }),
     localFolder: async () => root,
     look: async () => ++state.looks,
@@ -85,6 +86,8 @@ test('giving up, or picking a folder that is not the repository, changes nothing
   for (const [answer, code] of [
     [other, 'other_repository'],
     [home, 'too_broad'],
+    // The app's own data is in it, with the list of the folders an Agent may use.
+    [checkout('config'), 'too_broad'],
   ] as const) {
     state.answer = answer
     const refused = await runRepoLink('t', locate, deps)

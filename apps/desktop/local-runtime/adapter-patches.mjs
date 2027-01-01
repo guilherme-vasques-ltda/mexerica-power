@@ -78,7 +78,8 @@ export function patchDesktopAdapter(source, provider) {
     throw new Error('Desktop adapter patch anchor moved: skills sync')
   patched = patched.replaceAll(
     'await nuphosSyncRuntimeSkills(params);',
-    'await mexericaLinkedRepos(params);\n    await nuphosLocalSyncSkills(params);',
+    // Codex keeps for good the folders a session opens with, so it gets these with each turn only.
+    `${provider === 'codex' ? '' : 'await mexericaLinkedRepos(params);\n    '}await nuphosLocalSyncSkills(params);`,
   )
   if (provider === 'claude-code') {
     // A Linux Box gives every session a `nuphos-desktop` server on the Box's desktop.
@@ -106,7 +107,6 @@ export function patchDesktopAdapter(source, provider) {
     )
   }
   if (provider === 'codex') {
-    // Codex is given its folders again with each turn.
     patched = replaceOnce(
       patched,
       'const sessionState = this.getSessionState(params.sessionId);\n    sessionState.currentTurnId = null;',

@@ -22,13 +22,16 @@ let store: JsonStore<PickedFolders> | undefined
 /** The folders picked on this computer, in the app's own file. */
 export function picked() {
   store ??= new JsonStore<PickedFolders>(
-    path.join(app.getPath('userData'), PROJECT_FOLDERS_FILE),
+    path.join(appData(), PROJECT_FOLDERS_FILE),
     () => ({ folders: [] }),
     isPickedFolders,
   )
 
   return store
 }
+
+/** Where the app keeps its own data on this computer. */
+export const appData = () => app.getPath('userData')
 
 const UUID = /^[a-f0-9-]{36}$/u
 
