@@ -12,6 +12,7 @@ import { askTask } from './approval-feedback-scenarios.ts'
 import { artifacts, freePorts, installed, spawn, until } from './processes.ts'
 import { startStack } from './stack.ts'
 import { replaceBackendThreeTimes } from './web-test-deploys.ts'
+import { outsideImages, startOutside } from './web-test-outside.ts'
 
 import type { Browser, Page } from 'playwright-core'
 
@@ -21,15 +22,31 @@ const photos = join(artifacts, 'web')
 const secret = () => randomBytes(32).toString('hex')
 /** Signs the visitor's address, from the page's server to the backend. */
 const ipKey = secret()
+const [outsidePort] = await freePorts(1)
+/** Known once the stack is up; nobody asks for a file before. */
+const storage = { url: '' }
+const outside = await startOutside(outsidePort!, () => storage.url)
 const stack = await startStack({
   // A backend that can be replaced while the page stays up, behind the proxy of a rolling deploy.
   redis: true,
   proxy: true,
   backendStub: {
     preload: join(import.meta.dirname, 'cli-release-stub.ts'),
-    env: { MEXERICA_WEB: 'true', MEXERICA_WEB_ORIGIN: origin, MEXERICA_WEB_IP_KEY: ipKey },
+    env: {
+      MEXERICA_WEB: 'true',
+      MEXERICA_WEB_ORIGIN: origin,
+      MEXERICA_WEB_IP_KEY: ipKey,
+      // As in production, the browser reads files from an HTTPS address, here with a made-up key.
+      MEXERICA_FILE_TRANSFER_S3_PUBLIC_ENDPOINT: outside.origin,
+      NUPHOS_FILE_TRANSFER_S3_PUBLIC_ENDPOINT: outside.origin,
+      NODE_TLS_REJECT_UNAUTHORIZED: '0',
+    },
   },
 })
+
+storage.url = new URL(stack.backendEnv.NUPHOS_FILE_TRANSFER_S3_ENDPOINT!).origin
+// The test itself puts files there.
+process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0'
 const call = async (method: string, path: string, body?: unknown) => {
   const response = await fetch(stack.apiUrl + path, {
     method,
@@ -72,6 +89,9 @@ spawn('web', ['bun', 'run', 'src/web-server.ts'], {
     MEXERICA_WEB_REDIS_URL: `redis://mexerica-web:${password}@127.0.0.1:${String(sessionsPort)}`,
     MEXERICA_WEB_SECRET: secret(),
     MEXERICA_WEB_IP_KEY: ipKey,
+    MEXERICA_WEB_API_PUBLIC_URL: 'https://api.mexerica.app',
+    MEXERICA_WEB_STORAGE_ORIGIN: outside.origin,
+    NODE_TLS_REJECT_UNAUTHORIZED: '0',
   },
 })
 await until('the page’s server', async () => (await fetch(origin)).ok)
@@ -228,14 +248,28 @@ async function journey(browser: Browser, name: string, row: string, phone: boole
   console.log(`web ${name}: ok`)
 }
 
-const browser = await chromium.launch(
-  process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chrome' },
-)
+const browser = await chromium.launch({
+  ...(process.env.CHROME_PATH
+    ? { executablePath: process.env.CHROME_PATH }
+    : { channel: 'chrome' }),
+  args: [`--host-resolver-rules=${outside.hosts}`],
+})
 let failed = false
 
 try {
   await journey(browser, 'computer', titles[0]!.slice(0, 18), false)
   await journey(browser, 'phone', titles[1]!.slice(0, 12), true)
+  await outsideImages({
+    browser,
+    stack,
+    origin,
+    outside,
+    enter: async (page) => {
+      await signIn(page)
+      await acceptTerms(page)
+    },
+    photo: (name) => join(photos, `${name}.png`),
+  })
 } catch (error) {
   failed = true
   console.error(error)

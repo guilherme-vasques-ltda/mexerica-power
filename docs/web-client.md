@@ -33,6 +33,7 @@ installation changes.
 | `MEXERICA_WEB_SECRET`           | page    | 32 characters or more. Part of the key of the sessions in Redis.    |
 | `MEXERICA_WEB_API_URL`          | page    | Where the server reaches the API.                                   |
 | `MEXERICA_WEB_API_PUBLIC_URL`   | page    | The API's public address, for signing in with a provider.           |
+| `MEXERICA_WEB_STORAGE_ORIGIN`   | page    | The storage's origin, such as `https://files.example.com`.          |
 | `MEXERICA_WEB_REDIS_URL`        | page    | Redis (Valkey) by direct address, with the user below.              |
 | `MEXERICA_WEB_CLIENT_IP_SOURCE` | page    | As [`CLIENT_IP_SOURCE`](client-ip.md), for the page's own visitors. |
 | `MEXERICA_WEB_PORT`             | page    | 19600 by default.                                                   |
@@ -84,7 +85,16 @@ request, and the API still asks for the session.
 The page connects to its own server only. That server reads files of conversations from the object
 storage, so the storage needs no change, but the server must reach the address the storage signs
 (`MEXERICA_FILE_TRANSFER_S3_PUBLIC_ENDPOINT`). Pictures, video and audio also play from that
-address in the browser, which therefore has to reach it over HTTPS.
+address in the browser, which therefore has to reach it over HTTPS and must be told of it:
+`MEXERICA_WEB_STORAGE_ORIGIN` is the exact origin in those signed addresses. With Compose it comes
+from `ARQUIVOS_S3_ENDPOINT` or `RUSTFS_PUBLIC_URL`. An address that is not one HTTPS origin, or that
+many customers share, stops the server at start. Unset, files from the storage do not show.
+
+## Pictures from other sites
+
+The page loads pictures, video and audio only from itself, the API, the storage and Google's profile
+pictures. A picture from another site shows as a card with the site's name, and opens in its own tab.
+Other sites' pictures in an email show only in the Desktop app.
 
 ## Not available in the browser
 

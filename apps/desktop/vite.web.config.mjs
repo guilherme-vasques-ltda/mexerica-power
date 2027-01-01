@@ -25,6 +25,7 @@ const swaps = new Map(
     ['electron/mexerica/app-channels', 'app-channels.ts'],
     ['../../brand/protected-paths', 'protected-paths.ts'],
     ['src/mexerica/skyberga/copy', 'skyberga-copy.ts'],
+    ['src/mexerica/outside-images/where', 'outside-images.ts'],
   ].map(([from, to]) => [at(from), path.join(web, to)]),
 )
 /** The same, only for one importer: [importer, imported, stand-in]. */
