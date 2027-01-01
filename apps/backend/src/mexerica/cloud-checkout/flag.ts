@@ -48,7 +48,8 @@ export async function flag(
       },
       { session },
     )
-    if (failedInvoiceId)
+    // Nothing is written for a purchase erased with its team.
+    if (failedInvoiceId && result.matchedCount)
       await appendCloudHistory(
         {
           purchase: record._id,

@@ -324,6 +324,49 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('management billing operations', 
     expect(((await byTeam.json()) as { total: number }).total).toBe(2)
   })
 
+  test('a payment that matches no open purchase is listed for a person', async () => {
+    const app = appWith(provider)
+    const first = purchaseIds[0]!
+
+    for (const [phase, review] of [
+      ['released', 'paid_after_release'],
+      ['open', 'provider_mismatch'],
+    ] as const) {
+      await cloudCheckouts().updateOne(
+        { _id: first },
+        { $set: { phase, review }, $unset: { confirmedAt: '' } },
+      )
+      const found = await post(app, '/v1/billing/customers', {
+        search: first,
+        state: 'needs_support',
+      })
+
+      expect(((await found.json()) as { total: number }).total).toBe(1)
+      const detail = await post(app, '/v1/billing/customer', { teamId, purchaseId: first })
+
+      expect(detail.status).toBe(200)
+      expect(((await detail.json()) as { state: string }).state).toBe('needs_support')
+    }
+  })
+
+  test('a team marked as deleted shows nothing of its name', async () => {
+    const nameOf = async () => {
+      const detail = await post(appWith(provider), '/v1/billing/customer', {
+        teamId,
+        purchaseId: purchaseIds[0]!,
+      })
+
+      return ((await detail.json()) as { team: { name: string } }).team.name
+    }
+    const named = await nameOf()
+
+    await teams().updateOne({ _id: new ObjectId(teamId) }, { $set: { deletedAt: now } })
+    const erased = await nameOf()
+
+    expect(named).toContain('F')
+    expect(erased).not.toContain('F')
+  })
+
   test('a computer comes with its machine only while this customer holds it', async () => {
     const app = appWith(provider)
     const first = purchaseIds[0]!

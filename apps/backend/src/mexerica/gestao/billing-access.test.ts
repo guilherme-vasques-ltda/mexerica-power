@@ -68,6 +68,33 @@ describe('billing capability access', () => {
     expect(refused.status).toBe(404)
   })
 
+  test('a request already taken by another replica is not answered', async () => {
+    const mode = config.mexericaCloudSale.mode
+
+    config.mexericaCloudSale.mode = 'simulated'
+    try {
+      const { app } = setup({
+        claimNonce: () => Promise.resolve('repeated'),
+        data: { billing: { ports: () => ({}) as never } },
+      })
+
+      for (const path of ['/v1/billing/summary', '/v1/billing/customers', '/v1/billing/customer'])
+        expect(
+          (
+            await app.fetch(
+              signedRequest(path, {
+                method: 'POST',
+                session: OWNER_TOKEN,
+                body: '{}',
+              }),
+            )
+          ).status,
+        ).toBe(404)
+    } finally {
+      config.mexericaCloudSale.mode = mode
+    }
+  })
+
   test('the management operations are hidden when the cloud-sale switch is off', async () => {
     config.mexericaCloudSale.mode = 'off'
     const { app } = setup()

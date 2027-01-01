@@ -39,9 +39,20 @@ export const BILLING_STATES: BillingState[] = [
   'needs_support',
 ]
 
+/** Money came in that matches no open purchase: nothing else on the sale says it was paid. */
+const UNMATCHED_PAYMENTS = ['paid_after_release', 'provider_mismatch']
+
+const unmatchedPayment = (sale: CheckoutRecord) => UNMATCHED_PAYMENTS.includes(sale.review ?? '')
+
 /** Anyone who paid, whether or not the plan was granted or delivered. */
 export const hasPlan = (sale: CheckoutRecord) =>
-  Boolean(sale.confirmedAt || sale.renewal || sale.paymentConfirmedAt || sale.refundRequestedAt)
+  Boolean(
+    sale.confirmedAt ||
+    sale.renewal ||
+    sale.paymentConfirmedAt ||
+    sale.refundRequestedAt ||
+    unmatchedPayment(sale),
+  )
 
 const HELD_REFUNDS = ['refund_disputed', 'refund_incomplete']
 
@@ -52,6 +63,7 @@ const needsPerson = (sale: CheckoutRecord) =>
   Boolean(
     sale.manualReview ||
     sale.paymentReview ||
+    unmatchedPayment(sale) ||
     (sale.renewal?.review && sale.phase !== 'closed') ||
     (sale.phase === 'open' && sale.review && !PASSING_REVIEWS.includes(sale.review)) ||
     HELD_REFUNDS.includes(sale.review ?? ''),
