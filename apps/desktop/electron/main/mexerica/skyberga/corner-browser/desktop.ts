@@ -10,6 +10,7 @@ import type { openCornerSession } from './session.ts'
 type Corner = NonNullable<Awaited<ReturnType<typeof openCornerSession>>>
 type Options = {
   partition: string
+  setting: (enabled?: boolean) => boolean
   allowed: () => boolean
   source: () => BrowserWindow | undefined
 }
@@ -46,6 +47,12 @@ export function startCornerBrowser(options: Options) {
 
   return {
     close,
+    settings: () => (process.platform === 'darwin' ? { cornerBrowser: options.setting() } : {}),
+    setSetting(enabled: boolean) {
+      if (process.platform !== 'darwin') return
+      if (!enabled) close()
+      options.setting(enabled)
+    },
     dispose() {
       close()
       off()
@@ -62,7 +69,10 @@ export function startCornerBrowser(options: Options) {
       const command = cornerCommand(text)
 
       if (!command) return null
-      if (process.platform !== 'darwin' || !options.allowed()) return refused
+      if (process.platform !== 'darwin') return refused
+      if (command.kind !== 'clear' && !options.setting())
+        return { ...refused, error: 'quick_corner_disabled' }
+      if (!options.allowed()) return refused
       const { signal, token, userId, api } = authSession.context()
 
       if (!token || !userId || signal.aborted) return refused
@@ -126,10 +136,11 @@ export function startCornerBrowser(options: Options) {
           return refused
         }
         if (command.kind === 'read') {
-          const lines = await active.read()
+          const browser = active
+          const excerpt = await browser.read()
 
-          if (!lines?.length) return refused
-          active.done(lines.join('\n').slice(0, 1200))
+          if (!excerpt || active !== browser || browser.closed.aborted) return refused
+          browser.done(t('The page shows: “{excerpt}”', { excerpt }))
 
           return ok
         }

@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 309] -- One place checks what crosses from the panel. */
+/* eslint max-lines: ["error", 313] -- One place checks what crosses from the panel. */
 import { isQuickErrorCode, isVoiceErrorCode } from '../../../../../../packages/skyberga/src/v1.5.ts'
 import { fields } from './settings-wire.ts'
 import { isWatchFrame, isWatchRequest } from '../../../../../../packages/skyberga/src/watch.ts'
@@ -17,7 +17,7 @@ import {
 } from '../../../../../../packages/skyberga/src/bar.ts'
 
 import type { BarMove, BarProof, BarUpdate } from '../../../../../../packages/skyberga/src/bar.ts'
-import type { QuickRunError } from './quick-runner-types.ts'
+import type { QuickNotice } from './quick-runner-types.ts'
 import type { VoiceErrorCode } from '../../../../../../packages/skyberga/src/quick.ts'
 
 export const HOST_IPC = 'skyberga:v2:host'
@@ -99,8 +99,8 @@ const notice = (v: unknown) =>
   v === null ||
   ((fields(v, ['id', 'check', 'kind', 'what', 'to']) ||
     (fields(v, ['id', 'check', 'kind', 'what', 'to', 'message']) &&
-      v.kind === 'send' &&
-      (v.message === null || isShownMessage(v.message)))) &&
+      ((v.kind === 'send' && v.message === null) ||
+        ((v.kind === 'send' || v.kind === 'approve') && isShownMessage(v.message))))) &&
     uuid(v.id) &&
     uuid(v.check) &&
     (v.kind === 'send' || v.kind === 'delete' || v.kind === 'pay' || v.kind === 'approve') &&
@@ -210,7 +210,7 @@ export type PanelVoiceUpdate =
   | { type: 'wake'; on: boolean }
   /** The wake word was heard, so the notice of the last request is over. */
   | { type: 'heard' }
-  | { type: 'notice'; code: VoiceErrorCode | QuickRunError | RequestNotice }
+  | { type: 'notice'; code: VoiceErrorCode | QuickNotice | RequestNotice }
 export type InkUpdate = { type: 'inkState'; visible: boolean }
 export const isInkUpdate = (v: unknown): v is InkUpdate =>
   fields(v, ['type', 'visible']) && v.type === 'inkState' && typeof v.visible === 'boolean'
@@ -280,12 +280,16 @@ export function isVoiceUpdate(v: unknown): v is VoiceUpdate {
       (v.phase === 'idle' || v.phase === 'recording' || v.phase === 'transcribing'))
   )
 }
-export const isQuickRunError = (v: unknown): v is QuickRunError =>
+export const isQuickRunError = (v: unknown): v is QuickNotice =>
   isQuickErrorCode(v) ||
   v === 'computer_screen_locked' ||
   v === 'quick_find_term_not_written' ||
   v === 'quick_not_repeated' ||
-  v === 'quick_point_first'
+  v === 'quick_point_first' ||
+  v === 'quick_undone' ||
+  v === 'quick_undo_none' ||
+  v === 'quick_undo_changed' ||
+  v === 'quick_undo_unsure'
 
 export function isPanelVoiceUpdate(v: unknown): v is PanelVoiceUpdate {
   return (

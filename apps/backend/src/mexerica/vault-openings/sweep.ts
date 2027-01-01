@@ -7,7 +7,7 @@ import { items as vaultItems } from '@/lib/vault'
 import { getVaultItemForComputer } from '@/lib/vault-computer'
 
 import { turnAsked } from '../chrome-extension/turn-asked'
-import { vaultGate } from '../projects/vault/gate'
+import { passesShared, vaultGate } from '../projects/vault/gate'
 
 import { closeVaultOpenings, openingHost } from './close'
 import { indexVaultOpenings, vaultOpenings } from './store'
@@ -61,7 +61,7 @@ async function stillMay(opening: VaultOpening): Promise<boolean> {
     vaultItems().findOne({ _id: itemId }, { projection: { userId: 1, name: 1 } }),
   ])
 
-  if (now.key !== opening.turnKey || !item || (opening.alone && !now.alone)) return false
+  if (now.key !== opening.turnKey || !item) return false
   const passes = await Promise.all([
     stillShared(computer, item.userId, item.name),
     isActiveTeamMember(userId, teamId),
@@ -69,7 +69,11 @@ async function stillMay(opening: VaultOpening): Promise<boolean> {
   ])
 
   if (passes.includes(false)) return false
-  const gate = await vaultGate({ userId, teamId, sessionId })
+  const turn = { userId, teamId, sessionId }
+
+  if (opening.alone && !now.alone)
+    return passesShared(turn, { owner: item.userId, item: item.name })
+  const gate = await vaultGate(turn)
 
   return !gate || (await gate.items([{ owner: item.userId, item: item.name }]))[0] === true
 }
@@ -105,6 +109,27 @@ async function look(
   if (await host.renew(opening))
     await vaultOpenings().updateOne({ _id: opening._id }, { $set: { renewedAt: now } })
   else await closeVaultOpenings([opening], host)
+}
+
+/** After its owner takes an item away: what it opened goes now. Answers how many did not confirm. */
+export async function closeNoLongerAllowed(itemId: string, host = openingHost): Promise<number> {
+  const rows = await vaultOpenings().find({ itemId }).toArray()
+  // What cannot be told now is asked again by the sweep.
+  const over = await Promise.all(
+    rows.map((row) =>
+      stillMay(row).then(
+        (may) => !may,
+        () => false,
+      ),
+    ),
+  )
+
+  return (
+    await closeVaultOpenings(
+      rows.filter((_, at) => over[at]),
+      host,
+    )
+  ).length
 }
 
 export async function sweepVaultOpenings(

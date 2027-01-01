@@ -3,7 +3,7 @@
 The cloud sale has three modes, set by `MEXERICA_CLOUD_SALE`. With `off`, the default, the routes and worker are not mounted.
 
 - `simulated` is accepted only when `NODE_ENV` is exactly `development` or `test`. Offer, payment page and provider are simulated in this process.
-- `test` talks to the private billing service, which alone holds the payment provider's keys and accepts only test ones. This server refuses an answer that is not from the test environment, an offer not marked as a test, and the whole mode on the official server. The service's signed notices arrive at `POST /cloud-sale/events` and only name a purchase to read again.
+- `test` talks to the private billing service, which alone holds the payment provider's keys and accepts only test ones. This server refuses an answer that is not from the test environment, an offer not marked as a test, and the whole mode on the official server or without `MEXERICA_PUBLIC_BACKEND_URL`. The service's signed notices arrive at `POST /cloud-sale/events` and only name a purchase to read again.
 
 In `test`, the buyer's country is that of the team's last payment, or the one the request came from when this server trusts Cloudflare's location headers. Without a country nothing is offered. The times a late payment is tolerated and files are kept have no default.
 
@@ -91,7 +91,7 @@ An upgrade applies now; a lower-priced plan takes effect at renewal and can be c
 
 `grant_credits` takes `credits` and adds them to the team's balance once.
 
-If the provider refuses either one for good, `act` answers `409 provider_refused`, nothing changes, and a new attempt needs a new `attemptKey`.
+If the provider refuses either one or `change_plan` for good, `act` answers `409 provider_refused`, nothing changes, and a new attempt needs a new `attemptKey`.
 
 If the provider has not answered any management action for an hour, a person is called and the purchase is listed in `waiting` with `action_unanswered` and no actions: everything else on it answers `busy` until then. A refund under way outlives its team's data; only the purchase id, the payment, the amount and the provider key are kept until the provider answers.
 
@@ -103,6 +103,7 @@ These actions use the same `preview` and `act` requests, passkey, and access rec
 
 - `resolve_payment` with `how: "settled"` records that the payment was settled by hand. That invoice never applies to the purchase and never stops it again. It is refused with `409 subscription_active` while the provider still runs the subscription. With `how: "recheck"`, offered only while the payment can still apply, the payment is read again.
 - `resolve_handoff` with `how: "resume_delivery"` lets the waiting computers be delivered. With `how: "close_waiting"`, computers never delivered go back to the stock and the purchase continues with the delivered ones.
+- `resolve_refund` answers `refund_failed`: the customer's bank sent the money back, sometimes days after the refund was done. It records that the money was returned another way. A purchase that only waited for that refund is closed and its computers go back to the stock; it is refused with `409 subscription_active` while the subscription runs. A delivered purchase also accepts `refund`, to try again. Its row in `waiting` has the `amount` still missing. A new `refund` of that payment settles what it covers, and money recorded as returned another way counts as returned: `refund` accepts only what is left. Both first read what the bank sent back, and answer `503 provider_unavailable` without it.
 - `retry_refund` lifts the hold of a refund, so the next pass asks the provider again.
 
 `preview` also answers what is being settled: `payment` (amount, currency, `paidAt`) for `resolve_payment`; `computers` (`paidUnits`, `keptUnits`, `subscriptionContinues`) for `close_waiting`; and `sendsRefund` for `retry_refund`, true when the next pass may return the money. Show them before the passkey.

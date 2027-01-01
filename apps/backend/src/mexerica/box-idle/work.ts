@@ -95,7 +95,7 @@ async function scheduledSoon(device: AgentDevice, now: number): Promise<boolean>
   const sessions = await sessionsOn(device)
   const triggers = await agentTriggers()
     .find({
-      teamId: device.box?.teamId,
+      teamId: device.box?.teamId ?? device.cloudWork?.teamId,
       enabled: true,
       triggerType: 'cron',
       targetSessionId: { $in: sessions.map(({ sessionId }) => sessionId) },
@@ -172,13 +172,14 @@ export async function boxWork(device: AgentDevice, now: number): Promise<Work | 
 
   if (held) return held
   if (await scheduledSoon(device, now)) return 'schedule'
-  const { userId, deviceId, box } = device
+  const { userId, deviceId, box, cloudWork } = device
+  const teamId = box?.teamId ?? cloudWork?.teamId
   const status = (await runtimePresenceStore().get(userId, deviceId))?.status
 
   // With its host away there is no agent to ask; the sweep counts the time since then instead.
-  if (!box || !status) return undefined
+  if (!teamId || !status) return cloudWork ? 'unknown' : undefined
   for (const runtimeId of hostAgents({ userId, deviceId }, status)) {
-    const work = await agentWork(box.teamId, runtimeId, userId)
+    const work = await agentWork(teamId, runtimeId, userId)
 
     if (work) return work
   }

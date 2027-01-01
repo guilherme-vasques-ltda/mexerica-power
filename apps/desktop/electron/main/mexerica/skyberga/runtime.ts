@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 645] -- Keep interruption and input cleanup under one executor owner. */
+/* eslint max-lines: ["error", 659] -- Keep interruption and input cleanup under one executor owner. */
 import {
   isActionIntent,
   isExecutionMode,
@@ -10,7 +10,7 @@ import { createRequire } from 'node:module'
 import { cuaInputCleanup } from '../../local-runtime/cua-input-cleanup.ts'
 
 import { bindSkybergaInputGuard, dispatchWithInputGuard } from './input-guard.ts'
-import { isWindowInput, keyOf } from './live-keys.ts'
+import { isPutBack, isWindowInput, keyOf } from './live-keys.ts'
 import { unreadName } from './step-name.ts'
 import { isLegacyRequest, SafetyGate } from './safety-gate.ts'
 import { SkybergaSessionController } from './session-controller.ts'
@@ -21,7 +21,7 @@ import type { CuaGateResult, SkybergaGrant } from '../../../../../../packages/sk
 import type { CuaInputCleanup, ReleaseCuaInput } from '../../local-runtime/cua-input-cleanup.ts'
 import type { InputGuard, InputGuardOptions } from './input-guard.ts'
 import type { PointWindow } from './point-reply.ts'
-import type { WindowInput } from './live-keys.ts'
+import type { PutBackInput, WindowInput } from './live-keys.ts'
 import type { QuickInputOutcome } from './quick-input.ts'
 import type { SafetyDependencies, LegacyRequest, Surface } from './safety-gate.ts'
 import type { DriverResult, Observation, SessionDependencies } from './session-controller.ts'
@@ -74,7 +74,7 @@ type Options = Omit<
     prepareDispatch: (observation: Observation, signal: AbortSignal) => Promise<Dispatch | null>
     /** Prepare one closed Quick input for the admitted front window. The closure does the write. */
     prepareQuickInput?: (
-      input: WindowInput,
+      input: WindowInput | PutBackInput,
       target: PointWindow,
       signal: AbortSignal,
     ) => Promise<Dispatch | null> | Dispatch | null
@@ -198,6 +198,13 @@ export function createSkybergaRuntime(options: Options) {
     if (!connected() || inputCleanup.blocked) return offline
 
     return options.grantAllowed(grant) ? gate.capture(grant, seen, behind) : denied
+  }
+
+  /** Whether what the browser asks over its page may be read and answered. */
+  function checkPrompt(grant: SkybergaGrant, site?: string): CuaGateResult {
+    if (!connected() || inputCleanup.blocked) return offline
+
+    return options.grantAllowed(grant) ? gate.prompt(grant, site) : denied
   }
 
   /** Whether an app or a site may be opened now, with or without a window in front. */
@@ -486,7 +493,7 @@ export function createSkybergaRuntime(options: Options) {
   /** Sends one closed Quick input with the watchdog armed for its tag, like the protected paste. */
   async function quickInput(
     grant: SkybergaGrant,
-    input: WindowInput,
+    input: WindowInput | PutBackInput,
     target: InputTarget,
     signal: AbortSignal,
   ): Promise<QuickInputOutcome> {
@@ -508,8 +515,10 @@ export function createSkybergaRuntime(options: Options) {
       )
     }
 
-    if (!options.prepareQuickInput || !watchdog || activeExecutor || !isWindowInput(input))
-      return 'refused'
+    const fits =
+      input.action === 'put_back' ? grant.mode === 'act' && isPutBack(input) : isWindowInput(input)
+
+    if (!options.prepareQuickInput || !watchdog || activeExecutor || !fits) return 'refused'
     // Every look below waits, so what may change meanwhile is read again after each one.
     if (controller.sharedInput.active() || !(await allowed())) return 'refused'
     if (controller.sharedInput.active() || activeExecutor) return 'refused'
@@ -555,7 +564,11 @@ export function createSkybergaRuntime(options: Options) {
       throw error
     }
 
-    if (typeof result === 'object' && result.evidence.via && !unreadName(input, result)) {
+    if (
+      typeof result === 'object' &&
+      result.evidence.via &&
+      (input.action === 'put_back' || !unreadName(input, result))
+    ) {
       record(true)
       await release()
       clearPrevious()
@@ -576,6 +589,7 @@ export function createSkybergaRuntime(options: Options) {
   return {
     controller,
     checkCapture,
+    checkPrompt,
     checkOpen,
     checkSight,
     sightBlocked,

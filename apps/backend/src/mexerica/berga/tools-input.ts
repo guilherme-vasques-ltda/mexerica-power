@@ -1,13 +1,13 @@
 // Input schemas for the Berga leader and specialist tools.
 import { z } from 'zod'
 
-import { config } from '@/config'
-
 import { packageKey, requiredMethodShape } from '../bot-packages/required-method'
 
-import { deadlineRef } from './deadline-reference'
 import { validTimeZone } from './brief-policy'
+import { deadlineRef } from './deadline-reference'
 import { untilShape } from './until/types'
+
+import { config } from '@/config'
 
 export const noEdit = z.object({ label: z.string().max(200).optional() }).strict()
 export const text = (max: number) => z.string().trim().min(1).max(max)
@@ -43,6 +43,12 @@ const repeating = delegation.extend({
 })
 const allSteps = repeating.extend({ method: requiredMethodShape.optional() })
 const named = noEdit.extend({
+  reviewBeforeSending: z
+    .boolean()
+    .optional()
+    .describe(
+      'Set true when the person asks to review the distribution first. Wait for their private approval card. Never send again without review.',
+    ),
   title: text(60)
     .optional()
     .describe(

@@ -49,6 +49,8 @@ export type SessionExecutionState = {
     desktop?: { display: number; deviceId: string }
   }[]
   actions?: { send: boolean; cancel: boolean; steer: boolean; reply?: boolean }
+  /** Its model is gone: messages wait until somebody who may move it chooses another. */
+  modelOff?: true
   /** Its Box runs a desktop pool, so the owner can open the conversation's desktop by hand. */
   canOpenDesktop?: boolean
   /** The agent's own slash commands (ACP `available_commands_update`), as the runtime last saw them. */

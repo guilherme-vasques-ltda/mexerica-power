@@ -7,7 +7,13 @@ import { fakeMac, fakeSession } from '../fake-mac.ts'
 import { display } from '../fake-reading.ts'
 import { createNumbersHost } from './host.ts'
 
-type Control = { role: string; label: string; frame: ReturnType<typeof at>; sends?: string }
+type Control = {
+  role: string
+  label: string
+  frame: ReturnType<typeof at>
+  sends?: string
+  automation_id?: string
+}
 
 const at = (x: number, y: number, width = 60, height = 20) => ({ x, y, width, height })
 
@@ -131,3 +137,67 @@ for (const said of ['clique no 1', '1', 'um', 'click 1'])
     assert.deepEqual(yes.pressed, ['Pagar R$ 50'])
     assert.deepEqual((await choose(pay, said, { yes: false })).pressed, [])
   })
+
+const icon = (automation_id: string) => [
+  { role: 'AXButton', label: '', frame: at(20, 40, 24, 24), automation_id, sends: automation_id },
+]
+
+for (const id of ['send-button', 'delete-account', 'pay-now', 'trash', 'submit'])
+  test(`an icon with no name to read (${id}) gets no number, so nothing is pressed`, async () => {
+    const { asked, pressed } = await choose(icon(id), '1')
+
+    assert.deepEqual(asked, [])
+    assert.deepEqual(pressed, [])
+  })
+
+const one = (label: string) => [{ role: 'AXButton', label, frame: at(20, 40, 90) }]
+
+for (const [label, kind] of [
+  ['Enviar', 'send'],
+  ['Send', 'send'],
+  ['Apagar', 'delete'],
+  ['Delete', 'delete'],
+  ['Pagar R$ 50', 'pay'],
+] as const)
+  test(`an icon that says "${label}" asks before it is pressed`, async () => {
+    const { asked, pressed } = await choose(one(label), '1', { yes: false })
+
+    assert.equal(asked[0]?.[0], kind)
+    assert.deepEqual(pressed, [])
+  })
+
+for (const label of [
+  'Abrir',
+  'Voltar',
+  'Avançar',
+  'Buscar',
+  'Salvar',
+  'Cancelar',
+  'Fechar',
+  'Editar',
+  'Copiar',
+  'Filtrar',
+  'Ordenar',
+  'Mais opções',
+  'Próximo',
+  'Anterior',
+  'Anexar',
+  'Imprimir',
+  'Atualizar',
+  'Ajuda',
+  'Novo pedido',
+  'Mostrar detalhes',
+])
+  test(`"${label}" is pressed with no question`, async () => {
+    const { asked, pressed } = await choose(one(label), '1')
+
+    assert.deepEqual(asked, [])
+    assert.deepEqual(pressed, [label])
+  })
+
+test('a single "Apagar" whose name above changes during the question is not pressed', async () => {
+  const { asked, pressed } = await choose(cards(['Ana']), '1', { meanwhile: cards(['Bruno']) })
+
+  assert.equal(asked.length, 1)
+  assert.deepEqual(pressed, [])
+})

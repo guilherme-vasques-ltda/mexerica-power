@@ -51,7 +51,7 @@ try {
   note(`System: ${process.platform} ${process.arch}; app: ${executable}`)
   const server = await startServer({
     MEXERICA_ENGINE_ENABLED: 'true',
-    MEXERICA_ENGINE_PI_MOVE: 'true',
+    MEXERICA_PI: 'everyone',
   })
   const ai = await startMoveAi(['first', 'second'])
   const { stack, as } = server

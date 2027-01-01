@@ -199,6 +199,20 @@ export function SkybergaSettings({ bridge, saved: requests, initial }: SettingsP
             }
           />
         ))}
+        {settings.cornerBrowser !== undefined && (
+          <SettingsRow
+            label={sky('Corner browser')}
+            muted={off}
+            control={
+              <Switch
+                checked={settings.cornerBrowser}
+                disabled={off}
+                label={sky('Corner browser')}
+                onChange={(cornerBrowser) => save({ cornerBrowser })}
+              />
+            }
+          />
+        )}
       </SettingsCard>
       {bridge.engine && <EngineCard engine={bridge.engine} />}
       <Shortcuts settings={settings} off={off} save={save} />
