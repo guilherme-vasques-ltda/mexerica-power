@@ -226,7 +226,13 @@ export async function keyThatPays(
   if (!ending) return null
   let sight: Sight | null = null
 
-  if (!(await mayPayAt(at, async () => (sight = await look())))) return null
+  const seen = async () => {
+    sight = await look()
+
+    return sight
+  }
+
+  if (!(await mayPayAt(at, seen))) return null
   const aim = (sight as Sight | null)?.aim?.(at.role, nameAt(at))
 
   return aim && aim !== 'many' ? { ...ending, aim } : 'unclear'
