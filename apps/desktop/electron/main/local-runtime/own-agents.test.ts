@@ -246,9 +246,10 @@ test('a server runtime image lists its OpenCode on a first start, like a Box', a
   assert.deepEqual(listed(await start()), ['claude-code', 'codex', 'opencode'])
 })
 
-/** The harness's bundle with Pi's adapter in it. */
-const withPi = (deps: LocalRuntimeControllerDeps): LocalRuntimeControllerDeps => ({
+/** The harness with Pi's adapter in its bundle, and an account that may use IA do Mexerica or not. */
+const withPi = (offered: boolean) => (deps: LocalRuntimeControllerDeps) => ({
   ...deps,
+  offersPi: async () => offered,
   bundle: () => {
     const bundle = deps.bundle()
     const adapter = bundle?.adapters.codex
@@ -257,8 +258,8 @@ const withPi = (deps: LocalRuntimeControllerDeps): LocalRuntimeControllerDeps =>
   },
 })
 
-test('a server lists its signed-out Pi once, also where a list was already kept', async (t) => {
-  const { start, listed, reported, root } = box(t, true, withPi)
+test('a signed-out Pi that answers through IA do Mexerica is listed once, also in a kept list', async (t) => {
+  const { start, listed, reported, root } = box(t, false, withPi(true))
   const file = path.join(root, 'users', 'alice', 'agents.json')
 
   mkdirSync(path.dirname(file), { recursive: true })
@@ -273,8 +274,8 @@ test('a server lists its signed-out Pi once, also where a list was already kept'
   assert.deepEqual(listed(await start()), ['opencode'])
 })
 
-test('a person’s computer does not list a Pi nobody signed in', async (t) => {
-  const { start, listed } = box(t, false, withPi)
+test('without IA do Mexerica, a Pi nobody signed in is not listed', async (t) => {
+  const { start, listed } = box(t, false, withPi(false))
 
   assert.deepEqual(listed(await start()), ['claude-code', 'codex'])
 })

@@ -356,7 +356,24 @@ function protect(permission, entries, servers, shell, agent) {
   return result
 }
 
-export function openCodeSessionPolicy(session, env, servers = [], searchAsks = false) {
+// A request whose plan waits for the person's approval: only OpenCode's own reads, and the session's
+// own servers, which the app answers for. What was already denied to a read stays denied.
+const planFirstRules = (permission, servers) => ({
+  '*': 'deny',
+  ...Object.fromEntries(
+    ['read', 'glob', 'grep', 'list'].map((name) => [name, permission[name] ?? 'allow']),
+  ),
+  external_directory: 'deny',
+  ...Object.fromEntries(servers.map((name) => [`${name.replace(/[^\w-]/g, '_')}_*`, 'ask'])),
+})
+
+export function openCodeSessionPolicy(
+  session,
+  env,
+  servers = [],
+  searchAsks = false,
+  planFirst = false,
+) {
   let source
   try {
     source = JSON.parse(env.OPENCODE_CONFIG_CONTENT || '{}')
@@ -385,6 +402,13 @@ export function openCodeSessionPolicy(session, env, servers = [], searchAsks = f
       [...person.rules, ...(person.agents[name] ?? [])],
       serverPrefixes(servers),
     )
+  }
+  if (planFirst) {
+    config.permission = planFirstRules(config.permission, servers)
+    for (const agent of Object.values(config.agent))
+      agent.permission = planFirstRules({ ...config.permission, ...agent.permission }, servers)
+    // A refused call would otherwise end the turn before the plan is written.
+    config.experimental = { ...config.experimental, continue_loop_on_deny: true }
   }
   return { ...policy, OPENCODE_CONFIG_CONTENT: JSON.stringify(config) }
 }

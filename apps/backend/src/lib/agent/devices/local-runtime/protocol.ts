@@ -88,6 +88,8 @@ const localAgentStatusSchema = z.object({
     loggedIn: z.boolean().nullable(),
     /** Signed in with an API key rather than an account; never the key itself. */
     apiKey: z.boolean().optional().catch(undefined),
+    /** Mexerica: it came with the computer's app or CLI, and updates with it. */
+    bundled: z.boolean().optional().catch(undefined),
     /** An added agent's CLI being installed by the computer, or why that failed. */
     installing: z.boolean().optional().catch(undefined),
     installError: z.string().max(500).optional().catch(undefined),

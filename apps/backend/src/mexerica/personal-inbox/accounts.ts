@@ -122,4 +122,6 @@ export async function eraseWhere(
     await clear(removed, deps)
   }
   await inboxMarks().deleteMany(filter)
+  // A send settled without a record is left with no account to take it away.
+  await inboxReplies().deleteMany(filter)
 }

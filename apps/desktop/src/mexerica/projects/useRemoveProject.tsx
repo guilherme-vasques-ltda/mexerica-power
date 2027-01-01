@@ -43,7 +43,11 @@ export function useRemoveProject(
         title={t('Delete {name}?', { name: project.name })}
         description={`${t(
           'If the project has its own Bot, that Bot and the tasks it opened are archived, even if still running. Other tasks and Bots stay, without the project. Clones already on computers are not deleted.',
-        )} ${t('Workflow runs still open are cancelled.')}`}
+        )} ${t('Workflow runs still open are cancelled.')}${
+          project.driveFolder || project.personalDriveFolder
+            ? ` ${t('The folder in Drive stays, with everything in it.')}`
+            : ''
+        }`}
         confirmLabel={t('Delete project')}
         destructive
         onConfirm={() => remove.mutate()}
