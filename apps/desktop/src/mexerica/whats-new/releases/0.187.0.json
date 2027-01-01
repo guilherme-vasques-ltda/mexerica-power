@@ -1,5 +1,5 @@
 {
-  "date": "2027-01-04",
+  "date": "2027-01-01",
   "items": [
     {
       "kind": "new",
@@ -860,6 +860,32 @@
       }
     },
     {
+      "kind": "improved",
+      "text": {
+        "en": "**Codex** no longer uses servers, hooks and rules defined inside the project.",
+        "pt-BR": "O **Codex** deixa de usar servidores, ganchos e regras definidos dentro do projeto.",
+        "pt-PT": "O **Codex** deixa de usar servidores, ganchos e regras definidos dentro do projeto.",
+        "es": "**Codex** deja de usar servidores, ganchos y reglas definidos dentro del proyecto.",
+        "es-AR": "**Codex** deja de usar servidores, ganchos y reglas definidos dentro del proyecto.",
+        "fr": "**Codex** n’utilise plus les serveurs, les hooks et les règles définis dans le projet.",
+        "it": "**Codex** non usa più server, hook e regole definiti nel progetto.",
+        "de": "**Codex** verwendet keine Server, Hooks und Regeln mehr, die im Projekt festgelegt sind.",
+        "pl": "**Codex** nie używa już serwerów, hooków i reguł zdefiniowanych w projekcie.",
+        "ru": "**Codex** больше не использует серверы, хуки и правила, заданные внутри проекта.",
+        "uk": "**Codex** більше не використовує сервери, хуки й правила, визначені всередині проєкту.",
+        "id": "**Codex** tidak lagi memakai server, hook, dan aturan yang ditentukan di dalam proyek.",
+        "ja": "**Codex** は、プロジェクト内で定義されたサーバー、フック、ルールを使わなくなりました。",
+        "ko": "**Codex**는 더 이상 프로젝트 안에 정의된 서버, 훅, 규칙을 사용하지 않습니다.",
+        "zh-CN": "**Codex** 不再使用项目内定义的服务器、钩子和规则。",
+        "zh-TW": "**Codex** 不再使用專案內定義的伺服器、掛鉤和規則。",
+        "th": "**Codex** จะไม่ใช้เซิร์ฟเวอร์ ฮุก และกฎที่กำหนดไว้ในโปรเจกต์อีกต่อไป",
+        "hi": "**Codex** अब प्रोजेक्ट के अंदर तय किए गए सर्वर, हुक और नियम इस्तेमाल नहीं करता।",
+        "bn": "**Codex** আর প্রকল্পের ভেতরে নির্ধারিত সার্ভার, হুক ও নিয়ম ব্যবহার করে না।",
+        "ur": "**Codex** اب پروجیکٹ کے اندر طے کیے گئے سرور، ہُک اور قواعد استعمال نہیں کرتا۔",
+        "gn": "**Codex** ndoiporuvéima servidor, gancho ha regla oñemohendáva proyecto ryepýpe."
+      }
+    },
+    {
       "kind": "fixed",
       "text": {
         "en": "A message sent at the moment the server restarts is no longer left without an answer. The app keeps it and sends it again by itself.",
@@ -1169,6 +1195,32 @@
         "bn": "Windows-এ কাজের কপিতে ফাইলের একটি লাইন বদলালে আর পুরো ফাইল পরিবর্তিত দেখায় না, সেভাবে GitHub-এ পাঠানোও হয় না।",
         "ur": "Windows پر کام کی نقل میں فائل کی ایک سطر بدلنے سے اب پوری فائل بدلی ہوئی نہیں دکھائی دیتی اور نہ ہی اس طرح GitHub پر بھیجی جاتی ہے۔",
         "gn": "Windows-pe, emoambuéramo peteĩ línea archivo kopia de trabajo-pe, ndohechaukavéima archivo tuichakue iñambueva’ekuéicha ha nomondovéima upéicha GitHub-pe."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "When your AI's usage limit runs out in the middle of a request, the Agent no longer starts it over by itself. It stops, shows the steps already done and waits for you to ask it to continue.",
+        "pt-BR": "Quando o limite de uso da sua IA acaba no meio de um pedido, o Agente não recomeça mais tudo sozinho. Ele para, mostra os passos já feitos e espera você pedir para continuar.",
+        "pt-PT": "Quando o limite de utilização da sua IA acaba a meio de um pedido, o Agente já não recomeça tudo sozinho. Para, mostra os passos já feitos e espera que lhe peça para continuar.",
+        "es": "Cuando el límite de uso de tu IA se acaba a mitad de una petición, el Agente ya no vuelve a empezarla por su cuenta. Se detiene, muestra los pasos ya hechos y espera a que le pidas continuar.",
+        "es-AR": "Cuando el límite de uso de tu IA se acaba a mitad de un pedido, el Agente ya no lo vuelve a empezar por su cuenta. Se detiene, muestra los pasos ya hechos y espera a que le pidas continuar.",
+        "fr": "Quand la limite d’utilisation de votre IA est atteinte au milieu d’une demande, l’Agent ne la recommence plus tout seul. Il s’arrête, montre les étapes déjà faites et attend que vous lui demandiez de continuer.",
+        "it": "Quando il limite di utilizzo della tua IA finisce a metà di una richiesta, l’Agente non la ricomincia più da solo. Si ferma, mostra i passaggi già fatti e aspetta che tu gli chieda di continuare.",
+        "de": "Wenn das Nutzungslimit deiner KI mitten in einer Anfrage erreicht ist, fängt der Agent sie nicht mehr von selbst neu an. Er hält an, zeigt die schon erledigten Schritte und wartet, bis du ihn bittest weiterzumachen.",
+        "pl": "Gdy limit użycia Twojej AI skończy się w połowie zadania, Agent nie zaczyna już go sam od nowa. Zatrzymuje się, pokazuje wykonane kroki i czeka, aż poprosisz go o kontynuowanie.",
+        "ru": "Если лимит использования вашего ИИ заканчивается посреди запроса, Агент больше не начинает его заново сам. Он останавливается, показывает уже выполненные шаги и ждёт, пока вы попросите продолжить.",
+        "uk": "Якщо ліміт використання вашого ШІ закінчується посеред запиту, Агент більше не починає його заново сам. Він зупиняється, показує вже виконані кроки й чекає, доки ви попросите продовжити.",
+        "id": "Saat batas penggunaan AI Anda habis di tengah permintaan, Agen tidak lagi mengulanginya dari awal sendiri. Agen berhenti, menampilkan langkah yang sudah dikerjakan, dan menunggu Anda memintanya melanjutkan.",
+        "ja": "依頼の途中で AI の利用上限に達しても、エージェントが自動で最初からやり直すことはなくなりました。停止して実行済みの手順を表示し、続けるよう依頼されるまで待ちます。",
+        "ko": "요청 도중에 AI 사용 한도가 다 되어도 이제 에이전트가 스스로 처음부터 다시 하지 않습니다. 멈추고 이미 한 단계를 보여 준 뒤, 계속하라고 요청할 때까지 기다립니다.",
+        "zh-CN": "如果您的 AI 使用额度在请求进行到一半时用完，智能体不再自行从头重做。它会停下，显示已完成的步骤，并等您要求它继续。",
+        "zh-TW": "如果您的 AI 使用額度在請求進行到一半時用完，智慧體不再自行從頭重做。它會停下，顯示已完成的步驟，並等您要求它繼續。",
+        "th": "เมื่อขีดจำกัดการใช้งาน AI ของคุณหมดกลางคำขอ เอเจนต์จะไม่เริ่มใหม่ทั้งหมดเองอีกต่อไป แต่จะหยุด แสดงขั้นตอนที่ทำไปแล้ว และรอให้คุณขอให้ทำต่อ",
+        "hi": "जब किसी अनुरोध के बीच में आपकी AI की उपयोग सीमा खत्म हो जाती है, तो एजेंट अब उसे अपने आप शुरू से नहीं दोहराता। वह रुकता है, हो चुके चरण दिखाता है और आपके जारी रखने को कहने का इंतज़ार करता है।",
+        "bn": "কোনো অনুরোধের মাঝখানে আপনার AI-এর ব্যবহারের সীমা শেষ হলে এজেন্ট আর নিজে থেকে গোড়া থেকে শুরু করে না। সে থামে, হয়ে যাওয়া ধাপগুলো দেখায় এবং আপনি চালিয়ে যেতে বলা পর্যন্ত অপেক্ষা করে।",
+        "ur": "جب کسی درخواست کے بیچ میں آپ کی AI کے استعمال کی حد ختم ہو جائے تو ایجنٹ اب اسے خود سے شروع سے نہیں دہراتا۔ وہ رکتا ہے، مکمل ہو چکے مراحل دکھاتا ہے اور آپ کے جاری رکھنے کو کہنے کا انتظار کرتا ہے۔",
+        "gn": "Opávo ne IA límite de uso peteĩ mba’ejerure mbytépe, Agente noñepyrũvéima jey ijeheguiete. Opyta, ohechauka umi mba’e ojapómava ha oha’arõ rejerure chupe oku’e jey hag̃ua."
       }
     }
   ]
