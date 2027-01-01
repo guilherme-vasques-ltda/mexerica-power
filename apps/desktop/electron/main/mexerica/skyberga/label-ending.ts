@@ -22,7 +22,7 @@ export function endingOfLabel(label: string, role = ''): EndingKind | null {
   if (care.denies || care.undoes) return null
   if (care.deletes || (/^AX(?:Button|MenuItem)$/u.test(role) && trashes(label))) return 'delete'
 
-  return care.sends ? 'send' : null
+  return care.sends || (care.signs && role !== 'AXLink') ? 'send' : null
 }
 
 const BUTTON = /^AX(?:Button|MenuItem|MenuButton|PopUpButton|Link)$/u

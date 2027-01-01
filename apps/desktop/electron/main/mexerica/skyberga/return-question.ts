@@ -67,7 +67,10 @@ export async function returnThatInvites(
   const writes = !!at && WRITES.test(at.role)
   const asked = step.asked ?? step
 
-  if (writes && !isCalendar(window.bundleId)) return null
+  // A note is an area. A field of one line may be in a sheet, where a Return presses its button.
+  const text = !asked.ends || at?.role === 'AXTextArea' || !!searchReturn(asked, at)
+
+  if (writes && text && !isCalendar(window.bundleId)) return null
   if ((writes || !asked.ends) && !(await sends())) return null
   const mark = { what: 'other', to: asked.recipient, ...asked.mark, ends: 'send' } as const
 
