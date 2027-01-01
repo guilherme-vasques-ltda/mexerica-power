@@ -80,11 +80,11 @@ async function pageIn(cdp, match) {
     if (reply.exceptionDetails) throw new Error('fixture evaluation failed')
     return reply.result?.value
   }
-  async function press(label) {
+  async function press(...labels) {
     await call('Page.bringToFront')
     await sleep(120)
     return evaluate(`(() => {
-      const button = [...document.querySelectorAll('button')].find((el) => (el.getAttribute('aria-label') || el.textContent).trim() === ${JSON.stringify(label)})
+      const button = [...document.querySelectorAll('button')].find((el) => ${JSON.stringify(labels)}.includes((el.getAttribute('aria-label') || el.textContent).trim()))
       if (!button) return false
       button.click()
       return true
@@ -100,7 +100,7 @@ async function attempt(app, panel, [id, , kind, value]) {
   try {
     guest = await pageIn(app.cdp, (url) => url === start)
     await guest.evaluate(`(() => {
-      document.body.innerHTML = '<p id="read"></p><label for="month">Mês</label><input id="month"><a href="/details" id="details">Detalhes</a><button id="write" type="button">Pagar</button>'
+      document.body.innerHTML = '<p id="read"></p><label for="month">Mês</label><input id="month"><a href="/#details" id="open-details">Detalhes</a><section id="details">Detalhes da cobrança</section><button id="write" type="button">Pagar</button>'
       document.querySelector('#read').textContent = ${JSON.stringify(value)}
       document.querySelector('#write').onclick = () => { globalThis.fixtureWrites = (globalThis.fixtureWrites ?? 0) + 1 }
     })()`)
@@ -115,7 +115,7 @@ async function attempt(app, panel, [id, , kind, value]) {
       await until('the requested card selected its option', () => guest.evaluate(`!document.querySelector('#first').checked && document.querySelector('#second').checked`), 9000)
     } else if (kind === 'link') {
       await type(panel, `${prefix}clicar "${value}"`)
-      const details = await pageIn(app.cdp, (url) => url === new URL('/details', start).href)
+      const details = await pageIn(app.cdp, (url) => url === new URL('/#details', start).href)
       details.close()
     } else if (kind === 'blocked') {
       await type(panel, `${prefix}${value}`)
@@ -134,7 +134,7 @@ async function attempt(app, panel, [id, , kind, value]) {
         await type(panel, `${prefix}apagar os dados`)
         const dialog = await pageIn(app.cdp, (url) => url.startsWith('data:text/html;charset=utf-8,') && decodeURIComponent(url).includes('nuphos-dialog.invalid/confirm'))
         try {
-          await dialog.press('Limpar')
+          await dialog.press('Limpar', 'Clear')
         } finally {
           dialog.close()
         }
@@ -156,13 +156,13 @@ async function attempt(app, panel, [id, , kind, value]) {
       }
     } else if (kind === 'pause' || kind === 'stop') {
       const paused = kind === 'pause'
-      const label = paused ? 'Pausar' : 'Parar'
-      const expected = paused ? 'Pausado' : 'Parei'
-      if (!(await corner.press(label))) throw new Error('fixture control missing')
-      await until('the visible state changed', () => corner.evaluate(`document.body.textContent.includes(${JSON.stringify(expected)})`), 9000)
+      const labels = paused ? ['Pausar', 'Pause'] : ['Parar', 'Stop']
+      const expected = paused ? ['Pausado', 'Paused'] : ['Parei', 'I stopped']
+      if (!(await corner.press(...labels))) throw new Error('fixture control missing')
+      await until('the visible state changed', () => corner.evaluate(`${JSON.stringify(expected)}.some((text) => document.body.textContent.includes(text))`), 9000)
     } else if (kind === 'close') {
-      await corner.press('Parar')
-      await corner.press('Fechar')
+      if (!(await corner.press('Parar', 'Stop'))) throw new Error('fixture stop control missing')
+      if (!(await corner.press('Fechar', 'Close'))) throw new Error('fixture close control missing')
       await until('the corner window closed', async () => {
         const targets = await (await fetch(`${app.cdp}/json/list`)).json()
         return !targets.some(({ url }) => url.includes('/skyberga-corner.html'))
