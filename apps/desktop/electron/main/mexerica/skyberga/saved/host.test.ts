@@ -515,6 +515,59 @@ test('the turn that helps sends nothing, then or later, and another turn still m
   assert.equal(mac.sent.length, 1)
 })
 
+test('help that only starts after it is over, from a queue or after a stop, does nothing', async () => {
+  for (const ending of ['queued', 'stopped'])
+    for (const late of [toBia, [press('Receipts')]]) {
+      const { ai, bot, host, hold, mac, over, pressed } = await renamedRig()
+      const asked = new Set<string>()
+      const help = { message: '' }
+
+      hold.subscribe((notice) => {
+        if (notice) asked.add(notice.id)
+      })
+      ai.does = async (messageId) => {
+        help.message = messageId
+        if (ending === 'stopped') await new Promise(() => {})
+      }
+      await host.hears('vendas')
+      if (ending === 'stopped') {
+        while (!help.message) await new Promise((done) => setTimeout(done, 20))
+        host.cut()
+      }
+      await over()
+      await bot(late, 'late', help.message)
+      assert.deepEqual([pressed, mac.sent, asked.size], [[], [], 0], ending)
+    }
+})
+
+test('when the AI did more than the one step, the app does not go on', async () => {
+  const { ai, bot, host, over, pressed, state } = await renamedRig()
+
+  ai.does = async (messageId) => {
+    await bot([press('Receipts')], 'help', messageId)
+    await bot([press('Download')], 'help', messageId)
+  }
+  await host.hears('vendas')
+  await over()
+  const { card } = await state()
+
+  assert.ok(card?.kind === 'stopped')
+  assert.equal(card.reason, 'unsure')
+  assert.deepEqual(pressed, ['Receipts', 'Download'])
+})
+
+test('a new name is offered only as the screen has it', async () => {
+  const { ai, bot, host, over, pressed, state } = await renamedRig('Receipts of all clients')
+
+  ai.does = async (messageId) => {
+    await bot([press('Receipts')], 'help', messageId)
+  }
+  await host.hears('vendas')
+  await over()
+  assert.deepEqual(pressed, ['Receipts of all clients', 'Download'])
+  assert.equal((await state()).card, null)
+})
+
 test('what the AI did and nobody could confirm is not done again', async () => {
   const { ai, bot, host, mac, over, state } = await renamedRig()
 

@@ -184,12 +184,13 @@ export function createSavedRunner(deps: Deps) {
     at: number,
     turnId: string,
     signal: AbortSignal,
+    screen: WorkReport['screen'] | undefined,
   ): Promise<Ended | null> {
     const find = mayHelp(request, at) ? deps.help?.() : null
 
     if (!find) return null
     show({ request, at, state: 'running', help: true })
-    const found = await find(request, at, signal)
+    const found = await find(request, at, signal, screen)
 
     if (signal.aborted) return { how: 'cut' }
     if (found.how !== 'done') return { how: 'stopped', at, reason: found.how }
@@ -228,7 +229,7 @@ export function createSavedRunner(deps: Deps) {
           ended = await engine(request, list, planned, turnId, signal)
         }
         if (ended.how === 'stopped' && ended.absent && mayAsk)
-          return (await helped(request, ended.at, turnId, signal)) ?? ended
+          return (await helped(request, ended.at, turnId, signal, ended.screen)) ?? ended
         if (ended.how !== 'done') return ended
         continue
       }

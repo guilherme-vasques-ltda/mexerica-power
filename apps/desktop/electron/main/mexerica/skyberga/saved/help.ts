@@ -20,6 +20,7 @@ const FINDABLE = new Set<SavedStep['action']>(['click', 'double_click', 'right_c
 const NOTHING: readonly WorkStep[] = []
 
 export type Helped = { how: 'done'; step: SavedStep | null } | { how: 'unsure' | 'missing' }
+type Screen = Job['report']['screen'] | undefined
 type Over = Pick<Job, 'turnId' | 'steps' | 'report'>
 type Deps = {
   /** Puts the message in the conversation of Skyberga. Null when there is no AI to ask. */
@@ -55,21 +56,34 @@ function messageOf({ steps }: SavedRequest, at: number) {
 export const controlOf = (step: SavedStep) =>
   'label' in step ? (step.label ?? '') : step.action === 'menu' ? step.menu : ''
 
-/** The same step under its new name, when the AI took exactly one and it surely worked. */
-function renamed(was: SavedStep, done: readonly WorkStep[]): SavedStep | null {
-  const now = done.length === 1 ? savedStepOf(done[0]!) : null
+const scrolls = ({ step, direct }: WorkStep) =>
+  step?.action === 'scroll' || direct?.action === 'window_scroll'
 
-  return now &&
-    typeof now !== 'string' &&
-    now.action === was.action &&
-    controlOf(now) !== controlOf(was)
-    ? now
-    : null
+/**
+ * The same step under its new name. The AI may press a control by a part of its name, so the name
+ * is offered only when a screen had it whole. A menu is only ever opened by its whole name.
+ */
+function renamed(was: SavedStep, done: WorkStep, seen: readonly Screen[]): SavedStep | null {
+  const now = savedStepOf(done)
+
+  if (typeof now === 'string' || now.action !== was.action || controlOf(now) === controlOf(was))
+    return null
+  const whole =
+    now.action === 'menu' ||
+    seen.some((screen) =>
+      screen?.controls.some(
+        ({ role, label }) => 'role' in now && role === now.role && label === controlOf(now),
+      ),
+    )
+
+  return whole ? now : null
 }
 
 export function createSavedHelp({ ask, forgetPurchase, steps }: Deps) {
   /** Turns that helped once. A step of theirs may come late, or in another session. */
   const locked = new Set<string>()
+  /** The messages that asked for help, over or not. */
+  const helped = new Set<string>()
   let open: { turn: HelpTurn; turns: Set<string>; jobs: Over[] } | null = null
 
   function stop() {
@@ -86,6 +100,10 @@ export function createSavedHelp({ ask, forgetPurchase, steps }: Deps) {
       if (helping) {
         locked.add(turnId)
         open!.turns.add(turnId)
+      } else if (messageId !== undefined && helped.has(messageId)) {
+        // It waited in a queue, or came after a stop: nothing of it is wanted any more.
+        locked.add(turnId)
+        steps.drop({ turnId })
       }
 
       return locked.has(turnId) ? NOTHING : undefined
@@ -98,6 +116,8 @@ export function createSavedHelp({ ask, forgetPurchase, steps }: Deps) {
       request: SavedRequest,
       at: number,
       signal: AbortSignal,
+      /** What was on the screen where the step was not found. */
+      screen?: Screen,
     ): Promise<Helped> {
       if (open || signal.aborted) return { how: 'missing' }
       forgetPurchase()
@@ -107,6 +127,7 @@ export function createSavedHelp({ ask, forgetPurchase, steps }: Deps) {
       const mine = { turn, turns: new Set<string>(), jobs: [] as Over[] }
 
       open = mine
+      helped.add(turn.messageId)
       signal.addEventListener('abort', stop, { once: true })
       const ended = await turn.ended
 
@@ -117,20 +138,16 @@ export function createSavedHelp({ ask, forgetPurchase, steps }: Deps) {
           .filter(({ status }) => status !== 'failed')
           .map(({ index, status }) => ({ step: all[index]!, status })),
       )
-      const acted = taken.filter(({ step }) => !opens(step))
-      const sure = acted.every(({ status }) => status === 'done')
+      const acted = taken.filter(({ step }) => !opens(step) && !scrolls(step))
+      const [only] = acted
       const last = mine.jobs.at(-1)?.report.status
 
-      if (!acted.length) return { how: 'missing' }
-      if (!sure || ended !== 'done' || last !== 'done') return { how: 'unsure' }
+      if (!only) return { how: 'missing' }
+      if (acted.length > 1 || only.status !== 'done' || ended !== 'done' || last !== 'done')
+        return { how: 'unsure' }
+      const seen = [screen, ...mine.jobs.slice(0, -1).map(({ report }) => report.screen)]
 
-      return {
-        how: 'done',
-        step: renamed(
-          request.steps[at]!,
-          acted.map(({ step }) => step),
-        ),
-      }
+      return { how: 'done', step: renamed(request.steps[at]!, only.step, seen) }
     },
   }
 }
