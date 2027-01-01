@@ -1,15 +1,14 @@
 import { randomUUID } from 'node:crypto'
 
-import { ObjectId } from 'mongodb'
 import { z } from 'zod'
 
 import { db } from '@/lib/db'
 import { EmailRateLimitError, escapeHtml, InvalidRecipientError, sendEmail } from '@/lib/email'
 import { logEvent } from '@/lib/observability'
-import { users } from '@/lib/identity/shared'
 import { normalizeLanguage } from '@/mexerica/error-copy'
 import { WEB_APP_URL } from '@/mexerica/product-urls'
 
+import { currentAdministrators } from './administrators'
 import emailCopyJson from './email-copy.json'
 
 import { offerAvailable } from '../cloud-stock/machines'
@@ -138,22 +137,20 @@ export async function notifyAvailableCloudMachines(
 
     if (!claimed) continue
     try {
-      const account = ObjectId.isValid(row.userId)
-        ? await users().findOne(
-            {
-              _id: new ObjectId(row.userId),
-              deletedAt: { $exists: false },
-              mexericaBlockedAt: { $exists: false },
-            },
-            { projection: { email: 1, language: 1 } },
-          )
-        : null
-      const email = addressSchema.safeParse(account?.email?.trim())
+      const account = (await currentAdministrators(row.teamId)).find(
+        ({ userId }) => userId === row.userId,
+      )
 
-      if (!account || !email.success)
-        throw new InvalidRecipientError('No deliverable account address')
+      // Who no longer runs that team asked for something they cannot buy there any more.
+      if (!account) {
+        await cloudNotifyMe().deleteOne({ _id: row._id, sendingToken: token })
+        continue
+      }
+      const email = addressSchema.safeParse(account.email)
+
+      if (!email.success) throw new InvalidRecipientError('No deliverable account address')
       const url = new URL(`/teams/${encodeURIComponent(row.teamId)}/mexerica-cloud`, WEB_APP_URL)
-      const message = availabilityEmail(account.language ?? null, url.toString())
+      const message = availabilityEmail(account.language, url.toString())
 
       await (deps.send ?? sendEmail)({
         to: email.data,
