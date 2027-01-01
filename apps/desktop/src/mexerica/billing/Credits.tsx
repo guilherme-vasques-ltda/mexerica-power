@@ -121,6 +121,12 @@ export function Credits({
                 </span>
                 {isAdmin ? (
                   <div className="flex items-center gap-2">
+                    <span
+                      id={`${packId}-quote`}
+                      className="text-[13px] tabular-nums text-secondary"
+                    >
+                      {formatQuote(pack.quote)}
+                    </span>
                     <Button
                       type="button"
                       size="sm"
@@ -130,12 +136,6 @@ export function Credits({
                     >
                       <span id={`${packId}-action`}>{t('Buy credits')}</span>
                     </Button>
-                    <span
-                      id={`${packId}-quote`}
-                      className="text-[13px] tabular-nums text-secondary"
-                    >
-                      {formatQuote(pack.quote)}
-                    </span>
                   </div>
                 ) : (
                   <span id={`${packId}-quote`} className="text-[13px] text-tertiary">

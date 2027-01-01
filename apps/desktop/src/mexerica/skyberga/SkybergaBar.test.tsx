@@ -169,6 +169,7 @@ test('the question names the thing, and each button answers only this question',
     ['send', null, 'Send?'],
     ['delete', 'teste.txt', 'Delete teste.txt?'],
     ['pay', '$50 to the Store', 'Pay $50 to the Store?'],
+    ['approve', 'Approve (8)', 'Press “Approve (8)”?'],
   ] as const) {
     const ending = {
       kind,

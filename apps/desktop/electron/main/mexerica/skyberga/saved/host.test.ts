@@ -778,6 +778,117 @@ test('ordinary text is saved and comes back from the disk', async () => {
   assert.equal((await stat(join(root, (await readdir(root))[0]!))).mode & 0o777, 0o600)
 })
 
+/** Notes with a control that answers for the person, saved by its name then. */
+async function approvalRig(role: string, was: string, now: string[]) {
+  const made = await rig()
+  const { bot, host, hold, mac } = made
+  const pressed: string[] = []
+  const asked: unknown[] = []
+  const show = (labels: string[]) => {
+    mac.windows.Notes!.controls = labels.map((label) => ({
+      role,
+      label,
+      press: () => {
+        pressed.push(label)
+        mac.windows.Notes!.controls.push({ role: 'AXStaticText', label: 'After ' + label })
+      },
+    }))
+  }
+  const seen = new Set<string>()
+
+  hold.subscribe((notice) => {
+    if (!notice || seen.has(notice.id)) return
+    seen.add(notice.id)
+    asked.push([notice.kind, notice.to])
+  })
+  show([was])
+  await bot([open('Notes'), { action: 'click', role, label: was }])
+  assert.deepEqual([pressed, asked], [[was], []], 'the Bot itself works as before')
+  await host.hears('salve isso como ponto')
+  show(now)
+  pressed.length = 0
+
+  return { ...made, pressed, questions: asked, show }
+}
+
+test('what answers for the person asks every time, by its name on the screen now', async () => {
+  for (const role of ['AXButton', 'AXLink', 'AXRadioButton', 'AXTab', 'AXCheckBox'])
+    for (const [was, now] of [
+      ['Aprovar', 'Aprovar'],
+      ['Aprovar (3)', 'Aprovar (8)'],
+      ['Aprovar', 'Aprovar (8)'],
+      ['Decline', 'Decline'],
+    ] as const) {
+      const { questions, host, over, pressed, show, state } = await approvalRig(role, was, [now])
+
+      for (const times of [1, 2]) {
+        show([now, 'Other'])
+        await host.hears('ponto')
+        await over()
+        assert.deepEqual(questions, Array(times).fill(['approve', now]), `${role} ${was}`)
+        assert.deepEqual(pressed, Array(times).fill(now), `${role} ${was}`)
+      }
+      assert.equal((await state()).card, null)
+    }
+})
+
+test('a no, two alike or another name by the time of the yes approves nothing', async () => {
+  const refused = await approvalRig('AXButton', 'Aprovar', ['Aprovar (8)'])
+
+  refused.hold.subscribe((notice) => notice && refused.hold.cancel(notice.id))
+  await refused.host.hears('ponto')
+  await refused.over()
+  const { card } = await refused.state()
+
+  assert.ok(card?.kind === 'stopped')
+  assert.equal(card.reason, 'refused')
+  assert.deepEqual(refused.pressed, [])
+
+  const twice = await approvalRig('AXButton', 'Aprovar', ['Aprovar Ana', 'Aprovar Bia'])
+
+  await twice.host.hears('ponto')
+  await twice.over()
+  assert.deepEqual([twice.questions, twice.pressed], [[], []])
+
+  const moved = await approvalRig('AXButton', 'Aprovar', ['Aprovar (8)'])
+
+  moved.hold.subscribe((notice) => notice && moved.show(['Aprovar (9)']))
+  await moved.host.hears('ponto')
+  await moved.over()
+  assert.deepEqual(moved.pressed, [])
+  assert.equal((await moved.state()).card?.kind, 'stopped')
+})
+
+test('the AI that helps approves nothing, and is not asked with an approval to do', async () => {
+  const { ai, bot, host, hold, over, pressed, state } = await renamedRig('Approve')
+  let questions = 0
+
+  hold.subscribe((notice) => {
+    if (notice) questions++
+  })
+  ai.does = async (messageId) => {
+    await bot([press('Approve')], 'help', messageId)
+  }
+  await host.hears('vendas')
+  await over()
+  assert.deepEqual([pressed, questions], [[], 0])
+  assert.equal((await state()).card?.kind, 'stopped')
+
+  const left = await rig()
+
+  left.at.ai = true
+  await left.command({
+    type: 'save',
+    name: 'ponto',
+    steps: ([open('Notes'), press('Nope'), press('Approve')] as SavedStep[]).map((step) => ({
+      step,
+    })),
+  })
+  await left.host.hears('ponto')
+  await left.over()
+  assert.deepEqual(left.asked, [])
+})
+
 test('a file changed, cut or of another account runs nothing and is not written over', async () => {
   const good = await rig()
 
@@ -944,4 +1055,86 @@ test('a draft the person left in a message is never sent by a saved request', as
   await host.hears('modo foco')
   await over()
   assert.deepEqual(mac.sent, [])
+})
+
+test('a key on what answers for the person presses nothing', async () => {
+  for (const keys of ['return', 'enter', 'space'])
+    for (const label of ['Aprovar', 'Permitir', 'Excluir']) {
+      const { command, host, mac, over, state } = await rig()
+      const pressed: string[] = []
+
+      mac.windows.Notes!.key = (_mac, key) => void pressed.push(key)
+      mac.focusOf = () => ({ role: 'AXButton', label })
+      await command({
+        type: 'save',
+        name: 'ponto',
+        steps: [open('Notes'), { action: 'keys', keys } as SavedStep].map((step) => ({ step })),
+      })
+      await host.hears('ponto')
+      await over()
+      const { card } = await state()
+
+      assert.deepEqual(pressed, [], `${keys} ${label}`)
+      assert.ok(card?.kind === 'stopped')
+      assert.equal(card.reason, 'yours')
+    }
+})
+
+test('what answers for the person may take a moment to show, and is then asked about once', async () => {
+  const made = await approvalRig('AXButton', 'Aprovar (3)', [])
+
+  const notes = made.mac.windows.Notes!
+  let looks = 0
+
+  // The page is there and has nothing yet for the first looks.
+  made.show([])
+  const empty = notes.controls
+
+  Object.defineProperty(notes, 'controls', {
+    configurable: true,
+    get() {
+      if (++looks < 120) return empty
+      Object.defineProperty(notes, 'controls', { value: empty, writable: true })
+      made.show(['Aprovar (7)'])
+
+      return notes.controls
+    },
+  })
+  await made.host.hears('ponto')
+  await made.over()
+  assert.deepEqual(made.questions, [['approve', 'Aprovar (7)']])
+  assert.deepEqual(made.pressed, ['Aprovar (7)'])
+})
+
+test('nothing is asked of a control that is not the only one, or has another name', async () => {
+  const lines = Array.from({ length: 160 }, (_, at) => ({
+    role: 'AXStaticText',
+    label: `Line ${at}`,
+    row: 1,
+  }))
+
+  for (const controls of [
+    [
+      { role: 'AXButton', label: 'Aceitar' },
+      ...lines,
+      { role: 'AXButton', label: 'Aceitar', row: 3 },
+    ],
+    [
+      { role: 'AXButton', description: 'Aceitar' },
+      { role: 'AXButton', label: 'Excluir' },
+    ],
+    [{ role: 'AXButton', label: 'Não aceitar' }],
+    [{ role: 'AXButton', label: 'Aceitar e excluir conta' }],
+  ]) {
+    const made = await approvalRig('AXButton', 'Aceitar', [])
+
+    made.mac.windows.Notes!.controls = controls.map((control) => ({
+      ...control,
+      press: () => void made.pressed.push(('label' in control && control.label) || '?'),
+    }))
+    await made.host.hears('ponto')
+    await made.over()
+    assert.deepEqual([made.questions, made.pressed], [[], []])
+    assert.equal((await made.state()).card?.kind, 'stopped')
+  }
 })

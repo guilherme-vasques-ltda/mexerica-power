@@ -1,10 +1,20 @@
 import assert from 'node:assert/strict'
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  chmodSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
 
 import {
+  homebrewOnly,
+  onlyOwnerWrites,
   probeCwd,
   probeEnv,
   probeProgram,
@@ -200,3 +210,48 @@ test(
     assert.throws(() => readFileSync(record), /ENOENT/)
   },
 )
+
+test("a program in Homebrew's folder is named on a Mac, without being run", () => {
+  const at = (file: string | null, platform: NodeJS.Platform = 'darwin') =>
+    homebrewOnly('codex', {}, platform, () => file)
+
+  assert.equal(at('/opt/homebrew/bin/codex-not-here'), true)
+  assert.equal(at('/Users/ana/.local/bin/codex'), false)
+  assert.equal(at('/opt/homebrew/bin/codex-not-here', 'linux'), false)
+  assert.equal(at(null), false)
+})
+
+test("only the Mac's administrators may write in Homebrew's folder", { skip: !posix }, () => {
+  const uid = process.getuid?.() ?? 0
+  const at = (real: string, mode: number, gid: number, owner = uid, platform = 'darwin') =>
+    onlyOwnerWrites(real, { mode, gid, uid: owner }, platform as NodeJS.Platform)
+
+  assert.equal(at('/opt/homebrew/bin', 0o775, 80), true)
+  assert.equal(at('/opt/homebrew', 0o775, 80, 0), true)
+  assert.equal(at('/opt/homebrew/bin', 0o775, 20), false)
+  assert.equal(at('/opt/homebrew/bin', 0o777, 80), false)
+  assert.equal(at('/opt/homebrew/bin', 0o775, 80, uid + 1), false)
+  assert.equal(at('/usr/local/bin', 0o775, 80), false)
+  assert.equal(at('/opt/homebrew-other/bin', 0o775, 80), false)
+  assert.equal(at('/opt/homebrew/bin', 0o775, 80, uid, 'linux'), false)
+  assert.equal(at('/Users/ana/bin', 0o755, 20), true)
+})
+
+test('a link is checked where it leads', { skip: !posix }, (t) => {
+  const home = tempHome(t)
+  const own = path.join(home, 'own')
+  const shared = path.join(home, 'shared')
+  const good = path.join(home, 'good')
+
+  for (const dir of [own, shared, good]) mkdirSync(dir, { mode: 0o755 })
+  writeFileSync(path.join(shared, 'codex'), '', { mode: 0o755 })
+  writeFileSync(path.join(good, 'codex'), '', { mode: 0o755 })
+  symlinkSync(path.join(shared, 'codex'), path.join(own, 'codex'))
+  symlinkSync(path.join(good, 'codex'), path.join(own, 'fine'))
+  chmodSync(shared, 0o777)
+  assert.equal(trustedFile(path.join(own, 'codex')), false)
+  assert.equal(trustedFile(path.join(own, 'fine')), true)
+  symlinkSync(path.join(good, 'codex'), path.join(shared, 'middle'))
+  symlinkSync(path.join(shared, 'middle'), path.join(own, 'twice'))
+  assert.equal(trustedFile(path.join(own, 'twice')), false)
+})

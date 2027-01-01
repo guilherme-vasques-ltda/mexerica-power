@@ -94,7 +94,7 @@ Each was run with the real Pi, on Mexerica AI, by `e2e/run-pi-faults.ts`, `e2e/r
 | Where a key is kept              | System credential store            | A file in the account's home, copied per conversation                                                       | Code: `engine/host.ts`, `image/pi-session.mjs:81`                                                                                                                                                        | Nothing: a file is the choice made, and the dialog of the move says it                       |
 | List of models                   | Yes, with the ones the owner hides | Mexerica AI routes, without the ones the owner hid, and Pi's own                                            | `engine/catalog.test.ts:60`, `engine/catalog-pi.test.ts`; `server/pi-mexerica-ai.test.ts`                                                                                                                | Nothing found                                                                                |
 | Effort and fast mode             | No choices offered                 | What the computer reports for Pi                                                                            | Code: `server/engine/report.ts` (`engineStatus`)                                                                                                                                                         | Not checked with Pi                                                                          |
-| Private Linux server             | Yes                                | Not checked                                                                                                 | `engine/vps.test.ts:50`                                                                                                                                                                                  | Not checked                                                                                  |
+| Private Linux server             | Off in this code                   | Yes, from the first CLI that carries Pi; the published 0.40.0 and 0.41.0 do not                             | `engine/vps.test.ts:50`; `e2e/run-pi-own-server.ts`: installed, joined, updated to this code, killed in a turn, stopped, updated again, on Mexerica AI                                                   | A key of one's own on that server not run; a reboot tried only as a stop and a start         |
 | Hosted cloud computer            | No                                 | The image has the adapter                                                                                   | Code: `apps/backend/src/lib/claude-code-preview/local-runtime-catalog.ts`                                                                                                                                | Not checked                                                                                  |
 | Part of the app, updated with it | Yes, verified by digest            | Yes, at a fixed version                                                                                     | `engine/catalog.test.ts:21`; `apps/desktop/electron/main/mexerica/bundled-pi.test.ts`; every `e2e/` run uses it                                                                                          | An update of the installed app not checked                                                   |
 
@@ -109,7 +109,7 @@ the embedded engine is deleted (the order is in MEP-2826).
 | To build           | Images made with a Gemini key                                                                                                                       | Pi lends that key to the image connection, as it does the others | MEP-2896 |
 | To build           | The quick reply decision                                                                                                                            | A replacement on Pi, or the decision to go without it            | MEP-2897 |
 | To build           | The move to Pi on iPhone, Android and the CLI                                                                                                       | The same offer the Desktop makes                                 | MEP-2898 |
-| To build           | A private Linux server, and a hosted cloud computer                                                                                                 | Pi run on both, with the key it needs                            | MEP-2899 |
+| To build           | A hosted cloud computer, and a key of one's own on a private Linux server                                                                           | Pi run on each                                                   | MEP-2899 |
 | Maintainer decides | Two people on one shared computer                                                                                                                   | One working folder for both, as now, or one each                 | MEP-2900 |
 | To check           | The real OpenAI and Anthropic services, and a whole PDF to the real Google                                                                          | A run with a key of each                                         | MEP-2901 |
 | To check           | Cost shown in the app, effort and fast mode, the text of a chat summary                                                                             | A run that looks at each                                         | MEP-2901 |
@@ -150,9 +150,14 @@ Pi in turns over two round trips.
 ### What a move loses, in either direction
 
 - **Older messages in the agent's context.** About 32,000 characters of recent text go along, plus the
-  saved summary. The transcript in the app stays whole. Pi can be told to read the rest with
-  `read_conversation`; the embedded engine has no such tool.
+  saved summary. The transcript in the app stays whole. The embedded engine was sent every message of
+  an open session, so going to Pi another 32,000 characters hold the older ones: the short ones whole,
+  the beginning of the long ones (`server/engine/earlier-turns.ts`). Past that, Pi is told to read
+  the rest with `read_conversation`. Coming back, only the recent text goes: the embedded engine
+  has no such tool, and is given no more than that after a day without use either.
 - **Results of earlier tool calls.** The name and the input go along; the output does not.
+  The embedded engine stores no call, so what it answered in a chat is read from the chat itself
+  (`server/engine/chat-answers.ts`).
 - **Images and other media of earlier messages.** Only text is carried.
 - **The agent's reasoning and its native session.** The destination always opens a new session, also
   when returning. The embedded engine's return point and Pi's session file are not reused.

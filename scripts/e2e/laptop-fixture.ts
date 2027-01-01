@@ -12,7 +12,7 @@ const GIB = 1024 ** 3
 /** The warning above an open conversation whose computer's disk is almost full, while another
  *  computer has room for it. */
 export const diskPressure = (page: Page, computer: string, percent: number) =>
-  page.getByRole('region', {
+  page.getByRole('group', {
     name: `Pressure on ${computer}: Disk ${String(percent)}%`,
     exact: true,
   })

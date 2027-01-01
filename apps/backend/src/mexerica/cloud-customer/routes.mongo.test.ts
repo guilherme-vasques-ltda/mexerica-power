@@ -255,14 +255,20 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('read-only customer Cloud contrac
       },
       body: JSON.stringify(body),
     })
-  const resumeHttp = (body: unknown, token = adminToken) =>
+  const resumeHttp = (body: object, token = adminToken) =>
     app.request(`${customerPath()}/resume`, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${token}`,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify(body),
+      body: JSON.stringify({
+        revision: '9',
+        currency: 'BRL',
+        amountMinor: 42,
+        units: 1,
+        ...body,
+      }),
     })
 
   async function completeHttpPurchase(attemptKey: string) {
@@ -501,6 +507,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('read-only customer Cloud contrac
     expect(second.purchase.paymentUrl).toBe(first.purchase.paymentUrl)
     expect(await stockOrders().countDocuments({ teamId })).toBe(1)
     expect(await read(viewerToken)).toEqual({
+      plan: { audience: 'business', people: 2, interval: 'month', units: 1 },
       ...state('awaitingPayment'),
       purchase: { step: 'waiting_payment' },
     })
@@ -843,6 +850,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('read-only customer Cloud contrac
     expect(await read()).toEqual({
       ...state('active'),
       periodEnd: periodEnd.toISOString(),
+      computers: [{ deviceId: expect.any(String) }],
       purchase: { step: 'ready' },
     })
   })
@@ -912,6 +920,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('read-only customer Cloud contrac
     expect(await read()).toEqual({
       ...state('active'),
       periodEnd: periodEnd.toISOString(),
+      computers: [{ deviceId: expect.any(String) }],
       purchase: { step: 'ready' },
     })
     const sale = await cloudCheckouts().findOne({ _id: order._id })
@@ -919,8 +928,11 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('read-only customer Cloud contrac
 
     if (!linked) throw new Error('Expected verified subscription')
     for (const [phase, expected] of [
-      ['grace', state('renewalDue')],
-      ['suspended', state('renewalDue')],
+      [
+        'grace',
+        { ...state('renewalDue'), graceUntil: linked.subscription.graceUntil.toISOString() },
+      ],
+      ['suspended', { ...state('renewalDue'), suspended: true }],
       ['ending', { ...state('ending'), periodEnd: periodEnd.toISOString() }],
       [
         'retained',
@@ -940,7 +952,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('read-only customer Cloud contrac
       )
 
       await cloudCheckouts().updateOne({ _id: order._id }, { $set: { renewal } })
-      expect(await read()).toEqual(expected)
+      expect(await read()).toEqual({
+        ...expected,
+        computers: [{ deviceId: expect.any(String) }],
+      })
     }
     expect(queried).toEqual([])
   })
