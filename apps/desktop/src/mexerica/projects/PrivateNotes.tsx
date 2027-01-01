@@ -130,7 +130,7 @@ export function PrivateNotes({
           <span className="mt-0.5 shrink-0 text-[11px] uppercase text-tertiary">
             {note.kind === 'decision' ? t('Decision') : t('Note')}
           </span>
-          <span className="min-w-0 flex-1 whitespace-pre-wrap text-[12px]">
+          <span id={`note-${note.id}`} className="min-w-0 flex-1 whitespace-pre-wrap text-[12px]">
             {note.text ?? (
               <span className="italic text-tertiary">
                 {t('This note cannot be read on this computer.')}
@@ -142,6 +142,7 @@ export function PrivateNotes({
               size="icon-sm"
               variant="ghost"
               aria-label={t('Edit')}
+              aria-describedby={`note-${note.id}`}
               disabled={busy || drop.isPending}
               onClick={() => onEdit({ ...note, text: note.text ?? '' })}
             >
@@ -152,6 +153,7 @@ export function PrivateNotes({
             size="icon-sm"
             variant="ghost"
             aria-label={t('Delete forever')}
+            aria-describedby={`note-${note.id}`}
             disabled={busy || drop.isPending}
             onClick={() => ask(note.id)}
           >

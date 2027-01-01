@@ -204,11 +204,11 @@ if (values.build) {
 }
 /** The server from before the switch for Pi. */
 function olderServer() {
-  const tag = 'desktop-v0.187.2'
+  const commit = '5ca6ca51623015dbbde0e2fd0244327200ea954e'
   const folder = join(work, 'older')
 
-  run(`git fetch --depth 1 origin refs/tags/${tag}:refs/tags/${tag}`)
-  run(`git worktree add --force --detach "${folder}" ${tag}`)
+  run(`git fetch --depth 1 origin ${commit}`)
+  run(`git worktree add --force --detach "${folder}" ${commit}`)
   run('bun install --frozen-lockfile', folder)
   run('bun install --frozen-lockfile', join(folder, 'apps/backend'))
 

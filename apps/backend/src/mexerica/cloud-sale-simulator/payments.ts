@@ -1,8 +1,8 @@
-import { createHash } from 'node:crypto'
-
+import { paymentIdOf } from '../cloud-checkout/payment-id'
 import { cloudCheckouts } from '../cloud-checkout/store'
 
 import type { SalePayment, SalePaymentPage } from '../cloud-checkout/ports'
+import type { SimulatedCheckout } from '../cloud-checkout/store'
 
 const PAGE_SIZE = 20
 
@@ -24,6 +24,42 @@ function cursorOf(value: string | undefined): { date: Date; id: string } | null 
   }
 }
 
+function paymentsOf(simulated: SimulatedCheckout | undefined): SalePayment[] {
+  return (simulated?.invoices ?? []).flatMap((invoice) => {
+    const stripe = invoice.stripe
+
+    if (!stripe) return []
+    // This id leaves the server, so the provider's own number never travels in it.
+    const id = paymentIdOf(stripe.invoiceId)
+    const status: SalePayment['status'] =
+      simulated?.refundStatus === 'pending' && invoice === simulated.invoices.at(-1)
+        ? 'refund_pending'
+        : stripe.settlement === 'review'
+          ? 'pending'
+          : stripe.settlement
+    const quote = stripe.quote
+
+    return [
+      {
+        id,
+        date: stripe.paidAt ?? invoice.createdAt,
+        description: 'Mexerica Cloud subscription payment',
+        amountMinor: stripe.amountPaidMinor || quote.amountMinor,
+        currency: quote.currency,
+        methodKind: 'simulated',
+        status,
+        ...(invoice.refundedMinor ? { refundedMinor: invoice.refundedMinor } : {}),
+      },
+    ]
+  })
+}
+
+export async function simulatorPayment(orderId: string, paymentId: string) {
+  const record = await cloudCheckouts().findOne({ _id: orderId }, { projection: { simulated: 1 } })
+
+  return paymentsOf(record?.simulated).find(({ id }) => id === paymentId) ?? null
+}
+
 export async function simulatorPayments(
   purchaseId: string,
   cursor?: string,
@@ -34,33 +70,7 @@ export async function simulatorPayments(
   )
   const simulated = record?.simulated
   const after = cursorOf(cursor)
-  const payments: (SalePayment & { id: string })[] = (simulated?.invoices ?? [])
-    .flatMap((invoice) => {
-      const stripe = invoice.stripe
-
-      if (!stripe) return []
-      // The cursor carries this id out, so the provider's own number never travels in it.
-      const id = createHash('sha256').update(stripe.invoiceId).digest('hex')
-      const status: SalePayment['status'] =
-        simulated?.refundStatus === 'pending' && invoice === simulated.invoices.at(-1)
-          ? 'refund_pending'
-          : stripe.settlement === 'review'
-            ? 'pending'
-            : stripe.settlement
-      const quote = stripe.quote
-
-      return [
-        {
-          id,
-          date: stripe.paidAt ?? invoice.createdAt,
-          description: 'Mexerica Cloud subscription payment',
-          amountMinor: quote.amountMinor,
-          currency: quote.currency,
-          methodKind: 'simulated',
-          status,
-        },
-      ]
-    })
+  const payments = paymentsOf(simulated)
     .sort(
       (left, right) => right.date.getTime() - left.date.getTime() || (right.id > left.id ? 1 : -1),
     )
@@ -74,7 +84,7 @@ export async function simulatorPayments(
   const last = page.at(-1)
 
   return {
-    payments: page.map(({ id: _id, ...payment }) => payment),
+    payments: page,
     nextCursor:
       payments.length > PAGE_SIZE && last
         ? Buffer.from(JSON.stringify({ date: last.date.toISOString(), id: last.id })).toString(

@@ -89,6 +89,13 @@ try {
       3 * 60_000,
     )
   }
+  /** The screen as it is, kept as a picture, with Pi nowhere in its words. */
+  const clean = async (name: string, screen: string) => {
+    await shot(page, `${name}-${screen}`)
+    const words = await page.evaluate(() => document.body.innerText)
+
+    must(!/\bPi\b/u.test(words), `${name}: no Pi on the screen "${screen}", got ${words}`)
+  }
   /** What a person without Pi finds: no Pi in the settings or on the Agent, and no way to it. */
   const without = async (name: string) => {
     await sleep(HEARD_MS)
@@ -103,32 +110,54 @@ try {
     must(agentRuntime !== 'pi', `${name}: no new Agent on Pi, got ${String(agentRuntime)}`)
     await as('DELETE', `/agent/conversations/${id}?${team}`)
     await reload(page)
+    await page.getByRole('tab', { name: /^Conversations/ }).click()
+    await page.getByRole('button', { name: 'New', exact: true }).click()
+    await page.getByRole('menuitem', { name: 'New Agent', exact: true }).click()
+    await page.getByRole('dialog').first().waitFor()
+    await sleep(1500)
+    await clean(name, 'new-agent')
+    await page.keyboard.press('Escape')
     await page.getByRole('button', { name: email, exact: true }).click()
     await page.getByRole('menuitem', { name: /^Settings/ }).click()
     await page.getByRole('searchbox', { name: 'Search settings' }).fill('AI for Agents')
     await page.keyboard.press('Enter')
     await page.getByText('Local AI').first().waitFor({ timeout: 90_000 })
     await sleep(1500)
-    await shot(page, `${name}-settings`)
-    const settings = await page.evaluate(() => document.body.innerText)
-
-    must(!/\bPi\b/u.test(settings), `${name}: no Pi in the AI settings, got ${settings}`)
+    await clean(name, 'settings')
     await page.getByRole('button', { name: 'Back to app' }).click()
     await openAgent(page, 'Shop Agent')
     const details = page.getByRole('button', { name: 'Agent details', exact: true }).first()
 
     if ((await details.getAttribute('aria-expanded')) !== 'true') await details.click()
     await sleep(3000)
-    await shot(page, `${name}-agent`)
-    const shown = await page.evaluate(() => document.body.innerText)
-
-    must(!/\bPi\b/u.test(shown), `${name}: no Pi on the Agent, got ${shown}`)
+    await clean(name, 'agent')
+    await page
+      .getByRole('button', { name: /^(Model settings|Select model)/ })
+      .first()
+      .click()
+    await sleep(1500)
+    await clean(name, 'models')
+    await page.keyboard.press('Escape')
     await talk()
     must((await where()) === engine.id, `${name}: the Agent on the built-in AI`)
     passed(`${name}: no Pi on any screen, no key to it, no Agent on it, and the Agent answers`)
   }
 
   await reload(page)
+  await page.getByRole('button', { name: email, exact: true }).click()
+  await page.getByRole('menuitem', { name: "What's new" }).click()
+  await page.getByRole('dialog').first().waitFor()
+  await sleep(1500)
+  await shot(page, 'news')
+  const news = await page.evaluate(() => document.body.innerText)
+
+  // The other lines on Pi are for whoever installed it.
+  must(
+    !/Pi now comes with|now works on Pi|now makes images/u.test(news),
+    `no news of the Pi in the app, got ${news}`,
+  )
+  passed('the news do not offer the Pi in the app')
+  await page.keyboard.press('Escape')
   await openAgent(page, 'Shop Agent')
   await without('older-server')
   await position({ MEXERICA_PI: 'off' })

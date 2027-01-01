@@ -11,6 +11,7 @@ import {
   cloudBillingActions,
 } from '../cloud-checkout/store'
 import { requestSubscriptionEndings } from '../cloud-checkout/subscription-end'
+import { eraseBillingActions } from '../cloud-commerce/billing-action-erasure'
 import { keepSimulatedRefunds } from '../cloud-sale-simulator/refund'
 import { STOCK_MACHINES, STOCK_ORDERS, stockOrders } from '../cloud-stock/store'
 import { CLOUD_NOTIFY_ME, cloudNotifyMe } from '../cloud-customer/notify-me'
@@ -52,8 +53,8 @@ export const CLOUD_STOCK_TEAM_DATA: TeamDataEntry[] = [
     collection: CLOUD_BILLING_ACTIONS,
     holds: 'Idempotent operator actions on a team subscription, and their provider status',
     exported: false,
-    why: 'A subscription action must be retried with its original provider key',
-    eraseTeam: (teamId) => cloudBillingActions().deleteMany({ teamId: sameTeam(teamId) }),
+    why: 'A subscription action must be retried with its original provider key; a refund under way loses its team, person and reason and stays until the provider answers',
+    eraseTeam: (teamId) => eraseBillingActions(sameTeam(teamId)),
     eraseAccount: (userId) =>
       cloudBillingActions().updateMany(
         { operatorId: sameTeam(userId) },
