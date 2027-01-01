@@ -31,6 +31,7 @@ export function cloudBench(start = new Date('2026-12-10T08:00:00Z')) {
   const online = new Map<string, number>()
   const working = new Set<string>()
   const removed: string[] = []
+  const told: string[] = []
   const outside = new Set<string>()
   let now = start
   let joins = true
@@ -106,6 +107,9 @@ export function cloudBench(start = new Date('2026-12-10T08:00:00Z')) {
       online.delete(key(userId, deviceId))
     },
     busy: async (_userId, deviceId) => working.has(deviceId),
+    tellEnding: async ({ sessionId }) => {
+      told.push(sessionId)
+    },
     wait: () => new Promise((resolve) => setTimeout(resolve, 2)),
     now: () => now,
   }
@@ -118,6 +122,7 @@ export function cloudBench(start = new Date('2026-12-10T08:00:00Z')) {
     limits,
     working,
     removed,
+    told,
     /** People who are not, or no longer, in any team. */
     outside,
     tokens,

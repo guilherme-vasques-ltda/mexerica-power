@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable max-lines -- the file was at the limit; the memory limit request adds its lines */
 import { z } from 'zod'
+
 import { AppError } from '@/lib/errors'
 
 import { tunnelBus } from './bus'
@@ -62,6 +63,8 @@ const responseSchema = z.discriminatedUnion('ok', [
     vault: vaultTokensSchema.optional(),
     shared: vaultSharedSchema.optional(),
     path: z.string().max(4096).optional(),
+    /** Mexerica (MEP-3002): the opened Vault items still there (`method: 'vaultRenew'`). */
+    openings: z.array(z.string().max(64)).max(100).optional(),
     /** Mexerica (MEP-393): the switches a computer answers with (`method: 'computerAccess'`). */
     computerAccess: z
       .object({
@@ -103,6 +106,8 @@ export function requestInstances(
       | 'useVaultToken'
       | 'vaultList'
       | 'vaultGet'
+      | 'vaultRenew'
+      | 'vaultClose'
   } & Record<string, unknown>,
   options: Options,
 ): Promise<Answer> {
@@ -298,10 +303,11 @@ export async function readLocalVaultItem(
   target: Target,
   ref: { owner: string; item: string },
   options: Options = {},
+  opening?: string,
 ): Promise<string> {
   const { path } = await requestInstances(
     target,
-    { method: 'vaultGet', vault: ref },
+    { method: 'vaultGet', vault: ref, ...(opening && { opening }) },
     { timeoutMs: 30_000, ...options },
   )
 

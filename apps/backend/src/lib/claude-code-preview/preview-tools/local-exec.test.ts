@@ -8,6 +8,7 @@ import { useAgentDeviceStore } from '@/lib/test/doubles/agent-devices-store'
 import { useBoxInstaboxAccount } from '@/lib/test/doubles/box-instabox-account'
 import { useIdentity } from '@/lib/test/doubles/identity'
 import { useLocalRuntimePresence } from '@/lib/test/doubles/local-runtime-presence'
+import { useVaultOpeningsTurn } from '@/lib/test/doubles/vault-openings-turn'
 import type { TeamMembership } from '@/lib/identity/types'
 
 import { createMemoryPresenceStore } from '@/lib/agent/devices/local-runtime/presence'
@@ -122,6 +123,8 @@ const credentialAccess = useAgentSessionsShared({
 const presence = createMemoryPresenceStore()
 
 useLocalRuntimePresence({ runtimePresenceStore: () => presence })
+
+const vault = useVaultOpeningsTurn({})
 
 const { localExecToolModule, resolveAvailableLocalExecDevices } = await import('./local-exec')
 
@@ -254,4 +257,28 @@ test('listing the tools reads the selection and the computers once, not once per
   // The next listing sees what changed since.
   await localExecToolModule(ctx)
   expect(read).toEqual({ access: 2, options: 2 })
+})
+
+test('a computer the Vault holds back is offered for no command and no terminal', async () => {
+  const asked: string[][] = []
+
+  await presence.claim('u1', 'mac', 'c1', {
+    conn: 'c1',
+    seenAt: 1,
+    status: { agents: {}, localExec: true, localTerminal: true },
+  })
+  vault({
+    reachableComputers: (turn, computers) => {
+      expect(turn).toMatchObject(ctx)
+      asked.push(computers.map(({ deviceId }) => deviceId))
+
+      return Promise.resolve(computers.filter(({ deviceId }) => deviceId !== 'mac'))
+    },
+  })
+  const devices = await resolveAvailableLocalExecDevices(ctx)
+  const terminals = await resolveAvailableLocalExecDevices(ctx, 'terminal')
+
+  expect(asked).toEqual([['mac', 'box'], ['mac']])
+  expect(devices.map(({ deviceId }) => deviceId)).toEqual(['box'])
+  expect(terminals).toEqual([])
 })
