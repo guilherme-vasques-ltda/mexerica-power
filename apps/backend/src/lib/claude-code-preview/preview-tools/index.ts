@@ -21,6 +21,7 @@ import { routineAgendaModule } from '@/mexerica/routine-agenda/tools'
 import { withRenameUndo } from '@/mexerica/act-alone/rename'
 import { coordinatesOnly } from '@/mexerica/berga/full-access'
 import { personalMemoryOnly, personalMemoryTools } from '@/mexerica/berga/memory'
+import { holdAgain } from '@/mexerica/berga/sent-tools'
 import {
   leaderTools,
   offeredEmailFollowUp,
@@ -368,7 +369,7 @@ export async function previewToolModules(ctx: PreviewToolContext): Promise<Previ
             // Mexerica: pages and searches are checked for orders, for a person who turned it on (MEP-1744).
             ...checkOwnReads(
               lockWebTools(
-                guardDestinations(await withReactionTools(extras, ctx), ctx),
+                guardDestinations(holdAgain(await withReactionTools(extras, ctx), ctx), ctx),
                 ctx.sessionId,
               ),
               ctx,
