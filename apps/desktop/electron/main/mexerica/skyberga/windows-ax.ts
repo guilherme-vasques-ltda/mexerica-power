@@ -76,14 +76,35 @@ const PAGE_TEXT = new Set([
 export function windowsPageText(result: Row, nodes: AxSnapshot['nodes']) {
   if (result.windowsRead !== true) return {}
   const byIndex = new Map(nodes.map((node) => [node.index, node]))
+  const writable = new Set(
+    Array.isArray(result.elements)
+      ? result.elements.flatMap((row: Row | null) => {
+          const actions = row?.actions
+
+          if (!row || !Array.isArray(actions)) return []
+
+          return actions.includes('set_value') ||
+            (row.role === 'AXGroup' && actions.includes('text'))
+            ? [row.element_index]
+            : []
+        })
+      : [],
+  )
   const insidePage = (row: Row) => {
     let parent = row.parent_index
 
     for (let depth = 0; typeof parent === 'number' && depth < 64; depth++) {
       const node = byIndex.get(parent)
 
-      if (!node || FIELDS.has(node.role) || node.role === 'AXSecureTextField') return false
+      if (!node) return false
       if (node.role === 'AXWebArea') return true
+      if (
+        FIELDS.has(node.role) ||
+        node.role === 'AXSecureTextField' ||
+        node.role === 'AXIncrementor' ||
+        writable.has(node.index)
+      )
+        return false
       parent = node.parent_index
     }
 

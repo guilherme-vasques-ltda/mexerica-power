@@ -49,6 +49,30 @@ const elements = [
     depth: 1,
     in_web_content: true,
   },
+  {
+    element_index: 20,
+    role: 'Spinner',
+    label: 'Test number',
+    parent_index: 14,
+    depth: 1,
+    in_web_content: true,
+  },
+  {
+    element_index: 21,
+    role: 'Group',
+    actions: ['set_value'],
+    parent_index: 14,
+    depth: 1,
+    in_web_content: true,
+  },
+  {
+    element_index: 22,
+    role: 'Group',
+    actions: ['text'],
+    parent_index: 14,
+    depth: 1,
+    in_web_content: true,
+  },
 ]
 const observations = [
   { role: 'Text', label: 'Available inventory', parent_index: 14, in_web_content: true },
@@ -59,6 +83,9 @@ const observations = [
   { role: 'Text', label: 'typed text', parent_index: 17, in_web_content: true },
   { role: 'Text', label: 'password text', parent_index: 18, in_web_content: true },
   { role: 'Text', value: 'unlabelled value', parent_index: 14, in_web_content: true },
+  { role: 'Text', label: '482913', parent_index: 20, in_web_content: true },
+  { role: 'Text', label: 'editor draft', parent_index: 21, in_web_content: true },
+  { role: 'Text', label: 'rich draft', parent_index: 22, in_web_content: true },
 ]
 const read = (seen: object[], window = metadata) => {
   const reading = decodeDriverAx(
