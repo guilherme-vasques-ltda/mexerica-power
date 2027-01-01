@@ -91,6 +91,7 @@ const FILE_CAPTIONS = new Map([
 
 function fileNames(result: Row) {
   const names = new Map<number, string>()
+
   if (!Array.isArray(result.elements)) return names
   const captions = [
     ...result.elements,
