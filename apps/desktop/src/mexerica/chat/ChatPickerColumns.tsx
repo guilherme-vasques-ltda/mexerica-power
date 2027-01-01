@@ -6,6 +6,7 @@ import { splitProvider } from '../../components/agent/panel/modelSelectorParts'
 import { modelChoiceLabel } from '../../lib/configLabels'
 import { openAgentSetup } from '../../views/onboarding/setup/agentSetupStore'
 import { useCardNames } from '../connect-ai/useCardNames'
+import { modelOff } from '../engine/modelOff'
 
 import { ApplyModel } from './ApplyModel'
 import { ChatEffortColumn } from './ChatEffortColumn'
@@ -51,8 +52,7 @@ export function ChatPickerColumns({
     key: `provider:${control.value?.provider ?? ''}`,
     label: control.value?.label ?? '',
   }
-  const gone = control.options?.some(({ id, local }) => id === control.value?.id && local?.modelOff)
-  const [view, setView] = useState((gone && engines[0]?.key) || current.key)
+  const [view, setView] = useState((modelOff(control) && engines[0]?.key) || current.key)
   const shown: ChatEngineChoice | undefined =
     view === current.key || view === FAVORITES_VIEW
       ? undefined
