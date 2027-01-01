@@ -266,41 +266,57 @@ await wait(3000)
 olho('aperta', NOTAS, 'Agora Não')
 await wait(1500)
 await nota()
-const quantas = (k) => visto.eventos.filter((e) => e[0] === visto.pagina && e[1] === k).length
+
+const LINHAS = 'Entrega na terça\nPortão azul\nFalar com Nair\n'
 const { createServer } = await import('node:http')
-const chegou = []
-createServer((req, res) => {
-  if (req.method === 'POST') { chegou.push(decodeURIComponent(req.url.slice(2))); return res.writeHead(204).end() }
-  res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end('<!doctype html><meta charset=utf-8><title>Pedido 12</title><h1>Pedido 12</h1><p>Nada muda aqui.</p>' + [new URL(req.url, 'http://x').searchParams.get('b') ?? ''].map((n) => `<button autofocus onclick="fetch('/?${n}',{method:'POST'})">${n}</button> `).join(''))
-}).listen(8771, '127.0.0.1')
-const jeitos = {
-  'tecla, tecla e clique': ['Aprovar', [K('return'), K('return'), C('AXButton', 'Aprovar')]],
-  'parte do nome, nome inteiro e tecla': ['Aprovar pedido', [C('AXButton', 'Aprovar'), C('AXButton', 'Aprovar pedido'), K('return')]],
-  'nome inteiro, parte do nome e espaço': ['Aprovar pedido', [C('AXButton', 'Aprovar pedido'), C('AXButton', 'Aprovar'), K('space')]],
+createServer((_, res) => res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end('<!doctype html><meta charset=utf-8><title>Recado</title><h1>Recado</h1><textarea autofocus rows=8 cols=40 aria-label=Texto>' + LINHAS + '</textarea>')).listen(8771, '127.0.0.1')
+const RECADO = process.env.HOME + '/Documents/recado.txt'
+const lugares = {
+  Editor: async () => {
+    sh('/usr/bin/pkill', '-9', '-x', 'TextEdit')
+    await wait(500)
+    writeFileSync(RECADO, LINHAS)
+    sh('/usr/bin/open', '-b', EDITOR, RECADO)
+    await until(() => olho('frente') === EDITOR, 8000)
+    await wait(1500)
+  },
+  Chrome: async (n) => {
+    await frente(CHROME, 'http://127.0.0.1:8771/?n=' + n)
+    await wait(1400)
+  },
 }
-for (const [jeito, [botao, vezes]] of Object.entries(jeitos)) {
-  let uma = 0
-  for (let n = 1; n <= 20; n++) {
+// [key, whether the cursor has somewhere to go]
+const teclas = [
+  ['cmd+down', null], ['right', false], ['left', true], ['shift+left', true], ['opt+left', true],
+  ['cmd+up', true], ['left', false], ['down', true], ['shift+down', true], ['cmd+a', true], ['delete', true], ['delete', false],
+]
+for (const [lugar, abre] of Object.entries(lugares)) {
+  const conta = { certo: 0, moveu: 0, feitoFalso: 0, paradas: 0 }
+  const tempos = []
+  for (let n = 1; n <= 10; n++) {
     olho('esc')
     await wait(200)
-    await frente(CHROME, 'http://127.0.0.1:8771/?n=' + n + '&b=' + encodeURIComponent(botao))
-    await wait(1400)
+    await abre(n)
     const grant = await session('act')
-    chegou.length = 0
-    perguntas.length = 0
-    const turno1 = 'uma-' + ++turno
+    const turn = 'teclas-' + ++turno
     const ditos = []
-    for (const [v, passo] of vezes.entries()) {
-      const id = turno1 + '-' + v
-      const comeu = steps.start(controller.grant() ?? grant, turno1, id, readWorkSteps([passo]))
-      const r = comeu && (await steps.wait(id, 60000))
-      ditos.push((r?.steps ?? []).map((s) => [s.status, s.reason].filter(Boolean).join(':')).join(',') || String(r?.status))
+    for (const [v, [tecla, anda]] of teclas.entries()) {
+      const id = turn + '-' + v
+      const t0 = performance.now()
+      const ok = steps.start(controller.grant() ?? grant, turn, id, readWorkSteps([K(tecla)]))
+      const r = ok && (await steps.wait(id, 60000))
+      const ms = Math.round(performance.now() - t0)
+      const um = r?.steps?.[0]
+      const diz = [um?.status, um?.reason].filter(Boolean).join(':') || String(r?.status)
+      ditos.push(tecla + '=' + diz + ' ' + ms)
+      if (anda === true) { conta.moveu++; tempos.push(ms); if (diz === 'done') conta.certo++ }
+      if (anda === false && diz === 'done') conta.feitoFalso++
+      if (!/^(done|unconfirmed)$/.test(diz)) conta.paradas++
     }
-    await wait(300)
-    if (chegou.length === 1) uma++
-    console.log('UMA', jeito, n, 'chegou', chegou.length, 'perguntas', perguntas.length, ditos.join(' | '))
+    console.log('TECLAS', lugar, n, ditos.join(' | '))
   }
-  console.log('TOTAL', jeito, uma, 'de 20')
+  tempos.sort((a, b) => a - b)
+  console.log('TOTAL', lugar, JSON.stringify(conta), 'mediana ms', tempos[tempos.length >> 1], 'max', tempos.at(-1))
 }
 process.exit(0)
 const SO = 'lista'
