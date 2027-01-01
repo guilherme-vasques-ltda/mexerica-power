@@ -196,7 +196,7 @@ try {
     await a.getByRole('button', { name: 'Add project' }).first().click(); await a.getByRole('button', { name: 'Choose folder' }).click()
     const mais = a.getByRole('button', { name: /^New (task|job) in loja$/ }).first(); await mais.waitFor({ state: 'attached', timeout: 60_000 }); confere('Git: o projeto abriu', true); await mais.dispatchEvent('click'); await pausa(2500)
     await escolheIA(); await permitePasta(); await shot('git-1-projeto')
-    await a.getByRole('combobox', { name: 'Conversation workspace' }).click(); await a.getByRole('option', { name: 'New isolated copy' }).click()
+    const onde = a.getByRole('combobox', { name: 'Conversation workspace' }); await espera('a pasta autorizada', () => onde.isVisible(), 90); await shot('git-1b-autorizada'); await onde.click(); await a.getByRole('option', { name: 'New isolated copy' }).click()
     await a.getByRole('textbox', { name: 'Message' }).click(); await a.keyboard.insertText('Work SIMPLES-GIT'); await pausa(500); await a.keyboard.press('Enter')
     confere('Git: a conversa na cópia respondeu', await espera('a cópia', async () => (await texto()).includes('Feito: SIMPLES-GIT'), 150)); await shot('git-2-conversa')
     const copias = () => { const d = join(perfil, 'app-data/Mexerica/project-workspaces'); return readdirSync(d).flatMap((s) => { const f = join(d, s, 'registry.json'); return existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')).worktrees : [] }) }
@@ -233,12 +233,12 @@ try {
   for (const total of [false, true]) {
     const modo = total ? 'total' : 'automatico'
     try {
-      await a.keyboard.press('Escape'); await novo.dispatchEvent('click'); await pausa(2500); const seletor = await escolheIA(); await permitePasta()
+      await a.keyboard.press('Escape'); await a.getByRole('button', { name: /^Novo trabalho em projeto$/ }).first().dispatchEvent('click'); await pausa(2500); const seletor = await escolheIA(); await permitePasta()
       const chave = a.getByRole('button', { name: 'Modo de autorização', exact: true }).last(), quer = total ? 'Acesso total' : 'Modo automático'
       if ((await chave.getAttribute('aria-description')) !== quer) { await chave.click(); await pausa(700); await a.getByRole('menuitem').filter({ hasText: quer }).last().click(); await pausa(1500); await a.keyboard.press('Escape') }
       say(modo, await seletor.getAttribute('aria-label'), '|', await chave.getAttribute('aria-description'))
       await roda('nova ' + modo, 'NOVA' + (total ? 'TOTAL' : 'AUTO'), total)
-      await fecha(); await abre(); await pausa(9000)
+      await fecha(); await abre(); await pausa(6000); await idioma('pt-BR'); await pausa(3000)
       await a.getByRole('button', { name: 'Não usar', exact: true }).first().click({ timeout: 2000 }).catch(() => {})
       await ligaCodex()
       await a.getByRole('tab', { name: 'Trabalhos' }).click({ timeout: 5000 }).catch(() => {}); await pausa(1500)
