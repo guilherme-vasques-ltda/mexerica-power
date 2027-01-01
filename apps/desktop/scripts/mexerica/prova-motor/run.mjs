@@ -153,41 +153,42 @@ try {
     await send({ type: 'watchStop' })
     await until('watch cleared', async () => !(await frame()))
   }
-  await replace({ slot: 0, text: 'Preparando', front: true })
-  await choose('Me avise quando aparecer “Exportação concluída”')
-  await replace({ slot: 0, secure: true, text: 'Exportação concluída' })
-  await until(
-    'secure field blocks reading',
-    async () => (await frame())?.phase === 'unavailable',
-    14_000,
-  )
-  emit({ case: 'secure-field', passed: true })
-  await stop()
-  await replace({ slot: 0, secure: false, text: 'Preparando', front: true })
-  await choose('Me avise quando aparecer “Exportação concluída”')
-  await until(
-    'the visible stop button to work',
-    async () =>
-      panel.evaluate(`(() => {
+  if (process.argv.includes('--privacy-only')) {
+    await replace({ slot: 0, text: 'Preparando', front: true })
+    await choose('Me avise quando aparecer “Exportação concluída”')
+    await replace({ slot: 0, secure: true, text: 'Exportação concluída' })
+    await until(
+      'secure field blocks reading',
+      async () => (await frame())?.phase === 'unavailable',
+      14_000,
+    )
+    emit({ case: 'secure-field', passed: true })
+    await stop()
+    await replace({ slot: 0, secure: false, text: 'Preparando', front: true })
+    await choose('Me avise quando aparecer “Exportação concluída”')
+    await until(
+      'the visible stop button to work',
+      async () =>
+        panel.evaluate(`(() => {
     const buttons = document.querySelectorAll('section[aria-label="Vigiando"] button, button[aria-label="Parar"]')
     const stop = Array.from(buttons).find(button => button.getClientRects().length)
     stop?.click()
     return Boolean(stop)
   })()`),
-    12_000,
-  )
-  await until(
-    'stop button ends the watch',
-    async () => (await frame())?.phase === 'stopped',
-    12_000,
-  )
-  await replace({ slot: 0, text: 'Exportação concluída' })
-  await sleep(6200)
-  assert.equal((await frame())?.phase, 'stopped')
-  emit({ case: 'stop-button', passed: true })
-  await stop()
-  if (process.argv.includes('--privacy-only')) process.exitCode = 0
-  else {
+      12_000,
+    )
+    await until(
+      'stop button ends the watch',
+      async () => (await frame())?.phase === 'stopped',
+      12_000,
+    )
+    await replace({ slot: 0, text: 'Exportação concluída' })
+    await sleep(6200)
+    assert.equal((await frame())?.phase, 'stopped')
+    emit({ case: 'stop-button', passed: true })
+    await stop()
+  } else {
+    const edgesOnly = process.argv.includes('--edges-only')
     const positives = [
       'Exportação concluída',
       'Lote 42 pronto',
@@ -195,7 +196,7 @@ try {
       'Backup concluído',
       'Pedido liberado',
     ]
-    for (let i = 0; i < 20; i++) {
+    for (let i = 0; !edgesOnly && i < 20; i++) {
       const goal = positives[i % positives.length]
       await replace({ slot: 0, text: 'Preparando', front: true })
       await choose(`Me avise quando aparecer “${goal}”`)
@@ -225,6 +226,7 @@ try {
       'A exportação terminará em breve',
       'Novo rascunho',
     ]) {
+      if (edgesOnly) break
       await replace({ slot: 0, text: 'Preparando', front: true })
       await choose('Me avise quando aparecer “Exportação concluída”')
       await replace({ slot: 0, text })
@@ -238,9 +240,35 @@ try {
     await stop()
     await replace({ slot: 0, text: 'Preparando', front: true })
     await choose('Me avise quando aparecer “Exportação concluída”')
+    const guard = '/Applications/Mexerica.app/Contents/Resources/local-runtime/skyberga-guard'
+    const list = () =>
+      JSON.parse(spawnSync(guard, ['--watch-windows'], { encoding: 'utf8' }).stdout)
+    const selected = list().find(
+      ({ title, windowTitle }) => (windowTitle ?? title) === 'Status da bancada',
+    )
+    assert.ok(selected)
     await replace({ slot: 0, close: true })
-    await until('closed window', async () => (await frame())?.phase === 'closed', 14_000)
-    emit({ case: 'closed', passed: true })
+    let closed = false
+    try {
+      await until('closed window', async () => (await frame())?.phase === 'closed', 14_000)
+      closed = true
+      emit({ case: 'closed', passed: true })
+    } catch {
+      const result = spawnSync(
+        guard,
+        ['--watch-window', String(selected.appPid), String(selected.windowId), selected.startTime],
+        { encoding: 'utf8' },
+      )
+      emit({
+        case: 'closed',
+        passed: false,
+        phase: (await frame())?.phase,
+        onScreen: list().some(({ windowId }) => windowId === selected.windowId),
+        native: ['closed', 'present'].includes(result.stdout.trim())
+          ? result.stdout.trim()
+          : 'unreadable',
+      })
+    }
     await stop()
     await replace({ slot: 0, text: 'Preparando', front: true })
     await replace({ slot: 1, text: 'Preparando', front: true })
@@ -251,6 +279,7 @@ try {
     await replace({ slot: 0, text: 'Exportação concluída' })
     await until('only selected window', async () => (await frame())?.phase === 'found', 14_000)
     emit({ case: 'same-title', passed: true })
+    assert.ok(closed, 'closed window was not reported')
   }
 } finally {
   started.kill()
