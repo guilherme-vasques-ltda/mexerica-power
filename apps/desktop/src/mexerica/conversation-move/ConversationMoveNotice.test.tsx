@@ -43,7 +43,7 @@ for (const [key, value] of Object.entries(globals))
 
 const { createRoot } = await import('react-dom/client')
 const { ConversationMoveNotice } = await import('./ConversationMoveNotice')
-const { retryWaiting, stopAndMove, moveNoticeSeen, startMove } = await import('./moveFlow')
+const { retryWaiting, stopAndMove, moveNoticeSeen, startMove, confirmMove } = await import('./moveFlow')
 const { forgetMoves, moveKey } = await import('./moveStore')
 
 const apiError = (code: string, message = 'raw server text') =>
@@ -146,6 +146,44 @@ test('what stays behind is asked about, and cancelling gives the focus back', as
   await view.start(request())
   await view.press('Move anyway')
   assert.equal(sent.length, 1)
+})
+
+test('confirmation refreshes changed file details before moving', async () => {
+  checks = {
+    ...current,
+    files: { count: 2, bytes: 10 },
+    filesDestination: 'ok',
+    unsent: { state: 'changed', files: 1, commits: 0, noRemote: false },
+  }
+  const view = await show()
+
+  await view.start(request())
+  assert.match(view.text(), /2 files/u)
+  checks = {
+    ...checks,
+    files: { count: 600, bytes: 10, overLimit: 'files' },
+  }
+  await act(() => confirmMove(moveKey('team', 'one')))
+  assert.equal(sent.length, 0)
+  assert.match(view.text(), /over the limit of 500 files or 200 MB/u)
+  assert.match(view.text(), /Move anyway/u)
+})
+
+test('confirmation refreshes computer access before granting it', async () => {
+  checks = { ...current, unsent: { state: 'changed', files: 1, commits: 0, noRemote: false } }
+  const view = await show()
+
+  await view.start(request())
+  checks = {
+    ...checks,
+    canGrant: true,
+    computer: { deviceId: 'device', label: 'Studio computer' },
+    losing: [{ id: 'person', name: 'Teammate' }],
+  }
+  await act(() => confirmMove(moveKey('team', 'one')))
+  assert.equal(sent.length, 0)
+  await view.press('Move anyway')
+  assert.equal(sent[0]?.[3], true)
 })
 
 test('a move waits for the response, then goes when it ends', async () => {

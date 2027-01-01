@@ -165,58 +165,70 @@ export async function confirmMove(key: string, stillHere: () => boolean = () => 
   const state = inState(key, 'asking')
 
   if (!state || state.confirming) return
-  const { request, plan, services } = state
+  const { request, plan } = state
 
-  // Mexerica (MEP-2644): the list the person read must still hold on the server.
-  if (services) {
-    let latest: MoveDestinationCheck
-
-    writeMove(key, { ...state, confirming: true, error: undefined })
-    try {
-      latest = await answeredInTime(
-        api.agentCheckConversationMove(request.sessionId, request.teamId, request.to.runtimeId),
-      )
-    } catch (cause) {
-      const held = inState(key, 'asking')
-
-      if (!held || !stillHere()) {
-        if (held) writeMove(key, { ...held, confirming: false })
-
-        return
-      }
-      writeMove(key, {
-        ...held,
-        confirming: false,
-        error: t('Check your connection and try again.'),
-      })
-      if (request.surface === 'details')
-        toast.apiError(moveTitle(request.bot), cause, {
-          fallback: t('Check your connection and try again.'),
-        })
-
-      return
-    }
+  // Re-read every part of the preview, not only service access: files and computer grants can
+  // change while the person is looking at the confirmation.
+  writeMove(key, { ...state, confirming: true, error: undefined })
+  let latest: MoveDestinationCheck | null
+  try {
+    latest = await answeredInTime(
+      api.agentCheckConversationMove(request.sessionId, request.teamId, request.to.runtimeId),
+    )
+  } catch (cause) {
     const held = inState(key, 'asking')
 
-    // Cancelled, or the person went elsewhere meanwhile: nothing moves behind them.
-    if (!held) return
-    if (!stillHere()) {
-      writeMove(key, { ...held, confirming: false })
+    if (!held || !stillHere()) {
+      if (held) writeMove(key, { ...held, confirming: false })
 
       return
     }
-    const refusal = destinationRefusal({ label: request.to.name }, latest)
+    writeMove(key, {
+      ...held,
+      confirming: false,
+      error: t('Check your connection and try again.'),
+    })
+    if (request.surface === 'details')
+      toast.apiError(moveTitle(request.bot), cause, {
+        fallback: t('Check your connection and try again.'),
+      })
 
-    if (refusal) {
-      fail(key, request, refusal, 'check')
+    return
+  }
+  const held = inState(key, 'asking')
 
-      return
-    }
-    if (latest.services && latest.services.revision !== services.revision) {
-      writeMove(key, { ...held, confirming: false, changed: true, services: latest.services })
+  // Cancelled, or the person went elsewhere meanwhile: nothing moves behind them.
+  if (!held) return
+  if (!stillHere()) {
+    writeMove(key, { ...held, confirming: false })
 
-      return
-    }
+    return
+  }
+  if (!latest) {
+    writeMove(key, { ...held, confirming: false, error: t('Check your connection and try again.') })
+
+    return
+  }
+  const refusal = destinationRefusal({ label: request.to.name }, latest)
+
+  if (refusal) {
+    fail(key, request, refusal, 'check')
+
+    return
+  }
+  const refreshed = movePlan(request, latest)
+  const oldPreview = JSON.stringify({ plan, lines: held.lines, docs: held.docs, services: held.services })
+  const newPreview = JSON.stringify({
+    plan: refreshed.plan,
+    lines: refreshed.lines,
+    docs: refreshed.docs,
+    services: refreshed.services,
+  })
+
+  if (oldPreview !== newPreview) {
+    writeMove(key, { ...held, ...refreshed, confirming: false, changed: true })
+
+    return
   }
   await send(key, request, plan)
 }
