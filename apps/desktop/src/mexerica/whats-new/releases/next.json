@@ -1949,6 +1949,32 @@
         "ur": "کلاؤڈ کمپیوٹر حذف کرنے سے پہلے ایپ بتاتی ہے کہ کیا صرف اسی پر ہے اور GitHub پر نہیں بھیجا گیا، یا یہ کہ جانچ نہیں ہو سکی۔",
         "gn": "Embogue mboyve peteĩ kompitadóra arai pegua, app he'i mba'épa oĩ upépe añoite ha noñemondói GitHub-pe, térã ndaikatuiha ohecha."
       }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "On Mac, **Skyberga** types and presses keys in about half the time.",
+        "pt-BR": "No Mac, a **Skyberga** digita e aperta teclas em cerca de metade do tempo.",
+        "pt-PT": "No Mac, a **Skyberga** escreve e carrega nas teclas em cerca de metade do tempo.",
+        "es": "En el Mac, **Skyberga** escribe y pulsa teclas en cerca de la mitad del tiempo.",
+        "es-AR": "En la Mac, **Skyberga** escribe y presiona teclas en cerca de la mitad del tiempo.",
+        "fr": "Sur Mac, **Skyberga** saisit du texte et appuie sur les touches en environ deux fois moins de temps.",
+        "it": "Sul Mac, **Skyberga** scrive e preme i tasti in circa metà del tempo.",
+        "de": "Auf dem Mac tippt **Skyberga** und drückt Tasten in etwa der halben Zeit.",
+        "pl": "Na Macu **Skyberga** wpisuje tekst i naciska klawisze mniej więcej dwa razy szybciej.",
+        "ru": "На Mac **Skyberga** печатает и нажимает клавиши примерно вдвое быстрее.",
+        "uk": "На Mac **Skyberga** друкує й натискає клавіші приблизно вдвічі швидше.",
+        "id": "Di Mac, **Skyberga** mengetik dan menekan tombol dalam kira-kira separuh waktu.",
+        "ja": "Mac で、**Skyberga** の文字入力とキー操作にかかる時間が約半分になりました。",
+        "ko": "Mac에서 **Skyberga**가 글자를 입력하고 키를 누르는 시간이 약 절반으로 줄었습니다.",
+        "zh-CN": "在 Mac 上，**Skyberga** 输入文字和按键所需的时间约为原来的一半。",
+        "zh-TW": "在 Mac 上，**Skyberga** 輸入文字和按鍵所需的時間約為原來的一半。",
+        "th": "บน Mac **Skyberga** พิมพ์และกดแป้นโดยใช้เวลาราวครึ่งหนึ่งของเดิม",
+        "hi": "Mac पर **Skyberga** अब लगभग आधे समय में टाइप करता है और कुंजियाँ दबाता है।",
+        "bn": "Mac-এ **Skyberga** এখন প্রায় অর্ধেক সময়ে টাইপ করে ও কী চাপে।",
+        "ur": "Mac پر **Skyberga** اب تقریباً آدھے وقت میں ٹائپ کرتا اور کلیدیں دباتا ہے۔",
+        "gn": "Mac-pe, **Skyberga** ohai ha ojopy teclakuéra haimete la mitad tiémpope."
+      }
     }
   ]
 }
