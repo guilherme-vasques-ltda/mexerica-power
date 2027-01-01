@@ -4,7 +4,11 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
-import { mexericaLinkedRepos, mexericaRelinkClaude } from './mexerica/linked-repos.mjs'
+import {
+  mexericaLinkedForCodex,
+  mexericaLinkedRepos,
+  mexericaRelinkClaude,
+} from './mexerica/linked-repos.mjs'
 
 const owner = 'ana'
 
@@ -79,6 +83,30 @@ test('another account’s folders give nothing, nor does one that holds the list
   symlinkSync(at('app'), join(root, 'app'), 'junction')
   keep([{ owner, root, name: 'app', path: at('app') }])
   assert.equal(await told(root, file), undefined)
+})
+
+test('a folder the Agent reaches through another gives nothing by itself', async (t) => {
+  const { file, keep, root, site, at } = setup(t)
+  const [inside, deeper] = [at('loja', 'sub', 'repo'), at('code', 'site', 'lib', 'repo')]
+  const link = (name, path) => {
+    symlinkSync(path, join(root, name), 'junction')
+
+    return { owner, root, name, path }
+  }
+
+  keep([{ owner, root, name: 'site', path: site }, link('inside', inside), link('deeper', deeper)])
+  assert.deepEqual(await told(root, file), [site])
+  // One folder may be the checkout of two repositories.
+  keep([{ owner, root, name: 'site', path: site }, link('same', site)])
+  assert.deepEqual(await told(root, file), [site])
+})
+
+test('Codex is not given one in a temporary folder, where it writes without asking', async (t) => {
+  const { file, keep, root, site } = setup(t)
+
+  keep([{ owner, root, name: 'site', path: site }])
+  assert.deepEqual(await told(root, file), [site])
+  assert.deepEqual(await mexericaLinkedForCodex(root, file, owner), [])
 })
 
 test('without the file, or with a broken one, the session starts as before', async (t) => {
