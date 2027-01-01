@@ -107,6 +107,32 @@
     {
       "kind": "fixed",
       "text": {
+        "en": "When an Agent's computer loses its connection for a few seconds, your message now waits for it and the reply picks up where it stopped. Before, either could be lost and you had to send it again.",
+        "pt-BR": "Quando o computador de um Agente perde a conexão por alguns segundos, sua mensagem agora espera por ele e a resposta continua de onde parou. Antes, qualquer uma das duas podia se perder e você precisava enviar de novo.",
+        "pt-PT": "Quando o computador de um Agente perde a ligação por alguns segundos, a sua mensagem agora espera por ele e a resposta continua de onde parou. Antes, qualquer uma das duas podia perder-se e tinha de enviar de novo.",
+        "es": "Cuando el ordenador de un Agente pierde la conexión unos segundos, tu mensaje ahora lo espera y la respuesta sigue donde se quedó. Antes, cualquiera de los dos podía perderse y tenías que enviarlo de nuevo.",
+        "es-AR": "Cuando la computadora de un Agente pierde la conexión unos segundos, tu mensaje ahora la espera y la respuesta sigue donde quedó. Antes, cualquiera de los dos podía perderse y tenías que enviarlo de nuevo.",
+        "fr": "Quand l’ordinateur d’un Agent perd la connexion quelques secondes, votre message l’attend désormais et la réponse reprend là où elle s’était arrêtée. Avant, l’un ou l’autre pouvait se perdre et il fallait renvoyer le message.",
+        "it": "Quando il computer di un Agente perde la connessione per qualche secondo, il tuo messaggio ora lo aspetta e la risposta riprende da dove si era fermata. Prima potevano andare persi entrambi e dovevi inviarlo di nuovo.",
+        "de": "Wenn der Computer eines Agenten für ein paar Sekunden die Verbindung verliert, wartet deine Nachricht jetzt auf ihn und die Antwort geht dort weiter, wo sie aufgehört hat. Vorher konnte beides verloren gehen und du musstest sie erneut senden.",
+        "pl": "Gdy komputer Agenta traci połączenie na kilka sekund, Twoja wiadomość teraz na niego czeka, a odpowiedź jest kontynuowana od miejsca, w którym się zatrzymała. Wcześniej jedno i drugie mogło przepaść i trzeba było wysłać wiadomość ponownie.",
+        "ru": "Если компьютер Агента теряет связь на несколько секунд, ваше сообщение теперь ждёт его, а ответ продолжается с того места, где остановился. Раньше и то и другое могло потеряться, и сообщение приходилось отправлять снова.",
+        "uk": "Якщо комп’ютер Агента втрачає зв’язок на кілька секунд, ваше повідомлення тепер чекає на нього, а відповідь продовжується з того місця, де зупинилася. Раніше і те, і інше могло загубитися, і повідомлення доводилося надсилати знову.",
+        "id": "Saat komputer Agen kehilangan koneksi selama beberapa detik, pesan Anda kini menunggunya dan balasannya berlanjut dari tempat terakhir berhenti. Sebelumnya, keduanya bisa hilang dan Anda harus mengirim ulang.",
+        "ja": "エージェントのコンピューターの接続が数秒切れても、メッセージは復帰を待ち、返信は止まったところから続くようになりました。以前はどちらかが失われ、送り直しが必要になることがありました。",
+        "ko": "에이전트의 컴퓨터가 몇 초 동안 연결이 끊겨도 이제 메시지가 다시 연결될 때까지 기다리고, 답변은 멈춘 곳부터 이어집니다. 이전에는 둘 중 하나가 사라져 다시 보내야 할 수 있었습니다.",
+        "zh-CN": "智能体的电脑断开连接几秒钟时，您的消息现在会等待它恢复，回复也会从中断处继续。以前两者都可能丢失，您需要重新发送。",
+        "zh-TW": "智慧體的電腦斷線幾秒鐘時，您的訊息現在會等待它恢復，回覆也會從中斷處繼續。以前兩者都可能遺失，您需要重新傳送。",
+        "th": "เมื่อคอมพิวเตอร์ของเอเจนต์ขาดการเชื่อมต่อไม่กี่วินาที ข้อความของคุณจะรอจนกลับมา และคำตอบจะต่อจากจุดที่หยุดไว้ ก่อนหน้านี้อย่างใดอย่างหนึ่งอาจหายไปและคุณต้องส่งใหม่",
+        "hi": "जब किसी एजेंट के कंप्यूटर का कनेक्शन कुछ सेकंड के लिए टूटता है, तो अब आपका संदेश उसका इंतज़ार करता है और जवाब वहीं से आगे बढ़ता है जहाँ रुका था। पहले दोनों में से कोई भी खो सकता था और आपको दोबारा भेजना पड़ता था।",
+        "bn": "কোনো এজেন্টের কম্পিউটারের সংযোগ কয়েক সেকেন্ডের জন্য বিচ্ছিন্ন হলে, এখন আপনার বার্তা তার জন্য অপেক্ষা করে এবং উত্তর যেখানে থেমেছিল সেখান থেকেই চলতে থাকে। আগে দুটির যেকোনোটি হারিয়ে যেতে পারত এবং আপনাকে আবার পাঠাতে হতো।",
+        "ur": "جب کسی ایجنٹ کے کمپیوٹر کا کنکشن چند سیکنڈ کے لیے ٹوٹتا ہے تو اب آپ کا پیغام اس کا انتظار کرتا ہے اور جواب وہیں سے جاری رہتا ہے جہاں رکا تھا۔ پہلے دونوں میں سے کوئی بھی گم ہو سکتا تھا اور آپ کو دوبارہ بھیجنا پڑتا تھا۔",
+        "gn": "Peteĩ Agente computadora oñemboykérõ mbovy segundo, ne marandu koʼág̃a ohaʼarõ chupe ha ñembohovái oku’e jey opytahague guive. Yma, mokõivéva ikatu okañy ha remondo jeyvaʼerã."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
         "en": "When a conversation is too long for the AI even after it is shortened, your next message now continues in it from its recent part, instead of failing every time.",
         "pt-BR": "Quando uma conversa é longa demais para a IA mesmo depois de resumida, sua próxima mensagem agora continua nela a partir da parte recente, em vez de falhar sempre.",
         "pt-PT": "Quando uma conversa é demasiado longa para a IA mesmo depois de resumida, a sua próxima mensagem continua agora nela a partir da parte recente, em vez de falhar sempre.",
