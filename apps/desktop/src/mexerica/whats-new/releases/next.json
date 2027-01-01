@@ -2209,6 +2209,32 @@
         "ur": "تنگ پینل میں اب ایپ کے براؤزر کا ٹول بار پورا آ جاتا ہے: کم استعمال ہونے والے بٹن «مزید کارروائیاں» میں چلے جاتے ہیں۔",
         "gn": "Peteĩ panel po’ípe, app navegador renda ko’ág̃a oike porã: umi botón sa’ive ojeporúva oho “Hetave tembiapo” ryepýpe."
       }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "In narrow windows, “See the plan first” now moves to its own line instead of sitting under the microphone.",
+        "pt-BR": "Em janelas estreitas, “Ver o plano antes” agora vai para a própria linha em vez de ficar por baixo do microfone.",
+        "pt-PT": "Em janelas estreitas, “Ver o plano antes” passa agora para uma linha própria em vez de ficar por baixo do microfone.",
+        "es": "En ventanas estrechas, «Ver el plan antes» ahora pasa a su propia línea en lugar de quedar debajo del micrófono.",
+        "es-AR": "En ventanas angostas, «Ver el plan antes» ahora pasa a su propia línea en lugar de quedar debajo del micrófono.",
+        "fr": "Dans les fenêtres étroites, « Voir le plan d’abord » passe désormais à la ligne au lieu de rester sous le microphone.",
+        "it": "Nelle finestre strette, «Vedi prima il piano» ora va su una riga a parte invece di finire sotto il microfono.",
+        "de": "In schmalen Fenstern rückt „Erst den Plan sehen“ jetzt in eine eigene Zeile, statt unter dem Mikrofon zu liegen.",
+        "pl": "W wąskich oknach „Najpierw pokaż plan” przechodzi teraz do osobnego wiersza, zamiast chować się pod mikrofonem.",
+        "ru": "В узких окнах «Сначала показать план» теперь переносится на отдельную строку и не прячется под микрофоном.",
+        "uk": "У вузьких вікнах «Спершу показати план» тепер переноситься в окремий рядок і не ховається під мікрофоном.",
+        "id": "Di jendela sempit, “Lihat rencananya dulu” kini pindah ke baris sendiri, tidak lagi tertutup mikrofon.",
+        "ja": "幅の狭いウインドウでも、「先にプランを見る」がマイクの下に隠れず、別の行に表示されます。",
+        "ko": "좁은 창에서 ‘계획 먼저 보기’ 항목이 마이크 아래에 가려지지 않고 별도 줄에 표시됩니다.",
+        "zh-CN": "在较窄的窗口中，“先看计划”现在会换到单独一行，不再被麦克风按钮遮住。",
+        "zh-TW": "在較窄的視窗中，「先看計畫」現在會換到獨立一行，不再被麥克風按鈕遮住。",
+        "th": "ในหน้าต่างแคบ “ดูแผนก่อน” จะขึ้นบรรทัดใหม่ ไม่ถูกปุ่มไมโครโฟนบังอีกต่อไป",
+        "hi": "संकरी विंडो में “पहले योजना देखें” अब अपनी अलग पंक्ति में आता है और माइक्रोफ़ोन के नीचे नहीं छिपता।",
+        "bn": "সরু উইন্ডোতে “আগে পরিকল্পনা দেখুন” এখন আলাদা লাইনে চলে যায়, মাইক্রোফোনের নিচে ঢাকা পড়ে না।",
+        "ur": "تنگ ونڈو میں «پہلے منصوبہ دیکھیں» اب الگ سطر میں آتا ہے اور مائیکروفون کے نیچے نہیں چھپتا۔",
+        "gn": "Ventána po’ípe, “Ahecha raẽ plan” ko’ág̃a oho línea ambuépe ha noñeñomivéima micrófono guýpe."
+      }
     }
   ]
 }
