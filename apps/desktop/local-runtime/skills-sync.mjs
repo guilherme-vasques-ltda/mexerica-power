@@ -35,7 +35,9 @@ export async function nuphosLocalSyncSkills(params, options = {}) {
   const sessionHome =
     options.sessionHome ??
     (typeof nuphosSessionHomeEnv === 'function' ? nuphosSessionHomeEnv(env).HOME : undefined)
-  const personal = claudeOptions && sessionHome && path.join(sessionHome, 'personal-skills')
+  // Pi, through the shim (acp-shim.mjs), reads the same directory.
+  const wantsPersonal = claudeOptions || params?._meta?.['ai.nuphos/session']?.personalSkills
+  const personal = wantsPersonal && sessionHome && path.join(sessionHome, 'personal-skills')
   const safeRevision = /^[A-Za-z0-9._-]{1,128}$/u
   const keptFetch = mexericaKeptFetch()
   // Resolves to undefined when the backend confirms `installed` (304).
@@ -257,10 +259,11 @@ export async function nuphosLocalSyncSkills(params, options = {}) {
 
   // Present even when empty, so a skill synced for a later turn is picked up.
   await fs.mkdir(personalSkills, { recursive: true, mode: 0o700 })
-  claudeOptions.additionalDirectories = [
-    ...(claudeOptions.additionalDirectories ?? []).filter((dir) => dir !== personal),
-    personal,
-  ]
+  if (claudeOptions)
+    claudeOptions.additionalDirectories = [
+      ...(claudeOptions.additionalDirectories ?? []).filter((dir) => dir !== personal),
+      personal,
+    ]
 
-  return { synced: Promise.resolve(team.synced) }
+  return { synced: Promise.resolve(team.synced), skills: team.names() }
 }

@@ -18,6 +18,7 @@ import { invokeUpdateHandler, observeAutonomousUpdates } from './autonomous-sess
 import { markBackgroundWorkLost } from './background-work'
 import { publishLostSessionHandoff } from './runtime-handoff-store'
 import { forgetRuntimeState, holdRuntimeState } from './runtime-state-store'
+import { storedRuntime } from './session-context'
 import { claimSession, holdSession } from './session-holder'
 import { releaseSession } from './session-release'
 import { closeAutonomousTranscript, RUNTIME_CWD, sessionWorking } from './team-openab-runtime'
@@ -37,9 +38,8 @@ export async function isOnline(url: string): Promise<boolean> {
 }
 
 /**
- * Resolves once the computer holding a local runtime is online: at once while
- * its tunnel is open, else at that tunnel's next heartbeat. A cloud runtime has
- * no such signal and resolves at once.
+ * Resolves once the computer holding a local runtime is online: at once while its tunnel is
+ * open, else at that tunnel's next heartbeat. A cloud runtime has no such signal: at once.
  */
 export async function untilOnline(url: string): Promise<void> {
   const computer = parseLocalRuntimeUrl(url)
@@ -145,7 +145,7 @@ export async function resumeSessionOn(
       RUNTIME_CWD,
       session.mcpServers,
       session.systemPrompt,
-      session.runtime,
+      await storedRuntime(session),
       getSessionResumeFence(session),
       receivedMeta(session.openabSessionId),
     )
