@@ -8,7 +8,7 @@ import { ProgressWheel } from './ProgressWheel'
 import type { PartStatus } from './delegation'
 import type { ReactNode } from 'react'
 
-const ROW = 'flex min-h-10 w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-start'
+const ROW = 'flex min-h-10 min-w-0 flex-1 items-center gap-2.5 rounded-lg px-2 py-1.5 text-start'
 
 /** A line of a card that follows work: how the part stands, what it is and who does it. */
 export function PartLine({
@@ -19,6 +19,8 @@ export function PartLine({
   standing,
   who,
   onOpen,
+  action,
+  below,
 }: {
   status: PartStatus
   /** The statuses under a part that was split too, drawn as its slice. */
@@ -28,6 +30,10 @@ export function PartLine({
   standing: ReactNode
   who: { id: string; name?: string; avatar?: string; avatarBackground?: string }
   onOpen?: () => void
+  /** A button beside the line; null keeps its place, so the lines of one card stay aligned. */
+  action?: ReactNode
+  /** What that button opened. */
+  below?: ReactNode
 }) {
   const { Icon, tone } = PART_STATUSES[status]
   const moving = status === 'running'
@@ -75,20 +81,24 @@ export function PartLine({
 
   return (
     <li>
-      {onOpen ? (
-        <button
-          type="button"
-          onClick={onOpen}
-          className={clsx(
-            ROW,
-            'cursor-pointer outline-none hover:bg-state-hover focus-visible:ring-2 focus-visible:ring-line-focus',
-          )}
-        >
-          {content}
-        </button>
-      ) : (
-        <div className={ROW}>{content}</div>
-      )}
+      <div className="flex items-center gap-1">
+        {onOpen ? (
+          <button
+            type="button"
+            onClick={onOpen}
+            className={clsx(
+              ROW,
+              'cursor-pointer outline-none hover:bg-state-hover focus-visible:ring-2 focus-visible:ring-line-focus',
+            )}
+          >
+            {content}
+          </button>
+        ) : (
+          <div className={ROW}>{content}</div>
+        )}
+        {action !== undefined && <span className="flex w-6 shrink-0">{action}</span>}
+      </div>
+      {below}
     </li>
   )
 }
