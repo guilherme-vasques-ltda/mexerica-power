@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { execFileSync, spawn } from 'node:child_process'
-import { mkdir, writeFile } from 'node:fs/promises'
+import { copyFile, mkdir, mkdtemp, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { setTimeout } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
@@ -41,6 +41,37 @@ try {
     join(desktop, 'scripts/mexerica/prova-motor/corner-cookies.cjs'),
   ], { timeout: 45_000, stdio: 'inherit' })
   summary.cookieProbe = true
+  const fixtures = await mkdtemp(join(process.env.RUNNER_TEMP, 'corner-fixtures-'))
+
+  execFileSync('curl', [
+    '-fsSL', '-o', join(fixtures, 'mongo.tgz'),
+    'https://fastdl.mongodb.org/osx/mongodb-macos-arm64-8.0.17.tgz',
+  ], { stdio: 'inherit' })
+  execFileSync('tar', ['-xzf', join(fixtures, 'mongo.tgz'), '-C', fixtures, '--strip-components', '1'])
+  const tcc = '/Library/Application Support/com.apple.TCC/TCC.db'
+  for (const name of ['Accessibility', 'ScreenCapture', 'ListenEvent', 'PostEvent']) {
+    execFileSync('sudo', ['sqlite3', tcc, `insert or replace into access(service,client,client_type,auth_value,auth_reason,auth_version,flags) values('kTCCService${name}','computer.mexerica.desktop',0,2,4,1,0)`])
+  }
+  const source = join(process.env.HOME, 'src')
+  const runner = join(source, 'scripts/e2e/skyberga-requests/corner-run.mjs')
+
+  await copyFile(join(here, 'corner-run-bench.mjs'), runner)
+  try {
+    execFileSync('node', ['--experimental-strip-types', runner, join(install, 'Mexerica.app')], {
+      cwd: source,
+      timeout: 900_000,
+      env: {
+        ...process.env,
+        PATH: `${process.env.HOME}/t/node_modules/.bin:${process.env.PATH}`,
+        E2E_ARTIFACTS: fixtures,
+        MONGOD: join(fixtures, 'bin/mongod'),
+      },
+      stdio: 'ignore',
+    })
+  } finally {
+    await copyFile(join(fixtures, 'corner-cases.json'), join(output, 'corner-cases.json')).catch(() => {})
+  }
+  summary.fullRequests = 'See corner-cases.json for pass, blocked and not-run counts.'
 } finally {
   await writeFile(join(output, 'corner-smoke.json'), `${JSON.stringify(summary, null, 2)}\n`)
 }
