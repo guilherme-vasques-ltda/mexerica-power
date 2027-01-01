@@ -10,6 +10,7 @@ import { endCloudMachine, endCloudMachines } from '../box-drivers/lifecycle'
 import { CLOUD_MACHINES_TEAM_DATA } from '../team-data/cloud-machines-data'
 
 import { LIMITS, cloudBench } from './bench.fixture'
+import { cloudAvailability } from './availability'
 import { sleepCloudComputer, startCloudComputer } from './computer'
 import { CLOUD_WORK_SPANS, cloudWorkSpans, openSpanOf, secondsSince, spansSince } from './spans'
 import { sweepCloudWork } from './sweep'
@@ -426,5 +427,45 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('cloud work with MongoDB', () => 
     await start(owner(team))
     await erase('eraseTeam', team, { teamId: team })
     expect(await cloudWorkSpans().countDocuments({ teamId: team })).toBe(0)
+  })
+
+  test('availability says why not, and never orders, wakes or records anything', async () => {
+    const work = owner(team)
+    const ask = (teamId = team, userId = work.userId) =>
+      cloudAvailability({ teamId, userId }, bench.deps)
+
+    expect(await ask()).toEqual({ available: true, hoursLeft: 20 })
+    expect(bench.api.calls).toEqual([])
+    expect(await cloudMachines().countDocuments()).toBe(0)
+    expect(await cloudWorkSpans().countDocuments()).toBe(0)
+
+    bench.outside.add('stranger')
+    expect(await ask(team, 'stranger')).toEqual({ available: false, reason: 'off', hoursLeft: 0 })
+    expect(await ask('other')).toEqual({ available: false, reason: 'off', hoursLeft: 0 })
+    bench.limits.set('no-plan', { ...LIMITS, teamSeconds: 0 })
+    expect(await ask('no-plan')).toEqual({ available: false, reason: 'no_plan', hoursLeft: 0 })
+
+    bench.limits.set(team, { ...LIMITS, maxRunning: 1 })
+    await start(work)
+    expect(await ask()).toEqual({ available: false, reason: 'busy', hoursLeft: 19.5 })
+    bench.limits.set(team, { ...LIMITS, dailyMicros: 500 })
+    expect((await ask()).reason).toBe('busy')
+    bench.limits.set(team, { ...LIMITS, teamSeconds: 31 * 60 })
+    expect((await ask()).reason).toBe('no_hours')
+  })
+
+  test('someone who left the team starts nothing, and what they left on stops', async () => {
+    const work = owner(team)
+    const row = await start(work)
+
+    bench.working.add(row.deviceId)
+    bench.outside.add(work.userId)
+    await sweep()
+
+    expect(bench.api.server.machineState(row.machineId)).toBe('paused')
+    expect(await openSpanOf(row._id)).toBeNull()
+    expect(
+      await startCloudComputer(work, bench.deps).catch((error: { code: string }) => error.code),
+    ).toBe('forbidden')
   })
 })

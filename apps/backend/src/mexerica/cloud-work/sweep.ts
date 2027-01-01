@@ -78,6 +78,8 @@ async function check(seen: Seen, now: Date, deps: CloudWorkDeps): Promise<void> 
     return
   }
   if (!(await deps.limits(row.teamId, now))) return sleepFor('switched_off', seen, deps)
+  // Whoever left the team stops using its hours, even with work going on.
+  if (!(await deps.isMember(userId, row.teamId))) return sleepFor('left_team', seen, deps)
   if (!deviceId) return
   const busy = await deps.busy(userId, deviceId)
   const used = Math.max((await deps.usedAt(userId, deviceId)) ?? 0, span.readyAt.getTime())
