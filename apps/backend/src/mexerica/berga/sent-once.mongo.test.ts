@@ -6,8 +6,12 @@ import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { threadReminderId } from '@/lib/agent/thread-report-notice'
 import { closeDb, connectDb } from '@/lib/db'
 
+import { mcpHeldAgain } from '../destinations/mcp'
+
 import { attemptBrief, retryBrief } from './dispatch-brief'
 import { bergaRequests } from './dispatch-store'
+import { resumeCrashedStep } from './run-crash'
+import { noteBergaRunEnd } from './run-crash-hook'
 import { heldAgain, sentOnceDeps } from './sent-once'
 
 import type { BergaRequestDoc, StoredStep } from './dispatch-store'
@@ -68,6 +72,14 @@ const stall = async (sessionId: string) => {
     { 'steps.sessionId': sessionId },
     { $set: { 'steps.0.retriedAt': new Date() } },
   )
+  await Bun.sleep(2)
+}
+
+/** The Task's run ends unexpectedly, as the turn reports it. */
+const crash = async (sessionId: string, noted: (step: StoredStep) => boolean) => {
+  await Bun.sleep(2)
+  noteBergaRunEnd({ userId: USER, teamId: TEAM, sessionId }, 'error')
+  while (!noted(await stepOf(sessionId))) await Bun.sleep(5)
   await Bun.sleep(2)
 }
 
@@ -179,6 +191,83 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a step asked again, with MongoDB
     } as never)
     await Bun.sleep(2)
     expect(await heldAgain(who, 'pay_invoice', { invoice: '1' })).toContain('Not done')
+  })
+
+  test('a run that ended unexpectedly holds them too, down and after it runs again', async () => {
+    answers('rejected')
+    const who = { userId: USER, sessionId: await open() }
+
+    await heldAgain(who, 'pay_invoice', { invoice: '1' })
+    await crash(who.sessionId, (step) => step.status === 'failed')
+    expect(await heldAgain(who, 'pay_invoice', { invoice: '1' })).toContain('Not done')
+    const doc = (await bergaRequests().findOne({ 'steps.sessionId': who.sessionId }))!
+
+    expect(await resumeCrashedStep(doc, doc.steps[0]!)).toBe(true)
+    expect(await heldAgain(who, 'pay_invoice', { invoice: '1' })).toContain('Not done')
+  })
+
+  test('so does one that ended while its request was paused or stopping', async () => {
+    answers('rejected')
+    for (const state of ['pausedAt', 'stopRequestedAt']) {
+      const who = { userId: USER, sessionId: await open() }
+      const request = { 'steps.sessionId': who.sessionId }
+
+      await heldAgain(who, 'pay_invoice', { invoice: '1' })
+      await bergaRequests().updateOne(request, { $set: { [state]: new Date() } })
+      await crash(who.sessionId, (step) => Boolean(step.lastCrashAt))
+      await bergaRequests().updateOne(request, { $unset: { [state]: '' } })
+      expect((await stepOf(who.sessionId)).status).toBe('running')
+      expect(await heldAgain(who, 'pay_invoice', { invoice: '1' })).toContain('Not done')
+    }
+  })
+
+  test('a payment is remembered however much is made after it', async () => {
+    answers('rejected')
+    const who = { userId: USER, sessionId: await open() }
+
+    await heldAgain(who, 'pay_invoice', { invoice: '1' })
+    for (let row = 0; row < 205; row++) await heldAgain(who, 'create_row', { row })
+    expect((await stepOf(who.sessionId)).sent!.length).toBeLessThanOrEqual(201)
+    await stall(who.sessionId)
+    expect(await heldAgain(who, 'pay_invoice', { invoice: '1' })).toContain('Not done')
+    expect(await heldAgain(who, 'create_row', { row: 204 })).toContain('Not done')
+  })
+
+  test('the card hides secrets and stays short', async () => {
+    answers('rejected')
+    const who = { userId: USER, sessionId: await open() }
+    const args = {
+      amount: 10,
+      api_key: 'AAA',
+      authorization: 'Bearer BBB',
+      cvv: '987',
+      card: { number: '4111111111111111' },
+      items: Array.from({ length: 5000 }, (_, index) => `line ${String(index)}`),
+    }
+
+    await heldAgain(who, 'pay_invoice', args)
+    await stall(who.sessionId)
+    await heldAgain(who, 'pay_invoice', args)
+    expect(lines[0]).not.toMatch(/AAA|BBB|987|4111/u)
+    expect(lines[0]).toContain('"amount":10')
+    expect(lines[0]!.length).toBeLessThan(1200)
+  })
+
+  test('a service called without arguments is held as well', async () => {
+    answers('rejected')
+    const who = { userId: USER, sessionId: await open() }
+    const body = new TextEncoder().encode(
+      JSON.stringify({
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'tools/call',
+        params: { name: 'publish_now' },
+      }),
+    )
+
+    expect(await mcpHeldAgain(body, who)).toBeUndefined()
+    await stall(who.sessionId)
+    expect(await mcpHeldAgain(body, who)).toContain('Not done')
   })
 
   test('a thread the Task opened counts as the Task', async () => {

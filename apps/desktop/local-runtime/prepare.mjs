@@ -32,6 +32,7 @@ import { parseArgs } from 'node:util'
 
 import { patchDesktopAdapter, patchDesktopBridge, patchDesktopShim } from './adapter-patches.mjs'
 import { deviceAppsHelperArgs } from './mexerica/device-apps-helper.mjs'
+import { checkPi, stagePi } from './mexerica/pi-package.mjs'
 import { findBrokenLinks, findMissingShared } from './bundle-check.mjs'
 import {
   ATTACHMENT_JOB,
@@ -72,7 +73,8 @@ export const ADAPTERS = {
   opencode: { shim: true, entry: 'index.mjs', version: 'opencode@acp-shim+mexerica-plan-first.1' },
   dsh: { shim: true, entry: 'index.mjs', version: 'dsh@acp-shim' },
   hermes: { shim: true, entry: 'index.mjs', version: 'hermes@acp-shim' },
-  // Pi speaks its own RPC: the shim runs it through the pi-acp adapter, installed beside it.
+  // Pi speaks its own RPC: the shim runs it through the pi-acp adapter, installed beside it with
+  // Pi itself (mexerica/pi-package.mjs).
   cursor: { shim: true, entry: 'index.mjs', version: 'cursor@acp-shim' },
   codebuddy: { shim: true, entry: 'index.mjs', version: 'codebuddy@acp-shim' },
   minimax: { shim: true, entry: 'index.mjs', version: 'minimax@acp-shim' },
@@ -157,19 +159,23 @@ function buildShim(provider, out) {
     join(out, 'index.mjs'),
     `import { runShim } from './acp-shim.mjs'\n\nrunShim({ provider: ${JSON.stringify(provider)} })\n`,
   )
+  const install = (cwd) =>
+    run(
+      'npm',
+      ['ci', '--omit=dev', '--omit=optional', '--ignore-scripts', '--no-audit', '--no-fund'],
+      cwd,
+    )
   // The adapter the shim runs the agent through, at the version its lockfile pins.
   const { dir } = ADAPTERS[provider]
 
   if (dir) {
     for (const file of ['package.json', 'package-lock.json'])
       cpSync(join(RUNTIME_DIR, dir, file), join(out, file))
-    run(
-      'npm',
-      ['ci', '--omit=dev', '--omit=optional', '--ignore-scripts', '--no-audit', '--no-fund'],
-      out,
-    )
+    install(out)
     rmSync(join(out, 'node_modules', '.bin'), { recursive: true, force: true })
   }
+  if (provider === 'pi')
+    stagePi(join(RUNTIME_DIR, 'pi'), join(cache, 'adapter-work-pi'), out, install)
   writeFileSync(join(out, '.complete'), '')
 
   return out
@@ -627,6 +633,7 @@ export async function prepare({
 
     if (missing.length)
       throw new Error(`${target}: missing shared runtime code: ${missing.join(', ')}`)
+    if (target === `${process.platform}-${process.arch}`) checkPi(join(out, 'adapters', 'pi'))
     rmSync(final, { recursive: true, force: true })
     renameSync(out, final)
     console.log(`[local-runtime] staged ${final}`)

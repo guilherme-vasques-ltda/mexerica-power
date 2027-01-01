@@ -5,7 +5,7 @@ import { outlinePrompt, writePrompt } from './ai-prompt'
 import { bookIndex, groupPages } from './book-visibility'
 import { readOutline } from './outline'
 import { RunFailure } from './run'
-import { UNTITLED, WIKI_LIMITS, isItem, mergeSources, newId, sourceKey } from './schema'
+import { UNTITLED, WIKI_LIMITS, isItem, newId, partSources, sourceKey } from './schema'
 import { repoOverview, sourceFiles } from './source-data'
 import { firstWords } from './text'
 
@@ -14,7 +14,7 @@ import type { PageDraft } from './ai-parse'
 import type { WikiItem } from './items'
 import type { WikiRun } from './run'
 import type { WikiBlock, WikiBook, WikiSource } from './schema'
-import type { RepoSnapshot } from './source-data'
+import type { RepoSnapshot, Subject } from './source-data'
 
 /** The most pages one outline plans. */
 const OUTLINE = 60
@@ -45,7 +45,7 @@ async function snapshotsOf(run: WikiRun, repos: readonly ProjectRepo[]) {
  */
 export async function planBook(run: WikiRun) {
   const fresh = run.repos.filter((repo) => !run.wiki.heads[repo.fullName])
-  const items = run.wiki.itemsAt ? [] : [...run.items]
+  const keys = run.wiki.itemsAt ? [] : run.items.map((item) => item.key)
 
   await planPages(run, {
     repos: fresh.filter((repo) => !run.closed.has(keyOf(repo))),
@@ -53,8 +53,14 @@ export async function planBook(run: WikiRun) {
   })
   for (const repo of fresh)
     if (run.closed.has(keyOf(repo))) await planPages(run, { signature: keyOf(repo), repos: [repo] })
-  while (items.length)
-    await planPages(run, { items: items.splice(0, WIKI_LIMITS.looseItems), brief: true })
+  while (keys.length) {
+    const batch = new Set(keys.splice(0, WIKI_LIMITS.looseItems))
+
+    await run.check()
+    const items = run.items.filter((item) => batch.has(item.key))
+
+    if (items.length) await planPages(run, { items, brief: true })
+  }
 }
 
 async function planPages(
@@ -138,12 +144,17 @@ async function planPages(
 }
 
 /** Everything the given sources say now: files, notes, Works and the project's own words. */
-export async function sourceText(run: WikiRun, sources: readonly WikiSource[]): Promise<string> {
-  const cited = new Set(sources.map(sourceKey))
+export async function sourceText(
+  run: WikiRun,
+  pages: readonly Subject[],
+  chars?: number,
+): Promise<string> {
+  const cited = new Set(pages.flatMap((page) => page.sources).map(sourceKey))
   const repos = run.repos.filter((repo) => cited.has(`repo:${keyOf(repo)}`))
   const files = await sourceFiles(
     new Map((await snapshotsOf(run, repos)).map((row) => [row.repo.toLowerCase(), row])),
-    sources,
+    pages,
+    chars,
   )
 
   return [
@@ -160,6 +171,7 @@ export async function writeBook(run: WikiRun) {
   const again = new Set<string>()
 
   for (;;) {
+    await run.check()
     const waiting = new Set(run.wiki.toWrite)
     const todo = (await run.view()).pages.filter((page) => waiting.has(page.id))
     const first = todo.filter((page) => !again.has(page.id))
@@ -172,7 +184,7 @@ export async function writeBook(run: WikiRun) {
     if (!group) return
     const sources = group.pages.flatMap((page) => page.sources)
     const unread = run.unread
-    const data = await sourceText(run, sources)
+    const data = await sourceText(run, group.pages)
 
     if (run.unread > unread) throw new RunFailure('repo_unavailable', true)
     const drafts = data
@@ -214,6 +226,7 @@ function writePages(
   const taken = new Set([...book.pages, ...book.blocks].map((row) => row.id))
   const written = [...drafts].flatMap(([page, draft]) => {
     const old = book.blocks.filter((block) => block.page === page)
+    const own = book.pages.find((row) => row.id === page)?.sources ?? []
     const placed = draft.blocks.map((part): WikiBlock => {
       const same = old.find((block) => block.heading === part.heading)
 
@@ -222,7 +235,7 @@ function writePages(
 
       taken.add(id)
 
-      return { id, page, ...part, by: 'ai', sources: mergeSources(sources, WIKI_LIMITS.blockPaths) }
+      return { id, page, ...part, by: 'ai', sources: partSources(own, sources) }
     })
 
     return [
