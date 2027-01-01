@@ -1,5 +1,7 @@
 import { Button } from '../../../components/ui/button'
 import { t } from '../../../i18n'
+import { measuredCost } from '../../delegation-card/delegation'
+import { approxUsd } from '../../voice/cost'
 import { PauseStatus, RequestActions } from '../RequestActions'
 
 import { ColumnSteps } from './ColumnSteps'
@@ -12,21 +14,26 @@ export function EntryDetails({
   teamId,
   names,
   refresh,
+  conversation,
   onOpenConversation,
 }: {
   request: BergaRequest | undefined
   teamId: string
   names: ReadonlyMap<string, string>
   refresh: () => Promise<unknown>
-  onOpenConversation: (() => void) | undefined
+  /** What "Open conversation" opens. */
+  conversation: string
+  onOpenConversation: ((sessionId: string) => void) | undefined
 }) {
+  const cost = request && measuredCost(request)
+
   return (
     <>
-      {request && <ColumnSteps steps={request.steps} names={names} />}
+      {request && <ColumnSteps steps={request.steps} names={names} onOpen={onOpenConversation} />}
       {request && <PauseStatus request={request} />}
       <div className="flex flex-wrap items-center gap-1.5 ps-4">
         {onOpenConversation && (
-          <Button size="sm" variant="ghost" onClick={onOpenConversation}>
+          <Button size="sm" variant="ghost" onClick={() => onOpenConversation(conversation)}>
             {t('Open conversation')}
           </Button>
         )}
@@ -37,6 +44,11 @@ export function EntryDetails({
             teamId={teamId}
             refresh={refresh}
           />
+        )}
+        {cost !== undefined && (
+          <span className="ms-auto text-[12.5px] tabular-nums text-secondary">
+            {approxUsd(cost)}
+          </span>
         )}
       </div>
     </>

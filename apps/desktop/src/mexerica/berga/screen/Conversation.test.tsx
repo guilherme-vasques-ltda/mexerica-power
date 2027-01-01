@@ -54,7 +54,7 @@ const waiting = {
   owned: true,
 }
 let rows: (typeof waiting)[] = []
-const active: boolean[] = []
+let towerReads = 0
 
 const realInbox = await import('../../../views/inbox/useInbox')
 
@@ -68,11 +68,11 @@ mock.module('../../../views/inbox/useInbox', () => ({
   },
 }))
 mock.module('../useTower', () => ({
-  useTower: (_team: string, _user: string, _inbox: unknown, on = true) => {
-    active.push(on)
+  useTower: () => {
+    towerReads += 1
 
     return {
-      tower: { refetch: async () => {} },
+      tower: { isPending: false, hasNextPage: false, refetch: async () => {} },
       page: { requests: [], proposals: [], bots: [] },
       rows,
       names: new Map(),
@@ -81,6 +81,10 @@ mock.module('../useTower', () => ({
   },
 }))
 
+const realQueries = await import('../queries')
+
+mock.module('../queries', () => ({ ...realQueries, useBergaEnabled: () => true }))
+
 const { queryClient } = await import('../../../lib/query/client')
 const { BergaAssistantMessage } = await import('../BergaSpeech')
 const { UserMessage } = await import('../../../components/agent/panel/UserMessage')
@@ -88,6 +92,7 @@ const { BergaScreenContext } = await import('./context')
 const { RequestLine } = await import('./RequestLine')
 const { useWaitingLine } = await import('./useWaitingLine')
 const { resetTowerColumnForTest, setTowerColumn } = await import('./column')
+const { TowerColumn } = await import('./TowerColumn')
 const { ConversationMessageList } =
   await import('../../../components/agent/panel/conversationMessageList')
 
@@ -97,7 +102,7 @@ const { createRoot } = await import('react-dom/client')
 beforeEach(() => {
   answers.length = 0
   opened.length = 0
-  active.length = 0
+  towerReads = 0
   rows = []
   dom.document.body.innerHTML = ''
   dom.localStorage.clear()
@@ -273,7 +278,21 @@ function Above({ berga }: { berga: boolean }) {
   )
 }
 
-test('no waiting line with the switch off, in another chat or with the column open', async () => {
+/** Berga's chat as the screen wires it: the column beside the line above the box. */
+const beside = () =>
+  createElement(
+    'div',
+    null,
+    createElement(TowerColumn, {
+      teamId: 'team',
+      userId: 'me',
+      summaryOpen: false,
+      onOpenConversation: () => {},
+    }),
+    createElement(Above, { berga: true }),
+  )
+
+test('with the switch off, or in another chat, the line never reads the tower', async () => {
   rows = [waiting]
   setTowerColumn({ open: false })
   for (const [screen, berga] of [
@@ -283,11 +302,15 @@ test('no waiting line with the switch off, in another chat or with the column op
     const view = await render(createElement(Above, { berga }), screen)
 
     assert.equal(view.find('[data-waiting-line]'), null)
-    assert.equal(active.at(-1), false)
+    assert.equal(towerReads, 0)
     await view.unmount()
   }
+})
+
+test('with the column open there is no line', async () => {
+  rows = [waiting]
   setTowerColumn({ open: true })
-  const view = await render(createElement(Above, { berga: true }), true)
+  const view = await render(beside(), true)
 
   assert.equal(view.find('[data-waiting-line]'), null)
   await view.unmount()
@@ -296,14 +319,54 @@ test('no waiting line with the switch off, in another chat or with the column op
 test('collapsed, the line answers in place and leaves with the last one', async () => {
   rows = [waiting]
   setTowerColumn({ open: false })
-  const view = await render(createElement(Above, { berga: true }), true)
+  const view = await render(beside(), true)
 
   assert.match(view.text() ?? '', /1 waits for your answer/u)
   await view.click('1 waits for your answer')
   assert.match(view.text() ?? '', /Renew for one year or two\?/u)
   await view.click('2 years')
   assert.equal(answers[0]?.[2], 'q1')
-  await view.draw(createElement(Above, { berga: true }))
+  await view.draw(beside())
+  await settle()
   assert.equal(view.find('[data-waiting-line]'), null)
+  await view.unmount()
+})
+
+test('each step opens its own conversation, names who when several, and shows its cost', async () => {
+  const until = {
+    pullRequest: '',
+    attempt: 1,
+    maxAttempts: 1,
+    maxCostUsd: 5,
+    costUsd: 0.5,
+    attempts: [],
+  }
+  const view = await render(
+    line({
+      steps: [
+        { botId: 'fix', title: 'List it', status: 'done', sessionId: 'one', until },
+        {
+          botId: 'mail',
+          title: 'Send it',
+          status: 'pending',
+          until,
+          project: { id: 'p', name: 'Aurora' },
+        },
+      ],
+    }),
+    true,
+  )
+
+  await view.click('Check the folder')
+  assert.match(view.text() ?? '', /List itUpkeep.*Send itJob · Aurora/u)
+  assert.match(view.text() ?? '', /≈/u)
+  assert.equal(
+    [...view.container.querySelectorAll('button')].some((one) =>
+      one.textContent?.includes('Send it'),
+    ),
+    false,
+  )
+  await view.click('List it')
+  assert.deepEqual(opened, ['one'])
   await view.unmount()
 })

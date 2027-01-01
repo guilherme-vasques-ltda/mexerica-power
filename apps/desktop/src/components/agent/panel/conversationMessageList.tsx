@@ -201,7 +201,7 @@ function MessageList({
 
   return (
     // The composer's inner padding, so messages stay inside its edges; none in Berga's new screen.
-    <div className={clsx('flex flex-col gap-4', !newScreen && 'px-3')}>
+    <div className={clsx('flex flex-col', newScreen ? 'gap-3' : 'gap-4 px-3')}>
       {hasEarlier && (
         <div
           // Read by SessionFindBar: part of the conversation is not in the DOM.
@@ -256,7 +256,8 @@ function MessageList({
                 key={m.id}
                 data-message-id={m.id}
                 {...quotableMessageAttrs(m.id, m.metadata?.sender.displayName || t('You'))}
-                className="mt-4 transition-shadow first:mt-0" // A new turn: the room goes above it.
+                // A new turn: the room goes above it.
+                className={clsx(!newScreen && 'mt-4', 'transition-shadow first:mt-0')}
                 style={wrapperStyle}
               >
                 <UserMessage

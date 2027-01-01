@@ -116,7 +116,8 @@ export function ColumnEntry({
             teamId={teamId}
             names={names}
             refresh={refresh}
-            onOpenConversation={() => onOpenConversation(conversation)}
+            conversation={conversation}
+            onOpenConversation={onOpenConversation}
           />
         </div>
       )}

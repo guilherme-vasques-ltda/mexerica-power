@@ -4,32 +4,30 @@ import { useId, useRef, useState } from 'react'
 
 import { t } from '../../../i18n'
 import { ProposalCard } from '../ProposalCard'
-import type { useTower } from '../useTower'
+import { useTower } from '../useTower'
 
 import { ColumnEntry } from './ColumnEntry'
+import { waitingOf } from './sections'
 
-import type { Entry } from './sections'
-import type { BergaProposal } from '../contract'
 import type { KeyboardEvent } from 'react'
+
+const noInbox = () => {}
 
 /** What waits for the person, one line that opens into the column's rows. */
 export function WaitingLine({
-  entries,
-  proposals,
-  state,
   teamId,
+  userId,
   onOpenConversation,
 }: {
-  entries: Entry[]
-  proposals: BergaProposal[]
-  state: ReturnType<typeof useTower>
   teamId: string
+  userId: string
   onOpenConversation: (sessionId: string) => void
 }) {
   const [open, setOpen] = useState(false)
   const button = useRef<HTMLButtonElement>(null)
   const listId = useId()
-  const count = entries.length + proposals.length
+  const state = useTower(teamId, userId, noInbox)
+  const { entries, proposals, count } = waitingOf(state.rows, state.page)
   const refresh = () => state.tower.refetch()
   const close = (event: KeyboardEvent<HTMLDivElement>) => {
     // A dialog a row opened is outside this box, and Escape there is its own.
@@ -40,6 +38,8 @@ export function WaitingLine({
     setOpen(false)
     button.current?.focus()
   }
+
+  if (!count) return null
 
   return (
     <div

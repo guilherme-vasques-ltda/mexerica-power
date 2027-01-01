@@ -99,9 +99,8 @@ export function RequestLine({
             teamId={teamId}
             names={names}
             refresh={refresh}
-            onOpenConversation={
-              onOpenConversation && (() => onOpenConversation(stepConversation(request)))
-            }
+            conversation={stepConversation(request)}
+            onOpenConversation={onOpenConversation}
           />
         </div>
       </Collapsible.Panel>

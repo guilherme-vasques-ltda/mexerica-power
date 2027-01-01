@@ -170,6 +170,32 @@ SCENES.chat = { tower: page(finished, [menu]), asked: [] }
 SCENES.card = { tower: page(finished, [folder, menu]), asked: [] }
 SCENES.collapsed = { tower: page(finished, [accountant, domain, folder, menu]), asked: questions }
 
+// ?scene=team: one request handed to three Agents, with projects and a measured cost.
+const shop = { id: 'aurora', name: 'Loja Aurora' }
+const spring = request('spring', 'Campanha de primavera', 'running', [
+  ['images', 'Fotografar as novidades', 'done'],
+  ['email', 'Pedir os preços ao fornecedor', 'running'],
+  ['upkeep', 'Publicar no site', 'pending'],
+])
+
+spring.steps = spring.steps.map((step, index) => ({
+  ...step,
+  ...(index === 1 ? {} : { project: shop }),
+  ...(step.status === 'pending' ? { sessionId: undefined } : {}),
+  until: {
+    pullRequest: 'https://github.com/example/shop/pull/1',
+    attempt: 1,
+    maxAttempts: 1,
+    maxCostUsd: 2,
+    costUsd: 0.14,
+    attempts: [],
+  },
+}))
+// The tool's result carries no cost yet; the tower's reading brings it.
+const asHanded = { ...spring, steps: spring.steps.map(({ until: _until, ...step }) => step) }
+
+SCENES.team = { tower: page(finished, [spring, menu]), asked: [] }
+
 const words = (text: string) => ({ type: 'text' as const, text })
 const said = (id: string, text: string) => ({
   id,
@@ -185,14 +211,14 @@ const answered = (id: string, ...parts: unknown[]) => ({
   createdAt: Date.parse(now),
 })
 
-const delegated = {
+const delegated = (handed: BergaRequest) => ({
   type: 'tool',
   toolCallId: 'delegate',
   toolName: 'mcp__nuphos-tools__berga_delegate',
   state: 'output-available',
   input: {},
-  output: { content: [words(JSON.stringify(folder))] },
-}
+  output: { content: [words(JSON.stringify(handed))] },
+})
 
 export function transcript(name: string) {
   const start = [
@@ -211,7 +237,11 @@ export function transcript(name: string) {
   return [
     ...start,
     said('u3', 'Pode pedir.'),
-    answered('a2', words('Pedi ao Agente de Manutenção. Aviso aqui quando terminar.'), delegated),
+    answered(
+      'a2',
+      words('Pedi ao Agente de Manutenção. Aviso aqui quando terminar.'),
+      delegated(name === 'team' ? asHanded : folder),
+    ),
   ]
 }
 

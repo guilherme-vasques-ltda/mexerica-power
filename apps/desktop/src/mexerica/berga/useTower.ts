@@ -36,15 +36,12 @@ function botNames(rows: readonly TowerRow[], page: TowerPage | undefined) {
 }
 
 /** The tower's pages, merged with live run states and the person's Inbox, then filtered. */
-export function useTower(teamId: string, userId: string, onOpenInbox: () => void, active = true) {
-  const tower = useInfiniteQuery({ ...towerQuery(teamId, userId), enabled: active }, queryClient)
+export function useTower(teamId: string, userId: string, onOpenInbox: () => void) {
+  const tower = useInfiniteQuery(towerQuery(teamId, userId), queryClient)
   const runtimes = useAgentRuntimeStates()
   const questions = useInboxQuestions(teamId)
   const [filter, setFilter] = useState<TowerFilter>(EMPTY_FILTER)
-  const capabilities = useQuery(
-    { ...bergaCapabilitiesQuery(teamId, userId), enabled: active },
-    queryClient,
-  )
+  const capabilities = useQuery(bergaCapabilitiesQuery(teamId, userId), queryClient)
   const enabled =
     !tower.isError && !capabilities.isError && capabilities.data?.requestPause === true
   const merged = useMemo(() => {

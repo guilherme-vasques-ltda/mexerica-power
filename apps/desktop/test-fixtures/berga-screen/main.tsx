@@ -1,6 +1,6 @@
 // The Control tower column of Berga's new screen, with made-up work:
 // ?scene=common|waiting|empty|many, ?theme=light|dark, ?locale=pt-BR|ur.
-// The chat beside it: ?scene=chat|card|collapsed.
+// The chat beside it: ?scene=chat|card|collapsed|team.
 import '@fontsource-variable/nunito'
 
 const params = new URLSearchParams(location.search)
@@ -57,4 +57,6 @@ window.api = new Proxy(answers, {
 }) as unknown as typeof window.api
 
 await import('../../src/index.css')
-await (['chat', 'card', 'collapsed'].includes(name) ? import('./chat') : import('./preview'))
+await (['chat', 'card', 'collapsed', 'team'].includes(name)
+  ? import('./chat')
+  : import('./preview'))

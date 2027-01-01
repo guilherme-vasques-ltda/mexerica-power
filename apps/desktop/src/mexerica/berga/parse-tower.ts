@@ -1,10 +1,11 @@
 import { parseLoopProposal, parseProposal } from './parse-proposal.ts'
 import { parseCeiling, parseRoute } from './parse-choice.ts'
 import { parseOutcome, parseReviewer } from './parse-outcome.ts'
-import { isRaw, list, optional, present, strings, text } from './parse-raw.ts'
+import { count, isRaw, list, optional, present, strings, text } from './parse-raw.ts'
 import { parseStepDependencies } from './parse-step-dependencies.ts'
 import { parseUntil } from './parse-until.ts'
-import { withRowExtras } from './parse-tower-row.ts'
+import { parseProject, withRowExtras } from './parse-tower-row.ts'
+import { parsePause } from './parse-pause.ts'
 import { AUTONOMY_ID, AUTONOMY_READS, AUTONOMY_STATUSES, TOWER_STATUSES } from './types.ts'
 
 import type { Raw } from './parse-raw.ts'
@@ -49,42 +50,6 @@ export function parseTowerItem(raw: Raw): TowerItem | null {
   ])
 }
 
-function parsePause(value: unknown, id: string): BergaRequest['pause'] {
-  if (!isRaw(value) || value.id !== id) return
-  const {
-    revision,
-    state,
-    pendingCount,
-    startingCount,
-    runningCount,
-    waitingCount,
-    uncertainCount,
-  } = value
-
-  if (state !== 'running' && state !== 'pausing' && state !== 'paused') return
-
-  if (
-    !count(revision) ||
-    !count(pendingCount) ||
-    !count(startingCount) ||
-    !count(runningCount) ||
-    !count(waitingCount) ||
-    !count(uncertainCount)
-  )
-    return
-
-  return {
-    id,
-    revision,
-    state,
-    pendingCount,
-    startingCount,
-    runningCount,
-    waitingCount,
-    uncertainCount,
-  }
-}
-
 function parseRequest(raw: Raw, enabled: boolean): BergaRequest | null {
   const requestId = text(raw.id)
 
@@ -104,6 +69,7 @@ function parseRequest(raw: Raw, enabled: boolean): BergaRequest | null {
       const outcome = parseOutcome(step.outcome)
       const until = parseUntil(step.until)
       const reviewer = parseReviewer(step.reviewer)
+      const project = parseProject(step.project)
 
       return optional(
         {
@@ -119,6 +85,7 @@ function parseRequest(raw: Raw, enabled: boolean): BergaRequest | null {
             : {}),
           ...(outcome ? { outcome } : {}),
           ...(reviewer ? { reviewer } : {}),
+          ...(project ? { project } : {}),
           ...(until ? { until } : {}),
           ...(step.held === true ? { held: true } : {}),
           ...(raw.status === 'running' &&
@@ -216,10 +183,6 @@ function approvalDates(value: unknown) {
   return strings(value)
     .filter((at) => Number.isFinite(Date.parse(at)))
     .slice(-5)
-}
-
-function count(value: unknown, max = Number.MAX_SAFE_INTEGER): value is number {
-  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 && value <= max
 }
 
 function parseRule(raw: Raw): AutonomyRule | null {
