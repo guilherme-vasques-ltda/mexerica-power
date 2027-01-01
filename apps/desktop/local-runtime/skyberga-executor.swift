@@ -883,6 +883,17 @@ private func drawnBySystem(_ item: AXUIElement) -> Bool {
     return role == "AXSheet" || (role == "AXSplitGroup" && attr(item, kAXWindowAttribute) == nil)
 }
 
+/// Safari counts the words beside an option as part of it, and at its middle those words answer and
+/// not the option. It is then the only one of its kind, at that very place, next to them.
+private func ownOption(in parent: AXUIElement, _ role: String, _ place: CGRect) -> AXUIElement? {
+    guard role == "AXRadioButton" || role == "AXCheckBox",
+          let children = attr(parent, kAXChildrenAttribute) as? [AXUIElement], children.count <= 64 else { return nil }
+    let options = children.filter { child in
+        attr(child, kAXRoleAttribute) as? String == role && frame(child).map { near($0, place) } == true
+    }
+    return options.count == 1 ? options[0] : nil
+}
+
 /// The requested control at its own center. What is drawn there may be a part of it, as the words of
 /// a button in a page, so its parents count. Chrome answers the first question from its last look at
 /// the page and only then looks again, so a different answer is asked a few more times. The windows that
@@ -902,6 +913,7 @@ private func exactElementAtCenter(_ app: AXUIElement, _ request: Request, field:
             guard let item = current else { break }
             if attr(item, kAXRoleAttribute) as? String == role,
                let place = frame(item), near(place, center) { return item }
+            if let option = ownOption(in: item, role, center) { return option }
             current = element(attr(item, kAXParentAttribute))
         }
     }

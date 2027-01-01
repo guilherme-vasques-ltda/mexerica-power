@@ -18,6 +18,7 @@ import { showsPage } from './recipient.ts'
 import { directOf, nameFieldOf } from './step-name.ts'
 import { createReadBack } from './step-read-back.ts'
 import { aimKey } from './aim.ts'
+import { ownName } from './beside.ts'
 import { pressesAnswer } from './approve-step.ts'
 import { questionOf } from './step-activity.ts'
 import { returnThatSends } from './return-question.ts'
@@ -283,7 +284,7 @@ export function createStepHands(deps: Deps) {
 
         return !signal.aborted
       }
-      const wanted = plain(selector.redactedLabel)
+      const wanted = plain(ownName(selector.redactedLabel))
       const seen = await watchFor(
         async () => {
           const state = await read(grant, signal).catch(() => null)

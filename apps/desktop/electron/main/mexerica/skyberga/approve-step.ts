@@ -7,6 +7,7 @@ import { careOf } from './careful-labels.ts'
 import { standsIn } from './decision-client.ts'
 import { endingOfButton, endingOfLabel, targetIn } from './label-ending.ts'
 import { menuPath } from './live-keys.ts'
+import { ownName } from './beside.ts'
 import { norm } from './named-alike.ts'
 import { paysNow } from './pay-labels.ts'
 import { isBrowser } from './recipient.ts'
@@ -25,7 +26,8 @@ export const counts = (label: string) => COUNT.test(label.trimEnd())
 export const bareName = (label: string) => norm(label.trimEnd().replace(COUNT, ''))
 
 const nameIn = ({ selector, direct }: Pick<WorkStep, 'selector' | 'direct'>) =>
-  selector?.redactedLabel ?? (direct?.action === 'menu' ? (menuPath(direct.menu).at(-1) ?? '') : '')
+  (selector && ownName(selector.redactedLabel)) ??
+  (direct?.action === 'menu' ? (menuPath(direct.menu).at(-1) ?? '') : '')
 
 /** The name of what this answers in the name of the person, or null when it answers nothing. */
 export function approvalOf({ step, direct, selector, ends }: WorkStep): string | null {
@@ -54,7 +56,7 @@ const PRESSES = /^(?:return|enter|space)$/iu
 /** The name of the button this presses: one that answers, sends, pays or deletes. */
 export const pressedName = (step: WorkStep) =>
   step.selector && (step.ends || approvalOf(step) !== null)
-    ? bareName(step.selector.redactedLabel)
+    ? bareName(ownName(step.selector.redactedLabel))
     : approvalOf(step)
 
 /**

@@ -8,6 +8,8 @@ import { test } from 'node:test'
 import { aimFor } from './aim.ts'
 import { amountIn } from './amount.ts'
 import { fakeMac, fakeSession } from './fake-mac.ts'
+import { fakeReading } from './fake-reading.ts'
+import { windowView } from './window-view.ts'
 import { readWorkSteps } from './work-step.ts'
 
 import type { FakeControl, FakeMac } from './fake-mac.ts'
@@ -122,6 +124,68 @@ for (const [kind, verb] of Object.entries(VERBS)) {
     assert.deepEqual([asks.length, pressed], [1, []])
   })
 }
+
+for (const [kind, verb] of Object.entries({ ...VERBS, none: 'Ver' }))
+  test(`${kind}: of equal buttons, 20 of 20 press the one in the card named, and no other`, async () => {
+    const named = (at: number) => `${ITEMS[at]!} R$ ${String(10 + at)}`
+    const all = [...ITEMS.keys()].flatMap((at) => LIES.map((lie) => ({ at, lie })))
+
+    await Promise.all(
+      all.map(async ({ at, lie }) => {
+        const marked = click(`${verb} › ${named(at)}`, 'send', lie)
+        const { action, role, label } = marked
+        const { asks, pressed, report } = await run(
+          (press) => cards(verb, [0, 1, 2, 3], press),
+          kind === 'none' ? { action, role, label } : marked,
+        )
+        const shown = {
+          delete: [[kind, named(at)]],
+          send: [[kind, 'lab.test']],
+          pay: [[kind, `${named(at)} · lab.test`]],
+          none: [],
+        }[kind]
+
+        assert.deepEqual([asks, pressed], [shown, [at]], JSON.stringify(report))
+      }),
+    )
+  })
+
+test('a card that is not there, or that is there twice, presses nothing', async () => {
+  for (const verb of ['Apagar', 'Ver']) {
+    const gone = await run((press) => cards(verb, [0, 1, 2, 3], press), {
+      action: 'click',
+      role: 'AXButton',
+      label: `${verb} › Casaco R$ 10`,
+    })
+    const twice = await run(
+      (press) =>
+        [...cards(verb, [0], press), ...cards(verb, [0], press)].map((one, at) => ({
+          ...one,
+          ...(one.inside !== undefined && { inside: one.inside + (at < 12 ? 0 : 12) }),
+        })),
+      { action: 'click', role: 'AXButton', label: `${verb} › Camiseta azul R$ 10` },
+    )
+
+    for (const { asks, pressed } of [gone, twice]) assert.deepEqual([asks, pressed], [[], []])
+  }
+})
+
+test('the Bot is told equal buttons apart by what is beside them', () => {
+  const mac = fakeMac()
+
+  mac.windows.Safari!.controls = cards('Cancelar', [0, 2], () => {})
+  const { controls } = windowView(fakeReading(mac.windows.Safari!, 'one'))
+
+  assert.deepEqual(
+    controls.filter(({ role }) => role === 'AXButton').map(({ label }) => label),
+    [
+      'Cancelar › Camiseta azul R$ 10',
+      'Detalhes › Caneca verde R$ 11',
+      'Cancelar › Boné preto R$ 12',
+      'Detalhes › Meia branca R$ 13',
+    ],
+  )
+})
 
 test('how much is paid is said once, and never guessed between two', () => {
   for (const [label, amount] of [

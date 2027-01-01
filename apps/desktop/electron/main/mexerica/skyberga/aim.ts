@@ -2,7 +2,7 @@
 // The very button a press reaches, as one reading of the window shows it. The question before it is
 // pressed says this, and the yes is good for this alone.
 import { amountIn, amountsIn } from './amount.ts'
-import { besideOf, nameOf } from './beside.ts'
+import { besideOf, nameOf, toldApart } from './beside.ts'
 import { standsIn } from './decision-client.ts'
 import { endingOfButton, targetIn } from './label-ending.ts'
 import { foldedItems, norm } from './named-alike.ts'
@@ -88,11 +88,13 @@ export function aimFor(window: Window, role: string, label: string): Aim | 'many
   )
   const names = ({ label: a, title, description }: Node) =>
     [a, title, description].flatMap((name) => (name ? norm(name) : []))
-  const exact = seen.filter((node) => names(node).includes(wanted))
+  const told = toldApart(nodes, role, label)
+  const exact = told ?? seen.filter((node) => names(node).includes(wanted))
   const stands = standsIn(wanted)
-  const found = exact.length
-    ? exact
-    : seen.filter((node) => names(node).some((name) => stands(name, node)))
+  const found =
+    told || exact.length
+      ? exact
+      : seen.filter((node) => names(node).some((name) => stands(name, node)))
 
   return found.length > 1 ? 'many' : aimAt(window, found[0])
 }

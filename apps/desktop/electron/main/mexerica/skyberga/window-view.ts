@@ -3,6 +3,7 @@
 import { createHash } from 'node:crypto'
 
 import { aimFor } from './aim.ts'
+import { redactedBeside, toldApart, withBeside } from './beside.ts'
 import { redactAxLabel } from './decision-client.ts'
 import { ordinaryOrigin } from './browser-page.ts'
 import { openNames } from './window-names.ts'
@@ -150,6 +151,7 @@ function pageContent(snapshot: AxSnapshot, inside: ReturnType<typeof insideField
   })
 
   const called = ({ role: wanted, redactedLabel }: NonNullable<WorkStep['selector']>) =>
+    toldApart(snapshot.nodes, wanted, redactedLabel) ??
     snapshot.nodes.filter(
       ({ role, title, label, description }) =>
         role === wanted && [title, label, description].includes(redactedLabel),
@@ -280,7 +282,8 @@ export function windowView(snapshot: AxSnapshot): WindowView {
     if (snapshot.windowsEditing?.hideLabel.has(index)) return []
     const fixedLabel = FIELDS.has(role) ? snapshot.windowsEditing?.fileNames.get(index) : label
     const text = fixedLabel || title || description || ''
-    const name = redactKeepingReceipt(text, above)
+    const own = redactKeepingReceipt(text, above)
+    const name = own && withBeside(own, redactedBeside(snapshot.nodes, node))
 
     above = text
 
