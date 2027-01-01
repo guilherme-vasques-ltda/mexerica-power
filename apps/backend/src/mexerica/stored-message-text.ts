@@ -2,6 +2,7 @@ import { parseMessageMetadata, renderAttributedMessage } from '@/lib/agent/messa
 
 import { relayBody } from './bot-topics/relay-types'
 import { outsideSpansBody, settledOutsideSpans, splitsPair } from './outside-content'
+import { savedHelpBody } from './skyberga/saved-help'
 
 import type { OutsideSpan } from './outside-content'
 
@@ -99,6 +100,8 @@ export function storedMessageBody(
 ): string {
   const shown = shownForModel(stored, metadata, view)
   const attribution = parseMessageMetadata(shown.metadata)
+
+  if (attribution?.savedHelp) return savedHelpBody(shown.text)
 
   return attribution?.botTopicRelay
     ? relayBody(shown.text)

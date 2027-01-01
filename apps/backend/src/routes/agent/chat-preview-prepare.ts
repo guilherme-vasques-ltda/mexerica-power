@@ -146,7 +146,8 @@ export function turnPrompt(args: {
   const final = args.resume === null ? args.inputs.at(-1) : undefined
   // Only a verified sender's words take the last block; an unattested message
   // stays fenced in the lead even when nothing was said after it.
-  const last = parseMessageMetadata(final?.metadata)?.unattested ? undefined : final
+  const author = parseMessageMetadata(final?.metadata)
+  const last = author?.unattested && !author.savedHelp ? undefined : final
   const turn =
     args.resume === null
       ? [
