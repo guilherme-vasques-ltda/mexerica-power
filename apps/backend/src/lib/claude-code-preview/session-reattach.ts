@@ -1,8 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { config } from '@/config'
 import { getConversationPreviewAttachment, isConversationArchived } from '@/lib/agent/db'
-import { sameRuntimeUrl } from '@/lib/agent/devices/local-runtime/address'
-import { parseLocalRuntimeUrl } from '@/lib/agent/devices/local-runtime/address'
+import { parseLocalRuntimeUrl, sameRuntimeUrl } from '@/lib/agent/devices/local-runtime/address'
 import { tunnelBus } from '@/lib/agent/devices/local-runtime/bus'
 import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence'
 import { holderChannel, parseJson } from '@/lib/agent/devices/local-runtime/protocol'
@@ -10,8 +9,9 @@ import { trackAgentProducer } from '@/lib/agent/producer-drain'
 import { isShuttingDown } from '@/lib/lifecycle'
 import { errorTelemetryProperties, logError, logEvent } from '@/lib/observability'
 import { notifyLiveActivities } from '@/lib/push/live-activities'
+import { reattachNext } from '@/mexerica/calm-shutdown/next-loss'
+import { receivedMeta } from '@/mexerica/calm-shutdown/received-output'
 import { getSessionResumeFence } from '@/mexerica/handoff-admission'
-import { trackHandedTurn } from '@/mexerica/work-executor/handed'
 
 import { registry, sessionsByConversation } from './agent-chat-registry'
 import { invokeUpdateHandler, observeAutonomousUpdates } from './autonomous-session-observer'
@@ -103,8 +103,8 @@ export function observeSession(session: TeamSession): void {
     // The card says the runtime cannot be reached; its next report moves it on.
     notifyLiveActivities(session.conversationId, { state: 'disconnected' })
     // A close after a retire finds the first attempt running; keep its outcome.
-    if (session.reattaching) return
-    session.reattached = trackHandedTurn(session, reattachAfterTransportLoss(session, transport))
+    if (session.reattaching === transport) return
+    session.reattached = reattachNext(session, transport, reattachAfterTransportLoss)
     // A turn in flight continues once the session is back. Giving up ends it,
     // and so does a reattach that found the agent gone: no frame will come.
     const ended = session.reattached.then(
@@ -147,6 +147,7 @@ export async function resumeSessionOn(
       session.systemPrompt,
       session.runtime,
       getSessionResumeFence(session),
+      receivedMeta(session.openabSessionId),
     )
   } catch (error) {
     if (session.client === client) {

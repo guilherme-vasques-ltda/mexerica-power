@@ -294,7 +294,7 @@ struct SelectorAgentRow: View {
         } else if runtime.local?.signedIn == false || quota?.needsSignIn == true {
             Text("Signed out").font(.system(size: detailSize)).foregroundStyle(Theme.muted)
         }
-        if let quota { QuotaLine(quota: quota) }
+        if let quota { QuotaLine(quota: quota.withMostLeft) }
     }
 }
 

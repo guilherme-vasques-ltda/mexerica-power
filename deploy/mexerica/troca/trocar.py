@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Troca a versao do servidor com ele no ar, atras do proxy local (LEIA-ME.md).
 
-  trocar.py estado | proxy | trocar <imagem> | voltar
+  trocar.py estado | proxy | trocar <imagem> | voltar | direto
 
 A API nova sobe ao lado da atual, numa porta livre. So depois de pronta a atual recebe o aviso
 de saida. Se a nova falhar em qualquer ponto, a atual continua ou volta sozinha.
@@ -158,7 +158,8 @@ def comando_da_nova(cfg, modelo, imagem, p, quando):
     # Nome proprio: com o mesmo nome, uma API tomaria como suas as conversas da outra.
     env = {"PORT": p, "HOSTNAME": novo, "TERMINATION_GRACE_SECONDS": cfg["saidaSegundos"]}
     if cfg["portasGestao"]:
-        env["MEXERICA_GESTAO_PORT"] = cfg["portasGestao"][cfg["portas"].index(p)]
+        gestao = dict(zip(cfg["portas"], cfg["portasGestao"])) | {cfg["portaPublica"]: cfg["portaPublicaGestao"]}
+        env["MEXERICA_GESTAO_PORT"] = gestao[p]
     return novo, ["create", *opcoes, "--name", novo,
                   "--label", "org.mexerica.troca=" + cfg["api"], "--label", f"org.mexerica.troca.porta={p}",
                   *(x for k, v in env.items() for x in ("-e", f"{k}={v}")), imagem, *final]
@@ -246,9 +247,47 @@ def voltar(cfg):
     trocar(cfg, anterior.read_text().strip())
 
 
+def direto(cfg):
+    """Tira o proxy: uma API passa a atender na porta de sempre. Ha uma pausa enquanto ela sobe."""
+    atuais = [c for c in apis(cfg) if ligada(c)]
+    exige(atuais, "nenhuma API ligada")
+    exige(memoria_livre_mb() >= cfg["memoriaLivreMb"], "memoria livre insuficiente para duas APIs")
+    p, velha = cfg["portaPublica"], atuais[-1]
+    exige(porta(velha) != p, "o caminho ja e direto")
+    imagem_do_proxy = json.loads(podman("inspect", "--type", "container", cfg["proxy"]).stdout)[0]["ImageName"]
+    nova, comando = comando_da_nova(cfg, velha, velha["Image"], p, time.strftime("%Y%m%d-%H%M%S"))
+    podman(*comando)
+
+    def atende():
+        # O proxy esta parado: quem pergunta e um conteiner de passagem, na mesma rede.
+        return podman("run", "--rm", "--network", "container:" + nova, imagem_do_proxy, "wget", "-q", "-T", "3",
+                      "-O", "/dev/null", f"http://127.0.0.1:{p}/health/ready", ok=False).returncode == 0
+
+    inicio = time.monotonic()
+    diz(f"o proxy para; {nova} sobe na porta {p}")
+    try:
+        podman("stop", "--time", "1", cfg["proxy"])
+        podman("start", nova)
+        copia_trava_de_espera(nome(velha), nova)
+        exige(espera(atende, cfg["prontaSegundos"]), "a API nova nao ficou pronta a tempo")
+    except BaseException:
+        podman("rm", "--force", "--time", "5", nova, ok=False)
+        podman("start", cfg["proxy"], ok=False)
+        diz("o proxy voltou; as APIs de antes seguem atendendo")
+        raise
+    diz(f"caminho direto depois de {time.monotonic() - inicio:.0f} s de pausa; as APIs de antes saem agora")
+    for c in atuais:
+        podman("stop", "--time", cfg["saidaSegundos"] + 5, nome(c), segundos=cfg["saidaSegundos"] + 60)
+
+
 def estado(cfg):
     for c in apis(cfg):
-        situacao = "parada" if not ligada(c) else "pronta" if pronta(cfg, porta(c)) else "ligada, nao pronta"
+        if not ligada(c):
+            situacao = "parada"
+        elif porta(c) == cfg["portaPublica"]:
+            situacao = "ligada, sem proxy"
+        else:
+            situacao = "pronta" if pronta(cfg, porta(c)) else "ligada, nao pronta"
         diz(f"{nome(c)} porta {porta(c)} imagem {c['Image'].removeprefix('sha256:')[:12]} {situacao}")
 
 
@@ -260,7 +299,7 @@ def main(args):
     if args == ["estado"]:
         estado(cfg)
         return
-    exige(args == ["voltar"] or (len(args) == 2 and args[0] == "trocar"), __doc__)
+    exige(args in (["voltar"], ["direto"]) or (len(args) == 2 and args[0] == "trocar"), __doc__)
     pasta = Path(cfg["estado"])
     pasta.mkdir(mode=0o700, parents=True, exist_ok=True)
     with open(pasta / "trava", "w") as trava:
@@ -268,7 +307,8 @@ def main(args):
             fcntl.flock(trava, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
             raise Recusa("outra troca esta em andamento") from None
-        voltar(cfg) if args[0] == "voltar" else trocar(cfg, args[1])
+        acao = {"voltar": voltar, "direto": direto}.get(args[0])
+        acao(cfg) if acao else trocar(cfg, args[1])
 
 
 if __name__ == "__main__":

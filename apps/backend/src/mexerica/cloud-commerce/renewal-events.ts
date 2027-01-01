@@ -5,7 +5,8 @@ import { withTransaction } from '@/lib/db'
 import { cloudCheckouts, cloudSaleEvents } from '../cloud-checkout/store'
 
 import { reconcileCloudSubscription } from './renewal'
-import { readLinkedSubscription, renewalRecord } from './renewal-state'
+import { readLinkedSubscription } from './renewal-state'
+import { renewalRecord } from './renewal-record'
 
 import type { BillingCycle, CheckoutRecord, SaleSource } from '../cloud-checkout/store'
 import type { RenewalSnapshot } from './renewal'
@@ -24,7 +25,7 @@ function canAdvance(sale: CheckoutRecord, now: Date) {
   const state = sale.renewal
 
   return (
-    sale.phase === 'linked' &&
+    ['linked', 'open'].includes(sale.phase) &&
     !!sale.confirmedAt &&
     sale.confirmedAt <= now &&
     (!state || state.checkedAt <= now) &&

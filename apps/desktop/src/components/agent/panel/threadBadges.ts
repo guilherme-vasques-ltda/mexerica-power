@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { agentProvider } from '../../../types/runtime.ts'
 
 import type { Part, ToolPart } from './parts.ts'
@@ -54,6 +55,8 @@ function threadIdOf(value: unknown): string | null {
 
 export function threadBadgeInfo(part: ToolPart): ThreadBadgeInfo | null {
   if (!THREAD_TOOLS.has(part.toolName) || part.state === 'output-error') return null
+  // The badge has no Approve button: until the person answers, the call is a tool row, which has.
+  if (part.state === 'approval-requested') return null
   const input = record(part.input)
   const pending = part.state !== 'output-available'
   const answer = receipt(part.output)

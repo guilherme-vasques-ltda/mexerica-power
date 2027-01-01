@@ -167,6 +167,7 @@ useAgentDb({
 })
 
 const { nuphosAsk } = await import('./ask')
+const { nuphosCheck } = await import('./check')
 const { toolsForContext } = await import('./tools')
 const ME = 'a'.repeat(24)
 const ctx = { userId: ME }
@@ -246,6 +247,26 @@ describe('nuphos_ask while the session is queued', () => {
 
     expect(result.held).toBeUndefined()
     expect(result.progress.message).toContain('is queued')
+  })
+})
+
+describe('nuphos_check while the session is queued', () => {
+  test('a queued prompt is still running, not completed with the previous answer', async () => {
+    queuedBehind = [{ source: 'mcp' }]
+    const result = body(await nuphosCheck({ session_id: 's1' }, ctx))
+
+    expect(result).toMatchObject({ status: 'running' })
+    expect(result.answer).toBeUndefined()
+    expect(result.progress.message).toContain('is queued')
+  })
+
+  // No turn the owner's queue starts takes it, so waiting for it would never end.
+  test('a teammate’s queued prompt does not hold back the owner’s answer', async () => {
+    stored = session(ME)
+    queuedBehind = [{ source: 'mcp', actorUserId: 'teammate' }]
+    const result = body(await nuphosCheck({ session_id: 's1' }, ctx))
+
+    expect(result).toMatchObject({ status: 'completed', answer: 'Done.' })
   })
 })
 

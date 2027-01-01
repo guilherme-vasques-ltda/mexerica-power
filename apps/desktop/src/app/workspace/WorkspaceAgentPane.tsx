@@ -26,6 +26,7 @@ import { InterviewMenuItem } from '../../mexerica/bot-interview/InterviewEntry'
 import { TopicHeadingBot } from '../../mexerica/bot-topics/TopicHeadingBot'
 import { useBotTopicOf } from '../../mexerica/bot-topics/topicOf'
 import { useBotTopicName } from '../../mexerica/bot-topics/topics'
+import { useTopicInputRequests } from '../../mexerica/bot-topics/useTopicInputRequests'
 import { ChatSummaryButton } from '../../mexerica/chat-summary/ChatSummaryButton'
 import { IncognitoSidePanel, IncognitoToggle } from '../../mexerica/private-room/Incognito'
 import { ProjectCommandsDock } from '../../mexerica/project-workspaces/commands-dock.ts'
@@ -101,7 +102,8 @@ export function WorkspaceAgentPane({
   const topicBot = useBotTopicOf(berga ? null : savedSessionId)
   const topicName = useBotTopicName(teamId, topicBot, savedSessionId)
   const [renamingSessionId, setRenamingSessionId] = useState<string | null>(null)
-  const inputQueue = useSessionInputRequests(savedSessionId, teamId)
+  const listedQueue = useSessionInputRequests(savedSessionId, teamId)
+  const inputQueue = useTopicInputRequests(teamId, savedSessionId, topicBot) ?? listedQueue
   const openQuestions = useOpenQuestions(savedSessionId, inputQueue)
   const unbound =
     firstRunDevForced || (accounts !== undefined && !hasCloudOnboardingBinding(accounts))
