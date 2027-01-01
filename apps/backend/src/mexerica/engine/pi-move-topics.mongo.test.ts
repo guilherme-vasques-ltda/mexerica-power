@@ -235,6 +235,32 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('an Agent and its topics change t
     expect(await offer(bot)).toBeNull()
   })
 
+  test('a topic its owner put on Pi is not one a cut return left there', async () => {
+    const bot = await add({ avatar: 'codaba' })
+    const topic = await add({ botTopicOf: bot })
+
+    await move(bot, 'pi')
+    await expect(
+      move(bot, ENGINE, {
+        write: async (filter, ...rest) => {
+          if (filter.sessionId === topic) throw new Error('Database unavailable')
+
+          return engineStore.write(filter, ...rest)
+        },
+      }),
+    ).rejects.toThrow('Database unavailable')
+    expect(await offer(bot)).toMatchObject({ unfinished: true })
+    await setBotTopicModel(await row(bot), topic, { runtimeId: engineId, modelId: 'first' })
+    // And then back to Pi, by choice: its models are not there to be asked for.
+    await agentConversations().updateOne(
+      { sessionId: topic },
+      { $set: { agentRuntime: 'pi', runtimeId: piId } },
+    )
+    expect(await offer(bot)).toMatchObject({ to: 'pi' })
+    config.mexericaEnginePiMove = false
+    expect(await offer(bot)).toBeNull()
+  })
+
   /** Moves the Agent to Pi and, once its topics were read and before anything is written, does `meanwhile`. */
   const moveDuring = async <T>(bot: string, meanwhile: (seen: Bot) => Promise<T>) => {
     const seen = await row(bot)

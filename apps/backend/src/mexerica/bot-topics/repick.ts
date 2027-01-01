@@ -67,6 +67,8 @@ async function changeModel(
           runtimeLabel: instance.label,
           initialSessionConfig: { ...kept, model: pick.modelId },
         },
+        // A connection the person chose is no longer where a move of the Bot left the topic.
+        ...(topic.runtimeId !== instance.id && { $unset: { mexericaPiMove: '' as const } }),
       },
       // What a new chat starts on, not a change in it: the chip shows it, not a line in the chat.
       { actorId: bot.userId, via: 'new_chat' },
