@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { isHandedOff } from '@/lib/lifecycle'
+import { claimYes } from '@/mexerica/decision-cards/claimed-yes'
 import {
   finishApprovalWait,
   markApprovalRuntimeReleased,
@@ -31,8 +32,12 @@ type WaitDeps = {
   expire: (address: PreviewDecisionWait) => Promise<void>
 }
 
+/** After this long, an answer from the computer says what was sent to it before arrived too. */
+const HEARD_MS = 1_000
+
 type Outcome =
-  | { timedOut: false; decision: PreviewDecision }
+  /** `sent`: to call once the answer left. Until then a server that dies leaves the yes in doubt. */
+  | { timedOut: false; decision: PreviewDecision; sent?: () => void }
   | { timedOut: true; reason: 'timeout' | 'vanished' | 'aborted' }
 
 /** The waits this process is waiting on: one answer goes to one waiter. */
@@ -72,6 +77,15 @@ async function pollForDecision(args: PreviewDecisionWait, deps: WaitDeps): Promi
     }
   }
 
+  const sent = () => {
+    setTimeout(() => {
+      void deps
+        .read(args)
+        .then(() => markApprovalRuntimeReleased(args))
+        .catch(() => undefined)
+    }, HEARD_MS).unref()
+  }
+
   for (;;) {
     // The runtime keeps the request and asks the next server, which carries this card on.
     if (isHandedOff(args.signal)) return { timedOut: true, reason: 'aborted' }
@@ -95,14 +109,27 @@ async function pollForDecision(args: PreviewDecisionWait, deps: WaitDeps): Promi
       return { timedOut: true, reason: 'aborted' }
     }
     if (current.decision) {
-      // Before the request is deleted: the turn's watcher may not have read it yet.
-      if (current.wait) announceDecision(current.wait, current.decision)
-      if (current.wait?.approvalCard)
-        await persistApprovalDecision(args, current.decision, current.wait.toolCall)
-      await release(current.wait?.approvalCard)
-      if (current.decision.timedOut) return { timedOut: true, reason: 'timeout' }
+      const { decision, wait } = current
+      const card = wait?.approvalCard
 
-      return { timedOut: false, decision: current.decision }
+      if (card && !decision.timedOut && decision.payload.decision === 'approved') {
+        const until = await claimYes(args, decision)
+
+        // Before the request is deleted: the turn's watcher may not have read it yet.
+        announceDecision(wait, until ? decision : { ...decision, payload: {}, timedOut: true })
+        await release(until ? undefined : card)
+
+        // Once the cleanup has the card, the Agent was told to check: the call must not run.
+        return Date.now() < until
+          ? { timedOut: false, decision, sent }
+          : { timedOut: true, reason: 'timeout' }
+      }
+      if (wait) announceDecision(wait, decision)
+      if (card) await persistApprovalDecision(args, decision, wait.toolCall)
+      await release(card)
+      if (decision.timedOut) return { timedOut: true, reason: 'timeout' }
+
+      return { timedOut: false, decision }
     }
     // A restarted runtime has no request to answer.
     if (!current.wait) {
