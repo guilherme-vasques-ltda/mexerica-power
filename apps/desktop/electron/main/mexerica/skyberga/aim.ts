@@ -121,9 +121,9 @@ export function aimFor(window: Window, role: string, label: string): Aim | 'many
   const [one] = found
 
   // Cut short, a name that repeats may be there once more with the same row.
-  if (found.length > 1 || (window.cut && one && twinsOf(nodes, one).length)) return 'many'
+  const repeats = found.length > 1 || (!!window.cut && !!one && twinsOf(nodes, one).length > 0)
 
-  return aimAt(window, one)
+  return repeats ? 'many' : aimAt(window, one)
 }
 
 /** Who or what it is for, by the button itself or by what is beside it. */

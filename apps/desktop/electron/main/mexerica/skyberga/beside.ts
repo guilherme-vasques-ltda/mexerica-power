@@ -122,7 +122,9 @@ export function besideOf(nodes: readonly Part[], button: Part): string | null {
 export function rowOf(nodes: readonly Part[], button: Part): string | null {
   const card = cardOf(nodes, button)
 
-  return card && JSON.stringify(card.map(({ label, title, description }) => [label, title, description]))
+  return (
+    card && JSON.stringify(card.map(({ label, title, description }) => [label, title, description]))
+  )
 }
 
 /**

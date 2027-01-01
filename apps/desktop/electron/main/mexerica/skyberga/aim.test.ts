@@ -154,7 +154,7 @@ for (const [kind, verb] of Object.entries({ ...VERBS, none: 'Ver' }))
 for (const [kind, verb] of Object.entries(VERBS))
   test(`${kind}: of equal buttons, 20 of 20 press none when the row changes during the question`, async () => {
     const changes = [
-      (label: string) => label.replace(/\d+$/u, '410'),
+      (label: string) => label.slice(0, -2) + '410',
       (label: string) => label + ' · Pedido 411',
       (label: string) => 'Hoje · ' + label,
       (label: string) => label.replace('R$', 'US$'),
