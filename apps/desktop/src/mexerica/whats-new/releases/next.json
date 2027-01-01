@@ -1091,6 +1091,32 @@
         "ur": "اردو میں Desktop پر، کنارے کی فہرستیں اب خالی نہیں کھلتیں۔",
         "gn": "Desktop urdu ñeʼẽme, umi lista ykegua ndojepeʼavéima nandi."
       }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "In a project's chat, each answer shows the face and name of who wrote it, and the message box says who answers.",
+        "pt-BR": "Na conversa de um projeto, cada resposta mostra o rosto e o nome de quem escreveu, e a caixa de mensagem diz quem responde.",
+        "pt-PT": "Na conversa de um projeto, cada resposta mostra o rosto e o nome de quem a escreveu, e a caixa de mensagem diz quem responde.",
+        "es": "En el chat de un proyecto, cada respuesta muestra la cara y el nombre de quien la escribió, y el cuadro de mensaje dice quién responde.",
+        "es-AR": "En el chat de un proyecto, cada respuesta muestra la cara y el nombre de quien la escribió, y el cuadro de mensaje dice quién responde.",
+        "fr": "Dans la discussion d’un projet, chaque réponse affiche le visage et le nom de son auteur, et la zone de message indique qui répond.",
+        "it": "Nella chat di un progetto, ogni risposta mostra il volto e il nome di chi l’ha scritta, e la casella del messaggio dice chi risponde.",
+        "de": "Im Chat eines Projekts zeigt jede Antwort Gesicht und Namen dessen, der sie geschrieben hat, und das Nachrichtenfeld sagt, wer antwortet.",
+        "pl": "Na czacie projektu każda odpowiedź pokazuje twarz i nazwę autora, a pole wiadomości mówi, kto odpowiada.",
+        "ru": "В чате проекта у каждого ответа видны лицо и имя автора, а в поле сообщения указано, кто отвечает.",
+        "uk": "У чаті проєкту біля кожної відповіді видно обличчя та ім’я автора, а в полі повідомлення вказано, хто відповідає.",
+        "id": "Di chat proyek, setiap jawaban menampilkan wajah dan nama penulisnya, dan kotak pesan menyebutkan siapa yang menjawab.",
+        "ja": "プロジェクトのチャットでは、各回答に書いた相手の顔と名前が表示され、メッセージ欄に誰が答えるかが示されます。",
+        "ko": "프로젝트 채팅에서 각 답변에 작성자의 얼굴과 이름이 표시되고, 메시지 입력란에 누가 답하는지 나옵니다.",
+        "zh-CN": "在项目聊天中，每条回答都会显示作者的头像和名字，消息框也会说明由谁回答。",
+        "zh-TW": "在專案聊天中，每則回答都會顯示作者的頭像和名字，訊息框也會說明由誰回答。",
+        "th": "ในแชตของโปรเจกต์ แต่ละคำตอบจะแสดงหน้าและชื่อของผู้เขียน และช่องข้อความจะบอกว่าใครเป็นผู้ตอบ",
+        "hi": "प्रोजेक्ट की चैट में हर जवाब पर लिखने वाले का चेहरा और नाम दिखता है, और संदेश बॉक्स बताता है कि कौन जवाब देगा।",
+        "bn": "প্রজেক্টের চ্যাটে প্রতিটি উত্তরে যে লিখেছে তার মুখ ও নাম দেখা যায়, আর মেসেজ বক্স জানায় কে উত্তর দেবে।",
+        "ur": "پروجیکٹ کی چیٹ میں ہر جواب پر لکھنے والے کا چہرہ اور نام نظر آتا ہے، اور پیغام کا خانہ بتاتا ہے کہ کون جواب دے گا۔",
+        "gn": "Proyecto ñomongetahápe, opa ñembohovái ohechauka ohaiva’ekue rova ha héra, ha marandu ryru he’i máva pa ombohováita."
+      }
     }
   ]
 }

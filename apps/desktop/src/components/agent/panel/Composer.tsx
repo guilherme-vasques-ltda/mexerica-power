@@ -16,12 +16,12 @@ import { CopyPromptLinkButton } from '../../../mexerica/prompt-link/CopyPromptLi
 import { QuickSendKeycaps } from '../../../mexerica/quick-send/QuickSendKeycaps'
 import { modelSupportsNativeAudio } from '../../../mexerica/voice/nativeAudio'
 
-import { ComposerEditor, ComposerSendControls, ComposerSecondaryControls } from './composerControls'
+import { ComposerEditor, ComposerSendControls } from './composerControls'
 import { editorEvents } from './composerEditorEvents'
 import { ComposerAttachmentMenu } from './composerMenus'
 import { ComposerModelRow } from './ComposerModelRow'
 import { ComposerOverlays } from './ComposerOverlays'
-import { ComposerPlan } from './ComposerPlan'
+import { ComposerRuntimeControls } from './ComposerRuntimeControls'
 import { OfflineComposeActions } from './offlineCompose'
 import { ReadOnlyConversationNotice } from './ReadOnlyNotice'
 import { useComposer } from './useComposer'
@@ -56,6 +56,7 @@ export function Composer(props: ComposerProps) {
     queued,
     aboveStatus,
     hint,
+    controlsBelow = false,
   } = props
   const {
     streaming,
@@ -96,6 +97,20 @@ export function Composer(props: ComposerProps) {
   // Without an AI menu the controls that move into it stay in the box.
   const { aiAnchor, plusItems, plusClosed } = useBergaBoxMenus(
     Boolean(picker) && picker?.data?.status !== 'unsupported',
+  )
+
+  const runtimeControls = (
+    <ComposerRuntimeControls
+      {...{ credentialSelector, bypassControl, runtimeControl, picker, agentMenuOpen }}
+      setAgentMenuOpen={setAgentMenuOpen}
+      menuAnchor={aiAnchor}
+    />
+  )
+  const boxControls = (
+    <>
+      <MachineRamStatus {...machine} menuAnchor={aiAnchor} />
+      {planControl}
+    </>
   )
 
   return (
@@ -211,26 +226,14 @@ export function Composer(props: ComposerProps) {
             tools={
               <>
                 {!readOnly && hint}
-                {runtimeControl && (
-                  <ComposerPlan
-                    {...{ control: runtimeControl, picker, open: agentMenuOpen }}
-                    onOpen={() => setAgentMenuOpen(true)}
-                    inMenu={Boolean(aiAnchor)}
-                  />
-                )}
-                <ComposerSecondaryControls
-                  {...{ credentialSelector, bypassControl, runtimeControl, agentMenuOpen }}
-                  setAgentMenuOpen={setAgentMenuOpen}
-                  menuAnchor={aiAnchor}
-                />
+                {!controlsBelow && runtimeControls}
                 {!readOnly && hasPayload && state.readText().trim() && (
                   <CopyPromptLinkButton
                     input={{ prompt: state.readText(), teamId: mentionScope?.teamId }}
                     ariaLabel={t('Copy request link')}
                   />
                 )}
-                <MachineRamStatus {...machine} menuAnchor={aiAnchor} />
-                {planControl}
+                {!controlsBelow && boxControls}
                 {modelSession && !readOnly && (
                   <span className="ms-auto flex items-center gap-1 empty:hidden">
                     <NativeToolsProof session={modelSession} config={modelControl.data} />
@@ -284,7 +287,10 @@ export function Composer(props: ComposerProps) {
           {...{ picker, runtimeControl, modelSession, modelLocked, runtimeState, readOnly }}
           openRuntimes={setAgentMenuOpen}
           menuAnchor={aiAnchor}
-        />
+        >
+          {controlsBelow && runtimeControls}
+          {controlsBelow && boxControls}
+        </ComposerModelRow>
         {actions.secretDialog}
       </div>
     </div>
