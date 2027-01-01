@@ -13,24 +13,26 @@ import { forgetErased } from './erased.ts'
 import { createSavedStore } from './store.ts'
 
 const ASK_MS = 10_000
-let asking: Promise<void> | null = null
+let asking: Promise<void> = Promise.resolve()
 
 export function forgetErasedRequests(): Promise<void> {
-  asking ??= forgetErased({
-    store: createSavedStore(join(app.getPath('userData'), 'skyberga-saved-v1'), systemVault),
-    async signedIn({ api, userId }) {
-      const accounts = await listAccountConfigs()
+  // One after the other: an account may leave while the last question is out.
+  asking = asking
+    .then(() =>
+      forgetErased({
+        store: createSavedStore(join(app.getPath('userData'), 'skyberga-saved-v1'), systemVault),
+        async signedIn({ api, userId }) {
+          const accounts = await listAccountConfigs()
 
-      return accounts.some(
-        (one) => one.userInfo?.id === userId && normalizedApi(one.api) === normalizedApi(api),
-      )
-    },
-    get: (url) => net.fetch(url, { signal: AbortSignal.timeout(ASK_MS) }),
-  })
-    // The next opening asks again.
-    .catch(() => {})
-    .finally(() => {
-      asking = null
+          return accounts.some(
+            (one) => one.userInfo?.id === userId && normalizedApi(one.api) === normalizedApi(api),
+          )
+        },
+        get: (url) => net.fetch(url, { signal: AbortSignal.timeout(ASK_MS) }),
+      }),
+    )
+    .catch(() => {
+      // The next opening asks again.
     })
 
   return asking
