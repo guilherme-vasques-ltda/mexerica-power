@@ -181,12 +181,20 @@ try {
   const texto = () => a.locator('body').innerText()
   const permitePasta = async () => { const b = a.getByRole('button', { name: /^(Autorizar pasta do projeto|Authorize project folder)$/ }).first(); if (!(await b.isVisible().catch(() => false))) return; await ate('a pasta poder ser autorizada', () => b.isEnabled()); await b.click(); await espera('autorizar a pasta', async () => !(await b.isVisible().catch(() => false)), 60) }
 
+  const escolheIA = async () => {
+    const seletor = a.getByRole('button', { name: /^(IA|AI|Runtime):/ }).last(); await seletor.waitFor()
+    if ((await seletor.getAttribute('aria-label')).includes('Codex')) return seletor
+    await seletor.click(); await pausa(1200); const op = a.getByText('Codex', { exact: true }).last()
+    if (!(await op.isVisible().catch(() => false))) { await shot('menu-ia'); await a.getByText(new RegExp('^' + hostname().split('.')[0].slice(0, 8), 'i')).last().click(); await pausa(900) }
+    await op.click(); await pausa(1500); await a.keyboard.press('Escape'); say('IA:', await seletor.getAttribute('aria-label')); return seletor
+  }
+
   if (win) try {
     await idioma('en'); writeFileSync(pasta, join(casa, 'loja'))
     await a.getByRole('tab', { name: 'Jobs' }).click({ timeout: 5000 }).catch(() => {})
     await a.getByRole('button', { name: 'Add project' }).first().click(); await a.getByRole('button', { name: 'Choose folder' }).click()
     const mais = a.getByRole('button', { name: /^New (task|job) in loja$/ }).first(); await mais.waitFor({ state: 'attached', timeout: 60_000 }); confere('Git: o projeto abriu', true); await mais.dispatchEvent('click'); await pausa(2500)
-    await permitePasta(); await shot('git-1-projeto')
+    await escolheIA(); await permitePasta(); await shot('git-1-projeto')
     await a.getByRole('combobox', { name: 'Conversation workspace' }).click(); await a.getByRole('option', { name: 'New isolated copy' }).click()
     await a.getByRole('textbox', { name: 'Message' }).click(); await a.keyboard.insertText('Work SIMPLES-GIT'); await pausa(500); await a.keyboard.press('Enter')
     confere('Git: a conversa na cópia respondeu', await espera('a cópia', async () => (await texto()).includes('Feito: SIMPLES-GIT'), 150)); await shot('git-2-conversa')
@@ -224,13 +232,7 @@ try {
   for (const total of [false, true]) {
     const modo = total ? 'total' : 'automatico'
     try {
-      await a.keyboard.press('Escape'); await novo.dispatchEvent('click'); await pausa(2500); await permitePasta()
-      const seletor = a.getByRole('button', { name: /^IA:/ }).last()
-      if (!(await seletor.getAttribute('aria-label')).includes('Codex')) {
-        await seletor.click(); await pausa(1000); const op = a.getByText('Codex', { exact: true }).last()
-        if (!(await op.isVisible().catch(() => false))) { await a.getByText(new RegExp('^' + hostname().split('.')[0].slice(0, 8), 'i')).last().click(); await pausa(900) }
-        await op.click(); await pausa(1200); await a.keyboard.press('Escape')
-      }
+      await a.keyboard.press('Escape'); await novo.dispatchEvent('click'); await pausa(2500); const seletor = await escolheIA(); await permitePasta()
       const chave = a.getByRole('button', { name: 'Modo de autorização', exact: true }).last(), quer = total ? 'Acesso total' : 'Modo automático'
       if ((await chave.getAttribute('aria-description')) !== quer) { await chave.click(); await pausa(700); await a.getByRole('menuitem').filter({ hasText: quer }).last().click(); await pausa(1500); await a.keyboard.press('Escape') }
       say(modo, await seletor.getAttribute('aria-label'), '|', await chave.getAttribute('aria-description'))
