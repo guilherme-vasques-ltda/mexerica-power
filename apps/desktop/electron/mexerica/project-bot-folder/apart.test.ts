@@ -26,6 +26,11 @@ test('a project’s folder and its links must touch none of a reserved Bot’s, 
   at('loja/sub')
   symlinkSync(root, path.join(home, 'other-name'), 'junction')
   symlinkSync(path.join(root, 'later'), path.join(home, 'to-later'), 'junction')
+  symlinkSync(path.join(root, 'sub'), path.join(home, 'bridge'), 'junction')
+  // Windows makes every junction absolute, so a relative one is only tried elsewhere.
+  const relative = process.platform === 'win32' ? [] : [path.join(home, 'over-bridge')]
+
+  for (const name of relative) symlinkSync('bridge/../gone', name)
   assert.equal(await standsApart(root, [], mine), true)
   assert.equal(await standsApart(root, [kept, path.join(home, 'loja-2')], mine), true)
   for (const reserved of [
@@ -37,6 +42,7 @@ test('a project’s folder and its links must touch none of a reserved Bot’s, 
     path.join(home, 'other-name'),
     path.join(home, 'other-name', 'later', 'deeper'),
     path.join(home, 'to-later'),
+    ...relative,
     site,
     path.join(home, 'code'),
   ])

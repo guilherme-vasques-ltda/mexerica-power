@@ -15,10 +15,13 @@ async function real(folder: string): Promise<string> {
     })
     const above = path.dirname(folder)
 
+    // The drive itself is not there.
+    if (above === folder) return folder
+
     // A link to what is not there, or a name not taken yet in a folder that may itself be reached by one.
     return target === undefined
       ? path.join(await real(above), path.basename(folder))
-      : real(path.resolve(await real(above), target))
+      : real(path.isAbsolute(target) ? target : `${await real(above)}${path.sep}${target}`)
   })
 }
 
