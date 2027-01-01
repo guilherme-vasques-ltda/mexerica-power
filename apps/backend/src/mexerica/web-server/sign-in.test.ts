@@ -208,8 +208,15 @@ describe.skipIf(!REDIS_URL)('signing in through the page’s server', () => {
         redirect: 'manual',
       })
 
+    const ask = (provider: string, cookie?: string, extra: Record<string, string> = {}) =>
+      fetch(`${web.origin}/api/web-auth/start?provider=${provider}`, {
+        method: 'POST',
+        headers: web.headers(cookie, extra),
+        redirect: 'manual',
+      })
+
     async function started(cookie?: string) {
-      const answer = await navigate('/api/web-auth/start?provider=google', cookie)
+      const answer = await ask('google', cookie)
       const registered = api.asked('/auth/native/session').at(-1)!.body as Record<string, string>
 
       return { answer, registered, attempt: cookieOf(answer, '__Host-mexerica-oauth') }
@@ -223,11 +230,11 @@ describe.skipIf(!REDIS_URL)('signing in through the page’s server', () => {
       expect(cookieOf(answer, '__Host-mexerica')).toBe('')
     }
 
-    test('registers the sign-in with its own return, and sends the browser on', async () => {
+    test('registers the sign-in with its own return, and tells the page where to go', async () => {
       const { answer, registered } = await started()
-      const next = new URL(answer.headers.get('location')!)
+      const next = new URL(((await answer.json()) as { location: string }).location)
 
-      expect(answer.status).toBe(303)
+      expect(answer.status).toBe(200)
       expect(next.href).toStartWith('https://api.example.test/auth/social/google/start?')
       expect(Object.fromEntries(next.searchParams)).toEqual({ handle: 'h-1', confirm_link: '1' })
       expect(registered.redirectUri).toBe(`${web.origin}/api/web-auth/callback`)
@@ -239,10 +246,24 @@ describe.skipIf(!REDIS_URL)('signing in through the page’s server', () => {
     })
 
     test('starts nothing for a link from elsewhere or an unknown provider', async () => {
-      expect((await navigate('/api/web-auth/start?provider=google', '', 'cross-site')).status).toBe(
-        403,
-      )
-      expect((await navigate('/api/web-auth/start?provider=nope')).status).toBe(404)
+      expect((await ask('google', '', { 'sec-fetch-site': 'cross-site' })).status).toBe(403)
+      expect((await ask('google', '', { origin: 'https://other.example.test' })).status).toBe(403)
+      expect((await ask('nope')).status).toBe(404)
+      expect(api.seen).toHaveLength(0)
+    })
+
+    test('no address starts a sign-in, loaded or opened', async () => {
+      for (const dest of ['image', 'iframe', 'document']) {
+        const answer = await fetch(`${web.origin}/api/web-auth/start?provider=google`, {
+          headers: { 'sec-fetch-site': 'same-origin', 'sec-fetch-dest': dest },
+          redirect: 'manual',
+        })
+
+        expect(answer.status).toBe(404)
+        expect(answer.headers.get('set-cookie')).toBeNull()
+      }
+      // A form can post, without the header of the page's script.
+      expect((await ask('google', '', { 'x-mexerica-web': '' })).status).toBe(403)
       expect(api.seen).toHaveLength(0)
     })
 
@@ -372,12 +393,13 @@ describe.skipIf(!REDIS_URL)('signing in with Redis out', () => {
       body: '{}',
     })
     const started = await fetch(`${web.origin}/api/web-auth/start?provider=google`, {
-      headers: { 'sec-fetch-site': 'same-origin' },
-      redirect: 'manual',
+      method: 'POST',
+      headers: web.headers(),
     })
 
     expect(posted.status).toBe(503)
     expect(posted.headers.getSetCookie()).toEqual([])
-    expect(started.headers.get('location')).toBe('/?web-signin=unavailable')
+    expect(started.status).toBe(503)
+    expect(started.headers.getSetCookie()).toEqual([])
   })
 })

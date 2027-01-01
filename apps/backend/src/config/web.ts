@@ -25,6 +25,28 @@ export function webConfig() {
   }
 }
 
+/** Hosts many customers share: naming one would let in anybody's files. */
+const SHARED_STORAGE =
+  /^(?:s3[a-z0-9.-]*\.amazonaws\.com(?:\.cn)?|storage\.googleapis\.com|[a-z0-9-]+\.digitaloceanspaces\.com|s3[a-z0-9.-]*\.(?:backblazeb2|wasabisys|scw|linodeobjects)\.(?:com|cloud))$/u
+
+/** The origin in the storage's signed addresses; without it the page shows nothing from there. */
+function storageOrigin() {
+  const value = optional('MEXERICA_WEB_STORAGE_ORIGIN')
+
+  if (!value) return undefined
+  const url = URL.parse(value)
+
+  if (
+    url?.protocol !== 'https:' ||
+    url.origin !== value.replace(/\/$/, '') ||
+    value.includes('*') ||
+    SHARED_STORAGE.test(url.hostname)
+  )
+    throw new Error('MEXERICA_WEB_STORAGE_ORIGIN must be one https origin of your own storage')
+
+  return url.origin
+}
+
 /** What the page's own server reads; a missing value stops it at start. */
 export function webServerConfig() {
   const apiUrl = required('MEXERICA_WEB_API_URL').replace(/\/$/, '')
@@ -42,6 +64,7 @@ export function webServerConfig() {
     apiUrl,
     // Where the browser reaches the API, for the provider's sign-in pages.
     apiPublicUrl: (optional('MEXERICA_WEB_API_PUBLIC_URL') ?? apiUrl).replace(/\/$/, ''),
+    storageOrigin: storageOrigin(),
     redisUrl: required('MEXERICA_WEB_REDIS_URL'),
     secret,
     ipKey: signingKey,
