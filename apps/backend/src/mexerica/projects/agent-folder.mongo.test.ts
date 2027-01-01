@@ -164,7 +164,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the project’s folder for its o
       teamId: team,
       sessionId,
       projectId: project._id,
-      folder: project.folder,
+      folder: `Mexerica/${project.folder}`,
       apart: [],
     })
     expect(grant!.expiresAt - Date.now()).toBeLessThanOrEqual(10_000)
@@ -250,6 +250,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the project’s folder for its o
     )
     expect(await enters(keeper)).toBe('reserved_bot_folder')
     running = undefined
+    await agentConversations().updateOne(
+      { sessionId },
+      { $unset: { 'claudeCodePreviewContext.activeTurnKey': '' } },
+    )
     background = true
     expect(await enters(keeper)).toBe('reserved_bot_folder')
     background = false

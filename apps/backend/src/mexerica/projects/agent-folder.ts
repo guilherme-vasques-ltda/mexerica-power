@@ -17,6 +17,7 @@ import { reservedRootOf } from '../reserved-bots/boundary'
 import { reservedFoldersOn } from '../reserved-bots/folders'
 import { voiceOriginOf } from '../voice/relay/voice-mark'
 
+import { homeFolder } from './schema'
 import { mongoProjectStore } from './store'
 
 import type { AgentConversation } from '@/lib/agent/db/shared'
@@ -35,7 +36,7 @@ type Turn = {
 
 export type ProjectFolderGrant = Pick<Turn, 'userId' | 'teamId' | 'sessionId'> & {
   projectId: string
-  /** The folder's name under the home, for a project whose person picked none. */
+  /** Under the home folder, for a project whose person picked none: `Mexerica/loja`. */
   folder: string
   /** Where the reserved Bots of this computer work: the project's folder must touch none. */
   apart: string[]
@@ -119,7 +120,7 @@ async function grantFor(turn: Turn): Promise<ProjectFolderGrant | undefined> {
     teamId,
     sessionId,
     projectId,
-    folder: project.folder,
+    folder: homeFolder(project.folder),
     apart: await reservedFoldersOn(teamId, runtimeId),
     expiresAt: Date.now() + GRANT_MS,
   }
@@ -158,9 +159,10 @@ export function projectFolderForTurn(args: PreviewChatTurnArgs, turnKey: string,
 
 /** Given and not sent yet, or with the turn that got it, or what it left behind, still running. */
 export async function projectFolderInUse(bot: AgentConversation, now = Date.now()) {
+  const running = bot.claudeCodePreviewContext?.activeTurnKey
+
   // A later message that came without the folder took it back.
-  if (bot.projectFolder?.turnKey !== bot.claudeCodePreviewContext?.activeTurnKey) return false
-  if (!bot.projectFolder) return false
+  if (!bot.projectFolder || (running && running !== bot.projectFolder.turnKey)) return false
   if (now - bot.projectFolder.at.getTime() < GRANT_MS) return true
   if (await activeRunForSession(bot.userId, bot.sessionId)) return true
   const { conversationExecutionState } =
