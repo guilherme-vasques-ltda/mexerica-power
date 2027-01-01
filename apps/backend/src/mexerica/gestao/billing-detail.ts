@@ -26,6 +26,11 @@ async function personFor(id: string) {
   return person ? { id, name: maskName(person.name), email: maskEmail(person.email) } : null
 }
 
+/** Read from the provider each time; null when it does not answer. */
+export async function creditsOf(teamId: string, ports: Pick<SalePorts, 'creditBalance'>) {
+  return ports.creditBalance?.(teamId).catch(() => null) ?? null
+}
+
 async function computersFor(sale: CheckoutRecord, orders: StockOrder[], now: Date) {
   const ids = [...new Set(orders.map((order) => order.machineId))]
   const machines = await stockMachines()
@@ -80,6 +85,7 @@ export async function billingCustomer(input: {
   } catch {
     payments = null
   }
+  const credits = await creditsOf(sale.teamId, input.ports)
   const state = billingState(sale)
   const periodEnd = sale.renewal?.cycle.periodEnd ?? sale.cycle?.periodEnd ?? null
   const ends = state === 'ending' || state === 'retained' || state === 'ended'
@@ -143,6 +149,7 @@ export async function billingCustomer(input: {
     computers,
     payments: safePayments,
     paymentsCursor: payments?.nextCursor ?? null,
+    credits,
     history: history.map(({ kind, actor, paymentQuote, actionQuote, ...entry }) => ({
       kind,
       actor,

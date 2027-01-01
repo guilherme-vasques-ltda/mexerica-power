@@ -33,6 +33,8 @@ let metricsReads: string[]
 let onlineNow = false
 let pausedNow: boolean | undefined
 let disconnectFails = false
+let cloudDown = false
+const cloudEnded: unknown[] = []
 const members = [
   { id: 'user-1', role: 'ADMINISTRATOR' },
   { id: 'alice', role: 'EDITOR' },
@@ -127,6 +129,10 @@ function buildApp(box: BoxDeps | null = null, cliInstallUrl?: string) {
       isOnline: async () => onlineNow,
       computerPaused: async () => pausedNow,
       deleteDevice: async (userId, deviceId) => delete devices[key(userId, deviceId)],
+      endCloudWork: async (owner) => {
+        if (cloudDown) throw new AppError(503, 'box_unavailable', 'down')
+        cloudEnded.push(owner)
+      },
       forgetDeviceShares,
       forgetOwnSignIn: async (userId, deviceId, provider) => {
         const device = devices[key(userId, deviceId)]
@@ -267,6 +273,21 @@ describe('agent device routes', () => {
     expect(new Set(Object.keys(devices))).toEqual(
       new Set([key('user-1', 'b1'), key('someone-else', 'theirs')]),
     )
+  })
+
+  test('DELETE /agent/devices/:id ends the machine of a cloud computer first, or keeps both', async () => {
+    const remove = () =>
+      buildApp().request('/agent/devices/cloud?teamId=team-1', { method: 'DELETE' })
+
+    registerDevice('user-1', 'cloud')
+    devices[key('user-1', 'cloud')]!.cloudWork = { workId: 'w1', teamId: 'team-1' }
+    cloudDown = true
+    expect((await remove()).status).toBe(503)
+    expect(devices[key('user-1', 'cloud')]).toBeDefined()
+    cloudDown = false
+    expect((await remove()).status).toBe(200)
+    expect(cloudEnded).toEqual([{ workId: 'w1', teamId: 'team-1', userId: 'user-1' }])
+    expect(devices[key('user-1', 'cloud')]).toBeUndefined()
   })
 
   test('a CLI sign-in on its own computer replaces whoever signed its default agent in', async () => {

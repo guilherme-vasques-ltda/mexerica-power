@@ -3,6 +3,13 @@ import { writeFileSync } from 'node:fs'
 import path from 'node:path'
 
 import { openedVaultValue, vaultTempDir } from '../../mexerica/vault-masks.ts'
+import {
+  closeOpenings,
+  renewOpenings,
+  vaultOpening,
+  vaultOpenings,
+  writeOpening,
+} from '../../mexerica/vault-openings.ts'
 
 import { userDir } from './controller-types.ts'
 import { publicMetadata } from './instance-entries.ts'
@@ -11,7 +18,14 @@ import { claudeTokens, readClaudeToken, readVaultRef, writeVaultRef } from './va
 import type { InstanceControllers } from './instance-controllers.ts'
 import type { VaultRef } from './vault-token.ts'
 
-const VAULT_METHODS = ['vaultTokens', 'useVaultToken', 'vaultList', 'vaultGet'] as const
+const VAULT_METHODS = [
+  'vaultTokens',
+  'useVaultToken',
+  'vaultList',
+  'vaultGet',
+  'vaultRenew',
+  'vaultClose',
+] as const
 
 type VaultMethod = (typeof VAULT_METHODS)[number]
 
@@ -23,7 +37,7 @@ export const isVaultMethod = (method: unknown): method is VaultMethod =>
 const OWNER = /^\w[\w-]{0,63}$/
 const ITEM = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/
 
-type Body = { instanceId?: unknown; vault?: unknown }
+type Body = { instanceId?: unknown; vault?: unknown; opening?: unknown; openings?: unknown }
 
 /** Vault requests about this computer's agents, kept apart from their lifecycle. */
 export function vaultRequest(
@@ -34,6 +48,14 @@ export function vaultRequest(
 ) {
   if (method === 'vaultList') return vaultList(instances)
   if (method === 'vaultGet') return vaultGet(instances, request)
+  // Mexerica (MEP-3002): the server keeps an opened item while its turn runs, then takes it back.
+  if (method === 'vaultRenew')
+    return { openings: renewOpenings(vaultOpenings((request as Body).openings)) }
+  if (method === 'vaultClose') {
+    closeOpenings(vaultOpenings((request as Body).openings))
+
+    return {}
+  }
 
   return method === 'vaultTokens'
     ? vaultTokens(instances, request, userId)
@@ -62,10 +84,14 @@ async function vaultGet(instances: InstanceControllers, body: Body) {
     !ITEM.test(item)
   )
     throw new Error('Invalid Vault item')
+  // A server from before openings sends none: its file goes after a while, on its own.
+  const opening = body.opening === undefined ? undefined : vaultOpening(body.opening)
+
   if (!vault) throw new Error('This computer is not in a vault')
   const value = await vault.read({ owner, item }).catch(() => null)
 
   if (value === null) throw new Error('This item is not shared with this computer')
+  if (opening) return { path: writeOpening(opening, { owner, item }, value) }
   const file = path.join(vaultTempDir(), `${owner}.${item}`)
 
   writeFileSync(file, value, { mode: 0o600 })

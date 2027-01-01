@@ -71,6 +71,9 @@ front of the page, such as a company sign-in, that answers a call with a redirec
 page: the message box then offers **Sign in again**. Signing out, or signing in
 with another account, erases them.
 
+Signing out holds even when the server cannot be told, as with that gate closed: the browser notes it,
+shows the sign-in page from then on, and sends nothing until the server has ended the session.
+
 Signing in works by email code, password and the providers the server offers, with the second
 factor on the page. The server passes to the API only the routes listed in
 `apps/backend/src/mexerica/web-server/routes.json`, made from the page's code by
