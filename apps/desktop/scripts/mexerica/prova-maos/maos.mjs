@@ -118,6 +118,7 @@ const steps = createStepWork({
   hold,
   sessions: controller,
   mayPay: core.purchase.mayPay,
+  paid: core.purchase.settled,
   ...createStepHands({
     allowAct: () => core.values().allowAct,
     appsAllowed: core.appsAllowed,

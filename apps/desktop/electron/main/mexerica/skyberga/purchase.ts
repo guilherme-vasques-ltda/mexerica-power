@@ -11,7 +11,10 @@ export function createPurchase(
   session: () => string | undefined,
   hold: () => Pick<SkybergaHold, 'wait' | 'takeChange'>,
 ) {
-  let request: { sessionId: string; text: string } | null = null
+  type Request = { sessionId: string; text: string }
+  let request: Request | null = null
+  /** The one the step going out now is paying for. */
+  let paying: Request | null = null
   const wanted = (text: string) => {
     const { pays, denies } = careOf(text.normalize('NFKC').toLowerCase())
 
@@ -41,6 +44,8 @@ export function createPurchase(
     }
     // Another request, or this one already paid, while it was asked.
     if (request !== asked || signal.aborted) return 'cancelled'
+    // A click that came alone is never tried again.
+    paying = counted ? request : null
     request = null
 
     return 'go'
@@ -49,12 +54,18 @@ export function createPurchase(
   return {
     atLock,
     mayPay: () => request !== null && request.sessionId === session() && wanted(request.text),
+    /** A step is over. One that surely never went out paid nothing, and may be tried again. */
+    settled: (sent: boolean) => {
+      if (!sent && paying?.sessionId === session()) request ??= paying
+      paying = null
+    },
     /** What the person themselves wrote or said, never what a screen or a Bot says. */
     asked(text: string) {
       const sessionId = session()
 
       // "Only 30" said to the question is still about that payment.
       if (hold().takeChange() === 'pay' && request?.sessionId === sessionId) return
+      paying = null
       request = sessionId ? { sessionId, text } : null
     },
   }
