@@ -25,8 +25,17 @@ export async function wakeOfflineBox(
   const ref = runtimeId ? parseLocalRuntimeId(runtimeId) : undefined
 
   if (!ref) return false
-  const box = (await getAgentDevice(ref.userId, ref.deviceId))?.box
+  const device = await getAgentDevice(ref.userId, ref.deviceId)
+  const box = device?.box
 
+  if (device?.cloudWork) {
+    const [{ wakeCloudComputer }, { cloudWorkDeps }] = await Promise.all([
+      import('@/mexerica/cloud-work/place'),
+      import('@/mexerica/cloud-work/deps'),
+    ])
+
+    return wakeCloudComputer(device, cloudWorkDeps())
+  }
   // Whoever is pausing it finds what waits here and wakes it; the queue asks again meanwhile.
   if (isPausing(box)) return true
   if (await isDevicePresent(ref.userId, ref.deviceId)) return false

@@ -140,6 +140,8 @@ export function deviceAccess(
   teamId: string | undefined,
 ): DeviceAccessLevel | null {
   if (device.box && (device.box.retiredAt || device.box.teamId !== teamId)) return null
+  // Mexerica: it runs on its team's hours, so not even its owner takes it to another team.
+  if (device.cloudWork && teamId && device.cloudWork.teamId !== teamId) return null
   if (deviceOwner(device) === actorId) return 'owner'
   const grant = teamId ? teamGrant(device, teamId) : undefined
 

@@ -10,6 +10,7 @@ import { BOAT_PROVIDER } from '../box-drivers/boat/driver'
 import { hostStartFor } from '../box-drivers/host-start'
 import { endCloudMachine, ref } from '../box-drivers/lifecycle'
 
+import { markCloudStart, readyCloudDevice } from './device'
 import { closeSpan, markSpanReady, openSpan, openSpanOf } from './spans'
 
 import type { CloudMachine } from '../box-drivers/machines'
@@ -92,6 +93,7 @@ async function recordOf(owner: CloudWorkOwner, deps: CloudWorkDeps): Promise<Clo
 
     return usable(await machines.findByWork(workId), owner)
   }
+  await readyCloudDevice(owner, now)
 
   return made
 }
@@ -163,6 +165,7 @@ async function undo(row: CloudMachine, span: CloudWorkSpan, deps: CloudWorkDeps)
 }
 
 async function bringUp(
+  owner: CloudWorkOwner,
   row: CloudMachine,
   span: CloudWorkSpan,
   deps: CloudWorkDeps,
@@ -178,11 +181,13 @@ async function bringUp(
     else await order(row, seconds, deps)
     if (!(await joined(row, deps))) throw new Error('The cloud computer did not join in time')
     await markSpanReady(span._id, deps.now())
+    await markCloudStart(owner)
     logEvent('info', 'mexerica.cloud_work.started', fields)
 
     return true
   } catch (error) {
     logError('mexerica.cloud_work.start_failed', error, fields)
+    await markCloudStart(owner, deps.now())
     // What cannot be undone now stays recorded, and the sweep undoes it.
     await undo(row, span, deps).catch((failed: unknown) => {
       logError('mexerica.cloud_work.undo_failed', failed, fields)
@@ -216,7 +221,7 @@ export async function startCloudComputer(
     return span
   }
 
-  return { cloudMachineId, done: bringUp(row, span, deps) }
+  return { cloudMachineId, done: bringUp(owner, row, span, deps) }
 }
 
 /** Starts it again when something has needed it since. */
