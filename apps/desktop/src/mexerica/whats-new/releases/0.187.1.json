@@ -1222,6 +1222,32 @@
         "ur": "جب کسی درخواست کے بیچ میں آپ کی AI کے استعمال کی حد ختم ہو جائے تو ایجنٹ اب اسے خود سے شروع سے نہیں دہراتا۔ وہ رکتا ہے، مکمل ہو چکے مراحل دکھاتا ہے اور آپ کے جاری رکھنے کو کہنے کا انتظار کرتا ہے۔",
         "gn": "Opávo ne IA límite de uso peteĩ mba’ejerure mbytépe, Agente noñepyrũvéima jey ijeheguiete. Opyta, ohechauka umi mba’e ojapómava ha oha’arõ rejerure chupe oku’e jey hag̃ua."
       }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "A message sent while a local agent’s program is being updated now waits and goes by itself when the update ends. Before, it failed and the agent could stay unavailable. **Codex** is also no longer installed again when it is already up to date.",
+        "pt-BR": "A mensagem enviada enquanto o programa de um Agente local é atualizado agora espera e sai sozinha quando a atualização termina. Antes, ela falhava e o Agente podia ficar indisponível. O **Codex** também não é mais reinstalado quando já está em dia.",
+        "pt-PT": "A mensagem enviada enquanto o programa de um Agente local é atualizado agora espera e segue sozinha quando a atualização termina. Antes, falhava e o Agente podia ficar indisponível. O **Codex** também já não é reinstalado quando está atualizado.",
+        "es": "Un mensaje enviado mientras se actualiza el programa de un Agente local ahora espera y se envía solo cuando termina la actualización. Antes fallaba y el Agente podía quedar no disponible. **Codex** tampoco se reinstala si ya está al día.",
+        "es-AR": "Un mensaje enviado mientras se actualiza el programa de un Agente local ahora espera y se manda solo cuando termina la actualización. Antes fallaba y el Agente podía quedar no disponible. **Codex** tampoco se reinstala si ya está al día.",
+        "fr": "Un message envoyé pendant la mise à jour du programme d’un Agent local attend désormais et part tout seul à la fin. Avant, il échouait et l’Agent pouvait rester indisponible. **Codex** n’est plus réinstallé non plus quand il est déjà à jour.",
+        "it": "Un messaggio inviato mentre si aggiorna il programma di un Agente locale ora aspetta e parte da solo alla fine. Prima falliva e l’Agente poteva restare non disponibile. Anche **Codex** non viene più reinstallato quando è già aggiornato.",
+        "de": "Eine Nachricht, die während des Updates eines lokalen Agenten gesendet wird, wartet jetzt und geht danach von selbst raus. Bisher schlug sie fehl, und der Agent konnte nicht verfügbar bleiben. **Codex** wird auch nicht mehr neu installiert, wenn es schon aktuell ist.",
+        "pl": "Wiadomość wysłana podczas aktualizacji programu lokalnego Agenta teraz czeka i wychodzi sama po jej zakończeniu. Wcześniej kończyła się błędem, a Agent mógł pozostać niedostępny. **Codex** nie jest też już instalowany ponownie, gdy jest aktualny.",
+        "ru": "Сообщение, отправленное во время обновления программы локального Агента, теперь ждёт и уходит само после обновления. Раньше оно не доходило, а Агент мог остаться недоступным. **Codex** больше не переустанавливается, если он уже обновлён.",
+        "uk": "Повідомлення, надіслане під час оновлення програми локального Агента, тепер чекає і надсилається саме після оновлення. Раніше воно не доходило, а Агент міг залишитися недоступним. **Codex** більше не перевстановлюється, якщо він уже оновлений.",
+        "id": "Pesan yang dikirim saat program Agen lokal sedang diperbarui kini menunggu dan terkirim sendiri setelah pembaruan selesai. Sebelumnya pesan itu gagal dan Agen bisa tetap tidak tersedia. **Codex** juga tidak lagi dipasang ulang jika sudah terbaru.",
+        "ja": "ローカルのエージェントのプログラムを更新中に送ったメッセージは、更新が終わるまで待ってから自動で送られるようになりました。以前は失敗し、エージェントが利用できないままになることがありました。**Codex** が最新のときに再インストールされることもなくなりました。",
+        "ko": "로컬 에이전트의 프로그램이 업데이트되는 동안 보낸 메시지는 이제 기다렸다가 업데이트가 끝나면 스스로 전송됩니다. 이전에는 실패했고 에이전트를 계속 사용할 수 없게 되기도 했습니다. **Codex**도 이미 최신이면 다시 설치되지 않습니다.",
+        "zh-CN": "在本地智能体的程序更新期间发送的消息，现在会等待并在更新结束后自动发送。以前消息会发送失败，智能体也可能一直不可用。**Codex** 已是最新时也不再重新安装。",
+        "zh-TW": "在本機智慧體的程式更新期間傳送的訊息，現在會等待並在更新結束後自動傳送。以前訊息會傳送失敗，智慧體也可能一直無法使用。**Codex** 已是最新時也不再重新安裝。",
+        "th": "ข้อความที่ส่งระหว่างโปรแกรมของเอเจนต์ในเครื่องกำลังอัปเดต ตอนนี้จะรอและส่งเองเมื่ออัปเดตเสร็จ ก่อนหน้านี้ข้อความจะส่งไม่สำเร็จ และเอเจนต์อาจใช้งานไม่ได้ต่อไป **Codex** จะไม่ถูกติดตั้งซ้ำอีกเมื่อเป็นเวอร์ชันล่าสุดแล้ว",
+        "hi": "लोकल एजेंट का प्रोग्राम अपडेट होते समय भेजा गया संदेश अब रुकता है और अपडेट पूरा होने पर अपने आप चला जाता है। पहले वह विफल हो जाता था और एजेंट अनुपलब्ध रह सकता था। **Codex** पहले से नया हो तो अब दोबारा इंस्टॉल भी नहीं होता।",
+        "bn": "লোকাল এজেন্টের প্রোগ্রাম আপডেট হওয়ার সময় পাঠানো বার্তা এখন অপেক্ষা করে এবং আপডেট শেষ হলে নিজে থেকেই যায়। আগে সেটি ব্যর্থ হতো আর এজেন্ট অনুপলব্ধ থেকে যেতে পারত। **Codex** আগে থেকেই হালনাগাদ থাকলে আর নতুন করে ইনস্টলও হয় না।",
+        "ur": "مقامی ایجنٹ کا پروگرام اپ ڈیٹ ہونے کے دوران بھیجا گیا پیغام اب انتظار کرتا ہے اور اپ ڈیٹ ختم ہونے پر خود چلا جاتا ہے۔ پہلے وہ ناکام ہو جاتا تھا اور ایجنٹ غیر دستیاب رہ سکتا تھا۔ **Codex** پہلے سے تازہ ہو تو اب دوبارہ انسٹال بھی نہیں ہوتا۔",
+        "gn": "Marandu remondóva oñembopyahu aja Agente local programa ko’ág̃a oha’arõ ha oho ijeheguiete opa rire. Yma ojavy ha Agente ikatu opyta ojeporu’ỹre. **Codex** ndoñemohendavéima jey oĩma ramo ipyahu."
+      }
     }
   ]
 }

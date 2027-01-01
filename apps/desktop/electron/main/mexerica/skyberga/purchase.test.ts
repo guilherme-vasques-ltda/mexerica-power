@@ -131,3 +131,26 @@ test('what the app does by itself finds no purchase asked for before, nor one gi
   purchase.settled(false)
   assert.equal(purchase.mayPay(), false)
 })
+
+test('a request to give, withdraw, sell or bid may pay, and one about something else may not', () => {
+  const may = (text: string) => {
+    const purchase = createPurchase(
+      () => 'one',
+      () => ({ takeChange: () => null }) as never,
+    )
+
+    purchase.asked(text)
+
+    return purchase.mayPay()
+  }
+  const asked =
+    'donate 10 to the shelter|quero doar 20 reais|saca 50|sell my shares|dá um lance de 30|assina o plano anual|recarrega o celular|spende 10 Euro|пополни счёт|寄付して|充值 50'
+  const other =
+    'recarrega a página|assina o documento|assina a newsletter|open the investor report|liga para a dona Ana|investigate this error|open the page|abre o relatório'
+
+  assert.deepEqual(
+    asked.split('|').filter((text) => !may(text)),
+    [],
+  )
+  assert.deepEqual(other.split('|').filter(may), [])
+})
