@@ -1,6 +1,7 @@
 package ai.nuphos.android.vault
 
 import ai.nuphos.android.R
+import ai.nuphos.android.data.Http
 import ai.nuphos.android.data.VaultApi
 import ai.nuphos.android.model.NuphosUser
 import ai.nuphos.android.session.AuthSession
@@ -60,7 +61,7 @@ class VaultFixtureDeviceTest {
 
     private fun json(code: Int, body: String, request: okhttp3.Request) =
         Response.Builder().request(request).protocol(Protocol.HTTP_1_1).code(code).message("fixture")
-            .body(body.toResponseBody(ai.nuphos.android.data.Http.jsonMedia)).build()
+            .body(body.toResponseBody(Http.jsonMedia)).build()
 
     private fun dev(d: Dev) = JSONObject().put("id", d.id).put("name", d.name).put("publicKey", d.publicKey).put("state", d.state).also { if (computerKey) it.put("computer", d.computer) }
 
@@ -87,7 +88,7 @@ class VaultFixtureDeviceTest {
                     val id = path.removePrefix("devices/")
                     devices.removeAll { it.id == id }
                     items.values.forEach { i -> i.keys = i.keys.filter { it.first != id } }
-                    json(200, "{}", request)
+                    json(200, """{"sessionEnded":false}""", request)
                 }
                 method == "GET" && path == "items" -> json(200, JSONObject().put("items", JSONArray(items.map { (name, i) ->
                     JSONObject().put("name", name).put("updatedAt", i.updatedAt).put("deviceIds", JSONArray(i.keys.map { it.first }))
@@ -118,8 +119,14 @@ class VaultFixtureDeviceTest {
         runCatching { KeyStore.getInstance("AndroidKeyStore").apply { load(null) }.deleteEntry(alias()) }
     }
 
-    @Before fun before() { wipeKeys() }
-    @After fun after() { wipeKeys() }
+    /** Approving, removing and typed entries use the app's own clients, so those answer from the fixture too. */
+    private val originals = listOf("client", "chatClient").map { name ->
+        val field = Http::class.java.getDeclaredField(name).also { it.isAccessible = true }
+        field to field.get(null)
+    }
+
+    @Before fun before() { wipeKeys(); originals.forEach { (field, _) -> field.set(null, client) } }
+    @After fun after() { originals.forEach { (field, value) -> field.set(null, value) }; wipeKeys() }
 
     private fun str(id: Int, vararg args: Any) = context.getString(id, *args)
     private fun enter(text: String) = android.os.ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand(text)).use { it.readBytes() }
@@ -218,13 +225,19 @@ class VaultFixtureDeviceTest {
         compose.onNodeWithText("s3cret-value").assertDoesNotExist()
     }
 
-    @Test fun newItemsSkipComputersAndAnOldBackendRefuses() {
+    @Test fun newItemsSkipComputersAndUnconfirmedDevicesAndAnOldBackendRefuses() {
         assumeTrue(secure)
         setUp()
         // Two more devices appear on the server; the next save reads them afresh.
         val other = VaultCrypto.generateDeviceKey()
         devices += Dev("d-mac", "Mac", VaultCrypto.b64(other.publicKey), "enrolled", computer = true)
         devices += Dev("d-tablet", "Tablet", VaultCrypto.b64(other.publicKey), "enrolled")
+        addItem("early", "v")
+        assertEquals("a device nobody compared gets nothing", listOf(devices.first().id), items.getValue("early").keys.map { it.first })
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag("vault-confirm-d-tablet").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("vault-confirm-d-tablet").performScrollTo().performClick()
+        compose.onNodeWithTag("vault-confirm-match").performClick()
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag("vault-confirm-d-tablet").fetchSemanticsNodes().isEmpty() }
         addItem("personal", "v")
         assertEquals(setOf("d-tablet", devices.first().id), items.getValue("personal").keys.map { it.first }.toSet())
         computerKey = false
