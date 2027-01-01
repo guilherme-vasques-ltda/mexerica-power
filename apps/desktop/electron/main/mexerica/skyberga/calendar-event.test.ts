@@ -40,10 +40,22 @@ const withGuest = (button: string) =>
   )
 const title: AxFacts = { role: 'AXTextField', label: 'Dentista', eventTitle: true }
 
-type How = { editor?: FakeControl[]; focus?: AxFacts; stuck?: boolean; open?: boolean }
+type How = {
+  editor?: FakeControl[]
+  focus?: AxFacts
+  stuck?: boolean
+  open?: boolean
+  lost?: boolean
+}
 
 /** Calendar as on a Mac: the first Return opens the editor, and one in the title saves the event. */
-async function run({ editor = PLAIN, focus = title, stuck = false, open = false }: How = {}) {
+async function run({
+  editor = PLAIN,
+  focus = title,
+  stuck = false,
+  open = false,
+  lost = false,
+}: How = {}) {
   const mac = fakeMac()
   let pressed = 0
   let saved = 0
@@ -64,7 +76,8 @@ async function run({ editor = PLAIN, focus = title, stuck = false, open = false 
     const window = now.windows.Calendar!
 
     pressed++
-    if (!editing) {
+    if (lost) window.controls = [{ role: 'AXStaticText', label: 'Janeiro' }]
+    else if (!editing) {
       editing = true
       window.controls = [...editor]
     } else if (!stuck) {
@@ -113,6 +126,10 @@ const left = { asks: 0, saved: 0, status: 'unconfirmed', told: undefined, unsave
 
 test('with the editor still open nothing says it is saved', async () => {
   assert.deepEqual(await run({ stuck: true }), { ...left, pressed: 2 })
+})
+
+test('when the field closes and no editor opens, nothing says the event was added', async () => {
+  assert.deepEqual(await run({ lost: true }), { ...left, pressed: 1 })
 })
 
 test('the Return that saves goes out only in the title, and in an event with no guest', async () => {

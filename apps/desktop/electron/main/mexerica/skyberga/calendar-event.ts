@@ -58,7 +58,7 @@ export function eventIn({
  * After the Return that adds an event: gives the one that saves it, only when that Return opened the
  * editor from the field of a new event, the editor shows no guest and the cursor is in its title.
  * True once the editor closed with it, false when the event may not be saved, and null when no
- * editor opened.
+ * event was being added.
  */
 export async function savesEvent(
   { direct, ends }: WorkStep,
@@ -81,7 +81,8 @@ export async function savesEvent(
     { watchMs: OPENS_MS },
   )
 
-  if (!open) return null
+  // With no editor, Calendar may have closed the field and added nothing.
+  if (!open) return false
   if (open.event !== 'plain' || cursor()?.eventTitle !== true) return false
   if (signal.aborted || !(await press())) return false
   const closed = await watchFor(

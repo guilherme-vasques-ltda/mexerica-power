@@ -33,7 +33,7 @@ export type WorkReport = {
   marks: ({ index: number } & WorkMark)[]
   left: Record<string, unknown>[]
   screen: WindowView | null
-  /** An event is still open in its editor in Calendar, and may not be saved. */
+  /** An event of Calendar that may not be saved: its editor is open, or none was seen to open. */
   unsaved?: true
   /** The person or a safety check paused this work and it went on. */
   resumed?: true
