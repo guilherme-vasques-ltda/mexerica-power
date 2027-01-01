@@ -549,6 +549,32 @@
     {
       "kind": "new",
       "text": {
+        "en": "**Take it further**, below the answer to a quick question, puts the excerpt and the sources you choose in a draft to one of your Agents or in a copy saved only to your Drive. Nothing is sent on its own.",
+        "pt-BR": "**Levar adiante**, abaixo da resposta de uma pergunta rápida, põe o trecho e as fontes que você escolher num rascunho para um dos seus Agentes ou numa cópia salva só no seu Drive. Nada é enviado sozinho.",
+        "pt-PT": "**Levar adiante**, abaixo da resposta a uma pergunta rápida, põe o excerto e as fontes que escolher num rascunho para um dos seus Agentes ou numa cópia guardada só no seu Drive. Nada é enviado sozinho.",
+        "es": "**Llevarlo más lejos**, debajo de la respuesta a una pregunta rápida, pone el fragmento y las fuentes que elijas en un borrador para uno de tus Agentes o en una copia guardada solo en tu Drive. Nada se envía por sí solo.",
+        "es-AR": "**Llevarlo más lejos**, debajo de la respuesta a una pregunta rápida, pone el fragmento y las fuentes que elijas en un borrador para uno de tus Agentes o en una copia guardada solo en tu Drive. Nada se envía solo.",
+        "fr": "**Aller plus loin**, sous la réponse à une question rapide, place l’extrait et les sources choisis dans un brouillon pour l’un de vos Agents ou dans une copie enregistrée uniquement dans votre Drive. Rien n’est envoyé automatiquement.",
+        "it": "**Portalo avanti**, sotto la risposta a una domanda rapida, mette il brano e le fonti che scegli in una bozza per uno dei tuoi Agenti o in una copia salvata solo nel tuo Drive. Non viene inviato nulla da solo.",
+        "de": "**Weiter damit** legt unter der Antwort auf eine schnelle Frage den Auszug und die Quellen, die du auswählst, als Entwurf an einen deiner Agenten oder als Kopie nur in deinem Drive ab. Es wird nichts von selbst gesendet.",
+        "pl": "**Idź dalej** pod odpowiedzią na szybkie pytanie umieszcza wybrany fragment i źródła w szkicu dla jednego z Twoich Agentów albo w kopii zapisanej tylko na Twoim Dysku. Nic nie jest wysyłane samo.",
+        "ru": "**Продолжить с этим** под ответом на быстрый вопрос помещает выбранный фрагмент и источники в черновик для одного из ваших Агентов или в копию, сохранённую только на вашем Диске. Ничего не отправляется само по себе.",
+        "uk": "**Продовжити з цим** під відповіддю на швидке запитання розміщує вибраний уривок і джерела в чернетці для одного з ваших Агентів або в копії, збереженій лише на вашому Диску. Нічого не надсилається само по собі.",
+        "id": "**Lanjutkan ini**, di bawah jawaban pertanyaan cepat, memasukkan kutipan dan sumber yang Anda pilih ke draf untuk salah satu Agen Anda atau ke salinan yang hanya disimpan di Drive Anda. Tidak ada yang dikirim sendiri.",
+        "ja": "クイック質問の回答の下にある**この先へ進む**では、選んだ抜粋と情報源を、いずれかのAgentへの下書き、またはご自身のドライブだけに保存するコピーに入れられます。自動的に送信されることはありません。",
+        "ko": "빠른 질문 답변 아래의 **이어서 진행**을 누르면 선택한 발췌와 출처를 Agent에게 보낼 초안이나 내 드라이브에만 저장되는 사본으로 만들 수 있습니다. 자동으로 보내지는 것은 없습니다.",
+        "zh-CN": "快速提问回答下方的**接着处理**，会把你选择的摘录和来源放入发给某个 Agent 的草稿，或只保存在你云端硬盘中的副本。不会自动发送任何内容。",
+        "zh-TW": "快速提問回答下方的**接著處理**，會把你選擇的摘錄和來源放入發給某個 Agent 的草稿，或只儲存在你雲端硬碟中的副本。不會自動傳送任何內容。",
+        "th": "**ทำต่อจากตรงนี้** ใต้คำตอบของคำถามด่วน จะใส่ข้อความที่คัดมาและแหล่งที่คุณเลือกลงในร่างถึง Agent ของคุณคนใดคนหนึ่ง หรือในสำเนาที่บันทึกไว้ใน Drive ของคุณเท่านั้น ไม่มีอะไรถูกส่งเองโดยอัตโนมัติ",
+        "hi": "**इसे आगे बढ़ाएँ** झटपट सवाल के जवाब के नीचे है। यह चुने गए अंश और स्रोतों को आपके किसी Agent के लिए ड्राफ़्ट में, या सिर्फ़ आपके Drive में सहेजी गई कॉपी में रखता है। अपने आप कुछ नहीं भेजा जाता।",
+        "bn": "**এটিকে আরও এগিয়ে নিন** দ্রুত প্রশ্নের উত্তরের নিচে থাকে। এটি আপনার পছন্দের অংশ ও উৎসগুলো আপনার কোনো Agent-এর জন্য খসড়ায়, অথবা শুধু আপনার Drive-এ সংরক্ষিত একটি কপিতে রাখে। নিজে থেকে কিছু পাঠানো হয় না।",
+        "ur": "**اسے آگے بڑھائیں** فوری سوال کے جواب کے نیچے ہے، اور آپ کے منتخب کردہ اقتباس اور ذرائع کو آپ کے کسی Agent کے لیے مسودے میں، یا صرف آپ کے Drive میں محفوظ نقل میں رکھتا ہے۔ خودبخود کچھ نہیں بھیجا جاتا۔",
+        "gn": "**Egueraha tenondeve**, porandu pya’e ñembohovái guýpe, omoĩ pe vore ha umi fuente reiporavóva peteĩ borrador-pe nde Agente-kuérape g̃uarã térã peteĩ copia oñeñongatúva nde Drive-pe añoite. Mba’eve noñemondói ijeheguiete."
+      }
+    },
+    {
+      "kind": "new",
+      "text": {
         "en": "New complete Agent: **Gravatanga** writes LinkedIn posts from what really happened at your work. Add it in **New Agent → Start from a template**.",
         "pt-BR": "Novo Agente completo: a **Gravatanga** escreve posts de LinkedIn a partir do que aconteceu de verdade no seu trabalho. Adicione em **Novo Agente → Começar com um modelo**.",
         "pt-PT": "Novo Agente completo: a **Gravatanga** escreve publicações de LinkedIn a partir do que aconteceu mesmo no seu trabalho. Adicione em **Novo Agente → Começar com um modelo**.",

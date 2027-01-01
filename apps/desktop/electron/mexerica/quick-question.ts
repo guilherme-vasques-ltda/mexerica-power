@@ -1,6 +1,9 @@
 import { AtlasHttpError, callJson } from '../agent/http.ts'
 
-import type { QuickQuestionRequest } from '../../shared/mexerica/quick-question.ts'
+import type {
+  QuickQuestionContinueRequest,
+  QuickQuestionRequest,
+} from '../../shared/mexerica/quick-question.ts'
 import type { IpcMainInvokeEvent } from 'electron'
 
 const PATH = '/mexerica-quick-question'
@@ -46,4 +49,9 @@ export const quickQuestionChannels = {
   'mexerica:cancelQuickQuestion': (event: IpcMainInvokeEvent, id: string) => {
     requests.get(keyOf(event, id))?.abort()
   },
+  /** The rest of a page already read. A missing route is a refusal, not silence. */
+  'mexerica:continueQuickQuestion': (
+    _event: IpcMainInvokeEvent,
+    request: QuickQuestionContinueRequest,
+  ) => callJson<unknown>('POST', `${PATH}/continue`, request, 60_000),
 }

@@ -234,7 +234,8 @@ export async function recheckOrigin(who: Owner, origin: Origin, projectId?: stri
   }
 }
 
-export function copyId(who: Owner, receipt: Capture) {
+/** The same person and stamp always name the same document. */
+export function copyId(who: Owner, receipt: Pick<Capture, 'stamp'>) {
   const hex = digest('wiki-copy', who.teamId, who.userId, receipt.stamp)
 
   return [
