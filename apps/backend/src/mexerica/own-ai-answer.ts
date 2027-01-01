@@ -1,5 +1,6 @@
 // One short answer from the AI a conversation already runs on, in a session of its own that has no
 // tools, no files, no history and no other server: the text it reads can never make it act.
+import { isRuntimeAuthRequired } from '@/lib/claude-code-preview/acp-refusal-notice'
 import { redactSignedTokens } from '@/lib/claude-code-preview/mcp-token'
 import { OpenAbAcpClient } from '@/lib/claude-code-preview/openab-acp-client'
 import { supportsRuntimeAuthority } from '@/lib/claude-code-preview/openab-acp-session'
@@ -71,7 +72,7 @@ type Connect = (endpoint: TeamRuntimeEndpoint) => Promise<ToollessClient>
 /** The same question to a Mexerica AI route: the server asks it, with no session and no tools. */
 async function viaMexericaAi(
   question: ToollessQuestion<string | LaterText>,
-  routeId: string,
+  routeId: string | undefined,
   complete: typeof completeViaMexericaAi,
 ): Promise<string | undefined> {
   const { scope, payerUserId: userId, system, text, maxChars, timeoutMs } = question
@@ -108,6 +109,7 @@ export async function ownAiAnswerLater(
   const client = await connect(endpoint)
   let sessionId: string | undefined
   let answer = ''
+  let asked: string | undefined
   const cancel = () => {
     if (sessionId) client.cancel(sessionId)
     client.close()
@@ -158,7 +160,7 @@ export async function ownAiAnswerLater(
     sessionId = (await client.createSession('/workspace', [], system, runtime)).sessionId
     if (question.ready && !(await question.ready())) return
     if (signal.aborted) return
-    const asked = typeof text === 'function' ? await text() : text
+    asked = typeof text === 'function' ? await text() : text
 
     if (signal.aborted || expired) return
     const result = await client.prompt(
@@ -185,6 +187,19 @@ export async function ownAiAnswerLater(
   } catch (error) {
     // An intentionally cut or oversized response must not trigger a second generation.
     if (answer.length > maxChars) return
+    // A Pi with no key of its own: its turns run on Mexerica AI, so this answer does too.
+    if (
+      provider === 'pi' &&
+      !model &&
+      asked !== undefined &&
+      !answer &&
+      isRuntimeAuthRequired(error)
+    )
+      return await viaMexericaAi(
+        { ...question, text: asked, ready: undefined },
+        undefined,
+        complete,
+      )
     throw error
   } finally {
     clearTimeout(deadline)

@@ -1,5 +1,7 @@
 import { expect, mock, test } from 'bun:test'
 
+import { OpenAbRpcError } from '@/lib/claude-code-preview/acp-refusal-notice'
+
 import { ENGINE } from './engine/report'
 import { ownAiAnswer, ownAiAnswerLater } from './own-ai-answer'
 
@@ -203,4 +205,37 @@ test('on Pi, a Mexerica AI route is asked by the server itself, paid by the pers
   expect(await ask({ payerUserId: 'person', ready: async () => false })).toBeUndefined()
   expect(complete).toHaveBeenCalledTimes(1)
   expect(connect).not.toHaveBeenCalled()
+})
+
+test('a Pi with no key of its own answers through Mexerica AI, and only when no model was chosen', async () => {
+  const pi = {
+    agentInfo: { name: 'pi-acp', version: 'pi-acp@0.0.34+mexerica-toolless-turn.1' },
+    agentCapabilities: {
+      _meta: {
+        ...engine.agentCapabilities._meta,
+        'dev.openab/adapterVersion': 'pi-acp@0.0.34+mexerica-toolless-turn.1',
+      },
+    },
+  }
+  const { client, connect } = fixture(pi)
+  const complete = mock((..._args: unknown[]) => Promise.resolve('Two things'))
+  const asked = {
+    ...question,
+    provider: 'pi' as const,
+    model: undefined,
+    scope: { teamId: 'team', sessionId: '' },
+    payerUserId: 'owner',
+  }
+
+  client.prompt.mockRejectedValue(new OpenAbRpcError('Authentication required', -32000))
+  expect(await ownAiAnswerLater(asked, connect, complete)).toBe('Two things')
+  expect(complete.mock.calls[0]?.at(4)).toMatchObject({ routeId: undefined })
+  expect(complete.mock.calls[0]?.at(2)).toBe('Conversation')
+  expect(client.close).toHaveBeenCalled()
+  await expect(
+    ownAiAnswerLater({ ...asked, model: 'key-work/gpt' }, connect, complete),
+  ).rejects.toThrow('Authentication required')
+  client.prompt.mockRejectedValue(new OpenAbRpcError('Offline', -32603))
+  await expect(ownAiAnswerLater(asked, connect, complete)).rejects.toThrow('Offline')
+  expect(complete).toHaveBeenCalledTimes(1)
 })
