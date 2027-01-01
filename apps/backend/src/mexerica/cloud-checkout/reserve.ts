@@ -13,7 +13,9 @@ export async function reserveForCheckout(
   const { teamId, attemptKey } = input
 
   await ensureCheckoutIndexes()
-  if (await cloudCheckouts().findOne({ teamId, attemptKey, phase: 'released' }))
+  if (
+    await cloudCheckouts().findOne({ teamId, attemptKey, phase: { $in: ['released', 'closed'] } })
+  )
     throw new AppError(409, 'order_released', 'This attempt has ended; start a new one')
 
   return reserveMachine(input, now, (order, session, units) =>

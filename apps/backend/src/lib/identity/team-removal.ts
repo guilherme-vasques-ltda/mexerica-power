@@ -8,6 +8,7 @@ import { revokeDriveMembership } from '@/mexerica/drive/departure'
 import { revokeProjectMembership } from '@/mexerica/shared-projects/store'
 import { revokeSharedTaskMembership } from '@/mexerica/shared-tasks/departure'
 import { protectTeamBoxes } from '@/mexerica/vault-readers'
+import { requestUndeliveredTeamRefunds } from '@/mexerica/cloud-checkout/refund-state'
 
 export type RemoveUserFromTeamResult =
   'removed' | 'team_not_found' | 'member_not_found' | 'owner' | 'self' | 'forbidden' | 'last_admin'
@@ -127,7 +128,11 @@ export async function markTeamDeleted(
 
     deleted = result.modifiedCount > 0
   })
-  if (deleted) await revokeComposioOnTeamDeletion(teamId)
+  if (deleted)
+    await Promise.all([
+      requestUndeliveredTeamRefunds(teamId, new Date()),
+      revokeComposioOnTeamDeletion(teamId),
+    ])
 
   return deleted
 }
