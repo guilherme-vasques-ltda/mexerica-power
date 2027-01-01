@@ -266,30 +266,7 @@ olho('aperta', NOTAS, 'Agora Não')
 await wait(1500)
 await nota()
 const quantas = (k) => visto.eventos.filter((e) => e[0] === visto.pagina && e[1] === k).length
-const registro = () => readFileSync('/tmp/lab/conversas.log', 'utf8').trim().split('\n')
-for (const modo of ['act', 'background'])
-  for (const resposta of ['nao', 'sim'])
-    for (let n = 1; n <= 5; n++) {
-      olho('esc')
-      await wait(400)
-      await frente('test.conversas')
-      sh('/tmp/lab/reset')
-      await wait(500)
-      if (modo === 'background') await frente(EDITOR)
-      const ja = registro().length
-      const grant = await session(modo)
-      core.purchase.asked('procura a Ana')
-      perguntas.length = 0
-      trail = []
-      responde = (h) => (resposta === 'sim' ? hold.accept(h.id) : hold.cancel(h.id))
-      const turn = 'busca-' + modo + resposta + n
-      const comeu = steps.start(controller.grant() ?? grant, turn, turn, readWorkSteps([{ action: 'open_app', app: 'Conversas' }, T('Buscar', 'Ana'), K('return')]))
-      const r = comeu && (await steps.wait(turn, 60000))
-      await wait(500)
-      console.log('BUSCA', modo, resposta, n, r?.status, (r?.steps ?? []).map((s) => [s.status, s.reason, s.ms].filter(Boolean).join(':')).join(', '), '| perguntas', perguntas.length, '| saiu', JSON.stringify(registro().slice(ja)), '|', trail.slice(-4).join(' ; ').slice(0, 300))
-    }
-process.exit(0)
-const SO = 'tres'
+const SO = 'lista'
 const tres = {
   enviar: {
     diz: ['send', '127.0.0.1'],
