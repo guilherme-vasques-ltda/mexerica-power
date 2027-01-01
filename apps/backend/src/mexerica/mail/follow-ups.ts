@@ -10,6 +10,7 @@ import { privateDecisionDeadline, validateDecisionLink } from './follow-up-decis
 import { allowed, canCheck, currentWatch, followUpsEnabled, watchAccount } from './follow-up-guard'
 import { readWatch } from './follow-up-inspect'
 import { gmailId, sourcePeer } from './follow-up-policy'
+import { saveStockCondition, stockAction, viewStockCondition } from './follow-up-stock'
 import { headerOf } from './gmail-message'
 import { runMail } from './plugin'
 
@@ -122,9 +123,15 @@ async function change(
           ? undefined
           : await validateDecisionLink(ctx.scope, explicit)
 
+    const stockCondition =
+      action.mode === 'mine'
+        ? saveStockCondition(action.stockCondition, current?.stockCondition, action.peer, ctx.now())
+        : undefined
+
     rest.push({
       ...schedule,
       ...(decisionLink ? { decisionLink } : {}),
+      ...(stockCondition ? { stockCondition } : {}),
       acceptedDeadlines: [...acceptedDeadlines].slice(-32),
     })
   } else if (action.action === 'snooze') {
@@ -190,6 +197,7 @@ async function list(ctx: WatchContext) {
         version,
         checkedAt,
         ...decision,
+        stockCondition: viewStockCondition(item),
         state: interrupt ? (item.state ?? ('scheduled' as const)) : ('paused' as const),
       })
     }
@@ -218,6 +226,8 @@ export function followUps(
     const ctx = { scope, run, connection, now }
 
     if (action.action === 'list') return list(ctx)
+    if (action.action === 'stockSource' || action.action === 'recordStock')
+      return stockAction(ctx, action)
     if (action.action === 'detail' || action.action === 'retry')
       return readWatch(ctx, action, message)
 

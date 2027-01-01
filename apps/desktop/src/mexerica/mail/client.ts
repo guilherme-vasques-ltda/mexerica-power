@@ -20,7 +20,11 @@ import type {
   SignInInput,
   UpdateAccountBody,
 } from '../../../shared/mexerica/mail-contract.ts'
-import type { FollowUpCard, FollowUpAction } from '../../../shared/mexerica/mail-follow-ups.ts'
+import type {
+  FollowUpAction,
+  FollowUpCard,
+  StockRecord,
+} from '../../../shared/mexerica/mail-follow-ups.ts'
 
 export type MailScope = { userId: string; teamId: string }
 export type FollowUpList = { items: FollowUpCard[]; emailNotices?: boolean }
@@ -48,6 +52,7 @@ export function mailClient({ userId, teamId }: MailScope) {
           reviewedCheck?: string
           source?: Message
           state?: FollowUpCard['state']
+          stockRecord?: StockRecord
         }
       >({
         kind: 'followUps',

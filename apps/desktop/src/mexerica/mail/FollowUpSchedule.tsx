@@ -1,4 +1,4 @@
-import { CalendarClock, Clock3, LoaderCircle, Mail } from 'lucide-react'
+import { Clock3, LoaderCircle, Mail } from 'lucide-react'
 import { useState } from 'react'
 
 import {
@@ -9,7 +9,6 @@ import { Modal } from '../../components/Modal'
 import { Button } from '../../components/ui/button'
 import { Checkbox } from '../../components/ui/checkbox'
 import { fieldClass } from '../../components/ui/input-group'
-import { AppSelect } from '../../components/ui/select'
 import { toast } from '../../components/ui/toast'
 import { locale, t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
@@ -18,6 +17,9 @@ import { ModalBody, ModalFooter } from '../dialog/ModalLayout'
 import { mailClient } from './client'
 import { mailError, mailErrorCode } from './errors'
 import { modeLabel } from './follow-up-label'
+import { FollowUpDeadline } from './FollowUpDeadline'
+import { stockTermsFrom } from './follow-up-stock-terms'
+import { FollowUpStockFields } from './FollowUpStockFields'
 import { FollowUpDecisionPicker } from './FollowUpDecisionPicker'
 import { mailKeys } from './keys'
 import { useMailState } from './queries'
@@ -26,6 +28,7 @@ import type { DecisionLink } from '../../../shared/mexerica/project-decisions'
 import type { Message } from '../../../shared/mexerica/mail-contract'
 import type { FollowUpCard, FollowUpIntent, Mode } from '../../../shared/mexerica/mail-follow-ups'
 import type { MailScope } from './client'
+import type { StockFields } from './follow-up-stock-terms'
 
 export type FollowUpProps = {
   scope: MailScope
@@ -84,6 +87,8 @@ export function Schedule({
   const [linkedDecision, setLinkedDecision] = useState<DecisionLink | null>()
   const [linkIncomplete, setLinkIncomplete] = useState(false)
   const [consent, setConsent] = useState('')
+  const [stockFields, setStockFields] = useState<StockFields | null>()
+  const [recordingStock, setRecordingStock] = useState(false)
   const [busy, setBusy] = useState(false)
   const [openedAt] = useState(() => Date.now())
   const instants = localInstants(date, timeZone)
@@ -95,12 +100,17 @@ export function Schedule({
   const identity = [scope.userId, scope.teamId, message.accountId, address, message.id, peer]
   const schedule = [mode, reference, at, timeZone, available, current?.version, reviewedCheck]
   const decision = linkedDecision === undefined ? current?.linkedDecision : linkedDecision
-  const terms = JSON.stringify([identity, schedule, decision, linkIncomplete])
+  const canTrackStock = mine && managed === true && mail.data?.mail.followUpStock === true
+  const stockCondition = stockFields && stockTermsFrom(stockFields, timeZone, openedAt)
+  const stockIncomplete = canTrackStock && Boolean(stockFields && !stockCondition)
+  const terms = JSON.stringify([identity, schedule, decision, linkIncomplete, stockCondition])
   const agree = consent === terms
   const enabled =
     valid &&
     agree &&
     !busy &&
+    !recordingStock &&
+    !stockIncomplete &&
     (!canLinkDecision || !linkIncomplete) &&
     (mode !== 'approval' || numbers.includes(reference))
   const save = async () => {
@@ -122,6 +132,7 @@ export function Schedule({
           ? { decisionLink: linkedDecision }
           : {}),
         ...(mode === 'approval' ? { reference } : {}),
+        ...(canTrackStock && stockCondition !== undefined ? { stockCondition } : {}),
       })
       await queryClient.invalidateQueries({ queryKey: mailKeys.reminders(scope) })
       toast.success(t('Saved'))
@@ -223,38 +234,30 @@ export function Schedule({
             />
           </label>
         )}
-        <label className="block space-y-1">
-          <span className="flex items-center gap-1.5 font-semibold text-primary">
-            <CalendarClock aria-hidden className="size-4 shrink-0 text-link" />
-            {t('Deadline')}
-          </span>
-          <input
-            className={`${fieldClass} h-9`}
-            type="datetime-local"
-            value={date}
-            aria-invalid={Boolean(date) && !valid}
-            onChange={(e) => {
-              setDate(e.target.value)
-              setAmbiguity('')
-            }}
-          />
-        </label>
-        <AppSelect
-          ariaLabel={t('Time zone')}
-          value={timeZone}
-          onValueChange={(zone) => {
-            setTimeZone(zone)
-            setAmbiguity('')
+        <FollowUpDeadline
+          {...{
+            date,
+            valid,
+            setDate,
+            ambiguity,
+            setAmbiguity,
+            timeZone,
+            zones,
+            setTimeZone,
+            instants,
           }}
-          options={zones.map((zone) => ({ value: zone, label: <bdi>{zone}</bdi> }))}
         />
-        {Boolean(date) && !instants.length && <p>{t('Choose a valid local time.')}</p>}
-        {instants.length > 1 && (
-          <AppSelect
-            ariaLabel={t('Choose the exact time')}
-            value={ambiguity}
-            onValueChange={setAmbiguity}
-            options={instants.map((instant) => ({ value: instant, label: <bdi>{instant}</bdi> }))}
+        {canTrackStock && (
+          <FollowUpStockFields
+            scope={scope}
+            current={current}
+            zone={timeZone}
+            fields={stockFields}
+            record={recordingStock}
+            busy={busy}
+            openedAt={openedAt}
+            onChange={setStockFields}
+            onRecord={setRecordingStock}
           />
         )}
         {valid && (
@@ -282,7 +285,7 @@ export function Schedule({
         <label className="flex cursor-pointer items-start gap-2 rounded-lg border border-line-control p-3 text-[13px] leading-snug text-secondary transition-colors duration-150 focus-within:border-line-focus hover:bg-state-hover motion-reduce:transition-none">
           <Checkbox
             checked={agree}
-            disabled={!valid || busy || linkIncomplete}
+            disabled={!valid || busy || linkIncomplete || stockIncomplete || recordingStock}
             onCheckedChange={(checked) => setConsent(checked ? terms : '')}
             className="shrink-0"
           />

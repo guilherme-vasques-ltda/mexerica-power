@@ -31,7 +31,7 @@ import {
 } from './contract'
 import { mailErrors } from './errors'
 import { followUpBody } from './follow-up-policy'
-import { followUpsEnabled } from './follow-up-guard'
+import { followUpStockEnabled, followUpsEnabled } from './follow-up-guard'
 import { gmailOffered } from './gmail-connection'
 import { safeType } from './message-view'
 import { activateMail, deactivateMail, mailActive, mailEnabled } from './plugin'
@@ -63,6 +63,7 @@ export const stateView = (active: boolean): MailState => ({
       ? {
           followUps: true as const,
           managedFollowUps: true as const,
+          ...(followUpStockEnabled() ? { followUpStock: true as const } : {}),
           ...(config.projectNotes ? { ownReplyDecisionLinks: true as const } : {}),
         }
       : {}),
