@@ -86,9 +86,9 @@ export const site = async () => {
   await until(() => visto.eventos.some((e) => e[0] === visto.pagina), 8000)
   await wait(500)
 }
-export const abreEnvio = async () => {
+export const abreEnvio = async (mais = '') => {
   visto.pagina = String(Date.now())
-  await frente(CHROME, 'http://127.0.0.1:8765/envio?c=' + visto.pagina)
+  await frente(CHROME, 'http://127.0.0.1:8765/envio?c=' + visto.pagina + mais)
   await until(() => visto.eventos.some((e) => e[0] === visto.pagina), 8000)
   await wait(500)
 }

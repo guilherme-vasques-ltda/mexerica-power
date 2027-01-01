@@ -228,6 +228,7 @@ export function createStepHands(deps: Deps) {
 
   return {
     readsBack: deps.readsBack,
+    focus: deps.focus,
     turn: deps.turn,
     matchesDraft: readBack.matchesDraft,
     arrives,

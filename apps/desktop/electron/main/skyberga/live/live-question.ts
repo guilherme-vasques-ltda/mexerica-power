@@ -3,10 +3,12 @@
 // says aloud answers it.
 import { questionOf } from '../../mexerica/skyberga/step-activity.ts'
 import { NO_DRAFTS } from '../../mexerica/skyberga/recipient.ts'
-import { readWorkSteps, sendsOnReturn } from '../../mexerica/skyberga/work-step.ts'
+import { fieldInFocus } from '../../mexerica/skyberga/return-question.ts'
+import { readWorkSteps, returns, sendsOnReturn } from '../../mexerica/skyberga/work-step.ts'
 import { refused } from './live-transport.ts'
 
 import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.5.ts'
+import type { AxFacts } from '../../mexerica/skyberga/confirm-policy.ts'
 import type { SkybergaHold } from '../../mexerica/skyberga/hold.ts'
 import type { LiveDirectStep } from '../../mexerica/skyberga/live-actions.ts'
 import type { StepWindow } from '../../mexerica/skyberga/window-view.ts'
@@ -25,6 +27,7 @@ type Direct = (
 export function createLiveQuestion(
   hold: Pick<SkybergaHold, 'wait' | 'answer' | 'current' | 'subscribe'>,
   front: () => StepWindow | null,
+  focus: (window: StepWindow) => AxFacts | null,
   settleMs = SETTLE_MS,
 ) {
   let line = ''
@@ -62,14 +65,16 @@ export function createLiveQuestion(
       (direct: Direct): Direct =>
       async (action, grant, signal) => {
         const read = readWorkSteps([action])?.[0]
+        const window = front()
+        const field = typed ?? (window && returns(action) ? fieldInFocus(focus(window)) : null)
         const steps =
-          read && sendsOnReturn(typed ? [typed, read] : [read], NO_DRAFTS, front()?.bundleId)
+          read && sendsOnReturn(field ? [field, read] : [read], NO_DRAFTS, window?.bundleId)
 
         if (action.action !== 'window_scroll') typed = null
         if (!steps?.at(-1)?.ends) return direct(action, grant, signal)
         const held = await hold.wait(
           grant,
-          questionOf(steps.at(-1)!, { window: front() ?? undefined }),
+          questionOf(steps.at(-1)!, { window: window ?? undefined }),
           signal,
         )
 

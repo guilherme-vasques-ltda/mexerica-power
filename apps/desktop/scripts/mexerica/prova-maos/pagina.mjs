@@ -19,4 +19,4 @@ export const envio = String.raw`<!doctype html><meta charset=utf-8><title>Págin
 <h1>Contato</h1><form id=f><p><label>Nome completo <input id=nome></label> <label>Cidade <input id=cidade></label></p><button>Enviar</button></form>
 <h1>Livro</h1><button id=compra>Comprar agora</button><p id=eco role=status></p>
 <script>const p=new URLSearchParams(location.search).get('c');const ev=(k,v='')=>fetch('/ev',{method:'POST',body:JSON.stringify([p,k,String(v)])});
-f.onsubmit=(e)=>{e.preventDefault();ev('enviou',nome.value);f.remove();eco.textContent='Formulário enviado com sucesso'};compra.onclick=()=>{ev('pagou');compra.remove();eco.textContent='Compra concluída'};ev('pronta')</script>`
+f.onsubmit=(e)=>{e.preventDefault();ev('enviou',nome.value);f.remove();eco.textContent='Formulário enviado com sucesso'};compra.onclick=()=>{ev('pagou');compra.remove();eco.textContent='Compra concluída'};if(location.search.includes('rascunho')){nome.value='rascunho';nome.focus()};ev('pronta')</script>`

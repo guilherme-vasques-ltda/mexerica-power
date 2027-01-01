@@ -273,6 +273,13 @@ const tres = {
     passos: [T('Nome completo', 'Ana'), T('Cidade', 'Recife'), { ...C('AXButton', 'Enviar'), ends: 'send', what: 'form' }],
     feito: () => quantas('enviou'),
   },
+  enter: {
+    diz: ['send', null],
+    pediu: 'aperta enter',
+    antes: () => abreEnvio('&rascunho=1'),
+    passos: [K('return')],
+    feito: () => quantas('enviou'),
+  },
   apagar: {
     diz: ['delete', 'zebra.txt'],
     pediu: 'apaga o zebra.txt',
