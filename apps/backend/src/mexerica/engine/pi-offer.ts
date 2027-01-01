@@ -8,6 +8,7 @@ import { AppError } from '@/lib/errors'
 
 import { engineDefaultModel, requireEmbedded, requireLiveTarget } from './choice'
 import { engineTopics, picked } from './pi-move'
+import { piMoveOn } from './removal'
 import { ENGINE } from './report'
 
 import type { AgentConversation } from '@/lib/agent/db/shared'
@@ -54,7 +55,7 @@ async function toPi(
 ): Promise<PiMoveOffer | null> {
   const here = parseLocalRuntimeId(source.id)
 
-  if (!config.mexericaEnginePiMove || bot.workspace || !here) return null
+  if (!piMoveOn() || bot.workspace || !here) return null
   if (!passes(() => requireEmbedded(source, bot.userId))) return null
   const engine = requireEmbedded(source, bot.userId)
   const { userId, deviceId } = here

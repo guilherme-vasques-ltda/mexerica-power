@@ -24,6 +24,12 @@ Object.assign(globalThis, {
 
 const POINTS: { file: RegExp; after: string; call: string; swap?: string[] }[] = [
   {
+    // The whole answer was heard, and nothing of it is stored yet.
+    file: /\/routes\/agent\/chat-preview-store\.ts$/,
+    after: 'messages: ReturnType<typeof uiMessagesToTranscript>) {\n',
+    call: "  globalThis.e2eCrash('heard', JSON.stringify(messages))\n",
+  },
+  {
     // A webhook was accepted, and its message is not stored yet.
     file: /\/lib\/agent\/trigger-executor\.ts$/,
     after: "throw new Error('Cannot execute a trigger without an id')\n",

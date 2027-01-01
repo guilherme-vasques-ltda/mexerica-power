@@ -9,6 +9,7 @@ useRedis({ redisEnabled: () => false })
 const { createPreviewRunState } = await import('./chat-preview-run')
 const { createAgentRun, registerAgentRun } = await import('./run-registry')
 const { stopConversationTurn } = await import('./run-cancel')
+const { getLocalActiveAgentRun } = await import('@/lib/agent/run-admission')
 
 test('a Stop that arrives while the turn is still being saved stops the turn', async () => {
   const run = createAgentRun('u1', 'conv-stop', 'st-stop', {
@@ -28,4 +29,24 @@ test('a Stop that arrives while the turn is still being saved stops the turn', a
   const state = createPreviewRunState({ run, userId: 'u1', sessionId: 'conv-stop' })
 
   expect(state.signal.aborted).toBe(true)
+})
+
+test('a card answered as its turn ends opens no run that nobody would close', () => {
+  const run = createAgentRun('u1', 'conv-late', 'st-late', {
+    requestId: 'req-late',
+    userId: 'u1',
+    sessionId: 'conv-late',
+    streamId: 'st-late',
+    route: '/agent/chat',
+    method: 'POST',
+  })
+
+  registerAgentRun(run)
+  const state = createPreviewRunState({ run, userId: 'u1', sessionId: 'conv-late' })
+
+  state.onPause({ waitId: 'w', kind: 'tool-approval' } as never)
+  state.finish()
+  expect(state.onResume({ streamId: 'st-next', payload: {}, resolvedAt: 1 } as never)).toBe(false)
+  expect(state.current()).toBe(run)
+  expect(getLocalActiveAgentRun('u1', 'conv-late')).toBeNull()
 })
