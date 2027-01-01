@@ -28,6 +28,7 @@ export async function resolveChatConversation(
   >,
   userId: string,
   teamId: Parameters<typeof assertConversationSendable>[2],
+  keepRuntime = false,
 ) {
   const conversation = body.resume
     ? await resolveReadableConversationForResume(body.id, userId, teamId)
@@ -40,7 +41,9 @@ export async function resolveChatConversation(
       throw new AppError(409, 'invalid_request', 'A private topic cannot be moved into a project')
   }
   const target =
-    body.resume || body.computerWait ? conversation : await fallBackBeforeTurn(conversation, userId)
+    body.resume || body.computerWait || keepRuntime
+      ? conversation
+      : await fallBackBeforeTurn(conversation, userId)
 
   assertNotChannel(target)
   const nativeTopic =

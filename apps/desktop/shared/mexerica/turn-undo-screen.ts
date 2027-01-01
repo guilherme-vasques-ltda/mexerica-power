@@ -54,7 +54,13 @@ export type UndoItem = {
   afterSize?: number
 }
 
-export type UndoPreview = { turns: UndoTurn[]; restorable: UndoItem[]; skipped: UndoItem[] }
+export type RemoteHistory = { teamId: string; runtimeId: string }
+export type UndoPreview = {
+  ticket?: string
+  turns: UndoTurn[]
+  restorable: UndoItem[]
+  skipped: UndoItem[]
+}
 
 /** Why nothing may be undone now. */
 export type UndoBlock = 'active' | 'unknown' | 'undoing' | 'off'
@@ -67,8 +73,15 @@ export type UndoSettings = { keep: boolean; usedBytes: number }
 
 export type CheckpointsRequest =
   | { kind: 'list'; sessionId: string }
-  | { kind: 'preview'; sessionId: string; checkpointIds?: string[] }
-  | { kind: 'restore'; sessionId: string; checkpointIds: string[]; rels?: string[] }
+  | { kind: 'preview'; remote?: RemoteHistory; sessionId: string; checkpointIds?: string[] }
+  | {
+      kind: 'restore'
+      remote?: RemoteHistory
+      ticket?: string
+      sessionId: string
+      checkpointIds: string[]
+      rels?: string[]
+    }
   | { kind: 'settings' }
   | { kind: 'setKeep'; keep: boolean }
   | { kind: 'erase' }

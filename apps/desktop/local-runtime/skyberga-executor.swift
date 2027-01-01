@@ -61,6 +61,7 @@ private struct Request: Decodable {
     let drop: Bounds?
     let amount: Double?
     let hold: Bool?
+    var chosen: Chosen?
 }
 
 private struct Bounds: Decodable {
@@ -102,6 +103,23 @@ private struct DraftCheck: Decodable {
         guard AXUIElementGetPid(field, &pid) == .success, pid == request.pid,
               identity.matches(field) else { return nil }
         return field
+    }
+}
+
+/// A stretch of the text of a field, which "undo" selected. It only writes while that is still what is
+/// selected, in the same text, where the cursor is: the page may take the cursor elsewhere meanwhile.
+private struct Chosen: Decodable {
+    let at, length: Int
+    let whole: String
+
+    func holds(_ app: AXUIElement) -> Bool {
+        var now = CFRange()
+        guard let field = element(attr(app, kAXFocusedUIElementAttribute)), !secure(field),
+              let role = attr(field, kAXRoleAttribute) as? String, textRoles.contains(role),
+              let text = written(field), fingerprint(text) == whole,
+              let value = attr(field, kAXSelectedTextRangeAttribute), CFGetTypeID(value) == AXValueGetTypeID(),
+              AXValueGetValue(unsafeBitCast(value, to: AXValue.self), .cfRange, &now) else { return false }
+        return now.location == at && now.length == length
     }
 }
 
@@ -838,7 +856,7 @@ private func performNameField(_ request: Request, _ app: AXUIElement, _ window: 
         }
         return Evidence(verified: false, via: "ax-insert", observedSummary: "unconfirmed")
     }
-    guard request.draft == nil else { return refused }
+    guard request.draft == nil, request.chosen == nil else { return refused }
     if request.action == "name_text" {
         guard let text = request.text, !text.isEmpty, text.utf16.count <= 255,
               !text.unicodeScalars.contains(where: { $0.properties.generalCategory == .control })
@@ -890,7 +908,8 @@ private func performFrontWindow(_ request: Request) -> Evidence {
     // Both are drawn by another process, which never sees a key sent to this one.
     let sheet = attr(focusedWindow, kAXRoleAttribute) as? String == "AXSheet" ||
         attr(focusedWindow, kAXIdentifierAttribute) as? String == "open-panel"
-    guard frontWindowEvents(request, window, sheet: sheet) else { return refused }
+    guard request.chosen?.holds(app) ?? true,
+          frontWindowEvents(request, window, sheet: sheet) else { return refused }
     // Let posted events drain before main disarms the watchdog for this tag.
     Thread.sleep(forTimeInterval: 0.08)
     let mouse = request.action == "window_scroll" && request.mode == "act"
@@ -1123,6 +1142,7 @@ private func perform(_ request: Request) -> Evidence {
     let draft = request.action == "click" ? Draft(app, besides: hit) : nil
     let expected = isText ? expectedText(hit, prior, request.text) : nil
     if isText && (expected == nil || expected == prior.value) { return refused }
+    guard request.chosen?.holds(app) ?? true else { return refused }
     var via: String?
     var result: AXError = .actionUnsupported
     if webText, let text = request.text {
@@ -1291,6 +1311,109 @@ private func writtenMark(_ pid: pid_t, _ windowId: CGWindowID, save: [String]) -
     return proof
 }
 
+/// The text of one field, or the selection of a part of it, for "undo". The names of the field go out
+/// first, and its text is only read after main says that they are not the ones of a password.
+private struct FieldProbe: Decodable {
+    let pid: Int32
+    let startTime: String
+    let windowId: CGWindowID
+    let role: String?
+    let bounds: Bounds?
+    let part: Chosen?
+
+    static let maxText = 20_000
+
+    private func say(_ answer: [String: Any]) {
+        guard let data = try? JSONSerialization.data(withJSONObject: answer) else { return }
+        FileHandle.standardOutput.write(data + Data([10]))
+    }
+
+    /// A field grows with what is written in it, but keeps its edge and its width.
+    private func find(_ app: AXUIElement, _ request: Request) -> AXUIElement? {
+        let focused = element(attr(app, kAXFocusedUIElementAttribute))
+        guard let role, let bounds else { return focused }
+        if let focused, attr(focused, kAXRoleAttribute) as? String == role, let place = frame(focused),
+           abs(place.minX - bounds.x) <= 1, abs(place.width - bounds.width) <= 1,
+           place.intersects(bounds.rect) { return focused }
+        return exactElementAtCenter(app, request)
+    }
+
+    private func select(_ part: Chosen, in field: AXUIElement, of app: AXUIElement, _ text: String) -> Bool {
+        let whole = text as NSString
+        guard fingerprint(text) == part.whole, part.at >= 0, part.length >= 0, part.at <= whole.length,
+              part.length <= whole.length - part.at else { return false }
+        func focused() -> Bool { element(attr(app, kAXFocusedUIElementAttribute)).map { CFEqual($0, field) } == true }
+        if !focused() {
+            AXUIElementSetAttributeValue(field, kAXFocusedAttribute as CFString, kCFBooleanTrue)
+            for _ in 0..<10 where !focused() { Thread.sleep(forTimeInterval: 0.02) }
+        }
+        var wanted = CFRange(location: part.at, length: part.length)
+        guard focused(), let range = AXValueCreate(.cfRange, &wanted) else { return false }
+        AXUIElementSetAttributeValue(field, kAXSelectedTextRangeAttribute as CFString, range)
+        let words = whole.substring(with: NSRange(location: part.at, length: part.length))
+        for _ in 0..<10 {
+            var now = CFRange()
+            if let value = attr(field, kAXSelectedTextRangeAttribute), CFGetTypeID(value) == AXValueGetTypeID(),
+               AXValueGetValue(unsafeBitCast(value, to: AXValue.self), .cfRange, &now),
+               now.location == part.at, now.length == part.length {
+                return (attr(field, kAXSelectedTextAttribute) as? String ?? "") == words && focused()
+            }
+            Thread.sleep(forTimeInterval: 0.02)
+        }
+        return false
+    }
+
+    func run() {
+        let request = Request(pid: pid, startTime: startTime, windowId: windowId, mode: "act", action: "type_text",
+                              role: role ?? "", deadlineNs: String(DispatchTime.now().uptimeNanoseconds + 400_000_000),
+                              bounds: bounds ?? Bounds(x: 0, y: 0, width: 1, height: 1), controlIdentity: nil,
+                              draft: nil, eventTag: 0, button: nil, text: nil, direction: nil,
+                              keys: nil, menu: nil, drop: nil, amount: nil, hold: nil)
+        guard allowedProcess(request), let window = windowFrame(request) else { return }
+        let app = AXUIElementCreateApplication(pid)
+        AXUIElementSetMessagingTimeout(app, 0.15)
+        func plain(_ item: AXUIElement) -> Bool {
+            guard let role = attr(item, kAXRoleAttribute) as? String, let subrole = subroleRead(item) else { return false }
+            return textRoles.contains(role) && subrole != "AXSecureTextField" && !secure(item)
+        }
+        guard let field = find(app, request), plain(field), let place = frame(field),
+              let role = attr(field, kAXRoleAttribute) as? String,
+              let outer = container(field).flatMap(frame), near(outer, window) else { return }
+        var names = [kAXTitleAttribute, kAXDescriptionAttribute, kAXPlaceholderValueAttribute, kAXHelpAttribute,
+                     kAXIdentifierAttribute, "AXLabel", "AXDOMIdentifier"].compactMap { attr(field, $0) as? String }
+        if let caption = element(attr(field, kAXTitleUIElementAttribute)) {
+            names += [kAXValueAttribute, kAXTitleAttribute].compactMap { attr(caption, $0) as? String }
+        }
+        say(["role": role, "names": names.map { String($0.prefix(200)) }])
+        // The page may turn the field into a password while main looks at its names.
+        guard readLine() == "go", allowedProcess(request), plain(field),
+              attr(field, kAXNumberOfCharactersAttribute) as? Int ?? 0 <= Self.maxText,
+              let text = written(field), text.utf16.count <= Self.maxText else { return }
+        if let part { return say(["selected": select(part, in: field, of: app, text)]) }
+        say(["role": role, "text": text,
+             "bounds": ["x": place.minX, "y": place.minY, "width": place.width, "height": place.height]])
+    }
+}
+
+/// The subrole of a control, empty when it has none. Nil when the app did not answer, which is no proof
+/// of an ordinary field.
+private func subroleRead(_ item: AXUIElement) -> String? {
+    var value: CFTypeRef?
+    let status = AXUIElementCopyAttributeValue(item, kAXSubroleAttribute as CFString, &value)
+    if status == .success { return value as? String ?? "" }
+    return [.noValue, .attributeUnsupported, .failure].contains(status) ? "" : nil
+}
+
+if CommandLine.arguments.dropFirst() == ["--field"] {
+    // It waits open for its one question, so what is slow the first time is done before.
+    _ = NSRunningApplication.current.bundleIdentifier
+    _ = AXIsProcessTrusted()
+    _ = CGWindowListCopyWindowInfo([.optionIncludingWindow], kCGNullWindowID)
+    guard let input = readLine(), input.utf8.count <= 4096,
+          let probe = try? JSONDecoder().decode(FieldProbe.self, from: Data(input.utf8)) else { exit(1) }
+    probe.run()
+    exit(0)
+}
 if CommandLine.arguments.dropFirst() == ["--check-draft"] {
     guard let input = readLine(), input.utf8.count <= 4096,
           let probe = try? JSONDecoder().decode(DraftProbe.self, from: Data(input.utf8)),

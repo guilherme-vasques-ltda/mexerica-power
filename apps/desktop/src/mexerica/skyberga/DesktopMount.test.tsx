@@ -289,6 +289,15 @@ test('a command that was not done returns to the box, unless something else was 
   assert.equal(await send('rola para baixo', 'quick_not_allowed', 'outra coisa'), 'outra coisa')
   assert.equal(await send('procura por laranja', 'quick_find_term_not_written'), '')
   assert.equal(await send('de novo', 'quick_not_repeated'), '')
+  for (const [code, said] of [
+    ['quick_undone', 'I put the earlier text back.'],
+    ['quick_undo_none', 'I do not undo clicks, sends or saved files.'],
+    ['quick_undo_changed', 'so I changed nothing.'],
+    ['quick_undo_unsure', 'Check the screen'],
+  ] as const) {
+    assert.equal(await send('desfaz', code), '')
+    assert.ok((hud.textContent ?? '').includes(said), code)
+  }
   assert.equal(await send('resume esta página', null), '')
 
   // What the conversation refused comes back the same way, after anything typed since.

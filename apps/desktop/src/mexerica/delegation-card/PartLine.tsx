@@ -16,6 +16,7 @@ const ROW = 'flex min-h-10 min-w-0 flex-1 items-center gap-2.5 rounded-lg px-2 p
 /** A line of a card that follows work: how the part stands, what it is and who does it. */
 export function PartLine({
   status,
+  stepIndex,
   ends,
   title,
   reason,
@@ -27,6 +28,7 @@ export function PartLine({
   below,
 }: {
   status: PartStatus
+  stepIndex?: number
   /** The statuses under a part that was split too, drawn as its slice. */
   ends?: readonly PartStatus[]
   title: string
@@ -88,7 +90,7 @@ export function PartLine({
   )
 
   return (
-    <li>
+    <li data-request-step={stepIndex} tabIndex={stepIndex === undefined ? undefined : -1}>
       <div className="flex items-center gap-1">
         {onOpen ? (
           <button
