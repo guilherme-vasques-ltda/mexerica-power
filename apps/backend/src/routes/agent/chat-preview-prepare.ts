@@ -60,6 +60,7 @@ import { isBerga, isBergaSession } from '@/mexerica/berga/marker'
 import { withoutQuestionIds } from '@/mexerica/berga/prompt'
 import { requiredReviewerForTurn, reviewerTurnRefused } from '@/mexerica/berga/reviewer-pick'
 import { resolveTurnReply, takenWithReply as reply } from '@/mexerica/chat-connect-reply'
+import { editContinuity } from '@/mexerica/drive/edit-continuity'
 import { withChatAnswers } from '@/mexerica/engine/chat-answers'
 import { earlierTurns } from '@/mexerica/engine/earlier-turns'
 import { isPublicSearchNotice } from '@/mexerica/engine/public-search-notice'
@@ -344,6 +345,7 @@ export type PreparedPreviewTurn = {
   /** The user's own words, prompted last so a leading slash command reaches the agent. */
   text: string
   attachments: RuntimeAttachment[]
+  freshDriveEdit?: () => Promise<string | null>
   freshSessionMessage: (uncertain?: boolean) => string
   /** Queued-while-idle messages folded into the first prompt; persisted too. */
   carried: PendingUserMessage[]
@@ -578,7 +580,8 @@ export async function preparePreviewTurn(
     prior: messages.slice(0, messages.length - inputCount),
   })
   const history = await withChatAnswers(conversation, messages).catch(() => messages)
-  const earlier = earlierTurns(conversation, history.slice(0, history.length - inputCount))
+  const prior = history.slice(0, history.length - inputCount)
+  const earlier = earlierTurns(conversation, prior)
   const attachments =
     args.resume || answerOnly
       ? []
@@ -719,6 +722,28 @@ export async function preparePreviewTurn(
     text: forModel(
       args.resume ? text : await withPackageCommand(text, { sessionId, teamId, userId }),
     ),
+    freshDriveEdit:
+      conversation?.userId === actorUserId &&
+      !topic &&
+      !connections &&
+      !coordinationOnly &&
+      !carried.length &&
+      !args.resume &&
+      !args.scheduledTriggerId &&
+      !args.slackThread
+        ? () =>
+            editContinuity(
+              {
+                sessionId,
+                teamId,
+                userId: actorUserId,
+                locale: args.locale,
+                turnKey: requestId,
+                turnOrigin: args.origin,
+              },
+              prior,
+            )
+        : undefined,
     freshSessionMessage: (uncertain?: boolean) =>
       withCorrection(
         forModel(

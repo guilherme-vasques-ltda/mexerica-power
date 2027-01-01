@@ -1,4 +1,5 @@
-import { beforeEach, expect, test } from 'bun:test'
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { beforeEach, expect, mock, test } from 'bun:test'
 
 import { backgroundWorkPrompt } from './background-work'
 
@@ -54,4 +55,20 @@ test('the mark is consumed even when nothing renders it', async () => {
   workLost = 'unreachable'
   expect((await backgroundWorkPrompt(session, { message: 'Continue' })).message).toBe('Continue')
   expect(workLost).toBeNull()
+})
+
+test('Drive access is checked only on recovery and checked again for each new session', async () => {
+  const freshDriveEdit = mock(async (): Promise<string | null> => null).mockResolvedValueOnce(
+    'version 2',
+  )
+  const prompt = async () =>
+    (await backgroundWorkPrompt(session, { ...args, freshDriveEdit })).message
+
+  expect(await prompt()).toBe('Continue')
+  expect(freshDriveEdit).not.toHaveBeenCalled()
+  workLost = 'session_lost'
+  expect(await prompt()).toBe('version 2\n\ncertain')
+  workLost = 'unreachable'
+  expect(await prompt()).toBe('hedged')
+  expect(freshDriveEdit).toHaveBeenCalledTimes(2)
 })
