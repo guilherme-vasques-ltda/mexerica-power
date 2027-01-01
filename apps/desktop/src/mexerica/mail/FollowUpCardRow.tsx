@@ -16,11 +16,13 @@ import { queryClient } from '../../lib/query/client'
 
 import { mailClient } from './client'
 import { mailError } from './errors'
+import { draftFor } from './follow-up-draft'
 import { modeLabel } from './follow-up-label'
 import { FollowUpActions } from './FollowUpActions'
 import { FollowUpMessage } from './FollowUpMessage'
 import { FollowUpTiming, FollowUpWhen } from './FollowUpTiming'
 import { mailKeys } from './keys'
+import { StockNotice } from './StockNotice'
 
 import type { Message } from '../../../shared/mexerica/mail-contract'
 import type { FollowUpCard } from '../../../shared/mexerica/mail-follow-ups'
@@ -28,14 +30,6 @@ import type { FollowUpList, MailScope } from './client'
 import type { FollowUpCardAction } from './FollowUpActions'
 
 const oneHourLater = () => new Date(Date.now() + 3600000).toISOString()
-
-function draftFor(item: FollowUpCard) {
-  if (item.state !== 'pending' || item.mode === 'mine') return
-
-  return item.mode === 'approval' && item.reference
-    ? t('Hi, could you confirm whether you approve #{number}?', { number: item.reference })
-    : t('Hi, could you reply to this message?')
-}
 
 const stateMarks = {
   pending: { Icon: CircleAlert, tone: 'text-link' },
@@ -263,6 +257,15 @@ export function FollowUpCardRow({
               </Button>
             )}
           </div>
+          {item.stockNotice && (
+            <StockNotice
+              key={JSON.stringify([item.version, item.stockNotice.proof?.revision])}
+              item={item}
+              scope={scope}
+              disabled={busy}
+              open={() => void change('open')}
+            />
+          )}
           {showAccount && (
             <p className="text-xs leading-snug text-tertiary">
               <bdi>{item.address}</bdi>

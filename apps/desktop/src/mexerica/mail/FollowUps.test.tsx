@@ -951,3 +951,68 @@ test('a repeated clock hour cannot be authorized until the exact moment is chose
     node.remove()
   }
 })
+
+test('restock is a single private action, distinct from ending a watch', async () => {
+  managed = true
+  items = [
+    {
+      ...held,
+      mode: 'mine',
+      state: 'scheduled',
+      reference: undefined,
+      stockCondition: {
+        sourceId: 'stock',
+        item: 'Maré',
+        variant: 'Blue 38',
+        minimum: 1,
+        expiresAt: date,
+      },
+      stockNotice: {
+        enabled: true,
+        token: 'token',
+        proof: {
+          peer: 'ana@example.org',
+          episode: 'episode',
+          revision: 2,
+          available: 1,
+          observedAt: date,
+        },
+      },
+    },
+  ]
+  const view = await mount()
+
+  try {
+    assert.match(view.node.textContent ?? '', /Back in stock/)
+    assert.match(view.node.textContent ?? '', /Blue 38/)
+    const dismiss = Array.from(view.node.querySelectorAll('button')).find(
+      (b) => b.textContent === 'Dismiss',
+    )
+
+    assert.ok(dismiss)
+    await act(async () => {
+      dismiss.click()
+      dismiss.click()
+    })
+    await settle()
+    const decisions = asks.flatMap((a) =>
+      a.kind === 'followUps' && a.body.action !== 'list' ? [a.body] : [],
+    )
+
+    assert.deepEqual(decisions, [
+      {
+        action: 'stockNotice',
+        choice: 'dismiss',
+        messageId: 'b',
+        accountId: 'a',
+        version: 'v1',
+        sourceId: 'stock',
+        token: 'token',
+        episode: 'episode',
+        revision: 2,
+      },
+    ])
+  } finally {
+    await view.close()
+  }
+})

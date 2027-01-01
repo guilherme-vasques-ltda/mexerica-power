@@ -22,6 +22,14 @@ type Schedule = { mode: Mode; dueAt: string; timeZone: string; reference?: strin
 export type StockTerms = { item: string; variant: string; minimum: number; expiresAt: string }
 export type StockRecord = { revision: number; observedAt: string; available: number }
 export type FollowUpAction =
+  | (Current & {
+      action: 'stockNotice'
+      sourceId: string
+      token?: string
+      choice: 'on' | 'off' | 'later' | 'dismiss'
+      episode?: string
+      revision?: number
+    })
   | { action: 'list' }
   | (Current & { action: 'dismiss' | 'detail' | 'retry' })
   | (Current & { action: 'snooze'; until: string })
@@ -40,6 +48,17 @@ export type FollowUpAction =
       })
 export type FollowUpCard = Current &
   Schedule & {
+    stockNotice?: {
+      enabled: boolean
+      token?: string
+      proof?: {
+        episode: string
+        revision: number
+        available: number
+        observedAt: string
+        peer: string
+      }
+    }
     address: string
     state: 'pending' | 'review' | 'scheduled' | 'unavailable' | 'paused'
     peer?: string
@@ -70,6 +89,18 @@ export function followUpRequest(body: FollowUpAction) {
       version: safe(body.version, 64),
       until: safe(body.until, 40),
     }
+  if (body.action === 'stockNotice') {
+    return {
+      ...target,
+      version: safe(body.version, 64),
+      action: body.action,
+      sourceId: safe(body.sourceId, 64),
+      choice: body.choice,
+      token: body.token,
+      episode: body.episode,
+      revision: body.revision,
+    }
+  }
   if (body.action === 'stockSource' || body.action === 'recordStock') {
     const source = { ...target, version: safe(body.version, 64), sourceId: safe(body.sourceId, 64) }
 
