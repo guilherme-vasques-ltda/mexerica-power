@@ -32,10 +32,19 @@ export function questionOf(step: WorkStep, { window, picked }: Around = {}): Hol
 
     return { kind: 'delete', what, to: named(picked) ?? (sure ? told : null) }
   }
-  if (paysNow(label, false)) return { kind: 'pay', what, to: told ?? amountIn(label) }
+  if (paysNow(label, false)) return { kind: 'pay', what, to: paidBy(label, told) }
   const site = what === 'form' && window?.site
 
   return { kind: 'send', what, to: site ? named(new URL(site).hostname) : named(mark?.to) }
+}
+
+const sum = (text: string) => (text.match(/[\p{Nd}\p{Sc}.,]+/gu) ?? []).join('')
+
+/** What the Bot says is paid, unless the button itself says another amount. */
+function paidBy(label: string, told: string | null) {
+  const amount = amountIn(label)
+
+  return amount && (!told || sum(told) !== sum(amount)) ? amount : told
 }
 
 /** A button that says how much, as in "Pay $50". */

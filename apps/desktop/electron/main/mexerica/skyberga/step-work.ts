@@ -190,7 +190,7 @@ export function createStepWork(deps: Deps) {
 
           return fail('screen_unavailable')
         }
-        const sends = returnThatSends(step, target?.window, deps.focus)
+        const sends = returnThatSends(step, target?.window, deps.cursor)
 
         if (sends) {
           step = sends

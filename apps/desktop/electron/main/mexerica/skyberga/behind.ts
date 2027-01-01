@@ -88,6 +88,7 @@ export function createBehind(core: Core, deps: Deps) {
 
   return {
     checkCapture,
+    cursor: (target: WindowAddress) => driver.focus(target, true),
     metadata: (target: WindowAddress) =>
       driver.metadata(target, look(core.controller.grant()) ?? undefined),
     turn(next: string) {
