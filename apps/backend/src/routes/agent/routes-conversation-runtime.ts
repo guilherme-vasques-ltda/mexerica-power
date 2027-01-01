@@ -13,6 +13,7 @@ import { steeringMessageId, steeringReceipt } from '@/lib/claude-code-preview/st
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
 import { resolveByReply, steeredReply } from '@/mexerica/chat-connect-reply'
+import { agentWroteWaiting } from '@/mexerica/chrome-extension/agent-wrote'
 import { mayJoinReply } from '@/mexerica/chrome-extension/model-lock'
 import { followSteer } from '@/mexerica/chrome-extension/request-trace'
 import { closeCardsForAcceptedSend } from '@/mexerica/decision-cards/chat-reply'
@@ -155,6 +156,7 @@ agent.post('/conversations/:sessionId/steer', async (c) => {
         undefined,
       cliToken: c.get('cliToken'),
       keepDirectOwnerProvenance: keepDirect,
+      agentWritten: agentWroteWaiting(claimed),
       expectedTurnKey: conversation.claudeCodePreviewContext?.activeTurnKey,
     },
     messageId,

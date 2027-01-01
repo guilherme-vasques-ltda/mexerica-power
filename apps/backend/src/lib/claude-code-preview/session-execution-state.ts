@@ -11,6 +11,7 @@ import { deliverFencedSteer } from '@/mexerica/connector-provenance-steer'
 import { ownSteer } from '@/mexerica/own-request/own-request'
 import { heldOnPi } from '@/mexerica/engine/pi-switch'
 import { sharedSessionState } from '@/mexerica/shared-control/session-state'
+import { joinAgentWriting } from '@/mexerica/chrome-extension/agent-wrote'
 import { beforeVaultSteer } from '@/mexerica/vault-openings/turn'
 import { withZipContents } from '@/mexerica/zip/attached-zips'
 
@@ -230,6 +231,8 @@ export async function steerConversationRuntime(
     cliToken?: CliTokenPrincipal
     metadata?: MessageMetadata
     keepDirectOwnerProvenance?: boolean
+    /** Mexerica: a waiting message that an Agent wrote, whoever sends it in. */
+    agentWritten?: boolean
     expectedTurnKey?: string
   },
   messageId: string,
@@ -260,9 +263,11 @@ export async function steerConversationRuntime(
     steer.text,
     files.map((file) => file.name),
   )
-  const metadata =
-    steer.metadata ??
-    (await createMessageMetadata(steer.userId, 'nuphos', steer.deviceId, steer.cliToken))
+  const metadata = {
+    ...(steer.metadata ??
+      (await createMessageMetadata(steer.userId, 'nuphos', steer.deviceId, steer.cliToken))),
+    ...(steer.agentWritten ? { agentWritten: true as const } : {}),
+  }
 
   await beforeVaultSteer(conversation, metadata)
   const client = await OpenAbAcpClient.connect({
@@ -271,16 +276,17 @@ export async function steerConversationRuntime(
     callTimeoutMs: 15_000,
   })
   const { sessionId } = conversation
+  const turnKey = steer.expectedTurnKey ?? conversation.claudeCodePreviewContext?.activeTurnKey
   const lead = attributionHeader(messageId, metadata)
   const by = ownSteer(conversation.userId, endpoint, { metadata, actorUserId: steer.userId })
 
   await recordSteerSender(sessionId, messageId, metadata)
   try {
     await client.initialize()
+    await joinAgentWriting(sessionId, turnKey, metadata)
     await deliverFencedSteer({
       sessionId,
-      expectedTurnKey:
-        steer.expectedTurnKey ?? conversation.claudeCodePreviewContext?.activeTurnKey,
+      expectedTurnKey: turnKey,
       messageId,
       keepDirectOwnerProvenance: steer.keepDirectOwnerProvenance,
       send: (id) =>

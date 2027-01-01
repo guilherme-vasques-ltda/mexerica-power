@@ -7,6 +7,7 @@ import { logError } from '@/lib/observability'
 import { items as vaultItems } from '@/lib/vault'
 import { ERROR_COPY, localizedErrorMessage, normalizeLanguage } from '@/mexerica/error-copy'
 
+import { writtenByAgent } from '../chrome-extension/agent-wrote'
 import { turnAsked } from '../chrome-extension/turn-asked'
 
 import { closeVaultOpenings, openingHost } from './close'
@@ -277,7 +278,8 @@ export async function beforeVaultSteer(
 
   if (rows.length === 0) return
   const now = await turnAsked({ sessionId, userId })
-  const byOwner = sender.type !== 'user' || (sender.id === userId && !unattested)
+  const byOwner =
+    !writtenByAgent(metadata) && (sender.type !== 'user' || (sender.id === userId && !unattested))
   const stays = await Promise.all(
     rows.map(
       async (opening) =>

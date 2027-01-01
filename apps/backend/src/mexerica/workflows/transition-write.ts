@@ -25,6 +25,7 @@ type TransitionExtra = Pick<WorkflowRun, 'lastOutputOrigin' | 'lastVerdictOrigin
   lastVerdict?: LoopVerdictRecord | null
   repair?: RepairState
   askedByOthers?: true
+  agentWritten?: true
 }
 
 /** On a run a person moves on: whether that person is not the workflow's creator. */
@@ -71,6 +72,7 @@ export function transitionUpdate(
     ...(extra.lastVerdictOrigin ? { lastVerdictOrigin: extra.lastVerdictOrigin } : {}),
     ...(extra.repair === undefined ? {} : { repair: extra.repair }),
     ...(extra.askedByOthers ? { askedByOthers: true } : {}),
+    ...(extra.agentWritten ? { agentWritten: true } : {}),
   }
   const unset: Record<string, ''> = {}
 

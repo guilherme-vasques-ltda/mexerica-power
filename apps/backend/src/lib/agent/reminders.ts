@@ -6,6 +6,7 @@ import { db } from '@/lib/db'
 import type { QuestionSchedule } from '@/mexerica/group-questions/schedule'
 import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
+import { agentWrittenMark } from '@/mexerica/own-request/agent-written'
 import {
   isHiddenSession,
   tokenTeamFilter,
@@ -43,6 +44,8 @@ export type Reminder = {
   createdBy?: 'owner' | 'conversation'
   /** Mexerica: the conversation scheduled it in a turn its owner did not ask for. */
   askedByOthers?: true
+  /** Mexerica: an Agent wrote it with its person's access, or in a turn that followed such words. */
+  agentWritten?: true
   groupQuestion?: QuestionSchedule
   status: ReminderStatus
   /** When a `task` was accepted by its conversation. It is never dispatched again. */
@@ -125,6 +128,8 @@ type CreateReminder = {
   maxText?: number
   /** Mexerica (MEP-1791): the server knows the words are not the owner's. A request never sets it. */
   askedByOthers?: true
+  /** Mexerica (MEP-3041): known by the server. Without it, who is asking now decides. */
+  agentWritten?: boolean
 }
 
 /** Who is asking: the owner, narrowed to one conversation when an agent conversation is. */
@@ -183,9 +188,13 @@ export async function createReminder(
 
   if (!conversation) throw new AppError(404, 'not_found', 'Conversation not found')
   const { askedByOwner } = await import('@/mexerica/chrome-extension/asker')
+  const { agentWroteNow } = await import('@/mexerica/chrome-extension/agent-wrote')
   const askedByOthers =
     input.askedByOthers ||
     (Boolean(input.callerSessionId) && !(await askedByOwner({ userId: input.userId, sessionId })))
+  const agentWritten =
+    input.agentWritten ??
+    (input.callerSessionId ? await agentWroteNow(sessionId) : 'agentWritten' in agentWrittenMark())
   const reminder: Reminder = {
     _id: new ObjectId(),
     userId: input.userId,
@@ -199,6 +208,7 @@ export async function createReminder(
           kind: input.kind,
           createdBy: input.callerSessionId ? ('conversation' as const) : ('owner' as const),
           ...(askedByOthers ? { askedByOthers: true as const } : {}),
+          ...(agentWritten ? { agentWritten: true as const } : {}),
         }
       : {}),
     status: 'pending',

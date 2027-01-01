@@ -49,6 +49,8 @@ export type StartRunInput = {
   automationRevision?: number
   /** A Bot starts it in a turn its owner did not ask for. */
   askedByOthers?: true
+  /** It follows words an Agent wrote with its person's access. */
+  agentWritten?: true
 }
 
 export async function startRun(input: StartRunInput, now = new Date()): Promise<WorkflowRun> {
@@ -117,6 +119,7 @@ export async function startRun(input: StartRunInput, now = new Date()): Promise<
     tokens: 0,
     startedBy: input.startedBy,
     ...(input.askedByOthers ? { askedByOthers: true } : {}),
+    ...(input.agentWritten ? { agentWritten: true } : {}),
     history: [],
     version: 1,
     queuedAt: now,
