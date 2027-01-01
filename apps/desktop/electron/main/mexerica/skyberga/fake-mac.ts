@@ -63,6 +63,8 @@ export type FakeMac = Pick<Parameters<typeof createStepHands>[0], 'knownWindow'>
   checkDraft?: (draft: DraftCheck) => boolean
   /** As a computer whose helper has no way to read a field back: it answers that none matches. */
   readsNoFields?: boolean
+  /** As on the preview of Windows: sending, paying and deleting are left to the person. */
+  locked?: boolean
   /** Whether the browser is closed when an address is about to open. */
   browserClosed?: boolean
   /** Called when an address was handed to the browser. */
@@ -262,7 +264,9 @@ export async function fakeSession(
     effect()
     mac.spent.act += performance.now() - start
   }
+  const locked = () => mac.locked === true
   const runner = createActionRunner({
+    locked,
     browser: {} as never,
     current: () => true,
     admit: () => ({ kind: 'allowed' }),
@@ -391,6 +395,7 @@ export async function fakeSession(
         : { role: mac.focusRole?.() ?? 'AXTextArea' }
   }
   const liveDeps: DirectDeps = {
+    locked,
     platform: 'darwin',
     current: (grant) => controller.signalFor(grant) !== null,
     checkCapture,
@@ -525,6 +530,7 @@ export async function fakeSession(
     ...behind,
   })
   const steps = createStepWork({
+    locked,
     work,
     hold,
     sessions: controller,

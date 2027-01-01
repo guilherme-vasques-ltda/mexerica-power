@@ -2,6 +2,7 @@
 // What work in the person's Chrome needs from this computer: the question before a send, and
 // opening a file it downloaded.
 import { isBarDestination, WORK_KINDS } from '../../../../../../packages/skyberga/src/bar.ts'
+import { previewLocked } from './preview-lock.ts'
 import { readDownload } from './open-download.ts'
 
 import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.2.ts'
@@ -32,6 +33,7 @@ export async function chromeStep(deps: Deps, grant: SkybergaGrant, body: Record<
       ? deps.openDownload(file, session)
       : null
   }
+  if (previewLocked()) return 'notice_unavailable'
   const what = WORK_KINDS.find((kind) => kind === body.what)
   const { to } = body
 

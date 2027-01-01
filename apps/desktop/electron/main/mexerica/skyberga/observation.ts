@@ -29,6 +29,8 @@ export type Observation = {
    */
   still?: (signal: AbortSignal, moved?: TabWatch['moved']) => boolean | Promise<boolean>
   lock?: ApprovalChallenge['lock'] | null
+  /** It may send, pay or delete where that is left to the person. */
+  leaves?: boolean
 }
 export type DriverResult =
   | 'verified'

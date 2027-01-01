@@ -19,6 +19,7 @@ import {
   menuPath,
   movesCursor,
 } from './live-keys.ts'
+import { inputEnds, previewLocked } from './preview-lock.ts'
 import { sameSurface } from './safety-gate.ts'
 import { pauseFor, savesWith, showsSaved, watchFor, windowTrace } from './step-evidence.ts'
 import { desktopApps } from './windows-apps.ts'
@@ -71,6 +72,8 @@ export type Deps = {
   }
   openExternal: (url: string) => Promise<void>
   moveFile: (step: MoveFileStep) => Promise<MoveFileResult>
+  /** Whether sending, paying and deleting are left to the person here. */
+  locked?: () => boolean
 }
 
 /** Whether this is still the window a key or a scroll was meant for. */
@@ -165,6 +168,8 @@ export function createLiveDirect(deps: Deps) {
     const focus = openPlace(now, again.surface.bundleId ?? now.bundleId, input)
 
     if (!focus) return 'locked'
+    if ((deps.locked ?? previewLocked)() && inputEnds(input, deps.focus(now), now.bundleId))
+      return 'locked'
     if (input.action === 'live_keys' && there?.asks?.(now, deps.focus(now))) return 'target_changed'
     if (
       input.action === 'menu' &&

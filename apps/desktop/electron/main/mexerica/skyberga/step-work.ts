@@ -18,6 +18,7 @@ import {
 } from './approve-step.ts'
 import { changedBeforeSend, noteHeld, runThroughPause } from './step-held.ts'
 import { answeredBy } from './page-answer.ts'
+import { previewLocked } from './preview-lock.ts'
 import { createNameSteps } from './step-name.ts'
 import { returnThatSends } from './return-question.ts'
 import { openedLate, settledScreen } from './step-open.ts'
@@ -63,6 +64,8 @@ type Deps = ReturnType<typeof createStepHands> & {
   hold: Pick<SkybergaHold, 'wait'>
   /** Whether the person's own last request asked for a payment. */
   mayPay?: () => boolean
+  /** Whether sending, paying and deleting are left to the person here. */
+  locked?: () => boolean
   /** A job is over, however it ended. */
   over?: (job: Pick<Job, 'id' | 'grant' | 'turnId' | 'steps' | 'report' | 'absent'>) => void
   /** Told whether a step may have gone out, and before each one that nothing is known of it. */
@@ -261,6 +264,8 @@ export function createStepWork(deps: Deps) {
           step = named
           current.steps[index] = named
         }
+        // No question either: a yes would change nothing.
+        if (step.ends && (deps.locked ?? previewLocked)()) return fail('locked')
         if (step.ends && agreed !== index) {
           const sending = { paused, signal, place: target }
 

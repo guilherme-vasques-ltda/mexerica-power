@@ -1639,6 +1639,13 @@ export class SkybergaSessionController {
     }
     if (read) return this.dispatch(job, initial, signal)
     if (!initial.redactedSummary || !initial.identity) return this.failJob(job, 'policy_denied')
+    if (initial.leaves) {
+      job.onLocked?.()
+      this.complete(job, this.actionFailure(job.intent, 'policy_denied', false))
+      this.publish('idle', 'none')
+
+      return
+    }
     if (initial.lock === null) {
       const question = job.counted ? null : this.deps.question?.(initial.intent)
 
