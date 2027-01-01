@@ -12,7 +12,7 @@ import {
   OpenAbRpcError,
   runtimeUsageExhaustedMessage,
 } from './openab-acp-errors'
-import { outOfUsageUntilReset } from './runtime-refusal'
+import { outOfUsageUntilReset, resentAfter } from './runtime-refusal'
 
 describe('outOfUsageUntilReset', () => {
   const wrapped = (notice: string) =>
@@ -123,6 +123,22 @@ describe('outOfUsageUntilReset', () => {
     }
   })
 
+  test('a turn a limit cut after it answered or ran a tool is not sent again', () => {
+    const limit = () => wrapped("You've hit your weekly limit · resets Dec 31, 6am (UTC)")
+    const waits = { waitsOutUsage: true }
+    const nothing = { text: '', reasoning: '', tools: 0 }
+
+    expect(resentAfter(limit(), waits, nothing)).toBe(true)
+    for (const made of [
+      { ...nothing, tools: 1 },
+      { ...nothing, text: 'I sent the first of the two emails.' },
+    ]) {
+      const cut = limit()
+
+      expect(resentAfter(cut, waits, made)).toBe(false)
+      expect(outOfUsageUntilReset(cut)).toBe(false)
+    }
+  })
   test('DeepSeek balance needs a top-up, not a wait, and exposes no request details', () => {
     for (const notice of [
       'Insufficient Balance',

@@ -86,6 +86,7 @@ import { turnPermissions } from './chat-preview-permission'
 import { createPreviewPlanDisplay, isPlanStep, ranToolCount } from './chat-preview-plan'
 import { carriedUserMessages, preparePreviewTurn } from './chat-preview-prepare'
 import { createPreviewRunState, createPreviewToolLog, queuedHandOff } from './chat-preview-run'
+import { askAfterLimit } from '@/mexerica/limit-continuation/note'
 import { watchNativeReads } from '@/mexerica/outside-check/native-reads'
 import { handlePreviewToolUpdate, trackSteerCutOff } from './chat-preview-tool-update'
 import { appendAgentRunError, appendAgentRunPhase } from './run-frames'
@@ -506,7 +507,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
     })
 
   // Mexerica (MEP-1981): a compaction's command and output are no messages, however it ends.
-  const persistInterrupted = async (error: unknown) =>
+  const persistInterrupted = async (error: unknown, next?: string) =>
     !compact &&
     persistInterruptedPreviewTurn({
       ...args,
@@ -521,6 +522,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
       finalStepStart: 0,
       steered,
       error,
+      ...(next ? { next } : {}),
       diagnostics: await diagnostic.finish(error),
       emit: state.emit,
       provider: args.endpoint.provider ?? 'claude-code',
@@ -612,6 +614,9 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
     }
     await noteOutdated(err, args.endpoint.local)
     const timedOut = err instanceof TriggerTimedOut
+    // Read first: a turn that acted is marked even where nothing below sends it again.
+    const sentAgain =
+      !compact && resentAfter(err, args, { ...acc, tools: ranToolCount(toolLog.list()) })
     const resent =
       !compact &&
       !timedOut &&
@@ -622,12 +627,19 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
         Date.now() < Date.parse(wait.expiresAt) &&
         (agentHostAway(err) || err instanceof OpenAbConnectionLostError),
       ) ||
-        resentAfter(err, args, { ...acc, tools: ranToolCount(toolLog.list()) }))
+        sentAgain)
     const requeued = resent && (await handOff.requeue(prepared.carried, steered, false, err))
 
     // A send that will be sent again, or that no computer took, never ran.
     if (!resent && (!wait || receipt.accepted)) {
-      await persistInterrupted(err)
+      await persistInterrupted(
+        err,
+        await askAfterLimit(
+          { actorUserId, locale: args.locale },
+          toolLog.list().filter((step) => !isPlanStep(step)),
+          err,
+        ),
+      )
       execution.end(state.signal.aborted ? 'interrupted' : 'failed')
     }
 

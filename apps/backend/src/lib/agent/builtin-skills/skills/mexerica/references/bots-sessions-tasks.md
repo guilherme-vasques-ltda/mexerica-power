@@ -157,6 +157,8 @@ In a job, if 30 seconds pass after you send and the AI has shown nothing yet (no
 
 **When an AI is out of usage (Desktop):** messages waiting for that AI are kept, not lost. Above the message box, the conversation says they are sent when the usage renews, and in how long when the AI reports it. To send them sooner, move the conversation to another AI. When the provider's credit is spent or the key reached its total limit, nothing renews by itself: the message is not sent again, and the Agent shows **Out of usage** until it replies in a chat again. Add credit with the provider or move the conversation to another AI, then send the message again.
 
+**When the usage runs out in the middle of a request:** what the Agent already did stays done and is never run again by itself. The Agent stops, and the conversation lists the steps already run and asks you to tell it to continue. Ask once the limit has renewed.
+
 In a chat with an Agent, the same notice appears under the **Thinking…** line, 30 seconds after your message, if no Agent answering it has shown anything or posted. It has only **Keep waiting**: a message sent in a chat cannot be taken back, so there is no stop button there. Several Agents share one notice, and someone who can only read the chat sees it without the button.
 
 ## Topics with the same Agent (Desktop)
