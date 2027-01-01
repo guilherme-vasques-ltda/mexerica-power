@@ -6,10 +6,7 @@ import { mexericaBrandAssets } from './scripts/copy-brand-assets.ts'
 
 export default defineConfig({
   root: 'test-fixtures/berga-screen',
-  plugins: [
-    react(),
-    mexericaBrandAssets(),
-  ],
+  plugins: [react(), mexericaBrandAssets()],
   resolve: {
     alias: [
       {

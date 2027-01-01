@@ -64,7 +64,7 @@ export function BergaRail({
       />
     ) : undefined
 
-  if (children) return children(notice)
+  if (children) return <>{children(notice)}</>
 
   return (
     <div className="flex flex-col items-center gap-1 pb-1" data-berga-rail="">

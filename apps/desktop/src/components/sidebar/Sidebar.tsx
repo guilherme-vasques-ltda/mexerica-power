@@ -301,9 +301,7 @@ export const Sidebar = memo(function Sidebar({
             listProps={listProps}
             lifecycle={lifecycle}
             sidebarVisible={showSidebar}
-            berga={
-              column && { sessions: agentSessions, openId: chatShown ? agentSessionId : null }
-            }
+            berga={column && { sessions: agentSessions, openId: chatShown ? agentSessionId : null }}
             onScroll={chrome.handleNavScroll}
           />
         ) : (

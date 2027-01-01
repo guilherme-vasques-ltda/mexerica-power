@@ -24,12 +24,10 @@ import { MailFailedMark } from '../mail/MailFailedMark'
 
 import { RailButton } from './RailButton'
 import { UpdateRailEntry } from '../desktop-updates/UpdateRailEntry'
-import { PlanMenuItem } from './PlanMenuItem'
-import { ResourceUseMenuItem } from './ResourceUseMenuItem'
 import { loadTeamToolPages } from './team-tool-pages'
 import { SkybergaControl } from '../skyberga/SkybergaControl'
 import { SkybergaEntry } from './SkybergaEntry'
-import { StatsMenuItem } from './StatsMenuItem'
+import { UsageMenuItems } from './UsageMenuItems'
 import '../../components/sidebar/sidebar-pages.css'
 import './app-rail.css'
 import './ardosia.css'
@@ -285,11 +283,7 @@ export function AppRail({
           onLogout={onLogout}
           usage={
             (stats || resourceMonitor) && (
-              <>
-                {stats && <PlanMenuItem />}
-                {stats && <StatsMenuItem onSelect={stats.onSelect} />}
-                {resourceMonitor && <ResourceUseMenuItem onOpen={resourceMonitor.onOpen} />}
-              </>
+              <UsageMenuItems stats={stats} resourceMonitor={resourceMonitor} />
             )
           }
         />

@@ -48,5 +48,9 @@ function Photo({ row, ...user }: Props & { row?: SkybergaRow }) {
 
 /** The photo at the foot of the rail. Berga's new screen keeps Skyberga in its menu. */
 export function RailProfile({ skyberga, ...user }: Props & { skyberga: boolean }) {
-  return skyberga ? <SkybergaEntry render={(row) => <Photo row={row} {...user} />} /> : <Photo {...user} />
+  return skyberga ? (
+    <SkybergaEntry render={(row) => <Photo row={row} {...user} />} />
+  ) : (
+    <Photo {...user} />
+  )
 }

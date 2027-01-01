@@ -239,12 +239,7 @@ export function useAppRail(props: RailSidebarProps, context: RailContext) {
     <BergaActions row={row} shortcut={!teamView || context.page !== 0 || context.listHidden} />
   )
   const berga = (
-    <ListTop
-      teamView={teamView}
-      page={context.page}
-      berga={bergaRow}
-      screen={Boolean(column)}
-    />
+    <ListTop teamView={teamView} page={context.page} berga={bergaRow} screen={Boolean(column)} />
   )
 
   return { rail, berga, changePage, archive, footer, actions }

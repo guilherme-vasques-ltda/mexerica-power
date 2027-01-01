@@ -24,7 +24,10 @@
   font-weight: 500;
 }
 [data-rail-named] [data-rail-entry] svg,
-[data-rail-named] .sidebar-page-indicators[data-orientation='vertical'] .sidebar-page-indicator svg {
+[data-rail-named]
+  .sidebar-page-indicators[data-orientation='vertical']
+  .sidebar-page-indicator
+  svg {
   width: 19px;
   height: 19px;
 }

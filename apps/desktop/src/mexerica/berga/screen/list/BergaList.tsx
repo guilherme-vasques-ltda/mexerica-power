@@ -1,7 +1,11 @@
 import { FolderPlus } from 'lucide-react'
 import { useRef, useState } from 'react'
 
-import { BOTS_SECTION, foldKey, unpinnedChatItems } from '../../../../components/sidebar/chat-sections'
+import {
+  BOTS_SECTION,
+  foldKey,
+  unpinnedChatItems,
+} from '../../../../components/sidebar/chat-sections'
 import { NewChatButton } from '../../../../components/sidebar/NewChatButton'
 import { SidebarSectionSkeleton } from '../../../../components/sidebar/parts'
 import { SidebarSectionList } from '../../../../components/sidebar/sections-list'
