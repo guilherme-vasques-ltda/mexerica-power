@@ -85,6 +85,30 @@ test('only save confirmed settings, resolving defaults and rejecting hidden spee
   assert.equal(available({ ...pick, model: 'gone' }, settings()), false)
 })
 
+test('a preset resolves a default model by its exact ID or name, regardless of order', () => {
+  const data = settings()
+  const model = data.options[0]
+  const models = [
+    { value: 'gpt-5', name: 'GPT-5' },
+    { value: 'gpt-5-mini', name: 'GPT-5 Mini' },
+  ]
+
+  model.currentValue = 'default'
+  for (const description of ['gpt-5-mini', 'GPT-5 Mini']) {
+    for (const options of [models, models.toReversed()]) {
+      model.options = [{ value: 'default', name: 'Default', description }, ...options]
+      assert.equal(currentPreset(data)?.model, 'gpt-5-mini')
+    }
+  }
+
+  model.options = [
+    { value: 'default', name: 'Default', description: 'GPT-5 Mini' },
+    ...models,
+    { value: 'another-mini', name: 'GPT-5 Mini' },
+  ]
+  assert.equal(currentPreset(data), undefined)
+})
+
 test('model first, then re-read the model-specific controls and confirm every setting', async () => {
   const data = settings()
   const writes: SessionConfigSelection[] = []

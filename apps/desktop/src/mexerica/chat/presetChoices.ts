@@ -1,9 +1,10 @@
 // Personal model combinations (MEP-3014). Only exact choices, never a provider's nearest match.
 import { resolvedEffort } from '../../lib/effortStops.ts'
-import { concreteModelChoices, isDefaultModel } from '../../lib/modelChoices.ts'
+import { isDefaultModel } from '../../lib/modelChoices.ts'
 
 import type {
   SessionConfigPick,
+  SessionConfigOption,
   SessionConfigSelection,
   SessionConfigState,
 } from '../../api/session-config-types.ts'
@@ -65,15 +66,27 @@ export function available(pick: SessionConfigPick, state: SessionConfigState) {
   )
 }
 
+function confirmedModel({ options, currentValue }: SessionConfigOption) {
+  const selected = options.find((choice) => choice.value === currentValue)
+
+  if (!selected) return
+  if (!isDefaultModel(selected.value, selected.name)) return selected.value
+  const target = selected.description?.trim().toLowerCase()
+
+  if (!target) return
+  const matches = options.filter(
+    ({ value, name }) =>
+      !isDefaultModel(value, name) &&
+      (value.toLowerCase() === target || name.trim().toLowerCase() === target),
+  )
+
+  return matches.length === 1 ? matches[0].value : undefined
+}
+
 /** Save the settings actually in use, resolving a named default to its concrete value. */
 export function currentPreset(state: SessionConfigState): ModelPreset['pick'] | undefined {
   const model = state.options.find((item) => item.kind === 'model')
-
-  if (!model) return
-  const { current } = concreteModelChoices(
-    model.options.map((o) => ({ ...o, id: o.value })),
-    model.currentValue,
-  )
+  const current = model && confirmedModel(model)
 
   if (!current) return
   const effort = state.options.find((item) => item.kind === 'effort')
