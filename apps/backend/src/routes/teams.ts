@@ -64,6 +64,7 @@ import { createUsageSpikeRoutes } from '@/mexerica/usage-spike/routes'
 import { createCloudCustomerRoutes } from '@/mexerica/cloud-customer/routes'
 import { createCloudSaleSimulatorTeamRoutes } from '@/mexerica/cloud-sale-simulator/routes'
 import { cloudSaleWiring } from '@/mexerica/cloud-sale-simulator/wiring'
+import { createCloudWorkRoutes } from '@/mexerica/cloud-work/routes'
 import { registerSkybergaRoutes } from '@/mexerica/skyberga/wiring'
 import { requireAuth, requireTeamMember, requireTeamRole } from '@/middleware/auth'
 import { agentRemindersRoutes } from '@/routes/agent-reminders'
@@ -412,6 +413,7 @@ teamScoped.route('/personal-people/v1', createPersonalPeopleRoutes())
 teamScoped.route('/agent-exchanges', createAgentExchangeRoutes())
 teamScoped.route('/personal-notes/v1', createPersonalNotesRoutes())
 teamScoped.route('/mexerica-projects', createProjectRoutes())
+teamScoped.route('/mexerica-cloud-work', createCloudWorkRoutes())
 teamScoped.route('/mexerica-saved-answers', createSavedAnswerRoutes())
 teamScoped.route('/mexerica-project-deliverables', createDeliverableRoutes())
 teamScoped.route('/mexerica-task-plans', createTaskPlanRoutes())

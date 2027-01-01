@@ -296,6 +296,8 @@ Available when connected to `https://api.mexerica.app` and enabled on the server
 
 ### Mexerica Cloud
 
+- In Desktop, check cloud availability above the first message field. The line reflects the current team limits at the time of the check. In a project's **Tasks**, the cloud section shows your own work placed on cloud computers and whether each computer is online. Reading either view keeps the selected destination and does not start a computer or reserve hours. Cloud provisioning remains behind the server's cloud-work switch, which is off by default.
+
 - If your team has a Mexerica Cloud Box, look for it in **Computers**. The list shows whether the Box is online, offline or suspended. A suspended Box is not just offline: reconnecting or waking it does not restore access. Ask support about payment, cancellation or exporting your data. Do not try to delete the computer to end the subscription.
 - A Box does not include AI. The local purchase preview uses fictitious offers, never charges or opens a checkout, and is not available in the normal app. iPhone and Android show the linked computer's status only. There is no purchase or subscription command in the CLI.
 

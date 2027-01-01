@@ -1,5 +1,7 @@
 # Projetos com repositórios do GitHub
 
+Na lista de **Trabalhos** do Desktop, consulte a disponibilidade dos computadores na nuvem e abra os seus Trabalhos que já usam um deles. A caixa da primeira mensagem também mostra o estado confirmado pelo servidor. A consulta preserva o destino já escolhido e não liga um computador nem reserva horas. A criação de computadores na nuvem depende de uma opção do servidor, desligada por padrão.
+
 Um projeto reúne os repositórios do GitHub de um sistema, cada um numa branch, junto com as instruções da equipe para trabalhar nele e a definição de quem pode vê-lo. Uma tarefa ou um Bot aberto dentro do projeto já sabe quais repositórios usar. O agente clona ou atualiza esses repositórios no computador em que roda e segue as instruções do projeto.
 
 Esta página trata do projeto da equipe, que fica no servidor. A [memória de projeto](memoria-de-projeto.md) é outra coisa: notas e decisões privadas, guardadas num computador. Os dois convivem. A unificação está planejada na MEP-501.

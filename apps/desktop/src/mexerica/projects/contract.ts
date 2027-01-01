@@ -50,6 +50,7 @@ export type ProjectDraft = Pick<
 
 export type ProjectOperation =
   | { kind: 'capabilities' }
+  | { kind: 'cloudWorkStatus'; projectId?: string }
   | { kind: 'wikiSelection'; sessionId: string; messageId: string; text: string }
   | { kind: 'list' }
   | { kind: 'create'; project: ProjectDraft }
@@ -161,6 +162,15 @@ export function projectRequest(teamId: string, op: ProjectOperation): ProjectHtt
   switch (unchecked?.kind) {
     case 'capabilities':
       return { method: 'GET', path: `${base}/capabilities` }
+    case 'cloudWorkStatus': {
+      const project =
+        unchecked.projectId === undefined ? '' : `?projectId=${projectId(unchecked.projectId)}`
+
+      return {
+        method: 'GET',
+        path: `/teams/${encodeURIComponent(teamId)}/mexerica-cloud-work${project}`,
+      }
+    }
     case 'wikiSelection': {
       const { sessionId, messageId, text } = unchecked
 

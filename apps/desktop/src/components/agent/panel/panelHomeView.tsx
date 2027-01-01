@@ -14,6 +14,7 @@ import {
   useTaskWorkspacePreparing,
 } from '../../../lib/taskProjects'
 import { onLocalRuntime } from '../../../mexerica/computer-wait/sendFields'
+import { CloudWorkStatus } from '../../../mexerica/computers/CloudWorkStatus'
 import { ContinueSessions } from '../../../mexerica/continue-sessions/ContinueSessions'
 import { ProjectCommandsDock } from '../../../mexerica/project-workspaces/commands-dock.ts'
 import { PlanFirstOption } from '../../../mexerica/plan-first/PlanFirstOption.tsx'
@@ -187,6 +188,7 @@ export function PanelHomePage({ c }: { c: PanelViewCtx }) {
         project={project ?? projectLabel ?? null}
         projectLabel={projectLabel}
         workspaceControl={workspaceControl}
+        cloudStatus={teamId && c.homeShown ? <CloudWorkStatus teamId={teamId} /> : undefined}
         planControl={
           <PlanFirstOption
             provider={newConversationRuntime?.provider}

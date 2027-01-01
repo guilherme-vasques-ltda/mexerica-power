@@ -58,12 +58,17 @@ async function limits(teamId: string): Promise<SpanLimits | null> {
   }
 }
 
-export const cloudWorkDeps = (): CloudWorkDeps => ({
-  lifecycle: cloudMachineLifecycleDeps(),
-  size: () => config.mexericaCloudWork.provider?.size ?? 'default',
+export const cloudWorkAvailabilityDeps = {
   limits,
   isMember: isActiveTeamMember,
   hasAi: offersMexericaAi,
+  now: () => new Date(),
+}
+
+export const cloudWorkDeps = (): CloudWorkDeps => ({
+  ...cloudWorkAvailabilityDeps,
+  lifecycle: cloudMachineLifecycleDeps(),
+  size: () => config.mexericaCloudWork.provider?.size ?? 'default',
   setup: () => ({ command: BOX_INSTALL_COMMAND, envs: downloadEnv() }),
   issueToken: async (userId, cloudMachineId) => {
     const { token } = await issueDeviceJoinToken(userId, {
@@ -90,5 +95,4 @@ export const cloudWorkDeps = (): CloudWorkDeps => ({
     return device ? (await heldWork(device, since)) !== undefined : false
   },
   wait: (ms) => sleep(ms),
-  now: () => new Date(),
 })

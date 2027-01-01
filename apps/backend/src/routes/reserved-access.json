@@ -42,6 +42,7 @@
     "POST /teams/:teamId/browser-tabs/:sessionId/fetch",
     "GET /teams/:teamId/mexerica-home/goals",
     "GET /teams/:teamId/mexerica-cloud",
+    "GET /teams/:teamId/mexerica-cloud-work",
     "GET /teams/:teamId/mexerica-cloud-simulator",
     "DELETE /teams/:teamId/mexerica-cloud/notify-me",
     "POST /teams/:teamId/mexerica-cloud/reserve",

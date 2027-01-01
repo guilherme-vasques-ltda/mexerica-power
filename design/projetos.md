@@ -18,6 +18,8 @@ Um novo Trabalho próprio em projeto privado oferece **O que pode acompanhar** p
 
 ## Voltar aos Trabalhos
 
+A seção **Computadores na nuvem** fica junto da lista de Trabalhos no Desktop. Ela mostra a disponibilidade confirmada pelo servidor e os Trabalhos da própria pessoa que ainda usam um computador da nuvem. Cada linha mostra o estado da conexão e abre a conversa.
+
 Na mesma sessão, a lista de um projeto volta com os ramos e a rolagem como a pessoa deixou. A pesquisa e o filtro começam limpos.
 
 ## Revisão de pull request no Desktop
