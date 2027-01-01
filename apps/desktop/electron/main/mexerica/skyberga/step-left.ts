@@ -79,7 +79,7 @@ export function effectRecord(typed: Map<string, string>, planned?: readonly Work
   const attempts = new Map<string, Block>()
   const interrupted = new Set<string>()
   /** The buttons that send, pay, delete or approve, pressed with nothing on the screen to say so. */
-  const unseen = new Set<string>()
+  const unseen = new Map<string, string[]>()
   const windowKey = ({ window }: Place) => `${window.appPid}:${window.windowId}`
   const at = (steps: readonly WorkStep[], place: Place | null) => {
     const first = steps[0]!
@@ -120,18 +120,21 @@ export function effectRecord(typed: Map<string, string>, planned?: readonly Work
       if (index > 0) interrupted.add(at(steps, place))
     },
     /** Pressed, and nobody saw what it did: it is never pressed again by guess. */
-    unseen(step: WorkStep, place: Place | null) {
+    unseen(step: WorkStep, place: Place | null, under: readonly string[] = []) {
       const name = pressedName(step)
 
-      if (name && place) unseen.add(`${windowKey(place)}:${name}`)
+      if (!place) return
+      for (const one of name ? [name] : under)
+        unseen.set(windowKey(place), [...(unseen.get(windowKey(place)) ?? []), one])
     },
     /** Whether this presses one of those again, also by a key with the cursor on it. */
     pressedAgain(step: WorkStep, place: Place | null, focus: () => AxFacts | null | undefined) {
       if (!unseen.size || !place) return false
       const name = pressedName(step)
 
+      // A button is also found by part of its name, so either one may be the other cut short.
       return (name ? [name] : namesUnder(step, focus)).some((one) =>
-        unseen.has(`${windowKey(place)}:${one}`),
+        unseen.get(windowKey(place))?.some((past) => past.includes(one) || one.includes(past)),
       )
     },
     add(step: WorkStep, place: Place | null, cancelled?: 'cancelled' | 'notice_unavailable') {

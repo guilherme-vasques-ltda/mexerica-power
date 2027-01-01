@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
 import { closeDb, connectDb } from '@/lib/db'
-import { users } from '@/lib/identity/shared'
+import { teams, users } from '@/lib/identity/shared'
 import { MEXERICA_TEAM_DATA } from '@/mexerica/team-data/registry'
 
 import {
@@ -25,6 +25,16 @@ describe.skipIf(!enabled)('cloud machine availability notices', () => {
 
   beforeAll(async () => {
     await connectDb()
+    await teams().insertOne({
+      _id: new ObjectId(teamId),
+      ownerID: accountId,
+      name: 'Fixture team',
+      avatarUrl: '',
+      contactEmails: [],
+      members: [{ userId: accountId, role: 'ADMINISTRATOR', joinedAt: now }],
+      createdAt: now,
+      updatedAt: now,
+    })
     await users().insertOne({
       _id: accountId,
       email: 'buyer@example.test',
@@ -41,6 +51,7 @@ describe.skipIf(!enabled)('cloud machine availability notices', () => {
     await Promise.all([
       cloudNotifyMe().deleteMany({ userId }),
       users().deleteOne({ _id: accountId }),
+      teams().deleteOne({ _id: new ObjectId(teamId) }),
     ])
     await closeDb()
   })

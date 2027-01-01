@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 544] -- One loop decides what each step may do next. */
+/* eslint max-lines: ["error", 546] -- One loop decides what each step may do next. */
 // Work in several steps across apps. It keeps what is left to do, waits out a pause, gives a slow
 // screen time to catch up and stops only when it is done or no longer knows what happened.
 import { randomUUID } from 'node:crypto'
@@ -7,7 +7,7 @@ import { isDeepStrictEqual } from 'node:util'
 
 import { pauseFor, STEP_WATCH_MS, watchFor } from './step-evidence.ts'
 import { activityOf, pickedBy, questionOf } from './step-activity.ts'
-import { asApproval, namedNow, pressesAnswer } from './approve-step.ts'
+import { asApproval, namedNow, namesUnder, pressesAnswer, sightNaming } from './approve-step.ts'
 import { changedBeforeSend, noteHeld, runThroughPause } from './step-held.ts'
 import { answeredBy } from './page-answer.ts'
 import { createNameSteps } from './step-name.ts'
@@ -229,7 +229,8 @@ export function createStepWork(deps: Deps) {
           continue
         }
         if (step.ends === 'approve') {
-          const sight = await look()
+          // After the yes it is looked at once: what was shown must still be there.
+          const sight = await sightNaming(step, look, deps.work.paused, signal, agreed === index)
           const named = sight && namedNow(step, sight)
           const after = await deps.work.checkpoint(current.grant, signal)
 
@@ -274,6 +275,7 @@ export function createStepWork(deps: Deps) {
           continue
         }
         const { generation } = current.grant
+        const under = target ? namesUnder(step, () => deps.cursor(target.window)) : []
 
         deps.paid?.(true)
         const { outcome, sent, savedOnDesktop, tab, another, askedName } = await run(step)
@@ -367,12 +369,12 @@ export function createStepWork(deps: Deps) {
         if (reason === 'unconfirmed' && !step.ends && !opens(step) && !saves(step)) {
           if (step.step?.action === 'type_text' || editsDraft(step))
             attempted.interrupted(current.steps, index, target)
-          attempted.unseen(step, target)
+          attempted.unseen(step, target, under)
           report('unconfirmed')
           await place.settle(index, false)
           break
         }
-        attempted.unseen(step, target)
+        attempted.unseen(step, target, under)
         report('uncertain', reason)
 
         return 'uncertain'

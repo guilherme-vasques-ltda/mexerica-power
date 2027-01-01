@@ -8,6 +8,7 @@ import { endingOfLabel } from './label-ending.ts'
 import { menuPath } from './live-keys.ts'
 import { norm } from './named-alike.ts'
 import { redactKeepingReceipt } from './receipt-number.ts'
+import { watchFor } from './step-evidence.ts'
 
 import type { AxFacts } from './confirm-policy.ts'
 import type { Sight } from './window-view.ts'
@@ -52,11 +53,16 @@ export const pressedName = (step: WorkStep) =>
     ? bareName(step.selector.redactedLabel)
     : approvalOf(step)
 
-/** The names of the control a key would press, when it is one that presses. */
+/** The names of the control a key would press, when it answers, sends, pays or deletes. */
 export const namesUnder = ({ direct }: WorkStep, focus: () => AxFacts | null | undefined) => {
   const at = direct?.action === 'keys' && PRESSES.test(direct.keys) ? focus() : null
 
-  return [at?.label, at?.title, at?.description].flatMap((name) => (name ? [bareName(name)] : []))
+  // In a field the key writes or sends the text, which has rules of its own.
+  if (!at || /^AX(?:TextField|TextArea|ComboBox)$/u.test(at.role ?? '')) return []
+
+  return [at.label, at.title, at.description]
+    .filter((name) => name && (approves(name) || endingOfLabel(name, at.role) !== null))
+    .flatMap((name) => bareName(name ?? '') || [])
 }
 
 /** Whether a key would answer, send, pay or delete through the control with the cursor. */
@@ -89,6 +95,32 @@ export function namedNow(step: WorkStep, { screen, named }: Sight): WorkStep | n
     redactKeepingReceipt(name, '') === name
     ? { ...step, selector: { ...selector, redactedLabel: name } }
     : null
+}
+
+/** A page may take this long to show it. */
+const APPEAR = { watchMs: 6000, pollMs: 250 }
+
+/** The screen once it shows the step by its name, or as it was last seen. */
+export async function sightNaming(
+  step: WorkStep,
+  look: () => Promise<Sight | null>,
+  paused: () => boolean,
+  signal: AbortSignal,
+  once: boolean,
+): Promise<Sight | null> {
+  let sight: Sight | null = null
+
+  await watchFor(
+    async () => {
+      sight = await look()
+
+      return paused() || (sight && namedNow(step, sight)) ? true : null
+    },
+    signal,
+    once ? { ...APPEAR, watchMs: 0 } : APPEAR,
+  )
+
+  return sight
 }
 
 /** For the question, which has room for 60 characters: how it begins, and the number at its end. */

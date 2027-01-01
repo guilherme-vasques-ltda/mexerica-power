@@ -1080,6 +1080,32 @@ test('a key on what answers for the person presses nothing', async () => {
     }
 })
 
+test('what answers for the person may take a moment to show, and is then asked about once', async () => {
+  const made = await approvalRig('AXButton', 'Aprovar (3)', [])
+
+  const notes = made.mac.windows.Notes!
+  let looks = 0
+
+  // The page is there and has nothing yet for the first looks.
+  made.show([])
+  const empty = notes.controls
+
+  Object.defineProperty(notes, 'controls', {
+    configurable: true,
+    get() {
+      if (++looks < 120) return empty
+      Object.defineProperty(notes, 'controls', { value: empty, writable: true })
+      made.show(['Aprovar (7)'])
+
+      return notes.controls
+    },
+  })
+  await made.host.hears('ponto')
+  await made.over()
+  assert.deepEqual(made.questions, [['approve', 'Aprovar (7)']])
+  assert.deepEqual(made.pressed, ['Aprovar (7)'])
+})
+
 test('nothing is asked of a control that is not the only one, or has another name', async () => {
   const lines = Array.from({ length: 160 }, (_, at) => ({
     role: 'AXStaticText',

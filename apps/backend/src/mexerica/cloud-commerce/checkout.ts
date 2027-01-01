@@ -31,7 +31,7 @@ function attachIntent(
   preview: CheckoutPreview,
   idempotencyKey: string,
   returnUrl?: string,
-  payBefore?: Date,
+  resume?: { attemptKey: string; payBefore: Date },
 ) {
   if (
     order._id !== preview.orderId ||
@@ -48,8 +48,8 @@ function attachIntent(
   return {
     idempotencyKey,
     ...(returnUrl ? { returnUrl } : {}),
-    /** The page must stop taking payment by then: after it the computer may be gone. */
-    ...(payBefore ? { payBefore } : {}),
+    /** Its page stops taking payment at `payBefore`: after it the computer may be gone. */
+    ...(resume ? { resume } : {}),
     attach: {
       customerId: order.teamId,
       planId: result.quote.planId,
@@ -99,6 +99,6 @@ export function prepareCloudResumeCheckout(
     preview,
     `cloud:resume:${order._id}:${keepUntil.getTime()}:${attemptKey}`,
     returnUrl,
-    keepUntil,
+    { attemptKey, payBefore: keepUntil },
   )
 }

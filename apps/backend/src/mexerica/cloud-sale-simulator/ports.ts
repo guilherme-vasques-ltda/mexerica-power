@@ -63,7 +63,7 @@ export function createCloudSaleSimulator(settings: SimulatorSettings): CloudSale
         quote: result.quote,
       }
     },
-    attach: async (intent) => {
+    attach: async (intent, options) => {
       const orderId = intent.attach.checkoutSessionParams.clientReferenceId
       const record = await cloudCheckouts().findOne({ _id: orderId })
 
@@ -80,27 +80,34 @@ export function createCloudSaleSimulator(settings: SimulatorSettings): CloudSale
         expiresAt: new Date(
           Math.min(
             at.getTime() + settings.sessionTtlMs,
-            intent.payBefore?.getTime() ?? Number.POSITIVE_INFINITY,
+            intent.resume?.payBefore.getTime() ?? Number.POSITIVE_INFINITY,
           ),
         ),
+        ...(intent.resume ? { resumeKey: intent.resume.attemptKey } : {}),
       }
       const simulated = {
         session,
         state: 'open' as const,
         invoices: [
           ...(record.simulated?.invoices ?? []),
-          nextInvoice(
-            record,
-            record.simulated,
-            at,
-            intent.idempotencyKey.startsWith('cloud:resume:'),
-          ),
+          {
+            ...nextInvoice(record, record.simulated, at, Boolean(intent.resume)),
+            ...(intent.resume && record.resumeAttempt?.quote
+              ? { quote: record.resumeAttempt.quote }
+              : {}),
+          },
         ],
         attachKeys: [...(record.simulated?.attachKeys ?? []), intent.idempotencyKey],
         refundKeys: record.simulated?.refundKeys ?? [],
       }
+
+      if (options?.signal.aborted) throw new Error('The simulated page was closed')
       const changed = await cloudCheckouts().updateOne(
-        { _id: orderId, 'simulated.attachKeys': { $ne: intent.idempotencyKey } },
+        {
+          _id: orderId,
+          'simulated.attachKeys': { $ne: intent.idempotencyKey },
+          ...(intent.resume ? { 'resumeAttempt.attemptKey': intent.resume.attemptKey } : {}),
+        },
         { $set: { simulated, session } },
       )
 
