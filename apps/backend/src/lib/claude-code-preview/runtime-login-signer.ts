@@ -60,6 +60,27 @@ export async function unstarted(ref: LocalAgentRef, deps: UnstartedDeps = {}): P
 }
 
 /**
+ * Mexerica: a Pi holds any number of connections, so the person who signed it in adds another to
+ * their own. Someone else's, an ended one, or one still waiting to be signed out is reset.
+ */
+export async function addsToOwnPi(
+  ref: LocalAgentRef,
+  by: { userId: string; teamId: string },
+  device = ({ userId, deviceId }: LocalAgentRef): Promise<DeviceAgentRecords | null> =>
+    agentDevices().findOne({ userId, deviceId }, { projection: { signIns: 1, pendingResets: 1 } }),
+): Promise<boolean> {
+  if (ref.provider !== 'pi') return false
+  const key = registryKey(ref)
+  const records = await device(ref)
+  const last = records?.signIns?.find((entry) => entry.agent === key)
+  const leaving = records?.pendingResets?.some(
+    ({ agent }) => ('instanceId' in agent ? agent.instanceId : agent.provider) === key,
+  )
+
+  return !leaving && !last?.endedAt && last?.userId === by.userId && last.teamId === by.teamId
+}
+
+/**
  * Has the computer delete every account its agent holds before someone signs it in, so it
  * ends up holding theirs alone. A host too old to reset signs in over them, as it always has,
  * and so does a person's own computer's default agent, which is their CLI login.
@@ -71,6 +92,7 @@ export async function resetBeforeSignIn(
   reset = requestAgentReset,
   box = isBox,
   fresh = unstarted,
+  adds: (ref: LocalAgentRef, by: { userId: string; teamId: string }) => Promise<boolean> = addsToOwnPi,
 ): Promise<void> {
   const ref = parseLocalRuntimeId(runtimeId)
 
@@ -79,6 +101,7 @@ export async function resetBeforeSignIn(
 
   if (!ref.instanceId && !hostResets(agent, await box(ref))) return
   if (ref.instanceId && (await fresh(ref))) return
+  if (await adds(ref, { userId, teamId })) return
   const result = await reset(ref, agent, { actorId: userId, teamId })
 
   if (result.state === 'queued' && result.why === 'offline')
