@@ -47,6 +47,10 @@ const LINKED_REPOS = [
   mexericaRelinkClaude,
 ].join('\n')
 
+/** Codex names a session by its thread: which conversation each is, as it opens or comes back. */
+const THREAD_HOMES = /nuphosThreadHomes\.set\(threadId, [^\n]+\)\n/gu
+const THREAD_BOTS = 'const mexericaThreadBots = new Map()\n'
+
 /** The import nuphosLocalSyncSkills needs, in place of the image's own sync. */
 const importTeamSkills = (source) =>
   replaceOnce(source, 'nuphosSyncRuntimeSkills } from ', 'nuphosOpenTeamSkills } from ')
@@ -116,12 +120,19 @@ export function patchDesktopAdapter(source, provider) {
     patched = replaceOnce(
       patched,
       'const sessionState = this.getSessionState(params.sessionId);\n    sessionState.currentTurnId = null;',
-      'const sessionState = this.getSessionState(params.sessionId);\n    sessionState.additionalDirectories = await mexericaLinkedForCodex(sessionState.cwd);\n    sessionState.currentTurnId = null;',
+      'const sessionState = this.getSessionState(params.sessionId);\n    sessionState.additionalDirectories = await mexericaLinkedForCodex(sessionState.cwd, mexericaThreadBots.get(params.sessionId));\n    sessionState.currentTurnId = null;',
     )
     patched = replaceOnce(
       patched,
       'async handleElicitation(params) {\n    try {',
       'async handleElicitation(params) {\n    try {\n      await nuphosAuthorizeComputerUse(params, this.cancellationSignal);',
+    )
+    if (patched.match(THREAD_HOMES)?.length !== 2)
+      throw new Error('Desktop adapter patch anchor moved: Codex thread homes')
+    patched = patched.replace(
+      THREAD_HOMES,
+      (line) =>
+        `${line}  mexericaThreadBots.set(threadId, meta?.['ai.nuphos/codex']?.env?.NUPHOS_SESSION_ID)\n`,
     )
     // The same `nuphos-desktop` server as Claude's, at each of Codex's three session handoffs.
     const handoffs = patched.match(CODEX_HANDOFF)?.length ?? 0
@@ -149,7 +160,7 @@ export function patchDesktopAdapter(source, provider) {
       ? `${nuphosAuthorizeComputerUse.toString()}\n${nuphosBoxDesktopMcpServers.toString()}\n`
       : ''
 
-  const out = `${shebang}${computerUse}${claudeEnv}${SKILLS_SYNC}${LINKED_REPOS}\n${patched.slice(shebang.length)}`
+  const out = `${shebang}${computerUse}${claudeEnv}${SKILLS_SYNC}${provider === 'codex' ? THREAD_BOTS : ''}${LINKED_REPOS}\n${patched.slice(shebang.length)}`
 
   return provider === 'claude-code' || provider === 'codex' ? withTerminalKeyTurn(out) : out
 }

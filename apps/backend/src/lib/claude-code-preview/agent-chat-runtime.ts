@@ -416,10 +416,12 @@ async function promptTurn(
     const putBack: (() => Promise<unknown>)[] = []
     // A cancelled or refused turn has not delivered the notices consumed by promptLead.
     let prepared
+    let projectFolder
     let ready = false
 
     try {
       prepared = await promptLead(session, args, fresh, attachments.length > 0, putBack)
+      projectFolder = await args.projectFolder?.()
       if (
         activeTurn.cancelled ||
         (await isTurnRevoked(args.conversationId, args.turnKey)) ||
@@ -462,6 +464,7 @@ async function promptTurn(
           instructionsUpdate: instructions,
           engineTopicRelay: args.engineTopicRelay,
           projectMemory,
+          projectFolder,
           computerWaitDelivery,
           triggerTimeoutMs: args.triggerTimeoutMs,
           ...mexericaPromptContext(args, session),

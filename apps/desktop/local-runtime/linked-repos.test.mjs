@@ -106,7 +106,7 @@ test('Codex is not given one in a temporary folder, where it writes without aski
 
   keep([{ owner, root, name: 'site', path: site }])
   assert.deepEqual(await told(root, file), [site])
-  assert.deepEqual(await mexericaLinkedForCodex(root, file, owner), [])
+  assert.deepEqual(await mexericaLinkedForCodex(root, undefined, file, owner), [])
 })
 
 test('without the file, or with a broken one, the session starts as before', async (t) => {

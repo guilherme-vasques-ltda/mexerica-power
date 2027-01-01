@@ -34,6 +34,8 @@ const computerOf = (runtimeId: string) => {
   return local ? `${local.userId}/${local.deviceId}` : runtimeId
 }
 
+const sameComputer = (a: string, b: string) => computerOf(a) === computerOf(b)
+
 type Placed = {
   sessionId: string
   workspace?: { path: string; runtimeId?: string }
@@ -51,7 +53,7 @@ async function clashing(
     if (!other.workspace) continue
     const there = other.workspace.runtimeId
 
-    if (runtimeId && there && computerOf(runtimeId) !== computerOf(there)) continue
+    if (runtimeId && there && !sameComputer(runtimeId, there)) continue
     if (foldersOverlap(mine, await realFolder(other.workspace.path))) clashes.push(other.sessionId)
   }
 
@@ -85,24 +87,56 @@ export async function overlappingFolders(
   )
 }
 
-/** The sessions inside any reserved boundary of the team whose working folder overlaps this one. */
-async function overlappingReservedFolders(
-  teamId: string,
-  folder: string,
-  runtimeId?: string,
-): Promise<string[]> {
+/** The sessions inside any reserved boundary of the team that work in a folder. */
+async function reservedPlaced(teamId: string): Promise<Placed[]> {
   const boundaries = await reservedBoundaries(teamId)
   const ids = [...boundaries].flatMap(([root, inside]) => [root, ...inside])
 
   if (ids.length === 0) return []
-  const placed = await agentConversations()
+
+  return agentConversations()
     .find(
       { teamId, sessionId: { $in: ids }, workspace: { $exists: true } },
       { projection: { sessionId: 1, workspace: 1 } },
     )
     .toArray()
+}
 
-  return clashing(placed, await realFolder(folder), runtimeId)
+/** Those whose working folder overlaps this one. */
+const overlappingReservedFolders = async (teamId: string, folder: string, runtimeId?: string) =>
+  clashing(await reservedPlaced(teamId), await realFolder(folder), runtimeId)
+
+/** Where they work on this computer, or on one not known to differ. */
+export async function reservedFoldersOn(teamId: string, runtimeId: string): Promise<string[]> {
+  const placed = await reservedPlaced(teamId)
+
+  return [
+    ...new Set(
+      placed.flatMap(({ workspace }) =>
+        workspace && (!workspace.runtimeId || sameComputer(runtimeId, workspace.runtimeId))
+          ? [workspace.path]
+          : [],
+      ),
+    ),
+  ]
+}
+
+/**
+ * Whether a project's own Bot is working in its project's folder on this computer (MEP-2839). Only the
+ * computer knows which folder that is, so a reserved Bot waits whatever its own is.
+ */
+async function projectFolderTaken(teamId: string, runtimeId: string | undefined) {
+  const given = await agentConversations()
+    .find({ teamId, projectFolder: { $exists: true } })
+    .toArray()
+  const here = given.filter(
+    (bot) => !runtimeId || sameComputer(runtimeId, bot.projectFolder!.runtimeId),
+  )
+
+  if (here.length === 0) return false
+  const { projectFolderInUse } = await import('../projects/agent-folder')
+
+  return (await Promise.all(here.map((bot) => projectFolderInUse(bot)))).some(Boolean)
 }
 
 export const reservedFolderClash = () =>
@@ -138,5 +172,6 @@ export async function assertFolderSeparate(
     ? await overlappingFolders(root, teamId, folder, runtimeId)
     : await overlappingReservedFolders(teamId, folder, runtimeId)
 
-  if (clashes.length > 0) throw reservedFolderClash()
+  if (clashes.length > 0 || (root && (await projectFolderTaken(teamId, runtimeId))))
+    throw reservedFolderClash()
 }

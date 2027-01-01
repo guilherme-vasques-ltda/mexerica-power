@@ -65,6 +65,8 @@ test('Codex on a Box gets the same nuphos-desktop server, from its session env',
     '    await nuphosSyncRuntimeSkills(params);',
     '  async handleElicitation(params) {\n    try {',
     '    const sessionState = this.getSessionState(params.sessionId);\n    sessionState.currentTurnId = null;',
+    '  nuphosThreadHomes.set(threadId, home)',
+    '  nuphosThreadHomes.set(threadId, nuphosThreadHome(meta, processEnv))',
     handoff(''),
     handoff(' ?? []'),
     handoff(''),
@@ -81,7 +83,7 @@ test('Codex on a Box gets the same nuphos-desktop server, from its session env',
   assert.doesNotMatch(patched, /await mexericaLinkedRepos\(params\)/u)
   assert.match(
     patched,
-    /sessionState\.additionalDirectories = await mexericaLinkedForCodex\(sessionState\.cwd\)/u,
+    /sessionState\.additionalDirectories = await mexericaLinkedForCodex\(sessionState\.cwd, mexericaThreadBots\.get\(params\.sessionId\)\)/u,
   )
   // The env Codex's session carries names the session, as Claude's does.
   const servers = nuphosBoxDesktopMcpServers(bridge, { NUPHOS_SESSION_ID: 'c1' }, box)

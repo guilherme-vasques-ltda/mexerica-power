@@ -9,6 +9,7 @@ import { ownRequestMeta } from '@/mexerica/own-request/own-request'
 import { turnUndoMeta } from '@/mexerica/turn-undo/meta'
 
 import type { ProjectMemoryGrant } from './private-task'
+import type { ProjectFolderGrant } from '@/mexerica/projects/agent-folder'
 import type { TurnUndoContext } from '@/mexerica/turn-undo/meta'
 import type { OpenAbPermissionRequest } from './openab-acp-permission'
 import type { PreviewAgentUpdate, PreviewTextMetadata } from './preview-agent-update'
@@ -201,6 +202,7 @@ export type PromptSessionContext = {
   /** Changed standing instructions for this prompt only; the Codex adapter injects them. */
   instructionsUpdate?: string
   projectMemory?: ProjectMemoryGrant
+  projectFolder?: ProjectFolderGrant
   engineTopicRelay?: EngineTopicRelay
   computerWaitDelivery?: { id: string; expiresAtMs: number }
   publicSearch?: { revision: string; signal: AbortSignal }
@@ -234,6 +236,7 @@ export function promptMeta(
           ...turnUndoMeta(context.turn),
           ...ownRequestMeta(context.ownRequest),
           ...(context.projectMemory ? { 'ai.mexerica/projectMemory': context.projectMemory } : {}),
+          ...(context.projectFolder ? { 'ai.mexerica/projectFolder': context.projectFolder } : {}),
           ...(context.computerWaitDelivery
             ? {
                 'ai.mexerica/computerWait': {
