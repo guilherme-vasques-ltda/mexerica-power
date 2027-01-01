@@ -27,7 +27,11 @@ const refuse = (status: number, code: string, details: Record<string, unknown> =
     error: { code, status, details },
   })
 
-export function fakeBoatApi(apiKey = 'boat_test') {
+export function fakeBoatApi(
+  apiKey = 'boat_test',
+  /** Told of every host started, with what it was given, as the computer joining would be. */
+  hostStarted: (env: Record<string, string>, sandboxId: string) => void = () => undefined,
+) {
   const sandboxes = new Map<string, FakeSandbox>()
   const orders = new Map<string, { body: string; id: string }>()
   const faults: { match: string; respond: () => Response }[] = []
@@ -95,6 +99,7 @@ export function fakeBoatApi(apiKey = 'boat_test') {
     sandbox.commands.push({ command: line ?? '', env, detached })
     if (!detached) return json(200, { ok: true, exitCode: setupExit, timedOut: false })
     sandbox.hostRunning = true
+    hostStarted(env, sandbox.id)
 
     return json(202, { ok: true, processId: 1 })
   }

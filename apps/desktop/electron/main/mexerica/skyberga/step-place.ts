@@ -1,8 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 340] -- Where a step belongs is one decision, read in one place. */
+/* eslint max-lines: ["error", 356] -- Where a step belongs is one decision, read in one place. */
 // Where work in several steps belongs. The person may open another app or another conversation at
 // any moment, and buttons there have the same names: a step only lands where the ones before it were.
 import { appearedInSentItems, draftForShortcut } from './step-draft.ts'
+import { paysNow } from './pay-labels.ts'
 import { isDraft, recipientOf } from './recipient.ts'
 import { sameSurface } from './safety-gate.ts'
 import { showsSaved } from './step-evidence.ts'
@@ -217,11 +218,18 @@ export function createStepPlace({
       }
       if (!isOpen(sight) && !(await filled(shown, sight, steps, index, drafts))) return 'recipient'
       const earlier = pending.get(app(sight.window))
+      // Text left in another page of the browser does not go with a payment, whose question says it.
+      const pays =
+        sight.page &&
+        step.ends === 'send' &&
+        step.step?.action === 'click' &&
+        paysNow(step.selector?.redactedLabel ?? '', false)
 
       if (
         goesOut(step) &&
         step.ends !== 'delete' &&
         earlier &&
+        !pays &&
         (!step.ends || (!recipient && !step.recipient))
       )
         return 'recipient'
@@ -261,6 +269,14 @@ export function createStepPlace({
       }
 
       return place && (feeds(index) ? place : { ...place, content: null, exact: false })
+    },
+    /** The person wrote something else there, and is asked about that. */
+    rewritten(text: string) {
+      if (!place?.draft) return
+      place.draft = { ...place.draft, text }
+      const earlier = pending.get(app(place.window))
+
+      if (earlier?.draft) pending.set(app(place.window), { ...earlier, draft: place.draft })
     },
     written(step: WorkStep, confirmed: boolean, tab?: string) {
       // Something was done on the page: from here on it may change its own address.

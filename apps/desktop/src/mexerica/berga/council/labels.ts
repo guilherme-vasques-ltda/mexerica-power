@@ -9,7 +9,7 @@ import type {
 
 const statuses: Record<CouncilStatus, () => string> = {
   queued: () => t('Queued'),
-  running: () => t('In progress'),
+  running: () => t('Running'),
   paused: () => t('Paused'),
   awaiting_evidence: () => t('Waiting for evidence'),
   completed: () => t('Completed'),

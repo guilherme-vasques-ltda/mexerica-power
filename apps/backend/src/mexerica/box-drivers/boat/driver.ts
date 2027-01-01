@@ -14,6 +14,8 @@ const SERVER_LABEL = 'mexerica-server'
 const REQUEST_LABEL = 'mexerica-request'
 const SIZES = ['small', 'default', 'large', 'xlarge']
 const DEFAULT_SIZE = 'small'
+/** The machine stops by itself after this long, unless it is asked otherwise or extended. */
+const STOP_AFTER_SEC = 30 * 60
 
 /** How long a machine may take to start, or to save its disk and stop. */
 const SETTLE_TRIES = 150
@@ -25,8 +27,6 @@ const PAGE = 200
 export type BoatDriverOptions = BoatClientOptions & {
   /** Tells this server's machines from any other's on the same account. */
   serverId: string
-  /** The machine stops by itself after this long, unless it is extended. */
-  autoStopSeconds: number
 }
 
 const READY = new Set(['ready', 'idle', 'running'])
@@ -165,7 +165,7 @@ async function order(
 /** One call at a time per order: the caller makes sure of it, as two could both find nothing. */
 export function boatDriver(options: BoatDriverOptions): BoxDriver {
   const client = boatClient(options)
-  const { serverId, autoStopSeconds } = options
+  const { serverId } = options
   const attempt = async <T>(what: string, run: () => Promise<T>): Promise<T> =>
     run().catch((error: unknown) => {
       throw boatUnavailable(what, error)
@@ -176,17 +176,26 @@ export function boatDriver(options: BoatDriverOptions): BoxDriver {
     ephemeral: false,
     macos: false,
     desktop: true,
-    create: ({ requestId = crypto.randomUUID(), size = DEFAULT_SIZE, setup, host }) =>
+    serverOnly: true,
+    create: ({
+      requestId = crypto.randomUUID(),
+      size = DEFAULT_SIZE,
+      stopAfterSeconds = STOP_AFTER_SEC,
+      ordered,
+      setup,
+      host,
+    }) =>
       attempt('Could not create the computer', async () => {
         if (!SIZES.includes(size))
           throw new AppError(400, 'box_size', 'This computer size does not exist.')
         // The provider forgets an order's key after a day, and its machine may hold work by then.
         const before = (await listOwn(client, serverId)).find((one) => one.requestId === requestId)
         const machineId =
-          before?.machineId ?? (await order(client, serverId, requestId, size, autoStopSeconds))
+          before?.machineId ?? (await order(client, serverId, requestId, size, stopAfterSeconds))
 
         try {
-          await turnOn(client, machineId, autoStopSeconds)
+          await ordered?.(machineId)
+          await turnOn(client, machineId, stopAfterSeconds)
           if (setup) await runSetup(client, machineId, setup)
           await startHost(client, machineId, host)
         } catch (error) {
@@ -205,9 +214,9 @@ export function boatDriver(options: BoatDriverOptions): BoxDriver {
         await client.call(`${path(machineId)}/stop`, { method: 'POST', repeatable: true })
         await settle(client, machineId, new Set(['archived']))
       }),
-    resume: ({ machineId }, host) =>
+    resume: ({ machineId }, host, stopAfterSeconds = STOP_AFTER_SEC) =>
       attempt('Could not start the computer', async () => {
-        await turnOn(client, machineId, autoStopSeconds)
+        await turnOn(client, machineId, stopAfterSeconds)
         await startHost(client, machineId, host)
       }),
     destroy: ({ machineId }) =>

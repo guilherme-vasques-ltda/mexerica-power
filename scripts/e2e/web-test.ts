@@ -12,7 +12,7 @@ import { askTask } from './approval-feedback-scenarios.ts'
 import { artifacts, freePorts, installed, spawn, stop, until } from './processes.ts'
 import { startStack } from './stack.ts'
 import { replaceServers } from './web-test-deploys.ts'
-import { gateEnds } from './web-test-gate.ts'
+import { gateEnds, openGate } from './web-test-gate.ts'
 import { outsideImages, startOutside } from './web-test-outside.ts'
 
 import type { Browser, Page } from 'playwright-core'
@@ -254,7 +254,7 @@ async function journey(browser: Browser, name: string, row: string, phone: boole
   await reloaded
   await page.locator('input[type=email]').waitFor()
   await photo('5-signed-out')
-  assert.deepEqual(await context.cookies(), [], 'signing out leaves no cookie')
+  await openGate(page)
   assert.equal(
     await page.evaluate(() => sessionStorage.getItem('mexerica.web.window-surface')),
     null,

@@ -122,7 +122,7 @@ function runConfig(
 type CommandRequest =
   | { action: 'list' | 'activate' | 'revoke' }
   | { action: 'save'; id?: string; draft: unknown }
-  | { action: 'delete' | 'start' | 'stop' | 'restart'; id: string }
+  | { action: 'delete' | 'start' | 'stop' | 'restart'; id: string; expectedUpdatedAt?: number }
   | { action: 'output'; id: string; cursor: number }
 
 export async function projectCommands(
@@ -235,14 +235,25 @@ export async function projectCommands(
 
         return true
       case 'start':
-      case 'restart':
+      case 'restart': {
+        const selected = commands.get(request.id)
+
+        if (
+          request.expectedUpdatedAt !== undefined &&
+          (selected.updatedAt !== request.expectedUpdatedAt ||
+            selected.keepRunning ||
+            selected.autoStart ||
+            !worktree)
+        )
+          throw new Error('Project preparation changed')
         await processes.start(
-          run(commands.get(request.id)),
+          run(selected),
           request.action === 'restart' ? 'restart' : 'manual',
           guard,
         )
 
         return true
+      }
       case 'list':
       default:
         throw new Error('Unsupported project command')

@@ -3,7 +3,7 @@ import { describe, expect, test } from 'bun:test'
 import { runCloudSalePass, startCloudSaleWorker } from './worker'
 
 import type { CloudSaleWorkerDeps } from './worker'
-import type { CloudSaleSimulator } from './types'
+import type { CloudSaleSimulator } from '../cloud-sale-simulator/types'
 import type { SalePorts } from '../cloud-checkout/ports'
 
 const base = (overrides: Partial<CloudSaleWorkerDeps> = {}): CloudSaleWorkerDeps => ({

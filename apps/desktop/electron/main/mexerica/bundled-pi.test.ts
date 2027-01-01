@@ -5,12 +5,12 @@ import path from 'node:path'
 import { test } from 'node:test'
 
 import { engineMode } from '../../mexerica/engine-update-mode.ts'
-import { bundledCli } from '../local-runtime/agent-cli-find.ts'
+import { bundledCli, bundledFirst } from '../local-runtime/agent-cli-find.ts'
 import { probeAgentCli } from '../local-runtime/agent-cli.ts'
 
-import { includeBundledPi } from './bundled-pi.ts'
+import { hasBundledPi, includeBundledPi, preferBundledPi } from './bundled-pi.ts'
 
-test('the Pi in the app runs before the computer’s own, with no Node on the PATH', async (t) => {
+test('once it is on, the Pi in the app runs before the computer’s own, with no Node on the PATH', async (t) => {
   // A Windows user's own folder can carry accents and spaces.
   const root = mkdtempSync(path.join(os.tmpdir(), 'pi João '))
   const bundle = path.join(root, 'bundle')
@@ -19,6 +19,7 @@ test('the Pi in the app runs before the computer’s own, with no Node on the PA
 
   t.after(() => {
     delete bundledCli.pi
+    bundledFirst.pi = false
     rmSync(root, { recursive: true, force: true })
   })
   mkdirSync(entry, { recursive: true })
@@ -43,9 +44,23 @@ test('the Pi in the app runs before the computer’s own, with no Node on the PA
   assert.partialDeepStrictEqual(await probe(), { installed: true, version: '0.9.0' })
   includeBundledPi(path.join(root, 'nothing here'), path.join(root, 'data'))
   assert.partialDeepStrictEqual(await probe(), { installed: true, version: '0.9.0' })
+  preferBundledPi(true)
+  assert.partialDeepStrictEqual(await probe(), { installed: true, version: '0.9.0' })
+  preferBundledPi(false)
   includeBundledPi(bundle, path.join(root, 'data'))
+  assert.partialDeepStrictEqual(await probe(), { installed: true, version: '0.9.0' })
+  assert.equal(hasBundledPi(), false)
+  preferBundledPi(true)
   const cli = await probe()
 
   assert.partialDeepStrictEqual(cli, { installed: true, version: '1.12.0', bundled: true })
   assert.equal(cli.installed && engineMode('pi', cli.path, env), 'manual')
+
+  // Off again, and after a restart: the person's own runs, and the app's only where there is no other.
+  preferBundledPi(false)
+  assert.partialDeepStrictEqual(await probe(), { installed: true, version: '0.9.0' })
+  includeBundledPi(bundle, path.join(root, 'data'))
+  assert.partialDeepStrictEqual(await probe(), { installed: true, version: '0.9.0' })
+  rmSync(own)
+  assert.partialDeepStrictEqual(await probe(), { installed: true, version: '1.12.0' })
 })

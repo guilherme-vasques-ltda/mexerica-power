@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useEffect, useRef, useState } from 'react'
 
 import { useVoiceDictation } from '../../components/agent/panel/useVoiceDictation'
@@ -49,7 +50,12 @@ function Control({ teamId, bridge }: { bridge: DesktopBridge; teamId: string }) 
       case 'barState':
       case 'show':
       case 'point':
+      case 'numbers':
       case 'carryOn':
+      case 'watchStart':
+      case 'watchStop':
+      case 'watchAgain':
+      case 'watchResume':
       case 'holdShown':
       case 'holdYes':
       case 'holdCancel':

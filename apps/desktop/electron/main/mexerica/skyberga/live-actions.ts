@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 379] -- Every lock of a key or a scroll is read here, in order. */
+/* eslint max-lines: ["error", 384] -- Every lock of a key or a scroll is read here, in order. */
 // Live steps with no located control: keys and scrolling on the front window, opening or
 // switching apps and opening a web address. They run right away; protected apps, secure input
 // and Mexerica itself are refused, and a payment, password or Vault place is left to the person.
@@ -19,6 +19,7 @@ import {
   menuPath,
   movesCursor,
 } from './live-keys.ts'
+import { inputEnds, previewLocked } from './preview-lock.ts'
 import { sameSurface } from './safety-gate.ts'
 import { pauseFor, savesWith, showsSaved, watchFor, windowTrace } from './step-evidence.ts'
 import { desktopApps } from './windows-apps.ts'
@@ -71,6 +72,8 @@ export type Deps = {
   }
   openExternal: (url: string) => Promise<void>
   moveFile: (step: MoveFileStep) => Promise<MoveFileResult>
+  /** Whether sending, paying and deleting are left to the person here. */
+  locked?: () => boolean
 }
 
 /** Whether this is still the window a key or a scroll was meant for. */
@@ -165,6 +168,8 @@ export function createLiveDirect(deps: Deps) {
     const focus = openPlace(now, again.surface.bundleId ?? now.bundleId, input)
 
     if (!focus) return 'locked'
+    if ((deps.locked ?? previewLocked)() && inputEnds(input, deps.focus(now), now.bundleId))
+      return 'locked'
     if (input.action === 'live_keys' && there?.asks?.(now, deps.focus(now))) return 'target_changed'
     if (
       input.action === 'menu' &&

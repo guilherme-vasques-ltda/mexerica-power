@@ -61,7 +61,21 @@ export type BarEnding = {
   kind: 'send' | 'delete' | 'pay' | 'approve'
   what: (typeof WORK_KINDS)[number]
   to: string | null
+  /**
+   * The message about to go, as its field has it now. Null when it holds a password or a code, which
+   * is never shown. Left out when it was not read. It stays on this computer.
+   */
+  message?: string | null
 }
+/** More than anyone reads in the bar: a longer one is not shown in part. */
+export const MESSAGE_MAX = 20_000
+/** What could make a message look like another one: marks that turn the text or cannot be seen. */
+const HIDDEN = /[^\P{Cc}\n]|[\u061c\u200b\u200e\u200f\u202a-\u202e\u2060-\u2069\ufeff]/u
+export const isShownMessage = (value: unknown): value is string =>
+  typeof value === 'string' &&
+  value.length <= MESSAGE_MAX &&
+  value.trim().length > 0 &&
+  !HIDDEN.test(value)
 export type BarProof =
   | { type: 'holdShown'; id: string; check: string; x: number; y: number }
   | { type: 'holdYes' | 'holdCancel' | 'holdHidden'; id: string }
@@ -83,6 +97,29 @@ export const POINT_PROBLEMS = [
 export type PointProblem = (typeof POINT_PROBLEMS)[number]
 /** `lesson`: the short example of how to point, shown once. */
 export type PointHelp = { problem: PointProblem | null; lesson: boolean }
+/** The numbers on the window in front. `null`: they can be asked for. */
+export const NUMBER_STATES = [
+  'showing',
+  'changed',
+  'renewed',
+  'missing',
+  'clicking',
+  'clicked',
+  /** Asked while the app was reconnecting, and it did not come back in time. */
+  'lost',
+] as const
+export type BarNumbers = {
+  state: (typeof NUMBER_STATES)[number]
+  /** The first and last number on screen, and how many there are. */
+  from?: number
+  to?: number
+  total?: number
+  /** The number said, and the name of its control. */
+  asked?: number
+  label?: string
+  /** The words that asked for it. */
+  said?: string
+}
 /** A saved request being done again. `step` is translated, and never holds the text it types. */
 export type BarSaved = {
   name: string
@@ -105,5 +142,7 @@ export type BarUpdate = Activity &
     hearsStop: boolean
     point?: PointHelp
     saved?: BarSaved
+    /** Absent where numbers are not offered. */
+    numbers?: BarNumbers | null
     watch?: import('./watch.ts').WatchFrame
   }

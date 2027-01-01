@@ -86,7 +86,7 @@ export function billingState(sale: CheckoutRecord): BillingState {
 const WAITING_LIMIT = 100
 
 /** Left out of lists, where nothing reads them. */
-const LIGHT = { simulated: 0, session: 0, retentionEmails: 0 }
+export const LIGHT = { simulated: 0, session: 0, retentionEmails: 0 }
 
 function cursorFrom(value: string | undefined) {
   if (!value) return null
@@ -130,7 +130,7 @@ function planRow(
   }
 }
 
-async function labelsFor(sales: CheckoutRecord[]) {
+export async function labelsFor(sales: CheckoutRecord[]) {
   if (!sales.length) return { teams: new Map<string, string>(), people: new Map() }
 
   const teamsById = [...new Set(sales.map((sale) => sale.teamId))]

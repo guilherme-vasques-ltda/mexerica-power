@@ -1,6 +1,7 @@
 // Mexerica (MEP-2769): the one way a conversation moves, whoever asked for it: the message box's
 // menu, the list of AIs, the pressure notice or the Agent's details.
 import { api } from '../../api'
+import { isRouteNotFound, parseAtlasError } from '../../api/errors'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n/index.ts'
 
@@ -8,11 +9,12 @@ import { destinationRefusal } from './destination'
 import { fileMoveFailure } from './files'
 import { errorCode, moveFailureReason } from './moveFailure'
 import { movePlan } from './movePlan'
-import { moveKey, readMove, writeMove } from './moveStore'
+import { accessSnapshot, movePreviewChanged } from './movePreview'
+import { moveKey, readMove, writeMove, inState } from './moveStore'
 import { answeredInTime } from './services'
 
 import type { MoveDestinationCheck } from './destination'
-import type { MovePlan, MoveRequest, MoveState } from './moveStore'
+import type { MovePlan, MoveRequest } from './moveStore'
 
 export const MOVE_RETRY_MS = 3_000
 
@@ -52,12 +54,17 @@ function fail(
 }
 
 async function check(request: MoveRequest) {
-  return (
-    api
-      .agentCheckConversationMove(request.sessionId, request.teamId, request.to.runtimeId)
-      // A backend without the check: nobody to list, as before.
-      .catch(() => null) as Promise<MoveDestinationCheck | null>
-  )
+  try {
+    return await api.agentCheckConversationMove(
+      request.sessionId,
+      request.teamId,
+      request.to.runtimeId,
+    )
+  } catch (cause) {
+    // Only an explicit missing route proves this backend predates the optional preview.
+    if (isRouteNotFound(parseAtlasError(cause))) return null
+    throw cause
+  }
 }
 
 export async function startMove(request: MoveRequest) {
@@ -66,7 +73,15 @@ export async function startMove(request: MoveRequest) {
 
   if (current === 'checking' || current === 'waiting' || current === 'moving') return
   writeMove(key, { step: 'checking', request })
-  const answer = await check(request)
+  let answer: MoveDestinationCheck | null
+
+  try {
+    answer = await answeredInTime(check(request))
+  } catch {
+    fail(key, request, t('Check your connection and try again.'), 'check')
+
+    return
+  }
   const refusal = destinationRefusal({ label: request.to.name }, answer)
 
   if (refusal) {
@@ -76,7 +91,8 @@ export async function startMove(request: MoveRequest) {
   }
   const { ask, plan, ...asking } = movePlan(request, answer)
 
-  if (ask) writeMove(key, { step: 'asking', request, plan, ...asking })
+  if (ask)
+    writeMove(key, { step: 'asking', request, plan, ...asking, access: accessSnapshot(answer) })
   else await send(key, request, plan)
 }
 
@@ -107,12 +123,18 @@ async function send(
       request.to.runtimeId,
       plan.grant || undefined,
       plan.carryFiles || undefined,
+      plan.projectChanges.length ? plan.projectChanges : undefined,
       ...(plan.waits || plan.undo ? ([options] as const) : ([] as const)),
     )
 
     await request.moved(result)
     if (request.surface === 'composer')
-      writeMove(key, { step: 'moved', request, canUndo: plan.waits && !plan.undo })
+      writeMove(key, {
+        step: 'moved',
+        request,
+        canUndo: plan.waits && !plan.undo,
+        ...(result.projectPackage ? { projectPackage: result.projectPackage } : {}),
+      })
     else writeMove(key, undefined)
   } catch (cause) {
     request.setMoving(false)
@@ -140,12 +162,6 @@ async function send(
   }
 }
 
-const inState = <S extends MoveState['step']>(key: string, step: S) => {
-  const state = readMove(key)
-
-  return state?.step === step ? (state as Extract<MoveState, { step: S }>) : undefined
-}
-
 /** A waiting move tries again, on its timer or once the response ends. */
 export function retryWaiting(key: string) {
   const state = inState(key, 'waiting')
@@ -165,61 +181,79 @@ export async function confirmMove(key: string, stillHere: () => boolean = () => 
   const state = inState(key, 'asking')
 
   if (!state || state.confirming) return
-  const { request, plan, services } = state
+  const { request, plan } = state
 
-  // Mexerica (MEP-2644): the list the person read must still hold on the server.
-  if (services) {
-    let latest: MoveDestinationCheck
+  // Re-read every part of the preview, not only service access: files and computer grants can
+  // change while the person is looking at the confirmation.
+  const pending = { ...state, confirming: true, error: undefined }
 
-    writeMove(key, { ...state, confirming: true, error: undefined })
-    try {
-      latest = await answeredInTime(
-        api.agentCheckConversationMove(request.sessionId, request.teamId, request.to.runtimeId),
-      )
-    } catch (cause) {
-      const held = inState(key, 'asking')
+  writeMove(key, pending)
+  let latest: MoveDestinationCheck | null
 
-      if (!held || !stillHere()) {
-        if (held) writeMove(key, { ...held, confirming: false })
-
-        return
-      }
-      writeMove(key, {
-        ...held,
-        confirming: false,
-        error: t('Check your connection and try again.'),
-      })
-      if (request.surface === 'details')
-        toast.apiError(moveTitle(request.bot), cause, {
-          fallback: t('Check your connection and try again.'),
-        })
-
-      return
-    }
+  try {
+    latest = await answeredInTime(check(request))
+  } catch (cause) {
     const held = inState(key, 'asking')
 
-    // Cancelled, or the person went elsewhere meanwhile: nothing moves behind them.
-    if (!held) return
+    if (held !== pending) return
     if (!stillHere()) {
       writeMove(key, { ...held, confirming: false })
 
       return
     }
-    const refusal = destinationRefusal({ label: request.to.name }, latest)
+    writeMove(key, {
+      ...held,
+      confirming: false,
+      error: t('Check your connection and try again.'),
+    })
+    if (request.surface === 'details')
+      toast.apiError(moveTitle(request.bot), cause, {
+        fallback: t('Check your connection and try again.'),
+      })
 
-    if (refusal) {
-      fail(key, request, refusal, 'check')
+    return
+  }
+  const held = inState(key, 'asking')
 
-      return
-    }
-    if (latest.services && latest.services.revision !== services.revision) {
-      writeMove(key, { ...held, confirming: false, changed: true, services: latest.services })
+  // Cancelled, or the person went elsewhere meanwhile: nothing moves behind them.
+  if (held !== pending) return
+  if (!stillHere()) {
+    writeMove(key, { ...held, confirming: false })
 
-      return
-    }
+    return
+  }
+  if (!latest && held.access === null) return send(key, request, plan)
+  if (!latest) {
+    writeMove(key, { ...held, confirming: false, error: t('Check your connection and try again.') })
+
+    return
+  }
+  const refusal = destinationRefusal({ label: request.to.name }, latest)
+
+  if (refusal) {
+    fail(key, request, refusal, 'check')
+
+    return
+  }
+  const refreshed = movePlan(request, latest, plan.projectChanges)
+
+  if (movePreviewChanged(held, refreshed, accessSnapshot(latest))) {
+    writeMove(key, {
+      ...held,
+      ...refreshed,
+      plan: { ...refreshed.plan, projectChanges: [] },
+      services: refreshed.services,
+      access: accessSnapshot(latest),
+      confirming: false,
+      changed: true,
+    })
+
+    return
   }
   await send(key, request, plan)
 }
+
+export { selectProjectChange } from './moveStore'
 
 export function cancelMove(key: string) {
   stopRetrying(key)
@@ -250,7 +284,7 @@ export function undoMove(key: string) {
       from: { runtimeId: request.to.runtimeId, name: request.to.name },
       to: { runtimeId: back, name: request.from.name },
     },
-    { waits: true, grant: false, carryFiles: false, undo: true },
+    { waits: true, grant: false, carryFiles: false, projectChanges: [], undo: true },
   )
 }
 
