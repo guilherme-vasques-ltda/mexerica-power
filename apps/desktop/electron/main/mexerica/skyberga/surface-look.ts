@@ -74,6 +74,9 @@ export function readSurface(
   }
 }
 
+/** On a slow Mac an answer may take more than 250 ms, and without one the key is refused. */
+const FOCUS_MS = 600
+
 /**
  * The control that takes the next key in the window in front, decoded for the fixed lock. With
  * `behind`, the window may be covered by another one.
@@ -87,7 +90,7 @@ export const focusReader =
       return readFocus(
         execFileSync(executable, ['--focus', ...window], {
           encoding: 'utf8',
-          timeout: 250,
+          timeout: FOCUS_MS,
           maxBuffer: 16384,
           stdio: ['ignore', 'pipe', 'ignore'],
         }),

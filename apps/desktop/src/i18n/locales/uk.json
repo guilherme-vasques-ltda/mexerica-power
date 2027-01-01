@@ -5923,6 +5923,7 @@
   "In Capy, open Settings › API and create a key. It shows only once.": "У Capy відкрийте Settings › API і створіть ключ. Він показується лише один раз.",
   "In Devin, open Settings › API keys and create a key.": "У Devin відкрийте Settings › API keys і створіть ключ.",
   "In Grok, check that the routine is not paused and still has the same key.": "У Grok перевірте, що рутина не призупинена і має той самий ключ.",
+  "In Homebrew's folder: {names}. Mexerica does not update what is there, so update it with Homebrew or npm.": "У папці Homebrew: {names}. Mexerica це не оновлює: оновіть через Homebrew або npm.",
   "In IAM, create a user for that bucket only, with an access key.": "В IAM створіть користувача лише для цього відра, з ключем доступу.",
   "In IAM, create a user that can only read, write and delete objects in this bucket. Under Security credentials, create an access key and copy both values. The secret is shown only once.": "У IAM створіть користувача, який може лише читати, записувати та видаляти об’єкти в цьому сегменті. У розділі Облікові дані безпеки створіть ключ доступу та скопіюйте обидва значення. Секрет показують лише один раз.",
   "In Muse, add a connector named “{name}” with this address:": "У Muse додайте конектор з назвою «{name}» і цією адресою:",
