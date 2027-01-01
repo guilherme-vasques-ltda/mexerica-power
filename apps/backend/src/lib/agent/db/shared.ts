@@ -294,6 +294,8 @@ export type AgentConversation = ConversationTaskState & {
   openingProjectRules?: OpeningRules
   /** Mexerica (MEP-1974): the project this Bot is the own one of. Set on insert, by the server alone. */
   projectBotOf?: string
+  /** Mexerica (MEP-2839): the turn that project's Bot was last given its folder for, and where. */
+  projectFolder?: { runtimeId: string; turnKey: string; at: Date }
   /** Mexerica (MEP-1974): the project's Bot that opened this work, at any depth. Set on insert. */
   projectBotId?: string
   /** Mexerica (MEP-1974): the deleted project this Bot was the own one of. Set when it is let go. */

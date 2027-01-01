@@ -211,6 +211,32 @@
     {
       "kind": "new",
       "text": {
+        "en": "Write to the **project’s Agent** in a project only you see, and it uses the project’s folder on your computer without asking each time. It works with Claude Code and Codex, on a computer you don’t share.",
+        "pt-BR": "Escreva ao **Agente do projeto** num projeto que só você vê, e ele usa a pasta do projeto no seu computador sem pedir licença toda vez. Funciona com Claude Code e Codex, num computador que você não compartilha.",
+        "pt-PT": "Escreva ao **Agente do projeto** num projeto que só você vê, e ele usa a pasta do projeto no seu computador sem pedir autorização de cada vez. Funciona com Claude Code e Codex, num computador que não partilha.",
+        "es": "Escribe al **Agente del proyecto** en un proyecto que solo ves tú y usará la carpeta del proyecto en tu ordenador sin pedir permiso cada vez. Funciona con Claude Code y Codex, en un ordenador que no compartes.",
+        "es-AR": "Escribile al **Agente del proyecto** en un proyecto que solo ves vos y va a usar la carpeta del proyecto en tu computadora sin pedir permiso cada vez. Funciona con Claude Code y Codex, en una computadora que no compartís.",
+        "fr": "Écrivez à l’**Agent du projet** dans un projet que vous seul voyez : il utilise le dossier du projet sur votre ordinateur sans demander à chaque fois. Cela fonctionne avec Claude Code et Codex, sur un ordinateur que vous ne partagez pas.",
+        "it": "Scrivi all’**Agente del progetto** in un progetto che vedi solo tu: usa la cartella del progetto sul tuo computer senza chiedere ogni volta. Funziona con Claude Code e Codex, su un computer che non condividi.",
+        "de": "Schreib dem **Agent des Projekts** in einem Projekt, das nur du siehst: Er nutzt den Projektordner auf deinem Computer, ohne jedes Mal zu fragen. Das geht mit Claude Code und Codex auf einem Computer, den du nicht teilst.",
+        "pl": "Napisz do **Agenta projektu** w projekcie, który widzisz tylko Ty, a użyje folderu projektu na Twoim komputerze bez pytania za każdym razem. Działa z Claude Code i Codex na komputerze, którego nie udostępniasz.",
+        "ru": "Напишите **Агенту проекта** в проекте, который видите только вы, и он будет работать в папке проекта на вашем компьютере, не спрашивая каждый раз. Работает с Claude Code и Codex на компьютере, к которому вы не дали доступ другим.",
+        "uk": "Напишіть **Агенту проєкту** в проєкті, який бачите лише ви, і він працюватиме в папці проєкту на вашому комп’ютері, не питаючи щоразу. Працює з Claude Code і Codex на комп’ютері, до якого ви не надали доступ іншим.",
+        "id": "Tulis ke **Agen proyek** di proyek yang hanya Anda lihat, dan ia memakai folder proyek di komputer Anda tanpa bertanya setiap kali. Berlaku untuk Claude Code dan Codex, di komputer yang tidak Anda bagikan.",
+        "ja": "自分だけが見られるプロジェクトで**プロジェクトのエージェント**に書き込むと、毎回確認せずに、あなたのコンピューターにあるプロジェクトのフォルダーを使います。共有していないコンピューターの Claude Code と Codex で使えます。",
+        "ko": "나만 볼 수 있는 프로젝트에서 **프로젝트 에이전트**에게 메시지를 쓰면, 매번 묻지 않고 내 컴퓨터의 프로젝트 폴더를 사용합니다. 공유하지 않은 컴퓨터의 Claude Code와 Codex에서 작동합니다.",
+        "zh-CN": "在仅你可见的项目中给**项目的智能体**写消息，它会直接使用你电脑上的项目文件夹，不必每次询问。适用于未共享的电脑上的 Claude Code 和 Codex。",
+        "zh-TW": "在只有你看得到的專案中傳訊息給**專案的智慧體**，它會直接使用你電腦上的專案資料夾，不必每次詢問。適用於未共用的電腦上的 Claude Code 和 Codex。",
+        "th": "เขียนถึง**เอเจนต์ของโปรเจ็กต์**ในโปรเจ็กต์ที่มีแค่คุณเห็น แล้วเอเจนต์จะใช้โฟลเดอร์ของโปรเจ็กต์ในคอมพิวเตอร์ของคุณโดยไม่ต้องถามทุกครั้ง ใช้ได้กับ Claude Code และ Codex บนคอมพิวเตอร์ที่คุณไม่ได้แชร์",
+        "hi": "जिस प्रोजेक्ट को सिर्फ़ आप देखते हैं, उसमें **प्रोजेक्ट का एजेंट** को लिखें और वह हर बार पूछे बिना आपके कंप्यूटर पर प्रोजेक्ट का फ़ोल्डर इस्तेमाल करेगा। यह Claude Code और Codex के साथ, ऐसे कंप्यूटर पर चलता है जिसे आप साझा नहीं करते।",
+        "bn": "যে প্রকল্প শুধু আপনি দেখেন, সেখানে **প্রকল্পের এজেন্ট**-কে লিখুন, সে প্রতিবার না জিজ্ঞেস করেই আপনার কম্পিউটারে প্রকল্পের ফোল্ডার ব্যবহার করবে। এটি Claude Code ও Codex-এ চলে, এমন কম্পিউটারে যা আপনি শেয়ার করেন না।",
+        "ur": "جو پروجیکٹ صرف آپ دیکھتے ہیں، اس میں **پروجیکٹ کا ایجنٹ** کو لکھیں اور وہ ہر بار پوچھے بغیر آپ کے کمپیوٹر پر پروجیکٹ کا فولڈر استعمال کرے گا۔ یہ Claude Code اور Codex کے ساتھ، ایسے کمپیوٹر پر چلتا ہے جسے آپ شیئر نہیں کرتے۔",
+        "gn": "Ehai **Proyecto Agente**-pe peteĩ proyecto nde añónte rehecháva-pe, ha oipurúta proyecto ñongatuha ne mohendahápe oporandu’ỹre káda vez. Omba’apo Claude Code ha Codex ndive, mohendaha nerekomparti’ỹvape."
+      }
+    },
+    {
+      "kind": "new",
+      "text": {
         "en": "On Desktop, you can answer an Agent’s preference question once: tick **Use this answer next time** and choose where it applies. See and change them in **Memories and instructions**. These screens are on Desktop only for now.",
         "pt-BR": "No Desktop, dá para responder uma vez a uma pergunta de preferência do Agente: marque **Usar esta resposta nas próximas vezes** e escolha onde vale. Veja e mude em **Memórias e instruções**. Por enquanto, essas telas são só do Desktop.",
         "pt-PT": "No Desktop, pode responder uma vez a uma pergunta de preferência do Agente: marque **Usar esta resposta das próximas vezes** e escolha onde se aplica. Veja e altere em **Memórias e instruções**. Para já, estes ecrãs existem só no Desktop.",
