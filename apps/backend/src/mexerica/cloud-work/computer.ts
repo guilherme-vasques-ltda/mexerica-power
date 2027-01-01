@@ -181,6 +181,7 @@ async function bringUp(
     else await order(row, seconds, deps)
     if (!(await joined(row, deps))) throw new Error('The cloud computer did not join in time')
     await markSpanReady(span._id, deps.now())
+    deps.arrived(owner)
     logEvent('info', 'mexerica.cloud_work.started', fields)
 
     return true
