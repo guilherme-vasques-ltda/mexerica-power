@@ -1,6 +1,7 @@
 // What the fake Linear answers to each operation of the project issues.
 import { COMMENT_ANSWERS } from './project-issues.comments.fixture'
 import { matches } from './project-issues.filter.fixture'
+import { SYNC_ANSWERS } from './project-issues.sync.fixture'
 import { about, conflict, missing, ok, page, viewOf } from './project-issues.views.fixture'
 
 import type { FakeData, Person } from './project-issues.fixture'
@@ -19,6 +20,7 @@ const ISSUE_ANSWERS: Record<string, Answer> = {
     about(view, id, (found) => ({
       ...view.issue(found, 100),
       description: 'body',
+      creator: view.viewer,
       above: view.above(found, 5),
       children: { nodes: view.childrenOf(id).map((each) => view.ref(each)) },
       relations: { nodes: [] },
@@ -61,6 +63,8 @@ const ISSUE_ANSWERS: Record<string, Answer> = {
     found.title = input.title ?? found.title
     if (input.parentId !== undefined) found.parentId = input.parentId
     found.order = input.subIssueSortOrder ?? found.order
+    found.stateId = input.stateId ?? found.stateId
+    found.assigneeId = input.assigneeId ?? found.assigneeId
 
     return { data: { issueUpdate: { success: true, issue: view.issue(found, 100) } } }
   },
@@ -110,7 +114,11 @@ export function answerOf(
   operation: string,
   variables: Record<string, unknown>,
 ): object {
-  const answer = ISSUE_ANSWERS[operation] ?? PLACE_ANSWERS[operation] ?? COMMENT_ANSWERS[operation]
+  const answer =
+    ISSUE_ANSWERS[operation] ??
+    PLACE_ANSWERS[operation] ??
+    COMMENT_ANSWERS[operation] ??
+    SYNC_ANSWERS[operation]
   const sent = variables as Variables
 
   return answer ? answer(viewOf(data, person, sent), sent) : missing()

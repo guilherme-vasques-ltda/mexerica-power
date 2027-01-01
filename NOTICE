@@ -794,20 +794,89 @@ OIDC trust credential off until their setup names this server's issuer:
 Additional inherited files modified so the bot, OAuth clients, passkeys and
 sign-in links use the Mexerica addresses:
 
+- apps/android/app/src/androidTest/java/ai/nuphos/android/ChannelFilesFixtureDeviceTest.kt
+- apps/android/app/src/androidTest/java/ai/nuphos/android/ChannelListCatchUpFixtureDeviceTest.kt
+- apps/android/app/src/androidTest/java/ai/nuphos/android/CloudOnboardingTourDeviceTest.kt
+- apps/android/app/src/androidTest/java/ai/nuphos/android/ContentInputFixtureDeviceTest.kt
+- apps/android/app/src/androidTest/java/ai/nuphos/android/LaunchWithoutNetworkDeviceTest.kt
+- apps/android/app/src/androidTest/java/ai/nuphos/android/LeftoverAttachmentsProcessDeviceTest.kt
+- apps/android/app/src/androidTest/java/ai/nuphos/android/PeopleMentionFixtureDeviceTest.kt
+- apps/android/app/src/androidTest/java/ai/nuphos/android/SentAttachmentsFixtureDeviceTest.kt
+- apps/android/app/src/androidTest/java/ai/nuphos/android/TasksListParityFixtureDeviceTest.kt
+- apps/android/app/src/androidTest/java/ai/nuphos/android/TranscriptScrollFixtureDeviceTest.kt
+- apps/android/app/src/main/java/ai/nuphos/android/NuphosApplication.kt
+- apps/android/app/src/main/java/ai/nuphos/android/data/AttachmentRetention.kt
+- apps/android/app/src/main/java/ai/nuphos/android/data/RuntimeQuota.kt
+- apps/android/app/src/main/java/ai/nuphos/android/data/TransferDownloads.kt
+- apps/android/app/src/main/java/ai/nuphos/android/model/ChatRow.kt
+- apps/android/app/src/main/java/ai/nuphos/android/model/Credentials.kt
+- apps/android/app/src/main/java/ai/nuphos/android/model/TransferUpload.kt
+- apps/android/app/src/main/java/ai/nuphos/android/session/LaunchChats.kt
+- apps/android/app/src/main/java/ai/nuphos/android/ui/Root.kt
+- apps/android/app/src/main/java/ai/nuphos/android/ui/agent/RuntimeUsage.kt
+- apps/android/app/src/main/java/ai/nuphos/android/ui/chat/TranscriptList.kt
+- apps/android/app/src/main/java/ai/nuphos/android/ui/chat/TransferCard.kt
+- apps/android/app/src/main/java/ai/nuphos/android/ui/chats/ChannelFiles.kt
+- apps/android/app/src/main/java/ai/nuphos/android/ui/chats/QuestionConnect.kt
+- apps/android/app/src/main/java/ai/nuphos/android/ui/home/HomeScreen.kt
+- apps/android/app/src/main/res/values-b+gn/strings_composer.xml
+- apps/android/app/src/main/res/values-b+gn/strings_onboarding.xml
+- apps/android/app/src/main/res/values-bn/strings_composer.xml
+- apps/android/app/src/main/res/values-bn/strings_onboarding.xml
+- apps/android/app/src/main/res/values-de/strings_composer.xml
+- apps/android/app/src/main/res/values-de/strings_onboarding.xml
+- apps/android/app/src/main/res/values-es-rAR/strings_composer.xml
+- apps/android/app/src/main/res/values-es-rAR/strings_onboarding.xml
+- apps/android/app/src/main/res/values-es/strings_composer.xml
+- apps/android/app/src/main/res/values-es/strings_onboarding.xml
+- apps/android/app/src/main/res/values-hi/strings_composer.xml
+- apps/android/app/src/main/res/values-hi/strings_onboarding.xml
+- apps/android/app/src/main/res/values-in/strings_composer.xml
+- apps/android/app/src/main/res/values-in/strings_onboarding.xml
+- apps/android/app/src/main/res/values-it/strings_composer.xml
+- apps/android/app/src/main/res/values-it/strings_onboarding.xml
+- apps/android/app/src/main/res/values-ja/strings_composer.xml
+- apps/android/app/src/main/res/values-ja/strings_onboarding.xml
+- apps/android/app/src/main/res/values-ko/strings_composer.xml
+- apps/android/app/src/main/res/values-ko/strings_onboarding.xml
+- apps/android/app/src/main/res/values-pl/strings_composer.xml
+- apps/android/app/src/main/res/values-pl/strings_onboarding.xml
+- apps/android/app/src/main/res/values-pt-rBR/strings_composer.xml
+- apps/android/app/src/main/res/values-pt-rBR/strings_onboarding.xml
+- apps/android/app/src/main/res/values-pt-rPT/strings_composer.xml
+- apps/android/app/src/main/res/values-pt-rPT/strings_onboarding.xml
+- apps/android/app/src/main/res/values-pt/strings_composer.xml
+- apps/android/app/src/main/res/values-pt/strings_onboarding.xml
+- apps/android/app/src/main/res/values-ru/strings_composer.xml
+- apps/android/app/src/main/res/values-ru/strings_onboarding.xml
+- apps/android/app/src/main/res/values-th/strings_composer.xml
+- apps/android/app/src/main/res/values-th/strings_onboarding.xml
+- apps/android/app/src/main/res/values-uk/strings_composer.xml
+- apps/android/app/src/main/res/values-uk/strings_onboarding.xml
+- apps/android/app/src/main/res/values-ur/strings_composer.xml
+- apps/android/app/src/main/res/values-ur/strings_onboarding.xml
+- apps/android/app/src/main/res/values-zh-rCN/strings_composer.xml
+- apps/android/app/src/main/res/values-zh-rCN/strings_onboarding.xml
+- apps/android/app/src/main/res/values-zh-rTW/strings_composer.xml
+- apps/android/app/src/main/res/values-zh-rTW/strings_onboarding.xml
+- apps/android/app/src/main/res/values/strings_composer.xml
+- apps/android/app/src/main/res/values/strings_onboarding.xml
+- apps/android/app/src/test/java/ai/nuphos/android/AttachmentRetentionTest.kt
+- apps/android/app/src/test/java/ai/nuphos/android/SentAttachmentsTest.kt
+- apps/android/app/src/test/java/ai/nuphos/android/TransferDownloadsTest.kt
+- apps/android/app/src/test/java/ai/nuphos/android/chats/ChannelFilesTest.kt
+- apps/android/app/src/test/java/ai/nuphos/android/chats/ChannelTest.kt
+- apps/android/app/src/test/java/ai/nuphos/android/data/RuntimeQuotaTest.kt
+- apps/android/app/src/test/java/ai/nuphos/android/session/LaunchChatsTest.kt
 - apps/backend/src/config/core.ts
 - apps/backend/src/lib/agent/builtin-skills/linear-skill.test.ts
 - apps/backend/src/lib/agent/builtin-skills/skills/architecture-diagram/SKILL.md
 - apps/backend/src/lib/agent/builtin-skills/skills/design-canvas/SKILL.md
 - apps/backend/src/lib/agent/builtin-skills/skills/linear/scripts/issue-create.sh
 - apps/backend/src/lib/agent/builtin-skills/skills/nuphos-api/references/gui-routes.md
+- apps/backend/src/lib/agent/live-turn.ts
 - apps/backend/src/lib/agent/resource-delivery.test.ts
 - apps/backend/src/lib/agent/resource-webhook.ts
-- apps/backend/src/lib/byos/plaud.test.ts
-- apps/backend/src/lib/byos/plaud.ts
-- apps/backend/src/lib/byos/posthog-oauth.ts
-- apps/backend/src/lib/claude-code-preview/codex-turn-failure.test.ts
-- apps/backend/src/lib/claude-code-preview/codex-turn-failure.ts
-- apps/backend/src/lib/agent/live-turn.ts
 - apps/backend/src/lib/agent/run-store.test.ts
 - apps/backend/src/lib/agent/run-store/frames.ts
 - apps/backend/src/lib/agent/run-store/mirror.ts
@@ -821,17 +890,19 @@ sign-in links use the Mexerica addresses:
 - apps/backend/src/lib/byos/plaud.test.ts
 - apps/backend/src/lib/byos/plaud.ts
 - apps/backend/src/lib/byos/posthog-oauth.ts
+- apps/backend/src/lib/claude-code-preview/codex-turn-failure.test.ts
+- apps/backend/src/lib/claude-code-preview/codex-turn-failure.ts
 - apps/backend/src/lib/identity/device-login-quota.ts
 - apps/backend/src/lib/identity/google.ts
 - apps/backend/src/lib/identity/mfa-passkeys.ts
 - apps/backend/src/lib/identity/mfa.test.ts
-- apps/backend/src/lib/storage/s3-client.ts
-- apps/backend/src/lib/storage/s3-provider.test.ts
-- apps/backend/src/lib/storage/s3-provider.ts
 - apps/backend/src/lib/oauth/token-exchange.test.ts
 - apps/backend/src/lib/oauth/token-exchange.ts
 - apps/backend/src/lib/secrets/nuphos-rule.ts
 - apps/backend/src/lib/secrets/scan.test.ts
+- apps/backend/src/lib/storage/s3-client.ts
+- apps/backend/src/lib/storage/s3-provider.test.ts
+- apps/backend/src/lib/storage/s3-provider.ts
 - apps/backend/src/routes/agent/chat-channel-messages.ts
 - apps/backend/src/routes/agent/chat-resume.ts
 - apps/backend/src/routes/agent/chat-system-messages.ts
@@ -840,6 +911,21 @@ sign-in links use the Mexerica addresses:
 - apps/backend/src/routes/auth-social.test.ts
 - apps/backend/src/routes/cli-auth.test.ts
 - apps/backend/src/routes/cli-auth.ts
+- apps/backend/src/routes/mcp/control.test.ts
+- apps/backend/src/routes/mcp/control.ts
+- apps/desktop/electron/backend-socket.test.ts
+- apps/desktop/electron/backend-socket.ts
+- apps/desktop/electron/project-memory/sources.ts
+- apps/ios/nuphos-ios/Services/AgentStore.swift
+- apps/ios/tests/ChatReopenTests.swift
+- apps/ios/UITests/InboxUITests.swift
+- apps/ios/UITests/LoginUITests.swift
+- apps/ios/UITests/NewRuntimeUITests.swift
+- apps/ios/nuphos-ios/Models/SelectorBox.swift
+- apps/ios/nuphos-ios/Services/AccountAPI.swift
+- apps/ios/nuphos-ios/Views/Chat/BotDetailsCard.swift
+- apps/ios/nuphos-ios/Views/Chat/QuestionConnect.swift
+- apps/ios/nuphos-iosTests/LocalAgentTests.swift
 - apps/desktop/src/architecture/Canvas.tsx
 - apps/desktop/src/architecture/canvas/Toolbar.tsx
 - apps/desktop/src/design/canvas/CanvasChrome.tsx
@@ -858,12 +944,7 @@ sign-in links use the Mexerica addresses:
 - apps/desktop/src/views/ArtifactView.tsx
 - apps/desktop/src/views/DesignsView.tsx
 - apps/desktop/src/views/VisualProject.tsx
-- apps/desktop/electron/backend-socket.test.ts
-- apps/desktop/electron/backend-socket.ts
 - docs/session-resources.md
-- apps/desktop/electron/project-memory/sources.ts
-- apps/backend/src/routes/mcp/control.test.ts
-- apps/backend/src/routes/mcp/control.ts
 
 Inherited files modified to show a Bot the Composio catalog connections enabled
 for it, in its opening text and in one skill:
@@ -2163,6 +2244,17 @@ modules under the MIT or BSD licenses (google/uuid, wlynxg/anet, golang.org/x,
 and the Go standard library). Their license texts ship beside the binary as
 rtc-host-LICENSES.txt.
 
+Mexerica Desktop and the Mexerica CLI bundle Pi (@earendil-works/pi-coding-agent
+1.12.0, https://github.com/earendil-works/pi), under the MIT License. Its
+license and those of the packages it is built from ship beside it as
+adapters/pi/pi/THIRD_PARTY_NOTICES.txt.
+
+On Windows, when the computer has no Bash, Mexerica downloads Git for Windows
+2.56.1.2 from its project's own release the first time Pi runs a command. It is
+separate software, mostly under the GNU General Public License version 2, and is
+neither part of Mexerica nor distributed with it. Its source and licenses are at
+https://github.com/git-for-windows/git/releases/tag/v2.56.1.windows.2.
+
 Mexerica Desktop bundles a modified copy of noVNC 1.7.0
 (https://github.com/novnc/noVNC), Copyright (C) 2022 The noVNC authors. Its
 core library, and the changes Mexerica applies to it, are under the Mozilla
@@ -2174,6 +2266,105 @@ release you are running (desktop-v followed by the version). The changes are in
 core/input/keyboard.js and core/rfb.js: when a Mac controls a remote screen,
 Command shortcuts and Option characters arrive as typed. They were adapted from
 Nuphos.
+
+noVNC includes vendor/pako, a zlib port under the following license:
+
+(The MIT License)
+
+Copyright (C) 2014-2016 by Vitaly Puzrin
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+noVNC's core/crypto/des.js carries the following notices:
+
+Ported from Flashlight VNC ActionScript implementation:
+    http://www.wizhelp.com/flashlight-vnc/
+
+Full attribution follows:
+
+-------------------------------------------------------------------------
+
+This DES class has been extracted from package Acme.Crypto for use in VNC.
+The unnecessary odd parity code has been removed.
+
+These changes are:
+ Copyright (C) 1999 AT&T Laboratories Cambridge.  All Rights Reserved.
+
+This software is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+
+DesCipher - the DES encryption method
+
+The meat of this code is by Dave Zimmerman <dzimm@widget.com>, and is:
+
+Copyright (c) 1996 Widget Workshop, Inc. All Rights Reserved.
+
+Permission to use, copy, modify, and distribute this software
+and its documentation for NON-COMMERCIAL or COMMERCIAL purposes and
+without fee is hereby granted, provided that this copyright notice is kept
+intact.
+
+WIDGET WORKSHOP MAKES NO REPRESENTATIONS OR WARRANTIES ABOUT THE SUITABILITY
+OF THE SOFTWARE, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE IMPLIED WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE, OR NON-INFRINGEMENT. WIDGET WORKSHOP SHALL NOT BE LIABLE
+FOR ANY DAMAGES SUFFERED BY LICENSEE AS A RESULT OF USING, MODIFYING OR
+DISTRIBUTING THIS SOFTWARE OR ITS DERIVATIVES.
+
+THIS SOFTWARE IS NOT DESIGNED OR INTENDED FOR USE OR RESALE AS ON-LINE
+CONTROL EQUIPMENT IN HAZARDOUS ENVIRONMENTS REQUIRING FAIL-SAFE
+PERFORMANCE, SUCH AS IN THE OPERATION OF NUCLEAR FACILITIES, AIRCRAFT
+NAVIGATION OR COMMUNICATION SYSTEMS, AIR TRAFFIC CONTROL, DIRECT LIFE
+SUPPORT MACHINES, OR WEAPONS SYSTEMS, IN WHICH THE FAILURE OF THE
+SOFTWARE COULD LEAD DIRECTLY TO DEATH, PERSONAL INJURY, OR SEVERE
+PHYSICAL OR ENVIRONMENTAL DAMAGE ("HIGH RISK ACTIVITIES").  WIDGET WORKSHOP
+SPECIFICALLY DISCLAIMS ANY EXPRESS OR IMPLIED WARRANTY OF FITNESS FOR
+HIGH RISK ACTIVITIES.
+
+The rest is:
+
+Copyright (C) 1996 by Jef Poskanzer <jef@acme.com>.  All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions
+are met:
+1. Redistributions of source code must retain the above copyright
+   notice, this list of conditions and the following disclaimer.
+2. Redistributions in binary form must reproduce the above copyright
+   notice, this list of conditions and the following disclaimer in the
+   documentation and/or other materials provided with the distribution.
+
+THIS SOFTWARE IS PROVIDED BY THE AUTHOR AND CONTRIBUTORS ``AS IS'' AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+ARE DISCLAIMED.  IN NO EVENT SHALL THE AUTHOR OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS
+OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)
+HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
+LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY
+OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
+SUCH DAMAGE.
+
+Visit the ACME Labs Java page for up-to-date versions of this and other
+fine Java utilities: http://www.acme.com/java/
 
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.

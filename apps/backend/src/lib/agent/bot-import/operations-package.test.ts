@@ -109,9 +109,12 @@ test('import keeps explicit empty and named scopes without changing old routines
     async () => {},
   ).bot(manifest.bots[0]!, batch.items[0]!, true)
 
+  const { privateChatId: packageChatId } = batch.items[0]!
+
+  expect(packageChatId).toBeString()
   expect(triggers[0]).not.toHaveProperty('packageConnections')
   expect(triggers.slice(1)).toMatchObject([
-    { name: 'Public', enabled: false, packageConnections: [] },
-    { name: 'Email', enabled: false, packageConnections: ['gmail'] },
+    { name: 'Public', enabled: false, packageConnections: [], packageChatId },
+    { name: 'Email', enabled: false, packageConnections: ['gmail'], packageChatId },
   ])
 })

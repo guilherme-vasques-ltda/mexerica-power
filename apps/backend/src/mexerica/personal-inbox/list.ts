@@ -4,6 +4,7 @@ import { AppError } from '@/lib/errors'
 import { accountNotFound, ownedAccount } from './accounts'
 import { availableProvider, inboxAvailable, requireProvider } from './availability'
 import { keyOf, markedItem, marksOf, refOf } from './marks'
+import { openReplies } from './replies'
 import { inboxAccounts, ready } from './store'
 import { withAccess } from './tokens'
 import { INBOX_SOURCES, InboxError } from './types'
@@ -16,6 +17,7 @@ import type {
   InboxDismissed,
   InboxProvider,
   InboxReason,
+  InboxReplyTarget,
   InboxSource,
   InboxSourceItem,
 } from './types'
@@ -125,7 +127,9 @@ export async function inboxOf(owner: Owner | null, deps: InboxDeps = {}) {
     }),
   )
   const kept = reads.filter((each) => each !== null)
-  const checkedAt = new Date(deps.now?.() ?? Date.now()).toISOString()
+  const now = deps.now?.() ?? Date.now()
+  const checkedAt = new Date(now).toISOString()
+  const replies = await openReplies(owner, now)
   const items = new Map<string, ReturnType<typeof itemOf>>()
 
   for (const { row, result } of kept) {
@@ -146,9 +150,13 @@ export async function inboxOf(owner: Owner | null, deps: InboxDeps = {}) {
       workspace: row.workspace,
       checkedAt,
       ...result,
+      canReply:
+        result.status === 'active' &&
+        availableProvider(row.source)?.replies?.allowed(row.scopes) === true,
     })),
     items: [...items.values()]
       .flatMap((item) => markedItem(item, marks.get(item.key)) ?? [])
+      .map((item) => ({ ...item, ...(replies.has(item.key) && { reply: replies.get(item.key) }) }))
       .toSorted((a, b) => Date.parse(b.at) - Date.parse(a.at)),
   }
 }
@@ -175,17 +183,19 @@ const CONTEXT_FAILURES = {
   failed: [502, 'personal_inbox_failed', 'The service did not answer'],
 } as const
 
+export type InboxReply = InboxReplyTarget & { as: string; allowed: boolean }
+
 /** One item's conversation, read when the person opens it. */
 export async function contextOf(
   owner: Owner,
   accountId: string,
   key: string,
   deps: InboxDeps = {},
-): Promise<InboxContext> {
+): Promise<Omit<InboxContext, 'target'> & { reply?: InboxReply }> {
   const row = await ownedAccount(owner, accountId)
   const provider = requireProvider(row.source)
   const ref = refOf(accountId, key)
-  const { value, generation } = await within(
+  const { value: read, generation } = await within(
     withAccess(row._id, deps, (access) => provider.context(access, ref, deps)),
   ).catch((error: unknown) => {
     throw sourceFailure(error)
@@ -193,6 +203,10 @@ export async function contextOf(
   const current = await inboxAccounts().findOne({ ...owner, _id: row._id })
 
   if (current?.generation !== generation) throw accountNotFound()
+  const { target, ...value } = read
+  const { replies } = provider
 
-  return value
+  if (!replies || !target) return value
+
+  return { ...value, reply: { ...target, as: row.name, allowed: replies.allowed(current.scopes) } }
 }

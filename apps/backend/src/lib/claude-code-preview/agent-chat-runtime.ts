@@ -35,7 +35,11 @@ import {
 import { markBackgroundWorkLost } from './background-work'
 import { openConversationSession } from './open-conversation-session'
 import { sessionMeta } from './openab-acp-session'
-import { agentHostAway, OpenAbConnectError } from './openab-acp-connect'
+import {
+  agentHostAway,
+  OpenAbConnectError,
+  OpenAbConnectionClosedError,
+} from './openab-acp-connect'
 import { pendingTurnDefaults } from './own-session-config'
 import { codexAccountLookupFailed } from './plain-failure'
 import { promptFailure, restoreNotices } from './prompt-failure'
@@ -94,7 +98,9 @@ export {
 export const runClaudeCodePreviewPrompt = (args: PromptTurnArgs) => {
   const pass = { opened: false, sent: false }
   const unreceived = (error: unknown) =>
-    !pass.sent && !cancels(args.signal) && error instanceof OpenAbConnectionLostError
+    !pass.sent &&
+    !cancels(args.signal) &&
+    (error instanceof OpenAbConnectionLostError || error instanceof OpenAbConnectionClosedError)
   // Losing the computer fails the preparation in whatever way comes first: that is a stop.
   const lostAccess = async () =>
     !pass.sent && (await isTurnRevoked(args.conversationId, args.turnKey).catch(() => false))

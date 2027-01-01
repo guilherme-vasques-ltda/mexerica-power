@@ -470,6 +470,11 @@ pub trait ChatAdapter: Send + Sync + 'static {
         Ok(false)
     }
 
+    /// Called just before a turn's prompt goes to the agent. An error keeps it back.
+    fn before_agent_prompt(&self, _channel: &ChannelRef) -> Result<()> {
+        Ok(())
+    }
+
     /// Decide an agent-initiated ACP tool permission request. Existing chat
     /// surfaces retain the historical auto-approve behavior; ACP-backed hosts
     /// may override this to relay the request to their own authorization UI.
@@ -534,6 +539,41 @@ pub fn agent_relay_interrupted_update(message: Option<String>) -> serde_json::Va
         update["message"] = message.into();
     }
     update
+}
+
+/// Tell an ACP client its turn is still alive. The gateway fails a prompt whose
+/// session stays silent for `ACP_PROMPT_IDLE_TIMEOUT_SECS`.
+async fn send_heartbeat(adapter: &dyn ChatAdapter, channel: &ChannelRef) {
+    let _ = adapter
+        .forward_agent_update(
+            channel,
+            serde_json::json!({
+                "sessionUpdate": "session_info_update",
+                "updatedAt": chrono::Utc::now().to_rfc3339(),
+            }),
+        )
+        .await;
+}
+
+/// Await a session start, sending an ACP client a heartbeat meanwhile: starting
+/// is not silence. Each step of the start has its own timeout, which names it.
+pub(crate) async fn keep_alive_while<F: std::future::Future>(
+    adapter: &dyn ChatAdapter,
+    channel: &ChannelRef,
+    start: F,
+) -> F::Output {
+    let period = std::time::Duration::from_secs(crate::config::default_liveness_check_secs());
+    tokio::pin!(start);
+    loop {
+        tokio::select! {
+            out = &mut start => return out,
+            _ = tokio::time::sleep(period) => {
+                if channel.platform == "acp" {
+                    send_heartbeat(adapter, channel).await;
+                }
+            }
+        }
+    }
 }
 
 async fn handle_permission_request(
@@ -940,10 +980,12 @@ impl AdapterRouter {
         self.pool
             .suspend_session_with_guard(thread_key, session_guard.take())
             .await?;
-        let retry_guard = self
-            .pool
-            .acquire_session(thread_key, None, &[], None)
-            .await?;
+        let retry_guard = keep_alive_while(
+            adapter.as_ref(),
+            thread_channel,
+            self.pool.acquire_session(thread_key, None, &[], None),
+        )
+        .await?;
         self.run_prompt(
             adapter,
             thread_key,
@@ -1039,6 +1081,7 @@ impl AdapterRouter {
                         .acp_session_id
                         .clone()
                         .ok_or_else(|| anyhow::anyhow!("no session"))?;
+                    adapter.before_agent_prompt(&thread_channel)?;
                     // Consume `instructionsUpdate` only after locking the protected
                     // connection and confirming the session is ready; restore it on
                     // failure so a pre-delivery error never loses standing instructions.
@@ -1332,15 +1375,7 @@ impl AdapterRouter {
                                 // and a dead agent still times out (no heartbeat without
                                 // `conn.alive()`).
                                 if platform_is_acp {
-                                    let _ = adapter
-                                        .forward_agent_update(
-                                            &thread_channel,
-                                            serde_json::json!({
-                                                "sessionUpdate": "session_info_update",
-                                                "updatedAt": chrono::Utc::now().to_rfc3339(),
-                                            }),
-                                        )
-                                        .await;
+                                    send_heartbeat(adapter.as_ref(), &thread_channel).await;
                                 }
                                 continue;
                             }

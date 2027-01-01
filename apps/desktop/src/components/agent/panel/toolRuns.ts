@@ -5,7 +5,7 @@ import { isDelegationCardPart } from '../../../mexerica/delegation-card/delegati
 import { todoToolRefs } from '../../../mexerica/entity-refs/todo-tool.ts'
 import { isImageCardPart } from '../../../mexerica/images/contract.ts'
 import { isDeliverableCardPart } from '../../../mexerica/projects-area/deliverables/deliverableToolResult.ts'
-import { isResearchCardPart } from '../../../mexerica/research/sources.ts'
+import { isResearchCardPart, researchNotSetUp } from '../../../mexerica/research/sources.ts'
 import { isUsedSavedAnswerPart } from '../../../mexerica/saved-answers/used.ts'
 import { isSpaceCardPart } from '../../../mexerica/specialists/space-card.ts'
 import { isPlanProposalToolName } from '../planReference.ts'
@@ -161,6 +161,7 @@ export function segmentParts(parts: readonly Part[], from: number, to: number): 
 export function isLiftedCardPart(part: Part): part is ToolPart {
   if (part.type !== 'tool') return false
   if (isDecisionCardPart(part)) return !isDecisionFailed(part)
+  if (researchNotSetUp(part)) return true
   if (part.state === 'output-error') return false
 
   return (
