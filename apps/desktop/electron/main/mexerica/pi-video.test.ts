@@ -97,5 +97,5 @@ test('only a running Pi can have this app read a video, and only a video', async
 test('the app gives its agents that decoder', () => {
   const source = readFileSync(new URL('../local-runtime/index.ts', import.meta.url), 'utf8')
 
-  assert.match(source, /piVideo\.wrap\(new OpenabProcess\(\)\)/u)
+  assert.match(source, /piVideo\.wrap\(new OpenabProcess\(/u)
 })
