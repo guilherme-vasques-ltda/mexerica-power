@@ -15,8 +15,7 @@ export async function withoutKeys(request: Request, path: string): Promise<Reque
   } catch {
     return refusal(400, 'invalid_request', 'The request body is not valid JSON')
   }
-  if (MAKES_KEY.has(kind))
-    return refusal(403, 'app_only', 'Connect this Agent in the Mexerica app')
+  if (MAKES_KEY.has(kind)) return refusal(403, 'app_only', 'Connect this Agent in the Mexerica app')
 
   return new Request(request, { body, signal: request.signal })
 }
