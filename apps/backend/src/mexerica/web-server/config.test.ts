@@ -67,6 +67,10 @@ describe('the keys of the web client', () => {
     'https://s3.fr-par.scw.cloud',
     'https://nyc3.digitaloceanspaces.com',
     'https://us-east-1.linodeobjects.com',
+    'https://eu2.contabostorage.com',
+    'https://fsn1.your-objectstorage.com',
+    'https://ewr1.vultrobjects.com',
+    'https://storage.cloud.google.com',
     'https://objectstorage.sa-saopaulo-1.oraclecloud.com',
   ])('does not start with %p as the storage', (value) => {
     Object.assign(process.env, server, { MEXERICA_WEB_STORAGE_ORIGIN: value })
