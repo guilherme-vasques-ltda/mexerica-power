@@ -60,6 +60,13 @@ function appearsInHistory(message: UIMessage): boolean {
   return message.role === 'user' || message.role === 'assistant'
 }
 
+/** Mexerica: how much of its start the newest message loses in the preamble, when it does not fit whole. */
+export function cutFromNewest(newest: UIMessage): number {
+  const { length } = historyLine(newest)
+
+  return length > HISTORY_BUDGET_CHARS ? length - HISTORY_BUDGET_CHARS + 1 : 0
+}
+
 /** The first wholly carried message, for continuity that fills gaps in this same history. */
 export function fullyCarriedHistoryStart(prior: UIMessage[]): number {
   let budget = HISTORY_BUDGET_CHARS
@@ -110,7 +117,7 @@ export function previewHistoryPreamble(
     // Only the newest message is ever cut, and from its start: its end is the
     // latest correction or answer, the part an agent most needs.
     if (line.length > budget && lines.length === 0)
-      line = historyLine(message, { start: { drop: line.length - budget + 1, marker: '…' } })
+      line = historyLine(message, { start: { drop: cutFromNewest(message), marker: '…' } })
     if (line.length > budget) {
       omitted = true
       break
