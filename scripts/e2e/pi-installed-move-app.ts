@@ -229,8 +229,16 @@ export async function onScreen(page: Page) {
     await page.mouse.wheel(0, -Math.max(200, Math.floor(now.view * 0.6)))
     await sleep(now.top === 0 ? 1000 : 250)
   }
-  await page.mouse.wheel(0, 1_000_000)
-  await sleep(500)
+  // And back down: where the view started is not always the end of the chat.
+  for (let turns = 0, end = 0; turns < 400 && end < 4; turns++) {
+    const now = await read()
+
+    keep(sent, now.text, /^MSG-(\d\d)\b/gmu)
+    keep(replies, now.text, /^REPLY-(\d\d)$/gmu)
+    end = now.top + now.view >= now.height - 2 ? end + 1 : 0
+    await page.mouse.wheel(0, Math.max(200, Math.floor(now.view * 0.6)))
+    await sleep(end ? 1000 : 250)
+  }
 
   return { sent, replies }
 }
