@@ -13,7 +13,9 @@ import { heldWork } from '../box-idle/work'
 import { piOn } from '../engine/pi-switch'
 import { offersMexericaAi } from '../pi-mexerica-ai'
 
+import { endSessions, workDelivered } from './delivered'
 import { tellEnding } from './ending-notice'
+import { openStage } from './stage'
 
 import type { CloudWorkOwner } from './computer'
 import type { EndingTask } from './ending-notice'
@@ -39,6 +41,11 @@ export type CloudWorkDeps = {
   forget: (userId: string, deviceId: string) => Promise<void>
   /** Whether a reply, a queued message or an approval needs it; with `since`, also one begun after. */
   busy: (userId: string, deviceId: string, since?: Date) => Promise<boolean>
+  /** Whether all the work on it is done and handed over: nothing asked, waiting or running. */
+  delivered: (userId: string, deviceId: string) => Promise<boolean>
+  /** The agent's sessions go with the machine; the next message opens one from the history. */
+  endSessions: (userId: string, deviceId: string) => Promise<void>
+  openStage: typeof openStage
   /** The computer is there: what waits for it goes now, not at the queue's next look. */
   arrived: (owner: CloudWorkOwner) => void
   /** Tells the person the computer of this Task goes in a day, with what is only there. */
@@ -104,6 +111,9 @@ export const cloudWorkDeps = (): CloudWorkDeps => ({
 
     return device ? (await heldWork(device, since)) !== undefined : false
   },
+  delivered: workDelivered,
+  endSessions,
+  openStage,
   arrived: ({ userId, workId }) => {
     computerWaitEnded(userId, workId)
   },
