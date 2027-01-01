@@ -90,7 +90,7 @@ export function yoursOnDesktop(
     async behind({ bundleId }, turnId) {
       const grant = controller.grant()
 
-      if (!grant || !bundleId || held) return false
+      if (!grant || grant.mode === 'show' || !bundleId || held) return false
       const keys = keysOf()
 
       held = { bundleId, mode: grant.mode, keys }

@@ -17,10 +17,10 @@ import type {
 import type { SkybergaGrant } from '../../../../../../../packages/skyberga/src/v1.3.ts'
 import type { WorkReport } from '../step-left.ts'
 import type { Job } from '../step-result.ts'
-import type { SkybergaStepWork } from '../step-work.ts'
 import type { Landing, WorkStep } from '../work-step.ts'
 import type { VolumeAction } from '../volume.ts'
 import type { SkybergaSavedHelp } from './help.ts'
+import type { RunnerSteps } from './runner-parts.ts'
 import type { SkybergaYours } from './yours.ts'
 
 const WAIT_MS = 60_000
@@ -48,7 +48,7 @@ type Ended =
     }
 type List = { first: number; steps: SavedStep[] }
 type Deps = {
-  steps: Pick<SkybergaStepWork, 'start' | 'lastAsked' | 'wait' | 'subscribe' | 'drop' | 'leave'>
+  steps: RunnerSteps
   grant: () => SkybergaGrant | null
   /** Waits out a pause. Null when the session ended. */
   checkpoint: (grant: SkybergaGrant, signal: AbortSignal) => Promise<unknown>
@@ -94,7 +94,8 @@ export function createSavedRunner(deps: Deps) {
     if (!grant || signal.aborted) return { how: 'cut' }
     if (!work) return { how: 'stopped', at: list.first, reason: 'failed' }
     const waits = request.steps[list.first + list.steps.length]?.action === 'yours'
-    const arrival = arrivalOf(work, () => waits && deps.yours?.locked() === true)
+    const locked = () => deps.yours?.locked() === true && deps.steps.triedLast(id)
+    const arrival = arrivalOf(work, () => waits && locked())
     const tell = (report: WorkReport) => {
       if (report.work === id) arrival.told(report)
       if (report.work !== id || report.status !== 'running') return
@@ -105,9 +106,7 @@ export function createSavedRunner(deps: Deps) {
     const off = deps.steps.subscribe(tell)
 
     try {
-      const asked = deps.steps.lastAsked()
-
-      if (!deps.steps.start(grant, turnId, id, work, asked, undefined, planned))
+      if (!deps.steps.start(grant, turnId, id, work, deps.steps.lastAsked(), undefined, planned))
         return { how: 'stopped', at: list.first, reason: 'failed' }
       for (;;) {
         const report = await Promise.race([deps.steps.wait(id, WAIT_MS), arrival.arrived])

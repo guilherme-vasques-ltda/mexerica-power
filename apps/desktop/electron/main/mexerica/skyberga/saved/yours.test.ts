@@ -30,7 +30,7 @@ const click = (label: string): SavedStep => ({ action: 'click', role: 'AXButton'
 const SHEET = [open, yours, click('Entrar'), click('Registrar')]
 
 /** A page with a password, and what comes after it. `right`: whether the password is accepted. */
-async function rig(steps = SHEET, right = true, arrives = false) {
+async function rig(steps = SHEET, right = true, arrives: boolean | 'early' = false) {
   const mac = fakeMac()
   const safari = mac.windows.Safari!
   const pressed: string[] = []
@@ -116,7 +116,14 @@ async function rig(steps = SHEET, right = true, arrives = false) {
     assert.ok(ready())
   }
 
-  if (arrives) {
+  if (arrives === 'early') {
+    // The cursor was already in the field of an older page, and the lock comes after the first step.
+    const off = session.steps.subscribe(({ steps: over }) => {
+      if (over.length !== 1 || over[0]?.status !== 'done') return
+      off()
+      focus()
+    })
+  } else if (arrives) {
     // Steps asked for before it with no time of their own.
     session.steps.start(session.controller.grant()!, 'before', 'before', readWorkSteps([open])!)
     await session.steps.wait('before', 5000)
@@ -134,7 +141,7 @@ async function rig(steps = SHEET, right = true, arrives = false) {
 
   const ended = runner.run(request)
 
-  await until(() => runner.progress()?.yours)
+  if (arrives !== 'early') await until(() => runner.progress()?.yours)
   // Long enough for the page to be looked at.
   await new Promise((done) => setTimeout(done, 2000))
 
@@ -145,6 +152,7 @@ async function rig(steps = SHEET, right = true, arrives = false) {
     pressed,
     at,
     focus,
+    letGo,
     login,
     inside,
     passwords,
@@ -169,6 +177,32 @@ test('a page that opens with the cursor in its password field is where the perso
   const { at, ended, passwords, pressed, runner } = await rig(SHEET, true, true)
 
   assert.deepEqual([runner.progress()?.at, runner.progress()?.yours, pressed], [1, 'type', []])
+  passwords.carryOn()
+  assert.deepEqual(await ended, { how: 'done' })
+  assert.deepEqual([pressed, at.behind], [['Entrar', 'Registrar'], 1])
+})
+
+test('a password field of the page before does not stand for the page still to open', async () => {
+  const url: SavedStep = { action: 'open_url', url: 'https://ponto.test/' }
+  const steps = [open, url, yours, click('Entrar'), click('Registrar')]
+  const { at, ended, focus, letGo, mac, passwords, pressed, runner, safari, until, work } =
+    await rig(steps, true, 'early')
+  const opened = () => mac.acted.filter((what) => what === 'open:com.apple.Safari').length
+  const before = opened()
+
+  mac.opened = () => {
+    Object.assign(safari, { title: 'Ponto', site: 'https://ponto.test' })
+  }
+
+  await new Promise((done) => setTimeout(done, 5000))
+  assert.deepEqual([runner.progress()?.yours, passwords.carryOn(), pressed], [undefined, false, []])
+  assert.equal(opened(), before)
+  letGo()
+  assert.equal(await work.resume(), true)
+  await until(() => runner.progress()?.yours)
+  assert.deepEqual([opened(), pressed], [before + 1, []])
+  focus()
+  await new Promise((done) => setTimeout(done, 2000))
   passwords.carryOn()
   assert.deepEqual(await ended, { how: 'done' })
   assert.deepEqual([pressed, at.behind], [['Entrar', 'Registrar'], 1])
@@ -334,6 +368,16 @@ test('the keys go to a helper, one window is pressed behind it, and all is as it
   assert.equal(await made.behind(window, 'turn'), false)
   await made.back()
   assert.deepEqual([did, mode()], [all.filter((what) => !what.startsWith('pin')), 'act'])
+  // The person chose to only be shown, and Continue does not undo it.
+  const grant = controller.grant()!
+  const { sessionId, generation } = grant
+
+  await controller.command(grant, { type: 'setMode', sessionId, generation, mode: 'show' })
+  did.length = 0
+  at.front = true
+  assert.equal(await made.behind(window, 'turn'), false)
+  await made.back()
+  assert.deepEqual([did, mode()], [[], 'show'])
 })
 
 test('a stop is saved with nothing about the field, and no key right after it', () => {

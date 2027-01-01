@@ -7,7 +7,13 @@ import { forEngine } from './savable.ts'
 
 import type { SavedStep, StopReason } from '../../../../../shared/mexerica/skyberga-saved/types.ts'
 import type { StepReport, WorkReport } from '../step-left.ts'
+import type { SkybergaStepWork } from '../step-work.ts'
 import type { WorkStep } from '../work-step.ts'
+
+export type RunnerSteps = Pick<
+  SkybergaStepWork,
+  'start' | 'lastAsked' | 'wait' | 'subscribe' | 'drop' | 'leave' | 'triedLast'
+>
 
 const REASONS: Partial<Record<NonNullable<StepReport['reason']>, StopReason>> = {
   not_found: 'missing',
@@ -72,7 +78,7 @@ export function listsOf(steps: readonly SavedStep[], from: number) {
 const ARRIVE_MS = 1500
 
 /** The page came up with the cursor already in its password field: there the person goes on. */
-export function arrivalOf(steps: readonly WorkStep[], locked: () => boolean) {
+export function arrivalOf(steps: readonly WorkStep[], ready: () => boolean) {
   let arrive = () => {}
   const arrived = new Promise<'arrived'>((done) => {
     arrive = () => done('arrived')
@@ -83,7 +89,7 @@ export function arrivalOf(steps: readonly WorkStep[], locked: () => boolean) {
     told({ status, steps: over }: WorkReport) {
       const last = over.length >= steps.length - 1 && !steps.at(-1)?.ends
 
-      if (last && status === 'paused' && locked()) setTimeout(arrive, ARRIVE_MS)
+      if (last && status === 'paused' && ready()) setTimeout(() => ready() && arrive(), ARRIVE_MS)
     },
   }
 }

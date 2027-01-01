@@ -31,6 +31,7 @@ import type { SkybergaWork } from '../work.ts'
 import type { VolumeAction } from '../volume.ts'
 import type { Failure } from './book.ts'
 import type { Target } from './read-step.ts'
+import type { RunnerSteps } from './runner-parts.ts'
 import type { SkybergaSavedStore } from './store.ts'
 import type { YoursDeps } from './yours.ts'
 import type { IpcMain, WebContents, WebFrameMain } from 'electron'
@@ -44,10 +45,7 @@ export type SavedHostDeps = {
   account: () => string | null
   locale: () => Locale
   grant: () => SkybergaGrant | null
-  steps: Pick<
-    SkybergaStepWork,
-    'start' | 'lastAsked' | 'wait' | 'subscribe' | 'drop' | 'leave' | 'current'
-  >
+  steps: RunnerSteps & Pick<SkybergaStepWork, 'current'>
   work: Pick<SkybergaWork, 'checkpoint' | 'paused'>
   /** The conversation is still answering what was asked before. */
   answering: () => boolean

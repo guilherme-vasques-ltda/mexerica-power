@@ -128,7 +128,7 @@ export function createYours(deps: YoursDeps) {
             if (now) return { how: 'front', landing: landingOf(now) }
           } else if (place && pressed(next)) {
             if (moved) return { how: 'elsewhere' }
-            if (await deps.behind(place.window, turnId))
+            if (await deps.behind(place.window, turnId).catch(() => false))
               return {
                 how: 'behind',
                 landing: { ...landingOf(place), identity: place.window.identity },
