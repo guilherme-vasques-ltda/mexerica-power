@@ -58,8 +58,11 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the result of a package routine'
       createdAt: OLDER,
       updatedAt: OLDER,
     })
+  const inTeam = async () => ({
+    sessionId: { $in: await agentConversations().distinct('sessionId', { teamId }) },
+  })
   const postedIn = async () =>
-    (await agentMessages().find({ teamId }).toArray())
+    (await agentMessages().find(await inTeam()).toArray())
       .filter((message) => JSON.stringify(message).includes(RESULT))
       .map(({ sessionId }) => sessionId)
   const finish = () => tellOwner({ conversationId: botId, userId: owner }, RESULT)
@@ -75,8 +78,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the result of a package routine'
     botId = await conversation({ title: 'Conta', avatar: '07-ada' })
   })
   afterEach(async () => {
+    await agentMessages().deleteMany(await inTeam())
     await agentConversations().deleteMany({ teamId })
-    await agentMessages().deleteMany({ teamId })
     await agentTriggers().deleteMany({ teamId })
   })
   afterAll(() => closeDb())
