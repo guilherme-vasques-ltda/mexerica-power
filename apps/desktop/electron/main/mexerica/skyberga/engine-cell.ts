@@ -1,0 +1,71 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+// A cell of LibreOffice takes a value written to it and ignores it. The engine that reads the window
+// knows the way: it goes to the cell by its address, types and commits it, and reads it back.
+import type { ActionIntent } from '../../../../../../packages/skyberga/src/v1.3.ts'
+
+const CALC = 'org.libreoffice.script'
+const ADDRESS = /^[a-z]{1,3}[1-9]\d{0,6}$/iu
+/** Functions that only count with what is in the sheet, as LibreOffice names them in each language. */
+const COUNTS = new Set(
+  `SUM SUMIF AVERAGE MIN MAX COUNT COUNTA COUNTIF IF AND OR NOT ROUND ABS
+   SOMA SOMASE SOMA.SE MÉDIA MÍNIMO MÁXIMO CONT.NÚM CONT.VALORES CONT.SE CONTAR CONTAR.VAL CONTAR.SE
+   SE E OU NÃO ARRED
+   SUMA SUMAR.SI PROMEDIO MÍN MÁX CONTARA CONTAR.SI SI Y O NO REDONDEAR
+   SOMME SOMME.SI MOYENNE NB NBVAL NB.SI ET NON ARRONDI
+   SOMMA SOMMA.SE MEDIA CONTA.NUMERI CONTA.VALORI CONTA.SE ARROTONDA ASS
+   SUMME SUMMEWENN MITTELWERT ANZAHL ANZAHL2 ZÄHLENWENN WENN UND ODER NICHT RUNDEN
+   SUMA.JEŻELI ŚREDNIA MAKS LICZBA NIEPUSTE LICZ.JEŻELI JEŻELI I LUB NIE ZAOKR MODUŁ.LICZBY
+   СУММ СУММЕСЛИ СРЗНАЧ МИН МАКС СЧЁТ СЧЁТА СЧЁТЕСЛИ ЕСЛИ И ИЛИ НЕ ОКРУГЛ`.split(/\s+/u),
+)
+
+/**
+ * A formula works as soon as it is typed, and one may open an address with what other cells hold,
+ * with no question: WEBSERVICE, DDE, INDIRECT, a cell of another file, a macro. So only the
+ * functions above go, and nothing that names another file.
+ */
+export function staysInSheet(typed: string) {
+  const text = typed.normalize('NFKC').trimStart()
+
+  if (!/^[=+-]/u.test(text)) return true
+  const bare = text.replace(/"[^"]*"/gu, ' ')
+
+  return (
+    !/["'#|[\]{}]/u.test(bare) &&
+    bare
+      .split('(')
+      .slice(0, -1)
+      .map((before) =>
+        before
+          .trimEnd()
+          .split(/[^\p{L}\p{N}_.]/u)
+          .at(-1)!,
+      )
+      .every((name) => !/\p{L}|_/u.test(name) || COUNTS.has(name.toUpperCase()))
+  )
+}
+
+/** The engine call that writes this cell, or null for any other control. */
+export function cellCall(
+  intent: ActionIntent,
+  bundleId: string | null | undefined,
+  args: Record<string, unknown>,
+) {
+  if (intent.action !== 'type_text' || bundleId !== CALC) return null
+  const { role, redactedLabel } = intent.target.semantic
+
+  if (role !== 'AXTextField' || !ADDRESS.test(redactedLabel) || /[\n\r\t]/u.test(intent.args.text))
+    return null
+  // The tool refuses a call with anything it does not know.
+  const { session, pid, window_id, element_token } = args
+
+  return {
+    tool: 'set_value' as const,
+    args: { session, pid, window_id, element_token, value: intent.args.text },
+  }
+}
+
+/** Typing this in a cell may send what the sheet holds somewhere else. */
+export const leavesSheet = (intent: ActionIntent, bundleId: string | null | undefined) =>
+  intent.action === 'type_text' &&
+  cellCall(intent, bundleId, {}) !== null &&
+  !staysInSheet(intent.args.text)

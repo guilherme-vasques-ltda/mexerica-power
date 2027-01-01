@@ -1,9 +1,10 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 348] -- One hand for every kind of step. */
+/* eslint max-lines: ["error", 351] -- One hand for every kind of step. */
 // The hands behind work in several steps: the same gate, resolver, executor and fixed lock as Live.
 import { randomUUID } from 'node:crypto'
 
 import { isActionIntent } from '../../../../../../packages/skyberga/src/v1.3.ts'
+import { leavesSheet } from './engine-cell.ts'
 import { actionOutcome } from '../../skyberga/live/live-tool-bridge.ts'
 import { refused, toolDone } from '../../skyberga/live/live-transport.ts'
 import { windowSelector } from './driver-window.ts'
@@ -156,6 +157,8 @@ export function createStepHands(deps: Deps) {
     }
 
     if (!isActionIntent(intent)) return nothing('invalid_request')
+    // A formula that may take the sheet elsewhere is for the person to type.
+    if (leavesSheet(intent, metadata.bundleId)) return nothing('locked')
     let locked = false
 
     try {
