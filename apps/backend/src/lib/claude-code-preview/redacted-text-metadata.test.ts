@@ -108,3 +108,21 @@ test('a prompt logs once how long the model took to start answering', () => {
     log.mockRestore()
   }
 })
+
+test('the first-output observer ignores adapter warnings and fires only once', () => {
+  let outputs = 0
+  const prompt = redactedPromptUpdates(
+    () => {},
+    undefined,
+    undefined,
+    () => {
+      outputs += 1
+    },
+  )
+
+  prompt.onTextDelta('Warning: Model metadata for `m` not found.\n\n')
+  expect(outputs).toBe(0)
+  prompt.onTextDelta('Answer.')
+  prompt.onTextDelta('More.')
+  expect(outputs).toBe(1)
+})

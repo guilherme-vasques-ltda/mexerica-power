@@ -326,3 +326,29 @@ test('deferred uploads remember attached file paths on the dispatched draft for 
 
   assert.deepEqual(offered.computerWaitOffer?.filePaths, ['/fixtures/relatorio.pdf'])
 })
+
+test('offline refusal leaves both isolated requests in the project composer', async () => {
+  const { startNextTaskIn, nextTaskIntent } = await import('../../../lib/taskProjects.ts')
+  const state = context('codex')
+  const team = state.ctx.teamId!
+  const selection = { mode: 'worktree' as const, branchSlug: 'demo', alternative: 'Try B' }
+
+  startNextTaskIn(team, '/project', undefined, 'project', 'group', selection)
+  const intent = nextTaskIntent(team)
+
+  offline = true
+  try {
+    const opened = runStartChatWith(state.ctx, 'Try A', undefined, undefined, {
+      sessionId: 'first',
+      workspacePath: '/copies/a',
+      alternative: { sessionId: 'second', workspacePath: '/copies/b', prompt: 'Try B' },
+    })
+
+    assert.equal(opened, false)
+    assert.equal(nextTaskIntent(team), intent)
+    assert.deepEqual(state.tabs(), [])
+  } finally {
+    offline = false
+    startNextTaskIn(team, null)
+  }
+})

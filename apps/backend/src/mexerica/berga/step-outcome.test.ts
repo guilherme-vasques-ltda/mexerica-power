@@ -239,3 +239,14 @@ test('waiting dependencies follow the same request as each prerequisite complete
   pending.reason = 'A step it depends on did not finish.'
   expect(requestView(live).steps[2]).toMatchObject({ status: 'skipped', reason: pending.reason })
 })
+
+test('a claimed recovery is visible without asserting the task restarted', () => {
+  const claimed = doc(step({ status: 'running', retriedAt: at }))
+
+  expect(requestView(claimed).steps[0]?.recoveryAttempted).toBe(true)
+  expect(requestView(claimed, 'model').steps[0]?.recoveryAttempted).toBeUndefined()
+  expect(requestView(doc(step({ status: 'running' }))).steps[0]?.recoveryAttempted).toBeUndefined()
+  expect(
+    requestView(doc(step({ status: 'failed', retriedAt: at }))).steps[0]?.recoveryAttempted,
+  ).toBeUndefined()
+})
