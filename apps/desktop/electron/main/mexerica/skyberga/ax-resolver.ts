@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 320] -- The fixed lock (MEP-1220) is read here, on the raw node, before redaction. */
+/* eslint max-lines: ["error", 322] -- The fixed lock (MEP-1220) is read here, on the raw node, before redaction. */
 import { createHash } from 'node:crypto'
 import { isOverlayTarget } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type {
@@ -55,6 +55,8 @@ export type AxSnapshot = {
   bundleId?: string
   /** `started/helper:number`: when the app started and the helper's number for the tab in front. */
   tab?: string
+  /** The shape of the numbers the window only shows, with no digit. */
+  numbers?: string
   /** The driver stopped before the end: of a whole read, or only of a short one (`start`). */
   cut?: true | 'start'
   nodes: readonly Node[]

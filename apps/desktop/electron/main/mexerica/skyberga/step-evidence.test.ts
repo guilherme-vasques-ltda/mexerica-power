@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { watchFor, windowTrace } from './step-evidence.ts'
+import { numbersShown, watchFor, windowTrace } from './step-evidence.ts'
 
 import type { AxSnapshot } from './ax-resolver.ts'
 
@@ -66,4 +66,19 @@ test('watching stops at the first sign, at the time limit and when the session s
 
   assert.equal(await watchFor(() => null, stop.signal, { watchMs: 5000, pollMs: 2000 }), null)
   assert.ok(performance.now() - started < 1000)
+})
+
+test('a number shown that got longer is a change, and a clock or a word shown is not', () => {
+  const shows = (text: string): Traced => ({
+    ...window([button('7')]),
+    numbers: numbersShown([{ role: 'AXGroup' }, { role: 'AXStaticText', value: text }]),
+  })
+
+  assert.equal(same(shows('\u200e7'), shows('\u200e77')), false)
+  assert.equal(same(shows('77'), shows('77\u200e+')), false)
+  assert.equal(same(shows('10:41'), shows('10:42')), true)
+  assert.equal(same(shows('Ana is writing'), shows('Sent at 10:42')), true)
+  assert.equal(numbersShown([{ role: 'AXStaticText', value: '4127 + Ana' }]), '')
+  assert.equal(numbersShown([{ role: 'AXStaticText', label: '1.204,50' }]), '#.###,##')
+  assert.equal(numbersShown(undefined), '')
 })
