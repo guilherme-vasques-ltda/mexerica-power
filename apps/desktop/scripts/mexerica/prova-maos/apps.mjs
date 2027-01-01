@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process'
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 
-import { page } from './pagina.mjs'
+import { envio, page } from './pagina.mjs'
 
 export const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 export const until = async (ready, ms = 4000) => {
@@ -55,7 +55,7 @@ createServer((q, s) => {
   const path = new URL(q.url, 'http://l').pathname
   if (path === '/detalhes') visto.eventos.push(['*', 'link', ''])
   s.setHeader('content-type', 'text/html; charset=utf-8').end(
-    path === '/detalhes' ? '<title>Detalhes</title><h1>Detalhes</h1>' : page,
+    path === '/envio' ? envio : path === '/detalhes' ? '<title>Detalhes</title><h1>Detalhes</h1>' : page,
   )
 }).listen(8765, '127.0.0.1')
 export const got = (k, v) =>
@@ -83,6 +83,12 @@ export const PASTA = process.env.HOME + '/Documents/Prova'
 export const site = async () => {
   visto.pagina = String(Date.now())
   await frente(CHROME, 'http://127.0.0.1:8765/?c=' + visto.pagina)
+  await until(() => visto.eventos.some((e) => e[0] === visto.pagina), 8000)
+  await wait(500)
+}
+export const abreEnvio = async () => {
+  visto.pagina = String(Date.now())
+  await frente(CHROME, 'http://127.0.0.1:8765/envio?c=' + visto.pagina)
   await until(() => visto.eventos.some((e) => e[0] === visto.pagina), 8000)
   await wait(500)
 }

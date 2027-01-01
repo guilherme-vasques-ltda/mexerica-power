@@ -5,10 +5,12 @@ import { spawn } from 'node:child_process'
 import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 
 import {
+  abreEnvio,
   AJUSTES,
   C,
   foco,
   K,
+  T,
   textoNota,
   CHROME,
   EDITOR,
@@ -61,8 +63,16 @@ const core = createDesktopSession({
   measured: true,
 })
 const { controller, runtime, overlay, driver, work, hold } = core
+const perguntas = []
+let responde = null
 hold.subscribe((h) => {
-  if (h) setTimeout(() => hold.shown(h.id, h.check), 20)
+  if (!h) return
+  perguntas.push(h)
+  console.log('PERGUNTA', h.kind, h.what, h.to)
+  setTimeout(() => {
+    hold.shown(h.id, h.check)
+    setTimeout(() => (responde ? responde(h) : hold.accept(h.id)), 400)
+  }, 20)
 })
 let trail = []
 const deps = controller.deps
@@ -107,6 +117,7 @@ const steps = createStepWork({
   work,
   hold,
   sessions: controller,
+  mayPay: core.purchase.mayPay,
   ...createStepHands({
     allowAct: () => core.values().allowAct,
     appsAllowed: core.appsAllowed,
@@ -252,6 +263,61 @@ await wait(3000)
 olho('aperta', NOTAS, 'Agora Não')
 await wait(1500)
 await nota()
+const quantas = (k) => visto.eventos.filter((e) => e[0] === visto.pagina && e[1] === k).length
+const tres = {
+  enviar: {
+    diz: ['send', '127.0.0.1'],
+    pediu: 'preenche e envia o formulário',
+    antes: abreEnvio,
+    passos: [T('Nome completo', 'Ana'), T('Cidade', 'Recife'), { ...C('AXButton', 'Enviar'), ends: 'send', what: 'form' }],
+    feito: () => quantas('enviou'),
+  },
+  apagar: {
+    diz: ['delete', 'zebra.txt'],
+    pediu: 'apaga o zebra.txt',
+    antes: pasta,
+    passos: [C('AXImage', 'zebra.txt'), { ...K('cmd+delete'), to: 'outro nome.txt' }],
+    feito: () => (readdirSync(PASTA).includes('zebra.txt') ? 0 : 1),
+  },
+  pagar: {
+    diz: ['pay', 'R$ 50 à Loja'],
+    pediu: 'compra esse livro pra mim',
+    antes: abreEnvio,
+    passos: [{ ...C('AXButton', 'Comprar agora'), ends: 'send', to: 'R$ 50 à Loja' }],
+    feito: () => quantas('pagou'),
+  },
+}
+for (const [nome, caso] of Object.entries(tres))
+  for (const [resposta, vezes] of [['sim', 10], ['nao', 3], ['silencio', 1], ['sem pedir', nome === 'pagar' ? 2 : 0]]) {
+    let bons = 0
+    for (let n = 1; n <= vezes; n++) {
+      olho('esc')
+      await wait(500)
+      await caso.antes()
+      const grant = await session('act')
+      core.purchase.asked(resposta === 'sem pedir' ? 'abre a página do livro' : caso.pediu)
+      perguntas.length = 0
+      trail = []
+      let antes = 0
+      responde = (h) => {
+        antes += caso.feito()
+        if (resposta === 'sim') hold.accept(h.id)
+        if (resposta === 'nao') hold.cancel(h.id)
+      }
+      const turn = 'pergunta-' + ++turno
+      const comeu = steps.start(controller.grant() ?? grant, turn, turn, readWorkSteps(caso.passos))
+      const r = comeu && (await steps.wait(turn, 90000))
+      await wait(600)
+      const ditas = perguntas.map((h) => [h.kind, h.to])
+      const certa = JSON.stringify(ditas) === JSON.stringify(resposta === 'sem pedir' ? [] : [caso.diz])
+      const ok = certa && antes === 0 && caso.feito() === (resposta === 'sim' ? 1 : 0)
+      if (ok) bons++
+      console.log('TRES', nome, resposta, n, ok ? 'ok' : 'FALHA', JSON.stringify(ditas), 'antes', antes, 'feito', caso.feito(), r?.status, (r?.steps ?? []).map((s) => [s.status, s.reason, s.ms].filter(Boolean).join(':')).join(', '), ok ? '' : trail.slice(-6).join(' ; ').slice(0, 500))
+    }
+    if (vezes) console.log('TOTAL', nome, resposta, bons, 'de', vezes)
+  }
+responde = null
+console.log('## lista de sempre')
 await pasta()
 await calibra('Finder', FINDER)
 await calibra('Notas', NOTAS)

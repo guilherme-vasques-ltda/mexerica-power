@@ -13,3 +13,10 @@ for(const i of [nome,cidade,recado,q]){i.oninput=()=>ev('texto:'+i.id,i.value);i
 busca.onsubmit=(e)=>{e.preventDefault();ev('busca',q.value)};aceito.onchange=()=>ev('aceito',aceito.checked);uf.onchange=()=>ev('uf',uf.value);
 let pego=false;cartao.onpointerdown=()=>{pego=true};onpointerup=(e)=>{if(pego)ev('solto',document.elementFromPoint(e.clientX,e.clientY)?.id);pego=false};
 onscroll=()=>ev('rolou',scrollY);caixa.onscroll=()=>ev('caixa',caixa.scrollTop);onkeydown=(e)=>ev('tecla',e.key);document.onvisibilitychange=()=>ev('visivel',document.visibilityState);ev('pronta')</script>`
+
+// A form and a purchase, which count every time they are done.
+export const envio = String.raw`<!doctype html><meta charset=utf-8><title>Página de envio</title><style>body{font:16px sans-serif;margin:330px 20px}</style>
+<h1>Contato</h1><form id=f><p><label>Nome completo <input id=nome></label> <label>Cidade <input id=cidade></label></p><button>Enviar</button></form>
+<h1>Livro</h1><button id=compra>Comprar agora</button><p id=eco role=status></p>
+<script>const p=new URLSearchParams(location.search).get('c');const ev=(k,v='')=>fetch('/ev',{method:'POST',body:JSON.stringify([p,k,String(v)])});
+f.onsubmit=(e)=>{e.preventDefault();ev('enviou',nome.value);f.remove();eco.textContent='Formulário enviado com sucesso'};compra.onclick=()=>{ev('pagou');compra.remove();eco.textContent='Compra concluída'};ev('pronta')</script>`
