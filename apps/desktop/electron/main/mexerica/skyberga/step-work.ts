@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 798] -- One loop decides what each step may do next. */
+/* eslint max-lines: ["error", 811] -- One loop decides what each step may do next. */
 // Work in several steps across apps. It keeps what is left to do, waits out a pause, gives a slow
 // screen time to catch up and stops only when it is done or no longer knows what happened.
 import { randomUUID } from 'node:crypto'
@@ -39,7 +39,15 @@ import { bindDesktopShortcut } from './save-desktop.ts'
 import { gaveUpWith, misses, refusalCheck, safariForm } from './step-retry.ts'
 import { leftWhole, toldWhole, unproven } from './step-whole.ts'
 import { heldTabs, refusedSend, shownAfter } from './step-tab.ts'
-import { afterSend, afterStep, hasDraft, isBrowser, newRequest, NO_DRAFTS } from './recipient.ts'
+import {
+  afterSend,
+  afterStep,
+  hasBody,
+  hasDraft,
+  isBrowser,
+  newRequest,
+  NO_DRAFTS,
+} from './recipient.ts'
 import { effectRecord, reportedAs, startingReport, stepReport, stepsLeft } from './step-left.ts'
 import { cutWork, workLookup } from './step-lookup.ts'
 import { jobOf, resultRecord } from './step-result.ts'
@@ -392,7 +400,10 @@ export function createStepWork(deps: Deps) {
           const aim = sight.aim?.(chosen.role, chosen.label)
 
           if (!aim || aim === 'many') return fail('target_changed')
-          const { kind } = questionOf({ ...step, aim }, { window: target?.window })
+          const { kind } = questionOf(
+            { ...step, aim },
+            { window: target?.window, checkout: sight.checkout, body: hasBody(drafts) },
+          )
 
           if (unproven(step, aim, kind === 'pay')) return fail('target_changed')
           if (agreed === index && aimKey(aim) !== aimKey(step.aim)) return fail('target_changed')
@@ -432,6 +443,8 @@ export function createStepWork(deps: Deps) {
           const question = questionOf(step, {
             window: target?.window,
             picked: on && on !== 'many' ? on.name : null,
+            checkout: place.checked()?.checkout,
+            body: hasBody(drafts),
           })
 
           if (question.kind === 'pay' && deps.mayPay?.() === false) return fail('locked')

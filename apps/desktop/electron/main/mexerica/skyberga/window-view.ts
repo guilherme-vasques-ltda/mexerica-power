@@ -1,8 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 338] -- What one reading of a window tells is kept in one place. */
+/* eslint max-lines: ["error", 341] -- What one reading of a window tells is kept in one place. */
 import { createHash } from 'node:crypto'
 
-import { aimFor } from './aim.ts'
+import { aimFor, checkoutIn } from './aim.ts'
 import { eventIn } from './calendar-event.ts'
 import { endingOfButton } from './label-ending.ts'
 import { calledIn, redactedBeside, toldApart, withBeside } from './beside.ts'
@@ -64,6 +64,8 @@ export type Sight = {
   sends?: () => boolean
   /** The page, or a window with no page, has a password field. Nothing else is said of it. */
   secure?: boolean
+  /** The page asks for a card. Never sent. */
+  checkout?: ReturnType<typeof checkoutIn>
   /** It asks for a card. Null when none was seen and it was not read whole. */
   takesCard?: boolean | null
   /** What Calendar has open. In an editor, the event may not be saved. */
@@ -253,6 +255,7 @@ export function sightOf(snapshot: AxSnapshot, probe?: MessageProbe): Sight {
   return {
     screen: windowView(snapshot),
     secure: asksPassword(snapshot),
+    checkout: showsPage(snapshot) ? checkoutIn(snapshot) : null,
     takesCard: asksCard(snapshot.nodes) || (snapshot.cut ? null : false),
     event: eventIn(snapshot),
     named: (role) =>

@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
 
 import { books } from './booking-labels.ts'
-import { asksCard } from './confirm-policy.ts'
+import { asksCard, axLocks } from './confirm-policy.ts'
 import { fakeMac, fakeSession } from './fake-mac.ts'
 import { paysNow } from './pay-labels.ts'
 import { readWorkSteps } from './work-step.ts'
@@ -28,7 +28,8 @@ async function press(
   request: string,
   title?: string,
   around?: FakeControl[],
-  step: object = { action: 'click', role: 'AXButton', label },
+  step: object | object[] = { action: 'click', role: 'AXButton', label },
+  cut?: true,
 ) {
   const mac = fakeMac()
   const safari = mac.windows.Safari!
@@ -40,9 +41,10 @@ async function press(
   ] as FakeControl[]
   if (around) safari.controls = [...around, { ...safari.controls[2]!, inside: undefined }]
   if (title) safari.title = title
+  if (cut) safari.cut = cut
   mac.front = 'Safari'
   // Only a key goes to what has the cursor.
-  if ('keys' in step) mac.focusOf = () => ({ role: 'AXButton', label })
+  if (!Array.isArray(step) && 'keys' in step) mac.focusOf = () => ({ role: 'AXButton', label })
   const { steps, controller, hold, purchase } = await fakeSession(mac, { bar: false })
   const asked: [string, string | null][] = []
 
@@ -54,12 +56,12 @@ async function press(
     hold.accept(now.id)
   })
   const id = randomUUID()
-  const list = readWorkSteps([step])!
+  const list = readWorkSteps([step].flat())!
 
   steps.start(controller.grant()!, 'turn', id, list)
   const report = await steps.wait(id, 15_000)
 
-  return { asked, sent: mac.sent, reason: report?.steps[0]?.reason }
+  return { asked, sent: mac.sent, reason: report?.steps.at(-1)?.reason }
 }
 
 for (const label of ['Book', 'Encomendar', 'Reservar', 'Kostenpflichtig buchen']) {
@@ -104,6 +106,108 @@ test('a page that asks for a card takes the payment, whatever its title and addr
   const { asked } = await press('Reservar', wanted, undefined, card('Número de pessoas'))
 
   assert.deepEqual(asked, [['send', 'lab.test']])
+})
+
+test('what sends the form of a page that asks for a card asks to pay', async () => {
+  const click = (label: string, what: string) => ({
+    action: 'click',
+    role: 'AXButton',
+    label,
+    what,
+  })
+  const typed = ['Nome', 'Cidade'].map((label) => ({
+    action: 'type',
+    role: 'AXTextField',
+    label,
+    text: 'Rita',
+  }))
+  const fields = typed.map(({ role, label }) => ({ role, label }))
+  const wanted = 'Compra o ingresso para mim.'
+
+  for (const [label, last] of [
+    ['Enviar', click('Enviar', 'form')],
+    ['Concluir', click('Concluir', 'form')],
+    ['Enviar', { action: 'keys', keys: 'return', ends: 'send', what: 'form' }],
+  ] as const) {
+    const around = [...card('Número do cartão'), ...fields]
+    const run = (request: string, page = around) =>
+      press(label, request, undefined, page, [...typed, last])
+    const { asked } = await run(wanted)
+
+    assert.deepEqual(asked, [['pay', 'R$ 80,00 · lab.test']], JSON.stringify(last))
+    const alone = await run('preenche o meu cadastro')
+
+    assert.deepEqual([alone.asked, alone.sent, alone.reason], [[], [], 'locked'], label)
+    const plain = await run(wanted, [...card('Número de pessoas'), ...fields])
+
+    assert.deepEqual(plain.asked, [['send', 'lab.test']], label)
+  }
+})
+
+test('a form that pays is not sent from a page that was not read to its end', async () => {
+  const send = { action: 'click', role: 'AXButton', label: 'Enviar', ends: 'send', what: 'form' }
+  const run = (field: string) =>
+    press('Enviar', 'compra o livro', undefined, card(field), send, true)
+  const pays = await run('Número do cartão')
+
+  assert.deepEqual([pays.asked, pays.sent, pays.reason], [[], [], 'target_changed'])
+  // One that does not pay goes on, with its question.
+  const plain = await run('Nome')
+
+  assert.deepEqual([plain.asked, plain.sent], [[['send', 'lab.test']], ['Enviar']])
+})
+
+test('on a page that asks for a card, what is not its form stays what it is', async () => {
+  const page = [
+    ...card('Número do cartão'),
+    { role: 'AXTextField', label: 'Nome' },
+    { role: 'AXTextField', label: 'Cidade' },
+    { role: 'AXTextArea', label: 'Mensagem' },
+  ]
+  const to = 'Loja do Lago'
+  const run = (label: string, request: string, list?: object[]) =>
+    press(label, request, `${to} - Ingressos`, page, list)
+  const click = (label: string, what = 'message') => ({
+    action: 'click',
+    role: 'AXButton',
+    label,
+    ends: 'send',
+    what,
+    to,
+  })
+
+  // It names what goes, and the purchase is still to come.
+  for (const label of ['Enviar código', 'Opções de envio']) {
+    const { asked, sent } = await run(label, 'Compra o ingresso para mim.')
+
+    assert.deepEqual([asked, sent], [[['send', null]], [label]], label)
+  }
+  const message = { action: 'type', role: 'AXTextArea', label: 'Mensagem', text: 'Oi' }
+  const written = await run('Enviar', 'manda oi para a Loja do Lago', [message, click('Enviar')])
+
+  assert.deepEqual([written.asked, written.sent], [[['send', to]], ['Enviar']])
+  // An addressee alone makes no message of the form.
+  const typed = ['Nome', 'Cidade'].map((label) => ({
+    action: 'type',
+    role: 'AXTextField',
+    label,
+    text: 'Rita',
+  }))
+
+  for (const last of [
+    [click('Concluir')],
+    [message, click('Concluir', 'form')],
+    [{ action: 'keys', keys: 'return', ends: 'send', to }],
+  ]) {
+    const alone = await run('Concluir', 'preenche o meu cadastro', [...typed, ...last])
+
+    assert.deepEqual([alone.asked, alone.sent, alone.reason], [[], [], 'locked'])
+  }
+  const help = { role: 'AXButton', label: 'Ajuda', description: 'Veja como enviar o seu pedido' }
+  const nodes = [{ role: 'AXTextField', label: 'Número do cartão' }, help]
+  const lock = axLocks(nodes, { appName: 'Safari', windowTitle: to })(help, [])
+
+  assert.deepEqual(lock, { lock: null, clickLock: null })
 })
 
 test('a button that only finishes or goes on asks to pay on a page that asks for a card', async () => {
