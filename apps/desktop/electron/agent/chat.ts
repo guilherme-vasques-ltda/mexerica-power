@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable max-lines -- the origin's file plus the Mexerica hooks */
+import { turnedAway } from '../../shared/mexerica/page-access.ts'
 import { followsExistingChat } from '../agent-stream-retry.ts'
 import { readDeviceIdentity } from '../main/device-identity.ts'
 import { t } from '../main/i18n.ts'
@@ -249,11 +250,14 @@ export async function startChat(
         }
         state.reconnectAttempts += 1
         // Mexerica (MEP-725): no answer at all, so this device keeps the message and sends it
-        // again by itself, with the same id, until the server says it has it.
+        // again by itself, with the same id, until the server says it has it. A web page turned
+        // away at its own address keeps it at once: trying again there changes nothing.
+        const away = turnedAway(e) && !firstFrameSeen
+        const refused = away && !answered && state.reconnectAttempts === 1
+
         if (
-          !answered &&
-          state.reconnectAttempts >= UNANSWERED_ATTEMPTS &&
-          (await keepUnsentMessage(account, args, teamId))
+          (away || (!answered && state.reconnectAttempts >= UNANSWERED_ATTEMPTS)) &&
+          (await keepUnsentMessage(account, args, teamId, refused ? 'turned-away' : 'unanswered'))
         ) {
           emit({ type: 'kept' })
 

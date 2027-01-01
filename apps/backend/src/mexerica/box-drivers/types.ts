@@ -26,12 +26,23 @@ export type HostStart = { command: string; envs: Record<string, string> }
 export type CreateCloudMachine = {
   accountId?: string
   label: string
+  /** Names this order at the provider: asked again with the same one, it is the same machine. */
+  requestId?: string
+  /** Installs what the host needs, and must succeed before the host starts. */
+  setup?: HostStart
   /** Run once the machine is up; it joins the machine as a computer. */
   host: HostStart
   size?: string
 }
 
 export type BoxSnapshot = { snapshotId: string; name?: string; createdAt?: string }
+
+/** A machine as the provider lists it, with the order it came from. */
+export type ListedCloudMachine = {
+  machineId: string
+  requestId?: string
+  state: CloudMachineState
+}
 
 /** What the team's account with the provider has left, when the provider says. */
 export type BoxBalance = { amount: number; currency: string }
@@ -64,6 +75,8 @@ export type BoxDriver = {
   /** True once the machine is gone, also when it already was; false when it may still run. */
   destroy: (machine: CloudMachineRef) => Promise<boolean>
   state: (machine: CloudMachineRef) => Promise<CloudMachineState>
+  /** Every machine this server ordered that still exists there, recorded here or not. */
+  listOwn?: () => Promise<ListedCloudMachine[]>
   snapshot?: (machine: CloudMachineRef, name?: string) => Promise<{ snapshotId: string }>
   /** Only this machine's snapshots. */
   listSnapshots?: (machine: CloudMachineRef) => Promise<BoxSnapshot[]>

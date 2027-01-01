@@ -57,6 +57,7 @@ mock.module('./stream-errors.ts', {
   },
 })
 
+const { PageAccessError } = await import('../../shared/mexerica/page-access.ts')
 const { startChat } = await import('./chat.ts')
 const { onUnsentMessage } = await import('../mexerica/keep-unsent.ts')
 const { engineHold } = await import('../mexerica/engine-hold.ts')
@@ -233,4 +234,30 @@ test('one this device cannot keep waits for the update, then goes', async () => 
   await sent
   assert.ok(calls.length > 0)
   assert.equal(engineHold.busy(), false)
+})
+
+test('a send the page’s address turns away is handed over at once, and knows if it may have left', async () => {
+  const why: string[] = []
+  const answers = [
+    [() => Promise.reject(new PageAccessError())],
+    [() => Promise.reject(new TypeError('cut')), () => Promise.reject(new PageAccessError())],
+  ]
+
+  onUnsentMessage(async (_account, _args, _teamId, reason) => {
+    why.push(reason)
+
+    return true
+  })
+  for (const steps of answers) {
+    let calls = 0
+
+    mock.method(globalThis, 'fetch', async (url: unknown) =>
+      String(url).endsWith('/agent/chat') ? steps[calls++]!() : new Response(null, { status: 204 }),
+    )
+    events.length = 0
+    await startChat({ ...args, keepUnsent: 'turn' })
+    assert.equal(calls, steps.length)
+    assert.deepEqual(typesOf(), ['kept', 'end'])
+  }
+  assert.deepEqual(why, ['turned-away', 'unanswered'])
 })
