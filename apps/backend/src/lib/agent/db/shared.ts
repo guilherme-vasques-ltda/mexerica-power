@@ -259,6 +259,12 @@ export type AgentConversation = ConversationTaskState & {
   /** Runtimes this conversation left, so its files there stay readable after a move. */
   previousRuntimeUrls?: string[]
   mexericaPreviousEngine?: { runtimeId: string; config?: RuntimeDefaults }
+  /** Where a move between the embedded engine and Pi came from, for the way back. */
+  mexericaPiMove?: {
+    runtimeId: string
+    config?: RuntimeDefaults
+    workspace?: NonNullable<AgentConversation['workspace']>
+  }
   runtimeOperation?: { token: string; expiresAt: Date }
   runtimeMigration?: {
     fromRuntimeId?: string

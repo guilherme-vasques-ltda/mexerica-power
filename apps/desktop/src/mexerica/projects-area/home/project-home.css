@@ -162,7 +162,18 @@
 .project-home .project-home-narrow {
   display: none;
 }
-/* The settings lie over the chat, which stays as it was. */
+/* The issues and the settings lie over the chat, which stays as it was. */
+.project-home-issues {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  outline: none;
+}
+.project-home-issues header {
+  padding-inline-end: var(--project-bar-end);
+}
 .project-settings {
   position: absolute;
   inset: 0;

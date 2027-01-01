@@ -18,9 +18,16 @@ let issues = [...ISSUES]
 let tasks = [...TASKS]
 let linked: boolean | null = null
 let consent: 'yes' | 'no' | 'unset' | null = null
+let create: 'yes' | 'no' | null = null
 let sync = { enabled: true, createIssue: true }
 let kind: 'team' | 'project' | 'all' = 'team'
 let next = 61
+
+/** Forgets what a person answered, so one test does not start with another's yes. */
+export function forgetAnswers() {
+  consent = null
+  create = null
+}
 
 const ok = (value: unknown) => ({ ok: true, value })
 const failure = (status: number, code: string, message: string) => ({
@@ -43,6 +50,8 @@ function linkState(screen: string): LinkState {
     canEdit: true,
     canWrite: screen !== 'readonly' && screen !== 'issuereadonly',
     consent: consent ?? (screen === 'consent' ? 'unset' : 'yes'),
+    create: create ?? (['consent', 'askcreate'].includes(screen) ? 'unset' : 'yes'),
+    askCreate: screen === 'askcreate' && create === null,
     link: {
       kind,
       id: kind === 'all' ? null : kind === 'team' ? SHOP.id : PROJECTS.reab.id,
@@ -117,9 +126,14 @@ export async function answer(screen: string, op: IssuesOperation | { kind: 'capa
     case 'projectIssueUnreact':
     case 'projectIssueStart':
     case 'projectIssueBots':
+    case 'projectIssueSplit':
+    case 'projectIssueSplitCancel':
       return pageAnswer(screen, op, issues)
     case 'capabilities':
-      return ok({ projects: 1, ...(screen !== 'noserver' && { projectIssues: 1 }) })
+      return ok({
+        projects: 1,
+        ...(screen !== 'noserver' && { projectIssues: 1, projectIssueSplit: 1 }),
+      })
     case 'projectIssueLink':
       return screen === 'error' ? failure(500, 'internal', 'Internal error') : ok(linkState(screen))
     case 'projectIssueMeta':
@@ -229,7 +243,9 @@ export async function answer(screen: string, op: IssuesOperation | { kind: 'capa
 
       return ok(undefined)
     case 'projectIssueConsent':
-      consent = op.allowed ? 'yes' : 'no'
+      if (op.create === undefined) consent = op.allowed ? 'yes' : 'no'
+      if (op.create !== undefined || (op.creating && sync.createIssue))
+        create = (op.create ?? true) ? 'yes' : 'no'
 
       return ok({ consent })
     case 'projectIssueChoose':
