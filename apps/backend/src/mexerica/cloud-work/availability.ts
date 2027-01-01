@@ -21,7 +21,7 @@ export const cloudReason = (refused: SpanRefusal | 'off'): CloudRefusal =>
 
 export async function cloudAvailability(
   { teamId, userId }: { teamId: string; userId: string },
-  deps: CloudWorkDeps,
+  deps: Pick<CloudWorkDeps, 'now' | 'limits' | 'isMember' | 'hasAi'>,
 ): Promise<CloudAvailability> {
   const now = deps.now()
   const limits = await deps.limits(teamId, now)

@@ -12,6 +12,7 @@ import type { DriverResult } from './session-controller.ts'
 import { isFreshGeometry } from './geometry.ts'
 import type { ControlIdentity } from './control-identity.ts'
 import type { DraftCheck } from './step-draft.ts'
+import type { Part } from './field-reader.ts'
 
 type Request = {
   pid: number
@@ -31,9 +32,12 @@ type Request = {
   role: string
   controlIdentity?: ControlIdentity
   draft?: DraftCheck
+  /** What has to be selected still, with the same text around it, for anything to be written. */
+  chosen?: Part
   bounds: Bounds
   button?: string
   text?: string
+  replace?: true
   direction?: string
   amount?: number
   keys?: string

@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 365] -- The Skyberga wiring stays in one place. */
+/* eslint max-lines: ["error", 375] -- The Skyberga wiring stays in one place. */
 import { join } from 'node:path'
 import { app, clipboard, screen } from 'electron'
 import { abortChat } from '../../../agent/chat-abort.ts'
@@ -49,6 +49,7 @@ import { createSessionInk } from './session-ink.ts'
 import { sessionPictures } from './session-pictures.ts'
 import { cloudRequest, matches } from './session-link.ts'
 import { createHold } from './hold.ts'
+import { createUndoText } from './undo-text.ts'
 import { createPurchase } from './purchase.ts'
 import { asksFirst } from './click-question.ts'
 import { createWork } from './work.ts'
@@ -207,6 +208,11 @@ export function createDesktopSession(state: PanelState) {
     () => isExecutionMode(live?.mode),
     (id) => exclusions.includes(id) || state.hud?.captureExclusion() === id,
   )
+  const undo = createUndoText(driver, {
+    executable: process.platform === 'darwin' ? executor : undefined,
+    look: surfaces.lookInFront,
+    grant: () => live,
+  })
   const pointCapture = createLiveCapture({ ...pictures.options, look: surfaces.sight })
   const pointed = createPointed(decide)
   const runner = createActionRunner({
@@ -224,7 +230,7 @@ export function createDesktopSession(state: PanelState) {
 
       if (drop) state.hud?.dropsAt(toElectron(drop))
 
-      return driver.prepare(...args)
+      return undo.prepare(...args)
     },
     highlight: overlay.preclick,
     describeSensitiveAction,
@@ -243,6 +249,7 @@ export function createDesktopSession(state: PanelState) {
     previewLost: () => pointing.previewLost(),
     launchGuard: (options) => {
       spareExecutor.keep(executor)
+      undo.ready()
 
       return startSkybergaInputGuard(guardPath, join(root, 'cua-permission'), attach(options))
     },
@@ -252,7 +259,7 @@ export function createDesktopSession(state: PanelState) {
     prepareQuickInput: (input, target, signal) => {
       runner.acted()
 
-      return driver.prepareQuickInput(input, target, signal)
+      return undo.prepareQuickInput(input, target, signal)
     },
     ...runner,
     show: overlay.show,
@@ -304,6 +311,7 @@ export function createDesktopSession(state: PanelState) {
   const { controller } = runtime
 
   controller.subscribe(({ state }) => driver.holdProbe(state === 'confirming_crop'))
+  controller.subscribe(({ state }) => state === 'stopped' && undo.clear())
   const changed = () => state.barMoved?.()
   const pointing = desktopPointing({
     ...{ runtime, driver, live: () => live, dir, root, changed },
@@ -323,6 +331,7 @@ export function createDesktopSession(state: PanelState) {
 
   return {
     ink,
+    undo,
     pointed,
     pointing,
     runtime,
