@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // What a field said before Skyberga wrote in it, so that "undo" can put it back with no model. The
 // texts stay in this process, for ten minutes at most, and never reach a log, the server or the AI.
-import { existsSync } from 'node:fs'
+import { appendFileSync, existsSync } from 'node:fs'
 import { ordinaryOrigin } from './browser-page.ts'
 import { confirmReason } from './confirm-policy.ts'
 import { askField, READ_MS } from './field-reader.ts'
@@ -21,6 +21,7 @@ import type { WindowAddress } from './safety-gate.ts'
 import type { Sample } from './surface-look.ts'
 import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
 
+const clock = (what: string, from: number) => appendFileSync('/tmp/undo-times.log', `${what} ${Math.round(performance.now() - from)}\n`)
 export const KEEP_MS = 10 * 60_000
 /** What the executor writes at once. */
 const MAX_BACK = 4096
@@ -73,7 +74,10 @@ export function createUndoText(
     signal: AbortSignal,
     where: Partial<Field> & { part?: Part },
   ) {
+    const t0 = performance.now()
     const seen = !existsSync('/tmp/sem-leitura') && executable && grant()?.mode === 'act' ? await look(signal) : null
+    clock('look', t0)
+    const t1 = performance.now()
 
     if (!seen || !executable || seen.windowId !== target.windowId) return null
     if (seen.appPid !== target.appPid || isShellSurface(seen)) return null
@@ -87,6 +91,7 @@ export function createUndoText(
       signal,
     )
 
+    clock('field', t1)
     return answer && { ...answer, tab: tabOf(seen) }
   }
 
@@ -146,6 +151,8 @@ export function createUndoText(
     const { role, bounds } = was
     const signal = AbortSignal.timeout(2 * READ_MS)
 
+    const t4 = performance.now()
+    if (existsSync('/tmp/so-antes')) return
     settling = (async () => {
       let is = await read(target, signal, { role, bounds })
 
@@ -155,6 +162,7 @@ export function createUndoText(
       }
       if (is && grant()?.sessionId === sessionId) keep(target, sessionId, was, is)
       else forget()
+      clock('after', t4)
     })()
   }
 
@@ -164,11 +172,14 @@ export function createUndoText(
       const [intent, , signal] = args
       const { target } = intent
 
+      const t2 = performance.now()
       await settling
+      clock('waited', t2)
+      const t3 = performance.now()
       const writes = intent.action === 'type_text' && !intent.browser
       const [was, job] = await Promise.all([
-        writes ? read(target, signal, { role: target.semantic.role, bounds: target.bounds }) : null,
-        driver.prepare(...args),
+        writes ? read(target, signal, { role: target.semantic.role, bounds: target.bounds }).finally(() => clock('before', t3)) : null,
+        driver.prepare(...args).finally(() => clock('engine', t3)),
       ])
 
       return (

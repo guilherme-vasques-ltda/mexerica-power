@@ -1,7 +1,7 @@
 // Disposable proof, never merged: on the installed app, Skyberga writes in a field and "desfaz" puts
 // back what was there. The texts are invented, and the page or the app says what each field has.
 import { execFileSync, spawnSync } from 'node:child_process'
-import { rmSync, writeFileSync } from 'node:fs'
+import { readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
@@ -85,7 +85,7 @@ const step = (label, text) => ({
   label,
   text,
 })
-const textEdit = () => osa('tell application "TextEdit" to get text of document 1')
+const textEdit = () => osa('tell application "System Events" to tell process "TextEdit" to get value of text area 1 of scroll area 1 of window 1')
 
 async function round(where, name, before, steps, read) {
   const record = { where, name, before }
@@ -210,19 +210,29 @@ try {
 
     // The same request of six fields, with and without the readings, in turns.
     const six = FIELDS.map((label) => step(label, `${label} novo`))
-    for (let turn = 0; turn < 12; turn++) {
-      const reads = turn % 2 === 0
-      if (reads) rmSync(OFF, { force: true })
-      else writeFileSync(OFF, '')
+    for (let turn = 0; turn < 18; turn++) {
+      const arm = ['both', 'none', 'before only'][turn % 3]
+      rmSync(OFF, { force: true })
+      rmSync('/tmp/so-antes', { force: true })
+      if (arm === 'none') writeFileSync(OFF, '')
+      if (arm === 'before only') writeFileSync('/tmp/so-antes', '')
       await fill(Object.fromEntries(FIELDS.map((label) => [label, 'x'])))
+      writeFileSync('/tmp/undo-times.log', '')
       const began = performance.now()
       await writes(`seis ${browser}`.toLowerCase(), six)
       const done = await until(() => now.Apelido !== 'x' && now.at, 40_000)
-      result.speed.push({ browser, turn, reads, ms: done && Math.round(done - began), filled: FIELDS.every((label) => now[label].includes('novo')) })
+      await sleep(600)
+      const parts = {}
+      for (const line of readFileSync('/tmp/undo-times.log', 'utf8').split('\n').filter(Boolean)) {
+        const [what, ms] = line.split(' ')
+        ;(parts[what] ??= []).push(Number(ms))
+      }
+      result.speed.push({ browser, turn, arm, ms: done && Math.round(done - began), filled: FIELDS.every((label) => now[label].includes('novo')), parts })
       say(JSON.stringify(result.speed.at(-1)))
       save()
-      await sleep(1500)
+      await sleep(1000)
     }
+    rmSync('/tmp/so-antes', { force: true })
     rmSync(OFF, { force: true })
     sh('pkill', ['-x', browser])
     await sleep(1500)
