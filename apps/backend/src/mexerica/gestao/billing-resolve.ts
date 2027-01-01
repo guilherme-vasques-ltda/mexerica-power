@@ -4,6 +4,7 @@ import { teams } from '@/lib/identity/shared'
 
 import { planResolution } from '../cloud-commerce/billing-waiting'
 import { billingActionFingerprint } from '../cloud-commerce/billing-action-state'
+import { noteFailedRefunds } from '../cloud-checkout/refund-failed'
 import { cloudCheckouts } from '../cloud-checkout/store'
 import { ordersInPurchase } from '../cloud-stock/orders'
 
@@ -24,6 +25,20 @@ const RESOLUTIONS: string[] = [
 
 export const isResolution = (action: string): action is ResolutionName =>
   RESOLUTIONS.includes(action)
+
+/** Before money goes back again: a refund the bank sent back may have no notice here yet. */
+export async function failedRefundsKnown(
+  { action, purchaseId }: BillingActionRequest,
+  ports: SalePorts,
+  now: Date,
+) {
+  if (action !== 'refund' && action !== 'resolve_refund') return true
+
+  return noteFailedRefunds(purchaseId, ports, now).then(
+    () => true,
+    () => false,
+  )
+}
 
 const EFFECTS = {
   settled: 'payment_recorded_as_settled_by_hand',

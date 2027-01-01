@@ -1,4 +1,5 @@
 import type { StockQuote } from '../cloud-stock/commerce'
+import type { FailedRefund } from './ports'
 import type { CloudRefundRequest, RenewalRecord } from './store'
 
 /** Settled in our records alone; the provider is only read. */
@@ -12,7 +13,7 @@ export type ResolutionCommand =
   | { action: 'resolve_handoff'; how: 'resume_delivery' | 'close_waiting' }
   | { action: 'retry_refund'; hold: NonNullable<CloudRefundRequest['hold']> }
   /** The money went back outside the provider. `closes` the purchase that waited for it. */
-  | { action: 'resolve_refund'; refundIds: string[]; closes: boolean }
+  | { action: 'resolve_refund'; refunds: FailedRefund[]; closes: boolean }
 
 export type ResolutionName = ResolutionCommand['action']
 

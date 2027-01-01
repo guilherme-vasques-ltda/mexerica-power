@@ -2,7 +2,7 @@
 import { cloudRefundRequests } from '../cloud-checkout/store'
 import { ordersInPurchase } from '../cloud-stock/orders'
 
-import type { SalePorts } from '../cloud-checkout/ports'
+import type { FailedRefund, SalePorts } from '../cloud-checkout/ports'
 import type {
   BillingActionName,
   CheckoutRecord,
@@ -17,6 +17,9 @@ export const HELD_REVIEWS = ['refund_disputed', 'refund_incomplete']
 
 export type WaitingAction = { action: BillingActionName; how?: string }
 
+const totalOf = (refunds: FailedRefund[]) =>
+  refunds.reduce((total, { amountMinor }) => total + amountMinor, 0)
+
 /** Delivered fewer computers than its subscription goes on charging for. */
 export const paysForMore = (sale: CheckoutRecord) =>
   sale.phase === 'linked' &&
@@ -30,6 +33,8 @@ export const paysForMore = (sale: CheckoutRecord) =>
 export function waitingFor(sale: CheckoutRecord): {
   reason: string
   actions: WaitingAction[]
+  /** Still to return to the customer. */
+  amount?: { minor: number; currency: string }
 } | null {
   if (sale.paymentReview)
     return {
@@ -64,6 +69,14 @@ export function waitingFor(sale: CheckoutRecord): {
           : []),
         { action: 'resolve_refund' },
       ],
+      ...(sale.failedRefunds?.length
+        ? {
+            amount: {
+              minor: totalOf(sale.failedRefunds),
+              currency: sale.failedRefunds[0]!.currency,
+            },
+          }
+        : {}),
     }
   if (paysForMore(sale))
     return {
@@ -114,10 +127,10 @@ export async function planResolution(
 
   if (action === 'resolve_refund' && !closes)
     return {
-      command: { action, refundIds: failed.map(({ id }) => id), closes },
+      command: { action, refunds: failed, closes },
       details: {
         payment: {
-          amountMinor: failed.reduce((total, { amountMinor }) => total + amountMinor, 0),
+          amountMinor: totalOf(failed),
           currency: failed[0]!.currency,
           paidAt: null,
         },
@@ -155,7 +168,7 @@ export async function planResolution(
   if (action === 'resolve_refund')
     return stripe.subscriptionActive
       ? { code: 'subscription_active' }
-      : { command: { action, refundIds: failed.map(({ id }) => id), closes }, details }
+      : { command: { action, refunds: failed, closes }, details }
   const payment = { review: sale.paymentReview!, invoiceId: stripe.invoiceId }
 
   if (how === 'recheck')

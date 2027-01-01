@@ -80,16 +80,23 @@ async function applyToPurchase(
     return lifted.matchedCount === 1 && resolved.matchedCount === 1
   }
   if (command.action === 'resolve_refund') {
-    const { refundIds, closes } = command
+    const { refunds, closes } = command
+    const byHand: Record<string, number> = {}
+
+    for (const { paymentId, amountMinor } of refunds)
+      byHand[`returnedByHand.${paymentId}`] =
+        (byHand[`returnedByHand.${paymentId}`] ?? 0) + amountMinor
     const settled = await cloudCheckouts().updateOne(
       {
         ...unlocked,
         ...(closes ? { review: 'refund_failed' } : {}),
-        ...(refundIds.length
-          ? { failedRefunds: { $size: refundIds.length }, 'failedRefunds.id': { $all: refundIds } }
-          : { failedRefunds: { $exists: false } }),
+        failedRefunds: refunds.length ? refunds : { $exists: false },
       },
-      { $unset: { failedRefunds: '' }, $addToSet: { settledRefunds: { $each: refundIds } } },
+      {
+        $unset: { failedRefunds: '' },
+        $addToSet: { settledRefunds: { $each: refunds.map(({ id }) => id) } },
+        ...(refunds.length ? { $inc: byHand } : {}),
+      },
       { session },
     )
 

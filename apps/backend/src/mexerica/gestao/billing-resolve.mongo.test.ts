@@ -9,6 +9,7 @@ import { teams } from '@/lib/identity/shared'
 
 import { receiveSaleEvent } from '../cloud-checkout/events'
 import { processRefundRequest } from '../cloud-checkout/refund'
+import { noteFailedRefunds } from '../cloud-checkout/refund-failed'
 import { watchRetainedPayment } from '../cloud-checkout/retained-payment'
 import {
   cloudBillingActions,
@@ -597,6 +598,85 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('purchases stopped for a person',
     expect(await shown()).toBeUndefined()
   })
 
+  /** A delivered purchase with one payment of 10, returned in full and sent back by the bank. */
+  async function sentBack() {
+    const sale = await stopped({})
+    const paymentId = 'b'.repeat(64)
+    const back = { id: 'a'.repeat(64), paymentId, amountMinor: 10, currency: 'xxx' }
+    const gestao = panel(() => latest(sale))
+    const provider = { refunded: 0, failed: [back], down: false }
+
+    Object.assign(gestao.ports, {
+      failedRefunds: async () => {
+        if (provider.down) throw new Error('down')
+
+        return provider.failed
+      },
+      payment: async () => ({
+        id: paymentId,
+        date: NOW,
+        description: 'Fixture',
+        amountMinor: 10,
+        currency: 'xxx',
+        methodKind: 'card',
+        status: 'paid',
+        ...(provider.refunded ? { refundedMinor: provider.refunded } : {}),
+      }),
+      refundPayment: async (_order: string, _payment: string, amountMinor: number) => {
+        provider.refunded += amountMinor
+
+        return { status: 'applied' }
+      },
+    } satisfies Partial<SalePorts>)
+    const refund = (amountMinor: number) => ({
+      ...bodyFor(sale, 'refund'),
+      paymentId,
+      amountMinor,
+    })
+    const waiting = async () =>
+      (await billingSummary(NOW)).waiting.find(({ purchaseId }) => purchaseId === sale._id)
+
+    return { sale, gestao, provider, refund, waiting }
+  }
+
+  test('a refund made again settles what the bank sent back, and only what is missing stays', async () => {
+    const { sale, gestao, provider, refund, waiting } = await sentBack()
+
+    // No notice came yet: the refund itself finds what was sent back.
+    expect((await act(gestao, refund(4))).status).toBe(200)
+    expect(await waiting()).toMatchObject({ amount: { minor: 6, currency: 'xxx' } })
+    expect((await act(gestao, refund(6))).status).toBe(200)
+    expect(provider.refunded).toBe(10)
+    expect(await waiting()).toBeUndefined()
+    await gestao.post('/v1/billing/preview', refund(1))
+    expect((await saleOf(sale)).failedRefunds).toBeUndefined()
+  })
+
+  test('money returned by hand is never returned again by the provider', async () => {
+    const { gestao, provider, refund, sale, waiting } = await sentBack()
+
+    expect((await act(gestao, refund(4))).status).toBe(200)
+    expect((await act(gestao, bodyFor(sale, 'resolve_refund'))).status).toBe(200)
+    expect(await waiting()).toBeUndefined()
+    expect(await gestao.post('/v1/billing/preview', refund(1))).toMatchObject({
+      status: 409,
+      body: { error: { code: 'amount_too_high' } },
+    })
+    expect(provider.refunded).toBe(4)
+  })
+
+  test('without knowing what the bank sent back, no money goes back and nothing is settled', async () => {
+    const { sale, gestao, provider, refund } = await sentBack()
+
+    await gestao.post('/v1/billing/preview', refund(1))
+    provider.down = true
+    for (const body of [refund(1), bodyFor(sale, 'resolve_refund')])
+      expect(await gestao.post('/v1/billing/preview', body)).toMatchObject({
+        status: 503,
+        body: { error: { code: 'provider_unavailable' } },
+      })
+  })
+
   test('a purchase whose refund the bank refused is asked once and closed by a person', async () => {
     const sale = await stopped(
       { phase: 'open', refundRequestedAt: NOW, review: 'refund_requested' },
@@ -615,6 +695,12 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('purchases stopped for a person',
       },
     }
 
+    Object.assign(gestao.ports, {
+      failedRefunds: async () => [
+        { id: 'd'.repeat(64), paymentId: 'e'.repeat(64), amountMinor: 1, currency: 'xxx' },
+      ],
+    } satisfies Partial<SalePorts>)
+    ports.failedRefunds = gestao.ports.failedRefunds
     await stockOrders().updateMany(
       { purchaseId: sale._id },
       { $set: { status: 'reserved', refundRequested: true } },
@@ -640,6 +726,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('purchases stopped for a person',
     expect(await saleOf(sale)).toMatchObject({ phase: 'released', refundedAt: expect.any(Date) })
     expect(await cloudRefundRequests().findOne({ _id: sale._id })).toBeNull()
     expect(await stockOrders().countDocuments({ purchaseId: sale._id })).toBe(0)
+    // Its notice comes only now: a person already settled it.
+    await noteFailedRefunds(sale._id, ports, NOW)
+    expect((await saleOf(sale)).failedRefunds).toBeUndefined()
   })
 
   test('the same answer repeats, and a purchase that changed is refused whole', async () => {

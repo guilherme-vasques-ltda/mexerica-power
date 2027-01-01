@@ -169,6 +169,8 @@ export type CheckoutRecord = {
   failedRefunds?: FailedRefund[]
   /** The ones a person settled: the same event never brings them back. */
   settledRefunds?: string[]
+  /** By payment: money a person returned another way, which the provider does not know of. */
+  returnedByHand?: Record<string, number>
   /** First provider-confirmed payment time, whether or not the plan was granted. */
   paymentConfirmedAt?: Date
   /** A payment after the retention deadline needs an operator before this machine can move. */
