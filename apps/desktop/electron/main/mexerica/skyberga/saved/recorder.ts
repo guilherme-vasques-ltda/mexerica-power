@@ -92,6 +92,8 @@ export function createSavedRecorder(
       const stops = last?.reason === 'locked' && typesSecret(steps[last.index]!)
 
       if (last?.reason === 'locked' && !stops) return spoil('secret')
+      // The person does that step by hand, and without it the rest would be another request.
+      if (last?.reason === 'protected_app') return spoil('other')
       if (report.status !== 'done' && report.status !== 'failed') {
         if (over.length || report.status === 'uncertain') spoil('other')
 
