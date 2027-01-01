@@ -77,7 +77,7 @@ export function WhatsNewDialog({
             <div className="flex items-center gap-1 text-[12px] tabular-nums text-secondary">
               <IconButton
                 label={t('Previous page')}
-                icon={<ChevronLeft className="rtl:-scale-x-100" />}
+                icon={<ChevronLeft />}
                 disabled={index === 0}
                 onClick={() => setIndex(index - 1)}
               />
@@ -86,7 +86,7 @@ export function WhatsNewDialog({
               </span>
               <IconButton
                 label={t('Next page')}
-                icon={<ChevronRight className="rtl:-scale-x-100" />}
+                icon={<ChevronRight />}
                 disabled={last}
                 onClick={() => setIndex(index + 1)}
               />

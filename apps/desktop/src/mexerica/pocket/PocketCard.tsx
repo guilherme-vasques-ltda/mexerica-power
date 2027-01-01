@@ -93,8 +93,8 @@ export const PocketCard = forwardRef<HTMLDivElement, PocketCardProps>(function P
               <ChevronRight
                 aria-hidden
                 className={twMerge(
-                  'size-3.5 transition-transform motion-reduce:transition-none rtl:-scale-x-100',
-                  open && 'rotate-90 rtl:scale-x-100',
+                  'size-3.5 transition-transform motion-reduce:transition-none',
+                  open && 'rotate-90',
                 )}
               />
             </button>

@@ -15,11 +15,13 @@ export type FailedReplyCause =
   | 'usage_limit'
   | 'balance_exhausted'
   | 'auth'
+  | 'no_model'
   | 'other'
 
 // A notice may follow the adapter's `Internal error: ` or a `> ` line, not only start the text.
 const LEAD = String.raw`(?:^|\n|[:>] )`
 const CAUSES: [Exclude<FailedReplyCause, 'other'>, RegExp][] = [
+  ['no_model', /\bNo model chosen: connect an AI or choose a model\b/u],
   [
     'context_too_long',
     /context_length_exceeded|exceeds? the (?:model(?:['’]s)? )?context (?:limit|length|window)|maximum context length|prompt is too long|out of room in the model['’]s context window|total text input size exceeds|too large to compact/iu,
@@ -83,6 +85,8 @@ export function failedReplyReason(cause: FailedReplyCause): string {
       return t('Usage limit reached')
     case 'auth':
       return t('The API key or sign-in was rejected')
+    case 'no_model':
+      return t('No model chosen yet.')
     case 'other':
       return t('Something went wrong')
   }

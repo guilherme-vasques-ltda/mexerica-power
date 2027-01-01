@@ -145,7 +145,7 @@ export function CalendarPeriod({
                 label={mode === 'week' ? t('Previous week') : t('Previous')}
                 shortcut="←"
                 aria-keyshortcuts="ArrowLeft"
-                icon={<ChevronLeft className="rtl:rotate-180" aria-hidden />}
+                icon={<ChevronLeft aria-hidden />}
                 onClick={() => step(-1)}
               />
               <Button variant="ghost" size="xs" aria-keyshortcuts="T" onClick={goToday}>
@@ -155,7 +155,7 @@ export function CalendarPeriod({
                 label={mode === 'week' ? t('Next week') : t('Next')}
                 shortcut="→"
                 aria-keyshortcuts="ArrowRight"
-                icon={<ChevronRight className="rtl:rotate-180" aria-hidden />}
+                icon={<ChevronRight aria-hidden />}
                 onClick={() => step(1)}
               />
             </div>

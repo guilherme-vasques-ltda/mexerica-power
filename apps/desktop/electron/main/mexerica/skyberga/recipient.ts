@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 320] -- What a step is and what it does are read in one place. */
+/* eslint max-lines: ["error", 323] -- What a step is and what it does are read in one place. */
 // Who a message goes to. The Bot says who it is for, and only the window can say who is open: how
 // its title begins, or the heading above where the message is written. A name anywhere else, such as
 // in a list of conversations, inside a message or after the first part of the title, proves nothing.
@@ -204,6 +204,9 @@ const here = (places: Places, at: string | null) =>
 
 /** Whether there is text to send here. */
 export const hasDraft = ({ at, waiting }: Drafts) => here(waiting, at)
+
+/** Whether the text of a message was written here, and not only the fields of a form. */
+export const hasBody = ({ at, written }: Drafts) => here(written, at)
 
 /** Who it is for and the text are both written: a message, whatever it is called. */
 const hasMessage = ({ at, addressed, written }: Drafts) => here(addressed, at) && here(written, at)

@@ -87,7 +87,7 @@ export function LiveCallBar({
             }
           >
             <span className="truncate">{mine.destination ?? t('Open conversation')}</span>
-            <ChevronRight className="h-3.5 w-3.5 shrink-0 text-secondary rtl:rotate-180" />
+            <ChevronRight className="h-3.5 w-3.5 shrink-0 text-secondary" />
           </button>
         ) : (
           mine.destination && (

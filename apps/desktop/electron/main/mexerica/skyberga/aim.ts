@@ -69,6 +69,12 @@ function paidAt({ nodes, cut }: Window, button: Node) {
 
   if (card && (twinsOf(nodes, button).length || (amountsIn(card).length === 1 && !isPart(card))))
     return card
+
+  return totalOf({ nodes, cut })
+}
+
+/** The only total that the window shows. */
+function totalOf({ nodes, cut }: Window) {
   if (cut) return null
   const totals = new Set(
     nodes.flatMap(({ label, title, description }) =>
@@ -78,6 +84,10 @@ function paidAt({ nodes, cut }: Window, button: Node) {
 
   return totals.size === 1 ? [...totals][0]! : null
 }
+
+/** A page that asks for a card, and the total it shows: what sends its form pays. */
+export const checkoutIn = (window: Window) =>
+  asksCard(window.nodes) ? { total: totalOf(window) } : null
 
 /** What a press on this part of the window does. */
 export function aimAt(window: Window, node: Node | undefined): Aim | null {

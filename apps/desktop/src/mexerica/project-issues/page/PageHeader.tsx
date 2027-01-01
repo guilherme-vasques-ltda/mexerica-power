@@ -89,7 +89,7 @@ export function PageHeader({
     <header className="flex min-h-[52px] shrink-0 items-center gap-1.5 border-b border-line-control pe-3.5 ps-2.5">
       <IconButton
         label={backTo ? t('Back to {id}', { id: backTo }) : t('Back to the issues')}
-        icon={<ArrowLeft className="rtl:rotate-180" aria-hidden />}
+        icon={<ArrowLeft aria-hidden />}
         onClick={onBack}
       />
       <nav aria-label={t('Path')} className="flex min-w-0 items-center gap-1 text-[13px]">
@@ -106,19 +106,13 @@ export function PageHeader({
                   {each.identifier} {each.title}
                 </span>
               </button>
-              <ChevronRight
-                className="h-3.5 w-3.5 shrink-0 text-tertiary rtl:rotate-180"
-                aria-hidden
-              />
+              <ChevronRight className="h-3.5 w-3.5 shrink-0 text-tertiary" aria-hidden />
             </span>
           ))
         ) : (
           <>
             <span className="text-secondary">{t('Issues')}</span>
-            <ChevronRight
-              className="h-3.5 w-3.5 shrink-0 text-tertiary rtl:rotate-180"
-              aria-hidden
-            />
+            <ChevronRight className="h-3.5 w-3.5 shrink-0 text-tertiary" aria-hidden />
           </>
         )}
         {issue && (
