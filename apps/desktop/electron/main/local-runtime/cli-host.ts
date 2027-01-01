@@ -50,6 +50,7 @@ import { stopAllComputerAccess } from './computer-access.ts'
 import { LocalRuntimeController } from './controller.ts'
 import { cuaInputCleanup } from './cua-host.ts'
 import { cliAccess } from '../../mexerica/computer-access/tunnel.ts'
+import { removeLeftVaultFiles } from '../../mexerica/vault-openings.ts'
 import { enableDesktopPool, watchDesktops } from './desktop-pool.ts'
 import { deviceCredentialFor, exitRevoked, ownsMachine, tunnelUrlFor } from './device-credential.ts'
 import { envProxy } from './env-proxy.ts'
@@ -59,6 +60,7 @@ import { bundledModelProbe } from './bundled-model-probe.ts'
 import { hostMemoryProtection } from './memory-protection.ts'
 import { collectRunningRuntimes } from './memory-protection-host.ts'
 import { includeBundledPi } from '../mexerica/bundled-pi.ts'
+import { createPiSwitch } from '../mexerica/pi-switch.ts'
 import { hostMemoryLimit } from '../mexerica/machine-memory/host.ts'
 import { OpenabProcess } from './openab-process.ts'
 import { poolDesktops } from './pool-desktops.ts'
@@ -155,6 +157,10 @@ if (!bundle()) {
   process.exit(1)
 }
 includeBundledPi(bundleRoot, dataDir)
+const piSwitch = createPiSwitch(
+  () => controller,
+  () => tunnel?.sendStatus(),
+)
 const engine = MEXERICA_ENGINE_VPS_ENABLED
   ? startVps(deviceCredential, dataDir, bundleRoot, vaultCli, () => tunnel?.sendStatus())
   : undefined
@@ -203,6 +209,7 @@ const deps: ConstructorParameters<typeof LocalRuntimeController>[0] = {
     const hostStatus = () => ({ ...status(), ...engine?.status() })
 
     tunnel = new RuntimeTunnelClient({
+      pi: piSwitch,
       instances,
       activity: autoUpdate.activity,
       sampleMetrics: memoryLimit.sample(readDeviceMetrics, () =>
@@ -273,6 +280,8 @@ const deps: ConstructorParameters<typeof LocalRuntimeController>[0] = {
 }
 // The operator's own model provider, from this process's environment (host-provider.ts).
 const controller = new LocalRuntimeController(withHostProvider(process.env, deps))
+
+removeLeftVaultFiles()
 const sendStatus = () => tunnel?.sendStatus()
 
 // A desktop appearing or going changes the status; the pool directory says when.

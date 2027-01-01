@@ -1,0 +1,145 @@
+// Cloud work against a real MongoDB and the stand-in provider, with time moved by hand. A host
+// started there joins as its computer would, unless the test holds it back.
+import { randomUUID } from 'node:crypto'
+
+import { agentDevices } from '@/lib/agent/devices/store'
+
+import { boatDriver } from '../box-drivers/boat/driver'
+import { fakeBoatApi } from '../box-drivers/boat/fake-api'
+import { mongoCloudMachineStore } from '../box-drivers/machines'
+import { boxDriverRegistry } from '../box-drivers/registry'
+
+import { joinCloudMachine } from './device'
+import { closeSpansOf } from './spans'
+
+import type { CloudWorkDeps } from './deps'
+import type { SpanLimits } from './spans'
+
+const HOUR = 3_600
+
+export const LIMITS: SpanLimits = {
+  teamSeconds: 20 * HOUR,
+  maxRunning: 2,
+  microsPerHour: 1_000,
+  dailyMicros: 1_000_000,
+}
+
+export function cloudBench(start = new Date('2026-12-10T08:00:00Z')) {
+  const machines = mongoCloudMachineStore()
+  const limits = new Map<string, SpanLimits | null>()
+  const tokens = new Map<string, { userId: string; cloudMachineId: string }>()
+  const online = new Map<string, number>()
+  const working = new Set<string>()
+  const removed: string[] = []
+  const told: string[] = []
+  const outside = new Set<string>()
+  let now = start
+  let joins = true
+  const key = (userId: string, deviceId: string) => `${userId}/${deviceId}`
+
+  async function join(env: Record<string, string>, sandboxId: string) {
+    const token = env.NUPHOS_JOIN_TOKEN
+
+    if (!joins) return
+    if (token) {
+      const claim = tokens.get(token)
+
+      tokens.delete(token)
+      if (claim)
+        await joinCloudMachine(
+          claim.cloudMachineId,
+          claim.userId,
+          { platform: 'linux' },
+          { credentialHash: token, credentialIssuedAt: now },
+        )
+    }
+    const row = (await machines.listWork()).find((one) => one.machineId === sandboxId)
+
+    if (row?.deviceId) online.set(key(row.userId, row.deviceId), now.getTime())
+  }
+  const api = fakeBoatApi('boat_test', (env, sandboxId) => {
+    void join(env, sandboxId)
+  })
+  const driver = boatDriver({
+    apiKey: 'boat_test',
+    serverId: randomUUID(),
+    fetch: api.fetch,
+    wait: async () => undefined,
+  })
+  const deps: CloudWorkDeps = {
+    lifecycle: {
+      machines,
+      drivers: boxDriverRegistry([driver]),
+      protect: async () => undefined,
+      revokeCredential: async () => true,
+      disconnect: async (userId, deviceId) => {
+        online.delete(key(userId, deviceId))
+      },
+      deleteJoinTokens: async () => undefined,
+      revokeJoinToken: async (ref) => {
+        tokens.delete(ref)
+      },
+      forgetDeviceShares: async () => undefined,
+      deleteDevice: async (_userId, deviceId) => {
+        removed.push(deviceId)
+        await agentDevices().deleteOne({ deviceId })
+
+        return true
+      },
+      settle: (machine) => closeSpansOf(machine._id, now),
+      hostEnv: () => ({ NUPHOS_API_URL: 'https://backend.example.test' }),
+      log: () => undefined,
+    },
+    size: () => 'default',
+    limits: async (teamId) => limits.get(teamId) ?? null,
+    isMember: async (userId) => !outside.has(userId),
+    hasAi: async () => true,
+    setup: () => ({ command: 'install', envs: {} }),
+    issueToken: async (userId, cloudMachineId) => {
+      const token = randomUUID()
+
+      tokens.set(token, { userId, cloudMachineId })
+
+      return { token, ref: token }
+    },
+    usedAt: async (userId, deviceId) => online.get(key(userId, deviceId)),
+    forget: async (userId, deviceId) => {
+      online.delete(key(userId, deviceId))
+    },
+    busy: async (_userId, deviceId) => working.has(deviceId),
+    tellEnding: async ({ sessionId }) => {
+      told.push(sessionId)
+    },
+    wait: () => new Promise((resolve) => setTimeout(resolve, 2)),
+    now: () => now,
+  }
+
+  return {
+    api,
+    driver,
+    deps,
+    machines,
+    limits,
+    working,
+    removed,
+    told,
+    /** People who are not, or no longer, in any team. */
+    outside,
+    tokens,
+    online,
+    now: () => now,
+    pass: (minutes: number) => {
+      now = new Date(now.getTime() + minutes * 60_000)
+    },
+    holdJoins: (held: boolean) => {
+      joins = !held
+    },
+    /** The provider's own stop time, which needs no server of ours. */
+    providerStops: (machineId: string) => {
+      const sandbox = api.sandboxes.get(machineId)
+
+      if (sandbox) Object.assign(sandbox, { state: 'archived', hostRunning: false })
+    },
+    on: () => [...api.sandboxes.values()].filter(({ state }) => state === 'ready').length,
+  }
+}

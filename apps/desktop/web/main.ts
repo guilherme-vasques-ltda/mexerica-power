@@ -4,6 +4,7 @@ import { ipcMain } from 'electron'
 
 import { downloadChannels } from './downloads.ts'
 import { loadChannelsWhenNeeded, NotInBrowser } from './electron.ts'
+import { endLeftSession } from './left-session.ts'
 
 import { accountsChannels } from '../electron/main/channels-accounts'
 import { agentChannels } from '../electron/main/channels-agent'
@@ -32,10 +33,14 @@ const webChannels = {
   },
   // A provider signs in through the page's own server, which brings the browser back here.
   'auth:login': async (_e: unknown, provider: string) => {
-    const answer = await fetch(`/api/web-auth/start?provider=${encodeURIComponent(provider)}`, {
-      method: 'POST',
-      headers: { 'x-mexerica-web': '1' },
-    }).catch(() => null)
+    const answer = await endLeftSession()
+      .then(() =>
+        fetch(`/api/web-auth/start?provider=${encodeURIComponent(provider)}`, {
+          method: 'POST',
+          headers: { 'x-mexerica-web': '1' },
+        }),
+      )
+      .catch(() => null)
     const body = answer?.ok ? ((await answer.json()) as { location: string }) : null
 
     location.assign(body?.location ?? '/?web-signin=unavailable')

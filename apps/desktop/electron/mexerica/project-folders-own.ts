@@ -12,9 +12,9 @@ import type { LinkedRepo } from './project-repos/linked.ts'
 
 export type Vault = { seal: (value: string) => Buffer; open: (bytes: Buffer) => string }
 
-const digest = ({ folders, repos = [] }: PickedFolders) =>
+const digest = ({ folders, repos = [], finds }: PickedFolders) =>
   createHash('sha256')
-    .update(JSON.stringify([folders, repos]))
+    .update(JSON.stringify([folders, repos, ...(finds ? ['finds'] : [])]))
     .digest('hex')
 
 /** What a file holds: nothing when there is none, and no content of the app's when it cannot be read. */
@@ -77,8 +77,8 @@ export class OwnFolders {
   private known: PickedFolders | undefined
   /** The file as the app left it. */
   private left: string | undefined
-  /** The file leaves out links the app knows. */
-  private held = false
+  /** The links the file shows while it leaves out others the app knows. */
+  private shown: LinkedRepo[] | undefined
 
   constructor(file: string, vault: () => Vault | undefined) {
     this.file = file
@@ -105,9 +105,20 @@ export class OwnFolders {
     const repos = known.repos?.filter(stands)
     const held = (known.repos?.length ?? 0) - (repos?.length ?? 0)
 
-    if (contentOf(this.file) === this.left && held === 0 && !this.held) return
+    if (contentOf(this.file) === this.left && held === 0 && !this.shown) return
     this.leave(held > 0 ? { ...known, repos } : known)
-    this.held = held > 0
+    this.shown = held > 0 ? repos : undefined
+  }
+
+  /** Notes that a file of finds was left; a link held out of the file stays out. */
+  noteFinds() {
+    const known = this.load()
+
+    if (known.finds) return
+    const next = { ...known, finds: true as const }
+
+    this.leave(this.shown ? { ...next, repos: this.shown } : next)
+    this.known = next
   }
 
   private load(): PickedFolders {
@@ -123,6 +134,7 @@ export class OwnFolders {
         written === false ? { ...item, identity: '' } : item,
       ),
       ...(written && saved?.repos ? { repos: saved.repos } : {}),
+      ...(written && saved?.finds ? { finds: true } : {}),
     }
 
     return this.known
@@ -131,11 +143,11 @@ export class OwnFolders {
   private write(data: PickedFolders) {
     this.leave(data)
     this.known = data
-    this.held = false
+    this.shown = undefined
   }
 
   private leave(data: PickedFolders) {
-    const { folders, repos } = data
+    const { folders, repos, finds } = data
     let mark: string | undefined
 
     try {
@@ -143,7 +155,12 @@ export class OwnFolders {
     } catch {
       // As with no vault: the links last while the app is open.
     }
-    const content = JSON.stringify({ folders, ...(repos && { repos }), ...(mark && { mark }) })
+    const content = JSON.stringify({
+      folders,
+      ...(repos && { repos }),
+      ...(finds && { finds }),
+      ...(mark && { mark }),
+    })
 
     replaceFile(this.file, content)
     this.left = content

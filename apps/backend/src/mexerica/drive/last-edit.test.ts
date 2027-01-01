@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { expect, test } from 'bun:test'
 
+import { withoutToolOutputs } from '@/lib/agent/db/transcript-tool-output'
 import { historyLine } from '@/lib/claude-code-preview/preview-history-preamble'
 
 import { lastEdit } from './last-edit'
@@ -66,4 +67,25 @@ test('ties and incomplete clocks keep transcript order', () => {
     )
   }
   expect(lastEdit([message(save, { ...next, completedAt: 4 })])).toEqual(other)
+})
+
+test('a stored transcript keeps which document a save made, and nothing of what is in it', () => {
+  const { type: _, ...rest } = save
+  // As Pi reports it.
+  const output = { content: [{ type: 'text', text: JSON.stringify(save.output) }] }
+  const reported = { ...rest, type: 'tool', toolName: 'bot_documents_create', output }
+  const [stored] = withoutToolOutputs([reported]) as [typeof reported]
+
+  expect(stored.output as unknown).toEqual({ document: { id, version: 1 } })
+  expect(lastEdit([message(stored)])).toEqual({ id, version: 1 })
+})
+
+test('a save that answered with an error is passed over', () => {
+  const other = { document: { id: crypto.randomUUID(), version: 2 } }
+
+  for (const failed of [
+    { ...save, output: { ...other, isError: true } },
+    { ...save, output: other, errorText: 'refused' },
+  ])
+    expect(lastEdit([message(save, failed)])).toEqual({ id, version: 1 })
 })

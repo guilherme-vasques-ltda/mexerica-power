@@ -11,18 +11,38 @@ export function driveWrite(name: string) {
   return name === 'bot_documents_create' || name === 'bot_documents_patch'
 }
 
-// Keep only the opaque reference in a transcript. Recheck access at recovery.
-export function driveReceipt(output: unknown) {
+/** The one part of a Drive write's result that is kept: which document, and which version. */
+export function savedDocument(output: unknown) {
   const result = record(output)
 
-  return result?.isError ? undefined : saved.safeParse(result?.document).data
+  if (result?.isError) return undefined
+
+  return saved.safeParse((result?.document ? result : written(result))?.document).data
+}
+
+/** Pi reports the tool's answer as MCP sends it, with the same JSON as text. */
+function written(result: ReturnType<typeof record>) {
+  const content: unknown = result?.content
+  const text = record(Array.isArray(content) ? (content[0] as unknown) : null)?.text
+
+  try {
+    return record(JSON.parse(String(text)))
+  } catch {
+    return null
+  }
+}
+
+// A message of this session says `tool-<name>`; one read from the transcript, `toolName`.
+function toolNameOf({ type, toolName }: Record<string, unknown>) {
+  if (type === 'tool') return String(toolName)
+
+  return typeof type === 'string' && type.startsWith('tool-') ? type.slice(5) : ''
 }
 
 function successfulWrite(value: unknown) {
   const part = record(value)
 
-  if (!part || typeof part.type !== 'string' || !part.type.startsWith('tool-')) return
-  if (!driveWrite(part.type.slice(5)) || part.state !== 'output-available') return
+  if (!part || !driveWrite(toolNameOf(part)) || part.state !== 'output-available') return
   if (!record(part.output)?.isError && !part.errorText) return part
 }
 
@@ -59,6 +79,6 @@ export function lastEdit(prior: UIMessage[]) {
     if (message?.role !== 'assistant') continue
     const part = latestWrite(message)
 
-    if (part) return driveReceipt(part.output)
+    if (part) return savedDocument(part.output)
   }
 }

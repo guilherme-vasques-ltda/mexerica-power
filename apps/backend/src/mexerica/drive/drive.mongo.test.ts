@@ -65,7 +65,7 @@ import { approveWatch, checkWatch, createWatch } from './source-watch/service'
 import { mongoSourceWatches, sourceWatches } from './source-watch/store'
 import { documents, sweepStagedDocuments } from './storage'
 import { editContinuity } from './edit-continuity'
-import { driveToolModule } from './tools'
+import { driveAudience, driveToolModule } from './tools'
 import { internalBot, internalChannel } from './turn-audience'
 import { wikiSuggestions } from './wiki-suggestions'
 
@@ -1453,6 +1453,24 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive on MongoDB', () => {
       expect(await editContinuity(turn, prior)).toBeNull()
       await storageFiles().updateOne(file, { $unset: { trashedAt: '' } })
       expect(await editContinuity(turn, prior)).toContain(key)
+      for (const other of [{ 'head.version': 4 }, { 'head.author': owner }, { archived: true }]) {
+        await documents().updateOne({ _id: key }, { $set: other })
+        expect(await editContinuity(turn, prior)).toBeNull()
+        await documents().replaceOne({ _id: key }, revision!)
+        expect(await editContinuity(turn, prior)).toContain(key)
+      }
+      const group = crypto.randomUUID()
+
+      await conversation(group, {
+        kind: 'channel',
+        group: true,
+        participantIds: [owner, viewer],
+        agentSessionIds: [bot.sessionId],
+      })
+      run.channelIds = [group]
+      expect(await driveAudience({ ...turn, turnOrigin: 'trigger' })).toMatchObject({ room: group })
+      expect(await editContinuity({ ...turn, turnOrigin: 'trigger' }, prior)).toBeNull()
+      run.channelIds = []
       await change(editor, key, 3, { action: 'share', grants: [] })
       expect(await editContinuity(turn, prior)).toBeNull()
       await documents().deleteOne({ _id: key, teamId: team })

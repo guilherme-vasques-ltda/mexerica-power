@@ -1,11 +1,14 @@
 // An agent reads a Vault item shared with the computer the app runs on: the app opens it with
-// its own key into a file, and the value reaches neither the agent nor the backend.
+// its own key into a file, the value reaches neither the agent nor the backend, and the file goes
+// when the turn ends.
 import { randomUUID } from 'node:crypto'
-import { readFileSync, statSync } from 'node:fs'
+import { existsSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 
 import { agentLog } from './agent-log.ts'
 import { appDeviceId, backendLog } from './backend-log.ts'
 import { calledTool } from './computer-scenarios.ts'
+import { artifacts, until } from './processes.ts'
 import { newTask, openFromSearch, send } from './ui.ts'
 import { addNamedKey } from './vault-entries-ui.ts'
 
@@ -52,14 +55,26 @@ export const vaultAgentScenarios: Scenario[] = [
       if (!owner) throw new Error(`vault_list did not list the item: ${JSON.stringify(listed)}`)
       const args = JSON.stringify({ label: 'Open', owner, item: 'agent-token', device })
 
-      await send(page, `Open it E2E_CALL vault_get ${args} E2E_DELIVERY:vault-opened`)
-      await page.getByText('ACK E2E_DELIVERY:vault-opened').waitFor()
-      const answer = await calledTool(stack, 'vault_get')
-      const { path } = answerOf<{ path?: string }>(answer)
+      const release = join(artifacts, 'release')
 
-      if (!path) throw new Error(`vault_get answered without a path: ${answer}`)
-      if (readFileSync(path, 'utf8') !== value) throw new Error('The file holds another value')
-      if ((statSync(path).mode & 0o777) !== 0o600) throw new Error('Others may read the file')
+      rmSync(release, { force: true })
+      try {
+        await send(
+          page,
+          `Open it E2E_CALL vault_get ${args} E2E_WAIT_RELEASE E2E_DELIVERY:vault-opened`,
+        )
+        const answer = await calledTool(stack, 'vault_get')
+        const { path } = answerOf<{ path?: string }>(answer)
+
+        if (!path) throw new Error(`vault_get answered without a path: ${answer}`)
+        if (readFileSync(path, 'utf8') !== value) throw new Error('The file holds another value')
+        if ((statSync(path).mode & 0o777) !== 0o600) throw new Error('Others may read the file')
+        writeFileSync(release, '')
+        await page.getByText('ACK E2E_DELIVERY:vault-opened').waitFor()
+        await until('the file to go with its turn', async () => !existsSync(path), 15_000)
+      } finally {
+        rmSync(release, { force: true })
+      }
       if (JSON.stringify(agentLog(stack)).includes(value) || backendLog().join().includes(value))
         throw new Error('The value reached the agent or the backend')
     },

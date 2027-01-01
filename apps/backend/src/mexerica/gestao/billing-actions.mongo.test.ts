@@ -695,6 +695,66 @@ describe.skipIf(!enabled)('protected subscription actions', () => {
     }
   })
 
+  test('a refused plan change frees the purchase and the computer it had reserved', async () => {
+    const fixture = await createPurchase()
+    const provider = providerFor(fixture)
+    const applies = provider.changePlan!
+
+    provider.previews.set(4, quote(4, 120, 2))
+    const machineId = await addMachine(fixture.teamId, `${tag}-refused-${randomUUID()}`)
+    const app = makeApp(provider)
+    const change = async () => {
+      const { confirmed } = await finishPreview(app, actionBody(fixture, 'change_plan'))
+
+      return [
+        await post(app, '/v1/billing/act', confirmed),
+        await post(app, '/v1/billing/act', confirmed),
+      ]
+    }
+
+    provider.changePlan = async () => ({ status: 'refused' })
+    const before = await cloudCheckouts().findOne({ _id: fixture.purchaseId })
+
+    for (const response of await change()) {
+      expect(response.status).toBe(409)
+      expect(await response.json()).toMatchObject({ error: { code: 'provider_refused' } })
+    }
+    const after = await cloudCheckouts().findOne({ _id: fixture.purchaseId })
+
+    expect(after).toEqual({ ...before!, lastBillingActionId: after!.lastBillingActionId! })
+    expect(await stockOrders().countDocuments({ purchaseId: fixture.purchaseId })).toBe(1)
+    expect((await stockMachines().findOne({ _id: machineId }))?.orderId).toBeUndefined()
+    expect(await cloudHistory().countDocuments({ purchase: fixture.purchaseId })).toBe(0)
+
+    provider.changePlan = applies
+    for (const response of await change()) expect(response.status).toBe(200)
+    expect(await stockOrders().countDocuments({ purchaseId: fixture.purchaseId })).toBe(2)
+    // Its delivery is another test's subject.
+    await cloudCheckouts().deleteOne({ _id: fixture.purchaseId })
+  })
+
+  test('a refused cancellation stays pending, and the worker ends it later', async () => {
+    const fixture = await createPurchase()
+    const provider = providerFor(fixture)
+    const applies = provider.cancel!
+    const app = makeApp(provider)
+    const { confirmed } = await finishPreview(app, actionBody(fixture, 'cancel'))
+    const pending = async () =>
+      (await cloudCheckouts().findOne({ _id: fixture.purchaseId }))?.billingActionId
+
+    provider.cancel = async () => ({ status: 'refused' })
+    const refused = await post(app, '/v1/billing/act', confirmed)
+
+    expect(refused.status).toBe(202)
+    expect(await pending()).toBeDefined()
+
+    provider.cancel = applies
+    await advancePendingBillingActions(provider, NOW, 1)
+    expect((await post(app, '/v1/billing/act', confirmed)).status).toBe(200)
+    expect(await pending()).toBeUndefined()
+    expect(provider.calls).toHaveLength(1)
+  })
+
   test('a paid upsize is delivered by the existing worker and added to renewal state', async () => {
     const fixture = await createPurchase()
     const provider = providerFor(fixture)

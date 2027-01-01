@@ -70,7 +70,9 @@ export function chatEngines(
   const current = options.find((instance) => instance.id === currentId)
   const here = machineOf(current)
   const listed = listedAgents(options)
-  const offered = current && !listed.includes(current) ? [current, ...listed] : listed
+  // One whose model is gone is what the person is leaving.
+  const keeps = current && !current.local?.modelOff && !listed.includes(current)
+  const offered = keeps ? [current, ...listed] : listed
   const engines = new Map<string, ChatEngineChoice>()
 
   for (const instance of offered) {

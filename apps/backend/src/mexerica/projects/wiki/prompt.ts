@@ -77,6 +77,19 @@ function render(project: ProjectDoc, { pages, blocks }: WikiBook): string {
 /** Notes and decisions have their own way into a turn, which leaves Bots and delegated work out. */
 const isNote = ({ kind }: WikiSource) => kind === 'note'
 
+/** What anyone who sees the project may read of its Wiki, for an answer the whole project reads. */
+export async function projectWikiForAll(project: ProjectDoc): Promise<string> {
+  const wiki = await getWiki(project.teamId, project._id)
+
+  if (!wiki?.revision) return ''
+  const eyes = await wikiEyes(project, null, sourcesOf(wiki))
+
+  return render(
+    project,
+    filterBook(wiki, (sources) => !sources.some(isNote) && eyes.sees(sources)),
+  )
+}
+
 /** The Wiki context for this conversation, or nothing when someone reading it may not see it. */
 export async function projectWikiContext(
   conversation: Placed,
