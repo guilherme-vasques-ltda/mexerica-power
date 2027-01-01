@@ -55,11 +55,14 @@ export function nextStep(
   }
   if (!step.args) return step
   const sent = messages.map(({ content }) => textOf(content)).join('\n')
-  const filled = JSON.stringify(step.args).replaceAll(/\{\{([^{}]+)\}\}/gu, (_, pattern: string) =>
-    JSON.stringify(
-      new RegExp(JSON.parse(`"${pattern}"`) as string, 'u').exec(sent)?.[1] ?? 'NOT-FOUND',
-    ).slice(1, -1),
-  )
+  const found = (pattern: string) =>
+    new RegExp(JSON.parse(`"${pattern}"`) as string, 'u').exec(sent)?.[1] ?? 'NOT-FOUND'
+  // `{{#pattern}}` alone in a string is a number: a tool that takes one refuses its text.
+  const filled = JSON.stringify(step.args)
+    .replaceAll(/"\{\{#([^{}]+)\}\}"/gu, (_, pattern: string) => found(pattern))
+    .replaceAll(/\{\{([^{}]+)\}\}/gu, (_, pattern: string) =>
+      JSON.stringify(found(pattern)).slice(1, -1),
+    )
 
   return { ...step, args: JSON.parse(filled) as unknown }
 }

@@ -1,9 +1,12 @@
 // Mexerica: what pi-installed.ts does with the installed app: its screen and its processes.
 import { execFileSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
+import { existsSync, readFileSync } from 'node:fs'
+import { userInfo } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 
+import { must } from './binding-access-scenarios.ts'
 import { steps } from './mexerica-ai-steps.ts'
 import { artifacts, signInCode } from './processes.ts'
 import { turnRequests } from './run-pi-common.ts'
@@ -206,4 +209,38 @@ export async function stopCommand(page: Page, agent: Agent) {
   await agent.idle()
   await until('no sleeping process left', async () => sleeping().length === 0, 30_000)
   await shot(page, 'stopped')
+}
+
+/** Runs one command that says where its Bash is, and whether the app had to download one. */
+async function bashUsed(page: Page, agent: Agent, file: string) {
+  const ran = await turn(
+    page,
+    agent,
+    'Which Bash is this',
+    [{ tool: 'bash', args: { command: 'echo "ROOT=$(cygpath -m /)" > bash-used.txt' } }],
+    { name: 'bash' },
+  )
+
+  must(ran.cards === 1, `one card for the command, got ${String(ran.cards)}`)
+
+  return {
+    used: readFileSync(file, 'utf8').trim(),
+    downloaded: existsSync(join(userInfo().homedir, 'AppData', 'Local', 'Mexerica', 'git')),
+  }
+}
+
+export async function ownBash(page: Page, agent: Agent, file: string) {
+  const { used, downloaded } = await bashUsed(page, agent, file)
+
+  must(!used.includes('/Mexerica/') && !downloaded, `the computer's own Bash first, got ${used}`)
+
+  return used
+}
+
+export async function downloadedBash(page: Page, agent: Agent, file: string) {
+  const { used, downloaded } = await bashUsed(page, agent, file)
+
+  must(used.includes('/Mexerica/git/') && downloaded, `the downloaded Bash, got ${used}`)
+
+  return used
 }

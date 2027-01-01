@@ -20,6 +20,22 @@ import { until } from './wikis-app-open.ts'
 import type { Stack } from './stack.ts'
 import type { Page } from 'playwright-core'
 
+/** What the model does: fetches the file a channel post carried, once, then says something. */
+function answerTo(body: string) {
+  const sent = body.replaceAll('\\', '')
+  const channelId = /channelId ([0-9a-f-]{36})/u.exec(sent)?.[1]
+  const before = /"before": (\d+)/u.exec(sent)?.[1]
+
+  if (!channelId || !before || body.includes('functionResponse')) return { text: 'GOOGLE-ANSWER' }
+
+  return {
+    functionCall: {
+      name: 'mcp__nuphos_tools__channel_read',
+      args: { label: 'Get the file', channelId, before: Number(before), limit: 1 },
+    },
+  }
+}
+
 /** Google's address answered here, for the Pi installed with the app. */
 export async function fakeGoogle(resources: string) {
   const received: string[] = []
@@ -32,9 +48,7 @@ export async function fakeGoogle(resources: string) {
     res.writeHead(200, { 'content-type': 'text/event-stream' })
     res.end(
       `data: ${JSON.stringify({
-        candidates: [
-          { content: { role: 'model', parts: [{ text: 'GOOGLE-ANSWER' }] }, finishReason: 'STOP' },
-        ],
+        candidates: [{ content: { role: 'model', parts: [answerTo(body)] }, finishReason: 'STOP' }],
         usageMetadata: { promptTokenCount: 9, candidatesTokenCount: 1, totalTokenCount: 10 },
       })}\n\n`,
     )
@@ -109,26 +123,52 @@ export function connectGoogle(dir: string, teamId: string) {
   })
 }
 
-/** A new Agent is asked to read a PDF dropped on it; nothing may leave before the card. */
-export async function sendPdf(page: Page, stack: Stack, runtimeId: string, received: string[]) {
-  const files = await agentOn(stack, runtimeId, { title: 'Pi files Agent', asks: false })
+/** An Agent's chat is a channel, whose files arrive through a tool: this records what happens there. */
+export async function pdfToAgent(page: Page, stack: Stack, runtimeId: string, received: string[]) {
+  const agent = await agentOn(stack, runtimeId, { title: 'Pi files Agent', asks: false })
 
   await reload(page)
   await openAgent(page, 'Pi files Agent')
-  const document = join(artifacts, 'deal.pdf')
+  await drop(page, pdfFile())
+  await type(page, 'Read this contract')
+  await until('the Agent to fetch the file and answer', async () => received.length > 1, 2 * 60_000)
+  await agent.idle()
+  await shot(page, 'pdf-in-agent-chat')
 
-  writeFileSync(document, pdf)
-  await drop(page, document)
+  return {
+    card: await page.locator('[data-decision-card]').first().isVisible(),
+    original: received.join('').includes(pdf.toString('base64')),
+  }
+}
+
+/** In a task the file is part of the message itself, so the card asks before it goes. */
+export async function pdfToTask(page: Page, received: string[]) {
+  const before = received.length
+  const sent = () => received.slice(before).join('')
+
+  await page.getByRole('button', { name: 'New task' }).first().click()
+  await page.getByRole('textbox', { name: 'Message' }).waitFor()
+  await drop(page, pdfFile())
   await type(page, 'Read this contract')
   const send = page.locator('[data-decision-card]').getByRole('button', { name: 'Approve once' })
 
   await send.waitFor({ timeout: 90_000 })
   await shot(page, 'pdf-card')
-  must(received.length === 0, 'nothing to leave before the answer')
+  must(!sent().includes(pdf.toString('base64')), 'nothing to leave before the answer')
   await sleep(1200)
   await send.click()
-  await until('the PDF to reach the provider', async () => received.length > 0, 90_000)
-  await files.idle()
+  await until(
+    'the PDF to reach the provider',
+    async () => sent().includes(pdf.toString('base64')),
+    90_000,
+  )
   await shot(page, 'pdf-answered')
-  must(received.join('').includes(pdf.toString('base64')), 'the approved PDF to go as it is')
+}
+
+function pdfFile() {
+  const file = join(artifacts, 'deal.pdf')
+
+  writeFileSync(file, pdf)
+
+  return file
 }

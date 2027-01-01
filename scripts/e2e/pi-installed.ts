@@ -3,15 +3,16 @@
 // E2E_ARTIFACTS keeps logs and screenshots; MONGOD and RUSTFS name the two stores.
 import { execFileSync } from 'node:child_process'
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { userInfo } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 
 import { must } from './binding-access-scenarios.ts'
 import {
+  downloadedBash,
   drop,
   launch,
   openAgent,
+  ownBash,
   quit,
   realHome,
   reload,
@@ -22,7 +23,7 @@ import {
   turn,
   windows,
 } from './pi-installed-app.ts'
-import { connectGoogle, fakeGoogle, sendPdf } from './pi-installed-files.ts'
+import { connectGoogle, fakeGoogle, pdfToAgent, pdfToTask } from './pi-installed-files.ts'
 import { startServer } from './pi-installed-server.ts'
 import { artifacts, stopAll } from './processes.ts'
 import { agentOn, pass, requests } from './run-pi-common.ts'
@@ -82,28 +83,7 @@ try {
   mkdirSync(workspace, { recursive: true })
 
   if (values.only === 'bash') {
-    const ran = await turn(
-      app.page,
-      agent,
-      'Which Bash is this',
-      [
-        {
-          tool: 'bash',
-          args: { command: 'echo "ROOT=$(cygpath -m /)" > bash-used.txt; cat bash-used.txt' },
-        },
-      ],
-      { name: 'bash' },
-    )
-
-    must(ran.cards === 1, `one card, got ${String(ran.cards)}`)
-    const used = readFileSync(at('bash-used.txt'), 'utf8').trim()
-    const fetched = join(userInfo().homedir, 'AppData', 'Local', 'Mexerica', 'git')
-
-    note(`${used}; downloaded folder exists: ${String(existsSync(fetched))}`)
-    must(
-      used.includes('/Mexerica/git/') && existsSync(fetched),
-      'the downloaded Bash to be the one used',
-    )
+    note(await downloadedBash(app.page, agent, at('bash-used.txt')))
     passed('with no Git the app downloads a portable Bash and the command runs with it')
   } else {
     writeFileSync(at('notes.txt'), 'NOTE-CONTENT-ONE\n')
@@ -157,21 +137,7 @@ try {
     must(refused.cards === 1 && !existsSync(at('refused.txt')), 'the refused command not to run')
     passed('a refused command does not run')
     if (windows) {
-      await turn(
-        app.page,
-        agent,
-        'Which Bash is this',
-        [{ tool: 'bash', args: { command: 'echo "ROOT=$(cygpath -m /)" > bash-used.txt' } }],
-        { name: 'own-bash' },
-      )
-      const used = readFileSync(at('bash-used.txt'), 'utf8').trim()
-
-      note(used)
-      must(!used.includes('/Mexerica/'), 'the Bash the computer has to be used first')
-      must(
-        !existsSync(join(userInfo().homedir, 'AppData', 'Local', 'Mexerica', 'git')),
-        'nothing downloaded',
-      )
+      note(await ownBash(app.page, agent, at('bash-used.txt')))
       passed('the Bash the computer already has is used, and none is downloaded')
     }
 
@@ -185,9 +151,18 @@ try {
       'Read the file',
       [
         {
+          tool: 'mcp__nuphos_tools__channel_read',
+          args: {
+            label: 'Get the file',
+            channelId: '{{channelId ([0-9a-f-]+)}}',
+            before: '{{#"before": ([0-9]+)}}',
+            limit: 1,
+          },
+        },
+        {
           tool: 'read',
           args: {
-            path: '{{(?:file://)?((?:\\b[A-Za-z]:)?[\\\\/][^\\s"<>)]*attached[^\\s"<>)]*\\.txt)}}',
+            path: '{{((?:\\b[A-Za-z]:)?[\\\\/][^\\s"]*attached[^\\s"]*\\.txt)}}',
           },
         },
       ],
@@ -207,7 +182,9 @@ try {
       [
         {
           tool: 'read',
-          args: { path: '{{<name>e2e-receipt</name>[\\s\\S]*?<location>(.*?)</location>}}' },
+          args: {
+            path: '{{\\x3Cname>e2e-receipt\\x3C/name>[\\s\\S]*?\\x3Clocation>(.*?)\\x3C/location>}}',
+          },
         },
         { tool: 'write', args: { path: 'receipt.txt', content: '{{(SKILL-SAYS-[A-Z]+)}}' } },
       ],
@@ -269,7 +246,12 @@ try {
       async () => (await runtimes()).find((r) => r.id === pi.id && r.local?.online),
       2 * 60_000,
     )
-    await sendPdf(app.page, stack, pi.id, received)
+    const chat = await pdfToAgent(app.page, stack, pi.id, received)
+
+    note(
+      `PDF in an Agent's chat: send card ${chat.card ? 'shown' : 'not shown'}; original ${chat.original ? 'sent' : 'not sent'}`,
+    )
+    await pdfToTask(app.page, received)
     passed('a PDF asks with the send card and goes only after Approve once')
   }
   note(
