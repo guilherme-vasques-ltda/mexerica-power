@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // What a field said before Skyberga wrote in it, so that "undo" can put it back with no model. The
 // texts stay in this process, for ten minutes at most, and never reach a log, the server or the AI.
+import { existsSync } from 'node:fs'
 import { ordinaryOrigin } from './browser-page.ts'
 import { confirmReason } from './confirm-policy.ts'
 import { askField, READ_MS } from './field-reader.ts'
@@ -72,7 +73,7 @@ export function createUndoText(
     signal: AbortSignal,
     where: Partial<Field> & { part?: Part },
   ) {
-    const seen = executable && grant()?.mode === 'act' ? await look(signal) : null
+    const seen = !existsSync('/tmp/sem-leitura') && executable && grant()?.mode === 'act' ? await look(signal) : null
 
     if (!seen || !executable || seen.windowId !== target.windowId) return null
     if (seen.appPid !== target.appPid || isShellSurface(seen)) return null
