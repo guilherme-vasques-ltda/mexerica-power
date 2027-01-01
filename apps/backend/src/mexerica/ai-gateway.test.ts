@@ -43,6 +43,7 @@ const settings = (overrides: Partial<AiGatewaySettings> = {}): AiGatewaySettings
   hostedTools: false,
   hostedToolWorstCaseTokens: 0,
   hostedToolWorstCaseUsd: 0,
+  imageTokens: 10_000,
   ...overrides,
 })
 
@@ -443,6 +444,43 @@ describe('IA do Mexerica gateway', () => {
     for (const body of refused) expect((await routes.request(request(body))).status).toBe(400)
     expect(sent).toHaveLength(0)
     expect((await routes.request(request(part({ type: 'text', text: 'tudo' })))).status).toBe(200)
+  })
+
+  test('an image goes only on a route that takes them, sent whole by the person, held at its most', async () => {
+    const { sent, upstream } = gateway(completion)
+    const memory = memoryStore()
+    const url = `data:image/png;base64,${'A'.repeat(900_000)}`
+    const image = (address: string) => ({ type: 'image_url', image_url: { url: address } })
+    const asking = (parts: unknown[], role = 'user') =>
+      ask({ messages: [{ role, content: [{ type: 'text', text: 'oi' }, ...parts] }] })
+    const routes = [{ id: 'mexerica', route: 'dynamic/mexerica', images: true as const }]
+    const takes = app({ upstream, store: memory.store, settings: settings({ routes }) })
+
+    expect((await app({ upstream }).request(request(asking([image(url)])))).status).toBe(400)
+    for (const refused of [
+      asking([image('https://example.test/big.png')]),
+      asking([image('data:image/svg+xml;base64,AAAA')]),
+      asking([image(url)], 'assistant'),
+      asking([{ type: 'input_audio', input_audio: { data: 'AAAA', format: 'wav' } }]),
+    ])
+      expect((await takes.request(request(refused))).status).toBe(400)
+    expect(sent).toHaveLength(0)
+
+    const reserved = spyOn(memory.store, 'reserve')
+
+    expect((await takes.request(request(asking([image(url), image(url)])))).status).toBe(200)
+    expect(JSON.stringify(sent)).toContain('data:image/png;base64,')
+    const held = reserved.mock.calls[0]?.[0].inputTokens ?? 0
+
+    expect(held).toBeGreaterThan(20_000)
+    expect(held).toBeLessThan(21_000)
+
+    const tight = settings({ routes, dailyTokensPerPerson: 9_000 })
+
+    expect(
+      (await app({ upstream, settings: tight }).request(request(asking([image(url)])))).status,
+    ).not.toBe(200)
+    expect(sent).toHaveLength(1)
   })
 
   test('an answer that says only part of what it used keeps the whole reservation', async () => {

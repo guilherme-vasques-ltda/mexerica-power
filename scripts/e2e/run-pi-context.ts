@@ -15,6 +15,7 @@ import {
   pass,
   piOn,
   piReady,
+  PNG,
   prove,
   startPi,
 } from './run-pi-common.ts'
@@ -157,6 +158,19 @@ await prove(async () => {
     `the attached file, got ${JSON.stringify(opened.last.messages.slice(-3))}`,
   )
   pass(`an attached file is opened on the computer (cards: ${String(opened.cards.length)})`)
+
+  const photo = await attach(stack, 'photo.png', Buffer.from(PNG, 'base64'), 'image/png')
+  const seen = await agent.turn(
+    'See the image',
+    [{ tool: 'read', args: { path: '{{file://(/[^\\s"<>)]*photo\\.png)}}' } }],
+    { parts: [photo] },
+  )
+
+  must(
+    JSON.stringify(seen.last.messages).includes(`data:image/png;base64,${PNG}`),
+    `the image itself to reach Mexerica AI, got ${JSON.stringify(seen.last.messages.slice(-3)).slice(0, 2000)}`,
+  )
+  pass('an attached image reaches a Mexerica AI model that takes images')
 
   await agent.turn(`LONG-ONE ${LONG}`, [])
   await agent.turn(`LONG-TWO ${LONG}`, [], { usage: [125_000, 0, 10] })

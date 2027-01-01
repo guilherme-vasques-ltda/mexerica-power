@@ -1,3 +1,5 @@
+import { carriedImages, imagePart } from './ai-gateway-images'
+
 import type { AiGatewaySettings, AiGatewayStore, AiReservation } from './ai-gateway'
 import type { MexericaAiRoute } from '@/config/mexerica-ai-gateway'
 
@@ -147,10 +149,11 @@ export async function overDailySpend(
 }
 
 /**
- * Whether the request carries only text, so its bytes bound what the model reads: an image, audio
- * or file, inline or by address, could cost more than its bytes, and is refused.
+ * Whether what the request carries can be bounded before it is sent: text by its bytes and, on a
+ * route that takes them, the person's own images by the most each may use. Audio, a file or an
+ * address could cost more, and is refused.
  */
-export function textOnly(request: Json): boolean {
+export function boundedInput(request: Json, images = false): boolean {
   if ('audio' in request) return false
   if (
     request.modalities !== undefined &&
@@ -174,7 +177,8 @@ export function textOnly(request: Json): boolean {
       (Array.isArray(content) &&
         content.every(
           (part: unknown) =>
-            Boolean(part) && typeof part === 'object' && (part as Json).type === 'text',
+            isObject(part) &&
+            (part.type === 'text' || (images && imagePart(message as Json, part))),
         ))
     )
   })
@@ -255,10 +259,11 @@ const hostedCount = (payload: Json): number => {
   return Math.max(carried, choiceHosted)
 }
 
-/* The most one request can use: no more input tokens than the bytes the gateway receives, and no
- * more output than the payload's max_tokens. Each hosted tool adds its worst case on top — in
- * tokens for the per-person cap and in USD, its own configured amount, for the daily USD cap —
- * so the reserve bounds the whole request before anything is sent, whatever the token price. */
+/* The most one request can use: no more input tokens than the bytes the gateway receives, with each
+ * image at the most one may use instead of its bytes, and no more output than max_tokens. Each
+ * hosted tool adds its worst case on top — in tokens for the per-person cap and in USD, its own
+ * configured amount, for the daily USD cap — so the reserve bounds the whole request before
+ * anything is sent, whatever the token price. */
 export function reservationFor(
   settings: AiGatewaySettings,
   userId: string,
@@ -267,7 +272,8 @@ export function reservationFor(
   payload: Json,
   hosted = false,
 ): AiReservation {
-  const inputTokens = Buffer.byteLength(body)
+  const images = carriedImages(payload)
+  const inputTokens = Buffer.byteLength(body) - images.bytes + images.count * settings.imageTokens
   const outputTokens = payload.max_tokens as number
   const tools = hosted ? hostedCount(payload) : 0
   const toolTokens = settings.hostedToolWorstCaseTokens * tools
