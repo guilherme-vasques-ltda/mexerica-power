@@ -1,5 +1,13 @@
 import assert from 'node:assert/strict'
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -22,8 +30,7 @@ function computer(t, answer) {
   })
   const folder = join(root, 'git', '1')
   const env = { PATH: '' }
-  const open = () =>
-    windowsBash({ say: (text) => said.push(text), env, folder, platform: 'win32' })
+  const open = () => windowsBash({ say: (text) => said.push(text), env, folder, platform: 'win32' })
   const file = (...path) => {
     mkdirSync(join(root, ...path.slice(0, -1)), { recursive: true })
     writeFileSync(join(root, ...path), '')
