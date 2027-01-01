@@ -2,7 +2,7 @@ name: Prova descartavel do Desktop no Linux
 # Só neste ramo, nunca na main. Sem segredo nem ambiente; não publica nada.
 on:
   push:
-    branches: [ensaio/desktop-0187-linux]
+    branches: [ensaio/d1872-linux-01861]
 permissions: {}
 jobs:
   linux:
