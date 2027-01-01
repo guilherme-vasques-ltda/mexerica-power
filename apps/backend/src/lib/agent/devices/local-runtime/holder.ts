@@ -62,10 +62,7 @@ export async function attachRuntimeTunnel(
     who.actorId === actorId &&
     (teamId ?? who.teamId) === who.teamId &&
     !(keepChats && CHAT_PURPOSES.has(who.purpose))
-  const revokeStreams = (
-    revoked: (who: Opened) => boolean,
-    ackId?: string,
-  ) => {
+  const revokeStreams = (revoked: (who: Opened) => boolean, ackId?: string) => {
     const close = {
       t: 'close',
       code: 4003,

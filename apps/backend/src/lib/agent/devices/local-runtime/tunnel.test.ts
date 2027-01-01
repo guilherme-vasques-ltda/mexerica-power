@@ -736,7 +736,7 @@ describe('local runtime tunnel', () => {
     const bus = createLocalTunnelBus()
     const presence = createMemoryPresenceStore()
 
-    // Presence still names a tunnel whose holder is gone, as in the moment after it screenEvents.
+    // Presence still names a tunnel whose holder is gone, as in the moment after it ended.
     await presence.claim(owner.userId, owner.deviceId, 'gone', { conn: 'gone', seenAt: Date.now() })
     const socket = openLocalRuntimeSocket(
       localRuntimeUrl(owner, 't1'),
