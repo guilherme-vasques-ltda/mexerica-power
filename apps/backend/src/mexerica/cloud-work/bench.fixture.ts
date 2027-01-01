@@ -125,6 +125,7 @@ export function cloudBench(
     delivered: async (_userId, deviceId) => delivered.has(deviceId),
     endSessions: async () => undefined,
     openStage: () => Promise.reject(new Error('No store in this test')),
+    makeKey: async () => bench.publicKey,
     arrived: ({ workId }) => {
       arrived.push(workId)
     },

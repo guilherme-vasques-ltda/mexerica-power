@@ -7,7 +7,8 @@ import { cloudReason } from './availability'
 import { startCloudComputer } from './computer'
 import { endUnkept } from './deliver'
 import { cloudWorkDeps } from './deps'
-import { endingCardId, endingKind } from './ending-card'
+import { endingCardId, endingKind, isKeysCard } from './ending-card'
+import { goWithoutKeys } from './keys'
 import { lastSpans, openSpanOf } from './spans'
 import { usedSince } from './undelivered'
 
@@ -77,6 +78,11 @@ export async function answerEnding(
 
   if (actorId !== userId)
     throw new AppError(403, 'forbidden', 'Only the owner can decide about this computer')
+  if (isKeysCard(request)) {
+    if (!(await goWithoutKeys(sessionId, userId, request.id, deps))) throw noLongerOpen()
+
+    return
+  }
   const kind = endingKind(request.id)
   const letGo =
     answer === 'dismissed' ||

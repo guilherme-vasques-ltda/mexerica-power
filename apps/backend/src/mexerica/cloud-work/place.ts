@@ -9,6 +9,8 @@ import { goes } from '../box-drivers/machines'
 
 import { cloudAvailability, cloudReason } from './availability'
 import { startCloudComputer } from './computer'
+import { awaitKeys } from './keys'
+import { waitsForKeys } from './keys-state'
 import { openSpanOf } from './spans'
 import { plantCloudDevice } from './device'
 
@@ -54,12 +56,17 @@ export async function wakeCloudComputer(
   /** When the newest message waiting was sent; none when nobody's message asks for it. */
   askedAt?: Date,
 ): Promise<boolean> {
-  if (!cloudWork || (await deps.usedAt(userId, deviceId)) !== undefined) return false
+  if (!cloudWork) return false
   const { workId, teamId } = cloudWork
   const row = await deps.lifecycle.machines.findByWork(workId)
 
+  if ((await deps.usedAt(userId, deviceId)) !== undefined)
+    return row !== null && !row.endingAt && (await awaitKeys(row, deps))
+
   // Its files are safe and only its machine is going: the message waits for the next one.
   if (row?.endingAt) return true
+  // Asleep while its person has not answered: a yes, or going without, starts it.
+  if (row && waitsForKeys(row) && (await awaitKeys(row, deps))) return true
   const starting = row !== null && (await openSpanOf(row._id)) !== null
   // Read after the count, which a failed start ends only once its failure is kept.
   const failedAt = (await getAgentDevice(userId, deviceId))?.cloudWork?.failedAt

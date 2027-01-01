@@ -14,6 +14,7 @@ import { goes } from '../box-drivers/machines'
 import { markCloudStart, readyCloudDevice, removeCloudDevice } from './device'
 import { dropKept, keptFiles } from './kept'
 import { prepared } from './package'
+import { waitsForKeys } from './keys-state'
 import { closeSpan, markSpanReady, openSpan, openSpanOf } from './spans'
 
 import type { CloudMachine } from '../box-drivers/machines'
@@ -275,10 +276,13 @@ export async function endCloudWork(owner: CloudWorkOwner, deps: CloudWorkDeps): 
 
 /** Starts it again when something has needed it since. */
 export async function restartIfNeeded(
-  { workId, teamId, userId, deviceId }: CloudMachine,
+  row: CloudMachine,
   deps: CloudWorkDeps,
   since?: Date,
 ): Promise<void> {
+  const { workId, teamId, userId, deviceId } = row
+
+  if (waitsForKeys(row)) return
   if (!workId || !deviceId || !(await deps.isMember(userId, teamId))) return
   if (await deps.busy(userId, deviceId, since))
     await startCloudComputer({ workId, teamId, userId }, deps)

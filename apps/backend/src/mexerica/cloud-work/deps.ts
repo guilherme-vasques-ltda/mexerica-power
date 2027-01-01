@@ -7,6 +7,7 @@ import { hashDeviceSecret, issueDeviceJoinToken } from '@/lib/agent/devices/join
 import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence'
 import { getAgentDevice, isActiveTeamMember } from '@/lib/agent/devices/store'
 import { computerWaitEnded } from '@/lib/agent/session-released'
+import { computerPublicKey } from '@/lib/vault-computer'
 
 import { cloudMachineLifecycleDeps } from '../box-drivers/lifecycle'
 import { heldWork } from '../box-idle/work'
@@ -46,6 +47,8 @@ export type CloudWorkDeps = {
   /** The agent's sessions go with the machine; the next message opens one from the history. */
   endSessions: (userId: string, deviceId: string) => Promise<void>
   openStage: typeof openStage
+  /** Has the computer make its own key pair, and answers the public one. */
+  makeKey: (userId: string, teamId: string, deviceId: string) => Promise<string>
   /** The computer is there: what waits for it goes now, not at the queue's next look. */
   arrived: (owner: CloudWorkOwner) => void
   /** Tells the person the computer of this Task goes in a day, with what is only there. */
@@ -114,6 +117,7 @@ export const cloudWorkDeps = (): CloudWorkDeps => ({
   delivered: workDelivered,
   endSessions,
   openStage,
+  makeKey: computerPublicKey,
   arrived: ({ userId, workId }) => {
     computerWaitEnded(userId, workId)
   },

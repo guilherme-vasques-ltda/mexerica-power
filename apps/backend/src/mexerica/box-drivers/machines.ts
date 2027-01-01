@@ -30,6 +30,17 @@ export type CloudMachine = {
   delivered?: true
   /** When its work's files could not be kept, and the Task where the person was told so. */
   unkept?: { at: Date; told?: string }
+  /** The project's keys: asked of its person, given by a device of theirs, or done without. */
+  keys?: {
+    state: 'asked' | 'given' | 'none'
+    at: Date
+    /** The computer's own, X25519 in base64. */
+    publicKey: string
+    projectId: string
+    items: { id: string; name: string; updatedAt: Date }[]
+    /** The device of the person's Vault that gave them. */
+    by?: string
+  }
   /** Told in `task` that it goes at `until`; holds while `used` is when it was last on. */
   notice?: { used: Date; until: Date; task: string }
   /** The server taking its files, which says so again and again until it is through. */
