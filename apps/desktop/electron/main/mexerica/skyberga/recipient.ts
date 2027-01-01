@@ -238,6 +238,32 @@ function fillsForm(steps: readonly WorkStep[], end: number, draft: boolean, own?
   return fields.size > 1 || (typed.length === 0 && !draft && steps[end]?.direct?.action !== 'keys')
 }
 
+type PageControl = { role: string; label: string }
+
+/**
+ * Whether what this page sends can only be a form, though its fields were typed in calls before: it
+ * has fields, and none of them takes the text of a message or who it goes to. Not after its site was
+ * opened again, when the fields may be empty. The person is still asked before it goes out.
+ */
+export function onlyAForm(controls: readonly PageControl[], drafts: Drafts) {
+  if (drafts.emptied || drafts.reopened) return false
+  const fields = controls.filter(
+    ({ role, label }) =>
+      role === 'AXTextArea' || (role === 'AXTextField' && !SEARCH.test(plain(label))),
+  )
+
+  return (
+    fields.length > 0 &&
+    fields.every(
+      ({ role, label }) =>
+        role === 'AXTextField' &&
+        !!label &&
+        !ADDRESS.test(plain(label)) &&
+        !MESSAGE.test(plain(label)),
+    )
+  )
+}
+
 export function formPair(field: string, button: string) {
   const action = plain(button)
   const label = plain(field)

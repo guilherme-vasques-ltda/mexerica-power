@@ -3,7 +3,7 @@
 // Where work in several steps belongs. The person may open another app or another conversation at
 // any moment, and buttons there have the same names: a step only lands where the ones before it were.
 import { appearedInSentItems, draftForShortcut } from './step-draft.ts'
-import { isDraft, recipientOf } from './recipient.ts'
+import { isDraft, onlyAForm, recipientOf } from './recipient.ts'
 import { sameSurface } from './safety-gate.ts'
 import { showsSaved } from './step-evidence.ts'
 import {
@@ -169,7 +169,11 @@ export function createStepPlace({
       const isOpen = (sight: Sight, asked = recipientOf(steps, index, drafts, sight)) =>
         !asked ||
         (asked.form && sight.page && (!asked.pair || asked.pair === sight.pair)) ||
-        (asked.name !== null && sight.names.includes(asked.name))
+        (asked.name !== null && sight.names.includes(asked.name)) ||
+        (asked.name === null &&
+          sight.page &&
+          afterTyping(index)?.mark?.what === 'form' &&
+          onlyAForm(sight.pageFields ?? [], drafts))
       let sight = await read((seen) => !recipient?.name || !!place?.content || isOpen(seen))
 
       if (

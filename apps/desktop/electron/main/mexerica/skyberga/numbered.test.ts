@@ -123,3 +123,47 @@ test('the name of a file is not what its menu item does', () => {
     assert.equal(endingOfLabel(name, 'AXMenuItem'), 'send', name)
   assert.equal(endingOfLabel('Delete notes.txt', 'AXMenuItem'), 'delete')
 })
+
+const field = (label: string, value = '') => ({ role: 'AXTextField', label, value, inside: 0 })
+const reserve = { action: 'click', role: 'AXButton', label: 'Send', ends: 'send', what: 'form' }
+
+/** A page with these controls, typed in by one call, with something else pressed before the button. */
+async function inParts(...controls: FakeMac['windows'][string]['controls']) {
+  const { mac, all } = await orders((mac) => {
+    mac.windows.Safari!.controls = [
+      { role: 'AXWebArea', label: 'Site' },
+      ...controls,
+      { role: 'AXButton', label: 'Not now', inside: 0, press: () => {} },
+      { role: 'AXButton', label: 'Send', inside: 0, press: (mac) => mac.sent.push('form') },
+    ]
+  })
+  const [first, second] = controls
+
+  await all([{ action: 'type', role: first!.role, label: first!.label, text: 'Ana' }])
+  await all([{ action: 'click', role: 'AXButton', label: 'Not now' }])
+  const report = await all([
+    { action: 'type', role: second!.role, label: second!.label, text: '4' },
+    reserve,
+  ])
+
+  return { mac, report }
+}
+
+test('the form of a page goes out though its fields were typed in calls before', async () => {
+  const { mac, report } = await inParts(field('Name'), field('How many people'))
+
+  assert.deepEqual(mac.sent, ['form'], JSON.stringify(report?.steps))
+})
+
+test('what may be a message is never sent as a form', async () => {
+  for (const other of [
+    field('To'),
+    field('Message'),
+    { role: 'AXTextArea', label: 'Text', inside: 0 },
+  ]) {
+    const { mac, report } = await inParts(field('Subject'), other)
+
+    assert.equal(report?.steps.at(-1)?.reason, 'recipient_unknown')
+    assert.deepEqual(mac.sent, [])
+  }
+})

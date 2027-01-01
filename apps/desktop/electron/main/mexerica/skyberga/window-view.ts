@@ -54,6 +54,8 @@ export type Sight = {
   places?: ReturnType<typeof numbersOf>['places']
   /** Every control of a role by its name, also past what `screen` holds. Never sent. */
   named?: (role: string) => string[]
+  /** The fields of the page, when it was read to its end. Never sent. */
+  pageFields?: { role: string; label: string }[]
   /** A field of the browser itself, outside the page. */
   own?: (step: WorkStep) => boolean
   /** The content that typing leaves as it is: no fields, and no buttons, which often follow them. */
@@ -270,7 +272,19 @@ export function sightOf(snapshot: AxSnapshot, probe?: MessageProbe): Sight {
       return messageItems(snapshot, typed, probe)
     },
     page: showsPage(snapshot),
+    ...(!snapshot.cut && { pageFields: pageFields(snapshot) }),
   }
+}
+
+function pageFields({ nodes }: AxSnapshot) {
+  const area = new Set<number>()
+
+  return nodes.flatMap(({ index, role, parent_index, label, title, description }) => {
+    if (role !== 'AXWebArea' && (parent_index === null || !area.has(parent_index))) return []
+    area.add(index)
+
+    return FIELDS.has(role) ? [{ role, label: title || description || label || '' }] : []
+  })
 }
 
 export const windowView = (snapshot: AxSnapshot): WindowView => numberedView(snapshot).screen
