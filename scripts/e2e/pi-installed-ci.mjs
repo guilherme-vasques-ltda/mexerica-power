@@ -160,11 +160,20 @@ const prove = (name, more, extra) => {
 
   mkdirSync(artifacts, { recursive: true })
   console.log(`== ${name}`)
+  console.log(
+    `app processes before: ${windows ? spawnSync('tasklist', ['/FI', 'IMAGENAME eq Mexerica.exe'], { encoding: 'utf8' }).stdout : ''}`,
+  )
   const ended = spawnSync(
     process.execPath,
     ['--experimental-strip-types', 'scripts/e2e/pi-installed.ts', '--app', executable, ...extra],
     {
-      env: { ...more, MONGOD: env.MONGOD, RUSTFS: env.RUSTFS, E2E_ARTIFACTS: artifacts },
+      env: {
+        ...more,
+        ELECTRON_ENABLE_LOGGING: '1',
+        MONGOD: env.MONGOD,
+        RUSTFS: env.RUSTFS,
+        E2E_ARTIFACTS: artifacts,
+      },
       stdio: 'inherit',
       timeout: 20 * 60_000,
     },

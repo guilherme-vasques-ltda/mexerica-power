@@ -72,7 +72,11 @@ export async function openApp(
     'the app to answer',
     () => chromium.connectOverCDP(`http://127.0.0.1:${String(account.port)}`),
     120_000,
-  )
+  ).catch((error: unknown) => {
+    const how = child.exitCode === null ? 'still runs' : `ended with ${String(child.exitCode)}`
+
+    throw new Error(`${String(error)}; the app ${how}`)
+  })
   const page = await until('the app window', async () =>
     browser
       .contexts()

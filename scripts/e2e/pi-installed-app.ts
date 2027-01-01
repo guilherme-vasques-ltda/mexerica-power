@@ -151,7 +151,7 @@ export async function turn(
         await press.waitFor({ state: 'hidden' })
       }
 
-      return page.getByText(answer, { exact: true }).isVisible()
+      return page.getByText(answer, { exact: true }).first().isVisible()
     },
     2 * 60_000,
   )
@@ -162,7 +162,9 @@ export async function turn(
   return { marker, cards, sent, last: sent.at(-1)! }
 }
 
-export const result = (request: Json) => JSON.stringify((request.messages as Json[]).at(-1))
+/** Every tool result the model was sent: the last one is the answer it posted. */
+export const result = (request: Json) =>
+  JSON.stringify((request.messages as Json[]).filter((m) => m.role === 'tool'))
 
 export const launch = (executable: string, email: string, root: string) =>
   openApp(executable, process.env.MEXERICA_API_URL!, artifacts, {
