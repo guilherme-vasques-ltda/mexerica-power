@@ -13,6 +13,7 @@ import { useThisComputerConnection } from '../../hooks/useThisComputer'
 import { t } from '../../i18n'
 import { hasComputer } from '../../mexerica/computer/here'
 import { boxWakeLabel } from '../../mexerica/computers/box-wake-phase'
+import { BoxUnsent } from '../../mexerica/computers/BoxUnsent'
 import { BoxWakeRetry } from '../../mexerica/computers/BoxWake'
 import { resumeFollowed } from '../../mexerica/computers/box-wake-resume'
 import {
@@ -299,7 +300,16 @@ export function BoxRow({
       <ConfirmDialog
         open={confirmDelete}
         title={remove.title}
-        description={remove.description}
+        description={
+          cloud && confirmDelete ? (
+            <>
+              <BoxUnsent deviceId={device.deviceId} teamId={teamId} />
+              <span className="mt-2 block">{remove.description}</span>
+            </>
+          ) : (
+            remove.description
+          )
+        }
         destructive
         confirmLabel={remove.confirm}
         onConfirm={() =>

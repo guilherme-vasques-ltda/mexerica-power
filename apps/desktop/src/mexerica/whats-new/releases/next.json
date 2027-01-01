@@ -1923,6 +1923,32 @@
         "ur": "جاری کام میں 10 منٹ تک کچھ نیا نہ ہو تو اب یہ دکھایا جاتا ہے، تاکہ آپ کو معلوم ہو کہ کہاں دیکھنا ہے۔",
         "gn": "Tembiapo oñemboguatáva ndoguerekóiramo mba’e pyahu 10 aravo’i pukukue, ko’ág̃a ohechauka, reikuaa hag̃ua moõpa remañava’erã."
       }
+    },
+    {
+      "kind": "new",
+      "text": {
+        "en": "Before you delete a cloud computer, the app says what exists only on it and was not sent to GitHub, or that it could not check.",
+        "pt-BR": "Antes de apagar um computador na nuvem, o aplicativo diz o que só existe nele e não foi para o GitHub, ou avisa que não conseguiu conferir.",
+        "pt-PT": "Antes de eliminar um computador na nuvem, a aplicação diz o que só existe nele e não foi para o GitHub, ou avisa que não conseguiu verificar.",
+        "es": "Antes de eliminar un ordenador en la nube, la aplicación indica qué existe solo en él y no se envió a GitHub, o avisa de que no pudo comprobarlo.",
+        "es-AR": "Antes de eliminar una computadora en la nube, la aplicación indica qué existe solo en ella y no se envió a GitHub, o avisa que no pudo revisarla.",
+        "fr": "Avant de supprimer un ordinateur dans le cloud, l’application indique ce qui n’existe que dessus et n’a pas été envoyé sur GitHub, ou signale qu’elle n’a pas pu vérifier.",
+        "it": "Prima di eliminare un computer nel cloud, l’app indica che cosa esiste solo lì e non è stato inviato a GitHub, oppure avvisa che non ha potuto controllare.",
+        "de": "Bevor Sie einen Cloud-Computer löschen, zeigt die App, was nur dort existiert und nicht an GitHub gesendet wurde, oder dass sie es nicht prüfen konnte.",
+        "pl": "Przed usunięciem komputera w chmurze aplikacja informuje, co istnieje tylko na nim i nie zostało wysłane do GitHuba, albo że nie udało się tego sprawdzić.",
+        "ru": "Перед удалением облачного компьютера приложение сообщает, что есть только на нём и не отправлено на GitHub, или что проверить не удалось.",
+        "uk": "Перед видаленням хмарного комп’ютера застосунок повідомляє, що є лише на ньому й не надіслано на GitHub, або що перевірити не вдалося.",
+        "id": "Sebelum Anda menghapus komputer cloud, aplikasi memberi tahu apa yang hanya ada di sana dan belum dikirim ke GitHub, atau bahwa pemeriksaan gagal.",
+        "ja": "クラウドコンピューターを削除する前に、そこにしかなく GitHub に未送信のもの、または確認できなかったことをアプリが知らせます。",
+        "ko": "클라우드 컴퓨터를 삭제하기 전에 그 컴퓨터에만 있고 GitHub에 보내지 않은 것이 무엇인지, 또는 확인하지 못했는지 앱이 알려 줍니다.",
+        "zh-CN": "删除云端电脑之前，应用会说明哪些内容仅存在于该电脑且尚未发送到 GitHub，或提示无法检查。",
+        "zh-TW": "刪除雲端電腦之前，應用程式會說明哪些內容僅存在於該電腦且尚未傳送到 GitHub，或提示無法檢查。",
+        "th": "ก่อนลบคอมพิวเตอร์บนคลาวด์ แอปจะบอกว่ามีอะไรที่อยู่เฉพาะในเครื่องนั้นและยังไม่ได้ส่งไปยัง GitHub หรือบอกว่าตรวจสอบไม่ได้",
+        "hi": "क्लाउड कंप्यूटर हटाने से पहले ऐप बताता है कि क्या सिर्फ़ उसी पर है और GitHub पर नहीं भेजा गया, या यह कि जाँच नहीं हो सकी।",
+        "bn": "ক্লাউড কম্পিউটার মুছে ফেলার আগে অ্যাপ জানায় কী শুধু সেখানেই আছে এবং GitHub-এ পাঠানো হয়নি, অথবা পরীক্ষা করা যায়নি।",
+        "ur": "کلاؤڈ کمپیوٹر حذف کرنے سے پہلے ایپ بتاتی ہے کہ کیا صرف اسی پر ہے اور GitHub پر نہیں بھیجا گیا، یا یہ کہ جانچ نہیں ہو سکی۔",
+        "gn": "Embogue mboyve peteĩ kompitadóra arai pegua, app he'i mba'épa oĩ upépe añoite ha noñemondói GitHub-pe, térã ndaikatuiha ohecha."
+      }
     }
   ]
 }
