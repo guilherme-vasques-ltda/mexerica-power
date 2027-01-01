@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { expect, mock, setSystemTime, test } from 'bun:test'
+import { stepResult } from './step-report'
 import { stepsToolDefinition } from './steps-tool'
 import { skybergaModules } from './wiring'
 
@@ -483,4 +484,46 @@ test('calls that did nothing tell the Agent to change its way, and then to stop'
   expect(await noteOf({ failures: 2 })).toContain('take another way')
   expect(await noteOf({ failures: 5 })).toContain('Tell the person')
   expect(await noteOf({ failures: 5, fieldsBeforePause: true })).not.toContain('in a row')
+})
+
+test('the Agent reads one line for each control, whatever the version of the computer', async () => {
+  const controls = [
+    { role: 'AXRadioButton', label: 'Friday', on: false },
+    { role: 'AXCheckBox', label: 'News "today"', on: true },
+    { role: 'AXTextArea', label: '', text: 'Milk\nEggs' },
+    { role: 'AXButton', label: 'Book' },
+  ]
+  const { text } = stepResult({
+    status: 'done',
+    steps: [],
+    screen: { app: 'Safari', controls },
+  }).content[0] as { text: string }
+
+  expect(JSON.parse(text).screen).toEqual({
+    app: 'Safari',
+    controls:
+      'AXRadioButton "Friday" off\nAXCheckBox "News \\"today\\"" on\n' +
+      'AXTextArea "" = "Milk\\nEggs"\nAXButton "Book"',
+  })
+})
+
+test('steps done with an editor still open are not told as done', () => {
+  const told = (status: string, editorOpen?: true) =>
+    JSON.parse(
+      (
+        stepResult({
+          status,
+          steps: [],
+          screen: { app: 'Calendar', controls: [], ...(editorOpen && { editorOpen }) },
+        }).content[0] as { text: string }
+      ).text,
+    )
+
+  expect(told('done', true)).toMatchObject({
+    status: 'unfinished',
+    note: expect.stringContaining('NOT DONE YET'),
+  })
+  expect(told('done')).toMatchObject({ status: 'done' })
+  expect(told('done').note).toBeUndefined()
+  expect(told('uncertain', true).status).toBe('uncertain')
 })

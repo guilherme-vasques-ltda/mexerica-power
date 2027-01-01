@@ -2923,6 +2923,23 @@ const textIn = ({ controls }: { controls: { role: string; value?: string }[] }) 
   controls.filter(({ role }) => role === 'AXTextField').map(({ value }) => value)
 
 // Reading whole is slower: only typing asks for it.
+test('a long page is told to its end when the Bot looks at it or misses something there', async () => {
+  const { all, mac, window } = await longPage()
+  const last = { role: 'AXStaticText', label: window.controls.at(-1)!.label }
+  const ends = (report: WorkReport | null) =>
+    report?.screen?.controls.some(({ label }) => label === last.label)
+
+  const opened = await all([site])
+
+  assert.deepEqual([ends(opened), opened?.screen?.more, mac.whole], [false, true, 0])
+  const looked = await all([])
+
+  assert.deepEqual([ends(looked), looked?.screen?.more, mac.whole], [true, false, 1])
+  const missed = await all([click('Nowhere')])
+
+  assert.deepEqual([ends(missed), missed?.status], [true, 'failed'])
+})
+
 test('clicking or scrolling a long page never reads it whole', async () => {
   const { all, mac, window } = await longPage()
 

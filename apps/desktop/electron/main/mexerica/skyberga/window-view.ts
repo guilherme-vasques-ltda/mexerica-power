@@ -1,10 +1,11 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 314] -- What one reading of a window tells is kept in one place. */
+/* eslint max-lines: ["error", 326] -- What one reading of a window tells is kept in one place. */
 import { createHash } from 'node:crypto'
 
 import { aimFor } from './aim.ts'
 import { endingOfButton } from './label-ending.ts'
 import { redactAxLabel } from './decision-client.ts'
+import { editorOpen } from './editor-open.ts'
 import { ordinaryOrigin } from './browser-page.ts'
 import { openNames } from './window-names.ts'
 import { asksPassword, withoutBrowserChanges } from './browser-content.ts'
@@ -19,12 +20,15 @@ import type { SurfaceIdentity } from './safety-gate.ts'
 import type { MessageProbe } from './step-draft.ts'
 import type { WorkStep } from './work-step.ts'
 
-const MAX_CONTROLS = 150
+const MAX_CONTROLS = 400
+const MAX_TEXTS = 150
 
 export type WindowView = {
   app: string
   title: string
-  controls: { role: string; label: string; text?: string }[]
+  controls: { role: string; label: string; on?: boolean; text?: string }[]
+  /** An editor that opened over the window is open still: what it holds may not be kept. */
+  editorOpen?: true
   pageText?: string[]
   pageTextMore?: true
   /** More controls than fit here. */
@@ -294,21 +298,29 @@ export function windowView(snapshot: AxSnapshot): WindowView {
     above = text
 
     return name || FIELDS.has(role)
-      ? [{ role, label: name, ...(node.text && { text: node.text }) }]
+      ? [
+          {
+            role,
+            label: name,
+            ...(node.on !== undefined && { on: node.on }),
+            ...(node.text && { text: node.text }),
+          },
+        ]
       : []
   })
   const pageText = snapshot.pageText
-    ?.slice(0, MAX_CONTROLS)
+    ?.slice(0, MAX_TEXTS)
     .map((text, at, words) => redactKeepingReceipt(text, words[at - 1] ?? ''))
     .filter(Boolean)
 
   return {
     app: redactAxLabel(snapshot.appName),
     title: redactAxLabel(snapshot.windowTitle),
+    ...(editorOpen(snapshot) && { editorOpen: true as const }),
     controls: controls.slice(0, MAX_CONTROLS),
     ...(pageText?.length && { pageText }),
-    ...((snapshot.pageText?.length ?? 0) > MAX_CONTROLS && { pageTextMore: true as const }),
-    more: snapshot.cut === true || controls.length > MAX_CONTROLS,
+    ...((snapshot.pageText?.length ?? 0) > MAX_TEXTS && { pageTextMore: true as const }),
+    more: snapshot.cut !== undefined || controls.length > MAX_CONTROLS,
     ...(snapshot.cut === true && { cut: snapshot.cut }),
   }
 }

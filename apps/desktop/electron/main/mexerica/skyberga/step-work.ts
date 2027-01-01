@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 650] -- One loop decides what each step may do next. */
+/* eslint max-lines: ["error", 653] -- One loop decides what each step may do next. */
 // Work in several steps across apps. It keeps what is left to do, waits out a pause, gives a slow
 // screen time to catch up and stops only when it is done or no longer knows what happened.
 import { randomUUID } from 'node:crypto'
@@ -29,8 +29,8 @@ import { returnThatInvites, returnThatSends, searchReturn } from './return-quest
 import { openedLate, settledScreen } from './step-open.ts'
 import { createStepPlace } from './step-place.ts'
 import { bindDesktopShortcut } from './save-desktop.ts'
-import { gaveUpWith, refusalCheck, safariForm } from './step-retry.ts'
-import { leftWhole } from './step-whole.ts'
+import { gaveUpWith, misses, refusalCheck, safariForm } from './step-retry.ts'
+import { leftWhole, toldWhole } from './step-whole.ts'
 import { heldTabs, refusedSend, shownAfter } from './step-tab.ts'
 import { afterSend, afterStep, hasDraft, isBrowser, newRequest, NO_DRAFTS } from './recipient.ts'
 import { effectRecord, reportedAs, startingReport, stepReport, stepsLeft } from './step-left.ts'
@@ -120,7 +120,8 @@ export function createStepWork(deps: Deps) {
         .look(current.grant, signal, sending ? attempted.textAt : undefined)
         .catch(() => null)
     }
-    const appears = (step: WorkStep) => deps.appears(step, current.grant, signal)
+    const appears = (step: WorkStep, over = signal) =>
+      deps.appears(step, current.grant, AbortSignal.any([signal, over]))
     // After a password the step has a place of its own: the page may have finished loading since.
     const at = current.steps[0]?.lands?.at
     const before = shown?.turnId === current.turnId ? shown.place : null
@@ -495,13 +496,15 @@ export function createStepWork(deps: Deps) {
     const seen =
       go && (await watchFor(view, signal, { watchMs }).then(settledScreen(current, view, signal)))
     const sight = seen && (await leftWhole(seen, current.tabs?.wrote, view, deps.readWhole))
+    const lost = sight && (!current.steps.length || misses(sight, current.refused))
+    const told = lost ? await toldWhole(sight, view, deps.readWhole) : sight
 
-    if (sight) {
+    if (told) {
       // A cut tells why a step was refused. After a send that may have gone out, or one the person
       // cancelled, being told the page is too long would have them send it again.
-      const { cut, ...screen } = sight.screen
+      const { cut, ...screen } = told.screen
 
-      current.report.screen = ending === 'failed' && cut ? sight.screen : screen
+      current.report.screen = ending === 'failed' && cut ? told.screen : screen
     }
     if (sight) shown = shownAfter(sight, current, safariForm(sight))
     const { report } = current
@@ -510,7 +513,7 @@ export function createStepWork(deps: Deps) {
     // Told by the step itself: the Agent goes on from the panel, and nothing is missing.
     const asked = report.steps.at(-2)?.askedName
     const missing =
-      ending === 'failed' && reason && !asked && gaveUpWith(reason, current.refused, sight)
+      ending === 'failed' && reason && !asked && gaveUpWith(reason, current.refused, told)
 
     if (go && missing) deps.sessions.gaveUp(go.grant, missing)
     current.absent = missing === 'target_not_found'
