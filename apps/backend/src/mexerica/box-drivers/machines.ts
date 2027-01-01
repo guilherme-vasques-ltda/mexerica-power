@@ -29,8 +29,8 @@ export type CloudMachine = {
   ephemeral: boolean
   /** When the machine and its computer are removed; none for a machine that lasts. */
   expiresAt?: Date
-  /** The Task seen last on the computer of a deleted Agent, told before it goes (left-behind). */
-  lastTask?: string
+  /** Every Task seen with files on the computer of a deleted Agent (left-behind). */
+  tasks?: string[]
   createdAt: Date
 }
 
@@ -54,7 +54,7 @@ export type CloudMachineStore = {
   listTeam: (teamId: string) => Promise<CloudMachine[]>
   /** Moves the expiry of a machine that is not ending; false when it is ending or gone. */
   setExpiresAt: (id: string, expiresAt: Date) => Promise<boolean>
-  setLastTask: (id: string, sessionId: string) => Promise<void>
+  addTasks: (id: string, sessionIds: string[]) => Promise<void>
   /** It lasts again. */
   clearExpiresAt: (id: string) => Promise<void>
   setSize: (id: string, size: string) => Promise<void>
@@ -131,8 +131,8 @@ export function mongoCloudMachineStore(): CloudMachineStore {
         ])
       ).matchedCount > 0,
     setExpiresAt: (id, expiresAt) => setWhileKept(id, { expiresAt }),
-    setLastTask: async (id, lastTask) => {
-      await cloudMachines().updateOne({ _id: id }, { $set: { lastTask } })
+    addTasks: async (id, sessionIds) => {
+      await cloudMachines().updateOne({ _id: id }, { $addToSet: { tasks: { $each: sessionIds } } })
     },
     clearExpiresAt: async (id) => {
       await cloudMachines().updateOne({ _id: id }, { $unset: { expiresAt: '' } })
