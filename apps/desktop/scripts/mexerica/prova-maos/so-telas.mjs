@@ -51,6 +51,7 @@ export async function telas({ core, steps, driver, session, readWorkSteps, trilh
     const lido = readWorkSteps(lista)
     const comeu = lido && steps.start(grant, id, id, lido)
     const r = comeu && (await steps.wait(id, 60000))
+    if (r?.systemPrompt !== undefined) console.log('PEDE', JSON.stringify(r.systemPrompt))
     console.log('FAZ', nome, JSON.stringify(lista).slice(0, 200), '=>', r?.status ?? (lido ? 'não começou' : 'inválido'), (r?.steps ?? []).map((s) => [s.status, s.reason, s.ms].filter(Boolean).join(':')).join(', '), '| perguntas', JSON.stringify(perguntas.map((h) => [h.kind, h.to])), '| página', JSON.stringify(eventos.splice(0)), '|', trilha().slice(-6).join(' ; ').slice(0, 600))
     return r
   }

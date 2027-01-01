@@ -27,10 +27,11 @@ lipo "$(cat /tmp/lab/motor)" -thin arm64 -output "$RT/cua-driver" && codesign --
 A=/Applications/Prova.app/Contents; sudo mkdir -p $A/MacOS; sudo chown -R "$USER" /Applications/Prova.app
 echo 'import Foundation; let p = Process(); p.executableURL = URL(fileURLWithPath: "/bin/bash"); p.arguments = ["/tmp/tudo.sh"]; try! p.run(); p.waitUntilExit()' > /tmp/app.swift
 xcrun swiftc /tmp/app.swift -o $A/MacOS/Prova
-echo '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>computer.mexerica.prova</string><key>CFBundleExecutable</key><string>Prova</string><key>CFBundleName</key><string>Prova</string><key>CFBundlePackageType</key><string>APPL</string><key>LSUIElement</key><true/></dict></plist>' > $A/Info.plist
+echo '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>computer.mexerica.prova</string><key>CFBundleExecutable</key><string>Prova</string><key>CFBundleName</key><string>Prova</string><key>CFBundlePackageType</key><string>APPL</string><key>NSAppleEventsUsageDescription</key><string>prova</string><key>LSUIElement</key><true/></dict></plist>' > $A/Info.plist
 codesign --force -s - /Applications/Prova.app
 for db in "/Library/Application Support/com.apple.TCC/TCC.db" "$HOME/Library/Application Support/com.apple.TCC/TCC.db"; do for s in Accessibility ScreenCapture PostEvent ListenEvent SystemPolicyAllFiles; do
  sudo sqlite3 "$db" "INSERT OR REPLACE INTO access (service,client,client_type,auth_value,auth_reason,auth_version,indirect_object_identifier) VALUES ('kTCCService$s','computer.mexerica.prova',0,2,4,1,'UNUSED')"; done; done
+ sudo sqlite3 "$HOME/Library/Application Support/com.apple.TCC/TCC.db" "INSERT OR REPLACE INTO access (service,client,client_type,auth_value,auth_reason,auth_version,indirect_object_identifier_type,indirect_object_identifier) VALUES ('kTCCServiceAppleEvents','computer.mexerica.prova',0,2,4,1,0,'com.apple.systemevents')"
 sudo xattr -dr com.apple.quarantine "/Applications/Google Chrome.app"; sudo killall tccd; killall Finder Dock SystemUIServer cfprefsd; sleep 3
 /tmp/lab/olho teclado
 D=$(xcrun swift -e 'import AppKit; print(CGMainDisplayID(), Int(NSScreen.main?.backingScaleFactor ?? 1))')
