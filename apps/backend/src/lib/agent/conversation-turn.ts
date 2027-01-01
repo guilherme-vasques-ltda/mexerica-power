@@ -464,9 +464,14 @@ export async function runTurn(
         const limited = waitsForUsage(fresh) && outOfUsageUntilReset(error)
         // Only an unbroken run of offline tries counts; out of usage waits for its reset.
         const offlineSince = offline ? (head.offlineSince ?? new Date().toISOString()) : undefined
-        const usage = limited && {
-          until: await usageResetsAtOf(target).catch((): undefined => undefined),
-        }
+        // A fallback list may have moved the conversation meanwhile: that wait was the old agent's.
+        const moved =
+          limited &&
+          (await getConversationBySessionId(data.targetSessionId))?.runtimeId !== target.runtimeId
+        const usage = limited &&
+          !moved && {
+            until: await usageResetsAtOf(target).catch((): undefined => undefined),
+          }
 
         if (!offline && !draining && !limited && !refusedForNow(error)) throw error
         taken = []
