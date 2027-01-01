@@ -64,8 +64,18 @@ try {
   const frame = () => panel.evaluate('(async () => (await window.mexericaSkyberga.host.bar())?.watch)()')
   const send = (request) => panel.evaluate(`window.mexericaSkyberga.host.request(${JSON.stringify(request)})`)
   const shot = (name) => spawnSync('screencapture', ['-x', join(out, name)], { stdio: 'ignore' })
-  await panel.evaluate(`document.querySelector('[data-mode=background]')?.click()`)
-  await until('background mode', () => app.page.evaluate(async () => (await window.mexericaSkyberga.session.getSnapshot())?.mode === 'background'))
+  await until('background mode', async () => {
+    const result = await panel.evaluate(`(async () => {
+      const session = window.mexericaSkyberga.session
+      const current = await session.getSnapshot()
+      if (current?.mode === 'background') return { ok: true }
+      if (!current) return null
+      const { sessionId, generation } = current
+      return session.command({ type: 'setMode', mode: 'background', sessionId, generation })
+    })()`)
+    if (result?.error) throw new Error('Background setting refused: ' + result.error)
+    return result?.ok === true
+  })
   const choose = async (condition, second = false) => {
     await type(panel, condition)
     let choices
