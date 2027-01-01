@@ -229,13 +229,17 @@ try {
     await openAgent(app.page, 'Pi Agent')
     await app.page.getByText(read.marker).first().waitFor()
     await shot(app.page, 'reopened')
-    const again = await turn(app.page, agent, 'Still there', [], { name: 'after-reopen' })
+    await check(
+      'after closing and opening the app, the same conversation goes on with its history',
+      async () => {
+        const again = await turn(app!.page, agent, 'Still there', [], { name: 'after-reopen' })
 
-    must(
-      JSON.stringify(again.last.messages).includes(read.marker),
-      'the history to reach the model',
+        must(
+          JSON.stringify(again.last.messages).includes(read.marker),
+          'the history to reach the model',
+        )
+      },
     )
-    passed('after closing and opening the app, the same conversation goes on with its history')
     await check('a connector tool is called and answers', async () => {
       const calls = server.orders.calls.length
       const found = await callConnector()
