@@ -147,3 +147,5 @@ Na Torre do computador, **Limite de uso atingido** indica que uma etapa delegada
 Antes de aprovar um encaminhamento no Desktop, confira o Agente e o pedido completo no cartão. A conversa de origem pode ser aberta ali. Se o texto não chegar, a aprovação fica indisponível.
 
 O cartão mostra quando o Agente respondeu à tentativa automática de recuperação. Antes dessa resposta, a retomada continua sem confirmação.
+
+Na conferência antes da distribuição, os métodos exigidos mostram o pacote, a skill e os provedores escolhidos, sem identificar contas. O acesso segue os ajustes de cada Agente; a confirmação não amplia permissões. Para corrigir uma etapa, recuse a prévia e envie o pedido corrigido em uma nova mensagem, para uma nova conferência.

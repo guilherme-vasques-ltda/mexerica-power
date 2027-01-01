@@ -97,3 +97,5 @@ Na visão geral da Torre no Desktop, **Revisar pedidos anteriores** oferece um i
 Na proposta de encaminhamento, o cartão mostra o Agente, o texto completo com quebras e o acesso à conversa de origem antes de aprovar. Sem texto recebido, a aprovação fica indisponível.
 
 Na recuperação automática, o cartão distingue a reserva da tentativa da primeira resposta do Agente no turno correspondente; uma tentativa sem resposta permanece sem confirmação.
+
+Na conferência de distribuição, o texto informa o pacote, a skill e os provedores exigidos, sem identificadores de contas. O acesso segue os ajustes do Agente. Para corrigir uma etapa, a pessoa recusa e envia o pedido corrigido em uma nova mensagem para conferir novamente.

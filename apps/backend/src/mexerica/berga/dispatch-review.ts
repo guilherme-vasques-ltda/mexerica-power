@@ -121,8 +121,8 @@ export async function confirmDistribution(doc: BergaRequestDoc, confirm = ask) {
   const pt = doc.locale.startsWith('pt')
   const lines = [
     pt
-      ? 'Conferir pedidos antes de enviar. Esta aprovação só distribui o trabalho.'
-      : 'Review requests before sending. This only approves assigning the work.',
+      ? 'Conferir pedidos antes de enviar. Esta aprovação só distribui o trabalho. Para corrigir uma etapa, recuse e envie o pedido corrigido em uma nova mensagem.'
+      : 'Review requests before sending. This only approves assigning the work. To correct a step, reject and send the corrected request in a new message.',
   ]
 
   for (const step of doc.steps) {
@@ -133,7 +133,13 @@ export async function confirmDistribution(doc: BergaRequestDoc, confirm = ask) {
     step.reviewStamp = stamp
     const dependencies = step.dependsOn.map((i) => i + 1).join(', ')
     const settings = [route.reason, route.model, route.effort].filter(Boolean).join(' · ')
-    const visible = [bot.title, step.title, step.prompt, deadline, settings]
+    const method = step.method
+      ? `${step.method.packageId} / ${step.method.skill}${step.method.accounts?.length ? ` · ${step.method.accounts.map(({ provider }) => provider).join(', ')}` : ''}`
+      : ''
+    const accountScope = pt
+      ? 'Contas e conexões seguem os ajustes do Agente; confira-os nos ajustes. A aprovação não amplia acesso.'
+      : 'Accounts and connections follow the Agent’s settings; check them there. Approval does not expand access.'
+    const visible = [bot.title, step.title, step.prompt, deadline, settings, method]
       .filter(Boolean)
       .join('\n')
 
@@ -143,6 +149,8 @@ export async function confirmDistribution(doc: BergaRequestDoc, confirm = ask) {
       [
         `${String(step.index + 1)}. ${JSON.stringify(bot.title)} · ${JSON.stringify(step.title)}`,
         settings,
+        method,
+        accountScope,
         dependencies ? (pt ? 'Após ' : 'After ') + dependencies : '',
         JSON.stringify(step.prompt),
         deadline,

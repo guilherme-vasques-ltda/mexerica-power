@@ -295,6 +295,11 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA stalled step, on a real qu
           index: 0,
           dependsOn: [],
           key: 'test',
+          method: {
+            packageId: 'inbox',
+            skill: 'mail',
+            accounts: [{ provider: 'outlook', account: 'private-account-name' }],
+          },
         },
       ],
     } as unknown as import('./dispatch-store').BergaRequestDoc
@@ -312,6 +317,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA stalled step, on a real qu
       expect(line).toContain('Office')
       expect(line).toContain('Read the invoice')
       expect(line).not.toContain('Inbox rules')
+      expect(line).toContain('inbox / mail · outlook')
+      expect(line).not.toContain('private-account-name')
+      expect(line).toContain('não amplia acesso')
+      expect(line).toContain('nova mensagem')
 
       return 'approved'
     })
