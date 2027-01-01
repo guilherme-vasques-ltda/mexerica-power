@@ -24,8 +24,14 @@ import { CatalogStatus } from './CatalogStatus'
 import { ExternalTaskDialog } from './ExternalTaskDialog'
 import { GroupListView } from './GroupListView'
 import { GroupView } from './GroupView'
-import { ownsProjectBot, projectGroupsFilter, projectPlaceOf } from './home/address'
+import {
+  ownsProjectBot,
+  projectGroupsFilter,
+  projectPlaceFilter,
+  projectPlaceOf,
+} from './home/address'
 import { ProjectHome } from './home/ProjectHome'
+import { SharedVault } from './home/SharedVault'
 import { groupTasks, sinceLabel } from './model'
 import { NativeTaskDialog } from './NativeTaskDialog'
 import { ProjectDecisionSource } from './ProjectDecisionSource'
@@ -94,6 +100,7 @@ function ProjectsArea({
   const hasBot = useProjectBotEnabled(teamId)
   const keepsWiki = useProjectWikiPagesEnabled(teamId)
   const hasIssues = useCapability(teamId, 'issues')
+  const hasVault = useCapability(teamId, 'vault')
   const catalog = useProjectCatalog(teamId)
   const { projects } = catalog
   const manage = useProjectManagementEnabled(teamId)
@@ -280,6 +287,16 @@ function ProjectsArea({
       </>
     )
 
+  if (at?.screen === 'vault' && hasVault)
+    return (
+      <SharedVault
+        key={`${userId ?? ''}:${teamId}:${project.id}`}
+        teamId={teamId}
+        project={project}
+        onBack={() => onFilterChange(project.id)}
+      />
+    )
+
   // The maker of a private project has the issues beside its Bot instead.
   const issues =
     hasIssues && !ownsBot
@@ -310,6 +327,17 @@ function ProjectsArea({
                 projectId={project.id}
                 onNavigate={onFilterChange}
               />
+              {hasVault && !ownsBot && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() =>
+                    onFilterChange(projectPlaceFilter(project.id, { screen: 'vault' }))
+                  }
+                >
+                  {t('Vault')}
+                </Button>
+              )}
               {captain}
             </>
           }
