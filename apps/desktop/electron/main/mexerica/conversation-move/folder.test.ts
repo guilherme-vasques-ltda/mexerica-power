@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
@@ -6,7 +7,12 @@ import test from 'node:test'
 
 import { LocalFileStream } from '../../local-runtime/file-stream.ts'
 
-import { folderExistsReply, moveFolderReply, projectFolderReply } from './folder.ts'
+import {
+  folderExistsReply,
+  moveFolderReply,
+  projectChangesReply,
+  projectFolderReply,
+} from './folder.ts'
 
 test('says whether a folder exists, and nothing else', async () => {
   const dir = mkdtempSync(path.join(tmpdir(), 'folder-check-'))
@@ -92,6 +98,42 @@ test('a project moving here gets the folder this computer resolves, asked by pro
     ['t', 'p', 'Mexerica/loja'],
     ['t', 'moved', 'Mexerica/loja'],
   ])
+})
+
+test('a project manifest resolves by project identity and ignores a caller path', async () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'project-manifest-'))
+  const asked: string[][] = []
+  const here = async (teamId: string, projectId: string, folder: string) => {
+    asked.push([teamId, projectId, folder])
+
+    return root
+  }
+
+  try {
+    execFileSync('git', ['-C', root, 'init', '-q'])
+    execFileSync('git', ['-C', root, 'config', 'user.name', 'Test'])
+    execFileSync('git', ['-C', root, 'config', 'user.email', 'test@example.invalid'])
+    writeFileSync(path.join(root, 'base.txt'), 'base')
+    execFileSync('git', ['-C', root, 'add', '.'])
+    execFileSync('git', ['-C', root, 'commit', '-qm', 'base'])
+    const result = JSON.parse(
+      await projectChangesReply(
+        {
+          action: 'projectChanges',
+          teamId: 'team',
+          projectId: 'project',
+          folder: 'Project/home',
+          path: '/untrusted',
+        },
+        here,
+      ),
+    )
+
+    assert.deepEqual(result, { files: [], bytes: 0, skipped: 0 })
+    assert.deepEqual(asked, [['team', 'project', 'Project/home']])
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
 })
 
 test('only the folder questions of a move are answered here', async () => {

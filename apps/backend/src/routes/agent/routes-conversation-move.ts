@@ -23,6 +23,7 @@ import {
 } from '@/mexerica/conversation-move/carry-files'
 import { moveDestination, movedWorkspace } from '@/mexerica/conversation-move/destination'
 import { moveServices } from '@/mexerica/conversation-move/services-read'
+import { previewProjectChanges } from '@/mexerica/conversation-move/project-changes'
 import { unsentChanges } from '@/mexerica/conversation-move/unsent'
 import { fromSignedInApp } from '@/mexerica/owner-typed'
 
@@ -109,11 +110,13 @@ agent.get('/conversations/:sessionId/runtime-move', async (c) => {
   }
 
   const unsent = await leftUnsent
+  const projectChanges = await previewProjectChanges(conversation, userId)
 
   return c.json({
     // This server can move a conversation without stopping its response (`whenIdle`).
     waitsForTurn: true,
     ...(unsent ? { unsent } : {}),
+    ...(projectChanges ? { projectChanges } : {}),
     computer: gap?.computer ? { deviceId: gap.computer.deviceId, label: gap.computer.label } : null,
     losing: (gap?.needing ?? []).map((id) => ({ id, name: names.get(id)?.name ?? 'Unknown user' })),
     canGrant: gap?.canGrant ?? false,

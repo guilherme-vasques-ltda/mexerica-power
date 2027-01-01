@@ -4,6 +4,7 @@ import { stat } from 'node:fs/promises'
 import { isAbsolute, win32 } from 'node:path'
 
 import { isFolderPath, unsentChangesReply } from './unsent.ts'
+import { projectChangesManifest } from './project-changes.ts'
 
 export async function folderExistsReply(path: unknown): Promise<string> {
   // A folder of a Windows computer is not here: that is an answer, not a bad question.
@@ -48,11 +49,32 @@ export async function projectFolderReply(
   return JSON.stringify({ project: true, path })
 }
 
+/** A relative change manifest for the account-linked project folder, never a caller path. */
+export async function projectChangesReply(
+  request: Record<string, unknown>,
+  here?: ProjectFolderHere,
+): Promise<string> {
+  const { teamId, projectId, folder } = request
+
+  if (typeof teamId !== 'string' || typeof projectId !== 'string' || typeof folder !== 'string')
+    return JSON.stringify({ error: 'invalid_project' })
+  try {
+    const path = await (here ?? projectFolderHere)(teamId, projectId, folder)
+
+    if (!path) return JSON.stringify({ error: 'project_folder_unavailable' })
+
+    return JSON.stringify(await projectChangesManifest(path))
+  } catch {
+    return JSON.stringify({ error: 'project_manifest_unavailable' })
+  }
+}
+
 /** The answer to a conversation moving here, or undefined when the request is not about one. */
 export function moveFolderReply(request: Record<string, unknown>): Promise<string> | undefined {
   if (request.action === 'folder') return folderExistsReply(request.path)
   if (request.action === 'unsentChanges') return unsentChangesReply(request.path)
   if (request.action === 'projectFolder') return projectFolderReply(request)
+  if (request.action === 'projectChanges') return projectChangesReply(request)
 
   return undefined
 }
