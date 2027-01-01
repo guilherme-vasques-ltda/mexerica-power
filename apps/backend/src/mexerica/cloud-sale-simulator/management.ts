@@ -1,5 +1,6 @@
 import { resolveCloudOffer } from '../cloud-commerce/offer'
 import { cloudCheckouts } from '../cloud-checkout/store'
+import { endSimulated } from './refund'
 import type { UpdateOptions } from 'mongodb'
 
 import type { PlanChangePreview, ProviderActionResult } from '../cloud-checkout/ports'
@@ -156,6 +157,13 @@ export function createSimulatorManagement(settings: SimulatorSettings, now: () =
     const previous = await prior(orderId, key)
 
     if (previous) return previous
+    const record = await cloudCheckouts().findOne({ _id: orderId })
+
+    if (when === 'now' && !record?.simulated?.invoices.at(-1)?.stripe) {
+      await endSimulated(orderId)
+
+      return actionResult('applied', now())
+    }
     const { invoice } = await latestInvoice(orderId)
     const effectiveAt = when === 'now' ? now() : invoice.cycle.periodEnd
     const result = actionResult('applied', effectiveAt)

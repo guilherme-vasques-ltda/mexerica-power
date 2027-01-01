@@ -13,6 +13,7 @@ export type FailureReason =
   | 'opencode_config'
   | 'no_model'
   | 'chat_model_incompatible'
+  | 'project_plugins'
   | 'unknown'
 
 /** What the server already knows about a failed turn (the stored failure line). */
@@ -24,6 +25,7 @@ const PATTERNS: [FailureReason, RegExp][] = [
     /could not validate the effective opencode configuration|app on the bot's computer needs an update/i,
   ],
   ['no_model', /no model chosen: connect an ai or choose a model/i],
+  ['project_plugins', /\bOpenCode 1 does not open this project in Mexerica\b/u],
   ['chat_model_incompatible', /^This model does not support chat\. Choose another model\.$/m],
   [
     'tools',
@@ -78,6 +80,10 @@ export function failureText(reason: FailureReason): string {
       )
     case 'chat_model_incompatible':
       return t('This model does not support chat. Choose another model.')
+    case 'project_plugins':
+      return t(
+        'OpenCode 1 does not open this project in Mexerica, because the project has its own plugins. Move this computer to OpenCode 2 and send your message again, or choose another AI for the Agent.',
+      )
     case 'unknown':
       return t('The message could not be answered. Try again.')
   }

@@ -14,6 +14,7 @@ const REASONS: Record<FailureReason, true> = {
   opencode_config: true,
   no_model: true,
   chat_model_incompatible: true,
+  project_plugins: true,
   unknown: true,
 }
 

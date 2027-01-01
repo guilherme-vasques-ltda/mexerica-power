@@ -2,4 +2,22 @@
 <!-- Project notes deleted with the account (MEP-501). -->
 <resources>
     <string name="mexerica_deletion_project_notes">プロジェクトで書いたメモと決定事項は、チームが使っているものも含めてアカウントと一緒に削除されます。チームに残したいものは、アカウントを削除する前にチームメンバーに書き直してもらってください。</string>
+    <string name="mexerica_deletion_full_when">リクエストから30日以内にアカウントは無効化され、データの完全な削除を開始します。ほかのサービスで接続の終了が確認できない場合は、完了するまで試行を続けます。</string>
+    <string name="mexerica_deletion_full_now">申請するとすぐに、ほかのサービスとの接続、保存したサービスのキー、写真が削除されます。</string>
+    <string name="mexerica_deletion_full_shared_team">ほかの人がいるチームのオーナーである場合は、先に「メンバー」でその人たちを外すか、パソコンの「設定 → 一般」でチームを削除してください。</string>
+    <string name="mexerica_deletion_goes">削除されるもの</string>
+    <string name="mexerica_deletion_goes_profile">メールアドレス、名前、写真、電話番号、サインイン方法、パスワード保管庫、個人のメモリ、指示、Skills。</string>
+    <string name="mexerica_deletion_goes_chats">あなただけが開けた会話と、そのファイル、リマインダー、自動化。</string>
+    <string name="mexerica_deletion_goes_text">ほかの人が引き続き使う会話であなたが書いたテキスト。代わりに、メッセージが削除されたことを示す表示が出ます。</string>
+    <string name="mexerica_deletion_goes_computers">Mexerica に登録したご自身のパソコンの登録情報（接続を解除します）。</string>
+    <string name="mexerica_deletion_goes_teams">あなたがオーナーで、ほかに誰もいないチーム。データの一部は30日後に消去されます。</string>
+    <string name="mexerica_deletion_stays">残る可能性があるもの</string>
+    <string name="mexerica_deletion_stays_history">ほかの人のパソコンで行った操作は、「削除されたユーザー」として最長90日間そのパソコンの履歴に残ります。そこで実行したコマンドは、書かれたまま保存されます。</string>
+    <string name="mexerica_deletion_stays_files">ご自身のパソコンにあるファイル。あなたが作成したチームの Mexerica パソコンは、中のファイルごとチームの所有者に引き継がれます。</string>
+    <string name="mexerica_deletion_stays_team">チームのために保存したファイル、ドキュメント、Skills はチームに残ります。</string>
+    <string name="mexerica_deletion_stays_records">AI の利用量、データベースへのリクエスト、プランなど、チームに必要な記録は、あなたの名前なしで残ります。プランの本文やほかの人のメッセージに、あなたのことが書かれている場合があります。</string>
+    <string name="mexerica_deletion_stays_backups">Mexerica のバックアップには、削除後も最長で30日間データが残ることがあります。Mexerica Plugins を使った場合、その接続を提供する会社が利用記録を最長1年間保持することがあります。</string>
+    <string name="mexerica_deletion_apple">Apple Account で Mexerica のアクセスを終了する</string>
+    <string name="mexerica_deletion_apple_how">アカウントを削除しても、これは自動では行われません。iPhone または iPad で「設定」を開き、自分の名前、「Appleでサインイン」の順にタップし、Mexerica を選んで削除してください。ここにサインインする必要がなくなってから行ってください。</string>
+    <string name="mexerica_deletion_apple_steps">Apple の手順を見る</string>
 </resources>

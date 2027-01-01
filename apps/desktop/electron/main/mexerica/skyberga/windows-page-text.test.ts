@@ -218,3 +218,65 @@ test('only the fixed labels of editable Edge controls appear in the displayed co
     assert.ok(reading.nodes.some(({ label }) => label === 'rich draft'))
   }
 })
+
+test('Windows file dialogs show the fixed filename caption without showing the value', () => {
+  const elements = [
+    { element_index: 41, role: 'Text', label: 'File name:', automation_id: 'SaveDialogLabel' },
+    {
+      element_index: 42,
+      role: 'ComboBox',
+      label: 'File name:',
+      value: 'draft.txt',
+      automation_id: 'FileNameControlHost',
+      actions: ['set_value'],
+    },
+    {
+      element_index: 43,
+      role: 'Edit',
+      label: 'File name:',
+      value: 'draft.txt',
+      automation_id: '1001',
+      parent_index: 42,
+      depth: 1,
+    },
+    {
+      element_index: 44,
+      role: 'ComboBox',
+      label: 'typed filename.txt',
+      value: 'typed filename.txt',
+      automation_id: 'FileNameControlHost',
+      actions: ['set_value'],
+    },
+  ]
+  const [caption, ...fields] = elements
+  const openFields = fields.map((row) => ({
+    ...row,
+    automation_id: '1148',
+  }))
+
+  for (const raw of [
+    { elements, observations: [] },
+    { elements: openFields, observations: [{ ...caption, automation_id: '1090' }] },
+  ]) {
+    const reading = decodeDriverAx(
+      windowsAx({
+        ...raw,
+        pid: at.appPid,
+        window_id: at.windowId,
+        snapshot_id: 's1',
+        total_element_count: raw.elements.length,
+      }),
+      at,
+      { ...metadata, appName: 'Notepad', bundleId: 'notepad', site: '' },
+      100,
+    )
+
+    assert.ok(reading)
+    assert.deepEqual(
+      sightOf(reading)
+        .screen.controls.filter(({ role }) => role === 'AXComboBox')
+        .map(({ label }) => label),
+      ['File name:', ''],
+    )
+  }
+})
