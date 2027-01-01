@@ -39,7 +39,9 @@ Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { _ in
         labels[slot].setAccessibilityLabel(text)
     }
     if let secure = obj["secure"] as? Bool { passwords[slot].isHidden = !secure }
+    if obj["minimize"] as? Bool == true { windows[slot].miniaturize(nil); return }
     if obj["front"] as? Bool == true {
+        if windows[slot].isMiniaturized { windows[slot].deminiaturize(nil) }
         windows[slot].makeKeyAndOrderFront(nil)
         app.activate(ignoringOtherApps: true)
     }

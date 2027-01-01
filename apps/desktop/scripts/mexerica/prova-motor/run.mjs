@@ -236,7 +236,20 @@ try {
     }
     await replace({ slot: 0, text: 'Preparando', front: true })
     await choose('Me avise quando aparecer “Exportação concluída”')
-    emit({ case: 'power-events', passed: null, note: 'not stimulated on the hosted runner' })
+    await replace({ slot: 0, minimize: true })
+    const hidden = await until(
+      'a minimized window is unavailable',
+      async () => {
+        const phase = (await frame())?.phase
+        if (phase === 'closed') throw new Error('A minimized window was reported closed')
+        return phase === 'unavailable'
+      },
+      14_000,
+    ).then(
+      () => true,
+      () => false,
+    )
+    emit({ case: 'minimized', passed: hidden, phase: (await frame())?.phase })
     await stop()
     await replace({ slot: 0, text: 'Preparando', front: true })
     await choose('Me avise quando aparecer “Exportação concluída”')
@@ -279,7 +292,46 @@ try {
     await replace({ slot: 0, text: 'Exportação concluída' })
     await until('only selected window', async () => (await frame())?.phase === 'found', 14_000)
     emit({ case: 'same-title', passed: true })
+    await stop()
+    const sleepCapability = spawnSync('/usr/bin/pmset', ['-g', 'cap'], { encoding: 'utf8' })
+    const canSleep = sleepCapability.status === 0 && /^\s*sleep\b/im.test(sleepCapability.stdout)
+    if (!canSleep)
+      emit({ case: 'power-events', passed: null, note: 'runner does not advertise system sleep' })
+    else {
+      await replace({ slot: 1, close: true })
+      await replace({ slot: 0, text: 'Preparando', front: true })
+      await choose('Me avise quando aparecer “Exportação concluída”')
+      const wake = spawnSync('/usr/bin/sudo', ['-n', '/usr/bin/pmset', 'relative', 'wake', '25'], {
+        stdio: 'ignore',
+      })
+      if (wake.status !== 0)
+        emit({
+          case: 'power-events',
+          passed: null,
+          note: 'wake could not be scheduled; sleep not attempted',
+        })
+      else {
+        const sleeping = spawnSync('/usr/bin/sudo', ['-n', '/usr/bin/pmset', 'sleepnow'], {
+          stdio: 'ignore',
+          timeout: 10_000,
+        })
+        if (sleeping.status !== 0)
+          emit({ case: 'power-events', passed: null, note: 'sleep was refused' })
+        else {
+          await until(
+            'the Mac marks the watch as asleep',
+            async () => (await frame())?.phase === 'sleep',
+            20_000,
+          )
+          await replace({ slot: 0, text: 'Exportação concluída' })
+          await sleep(6500)
+          assert.equal((await frame())?.phase, 'sleep')
+          emit({ case: 'power-events', passed: true })
+        }
+      }
+    }
     assert.ok(closed, 'closed window was not reported')
+    assert.ok(hidden, 'minimized window was not reported unavailable')
   }
 } finally {
   started.kill()
