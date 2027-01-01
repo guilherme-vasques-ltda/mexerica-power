@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 389] -- One hand for every kind of step. */
+/* eslint max-lines: ["error", 391] -- One hand for every kind of step. */
 // The hands behind work in several steps: the same gate, resolver, executor and fixed lock as Live.
 import { randomUUID } from 'node:crypto'
 
@@ -19,7 +19,7 @@ import { showsPage } from './recipient.ts'
 import { directOf, nameFieldOf } from './step-name.ts'
 import { createReadBack } from './step-read-back.ts'
 import { aimKey } from './aim.ts'
-import { ownName } from './beside.ts'
+import { namesOf } from './beside.ts'
 import { pressesAnswer } from './approve-step.ts'
 import { questionOf } from './step-activity.ts'
 import type { Seen } from './step-activity.ts'
@@ -326,13 +326,15 @@ export function createStepHands(deps: Deps) {
 
       return admitted.kind === 'allowed' ? admitted.surface : null
     },
-    async appears({ selector }: WorkStep, grant: SkybergaGrant, signal: AbortSignal) {
+    async appears(step: WorkStep, grant: SkybergaGrant, signal: AbortSignal) {
+      const { selector } = step
+
       if (!selector) {
         await pauseFor(APPEAR.pollMs * 2, signal)
 
         return !signal.aborted
       }
-      const wanted = plain(ownName(selector.redactedLabel))
+      const wanted = plain(namesOf(step).at(-1)!)
       const seen = await watchFor(
         async () => {
           const state = await read(grant, signal).catch(() => null)

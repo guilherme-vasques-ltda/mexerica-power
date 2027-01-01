@@ -9,6 +9,9 @@ const frame = { x: 0, y: 0, width: 800, height: 600 }
 
 export const display = { frontmost: true, displayId: 'display', scale: 2, windowFrame: frame }
 
+const depthOf = (controls: FakeWindow['controls'], inside: number | undefined): number =>
+  inside === undefined ? 0 : 1 + depthOf(controls, controls[inside]?.inside)
+
 export function fakeReading(window: FakeWindow, id: string, whole = false): AxSnapshot {
   const { short = window.controls.length } = window
   const controls = whole ? window.controls : window.controls.slice(0, short)
@@ -31,7 +34,7 @@ export function fakeReading(window: FakeWindow, id: string, whole = false): AxSn
       ...facts,
       index,
       parent_index: inside ?? null,
-      depth: inside === undefined ? 0 : 1,
+      depth: depthOf(controls, inside),
       // As the driver does: a field with no name of its own gets what was typed in it.
       label: label ?? value,
       title: title ?? (facts.role.startsWith('AXText') ? label : undefined),

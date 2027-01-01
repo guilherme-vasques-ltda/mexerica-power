@@ -1,15 +1,16 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 331] -- What one reading of a window tells is kept in one place. */
+/* eslint max-lines: ["error", 338] -- What one reading of a window tells is kept in one place. */
 import { createHash } from 'node:crypto'
 
 import { aimFor } from './aim.ts'
 import { eventIn } from './calendar-event.ts'
 import { endingOfButton } from './label-ending.ts'
-import { redactedBeside, toldApart, withBeside } from './beside.ts'
+import { calledIn, redactedBeside, toldApart, withBeside } from './beside.ts'
 import { redactAxLabel } from './decision-client.ts'
 import { ordinaryOrigin } from './browser-page.ts'
 import { openNames } from './window-names.ts'
 import { asksPassword, withoutBrowserChanges } from './browser-content.ts'
+import { asksCard } from './confirm-policy.ts'
 import { showsPage } from './recipient.ts'
 import { FIELDS, singleField } from './single-field.ts'
 import { redactKeepingReceipt } from './receipt-number.ts'
@@ -44,7 +45,7 @@ export type Sight = {
   saveSheet?: true
   /** A long page of which this reading has only the start. */
   longer?: true
-  /** On such a page of Safari, its content with the browser's own buttons unnamed. */
+  /** In Safari, the content with the browser's own buttons unnamed. */
   unnamedButtons?: string
   pageContent: string | null
   /** Every text of the page itself, without the menus and buttons of the browser. Never sent. */
@@ -55,12 +56,16 @@ export type Sight = {
   pair?: string
   /** Every control of a role by its name, also past what `screen` holds. Never sent. */
   named?: (role: string) => string[]
+  /** The name of this control itself, without what the app added to it. Null when in doubt. */
+  called?: (role: string, label: string) => string | null
   /** What a press on this control does and for whom, read whole. Never sent. */
   aim?: (role: string, label: string) => ReturnType<typeof aimFor>
   /** Whether any of its buttons sends. */
   sends?: () => boolean
   /** The page, or a window with no page, has a password field. Nothing else is said of it. */
   secure?: boolean
+  /** It asks for a card. Null when none was seen and it was not read whole. */
+  takesCard?: boolean | null
   /** What Calendar has open. In an editor, the event may not be saved. */
   event?: ReturnType<typeof eventIn>
   /** A field of the browser itself, outside the page. */
@@ -248,11 +253,13 @@ export function sightOf(snapshot: AxSnapshot, probe?: MessageProbe): Sight {
   return {
     screen: windowView(snapshot),
     secure: asksPassword(snapshot),
+    takesCard: asksCard(snapshot.nodes) || (snapshot.cut ? null : false),
     event: eventIn(snapshot),
     named: (role) =>
       snapshot.nodes.flatMap((node) =>
         node.role === role && node.enabled !== false ? node.label || node.title || [] : [],
       ),
+    called: (role, label) => calledIn(snapshot, role, label),
     aim: (role, label) => aimFor(snapshot, role, label),
     // Cut, the button may be in the part that was not read.
     sends: () =>
@@ -275,7 +282,7 @@ export function sightOf(snapshot: AxSnapshot, probe?: MessageProbe): Sight {
     // Cut short, its end was never seen: it matches no other reading.
     around: snapshot.cut === true ? snapshot.snapshot_id : contentOf({ ...snapshot, nodes }),
     ...(snapshot.cut === 'start' && { longer: true as const }),
-    ...(snapshot.cut === 'start' && safari && { unnamedButtons: unnameBrowserButtons(snapshot) }),
+    ...(safari && { unnamedButtons: unnameBrowserButtons(snapshot) }),
     ...(safari && {
       tabs: contentOf({ ...snapshot, nodes: snapshot.nodes.filter(({ role }) => TAB.test(role)) }),
     }),

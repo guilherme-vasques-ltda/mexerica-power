@@ -432,6 +432,20 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('cloud work with MongoDB', () => 
     expect(await cloudWorkSpans().countDocuments({ teamId: team })).toBe(0)
   })
 
+  test('what waits for a computer goes when it is there, not when its start failed', async () => {
+    const work = owner(team)
+
+    bench.holdJoins(true)
+    const failed = await startCloudComputer(work, bench.deps)
+
+    if ('refused' in failed) throw new Error(failed.refused)
+    expect(await failed.done).toBe(false)
+    expect(bench.arrived).toEqual([])
+    bench.holdJoins(false)
+    await start(work)
+    expect(bench.arrived).toEqual([work.workId])
+  })
+
   test('availability says why not, and never orders, wakes or records anything', async () => {
     const work = owner(team)
     const ask = (teamId = team, userId = work.userId) =>

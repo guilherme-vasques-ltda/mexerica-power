@@ -83,7 +83,11 @@ export async function equalProof({ requests, type, ledger, device, say, panel, p
         live.changed = order
         await sleep(600)
       }
-      if (question) await panel.evaluate(YES).catch(() => {})
+      // A yes only counts once the bar was on the screen, so it is given until the question goes.
+      for (let n = 0; question && n < 12 && (await panel.evaluate(ASKED).catch(() => null)); n++) {
+        await panel.evaluate(YES).catch(() => {})
+        await sleep(250)
+      }
       const done = await answer()
 
       await sleep(300)
