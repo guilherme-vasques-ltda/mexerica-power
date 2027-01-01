@@ -47,7 +47,7 @@ function partText(part: unknown): string | null {
   return null
 }
 
-function historyLine(message: UIMessage, view?: StoredTextView): string {
+export function historyLine(message: UIMessage, view?: StoredTextView): string {
   const text = message.parts
     .map(partText)
     .filter((value): value is string => value !== null && value.trim() !== '')

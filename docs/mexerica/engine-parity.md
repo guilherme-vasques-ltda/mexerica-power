@@ -150,8 +150,11 @@ Pi in turns over two round trips.
 ### What a move loses, in either direction
 
 - **Older messages in the agent's context.** About 32,000 characters of recent text go along, plus the
-  saved summary. The transcript in the app stays whole. Pi can be told to read the rest with
-  `read_conversation`; the embedded engine has no such tool.
+  saved summary. The transcript in the app stays whole. The embedded engine was sent every message of
+  an open session, so going to Pi another 32,000 characters hold the older ones: the short ones whole,
+  the beginning of the long ones (`server/engine/earlier-turns.ts`). Past that, Pi is told to read
+  the rest with `read_conversation`. Coming back, only the recent text goes: the embedded engine
+  has no such tool, and is given no more than that after a day without use either.
 - **Results of earlier tool calls.** The name and the input go along; the output does not.
   The embedded engine stores no call, so what it answered in a chat is read from the chat itself
   (`server/engine/chat-answers.ts`).
