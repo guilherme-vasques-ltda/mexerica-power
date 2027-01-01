@@ -35,8 +35,13 @@ import {
 import { markBackgroundWorkLost } from './background-work'
 import { openConversationSession } from './open-conversation-session'
 import { sessionMeta } from './openab-acp-session'
-import { agentHostAway, OpenAbConnectError } from './openab-acp-connect'
+import {
+  agentHostAway,
+  OpenAbConnectError,
+  OpenAbConnectionClosedError,
+} from './openab-acp-connect'
 import { pendingTurnDefaults } from './own-session-config'
+import { codexAccountLookupFailed } from './plain-failure'
 import { promptFailure, restoreNotices } from './prompt-failure'
 import { promptLead } from './prompt-lead'
 import { redactedPromptUpdates } from './redacted-prompt-updates'
@@ -93,7 +98,9 @@ export {
 export const runClaudeCodePreviewPrompt = (args: PromptTurnArgs) => {
   const pass = { opened: false, sent: false }
   const unreceived = (error: unknown) =>
-    !pass.sent && !cancels(args.signal) && error instanceof OpenAbConnectionLostError
+    !pass.sent &&
+    !cancels(args.signal) &&
+    (error instanceof OpenAbConnectionLostError || error instanceof OpenAbConnectionClosedError)
   // Losing the computer fails the preparation in whatever way comes first: that is a stop.
   const lostAccess = async () =>
     !pass.sent && (await isTurnRevoked(args.conversationId, args.turnKey).catch(() => false))
@@ -113,6 +120,14 @@ export const runClaudeCodePreviewPrompt = (args: PromptTurnArgs) => {
   const turn = promptTurn(args, pass)
     .catch(again)
     .catch(async (error: unknown): Promise<PreviewPromptResult> => {
+      // A failed account lookup is queued to run again, which a turn stopped or revoked must not be.
+      if (codexAccountLookupFailed(error)) {
+        const revoked = await isTurnRevoked(args.conversationId, args.turnKey).catch(() => false)
+
+        // A Stop can land during that read, so its flag is read after it.
+        if (revoked || cancels(args.signal))
+          return { stopReason: 'cancelled', ...(pass.sent ? {} : { unsent: true }) }
+      }
       if (!cancels(args.signal) && (await lostAccess()))
         return { stopReason: 'cancelled', unsent: true }
       if (unreceived(error))

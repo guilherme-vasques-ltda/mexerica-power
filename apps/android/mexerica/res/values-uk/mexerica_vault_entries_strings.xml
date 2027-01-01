@@ -1,10 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="mexerica_vault_entries_title">Записи</string>
-    <string name="mexerica_vault_entries_new">Новий запис</string>
-    <string name="mexerica_vault_entries_search">Пошук за назвою</string>
-    <string name="mexerica_vault_entries_all_types">Всі види</string>
-    <string name="mexerica_vault_entries_empty">Записів ще немає.</string>
     <string name="mexerica_vault_entries_no_match">Нічого не збігається.</string>
     <string name="mexerica_vault_entries_clear">Очистити фільтри</string>
     <string name="mexerica_vault_entries_unavailable">Недоступно на цьому пристрої</string>

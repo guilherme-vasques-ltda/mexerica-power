@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable max-lines -- the file was at the limit; the move files calls (MEP-1353) add their lines. */
 import { AtlasHttpError, callJson, teamQuery } from './http.ts'
 import { importInChunks } from './transcript-import.ts'
@@ -267,6 +268,7 @@ export async function moveConversationRuntime(
   runtimeId: string,
   grantComputerUse?: boolean,
   carryFiles?: boolean,
+  options?: { whenIdle?: true; undo?: true },
 ): Promise<{
   runtimeId: string
   runtimeLabel: string
@@ -283,6 +285,8 @@ export async function moveConversationRuntime(
       ...(grantComputerUse ? { grantComputerUse } : {}),
       // Older servers reject unknown keys, so only the new app's consent sends it.
       ...(carryFiles === true ? { carryFiles: true } : {}),
+      // Sent only to a server whose move check said it takes them.
+      ...options,
     },
   )
 }

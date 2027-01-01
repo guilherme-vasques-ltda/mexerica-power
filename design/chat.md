@@ -116,7 +116,13 @@ No cartão de um recado enviado ou recebido de outra conversa, o botão de ícon
 
 - **Denúncia e bloqueio (Android):** tocar e segurar uma mensagem de outra pessoa ou resposta do Agente abre **Denunciar mensagem**; mensagens de membros também oferecem **Denunciar membro**. Em um chat direto, o menu **Mais** permite bloquear e desbloquear. O formulário nativo explica o que é enviado; erro mantém o motivo para nova tentativa. O servidor indica se os controles estão disponíveis.
 
-**Novo grupo** mantém o grupo mesmo com um único Agente. Ao incluir apenas parte da seleção, informe quem falta e repita as tentativas na mesma conversa. Antes de sair, confira quem assumirá o grupo ou se a conversa será arquivada. Se os participantes mudarem, atualize a confirmação.
+- **Barra "Neste canal"** (Desktop, `mexerica/channels/ChannelSide.tsx`): 300 px ao lado da conversa, abaixo do cabeçalho, no lugar dos Detalhes do Agente; só um dos dois fica aberto. Com menos de 840 px ela abre por cima, sem apertar a conversa. Vem aberta e lembra a escolha. Agentes primeiro, com a função na segunda linha; pausa, "Respondendo agora", ocupado e desconectado tomam o lugar da função. Depois as pessoas, com quem cuida do canal identificado. **Quem vê** fica fixo no rodapé.
+- **Marca do canal** (`ChannelMark.tsx`): # com uma folha na ponta, na lista, no topo, na criação e na busca. Canal com foto mantém a foto. O nome nunca é gravado com #.
+- **Quem responde** (`WhoAnswers.tsx`): linha de 12 px na base da caixa de mensagem, com até três rostos, que muda enquanto a pessoa escreve e cita com @. Sem Agente, diz que só as pessoas recebem.
+- **Encontrar um canal** (`FindChannel.tsx`): só canais abertos à equipe em que a pessoa não está. Canal fechado nunca aparece, nem na contagem. Servidor sem o recurso: a opção some do menu.
+- **Função do Agente** (`BotRoleField.tsx`): uma linha de até 60 caracteres na edição do Agente. Vazia, a segunda linha some.
+
+**Novo canal** pede o nome antes de criar e mantém o canal mesmo com um único Agente. No iPhone e no Android continua **Novo grupo**, com nome opcional. Ao incluir apenas parte da seleção, informe quem falta e repita as tentativas na mesma conversa. Antes de sair, confira quem assumirá o canal ou se a conversa será arquivada. Se os participantes mudarem, atualize a confirmação.
 
 Quando o servidor permitir, a menção identifica o Agente pelo responsável. **Apenas mencionar** registra a referência sem solicitar resposta. **Chamar Agente** pede a participação. O Agente convidado que ficou privado aparece inativo.
 
@@ -168,7 +174,7 @@ A seleção de uma mensagem oferece **Wiki** no computador com servidor compatí
 
 Na seleção da Wiki, confira os destinos a cada 15 segundos com a janela ativa e ao voltar. Se o destino perder acesso, retire a prévia e peça uma nova seleção. Nunca troque o destino automaticamente nem renove a autorização da cópia em andamento.
 
-**Pausa em um grupo.** Em **Membros**, quem administra a conversa escolhe **Pausar neste grupo** junto ao Agente. A linha mostra **Pausado neste grupo** com ícone de pausa no tom de link. Quando o Agente lidera o grupo, uma linha de estado no cabeçalho também identifica a pausa. **Revisar recados** abre um diálogo com os 20 recados dirigidos mais recentes desde a pausa, autor e hora. Mostra carregamento, recusa com tentativa nova e lista vazia separadamente. **Retomar neste grupo** só fica disponível depois da leitura atual. Se a sala mudar, a confirmação pede revisão atualizada. Depois de retomar, só pedidos novos iniciam trabalho. Um trabalho já iniciado pode terminar.
+**Pausa em um canal.** Na barra **Neste canal**, quem cuida do canal toca no Agente e escolhe **Pausar neste canal**. A segunda linha dele passa a **Pausado neste canal** e o rosto fica apagado. Quando o Agente lidera o canal, uma linha de estado no cabeçalho também identifica a pausa. **Revisar recados** abre um diálogo com os 20 recados dirigidos mais recentes desde a pausa, autor e hora. Mostra carregamento, recusa com tentativa nova e lista vazia separadamente. **Retomar neste canal** só fica disponível depois da leitura atual. Se a sala mudar, a confirmação pede revisão atualizada. Depois de retomar, só pedidos novos iniciam trabalho. Um trabalho já iniciado pode terminar.
 
 ## Voltar à última mensagem no Desktop
 

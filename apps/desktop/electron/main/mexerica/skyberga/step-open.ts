@@ -1,8 +1,11 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { watchFor } from './step-evidence.ts'
+
 import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { createStepHands } from './step-hands.ts'
 import type { Sight } from './window-view.ts'
 import type { SkybergaWork } from './work.ts'
+import type { WorkReport } from './step-left.ts'
 import type { WorkStep } from './work-step.ts'
 
 type Deps = Pick<ReturnType<typeof createStepHands>, 'arrives'> & {
@@ -32,3 +35,34 @@ export async function openedLate(
     if (await arrives(direct.url, after.grant, signal)) return true
   }
 }
+
+/**
+ * An item just chosen leaves with its menu, a moment after the click is confirmed. The screen given
+ * back is the one without it: the next step would take what the menu still showed for its place.
+ */
+export const menuGone =
+  (
+    { steps, report }: { steps: readonly WorkStep[]; report: WorkReport },
+    look: () => Promise<Sight | null>,
+    signal: AbortSignal,
+  ) =>
+  async (seen: Sight | null) => {
+    const last = steps[report.steps.at(-1)?.index ?? -1]?.selector
+
+    if (!seen || last?.role !== 'AXMenuItem') return seen
+    const open = ({ screen }: Sight) =>
+      screen.controls.some(
+        ({ role, label }) => role === 'AXMenuItem' && label === last.redactedLabel,
+      )
+
+    if (!open(seen)) return seen
+    let latest = seen
+
+    await watchFor(async () => {
+      latest = (await look()) ?? latest
+
+      return open(latest) ? null : true
+    }, signal)
+
+    return latest
+  }

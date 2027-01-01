@@ -26,7 +26,14 @@ const Q = '33333333-3333-3333-3333-333333333333'
 const RULE = '22222222-2222-2222-2222-222222222222'
 const DRAFT = '44444444-4444-4444-4444-444444444444'
 
-type Op = { kind: string; projectId?: string; rules?: unknown[]; expectedRevision?: number }
+type Op = {
+  kind: string
+  projectId?: string
+  id?: string
+  project?: { name: string; instructions: string }
+  rules?: unknown[]
+  expectedRevision?: number
+}
 
 const ops: Op[] = []
 let botAnswer: ((op: Op) => unknown) | undefined
@@ -54,6 +61,10 @@ Object.assign(dom, {
   api: {
     mexericaProjects: (_team: string, op: Op) => {
       ops.push(op)
+      if (op.kind === 'update')
+        projects = projects.map((item) =>
+          item.id === op.id ? { ...item, ...op.project, revision: item.revision + 1 } : item,
+        )
       const value = {
         capabilities: {
           projects: 1,
@@ -63,6 +74,7 @@ Object.assign(dom, {
         list: { projects },
         area: { groups: [], placements: [] },
         saveRules: project(P, { rules: op.rules, revision: 5 }),
+        update: projects.find((item) => item.id === op.id),
       }[op.kind]
 
       if (op.kind === 'openBot')
@@ -81,12 +93,22 @@ Object.assign(dom, {
 let mounts = 0
 
 mock.module('../../../components/agent/AgentPanel', () => ({
-  AgentPanel: ({ sessionId }: { sessionId: string }) => {
+  AgentPanel: ({
+    sessionId,
+    focusComposerOnOpen = true,
+  }: {
+    sessionId: string
+    focusComposerOnOpen?: boolean
+  }) => {
     const [mounted] = useState(() => ++mounts)
 
     useEffect(() => undefined, [])
 
-    return createElement('div', { 'data-chat': sessionId, 'data-mount': mounted }, 'chat')
+    return createElement(
+      'div',
+      { 'data-chat': sessionId, 'data-mount': mounted, 'data-focus': focusComposerOnOpen },
+      'chat',
+    )
   },
 }))
 mock.module('../../../components/ui/select', () => ({ AppSelect: () => null }))
@@ -128,10 +150,10 @@ const { CurrentUserContext } = await import('../../../hooks/useCurrentUser')
 const { ProjectsPage } = await import('../ProjectsPage')
 const { claimUnsavedText, keepUnsavedText, readUnsavedText } =
   await import('../../unsaved-text/kept')
-const { WorkListMemory, createWorkListMemory } = await import('./work-list-memory')
+const { projectPanel } = await import('./panel-preference')
 const { QueryClientProvider } = await import('@tanstack/react-query')
 
-async function open(filter: string, userId = 'ana', memory = createWorkListMemory()) {
+async function open(filter: string, userId = 'ana') {
   queryClient.clear()
   ops.length = 0
   const container = dom.document.createElement('div')
@@ -148,20 +170,16 @@ async function open(filter: string, userId = 'ana', memory = createWorkListMemor
         createElement(
           CurrentUserContext.Provider,
           { value: { id: userId, name: 'Ana' } as never },
-          createElement(
-            WorkListMemory.Provider,
-            { value: memory },
-            createElement(ProjectsPage, {
-              teamId: 'team',
-              filter: at,
-              onFilterChange: (next: string) => {
-                at = next
-              },
-              onOpenConversation: () => undefined,
-              onOpenAgentChat: () => undefined,
-              chatHost: { onOpenSettingsSection: (section: string) => settings.push(section) },
-            }),
-          ),
+          createElement(ProjectsPage, {
+            teamId: 'team',
+            filter: at,
+            onFilterChange: (next: string) => {
+              at = next
+            },
+            onOpenConversation: () => undefined,
+            onOpenAgentChat: () => undefined,
+            chatHost: { onOpenSettingsSection: (section: string) => settings.push(section) },
+          }),
         ),
       ),
     )
@@ -223,12 +241,12 @@ test('a project opens on its own Bot’s chat, named with its project', async ()
     await view.click('Aurora')
     assert.equal(view.at(), P)
     assert.deepEqual(view.chats(), [`bot-of-${P}`])
-    assert.match(view.text(), /Tina.*Agent of the project Aurora/)
+    assert.match(view.text(), /Aurora.*Agent of the project · Only me/)
     await view.go('')
     await view.click('Bosque')
     assert.deepEqual(view.chats(), [`bot-of-${Q}`])
-    assert.match(view.text(), /Agent of the project Bosque/)
-    assert.match(view.text(), /No repository linked/)
+    assert.match(view.text(), /Bosque.*Agent of the project/)
+    assert.doesNotMatch(view.text(), /repository|no code/i)
     // Coming back asks for nothing new: the same Bot is there.
     await view.go(P)
     assert.deepEqual(view.chats(), [`bot-of-${P}`])
@@ -247,7 +265,7 @@ test('a Trabalho opens its own chat, and Back returns to the list and the Bot as
     await view.click('Fix the menu')
     assert.equal(view.at(), `${P}/work/w1`)
     assert.deepEqual(view.chats(), [`bot-of-${P}`, 'w1'])
-    assert.match(view.text(), /Fix the menu.*Job of Aurora/)
+    assert.match(view.text(), /Aurora.*Fix the menu.*Waiting for you/)
     assert.equal(view.container.querySelector('.project-home')?.getAttribute('data-front'), 'chat')
     await view.click('Back')
     assert.equal(view.at(), `${P}/work`)
@@ -265,30 +283,30 @@ test('a Trabalho opens its own chat, and Back returns to the list and the Bot as
   }
 })
 
-test('Back always changes something, whatever the panel beside the chat shows', async () => {
+test('Back always changes something, wherever the person is', async () => {
   const view = await open(P)
 
   try {
-    for (const panel of ['Context', 'Rules', 'Maybe write docs.']) {
-      await view.go(P)
-      await view.click('Context')
-      if (panel !== 'Context') await view.click('Rules')
-      if (panel === 'Maybe write docs.') await view.click(panel)
-      await view.click('Back')
-      assert.equal(view.at(), '', panel)
-    }
-    await view.go(P)
-    await view.click('Context')
-    await view.click('Jobs')
-    assert.equal(view.at(), `${P}/work`)
-    await view.click('Back')
-    assert.equal(view.at(), '')
-    // In a narrow window the panel is a screen, with a Back of its own that goes up one step.
+    // From the settings it leads to the chat they were opened over, whatever page they show.
+    for (const under of [P, `${P}/work/w1`])
+      for (const page of ['settings', 'context', `context/rules/${DRAFT}`, 'library', 'members']) {
+        await view.go(under)
+        await view.click('Project settings')
+        assert.equal(view.at(), `${P}/settings`)
+        await view.go(`${P}/${page}`)
+        await view.click('Back to the conversation')
+        assert.equal(view.at(), under, page)
+      }
+    // An open rule leads back to the rules first.
     await view.go(`${P}/context/rules/${DRAFT}`)
-    for (const above of [`${P}/context/rules`, P]) {
-      await view.click('Back', '.project-home-side')
-      assert.equal(view.at(), above)
-    }
+    await view.click('Rules', '.project-settings-body')
+    assert.equal(view.at(), `${P}/context/rules`)
+    // In a narrow window the list is a screen, with a Back of its own.
+    await view.go(`${P}/work`)
+    await view.click('Back', '.project-home-side')
+    assert.equal(view.at(), P)
+    await view.click('Back', '.project-home-chat')
+    assert.equal(view.at(), '')
   } finally {
     await view.close()
   }
@@ -296,26 +314,28 @@ test('Back always changes something, whatever the panel beside the chat shows', 
 
 test('a rule being written stays when the person looks at the tasks or another part', async () => {
   const view = await open(`${P}/context/rules/new`)
+  const text = () =>
+    view.container.querySelector<HTMLTextAreaElement>('.project-home-rules textarea')?.value
 
   try {
-    await view.write('.project-home-side textarea', 'Ask before deleting.')
-    for (const away of ['Jobs', 'Overview']) {
-      await view.click(away, '.project-home-side')
-      assert.notEqual(view.at(), `${P}/context/rules/new`)
-      await view.click(away === 'Jobs' ? 'Context' : 'Rules', '.project-home-side .projects-switch')
-      assert.equal(view.at(), `${P}/context/rules/new`)
-      assert.equal(
-        view.container.querySelector<HTMLTextAreaElement>('.project-home-side textarea')?.value,
-        'Ask before deleting.',
-      )
-    }
+    await view.write('.project-home-rules textarea', 'Ask before deleting.')
+    await view.click('Back to the conversation')
+    assert.equal(view.at(), P)
+    await view.click('Project settings')
+    await view.click('Context', '.project-settings')
+    assert.equal(view.at(), `${P}/context/rules/new`)
+    assert.equal(text(), 'Ask before deleting.')
+    await view.click('Wiki', '.project-settings')
+    await view.click('Context', '.project-settings')
+    assert.equal(view.at(), `${P}/context/rules/new`)
+    assert.equal(text(), 'Ask before deleting.')
   } finally {
     await view.close()
   }
 })
 
 test('what was typed in a rule waits after leaving the project, until it is cancelled', async () => {
-  const field = '.project-home-side textarea'
+  const field = '.project-home-rules textarea'
   const address = `${P}/context/rules/${RULE}`
   const typed = (view: Awaited<ReturnType<typeof open>>) =>
     view.container.querySelector<HTMLTextAreaElement>(field)?.value
@@ -351,10 +371,10 @@ test('what was typed in a rule waits after leaving the project, until it is canc
   try {
     assert.equal(typed(back), 'Run every test first.')
     assert.match(
-      back.container.querySelector('.project-home-side [role=status]')?.textContent ?? '',
+      back.container.querySelector('.project-settings [role=status]')?.textContent ?? '',
       /This rule changed elsewhere.*Run the lint first\./,
     )
-    await back.click('Cancel', '.project-home-side')
+    await back.click('Cancel', '.project-settings')
     await back.go(address)
     assert.equal(typed(back), 'Run the lint first.')
   } finally {
@@ -364,7 +384,7 @@ test('what was typed in a rule waits after leaving the project, until it is canc
 })
 
 test('what was typed in a rule is still there after the app closes, until it is cancelled', async () => {
-  const field = '.project-home-side textarea'
+  const field = '.project-home-rules textarea'
   const key = JSON.stringify(['rule', 'ana', 'team', P, RULE])
   const typed = (view: Awaited<ReturnType<typeof open>>) =>
     view.container.querySelector<HTMLTextAreaElement>(field)?.value
@@ -377,7 +397,7 @@ test('what was typed in a rule is still there after the app closes, until it is 
     assert.equal(typed(view), 'Run every test first.')
     await view.write(field, 'Run the tests twice.')
     assert.deepEqual((readUnsavedText(key) as { text: string }).text, 'Run the tests twice.')
-    await view.click('Cancel', '.project-home-side')
+    await view.click('Cancel', '.project-settings')
     assert.equal(readUnsavedText(key), undefined)
   } finally {
     await view.close()
@@ -388,12 +408,12 @@ test('a saved rule leaves nothing typed behind', async () => {
   const view = await open(`${P}/context/rules/new`)
 
   try {
-    await view.write('.project-home-side textarea', 'Ask before publishing.')
-    await view.click('Save draft', '.project-home-side')
+    await view.write('.project-home-rules textarea', 'Ask before publishing.')
+    await view.click('Save draft', '.project-settings')
     assert.equal(view.at(), `${P}/context/rules`)
     await view.go(`${P}/context/rules/new`)
     assert.equal(
-      view.container.querySelector<HTMLTextAreaElement>('.project-home-side textarea')?.value,
+      view.container.querySelector<HTMLTextAreaElement>('.project-home-rules textarea')?.value,
       '',
     )
   } finally {
@@ -401,14 +421,20 @@ test('a saved rule leaves nothing typed behind', async () => {
   }
 })
 
-test('an open rule has a way back to the rules beside the chat', async () => {
+test('an open rule has a way back to the rules', async () => {
   const view = await open(`${P}/context/rules/${RULE}`)
 
   try {
-    assert.match(view.container.querySelector('nav')?.textContent ?? '', /Rules.*In force/)
-    await view.click('Rules', 'nav')
+    const crumbs = '.project-home-rules nav'
+
+    assert.match(view.container.querySelector(crumbs)?.textContent ?? '', /Rules.*In force/)
+    await view.click('Rules', crumbs)
     assert.equal(view.at(), `${P}/context/rules`)
     assert.match(view.text(), /Maybe write docs/)
+    // So does the page's own name in the menu.
+    await view.click('Maybe write docs.')
+    await view.click('Context')
+    assert.equal(view.at(), `${P}/context`)
   } finally {
     await view.close()
   }
@@ -420,8 +446,8 @@ test('a Trabalho of another project never opens here: the list of this one shows
 
   try {
     assert.deepEqual(view.chats(), [`bot-of-${Q}`])
-    assert.doesNotMatch(view.text(), /Fix the menu|Job of/)
-    assert.match(view.text(), /Agent of the project Bosque/)
+    assert.doesNotMatch(view.text(), /Fix the menu/)
+    assert.match(view.text(), /Bosque.*Agent of the project/)
     assert.equal(front(), 'side')
     // The same address under its own project still opens it.
     await view.go(`${P}/work/w1`)
@@ -433,7 +459,7 @@ test('a Trabalho of another project never opens here: the list of this one shows
     assert.equal(front(), 'side')
     await view.go(`${Q}/work/w1`)
     assert.deepEqual(view.chats(), [`bot-of-${Q}`, 'w1'])
-    assert.match(view.text(), /Fix the menu.*Job of Bosque/)
+    assert.match(view.text(), /Bosque.*Fix the menu/)
     // The Bot's own chat is not a Trabalho either, nor is anything before the list is read.
     await view.go(`${P}/work/bot-of-${Q}`)
     assert.deepEqual(view.chats(), [`bot-of-${P}`])
@@ -505,6 +531,14 @@ test('a rule in force is shown once, until what is written differs from what the
 })
 
 test('a search that finds nothing offers to clear it, and the list comes back', async () => {
+  const more = Array.from({ length: 10 }, (_, i) => ({
+    ...tasks[0]!,
+    ref: `task:m${String(i)}`,
+    title: `Icon ${String(i)}`,
+    sessionId: `m${String(i)}`,
+  }))
+
+  nativeTasks = new Map([[P, [...tasks, ...more]]])
   const view = await open(`${P}/work`)
 
   try {
@@ -520,6 +554,7 @@ test('a search that finds nothing offers to clear it, and the list comes back', 
     assert.match(view.text(), /Fix the menu/)
     assert.equal(view.focused(), 'Search jobs')
   } finally {
+    nativeTasks = new Map([[P, tasks]])
     await view.close()
   }
 })
@@ -537,15 +572,16 @@ test('the open Trabalho shows in the list when it is done, until its group is fo
 
   nativeTasks = new Map([[P, [...tasks, done]]])
   const view = await open(P)
-  const marked = () => view.container.querySelector('li[data-open="true"]')?.textContent ?? ''
+  const marked = () =>
+    view.container.querySelector('[role="treeitem"][aria-selected="true"]')?.textContent ?? ''
 
   try {
     assert.doesNotMatch(view.text(), /Old icons/)
     await view.go(`${P}/work/w2`)
     assert.match(marked(), /Old icons/)
-    await view.click('Done', 'h3')
+    await view.click('1 done', '[role="tree"]')
     assert.equal(marked(), '')
-    await view.click('Done', 'h3')
+    await view.click('1 done', '[role="tree"]')
     assert.match(marked(), /Old icons/)
   } finally {
     nativeTasks = new Map([[P, tasks]])
@@ -611,29 +647,143 @@ test('a colleague and an older server keep the groups page, and no Bot is asked 
   projects = [project(P), project(Q)]
 })
 
-test('scroll input cancels a pending restoration in the project list without taking focus', async () => {
-  const memory = createWorkListMemory()
-  const location = `${P}/work`
+test('a project with no repository says nothing about code, in its chat or its context', async () => {
+  const kept = projects
 
-  memory.write('team', P, { position: { top: 100, anchor: { ref: 'task:w1', offset: -40 } } })
-  const h = await open(location, 'ana', memory)
+  projects = [project(Q, { repos: [] })]
+  const view = await open(Q)
 
   try {
-    const viewport = h.container.querySelector<HTMLElement>('.project-home-scroll')
-    const search = h.container.querySelector<HTMLInputElement>('input[type="search"]')
-
-    assert.ok(viewport)
-    assert.ok(search)
-    Object.defineProperty(viewport, 'clientHeight', { value: 100 })
-    Object.defineProperty(viewport, 'scrollHeight', { value: 300 })
-    await act(() => {
-      search.focus()
-      viewport.dispatchEvent(new window.WheelEvent('wheel', { bubbles: true }))
-    })
-    await h.go(location)
-    assert.equal(viewport.scrollTop, 0)
-    assert.equal(dom.document.activeElement, search)
+    assert.equal(view.container.querySelector('[data-chat]')?.getAttribute('data-focus'), 'true')
+    assert.doesNotMatch(view.text(), /repositor|no code/i)
+    assert.equal(view.container.querySelector('.lucide-folder-git-2'), null)
+    await view.click('Project settings')
+    await view.click('Context')
+    assert.doesNotMatch(view.text(), /repositor|no code/i)
   } finally {
-    await h.close()
+    await view.close()
+    projects = kept
+  }
+})
+
+test('a project whose repositories are all turned off still says so', async () => {
+  const kept = projects
+
+  projects = [
+    project(P, { repos: [{ fullName: 'acme/site', branch: 'main', useWithBots: false }] }),
+  ]
+  const view = await open(P)
+
+  try {
+    assert.match(view.text(), /Every linked repository is turned off for Agents/)
+    assert.doesNotMatch(view.text(), /No repository linked/)
+  } finally {
+    await view.close()
+    projects = kept
+  }
+})
+
+test('the settings have a page for the library and one for the members, each with its address', async () => {
+  const view = await open(P)
+
+  try {
+    const chat = view.container.querySelector('[data-chat]')?.getAttribute('data-mount')
+
+    await view.click('Project settings')
+    await view.click('Library')
+    assert.equal(view.at(), `${P}/library`)
+    assert.match(view.text(), /GitHub repositories.*acme\/site/)
+    await view.click('Members')
+    assert.equal(view.at(), `${P}/members`)
+    assert.match(view.text(), /Tina.*Answers every message.*Ana.*Created the project/)
+    assert.doesNotMatch(view.text(), /acme\/site/)
+    await view.click('Back to the conversation')
+    assert.equal(view.at(), P)
+    assert.equal(
+      view.container.querySelector('[data-chat]')?.getAttribute('data-mount'),
+      chat,
+      'the chat stayed under them',
+    )
+  } finally {
+    await view.close()
+  }
+})
+
+test('a rule being written stays when the person looks at the library', async () => {
+  const view = await open(`${P}/context/rules/new`)
+
+  try {
+    await view.write('.project-home-rules textarea', 'Ask before deleting.')
+    await view.click('Library')
+    await view.click('Context')
+    assert.equal(view.at(), `${P}/context/rules/new`)
+    assert.equal(
+      view.container.querySelector<HTMLTextAreaElement>('.project-home-rules textarea')?.value,
+      'Ask before deleting.',
+    )
+  } finally {
+    await view.close()
+  }
+})
+
+test('what is changed on several pages of the settings is saved together, or dropped', async () => {
+  const view = await open(`${P}/settings`)
+  const name = () =>
+    view.container.querySelector<HTMLInputElement>('.project-settings input')?.value
+  const saves = () => ops.filter((op) => op.kind === 'update')
+
+  try {
+    assert.doesNotMatch(view.text(), /Unsaved changes/)
+    await view.write('.project-settings input', 'Aurora shop')
+    await view.click('Context')
+    await view.write('.project-settings textarea', 'Sell plants.')
+    await view.click('Back to the conversation')
+    await view.click('Project settings')
+    assert.equal(name(), 'Aurora shop')
+    await view.click('Save')
+    assert.equal(saves().length, 1)
+    assert.equal(saves()[0]?.expectedRevision, 4)
+    assert.deepEqual(
+      [saves()[0]?.project?.name, saves()[0]?.project?.instructions],
+      ['Aurora shop', 'Sell plants.'],
+    )
+    assert.doesNotMatch(view.text(), /Unsaved changes/)
+    await view.write('.project-settings input', 'Another')
+    await view.click('Discard changes')
+    assert.equal(name(), 'Aurora shop')
+    assert.equal(saves().length, 1)
+  } finally {
+    projects = [project(P), project(Q, { repos: [] })]
+    await view.close()
+  }
+})
+
+test('the panel closes, stays closed in every project and comes back beside the chat', async () => {
+  const view = await open(P)
+  const panel = () => view.container.querySelector('.project-home-side')
+
+  // The window is wide: a narrow one shows the list as a screen instead.
+  Object.defineProperty(view.container.querySelector('.project-home')!, 'clientWidth', {
+    value: 1200,
+  })
+  try {
+    assert.ok(panel())
+    await view.click('Close panel')
+    assert.equal(panel(), null)
+    assert.match(dom.document.activeElement?.textContent ?? '', /^Jobs1/)
+    await view.go(Q)
+    assert.equal(panel(), null)
+    // Its own address shows it, and it stays beside what is opened from it.
+    await view.go(`${P}/work`)
+    assert.ok(panel())
+    await view.click('Fix the menu', '[role="tree"]')
+    assert.equal(view.at(), `${P}/work/w1`)
+    assert.ok(panel())
+    await view.click('Close panel')
+    assert.equal(view.at(), `${P}/work/w1`, 'the open job stays')
+    assert.equal(panel(), null)
+  } finally {
+    await act(() => projectPanel.set(true))
+    await view.close()
   }
 })

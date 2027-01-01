@@ -93,7 +93,7 @@ export function BotDirectory({
           {groups.length > 0 && (
             <Tabs.Tab value="groups" className={tab}>
               <MessagesSquare aria-hidden className="size-4" />
-              {t('Groups')}
+              {t('Channels')}
             </Tabs.Tab>
           )}
         </Tabs.List>
@@ -147,7 +147,7 @@ export function BotDirectory({
         {groups.length > 0 && (
           <Tabs.Panel value="groups" keepMounted className="space-y-3 pt-4">
             <p className="text-[13px] text-secondary">
-              {t('Shared with the members and Bots in this group only.')}
+              {t('Shared with the members and Bots in this channel only.')}
             </p>
             {groups.map(editor)}
           </Tabs.Panel>

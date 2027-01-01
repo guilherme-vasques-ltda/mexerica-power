@@ -10,18 +10,14 @@ import {
   revalidateResourceTurnActor,
 } from '@/mexerica/bot-dispatch/resource-guard'
 import { watchedCi } from '@/mexerica/pr-watch/apply'
+import { wakePullTasks } from '@/mexerica/project-issues/sync-wake-pulls'
 import { settleLinkedTasks } from '@/mexerica/task-completion/merge'
 import { forgetMergeProofs } from '@/mexerica/task-completion/merge-proof'
 import { getConversationBySessionId } from './db'
-import { commitPullKeys } from './github-commit-pulls'
 import { bindOpenedPull, canPush, pullHead } from './github-pull-autobind'
 import { mergedAtOf } from './merged-at'
 import { updateLinkedPull } from './resource-updates'
-import {
-  githubHealthTargets,
-  githubUnattachedSuiteCommit,
-  refreshLinkedPullHealth,
-} from './resource-webhook-health'
+import { refreshEventHealth } from './resource-webhook-health'
 import {
   linkedConversations,
   allowedResourceRecipients,
@@ -42,6 +38,7 @@ const payloadSchema = z.object({
       .optional(),
   }),
   action: z.string().max(100).optional(),
+  reason: z.string().max(100).optional(),
   sender: z.object({ type: z.string(), login: z.string() }).optional(),
   pull_request: pr
     .extend({
@@ -85,7 +82,7 @@ export function githubResourceEvents(event: string, payload: unknown, commitPull
   const commitNumbers = commitPulls.map((key) => Number(key.split('/').pop()))
   let numbers: number[] = []
   let actor: { login: string; repository: string } | undefined
-  const summary = `GitHub ${event}.${action}.`
+  const summary = `GitHub ${event}.${action}${body.reason ? ' (' + body.reason + ')' : ''}.`
   let ci = false
 
   if (
@@ -106,6 +103,8 @@ export function githubResourceEvents(event: string, payload: unknown, commitPull
     ['opened', 'reopened', 'closed', 'synchronize', 'ready_for_review'].includes(action)
   ) {
     if (body.pull_request) numbers = [body.pull_request.number]
+  } else if (event === 'pull_request' && action === 'dequeued' && body.reason !== 'MANUAL') {
+    if (body.pull_request?.state === 'open') numbers = [body.pull_request.number]
   } else if (event === 'pull_request_review' && ['submitted', 'dismissed'].includes(action)) {
     if (body.pull_request && body.sender?.type === 'Bot') {
       // Review Apps (council bots, Copilot) have no repository permission to check.
@@ -205,16 +204,6 @@ export type ResourceTurn = ResourceTurnMeta & {
   mergedAt?: string
 }
 
-async function refreshHealth(event: string, payload: unknown) {
-  const commit = githubStatusCommit(event, payload) ?? githubUnattachedSuiteCommit(event, payload)
-  const commitPulls = commit ? await commitPullKeys(commit) : []
-  const settled = await refreshLinkedPullHealth(
-    commit ? commitPulls.map((key) => ({ ...commit, key })) : githubHealthTargets(event, payload),
-  )
-
-  return { commitPulls, settled }
-}
-
 export async function routeResourceWebhook(
   event: string,
   payload: unknown,
@@ -225,6 +214,7 @@ export async function routeResourceWebhook(
   await wakeLinkedSessions(event, payload, deliveryId, options)
   await autoBindOpenedPull(event, payload)
   await settleLinkedTasks(githubPullState(event, payload), deliveryId, options)
+  await wakePullTasks([...githubResourceEvents(event, payload), githubPullState(event, payload)])
 }
 
 async function wakeLinkedSessions(
@@ -240,7 +230,11 @@ async function wakeLinkedSessions(
 
     await updateLinkedPull(ids, pullState.key, pullStateSet(pullState))
   }
-  const { commitPulls, settled } = await refreshHealth(event, payload)
+  const { commitPulls, settled } = await refreshEventHealth(
+    event,
+    payload,
+    githubStatusCommit(event, payload),
+  )
   const events = githubResourceEvents(event, payload, commitPulls)
 
   if (!events.length) return

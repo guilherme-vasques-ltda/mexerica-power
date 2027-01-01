@@ -22,6 +22,37 @@ export async function openVault(page: Page, fresh = false) {
   await page.getByRole('button', { name: 'Vault', exact: true }).click()
 }
 
+const picker = (page: Page) => page.getByRole('dialog', { name: 'What do you want to save?' })
+
+/** Picks a category in "Add", and the second kind of it when `kind` names one. */
+async function add(page: Page, category: string, kind?: string) {
+  await picker(page)
+    .getByRole('button', { name: new RegExp(`^${category}`) })
+    .click()
+  if (kind) await page.getByRole('radio', { name: kind }).click()
+}
+
+/** Opens the form of a key saved by name, which is the only form when the server keeps no entries. */
+export async function addNamedKey(page: Page) {
+  const name = page.getByRole('textbox', { name: 'Name', exact: true })
+
+  await page.getByRole('button', { name: 'Add', exact: true }).click()
+  await picker(page).or(name).first().waitFor()
+  if (await picker(page).isVisible())
+    await add(page, 'Access keys', 'For programs and the terminal')
+  await name.waitFor()
+}
+
+/** Where "Add" keeps each type: its category, and its kind when it is not the first. */
+const PLACE: Record<string, [category: string, kind?: string]> = {
+  'Website login': ['Passwords'],
+  'Username and password': ['Passwords', 'App or device'],
+  'API key': ['Access keys'],
+  Document: ['Documents'],
+  Identity: ['Personal data'],
+  'Secure note': ['Notes'],
+}
+
 /** Opens the form for `type` and fills its title and the fields named by their labels. */
 export async function create(
   page: Page,
@@ -29,11 +60,8 @@ export async function create(
   values: Record<string, string>,
   title: string,
 ) {
-  await page.getByRole('button', { name: 'New entry', exact: true }).click()
-  await page
-    .getByRole('group', { name: 'New entry' })
-    .getByRole('button', { name: type, exact: true })
-    .click()
+  await page.getByRole('button', { name: 'Add', exact: true }).click()
+  await add(page, ...PLACE[type]!)
   await page.getByLabel(/^Title/).fill(title)
   for (const [label, value] of Object.entries(values))
     await page.getByLabel(new RegExp(`^${label}`)).fill(value)

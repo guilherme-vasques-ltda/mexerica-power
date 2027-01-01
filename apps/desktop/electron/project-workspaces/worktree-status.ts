@@ -143,6 +143,8 @@ export async function worktreeStatus(root: string, id: string, baseBranch: strin
       '--left-right',
       '--count',
       `${base}...${status.head}`,
+      // Without it Git also looks for a file of that name, too long a path on Windows.
+      '--',
     )
     const [behind, ahead] = counts.trim().split(/\s+/).map(Number)
 

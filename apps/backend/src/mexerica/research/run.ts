@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto'
 
 import { redactSecretsSync } from '@/lib/secrets/scan'
 import { sanitizeSearchItems, WEB_OUTSIDE_WARNING } from '@/mexerica/websearch/sanitize'
+import { trainsOnSearches } from '@/mexerica/websearch/training'
 
 import { fullPageAnswer, preparePage } from './page-reading'
 import { matchesAccess, researchAccess } from './research-access'
@@ -30,6 +31,8 @@ export type ResearchRunDeps = {
   keys: Pick<VoiceKeyStore, 'get' | 'mark'>
   /** Whether the person asked to delete the account: nothing runs on their key from then on. */
   deletionPending: (userId: string) => Promise<boolean>
+  /** Whether the conversation has content from the person's Google account. */
+  holdsGoogle: (sessionId: string) => Promise<boolean>
   sealer: Pick<VoiceKeySealer, 'open'>
   usage: ResearchUsageStore
   http: ResearchHttp
@@ -75,6 +78,8 @@ const REFUSALS = {
     'The person changed the research service during this turn, so research stopped. Tell them; the next message uses the new choice.',
   research_turn_limit: 'This turn reached its research limit. Answer with what you have.',
   research_daily_limit: 'This Bot reached its research limit for today. Tell the person.',
+  research_google_content:
+    'This conversation has content from the person’s Gmail, Google Drive or Google Calendar, and the research service in use may use searches to train models, so it is off here. Nothing was sent. Tell the person this in plain words, in their language: they can pick another research service in Settings and ask again, or ask in a new conversation.',
   research_url_blocked: 'This address is not a public page this server allows.',
   research_secret: 'The request looks like it holds a password or key. Remove it and ask again.',
   research_no_credit: 'The research service account has no credit left. Tell the person.',
@@ -212,6 +217,9 @@ export async function runResearch(
 
     return answer ? { ok: true, answer } : refused('research_continuation_unavailable')
   }
+  // A pinned read is of the page its owner chose, with nothing of the conversation.
+  if (!pinned && trainsOnSearches(service) && (await deps.holdsGoogle(turn.sessionId)))
+    return refused('research_google_content')
   const secret = deps.sealer.open(key.secret)
 
   if (secret && (call.kind === 'search' ? call.query : call.url).includes(secret))

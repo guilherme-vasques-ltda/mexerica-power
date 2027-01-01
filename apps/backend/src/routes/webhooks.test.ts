@@ -196,7 +196,11 @@ describe('POST /webhooks/:triggerId', () => {
     expect(res.status).toBe(200)
     expect(fires).toHaveLength(1)
     expect(fires[0]?.payload).toEqual({ status: 'firing' })
-    expect(fires[0]?.options).toEqual({ runKind: 'webhook', webhookSource: 'secret' })
+    expect(fires[0]?.options).toEqual({
+      runKind: 'webhook',
+      webhookSource: 'secret',
+      fireId: expect.any(String),
+    })
   })
 
   test('rejects the secret before looking at the body', async () => {
