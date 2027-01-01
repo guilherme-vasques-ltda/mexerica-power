@@ -5,6 +5,7 @@ import { useSyncExternalStore } from 'react'
 import { api } from '../../api'
 import { t } from '../../i18n/index.ts'
 import { canOpenSessionDesktop, subscribeSessionDesktops } from '../../lib/sessionDesktops'
+import { hasComputer } from '../../mexerica/computer/here.ts'
 import { showDesktopOpenError } from '../../mexerica/desktop-permission-toast'
 
 import { openSessionDesktop } from './openSessionDesktop'
@@ -17,7 +18,8 @@ export function useSessionDesktopItems(teamId: string, sessionId?: string | null
     canOpenSessionDesktop(sessionId),
   )
 
-  if (!sessionId || !canOpen) return []
+  // The browser has no desktop stream.
+  if (!sessionId || !canOpen || !hasComputer()) return []
 
   return [
     {

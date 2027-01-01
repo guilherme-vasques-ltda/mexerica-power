@@ -10,6 +10,7 @@ import { mexericaBrandAssets } from './scripts/copy-brand-assets.ts'
 import { mexericaReleaseNews } from './scripts/release-news.ts'
 import { webImages } from './web/images.mjs'
 import { nodeStubs } from './web/node-stubs.mjs'
+import { precompress } from './web/precompress.mjs'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const web = path.join(here, 'web')
@@ -18,6 +19,7 @@ const at = (file) => path.join(here, file)
 const swaps = new Map(
   [
     ['electron/auth/config', 'auth-config.ts'],
+    ['electron/fileTransfer/fetch-stored', 'fetch-stored.ts'],
     ['electron/api-endpoint', 'api-endpoint.ts'],
     ['electron/main/account-leave', 'account-leave.ts'],
     ['electron/mexerica/app-channels', 'app-channels.ts'],
@@ -76,8 +78,11 @@ export default defineConfig({
     react(),
     mexericaBrandAssets(),
     mexericaReleaseNews(),
+    precompress(),
   ],
   build: {
+    // The old web app's service worker cached what it found under /assets/.
+    assetsDir: 'app',
     outDir: 'dist-web',
     emptyOutDir: true,
     sourcemap: false,

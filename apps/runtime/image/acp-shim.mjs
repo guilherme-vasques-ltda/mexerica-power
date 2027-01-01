@@ -722,6 +722,7 @@ export function runShim({
     log,
     isOpen: (sessionId) => sessionDirectories.has(sessionId),
     isWorking: (sessionId) => prompting(sessionId),
+    state: (sessionId, state) => write(sessionState(sessionId, state)),
     active: (sessionId, report) => {
       heard.set(sessionId, Date.now())
       const call = report && [...tools].findLast(([, tool]) => tool.session === sessionId)
@@ -762,6 +763,12 @@ export function runShim({
   const piConfirmed = new Map()
   const piSettingModel = new Map()
 
+  // Only a known cause is reported when the agent exits while starting.
+  const noteCause = (child, passOn) =>
+    createInterface({ input: child.stderr }).on('line', (line) => {
+      if (line.includes('database is locked')) child.cause = 'database is locked'
+      if (passOn) process.stderr.write(`${line}\n`)
+    })
   const start = async (env, withoutStatus = false, cwd = process.cwd()) => {
     const previous = agent
 
@@ -850,7 +857,7 @@ export function runShim({
             }
           : env,
         warm,
-        Boolean(compatibleBridge),
+        provider === 'opencode',
         folder,
       )
     } catch (error) {
@@ -859,6 +866,7 @@ export function runShim({
     }
     child.once('exit', closeProviders)
     child.once('error', closeProviders)
+    if (child.stderr) noteCause(child, !compatibleBridge)
     if (compatibleBridge && child.stderr) reportOpenCodeStderr(child.stderr, log)
     handoff = warm ? child.stdio[3] : undefined
     agent = child
@@ -868,7 +876,8 @@ export function runShim({
     let initialized = false
     child.on('exit', (code, signal) => {
       if (agent !== child) return
-      if (endpoint && !initialized) {
+      // A client that closed its input is stopping the agent: nothing starts it again.
+      if (endpoint && !initialized && !input.readableEnded) {
         const retry = pendingInitialize
 
         restarting = start(originalEnv, true, cwd).then(() => {
@@ -877,7 +886,23 @@ export function runShim({
         void restarting.catch(() => onExit(code ?? 1))
         return
       }
-      if (!signal) return onExit(code ?? 1)
+      // After the lines its stderr still holds. Exiting drops what the output pipe has not taken
+      // yet, and a request that waited on the initialize is answered once its promise settles.
+      if (!signal)
+        return void setImmediate(() => {
+          // Nothing else answers the initialize of an agent that never started. A client that
+          // closed its input is stopping the agent and waits for nothing.
+          if (pendingInitialize && !input.readableEnded)
+            forward({
+              jsonrpc: '2.0',
+              id: pendingInitialize.id,
+              error: {
+                code: -32603,
+                message: `Internal error: ${spec.name} exited while starting${child.cause ? `: ${child.cause}` : ''}`,
+              },
+            })
+          setImmediate(() => output.write('', () => onExit(code ?? 1)))
+        })
       // Killed (the memory limit, most often): the turns in flight fail with the reason,
       // as Claude Code's and Codex's do, before the output closes.
       const reason = nuphosProcessDeathMessage(spec.name, `process terminated by signal ${signal}`)
@@ -1026,6 +1051,8 @@ export function runShim({
       if (message.params.connected < message.params.total) mcpWait(sessionId)
     }
     if (message.method && held.has(sessionId)) return void held.get(sessionId).push(message)
+    if (provider === 'opencode' && message.method === 'session/request_permission')
+      subagents.asked(message)
     trace('agent', message)
     stalled.delete(sessionId)
     if (provider === 'hermes' && kind === 'agent_message_chunk')
@@ -1118,7 +1145,8 @@ export function runShim({
         queued.delete(promptSession)
         // Signal idle before answering the prompt so OpenAB settles out of active
         // atomically when the prompt request resolves.
-        if (!prompting(promptSession)) write(sessionState(promptSession, 'idle'))
+        if (!prompting(promptSession) && !subagents.busy(promptSession))
+          write(sessionState(promptSession, 'idle'))
       }
       const reply =
         turn?.usage && message.result
@@ -1202,6 +1230,8 @@ export function runShim({
         `tool_call ${String(toolCallId)} kind=${String(tool.kind)} ${status} after ${String(Date.now() - tool.started)}ms`,
       )
     }
+    if (provider === 'opencode' && kind && !opening.has(sessionId))
+      subagents.sent(message.params, TURN_OPENERS.has(kind))
     if (spec.autonomousTurns) {
       if (kind === 'turn_completed' && autonomous.delete(sessionId)) {
         write(message)
