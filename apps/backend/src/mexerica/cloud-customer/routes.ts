@@ -11,6 +11,7 @@ import {
   parseCloudReserveRequest,
   parseCloudResumeRequest,
 } from './customer-input'
+import { customerDetails } from './customer-details'
 import { removeCloudNotifyMe, requestCloudNotifyMe } from './notify-me'
 import { customerPurchaseView } from './purchase-read'
 import { readCloudCustomer } from './read'
@@ -98,11 +99,15 @@ export function createCloudCustomerRoutes(
       }),
     ])
 
-    const resumeOffer =
-      role === 'ADMINISTRATOR' ? await readResumeOffer(teamId, settings, purchase) : null
+    const isAdministrator = role === 'ADMINISTRATOR'
+    const [resumeOffer, details] = await Promise.all([
+      isAdministrator ? readResumeOffer(teamId, settings, purchase) : null,
+      result.kind === 'hidden' ? {} : customerDetails({ teamId, userId, isAdministrator }),
+    ])
 
     return c.json({
       ...result,
+      ...details,
       ...(purchase ? { purchase } : {}),
       ...(resumeOffer ? { resumeOffer } : {}),
     })
