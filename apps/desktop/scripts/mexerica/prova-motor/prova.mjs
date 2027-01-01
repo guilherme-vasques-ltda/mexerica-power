@@ -48,6 +48,7 @@ try {
     'https://fastdl.mongodb.org/osx/mongodb-macos-arm64-8.0.17.tgz',
   ], { stdio: 'inherit' })
   execFileSync('tar', ['-xzf', join(fixtures, 'mongo.tgz'), '-C', fixtures, '--strip-components', '1'])
+  execFileSync(join(fixtures, 'bin/mongod'), ['--version'], { stdio: 'ignore' })
   const tcc = '/Library/Application Support/com.apple.TCC/TCC.db'
   for (const name of ['Accessibility', 'ScreenCapture', 'ListenEvent', 'PostEvent']) {
     execFileSync('sudo', ['sqlite3', tcc, `insert or replace into access(service,client,client_type,auth_value,auth_reason,auth_version,flags) values('kTCCService${name}','computer.mexerica.desktop',0,2,4,1,0)`])
@@ -58,12 +59,15 @@ try {
   const stackCode = await readFile(stack, 'utf8')
   const loop = '  for (const [label, name, provider] of ['
   const storage = '    ...(await startStorage(storagePort)),'
+  const replica = "  await until('MongoDB to become primary', async () => initiateReplicaSet(mongoUri))"
 
   assert.ok(stackCode.includes(loop))
   assert.ok(stackCode.includes(storage))
+  assert.ok(stackCode.includes(replica))
   await writeFile(stack, stackCode
     .replace(loop, `  if (process.env.CORNER_BENCH === '1') return stack\n\n${loop}`)
-    .replace(storage, `    ...(process.env.CORNER_BENCH === '1' ? {} : await startStorage(storagePort)),`))
+    .replace(storage, `    ...(process.env.CORNER_BENCH === '1' ? {} : await startStorage(storagePort)),`)
+    .replace(replica, `  if (process.env.CORNER_BENCH !== '1') {\n  ${replica}\n  }`))
 
   await copyFile(join(here, 'corner-run-bench.mjs'), runner)
   try {

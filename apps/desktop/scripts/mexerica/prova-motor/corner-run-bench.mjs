@@ -1,10 +1,11 @@
 import { writeFile } from 'node:fs/promises'
+import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { fromScratch, signIn } from '../desktop-sign-in.ts'
 import { openApp, quitApp } from '../packaged-mac-app.ts'
-import { artifacts, stopAll, until } from '../processes.ts'
-import { startStack } from '../stack.ts'
+import { artifacts, freePorts, stopAll, until } from '../processes.ts'
+import { startMongo, startStack } from '../stack.ts'
 import { openBar, type } from './app.mjs'
 
 const cases = [
@@ -31,7 +32,7 @@ const start = 'https://example.org/'
 const second = 'https://example.com/'
 const marker = 'corner-fixture=present'
 const outcomes = []
-let stage = 'backend'
+let stage = 'mongo'
 let failure
 
 function item(id, status, reason) {
@@ -108,6 +109,9 @@ async function attempt(app, panel, [id, , kind, value]) {
     } else if (kind === 'fill') {
       await type(panel, `${prefix}preencher "Mês" = "${value}"`)
       await until('the field contains the requested value', () => guest.evaluate(`document.querySelector('#month')?.value === ${JSON.stringify(value)}`), 9000)
+      await guest.evaluate(`document.body.insertAdjacentHTML('beforeend', '<fieldset><legend>Primeiro</legend><label><input type="radio" id="first">Terça</label></fieldset><fieldset><legend>Segundo</legend><label><input type="radio" id="second">Terça</label></fieldset>')`)
+      await type(panel, `${prefix}marcar "Terça" em "Segundo"`)
+      await until('the requested card selected its option', () => guest.evaluate(`!document.querySelector('#first').checked && document.querySelector('#second').checked`), 9000)
     } else if (kind === 'link') {
       await type(panel, `${prefix}clicar "${value}"`)
       const details = await pageIn(app.cdp, (url) => url === new URL('/details', start).href)
@@ -172,6 +176,24 @@ async function attempt(app, panel, [id, , kind, value]) {
 
 let tied
 try {
+  const backend = createRequire(new URL('../../../apps/backend/package.json', import.meta.url))
+  const { MongoClient } = backend('mongodb')
+  const [port] = await freePorts(1)
+  const mongoUri = startMongo(port)
+
+  await until('MongoDB native preflight', async () => {
+    const client = new MongoClient(mongoUri, { serverSelectionTimeoutMS: 1000 })
+    try {
+      await client.connect()
+      const admin = client.db('admin')
+      await admin.command({ replSetInitiate: { _id: 'rs0', members: [{ _id: 0, host: new URL(mongoUri).host }] } }).catch(() => {})
+      return (await admin.command({ hello: 1 })).isWritablePrimary
+    } finally {
+      await client.close()
+    }
+  }, 25_000)
+  process.env.E2E_MONGODB_URI = mongoUri
+  stage = 'backend'
   const stack = await startStack()
   stage = 'app'
   const app = await openApp(stack)
@@ -196,7 +218,7 @@ try {
   panel.close()
 } catch (error) {
   const message = String(error?.message ?? '')
-  const condition = /(?:Timed out waiting for|Waiting for) (the backend to be ready|MongoDB to become primary|the sign-in code to be logged|the app window|the app|the Skyberga panel|Skyberga to open|Act mode|the nuphos-e2e-(?:transfers|skills) bucket to exist)/iu.exec(message)
+  const condition = /(?:Timed out waiting for|Waiting for) (the backend to be ready|MongoDB to become primary|MongoDB native preflight|the sign-in code to be logged|the app window|the app|the Skyberga panel|Skyberga to open|Act mode|the nuphos-e2e-(?:transfers|skills) bucket to exist)/iu.exec(message)
 
   failure = { kind: error?.name, code: error?.code, condition: condition?.[1] ?? null }
   process.exitCode = 1
