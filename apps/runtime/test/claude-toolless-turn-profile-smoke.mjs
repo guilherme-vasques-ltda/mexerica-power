@@ -140,7 +140,6 @@ test('an interview on the real Claude Code answers, and no tool it is asked for 
       HOME: join(root, 'home'),
       CLAUDE_CONFIG_DIR: config,
       ANTHROPIC_API_KEY: 'sk-ant-stub',
-      CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1',
     },
     encoding: 'utf8',
     timeout: 180_000,
