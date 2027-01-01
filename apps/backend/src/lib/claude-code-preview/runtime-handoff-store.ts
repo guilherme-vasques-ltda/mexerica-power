@@ -31,6 +31,8 @@ export type RuntimeHandoff = {
   claimExpiresAt?: number
   /** Crash recovery must never start a fresh session or replace a newer turn. */
   abandonedStreamId?: string
+  /** The server that carried the turn died, so what it heard may not be saved. */
+  carrierDied?: boolean
   /** Where the session ran, so an offline computer is waited for instead of tried. */
   runtimeUrl?: string
 }

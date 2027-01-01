@@ -268,8 +268,9 @@ export function createPreviewRunState(args: {
 }): PreviewRunState {
   let current = args.run
   let handedOff = false
+  let over = false
   let frameConsumer: PreviewFrameConsumer | undefined
-  const unbind = bindPreviewRunFrameBridge(
+  const unbindFrames = bindPreviewRunFrameBridge(
     () => current,
     args.userId,
     args.sessionId,
@@ -277,6 +278,10 @@ export function createPreviewRunState(args: {
       return frameConsumer?.(frame) || args.observeFrame?.(frame) || current.done
     },
   )
+  const unbind = () => {
+    over = true
+    unbindFrames()
+  }
   const turnAbort = new AbortController()
   const follow = (run: AgentRun) => {
     const { signal } = run.abortController
@@ -322,6 +327,8 @@ export function createPreviewRunState(args: {
       close()
     },
     onResume: (decision) => {
+      // Answered as its turn ended: nobody would close the run it opens, and the chat would wait on it.
+      if (over) return false
       if (!current.done) {
         if (!decision.streamId) return false
         current.lastFinishReason = 'stop'
@@ -349,9 +356,7 @@ export function createPreviewRunState(args: {
       current.lastFinishReason = 'stop'
       close()
     },
-    unbind: () => {
-      unbind()
-    },
+    unbind,
   }
 }
 
