@@ -88,6 +88,8 @@ async function pageIn(cdp, match, prior = new Set()) {
     if (reply.exceptionDetails) throw new Error('fixture evaluation failed')
     return reply.result?.value
   }
+  await until('the fixture document is ready', async () =>
+    (await evaluate('document.readyState === "complete" && Boolean(document.body)')) === true, 9000)
   async function press(...labels) {
     await call('Page.bringToFront')
     await sleep(120)
@@ -247,7 +249,7 @@ try {
       outcomes.push(await attempt(app, panel, request))
     } catch (error) {
       const message = String(error?.message ?? '')
-      const condition = /Timed out waiting for (the requested fixture window|the independently known result|the field contains the requested value|the requested card selected its option|the manual handoff|manual sign-in prompt|the test cookie was admitted|the cleared window closed|the visible state changed|the stop result was drawn|the corner window closed)/u.exec(message)?.[1]
+      const condition = /Timed out waiting for (the requested fixture window|the fixture document is ready|the independently known result|the field contains the requested value|the requested card selected its option|the manual handoff|manual sign-in prompt|the test cookie was admitted|the cleared window closed|the visible state changed|the stop result was drawn|the corner window closed)/u.exec(message)?.[1]
       const known = ['fixture evaluation failed', 'fixture command refused', 'fixture command timed out', 'fixture stop control missing', 'fixture close control missing', 'fixture control missing', 'wrong fixture sign-in state']
 
       outcomes.push(item(request[0], 'failed', condition ?? (known.includes(message) ? message : 'expected fixture state not observed')))
