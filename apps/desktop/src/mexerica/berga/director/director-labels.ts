@@ -69,7 +69,7 @@ export function reasonLabel(reason: string): string {
     case 'failed':
       return t('Finished with an error')
     case 'blocked':
-      return t('Blocked')
+      return t('Blocked|work')
     case 'stalled':
       return t('Stopped')
     case 'model_needs_you':
