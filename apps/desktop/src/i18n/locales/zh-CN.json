@@ -13848,7 +13848,7 @@
   "To keep the machine from freezing, no new session starts on it now. What is already running goes on. Wait for memory to free up and send again, or pick another machine.": "为避免机器卡死，现在不会在它上面启动新会话。正在运行的会继续。请等待内存释放后再发送，或选择其他机器。",
   "To keep {name} from freezing, no new session starts on it now. What is already running goes on.": "为避免 {name} 卡死，现在不会在它上面启动新会话。正在运行的会继续。",
   "To link your phone, run this in a terminal:": "要关联你的手机，请在终端中运行：",
-  "To make a new address, use the Mexerica app on your computer.": "要创建新地址，请使用电脑上的 Mexerica 应用。",
+  "To make a new address, use the Mexerica app on your computer.": "要生成新地址，请使用电脑上的 Mexerica 应用。",
   "To protect your privacy, images from other sites do not appear in the browser. To see them, open this email in the Desktop app.": "为保护你的隐私，其他网站的图片不会在浏览器中显示。要查看图片，请在 Desktop 应用中打开这封邮件。",
   "To reply from here, Slack asks for one more permission.": "要从这里回复，Slack 需要再授予一项权限。",
   "To save a new key, add this computer to your Vault first.": "要保存新密钥，请先将这台电脑添加到您的保险库。",
