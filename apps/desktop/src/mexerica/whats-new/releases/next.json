@@ -1637,6 +1637,32 @@
         "ur": "بلٹ اِن AI پر موجود ایجنٹ اب **دستیاب نہیں** نہیں دکھاتا، جب اس کا کمپیوٹر آن ہو اور وہ جواب دے سکتا ہو۔",
         "gn": "Peteĩ Agente oĩva IA oúva ndive-pe ndojehechaukavéima **Ndojeguerekói** ramo, icomputadora hendy jave ha ikatu jave ombohovái."
       }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "Clicking Send twice by mistake no longer stops the request you just sent.",
+        "pt-BR": "Clicar duas vezes em Enviar sem querer não para mais o pedido que você acabou de fazer.",
+        "pt-PT": "Clicar duas vezes em Enviar sem querer já não para o pedido que acabou de fazer.",
+        "es": "Hacer clic dos veces en Enviar por error ya no detiene la petición que acabas de hacer.",
+        "es-AR": "Hacer clic dos veces en Enviar sin querer ya no detiene el pedido que acabás de hacer.",
+        "fr": "Cliquer deux fois sur Envoyer par erreur n’arrête plus la demande que vous venez d’envoyer.",
+        "it": "Fare clic due volte su Invia per sbaglio non interrompe più la richiesta appena inviata.",
+        "de": "Ein versehentlicher Doppelklick auf Senden stoppt die gerade gesendete Anfrage nicht mehr.",
+        "pl": "Przypadkowe dwukrotne kliknięcie Wyślij nie zatrzymuje już właśnie wysłanej prośby.",
+        "ru": "Случайное двойное нажатие «Отправить» больше не останавливает только что отправленный запрос.",
+        "uk": "Випадкове подвійне натискання «Надіслати» більше не зупиняє щойно надісланий запит.",
+        "id": "Mengeklik Kirim dua kali tanpa sengaja tidak lagi menghentikan permintaan yang baru saja Anda kirim.",
+        "ja": "誤って「送信」を 2 回クリックしても、送ったばかりの依頼が停止しなくなりました。",
+        "ko": "실수로 보내기를 두 번 클릭해도 방금 보낸 요청이 더 이상 중지되지 않습니다.",
+        "zh-CN": "不小心点击两次“发送”时，不会再停止刚刚发出的请求。",
+        "zh-TW": "不小心點按兩次「傳送」時，不會再停止剛剛送出的請求。",
+        "th": "การคลิกส่งสองครั้งโดยไม่ตั้งใจจะไม่หยุดคำขอที่คุณเพิ่งส่งอีกต่อไป",
+        "hi": "गलती से भेजें पर दो बार क्लिक करने से अब अभी भेजा गया अनुरोध नहीं रुकता।",
+        "bn": "ভুল করে পাঠান-এ দুবার ক্লিক করলে এইমাত্র পাঠানো অনুরোধ আর থেমে যায় না।",
+        "ur": "غلطی سے بھیجیں پر دو بار کلک کرنے سے اب ابھی بھیجی گئی درخواست نہیں رکتی۔",
+        "gn": "Rejopy mokõi jey ramo Mondo rejavýgui, ndopytavéima pe mba'ejerure remondo ramoitéva."
+      }
     }
   ]
 }
