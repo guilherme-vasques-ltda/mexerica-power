@@ -93,3 +93,5 @@ No Desktop, os avisos **Conferir entregáveis** aparecem para a pessoa dona na v
 Na visão geral da Torre no Desktop, **Revisar pedidos anteriores** oferece um interruptor desligado de início. A descrição explica que a Berga pode conferir conversas privadas recentes. Quando ligada, cada possibilidade mostra a parte que pode estar faltando ao lado de uma seta em laranja e, embaixo, a frase original em texto puro. Uma falha oferece **Tentar de novo**. Uma revisão sem sugestões diz **Nada para revisar**.
 
 **Abrir conversa** e **Retomar** reconferem acesso e respostas novas. Ao retomar, a conversa original abre com um rascunho editável depois do texto que a pessoa já escreveu. **Já resolvi** e **Dispensar** retiram a revisão daquele pedido. Desligar o interruptor esconde as sugestões e encerra a leitura. A lista fica na Torre e não interrompe a conversa.
+
+Na proposta de encaminhamento, o cartão mostra o Agente, o texto completo com quebras e o acesso à conversa de origem antes de aprovar. Sem texto recebido, a aprovação fica indisponível.
