@@ -103,6 +103,7 @@ test.skipIf(!enabled)('an Agent found gone is told too', async () => {
   const { session, sessionId } = await working({ innerSessionLost: true })
 
   await reattachNext(session, transport, () => Promise.resolve(true))
+  await Bun.sleep(200)
   await after(3)
   expect(await notices(sessionId)).toHaveLength(1)
 })
