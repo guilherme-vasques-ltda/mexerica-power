@@ -404,10 +404,13 @@ static class Windows {
       var title = page.Current.Name;
       if (runtime == null || runtime.Length == 0 || string.IsNullOrWhiteSpace(title) || title.Length > 512) return null;
       var level = AutomationProperty.LookupById(30173);
-      if (level == null) return null;
+      var ariaRole = AutomationProperty.LookupById(30101);
+      if (level == null || ariaRole == null) return null;
       var queue = new Queue<AutomationElement>();
-      var headings = new List<Fields>();
-      var fields = new List<string>();
+      var titles = new List<string>();
+      var names = new List<KeyValuePair<string, Rect>>();
+      var fields = new List<KeyValuePair<string, Rect>>();
+      var viewport = page.Current.BoundingRectangle;
       var until = Tools.Now() + 350;
       var checkedNodes = 0;
       queue.Enqueue(page);
@@ -419,27 +422,32 @@ static class Windows {
           var role = info.ControlType;
           if (info.IsOffscreen) continue;
           if (info.IsPassword) return null;
+          var frame = info.BoundingRectangle;
+          var visible = !frame.IsEmpty && frame.Width > 0 && frame.Height > 0 && frame.IntersectsWith(viewport);
+          var aria = item.GetCurrentPropertyValue(ariaRole, true) as string;
           object pattern;
           var writable = item.TryGetCurrentPattern(ValuePattern.Pattern, out pattern) && !((ValuePattern)pattern).Current.IsReadOnly;
           if (role == ControlType.Edit || writable) {
             if (fields.Count >= 8) return null;
             var name = info.Name;
-            fields.Add(role == ControlType.Edit && info.IsEnabled && name != null && name.Length <= 512 ? name : "");
+            var label = role == ControlType.Edit && info.IsEnabled && visible && name != null && name.Length <= 512 ? name : "";
+            fields.Add(new KeyValuePair<string, Rect>(label, frame));
             continue;
           }
+          if (aria != null && Regex.IsMatch(aria, @"\b(?:article|comment|feed|log|listitem|row|cell|status)\b", RegexOptions.IgnoreCase)) continue;
           if (role == ControlType.Document ||
               role == ControlType.ComboBox || role == ControlType.List || role == ControlType.Tree ||
               role == ControlType.Table || role == ControlType.DataGrid ||
               role == ControlType.Button || role == ControlType.Hyperlink) continue;
-          if (role == ControlType.Text) {
+          if (visible && role == ControlType.Text) {
             var value = item.GetCurrentPropertyValue(level, true);
             if (value != null && value.GetType().IsEnum) {
               var number = Convert.ToInt32(value);
               var name = info.Name;
-              if (number >= 1 && number <= 2 && !string.IsNullOrWhiteSpace(name) && name.Length <= 512) {
-                if (headings.Count >= 8) return null;
-                headings.Add(new Fields { { "level", number }, { "name", name } });
-              }
+              if ((number == 1 || number == 2) && (string.IsNullOrWhiteSpace(name) || name.Length > 512))
+                return null;
+              if (number == 1) titles.Add(name);
+              if (number == 2) names.Add(new KeyValuePair<string, Rect>(name, frame));
             }
           }
           queue.Enqueue(item);
@@ -448,9 +456,18 @@ static class Windows {
       var current = HeadingPage(window);
       if (current == null || Front() != window || PidOf(window) != pid ||
           !runtime.SequenceEqual(current.GetRuntimeId()) || address != HeadingAddress(current) ||
-          title != current.Current.Name || headings.Count == 0) return null;
-      return new Fields { { "origin", Origin(url) }, { "title", title }, { "headings", headings }, { "fields", fields } };
+          title != current.Current.Name || titles.Count != 1 || !SameHeading(titles[0], title)) return null;
+      var result = new Fields { { "origin", Origin(url) }, { "title", title } };
+      if (names.Count == 1 && fields.Count == 1 && names[0].Value.Bottom <= fields[0].Value.Top) {
+        var named = Regex.Match(fields[0].Key, @"^(?:write to|message|escreva para|mensagem para|escribe a|mensaje para) (.+)\z", RegexOptions.IgnoreCase);
+        if (named.Success && SameHeading(named.Groups[1].Value, names[0].Key)) result["recipient"] = names[0].Key;
+      }
+      return result;
     } catch (Exception) { return null; }
+  }
+
+  static bool SameHeading(string left, string right) {
+    return string.Equals(left.Trim().Normalize(), right.Trim().Normalize(), StringComparison.OrdinalIgnoreCase);
   }
 
   static AutomationElement HeadingPage(IntPtr window) {
