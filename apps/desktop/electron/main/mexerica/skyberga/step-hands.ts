@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 335] -- One hand for every kind of step. */
+/* eslint max-lines: ["error", 337] -- One hand for every kind of step. */
 // The hands behind work in several steps: the same gate, resolver, executor and fixed lock as Live.
 import { randomUUID } from 'node:crypto'
 
@@ -17,6 +17,7 @@ import type { fileMark } from './save-sheet.ts'
 import { showsPage } from './recipient.ts'
 import { directOf, nameFieldOf } from './step-name.ts'
 import { createReadBack } from './step-read-back.ts'
+import { pressesAnswer } from './approve-step.ts'
 import { returnThatSends } from './return-question.ts'
 import { opens } from './work-step.ts'
 
@@ -208,7 +209,8 @@ export function createStepHands(deps: Deps) {
     }
 
     if (planned.action !== 'window_scroll') there.moved = place?.binding?.moved
-    there.asks = (window, focus) => returnThatSends(step, window, () => focus) !== null
+    there.asks = (window, focus) =>
+      pressesAnswer(step, focus) || returnThatSends(step, window, () => focus) !== null
     if (planned.action === 'open_url') starting = (await deps.browserClosed?.()) === true
     const outcome = await deps.direct(action, grant, either, there)
 

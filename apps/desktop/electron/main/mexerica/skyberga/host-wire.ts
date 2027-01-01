@@ -93,7 +93,7 @@ const notice = (v: unknown) =>
   (fields(v, ['id', 'check', 'kind', 'what', 'to']) &&
     uuid(v.id) &&
     uuid(v.check) &&
-    (v.kind === 'send' || v.kind === 'delete' || v.kind === 'pay') &&
+    (v.kind === 'send' || v.kind === 'delete' || v.kind === 'pay' || v.kind === 'approve') &&
     WORK_KINDS.some((kind) => v.what === kind) &&
     (v.to === null || isBarDestination(v.to)))
 

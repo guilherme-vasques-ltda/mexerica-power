@@ -52,7 +52,7 @@ const action = ({ step, direct, selector }: WorkStep) =>
       : direct
 
 const nameOf = (step: WorkStep) =>
-  (step.ends === 'delete' ? step.mark?.to : step.recipient)
+  (step.approves ?? (step.ends === 'delete' ? step.mark?.to : step.recipient))
     ?.normalize('NFKC')
     .toLowerCase()
     .replace(/^@/, '')
