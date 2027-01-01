@@ -19,11 +19,13 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:tes
 
 import { config } from '@/config'
 import { agentConversations } from '@/lib/agent/db/shared'
+import { localRuntimeId } from '@/lib/agent/devices/local-runtime/address'
 import { agentDevices } from '@/lib/agent/devices/store'
 import { closeDb, connectDb } from '@/lib/db'
 
 import { botDeletions } from '../bot-deletion/store'
 import { cloudMachines } from '../box-drivers/machines'
+import { runtimeMoveUpdate } from '../conversation-move/move-update'
 
 import { cloudBench, LIMITS } from './bench.fixture'
 import { endCloudWork, startCloudComputer } from './computer'
@@ -371,6 +373,60 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('delivered cloud work', () => {
     expect(await keptFiles(work)).toBeNull()
     expect(await keptWork().countDocuments({ workId: work.workId })).toBe(0)
   })
+
+  test.each(['before', 'after'])(
+    'a Task moved away %s the delivery, then archived, still holds the files of a deleted Agent',
+    async (when) => {
+      const row = await start()
+      const sessionId = randomUUID()
+      const sessions = agentConversations()
+      const moveAway = async () => {
+        const task = (await sessions.findOne({ sessionId }))!
+        const id = localRuntimeId({ userId: 'person', deviceId: randomUUID(), provider: 'pi' })
+        const { update } = runtimeMoveUpdate({
+          latest: task,
+          conversation: task,
+          target: { id, label: 'Mac', provider: 'pi' },
+          userId: 'person',
+          provider: 'pi',
+        })
+
+        await sessions.updateOne({ sessionId }, update)
+      }
+
+      await sessions.insertOne({
+        sessionId,
+        teamId: team,
+        userId: 'person',
+        runtimeId: cloudWorkRuntime(work),
+        title: 'Task',
+      } as AgentConversation)
+      if (when === 'before') await moveAway()
+      await deliver(row.deviceId)
+      if (when === 'after') await moveAway()
+      await botDeletions().insertOne({
+        _id: work.workId,
+        teamId: team,
+        userId: 'person',
+        sessionIds: [work.workId],
+      } as BotDeletion)
+      // Archived, what it left on the old computer may be cleared at any time.
+      await sessions.updateOne(
+        { sessionId },
+        { $set: { archivedAt: new Date(), archiveHomePendingEpochs: [] } },
+      )
+      await dropLeftKept(bench.deps)
+      expect(await keptFiles(work)).not.toBeNull()
+      // The next package remembers it too.
+      await deliver((await start()).deviceId)
+      await dropLeftKept(bench.deps)
+      expect(await keptFiles(work)).not.toBeNull()
+
+      await sessions.deleteOne({ sessionId })
+      await dropLeftKept(bench.deps)
+      expect(await keptFiles(work)).toBeNull()
+    },
+  )
 
   test('work not handed over keeps its computer', async () => {
     const row = await start()

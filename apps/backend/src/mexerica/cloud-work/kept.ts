@@ -23,6 +23,8 @@ export type KeptWork = CloudWorkOwner & {
   place: string
   /** False until it was read back whole; only then is it ever used. */
   ready: boolean
+  /** Every Task seen with files there, which its computer no longer tells once it is gone. */
+  tasks: string[]
   at: Date
 }
 
@@ -95,15 +97,21 @@ async function drop(rows: KeptWork[]): Promise<void> {
   }
 }
 
+/** The Tasks seen on the work's earlier computers. */
+export const keptTasks = ({ workId, teamId, userId }: CloudWorkOwner): Promise<string[]> =>
+  keptWork().distinct('tasks', { workId, teamId, userId })
+
 /** Keeps the package and only then lets go of the one before it. */
 export async function keepFiles(
   owner: CloudWorkOwner,
   { size, sha256 }: Pick<KeptWork, 'size' | 'sha256'>,
   body: ReadableStream<Uint8Array>,
   now: Date,
+  tasks: string[] = [],
 ): Promise<void> {
   const { workId, teamId, userId } = owner
   const { name, provider } = store()
+  const before = await keptTasks(owner)
   const row: KeptWork = {
     _id: randomUUID(),
     workId,
@@ -113,6 +121,7 @@ export async function keepFiles(
     sha256,
     place: name,
     ready: false,
+    tasks: [...new Set([...before, ...tasks])],
     at: now,
   }
 
@@ -171,15 +180,29 @@ export async function keptFiles({ workId, teamId, userId }: CloudWorkOwner) {
   }
 }
 
-/** Whose files are kept. */
-export const keptOwners = async (): Promise<CloudWorkOwner[]> =>
+export async function addKeptTasks(owner: CloudWorkOwner, tasks: string[]): Promise<void> {
+  const { workId, teamId, userId } = owner
+
+  await keptWork().updateMany(
+    { workId, teamId, userId },
+    { $addToSet: { tasks: { $each: tasks } } },
+  )
+}
+
+/** Whose files are kept, with the Tasks seen there. */
+export const keptOwners = async (): Promise<(CloudWorkOwner & { tasks: string[] })[]> =>
   (
     await keptWork()
-      .aggregate<{ _id: CloudWorkOwner }>([
-        { $group: { _id: { workId: '$workId', teamId: '$teamId', userId: '$userId' } } },
+      .aggregate<{ _id: CloudWorkOwner; tasks: string[][] }>([
+        {
+          $group: {
+            _id: { workId: '$workId', teamId: '$teamId', userId: '$userId' },
+            tasks: { $push: '$tasks' },
+          },
+        },
       ])
       .toArray()
-  ).map(({ _id }) => _id)
+  ).map(({ _id, tasks }) => ({ ..._id, tasks: tasks.flat() }))
 
 export async function dropKept(
   filter: CloudWorkOwner | { teamId: string } | { userId: string },
