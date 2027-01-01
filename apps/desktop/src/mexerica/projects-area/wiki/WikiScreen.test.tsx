@@ -40,6 +40,7 @@ const { CurrentUserContext } = await import('../../../hooks/useCurrentUser')
 const { ProjectWikiScreen } = await import('./WikiScreen')
 const { WikiSettings } = await import('./WikiSettings')
 const { wikiPlaceOf } = await import('./address')
+const { claimUnsavedText } = await import('../../unsaved-text/kept')
 
 const team = 'team'
 const P = '00000000-0000-4000-8000-000000000001'
@@ -907,7 +908,10 @@ test('text being edited is kept after leaving the Wiki and when its part goes aw
   await act(() =>
     first.querySelector<HTMLButtonElement>('button[aria-label="Edit this part"]')?.click(),
   )
+  claimUnsavedText('ana')
   await setText(first.querySelector('textarea')!, 'Half a sentence')
+  // On disk too, for after the app closes.
+  assert.match(JSON.stringify({ ...localStorage }), /Half a sentence/)
   await act(() => root.unmount())
   container.remove()
   doc = { ...doc, revision: doc.revision + 1, blocks: [blockA, blockC] }
@@ -918,4 +922,6 @@ test('text being edited is kept after leaving the Wiki and when its part goes aw
   await act(() => buttonByText(view, 'Cancel')?.click())
   assert.equal(view.querySelector('textarea'), null)
   assert.doesNotMatch(view.textContent ?? '', /How it works/)
+  assert.doesNotMatch(JSON.stringify({ ...localStorage }), /Half a sentence/)
+  localStorage.clear()
 })

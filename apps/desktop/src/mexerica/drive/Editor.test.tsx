@@ -418,7 +418,7 @@ test('text left when the app closed is a conflict if the document changed since'
   assert.match(container.textContent, /theirs/)
 })
 
-test('closing the window with an unsaved document is refused and says why', async () => {
+test('closing the window is refused, and says why, only while the text is kept nowhere', async () => {
   const close = () => {
     const event = new dom.Event('beforeunload', { cancelable: true })
 
@@ -428,6 +428,15 @@ test('closing the window with an unsaved document is refused and says why', asyn
   }
 
   infos.length = 0
+  claimUnsavedText('owner')
+  await open()
+  await type('kept on this computer')
+  assert.equal(close(), false)
+  assert.deepEqual(infos, [])
+  await act(async () => root.unmount())
+  dom.sessionStorage.clear()
+  // With nowhere to keep it, closing would lose it.
+  dom.localStorage.clear()
   await open()
   assert.equal(close(), false)
   await type('unsaved')
