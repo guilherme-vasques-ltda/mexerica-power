@@ -9,6 +9,8 @@ import { RailButton } from '../shell/RailButton'
 import { briefQuery } from './queries'
 import { useComputersOpener } from './shell'
 
+import type { ReactNode } from 'react'
+
 export type BergaRailProps = {
   teamId: string
   userId: string
@@ -20,6 +22,8 @@ export type BergaRailProps = {
   urgent?: boolean
   /** Focus holds the notices that are not urgent. */
   focus?: boolean
+  /** Draws the Conversations entry elsewhere, handed the notice this one carries. */
+  children?: (notice: ReactNode) => ReactNode
 }
 
 /**
@@ -36,6 +40,7 @@ export function BergaRail({
   onOpenComputers,
   urgent = false,
   focus = false,
+  children,
 }: BergaRailProps) {
   // useBergaAttention already polls this brief. Observe just its quiet suggestion flag.
   const brief = useQuery(
@@ -50,6 +55,17 @@ export function BergaRail({
 
   useComputersOpener(onOpenComputers)
 
+  const notice =
+    urgent || suggestion ? (
+      <StatusDot
+        tone={urgent ? 'warning' : 'unread'}
+        label={urgent ? t('Urgent notice') : t('Control tower: automatic approval suggested')}
+        className="absolute right-1.5 top-1.5"
+      />
+    ) : undefined
+
+  if (children) return children(notice)
+
   return (
     <div className="flex flex-col items-center gap-1 pb-1" data-berga-rail="">
       <RailButton
@@ -60,15 +76,7 @@ export function BergaRail({
         icon={
           <img data-public-media="" src={BRAND_SYMBOL} alt="" className="size-7 object-contain" />
         }
-        badge={
-          urgent || suggestion ? (
-            <StatusDot
-              tone={urgent ? 'warning' : 'unread'}
-              label={urgent ? t('Urgent notice') : t('Control tower: automatic approval suggested')}
-              className="absolute right-1.5 top-1.5"
-            />
-          ) : undefined
-        }
+        badge={notice}
       />
       <div aria-hidden className="mx-auto my-0.5 h-px w-6 bg-line-control/60" />
     </div>

@@ -37,6 +37,7 @@ import { railTabPicker } from './railActions'
 import { useSidebarArchive } from './useSidebarArchive'
 import { useSidebarCounts } from './useSidebarCounts'
 
+import type { BergaRailProps } from '../berga/BergaRail'
 import type { SidebarSectionList } from '../../components/sidebar/sections-list'
 import type { SidebarPage } from '../../components/sidebar/swipe-gesture'
 import type { Item, Section, SidebarProps } from '../../components/sidebar/types'
@@ -57,6 +58,8 @@ type RailContext = {
   onPage: (page: SidebarPage) => void
   /** The list is collapsed and not peeking: nothing of it is on screen. */
   listHidden: boolean
+  /** Berga's new left side (`useBergaColumn`). */
+  column?: { named: boolean; docked: boolean }
 }
 
 /** What the rail reads from the sidebar's props. */
@@ -88,7 +91,7 @@ export type RailSidebarProps = Pick<
  */
 export function useAppRail(props: RailSidebarProps, context: RailContext) {
   const { scope, active, onSelect } = props
-  const { teamView, listProps } = context
+  const { teamView, listProps, column } = context
   const teamId = scope.teamId
   // In an open scope the list shows that scope; the tabs still count the team's chats.
   const pageSections = teamView
@@ -128,23 +131,27 @@ export function useAppRail(props: RailSidebarProps, context: RailContext) {
     ? undefined
     : { active: calendarActive, onOpen: () => onSelect('team.schedule') }
   const navigation = !teamView || fullWidth ? 'apps' : context.listHidden ? 'rail' : 'footer'
-  const footer = navigation === 'footer' ? <TeamFooter tabs={tabs} calendar={calendar} /> : null
+  const footer =
+    navigation === 'footer' && !column ? <TeamFooter tabs={tabs} calendar={calendar} /> : null
+  const bergaRail = (draw?: BergaRailProps['children']) =>
+    bergaEnabled && teamId && userId ? (
+      <BergaRail
+        key={`${userId}:${teamId}`}
+        teamId={teamId}
+        userId={userId}
+        botsActive={tabs.panels && context.page === 0 && !fullWidth}
+        onOpenBots={() => pickTab(0)}
+        onOpenComputers={props.onOpenComputers}
+        urgent={attention.urgent}
+        focus={attention.focus}
+      >
+        {draw}
+      </BergaRail>
+    ) : undefined
   const rail = (
     <AppRail
-      berga={
-        bergaEnabled && teamId && userId ? (
-          <BergaRail
-            key={`${userId}:${teamId}`}
-            teamId={teamId}
-            userId={userId}
-            botsActive={tabs.panels && context.page === 0 && !fullWidth}
-            onOpenBots={() => pickTab(0)}
-            onOpenComputers={props.onOpenComputers}
-            urgent={attention.urgent}
-            focus={attention.focus}
-          />
-        ) : undefined
-      }
+      berga={column ? undefined : bergaRail()}
+      column={column && { ...column, withNotice: bergaRail }}
       tabs={tabs}
       teamNavigation={navigation}
       onSearch={props.onSearch}
@@ -231,7 +238,14 @@ export function useAppRail(props: RailSidebarProps, context: RailContext) {
   const actions = row && (
     <BergaActions row={row} shortcut={!teamView || context.page !== 0 || context.listHidden} />
   )
-  const berga = <ListTop teamView={teamView} page={context.page} berga={bergaRow} />
+  const berga = (
+    <ListTop
+      teamView={teamView}
+      page={context.page}
+      berga={bergaRow}
+      screen={Boolean(column)}
+    />
+  )
 
   return { rail, berga, changePage, archive, footer, actions }
 }
