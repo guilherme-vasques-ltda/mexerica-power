@@ -80,10 +80,8 @@ export function createSavedRecorder(
     job(steps: readonly WorkStep[], report: WorkReport) {
       const over = report.steps
       const last = over.at(-1)
-      const reached = steps.slice(0, over.length)
 
       if (last?.reason === 'locked') return spoil('secret')
-      if (reached.some(({ ends }) => ends)) return spoil('ends')
       if (report.status !== 'done' && report.status !== 'failed') {
         if (over.length || report.status === 'uncertain') spoil('other')
 

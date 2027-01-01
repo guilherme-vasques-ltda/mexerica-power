@@ -194,3 +194,34 @@ test('a longer contact name suggested for an exact recipient cannot receive the 
   assert.deepEqual(mac.sent, [])
   assert.equal(mac.windows.Messenger!.controls[0]?.value, undefined)
 })
+
+test('in the turn of a saved request only what it has goes out, however it is worded', async () => {
+  const again = [send[0]!, { ...send[1], text: 'Other words' }, send[2]!]
+  const other = [...again.slice(0, 2), { ...send[2], to: 'Ana' }]
+  const sent = async (planned: object[] | undefined, next: object[]) => {
+    const mac = fakeMac()
+    const { steps, controller } = await fakeSession(mac)
+    const run = (id: string, actions: object[]) => {
+      const work = readWorkSteps(actions)!
+      const all = planned && readWorkSteps(planned)!
+
+      steps.start(controller.grant()!, 'saved-1', id, work, undefined, undefined, all)
+
+      return steps.wait(id, 12_000)
+    }
+
+    await run('one', send)
+    const reason = (await run('two', next))?.steps.at(-1)?.reason
+
+    return [mac.sent, reason]
+  }
+
+  assert.deepEqual(await sent(send, again), [['message:Ticket'], 'already_handled'])
+  assert.deepEqual(await sent(send, other), [['message:Ticket'], 'target_changed'])
+  assert.deepEqual((await sent([...send, ...again], again))[0], [
+    'message:Ticket',
+    'message:Other words',
+  ])
+  // Two messages a person asked the Bot for are two messages.
+  assert.deepEqual((await sent(undefined, again))[0], ['message:Ticket', 'message:Other words'])
+})

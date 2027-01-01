@@ -13,7 +13,7 @@ import type { SkyKey } from '../copy.ts'
 
 const WHY: Record<Unsavable, SkyKey> = {
   nothing: 'There is nothing to save yet.',
-  ends: 'It sends, pays or deletes something, and I cannot save that yet.',
+  ends: 'It pays, deletes, or sends something without saying to whom. I cannot save that.',
   secret: 'It has a password or a code. That stays only with you.',
   other: 'Part of it is not a simple step that I can repeat.',
   busy: 'Wait until it ends, then save it.',
@@ -36,6 +36,7 @@ const STOPPED: Record<StopReason, SkyKey> = {
   mode: 'Switch to Act mode to do this step.',
   person: 'I stopped because you were using the computer.',
   unsure: 'I do not know if this worked. Check it on the screen.',
+  refused: 'You said not to send this.',
   failed: 'This step did not work.',
 }
 
