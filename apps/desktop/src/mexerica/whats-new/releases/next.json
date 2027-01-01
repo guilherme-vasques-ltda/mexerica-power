@@ -3,6 +3,32 @@
     {
       "kind": "new",
       "text": {
+        "en": "Each project can have a **Wiki**: your AI writes a small book about what the project is, what it does, its parts and its decisions. It updates by itself, only where something changed, and never overwrites what a person wrote. Open it in the project's settings.",
+        "pt-BR": "Cada projeto pode ter uma **Wiki**: a sua IA escreve um livrinho sobre o que é o projeto, o que ele faz, as partes e as decisões. Ela se atualiza sozinha, só onde algo mudou, e nunca apaga o que uma pessoa escreveu. Abra nas configurações do projeto.",
+        "pt-PT": "Cada projeto pode ter uma **Wiki**: a sua IA escreve um pequeno livro sobre o que é o projeto, o que faz, as partes e as decisões. Atualiza-se sozinha, só onde algo mudou, e nunca apaga o que uma pessoa escreveu. Abra nas definições do projeto.",
+        "es": "Cada proyecto puede tener una **Wiki**: tu IA escribe un pequeño libro sobre qué es el proyecto, qué hace, sus partes y sus decisiones. Se actualiza sola, solo donde algo cambió, y nunca borra lo que escribió una persona. Ábrela en la configuración del proyecto.",
+        "es-AR": "Cada proyecto puede tener una **Wiki**: tu IA escribe un librito sobre qué es el proyecto, qué hace, sus partes y sus decisiones. Se actualiza sola, solo donde algo cambió, y nunca borra lo que escribió una persona. Abrila en la configuración del proyecto.",
+        "fr": "Chaque projet peut avoir un **Wiki** : votre IA écrit un petit livre sur ce qu’est le projet, ce qu’il fait, ses parties et ses décisions. Il se met à jour tout seul, seulement là où quelque chose a changé, et n’efface jamais ce qu’une personne a écrit. Ouvrez-le dans les réglages du projet.",
+        "it": "Ogni progetto può avere una **Wiki**: la tua IA scrive un piccolo libro su che cos’è il progetto, cosa fa, le sue parti e le sue decisioni. Si aggiorna da sola, solo dove qualcosa è cambiato, e non cancella mai ciò che ha scritto una persona. Aprila nelle impostazioni del progetto.",
+        "de": "Jedes Projekt kann ein **Wiki** haben: Ihre KI schreibt ein kleines Buch darüber, was das Projekt ist, was es tut, woraus es besteht und was entschieden wurde. Es aktualisiert sich von selbst, nur dort, wo sich etwas geändert hat, und überschreibt nie, was ein Mensch geschrieben hat. Öffnen Sie es in den Projekteinstellungen.",
+        "pl": "Każdy projekt może mieć **Wiki**: Twoja AI pisze małą książkę o tym, czym jest projekt, co robi, z jakich części się składa i jakie zapadły decyzje. Aktualizuje się sama, tylko tam, gdzie coś się zmieniło, i nigdy nie usuwa tego, co napisał człowiek. Otwórz ją w ustawieniach projektu.",
+        "ru": "У каждого проекта может быть **Вики**: ваш ИИ пишет небольшую книгу о том, что это за проект, что он делает, из чего состоит и какие решения приняты. Она обновляется сама, только там, где что-то изменилось, и никогда не стирает написанное человеком. Откройте её в настройках проекта.",
+        "uk": "Кожен проєкт може мати **Wiki**: ваш ШІ пише невелику книгу про те, що це за проєкт, що він робить, з чого складається і які рішення ухвалено. Вона оновлюється сама, лише там, де щось змінилося, і ніколи не стирає написане людиною. Відкрийте її в налаштуваннях проєкту.",
+        "id": "Setiap proyek bisa punya **Wiki**: AI Anda menulis buku kecil tentang apa proyek itu, apa yang dilakukannya, bagian-bagiannya, dan keputusannya. Wiki memperbarui diri sendiri, hanya di bagian yang berubah, dan tidak pernah menghapus tulisan orang. Buka di pengaturan proyek.",
+        "ja": "プロジェクトごとに **Wiki** を持てるようになりました。あなたの AI が、プロジェクトの内容、できること、構成、決定事項を小さな本にまとめます。変わったところだけを自動で更新し、人が書いた文章を消すことはありません。プロジェクト設定から開けます。",
+        "ko": "프로젝트마다 **Wiki**를 둘 수 있습니다. 내 AI가 프로젝트가 무엇인지, 무엇을 하는지, 어떤 부분과 결정이 있는지를 작은 책으로 씁니다. 바뀐 부분만 스스로 업데이트하고, 사람이 쓴 글은 절대 지우지 않습니다. 프로젝트 설정에서 여세요.",
+        "zh-CN": "每个项目都可以有一个 **Wiki**：您的 AI 会写一本小书，介绍项目是什么、能做什么、由哪些部分组成以及做过哪些决定。它会自动更新，只改有变化的地方，绝不会覆盖人写的内容。请在项目设置中打开。",
+        "zh-TW": "每個專案都可以有一個 **Wiki**：您的 AI 會寫一本小書，介紹專案是什麼、能做什麼、由哪些部分組成，以及做過哪些決定。它會自動更新，只改有變動的地方，絕不會覆蓋人寫的內容。請在專案設定中開啟。",
+        "th": "แต่ละโปรเจกต์มี **Wiki** ได้: AI ของคุณเขียนหนังสือเล่มเล็กว่าโปรเจกต์คืออะไร ทำอะไร มีส่วนใดบ้าง และตัดสินใจอะไรไว้ อัปเดตเองเฉพาะส่วนที่เปลี่ยน และไม่ลบสิ่งที่คนเขียนไว้ เปิดได้ในการตั้งค่าโปรเจกต์",
+        "hi": "हर प्रोजेक्ट की अपनी **विकि** हो सकती है: आपका AI एक छोटी किताब लिखता है कि प्रोजेक्ट क्या है, क्या करता है, उसके हिस्से और फ़ैसले क्या हैं। यह अपने आप अपडेट होती है, सिर्फ़ वहीं जहाँ कुछ बदला हो, और किसी व्यक्ति का लिखा कभी नहीं मिटाती। इसे प्रोजेक्ट सेटिंग्स में खोलें।",
+        "bn": "প্রতিটি প্রকল্পের একটি **উইকি** থাকতে পারে: আপনার AI একটি ছোট বই লেখে, যাতে থাকে প্রকল্পটি কী, কী করে, এর অংশ ও সিদ্ধান্তগুলো। এটি নিজে থেকেই আপডেট হয়, শুধু যেখানে কিছু বদলেছে, আর কোনো মানুষের লেখা কখনও মোছে না। প্রকল্প সেটিংসে এটি খুলুন।",
+        "ur": "ہر پروجیکٹ کی اپنی **ویکی** ہو سکتی ہے: آپ کی AI ایک چھوٹی کتاب لکھتی ہے کہ پروجیکٹ کیا ہے، کیا کرتا ہے، اس کے حصے اور فیصلے کیا ہیں۔ یہ خود اپ ڈیٹ ہوتی ہے، صرف وہاں جہاں کچھ بدلا ہو، اور کسی شخص کا لکھا کبھی نہیں مٹاتی۔ اسے پروجیکٹ کی ترتیبات میں کھولیں۔",
+        "gn": "Opa proyecto ikatu oguereko peteĩ **Wiki**: ne IA ohai peteĩ aranduka michĩva mba’épa pe proyecto, mba’épa ojapo, umi hendakuéra ha umi mba’e ojedesidíva. Oñembopyahu ijeheguiete, oñemoambuehápe añoite, ha araka’eve nombogue pe peteĩ tapicha ohaiva’ekue. Eipe’a proyecto ñembohekópe."
+      }
+    },
+    {
+      "kind": "new",
+      "text": {
         "en": "**See the plan first**, next to Send in a new job, makes an Agent on Claude Code, Codex or OpenCode show its plan before changing your project. You approve it, ask for changes or give up.",
         "pt-BR": "**Ver o plano antes**, ao lado do botão de enviar num trabalho novo, faz o Agente no Claude Code, no Codex ou no OpenCode mostrar o plano antes de mudar o seu projeto. Você aprova, pede mudanças ou desiste.",
         "pt-PT": "**Ver o plano antes**, ao lado do botão de enviar num trabalho novo, faz o Agente no Claude Code, no Codex ou no OpenCode mostrar o plano antes de mudar o seu projeto. Pode aprovar, pedir mudanças ou desistir.",
