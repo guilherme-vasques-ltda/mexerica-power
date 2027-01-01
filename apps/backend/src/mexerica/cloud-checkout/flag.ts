@@ -1,5 +1,8 @@
 // Why a purchase waits, and when that reason is one only a person can solve.
 
+import { withTransaction } from '@/lib/db'
+
+import { appendCloudHistory } from '../cloud-history/store'
 import { notifyOnce } from './operator-notices'
 import { cloudCheckouts } from './store'
 import { REFUND_AFTER_PAYMENT_MS, SESSION_UNCONFIRMED_DELAY_MS } from './timing'
@@ -21,25 +24,43 @@ export async function flag(
   ports: SalePorts,
   now: Date,
   saidPaid = false,
+  failedInvoiceId?: string,
 ) {
   const sessionUnconfirmedAt = record.sessionUnconfirmedAt ?? now
   const paymentUnconfirmedAt = record.paymentUnconfirmedAt ?? now
-  const result = await cloudCheckouts().updateOne(
-    {
-      _id: record._id,
-      phase: record.phase,
-      refundRequestedAt: { $exists: false },
-      refundedAt: { $exists: false },
-      manualReview: { $exists: false },
-    },
-    {
-      $set: {
-        review,
-        ...(review === 'session_unconfirmed' ? { sessionUnconfirmedAt } : {}),
-        ...(saidPaid ? { paymentUnconfirmedAt } : {}),
+  let result = { matchedCount: 0 }
+
+  await withTransaction(async (session) => {
+    result = await cloudCheckouts().updateOne(
+      {
+        _id: record._id,
+        phase: record.phase,
+        refundRequestedAt: { $exists: false },
+        refundedAt: { $exists: false },
+        manualReview: { $exists: false },
       },
-    },
-  )
+      {
+        $set: {
+          review,
+          ...(review === 'session_unconfirmed' ? { sessionUnconfirmedAt } : {}),
+          ...(saidPaid ? { paymentUnconfirmedAt } : {}),
+        },
+      },
+      { session },
+    )
+    if (failedInvoiceId)
+      await appendCloudHistory(
+        {
+          purchase: record._id,
+          team: record.teamId,
+          kind: 'payment_failed',
+          time: now,
+          actor: 'provider',
+          idempotencyKey: `payment_failed:${failedInvoiceId}`,
+        },
+        session,
+      )
+  })
 
   if (
     result.matchedCount &&

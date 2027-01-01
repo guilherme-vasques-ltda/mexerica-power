@@ -9,6 +9,8 @@ import { insertBoxAgentDevice } from '@/lib/agent/devices/store'
 import { db, withTransaction } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 
+import { recordDeliveredComputer } from '../cloud-history/delivery'
+import { ensureCloudHistoryIndexes } from '../cloud-history/store'
 import { eligibleMachines, healthyMachine } from './machines'
 import { covers } from './commerce'
 import { STOCK_OFFER, ensureStockIndexes, stockMachines, stockOrders } from './store'
@@ -189,6 +191,7 @@ export async function linkPaidPurchase(
   if (!order) throw new AppError(404, 'not_found', 'Order not found')
   if (!covers(await readCommerce(order), order.quote, now)) return units
   await requireAdministrator(order.userId, order.teamId)
+  await ensureCloudHistoryIndexes()
 
   for (const unit of units) {
     if (unit.status !== 'reserved') continue
@@ -256,6 +259,7 @@ export async function linkPaidPurchase(
         false,
         session,
       )
+      await recordDeliveredComputer(current, deviceId, now, session)
     })
   }
 

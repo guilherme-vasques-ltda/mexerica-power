@@ -10,6 +10,7 @@ import { confirmedPaymentAt, createCommerceReader } from '../cloud-commerce/read
 import { covers } from '../cloud-stock/commerce'
 import { linkPaidPurchase, ordersInPurchase } from '../cloud-stock/orders'
 import { AppError } from '@/lib/errors'
+import { ensureCloudHistoryIndexes } from '../cloud-history/store'
 
 import { flag } from './flag'
 import { notifyOnce } from './operator-notices'
@@ -17,6 +18,7 @@ import { requestAndProcessRefund, requestLatePaymentRefund } from './refund'
 import { replaceUnavailableUnits } from './replace'
 import { linkedCheckout, releaseCheckout } from './checkout-transitions'
 import { sendCheckout } from './send'
+import { recordPaidPayment } from './payment-history'
 import { cloudCheckouts } from './store'
 import { watchRetainedPayment } from './retained-payment'
 import { requestUndeliveredTeamRefunds } from './refund-state'
@@ -60,6 +62,7 @@ async function activate(
   ports: SalePorts,
   now: Date,
 ) {
+  await ensureCloudHistoryIndexes()
   let currentRecord = record
   let coveredThisPass = false
   let paymentConfirmedThisPass: Date | undefined
@@ -88,10 +91,7 @@ async function activate(
 
     if (paidAt) {
       paymentConfirmedThisPass = paidAt
-      await cloudCheckouts().updateOne(
-        { _id: currentRecord._id, paymentConfirmedAt: { $exists: false } },
-        { $set: { paymentConfirmedAt: paidAt }, $unset: { paymentUnconfirmedAt: '' } },
-      )
+      if (found.stripe) await recordPaidPayment(currentRecord, found.stripe, paidAt)
     }
     const reading = await load(order)
 
@@ -125,6 +125,7 @@ async function activate(
         ports,
         now,
         found.payment === 'paid',
+        found.stripe?.settlement === 'failed' ? found.stripe.invoiceId : undefined,
       )
 
     if (
