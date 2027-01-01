@@ -14,7 +14,7 @@ const LATER = 'Later instructions older than the recent turns; a newer one overr
 
 export type IntentSection = { full: string; fit: (budget: number) => string }
 
-function isOwnerMessage(message: UIMessage, ownerId: string): boolean {
+export function isOwnerMessage(message: UIMessage, ownerId: string): boolean {
   if (message.role !== 'user' || answerOf(message) || carriesOutsideSpans(message.metadata))
     return false
   // Older direct conversations stored no attribution. With attribution, require the actual owner.
@@ -34,7 +34,7 @@ function isOwnerMessage(message: UIMessage, ownerId: string): boolean {
 }
 
 /** Three literal excerpts, in source order. Cuts fall between graphemes, including accents and emoji. */
-function ownerExcerpt(text: string, limit: number): string {
+export function ownerExcerpt(text: string, limit: number): string {
   if (text.length <= limit) return text
   if (limit < GAP.length * 2 + 6) return OMITTED.slice(0, Math.max(0, limit))
   const clusters = graphemes.segment(text)
