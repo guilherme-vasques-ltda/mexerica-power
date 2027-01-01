@@ -139,6 +139,9 @@ export function tokenUsageLines(
 /** The backend's one row for every Task other members made private. */
 export const OTHERS_PRIVATE = 'private:others'
 
+/** Mexerica: a model of a key connected on Pi, whose id starts with the connection's (pi-connections.mjs). */
+const PI_KEY_MODEL = /^key-([a-z\d-]+)-[\da-f]{6}\/(.+)$/u
+
 /** A grouped value as the page shows it: the backend's name, a runtime's name, or the id. */
 export function usageLabel(
   value: string | null,
@@ -149,6 +152,11 @@ export function usageLabel(
   if (value === null) return t('Not recorded')
   // A runtime turn whose model was never named.
   if (groupBy === 'model' && value === 'unknown') return t('Unknown model')
+  if (groupBy === 'model') {
+    const [, connection, model] = PI_KEY_MODEL.exec(value) ?? []
+
+    if (model) return `${model} · ${connection}`
+  }
   if (value === OTHERS_PRIVATE) return t('Other members’ private Tasks')
 
   const served = names.served?.[groupBy]?.[value]
