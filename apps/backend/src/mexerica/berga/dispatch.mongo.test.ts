@@ -40,6 +40,7 @@ import { claimStep } from './dispatch-claims'
 import { recheckMethod, requiredMethodRead } from './dispatch-method'
 import { pauseBerga, resumePausedBerga, readBergaPause } from './dispatch-pause'
 import { checkProgress, ingestReport, startStep } from './dispatch-step'
+import { stopBergaStep } from './dispatch-stop'
 import { bergaRequests, LIMITS } from './dispatch-store'
 import { proposals } from './proposal-store'
 import { confirmReviewerExecution } from './reviewer-evidence'
@@ -1380,6 +1381,46 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA dispatch', () => {
     expect(turns).toHaveLength(0)
     expect(started).toHaveLength(1)
     await expect(stopBerga({ ...scope, userId: OTHER }, view.id)).rejects.toThrow()
+  })
+
+  test('stopping one step leaves the others going and skips only what depends on it', async () => {
+    const view = await dispatchBerga(actor, 'turn-stop-one', [
+      ...steps,
+      { botId: AGENDA, title: 'Draft the agenda', prompt: 'Write it.' },
+    ])
+    const before = (await requestOf()).steps
+
+    expect((await listBergaRequests(scope))[0]?.steps.map((step) => step.canStop)).toEqual([
+      true,
+      true,
+      true,
+    ])
+    const result = await stopBergaStep(scope, view.id, 0)
+
+    expect(result.status).toBe('running')
+    expect(result.steps.map((step) => step.status)).toEqual(['stopped', 'skipped', 'running'])
+    expect(result.steps.map((step) => step.canStop)).toEqual([undefined, undefined, true])
+    expect(stopped).toEqual([before[0]!.sessionId])
+    await stopBergaStep(scope, view.id, 0)
+    expect(stopped).toHaveLength(1)
+    await expect(stopBergaStep({ ...scope, userId: OTHER }, view.id, 2)).rejects.toThrow()
+    await deliverTaskReport(await report(before[2]!.sessionId, AGENDA, 'done', 'Drafted.'))
+    expect((await requestOf()).steps[2]?.status).toBe('done')
+    expect(turns).toHaveLength(1)
+  })
+
+  test('a step stopped while it starts does not stay at work', async () => {
+    const start = bergaDispatchDeps.startTurn
+
+    bergaDispatchDeps.startTurn = async (data) => {
+      await start(data)
+      await stopBergaStep(scope, (await requestOf())._id, 0)
+    }
+    await dispatchBerga(actor, 'stop-one-during-start', steps.slice(0, 1))
+    const [step] = (await requestOf()).steps
+
+    expect(step?.status).toBe('stopped')
+    expect(new Set(stopped)).toEqual(new Set([step!.sessionId]))
   })
 
   test('stop during preparation prevents launch and releases the reservation', async () => {

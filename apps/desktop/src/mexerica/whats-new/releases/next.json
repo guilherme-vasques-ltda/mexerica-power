@@ -1871,6 +1871,32 @@
         "ur": "متبادل فہرست ہونے پر گفتگو اب آپ کے مرکزی AI کی ہفتہ وار یا ماہانہ حد کا زیادہ استعمال کرتی ہے: 10% کے بجائے 5% سے کم باقی رہنے پر اگلے AI پر جاتی ہے۔",
         "gn": "Reguerekóramo peteĩ lista reserva rehegua, ñomongeta oipuruvéma IA tenondegua límite arapokõindy térã jasy pegua: ohasa ambuépe opytárõ 5% guýpe, ndaha'evéima 10%."
       }
+    },
+    {
+      "kind": "new",
+      "text": {
+        "en": "You can now stop one step of a request, or all of it, from the card in the chat. The other steps keep going.",
+        "pt-BR": "Agora dá para parar uma etapa do pedido, ou tudo, no próprio cartão da conversa. As outras etapas continuam.",
+        "pt-PT": "Agora pode parar uma etapa do pedido, ou tudo, no próprio cartão da conversa. As outras etapas continuam.",
+        "es": "Ahora puedes detener un paso de una petición, o toda, desde la tarjeta del chat. Los demás pasos continúan.",
+        "es-AR": "Ahora podés detener un paso de un pedido, o todo, desde la tarjeta del chat. Los demás pasos siguen.",
+        "fr": "Vous pouvez arrêter une étape d’une demande, ou toute la demande, depuis la carte du chat. Les autres étapes continuent.",
+        "it": "Ora puoi interrompere un passaggio di una richiesta, o tutta, dalla scheda nella chat. Gli altri passaggi continuano.",
+        "de": "Du kannst jetzt einen Schritt einer Anfrage oder die ganze Anfrage direkt in der Karte im Chat stoppen. Die anderen Schritte laufen weiter.",
+        "pl": "Możesz teraz zatrzymać jeden krok prośby lub całą prośbę na karcie w czacie. Pozostałe kroki trwają dalej.",
+        "ru": "Теперь можно остановить один шаг запроса или весь запрос прямо на карточке в чате. Остальные шаги продолжаются.",
+        "uk": "Тепер можна зупинити один крок запиту або весь запит просто на картці в чаті. Інші кроки тривають.",
+        "id": "Kini Anda bisa menghentikan satu langkah permintaan, atau semuanya, dari kartu di chat. Langkah lain tetap berjalan.",
+        "ja": "チャットのカードから、依頼の1つのステップだけ、または全体を停止できるようになりました。ほかのステップは続きます。",
+        "ko": "이제 채팅 카드에서 요청의 한 단계만 또는 전체를 중지할 수 있습니다. 다른 단계는 계속됩니다.",
+        "zh-CN": "现在可以在聊天卡片中停止请求的某个步骤，或停止整个请求。其他步骤会继续。",
+        "zh-TW": "現在可以在聊天卡片中停止請求的某個步驟，或停止整個請求。其他步驟會繼續。",
+        "th": "ตอนนี้คุณหยุดขั้นตอนเดียวของคำขอ หรือหยุดทั้งหมด ได้จากการ์ดในแชท ขั้นตอนอื่นจะทำงานต่อ",
+        "hi": "अब आप चैट के कार्ड से अनुरोध का एक कदम या पूरा अनुरोध रोक सकते हैं। बाकी कदम जारी रहेंगे।",
+        "bn": "এখন চ্যাটের কার্ড থেকেই অনুরোধের একটি ধাপ বা পুরোটা বন্ধ করা যায়। অন্য ধাপগুলি চলতে থাকবে।",
+        "ur": "اب آپ چیٹ کے کارڈ سے درخواست کا ایک قدم یا پوری درخواست روک سکتے ہیں۔ باقی قدم جاری رہیں گے۔",
+        "gn": "Ko’ág̃a ikatu rejoko peteĩ paso térã opaite mba’ejerure pe tarjeta chat-pegua guive. Umi ambue paso oku’e gueteri."
+      }
     }
   ]
 }

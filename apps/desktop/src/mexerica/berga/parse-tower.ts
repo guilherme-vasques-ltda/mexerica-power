@@ -87,6 +87,7 @@ function parseRequest(raw: Raw, enabled: boolean): BergaRequest | null {
           ...(reviewer ? { reviewer } : {}),
           ...(project ? { project } : {}),
           ...(until ? { until } : {}),
+          ...(raw.canStop === true && step.canStop === true ? { canStop: true as const } : {}),
           ...(step.held === true ? { held: true } : {}),
           ...(raw.status === 'running' &&
           step.status === 'running' &&
