@@ -39,6 +39,8 @@ export function waitingFor(sale: CheckoutRecord): {
         ...(RECHECKABLE.includes(sale.paymentReview)
           ? [{ action: 'resolve_payment' as const, how: 'recheck' }]
           : []),
+        ...(sale.phase === 'linked' ? [{ action: 'cancel' as const, how: 'now' }] : []),
+        { action: 'refund' },
       ],
     }
   if (sale.manualReview)
@@ -56,7 +58,7 @@ export function waitingFor(sale: CheckoutRecord): {
   if (paysForMore(sale))
     return {
       reason: 'paying_for_undelivered',
-      actions: [{ action: 'change_plan' }, { action: 'cancel' }],
+      actions: [{ action: 'change_plan' }, { action: 'cancel' }, { action: 'refund' }],
     }
 
   return null

@@ -96,7 +96,7 @@ export function GeneralPage({
           <img src={photo} alt="" className="size-14 shrink-0 rounded-full object-cover" />
         )}
         <div className="min-w-0 flex-1">
-          <Field label={t('Name')}>
+          <Field label={t('Name|person')}>
             <input
               maxLength={120}
               value={name}

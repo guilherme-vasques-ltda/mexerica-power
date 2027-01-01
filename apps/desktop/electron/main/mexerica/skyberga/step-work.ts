@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 627] -- One loop decides what each step may do next. */
+/* eslint max-lines: ["error", 645] -- One loop decides what each step may do next. */
 // Work in several steps across apps. It keeps what is left to do, waits out a pause, gives a slow
 // screen time to catch up and stops only when it is done or no longer knows what happened.
 import { randomUUID } from 'node:crypto'
@@ -14,6 +14,7 @@ import {
   asApproval,
   buttonOnPage,
   keyThatEnds,
+  landsOn,
   leftButton,
   namedNow,
   namesUnder,
@@ -23,7 +24,7 @@ import {
 import { changedBeforeSend, noteHeld, runThroughPause } from './step-held.ts'
 import { answeredBy } from './page-answer.ts'
 import { createNameSteps } from './step-name.ts'
-import { returnThatSends, searchReturn } from './return-question.ts'
+import { returnThatInvites, returnThatSends, searchReturn } from './return-question.ts'
 import { openedLate, settledScreen } from './step-open.ts'
 import { createStepPlace } from './step-place.ts'
 import { bindDesktopShortcut } from './save-desktop.ts'
@@ -117,7 +118,10 @@ export function createStepWork(deps: Deps) {
         .catch(() => null)
     }
     const appears = (step: WorkStep) => deps.appears(step, current.grant, signal)
-    const previous = shown?.turnId === current.turnId ? shown.place : null
+    // After a password the step has a place of its own: the page may have finished loading since.
+    const at = current.steps[0]?.lands?.at
+    const before = shown?.turnId === current.turnId ? shown.place : null
+    const previous = at ? { ...at, content: null, exact: false } : before
 
     if (!previous) deps.readWhole(null)
     const place = createStepPlace({
@@ -138,8 +142,8 @@ export function createStepWork(deps: Deps) {
       },
     })
 
-    current.tabs = previous ? shown?.tabs : undefined
-    current.before = previous ? shown?.sight : undefined
+    current.tabs = before && !at ? shown?.tabs : undefined
+    current.before = before && !at ? shown?.sight : undefined
     shown = null
     for (const [index, planned] of current.steps.entries()) {
       if (signal.aborted) return 'stopped'
@@ -234,7 +238,15 @@ export function createStepWork(deps: Deps) {
         // A key on "Approve" says nothing of what it answers: the person does it.
         if (target && pressesAnswer(step, step.presses && deps.cursor(target.window)))
           return fail('locked')
-        const sends = returnThatSends(step, target?.window, deps.cursor)
+        const sends =
+          returnThatSends(step, target?.window, deps.cursor) ??
+          // A window nobody could read may have such a button.
+          (await returnThatInvites(
+            step,
+            target?.window,
+            deps.cursor,
+            async () => (await look())?.sends?.() ?? true,
+          ))
 
         if (sends) {
           step = sends
@@ -256,7 +268,7 @@ export function createStepWork(deps: Deps) {
           await pauseFor(SCROLL_PAUSE_MS, signal)
           continue
         }
-        if (step.ends === 'approve') {
+        if (step.ends === 'approve' || step.lands) {
           // After the yes it is looked at once: what was shown must still be there.
           const sight = await sightNaming(step, look, deps.work.paused, signal, agreed === index)
           const named = sight && namedNow(step, sight)
@@ -266,7 +278,11 @@ export function createStepWork(deps: Deps) {
           if (after.lookAgain) continue
           if (!sight) return fail('screen_unavailable')
           // The yes was to the name in the question and to no other.
-          if (!named || (agreed === index && !isDeepStrictEqual(named, step)))
+          if (
+            !named ||
+            !landsOn(step, sight) ||
+            (agreed === index && !isDeepStrictEqual(named, step))
+          )
             return fail('target_changed')
           step = named
           current.steps[index] = named
@@ -356,9 +372,11 @@ export function createStepWork(deps: Deps) {
         const { generation } = current.grant
 
         deps.paid?.(true)
+        current.tried = index
         const { outcome, sent, savedOnDesktop, tab, another, askedName } = await run(step)
 
         deps.paid?.(sent)
+        if (!sent) delete current.tried
         if (sent && !askedName) attempted.add(step, target)
         if (sent && moves(step)) picked = outcome.ok ? pickedBy(step) : null
         if (sent) names.sent(step, target?.window.bundleId)

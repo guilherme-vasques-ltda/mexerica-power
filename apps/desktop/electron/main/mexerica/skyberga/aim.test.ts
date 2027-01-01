@@ -8,6 +8,8 @@ import { test } from 'node:test'
 import { aimFor } from './aim.ts'
 import { amountIn } from './amount.ts'
 import { fakeMac, fakeSession } from './fake-mac.ts'
+import { fakeReading } from './fake-reading.ts'
+import { windowSelector } from './driver-window.ts'
 import { readWorkSteps } from './work-step.ts'
 
 import type { FakeControl, FakeMac } from './fake-mac.ts'
@@ -148,5 +150,92 @@ test('how much is paid is said once, and never guessed between two', () => {
   }
 
   assert.equal(beside('Total: R$ 80,00', 'Loja'), 'R$ 80,00')
-  assert.equal(beside('Frete R$ 10,00', 'Total R$ 80,00'), null)
+  assert.equal(beside('Frete R$ 10,00', 'Total: R$ 80,00'), 'R$ 80,00')
+  // The total in pieces, or none at all: what is left is the price of something else.
+  for (const texts of [
+    ['Total', 'R$', '1.299', '00', 'Frete R$ 10,00'],
+    ['12x de R$ 10,00'],
+    ['Você economiza R$ 30,00'],
+    ['Subtotal R$ 70,00'],
+    ['CEP 01310-100'],
+    ['CPF 123.456.789-09'],
+    ['Total: R$ 80,00', 'Total: R$ 90,00'],
+  ])
+    assert.equal(beside(...texts), null, texts.join())
+})
+
+test('with the other buttons turned off, the question never names another item', async () => {
+  const names = ['Camiseta azul, tamanho M, comprada em 2 de abril de 2026', 'Caneca verde']
+  const list = (press: (mac: FakeMac, at: number) => void): FakeControl[] =>
+    names.flatMap((label, at) => [
+      { role: 'AXStaticText', label },
+      { role: 'AXButton', label: 'Apagar', enabled: at === 1, press: (mac) => press(mac, at) },
+    ])
+  const boxed = (press: (mac: FakeMac, at: number) => void) => [
+    { role: 'AXGroup', label: '' },
+    ...list(press).map((one) => ({ ...one, inside: 0 })),
+  ]
+
+  for (const controls of [list, boxed]) {
+    const { asks } = await run(controls, click('Apagar', 'delete', names[0]!))
+
+    assert.equal(asks.length, 1)
+    assert.ok(!String(asks[0]?.[1]).includes('Camiseta'), String(asks[0]?.[1]))
+  }
+})
+
+test('a button over a card that is a link is the one a click reaches', () => {
+  const at = (index: number, role: string, label: string, width: number) => ({
+    index,
+    parent_index: null,
+    depth: 0,
+    role,
+    label,
+    frame: { x: 0, y: 0, width, height: width },
+  })
+  const nodes = [
+    at(0, 'AXLink', 'Camiseta azul', 300),
+    at(1, 'AXButton', 'Apagar', 40),
+    at(2, 'AXImage', 'lixeira', 20),
+  ]
+  const aim = aimFor({ nodes }, 'AXImage', 'lixeira')
+
+  assert.ok(aim && aim !== 'many')
+  assert.deepEqual([aim.name, aim.ends], ['Apagar', 'delete'])
+})
+
+test('the yes to a click that came alone is not for another card', async () => {
+  for (const change of [false, true]) {
+    const mac = fakeMac()
+    const pressed: number[] = []
+
+    mac.front = 'Safari'
+    mac.windows.Safari!.controls = cards('Apagar', [0], (_, at) => pressed.push(at))
+    const { controller, hold } = await fakeSession(mac, { bar: false })
+    let asks = 0
+
+    hold.subscribe((now) => {
+      if (!now) return
+      asks++
+      hold.shown(now.id, now.check)
+      if (change) mac.windows.Safari!.controls[1]!.label = 'Notebook R$ 9000'
+      setTimeout(() => hold.accept(now.id), 5)
+    })
+    const { id, pid } = mac.windows.Safari!
+    const target = windowSelector(
+      { ...fakeReading(mac.windows.Safari!, 'one'), appPid: pid, windowId: id } as never,
+      'one',
+    )
+    const semantic = { ...target.semantic, role: 'AXButton', redactedLabel: 'Apagar' }
+
+    await controller.run({
+      grant: controller.grant()!,
+      requestId: randomUUID(),
+      browser: null,
+      action: 'click',
+      args: { button: 'left' },
+      target: { ...target, semantic },
+    })
+    assert.deepEqual([asks, pressed], [1, change ? [] : [0]])
+  }
 })

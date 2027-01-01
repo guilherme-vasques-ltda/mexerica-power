@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { isQuickErrorCode, isVoiceErrorCode } from '../../../../../../packages/skyberga/src/v1.5.ts'
 import { fields } from './settings-wire.ts'
+import { isWatchFrame, isWatchRequest } from '../../../../../../packages/skyberga/src/watch.ts'
 import {
   GOAL_ACTIONS,
   GOAL_OUTCOMES,
@@ -69,6 +70,7 @@ export const isOpenedChat = (v: unknown): v is OpenedChat =>
   (fields(v, ['refused']) && isAvailability(v.refused) && v.refused !== 'ready')
 export type PanelRequest =
   | BarProof
+  | import('../../../../../../packages/skyberga/src/watch.ts').WatchRequest
   | { type: 'send'; text: string }
   | { type: 'bar'; move: BarMove }
   | { type: 'point'; act: 'start' | 'fix' | 'seen' }
@@ -85,6 +87,7 @@ export type PanelRequest =
         | 'context'
         | 'clearInk'
         | 'barState'
+        | 'carryOn'
         | 'show'
     }
 const line = (v: unknown) => v === null || (typeof v === 'string' && v.length <= 500)
@@ -123,7 +126,9 @@ const isPointHelp = (v: unknown) =>
 const count = (v: unknown) => typeof v === 'number' && Number.isSafeInteger(v) && v >= 0
 const isBarSaved = (v: unknown) =>
   (fields(v, ['name', 'at', 'total', 'step', 'state']) ||
-    (fields(v, ['name', 'at', 'total', 'step', 'state', 'help']) && v.help === true)) &&
+    (fields(v, ['name', 'at', 'total', 'step', 'state', 'help']) && v.help === true) ||
+    (fields(v, ['name', 'at', 'total', 'step', 'state', 'yours']) &&
+      (v.yours === 'type' || v.yours === 'leave'))) &&
   typeof v.name === 'string' &&
   v.name.length <= 60 &&
   typeof v.step === 'string' &&
@@ -134,12 +139,13 @@ const isBarSaved = (v: unknown) =>
 
 export function isBarUpdate(v: unknown): v is BarUpdate {
   if (typeof v !== 'object' || v === null) return false
-  const { point, saved, numbers, ...state } = v as Record<string, unknown>
+  const { point, saved, numbers, watch, ...state } = v as Record<string, unknown>
 
   return (
     (!('point' in v) || isPointHelp(point)) &&
     (!('saved' in v) || isBarSaved(saved)) &&
     (!('numbers' in v) || numbers === null || isBarNumbers(numbers)) &&
+    (!('watch' in v) || isWatchFrame(watch)) &&
     isBarState(state)
   )
 }
@@ -214,6 +220,7 @@ const text = (v: unknown) => typeof v === 'string' && v.length <= 32768 && Boole
 
 export function isPanelRequest(v: unknown): v is PanelRequest {
   return (
+    isWatchRequest(v) ||
     (fields(v, ['type', 'id']) &&
       (v.type === 'holdYes' || v.type === 'holdCancel' || v.type === 'holdHidden') &&
       uuid(v.id)) ||
@@ -251,6 +258,7 @@ export function isPanelRequest(v: unknown): v is PanelRequest {
         'context',
         'clearInk',
         'barState',
+        'carryOn',
         'show',
       ].some((t) => t === v.type))
   )

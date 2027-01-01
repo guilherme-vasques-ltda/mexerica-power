@@ -4,7 +4,7 @@
 import { approves, asksToApprove } from '../../../../shared/mexerica/skyberga-saved/approves.ts'
 
 import { careOf } from './careful-labels.ts'
-import { standsIn } from './decision-client.ts'
+import { redactAxLabel, standsIn } from './decision-client.ts'
 import { endingOfButton, endingOfLabel, targetIn } from './label-ending.ts'
 import { menuPath } from './live-keys.ts'
 import { norm } from './named-alike.ts'
@@ -12,6 +12,7 @@ import { paysNow } from './pay-labels.ts'
 import { isBrowser } from './recipient.ts'
 import { redactKeepingReceipt } from './receipt-number.ts'
 import { watchFor } from './step-evidence.ts'
+import { keptTab } from './step-tab.ts'
 
 import type { AxFacts } from './confirm-policy.ts'
 import type { Ending } from './label-ending.ts'
@@ -106,6 +107,15 @@ export function namedNow(step: WorkStep, { screen, named }: Sight): WorkStep | n
     : null
 }
 
+/** Whether this is still the window and the site where the password was typed. */
+export const landsOn = ({ lands }: WorkStep, { window, tab }: Sight) =>
+  !lands ||
+  (lands.appPid === window.appPid &&
+    lands.windowId === window.windowId &&
+    (!lands.at || lands.at.window.identity === window.identity) &&
+    (!lands.at || keptTab(window, lands.at.tab, tab)) &&
+    lands.site === (window.site ?? undefined))
+
 /** A page may take this long to show it. */
 const APPEAR = { watchMs: 6000, pollMs: 250 }
 
@@ -173,7 +183,12 @@ export function keyThatEnds(
     ...step,
     ends,
     under,
-    mark: { what: page ? 'form' : 'other', to: says ? targetIn(name) : name, ends },
+    // This one leaves the computer: the question says the name as it is.
+    mark: {
+      what: page ? 'form' : 'other',
+      to: says ? redacted(targetIn(name)) : redacted(name),
+      ends,
+    },
   }
 }
 
@@ -202,6 +217,7 @@ function maySend(at: AxFacts): Ending | null {
   return at.role === 'AXButton' && !care.undoes && !care.denies ? { ends: 'send', name } : null
 }
 
+const redacted = (name: string | null) => (name && redactAxLabel(name)) || null
 const allNames = ({ label, title, description }: AxFacts) =>
   JSON.stringify([label, title, description])
 

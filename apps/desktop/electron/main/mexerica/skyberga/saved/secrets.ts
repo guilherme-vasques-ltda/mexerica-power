@@ -160,6 +160,7 @@ function wordsOf(step: SavedStep): string[] {
     case 'keys':
     case 'window_scroll':
     case 'volume':
+    case 'yours':
       return []
   }
 }

@@ -7,6 +7,7 @@ import {
   ensureCloudHistoryIndexes,
   paymentQuoteOf,
 } from '../cloud-history/store'
+import { paymentIdOf } from '../cloud-checkout/payment-id'
 import { settledByHand } from '../cloud-checkout/retained-payment'
 import { cloudCheckouts, cloudSaleEvents } from '../cloud-checkout/store'
 
@@ -46,17 +47,25 @@ function canAdvance(sale: CheckoutRecord, now: Date) {
 }
 
 /** An invoice settled by hand pays for nothing here: what is left of it is an ended subscription. */
-function withoutSettled(
+function afterManagement(
   sale: CheckoutRecord,
   cycle: BillingCycle,
   snapshot: RenewalSnapshot | null,
 ): RenewalSnapshot | null {
-  if (!snapshot?.stripe || !settledByHand(sale, snapshot.stripe)) return snapshot
+  const stripe = snapshot?.stripe
+
+  if (!stripe) return snapshot
+  if (!settledByHand(sale, stripe))
+    // Management returned this money on purpose, and a refund changes nothing else.
+    return stripe.settlement === 'refunded' &&
+      sale.operatorRefunds?.includes(paymentIdOf(stripe.invoiceId))
+      ? { ...snapshot, stripe: { ...stripe, settlement: 'paid' } }
+      : snapshot
 
   return {
     ...snapshot,
     cycle,
-    stripe: { ...snapshot.stripe, ...cycle, settlement: 'paid' },
+    stripe: { ...stripe, ...cycle, settlement: 'paid' },
     autumn: null,
   }
 }
@@ -74,7 +83,7 @@ async function advance(orderId: string, ports: RenewalPorts, now: Date, eventId?
     stripeCustomerId: linked.subscription.stripeCustomerId,
     current: structuredClone(linked.subscription.cycle),
   })
-  const snapshot = withoutSettled(before, linked.subscription.cycle, read)
+  const snapshot = afterManagement(before, linked.subscription.cycle, read)
 
   let applied = false
 

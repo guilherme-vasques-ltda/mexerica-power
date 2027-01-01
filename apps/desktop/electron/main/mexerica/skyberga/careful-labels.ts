@@ -40,6 +40,19 @@ const SENDS = pattern(
   `,
 )
 
+// A button with one of these signs the person up. A link only opens the page that does.
+const SIGNS = pattern(
+  `
+  sign\\sup(?!\\p{L}) register(?!\\p{L}) subscribe(?!\\p{L}) join(?!\\p{L}) enrol{1,2}(?!\\p{L}) rsvp create\\s(?:an\\s|my\\s)?account
+  inscrever cadastrar(?!\\p{L}) cadastre-se registrar-se registre-se participar(?!\\p{L}) criar\\s(?:uma\\s|minha\\s)?conta
+  inscreva-se participe(?!\\p{L}) (?:fazer|enviar|confirmar|concluir|finalizar)\\s(?:a\\s|minha\\s)?inscrição confirmar\\s(?:a\\s|minha\\s)?presença
+  inscribir registrarse(?!\\p{L}) registrarme crear\\s(?:una\\s|mi\\s)?cuenta s['’]inscrire créer\\s(?:un\\s|mon\\s)?compte
+  registrieren(?!\\p{L}) konto\\serstellen iscriviti iscriversi registrati(?!\\p{L}) crea\\saccount zarejestruj zapisz\\ssię
+  зарегистрир записаться зареєструв записатися daftar\\ssekarang पंजीकरण\\sकरें নিবন্ধন\\sকরুন رجسٹر\\sکریں
+  `,
+  '登録する 申し込む 가입하기 신청하기 立即注册 立即註冊 立即报名 立即報名 สมัครเลย ลงทะเบียนเลย',
+)
+
 const DELETES = pattern(
   `
   delet remov eras clear discard empty uninstall close\\saccount exclu apag descart esvazi
@@ -136,6 +149,7 @@ export function negatesAction(label: string, action: string): boolean {
 
 export const careOf = (text: string) => ({
   sends: SENDS.test(text),
+  signs: SIGNS.test(text),
   pays: PAYS.test(text),
   deletes: DELETES.test(text),
   trashes: TRASHES.test(text),

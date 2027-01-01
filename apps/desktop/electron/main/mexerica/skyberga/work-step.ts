@@ -1,16 +1,17 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 317] -- What a step is, and what it does, is read in one place. */
+/* eslint max-lines: ["error", 337] -- What a step is, and what it does, is read in one place. */
 // One step of a longer job, as the Bot writes it: the same fields as a Live `act`, plus whether
 // it sends or deletes for good.
 import { readCall } from '../../skyberga/live/live-tools-schema.ts'
 import { WORK_KINDS, isBarDestination } from '../../../../../../packages/skyberga/src/bar.ts'
 
+import { sendsForm } from './form-buttons.ts'
 import { endingOfButton, endingOfDrop, endingOfLabel } from './label-ending.ts'
 import { paysNow } from './pay-labels.ts'
 import { readMoveFile } from './file-moves.ts'
 import { menuPath } from './live-keys.ts'
 import { savesWith } from './step-evidence.ts'
-import { afterStep, hasDraft, isDraft, NO_DRAFTS } from './recipient.ts'
+import { afterStep, hasDraft, isBrowser, isDraft, NO_DRAFTS } from './recipient.ts'
 
 import type { Aim } from './aim.ts'
 import type { EndingKind } from './hold.ts'
@@ -26,6 +27,9 @@ export type WorkKind = (typeof WORK_KINDS)[number]
 export type WorkMark = { ends: EndingKind | null; what: WorkKind; to: string | null }
 
 type Selector = { role: string; redactedLabel: string }
+/** `at`: that window as it was when the person continued, and the tab of the password. */
+export type Landing = { appPid: number; windowId: number; site?: string; at?: LandsAt }
+type LandsAt = Pick<Place, 'window'> & { tab?: string }
 export type WorkStep = (
   | { direct: LiveDirectStep; selector: null; step: null }
   | { direct: null; selector: Selector; step: LiveStep }
@@ -48,9 +52,11 @@ export type WorkStep = (
   under?: string
   /** The button it reaches, as the question before it says. */
   aim?: Aim | null
+  /** Right after a password: the only place where this press may land. */
+  lands?: Landing
   saveAs?: string
   chooseDesktop?: true
-  /** The step as it was asked, when `ends` was only supposed from a Return after a text. */
+  /** The step as it was asked, when what a Return does was only supposed from what came before. */
   asked?: WorkStep
   /** A Return that only searches or starts a new line. */
   stays?: true
@@ -126,6 +132,7 @@ export function ordinaryShortcut(step: WorkStep, direct: LiveDirectStep): WorkSt
 function endingOf(
   { direct, step, selector }: NonNullable<ReturnType<typeof readCall>>,
   said: unknown,
+  what: unknown,
 ): EndingKind | null {
   if (direct?.action === 'keys') {
     const parts = direct.keys.split('+')
@@ -152,7 +159,10 @@ function endingOf(
   if (step?.action !== 'click') return null
   if (step.args.to) return endingOfDrop(step.args.to.redactedLabel)
 
-  return endingOfLabel(selector.redactedLabel, selector.role)
+  const ends = endingOfLabel(selector.redactedLabel, selector.role)
+  const inForm = what === 'form' && selector.role === 'AXButton' && step.args.button !== 'right'
+
+  return ends ?? (inForm && sendsForm(selector.redactedLabel) ? 'send' : null)
 }
 
 export function shortcutAt(step: WorkStep, bind: () => Place | null): WorkStep {
@@ -218,7 +228,7 @@ function readStep(value: unknown, place: string | null): WorkStep | null {
   const keepsGoing = until === true
 
   if (keepsGoing && direct?.action !== 'window_scroll') return null
-  const ends = endingOf(call, said)
+  const ends = endingOf(call, said, what)
   const pays = ends === 'send' && !!selector && paysNow(selector.redactedLabel, false)
   // Of a payment it is how much and to whom, and of a deletion what goes: no window has to show
   // either as the person it writes to.
@@ -269,6 +279,9 @@ const WRITING_APPS = new Set(
   ).split('|'),
 )
 
+export const isCalendar = (bundleId = '') => /^com\.apple\.(?:ical|reminders)$/iu.test(bundleId)
+export const isWriting = (bundleId = '') => WRITING_APPS.has(bundleId.toLowerCase())
+
 /**
  * Return after a text may send it, also a text from the call before. Right after a search box it
  * searches, and in an app for writing it starts a new line. `app`: the one in front now.
@@ -283,7 +296,7 @@ export function sendsOnReturn(steps: readonly WorkStep[], drafts: Drafts, app = 
 
     const keys = said.direct?.action === 'keys' ? said.direct.keys : ''
 
-    const { finding } = now
+    const finding = now.finding && (!front || isBrowser(front))
 
     if (said.step?.action === 'type_text') searching = !isDraft(said)
     else if (!returns(said.direct)) searching = false
@@ -302,7 +315,14 @@ export function sendsOnReturn(steps: readonly WorkStep[], drafts: Drafts, app = 
     const step: WorkStep = sends
       ? { ...said, ends: 'send', mark, asked: said }
       : stays
-        ? { ...said, ends: null, marked: false, mark: said.ends ? null : said.mark, stays }
+        ? {
+            ...said,
+            ends: null,
+            marked: false,
+            mark: said.ends ? null : said.mark,
+            stays,
+            asked: said,
+          }
         : said
 
     now = afterStep(now, step)

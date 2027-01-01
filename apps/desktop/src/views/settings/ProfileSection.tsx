@@ -79,7 +79,7 @@ export function ProfileSection({
         )}
         <ReviewNotice review={user.review} />
         <fieldset disabled={saving} className="space-y-4">
-          <Field label={t('Name')}>
+          <Field label={t('Name|person')}>
             <input
               className={inputClasses}
               value={name}
