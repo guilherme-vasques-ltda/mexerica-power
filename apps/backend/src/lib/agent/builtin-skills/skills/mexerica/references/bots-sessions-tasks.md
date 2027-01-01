@@ -170,6 +170,8 @@ In a job, if 30 seconds pass after you send and the AI has shown nothing yet (no
 
 **When the usage runs out in the middle of a request:** what the Agent already did stays done and is never run again by itself. When the limit renews, the Agent is asked to go on from where it stopped, in the same conversation. If the AI no longer has that part of the conversation, for example after you moved it to another AI, the Agent stops, and the conversation lists the steps already run and asks you to tell it to continue.
 
+**When a request fails for another reason after the Agent acted:** if the Agent had already written a file, sent or published something, or run a command, nothing is run again by itself, also when the conversation moves to another AI in your fallback list. The chat stays read, an answered question stays answered, and the conversation lists the steps already run: check them and tell the Agent to continue. Reading and searching do not count, so a request that failed after only those behaves as before. When Mexerica cannot tell what a step did, it counts as an action.
+
 In a chat with an Agent, the same notice appears under the **Thinking…** line, 30 seconds after your message, if no Agent answering it has shown anything or posted. It has only **Keep waiting**: a message sent in a chat cannot be taken back, so there is no stop button there. Several Agents share one notice, and someone who can only read the chat sees it without the button.
 
 ## Topics with the same Agent (Desktop)
