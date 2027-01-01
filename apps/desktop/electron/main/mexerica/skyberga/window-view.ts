@@ -78,8 +78,6 @@ export type StepWindow = SurfaceIdentity &
 export const sameWindow = (a: SurfaceIdentity, b: SurfaceIdentity) =>
   a.appPid === b.appPid && a.windowId === b.windowId
 
-export const atWindow = (window: StepWindow | null) => window && { window, content: null }
-
 export const stillThere = (
   snapshot: AxSnapshot,
   front: { windowId: number; windowTitle?: string; pages?: unknown } | null | undefined,
@@ -218,8 +216,7 @@ export function sightOf(snapshot: AxSnapshot, probe?: MessageProbe): Sight {
   const saveSheet = isTextEditSaveSheet(snapshot)
   const menu = new Set<number>()
   const safari = snapshot.site && snapshot.bundleId === 'com.apple.Safari'
-  const { nodes: shown } = withoutBrowserChanges(snapshot)
-  const nodes = shown.filter(({ role, index, parent_index }) => {
+  const nodes = withoutBrowserChanges(snapshot).nodes.filter(({ role, index, parent_index }) => {
     if (
       safari &&
       ((role === 'AXMenuBar' && parent_index === null) ||

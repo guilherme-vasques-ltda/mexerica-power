@@ -16,18 +16,20 @@ import { GATE_READS_TEAM_DATA } from './gate-reads-data'
 import { HELD_MESSAGES_TEAM_DATA } from './held-messages-data'
 import { IDLE_COMPACTION_TEAM_DATA } from './idle-compaction-data'
 import { LOOPS_TEAM_DATA } from './loops-data'
-import { SCHEDULED_CHECKS_TEAM_DATA } from './scheduled-checks-data'
 import { DELIVERABLES_TEAM_DATA } from './project-deliverables-data'
 import { PROJECT_WIKI_TEAM_DATA } from './project-wiki-data'
 import {
   PROJECT_AREA_TEAM_DATA,
+  PROJECT_BEGINNINGS_DATA,
   PROJECT_DELETIONS_TEAM_DATA,
   PROJECT_AGENTS_TEAM_DATA,
   PROJECT_FOLDERS_TEAM_DATA,
   PROJECT_LIMITS_TEAM_DATA,
   PROJECT_NOTE_KEYS_TEAM_DATA,
+  PROJECT_VAULT_TEAM_DATA,
   PROJECTS_TEAM_DATA,
 } from './projects-data'
+import { SCHEDULED_CHECKS_TEAM_DATA } from './scheduled-checks-data'
 import { sameTeam } from './sign-in-erasure'
 
 import type { TeamDataEntry } from './registry'
@@ -48,6 +50,8 @@ export const HOME_TEAM_DATA: TeamDataEntry[] = [
   PROJECT_NOTE_KEYS_TEAM_DATA,
   ...PROJECT_AREA_TEAM_DATA,
   ...PROJECT_AGENTS_TEAM_DATA,
+  PROJECT_VAULT_TEAM_DATA,
+  PROJECT_BEGINNINGS_DATA,
   PROJECT_FOLDERS_TEAM_DATA,
   PROJECT_LIMITS_TEAM_DATA,
   ...LOOPS_TEAM_DATA,
