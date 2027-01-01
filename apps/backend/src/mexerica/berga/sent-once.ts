@@ -14,6 +14,7 @@ import { LIMIT_NOTE_ID } from '../limit-continuation/sender'
 import { accountLanguage } from '../push-copy'
 import { turnPauses } from '../turn-pause/store'
 
+import { leftOpen, SERVER } from './left-turn'
 import { AGAIN } from './sent-copy'
 import { doesAgain, leavingOf } from './sent-kind'
 import { shownCall } from './sent-line'
@@ -32,6 +33,8 @@ export type SentAction = Leaving & {
   line?: string[]
   /** The turn of one of them was cut short after it. */
   cut?: true
+  /** The server process it left through. */
+  server?: string
 }
 
 /** A Task's work may go out from a thread it started, or from one of theirs. */
@@ -184,11 +187,20 @@ export async function heldAgain(
 
   // A paused turn's own late call is still the same turn.
   waiting.delete(who.sessionId)
-  const uncertain = (one: SentAction) =>
-    one.cut || one.at.getTime() < since || one.line?.some((id) => waiting.has(id))
+  const uncertain = async (one: SentAction) =>
+    one.cut ||
+    one.at.getTime() < since ||
+    one.line?.some((id) => waiting.has(id)) ||
+    (await leftOpen(who.userId, one, line))
   const path = `steps.${String(step.index)}`
   const write = async (refused: boolean) => {
-    const row: SentAction = { ...call, line, at: new Date(), ...(refused ? { refused: true } : {}) }
+    const row: SentAction = {
+      ...call,
+      line,
+      server: SERVER,
+      at: new Date(),
+      ...(refused ? { refused: true } : {}),
+    }
     const mine = { _id: id, [`${path}.sessionId`]: step.sessionId }
     const last = (step.sent ?? []).filter((one) => MINOR.includes(one.kind)).at(-KEPT)
 
@@ -200,7 +212,9 @@ export async function heldAgain(
   }
 
   if (same.some((one) => one.refused && one.at.getTime() >= since)) return NOT_AGAIN
-  if (same.some((one) => !one.refused && uncertain(one))) {
+  const doubts = await Promise.all(same.filter((one) => !one.refused).map(uncertain))
+
+  if (doubts.some(Boolean)) {
     const question = AGAIN[await accountLanguage(who.userId)]
     const answer = await sentOnceDeps
       .card(who, `${question} · ${shownCall(tool, args)}`)
