@@ -7,6 +7,8 @@ import { join } from 'node:path'
 import { nextStep } from './mexerica-ai-steps.ts'
 import { artifacts, freePorts } from './processes.ts'
 
+import type { Step } from './mexerica-ai-steps.ts'
+
 type Message = { role: string; content?: unknown }
 export type Asked = { key: string; model: string; messages: Message[] }
 
@@ -20,7 +22,7 @@ const textOf = (content: unknown) => {
   return content.map((part: { text?: string }) => part.text ?? '').join('\n')
 }
 
-function acknowledge(messages: Message[], said: string, number: string, done: Set<string>) {
+function acknowledge(messages: Message[], said: string, number: string, done: Set<string>): Step {
   const channelId = /channelId ([0-9a-f-]{36})/u.exec(JSON.stringify(messages))![1]
 
   done.add(said)

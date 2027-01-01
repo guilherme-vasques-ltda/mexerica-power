@@ -14,6 +14,26 @@ export const number = (i: number) => String(i).padStart(2, '0')
 /** About a thousand characters, so forty messages pass what a move carries. */
 const FILLER = 'the quick tangerine goes to the market and back again. '.repeat(18)
 
+// The screen keeps a new key for Pi on a computer that has one, so an Agent of before is made the
+// way it was: the key goes to the built-in AI by the app's own channel.
+export async function connect(page: Page, teamId: string, baseUrl: string, apiKey: string) {
+  await until(
+    'the built-in AI to take the key',
+    () =>
+      page.evaluate(
+        ([id, url, key]) =>
+          (window as unknown as { api: Record<string, (...all: unknown[]) => Promise<unknown>> })
+            .api.engineConnect!(id, {
+            card: 'other',
+            label: 'Local AI',
+            value: { baseUrl: url, type: 'openai-chat', models: ['first', 'second'], apiKey: key },
+          }),
+        [teamId, baseUrl, apiKey] as const,
+      ),
+    3 * 60_000,
+  )
+}
+
 /** Presses Approve once on whatever card is up; says whether there was one. */
 async function approve(page: Page) {
   const press = page
@@ -35,11 +55,11 @@ async function approve(page: Page) {
 // is escaped in the message, so that only the Agent's own bubble reads as one.
 export async function say(page: Page, agent: Agent, i: number, before: Step[] = [], long = true) {
   const reply = `REPLY-${number(i)}`
-  const text = steps(`MSG-${number(i)} ${long ? FILLER : ''}`, [
-    ...before,
-    post(reply),
-    { text: 'ok' },
-  ]).replace(`"text":"${reply}"`, `"text":"R\\u0045PLY-${number(i)}"`)
+  const list = [...before, post(reply), { text: 'ok' }]
+  const text = steps(`MSG-${number(i)} ${long ? FILLER : ''}`, list).replace(
+    `"text":"${reply}"`,
+    `"text":"R\\u0045PLY-${number(i)}"`,
+  )
   let cards = 0
 
   await type(page, text)
@@ -110,6 +130,17 @@ export async function pressMove(page: Page, action: 'Switch to Pi' | 'Go back to
   await until(`"${action}" to be offered`, async () => button.isEnabled(), 2 * 60_000)
   await button.click()
   await page.getByRole('alertdialog').getByRole('button', { name: action, exact: true }).click()
+}
+
+/** Whether the details offer the way that goes with where the Agent now runs. */
+export async function offers(page: Page, action: 'Switch to Pi' | 'Go back to the built-in AI') {
+  return page
+    .getByRole('button', { name: action, exact: true })
+    .waitFor({ timeout: 30_000 })
+    .then(
+      () => true,
+      () => false,
+    )
 }
 
 export async function refused(page: Page) {

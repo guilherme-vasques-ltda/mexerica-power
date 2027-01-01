@@ -14,8 +14,10 @@ import {
   ask,
   cards,
   checkScreen,
+  connect,
   kept,
   number,
+  offers,
   pressMove,
   refused,
   say,
@@ -59,21 +61,7 @@ try {
 
   // The screen keeps a new key for Pi on a computer that has one, so an Agent of before is made
   // the way it was: the key goes to the built-in AI by the app's own channel.
-  await until(
-    'the built-in AI to take the key',
-    () =>
-      page.evaluate(
-        ([id, baseUrl, apiKey]) =>
-          (window as unknown as { api: Record<string, (...all: unknown[]) => Promise<unknown>> })
-            .api.engineConnect!(id, {
-            card: 'other',
-            label: 'Local AI',
-            value: { baseUrl, type: 'openai-chat', models: ['first', 'second'], apiKey },
-          }),
-        [stack.teamId, ai.baseUrl, KEY] as const,
-      ),
-    3 * 60_000,
-  )
+  await connect(page, stack.teamId, ai.baseUrl, KEY)
   const engine = await until(
     'the built-in AI to be online',
     async () =>
@@ -118,8 +106,8 @@ try {
   const runtimeOf = async () => String((await agent.read()).runtimeId)
   const pi = async () => (await runtimes()).find((r) => r.provider === 'pi' && r.local?.online)
   let i = 0
-  /** Moves after which a carried message reached the AI without the Agent's answer to it. */
-  const silent: string[] = []
+  /** What went wrong after a move and does not stop the rest from being seen. */
+  const wrong: string[] = []
 
   /** One numbered exchange, with what the AI was sent for it. */
   const talk = async (before: Step[] = [], long = true) => {
@@ -200,10 +188,15 @@ try {
     sameAi(first.requests)
     once(first.requests)
     await screen(label)
+    const way = label.startsWith('on-pi') ? 'Go back to the built-in AI' : 'Switch to Pi'
+    const offered = await offers(page, way)
+
+    note(`${label}: the details offer "${way}": ${offered ? 'yes' : 'NO, the other way still'}`)
+    if (!offered) wrong.push(`${label}: the details still offer the way taken`)
     const lost = unanswered(got, number(i))
 
     note(`${label}: answers missing for carried messages: [${lost.join()}]`)
-    if (lost.length) silent.push(label)
+    if (lost.length) wrong.push(`${label}: carried messages without their answer`)
     passed(`${label}: same key and model, instructions once, nothing lost or repeated on screen`)
   }
 
@@ -275,10 +268,7 @@ try {
   await screen('at-the-end')
   passed('on Pi again the connector answers once more, the file is there and nothing repeats')
 
-  must(
-    !silent.length,
-    `every carried message's answer to reach the AI, not after: ${silent.join()}`,
-  )
+  must(!wrong.length, `nothing wrong after the moves, got ${wrong.join('; ')}`)
   note(
     `${failed() ? 'SOME FAILED, passed' : 'ALL PASSED:'} ${String(done.length)} steps; ${String(ai.requests.length)} simulated AI requests; ${number(i)} numbered messages`,
   )
