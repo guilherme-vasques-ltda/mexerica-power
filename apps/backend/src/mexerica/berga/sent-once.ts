@@ -59,7 +59,7 @@ const NOT_AGAIN =
   'continue from there. If you cannot tell, report blocked, saying what the person should check.'
 
 const NOT_TWICE =
-  'Not done: this same payment was already requested in this turn, and the person did not approve paying again. Do not ' +
+  'Not done: this same payment was already requested in this conversation, and the person did not approve paying again. Do not ' +
   'ask again and do not do it another way. Check whether the first one went through and continue from there. If you cannot ' +
   'tell, report blocked, saying what the person should check. A different payment is not affected.'
 
@@ -199,13 +199,10 @@ export async function heldAgain(
   // A paused turn's own late call is still the same turn.
   waiting.delete(who.sessionId)
   const turn = call.kind === 'pay' ? await turnSince(who.userId, who.sessionId) : undefined
+  const equal = (one: SentAction) =>
+    one.line?.[0] === who.sessionId && one.tool === call.tool && one.args === call.args
   /** The answer to the first may be lost with nobody knowing, so the same payment waits for a yes. */
-  const twin = (one: SentAction) =>
-    turn !== undefined &&
-    one.at > turn &&
-    one.line?.[0] === who.sessionId &&
-    one.tool === call.tool &&
-    one.args === call.args
+  const twin = (one: SentAction) => turn !== undefined && one.at > turn && equal(one)
   const uncertain = async (one: SentAction) =>
     one.cut ||
     one.at.getTime() < since ||
@@ -265,7 +262,8 @@ export async function heldAgain(
   if (same.some((one) => one.twice && twin(one))) return NOT_TWICE
   const sent = same.filter((one) => !one.refused)
   const doubtful = (await Promise.all(sent.map(uncertain))).some(Boolean)
-  const twice = sent.some(twin)
+  // A no outlives its turn: the next one asks again instead of paying.
+  const twice = sent.some(twin) || same.some((one) => one.twice && equal(one))
 
   if (doubtful || twice) {
     const language = await accountLanguage(who.userId)

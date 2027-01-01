@@ -76,18 +76,36 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the same payment in one turn', (
     )
   })
 
-  test('a no holds that one until the turn ends, and no other payment', async () => {
+  test('a no holds that one, the next turn asks again, and no other payment waits', async () => {
     answers('rejected')
     const who = await open()
 
     await heldAgain(who, 'pay_invoice', bill)
-    expect(await heldAgain(who, 'pay_invoice', bill)).toContain('already requested in this turn')
-    expect(await heldAgain(who, 'pay_invoice', bill)).toContain('already requested in this turn')
+    expect(await heldAgain(who, 'pay_invoice', bill)).toContain(
+      'already requested in this conversation',
+    )
+    expect(await heldAgain(who, 'pay_invoice', bill)).toContain(
+      'already requested in this conversation',
+    )
     expect(await heldAgain(who, 'pay_invoice', { ...bill, amount: 51 })).toBeUndefined()
     expect(lines).toHaveLength(1)
     await endTurn(who.sessionId)
+    expect(await heldAgain(who, 'pay_invoice', bill)).toContain('Not done')
+    answers('approved')
+    await endTurn(who.sessionId)
     expect(await heldAgain(who, 'pay_invoice', bill)).toBeUndefined()
-    expect(lines).toHaveLength(1)
+    expect(lines).toHaveLength(3)
+  })
+
+  test('the next turn asks nothing when nobody had refused it', async () => {
+    answers('rejected')
+    const who = await open()
+
+    for (let turn = 0; turn < 2; turn++) {
+      expect(await heldAgain(who, 'pay_invoice', bill)).toBeUndefined()
+      await endTurn(who.sessionId)
+    }
+    expect(lines).toEqual([])
   })
 
   test('of ten sent at once, one goes out without the person', async () => {
