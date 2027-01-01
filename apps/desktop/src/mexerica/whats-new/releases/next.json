@@ -311,6 +311,32 @@
         "ur": "**مکمل ایجنٹ** کے معمولات اب آپ کی اپنی Exa یا Firecrawl کلید سے انٹرنیٹ پر تلاش کر سکتے ہیں۔ اسے **ویب تلاش** میں آن کریں۔ CPF، CNPJ، رقم یا پاس ورڈ والی تلاش بھیجنے سے پہلے ہی رد کر دی جاتی ہے۔",
         "gn": "**Agente oĩmbáva** rembiapo jepigua ikatúma oheka internet-pe nde llave Exa térã Firecrawl rupive. Emyandy **Jeheka webpe**-pe. Peteĩ jeheka orekóva CPF, CNPJ, viru térã ñe’ẽñemi noñemondói."
       }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "On Windows, changing one line of a file in a working copy no longer shows, or sends to GitHub, the whole file as changed.",
+        "pt-BR": "No Windows, mudar uma linha de um arquivo numa cópia de trabalho não mostra mais o arquivo inteiro como alterado, nem o envia assim ao GitHub.",
+        "pt-PT": "No Windows, mudar uma linha de um ficheiro numa cópia de trabalho já não mostra o ficheiro inteiro como alterado, nem o envia assim para o GitHub.",
+        "es": "En Windows, cambiar una línea de un archivo en una copia de trabajo ya no muestra el archivo entero como modificado ni lo envía así a GitHub.",
+        "es-AR": "En Windows, cambiar una línea de un archivo en una copia de trabajo ya no muestra el archivo entero como modificado ni lo envía así a GitHub.",
+        "fr": "Sous Windows, modifier une ligne d’un fichier dans une copie de travail n’affiche plus tout le fichier comme modifié et ne l’envoie plus ainsi à GitHub.",
+        "it": "Su Windows, cambiare una riga di un file in una copia di lavoro non mostra più l’intero file come modificato, né lo invia così a GitHub.",
+        "de": "Unter Windows wird beim Ändern einer Zeile in einer Arbeitskopie nicht mehr die ganze Datei als geändert angezeigt oder so an GitHub gesendet.",
+        "pl": "W systemie Windows zmiana jednego wiersza pliku w kopii roboczej nie pokazuje już całego pliku jako zmienionego ani nie wysyła go tak do GitHub.",
+        "ru": "В Windows изменение одной строки файла в рабочей копии больше не показывает весь файл изменённым и не отправляет его так в GitHub.",
+        "uk": "У Windows зміна одного рядка файлу в робочій копії більше не показує весь файл зміненим і не надсилає його так у GitHub.",
+        "id": "Di Windows, mengubah satu baris file dalam salinan kerja tidak lagi menampilkan seluruh file sebagai berubah atau mengirimnya seperti itu ke GitHub.",
+        "ja": "Windows で、作業コピーのファイルを 1 行変えただけでファイル全体が変更扱いになり、そのまま GitHub に送られることがなくなりました。",
+        "ko": "Windows에서 작업 사본의 파일을 한 줄만 바꿔도 파일 전체가 변경된 것으로 표시되거나 그대로 GitHub로 보내지던 문제를 고쳤습니다.",
+        "zh-CN": "在 Windows 上，修改工作副本中文件的一行，不会再把整个文件显示为已更改，也不会这样发送到 GitHub。",
+        "zh-TW": "在 Windows 上，修改工作副本中檔案的一行，不會再把整個檔案顯示為已變更，也不會這樣傳送到 GitHub。",
+        "th": "บน Windows การแก้ไฟล์เพียงหนึ่งบรรทัดในสำเนางานจะไม่แสดงว่าทั้งไฟล์ถูกแก้ และไม่ส่งไปยัง GitHub แบบนั้นอีก",
+        "hi": "Windows पर काम की कॉपी में किसी फ़ाइल की एक पंक्ति बदलने पर अब पूरी फ़ाइल बदली हुई नहीं दिखती और न ही वैसे GitHub पर भेजी जाती है।",
+        "bn": "Windows-এ কাজের কপিতে ফাইলের একটি লাইন বদলালে আর পুরো ফাইল পরিবর্তিত দেখায় না, সেভাবে GitHub-এ পাঠানোও হয় না।",
+        "ur": "Windows پر کام کی نقل میں فائل کی ایک سطر بدلنے سے اب پوری فائل بدلی ہوئی نہیں دکھائی دیتی اور نہ ہی اس طرح GitHub پر بھیجی جاتی ہے۔",
+        "gn": "Windows-pe, emoambuéramo peteĩ línea archivo kopia de trabajo-pe, ndohechaukavéima archivo tuichakue iñambueva’ekuéicha ha nomondovéima upéicha GitHub-pe."
+      }
     }
   ]
 }
