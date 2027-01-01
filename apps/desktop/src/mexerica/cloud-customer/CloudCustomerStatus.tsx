@@ -57,7 +57,6 @@ export function CloudCustomerStatus({
   answer,
   isAdmin,
   busy,
-  resumeUnavailable,
   supportNeeded,
   onOpenPayment,
   onOpenComputer,
@@ -67,7 +66,6 @@ export function CloudCustomerStatus({
   answer: CloudCustomerAnswer
   isAdmin: boolean
   busy: boolean
-  resumeUnavailable: boolean
   supportNeeded?: boolean
   onOpenPayment: (url: string) => void
   onOpenComputer?: (deviceId: string) => void
@@ -131,7 +129,13 @@ export function CloudCustomerStatus({
       {isSubscription && answer.status === 'ended' && answer.keepUntil && (
         <p className="mt-2 text-[13px] text-secondary">
           {t('Data kept until')}: {formatLocalDateTime(answer.keepUntil)}
-          {resumeOffer && isAdmin && <> · {offerPrice(resumeOffer)}</>}
+          {resumeOffer && isAdmin && (
+            <>
+              {' '}
+              · {offerPrice(resumeOffer)}{' '}
+              {resumeOffer.interval === 'year' ? t('per year') : t('per month')}
+            </>
+          )}
         </p>
       )}
       {status === 'needs_support' && (
@@ -171,7 +175,7 @@ export function CloudCustomerStatus({
         answer.keepUntil &&
         resumeOffer &&
         isAdmin &&
-        !resumeUnavailable && (
+        !supportNeeded && (
           <Button className="mt-3" type="button" disabled={busy} onClick={onResume}>
             {t('Resume')}
           </Button>

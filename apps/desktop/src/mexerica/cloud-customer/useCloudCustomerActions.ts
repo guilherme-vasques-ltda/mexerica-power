@@ -31,7 +31,6 @@ export function useCloudCustomerActions({
   serverNotify,
   resumeOffer,
   openExternal,
-  refetchRead,
 }: {
   teamId: string
   transport: CloudCustomerTransport
@@ -41,26 +40,18 @@ export function useCloudCustomerActions({
   serverNotify: boolean
   resumeOffer?: CloudCustomerOffer
   openExternal: (url: string) => Promise<void>
-  refetchRead: () => Promise<unknown>
 }) {
   const queryClient = useQueryClient()
   const [busy, setBusy] = useState(false)
   const [notifyOverride, setNotifyOverride] = useState<boolean | undefined>()
   const [notice, setNotice] = useState<'quote_changed' | 'seats_below_members' | null>(null)
-  const [resumeUnavailable, setResumeUnavailable] = useState(false)
   const [supportNeeded, setSupportNeeded] = useState(false)
   const reserveAttempt = useRef<CloudReservationAttempt | null>(null)
   const resumeAttempt = useRef<CloudResumeAttempt | null>(null)
   const notificationActive = notifyOverride ?? serverNotify
 
-  const refreshOffer = async () => {
-    const updated = await transport.read(teamId, selection)
-
-    queryClient.setQueryData(cloudCustomerKeys.offer(teamId, selection), updated)
-    queryClient.setQueryData(cloudCustomerKeys.read(teamId), updated)
-
-    return updated
-  }
+  /** Also reads the offers again, which live under the same key. A failed read shows its own retry. */
+  const refresh = () => queryClient.invalidateQueries({ queryKey: cloudCustomerKeys.read(teamId) })
 
   const openPayment = (url: string) => {
     void openExternal(url).catch((error: unknown) =>
@@ -92,10 +83,10 @@ export function useCloudCustomerActions({
       queryClient.setQueryData(cloudCustomerKeys.read(teamId), result.answer)
       if (result.kind === 'changed') {
         reserveAttempt.current = null
-        setNotice('quote_changed')
+        if (result.answer.kind === 'offer' && !result.answer.purchase) setNotice('quote_changed')
       } else {
         reserveAttempt.current = null
-        await queryClient.invalidateQueries({ queryKey: cloudCustomerKeys.read(teamId) })
+        await refresh()
         if (result.result.purchase.paymentUrl) openPayment(result.result.purchase.paymentUrl)
       }
     } catch (error) {
@@ -103,13 +94,15 @@ export function useCloudCustomerActions({
 
       if (code === 'quote_changed' || code === 'offer_unavailable') {
         reserveAttempt.current = null
-        await refreshOffer()
+        await refresh()
         setNotice(code === 'quote_changed' ? 'quote_changed' : null)
       } else if (code === 'seats_below_members') setNotice('seats_below_members')
-      else
+      else {
         toast.apiError(t('Something went wrong'), error, {
           fallback: t('Check your connection and try again.'),
         })
+        await refresh()
+      }
     } finally {
       setBusy(false)
     }
@@ -123,7 +116,7 @@ export function useCloudCustomerActions({
         : await transport.notifyMe(teamId)
 
       setNotifyOverride(result.subscribed)
-      await queryClient.invalidateQueries({ queryKey: cloudCustomerKeys.read(teamId) })
+      await refresh()
     } catch (error) {
       toast.apiError(t('Could not save'), error, {
         fallback: t('Check your connection and try again.'),
@@ -148,12 +141,10 @@ export function useCloudCustomerActions({
       queryClient.setQueryData(cloudCustomerKeys.read(teamId), result.answer)
       if (result.kind === 'changed') {
         resumeAttempt.current = null
-        setResumeUnavailable(false)
-        setNotice('quote_changed')
+        if (result.answer.kind !== 'hidden' && result.answer.resumeOffer) setNotice('quote_changed')
       } else {
         resumeAttempt.current = null
-        setResumeUnavailable(true)
-        await queryClient.invalidateQueries({ queryKey: cloudCustomerKeys.read(teamId) })
+        await refresh()
         if (result.result.purchase.paymentUrl) openPayment(result.result.purchase.paymentUrl)
       }
     } catch (error) {
@@ -161,24 +152,23 @@ export function useCloudCustomerActions({
 
       if (code === 'quote_changed') {
         resumeAttempt.current = null
-        setResumeUnavailable(false)
-        await refetchRead()
+        await refresh()
         setNotice('quote_changed')
       } else if (code === 'offer_unavailable' || code === 'resume_closed') {
         resumeAttempt.current = null
-        setResumeUnavailable(true)
-        await refetchRead()
+        await refresh()
       } else if (code === 'resume_in_progress' || code === 'payment_confirming') {
-        setResumeUnavailable(true)
-        await refetchRead()
+        toast.error(
+          code === 'resume_in_progress' ? t('Awaiting payment') : t('Confirming payment'),
+          t('Try again in a moment.'),
+        )
+        await refresh()
       } else if (code === 'attempt_expired' || code === 'attempt_conflict') {
         resumeAttempt.current = null
-        setResumeUnavailable(false)
-        await refetchRead()
+        await refresh()
       } else if (code === 'needs_support') {
-        setResumeUnavailable(true)
         setSupportNeeded(true)
-        await refetchRead()
+        await refresh()
       } else
         toast.apiError(t('Could not open in browser'), error, {
           fallback: t('Check your connection and try again.'),
@@ -192,7 +182,6 @@ export function useCloudCustomerActions({
     busy,
     notice,
     notificationActive,
-    resumeUnavailable,
     supportNeeded,
     buy,
     resume,

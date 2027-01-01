@@ -618,3 +618,65 @@ test('older hidden answers and offline reads stay distinct', async () => {
     await offline.unmount()
   }
 })
+
+test('a team with more people can buy, and a refused audience keeps the plan choice', async () => {
+  members = [{ id: 'a' }, { id: 'b' }, { id: 'c' }]
+  const legacy: CloudCustomerAnswer = {
+    kind: 'offer',
+    offer: { revision: 'reviewed-revision', currency: 'BRL', amountMinor: 1 },
+  }
+  const view = await mount(legacy, {
+    read: async (_teamId, selection) => {
+      if (!selection) return legacy
+      if (selection.people < members.length)
+        throw atlasError({ code: 'seats_below_members', message: 'seats below members' })
+
+      return { kind: 'offer', offer: { ...offer, people: selection.people } }
+    },
+  })
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 20))
+
+  try {
+    await act(settle)
+    assert.equal(button(view.container, 'Buy')?.disabled, false)
+    await act(async () => {
+      button(view.container, 'Personal')?.click()
+      await settle()
+    })
+    assert.equal(button(view.container, 'Buy')?.disabled, true)
+    assert.ok(view.container.textContent?.includes('3 people; this offer supports up to 1.'))
+    assert.ok(!view.container.textContent?.includes('Couldn’t load your plan.'))
+    await act(async () => {
+      button(view.container, 'Business')?.click()
+      await settle()
+    })
+    await act(async () => button(view.container, 'Buy')?.click())
+    assert.equal(view.base.reserve.mock.calls.length, 1)
+  } finally {
+    await view.unmount()
+  }
+})
+
+test('the resume action comes back when the server still offers it', async () => {
+  members = []
+  const view = await mount(
+    {
+      kind: 'subscription',
+      status: 'ended',
+      keepUntil: '2099-06-16T12:00:00.000Z',
+      resumeOffer: offer,
+    },
+    {
+      resume: async () => {
+        throw atlasError({ code: 'resume_in_progress', message: 'in progress' })
+      },
+    },
+  )
+
+  try {
+    await act(async () => button(view.container, 'Resume')?.click())
+    assert.equal(button(view.container, 'Resume')?.disabled, false)
+  } finally {
+    await view.unmount()
+  }
+})

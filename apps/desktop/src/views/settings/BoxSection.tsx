@@ -97,13 +97,17 @@ export function BoxSection({
     previous.current = list.devices
   }, [list, teamId])
 
+  const shownTarget = useRef<string | null>(null)
+
+  // Once per visit: the list is read again while the page is open, and focus must not jump back.
   useEffect(() => {
-    if (!openDeviceId || !list) return
+    if (!openDeviceId || !list || shownTarget.current === openDeviceId) return
     const row = [...document.querySelectorAll<HTMLElement>('[data-cloud-device-id]')].find(
       (item) => item.dataset.cloudDeviceId === openDeviceId,
     )
 
     if (!row) return
+    shownTarget.current = openDeviceId
     row.scrollIntoView({ block: 'center' })
     const target = row.querySelector<HTMLElement>('button') ?? row
 

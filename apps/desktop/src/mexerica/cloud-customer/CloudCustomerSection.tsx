@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 
 import { t } from '../../i18n'
+import { parseAtlasError } from '../../api/errors'
 import { useTeamMemberList } from '../../hooks/useTeamMemberList'
 import { LoadFailed } from '../../views/settings/shared'
 import {
@@ -33,6 +34,20 @@ function asksForSelection(answer: CloudCustomerAnswer | undefined): boolean {
   )
 }
 
+/** A team with more people starts on the only audience that can cover them. */
+function firstSelection(
+  answer: CloudCustomerAnswer | undefined,
+  memberCount: number,
+): CloudCustomerSelection {
+  const { audience, people } = answer?.kind === 'offer' ? answer.offer : {}
+
+  if (audience && people) return { audience, people, interval: 'month' }
+
+  return memberCount > 1
+    ? { audience: 'business', people: memberCount, interval: 'month' }
+    : { audience: 'personal', people: 1, interval: 'month' }
+}
+
 export function CloudCustomerSection({
   teamId,
   isAdmin,
@@ -58,21 +73,8 @@ export function CloudCustomerSection({
     interval: 'month',
   })
   const [selectionTouched, setSelectionTouched] = useState(false)
-  const selection =
-    !selectionTouched &&
-    baseAnswer?.kind === 'offer' &&
-    baseAnswer.offer.audience &&
-    baseAnswer.offer.people
-      ? { ...selectionState, audience: baseAnswer.offer.audience, people: baseAnswer.offer.people }
-      : selectionState
-  const matchesServerSelection =
-    baseAnswer?.kind !== 'offer' ||
-    !baseAnswer.offer.audience ||
-    !baseAnswer.offer.people ||
-    (selection.audience === baseAnswer.offer.audience &&
-      selection.people === baseAnswer.offer.people)
-  const asksForOffer =
-    isAdmin && asksForSelection(baseAnswer) && (selectionTouched || matchesServerSelection)
+  const selection = selectionTouched ? selectionState : firstSelection(baseAnswer, memberCount)
+  const asksForOffer = isAdmin && asksForSelection(baseAnswer)
   const offerQuery = useQuery({
     ...cloudCustomerOfferQueryOptions(transport, teamId, selection),
     enabled: asksForOffer,
@@ -89,6 +91,8 @@ export function CloudCustomerSection({
   const selectedOffer = selectionMatches ? offer : undefined
   const maxPeople = selectedOffer?.maxPeople
   const minimumPeople = selection.audience === 'business' ? memberCount : 1
+  const tooFewSeats =
+    offerQuery.isError && parseAtlasError(offerQuery.error).code === 'seats_below_members'
   const canConfirm = Boolean(
     selectedOffer &&
     (selection.audience !== 'business' || maxPeople === undefined || memberCount <= maxPeople),
@@ -102,11 +106,8 @@ export function CloudCustomerSection({
     serverNotify: visibleAnswer?.notifyMe === true,
     resumeOffer: visibleAnswer?.resumeOffer,
     openExternal,
-    refetchRead: () => readQuery.refetch(),
   })
 
-  if (readQuery.isPending && !baseAnswer)
-    return <p className="text-[13px] text-tertiary">{t('Loading…')}</p>
   if (readQuery.isError && !baseAnswer)
     return (
       <LoadFailed
@@ -125,15 +126,15 @@ export function CloudCustomerSection({
       busy={actions.busy}
       hasPurchase={Boolean(baseAnswer.purchase || visibleAnswer?.purchase)}
       notificationActive={actions.notificationActive}
-      resumeUnavailable={actions.resumeUnavailable}
       supportNeeded={actions.supportNeeded}
-      notice={actions.notice}
+      notice={tooFewSeats ? 'seats_below_members' : actions.notice}
+      choosing={asksForOffer && (baseAnswer.kind === 'offer' || answer?.kind === 'offer')}
       memberCount={members?.length}
       minimumPeople={minimumPeople}
       maxPeople={maxPeople}
       canConfirm={canConfirm}
       readFailed={readQuery.isError}
-      offerFailed={offerQuery.isError && asksForOffer}
+      offerFailed={offerQuery.isError && asksForOffer && !tooFewSeats}
       onRetryRead={() => void readQuery.refetch()}
       onRetryOffer={() => void offerQuery.refetch()}
       onOpenPayment={actions.openPayment}
@@ -144,19 +145,19 @@ export function CloudCustomerSection({
       onToggleNotification={() => void actions.toggleNotification()}
       onAudienceChange={(audience) => {
         setSelectionTouched(true)
-        setSelection((current) => ({
-          ...current,
+        setSelection({
+          ...selection,
           audience,
-          people: audience === 'business' ? Math.max(memberCount, current.people) : 1,
-        }))
+          people: audience === 'business' ? Math.max(memberCount, selection.people) : 1,
+        })
       }}
       onIntervalChange={(interval) => {
         setSelectionTouched(true)
-        setSelection((current) => ({ ...current, interval }))
+        setSelection({ ...selection, interval })
       }}
       onPeopleChange={(people) => {
         setSelectionTouched(true)
-        setSelection((current) => ({ ...current, people }))
+        setSelection({ ...selection, people })
       }}
     />
   )

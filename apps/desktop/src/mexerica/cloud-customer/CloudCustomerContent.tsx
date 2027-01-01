@@ -21,9 +21,9 @@ export function CloudCustomerContent({
   busy,
   hasPurchase,
   notificationActive,
-  resumeUnavailable,
   supportNeeded,
   notice,
+  choosing,
   memberCount,
   minimumPeople,
   maxPeople,
@@ -49,9 +49,10 @@ export function CloudCustomerContent({
   busy: boolean
   hasPurchase: boolean
   notificationActive: boolean
-  resumeUnavailable: boolean
   supportNeeded: boolean
   notice: 'quote_changed' | 'seats_below_members' | null
+  /** The plan choice stays while an offer loads or is refused, so another one can be picked. */
+  choosing: boolean
   memberCount?: number
   minimumPeople: number
   maxPeople?: number
@@ -81,7 +82,6 @@ export function CloudCustomerContent({
         answer={answer}
         isAdmin={isAdmin}
         busy={busy}
-        resumeUnavailable={resumeUnavailable}
         supportNeeded={supportNeeded}
         onOpenPayment={onOpenPayment}
         onOpenComputer={onOpenComputer}
@@ -95,7 +95,10 @@ export function CloudCustomerContent({
       )}
       {notice === 'seats_below_members' && memberCount !== undefined && (
         <p role="status" className="text-[13px] text-secondary">
-          {t('{n} people', { n: String(memberCount) })}
+          {t('Your team has {n} people; this offer supports up to {max}.', {
+            n: String(memberCount),
+            max: String(selection.people),
+          })}
         </p>
       )}
       {memberCount !== undefined && maxPeople !== undefined && memberCount > maxPeople && (
@@ -106,9 +109,9 @@ export function CloudCustomerContent({
           })}
         </p>
       )}
-      {answer.kind === 'offer' && !hasPurchase && isAdmin && offer && (
+      {choosing && !hasPurchase && (
         <>
-          {offer.units && offer.units > 1 && (
+          {offer?.units && offer.units > 1 && (
             <p className="text-[13px] text-secondary">
               {t('Includes {n} computers.', { n: String(offer.units) })}
             </p>
@@ -175,7 +178,7 @@ export function CloudCustomerContent({
             {t('Notify me')}
           </Button>
         )}
-      {answer.kind === 'unavailable' && answer.reason !== 'stock' && (
+      {answer.kind === 'unavailable' && !['stock', 'permission'].includes(answer.reason) && (
         <p className="text-[13px] text-secondary">{t('Unavailable')}</p>
       )}
     </section>
