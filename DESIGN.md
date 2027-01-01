@@ -73,6 +73,8 @@ A [leitura de dados pessoais](design/pessoal.md) por uma rotina com horário exi
 
 Nos [fluxos de trabalho](design/projetos.md), a troca de Agente de uma etapa com falha mostra o pedido e o resultado que vão junto. Dá para revisar a orientação antes de passar a etapa.
 
+Em [Conecte sua IA](design/ia.md), um teste inconclusivo mantém as ferramentas como não verificadas. O aviso permite distinguir uma tentativa sem confirmação de um limite conhecido da conexão.
+
 ## 1. Princípios
 
 1. **Calmo e de trabalho.** A Mexerica é onde times conversam com agentes o dia todo. A tela é quieta: superfícies neutras, texto bem legível e uma cor de destaque só onde algo pede ação ou atenção.

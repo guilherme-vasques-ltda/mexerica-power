@@ -16,6 +16,7 @@ import {
   placementSchema,
   readArea,
 } from './area'
+import { createProjectAgentRoutes } from './agents/routes'
 import { createBotRoutes } from './bot-routes'
 import { PROJECT_ID } from './schema'
 import { readProject } from './service'
@@ -51,6 +52,7 @@ export function createAreaRoutes(live: ProjectDeps, on: () => boolean, owns: Own
   const app = new Hono<Env>()
 
   app.route('/', createBotRoutes(live, on))
+  app.route('/', createProjectAgentRoutes(on))
   app.get('/:projectId/area', areaOnly, project, async (c) =>
     c.json(await readArea(await owner(c, c.req.valid('param').projectId))),
   )

@@ -4,6 +4,7 @@ import type { Filter } from 'mongodb'
 
 import { prepareCloudResumeCheckout } from '../cloud-commerce/checkout'
 import { attachInTime } from '../cloud-checkout/attach'
+import { settledByHand } from '../cloud-checkout/retained-payment'
 import { cloudCheckouts } from '../cloud-checkout/store'
 import { claimLivingTeam } from '../cloud-checkout/team-deletion'
 import type { CheckoutRecord } from '../cloud-checkout/store'
@@ -123,6 +124,7 @@ export async function resumeCloudPurchase(
   if (
     found !== 'absent' &&
     found.cycle?.invoiceId !== sale.renewal.cycle.invoiceId &&
+    !(found.stripe && settledByHand(sale, found.stripe)) &&
     found.payment !== 'none'
   )
     throw new AppError(409, 'payment_confirming', 'A payment for this purchase is being confirmed')

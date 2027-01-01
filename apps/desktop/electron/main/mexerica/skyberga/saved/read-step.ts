@@ -134,6 +134,8 @@ function build(kind: StepKind, name: string, text: string, was?: SavedStep): Sav
         direction: kind === 'upIn' ? 'up' : 'down',
         amount,
       }
+    case 'yours':
+      return { action: 'yours' }
     case 'louder':
     case 'quieter':
     case 'mute':

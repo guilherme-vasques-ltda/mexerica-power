@@ -18,6 +18,7 @@ export type AgentFace = {
   provider?: AgentProvider
   inactiveGuest?: true
   mentionModes?: true
+  callOnly?: true
   removable?: boolean
   presence?: BotPresence
 }

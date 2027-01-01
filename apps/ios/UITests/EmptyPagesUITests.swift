@@ -27,31 +27,31 @@ final class EmptyPagesUITests: XCTestCase {
 
     func testEmptyBotsAndTasksMatchTheEmptyInbox() {
         app = XCUIApplication()
-        app.launchArguments = ["-preview-home", "-preview-no-push", "-page", "chats"]
+        app.launchArguments = ["-preview-home", "-preview-no-push", "-page", "chats", "-mexerica.home.bar.order", "berga,bots,tasks,inbox,areas"]
         app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": live.path]
         app.launch()
 
         // Each page is captured before it is checked, so a failing run still shows what it drew.
-        XCTAssertTrue(app.tabBars.buttons["Conversations"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.homeTab("bots").waitForExistence(timeout: 10))
         let bots = app.otherElements["bots.empty"]
         _ = bots.waitForExistence(timeout: 10)
         shot("bots-empty")
 
-        app.tabBars.buttons["Jobs"].tap()
+        app.homeTab("tasks").tap()
         let tasks = app.otherElements["tasks.empty"]
         _ = tasks.waitForExistence(timeout: 10) || app.staticTexts["No jobs yet"].waitForExistence(timeout: 1)
         shot("tasks-empty")
 
-        app.tabBars.buttons["Inbox"].tap()
+        app.homeTab("inbox").tap()
         _ = app.otherElements["inbox.empty"].waitForExistence(timeout: 10)
         shot("inbox-empty")
 
-        app.tabBars.buttons["Conversations"].tap()
+        app.homeTab("bots").tap()
         XCTAssertTrue(bots.waitForExistence(timeout: 5), "An empty Bots page has no empty state")
         XCTAssertTrue(bots.staticTexts["No Agents yet"].exists)
         XCTAssertTrue(bots.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "An Agent is a teammate")).firstMatch.exists,
                       "The empty Bots page does not say what a Bot is")
-        app.tabBars.buttons["Jobs"].tap()
+        app.homeTab("tasks").tap()
         XCTAssertTrue(tasks.waitForExistence(timeout: 5), "An empty Tasks page has no empty state")
         XCTAssertTrue(tasks.staticTexts["No jobs yet"].exists)
         // Tasks lists no Bot-dispatched work (#2341), so the subtitle promises only what you start.

@@ -1,6 +1,6 @@
 import { expect, spyOn, test } from 'bun:test'
 
-import { readOnce, withRequestReads } from './reads'
+import { readOnce, readPrepared, whilePreparing, withRequestReads } from './reads'
 
 const counted = () => {
   let asked = 0
@@ -60,5 +60,22 @@ test('a read that fails is asked again', async () => {
     await expect(readOnce('a', read)).rejects.toThrow('down')
     failing = false
     expect(await readOnce('a', read)).toBe('up')
+  })
+})
+
+test('what a request may change is asked once only while its tools are chosen', async () => {
+  const read = counted()
+
+  await withRequestReads(async () => {
+    expect(await readPrepared('a', read)).toBe(1)
+    expect(await readPrepared('a', read)).toBe(2)
+    const call = await whilePreparing(async () => {
+      expect(await Promise.all([readPrepared('a', read), readPrepared('a', read)])).toEqual([3, 3])
+
+      return () => readPrepared('a', read)
+    })
+
+    expect(await call()).toBe(4)
+    expect(await call()).toBe(5)
   })
 })

@@ -25,6 +25,9 @@ export type CloudHistoryKind =
   | 'cancel_undone'
   | 'refund_requested'
   | 'refunded'
+  | 'payment_resolved'
+  | 'handoff_resolved'
+  | 'refund_retried'
   | 'reclaimed'
   | 'ended'
 

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android
 
 import android.content.Context
@@ -92,6 +93,8 @@ class WorkspaceSetupFixtureDeviceTest {
                 val discovery = request.method == "GET" && path == "/teams/discoverable"
                 val favorites = request.method == "GET" && path in setOf("/teams/${a.id}/favorites", "/teams/${b.id}/favorites", "/teams/${c.id}/favorites")
                 val consent = request.method == "GET" && path == "/auth/ai-consent"
+                // As a server without the Terms or what Mexerica adds to Home.
+                val absent = request.method == "GET" && (path == "/auth/legal-consent" || path.endsWith("/capabilities") || path.endsWith("/notice") || path.endsWith("/agent-changes") || path.startsWith("/mexerica-mail/") || path == "/mexerica-silence")
                 val connectors = request.method == "GET" && path in setOf("/teams/${a.id}/connectors", "/teams/${b.id}/connectors", "/teams/${c.id}/connectors")
                 val history = request.method == "GET" && path == "/agent/conversations" && request.url.queryParameter("teamId") in setOf(a.id, b.id, c.id)
                 val plans = request.method == "GET" && path == "/agent/plans" && request.url.queryParameter("teamId") in setOf(a.id, b.id, c.id)
@@ -100,7 +103,7 @@ class WorkspaceSetupFixtureDeviceTest {
                 val backgroundRead = request.method == "GET" && (path == "/agent/credential-options" || path == "/agent/devices" || path.endsWith("/agent-runtimes/quota"))
                 // What the pages read to know whether the workspace has a runtime yet.
                 val runtimes = request.method == "GET" && path.matches(Regex("/teams/[a-f0-9]{24}/agent-runtimes"))
-                if (!create && !join && !accept && !invitationsRead && !teamRead && !discovery && !favorites && !history && !consent && !connectors && !plans && !members && !backgroundRead && !runtimes) unexpected += request
+                if (!create && !join && !accept && !invitationsRead && !teamRead && !discovery && !favorites && !history && !consent && !connectors && !plans && !members && !backgroundRead && !runtimes && !absent) unexpected += request
                 var code = 200
                 val body = when {
                     create || join -> {
@@ -122,6 +125,7 @@ class WorkspaceSetupFixtureDeviceTest {
                         """{"invitations":[{"id":"inv1","teamId":"${c.id}","team":{"id":"${c.id}","name":"${c.name}"},"inviteeEmail":"me@example.com","role":"EDITOR"}]}"""
                     consent -> """{"version":"2026-11-23","accepted":true}"""
                     connectors -> "{}"
+                    absent -> { code = 404; "{}" }
                     favorites -> """{"entries":[],"revision":0}"""
                     history -> """{"conversations":[],"nextCursor":null}"""
                     plans -> """{"plans":[],"hasMore":false}"""
@@ -270,8 +274,9 @@ class WorkspaceSetupFixtureDeviceTest {
         waitText("We could not identify the saved result", true)
         compose.onNodeWithText("Create team").assertIsNotEnabled()
         compose.onNodeWithText("Use Fixture Alpha").performScrollTo().performClick()
+        // Picking the saved team settles the uncertain write.
         assertEquals(a, selected); assertEquals(1, posts())
-        compose.onNodeWithText("Create team").assertIsNotEnabled()
+        compose.onNodeWithText("Create team").assertIsEnabled()
     }
     @Test fun forbiddenDoesNotSignOutAndEmptyDiscoveryIsValid() {
         writeStatus = 403; renderSheet()
@@ -316,11 +321,14 @@ class WorkspaceSetupFixtureDeviceTest {
         compose.runOnIdle { setup.close(); assertNull(selected) }
         assertEquals(1, posts())
     }
-    /** The workspace list is in the profile sheet. */
+    /** The workspace list is in Settings, opened from Areas. */
     private fun openWorkspaces() {
-        compose.onNodeWithContentDescription(app.getString(R.string.home_toolbar_account)).performClick()
-        waitText("Team")
-        compose.onNodeWithText("Team").performScrollTo().performClick()
+        for (tag in listOf("home-tab-areas", "account-settings", "settings-team")) {
+            compose.waitUntil(5_000) { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithTag(tag).performClick()
+        }
+        compose.waitForIdle()
+        compose.onNode(hasText("Team") and hasClickAction() and !hasTestTag("settings-team")).performClick()
     }
     private fun chooseWorkspace(team: Team) {
         openWorkspaces()
@@ -350,7 +358,7 @@ class WorkspaceSetupFixtureDeviceTest {
     }
     @Test fun actualHomeEmptyEntryOpensNativeSetup() {
         renderHome(emptyList())
-        waitText("Welcome to Nuphos"); waitText("Create or join a team to get started.")
+        waitText("Welcome to Mexerica"); waitText("Create or join a team to get started.")
         compose.onNodeWithTag("home.no-team.action").performClick()
         waitText("Team name"); waitText("Join Fixture Beta")
     }

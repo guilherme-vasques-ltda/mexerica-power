@@ -12,6 +12,7 @@ import { paysNow } from './pay-labels.ts'
 import { isBrowser } from './recipient.ts'
 import { redactKeepingReceipt } from './receipt-number.ts'
 import { watchFor } from './step-evidence.ts'
+import { keptTab } from './step-tab.ts'
 
 import type { AxFacts } from './confirm-policy.ts'
 import type { Ending } from './label-ending.ts'
@@ -105,6 +106,15 @@ export function namedNow(step: WorkStep, { screen, named }: Sight): WorkStep | n
     ? { ...step, selector: { ...selector, redactedLabel: name } }
     : null
 }
+
+/** Whether this is still the window and the site where the password was typed. */
+export const landsOn = ({ lands }: WorkStep, { window, tab }: Sight) =>
+  !lands ||
+  (lands.appPid === window.appPid &&
+    lands.windowId === window.windowId &&
+    (!lands.at || lands.at.window.identity === window.identity) &&
+    (!lands.at || keptTab(window, lands.at.tab, tab)) &&
+    lands.site === (window.site ?? undefined))
 
 /** A page may take this long to show it. */
 const APPEAR = { watchMs: 6000, pollMs: 250 }

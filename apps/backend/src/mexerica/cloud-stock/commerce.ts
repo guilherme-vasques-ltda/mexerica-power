@@ -5,6 +5,10 @@
 import type { StockOrder } from './store'
 import type { PlanAudience } from '../plans'
 
+/** What the provider knows a purchase by, whichever of its computers is asked about. */
+export const purchaseIdOf = (order: Pick<StockOrder, '_id' | 'purchaseId'>) =>
+  order.purchaseId ?? order._id
+
 export type StockQuote = {
   offerId: string
   version: number

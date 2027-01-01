@@ -8,6 +8,7 @@ import { logEvent } from '@/lib/observability'
 import { externalLinks } from '@/mexerica/internal-audience'
 import { entries } from '@/mexerica/notebooks/store'
 
+import { renderVisitBlock } from './agents/block'
 import { canEditProject, canSeeProject } from './access'
 import { inert } from './inert'
 import { othersTalkTo } from './conversation'
@@ -37,6 +38,7 @@ type Placed = Pick<AgentConversation, 'userId' | 'teamId' | 'workspace'> &
       | 'generalAccess'
       | 'public'
       | 'projectBotId'
+      | 'projectVisit'
       | 'projectBotOf'
     >
   > & {
@@ -142,7 +144,7 @@ export function notesReachEveryReader(
   if (conversation.avatar || conversation.kind === 'channel' || conversation.external || linked)
     return false
   // Work the project's Bot opened reports back to it, and that Bot gets no notes either (MEP-1974).
-  if (conversation.projectBotId) return false
+  if (conversation.projectBotId || conversation.projectVisit) return false
   if (project.visibility === 'team') return true
   if (generalAccessOf(conversation) !== 'none') return false
 
@@ -246,7 +248,7 @@ export async function projectPrompt(
     ).catch(() => undefined)
 
     return {
-      text: `\n\n${renderProjectBlock(project, conversation.workspace?.path, notes, rules, undefined, wiki, names)}`,
+      text: `\n\n${(conversation.projectVisit ? renderVisitBlock : renderProjectBlock)(project, conversation.workspace?.path, notes, rules, undefined, wiki, names)}`,
       project,
       rules,
     }
@@ -270,7 +272,7 @@ export async function projectDecisionContext(teamId: string, userId: string, ses
   const conversation = await getConversation(sessionId, userId, teamId)
   const id = conversation?.mexericaProjectId
 
-  if (!conversation?.avatar || !id) return ''
+  if (!(conversation?.avatar || conversation?.projectVisit) || !id) return ''
   const project = await mongoProjectStore.get(teamId, id)
 
   if (!project || !canSeeProject(project, userId)) return ''

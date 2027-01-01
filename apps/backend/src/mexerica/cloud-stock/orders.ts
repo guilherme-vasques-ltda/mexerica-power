@@ -12,7 +12,7 @@ import { AppError } from '@/lib/errors'
 import { recordDeliveredComputer } from '../cloud-history/delivery'
 import { ensureCloudHistoryIndexes } from '../cloud-history/store'
 import { eligibleMachines, healthyMachine } from './machines'
-import { covers } from './commerce'
+import { covers, purchaseIdOf } from './commerce'
 import { STOCK_OFFER, ensureStockIndexes, stockMachines, stockOrders } from './store'
 import { requireSeatsCoverCurrentMembers } from './seat-check'
 
@@ -48,7 +48,7 @@ export const teamOrder = (teamId: string) =>
     { sort: { unit: 1, createdAt: 1 } },
   )
 
-export const purchaseIdOf = (order: StockOrder) => order.purchaseId ?? order._id
+export { purchaseIdOf }
 export const unitOf = (order: StockOrder) => order.unit ?? 1
 
 /** Legacy orders had no purchase id, so their own id is the one-unit purchase id. */

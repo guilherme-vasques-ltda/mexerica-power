@@ -120,6 +120,7 @@ export function DesktopHud() {
     () => ({
       update,
       onProof,
+      onCarryOn: () => bridge?.host.request({ type: 'carryOn' }),
       above: saved && <SavedNames state={saved} send={sendSaved} offer={!answered} />,
       onMove: (move: BarMove) => bridge?.host.request({ type: 'bar', move }),
       onPoint:

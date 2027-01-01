@@ -72,3 +72,14 @@ test('the memory Chrome adds to the name of a tab does not make another page', (
   // With no number to tell the tab by, its name still counts.
   assert.equal(named('Shop', {}).content === named('Cart', {}).content, false)
 })
+
+test('the offer of a browser to keep a password is not a page that asks for one', () => {
+  const field = { role: 'AXSecureTextField', label: '' }
+
+  assert.equal(form({ ...field, inPage: true }).secure, true)
+  assert.equal(form(field).secure, false)
+  assert.equal(form().secure, false)
+  const nodes = [{ index: 0, parent_index: null, ...field }] as unknown as AxSnapshot['nodes']
+
+  assert.equal(form(undefined, { nodes, site: undefined }).secure, true)
+})

@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Which tab of a browser the steps are in, and what was typed there. The helper numbers the page's
 // element and its address apart, and only the numbers leave it: `started/helper:element:address`.
-import { isBody, isField, recipientOf } from './recipient.ts'
+import { isBody, isBrowser, isField, recipientOf } from './recipient.ts'
 import { sameSurface } from './surface-policy.ts'
 import { sameWindow } from './window-view.ts'
 
@@ -131,8 +131,18 @@ export type Wrote = {
 export type Tabs = { typed?: string; seen?: string; hold?: string; moved?: boolean; wrote?: Wrote }
 
 /** The same tab element, whatever its address says now. Without both numbers nobody knows. */
-const sameTab = (a?: string, b?: string) =>
+export const sameTab = (a?: string, b?: string) =>
   !!a && !!b && a.slice(0, a.lastIndexOf(':')) === b.slice(0, b.lastIndexOf(':'))
+
+type Paged = { site?: string | null; bundleId?: string; appName?: string }
+
+/** Whether this window has tabs, also in a browser whose tabs the helper gives no number. */
+export const hasTabs = ({ site, bundleId, appName }: Paged) =>
+  !!site || [bundleId, appName].some((name) => !!name && isBrowser(name))
+
+/** Whether this is still the tab where a password was typed. One that is not known is not the same. */
+export const keptTab = (window: Paged, before?: string, now?: string) =>
+  before || now || hasTabs(window) ? sameTab(before, now) : true
 
 const sameField = (a: WorkStep, b: WorkStep) =>
   a.selector?.role === b.selector?.role && a.selector?.redactedLabel === b.selector?.redactedLabel

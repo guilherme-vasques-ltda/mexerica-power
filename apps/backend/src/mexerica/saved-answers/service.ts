@@ -99,6 +99,8 @@ export async function answered(person: Person, requestId: string) {
     throw unavailable()
   const family = await withRoot(conversation)
 
+  // What a cited Agent asked in a project's side conversation is not kept (MEP-2961).
+  if (conversation.projectVisit) throw unavailable()
   if (family.some((one) => one.mexericaChromeReadAt))
     throw new AppError(403, 'forbidden', 'This conversation read your browser: nothing is kept')
   const { card, choices, text } = closed.stated

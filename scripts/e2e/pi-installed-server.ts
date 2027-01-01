@@ -1,5 +1,6 @@
 // Mexerica: the test server of pi-installed.ts, on this computer only: the real backend with an empty
 // database, a simulated AI behind Mexerica AI, one account and one team connector. It uses no key.
+import { execFileSync } from 'node:child_process'
 import { join, resolve } from 'node:path'
 
 import { backendEnv } from './backend-env.ts'
@@ -7,7 +8,7 @@ import { startBillingStub } from './billing-stub.ts'
 import { client, must } from './binding-access-scenarios.ts'
 import { GATEWAY_URL } from './mexerica-ai-steps.ts'
 import { ordersConnector } from './orders-connector.ts'
-import { artifacts, freePorts, signInCode, spawn, until } from './processes.ts'
+import { artifacts, freePorts, signInCode, spawn, stop, until } from './processes.ts'
 import { grantMexericaAi } from './run-pi-common.ts'
 import { initiateReplicaSet, startMongo } from './stack.ts'
 import { startStorage } from './storage.ts'
@@ -25,37 +26,52 @@ export async function startServer(env: Record<string, string> = {}) {
   await until('MongoDB to become primary', async () => initiateReplicaSet(mongoUri), 2 * 60_000)
   const url = `http://127.0.0.1:${String(port)}`
 
-  spawn(
-    'backend',
-    [
-      'bun',
-      'run',
-      '--preload',
-      resolve(import.meta.dirname, 'mexerica-ai-stub.ts'),
-      'src/index.ts',
-    ],
-    {
-      cwd: BACKEND,
-      env: {
-        ...backendEnv(port, url, mongoUri),
-        ...fakes,
-        MEXERICA_AI_GATEWAY: 'true',
-        MEXERICA_AI_GATEWAY_URL: GATEWAY_URL,
-        MEXERICA_AI_GATEWAY_TOKEN: 'e2e-gateway-token',
-        MEXERICA_AI_GATEWAY_ROUTES: 'mexerica-e2e=openrouter/e2e',
-        MEXERICA_AI_GATEWAY_ESTIMATE_USD_PER_MTOK: '0:0',
-        // Each request of an Agent is hundreds of kilobytes: the day's allowance must hold them all.
-        MEXERICA_AI_GATEWAY_DAILY_TOKENS: '1000000000',
-        MEXERICA_E2E_AI_LOG: join(artifacts, 'mexerica-ai.jsonl'),
-        ...env,
+  const backend = (more: Record<string, string>) =>
+    spawn(
+      'backend',
+      [
+        'bun',
+        'run',
+        '--preload',
+        resolve(import.meta.dirname, 'mexerica-ai-stub.ts'),
+        'src/index.ts',
+      ],
+      {
+        cwd: BACKEND,
+        env: {
+          ...backendEnv(port, url, mongoUri),
+          ...fakes,
+          MEXERICA_AI_GATEWAY: 'true',
+          MEXERICA_AI_GATEWAY_URL: GATEWAY_URL,
+          MEXERICA_AI_GATEWAY_TOKEN: 'e2e-gateway-token',
+          MEXERICA_AI_GATEWAY_ROUTES: 'mexerica-e2e=openrouter/e2e',
+          MEXERICA_AI_GATEWAY_ESTIMATE_USD_PER_MTOK: '0:0',
+          // Each request of an Agent is hundreds of kilobytes: the day's allowance must hold them all.
+          MEXERICA_AI_GATEWAY_DAILY_TOKENS: '1000000000',
+          MEXERICA_E2E_AI_LOG: join(artifacts, 'mexerica-ai.jsonl'),
+          ...more,
+        },
       },
-    },
-  )
-  await until(
-    'the backend to be ready',
-    async () => (await fetch(`${url}/health/ready`)).ok,
-    3 * 60_000,
-  )
+    )
+  const ready = () =>
+    until(
+      'the backend to be ready',
+      async () => (await fetch(`${url}/health/ready`)).ok,
+      3 * 60_000,
+    )
+  let child = backend(env)
+
+  await ready()
+  /** The same server and data, started again with other settings. */
+  const restart = async (more: Record<string, string>) => {
+    // A process group cannot be signalled on Windows: its tree is ended by number.
+    if (process.platform === 'win32')
+      execFileSync('taskkill', ['/F', '/T', '/PID', String(child.pid)], { stdio: 'ignore' })
+    else await stop(child)
+    await until('the backend to be gone', async () => !(await fetch(url).catch(() => null)))
+    child = backend(more)
+    await ready()
+  }
 
   const email = `pessoa-${String(Date.now())}@example.com`
   const anonymous = client(url, '')
@@ -96,5 +112,16 @@ export async function startServer(env: Record<string, string> = {}) {
 
   must(saved.status === 201, `the skill to be saved, got ${await saved.text()}`)
 
-  return { stack, as, orders, connectorId: String((added.body as Json).mcpServer.id) }
+  return { stack, as, restart, orders, connectorId: String((added.body as Json).mcpServer.id) }
+}
+
+/** Windows keeps the stores running after the script that started them. */
+export function endStores() {
+  if (process.platform === 'win32')
+    for (const name of ['mongod.exe', 'rustfs.exe', 'bun.exe'])
+      try {
+        execFileSync('taskkill', ['/F', '/T', '/IM', name], { stdio: 'ignore' })
+      } catch {
+        // None of that name is left.
+      }
 }

@@ -42,7 +42,10 @@ export async function signInPi(as: Caller, teamId: string, runtimeId: string, an
 export async function keyModels(as: Caller, teamId: string, runtimeId: string) {
   const { body } = await as('GET', `/teams/${teamId}/agent-runtimes/${runtimeId}/models`)
 
-  return ((body as Json).models as Json[])
-    .map((model) => String(model.id))
-    .filter((id) => id.startsWith('key-'))
+  const models = ((body as Json).models as Json[]).filter(({ id }) => String(id).startsWith('key-'))
+
+  for (const { name } of models)
+    must(!String(name).startsWith('key-'), 'a name a person can read, got ' + String(name))
+
+  return models.map(({ id }) => String(id))
 }

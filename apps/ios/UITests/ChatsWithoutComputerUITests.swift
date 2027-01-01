@@ -39,7 +39,9 @@ final class ChatsWithoutComputerUITests: XCTestCase {
         row.tap()
         XCTAssertTrue(app.collectionViews["chat.transcript"].cells.firstMatch.waitForExistence(timeout: 10), "The chat did not load")
 
-        let composer = try XCTUnwrap([app.textFields.firstMatch, app.textViews.firstMatch].first { $0.exists })
+        // Home's search is a text field still on its way out; the message is written in a text view.
+        let composer = app.textViews.firstMatch
+        XCTAssertTrue(composer.waitForExistence(timeout: 10), "No message field")
         composer.tap()
         if app.buttons["Continue"].waitForExistence(timeout: 2) { app.buttons["Continue"].tap() }
         composer.typeText("Reply with no computer @")

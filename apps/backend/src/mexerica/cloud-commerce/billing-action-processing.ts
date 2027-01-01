@@ -43,8 +43,9 @@ async function providerAction(action: CloudBillingAction, ports: SalePorts) {
   if (command.action === 'undo_cancel')
     return ports.undoCancel?.(action.purchaseId, action.idempotencyKey)
   if (command.action === 'suspend') return ports.suspend?.(action.purchaseId, action.idempotencyKey)
+  if (command.action === 'resume') return ports.resume?.(action.purchaseId, action.idempotencyKey)
 
-  return ports.resume?.(action.purchaseId, action.idempotencyKey)
+  throw new Error('This action never goes to the provider')
 }
 
 function historyKind(command: BillingActionCommand) {

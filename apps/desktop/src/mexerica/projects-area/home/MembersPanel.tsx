@@ -8,6 +8,8 @@ import { useCurrentUser } from '../../../hooks/useCurrentUser'
 import { t } from '../../../i18n'
 import { isBotRow } from '../../../lib/agentAvatarChoices'
 import { mexeriquinhaArt } from '../../mexeriquinhas'
+import { ProjectAgentRows } from '../../project-agents/ProjectAgentRows'
+import { useProjectAgents } from '../../project-agents/queries'
 import { conversationProjectId } from '../../projects/sidebar'
 
 import type { ProjectBot } from '../../../../shared/mexerica/project-home'
@@ -27,6 +29,7 @@ export function MembersPanel({
   onChangeWhoSees: () => void
 }) {
   const user = useCurrentUser()
+  const { enabled: cited } = useProjectAgents(teamId, project.id)
   const linked = (useAgentSessions(teamId).data ?? []).filter(
     (chat) =>
       isBotRow(chat) &&
@@ -38,6 +41,13 @@ export function MembersPanel({
     <div className="project-home-stack">
       <section>
         <h3>{t('Agents')}</h3>
+        {cited && (
+          <p className="project-home-note">
+            {t(
+              'One message, one answer. Those you cite with @ answer. Without a citation, the project’s Agent answers.',
+            )}
+          </p>
+        )}
         <ul className="project-home-rows">
           {bot && (
             <li>
@@ -50,27 +60,42 @@ export function MembersPanel({
                 />
                 <span>
                   <strong>{bot.name}</strong>
-                  <small>{t('Answers every message in this project’s conversation.')}</small>
+                  <small>
+                    {cited
+                      ? t('Answers when nobody is cited')
+                      : t('Answers every message in this project’s conversation.')}
+                  </small>
                 </span>
               </div>
             </li>
           )}
-          {linked.map((chat) => (
-            <li key={chat.sessionId}>
-              <button type="button" onClick={() => onOpenConversation(chat.sessionId)}>
-                <AgentAvatar
-                  agentId={chat.sessionId}
-                  avatar={mexeriquinhaArt(chat.sessionId, chat.avatar)}
-                  size={32}
-                />
-                <span>
-                  <strong>{chat.title}</strong>
-                  <small>{t('Works on this project in its own conversation.')}</small>
-                </span>
-              </button>
-            </li>
-          ))}
+          {!cited && (
+            <>
+              {linked.map((chat) => (
+                <li key={chat.sessionId}>
+                  <button type="button" onClick={() => onOpenConversation(chat.sessionId)}>
+                    <AgentAvatar
+                      agentId={chat.sessionId}
+                      avatar={mexeriquinhaArt(chat.sessionId, chat.avatar)}
+                      size={32}
+                    />
+                    <span>
+                      <strong>{chat.title}</strong>
+                      <small>{t('Works on this project in its own conversation.')}</small>
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </>
+          )}
         </ul>
+        {cited && (
+          <ProjectAgentRows
+            teamId={teamId}
+            projectId={project.id}
+            onOpenConversation={onOpenConversation}
+          />
+        )}
       </section>
       <section>
         <h3>{t('People')}</h3>

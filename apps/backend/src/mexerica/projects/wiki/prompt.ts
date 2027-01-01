@@ -12,7 +12,7 @@ import { WIKI_LIMITS, sourcesOf } from './schema'
 import { getWiki } from './store'
 
 import type { ProjectDoc } from '../schema'
-import type { WikiBook } from './schema'
+import type { WikiBook, WikiSource } from './schema'
 import type { GeneralAccess } from '@/lib/agent/db/access'
 
 type Placed = {
@@ -74,6 +74,9 @@ function render(project: ProjectDoc, { pages, blocks }: WikiBook): string {
     : ''
 }
 
+/** Notes and decisions have their own way into a turn, which leaves Bots and delegated work out. */
+const isNote = ({ kind }: WikiSource) => kind === 'note'
+
 /** The Wiki context for this conversation, or nothing when someone reading it may not see it. */
 export async function projectWikiContext(
   conversation: Placed,
@@ -87,6 +90,6 @@ export async function projectWikiContext(
 
   return render(
     project,
-    filterBook(wiki, (sources) => eyes.every(({ sees }) => sees(sources))),
+    filterBook(wiki, (sources) => !sources.some(isNote) && eyes.every(({ sees }) => sees(sources))),
   )
 }

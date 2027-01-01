@@ -239,7 +239,7 @@ function HudShell({ api, conversationId, autoStart, now = Date.now, bar, ...prop
           frame={bar.update}
           resuming={hud.resuming}
           onPause={hud.pause}
-          onResume={hud.resume}
+          onResume={(bar.update.saved?.yours && bar.onCarryOn) || hud.resume}
           onEnd={barState.end === 'stop' ? stop : props.onClose}
           onOpen={setOpen}
           onMove={bar.onMove}

@@ -20,6 +20,7 @@ import { canPauseGroupBotIn } from '@/mexerica/group-bot-pause/view'
 import { GUEST_MARK } from '@/mexerica/guest-turn/mark'
 import { installGuestChat } from '@/mexerica/guest-turn/post'
 import { stampSignedInPost } from '@/mexerica/notebooks/post'
+import { settleCited } from '@/mexerica/projects/agents/settle'
 import { owedTo, oweWakes, settleOwed } from '@/mexerica/owed-wakes/store'
 import { ownerWentFirst } from '@/mexerica/model-config/owner-went-first'
 import { ownerWroteInChat } from '@/mexerica/outside-check/suspect-turn'
@@ -160,6 +161,10 @@ async function recipientsForPost(channel: AgentConversation, post: Post): Promis
  * guidance has them post only when it has to do with them (#5454).
  */
 export async function wakeAfterTurn(agentSessionId: string): Promise<void> {
+  // Mexerica (MEP-2961): a cited Agent's reply goes back to its project's conversation.
+  await settleCited(agentSessionId).catch((error: unknown) => {
+    logError('mexerica.projects.cited_settle_failed', error, { session_id: agentSessionId })
+  })
   const agent = await agentConversations().findOneAndUpdate(
     { sessionId: agentSessionId, channelWakes: { $exists: true } },
     { $unset: { channelWakes: '' } },

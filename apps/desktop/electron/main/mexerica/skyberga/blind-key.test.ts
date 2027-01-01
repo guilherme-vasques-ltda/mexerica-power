@@ -26,6 +26,7 @@ async function run(
     bundle = 'com.apple.Safari',
     more = [] as FakeControl[],
     sends = true,
+    cut = false,
   } = {},
 ) {
   const mac = fakeMac()
@@ -38,6 +39,7 @@ async function run(
   }
   if (!sends) mac.windows[app]!.controls = safari.controls.filter(({ role }) => role !== 'AXButton')
   mac.windows[app]!.controls.push(...more)
+  if (cut) mac.windows[app]!.cut = true
   mac.front = app
   mac.focusOf = focus
   const { steps, controller, hold } = await fakeSession(mac, { bar: false })
@@ -128,6 +130,41 @@ test('a Return never invites anyone without a yes', async () => {
 
       assert.deepEqual(pressed, [], `${app} ${at.role} ${reason}`)
     }
+})
+
+test('a part not read, or a field in a sheet, counts as one that may invite', async () => {
+  const mark = { ends: 'send', what: 'message' }
+  const guests = () => ({ role: 'AXTextField', label: 'Convidados' })
+  const calendar = { app: 'Calendar', bundle: 'com.apple.iCal', sends: false, cut: true } as const
+
+  for (const more of [{}, mark])
+    assert.deepEqual((await run([[key('return', more)]], guests, calendar)).pressed, [])
+  const add = () => ({ role: 'AXTextField', label: 'Adicionar pessoas' })
+  const notes = {
+    app: 'Notes',
+    bundle: 'com.apple.Notes',
+    more: [{ role: 'AXSheet', label: '' }, add(), { role: 'AXButton', label: 'Convidar' }],
+  }
+
+  assert.deepEqual((await run([[key('return', mark)]], add, notes)).pressed, [])
+  // The note itself still takes its new lines.
+  const body = await run(
+    [[key('return', { ends: 'send', what: 'note' })]],
+    () => ({ role: 'AXTextArea' }),
+    {
+      app: 'Notes',
+      bundle: 'com.apple.Notes',
+    },
+  )
+
+  assert.deepEqual(body.pressed, ['return'])
+})
+
+test('a link that only opens the page to sign up does not ask, and its button does', () => {
+  for (const label of ['Cadastre-se', 'Sign up', 'Inscreva-se', 'Confirmar inscrição']) {
+    assert.equal(endingOfLabel(label, 'AXButton'), 'send', label)
+    if (!label.startsWith('Confirmar')) assert.equal(endingOfLabel(label, 'AXLink'), null, label)
+  }
 })
 
 test('cmd+f outside a browser does not make a message a search', async () => {

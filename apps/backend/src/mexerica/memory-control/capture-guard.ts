@@ -39,6 +39,8 @@ export async function captureSource(source: Source, prefs: Preferences, session?
   const turn = task?.claudeCodePreviewContext
 
   if (!task || turn?.activeTurnKey !== turnKey || turn.unsignedText) return
+  // What is said in a cited Agent's conversation for a project is not kept (MEP-2961).
+  if (task.projectVisit) return
   if (source.bot) {
     const stamp = turn.notebookSource
 

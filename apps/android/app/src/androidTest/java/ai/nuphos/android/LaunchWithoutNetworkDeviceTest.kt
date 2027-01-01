@@ -21,6 +21,7 @@ import ai.nuphos.android.session.AiAccess
 import ai.nuphos.android.session.AuthSession
 import ai.nuphos.android.session.LaunchConsent
 import ai.nuphos.android.session.LaunchLists
+import ai.nuphos.android.session.LaunchTerms
 import ai.nuphos.android.ui.NuphosRoot
 import ai.nuphos.android.ui.theme.NuphosTheme
 import java.io.File
@@ -60,6 +61,7 @@ class LaunchWithoutNetworkDeviceTest {
     private lateinit var consent: LaunchConsent
     private val lists by lazy { LaunchLists.preferences(app) }
     private var consentBefore: String? = null
+    private var termsBefore: String? = null
     private var accessBefore: Any? = null
     private lateinit var revokedBefore: () -> Unit
     private var auth: AuthSession? = null
@@ -86,7 +88,9 @@ class LaunchWithoutNetworkDeviceTest {
         AiAccess.onRevoked = {}
         inst.runOnMainSync { AiAccess.revoke() }
         consentBefore = consentPrefs.getString("accepted", null)
+        termsBefore = consentPrefs.getString("terms", null)
         consent = LaunchConsent.preferences(app)
+        LaunchTerms.preferences(app).remember(token, ada.id)
         // An earlier test may have left the lists it showed, and a launch would open on them.
         lists.forget(token)
         lists.forget(otherToken)
@@ -126,6 +130,7 @@ class LaunchWithoutNetworkDeviceTest {
                     "changed" -> reply(200, """{"version":"2099-01-01","accepted":true}""")
                     else -> reply(200, """{"version":"${AccountApi.AI_CONSENT_VERSION}","accepted":true}""")
                 }
+                path == "/auth/legal-consent" -> reply(200, """{"version":"v","terms":{"requiredVersion":"v","accepted":true},"privacy":{"requiredVersion":"v","accepted":true},"allAccepted":true}""")
                 path == "/auth/sessions/current" -> reply(204, "")
                 path == "/teams" -> reply(200, """{"teams":[{"id":"$team","name":"Example Labs"}]}""")
                 path == "/agent/conversations" && request.url.queryParameter("kind") == "channel" -> reply(200, """{"conversations":[
@@ -161,7 +166,10 @@ class LaunchWithoutNetworkDeviceTest {
         originals.forEach { (name, client) -> Http::class.java.getDeclaredField(name).also { it.isAccessible = true }.set(null, client) }
         tokens.accounts = emptyList()
         tokens.clear()
-        consentPrefs.edit().apply { consentBefore?.let { putString("accepted", it) } ?: remove("accepted") }.commit()
+        consentPrefs.edit().apply {
+            consentBefore?.let { putString("accepted", it) } ?: remove("accepted")
+            termsBefore?.let { putString("terms", it) } ?: remove("terms")
+        }.commit()
         AiAccess.onRevoked = revokedBefore
         inst.runOnMainSync { accessState().value = accessBefore }
     }
@@ -188,6 +196,7 @@ class LaunchWithoutNetworkDeviceTest {
 
     @Test fun savedAccountOpensHomeBeforeTheServerAnswers() {
         consent.remember(token, ada.id, AccountApi.AI_CONSENT_VERSION)
+        rememberLists(token)
         meRelease = CountDownLatch(1)
         val auth = launch()
         assertTrue(meHeld.await(10, TimeUnit.SECONDS))
@@ -226,13 +235,13 @@ class LaunchWithoutNetworkDeviceTest {
         me = "offline"
         val auth = launch()
         compose.waitUntil(10_000) { auth.aiAllowed }
-        // Teams failed with the rest: the list has no team to read until they are read again.
-        showTasks()
-        awaitText("Couldn't load jobs")
+        // Nothing was kept to open Home on, so the launch says the connection is missing.
+        awaitText("Could not reach the server")
         me = "ok"
         compose.onNodeWithText("Try again").performClick()
+        showTasks()
         awaitText("Draft the release notes")
-        assertTrue("teams read again", requests.count { it == "GET /teams" } >= 2)
+        assertTrue("teams read", requests.contains("GET /teams"))
         capture("retry-1-list-after-try-again")
     }
 
@@ -283,7 +292,8 @@ class LaunchWithoutNetworkDeviceTest {
         meRelease!!.countDown()
         compose.waitUntil(10_000) { auth.aiAllowed }
         assertEquals("synthetic-ada", auth.user?.id)
-        assertTrue("The server's answer is kept for the next launch", consent.accepted(token, ada.id))
+        // The server's answer is kept for the next launch, just after Home opens.
+        compose.waitUntil(10_000) { consent.accepted(token, ada.id) }
     }
 
     @Test fun withdrawnConsentReturnsToTheNotice() {
@@ -350,12 +360,13 @@ class LaunchWithoutNetworkDeviceTest {
 
     @Test fun anotherLoginsListsNeverOpen() {
         consent.remember(token, ada.id, AccountApi.AI_CONSENT_VERSION)
+        // Saved on this device too, or its lists would go at launch.
+        tokens.accounts = tokens.accounts + SavedAccount(BackendOrigin.current, grace, otherToken)
         rememberLists(otherToken)
         me = "offline"
         val auth = launch()
         compose.waitUntil(10_000) { auth.aiAllowed }
-        showTasks()
-        awaitText("Couldn't load jobs")
+        awaitText("Could not reach the server")
         compose.onNodeWithText("Plan the launch").assertDoesNotExist()
         assertNotNull("another login keeps its own lists", lists.read(otherToken))
     }

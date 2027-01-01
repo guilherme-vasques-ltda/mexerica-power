@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 396] -- The Live wiring stays in one place. */
+/* eslint max-lines: ["error", 405] -- The Live wiring stays in one place. */
 import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
 import * as electron from 'electron'
@@ -132,6 +132,23 @@ export function registerDesktopLive(
   })
   const question = createLiveQuestion(core.hold, driver.surface, driver.focus)
   const direct = question.guard(liveDirectFor(core))
+  const liveDeps = liveDirectDeps(core)
+  const behind = createBehind(core, liveDeps)
+  const hands = createStepHands({
+    allowAct: () => core.values().allowAct,
+    appsAllowed,
+    ...driver.reading,
+    written: driver.written,
+    knownWindow: driver.surface,
+    focus: driver.focus,
+    snapshot: driver.snapshot,
+    seen: core.seen,
+    ...behind,
+    submit: (intent, turnId, only) => runtime.submit(intent, turnId, only),
+    finishTurn: (grant, turnId) => runtime.finishTurn(grant, turnId),
+    signalFor: controller.signalFor.bind(controller),
+    browserClosed: defaultBrowserClosed,
+  })
   const steps = createStepWork({
     work: core.work,
     hold: core.hold,
@@ -142,21 +159,7 @@ export function registerDesktopLive(
     activity: (line, hold) =>
       core.work.step(line ? liveStepText(line, activeLocaleCode()) : null, { hold }),
     sessions: controller,
-    ...createStepHands({
-      allowAct: () => core.values().allowAct,
-      appsAllowed,
-      ...driver.reading,
-      written: driver.written,
-      knownWindow: driver.surface,
-      focus: driver.focus,
-      snapshot: driver.snapshot,
-      seen: core.seen,
-      ...createBehind(core, liveDirectDeps(core)),
-      submit: (intent, turnId, only) => runtime.submit(intent, turnId, only),
-      finishTurn: (grant, turnId) => runtime.finishTurn(grant, turnId),
-      signalFor: controller.signalFor.bind(controller),
-      browserClosed: defaultBrowserClosed,
-    }),
+    ...hands,
   })
 
   steps.subscribe(() => core.work.job(steps.onBar(controller.grant()?.sessionId)))
@@ -344,6 +347,12 @@ export function registerDesktopLive(
 
   return {
     steps,
+    /** For the one press after a password, in a window that is behind. */
+    password: {
+      ...behind,
+      sees: hands.sees,
+      open: (app: Parameters<typeof liveDeps.apps.open>[0]) => liveDeps.apps.open(app),
+    },
     revoke() {
       voice.invalidate()
       live.suspend('consent_revoked')

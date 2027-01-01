@@ -17,6 +17,7 @@ import { QuoteBanner } from '../../../mexerica/chat-quote/QuoteBanner'
 import { useConversationQuote } from '../../../mexerica/chat-quote/useConversationQuote'
 import { ChatUiTeamContext } from '../../../mexerica/chat-ui/chatUiTeam'
 import { useSpeakerBox } from '../../../mexerica/chat/useSpeakerBox'
+import { useCastComposer } from '../../../mexerica/project-agents/useCastComposer'
 import { CitationDraftKeyContext } from '../../../mexerica/citations/citationContext'
 import { ComputerWaitRecoveryCards } from '../../../mexerica/computer-wait/ComputerWaitRecovery'
 import { promoteQueued } from '../../../mexerica/computer-wait/promote'
@@ -482,6 +483,7 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
     imageScope,
     ...speakerBox,
   }
+  const castBox = useCastComposer(composerProps)
 
   return (
     <div className="flex min-h-0 flex-1">
@@ -621,6 +623,7 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
                   <DelayedPanelReveal>
                     <Composer
                       {...composerProps}
+                      {...castBox}
                       executing={runtimeIsExecuting(shown.runtimeState)}
                       recall={{ retract: retractLatest, history: [] }}
                     />
@@ -628,6 +631,7 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
                 ) : (
                   <Composer
                     {...composerProps}
+                    {...castBox}
                     promptSuggestion={
                       shown.isBot || shown.streaming || runtimeIsExecuting(shown.runtimeState)
                         ? null

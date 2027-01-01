@@ -165,7 +165,11 @@ export function stepWindow(
 ) {
   const own = grant.mode === 'background' ? target : undefined
 
-  return isProbed(grant.mode) ? probe.read(signal, own) : surface(own)
+  if (isProbed(grant.mode)) return probe.read(signal, own)
+  const seen = surface(own)
+
+  // Only the helper that stays on numbers the tabs, and a press behind has to know which one it is.
+  return own && seen?.pages ? probe.read(signal, own) : seen
 }
 
 export function desktopSurfaces(

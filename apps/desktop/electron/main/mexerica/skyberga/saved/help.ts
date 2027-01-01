@@ -38,7 +38,10 @@ function sendsNothing(steps: readonly SavedStep[]) {
 }
 
 export const mayHelp = ({ steps }: SavedRequest, at: number) =>
-  FINDABLE.has(steps[at]!.action) && sendsNothing(steps.slice(at))
+  FINDABLE.has(steps[at]!.action) &&
+  // A page where a password was typed is not shown to the AI, nor one where it is still to come.
+  !steps.some(({ action }) => action === 'yours') &&
+  sendsNothing(steps.slice(at))
 
 /** What the AI reads: the steps by their names, and never a text that was typed. */
 function messageOf({ steps }: SavedRequest, at: number) {

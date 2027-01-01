@@ -410,6 +410,17 @@ test("a group's own agents are offered, found by name even with an apostrophe", 
   )
 })
 
+test("a chat that is an Agent's own offers that Agent among those to cite", async () => {
+  const agents = [{ sessionId: 'own', title: 'Aurora Shop', ownerId: 'u1' }]
+
+  await inComposer(
+    { teamId: 'team', sessionId: 'own', only: { agents, selfId: 'u1' } },
+    async (type) => {
+      assert.match(await type('@Aurora'), /Aurora Shop/)
+    },
+  )
+})
+
 test('typing part of a model name offers it with its provider, and never inactive models', async () => {
   modelConfigCalls.length = 0
   await inComposer({ teamId: 'team', sessionId: 'here' }, async (type) => {

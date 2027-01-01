@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android
 
 import android.content.ComponentName
@@ -120,13 +121,13 @@ class ProfileLayoutDeviceTest {
         compose.setContent { NuphosTheme { Surface(Modifier.fillMaxSize()) { ai.nuphos.android.ui.profile.AppIconPicker() } } }
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         fun state(id: String) = context.packageManager.getComponentEnabledSetting(ComponentName(context, "ai.nuphos.android.Icon$id"))
-        compose.onNodeWithContentDescription("Son of Man, Peek").performScrollTo()
-        compose.onNodeWithContentDescription("Napoleon, Bleed").assertIsSelected()
+        compose.onNodeWithContentDescription("Mexerica 5, variant 3").performScrollTo()
+        compose.onNodeWithContentDescription("Mexerica 1, variant 2").assertIsSelected()
         capture("app-icon")
-        compose.onNodeWithContentDescription("Nuphos").performClick()
+        compose.onNodeWithContentDescription("Mexerica").performClick()
         assertEquals(PackageManager.COMPONENT_ENABLED_STATE_ENABLED, state("A"))
         assertEquals(PackageManager.COMPONENT_ENABLED_STATE_DISABLED, state("B2"))
-        compose.onNodeWithContentDescription("Napoleon, Bleed").performClick()
+        compose.onNodeWithContentDescription("Mexerica 1, variant 2").performClick()
         assertEquals(PackageManager.COMPONENT_ENABLED_STATE_ENABLED, state("B2"))
         assertEquals(PackageManager.COMPONENT_ENABLED_STATE_DISABLED, state("A"))
     }
