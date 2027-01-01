@@ -7,8 +7,10 @@ import { threadReminderId } from '@/lib/agent/thread-report-notice'
 import { closeDb, connectDb } from '@/lib/db'
 
 import { mcpHeldAgain } from '../destinations/mcp'
+import { finishTurnPause, openTurnPause, settleTurnPause, turnPauses } from '../turn-pause/store'
 
 import { attemptBrief, retryBrief } from './dispatch-brief'
+import { reserveResume } from './dispatch-slots'
 import { bergaRequests } from './dispatch-store'
 import { resumeCrashedStep } from './run-crash'
 import { noteBergaRunEnd } from './run-crash-hook'
@@ -103,6 +105,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a step asked again, with MongoDB
     await bergaRequests().deleteMany({ userId: USER })
     await agentConversations().deleteMany({ userId: USER })
     await agentMessages().deleteMany({ userId: USER })
+    await turnPauses().deleteMany({ ownerUserId: USER })
   })
   afterAll(closeDb)
 
@@ -219,6 +222,250 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a step asked again, with MongoDB
       expect((await stepOf(who.sessionId)).status).toBe('running')
       expect(await heldAgain(who, 'pay_invoice', { invoice: '1' })).toContain('Not done')
     }
+  })
+
+  test('a request paused and resumed holds them too, with no crash in between', async () => {
+    answers('rejected')
+    const pausedAt = new Date()
+    const who = { userId: USER, sessionId: await open({}, { pausedAt, pauseRevision: 1 }) }
+    const doc = (await bergaRequests().findOne({ 'steps.sessionId': who.sessionId }))!
+
+    await heldAgain(who, 'pay_invoice', { invoice: '1' })
+    await Bun.sleep(2)
+    expect(await reserveResume(doc, pausedAt, 1)).toBe(true)
+    await Bun.sleep(2)
+    expect(await heldAgain(who, 'pay_invoice', { invoice: '1' })).toContain('Not done')
+  })
+
+  test('a paused turn the person lets go on holds them too, and one still paused does not', async () => {
+    answers('rejected')
+    for (const status of ['resuming', 'resumed', 'paused'] as const) {
+      const who = { userId: USER, sessionId: await open() }
+
+      await heldAgain(who, 'pay_invoice', { invoice: '1' })
+      await Bun.sleep(2)
+      await turnPauses().insertOne({
+        _id: crypto.randomUUID(),
+        sessionId: who.sessionId,
+        ownerUserId: USER,
+        teamId: TEAM,
+        turnKey: 'turn',
+        status,
+        pausedAt: new Date(),
+        ...(status === 'paused' ? {} : { settledAt: new Date() }),
+      } as never)
+      await Bun.sleep(2)
+      const held = await heldAgain(who, 'pay_invoice', { invoice: '1' })
+
+      if (status === 'paused') expect(held).toBeUndefined()
+      else expect(held).toContain('Not done')
+    }
+  })
+
+  test('what went out while the turn was paused counts too, from the Task or its thread', async () => {
+    answers('rejected')
+    for (const fromThread of [false, true]) {
+      const sessionId = await open()
+      const thread = crypto.randomUUID()
+      const pausedAt = new Date()
+
+      await agentConversations().insertOne({
+        sessionId: thread,
+        userId: USER,
+        teamId: TEAM,
+        parentSessionId: sessionId,
+      } as never)
+      const pause = await openTurnPause({
+        teamId: TEAM,
+        sessionId,
+        ownerUserId: USER,
+        turnKey: 'turn',
+        streamId: 'stream',
+        code: 'repeat',
+        count: 12,
+        tool: null,
+        summary: { steps: 12, failed: 0, tools: [] },
+        pausedAt,
+        expiresAt: new Date(pausedAt.getTime() + 60_000),
+      })
+
+      await Bun.sleep(2)
+      const first = { userId: USER, sessionId: fromThread ? thread : sessionId }
+
+      expect(await heldAgain(first, 'pay_invoice', { invoice: '1' })).toBeUndefined()
+      await Bun.sleep(2)
+      await finishTurnPause((await settleTurnPause(pause!._id, 'resuming', { via: 'button' }))!)
+      await Bun.sleep(2)
+      expect(
+        await heldAgain({ userId: USER, sessionId }, 'pay_invoice', { invoice: '1' }),
+      ).toContain('Not done')
+    }
+  })
+
+  /** The Task and the threads under it, each opened by the one before. */
+  const family = async (threads: number) => {
+    const line = [await open()]
+
+    for (let index = 0; index < threads; index++) {
+      const sessionId = crypto.randomUUID()
+
+      await agentConversations().insertOne({
+        sessionId,
+        userId: USER,
+        teamId: TEAM,
+        parentSessionId: line.at(-1),
+      } as never)
+      line.push(sessionId)
+    }
+
+    return line.map((sessionId) => ({ userId: USER, sessionId }))
+  }
+  const pauseOf = async (sessionId: string, ttlMs = 60_000) => {
+    const pausedAt = new Date()
+    const pause = await openTurnPause({
+      teamId: TEAM,
+      sessionId,
+      ownerUserId: USER,
+      turnKey: 'turn',
+      streamId: 'stream',
+      code: 'repeat',
+      count: 12,
+      tool: null,
+      summary: { steps: 12, failed: 0, tools: [] },
+      pausedAt,
+      expiresAt: new Date(pausedAt.getTime() + ttlMs),
+    })
+
+    await Bun.sleep(2)
+
+    return pause!
+  }
+  const pauseAndGoOn = async (sessionId: string) => {
+    const pause = await pauseOf(sessionId)
+
+    await finishTurnPause((await settleTurnPause(pause._id, 'resuming', { via: 'button' }))!)
+    await Bun.sleep(2)
+  }
+
+  test('a stop counts wherever it was: in the thread that paid, or between it and the Task', async () => {
+    answers('rejected')
+    // Who pays, whose turn is paused and goes on, and who pays again: 0 is the Task.
+    for (const [pays, stops, again] of [
+      [1, 1, 0],
+      [2, 1, 2],
+      [2, 1, 0],
+      [2, 2, 1],
+    ] as const) {
+      const line = await family(2)
+
+      expect(await heldAgain(line[pays]!, 'pay_invoice', { invoice: '1' })).toBeUndefined()
+      await Bun.sleep(2)
+      await pauseAndGoOn(line[stops]!.sessionId)
+      expect(await heldAgain(line[again]!, 'pay_invoice', { invoice: '1' })).toContain('Not done')
+    }
+    expect(lines).toHaveLength(4)
+  })
+
+  test('a thread whose turn was cut short after paying holds the Task too', async () => {
+    answers('rejected')
+    for (const end of ['error', 'timeout', 'cancelled'] as const) {
+      const [task, thread, other] = await family(2)
+      const cut = async (sessionId: string) => {
+        noteBergaRunEnd({ userId: USER, teamId: TEAM, sessionId }, end)
+        await Bun.sleep(50)
+      }
+
+      await cut(thread!.sessionId)
+      await heldAgain(thread!, 'pay_invoice', { invoice: '1' })
+      await cut(other!.sessionId)
+      // Neither a cut before it paid, nor one in a thread that had no part in it.
+      expect(await heldAgain(task!, 'pay_invoice', { invoice: '1' })).toBeUndefined()
+      await heldAgain(thread!, 'pay_invoice', { invoice: '2' })
+      await cut(thread!.sessionId)
+      for (const who of [task!, other!])
+        expect(await heldAgain(who, 'pay_invoice', { invoice: '2' })).toContain('Not done')
+    }
+    expect(lines).toHaveLength(3)
+  })
+
+  test('so does one still waiting in a pause, but not its own late call', async () => {
+    answers('rejected')
+    const [task, thread] = await family(1)
+
+    await pauseOf(thread!.sessionId)
+    for (let call = 0; call < 2; call++)
+      expect(await heldAgain(thread!, 'pay_invoice', { invoice: '1' })).toBeUndefined()
+    for (let call = 0; call < 2; call++)
+      expect(await heldAgain(task!, 'pay_invoice', { invoice: '1' })).toContain('Not done')
+    expect(lines).toHaveLength(1)
+  })
+
+  test('the reminder a silent thread gets counts like one to the Task', async () => {
+    answers('rejected')
+    const [task, thread] = await family(1)
+
+    await heldAgain(thread!, 'pay_invoice', { invoice: '1' })
+    await Bun.sleep(2)
+    await agentMessages().insertOne({
+      sessionId: thread!.sessionId,
+      userId: USER,
+      index: 1,
+      role: 'user',
+      messageId: threadReminderId(thread!.sessionId, 'delegation'),
+      parts: [],
+      createdAt: new Date(),
+    } as never)
+    await Bun.sleep(2)
+    for (const who of [thread!, task!])
+      expect(await heldAgain(who, 'pay_invoice', { invoice: '1' })).toContain('Not done')
+  })
+
+  test('a stop in a thread that had no part in it asks nothing', async () => {
+    answers('rejected')
+    const [task, thread] = await family(1)
+
+    await heldAgain(task!, 'pay_invoice', { invoice: '1' })
+    await Bun.sleep(2)
+    await pauseAndGoOn(thread!.sessionId)
+    expect(await heldAgain(task!, 'pay_invoice', { invoice: '1' })).toBeUndefined()
+    expect(lines).toEqual([])
+  })
+
+  test('a pause that ran out counts once it has, though nobody answered it', async () => {
+    answers('rejected')
+    for (const ttlMs of [60_000, 1]) {
+      const who = { userId: USER, sessionId: await open() }
+
+      await heldAgain(who, 'pay_invoice', { invoice: '1' })
+      await Bun.sleep(2)
+      const { _id } = await pauseOf(who.sessionId, ttlMs)
+
+      await Bun.sleep(5)
+      const held = await heldAgain(who, 'pay_invoice', { invoice: '1' })
+
+      expect((await turnPauses().findOne({ _id }))?.status).toBe('paused')
+      if (ttlMs === 1) expect(held).toContain('Not done')
+      else expect(held).toBeUndefined()
+    }
+  })
+
+  test('going on after a usage limit cut the turn holds them too', async () => {
+    answers('rejected')
+    const who = { userId: USER, sessionId: await open() }
+
+    await heldAgain(who, 'pay_invoice', { invoice: '1' })
+    await Bun.sleep(2)
+    await agentMessages().insertOne({
+      sessionId: who.sessionId,
+      userId: USER,
+      index: 1,
+      role: 'user',
+      messageId: 'first-after-limit-1',
+      parts: [],
+      createdAt: new Date(),
+    } as never)
+    await Bun.sleep(2)
+    expect(await heldAgain(who, 'pay_invoice', { invoice: '1' })).toContain('Not done')
   })
 
   test('a payment is remembered however much is made after it', async () => {

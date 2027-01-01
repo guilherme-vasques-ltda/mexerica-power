@@ -5,17 +5,15 @@ import { systemSender } from '@/lib/agent/message-system-sender'
 import { speaksInOf } from '@/lib/agent/pending-message-types'
 import { safeToolName } from '@/mexerica/turn-pause/observer'
 
-import { LIMIT_SENDER } from './sender'
+import { LIMIT_NOTE_ID, LIMIT_SENDER } from './sender'
 
 import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
 
-const NOTE_ID = /^(.+)-after-limit-(\d+)$/u
-
-export const isLimitNote = (messageId: string | undefined) => NOTE_ID.test(messageId ?? '')
+export const isLimitNote = (messageId: string | undefined) => LIMIT_NOTE_ID.test(messageId ?? '')
 
 /** One per cut: a message cut again asks under its next number. */
 function noteId(messageId: string) {
-  const [, first = messageId, count = '0'] = NOTE_ID.exec(messageId) ?? []
+  const [, first = messageId, count = '0'] = LIMIT_NOTE_ID.exec(messageId) ?? []
 
   return `${first}-after-limit-${String(Number(count) + 1)}`
 }

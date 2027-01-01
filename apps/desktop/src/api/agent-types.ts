@@ -157,6 +157,8 @@ export type AgentConversation = AgentDecisionCardState & {
   }
   /** Mexerica (MEP-2700): who ran the work; absent from an older server. */
   workExecution?: import('../mexerica/work-executor/types').WorkExecution
+  /** A message waits here for its turn to start; older servers do not say. */
+  queued?: boolean
   /** A step nobody approved in time, still to be answered; older servers do not say. */
   expiredApproval?: boolean
   /** The last structured report the agent filed on this conversation; `ready` awaits review. */
