@@ -46,6 +46,8 @@ export type SavedHostDeps = Pick<RunnerDeps, 'engine' | 'work' | 'volume' | 'loc
   moved: () => void
 }
 
+/** These change nothing that would have to be done again. */
+const LEAVES_NOTHING = new Set(['control', 'clear', 'find', 'point'])
 const DONE = { handled: true, ok: true, intent: 'control' } as const
 
 export function createSavedHost(deps: SavedHostDeps) {
@@ -160,10 +162,11 @@ export function createSavedHost(deps: SavedHostDeps) {
     const said = withoutFillers(text)
 
     if (!result.handled || parseLocalVoiceControl(said) === 'cancel') runner.cut()
-    else if (result.ok && result.intent !== 'point' && switchedOn()) {
-      const step = await instantDone(said, deps.target)
+    else if (result.ok && !LEAVES_NOTHING.has(result.intent) && switchedOn()) {
+      // A command that worked with no step of its own, such as "again", is still part of it.
+      const step = (await instantDone(said, deps.target)) ?? 'other'
 
-      if (step) recorder.add(`instant:${randomUUID()}`, [step])
+      recorder.add(`instant:${randomUUID()}`, [step])
     }
 
     return result

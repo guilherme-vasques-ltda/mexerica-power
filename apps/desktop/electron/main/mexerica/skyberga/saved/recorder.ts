@@ -101,10 +101,12 @@ export function createRecorder(session: () => string | null, now: () => number =
       if (turnId.startsWith(SAVED_TURN)) return
       add(
         turnId,
-        reports.flatMap(({ index, status, askedName }): Done[] => {
+        reports.flatMap(({ index, status, reason, askedName }): Done[] => {
           const step = steps[index]
 
-          if (status === 'failed') return []
+          // At these the person does the step by hand and the work goes on: it is part of it.
+          if (status === 'failed' && reason === 'locked') return ['secret']
+          if (status === 'failed') return reason === 'protected_app' ? ['other'] : []
           if (status === 'cancelled' || status === 'uncertain')
             return [step.ends ? 'ends' : 'other']
 
