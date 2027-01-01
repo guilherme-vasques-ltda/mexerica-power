@@ -40,12 +40,19 @@ export const outOfUsageUntilReset = (error: unknown): boolean =>
   usageNoticeResets(providerNotice(error) ?? '') &&
   !turnProduced(error)
 
+/** The same limit, once the turn had acted: it goes on from there, and never runs again. */
+export const limitCutTurn = (error: unknown): boolean =>
+  turnProduced(error) &&
+  Boolean(runtimeUsageExhaustedMessage(error)) &&
+  usageNoticeResets(providerNotice(error) ?? '')
+
 /**
  * The provider's own 429, in the form each adapter reports it: Claude Code's `API Error: <status>`
  * and Codex's last retry status. Anchored, because a notice that merely quotes a 429 — an MCP
  * server's upstream failure, a count — is a failure of the turn's work, not a refusal to run it.
  */
-const PROVIDER_RATE_LIMIT = /^(?:API Error: 429\b|exceeded retry limit, last status: 429\b)/u
+const PROVIDER_RATE_LIMIT =
+  /^(?:API Error: 429\b|The model provider refused the request: 429: |exceeded retry limit, last status: 429\b)/u
 
 /**
  * The errors of turns that answered, thought or ran a tool before they failed. The queues above a

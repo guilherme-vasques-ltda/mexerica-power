@@ -26,6 +26,9 @@ import { settleNewsRuns } from '@/mexerica/news-only/runs'
 import { isPublicSearchNotice } from '@/mexerica/engine/public-search-notice'
 import { claimReadsDelivery, readsFireStands } from '@/mexerica/scheduled-gate/reads/delivery'
 import { recordReadsDrop } from '@/mexerica/scheduled-gate/reads/drop'
+import { LIMIT_SENDER } from '@/mexerica/limit-continuation/sender'
+import { continuesAfterLimit } from '@/mexerica/limit-continuation/continue'
+import { CannotContinueError, isLimitNote } from '@/mexerica/limit-continuation/note'
 import { heldOver } from '@/mexerica/queue-delivery/holds'
 import { keepUnrunAsk } from '@/mexerica/queue-delivery/unrun-ask'
 import { filterAutomaticFollowups } from '@/mexerica/todo-policy/continuation'
@@ -262,6 +265,9 @@ async function permitsTopicDelivery(
       (await mayDeliverBotTopicRelay(target, item.metadata, item.id, item.renderedText))
     )
   if (!target.botTopicOf || continuesTopicPause(target, item)) return true
+  // What goes on with its owner's own turn in the topic.
+  if (isLimitNote(item.id) && item.metadata?.sender.id === LIMIT_SENDER && !item.speaksIn)
+    return item.actorUserId === target.userId
 
   return (
     item.source === 'agent.resource' &&
@@ -422,11 +428,24 @@ export async function runTurn(
         ...(fresh.every((message) => channelIdOf(message)) ? { channelWoken: true } : {}),
         clientResendsRefusal: !publicSearch,
         ...(!publicSearch && waitsForUsage(fresh) ? { waitsOutUsage: true } : {}),
+        ...(publicSearch ? {} : { startedBy: head }),
         ...(data.trigger ? { trigger: data.trigger } : {}),
       })
       .catch(async (error: unknown) => {
         // A fire a reads check let through is never parked in the shared queue to be tried again.
         if (head.gateConsent) throw error
+        // What goes on with it already waits in the queue, and the posts it read stay read.
+        if (continuesAfterLimit(error)) {
+          taken = []
+          for (const channelId of new Set(
+            fresh.flatMap((m) => channelIdOf(m) ?? speaksInOf(m) ?? []),
+          ))
+            await noteReplyFailed(channelId, data.targetSessionId, error)
+
+          return null
+        }
+        if (error instanceof CannotContinueError && head.speaksIn)
+          await noteReplyFailed(head.speaksIn, data.targetSessionId, error)
         const offline = reconnecting(error, head)
         const draining = error instanceof AppError && error.code === 'server_draining'
         const limited = waitsForUsage(fresh) && outOfUsageUntilReset(error)

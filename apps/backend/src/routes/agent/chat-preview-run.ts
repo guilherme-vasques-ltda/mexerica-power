@@ -105,6 +105,8 @@ export type PreviewChatTurnArgs = {
   clientResendsRefusal?: boolean
   /** A headless caller that puts its messages back while its agent is out of usage. */
   waitsOutUsage?: boolean
+  /** The queued message a headless turn runs, for the one that goes on if a limit cuts it. */
+  startedBy?: PendingUserMessage
   /** The message this turn runs: a refusal puts it at the head of the session queue. */
   queued?: PendingUserMessage
   /** `queued` was sent just now and never waited there, so a Stop is aimed at it. */

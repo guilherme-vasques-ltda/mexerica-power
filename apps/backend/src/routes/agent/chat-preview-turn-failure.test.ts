@@ -442,7 +442,11 @@ test('a limit that cuts a turn after it ran a tool records it, and its message n
   expect(persisted.at(-1)!.messages.at(-1)!.parts).toContainEqual(
     expect.objectContaining({ toolCallId: 'saved', state: 'output-available' }),
   )
-  expect(await drainPendingUserMessages('user-failure', 'session-failure')).toEqual([])
+  const [next, ...others] = await drainPendingUserMessages('user-failure', 'session-failure')
+
+  expect(others).toEqual([])
+  expect(next).toMatchObject({ id: 'user-message-after-limit-1', usageHold: expect.any(Object) })
+  expect(next!.renderedText).not.toContain('fix it')
 })
 
 // Claude Code reports a 429 after its own retries on any model call in the turn, so one arrives
@@ -610,6 +614,12 @@ test('a direct send whose agent is out of usage is still recorded with the reaso
   expect(persisted.at(-1)!.messages.at(-1)!.parts).toContainEqual(
     expect.objectContaining({ type: 'turn-interrupted' }),
   )
+  // What goes on with it waits for the limit, never the message itself.
+  const { drainPendingUserMessages } = await import('@/lib/agent/pending-messages')
+
+  expect(await drainPendingUserMessages('user-failure', 'session-failure')).toEqual([
+    expect.objectContaining({ id: 'user-message-after-limit-1' }),
+  ])
 })
 
 // #2872: a direct send carries its message too, for a refusal to queue, and Stop used to queue it.
