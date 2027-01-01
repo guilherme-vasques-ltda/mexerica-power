@@ -121,16 +121,16 @@ export async function type(panel, text) {
   await until('the bar to take a request', async () => {
     await expand(panel)
 
-    return panel.evaluate(`Boolean(document.querySelector('input[type=text]'))`)
+    return panel.evaluate(`Boolean(document.querySelector('input[type=text]:not([data-numbers-input])'))`)
   })
   await panel.evaluate(`(() => {
-    const input = document.querySelector('input[type=text]')
+    const input = document.querySelector('input[type=text]:not([data-numbers-input])')
     input.focus()
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, ${JSON.stringify(text)})
     input.dispatchEvent(new Event('input', { bubbles: true }))
   })()`)
   await sleep(100)
   await panel.evaluate(
-    `document.querySelector('input[type=text]').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))`,
+    `document.querySelector('input[type=text]:not([data-numbers-input])').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))`,
   )
 }
