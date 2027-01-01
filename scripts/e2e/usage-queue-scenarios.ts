@@ -194,32 +194,25 @@ export const usageQueueScenarios: Scenario[] = [
       }
     },
   },
-  ...['daily', 'weekly', 'monthly'].map(
-    (limit): Scenario => ({
-      // The other side of the scenario above: this limit renews, so the message waits for it.
-      name: `a provider key out of its ${limit} limit holds the queued message instead of failing it`,
-      run: async (page, stack) => {
-        const release = join(artifacts, 'release')
+  ...['daily', 'weekly', 'monthly'].map((limit): Scenario => ({
+    // The other side of the scenario above: this limit renews, so the message waits for it.
+    name: `a provider key out of its ${limit} limit holds the queued message instead of failing it`,
+    run: async (page, stack) => {
+      const release = join(artifacts, 'release')
 
+      rmSync(release, { force: true })
+      try {
+        await refuseQueued(page, stack, `key-${limit}`, `Spent key E2E_KEY_${limit.toUpperCase()}`)
+        await page.getByText(HELD).waitFor()
+        await page.screenshot({ path: `${artifacts}/key-${limit}-limit-held-queue.png` })
+        if (await page.getByText('Request failed').isVisible())
+          throw new Error(`A message refused for a ${limit} limit shows as a failed request`)
+        await page.getByRole('button', { name: 'Take back' }).click()
+      } finally {
         rmSync(release, { force: true })
-        try {
-          await refuseQueued(
-            page,
-            stack,
-            `key-${limit}`,
-            `Spent key E2E_KEY_${limit.toUpperCase()}`,
-          )
-          await page.getByText(HELD).waitFor()
-          await page.screenshot({ path: `${artifacts}/key-${limit}-limit-held-queue.png` })
-          if (await page.getByText('Request failed').isVisible())
-            throw new Error(`A message refused for a ${limit} limit shows as a failed request`)
-          await page.getByRole('button', { name: 'Take back' }).click()
-        } finally {
-          rmSync(release, { force: true })
-        }
-      },
-    }),
-  ),
+      }
+    },
+  })),
   {
     // A disabled provider key (403) is a sign-in to repair: the turn fails once and is not retried.
     name: 'a disabled provider key tells the person to sign in again and is not retried',
