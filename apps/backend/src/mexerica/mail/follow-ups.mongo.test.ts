@@ -1028,3 +1028,112 @@ test('ending the stock condition discards its private source and leaves the orig
   expect(saved.dueAt).toBe(at(17))
   await expect(run({ action: 'stockSource', ...record, version: saved.version })).rejects.toThrow()
 })
+
+test('20 labeled privacy, cancellation and concurrency cases keep the stock result private', async () => {
+  const target = await createStockWatch()
+  const read = { action: 'stockSource', ...target } as const
+  const write = { action: 'recordStock', ...target } as const
+
+  await run({ ...write, revision: 0, available: 0 }, scope, stockClock(1))
+  await run({ ...write, revision: 1, available: 2 }, scope, stockClock(2))
+  expect(await proof(3)).toBeDefined()
+  const another = await newPerson()
+  const readAt = (action: FollowUpAction = read, person = scope) =>
+    run(action, person, stockClock(3))
+  const testThread = async (...messages: typeof thread) => {
+    thread = messages
+    try {
+      return await proof(3)
+    } finally {
+      thread = [letter(false)]
+    }
+  }
+  const whenDisabled = async (name: string) => {
+    process.env[name] = 'false'
+    try {
+      return await proof(3)
+    } finally {
+      process.env[name] = 'true'
+    }
+  }
+  const whenGmailRevoked = async (inFlight: boolean) => {
+    if (inFlight)
+      during = async () => {
+        revoked = true
+      }
+    else revoked = true
+    try {
+      return await proof(3)
+    } finally {
+      revoked = false
+      during = undefined
+    }
+  }
+  const whenEmailOff = async () => {
+    await briefPreferences().updateOne(scope, { $set: { email: false } })
+    try {
+      return await proof(3)
+    } finally {
+      await briefPreferences().updateOne(scope, { $set: { email: true } })
+    }
+  }
+  const withCopy = letter(false)
+
+  withCopy.payload?.headers?.push({ name: 'Cc', value: 'someone@example.test' })
+  const forwarded = letter(false)
+  const subject = forwarded.payload?.headers?.find(({ name }) => name === 'Subject')
+
+  if (subject) subject.value = 'Fwd: Fictitious request'
+  const cases: Array<[string, () => Promise<unknown>]> = [
+    ['other team', () => readAt(read, { ...scope, teamId: another.teamId })],
+    ['other member', () => readAt(read, { ...scope, userId: another.userId })],
+    ['other account', () => readAt({ ...read, accountId: crypto.randomUUID() })],
+    ['other message', () => readAt({ ...read, messageId: 'ffee' })],
+    ['other stock source', () => readAt({ ...read, sourceId: crypto.randomUUID() })],
+    ['old wait version', () => readAt({ ...read, version: crypto.randomUUID() })],
+    ['stale stock write', () => readAt({ ...write, revision: 1, available: 0 })],
+    ['stock capability disabled', () => whenDisabled(stockFlag)],
+    ['Gmail follow-up capability disabled', () => whenDisabled(flag)],
+    ['email notices turned off', whenEmailOff],
+    ['Gmail disconnected', () => whenGmailRevoked(false)],
+    ['Gmail access lost between reads', () => whenGmailRevoked(true)],
+    ['original message deleted', () => testThread()],
+    ['original message in spam', () => testThread({ ...letter(false), labelIds: ['SPAM'] })],
+    [
+      'different original sender',
+      () => testThread(letter(false, false, '', 'someone@example.test')),
+    ],
+    ['third party copied on the original', () => testThread(withCopy)],
+    ['forwarded original', () => testThread(forwarded)],
+    [
+      'direct cancellation',
+      () => testThread(letter(false), letter(false, true, 'Pode desconsiderar.')),
+    ],
+    [
+      'reply already fulfills request',
+      () => testThread(letter(false), letter(true, true, 'Enviei os pedidos.')),
+    ],
+    ['authorization expired', () => proof(26 * 60)],
+  ]
+  const start = performance.now()
+  const leaked = []
+
+  for (const [reason, action] of cases) {
+    const result = await action().catch(() => undefined)
+
+    if (result) leaked.push(reason)
+  }
+  process.stdout.write(
+    JSON.stringify({
+      stock_rehearsal: {
+        blocked: cases.length,
+        false_alarms: leaked.length,
+        duration_ms: Math.round((performance.now() - start) * 100) / 100,
+        model_calls: 0,
+      },
+    }) + '\n',
+  )
+  expect(cases).toHaveLength(20)
+  expect(leaked).toEqual([])
+  expect(await proof(4)).toBeDefined()
+})
