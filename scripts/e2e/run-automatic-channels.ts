@@ -143,7 +143,7 @@ await prove(async () => {
             cards += 1
           }
 
-          if ((await agent.read()).activeStreamId) busyAt = Date.now()
+          if ((await agent.read()).runtimeState?.state === 'active') busyAt = Date.now()
           // OpenCode ends its turn on a refusal, and the server calls it again a few times.
           const stopped = refusals() > refusedBefore && Date.now() - busyAt > QUIET_MS
 
