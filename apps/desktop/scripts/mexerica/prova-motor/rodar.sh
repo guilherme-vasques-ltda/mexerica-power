@@ -13,6 +13,7 @@ ditto -x -k /tmp/main.zip "$SCRATCH/packed"
 ditto "$SCRATCH/packed/Mexerica.app" /Applications/Mexerica.app
 bash "$D/tcc.sh"
 export PATH="$HOME/t/node_modules/.bin:$PATH"
+(cd "$HOME/src/apps/backend" && bun install --frozen-lockfile && node --input-type=module -e "await import('mongodb')")
 if ! command -v mongod >/dev/null; then
   curl -fsSL https://fastdl.mongodb.org/osx/mongodb-macos-arm64-8.0.32.tgz -o "$SCRATCH/mongo.tgz"
   tar -xzf "$SCRATCH/mongo.tgz" -C "$SCRATCH"
