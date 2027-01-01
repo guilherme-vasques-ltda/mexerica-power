@@ -5,6 +5,7 @@ import { sameSurface } from './surface-policy.ts'
 import { sameWindow } from './window-view.ts'
 import type { StepReport } from './step-left.ts'
 import type { Place, Shown } from './step-place.ts'
+import { untilStill } from './step-still.ts'
 import { otherTab } from './step-tab.ts'
 import { moves } from './work-step.ts'
 import type { Sight, StepWindow } from './window-view.ts'
@@ -26,20 +27,25 @@ export type Refused = { step: WorkStep; window: StepWindow | undefined }
 
 const plain = (text: string) => text.normalize('NFKC').toLowerCase().trim()
 
+/** Whether the control of a refused step is not among those the Bot would be told of. */
+export function misses({ screen }: Sight, refused: Refused | undefined) {
+  const wanted = plain(refused?.step.selector?.redactedLabel ?? '')
+
+  return wanted !== '' && screen.controls.every(({ label }) => !plain(label).includes(wanted))
+}
+
 /** `GAVE_UP`, but a control that same window does not have is still told as not found. */
 export function gaveUpWith(
   reason: NonNullable<StepReport['reason']>,
   refused: Refused | undefined,
   sight: Sight | null,
 ): SkybergaErrorCode | undefined {
-  const wanted = plain(refused?.step.selector?.redactedLabel ?? '')
   const absent =
     reason === 'target_changed' &&
-    wanted !== '' &&
     sight !== null &&
     !sight.screen.more &&
     (!refused?.window || sameSurface(sight.window, refused.window)) &&
-    sight.screen.controls.every(({ label }) => !plain(label).includes(wanted))
+    misses(sight, refused)
 
   return absent ? 'target_not_found' : GAVE_UP[reason]
 }
@@ -241,10 +247,13 @@ async function fieldRefusal(
     : reason
 }
 
+const STEADY: ReadonlySet<ToolRefusal> = new Set(['target_changed', 'not_found'])
+
 type Check = {
   place: Place | null
   look: () => Promise<Sight | null>
-  appears: (step: WorkStep) => Promise<boolean>
+  /** `over`: nobody waits for it any more. */
+  appears: (step: WorkStep, over?: AbortSignal) => Promise<boolean>
 }
 
 export function refusalCheck(
@@ -257,8 +266,10 @@ export function refusalCheck(
   const cold = step.step?.action === 'type_text' && openedOrigin(steps, index) !== null
   let until = 0
   let tries = 1
+  const comes = untilStill(signal)
 
   return async (reason: ToolRefusal, { place, look, appears }: Check) => {
+
     if (!MAY_BE_LATE.has(reason) || (step.ends && reason === 'person_busy')) return reason
     const failure = () => fieldRefusal(reason, step, place, look)
 
@@ -279,7 +290,7 @@ export function refusalCheck(
     if (
       !signal.aborted &&
       performance.now() < until &&
-      (await appears(step)) &&
+      (await (cold || !STEADY.has(reason) ? appears(step) : comes((over) => appears(step, over), look, until))) &&
       performance.now() < until
     )
       return null

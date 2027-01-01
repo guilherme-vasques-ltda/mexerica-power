@@ -78,10 +78,49 @@ function inRow({ status, failures, repeated }: Record<string, unknown>) {
   )
 }
 
+type Control = { role: string; label: string; on?: boolean; text?: string }
+
+const STILL_OPEN =
+  'NOT DONE YET: an editor is still open over the window, and what was written in it may not be saved. ' +
+  'Press return, look, and say it is done only when screen no longer has editorOpen. ' +
+  'If nothing was written in it, go on.'
+
+/** One line for each control, a third of what it takes as JSON. */
+const asLines = (controls: Control[]) =>
+  controls
+    .map(({ role, label, on, text }) =>
+      [
+        role,
+        JSON.stringify(label),
+        on === undefined ? '' : on ? 'on' : 'off',
+        text && `= ${JSON.stringify(text)}`,
+      ]
+        .filter(Boolean)
+        .join(' '),
+    )
+    .join('\n')
+
+const reportsOpenEditor = (screen: unknown) =>
+  !!screen && typeof screen === 'object' && 'editorOpen' in screen && screen.editorOpen === true
+
+/** The screen as the Agent reads it. */
+function readable(screen: unknown) {
+  if (!screen || typeof screen !== 'object' || !('controls' in screen)) return screen
+
+  const { controls } = screen
+
+  return Array.isArray(controls) && controls.length
+    ? { ...screen, controls: asLines(controls) }
+    : screen
+}
+
 export function stepResult(report: Record<string, unknown>) {
   if (!Array.isArray(report.steps)) return toolResult(report)
+  const open = report.status === 'done' && reportsOpenEditor(report.screen)
   const note =
-    report.fieldsBeforePause === true ? BEFORE_PAUSE : (afterPause(report) ?? inRow(report))
+    report.fieldsBeforePause === true
+      ? BEFORE_PAUSE
+      : (afterPause(report) ?? inRow(report) ?? (open ? STILL_OPEN : undefined))
   const steps = report.steps.map((step) => {
     if (step?.status !== 'uncertain' || step.reason !== 'cancelled') return step
     const { reason: _interruption, ...result } = step
@@ -89,5 +128,13 @@ export function stepResult(report: Record<string, unknown>) {
     return result
   })
 
-  return toolResult({ ...report, steps, ...(note && { note }) })
+  const result = {
+    ...report,
+    ...(open && { status: 'unfinished' }),
+    steps,
+    ...('screen' in report && { screen: readable(report.screen) }),
+    ...(note && { note }),
+  }
+
+  return toolResult(result, 'compact')
 }

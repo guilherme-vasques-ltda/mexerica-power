@@ -913,6 +913,32 @@
     {
       "kind": "improved",
       "text": {
+        "en": "On Mac, **Skyberga** now reads a long page to its end, sees which options are already chosen and notices when a calendar event is still open and not saved.",
+        "pt-BR": "No Mac, a **Skyberga** agora lê uma página longa até o fim, vê quais opções já estão marcadas e percebe quando um evento da agenda ainda está aberto, sem salvar.",
+        "pt-PT": "No Mac, a **Skyberga** lê agora uma página longa até ao fim, vê que opções já estão marcadas e repara quando um evento do calendário ainda está aberto, por guardar.",
+        "es": "En el Mac, **Skyberga** ahora lee una página larga hasta el final, ve qué opciones ya están marcadas y nota cuando un evento del calendario sigue abierto, sin guardar.",
+        "es-AR": "En la Mac, **Skyberga** ahora lee una página larga hasta el final, ve qué opciones ya están marcadas y se da cuenta cuando un evento del calendario sigue abierto, sin guardar.",
+        "fr": "Sur Mac, **Skyberga** lit désormais une longue page jusqu’au bout, voit quelles options sont déjà choisies et remarque quand un événement du calendrier est encore ouvert, non enregistré.",
+        "it": "Sul Mac, **Skyberga** ora legge una pagina lunga fino in fondo, vede quali opzioni sono già scelte e si accorge quando un evento del calendario è ancora aperto e non salvato.",
+        "de": "Auf dem Mac liest **Skyberga** lange Seiten jetzt bis zum Ende, sieht, welche Optionen schon gewählt sind, und bemerkt, wenn ein Kalendertermin noch offen und nicht gesichert ist.",
+        "pl": "Na Macu **Skyberga** czyta teraz długą stronę do końca, widzi, które opcje są już zaznaczone, i zauważa, gdy wydarzenie w kalendarzu jest wciąż otwarte i niezapisane.",
+        "ru": "На Mac **Skyberga** теперь читает длинную страницу до конца, видит, какие варианты уже выбраны, и замечает, если событие календаря ещё открыто и не сохранено.",
+        "uk": "На Mac **Skyberga** тепер читає довгу сторінку до кінця, бачить, які варіанти вже вибрано, і помічає, якщо подія календаря ще відкрита й не збережена.",
+        "id": "Di Mac, **Skyberga** kini membaca halaman panjang sampai akhir, melihat opsi mana yang sudah dipilih, dan tahu bila acara kalender masih terbuka dan belum disimpan.",
+        "ja": "Mac で、**Skyberga** が長いページを最後まで読み、選択済みの項目を見分け、カレンダーの予定が開いたままで保存されていないことに気づくようになりました。",
+        "ko": "Mac에서 **Skyberga**가 긴 페이지를 끝까지 읽고, 이미 선택된 항목을 알아보며, 캘린더 일정이 저장되지 않은 채 열려 있으면 알아차립니다.",
+        "zh-CN": "在 Mac 上，**Skyberga** 现在会把长页面读到最后，看得出哪些选项已选中，并能发现日历事件仍处于打开、未保存的状态。",
+        "zh-TW": "在 Mac 上，**Skyberga** 現在會把長頁面讀到最後，看得出哪些選項已選取，並能發現行事曆活動仍處於開啟、未儲存的狀態。",
+        "th": "บน Mac **Skyberga** อ่านหน้าที่ยาวจนจบ เห็นว่าตัวเลือกใดถูกเลือกแล้ว และรู้เมื่อกิจกรรมในปฏิทินยังเปิดอยู่และยังไม่ได้บันทึก",
+        "hi": "Mac पर **Skyberga** अब लंबा पेज अंत तक पढ़ता है, देखता है कि कौन से विकल्प पहले से चुने हैं, और पहचान लेता है जब कैलेंडर का इवेंट अब भी खुला है और सहेजा नहीं गया।",
+        "bn": "Mac-এ **Skyberga** এখন লম্বা পেজ শেষ পর্যন্ত পড়ে, কোন বিকল্প আগে থেকেই বাছা আছে তা দেখে, আর ক্যালেন্ডারের ইভেন্ট খোলা ও অসংরক্ষিত থাকলে তা বুঝতে পারে।",
+        "ur": "Mac پر **Skyberga** اب لمبا صفحہ آخر تک پڑھتا ہے، دیکھتا ہے کہ کون سے اختیارات پہلے سے چنے ہوئے ہیں، اور جان لیتا ہے جب کیلنڈر کا ایونٹ ابھی کھلا ہو اور محفوظ نہ ہوا ہو۔",
+        "gn": "Mac-pe, **Skyberga** omoñe'ẽ ko'ág̃a peteĩ página puku ipaha peve, ohecha mba'e opción-pa ojeporavóma ha ohechakuaa peteĩ evento calendario-pegua oĩramo gueteri abierto, noñeñongatúi."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
         "en": "Installing **OpenCode** from Mexerica now brings OpenCode 2, also on cloud computers. If you already have OpenCode 1 on your computer, it stays as it is.",
         "pt-BR": "Instalar o **OpenCode** pelo Mexerica agora traz o OpenCode 2, também nos computadores na nuvem. Se você já tem o OpenCode 1 no seu computador, ele fica como está.",
         "pt-PT": "Instalar o **OpenCode** pelo Mexerica traz agora o OpenCode 2, também nos computadores na nuvem. Se já tem o OpenCode 1 no seu computador, ele fica como está.",
