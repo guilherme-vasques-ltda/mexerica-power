@@ -2,4 +2,22 @@
 <!-- Project notes deleted with the account (MEP-501). -->
 <resources>
     <string name="mexerica_deletion_project_notes">Notes and decisions you wrote in projects are deleted with your account, including the ones your team uses. To keep one for the team, ask a teammate to write it again before you delete your account.</string>
+    <string name="mexerica_deletion_full_when">Within 30 days of your request, your account is disabled and we start deleting your data for good. If another service does not confirm that your connection ended, we keep trying before we finish.</string>
+    <string name="mexerica_deletion_full_now">As soon as you ask, your connections to other services, the service keys you saved and your photo are removed.</string>
+    <string name="mexerica_deletion_full_shared_team">If you own a team that has other people in it, first remove them in Members, or delete the team in Settings → General on a computer.</string>
+    <string name="mexerica_deletion_goes">What is deleted</string>
+    <string name="mexerica_deletion_goes_profile">Your email address, name, photo, phone number, sign-in methods, password vault, personal memories, instructions and Skills.</string>
+    <string name="mexerica_deletion_goes_chats">Conversations only you could open, with their files, reminders and automations.</string>
+    <string name="mexerica_deletion_goes_text">The text you wrote in conversations other people still use. A notice that the message was removed appears in its place.</string>
+    <string name="mexerica_deletion_goes_computers">The registration of your own computers in Mexerica, which are disconnected.</string>
+    <string name="mexerica_deletion_goes_teams">Teams you own where nobody else is a member. Part of their data is erased 30 days later.</string>
+    <string name="mexerica_deletion_stays">What can stay</string>
+    <string name="mexerica_deletion_stays_history">What you did on someone else’s computer stays in its history for up to 90 days, shown as “Removed person”. A command you ran there is kept as it was written.</string>
+    <string name="mexerica_deletion_stays_files">Files on your own computers. A team’s Mexerica computer you created passes to the team’s owner, with the files on it.</string>
+    <string name="mexerica_deletion_stays_team">Files, documents and Skills you saved for a team stay with the team.</string>
+    <string name="mexerica_deletion_stays_records">Records your teams need, such as AI usage, database requests and plans, stay without your name. A plan’s text, or a message from someone else, may still mention you.</string>
+    <string name="mexerica_deletion_stays_backups">Mexerica’s backups may keep your data for up to 30 days after it is deleted. If you used Mexerica Plugins, the company that provides those connections may keep records of that use for up to one year.</string>
+    <string name="mexerica_deletion_apple">End Mexerica’s access in your Apple Account</string>
+    <string name="mexerica_deletion_apple_how">Deleting your account does not do this for you. On your iPhone or iPad, open Settings, tap your name, then Sign in with Apple, choose Mexerica and delete it. Do it once you no longer need to sign in here.</string>
+    <string name="mexerica_deletion_apple_steps">See Apple’s steps</string>
 </resources>
