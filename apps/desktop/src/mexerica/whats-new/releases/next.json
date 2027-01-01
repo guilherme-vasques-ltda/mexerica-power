@@ -1301,6 +1301,32 @@
       }
     },
     {
+      "kind": "improved",
+      "text": {
+        "en": "On **Pi**, an Agent's first message now takes less than half the space it did before, so the conversation has more room and uses less of your plan or credit. It keeps every tool it had.",
+        "pt-BR": "No **Pi**, a primeira mensagem de um Agente agora ocupa menos da metade do espaço de antes: sobra mais lugar para a conversa e ela gasta menos do seu plano ou crédito. Nenhuma ferramenta saiu.",
+        "pt-PT": "No **Pi**, a primeira mensagem de um Agente ocupa agora menos de metade do espaço de antes: sobra mais lugar para a conversa e gasta menos do seu plano ou crédito. Nenhuma ferramenta saiu.",
+        "es": "En **Pi**, el primer mensaje de un Agente ocupa ahora menos de la mitad que antes: queda más espacio para la conversación y gasta menos de tu plan o crédito. Conserva todas sus herramientas.",
+        "es-AR": "En **Pi**, el primer mensaje de un Agente ahora ocupa menos de la mitad que antes: queda más espacio para la conversación y gasta menos de tu plan o crédito. Conserva todas sus herramientas.",
+        "fr": "Sur **Pi**, le premier message d’un Agent prend maintenant moins de la moitié de la place d’avant : la conversation a plus d’espace et consomme moins de votre forfait ou crédit. Il garde tous ses outils.",
+        "it": "Su **Pi**, il primo messaggio di un Agente ora occupa meno della metà dello spazio di prima: resta più posto per la conversazione e consuma meno del tuo piano o credito. Conserva tutti gli strumenti.",
+        "de": "Auf **Pi** braucht die erste Nachricht eines Agenten jetzt weniger als halb so viel Platz wie zuvor: Es bleibt mehr Raum für die Unterhaltung, und sie verbraucht weniger von deinem Tarif oder Guthaben. Alle Werkzeuge bleiben erhalten.",
+        "pl": "W **Pi** pierwsza wiadomość Agenta zajmuje teraz mniej niż połowę dawnego miejsca: zostaje więcej miejsca na rozmowę, a z planu lub środków ubywa mniej. Agent zachowuje wszystkie narzędzia.",
+        "ru": "В **Pi** первое сообщение Агента теперь занимает меньше половины прежнего места: для разговора остаётся больше места, а план или баланс расходуется меньше. Все инструменты сохранились.",
+        "uk": "У **Pi** перше повідомлення Агента тепер займає менше половини попереднього місця: для розмови лишається більше місця, а план чи баланс витрачається менше. Усі інструменти збережено.",
+        "id": "Di **Pi**, pesan pertama Agen kini memakai kurang dari separuh ruang sebelumnya: percakapan punya lebih banyak ruang dan lebih hemat paket atau kredit Anda. Semua alatnya tetap ada.",
+        "ja": "**Pi** では、エージェントの最初のメッセージが使う容量がこれまでの半分以下になりました。会話に使える余裕が増え、プランやクレジットの消費も減ります。使えるツールはそのままです。",
+        "ko": "**Pi**에서 에이전트의 첫 메시지가 차지하는 공간이 이전의 절반 이하로 줄었습니다. 대화에 쓸 공간이 늘고 요금제나 크레딧도 덜 사용합니다. 도구는 모두 그대로입니다.",
+        "zh-CN": "在 **Pi** 上，智能体的第一条消息现在占用的空间不到以前的一半：对话有更多余地，也更省您的套餐或额度。所有工具都保留。",
+        "zh-TW": "在 **Pi** 上，智慧體的第一則訊息現在占用的空間不到以前的一半：對話有更多餘裕，也更省您的方案或額度。所有工具都保留。",
+        "th": "บน **Pi** ข้อความแรกของเอเจนต์ใช้พื้นที่ไม่ถึงครึ่งของเดิม จึงเหลือที่ให้บทสนทนามากขึ้น และใช้แพ็กเกจหรือเครดิตของคุณน้อยลง เครื่องมือทั้งหมดยังอยู่ครบ",
+        "hi": "**Pi** पर एजेंट का पहला संदेश अब पहले से आधी से भी कम जगह लेता है: बातचीत के लिए ज़्यादा जगह बचती है और आपका प्लान या क्रेडिट कम खर्च होता है। उसके सभी टूल बने हुए हैं।",
+        "bn": "**Pi**-তে এজেন্টের প্রথম বার্তা এখন আগের অর্ধেকেরও কম জায়গা নেয়: কথোপকথনের জন্য বেশি জায়গা থাকে এবং আপনার প্ল্যান বা ক্রেডিট কম খরচ হয়। তার সব টুল আগের মতোই আছে।",
+        "ur": "**Pi** پر ایجنٹ کا پہلا پیغام اب پہلے کے مقابلے میں آدھی سے بھی کم جگہ لیتا ہے: گفتگو کے لیے زیادہ جگہ بچتی ہے اور آپ کا پلان یا کریڈٹ کم خرچ ہوتا ہے۔ اس کے تمام ٹولز برقرار ہیں۔",
+        "gn": "**Pi**-pe, Agente marandu peteĩha oipuru ko'ág̃a sa'ive pe mbyte yma oipuruvaʼekuégui: hetave tenda opyta ñomongetarã ha sa'ive oiporu ne plan térã crédito. Opaite tembiporu opyta."
+      }
+    },
+    {
       "kind": "new",
       "text": {
         "en": "**Skyberga** can now keep a request under a name. Say “save this as good morning”, and next time just say “good morning”: it does the same steps on your Mac, without AI. It never saves passwords. See them in Settings › Skyberga. It can send messages too, and lets you cancel each one before it goes.",
@@ -1350,6 +1376,32 @@
         "bn": "Windows-এ, **Hermes** এখন আর প্রথম কথোপকথনের পরে উত্তর দেওয়া বন্ধ করে না।",
         "ur": "Windows پر، **Hermes** اب پہلی گفتگو کے بعد جواب دینا بند نہیں کرتا۔",
         "gn": "Windows-pe, **Hermes** ndopytavéima ñembohovái peteĩha ñemongeta rire."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "On a Mac, the app now says which AI programs are in Homebrew's folder. Mexerica does not update those, so you update them yourself.",
+        "pt-BR": "No Mac, o app agora diz quais programas de IA estão na pasta do Homebrew. O Mexerica não atualiza esses; você mesmo atualiza.",
+        "pt-PT": "No Mac, a aplicação diz agora que programas de IA estão na pasta do Homebrew. O Mexerica não atualiza esses; é você que os atualiza.",
+        "es": "En Mac, la aplicación ahora dice qué programas de IA están en la carpeta de Homebrew. Mexerica no los actualiza; los actualizas tú.",
+        "es-AR": "En Mac, la aplicación ahora dice qué programas de IA están en la carpeta de Homebrew. Mexerica no los actualiza; los actualizás vos.",
+        "fr": "Sur Mac, l’application indique maintenant quels programmes d’IA se trouvent dans le dossier de Homebrew. Mexerica ne les met pas à jour ; c’est à vous de le faire.",
+        "it": "Su Mac, l’app ora dice quali programmi di IA sono nella cartella di Homebrew. Mexerica non li aggiorna: li aggiorni tu.",
+        "de": "Auf dem Mac sagt die App jetzt, welche KI-Programme im Homebrew-Ordner liegen. Mexerica aktualisiert diese nicht, das machst du selbst.",
+        "pl": "Na Macu aplikacja pokazuje teraz, które programy AI są w folderze Homebrew. Mexerica ich nie aktualizuje, robisz to samodzielnie.",
+        "ru": "На Mac приложение теперь показывает, какие программы ИИ лежат в папке Homebrew. Mexerica их не обновляет, вы обновляете их сами.",
+        "uk": "На Mac застосунок тепер показує, які програми ШІ лежать у папці Homebrew. Mexerica їх не оновлює, ви оновлюєте їх самі.",
+        "id": "Di Mac, aplikasi kini menunjukkan program AI mana yang ada di folder Homebrew. Mexerica tidak memperbaruinya; Anda memperbaruinya sendiri.",
+        "ja": "Mac で、どの AI プログラムが Homebrew のフォルダーにあるかをアプリが表示するようになりました。Mexerica はそれらを更新しないので、ご自身で更新してください。",
+        "ko": "Mac에서 이제 어떤 AI 프로그램이 Homebrew 폴더에 있는지 앱이 알려 줍니다. Mexerica는 이를 업데이트하지 않으므로 직접 업데이트하세요.",
+        "zh-CN": "在 Mac 上，应用现在会说明哪些 AI 程序在 Homebrew 文件夹中。Mexerica 不会更新它们，需要您自己更新。",
+        "zh-TW": "在 Mac 上，應用程式現在會說明哪些 AI 程式在 Homebrew 資料夾中。Mexerica 不會更新它們，需要您自己更新。",
+        "th": "บน Mac แอปจะบอกว่าโปรแกรม AI ใดอยู่ในโฟลเดอร์ของ Homebrew Mexerica ไม่อัปเดตโปรแกรมเหล่านั้น คุณต้องอัปเดตเอง",
+        "hi": "Mac पर, ऐप अब बताता है कि कौन से AI प्रोग्राम Homebrew के फ़ोल्डर में हैं। Mexerica उन्हें अपडेट नहीं करता; उन्हें आप खुद अपडेट करते हैं।",
+        "bn": "Mac-এ, অ্যাপ এখন জানায় কোন AI প্রোগ্রামগুলি Homebrew-এর ফোল্ডারে আছে। Mexerica সেগুলি আপডেট করে না; আপনি নিজে আপডেট করেন।",
+        "ur": "Mac پر، ایپ اب بتاتی ہے کہ کون سے AI پروگرام Homebrew کے فولڈر میں ہیں۔ Mexerica انہیں اپ ڈیٹ نہیں کرتا؛ انہیں آپ خود اپ ڈیٹ کرتے ہیں۔",
+        "gn": "Mac-pe, aplicación he'i ko'ág̃a mba'e programa IA rehegua oĩ Homebrew carpeta-pe. Mexerica nombohekopyahúi umíva; nde voi embohekopyahu."
       }
     }
   ]
