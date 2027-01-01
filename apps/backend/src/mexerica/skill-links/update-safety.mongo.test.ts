@@ -629,4 +629,118 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('GitHub skill updates on Mongo', 
     expect(read('pdf/SKILL.md', own)).toContain('v1')
     expect((await apply(editor, mine, '?scope=personal')).status).toBe(200)
   })
+
+  describe('an earlier team instruction proposed from its history', () => {
+    const name = 'invoices'
+    const path = 'invoices/SKILL.md'
+    const first = skillMd(name, 'Sort by name.')
+    const second = skillMd(name, 'Sort by date.')
+    const history = async (user = admin) =>
+      (await call(user, 'GET', '/skills/history?name=invoices&versions=1')).json.preview
+    const propose = (user = admin, base = 2) =>
+      call(user, 'POST', '/approval/restore', { name, base, revision: 1 })
+
+    beforeEach(async () => {
+      await save(path, first)
+      await save(path, second)
+    })
+
+    test('only an app administrator sees both texts and can propose, never overwriting the live version', async () => {
+      expect(await history(viewer)).toBeUndefined()
+      expect(await history(editor)).toBeUndefined()
+      expect(
+        (await call(admin, 'GET', '/skills/history?name=invoices')).json.preview,
+      ).toBeUndefined()
+      expect((await propose(editor)).status).toBe(403)
+      expect((await propose(viewer)).status).toBe(403)
+      expect(await history()).toEqual({
+        base: 2,
+        current: second,
+        pending: false,
+        versions: [{ revision: 1, text: first, compatible: true }],
+      })
+      const result = await propose()
+
+      expect([result.status, result.code]).toEqual([200, undefined])
+      expect(read(path)).toBe(second)
+      expect((await propose()).status).toBe(409)
+      expect((await pending())[0]).toMatchObject({
+        name,
+        revision: result.json.revision,
+        restoredFrom: 1,
+      })
+      const accepted = await approve(name)
+
+      expect([accepted.status, accepted.code]).toEqual([200, undefined])
+      expect(read(path)).toBe(first)
+      expect(await history()).toMatchObject({ base: 3, versions: [{ revision: 2, text: second }] })
+      const resultEvent = await db()
+        .collection('skill_events')
+        .findOne({ scope, phase: 'result', revision: 3 })
+
+      expect(resultEvent).toMatchObject({ actorUserId: admin, restoredFrom: 1 })
+      expect(JSON.stringify(resultEvent)).not.toContain('Sort by')
+    })
+
+    test('never archives drafts waiting for their first approval or personal copies', async () => {
+      await save(path, first, admin, '?scope=personal')
+      await save(path, second, admin, '?scope=personal')
+      const mine = await call(
+        admin,
+        'GET',
+        '/skills/history?name=invoices&versions=1&scope=personal',
+      )
+
+      expect(mine.status).toBe(200)
+      expect(mine.json.preview).toBeUndefined()
+      await setPolicy('require_approval')
+      await save('reports/SKILL.md', skillMd('reports', 'Unapproved'))
+      await save('reports/SKILL.md', skillMd('reports', 'Approve this'))
+      expect((await approve('reports')).status).toBe(200)
+      const reports = await call(admin, 'GET', '/skills/history?name=reports&versions=1')
+
+      expect(reports.json.preview).toBeUndefined()
+      expect(
+        (await call(admin, 'POST', '/approval/restore', { name: 'reports', base: 2, revision: 1 }))
+          .status,
+      ).toBe(409)
+    })
+
+    test('declining retains both the live instructions and their history', async () => {
+      const { json } = await propose()
+
+      expect(
+        (await call(admin, 'POST', '/approval/decline', { name, revision: json.revision })).status,
+      ).toBe(200)
+      expect(read(path)).toBe(second)
+      expect((await propose()).status).toBe(200)
+    })
+
+    test('a changed attachment stops the proposal even after reloading', async () => {
+      await save('invoices/guide.md', 'Revised guide.')
+      expect((await propose()).status).toBe(409)
+      expect((await propose(admin, 3)).status).toBe(409)
+      expect(await history()).toMatchObject({ versions: [{ revision: 1, compatible: false }] })
+      expect(await pending()).toHaveLength(0)
+    })
+
+    test('an attachment arriving after the suggestion blocks approval, even after reloading the queue', async () => {
+      expect((await propose()).status).toBe(200)
+      objects.set(`${scope}/skills/invoices/other.md`, Buffer.from('New text'))
+      expect((await approve(name)).status).toBe(409)
+      expect(read(path)).toBe(second)
+    })
+
+    test('deletion erases old texts and recreating the skill cannot revive them', async () => {
+      expect((await propose()).status).toBe(200)
+      expect((await call(admin, 'DELETE', '/skills/skill?name=invoices')).status).toBe(200)
+      expect(await pending()).toHaveLength(0)
+      const record = await db().collection('skill_records').findOne({ scope, name })
+
+      expect(record?.instructions).toBeUndefined()
+      await save(path, skillMd(name, 'New instructions'))
+      expect(await history()).toBeUndefined()
+      expect((await propose()).status).toBe(409)
+    })
+  })
 })

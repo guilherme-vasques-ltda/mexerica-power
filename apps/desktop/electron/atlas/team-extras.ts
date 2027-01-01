@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { appendQuery, call, callMultipart } from './client.ts'
 import { requirePathId } from './request-path.ts'
 
@@ -212,7 +213,7 @@ export async function teamSkillsGetHistory(
   name: string,
   scope?: SkillScope,
 ): Promise<unknown> {
-  return call('GET', skillsRoute(teamId, 'history', scope, { name }))
+  return call('GET', skillsRoute(teamId, 'history', scope, { name, versions: '1' }))
 }
 
 export async function teamSkillsPutObject(

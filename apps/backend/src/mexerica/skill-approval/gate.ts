@@ -21,6 +21,7 @@ type Actor = {
   source: string
   appSession?: boolean
   conversationId?: string | null
+  restoredFrom?: number
 }
 
 export type SkillApprovalDeps = {
@@ -124,8 +125,10 @@ export async function gateTeamSkillWrite(
   if (isNew || !teamId || !active.enabled()) return null
   const policy = await active.store.policy(teamId)
 
-  if (policy === 'allow' || (await decidesAlone(teamId, actor))) return null
   const waiting = await active.store.waiting(scope, name)
+
+  if (waiting?.edit?.restoredFrom && !actor.restoredFrom) throw skillChangeWaiting()
+  if (policy === 'allow' || (await decidesAlone(teamId, actor))) return null
 
   if (waiting && !waiting.edit) return null
   if (policy === 'block') throw skillEditBlocked()
@@ -192,6 +195,13 @@ async function gateDirectChange(scope: string, name: string, actor: Actor): Prom
   const waiting = await active.store.waiting(scope, name)
 
   if (!waiting || waiting.edit) throw skillEditBlocked()
+}
+
+export async function previousInstructions(scope: string, name: string, body?: Buffer) {
+  if (!body || !teamOfSkillScope(scope) || !active.enabled()) return undefined
+  const waiting = await active.store.waiting(scope, name)
+
+  return waiting && !waiting.edit ? undefined : body
 }
 
 /** Called by the store before it deletes a skill or one of its files. */
