@@ -25,7 +25,8 @@ export type SentAction = Leaving & { at: Date; tool: string; args: string; refus
 
 /** A Task's work may go out from a thread it started, or from one of theirs. */
 const DEPTH = 3
-/** Of what was only made or drafted: what was sent, published or paid is never dropped. */
+/** What was only made or drafted keeps its latest rows; what was sent, published or paid, all. */
+const MINOR = ['made', 'draft']
 const KEPT = 200
 const TOOL_CHARS = 120
 const SHOWN_CHARS = 200
@@ -152,16 +153,16 @@ export async function heldAgain(
   const since = await askedAgainAt(who.userId, step)
   const same = (step.sent ?? []).filter((one) => doesAgain(one, call))
   const path = `steps.${String(step.index)}`
-  const minor = (kind: string) => kind === 'made' || kind === 'draft'
   const write = async (refused: boolean) => {
-    if (minor(call.kind) && (step.sent ?? []).filter((one) => minor(one.kind)).length >= KEPT)
-      return
     const row: SentAction = { ...call, at: new Date(), ...(refused ? { refused: true } : {}) }
+    const mine = { _id: id, [`${path}.sessionId`]: step.sessionId }
+    const last = (step.sent ?? []).filter((one) => MINOR.includes(one.kind)).at(-KEPT)
 
-    await requests().updateOne(
-      { _id: id, [`${path}.sessionId`]: step.sessionId },
-      { $push: { [`${path}.sent`]: row } },
-    )
+    if (last && MINOR.includes(call.kind))
+      await requests().updateOne(mine, {
+        $pull: { [`${path}.sent`]: { kind: { $in: MINOR }, at: { $lte: last.at } } },
+      })
+    await requests().updateOne(mine, { $push: { [`${path}.sent`]: row } })
   }
 
   if (same.some((one) => one.refused && one.at.getTime() >= since)) return NOT_AGAIN

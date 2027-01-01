@@ -10,7 +10,8 @@ import { mcpHeldAgain } from '../destinations/mcp'
 
 import { attemptBrief, retryBrief } from './dispatch-brief'
 import { bergaRequests } from './dispatch-store'
-import { markRunCrashed, resumeCrashedStep } from './run-crash'
+import { resumeCrashedStep } from './run-crash'
+import { noteBergaRunEnd } from './run-crash-hook'
 import { heldAgain, sentOnceDeps } from './sent-once'
 
 import type { BergaRequestDoc, StoredStep } from './dispatch-store'
@@ -71,6 +72,14 @@ const stall = async (sessionId: string) => {
     { 'steps.sessionId': sessionId },
     { $set: { 'steps.0.retriedAt': new Date() } },
   )
+  await Bun.sleep(2)
+}
+
+/** The Task's run ends unexpectedly, as the turn reports it. */
+const crash = async (sessionId: string, noted: (step: StoredStep) => boolean) => {
+  await Bun.sleep(2)
+  noteBergaRunEnd({ userId: USER, teamId: TEAM, sessionId }, 'error')
+  while (!noted(await stepOf(sessionId))) await Bun.sleep(5)
   await Bun.sleep(2)
 }
 
@@ -187,16 +196,29 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a step asked again, with MongoDB
   test('a run that ended unexpectedly holds them too, down and after it runs again', async () => {
     answers('rejected')
     const who = { userId: USER, sessionId: await open() }
-    const crash = () => markRunCrashed({ ...who, teamId: TEAM }, 'error')
 
     await heldAgain(who, 'pay_invoice', { invoice: '1' })
-    await Bun.sleep(2)
-    expect(await crash()).toBe(true)
+    await crash(who.sessionId, (step) => step.status === 'failed')
     expect(await heldAgain(who, 'pay_invoice', { invoice: '1' })).toContain('Not done')
     const doc = (await bergaRequests().findOne({ 'steps.sessionId': who.sessionId }))!
 
     expect(await resumeCrashedStep(doc, doc.steps[0]!)).toBe(true)
     expect(await heldAgain(who, 'pay_invoice', { invoice: '1' })).toContain('Not done')
+  })
+
+  test('so does one that ended while its request was paused or stopping', async () => {
+    answers('rejected')
+    for (const state of ['pausedAt', 'stopRequestedAt']) {
+      const who = { userId: USER, sessionId: await open() }
+      const request = { 'steps.sessionId': who.sessionId }
+
+      await heldAgain(who, 'pay_invoice', { invoice: '1' })
+      await bergaRequests().updateOne(request, { $set: { [state]: new Date() } })
+      await crash(who.sessionId, (step) => Boolean(step.lastCrashAt))
+      await bergaRequests().updateOne(request, { $unset: { [state]: '' } })
+      expect((await stepOf(who.sessionId)).status).toBe('running')
+      expect(await heldAgain(who, 'pay_invoice', { invoice: '1' })).toContain('Not done')
+    }
   })
 
   test('a payment is remembered however much is made after it', async () => {
@@ -205,9 +227,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a step asked again, with MongoDB
 
     await heldAgain(who, 'pay_invoice', { invoice: '1' })
     for (let row = 0; row < 205; row++) await heldAgain(who, 'create_row', { row })
+    expect((await stepOf(who.sessionId)).sent!.length).toBeLessThanOrEqual(201)
     await stall(who.sessionId)
     expect(await heldAgain(who, 'pay_invoice', { invoice: '1' })).toContain('Not done')
-    expect((await stepOf(who.sessionId)).sent).toHaveLength(202)
+    expect(await heldAgain(who, 'create_row', { row: 204 })).toContain('Not done')
   })
 
   test('the card hides secrets and stays short', async () => {

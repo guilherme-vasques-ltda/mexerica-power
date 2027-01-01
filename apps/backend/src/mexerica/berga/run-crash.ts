@@ -50,6 +50,19 @@ export { isCrashed, isSettled } from './dispatch-store'
 type Requests = Pick<Collection<BergaRequestDoc>, 'updateOne'>
 type CrashRequests = Pick<Collection<BergaRequestDoc>, 'updateOne' | 'findOne'>
 
+/** When the Task last ended unexpectedly, kept whether the request is paused, stopping or neither. */
+export async function noteCrash(task: { userId: string; teamId: string; sessionId: string }) {
+  await bergaRequests().updateOne(
+    {
+      userId: task.userId,
+      teamId: task.teamId,
+      status: 'running',
+      'steps.sessionId': task.sessionId,
+    },
+    { $set: { 'steps.$.lastCrashAt': new Date() } },
+  )
+}
+
 /** Fails the running step of this Task in a running, unpaused, unstopped request. */
 export async function markRunCrashed(
   task: { userId: string; teamId: string; sessionId: string },
@@ -78,7 +91,6 @@ export async function markRunCrashed(
         'steps.$[step].reasonCode': RUN_CRASHED,
         'steps.$[step].reason': crashReason(doc.locale),
         'steps.$[step].crashedAt': at,
-        'steps.$[step].lastCrashAt': at,
         updatedAt: at,
       },
     },
