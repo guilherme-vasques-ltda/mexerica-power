@@ -17,8 +17,10 @@ const RENEW_EVERY_MS = 2 * 60_000
 const LASTS_MS = 10 * 60_000
 const BATCH = 20
 
+type AtWork = 'yes' | 'no' | 'unknown'
+
 /** Whether the conversation's Agent is at work, on this server, another one, or on its own. */
-async function atWork(sessionId: string): Promise<boolean> {
+async function atWork(sessionId: string): Promise<AtWork> {
   const [{ hasActiveAgentRunForSession }, { conversationExecutionState }, conversation] =
     await Promise.all([
       import('@/lib/agent/run-admission'),
@@ -26,10 +28,14 @@ async function atWork(sessionId: string): Promise<boolean> {
       agentConversations().findOne({ sessionId }),
     ])
 
-  if (!conversation) return false
-  if (await hasActiveAgentRunForSession(conversation.userId, sessionId)) return true
+  if (!conversation) return 'no'
+  if (await hasActiveAgentRunForSession(conversation.userId, sessionId)) return 'yes'
+  const { state } = await conversationExecutionState(conversation)
 
-  return (await conversationExecutionState(conversation)).state === 'active'
+  if (state === 'active') return 'yes'
+
+  // Any other state may only mean that it did not answer.
+  return state === 'idle' ? 'no' : 'unknown'
 }
 
 /** The rule it was opened under, asked again. */
@@ -50,7 +56,7 @@ async function look(
   opening: VaultOpening,
   now: Date,
   host: typeof openingHost,
-  working: typeof atWork,
+  atWorkNow: typeof atWork,
 ) {
   const known = await agentConversations().findOne(
     { sessionId: opening.sessionId },
@@ -63,14 +69,12 @@ async function look(
 
     return
   }
-  const kept =
-    !opening.closing && (await stillMay(opening))
-      ? opening.turnKey !== null && (await working(opening.sessionId))
-      : undefined
+  const working =
+    !opening.closing && (await stillMay(opening)) ? await atWorkNow(opening.sessionId) : 'no'
 
-  // Nobody is at it, though its turn never said it ended: it is not renewed, and runs out.
-  if (kept === false && now.getTime() - opening.renewedAt.getTime() < LASTS_MS) return
-  if (!kept) {
+  // It is not renewed while nothing tells, and runs out.
+  if (working === 'unknown' && now.getTime() - opening.renewedAt.getTime() < LASTS_MS) return
+  if (working !== 'yes') {
     await closeVaultOpenings([opening], host)
 
     return

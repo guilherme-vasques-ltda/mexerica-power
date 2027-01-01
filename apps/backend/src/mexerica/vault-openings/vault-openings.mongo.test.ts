@@ -220,7 +220,7 @@ describe.skipIf(!database)('Vault • what a turn opens goes with it', () => {
     await beforeVaultTurn(turnOf(sessionId), mac, pc.host, noPause)
     pc.link.state = 'ready'
     setSystemTime(new Date(Date.now() + 3 * MINUTE))
-    await sweepVaultOpenings(new Date(), pc.host, async () => true)
+    await sweepVaultOpenings(new Date(), pc.host, async () => 'yes')
     expect(existsSync(path)).toBe(false)
     expect(await rows(sessionId)).toEqual([])
   })
@@ -247,7 +247,7 @@ describe.skipIf(!database)('Vault • what a turn opens goes with it', () => {
       setSystemTime(new Date(Date.now() + 2 * MINUTE))
       if (round === 8)
         await clearConversationPreviewTurn(sessionId, teamId, 't1', { preserveHandoff: true })
-      await sweepVaultOpenings(new Date(), pc.host, async () => true)
+      await sweepVaultOpenings(new Date(), pc.host, async () => 'yes')
       expect(existsSync(path)).toBe(true)
     }
     // The server that took it over says it ended.
@@ -278,8 +278,19 @@ describe.skipIf(!database)('Vault • what a turn opens goes with it', () => {
 
     for (let round = 0; round < 6; round++) {
       setSystemTime(new Date(Date.now() + 2 * MINUTE))
-      await sweepVaultOpenings(new Date(), pc.host, async () => false)
+      await sweepVaultOpenings(new Date(), pc.host, async () => 'unknown')
     }
+    expect(existsSync(path)).toBe(false)
+    expect(await rows(sessionId)).toEqual([])
+  })
+
+  test('a server that died: once the Agent says it is idle, the key goes', async () => {
+    const pc = desktop()
+    const sessionId = await talk()
+    const path = await open(sessionId, pc)
+
+    setSystemTime(new Date(Date.now() + 3 * MINUTE))
+    await sweepVaultOpenings(new Date(), pc.host, async () => 'no')
     expect(existsSync(path)).toBe(false)
     expect(await rows(sessionId)).toEqual([])
   })
@@ -291,11 +302,11 @@ describe.skipIf(!database)('Vault • what a turn opens goes with it', () => {
 
     pc.link.state = 'offline'
     setSystemTime(new Date(Date.now() + 11 * MINUTE))
-    await sweepVaultOpenings(new Date(), pc.host, async () => true)
+    await sweepVaultOpenings(new Date(), pc.host, async () => 'yes')
     expect(await rows(sessionId)).toHaveLength(1)
     pc.link.state = 'ready'
     setSystemTime(new Date(Date.now() + 3 * MINUTE))
-    await sweepVaultOpenings(new Date(), pc.host, async () => true)
+    await sweepVaultOpenings(new Date(), pc.host, async () => 'yes')
     expect(existsSync(path)).toBe(false)
     expect(await rows(sessionId)).toEqual([])
   })
@@ -353,11 +364,11 @@ describe.skipIf(!database)('Vault • what a turn opens goes with it', () => {
       { $set: { 'mexericaChromeAsks.0.others': true } },
     )
     setSystemTime(new Date(Date.now() + 3 * MINUTE))
-    await sweepVaultOpenings(new Date(), pc.host, async () => true)
+    await sweepVaultOpenings(new Date(), pc.host, async () => 'yes')
     expect([existsSync(one), existsSync(two)]).toEqual([false, true])
     await vaultItems().deleteMany({ userId: ana })
     setSystemTime(new Date(Date.now() + 3 * MINUTE))
-    await sweepVaultOpenings(new Date(), pc.host, async () => true)
+    await sweepVaultOpenings(new Date(), pc.host, async () => 'yes')
     expect(existsSync(two)).toBe(false)
   })
 
@@ -450,7 +461,7 @@ describe.skipIf(!database)('Vault • what a turn opens goes with it', () => {
     pc.link.state = 'offline'
     await agentConversations().deleteOne({ sessionId })
     setSystemTime(new Date(Date.now() + 3 * MINUTE))
-    await sweepVaultOpenings(new Date(), pc.host, async () => true)
+    await sweepVaultOpenings(new Date(), pc.host, async () => 'yes')
     expect(await rows(sessionId)).toEqual([])
   })
 })
