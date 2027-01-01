@@ -32,6 +32,17 @@ port.on('message', (asked) => {
 })
 `
 
+/** A line cut in half, when the helper ends while it writes, is no answer. */
+function answerIn(line: unknown) {
+  try {
+    const said = JSON.parse(line as string) as { at: number; surface: unknown } | null
+
+    return typeof said === 'object' ? said : null
+  } catch {
+    return null
+  }
+}
+
 /** Questions in a row without an answer before no more are asked: each one is a wait for nothing. */
 const GIVES_UP = 3
 
@@ -65,6 +76,13 @@ export function surfaceNow(executable: string, args: string[], limitMs = 250) {
     port = channel.port1
   }
 
+  function miss() {
+    missed++
+    close()
+
+    return null
+  }
+
   function ask(target?: WindowAddress): unknown {
     if (missed >= GIVES_UP) return null
     if (!worker) start()
@@ -76,24 +94,17 @@ export function surfaceNow(executable: string, args: string[], limitMs = 250) {
       const before = Atomics.load(turn, 0)
 
       for (let got = receiveMessageOnPort(port!); got; got = receiveMessageOnPort(port!)) {
-        const { at, surface } = JSON.parse(got.message as string) as {
-          at: number
-          surface: unknown
-        }
+        const said = answerIn(got.message)
 
-        if (at !== id) continue
+        if (!said) return miss()
+        if (said.at !== id) continue
         missed = 0
 
-        return surface
+        return said.surface
       }
       const left = until - performance.now()
 
-      if (left <= 0) {
-        missed++
-        close()
-
-        return null
-      }
+      if (left <= 0) return miss()
       Atomics.wait(turn, 0, before, left)
     }
   }

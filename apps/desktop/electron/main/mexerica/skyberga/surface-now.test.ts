@@ -74,3 +74,19 @@ test('the helper ends with the one that asks', async (t) => {
   while (on() && performance.now() < until) await new Promise((done) => setTimeout(done, 20))
   assert.equal(on(), false)
 })
+
+for (const [name, line] of [
+  ['cut in half', '{\\"at\\":$id,\\"surf'],
+  ['empty', 'null'],
+])
+  test(`an answer that is ${name} is no answer, and does not stop the one who asks`, (t) => {
+    const folder = mkdtempSync(join(tmpdir(), 'skyberga-now-'))
+    const helper = join(folder, 'helper')
+
+    t.after(() => rmSync(folder, { recursive: true }))
+    writeFileSync(helper, `#!/bin/sh\nread id rest\necho "${line}"\n`, { mode: 0o700 })
+    const now = surfaceNow(helper, [], 1000)
+
+    t.after(now.close)
+    for (let n = 0; n < 4; n++) assert.equal(now.ask(), null)
+  })
