@@ -30,7 +30,7 @@ import type { HudVoice } from './HudComposer'
 import type { SkybergaMode } from './mode.ts'
 import type { HudLive } from './useHudLive.ts'
 import type { VerifyHudNotice } from './VerifyNotice'
-import type { Ref } from 'react'
+import type { ReactNode, Ref } from 'react'
 
 /** How long an ended session stays on screen when the pointer is not over it. */
 export const STOPPED_AUTO_CLOSE_MS = 12_000
@@ -54,7 +54,7 @@ export type SkybergaHudViewProps = {
   handle?: Ref<SkybergaHudHandle>
   fill?: boolean
   /** Inside the bar, which already has the state and the buttons: only what the bar lacks. */
-  inBar?: { open: boolean; small: boolean }
+  inBar?: { open: boolean; small: boolean; above?: ReactNode }
   onStop: () => void
   onClose: () => void
   onResume: () => void
@@ -185,6 +185,7 @@ export function SkybergaHudView(props: SkybergaHudViewProps) {
         {props.live && (inBar.open || liveNeedsPerson(props.live, snapshot)) && (
           <LiveStrip live={props.live} />
         )}
+        {inBar.open && inBar.above}
         {inBar.open && composer}
       </BarBody>
     )

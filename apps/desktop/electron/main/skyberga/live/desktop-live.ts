@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 382] -- The Live wiring stays in one place. */
+/* eslint max-lines: ["error", 394] -- The Live wiring stays in one place. */
 import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
 import * as electron from 'electron'
@@ -60,6 +60,11 @@ export function registerDesktopLive(
   enabled = true,
   barShown?: () => boolean,
   showResult?: Parameters<typeof desktopRequest>[0]['showResult'],
+  /** For saved requests: a list of steps is over, or something was done outside one. */
+  done?: {
+    job: NonNullable<Parameters<typeof createStepWork>[0]['over']>
+    outside: () => void
+  },
 ) {
   const { runtime, driver, controller, liveCapture, screenAllowed, appsAllowed, liveInput } = core
   const device = {
@@ -69,6 +74,7 @@ export function registerDesktopLive(
     ink: core.ink,
     hold: core.hold,
     openDownload: downloadOpener(electron),
+    outside: done?.outside,
     prepareBrowser: driver.prepareBrowser,
     browserAllowed: driver.refreshBrowser,
   }
@@ -129,6 +135,7 @@ export function registerDesktopLive(
     work: core.work,
     hold: core.hold,
     mayPay: core.purchase.mayPay,
+    over: done?.job,
     paid: core.purchase.settled,
     activity: (line, hold) =>
       core.work.step(line ? liveStepText(line, activeLocaleCode()) : null, { hold }),
@@ -161,7 +168,10 @@ export function registerDesktopLive(
     direct,
     askBot: handoff.ask,
     botWorking: handoff.working,
-    acted: handoff.forget,
+    acted() {
+      handoff.forget()
+      done?.outside()
+    },
     context(grant) {
       const current = controller.grant()
       const access = allowed(grant)
@@ -330,6 +340,7 @@ export function registerDesktopLive(
   )
 
   return {
+    steps,
     revoke() {
       voice.invalidate()
       live.suspend('consent_revoked')

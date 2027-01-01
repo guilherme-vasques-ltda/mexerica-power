@@ -1273,6 +1273,32 @@
         "ur": "کاموں کی فہرست میں، جس کام کا پیغام ابھی شروع ہونے کا منتظر ہے وہ اب **قطار میں لگ گیا** دکھاتا ہے، مثلاً جب اس کا کمپیوٹر بند ہو۔",
         "gn": "Tembiapo rysýipe, pe tembiapo imarandu oha’arõva gueteri oñepyrũ hag̃ua ohechauka ko’ág̃a **Oĩ fila-pe**, techapyrãrõ icomputadora oguejave."
       }
+    },
+    {
+      "kind": "new",
+      "text": {
+        "en": "**Skyberga** can now keep a request under a name. Say “save this as good morning”, and next time just say “good morning”: it does the same steps on your Mac, without AI. It never saves passwords. See them in Settings › Skyberga.",
+        "pt-BR": "O **Skyberga** agora guarda um pedido com um nome. Diga “salve isso como bom dia” e, da próxima vez, diga só “bom dia”: ele repete os mesmos passos no seu Mac, sem IA. Senhas nunca são salvas. Veja em Configurações › Skyberga.",
+        "pt-PT": "O **Skyberga** guarda agora um pedido com um nome. Diga “guarde isto como bom dia” e, da próxima vez, diga só “bom dia”: repete os mesmos passos no seu Mac, sem IA. As palavras-passe nunca são guardadas. Veja em Definições › Skyberga.",
+        "es": "**Skyberga** ahora guarda una petición con un nombre. Di «guarda esto como buenos días» y, la próxima vez, di solo «buenos días»: repite los mismos pasos en tu Mac, sin IA. Nunca guarda contraseñas. Míralas en Ajustes › Skyberga.",
+        "es-AR": "**Skyberga** ahora guarda un pedido con un nombre. Decí “guardá esto como buen día” y, la próxima vez, decí solo “buen día”: repite los mismos pasos en tu Mac, sin IA. Nunca guarda contraseñas. Miralos en Configuración › Skyberga.",
+        "fr": "**Skyberga** peut maintenant garder une demande sous un nom. Dites « enregistre ça comme bonjour » et, la prochaine fois, dites seulement « bonjour » : il refait les mêmes étapes sur votre Mac, sans IA. Il n’enregistre jamais de mot de passe. Retrouvez-les dans Réglages › Skyberga.",
+        "it": "**Skyberga** ora può conservare una richiesta con un nome. Di’ “salva questo come buongiorno” e la prossima volta di’ solo “buongiorno”: ripete gli stessi passaggi sul tuo Mac, senza IA. Non salva mai le password. Le trovi in Impostazioni › Skyberga.",
+        "de": "**Skyberga** kann sich jetzt eine Anfrage unter einem Namen merken. Sagen Sie „speichere das als guten Morgen“ und beim nächsten Mal nur „guten Morgen“: Es wiederholt dieselben Schritte auf Ihrem Mac, ohne KI. Passwörter werden nie gespeichert. Zu finden unter Einstellungen › Skyberga.",
+        "pl": "**Skyberga** potrafi teraz zachować prośbę pod nazwą. Powiedz „zapisz to jako dzień dobry”, a następnym razem tylko „dzień dobry”: powtórzy te same kroki na Twoim Macu, bez AI. Nigdy nie zapisuje haseł. Znajdziesz je w Ustawienia › Skyberga.",
+        "ru": "**Skyberga** теперь хранит запрос под названием. Скажите «сохрани это как доброе утро», а в следующий раз — просто «доброе утро»: те же шаги повторятся на вашем Mac без ИИ. Пароли никогда не сохраняются. Смотрите в разделе «Настройки» › Skyberga.",
+        "uk": "**Skyberga** тепер зберігає запит під назвою. Скажіть «збережи це як доброго ранку», а наступного разу — лише «доброго ранку»: ті самі кроки повторяться на вашому Mac без ШІ. Паролі ніколи не зберігаються. Дивіться в розділі «Налаштування» › Skyberga.",
+        "id": "**Skyberga** kini bisa menyimpan permintaan dengan nama. Ucapkan “simpan ini sebagai selamat pagi”, lalu lain kali cukup “selamat pagi”: langkah yang sama diulang di Mac Anda, tanpa AI. Kata sandi tidak pernah disimpan. Lihat di Pengaturan › Skyberga.",
+        "ja": "**Skyberga** が依頼を名前付きで保存できるようになりました。「これをおはようという名前で保存して」と言えば、次からは「おはよう」だけで、同じ手順を Mac で AI なしに繰り返します。パスワードは保存しません。設定 › Skyberga で確認できます。",
+        "ko": "이제 **Skyberga**가 요청을 이름으로 보관합니다. “이거 좋은 아침으로 저장해”라고 말하면 다음부터는 “좋은 아침”만 말해도 Mac에서 같은 단계를 AI 없이 반복합니다. 비밀번호는 절대 저장하지 않습니다. 설정 › Skyberga에서 확인하세요.",
+        "zh-CN": "**Skyberga** 现在可以用一个名称保存请求。说“把这个保存为早上好”，下次只需说“早上好”，它就会在您的 Mac 上重复同样的步骤，不用 AI。绝不保存密码。请在设置 › Skyberga 中查看。",
+        "zh-TW": "**Skyberga** 現在可以用一個名稱儲存請求。說「把這個儲存為早安」，下次只需說「早安」，它就會在您的 Mac 上重複同樣的步驟，不用 AI。絕不儲存密碼。請在設定 › Skyberga 中查看。",
+        "th": "ตอนนี้ **Skyberga** เก็บคำขอไว้ใต้ชื่อได้แล้ว พูดว่า “บันทึกสิ่งนี้เป็นอรุณสวัสดิ์” ครั้งต่อไปพูดแค่ “อรุณสวัสดิ์” ก็จะทำขั้นตอนเดิมซ้ำบน Mac ของคุณโดยไม่ใช้ AI ไม่บันทึกรหัสผ่านเด็ดขาด ดูได้ที่การตั้งค่า › Skyberga",
+        "hi": "**Skyberga** अब अनुरोध को एक नाम से रख सकता है। कहें “इसे सुप्रभात के नाम से सहेजें”, और अगली बार सिर्फ़ “सुप्रभात” कहें: यह आपके Mac पर वही चरण AI के बिना दोहराता है। पासवर्ड कभी नहीं सहेजे जाते। इन्हें सेटिंग्स › Skyberga में देखें।",
+        "bn": "**Skyberga** এখন একটি নামে অনুরোধ রাখতে পারে। বলুন “এটা সুপ্রভাত নামে সংরক্ষণ করুন”, পরের বার শুধু “সুপ্রভাত” বলুন: এটি আপনার Mac-এ একই ধাপগুলো AI ছাড়াই আবার করে। পাসওয়ার্ড কখনও সংরক্ষণ করা হয় না। সেটিংস › Skyberga-তে দেখুন।",
+        "ur": "**Skyberga** اب درخواست کو ایک نام سے رکھ سکتا ہے۔ کہیں “اسے صبح بخیر کے نام سے محفوظ کریں”، اور اگلی بار صرف “صبح بخیر” کہیں: یہ آپ کے Mac پر وہی مراحل AI کے بغیر دہراتا ہے۔ پاس ورڈ کبھی محفوظ نہیں ہوتے۔ انہیں ترتیبات › Skyberga میں دیکھیں۔",
+        "gn": "**Skyberga** ikatúma oñongatu peteĩ mba’ejerure héra reheve. Ere “eñongatu kova mba’éichapa ramo”, ha upéi ere “mba’éichapa” añoite: ojapo jey umi tembiaporã nde Mac-pe, IA’ỹre. Araka’eve noñongatúi contraseña. Ehecha Ñemboheko › Skyberga-pe."
+      }
     }
   ]
 }

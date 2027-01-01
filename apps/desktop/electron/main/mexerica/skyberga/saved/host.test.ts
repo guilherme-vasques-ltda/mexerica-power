@@ -1,0 +1,533 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import assert from 'node:assert/strict'
+import { createCipheriv, createDecipheriv, randomUUID } from 'node:crypto'
+import { mkdtemp, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, test } from 'node:test'
+
+import { isSavedReply } from '../../../../../shared/mexerica/skyberga-saved/messages.ts'
+import { SAVED_IPC, isSavedState } from '../../../../../shared/mexerica/skyberga-saved/types.ts'
+import { jumpClock } from '../../../../../test-fixtures/clock/jump-clock.ts'
+import { fakeMac, fakeSession } from '../fake-mac.ts'
+import { readWorkSteps } from '../work-step.ts'
+
+import { createSavedHost } from './host.ts'
+import { createSavedStore } from './store.ts'
+
+import type {
+  SavedCommand,
+  SavedReply,
+  SavedStep,
+} from '../../../../../shared/mexerica/skyberga-saved/types.ts'
+import type { FakeMac } from '../fake-mac.ts'
+import type { SavedHostDeps } from './host.ts'
+import type { Vault } from './store.ts'
+
+jumpClock()
+const key = Buffer.alloc(16, 7)
+const iv = Buffer.alloc(16, 32)
+/** As the vault of a Mac: what was changed by hand may still open. */
+const lock: NonNullable<Vault> = {
+  seal(text) {
+    // eslint-disable-next-line sonarjs/encryption-secure-mode -- As the vault of a Mac, on purpose.
+    const cipher = createCipheriv('aes-128-cbc', key, iv)
+
+    return Buffer.concat([cipher.update(text, 'utf8'), cipher.final()])
+  },
+  open(bytes) {
+    const plain = createDecipheriv('aes-128-cbc', key, iv)
+
+    return Buffer.concat([plain.update(bytes), plain.final()]).toString('utf8')
+  },
+}
+const roots: string[] = []
+
+afterEach(async () => {
+  for (const root of roots.splice(0)) await rm(root, { recursive: true, force: true })
+})
+
+async function rig(change: (mac: FakeMac) => void = () => {}, vault: Vault = lock) {
+  const root = join(await mkdtemp(join(tmpdir(), 'saved-')), 'saved')
+  const mac = fakeMac()
+
+  change(mac)
+  roots.push(root)
+  const ref: { host?: ReturnType<typeof createSavedHost> } = {}
+  const session = await fakeSession(mac, {
+    over: ({ steps, report }) => ref.host?.recorder.job(steps, report),
+  })
+  const at = { account: 'hub#ana', on: true, answering: false }
+  const volume: string[] = []
+  const handlers = new Map<string, (...args: unknown[]) => unknown>()
+  const sent: unknown[] = []
+  const frame = { url: 'app://panel', send: (_: string, state: unknown) => sent.push(state) }
+  const sender = { mainFrame: frame, isDestroyed: () => false, once() {} }
+  const host = createSavedHost({
+    ipc: {
+      handle: (name: string, run: (...args: unknown[]) => unknown) => handlers.set(name, run),
+      removeHandler: (name: string) => handlers.delete(name),
+    } as unknown as SavedHostDeps['ipc'],
+    trusted: () => ({
+      url: 'app://panel',
+      owner: () => session.owner,
+      approvalFocused: () => false,
+    }),
+    store: createSavedStore(root, () => vault),
+    on: () => at.on,
+    account: () => at.account,
+    locale: () => 'pt-BR',
+    grant: () => session.controller.grant(),
+    steps: session.steps,
+    work: session.work,
+    answering: () => at.answering,
+    async volume(change) {
+      volume.push(change)
+
+      return true
+    },
+    target: async (app) =>
+      Object.keys(mac.windows).some((name) => name.toLowerCase() === app.toLowerCase())
+        ? { action: 'open_app', app }
+        : null,
+    barChanged: () => {},
+  })
+
+  ref.host = host
+  let count = 0
+  const command = async (value: SavedCommand) => {
+    const reply = await handlers.get(SAVED_IPC)!({ sender, senderFrame: frame }, value)
+
+    assert.ok(isSavedReply(reply), JSON.stringify(reply))
+
+    return reply
+  }
+
+  return {
+    ...session,
+    mac,
+    host,
+    at,
+    volume,
+    root,
+    sent,
+    command,
+    /** What the Bot does, as its list of steps. */
+    async bot(steps: object[], turn = 'turn') {
+      const id = `bot-${String(++count)}`
+
+      session.steps.start(session.controller.grant()!, turn, id, readWorkSteps(steps)!, 1)
+
+      return session.steps.wait(id, 20_000)
+    },
+    async state() {
+      const reply = await command({ type: 'state' })
+
+      assert.ok(reply.ok)
+
+      return reply.state
+    },
+    async over() {
+      while (host.bar()?.state === 'running') await new Promise((done) => setTimeout(done, 20))
+      await new Promise((done) => setTimeout(done, 20))
+    },
+    file: async () => join(root, (await readdir(root))[0]!),
+  }
+}
+
+const open = (app: string): SavedStep => ({ action: 'open_app', app })
+const note = { action: 'type', role: 'AXTextArea', text: 'Feito hoje' }
+const why = (reply: SavedReply) => (reply.ok ? null : reply.problem)
+
+test('what the Bot did is saved with a sentence and done again with its name alone', async () => {
+  const { bot, host, mac, state, over } = await rig()
+
+  await bot([open('Notes'), note, open('Messenger')])
+  assert.equal(await host.hears('bom dia'), null)
+  assert.deepEqual(await host.hears('salve isso como bom dia'), {
+    handled: true,
+    ok: true,
+    intent: 'control',
+  })
+  const saved = await state()
+
+  assert.equal(saved.card?.kind, 'saved')
+  assert.deepEqual(
+    saved.list.map(({ name, steps }) => [name, steps.length]),
+    [['bom dia', 3]],
+  )
+  mac.acted.length = 0
+  mac.windows.Notes!.controls[0]!.value = ''
+  for (let round = 0; round < 3; round++) {
+    assert.equal((await host.hears('Bom dia!'))?.handled, true)
+    await over()
+  }
+  assert.deepEqual(
+    mac.acted.filter((what) => what.startsWith('open:')),
+    Array(3).fill(['open:com.apple.Notes', 'open:test.messenger']).flat(),
+  )
+  assert.equal(mac.windows.Notes!.controls[0]!.value, 'Feito hoje')
+  assert.equal(host.bar()?.state, 'done')
+  assert.equal((await state()).card, null)
+})
+
+test('a request named in advance runs nothing until its name is said', async () => {
+  const { host, mac, volume, state, over } = await rig()
+
+  await host.hears('quando eu disser modo foco, abra o Notes, abaixar o volume e abra o Messenger')
+  assert.deepEqual(mac.acted, [])
+  assert.equal((await state()).list[0]?.steps.length, 3)
+  await host.hears('modo foco')
+  await over()
+  assert.deepEqual(mac.acted, ['open:com.apple.Notes', 'open:test.messenger'])
+  assert.deepEqual(volume, ['down'])
+})
+
+test('a saved request never refuses the next one the Bot asks for', async () => {
+  const { bot, host, over } = await rig()
+
+  await host.hears('quando eu disser modo foco, abra o Notes')
+  await host.hears('modo foco')
+  await over()
+  assert.equal((await bot([open('Messenger')], 'later'))?.status, 'done')
+})
+
+test('a pause in the middle holds it, and continuing ends it', async () => {
+  const { host, mac, work, over } = await rig((mac) => {
+    mac.actMs = 60
+  })
+
+  await host.hears('quando eu disser modo foco, abra o Notes, abra o Messenger e abra o Notes')
+  await host.hears('modo foco')
+  while (!mac.acted.length) await new Promise((done) => setTimeout(done, 5))
+  work.pause()
+  await new Promise((done) => setTimeout(done, 1500))
+  const held = mac.acted.length
+
+  assert.ok(held < 3)
+  assert.equal(host.bar()?.state, 'running')
+  assert.equal(await work.resume(), true)
+  await over()
+  assert.equal(host.bar()?.state, 'done')
+})
+
+test('cancel ends it, and nothing else is done', async () => {
+  const { host, mac, over } = await rig((mac) => {
+    mac.actMs = 60
+  })
+
+  await host.hears('quando eu disser modo foco, abra o Notes, abra o Messenger e abra o Notes')
+  await host.hears('modo foco')
+  while (!mac.acted.length) await new Promise((done) => setTimeout(done, 5))
+  assert.equal((await host.hears('cancela'))?.handled, true)
+  await over()
+  assert.ok(mac.acted.length < 3)
+  assert.equal(host.bar(), null)
+})
+
+test('a button that is gone stops it, clicks nothing else and says where', async () => {
+  const { bot, host, mac, state, over } = await rig((mac) => {
+    mac.windows.Notes!.controls.push({ role: 'AXButton', label: 'Vendas' })
+  })
+
+  await bot([
+    open('Notes'),
+    { action: 'click', role: 'AXButton', label: 'Vendas' },
+    open('Messenger'),
+  ])
+  await host.hears('salve isso como vendas do dia')
+  mac.windows.Notes!.controls[1]!.label = 'Receita'
+  mac.acted.length = 0
+  await host.hears('vendas do dia')
+  await over()
+  const { card } = await state()
+
+  assert.ok(card?.kind === 'stopped')
+  assert.deepEqual([card.at, card.reason], [1, 'missing'])
+  assert.deepEqual(mac.acted, ['open:com.apple.Notes'])
+})
+
+test('what sends is not saved, and neither is the request around it', async () => {
+  const { bot, host, state } = await rig()
+
+  await bot([
+    open('Messenger'),
+    { action: 'type', role: 'AXTextField', label: 'Message', text: 'Oi' },
+    {
+      action: 'click',
+      role: 'AXButton',
+      label: 'Deliver',
+      ends: 'send',
+      what: 'message',
+      to: 'Bia',
+    },
+  ])
+  await bot([open('Notes')], 'next')
+  await host.hears('salve isso como oi bia')
+  assert.deepEqual((await state()).card, { kind: 'refused', why: 'ends' })
+  assert.deepEqual((await state()).list, [])
+})
+
+test('something done outside the steps is never saved by half', async () => {
+  const { bot, host, state } = await rig()
+
+  await bot([open('Notes')])
+  host.recorder.spoil('other')
+  await bot([open('Messenger')])
+  await host.hears('salve isso como bom dia')
+  assert.deepEqual((await state()).card, { kind: 'refused', why: 'other' })
+})
+
+const SECRETS: [string | undefined, string][] = [
+  ['Código', '482913'],
+  ['Mensagem', '482913'],
+  ['CVV', '123'],
+  ['PIN', '4821'],
+  ['Validade', '12/29'],
+  ['Mensagem', 'Mar1a!2024'],
+  ['Mensagem', 'contraseña: azul'],
+  ['Mensagem', 'Passwort: blau'],
+  ['Mensagem', 'mot de passe : bleu'],
+  ['Mensagem', 'código 482913'],
+  ['Mensagem', 'apple river stone cloud tiger lemon chair ocean piano green winter bread'],
+  ['Mensagem', '4111 1111 1111 1111'],
+  ['Mensagem', '529.982.247-25'],
+  ['Mensagem', '123e4567-e89b-12d3-a456-426614174000'],
+  [undefined, '4821'],
+]
+
+test('no secret reaches the disk, by the Bot, by the editor or as a name', async () => {
+  const { host, command, file, state } = await rig()
+
+  await host.hears('quando eu disser modo foco, abra o Notes')
+  const { id } = (await state()).list[0]!
+
+  for (const [label, text] of SECRETS) {
+    const step: SavedStep = { action: 'type', role: 'AXTextField', ...(label && { label }), text }
+
+    host.recorder.clear()
+    host.recorder.add([step])
+    await host.hears('salve isso como segredo meu')
+    assert.equal(
+      why(await command({ type: 'save', id, name: 'modo foco', steps: [{ step }] })),
+      'secret',
+      text,
+    )
+    assert.equal(
+      why(
+        await command({
+          type: 'save',
+          name: 'x y',
+          steps: [{ text: `Escrever “${text}” em ${label ?? 'Código'}` }],
+        }),
+      ),
+      'secret',
+      text,
+    )
+  }
+  for (const name of ['482913', 'Mar1a!2024'])
+    assert.equal(
+      why(await command({ type: 'save', name, steps: [{ step: open('Notes') }] })),
+      'secret',
+    )
+  host.recorder.clear()
+  host.recorder.add([{ action: 'open_url', url: 'https://lab.test/magic/9fK2xQ81LmZ0' }])
+  const told = JSON.stringify(await state())
+  const sealed = await readFile(await file())
+  const opened = lock.open(sealed)
+
+  assert.equal((await state()).list.length, 1)
+  for (const [, text] of SECRETS) {
+    assert.ok(!sealed.includes(text))
+    // A short one is also part of what ids are made of.
+    if (text.length > 5) assert.ok(!opened.includes(text) && !told.includes(text), text)
+  }
+  assert.ok(!told.includes('9fK2xQ81LmZ0'))
+})
+
+test('ordinary text is saved and comes back from the disk', async () => {
+  const { command, root } = await rig()
+  const steps: SavedStep[] = ['Bom dia, equipe!', 'ana.souza@lab.test', '31/12/2026'].map(
+    (text, at) => ({
+      action: 'type',
+      role: 'AXTextField',
+      label: ['Mensagem', 'Para', 'Data'][at]!,
+      text,
+    }),
+  )
+
+  assert.ok(
+    (await command({ type: 'save', name: 'bom dia', steps: steps.map((step) => ({ step })) })).ok,
+  )
+  assert.deepEqual((await createSavedStore(root, () => lock).read('hub#ana')).list[0]?.steps, steps)
+  assert.equal((await stat(root)).mode & 0o777, 0o700)
+  assert.equal((await stat(join(root, (await readdir(root))[0]!))).mode & 0o777, 0o600)
+})
+
+test('a file changed, cut or of another account runs nothing and is not written over', async () => {
+  const good = await rig()
+
+  await good.host.hears('quando eu disser modo foco, abra o Notes')
+  const path = await good.file()
+  const bytes = await readFile(path)
+  const text = lock.open(bytes)
+  const flipped = Buffer.from(bytes)
+
+  flipped[40]! ^= 1
+  const bad: [string, Buffer][] = [
+    ['plain', Buffer.from(text)],
+    ['cut', bytes.subarray(0, 32)],
+    ['empty', Buffer.alloc(0)],
+    ['a bit', flipped],
+    ['another app', lock.seal(text.replace('Notes', 'Other'))],
+    ['another account', lock.seal(text.replace('hub#ana', 'hub#bia'))],
+  ]
+
+  for (const [name, content] of bad) {
+    await writeFile(path, content)
+    assert.equal(await good.host.hears('modo foco'), null, name)
+    assert.equal((await good.state()).vault, 'unreadable', name)
+    await good.host.hears('quando eu disser outro foco, abra o Notes')
+    assert.deepEqual((await good.state()).card, { kind: 'vault' }, name)
+    assert.deepEqual(await readFile(path), content, name)
+  }
+  assert.deepEqual(good.mac.acted, [])
+  assert.ok((await good.command({ type: 'startOver' })).ok)
+  assert.deepEqual([(await good.state()).vault, (await good.state()).list], ['ready', []])
+})
+
+test('the list of one account is not seen from another', async () => {
+  const { host, at, state } = await rig()
+
+  await host.hears('quando eu disser modo foco, abra o Notes')
+  at.account = 'hub#bia'
+  assert.deepEqual([(await state()).list, (await state()).card], [[], null])
+  assert.equal(await host.hears('modo foco'), null)
+})
+
+test('with no password vault nothing is saved, and the card says so', async () => {
+  const { host, state, root } = await rig(undefined, null)
+
+  await host.hears('quando eu disser modo foco, abra o Notes')
+  const now = await state()
+
+  assert.deepEqual([now.vault, now.list, now.card], ['none', [], { kind: 'vault' }])
+  await assert.rejects(readdir(root))
+})
+
+test('a name that is taken asks first, and a command is refused as a name', async () => {
+  const { bot, host, command, state } = await rig()
+
+  await host.hears('quando eu disser modo foco, abra o Notes')
+  await bot([open('Messenger')])
+  await host.hears('salve isso como Modo Foco')
+  assert.equal((await state()).card?.kind, 'taken')
+  assert.deepEqual((await state()).list[0]?.steps, [open('Notes')])
+  assert.ok((await command({ type: 'replace' })).ok)
+  assert.deepEqual(
+    (await state()).list.map(({ name, steps }) => [name, steps]),
+    [['modo foco', [open('Messenger')]]],
+  )
+  // The clock jumps here, and what nobody saved is forgotten.
+  await bot([open('Messenger')], 'another')
+  await host.hears('salve isso como pare')
+  const { card } = await state()
+
+  assert.ok(card?.kind === 'name' && card.problem === 'command')
+  await command({ type: 'name', name: 'fim do dia' })
+  assert.equal((await state()).list.length, 2)
+})
+
+test('erasing by what was said can be undone, and another request stays with the Bot', async () => {
+  const { host, command, state } = await rig()
+
+  await host.hears('quando eu disser modo foco, abra o Notes')
+  assert.equal(await host.hears('apague o pedido 123'), null)
+  await host.hears('apague o pedido salvo inexistente')
+  assert.equal((await state()).card?.kind, 'missing')
+  await host.hears('apague o pedido modo foco')
+  const gone = await state()
+
+  assert.deepEqual([gone.list, gone.card?.kind, gone.removed?.name], [[], 'removed', 'modo foco'])
+  assert.ok((await command({ type: 'restore', id: gone.removed!.id })).ok)
+  assert.equal((await state()).list[0]?.name, 'modo foco')
+  assert.equal((await state()).removed, null)
+})
+
+test('the editor says which step it does not understand, and keeps what was not touched', async () => {
+  const { command, state } = await rig()
+  const first = await command({
+    type: 'save',
+    name: 'vendas',
+    steps: [
+      { text: 'abra o Notes' },
+      { step: { action: 'click', role: 'AXLink', label: 'Vendas' } },
+    ],
+  })
+
+  assert.ok(first.ok)
+  const { id, steps } = first.state.list[0]!
+  const failed = await command({
+    type: 'save',
+    id,
+    name: 'vendas',
+    steps: [{ step: steps[0]! }, { text: 'faça mágica', was: steps[1]! }],
+  })
+
+  assert.deepEqual(failed, { ok: false, problem: 'unclear', at: 1 })
+  assert.equal(
+    why(await command({ type: 'save', name: 'Vendas', steps: [{ step: steps[0]! }] })),
+    'taken',
+  )
+  await command({
+    type: 'save',
+    id,
+    name: 'receita',
+    steps: [{ text: 'Clicar em Receita', was: steps[1]! }],
+  })
+  const { list } = await state()
+
+  assert.deepEqual(list, [
+    { id, name: 'receita', steps: [{ action: 'click', role: 'AXLink', label: 'Receita' }] },
+  ])
+})
+
+test('it waits for what is being done, and off it hears nothing', async () => {
+  const { host, at, mac, state, command, sent } = await rig()
+
+  await host.hears('quando eu disser modo foco, abra o Notes')
+  at.answering = true
+  await host.hears('modo foco')
+  assert.deepEqual([(await state()).card, mac.acted], [{ kind: 'busy' }, []])
+  at.answering = false
+  at.on = false
+  assert.equal(await host.hears('modo foco'), null)
+  const { id } = (await state()).list[0]!
+
+  assert.equal(why(await command({ type: 'run', id })), 'off')
+  assert.ok((await command({ type: 'remove', id })).ok)
+  assert.equal(why(await command({ type: 'run', id: randomUUID() })), 'off')
+  await new Promise((done) => setTimeout(done, 50))
+  assert.ok(sent.length > 0 && sent.every(isSavedState))
+})
+
+test('a draft the person left in a message is never sent by a saved request', async () => {
+  const { command, host, mac, over } = await rig((now) => {
+    const messenger = now.windows.Messenger!
+
+    messenger.controls[0]!.value = 'left here'
+    messenger.key = (at, key) => {
+      if (key === 'return') at.sent.push(String(messenger.controls[0]!.value))
+    }
+  })
+  const reply = await command({
+    type: 'save',
+    name: 'modo foco',
+    steps: [{ step: open('Messenger') }, { step: { action: 'keys', keys: 'return' } }],
+  })
+
+  assert.ok(!reply.ok && reply.problem === 'ends')
+  await host.hears('modo foco')
+  await over()
+  assert.deepEqual(mac.sent, [])
+})
