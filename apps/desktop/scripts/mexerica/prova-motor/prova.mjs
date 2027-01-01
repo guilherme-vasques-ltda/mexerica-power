@@ -89,6 +89,7 @@ try {
       stdio: 'ignore',
     })
   } finally {
+    await copyFile(join(fixtures, 'corner-progress.json'), join(output, 'corner-progress.json')).catch(() => {})
     await copyFile(join(fixtures, 'corner-cases.json'), join(output, 'corner-cases.json')).catch(() => {})
     for (const name of await readdir(fixtures)) {
       if (/^corner-[a-z-]+\.png$/u.test(name))

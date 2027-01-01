@@ -44,6 +44,27 @@ let failure
 let openedApp
 const checks = { switch: false, urdu: {}, appearance: {}, liveTheme: false }
 
+async function checkpoint(next = stage) {
+  stage = next
+  await writeFile(join(artifacts, 'corner-progress.json'), JSON.stringify({
+    stage, checks, finished: outcomes.map(({ id, status }) => ({ id, status })),
+  }) + '\n')
+}
+
+async function bounded(task, seconds) {
+  let timer
+  try {
+    return await Promise.race([
+      task(),
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error('fixture operation exceeded its time limit')), seconds * 1000)
+      }),
+    ])
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
 function item(id, status, reason) {
   return { id, status, reason }
 }
@@ -273,6 +294,7 @@ async function checkUrdu(app, panel, channelTitle) {
   }
   await closeBar(panel)
   for (const mode of ['light', 'dark']) {
+    await checkpoint(`urdu-${mode}-settings`)
     await app.page.evaluate((theme) => {
       localStorage.setItem('nuphos.locale', 'ur')
       localStorage.setItem('atlas.theme', theme)
@@ -285,9 +307,11 @@ async function checkUrdu(app, panel, channelTitle) {
     await until('the app theme has changed', () => app.page.evaluate((light) =>
       document.documentElement.classList.contains('light') === light, mode === 'light'), 9000)
     await app.page.evaluate((theme) => window.api.appSetNativeTheme(theme), mode)
-    const rtlPanel = await openBar(app)
+    await checkpoint(`urdu-${mode}-bar`)
+    const rtlPanel = await bounded(() => openBar(app), 95)
     try {
-      await type(rtlPanel, `${prefix}abrir ${start}`)
+      await checkpoint(`urdu-${mode}-open`)
+      await bounded(() => type(rtlPanel, `${prefix}abrir ${start}`), 20)
       const hud = await pageIn(app.cdp, (url) => hudTarget({ url }))
       const corner = await pageIn(app.cdp, (url) => cornerTarget({ url }))
       const guest = await pageIn(app.cdp, (url) => url === start)
@@ -306,6 +330,7 @@ async function checkUrdu(app, panel, channelTitle) {
           bar: await hud.evaluate(appearance),
           corner: await corner.evaluate(appearance),
         }
+        await checkpoint(`urdu-${mode}-appearance`)
         await hud.shot(`urdu-bar-${mode}`, false)
         await until('the Urdu bar matches direction and theme', () =>
           hud.evaluate(`${rtl} && ${color} && Boolean(document.querySelector('[data-skyberga-bar]'))`), 9000)
@@ -316,7 +341,8 @@ async function checkUrdu(app, panel, channelTitle) {
           corner.evaluate(`Boolean(document.querySelector('bdi[dir=ltr]')) && innerWidth > 350`), 9000)
         await corner.shot(`urdu-corner-${mode}`, true)
         await guest.evaluate(`document.body.innerHTML = '<p>قیمت: ۴۳ یونٹ</p><button>تفصیلات</button>'`)
-        await type(rtlPanel, `${prefix}ler`)
+        await checkpoint(`urdu-${mode}-reading`)
+        await bounded(() => type(rtlPanel, `${prefix}ler`), 20)
         await until('the Urdu reading is a sentence', () =>
           corner.evaluate(`document.querySelector('p.break-words')?.textContent === 'صفحے پر لکھا ہے: ”قیمت: ۴۳ یونٹ“'`), 9000)
         await corner.shot(`urdu-result-${mode}`, true)
@@ -330,6 +356,7 @@ async function checkUrdu(app, panel, channelTitle) {
         if (!bounds) throw new Error('Urdu controls do not fit in right-to-left layout')
         checks.urdu[mode] = true
         if (dark) {
+          await checkpoint('urdu-live-change')
           await app.page.evaluate(() => window.api.appSetNativeTheme('light'))
           await until('the Urdu windows follow a live theme change', async () =>
             (await hud.evaluate(`document.documentElement.classList.contains('light')`)) &&
@@ -352,6 +379,7 @@ async function checkUrdu(app, panel, channelTitle) {
 
 let tied
 try {
+  await checkpoint()
   const backend = createRequire(new URL('../../../apps/backend/package.json', import.meta.url))
   const { MongoClient } = backend('mongodb')
   const [port] = await freePorts(1)
@@ -369,17 +397,17 @@ try {
     }
   }, 25_000)
   process.env.E2E_MONGODB_URI = mongoUri
-  stage = 'backend'
+  await checkpoint('backend')
   const stack = await startStack()
-  stage = 'app'
+  await checkpoint('app')
   const app = await openApp(stack)
   openedApp = app
   tied = app.browser
-  stage = 'sign-in'
+  await checkpoint('sign-in')
   await signIn(app.page, stack)
-  stage = 'app-device'
+  await checkpoint('app-device')
   await appDevice(stack)
-  stage = 'channel-fixture'
+  await checkpoint('channel-fixture')
   const channelTitle = 'Canal de bancada'
   const created = await fetch(`${stack.apiUrl}/agent/channels`, {
     method: 'POST',
@@ -395,14 +423,15 @@ try {
     throw failure
   }
   await app.page.reload()
-  stage = 'channel-row'
+  await checkpoint('channel-row')
   await app.page.locator('aside [data-sidebar-row]').filter({ hasText: channelTitle }).first().click()
-  stage = 'bar'
-  const panel = await openBar(app)
-  stage = 'requests'
+  await checkpoint('bar')
+  const panel = await bounded(() => openBar(app), 100)
+  await checkpoint('requests')
   for (const request of [...cases, ...effectCases, logoutCase]) {
+    await checkpoint(`request-${request[0]}`)
     try {
-      outcomes.push(await attempt(app, panel, request))
+      outcomes.push(await bounded(() => attempt(app, panel, request), 55))
     } catch (error) {
       const message = String(error?.message ?? '')
       const condition = /Timed out waiting for (the requested fixture window|the fixture document is ready|the independently known result|the field contains the requested value|the requested card selected its option|the manual handoff|manual sign-in prompt|the test cookie was admitted|the cleared window closed|the visible state changed|the stop result was drawn|the corner window closed)/u.exec(message)?.[1]
@@ -411,17 +440,18 @@ try {
       outcomes.push(item(request[0], 'failed', condition ?? (known.includes(message) ? message : 'expected fixture state not observed')))
     }
   }
-  stage = 'corner-switch'
-  await checkSwitch(app, panel)
-  stage = 'urdu'
-  await checkUrdu(app, panel, channelTitle)
-  stage = 'requests'
+  await checkpoint('corner-switch')
+  await bounded(() => checkSwitch(app, panel), 60)
+  await checkpoint('urdu')
+  await bounded(() => checkUrdu(app, panel, channelTitle), 165)
+  await checkpoint('requests')
   panel.close()
 } catch (error) {
   const message = String(error?.message ?? '')
   const condition = /(?:Timed out waiting for|Waiting for) (the backend to be ready|MongoDB to become primary|MongoDB native preflight|the sign-in code to be logged|the app window|the app theme has changed|the app|the Skyberga panel|Skyberga to open|Act mode|the nuphos-e2e-(?:transfers|skills) bucket to exist|the (?:corner opens before disabling it|disabled notice|old bar closes|Urdu [a-z -]+)|disabling closes the corner)/iu.exec(message)
 
   failure = { kind: error?.name, code: error?.code, condition: condition?.[1] ?? null }
+  if (message === 'fixture operation exceeded its time limit') failure.condition = message
   if (stage === 'bar' && openedApp) {
     const state = await openedApp.page
       .evaluate(() => window.mexericaSkyberga.host.availability())
