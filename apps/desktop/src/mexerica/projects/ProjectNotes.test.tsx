@@ -154,6 +154,22 @@ test('the project memory lists what the server keeps and adds a decision', async
   assert.deepEqual(messages, [])
 })
 
+test('the buttons of each note say which note they act on', async () => {
+  capabilities = { projects: 1, projectNotes: 1, sealedProjectNotes: 1 }
+  await render()
+  const said = [...body.querySelectorAll('button[aria-describedby]')].map((item) => [
+    item.getAttribute('aria-label'),
+    body.querySelector(`[id="${item.getAttribute('aria-describedby') ?? ''}"]`)?.textContent,
+  ])
+
+  assert.deepEqual(said, [
+    ['Edit', 'Só para mim.'],
+    ['Delete forever', 'Só para mim.'],
+    ['Edit', 'A API calcula o desconto.'],
+    ['Forget', 'A API calcula o desconto.'],
+  ])
+})
+
 async function write(text: string) {
   const field = body.querySelector('textarea')
   const setter = Object.getOwnPropertyDescriptor(dom.HTMLTextAreaElement.prototype, 'value')?.set

@@ -2,6 +2,7 @@
 import { consumeConversationWorkLost, markConversationWorkLost } from '@/lib/agent/db'
 
 import type { BackgroundWorkLoss } from '@/lib/agent/db'
+import type { PromptTurnArgs } from './prompt-turn-args'
 import type { TeamSession } from './team-openab-runtime'
 
 /**
@@ -73,7 +74,7 @@ export async function consumeBackgroundWorkLost(
  */
 export async function backgroundWorkPrompt(
   session: TeamSession,
-  args: { message: string; freshSessionMessage?: (uncertain?: boolean) => string },
+  args: Pick<PromptTurnArgs, 'message' | 'freshSessionMessage' | 'freshDriveEdit'>,
   putBack: (() => Promise<unknown>)[] = [],
 ): Promise<{ lost: BackgroundWorkLoss | null; message: string }> {
   const lost = await consumeBackgroundWorkLost(session)
@@ -81,5 +82,8 @@ export async function backgroundWorkPrompt(
   if (lost) putBack.push(() => markBackgroundWorkLost(session, lost))
   if (!args.freshSessionMessage || !lost) return { lost, message: args.message }
 
-  return { lost, message: args.freshSessionMessage(lost === 'unreachable') }
+  const edit = await args.freshDriveEdit?.()
+  const message = args.freshSessionMessage(lost === 'unreachable')
+
+  return { lost, message: edit ? `${edit}\n\n${message}` : message }
 }

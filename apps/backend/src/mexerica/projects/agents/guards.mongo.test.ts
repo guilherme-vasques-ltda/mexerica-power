@@ -13,6 +13,7 @@ import { installTurnRunner, resetTurnRunner } from '@/lib/agent/turn-runner'
 import { closeDb, connectDb } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { teams } from '@/lib/identity/shared'
+import { entries } from '@/mexerica/notebooks/store'
 import {
   inSuspectTurn,
   markSuspectTurn,
@@ -20,8 +21,10 @@ import {
 } from '@/mexerica/outside-check/suspect-turn'
 
 import { insideProjectWall } from '../bot-wall'
+import { confirmedDecisionLines } from '../decision-prompt'
+import { decisionScope } from '../decision-store'
 import { projectLimitOf } from '../held-limit'
-import { projects } from '../store'
+import { mongoProjectStore, projects } from '../store'
 
 import { citedTurnContext } from './context'
 import { addProjectAgent } from './members'
@@ -204,6 +207,40 @@ describe.skipIf(!enabled)('the limits of a cited Agent (MEP-2961)', () => {
     }
     expect(await insideProjectWall(visit, work)).toBe(true)
     expect(await insideProjectWall(work, visit)).toBe(true)
+  })
+
+  test('the side conversation gets confirmed decisions only while the project is its person’s alone', async () => {
+    const sessionId = await visitId()
+    const trusted = async (writers: string[]) => new Set(writers)
+    const lines = async () =>
+      (
+        await confirmedDecisionLines(
+          (await mongoProjectStore.get(teamId, projectId))!,
+          { userId, sessionId, projectVisit: { projectId, visitId: sessionId } },
+          trusted,
+        )
+      ).lines
+
+    const { purged: _, sealed: __, ...scope } = decisionScope(teamId, projectId)
+
+    await entries().insertOne({
+      ...scope,
+      _id: randomUUID(),
+      text: 'Ship on Fridays',
+      decisionSubject: 'shipping',
+      decisionReason: 'agreed',
+      version: 1,
+      authorId: userId,
+      editorId: userId,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    } as never)
+
+    expect((await lines()).join()).toContain('Ship on Fridays')
+    await projects().updateOne({ _id: projectId }, { $set: { visibility: 'team' } })
+    expect(await lines()).toEqual([])
+    await projects().updateOne({ _id: projectId }, { $set: { visibility: 'private' } })
+    await entries().deleteMany({ ...decisionScope(teamId, projectId) })
   })
 
   test('only a person in the signed-in app reaches the routes', async () => {
