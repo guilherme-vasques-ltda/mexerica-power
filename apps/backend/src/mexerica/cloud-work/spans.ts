@@ -239,6 +239,11 @@ export const openSpans = () =>
 export const openSpanOf = (cloudMachineId: string) =>
   cloudWorkSpans().findOne({ cloudMachineId, to: { $exists: false } })
 
+/** When the machine was last on; none when it never was. */
+export const lastSpanEnd = async (cloudMachineId: string) =>
+  (await cloudWorkSpans().findOne({ cloudMachineId, to: { $exists: true } }, { sort: { to: -1 } }))
+    ?.to
+
 export async function markSpanReady(spanId: string, now: Date): Promise<void> {
   await cloudWorkSpans().updateOne(
     { _id: spanId, to: { $exists: false }, readyAt: { $exists: false } },

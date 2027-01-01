@@ -258,6 +258,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a cloud computer left by a delet
     test('a try cut short is said once', async () => {
       const [task] = tasks as [string]
       const told = {
+        kind: 'left' as const,
         userId,
         teamId,
         sessionId: task,

@@ -1,0 +1,85 @@
+// What the person's answer to a cloud computer's card does. The server carries it out; no Agent hears.
+import { setConversationArchived } from '@/lib/agent/db/archive'
+import { resolveInputRequestRecord } from '@/lib/agent/db/pending-decision'
+import { AppError } from '@/lib/errors'
+
+import { startCloudComputer } from './computer'
+import { endMachineAlone } from './deliver'
+import { cloudWorkDeps } from './deps'
+import { endingCardId, endingKind } from './ending-card'
+import { openSpanOf } from './spans'
+
+import type { AgentConversation } from '@/lib/agent/db'
+import type { InputRequest } from '@/lib/agent/db/pending-decision'
+import type { DecisionAnswer } from '@/lib/agent/decision-answer'
+import type { CloudMachine } from '../box-drivers/machines'
+import type { CloudWorkDeps } from './deps'
+import type { EndingKind } from './ending-card'
+
+type Task = Pick<AgentConversation, 'sessionId' | 'userId'>
+
+const noLongerOpen = () =>
+  new AppError(409, 'decision_already_answered', 'This question is no longer open')
+
+/** The machine the card is about, while it is still there and asleep. */
+async function askedAbout(
+  { sessionId, userId }: Task,
+  requestId: string,
+  kind: EndingKind,
+  deps: CloudWorkDeps,
+): Promise<CloudMachine> {
+  const row = await deps.lifecycle.machines.findByWork(sessionId)
+
+  if (
+    !row ||
+    row.endingAt ||
+    row.userId !== userId ||
+    !requestId.startsWith(endingCardId(kind, row._id)) ||
+    (await openSpanOf(row._id))
+  )
+    throw noLongerOpen()
+
+  return row
+}
+
+/** On again, its files are kept as soon as the work is done, and its days count anew. */
+async function turnOn({ teamId, userId }: CloudMachine, workId: string, deps: CloudWorkDeps) {
+  const started = await startCloudComputer({ workId, teamId, userId }, deps)
+
+  if ('refused' in started)
+    throw new AppError(409, 'box_unavailable', 'The cloud computer cannot start now.', {
+      place: 'cloud',
+      reason: started.refused === 'server_limit' ? 'busy' : started.refused,
+    })
+}
+
+/**
+ * Only the second option lets a computer go, or, for a deleted Agent, setting the card aside. Any
+ * other answer keeps it: the Task is brought back, or the computer is turned on.
+ */
+export async function answerEnding(
+  task: Task,
+  request: InputRequest,
+  answer: DecisionAnswer | 'dismissed',
+  actorId: string,
+  deps: CloudWorkDeps = cloudWorkDeps(),
+): Promise<void> {
+  const { sessionId, userId } = task
+
+  if (actorId !== userId)
+    throw new AppError(403, 'forbidden', 'Only the owner can decide about this computer')
+  const kind = endingKind(request.id)
+  const letGo =
+    answer === 'dismissed' ||
+    (!answer.text?.trim() &&
+      answer.choices?.length === 1 &&
+      answer.choices[0] === request.options?.[1])
+
+  // Carried out before the card closes: cut short in between, it is asked again, never lost.
+  if (kind === 'left') {
+    if (!letGo) await setConversationArchived(sessionId, false, { source: 'user', userId: actorId })
+  } else if (!letGo) await turnOn(await askedAbout(task, request.id, kind, deps), sessionId, deps)
+  else if (kind === 'unkept' && answer !== 'dismissed')
+    await endMachineAlone(await askedAbout(task, request.id, kind, deps), deps)
+  if (!(await resolveInputRequestRecord(sessionId, userId, request.id))) throw noLongerOpen()
+}

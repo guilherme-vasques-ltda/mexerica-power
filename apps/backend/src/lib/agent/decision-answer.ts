@@ -14,7 +14,7 @@ import {
   validateAnswerAttachments,
 } from '@/mexerica/decision-answer-files/validate'
 import { isEndingCard } from '@/mexerica/cloud-work/ending-card'
-import { answerEnding } from '@/mexerica/cloud-work/ending-notice'
+import { answerEnding } from '@/mexerica/cloud-work/ending-answer'
 import { askMark } from '@/mexerica/chrome-extension/asker'
 import { withAskedBy } from '@/mexerica/own-request/mark'
 import { isSensitiveSecretRequest } from '@/mexerica/slack-decision-blocks'

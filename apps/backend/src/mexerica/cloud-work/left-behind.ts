@@ -71,6 +71,7 @@ async function check(row: CloudMachine, workId: string, deps: CloudWorkDeps): Pr
   const until = new Date(deps.now().getTime() + TOLD_BEFORE_MS)
 
   await deps.tellEnding({
+    kind: 'left',
     userId,
     teamId,
     sessionId: last.sessionId,

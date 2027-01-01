@@ -24,8 +24,10 @@ export type CloudMachine = {
   joinTokenRef?: string
   /** Set once its end began; from then on no computer may join through it. */
   endingAt?: Date
-  /** Its work's files are kept, so it ends alone: the computer waits for the next machine. */
+  /** It ends alone: its work goes on, and the computer waits for the next machine. */
   delivered?: true
+  /** When its work's files could not be kept; `told` once the person knows. */
+  unkept?: { at: Date; told?: true }
   /** The size it was ordered or resized to; unknown keeps an account's dollar cap asking. */
   size?: string
   ephemeral: boolean
@@ -58,6 +60,9 @@ export type CloudMachineStore = {
   setExpiresAt: (id: string, expiresAt: Date) => Promise<boolean>
   addTasks: (id: string, sessionIds: string[]) => Promise<void>
   markDelivered: (id: string) => Promise<boolean>
+  setUnkept: (id: string, unkept: { at: Date; told?: true }) => Promise<boolean>
+  /** It lasts again, and nothing it was told about still holds. */
+  clearEnding: (id: string) => Promise<void>
   /** It lasts again. */
   clearExpiresAt: (id: string) => Promise<void>
   setSize: (id: string, size: string) => Promise<void>
@@ -104,6 +109,7 @@ export function mongoCloudMachineStore(): CloudMachineStore {
   return {
     setMachine: (id, machineId) => setWhileKept(id, { machineId }),
     markDelivered: (id) => setWhileKept(id, { delivered: true }),
+    setUnkept: (id, unkept) => setWhileKept(id, { unkept }),
     setJoinToken: (id, joinTokenRef) => setWhileKept(id, { joinTokenRef }),
     find: (id) => cloudMachines().findOne({ _id: id }),
     findByWork: (workId) => cloudMachines().findOne({ workId }),
@@ -137,6 +143,9 @@ export function mongoCloudMachineStore(): CloudMachineStore {
     setExpiresAt: (id, expiresAt) => setWhileKept(id, { expiresAt }),
     addTasks: async (id, sessionIds) => {
       await cloudMachines().updateOne({ _id: id }, { $addToSet: { tasks: { $each: sessionIds } } })
+    },
+    clearEnding: async (id) => {
+      await cloudMachines().updateOne({ _id: id }, { $unset: { expiresAt: '', unkept: '' } })
     },
     clearExpiresAt: async (id) => {
       await cloudMachines().updateOne({ _id: id }, { $unset: { expiresAt: '' } })

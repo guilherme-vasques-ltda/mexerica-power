@@ -29,6 +29,15 @@ async function keepFilesOf(row: CloudMachine, workId: string, deps: CloudWorkDep
   }
 }
 
+/** The machine and its disk go for good; the work stays, and a new message orders the next one. */
+export async function endMachineAlone(row: CloudMachine, deps: CloudWorkDeps): Promise<boolean> {
+  if (!(await deps.lifecycle.machines.markDelivered(row._id))) return false
+  if (row.deviceId) await deps.endSessions(row.userId, row.deviceId)
+  await endCloudMachine(deps.lifecycle, row)
+
+  return true
+}
+
 /** False, with nothing touched, while its work is not done and handed over. */
 export async function deliverWork(
   row: CloudMachine,
@@ -45,6 +54,7 @@ export async function deliverWork(
     await keepFilesOf(row, workId, deps)
   } catch (error) {
     logError('mexerica.cloud_work.keep_failed', error, fields)
+    await deps.lifecycle.machines.setUnkept(row._id, { at: deps.now() })
     await sleepCloudComputer(row, deps, span)
 
     return true
@@ -53,11 +63,8 @@ export async function deliverWork(
   // short or still waits, so it goes on here, where what it may have begun is.
   await deps.forget(userId, deviceId)
   if (await deps.busy(userId, deviceId, since)) await sleepCloudComputer(row, deps, span)
-  else if (await deps.lifecycle.machines.markDelivered(row._id)) {
-    await deps.endSessions(userId, deviceId)
-    await endCloudMachine(deps.lifecycle, row)
+  else if (await endMachineAlone(row, deps))
     logEvent('info', 'mexerica.cloud_work.delivered', fields)
-  }
 
   return true
 }
