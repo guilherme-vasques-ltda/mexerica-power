@@ -7,6 +7,8 @@ import { createSignals } from '@/mexerica/push-read/signals'
 import type { Trial } from '@/mexerica/push-read/trial'
 import { mayNotifyNow } from '../../../../../packages/notice-rule/src/notice-rule.ts'
 
+import type { NoticeKind } from '@/mexerica/silence/ring'
+
 import { SESSION_COALESCE_MS, USER_PUSHES_PER_MINUTE } from './admit'
 import { sendApns, setApnsTransportForTests } from './apns'
 import { BADGE_DEBOUNCE_MS, createTurnNotifier } from './notify'
@@ -800,6 +802,54 @@ describe('nudge', () => {
       await n.nudge('user-1', push)
 
       expect(android.map((request) => request.collapseId)).toEqual(['mention:session-9', undefined])
+    })
+  })
+
+  describe('an invite', () => {
+    const invite = {
+      ...push,
+      kind: 'other' as const,
+      title: 'Release',
+      body: 'Mei invited you to Release',
+      invite: true,
+    }
+
+    beforeEach(() => {
+      devices = [device('aa')]
+    })
+
+    test('does not hold back the post right after it, and is sent once', async () => {
+      const n = notifier()
+
+      await n.nudge('user-1', invite)
+      await n.nudge('user-1', invite)
+      await n.nudge('user-1', push)
+
+      expect(sent.map((r) => (r.payload.aps as { alert: unknown }).alert)).toEqual([
+        { title: 'Release', body: 'Mei invited you to Release' },
+        { title: push.title, body: push.body },
+      ])
+    })
+
+    test("counts toward the minute's allowance", async () => {
+      const n = notifier()
+
+      for (let i = 0; i <= USER_PUSHES_PER_MINUTE; i += 1)
+        await n.nudge('user-1', { ...invite, sessionId: `chat-${i}` })
+      expect(sent).toHaveLength(USER_PUSHES_PER_MINUTE)
+    })
+
+    test('says nothing to someone who can no longer read the conversation', async () => {
+      await notifier({ canRead: async () => false }).nudge('user-1', invite)
+      expect(sent).toHaveLength(0)
+    })
+
+    test('stays quiet on a silenced phone, which gets only its badge', async () => {
+      const silenced = async (_userId: string, kind: NoticeKind) =>
+        mayNotifyNow({ kind, silencedUntil: 'manual', now: new Date() })
+
+      await notifier({ mayRing: silenced }).nudge('user-1', invite)
+      expect(sent.map((r) => r.payload.aps)).toEqual([{ badge: 3 }])
     })
   })
 })

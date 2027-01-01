@@ -1407,6 +1407,32 @@
     {
       "kind": "new",
       "text": {
+        "en": "On iPhone and Android, you now get a notice when someone adds you to a conversation, with who added you and its name.",
+        "pt-BR": "No iPhone e no Android, você agora recebe um aviso quando alguém te adiciona a uma conversa, com quem adicionou e o nome dela.",
+        "pt-PT": "No iPhone e no Android, recebes agora um aviso quando alguém te adiciona a uma conversa, com quem adicionou e o nome dela.",
+        "es": "En iPhone y Android, ahora recibes un aviso cuando alguien te añade a una conversación, con quién te añadió y su nombre.",
+        "es-AR": "En iPhone y Android, ahora recibís un aviso cuando alguien te agrega a una conversación, con quién te agregó y su nombre.",
+        "fr": "Sur iPhone et Android, vous recevez maintenant une notification quand quelqu’un vous ajoute à une conversation, avec le nom de cette personne et celui de la conversation.",
+        "it": "Su iPhone e Android ora ricevi un avviso quando qualcuno ti aggiunge a una conversazione, con chi ti ha aggiunto e il suo nome.",
+        "de": "Auf iPhone und Android bekommst du jetzt eine Mitteilung, wenn dich jemand zu einer Unterhaltung hinzufügt: mit der Person und dem Namen der Unterhaltung.",
+        "pl": "Na iPhonie i Androidzie dostajesz teraz powiadomienie, gdy ktoś doda Cię do rozmowy: kto to zrobił i jak nazywa się rozmowa.",
+        "ru": "На iPhone и Android теперь приходит уведомление, когда вас добавляют в разговор: кто добавил и как он называется.",
+        "uk": "На iPhone та Android тепер надходить сповіщення, коли вас додають до розмови: хто додав і як вона називається.",
+        "id": "Di iPhone dan Android, kini Anda mendapat pemberitahuan saat seseorang menambahkan Anda ke percakapan, lengkap dengan siapa yang menambahkan dan namanya.",
+        "ja": "iPhone と Android で、だれかがあなたを会話に追加すると通知が届くようになりました。追加した人と会話の名前がわかります。",
+        "ko": "iPhone과 Android에서 누군가 회원님을 대화에 추가하면 이제 알림이 옵니다. 추가한 사람과 대화 이름이 표시됩니다.",
+        "zh-CN": "在 iPhone 和 Android 上，有人把你加入对话时，你现在会收到通知，其中写明是谁加的以及对话的名称。",
+        "zh-TW": "在 iPhone 和 Android 上，有人把你加入對話時，你現在會收到通知，其中寫明是誰加的以及對話的名稱。",
+        "th": "บน iPhone และ Android คุณจะได้รับการแจ้งเตือนเมื่อมีคนเพิ่มคุณในการสนทนา พร้อมชื่อผู้ที่เพิ่มและชื่อการสนทนา",
+        "hi": "iPhone और Android पर, जब कोई आपको किसी बातचीत में जोड़ता है, तो अब आपको सूचना मिलती है, जिसमें जोड़ने वाले का और बातचीत का नाम होता है।",
+        "bn": "iPhone ও Android-এ কেউ আপনাকে কোনো কথোপকথনে যোগ করলে এখন আপনি বিজ্ঞপ্তি পান, তাতে কে যোগ করেছেন আর কথোপকথনের নাম থাকে।",
+        "ur": "iPhone اور Android پر، جب کوئی آپ کو کسی گفتگو میں شامل کرتا ہے تو اب آپ کو اطلاع ملتی ہے، جس میں شامل کرنے والے کا اور گفتگو کا نام ہوتا ہے۔",
+        "gn": "iPhone ha Android-pe, oĩvo nembojoapýva peteĩ ñemongetápe, ko’ág̃a og̃uahẽ ndéve peteĩ marandu: máva nembojoapy ha mba’éichapa héra."
+      }
+    },
+    {
+      "kind": "new",
+      "text": {
         "en": "On Desktop, prepare an image of your team’s last 30 days of activity in **AI usage** and download it.",
         "pt-BR": "No Desktop, monte em **Uso da IA** uma imagem da atividade da equipe nos últimos 30 dias e baixe.",
         "pt-PT": "No Desktop, crie em **Uso da IA** uma imagem da atividade da equipa nos últimos 30 dias e transfira-a.",

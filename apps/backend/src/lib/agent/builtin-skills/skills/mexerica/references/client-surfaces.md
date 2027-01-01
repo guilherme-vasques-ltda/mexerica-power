@@ -136,6 +136,10 @@ On the computer, you are told when an Agent finishes, fails or is waiting for yo
 
 An ordinary alert does not prevent a mention from the same conversation from reaching your phone. If an Agent mentions you in a conversation you watch, you get one alert for that post. Repeated mentions can still be grouped. On Android, an older app can replace a mention still on screen with the next alert from the same conversation. An updated app keeps both. **Do not disturb** still applies.
 
+### Being added to a conversation
+
+When someone adds you to a conversation, your iPhone or Android phone tells you once, in your language: who added you and the name of the conversation. If nobody named it, you see who is in it, or its first message when it is a Job. Inviting you again while you are already there sends nothing, and neither does someone you blocked. **Do not disturb** still applies.
+
 ### Marking as unread
 
 Mark a reply or a whole conversation as unread to come back to it later: see **Mark a conversation as unread** in `bots-sessions-tasks.md`. It works on Desktop, and the highlight shows on all your devices.

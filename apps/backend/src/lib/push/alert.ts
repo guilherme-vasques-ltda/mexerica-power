@@ -10,4 +10,5 @@ export type Alert = {
   teamId?: string
   aps?: SessionAps
   speaker?: ReturnType<typeof notificationIdentity> // Not the conversation it opens: a Bot in a channel.
+  invite?: boolean // Limited apart from the conversation's other alerts, and only for who can read it.
 }

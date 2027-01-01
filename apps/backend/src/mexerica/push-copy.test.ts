@@ -40,6 +40,17 @@ describe('push templates (MEP-402)', () => {
     expect(pushTemplate('gn', 'triggerPausedTitle')).toBe('Trigger opyta sapy’a')
   })
 
+  test('an invite names who invited and the conversation in every language the apps ship', () => {
+    const said = SUPPORTED_LANGUAGES.map((language) => pushTemplate(language, 'inviteBody'))
+
+    // Spanish reads the same in both of its locales.
+    expect(new Set(said).size).toBe(SUPPORTED_LANGUAGES.length - 1)
+    for (const line of said) expect(line).toMatch(/\{name\}.*\{title\}/u)
+    expect(fillTemplate(pushTemplate('pt-BR', 'inviteBody'), { name: 'Ana', title: 'Metas' })).toBe(
+      'Ana convidou você para Metas',
+    )
+  })
+
   test('a Task without an answer is said in every language the apps ship', () => {
     for (const name of [
       'noReplyAsk',

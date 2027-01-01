@@ -80,7 +80,7 @@ export function createTurnNotifier(deps: TurnNotifierDeps) {
     conversation?: PushConversation | null,
     collapseId?: string,
   ): Promise<void> {
-    const { sessionId, teamId, aps, speaker, ...alert } = push
+    const { sessionId, teamId, aps, speaker, invite: _invite, ...alert } = push
     const projectId = deps.fcmProject?.()
     const badge = await deps.unreadCount(userId)
     const botId =
@@ -269,13 +269,13 @@ export function createTurnNotifier(deps: TurnNotifierDeps) {
       const mention = kind === 'mention'
       const allowed = mention
         ? mentions.admit(userId, push.sessionId)
-        : admit(userId, `nudge:${push.sessionId}`)
+        : admit(userId, `${push.invite ? 'invite' : 'nudge'}:${push.sessionId}`)
 
       if (!allowed) return
       const conversation = await deps.conversation(push.sessionId)
       const readable = conversation !== null && (await deps.canRead(conversation, userId))
 
-      if (mention && !readable) return
+      if ((mention || push.invite) && !readable) return
       await alertUser(
         userId,
         devices,
