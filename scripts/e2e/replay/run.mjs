@@ -118,10 +118,10 @@ try {
   await sleep(500)
   out('ready', { ms: Date.now() - begin, tunnel: link.state().active === 1 })
   stage = 'request'
-  const sequence = cold ? Array.from({ length: limit }, (_, i) => 2 + 4 * i) : limit === 1 ? [2] : Array.from({ length: limit }, (_, i) => i + 1)
-  for (const n of sequence) {
+  const sequence = cold ? Array.from({ length: limit }, (_, i) => 2 + 4 * i) : limit === 1 ? [2] : process.env.REPLAY_FINDER ? [1, 2, 3, 4, 1] : Array.from({ length: limit }, (_, i) => i + 1)
+  for (const [turn, n] of sequence.entries()) {
     if (process.env.REPLAY_DEADLINE && Date.now() > Number(process.env.REPLAY_DEADLINE) - 310_000) break
-    const id = n
+    const id = process.env.REPLAY_FINDER ? turn + 1 : n
     row = { ...journey(n, site.port), mode, id, device, ...(process.env.REPLAY_FINDER && { kind: 'clicks', rounds: [[[0, 'Reservar'], [0, 'Contar']], [[1000, 'Reservar'], [1000, 'Reservar']], [[3000, 'Reservar'], [3000, 'Contar']], [[8000, 'Reservar'], [8000, 'Reservar']]][n - 1] }) }
     if (row.kind === 'finder') {
       const at = [[20, 40, 620, 440], [200, 40, 900, 500], [20, 380, 620, 740], [300, 300, 1000, 740]][n - 1]
@@ -196,6 +196,7 @@ try {
     const local = events.find(({ event }) => event === 'local')
     const batches = results.map(({ ms, status, log = [] }) => ({ ms, status, log }))
     out('case', {
+      id,
       hits: (existsSync(appLog) ? readFileSync(appLog, 'utf8') : '').split('\n').flatMap((line) => {
         const found = /BENCH_(?:HIT|CLICK) (\{.*\})/.exec(line)?.[1]
         const seen = found ? JSON.parse(found) : null

@@ -236,7 +236,11 @@ export function createDesktopSession(state: PanelState) {
     releaseInputOnInterrupt: driverConfig.releaseInputOnInterrupt,
     interruptBrowser: driver.browser.interrupt,
     prepareProtectedPaste: (text, target, signal) => driver.preparePaste(text, target, signal),
-    prepareQuickInput: (input, target, signal) => driver.prepareQuickInput(input, target, signal),
+    prepareQuickInput: (input, target, signal) => {
+      runner.acted()
+
+      return driver.prepareQuickInput(input, target, signal)
+    },
     ...runner,
     show: overlay.show,
     ...surfaces,
@@ -317,6 +321,7 @@ export function createDesktopSession(state: PanelState) {
     purchase,
     chrome,
     driver,
+    seen: runner.seen,
     overlay,
     ...{ current, usable },
     sessionDecision,

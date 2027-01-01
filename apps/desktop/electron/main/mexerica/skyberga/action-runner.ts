@@ -23,6 +23,8 @@ import { placeOf, stillThere } from './window-view.ts'
 /** What is left for the executor to start and write. With less, the control is read again. */
 const MIN_WRITE_MS = 150
 const MAX_REREADS = 2
+/** A text changed in its place counts as the effect of a click only this soon after it. */
+const ANSWERS_MS = 600
 
 type Mutation = Exclude<ActionIntent, { action: 'show' | 'get_browser_state' }>
 type DriverCall = {
@@ -194,6 +196,10 @@ export function createActionRunner(options: Options) {
   }
 
   return {
+    /** The window read with no action of ours since the reading before it. */
+    seen: (state: AxSnapshot) => alone.idle(state),
+    /** Something went out by another way, such as a key. */
+    acted: () => alone.acted(),
     async resolve(
       intent: ActionIntent,
       signal: AbortSignal,
@@ -273,6 +279,8 @@ export function createActionRunner(options: Options) {
 
       const trace = windowTrace(before)
       const benchFrom = performance.now()
+      const started = performance.now()
+      let first = true
       let last: AxSnapshot | null = null
 
       const seen = await watchFor(async () => {
@@ -288,9 +296,13 @@ export function createActionRunner(options: Options) {
             `BENCH_CLICK ${JSON.stringify({ at: Date.now(), hit: { ms: Math.round(performance.now() - benchFrom), only: alone.only(before, state), ...benchDiff(before, state) } })}`,
           )
 
-        return state && windowTrace(state) !== trace && !alone.only(before, state)
-          ? ('content_changed' as const)
-          : null
+        if (!state || windowTrace(state) === trace || alone.only(before, state)) return null
+        // A button answers at once. Later, a text that only changed may be an advert taking its turn.
+        const late = !first && performance.now() - started > ANSWERS_MS
+
+        first = false
+
+        return late && alone.inPlace(before, state) ? null : ('content_changed' as const)
       }, signal)
 
       if (last) alone.idle(last)

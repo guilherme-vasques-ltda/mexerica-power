@@ -48,6 +48,8 @@ type Deps = ReadBackDeps & {
   knownWindow?: (target: WindowAddress) => StepWindow | null
   /** The control that takes the next key, as the fixed lock reads it. */
   focus: (target: WindowAddress) => AxFacts | null
+  /** Each reading given back, to learn what changes by itself between two requests. */
+  seen?: (state: AxSnapshot) => void
   metadata: (target: WindowAddress) => Parameters<typeof windowSelector>[0] | null
   snapshot: LongReads &
     ((
@@ -298,6 +300,8 @@ export function createStepHands(deps: Deps) {
       const sight = sightOf(state, probe)
 
       if (now.kind !== 'allowed' || !sameSurface(now.surface, sight.window)) return null
+
+      deps.seen?.(state)
 
       return readBack.holding(sight, grant, signal)
     },

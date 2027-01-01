@@ -40,6 +40,7 @@ test('a clock that ticks and a window that moved are not proof of a step', () =>
   const before = window([button('10:41'), button('Send')])
 
   assert.equal(same(before, window([button('10:42'), button('Send')])), true)
+  assert.equal(same(window([button('7')]), window([button('77')])), false)
   assert.equal(
     same(
       window([button('Send')]),
