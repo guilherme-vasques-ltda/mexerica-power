@@ -55,7 +55,8 @@ export async function startPiServer({
     redis,
     backendStub: {
       preload: resolve(import.meta.dirname, 'mexerica-ai-stub.ts'),
-      env: {
+      // The caller's own object, read again each time the server starts.
+      env: Object.assign(env, {
         MEXERICA_AI_GATEWAY: 'true',
         MEXERICA_PI: 'everyone',
         MEXERICA_AI_GATEWAY_URL: GATEWAY_URL,
@@ -65,7 +66,7 @@ export async function startPiServer({
         MEXERICA_AI_GATEWAY_ESTIMATE_USD_PER_MTOK: '0:0',
         MEXERICA_E2E_AI_LOG: aiLog,
         ...env,
-      },
+      }),
     },
   })
 }
@@ -75,9 +76,16 @@ export async function startPi({
   env,
   runtimeDir = RUNTIME_DIR,
   redis,
-}: { env?: Record<string, string>; runtimeDir?: string; redis?: boolean } = {}) {
+  prepare,
+}: {
+  env?: Record<string, string>
+  runtimeDir?: string
+  redis?: boolean
+  /** Runs on the computer's home before it starts. */
+  prepare?: (home: string) => void
+} = {}) {
   const stack = await startPiServer({ env, redis })
-  const computer = await startSecondComputer(stack, 'E2E Pi computer', { runtimeDir })
+  const computer = await startSecondComputer(stack, 'E2E Pi computer', { runtimeDir, prepare })
 
   return { stack, computer, as: client(stack.apiUrl, stack.token) }
 }
