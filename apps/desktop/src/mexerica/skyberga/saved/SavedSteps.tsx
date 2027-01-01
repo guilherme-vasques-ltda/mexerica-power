@@ -9,6 +9,7 @@ import {
   Keyboard,
   MousePointerClick,
   MoveVertical,
+  Send,
   SquareMenu,
   TextCursorInput,
   Volume1,
@@ -30,6 +31,7 @@ const ICONS: Record<SavedStep['action'], typeof AppWindow> = {
   right_click: MousePointerClick,
   type: TextCursorInput,
   volume: Volume1,
+  send: Send,
 }
 
 export function StepIcon({ step }: { step: SavedStep }) {

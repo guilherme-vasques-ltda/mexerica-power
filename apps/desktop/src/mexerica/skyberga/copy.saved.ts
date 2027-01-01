@@ -42,8 +42,8 @@ export const SAVED_PT_BR = {
   'This name does not work': 'Este nome não serve',
   'I cannot save this request': 'Não posso salvar este pedido',
   'There is nothing to save yet.': 'Ainda não há nada para salvar.',
-  'It sends, pays or deletes something, and I cannot save that yet.':
-    'Ele envia, paga ou apaga algo, e isso eu ainda não salvo.',
+  'It pays, deletes, or sends something without saying to whom. I cannot save that.':
+    'Ele paga, apaga ou envia algo sem dizer para quem. Isso eu não salvo.',
   'It has a password or a code. That stays only with you.':
     'Ele tem uma senha ou um código. Isso fica só com você.',
   'Part of it is not a simple step that I can repeat.':
@@ -73,6 +73,7 @@ export const SAVED_PT_BR = {
   'Switch to Act mode to do this step.': 'Mude para o modo Agir para fazer este passo.',
   'I stopped because you were using the computer.': 'Parei porque você estava usando o computador.',
   'I do not know if this worked. Check it on the screen.': 'Não sei se funcionou. Confira na tela.',
+  'You said not to send this.': 'Você disse para não enviar.',
   'This step did not work.': 'Este passo não funcionou.',
   'It was not done.': 'Não foi feito.',
   'Continue from here': 'Continuar daqui',
@@ -127,8 +128,8 @@ export const SAVED_LOCALES: Record<Exclude<Locale, 'en'>, Record<SavedKey, strin
     'This name does not work': 'Este nome não serve',
     'I cannot save this request': 'Não posso guardar este pedido',
     'There is nothing to save yet.': 'Ainda não há nada para guardar.',
-    'It sends, pays or deletes something, and I cannot save that yet.':
-      'Envia, paga ou apaga algo, e isso ainda não consigo guardar.',
+    'It pays, deletes, or sends something without saying to whom. I cannot save that.':
+      'Paga, apaga ou envia algo sem dizer a quem. Isso não guardo.',
     'It has a password or a code. That stays only with you.':
       'Tem uma palavra-passe ou um código. Isso fica só consigo.',
     'Part of it is not a simple step that I can repeat.':
@@ -158,6 +159,7 @@ export const SAVED_LOCALES: Record<Exclude<Locale, 'en'>, Record<SavedKey, strin
     'I stopped because you were using the computer.': 'Parei porque estava a usar o computador.',
     'I do not know if this worked. Check it on the screen.':
       'Não sei se funcionou. Confirme no ecrã.',
+    'You said not to send this.': 'Disse para não enviar.',
     'This step did not work.': 'Este passo não funcionou.',
     'It was not done.': 'Não foi feito.',
     'Continue from here': 'Continuar daqui',
@@ -207,8 +209,8 @@ export const SAVED_LOCALES: Record<Exclude<Locale, 'en'>, Record<SavedKey, strin
     'This name does not work': 'Este nombre no sirve',
     'I cannot save this request': 'No puedo guardar esta petición',
     'There is nothing to save yet.': 'Todavía no hay nada que guardar.',
-    'It sends, pays or deletes something, and I cannot save that yet.':
-      'Envía, paga o elimina algo, y eso todavía no lo puedo guardar.',
+    'It pays, deletes, or sends something without saying to whom. I cannot save that.':
+      'Paga, elimina o envía algo sin decir a quién. Eso no lo guardo.',
     'It has a password or a code. That stays only with you.':
       'Tiene una contraseña o un código. Eso se queda solo contigo.',
     'Part of it is not a simple step that I can repeat.':
@@ -240,6 +242,7 @@ export const SAVED_LOCALES: Record<Exclude<Locale, 'en'>, Record<SavedKey, strin
       'Me detuve porque estabas usando el ordenador.',
     'I do not know if this worked. Check it on the screen.':
       'No sé si funcionó. Compruébalo en la pantalla.',
+    'You said not to send this.': 'Dijiste que no lo enviara.',
     'This step did not work.': 'Este paso no funcionó.',
     'It was not done.': 'No se hizo.',
     'Continue from here': 'Continuar desde aquí',
@@ -289,8 +292,8 @@ export const SAVED_LOCALES: Record<Exclude<Locale, 'en'>, Record<SavedKey, strin
     'This name does not work': 'Este nombre no sirve',
     'I cannot save this request': 'No puedo guardar este pedido',
     'There is nothing to save yet.': 'Todavía no hay nada para guardar.',
-    'It sends, pays or deletes something, and I cannot save that yet.':
-      'Envía, paga o elimina algo, y eso todavía no lo puedo guardar.',
+    'It pays, deletes, or sends something without saying to whom. I cannot save that.':
+      'Paga, elimina o envía algo sin decir a quién. Eso no lo guardo.',
     'It has a password or a code. That stays only with you.':
       'Tiene una contraseña o un código. Eso queda solo con vos.',
     'Part of it is not a simple step that I can repeat.':
@@ -322,6 +325,7 @@ export const SAVED_LOCALES: Record<Exclude<Locale, 'en'>, Record<SavedKey, strin
       'Me detuve porque estabas usando la computadora.',
     'I do not know if this worked. Check it on the screen.':
       'No sé si funcionó. Revisalo en la pantalla.',
+    'You said not to send this.': 'Dijiste que no lo enviara.',
     'This step did not work.': 'Este paso no funcionó.',
     'It was not done.': 'No se hizo.',
     'Continue from here': 'Continuar desde acá',
@@ -371,8 +375,8 @@ export const SAVED_LOCALES: Record<Exclude<Locale, 'en'>, Record<SavedKey, strin
     'This name does not work': 'Ce nom ne convient pas',
     'I cannot save this request': 'Je ne peux pas enregistrer cette demande',
     'There is nothing to save yet.': 'Il n’y a encore rien à enregistrer.',
-    'It sends, pays or deletes something, and I cannot save that yet.':
-      'Elle envoie, paie ou supprime quelque chose, et je ne peux pas encore enregistrer cela.',
+    'It pays, deletes, or sends something without saying to whom. I cannot save that.':
+      'Elle paie, supprime ou envoie quelque chose sans dire à qui. Je ne peux pas enregistrer cela.',
     'It has a password or a code. That stays only with you.':
       'Elle contient un mot de passe ou un code. Cela reste uniquement avec vous.',
     'Part of it is not a simple step that I can repeat.':
@@ -403,6 +407,7 @@ export const SAVED_LOCALES: Record<Exclude<Locale, 'en'>, Record<SavedKey, strin
       'Je me suis arrêté parce que vous utilisiez l’ordinateur.',
     'I do not know if this worked. Check it on the screen.':
       'Je ne sais pas si cela a fonctionné. Vérifiez à l’écran.',
+    'You said not to send this.': 'Vous avez dit de ne pas l’envoyer.',
     'This step did not work.': 'Cette étape n’a pas fonctionné.',
     'It was not done.': 'Cela n’a pas été fait.',
     'Continue from here': 'Continuer à partir d’ici',
@@ -452,8 +457,8 @@ export const SAVED_LOCALES: Record<Exclude<Locale, 'en'>, Record<SavedKey, strin
     'This name does not work': 'Questo nome non va bene',
     'I cannot save this request': 'Non posso salvare questa richiesta',
     'There is nothing to save yet.': 'Non c’è ancora niente da salvare.',
-    'It sends, pays or deletes something, and I cannot save that yet.':
-      'Invia, paga o elimina qualcosa, e questo non posso ancora salvarlo.',
+    'It pays, deletes, or sends something without saying to whom. I cannot save that.':
+      'Paga, elimina o invia qualcosa senza dire a chi. Questo non posso salvarlo.',
     'It has a password or a code. That stays only with you.':
       'Contiene una password o un codice. Quello resta solo a te.',
     'Part of it is not a simple step that I can repeat.':
@@ -484,6 +489,7 @@ export const SAVED_LOCALES: Record<Exclude<Locale, 'en'>, Record<SavedKey, strin
       'Mi sono fermato perché stavi usando il computer.',
     'I do not know if this worked. Check it on the screen.':
       'Non so se ha funzionato. Controlla sullo schermo.',
+    'You said not to send this.': 'Hai detto di non inviarlo.',
     'This step did not work.': 'Questo passaggio non ha funzionato.',
     'It was not done.': 'Non è stato fatto.',
     'Continue from here': 'Continua da qui',
@@ -536,8 +542,8 @@ export const SAVED_LOCALES: Record<Exclude<Locale, 'en'>, Record<SavedKey, strin
     'This name does not work': 'Dieser Name geht nicht',
     'I cannot save this request': 'Ich kann diese Anfrage nicht speichern',
     'There is nothing to save yet.': 'Es gibt noch nichts zu speichern.',
-    'It sends, pays or deletes something, and I cannot save that yet.':
-      'Sie sendet, bezahlt oder löscht etwas, und das kann ich noch nicht speichern.',
+    'It pays, deletes, or sends something without saying to whom. I cannot save that.':
+      'Sie bezahlt, löscht oder sendet etwas, ohne zu sagen, an wen. Das kann ich nicht speichern.',
     'It has a password or a code. That stays only with you.':
       'Sie enthält ein Passwort oder einen Code. Das bleibt nur bei Ihnen.',
     'Part of it is not a simple step that I can repeat.':
@@ -569,6 +575,7 @@ export const SAVED_LOCALES: Record<Exclude<Locale, 'en'>, Record<SavedKey, strin
       'Ich habe angehalten, weil Sie den Computer benutzt haben.',
     'I do not know if this worked. Check it on the screen.':
       'Ich weiß nicht, ob das geklappt hat. Sehen Sie auf dem Bildschirm nach.',
+    'You said not to send this.': 'Du wolltest das nicht senden.',
     'This step did not work.': 'Dieser Schritt hat nicht geklappt.',
     'It was not done.': 'Das wurde nicht gemacht.',
     'Continue from here': 'Ab hier fortfahren',
@@ -619,8 +626,8 @@ export const SAVED_LOCALES: Record<Exclude<Locale, 'en'>, Record<SavedKey, strin
     'This name does not work': 'Ta nazwa się nie nadaje',
     'I cannot save this request': 'Nie mogę zapisać tej prośby',
     'There is nothing to save yet.': 'Nie ma jeszcze nic do zapisania.',
-    'It sends, pays or deletes something, and I cannot save that yet.':
-      'Ta prośba coś wysyła, opłaca lub usuwa, a tego jeszcze nie mogę zapisać.',
+    'It pays, deletes, or sends something without saying to whom. I cannot save that.':
+      'Ta prośba coś opłaca, usuwa lub wysyła bez podania odbiorcy. Tego nie mogę zapisać.',
     'It has a password or a code. That stays only with you.':
       'Jest w niej hasło lub kod. To zostaje tylko u Ciebie.',
     'Part of it is not a simple step that I can repeat.':
@@ -651,6 +658,7 @@ export const SAVED_LOCALES: Record<Exclude<Locale, 'en'>, Record<SavedKey, strin
       'Praca została przerwana, bo komputer był przez Ciebie używany.',
     'I do not know if this worked. Check it on the screen.':
       'Nie wiem, czy to zadziałało. Sprawdź na ekranie.',
+    'You said not to send this.': 'Nie chcesz tego wysyłać.',
     'This step did not work.': 'Ten krok nie zadziałał.',
     'It was not done.': 'Nie zostało zrobione.',
     'Continue from here': 'Kontynuuj od tego miejsca',
@@ -702,8 +710,8 @@ export const SAVED_LOCALES: Record<Exclude<Locale, 'en'>, Record<SavedKey, strin
     'This name does not work': 'Это название не подходит',
     'I cannot save this request': 'Не могу сохранить этот запрос',
     'There is nothing to save yet.': 'Пока нечего сохранять.',
-    'It sends, pays or deletes something, and I cannot save that yet.':
-      'Он что-то отправляет, оплачивает или удаляет, а такое я пока не сохраняю.',
+    'It pays, deletes, or sends something without saying to whom. I cannot save that.':
+      'Он что-то оплачивает, удаляет или отправляет, не говоря кому. Такое я не сохраняю.',
     'It has a password or a code. That stays only with you.':
       'В нём есть пароль или код. Это остаётся только у вас.',
     'Part of it is not a simple step that I can repeat.':
@@ -734,6 +742,7 @@ export const SAVED_LOCALES: Record<Exclude<Locale, 'en'>, Record<SavedKey, strin
       'Работа остановлена, потому что вы пользовались компьютером.',
     'I do not know if this worked. Check it on the screen.':
       'Неизвестно, сработало ли это. Проверьте на экране.',
+    'You said not to send this.': 'Вы решили это не отправлять.',
     'This step did not work.': 'Этот шаг не сработал.',
     'It was not done.': 'Не сделано.',
     'Continue from here': 'Продолжить отсюда',
@@ -784,8 +793,8 @@ export const SAVED_LOCALES: Record<Exclude<Locale, 'en'>, Record<SavedKey, strin
     'This name does not work': 'Ця назва не підходить',
     'I cannot save this request': 'Не можу зберегти цей запит',
     'There is nothing to save yet.': 'Поки що нічого зберігати.',
-    'It sends, pays or deletes something, and I cannot save that yet.':
-      'Він щось надсилає, оплачує або видаляє, а такого я ще не зберігаю.',
+    'It pays, deletes, or sends something without saying to whom. I cannot save that.':
+      'Він щось оплачує, видаляє або надсилає, не кажучи кому. Такого я не зберігаю.',
     'It has a password or a code. That stays only with you.':
       'У ньому є пароль або код. Це залишається лише у вас.',
     'Part of it is not a simple step that I can repeat.':
@@ -817,6 +826,7 @@ export const SAVED_LOCALES: Record<Exclude<Locale, 'en'>, Record<SavedKey, strin
       'Роботу зупинено, бо ви користувалися комп’ютером.',
     'I do not know if this worked. Check it on the screen.':
       'Невідомо, чи це спрацювало. Перевірте на екрані.',
+    'You said not to send this.': 'Ви вирішили це не надсилати.',
     'This step did not work.': 'Цей крок не спрацював.',
     'It was not done.': 'Не зроблено.',
     'Continue from here': 'Продовжити звідси',
@@ -866,8 +876,8 @@ export const SAVED_LOCALES: Record<Exclude<Locale, 'en'>, Record<SavedKey, strin
     'This name does not work': 'Nama ini tidak bisa dipakai',
     'I cannot save this request': 'Permintaan ini tidak bisa saya simpan',
     'There is nothing to save yet.': 'Belum ada yang bisa disimpan.',
-    'It sends, pays or deletes something, and I cannot save that yet.':
-      'Permintaan ini mengirim, membayar, atau menghapus sesuatu, dan itu belum bisa saya simpan.',
+    'It pays, deletes, or sends something without saying to whom. I cannot save that.':
+      'Permintaan ini membayar, menghapus, atau mengirim sesuatu tanpa menyebut kepada siapa. Itu tidak bisa saya simpan.',
     'It has a password or a code. That stays only with you.':
       'Ada kata sandi atau kode di dalamnya. Itu hanya untuk Anda.',
     'Part of it is not a simple step that I can repeat.':
@@ -900,6 +910,7 @@ export const SAVED_LOCALES: Record<Exclude<Locale, 'en'>, Record<SavedKey, strin
       'Saya berhenti karena Anda sedang memakai komputer.',
     'I do not know if this worked. Check it on the screen.':
       'Saya tidak tahu apakah ini berhasil. Periksa di layar.',
+    'You said not to send this.': 'Anda memilih untuk tidak mengirim ini.',
     'This step did not work.': 'Langkah ini tidak berhasil.',
     'It was not done.': 'Belum dilakukan.',
     'Continue from here': 'Lanjutkan dari sini',
@@ -951,8 +962,8 @@ export const SAVED_LOCALES: Record<Exclude<Locale, 'en'>, Record<SavedKey, strin
     'This name does not work': 'この名前は使えません',
     'I cannot save this request': 'この依頼は保存できません',
     'There is nothing to save yet.': '保存できるものがまだありません。',
-    'It sends, pays or deletes something, and I cannot save that yet.':
-      '送信、支払い、削除が含まれる依頼は、まだ保存できません。',
+    'It pays, deletes, or sends something without saying to whom. I cannot save that.':
+      '支払い、削除、または宛先のない送信が含まれる依頼は保存できません。',
     'It has a password or a code. That stays only with you.':
       'パスワードかコードが含まれています。それはあなただけのものです。',
     'Part of it is not a simple step that I can repeat.':
@@ -983,6 +994,7 @@ export const SAVED_LOCALES: Record<Exclude<Locale, 'en'>, Record<SavedKey, strin
       'コンピューターをお使いだったため、止まりました。',
     'I do not know if this worked. Check it on the screen.':
       'うまくいったかわかりません。画面で確認してください。',
+    'You said not to send this.': '送信しないことを選びました。',
     'This step did not work.': 'この手順はうまくいきませんでした。',
     'It was not done.': '行っていません。',
     'Continue from here': 'ここから続ける',
@@ -1032,8 +1044,8 @@ export const SAVED_LOCALES: Record<Exclude<Locale, 'en'>, Record<SavedKey, strin
     'This name does not work': '이 이름은 쓸 수 없습니다',
     'I cannot save this request': '이 요청은 저장할 수 없습니다',
     'There is nothing to save yet.': '아직 저장할 것이 없습니다.',
-    'It sends, pays or deletes something, and I cannot save that yet.':
-      '무언가를 보내거나 결제하거나 삭제하는 요청은 아직 저장할 수 없습니다.',
+    'It pays, deletes, or sends something without saying to whom. I cannot save that.':
+      '결제하거나 삭제하거나 받는 사람 없이 보내는 요청은 저장할 수 없습니다.',
     'It has a password or a code. That stays only with you.':
       '비밀번호나 코드가 들어 있습니다. 그것은 본인만 알고 있어야 합니다.',
     'Part of it is not a simple step that I can repeat.':
@@ -1063,6 +1075,7 @@ export const SAVED_LOCALES: Record<Exclude<Locale, 'en'>, Record<SavedKey, strin
     'I stopped because you were using the computer.': '컴퓨터를 사용 중이어서 멈췄습니다.',
     'I do not know if this worked. Check it on the screen.':
       '잘 되었는지 알 수 없습니다. 화면에서 확인하세요.',
+    'You said not to send this.': '보내지 않기로 하셨습니다.',
     'This step did not work.': '이 단계가 되지 않았습니다.',
     'It was not done.': '하지 않았습니다.',
     'Continue from here': '여기서부터 계속',
@@ -1112,8 +1125,8 @@ export const SAVED_LOCALES: Record<Exclude<Locale, 'en'>, Record<SavedKey, strin
     'This name does not work': '这个名称不能用',
     'I cannot save this request': '无法保存这个请求',
     'There is nothing to save yet.': '还没有可以保存的内容。',
-    'It sends, pays or deletes something, and I cannot save that yet.':
-      '它会发送、付款或删除内容，这类请求暂时还不能保存。',
+    'It pays, deletes, or sends something without saying to whom. I cannot save that.':
+      '它会付款、删除内容，或在未说明收件人的情况下发送。这类请求不能保存。',
     'It has a password or a code. That stays only with you.':
       '其中有密码或验证码。这些只由您自己保管。',
     'Part of it is not a simple step that I can repeat.': '其中有一部分不是我能重复的简单步骤。',
@@ -1141,6 +1154,7 @@ export const SAVED_LOCALES: Record<Exclude<Locale, 'en'>, Record<SavedKey, strin
     'Switch to Act mode to do this step.': '请切换到“执行”模式来完成这个步骤。',
     'I stopped because you were using the computer.': '您正在使用电脑，所以我停下了。',
     'I do not know if this worked. Check it on the screen.': '不确定是否成功。请在屏幕上检查。',
+    'You said not to send this.': '你选择了不发送。',
     'This step did not work.': '这个步骤没有成功。',
     'It was not done.': '没有执行。',
     'Continue from here': '从这里继续',
@@ -1190,8 +1204,8 @@ export const SAVED_LOCALES: Record<Exclude<Locale, 'en'>, Record<SavedKey, strin
     'This name does not work': '這個名稱不能用',
     'I cannot save this request': '無法儲存這個請求',
     'There is nothing to save yet.': '還沒有可以儲存的內容。',
-    'It sends, pays or deletes something, and I cannot save that yet.':
-      '它會傳送、付款或刪除內容，這類請求暫時還不能儲存。',
+    'It pays, deletes, or sends something without saying to whom. I cannot save that.':
+      '它會付款、刪除內容，或在未說明收件人的情況下傳送。這類請求不能儲存。',
     'It has a password or a code. That stays only with you.':
       '其中有密碼或驗證碼。這些只由您自己保管。',
     'Part of it is not a simple step that I can repeat.': '其中有一部分不是我能重複的簡單步驟。',
@@ -1219,6 +1233,7 @@ export const SAVED_LOCALES: Record<Exclude<Locale, 'en'>, Record<SavedKey, strin
     'Switch to Act mode to do this step.': '請切換到「執行」模式來完成這個步驟。',
     'I stopped because you were using the computer.': '您正在使用電腦，所以我停下了。',
     'I do not know if this worked. Check it on the screen.': '不確定是否成功。請在螢幕上檢查。',
+    'You said not to send this.': '你選擇了不傳送。',
     'This step did not work.': '這個步驟沒有成功。',
     'It was not done.': '沒有執行。',
     'Continue from here': '從這裡繼續',
@@ -1268,8 +1283,8 @@ export const SAVED_LOCALES: Record<Exclude<Locale, 'en'>, Record<SavedKey, strin
     'This name does not work': 'ใช้ชื่อนี้ไม่ได้',
     'I cannot save this request': 'บันทึกคำขอนี้ไม่ได้',
     'There is nothing to save yet.': 'ยังไม่มีอะไรให้บันทึก',
-    'It sends, pays or deletes something, and I cannot save that yet.':
-      'คำขอนี้ส่ง จ่ายเงิน หรือลบบางอย่าง ซึ่งยังบันทึกไม่ได้',
+    'It pays, deletes, or sends something without saying to whom. I cannot save that.':
+      'คำขอนี้จ่ายเงิน ลบ หรือส่งบางอย่างโดยไม่บอกว่าถึงใคร จึงบันทึกไม่ได้',
     'It has a password or a code. That stays only with you.':
       'มีรหัสผ่านหรือรหัสยืนยันอยู่ ซึ่งต้องอยู่กับคุณเท่านั้น',
     'Part of it is not a simple step that I can repeat.':
@@ -1299,6 +1314,7 @@ export const SAVED_LOCALES: Record<Exclude<Locale, 'en'>, Record<SavedKey, strin
     'I stopped because you were using the computer.': 'หยุดเพราะคุณกำลังใช้คอมพิวเตอร์อยู่',
     'I do not know if this worked. Check it on the screen.':
       'ไม่แน่ใจว่าสำเร็จหรือไม่ ตรวจดูบนหน้าจอ',
+    'You said not to send this.': 'คุณเลือกที่จะไม่ส่ง',
     'This step did not work.': 'ขั้นตอนนี้ไม่สำเร็จ',
     'It was not done.': 'ยังไม่ได้ทำ',
     'Continue from here': 'ทำต่อจากตรงนี้',
@@ -1348,8 +1364,8 @@ export const SAVED_LOCALES: Record<Exclude<Locale, 'en'>, Record<SavedKey, strin
     'This name does not work': 'यह नाम नहीं चलेगा',
     'I cannot save this request': 'यह अनुरोध सहेजा नहीं जा सकता',
     'There is nothing to save yet.': 'अभी सहेजने के लिए कुछ नहीं है।',
-    'It sends, pays or deletes something, and I cannot save that yet.':
-      'यह कुछ भेजता है, भुगतान करता है या हटाता है, और ऐसा अनुरोध अभी सहेजा नहीं जा सकता।',
+    'It pays, deletes, or sends something without saying to whom. I cannot save that.':
+      'यह भुगतान करता है, कुछ हटाता है या बिना बताए कि किसे, कुछ भेजता है। इसे सहेजा नहीं जा सकता।',
     'It has a password or a code. That stays only with you.':
       'इसमें पासवर्ड या कोड है। वह सिर्फ़ आपके पास रहता है।',
     'Part of it is not a simple step that I can repeat.':
@@ -1380,6 +1396,7 @@ export const SAVED_LOCALES: Record<Exclude<Locale, 'en'>, Record<SavedKey, strin
       'आप कंप्यूटर इस्तेमाल कर रहे थे, इसलिए काम रोक दिया गया।',
     'I do not know if this worked. Check it on the screen.':
       'पता नहीं यह हुआ या नहीं। स्क्रीन पर देख लें।',
+    'You said not to send this.': 'आपने इसे न भेजने को कहा।',
     'This step did not work.': 'यह चरण नहीं हो पाया।',
     'It was not done.': 'यह नहीं किया गया।',
     'Continue from here': 'यहाँ से जारी रखें',
@@ -1429,8 +1446,8 @@ export const SAVED_LOCALES: Record<Exclude<Locale, 'en'>, Record<SavedKey, strin
     'This name does not work': 'এই নামটি চলবে না',
     'I cannot save this request': 'এই অনুরোধ সংরক্ষণ করা যাচ্ছে না',
     'There is nothing to save yet.': 'এখনও সংরক্ষণ করার মতো কিছু নেই।',
-    'It sends, pays or deletes something, and I cannot save that yet.':
-      'এটি কিছু পাঠায়, টাকা দেয় বা মোছে, আর তা এখনও সংরক্ষণ করা যায় না।',
+    'It pays, deletes, or sends something without saying to whom. I cannot save that.':
+      'এটি টাকা দেয়, কিছু মোছে বা কাকে তা না বলে কিছু পাঠায়। এটি সংরক্ষণ করা যায় না।',
     'It has a password or a code. That stays only with you.':
       'এতে পাসওয়ার্ড বা কোড আছে। সেটি শুধু আপনার কাছেই থাকে।',
     'Part of it is not a simple step that I can repeat.':
@@ -1461,6 +1478,7 @@ export const SAVED_LOCALES: Record<Exclude<Locale, 'en'>, Record<SavedKey, strin
       'আপনি কম্পিউটার ব্যবহার করছিলেন, তাই কাজ থামানো হয়েছে।',
     'I do not know if this worked. Check it on the screen.':
       'এটি হয়েছে কি না জানা নেই। স্ক্রিনে দেখে নিন।',
+    'You said not to send this.': 'আপনি এটি না পাঠাতে বলেছেন।',
     'This step did not work.': 'এই ধাপটি কাজ করেনি।',
     'It was not done.': 'এটি করা হয়নি।',
     'Continue from here': 'এখান থেকে চালিয়ে যান',
@@ -1510,8 +1528,8 @@ export const SAVED_LOCALES: Record<Exclude<Locale, 'en'>, Record<SavedKey, strin
     'This name does not work': 'یہ نام نہیں چلے گا',
     'I cannot save this request': 'یہ درخواست محفوظ نہیں ہو سکتی',
     'There is nothing to save yet.': 'ابھی محفوظ کرنے کے لیے کچھ نہیں۔',
-    'It sends, pays or deletes something, and I cannot save that yet.':
-      'یہ کچھ بھیجتی، ادائیگی کرتی یا حذف کرتی ہے، اور ایسی درخواست ابھی محفوظ نہیں ہو سکتی۔',
+    'It pays, deletes, or sends something without saying to whom. I cannot save that.':
+      'یہ ادائیگی کرتی، کچھ حذف کرتی یا یہ بتائے بغیر بھیجتی ہے کہ کس کو۔ اسے محفوظ نہیں کیا جا سکتا۔',
     'It has a password or a code. That stays only with you.':
       'اس میں پاس ورڈ یا کوڈ ہے۔ وہ صرف آپ کے پاس رہتا ہے۔',
     'Part of it is not a simple step that I can repeat.':
@@ -1542,6 +1560,7 @@ export const SAVED_LOCALES: Record<Exclude<Locale, 'en'>, Record<SavedKey, strin
       'آپ کمپیوٹر استعمال کر رہے تھے، اس لیے کام روک دیا گیا۔',
     'I do not know if this worked. Check it on the screen.':
       'معلوم نہیں یہ ہوا یا نہیں۔ اسکرین پر دیکھ لیں۔',
+    'You said not to send this.': 'آپ نے اسے نہ بھیجنے کو کہا۔',
     'This step did not work.': 'یہ مرحلہ نہیں ہو سکا۔',
     'It was not done.': 'یہ نہیں کیا گیا۔',
     'Continue from here': 'یہاں سے جاری رکھیں',
@@ -1591,8 +1610,8 @@ export const SAVED_LOCALES: Record<Exclude<Locale, 'en'>, Record<SavedKey, strin
     'This name does not work': 'Ko téra ndoikói',
     'I cannot save this request': 'Ndaikatúi añongatu ko mba’ejerure',
     'There is nothing to save yet.': 'Ndaipóri gueteri mba’eve eñongatu hag̃ua.',
-    'It sends, pays or deletes something, and I cannot save that yet.':
-      'Omondo, ohepyme’ẽ térã ombogue peteĩ mba’e, ha upéva ndaikatúi gueteri añongatu.',
+    'It pays, deletes, or sends something without saying to whom. I cannot save that.':
+      'Ohepyme’ẽ, ombogue térã omondo peteĩ mba’e nde’íriva mávape. Upéva ndaikatúi añongatu.',
     'It has a password or a code. That stays only with you.':
       'Oguereko peteĩ contraseña térã código. Upéva opyta nde ndive añoite.',
     'Part of it is not a simple step that I can repeat.':
@@ -1623,6 +1642,7 @@ export const SAVED_LOCALES: Record<Exclude<Locale, 'en'>, Record<SavedKey, strin
     'I stopped because you were using the computer.': 'Apyta reipuru haguére computadora.',
     'I do not know if this worked. Check it on the screen.':
       'Ndaikuaái oikópa kóva. Ehecha pantállape.',
+    'You said not to send this.': 'Ere ani hag̃ua oñemondo.',
     'This step did not work.': 'Ko tembiaporã ndoikói.',
     'It was not done.': 'Ndojejapói.',
     'Continue from here': 'Ejapove ko’águive',

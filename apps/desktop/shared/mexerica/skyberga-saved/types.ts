@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // A saved request and what main and the windows say about it. Both sides check every message.
+import { WORK_KINDS, isBarDestination } from '../../../../../packages/skyberga/src/bar.ts'
 import { oneOf, record } from '../json-shape.ts'
 
 export const SAVED_IPC = 'skyberga:v2:saved'
@@ -15,6 +16,8 @@ const CLICKS = ['click', 'double_click', 'right_click'] as const
 const VOLUMES = ['up', 'down', 'mute', 'unmute'] as const
 
 type Way = (typeof WAYS)[number]
+/** A send, which always asks the person first. `to` is missing only in a form. */
+type Send = { action: 'send'; what: (typeof WORK_KINDS)[number]; to?: string }
 export type SavedStep =
   | { action: 'open_app'; app: string }
   | { action: 'open_url'; url: string }
@@ -25,17 +28,27 @@ export type SavedStep =
   | { action: (typeof CLICKS)[number]; role: string; label: string }
   | { action: 'type'; role: string; label?: string; text: string }
   | { action: 'volume'; change: (typeof VOLUMES)[number] }
+  | (Send & { role: string; label: string })
+  | (Send & { keys: string })
 export type SavedRequest = { id: string; name: string; steps: SavedStep[] }
 
-/** Why something cannot be saved. `ends`: it sends, pays or deletes. `busy`: it is not over. */
+/** Why something cannot be saved. `ends`: it pays, deletes or sends without saying to whom. `busy`: it is not over. */
 const UNSAVABLE = ['nothing', 'ends', 'secret', 'other', 'busy', 'long'] as const
 
 export type Unsavable = (typeof UNSAVABLE)[number]
 const NAME_PROBLEMS = ['command', 'secret', 'invalid'] as const
 
 export type NameProblem = (typeof NAME_PROBLEMS)[number]
-/** Why a saved request stopped. */
-export const STOP_REASONS = ['missing', 'yours', 'mode', 'person', 'unsure', 'failed'] as const
+/** Why a saved request stopped. `refused`: the person said no to sending. */
+export const STOP_REASONS = [
+  'missing',
+  'yours',
+  'mode',
+  'person',
+  'unsure',
+  'refused',
+  'failed',
+] as const
 export type StopReason = (typeof STOP_REASONS)[number]
 
 /** What the last sentence or button about saved requests came to. */
@@ -166,6 +179,17 @@ const STEPS: Record<SavedStep['action'], (value: unknown) => boolean> = {
     )
   },
   volume: (value) => oneOf(only(value, ['action', 'change'])?.change, VOLUMES),
+  send: (value) => {
+    const click = only(value, ['action', 'what', 'role', 'label'], ['to'])
+    const step = click ?? only(value, ['action', 'what', 'keys'], ['to'])
+
+    return (
+      !!step &&
+      oneOf(step.what, WORK_KINDS) &&
+      (step.to === undefined ? step.what === 'form' : isBarDestination(step.to)) &&
+      (click ? role(click.role) && words(click.label, 120) : words(step.keys, 60))
+    )
+  },
 }
 
 function isClick(value: unknown) {

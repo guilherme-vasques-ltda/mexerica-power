@@ -21,6 +21,7 @@ import type {
   SavedStep,
 } from '../../../../../shared/mexerica/skyberga-saved/types.ts'
 import type { FakeMac } from '../fake-mac.ts'
+import type { WorkReport } from '../step-left.ts'
 import type { SavedHostDeps } from './host.ts'
 import type { Vault } from './store.ts'
 
@@ -247,25 +248,104 @@ test('a button that is gone stops it, clicks nothing else and says where', async
   assert.deepEqual(mac.acted, ['open:com.apple.Notes'])
 })
 
-test('what sends is not saved, and neither is the request around it', async () => {
-  const { bot, host, state } = await rig()
+const toBia = [
+  open('Messenger'),
+  { action: 'type', role: 'AXTextField', label: 'Message', text: 'Oi' },
+  { action: 'click', role: 'AXButton', label: 'Deliver', ends: 'send', what: 'message', to: 'Bia' },
+]
 
-  await bot([
-    open('Messenger'),
-    { action: 'type', role: 'AXTextField', label: 'Message', text: 'Oi' },
+test('what pays, deletes or goes to nobody known is not saved, nor the request around it', async () => {
+  for (const last of [
+    { action: 'click', role: 'AXButton', label: 'Pay $50', ends: 'send', what: 'form' },
     {
       action: 'click',
+      role: 'AXButton',
+      label: 'Delete',
+      ends: 'send',
+      what: 'message',
+      to: 'Bia',
+    },
+    { action: 'click', role: 'AXButton', label: 'Deliver', ends: 'send', what: 'message' },
+    {
+      action: 'double_click',
       role: 'AXButton',
       label: 'Deliver',
       ends: 'send',
       what: 'message',
       to: 'Bia',
     },
-  ])
-  await bot([open('Notes')], 'next')
+  ]) {
+    const { host, state } = await rig()
+
+    host.recorder.job(readWorkSteps([...toBia.slice(0, 2), last])!, {
+      status: 'done',
+      steps: [0, 1, 2].map((index) => ({ index, status: 'done', ms: 1 })),
+    } as unknown as WorkReport)
+    host.recorder.job(readWorkSteps([open('Notes')])!, {
+      status: 'done',
+      steps: [{ index: 0, status: 'done', ms: 1 }],
+    } as unknown as WorkReport)
+    await host.hears('salve isso como oi bia')
+    assert.deepEqual((await state()).card, { kind: 'refused', why: 'ends' }, last.label)
+    assert.deepEqual((await state()).list, [])
+  }
+})
+
+test('a message is saved with who it is for, and asks each time it is sent again', async () => {
+  const { bot, host, hold, mac, over, state } = await rig()
+  const asked = new Set<string>()
+
+  await bot(toBia)
+  hold.subscribe((notice) => {
+    if (notice) asked.add(notice.id)
+  })
   await host.hears('salve isso como oi bia')
-  assert.deepEqual((await state()).card, { kind: 'refused', why: 'ends' })
-  assert.deepEqual((await state()).list, [])
+  assert.deepEqual((await state()).list[0]?.steps.at(-1), {
+    action: 'send',
+    what: 'message',
+    to: 'Bia',
+    role: 'AXButton',
+    label: 'Deliver',
+  })
+  for (const times of [1, 2]) {
+    await host.hears('oi bia')
+    await over()
+    assert.equal(asked.size, times)
+    assert.equal(mac.sent.length, times + 1)
+  }
+  assert.equal((await state()).card, null)
+})
+
+test('a no to the question sends nothing and says so', async () => {
+  const { bot, host, hold, mac, over, state } = await rig()
+
+  await bot(toBia)
+  await host.hears('salve isso como oi bia')
+  hold.subscribe((notice) => {
+    if (notice) hold.cancel(notice.id)
+  })
+  await host.hears('oi bia')
+  await over()
+  const { card } = await state()
+
+  assert.ok(card?.kind === 'stopped')
+  assert.deepEqual([card.at, card.reason], [2, 'refused'])
+  assert.equal(mac.sent.length, 1)
+})
+
+test('a send nobody could confirm ends the request and is not done again', async () => {
+  const { bot, host, mac, over, state } = await rig()
+
+  await bot(toBia)
+  await host.hears('salve isso como oi bia')
+  mac.windows.Messenger!.controls[1]!.press = () => mac.sent.push('attempt')
+  await host.hears('oi bia')
+  await over()
+  const { card } = await state()
+
+  assert.ok(card?.kind === 'stopped')
+  assert.deepEqual([card.at, card.reason], [2, 'unsure'])
+  assert.deepEqual(mac.sent.slice(1), ['attempt'])
 })
 
 test('something done outside the steps is never saved by half', async () => {
