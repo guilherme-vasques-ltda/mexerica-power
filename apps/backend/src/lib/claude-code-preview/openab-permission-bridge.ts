@@ -310,7 +310,7 @@ export async function handleOpenAbPermissionRequest(
   const shownInput = changes ? { changes } : shownCuaInput(revealedTool, guard.input)
   const summary = revealedTool === 'local_cua' ? nativeCuaApprovalSummary(guard.input) : undefined
   const shownOptions = approvalOptionsForTool(request.options, mustAsk || call.dispatched)
-  const ownPackage = !mustAsk && readsOwnPackage(call, args.request.toolCall, args.otherCalls)
+  const ownPackage = !mustAsk && readsOwnPackage(call, args.request, args.otherCalls)
 
   const refusal = guard.refusal ?? outward?.advice
 

@@ -19,6 +19,9 @@ export const packageItem = z
   })
   .strict()
 
+/** What no read is, whatever the call is named. */
+const CHANGES = new Set(['execute', 'edit', 'delete', 'move'])
+
 const reads = (name: string | null | undefined, input: unknown) =>
   name === READ_BOT_PACKAGE && packageItem.safeParse(input).success
 
@@ -37,13 +40,14 @@ function namesIt(toolCall: OpenAbPermissionRequest['toolCall']) {
  */
 export function readsOwnPackage(
   call: { name: string | null; input: unknown },
-  toolCall: OpenAbPermissionRequest['toolCall'],
-  others: KnownTool[] = [],
+  { toolCall, mcpApproval }: Pick<OpenAbPermissionRequest, 'toolCall' | 'mcpApproval'>,
+  others?: KnownTool[],
 ) {
   return (
-    toolCall.kind !== 'execute' &&
+    // codex-acp asks about every MCP call as `execute`, by an id that may be another open call's.
+    (mcpApproval ? others !== undefined : !CHANGES.has(toolCall.kind ?? '')) &&
     reads(call.name, call.input) &&
     namesIt(toolCall) &&
-    others.every(({ mcpToolName, input }) => reads(mcpToolName, input))
+    (others ?? []).every(({ mcpToolName, input }) => reads(mcpToolName, input))
   )
 }
