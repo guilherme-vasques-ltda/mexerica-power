@@ -180,6 +180,8 @@ test('an installed Bot can be selected as a requirements source and its real sta
         await new Promise((resolve) => setTimeout(resolve, 0))
       })
       assert.match(body.textContent ?? '', /Gmail.*Read mail.*Ready/)
+      assert.match(body.textContent ?? '', /Slack.*Needs attention/)
+      assert.doesNotMatch(body.textContent ?? '', /Connected\. Now allow/)
       assert.equal(selected.at(-1)?.packageSource?.revision, 3)
     },
     async (channel) =>
@@ -204,6 +206,7 @@ test('an installed Bot can be selected as a requirements source and its real sta
                 revision: 3,
                 requirements: [
                   { provider: 'gmail', required: true, reason: 'Read mail', state: 'ready' },
+                  { provider: 'slack', required: false, reason: 'Updates', state: 'missing' },
                 ],
               },
             },

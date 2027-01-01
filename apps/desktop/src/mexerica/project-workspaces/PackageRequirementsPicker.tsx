@@ -10,7 +10,7 @@ import type { PackageRequirementsSource } from './contract.ts'
 
 function requirementState(state: 'ready' | 'missing' | 'unknown') {
   if (state === 'ready') return packageText.ready()
-  if (state === 'missing') return packageText.notAllowed()
+  if (state === 'missing') return t('Needs attention')
 
   return packageText.unread()
 }
@@ -32,7 +32,7 @@ export function PackageRequirementsPicker({
   const detail = useBotPackage(teamId, botId, Boolean(botId && bot))
 
   useEffect(() => {
-    if (detail.data && source && source.revision !== detail.data.revision)
+    if (detail.data && source?.revision === -1 && source.packageId === detail.data.packageId)
       onChange({ ...source, packageId: detail.data.packageId, revision: detail.data.revision })
   }, [detail.data, onChange, source])
 
@@ -60,6 +60,15 @@ export function PackageRequirementsPicker({
       />
       {source && detail.isLoading && <span>{t('Checking…')}</span>}
       {source && !bot && <span role="status">{packageText.unread()}</span>}
+      {source &&
+        source.revision !== -1 &&
+        detail.data &&
+        (source.packageId !== detail.data.packageId ||
+          source.revision !== detail.data.revision) && (
+          <span role="alert">
+            {t('Needs attention')} · {t('Choose again')}
+          </span>
+        )}
       {source && detail.isError && <span role="status">{packageText.unread()}</span>}
       {detail.data?.requirements.map((item) => (
         <span key={item.provider} className="basis-full text-[12px] text-secondary">
