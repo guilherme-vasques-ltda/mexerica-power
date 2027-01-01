@@ -86,7 +86,10 @@ async function shots(stack: Stack, agents: { provider: string; title: string }[]
       await shot(`${provider}-access`)
       await tabs.getByRole('tab', { name: said('Automations'), exact: true }).click()
       await page.getByText(`Routine ${provider}`).filter({ visible: true }).last().click()
-      await page.getByRole('button', { name: said('Edit'), exact: true }).last().click()
+      await page
+        .getByRole('button', { name: said('Edit'), exact: true })
+        .last()
+        .click()
       const dialog = page.getByRole('dialog', { name: said('Edit automation'), exact: true })
 
       await dialog.getByText(said('Post in another channel')).scrollIntoViewIfNeeded()
@@ -258,7 +261,8 @@ await prove(async () => {
     ).body as Json
 
     must(
-      told.length > 0 && told.every(({ errorText }) => String(errorText).includes(said('Full Access'))),
+      told.length > 0 &&
+        told.every(({ errorText }) => String(errorText).includes(said('Full Access'))),
       `${provider}: the conversation to say what was refused, got ${JSON.stringify(told)}`,
     )
     found['the routine says'] = JSON.stringify((leftOut as Json[]).map(({ steps }) => steps))
