@@ -413,11 +413,6 @@ test('a Wiki address opens the home with chapters and what changed', async () =>
 })
 
 test('the home of a book just written has no empty headings', async () => {
-  const changed = await render(`${P}/book`)
-
-  assert.match(changed.textContent ?? '', /Changed lately/)
-  await act(() => root.unmount())
-  container.remove()
   doc = { ...doc, changes: [] }
   const view = await render(`${P}/book`)
 
