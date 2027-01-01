@@ -7,6 +7,7 @@ import { createHold } from '../../mexerica/skyberga/hold.ts'
 import { createLiveQuestion } from './live-question.ts'
 import { toolDone } from './live-transport.ts'
 
+import type { AxFacts } from '../../mexerica/skyberga/confirm-policy.ts'
 import type { LiveDirectStep } from '../../mexerica/skyberga/live-actions.ts'
 import type { StepWindow } from '../../mexerica/skyberga/window-view.ts'
 import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.5.ts'
@@ -20,14 +21,19 @@ const grant: SkybergaGrant = {
   mode: 'act',
 }
 
-function rig(front = 'com.example.chat') {
+function rig(front = 'com.example.chat', focus: AxFacts | null = null) {
   const hold = createHold(
     { subscribe: () => () => {} },
     { checkpoint: async () => ({ grant, lookAgain: false }) },
   )
   const asked: string[] = []
   const done: LiveDirectStep[] = []
-  const question = createLiveQuestion(hold, () => ({ bundleId: front }) as StepWindow, 30)
+  const question = createLiveQuestion(
+    hold,
+    () => ({ bundleId: front }) as StepWindow,
+    () => focus,
+    30,
+  )
 
   hold.subscribe((value) => {
     if (!value) return
@@ -92,4 +98,27 @@ test('a Return asks right after a text in a chat, and nowhere else', async () =>
   await notes.run({ action: 'menu', menu: 'File > New Note' })
   await notes.run({ action: 'window_scroll', direction: 'down', amount: 3 })
   assert.deepEqual(notes.asked, [])
+})
+
+test('a Return in a field Live did not write in is asked about too, and one in a search box is not', async () => {
+  const enter = { action: 'keys', keys: 'return' } as const
+  const chat = rig(undefined, { role: 'AXTextArea', label: 'Message' })
+  const sent = chat.run(enter)
+
+  await sleep(5)
+  assert.deepEqual([chat.asked, chat.done], [['send'], []])
+  chat.question.hear('user', 'não')
+  assert.equal((await sent).ok, false)
+  assert.deepEqual(chat.done, [])
+
+  for (const [front, focus] of [
+    [undefined, { role: 'AXTextField', label: 'Search' }],
+    [undefined, { role: 'AXButton', label: 'OK' }],
+    ['com.apple.Notes', { role: 'AXTextArea' }],
+  ] as const) {
+    const r = rig(front, focus)
+
+    assert.equal((await r.run(enter)).ok, true)
+    assert.deepEqual(r.asked, [])
+  }
 })

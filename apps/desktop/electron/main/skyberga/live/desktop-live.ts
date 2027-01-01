@@ -123,7 +123,7 @@ export function registerDesktopLive(
       )
     },
   })
-  const question = createLiveQuestion(core.hold, () => driver.surface() ?? null)
+  const question = createLiveQuestion(core.hold, driver.surface, driver.focus)
   const direct = question.guard(liveDirectFor(core))
   const steps = createStepWork({
     work: core.work,
