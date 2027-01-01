@@ -14,12 +14,14 @@ import {
 import { createMemoryPresenceStore } from './presence'
 import { processSingleton } from './singleton'
 import { DeviceRuntimeSocket, openLocalRuntimeSocket } from './socket'
+import { revokeToolStreams } from '@/lib/agent/devices/box-access'
 import { useEnabledEngine } from '@/mexerica/engine/test-enabled'
 
 import type { TunnelBus } from './bus'
 import type { RuntimeTunnel } from './holder'
 import type { LocalRuntimePresenceStore } from './presence'
 import type { BackendFrame } from './protocol'
+import type { AgentDevice } from '@/lib/agent/devices/store'
 
 const owner = { userId: 'u1', deviceId: 'd1', provider: 'claude-code' as const }
 const tick = () => new Promise((resolve) => setTimeout(resolve, 5))
@@ -352,6 +354,32 @@ describe('local runtime tunnel', () => {
     expect(desktop.frames.slice(before).filter((frame) => frame.t === 'data')).toHaveLength(1)
     expect(desktop.closed).toBeUndefined()
     expect(bob.events.some((event) => event.type === 'close')).toBe(false)
+  })
+
+  test('stopping one conversation closes the tools and leaves the other conversations connected', async () => {
+    const bus = createLocalTunnelBus()
+    const presence = createMemoryPresenceStore()
+
+    await connectDesktop(bus, presence, new Set(['t1']), { echo: true })
+    const chats = openStream(bus, presence, 't1', 'alice')
+    const screen = new DeviceRuntimeSocket(
+      { ...owner, actorId: 'alice', teamId: 't1', purpose: 'vnc' },
+      { bus, presence, livenessMs: 60_000, closeRetryMs: 5 },
+    )
+    const screenEvents: string[] = []
+
+    screen.addEventListener('open', () => screenEvents.push('open'))
+    screen.addEventListener('close', () => screenEvents.push('close'))
+    void screen.connect()
+
+    await eventually(() => chats.events.some((event) => event.type === 'open'))
+    await eventually(() => screenEvents.includes('open'))
+    await revokeToolStreams([{ ...owner } as AgentDevice], 'alice', 't1', bus)
+    await eventually(() => screenEvents.includes('close'))
+    chats.socket.send('still here')
+    await eventually(() => chats.events.some((event) => event.type === 'message'))
+
+    expect(chats.events.some((event) => event.type === 'close')).toBe(false)
   })
 
   test('revoking someone in one team leaves their streams in another team open', async () => {
@@ -708,7 +736,7 @@ describe('local runtime tunnel', () => {
     const bus = createLocalTunnelBus()
     const presence = createMemoryPresenceStore()
 
-    // Presence still names a tunnel whose holder is gone, as in the moment after it ended.
+    // Presence still names a tunnel whose holder is gone, as in the moment after it screenEvents.
     await presence.claim(owner.userId, owner.deviceId, 'gone', { conn: 'gone', seenAt: Date.now() })
     const socket = openLocalRuntimeSocket(
       localRuntimeUrl(owner, 't1'),
