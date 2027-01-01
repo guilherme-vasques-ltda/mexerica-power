@@ -10,6 +10,7 @@ import { logError } from '@/lib/observability'
 import { continueOn } from '@/mexerica/ai-fallback/continue-on'
 import { fallbackCandidatesForModel } from '@/mexerica/ai-fallback/equivalent-models'
 import { isBergaStep } from '@/mexerica/berga/step-key'
+import { endUsageWait } from '@/mexerica/limit-continuation/moved'
 import { quotaSpentByTurn } from '@/mexerica/opencode-turn-quota'
 import { teamRuntimeFallbacks } from '@/models'
 
@@ -264,12 +265,16 @@ export async function fallBackAfterFailure(
       claimed: true,
     })
 
+    // A cut turn already waits in the queue with its own request to go on (limit-continuation):
+    // that one goes to the new agent, and no second one is sent.
+    const handed = Boolean(moved) && (await endUsageWait(conversation))
     // The owner's interrupted turn goes on by itself on the agent it moved to. It runs as
     // the owner, so a teammate's failed turn is left for them to send again. One that had acted
     // waits to be asked, unless it ran out of usage, which has its own rule (limit-continuation).
     const asks = turnActed(error) && cause !== 'usage_limit'
 
-    if (moved && actorId === conversation.userId && !asks) continueOn(conversation, moved)
+    if (moved && actorId === conversation.userId && !asks && !handed)
+      continueOn(conversation, moved)
   } catch (fallbackError) {
     logError('agent.runtime_fallback.error', fallbackError, { session_id: sessionId })
   }

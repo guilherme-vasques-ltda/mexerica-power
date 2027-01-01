@@ -1,13 +1,15 @@
-// Mexerica: `node --experimental-strip-types scripts/e2e/run-automatic-channels.ts`. What an Agent may do
-// in a channel in a turn nobody is watching, the same list on Pi and on OpenCode: the real server,
-// OpenAB and CLIs, and a simulated model.
+// Mexerica: `[SHOTS=1] [LOCALE=pt-BR] node --experimental-strip-types scripts/e2e/run-automatic-channels.ts`.
+// What an Agent may do in a channel in a turn nobody is watching, the same list on Pi and on OpenCode: only
+// the model is simulated. SHOTS opens the Desktop, in the language of LOCALE, on what a refusal leaves.
 import { mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 
 import { client, must } from './binding-access-scenarios.ts'
+import { mongo } from './database.ts'
 import { startKeyAi } from './key-ai-stub.ts'
 import { steps } from './mexerica-ai-steps.ts'
 import { artifacts, until } from './processes.ts'
+import { LOCALE, said, shots } from './refused-channel-shots.ts'
 import {
   agentOn,
   grantMexericaAi,
@@ -38,6 +40,11 @@ await prove(async () => {
   const team = `teamId=${teamId}`
 
   grantMexericaAi(stack, stack.email)
+  mongo(
+    stack,
+    `await db.collection('users').updateOne({ email: args.email }, { $set: { language: args.language } })`,
+    { email: stack.email, language: LOCALE },
+  )
   const runtimes = async () =>
     ((await as('GET', `/teams/${teamId}/agent-runtimes`)).body as Json).runtimes as Json[]
   const owner = String((await runtimes()).find((r) => r.local?.ownerUserId)?.local.ownerUserId)
@@ -153,7 +160,9 @@ await prove(async () => {
       const fired = await as('POST', `/agent/triggers/${trigger.id}/test-fire?${team}`)
 
       must(fired.status < 300, `the routine to run, got ${fired.text}`)
+      routines.push(trigger.id)
     }
+    const routines: string[] = []
     const writes = async (name: string, target: string, from?: string) => {
       const words = `SAID-${provider}-${name}`
       const cards = await turn(name, call('channel_post', { channelId: target, text: words }), from)
@@ -169,6 +178,20 @@ await prove(async () => {
     await writes('post-elsewhere', places.other, places.woke)
     await writes('routine-posts-elsewhere', places.other)
     await writes('own-chat-posts-elsewhere', places.other, places.own)
+    // What its owner finds afterwards, in the conversation and in the automation.
+    const told = (await agent.messages())
+      .flatMap((m) => m.parts as Json[])
+      .filter((part) => part.needsFullAccess === true)
+    const { leftOut } = (
+      await as('GET', `/teams/${teamId}/mexerica-home/automation-permissions/${routines[0]!}`)
+    ).body as Json
+
+    must(
+      told.length > 0 &&
+        told.every(({ errorText }) => String(errorText).includes(said('Full Access'))),
+      `${provider}: the conversation to say what was refused, got ${JSON.stringify(told)}`,
+    )
+    found['the routine says'] = JSON.stringify((leftOut as Json[]).map(({ steps }) => steps))
     const react = { messageId: 'm-1', emoji: '👀', action: 'add' }
 
     for (const [name, tool, channelId, more] of [
@@ -187,9 +210,12 @@ await prove(async () => {
     await writes('full-access-routine-posts-elsewhere', places.other)
     console.log(provider, JSON.stringify(found, null, 2))
 
+    agents.push({ provider, title: `Agent ${provider}` })
+
     return found
   }
 
+  const agents: { provider: string; title: string }[] = []
   const pi = await results('pi')
   const other = await results('opencode')
 
@@ -199,4 +225,5 @@ await prove(async () => {
     `the same on both, got ${JSON.stringify({ pi, other })}`,
   )
   pass('an automatic turn uses channels the same way on Pi and on OpenCode')
+  if (process.env.SHOTS) await shots(stack, agents)
 })

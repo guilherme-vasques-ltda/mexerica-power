@@ -68,13 +68,19 @@ Object.assign(dom, {
   },
 })
 
+const edited: unknown[][] = []
+
+mock.module('../bot-settings/openBotEditor', () => ({
+  openBotEditor: (...args: unknown[]) => edited.push(args.slice(0, 2)),
+}))
+
 const { createRoot } = await import('react-dom/client')
 const { AutomationPermissions } = await import('./AutomationPermissions')
 
 const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 30)))
 let unmount: (() => void) | undefined
 
-async function mount(unsaved = false) {
+async function mount(unsaved = false, botId?: string) {
   const container = dom.document.createElement('div')
 
   dom.document.body.append(container)
@@ -94,6 +100,7 @@ async function mount(unsaved = false) {
           teamId: 'team',
           triggerId: 'b'.repeat(24),
           unsaved,
+          botId,
         }),
       ),
     ),
@@ -316,4 +323,35 @@ test('a step left out is allowed from where it is shown, and what always needs y
   })
   assert.equal(allowStep().length, 0)
   assert.match(text(), /Allowed now/)
+})
+
+test('another channel says that Full Access lets it, with the way there', async () => {
+  const at = '2026-12-20T12:00:00.000Z'
+
+  // An AI that takes no permissions says it all the same.
+  state = 'not_applied'
+  leftOut = [
+    {
+      id: 'e'.repeat(24),
+      at,
+      steps: [{ otherChannel: 'post' }, { otherChannel: 'use' }, { otherChannel: 'new' }],
+    },
+  ]
+  await mount(false, 'bot-1')
+  assert.match(text(), /Post in another channel/)
+  assert.match(text(), /Read or react in another channel/)
+  assert.match(text(), /turn on “Full Access” for this/)
+  // What this app does not know reads as any other step.
+  assert.match(text(), /An action that always needs you/)
+  await click('Change access')
+  assert.deepEqual(edited, [['bot-1', 'connections']])
+})
+
+test('another channel offers no way to access when it wakes no Agent', async () => {
+  leftOut = [
+    { id: 'e'.repeat(24), at: '2026-12-20T12:00:00.000Z', steps: [{ otherChannel: 'post' }] },
+  ]
+  await mount()
+  assert.match(text(), /Post in another channel/)
+  assert.equal(button('Change access'), undefined)
 })

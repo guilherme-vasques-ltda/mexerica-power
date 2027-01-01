@@ -3,12 +3,14 @@
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useId, useRef, useState } from 'react'
 
+import { listedConversation } from '../../components/channels/channelShared'
 import { Modal } from '../../components/Modal'
 import { Button } from '../../components/ui/button'
 import { fieldClass } from '../../components/ui/input-group'
 import { AppSelect } from '../../components/ui/select'
 import { toast } from '../../components/ui/toast'
 import { locale, t } from '../../i18n'
+import { isBotRow } from '../../lib/agentAvatarChoices'
 import { clockLabel, useClockPresentation } from '../clock-format/preference'
 import { ModalBody, ModalFooter } from '../dialog/ModalLayout'
 import { RoutineNoticeFields } from '../routine-notices/RoutineNoticeFields'
@@ -148,6 +150,8 @@ function TriggerEditForm({
 }) {
   useClockPresentation()
   const [trigger] = useState(initial)
+  const target = listedConversation(teamId, trigger.targetSessionId)
+  const botId = target && isBotRow(target) ? target.sessionId : undefined
   const [baseline] = useState(() => initialTriggerDraft(trigger))
   const [draft, setDraft] = useState(() => initialTriggerDraft(trigger))
   const [invalid, setInvalid] = useState<keyof typeof invalidMessage>()
@@ -403,7 +407,12 @@ function TriggerEditForm({
               />
             )}
             {(trigger.triggerType === 'cron' || trigger.triggerType === 'place') && (
-              <AutomationPermissions teamId={teamId} triggerId={trigger.id} unsaved={changed} />
+              <AutomationPermissions
+                teamId={teamId}
+                triggerId={trigger.id}
+                botId={botId}
+                unsaved={changed}
+              />
             )}
             <div className="space-y-1 border-t border-line-control pt-3 text-xs text-secondary">
               <p>{t('Past runs are kept.')}</p>
