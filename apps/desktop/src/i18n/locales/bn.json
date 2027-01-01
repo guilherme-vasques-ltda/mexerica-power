@@ -8785,6 +8785,7 @@
   "OpenAI refused this request. Change the text and try again.": "OpenAI এই অনুরোধ প্রত্যাখ্যান করেছে। লেখা বদলে আবার চেষ্টা করুন।",
   "OpenAI took too long to answer. You may still be charged.": "OpenAI উত্তর দিতে অনেক দেরি করেছে। তবুও চার্জ লাগতে পারে।",
   "OpenAI, GitHub and other services": "OpenAI, GitHub ও অন্যান্য পরিষেবা",
+  "OpenCode 1 does not open this project in Mexerica, because the project has its own plugins. Move this computer to OpenCode 2 and send your message again, or choose another AI for the Agent.": "এই প্রজেক্টের নিজস্ব প্লাগইন আছে, তাই OpenCode 1 এটি Mexerica-তে খোলে না। এই কম্পিউটারটি OpenCode 2-এ নিয়ে যান এবং আপনার বার্তাটি আবার পাঠান, অথবা এজেন্টের জন্য অন্য AI বেছে নিন।",
   "OpenCode could not start. Send your message again. If it keeps failing, update OpenCode on the computer or choose another AI for the Bot.": "OpenCode চালু করা যায়নি। আপনার বার্তাটি আবার পাঠান। বারবার ব্যর্থ হলে কম্পিউটারে OpenCode আপডেট করুন বা এজেন্টের জন্য অন্য AI বেছে নিন।",
   "OpenCode providers": "OpenCode প্রদানকারী",
   "OpenCode — installed on this computer": "OpenCode — এই কম্পিউটারে ইনস্টল করা হয়েছে",
@@ -16550,6 +16551,5 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ অন্তত",
   "≥ {pct}% of Limit": "≥ {pct}% সীমা",
-  "✓ used": "✓ ব্যবহৃত",
-  "OpenCode 1 does not open this project in Mexerica, because the project has its own plugins. Move this computer to OpenCode 2 and send your message again, or choose another AI for the Agent.": "এই প্রজেক্টের নিজস্ব প্লাগইন আছে, তাই OpenCode 1 এটি Mexerica-তে খোলে না। এই কম্পিউটারটি OpenCode 2-এ নিয়ে যান এবং আপনার বার্তাটি আবার পাঠান, অথবা এজেন্টের জন্য অন্য AI বেছে নিন।"
+  "✓ used": "✓ ব্যবহৃত"
 }

@@ -8785,6 +8785,7 @@
   "OpenAI refused this request. Change the text and try again.": "OpenAI 拒絕了此要求。請修改文字後再試一次。",
   "OpenAI took too long to answer. You may still be charged.": "OpenAI 回應時間過長，仍可能產生費用。",
   "OpenAI, GitHub and other services": "OpenAI、GitHub 和其他服務",
+  "OpenCode 1 does not open this project in Mexerica, because the project has its own plugins. Move this computer to OpenCode 2 and send your message again, or choose another AI for the Agent.": "此專案帶有自己的外掛程式，因此 OpenCode 1 不會在 Mexerica 中開啟它。請將這台電腦切換到 OpenCode 2 並重新傳送訊息，或為智慧體選擇其他 AI。",
   "OpenCode could not start. Send your message again. If it keeps failing, update OpenCode on the computer or choose another AI for the Bot.": "OpenCode 無法啟動。請重新傳送訊息。如果仍然失敗，請更新電腦上的 OpenCode，或為智慧體選擇其他 AI。",
   "OpenCode providers": "OpenCode 供應商",
   "OpenCode — installed on this computer": "OpenCode — 已安裝在此電腦上",
@@ -16550,6 +16551,5 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ 至少",
   "≥ {pct}% of Limit": "≥ 限制的 {pct}%",
-  "✓ used": "✓ 已使用",
-  "OpenCode 1 does not open this project in Mexerica, because the project has its own plugins. Move this computer to OpenCode 2 and send your message again, or choose another AI for the Agent.": "此專案帶有自己的外掛程式，因此 OpenCode 1 不會在 Mexerica 中開啟它。請將這台電腦切換到 OpenCode 2 並重新傳送訊息，或為智慧體選擇其他 AI。"
+  "✓ used": "✓ 已使用"
 }

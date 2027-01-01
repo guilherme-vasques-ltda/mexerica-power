@@ -8785,6 +8785,7 @@
   "OpenAI refused this request. Change the text and try again.": "OpenAI a refusé cette demande. Modifiez le texte et réessayez.",
   "OpenAI took too long to answer. You may still be charged.": "OpenAI a mis trop de temps à répondre. Des frais peuvent quand même s’appliquer.",
   "OpenAI, GitHub and other services": "OpenAI, GitHub et d’autres services",
+  "OpenCode 1 does not open this project in Mexerica, because the project has its own plugins. Move this computer to OpenCode 2 and send your message again, or choose another AI for the Agent.": "OpenCode 1 n’ouvre pas ce projet dans Mexerica, car le projet a ses propres extensions. Passez cet ordinateur à OpenCode 2 et renvoyez votre message, ou choisissez une autre IA pour l’Agent.",
   "OpenCode could not start. Send your message again. If it keeps failing, update OpenCode on the computer or choose another AI for the Bot.": "OpenCode n’a pas pu démarrer. Renvoyez votre message. Si le problème persiste, mettez OpenCode à jour sur l’ordinateur ou choisissez une autre IA pour l’Agent.",
   "OpenCode providers": "Fournisseurs OpenCode",
   "OpenCode — installed on this computer": "OpenCode — installé sur cet ordinateur",
@@ -16550,6 +16551,5 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ au moins",
   "≥ {pct}% of Limit": "≥ {pct} % de la limite",
-  "✓ used": "✓ utilisée",
-  "OpenCode 1 does not open this project in Mexerica, because the project has its own plugins. Move this computer to OpenCode 2 and send your message again, or choose another AI for the Agent.": "OpenCode 1 n’ouvre pas ce projet dans Mexerica, car le projet a ses propres extensions. Passez cet ordinateur à OpenCode 2 et renvoyez votre message, ou choisissez une autre IA pour l’Agent."
+  "✓ used": "✓ utilisée"
 }

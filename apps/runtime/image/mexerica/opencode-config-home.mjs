@@ -27,7 +27,7 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { tmpdir, userInfo } from 'node:os'
-import { dirname, join, resolve } from 'node:path'
+import { basename, dirname, join, resolve } from 'node:path'
 
 // The settings a provider and model choice need; nothing here starts a program.
 const KEPT_KEYS = [
@@ -234,8 +234,17 @@ const isProjectFile = (name) => CONFIG_FILES.includes(name) && name !== 'config.
 const isPluginFolder = (name) => name === 'plugin' || name === 'plugins'
 
 const above = (dir) => (dirname(dir) === dir ? [dir] : [dir, ...above(dirname(dir))])
+const realPath = (dir) => {
+  try {
+    return realpathSync(dir)
+  } catch (error) {
+    // A folder that is not there yet still has the ones above it.
+    if (error.code !== 'ENOENT' || dirname(dir) === dir) throw error
+    return join(realPath(dirname(dir)), basename(dir))
+  }
+}
 /** `cwd` and every folder above it. OpenCode reads those of the real one, which a link hides. */
-const projectFolders = (cwd) => new Set([...above(resolve(cwd)), ...above(realpathSync(cwd))])
+const projectFolders = (cwd) => new Set([...above(resolve(cwd)), ...above(realPath(resolve(cwd)))])
 
 // OpenCode fills {env:…} and {file:…} in before it reads the JSON, so a key can be written with them.
 const FILLED_IN = /\{(?:env|file):/u

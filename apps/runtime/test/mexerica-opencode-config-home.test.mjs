@@ -332,11 +332,14 @@ test("a project's plugins are found from any folder in it, and settings without 
     write(join(project, 'src', 'a.js'), '')
     const link = join(dir(), 'link')
     symlinkSync(join(project, 'src'), link, 'junction')
-    for (const cwd of [project, join(project, 'src'), link])
+    for (const cwd of [project, join(project, 'src'), link, join(link, 'not-there-yet')])
       assert.equal(hasProjectOpenCodePlugins(cwd, home), true, `${path} from ${cwd}`)
   }
   for (const [path, content] of [
-    ['opencode.json', '{ "model": "a/b", "mcp": { "a": { "type": "remote", "url": "https://a" } } }'],
+    [
+      'opencode.json',
+      '{ "model": "a/b", "mcp": { "a": { "type": "remote", "url": "https://a" } } }',
+    ],
     ['opencode.json', '{ "plugin": [] }'],
     ['opencode.json', ''],
     ['config.json', '{ "plugin": ["./p.js"] }'],

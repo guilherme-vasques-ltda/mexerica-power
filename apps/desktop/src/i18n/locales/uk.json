@@ -8785,6 +8785,7 @@
   "OpenAI refused this request. Change the text and try again.": "OpenAI відхилив цей запит. Змініть текст і спробуйте знову.",
   "OpenAI took too long to answer. You may still be charged.": "OpenAI надто довго відповідав. Оплату все одно можуть списати.",
   "OpenAI, GitHub and other services": "OpenAI, GitHub та інші сервіси",
+  "OpenCode 1 does not open this project in Mexerica, because the project has its own plugins. Move this computer to OpenCode 2 and send your message again, or choose another AI for the Agent.": "OpenCode 1 не відкриває цей проєкт у Mexerica, бо проєкт має власні плагіни. Переведіть цей комп’ютер на OpenCode 2 і надішліть повідомлення ще раз або виберіть для Агента інший ШІ.",
   "OpenCode could not start. Send your message again. If it keeps failing, update OpenCode on the computer or choose another AI for the Bot.": "Не вдалося запустити OpenCode. Надішліть повідомлення ще раз. Якщо помилка повторюється, оновіть OpenCode на комп’ютері або виберіть для Агента інший ШІ.",
   "OpenCode providers": "OpenCode провайдери",
   "OpenCode — installed on this computer": "OpenCode — встановлено на цьому комп’ютері",
@@ -16550,6 +16551,5 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ принаймні",
   "≥ {pct}% of Limit": "≥ {pct}% ліміту",
-  "✓ used": "✓ б/в",
-  "OpenCode 1 does not open this project in Mexerica, because the project has its own plugins. Move this computer to OpenCode 2 and send your message again, or choose another AI for the Agent.": "OpenCode 1 не відкриває цей проєкт у Mexerica, бо проєкт має власні плагіни. Переведіть цей комп’ютер на OpenCode 2 і надішліть повідомлення ще раз або виберіть для Агента інший ШІ."
+  "✓ used": "✓ б/в"
 }
