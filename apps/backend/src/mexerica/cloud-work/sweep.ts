@@ -8,9 +8,9 @@ import { claimRun } from '@/lib/redis'
 
 import { ref, sweepExpiredCloudMachines } from '../box-drivers/lifecycle'
 
-import { cloudDriver, sleepCloudComputer } from './computer'
+import { cloudDriver, restartIfNeeded, sleepCloudComputer } from './computer'
 import { cloudWorkDeps } from './deps'
-import { closeSpan, openSpans, renewSpan } from './spans'
+import { closeSpan, markSpanReady, markSpanTold, openSpanOf, openSpans, renewSpan } from './spans'
 
 import type { CloudMachine } from '../box-drivers/machines'
 import type { ListedCloudMachine } from '../box-drivers/types'
@@ -24,13 +24,13 @@ export const IDLE_MS = 10 * 60_000
 const RENEW_BEFORE_MS = 15 * 60_000
 /** With no more time to give, it stops this long before the provider would cut it off. */
 const STOP_BEFORE_MS = 2 * 60_000
-/** Installing and joining take less; one not ready by then was left by a server that stopped. */
-const START_MS = 15 * 60_000
+/** Installing (9), starting (5) and joining (3) take less; one not ready by then was left behind. */
+const START_MS = 25 * 60_000
 
 type Seen = { row: CloudMachine; span: CloudWorkSpan; listed?: ListedCloudMachine }
 
-async function sleepFor(reason: string, row: CloudMachine, deps: CloudWorkDeps) {
-  await sleepCloudComputer(row, deps)
+async function sleepFor(reason: string, { row, span }: Seen, deps: CloudWorkDeps) {
+  await sleepCloudComputer(row, deps, span)
   logEvent('info', 'mexerica.cloud_work.slept', {
     team_id: row.teamId,
     cloud_machine_id: row._id,
@@ -38,44 +38,56 @@ async function sleepFor(reason: string, row: CloudMachine, deps: CloudWorkDeps) 
   })
 }
 
-async function renew({ row, span }: Seen, now: Date, deps: CloudWorkDeps): Promise<boolean> {
+/** Our deadline moves first, so a provider that did not hear of it is told again next minute. */
+async function tell({ row, span }: Seen, until: Date, deps: CloudWorkDeps) {
+  await cloudDriver(deps).extend?.(ref(row), until)
+  await markSpanTold(span._id, until)
+}
+
+async function renew(seen: Seen, now: Date, deps: CloudWorkDeps): Promise<boolean> {
+  const { row, span } = seen
   const limits = await deps.limits(row.teamId, now)
   const answer = limits && (await renewSpan(span, limits, now))
 
   if (!answer || 'refused' in answer) return false
-  await cloudDriver(deps).extend?.(ref(row), answer.until)
+  await tell(seen, answer.until, deps)
 
   return true
 }
 
 async function check(seen: Seen, now: Date, deps: CloudWorkDeps): Promise<void> {
   const { row, span, listed } = seen
+  const { userId, deviceId } = row
 
   if (!span.readyAt) {
     if (now.getTime() - span.from.getTime() < START_MS) return
-    if (!row.deviceId) await deps.lifecycle.machines.markEnding(row._id, now)
-    else await sleepFor('start_abandoned', row, deps)
+    if (!deviceId) await deps.lifecycle.machines.markUnjoinedEnding(row._id, now)
+    // It joined, and only the server that started it is gone.
+    else if ((await deps.usedAt(userId, deviceId)) !== undefined) await markSpanReady(span._id, now)
+    else await sleepFor('start_abandoned', seen, deps)
 
     return
   }
   // It stopped by itself, at its deadline or because the provider lost it: the count ends here.
+  // Asked again, since the list may be from before it was started.
   if (listed?.state !== 'running') {
-    await closeSpan(row._id, now)
+    if ((await cloudDriver(deps).state(ref(row))) === 'running') return
+    await closeSpan(span._id, now)
+    await restartIfNeeded(row, deps)
 
     return
   }
-  if (!(await deps.limits(row.teamId, now))) return sleepFor('switched_off', row, deps)
-  const { userId, deviceId } = row
-
+  if (!(await deps.limits(row.teamId, now))) return sleepFor('switched_off', seen, deps)
   if (!deviceId) return
   const busy = await deps.busy(userId, deviceId)
   const used = Math.max((await deps.usedAt(userId, deviceId)) ?? 0, span.readyAt.getTime())
 
-  if (!busy && now.getTime() - used >= IDLE_MS) return sleepFor('idle', row, deps)
+  if (!busy && now.getTime() - used >= IDLE_MS) return sleepFor('idle', seen, deps)
+  if (span.untold) await tell(seen, span.until, deps)
   const left = span.until.getTime() - now.getTime()
 
   if (left >= RENEW_BEFORE_MS || (await renew(seen, now, deps))) return
-  if (left < STOP_BEFORE_MS) await sleepFor('no_time_left', row, deps)
+  if (left < STOP_BEFORE_MS) await sleepFor('no_time_left', seen, deps)
 }
 
 /** One the provider runs that nothing here counts; its disk is kept, whoever it is from. */
@@ -87,8 +99,9 @@ async function stopForgotten(
   for (const { machineId, requestId, state } of listed) {
     if (state !== 'running' || (requestId && counted.has(requestId))) continue
     try {
+      // It may have been started since the list was read.
+      if (requestId && (await openSpanOf(requestId))) continue
       await cloudDriver(deps).pause?.({ machineId })
-      if (requestId) await closeSpan(requestId, deps.now())
       logEvent('warn', 'mexerica.cloud_work.forgotten_stopped', { machine_id: machineId })
     } catch (error) {
       logError('mexerica.cloud_work.forgotten_failed', error, { machine_id: machineId })
@@ -107,7 +120,7 @@ export async function sweepCloudWork(deps: CloudWorkDeps): Promise<void> {
     const row = rows.get(span.cloudMachineId)
 
     try {
-      if (!row) await closeSpan(span.cloudMachineId, now)
+      if (!row) await closeSpan(span._id, now)
       else if (!row.endingAt)
         await check(
           { row, span, listed: listed.find((one) => one.requestId === row._id) },

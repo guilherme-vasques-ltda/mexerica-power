@@ -14,7 +14,7 @@ import { logError } from '@/lib/observability'
 import { protectBox } from '@/mexerica/vault-readers'
 
 import { settleEndedMachine } from '../box-accounts/settle'
-import { closeSpan } from '../cloud-work/spans'
+import { closeSpansOf } from '../cloud-work/spans'
 
 import { hostStartFor } from './host-start'
 import { revokeJoinToken } from './join-token-ref'
@@ -206,7 +206,7 @@ export function cloudMachineLifecycleDeps(): CloudMachineLifecycleDeps {
     deleteDevice: deleteAgentDevice,
     settle: async (machine) => {
       await settleEndedMachine()(machine)
-      await closeSpan(machine._id, new Date())
+      await closeSpansOf(machine._id, new Date())
     },
     hostEnv,
     log: logError,

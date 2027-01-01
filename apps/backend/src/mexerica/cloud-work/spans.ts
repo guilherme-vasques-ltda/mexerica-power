@@ -19,6 +19,8 @@ export type CloudWorkSpan = {
   from: Date
   /** The provider stops the machine by then. */
   until: Date
+  /** The provider has not been told of `until` yet, so it may stop the machine earlier. */
+  untold?: true
   /** Set once the computer joined; before that it may still be starting. */
   readyAt?: Date
   /** When it was seen stopped; none while it may be on. */
@@ -153,8 +155,9 @@ export async function openSpan(
   owner: SpanOwner,
   limits: SpanLimits,
   now: Date,
-): Promise<SpanAnswer | null> {
+): Promise<CloudWorkSpan | { refused: SpanRefusal } | null> {
   let taken = false
+  let span: CloudWorkSpan | undefined
   const answer = await decided(async (session) => {
     const { cloudMachineId, teamId } = owner
     const granted = await grant(cloudMachineId, teamId, limits, now, session)
@@ -162,23 +165,25 @@ export async function openSpan(
     taken = Boolean(
       await cloudWorkSpans().findOne({ cloudMachineId, to: { $exists: false } }, { session }),
     )
-    if (!taken && 'until' in granted)
-      await cloudWorkSpans().insertOne(
-        {
-          _id: randomUUID(),
-          ...owner,
-          microsPerHour: limits.microsPerHour,
-          from: now,
-          until: granted.until,
-          open: true,
-        },
-        { session },
-      )
+    span = undefined
+    if (!taken && 'until' in granted) {
+      span = {
+        _id: randomUUID(),
+        ...owner,
+        microsPerHour: limits.microsPerHour,
+        from: now,
+        until: granted.until,
+        open: true,
+      }
+      await cloudWorkSpans().insertOne(span, { session })
+    }
 
     return granted
   })
 
-  return taken ? null : answer
+  if (taken) return null
+
+  return span ?? ('refused' in answer ? answer : null)
 }
 
 /** Moves the deadline of a computer still at work; a refusal leaves the one it has. */
@@ -193,12 +198,17 @@ export const renewSpan = (
     if (!('refused' in granted))
       await cloudWorkSpans().updateOne(
         { _id: span._id, to: { $exists: false } },
-        { $max: { until: granted.until } },
+        { $max: { until: granted.until }, $set: { untold: true } },
         { session },
       )
 
     return granted
   })
+
+/** The provider keeps the machine on until `until` now. */
+export async function markSpanTold(spanId: string, until: Date): Promise<void> {
+  await cloudWorkSpans().updateOne({ _id: spanId, until }, { $unset: { untold: '' } })
+}
 
 export const openSpans = () =>
   cloudWorkSpans()
@@ -208,16 +218,25 @@ export const openSpans = () =>
 export const openSpanOf = (cloudMachineId: string) =>
   cloudWorkSpans().findOne({ cloudMachineId, to: { $exists: false } })
 
-export async function markSpanReady(cloudMachineId: string, now: Date): Promise<void> {
+export async function markSpanReady(spanId: string, now: Date): Promise<void> {
   await cloudWorkSpans().updateOne(
-    { cloudMachineId, to: { $exists: false }, readyAt: { $exists: false } },
+    { _id: spanId, to: { $exists: false }, readyAt: { $exists: false } },
     { $set: { readyAt: now } },
   )
 }
 
 /** Ends the count once the machine is seen stopped; never later than its deadline. */
-export async function closeSpan(cloudMachineId: string, now: Date): Promise<void> {
-  await cloudWorkSpans().updateOne({ cloudMachineId, to: { $exists: false } }, [
+export async function closeSpan(spanId: string, now: Date): Promise<void> {
+  await close({ _id: spanId }, now)
+}
+
+/** Ends whatever a machine that is gone for good still counts. */
+export async function closeSpansOf(cloudMachineId: string, now: Date): Promise<void> {
+  await close({ cloudMachineId }, now)
+}
+
+async function close(which: { _id: string } | { cloudMachineId: string }, now: Date) {
+  await cloudWorkSpans().updateOne({ ...which, to: { $exists: false } }, [
     { $set: { to: { $min: [now, '$until'] } } },
     { $unset: 'open' },
   ])

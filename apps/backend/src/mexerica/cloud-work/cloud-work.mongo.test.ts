@@ -5,11 +5,13 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } fr
 import { closeDb, connectDb, db } from '@/lib/db'
 
 import { cloudMachines } from '../box-drivers/machines'
-import { endCloudMachine } from '../box-drivers/lifecycle'
+import { endCloudMachine, endCloudMachines } from '../box-drivers/lifecycle'
+
+import { CLOUD_MACHINES_TEAM_DATA } from '../team-data/cloud-machines-data'
 
 import { LIMITS, cloudBench } from './bench.fixture'
 import { sleepCloudComputer, startCloudComputer } from './computer'
-import { CLOUD_WORK_SPANS, openSpanOf, secondsSince, spansSince } from './spans'
+import { CLOUD_WORK_SPANS, cloudWorkSpans, openSpanOf, secondsSince, spansSince } from './spans'
 import { sweepCloudWork } from './sweep'
 
 import type { CloudWorkOwner } from './computer'
@@ -83,7 +85,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('cloud work with MongoDB', () => 
         await Bun.sleep(20)
         bench.holdJoins(false)
         bench.deps.wait = () => Bun.sleep(2)
-        bench.pass(16)
+        bench.pass(26)
         await sweep()
       }
       const row = await start(work)
@@ -271,5 +273,158 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('cloud work with MongoDB', () => 
         ),
       ).toBe('forbidden')
     expect(bench.api.calls).toHaveLength(calls)
+  })
+
+  test('one that cannot join is tried once per request, whatever waits for it', async () => {
+    const work = owner(team)
+    const row = await start(work)
+
+    await sleepCloudComputer(row, bench.deps)
+    bench.holdJoins(true)
+    bench.deps.busy = async () => true
+    bench.deps.wait = async () => undefined
+    const before = bench.api.starts()
+    const answer = await startCloudComputer(work, bench.deps)
+
+    expect('done' in answer && (await answer.done)).toBe(false)
+    await Bun.sleep(100)
+    expect(bench.api.starts() - before).toBe(1)
+    expect(await openSpanOf(row._id)).toBeNull()
+  })
+
+  test('two teams asking for the same new work at once: only one is let in', async () => {
+    const other = `team-${randomUUID()}`
+
+    bench.limits.set(team, { ...LIMITS, maxRunning: 50 })
+    bench.limits.set(other, { ...LIMITS, maxRunning: 50 })
+    for (let round = 0; round < 20; round += 1) {
+      const work = owner(team)
+      const asks = [work, { ...work, teamId: other, userId: 'stranger' }]
+      const answers = await Promise.all(
+        asks.map((ask) =>
+          startCloudComputer(ask, bench.deps).then(
+            (answer) => ('done' in answer ? 'in' : answer.refused),
+            (error: { code: string }) => error.code,
+          ),
+        ),
+      )
+
+      expect(new Set(answers)).toEqual(new Set(['forbidden', 'in']))
+    }
+  })
+
+  test('a forgotten one started while the sweep runs is left at work', async () => {
+    const work = owner(team)
+    const row = await start(work)
+    const idle = await start(owner(team))
+    const pause = bench.driver.pause!
+
+    await cloudWorkSpans().deleteMany({ cloudMachineId: row._id })
+    bench.pass(11)
+    bench.driver.pause = async (machine) => {
+      await pause(machine)
+      if (machine.machineId !== idle.machineId) return
+      bench.working.add(row.deviceId)
+      await start(work)
+    }
+    await sweep()
+
+    expect(bench.api.server.machineState(row.machineId)).toBe('running')
+    expect((await openSpanOf(row._id))?.readyAt).toBeDefined()
+  })
+
+  test('one started again after the sweep listed it keeps its count', async () => {
+    const work = owner(team)
+    const row = await start(work)
+    const list = bench.driver.listOwn!
+
+    await sleepCloudComputer(row, bench.deps)
+    bench.driver.listOwn = async () => {
+      const listed = await list()
+
+      await start(work)
+
+      return listed
+    }
+    await sweep()
+
+    expect(bench.api.server.machineState(row.machineId)).toBe('running')
+    expect(await openSpanOf(row._id)).not.toBeNull()
+  })
+
+  test('one that joins as the sweep gives up on it is kept', async () => {
+    const work = owner(team)
+
+    bench.holdJoins(true)
+    bench.deps.wait = () => new Promise(() => undefined)
+    await startCloudComputer(work, bench.deps)
+    await Bun.sleep(50)
+    bench.pass(26)
+    const row = (await bench.machines.findByWork(work.workId))!
+    const mark = bench.machines.markUnjoinedEnding
+
+    bench.machines.markUnjoinedEnding = async (id, now) => {
+      await bench.machines.setDevice(id, row.userId, randomUUID())
+
+      return mark(id, now)
+    }
+    await sweep()
+
+    expect(bench.api.sandboxes.has(row.machineId!)).toBe(true)
+    expect((await bench.machines.find(row._id))?.endingAt).toBeUndefined()
+  })
+
+  test('a provider that did not hear of the longer time is told again', async () => {
+    const row = await start(owner(team))
+    const extend = bench.driver.extend!
+    let told = 0
+
+    bench.working.add(row.deviceId)
+    bench.pass(16)
+    bench.driver.extend = async () => {
+      throw new Error('down')
+    }
+    await sweep()
+    bench.driver.extend = async (machine, until) => {
+      told += 1
+      await extend(machine, until)
+    }
+    bench.pass(1)
+    await sweep()
+    await sweep()
+
+    expect(told).toBe(1)
+  })
+
+  test('one the provider stopped starts again for a message that waits', async () => {
+    const row = await start(owner(team))
+
+    bench.pass(30)
+    bench.providerStops(row.machineId)
+    bench.working.add(row.deviceId)
+    await sweep()
+    for (let i = 0; i < 100 && !(await openSpanOf(row._id))?.readyAt; i += 1) await Bun.sleep(5)
+
+    expect(bench.api.server.machineState(row.machineId)).toBe('running')
+  })
+
+  test('a deleted team leaves no count; a deleted person stays out of the team’s', async () => {
+    const erase = async (kind: 'eraseTeam' | 'eraseAccount', id: string, field: object) => {
+      for (const entry of CLOUD_MACHINES_TEAM_DATA)
+        if (entry.collection === CLOUD_WORK_SPANS) await entry[kind]?.(id)
+        else
+          await endCloudMachines(bench.deps.lifecycle, await cloudMachines().find(field).toArray())
+    }
+    const work = owner(team)
+
+    await start(work)
+    bench.pass(5)
+    await erase('eraseAccount', work.userId, { userId: work.userId })
+    expect(await cloudWorkSpans().countDocuments({ userId: work.userId })).toBe(0)
+    expect(await secondsOf(team)).toBe(5 * 60)
+
+    await start(owner(team))
+    await erase('eraseTeam', team, { teamId: team })
+    expect(await cloudWorkSpans().countDocuments({ teamId: team })).toBe(0)
   })
 })

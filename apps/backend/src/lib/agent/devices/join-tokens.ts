@@ -7,7 +7,12 @@ import { getNuphosUserForCredential } from '@/lib/identity'
 import { mongoCloudMachineStore } from '@/mexerica/box-drivers/machines'
 import { stockDenial } from '@/mexerica/cloud-binding/gate'
 
-import { claimBoxAgentDevice, getAgentDevice, insertJoinedAgentDevice } from './store'
+import {
+  claimBoxAgentDevice,
+  deleteAgentDevice,
+  getAgentDevice,
+  insertJoinedAgentDevice,
+} from './store'
 
 import type { AgentDeviceRegistration } from './store'
 import type { Collection } from 'mongodb'
@@ -127,12 +132,6 @@ export async function redeemDeviceJoinToken(
   if (!(await getNuphosUserForCredential(used.userId, used.createdAt))) return null
   const deviceId = randomUUID()
 
-  // A machine being ended takes no computer, so no credential is made for it.
-  if (
-    used.cloudMachineId &&
-    !(await mongoCloudMachineStore().setDevice(used.cloudMachineId, used.userId, deviceId))
-  )
-    return null
   await joinTokens().updateOne({ _id: used._id }, { $set: { deviceId } })
   await insertJoinedAgentDevice(
     used.userId,
@@ -145,6 +144,16 @@ export async function redeemDeviceJoinToken(
     },
     { credentialHash, credentialIssuedAt: used.createdAt },
   )
+  // Linked last, so a machine never points at a computer that was not kept. One being ended takes
+  // none: the computer goes, and its credential was never handed out.
+  if (
+    used.cloudMachineId &&
+    !(await mongoCloudMachineStore().setDevice(used.cloudMachineId, used.userId, deviceId))
+  ) {
+    await deleteAgentDevice(used.userId, deviceId)
+
+    return null
+  }
 
   return { userId: used.userId, deviceId, credential }
 }

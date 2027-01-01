@@ -94,6 +94,14 @@ export function memoryCloudMachineStore(): CloudMachineStore {
 
       return copy(row)
     },
+    markUnjoinedEnding: async (id, now) => {
+      const row = rows.get(id)
+
+      if (!row || row.deviceId) return false
+      row.endingAt ??= now
+
+      return true
+    },
     setExpiresAt: (id, expiresAt) => setWhileKept(id, { expiresAt }),
     setSize: async (id, size) => {
       const row = rows.get(id)

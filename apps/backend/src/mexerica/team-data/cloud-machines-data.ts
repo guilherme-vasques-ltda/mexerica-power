@@ -19,14 +19,6 @@ async function endAll(machines: CloudMachine[]) {
 
 export const CLOUD_MACHINES_TEAM_DATA: TeamDataEntry[] = [
   {
-    collection: CLOUD_WORK_SPANS,
-    holds: 'When each of the team’s cloud computers was on, for its monthly hours',
-    exported: false,
-    why: 'It counts use of this server’s own provider account',
-    eraseTeam: (teamId) => cloudWorkSpans().deleteMany({ teamId, to: { $exists: true } }),
-    eraseAccount: (userId) => cloudWorkSpans().deleteMany({ userId, to: { $exists: true } }),
-  },
-  {
     collection: CLOUD_MACHINES,
     holds:
       'Which machine at which provider each of the team’s cloud computers is, and when it expires',
@@ -39,5 +31,15 @@ export const CLOUD_MACHINES_TEAM_DATA: TeamDataEntry[] = [
           .toArray(),
       ),
     eraseAccount: async (userId) => endAll(await cloudMachines().find({ userId }).toArray()),
+  },
+  // After the machines, whose end closes what they still count.
+  {
+    collection: CLOUD_WORK_SPANS,
+    holds: 'When each of the team’s cloud computers was on, for its monthly hours',
+    exported: false,
+    why: 'It counts use of this server’s own provider account',
+    eraseTeam: (teamId) => cloudWorkSpans().deleteMany({ teamId, to: { $exists: true } }),
+    // The team used those hours, so they still count, without saying who did.
+    eraseAccount: (userId) => cloudWorkSpans().updateMany({ userId }, { $set: { userId: '' } }),
   },
 ]

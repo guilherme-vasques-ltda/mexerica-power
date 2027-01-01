@@ -47,6 +47,8 @@ export type CloudMachineStore = {
   /** Marks the machine ending, keeping the first time, and returns it as it is now; null when gone. */
   markEnding: (id: string, now: Date) => Promise<CloudMachine | null>
   findByDevice: (userId: string, deviceId: string) => Promise<CloudMachine | null>
+  /** Marks it ending only while no computer joined through it; false otherwise. */
+  markUnjoinedEnding: (id: string, now: Date) => Promise<boolean>
   listTeam: (teamId: string) => Promise<CloudMachine[]>
   /** Moves the expiry of a machine that is not ending; false when it is ending or gone. */
   setExpiresAt: (id: string, expiresAt: Date) => Promise<boolean>
@@ -117,6 +119,12 @@ export function mongoCloudMachineStore(): CloudMachineStore {
         [{ $set: { endingAt: { $ifNull: ['$endingAt', now] } } }],
         { returnDocument: 'after' },
       ),
+    markUnjoinedEnding: async (id, now) =>
+      (
+        await cloudMachines().updateOne({ _id: id, deviceId: { $exists: false } }, [
+          { $set: { endingAt: { $ifNull: ['$endingAt', now] } } },
+        ])
+      ).matchedCount > 0,
     setExpiresAt: (id, expiresAt) => setWhileKept(id, { expiresAt }),
     setSize: async (id, size) => {
       await cloudMachines().updateOne({ _id: id }, { $set: { size } })

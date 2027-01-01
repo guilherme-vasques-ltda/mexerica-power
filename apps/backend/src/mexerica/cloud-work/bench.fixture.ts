@@ -7,7 +7,7 @@ import { fakeBoatApi } from '../box-drivers/boat/fake-api'
 import { mongoCloudMachineStore } from '../box-drivers/machines'
 import { boxDriverRegistry } from '../box-drivers/registry'
 
-import { closeSpan } from './spans'
+import { closeSpansOf } from './spans'
 
 import type { CloudWorkDeps } from './deps'
 import type { SpanLimits } from './spans'
@@ -74,7 +74,7 @@ export function cloudBench(start = new Date('2026-12-10T08:00:00Z')) {
 
         return true
       },
-      settle: (machine) => closeSpan(machine._id, now),
+      settle: (machine) => closeSpansOf(machine._id, now),
       hostEnv: () => ({ NUPHOS_API_URL: 'https://backend.example.test' }),
       log: () => undefined,
     },
