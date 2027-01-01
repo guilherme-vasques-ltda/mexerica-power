@@ -1,12 +1,11 @@
 import { useMutation } from '@tanstack/react-query'
-import { Square } from 'lucide-react'
 import { useState } from 'react'
 
-import { IconButton } from '../../components/ui/icon-button'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 import { StopConfirm } from '../work-tree/StopBranch'
+import { StopButton } from '../work-tree/StopButton'
 import { tasksStopText } from '../work-tree/tasksStopText'
 
 import { stopRequest, stopStep } from './client'
@@ -74,10 +73,8 @@ export function useRequestStops(
       const { index } = step
 
       return step.canStop && index !== undefined ? (
-        <IconButton
-          size="sm"
-          icon={<Square aria-hidden />}
-          label={t('Stop “{title}”', { title: step.title || t('Untitled') })}
+        <StopButton
+          title={step.title || t('Untitled')}
           disabled={stop.isPending}
           onClick={() => setAsking(index)}
         />

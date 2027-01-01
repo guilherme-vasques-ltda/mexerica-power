@@ -118,7 +118,7 @@ export function DelegationCard({
           </Button>
         )}
       </div>
-      {stops?.all}
+      {stops?.all && <div className="mt-1">{stops.all}</div>}
     </section>
   )
 }

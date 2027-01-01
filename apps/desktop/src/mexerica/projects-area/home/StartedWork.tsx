@@ -1,13 +1,12 @@
 // What an Agent started from a chat of the project: the Trabalho with its parts, or one line of it
 // while the tree beside the chat already shows them.
 import { clsx } from 'clsx'
-import { ChevronRight, Square } from 'lucide-react'
+import { ChevronRight } from 'lucide-react'
 import { useContext, useId } from 'react'
 
 import { ThreadBadge } from '../../../components/agent/panel/ThreadBadge'
 import { threadBadgeInfo } from '../../../components/agent/panel/threadBadges'
 import { Button } from '../../../components/ui/button'
-import { IconButton } from '../../../components/ui/icon-button'
 import { t } from '../../../i18n'
 import { AgentExchangeButton } from '../../agent-exchanges/AgentExchangeButton'
 import { PartLine } from '../../delegation-card/PartLine'
@@ -15,6 +14,7 @@ import { PART_STATUSES, wordTone } from '../../delegation-card/partStatusView'
 import { ProgressWheel } from '../../delegation-card/ProgressWheel'
 import { BranchSummary } from '../../work-tree/BranchSummary'
 import { readyOf } from '../../work-tree/ready'
+import { StopButton } from '../../work-tree/StopButton'
 import { useWorkTreeActions } from '../../work-tree/useWorkTreeActions'
 
 import { StartedWorkContext } from './startedWorkContext'
@@ -138,10 +138,8 @@ function WorkCard({
               action={
                 canStop
                   ? actions.canStop(part) && (
-                      <IconButton
-                        size="sm"
-                        icon={<Square aria-hidden />}
-                        label={t('Stop “{title}”', { title: titleOf(part) })}
+                      <StopButton
+                        title={titleOf(part)}
                         onClick={() => actions.onStop({ ...part, hasChildren: split })}
                       />
                     )
