@@ -21,13 +21,15 @@ import {
   subscribeCapyConnection,
 } from './personal-capy-session'
 import { useSavingCapyFile } from './personal-capy-saving'
+import { CapyAttention } from './PersonalCapyAttention'
 import { CapyComposer } from './PersonalCapyComposer'
 import { CapyMessageFiles } from './PersonalCapyFiles'
 import { CapyAvatar, ConversationSkeleton, QueryState, StaleNotice } from './PersonalCapyStates'
+import { useCapyAttention } from './useCapyAttention'
 import { useCapyFiles } from './usePersonalCapy'
 
-import type { SavingCapyFile } from './personal-capy-saving'
 import type { Captain, CapyFilePage as Page, History, Scope } from './personal-capy-queries'
+import type { SavingCapyFile } from './personal-capy-saving'
 
 export function CapyHistory({
   scope,
@@ -39,6 +41,7 @@ export function CapyHistory({
   revision: string
 }) {
   const [page, setPage] = useState<Page>({})
+  const view = useRef<HTMLDivElement>(null)
   const target = { captain: captain.id, projectId: captain.projectId, revision }
   const offersFiles = useCapyFiles(scope)
   const op = {
@@ -54,6 +57,7 @@ export function CapyHistory({
   const health = useCapyHealth(scope, op)
   const refused = useCapyRefused(scope)
   const data = history.isSuccess ? history.data : null
+  const attention = useCapyAttention(scope, target, data?.captain, health)
 
   useEffect(() => {
     if (data) observeHistory(id, data.items)
@@ -77,7 +81,7 @@ export function CapyHistory({
   })
 
   return (
-    <div data-ph-mask="" className="flex min-h-0 min-w-0 flex-1 flex-col text-[13px]">
+    <div ref={view} data-ph-mask="" className="flex min-h-0 min-w-0 flex-1 flex-col text-[13px]">
       {/* Full width, so the panel button that floats at the pane's corner never covers Refresh. */}
       <div className="sheet-titlebar-row flex shrink-0 items-center gap-2 pl-3 pr-[var(--dock-toggle-pad)]">
         <div className="titlebar-drag flex min-w-0 flex-1 items-center gap-2 self-stretch overflow-hidden">
@@ -85,7 +89,7 @@ export function CapyHistory({
           <h2 className="min-w-0 truncate text-[13px] font-medium text-main" dir="auto">
             {name}
           </h2>
-          {data && (
+          {data && !attention.needed && (
             <span className="shrink-0 text-[12px] text-secondary">
               {statusText(data.captain.status)}
             </span>
@@ -98,6 +102,11 @@ export function CapyHistory({
           onClick={() => void history.refetch()}
         />
       </div>
+      <CapyAttention
+        captain={data?.captain}
+        view={attention}
+        reply={() => view.current?.querySelector('textarea')?.focus()}
+      />
       <HeaderEdge className="flex min-h-0 flex-1 flex-col">
         {data ? (
           <Transcript

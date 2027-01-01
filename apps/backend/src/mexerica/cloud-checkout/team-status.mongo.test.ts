@@ -116,6 +116,8 @@ describe.skipIf(!mongoEnabled)('checkout submission and team deletion', () => {
             return Promise.resolve()
           },
           find: () => Promise.resolve('absent'),
+          refund: async () => 'pending',
+          notifyOperator: async () => undefined,
         }
 
         if (disappears === 'before_preview') await removeTeam()

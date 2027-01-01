@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { NodeResizer } from '@xyflow/react'
 
 import { t } from '../../i18n'
@@ -53,8 +54,11 @@ export function SectionNode({ data, selected }: NodeProps) {
         <EditableTitle
           value={section.title}
           placeholder={t('Section')}
-          onChange={(title) =>
-            canvas.updateObject(section.id, (o) => ({ ...o, title }), { record: true })
+          onChange={
+            canvas.canEdit
+              ? (title) =>
+                  canvas.updateObject(section.id, (o) => ({ ...o, title }), { record: true })
+              : undefined
           }
         />
       </div>

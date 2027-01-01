@@ -3,6 +3,7 @@ import { createMiddleware } from 'hono/factory'
 
 import { AppError } from '@/lib/errors'
 import { consentVersionHeader } from '@/lib/identity/ai-consent'
+import { redisEnabled } from '@/lib/redis'
 
 import { assertAgentModel } from '../../ios-model-limits/guard'
 import { voiceCapabilities } from '../capabilities'
@@ -34,6 +35,7 @@ import {
   relayProviderGate,
 } from './requests'
 import { openAIRouter, voiceRouter } from './router'
+import { freeTakenElsewhere, shareTicket, takeTicket } from './shared-tickets'
 
 import type { VoiceRouteDeps } from '../routes'
 import type { AsPerson } from './ask'
@@ -93,6 +95,7 @@ export function mountRelayRoutes(
     if (reachesChat({ ...choice, bot: bot || undefined }))
       await assertAgentModel(c, choice.sessionId, userId)
     await savedKey(deps.store, userId, choice.provider)
+    if (redisEnabled()) await freeTakenElsewhere(slots, userId)
     const ticket = slots.open({
       ...choice,
       userId,
@@ -106,6 +109,7 @@ export function mountRelayRoutes(
     }
 
     if (reachesChat(ticket)) slots.prepare(ticket.id, whoSpeaks(relay.persona(ticket), ticket.car))
+    await shareTicket(ticket)
 
     return c.json({ call: openedCall(ticket, settings.maxCallSeconds) })
   })
@@ -115,9 +119,10 @@ export function mountRelayRoutes(
 
     if (c.req.header('upgrade')?.toLowerCase() !== 'websocket')
       throw new AppError(426, 'upgrade_required', 'Connect with a WebSocket')
-    const ticket = slots.take(c.req.param('id'), userId)
+    const ticket = await takeTicket(slots, c.req.param('id'), userId)
 
     if (!ticket) throw new AppError(404, 'voice_call_not_found', 'This call is not open')
+    if (reachesChat(ticket)) ticket.who ??= whoSpeaks(relay.persona(ticket), ticket.car)
     try {
       relayProvider(ticket.provider, providers())
       await relay.conversation(c, ticket.sessionId, ticket)

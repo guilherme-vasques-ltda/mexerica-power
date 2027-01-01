@@ -205,6 +205,7 @@ async function capyRead(
         id: opaque(front.id),
         title: display(front.title ?? '', 100),
         status: front.status,
+        ...view.attention(front),
       })),
     }
   }

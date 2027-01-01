@@ -13,6 +13,7 @@ let missing = ''
 let staleView = false
 let reserved = false
 let failMembers = false
+const bridge: Record<string, unknown> = {}
 
 mock.module('../../api', () => ({
   api: {
@@ -75,8 +76,8 @@ mock.module('../Modal', () => ({
     createElement('div', { 'data-modal': title }, children),
 }))
 // The picker as one button per person, so a test can pick by name.
-mock.module('../agent/TeammatePicker', () => ({
-  TeammatePicker: ({
+mock.module('../../mexerica/channels/MemberPicker', () => ({
+  MemberPicker: ({
     invitable,
     retryMembers,
     onToggle,
@@ -110,9 +111,10 @@ mock.module('../agent/TeammatePicker', () => ({
 }))
 
 const { NewGroupChatDialog } = await import('./NewGroupChatDialog')
+const { queryClient } = await import('../../lib/query/client')
 
 async function mount() {
-  const dom = new Window()
+  const dom = Object.assign(new Window(), { api: bridge })
   const values = {
     window: dom,
     document: dom.document,
@@ -153,7 +155,7 @@ async function mount() {
     click: (selector: string) => act(async () => el(selector).click()),
     type: (value: string) =>
       act(async () => {
-        const input = el('input[aria-label="Group chat name"]') as HTMLInputElement
+        const input = el('input[aria-label="Channel name"]') as HTMLInputElement
         const setter = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(input), 'value')
           ?.set as (v: string) => void
 
@@ -198,13 +200,20 @@ test('Create makes the chat with its name and members, then opens it', async () 
   }
 })
 
-test('an empty name leaves the chat to be called by its members', async () => {
+test('a channel asks for its name before anything exists, and takes it without the #', async () => {
   calls.length = 0
   const ui = await mount()
 
   try {
     await ui.click('button[type="submit"]')
-    assert.deepEqual(calls, [['create', 'team', true, '']])
+    assert.deepEqual(calls, [])
+    assert.match(ui.text(), /Give the channel a name/)
+    await ui.type('# ')
+    await ui.click('button[type="submit"]')
+    assert.deepEqual(calls, [])
+    await ui.type('#launch')
+    await ui.click('button[type="submit"]')
+    assert.deepEqual(calls, [['create', 'team', true, 'launch']])
     assert.deepEqual(ui.opened, ['made-group'])
   } finally {
     await ui.unmount()
@@ -233,13 +242,14 @@ test('one teammate Bot still creates a group, telling the owner can read it', as
 
   try {
     assert.equal(ui.has('[data-guest-notice]'), false)
+    await ui.type('Launch')
     await ui.click('[data-pick="sre-bot"]')
     assert.equal(ui.has('[data-guest-notice]'), true)
     assert.match(ui.text(), /Everyone here sees each message/)
     assert.doesNotMatch(ui.text(), /Anything that needs approval/)
     await ui.click('button[type="submit"]')
     assert.deepEqual(calls, [
-      ['create', 'team', true, ''],
+      ['create', 'team', true, 'Launch'],
       ['agent', 'made-group', 'team', 'sre-bot', true],
     ])
     assert.deepEqual(ui.opened, ['made-group'])
@@ -253,13 +263,14 @@ test('your own Bot opens a new group without the owner notice', async () => {
   const ui = await mount()
 
   try {
+    await ui.type('Launch')
     await ui.click('[data-pick="support-bot"]')
     assert.equal(ui.has('[data-guest-notice]'), false)
     assert.match(ui.text(), /Anything that needs approval/)
     assert.doesNotMatch(ui.text(), /Open chat · Support Lead/)
     await ui.click('button[type="submit"]')
     assert.deepEqual(calls, [
-      ['create', 'team', true, ''],
+      ['create', 'team', true, 'Launch'],
       ['agent', 'made-group', 'team', 'support-bot', undefined],
     ])
   } finally {
@@ -292,6 +303,7 @@ test('a partial group lists missing members and retries only those in the same g
   const ui = await mount()
 
   try {
+    await ui.type('Launch')
     await ui.click('[data-pick="richard"]')
     await ui.click('[data-pick="support-bot"]')
     await ui.click('button[type="submit"]')
@@ -355,6 +367,7 @@ test('a failed roster offers retry without dropping the picked Bot', async () =>
   const ui = await mount()
 
   try {
+    await ui.type('Launch')
     await ui.click('[data-pick="support-bot"]')
     await act(() => new Promise<void>((resolve) => setTimeout(resolve, 20)))
     assert.ok(ui.has('[data-retry]'))
@@ -369,6 +382,31 @@ test('a failed roster offers retry without dropping the picked Bot', async () =>
     )
   } finally {
     failMembers = false
+    await ui.unmount()
+  }
+})
+
+test('a server that lists channels takes who sees the new one', async () => {
+  calls.length = 0
+  bridge.mexericaOpenChannels = async () => ({ channels: [], nextCursor: null })
+  bridge.mexericaCreateChannel = async (...args: unknown[]) => {
+    calls.push(['open', ...args])
+
+    return { sessionId: 'made-group' }
+  }
+  queryClient.clear()
+  const ui = await mount()
+
+  try {
+    await act(() => new Promise<void>((resolve) => setTimeout(resolve, 20)))
+    await ui.type('launch')
+    await ui.click('label:last-of-type > input[type="radio"]')
+    await ui.click('button[type="submit"]')
+    assert.deepEqual(calls, [['open', 'team', 'launch', 'reply']])
+    assert.deepEqual(ui.opened, ['made-group'])
+  } finally {
+    delete bridge.mexericaOpenChannels
+    delete bridge.mexericaCreateChannel
     await ui.unmount()
   }
 })
