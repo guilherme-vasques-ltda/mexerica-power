@@ -30,13 +30,15 @@ async function askedAbout(
   kind: EndingKind,
   deps: CloudWorkDeps,
 ): Promise<CloudMachine> {
-  const row = await deps.lifecycle.machines.findByWork(sessionId)
+  const id = requestId.slice(endingCardId(kind, '').length).replace(/-\d+$/, '')
+  const row = await deps.lifecycle.machines.find(id)
 
   if (
     !row ||
     row.endingAt ||
     row.userId !== userId ||
-    !requestId.startsWith(endingCardId(kind, row._id)) ||
+    // Its own Task, or the one told of it after its Agent was deleted.
+    ![row.workId, row.notice?.task, row.unkept?.told].includes(sessionId) ||
     (await openSpanOf(row._id))
   )
     throw noLongerOpen()
@@ -45,7 +47,8 @@ async function askedAbout(
 }
 
 /** On again, its files are kept as soon as the work is done, and its days count anew. */
-async function turnOn({ teamId, userId }: CloudMachine, workId: string, deps: CloudWorkDeps) {
+async function turnOn({ teamId, userId, workId }: CloudMachine, deps: CloudWorkDeps) {
+  if (!workId) throw noLongerOpen()
   const started = await startCloudComputer({ workId, teamId, userId }, deps)
 
   if (!('refused' in started)) {
@@ -85,7 +88,7 @@ export async function answerEnding(
 
   // Carried out before the card closes: cut short in between, it is asked again, never lost.
   if (kind !== 'left' && !letGo) {
-    await turnOn(await askedAbout(task, request.id, kind, deps), sessionId, deps)
+    await turnOn(await askedAbout(task, request.id, kind, deps), deps)
     // The sweep may have closed it already, seeing the computer on.
     await close()
 

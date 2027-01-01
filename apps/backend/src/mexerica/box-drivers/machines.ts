@@ -28,10 +28,10 @@ export type CloudMachine = {
   endingAt?: Date
   /** It ends alone: its work goes on, and the computer waits for the next machine. */
   delivered?: true
-  /** When its work's files could not be kept; `told` once the person knows. */
-  unkept?: { at: Date; told?: true }
-  /** The person was told it goes at `until`, which holds only while `used` is when it was last on. */
-  notice?: { used: Date; until: Date }
+  /** When its work's files could not be kept, and the Task where the person was told so. */
+  unkept?: { at: Date; told?: string }
+  /** Told in `task` that it goes at `until`; holds while `used` is when it was last on. */
+  notice?: { used: Date; until: Date; task: string }
   /** The server taking its files, which says so again and again until it is through. */
   delivering?: { by: string; until: Date; ending?: true }
   /** The size it was ordered or resized to; unknown keeps an account's dollar cap asking. */
@@ -81,8 +81,8 @@ export type CloudMachineStore = {
   releaseDelivery: (id: string, by: string) => Promise<void>
   /** Only whoever holds the claim. It is ending from then on, so the sweep finishes what stops here. */
   markDelivered: (id: string, by: string) => Promise<boolean>
-  setUnkept: (id: string, unkept: { at: Date; told?: true }) => Promise<boolean>
-  setNotice: (id: string, notice: { used: Date; until: Date }) => Promise<boolean>
+  setUnkept: (id: string, unkept: { at: Date; told?: string }) => Promise<boolean>
+  setNotice: (id: string, notice: { used: Date; until: Date; task: string }) => Promise<boolean>
   /** Nothing its person was told still holds. */
   clearTold: (id: string) => Promise<void>
   /** It lasts again. */

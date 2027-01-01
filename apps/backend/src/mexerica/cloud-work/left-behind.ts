@@ -23,7 +23,8 @@ export const TOLD_BEFORE_MS = 24 * 60 * 60_000
 
 type Task = Pick<AgentConversation, 'sessionId' | 'title' | 'archivedAt' | 'archiveLog'>
 
-const finished = ({ archivedAt, archiveLog }: Task) =>
+/** Whether its person archived it, which alone says they are done with it. */
+export const finished = ({ archivedAt, archiveLog }: Task) =>
   archivedAt !== undefined && archiveLog?.at(-1)?.source === 'user'
 
 /**
@@ -50,6 +51,15 @@ export function tasksOn(
     .toArray()
 }
 
+/** Every Task of a deleted Agent's computer, those that only its kept files remember too. */
+export async function leftTasks(row: CloudMachine, workId: string, erased: string[]) {
+  const { teamId, userId } = row
+  const owner = { workId, teamId, userId }
+  const seen = [...(row.tasks ?? []), ...(await keptTasks(owner))]
+
+  return tasksOn({ userId, tasks: seen }, cloudDeviceId(owner), erased)
+}
+
 async function check(row: CloudMachine, workId: string, deps: CloudWorkDeps): Promise<void> {
   const { teamId, userId } = row
   const owner = { workId, teamId, userId }
@@ -57,8 +67,7 @@ async function check(row: CloudMachine, workId: string, deps: CloudWorkDeps): Pr
   const deletion = await botDeletions().findOne({ sessionIds: workId })
 
   if (!deletion) return
-  const seen = [...(row.tasks ?? []), ...(await keptTasks(owner))]
-  const tasks = await tasksOn({ userId, tasks: seen }, cloudDeviceId(owner), deletion.sessionIds)
+  const tasks = await leftTasks(row, workId, deletion.sessionIds)
   const ids = tasks.map(({ sessionId }) => sessionId)
   const last = tasks[0]
 
@@ -80,6 +89,10 @@ async function check(row: CloudMachine, workId: string, deps: CloudWorkDeps): Pr
   }
   // Told first: a server that stops in between tells them again, never ends it unsaid.
   const until = new Date(deps.now().getTime() + TOLD_BEFORE_MS)
+
+  // What was said while a Task was open no longer counts, should one be brought back.
+  for (const id of ids) await closeEndingCards(id)
+  await machines.clearTold(row._id)
 
   await deps.tellEnding({
     kind: 'left',
