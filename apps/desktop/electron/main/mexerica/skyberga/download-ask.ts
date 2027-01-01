@@ -29,7 +29,9 @@ const PRESS_MS = 8000
 export const downloadAsk = (executor: string) => async (): Promise<DownloadAsk | null> => {
   if (process.platform !== 'darwin') return null
   const child = spawn(executor, ['--download-ask'], { stdio: ['pipe', 'pipe', 'ignore'] })
-  const close = () => void child.kill()
+  const close = () => {
+    child.kill()
+  }
   const lines = createInterface({ input: child.stdout })[Symbol.asyncIterator]()
 
   child.on('error', () => {})
