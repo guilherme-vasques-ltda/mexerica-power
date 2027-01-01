@@ -3,6 +3,8 @@
 // pressed says this, and the yes is good for this alone.
 import { amountIn, amountsIn, isPart, totalIn } from './amount.ts'
 import { besideOf, nameOf, twinsOf } from './beside.ts'
+import { books } from './booking-labels.ts'
+import { asksCard } from './confirm-policy.ts'
 import { standsIn } from './decision-client.ts'
 import { endingOfButton, targetIn } from './label-ending.ts'
 import { foldedItems, norm } from './named-alike.ts'
@@ -21,6 +23,8 @@ export type Aim = {
   /** What its row or card says. */
   beside: string | null
   ends: Ending['ends'] | null
+  /** It books or orders, on a page that asks for a card: it pays, whatever its name says. */
+  charges?: true
 }
 /** What the person said yes to. */
 export type Agreed = { kind: HoldFor['kind']; aim: string | null }
@@ -79,16 +83,19 @@ export function aimAt(window: Window, node: Node | undefined): Aim | null {
   const at = reached(nodes, node) ?? node
   const ending = endingOfButton(at)
   const name = ending?.name ?? nameOf(at)
+  const charges = books(name) && asksCard(nodes)
 
   return {
     role: at.role,
     name,
-    beside: paysNow(name, false)
-      ? amountIn(name)
-        ? null
-        : paidAt(window, at)
-      : besideOf(nodes, at),
+    beside:
+      charges || paysNow(name, false)
+        ? amountIn(name)
+          ? null
+          : paidAt(window, at)
+        : besideOf(nodes, at),
     ends: ending?.ends ?? null,
+    ...(charges && { charges }),
   }
 }
 

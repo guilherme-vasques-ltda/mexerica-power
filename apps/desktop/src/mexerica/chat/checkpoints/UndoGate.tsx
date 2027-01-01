@@ -9,17 +9,38 @@ import { UndoPreviewPage } from './UndoPreviewPage'
 import type { Tab } from '../../../components/agent/panel/model'
 import type { ReactNode } from 'react'
 
-export function UndoGate({ tab, list }: { tab: Tab; list: ReactNode }) {
+export function UndoGate({
+  tab,
+  list,
+  teamId,
+}: {
+  teamId?: string | null
+  tab: Tab
+  list: ReactNode
+}) {
   const page = useUndoPage(tab.sessionId)
 
   if (!TURN_UNDO_ENABLED) return <>{list}</>
-  if (page)
-    return <UndoPreviewPage key={page.checkpointIds?.join() ?? ''} page={page} title={tab.title} />
+  if (
+    page &&
+    (!page.remote ||
+      (page.remote.runtimeId === tab.runtimeId &&
+        page.remote.teamId === teamId &&
+        !tab.readOnly &&
+        !tab.foreign))
+  )
+    return (
+      <UndoPreviewPage
+        key={JSON.stringify([page.sessionId, page.remote, page.checkpointIds])}
+        page={page}
+        title={tab.title}
+      />
+    )
 
   return (
     <>
       {list}
-      <ChangesLink tab={tab} />
+      <ChangesLink tab={tab} teamId={teamId} />
     </>
   )
 }

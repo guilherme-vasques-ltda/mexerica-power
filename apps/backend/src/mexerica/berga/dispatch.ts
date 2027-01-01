@@ -1,12 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto'
 
-import { ownerBotChat } from '@/lib/agent/decision-channel-reply'
-import { AppError } from '@/lib/errors'
-import { logError } from '@/lib/observability'
-import { redisEnabled } from '@/lib/redis'
-import { passChrome } from '@/mexerica/chrome-extension/model-lock'
-import { stopPointsForJob } from '@/mexerica/stop-points/job'
-
 import { assertDelegatedModels } from './delegation-model'
 import { deliverLate, deliverResult } from './dispatch-deliver'
 import { eligibleBot, isBergaOrigin } from './dispatch-deps'
@@ -19,7 +12,7 @@ import { stopRequest } from './dispatch-stop'
 import { bergaRequests, LIMITS, requestView } from './dispatch-store'
 import { isBerga } from './marker'
 import { projectsOfSteps } from './project-bots'
-import { reserveRequest } from './request-slots'
+import { claimReviewMode, reserveRequest } from './request-slots'
 import { assertDispatchReviewer } from './reviewer-dispatch'
 import { reviewerOfOwnerTurn, reviewerTurnRefused } from './reviewer-pick'
 import { BERGA_STEP_KEY_PREFIX } from './step-key'
@@ -36,6 +29,13 @@ import type { RequestSource } from './request-source'
 import type { AgentConversation } from '@/lib/agent/db'
 import type { TaskReport } from '@/lib/agent/task-reports'
 import type { ThreadActor } from '@/lib/agent/thread-bridge'
+
+import { ownerBotChat } from '@/lib/agent/decision-channel-reply'
+import { AppError } from '@/lib/errors'
+import { logError } from '@/lib/observability'
+import { redisEnabled } from '@/lib/redis'
+import { passChrome } from '@/mexerica/chrome-extension/model-lock'
+import { stopPointsForJob } from '@/mexerica/stop-points/job'
 
 export { setupBergaDispatch } from './dispatch-store'
 export { bergaDispatchDeps } from './dispatch-deps'
@@ -108,7 +108,7 @@ export async function dispatchBerga(
   steps: BergaStep[],
   /** Kept with a proposal its owner answers later; without them, those the origin is under now. */
   keptStopPoints?: string[],
-  options?: { returnToOrigin?: true; title?: string },
+  options?: { returnToOrigin?: true; title?: string; reviewBeforeSending?: true },
 ): Promise<BergaRequestView> {
   // Reports reach a request through the native report queue; without it nothing would come back.
   if (!redisEnabled())
@@ -125,12 +125,15 @@ export async function dispatchBerga(
   const reviewer = reviewerOfOwnerTurn(origin, turnKey, actor.callerTurnKey)
   const scope = { teamId: actor.teamId, userId: actor.userId }
   const id = hash([actor.userId, actor.teamId, origin.sessionId, turnKey])
-  const stepsHash = hash(reviewer ? [parsed, reviewer] : parsed)
+  const stepsHash = options?.reviewBeforeSending
+    ? hash([parsed, reviewer, 'review'])
+    : hash(reviewer ? [parsed, reviewer] : parsed)
   const existing = await bergaRequests().findOne({ _id: id })
 
   const inline = !options?.returnToOrigin && isBerga(origin)
 
   if (existing) return resume(existing, origin, stepsHash, inline)
+  await claimReviewMode(id, !!options?.reviewBeforeSending, scope)
   const bots = new Map<string, AgentConversation>()
 
   for (const botId of new Set(parsed.map((step) => step.botId)))
@@ -180,7 +183,7 @@ export async function dispatchBerga(
   })
   const first = parsed[0]?.title ?? ''
   const stopPoints = keptStopPoints ?? stopPointsForJob(origin)
-  const raced = await reserveRequest({
+  const draft: BergaRequestDoc = {
     _id: id,
     userId: actor.userId,
     teamId: actor.teamId,
@@ -198,7 +201,15 @@ export async function dispatchBerga(
     createdAt: now,
     updatedAt: now,
     deadlineAt: new Date(now.getTime() + LIMITS.deadlineMs),
-  })
+  }
+
+  if (options?.reviewBeforeSending) {
+    const { confirmDistribution } = await import('./dispatch-review')
+
+    await confirmDistribution(draft)
+    await originOf(actor)
+  }
+  const raced = await reserveRequest(draft)
 
   if (raced) return resume(raced, origin, stepsHash, inline)
   for (const step of stored) if (step.methodWait) logMethodWait(step.methodWait, 'preparation')
