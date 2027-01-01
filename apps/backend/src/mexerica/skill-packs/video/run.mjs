@@ -7,6 +7,7 @@
 import { spawn, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import {
+  closeSync,
   existsSync,
   mkdirSync,
   openSync,
@@ -309,6 +310,15 @@ async function edit(folder, args, job, signal) {
   }
 }
 
+/** Removes the work's own folder, or leaves it: the end of the work does not wait for it. */
+function discard(folder) {
+  try {
+    rmSync(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 })
+  } catch {
+    // The same command removes it before it starts again.
+  }
+}
+
 /** Whether the agent's answer still runs. One that cannot be read now is being written. */
 function answering() {
   if (!existsSync(turnFile)) return false
@@ -362,9 +372,11 @@ async function ask(...call) {
   const forget = () =>
     rmSync(job, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 })
 
-  const over = existsSync(exit)
-    ? Date.now() - statSync(exit).mtimeMs > KEPT_FOR
-    : existsSync(pid) && !alive(Number(readFileSync(pid, 'utf8')))
+  const age = (file) => Date.now() - statSync(file).mtimeMs
+  const unfinished = () =>
+    existsSync(pid) ? !alive(Number(readFileSync(pid, 'utf8'))) : existsSync(job) && age(job) > 5000
+
+  const over = existsSync(exit) ? age(exit) > KEPT_FOR : unfinished()
 
   if (over) forget()
   mkdirSync(dirname(job), { recursive: true })
@@ -448,9 +460,12 @@ if (first === 'status') {
     console.error(`error: ${error.message}${error.cause?.code ? ` (${error.cause.code})` : ''}`)
   }
   clearInterval(watch)
-  rmSync(join(job, 'tmp'), { recursive: true, force: true, maxRetries: 20, retryDelay: 100 })
-  // Nobody asks for stopped work again: the next answer starts it anew.
-  if (ended.signal.aborted) rmSync(job, { recursive: true, force: true, maxRetries: 20 })
-  else save(join(job, 'exit'), String(code))
+  discard(join(job, 'tmp'))
+  if (ended.signal.aborted) {
+    // Nobody asks for stopped work again: the next answer starts it anew. Windows keeps a folder while
+    // a file in it is open, and these two are this process's own output.
+    for (const output of [1, 2]) closeSync(output)
+    discard(job)
+  } else save(join(job, 'exit'), String(code))
   process.exit(code)
 } else stop('use: run.mjs status | prepare [speech] | --folder "/path/to/videos" edit ...')
