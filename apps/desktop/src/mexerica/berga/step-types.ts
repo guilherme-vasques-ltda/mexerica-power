@@ -77,6 +77,7 @@ export type BergaStep = {
   blockedBy?: number[]
   /** Recovery was claimed; a task restart is not confirmed. */
   recoveryAttempted?: true
+  recoveryResponded?: true
   sessionId?: string
   botId: string
   title: string

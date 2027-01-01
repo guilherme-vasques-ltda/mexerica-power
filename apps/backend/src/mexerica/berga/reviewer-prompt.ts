@@ -47,7 +47,9 @@ export async function assertActiveReviewer(args: PromptTurnArgs, pick: ReviewerP
 
   const opening = `delegation-${sessionId}`
 
-  return args.delegationInputId === opening || args.delegationInputId === `${opening}-retry`
+  return args.delegationInputId === opening ||
+    args.delegationInputId === `${opening}-retry` ||
+    args.delegationInputId === step.retryId
     ? { scope, requestId: request._id, key: step.key }
     : undefined
 }

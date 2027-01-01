@@ -1,4 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { randomUUID } from 'node:crypto'
+
 import { getTeamMembership } from '@/lib/identity'
 import { logError } from '@/lib/observability'
 
@@ -25,6 +27,7 @@ import type { BergaRequestDoc, StoredStep } from './dispatch-store'
 /** The one automatic retry of a stalled step: the same Task is asked again, never a new Task. */
 export async function retryStep(doc: BergaRequestDoc, step: StoredStep) {
   const at = new Date()
+  const retryId = `delegation-${step.sessionId}-retry-${randomUUID()}`
   // Only the worker that records the retry sends it, so a step is asked again once.
   const claimed = await bergaRequests().updateOne(
     {
@@ -33,10 +36,15 @@ export async function retryStep(doc: BergaRequestDoc, step: StoredStep) {
       [stepField(step.index, 'retriedAt')]: { $exists: false },
     },
     {
-      $set: { [stepField(step.index, 'retriedAt')]: at, updatedAt: at },
-      ...(step.requiredReviewer
-        ? { $unset: { [stepField(step.index, 'confirmedReviewer')]: '' } }
-        : {}),
+      $set: {
+        [stepField(step.index, 'retriedAt')]: at,
+        [stepField(step.index, 'retryId')]: retryId,
+        updatedAt: at,
+      },
+      $unset: {
+        [stepField(step.index, 'retryRespondedAt')]: '',
+        ...(step.requiredReviewer ? { [stepField(step.index, 'confirmedReviewer')]: '' } : {}),
+      },
     },
   )
 
@@ -56,7 +64,7 @@ export async function retryStep(doc: BergaRequestDoc, step: StoredStep) {
     await bergaDispatchDeps.startTurn({
       ...botActor(doc, step.botId),
       targetSessionId: step.sessionId,
-      messageId: `delegation-${step.sessionId}-retry`,
+      messageId: retryId,
       prompt: retryBrief(step),
       ...(await requestMarks(doc)),
     })

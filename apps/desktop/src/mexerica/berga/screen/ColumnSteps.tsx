@@ -97,7 +97,9 @@ export function ColumnSteps({
             {!reason && <StepWait step={step} steps={steps} />}
             {step.recoveryAttempted && (
               <p className="text-[12px] text-secondary">
-                {t('Automatic recovery started. Work resumption is unconfirmed.')}
+                {step.recoveryResponded
+                  ? t('Agent responded to the automatic recovery.')
+                  : t('Automatic recovery started. Work resumption is unconfirmed.')}
               </p>
             )}
             {stops?.below(step)}

@@ -35,6 +35,7 @@ import { startOverCeiling } from './dispatch-ceiling'
 import { bergaRequests, LIMITS } from './dispatch-store'
 import { registerBerga } from './routes'
 import { refuse } from './routing-text'
+import { confirmRetryOutput } from './retry-evidence'
 
 import type { AgentConversation } from '@/lib/agent/db'
 import type { TaskStatus } from '@/lib/agent/task-reports'
@@ -275,7 +276,6 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA stalled step, on a real qu
     expect(started).toHaveLength(2)
     expect(started[1]).toMatchObject({
       taskId: task.sessionId,
-      messageId: `delegation-${task.sessionId}-retry`,
     })
     expect(started[1]!.prompt).toContain('one automatic retry')
     expect(await agentConversations().countDocuments({ parentSessionId: INBOX })).toBe(1)
@@ -283,6 +283,11 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA stalled step, on a real qu
 
     expect(after).toMatchObject({ status: 'running', sessionId: task.sessionId })
     expect(after.retriedAt).toBeInstanceOf(Date)
+    expect(after.retryId).toBe(started[1]!.messageId)
+    await confirmRetryOutput({ ...scope, sessionId: task.sessionId }, `${after.retryId}-old`)
+    expect((await taskOf()).retryRespondedAt).toBeUndefined()
+    await confirmRetryOutput({ ...scope, sessionId: task.sessionId }, after.retryId)
+    expect((await taskOf()).retryRespondedAt).toBeInstanceOf(Date)
     expect((await requestOf()).status).toBe('running')
     expect(turns).toHaveLength(0)
   })

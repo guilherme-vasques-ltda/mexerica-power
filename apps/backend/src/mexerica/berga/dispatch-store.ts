@@ -116,6 +116,8 @@ export type StoredStep = Required<Pick<BergaStep, 'botId' | 'title' | 'prompt' |
     lastCrashAt?: Date
     /** When the one automatic retry of a stalled step began. */
     retriedAt?: Date
+    retryId?: string
+    retryRespondedAt?: Date
     /** What its Task put outside, so asking it again does not do it twice. */
     sent?: SentAction[]
     route?: BergaRoute
@@ -247,7 +249,10 @@ export function requestView(
       ...(step.project ? { project: step.project } : {}),
       status: step.status,
       ...(!model && step.status === 'running' && step.retriedAt
-        ? { recoveryAttempted: true as const }
+        ? {
+            recoveryAttempted: true as const,
+            ...(step.retryRespondedAt ? { recoveryResponded: true as const } : {}),
+          }
         : {}),
       ...(step.prepared ? { sessionId: step.sessionId } : {}),
       ...(!model && canStopStep(doc, step) ? { canStop: true as const } : {}),

@@ -92,7 +92,10 @@ function parseRequest(raw: Raw, enabled: boolean): BergaRequest | null {
           ...(raw.status === 'running' &&
           step.status === 'running' &&
           step.recoveryAttempted === true
-            ? { recoveryAttempted: true as const }
+            ? {
+                recoveryAttempted: true as const,
+                ...(step.recoveryResponded === true ? { recoveryResponded: true as const } : {}),
+              }
             : {}),
           ...(raw.status === 'running' &&
           step.status === 'running' &&

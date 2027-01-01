@@ -213,3 +213,5 @@ On Desktop, open the actions on your own message in a private delegated job and 
 On Desktop, the delegation card links a waiting part to the earlier part it depends on. When automatic recovery is triggered for a stalled part, the card says the task restart is unconfirmed; the recovery trigger alone does not establish that the task has restarted. Older servers may not show this notice.
 
 Before approving a proposed handoff on Desktop, review the recipient and the full request in the card; the origin conversation can be opened there. If the request text is unavailable, approval is disabled.
+
+A recovery is confirmed by the first Agent output belonging to that retry; until then, the card does not assert that work resumed.

@@ -20,6 +20,7 @@ import {
 import { confirmChromeModel } from '@/mexerica/chrome-extension/model-lock'
 import { isChromeModelRefused } from '@/mexerica/chrome-extension/model-refusal'
 import { confirmReviewerExecution } from '@/mexerica/berga/reviewer-evidence'
+import { confirmRetryOutput } from '@/mexerica/berga/retry-evidence'
 import { assertActiveReviewer } from '@/mexerica/berga/reviewer-prompt'
 import { computerWaitDeliveryFor } from '@/mexerica/computer-wait/rules'
 import { publicSearchUnavailable } from '@/mexerica/engine/public-search-policy'
@@ -324,7 +325,17 @@ async function promptTurn(
 
     if (activeTurn.cancelled) return { stopReason: 'cancelled', unsent: true }
     const target = credentialPushTarget(session)
-    const text = redactedPromptUpdates(args.onTextDelta, args.onAgentUpdate, target)
+    const text = redactedPromptUpdates(args.onTextDelta, args.onAgentUpdate, target, () => {
+      if (activeTurn.cancelled || args.signal.aborted) return
+      void confirmRetryOutput(
+        {
+          teamId: args.teamId,
+          userId: args.conversationOwnerUserId ?? args.userId,
+          sessionId: args.conversationId,
+        },
+        args.delegationInputId,
+      )
+    })
 
     if (args.renewRuntimeEnv)
       renewal = renewTurnCredentials({

@@ -95,3 +95,5 @@ Na visão geral da Torre no Desktop, **Revisar pedidos anteriores** oferece um i
 **Abrir conversa** e **Retomar** reconferem acesso e respostas novas. Ao retomar, a conversa original abre com um rascunho editável depois do texto que a pessoa já escreveu. **Já resolvi** e **Dispensar** retiram a revisão daquele pedido. Desligar o interruptor esconde as sugestões e encerra a leitura. A lista fica na Torre e não interrompe a conversa.
 
 Na proposta de encaminhamento, o cartão mostra o Agente, o texto completo com quebras e o acesso à conversa de origem antes de aprovar. Sem texto recebido, a aprovação fica indisponível.
+
+Na recuperação automática, o cartão distingue a reserva da tentativa da primeira resposta do Agente no turno correspondente; uma tentativa sem resposta permanece sem confirmação.

@@ -51,6 +51,7 @@ export type BergaRequestView = {
     blockedBy?: number[]
     /** A recovery was claimed; this does not confirm the task restarted. */
     recoveryAttempted?: true
+    recoveryResponded?: true
     sessionId?: string
     canOpenInterruptedTask?: true
     /** This step alone can be stopped now. */
