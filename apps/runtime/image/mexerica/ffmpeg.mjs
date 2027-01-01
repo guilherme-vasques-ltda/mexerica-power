@@ -4,6 +4,7 @@
 import { existsSync } from 'node:fs'
 import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { inflateRawSync } from 'node:zlib'
 
 import { fetchProgram, programsFolder } from './fetched-program.mjs'
@@ -78,6 +79,9 @@ async function unzip(archive, folder) {
 
 export const ffmpegFolder = (base = programsFolder()) => join(base, 'ffmpeg', VERSION)
 
+/** Where that download keeps `ffmpeg` or `ffprobe`. */
+export const fetchedFfmpeg = (name, base) => join(ffmpegFolder(base), `${name}${suffix}`)
+
 export const hasFetchedFfmpeg = (base) => existsSync(join(ffmpegFolder(base), `ffprobe${suffix}`))
 
 export async function fetchFfmpeg({ signal, base } = {}) {
@@ -90,4 +94,10 @@ export async function fetchFfmpeg({ signal, base } = {}) {
     files: files.map((file) => ({ ...file, unpack: unzip })),
     signal,
   })
+}
+
+/** Run by itself, as an agent does once the person agreed, it downloads and says so. */
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  await fetchFfmpeg()
+  console.log('FFmpeg is ready.')
 }
