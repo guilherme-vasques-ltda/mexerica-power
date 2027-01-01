@@ -2,7 +2,7 @@
 import { usageTriesSpent } from '@/lib/agent/pending-message-types'
 import { usageResetsAtOf } from '@/lib/agent/reply-failed'
 import { requeueTurnQueue } from '@/lib/agent/session-released'
-import { limitCutTurn } from '@/lib/claude-code-preview/runtime-refusal'
+import { limitCutTurn, turnActed } from '@/lib/claude-code-preview/runtime-refusal'
 import { logError, logEvent } from '@/lib/observability'
 import { fillTemplate, pushTemplate, savedLanguage } from '@/mexerica/push-copy'
 
@@ -24,7 +24,10 @@ const mayContinue = (cut: PendingUserMessage) =>
   !cut.metadata?.botTopicRelay &&
   !usageTriesSpent(cut)
 
-/** What the conversation says under the cut reply, in the person's language. */
+/**
+ * What the conversation says under the cut reply, in the person's language. A limit that renews goes
+ * on by itself; any other failure after the agent acted waits for the person to ask.
+ */
 export async function continueAfterLimit(
   turn: {
     /** The conversation's owner, whose queue it is. */
@@ -42,12 +45,16 @@ export async function continueAfterLimit(
   if (!(error instanceof Error)) return undefined
   const lost = error instanceof CannotContinueError
 
-  if (!lost && !limitCutTurn(error)) return undefined
+  const limited = lost || limitCutTurn(error)
+
+  if (!limited && !turnActed(error)) return undefined
   const language = (await savedLanguage(turn.actorUserId).catch(() => null)) ?? turn.locale
   const done = lost ? error.steps : stepsDone(steps)
-  const ask = fillTemplate(pushTemplate(language, 'limitAskNotice'), { steps: done || '–' })
+  const ask = fillTemplate(pushTemplate(language, limited ? 'limitAskNotice' : 'actedAskNotice'), {
+    steps: done || '–',
+  })
 
-  if (lost || !cut || !mayContinue(cut)) return ask
+  if (!limited || lost || !cut || !mayContinue(cut)) return ask
   try {
     await requeueTurnQueue(
       turn.userId,

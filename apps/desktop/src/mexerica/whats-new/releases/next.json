@@ -1143,6 +1143,58 @@
         "ur": "کاموں کی فہرست میں، جس کام کا پیغام ابھی شروع ہونے کا منتظر ہے وہ اب **قطار میں لگ گیا** دکھاتا ہے، مثلاً جب اس کا کمپیوٹر بند ہو۔",
         "gn": "Tembiapo rysýipe, pe tembiapo imarandu oha’arõva gueteri oñepyrũ hag̃ua ohechauka ko’ág̃a **Oĩ fila-pe**, techapyrãrõ icomputadora oguejave."
       }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "When something fails after an Agent has already done something, it no longer runs it again by itself. Check what was done and ask it to continue.",
+        "pt-BR": "Quando algo falha depois de o Agente já ter feito alguma coisa, ele não repete mais sozinho. Veja o que foi feito e peça que ele continue.",
+        "pt-PT": "Quando algo falha depois de o Agente já ter feito alguma coisa, já não repete sozinho. Veja o que foi feito e peça-lhe que continue.",
+        "es": "Cuando algo falla después de que el Agente ya hizo algo, ya no lo repite por su cuenta. Revisa lo que se hizo y pídele que continúe.",
+        "es-AR": "Cuando algo falla después de que el Agente ya hizo algo, ya no lo repite solo. Revisá lo que se hizo y pedile que continúe.",
+        "fr": "Quand un échec survient après que l’Agent a déjà agi, il ne recommence plus tout seul. Vérifiez ce qui a été fait et demandez-lui de continuer.",
+        "it": "Quando qualcosa va storto dopo che l’Agente ha già agito, non lo ripete più da solo. Controlla cosa è stato fatto e chiedigli di continuare.",
+        "de": "Wenn etwas fehlschlägt, nachdem ein Agent schon gehandelt hat, wiederholt er es nicht mehr von selbst. Prüfe, was getan wurde, und bitte ihn weiterzumachen.",
+        "pl": "Gdy coś zawiedzie po tym, jak Agent już coś zrobił, nie powtarza tego sam. Sprawdź, co zostało zrobione, i poproś o dalszy ciąg.",
+        "ru": "Если сбой происходит после того, как Агент уже что-то сделал, он больше не повторяет это сам. Проверьте, что сделано, и попросите его продолжить.",
+        "uk": "Якщо збій стається після того, як Агент уже щось зробив, він більше не повторює це сам. Перевірте, що зроблено, і попросіть його продовжити.",
+        "id": "Jika terjadi kegagalan setelah Agen melakukan sesuatu, Agen tidak lagi mengulanginya sendiri. Periksa apa yang sudah dilakukan dan minta Agen melanjutkan.",
+        "ja": "エージェントが何かを実行した後に失敗した場合、自動では繰り返さなくなりました。実行された内容を確認して、続けるよう依頼してください。",
+        "ko": "에이전트가 이미 작업을 한 뒤에 실패하면 더 이상 스스로 반복하지 않습니다. 무엇을 했는지 확인하고 계속하도록 요청하세요.",
+        "zh-CN": "如果智能体已经执行了操作之后出现失败，它不会再自行重复。请查看已完成的内容，然后让它继续。",
+        "zh-TW": "如果智慧體已經執行了操作之後發生失敗，它不會再自行重複。請查看已完成的內容，然後讓它繼續。",
+        "th": "เมื่อเกิดข้อผิดพลาดหลังจากเอเจนต์ลงมือทำไปแล้ว จะไม่ทำซ้ำเองอีก ตรวจดูสิ่งที่ทำไปแล้วและขอให้เอเจนต์ทำต่อ",
+        "hi": "जब एजेंट के कुछ कर चुकने के बाद कोई विफलता होती है, तो वह अब उसे अपने आप नहीं दोहराता। देखें कि क्या हो चुका है और उससे जारी रखने को कहें।",
+        "bn": "এজেন্ট কিছু করে ফেলার পরে কিছু ব্যর্থ হলে সে আর নিজে থেকে সেটি আবার করে না। কী করা হয়েছে দেখে তাকে চালিয়ে যেতে বলুন।",
+        "ur": "جب ایجنٹ کے کچھ کر چکنے کے بعد کوئی ناکامی ہو تو وہ اب اسے خود بخود نہیں دہراتا۔ دیکھیں کہ کیا ہو چکا ہے اور اسے جاری رکھنے کو کہیں۔",
+        "gn": "Peteĩ mba’e ojavýramo Agente ojapóma rire peteĩ mba’e, nomoĩvéima jey ijehegui. Ehecha mba’épa ojejapo ha ejerure chupe toku’e jey."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "Stopping one conversation no longer cuts the connection of the others your Agents have open on the same computer.",
+        "pt-BR": "Parar uma conversa não derruba mais a conexão das outras que os seus Agentes têm abertas no mesmo computador.",
+        "pt-PT": "Parar uma conversa já não corta a ligação das outras que os seus Agentes têm abertas no mesmo computador.",
+        "es": "Detener una conversación ya no corta la conexión de las otras que tus Agentes tienen abiertas en el mismo equipo.",
+        "es-AR": "Detener una conversación ya no corta la conexión de las otras que tus Agentes tienen abiertas en la misma computadora.",
+        "fr": "Arrêter une conversation ne coupe plus la connexion des autres que vos Agents ont ouvertes sur le même ordinateur.",
+        "it": "Fermare una conversazione non interrompe più la connessione delle altre che i tuoi Agenti hanno aperte sullo stesso computer.",
+        "de": "Wenn Sie eine Unterhaltung stoppen, verlieren die anderen Ihrer Agenten auf demselben Computer nicht mehr die Verbindung.",
+        "pl": "Zatrzymanie jednej rozmowy nie przerywa już połączenia pozostałych, które Twoi Agenci mają otwarte na tym samym komputerze.",
+        "ru": "Остановка одного разговора больше не обрывает связь остальных, которые ваши Агенты ведут на том же компьютере.",
+        "uk": "Зупинка однієї розмови більше не обриває зв’язок інших, які ваші Агенти ведуть на тому самому комп’ютері.",
+        "id": "Menghentikan satu percakapan tidak lagi memutus koneksi percakapan lain yang dibuka Agen Anda di komputer yang sama.",
+        "ja": "1つの会話を停止しても、同じコンピューターでエージェントが開いているほかの会話の接続は切れなくなりました。",
+        "ko": "대화 하나를 중지해도 같은 컴퓨터에서 에이전트가 열어 둔 다른 대화의 연결이 더 이상 끊기지 않습니다.",
+        "zh-CN": "停止一个对话时，您的智能体在同一台电脑上打开的其他对话不再断开连接。",
+        "zh-TW": "停止一個對話時，您的代理在同一台電腦上開啟的其他對話不再中斷連線。",
+        "th": "การหยุดบทสนทนาหนึ่งจะไม่ตัดการเชื่อมต่อของบทสนทนาอื่นที่เอเจนต์ของคุณเปิดไว้บนคอมพิวเตอร์เครื่องเดียวกันอีกต่อไป",
+        "hi": "एक बातचीत रोकने से उसी कंप्यूटर पर आपके एजेंट की खुली बाकी बातचीत का कनेक्शन अब नहीं टूटता।",
+        "bn": "একটি কথোপকথন থামালে একই কম্পিউটারে আপনার এজেন্টদের খোলা অন্যগুলোর সংযোগ আর কাটে না।",
+        "ur": "ایک گفتگو روکنے سے اسی کمپیوٹر پر آپ کے ایجنٹس کی کھلی دوسری گفتگوؤں کا رابطہ اب نہیں ٹوٹتا۔",
+        "gn": "Remombytárõ peteĩ ñomongeta, ndoikytĩvéima ambuekuéra joaju umi ne Agente-kuéra oguerekóva ojepe’a upe computadora-pe voi."
+      }
     }
   ]
 }

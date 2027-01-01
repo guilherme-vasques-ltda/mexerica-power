@@ -5,7 +5,11 @@ import {
   OpenAbConnectionClosedError,
 } from '@/lib/claude-code-preview/openab-acp-connect'
 import { OpenAbConnectionLostError } from '@/lib/claude-code-preview/openab-acp-errors'
-import { accountUnchecked, isRuntimeRefusal } from '@/lib/claude-code-preview/runtime-refusal'
+import {
+  accountUnchecked,
+  isRuntimeRefusal,
+  turnActed,
+} from '@/lib/claude-code-preview/runtime-refusal'
 import { AppError } from '@/lib/errors'
 
 import type { PendingUserMessage } from './pending-messages'
@@ -40,9 +44,11 @@ export const lostSendSince = (error: unknown, message?: PendingUserMessage) =>
 export const reconnecting = (error: unknown, message: PendingUserMessage) =>
   (agentHostAway(error) || accountUnchecked(error)) && withinOfflineGrace(message)
 
-/** A thread whose runner started may have acted. One the host never took did not. */
+/** A turn that acted ran. So may a thread whose runner started, but not one the host never took. */
 export const undeliveredLead = (source: string, started: boolean, error: unknown) =>
-  source === 'agent.thread' && started && !agentHostAway(error) ? 'could not finish' : 'did not run'
+  turnActed(error) || (source === 'agent.thread' && started && !agentHostAway(error))
+    ? 'could not finish'
+    : 'did not run'
 
 // Timed out, too early, rate limited: each passes with time, however long it takes.
 const RETRYABLE_STATUS = new Set([408, 425, 429])
