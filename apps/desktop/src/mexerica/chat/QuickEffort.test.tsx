@@ -24,7 +24,7 @@ const button = (currentValue: string) =>
       disabled={false}
       onSelect={() => undefined}
     />,
-  ).replace(/<[^>]*>/g, '|')
+  ).replace(/ [a-z-]+="[^"]*"/g, '')
 
 test('the word Effort shows once, with or without a chosen level', () => {
   assert.equal(button('default').match(/Effort/g)?.length, 1)
