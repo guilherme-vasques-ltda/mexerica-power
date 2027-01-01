@@ -107,7 +107,7 @@ const hash = (value: unknown) => createHash('sha256').update(JSON.stringify(valu
 export const hasSurfaceIdentity = (identity: unknown): identity is string =>
   typeof identity === 'string' && identity.trim().length > 0
 
-function members(snapshot: AxSnapshot): { node: Node; ax: AxTarget; ancestors: Node[] }[] {
+export function members(snapshot: AxSnapshot): { node: Node; ax: AxTarget; ancestors: Node[] }[] {
   if (
     !snapshot.frontmost ||
     !hasSurfaceIdentity(snapshot.surfaceIdentity) ||

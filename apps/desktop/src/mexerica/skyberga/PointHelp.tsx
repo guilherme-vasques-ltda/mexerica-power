@@ -4,6 +4,7 @@ import { Button } from '../../components/ui/button'
 import { isWindows } from '../../lib/platform.ts'
 
 import { sky } from './copy.ts'
+import { NumbersRow, ShowNumbersButton } from './NumbersRow'
 import { canPoint } from './point-rules.ts'
 import { DEFAULT_SHORTCUTS, shortcutWords } from './shortcut-rules.ts'
 
@@ -16,6 +17,7 @@ import type {
 } from '../../../../../packages/skyberga/src/bar.ts'
 import type { SessionSnapshot } from './bridge.ts'
 import type { SkyKey } from './copy.ts'
+import type { NumbersAct } from './NumbersRow'
 import type { ReactNode } from 'react'
 
 export type PointAct = 'start' | 'fix' | 'seen'
@@ -25,6 +27,7 @@ export type BarWiring = {
   onMove: (move: BarMove) => void
   onProof?: (proof: BarProof) => void
   onPoint?: (act: PointAct) => void
+  onNumbers?: (act: NumbersAct) => void
   /** Over the box to write, while the bar is open. */
   above?: ReactNode
 }
@@ -43,10 +46,12 @@ export function PointHelp({
   help: { problem, lesson },
   shortcut,
   onAct,
+  after,
 }: {
   help: Help
   shortcut: string
   onAct: (act: PointAct) => void
+  after?: ReactNode
 }) {
   const how = isWindows
     ? sky('Click what you want, or drag over an area. Esc leaves.')
@@ -75,6 +80,7 @@ export function PointHelp({
           {!system && <MousePointerClick aria-hidden size={13} />}
           {sky(system ? 'Open System Settings' : 'Point|do')}
         </Button>
+        {after}
       </div>
     </div>
   )
@@ -84,16 +90,20 @@ export function PointHelp({
 export function BarPoint({
   update,
   onPoint,
+  onNumbers,
   state,
   shortcut = DEFAULT_SHORTCUTS.pointAndAsk,
-}: Pick<BarWiring, 'update' | 'onPoint'> & {
+}: Pick<BarWiring, 'update' | 'onPoint' | 'onNumbers'> & {
   state?: SessionSnapshot['state']
   shortcut?: string
 }) {
+  if (update.numbers && onNumbers)
+    return <NumbersRow numbers={update.numbers} onNumbers={onNumbers} />
   if (!onPoint || !canPoint({ update, onPoint }, state)) return null
 
   return (
     <PointHelp
+      after={update.numbers === null && onNumbers && <ShowNumbersButton onNumbers={onNumbers} />}
       help={update.point ?? { problem: null, lesson: false }}
       shortcut={shortcut}
       onAct={onPoint}

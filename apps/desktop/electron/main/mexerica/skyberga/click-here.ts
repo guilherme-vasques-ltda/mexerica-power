@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto'
 
 import { isActionIntent } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import { actionOutcome } from '../../skyberga/live/live-tool-bridge.ts'
-import { createAxResolver } from './ax-resolver.ts'
+import { createAxResolver, members as windowMembers } from './ax-resolver.ts'
 import { windowSelector } from './driver-window.ts'
 import { effectiveQuickSettings } from './settings-wire.ts'
 import { secondLook } from './second-look.ts'
@@ -74,9 +74,25 @@ const HOLDERS = new Set(
 export function createPointed(decide: Parameters<typeof createAxResolver>[0]) {
   const byName = createAxResolver(decide)
   const places = new Map<string, { at: PointAt; valid?: (snapshot: AxSnapshot) => boolean }>()
+  const numbers = new Map<string, { identity: string; valid: (snapshot: AxSnapshot) => boolean }>()
   const resolver: Resolver = {
     ...byName,
+    // After a question the control is found again, and the window must still be as it was numbered.
+    reobserve(snapshot, initial) {
+      const held = [...numbers.values()].find(({ identity }) => identity === initial.identity)
+
+      return held && !held.valid(snapshot) ? null : byName.reobserve(snapshot, initial)
+    },
     async resolve(snapshot, query, signal) {
+      const number = numbers.get(query.requestId)
+
+      if (number) {
+        const found = windowMembers(snapshot).find(({ ax }) => ax.identity === number.identity)
+
+        return found && !signal.aborted && number.valid(snapshot)
+          ? { target: found.ax, risk: query.floor }
+          : { error: 'target_changed' }
+      }
       const place = places.get(query.requestId)
 
       if (!place) return byName.resolve(snapshot, query, signal)
@@ -91,6 +107,20 @@ export function createPointed(decide: Parameters<typeof createAxResolver>[0]) {
 
   return {
     resolver,
+    /** One step on the control that got a number, and on nothing else. */
+    async numbered<T>(
+      requestId: string,
+      identity: string,
+      valid: (snapshot: AxSnapshot) => boolean,
+      step: () => Promise<T>,
+    ): Promise<T> {
+      numbers.set(requestId, { identity, valid })
+      try {
+        return await step()
+      } finally {
+        numbers.delete(requestId)
+      }
+    },
     async at<T>(
       requestId: string,
       at: PointAt,

@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 425] -- The engine card (MEP-1078) is wired with the other settings. */
+/* eslint max-lines: ["error", 428] -- The engine card (MEP-1078) is wired with the other settings. */
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { BrowserWindow, dialog, globalShortcut, ipcMain, powerMonitor, session } from 'electron'
@@ -17,6 +17,7 @@ import { appUrl, createDesktopSession } from './desktop-session.ts'
 import { attachSkyberga, skybergaEnabled } from './entry.ts'
 import { panelSender, registerPanelHost } from './host-ipc.ts'
 import { createQuickHostHooks } from './quick-host.ts'
+import { createNumbersHost } from './numbers/host.ts'
 import { HUD_URL, createSkybergaHudWindow } from './hud-window.ts'
 import { createIdleStop } from './idle-stop.ts'
 import { createPanelVoice } from './panel-voice.ts'
@@ -198,12 +199,15 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
   const quiet = createQuiet()
   const quickHost = createQuickHostHooks(core, undefined, undefined, undefined, quiet.setVolume)
 
+  const numbers = createNumbersHost(core, globalShortcut, () => state.barMoved?.())
+
   /** A saved request first: its name is a command the person made. */
   const onText = async (text: string) => {
     const heard = await requests?.hears(text)
 
     if (heard) return heard
-    const result = await quickHost.onQuickText(text)
+    const result = await (numbers.hears(text, () => quickHost.forget()) ??
+      quickHost.onQuickText(text))
 
     if (result.handled && result.ok) void requests?.recorder.instant(text, result.intent)
 
@@ -267,6 +271,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
     onLive: live.onPhase,
     hearsStop: () => voice.hearsStop(),
     pointing: pointing.button,
+    numbers,
   })
   const offLive = live.onPhase?.(voice.refresh)
 

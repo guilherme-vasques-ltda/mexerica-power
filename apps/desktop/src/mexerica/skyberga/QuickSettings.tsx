@@ -13,7 +13,14 @@ import type { SkybergaSettingsPatch, SkybergaSettingsState } from './bridge.ts'
 import type { SkyKey } from './copy.ts'
 
 type QuickToggle =
-  'ink' | 'instant' | 'saved' | 'voiceLocal' | 'voiceContinuous' | 'quietMusic' | 'voiceLocalOnly'
+  | 'ink'
+  | 'instant'
+  | 'numbers'
+  | 'saved'
+  | 'voiceLocal'
+  | 'voiceContinuous'
+  | 'quietMusic'
+  | 'voiceLocalOnly'
 
 const NEEDS_VOICE = new Set<QuickToggle>(['voiceContinuous', 'quietMusic'])
 
@@ -33,6 +40,12 @@ const CHILD_TOGGLES: readonly {
     label: 'Instant commands',
     description:
       'Clear drawings, pause, stop or cancel without a model. In Act mode, open a web address or an app. Other commands go to the AI model you chose, so they are not handled only on this computer.',
+  },
+  {
+    key: 'numbers',
+    label: 'Numbers to choose by',
+    description:
+      'Say “show numbers”, or use the button, to put a number on each button, field and link of the window in front, then say or type the number. Mac only.',
   },
   {
     key: 'saved',

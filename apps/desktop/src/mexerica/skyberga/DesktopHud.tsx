@@ -16,6 +16,7 @@ import { useSaved } from './saved/useSaved.ts'
 import { SkybergaHudApp } from './SkybergaHudApp'
 import { useResultLease } from './useStepResult.ts'
 
+import type { NumbersAct } from './NumbersRow'
 import type { PointAct } from './PointHelp'
 import type { BarMove, BarProof, BarUpdate } from '../../../../../packages/skyberga/src/bar.ts'
 import type { SkyKey } from './copy.ts'
@@ -126,6 +127,9 @@ export function DesktopHud() {
         pcPanel && !(isWindows && update.point)
           ? undefined
           : (act: PointAct) => bridge?.host.request({ type: 'point', act }),
+      onNumbers: pcPanel
+        ? undefined
+        : (act: NumbersAct) => bridge?.host.request({ type: 'numbers', act }),
     }),
     [bridge, update, onProof, saved, sendSaved, answered],
   )

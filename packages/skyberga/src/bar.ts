@@ -83,6 +83,27 @@ export const POINT_PROBLEMS = [
 export type PointProblem = (typeof POINT_PROBLEMS)[number]
 /** `lesson`: the short example of how to point, shown once. */
 export type PointHelp = { problem: PointProblem | null; lesson: boolean }
+/** The numbers on the window in front. `null`: they can be asked for. */
+export const NUMBER_STATES = [
+  'showing',
+  'changed',
+  'renewed',
+  'missing',
+  'clicking',
+  'clicked',
+] as const
+export type BarNumbers = {
+  state: (typeof NUMBER_STATES)[number]
+  /** The first and last number on screen, and how many there are. */
+  from?: number
+  to?: number
+  total?: number
+  /** The number said, and the name of its control. */
+  asked?: number
+  label?: string
+  /** The words that asked for it. */
+  said?: string
+}
 /** A saved request being done again. `step` is translated, and never holds the text it types. */
 export type BarSaved = {
   name: string
@@ -103,4 +124,6 @@ export type BarUpdate = Activity &
     hearsStop: boolean
     point?: PointHelp
     saved?: BarSaved
+    /** Absent where numbers are not offered. */
+    numbers?: BarNumbers | null
   }

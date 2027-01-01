@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 315] -- Both ways a request leaves the panel stay side by side. */
+/* eslint max-lines: ["error", 317] -- Both ways a request leaves the panel stay side by side. */
 import { ipcMain } from 'electron'
 
 import { raiseWindow } from '../../../window-raise.ts'
@@ -17,6 +17,7 @@ import type { TrustedFrame } from './ipc.ts'
 import type { BarSaved, BarUpdate } from '../../../../../../packages/skyberga/src/bar.ts'
 import type { LiveSnapshot, SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.4.ts'
 import type { Pointer } from './pointing.ts'
+import type { NumbersBar } from './numbers/host.ts'
 import type { QuickRunResult } from './quick-runner.ts'
 import type { IpcMainInvokeEvent, WebContents } from 'electron'
 
@@ -32,6 +33,8 @@ export type PanelHostHooks = {
   hearsStop?: () => boolean
   /** The Point button, and what the bar says about pointing. */
   pointing?: Pointer
+  /** The numbers to choose a control by, and the buttons of the bar about them. */
+  numbers?: NumbersBar
   /** The saved request being done again, for the bar. */
   saved?: () => BarSaved | null
   /** The panel's microphone on this Mac. False leaves it to the voice of the conversation. */
@@ -115,6 +118,7 @@ export function registerPanelHost(
     return {
       ...work.activity(),
       ...(saved && { saved }),
+      ...hooks?.numbers?.bar(),
       ending: hold.current(),
       halt: work.halt(),
       hearsStop: hooks?.hearsStop?.() ?? false,
@@ -237,6 +241,7 @@ export function registerPanelHost(
 
       return null
     }
+    if (request.type === 'numbers') return hooks?.numbers?.ask(request.act) ?? null
     if (request.type === 'point') {
       if (!hooks?.pointing) return null
       if (process.platform === 'win32' && request.act === 'start') state.hud.setFocus('passive')

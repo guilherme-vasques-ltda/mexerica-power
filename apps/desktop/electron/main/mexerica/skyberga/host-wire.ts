@@ -6,6 +6,7 @@ import {
   GOAL_OUTCOMES,
   HALTS,
   LIVE_NOW,
+  NUMBER_STATES,
   POINT_PROBLEMS,
   WORK_KINDS,
   isBarDestination,
@@ -71,6 +72,7 @@ export type PanelRequest =
   | { type: 'send'; text: string }
   | { type: 'bar'; move: BarMove }
   | { type: 'point'; act: 'start' | 'fix' | 'seen' }
+  | { type: 'numbers'; act: 'show' | 'hide' | 'next' | 'previous' }
   | { type: 'settings'; part: 'jev' | 'protectedApps' | 'live' | 'quick' | 'saved' }
   | {
       type:
@@ -132,14 +134,25 @@ const isBarSaved = (v: unknown) =>
 
 export function isBarUpdate(v: unknown): v is BarUpdate {
   if (typeof v !== 'object' || v === null) return false
-  const { point, saved, ...state } = v as Record<string, unknown>
+  const { point, saved, numbers, ...state } = v as Record<string, unknown>
 
   return (
     (!('point' in v) || isPointHelp(point)) &&
     (!('saved' in v) || isBarSaved(saved)) &&
+    (!('numbers' in v) || numbers === null || isBarNumbers(numbers)) &&
     isBarState(state)
   )
 }
+
+const numberOrNone = (v: unknown) =>
+  v === undefined || (typeof v === 'number' && Number.isSafeInteger(v) && v >= 0 && v <= 10_000)
+const words = (v: unknown) => v === undefined || (typeof v === 'string' && v.length <= 1000)
+const isBarNumbers = (v: unknown) =>
+  fields(v, ['state', 'from', 'to', 'total', 'asked', 'label', 'said'], false) &&
+  NUMBER_STATES.some((state) => state === v.state) &&
+  [v.from, v.to, v.total, v.asked].every(numberOrNone) &&
+  words(v.label) &&
+  words(v.said)
 
 const isBarState = (v: unknown): v is BarUpdate =>
   fields(v, [
@@ -217,6 +230,9 @@ export function isPanelRequest(v: unknown): v is PanelRequest {
     (fields(v, ['type', 'act']) &&
       v.type === 'point' &&
       ['start', 'fix', 'seen'].some((act) => act === v.act)) ||
+    (fields(v, ['type', 'act']) &&
+      v.type === 'numbers' &&
+      ['show', 'hide', 'next', 'previous'].some((act) => act === v.act)) ||
     (fields(v, ['type', 'part']) &&
       v.type === 'settings' &&
       (v.part === 'jev' ||
