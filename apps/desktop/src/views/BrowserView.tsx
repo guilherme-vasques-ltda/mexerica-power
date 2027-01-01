@@ -14,15 +14,14 @@ import { useCurrentUser } from '../hooks/useCurrentUser'
 import { useWorkspaceTab } from '../hooks/useWorkspaceTab'
 import { t } from '../i18n'
 import { BROWSER_HOME_URL, normalizeBrowserUrl } from '../lib/browserUrl'
-import { BrowserAudioButton } from '../mexerica/browser-audio/BrowserAudioButton'
 import { createBrowserWebview } from '../mexerica/browser-audio/webview'
 
-import { ExternalPageButton, HistoryButtons } from '../mexerica/browser-profiles/HistoryButtons'
-import { BrowserExtensions } from './browser/BrowserExtensions'
+import { HistoryButtons } from '../mexerica/browser-profiles/HistoryButtons'
 import { localPreviewRecorder } from './browser/localPreviewRecorder'
 import { focusOpenedPage } from './browser/pageFocus'
-import { PageMarkButtons } from '../mexerica/page-drawing/PageMarkButtons'
 import { PageMarkLayer } from '../mexerica/page-drawing/PageMarkLayer'
+import { PageActions } from '../mexerica/browser-toolbar/PageActions'
+import { useNarrowToolbar } from '../mexerica/browser-toolbar/useNarrowToolbar'
 import { usePageComments } from '../mexerica/prototypes/usePageComments'
 
 import type { WebviewTag } from 'electron'
@@ -70,6 +69,7 @@ export function BrowserView({
   const [error, setError] = useState<string | null>(null)
   const [ready, setReady] = useState(false)
   const [guestId, setGuestId] = useState<number | null>(null)
+  const { ref: barRef, narrow, tiny } = useNarrowToolbar()
   const comments = usePageComments(viewRef, teamId, committed, onComment, userId, activeRef)
   const { reset: resetComments, resetPick, discardDrawing, moved, leave } = comments
 
@@ -201,6 +201,7 @@ export function BrowserView({
     )
   const buttonClass =
     'flex h-7 w-7 shrink-0 items-center justify-center rounded text-secondary hover:bg-state-hover hover:text-main disabled:opacity-30'
+  const markable = comments.available && !bot && current?.kind !== 'temporary'
 
   return (
     <PageMeta pageKey="team.browser" title={title} icon={<Globe className="h-3.5 w-3.5" />}>
@@ -214,6 +215,7 @@ export function BrowserView({
           />
         )}
         <form
+          ref={barRef}
           inert={locked}
           className="relative flex items-center gap-1 border-b border-line-control px-2 py-1.5"
           onSubmit={(event) => {
@@ -228,6 +230,8 @@ export function BrowserView({
           }}
         >
           <HistoryButtons
+            compact={narrow}
+            tiny={tiny}
             viewRef={viewRef}
             nav={nav}
             buttonClass={buttonClass}
@@ -252,24 +256,26 @@ export function BrowserView({
               profile={current}
               address={committed}
               view={viewRef}
+              compact={narrow}
             />
           )}
-          <BrowserExtensions
-            tabId={guestId}
+          <PageActions
+            narrow={narrow}
+            reload={tiny ? { loading } : undefined}
+            tabId={tabId}
+            guestId={guestId}
             url={address}
             active={isActive}
+            ready={ready}
+            canGoForward={nav.forward}
+            marks={
+              markable
+                ? { comments, disabled: !ready || loading || !!error || comments.saving }
+                : undefined
+            }
             buttonClass={buttonClass}
             viewRef={viewRef}
           />
-          {comments.available && !bot && current?.kind !== 'temporary' && (
-            <PageMarkButtons
-              comments={comments}
-              disabled={!ready || loading || !!error || comments.saving}
-              buttonClass={buttonClass}
-            />
-          )}
-          <BrowserAudioButton tabId={tabId} />
-          <ExternalPageButton viewRef={viewRef} ready={ready} buttonClass={buttonClass} />
           <BrowserLoadingProgress loading={loading} failed={error !== null} />
         </form>
         {comments.toolbar}
