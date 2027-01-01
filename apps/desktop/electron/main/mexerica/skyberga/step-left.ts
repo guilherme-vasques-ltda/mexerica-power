@@ -1,10 +1,11 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // What a work that stopped still has to do, from its own record and not from what the Bot remembers.
-import { approvalOf } from './approve-step.ts'
+import { namesUnder, pressedName } from './approve-step.ts'
 import { textFingerprint } from './step-draft.ts'
 import { norm } from './named-alike.ts'
 import { DRAFT_SHORTCUTS, saves } from './work-step.ts'
 
+import type { AxFacts } from './confirm-policy.ts'
 import type { Place } from './step-place.ts'
 import type { WindowView } from './window-view.ts'
 import type { WorkMark, WorkStep } from './work-step.ts'
@@ -77,7 +78,7 @@ export function effectRecord(typed: Map<string, string>, planned?: readonly Work
   const gone: WorkStep[] = []
   const attempts = new Map<string, Block>()
   const interrupted = new Set<string>()
-  /** What was approved, or refused, with nothing on the screen to say so. */
+  /** The buttons that send, pay, delete or approve, pressed with nothing on the screen to say so. */
   const unseen = new Set<string>()
   const windowKey = ({ window }: Place) => `${window.appPid}:${window.windowId}`
   const at = (steps: readonly WorkStep[], place: Place | null) => {
@@ -87,11 +88,6 @@ export function effectRecord(typed: Map<string, string>, planned?: readonly Work
     return textFingerprint(
       JSON.stringify([!opens && place ? windowKey(place) : null, steps.map(action)]),
     )
-  }
-  const approval = (step: WorkStep, place: Place | null) => {
-    const name = approvalOf(step)
-
-    return name === null || !place ? null : `${windowKey(place)}:${name}`
   }
   const textAt = (place: Place | null) => (place ? (typed.get(windowKey(place)) ?? '') : '')
   const saveAt = (place: Place) => `save:${windowKey(place)}:${textAt(place)}`
@@ -123,11 +119,20 @@ export function effectRecord(typed: Map<string, string>, planned?: readonly Work
       interrupted.add(at([step], place))
       if (index > 0) interrupted.add(at(steps, place))
     },
-    /** Pressed, and nobody saw what it did: an approval is never given twice by guess. */
+    /** Pressed, and nobody saw what it did: it is never pressed again by guess. */
     unseen(step: WorkStep, place: Place | null) {
-      const given = approval(step, place)
+      const name = pressedName(step)
 
-      if (given) unseen.add(given)
+      if (name && place) unseen.add(`${windowKey(place)}:${name}`)
+    },
+    /** Whether this presses one of those again, also by a key with the cursor on it. */
+    pressedAgain(step: WorkStep, place: Place | null, focus: () => AxFacts | null | undefined) {
+      if (!unseen.size || !place) return false
+      const name = pressedName(step)
+
+      return (name ? [name] : namesUnder(step, focus)).some((one) =>
+        unseen.has(`${windowKey(place)}:${one}`),
+      )
     },
     add(step: WorkStep, place: Place | null, cancelled?: 'cancelled' | 'notice_unavailable') {
       if (!cancelled && place && step.step?.action === 'type_text')
@@ -187,8 +192,6 @@ export function effectRecord(typed: Map<string, string>, planned?: readonly Work
         (interrupted.has(at([current], place)) ||
           (index === 0 && steps.length > 1 && interrupted.has(at(steps, place))))
       )
-        return { status: 'uncertain', reason: 'already_handled' }
-      if (unseen.size && unseen.has(approval(current, place) ?? ''))
         return { status: 'uncertain', reason: 'already_handled' }
       if (textInDoubt && terminal(current)) return { status: 'uncertain', reason: 'unconfirmed' }
       const extra = unplanned(index > 0 ? [current] : steps)

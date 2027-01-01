@@ -1,7 +1,9 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { callJson } from '../agent/http.ts'
 import { logLocalTool, normalizeToolError } from '../agent/local-exec.ts'
 import { deviceRegistrationAllowed } from '../api-endpoint.ts'
 import { dialBackend } from '../backend-socket.ts'
+import { onLegalConsentHold } from '../mexerica/legal-consent-hold.ts'
 
 import { machineModel } from './device-identity-core.ts'
 import { readDeviceIdentity, setDeviceLabel } from './device-identity.ts'
@@ -37,6 +39,11 @@ async function syncRegistration(identity: DeviceIdentity): Promise<void> {
 export function syncDeviceRegistration(): Promise<void> {
   return syncRegistration(readDeviceIdentity())
 }
+
+// A first sign-in asks to register before the terms are accepted and is refused.
+onLegalConsentHold((held) => {
+  if (!held) void syncDeviceRegistration()
+})
 
 /** Dials this computer's tunnel. A 404 means it is no longer registered, so it registers again for the redial. */
 export function dialDeviceTunnel(url: URL | string, headers: Record<string, string>): WebSocket {

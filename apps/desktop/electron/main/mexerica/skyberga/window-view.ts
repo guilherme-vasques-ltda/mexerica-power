@@ -45,6 +45,8 @@ export type Sight = {
   tabNames?: string[]
   scrollTo?: (step: WorkStep) => 'up' | 'down' | undefined
   pair?: string
+  /** Every control of a role by its name, also past what `screen` holds. Never sent. */
+  named?: (role: string) => string[]
   /** A field of the browser itself, outside the page. */
   own?: (step: WorkStep) => boolean
   /** The content that typing leaves as it is: no fields, and no buttons, which often follow them. */
@@ -228,6 +230,10 @@ export function sightOf(snapshot: AxSnapshot, probe?: MessageProbe): Sight {
 
   return {
     screen: windowView(snapshot),
+    named: (role) =>
+      snapshot.nodes.flatMap((node) =>
+        node.role === role && node.enabled !== false ? node.label || node.title || [] : [],
+      ),
     window: {
       appPid: snapshot.pid,
       windowId: snapshot.window_id,

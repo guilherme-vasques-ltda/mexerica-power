@@ -7,6 +7,7 @@ import { redactText } from '../../../../../../../packages/redaction/src/redact.t
 import { asciiDigits, isCard, isCnpj, isCpf } from '../receipt-number.ts'
 import { fold } from './fold.ts'
 import { PLACE_CODE, SECRET_WORD } from './secret-words.ts'
+import { namesDigit, tellsSecret, withoutNumbers } from './told-secret.ts'
 
 import type { SavedStep } from '../../../../../shared/mexerica/skyberga-saved/types.ts'
 
@@ -46,7 +47,9 @@ function looksMade(word: string): boolean {
 
 /** The words that give a wallet or an account back are written in a row, with no comma or stop. */
 function isRecoveryPhrase(text: string) {
-  const words = text.trim().split(/[\s,]+/u)
+  const words = withoutNumbers(text)
+    .trim()
+    .split(/[\s,]+/u)
 
   return PHRASE_LENGTHS.has(words.length) && words.every((word) => /^[a-z]{3,8}$/iu.test(word))
 }
@@ -95,6 +98,7 @@ export function holdsSecret(raw: string): boolean {
   const bare = text.trim()
 
   if (/^\p{Nd}{6}$/u.test(bare) || /^\p{Nd}{3}[ -]\p{Nd}{3}$/u.test(bare)) return true
+  if (tellsSecret(text)) return true
   if (UUID.test(text) || GROUPS.test(text) || isRecoveryPhrase(text)) return true
   if ([...text.matchAll(DIGIT_RUN)].some(([found]) => holdsPersonalNumber(found))) return true
   if (holdsSecretAddress(text)) return true
@@ -171,6 +175,7 @@ export function stepHoldsSecret(step: SavedStep): boolean {
 
 /** "2", "2 ABC", "1 ou 7" and a letter alone: the keys of a keyboard drawn on the screen. */
 const keyLike = (label: string) =>
+  namesDigit(label) ||
   /^(?:\S|\p{Nd}[\s/,-].{0,12}|\p{Nd}\D{0,4})$/u.test(label.normalize('NFKC').trim())
 
 /** One by one they say nothing. In a row they are a password or a code. */

@@ -8,7 +8,7 @@ import { fakeMac, fakeSession } from './fake-mac.ts'
 import { readWorkSteps } from './work-step.ts'
 
 /** Asks for the same press in each of these requests, and counts the ones that arrived. */
-async function presses(label: string, requests: string[], tells = false) {
+async function presses(label: string, requests: string[], tells = false, key = false) {
   const mac = fakeMac()
   const controls = mac.windows.Safari!.controls
   let pressed = 0
@@ -22,6 +22,10 @@ async function presses(label: string, requests: string[], tells = false) {
     },
   })
   mac.front = 'Safari'
+  // A press leaves the cursor on the button, and a Return there presses it too.
+  if (key) {
+    mac.focusOf = () => ({ role: pressed ? 'AXButton' : 'AXWebArea', label: pressed ? label : '' })
+  }
   const { steps, controller, hold, purchase } = await fakeSession(mac, { bar: false })
 
   hold.subscribe((now) => {
@@ -39,7 +43,11 @@ async function presses(label: string, requests: string[], tells = false) {
       controller.grant()!,
       turn,
       id,
-      readWorkSteps([{ action: 'click', role: 'AXButton', label }])!,
+      readWorkSteps([
+        key && reasons.length
+          ? { action: 'keys', keys: 'return' }
+          : { action: 'click', role: 'AXButton', label },
+      ])!,
     )
     reasons.push((await steps.wait(id, 30_000))?.steps.at(-1)?.reason)
   }
@@ -54,6 +62,15 @@ for (const label of ['Send', 'Delete', 'Buy now', 'Approve', 'Autorizar (3)', 'D
     assert.equal(pressed, 1)
     assert.deepEqual(reasons.slice(1), ['already_handled', 'already_handled'])
   })
+
+test('a Return with the cursor still on that button does not press it again either', async () => {
+  const second = async (label: string) =>
+    (await presses(label, ['one', 'one'], false, true)).reasons[1]
+
+  assert.equal(await second('Send'), 'already_handled')
+  assert.equal(await second('Approve'), 'already_handled')
+  assert.equal(await second('Next'), undefined)
+})
 
 test('a new request of the person, an approval that was seen and another button go on', async () => {
   assert.equal((await presses('Approve', ['one', 'two'])).pressed, 2)
