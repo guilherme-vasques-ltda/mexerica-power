@@ -41,7 +41,7 @@ const stepProperties = {
     description:
       'What to do. click, double_click, right_click, drag, type and scroll act on the control named by role and ' +
       'label; omit action for a click. drag drops it on the control named by to_role and to_label. keys, menu, window_scroll, open_app, switch_app and open_url ' +
-      'take no role or label. For type, leave label out when the field has no name, such as the ' +
+      'take no role or label. For type, or a click in a field, leave label out when the field has no name, such as the ' +
       'body of a note or a document (role AXTextArea): it works when that is the only one.',
   },
   text: {
@@ -198,8 +198,10 @@ export function readCall(tool: LiveToolV15, input: unknown) {
     return direct ? { ...nothing, selector: { role: 'AXWindow', redactedLabel: '' }, direct } : null
   }
   if (!keys.every((key) => allowed.includes(key)) || !isRole(value.role)) return null
-  // The body of a note or a document has no name, so typing may leave it out.
-  const nameless = writeTool(tool) && value.action === 'type' && !value.label
+  // The body of a note or a document has no name, so typing or a click in it may leave it out.
+  const field = /^AX(?:TextArea|TextField|ComboBox|SearchField)$/u.test(value.role)
+  const clicks = (value.action ?? 'click') === 'click' && field
+  const nameless = writeTool(tool) && (value.action === 'type' || clicks) && !value.label
 
   if (!nameless && !plain(value.label, 120)) return null
   const selector = { role: value.role, redactedLabel: nameless ? '' : (value.label as string) }

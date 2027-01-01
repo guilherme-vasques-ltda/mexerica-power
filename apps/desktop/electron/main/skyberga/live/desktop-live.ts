@@ -136,7 +136,7 @@ export function registerDesktopLive(
     work: core.work,
     hold: core.hold,
     mayPay: core.purchase.mayPay,
-    askedToPay: core.purchase.askedToPay,
+    declined: core.purchase.declined,
     over: done?.job,
     paid: core.purchase.settled,
     activity: (line, hold) =>

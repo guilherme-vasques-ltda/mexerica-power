@@ -3,10 +3,8 @@
 import { careOf } from './careful-labels.ts'
 import { actionOpening } from './decision-redaction.ts'
 import { paysNow } from './pay-labels.ts'
-import { pressLocks } from './press-lock.ts'
 
 import type { EndingKind } from './hold.ts'
-import type { Pressed } from './press-lock.ts'
 
 const spoken = (label: string) => label.normalize('NFKC').toLowerCase()
 /** "Move to Trash", and not the Trash itself, which only opens. */
@@ -29,7 +27,7 @@ export function endingOfLabel(label: string, role = ''): EndingKind | null {
 
 const BUTTON = /^AX(?:Button|MenuItem|MenuButton|PopUpButton|Link)$/u
 
-type Named = Pressed & { role: string; label?: string; title?: string; description?: string }
+type Named = { role: string; label?: string; title?: string; description?: string }
 /** What a press does, and the name that says so. */
 export type Ending = { ends: EndingKind; name: string }
 
@@ -58,14 +56,6 @@ function endingOfNames({ role, label, title, description }: Named): Ending | nul
 
 /** What a button does, by every name it goes by. Null for anything that is not a button. */
 export const endingOfButton = (node: Named) => (BUTTON.test(node.role) ? endingOfNames(node) : null)
-
-/** What a click on each control of one window does: its own, or the button that the click reaches. */
-export function pressEndings(nodes: readonly Named[]) {
-  const endings = pressLocks(nodes, endingOfNames)
-
-  return (node: Named, parents: readonly Named[]): Ending | null =>
-    endingOfButton(node) ?? endings.around(parents) ?? endings.under(node)
-}
 
 const TO = new Set('to for para pra pro a ao aos à às an ke kepada do'.split(' '))
 

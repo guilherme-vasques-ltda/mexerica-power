@@ -3,10 +3,11 @@
 // pays asks first, and only when the person asked to pay or pointed at it themselves: "click there".
 // In any other request the Bot got there alone, and it is left to the person with no question. One
 // request pays once.
+import { aimKey } from './aim.ts'
 import { careOf } from './careful-labels.ts'
 import { paysNow } from './pay-labels.ts'
-import { pointsAt } from './pointing-words.ts'
-import { amountIn } from './step-activity.ts'
+import { goesOn, pointsAt } from './pointing-words.ts'
+import { amountIn, forBar } from './amount.ts'
 import type { SessionDependencies } from './session-controller.ts'
 import type { SkybergaHold } from './hold.ts'
 
@@ -41,6 +42,8 @@ export function createPurchase(
   let request: Request | null = null
   /** The one the step going out now is paying for. */
   let paying: Request | null = null
+  /** They said no to paying for it: going on with the request does not bring the question back. */
+  let declined = false
   const said = (request: string) => {
     const text = request.normalize('NFKC').toLowerCase()
 
@@ -54,7 +57,7 @@ export function createPurchase(
     { action, grant, target },
     signal,
     agreed,
-    ending,
+    aim,
   ) => {
     const asked = request
 
@@ -63,18 +66,22 @@ export function createPurchase(
     // Filling in the form of a purchase pays nothing yet, and is done only for who asked for one.
     if (action !== 'click') return wanted(asked.text) ? 'go' : 'left'
     if (!offered(asked.text)) return 'left'
-    const name = ending?.name ?? target.semantic.redactedLabel
+    const name = aim?.name ?? target.semantic.redactedLabel
     // On a page of payments, a yes to send is enough for a button that says nothing of paying.
     const answered =
-      agreed === 'pay' || (agreed === 'send' && wanted(asked.text) && !paysNow(name, false))
+      aimKey(aim) === (agreed?.aim ?? null) &&
+      (agreed?.kind === 'pay' ||
+        (agreed?.kind === 'send' && wanted(asked.text) && !paysNow(name, false)))
 
+    if (agreed && agreed.aim !== null && agreed.aim !== aimKey(aim)) return 'changed'
     if (!answered) {
       const held = await hold().wait(
         grant,
-        { kind: 'pay', what: 'form', to: amountIn(name) },
+        { kind: 'pay', what: 'form', to: amountIn(name) ?? forBar(aim?.beside) },
         signal,
       )
 
+      if (held === 'cancelled') declined = true
       if (!held || typeof held === 'string') return 'cancelled'
     }
     // Another request, or this one already paid, while it was asked.
@@ -88,7 +95,10 @@ export function createPurchase(
 
   return {
     atLock,
-    askedToPay: () => request !== null && request.sessionId === session() && wanted(request.text),
+    /** The answer to the question of a payment was no. */
+    declined: () => {
+      declined = true
+    },
     mayPay: () => request !== null && request.sessionId === session() && offered(request.text),
     /** A step is over. One that surely never went out paid nothing, and may be tried again. */
     settled: (sent: boolean) => {
@@ -106,6 +116,11 @@ export function createPurchase(
 
       // "Only 30" said to the question is still about that payment.
       if (hold().takeChange() === 'pay' && request?.sessionId === sessionId) return
+      // "Go on" is still about the purchase they asked for, when it was not paid yet.
+      const open = !declined && request?.sessionId === sessionId && wanted(request?.text ?? '')
+
+      if (open && goesOn(text)) return
+      declined = false
       paying = null
       request = sessionId ? { sessionId, text } : null
     },

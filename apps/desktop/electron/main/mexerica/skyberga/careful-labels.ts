@@ -15,6 +15,10 @@ const SENDS = pattern(
   `
   send deliver(?!\\p{L}) submit forward reply share post(?!\\p{L}) publish invite call transfer pay buy purchase
   checkout donate place\\sorder
+  reserve(?!\\p{L}) book\\s(?:now|an?|the|this|my|your|it|table|room|flight|appointment)(?!\\p{L})
+  confirm\\s(?:booking|reservation|appointment) apply\\snow
+  (?:confirmar|finalizar|concluir)\\s(?:a\\s|o\\s)?(?:reserva|agendamento|inscrição|pedido)
+  reservar(?!\\p{L}) agendar(?!\\p{L}) solicitar(?!\\p{L}) candidatar réserver(?!\\p{L}) reservieren prenota(?!\\p{L}) zarezerwuj забронир заброню
   envi(?!ad) encaminh reencaminh postar respond compartilh partilh public convid ligar mandar
   pagar pague pagam compra
   reenvi compart llam invit mand envoy(?!é) transf répond partag publi appel payer paiement achet
@@ -30,7 +34,7 @@ const SENDS = pattern(
   بھیج جواب شیئر شائع کال ادائیگی خرید emondo embohovái emoherakuã ehenói
   `,
   `
-  送信 返信 転送 共有 公開 投稿 発信 支払 購入 注文 送金 送る 보내 전송 답장 전달 공유 게시 전화 결제 구매 주문 송금
+  予約する 予約を確定 예약하기 จองเลย 立即预订 立即預訂 送信 返信 転送 共有 公開 投稿 発信 支払 購入 注文 送金 送る 보내 전송 답장 전달 공유 게시 전화 결제 구매 주문 송금
   ส่ง ตอบกลับ แชร์ เผยแพร่ โพสต์ โทร จ่าย ชำระ ซื้อ
   发送 回复 转发 分享 共享 发布 呼叫 支付 付款 购买 转账 下单 提交 发表 傳送 回覆 轉寄 轉傳 發佈 發布 撥打 購買 送出
   `,

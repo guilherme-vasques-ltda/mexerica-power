@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 305] -- What a step is, and what it does, is read in one place. */
+/* eslint max-lines: ["error", 317] -- What a step is, and what it does, is read in one place. */
 // One step of a longer job, as the Bot writes it: the same fields as a Live `act`, plus whether
 // it sends or deletes for good.
 import { readCall } from '../../skyberga/live/live-tools-schema.ts'
@@ -12,6 +12,7 @@ import { menuPath } from './live-keys.ts'
 import { savesWith } from './step-evidence.ts'
 import { afterStep, hasDraft, isDraft, NO_DRAFTS } from './recipient.ts'
 
+import type { Aim } from './aim.ts'
 import type { EndingKind } from './hold.ts'
 import type { Drafts } from './recipient.ts'
 import type { LiveDirectStep } from './live-actions.ts'
@@ -45,6 +46,8 @@ export type WorkStep = (
   presses?: true
   /** The names of the button with the cursor that this key sends or deletes with. */
   under?: string
+  /** The button it reaches, as the question before it says. */
+  aim?: Aim | null
   saveAs?: string
   chooseDesktop?: true
   /** The step as it was asked, when `ends` was only supposed from a Return after a text. */
@@ -250,12 +253,19 @@ export function readWorkSteps(value: unknown): WorkStep[] | null {
   return sendsOnReturn(steps, NO_DRAFTS)
 }
 
+const PLAIN_RETURN = /^(?:return|enter)$/iu
+
 /** Where text is written and never sent, by bundle id and by the name the person's Mac shows. */
 const WRITING_APPS = new Set(
   (
     'com.apple.notes|com.apple.textedit|com.apple.iwork.pages|com.microsoft.word|notes|notas|note|' +
     'notizen|catatan|заметки|нотатки|notatki|メモ|메모|备忘录|備忘錄|โน้ต|textedit|editor de texto|' +
-    'edición de texto|pages|word|microsoft word|notepad|wordpad|winword'
+    'edición de texto|pages|word|microsoft word|notepad|wordpad|winword|' +
+    // There a Return adds an event or a reminder of the person's own.
+    'com.apple.ical|com.apple.reminders|calendar|calendário|calendario|calendrier|kalender|kalendarz|' +
+    'календарь|календар|カレンダー|캘린더|日历|行事曆|ปฏิทิน|कैलेंडर|ক্যালেন্ডার|کیلنڈر|reminders|lembretes|' +
+    'recordatorios|rappels|promemoria|erinnerungen|przypomnienia|напоминания|нагадування|pengingat|' +
+    'リマインダー|미리 알림|提醒事项|提醒事項|เตือนความจำ'
   ).split('|'),
 )
 
@@ -271,20 +281,22 @@ export function sendsOnReturn(steps: readonly WorkStep[], drafts: Drafts, app = 
   return steps.map((given) => {
     const said = given.asked ?? given
 
+    const keys = said.direct?.action === 'keys' ? said.direct.keys : ''
+
+    const { finding } = now
+
     if (said.step?.action === 'type_text') searching = !isDraft(said)
     else if (!returns(said.direct)) searching = false
     if (said.direct?.action === 'open_url') front = ''
     if (said.direct?.action === 'open_app' || said.direct?.action === 'switch_app')
       front = said.direct.app.trim()
-    // A model often marks the Return of a search as sending a form. With an addressee it is not one.
-    const search =
-      searching &&
-      said.direct?.action === 'keys' &&
-      /^(?:return|enter)$/i.test(said.direct.keys) &&
-      said.mark?.what === 'form' &&
-      !said.recipient
-    const plainReturn = said.direct && (!said.ends || search) && returns(said.direct)
-    const stays = plainReturn && (searching || WRITING_APPS.has(front.toLowerCase()))
+    // A model often marks such a Return as sending a form. With an addressee it is not one.
+    const writing = WRITING_APPS.has(front.toLowerCase())
+    const unaddressed = PLAIN_RETURN.test(keys) && !said.recipient
+    const ordinary =
+      unaddressed && (writing || finding || (searching && said.mark?.what === 'form'))
+    const plainReturn = said.direct && (!said.ends || ordinary) && returns(said.direct)
+    const stays = plainReturn && (searching || writing || !!finding)
     const sends = plainReturn && !stays && hasDraft(now)
     const mark: WorkMark = { what: 'other', to: said.recipient, ...said.mark, ends: 'send' }
     const step: WorkStep = sends
