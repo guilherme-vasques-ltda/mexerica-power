@@ -16,7 +16,7 @@ import { expectedDraft, messageItems } from './step-draft.ts'
 import { isTextEditSaveSheet } from './save-desktop.ts'
 
 import type { AxSnapshot } from './ax-resolver.ts'
-import type { SurfaceIdentity } from './safety-gate.ts'
+import type { SurfaceIdentity, WindowAddress } from './safety-gate.ts'
 import type { MessageProbe } from './step-draft.ts'
 import type { WorkStep } from './work-step.ts'
 
@@ -84,7 +84,7 @@ export type StepWindow = SurfaceIdentity &
   }
 
 /** The same window, whatever its title says now. */
-export const sameWindow = (a: SurfaceIdentity, b: SurfaceIdentity) =>
+export const sameWindow = (a: WindowAddress, b: WindowAddress) =>
   a.appPid === b.appPid && a.windowId === b.windowId
 
 export const stillThere = (
