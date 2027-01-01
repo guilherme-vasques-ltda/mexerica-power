@@ -36,6 +36,7 @@ export function cloudBench(
   const removed: string[] = []
   const released: string[] = []
   const delivered = new Set<string>()
+  const arrived: string[] = []
   const told: string[] = []
   const outside = new Set<string>()
   let now = start
@@ -122,6 +123,9 @@ export function cloudBench(
     delivered: async (_userId, deviceId) => delivered.has(deviceId),
     endSessions: async () => undefined,
     openStage: () => Promise.reject(new Error('No store in this test')),
+    arrived: ({ workId }) => {
+      arrived.push(workId)
+    },
     tellEnding: async ({ sessionId }) => {
       told.push(sessionId)
     },
@@ -141,6 +145,8 @@ export function cloudBench(
     released,
     /** Computers whose work is done and handed over. */
     delivered,
+    /** Works whose queue was told their computer is there. */
+    arrived,
     told,
     /** People who are not, or no longer, in any team. */
     outside,
