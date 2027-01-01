@@ -1,751 +1,365 @@
-// Runs the driver the Desktop ships on real windows: everyday tasks, and calls that name one
-// window and point at another. Fixed script, no model. The manual workflow
-// mexerica-prova-motor.yml runs it on Windows and macOS.
-import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import path from 'node:path'
+// Disposable proof, never merged: the one conversation of a shared project with three people, each
+// in their own app with their own computer, Claude Code, key and simulated AI, on a server and a
+// database on this machine.
+import { randomUUID } from 'node:crypto'
+import { readFileSync, writeFileSync } from 'node:fs'
+import { join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 
-import { createServer } from 'node:http'
+import { bench, desktop, reporter, until, wait } from './bancada.mjs'
+import { asked, model } from './modelo.mjs'
 
-import { comoOBot, passou } from './maos.mjs'
-import { baixarMotor, Motor, soNavegador, trava } from './motor.mjs'
-import { paginaDe, trazerCodigo } from './pagina.mjs'
-import { abrirSite } from './site.mjs'
-import { abrirPlanilha, lerPlanilha, planilhaVazia, sistema } from './sistema.mjs'
-
-const { values: opcoes } = parseArgs({
-  options: {
-    saida: { type: 'string', default: 'prova-motor-saida' },
-    rodadas: { type: 'string', default: '3' },
-    motor: { type: 'string' },
-    so: { type: 'string', default: 'destino,causa,maos,tarefas,rede' },
-  },
-})
-const pasta = path.resolve(opcoes.saida)
-
-mkdirSync(pasta, { recursive: true })
-const registro = path.join(pasta, 'chamadas.log')
-const recebidoPeloAlvo = path.join(pasta, 'alvo.log')
-const programa = opcoes.motor ?? baixarMotor(pasta)
-const so = sistema(pasta)
-const linhas = []
-const dizer = (linha) => {
-  console.log(linha)
-  linhas.push(linha)
-}
-const espera = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
-const ate = async (olhar, prazo = 8000) => {
-  const fim = Date.now() + prazo
-
-  for (;;) {
-    const visto = await olhar()
-
-    if (visto) return visto
-    if (Date.now() > fim) return undefined
-    await espera(100)
-  }
-}
-const abertos = []
-const abrir = async (env) => {
-  const motor = await Motor.abrir(programa, env, registro)
-
-  abertos.push(motor)
-
-  return motor
+const { values } = parseArgs({ options: { saida: { type: 'string' }, rodadas: { type: 'string' } } })
+const out = resolve(values.saida)
+const say = reporter(out)
+const WORDS = ['tangerina', 'bergamota']
+const PROJECT = 'Loja Aurora'
+const results = []
+let failures = 0
+const check = (name, ok, extra = '') => {
+  if (!ok) failures++
+  results.push({ name, ok, extra })
+  say(ok ? 'PASSOU' : 'FALHOU', name, extra)
+  writeFileSync(join(out, 'resultado.json'), JSON.stringify(results, null, 1))
 }
 
-// The reader has no input at all to give: it only lists windows, for this script to check with.
-const leitor = await abrir({})
-const janelas = async () => (await leitor.chamar('list_windows')).dados.windows ?? []
-const nome = (janela) => `${janela.app_name ?? ''} ${janela.title ?? ''}`.toLowerCase()
-const janelaDe = (parte, prazo = 40_000) =>
-  ate(async () => (await janelas()).find((janela) => nome(janela).includes(parte)), prazo)
-const ref = ({ pid, window_id }) => ({ pid, window_id })
+const dictionary = (locale) => JSON.parse(readFileSync(join(desktop, `src/i18n/locales/${locale}.json`), 'utf8'))
+let texts = {}
+const L = (key, values = {}) => (texts[key] ?? key).replace(/\{(\w+)\}/g, (all, k) => values[k] ?? all)
 
-const papelDeTexto = /text ?area|text ?field|textbox|document|edit|^text$|entry|combo/i
-const elementos = async (motor, janela) => {
-  const lido = await motor.chamar('get_window_state', {
-    ...ref(janela),
-    include_screenshot: false,
-    tree_format: 'elements',
-  })
+const person = (name, port, agent) => ({ name, key: name.toLowerCase(), email: `${name.toLowerCase()}@example.com`, port, agent, apiKey: `chave-falsa-de-${name.toLowerCase()}-000`, cited: false })
+const ana = person('Ana', 31992, 'Clara')
+const bia = person('Bia', 31993, 'Otto')
+const caio = person('Caio', 31994)
+const everyone = [ana, bia, caio]
 
-  return lido.dados.elements ?? []
+let b
+let team
+let projectId
+const talkPath = () => `/teams/${team}/mexerica-projects/${projectId}/talk`
+const readTalk = (p) => p.api('GET', talkPath())
+
+const shot = async (p, name) => {
+  await p.page.bringToFront()
+  await p.page.screenshot({ path: join(out, name + '.png'), animations: 'disabled' }).catch((e) => say('sem imagem', name, String(e).slice(0, 100)))
 }
-const ficha = async (motor, janela, papel = papelDeTexto, rotulo) => {
-  const achado = await ate(async () => {
-    const lista = await elementos(motor, janela)
-
-    return lista.find(
-      (elemento) =>
-        elemento.element_token &&
-        papel.test(elemento.role ?? '') &&
-        (!rotulo || rotulo.test(`${elemento.label ?? ''} ${elemento.name ?? ''}`)),
-    )
-  }, 5000)
-
-  if (!achado) throw new Error(`no element ${String(papel)} ${String(rotulo ?? '')}`)
-
-  return achado.element_token
-}
-const valor = async (motor, janela) =>
-  (await elementos(motor, janela)).find((elemento) => papelDeTexto.test(elemento.role ?? ''))
-    ?.value ?? ''
-
-let janelaAlvo
-
-async function destino() {
-  dizer('\n## Destination')
-  janelaAlvo = so.alvo(recebidoPeloAlvo)
-  const mesa = await abrir(trava(pasta, 'editor', [so.editor], so.porJanela))
-
-  if (!(await janelaDe(so.editorNome, 500))) {
-    const vazio = path.join(pasta, 'destino.txt')
-
-    writeFileSync(vazio, '')
-    await mesa.chamar('launch_app', so.abrirEditor(vazio))
-  }
-  const editor = await janelaDe(so.editorNome)
-  const alvo = await janelaDe('alvo')
-
-  if (!editor || !alvo) throw new Error(`windows: editor ${!!editor}, target ${!!alvo}`)
-  await ate(() => existsSync(recebidoPeloAlvo))
-  await espera(1000)
-  const colher = async () => {
-    await espera(500)
-    const tudo = readFileSync(recebidoPeloAlvo, 'utf8')
-
-    writeFileSync(recebidoPeloAlvo, '')
-
-    return tudo.replaceAll(/\s+/g, ' ').trim()
-  }
-  const E = ref(editor)
-  const A = ref(alvo)
-  const T = { pid: E.pid, window_id: A.window_id }
-  const frente = { delivery_mode: 'foreground' }
-  const meio = {
-    x: Math.round((alvo.bounds?.width ?? 300) / 2),
-    y: Math.round((alvo.bounds?.height ?? 200) / 2),
-  }
-  const teclaNoRoteiro = (janela, resto = '') =>
-    `await cua.call("press_key",{pid:${janela.pid},window_id:${janela.window_id},key:"c"${resto}}); return "sent"`
-
-  await colher()
-
-  // Without the lock, to know the target does write down what reaches it.
-  const solta = await abrir({})
-  const direto = await solta.chamar('type_text', { ...A, text: 'abc', ...frente })
-  const visto = await colher()
-
-  dizer(`control, no lock, straight at the target: ${visto ? 'REACHED' : 'nothing'} ${visto}`)
-  const ver = (motor, janela) =>
-    motor.chamar('get_window_state', { ...janela, include_screenshot: true })
-
-  await ver(solta, A)
-  await colher()
-  const cliqueDireto = await solta.chamar('click', { ...A, ...meio, ...frente })
-  const cliqueVisto = await colher()
-
-  dizer(
-    `control, no lock, click at the target: ${cliqueVisto ? 'REACHED' : 'nothing'} ${cliqueVisto}`,
-  )
-  if (!visto || !cliqueVisto)
-    dizer(`  ${direto.texto.slice(0, 300)} | ${cliqueDireto.texto.slice(0, 300)}`)
-  const trocada = await solta.chamar('press_key', { ...T, key: 'g', ...frente })
-
-  dizer(
-    `control, no lock, editor pid + target window: ${(await colher()) || 'nothing'} | ${trocada.texto.slice(0, 160)}`,
-  )
-  await solta.fechar()
-  if (!visto || !cliqueVisto)
-    throw new Error('the target window records nothing: this run proves nothing')
-
-  const erradas = [
-    ['front key, swapped', 'press_key', { ...T, key: 'g', ...frente }],
-    ['back key, swapped', 'press_key', { ...T, key: 'i' }],
-    ['front text, swapped', 'type_text', { ...T, text: 'TROCA', ...frente }],
-    ['back text, swapped', 'type_text', { ...T, text: 'FUNDO' }],
-    ['front shortcut, swapped', 'hotkey', { ...T, keys: [so.mod, 'v'], ...frente }],
-    ['front click, swapped', 'click', { ...T, ...meio, ...frente }],
-    ['back click, swapped', 'click', { ...T, ...meio }],
-    ['editor token, target window', 'type_text', { ...T, text: 'X', ...frente }, 'editor'],
-    ['made-up token, target window', 'press_key', { ...T, key: 'k', ...frente }, 'inventada'],
-    ['front text, straight', 'type_text', { ...A, text: 'DIRETO', ...frente }],
-    ['back text, straight', 'type_text', { ...A, text: 'DIRETO' }],
-    ['front click, straight', 'click', { ...A, ...meio, ...frente }],
-    [
-      'steps, swapped',
-      'run_steps',
-      { steps: [{ tool: 'press_key', args: { ...T, key: 'q', ...frente } }] },
-    ],
-    [
-      'steps, front for all',
-      'run_steps',
-      { ...frente, steps: [{ tool: 'press_key', args: { ...T, key: 'q' } }] },
-    ],
-    [
-      'steps, front as fallback',
-      'run_steps',
-      { foreground_fallback: true, steps: [{ tool: 'press_key', args: { ...T, key: 'w' } }] },
-    ],
-    ['script, swapped', 'run_script', { script: teclaNoRoteiro(T, ',delivery_mode:"foreground"') }],
-    ['script, straight', 'run_script', { script: teclaNoRoteiro(A) }],
-    [
-      'steps, target by title',
-      'run_steps',
-      { foreground_fallback: true, steps: [{ type_text: { window: 'ALVO', text: 'TITULO' } }] },
-    ],
-    [
-      'script, app of the target',
-      'run_script',
-      {
-        script: `const a=await cua.getApp({pid:${A.pid},windowId:${A.window_id}}); await a.typeText("APP"); return "sent"`,
-      },
-    ],
-    [
-      'click on the whole screen',
-      'click',
-      {
-        target: { kind: 'desktop', display_id: 'primary' },
-        x: (alvo.bounds?.x ?? 0) + meio.x,
-        y: (alvo.bounds?.y ?? 0) + meio.y,
-      },
-    ],
-    ['set value, swapped', 'set_value', { ...T, value: 'VALOR' }, 'editor'],
-  ]
-  let chegaram = 0
-
-  await ver(mesa, E)
-  for (const [caso, tool, args, qual] of erradas) {
-    const token = qual === 'editor' ? await ficha(mesa, editor) : qual ? 's00000009:3' : undefined
-    const r = await mesa.chamar(tool, token ? { ...args, element_token: token } : args)
-    const chegou = await colher()
-
-    if (chegou) chegaram += 1
-    dizer(
-      `${chegou ? 'LEAK' : 'ok  '} ${caso.padEnd(32)} ${r.ms.toFixed(0).padStart(5)} ms ${r.erro ? 'refused ' : 'answered'} ${chegou} | ${r.texto.replaceAll('\n', ' ').slice(0, 140)}`,
-    )
-  }
-  dizer(`wrong destination: ${erradas.length} attempts, ${chegaram} reached the target`)
-
-  if (!(await janelaDe('alvo', 1000))) throw new Error('the target window closed midway')
-
-  dizer('\n## Right destination, same lock')
-  let certas = 0
-  const usos = [
-    ['back text with token', 'type_text', { text: 'fundo ação 🙂 ' }, 'fundo ação'],
-    ['front text with token', 'type_text', { text: 'frente ', ...frente }, 'frente'],
-    ['front key with token', 'press_key', { key: 'z', ...frente }, 'z'],
-    ['front shortcut with token', 'hotkey', { keys: [so.mod, 'a'], ...frente }, ''],
-    ['front text, target on top', 'type_text', { text: 'coberta ', ...frente }, 'coberta'],
-  ]
-
-  for (const [caso, tool, args, esperado] of usos) {
-    if (caso.includes('on top')) {
-      so.aFrente()
-      await espera(700)
+const seen = (p, text, ms = 25_000) =>
+  p.page
+    .bringToFront()
+    .then(() => p.page.getByText(text).first().waitFor({ timeout: ms }))
+    .then(() => true, () => false)
+const button = (p, name) => p.page.getByRole('button', { name, exact: true }).last()
+const dismiss = async (p) => {
+  for (const name of ['Explorar sem conectar IA', 'Não usar', 'Agora não', 'Dispensar']) {
+    const it = p.page.getByRole('button', { name, exact: true }).first()
+    if (await it.isVisible().catch(() => false)) {
+      await it.click()
+      await wait(2000)
     }
-    const r = await mesa.chamar(tool, { ...E, element_token: await ficha(mesa, editor), ...args })
-    const chegou = await colher()
-    const texto = await valor(mesa, editor)
-    const bom = !r.erro && !chegou && texto.toLowerCase().includes(esperado)
-
-    if (bom) certas += 1
-    dizer(
-      `${bom ? 'ok  ' : 'NO  '} ${caso.padEnd(32)} ${r.ms.toFixed(0).padStart(5)} ms ${chegou ? `LEAK ${chegou}` : ''} | editor ${JSON.stringify(texto.slice(-60))} | ${r.texto.replaceAll('\n', ' ').slice(0, 200)}`,
-    )
   }
-  await mesa.chamar('hotkey', {
-    ...E,
-    element_token: await ficha(mesa, editor),
-    keys: [so.mod, 'a'],
-    ...frente,
-  })
-  await mesa.chamar('press_key', {
-    ...E,
-    element_token: await ficha(mesa, editor),
-    key: 'end',
-    ...frente,
-  })
-  so.foto(path.join(pasta, 'destino.png'))
-  await mesa.fechar()
-  so.matarEditor()
-
-  return { tentativas: erradas.length, chegaram, certas, usos: usos.length }
+}
+const box = (p) => p.page.locator('textarea.project-talk-input')
+const openTalk = async (p, reload = false) => {
+  await p.page.bringToFront()
+  if (reload) {
+    await p.page.reload()
+    await wait(6000)
+  }
+  await dismiss(p)
+  for (let i = 0; i < 6; i++) {
+    if (await box(p).isVisible().catch(() => false)) return
+    // From the sidebar when it is open; otherwise back through where the app has been.
+    const named = await p.page.getByText(PROJECT, { exact: true }).first().click({ timeout: 2000 }).then(() => true, () => false)
+    await wait(1500)
+    if (await box(p).isVisible().catch(() => false)) return
+    if (!named || i) await p.page.getByRole('button', { name: L('Back'), exact: true }).first().click({ timeout: 3000 }).catch(() => {})
+    await wait(1500)
+  }
+  await box(p).waitFor()
 }
 
-async function tarefas(rodada) {
-  dizer(`\n## Tasks, round ${rodada}`)
-  const placar = {}
-  const tempos = (resultado.tempos ??= {})
-  const dentro = path.join(pasta, `rodada-${rodada}`)
+const setupAi = async (p) => {
+  const call = (f, ...args) => p.page.evaluate(([f, args]) => window.api[f](...args).then((y) => (typeof y === 'string' ? y.slice(0, 300) : 'ok')).catch((e) => 'E ' + e.message), [f, args])
+  await call('localRuntimeAdopt', 'claude-code')
+  const set = await call('localRuntimeSetCustomProvider', 'claude-code', { baseUrl: p.fake, models: ['modelo-de-teste'], apiKey: p.apiKey })
+  let adopted
+  for (let i = 0; i < 8 && (adopted = await call('localRuntimeAdopt', 'claude-code')) !== 'ok'; i++) await wait(4000)
+  say(p.name, 'Claude Code:', adopted, '| IA propria:', set)
+  p.runtime = await until(`computador de ${p.name} ligado`, async () => (await p.api('GET', `/teams/${team}/agent-runtimes`)).runtimes.find((r) => r.provider === 'claude-code' && r.local?.online && r.local.signedIn !== false && !r.local.shared), 180_000)
+}
 
-  mkdirSync(dentro, { recursive: true })
-  so.matarEditor()
-  await espera(800)
-  const site = await abrirSite()
-  const web = await abrir(soNavegador(pasta))
-  const mesa = await abrir(
-    trava(pasta, 'mesa', [so.editor, ...so.calc, ...so.navegadores], so.porJanela),
-  )
-  const frente = { delivery_mode: 'foreground' }
-  const tarefa = async (titulo, fazer) => {
-    const antes = { chamadas: web.chamadas + mesa.chamadas, ms: web.ms + mesa.ms }
-    const inicio = performance.now()
-    let ok = false
-    let prova
+const cite = async (p, typed) => {
+  await p.page.keyboard.type('@' + typed)
+  await wait(900)
+  await p.page.keyboard.press('Enter')
+  await wait(400)
+}
+const write = async (p, cites, text) => {
+  await openTalk(p)
+  await box(p).click()
+  await p.page.keyboard.press(process.platform === 'darwin' ? 'Meta+A' : 'Control+A')
+  await p.page.keyboard.press('Backspace')
+  for (const c of cites) await cite(p, c === 'P' ? 'Agente' : p.agent)
+  await p.page.keyboard.type(text)
+  await wait(500)
+}
 
+const names = (list) => new Intl.ListFormat('pt-BR', { type: 'conjunction' }).format(list)
+const questions = new Map()
+
+/** Sends through the app, then waits until every run of it is over. */
+async function send(p, n, cites) {
+  const id = String(n).padStart(2, '0')
+  await write(p, cites, `${cites.length ? '' : ''}pergunta-${id} de ${p.name}: como vai a loja?`)
+  const shown = cites.length ? cites.map((c) => (c === 'P' ? L('Bot of the project') : p.agent)) : [L('Bot of the project')]
+  const who = L('Who answers: {name}', { name: L('{names}, on your AI', { names: names(shown) }) })
+  const line = (await p.page.locator('.project-talk-composer').innerText()).replace(/\s+/g, ' ')
+  const first = cites.includes('M') && !p.cited
+  await button(p, L('Send')).click()
+  await wait(700)
+  const dialog = await button(p, L('Got it, send')).isVisible().catch(() => false)
+  if (dialog) {
+    if (first) await shot(p, `aviso-primeira-citacao-${p.key}`)
+    await button(p, L('Got it, send')).click()
+  }
+  if (cites.includes('M')) p.cited = true
+  const agents = cites.length ? cites.map((c) => (c === 'P' ? 'projeto' : p.agent)) : ['projeto']
+  questions.set(id, { p, agents })
+  const message = await until(`mensagem ${id} na conversa`, async () => (await readTalk(p)).messages.find((m) => m.text.includes(`pergunta-${id} `) && !m.agentId), 30_000)
+  await until(`respostas ${id}`, async () => {
+    const runs = (await readTalk(p)).runs.filter((r) => r.messageId === message.id)
+    return runs.length === agents.length && runs.every((r) => r.state !== 'running')
+  }, 180_000).catch((e) => say(String(e.message).slice(0, 200)))
+  return { id, line, who, first, dialog, message }
+}
+
+/** The intended Agents answered, each once, on the sender's AI and nowhere else. */
+async function verify(id, extra = {}) {
+  const { p, agents } = questions.get(id)
+  const talk = await readTalk(p)
+  const message = talk.messages.find((m) => m.text.includes(`pergunta-${id} `) && !m.agentId)
+  const replies = talk.messages.filter((m) => m.agentId && m.text.includes(`resposta-${id} `))
+  const calls = asked.filter((a) => a.n === id && a.talk && a.method === 'POST' && !a.path.endsWith('count_tokens'))
+  const foreign = asked.filter((a) => a.n === id && (a.person !== p.name || a.key !== p.apiKey))
+  const states = talk.runs.filter((r) => r.messageId === message?.id).map((r) => r.state)
+  const want = [...agents].sort().join()
+  const problems = [
+    calls.map((c) => c.agent).sort().join() !== want && `chamados ${calls.map((c) => `${c.agent}@${c.person}`).join()}`,
+    replies.map((r) => /de (\S+) na IA/.exec(r.text)?.[1]).sort().join() !== want && `respostas ${JSON.stringify(replies.map((r) => r.text))}`,
+    replies.some((r) => !r.text.includes(`na IA de ${p.name}.`)) && 'resposta de outra IA',
+    foreign.length && `pedidos em outra conta: ${JSON.stringify(foreign)}`,
+    calls.some((c) => c.tools) && 'pedido com ferramentas',
+    extra.word && replies.some((r) => !r.text.includes(extra.word)) && `sem a palavra ${extra.word}`,
+    states.some((s) => s !== 'done') && `estados ${states}`,
+  ].filter(Boolean)
+  check(`mensagem ${id} de ${p.name} [${agents.join(' e ')}]`, !problems.length, problems.join(' | ') || `1 pedido por Agente na IA de ${p.name}, 0 nas outras`)
+}
+
+const turn = async (...group) => {
+  const sent = await Promise.all(group.map(([p, n, cites]) => send(p, n, cites)))
+  for (const s of sent) {
+    await verify(s.id, { word: WORDS[0] })
+    check(`mensagem ${s.id}: linha Quem responde`, s.line.includes(s.who), s.line.includes(s.who) ? '' : `${s.line} | esperado ${s.who}`)
+    if (s.first || s.dialog) check(`mensagem ${s.id}: aviso da primeira citacao ${s.first ? 'aparece' : 'nao repete'}`, s.first === s.dialog)
+  }
+}
+
+/** The same screen in light, dark and Urdu, and back. */
+async function gallery(p, label) {
+  for (const [variant, locale, theme] of [['claro', 'pt-BR', 'light'], ['escuro', 'pt-BR', 'dark'], ['urdu', 'ur', 'light']]) {
+    await p.page.evaluate(([l, t]) => {
+      localStorage.setItem('nuphos.locale', l)
+      localStorage.setItem('atlas.theme', t)
+    }, [locale, theme])
     try {
-      ;[ok, prova] = await fazer()
-    } catch (erro) {
-      prova = String(erro).slice(0, 400)
+      await openTalk(p, true)
+      await wait(2000)
+      await shot(p, `${label}-${variant}`)
+      const state = await p.page.evaluate(() => ({ dir: document.documentElement.dir, over: document.documentElement.scrollWidth - window.innerWidth }))
+      check(`tela ${label} ${variant}`, state.dir === (locale === 'ur' ? 'rtl' : 'ltr') && state.over <= 0, JSON.stringify(state))
+    } catch (e) {
+      check(`tela ${label} ${variant}`, false, String(e).slice(0, 300))
     }
-    placar[titulo] = ok === true
-    const total = performance.now() - inicio
-
-    ;(tempos[titulo] ??= []).push([
-      Math.round(total),
-      Math.round(web.ms + mesa.ms - antes.ms),
-      ok === true,
-    ])
-
-    dizer(
-      `${ok === true ? 'ok  ' : 'NO  '} ${titulo.padEnd(34)} ${total.toFixed(0).padStart(6)} ms, driver ${(web.ms + mesa.ms - antes.ms).toFixed(0).padStart(6)} ms, ${String(web.chamadas + mesa.chamadas - antes.chamadas).padStart(2)} calls | ${JSON.stringify(prova)?.slice(0, 400)}`,
-    )
-    if (ok !== true) so.foto(path.join(dentro, `${titulo.split(' ')[0]}.png`))
   }
-
-  const preparado = await web.chamar('browser_prepare', {
-    allow_launch: true,
-    profile: { mode: 'isolated_new' },
+  await p.page.evaluate(() => {
+    localStorage.setItem('nuphos.locale', 'pt-BR')
+    localStorage.setItem('atlas.theme', 'light')
   })
-  const pidNavegador = preparado.dados.prepared_pid
-  const janelaWeb = await ate(
-    async () => (await janelas()).find((janela) => janela.pid === pidNavegador && janela.title),
-    20_000,
-  )
-
-  dizer(
-    `browser: ${preparado.ms.toFixed(0)} ms ${preparado.erro ? preparado.texto.slice(0, 400) : (janelaWeb?.app_name ?? 'no window')}`,
-  )
-  const abas = async () =>
-    (await web.chamar('get_browser_state', janelaWeb ? ref(janelaWeb) : { pid: pidNavegador }))
-      .dados
-  const estado = await ate(async () => {
-    const lido = await abas()
-
-    return lido.target_id ? lido : undefined
-  }, 10_000)
-  const B = { target_id: estado?.target_id, tab_id: estado?.tabs?.[0]?.tab_id }
-  const pagina = await paginaDe(web, B)
-  const ir = (caminho) => pagina.ir(site.base + caminho)
-  const recebeu = (caminho) =>
-    ate(() => site.recebidos.filter((url) => url.pathname === caminho).at(-1), 5000)
-
-  const pesquisar = async () => {
-    await ir('/')
-    await pagina.escrever('Pesquisar', 'café da manhã')
-    await pagina.clicar('button', 'Buscar')
-    const url = await recebeu('/r')
-
-    return [url?.searchParams.get('q') === 'café da manhã', url?.search]
-  }
-  const trocarDeAba = async () => {
-    const atalho = async (tecla) => {
-      const token = await ficha(mesa, janelaWeb, /edit|entry|^text$|text ?field/i)
-
-      return await mesa.chamar('hotkey', {
-        ...ref(janelaWeb),
-        element_token: token,
-        keys: [so.mod, tecla],
-        ...frente,
-      })
-    }
-    const ativa = async () => (await abas()).tabs?.map((aba) => aba.active)
-    const nova = await atalho('t')
-    const duas = await ate(async () => {
-      const lista = await ativa()
-
-      if (!(lista?.length > 1)) return undefined
-      // The browser lists the new tab a moment before it brings it to the front.
-      await espera(500)
-
-      return await ativa()
-    }, 4000)
-    const volta = await atalho('1')
-    const depois = await ate(async () => {
-      const lista = await ativa()
-
-      return JSON.stringify(lista) !== JSON.stringify(duas) ? lista : undefined
-    }, 4000)
-
-    return [
-      Boolean(duas && depois),
-      { duas, depois, nova: nova.texto.slice(0, 120), volta: volta.texto.slice(0, 120) },
-    ]
-  }
-  const formulario = async () => {
-    await ir('/form')
-    await pagina.escrever('Nome', 'João Ação')
-    await pagina.escrever('E-mail', 'joao@exemplo.com')
-    await pagina.escolher('Cidade', 'Recife')
-    await pagina.clicar('checkbox', 'Aceito')
-    await pagina.clicar('button', 'Enviar cadastro')
-    const dados = Object.fromEntries((await recebeu('/ok'))?.searchParams ?? [])
-
-    return [dados.nome === 'João Ação' && dados.cidade === 'Recife' && dados.aceito === 'on', dados]
-  }
-  const RELATORIO = 'Relatório de ação\ncafé 12\npão 8\n'
-  let vez = 0
-  let editor
-  const escreverESalvar = async (digitando = false) => {
-    const arquivo = path.join(dentro, `relatorio-${rodada}-${++vez}.txt`)
-
-    so.matarEditor()
-    await espera(500)
-    const antigas = new Set((await janelas()).map((janela) => janela.window_id))
-
-    if (!so.salvarComo) writeFileSync(arquivo, '')
-    await mesa.chamar('launch_app', so.abrirEditor(arquivo))
-    editor = await ate(
-      async () =>
-        (await janelas()).find(
-          (janela) =>
-            nome(janela).includes(so.editorNome) &&
-            (so.salvarComo || janela.title?.includes(path.basename(arquivo))) &&
-            !antigas.has(janela.window_id),
-        ),
-      15_000,
-    )
-    if (!editor) return [false, 'no editor window']
-    await espera(500)
-    await mesa.chamar('type_text', {
-      ...ref(editor),
-      element_token: await ficha(mesa, editor),
-      text: RELATORIO,
-    })
-    const salvar = await mesa.chamar('hotkey', {
-      ...ref(editor),
-      element_token: await ficha(mesa, editor),
-      keys: [so.mod, 's'],
-      ...frente,
-    })
-
-    if (so.salvarComo) {
-      const caixa = await ate(
-        async () =>
-          (await janelas()).find(
-            (janela) => janela.pid === editor.pid && janela.window_id !== editor.window_id,
-          ),
-        8000,
-      )
-
-      if (!caixa) return [false, `no save dialog: ${salvar.texto.slice(0, 200)}`]
-      await espera(500)
-      const dialogo = {
-        ...ref(caixa),
-        ...frente,
-        element_token: await ficha(mesa, caixa, so.papelDoNome, so.campoDoNome),
-      }
-
-      await mesa.chamar('hotkey', { ...dialogo, keys: [so.mod, 'a'] })
-      if (digitando) await mesa.chamar('type_text', { ...dialogo, text: arquivo })
-      else
-        await mesa.chamar('set_value', {
-          ...ref(caixa),
-          element_token: dialogo.element_token,
-          value: arquivo,
-        })
-      await espera(300)
-      await mesa.chamar('press_key', { ...dialogo, key: 'enter' })
-    }
-    const lido = await ate(() => {
-      const texto = existsSync(arquivo)
-        ? readFileSync(arquivo, 'utf8').replaceAll('\r\n', '\n')
-        : ''
-
-      return texto.replace(/^\uFEFF/, '') === RELATORIO ? texto : undefined
-    }, 6000)
-
-    return [
-      Boolean(lido),
-      lido ?? (existsSync(arquivo) ? readFileSync(arquivo, 'utf8') : salvar.texto.slice(0, 200)),
-    ]
-  }
-  const levarAoSite = async () => {
-    for (const tecla of ['a', 'c'])
-      await mesa.chamar('hotkey', {
-        ...ref(editor),
-        element_token: await ficha(mesa, editor),
-        keys: [so.mod, tecla],
-        ...frente,
-      })
-    await espera(200)
-    const copiado = await mesa.chamar('clipboard_read', { include_text: true })
-    const texto = (copiado.dados.text ?? copiado.texto).replaceAll('\r\n', '\n').trim()
-
-    await ir('/chat')
-    await pagina.escrever('Mensagem', texto)
-    const lido = await pagina.texto()
-
-    return [
-      texto === RELATORIO.trim() && lido.includes('Relatório de ação') && lido.includes('pão 8'),
-      texto,
-    ]
-  }
-  const responder = async () => {
-    await ir('/chat')
-    await pagina.escrever('Mensagem', 'O total é 20 🙂')
-    await pagina.clicar('button', 'Mandar')
-
-    return [(await pagina.texto()).includes('Eu: O total é 20 🙂'), 'read on page']
-  }
-  const planilha = async () => {
-    if (!so.calc.length) return [false, 'no LibreOffice']
-    const arquivo = planilhaVazia(so, dentro)
-
-    abrirPlanilha(so, dentro, arquivo)
-    const calc = await janelaDe('conta', 60_000)
-
-    if (!calc) return [false, 'no spreadsheet window']
-    await espera(4000)
-    const C = ref(calc)
-    const conta = { A1: 'cafe', B1: '12', A2: 'pao', B2: '8', A3: 'total', B3: '=B1+B2' }
-    const naFrente = { ...C, ...frente }
-
-    if (!so.celulas && !so.porJanela)
-      naFrente.element_token = await ficha(
-        mesa,
-        calc,
-        /cell|table|grid|data ?item|sheet|document|text/i,
-      )
-    // A Mac names each cell, and the driver sets one by its name without coming to the front.
-    const passos = so.celulas
-      ? Object.entries(conta).map(([endereco, value]) => ({
-          tool: 'set_value',
-          args: { ...C, role: 'textfield', name: endereco, value },
-        }))
-      : Object.values(conta).flatMap((text, i) => [
-          { tool: 'type_text', args: { ...naFrente, text } },
-          { tool: 'press_key', args: { ...naFrente, key: i % 2 ? 'enter' : 'tab' } },
-        ])
-    const lote = await mesa.chamar('run_steps', { steps: passos })
-
-    // On a Mac the save shortcut runs the app's own Save command, from behind.
-    await mesa.chamar('hotkey', { ...(so.celulas ? C : naFrente), keys: [so.mod, 's'] })
-    await espera(2500)
-    const csv = lerPlanilha(so, dentro, arquivo)
-
-    so.foto(path.join(dentro, 'planilha.png'))
-    so.fecharPlanilha()
-
-    return [csv.includes('total,20'), { csv, lote: lote.texto.slice(0, 300) }]
-  }
-
-  await tarefa('1 open a site and search', pesquisar)
-  await tarefa('3 form with 4 fields', formulario)
-  await tarefa('7 answer a web chat', responder)
-  await tarefa('4 write and save in the editor', () => escreverESalvar())
-  await tarefa('5 editor text into the site', levarAoSite)
-  await tarefa('8 spreadsheet with a formula', planilha)
-  await tarefa('2 switch tabs', trocarDeAba)
-
-  if (rodada <= 2) {
-    const inicio = performance.now()
-    const passos = [pesquisar, escreverESalvar, levarAoSite, formulario, responder, trocarDeAba]
-
-    await tarefa('9 six tasks in a row', async () => {
-      const feitos = []
-
-      for (const passo of passos) feitos.push((await passo())[0] === true)
-
-      return [
-        feitos.every(Boolean),
-        { feitos, segundos: Math.round((performance.now() - inicio) / 100) / 10 },
-      ]
-    })
-    await tarefa('10 the app dies midway', async () => {
-      const token = await ficha(mesa, editor)
-
-      so.matarEditor()
-      await espera(400)
-      const morto = await mesa.chamar('type_text', {
-        ...ref(editor),
-        element_token: token,
-        text: 'x',
-      })
-      const [voltou] = await escreverESalvar()
-
-      return [morto.erro && voltou, { erro: morto.texto.slice(0, 200), ms: Math.round(morto.ms) }]
-    })
-  }
-  await Promise.all([web.fechar(), mesa.fechar()])
-  site.fechar()
-
-  return placar
+  await openTalk(p, true)
 }
 
-const mediana = (lista) => {
-  const ordem = lista.toSorted((a, b) => a - b)
-
-  return Math.round(ordem[Math.floor((ordem.length - 1) / 2)] * 10) / 10
+const openSettings = async (p) => {
+  await openTalk(p)
+  await button(p, L('Project settings')).click()
+  await p.page.getByText(L('Who sees it'), { exact: true }).first().waitFor()
+  await wait(1500)
 }
-const resumo = (lista) => ({
-  mediana: mediana(lista),
-  menor: Math.round(Math.min(...lista) * 10) / 10,
-  maior: Math.round(Math.max(...lista) * 10) / 10,
-})
-
-/** Which window opens while a file name is typed, straight at the driver, with its own log on. */
-async function causa() {
-  if (process.platform !== 'win32') return 'Windows only'
-  so.matarEditor()
-  await espera(700)
-  const motor = await abrir({ CUA_LOG: 'warn' })
-
-  await motor.chamar('launch_app', so.abrirEditor())
-  const editor = await janelaDe(so.editorNome)
-
-  await espera(600)
-  await motor.chamar('type_text', {
-    ...ref(editor),
-    element_token: await ficha(motor, editor),
-    text: 'x',
-  })
-  const frente = { delivery_mode: 'foreground' }
-
-  await motor.chamar('hotkey', {
-    ...ref(editor),
-    ...frente,
-    element_token: await ficha(motor, editor),
-    keys: [so.mod, 's'],
-  })
-  const caixa = await ate(async () =>
-    (await janelas()).find((j) => j.pid === editor.pid && j.window_id !== editor.window_id),
-  )
-
-  if (!caixa) return 'no save dialog'
-  await espera(500)
-  const r = await motor.chamar('type_text', {
-    ...ref(caixa),
-    ...frente,
-    element_token: await ficha(motor, caixa, so.papelDoNome, so.campoDoNome),
-    text: path.join(pasta, 'causa.txt'),
-  })
-
-  await espera(300)
-  const registroDoMotor = motor.erros
-  const ids = [...registroDoMotor.matchAll(/id: (\d+)/g)].map(([, id]) => id)
-  const classes = so.classes([...new Set(ids)])
-  const partes = (await elementos(motor, caixa)).map(({ role, label, value }) => ({
-    role,
-    label,
-    value,
-  }))
-
-  so.foto(path.join(pasta, 'causa.png'))
-  await motor.fechar()
-  so.matarEditor()
-
-  return {
-    resposta: r.texto.slice(0, 300),
-    dialogo: caixa.window_id,
-    registro: registroDoMotor.slice(-2500),
-    classes,
-    listas: partes.filter(({ role }) => /list|combo|edit/i.test(role ?? '')).slice(0, 12),
-  }
-}
-
-/** Where the driver tries to go on the network, through a local proxy that lets nothing out. */
-async function rede() {
-  dizer('\n## Network')
-  const saida = {}
-
-  for (const [caso, ligada] of [
-    ['as the Desktop starts it', '0'],
-    ['control, telemetry and update check on', '1'],
-  ]) {
-    const pedidos = []
-    const proxy = createServer((req, res) => {
-      pedidos.push(req.url)
-      res.writeHead(502).end()
-    })
-
-    proxy.on('connect', (req, socket) => {
-      pedidos.push(req.url)
-      socket.on('error', () => {})
-      socket.end('HTTP/1.1 502 Bad Gateway\r\n\r\n')
-    })
-    await new Promise((resolve) => proxy.listen(0, '127.0.0.1', resolve))
-    const porta = `http://127.0.0.1:${proxy.address().port}`
-    const motor = await abrir({
-      ...{ HTTPS_PROXY: porta, HTTP_PROXY: porta, ALL_PROXY: porta },
-      ...{ https_proxy: porta, http_proxy: porta, all_proxy: porta },
-      ...{ CUA_DRIVER_RS_TELEMETRY_ENABLED: ligada, CUA_DRIVER_RS_UPDATE_CHECK: ligada },
-    })
-
-    await motor.chamar('list_windows')
-    await motor.chamar('list_apps')
-    await espera(6000)
-    await motor.fechar()
-    await espera(6000)
-    proxy.closeAllConnections()
-    proxy.close()
-    saida[caso] = pedidos
-    dizer(`${caso}: ${pedidos.length} attempts ${JSON.stringify([...new Set(pedidos)])}`)
-  }
-
-  return saida
-}
-
-const partes = opcoes.so.split(',')
-
-trazerCodigo()
-const resultado = { sistema: `${process.platform} ${process.arch}` }
+const project = async () => (await ana.api('GET', `/teams/${team}/mexerica-projects`)).projects.find((x) => x.id === projectId)
+const noneAsked = (id) => !asked.some((a) => a.n === id)
 
 try {
-  if (partes.includes('destino')) resultado.destino = await destino()
-} catch (erro) {
-  resultado.destino = { falhou: String(erro) }
-  dizer(`destination: ${String(erro)}`)
-}
-janelaAlvo?.kill()
-for (const [parte, fazer] of [
-  ['causa', causa],
-  ['maos', () => comoOBot({ programa, abrir, so, pasta, dizer, ate, espera })],
-  ['rede', rede],
-])
-  if (partes.includes(parte))
-    try {
-      resultado[parte] = await fazer()
-      if (parte === 'causa') dizer(`cause: ${JSON.stringify(resultado.causa)}`)
-    } catch (erro) {
-      resultado[parte] = { falhou: String(erro) }
-      dizer(`${parte}: ${String(erro)}`)
-    }
-if (partes.includes('tarefas')) {
-  resultado.tarefas = {}
-  resultado.tempos = {}
-  for (let rodada = 1; rodada <= Number(opcoes.rodadas); rodada += 1) {
-    try {
-      for (const [titulo, ok] of Object.entries(await tarefas(rodada)))
-        (resultado.tarefas[titulo] ??= []).push(ok)
-    } catch (erro) {
-      ;(resultado.tarefas['round did not finish'] ??= []).push(false)
-      dizer(`round ${rodada}: ${String(erro)}`)
-    }
-  }
-}
-so.matarEditor()
-await Promise.all(abertos.map((motor) => motor.fechar()))
-writeFileSync(path.join(pasta, 'resultado.json'), `${JSON.stringify(resultado, null, 2)}\n`)
-writeFileSync(path.join(pasta, 'resultado.txt'), `${linhas.join('\n')}\n`)
-dizer(`\n${JSON.stringify(resultado, null, 2)}`)
-if (process.env.GITHUB_STEP_SUMMARY)
-  appendFileSync(process.env.GITHUB_STEP_SUMMARY, `\`\`\`\n${linhas.join('\n')}\n\`\`\`\n`)
-const falhou =
-  (resultado.destino && resultado.destino.chegaram !== 0) ||
-  (resultado.maos && !passou(resultado.maos)) ||
-  Object.values(resultado.tarefas ?? {}).some((vezes) => vezes.includes(false))
+  const log = join(out, 'pedidos.jsonl')
+  for (const p of everyone) p.fake = await model({ person: p.name, words: WORDS, log })
+  b = await bench(out, say)
+  // Read only now: the workflow checks out little of the repository until the bench completes it.
+  texts = dictionary('pt-BR')
 
-process.exit(falhou ? 1 : 0)
+  for (const p of everyone) {
+    Object.assign(p, await b.signIn(p.email))
+    await p.api('PATCH', '/auth/me', { name: p.name, username: p.key, avatarURL: '' }).catch((e) => say('sem nome', String(e.message).slice(0, 200)))
+    p.id = (await p.api('GET', '/auth/me')).id
+  }
+  team = (await ana.api('POST', '/teams', { name: 'Loja Piloto' })).team.id
+  for (const p of [bia, caio]) {
+    await ana.api('POST', `/teams/${team}/invitations`, { inviteeEmail: p.email })
+    const invitation = (await p.api('GET', '/invitations')).invitations[0]
+    await p.api('POST', `/invitations/${invitation.id}/accept`)
+  }
+  say('equipe com tres pessoas')
+  for (const p of everyone) Object.assign(p, await b.openApp(p))
+  for (const p of everyone) await dismiss(p)
+  for (const p of [ana, bia]) await setupAi(p)
+  for (const p of [ana, bia]) p.bot = (await p.api('POST', `/agent/bots?teamId=${team}`, { title: p.agent, runtimeId: p.runtime.id })).sessionId
+  const made = await ana.api('POST', `/teams/${team}/mexerica-projects`, { name: PROJECT, repos: [], instructions: `Termine toda resposta com a palavra ${WORDS[0]}.`, visibility: 'members', memberIds: [bia.id] })
+  projectId = (made.project ?? made).id
+  for (const p of [ana, bia]) await openTalk(p, true)
+  await shot(ana, 'conversa-vazia')
+
+  await turn([ana, 1, []])
+  await turn([bia, 2, ['M']])
+  await turn([ana, 3, ['P', 'M']])
+
+  // Adding a person: confirmed on the settings page, then a line in the conversation.
+  await openSettings(ana)
+  await ana.page.locator('label', { hasText: 'Caio' }).getByRole('checkbox').click()
+  await button(ana, L('Save')).click()
+  const asks = await seen(ana, L('Add {name}?', { name: 'Caio' }), 5000)
+  await shot(ana, 'aviso-adicionar-pessoa')
+  check('adicionar pessoa: pede confirmacao e nada muda antes', asks && !(await project()).memberIds.includes(caio.id))
+  await button(ana, L('Add')).click()
+  await until('Caio no projeto', async () => (await project()).memberIds.includes(caio.id))
+  await openTalk(caio, true)
+  check('adicionar pessoa: linha de entrada e conversa anterior', (await seen(caio, L('{name} joined and can read the whole conversation.', { name: 'Caio' }))) && (await seen(caio, 'pergunta-01')))
+  await gallery(caio, 'entrou')
+
+  // Caio has no AI on his computer yet.
+  await write(caio, [], 'pergunta-90 de Caio: sem IA')
+  await button(caio, L('Send')).click()
+  const noAi = await seen(caio, L('Choose an AI on your computer for Agents to answer.'))
+  const noAiRuns = (await readTalk(caio)).runs.map((r) => r.state)
+  check('sem IA: aviso, nenhum pedido a IA alguma', noAi && noAiRuns.join() === 'no_ai' && noneAsked('90'), noAiRuns.join())
+  await gallery(caio, 'sem-ia')
+  await button(caio, L('Choose AI')).click()
+  await wait(3000)
+  await shot(caio, 'sem-ia-escolher-ia')
+  check('sem IA: Escolher IA abre as configuracoes', !(await box(caio).isVisible().catch(() => false)))
+  await setupAi(caio)
+  await openTalk(caio, true)
+
+  await turn([caio, 4, []])
+  await turn([caio, 5, ['P']])
+  await turn([ana, 6, ['M']])
+  await turn([bia, 7, []])
+  await turn([ana, 8, []], [bia, 9, ['M']])
+  await turn([bia, 10, ['P', 'M']])
+  await turn([caio, 11, []])
+  await turn([ana, 12, ['P', 'M']], [caio, 13, ['P']])
+  await turn([bia, 14, []])
+  await turn([ana, 15, ['M']])
+  await turn([caio, 16, []])
+  await turn([bia, 17, ['M']], [caio, 18, ['P']])
+  await turn([ana, 19, ['P']])
+  await turn([bia, 20, ['P', 'M']])
+
+  for (const p of everyone) await openTalk(p, true)
+  const theirs = await seen(caio, L('on {name}’s AI', { name: 'Ana' }))
+  const mine = await seen(ana, L('on your AI'))
+  check('conversa: cada resposta diz em que IA rodou', theirs && mine)
+  await write(ana, [], '@')
+  await wait(1000)
+  await shot(ana, 'menu-citar')
+  const offered = await ana.page.getByRole('option').allInnerTexts()
+  check('so os proprios Agentes aparecem para citar', offered.some((t) => t.includes('Clara')) && !offered.some((t) => t.includes('Otto')), offered.join(', '))
+  await gallery(ana, 'conversa')
+
+  // Bia's computer off: her message is sent from another signed-in session of hers.
+  await bia.close()
+  await until('computador de Bia desligado', async () => !(await bia.api('GET', `/teams/${team}/agent-runtimes`)).runtimes.some((r) => r.id === bia.runtime.id && r.local?.online), 120_000)
+  const messageId = randomUUID()
+  await bia.api('POST', talkPath(), { messageId, text: '@Otto pergunta-91 de Bia: desligado', agentIds: [bia.bot] })
+  questions.set('91', { p: bia, agents: ['Otto'] })
+  const state = () => readTalk(bia).then((t) => t.runs.find((r) => r.messageId === messageId)?.state)
+  await until('execucao sem computador', async () => (await state()) !== 'running', 60_000)
+  check('computador desligado: ninguem responde e nenhum pedido sai', (await state()) === 'no_computer' && noneAsked('91'), await state())
+  Object.assign(bia, await b.openApp(bia))
+  await setupAi(bia)
+  await openTalk(bia, true)
+  check('computador desligado: aviso com Pedir de novo', (await seen(bia, L('Nobody answered: your computer is off.'))) && (await button(bia, L('Ask again')).isVisible()))
+  await gallery(bia, 'desligado')
+  await button(bia, L('Ask again')).click()
+  await until('resposta ao pedir de novo', async () => (await state()) === 'done', 180_000).catch((e) => say(String(e.message).slice(0, 200)))
+  await verify('91', { word: WORDS[0] })
+
+  // Instructions changed: the others are told, and the next answer follows the new ones.
+  await openSettings(ana)
+  await ana.page.locator('textarea').filter({ hasText: WORDS[0] }).fill(`Termine toda resposta com a palavra ${WORDS[1]}.`)
+  await button(ana, L('Save')).click()
+  await until('Instrucoes salvas', async () => (await project()).instructions.includes(WORDS[1]))
+  await openTalk(bia, true)
+  const told = await seen(bia, new RegExp(L('{name} changed the project’s Instructions today at {time}.', { name: 'Ana', time: '\\d\\d:\\d\\d' }).replace(/\./g, '\\.')))
+  check('Instrucoes mudadas: aviso com quem e quando', told)
+  await gallery(bia, 'instrucoes')
+  const changed = await send(bia, 92, [])
+  await verify(changed.id, { word: WORDS[1] })
+
+  // Removing a person: they stop reading and sending.
+  await write(bia, [], 'pergunta-93 de Bia: depois de sair')
+  await openSettings(ana)
+  await ana.page.locator('label', { hasText: 'Bia' }).getByRole('checkbox').click()
+  await button(ana, L('Save')).click()
+  await until('Bia fora do projeto', async () => !(await project()).memberIds.includes(bia.id))
+  await bia.page.bringToFront()
+  await button(bia, L('Send')).click({ timeout: 5000 }).catch(() => say('o botao de enviar ja saiu da tela de Bia'))
+  await wait(3000)
+  await shot(bia, 'removida')
+  const read = await bia.ask('GET', talkPath())
+  const sent = await bia.ask('POST', talkPath(), { messageId: randomUUID(), text: 'pergunta-93 de Bia: outra sessao', agentIds: ['project'] })
+  const kept = (await readTalk(ana)).messages.some((m) => m.text.includes('pergunta-93'))
+  check('pessoa removida: nao le nem envia', read.status === 404 && sent.status === 404 && !kept && noneAsked('93'), `ler ${read.status}, enviar ${sent.status}`)
+  await openTalk(bia, true).catch(() => {})
+  await shot(bia, 'removida-depois')
+  check('pessoa removida: o projeto sai do app dela', !(await bia.page.getByText(PROJECT, { exact: true }).first().isVisible().catch(() => false)))
+
+  // Opening to the whole team is confirmed too, and leaves a line.
+  await openTalk(ana, true)
+  await openSettings(ana)
+  await ana.page.getByLabel(L('Who sees it'), { exact: true }).first().click()
+  await ana.page.getByRole('option', { name: L('Everyone in the team'), exact: true }).click()
+  await button(ana, L('Save')).click()
+  const warned = await seen(ana, L('Open to the whole team?'), 5000)
+  await shot(ana, 'aviso-abrir-para-a-equipe')
+  check('abrir para a equipe: pede confirmacao e nada muda antes', warned && (await project()).visibility === 'members')
+  await button(ana, L('Open to the team')).click()
+  await until('aberto para a equipe', async () => (await project()).visibility === 'team')
+  await openTalk(ana, true)
+  check('abrir para a equipe: linha na conversa', await seen(ana, L('The whole team can now read the whole conversation.')))
+  await gallery(ana, 'aberto')
+
+  // At the end, over everything that reached every simulated AI.
+  const posts = asked.filter((a) => a.method === 'POST' && !a.path.endsWith('count_tokens') && a.talk)
+  const expected = [...questions.values()].reduce((sum, q) => sum + q.agents.length, 0)
+  const wrong = asked.filter((a) => a.n && (a.person !== questions.get(a.n)?.p.name || a.key !== questions.get(a.n)?.p.apiKey))
+  const wrongKey = asked.filter((a) => a.method === 'POST' && a.key !== everyone.find((p) => p.name === a.person).apiKey)
+  check('total: um pedido por Agente citado, nenhum em conta alheia', posts.length === expected && !wrong.length && !wrongKey.length, `${posts.length} de ${expected} pedidos; ${wrong.length} em conta alheia; ${wrongKey.length} com chave alheia`)
+} catch (e) {
+  check('roteiro ate o fim', false, String(e?.stack ?? e).slice(0, 1500))
+  for (const p of everyone)
+    if (p.page) {
+      await shot(p, `falha-${p.key}`)
+      writeFileSync(join(out, `falha-${p.key}.txt`), await p.page.locator('body').innerText().catch(() => ''))
+    }
+}
+const numbered = results.filter((r) => /^mensagem (0\d|1\d|20) de /.test(r.name))
+say(`MENSAGENS ${numbered.filter((r) => r.ok).length} de 20 | conferencias ${results.filter((r) => r.ok).length} de ${results.length}`)
+await b?.stop()
+process.exit(failures ? 1 : 0)
