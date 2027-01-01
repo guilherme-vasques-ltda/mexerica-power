@@ -26,9 +26,9 @@ const ACTS = list(`
 const WHERE = list(`
   there here this that one it the a button link please now can you just
   left right top bottom first second third last middle blue green red orange yellow black white gray grey
-  purple pink big small in on at to of and then yes ok
+  purple pink big small in on at to of and then
   ali aqui aí lá isso isto esse essa este esta nesse nessa neste nesta nisso nisto aquele aquela naquele naquela
-  o os as no na nos nas em do da de e por favor pode podes agora só botão link
+  o os as na nos nas em do da de e por favor pode podes agora só botão link
   direita esquerda cima baixo primeiro primeira segundo segunda terceiro terceira último última meio
   azul verde vermelho vermelha laranja amarelo amarela preto preta branco branca cinza roxo roxa rosa grande pequeno
   ahí aquí allí allá acá eso esto ese esa este esta aquel el la los las en del al y puedes ahora botón
@@ -62,19 +62,39 @@ const JOINED = list(`
   คลิกที่ คลิก กดที่ กด แตะ ต่อไป ทำต่อ ไปต่อ ถัดไป ตรงนั้น ตรงนี้ ที่นั่น ที่นี่ อันนั้น อันนี้ ปุ่ม สีน้ำเงิน สีฟ้า สีเขียว สีแดง ขวา ซ้าย
 `).sort((a, b) => b.length - a.length)
 
+/** They go along with the others, and alone they point at nothing. */
+const FILLS = new Set(
+  list(`
+    it the a link please now can you just in on at to of and then
+    o os as na nos nas em do da de e por favor pode podes agora só
+    el la los las en del al y puedes ahora ce cet cette le les sur à du maintenant il lo sul sulla ora
+    der die den dem an auf bitte jetzt ten ta tę w na teraz proszę на пожалуйста сейчас будь ласка зараз
+    di itu ini yang tolong sekarang पर को अब कृपया এখন দয়া করে پر کو اب براہ کرم ko upe
+    を の に で は ください 해줘 을 를 的 吧 请 請
+  `),
+)
 const KNOWN = new Set([...ACTS, ...WHERE])
+/** In Portuguese "no" is "on the", as in "clica no azul". In the other languages it refuses. */
+const ON_THE =
+  /(?<!\p{L})((?:cli(?:que|ca)|apert[ea]|pression[ea]|carreg(?:ue|a))[rs]?)\s+no(?=\s+\p{L})/gu
 const UNSPACED = /[\p{scx=Han}\p{scx=Hira}\p{scx=Kana}\p{scx=Hang}\p{scx=Thai}]/u
 
 /** Whether the whole request only points at something on the screen, or says to go on. */
 export function pointsAt(request: string): boolean {
-  const text = request.normalize('NFKC').toLowerCase()
+  const text = request.normalize('NFKC').toLowerCase().replace(ON_THE, '$1')
 
-  if (text.length > 80 || !/\p{L}/u.test(text)) return false
+  if (text.length > 80) return false
   if (UNSPACED.test(text)) {
-    const rest = JOINED.reduce((left, word) => left.replaceAll(word, ' '), text)
+    const found: string[] = []
+    const rest = JOINED.reduce((left, word) => {
+      if (left.includes(word)) found.push(word)
 
-    return !/\p{L}/u.test(rest)
+      return left.replaceAll(word, ' ')
+    }, text)
+
+    return !/\p{L}/u.test(rest) && found.some((word) => !FILLS.has(word))
   }
+  const words = text.match(/[\p{L}\p{M}'’-]+/gu) ?? []
 
-  return (text.match(/[\p{L}\p{M}'’-]+/gu) ?? []).every((word) => KNOWN.has(word))
+  return words.every((word) => KNOWN.has(word)) && words.some((word) => !FILLS.has(word))
 }
