@@ -1018,6 +1018,21 @@ test('a scoped stock record integrates with Gmail, survives ordinary schedule ed
   expect(await list()).toEqual([])
 })
 
+test('mailing lists and bulk notifications cannot start a stock watch even without a copy', async () => {
+  for (const [name, value] of [
+    ['List-ID', '<alerts.example.test>'],
+    ['Precedence', 'LiSt'],
+    ['Precedence', 'bulk'],
+  ] as const) {
+    const message = letter(false)
+
+    message.payload?.headers?.push({ name, value })
+    thread = [message]
+    await expect(createStockWatch()).rejects.toThrow()
+    expect(await list()).toEqual([])
+  }
+})
+
 test('ending the stock condition discards its private source and leaves the original deadline', async () => {
   const record = await createStockWatch()
 
