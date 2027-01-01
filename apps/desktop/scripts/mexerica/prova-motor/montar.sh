@@ -8,7 +8,6 @@ mkdir -p ~/src ~/t; cd ~/src; git init -q .
 curl -fsSL -o /tmp/old.zip https://github.com/guilherme-vasques-ltda/mexerica-power/releases/download/desktop-v0.186.1/Mexerica-0.186.1-arm64.zip &
 git fetch -q --depth 1 https://github.com/guilherme-vasques-ltda/mexerica-power.git $REV; git checkout -q FETCH_HEAD
 s source "$(git rev-parse HEAD)"
-node "$HERE/watch-trace.mjs"
 npm install --no-audit --no-fund --silent --prefix ~/t bun@1.4.5 pnpm@10.34.9
 export PATH="$HOME/t/node_modules/.bin:$PATH"; command -v go >/dev/null || brew install --quiet go >/dev/null
 wait; unzip -q -o -j /tmp/old.zip 'Mexerica.app/Contents/Resources/local-runtime/openab' -d ~/t

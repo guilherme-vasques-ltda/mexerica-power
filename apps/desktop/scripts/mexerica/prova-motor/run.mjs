@@ -70,7 +70,31 @@ try {
     console.log('Watch status:', at, { phase: view?.watch?.phase, mode: current?.mode, state: current?.state })
   }
   const send = (request) => panel.evaluate(`window.mexericaSkyberga.host.request(${JSON.stringify(request)})`)
-  const shot = (name) => spawnSync('screencapture', ['-x', join(out, name)], { stdio: 'ignore' })
+  const shot = async (name) => {
+    const targets = await (await fetch(`${app.cdp}/json/list`)).json()
+    const target = targets.find(({ url }) => url.includes('skyberga-hud.html'))
+    const socket = new WebSocket(target.webSocketDebuggerUrl)
+    try {
+      const image = await new Promise((resolve, reject) => {
+        const timeout = setTimeout(() => reject(new Error('Panel screenshot timed out')), 5000)
+        socket.onopen = () => socket.send(JSON.stringify({ id: 1, method: 'Page.captureScreenshot', params: { format: 'png' } }))
+        socket.onmessage = ({ data }) => {
+          const reply = JSON.parse(String(data))
+          if (reply.id !== 1) return
+          clearTimeout(timeout)
+          if (reply.result?.data) resolve(reply.result.data)
+          else reject(new Error('Panel screenshot unavailable'))
+        }
+        socket.onerror = () => {
+          clearTimeout(timeout)
+          reject(new Error('Panel screenshot connection failed'))
+        }
+      })
+      writeFileSync(join(out, name), Buffer.from(image, 'base64'))
+    } finally {
+      socket.close()
+    }
+  }
   await until('background mode', async () => {
     const result = await panel.evaluate(`(async () => {
       const session = window.mexericaSkyberga.session
@@ -91,15 +115,15 @@ try {
       choices = view?.choices?.filter(({ title }) => title === 'Status da bancada')
       return choices?.length === (second ? 2 : 1)
     })
-    if (serial < 5) shot('escolher.png')
+    if (serial === 1) await shot('escolher.png').catch((error) => console.log(error.message))
     await status('before start')
     await send({ type: 'watchStart', id: choices[second ? 1 : 0].id, minutes: 15 })
     await status('after start')
     await until('watch starts', async () => ['watching', 'unavailable'].includes((await frame())?.phase), 12_000)
-    if (serial < 5) shot('vigiando.png')
     await sleep(6100)
     await status('baseline')
     if ((await frame())?.phase !== 'watching') throw new Error('Fixture text baseline is unreadable')
+    if (serial === 1) await shot('vigiando.png').catch((error) => console.log(error.message))
   }
   const stop = async () => {
     await send({ type: 'watchStop' })
@@ -118,7 +142,7 @@ try {
     try { await until('watch alert', async () => (await frame())?.phase === 'found', 14_000) } catch { found = false }
     await status('after change')
     emit({ case: i + 1, expected: true, found, delayMs: found ? Date.now() - began : null })
-    if (found && i === 0) shot('aviso.png')
+    if (found && i === 0) await shot('aviso.png').catch((error) => console.log(error.message))
     await stop()
   }
   for (const text of ['Exportação concluída com erros', 'Outra exportação terminou', 'Em andamento 100%', 'Exportação não concluída', 'Exportação cancelada', 'Sem resultado', 'Quase concluída', 'Pendente', 'Erro ao exportar', 'A exportação terminará em breve', 'Novo rascunho']) {
