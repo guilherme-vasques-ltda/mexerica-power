@@ -21,11 +21,7 @@ export function SharedVault({
     <div className="project-home">
       <section className="project-settings" aria-label={t('Vault')}>
         <header className="project-home-bar">
-          <IconButton
-            label={t('Back')}
-            icon={<ArrowLeft aria-hidden />}
-            onClick={onBack}
-          />
+          <IconButton label={t('Back')} icon={<ArrowLeft aria-hidden />} onClick={onBack} />
           <div className="project-home-title">
             <h1>{t('Vault')}</h1>
             <p>{project.name}</p>
