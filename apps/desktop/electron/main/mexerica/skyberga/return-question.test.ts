@@ -63,6 +63,7 @@ test('only a Return in a field that may send is asked about', () => {
   assert.equal(sends({ role: 'AXTextArea', label: 'Write\nhere' }), 'send')
   assert.equal(sends({ role: 'AXTextField', label: 'Search' }), null)
   assert.equal(sends({ role: 'AXTextField', nameField: true }, 'com.apple.finder'), null)
+  assert.equal(sends({ role: 'AXTextField' }, 'com.apple.finder'), null)
   assert.equal(sends({ role: 'AXButton', label: 'OK' }), null)
   assert.equal(sends({ role: 'AXTextArea' }, 'com.apple.Notes'), null)
   assert.equal(sends({ role: 'AXTextArea' }, undefined, 'tab'), null)

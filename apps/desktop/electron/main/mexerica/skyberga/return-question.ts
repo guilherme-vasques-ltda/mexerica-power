@@ -29,8 +29,9 @@ export function returnThatSends(
   window: StepWindow | null | undefined,
   focus: (window: StepWindow) => AxFacts | null,
 ): WorkStep | null {
-  if (step.ends || step.stays || step.name || step.saveAs || !window || !returns(step.direct))
-    return null
+  if (step.ends || step.stays || step.name || step.saveAs || !returns(step.direct)) return null
+  // There it starts or ends a name, and nothing is ever sent.
+  if (!window || window.bundleId === 'com.apple.finder') return null
   const field = fieldInFocus(focus(window))
   const sends = field && sendsOnReturn([field, step], NO_DRAFTS, window.bundleId)[1]
 
