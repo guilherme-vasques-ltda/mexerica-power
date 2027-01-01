@@ -1,11 +1,10 @@
 // The book's index as a tree: chapters, the pages inside them and the team's notes.
-import { ChevronRight } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
-import { IconButton } from '../../../components/ui/icon-button'
 import { t } from '../../../i18n'
 
 import { ancestorsOf, childrenOf, readingOrder } from './book'
+import { WikiTreeToggle } from './WikiTreeToggle'
 
 import type { WikiPage } from '../../../../shared/mexerica/project-wiki.ts'
 import type { KeyboardEvent } from 'react'
@@ -26,6 +25,7 @@ type Row = {
   parentKey?: string
   wait: boolean
 }
+
 export function WikiTree({
   pages,
   view,
@@ -235,34 +235,10 @@ export function WikiTree({
             <span className="min-w-0">{row.label}</span>
           </button>
           {row.kind === 'page' && row.hasChildren && row.page && (
-            <IconButton
-              label={
-                row.expanded
-                  ? t('Close {title}', { title: row.label })
-                  : t('Open {title}', { title: row.label })
-              }
-              aria-expanded={row.expanded}
-              tabIndex={-1}
-              size="md"
-              className="[&_svg]:size-3.5"
-              icon={
-                <ChevronRight
-                  aria-hidden
-                  className={
-                    row.expanded
-                      ? 'rotate-90 transition-transform duration-150 motion-reduce:transition-none'
-                      : 'transition-transform duration-150 rtl:rotate-180 motion-reduce:transition-none'
-                  }
-                />
-              }
-              onClick={(event) => {
-                event.stopPropagation()
-                toggle(row.page!.id, row)
-                const item =
-                  event.currentTarget.parentElement?.querySelector<HTMLElement>('[role="treeitem"]')
-
-                item?.focus()
-              }}
+            <WikiTreeToggle
+              title={row.label}
+              expanded={row.expanded}
+              onToggle={() => toggle(row.page!.id, row)}
             />
           )}
         </div>

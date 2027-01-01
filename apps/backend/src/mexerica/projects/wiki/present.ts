@@ -44,10 +44,10 @@ export async function wikiView(
   const auto = doc?.auto ?? { on: false, userId: '', perDay: WIKI_LIMITS.defaultPerDay }
   const mine = Boolean(auto.userId) && auto.userId === actor.userId
   // When a page this person sees last changed; the record itself also moves for work still to do.
-  const latest = shown.pages
-    .map((page) => page.changedAt.toISOString())
-    .toSorted()
-    .at(-1)
+  const latest = shown.pages.reduce<Date | undefined>(
+    (last, { changedAt }) => (last && last >= changedAt ? last : changedAt),
+    undefined,
+  )
   const why = doc?.pending?.until && doc.pending.until > now ? doc.pending.why : undefined
 
   return {
@@ -92,6 +92,6 @@ export async function wikiView(
         }),
       )
       .slice(0, WIKI_LIMITS.recentChanges),
-    ...(latest ? { updatedAt: latest } : {}),
+    ...(latest ? { updatedAt: latest.toISOString() } : {}),
   }
 }
