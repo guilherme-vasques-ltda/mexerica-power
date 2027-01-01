@@ -8,6 +8,8 @@ import { closeDb, connectDb, db } from '@/lib/db'
 
 import { stockDenial } from '../cloud-binding/gate'
 import { applyRenewalAccess } from '../cloud-binding/renewal-access'
+import { endPreviousInstall } from '../cloud-binding/reinstall'
+import { startRelocation } from '../cloud-binding/relocation'
 import { reclaimStockMachine } from '../cloud-stock/reclaim'
 import { advanceCloudRenewal } from '../cloud-commerce/renewal-events'
 import { renewalRecord } from '../cloud-commerce/renewal-record'
@@ -699,6 +701,71 @@ describe.skipIf(!enabled)('reclaiming retained machines', () => {
     expect(unanswered.status).toBe(409)
     expect(await unanswered.json()).toEqual({ error: { code: 'provider_unavailable' } })
     expect((await cloudCheckouts().findOne({ _id: order._id }))?.paymentReview).toBeUndefined()
+  })
+
+  test('a reclaim in progress cannot start a relocation', async () => {
+    const machine = await preparedMachine()
+    const { order, buyerTeam } = await paidOrder(machine.machineId)
+    const destination = await preparedMachine()
+    const at = new Date(NOW.getTime() + 1)
+
+    await stockOrders().updateOne({ _id: order._id }, { $set: { reclaimingAt: at } })
+    await expect(
+      startRelocation(
+        { id: OPERATOR_ID, role: 'owner' },
+        {
+          teamId: buyerTeam.teamId,
+          orderId: order._id,
+          target: { machineId: destination.machineId, generation: destination.generation },
+          restoreId: 'restore-reclaim-race',
+        },
+        at,
+      ),
+    ).rejects.toMatchObject({ code: 'relocation_changed' })
+    expect((await stockOrders().findOne({ _id: order._id }))?.relocation).toBeUndefined()
+    expect((await stockMachines().findOne({ _id: destination.machineId }))?.orderId).toBeUndefined()
+  })
+
+  test('ending an install uses its device owner and retires the old Box', async () => {
+    const machine = await preparedMachine()
+    const { order, buyerTeam } = await paidOrder(machine.machineId)
+    const device = await agentDevices().findOne({
+      deviceId: order.deviceId,
+      'box.teamId': buyerTeam.teamId,
+    })
+
+    if (!device) throw new Error('Expected the delivered stock device')
+    await stockOrders().updateOne({ _id: order._id }, { $set: { userId: '' } })
+    await stockMachines().updateOne(
+      { _id: machine.machineId },
+      { $set: { generation: order.generation + 1 } },
+    )
+    let connected = true
+    const tunnelOwners: string[] = []
+    const sessions: SessionDeps = {
+      bus: {
+        publish: async () => {
+          connected = false
+        },
+      } as never,
+      presence: {
+        get: async (userId: string) => {
+          tunnelOwners.push(userId)
+
+          return connected
+        },
+      } as never,
+    }
+
+    await endPreviousInstall(machine.machineId, sessions)
+
+    expect(tunnelOwners).toEqual([device.userId])
+    expect(
+      (await agentDevices().findOne({ userId: device.userId, deviceId: order.deviceId }))?.box,
+    ).toMatchObject({ retiredAt: expect.any(Date) })
+    expect(
+      (await listTeamBoxes(buyerTeam.teamId)).some(({ deviceId }) => deviceId === order.deviceId),
+    ).toBe(true)
   })
 
   test('paid or pending after keepUntil is reviewed and notified once before reclaim', async () => {
