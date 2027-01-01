@@ -48,6 +48,9 @@ const idOrNone = z.union([id, z.literal('none')])
 export const listQuery = z
   .object({
     state: list(id),
+    stateType: list(
+      z.enum(['triage', 'backlog', 'unstarted', 'started', 'completed', 'canceled', 'duplicate']),
+    ),
     assignee: list(idOrNone),
     label: list(id),
     priority: list(z.coerce.number().int().min(0).max(4)),

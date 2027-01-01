@@ -138,3 +138,29 @@ Em servidor compatível, **Fluxos de trabalho** tem pesquisa por nome, revisão 
 - No computador, **Wiki** também fica nos projetos compartilhados. Filtre só notas e decisões ativas. **Citada por** conta o conjunto visível inteiro e mostra quatro itens antes de **Mostrar tudo**. **Para conferir** aponta versões alteradas. A confirmação preserva o autor, o texto e a ordem da nota.
 - Antes de esquecer ou apagar uma nota compartilhada, mostrar o texto e pedir confirmação. Cancelar não altera a nota. Se o servidor entregar notas sem dados de citação, manter a edição de texto e ocultar as ações de citação.
 - As decisões com condições são editadas no histórico de decisões. Na lista de notas, podem ser citadas e consultadas, sem receber acréscimos de texto livre.
+
+## Issues do Linear (Desktop)
+
+`mexerica/project-issues/` (`ProjectIssues`): a área das issues de um projeto. Só aparece se o servidor anuncia `projectIssues`.
+
+- **Cabeçalho**: Issues e o nome do projeto; o que está ligado com "atualizado agora", a hora da última leitura, "Agente não escreve" ou a falha; lista ou quadro, atalhos e **Criar issue** (primário).
+- **Barra**: Todas, Ativas, Backlog, Minhas; **Filtrar**, os filtros escolhidos como etiquetas removíveis, pesquisa e **Exibir**.
+- **Lista**: grupos pelos estados da equipe no Linear, com a ordem e as cores dele. Cada linha: prioridade, estado, identificador, título, Trabalho ligado, rótulos, prazo, subissues (abrem no lugar) e responsável.
+- **Quadro**: uma coluna por estado; arrastar muda o estado. Entre equipes, não move e diz por quê.
+- **Mudanças** aparecem na hora e voltam com o motivo que o Linear deu quando ele recusa.
+- **Avisos**, um por vez, abaixo da barra: sem conexão; não atualizou o Linear; não atualizou a leitura; só leitura; o sim de cada pessoa; Trabalho sem issue.
+- **Sem acesso**, sem ligação ou Linear fora: aviso no meio, sem nenhum nome do Linear.
+- **Atalhos**: C criar, J e K andar, Enter abrir, S estado, P prioridade, A responsável, I pegar para mim, L rótulo, B lista ou quadro, F filtrar, / pesquisar, ? ajuda. Calam enquanto se digita ou há lista ou janela aberta.
+- **Prévia**: `apps/desktop/test-fixtures/projects/issues.html?screen=…` (os nomes estão no topo de `issues.tsx`), com dados inventados.
+
+### A página de uma issue
+
+Abre por cima da lista, que fica montada: voltar cai na mesma linha e rolagem.
+
+- **Cabeçalho**: voltar, caminho das issues mãe, como está o Linear, "n de m" com anterior e próxima (da lista de onde veio, ou das irmãs) e abrir no Linear.
+- **Título e descrição** editados no lugar, salvos ao sair; Esc cancela. Se mudou no Linear enquanto a pessoa digitava, as duas versões aparecem e ela escolhe.
+- **Agora**: os Trabalhos, com Agente, estado e pull request; sem nenhum, **Iniciar Trabalho**.
+- **Subissues**: quantas prontas e a barra; abrem em níveis; criar (várias linhas criam várias), ligar existente, mover (arrasto, menu ou Alt+setas) e soltar.
+- **Atividade**: comentários, mudanças, pull requests e resultados numa linha só; o que o Agente escreveu leva a etiqueta **Agente**. Mudanças seguidas da mesma pessoa viram uma.
+- **Comentar** fica sempre embaixo; o rascunho sobrevive a uma falha e a ir e voltar.
+- **Propriedades** ao lado.
