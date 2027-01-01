@@ -41,7 +41,7 @@ describe('push templates (MEP-402)', () => {
   })
 
   test('a Task without an answer is said in every language the apps ship', () => {
-    for (const name of ['noReplyAsk', 'noReplyNotice']) {
+    for (const name of ['noReplyAsk', 'noReplyNotice', 'limitAskNotice']) {
       const said = SUPPORTED_LANGUAGES.map((language) => pushTemplate(language, name))
 
       expect(said.filter((line) => line === said[0])).toHaveLength(1)

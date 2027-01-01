@@ -27,9 +27,19 @@ export const refusal = (label: string) => new AppError(409, 'runtime_not_accepti
 export const isRuntimeRefusal = (error: unknown) =>
   error instanceof AppError && error.code === 'runtime_not_accepting_message'
 
-/** Out of usage that the allowance resetting ends. */
-export const outOfUsageUntilReset = (error: unknown): boolean =>
+const limitResets = (error: unknown) =>
   Boolean(runtimeUsageExhaustedMessage(error)) && usageNoticeResets(claudeNotice(error) ?? '')
+
+/**
+ * Out of usage that the allowance resetting ends. A limit can arrive in the middle of a turn: one
+ * that had answered or run a tool by then is recorded, as sending it again would run its tools a
+ * second time.
+ */
+export const outOfUsageUntilReset = (error: unknown): boolean =>
+  limitResets(error) && !turnProduced(error)
+
+/** The same limit, once the turn had acted: it is recorded, and never runs again by itself. */
+export const limitCutTurn = (error: unknown): boolean => limitResets(error) && turnProduced(error)
 
 /**
  * The provider's own words behind an adapter's refusal: Codex reports them as a failed
