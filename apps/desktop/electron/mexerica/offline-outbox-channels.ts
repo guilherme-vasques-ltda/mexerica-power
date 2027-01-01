@@ -15,9 +15,10 @@ import { sendsAsOneArchive } from '../fileTransfer/upload'
 import { zipEntriesToFile } from '../fileTransfer/zip'
 
 import { attachmentScope } from './draft-scope'
+import { engineHold } from './engine-hold'
 import { onUnsentMessage } from './keep-unsent'
 import { keepAnnouncedIn, offlineSendAnnounced } from './offline-announced'
-import { alreadyThere, announced, post, uploadKept } from './offline-delivery'
+import { alreadyThere, announced, held, post, uploadKept } from './offline-delivery'
 import { messageText, offlineOutbox } from './offline-outbox'
 import { offlineSender } from './offline-send'
 import { unfinishedTransfer } from './resumable'
@@ -69,6 +70,7 @@ const sender = offlineSender<Sending>(store, {
     return account?.userId ? { ...account, hub: account.api, userId: account.userId } : null
   },
   online: () => net.isOnline(),
+  held,
   once: announced,
   arrived: alreadyThere,
   upload: (account, scope, send, progress, signal) =>
@@ -91,6 +93,8 @@ const sender = offlineSender<Sending>(store, {
 authSession.subscribe((next) => {
   if (next.token) sender.kick()
 })
+
+engineHold.onUpdated(() => sender.kick())
 
 /** Copies what was picked: the original may be moved, changed or deleted before it goes. */
 async function keepFiles(id: string, paths: string[]): Promise<KeptFile[]> {

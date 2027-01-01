@@ -558,7 +558,7 @@ export function initLocalRuntime(): void {
   ;(browserStreams as { start?: () => void }).start?.()
   watchChromeBridge(() => tunnel?.sendStatus())
   sleep.initSleepPrevention(broadcastState)
-  startEngineUpdates(userEnv)
+  startEngineUpdates(userEnv, (provider) => controller.refresh(false, [provider]))
   // One pass on its own, well after launch: the size of the workspace is worth
   // knowing, and not worth slowing a start for.
   startDiskMaintenance({
