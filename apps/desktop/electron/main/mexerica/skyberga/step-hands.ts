@@ -253,6 +253,7 @@ export function createStepHands(deps: Deps) {
     cursor: deps.cursor ?? deps.focus,
     turn: deps.turn,
     matchesDraft: readBack.matchesDraft,
+    message: readBack.message,
     arrives,
     async returnTo(target: StepWindow, grant: SkybergaGrant, signal: AbortSignal) {
       if (
