@@ -5,6 +5,10 @@ import type {
   CornerBrowserView,
 } from '../../../shared/mexerica/skyberga-corner.ts'
 
+const language = process.argv.find((arg) => arg.startsWith('--mexerica-locale='))
+
+if (language) localStorage.setItem('nuphos.locale', language.split('=')[1])
+
 const page: CornerBrowserPage = {
   current: () => ipcRenderer.invoke(`${CORNER_PAGE_IPC}:current`),
   resize: (height) => ipcRenderer.invoke(`${CORNER_PAGE_IPC}:resize`, height),

@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 707] -- One loop decides what each step may do next. */
+/* eslint max-lines: ["error", 727] -- One loop decides what each step may do next. */
 // Work in several steps across apps. It keeps what is left to do, waits out a pause, gives a slow
 // screen time to catch up and stops only when it is done or no longer knows what happened.
 import { randomUUID } from 'node:crypto'
@@ -27,6 +27,7 @@ import { changedBeforeSend, noteHeld, runThroughPause } from './step-held.ts'
 import { answeredBy } from './page-answer.ts'
 import { previewLocked } from './preview-lock.ts'
 import { norm } from './named-alike.ts'
+import { savesEvent } from './calendar-event.ts'
 import { createNameSteps } from './step-name.ts'
 import { returnThatInvites, returnThatSends, searchReturn } from './return-question.ts'
 import { openedLate, settledScreen } from './step-open.ts'
@@ -56,7 +57,7 @@ import type { SkybergaSessionController } from './session-controller.ts'
 import type { SkybergaWork } from './work.ts'
 import type { createStepHands } from './step-hands.ts'
 import type { PendingDraft } from './step-draft.ts'
-import type { StepWindow } from './window-view.ts'
+import type { Sight, StepWindow } from './window-view.ts'
 import type { StepReport, WorkReport } from './step-left.ts'
 import type { Job, ResultRequest } from './step-result.ts'
 import type { WorkStep } from './work-step.ts'
@@ -261,15 +262,15 @@ export function createStepWork(deps: Deps) {
         // A key on "Approve" says nothing of what it answers: the person does it.
         if (target && pressesAnswer(step, step.presses && deps.cursor(target.window)))
           return fail('locked')
+        let seen: Sight | null = null
         const sends =
           returnThatSends(step, target?.window, deps.cursor) ??
           // A window nobody could read may have such a button.
-          (await returnThatInvites(
-            step,
-            target?.window,
-            deps.cursor,
-            async () => (await look())?.sends?.() ?? true,
-          ))
+          (await returnThatInvites(step, target?.window, deps.cursor, async () => {
+            seen = await look()
+
+            return seen?.sends?.() ?? true
+          }))
 
         if (sends) {
           step = sends
@@ -443,6 +444,18 @@ export function createStepWork(deps: Deps) {
           drafts = afterStep({ ...drafts, site: target?.window.site }, step)
         }
 
+        const event =
+          sent && target
+            ? await savesEvent(
+                step,
+                seen,
+                look,
+                () => deps.cursor(target.window),
+                async () => (await run(step)).sent,
+                signal,
+              )
+            : null
+
         if (signal.aborted && sent) report('uncertain')
         if (signal.aborted) return 'stopped'
         if (step.keepsGoing && performance.now() < scrollUntil) {
@@ -454,6 +467,12 @@ export function createStepWork(deps: Deps) {
             await pauseFor(SCROLL_PAUSE_MS, signal)
             continue
           }
+        }
+        if (event !== null) {
+          if (!event) current.report.unsaved = true
+          report(event ? 'done' : 'unconfirmed', undefined, { sentItem: false, event })
+          await place.settle(index, event)
+          break
         }
         const sentItem =
           sent &&
@@ -559,6 +578,7 @@ export function createStepWork(deps: Deps) {
 
       current.report.screen = ending === 'failed' && cut ? sight.screen : screen
     }
+    if (sight?.event === 'plain' || sight?.event === 'editor') current.report.unsaved = true
     if (sight) shown = shownAfter(sight, current, safariForm(sight))
     const { report } = current
     const { reason } = report.steps.at(-1) ?? {}

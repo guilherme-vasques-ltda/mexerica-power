@@ -169,9 +169,14 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
     voiceConnection: live.voiceConnection,
     controller,
     keychain: core.keychain,
-    load: async () => ({ ...values(), ...watch?.settings(), decision: decision() }),
-    update: async (_, { windowWatch, ...patch }, status) => {
+    load: async () => {
+      const settings = { ...values(), ...watch?.settings(), ...corner.settings() }
+
+      return { ...settings, decision: decision() }
+    },
+    update: async (_, { windowWatch, cornerBrowser, ...patch }, status) => {
       if (windowWatch !== undefined) watch?.setting(windowWatch)
+      if (cornerBrowser !== undefined) corner.setSetting(cornerBrowser)
       if (patch.enabled === false || patch.quick || patch.userApps) void core.ink.clear('session')
 
       const saved = core.prefs.update(core.account(), ownDecisionPatch(patch, decision), status)
@@ -203,6 +208,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
   const quickHost = createQuickHostHooks(core, undefined, undefined, undefined, quiet.setVolume)
   const corner = startCornerBrowser({
     partition,
+    setting: (enabled) => core.prefs.cornerBrowser(core.account(), enabled),
     source: () => state.hud?.win,
     allowed: () =>
       !state.closed &&

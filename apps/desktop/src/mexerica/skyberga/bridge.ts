@@ -90,6 +90,7 @@ export type SkybergaSettingsState = JevKeyStatus & {
   allowAct: boolean
   listenWhilePointing: boolean
   windowWatch?: boolean
+  cornerBrowser?: boolean
   shortcuts: SkybergaShortcuts
   /** Shipped with Mexerica. Shown locked; nothing here removes one. */
   mandatoryApps: readonly ProtectedApp[]
@@ -115,6 +116,7 @@ export type SkybergaSettingsPatch = Partial<
     | 'allowAct'
     | 'listenWhilePointing'
     | 'windowWatch'
+    | 'cornerBrowser'
     | 'userApps'
     | 'openrouterModel'
     | 'geminiReuseMexericaKey'
