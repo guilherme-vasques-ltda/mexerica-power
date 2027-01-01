@@ -5,7 +5,7 @@ import { ObjectId } from 'mongodb'
 import { config } from '@/config'
 import { sessionsByConversation } from '@/lib/claude-code-preview/agent-chat-registry'
 import { OpenAbRpcError } from '@/lib/claude-code-preview/openab-acp-errors'
-import { markTurnProduced } from '@/lib/claude-code-preview/runtime-refusal'
+import { markTurnProduced, resentAfter } from '@/lib/claude-code-preview/runtime-refusal'
 import { AppError } from '@/lib/errors'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useAgentRunStore } from '@/lib/test/doubles/agent-run-store'
@@ -1410,6 +1410,33 @@ describe('reading a channel', () => {
     },
   )
 
+  test.each([
+    ['a turn that acted', true, 0, 0],
+    ['a turn that did nothing', false, -1, 1],
+  ])(
+    '%s and then failed leaves its chat read only when a second run would repeat it',
+    async (_what, acted, readIndex, woken) => {
+      await agentConversations().updateOne(
+        { sessionId: 'channel' },
+        { $set: { agentSessionIds: ['agent-a'], 'agentReadIndex.agent-a': -1 } },
+      )
+      await say('send the email')
+      await wakeTurn(async () => {
+        const error = new Error('crashed')
+
+        resentAfter(error, {}, { text: '', reasoning: '', tools: 1, acted })
+        throw error
+      })
+      expect((await channel()).agentReadIndex?.['agent-a']).toBe(readIndex)
+      expect((await channel()).timelineEvents).toContainEqual(
+        expect.objectContaining({ kind: 'agent_reply_failed', agentId: 'agent-a' }),
+      )
+      await wakeMissedPosts({ sessionId: 'agent-a' })
+      expect(await listPendingUserMessages('agent-a-owner', 'agent-a')).toHaveLength(woken)
+      expect((await channel()).messageCount).toBe(1)
+    },
+  )
+
   test('a refused wake turn is queued again when looking for its answer fails', async () => {
     await agentConversations().updateOne(
       { sessionId: 'channel' },
@@ -1906,6 +1933,34 @@ describe('a channel wake cut off by a runtime restart', () => {
     expect((await channel()).agentReadIndex?.['agent-a']).toBe(-1)
     // Asked again, with the same post.
     expect(await listPendingUserMessages('agent-a-owner', 'agent-a')).toHaveLength(1)
+  })
+
+  test('is not asked again when the agent had already acted, and the chat says it could not reply', async () => {
+    await say('send the email')
+    const pending = await listPendingUserMessages('agent-a-owner', 'agent-a')
+
+    installTurnRunner({
+      claimAgentRunOrEnqueue: async () => ({ mode: 'queued' }),
+      runAgentForTrigger: async ({ onCutAfterActing }) => {
+        onCutAfterActing?.()
+
+        return { status: 'completed', finishReason: 'connection-lost-after-tools' }
+      },
+    })
+    await clearPendingUserMessages('agent-a-owner', 'agent-a')
+    await runTurn(
+      { userId: 'agent-a-owner', teamId: TEAM, targetSessionId: 'agent-a' },
+      (await agentConversations().findOne({ sessionId: 'agent-a' }))!,
+      'agent.resource',
+      pending,
+    )
+    await new Promise((resolve) => setTimeout(resolve, 20))
+
+    expect((await channel()).agentReadIndex?.['agent-a']).toBe(0)
+    expect(await listPendingUserMessages('agent-a-owner', 'agent-a')).toEqual([])
+    expect((await channel()).timelineEvents).toContainEqual(
+      expect.objectContaining({ kind: 'agent_reply_failed', agentId: 'agent-a' }),
+    )
   })
 
   // #5554: the restart came after the Bot's answer, so a second turn answered the same post again.

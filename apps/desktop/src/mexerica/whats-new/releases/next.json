@@ -131,6 +131,32 @@
       }
     },
     {
+      "kind": "fixed",
+      "text": {
+        "en": "When something fails after an Agent has already done something, it no longer runs it again by itself. Check what was done and ask it to continue.",
+        "pt-BR": "Quando algo falha depois de o Agente já ter feito alguma coisa, ele não repete mais sozinho. Veja o que foi feito e peça que ele continue.",
+        "pt-PT": "Quando algo falha depois de o Agente já ter feito alguma coisa, já não repete sozinho. Veja o que foi feito e peça-lhe que continue.",
+        "es": "Cuando algo falla después de que el Agente ya hizo algo, ya no lo repite por su cuenta. Revisa lo que se hizo y pídele que continúe.",
+        "es-AR": "Cuando algo falla después de que el Agente ya hizo algo, ya no lo repite solo. Revisá lo que se hizo y pedile que continúe.",
+        "fr": "Quand un échec survient après que l’Agent a déjà agi, il ne recommence plus tout seul. Vérifiez ce qui a été fait et demandez-lui de continuer.",
+        "it": "Quando qualcosa va storto dopo che l’Agente ha già agito, non lo ripete più da solo. Controlla cosa è stato fatto e chiedigli di continuare.",
+        "de": "Wenn etwas fehlschlägt, nachdem ein Agent schon gehandelt hat, wiederholt er es nicht mehr von selbst. Prüfe, was getan wurde, und bitte ihn weiterzumachen.",
+        "pl": "Gdy coś zawiedzie po tym, jak Agent już coś zrobił, nie powtarza tego sam. Sprawdź, co zostało zrobione, i poproś o dalszy ciąg.",
+        "ru": "Если сбой происходит после того, как Агент уже что-то сделал, он больше не повторяет это сам. Проверьте, что сделано, и попросите его продолжить.",
+        "uk": "Якщо збій стається після того, як Агент уже щось зробив, він більше не повторює це сам. Перевірте, що зроблено, і попросіть його продовжити.",
+        "id": "Jika terjadi kegagalan setelah Agen melakukan sesuatu, Agen tidak lagi mengulanginya sendiri. Periksa apa yang sudah dilakukan dan minta Agen melanjutkan.",
+        "ja": "エージェントが何かを実行した後に失敗した場合、自動では繰り返さなくなりました。実行された内容を確認して、続けるよう依頼してください。",
+        "ko": "에이전트가 이미 작업을 한 뒤에 실패하면 더 이상 스스로 반복하지 않습니다. 무엇을 했는지 확인하고 계속하도록 요청하세요.",
+        "zh-CN": "如果智能体已经执行了操作之后出现失败，它不会再自行重复。请查看已完成的内容，然后让它继续。",
+        "zh-TW": "如果智慧體已經執行了操作之後發生失敗，它不會再自行重複。請查看已完成的內容，然後讓它繼續。",
+        "th": "เมื่อเกิดข้อผิดพลาดหลังจากเอเจนต์ลงมือทำไปแล้ว จะไม่ทำซ้ำเองอีก ตรวจดูสิ่งที่ทำไปแล้วและขอให้เอเจนต์ทำต่อ",
+        "hi": "जब एजेंट के कुछ कर चुकने के बाद कोई विफलता होती है, तो वह अब उसे अपने आप नहीं दोहराता। देखें कि क्या हो चुका है और उससे जारी रखने को कहें।",
+        "bn": "এজেন্ট কিছু করে ফেলার পরে কিছু ব্যর্থ হলে সে আর নিজে থেকে সেটি আবার করে না। কী করা হয়েছে দেখে তাকে চালিয়ে যেতে বলুন।",
+        "ur": "جب ایجنٹ کے کچھ کر چکنے کے بعد کوئی ناکامی ہو تو وہ اب اسے خود بخود نہیں دہراتا۔ دیکھیں کہ کیا ہو چکا ہے اور اسے جاری رکھنے کو کہیں۔",
+        "gn": "Peteĩ mba’e ojavýramo Agente ojapóma rire peteĩ mba’e, nomoĩvéima jey ijehegui. Ehecha mba’épa ojejapo ha ejerure chupe toku’e jey."
+      }
+    },
+    {
       "kind": "improved",
       "text": {
         "en": "New projects start with a choice: **Simple** or **With code**. A new project starts visible only to you and opens as soon as you create it.",

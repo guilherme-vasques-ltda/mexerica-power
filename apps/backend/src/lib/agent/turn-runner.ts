@@ -68,6 +68,8 @@ export type TriggerRunParams = {
   frameSink?: AgentRunFrameSink
   /** The connection dropped with the turn left to the runtime. */
   onPromptLost?: (prompt: LostPrompt) => void
+  /** The connection dropped after the agent had acted: nothing of the turn is sent again. */
+  onCutAfterActing?: () => void
   /** A refused turn is not recorded as interrupted; the caller requeues its messages. */
   clientResendsRefusal?: boolean
   /** An agent out of usage is not recorded either; the caller requeues its messages. */
