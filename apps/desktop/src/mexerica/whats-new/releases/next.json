@@ -2027,6 +2027,32 @@
         "ur": "ایجنٹ کمپیوٹر پر والٹ کی جو کلید کھولتا ہے، وہ اب 10 منٹ تک رہنے کے بجائے وہ درخواست ختم ہوتے ہی حذف ہو جاتی ہے، یا کوئی اور لکھے تو اس سے پہلے۔",
         "gn": "Peteĩ Agente oipe’áva Bóveda clave computadora-pe ko’áĝa oñembogue opa vove upe mba’ejerure, térã mboyve ambue tapicha ohai ramo, opyta rangue 10 aravo’i peve."
       }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "On Mac, **Skyberga** now saves the event it adds in Calendar, and only says it is saved after seeing that. It also sends a form in which it chose an option after filling in the fields.",
+        "pt-BR": "No Mac, a **Skyberga** agora salva o evento que adiciona no Calendário e só diz que salvou depois de ver isso. Ela também envia um formulário em que escolheu uma opção depois de preencher os campos.",
+        "pt-PT": "No Mac, a **Skyberga** agora guarda o evento que adiciona no Calendário e só diz que guardou depois de o ver. Também envia um formulário em que escolheu uma opção depois de preencher os campos.",
+        "es": "En el Mac, **Skyberga** ahora guarda el evento que añade en Calendario y solo dice que lo guardó después de comprobarlo. También envía un formulario en el que eligió una opción después de rellenar los campos.",
+        "es-AR": "En la Mac, **Skyberga** ahora guarda el evento que agrega en Calendario y solo dice que lo guardó después de comprobarlo. También envía un formulario en el que eligió una opción después de completar los campos.",
+        "fr": "Sur Mac, **Skyberga** enregistre maintenant l’événement ajouté dans Calendrier et ne le dit enregistré qu’après l’avoir constaté. Il envoie aussi un formulaire où il a choisi une option après avoir rempli les champs.",
+        "it": "Sul Mac, **Skyberga** ora salva l’evento che aggiunge in Calendario e dice che è salvato solo dopo averlo verificato. Invia anche un modulo in cui ha scelto un’opzione dopo aver compilato i campi.",
+        "de": "Auf dem Mac sichert **Skyberga** jetzt das Ereignis, das es im Kalender hinzufügt, und meldet es erst als gesichert, wenn das zu sehen war. Es sendet auch ein Formular, in dem es nach dem Ausfüllen der Felder eine Option gewählt hat.",
+        "pl": "Na Macu **Skyberga** zapisuje teraz wydarzenie dodane w Kalendarzu i mówi, że jest zapisane, dopiero gdy to sprawdzi. Wysyła też formularz, w którym po wypełnieniu pól wybrano opcję.",
+        "ru": "На Mac **Skyberga** теперь сохраняет событие, добавленное в Календарь, и сообщает о сохранении только после проверки. Она также отправляет форму, в которой после заполнения полей был выбран вариант.",
+        "uk": "На Mac **Skyberga** тепер зберігає подію, додану в Календар, і повідомляє про збереження лише після перевірки. Вона також надсилає форму, у якій після заповнення полів було вибрано варіант.",
+        "id": "Di Mac, **Skyberga** kini menyimpan acara yang ditambahkannya di Kalender dan baru mengatakan tersimpan setelah memastikannya. Skyberga juga mengirim formulir yang opsinya dipilih setelah kolom diisi.",
+        "ja": "Macで、**Skyberga**がカレンダーに追加したイベントを保存するようになり、保存を確認してから「保存した」と伝えます。入力後に選択肢を選んだフォームも送信できます。",
+        "ko": "Mac에서 **Skyberga**가 이제 캘린더에 추가한 이벤트를 저장하고, 저장을 확인한 뒤에만 저장했다고 알려 줍니다. 입력란을 채운 뒤 옵션을 선택한 양식도 보냅니다.",
+        "zh-CN": "在 Mac 上，**Skyberga** 现在会保存它在日历中添加的日程，并且只在确认后才说已保存。填写字段后又选择了选项的表单，它也能发送。",
+        "zh-TW": "在 Mac 上，**Skyberga** 現在會儲存它在行事曆中加入的行程，並且只在確認後才說已儲存。填寫欄位後又選擇了選項的表單，它也能送出。",
+        "th": "บน Mac ตอนนี้ **Skyberga** บันทึกกิจกรรมที่เพิ่มในปฏิทิน และจะบอกว่าบันทึกแล้วหลังจากตรวจสอบแล้วเท่านั้น ทั้งยังส่งแบบฟอร์มที่เลือกตัวเลือกหลังจากกรอกช่องต่าง ๆ ได้ด้วย",
+        "hi": "Mac पर **Skyberga** अब कैलेंडर में जोड़ा गया इवेंट सहेजता है और जाँचने के बाद ही कहता है कि वह सहेजा गया। वह ऐसा फ़ॉर्म भी भेजता है जिसमें फ़ील्ड भरने के बाद कोई विकल्प चुना गया हो।",
+        "bn": "Mac-এ **Skyberga** এখন ক্যালেন্ডারে যোগ করা ইভেন্ট সংরক্ষণ করে এবং যাচাই করার পরেই বলে যে তা সংরক্ষিত হয়েছে। ঘর পূরণের পর কোনো বিকল্প বেছে নেওয়া ফর্মও এটি পাঠায়।",
+        "ur": "Mac پر **Skyberga** اب کیلنڈر میں شامل کیا گیا ایونٹ محفوظ کرتا ہے اور تصدیق کے بعد ہی کہتا ہے کہ وہ محفوظ ہو گیا۔ یہ ایسا فارم بھی بھیجتا ہے جس میں خانے بھرنے کے بعد کوئی اختیار چنا گیا ہو۔",
+        "gn": "Mac-pe, **Skyberga** oñongatu koʼág̃a pe evento ombojoapýva Calendario-pe, ha heʼi oñongatu hague ohecha rire añoite. Omondo avei formulario oiporavo haguépe peteĩ opción omyenyhẽ rire umi campo."
+      }
     }
   ]
 }

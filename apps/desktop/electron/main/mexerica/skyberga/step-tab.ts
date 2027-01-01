@@ -112,9 +112,9 @@ export async function stillInTab(place: Tabbed | null, look: () => Promise<Tabbe
 }
 
 /**
- * What the app itself typed in one tab, with nothing since but scrolling, looking and choosing in it. `window` is
- * that tab's, as read after it, and `generation` ends with a pause. `paused`: a field of this tab
- * was typed before one, and is read back no more.
+ * What the app itself typed in one tab, with nothing since but scrolling, looking and choosing in
+ * it. `window` is that tab's, as read after it, and `generation` ends with a pause. `paused`: a
+ * field of this tab was typed before one, and is read back no more.
  */
 export type Wrote = {
   tab: string
@@ -243,8 +243,8 @@ export function placeFrom(shown: Shown & { wrote?: Wrote }): Shown {
 
 /**
  * Whether the button of a form has its fields from earlier calls: the page they were typed in, only
- * scrolled or chosen in since, told apart from a message as in one call, and each still showing that text. A yes
- * marks what was shown, so that the fields are read again after the count.
+ * scrolled or chosen in since, told apart from a message as in one call, and each still showing that
+ * text. A yes marks what was shown, so that the fields are read again after the count.
  */
 export async function filled(
   shown: { tab?: string; wrote?: Wrote; reread?: boolean } | null,

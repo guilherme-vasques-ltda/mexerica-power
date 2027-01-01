@@ -16,9 +16,9 @@ const CLOSES_MS = 3000
 export const editsEvent = ({ bundleId, nodes }: Pick<AxSnapshot, 'bundleId' | 'nodes'>) =>
   bundleId === CALENDAR && nodes.some(({ automation_id: id }) => id === 'title-field')
 
-/** It opens the field of the guests, and invites nobody. */
-export const opensGuests = ({ automation_id: id }: { automation_id?: string }) =>
-  id === 'invitees-button'
+/** The button that opens the field of the guests, and invites nobody. */
+export const opensGuests = ({ bundleId }: Pick<AxSnapshot, 'bundleId'>, id?: string) =>
+  bundleId === CALENDAR && id === 'invitees-button'
 
 /**
  * After the Return that adds an event: gives the one that saves it, while the cursor is in its title

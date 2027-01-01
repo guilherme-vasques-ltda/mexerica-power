@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 319] -- What one reading of a window tells is kept in one place. */
+/* eslint max-lines: ["error", 321] -- What one reading of a window tells is kept in one place. */
 import { createHash } from 'node:crypto'
 
 import { aimFor } from './aim.ts'
@@ -254,7 +254,9 @@ export function sightOf(snapshot: AxSnapshot, probe?: MessageProbe): Sight {
       !!snapshot.cut ||
       snapshot.nodes.some(
         (node) =>
-          node.enabled !== false && !opensGuests(node) && endingOfButton(node)?.ends === 'send',
+          node.enabled !== false &&
+          !opensGuests(snapshot, node.automation_id) &&
+          endingOfButton(node)?.ends === 'send',
       ),
     window: {
       appPid: snapshot.pid,
