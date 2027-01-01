@@ -31,11 +31,14 @@ test('manual control is not returned on a blocked or stale probe', async () => {
   lease.take()
   assert.equal(await lease.resume(async () => false), false)
   assert.equal(lease.mode(), 'manual')
-  const probe = Promise.withResolvers<boolean>()
-  const resume = lease.resume(() => probe.promise)
+  let allow!: (value: boolean) => void
+  const probe = new Promise<boolean>((resolve) => {
+    allow = resolve
+  })
+  const resume = lease.resume(() => probe)
 
   lease.changePage()
-  probe.resolve(true)
+  allow(true)
   assert.equal(await resume, false)
   assert.equal(lease.grant(), null)
   lease.stop()

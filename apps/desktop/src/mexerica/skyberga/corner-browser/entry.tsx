@@ -1,5 +1,6 @@
 import '@fontsource-variable/nunito'
 import '../../../index.css'
+import './page.css'
 import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { ThemeProvider } from '../../../hooks/ThemeProvider'
@@ -28,7 +29,7 @@ const copy: CornerCopy = {
   expand: t('Expand'),
   shrink: t('Collapse'),
   take: t('Take control'),
-  login: t('Sign in'),
+  login: t('Sign in to your account'),
   return: t('Give back control'),
   yes: t('Yes'),
   no: t('No'),
