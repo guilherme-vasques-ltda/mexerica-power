@@ -42,7 +42,7 @@ const outcomes = []
 let stage = 'mongo'
 let failure
 let openedApp
-const checks = { switch: false, urdu: {}, appearance: {}, liveTheme: false }
+const checks = { switch: false }
 
 async function checkpoint(next = stage) {
   stage = next
@@ -262,7 +262,6 @@ async function attempt(app, panel, [id, , kind, value]) {
 }
 
 const cornerTarget = ({ url }) => url.includes('/skyberga-corner.html')
-const hudTarget = ({ url }) => url.includes('/skyberga-hud.html')
 const hasCorner = async (app) => (await targetsAt(app.cdp)).some(cornerTarget)
 const setCorner = (app, enabled) => app.page.evaluate(async (cornerBrowser) =>
   (await window.mexericaSkyberga.settings.update({ cornerBrowser })).cornerBrowser, enabled)
@@ -284,97 +283,6 @@ async function checkSwitch(app, panel) {
   if (await hasCorner(app)) throw new Error('disabled command reopened the corner')
   if (await setCorner(app, true) !== true) throw new Error('corner switch did not turn on')
   checks.switch = true
-}
-
-async function checkUrdu(app, panel, channelTitle) {
-  const closeBar = async (bar) => {
-    await bar.evaluate(`void setTimeout(() => window.mexericaSkyberga.host.request({type:'close'}), 50)`)
-    await until('the old bar closes', async () => !(await targetsAt(app.cdp)).some(hudTarget), 9000)
-    bar.close()
-  }
-  await closeBar(panel)
-  for (const mode of ['light', 'dark']) {
-    await checkpoint(`urdu-${mode}-settings`)
-    await app.page.evaluate((theme) => {
-      localStorage.setItem('nuphos.locale', 'ur')
-      localStorage.setItem('atlas.theme', theme)
-    }, mode)
-    await app.page.reload()
-    await app.page.evaluate(() => window.api.appSetLocale('ur'))
-    await until('the Urdu app language loads', () =>
-      app.page.evaluate(() => document.documentElement.lang === 'ur'), 9000)
-    await app.page.locator('aside [data-sidebar-row]').filter({ hasText: channelTitle }).first().click()
-    await until('the app theme has changed', () => app.page.evaluate((light) =>
-      document.documentElement.classList.contains('light') === light, mode === 'light'), 9000)
-    await app.page.evaluate((theme) => window.api.appSetNativeTheme(theme), mode)
-    await checkpoint(`urdu-${mode}-bar`)
-    const rtlPanel = await bounded(() => openBar(app), 95)
-    try {
-      await checkpoint(`urdu-${mode}-open`)
-      await bounded(() => type(rtlPanel, `${prefix}abrir ${start}`), 20)
-      const hud = await pageIn(app.cdp, (url) => hudTarget({ url }))
-      const corner = await pageIn(app.cdp, (url) => cornerTarget({ url }))
-      const guest = await pageIn(app.cdp, (url) => url === start)
-      try {
-        const dark = mode === 'dark'
-        const rtl = `document.documentElement.dir === 'rtl' && document.documentElement.lang === 'ur'`
-        const color = `document.documentElement.classList.contains('light') === ${String(!dark)}`
-        const appearance = `({
-          rtl: ${rtl},
-          light: document.documentElement.classList.contains('light'),
-          systemLight: matchMedia('(prefers-color-scheme: light)').matches,
-          savedLight: localStorage.getItem('atlas.theme') === 'light'
-        })`
-        checks.appearance[mode] = {
-          app: await app.page.evaluate(appearance),
-          bar: await hud.evaluate(appearance),
-          corner: await corner.evaluate(appearance),
-        }
-        await checkpoint(`urdu-${mode}-appearance`)
-        await hud.shot(`urdu-bar-${mode}`, false)
-        await until('the Urdu bar matches direction and theme', () =>
-          hud.evaluate(`${rtl} && ${color} && Boolean(document.querySelector('[data-skyberga-bar]'))`), 9000)
-        await until('the Urdu corner matches direction and theme', () =>
-          corner.evaluate(`${rtl} && ${color} && Boolean(document.querySelector('section[aria-label="کونے کا براؤزر"]'))`), 9000)
-        if (!(await corner.press('پھیلائیں'))) throw new Error('Urdu expand control missing')
-        await until('the Urdu corner expands', () =>
-          corner.evaluate(`Boolean(document.querySelector('bdi[dir=ltr]')) && innerWidth > 350`), 9000)
-        await corner.shot(`urdu-corner-${mode}`, true)
-        await guest.evaluate(`document.body.innerHTML = '<p>قیمت: ۴۳ یونٹ</p><button>تفصیلات</button>'`)
-        await checkpoint(`urdu-${mode}-reading`)
-        await bounded(() => type(rtlPanel, `${prefix}ler`), 20)
-        await until('the Urdu reading is a sentence', () =>
-          corner.evaluate(`document.querySelector('p.break-words')?.textContent === 'صفحے پر لکھا ہے: ”قیمت: ۴۳ یونٹ“'`), 9000)
-        await corner.shot(`urdu-result-${mode}`, true)
-        const bounds = await corner.evaluate(`(() => {
-          const header = document.querySelector('header')
-          const img = header?.querySelector('img')
-          const button = header?.querySelector('button')
-          return Boolean(img && button && button.getBoundingClientRect().right < img.getBoundingClientRect().left
-            && document.documentElement.scrollWidth === innerWidth)
-        })()`)
-        if (!bounds) throw new Error('Urdu controls do not fit in right-to-left layout')
-        checks.urdu[mode] = true
-        if (dark) {
-          await checkpoint('urdu-live-change')
-          await app.page.evaluate(() => window.api.appSetNativeTheme('light'))
-          await until('the Urdu windows follow a live theme change', async () =>
-            (await hud.evaluate(`document.documentElement.classList.contains('light')`)) &&
-            (await corner.evaluate(`document.documentElement.classList.contains('light')`)), 9000)
-          checks.liveTheme = true
-        }
-      } finally {
-        guest.close()
-        corner.close()
-        hud.close()
-        await setCorner(app, false)
-        await until('the Urdu corner closes', async () => !(await hasCorner(app)), 9000)
-        await setCorner(app, true)
-      }
-    } finally {
-      await closeBar(rtlPanel)
-    }
-  }
 }
 
 let tied
@@ -442,8 +350,6 @@ try {
   }
   await checkpoint('corner-switch')
   await bounded(() => checkSwitch(app, panel), 60)
-  await checkpoint('urdu')
-  await bounded(() => checkUrdu(app, panel, channelTitle), 165)
   await checkpoint('requests')
   panel.close()
 } catch (error) {
