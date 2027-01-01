@@ -9,7 +9,7 @@ import { mailErrors } from './errors'
 import { privateDecisionDeadline, validateDecisionLink } from './follow-up-decision'
 import { allowed, canCheck, currentWatch, followUpsEnabled, watchAccount } from './follow-up-guard'
 import { readWatch } from './follow-up-inspect'
-import { gmailId, sourcePeer } from './follow-up-policy'
+import { gmailId, isListDelivery, sourcePeer } from './follow-up-policy'
 import { saveStockCondition, stockAction, viewStockCondition } from './follow-up-stock'
 import { headerOf } from './gmail-message'
 import { noticeAction, noticeFor } from './stock-notice'
@@ -67,6 +67,7 @@ async function create(
     message.id !== action.messageId ||
     !message.threadId ||
     !gmailId.test(message.threadId) ||
+    (action.mode === 'mine' && action.stockCondition && isListDelivery(message)) ||
     sourcePeer(message, row.address, action.mode) !== action.peer
   )
     throw mailErrors.notFound()

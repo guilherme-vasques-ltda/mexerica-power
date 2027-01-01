@@ -25,6 +25,14 @@ function forward(message: GmailMessage) {
   return /^\s*(?:fw|fwd|enc|rv)\s*:/iu.test(headerOf(message.payload, 'subject'))
 }
 
+// A mailing list can address a single subscriber without a Cc header.
+export function isListDelivery(message: GmailMessage) {
+  return (
+    Boolean(headerOf(message.payload, 'list-id').trim()) ||
+    /^(?:list|bulk|junk)$/iu.test(headerOf(message.payload, 'precedence').trim())
+  )
+}
+
 /** Accept only one clearly addressed request. Always derive the peer from the original. */
 export function sourcePeer(message: GmailMessage, owner: string, mode: FollowUp['mode']) {
   if (
