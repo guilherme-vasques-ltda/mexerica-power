@@ -115,9 +115,13 @@ await prove(async () => {
     if (!onlyPi) {
       shared = before.find((id) => id.endsWith('/first'))!
       await signInPi(as, teamId, pi, ['mexerica-new:openai-chat', ai.baseUrl, ONLY_PI_KEY, 'first'])
-      onlyPi = await until(
+      await until(
         'the model only Pi has',
-        async () => (await keyModels(as, teamId, pi)).find((id) => !before.includes(id)),
+        async () => {
+          onlyPi = (await keyModels(as, teamId, pi)).find((id) => !before.includes(id)) ?? ''
+
+          return onlyPi
+        },
         3 * 60_000,
       )
     }
