@@ -119,3 +119,56 @@ test('a refused key saves nothing, and a new key replaces only its own connectio
   await pi.remove(first)
   assert.deepEqual(Object.keys(read('auth.json')), [second])
 })
+
+const source = (baseUrl: string, key: string, models = ['m1', 'm2']) => ({
+  label: 'Acme',
+  protocol: 'openai-chat' as const,
+  baseUrl,
+  key,
+  models,
+  available: [...models, 'hidden-used', 'hidden-unused'],
+})
+
+test('the built-in AI’s connection is copied once, with its name, address, key and models', async (t) => {
+  const { pi, read, restarts } = setup(t)
+  const url = await service(t, ['key-one-0', 'key-two-0'], 'authorization', [
+    { id: 'm1' },
+    { id: 'not-chosen' },
+  ])
+
+  assert.equal(await pi.copy(source(url, 'key-one-0'), ['hidden-used', 'gone'], signal), true)
+  const [id] = Object.keys(read('auth.json'))
+  const saved = read('models.json').providers[id]
+
+  assert.equal(read('auth.json')[id].key, 'key-one-0')
+  assert.equal(saved.name, 'Acme')
+  assert.equal(saved.baseUrl, url)
+  assert.deepEqual(
+    saved.models.map((model: { id: string }) => model.id),
+    ['m1', 'm2', 'hidden-used'],
+  )
+  assert.equal(await pi.copy(source(url, 'key-one-0'), ['hidden-used'], signal), false)
+  assert.equal(restarts(), 1)
+  // A model added since joins the same connection; another key is another one.
+  assert.equal(await pi.copy(source(url, 'key-one-0', ['m1', 'm3']), [], signal), true)
+  assert.deepEqual(
+    pi.list().map(({ name, models }) => ({ name, models })),
+    [{ name: 'Acme', models: 4 }],
+  )
+  await pi.copy(source(url, 'key-two-0'), [], signal)
+  assert.deepEqual(
+    pi.list().map(({ name }) => name),
+    ['Acme', 'Acme 2'],
+  )
+  assert.equal(read('auth.json')[id].key, 'key-one-0')
+})
+
+test('a copy made without the service answering keeps the models it was given', async (t) => {
+  const { pi } = setup(t)
+
+  await pi.copy(source('http://127.0.0.1:9/v1', 'key-one-0', ['m1']), [], signal)
+  assert.deepEqual(
+    pi.list().map(({ models, ready }) => ({ models, ready })),
+    [{ models: 1, ready: true }],
+  )
+})

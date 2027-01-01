@@ -152,6 +152,7 @@ function renewalPorts(orders: StockOrder[], teamId: string): RenewalPorts {
 
   return {
     graceMs: 0,
+    keepMs: 60_000,
     read: async () => ({
       cycle,
       stripe: {
@@ -238,7 +239,11 @@ describe.skipIf(!enabled)('purchase-wide renewals and legacy orders', () => {
     const purchase = await makePurchase(3)
 
     expect(
-      await advanceCloudRenewal(purchase.purchaseId, { graceMs: 0, read: async () => null }, at(0)),
+      await advanceCloudRenewal(
+        purchase.purchaseId,
+        { graceMs: 0, keepMs: 60_000, read: async () => null },
+        at(0),
+      ),
     ).toBe(true)
     const suspended = await deliverAll(purchase.purchaseId, 3, at(1))
 
@@ -293,7 +298,11 @@ describe.skipIf(!enabled)('purchase-wide renewals and legacy orders', () => {
     await cloudCheckouts().updateOne({ _id: purchase.purchaseId }, { $set: { phase: 'open' } })
 
     expect(
-      await advanceCloudRenewal(purchase.purchaseId, { graceMs: 0, read: async () => null }, at(0)),
+      await advanceCloudRenewal(
+        purchase.purchaseId,
+        { graceMs: 0, keepMs: 60_000, read: async () => null },
+        at(0),
+      ),
     ).toBe(true)
     expect(await deliverAll(purchase.purchaseId, 2, at(1))).toEqual(
       purchase.orders.filter(({ _id }) => _id !== later._id).map(({ _id }) => _id),
@@ -316,7 +325,11 @@ describe.skipIf(!enabled)('purchase-wide renewals and legacy orders', () => {
     await cloudCheckouts().updateOne({ _id: purchase.purchaseId }, { $set: { phase: 'linked' } })
 
     expect(
-      await advanceCloudRenewal(purchase.purchaseId, { graceMs: 0, read: async () => null }, at(2)),
+      await advanceCloudRenewal(
+        purchase.purchaseId,
+        { graceMs: 0, keepMs: 60_000, read: async () => null },
+        at(2),
+      ),
     ).toBe(true)
     const deliveredLater: string[] = []
 
@@ -350,7 +363,11 @@ describe.skipIf(!enabled)('purchase-wide renewals and legacy orders', () => {
       { $set: { status: 'reserved', linkIssue: 'machine_unavailable' }, $unset: { deviceId: '' } },
     )
     expect(
-      await advanceCloudRenewal(purchase.purchaseId, { graceMs: 0, read: async () => null }, at(0)),
+      await advanceCloudRenewal(
+        purchase.purchaseId,
+        { graceMs: 0, keepMs: 60_000, read: async () => null },
+        at(0),
+      ),
     ).toBe(true)
 
     await stockMachines().updateOne(
@@ -391,7 +408,11 @@ describe.skipIf(!enabled)('purchase-wide renewals and legacy orders', () => {
     const purchase = await makePurchase(3)
 
     expect(
-      await advanceCloudRenewal(purchase.purchaseId, { graceMs: 0, read: async () => null }, at(0)),
+      await advanceCloudRenewal(
+        purchase.purchaseId,
+        { graceMs: 0, keepMs: 60_000, read: async () => null },
+        at(0),
+      ),
     ).toBe(true)
     await deliverAll(purchase.purchaseId, 3, at(1))
     const first = purchase.orders[0]!
@@ -481,7 +502,11 @@ describe.skipIf(!enabled)('purchase-wide renewals and legacy orders', () => {
     }
 
     expect(
-      await advanceCloudRenewal(purchase.purchaseId, { graceMs: 0, read: async () => null }, at(0)),
+      await advanceCloudRenewal(
+        purchase.purchaseId,
+        { graceMs: 0, keepMs: 60_000, read: async () => null },
+        at(0),
+      ),
     ).toBe(true)
     await expect(
       deliverRenewalAction(purchase.purchaseId, apply(firstTry), firstTry, leaseMs),
@@ -554,7 +579,11 @@ describe.skipIf(!enabled)('purchase-wide renewals and legacy orders', () => {
       const now = at(minute)
 
       expect(
-        await advanceCloudRenewal(purchase.purchaseId, { graceMs: 0, read: async () => null }, now),
+        await advanceCloudRenewal(
+          purchase.purchaseId,
+          { graceMs: 0, keepMs: 60_000, read: async () => null },
+          now,
+        ),
       ).toBe(true)
       await deliverRenewalAction(
         purchase.purchaseId,
@@ -581,7 +610,11 @@ describe.skipIf(!enabled)('purchase-wide renewals and legacy orders', () => {
 
     await stockMachines().updateOne({ _id: waiting!.machineId }, { $inc: { generation: 1 } })
     expect(
-      await advanceCloudRenewal(purchase.purchaseId, { graceMs: 0, read: async () => null }, at(0)),
+      await advanceCloudRenewal(
+        purchase.purchaseId,
+        { graceMs: 0, keepMs: 60_000, read: async () => null },
+        at(0),
+      ),
     ).toBe(true)
     const suspended: string[] = []
 
@@ -656,7 +689,7 @@ describe.skipIf(!enabled)('purchase-wide renewals and legacy orders', () => {
       expect(
         await advanceCloudRenewal(
           purchase.purchaseId,
-          { graceMs: 0, read: async () => null },
+          { graceMs: 0, keepMs: 60_000, read: async () => null },
           at(0),
         ),
       ).toBe(true)
@@ -915,7 +948,11 @@ describe.skipIf(!enabled)('purchase-wide renewals and legacy orders', () => {
 
     await startRelocation(operator, move, at(-1))
     expect(
-      await advanceCloudRenewal(purchase.purchaseId, { graceMs: 0, read: async () => null }, at(0)),
+      await advanceCloudRenewal(
+        purchase.purchaseId,
+        { graceMs: 0, keepMs: 60_000, read: async () => null },
+        at(0),
+      ),
     ).toBe(true)
     for (const order of purchase.orders.slice(0, 2)) {
       expect(
@@ -989,7 +1026,11 @@ describe.skipIf(!enabled)('purchase-wide renewals and legacy orders', () => {
     await stockMachines().updateOne({ _id: order.machineId }, { $inc: { generation: 1 } })
 
     expect(
-      await advanceCloudRenewal(purchase.purchaseId, { graceMs: 0, read: async () => null }, at(0)),
+      await advanceCloudRenewal(
+        purchase.purchaseId,
+        { graceMs: 0, keepMs: 60_000, read: async () => null },
+        at(0),
+      ),
     ).toBe(false)
     expect((await cloudCheckouts().findOne({ _id: purchase.purchaseId }))?.renewal).toBeUndefined()
   })
@@ -1011,7 +1052,7 @@ describe.skipIf(!enabled)('purchase-wide renewals and legacy orders', () => {
     expect(
       await advanceCloudRenewal(
         purchase.purchaseId,
-        { graceMs: 0, read: async () => null },
+        { graceMs: 0, keepMs: 60_000, read: async () => null },
         at(1_440),
       ),
     ).toBe(true)

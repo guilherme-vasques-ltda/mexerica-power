@@ -45,7 +45,10 @@ import {
   withoutModel,
 } from './mexerica/opencode-model-choice.mjs'
 import { openCodeCallFirst } from './mexerica/opencode-call-first.mjs'
-import { openCodeConfigHome } from './mexerica/opencode-config-home.mjs'
+import {
+  assertNoProjectOpenCodeConfig,
+  openCodeConfigHome,
+} from './mexerica/opencode-config-home.mjs'
 import { openCodeSessionPolicy } from './mexerica/opencode-shell.mjs'
 import { openCodeSubagents, subagentTitle } from './mexerica/opencode-subagents.mjs'
 import { silentMcpNotice, silentMcpServers } from './mexerica/silent-mcp.mjs'
@@ -1405,6 +1408,8 @@ export function runShim({
         : undefined
     turnPlace(env?.NUPHOS_SESSION_HOME)
     const cwd = typeof message.params?.cwd === 'string' ? message.params.cwd : process.cwd()
+    if (provider === 'opencode' && context?.env?.MEXERICA_PLAN_FIRST === '1')
+      assertNoProjectOpenCodeConfig(cwd)
     const bound = `${env?.NUPHOS_SESSION_HOME ?? ''}\n${spec.boundTo?.(context?.env, servers) ?? ''}`
     if (!agent) {
       await ensureAgent(env, cwd)

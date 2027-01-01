@@ -6,11 +6,19 @@ import {
   runtimeUsageExhaustedMessage,
   isRuntimeAuthRequired,
   RUNTIME_AUTH_REQUIRED_MESSAGE,
+  subscriptionInactive,
 } from './acp-refusal-notice'
 
 import type { AcpAdapterError } from './acp-refusal-notice'
 
 export * from './acp-refusal-notice'
+
+/** The sign-in itself was refused. A lapsed plan is not that: the same sign-in works once renewed. */
+export function isSignInRefused(error: unknown): boolean {
+  return (
+    error instanceof OpenAbRpcError && isRuntimeAuthRequired(error) && !subscriptionInactive(error)
+  )
+}
 
 /** The runtime transport closed under in-flight calls, with the close reason when one was given. */
 export class OpenAbConnectionLostError extends Error {

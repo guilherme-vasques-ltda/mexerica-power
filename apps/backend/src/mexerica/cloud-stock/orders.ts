@@ -40,7 +40,10 @@ async function requireAdministrator(userId: string, teamId: string) {
 
 /** The team's first unit, never another team's. */
 export const teamOrder = (teamId: string) =>
-  stockOrders().findOne({ teamId }, { sort: { unit: 1, createdAt: 1 } })
+  stockOrders().findOne(
+    { teamId, status: { $in: ['reserved', 'linked'] } },
+    { sort: { unit: 1, createdAt: 1 } },
+  )
 
 export const purchaseIdOf = (order: StockOrder) => order.purchaseId ?? order._id
 export const unitOf = (order: StockOrder) => order.unit ?? 1
@@ -72,7 +75,10 @@ export async function reserveMachine(
   await requireAdministrator(userId, teamId)
   await ensureStockIndexes()
   const repeated = async () => {
-    const orders = await stockOrders().find({ teamId }).sort({ unit: 1, createdAt: 1 }).toArray()
+    const orders = await stockOrders()
+      .find({ teamId, status: { $in: ['reserved', 'linked'] } })
+      .sort({ unit: 1, createdAt: 1 })
+      .toArray()
     const order = orders[0]
 
     if (orders.some((unit) => unit.attemptKey !== attemptKey))

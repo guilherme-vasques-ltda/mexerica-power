@@ -5,7 +5,19 @@ import { cloudCheckouts } from './store'
 import { stockOrders } from '../cloud-stock/store'
 
 export async function saleSummaries(limit = 500) {
-  const records = await cloudCheckouts().find().sort({ createdAt: -1 }).limit(limit).toArray()
+  const [active, history] = await Promise.all([
+    cloudCheckouts()
+      .find({ phase: { $in: ['pending', 'sent', 'open', 'linked'] } })
+      .sort({ createdAt: -1 })
+      .limit(limit)
+      .toArray(),
+    cloudCheckouts()
+      .find({ phase: { $in: ['released', 'closed'] } })
+      .sort({ createdAt: -1 })
+      .limit(limit)
+      .toArray(),
+  ])
+  const records = [...active, ...history]
 
   const summaries = await Promise.all(
     records.map(async (record) => {
@@ -20,13 +32,17 @@ export async function saleSummaries(limit = 500) {
       const orders = await stockOrders()
         .find(
           { _id: { $in: units.map(({ orderId }) => orderId) } },
-          { projection: { linkIssue: 1, deliveryPaused: 1 } },
+          { projection: { status: 1, linkIssue: 1, deliveryPaused: 1 } },
         )
         .toArray()
       const orderStates = new Map(
         orders.map((order) => [
           order._id,
-          { linkIssue: order.linkIssue, deliveryPaused: order.deliveryPaused },
+          {
+            status: order.status,
+            linkIssue: order.linkIssue,
+            deliveryPaused: order.deliveryPaused,
+          },
         ]),
       )
 
@@ -36,11 +52,14 @@ export async function saleSummaries(limit = 500) {
           ? { purchaseId: record._id, unit: unit.unit }
           : {}),
         machineId: unit.machineId,
-        state: record.refundedAt
-          ? 'refunded'
-          : record.refundRequestedAt
-            ? 'refund_requested'
-            : record.phase,
+        state:
+          orderStates.get(unit.orderId)?.status === 'closed'
+            ? 'closed'
+            : record.refundedAt
+              ? 'refunded'
+              : record.refundRequestedAt
+                ? 'refund_requested'
+                : record.phase,
         payment: record.confirmedAt ? ('confirmed' as const) : ('unknown' as const),
         blockedBy:
           (record.manualReview === 'partial_delivery'

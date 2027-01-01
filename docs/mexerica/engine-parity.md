@@ -84,16 +84,25 @@ Paths: `engine/` is `apps/desktop/electron/main/mexerica/engine/`, `image/` is `
 on the same computer, through the existing `POST /agent/bots/:sessionId/engine`. It is off by default
 and nothing moves by itself. The way back works even with the variable off, while
 `MEXERICA_ENGINE_ENABLED` is on. Turning that one off as well leaves no embedded engine to return to.
-No app offers this choice yet.
+The Desktop offers it in the Agent's details, under **Where it runs**; iPhone, Android and the CLI do
+not. `GET /agent/bots/:sessionId/engine` says which way is open, to the Agent's owner only.
 
-- Only a Mexerica AI connection moves. An Agent on a key of its own is refused, because Pi does not
-  have that key and another one could charge another account.
+- An Agent on a key of the person's own needs that connection in Pi first. The Desktop copies it on
+  the same computer, from the system credential store to Pi's own connection: same key, address and
+  name, and the models its owner did not hide, plus the hidden ones this Agent and its topics use.
+  Copied again it is still one connection. The first one and its key stay, for the way back.
+- The key never goes to a window, a log or the server. In each report the computer compares both
+  sides and names Pi's connection beside the built-in one (`piConnection`) only while the key and the
+  address are the same. Without that pair the server answers `engine_key_not_in_pi`: another key
+  could charge another account.
 - The model has to exist on the destination, otherwise nothing changes.
 - The Agent's private topics on the same connection move with it, to Pi before the Agent and back after
   it, so that one interrupted halfway still answers.
 - A conversation or topic that is busy refuses the move. A computer that is off does too.
 
-Tests: `server/engine/pi-move.test.ts` and `server/engine/pi-move.mongo.test.ts`. The bench ran the
+Tests: `server/engine/pi-move.test.ts`, `server/engine/pi-move.mongo.test.ts`,
+`server/engine/pi-move-own-key.mongo.test.ts` and `engine/catalog-pi.test.ts`.
+`scripts/e2e/run-pi-move.ts` runs both engines through the real server. The bench ran the
 embedded module and the real Pi in turns over two round trips.
 
 ### What a move loses, in either direction
@@ -125,7 +134,10 @@ images on the official OpenAI route, the public search card and the quick reply 
   the Mexerica AI model in use, not on that one.
 - Effort, fast mode and the working folder have no effect on the embedded engine. They are kept and
   return with the next move to Pi.
-- The return needs the original connection on the same computer. If it was removed, signed out, or no
+- A model the owner hid after the Agent chose it returns with the Agent (`hiddenModels` in the
+  report), as long as the provider still offers it.
+- The return needs the original connection on the same computer, and nothing from Pi: a key removed
+  from Pi does not hold the Agent there. If it was removed, signed out, or no
   longer offers any model the Agent used, the return is refused and the Agent stays on Pi.
 - An Agent moved on to another computer or engine has to return to Pi on the original computer first.
 - A topic whose connection was changed while on Pi stays on the one chosen.
