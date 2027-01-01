@@ -13,7 +13,7 @@ import { taskActivity } from '../main/local-runtime/sleep-prevention-electron.ts
 
 import { engineHold } from './engine-hold.ts'
 import { engineMode } from './engine-update-mode.ts'
-import { probeEnv, probeProgram, probeVersion } from './engine-probe.ts'
+import { homebrewOnly, probeEnv, probeProgram, probeVersion } from './engine-probe.ts'
 import { engineBusy, updateEngine } from './engine-update-run.ts'
 import { EngineUpdates } from './engine-updates.ts'
 
@@ -58,6 +58,13 @@ function updates(): EngineUpdates {
       )
 
       return found.filter((engine) => engine !== null)
+    },
+    homebrew: async () => {
+      const env = await envOf()
+
+      return LOCAL_AGENT_PROVIDERS.filter(
+        (provider) => provider !== 'custom' && homebrewOnly(provider, env),
+      ).map((provider) => LOCAL_AGENT_NAMES[provider])
     },
     // Looking never runs a program with the person's whole environment (engine-probe.ts).
     version: async (provider) => probeVersion(provider, await envOf()),

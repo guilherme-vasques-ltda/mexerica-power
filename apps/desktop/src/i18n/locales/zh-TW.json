@@ -5926,6 +5926,7 @@
   "In Capy, open Settings › API and create a key. It shows only once.": "在 Capy 中開啟 Settings › API 並建立金鑰。金鑰只會顯示一次。",
   "In Devin, open Settings › API keys and create a key.": "在 Devin 中開啟 Settings › API keys 並建立金鑰。",
   "In Grok, check that the routine is not paused and still has the same key.": "在 Grok 中，確認例行程序沒有暫停，且仍使用相同的金鑰。",
+  "In Homebrew's folder: {names}. Mexerica does not update what is there, so update it with Homebrew or npm.": "在 Homebrew 資料夾中：{names}。Mexerica 不會更新那裡的程式，請用 Homebrew 或 npm 更新。",
   "In IAM, create a user for that bucket only, with an access key.": "在 IAM 建立一個只用於該儲存桶的使用者，並建立存取金鑰。",
   "In IAM, create a user that can only read, write and delete objects in this bucket. Under Security credentials, create an access key and copy both values. The secret is shown only once.": "在 IAM 中建立一個只能讀取、寫入和刪除此儲存貯體中物件的使用者。在 Security credentials 中建立存取金鑰並複製兩個值。私密金鑰只顯示一次。",
   "In Muse, add a connector named “{name}” with this address:": "請在 Muse 中用此位址新增一個名為「{name}」的連接器：",

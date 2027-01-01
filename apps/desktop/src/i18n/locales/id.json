@@ -5926,6 +5926,7 @@
   "In Capy, open Settings › API and create a key. It shows only once.": "Di Capy, buka Settings › API lalu buat kunci. Kunci hanya ditampilkan sekali.",
   "In Devin, open Settings › API keys and create a key.": "Di Devin, buka Settings › API keys lalu buat kunci.",
   "In Grok, check that the routine is not paused and still has the same key.": "Di Grok, pastikan rutinitas tidak dijeda dan kuncinya masih sama.",
+  "In Homebrew's folder: {names}. Mexerica does not update what is there, so update it with Homebrew or npm.": "Di folder Homebrew: {names}. Mexerica tidak memperbarui yang ada di sana; perbarui dengan Homebrew atau npm.",
   "In IAM, create a user for that bucket only, with an access key.": "Di IAM, buat pengguna khusus bucket itu, dengan kunci akses.",
   "In IAM, create a user that can only read, write and delete objects in this bucket. Under Security credentials, create an access key and copy both values. The secret is shown only once.": "Di IAM, buat pengguna yang hanya bisa membaca, menulis, dan menghapus objek di bucket ini. Di Security credentials, buat kunci akses dan salin kedua nilainya. Kunci rahasia hanya ditampilkan sekali.",
   "In Muse, add a connector named “{name}” with this address:": "Di Muse, tambahkan konektor bernama “{name}” dengan alamat ini:",

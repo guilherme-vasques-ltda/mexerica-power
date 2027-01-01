@@ -5926,6 +5926,7 @@
   "In Capy, open Settings › API and create a key. It shows only once.": "Öffne in Capy Settings › API und erstelle einen Schlüssel. Er wird nur einmal angezeigt.",
   "In Devin, open Settings › API keys and create a key.": "Öffne in Devin Settings › API keys und erstelle einen Schlüssel.",
   "In Grok, check that the routine is not paused and still has the same key.": "Prüfe in Grok, ob die Routine nicht pausiert ist und noch denselben Schlüssel hat.",
+  "In Homebrew's folder: {names}. Mexerica does not update what is there, so update it with Homebrew or npm.": "Im Homebrew-Ordner: {names}. Mexerica aktualisiert nichts, was dort liegt. Nutze dafür Homebrew oder npm.",
   "In IAM, create a user for that bucket only, with an access key.": "Erstelle in IAM einen Benutzer nur für diesen Bucket, mit einem Zugriffsschlüssel.",
   "In IAM, create a user that can only read, write and delete objects in this bucket. Under Security credentials, create an access key and copy both values. The secret is shown only once.": "Erstelle in IAM einen Benutzer, der nur Objekte in diesem Bucket lesen, schreiben und löschen kann. Erstelle unter Sicherheitsanmeldeinformationen einen Zugriffsschlüssel und kopiere beide Werte. Das Geheimnis wird nur einmal gezeigt.",
   "In Muse, add a connector named “{name}” with this address:": "Füge in Muse einen Konnektor namens „{name}“ mit dieser Adresse hinzu:",

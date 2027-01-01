@@ -5926,6 +5926,7 @@
   "In Capy, open Settings › API and create a key. It shows only once.": "Capy-pe eñangareko Settings › API ha emoĩ peteĩ kláve. Ojehechauka peteĩ jey añónte.",
   "In Devin, open Settings › API keys and create a key.": "Devin-pe eñangareko Settings › API keys ha emoĩ peteĩ kláve.",
   "In Grok, check that the routine is not paused and still has the same key.": "Grok-pe ehecha rutina nomoñe’ẽi pausada ha llave ojojoínte.",
+  "In Homebrew's folder: {names}. Mexerica does not update what is there, so update it with Homebrew or npm.": "Homebrew carpeta-pe: {names}. Mexerica nombohekopyahúi upépe oĩva; embohekopyahu Homebrew térã npm rupive.",
   "In IAM, create a user for that bucket only, with an access key.": "IAM-pe, ejapo peteĩ puruhára upe mba’yrúpe g̃uarãnte, clave jeikerã ndive.",
   "In IAM, create a user that can only read, write and delete objects in this bucket. Under Security credentials, create an access key and copy both values. The secret is shown only once.": "IAM-pe, ejapo peteĩ puruhára ikatúva omoñe’ẽ, ohai ha ombogue umi mba’e oĩva ko mba’yrúpe añoite. Credencial Seguridad rehegua guýpe, ejapo peteĩ clave jeikerã ha ekopia mokõive valor. Peteĩ jeýnte ojehechauka pe sekréto.",
   "In Muse, add a connector named “{name}” with this address:": "Muse-pe emoĩ conector “{name}” réra ko dirección rupive:",

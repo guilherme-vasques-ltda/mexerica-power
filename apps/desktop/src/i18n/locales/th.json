@@ -5926,6 +5926,7 @@
   "In Capy, open Settings › API and create a key. It shows only once.": "ใน Capy เปิด Settings › API แล้วสร้างคีย์ คีย์จะแสดงเพียงครั้งเดียว",
   "In Devin, open Settings › API keys and create a key.": "ใน Devin เปิด Settings › API keys แล้วสร้างคีย์",
   "In Grok, check that the routine is not paused and still has the same key.": "ใน Grok ให้ตรวจสอบว่ารูทีนไม่ได้ถูกหยุดชั่วคราว และยังใช้คีย์เดิมอยู่",
+  "In Homebrew's folder: {names}. Mexerica does not update what is there, so update it with Homebrew or npm.": "ในโฟลเดอร์ของ Homebrew: {names} Mexerica จะไม่อัปเดตสิ่งที่อยู่ที่นั่น โปรดอัปเดตด้วย Homebrew หรือ npm",
   "In IAM, create a user for that bucket only, with an access key.": "ใน IAM สร้างผู้ใช้สำหรับบัคเก็ตนั้นเท่านั้น พร้อมคีย์การเข้าถึง",
   "In IAM, create a user that can only read, write and delete objects in this bucket. Under Security credentials, create an access key and copy both values. The secret is shown only once.": "ใน IAM สร้างผู้ใช้ที่อ่าน เขียน และลบออบเจ็กต์ได้เฉพาะในบักเก็ตนี้ ใน Security credentials สร้างคีย์การเข้าถึงและคัดลอกทั้งสองค่า คีย์ลับจะแสดงเพียงครั้งเดียว",
   "In Muse, add a connector named “{name}” with this address:": "ใน Muse ให้เพิ่มตัวเชื่อมต่อชื่อ “{name}” ด้วยที่อยู่นี้:",

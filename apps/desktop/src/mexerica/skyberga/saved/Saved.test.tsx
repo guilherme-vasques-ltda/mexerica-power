@@ -227,6 +227,22 @@ test('editing sends the steps left alone as they were, and the written ones as w
   ])
 })
 
+test('the editor says which steps ask the person first', async () => {
+  const click = (label: string) => ({ action: 'click', role: 'AXButton', label }) as const
+  const request = { ...MORNING, steps: [click('Download'), click('Approve (3)')] }
+  const { bridge } = main({ ...EMPTY, list: [request], card: { kind: 'saved', request } })
+
+  await mount(createElement(SavedList, { bridge, arrived: true }))
+  const rows = [...body().querySelectorAll('li')].filter((row) =>
+    row.querySelector('input[aria-label="Step"]'),
+  )
+
+  assert.deepEqual(
+    rows.map((row) => row.textContent.includes('asks first')),
+    [false, true],
+  )
+})
+
 test('what main refuses is said beside the step, and the editor stays open', async () => {
   const { bridge } = main(
     { ...EMPTY, list: [MORNING], card: { kind: 'saved', request: MORNING } },
