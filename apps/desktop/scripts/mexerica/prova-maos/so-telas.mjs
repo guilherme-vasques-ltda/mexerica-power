@@ -69,9 +69,10 @@ export async function telas({ core, steps, driver, session, readWorkSteps, trilh
   const L = [C('AXLink', 'Baixar boleto')]
   const uma = async (nome, host, resposta, quer) => {
     sh('/usr/bin/pkill', '-x', 'Safari'); await wait(2000); responder(resposta); await em(host, '/baixa?' + n); await wait(2000); const antes = baixados()
-    const turno = / 3$/.test(nome) ? 'turno-' + nome.replaceAll(' ', '-') : undefined
+    for (let i = 0; i < 30 && driver.surface()?.windowTitle !== 'baixa'; i++) await wait(500)
+    await wait(2500)
+    const turno = / [3-5]$/.test(nome) ? 'turno-' + nome.replaceAll(' ', '-') : undefined
     if (turno) await faz(nome + ' olha', [{ action: 'keys', keys: 'up' }], turno)
-    else await wait(3000)
     const t0 = Date.now(), visto = []
     let olhando = true
     const olho = (async () => {
@@ -90,8 +91,8 @@ export async function telas({ core, steps, driver, session, readWorkSteps, trilh
     const ok = quer(d); console.log(ok ? 'ok    ' : 'FALHA ', 'download', nome, JSON.stringify(d)); foto(nome.replaceAll(' ', '-')); await wait(1500); return ok
   }
   await em('127.0.0.1', '/baixa'); await wait(5000)
-  for (let k = 1; k < 4; k++) await uma('nao ' + k, '127.0.0.1', nao, (d) => d.perguntas.length === 1 && d.download?.allowed === false && d.baixou === 0)
-  for (let k = 1; k < 4; k++) await uma('sim ' + k, '127.0.0.' + k, sim, (d) => d.perguntas.length === 1 && d.perguntas[0].endsWith('127.0.0.' + k) && d.download?.allowed === true && d.baixou === 1)
+  for (let k = 1; k < 6; k++) await uma('nao ' + k, '127.0.0.1', nao, (d) => d.perguntas.length === 1 && d.download?.allowed === false && d.baixou === 0)
+  for (let k = 1; k < 6; k++) await uma('sim ' + k, '127.0.0.' + k, sim, (d) => d.perguntas.length === 1 && d.perguntas[0].endsWith('127.0.0.' + k) && d.download?.allowed === true && d.baixou === 1)
   await uma('de novo no mesmo site', '127.0.0.3', sim, () => true)
   for (const [p, b] of [['/local', 'Onde estou'], ['/camera', 'Ligar câmera'], ['/avisos', 'Receber avisos'], ['/falso', 'Outro'], ['/confirma', 'Confirmar dados']]) {
     responder(sim); await em('localhost', p); const r = await faz('outra ' + p, [{ ...C('AXButton', b), what: 'other' }]); await wait(1500)
@@ -101,7 +102,7 @@ export async function telas({ core, steps, driver, session, readWorkSteps, trilh
     console.log(ok ? 'ok    ' : 'FALHA ', 'outra pergunta', p, JSON.stringify({ outro: r?.asksPerson, outro2: r2?.asksPerson, r2: r2?.steps, ev, ev2: [...eventos] })); foto('outra-' + p.slice(1)); await wait(1500)
     sh('/usr/bin/pkill', '-x', 'Safari'); await wait(2500)
   }
-  let h = 4
+  let h = 7
   for (const lingua of ['en', 'ja', 'ar']) {
     sh('/usr/bin/defaults', 'write', SAFARI, 'AppleLanguages', `(${lingua})`)
     const host = '127.0.0.' + h++
