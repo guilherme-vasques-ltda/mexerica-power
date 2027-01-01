@@ -19,7 +19,9 @@ import { runtimeRestarted } from '@/lib/agent/undelivered-send'
 import * as lifecycle from '@/lib/lifecycle'
 import { replicaId } from '@/lib/redis'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
+import { useDb } from '@/lib/test/doubles/db'
 import { useRedis } from '@/lib/test/doubles/redis'
+import { setSessionResumeFence } from '@/mexerica/handoff-admission'
 import * as handed from '@/mexerica/work-executor/handed'
 
 const endpoint = {
@@ -77,6 +79,11 @@ useRedis({
       del: async () => 0,
     } as never),
 })
+
+/** What the conversation says of its turns: every one raises it. */
+let rank: { claudeCodePreviewGeneration: number } | null = null
+
+useDb({ db: () => ({ collection: () => ({ findOne: async () => rank }) }) as never })
 
 useAgentDb({
   isConversationArchived: () => Promise.resolve(archived),
@@ -142,6 +149,7 @@ let acquire: ReturnType<typeof spyOn>
 const instant = async () => undefined
 
 beforeEach(() => {
+  rank = null
   workLost = null
   handoffs.clear()
   keys.clear()
@@ -872,4 +880,14 @@ test('a server prompted again holds the session another one took in between', as
   expect(opened).toBe(session)
   expect(await holdsSession(session)).toBe(true)
   expect(acquire).not.toHaveBeenCalled()
+})
+
+test('a server comes back with the rank of the last turn, not the one it opened the chat with', async () => {
+  const replacement = fakeClient('replacement')
+
+  acquire = spyOn(registry, 'acquire').mockResolvedValue(replacement)
+  setSessionResumeFence(session, { generation: 3 })
+  rank = { claudeCodePreviewGeneration: 8 }
+  expect(await reattachAfterTransportLoss(session, session.client, [0], instant)).toBe(true)
+  expect(replacement.loads[0]?.[5]).toMatchObject({ generation: 8 })
 })
