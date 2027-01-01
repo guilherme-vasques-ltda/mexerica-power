@@ -44,6 +44,6 @@ export const projectCapabilities = (
   ...(deliverables && deliverableComments ? { deliverableComments: 1 } : {}),
   ...(workflows ? { projectWorkflows: 1 } : {}),
   ...(driveFolder ? { projectDriveFolder: 1, projectOwnFolder: 1 } : {}),
-  ...(issues ? { projectIssues: 1 } : {}),
+  ...(issues ? { projectIssues: 1, projectIssueSplit: 1 } : {}),
   ...(wikiPages ? { projectWikiPages: 1 } : {}),
 })

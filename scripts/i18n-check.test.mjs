@@ -130,6 +130,24 @@ test('the phones name every Bot role in English as the shared catalog does', () 
   }
 })
 
+// The keys keep the upstream "Bot"; apps/ios/tests/StringCatalogTests.swift holds the same rule on a Mac.
+test('the iPhone says Agent, never Bot, in English', () => {
+  const url = new URL('../apps/ios/Shared/Localizable.xcstrings', import.meta.url)
+  const { strings } = JSON.parse(readFileSync(url, 'utf8'))
+  const shown = (node) =>
+    Object.entries(node).flatMap(([name, value]) =>
+      typeof value === 'string' ? (name === 'value' ? [value] : []) : shown(value),
+    )
+  const wrong = Object.entries(strings).filter(([key, { localizations }]) =>
+    (localizations?.en ? shown(localizations.en) : [key]).some((text) => /\bbots?\b/i.test(text)),
+  )
+
+  assert.deepEqual(
+    wrong.map(([key]) => key),
+    [],
+  )
+})
+
 // A bare "…" in a place that takes a String is shown in English in every language. Only places
 // whose text always reaches a person are listed, so other strings raise no alarm.
 const SWIFT_BARE_TEXT =
