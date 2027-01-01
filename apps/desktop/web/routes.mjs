@@ -1,7 +1,8 @@
 // The API routes the page may ask its server for, read from the code the page is built from.
 //   node web/routes.mjs            writes the list the server enforces
+//   node web/routes.mjs --check    fails when the list and the code part; web:build runs it
 //   node web/routes.mjs --report   also says what could not be read
-// web/routes.test.ts fails when the list and the code part.
+// A list behind the code fails no test: what it does not name stays closed.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -209,11 +210,50 @@ export function ownHeaders() {
   return [...found].sort()
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+/** What the committed files are missing or keep too much, a line each. */
+export function drift() {
+  const { list, stale: gone } = current()
+  const read = (file) => JSON.parse(readFileSync(file, 'utf8'))
+  const committed = read(LIST)
+  const headers = read(join(dirname(LIST), 'passed-headers.json'))
+  const known = new Set([...headers.sent, ...headers.back, ...headers.never])
+  const flat = (of) => [
+    ...of.passed.map((route) => `passed ${route}`),
+    ...Object.values(of.refused).flatMap((routes) => routes.map((route) => `refused ${route}`)),
+  ]
+  const [wanted, kept] = [flat(list), flat(committed)]
+
+  return [
+    ...wanted.filter((line) => !kept.includes(line)).map((line) => `missing: ${line}`),
+    ...kept.filter((line) => !wanted.includes(line)).map((line) => `left over: ${line}`),
+    ...gone.map((family) => `family no longer named in the code: ${family}`),
+    ...ownHeaders()
+      .filter((name) => !known.has(name))
+      .map((name) => `header not in passed-headers.json (sent, back or never): ${name}`),
+  ]
+}
+
+function check() {
+  const found = drift()
+
+  if (!found.length) return
+  console.error(
+    [...found, 'Run `node web/routes.mjs` in apps/desktop and read what it adds.'].join('\n'),
+  )
+  process.exitCode = 1
+}
+
+function write() {
   const { list, unmatched, stale: gone } = current()
+
   if (gone.length) console.log(`families no longer named in the code: ${gone.join(', ')}`)
 
   writeFileSync(LIST, `${JSON.stringify(list, null, 2)}\n`)
   console.log(`${String(list.passed.length)} routes`)
   if (process.argv.includes('--report')) console.log(unmatched.join('\n'))
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+  if (process.argv.includes('--check')) check()
+  else write()
 }

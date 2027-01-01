@@ -11,7 +11,7 @@ export const SWAPS = [
 
 /**
  * Areas whose addresses the code puts together piece by piece, which the reader cannot follow:
- * every route under these is passed on. web/routes.test.ts fails for one the code no longer names.
+ * every route under these is passed on. `routes.mjs --check` fails for one the code no longer names.
  */
 export const FAMILIES = [
   '/agent/bots',

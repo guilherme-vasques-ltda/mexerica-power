@@ -67,7 +67,9 @@ own limit (see [Sign-in sessions](sign-in-sessions.md)).
 Signing in works by email code, password and the providers the server offers, with the second
 factor on the page. The server passes to the API only the routes listed in
 `apps/backend/src/mexerica/web-server/routes.json`, made from the page's code by
-`node web/routes.mjs` in `apps/desktop`.
+`node web/routes.mjs` in `apps/desktop`. A route added to the API stays closed until the list names
+it. `web:build` runs `node web/routes.mjs --check` and stops when the list is behind the code: run
+the command without `--check`, read the routes it adds and commit them.
 
 ## The visitor's address
 
