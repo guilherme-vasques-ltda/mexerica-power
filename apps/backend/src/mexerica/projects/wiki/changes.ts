@@ -1,6 +1,6 @@
 // What changed in each repository since the book last covered it. The covered commit always moves on;
 // a page that did not fit in an update keeps the commit it has to be compared from.
-import { RunFailure } from './run'
+import { RunFailure } from './run-errors'
 import { ignoredChange } from './update-filter'
 
 import type { ChangedFile } from './repo-files'
