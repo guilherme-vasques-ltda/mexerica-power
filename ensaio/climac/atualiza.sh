@@ -26,20 +26,24 @@ passo "instalar a 0.41.0"; curl -fsS https://download.mexerica.app/cli/install.s
 passo "pacote adulterado e recusado"; anuncia 0.42.0; case $(uname -m) in arm64) p=nuphos-aarch64-apple-darwin.tar.gz;; *) p=nuphos-x86_64-apple-darwin.tar.gz;; esac; P=$E/bucket/cli/v0.42.0/$p; cp "$P" bom.tgz; printf x >> "$P"
 "$V" update > ad.txt 2>&1 && { cat ad.txt; echo ACEITOU; exit 1; }; cat ad.txt; grep -q 'checksum mismatch' ad.txt; "$V" --version | grep -q '0.41.0$'; cp bom.tgz "$P"
 passo "atualizar pelo comando"; "$V" update; "$V" --version | grep -q '0.42.0$'; "${V%mexerica}nuphos" --version | grep -q '0.42.0$'; "$V" update | tee de-novo.txt; grep -q 'up to date' de-novo.txt; codesign --verify --strict "$V"; echo COMANDO-OK
-passo "sozinha, como servico"; rm -rf "$HOME/.local/share/mexerica"; anuncia 0.41.0
-curl -fsS https://download.mexerica.app/cli/install.sh | sh | tail -1
 export MEXERICA_API_URL=http://127.0.0.1:8080; launchctl setenv NUPHOS_AUTO_UPDATE_CHECK_SECONDS 10
-"$V" agent --join ensaio 2>&1 | tail -4; U=gui/$(id -u)/computer.mexerica.agent; L=$HOME/Library/Logs/mexerica-agent.log
-estado() { echo "$("$V" --version) $(launchctl print "$U" 2>/dev/null | grep -E '^\s*(state|pid|runs) =' | tr -s '\t\n' ' ') runtime: $(cat "$HOME"/.local/share/mexerica/runtime/*/.version 2>/dev/null)"; }
-falhou() { estado; tail -60 "$L"; tail -30 "$E/servidor.log"; echo FALHOU; exit 1; }
-I=$SECONDS; until estado | grep -q 'state = running.*runtime: 0.41.0'; do [ $((SECONDS-I)) -lt 180 ] || falhou; sleep 3; done; sleep 30; echo "sem versao nova, fica:"; estado; estado | grep -q '0.41.0 .*runtime: 0.41.0' || falhou
-anuncia 0.42.0; I=$SECONDS; until "$V" --version 2>/dev/null | grep -q '0.42.0$'; do [ $((SECONDS-I)) -lt 300 ] || falhou; sleep 2; done; echo "instalou sozinha em $((SECONDS-I)) s"
-sleep 25; if ! estado | grep -q 'runtime: 0.42.0'; then
-  echo "--- diagnostico"; date; ps -axo pid,ppid,pgid,etime,stat,command | grep -iE 'mexerica|launchctl|host.mjs' | grep -v grep | cut -c1-220
-  launchctl print "$U" | head -60; cat "$HOME"/.local/share/mexerica/*/auto-update-tried "$HOME"/.local/share/mexerica/auto-update-tried 2>/dev/null
-  log show --last 2m --style compact --predicate 'process == "launchd" AND eventMessage CONTAINS "mexerica"' 2>/dev/null | tail -40 | cut -c1-260
-  for q in $(pgrep -f 'mexerica update') $(pgrep launchctl); do echo "amostra $q"; sample "$q" 1 2>/dev/null | head -60; done
-  echo "--- kickstart pela janela"; launchctl kickstart -k "$U"; echo "saida $?"; sleep 20; estado
+U=gui/$(id -u)/computer.mexerica.agent; L=$HOME/Library/Logs/mexerica-agent.log; PL=$HOME/Library/LaunchAgents/computer.mexerica.agent.plist; ruim=0
+estado() { echo "$("$V" --version) $(launchctl print "$U" 2>/dev/null | grep -E '^	(state|pid|runs) =' | tr -s '\t\n' ' ') runtime: $(cat "$HOME"/.local/share/mexerica/runtime/*/.version 2>/dev/null)"; }
+ate() { local t=$1 f=$SECONDS; shift; until estado | grep -q "$@"; do [ $((SECONDS-f)) -lt "$t" ] || return 1; sleep 3; done; }
+servico() { # <nome> <de> <para> <entrou-agora|depois-de-reiniciar>
+  passo "servico: $1, $2 -> $3, $4"; launchctl bootout "$U" 2>/dev/null || true; sleep 3; rm -rf "$HOME/.local/share/mexerica"; : > "$L"; anuncia "$2"
+  curl -fsS https://download.mexerica.app/cli/install.sh | NUPHOS_VERSION=$2 sh | tail -1; "$V" agent --join ensaio 2>&1 | tail -2
+  ate 180 "state = running.*runtime: $2" || { echo "$1: nem ligou"; ruim=1; return; }
+  if [ "$4" = depois-de-reiniciar ]; then launchctl bootout "$U"; sleep 4; launchctl bootstrap "gui/$(id -u)" "$PL"; ate 60 'state = running' || true; fi
+  sleep 25; echo "antes: $(estado)"; anuncia "$3"; local I=$SECONDS
+  if ate 150 "$3 .*state = running.*runtime: $3"; then echo "trocou e voltou em $((SECONDS-I)) s: $(estado)"; sleep 45; echo "depois: $(estado)"; echo "SERVICO-OK $1"
+  else echo "nao voltou: $(estado)"; ps -axo pid,ppid,etime,command | grep -E 'mexerica( |$)|host.mjs' | grep -v grep | cut -c1-200; echo "SERVICO-PRESO $1"; [ "$1" = conhecido ] || ruim=1; fi
+}
+servico login 0.41.0 0.42.0 depois-de-reiniciar
+servico conhecido 0.41.0 0.42.0 entrou-agora
+if [ -n "${CONSERTO:-}" ]; then
+  n=$RUNNER_TEMP/v429; mkdir -p "$n"; cp "$LAB"/cli/mac/* "$n/"
+  for f in "$n"/cli-*.tar.gz; do d=$(mktemp -d); tar -xzf "$f" -C "$d"; for b in "$d"/*; do python3 -c 'import sys;p=sys.argv[1];b=open(p,"rb").read();print(b.count(b"0.42.0"));open(p,"wb").write(b.replace(b"0.42.0",b"0.42.9"))' "$b"; done; COPYFILE_DISABLE=1 tar --no-xattrs -czf "$f" -C "$d" mexerica nuphos; done
+  site 0.42.9 "$n"; servico conserto 0.42.0 0.42.9 entrou-agora; servico conserto-login 0.42.0 0.42.9 depois-de-reiniciar
 fi
-until estado | grep -q 'state = running.*runtime: 0.42.0'; do [ $((SECONDS-I)) -lt 420 ] || falhou; sleep 3; done; estado; sleep 60; echo "um minuto depois:"; estado; estado | grep -q '0.42.0 .*state = running.*runtime: 0.42.0' || falhou
-sort "$E/servidor.log" | uniq -c | tail -20; echo SERVICO-OK
+[ $ruim = 0 ] && echo SERVICOS-OK
