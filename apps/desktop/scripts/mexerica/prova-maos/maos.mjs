@@ -307,7 +307,7 @@ const faz = async (passos) => {
   const comeu = lido && steps.start(controller.grant() ?? grant, id, id, lido)
   return comeu ? steps.wait(id, 60000) : { status: lido ? 'não começou' : 'passo inválido' }
 }
-for (const [onde, app] of [])
+for (const [onde, app] of [['Chrome', CHROME]])
   for (let vez = 1; vez <= 3; vez++)
     for (const [nome, onde2, passos, prova] of comuns) {
       olho('esc')
