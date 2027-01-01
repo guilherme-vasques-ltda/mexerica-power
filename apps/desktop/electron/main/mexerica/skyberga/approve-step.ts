@@ -52,11 +52,16 @@ export const pressedName = (step: WorkStep) =>
     ? bareName(step.selector.redactedLabel)
     : approvalOf(step)
 
-/** The names of the control a key would press, when it is one that presses. */
+/** The names of the control a key would press, when it answers, sends, pays or deletes. */
 export const namesUnder = ({ direct }: WorkStep, focus: () => AxFacts | null | undefined) => {
   const at = direct?.action === 'keys' && PRESSES.test(direct.keys) ? focus() : null
 
-  return [at?.label, at?.title, at?.description].flatMap((name) => (name ? [bareName(name)] : []))
+  // In a field the key writes or sends the text, which has rules of its own.
+  if (!at || /^AX(?:TextField|TextArea|ComboBox)$/u.test(at.role ?? '')) return []
+
+  return [at.label, at.title, at.description]
+    .filter((name) => name && (approves(name) || endingOfLabel(name, at.role) !== null))
+    .flatMap((name) => bareName(name ?? '') || [])
 }
 
 /** Whether a key would answer, send, pay or delete through the control with the cursor. */

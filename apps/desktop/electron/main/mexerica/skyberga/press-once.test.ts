@@ -7,8 +7,13 @@ import { test } from 'node:test'
 import { fakeMac, fakeSession } from './fake-mac.ts'
 import { readWorkSteps } from './work-step.ts'
 
-/** Asks for the same press in each of these requests, and counts the ones that arrived. */
-async function presses(label: string, requests: string[], tells = false, key = false) {
+type Press = { name?: string; key?: string; turn?: string }
+
+const click = (name: string, turn?: string): Press => ({ name, turn })
+const key = (keys: string, turn?: string): Press => ({ key: keys, turn })
+
+/** Presses `label` in each of these ways, and tells why each was refused and how many clicks came. */
+async function presses(label: string, ways: Press[], tells = false) {
   const mac = fakeMac()
   const controls = mac.windows.Safari!.controls
   let pressed = 0
@@ -22,10 +27,8 @@ async function presses(label: string, requests: string[], tells = false, key = f
     },
   })
   mac.front = 'Safari'
-  // A press leaves the cursor on the button, and a Return there presses it too.
-  if (key) {
-    mac.focusOf = () => ({ role: pressed ? 'AXButton' : 'AXWebArea', label: pressed ? label : '' })
-  }
+  // The cursor is on the button, where a key presses it too.
+  mac.focusOf = () => ({ role: 'AXButton', label })
   const { steps, controller, hold, purchase } = await fakeSession(mac, { bar: false })
 
   hold.subscribe((now) => {
@@ -36,19 +39,13 @@ async function presses(label: string, requests: string[], tells = false, key = f
   purchase.asked('buy this')
   const reasons: (string | undefined)[] = []
 
-  for (const turn of requests) {
+  for (const { name, key: keys, turn = 'one' } of ways) {
     const id = randomUUID()
+    const step = name
+      ? { action: 'click', role: 'AXButton', label: name }
+      : { action: 'keys', keys }
 
-    steps.start(
-      controller.grant()!,
-      turn,
-      id,
-      readWorkSteps([
-        key && reasons.length
-          ? { action: 'keys', keys: 'return' }
-          : { action: 'click', role: 'AXButton', label },
-      ])!,
-    )
+    steps.start(controller.grant()!, turn, id, readWorkSteps([step])!)
     reasons.push((await steps.wait(id, 30_000))?.steps.at(-1)?.reason)
   }
 
@@ -57,23 +54,42 @@ async function presses(label: string, requests: string[], tells = false, key = f
 
 for (const label of ['Send', 'Delete', 'Buy now', 'Approve', 'Autorizar (3)', 'Decline'])
   test(`"${label}" with nothing to see is pressed once in a request`, async () => {
-    const { pressed, reasons } = await presses(label, ['one', 'one', 'one'])
+    const { pressed, reasons } = await presses(label, [click(label), click(label), key('return')])
 
     assert.equal(pressed, 1)
     assert.deepEqual(reasons.slice(1), ['already_handled', 'already_handled'])
   })
 
-test('a Return with the cursor still on that button does not press it again either', async () => {
-  const second = async (label: string) =>
-    (await presses(label, ['one', 'one'], false, true)).reasons[1]
+const whole = 'Approve request'
+const again: [string, string, Press[]][] = [
+  ['part of the name and then all of it', whole, [click('Approve'), click(whole)]],
+  ['all of the name and then part of it', whole, [click(whole), click('Approve')]],
+  ['part of the name and then a Return', whole, [click('Approve'), key('return')]],
+  ['a Return twice', 'Approve', [key('return'), key('return')]],
+  ['a Return and then a click', 'Approve', [key('return'), click('Approve')]],
+  ['a Space and then a click', 'Approve', [key('space'), click('Approve')]],
+  ['a Return twice on what deletes', 'Delete', [key('return'), key('return')]],
+]
 
-  assert.equal(await second('Send'), 'already_handled')
-  assert.equal(await second('Approve'), 'already_handled')
-  assert.equal(await second('Next'), undefined)
-})
+for (const [name, label, ways] of again)
+  test(`${name}: the second one does not go out`, async () => {
+    const [first, second] = (await presses(label, ways)).reasons
+
+    assert.notEqual(first, 'already_handled')
+    assert.equal(second, 'already_handled')
+  })
 
 test('a new request of the person, an approval that was seen and another button go on', async () => {
-  assert.equal((await presses('Approve', ['one', 'two'])).pressed, 2)
-  assert.equal((await presses('Approve', ['one', 'one'], true)).pressed, 2)
-  assert.equal((await presses('Next', ['one', 'one'])).pressed, 2)
+  const twice = async (label: string, turns: [string, string], tells = false) =>
+    (
+      await presses(
+        label,
+        turns.map((turn) => click(label, turn)),
+        tells,
+      )
+    ).pressed
+
+  assert.equal(await twice('Approve', ['one', 'two']), 2)
+  assert.equal(await twice('Approve', ['one', 'one'], true), 2)
+  assert.equal(await twice('Next', ['one', 'one']), 2)
 })
