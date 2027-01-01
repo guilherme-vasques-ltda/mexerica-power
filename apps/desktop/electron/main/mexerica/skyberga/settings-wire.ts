@@ -153,6 +153,7 @@ export function isSettingsPatch(v: unknown): v is SkybergaSettingsPatch {
         'allowAct',
         'listenWhilePointing',
         'windowWatch',
+        'cornerBrowser',
         'userApps',
         'shortcuts',
         'source',
@@ -174,6 +175,7 @@ export function isSettingsPatch(v: unknown): v is SkybergaSettingsPatch {
     'allowAct',
     'listenWhilePointing',
     'windowWatch',
+    'cornerBrowser',
     'consent',
     ...reuseFields,
   ]) {
