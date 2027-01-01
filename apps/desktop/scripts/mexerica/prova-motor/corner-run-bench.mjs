@@ -150,8 +150,14 @@ async function attempt(app, panel, [id, , kind, value]) {
       if (kind === 'clear') {
         await type(panel, `${prefix}apagar os dados`)
         const dialog = await pageIn(app.cdp, (url) => url.startsWith('data:text/html;charset=utf-8,') && decodeURIComponent(url).includes('nuphos-dialog.invalid/confirm'))
+
         try {
-          await dialog.press('Limpar', 'Clear')
+          await dialog.evaluate(`(() => {
+            const confirm = document.querySelector('form[action$="/confirm"] button.confirm')
+            if (!confirm) return false
+            confirm.click()
+            return true
+          })()`).catch(() => undefined)
         } finally {
           dialog.close()
         }
