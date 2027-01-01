@@ -1,0 +1,98 @@
+name: Prova descartavel do Desktop 0.187.2
+# Só neste ramo, nunca na main. Sem segredo nem ambiente; não publica nada.
+on:
+  push:
+    branches: [ensaio/assinado-01872]
+permissions: {}
+env:
+  ENVIO: '53154105492'
+  PARA: 0.187.2
+jobs:
+  prova:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-2025, vez: primeira, versao: nova }
+          - { os: macos-26, vez: primeira, versao: nova }
+          - { os: windows-2025, vez: hermes, versao: nova }
+          - { os: windows-2025, vez: novidades, versao: 0.186.1 }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 80
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Newest script
+        shell: bash
+        run: git fetch -q --depth 1 origin ensaio/assinado-01872-roteiro && git checkout -q FETCH_HEAD -- ensaio/pacote
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          no-cache: true
+      - name: Programs
+        shell: bash
+        run: |
+          set -euo pipefail
+          bun install --frozen-lockfile --ignore-scripts
+          (cd apps/backend && bun install --frozen-lockfile)
+          case '${{ matrix.vez }}' in
+            primeira) npm install --global opencode-ai@1.19.6; opencode --version;;
+            hermes)
+              powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "& ([scriptblock]::Create((irm https://hermes-agent.nousresearch.com/install.ps1))) -NonInteractive -SkipBrowser -SkipComputerUse" | tail -15
+              h=$(find "$(cygpath "$LOCALAPPDATA")/hermes" -maxdepth 6 \( -iname hermes.exe -o -iname hermes.cmd \) | head -1); test -n "$h"; "$h" --version | head -2
+              cygpath -w "$(dirname "$h")" >> "$GITHUB_PATH";;
+          esac
+      - name: Signed package
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [ "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ENVIO" --jq '[.path, .event, .head_repository.full_name, .head_branch] | join(" ")')" = ".github/workflows/mexerica-envio-desktop.yml workflow_dispatch $GITHUB_REPOSITORY main" ]
+          gh run download "$ENVIO" --repo "$GITHUB_REPOSITORY" --pattern "desktop-release-$PARA-$ENVIO*" --dir baixado; mkdir novo
+          if [ "$RUNNER_OS" = Windows ]; then f=Mexerica-$PARA-x64.exe; else f=Mexerica-$PARA-arm64.zip; fi
+          find baixado -type f \( -name "$f" -o -name SHA256SUMS.txt \) -exec mv {} novo/ \;
+          (cd novo && grep -E " \*?$f\$" SHA256SUMS.txt > s && test -s s && mv s SHA256SUMS.txt)
+      - name: Install
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSAO: ${{ matrix.versao }}
+        run: |
+          set -euo pipefail
+          if [ "$RUNNER_OS" != Windows ]; then
+            if [ "$VERSAO" != nova ]; then
+              mkdir antiga; v=Mexerica-$VERSAO-arm64.zip; gh release download "desktop-v$VERSAO" --repo "$GITHUB_REPOSITORY" -p "$v" -p SHA256SUMS.txt --dir antiga
+              (cd antiga && grep -E " \*?$v\$" SHA256SUMS.txt | shasum -a 256 -c); mkdir -p "$HOME/Applications"; ditto -xk "antiga/$v" "$HOME/Applications"; echo "APP=$HOME/Applications/Mexerica.app/Contents/MacOS/Mexerica" >> "$GITHUB_ENV"; exit 0
+            fi
+            cd novo && shasum -a 256 -c SHA256SUMS.txt && mkdir -p "$HOME/Applications" && ditto -xk Mexerica-$PARA-arm64.zip "$HOME/Applications"; codesign --verify --deep --strict "$HOME/Applications/Mexerica.app"; spctl --assess --type execute -v "$HOME/Applications/Mexerica.app"
+            echo "APP=$HOME/Applications/Mexerica.app/Contents/MacOS/Mexerica" >> "$GITHUB_ENV"; exit 0
+          fi
+          (cd novo && sha256sum -c SHA256SUMS.txt); echo "NOVO=$(cygpath -w "$PWD/novo/Mexerica-$PARA-x64.exe")" >> "$GITHUB_ENV"
+          f=novo/Mexerica-$PARA-x64.exe
+          if [ "$VERSAO" != nova ]; then
+            mkdir antiga; v=Mexerica-$VERSAO-x64.exe; gh release download "desktop-v$VERSAO" --repo "$GITHUB_REPOSITORY" -p "$v" -p SHA256SUMS.txt --dir antiga
+            (cd antiga && tr -d '\r' < SHA256SUMS.txt | grep -E " \*?$v\$" | sha256sum -c); f=antiga/$v
+          fi
+          powershell -NoProfile -Command "Start-Process -Wait -FilePath '$(cygpath -w "$PWD/$f")' -ArgumentList '/S'"
+          echo "APP=$(cygpath -w "$(cygpath "$LOCALAPPDATA")/Programs/Mexerica/Mexerica.exe")" >> "$GITHUB_ENV"
+      - name: ${{ matrix.vez }} (${{ matrix.versao }})
+        shell: bash
+        timeout-minutes: 60
+        run: |
+          set -euo pipefail
+          case '${{ matrix.vez }}' in primeira) export PRIMEIRA=1;; hermes) export HERMES=1;; novidades) export NOVID=1 ITENS=47,4;; esac
+          case '${{ matrix.versao }}' in 0.187.1) export DEFEITO=1;; esac
+          node --experimental-strip-types ensaio/pacote/pacote.mjs "$APP" prova
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        if: always()
+        with:
+          name: prova-${{ matrix.os }}-${{ matrix.vez }}-${{ matrix.versao }}
+          path: prova
+          retention-days: 7
