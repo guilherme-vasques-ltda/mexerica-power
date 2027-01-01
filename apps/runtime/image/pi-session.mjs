@@ -108,8 +108,9 @@ export function piAgentDir(runtimeHome, sessionHome, workspace = process.cwd()) 
       join(sessionHome, 'personal-skills', '.claude', 'skills'),
     ],
     // Mexerica: Pi asks before what OpenCode asks about (mexerica/pi-approvals.mjs), knows the
-    // models of connections made with a key (mexerica/pi-known-models.mjs), sends the PDF, audio and video the person attached (mexerica/pi-files.mjs), and reports a summary of
-    // the conversation (mexerica/pi-notices.mjs).
+    // models of connections made with a key (mexerica/pi-known-models.mjs), sends the PDF, audio
+    // and video the person attached (mexerica/pi-files.mjs), and reports a summary of the
+    // conversation (mexerica/pi-notices.mjs).
     extensions: [PI_APPROVALS, PI_KNOWN_MODELS, PI_FILES, PI_NOTICES],
   })
   return dir
