@@ -241,7 +241,7 @@ async function reconcile(record: CheckoutRecord, ports: SalePorts, now: Date) {
     if (
       record.renewal?.status === 'retained' &&
       record.renewal.keepUntil &&
-      record.renewal.keepUntil <= now
+      (record.renewal.keepUntil <= now || record.resumeAttempt)
     )
       return watchRetainedPayment(record, ports, now, 'payment_after_keep_until')
 

@@ -29,7 +29,7 @@ describe('Pi through IA do Mexerica', () => {
     expect(hiddenRoutes(undefined)).toEqual([])
   })
 
-  const at = (provider: string, box: boolean, mexericaAi = false) =>
+  const at = (provider: string, box: boolean, mexericaAi = false, where: object = {}) =>
     ({
       id: provider,
       provider,
@@ -41,6 +41,7 @@ describe('Pi through IA do Mexerica', () => {
         ownerUserId: 'owner',
         ...(box ? { box: { provider: 'instabox' } } : {}),
         ...(mexericaAi ? { mexericaAi } : {}),
+        ...where,
       },
     }) as unknown as RuntimeInstance
 
@@ -57,4 +58,13 @@ describe('Pi through IA do Mexerica', () => {
         defaultConversationRuntimeId([at('claude-code', box), at('pi', box, true)], 'owner'),
       ).toBe('claude-code')
     })
+
+  test.each([
+    ['a laptop of the same person', false, { deviceId: 'laptop' }],
+    ["a teammate's cloud computer", true, { ownerUserId: 'teammate' }],
+  ])('a new Agent stays on its computer when Pi is on %s', (_where, box, where) => {
+    const apart = [at('opencode', box), at('pi', box, true, where)]
+
+    expect(defaultConversationRuntimeId(apart, 'owner')).toBe('opencode')
+  })
 })

@@ -319,7 +319,7 @@ export async function handleOpenAbPermissionRequest(
   // Berga reached its tools through the dispatcher before any other Agent on Pi did, and always asked.
   const unasked =
     !mustAsk &&
-    runsUnasked(call, args.provider) &&
+    runsUnasked(call, args.provider, unattended.headless) &&
     (call.name === DISPATCH_TOOL || !(await isBergaSession(args.conversationId)))
 
   const refusal = guard.refusal ?? outward?.advice
