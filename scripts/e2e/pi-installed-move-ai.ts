@@ -10,7 +10,7 @@ import { artifacts, freePorts } from './processes.ts'
 import type { Step } from './mexerica-ai-steps.ts'
 
 type Message = { role: string; content?: unknown }
-export type Asked = { key: string; model: string; messages: Message[] }
+export type Asked = { key: string; model: string; messages: Message[]; offered?: string[] }
 
 const TOOLS = 'mcp__nuphos_tools__'
 const STEPS = /E2E_STEPS\[.*?E2E_END/gsu
@@ -91,12 +91,22 @@ export async function startMoveAi(models: string[]) {
         tools?: { function: { name: string } }[]
       }
 
-      const got = { key: String(request.headers.authorization).slice(-4), model, messages }
+      const got = {
+        key: String(request.headers.authorization).slice(-4),
+        model,
+        messages,
+        offered: tools?.map((t) => t.function.name),
+      }
 
       appendFileSync(join(artifacts, 'own-key-ai.jsonl'), `${JSON.stringify(got)}\n`)
       // The app also asks without tools, to suggest what the person types next: not a turn.
       if (tools?.length)
-        requests.push({ key: String(request.headers.authorization), model, messages })
+        requests.push({
+          key: String(request.headers.authorization),
+          model,
+          messages,
+          offered: got.offered,
+        })
       const step = tools?.length ? newest(messages, done) : { text: 'ok' }
       const { name, args } = called(
         step,
