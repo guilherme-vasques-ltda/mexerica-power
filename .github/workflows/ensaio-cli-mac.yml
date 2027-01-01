@@ -1,0 +1,55 @@
+name: Ensaio da CLI 0.42.0 no Mac
+# Só neste ramo, nunca na main. Chave e certificado feitos na hora; não publica nada.
+on:
+  push:
+    branches: [ensaio/cli-042-mac]
+permissions: {}
+jobs:
+  mac:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: ensaio
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+      - name: The folder, whole
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          pega() { mkdir -p "$2"; for r in $1; do gh run download "$r" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/b$r"; find "$RUNNER_TEMP/b$r" -name '*-unsigned.tar.gz' -exec cp {} "$2/" \;; done; }
+          cp -r ensaio/climac/janela "$RUNNER_TEMP/pasta"
+          pega '53122087287 53122089938' "$RUNNER_TEMP/pasta/cli/mac"; pega '52731910631 52731921417' "$RUNNER_TEMP/v41"
+          cd "$RUNNER_TEMP/pasta"; echo '7d8ac47515c228aa2e7cf8e0982858666ce8b9b1238cbcba799521dda781d75c  SHA256SUMS.txt' | shasum -a 256 -c; shasum -a 256 -c SHA256SUMS.txt; echo PASTA-INTEIRA
+          (cd "$RUNNER_TEMP/v41" && shasum -a 256 *)
+      - name: cli.sh with a throwaway certificate and key
+        if: matrix.os == 'macos-26'
+        timeout-minutes: 15
+        run: bash ensaio/climac/ensaio.sh "$RUNNER_TEMP/pasta" "$RUNNER_TEMP/saida"
+      - name: Keys only
+        if: matrix.os != 'macos-26'
+        run: |
+          set -euo pipefail
+          sed '/^export ENSAIO_IDENTIDADE/,$d' ensaio/climac/ensaio.sh > ensaio/climac/so-chaves.sh
+          bash ensaio/climac/so-chaves.sh "$RUNNER_TEMP/pasta" "$RUNNER_TEMP/saida"
+      - name: 0.41.0 to 0.42.0
+        timeout-minutes: 25
+        run: bash ensaio/climac/atualiza.sh "$RUNNER_TEMP/pasta" "$RUNNER_TEMP/v41"
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        if: always()
+        with:
+          name: saida-${{ matrix.os }}
+          path: ${{ runner.temp }}/saida
+          if-no-files-found: ignore
+          retention-days: 7
