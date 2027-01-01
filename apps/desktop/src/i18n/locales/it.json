@@ -12861,6 +12861,7 @@
   "The pace changed on this call, but it was not saved for the next ones.": "Il ritmo è cambiato in questa chiamata, ma non è stato salvato per le prossime.",
   "The pace did not change. The call goes on.": "Il ritmo non è cambiato. La chiamata continua.",
   "The page and all its versions in the Bot’s Drive are deleted permanently.": "La pagina e tutte le sue versioni nel Drive dell’Agente vengono eliminate definitivamente.",
+  "The page shows: “{excerpt}”": "La pagina mostra: «{excerpt}»",
   "The paying connection has no credit or reached its limit.": "Il collegamento pagante non ha credito o ha raggiunto il limite.",
   "The performance dashboard is being shaped around MongoDB first. PostgreSQL metrics and query insights will follow later.": "Il dashboard delle prestazioni è stato inizialmente modellato attorno a MongoDB. Le metriche PostgreSQL e gli approfondimenti sulle query seguiranno in seguito.",
   "The person who turned on updates is not available right now.": "La persona che ha attivato gli aggiornamenti non è disponibile ora.",

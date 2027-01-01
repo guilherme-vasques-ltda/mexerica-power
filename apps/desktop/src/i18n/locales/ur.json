@@ -12861,6 +12861,7 @@
   "The pace changed on this call, but it was not saved for the next ones.": "اس کال میں رفتار بدل گئی، لیکن اگلی کالوں کے لیے محفوظ نہیں ہوئی۔",
   "The pace did not change. The call goes on.": "رفتار نہیں بدلی۔ کال جاری ہے۔",
   "The page and all its versions in the Bot’s Drive are deleted permanently.": "صفحہ اور ایجنٹ کے Drive میں اس کے تمام ورژن مستقل طور پر حذف ہو جائیں گے۔",
+  "The page shows: “{excerpt}”": "صفحے پر لکھا ہے: ”{excerpt}“",
   "The paying connection has no credit or reached its limit.": "ادائیگی کرنے والے کنکشن میں کریڈٹ نہیں یا حد پوری ہو گئی ہے۔",
   "The performance dashboard is being shaped around MongoDB first. PostgreSQL metrics and query insights will follow later.": "کارکردگی کا ڈیش بورڈ پہلے MongoDB کے ارد گرد بنایا جا رہا ہے۔ PostgreSQL میٹرکس اور استفسار کی بصیرتیں بعد میں آئیں گی۔",
   "The person who turned on updates is not available right now.": "جس نے اپ ڈیٹ آن کیے وہ اس وقت دستیاب نہیں۔",
