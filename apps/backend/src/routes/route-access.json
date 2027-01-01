@@ -1093,6 +1093,7 @@
   "GET /teams/:teamId/mexerica-projects/:projectId": "member",
   "GET /teams/:teamId/mexerica-projects/:projectId/area": "member",
   "GET /teams/:teamId/mexerica-projects/:projectId/folders": "member",
+  "GET /teams/:teamId/mexerica-projects/:projectId/reserved-folders/:deviceId": "member",
   "GET /teams/:teamId/mexerica-projects/:projectId/decisions": "member",
   "GET /teams/:teamId/mexerica-projects/:projectId/decisions/:decisionId": "member",
   "GET /teams/:teamId/mexerica-projects/:projectId/notes": "member",

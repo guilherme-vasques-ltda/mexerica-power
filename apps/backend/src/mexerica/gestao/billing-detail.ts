@@ -131,10 +131,11 @@ export async function billingCustomer(input: {
     computers,
     payments: safePayments,
     paymentsCursor: payments?.nextCursor ?? null,
-    history: history.map(({ kind, actor, paymentQuote, ...entry }) => ({
+    history: history.map(({ kind, actor, paymentQuote, actionQuote, ...entry }) => ({
       kind,
       actor,
       ...(paymentQuote ? { paymentQuote } : {}),
+      ...(actionQuote ? { actionQuote } : {}),
       time: entry.time.toISOString(),
       ...(entry.keepUntil ? { keepUntil: entry.keepUntil.toISOString() } : {}),
     })),
