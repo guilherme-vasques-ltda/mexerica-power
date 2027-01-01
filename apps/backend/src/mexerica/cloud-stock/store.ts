@@ -120,7 +120,7 @@ export const stockOrders = () => db().collection<StockOrder>(STOCK_ORDERS)
 
 let indexes: Promise<unknown> | undefined
 
-/** Backfills one-unit legacy rows and replaces the old unique team index. */
+/** Backfills legacy rows and preserves one active purchase per team alongside closed history. */
 export async function migrateStockOrders(): Promise<void> {
   const orders = stockOrders()
 
@@ -135,6 +135,7 @@ export async function migrateStockOrders(): Promise<void> {
   const legacy = indexes.filter(
     (index) =>
       index.unique === true &&
+      !index.partialFilterExpression &&
       ((Object.keys(index.key).length === 1 && index.key.teamId === 1) ||
         (Object.keys(index.key).length === 2 && index.key.teamId === 1 && index.key.unit === 1)),
   )
@@ -146,6 +147,11 @@ export async function migrateStockOrders(): Promise<void> {
       if ((error as { code?: number }).code !== 27) throw error
     }
   }
+
+  await orders.createIndex(
+    { teamId: 1, unit: 1 },
+    { unique: true, partialFilterExpression: { status: { $in: ['reserved', 'linked'] } } },
+  )
 
   const oldMachineIndex = indexes.find(
     (index) =>

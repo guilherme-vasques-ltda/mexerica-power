@@ -113,14 +113,9 @@ export async function readLinkedSubscription(
         )
       )
         return null
-      const activeSaved = allocations.filter((allocation) =>
-        saved.allocations!.some((stored) => isDeepStrictEqual(stored, allocation)),
-      )
-
-      if (!activeSaved.length) return null
       initial.allocation =
-        activeSaved.find(({ _id }) => _id === saved.allocation!._id) ?? activeSaved[0]!
-      initial.allocations = activeSaved
+        allocations.find(({ _id }) => _id === saved.allocation!._id) ?? allocations[0]!
+      initial.allocations = allocations
     } else if (saved.binding !== bindingOf(initial)) return null
   }
   const team = await db()

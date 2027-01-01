@@ -172,6 +172,7 @@ async function preparedMachine() {
     },
     NOW,
   )
+
   machineIds.push(machineId)
   const oldKey = keyPair()
   const enrollment = await issueEnrollment(machineId, NOW)
@@ -197,6 +198,7 @@ async function paidOrder(
 ) {
   const buyerTeam = await buyer
   const order = await reserveMachine({ ...buyerTeam, attemptKey, quote: QUOTE }, NOW)
+
   orderIds.push(order._id)
   const linked = await linkPaidOrder(
     order._id,
@@ -312,13 +314,14 @@ describe.skipIf(!enabled)('reclaiming retained machines', () => {
   })
 
   test('reclaim is unavailable until after keepUntil, then closes once and requires a new checked install', async () => {
+    const machine = await preparedMachine()
+    const { order, buyerTeam, renewal } = await paidOrder(machine.machineId)
     const fallbackMachine = await preparedMachine()
+
     await stockMachines().updateOne(
       { _id: fallbackMachine.machineId },
       { $set: { createdAt: new Date(NOW.getTime() - 1_000) } },
     )
-    const machine = await preparedMachine()
-    const { order, buyerTeam, renewal } = await paidOrder(machine.machineId)
     const manager = management()
     const keepUntil = renewal.keepUntil!
     const body = {
@@ -433,6 +436,7 @@ describe.skipIf(!enabled)('reclaiming retained machines', () => {
       { ...secondTeam, attemptKey: 'second-team-attempt', quote: QUOTE },
       after,
     )
+
     orderIds.push(secondOrder._id)
 
     expect(secondOrder.machineId).toBe(machine.machineId)
@@ -447,6 +451,7 @@ describe.skipIf(!enabled)('reclaiming retained machines', () => {
       }),
       after,
     )
+
     expect(secondLinked.deviceId).not.toBe(order.deviceId)
     deviceIds.push(secondLinked.deviceId!)
     const secondBoxes = await listTeamBoxes(secondTeam.teamId)
@@ -519,6 +524,7 @@ describe.skipIf(!enabled)('reclaiming retained machines', () => {
 
   test('viewer, missing proof, and an unwired verifier cannot reclaim', async () => {
     const machine = await preparedMachine()
+
     await paidOrder(machine.machineId)
     const machineRecord = await stockMachines().findOne({ _id: machine.machineId })
     const body = {
@@ -559,6 +565,7 @@ describe.skipIf(!enabled)('reclaiming retained machines', () => {
     await cloudCheckouts().updateOne({ _id: order._id }, { $set: { 'renewal.review': true } })
     const manager = management()
     const after = new Date(renewal.keepUntil!.getTime() + 1_000)
+
     manager.setNow(after)
     const response = await manager.app.fetch(request('/v1/stock/reclaimable', 'GET', after))
 

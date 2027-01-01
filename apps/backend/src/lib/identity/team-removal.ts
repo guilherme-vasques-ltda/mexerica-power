@@ -8,7 +8,6 @@ import { revokeDriveMembership } from '@/mexerica/drive/departure'
 import { revokeProjectMembership } from '@/mexerica/shared-projects/store'
 import { revokeSharedTaskMembership } from '@/mexerica/shared-tasks/departure'
 import { protectTeamBoxes } from '@/mexerica/vault-readers'
-import { requestUndeliveredTeamRefunds } from '@/mexerica/cloud-checkout/refund-state'
 
 export type RemoveUserFromTeamResult =
   'removed' | 'team_not_found' | 'member_not_found' | 'owner' | 'self' | 'forbidden' | 'last_admin'
@@ -161,7 +160,6 @@ export async function deleteTeam(
 
   if (!team) return 'team_not_found'
   if (!team.ownerID.equals(actorObjectId)) return 'forbidden'
-  await requestUndeliveredTeamRefunds(teamId, new Date())
   await beforeDelete?.(teamId)
 
   const deleted = await markTeamDeleted(teamId, listed, { ownerID: actorObjectId })

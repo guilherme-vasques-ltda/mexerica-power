@@ -9,6 +9,7 @@ import { receiveSignal, registerMachine } from '../cloud-stock/machines'
 import { linkPaidOrder, reserveMachine } from '../cloud-stock/orders'
 import { ensureStockIndexes, stockMachines, stockOrders } from '../cloud-stock/store'
 import { cloudCheckouts, cloudRefundRequests, ensureCheckoutIndexes } from './store'
+import { prepareTeamDeletion } from './team-deletion'
 
 const enabled = Boolean(process.env.TEST_MONGODB_URI)
 const NOW = new Date()
@@ -130,7 +131,8 @@ describe.skipIf(!enabled)('refund requests before team deletion', () => {
     let refundBeforeDelete = false
 
     expect(
-      await deleteTeam(buyer.teamId, buyer.ownerId, undefined, async () => {
+      await deleteTeam(buyer.teamId, buyer.ownerId, undefined, async (teamId) => {
+        await prepareTeamDeletion(teamId, async () => undefined, NOW)
         refundBeforeDelete = Boolean(await cloudRefundRequests().findOne({ _id: order._id }))
       }),
     ).toBe('deleted')
@@ -170,7 +172,8 @@ describe.skipIf(!enabled)('refund requests before team deletion', () => {
     let refundBeforeDelete = false
 
     expect(
-      await deleteTeam(unpaidTeam.teamId, unpaidTeam.ownerId, undefined, async () => {
+      await deleteTeam(unpaidTeam.teamId, unpaidTeam.ownerId, undefined, async (teamId) => {
+        await prepareTeamDeletion(teamId, async () => undefined, NOW)
         refundBeforeDelete = Boolean(await cloudRefundRequests().findOne({ _id: unpaid._id }))
       }),
     ).toBe('deleted')
