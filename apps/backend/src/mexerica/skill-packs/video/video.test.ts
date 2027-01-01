@@ -181,7 +181,7 @@ describe('run.mjs', () => {
 
   linux.each([
     ['the person stops the answer', () => rmSync(turn)],
-    ['the app closes', () => answer(spawnSync('true').pid)],
+    ['the app closes', () => answer(spawnSync(node, ['-e', '']).pid)],
   ])(
     'when %s, the edit no command waits for ends and leaves nothing half done',
     async (_, stop) => {
@@ -195,7 +195,13 @@ describe('run.mjs', () => {
       process.kill(-first.pid!, 'SIGKILL')
       stop()
       const stopped = Date.now()
-      const gone = (id: number) => spawnSync('kill', ['-0', String(id)]).status !== 0
+      const gone = (id: number) => {
+        try {
+          return !process.kill(id, 0)
+        } catch {
+          return true
+        }
+      }
 
       while (!gone(pid) || readdirSync(join(programs, 'video', 'jobs')).length > 0) {
         expect(Date.now() - stopped).toBeLessThan(4000)
