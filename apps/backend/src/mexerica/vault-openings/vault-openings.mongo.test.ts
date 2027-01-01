@@ -119,8 +119,17 @@ const members = (ids: string[]) =>
   )
 const rows = (sessionId: string) => vaultOpenings().find({ sessionId }).toArray()
 const noPause = async () => {}
-const fromUser = (id: string) => ({ sender: { type: 'user' as const, id, displayName: 'x' } })
-const fromChat = { sender: { type: 'system' as const, id: 'chat', displayName: 'x' } }
+const said = { version: 1 as const, sentAt: new Date(0).toISOString() }
+const fromUser = (id: string) => ({
+  ...said,
+  source: 'nuphos' as const,
+  sender: { type: 'user' as const, id, displayName: 'x' },
+})
+const fromChat = {
+  ...said,
+  source: 'agent.resource' as const,
+  sender: { type: 'system' as const, id: 'channel:chat', displayName: 'x' },
+}
 
 describe.skipIf(!database)('Vault • what a turn opens goes with it', () => {
   beforeAll(async () => {

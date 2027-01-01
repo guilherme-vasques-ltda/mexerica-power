@@ -1979,6 +1979,32 @@
     {
       "kind": "new",
       "text": {
+        "en": "In a project's Vault page, add or paste keys and share one with whoever sees the project. You see who can use it before you confirm.",
+        "pt-BR": "Na página Cofre do projeto, adicione ou cole chaves e compartilhe uma delas com quem vê o projeto. Você vê quem poderá usar antes de confirmar.",
+        "pt-PT": "Na página Cofre do projeto, adicione ou cole chaves e partilhe uma delas com quem vê o projeto. Vê quem a poderá usar antes de confirmar.",
+        "es": "En la página Bóveda del proyecto, añade o pega claves y comparte una con quien ve el proyecto. Ves quién podrá usarla antes de confirmar.",
+        "es-AR": "En la página Bóveda del proyecto, agregá o pegá claves y compartí una con quien ve el proyecto. Ves quién va a poder usarla antes de confirmar.",
+        "fr": "Dans la page Coffre du projet, ajoutez ou collez des clés et partagez-en une avec les personnes qui voient le projet. Vous voyez qui pourra l’utiliser avant de confirmer.",
+        "it": "Nella pagina Volta del progetto, aggiungi o incolla chiavi e condividine una con chi vede il progetto. Vedi chi potrà usarla prima di confermare.",
+        "de": "Auf der Tresor-Seite des Projekts kannst du Schlüssel hinzufügen oder einfügen und einen mit allen teilen, die das Projekt sehen. Vor dem Bestätigen siehst du, wer ihn verwenden kann.",
+        "pl": "Na stronie Skarbiec projektu dodaj lub wklej klucze i udostępnij wybrany osobom, które widzą projekt. Przed potwierdzeniem widzisz, kto będzie mógł go używać.",
+        "ru": "На странице «Хранилище» проекта добавляйте или вставляйте ключи и делитесь ими с теми, кто видит проект. До подтверждения видно, кто сможет использовать ключ.",
+        "uk": "На сторінці «Сховище» проєкту додавайте або вставляйте ключі й діліться ними з тими, хто бачить проєкт. Перед підтвердженням видно, хто зможе використовувати ключ.",
+        "id": "Di halaman Vault proyek, tambahkan atau tempel kunci dan bagikan salah satunya dengan yang melihat proyek. Anda melihat siapa yang dapat memakainya sebelum mengonfirmasi.",
+        "ja": "プロジェクトの「ボールト」ページで、キーを追加または貼り付けし、プロジェクトを見られる人と共有できます。確定する前に、誰が使えるようになるかを確認できます。",
+        "ko": "프로젝트의 보관함 페이지에서 키를 추가하거나 붙여넣고, 프로젝트를 볼 수 있는 사람과 공유하세요. 확인하기 전에 누가 사용할 수 있는지 볼 수 있습니다.",
+        "zh-CN": "在项目的“保险库”页面添加或粘贴密钥，并与能看到项目的人共享。确认之前，您会看到谁可以使用。",
+        "zh-TW": "在專案的「保險庫」頁面新增或貼上金鑰，並與能看到專案的人分享。確認之前，您會看到誰可以使用。",
+        "th": "ในหน้าห้องนิรภัยของโปรเจกต์ เพิ่มหรือวางคีย์ แล้วแชร์กับผู้ที่เห็นโปรเจกต์ คุณเห็นว่าใครจะใช้ได้ก่อนยืนยัน",
+        "hi": "प्रोजेक्ट के तिजोरी पेज पर कुंजियाँ जोड़ें या पेस्ट करें और उन्हें प्रोजेक्ट देखने वालों के साथ साझा करें। पुष्टि से पहले दिखता है कि कौन इस्तेमाल कर सकेगा।",
+        "bn": "প্রকল্পের ভল্ট পাতায় কী যোগ বা পেস্ট করুন এবং যাঁরা প্রকল্পটি দেখেন তাঁদের সঙ্গে শেয়ার করুন। নিশ্চিত করার আগে দেখবেন কে ব্যবহার করতে পারবেন।",
+        "ur": "پروجیکٹ کے والٹ صفحے پر کلیدیں شامل یا پیسٹ کریں اور انہیں پروجیکٹ دیکھنے والوں کے ساتھ شیئر کریں۔ تصدیق سے پہلے نظر آتا ہے کہ کون استعمال کر سکے گا۔",
+        "gn": "Proyecto Bóveda roguépe, embojuaju térã emboja clave ha emoherakuã umi ohecháva ndive proyecto. Ehecha mávapa ikatúta oipuru emoneĩ mboyve."
+      }
+    },
+    {
+      "kind": "new",
+      "text": {
         "en": "**Skyberga on Mac: click by number.** Say “show numbers”, or choose **Show numbers** in the bar, and every button, field and link of the window gets a number. Say or type the number and Skyberga clicks it.",
         "pt-BR": "**Skyberga no Mac: clique pelo número.** Diga “mostre os números”, ou toque em **Mostrar números** na barra, e cada botão, campo e link da janela ganha um número. Diga “clique no 7” e a Skyberga clica.",
         "pt-PT": "**Skyberga no Mac: clique pelo número.** Diga “mostre os números”, ou escolha **Mostrar números** na barra, e cada botão, campo e ligação da janela ganha um número. Diga “clique no 7” e a Skyberga clica.",
@@ -2104,6 +2130,32 @@
         "bn": "OpenCode 1-এ, কথোপকথন খোলার মুহূর্তে যে সংযোগকারী ব্যর্থ হয় তা নিজে থেকেই আবার সংযুক্ত হয়। তারপরও বাইরে থাকলে, OpenCode 2-এও, এজেন্ট তা জানে এবং আপনাকে জানাতে পারে।",
         "ur": "OpenCode 1 میں، جو کنیکٹر گفتگو کھلتے ہی ناکام ہو جائے وہ خود ہی دوبارہ جڑ جاتا ہے۔ اگر وہ پھر بھی نہ جڑے، OpenCode 2 میں بھی، تو ایجنٹ کو معلوم ہوتا ہے اور وہ آپ کو بتا سکتا ہے۔",
         "gn": "OpenCode 1-pe, peteĩ conector ndojoajúiva oñepyrũvo ñemongeta ojoaju jey ijehegui. Ndojoajúi gueteri ramo, OpenCode 2-pe avei, Agente oikuaa ha ikatu nemomarandu."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "On Mac, **Skyberga** now saves the event it adds in Calendar, and only says it is saved after seeing that. It also sends a form in which it chose an option after filling in the fields.",
+        "pt-BR": "No Mac, a **Skyberga** agora salva o evento que adiciona no Calendário e só diz que salvou depois de ver isso. Ela também envia um formulário em que escolheu uma opção depois de preencher os campos.",
+        "pt-PT": "No Mac, a **Skyberga** agora guarda o evento que adiciona no Calendário e só diz que guardou depois de o ver. Também envia um formulário em que escolheu uma opção depois de preencher os campos.",
+        "es": "En el Mac, **Skyberga** ahora guarda el evento que añade en Calendario y solo dice que lo guardó después de comprobarlo. También envía un formulario en el que eligió una opción después de rellenar los campos.",
+        "es-AR": "En la Mac, **Skyberga** ahora guarda el evento que agrega en Calendario y solo dice que lo guardó después de comprobarlo. También envía un formulario en el que eligió una opción después de completar los campos.",
+        "fr": "Sur Mac, **Skyberga** enregistre maintenant l’événement ajouté dans Calendrier et ne le dit enregistré qu’après l’avoir constaté. Il envoie aussi un formulaire où il a choisi une option après avoir rempli les champs.",
+        "it": "Sul Mac, **Skyberga** ora salva l’evento che aggiunge in Calendario e dice che è salvato solo dopo averlo verificato. Invia anche un modulo in cui ha scelto un’opzione dopo aver compilato i campi.",
+        "de": "Auf dem Mac sichert **Skyberga** jetzt das Ereignis, das es im Kalender hinzufügt, und meldet es erst als gesichert, wenn das zu sehen war. Es sendet auch ein Formular, in dem es nach dem Ausfüllen der Felder eine Option gewählt hat.",
+        "pl": "Na Macu **Skyberga** zapisuje teraz wydarzenie dodane w Kalendarzu i mówi, że jest zapisane, dopiero gdy to sprawdzi. Wysyła też formularz, w którym po wypełnieniu pól wybrano opcję.",
+        "ru": "На Mac **Skyberga** теперь сохраняет событие, добавленное в Календарь, и сообщает о сохранении только после проверки. Она также отправляет форму, в которой после заполнения полей был выбран вариант.",
+        "uk": "На Mac **Skyberga** тепер зберігає подію, додану в Календар, і повідомляє про збереження лише після перевірки. Вона також надсилає форму, у якій після заповнення полів було вибрано варіант.",
+        "id": "Di Mac, **Skyberga** kini menyimpan acara yang ditambahkannya di Kalender dan baru mengatakan tersimpan setelah memastikannya. Skyberga juga mengirim formulir yang opsinya dipilih setelah kolom diisi.",
+        "ja": "Macで、**Skyberga**がカレンダーに追加したイベントを保存するようになり、保存を確認してから「保存した」と伝えます。入力後に選択肢を選んだフォームも送信できます。",
+        "ko": "Mac에서 **Skyberga**가 이제 캘린더에 추가한 이벤트를 저장하고, 저장을 확인한 뒤에만 저장했다고 알려 줍니다. 입력란을 채운 뒤 옵션을 선택한 양식도 보냅니다.",
+        "zh-CN": "在 Mac 上，**Skyberga** 现在会保存它在日历中添加的日程，并且只在确认后才说已保存。填写字段后又选择了选项的表单，它也能发送。",
+        "zh-TW": "在 Mac 上，**Skyberga** 現在會儲存它在行事曆中加入的行程，並且只在確認後才說已儲存。填寫欄位後又選擇了選項的表單，它也能送出。",
+        "th": "บน Mac ตอนนี้ **Skyberga** บันทึกกิจกรรมที่เพิ่มในปฏิทิน และจะบอกว่าบันทึกแล้วหลังจากตรวจสอบแล้วเท่านั้น ทั้งยังส่งแบบฟอร์มที่เลือกตัวเลือกหลังจากกรอกช่องต่าง ๆ ได้ด้วย",
+        "hi": "Mac पर **Skyberga** अब कैलेंडर में जोड़ा गया इवेंट सहेजता है और जाँचने के बाद ही कहता है कि वह सहेजा गया। वह ऐसा फ़ॉर्म भी भेजता है जिसमें फ़ील्ड भरने के बाद कोई विकल्प चुना गया हो।",
+        "bn": "Mac-এ **Skyberga** এখন ক্যালেন্ডারে যোগ করা ইভেন্ট সংরক্ষণ করে এবং যাচাই করার পরেই বলে যে তা সংরক্ষিত হয়েছে। ঘর পূরণের পর কোনো বিকল্প বেছে নেওয়া ফর্মও এটি পাঠায়।",
+        "ur": "Mac پر **Skyberga** اب کیلنڈر میں شامل کیا گیا ایونٹ محفوظ کرتا ہے اور تصدیق کے بعد ہی کہتا ہے کہ وہ محفوظ ہو گیا۔ یہ ایسا فارم بھی بھیجتا ہے جس میں خانے بھرنے کے بعد کوئی اختیار چنا گیا ہو۔",
+        "gn": "Mac-pe, **Skyberga** oñongatu koʼág̃a pe evento ombojoapýva Calendario-pe, ha heʼi oñongatu hague ohecha rire añoite. Omondo avei formulario oiporavo haguépe peteĩ opción omyenyhẽ rire umi campo."
       }
     }
   ]

@@ -10,6 +10,7 @@ import { ERROR_COPY, localizedErrorMessage, normalizeLanguage } from '@/mexerica
 import { turnAsked } from '../chrome-extension/turn-asked'
 
 import { closeVaultOpenings, openingHost } from './close'
+import { sharedWithAll } from './shared'
 import { openingsOnRecord } from './store'
 
 import type { VaultOpening } from './store'
@@ -175,7 +176,12 @@ async function othersLeft(turn: Turn, among: VaultOpening[], now: Asked, host = 
     host,
   )
 
-  return left.filter((opening) => !samePerson(opening, turn, now))
+  const theirs = left.filter((opening) => !samePerson(opening, turn, now))
+  const shared = await Promise.all(
+    theirs.map((opening) => sharedWithAll(opening, turn.sessionId).catch(() => false)),
+  )
+
+  return theirs.filter((_, at) => !shared[at])
 }
 
 const isOn = (computer: Computer) => (opening: VaultOpening) =>
@@ -259,20 +265,29 @@ export async function reachableComputers<T extends { deviceId: string; ownerUser
 /** Before a message joins the running turn: what was opened without its writer goes first. */
 export async function beforeVaultSteer(
   conversation: { sessionId: string; userId: string },
-  { sender, unattested }: Pick<MessageMetadata, 'sender' | 'unattested'>,
+  metadata: MessageMetadata,
   host = openingHost,
 ): Promise<void> {
   const record = openingsOnRecord()
 
   if (!record) return
   const { sessionId, userId } = conversation
+  const { sender, unattested } = metadata
   const rows = await record.find({ sessionId }).toArray()
 
   if (rows.length === 0) return
   const now = await turnAsked({ sessionId, userId })
   const byOwner = sender.type !== 'user' || (sender.id === userId && !unattested)
+  const stays = await Promise.all(
+    rows.map(
+      async (opening) =>
+        !opening.closing &&
+        ((opening.alone && now.alone && byOwner) ||
+          (await sharedWithAll(opening, sessionId, metadata).catch(() => false))),
+    ),
+  )
   const left = await closeVaultOpenings(
-    rows.filter(({ alone, closing }) => closing || !(alone && now.alone && byOwner)),
+    rows.filter((_, at) => !stays[at]),
     host,
   )
 
