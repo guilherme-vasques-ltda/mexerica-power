@@ -14,8 +14,12 @@ export type Work = Task & { bank: string; owner: string; team: string }
 type Task = {
   sessionId: string
   tool?: string
-  /** The turn goes on after it, until its server dies. */
-  hang?: true
+  /** The server its tool call reaches, when it is not the one that runs the turn. */
+  through?: string
+  /** The turn, or the call itself once paid, goes on until its server dies. */
+  hang?: true | 'call'
+  /** The call, once paid, tells the outside that it is about to answer. */
+  tells?: true
   /** The Agent outlived the server and is still in the turn it was in. */
   sameTurn?: true
   /** How the turn its server died in ends, on the one that took it. */
@@ -26,11 +30,16 @@ const OWNER = new ObjectId().toHexString()
 const TEAM = new ObjectId().toHexString()
 /** What the outside saw, in order: each payment, each card, and each turn that waits to be killed. */
 let seen: string[] = []
+/** What the outside does before it answers one of them. */
+let before: { what?: string; run: () => Promise<void> } = { run: async () => {} }
 const bank = Bun.serve({
   port: 0,
   hostname: '127.0.0.1',
-  fetch: (request) => {
-    seen.push(new URL(request.url).pathname.slice(1))
+  fetch: async (request) => {
+    const what = new URL(request.url).pathname.slice(1)
+
+    seen.push(what)
+    if (what === before.what) await before.run()
 
     return new Response()
   },
@@ -54,6 +63,7 @@ async function serve() {
   )
   const at = `http://127.0.0.1:${String(await port)}`
   const server = {
+    at,
     does: (task: Task) => {
       const work: Work = { ...task, bank: bank.url.origin, owner: OWNER, team: TEAM }
 
@@ -63,7 +73,7 @@ async function serve() {
     diesIn: async (work: Task) => {
       const hanging = seen.filter((what) => what === 'hanging').length
 
-      server.does({ ...work, hang: true }).catch(() => {})
+      server.does({ hang: true, ...work }).catch(() => {})
       while (seen.filter((what) => what === 'hanging').length === hanging) await Bun.sleep(10)
       await server.kill()
     },
@@ -74,6 +84,51 @@ async function serve() {
   }
 
   return server
+}
+
+/** What is between the Agent and its server: real connections, which it can drop. */
+function connection(to: string) {
+  const ends = new Set<{ terminate: () => void }>()
+  const relay = Bun.listen<{ server: Promise<Bun.Socket> }>({
+    hostname: '127.0.0.1',
+    port: 0,
+    socket: {
+      open(agent) {
+        const server = Bun.connect({
+          hostname: '127.0.0.1',
+          port: Number(new URL(to).port),
+          socket: {
+            data: (_, bytes) => {
+              agent.write(bytes)
+            },
+            close: () => {
+              agent.end()
+            },
+          },
+        })
+
+        agent.data = { server }
+        ends.add(agent)
+      },
+      data: async (agent, bytes) => {
+        ;(await agent.data.server).write(bytes)
+      },
+      close: async (agent) => {
+        ;(await agent.data.server).end()
+      },
+    },
+  })
+
+  return {
+    at: `http://127.0.0.1:${String(relay.port)}`,
+    drop: async () => {
+      for (const end of ends) end.terminate()
+      await Bun.sleep(50)
+    },
+    stop: () => {
+      relay.stop(true)
+    },
+  }
 }
 
 /** A Task, the thread it opened and the one that thread opened. */
@@ -126,7 +181,7 @@ async function family() {
 }
 
 const tool = 'pay_invoice'
-const outside = () => seen.filter((what) => what !== 'hanging')
+const outside = () => seen.filter((what) => what !== 'hanging' && what !== 'answering')
 
 describe.skipIf(!process.env.TEST_MONGODB_URI)('a server killed after paying', () => {
   /** The one that is never killed, and the one that is. */
@@ -143,6 +198,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a server killed after paying', (
   afterEach(async () => {
     await server.kill()
     seen = []
+    before = { run: async () => {} }
     await bergaRequests().deleteMany({ userId: OWNER })
     await agentConversations().deleteMany({ userId: OWNER })
     await agentMessages().deleteMany({ userId: OWNER })
@@ -164,7 +220,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a server killed after paying', (
     test(`chat ${String(pays)} paid and chat ${String(again)} goes on${sameTurn ? ' in the same turn' : ''}`, async () => {
       const line = await family()
 
-      await server.diesIn({ sessionId: line[pays], tool })
+      await server.diesIn({ sessionId: line[pays], tool, hang: sameTurn ? 'call' : true })
       await other.does({ sessionId: line[again], tool, sameTurn })
       expect(outside()).toEqual(['paid', 'asked'])
     }, 120_000)
@@ -200,6 +256,65 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a server killed after paying', (
       await other.does({ sessionId: line[then.at(-1)!]!, tool })
       expect(outside()).toEqual(['paid', 'asked'])
     }, 120_000)
+
+  // The turn runs on a server that stays up; only the one its payment went through dies.
+  for (const copies of [2, 4])
+    for (const again of [1, 0] as const)
+      test(`${String(copies)} servers: the payment's one dies, the turn ends well, chat ${String(again)} goes on`, async () => {
+        const line = await family()
+        const more = await Promise.all(Array.from({ length: copies - 2 }, serve))
+        const turn = other.does({ sessionId: line[1], tool, hang: 'call', through: server.at })
+
+        while (!seen.includes('hanging')) await Bun.sleep(10)
+        await server.kill()
+        await turn
+        const [runs = other, pays] = more
+
+        await runs.does({ sessionId: line[again], tool, through: pays?.at })
+        await Promise.all(more.map((one) => one.kill()))
+        expect(outside()).toEqual(['paid', 'asked'])
+      }, 120_000)
+
+  // The server stays up. What drops is the connection the payment came by: while the service works,
+  // once it answered, or never.
+  for (const dropped of ['paid', 'answering', undefined])
+    for (const sameTurn of [true, undefined] as const)
+      test(`the connection drops at ${String(dropped)} and the chat pays again in ${sameTurn ? 'the same' : 'a new'} turn`, async () => {
+        const line = await family()
+        const sessionId = line[1]
+        const agent = connection(server.at)
+
+        before = { what: dropped, run: agent.drop }
+        const turn = server
+          .does({ sessionId, tool, tells: true, through: agent.at, hang: sameTurn })
+          .catch(() => {})
+
+        if (sameTurn) while (!seen.includes('hanging')) await Bun.sleep(10)
+        else await turn
+        before = { run: async () => {} }
+        await server.does({ sessionId, tool, sameTurn })
+        agent.stop()
+        expect(outside()).toEqual(['paid', dropped ? 'asked' : 'paid'])
+      }, 120_000)
+
+  test('a message is not sent again either in the turn that outlived its server', async () => {
+    const line = await family()
+
+    await server.diesIn({ sessionId: line[1], tool: 'send_email', hang: 'call' })
+    await other.does({ sessionId: line[1], tool: 'send_email', sameTurn: true })
+    expect(outside()).toEqual(['paid', 'asked'])
+  }, 120_000)
+
+  test('nothing is asked when one turn pays through two servers and both answer', async () => {
+    const line = await family()
+    const turn = server.does({ sessionId: line[1], tool, hang: true }).catch(() => {})
+
+    while (!seen.includes('hanging')) await Bun.sleep(10)
+    await other.does({ sessionId: line[1], tool, sameTurn: true })
+    expect(outside()).toEqual(['paid', 'paid'])
+    await server.kill()
+    await turn
+  }, 120_000)
 
   test('a message is not sent again either, once the chat that sent it starts over', async () => {
     const line = await family()

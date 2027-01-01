@@ -1,7 +1,7 @@
 // What leaves a delegated step's Task is written down before it goes. When the server asks the Task
 // again, by a reminder, after a stall or for another attempt, a call that would do the same outside
 // waits for the person: the Agent's own word that it did not happen is not enough to do it twice.
-import { createHash } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 
 import { getConversationBySessionId } from '@/lib/agent/db'
 import { agentMessages } from '@/lib/agent/db/shared'
@@ -14,6 +14,7 @@ import { LIMIT_NOTE_ID } from '../limit-continuation/sender'
 import { accountLanguage } from '../push-copy'
 import { turnPauses } from '../turn-pause/store'
 
+import { onceAnswered } from './answered'
 import { leftOpen, SERVER } from './left-turn'
 import { AGAIN } from './sent-copy'
 import { doesAgain, leavingOf } from './sent-kind'
@@ -31,10 +32,13 @@ export type SentAction = Leaving & {
   refused?: true
   /** The conversations it went through, from the one that made it up to the Task. */
   line?: string[]
-  /** The turn of one of them was cut short after it. */
+  /** The turn of one of them was cut short after it, or the connection its answer would take. */
   cut?: true
   /** The server process it left through. */
   server?: string
+  id?: string
+  /** Whether its answer got back to the Agent. */
+  told?: boolean
 }
 
 /** A Task's work may go out from a thread it started, or from one of theirs. */
@@ -194,12 +198,14 @@ export async function heldAgain(
     (await leftOpen(who.userId, one, line))
   const path = `steps.${String(step.index)}`
   const write = async (refused: boolean) => {
+    const rowId = randomUUID()
     const row: SentAction = {
       ...call,
       line,
       server: SERVER,
       at: new Date(),
-      ...(refused ? { refused: true } : {}),
+      id: rowId,
+      ...(refused ? { refused: true } : { told: false }),
     }
     const mine = { _id: id, [`${path}.sessionId`]: step.sessionId }
     const last = (step.sent ?? []).filter((one) => MINOR.includes(one.kind)).at(-KEPT)
@@ -209,6 +215,14 @@ export async function heldAgain(
         $pull: { [`${path}.sent`]: { kind: { $in: MINOR }, at: { $lte: last.at } } },
       })
     await requests().updateOne(mine, { $push: { [`${path}.sent`]: row } })
+    const note = (field: 'told' | 'cut') => () =>
+      requests().updateOne(
+        { _id: id, [`${path}.sent.id`]: rowId },
+        { $set: { [`${path}.sent.$[row].${field}`]: true } },
+        { arrayFilters: [{ 'row.id': rowId }] },
+      )
+
+    if (!refused) onceAnswered(note('told'), note('cut'))
   }
 
   if (same.some((one) => one.refused && one.at.getTime() >= since)) return NOT_AGAIN
