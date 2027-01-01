@@ -259,25 +259,30 @@ try {
   await page.getByText('ROUTINE-ENDED', { exact: true }).last().scrollIntoViewIfNeeded()
   await page.getByText('Not allowed: 1', { exact: true }).last().waitFor()
   await shot(page, 'routine-not-allowed')
-  // The reason is in the step itself, folded with the others.
-  const turns = page.getByText(/^Worked for/u)
-
-  await turns.nth((await turns.count()) - 2).click()
-  await sleep(1500)
-  const reason = page.getByText(/nobody was here to give it/u).filter({ visible: true })
-
-  if (!(await reason.count()))
-    await page
-      .getByText(/unattended\.txt/u)
-      .filter({ visible: true })
-      .last()
-      .click({ timeout: 5000 })
-      .catch(() => {})
-  await sleep(1500)
-  note(`the reason opened on the screen: ${String((await reason.count()) > 0)}`)
+  await page
+    .getByText(/could not run a command: nobody was here to approve it/u)
+    .filter({ visible: true })
+    .first()
+    .waitFor()
   await shot(page, 'routine')
+  await page.getByRole('button', { name: 'Change access', exact: true }).last().click()
+  const automations = page.getByRole('tab', { name: 'Automations', exact: true }).last()
+
+  await automations.waitFor()
+  await sleep(1000)
+  await shot(page, 'access')
+  await automations.click()
+  await page.getByText('Night routine').filter({ visible: true }).last().click()
+  await page.getByRole('button', { name: 'Edit', exact: true }).last().click()
+  const left = page
+    .getByRole('dialog', { name: 'Edit automation', exact: true })
+    .getByText('Run a command', { exact: true })
+
+  await left.scrollIntoViewIfNeeded()
+  await sleep(500)
+  await shot(page, 'automation')
   passed(
-    'a routine without Full Access ends, runs nothing and says on the screen it was not allowed',
+    'a routine without Full Access ends, runs nothing and says so in the conversation and in the automation, with the way to Full Access',
   )
   note(`${failed() ? 'SOME FAILED, passed' : 'ALL PASSED:'} ${String(done.length)} steps`)
 } catch (error) {
