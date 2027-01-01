@@ -656,3 +656,21 @@ test('only the signed-in owner can review the current computer and confirm while
   expect((await call(confirm)).status).toBe(200)
   expect(read).toHaveBeenCalledTimes(3)
 })
+
+test('only a signed-in owner can carry selected project changes and a missing project stops the move', async () => {
+  const body = {
+    runtimeId: 'dest',
+    teamId: TEAM,
+    projectChanges: [{ path: 'a', status: 'deleted', size: 0 }],
+  }
+  const row = seedConversation({ mexericaProjectId: 'store' })
+  const submit = () =>
+    request('/conversations/s1/runtime', { method: 'POST', body: JSON.stringify(body) })
+
+  agentRun = true
+  expect((await submit()).status).toBe(403)
+  agentRun = false
+  delete row.mexericaProjectId
+  expect((await submit()).status).toBe(409)
+  expect(row.runtimeId).toBe('old')
+})

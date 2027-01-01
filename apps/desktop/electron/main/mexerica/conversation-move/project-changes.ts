@@ -4,6 +4,7 @@ import { constants } from 'node:fs'
 import { lstat, open, realpath } from 'node:fs/promises'
 import path from 'node:path'
 
+import { isSecretName } from '../../../mexerica/checkpoints/limits.ts'
 import { inspectGitLarge } from '../../../project-workspaces/git.ts'
 import { isInside } from '../../../project-workspaces/paths.ts'
 
@@ -25,7 +26,10 @@ function safeRelativePath(value: string) {
           part !== '.' &&
           part !== '..' &&
           !part.startsWith('.') &&
-          !/^mexerica-secret-/i.test(part),
+          !isSecretName(part) &&
+          !/^(?:mexerica-secret-|id_ed25519|id_ecdsa|credentials(?:[.]|$)|secrets?(?:[.]|$))|[.](?:p12|pfx|jks|kdbx)$/i.test(
+            part,
+          ),
       )
   )
 }
@@ -85,8 +89,11 @@ async function readProjectFile(root: string, relative: string) {
   try {
     const stat = await handle.stat()
 
-    if (!stat.isFile() || stat.size > MAX_FILE_BYTES) throw new Error('Unsupported project file')
+    if (!stat.isFile() || stat.nlink !== 1 || stat.size > MAX_FILE_BYTES)
+      throw new Error('Unsupported project file')
     const bytes = await handle.readFile()
+
+    if (bytes.includes('PRIVATE KEY-----')) throw new Error('Private key in project file')
 
     if (bytes.length !== stat.size) throw new Error('Project file changed')
 

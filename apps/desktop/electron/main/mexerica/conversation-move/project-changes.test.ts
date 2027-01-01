@@ -9,8 +9,7 @@ import test from 'node:test'
 
 import { projectChangesManifest, uploadProjectChange } from './project-changes.ts'
 
-const git =
-  process.platform === 'win32' ? 'C:\\Program Files\\Git\\cmd\\git.exe' : '/usr/bin/git'
+const git = process.platform === 'win32' ? 'C:\\Program Files\\Git\\cmd\\git.exe' : '/usr/bin/git'
 
 async function repository(run: (root: string) => Promise<void>) {
   const root = await mkdtemp(path.join(tmpdir(), 'project-move-'))
@@ -40,6 +39,8 @@ test('manifests added, edited and deleted files from the linked project folder o
     execFileSync(git, ['-C', root, 'commit', '-qm', 'tracked'])
     await writeFile(path.join(root, 'changed.txt'), 'changed')
     await writeFile(path.join(root, '.env'), 'secret')
+    await writeFile(path.join(root, 'credentials.json'), '{}')
+    await writeFile(path.join(root, 'private.pem'), 'private')
 
     const manifest = await projectChangesManifest(root)
     const byPath = new Map(manifest.files.map((file) => [file.path, file]))
@@ -48,7 +49,9 @@ test('manifests added, edited and deleted files from the linked project folder o
     assert.equal(byPath.get('new.txt')?.status, 'added')
     assert.equal(byPath.get('changed.txt')?.status, 'modified')
     assert.equal(byPath.has('.env'), false)
-    assert.equal(manifest.skipped, 1)
+    assert.equal(byPath.has('credentials.json'), false)
+    assert.equal(byPath.has('private.pem'), false)
+    assert.equal(manifest.skipped, 3)
   }))
 
 test('a destination-like second folder remains untouched by preview', () =>

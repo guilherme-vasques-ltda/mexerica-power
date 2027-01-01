@@ -113,7 +113,10 @@ agent.get('/conversations/:sessionId/runtime-move', async (c) => {
   }
 
   const unsent = await leftUnsent
-  const projectChanges = await previewProjectChanges(conversation, userId)
+  const projectChanges =
+    fromSignedInApp(c) && conversation.userId === userId
+      ? await previewProjectChanges(conversation, userId)
+      : undefined
 
   return c.json({
     // This server can move a conversation without stopping its response (`whenIdle`).
@@ -173,6 +176,13 @@ agent.post('/conversations/:sessionId/runtime', async (c) => {
       'A bot or job cannot give teammates use of a computer.',
     )
   const { conversation, userId } = await ownedConversation(c, body.teamId)
+  if (body.projectChanges?.length) {
+    assertMoveOwner(conversation, userId)
+    if (!fromSignedInApp(c))
+      throw new AppError(403, 'forbidden', 'Choose project files in the app.')
+    if (body.undo || body.carryFiles || !conversation.mexericaProjectId)
+      throw new AppError(409, 'file_changed', 'Review the project and choose files again.')
+  }
   const gap = body.grantComputerUse
     ? await participantsLosingReply(conversation, userId, body.runtimeId)
     : undefined
