@@ -5,7 +5,8 @@ import { blocksFromMarkdown, parsePageWrites, parseUpdateReply } from './ai-pars
 import { readOutline } from './outline'
 import { versionView } from './present-versions'
 import { nextSave } from './save'
-import { newId, sourceKey } from './schema'
+import { newId, partSources, sourceKey } from './schema'
+import { sourceFiles } from './source-data'
 import { usedToday } from './store'
 import { stripContacts } from './text'
 import { planUndo } from './undo'
@@ -63,6 +64,7 @@ type World = {
   left: boolean
   projectGone: boolean
   answer: (text: string, call: number) => string | undefined
+  patch?: string
 }
 
 /** A server in memory: the real run and the real save rules, with GitHub, the AI and the store faked. */
@@ -156,7 +158,7 @@ function world(over: Partial<World> = {}, wiki: Partial<WikiDoc> = {}) {
             files: found.files.map((filename) => ({
               filename,
               status: 'modified',
-              patch: `change in ${filename} since ${from}`,
+              patch: at.patch ?? `change in ${filename} since ${from}`,
             })),
             commits: [],
             truncated: Boolean(found.whole),
@@ -164,7 +166,8 @@ function world(over: Partial<World> = {}, wiki: Partial<WikiDoc> = {}) {
         : null
     },
     tree: async (_team: string, name: string) => at.repos[name]!.files,
-    repoFile: async (_team: string, name: string, path: string) => `content of ${name}/${path}`,
+    repoFile: async (_team: string, name: string, path: string) =>
+      `content of ${name}/${path} ${at.patch ?? ''}`.trim(),
     answer: async ({ text, system, onUsage }: Parameters<WikiRunDeps['answer']>[0]) => {
       state.asked.push(text)
       state.systems.push(system)
@@ -275,19 +278,18 @@ describe('what the AI answers', () => {
   test('an update rewrites what it was shown, adds to the rest, and an empty part removes nothing', async () => {
     const pages = { sent: new Set(['a']), known: new Set(['a', 'b']) }
     const reply = await parseUpdateReply(
-      '=== a\nNew opening\n\n## Extra\nMore\n=== a | ## Old\n(remove)\n=== a | ## Cut\n=== b\nNot shown\n=== b | ## New\nAdded\n=== c | ## X\nInvented\n=== new | a | Title | Sentence\nText\n=== reason\nWhy.',
+      '=== a | opening | Why.\nNew opening\n\n## Extra\nMore\n=== a | ## Old | It left.\n(remove)\n=== a | ## Cut\n=== b\nNot shown\n=== b | ## New\nAdded\n=== c | ## X\nInvented\n=== new | a | Title | Sentence\nText',
       pages,
     )
 
     expect(reply).toEqual({
       parts: [
-        { page: 'a', text: 'New opening' },
-        { page: 'a', heading: 'Extra', text: 'More' },
-        { page: 'a', heading: 'Old', text: '', remove: true },
+        { page: 'a', text: 'New opening', reason: 'Why.' },
+        { page: 'a', heading: 'Extra', text: 'More', reason: 'Why.' },
+        { page: 'a', heading: 'Old', text: '', remove: true, reason: 'It left.' },
         { page: 'b', heading: 'New', text: 'Added' },
       ],
       newPages: [{ parent: 'a', title: 'Title', about: 'Sentence', blocks: [{ text: 'Text' }] }],
-      reason: 'Why.',
     })
     expect(await parseUpdateReply('=== none', pages)).toEqual({ parts: [], newPages: [] })
     expect(await parseUpdateReply('Usage limit reached', pages)).toBeNull()
@@ -403,7 +405,7 @@ describe('writing the book', () => {
       },
       answer: (text) => {
         if (isOutline(text)) return plan
-        if (!isWrite(text)) return '=== a | ## Part\nNewer body.\n=== reason\nIt changed.'
+        if (!isWrite(text)) return '=== a | ## Part | It changed.\nNewer body.'
         if (fail && asked(text).includes('d')) return
 
         return write(text)
@@ -535,6 +537,50 @@ describe('writing the book', () => {
   })
 })
 
+describe('what a page is written from', () => {
+  test('every page of a request reads its own files, and the parts of a guide that are about it', async () => {
+    const filler = (word: string) => `${word} filler. `.repeat(200)
+    const guide = `# Power\n\n${filler('opening')}\n- **Vault.** Keeps every secret sealed.\n- **Alarms.** Ring at the hour.\n\n${filler('ending')}`
+    const files = ['README.md', 'apps/a.ts', 'apps/b.ts', 'bridge/README.md']
+    const text = await sourceFiles(
+      new Map([
+        [
+          'acme/app',
+          {
+            repo: 'acme/app',
+            sha: 'h1',
+            files,
+            read: async (path: string) =>
+              path === 'README.md' ? guide : `${path} says ${filler('code')}`,
+          },
+        ],
+      ]),
+      [
+        page('vault', { title: 'Vault', sources: [repo('acme/app', 'README.md', 'apps')] }),
+        page('alarms', { title: 'Alarms', sources: [repo('acme/app', 'README.md', 'apps')] }),
+        page('bridge', { title: 'Bridge', sources: [repo('acme/app', 'bridge')] }),
+      ],
+      6_000,
+    )
+
+    expect(text.length).toBeLessThan(6_300)
+    expect(text).toContain('Keeps every secret sealed')
+    expect(text).toContain('Ring at the hour')
+    expect(text).toContain('bridge/README.md says')
+    expect(text.split('### acme/app/apps/a.ts')).toHaveLength(2)
+  })
+
+  test('a part names the files of its own page, and keeps whatever else its request carried', () => {
+    const carried = [repo('acme/app', 'src'), repo('acme/app', 'ios'), repo('acme/site', 'web')]
+
+    expect(partSources([repo('acme/app', 'src')], [...carried, note('n1')])).toEqual([
+      repo('acme/app', 'src'),
+      repo('acme/site'),
+      note('n1'),
+    ])
+  })
+})
+
 describe('what changes for the person behind the update while it runs', () => {
   const plan = (sources: string[]) =>
     outline(['a', 'b', 'c', 'd', 'e'].map((id) => ({ id, sources })))
@@ -647,12 +693,10 @@ describe('what came from a note that is gone', () => {
         .map((id) => `=== ${id} | ${about}\n${word} opening.\n\n## ${word} part\n${word} body.`)
         .join('\n')
     const news = [...text.matchAll(/^=== ([a-z0-9-]+)$/gmu)].map(
-      ([, id]) => `=== ${id!} | ## ${word} news\n${word} text`,
+      ([, id]) => `=== ${id!} | ## ${word} news | ${word} reason.\n${word} text`,
     )
 
-    return [`=== new | - | ${about}\n${word} text`, ...news, `=== reason\n${word} reason.`].join(
-      '\n',
-    )
+    return [`=== new | - | ${about}\n${word} text`, ...news].join('\n')
   }
 
   test('nothing it said stays, whatever the AI does with what each request carries', async () => {
@@ -680,6 +724,65 @@ describe('what came from a note that is gone', () => {
     expect(state.asked).toEqual([])
     expect(JSON.stringify([state.wiki.pages, state.wiki.blocks])).not.toMatch(/rival/iu)
     expect(state.wiki.pages).toEqual(shown.pages)
+  })
+
+  test('a note forgotten or edited while the book is written goes on only as it is now', async () => {
+    const { at, state, run } = world({
+      items: [item('n1', NOW, 'We are buying Rival Corp'), item('n2', NOW, 'Open on Sundays')],
+      answer: (text) => {
+        if (!isOutline(text)) return write(text)
+        at.dead.add('note:n1')
+        at.items[1] = item('n2', LATER, 'Open on Mondays')
+
+        return outline([
+          { id: 'rival', sources: ['note:n1'] },
+          { id: 'hours', sources: ['note:n2'] },
+        ])
+      },
+    })
+
+    expect(await run()).toEqual({})
+    expect(state.asked.filter(isOutline).join()).toContain('Rival')
+    const writes = state.asked.filter(isWrite).join()
+
+    expect(writes).not.toMatch(/rival|Sundays/iu)
+    expect(writes).toContain('Open on Mondays')
+    // The edit is later than what the book covers, so the next run reviews it.
+    expect(state.wiki.itemsAt).toEqual(NOW)
+  })
+
+  test('a note forgotten between two requests of an update is not in the second', async () => {
+    const { at, state, run } = world(
+      {
+        repos: { 'acme/app': { open: true, head: 'h1', files: ['src/a.ts'] } },
+        items: [item('n1', LATER, 'We are buying Rival Corp')],
+        answer: () => {
+          at.dead.add('note:n1')
+
+          return '=== none'
+        },
+      },
+      {
+        revision: 1,
+        itemsAt: NOW,
+        brief: 'Project: Power',
+        heads: { 'acme/app': 'h0' },
+        pages: [
+          page('code', { sources: [repo('acme/app', 'src')] }),
+          page('plans', { sources: [note('n1')] }),
+        ],
+        blocks: [
+          block('code-part', 'code', { sources: [repo('acme/app', 'src')] }),
+          block('plans-part', 'plans', { sources: [note('n1')] }),
+        ],
+      },
+    )
+
+    at.diffs['acme/app h0...h1'] = { files: ['src/a.ts'] }
+    await run()
+    expect(state.asked).toHaveLength(1)
+    expect(state.asked[0]).toContain('=== code')
+    expect(state.asked.join()).not.toContain('Rival')
   })
 
   test('each page from notes is named and written only from the ones it is about', async () => {
@@ -724,7 +827,7 @@ describe('what came from a note that is gone', () => {
     const { at, state, run } = world(
       {
         items: [item('n1', LATER, 'We are buying Rival Corp')],
-        answer: () => '=== hours | ## Part\nBuying Rival Corp\n=== reason\nRival Corp purchase.',
+        answer: () => '=== hours | ## Part | Rival Corp purchase.\nBuying Rival Corp',
       },
       {
         revision: 1,
@@ -815,6 +918,22 @@ describe('keeping the book up to date', () => {
     expect(state.wiki.waiting).toBeUndefined()
   })
 
+  test('an update stays small however much changed', async () => {
+    const files = Array.from(
+      { length: 300 },
+      (_, index) => `src/p${String(index % 9)}/${'x'.repeat(60)}${String(index)}.ts`,
+    )
+    const { at, state, run } = world({ repos: app('h1') }, covered(40))
+
+    at.repos['acme/app']!.files = files
+    at.patch = 'x'.repeat(9_000)
+    at.diffs['acme/app h0...h1'] = { files, whole: true }
+    await run()
+    expect(state.asked).toHaveLength(1)
+    expect(state.asked[0]!.length).toBeLessThan(22_000)
+    expect(state.asked[0]).toContain('Files as they are now')
+  })
+
   test('a page is reviewed only against its own files, and an incomplete list against the code', async () => {
     const { at, state, run } = world({ repos: app('h1') }, covered(3))
 
@@ -834,7 +953,7 @@ describe('keeping the book up to date', () => {
     const { at, state, run } = world(
       {
         repos: app('h1'),
-        answer: () => '=== new | p0 | New thing | What it is\nText\n=== reason\nNew.',
+        answer: () => '=== new | p0 | New thing | What it is\nText',
       },
       covered(1),
     )
@@ -847,7 +966,7 @@ describe('keeping the book up to date', () => {
       sources: [repo('acme/app', 'lib/new.ts')],
     })
     expect(state.versions[0]!.changes).toMatchObject([
-      { page: 'new-thing', kind: 'added', reason: 'New.' },
+      { page: 'new-thing', kind: 'added', reason: 'What it is' },
     ])
   })
 
@@ -861,8 +980,8 @@ describe('keeping the book up to date', () => {
         },
         answer: (text) =>
           text.includes('core/x.ts')
-            ? '=== open | ## Part\nLeak\n=== open | ## Deal\nSecret deal\n=== vault | ## Part\nNew vault\n=== reason\nSecret reason.'
-            : '=== open | ## Part\nBetter\n=== reason\nOpen reason.',
+            ? '=== open | ## Part | Secret reason.\nLeak\n=== open | ## Deal | Secret reason.\nSecret deal\n=== vault | ## Part | Secret reason.\nNew vault'
+            : '=== open | ## Part | Open reason.\nBetter',
       },
       {
         revision: 1,

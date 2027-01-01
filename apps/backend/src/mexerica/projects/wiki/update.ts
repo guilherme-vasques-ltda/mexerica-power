@@ -148,7 +148,11 @@ async function review(run: WikiRun): Promise<boolean> {
   const plan = await planUpdate(run, changes)
   const ops: WikiOp[] = []
 
-  for (const request of plan.requests) ops.push(await askUpdate(run, request))
+  for (const request of plan.requests) {
+    const op = await askUpdate(run, request)
+
+    if (op) ops.push(op)
+  }
   const news = run.items.filter((item) => plan.itemsAt && item.at > plan.itemsAt)
   const now = run.deps.now()
 
