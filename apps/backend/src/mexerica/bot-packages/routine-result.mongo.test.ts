@@ -62,7 +62,11 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the result of a package routine'
     sessionId: { $in: await agentConversations().distinct('sessionId', { teamId }) },
   })
   const postedIn = async () =>
-    (await agentMessages().find(await inTeam()).toArray())
+    (
+      await agentMessages()
+        .find(await inTeam())
+        .toArray()
+    )
       .filter((message) => JSON.stringify(message).includes(RESULT))
       .map(({ sessionId }) => sessionId)
   const finish = () => tellOwner({ conversationId: botId, userId: owner }, RESULT)
