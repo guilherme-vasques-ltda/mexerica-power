@@ -2,25 +2,34 @@
 // agent on a computer of its own): sign in, read a conversation, send, watch the answer arrive,
 // approve, reload and sign out, at a computer's width and a phone's. `bun run test:web` builds first.
 import assert from 'node:assert/strict'
-import { randomUUID } from 'node:crypto'
+import { randomBytes, randomUUID } from 'node:crypto'
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { chromium } from 'playwright-core'
 
-// @ts-expect-error -- plain JavaScript, run by Node alone
-import { createWebServer } from '../../apps/desktop/web/server.mjs'
-
 import { askTask } from './approval-feedback-scenarios.ts'
-import { artifacts, until } from './processes.ts'
+import { artifacts, freePorts, installed, spawn, until } from './processes.ts'
 import { startStack } from './stack.ts'
+import { replaceBackendThreeTimes } from './web-test-deploys.ts'
 
 import type { Browser, Page } from 'playwright-core'
 
 const PORT = 19600
 const origin = `http://localhost:${String(PORT)}`
 const photos = join(artifacts, 'web')
-const stack = await startStack()
+const secret = () => randomBytes(32).toString('hex')
+/** Signs the visitor's address, from the page's server to the backend. */
+const ipKey = secret()
+const stack = await startStack({
+  // A backend that can be replaced while the page stays up, behind the proxy of a rolling deploy.
+  redis: true,
+  proxy: true,
+  backendStub: {
+    preload: join(import.meta.dirname, 'cli-release-stub.ts'),
+    env: { MEXERICA_WEB: 'true', MEXERICA_WEB_ORIGIN: origin, MEXERICA_WEB_IP_KEY: ipKey },
+  },
+})
 const call = async (method: string, path: string, body?: unknown) => {
   const response = await fetch(stack.apiUrl + path, {
     method,
@@ -38,11 +47,34 @@ const titles = ['Resumo das vendas da padaria na semana', 'Cardápio de janeiro 
 
 for (const title of titles) await askTask(stack, randomUUID(), title)
 mkdirSync(photos, { recursive: true })
-const server = createWebServer({
-  backend: stack.apiUrl,
-  origin,
-  files: join(import.meta.dirname, '../../apps/desktop/dist-web'),
-}).listen(PORT, '127.0.0.1')
+const [sessionsPort] = await freePorts(1)
+// Its Redis, with the limited user of the recipe.
+const password = secret()
+const redisServer = process.env.REDIS_SERVER ?? 'redis-server'
+const rules =
+  'resetkeys ~mexerica:web:* resetchannels -@all +get +set +getdel +del +hset +hgetall +hdel'
+
+spawn('web-redis', [
+  ...(installed(redisServer)
+    ? [redisServer]
+    : ['docker', 'run', '--rm', '--network', 'host', 'redis:7.4-alpine', 'redis-server']),
+  ...['--bind', '127.0.0.1', '--port', String(sessionsPort), '--save', ''],
+  ...['--user', 'mexerica-web', 'on', `>${password}`, ...rules.split(' ')],
+])
+spawn('web', ['bun', 'run', 'src/web-server.ts'], {
+  cwd: join(import.meta.dirname, '../../apps/backend'),
+  env: {
+    MEXERICA_WEB: 'true',
+    MEXERICA_WEB_ORIGIN: origin,
+    MEXERICA_WEB_PORT: String(PORT),
+    MEXERICA_WEB_FILES: join(import.meta.dirname, '../../apps/desktop/dist-web'),
+    MEXERICA_WEB_API_URL: stack.apiUrl,
+    MEXERICA_WEB_REDIS_URL: `redis://mexerica-web:${password}@127.0.0.1:${String(sessionsPort)}`,
+    MEXERICA_WEB_SECRET: secret(),
+    MEXERICA_WEB_IP_KEY: ipKey,
+  },
+})
+await until('the page’s server', async () => (await fetch(origin)).ok)
 
 async function signIn(page: Page) {
   const before = stack.signInCode(stack.email)
@@ -72,7 +104,7 @@ async function acceptTerms(page: Page) {
 async function retryLateChannels(page: Page) {
   let requests = 0
 
-  await page.route('**/assets/channels-more-*', async (route) => {
+  await page.route('**/app/channels-more-*', async (route) => {
     requests += 1
     if (requests === 1) await route.abort('failed')
     else await route.continue()
@@ -102,7 +134,7 @@ async function retryLateChannels(page: Page) {
   assert.notEqual(results[0], 'ok', 'the first late channel call meets the failed chunk')
   assert.equal(results[1], 'ok', 'the next call fetches the chunk again and runs')
   assert.equal(requests, 2, 'the retry fetches a fresh copy of the chunk')
-  await page.unroute('**/assets/channels-more-*')
+  await page.unroute('**/app/channels-more-*')
 }
 
 async function journey(browser: Browser, name: string, row: string, phone: boolean) {
@@ -116,8 +148,11 @@ async function journey(browser: Browser, name: string, row: string, phone: boole
   const page = await context.newPage()
   const broken: string[] = []
 
+  const late: string[] = []
+
   page.on('pageerror', (error) => broken.push(error.message))
   page.on('console', (message) => {
+    if (message.text().startsWith('Loading the late channel tables')) late.push(message.text())
     if (message.text().includes('Not available in the browser') && message.type() === 'error')
       broken.push(message.text())
   })
@@ -126,8 +161,9 @@ async function journey(browser: Browser, name: string, row: string, phone: boole
   await signIn(page)
   await acceptTerms(page)
   await page.locator('[data-sidebar-row]').first().waitFor()
-  if (!phone) await retryLateChannels(page)
   await page.waitForTimeout(1500)
+  assert.deepEqual(late, [], 'the first screen needs no late channel table')
+  if (!phone) await retryLateChannels(page)
   await photo('1-list')
   await page.locator('[data-sidebar-row]').filter({ hasText: row }).first().click()
   const box = page.getByRole('textbox', { name: 'Mensagem' }).first()
@@ -165,6 +201,12 @@ async function journey(browser: Browser, name: string, row: string, phone: boole
   if (phone) await page.locator('[data-sidebar-row]').filter({ hasText: row }).first().click()
   await sent.waitFor()
   await photo('4-reloaded')
+  // Last of all: it leaves the conversation longer.
+  if (phone)
+    await replaceBackendThreeTimes(stack, page, async () => {
+      await page.locator('[data-sidebar-row]').filter({ hasText: row }).first().click()
+      await sent.waitFor()
+    })
 
   if (phone) await page.locator('.web-back').click()
   await page.locator('[data-mexerica-top-bar]').getByText('Padaria Boa Fornada').click()
@@ -199,6 +241,5 @@ try {
   console.error(error)
 } finally {
   await browser.close()
-  server.close()
 }
 process.exit(failed ? 1 : 0)

@@ -15,6 +15,8 @@ export function useDecisionSubmit(
 ) {
   const [sent, setSent] = useState(false)
   const [failed, setFailed] = useState(false)
+  // Mexerica: the answer the server took, so the card can offer to keep it.
+  const [delivered, setDelivered] = useState<DecisionAnswer>()
   const submit = (answer: DecisionAnswer) => {
     const taken = ctx?.answer?.(answer, card)
 
@@ -22,7 +24,7 @@ export function useDecisionSubmit(
     setSent(true)
     setFailed(false)
     void Promise.resolve(taken).then((ok) => {
-      if (ok !== false) return
+      if (ok !== false) return setDelivered(answer)
       setSent(false)
       setFailed(true)
     })
@@ -30,5 +32,5 @@ export function useDecisionSubmit(
     return true
   }
 
-  return { chosen: sent || recorded !== undefined, sent, failed, submit }
+  return { chosen: sent || recorded !== undefined, sent, delivered, failed, submit }
 }

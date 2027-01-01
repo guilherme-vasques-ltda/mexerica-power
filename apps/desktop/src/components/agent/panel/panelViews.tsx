@@ -47,6 +47,9 @@ import { unsentPlace } from '../../../views/inbox/unsentAnswers'
 import { cardAnswers } from '../../../views/inbox/useInbox'
 import { VisualizePromptContext, useLocalPromptSeed } from '../visualize/visualizePromptContext'
 
+import { useScrollbarInset } from '../../../mexerica/berga/screen/useScrollbarInset'
+import { useWaitingLine } from '../../../mexerica/berga/screen/useWaitingLine'
+
 import { ChatColumn } from './ChatColumn'
 import { Composer } from './Composer'
 import { composerDraftKey } from './composerDrafts'
@@ -357,15 +360,24 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
     questions,
     box: composer,
   })
+  const waitingLine = useWaitingLine(
+    teamId ?? '',
+    currentUserId ?? '',
+    Boolean(shown?.berga && !shown.foreign && !shown.readOnly),
+    (sessionId) => void c.openConversation(sessionId),
+  )
+
+  useScrollbarInset(composer, shown?.sessionId, Boolean(shown?.berga))
   // Only when there is something to show: a node here also silences the prompt suggestion.
   const aboveStatus =
-    plan || quote.activeQuote || leftOff ? (
+    plan || quote.activeQuote || leftOff || waitingLine ? (
       <>
         {leftOff}
         {plan && <PlanStrip {...plan} />}
         {quote.activeQuote && (
           <QuoteBanner quote={quote.activeQuote} onCancel={quote.clearActiveQuote} />
         )}
+        {waitingLine}
       </>
     ) : undefined
   const voiceHeld = shown && <VoiceSuspendedNotice suspension={voiceSuspension} />
