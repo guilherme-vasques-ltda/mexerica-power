@@ -53,6 +53,8 @@ Connect and manage all AI sources in one screen:
 
 Signing in to Claude Code is not the same as connecting to the Anthropic API. When using a compatible API through OpenCode or to analyze an image on Desktop, use an API key for that connection, not a Claude Code sign-in code. This does not change how you sign in to Claude Code itself. Linking an external Agent does not connect or pay for a model API.
 
+**Sign-in no longer accepted:** when the AI service refuses an Agent's sign-in during a reply, Desktop shows the Agent as signed out and its owner is told once, even if the program on the computer still says it is signed in. You can still send a message: if it runs, the Agent shows as signed in again. Pi and OpenCode are not marked, because they can answer through several connections and only one may have been refused. iPhone and Android show only the failed reply.
+
 If you removed or moved a program and Desktop still offers sign-in, try signing in once. Desktop checks for that program again. In setup, install it again or choose **Locate…** to show where you moved it.
 
 **Claude plan usage:** On an updated computer, opening or refreshing usage does not send Claude a message or start a usage window. If you signed in with a Claude account that lets the computer read plan usage, the computer can show what Claude reports; a temporary failure can leave the last reading in place. A long-lived Claude Code access code (including one shared through the Vault) or an Anthropic API key doesn't show Claude plan usage: the usage column reads **Not reported**, and the agent's details say why and offer **Check usage on Claude**, which opens Claude's own usage page. This doesn't change how the Agent signs in or runs.

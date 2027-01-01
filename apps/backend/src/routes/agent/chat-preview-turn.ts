@@ -636,6 +636,9 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
     await noteOutdated(err, args.endpoint.local)
     const timedOut = err instanceof TriggerTimedOut
     const redialing = !compact && !isolated && !wait && handOff.waitsOutRedial(err)
+    // Read first: a turn that acted is marked even where nothing below sends it again.
+    const sentAgain =
+      !compact && resentAfter(err, args, { ...acc, tools: ranToolCount(toolLog.list()) })
     const resent =
       redialing ||
       (!compact &&
@@ -647,7 +650,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
           Date.now() < Date.parse(wait.expiresAt) &&
           (agentHostAway(err) || err instanceof OpenAbConnectionLostError),
         ) ||
-          resentAfter(err, args, { ...acc, tools: ranToolCount(toolLog.list()) })))
+          sentAgain))
     const requeued = resent && (await handOff.requeue(prepared.carried, steered, false, err))
 
     // A send that will be sent again, or that no computer took, never ran.
