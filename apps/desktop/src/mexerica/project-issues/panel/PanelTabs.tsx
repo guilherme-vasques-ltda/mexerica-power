@@ -9,13 +9,11 @@ import { useSeen } from '../useSeen'
 
 import { IssuePanel } from './IssuePanel'
 import { usePanelTab } from './panelTab'
+import { TabList } from './TabList'
 
 import type { PanelTab } from './panelTab'
 import type { IssuePanelProps } from './IssuePanel'
 import type { ReactNode } from 'react'
-
-const TAB =
-  'min-h-7 cursor-pointer rounded-lg px-3 text-[13px] font-semibold text-secondary outline-none hover:text-main focus-visible:ring-1 focus-visible:ring-line-focus data-[active]:bg-surface-raised data-[active]:text-main data-[active]:shadow-sm'
 
 export function PanelTabs({
   covered,
@@ -52,14 +50,7 @@ export function PanelTabs({
     >
       {bar(
         <div className="min-w-0 flex-1">
-          <Tabs.List className="inline-flex gap-0.5 rounded-xl bg-surface-muted p-0.5">
-            <Tabs.Tab value="tasks" className={TAB}>
-              {t('Tasks')}
-            </Tabs.Tab>
-            <Tabs.Tab value="issues" className={TAB}>
-              {t('Issues')}
-            </Tabs.Tab>
-          </Tabs.List>
+          <TabList />
         </div>,
       )}
       <Tabs.Panel value="tasks" className="flex min-h-0 flex-1 flex-col">

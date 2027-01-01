@@ -13,6 +13,10 @@ export const WIKI_LIMITS = {
   id: 64,
   perDay: 24,
   defaultPerDay: 6,
+  /** What the updates of one day may spend; what is left waits for the next day. */
+  dayTokens: 93_000,
+  /** Failures in a row after which the first writing stops until someone asks again. */
+  firstTries: 3,
   versions: 20,
   sourceChars: 30_000,
   /** What one update reads of the changes: their diffs, or half of that and the files again. */
@@ -118,7 +122,8 @@ export type WikiDoc = WikiBook & {
   toWrite?: string[]
   waiting?: WikiWaiting[]
   pending?: WikiPending
-  runs?: { day: string; count: number }
+  /** The updates of the last day there was one, and what they spent. */
+  runs?: { day: string; count: number; tokens?: number }
   /** Runs that failed in a row; each one makes the next wait longer. */
   failures?: number
   state: 'idle' | 'running' | 'failed'

@@ -62,6 +62,7 @@ import { observeRunProof } from '@/mexerica/run-proof/observe'
 import { callsById } from '@/mexerica/dispatched-tool/repeated-id'
 import { observeTodoAdoption } from '@/mexerica/todo-policy/adoption'
 import { askPlanAgain, isPlan, planReady } from '@/mexerica/plan-first/stages'
+import { projectFolderForTurn } from '@/mexerica/projects/agent-folder'
 import { putBackHeld } from '@/mexerica/queue-delivery/holds'
 import { TriggerTimedOut } from '@/mexerica/trigger-timeout'
 import { createTurnRepeatGuard, turnQuietFrame } from '@/mexerica/turn-guards/frames'
@@ -382,6 +383,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
         engineTopicRelay?.scope === 'topic'
           ? undefined
           : projectGrantForTurn(args, executionId, prepared.carried.length),
+      projectFolder: projectFolderForTurn(args, executionId, prepared.carried.length),
       attachments: prepared.attachments,
       freshSessionMessage: prepared.freshSessionMessage,
       endpoint: args.endpoint,

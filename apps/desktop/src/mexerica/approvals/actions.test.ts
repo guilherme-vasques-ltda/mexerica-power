@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
+import { approvalTitle } from '../chat/approval-copy.ts'
+
 import { saysWhatItAsks, whatItAsks } from './what-it-asks.ts'
 
 const action = (title: string, input?: unknown) => whatItAsks({ title, input }).action
@@ -51,6 +53,8 @@ test('what the AI brings with it is said in plain words, with the file or the pa
     action('/w/notes.txt', { filepath: '/w/notes.txt', diff: '+x' }),
     'Edit /w/notes.txt',
   )
+  assert.equal(action('external_directory'), 'Use a folder outside this one')
+  assert.equal(action(approvalTitle('external_directory')), 'Use a folder outside this one')
   // Its own sentence, which names nothing it was given, stays as it wrote it.
   assert.equal(action('Fetch the prices', { query: 'x' }), 'Fetch the prices')
 })

@@ -44,11 +44,13 @@ import {
   shareModelList,
   withoutModel,
 } from './mexerica/opencode-model-choice.mjs'
+import { openCodeAlways } from './mexerica/opencode-always.mjs'
 import { openCodeCallFirst } from './mexerica/opencode-call-first.mjs'
 import {
   assertNoProjectOpenCodeConfig,
   openCodeConfigHome,
 } from './mexerica/opencode-config-home.mjs'
+import { openCodeImported } from './mexerica/opencode-import.mjs'
 import { openCodeSessionPolicy } from './mexerica/opencode-shell.mjs'
 import { openCodeSubagents, subagentTitle } from './mexerica/opencode-subagents.mjs'
 import { silentMcpNotice, silentMcpServers } from './mexerica/silent-mcp.mjs'
@@ -740,6 +742,9 @@ export function runShim({
   }
   let initialize
   let agent
+  // Mexerica: what was always allowed on OpenCode 2.x (mexerica/opencode-always.mjs).
+  const always = openCodeAlways()
+  let openCode2 = false
   // Mexerica: what OpenCode 1.x's subagents ask and do (mexerica/opencode-subagents.mjs).
   const subagents = openCodeSubagents({
     write,
@@ -805,6 +810,7 @@ export function runShim({
     piSettingModel.clear()
     previous?.kill('SIGTERM')
     subagents.stop()
+    always.stop()
     let endpoint
     const originalEnv = env
     const { MEXERICA_COMPATIBLE_BRIDGE: _bridge, ...childEnv } = env
@@ -813,6 +819,7 @@ export function runShim({
     const openCode1 =
       provider === 'opencode' &&
       (await acceptsPure(childEnv.NUPHOS_AGENT_EXECUTABLE || spec.command[0], childEnv))
+    openCode2 = provider === 'opencode' && !openCode1
     // Mexerica: OpenCode starts under a private configuration home (mexerica/opencode-config-home.mjs).
     const configHome =
       provider === 'opencode' ? openCodeConfigHome(childEnv, runtimeEnv) : undefined
@@ -1080,8 +1087,11 @@ export function runShim({
       if (message.params.connected < message.params.total) mcpWait(sessionId)
     }
     if (message.method && held.has(sessionId)) return void held.get(sessionId).push(message)
-    if (provider === 'opencode' && message.method === 'session/request_permission')
+    if (provider === 'opencode' && message.method === 'session/request_permission') {
+      const answer = openCode2 && always.answer(message, sessionDirectories.get(sessionId))
+      if (answer) return send(answer)
       subagents.asked(message)
+    }
     trace('agent', message)
     stalled.delete(sessionId)
     if (provider === 'hermes' && kind === 'agent_message_chunk')
@@ -1484,6 +1494,7 @@ export function runShim({
       piConfirmed.delete(params.sessionId)
       piSettingModel.delete(params.sessionId)
     }
+    if (openCode2 && params.sessionId) await openCodeImported(agentEnvironment)
     if (params.sessionId) opening.add(params.sessionId)
     transforms.set(message.id, async (reply) => {
       opening.delete(params.sessionId)
@@ -1531,6 +1542,7 @@ export function runShim({
     trace('client', message)
     if (restarting) await restarting
     if (subagents.answered(message)) return
+    if (openCode2) message = always.answered(message)
     if (message.method === 'initialize') {
       // OpenAB offers to run terminals itself, in the gateway's environment rather
       // than this session's. The agent runs its own commands, as Claude and Codex do.
