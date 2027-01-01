@@ -103,7 +103,16 @@ async function stepOf(userId: string, sessionId: string) {
 }
 
 const SECRET =
-  /secret|passw|passphrase|senha|token|(?:api|access|private)[-_]?key|authorization|credential|cookie|bearer|signature|jwt|cvv|cvc|security[-_]?code|credit[-_]?card|card[-_]?number|^(?:card|pwd|pass|pin|otp|auth)$/iu
+  'secret passw passphrase senha token apikey accesskey privatekey authorization credential cookie bearer signature jwt cvv cvc securitycode creditcard cardnumber'.split(
+    ' ',
+  )
+const SECRET_WHOLE = new Set(['card', 'pwd', 'pass', 'pin', 'otp', 'auth'])
+
+function hides(field: string) {
+  const name = field.toLowerCase().replace(/[-_]/gu, '')
+
+  return SECRET_WHOLE.has(name) || SECRET.some((word) => name.includes(word))
+}
 
 const cut = (text: string, max: number) => (text.length > max ? `${text.slice(0, max - 1)}…` : text)
 
@@ -112,7 +121,7 @@ function shown(tool: string, args: unknown) {
   const size = (value: unknown) => JSON.stringify(value)?.length ?? 0
   const fields = Object.entries(args ?? {}).toSorted(([, a], [, b]) => size(a) - size(b))
   const text = JSON.stringify(Object.fromEntries(fields), (key, value: unknown) => {
-    if (SECRET.test(key)) return '•••'
+    if (hides(key)) return '•••'
     if (Array.isArray(value) && value.length > SHOWN_ITEMS)
       return [
         ...(value as unknown[]).slice(0, SHOWN_ITEMS),
