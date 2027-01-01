@@ -47,7 +47,9 @@ import {
 import { openCodeAlways } from './mexerica/opencode-always.mjs'
 import { openCodeCallFirst } from './mexerica/opencode-call-first.mjs'
 import {
+  PROJECT_PLUGINS_NEED_V2,
   assertNoProjectOpenCodeConfig,
+  hasProjectOpenCodePlugins,
   openCodeConfigHome,
 } from './mexerica/opencode-config-home.mjs'
 import { forgetOpenCode2Prompt, openCode2Refused } from './mexerica/opencode-forget.mjs'
@@ -77,7 +79,7 @@ import {
 import { piTurnStart, piTurnUsage } from './mexerica/pi-usage.mjs'
 import { turnPlace, turnStarted, turnStopped } from './mexerica/turn-running.mjs'
 import { vaultMasker } from './mexerica/vault-mask.mjs'
-import { openCodeAcceptsPure } from './mexerica/opencode-v2-config.mjs'
+import { openCodeAcceptsPure, openCodeMajor } from './mexerica/opencode-v2-config.mjs'
 import {
   piAgentDir,
   piModelOption,
@@ -574,6 +576,7 @@ export function runShim({
   provider,
   resolveOpenCodeConfig = readOpenCodeConfig,
   acceptsPure = openCodeAcceptsPure,
+  readOpenCodeMajor = openCodeMajor,
   input = process.stdin,
   output = process.stdout,
   runtimeEnv = process.env,
@@ -1455,6 +1458,13 @@ export function runShim({
     const cwd = typeof message.params?.cwd === 'string' ? message.params.cwd : process.cwd()
     if (provider === 'opencode' && context?.env?.MEXERICA_PLAN_FIRST === '1')
       assertNoProjectOpenCodeConfig(cwd)
+    // Mexerica: on 1.x a project's plugins cannot be left out. The CLI may have been replaced under a
+    // 1.x still running, and one whose version is not known is taken as 1.x here.
+    if (provider === 'opencode' && hasProjectOpenCodePlugins(cwd)) {
+      const executable = env.NUPHOS_AGENT_EXECUTABLE || spec.command[0]
+      if ((agent && !openCode2) || !((await readOpenCodeMajor(executable, env)) >= 2))
+        throw new Error(PROJECT_PLUGINS_NEED_V2)
+    }
     const bound = `${env?.NUPHOS_SESSION_HOME ?? ''}\n${spec.boundTo?.(context?.env, servers) ?? ''}`
     if (!agent) {
       await ensureAgent(env, cwd)
