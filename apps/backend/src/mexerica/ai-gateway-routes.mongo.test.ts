@@ -385,7 +385,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('IA do Mexerica turn identity on 
   test('an agent opened ahead of its turn knows the models and holds no permission to spend', async () => {
     const access = { runtimeEnv: { A: '1' } }
     const own = { actorUserId: OWNER, ownerUserId: OWNER, sessionId: BOT }
-    const routes = [{ id: 'mexerica', route: 'dynamic/mexerica', images: true }]
+    const routes = [{ id: 'mexerica', route: 'dynamic/mexerica', images: true as const }]
     const early = (owner: string) =>
       withMexericaAiModels<{ runtimeEnv: Record<string, string> }>(
         access,
