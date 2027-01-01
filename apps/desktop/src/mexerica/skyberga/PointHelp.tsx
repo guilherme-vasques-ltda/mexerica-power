@@ -99,13 +99,20 @@ export function BarPoint({
   state?: SessionSnapshot['state']
   shortcut?: string
 }) {
-  if (update.numbers && onNumbers)
-    return <NumbersRow numbers={update.numbers} onNumbers={onNumbers} onText={onNumberText} />
+  // While it clicks there is nothing to offer; once it clicked, asking again is offered as before.
+  const { numbers } = update
+
+  if (numbers?.state === 'clicking') return null
+  if (numbers && numbers.state !== 'clicked' && onNumbers)
+    return <NumbersRow numbers={numbers} onNumbers={onNumbers} onText={onNumberText} />
   if (!onPoint || !canPoint({ update, onPoint }, state)) return null
 
   return (
     <PointHelp
-      after={update.numbers === null && onNumbers && <ShowNumbersButton onNumbers={onNumbers} />}
+      after={
+        (numbers === null || numbers?.state === 'clicked') &&
+        onNumbers && <ShowNumbersButton onNumbers={onNumbers} />
+      }
       help={update.point ?? { problem: null, lesson: false }}
       shortcut={shortcut}
       onAct={onPoint}
