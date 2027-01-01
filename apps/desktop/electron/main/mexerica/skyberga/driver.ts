@@ -104,7 +104,7 @@ export function desktopDriver(
     () => screen.getCursorScreenPoint(),
   )
   const prepare: Runner['prepare'] = async (...args) => {
-    const [intent, call, signal, expiresAt, controlIdentity, draft, drop] = args
+    const [intent, call, signal, expiresAt, controlIdentity, draft, drop, held] = args
 
     if (
       intent.browser ||
@@ -156,7 +156,7 @@ export function desktopDriver(
       eventTag: job.eventTag,
       tab,
       async write() {
-        result = await job.send(intent.grant.mode === 'background' && tab ? still : undefined)
+        result = await job.send(held && tab ? still : undefined)
 
         return result
       },

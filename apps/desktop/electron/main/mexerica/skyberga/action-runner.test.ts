@@ -12,7 +12,7 @@ import type { ActionIntent } from '../../../../../../packages/skyberga/src/v1.2.
 const { overlay: target, sessionId, generation } = skybergaFixtures.awaiting_approval
 
 /** Whether a click read in one tab is made ready when the window shows another one by then. */
-async function readies(mode: 'act' | 'background', read?: string, now?: string) {
+async function readies(mode: 'act' | 'background', read?: string, now?: string, held = false) {
   let discarded = 0
   const intent = {
     action: 'click',
@@ -69,7 +69,7 @@ async function readies(mode: 'act' | 'background', read?: string, now?: string) 
   const found = await runner.resolve(intent, signal)
 
   assert.ok(found && 'intent' in found)
-  const ready = await runner.prepareDispatch(found, signal)
+  const ready = await runner.prepareDispatch({ ...found, held }, signal)
 
   return [ready !== null, discarded]
 }
@@ -81,6 +81,9 @@ test('a window behind is only written to in the tab that was read', async () => 
   assert.deepEqual(await readies('background', tab, '1/helper:1:3'), [true, 0])
   for (const now of ['1/helper:2:2', '1/another:1:1', undefined])
     assert.deepEqual(await readies('background', tab, now), [false, 1])
+  // The button after a password, also with its window in front.
+  for (const now of ['1/helper:2:2', undefined])
+    assert.deepEqual(await readies('act', tab, now, true), [false, 1])
   // An app with no tabs, and a window in front, which is compared elsewhere.
   assert.deepEqual(await readies('background'), [true, 0])
   assert.deepEqual(await readies('act', tab), [true, 0])

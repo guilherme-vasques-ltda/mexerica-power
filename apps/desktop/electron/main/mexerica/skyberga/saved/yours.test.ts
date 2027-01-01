@@ -386,6 +386,29 @@ test('the button after a password is only pressed in a tab known to be the same'
   for (const now of ['1/helper:2:2', '1/another:1:1', undefined]) assert.equal(on(TAB, now), false)
 })
 
+test('only the button after a password has its tab looked at once more, in front and behind', async () => {
+  for (const behind of [true, false]) {
+    const { controller, ended, focus, letGo, mac, passwords, steps } = await rig()
+
+    focus()
+    await new Promise((done) => setTimeout(done, 1000))
+    if (!behind) letGo()
+    passwords.carryOn()
+    assert.equal((await ended).how, 'done')
+    assert.deepEqual(mac.heldFor, ['Entrar'])
+    // What is done by its place on the screen could not be done with the control in hand.
+    const button = { role: 'AXButton', label: 'Registrar' }
+    const others = [
+      { action: 'double_click', ...button },
+      { action: 'scroll', direction: 'down', ...button },
+    ]
+
+    steps.start(controller.grant()!, 'others', 'others', readWorkSteps(others)!)
+    assert.ok((await steps.wait('others', 20_000))?.steps.length)
+    assert.deepEqual(mac.heldFor, ['Entrar'])
+  }
+})
+
 test('a wrong password is not tried again', async () => {
   for (const secure of [true, false]) {
     const { at, ended, passwords, pressed } = await rig(SHEET, false)
