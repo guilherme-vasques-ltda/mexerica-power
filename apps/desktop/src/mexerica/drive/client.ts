@@ -51,7 +51,8 @@ async function driveFlag(
     | 'driveWikiSuggestions'
     | 'driveReviews'
     | 'drivePublicLinks'
-    | 'driveSourceWatches',
+    | 'driveSourceWatches'
+    | 'driveCopyKey',
 ) {
   try {
     const flags = await request<Record<string, unknown>>('', { kind: 'capabilities' })
@@ -88,6 +89,11 @@ export function driveFoldersEnabled() {
 /** Whether the server copies a file by itself. */
 export function driveCopyEnabled() {
   return driveFlag('driveCopy')
+}
+
+/** Whether a personal copy can be asked for again by the same key, instead of made twice. */
+export function driveCopyKeyEnabled() {
+  return driveFlag('driveCopyKey')
 }
 
 /** Whether the server opens an item to anyone who has its public link. */

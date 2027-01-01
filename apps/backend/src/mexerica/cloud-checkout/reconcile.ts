@@ -133,7 +133,7 @@ async function activate(
       !coveredThisPass &&
       now.getTime() - paymentAt.getTime() >= REFUND_AFTER_PAYMENT_MS
     ) {
-      if (!found.stripe?.subscriptionActive) {
+      if (found.stripe?.subscriptionActive === false) {
         const outcome = await requestAndProcessRefund(currentRecord._id, ports, now, false, true)
 
         if (outcome !== 'unavailable') return
@@ -212,7 +212,7 @@ async function watchReleased(record: CheckoutRecord, ports: SalePorts, now: Date
 async function reconcile(record: CheckoutRecord, ports: SalePorts, now: Date) {
   if (record.refundedAt) return
   if (record.refundRequestedAt) return requestAndProcessRefund(record._id, ports, now, true)
-  if (record.phase === 'closed')
+  if (record.phase === 'closed' || record.reclaiming)
     return watchRetainedPayment(record, ports, now, 'payment_after_reclaim')
   if (record.phase === 'released') return watchReleased(record, ports, now)
   if (record.manualReview) return

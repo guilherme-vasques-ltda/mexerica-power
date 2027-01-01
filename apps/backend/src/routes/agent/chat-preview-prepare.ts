@@ -55,6 +55,7 @@ import {
 } from '@/mexerica/bot-packages/routine-runtime'
 import { loadBergaContinuity } from '@/mexerica/berga/history'
 import { openNewsTurn } from '@/mexerica/news-only/turn'
+import { noteLeftTurn } from '@/mexerica/berga/left-turn'
 import { isBerga, isBergaSession } from '@/mexerica/berga/marker'
 import { withoutQuestionIds } from '@/mexerica/berga/prompt'
 import { requiredReviewerForTurn, reviewerTurnRefused } from '@/mexerica/berga/reviewer-pick'
@@ -392,6 +393,8 @@ export async function preparePreviewTurn(
   // Server-generated cryptographic nonce per execution (never client X-Request-Id; MEP-900).
   const directTurnNonce = randomUUID()
 
+  // Before this turn takes the place of the one on record.
+  await noteLeftTurn(args, requestId)
   await persistPreviewTurnContext(args, requestId, directTurnNonce, connections)
   const conversation = await getConversationBySessionId(sessionId).catch(async () => {
     const topic = await agentConversations().findOne(
