@@ -2,7 +2,7 @@
 import { randomUUID } from 'node:crypto'
 
 import { toolError } from '@/lib/mcp/protocol'
-import { missingReport, noSession, reportOf, stepResult } from './step-report'
+import { endOf, missingReport, noSession, reportOf, stepResult } from './step-report'
 import type { Closed } from './session-status'
 import { STEPS_DESCRIPTION } from './steps-tool-description'
 
@@ -224,7 +224,6 @@ export async function handleSkybergaSteps(params: Params) {
       return found ?? (paused && { steps: true, request: paused.request })
     })
     let lost = false
-    /** What the computer answered to the steps themselves, when they were over by then. */
     let first: ReturnType<typeof reportOf> = null
 
     if (!link) return work ? missingReport() : noSession(shut)
@@ -255,7 +254,6 @@ export async function handleSkybergaSteps(params: Params) {
           work: id,
           steps,
           asked,
-          // A newer Mexerica answers when they are over, which saves asking again.
           wait: 1,
           ...(notify && { stepResult: 1 }),
         })
@@ -263,9 +261,8 @@ export async function handleSkybergaSteps(params: Params) {
           lost = true
         })
 
-      first = reportOf(started)
-      if (!lost && !first) return toolError('invalid_command')
-      if (first?.status === 'running' || first?.status === 'paused') first = null
+      if (!lost && !reportOf(started)) return toolError('invalid_command')
+      first = endOf(started)
     }
     for (;;) {
       const report =
