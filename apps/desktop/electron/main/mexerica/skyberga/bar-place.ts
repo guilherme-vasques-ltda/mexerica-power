@@ -69,6 +69,33 @@ const overlap = (a: Rectangle, b: Rectangle) =>
 const holds = ({ x, y, width, height }: Rectangle, point: Point) =>
   point.x >= x && point.x < x + width && point.y >= y && point.y < y + height
 
+/** Room between the bar and the point of a click it moved away from. */
+const CLEAR = 24
+
+const centre = ({ x, y, width, height }: Rectangle): Point => ({
+  x: x + width / 2,
+  y: y + height / 2,
+})
+
+/** The same bar next to the points it would cover: nothing of Mexerica's may take that click. */
+export function clearOf(bar: Rectangle, points: Point[], { workArea }: BarScreen): Rectangle {
+  const fits = (next: Rectangle) =>
+    next.x >= workArea.x &&
+    next.x + next.width <= workArea.x + workArea.width &&
+    // On the Mac the bar lies over the menu bar, above the work area.
+    (next.y === bar.y || next.y >= workArea.y) &&
+    next.y + next.height <= workArea.y + workArea.height &&
+    !points.some((point) => holds(next, point))
+  const beside = points.flatMap(({ x }) => [x + CLEAR, x - CLEAR - bar.width])
+  const over = points.flatMap(({ y }) => [y + CLEAR, y - CLEAR - bar.height])
+  const places = [
+    ...beside.map((x) => ({ ...bar, x: Math.round(x) })),
+    ...over.map((y) => ({ ...bar, y: Math.round(y) })),
+  ]
+
+  return places.find(fits) ?? bar
+}
+
 export type BarPlaceOptions = {
   screens: () => BarScreen[]
   cursor: () => Point
@@ -83,6 +110,11 @@ export function createBarPlace(
   let key: string | null = null
   let size: Size | null = null
   let grip: Point | null = null
+  /** Where Skyberga is about to click. */
+  let aim: Point | null = null
+  /** Where it is about to let go of what it drags. */
+  let end: Point | null = null
+  let aside = false
 
   /** The screen in use, or a visible one when that monitor is gone. */
   function current(): BarScreen | null {
@@ -115,9 +147,14 @@ export function createBarPlace(
   function place() {
     const screen = current()
 
-    return screen && size && !grip
-      ? put(placeBar(size, screen, spots.get(screenKey(screen)), platform))
-      : false
+    if (!screen || !size || grip) return false
+    const own = placeBar(size, screen, spots.get(screenKey(screen)), platform)
+
+    const points = [aim, end].filter((point) => point !== null)
+
+    aside = points.some((point) => holds(own, point))
+
+    return put(aside ? clearOf(own, points, screen) : own)
   }
 
   function drop(screen: BarScreen) {
@@ -144,15 +181,30 @@ export function createBarPlace(
 
       return place()
     },
-    /** Goes to the screen where the work is. */
-    follow(target: Rectangle) {
+    /**
+     * Goes to the screen where the work is, and out of the way of a click on this target. With no
+     * target it goes back to its place.
+     */
+    follow(target: Rectangle | null) {
       if (grip) return false
+      aim = target && centre(target)
+      if (!target) {
+        end = null
+
+        return aside && place()
+      }
       const best = screens()
         .map((screen) => ({ screen, area: overlap(screen.bounds, target) }))
         .sort((a, b) => b.area - a.area)[0]
 
-      if (!best?.area || screenKey(best.screen) === key) return false
+      if (!best?.area) return false
       key = screenKey(best.screen)
+
+      return place()
+    },
+    /** Also leaves the point where a drag ends, until there is no target. */
+    dropsAt(target: Rectangle) {
+      end = centre(target)
 
       return place()
     },
@@ -187,7 +239,7 @@ export function createBarPlace(
     },
     frame(): BarFrame {
       const screen = current()
-      const home = screen !== null && spots.get(screenKey(screen)) === null
+      const home = screen !== null && !aside && spots.get(screenKey(screen)) === null
 
       return { notch: home ? notchOf(screen, platform) : null, home }
     },

@@ -10,17 +10,19 @@ import { operationBody } from './body'
 import { accountCodeFor } from './connector-report'
 import { CHANNEL_HEADERS, NonceMemory, verifyChannel } from './channel'
 import { finishGestaoPasskey, requestGestaoCode, verifyGestaoCode } from './login'
-import { claimNonce as claimSharedNonce, requiresWriteNonce } from './nonces'
+import { claimNonce as claimSharedNonce, requiresReadNonce, requiresWriteNonce } from './nonces'
 import { operationScope } from './operation-scope'
 import { createOperations, termHmacFor } from './operations'
 import { NO_STORE } from './entry-headers'
 import { createRefusal } from './refusal'
 import { endGestaoSession } from './sessions'
 import { createSignInSteps } from './sign-in'
-import { WindowLimit } from './window-limit'
+import { signInLimiter } from './sign-in-limit'
+import { windowLimits } from './window-limit'
 
 import type { GestaoAuditEntry } from './audit'
 import type { Operation } from './operations'
+import type { PastShared } from './sign-in-limit'
 import type { GestaoEntrySettings } from '@/config/mexerica-gestao'
 import type { Context } from 'hono'
 
@@ -39,6 +41,7 @@ type Deps = {
     finishPasskey?: typeof finishGestaoPasskey
   }
   signInPerAddress?: number
+  pastSharedLimit?: PastShared
   nonces?: NonceMemory
   claimNonce?: typeof claimSharedNonce
   now?: () => Date
@@ -59,15 +62,10 @@ export function createGestaoApp(deps: Deps) {
   const nonces = deps.nonces ?? new NonceMemory()
   const claimNonce = deps.claimNonce ?? claimSharedNonce
   const now = deps.now ?? (() => new Date())
-  const general = new WindowLimit(deps.perMinute ?? 120, 60_000)
-  const searches = new WindowLimit(deps.searchesPer10Minutes ?? 30, 10 * 60_000)
-  const browses = new WindowLimit(deps.browsesPer10Minutes ?? 60, 10 * 60_000)
-  const refreshes = new WindowLimit(60, 10 * 60_000)
-  const reads = new WindowLimit(deps.readsPer10Minutes ?? 120, 10 * 60_000)
-  const ticketWrites = new WindowLimit(60, 10 * 60_000)
+  const { general, searches, browses, refreshes, reads, ticketWrites } = windowLimits(deps)
   /** Requests turned away at the channel: counted here, never written to the database. */
   const unsigned = { count: 0 }
-  const signInLimit = new WindowLimit(deps.signInPerAddress ?? 20, 10 * 60_000)
+  const pastSignInLimit = signInLimiter(deps.signInPerAddress ?? 20, deps.pastSharedLimit)
   const signIn = createSignInSteps({
     requestCode: deps.login?.requestCode ?? requestGestaoCode,
     verifyCode: deps.login?.verifyCode ?? verifyGestaoCode,
@@ -141,7 +139,7 @@ export function createGestaoApp(deps: Deps) {
     if (!operation && !step) return c.json({ error: { code: 'not_found' } }, 404)
     const nonce = c.req.header(CHANNEL_HEADERS.nonce) ?? ''
 
-    if (operation?.capability === 'people.read' && (await claimNonce(nonce)) !== 'claimed')
+    if (requiresReadNonce(operation?.capability) && (await claimNonce(nonce)) !== 'claimed')
       return c.json({ error: { code: 'not_found' } }, 404)
     const parsed = await operationBody(c.req.raw, channel.bodyHash)
 
@@ -149,7 +147,7 @@ export function createGestaoApp(deps: Deps) {
     const at = now()
 
     if (step) {
-      if (signInLimit.hit(channel.clientIp ?? 'unknown', at.getTime()))
+      if (await pastSignInLimit(channel.clientIp ?? 'unknown', at.getTime()))
         return step.action === 'session.code'
           ? c.json({ ok: true }, 202)
           : c.json({ error: { code: 'rate_limited' } }, 429)

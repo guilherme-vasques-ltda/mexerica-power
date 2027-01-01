@@ -82,13 +82,19 @@ test('a message typed to the Agent itself is kept too', () => {
   expect(earlierTurns(moved, [typed, ...talk(45)])).toContain('the code is LIME')
 })
 
+test('the way back carries the same, without the tool the built-in AI does not have', () => {
+  const back = { agentRuntime: 'mexerica-engine' as const, mexericaPiMove: { runtimeId: 'pi' } }
+  const told = earlierTurns(back, talk(45))!
+  const there = earlierTurns(moved, talk(45))!
+
+  expect(told.split('\n').slice(1)).toEqual(there.split('\n').slice(1))
+  expect(told).not.toContain('read_conversation')
+  expect(there).toContain('read_conversation')
+})
+
 test('nothing is added when all of it goes whole, or for an Agent that did not move', () => {
   expect(earlierTurns(moved, talk(3))).toBeNull()
   expect(earlierTurns({ agentRuntime: 'pi' }, talk(45))).toBeNull()
-  expect(
-    earlierTurns(
-      { agentRuntime: 'mexerica-engine', mexericaPiMove: moved.mexericaPiMove },
-      talk(45),
-    ),
-  ).toBeNull()
+  expect(earlierTurns({ agentRuntime: 'mexerica-engine' }, talk(45))).toBeNull()
+  expect(earlierTurns({ ...moved, agentRuntime: 'opencode' }, talk(45))).toBeNull()
 })

@@ -2,7 +2,7 @@
 import { randomUUID } from 'node:crypto'
 
 import { toolError } from '@/lib/mcp/protocol'
-import { missingReport, noSession, reportOf, stepResult } from './step-report'
+import { endOf, missingReport, noSession, reportOf, stepResult } from './step-report'
 import type { Closed } from './session-status'
 import { STEPS_DESCRIPTION } from './steps-tool-description'
 
@@ -68,7 +68,7 @@ export const stepsToolDefinition = {
                 "For type. Keep the person's wording and identifiers intact. Do not abbreviate or " +
                 'drop details to fit a field. Only an AXTextArea takes line breaks.',
             },
-            keys: { type: 'string', description: 'For keys: one press, like return or cmd+n.' },
+            keys: { type: 'string', description: 'For keys: one press: return, cmd+n, opt+right.' },
             menu: {
               type: 'string',
               description:
@@ -224,6 +224,7 @@ export async function handleSkybergaSteps(params: Params) {
       return found ?? (paused && { steps: true, request: paused.request })
     })
     let lost = false
+    let first: ReturnType<typeof reportOf> = null
 
     if (!link) return work ? missingReport() : noSession(shut)
     if (!link.steps)
@@ -253,6 +254,7 @@ export async function handleSkybergaSteps(params: Params) {
           work: id,
           steps,
           asked,
+          wait: 1,
           ...(notify && { stepResult: 1 }),
         })
         .catch(() => {
@@ -260,9 +262,11 @@ export async function handleSkybergaSteps(params: Params) {
         })
 
       if (!lost && !reportOf(started)) return toolError('invalid_command')
+      first = endOf(started)
     }
     for (;;) {
-      const report = reportOf(await again(() => link.request('steps-wait', { work: id, turnId })))
+      const report =
+        first ?? reportOf(await again(() => link.request('steps-wait', { work: id, turnId })))
 
       if (!report && lost) throw new Error('Nobody knows whether the steps started')
       if (!report) return work || steps.length ? missingReport() : toolError('policy_denied')

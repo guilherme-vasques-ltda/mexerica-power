@@ -17,6 +17,13 @@ export const reportOf = (value: unknown) =>
     ? (value as Record<string, unknown>)
     : null
 
+/** The same, only when nothing is left to wait for. */
+export function endOf(value: unknown) {
+  const report = reportOf(value)
+
+  return report?.status === 'running' || report?.status === 'paused' ? null : report
+}
+
 /** For work that was paused and did not finish: what is known of each step, and how to go on. */
 function afterPause({ resumed, status, steps, total }: Record<string, unknown>) {
   if (resumed !== true || (status !== 'failed' && status !== 'uncertain')) return

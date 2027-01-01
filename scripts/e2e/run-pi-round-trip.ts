@@ -214,7 +214,14 @@ await prove(async () => {
   tools = ''
   must((await go.conversation()).runtimeId === engine.id, 'the Agent on the built-in AI')
   await whole('after the way back')
-  carried('back on the built-in AI', await turn())
+  const returned = await turn()
+
+  carried('back on the built-in AI', returned)
+  must(
+    sayings.slice(0, -1).every((mark) => count(returned[0]!.messages, mark) === 1),
+    'every earlier message once to the built-in AI',
+  )
+  must(count(returned[0]!.messages, FACT) === 1, 'the built-in AI to be sent what message 5 said')
   await turn([], FILLER)
   // The built-in AI cannot ask its owner today. One an older version left open holds the move as well.
   mongo(
