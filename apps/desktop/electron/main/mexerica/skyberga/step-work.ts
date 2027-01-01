@@ -32,7 +32,7 @@ import { openedLate, settledScreen } from './step-open.ts'
 import { createStepPlace } from './step-place.ts'
 import { bindDesktopShortcut } from './save-desktop.ts'
 import { gaveUpWith, refusalCheck, safariForm } from './step-retry.ts'
-import { leftWhole } from './step-whole.ts'
+import { leftWhole, unproven } from './step-whole.ts'
 import { heldTabs, refusedSend, shownAfter } from './step-tab.ts'
 import { afterSend, afterStep, hasDraft, isBrowser, newRequest, NO_DRAFTS } from './recipient.ts'
 import { effectRecord, reportedAs, startingReport, stepReport, stepsLeft } from './step-left.ts'
@@ -358,8 +358,7 @@ export function createStepWork(deps: Deps) {
           if (!sight) return fail('screen_unavailable')
           const aim = sight.aim?.(chosen.role, chosen.label)
 
-          // Cut short, a reading does not prove that there is no other button like it.
-          if (!aim || aim === 'many' || aim.cut) return fail('target_changed')
+          if (!aim || aim === 'many' || unproven(step, aim)) return fail('target_changed')
           if (agreed === index && aimKey(aim) !== aimKey(step.aim)) return fail('target_changed')
           step = { ...step, aim }
           current.steps[index] = step

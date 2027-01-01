@@ -3035,24 +3035,52 @@ test('a page too long to be read whole, changed past a short read, is not sent',
   assert.deepEqual(split.mac.sent, [])
 })
 
-// Only typing turns a long page whole: any other step goes by the short read it was checked with.
-test('a step that sends without typing does not read a long page whole', async () => {
-  const { all, mac, window } = await longPage()
+for (const [what, label, twice] of [
+  ['with another button of that name', 'Send form', true],
+  ['that says how much it is', 'Confirm $50', false],
+  ['that pays', 'Pay now', false],
+] as const)
+  test('the button of a form ' + what + ' waits when the page cannot be read whole', async () => {
+    const { all, counts, mac, window } = await splitForm(longPage)
 
-  window.controls.splice(3, 0, {
-    role: 'AXButton',
-    label: 'Remove',
-    row: 0,
-    press: () => {
-      window.title = 'Removed'
-    },
+    window.cut = true
+    window.controls[2]!.label = label
+    if (twice) window.controls.splice(3, 0, { ...window.controls[2]! })
+    assert.equal((await all(form.slice(0, 3)))?.status, 'done')
+    const report = await all([click(label, { what: 'form', ends: 'send' })])
+
+    assert.equal(report?.steps.at(-1)?.reason, 'target_changed')
+    assert.deepEqual([counts.size, mac.sent], [0, []])
   })
-  window.short = window.controls.length - 1
-  const report = await all([site, click('Remove', { ends: 'delete' })])
 
-  assert.equal(report?.status, 'done')
-  assert.equal(mac.whole, 0)
-})
+// A click that is asked about first needs the whole page, where a button like it may be. Any other
+// step that does not type goes by the short read it was checked with.
+for (const cut of [false, true])
+  test(
+    'a button that deletes on a long page ' +
+      (cut ? 'that cannot be read to its end is not pressed' : 'is pressed once it was read whole'),
+    async () => {
+      const { all, mac, window } = await longPage()
+
+      window.controls.splice(3, 0, {
+        role: 'AXButton',
+        label: 'Remove',
+        row: 0,
+        press: () => {
+          window.title = 'Removed'
+        },
+      })
+      window.short = window.controls.length - 1
+      if (cut) window.cut = true
+      const { title } = window
+      const report = await all([site, click('Remove', { ends: 'delete' })])
+
+      assert.ok(mac.whole > 0)
+      assert.equal(report?.status, cut ? 'failed' : 'done')
+      assert.equal(window.title, cut ? title : 'Removed')
+      assert.equal(report?.screen?.cut, cut || undefined)
+    },
+  )
 
 for (const [what, during] of [
   [

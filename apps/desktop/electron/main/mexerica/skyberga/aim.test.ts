@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
 
-import { aimFor } from './aim.ts'
+import { aimFor, aimKey } from './aim.ts'
 import { amountIn } from './amount.ts'
 import { fakeMac, fakeSession } from './fake-mac.ts'
 import { fakeReading } from './fake-reading.ts'
@@ -150,6 +150,60 @@ for (const [kind, verb] of Object.entries({ ...VERBS, none: 'Ver' }))
       }),
     )
   })
+
+for (const [kind, verb] of Object.entries(VERBS))
+  test(`${kind}: of equal buttons, 20 of 20 press none when the row changes during the question`, async () => {
+    const changes = [
+      (label: string) => label.replace(/\d+$/u, '410'),
+      (label: string) => label + ' · Pedido 411',
+      (label: string) => 'Hoje · ' + label,
+      (label: string) => label.replace('R$', 'US$'),
+      () => 'Notebook R$ 9000',
+    ]
+    const all = [...ITEMS.keys()].flatMap((at) => changes.map((change) => ({ at, change })))
+
+    await Promise.all(
+      all.map(async ({ at, change }) => {
+        const { asks, pressed } = await run(
+          (press) => cards(verb, [0, 1, 2, 3], press),
+          click(`${verb} › ${ITEMS[at]!} R$ ${String(10 + at)}`, 'send', 'x'),
+          (mac) => {
+            const text = mac.windows.Safari!.controls[at * 3 + 1]!
+
+            text.label = change(text.label)
+          },
+        )
+
+        assert.deepEqual([asks.length, pressed], [1, []])
+      }),
+    )
+  })
+
+test('the yes is for the whole row, also for what the bar has no room to show', () => {
+  const long = 'Camiseta azul de algodão com gola redonda, tamanho médio, comprada em abril'
+  const keyOf = (order: string, cut?: true) => {
+    const mac = fakeMac()
+    const safari = mac.windows.Safari!
+
+    safari.controls = [
+      { role: 'AXGroup', label: '' },
+      { role: 'AXStaticText', label: long, inside: 0 },
+      { role: 'AXLink', label: order, inside: 0 },
+      { role: 'AXButton', label: 'Apagar', inside: 0 },
+    ]
+    const aim = aimFor({ ...fakeReading(safari, 'one'), cut }, 'AXButton', 'Apagar')
+
+    assert.ok(aim && aim !== 'many')
+    assert.ok(!aim.beside?.includes('Pedido'))
+
+    return aimKey(aim)
+  }
+
+  assert.equal(keyOf('Pedido 410'), keyOf('Pedido 410'))
+  assert.notEqual(keyOf('Pedido 410'), keyOf('Pedido 411'))
+  // Read only in part, it is no longer known to be the only one.
+  assert.notEqual(keyOf('Pedido 410'), keyOf('Pedido 410', true))
+})
 
 test('a card that is not there, or that is there twice, presses nothing', async () => {
   for (const verb of ['Apagar', 'Ver']) {

@@ -1,8 +1,12 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // A long page is read whole only where the app types on it, and any long window where it presses what
 // sends, pays or deletes: cut short, a reading does not prove that there is no other button like it.
+import { amountsIn } from './amount.ts'
+import { ownName } from './beside.ts'
+import { paysNow } from './pay-labels.ts'
 import { sameSurface } from './surface-policy.ts'
 
+import type { Aim } from './aim.ts'
 import type { Sight, StepWindow } from './window-view.ts'
 import type { WorkStep } from './work-step.ts'
 
@@ -52,9 +56,26 @@ async function readOn(
   return whole
 }
 
-/** Whether it presses a button that the person is asked about first. */
-const pressesEnd = ({ ends, step, under }: WorkStep) =>
-  ends !== null && (step?.action === 'click' || under !== undefined)
+/**
+ * Whether it presses a button that sends, pays or deletes, which has to be the only one like it in
+ * the whole window. The one that sends a form goes by what was typed there, which is checked apart.
+ */
+const needsEnd = ({ ends, step, under, mark, selector }: WorkStep) =>
+  ends !== null &&
+  (step?.action === 'click' || under !== undefined) &&
+  (ends !== 'send' ||
+    mark?.what !== 'form' ||
+    paysNow(ownName(selector?.redactedLabel ?? ''), false))
+
+/**
+ * Cut short, a reading does not prove that there is no other button like this one, and the question
+ * of a payment would leave out how much it is.
+ */
+export const unproven = (step: WorkStep, { cut, name, row }: Aim) =>
+  !!cut &&
+  (needsEnd(step) ||
+    paysNow(name, false) ||
+    [name, row].some((text) => !!text && amountsIn(text).length > 0))
 
 /** `readOn` for a step about to type on a long page or to press such a button. Any other goes by the reading it has. */
 export const wholeFor = async (
@@ -64,8 +85,8 @@ export const wholeFor = async (
   readWhole: ((window: StepWindow | null) => void) | undefined,
   again: boolean,
 ): Promise<Sight | 'unreadable' | 'changed'> =>
-  readWhole && sight.longer && (planned.step?.action === 'type_text' || pressesEnd(planned))
-    ? readOn(sight, read, readWhole, { again, anywhere: pressesEnd(planned) })
+  readWhole && sight.longer && (planned.step?.action === 'type_text' || needsEnd(planned))
+    ? readOn(sight, read, readWhole, { again, anywhere: needsEnd(planned) })
     : sight
 
 /**
