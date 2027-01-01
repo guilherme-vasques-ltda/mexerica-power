@@ -136,6 +136,11 @@ const steps = createStepWork({
   }),
 })
 
+if (existsSync(new URL('./so-telas.mjs', import.meta.url))) {
+  const { telas } = await import('./so-telas.mjs')
+  await telas({ core, steps, driver, runtime, session, readWorkSteps, trilha: () => trail, limpa: () => (trail = []), perguntas })
+  process.exit(0)
+}
 const linhas = []
 const DEFAULT = [
   'clicar em botão',
