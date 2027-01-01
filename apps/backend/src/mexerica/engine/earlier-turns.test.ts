@@ -82,13 +82,43 @@ test('a message typed to the Agent itself is kept too', () => {
   expect(earlierTurns(moved, [typed, ...talk(45)])).toContain('the code is LIME')
 })
 
+test('a last message too long to go whole is told once, in two parts that meet', () => {
+  const words = Array.from({ length: 5_000 }, (_, at) => `w${String(10_000 + at)};`)
+  const text = words.join('')
+  const said = (role: 'user' | 'assistant') => ({
+    id: 'last',
+    role,
+    parts: [{ type: 'text' as const, text }],
+  })
+
+  for (const last of [said('assistant'), said('user'), notice(99, text)])
+    for (const before of [[], talk(45)])
+      for (const agentRuntime of ['pi', 'mexerica-engine'] as const) {
+        const prior = [...before, last]
+        const told = earlierTurns({ ...moved, agentRuntime }, prior)!
+        const read = `${told}${previewHistoryPreamble(prior, null, false, 0)!}`
+        const times = words.map((word) => read.split(word).length - 1)
+
+        expect(told).toContain(words[0]!)
+        expect(Math.max(...times)).toBe(1)
+        // The cut may fall inside one word. With older messages too, this one keeps less of its start.
+        if (!before.length) expect(times.filter((n) => n === 0).length).toBeLessThan(2)
+      }
+})
+
+test('the way back carries the same, without the tool the built-in AI does not have', () => {
+  const back = { agentRuntime: 'mexerica-engine' as const, mexericaPiMove: { runtimeId: 'pi' } }
+  const told = earlierTurns(back, talk(45))!
+  const there = earlierTurns(moved, talk(45))!
+
+  expect(told.split('\n').slice(1)).toEqual(there.split('\n').slice(1))
+  expect(told).not.toContain('read_conversation')
+  expect(there).toContain('read_conversation')
+})
+
 test('nothing is added when all of it goes whole, or for an Agent that did not move', () => {
   expect(earlierTurns(moved, talk(3))).toBeNull()
   expect(earlierTurns({ agentRuntime: 'pi' }, talk(45))).toBeNull()
-  expect(
-    earlierTurns(
-      { agentRuntime: 'mexerica-engine', mexericaPiMove: moved.mexericaPiMove },
-      talk(45),
-    ),
-  ).toBeNull()
+  expect(earlierTurns({ agentRuntime: 'mexerica-engine' }, talk(45))).toBeNull()
+  expect(earlierTurns({ ...moved, agentRuntime: 'opencode' }, talk(45))).toBeNull()
 })

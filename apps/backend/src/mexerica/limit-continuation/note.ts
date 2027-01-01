@@ -38,6 +38,10 @@ export function stepsDone(steps: readonly { toolName: string }[]): string {
 }
 
 const STEPS = 'Steps already run: '
+const CUT =
+  'The usage limit of your AI stopped you in the middle of the last request. Go on from where you stopped.'
+const MOVED =
+  'The usage limit of the AI this conversation ran on stopped the last request in the middle, so it moved to you. Check what was already done, then go on from where it stopped.'
 
 /** What the note says was run, to tell the person when the agent cannot go on. */
 export const stepsOfNote = (text: string) =>
@@ -49,7 +53,7 @@ export const stepsOfNote = (text: string) =>
 /** What the agent reads, after the line people see. */
 const instruction = (steps: string, channelId?: string) =>
   [
-    'The usage limit of your AI stopped you in the middle of the last request. Go on from where you stopped.',
+    CUT,
     'Nothing is run again for you. Do not repeat a step that already ran, above all one with an outside effect (a message sent, something published, paid, signed or deleted). If you cannot tell whether a step took effect, check first or ask the person.',
     ...(steps ? [`${STEPS}${steps}`] : []),
     ...(channelId
@@ -59,6 +63,18 @@ const instruction = (steps: string, channelId?: string) =>
       : []),
     'Anything that needs approval asks again.',
   ].join('\n')
+
+/** Whether a note was handed to the AI the conversation moved to, which never held the turn. */
+export const handedOver = (text: string) => text.includes(MOVED)
+
+/** The note as the AI the conversation moved to reads it, under a new line for people. */
+export function handOver(note: PendingUserMessage, seen: string): PendingUserMessage {
+  const at = note.renderedText.indexOf(CUT)
+
+  return at < 0
+    ? note
+    : { ...note, renderedText: `${seen}\n\n${note.renderedText.slice(at).replace(CUT, MOVED)}` }
+}
 
 /**
  * The message that takes the place of `cut` in the queue. A chat's wake and a person's send become

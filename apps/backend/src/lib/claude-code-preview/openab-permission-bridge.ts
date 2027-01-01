@@ -18,6 +18,7 @@ import * as commandGuard from '@/mexerica/command-guard/guard'
 import { nativeCuaApprovalSummary, shownCuaInput } from '@/mexerica/computer-use/native-cua'
 import { resumedApprovalWait } from '@/mexerica/decision-cards/resumed-wait'
 import { answeredOption, permissionCall } from '@/mexerica/dispatched-tool/permission-name'
+import { refusedChannel, refusedChannelText } from '@/mexerica/dispatched-tool/refused-channel'
 import { runsUnasked } from '@/mexerica/dispatched-tool/unasked'
 import { withFileChanges } from '@/mexerica/file-approval/request'
 import { permissionToolRisk } from '@/mexerica/outside-signals/permission-risk'
@@ -214,6 +215,7 @@ export async function handleOpenAbPermissionRequest(
   const settleDenied = (
     errorText: string,
     answer: 'cancel' | 'reject' = 'cancel',
+    needsFullAccess = false,
   ): OpenAbPermissionOutcome => {
     args.handleTool({
       kind: 'tool',
@@ -222,6 +224,7 @@ export async function handleOpenAbPermissionRequest(
       status: 'failed',
       contentText: errorText,
       revealed: true,
+      ...(needsFullAccess ? { needsFullAccess } : {}),
     })
     logEvent('info', 'agent.openab_permission.denied', {
       conversation_id: args.conversationId,
@@ -319,7 +322,7 @@ export async function handleOpenAbPermissionRequest(
   // Berga reached its tools through the dispatcher before any other Agent on Pi did, and always asked.
   const unasked =
     !mustAsk &&
-    runsUnasked(call, args.provider) &&
+    runsUnasked(call, args.provider, unattended.headless) &&
     (call.name === DISPATCH_TOOL || !(await isBergaSession(args.conversationId)))
 
   const refusal = guard.refusal ?? outward?.advice
@@ -395,10 +398,13 @@ export async function handleOpenAbPermissionRequest(
 
   if (alone === true) return allow('automation', 'The owner allowed this in the automation.')
 
+  // Mexerica: Full Access is all it takes, so the person is told, in the chat and in the automation.
+  const otherChannel = mustAsk ? undefined : refusedChannel(revealedTool)
   const leftOut = (unanswered: boolean) =>
     void args.automation?.leftOut(request.toolCall, {
       alwaysAsks: mustAsk || revealedTool !== null,
       unanswered,
+      otherChannel,
     })
 
   // Headless turns can only ask in the owner's Bot chat, or in a rehearsal the owner watches.
@@ -408,6 +414,12 @@ export async function handleOpenAbPermissionRequest(
     !(await askableInOwnerBotChat(args, deps.inOwnerBotChat))
   ) {
     leftOut(false)
+    if (otherChannel)
+      return settleDenied(
+        refusedChannelText(otherChannel, await accountLanguage(args.userId)),
+        'reject',
+        true,
+      )
 
     return settleDenied(
       commandGuard.unanswered(guard, () =>

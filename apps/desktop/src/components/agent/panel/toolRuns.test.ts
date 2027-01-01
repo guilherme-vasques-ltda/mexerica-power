@@ -394,3 +394,23 @@ test('text deltas after a tool open a new text part and then extend it', () => {
   )
   assert.equal(parts[1]?.type === 'text' ? parts[1].text : undefined, 'Hello')
 })
+
+test('a step refused for another channel stays in sight when the turn folds', () => {
+  const refused: Part = {
+    type: 'tool',
+    toolCallId: 'refused',
+    toolName: 'channel_post',
+    state: 'output-error',
+    errorText: 'refused',
+    needsFullAccess: true,
+  }
+
+  assert.deepEqual(foldedTurnLayout([tool(), refused, text('Done.')], 0, 2), {
+    planIndices: [1],
+    foldHasWork: true,
+  })
+  assert.deepEqual(foldedTurnLayout([{ ...refused, needsFullAccess: undefined }], 0, 1), {
+    planIndices: [],
+    foldHasWork: true,
+  })
+})

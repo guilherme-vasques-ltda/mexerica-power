@@ -8,6 +8,7 @@ const loaders: Record<string, Loader> = {
   '0.186.0': () => import('./0.186.0.json'),
   '0.186.1': () => import('./0.186.1.json'),
   '0.187.1': () => import('./0.187.1.json'),
+  '0.187.2': () => import('./0.187.2.json'),
 }
 
 export const NEWS_VERSIONS = Object.keys(loaders)

@@ -13,6 +13,9 @@ export function usageTokens(usage: unknown): number | undefined {
   return count(totalTokens) ?? (input === undefined ? output : input + (output ?? 0))
 }
 
-/** For an AI that does not say what it spent: three characters a token, which errs on the high side. */
+/**
+ * For an AI that does not say what it spent, and for a request before it is sent. Claude takes 2.2 to
+ * 2.5 characters a token on these requests in Portuguese, so two errs on the high side.
+ */
 export const estimateTokens = (...texts: string[]) =>
-  Math.ceil(texts.reduce((sum, text) => sum + text.length, 0) / 3)
+  Math.ceil(texts.reduce((sum, text) => sum + text.length, 0) / 2)

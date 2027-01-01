@@ -4,11 +4,13 @@ import { AppError } from '@/lib/errors'
 
 import { endPreviousInstall } from '../cloud-binding/reinstall'
 import { cloudCheckouts } from '../cloud-checkout/store'
+import { appendCloudHistory, ensureCloudHistoryIndexes } from '../cloud-history/store'
 import {
   markRetainedPaymentReview,
   retainedPaymentResult,
 } from '../cloud-checkout/retained-payment'
 import { bindingOf } from '../cloud-commerce/renewal-state'
+import { orderErased, releaseErasedMachine } from './reclaim-erased'
 import { fullyDelivered, reclaimableSale } from './reclaim-list'
 import { renewGeneration } from './machines'
 import { admit } from './operator'
@@ -39,6 +41,13 @@ export async function reclaimStockMachine(
   if (initial.providerRef !== reference) throw denied('reference_mismatch')
   if (!initial.orderId && initial.reentryRequired)
     return { machineId, generation: initial.generation, alreadyReclaimed: true }
+  if (initial.orderId && (await orderErased(initial.orderId))) {
+    const generation = await releaseErasedMachine(machineId, initial.orderId, now)
+
+    if (generation === null) throw denied('machine_changed')
+
+    return { machineId, generation, alreadyReclaimed: false }
+  }
   if (initial.orderId) {
     const previousOrder = await stockOrders().findOne({
       _id: initial.orderId,
@@ -151,6 +160,7 @@ export async function reclaimStockMachine(
   if (alreadyReclaimed) return { machineId, generation: initial.generation, alreadyReclaimed: true }
   if (!orderId) throw denied('machine_changed')
   await endPreviousInstall(machineId, sessions)
+  await ensureCloudHistoryIndexes()
   let generation = initial.generation
 
   await withTransaction(async (session) => {
@@ -259,6 +269,29 @@ export async function reclaimStockMachine(
     )
 
     if (!update.matchedCount) throw denied('machine_changed')
+    await appendCloudHistory(
+      {
+        purchase: sale._id,
+        team: sale.teamId,
+        kind: 'reclaimed',
+        time: now,
+        actor: 'operator',
+        idempotencyKey: `reclaimed:${order._id}`,
+      },
+      session,
+    )
+    if (!remaining.length)
+      await appendCloudHistory(
+        {
+          purchase: sale._id,
+          team: sale.teamId,
+          kind: 'ended',
+          time: now,
+          actor: 'system',
+          idempotencyKey: `ended:${sale.renewal?.keepUntil?.toISOString() ?? now.toISOString()}`,
+        },
+        session,
+      )
     generation = machine.generation
   })
 

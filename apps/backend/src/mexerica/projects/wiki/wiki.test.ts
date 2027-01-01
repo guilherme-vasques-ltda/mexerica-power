@@ -7,6 +7,7 @@ import { versionView } from './present-versions'
 import { nextSave } from './save'
 import { newId, partSources, sourceKey } from './schema'
 import { sourceFiles } from './source-data'
+import { estimateTokens } from './spending'
 import { tokensToday, usedToday } from './store'
 import { stripContacts } from './text'
 import { planUndo } from './undo'
@@ -1268,8 +1269,18 @@ describe('keeping the book up to date', () => {
     at.answer = () => undefined
     expect(await run()).toEqual({ error: 'ai_failed', wait: 'retry' })
     expect(tokensToday(state.wiki, NOW)).toBe(
-      Math.ceil((state.systems[0]!.length + state.asked[0]!.length) / 3),
+      Math.ceil((state.systems[0]!.length + state.asked[0]!.length) / 2),
     )
+  })
+
+  test('the estimate is never under what a real request was seen to spend', () => {
+    // Characters asked and answered, in Portuguese, and the tokens the provider counted.
+    for (const [asked, answered, tokens] of [
+      [30_159, 740, 14_935],
+      [31_401, 827, 14_987],
+      [23_039, 9, 9_750],
+    ] as const)
+      expect(estimateTokens('x'.repeat(asked), 'x'.repeat(answered))).toBeGreaterThanOrEqual(tokens)
   })
 
   test('writing the book the first time is outside the daily tokens', async () => {

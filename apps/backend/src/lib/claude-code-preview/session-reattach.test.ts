@@ -2,7 +2,8 @@ import { afterEach, beforeEach, expect, setSystemTime, spyOn, test } from 'bun:t
 
 import { registry, sessionsByConversation } from './agent-chat-registry'
 import { setClaudeCodeAutonomousUpdateHandler } from './autonomous-session-observer'
-import { renewHeldSessions } from './session-holder'
+import { openConversationSession } from './open-conversation-session'
+import { holdsSession, renewHeldSessions } from './session-holder'
 import { observeSession, reattachAfterTransportLoss, untilOnline } from './session-reattach'
 
 import type { OpenAbSessionUpdate } from './openab-acp-client'
@@ -18,7 +19,9 @@ import { runtimeRestarted } from '@/lib/agent/undelivered-send'
 import * as lifecycle from '@/lib/lifecycle'
 import { replicaId } from '@/lib/redis'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
+import { useDb } from '@/lib/test/doubles/db'
 import { useRedis } from '@/lib/test/doubles/redis'
+import { setSessionResumeFence } from '@/mexerica/handoff-admission'
 import * as handed from '@/mexerica/work-executor/handed'
 
 const endpoint = {
@@ -45,6 +48,7 @@ const renewed: string[] = []
 useRedis({
   withRedis: (op) =>
     op({
+      get: async (key: string) => keys.get(key) ?? null,
       set: async (key: string, value: string) => {
         keys.set(key, value)
 
@@ -75,6 +79,11 @@ useRedis({
       del: async () => 0,
     } as never),
 })
+
+/** What the conversation says of its turns: every one raises it. */
+let rank: { claudeCodePreviewGeneration: number } | null = null
+
+useDb({ db: () => ({ collection: () => ({ findOne: async () => rank }) }) as never })
 
 useAgentDb({
   isConversationArchived: () => Promise.resolve(archived),
@@ -140,6 +149,7 @@ let acquire: ReturnType<typeof spyOn>
 const instant = async () => undefined
 
 beforeEach(() => {
+  rank = null
   workLost = null
   handoffs.clear()
   keys.clear()
@@ -850,4 +860,34 @@ test('a stale waiter that wakes after a newer reattach succeeded changes nothing
   } finally {
     warn.mockRestore()
   }
+})
+
+test('a server prompted again holds the session another one took in between', async () => {
+  acquire = spyOn(registry, 'acquire').mockResolvedValue(fakeClient('unused'))
+  keys.set('agent:openab-session-holder:sess-1', 'another-server')
+  expect(await holdsSession(session)).toBe(false)
+  const opened = await openConversationSession(
+    'team',
+    'conv',
+    'user',
+    'en-US',
+    endpoint,
+    [],
+    undefined,
+    undefined,
+  )
+
+  expect(opened).toBe(session)
+  expect(await holdsSession(session)).toBe(true)
+  expect(acquire).not.toHaveBeenCalled()
+})
+
+test('a server comes back with the rank of the last turn, not the one it opened the chat with', async () => {
+  const replacement = fakeClient('replacement')
+
+  acquire = spyOn(registry, 'acquire').mockResolvedValue(replacement)
+  setSessionResumeFence(session, { generation: 3 })
+  rank = { claudeCodePreviewGeneration: 8 }
+  expect(await reattachAfterTransportLoss(session, session.client, [0], instant)).toBe(true)
+  expect(replacement.loads[0]?.[5]).toMatchObject({ generation: 8 })
 })
