@@ -269,6 +269,9 @@ export async function steerConversationRuntime(
     ...(steer.agentWritten ? { agentWritten: true as const } : {}),
   }
 
+  const turnKey = steer.expectedTurnKey ?? conversation.claudeCodePreviewContext?.activeTurnKey
+
+  await joinAgentWriting(conversation.sessionId, turnKey, metadata)
   await beforeVaultSteer(conversation, metadata)
   const client = await OpenAbAcpClient.connect({
     ...endpoint,
@@ -276,14 +279,12 @@ export async function steerConversationRuntime(
     callTimeoutMs: 15_000,
   })
   const { sessionId } = conversation
-  const turnKey = steer.expectedTurnKey ?? conversation.claudeCodePreviewContext?.activeTurnKey
   const lead = attributionHeader(messageId, metadata)
   const by = ownSteer(conversation.userId, endpoint, { metadata, actorUserId: steer.userId })
 
   await recordSteerSender(sessionId, messageId, metadata)
   try {
     await client.initialize()
-    await joinAgentWriting(sessionId, turnKey, metadata)
     await deliverFencedSteer({
       sessionId,
       expectedTurnKey: turnKey,

@@ -6,7 +6,6 @@ import { db } from '@/lib/db'
 import type { QuestionSchedule } from '@/mexerica/group-questions/schedule'
 import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
-import { agentWrittenMark } from '@/mexerica/own-request/agent-written'
 import {
   isHiddenSession,
   tokenTeamFilter,
@@ -188,13 +187,11 @@ export async function createReminder(
 
   if (!conversation) throw new AppError(404, 'not_found', 'Conversation not found')
   const { askedByOwner } = await import('@/mexerica/chrome-extension/asker')
-  const { agentWroteNow } = await import('@/mexerica/chrome-extension/agent-wrote')
+  const { agentWroteHere } = await import('@/mexerica/chrome-extension/agent-wrote')
   const askedByOthers =
     input.askedByOthers ||
     (Boolean(input.callerSessionId) && !(await askedByOwner({ userId: input.userId, sessionId })))
-  const agentWritten =
-    input.agentWritten ??
-    (input.callerSessionId ? await agentWroteNow(sessionId) : 'agentWritten' in agentWrittenMark())
+  const agentWritten = input.agentWritten ?? (await agentWroteHere(input.callerSessionId))
   const reminder: Reminder = {
     _id: new ObjectId(),
     userId: input.userId,

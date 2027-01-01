@@ -6,6 +6,7 @@ import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { parseMessageMetadata } from '@/lib/agent/message-metadata'
 import { SCHEDULED_WORK_SENDER } from '@/lib/agent/message-system-sender'
 import { reminders } from '@/lib/agent/reminders'
+import { agentWrittenMark } from '@/mexerica/own-request/agent-written'
 
 import type { AskChat, ChromeAsk } from './asker'
 import type { MessageMetadata } from '@/lib/agent/message-metadata'
@@ -60,6 +61,10 @@ export async function agentWroteNow(sessionId: string): Promise<boolean> {
   return agentWroteAny(active ? asks.filter(({ turnKey }) => turnKey === active) : asks, sessionId)
 }
 
+/** For what is made now: in the turn of a conversation, or by whoever sends the request. */
+export const agentWroteHere = async (callerSessionId?: string): Promise<boolean> =>
+  callerSessionId ? agentWroteNow(callerSessionId) : 'agentWritten' in agentWrittenMark()
+
 /** For a message that opens a turn. Other Agents' messages carry the mark of the turn they come from. */
 export async function followsAgentWriting(metadata: MessageMetadata): Promise<boolean> {
   if (writtenByAgent(metadata)) return true
@@ -85,7 +90,7 @@ export async function followsAgentWriting(metadata: MessageMetadata): Promise<bo
     : false
 }
 
-/** On record before it reaches the running turn: from here on, who asked there is not known. */
+/** On record before the turn's Vault items are looked at: from here on, who asked is not known. */
 export async function joinAgentWriting(
   sessionId: string,
   turnKey: string | undefined,
