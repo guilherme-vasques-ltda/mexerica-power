@@ -82,6 +82,30 @@ export default {
         chmodSync(join(resources, engineResource.to, file), 0o644)
     }
   },
+  // Proof branch only, never merged: on the Windows test build, prove the installed app with Pi.
+  async afterAllArtifactBuild() {
+    if (process.platform !== 'win32' || !process.env.CI) return []
+    const { execFileSync } = await import('node:child_process')
+    const cwd = fileURLToPath(new URL('..', import.meta.url))
+    const release = join(cwd, 'apps', 'desktop', 'release')
+    const out = join(release, 'evidence')
+
+    try {
+      execFileSync(process.execPath, ['scripts/e2e/pi-installed-ci.mjs', '--out', out, '--finish'], {
+        cwd,
+        stdio: 'inherit',
+      })
+    } finally {
+      // The only paths the workflow uploads are installers and logs, so the proof goes as one.
+      execFileSync('powershell', [
+        '-NoProfile',
+        '-Command',
+        `Compress-Archive -Path '${out}\\*' -DestinationPath '${release}\\zz-evidence.zip' -Force; Move-Item '${release}\\zz-evidence.zip' '${release}\\zz-evidence.exe' -Force`,
+      ])
+    }
+
+    return []
+  },
   electronLanguages: appLanguages,
   // The installed app ignores Node's --inspect flags and the signal that opens the inspector.
   // RunAsNode stays on: the app runs its own helpers with it.
