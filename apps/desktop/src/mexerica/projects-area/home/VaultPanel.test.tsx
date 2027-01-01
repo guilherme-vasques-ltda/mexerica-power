@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 
-import { test } from 'bun:test'
+import { mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act, createElement } from 'react'
 
@@ -85,6 +85,23 @@ Object.assign(dom, {
     },
   },
 })
+
+mock.module('../../../components/ui/select', () => ({
+  AppSelect: ({
+    options,
+    onValueChange,
+  }: {
+    options: { value: string; label: string }[]
+    onValueChange: (value: string) => void
+  }) =>
+    options.map(({ value, label }) =>
+      createElement(
+        'button',
+        { key: value, type: 'button', onClick: () => onValueChange(value) },
+        label,
+      ),
+    ),
+}))
 
 const { QueryClientProvider } = await import('@tanstack/react-query')
 const { createRoot } = await import('react-dom/client')
@@ -212,6 +229,25 @@ test('sharing says who gets to use it first, and only a yes sends it', async () 
   await view.press('Allow')
   await view.press('Share')
   assert.deepEqual(placed, [{ item: A, to: 'shared', on: true, audience: V }])
+  await view.close()
+})
+
+test('a new key shared at once closes the form, and the next one is again only for the person', async () => {
+  const view = await open(shared())
+
+  await view.press('Add key')
+  await view.press('Everyone who sees the project')
+  await view.type('Name', 'NOVA')
+  await view.type('Value', 'um')
+  await view.press('Save')
+  await view.press('Share')
+  assert.deepEqual(placed, [{ item: C, to: 'shared', on: true, audience: V }])
+  assert.doesNotMatch(view.text(), /Who can use it/)
+  await view.press('Add key')
+  await view.type('Name', 'OUTRA')
+  await view.type('Value', 'dois')
+  await view.press('Save')
+  assert.deepEqual(placed[1], { item: D, to: 'own', on: true })
   await view.close()
 })
 

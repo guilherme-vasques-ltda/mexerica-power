@@ -35,7 +35,12 @@ const project = {
 }
 let keeps = true
 const values: Record<string, () => unknown> = {
-  capabilities: () => ({ projects: 1, projectsArea: 1, projectBot: 1, ...(keeps && { projectVault: 1 }) }),
+  capabilities: () => ({
+    projects: 1,
+    projectsArea: 1,
+    projectBot: 1,
+    ...(keeps && { projectVault: 1 }),
+  }),
   list: () => ({ projects: [project] }),
   area: () => ({ groups: [], placements: [] }),
   vault: () => ({ before: true, items: [] }),

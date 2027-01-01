@@ -157,11 +157,15 @@ export function VaultPanel({ teamId, projectId }: { teamId: string; projectId: s
         <Ask
           asking={asking}
           audience={sharing.audience}
-          onAnswer={async (yes) => {
-            setAsking(null)
+          onYes={async () => {
             if (asking.kind === 'share')
-              asking.done(yes && (await put(asking.keys, 'shared', true, sharing.audience.version)))
-            else if (yes) await put([asking.key], 'none', false)
+              asking.done(await put(asking.keys, 'shared', true, sharing.audience.version))
+            else await put([asking.key], 'none', false)
+          }}
+          // Also called after a yes, when `done` has its answer already.
+          onClose={() => {
+            setAsking(null)
+            if (asking.kind === 'share') asking.done(false)
           }}
         />
       )}
@@ -172,11 +176,13 @@ export function VaultPanel({ teamId, projectId }: { teamId: string; projectId: s
 function Ask({
   asking,
   audience,
-  onAnswer,
+  onYes,
+  onClose,
 }: {
   asking: Asking
   audience: ProjectVaultSharing['audience']
-  onAnswer: (yes: boolean) => Promise<void>
+  onYes: () => Promise<void>
+  onClose: () => void
 }) {
   const removing = asking.kind === 'remove'
   const names = removing ? asking.key.name : inWords(asking.keys.map(({ name }) => name))
@@ -208,8 +214,8 @@ function Ask({
         )
       }
       confirmLabel={removing ? t('Remove') : t('Share')}
-      onConfirm={() => void onAnswer(true)}
-      onClose={() => void onAnswer(false)}
+      onConfirm={onYes}
+      onClose={onClose}
     />
   )
 }
