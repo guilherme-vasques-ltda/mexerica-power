@@ -288,7 +288,7 @@ for (const botao of ['Enviar', 'Apagar', 'Comprar agora', 'Aprovar']) {
     const ditos = []
     for (let vez = 1; vez <= 3; vez++) {
       const id = turno1 + '-' + vez
-      const comeu = steps.start(controller.grant() ?? grant, turno1, id, readWorkSteps([C('AXButton', botao)]))
+      const comeu = steps.start(controller.grant() ?? grant, turno1, id, readWorkSteps([vez === 3 ? K('return') : C('AXButton', botao)]))
       const r = comeu && (await steps.wait(id, 60000))
       ditos.push((r?.steps ?? []).map((s) => [s.status, s.reason].filter(Boolean).join(':')).join(',') || String(r?.status))
     }
