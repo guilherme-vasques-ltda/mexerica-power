@@ -21,6 +21,7 @@ import { deliverRenewalAction } from '../cloud-commerce/renewal-delivery'
 import { linkPaidOrder, reserveMachine, teamOrder } from '../cloud-stock/orders'
 import { receiveSignal, registerMachine } from '../cloud-stock/machines'
 import { setStockMachine } from '../cloud-stock/operator'
+import type { VerifyReentryWipe } from '../cloud-stock/reentry'
 import { ensureStockIndexes, stockMachines, stockOrders } from '../cloud-stock/store'
 
 import { KEY, NOW, OWNER_TOKEN } from './app-test-support'
@@ -94,7 +95,11 @@ function request(path: string, method: 'GET' | 'POST', at: Date, body?: object) 
   })
 }
 
-function management(role: 'owner' | 'viewer' = 'owner', verifier = true) {
+function management(
+  role: 'owner' | 'viewer' = 'owner',
+  verifier = true,
+  confirmReentry?: VerifyReentryWipe,
+) {
   let now = NOW
   const events: string[] = []
   const records: unknown[] = []
@@ -126,6 +131,7 @@ function management(role: 'owner' | 'viewer' = 'owner', verifier = true) {
 
                 return action === 'stock.reclaim' && proof === 'fictitious-passkey'
               },
+              ...(confirmReentry ? { confirmReentry } : {}),
               reclaim: (operator, machineId, reference, at) =>
                 reclaimStockMachine(operator, machineId, reference, at, NO_SESSIONS),
             }
@@ -395,8 +401,9 @@ describe.skipIf(!enabled)('reclaiming retained machines', () => {
     expect(repurchase.machineId).toBe(fallbackMachine.machineId)
     expect(await teamOrder(buyerTeam.teamId)).toMatchObject({ _id: repurchase._id })
 
-    const pendingEnrollment = await issueEnrollment(machine.machineId, after)
-
+    await expect(issueEnrollment(machine.machineId, after)).rejects.toMatchObject({
+      code: 'isolation_unproven',
+    })
     await expect(
       setStockMachine(
         { id: OPERATOR_ID, role: 'owner' },
@@ -404,14 +411,91 @@ describe.skipIf(!enabled)('reclaiming retained machines', () => {
         { verified: true },
         after,
       ),
-    ).rejects.toMatchObject({
-      code: 'install_not_enrolled',
+    ).rejects.toMatchObject({ code: 'isolation_unproven' })
+    const entryVerifier: VerifyReentryWipe = async (evidence) => {
+      const current = await stockMachines().findOne({ _id: machine.machineId })
+
+      return (
+        evidence.machineId === machine.machineId &&
+        evidence.generation === current?.reentryGeneration &&
+        evidence.method === 'wiped' &&
+        evidence.reference === 'wipe-ticket-001' &&
+        evidence.operatorId === OPERATOR_ID &&
+        evidence.at.getTime() === after.getTime()
+      )
+    }
+    const entry = management('owner', true, entryVerifier)
+
+    entry.setNow(after)
+    const stock = await stockMachines().findOne({ _id: machine.machineId })
+    const enroll = (wipeEvidence?: object) =>
+      entry.app.fetch(
+        request('/v1/stock/enroll', 'POST', after, {
+          id: machine.machineId,
+          reference: stock!.providerRef,
+          passkey: 'fictitious-passkey',
+          ...(wipeEvidence ? { wipeEvidence } : {}),
+        }),
+      )
+    const missingEvidence = await enroll()
+
+    expect(missingEvidence.status).toBe(400)
+    const wrongMachine = await enroll({
+      machineId: '00000000-0000-4000-8000-000000000000',
+      generation: stock!.reentryGeneration,
+      method: 'wiped',
+      reference: 'wipe-ticket-001',
     })
+
+    expect(wrongMachine.status).toBe(409)
+    const wrongGeneration = await enroll({
+      machineId: machine.machineId,
+      generation: stock!.reentryGeneration! + 1,
+      method: 'wiped',
+      reference: 'wipe-ticket-001',
+    })
+
+    expect(wrongGeneration.status).toBe(409)
+    const issued = await enroll({
+      machineId: machine.machineId,
+      generation: stock!.reentryGeneration,
+      method: 'wiped',
+      reference: 'wipe-ticket-001',
+    })
+    const pendingEnrollment = (await issued.json()) as { code: string }
+
+    expect(issued.status).toBe(200)
+    expect(
+      (await stockMachines().findOne({ _id: machine.machineId }))?.reentryIsolation,
+    ).toMatchObject({
+      machineId: machine.machineId,
+      generation: machine.generation + 1,
+      method: 'wiped',
+      reference: 'wipe-ticket-001',
+      operatorId: OPERATOR_ID,
+      at: after,
+    })
+    await expect(
+      setStockMachine(
+        { id: OPERATOR_ID, role: 'owner' },
+        machine.machineId,
+        { verified: true },
+        after,
+      ),
+    ).rejects.toMatchObject({ code: 'install_not_enrolled' })
     const newKey = keyPair()
 
     expect(
       await redeemEnrollment({ code: pendingEnrollment.code, publicKey: newKey.publicKey }, after),
     ).toMatchObject({ generation: machine.generation + 2 })
+    await expect(
+      setStockMachine(
+        { id: OPERATOR_ID, role: 'owner' },
+        machine.machineId,
+        { verified: true },
+        after,
+      ),
+    ).rejects.toMatchObject({ code: 'install_not_healthy' })
     await receiveSignal(
       {
         machineId: machine.machineId,

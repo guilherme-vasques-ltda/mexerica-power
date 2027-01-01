@@ -4,9 +4,12 @@
 // verifier is wired and the operation does not exist.
 import { issueEnrollment } from '../cloud-agent/enrollment'
 import { setStockMachine } from '../cloud-stock/operator'
+import { confirmReentryWipe } from '../cloud-stock/reentry'
 import { stockMachines } from '../cloud-stock/store'
+import { AppError } from '@/lib/errors'
 
 import type { Operation, OperationResult } from './operations'
+import type { ReentryWipeEvidence, VerifyReentryWipe } from '../cloud-stock/reentry'
 
 /** Whether this operator confirmed, just now and for this machine, a new install code. */
 export type ConfirmEnrollment = (asked: {
@@ -19,11 +22,36 @@ export type ConfirmEnrollment = (asked: {
 
 export type EnrollDeps = {
   confirmEnrollment?: ConfirmEnrollment
+  confirmReentry?: VerifyReentryWipe
   issue?: typeof issueEnrollment
 }
 
 const BAD = (code: string): OperationResult => ({ status: 400, body: { error: { code } } })
 const MACHINE_ID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/
+const WIPE_REFERENCE = /^[\w-]{1,64}$/
+
+function errorResult(error: unknown): OperationResult {
+  if (!(error instanceof AppError)) throw error
+
+  return { status: error.status === 404 ? 404 : 409, body: { error: { code: error.code } } }
+}
+
+function wipeEvidence(value: unknown): ReentryWipeEvidence | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null
+  const evidence = value as Record<string, unknown>
+
+  if (
+    Object.keys(evidence).length !== 4 ||
+    typeof evidence.machineId !== 'string' ||
+    !Number.isSafeInteger(evidence.generation) ||
+    evidence.method !== 'wiped' ||
+    typeof evidence.reference !== 'string' ||
+    !WIPE_REFERENCE.test(evidence.reference)
+  )
+    return null
+
+  return evidence as ReentryWipeEvidence
+}
 
 export function enrollOperations(deps: EnrollDeps): Record<string, Operation> {
   const confirm = deps.confirmEnrollment
@@ -63,6 +91,18 @@ export function enrollOperations(deps: EnrollDeps): Record<string, Operation> {
           return BAD('confirmation_required')
         const operator = { id: operatorId, role }
 
+        if (machine.reentryRequired) {
+          const evidence = wipeEvidence(body.wipeEvidence)
+
+          if (!evidence) return BAD('isolation_evidence_required')
+          if (!deps.confirmReentry) return BAD('isolation_verifier_unavailable')
+          try {
+            await confirmReentryWipe(operator, machineId, evidence, deps.confirmReentry, now)
+          } catch (error) {
+            return errorResult(error)
+          }
+        }
+
         // Out of the offer first, so no order can take it between the check and the new install.
         await setStockMachine(operator, machineId, { verified: false }, now)
         if ((await stockMachines().findOne({ _id: machineId }))?.orderId) {
@@ -70,10 +110,16 @@ export function enrollOperations(deps: EnrollDeps): Record<string, Operation> {
 
           return BAD('machine_held')
         }
-        const { code, expiresAt } = await issue(machineId, now)
+        let enrolled: Awaited<ReturnType<typeof issue>>
+
+        try {
+          enrolled = await issue(machineId, now)
+        } catch (error) {
+          return errorResult(error)
+        }
 
         // The only time the code leaves: the server keeps its hash, the record keeps neither.
-        return { body: { code, expiresAt: expiresAt.toISOString() } }
+        return { body: { code: enrolled.code, expiresAt: enrolled.expiresAt.toISOString() } }
       },
     },
   }

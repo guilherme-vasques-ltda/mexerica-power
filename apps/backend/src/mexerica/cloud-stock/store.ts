@@ -52,6 +52,7 @@ export type StockMachine = {
   restoreId?: string
   reentryRequired?: boolean
   reentryGeneration?: number
+  reentryIsolation?: ReentryIsolationProof
   createdAt: Date
 }
 
@@ -110,6 +111,15 @@ export type StockOrder = {
 export type IsolationProof = {
   method: 'powered_off' | 'wiped' | 'network_isolated'
   /** The operator's own reference of that action, such as the provider's ticket. */
+  reference: string
+  operatorId: string
+  at: Date
+}
+
+export type ReentryIsolationProof = {
+  machineId: string
+  generation: number
+  method: 'wiped'
   reference: string
   operatorId: string
   at: Date

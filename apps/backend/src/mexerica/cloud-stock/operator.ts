@@ -6,8 +6,9 @@ import { AppError } from '@/lib/errors'
 import { agentMachines } from '../cloud-agent/store'
 import { recordGestaoEntry } from '../gestao/audit'
 
+import { hasReentryWipe } from './reentry-proof'
 import { registerMachine } from './machines'
-import { stockMachines, stockOrders } from './store'
+import { SIGNAL_MAX_AGE_MS, stockMachines, stockOrders } from './store'
 
 import type { GestaoRole } from '../gestao/contract'
 import type { MachinePlace, MachineTerms, StockMachine } from './store'
@@ -55,17 +56,36 @@ export async function setStockMachine(
   if (!machine) throw new AppError(404, 'not_found', 'Machine not found')
   const verifyReentry = change.verified === true && machine.reentryRequired
 
-  if (
-    verifyReentry &&
-    !(await agentMachines().findOne({
-      _id: machineId,
-      generation: { $gt: machine.reentryGeneration ?? machine.generation },
-      publicKey: { $exists: true },
-    }))
-  )
-    throw new AppError(409, 'install_not_enrolled', 'Enroll this install before checking it')
+  if (verifyReentry) {
+    if (!hasReentryWipe(machine))
+      throw new AppError(409, 'isolation_unproven', 'Confirm the wipe before checking this machine')
+    if (
+      !(await agentMachines().findOne({
+        _id: machineId,
+        generation: machine.generation,
+        publicKey: { $exists: true },
+      }))
+    )
+      throw new AppError(409, 'install_not_enrolled', 'Enroll this install before checking it')
+    if (
+      !machine.healthy ||
+      !machine.lastSignalAt ||
+      machine.lastSignalAt.getTime() < now.getTime() - SIGNAL_MAX_AGE_MS
+    )
+      throw new AppError(409, 'install_not_healthy', 'Wait for a healthy signal from this install')
+  }
   const result = await stockMachines().updateOne(
-    { _id: machineId, generation: machine.generation },
+    {
+      _id: machineId,
+      generation: machine.generation,
+      ...(verifyReentry
+        ? {
+            reentryRequired: true,
+            'reentryIsolation.machineId': machineId,
+            'reentryIsolation.generation': machine.reentryGeneration,
+          }
+        : {}),
+    },
     {
       $set: change,
       ...(verifyReentry ? { $unset: { reentryRequired: '', reentryGeneration: '' } } : {}),
