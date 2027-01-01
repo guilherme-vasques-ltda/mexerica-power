@@ -38,6 +38,8 @@ export type PromptTurnArgs = {
   /** The user's own words, sent last so a leading slash command reaches the agent. */
   text: string
   attachments?: RuntimeAttachment[]
+  /** It goes on with a turn a usage limit cut, which only the session that ran it can. */
+  continuesCutTurn?: true
   endpoint: TeamRuntimeEndpoint
   mcpServers?: AcpHttpMcpServer[]
   /** Nuphos context appended to Claude Code's system prompt (session-scoped). */

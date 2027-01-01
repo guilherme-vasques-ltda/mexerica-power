@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Pi keeps everything it has in its agent directory: its login (auth.json), its settings,
 // its sessions and the MCP servers it connects to (mcp.json). pi-acp passes the session's
 // MCP servers nowhere, so they are written to that file, and they hold this conversation's
@@ -159,10 +160,14 @@ export function writePiMcpServers(agentDir, servers = []) {
 }
 
 // Providers echo part of a rejected key (OpenAI: `sk-proj-****abcd`), and the error is
-// shown to everyone in the conversation.
-const KEY = /\b(?:(?:sk|pk|rk)[-_]|xai-|gsk_|hf_|nvapi-|AIza)[\w*-]{4,}|\bBearer\s+\S+/gu
+// shown to everyone in the conversation. An error can also quote a URL that carries a secret.
+const KEY =
+  /\b(?:(?:sk|pk|rk)[-_]|xai-|gsk_|hf_|nvapi-|AIza|AQ\.)[\w*-]{4,}|\bBearer\s+\S+|(?<=:\/\/)[^\s/?#"']+(?=@)/gu
+// Query names come in any case (`apiKey`, `X-Amz-Signature`), unlike the key shapes above.
+const QUERY_SECRET = /(?<=[?&][\w-]*(?:key|token|secret|sig|signature|password)=)[^\s&#"')\]]+/giu
 
-export const redactKeys = (text) => text.replace(KEY, '[redacted]')
+export const redactKeys = (text) =>
+  text.replace(QUERY_SECRET, '[redacted]').replace(KEY, '[redacted]')
 
 /** The file Pi keeps a session in, or undefined before it wrote one. */
 export function piSessionFile(agentDir, sessionId) {
