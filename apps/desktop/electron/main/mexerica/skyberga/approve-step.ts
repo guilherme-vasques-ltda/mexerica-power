@@ -9,6 +9,7 @@ import { menuPath } from './live-keys.ts'
 import { norm } from './named-alike.ts'
 import { redactKeepingReceipt } from './receipt-number.ts'
 import { watchFor } from './step-evidence.ts'
+import { sameTab } from './step-tab.ts'
 
 import type { AxFacts } from './confirm-policy.ts'
 import type { Sight } from './window-view.ts'
@@ -103,11 +104,12 @@ export function namedNow(step: WorkStep, { screen, named }: Sight): WorkStep | n
 }
 
 /** Whether this is still the window and the site where the password was typed. */
-export const landsOn = ({ lands }: WorkStep, { window }: Sight) =>
+export const landsOn = ({ lands }: WorkStep, { window, tab }: Sight) =>
   !lands ||
   (lands.appPid === window.appPid &&
     lands.windowId === window.windowId &&
     (!lands.at || lands.at.window.identity === window.identity) &&
+    (!lands.at?.tab || sameTab(lands.at.tab, tab)) &&
     lands.site === (window.site ?? undefined))
 
 /** A page may take this long to show it. */

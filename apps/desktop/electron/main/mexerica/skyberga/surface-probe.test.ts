@@ -220,6 +220,14 @@ test('on Windows a background step asks the same process about its own window', 
     assert.deepEqual(await asked, target)
     Object.defineProperty(process, 'platform', { ...platform, value: 'darwin' })
     assert.equal(await look(), plain)
+    // A browser is asked for the number of its tab too.
+    plain.pages = ['https://lab.test/']
+    const numbered = look()
+
+    await new Promise(setImmediate)
+    assert.equal(String(child.stdin.read()), '2 7 9\n')
+    child.stdout.write(JSON.stringify({ at: 2, surface: { ...target, stepTab: 'h:1:1' } }) + '\n')
+    assert.deepEqual(await numbered, { ...target, stepTab: 'h:1:1' })
   } finally {
     Object.defineProperty(process, 'platform', platform)
     probe.close()

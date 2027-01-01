@@ -10,6 +10,7 @@ import {
   templateLocales,
 } from '../../../../../shared/mexerica/skyberga-saved/step-words.ts'
 import { fakeMac, fakeSession } from '../fake-mac.ts'
+import { landsOn } from '../approve-step.ts'
 import { readWorkSteps } from '../work-step.ts'
 
 import { mayHelp } from './help.ts'
@@ -329,6 +330,33 @@ test('another tab of the same name after Continue gets no password button', asyn
       }
 })
 
+test('a window behind that does not tell its tab gets no press', async () => {
+  for (const arrives of [false, true]) {
+    const { at, ended, passwords, pressed, runner, safari, until } = await rig(SHEET, true, arrives)
+    let over = false
+
+    at.secure = true
+    Object.defineProperty(safari, 'tab', { get: () => (at.behind ? undefined : TAB) })
+    passwords.carryOn()
+    void ended.then(() => {
+      over = true
+    })
+    await until(() => over || runner.progress()?.yours === 'leave')
+    runner.cut()
+    assert.deepEqual([at.behind, pressed], [1, []])
+  }
+})
+
+test('the button after a password is only pressed in a tab known to be the same', () => {
+  const window = { appPid: 1, windowId: 2, identity: '1:2:Ponto' }
+  const lands = (tab?: string) => ({ appPid: 1, windowId: 2, at: { window, tab } })
+  const on = (was?: string, now?: string) =>
+    landsOn({ lands: lands(was) } as never, { window, tab: now } as never)
+
+  assert.deepEqual([on(TAB, TAB), on(TAB, '1/helper:1:4'), on()], [true, true, true])
+  for (const now of ['1/helper:2:2', '1/another:1:1', undefined]) assert.equal(on(TAB, now), false)
+})
+
 test('a wrong password is not tried again', async () => {
   for (const secure of [true, false]) {
     const { at, ended, passwords, pressed } = await rig(SHEET, false)
@@ -438,11 +466,14 @@ test('the keys go to a helper, one window is pressed behind it, and all is as it
   assert.equal(await made.behind(window, 'turn'), false)
   await made.back()
   assert.deepEqual([did, mode()], [all.filter((what) => !what.startsWith('pin')), 'act'])
-  Object.assign(at, { front: true, tab: 'helper:2:2' })
-  did.length = 0
-  assert.equal(await made.behind(window, 'turn', '1/helper:1:1'), false)
-  await made.back()
-  assert.deepEqual([did, mode()], [all.filter((what) => !what.startsWith('pin')), 'act'])
+  // Another tab, a number from a helper that started again, and a number that is gone.
+  for (const tab of ['helper:2:2', 'another:1:1', undefined]) {
+    Object.assign(at, { front: true, tab })
+    did.length = 0
+    assert.equal(await made.behind(window, 'turn', '1/helper:1:1'), false)
+    await made.back()
+    assert.deepEqual([did, mode()], [all.filter((what) => !what.startsWith('pin')), 'act'])
+  }
   // The person chose to only be shown, and Continue does not undo it.
   const grant = controller.grant()!
   const { sessionId, generation } = grant

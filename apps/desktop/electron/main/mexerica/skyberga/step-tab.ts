@@ -131,7 +131,7 @@ export type Wrote = {
 export type Tabs = { typed?: string; seen?: string; hold?: string; moved?: boolean; wrote?: Wrote }
 
 /** The same tab element, whatever its address says now. Without both numbers nobody knows. */
-const sameTab = (a?: string, b?: string) =>
+export const sameTab = (a?: string, b?: string) =>
   !!a && !!b && a.slice(0, a.lastIndexOf(':')) === b.slice(0, b.lastIndexOf(':'))
 
 const sameField = (a: WorkStep, b: WorkStep) =>
