@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 302] -- One place talks to the helper that writes. */
+/* eslint max-lines: ["error", 304] -- One place talks to the helper that writes. */
 import { execFile, spawn } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { createInterface } from 'node:readline'
@@ -239,9 +239,11 @@ export async function prepareNativeExecution(
       sent = true
 
       return new Promise((resolve) => {
-        // A long text goes in parts of 20 letters, and the field is read before each one.
-        const parts = Math.floor((request.text?.length ?? 0) / 20)
-        const timer = setTimeout(() => finish('unknown'), 1500 + parts * 250)
+        // A long text goes in parts of 20 letters and of one line break, and the field is read before
+        // each one.
+        const rows = (request.text ?? '').split('\n')
+        const parts = rows.reduce((sum, row) => sum + Math.ceil(row.length / 20), rows.length - 2)
+        const timer = setTimeout(() => finish('unknown'), 1500 + Math.max(0, parts) * 250)
         const aborted = () => finish('unknown')
 
         finish = (result) => {

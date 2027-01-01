@@ -80,9 +80,10 @@ test('a long text has more time to be written, and a short one has no more than 
     `#!/bin/sh\necho "ready $(date +%s)"\nread -r input\nsleep 1.7\necho '${done}'\n`,
     { mode: 0o700 },
   )
-  for (const [length, verified] of [
-    [10, false],
-    [300, true],
+  for (const [text, verified] of [
+    ['a'.repeat(20), false],
+    ['a'.repeat(300), true],
+    ['ab\n'.repeat(8), true],
   ] as const) {
     const job = await prepareNativeExecution(
       executable,
@@ -94,14 +95,14 @@ test('a long text has more time to be written, and a short one has no more than 
         action: 'type_text',
         role: 'AXTextArea',
         bounds: { x: 0, y: 0, width: 10, height: 10 },
-        text: 'a'.repeat(length),
+        text,
       },
       performance.now() + 900,
       new AbortController().signal,
     )
     const result = await job!.send()
 
-    assert.equal(typeof result === 'object', verified, String(length))
+    assert.equal(typeof result === 'object', verified, text)
   }
 })
 

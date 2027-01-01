@@ -1164,15 +1164,19 @@ private func perform(_ request: Request) -> Evidence {
         via = "pid-events"
         let ends = webTextEnds(parts.count, deadline: deadline)
         let address = pageAddress(hit)
+        let owner = getppid()
         // A box for messages grows with the text, and nothing here is aimed at a place on the screen:
         // the keys go to the field with the focus.
         func stillThere() -> Bool {
-            guard allowedProcess(request), windowFrame(request) == window, !secure(hit), hasFocus(),
-                  attr(hit, kAXRoleAttribute) as? String == request.role,
+            guard getppid() == owner, allowedProcess(request), windowFrame(request) == window, !secure(hit), hasFocus(),
+                  attr(hit, kAXRoleAttribute) as? String == role,
                   let place = container(hit), CFEqual(place, enclosing),
                   let now = frame(hit), abs(now.minX - hitFrame.minX) <= 1, abs(now.width - hitFrame.width) <= 1,
                   pageAddress(hit) == address, DispatchTime.now().uptimeNanoseconds < ends else { return false }
-            return request.controlIdentity?.matches(hit) == true
+            // A paste names no control: it is for the app in front, as when it started.
+            return request.action == "paste"
+                ? NSWorkspace.shared.frontmostApplication?.processIdentifier == request.pid
+                : request.controlIdentity?.matches(hit) == true
         }
         for (index, part) in parts.enumerated() {
             let unsure = Evidence(verified: false, via: via, observedSummary: "unconfirmed")
