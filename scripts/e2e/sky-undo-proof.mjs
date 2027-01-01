@@ -24,12 +24,16 @@ const say = (line) => console.log(`[${new Date().toISOString().slice(11, 19)}] $
 const FIELDS = ['Nome', 'Cidade', 'Bairro', 'Empresa', 'Cargo', 'Apelido']
 const page = `<meta charset=utf-8><title>Ficha</title><style>body{font:15px sans-serif;margin:24px}label{display:block;margin:8px 0}</style>
 ${FIELDS.map((n) => `<label>${n} <input data-f="${n}" size=40></label>`).join('')}
+<label>Troca <input data-f="Troca" size=40 onfocus="this.select()"></label>
+<label>Lista <input data-f="Lista" size=40 value="mensagem importante"></label>
 <label>Recado <textarea data-f="Recado" rows=3 cols=50></textarea></label>
 <div data-f="Corpo" role=textbox aria-multiline=true aria-label=Corpo contenteditable style="border:1px solid;width:420px;min-height:50px"></div>
 <p><button onclick="pressed++">Conferir</button></p>
 <script>let pressed=0;const all=[...document.querySelectorAll('[data-f]')];const key=(e)=>'value' in e?'value':'innerText';
 const tell=async()=>{const now=Object.fromEntries(all.map((e)=>[e.dataset.f,e[key(e)]]));now.pressed=pressed;
-const set=await (await fetch('/now',{method:'POST',body:JSON.stringify(now)})).json();for(const e of all)if(e.dataset.f in set)e[key(e)]=set[e.dataset.f];setTimeout(tell,40)};tell()</script>`
+const set=await (await fetch('/now',{method:'POST',body:JSON.stringify(now)})).json();for(const e of all)if(e.dataset.f in set)e[key(e)]=set[e.dataset.f];if(set.jump)jump=set.jump;setTimeout(tell,40)};tell();
+// As a page that takes the cursor elsewhere as soon as something is selected in this field.
+let jump=null;setInterval(()=>{if(!jump)return;const e=all.find((x)=>x.dataset.f===jump.from);if(e.selectionStart===e.selectionEnd)return;const {wait}=jump;jump=null;const to=all.find((x)=>x.dataset.f==='Lista');setTimeout(()=>{to.focus();to.select()},wait)},5)</script>`
 let now = {}
 let wanted = {}
 const site = createServer((request, response) => {
@@ -63,7 +67,7 @@ const fill = async (values) => {
 
 let app
 let panel
-const bar = () => panel.evaluate(`document.body.innerText.replace(/\\s+/g, ' ').slice(0, 400)`)
+const bar = () => panel.evaluate(`document.body.innerText.replace(/\\s+/g, ' ').slice(-320)`)
 const command = (value) => app.page.evaluate((asked) => window.mexericaSkyberga.saved.command(asked), value)
 const ids = new Map()
 /** Skyberga's own engine, with no AI: a saved request that writes. */
@@ -147,6 +151,9 @@ try {
 
   for (const [name, text] of [['carta um', 'Até amanhã, Ana.'], ['carta dois', 'Abraço, João 👩‍👩‍👧.']])
     await round('TextEdit', name, textEdit(), [{ action: 'type', role: 'AXTextArea', text }], textEdit)
+  osa('tell application "System Events" to keystroke "a" using command down')
+  await sleep(500)
+  await round('TextEdit', 'carta nova', textEdit(), [{ action: 'type', role: 'AXTextArea', text: 'Prezada Carla, 👩‍👩‍👦.' }], textEdit)
   shot('textedit')
 
   for (const browser of ['Safari', 'Google Chrome']) {
@@ -163,6 +170,7 @@ try {
       ['Apelido', '', 'Aninha'],
       ['Recado', 'Oi, Ana.\nAté amanhã.', 'Oi, Bia. Até sexta, às 9h.'],
       ['Corpo', 'Segue o orçamento 👩‍👩‍👧.', 'Segue a proposta.'],
+      ['Troca', 'Ana Souza 👩‍👩‍👧', 'Bia Lima'],
     ]) {
       await fill({ [label]: before })
       await round(browser, `${label} ${browser}`.toLowerCase(), before, [step(label, text)], () => now[label])
@@ -207,6 +215,28 @@ try {
     for (const one of [two, kept, after]) say(JSON.stringify(one))
     shot(browser)
     save()
+
+    // The page takes the cursor to another field between the choice and the writing.
+    for (const from of ['Nome', 'Troca'])
+      for (const wait of [0, 50, 120, 200]) {
+        await fill({ [from]: 'Ana Souza', Lista: 'mensagem importante' })
+        await writes(`pulo ${from} ${browser}`.toLowerCase(), [step(from, 'Bia Lima')])
+        await until(() => now[from] !== 'Ana Souza', 15_000)
+        await sleep(900)
+        const wrote = now[from]
+        wanted = { jump: { from, wait } }
+        await sleep(300)
+        await type(panel, 'desfaz')
+        await sleep(3000)
+        const said = await bar()
+        const done = said.includes('Devolvi o texto')
+        const jumped = { case: `the cursor leaves after ${wait} ms, ${from}, ${browser}`, wrote, now: now[from], list: now.Lista, done }
+        jumped.right = now.Lista === 'mensagem importante' && (done ? now[from] === 'Ana Souza' : true) && [wrote, 'Ana Souza'].includes(now[from])
+        jumped.bar = said
+        result.limits.push(jumped)
+        say(JSON.stringify(jumped))
+        save()
+      }
 
     // The same request of six fields, with and without the readings, in turns.
     const six = FIELDS.map((label) => step(label, `${label} novo`))
