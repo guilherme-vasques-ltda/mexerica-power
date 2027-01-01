@@ -192,19 +192,20 @@ function movesDown(name: string, prompt: string, expected?: RegExp, cut = false)
           return
         }
         // It had already answered in part, so it is not run again: a request to go on waits.
-        await until('the request to go on to wait in the queue', async () =>
-          (
-            await owner<{ messages: { id: string }[] }>(
-              'GET',
-              `${conversationPath}/queue?teamId=${stack.teamId}`,
-            )
-          ).messages.some((message) => message.id.includes('-after-limit-')),
-        )
-        // Left there, it would run during a later scenario.
-        await owner('PATCH', `${conversationPath}/archive`, {
-          teamId: stack.teamId,
-          archived: true,
+        let waiting = ''
+
+        await until('the request to go on to wait in the queue', async () => {
+          const { messages } = await owner<{ messages: { id: string }[] }>(
+            'GET',
+            `${conversationPath}/queue?teamId=${stack.teamId}`,
+          )
+
+          waiting = messages.find((message) => message.id.includes('-after-limit-'))?.id ?? ''
+
+          return waiting !== ''
         })
+        // Left there, it would run during a later scenario: archiving the chat does not stop it.
+        await owner('DELETE', `${conversationPath}/queue/${waiting}?teamId=${stack.teamId}`)
       } finally {
         await fallBackTo(null)
       }
