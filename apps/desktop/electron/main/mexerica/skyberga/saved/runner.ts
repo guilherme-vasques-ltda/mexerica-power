@@ -58,14 +58,14 @@ type Deps = {
   shownMs?: number
 }
 
-const COUNT = /\s*[([（［]\p{Nd}{1,6}\+?[)\]）］]$/u
+const COUNT = /[([（［]\p{Nd}{1,6}\+?[)\]）］]$/u
 /** What a count is written on. Not a file, whose number is part of its name. */
 const COUNTED = /^AX(?:Button|Link|RadioButton|Tab|MenuButton|StaticText)$/u
 
 /** "Inbox (3)" as "Inbox": tomorrow it is another number. Null when there is none. */
 function withoutCount(step: SavedStep): SavedStep | null {
   if (step.action !== 'click' || !COUNTED.test(step.role)) return null
-  const label = step.label.replace(COUNT, '')
+  const label = step.label.trimEnd().replace(COUNT, '').trimEnd()
 
   return label && label !== step.label ? { ...step, label } : null
 }
