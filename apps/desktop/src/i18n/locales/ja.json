@@ -13993,7 +13993,7 @@
   "Turned off there": "移動先でオフになっています",
   "Turned off. You can turn it on again in the Bot settings.": "オフにしました。エージェントの設定でもう一度オンにできます。",
   "Turning Email off keeps your accounts and drafts for when you turn it on again.": "メール機能をオフにしても、アカウントと下書きは次にオンにするまで保管されます。",
-  "Turning a key on does not share it with a computer: that is done in the Vault. Turning it off holds from the next time it is opened; one already open may last up to 10 minutes.": "ここでオンにしても、キーはコンピューターに共有されません。共有はボールトで行います。オフにすると次に開くときから有効で、すでに開いているキーは最長 10 分間使えることがあります。",
+  "Turning a key on does not share it with a computer: that is done in the Vault. Turning it off holds from the next time it is opened; one already open may last up to 10 minutes, even if someone else asks.": "ここでオンにしても、キーはコンピューターに共有されません。共有はボールトで行います。オフにすると次に開くときから有効で、すでに開いているキーは最長 10 分間使えることがあります。ほかの人が頼んだ場合も同じです。",
   "Turning it on does not mean it is fixed: the next run shows that. You can turn it off again, but what a run sends or changes cannot be taken back.": "オンにしても、直ったとは限りません。次の実行でわかります。もう一度オフにできますが、実行が送信または変更したものは取り消せません。",
   "Turning off Council blocks new rounds and invitations.": "評議会をオフにすると、新しい評議と招待が停止します。",
   "Turning off generation stops new suggestions for everyone in this Task.": "生成をオフにすると、このジョブの全員に新しい提案が届かなくなります。",

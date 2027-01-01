@@ -13993,7 +13993,7 @@
   "Turned off there": "已在那里关闭",
   "Turned off. You can turn it on again in the Bot settings.": "已关闭。你可以在智能体设置中重新开启。",
   "Turning Email off keeps your accounts and drafts for when you turn it on again.": "关闭邮件功能后，账号和草稿会保留，下次开启时可继续使用。",
-  "Turning a key on does not share it with a computer: that is done in the Vault. Turning it off holds from the next time it is opened; one already open may last up to 10 minutes.": "在这里开启密钥并不会将其共享给电脑：共享在保险库中进行。关闭后从下次打开时生效；已打开的密钥最多可能再保留 10 分钟。",
+  "Turning a key on does not share it with a computer: that is done in the Vault. Turning it off holds from the next time it is opened; one already open may last up to 10 minutes, even if someone else asks.": "在这里开启密钥并不会将其共享给电脑：共享在保险库中进行。关闭后从下次打开时生效；已打开的密钥最多可能再保留 10 分钟，即使是其他人提出请求。",
   "Turning it on does not mean it is fixed: the next run shows that. You can turn it off again, but what a run sends or changes cannot be taken back.": "开启并不代表已修好：下一次运行才能说明。您可以再次关闭它，但运行已发送或更改的内容无法收回。",
   "Turning off Council blocks new rounds and invitations.": "关闭评议会后不能发起新一轮评议，也不会再显示邀请。",
   "Turning off generation stops new suggestions for everyone in this Task.": "关闭生成后，此工作中的所有人都不会再收到新建议。",

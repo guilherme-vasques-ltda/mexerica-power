@@ -13993,7 +13993,7 @@
   "Turned off there": "ปิดไว้ที่นั่น",
   "Turned off. You can turn it on again in the Bot settings.": "ปิดแล้ว คุณเปิดใหม่ได้ในการตั้งค่าเอเจนต์",
   "Turning Email off keeps your accounts and drafts for when you turn it on again.": "เมื่อปิดอีเมล บัญชีและฉบับร่างจะถูกเก็บไว้จนกว่าคุณจะเปิดอีกครั้ง",
-  "Turning a key on does not share it with a computer: that is done in the Vault. Turning it off holds from the next time it is opened; one already open may last up to 10 minutes.": "การเปิดใช้คีย์ที่นี่ไม่ได้แชร์คีย์กับคอมพิวเตอร์ ให้แชร์ในห้องนิรภัย การปิดจะมีผลตั้งแต่การเปิดครั้งถัดไป คีย์ที่เปิดอยู่แล้วอาจใช้ได้อีกถึง 10 นาที",
+  "Turning a key on does not share it with a computer: that is done in the Vault. Turning it off holds from the next time it is opened; one already open may last up to 10 minutes, even if someone else asks.": "การเปิดใช้คีย์ที่นี่ไม่ได้แชร์คีย์กับคอมพิวเตอร์ ให้แชร์ในห้องนิรภัย การปิดจะมีผลตั้งแต่การเปิดครั้งถัดไป คีย์ที่เปิดอยู่แล้วอาจใช้ได้อีกถึง 10 นาที แม้คนอื่นเป็นผู้ขอ",
   "Turning it on does not mean it is fixed: the next run shows that. You can turn it off again, but what a run sends or changes cannot be taken back.": "การเปิดไม่ได้หมายความว่าแก้ไขแล้ว: การทำงานครั้งถัดไปจะแสดงให้เห็น คุณปิดอีกครั้งได้ แต่สิ่งที่การทำงานส่งหรือเปลี่ยนไปแล้วไม่สามารถเรียกคืนได้",
   "Turning off Council blocks new rounds and invitations.": "การปิดที่ประชุมจะระงับรอบใหม่และคำเชิญ",
   "Turning off generation stops new suggestions for everyone in this Task.": "การปิดการสร้างจะหยุดคำแนะนำใหม่สำหรับทุกคนในภารกิจนี้",

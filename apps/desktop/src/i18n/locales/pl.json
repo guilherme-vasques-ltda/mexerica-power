@@ -13993,7 +13993,7 @@
   "Turned off there": "Wyłączone tam",
   "Turned off. You can turn it on again in the Bot settings.": "Wyłączono. Możesz włączyć to ponownie w ustawieniach Agenta.",
   "Turning Email off keeps your accounts and drafts for when you turn it on again.": "Po wyłączeniu poczty konta i wersje robocze zostaną zachowane do czasu ponownego włączenia.",
-  "Turning a key on does not share it with a computer: that is done in the Vault. Turning it off holds from the next time it is opened; one already open may last up to 10 minutes.": "Włączenie klucza tutaj nie udostępnia go komputerowi: robi się to w Skarbcu. Wyłączenie działa od następnego otwarcia; klucz już otwarty może działać jeszcze do 10 minut.",
+  "Turning a key on does not share it with a computer: that is done in the Vault. Turning it off holds from the next time it is opened; one already open may last up to 10 minutes, even if someone else asks.": "Włączenie klucza tutaj nie udostępnia go komputerowi: robi się to w Skarbcu. Wyłączenie działa od następnego otwarcia; klucz już otwarty może działać jeszcze do 10 minut, nawet gdy poprosi ktoś inny.",
   "Turning it on does not mean it is fixed: the next run shows that. You can turn it off again, but what a run sends or changes cannot be taken back.": "Włączenie nie oznacza, że jest naprawiona: pokaże to następne wykonanie. Możesz ją ponownie wyłączyć, ale tego, co wykonanie wyśle lub zmieni, nie da się cofnąć.",
   "Turning off Council blocks new rounds and invitations.": "Wyłączenie Rady blokuje nowe rundy i zaproszenia.",
   "Turning off generation stops new suggestions for everyone in this Task.": "Wyłączenie generowania zatrzymuje nowe sugestie dla wszystkich w tym Zleceniu.",

@@ -195,6 +195,22 @@ describe.skipIf(!database)('Projects • which Vault items a project may use', (
     expect(await open(bruno, room, ana, 'LOJA')).toBe(ABSENT)
   })
 
+  test('a colleague’s key with the same name as a chosen one stays closed', async () => {
+    await item(bruno, 'LOJA')
+    await choose(ana, [chave])
+    await choose(bruno, [])
+    const room = await talk({ mexericaProjectId: loja._id })
+
+    const both = {
+      vaults: [ana, bruno],
+      items: [ana, bruno].map((userId) => ({ userId, name: 'x', item: 'LOJA' })),
+    }
+    const got = await listForProject({ userId: ana, teamId, sessionId: room }, async () => both)
+
+    expect(got.items.map((one) => one.userId)).toEqual([ana])
+    expect(await open(ana, room, bruno, 'LOJA')).toBe(ABSENT)
+  })
+
   test('a choice of none is a choice, and a key made again under the same name is another', async () => {
     const room = await talk({ mexericaProjectId: loja._id })
 
@@ -369,6 +385,15 @@ describe.skipIf(!database)('Projects • which Vault items a project may use', (
     expect(
       (await vaultChoices().find({ teamId }).toArray()).map(({ userId, items }) => [userId, items]),
     ).toEqual([[ana, []]])
+  })
+
+  test('a project changed since that moment is left with none', async () => {
+    await projects().updateOne({ _id: loja._id }, { $set: { updatedAt: new Date() } })
+    await db()
+      .collection('mexerica_project_beginnings')
+      .insertOne({ _id: 'vault_choices' as never, at: new Date(Date.now() - 60_000) })
+    await beginVaultChoices()
+    expect(await vaultChoices().countDocuments({ teamId })).toBe(0)
   })
 
   test('a project of one that others come to see stops its person’s items until they choose', async () => {

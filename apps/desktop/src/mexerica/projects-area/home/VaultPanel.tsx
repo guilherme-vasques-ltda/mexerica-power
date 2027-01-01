@@ -79,7 +79,7 @@ export function VaultPanel({ teamId, projectId }: { teamId: string; projectId: s
       <section>
         <p className="project-home-note">
           {t(
-            'Turning a key on does not share it with a computer: that is done in the Vault. Turning it off holds from the next time it is opened; one already open may last up to 10 minutes.',
+            'Turning a key on does not share it with a computer: that is done in the Vault. Turning it off holds from the next time it is opened; one already open may last up to 10 minutes, even if someone else asks.',
           )}
         </p>
         <p className="project-home-note">

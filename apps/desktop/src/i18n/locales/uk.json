@@ -13993,7 +13993,7 @@
   "Turned off there": "Там вимкнено",
   "Turned off. You can turn it on again in the Bot settings.": "Вимкнено. Увімкнути знову можна в налаштуваннях Агента.",
   "Turning Email off keeps your accounts and drafts for when you turn it on again.": "Якщо вимкнути пошту, облікові записи й чернетки збережуться до повторного ввімкнення.",
-  "Turning a key on does not share it with a computer: that is done in the Vault. Turning it off holds from the next time it is opened; one already open may last up to 10 minutes.": "Увімкнення ключа тут не відкриває його комп’ютеру: це робиться у Сховищі. Вимкнення діє з наступного відкриття; уже відкритий ключ може працювати ще до 10 хвилин.",
+  "Turning a key on does not share it with a computer: that is done in the Vault. Turning it off holds from the next time it is opened; one already open may last up to 10 minutes, even if someone else asks.": "Увімкнення ключа тут не відкриває його комп’ютеру: це робиться у Сховищі. Вимкнення діє з наступного відкриття; уже відкритий ключ може працювати ще до 10 хвилин, навіть якщо попросить інша людина.",
   "Turning it on does not mean it is fixed: the next run shows that. You can turn it off again, but what a run sends or changes cannot be taken back.": "Увімкнути не означає виправити: це покаже наступний запуск. Її можна знову вимкнути, але те, що запуск надішле чи змінить, повернути не можна.",
   "Turning off Council blocks new rounds and invitations.": "Вимкнення Ради блокує нові раунди й запрошення.",
   "Turning off generation stops new suggestions for everyone in this Task.": "Якщо вимкнути створення, нові підказки перестануть з'являтися в усіх у цьому дорученні.",

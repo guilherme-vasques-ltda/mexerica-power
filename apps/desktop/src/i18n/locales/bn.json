@@ -13993,7 +13993,7 @@
   "Turned off there": "সেখানে বন্ধ আছে",
   "Turned off. You can turn it on again in the Bot settings.": "বন্ধ হয়েছে। এজেন্টের সেটিংসে আবার চালু করতে পারেন।",
   "Turning Email off keeps your accounts and drafts for when you turn it on again.": "ইমেল বন্ধ করলেও আবার চালু করা পর্যন্ত আপনার অ্যাকাউন্ট ও খসড়া রাখা থাকে।",
-  "Turning a key on does not share it with a computer: that is done in the Vault. Turning it off holds from the next time it is opened; one already open may last up to 10 minutes.": "এখানে কী চালু করলে তা কম্পিউটারের সঙ্গে শেয়ার হয় না: সেটি ভল্টে করা হয়। বন্ধ করা পরেরবার খোলার সময় থেকে কার্যকর; আগে থেকে খোলা কী ১০ মিনিট পর্যন্ত থাকতে পারে।",
+  "Turning a key on does not share it with a computer: that is done in the Vault. Turning it off holds from the next time it is opened; one already open may last up to 10 minutes, even if someone else asks.": "এখানে কী চালু করলে তা কম্পিউটারের সঙ্গে শেয়ার হয় না: সেটি ভল্টে করা হয়। বন্ধ করা পরেরবার খোলার সময় থেকে কার্যকর; আগে থেকে খোলা কী ১০ মিনিট পর্যন্ত থাকতে পারে, অন্য কেউ চাইলেও।",
   "Turning it on does not mean it is fixed: the next run shows that. You can turn it off again, but what a run sends or changes cannot be taken back.": "চালু করা মানেই ঠিক হওয়া নয়: পরের প্রক্রিয়া তা দেখাবে। আপনি এটি আবার বন্ধ করতে পারেন, কিন্তু কোনো প্রক্রিয়া যা পাঠায় বা বদলায় তা ফেরানো যায় না।",
   "Turning off Council blocks new rounds and invitations.": "পরিষদ বন্ধ করলে নতুন পর্ব ও আমন্ত্রণ বন্ধ থাকবে।",
   "Turning off generation stops new suggestions for everyone in this Task.": "তৈরি করা বন্ধ করলে এই জবে সবার জন্য নতুন প্রস্তাব থেমে যায়।",

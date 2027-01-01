@@ -13993,7 +13993,7 @@
   "Turned off there": "वहाँ बंद है",
   "Turned off. You can turn it on again in the Bot settings.": "बंद कर दिया। आप इसे एजेंट की सेटिंग में फिर चालू कर सकते हैं।",
   "Turning Email off keeps your accounts and drafts for when you turn it on again.": "ईमेल बंद करने पर आपके खाते और ड्राफ़्ट दोबारा चालू करने तक रखे जाते हैं।",
-  "Turning a key on does not share it with a computer: that is done in the Vault. Turning it off holds from the next time it is opened; one already open may last up to 10 minutes.": "यहाँ कुंजी चालू करने से वह कंप्यूटर के साथ साझा नहीं होती: वह तिजोरी में किया जाता है। बंद करना अगली बार खुलने से लागू होता है; पहले से खुली कुंजी 10 मिनट तक चल सकती है।",
+  "Turning a key on does not share it with a computer: that is done in the Vault. Turning it off holds from the next time it is opened; one already open may last up to 10 minutes, even if someone else asks.": "यहाँ कुंजी चालू करने से वह कंप्यूटर के साथ साझा नहीं होती: वह तिजोरी में किया जाता है। बंद करना अगली बार खुलने से लागू होता है; पहले से खुली कुंजी 10 मिनट तक चल सकती है, भले ही कोई और माँगे।",
   "Turning it on does not mean it is fixed: the next run shows that. You can turn it off again, but what a run sends or changes cannot be taken back.": "चालू करने का मतलब यह नहीं कि वह ठीक हो गया: यह अगली प्रक्रिया दिखाएगी। आप उसे फिर बंद कर सकते हैं, लेकिन प्रक्रिया जो भेजती या बदलती है वह वापस नहीं लिया जा सकता।",
   "Turning off Council blocks new rounds and invitations.": "परिषद बंद करने पर नए दौर और आमंत्रण रुक जाते हैं।",
   "Turning off generation stops new suggestions for everyone in this Task.": "बनाना बंद करने से इस काम में सभी के लिए नए सुझाव रुक जाते हैं।",
