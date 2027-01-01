@@ -154,6 +154,7 @@ export function registerDesktopLive(
     hold: core.hold,
     mayPay: core.purchase.mayPay,
     declined: core.purchase.declined,
+    downloadAsk: driver.downloadAsk,
     over: done?.job,
     paid: core.purchase.settled,
     activity: (line, hold) =>

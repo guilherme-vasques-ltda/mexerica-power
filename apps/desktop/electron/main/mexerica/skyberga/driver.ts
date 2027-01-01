@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { downloadAsk } from './download-ask.ts'
 import { fileMark } from './save-sheet.ts'
 import { screen } from 'electron'
 import { CuaHost } from '../../local-runtime/cua-host.ts'
@@ -258,6 +259,7 @@ export function desktopDriver(
     glance: () => watch.read(),
     focus,
     written: fileMark(executorPath),
+    downloadAsk: downloadAsk(executorPath),
     reading: { checkDraft, readsBack: readsFields(executorPath) },
     snapshot,
     locate,

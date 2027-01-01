@@ -7,6 +7,7 @@ import { DRAFT_SHORTCUTS, saves } from './work-step.ts'
 
 import type { AxFacts } from './confirm-policy.ts'
 import type { Place } from './step-place.ts'
+import type { DownloadAnswer } from './download-ask.ts'
 import type { WindowView } from './window-view.ts'
 import type { WorkMark, WorkStep } from './work-step.ts'
 import type { ToolRefusal } from '../../skyberga/live/live-transport.ts'
@@ -32,6 +33,10 @@ export type WorkReport = {
   marks: ({ index: number } & WorkMark)[]
   left: Record<string, unknown>[]
   screen: WindowView | null
+  /** Safari asked whether this site may download files, and what the person said on the bar. */
+  download?: DownloadAnswer
+  /** Safari asks something else that only the person may answer. */
+  asksPerson?: true
   /** The person or a safety check paused this work and it went on. */
   resumed?: true
   /** Calls in a row of this request that did nothing, this one too. */

@@ -1,0 +1,106 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+// Safari asks the person whether a site may download files. Skyberga asks the same on the bar, and
+// only a yes to it presses the button, once, in that very dialog. The helper knows the dialog by the
+// words of Safari itself; what it does not know for sure is `other`, and is the person's to answer.
+import { spawn } from 'node:child_process'
+import { createInterface } from 'node:readline'
+
+import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
+import type { SkybergaHold } from './hold.ts'
+
+type Pressed = 'pressed' | 'changed' | 'unconfirmed'
+export type DownloadAsk =
+  | { other: true }
+  | {
+      site: string
+      /** The name of the button, as Safari shows it. */
+      allow: string
+      press: () => Promise<Pressed>
+      close: () => void
+    }
+/** `allowed`: whether the button was seen to work. Null when it was pressed and nothing was seen. */
+export type DownloadAnswer = { site: string; allowed: boolean | null }
+type Line = { other?: unknown; site?: unknown; allow?: unknown; result?: unknown }
+
+const LOOK_MS = 3000
+const PRESS_MS = 8000
+
+/** Null when Safari is not in front or asks nothing. */
+export const downloadAsk = (executor: string) => async (): Promise<DownloadAsk | null> => {
+  if (process.platform !== 'darwin') return null
+  const child = spawn(executor, ['--download-ask'], { stdio: ['pipe', 'pipe', 'ignore'] })
+  const close = () => void child.kill()
+  const lines = createInterface({ input: child.stdout })[Symbol.asyncIterator]()
+
+  child.on('error', () => {})
+  child.stdin.on('error', () => {})
+  async function read(ms: number): Promise<Line | null> {
+    const timer = setTimeout(close, ms)
+
+    try {
+      const { value, done } = await lines.next()
+
+      return done ? null : (JSON.parse(value) as Line)
+    } catch {
+      return null
+    } finally {
+      clearTimeout(timer)
+    }
+  }
+
+  const said = await read(LOOK_MS)
+
+  if (typeof said?.site !== 'string' || typeof said.allow !== 'string') {
+    close()
+
+    return said?.other === true ? { other: true } : null
+  }
+
+  return {
+    site: said.site,
+    allow: said.allow,
+    close,
+    async press() {
+      child.stdin.write('yes\n')
+      const result = (await read(PRESS_MS))?.result
+
+      close()
+
+      return result === 'pressed' || result === 'changed' ? result : 'unconfirmed'
+    },
+  }
+}
+
+/** Asks it on the bar. A no holds for that site until the next request, and a yes for this once. */
+export function createDownloadQuestion(
+  read: (() => Promise<DownloadAsk | null>) | undefined,
+  hold: Pick<SkybergaHold, 'wait'>,
+) {
+  let turn = ''
+  const refused = new Set<string>()
+
+  return async (grant: SkybergaGrant, turnId: string, signal: AbortSignal) => {
+    const ask = grant.mode === 'act' ? await read?.() : null
+
+    if (!ask) return null
+    if ('other' in ask) return { asksPerson: true as const }
+    const { site, allow, press, close } = ask
+
+    try {
+      if (turn !== turnId) refused.clear()
+      turn = turnId
+      if (signal.aborted || refused.has(site)) return { download: { site, allowed: false } }
+      const question = { kind: 'approve', what: 'other', to: `${allow} · ${site}` } as const
+      const held = await hold.wait(grant, question, signal)
+
+      if (held === 'cancelled') refused.add(site)
+      if (held === null || typeof held === 'string') return { download: { site, allowed: false } }
+      const result = signal.aborted ? 'changed' : await press()
+      const allowed = result === 'unconfirmed' ? null : result === 'pressed'
+
+      return { grant: held.grant, download: { site, allowed } }
+    } finally {
+      close()
+    }
+  }
+}
