@@ -5,8 +5,10 @@ import { test } from 'node:test'
 
 import { publicBrowserAddress } from './managed-browser-egress.ts'
 
-const resolveAs = (...list: string[]) =>
-  async () => list.map((address) => ({ address, family: 4 }))
+const resolveAs =
+  (...list: string[]) =>
+  async () =>
+    list.map((address) => ({ address, family: 4 }))
 
 test('denies local, service and virtual network destinations', async () => {
   for (const ip of [

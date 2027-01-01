@@ -33,7 +33,10 @@ denied.addAddress('168.63.129.16') // Azure host services
 
 type Lookup = (host: string, options: { all: true; family: 4 }) => Promise<LookupAddress[]>
 
-export async function publicBrowserAddress(host: string, resolve: Lookup = lookup): Promise<string> {
+export async function publicBrowserAddress(
+  host: string,
+  resolve: Lookup = lookup,
+): Promise<string> {
   if (
     host === 'localhost' ||
     !/^[a-z0-9.-]+$/i.test(host) ||

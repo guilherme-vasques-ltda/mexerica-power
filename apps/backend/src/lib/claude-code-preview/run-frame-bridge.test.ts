@@ -125,8 +125,16 @@ describe('run-frame bridge', () => {
 
     try {
       other.executionId = 'new'
-      subscriber.emit('message', channel, JSON.stringify({ previewExecutionId: 'old', frame: push }))
-      subscriber.emit('message', channel, JSON.stringify({ previewExecutionId: 'new', frame: push }))
+      subscriber.emit(
+        'message',
+        channel,
+        JSON.stringify({ previewExecutionId: 'old', frame: push }),
+      )
+      subscriber.emit(
+        'message',
+        channel,
+        JSON.stringify({ previewExecutionId: 'new', frame: push }),
+      )
       await Bun.sleep(0)
       expect(other.frames).toEqual([`data: ${JSON.stringify(push)}\n\n`])
     } finally {

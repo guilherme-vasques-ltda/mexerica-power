@@ -169,7 +169,9 @@ const engine = MEXERICA_ENGINE_VPS_ENABLED
   : undefined
 const pilot = toolPilot(
   dataDir,
-  ownsMachine(deviceCredential) && Boolean(process.env.NUPHOS_CLI_EXE) && process.platform !== 'win32',
+  ownsMachine(deviceCredential) &&
+    Boolean(process.env.NUPHOS_CLI_EXE) &&
+    process.platform !== 'win32',
   process.env.MEXERICA_TOOL_UPDATES,
 )
 const deps: ConstructorParameters<typeof LocalRuntimeController>[0] = {
