@@ -13,6 +13,7 @@ import { FalBatchToolPart } from '../../../mexerica/images/FalBatchCard'
 import { ImageOrderToolPart } from '../../../mexerica/images/ImageOrderCard'
 import { DeliverableCard } from '../../../mexerica/projects-area/deliverables/DeliverableCard'
 import { readDeliverableCard } from '../../../mexerica/projects-area/deliverables/deliverableToolResult'
+import { StartedWork } from '../../../mexerica/projects-area/home/StartedWork'
 import { ResearchSetupCard } from '../../../mexerica/research/ResearchSetupCard'
 import { ResearchSourcesCard } from '../../../mexerica/research/ResearchSourcesCard'
 import { readResearchSources, researchNotSetUp } from '../../../mexerica/research/sources'
@@ -25,7 +26,6 @@ import { PermissionGrantCard } from '../PermissionGrantCard'
 import { extractProposalIdFromOutput } from './applyEvent'
 import { DecisionToolPart } from './ConnectCard'
 import { LazyTriggerCard } from './LazyTriggerCard'
-import { ThreadBadge } from './ThreadBadge'
 import { isThreadBadgePart } from './threadBadges'
 import { ChartToolPart } from './toolParts'
 import { isDecisionCardPart } from './toolRuns'
@@ -57,7 +57,7 @@ export function renderCardToolPart(
 
   if (teamId && todoRefs.length > 0) return <EntityList key={key} teamId={teamId} refs={todoRefs} />
   if (isThreadBadgePart(part)) {
-    return <ThreadBadge key={key} part={part} teamId={teamId} onOpen={onOpen} />
+    return <StartedWork key={key} part={part} teamId={teamId} onOpen={onOpen} />
   }
   if (isTriggerCardPart(part)) {
     return (

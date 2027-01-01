@@ -38,7 +38,10 @@ function connectorCall(title: string, input: unknown): Call | undefined {
 
   if (bare) return { connector: text(fields.ServerName), tool: bare }
   // Grok names no connector, and OpenCode joins it to the tool with no mark between them.
-  if (fields.variant === 'UseTool' || /^[a-z\d-]+(?:_[a-z\d]+)+$/iu.test(title))
+  if (
+    fields.variant === 'UseTool' ||
+    (!isRuntime(title) && /^[a-z\d-]+(?:_[a-z\d]+)+$/iu.test(title))
+  )
     return { tool: title }
 }
 
@@ -98,6 +101,8 @@ const RUNTIME: Record<string, () => string> = {
   external_directory: () => t('Use a folder outside this one'),
   doom_loop: () => t('Repeat the same step'),
 }
+
+const isRuntime = (title: string) => Object.hasOwn(RUNTIME, title.toLowerCase())
 
 const VERBS: Record<string, (name: string) => string> = {
   Read: (name) => t('Read {name}', { name }),
