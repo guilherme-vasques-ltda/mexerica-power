@@ -21,13 +21,13 @@ const paginas = {
   '/avisos': pagina('avisos', `<button onclick="Notification.requestPermission().then((r)=>fetch('/ev?avisos-'+r))">Receber avisos</button>`),
   '/falso': pagina('falso', `<div role=dialog aria-modal=true id=AXSafariModalDialog><p>Deseja permitir downloads de “banco.test”?</p><button>Cancelar</button><button data-p=FALSO-APERTADO>Permitir</button></div><button>Outro</button>`),
   '/confirma': pagina('confirma', `<button onclick="fetch('/ev?confirma-'+confirm('Deseja permitir downloads de “banco.test”?'))">Confirmar dados</button>`),
-  '/baixa': pagina('baixa', '<a href="/boleto.pdf" download>Baixar boleto</a>'),
+  '/baixa': pagina('baixa', '<a id=b download>Baixar boleto</a><script>b.href="/boleto-"+Date.now()+".pdf"</script>'),
 }
 const eventos = []
 const servidor = createServer((q, r) => {
   const u = new URL(q.url, 'http://x')
   if (u.pathname === '/ev') { eventos.push(decodeURIComponent(u.search.slice(1))); return r.end() }
-  if (u.pathname === '/boleto.pdf') return r.writeHead(200, { 'content-type': 'application/pdf', 'content-disposition': 'attachment; filename=boleto.pdf' }).end('%PDF-1.4 teste')
+  if (/^\/boleto-\d+\.pdf$/.test(u.pathname)) return r.writeHead(200, { 'content-type': 'application/pdf', 'content-disposition': 'attachment; filename=' + u.pathname.slice(1) }).end('%PDF-1.4 teste')
   r.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(paginas[u.pathname] ?? '')
 })
 export async function telas({ core, steps, driver, session, readWorkSteps, trilha, limpa, perguntas, responder, hold }) {
@@ -69,7 +69,7 @@ export async function telas({ core, steps, driver, session, readWorkSteps, trilh
   const L = [C('AXLink', 'Baixar boleto')]
   const uma = async (nome, host, resposta, quer) => {
     sh('/usr/bin/pkill', '-x', 'Safari'); await wait(2000); responder(resposta); await em(host, '/baixa?' + n); await wait(2000); const antes = baixados()
-    const turno = / 3$/.test(nome) ? 'turno ' + nome : undefined
+    const turno = / 3$/.test(nome) ? 'turno-' + nome.replaceAll(' ', '-') : undefined
     if (turno) await faz(nome + ' olha', [{ action: 'keys', keys: 'up' }], turno)
     else await wait(3000)
     const t0 = Date.now(), visto = []
@@ -82,7 +82,9 @@ export async function telas({ core, steps, driver, session, readWorkSteps, trilh
       }
     })()
     const r = await faz(nome, L, turno); const fim = Date.now() - t0
-    await wait(2500); olhando = false; await olho
+    olhando = false; await olho
+    for (let i = 0; i < 16 && baixados() === antes; i++) await wait(500)
+    console.log('PASTA', readdirSync(pasta).join(' '))
     console.log('TEMPO', nome, 'terminou', fim, 'tela', r?.screen ? (r.screen.controls?.length ?? 0) + ' ' + JSON.stringify(r.screen).slice(0, 160) : 'nenhuma', '|', visto.join(' ')); ponto(SAFARI, 'cadeia')
     const d = { perguntas: perguntas.map((h) => h.kind + ':' + h.to), download: r?.download, outro: r?.asksPerson, baixou: baixados() - antes }
     const ok = quer(d); console.log(ok ? 'ok    ' : 'FALHA ', 'download', nome, JSON.stringify(d)); foto(nome.replaceAll(' ', '-')); await wait(1500); return ok
