@@ -3,6 +3,7 @@
 // Main asks here with the raw local facts, before any redaction, and the trusted bundle id;
 // only the class leaves. Protected apps and secure input stay refused before.
 import { books } from './booking-labels.ts'
+import { endingOfLabel } from './label-ending.ts'
 import { paysNow } from './pay-labels.ts'
 import {
   CARD_FIELDS,
@@ -152,7 +153,7 @@ type AxLocks = { lock: ConfirmReason | null; clickLock: ConfirmReason | null }
 
 const CARD_FIELD = /^AX(?:TextField|ComboBox)$/u
 
-/** Whether the window has a field for a card: a button that books or orders there pays. */
+/** Whether the window has a field for a card: a button that books, orders or sends there pays. */
 export const asksCard = (nodes: readonly AxFacts[]) =>
   nodes.some(({ role, label, title, description }) => {
     if (!CARD_FIELD.test(role)) return false
@@ -167,8 +168,13 @@ export const asksCard = (nodes: readonly AxFacts[]) =>
 export function axLocks(nodes: readonly (AxFacts & Pressed)[], place: AxPlace) {
   const locks = pressLocks(nodes, (node) => axLock(node, place))
   const card = asksCard(nodes)
-  const charges = pressLocks(nodes, ({ label, title, description }) =>
-    card && [label, title, description].some((name) => name && books(name)) ? 'payment' : null,
+  const charges = pressLocks(nodes, ({ role, label, title, description }) =>
+    card &&
+    [label, title, description].some(
+      (name) => name && (books(name) || endingOfLabel(name, role) === 'send'),
+    )
+      ? 'payment'
+      : null,
   )
 
   return (node: AxFacts & Pressed, parents: readonly (AxFacts & Pressed)[]): AxLocks => ({

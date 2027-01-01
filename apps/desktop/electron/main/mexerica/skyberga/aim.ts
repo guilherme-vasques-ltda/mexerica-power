@@ -23,7 +23,7 @@ export type Aim = {
   /** What its row or card says. */
   beside: string | null
   ends: Ending['ends'] | null
-  /** It books or orders, on a page that asks for a card: it pays, whatever its name says. */
+  /** It books, orders or sends, on a page that asks for a card: it pays, whatever its name says. */
   charges?: true
 }
 /** What the person said yes to. */
@@ -66,6 +66,12 @@ function paidAt({ nodes, cut }: Window, button: Node) {
 
   if (card && (twinsOf(nodes, button).length || (amountsIn(card).length === 1 && !isPart(card))))
     return card
+
+  return totalOf({ nodes, cut })
+}
+
+/** The only total that the window shows. */
+function totalOf({ nodes, cut }: Window) {
   if (cut) return null
   const totals = new Set(
     nodes.flatMap(({ label, title, description }) =>
@@ -76,6 +82,10 @@ function paidAt({ nodes, cut }: Window, button: Node) {
   return totals.size === 1 ? [...totals][0]! : null
 }
 
+/** A page that asks for a card, and the total it shows: what sends its form pays. */
+export const checkoutIn = (window: Window) =>
+  asksCard(window.nodes) ? { total: totalOf(window) } : null
+
 /** What a press on this part of the window does. */
 export function aimAt(window: Window, node: Node | undefined): Aim | null {
   if (!node) return null
@@ -83,7 +93,7 @@ export function aimAt(window: Window, node: Node | undefined): Aim | null {
   const at = reached(nodes, node) ?? node
   const ending = endingOfButton(at)
   const name = ending?.name ?? nameOf(at)
-  const charges = books(name) && asksCard(nodes)
+  const charges = (ending?.ends === 'send' || books(name)) && asksCard(nodes)
 
   return {
     role: at.role,

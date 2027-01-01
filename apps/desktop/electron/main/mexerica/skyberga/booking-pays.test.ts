@@ -23,7 +23,13 @@ const button = (mac: FakeMac, label: string, inside?: number): FakeControl => ({
   },
 })
 
-async function press(label: string, request: string, title?: string, around?: FakeControl[]) {
+async function press(
+  label: string,
+  request: string,
+  title?: string,
+  around?: FakeControl[],
+  list: object[] = [{ action: 'click', role: 'AXButton', label }],
+) {
   const mac = fakeMac()
   const safari = mac.windows.Safari!
 
@@ -46,12 +52,11 @@ async function press(label: string, request: string, title?: string, around?: Fa
     hold.accept(now.id)
   })
   const id = randomUUID()
-  const list = readWorkSteps([{ action: 'click', role: 'AXButton', label }])!
 
-  steps.start(controller.grant()!, 'turn', id, list)
+  steps.start(controller.grant()!, 'turn', id, readWorkSteps(list)!)
   const report = await steps.wait(id, 15_000)
 
-  return { asked, sent: mac.sent, reason: report?.steps[0]?.reason }
+  return { asked, sent: mac.sent, reason: report?.steps.at(-1)?.reason }
 }
 
 for (const label of ['Book', 'Encomendar', 'Reservar', 'Kostenpflichtig buchen']) {
@@ -96,6 +101,42 @@ test('a page that asks for a card takes the payment, whatever its title and addr
   const { asked } = await press('Reservar', wanted, undefined, card('Número de pessoas'))
 
   assert.deepEqual(asked, [['send', 'lab.test']])
+})
+
+test('what sends the form of a page that asks for a card asks to pay', async () => {
+  const click = (label: string, what: string) => ({
+    action: 'click',
+    role: 'AXButton',
+    label,
+    what,
+  })
+  const typed = ['Nome', 'Cidade'].map((label) => ({
+    action: 'type',
+    role: 'AXTextField',
+    label,
+    text: 'Rita',
+  }))
+  const fields = typed.map(({ role, label }) => ({ role, label }))
+  const wanted = 'Compra o ingresso para mim.'
+
+  for (const [label, last] of [
+    ['Enviar', click('Enviar', 'form')],
+    ['Concluir', click('Concluir', 'form')],
+    ['Enviar', { action: 'keys', keys: 'return', ends: 'send', what: 'form' }],
+  ] as const) {
+    const around = [...card('Número do cartão'), ...fields]
+    const run = (request: string, page = around) =>
+      press(label, request, undefined, page, [...typed, last])
+    const { asked } = await run(wanted)
+
+    assert.deepEqual(asked, [['pay', 'R$ 80,00 · lab.test']], JSON.stringify(last))
+    const alone = await run('preenche o meu cadastro')
+
+    assert.deepEqual([alone.asked, alone.sent, alone.reason], [[], [], 'locked'], label)
+    const plain = await run(wanted, [...card('Número de pessoas'), ...fields])
+
+    assert.deepEqual(plain.asked, [['send', 'lab.test']], label)
+  }
 })
 
 test('the field of a card is known in every language, and is not any card nor any date', async () => {
