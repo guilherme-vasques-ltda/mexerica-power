@@ -46,6 +46,9 @@ export type IsPassed = ReturnType<typeof createMatcher>
 /** `all` is every route of the API, as the entry of the server reads them. */
 export const passedBy = (all: string[]) => createMatcher(list.passed, all)
 
+/** Letters, digits, `-`, `_` and `~` are never written as `%xx` by a client of ours. */
+const PLAIN_ENCODED = /%(?:2d|5f|7e|3\d|[46][1-9a-f]|[57][0-9a])/iu
+
 /**
  * The path as the API will read it, or null for one that could be read two ways. The URL parser
  * has already resolved `..`, in any spelling.
@@ -53,5 +56,7 @@ export const passedBy = (all: string[]) => createMatcher(list.passed, all)
 export function apiPath(pathname: string): string | null {
   const path = pathname.slice('/api'.length)
 
-  return /\/\/|%2f|%5c|%00|%2e|\\/iu.test(path) || !path.startsWith('/') ? null : path
+  return /\/\/|%2f|%5c|%00|%2e|\\/iu.test(path) || PLAIN_ENCODED.test(path) || !path.startsWith('/')
+    ? null
+    : path
 }
