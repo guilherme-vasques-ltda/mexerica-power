@@ -48,6 +48,7 @@ import { toElectron } from './windows-places.ts'
 import { namedAsMac } from './windows-ax.ts'
 import { atRest, cellCall, leavesSheet, pastesOut } from './engine-cell.ts'
 import { engineAction, x11Ax } from './x11-driver.ts'
+import { readWindowsHeadings } from './windows-headings.ts'
 
 type Runner = Parameters<typeof createActionRunner>[0]
 
@@ -119,8 +120,14 @@ export function desktopDriver(
     }
   }
   const metadata = (target: WindowAddress, seen = surface()) => describe(target, seen)
-  const snapshot = createDriverWindowObserver(read, async (intent, signal) =>
-    describe(intent.target, await stepWindow(intent, probe, surface, signal)),
+  const snapshot = createDriverWindowObserver(
+    read,
+    async (intent, signal) =>
+      describe(intent.target, await stepWindow(intent, probe, surface, signal)),
+    undefined,
+    process.platform === 'win32'
+      ? (target, expected, signal) => readWindowsHeadings(executable, target, expected, signal)
+      : undefined,
   )
   const locate = createDriverPointPinLocator(
     read,
@@ -189,7 +196,11 @@ export function desktopDriver(
     if (!job) return null
     let result: DriverResult = 'unknown'
     const tab = tabOf(sample)
-    const still = async () => sameTab(tab, tabOf(await probe.read(signal, target)))
+    const still = async () => {
+      const now = tabOf(await probe.read(signal, target))
+
+      return sample.bundleId === 'msedge' ? tab === now : sameTab(tab, now)
+    }
 
     return {
       child: job.child,
