@@ -46,7 +46,9 @@ export function WikiWriting({
         : t('Waiting for the computer.')
       : now
         ? t('Now: {title}', { title: now.title })
-        : t('Finishing')
+        : total
+          ? t('Finishing')
+          : ''
 
   return (
     <div className="grid grid-cols-[minmax(0,660px)] justify-center gap-12 px-8 pt-5">
@@ -58,9 +60,11 @@ export function WikiWriting({
           <Wheel chapters={slices} current={chapterDone} size={56} />
           <div className="min-w-0 flex-1">
             <strong className="block text-[15px] font-semibold tabular-nums text-primary">
-              {t('{done} of {total} pages written', { done, total })}
+              {total
+                ? t('{done} of {total} pages written', { done, total })
+                : t('Planning the chapters')}
             </strong>
-            <small className="text-[12.5px] text-secondary">{status}</small>
+            {status && <small className="text-[12.5px] text-secondary">{status}</small>}
           </div>
           {wiki.canEdit && (
             <Button size="sm" variant="secondary" disabled={stopping} onClick={onStop}>

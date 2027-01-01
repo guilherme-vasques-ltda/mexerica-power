@@ -1,5 +1,12 @@
 /* The book's reading typography, its glyphs and the map drawing. */
 
+/* The index sits on the canvas, so the workspace sheet gives its place to the book's own. */
+.workspace-content-surface:has(.wiki-frame) {
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
 .wiki-md .message-response {
   font-size: 15px;
   line-height: 1.65;
@@ -80,6 +87,13 @@
   background: none;
   padding: 0;
 }
+/* The room kept for the buttons the book does not show. */
+.wiki-md .message-response [data-streamdown='mermaid-block'] > div:last-child > div {
+  padding: 0;
+}
+.wiki-md .message-response [data-streamdown='mermaid-block'] > div:last-child > div > div {
+  min-height: 0;
+}
 /* Mermaid styles its own drawing by id, which only !important outweighs. */
 .wiki-md .message-response [data-streamdown='mermaid'] .node rect {
   rx: 8px;
@@ -87,20 +101,47 @@
   fill: rgb(var(--color-surface-raised)) !important;
   stroke: rgb(var(--color-line-control)) !important;
 }
-.wiki-md .message-response table {
+/* A table of the book is only its lines: the chat's frame and buttons stay out. */
+.wiki-md .message-response div:has(> div > table) {
   margin: 16px 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+.wiki-md .message-response div:has(> div > table) > div:not(:has(> table)) {
+  display: none;
+}
+.wiki-md .message-response table {
+  margin: 0;
   width: 100%;
   border-collapse: collapse;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.5;
 }
-.wiki-md .message-response th,
-.wiki-md .message-response td {
-  border-bottom: 1px solid rgb(var(--color-line-control));
-  padding: 6px 10px;
+.wiki-md .message-response :is(thead, th) {
+  background: none;
+}
+.wiki-md .message-response :is(th, td) {
+  border: 0;
+  padding-inline: 0 16px;
   text-align: start;
+  vertical-align: top;
+  font-variant-numeric: tabular-nums;
+}
+.wiki-md .message-response :is(th, td):last-child {
+  padding-inline-end: 0;
 }
 .wiki-md .message-response th {
+  padding-block: 0 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: rgb(var(--color-text-secondary));
+}
+.wiki-md .message-response td {
+  border-top: 1px solid rgb(var(--color-line-control));
+  padding-block: 9px;
+}
+.wiki-md .message-response td:first-child {
   font-weight: 600;
 }
 .wiki-md .message-response a {

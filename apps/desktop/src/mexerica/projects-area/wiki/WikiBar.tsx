@@ -30,7 +30,7 @@ export function WikiBar({
   onOpenSettings: () => void
 }) {
   return (
-    <header className="flex min-h-12 shrink-0 items-center gap-1 ps-5 pe-3">
+    <header className="flex min-h-11 shrink-0 items-center gap-1 ps-5 pe-[var(--dock-toggle-pad,12px)]">
       <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden text-[12.5px] whitespace-nowrap text-secondary">
         {crumb}
       </div>

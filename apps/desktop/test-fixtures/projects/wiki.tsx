@@ -65,19 +65,21 @@ export function App() {
     )
 
   return (
-    <ProjectWikiScreen
-      teamId={TEAM}
-      userId="ana"
-      project={project}
-      place={place}
-      tasks={tasks}
-      onOpenConversation={() => {}}
-      onOpenTask={() => {}}
-      onLeave={() => {}}
-      onOpenSettings={() => {}}
-      onOpenNote={() => {}}
-      onAsk={() => {}}
-    />
+    <div className="h-screen bg-surface-canvas p-2">
+      <ProjectWikiScreen
+        teamId={TEAM}
+        userId="ana"
+        project={project}
+        place={place}
+        tasks={tasks}
+        onOpenConversation={() => {}}
+        onOpenTask={() => {}}
+        onLeave={() => {}}
+        onOpenSettings={() => {}}
+        onOpenNote={() => {}}
+        onAsk={() => {}}
+      />
+    </div>
   )
 }
 
