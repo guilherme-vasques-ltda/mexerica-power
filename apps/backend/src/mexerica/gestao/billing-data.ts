@@ -1,0 +1,218 @@
+import { ObjectId } from 'mongodb'
+
+import { users, teams } from '@/lib/identity/shared'
+
+import { cloudCheckouts } from '../cloud-checkout/store'
+import { stockOrders } from '../cloud-stock/store'
+import { purchaseIdOf } from '../cloud-stock/orders'
+
+import { purchaseIdsFor } from './billing-search'
+import { maskEmail, maskName } from './masking'
+
+import type { CheckoutRecord } from '../cloud-checkout/store'
+import type { StockOrder } from '../cloud-stock/store'
+
+export type BillingState =
+  | 'active'
+  | 'grace'
+  | 'suspended'
+  | 'ending'
+  | 'retained'
+  | 'pending'
+  | 'refund_requested'
+  | 'refunded'
+  | 'released'
+  | 'ended'
+  | 'needs_support'
+
+export const BILLING_STATES: BillingState[] = [
+  'active',
+  'grace',
+  'suspended',
+  'ending',
+  'retained',
+  'pending',
+  'refund_requested',
+  'refunded',
+  'released',
+  'ended',
+  'needs_support',
+]
+
+export const hasPlan = (sale: CheckoutRecord) => Boolean(sale.confirmedAt || sale.renewal)
+
+export function billingState(sale: CheckoutRecord): BillingState {
+  if (sale.refundedAt) return 'refunded'
+  if (sale.refundRequestedAt) return 'refund_requested'
+  if (sale.manualReview) return 'needs_support'
+  if (sale.renewal) return sale.renewal.status
+  if (sale.phase === 'closed') return 'ended'
+  if (sale.phase === 'released') return 'released'
+  if (sale.confirmedAt) return 'active'
+
+  return 'pending'
+}
+
+function cursorFrom(value: string | undefined) {
+  if (!value) return null
+  try {
+    const cursor = JSON.parse(Buffer.from(value, 'base64url').toString()) as {
+      at?: unknown
+      purchase?: unknown
+    }
+    const at = typeof cursor.at === 'string' ? new Date(cursor.at) : null
+
+    if (!at || Number.isNaN(at.getTime()) || typeof cursor.purchase !== 'string')
+      throw new Error('invalid cursor')
+
+    return { at, purchase: cursor.purchase }
+  } catch {
+    throw new Error('Invalid billing cursor')
+  }
+}
+
+const cursorFor = (sale: CheckoutRecord) =>
+  Buffer.from(JSON.stringify({ at: sale.createdAt.toISOString(), purchase: sale._id })).toString(
+    'base64url',
+  )
+
+function planRow(
+  sale: CheckoutRecord,
+  customer: { id: string; name: string; email: string } | null,
+) {
+  return {
+    purchaseId: sale._id,
+    teamId: sale.teamId,
+    customer,
+    plan: {
+      audience: sale.quote.audience ?? 'personal',
+      people: sale.quote.people ?? 1,
+      interval: sale.quote.interval,
+    },
+    amount: { minor: sale.quote.amountMinor, currency: sale.quote.currency },
+    boughtAt: sale.createdAt.toISOString(),
+    state: billingState(sale),
+  }
+}
+
+async function labelsFor(sales: CheckoutRecord[]) {
+  if (!sales.length) return { teams: new Map<string, string>(), people: new Map() }
+
+  const teamsById = [...new Set(sales.map((sale) => sale.teamId))]
+    .filter((id) => ObjectId.isValid(id))
+    .map((id) => new ObjectId(id))
+  const peopleById = [
+    ...new Set(
+      (
+        await stockOrders()
+          .find({
+            $or: [
+              { purchaseId: { $in: sales.map((sale) => sale._id) } },
+              { _id: { $in: sales.map((sale) => sale._id) } },
+            ],
+          })
+          .project({ userId: 1 })
+          .toArray()
+      ).map((order) => order.userId),
+    ),
+  ]
+    .filter((id) => ObjectId.isValid(id))
+    .map((id) => new ObjectId(id))
+  const [teamDocs, people] = await Promise.all([
+    teams()
+      .find(
+        { _id: { $in: teamsById }, deletedAt: { $exists: false } },
+        { projection: { _id: 1, name: 1 } },
+      )
+      .toArray(),
+    users()
+      .find(
+        { _id: { $in: peopleById }, deletedAt: { $exists: false } },
+        { projection: { _id: 1, name: 1, email: 1 } },
+      )
+      .toArray(),
+  ])
+
+  return {
+    teams: new Map(teamDocs.map((team) => [team._id.toHexString(), maskName(team.name)])),
+    people: new Map(
+      people.map((person) => [
+        person._id.toHexString(),
+        {
+          id: person._id.toHexString(),
+          name: maskName(person.name),
+          email: maskEmail(person.email),
+        },
+      ]),
+    ),
+  }
+}
+
+export async function billingCustomers(input: {
+  search?: string
+  state?: BillingState
+  limit: number
+  cursor?: string
+}) {
+  const ids = input.search ? await purchaseIdsFor(input.search) : undefined
+
+  if (ids && !ids.length) return { customers: [], total: 0, nextCursor: null }
+  const filter = ids ? { _id: { $in: ids } } : {}
+  const records = await cloudCheckouts().find(filter).sort({ createdAt: -1, _id: -1 }).toArray()
+  const active = records.filter((sale) => hasPlan(sale))
+  const filtered = active.filter((sale) => !input.state || billingState(sale) === input.state)
+  const cursor = cursorFrom(input.cursor)
+  const after = cursor
+    ? filtered.filter(
+        (sale) =>
+          sale.createdAt < cursor.at ||
+          (sale.createdAt.getTime() === cursor.at.getTime() && sale._id < cursor.purchase),
+      )
+    : filtered
+  const page = after.slice(0, input.limit)
+
+  if (!page.length) return { customers: [], total: filtered.length, nextCursor: null }
+  const labels = await labelsFor(page)
+  const byPurchase = new Map<string, StockOrder[]>()
+  const pageIds = page.map((sale) => sale._id)
+  const orders = await stockOrders()
+    .find({ $or: [{ purchaseId: { $in: pageIds } }, { _id: { $in: pageIds } }] })
+    .toArray()
+
+  for (const order of orders) {
+    const key = purchaseIdOf(order)
+
+    byPurchase.set(key, [...(byPurchase.get(key) ?? []), order])
+  }
+
+  return {
+    customers: page.map((sale) => ({
+      ...planRow(
+        sale,
+        byPurchase.get(sale._id)?.[0]
+          ? (labels.people.get(byPurchase.get(sale._id)![0]!.userId) ?? null)
+          : null,
+      ),
+      team: { id: sale.teamId, name: labels.teams.get(sale.teamId) ?? '' },
+    })),
+    total: filtered.length,
+    nextCursor: after.length > input.limit ? cursorFor(page.at(-1)!) : null,
+  }
+}
+
+export async function billingSummary(now = new Date()) {
+  const sales = await cloudCheckouts().find({}).toArray()
+  const counts = Object.fromEntries(BILLING_STATES.map((state) => [state, 0])) as Record<
+    BillingState,
+    number
+  >
+  let customers = 0
+
+  for (const sale of sales) {
+    if (!hasPlan(sale)) continue
+    customers += 1
+    counts[billingState(sale)] += 1
+  }
+
+  return { generatedAt: now.toISOString(), total: customers, states: counts }
+}

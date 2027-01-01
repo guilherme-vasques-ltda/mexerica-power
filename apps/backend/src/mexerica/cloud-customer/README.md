@@ -48,6 +48,14 @@ While files are retained, the GET subscription response includes `keepUntil` and
 
 Retention emails go to the team's current administrators, each in their own language, and state the actual `keepUntil` date. A bad address does not stop the others. The simulator uses short reminder times for tests. Reminder times are required settings, must be positive and shorter than `keepMs`, and are not defaulted for a production provider. Each purchase, person, retention deadline, and reminder time is deduplicated; if several reminders are overdue, only the one nearest the deadline is sent. No retention reminder is sent after payment is detected.
 
+## Management billing API
+
+The private management panel can use `POST /v1/billing/summary`, `POST /v1/billing/customers`, and `POST /v1/billing/customer`. Each request requires `billing.read`; the owner has it, and restricted mode grants it only to the designated owner. With `MEXERICA_CLOUD_SALE` off, all three operations return 404.
+
+`/summary` returns customer counts by current state. `/customers` accepts an optional `search` term (team, person, e-mail, or machine reference), `state`, `limit`, and `cursor`; each row represents one purchase, so a team can appear more than once. `/customer` accepts `teamId`, `purchaseId`, and an optional `paymentsCursor`; it returns the plan, seats, period, state, computers, provider payments, and append-only history for that purchase.
+
+Payment data is read from the sale provider. If it is unavailable, the customer response includes its other fields and sets `payments` to `null`. The response never includes a full card number, provider secret, or IP address.
+
 ## Test
 
 Use an isolated local MongoDB replica set with a disposable database. Point `MONGODB_URI` and `TEST_MONGODB_URI` at it, set `MONGODB_DB` to that database, and run from `apps/backend`:
