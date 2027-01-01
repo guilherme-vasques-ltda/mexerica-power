@@ -1,7 +1,14 @@
 import { createHash } from 'node:crypto'
 
-import type { BergaStep } from './dispatch-store'
+import { activeDeadline } from './dispatch-deadline'
+import { bergaDispatchDeps, eligibleBot, scopeOf } from './dispatch-deps'
+import { dependenciesOf } from './dispatch-store'
+
+import type { BergaStep, BergaRequestDoc, BergaRoute, StoredStep } from './dispatch-store'
 import type { AgentConversation } from '@/lib/agent/db'
+
+import { AppError } from '@/lib/errors'
+import { redactSecretsSync } from '@/lib/secrets/scan'
 
 /** A private revision of everything the server has approved for this specialist. */
 export function delegationRevision(
@@ -40,4 +47,110 @@ export function delegationRevision(
       }),
     )
     .digest('hex')
+}
+
+function refused() {
+  return new AppError(
+    409,
+    'review_required',
+    'The delegation was not confirmed or changed. Review it again before starting.',
+  )
+}
+
+export async function reviewedStep(
+  doc: BergaRequestDoc,
+  step: StoredStep,
+  bot: AgentConversation,
+  route: BergaRoute | undefined,
+) {
+  if (!route || step.methodWait || step.until) throw refused()
+  const dependency = dependenciesOf(doc, step)
+  const deadline = step.projectDeadline ? (await activeDeadline(doc, step)).instruction : undefined
+  const revision = delegationRevision(step, bot, deadline, dependency)
+
+  return {
+    deadline,
+    stamp: createHash('sha256')
+      .update(
+        JSON.stringify([
+          revision,
+          step.methodPin,
+          step.requiredReviewer,
+          step.project,
+          route.runtimeId,
+          route.model,
+          route.effort,
+          route.policyRevision,
+        ]),
+      )
+      .digest('hex'),
+  }
+}
+
+export async function assertReviewed(
+  doc: BergaRequestDoc,
+  step: StoredStep,
+  bot: AgentConversation,
+  route: BergaRoute | undefined,
+) {
+  if (!step.reviewStamp) return
+  const { stamp } = await reviewedStep(doc, step, bot, route)
+
+  if (stamp !== step.reviewStamp) throw refused()
+}
+
+const ask = async (doc: BergaRequestDoc, line: string) => {
+  const { askChatCardOutcome } = await import('@/mexerica/computer-access/access-card')
+
+  return askChatCardOutcome(
+    { userId: doc.userId, sessionId: doc.originSessionId, conversationOwnerUserId: doc.userId },
+    { toolName: 'berga_delegate', line, deviceId: '', access: 'command', protectedCard: true },
+  )
+}
+
+export async function confirmDistribution(doc: BergaRequestDoc, confirm = ask) {
+  if (doc.originChannelId) throw refused()
+  const scope = scopeOf(doc)
+  const pt = doc.locale.startsWith('pt')
+  const lines = [
+    pt
+      ? 'Conferir pedidos antes de enviar. Esta aprovação só distribui o trabalho.'
+      : 'Review requests before sending. This only approves assigning the work.',
+  ]
+
+  for (const step of doc.steps) {
+    const bot = await eligibleBot(scope, step.botId, doc.originSessionId)
+    const route = await bergaDispatchDeps.forecastRoute(scope, bot, step, doc.locale)
+    const { stamp, deadline } = await reviewedStep(doc, step, bot, route)
+
+    step.reviewStamp = stamp
+    const dependencies = step.dependsOn.map((i) => i + 1).join(', ')
+    const settings = [route.reason, route.model, route.effort].filter(Boolean).join(' · ')
+    const visible = [bot.title, step.title, step.prompt, deadline, settings]
+      .filter(Boolean)
+      .join('\n')
+
+    if (redactSecretsSync(visible) !== visible || /[\u202a-\u202e\u2066-\u2069]/u.test(visible))
+      throw refused()
+    lines.push(
+      [
+        `${String(step.index + 1)}. ${JSON.stringify(bot.title)} · ${JSON.stringify(step.title)}`,
+        settings,
+        dependencies ? (pt ? 'Após ' : 'After ') + dependencies : '',
+        JSON.stringify(step.prompt),
+        deadline,
+      ]
+        .filter(Boolean)
+        .join('\n'),
+    )
+  }
+  const line = lines.join('\n\n')
+
+  if (line.length > 4000 || (await confirm(doc, line)) !== 'approved') throw refused()
+  for (const step of doc.steps) {
+    const bot = await eligibleBot(scope, step.botId, doc.originSessionId)
+    const route = await bergaDispatchDeps.forecastRoute(scope, bot, step, doc.locale)
+
+    await assertReviewed(doc, step, bot, route)
+  }
 }

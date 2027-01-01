@@ -1,9 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { randomUUID } from 'node:crypto'
 
-import { getTeamMembership } from '@/lib/identity'
-import { logError } from '@/lib/observability'
-
 import { retryBrief } from './dispatch-brief'
 import { holdAtCeiling } from './dispatch-ceiling'
 import { setStep, wasStopped } from './dispatch-claims'
@@ -23,6 +20,9 @@ import { activeDispatch, bergaRequests } from './dispatch-store'
 import { assertLaunchReviewer } from './reviewer-dispatch'
 
 import type { BergaRequestDoc, StoredStep } from './dispatch-store'
+
+import { getTeamMembership } from '@/lib/identity'
+import { logError } from '@/lib/observability'
 
 /** The one automatic retry of a stalled step: the same Task is asked again, never a new Task. */
 export async function retryStep(doc: BergaRequestDoc, step: StoredStep) {
@@ -59,6 +59,11 @@ export async function retryStep(doc: BergaRequestDoc, step: StoredStep) {
       await bergaDispatchDeps.checkCeiling(scopeOf(doc), bot, step.sessionId, {
         locale: doc.locale,
       })
+    if (step.reviewStamp) {
+      const { assertReviewed } = await import('./dispatch-review')
+
+      await assertReviewed(doc, step, bot, step.route)
+    }
     await assertLaunchReviewer(doc, step, bot, step.route)
     if (step.projectDeadline) await activeDeadline(doc, step)
     await bergaDispatchDeps.startTurn({

@@ -1,28 +1,28 @@
-import { config } from '@/config'
-import { db } from '@/lib/db'
-
 import { methodExplanation } from '../bot-packages/required-method'
 
 import { ceilingView, consultationView, stepRouteView } from './dispatch-view'
 import { reviewerView } from './reviewer-view'
-import { isAwaitingOutcome, isSettled, isTerminal, RUN_CRASHED } from './step-status'
 import { adjustmentCandidate } from './step-adjustment-candidate'
+import { isAwaitingOutcome, isSettled, isTerminal, RUN_CRASHED } from './step-status'
 import { untilView } from './until/view'
 
-import type { MethodPin, RequiredMethod } from '../bot-packages/required-method'
-import type { CeilingWait } from './dispatch-ceiling'
-import type { MethodWait } from './dispatch-method'
-import type { DeadlineRef } from './deadline-reference'
 import type { StoredConsultation } from './consultation'
+import type { DeadlineRef } from './deadline-reference'
+import type { CeilingWait } from './dispatch-ceiling'
 import type { Correction } from './dispatch-corrections'
+import type { MethodWait } from './dispatch-method'
 import type { BergaRequestView } from './dispatch-view'
+import type { ProjectOfStep } from './project-bots'
 import type { RequestSource } from './request-source'
 import type { ReviewerPick } from './reviewer-pick'
 import type { RouteChoice } from './routing-choice'
-import type { ProjectOfStep } from './project-bots'
 import type { SentAction } from './sent-once'
 import type { BergaOutcomeKind } from './step-outcome'
+import type { MethodPin, RequiredMethod } from '../bot-packages/required-method'
 import type { BergaUntil, StoredRepeat } from './until/types'
+
+import { config } from '@/config'
+import { db } from '@/lib/db'
 
 export { setupBergaDispatch } from './dispatch-indexes'
 export { LIMITS } from './dispatch-limits'
@@ -73,6 +73,7 @@ export type BergaRoute = {
   reason: string
   /** The reason as data; absent on steps routed before it existed. */
   choice?: RouteChoice
+  policyRevision?: number
   receiptId?: string
 }
 
@@ -93,6 +94,7 @@ export type StoredHeldReport = Pick<StoredOutcome, 'summary' | 'reportId' | 'at'
 export type StoredStep = Required<Pick<BergaStep, 'botId' | 'title' | 'prompt' | 'dependsOn'>> &
   Pick<BergaStep, 'runtimeId' | 'model' | 'effort' | 'until' | 'method' | 'projectDeadline'> & {
     deadlineCheckId?: string
+    reviewStamp?: string
     methodPin?: MethodPin
     methodWait?: MethodWait
     methodResumeAt?: Date
