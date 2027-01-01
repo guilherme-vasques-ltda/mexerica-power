@@ -1,10 +1,9 @@
 // What a conversation of a project gets from the Vault (MEP-2945), asked again at every call. It only
 // takes away: an item has to be shared with the computer already. Anything it cannot read is an error,
 // and then no item passes.
-import { agentConversations } from '@/lib/agent/db/shared'
 import { items as vaultItems } from '@/lib/vault'
 
-import { askedByOwner } from '../../chrome-extension/asker'
+import { turnAsked } from '../../chrome-extension/turn-asked'
 import { mongoProjectStore } from '../store'
 
 import { projectAbove } from './above'
@@ -18,21 +17,6 @@ export type VaultGate = {
   items: (refs: Ref[]) => Promise<boolean[]>
   /** Those of `owners` the conversation may know have a Vault here. */
   owners: (owners: string[]) => Promise<string[]>
-}
-
-/** Whether the running turn is known to be this person's alone; a turn nobody recorded is not. */
-async function askedAlone({ userId, sessionId }: Turn): Promise<boolean> {
-  const conversation = await agentConversations().findOne(
-    { sessionId },
-    { projection: { mexericaChromeAsks: 1, 'claudeCodePreviewContext.activeTurnKey': 1 } },
-  )
-  const active = conversation?.claudeCodePreviewContext?.activeTurnKey
-
-  return (
-    active !== undefined &&
-    (conversation?.mexericaChromeAsks ?? []).some(({ turnKey }) => turnKey === active) &&
-    (await askedByOwner({ userId, sessionId }))
-  )
 }
 
 /** Null outside any project, where nothing changes. */
@@ -51,7 +35,7 @@ export async function vaultGate(turn: Turn): Promise<VaultGate | null> {
       const names = refs.filter((ref) => ref.owner === turn.userId).map((ref) => ref.item)
       // Chosen for what this person asks; not once someone else wrote in the same turn.
       const chosen =
-        own?.length && names.length && (await askedAlone(turn))
+        own?.length && names.length && (await turnAsked(turn)).alone
           ? await vaultItems()
               .find(
                 { _id: { $in: own }, userId: turn.userId, name: { $in: names } },

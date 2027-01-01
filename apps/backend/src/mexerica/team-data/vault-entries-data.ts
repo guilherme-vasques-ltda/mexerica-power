@@ -3,6 +3,7 @@
 import { eraseVaultFiles, sweepPendingFiles } from '../vault-entries/files'
 import { eraseVaultProofs } from '../vault-approval/proof'
 import { eraseVaultEntries } from '../vault-entries/store'
+import { VAULT_OPENINGS_COLLECTION, vaultOpenings } from '../vault-openings/store'
 import { eraseVaultPasswords, eraseVaultRecoveryWraps } from '../vault-password/store'
 import { eraseVaultRestarts } from '../vault-restart/restart'
 
@@ -58,5 +59,15 @@ export const VAULT_ENTRIES_TEAM_DATA: TeamDataEntry[] = [
     exported: false,
     why: 'A personal vault is not team data, and only the person’s devices can open it',
     eraseAccount: eraseVaultRecoveryWraps,
+  },
+  {
+    collection: VAULT_OPENINGS_COLLECTION,
+    holds:
+      'The Vault items open on a computer while a turn runs (MEP-3002): ids of the conversation, turn, person, computer and item, and times; never a name, a value or a path. Each leaves once the computer says it is gone, or with its conversation',
+    exported: false,
+    why: 'It is about turns running now, on computers of this team',
+    eraseTeam: (teamId) => vaultOpenings().deleteMany({ teamId }),
+    eraseAccount: (userId) =>
+      vaultOpenings().deleteMany({ $or: [{ userId }, { 'computer.userId': userId }] }),
   },
 ]

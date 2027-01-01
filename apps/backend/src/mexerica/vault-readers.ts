@@ -23,7 +23,15 @@ async function boxLinks(linked: Computer[], session?: ClientSession) {
   const projection = { _id: 0, userId: 1, deviceId: 1 }
   const active = await db()
     .collection<Computer>('agent_devices')
-    .find({ $or: linked, box: { $exists: true } }, { session, projection })
+    .find(
+      {
+        $and: [
+          { $or: linked },
+          { $or: [{ box: { $exists: true } }, { cloudWork: { $exists: true } }] },
+        ],
+      },
+      { session, projection },
+    )
     .toArray()
   const gone = await retired()
     .find({ $or: linked, vaultRetired: true }, { session, projection })

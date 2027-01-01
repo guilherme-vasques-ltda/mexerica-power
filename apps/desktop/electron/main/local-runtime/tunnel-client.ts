@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable max-lines -- the file was at the limit; the upstream update and the WhatsApp bridge add their lines */
 import { projectFolderTransport } from '../../mexerica/project-bot-folder/transport.ts'
+import { dropExpiredVaultFiles } from '../../mexerica/vault-masks.ts'
 
 import { InstanceStreams } from './instance-streams.ts'
 import { reportMetrics } from './metrics-report.ts'
@@ -114,6 +115,8 @@ export class RuntimeTunnelClient {
         ...status,
         agentInstances: Boolean(this.deps.instances),
         agentReset: Boolean(this.deps.instances),
+        // Mexerica (MEP-3002): it takes back a Vault item the server opened here.
+        vaultOpenings: Boolean(this.deps.instances),
         localMetrics: Boolean(this.deps.sampleMetrics),
         localExec: Boolean(this.deps.connectExec),
         localUpload: Boolean(this.deps.connectUpload),
@@ -271,6 +274,8 @@ export class RuntimeTunnelClient {
   }
 
   private handle(frame: BackendFrame): void {
+    // Mexerica (MEP-3002): nothing runs here after a sleep with a Vault file whose time is over.
+    dropExpiredVaultFiles()
     switch (frame.t) {
       case 'ping':
         this.send({ t: 'pong' })
