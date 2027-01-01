@@ -8,6 +8,7 @@ import { writePrivate } from './engine.ts'
 import { readFolders, rememberFolder } from './folders.ts'
 import { LIMITS } from './limits.ts'
 import { readJson } from './read.ts'
+import { remoteHistory } from './remote.ts'
 import { listVaults, oldestTurn } from './retention.ts'
 import { acceptFolder } from './roots.ts'
 import { anySessionRunning, sessionRunning } from './session-state.ts'
@@ -232,6 +233,7 @@ export function checkpointService(deps: ServiceDeps) {
 
   return {
     tracker,
+    remote: remoteHistory(undo, () => deps.session.context()),
     request,
     /** Follows the rounds of an agent's transport, everywhere but the app's own engine. */
     wrap(connect: Connect): Connect {

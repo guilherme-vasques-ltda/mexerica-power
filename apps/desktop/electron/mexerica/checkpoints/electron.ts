@@ -15,6 +15,7 @@ import { isPickedFolders, PROJECT_FOLDERS_FILE } from '../project-folders-core.t
 
 import { ownerOf } from './account.ts'
 import { CheckpointPool } from './pool.ts'
+import { registerHistory } from './history-channel.ts'
 import { checkpointService } from './service.ts'
 
 const userData = app.getPath('userData')
@@ -72,7 +73,10 @@ export const turnCheckpoints = checkpointService({
   tasksBusy: () => taskActivity.refresh(),
 })
 
-if (TURN_UNDO_ENABLED) turnCheckpoints.start()
+if (TURN_UNDO_ENABLED) {
+  turnCheckpoints.start()
+  registerHistory(turnCheckpoints.remote)
+}
 
 /** A conversation folder this app sends with a turn (`agent/chat.ts`). */
 export function rememberConversationFolder(folder: string | undefined) {

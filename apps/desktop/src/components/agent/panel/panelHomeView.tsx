@@ -14,9 +14,12 @@ import {
   useTaskWorkspacePreparing,
 } from '../../../lib/taskProjects'
 import { onLocalRuntime } from '../../../mexerica/computer-wait/sendFields'
+import { CloudWorkStatus } from '../../../mexerica/computers/CloudWorkStatus'
+import { useCloudPlacement } from '../../../mexerica/computers/useCloudPlacement'
 import { ContinueSessions } from '../../../mexerica/continue-sessions/ContinueSessions'
 import { ProjectCommandsDock } from '../../../mexerica/project-workspaces/commands-dock.ts'
 import { PlanFirstOption } from '../../../mexerica/plan-first/PlanFirstOption.tsx'
+import { usePlanFirstPicked } from '../../../mexerica/plan-first/pick'
 import { WorktreeSelector } from '../../../mexerica/project-workspaces/WorktreeSelector.tsx'
 import { ProjectRulePreview } from '../../../mexerica/projects-area/home/RequestRules'
 import { useQueueCapabilities } from '../../../mexerica/queue/state'
@@ -65,6 +68,13 @@ export function PanelHomePage({ c }: { c: PanelViewCtx }) {
   const owner = useThisComputer()
   const intent = useNextTaskIntent(teamId)
   const preparing = useTaskWorkspacePreparing(teamId)
+  const planFirst = usePlanFirstPicked()
+  const copyPicked = intent?.workspace && intent.workspace.mode !== 'folder'
+  const cloud = useCloudPlacement(
+    c,
+    draftKey,
+    Boolean(preparing || copyPicked || (project && planFirst)),
+  )
   const openCommands = useContext(ProjectCommandsDock)
   const local = Boolean(
     newConversationRuntime && agentTier(newConversationRuntime, owner) === 'local',
@@ -179,20 +189,30 @@ export function PanelHomePage({ c }: { c: PanelViewCtx }) {
     <>
       {addAgent.dialog}
       <AgentHomePage
-        onImportSession={importSession}
+        onImportSession={cloud.cloud ? undefined : importSession}
         isTeamAdmin={isTeamAdmin}
         newChatRequest={c.newChatRequest}
         shown={c.homeShown}
         userName={c.userName}
         project={project ?? projectLabel ?? null}
         projectLabel={projectLabel}
-        workspaceControl={workspaceControl}
+        workspaceControl={cloud.cloud ? undefined : workspaceControl}
+        cloudStatus={
+          teamId && c.homeShown ? (
+            <>
+              {cloud.picker}
+              <CloudWorkStatus teamId={teamId} />
+            </>
+          ) : undefined
+        }
         planControl={
-          <PlanFirstOption
-            provider={newConversationRuntime?.provider}
-            local={local}
-            folder={project}
-          />
+          !cloud.cloud && (
+            <PlanFirstOption
+              provider={newConversationRuntime?.provider}
+              local={local}
+              folder={project}
+            />
+          )
         }
         projectRules={
           teamId && intent?.projectId && c.homeShown ? (
@@ -212,16 +232,20 @@ export function PanelHomePage({ c }: { c: PanelViewCtx }) {
             />
           )
         }
-        onSend={homeSend}
-        outbox={homeDelivery}
+        onSend={cloud.cloud ? cloud.submit : homeSend}
+        outbox={cloud.cloud ? undefined : homeDelivery}
         queued={queued}
         onStop={stopActive}
         credentialSelector={visibleHomeCredentialSelector}
-        runtimeControl={runtimeControl}
-        newConversationModelControl={newConversationModelControl}
-        bypassControl={bypassControl}
+        runtimeControl={cloud.cloud ? undefined : runtimeControl}
+        newConversationModelControl={cloud.cloud ? undefined : newConversationModelControl}
+        bypassControl={cloud.cloud ? undefined : bypassControl}
         // The page keeps both views mounted; only the one on screen takes a seed, or it is sent twice.
-        pendingSeed={c.homeShown ? pendingPromptReady : null}
+        pendingSeed={
+          c.homeShown && pendingPromptReady
+            ? { ...pendingPromptReady, autoSend: !cloud.cloud && pendingPromptReady.autoSend }
+            : null
+        }
         onSeedConsumed={onPromptConsumed}
         autoFocusComposer={autoFocusComposer}
         dropRegisterRef={homeDropRef}
