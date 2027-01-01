@@ -145,6 +145,8 @@ export function writePiMcpServers(agentDir, servers = []) {
           : { command: server.command, args: server.args ?? [], env: pairs(server.env) }),
         // Offered as tools of their own, as every other agent offers them.
         exposure: 'direct',
+        // Mexerica: Pi gives a call 60 seconds, less than a person has to answer a question.
+        timeout: 180,
       },
     ]),
   )
