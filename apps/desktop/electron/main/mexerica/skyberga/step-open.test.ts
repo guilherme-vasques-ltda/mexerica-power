@@ -93,7 +93,8 @@ for (const [name, loadsMs, shows] of [
 
 for (const [name, tab, most] of [
   ['an address already open in another tab of the same title', '1/a:2:2', 1500],
-  ['the address of the page already in front', '1/a:1:1', 4500],
+  ['the address of the page already in front', '1/a:1:1', 4000],
+  ['an address in a tab that another helper numbered', '1/b:1:1', 4000],
 ] as const)
   test(`${name} is told as open without waiting for a title`, async () => {
     const mac = fakeMac()
