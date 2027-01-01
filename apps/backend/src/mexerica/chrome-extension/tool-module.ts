@@ -6,7 +6,7 @@ import { logEvent } from '@/lib/observability'
 import { agentNameOf } from './agent-name'
 import { askedByOwner } from './asker'
 import { callChrome } from './hold'
-import { markChromeRead, mayUseChrome } from './model-lock'
+import { chromeStepRefusal, markChromeRead } from './model-lock'
 import { chromeLinks } from './links'
 import { NO_PANEL } from './no-panel'
 import { openDownload } from './open-download'
@@ -55,6 +55,10 @@ const OWNER_ONLY =
 const MODEL_REFUSED =
   'Refused: this conversation runs on a free model that may use what it receives to improve or train, so it cannot use Chrome. Nothing was done. ' +
   'Tell the person, in their language, to choose another model for this conversation and ask again. Do not retry or look for another way into Chrome.'
+
+const SEARCH_REFUSED =
+  'Refused: the AI of this conversation comes with a search of another company, and the Mexerica app on this computer cannot hold it back yet, so it cannot use Chrome. Nothing was done. ' +
+  'Tell the person, in their language, to pick Claude Code or Codex for this, or a model of another provider in OpenCode, or to update the Mexerica app where this Agent runs. Do not retry or look for another way into Chrome.'
 
 function summarizeLink(link: ExtensionLinkRecord, sessionId?: string) {
   return {
@@ -217,7 +221,9 @@ export function chromeExtensionToolModule(ctx: PreviewToolContext): PreviewToolM
           ...(input.label ? { label: input.label } : {}),
         }
 
-        if (!(await mayUseChrome(ctx.sessionId))) return toolError(MODEL_REFUSED)
+        const refusal = await chromeStepRefusal(ctx.sessionId)
+
+        if (refusal) return toolError(refusal === 'model' ? MODEL_REFUSED : SEARCH_REFUSED)
         const result = await callChrome({
           userId: ctx.userId,
           teamId: ctx.teamId,

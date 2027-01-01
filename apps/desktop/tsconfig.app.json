@@ -26,6 +26,7 @@
     "src",
     "shared/**/*.ts",
     "electron/mexerica/skyberga/voice-media/**/*.ts",
+    "test-fixtures/quick-question/*.tsx",
     "test-fixtures/bot-packs/*.tsx",
     "test-fixtures/option-images/*.tsx",
     "test-fixtures/option-images/*.ts",
@@ -38,6 +39,8 @@
     "test-fixtures/billing/*.ts",
     "test-fixtures/conversation-lifecycle/*.tsx",
     "test-fixtures/turn-changes/*.tsx",
+    "test-fixtures/work-tree/*.tsx",
+    "test-fixtures/work-tree/*.ts",
     "test-fixtures/activity-detail/*.tsx",
     "test-fixtures/detected-code/*.tsx",
     "test-fixtures/cut-reply/*.tsx",
@@ -111,7 +114,9 @@
     "test-fixtures/motion/*.tsx",
     "test-fixtures/motion/*.ts",
     "test-fixtures/device-apps/*.tsx",
-    "test-fixtures/device-apps/*.ts"
+    "test-fixtures/device-apps/*.ts",
+    "test-fixtures/private-media/*.tsx",
+    "test-fixtures/private-media/*.ts"
   ],
   // Unit tests run under `node --test` (pnpm test), not the renderer build, and
   // import node:test which isn't in the app's lib/types. Keep them out of tsc -b.

@@ -92,8 +92,13 @@ export const SHIM_SOURCES = [
   'mexerica/opencode-v2-config.mjs',
   'mexerica/opencode-shell.mjs',
   'mexerica/opencode-call-first.mjs',
+  'mexerica/search-asks.mjs',
+  'mexerica/dsh-page-asks.mjs',
   'mexerica/opencode-config-home.mjs',
+  'mexerica/opencode-subagents.mjs',
+  'mexerica/silent-mcp.mjs',
   'mexerica/mexerica-ai.mjs',
+  'mexerica/pi-approvals.mjs',
   'mexerica/vault-mask.mjs',
   'pi-session.mjs',
   'process-death.mjs',
@@ -484,6 +489,7 @@ export async function prepare({
     cpSync(join(RUNTIME_DIR, 'hermes-providers.json'), join(out, 'hermes-providers.json'))
     cpSync(join(RUNTIME_DIR, 'pi-login.mjs'), join(out, 'pi-login.mjs'))
     cpSync(join(RUNTIME_DIR, 'pi-session.mjs'), join(out, 'pi-session.mjs'))
+    cpSync(join(RUNTIME_DIR, 'mexerica/pi-approvals.mjs'), join(out, 'mexerica/pi-approvals.mjs'))
     // How Pi's and DSH's wrappers launch a `.cmd` on Windows.
     cpSync(join(RUNTIME_DIR, 'cmd-shell.mjs'), join(out, 'cmd-shell.mjs'))
     cpSync(join(RUNTIME_DIR, 'browser-login.mjs'), join(out, 'browser-login.mjs'))

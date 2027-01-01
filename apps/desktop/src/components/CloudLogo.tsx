@@ -122,6 +122,7 @@ export function CloudLogo({ provider, size = 14, className = '' }: Props) {
         style={{ width: size, height: size }}
       >
         <img
+          data-public-media=""
           src={pair.dark}
           alt={pair.alt}
           width={size}
@@ -129,6 +130,7 @@ export function CloudLogo({ provider, size = 14, className = '' }: Props) {
           className={`cloud-logo-${provider}-dark w-full h-full`}
         />
         <img
+          data-public-media=""
           src={pair.light}
           alt=""
           aria-hidden="true"
@@ -171,6 +173,7 @@ export function CloudLogo({ provider, size = 14, className = '' }: Props) {
         style={{ width: size, height: size }}
       >
         <img
+          data-public-media=""
           src={themed.dark}
           alt={themed.alt}
           width={size}
@@ -178,6 +181,7 @@ export function CloudLogo({ provider, size = 14, className = '' }: Props) {
           className="cloud-logo-github-dark w-full h-full object-contain"
         />
         <img
+          data-public-media=""
           src={themed.light}
           alt=""
           aria-hidden="true"
@@ -196,6 +200,7 @@ export function CloudLogo({ provider, size = 14, className = '' }: Props) {
         style={{ width: size, height: size }}
       >
         <img
+          data-public-media=""
           src={SRC.zeabur}
           alt="Zeabur"
           width={size}
@@ -203,6 +208,7 @@ export function CloudLogo({ provider, size = 14, className = '' }: Props) {
           className="cloud-logo-zeabur-dark w-full h-full object-contain"
         />
         <img
+          data-public-media=""
           src={ZEABUR_LIGHT_SRC}
           alt=""
           aria-hidden="true"
@@ -216,6 +222,7 @@ export function CloudLogo({ provider, size = 14, className = '' }: Props) {
 
   return (
     <img
+      data-public-media=""
       src={SRC[provider]}
       alt={provider.toUpperCase()}
       width={size}

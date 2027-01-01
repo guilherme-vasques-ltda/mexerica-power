@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Hermes Agent keeps everything it has (sessions, the skills it writes, its own memory)
 // in HERMES_HOME, and runs every session's tools in one background daemon per
 // HERMES_HOME, which keeps the environment of the `hermes acp` that started it. So each
@@ -10,14 +11,20 @@
 // it, and the provider keys the user keeps in the root's .env are copied as they are.
 import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { userInfo } from 'node:os'
 import { join } from 'node:path'
+
+import { hermesSearchHook } from './mexerica/search-asks.mjs'
 
 // - standalone: the profile's own daemon, not one in the root serving every profile.
 // - The daemon exits 30 s after the conversation's agent stops, not after 10 minutes.
 // - Hermes's long-term memory is off: Nuphos memory, over MCP, is the only one.
 // - Its own connectors, schedules, chat platforms and browser download are left out.
-// - No on-demand installs: they build a second environment, without ACP, and move to it.
-const SETTINGS = (skills) => `gateway:
+// - No on-demand installs in the cloud image, which ships what it needs: one there builds a
+//   second environment, without ACP, and moves to it. A computer's Hermes keeps them, since
+//   its installer leaves provider packages, such as Anthropic's, to be installed on first use,
+//   unless its owner turned them off.
+const SETTINGS = (skills, installs) => `gateway:
   standalone: true
   unmanaged_idle_exit_seconds: 30
 platform_toolsets:
@@ -34,9 +41,7 @@ skills:
   external_dirs: ${JSON.stringify(skills)}
 auth:
   adopt_external_logins: false
-security:
-  allow_lazy_installs: false
-updates:
+${installs ? '' : 'security:\n  allow_lazy_installs: false\n'}updates:
   check: false
 plugins:
   auto_update_check_hours: 0
@@ -47,11 +52,35 @@ export function modelBlock(config) {
   return /^model:.*(?:\n[ \t].*)*/mu.exec(config)?.[0] ?? ''
 }
 
+/** The user's home as the system has it: on a computer, HOME is one Nuphos made. */
+function systemHome(fallback) {
+  try {
+    return userInfo().homedir
+  } catch {
+    return fallback
+  }
+}
+
 function readIfPresent(file) {
   try {
     return readFileSync(file, 'utf8')
   } catch (error) {
     if (error.code !== 'ENOENT') throw error
+  }
+}
+
+/**
+ * Whether a Hermes config file turns on-demand installs off. Naming the switch does, unless it is
+ * plainly on; as in Hermes, so does a file that cannot be read.
+ */
+function installsOff(file) {
+  try {
+    const config = (readIfPresent(file) ?? '').replace(/(?<![^ \t\r\n])#.*/gu, '')
+    return /\ballow_lazy_installs\b(?!["']?[ \t]*:[ \t]*(?:true|yes|on)[ \t]*(?:[,}]|$))/imu.test(
+      config,
+    )
+  } catch {
+    return true
   }
 }
 
@@ -62,7 +91,14 @@ function replace(file, content) {
 }
 
 /** Prepares the profile for `sessionHome` and returns its HERMES_HOME. */
-export function hermesProfile(runtimeHome, sessionHome, workspace = process.cwd()) {
+export function hermesProfile(
+  runtimeHome,
+  sessionHome,
+  workspace = process.cwd(),
+  searchAsks = false,
+  computer = false,
+  ownerHome = systemHome(runtimeHome),
+) {
   const root = join(runtimeHome, '.hermes')
   // Hermes accepts at most 64 characters of [a-z0-9_-]: a teammate's home name is longer.
   const home = join(root, 'profiles', createHash('sha256').update(sessionHome).digest('hex'))
@@ -75,7 +111,12 @@ export function hermesProfile(runtimeHome, sessionHome, workspace = process.cwd(
     skills.push(join(sessionHome, '.agents', 'skills'))
     mkdirSync(skills[1], { recursive: true, mode: 0o700 })
   }
-  const config = `${model ? `${model}\n` : ''}${SETTINGS(skills)}`
+  // The user's own Hermes counts too: Desktop carries only its model into Nuphos's home. On Windows
+  // Hermes keeps it under AppData, looked up from the home: LOCALAPPDATA here is the app's own.
+  const owners = [join(ownerHome, '.hermes'), join(ownerHome, 'AppData', 'Local', 'hermes')]
+  const installs =
+    computer && ![root, ...owners].some((dir) => installsOff(join(dir, 'config.yaml')))
+  const config = `${model ? `${model}\n` : ''}${SETTINGS(skills, installs)}${searchAsks ? hermesSearchHook() : ''}`
   replace(join(home, 'config.yaml'), config)
   const env = readIfPresent(join(root, '.env'))
   if (env === undefined) rmSync(join(home, '.env'), { force: true })

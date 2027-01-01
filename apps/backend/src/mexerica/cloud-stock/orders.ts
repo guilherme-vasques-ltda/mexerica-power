@@ -9,7 +9,7 @@ import { insertBoxAgentDevice } from '@/lib/agent/devices/store'
 import { db, withTransaction } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 
-import { eligibleMachines } from './machines'
+import { eligibleMachines, healthyMachine } from './machines'
 import { covers } from './commerce'
 import { STOCK_OFFER, ensureStockIndexes, stockMachines, stockOrders } from './store'
 
@@ -38,8 +38,19 @@ async function requireAdministrator(userId: string, teamId: string) {
   if (!member) throw new AppError(403, 'forbidden', 'Only a team administrator can order')
 }
 
-/** The team's own order, never another team's. */
-export const teamOrder = (teamId: string) => stockOrders().findOne({ teamId })
+/** The team's first unit, never another team's. */
+export const teamOrder = (teamId: string) =>
+  stockOrders().findOne({ teamId }, { sort: { unit: 1, createdAt: 1 } })
+
+export const purchaseIdOf = (order: StockOrder) => order.purchaseId ?? order._id
+export const unitOf = (order: StockOrder) => order.unit ?? 1
+
+/** Legacy orders had no purchase id, so their own id is the one-unit purchase id. */
+export const ordersInPurchase = (purchaseId: string, session?: ClientSession) =>
+  stockOrders()
+    .find({ $or: [{ purchaseId }, { _id: purchaseId }] }, { session })
+    .sort({ unit: 1, _id: 1 })
+    .toArray()
 
 export async function reserveMachine(
   input: {
@@ -51,7 +62,7 @@ export async function reserveMachine(
   },
   now = new Date(),
   /** Written in the reservation's own transaction: both exist or neither does. */
-  alsoWrite?: (order: StockOrder, session: ClientSession) => Promise<unknown>,
+  alsoWrite?: (order: StockOrder, session: ClientSession, units: StockOrder[]) => Promise<unknown>,
 ): Promise<StockOrder> {
   const { teamId, userId, attemptKey, quote, expiresAt } = input
 
@@ -61,9 +72,10 @@ export async function reserveMachine(
   await requireAdministrator(userId, teamId)
   await ensureStockIndexes()
   const repeated = async () => {
-    const order = await teamOrder(teamId)
+    const orders = await stockOrders().find({ teamId }).sort({ unit: 1, createdAt: 1 }).toArray()
+    const order = orders[0]
 
-    if (order && order.attemptKey !== attemptKey)
+    if (orders.some((unit) => unit.attemptKey !== attemptKey))
       throw new AppError(409, 'order_exists', 'This team already has an order')
 
     return order
@@ -71,32 +83,45 @@ export async function reserveMachine(
   const before = await repeated()
 
   if (before) return before
-  const order: StockOrder = {
-    _id: randomUUID(),
-    teamId,
-    userId,
-    quote,
-    attemptKey,
-    machineId: '',
-    generation: 0,
-    status: 'reserved',
-    createdAt: now,
-    ...(expiresAt ? { expiresAt } : {}),
-  }
+  const units = quote.units ?? 1
+
+  if (!Number.isSafeInteger(units) || units < 1 || units > 20)
+    throw new AppError(409, 'offer_unavailable', 'This offer is not available')
+
+  const purchaseId = randomUUID()
+  const reserved: StockOrder[] = []
 
   try {
     await withTransaction(async (session) => {
-      const machine = await stockMachines().findOneAndUpdate(
-        eligibleMachines(now),
-        { $set: { orderId: order._id } },
-        { session, sort: { createdAt: 1 } },
-      )
+      reserved.length = 0
+      for (let unit = 1; unit <= units; unit++) {
+        const order: StockOrder = {
+          _id: unit === 1 ? purchaseId : randomUUID(),
+          purchaseId,
+          unit,
+          teamId,
+          userId,
+          quote,
+          attemptKey,
+          machineId: '',
+          generation: 0,
+          status: 'reserved',
+          createdAt: now,
+          ...(expiresAt ? { expiresAt } : {}),
+        }
+        const machine = await stockMachines().findOneAndUpdate(
+          eligibleMachines(now),
+          { $set: { orderId: order._id } },
+          { session, sort: { createdAt: 1 } },
+        )
 
-      if (!machine) throw new AppError(409, 'out_of_stock', 'No computer is available')
-      order.machineId = machine._id
-      order.generation = machine.generation
-      await stockOrders().insertOne({ ...order }, { session })
-      await alsoWrite?.(order, session)
+        if (!machine) throw new AppError(409, 'out_of_stock', 'No computer is available')
+        order.machineId = machine._id
+        order.generation = machine.generation
+        await stockOrders().insertOne(order, { session })
+        reserved.push(order)
+      }
+      await alsoWrite?.(reserved[0]!, session, reserved)
     })
   } catch (error) {
     // The same call running twice: the other one made the order.
@@ -106,7 +131,7 @@ export async function reserveMachine(
     throw error
   }
 
-  return order
+  return reserved[0]!
 }
 
 /**
@@ -114,22 +139,29 @@ export async function reserveMachine(
  * proves first that no payment can still happen, and keeps the order's history.
  */
 export async function releaseReservation(
-  orderId: string,
+  purchaseId: string,
   session: ClientSession,
 ): Promise<boolean> {
-  const order = await stockOrders().findOneAndDelete(
-    { _id: orderId, status: 'reserved' },
-    { session },
-  )
+  const units = await ordersInPurchase(purchaseId, session)
+  let released = false
 
-  if (!order) return false
-  await stockMachines().updateOne(
-    { _id: order.machineId, orderId },
-    { $unset: { orderId: '' } },
-    { session },
-  )
+  for (const order of units) {
+    if (order.status !== 'reserved') continue
+    const removed = await stockOrders().deleteOne(
+      { _id: order._id, status: 'reserved' },
+      { session },
+    )
 
-  return true
+    if (!removed.deletedCount) continue
+    released = true
+    await stockMachines().updateOne(
+      { _id: order.machineId, orderId: order._id },
+      { $unset: { orderId: '' } },
+      { session },
+    )
+  }
+
+  return released
 }
 
 /**
@@ -137,52 +169,110 @@ export async function releaseReservation(
  * any number of times and in any order. Anything else leaves the order reserved and its machine
  * held: time alone never returns it to the stock.
  */
+export async function linkPaidPurchase(
+  purchaseId: string,
+  readCommerce: ReadCommerce,
+  now = new Date(),
+): Promise<StockOrder[]> {
+  const units = await ordersInPurchase(purchaseId)
+  const order = units.find((unit) => unit._id === purchaseId) ?? units[0]
+
+  if (!order) throw new AppError(404, 'not_found', 'Order not found')
+  if (!covers(await readCommerce(order), order.quote, now)) return units
+  await requireAdministrator(order.userId, order.teamId)
+
+  for (const unit of units) {
+    if (unit.status !== 'reserved') continue
+    await withTransaction(async (session) => {
+      const current = await stockOrders().findOne(
+        {
+          _id: unit._id,
+          status: 'reserved',
+          refundRequested: { $ne: true },
+          deliveryPaused: { $ne: true },
+        },
+        { session },
+      )
+
+      if (!current) return
+      const healthy = await stockMachines().findOne(
+        {
+          ...healthyMachine(now),
+          orderId: current._id,
+          generation: current.generation,
+        },
+        { session },
+      )
+
+      if (!healthy) {
+        await stockOrders().updateOne(
+          { _id: current._id, status: 'reserved' },
+          {
+            $set: {
+              linkIssue: 'machine_unavailable',
+              machineUnavailableAt: current.machineUnavailableAt ?? now,
+            },
+          },
+          { session },
+        )
+
+        return
+      }
+      const deviceId = randomUUID()
+      const claimed = await stockOrders().updateOne(
+        {
+          _id: current._id,
+          status: 'reserved',
+          refundRequested: { $ne: true },
+          deliveryPaused: { $ne: true },
+        },
+        {
+          $set: { status: 'linked', deviceId, linkedAt: now },
+          $unset: { linkIssue: '', machineUnavailableAt: '' },
+        },
+        { session },
+      )
+
+      if (!claimed.matchedCount) return
+      await insertBoxAgentDevice(
+        current.userId,
+        {
+          deviceId,
+          label: 'Cloud computer',
+          platform: 'linux',
+          allowLocalExec: false,
+          box: { provider: 'stock', teamId: current.teamId },
+        },
+        undefined,
+        false,
+        session,
+      )
+    })
+  }
+
+  return ordersInPurchase(purchaseId)
+}
+
+/** Keeps the one-unit API's previous error behavior while purchases use per-unit waiting reasons. */
 export async function linkPaidOrder(
   orderId: string,
   readCommerce: ReadCommerce,
   now = new Date(),
 ): Promise<StockOrder> {
-  const read = async () => {
-    const order = await stockOrders().findOne({ _id: orderId })
+  const requested = await stockOrders().findOne({ _id: orderId })
 
-    if (!order) throw new AppError(404, 'not_found', 'Order not found')
+  if (!requested) throw new AppError(404, 'not_found', 'Order not found')
+  const units = await linkPaidPurchase(purchaseIdOf(requested), readCommerce, now)
+  const linked = units.find((order) => order._id === orderId) ?? requested
 
-    return order
-  }
-  const order = await read()
+  if (
+    linked.status === 'reserved' &&
+    linked.linkIssue === 'machine_unavailable' &&
+    unitCount(requested.quote) === 1
+  )
+    throw new AppError(409, 'machine_unavailable', 'The computer is not ready')
 
-  if (order.status === 'linked') return order
-  if (!covers(await readCommerce(order), order.quote, now)) return order
-  await requireAdministrator(order.userId, order.teamId)
-  await withTransaction(async (session) => {
-    const deviceId = randomUUID()
-    const claimed = await stockOrders().updateOne(
-      { _id: orderId, status: 'reserved' },
-      { $set: { status: 'linked', deviceId, linkedAt: now } },
-      { session },
-    )
-
-    if (!claimed.matchedCount) return
-    const healthy = await stockMachines().findOne(
-      { ...eligibleMachines(now), orderId, generation: order.generation },
-      { session },
-    )
-
-    if (!healthy) throw new AppError(409, 'machine_unavailable', 'The computer is not ready')
-    await insertBoxAgentDevice(
-      order.userId,
-      {
-        deviceId,
-        label: 'Cloud computer',
-        platform: 'linux',
-        allowLocalExec: false,
-        box: { provider: 'stock', teamId: order.teamId },
-      },
-      undefined,
-      false,
-      session,
-    )
-  })
-
-  return read()
+  return linked
 }
+
+const unitCount = (quote: StockQuote) => quote.units ?? 1

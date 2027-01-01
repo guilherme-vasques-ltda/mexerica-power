@@ -14,7 +14,7 @@ import { startDesktop } from './desktop.ts'
 import { artifacts, freePorts, signInCode, spawn, stopAll, until } from './processes.ts'
 import { initiateReplicaSet, startMongo } from './stack.ts'
 import { openFromSearch } from './ui.ts'
-import { nameDevice } from './vault-entries-ui.ts'
+import { addNamedKey, nameDevice } from './vault-entries-ui.ts'
 
 import type { Desktop } from './desktop.ts'
 
@@ -115,7 +115,7 @@ try {
   await page.locator('input[placeholder="000000"]').fill(signInCode(email) ?? '')
   await openVault()
   await page.getByRole('button', { name: 'Add this computer' }).click()
-  await page.getByRole('heading', { name: 'Items' }).waitFor()
+  await page.getByRole('button', { name: 'Add', exact: true }).waitFor()
   const mine = ((await ok('GET', '/vault/devices')).devices as Json[])[0]!.id as string
 
   // A fixed name for this computer, so the screenshots do not show the host's.
@@ -133,6 +133,7 @@ try {
   check('a second device waits for approval', added.state === 'pending')
 
   // A new item goes to the device that saves it.
+  await addNamedKey(page)
   await page.getByRole('textbox', { name: 'Name' }).fill('github-token')
   await page.getByRole('textbox', { name: 'Value' }).fill(VALUE)
   await page.getByRole('button', { name: 'Save', exact: true }).click()
@@ -151,20 +152,24 @@ try {
     ((await ok('GET', '/vault/devices')).devices as Json[]).every((d) => d.state === 'enrolled'),
   )
   check('approval wraps nothing', (await holders()).join() === mine)
+  await addNamedKey(page)
   await page.getByRole('textbox', { name: 'Name' }).fill('new-item')
   await page.getByText('Studio Mac').first().waitFor()
   await shot('2-new-item-defaults-to-this-device')
-  await page.getByRole('textbox', { name: 'Name' }).fill('')
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click()
 
   // Shared with the Studio Mac from the item's row, saved on the tick; its key opens the value there.
-  const sharedWith = (name: string) =>
-    page
-      .getByText(name, { exact: true })
-      .locator('xpath=ancestor::div[.//button[@aria-label="Shared with"]][1]')
-      .getByRole('button', { name: 'Shared with' })
+  const openSharedWith = async (name: string) => {
+    const line = page.getByRole('listitem').filter({ hasText: name })
+    const closed = line.locator('button[aria-expanded="false"]').filter({ hasText: name })
+
+    await line.first().waitFor()
+    if (await closed.isVisible()) await closed.click()
+    await line.getByRole('button', { name: 'Shared with' }).click()
+  }
   const picker = page.getByRole('dialog', { name: 'Computers' })
 
-  await sharedWith('github-token').click()
+  await openSharedWith('github-token')
   await picker.getByRole('checkbox', { name: 'Studio Mac' }).click()
   await until('the share', async () => (await holders()).length === 2)
   await picker.getByText('2 of 2 selected').waitFor()
@@ -226,12 +231,13 @@ try {
   const read = () => asBox('GET', `/vault/computer/items/deploy-key?user=${String(joined.userId)}`)
 
   await openVault(true)
+  await addNamedKey(page)
   await page.getByRole('textbox', { name: 'Name' }).fill('deploy-key')
   await page.getByRole('textbox', { name: 'Value' }).fill(VALUE)
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await page.getByText('Saved deploy-key').waitFor()
   check('a computer cannot read an item not shared with it', (await read()).status === 404)
-  await sharedWith('deploy-key').click()
+  await openSharedWith('deploy-key')
   await picker.getByRole('checkbox', { name: 'Build box' }).click()
   await until('the share', async () => (await read()).status === 200)
   await page.keyboard.press('Escape')
@@ -242,7 +248,7 @@ try {
   )
 
   // A share chosen from an older read is refused, and the list stays open to say so.
-  await sharedWith('deploy-key').click()
+  await openSharedWith('deploy-key')
   const current = (await ok('GET', '/vault/items/deploy-key')).item as Json
 
   await ok('PUT', '/vault/items/deploy-key', {
@@ -260,7 +266,7 @@ try {
 
   await ok('POST', '/vault/devices', { name: 'Office iMac', publicKey: pendingKey })
   await openVault(true)
-  await sharedWith('deploy-key').click()
+  await openSharedWith('deploy-key')
   const waiting = picker.getByRole('checkbox', { name: 'Office iMac' })
 
   check('a computer waiting for approval cannot be picked', await waiting.isDisabled())

@@ -13,6 +13,7 @@ import {
 } from '@/lib/agent/tools-skilled/decision-fields'
 import { toolError } from '@/lib/mcp/protocol'
 import { decisionFilesEnabled } from '@/mexerica/decision-files'
+import { NOT_ASKED } from '@/mexerica/not-asked'
 
 import { decisionToolModule } from './decisions'
 
@@ -58,12 +59,15 @@ export async function askOwner(
       }).catch((err: unknown) => toolError(err instanceof Error ? err.message : String(err)))
     : toolError('No decision card here.')
 
-  return result.isError
-    ? {
-        error: result.content.map((part) => (part.type === 'text' ? part.text : '')).join(''),
-        next: 'The post went out. Ask with request_user_decision; do not post again.',
-      }
-    : result.structuredContent
+  if (!result.isError) return result.structuredContent
+  const error = result.content.map((part) => (part.type === 'text' ? part.text : '')).join('')
+
+  return {
+    error,
+    next: error.startsWith(NOT_ASKED)
+      ? 'The post went out with no card. Follow the message above, then post the result and say no card is waiting.'
+      : 'The post went out. Ask with request_user_decision; do not post again.',
+  }
 }
 
 // How a post's last sentence reads when it asks or offers something.

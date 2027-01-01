@@ -77,12 +77,13 @@ test('the sections come in plain words, in the agreed order', () => {
       'Account',
       'Appearance',
       'Notices and focus',
+      'Privacy and security',
       'Agents',
       'AI and voice',
       'Keys and passwords',
-      'Team and plan',
       'Computers',
-      'Privacy and security',
+      'People',
+      'Plan and usage',
       'Help',
       'Advanced',
       'Elsewhere in the app',
@@ -322,18 +323,32 @@ test('My pages is found only on a server that publishes pages, and search finds 
   assert.ok(keysOf(filterSettingsNavGroups(groups(true), 'mexerica.page')).includes(PAGES_SECTION))
 })
 
-test('the Simple list has ten pages, and the Complete one only adds Advanced', () => {
+test('the Simple list has eleven pages, and the Complete one only adds Advanced', () => {
   const groups = unifiedSettingsGroups(everything(), ALL_OFFERS)
   const pages = (full: boolean, section = 'account.profile') =>
     keysOf(settingsPageList(groups, { full, section }))
 
-  assert.equal(pages(false).length, 10)
+  assert.equal(pages(false).length, 11)
   assert.deepEqual(
     pages(true).filter((key) => key !== 'page.advanced'),
     pages(false),
   )
   assert.ok(pages(true).includes('page.advanced'))
   assert.ok(pages(false, 'workspace.webhooks').includes('page.advanced'), 'the page in view shows')
+})
+
+test("what is the person's stays apart from what is the team's, under the name of the team", () => {
+  const list = settingsPageList(unifiedSettingsGroups(everything(), ALL_OFFERS), {
+    full: false,
+    section: '',
+    teamName: 'Example',
+  })
+  const under = (title: string) =>
+    list.find((group) => group.title === title)?.items.map((item) => item.label)
+
+  assert.deepEqual(under('Team: Example'), ['People', 'Plan and usage'])
+  assert.ok(under('You')?.includes('Privacy and security'))
+  assert.ok(under('Your Agents')?.includes('Computers'))
 })
 
 test('a page shows only when this server offers something on it', () => {

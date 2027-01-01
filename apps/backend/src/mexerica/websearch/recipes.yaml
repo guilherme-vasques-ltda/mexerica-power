@@ -1,10 +1,13 @@
 version: 1
+# Exa without a key is offered for trying it out, and DuckDuckGo does not allow its results inside
+# another service, so neither runs unless whoever runs the server names it in
+# MEXERICA_WEBSEARCH_ENABLED_RECIPES.
 recipes:
   - name: exa-public
     kind: search
     tier: free
     priority: 10
-    enabledByDefault: true
+    enabledByDefault: false
     pricing:
       perCallUsd: 0
       perItemUsd: 0
@@ -26,7 +29,7 @@ recipes:
     kind: search
     tier: free
     priority: 20
-    enabledByDefault: true
+    enabledByDefault: false
     pricing:
       perCallUsd: 0
       perItemUsd: 0
@@ -177,7 +180,7 @@ recipes:
     kind: social
     tier: free
     priority: 20
-    enabledByDefault: true
+    enabledByDefault: false
     platform: reddit
     pricing:
       perCallUsd: 0
@@ -200,7 +203,7 @@ recipes:
     kind: social
     tier: free
     priority: 30
-    enabledByDefault: true
+    enabledByDefault: false
     platform: x
     pricing:
       perCallUsd: 0

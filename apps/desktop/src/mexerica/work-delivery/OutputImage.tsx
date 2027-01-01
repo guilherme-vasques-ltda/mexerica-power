@@ -129,7 +129,7 @@ export function OutputImage({
           images={[
             svg
               ? { fileName, svg: { teamId, sessionId, groupId, fileId } }
-              : { fileName, url: url ?? '' },
+              : { id: fileId, fileName, url: url ?? '' },
           ]}
           index={open ? 0 : null}
           onIndexChange={(index) => {

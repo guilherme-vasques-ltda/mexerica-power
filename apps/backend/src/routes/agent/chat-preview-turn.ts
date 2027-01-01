@@ -68,6 +68,7 @@ import { admitTurnToPause, startedByPerson } from '@/mexerica/turn-pause/admissi
 import { turnPausing } from '@/mexerica/turn-pause/turn-wiring'
 import { restartedToolText } from '@/mexerica/turn-restart/tool-text'
 import { runTurnKey } from '@/mexerica/turn-undo/reply-key'
+import { watchTurnExecution } from '@/mexerica/work-executor/turn'
 
 import { previewTurnAccess, renewPreviewTurnEnv } from './chat-preview-access'
 import { finishAnsweredTurn } from './chat-preview-empty-reply'
@@ -139,6 +140,19 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
   const executionId = run.executionId ?? randomUUID()
   const startedAt = Date.now()
   const acc = { text: '', reasoning: '' }
+  const execution = watchTurnExecution(
+    {
+      sessionId,
+      teamId,
+      userId,
+      runtimeId: args.endpoint.runtimeId,
+      startedAt: new Date(startedAt),
+      // A compaction is housekeeping, not the work's turn.
+      skip: compact || Boolean(args.onManualCompaction),
+      key: executionId,
+    },
+    args.onTurnUsage,
+  )
   const orderedParts = createPreviewAssistantPartAccumulator()
   const toolLog = createPreviewToolLog()
   const calls = callsById(args.endpoint.provider, toolLog.states)
@@ -226,6 +240,8 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
   ])
   const clearActiveTurn = (options?: { preserveHandoff?: boolean }) =>
     prepared.clearActiveTurn(options)
+
+  if (isCompactCommandText(prepared.text)) execution.skip()
 
   if (args.observeRepeatedFailures && !prepared.carried.every(isAutomationQueueEntry))
     repeats.stopFailures()
@@ -434,7 +450,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
 
           return
         }
-        if (!consumeTurnUsage(update, args.onTurnUsage)) return
+        if (!consumeTurnUsage(update, execution.usage)) return
         steer.observe(update)
         if (update.kind === 'steering') {
           spokenTo = true
@@ -557,7 +573,10 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
       prompt.catch(() => {})
       void journal.end()
       await receipt.accepted
-      if (!wait || receipt.accepted) await persistHandedOff(restartedToolText(args.locale))
+      if (!wait || receipt.accepted) {
+        await execution.handOff()
+        await persistHandedOff(restartedToolText(args.locale))
+      }
       await clearActiveTurn({ preserveHandoff: true })
 
       return
@@ -580,6 +599,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
       )
     if (!isolated && lostToReattach(err, state.signal)) {
       lost.abort(new RunHandoff('connection lost'))
+      if (!wait || receipt.accepted) await execution.handOff()
       await persistHandedOff(CONNECTION_LOST_TOOL_ERROR, {
         onLocalDisconnect: args.endpoint.local ? state.emit : undefined,
       })
@@ -592,24 +612,30 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
     }
     await noteOutdated(err, args.endpoint.local)
     const timedOut = err instanceof TriggerTimedOut
+    const redialing = !compact && !isolated && !wait && handOff.waitsOutRedial(err)
     const resent =
-      !compact &&
-      !timedOut &&
-      !isolated &&
-      !receipt.deliveryId &&
-      (Boolean(
-        wait &&
-        Date.now() < Date.parse(wait.expiresAt) &&
-        (agentHostAway(err) || err instanceof OpenAbConnectionLostError),
-      ) ||
-        resentAfter(err, args, { ...acc, tools: ranToolCount(toolLog.list()) }))
+      redialing ||
+      (!compact &&
+        !timedOut &&
+        !isolated &&
+        !receipt.deliveryId &&
+        (Boolean(
+          wait &&
+          Date.now() < Date.parse(wait.expiresAt) &&
+          (agentHostAway(err) || err instanceof OpenAbConnectionLostError),
+        ) ||
+          resentAfter(err, args, { ...acc, tools: ranToolCount(toolLog.list()) })))
     const requeued = resent && (await handOff.requeue(prepared.carried, steered, false, err))
 
-    if (!resent && (!wait || receipt.accepted)) await persistInterrupted(err)
+    // A send that will be sent again, or that no computer took, never ran.
+    if (!resent && (!wait || receipt.accepted)) {
+      await persistInterrupted(err)
+      execution.end(state.signal.aborted ? 'interrupted' : 'failed')
+    }
 
     state.unbind()
     await clearActiveTurn()
-    if (!compact && !timedOut && !isolated && !wait && !state.handedOff())
+    if (!compact && !timedOut && !isolated && !wait && !redialing && !state.handedOff())
       await fallBackAfterFailure(sessionId, err, actorUserId)
     // Handoff errors belong to the continuation; the original run is closed.
     if (timedOut || !state.handedOff()) throw queuedRefusal(err, requeued)
@@ -623,13 +649,18 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
     try {
       if (wait) {
         await receipt.accepted
-        if (receipt.accepted) await persistInterrupted(state.signal.reason)
+        if (receipt.accepted) {
+          execution.end('interrupted')
+          await persistInterrupted(state.signal.reason)
+        }
       } else if (
         prepared.publicSearchRevision ||
         !(await prompt).unsent ||
         !(await handOff.requeue(prepared.carried, steered, true))
-      )
+      ) {
+        execution.end('interrupted')
         await persistInterrupted(state.signal.reason)
+      }
     } finally {
       await clearActiveTurn()
     }
@@ -642,6 +673,9 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
   await receipt.accepted
   const completed = await prompt
   const cancelled = completed.stopReason === 'cancelled'
+
+  if (!completed.unsent)
+    execution.end(completed.stopReason === 'end_turn' ? 'normal' : 'interrupted')
 
   if (compact && cancelled) {
     await clearActiveTurn()

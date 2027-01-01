@@ -479,6 +479,7 @@ final class ChatSession {
             await reactionsRead
             try Task.checkCancellation()
             if let shown, streaming || signature() != shown { return }
+            setAsideUnsent(from: detail)
             loadError = nil
             waitsForConnection = false
             fromDevice = false
@@ -548,10 +549,13 @@ final class ChatSession {
     }
 
     /// One read at a time: a second one would replay the same run again.
-    private var loading = false
+    private(set) var loading = false
 
     /// A turn this device started is still streaming into this session.
     var streaming: Bool { streamTask != nil || submitting }
+
+    /// A message waiting here, or left by a failed turn the server is not known to have stored: letting the chat go loses it.
+    var holdsUnsent: Bool { !queued.isEmpty || !unsent.isEmpty || (error != nil && signature() != lastSyncedSignature) }
 
     /// A reopened chat keeps showing what it has while this reads it again,
     /// unless its own turn is still streaming into it.
@@ -624,7 +628,6 @@ final class ChatSession {
         // Photos go through the transfer store like every other attachment (MEP-392): the
         // conversation keeps only the reference, never the bytes embedded in the history.
         let uploads = attachments
-        failedSubmission = nil
         error = nil
         sending = Sending(submission: submission)
         let progress = sending!.progress
@@ -650,22 +653,31 @@ final class ChatSession {
                 if kept, !Task.isCancelled, keepsAfter(error) { return MexericaOfflineSend.shared.sender.release(message.id) }
                 MexericaOfflineSend.shared.sender.discard(message.id)
                 if !Task.isCancelled { self.error = error.localizedDescription }
-                failedSubmission = submission
+                unsent.append(submission)
             }
         }
     }
 
-    var failedSubmission: ComposerSubmission?
+    /// Messages the server does not have, offered one at a time.
+    private(set) var unsent: [ComposerSubmission] = []
+    /// The one offered now; set to nil, it makes way for the next.
+    var failedSubmission: ComposerSubmission? {
+        get { unsent.first }
+        set { unsent.replaceSubrange(..<min(1, unsent.count), with: newValue.map { [$0] } ?? []) }
+    }
+    func keepUnsent(_ submission: ComposerSubmission) { unsent.append(submission) }
     /// The unsent message the composer takes back for editing.
     var editingSubmission: ComposerSubmission?
 
     /// Sends the unsent message again as it was.
     func retryFailed() {
-        guard let submission = failedSubmission else { return }
-        failedSubmission = nil
-        guard canSubmit else { failedSubmission = submission; return }
+        // The others wait aside: one still shown would refuse this send.
+        let all = unsent
+        unsent = []
+        guard let submission = all.first, canSubmit else { unsent = all; return }
         error = nil
         send(submission, action: .retry)
+        unsent += all.dropFirst()
     }
 
     /// The signed-in person's id: whose prompts a failed turn's Retry may resend.
@@ -703,9 +715,22 @@ final class ChatSession {
     /// along with the next send, which the server refuses as a batch.
     private func rejectUnadmittedSubmission(_ pending: (id: String, submission: ComposerSubmission)?) {
         guard let pending else { return }
-        failedSubmission = pending.submission
+        unsent.append(pending.submission)
         MexericaOfflineSend.shared.sender.discard(pending.id)
         messages.removeAll { $0.id == pending.id }
+    }
+
+    /// The message of the latest turn, if that turn failed.
+    @ObservationIgnored private var failedSend: (id: String, submission: ComposerSubmission)?
+
+    /// A failed turn can leave a message the server never stored. Before the server's history
+    /// replaces this one, that message moves out of it, to be retried or edited.
+    private func setAsideUnsent(from detail: AgentConversationDetail) {
+        // One older than the messages read is not known to be missing.
+        guard let failedSend, let index = messages.lastIndex(where: { $0.id == failedSend.id }),
+              baseIndex + index >= detail.messagesFirstIndex ?? 0,
+              !detail.messages.contains(where: { $0.id == failedSend.id }) else { return }
+        rejectUnadmittedSubmission(failedSend)
     }
 
     private func showQueued(_ item: AgentChatAPI.QueuedMessage) {
@@ -806,7 +831,7 @@ final class ChatSession {
             keepForLater(submission)
         } catch {
             self.error = error.localizedDescription
-            failedSubmission = submission
+            unsent.append(submission)
         }
     }
 
@@ -1213,6 +1238,7 @@ final class ChatSession {
             continuing: turnLatency?.streamId == options.streamId ? turnLatency : nil)
         turnLatency = measurement
         streamTask?.cancel()
+        failedSend = nil
         following = options.explicitResume
         cancelBacklogFlush()
         transportStreaming = true
@@ -1262,6 +1288,7 @@ final class ChatSession {
                     finishTurn(error: nil, outcome: .offline)
                     return
                 case .failed(let message):
+                    failedSend = options.submission
                     finishTurn(error: message)
                     return
                 case .follow(let streamId):
@@ -1298,6 +1325,8 @@ final class ChatSession {
             if stoppedByUser { messages[i].stoppedByUser = true }
         }
         let wasStopped = stoppedByUser
+        // Over: a reopen reads this chat again, and a store may let it go.
+        streamTask = nil
         transportStreaming = false
         isStopping = false
         phaseLabel = nil
@@ -1364,6 +1393,7 @@ final class ChatSession {
         }
         fromDevice = false
         followRewinds(detail)
+        setAsideUnsent(from: detail)
         let serverTotal = (detail.messagesFirstIndex ?? 0) + detail.messages.count
         let localTotal = baseIndex + messages.count
         guard rewound || serverTotal >= localTotal, !detail.messages.isEmpty else { return }
@@ -1447,12 +1477,15 @@ final class ChatSession {
         followRewinds(detail)
     }
 
+    /// Something here moves on without the server announcing it.
+    var movesOn: Bool { isStreaming || waitsForConnection || loadError != nil || !serverQueued.isEmpty }
+
     /// Idle poll: the Claude Code runtime can start turns on its own
     /// (scheduled wake-ups); attach to them, or pick up what it persisted.
-    func pollWhileIdle() async {
+    func pollWhileIdle(pause: () async -> Void = { try? await Task.sleep(for: .seconds(3)) }) async {
         if !isNew { Task { await turnPause.read() } }
         while !Task.isCancelled {
-            try? await Task.sleep(for: .seconds(3))
+            await pause()
             if waitsForConnection, !Task.isCancelled { await load() }
             guard !Task.isCancelled, loaded, loadError == nil, !isNew, !submitting else { continue }
             Task { await turnPause.read(olderThan: TurnPauses.sessionLifetime) }
@@ -1476,6 +1509,7 @@ final class ChatSession {
             let follow = RuntimeTranscript.runToFollow(active: detail.activeRun?.streamId, attached: attached, stopped: endedStreamId)
             let mayMove = attached == nil ? signature() == previousSignature : isNativeRuntime && !awaitingAdmission
             if let follow, mayMove {
+                setAsideUnsent(from: detail)
                 RuntimeTranscript.adopt(
                     snapshot: detail.messages,
                     firstIndex: detail.messagesFirstIndex,
@@ -1946,13 +1980,12 @@ final class ChatSession {
         // The first PUT of a new conversation binds it to its runtime.
         let binding = messages.count == 1 && baseIndex == 0 ? runtime : nil
         do {
-            let skipped = try await AgentChatAPI.putTranscript(
+            let stored = try await AgentChatAPI.putTranscript(
                 token: token, teamId: teamId, sessionId: sessionId, title: title,
                 messages: wire, baseIndex: transcriptFullResend ? nil : (transcriptRebasedTo ?? baseIndex),
                 agentRuntime: binding?.provider.rawValue, runtimeId: binding?.id
             )
-            lastSyncedSignature = sig
-            if skipped != nil { transcriptOwnedByServer = true }
+            synced(stored: stored, signature: sig)
         } catch AgentChatAPI.Conflict.transcriptOutOfSync(let stored) {
             if let stored, transcriptRebasedTo == nil, !transcriptFullResend {
                 transcriptRebasedTo = stored
@@ -1960,16 +1993,21 @@ final class ChatSession {
                 transcriptFullResend = true
             }
             // One retry with the adjusted base; give up quietly otherwise.
-            if (try? await AgentChatAPI.putTranscript(
+            if let stored = try? await AgentChatAPI.putTranscript(
                 token: token, teamId: teamId, sessionId: sessionId, title: title,
                 messages: wire, baseIndex: transcriptFullResend ? nil : transcriptRebasedTo
-            )) != nil {
-                lastSyncedSignature = sig
+            ) {
+                synced(stored: stored, signature: sig)
             }
         } catch {
             // Best effort; the backend syncs its own copy at turn end.
             debugLog("transcript sync failed")
         }
+    }
+
+    /// A skipped transcript means the server keeps its own: stop writing over it.
+    private func synced(stored: Bool, signature: Int) {
+        if stored { lastSyncedSignature = signature } else { transcriptOwnedByServer = true }
     }
 
     // MARK: - Helpers

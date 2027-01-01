@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
 <resources>
     <string name="composer_draft_save_failed">Dieser Entwurf konnte nicht gespeichert werden. Gib Speicherplatz frei und versuche es erneut.</string>
     <string name="composer_voice_unavailable">Wähle ein Team und bestätige deine KI-Freigabe, um die Spracheingabe zu nutzen.</string>
@@ -113,7 +114,7 @@
     <string name="composer_loading_attachments">Anhänge werden geladen…</string>
     <string name="composer_save_file">%1$s speichern</string>
     <string name="composer_downloading">Herunterladen…</string>
-    <string name="composer_attachments_expired">Anhänge abgelaufen oder nicht verfügbar</string>
+    <string name="composer_attachments_expired">Datei abgelaufen – nicht mehr verfügbar.</string>
     <string name="composer_save_failed">Die Datei konnte nicht gespeichert werden. Versuche es erneut.</string>
     <string name="composer_retry_attachments">Anhänge erneut versuchen</string>
     <string name="composer_no_computers_connected">Keine Computer verbunden</string>

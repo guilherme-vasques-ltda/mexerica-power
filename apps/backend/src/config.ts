@@ -76,6 +76,7 @@ import { mexericaAccountErasureConfig } from './config/mexerica-account-erasure'
 import { mexericaOriginErasureConfig } from './config/mexerica-origin-erasure'
 import { mexericaPersonalTasksConfig } from './config/mexerica-personal-tasks'
 import { mexericaAgentExchangesConfig } from './config/mexerica-agent-exchanges'
+import { mexericaOwedWakesConfig } from './config/mexerica-owed-wakes'
 import { mexericaPersonalNotesConfig } from './config/mexerica-personal-notes'
 import { mexericaPersonalPeopleConfig } from './config/mexerica-personal-people'
 import { mexericaPrivateRoomsConfig } from './config/mexerica-private-rooms'
@@ -154,6 +155,7 @@ export const config = {
   mexericaBergaUntil: bool('MEXERICA_BERGA_UNTIL', true),
   mexericaBergaConsultation: bool('MEXERICA_BERGA_CONSULTATION', false),
   mexericaBergaRequiredMethod: bool('MEXERICA_BERGA_REQUIRED_METHOD', true),
+  mexericaBergaProjects: bool('MEXERICA_BERGA_PROJECTS', false),
   mexericaBergaNoticeReplies: bool('MEXERICA_BERGA_NOTICE_REPLIES', true),
   mexericaBotStorage: mexericaBotStorageConfig(),
   mexericaWorkImages: bool('MEXERICA_WORK_IMAGES', true),
@@ -219,6 +221,7 @@ export const config = {
   mexericaAccountErasure: mexericaAccountErasureConfig(),
   mexericaPersonalTasks: mexericaPersonalTasksConfig(),
   mexericaAgentExchanges: mexericaAgentExchangesConfig(),
+  mexericaOwedWakes: mexericaOwedWakesConfig(),
   mexericaPersonalNotes: mexericaPersonalNotesConfig(),
   mexericaPersonalPeople: mexericaPersonalPeopleConfig(),
   mexericaPublicBots: mexericaPublicBotsConfig(),
@@ -230,6 +233,8 @@ export const config = {
   mexericaGoogleCalendar: mexericaGoogleCalendarConfig(),
   mexericaVaultEntries: mexericaVaultEntriesConfig(),
   mexericaReuseOpenClarifications: bool('MEXERICA_REUSE_OPEN_CLARIFICATIONS', true),
+  /** A person may keep an answer and have agents consult it before asking again. */
+  mexericaSavedAnswers: bool('MEXERICA_SAVED_ANSWERS', true),
   mexericaDecisionFiles: mexericaDecisionFilesConfig(),
   mexericaReactions: mexericaReactionsConfig(),
   mexericaMcpRecoveryNotices: bool('MEXERICA_MCP_RECOVERY_NOTICES', true),

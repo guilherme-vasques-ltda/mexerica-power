@@ -62,8 +62,8 @@ COPY grok-login.mjs antigravity-login.mjs antigravity-status.mjs antigravity-sta
 COPY mexerica/connect-ai-login.mjs /opt/nuphos-runtime/mexerica/
 # Mexerica: the IA do Mexerica relay acp-shim.mjs starts for OpenCode, and the OpenCode
 # modules acp-shim.mjs and opencode-session.mjs import.
-COPY mexerica/upload-fetch.mjs mexerica/antigravity-schedule.mjs mexerica/mexerica-ai.mjs mexerica/opencode-v2-config.mjs mexerica/opencode-model-choice.mjs \
-     mexerica/opencode-shell.mjs mexerica/opencode-call-first.mjs mexerica/opencode-config-home.mjs mexerica/vault-mask.mjs /opt/mexerica/
+COPY mexerica/upload-fetch.mjs mexerica/antigravity-schedule.mjs mexerica/mexerica-ai.mjs mexerica/pi-approvals.mjs mexerica/opencode-v2-config.mjs mexerica/opencode-model-choice.mjs \
+     mexerica/opencode-shell.mjs mexerica/opencode-call-first.mjs mexerica/opencode-config-home.mjs mexerica/opencode-subagents.mjs mexerica/silent-mcp.mjs mexerica/vault-mask.mjs mexerica/search-asks.mjs mexerica/dsh-page-asks.mjs /opt/mexerica/
 # COPY --chmod also affects newly created destination directories.
 # Runtime helpers must be traversable by the non-root init and agent containers.
 RUN chmod 755 /opt/nuphos-runtime /opt/nuphos-runtime/mexerica \
@@ -170,7 +170,8 @@ ENV OPENAB_AGENT_COMMAND="node /opt/acp-shim.mjs opencode" \
 # Hermes Agent speaks ACP itself too, but ships no binaries and its PyPI package is stale:
 # the tagged source installs from its own uv.lock, on the only Python it supports (3.14),
 # with the uv build Hermes's own installer pins. On-demand installs stay off: they build
-# a second environment, without ACP, and every later start moves to it.
+# a second environment, without ACP, and every later start moves to it. So a provider's
+# SDK comes in here: Anthropic, and the others that speak its API, need `anthropic`.
 FROM common AS hermes
 # The sign-in's provider list, regenerated from the pinned Hermes below and compared.
 COPY hermes-providers.py /tmp/hermes-providers.py
@@ -197,7 +198,7 @@ RUN arch=$(uname -m) \
  && cd /opt/hermes \
  && UV_NO_CONFIG=1 UV_CACHE_DIR=/tmp/uv-cache UV_PYTHON_INSTALL_DIR=/opt/hermes-python \
       UV_PROJECT_ENVIRONMENT=/opt/hermes/.venv \
-      /tmp/uv sync --frozen --no-dev --extra acp --python 3.14.8 --compile-bytecode \
+      /tmp/uv sync --frozen --no-dev --extra acp --extra anthropic --python 3.14.8 --compile-bytecode \
  && rm -rf /tmp/uv /tmp/uv.tar.gz /tmp/hermes.tar.gz /tmp/uv-cache \
  && chmod -R a+rX /opt/hermes /opt/hermes-python \
  && ln -s /opt/hermes/.venv/bin/hermes /usr/local/bin/hermes \

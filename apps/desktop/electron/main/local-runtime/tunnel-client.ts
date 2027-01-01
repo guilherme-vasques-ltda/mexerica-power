@@ -4,6 +4,7 @@ import { InstanceStreams } from './instance-streams.ts'
 import { reportMetrics } from './metrics-report.ts'
 import { projectTransport, promptEcho } from './project-transport.ts'
 import { agentsInTurn, agentsKnownIdle } from './runtime-turn.ts'
+import { TUNNEL_IDLE_TIMEOUT_MS, tunnelIdleTimeout } from './tunnel-idle.ts'
 import { binaryFrame, parseFrame } from './tunnel-protocol.ts'
 import { connectLocalStream, onSocketEnd } from './tunnel-streams.ts'
 
@@ -22,17 +23,6 @@ const GONE_AFTER_MS = 30_000
 /** Wi-Fi often returns seconds after the wake, so for a while the redials stay close together. */
 const WAKE_WINDOW_MS = 30_000
 const WAKE_BACKOFF_MS = [500, 1_000, 2_000]
-
-/** The backend pings every 5s; silence this long means the socket is dead. */
-export const TUNNEL_IDLE_TIMEOUT_MS = 12_000
-
-/** A backend that says it pings faster is given proportionally less silence, never more. */
-export function tunnelIdleTimeout(heartbeatMs: unknown): number {
-  if (typeof heartbeatMs !== 'number' || !Number.isInteger(heartbeatMs) || heartbeatMs <= 0)
-    return TUNNEL_IDLE_TIMEOUT_MS
-
-  return Math.min(Math.max(Math.round(heartbeatMs * 2.4), 500), TUNNEL_IDLE_TIMEOUT_MS)
-}
 
 /** The socket in use, with the time of the last frame it received; unset until it opens. */
 type Live = { socket: SocketLike; dialedAt: number; lastFrameAt?: number; idleMs?: number }
@@ -135,9 +125,11 @@ export class RuntimeTunnelClient {
         fileImport: Boolean(this.deps.connectFile),
         conversationFiles: Boolean(this.deps.connectFile),
         folderCheck: Boolean(this.deps.connectFile),
+        unsentCheck: Boolean(this.deps.connectFile),
         secureFileRead: Boolean(this.deps.connectFile),
         whatsappBridge: Boolean(this.deps.connectWhatsapp),
         secureFileWrite: Boolean(this.deps.connectAttachments && this.deps.connectFile),
+        webSearchAsks: ['opencode', 'hermes', 'grok', 'dsh'],
       },
     })
   }
@@ -186,9 +178,14 @@ export class RuntimeTunnelClient {
   /** Silence counts from the last thing the open socket received, its opening included. */
   private armIdle(live: Live, lastFrameAt = live.lastFrameAt): void {
     live.lastFrameAt = lastFrameAt
+    const received = live.socket.bytesReceived?.()
+
     clearTimeout(this.idleTimer)
     this.idleTimer = setTimeout(() => {
       if (this.live !== live) return
+      // A large message still arriving is not silence: the pings are queued behind it.
+      if (lastFrameAt !== undefined && live.socket.bytesReceived?.() !== received)
+        return this.armIdle(live)
       this.drop('idle')
       this.lost()
     }, live.idleMs ?? TUNNEL_IDLE_TIMEOUT_MS)

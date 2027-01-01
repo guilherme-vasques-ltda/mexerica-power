@@ -88,7 +88,7 @@ export function resourceStyle(resource: SessionResource): { icon: ReactNode; col
     // Links made before state types were stored keep the logo until Linear reports a change.
     if (!state)
       return {
-        icon: <img src="/linear.svg" alt="Linear" className={iconClass} />,
+        icon: <img data-public-media="" src="/linear.svg" alt="Linear" className={iconClass} />,
         color: 'session-resource-linear',
       }
 
@@ -103,7 +103,7 @@ export function resourceStyle(resource: SessionResource): { icon: ReactNode; col
   }
   if (resource.provider === 'slack')
     return {
-      icon: <img src="/slack.svg" alt="Slack" className={iconClass} />,
+      icon: <img data-public-media="" src="/slack.svg" alt="Slack" className={iconClass} />,
       color: 'text-secondary',
     }
   if (resource.provider === 'discord')

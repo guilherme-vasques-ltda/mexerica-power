@@ -17,6 +17,7 @@ export function SeatedMexeriquinha({ className }: { className?: string }) {
     >
       <MexeriquinhaImage art="base" state="livre" animate size={SIZE} className="size-full" />
       <img
+        data-public-media=""
         src="/mexerica/login/mexeriquinha-pernas.webp"
         alt=""
         draggable={false}

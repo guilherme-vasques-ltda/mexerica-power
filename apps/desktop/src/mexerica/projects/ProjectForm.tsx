@@ -1,10 +1,9 @@
 // The form of a project's page (MEP-500): a new project, or one to change, with its start-from-scratch
 // choice on this computer (MEP-1383).
 import { useMutation } from '@tanstack/react-query'
-import { FolderGit2 } from 'lucide-react'
+import { Folder, FolderGit2 } from 'lucide-react'
 import { useRef, useState } from 'react'
 
-import { AppAlertDialog } from '../../components/ui/alert-dialog'
 import { fieldClass } from '../../components/ui/input-group'
 import { toast } from '../../components/ui/toast'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
@@ -15,11 +14,11 @@ import { WorkflowsEntry } from '../projects-area/workflows/WorkflowsEntry'
 
 import { CategoryField } from './CategoryField'
 import { parseCategory } from './category-contract'
-import { createProject, removeProject } from './client'
-import { PROJECT_LIMITS, isBranchName } from './contract'
+import { PROJECT_LIMITS } from './contract'
 import { DriveFolderField } from './DriveFolderField'
-import { useProjectCloneEnabled } from './clone/projectClonePref'
 import { FormActions } from './FormActions'
+import { createFromForm } from './new/createFromForm'
+import { NewProjectFields } from './new/NewProjectFields'
 import { ProjectPageFrame } from './PageFrame'
 import { ProjectNotes } from './ProjectNotes'
 import { ProjectSections, SectionNav } from './ProjectSections'
@@ -30,16 +29,16 @@ import {
   useProjectNotesEnabled,
 } from './queries'
 import { RepoList } from './RepoList'
-import { draftOf, saveProject, withNewRepos } from './save'
-import { projectGone, projectSaveFailed } from './save-error'
-import { StartFromScratch } from './start/StartFromScratch'
-import { applyStart } from './start/applyStart'
+import { draftOf, draftProblem, saveProject, withNewRepos } from './save'
+import { projectSaveFailed } from './save-error'
 import { startErrorText } from './start/errorText'
 import { useStartChoice } from './start/useStartChoice'
 import { useFolderSection } from './useProjectSections'
+import { useRemoveProject } from './useRemoveProject'
 import { WhoSees } from './WhoSees'
 
 import type { ProjectDraft, ServerProject } from './contract'
+import type { ProjectKind } from './new/KindCards'
 import type { NoteInProgress } from './ProjectNotes'
 
 export function ProjectForm({
@@ -61,12 +60,13 @@ export function ProjectForm({
   const notesEnabled = useProjectNotesEnabled(teamId)
   const categoriesEnabled = useProjectCategoriesEnabled(teamId)
   const driveFolderEnabled = useProjectDriveFolderEnabled(teamId)
-  const [draft, setDraft] = useState(() => draftOf(project))
+  const [draft, setDraft] = useState<ProjectDraft>(() =>
+    project ? draftOf(project) : { ...draftOf(), visibility: 'private' },
+  )
+  const [kind, setKind] = useState<ProjectKind>('simple')
   const [revision, setRevision] = useState(project?.revision ?? 0)
-  const [removing, setRemoving] = useState(false)
   const [justSaved, setJustSaved] = useState(false)
   const notes = useRef<NoteInProgress>(null)
-  const cloneEnabled = useProjectCloneEnabled()
   const { start, changeStart, changeName, ready: startReady } = useStartChoice(teamId)
   const change = (patch: Partial<ProjectDraft>) => {
     setDraft((old) => ({ ...old, ...patch }))
@@ -86,7 +86,7 @@ export function ProjectForm({
       repos: withNewRepos(old.repos, project?.repos ?? [], saved.repos),
     }))
   }
-  const badBranch = draft.repos.some((repo) => !isBranchName(repo.branch))
+  const code = Boolean(project) || kind === 'code'
   const category = draft.category === undefined ? project?.category : draft.category
   const validCategory = !categoriesEnabled || category == null || Boolean(parseCategory(category))
 
@@ -101,16 +101,8 @@ export function ProjectForm({
         }
 
         if (project) return { saved: await saveProject(teamId, project.id, revision, input) }
-        const saved = await createProject(teamId, input)
 
-        if (!start.enabled) return { saved }
-
-        return await applyStart(teamId, saved, {
-          repoName: start.repoName,
-          ...(start.createGithub && start.owner
-            ? { github: { owner: start.owner, isPublic: start.isPublic } }
-            : {}),
-        })
+        return await createFromForm(teamId, input, kind, start)
       },
       onSuccess: async (outcome) => {
         // The page may stay open: the form goes on from this save.
@@ -134,19 +126,8 @@ export function ProjectForm({
     },
     queryClient,
   )
-  const remove = useMutation(
-    {
-      mutationFn: () => removeProject(teamId, project?.id ?? ''),
-      onSuccess: async () => {
-        await refreshProjects(teamId, userId)
-        onClose()
-      },
-      onError: (error: unknown) =>
-        toast.apiError(t('Could not delete the project'), projectGone(error)),
-    },
-    queryClient,
-  )
-  const busy = save.isPending || remove.isPending
+  const removal = useRemoveProject(teamId, project, onClose)
+  const busy = save.isPending || removal.pending
 
   return (
     <ProjectPageFrame
@@ -160,14 +141,20 @@ export function ProjectForm({
         className="mb-5 space-y-2 focus:outline-none"
       >
         <h1 className="flex items-center gap-2 text-[22px] font-semibold text-main">
-          <FolderGit2 className="size-5 text-secondary" aria-hidden />
+          {project ? (
+            <FolderGit2 className="size-5 text-secondary" aria-hidden />
+          ) : (
+            <Folder className="size-5 text-secondary" aria-hidden />
+          )}
           {project ? project.name : t('New project')}
         </h1>
-        <p className="text-[13px] text-secondary">
-          {t(
-            'Tasks and Bots in this project get its repositories, cloned on the computer they run on, and follow its instructions.',
-          )}
-        </p>
+        {project && (
+          <p className="text-[13px] text-secondary">
+            {t(
+              'Tasks and Bots in this project get its repositories, cloned on the computer they run on, and follow its instructions.',
+            )}
+          </p>
+        )}
       </header>
       {project && (
         <div className="mb-4 flex flex-wrap items-center gap-2">
@@ -176,70 +163,81 @@ export function ProjectForm({
         </div>
       )}
       {project && <SectionNav teamId={teamId} />}
-      <fieldset disabled={!editable || busy} className="space-y-4 text-[13px] text-main">
-        <label className="block space-y-1">
-          {t('Project name')}
-          <input
-            className={`${fieldClass} h-9 w-full px-3`}
-            maxLength={PROJECT_LIMITS.name}
-            value={draft.name}
-            onChange={(event) => change({ name: event.target.value })}
-          />
-        </label>
-        {categoriesEnabled && (
-          <CategoryField
-            category={category}
-            disabled={!editable || busy}
-            onChange={(category) => change({ category })}
-          />
-        )}
-        {!project && cloneEnabled && (
-          <StartFromScratch teamId={teamId} value={start} onChange={changeStart} />
-        )}
-        {project && (
-          <p className="text-[12px] text-secondary">
-            {perComputer
-              ? t('Default folder: {folder}', { folder: `~/${project.folder}` })
-              : t('Folder on each computer: {folder}', { folder: `~/${project.folder}` })}
-          </p>
-        )}
-        <RepoList
-          teamId={teamId}
-          editable={editable}
-          repos={draft.repos}
-          onChange={(repos) => change({ repos })}
-        />
-        <label className="block">
-          {t('Project instructions')}
-          <textarea
-            rows={5}
-            maxLength={PROJECT_LIMITS.instructions}
-            className={`${fieldClass} mt-1 w-full resize-y p-2.5`}
-            value={draft.instructions}
-            onChange={(event) => change({ instructions: event.target.value })}
-            placeholder={t(
-              'How to work in this project: stack, commands, rules. Each repository’s AGENTS.md still applies.',
+      {project ? (
+        <>
+          <fieldset disabled={!editable || busy} className="space-y-4 text-[13px] text-main">
+            <label className="block space-y-1">
+              {t('Project name')}
+              <input
+                className={`${fieldClass} h-9 w-full px-3`}
+                maxLength={PROJECT_LIMITS.name}
+                value={draft.name}
+                onChange={(event) => change({ name: event.target.value })}
+              />
+            </label>
+            {categoriesEnabled && (
+              <CategoryField
+                category={category}
+                disabled={!editable || busy}
+                onChange={(category) => change({ category })}
+              />
             )}
-          />
-        </label>
-        <WhoSees
-          teamId={teamId}
-          editable={editable}
-          visibility={draft.visibility}
-          memberIds={draft.memberIds}
-          onChange={change}
-        />
-      </fieldset>
-      {driveFolderEnabled && (
-        <DriveFolderField
+            <p className="text-[12px] text-secondary">
+              {perComputer
+                ? t('Default folder: {folder}', { folder: `~/${project.folder}` })
+                : t('Folder on each computer: {folder}', { folder: `~/${project.folder}` })}
+            </p>
+            <RepoList
+              teamId={teamId}
+              editable={editable}
+              repos={draft.repos}
+              onChange={(repos) => change({ repos })}
+            />
+            <label className="block">
+              {t('Project instructions')}
+              <textarea
+                rows={5}
+                maxLength={PROJECT_LIMITS.instructions}
+                className={`${fieldClass} mt-1 w-full resize-y p-2.5`}
+                value={draft.instructions}
+                onChange={(event) => change({ instructions: event.target.value })}
+                placeholder={t(
+                  'How to work in this project: stack, commands, rules. Each repository’s AGENTS.md still applies.',
+                )}
+              />
+            </label>
+            <WhoSees
+              teamId={teamId}
+              editable={editable}
+              visibility={draft.visibility}
+              memberIds={draft.memberIds}
+              onChange={change}
+            />
+          </fieldset>
+          {driveFolderEnabled && (
+            <DriveFolderField
+              teamId={teamId}
+              userId={userId}
+              folder={
+                (draft.driveFolder === undefined ? project.driveFolder : draft.driveFolder) ?? ''
+              }
+              editable={editable}
+              disabled={busy}
+              onChange={(driveFolder) => change({ driveFolder })}
+            />
+          )}
+        </>
+      ) : (
+        <NewProjectFields
           teamId={teamId}
           userId={userId}
-          folder={
-            (draft.driveFolder === undefined ? project?.driveFolder : draft.driveFolder) ?? ''
-          }
-          editable={editable}
-          disabled={busy}
-          onChange={(driveFolder) => change({ driveFolder })}
+          kind={kind}
+          onKind={setKind}
+          draft={draft}
+          onChange={change}
+          start={start}
+          onStart={changeStart}
+          busy={busy}
         />
       )}
       <FormActions
@@ -247,13 +245,13 @@ export function ProjectForm({
         editable={editable}
         busy={busy}
         justSaved={justSaved}
-        canSave={Boolean(draft.name.trim()) && startReady && validCategory}
-        onDelete={() => setRemoving(true)}
+        canSave={Boolean(draft.name.trim()) && (!code || startReady) && validCategory}
+        onDelete={removal.ask}
         onCancel={onClose}
         onSave={() => {
-          if (badBranch) toast.error(t('Check the branch names.'))
-          else if (draft.repos.length > PROJECT_LIMITS.repos)
-            toast.error(t('This project already has 20 repositories.'))
+          const problem = code && draftProblem(draft)
+
+          if (problem) toast.error(problem)
           else save.mutate()
         }}
       />
@@ -267,19 +265,7 @@ export function ProjectForm({
         </div>
       )}
       {project && <ProjectSections teamId={teamId} project={project} onSaved={savedBelow} />}
-      {removing && project && (
-        <AppAlertDialog
-          open
-          title={t('Delete {name}?', { name: project.name })}
-          description={`${t(
-            'If the project has its own Bot, that Bot and the tasks it opened are archived, even if still running. Other tasks and Bots stay, without the project. Clones already on computers are not deleted.',
-          )} ${t('Workflow runs still open are cancelled.')}`}
-          confirmLabel={t('Delete project')}
-          destructive
-          onConfirm={() => remove.mutate()}
-          onClose={() => setRemoving(false)}
-        />
-      )}
+      {removal.dialog}
     </ProjectPageFrame>
   )
 }

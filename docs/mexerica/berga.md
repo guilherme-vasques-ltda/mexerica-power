@@ -8,7 +8,7 @@ O Berga fica na barra lateral do Mexerica Desktop. Abra a conversa e diga o resu
 
 1. Abra o Berga. Se ainda não houver uma IA disponível, conecte um computador ou abra a Torre para acompanhar o trabalho existente.
 2. O Berga consulta os especialistas. Se faltar um, revise a proposta na Torre. O especialista começa sem conexões. Libere somente as que o trabalho exige.
-3. Na Torre, expanda o pedido. A primeira tarefa pode ficar com o Inbox e a segunda com a Agenda. As etapas que dependem de outra esperam pelo relatório dela.
+3. Na Torre, encontre o pedido pelo nome curto que o Berga deu a ele e expanda. A primeira tarefa pode ficar com o Inbox e a segunda com a Agenda. As etapas que dependem de outra esperam pelo relatório dela.
 4. Abra a etapa para conferir a execução. Perguntas ficam na Caixa de entrada. Uma ferramenta pode pedir aprovação na própria sessão de trabalho.
 5. O resultado consolidado volta à conversa de origem. **Parar pedido** impede novas etapas e pede a interrupção das que já começaram. Ações já concluídas permanecem válidas.
 
@@ -19,6 +19,16 @@ A Torre reúne os pedidos e as tarefas que você já pode ver. Uma tarefa delega
 No Desktop, a linha de um pedido pode mostrar **2 em andamento · 1 aguardando**. Você vê que parte do pedido continua enquanto outra espera. A espera pode ser uma pergunta para você, uma habilidade ou conta que falta, ou algo de fora da conversa. Uma etapa futura, como enviar o material depois de concluir a revisão, fica fora dessas contagens. Abra o pedido para ver os nomes das etapas e responder na conversa quando necessário.
 
 Se você pedir ajuda a um bot fora da especialidade dele, ele pode oferecer um repasse. Confira o destinatário e o texto antes de confirmar na Torre. A resposta só volta ao chat privado original enquanto ele continuar privado. Para envolver o bot de um colega, use uma conversa em grupo.
+
+## Trabalho para o Agente de um projeto
+
+Desligado por padrão. Quem administra o servidor liga com `MEXERICA_BERGA_PROJECTS=true`, e a área de Projetos precisa estar ligada.
+
+- O Berga vê só os projetos que a pessoa vê.
+- Ele passa trabalho ao Agente de um projeto **Só eu**, criado pela própria pessoa e aberto ao menos uma vez.
+- O servidor confere o acesso no pedido e de novo antes de cada etapa. Se o projeto deixar de ser **Só eu** ou for apagado, nenhuma etapa nova começa.
+- O Agente do projeto não lê nada fora dele. Por isso, uma etapa dele não pode depender do resultado de outro Agente.
+- O resultado volta à conversa do Berga, e o trabalho aparece também no projeto.
 
 ## Etapa com método obrigatório
 

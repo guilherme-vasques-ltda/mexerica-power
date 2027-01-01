@@ -46,6 +46,8 @@ class ChannelSession(
     title: String,
     private val transport: Transport,
     private val kept: LaunchChats.Login? = null,
+    /** False for a read ahead of the chat being opened, which only replaces what the device keeps. */
+    openKept: Boolean = true,
 ) {
     interface Transport : OpenQuestions.Source {
         suspend fun detail(tail: Int): AgentConversationDetail
@@ -220,6 +222,9 @@ class ChannelSession(
     /** The chat came on screen: its next read of the server says which mark it opens on. */
     fun opened() { openedOn = null }
     private var revision: List<Any?>? = null
+    /** How many messages the chat had at the read it shows; null until it shows one. */
+    var messageCount: Int? = null
+        private set
 
     /** Posts shown at once, until the chat returns them under the same id. */
     var sending by mutableStateOf<List<ChannelPost>>(emptyList())
@@ -431,11 +436,15 @@ class ChannelSession(
         }
     }
 
+    private var readsStarted = 0L
+    private var lastApplied = 0L
+
     /**
      * Who is here, then the full read when the chat changed: `force` reads it anyway, and without
      * `probe` only a pushed change does. False if it could not read.
      */
     suspend fun refresh(force: Boolean = false, probe: Boolean = true): Boolean {
+        val ticket = ++readsStarted
         try {
             coroutineScope {
                 // Presence changes without a post: a computer coming back changes only this list.
@@ -451,10 +460,14 @@ class ChannelSession(
                 if (changed) {
                     val detail = transport.detail(TAIL)
                     val present = listed.await()
-                    apply(detail, present)
-                    fromDevice = false
-                    readLost = false
-                    keep(detail, present)
+                    // The chat list reads a chat too: a read older than the one shown is dropped, however late it lands.
+                    if (ticket > lastApplied) {
+                        lastApplied = ticket
+                        apply(detail, present)
+                        fromDevice = false
+                        readLost = false
+                        keep(detail, present)
+                    }
                 }
                 else listed.await().let { if (it != agents) agents = it }
             }
@@ -511,6 +524,13 @@ class ChannelSession(
     var returning by mutableStateOf(false)
         private set
 
+    /** The pace of what is read beside the posts while the chat is on screen. */
+    internal val pace = ai.nuphos.android.mexerica.listchanges.ListChanges()
+
+    private var polls = 0
+    /** The chat reads itself while it is on screen. */
+    val onScreen get() = polls > 0
+
     /** Why the open chat is read again: the poll's tick, a pushed change, or the change stream coming up or going down. */
     private enum class Wake { TICK, CHANGED, UP, DOWN }
 
@@ -523,10 +543,11 @@ class ChannelSession(
      * missed some); it polls only while the stream is down. Its questions are polled either way.
      */
     suspend fun poll() {
+        polls++
         try {
             coroutineScope {
                 val wakes = Channel<Wake>(Channel.UNLIMITED)
-                launch { while (true) { wakes.send(Wake.TICK); delay(POLL_MS) } }
+                launch { while (true) { wakes.send(Wake.TICK); pace.pause(POLL_MS) { botWorking || !loaded || sending.isNotEmpty() } } }
                 launch { followChanges(wakes) }
                 var pushed = false
                 // One read at a time, so an older read never lands over a newer one.
@@ -539,13 +560,16 @@ class ChannelSession(
                 }
             }
         } finally {
+            polls--
+            pace.heard(up = false)
             returning = true
         }
     }
 
     /** Follows the team's changes, waking the chat for its own. */
-    private suspend fun followChanges(wakes: Channel<Wake>) = followChanges(down = { wakes.send(Wake.DOWN) }) {
-        transport.changes(opened = { wakes.trySend(Wake.UP) }) { sessionId ->
+    private suspend fun followChanges(wakes: Channel<Wake>) = followChanges(down = { pace.heard(up = false); wakes.send(Wake.DOWN) }) {
+        transport.changes(opened = { pace.heard(up = true); wakes.trySend(Wake.UP) }) { sessionId ->
+            if (sessionId == channelId || agents.any { it.sessionId == sessionId }) pace.heard()
             if (sessionId == channelId && changePending.compareAndSet(false, true)) wakes.trySend(Wake.CHANGED)
         }
     }
@@ -653,6 +677,7 @@ class ChannelSession(
         detail.title?.takeIf { it.isNotBlank() }?.let { title = it }
         faces = detail.faces
         groupPhoto = detail.groupPhoto
+        messageCount = detail.messageCount
         botId = detail.botId
         questionsBotId = detail.questionsBotId ?: detail.botId
         if (fresh) {
@@ -664,7 +689,7 @@ class ChannelSession(
     }
 
     // Last, once every property above holds its first value.
-    init { openOnKept() }
+    init { if (openKept) openOnKept() }
 
     companion object {
         /** Runs [changes] again whenever it ends, with backoff, until cancelled or it answers that the backend has none. */

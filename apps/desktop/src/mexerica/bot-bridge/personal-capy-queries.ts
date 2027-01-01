@@ -5,7 +5,7 @@ import { isAccountGone, isNetworkError, parseAtlasError } from '../../api/errors
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 
-import { root, trackCapyRead } from './personal-capy-health'
+import { lastAnswer, root, trackCapyRead } from './personal-capy-health'
 import { nextCapyPage, previousCapyPage } from './personal-capy-session'
 
 import type { BridgeOp } from '../../../shared/mexerica/bot-bridge'
@@ -26,8 +26,11 @@ export type ReadOp = Exclude<
   { kind: 'capy-send' | 'capy-link' | 'capy-save-file' | 'agent-connect' | 'agent-disconnect' }
 >
 export type Status = 'working' | 'waiting' | 'idle' | 'failed' | 'archived' | 'done'
-export type Front = { id: string; title: string; status: Status }
-export type Captain = {
+export type Ask = { kind?: string; text?: string }
+/** Absent on an older server and when Capy does not say. */
+type Waiting = { needsYou?: boolean; crewNeedsYou?: number; ask?: Ask }
+export type Front = Waiting & { id: string; title: string; status: Status }
+export type Captain = Waiting & {
   id: string
   name: string
   description: string
@@ -70,6 +73,8 @@ export type History = {
     id: string
     source: 'user' | 'assistant'
     text: string
+    /** Absent on older servers. */
+    clientKey?: string
     /** Only where the server offers files, and only with a message that delivered some. */
     files?: CapyFile[]
     at?: string
@@ -119,7 +124,15 @@ export async function call<T>(scope: Scope, op: Operation): Promise<T> {
   }
 }
 
-export function useCapy<T>(scope: Scope | null, op: ReadOp, enabled = true) {
+const FOCUS_QUIET_MS = 5000
+
+export function useCapy<T>(
+  scope: Scope | null,
+  op: ReadOp,
+  enabled = true,
+  /** Whether something sent here is still waiting to show up or be followed. */
+  fast?: () => boolean,
+) {
   const key = [...root(scope), op]
 
   return useQuery<T>(
@@ -155,9 +168,15 @@ export function useCapy<T>(scope: Scope | null, op: ReadOp, enabled = true) {
       staleTime: 0,
       refetchInterval: ({ state }) =>
         op.kind !== 'capabilities' || (state.status === 'error' && temporaryFailure(state.error))
-          ? 15_000
+          ? state.status !== 'error' && fast?.()
+            ? 5000
+            : 15_000
           : false,
-      refetchOnWindowFocus: 'always',
+      // Capabilities are not polled after a success: focus is how withdrawn support is noticed.
+      refetchOnWindowFocus: () =>
+        op.kind !== 'capabilities' && Date.now() - lastAnswer(scope, op) < FOCUS_QUIET_MS
+          ? false
+          : 'always',
       refetchOnReconnect: 'always',
     },
     queryClient,
