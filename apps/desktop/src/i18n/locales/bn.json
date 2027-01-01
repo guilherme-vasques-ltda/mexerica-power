@@ -12201,6 +12201,7 @@
   "The Wiki changed. Try again.": "উইকি বদলেছে। আবার চেষ্টা করুন।",
   "The Wiki changed. Your text was kept. Save again to put it on the new version.": "উইকি বদলেছে। আপনার লেখা রাখা হয়েছে। নতুন সংস্করণে বসাতে আবার সংরক্ষণ করুন।",
   "The Wiki could not be written.": "উইকি লেখা যায়নি।",
+  "The Wiki has not changed since it was written.": "লেখার পর থেকে উইকি বদলায়নি।",
   "The Wiki page changed. Select the text again.": "উইকি পাতা পরিবর্তন করা হয়েছে. আবার টেক্সট নির্বাচন করুন.",
   "The Wiki stays as it is until someone asks for an update.": "কেউ আপডেট চাওয়ার আগ পর্যন্ত উইকি যেমন আছে তেমনই থাকে।",
   "The YAML tab shows the read-only Helm storage record for this release revision.": "YAML ট্যাব এই রিলিজ রিভিশনের জন্য শুধুমাত্র-পঠনযোগ্য Helm স্টোরেজ রেকর্ড দেখায়।",

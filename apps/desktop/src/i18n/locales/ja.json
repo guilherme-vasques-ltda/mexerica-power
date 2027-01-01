@@ -12201,6 +12201,7 @@
   "The Wiki changed. Try again.": "Wiki が変わりました。もう一度試してください。",
   "The Wiki changed. Your text was kept. Save again to put it on the new version.": "Wiki が変わりました。テキストは保持されています。新しいバージョンに反映するにはもう一度保存してください。",
   "The Wiki could not be written.": "Wiki を執筆できませんでした。",
+  "The Wiki has not changed since it was written.": "Wiki は書かれてから変わっていません。",
   "The Wiki page changed. Select the text again.": "Wiki ページが変更されました。テキストを選択し直してください。",
   "The Wiki stays as it is until someone asks for an update.": "だれかが更新を求めるまで、Wiki はそのままです。",
   "The YAML tab shows the read-only Helm storage record for this release revision.": "YAML タブには、このリリースリビジョンの読み取り専用の Helm ストレージレコードが表示されます。",

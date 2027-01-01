@@ -12201,6 +12201,7 @@
   "The Wiki changed. Try again.": "A Wiki mudou. Tente novamente.",
   "The Wiki changed. Your text was kept. Save again to put it on the new version.": "A Wiki mudou. O seu texto foi guardado. Guarde novamente para o colocar na nova versão.",
   "The Wiki could not be written.": "Não foi possível escrever a Wiki.",
+  "The Wiki has not changed since it was written.": "A Wiki não mudou desde que foi escrita.",
   "The Wiki page changed. Select the text again.": "A página da Wiki mudou. Selecione o texto de novo.",
   "The Wiki stays as it is until someone asks for an update.": "A Wiki fica como está até alguém pedir uma atualização.",
   "The YAML tab shows the read-only Helm storage record for this release revision.": "A aba YAML mostra o registo de armazenamento do Helm, somente leitura, desta revisão do release.",

@@ -248,7 +248,9 @@ export function WikiChanges({
               ),
             ) && (
               <p className="text-[12.5px] text-secondary">
-                {t('This page has not changed since it was written.')}
+                {onlyPage
+                  ? t('This page has not changed since it was written.')
+                  : t('The Wiki has not changed since it was written.')}
               </p>
             )}
         </div>

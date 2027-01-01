@@ -12201,6 +12201,7 @@
   "The Wiki changed. Try again.": "Wiki oñemoambue. Eñeha’ã jey.",
   "The Wiki changed. Your text was kept. Save again to put it on the new version.": "Wiki oñemoambue. nde jehaipy oñongatu. Eñongatu jey emoĩ hag̃ua versión pyahu-pe.",
   "The Wiki could not be written.": "Ndoikatúi ojehai Wiki.",
+  "The Wiki has not changed since it was written.": "Wiki nomoambuéi ojehai rire.",
   "The Wiki page changed. Select the text again.": "Pe página Wiki rehegua oñemoambue. Eiporavo jey pe jehaipyre.",
   "The Wiki stays as it is until someone asks for an update.": "Wiki oñemuamina upéicha peve peteĩ ojerure actualización.",
   "The YAML tab shows the read-only Helm storage record for this release revision.": "Pe YAML vore ohechauka Helm ñeñongatuha registro ojelee hag̃uánte ko ñembohasa jehechaukarã.",

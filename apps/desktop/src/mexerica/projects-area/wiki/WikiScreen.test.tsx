@@ -412,6 +412,19 @@ test('a Wiki address opens the home with chapters and what changed', async () =>
   assert.ok(ops.some((op) => op.kind === 'wiki'))
 })
 
+test('the home of a book just written has no empty headings', async () => {
+  const changed = await render(`${P}/book`)
+
+  assert.match(changed.textContent ?? '', /Changed lately/)
+  await act(() => root.unmount())
+  container.remove()
+  doc = { ...doc, changes: [] }
+  const view = await render(`${P}/book`)
+
+  assert.match(view.textContent ?? '', /Chapters/)
+  assert.doesNotMatch(view.textContent ?? '', /Changed lately|In progress/)
+})
+
 test('a page address opens that page with its parts, sources and pager', async () => {
   const view = await render(`${P}/book/start`)
 

@@ -75,56 +75,64 @@ export function WikiHome({
           </li>
         ))}
       </ul>
-      <h2 className="mt-9 mb-1 text-[18px] leading-[1.3] font-semibold text-primary">
-        {t('Changed lately')}
-      </h2>
-      <ul>
-        {moved.map((change) => {
-          const page = pages.find((item) => item.id === change.page)
+      {moved.length > 0 && (
+        <>
+          <h2 className="mt-9 mb-1 text-[18px] leading-[1.3] font-semibold text-primary">
+            {t('Changed lately')}
+          </h2>
+          <ul>
+            {moved.map((change) => {
+              const page = pages.find((item) => item.id === change.page)
 
-          return (
-            <li key={`${change.page}:${change.at}:${change.reason ?? change.heading ?? ''}`}>
-              <button
-                type="button"
-                onClick={() => page && onOpenPage(page.id)}
-                className="flex w-[calc(100%+16px)] -mx-2 items-baseline gap-2 rounded-lg px-2 py-1.5 text-start text-[13px] outline-none hover:bg-state-hover focus-visible:ring-1 focus-visible:ring-line-focus"
-              >
-                <span className="min-w-0 flex-1 text-primary">
-                  {change.reason ?? change.heading ?? page?.title}
-                </span>
-                <small className="shrink-0 text-[12.5px] whitespace-nowrap text-secondary">
-                  {formatMoment(change.at)}
-                </small>
-              </button>
-            </li>
-          )
-        })}
-      </ul>
-      <h2 className="mt-9 mb-1 text-[18px] leading-[1.3] font-semibold text-primary">
-        {t('In progress')}
-      </h2>
-      <ul>
-        {underway.map((task) => (
-          <li key={task.ref}>
-            <button
-              type="button"
-              onClick={() => onOpenTask(task)}
-              className="flex w-[calc(100%+16px)] -mx-2 items-baseline gap-2 rounded-lg px-2 py-1.5 text-start text-[13px] outline-none hover:bg-state-hover focus-visible:ring-1 focus-visible:ring-line-focus"
-            >
-              <span className="min-w-0 flex-1 text-primary">{task.title}</span>
-              <small
-                className={`shrink-0 text-[12.5px] whitespace-nowrap ${
-                  task.state === 'waiting'
-                    ? 'font-semibold text-status-attention'
-                    : 'text-secondary'
-                }`}
-              >
-                {stateLabel(task.state)}
-              </small>
-            </button>
-          </li>
-        ))}
-      </ul>
+              return (
+                <li key={`${change.page}:${change.at}:${change.reason ?? change.heading ?? ''}`}>
+                  <button
+                    type="button"
+                    onClick={() => page && onOpenPage(page.id)}
+                    className="flex w-[calc(100%+16px)] -mx-2 items-baseline gap-2 rounded-lg px-2 py-1.5 text-start text-[13px] outline-none hover:bg-state-hover focus-visible:ring-1 focus-visible:ring-line-focus"
+                  >
+                    <span className="min-w-0 flex-1 text-primary">
+                      {change.reason ?? change.heading ?? page?.title}
+                    </span>
+                    <small className="shrink-0 text-[12.5px] whitespace-nowrap text-secondary">
+                      {formatMoment(change.at)}
+                    </small>
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        </>
+      )}
+      {underway.length > 0 && (
+        <>
+          <h2 className="mt-9 mb-1 text-[18px] leading-[1.3] font-semibold text-primary">
+            {t('In progress')}
+          </h2>
+          <ul>
+            {underway.map((task) => (
+              <li key={task.ref}>
+                <button
+                  type="button"
+                  onClick={() => onOpenTask(task)}
+                  className="flex w-[calc(100%+16px)] -mx-2 items-baseline gap-2 rounded-lg px-2 py-1.5 text-start text-[13px] outline-none hover:bg-state-hover focus-visible:ring-1 focus-visible:ring-line-focus"
+                >
+                  <span className="min-w-0 flex-1 text-primary">{task.title}</span>
+                  <small
+                    className={`shrink-0 text-[12.5px] whitespace-nowrap ${
+                      task.state === 'waiting'
+                        ? 'font-semibold text-status-attention'
+                        : 'text-secondary'
+                    }`}
+                  >
+                    {stateLabel(task.state)}
+                  </small>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
     </article>
   )
 }

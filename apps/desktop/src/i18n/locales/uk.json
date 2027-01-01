@@ -12201,6 +12201,7 @@
   "The Wiki changed. Try again.": "Wiki змінилася. Спробуйте ще раз.",
   "The Wiki changed. Your text was kept. Save again to put it on the new version.": "Wiki змінилася. Ваш текст збережено. Збережіть ще раз, щоб перенести його в нову версію.",
   "The Wiki could not be written.": "Не вдалося написати Wiki.",
+  "The Wiki has not changed since it was written.": "Wiki не змінювалася відтоді, як її написали.",
   "The Wiki page changed. Select the text again.": "Сторінка Wiki змінена. Виберіть текст ще раз.",
   "The Wiki stays as it is until someone asks for an update.": "Wiki залишається як є, доки хтось не попросить оновлення.",
   "The YAML tab shows the read-only Helm storage record for this release revision.": "На вкладці YAML показано запис сховища Helm лише для читання для цієї версії випуску.",

@@ -12201,6 +12201,7 @@
   "The Wiki changed. Try again.": "विकि बदल गई। फिर कोशिश करें।",
   "The Wiki changed. Your text was kept. Save again to put it on the new version.": "विकि बदल गई। आपका टेक्स्ट रखा गया है। नए संस्करण में डालने के लिए फिर सहेजें।",
   "The Wiki could not be written.": "विकि लिखी नहीं जा सकी।",
+  "The Wiki has not changed since it was written.": "लिखे जाने के बाद विकि नहीं बदली।",
   "The Wiki page changed. Select the text again.": "विकी पृष्ठ बदल गया। टेक्स्ट को दोबारा चुनें.",
   "The Wiki stays as it is until someone asks for an update.": "जब तक कोई अपडेट नहीं माँगता, विकि वैसी ही रहती है।",
   "The YAML tab shows the read-only Helm storage record for this release revision.": "YAML टैब इस रिलीज़ संशोधन के लिए केवल पढ़ने योग्य Helm संग्रहण रिकॉर्ड दिखाता है।",
