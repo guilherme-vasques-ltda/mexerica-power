@@ -71,7 +71,7 @@ When a conversation links a GitHub pull request, the review watch is on by defau
 - When checks fail, changes are requested or the branch has conflicts, the Agent may try to fix them automatically, up to **3 automatic fix attempts**.
 - After the third automatic fix still fails, the watch pauses and sends a phone notice to the owner. Open the pull request and take a look.
 - When all checks pass, the owner gets a **Ready to approve** phone notice.
-- The watch shows its state on the pull request: **Watching the review…**, **Fixing a failure (1/3)**, **All green · ready to approve**, **Review watch paused · needs you** or **Review watch off**. On the desktop app, hover the pull request tag at the top of the conversation, or open the job in Projects and look under **Review**.
+- The watch shows its state on the pull request: **Watching the review…**, **Fixing a failure (1/3)**, **All green · ready to approve**, **Review watch paused · needs you** or **Review watch off**. On the desktop app, hover the pull request tag at the top of the conversation, or open the job in Projects and look under **Review**. Select the underlined title or focus it and press Enter to open that pull request on GitHub. Opening it leaves the watch unchanged.
 - Only the conversation's owner sees the **Watch review until green** switch, to turn the watch off or on again. Turning it on again resumes a paused watch with its attempts back to zero. Unlinking the pull request stops the watch.
 
 ### Isolated copies
