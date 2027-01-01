@@ -58,7 +58,7 @@ function emailFor(
   return {
     subject: title,
     text: `${body}\n\n${copy.openLink}: ${url}`,
-    html: `<p>${escapeHtml(body)}</p><p><a href="${safeUrl}">${escapeHtml(copy.openLink)}</a></p>`,
+    html: `<div dir="auto" lang="${escapeHtml(locale)}"><p>${escapeHtml(body)}</p><p><a href="${safeUrl}">${escapeHtml(copy.openLink)}</a></p></div>`,
   }
 }
 

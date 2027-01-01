@@ -185,4 +185,22 @@ describe.skipIf(!enabled)('cloud computer retention emails', () => {
     ).toMatchObject({ sent: 0 })
     expect(emails).toHaveLength(2)
   })
+
+  test('retention email HTML carries its language and automatic text direction', async () => {
+    await cloudCheckouts().deleteOne({ _id: checkoutId })
+    await users().updateOne({ _id: accountId }, { $set: { language: 'ur' } })
+    await retainedSale()
+    emails.length = 0
+
+    await sendCloudRetentionEmails(
+      { find: async () => oldPayment },
+      [60_000, 10_000],
+      300_000,
+      now,
+      { send: sender },
+    )
+
+    expect(emails).toHaveLength(1)
+    expect(emails[0]?.html).toContain('<div dir="auto" lang="ur">')
+  })
 })
