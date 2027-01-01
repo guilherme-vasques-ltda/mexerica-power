@@ -1,8 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useContext, useEffect, useMemo, useRef, useState } from 'react'
 
 import { t } from '../../../i18n'
+import { BergaScreenContext } from '../../../mexerica/berga/screen/context'
 import { MyRequests } from '../../../mexerica/my-requests/MyRequests'
 
 import { MIN_RAIL_TURNS, pickRailTurns, turnPreview } from './railTurns'
@@ -68,6 +69,7 @@ export function TurnRail({
   foreign?: boolean
   hasEarlier?: boolean
 }) {
+  const inMenu = useContext(BergaScreenContext)
   const turns = useMemo(() => pickRailTurns(messages), [messages])
   const { inView, jumpTo } = useTurnRail(scrollRef, turns, onBeforeJump)
   const [pointed, setPointed] = useState<number | null>(null)
@@ -153,9 +155,9 @@ export function TurnRail({
       onPointerLeave={leave}
     >
       {visible !== false && (
-        <MyRequests {...{ messages, userId, foreign, hasEarlier }} jumpTo={jump} />
+        <MyRequests {...{ messages, userId, foreign, hasEarlier, inMenu }} jumpTo={jump} />
       )}
-      {turns.length >= MIN_RAIL_TURNS && (
+      {!inMenu && turns.length >= MIN_RAIL_TURNS && (
         <nav
           ref={navRef}
           aria-label={t('Conversation turns')}
