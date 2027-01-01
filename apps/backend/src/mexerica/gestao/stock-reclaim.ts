@@ -5,6 +5,7 @@ import { reclaimStockMachine } from '../cloud-stock/reclaim'
 import { listReclaimableMachines } from '../cloud-stock/reclaim-list'
 import { stockMachines } from '../cloud-stock/store'
 
+import type { Asker } from './confirmations'
 import type { Operation, OperationResult } from './operations'
 import type { listReclaimableMachines as ListReclaimable } from '../cloud-stock/reclaim-list'
 import type { RetainedPaymentPort } from '../cloud-checkout/ports'
@@ -16,9 +17,18 @@ export type ConfirmReclaim = (asked: {
   sessionId: string
   machineId: string
   proof: unknown
+  asker: Asker
+  /** The panel's own address, which the passkey answer must be signed for. */
+  origin: string
+  now: Date
 }) => Promise<boolean>
 
 export type ReclaimDeps = {
+  askReclaim?: (
+    asker: Asker,
+    machineId: string,
+    now: Date,
+  ) => Promise<{ ticket: string; options: unknown } | null>
   confirmReclaim?: ConfirmReclaim
   paymentPort?: RetainedPaymentPort
   listReclaimable?: typeof ListReclaimable
@@ -33,6 +43,34 @@ function errorResult(error: unknown): OperationResult {
   if (!(error instanceof AppError)) throw error
 
   return { status: error.status === 404 ? 404 : 409, body: { error: { code: error.code } } }
+}
+
+const askerOf = (input: Parameters<Operation['run']>[0]): Asker => ({
+  userId: input.decision.operator.userId,
+  sessionId: input.decision.session.id,
+  clientIp: input.clientIp,
+})
+
+const machineTarget = (body: Record<string, unknown>) =>
+  typeof body.id === 'string' && MACHINE_ID.test(body.id)
+    ? { kind: 'machine' as const, id: body.id }
+    : undefined
+
+/** The machine the operator named, by its id and its typed reference. */
+async function namedMachine(
+  body: Record<string, unknown>,
+): Promise<{ machineId: string; reference: string } | { refused: OperationResult }> {
+  const { id, reference } = body
+
+  if (typeof id !== 'string' || !MACHINE_ID.test(id)) return { refused: BAD('invalid_id') }
+  if (typeof reference !== 'string' || !REFERENCE.test(reference))
+    return { refused: BAD('invalid_reference') }
+  const machine = await stockMachines().findOne({ _id: id })
+
+  if (!machine) return { refused: BAD('unknown_machine') }
+  if (machine.providerRef !== reference) return { refused: BAD('reference_mismatch') }
+
+  return { machineId: id, reference }
 }
 
 export function reclaimOperations(deps: ReclaimDeps = {}): Record<string, Operation> {
@@ -53,26 +91,39 @@ export function reclaimOperations(deps: ReclaimDeps = {}): Record<string, Operat
   }
 
   if (!confirm || !paymentPort) return operations
+  const ask = deps.askReclaim
+
+  if (ask)
+    operations['POST /v1/stock/reclaim/ask'] = {
+      action: 'stock.reclaim-ask',
+      capability: 'stock.write',
+      limit: 'read',
+      recordFirst: true,
+      target: machineTarget,
+      run: async (input) => {
+        const asked = await namedMachine(input.body)
+
+        if ('refused' in asked) return asked.refused
+        const confirmation = await ask(askerOf(input), asked.machineId, input.now)
+
+        return confirmation
+          ? { body: confirmation }
+          : { status: 409, body: { error: { code: 'passkey_required' } } }
+      },
+    }
 
   operations['POST /v1/stock/reclaim'] = {
     action: 'stock.reclaim',
     capability: 'stock.write',
     limit: 'read',
     recordFirst: true,
-    target: (body) =>
-      typeof body.id === 'string' && MACHINE_ID.test(body.id)
-        ? { kind: 'machine', id: body.id }
-        : undefined,
-    run: async ({ decision, body, now }) => {
-      const machineId = body.id
+    target: machineTarget,
+    run: async (input) => {
+      const { decision, body, now } = input
+      const asked = await namedMachine(body)
 
-      if (typeof machineId !== 'string' || !MACHINE_ID.test(machineId)) return BAD('invalid_id')
-      if (typeof body.reference !== 'string' || !REFERENCE.test(body.reference))
-        return BAD('invalid_reference')
-      const machine = await stockMachines().findOne({ _id: machineId })
-
-      if (!machine) return BAD('unknown_machine')
-      if (machine.providerRef !== body.reference) return BAD('reference_mismatch')
+      if ('refused' in asked) return asked.refused
+      const { machineId, reference } = asked
       const { id: operatorId, userId } = decision.operator
 
       if (
@@ -82,6 +133,9 @@ export function reclaimOperations(deps: ReclaimDeps = {}): Record<string, Operat
           sessionId: decision.session.id,
           machineId,
           proof: body.passkey,
+          asker: askerOf(input),
+          origin: input.origin,
+          now,
         }))
       )
         return BAD('confirmation_required')
@@ -90,7 +144,7 @@ export function reclaimOperations(deps: ReclaimDeps = {}): Record<string, Operat
           body: await reclaim(
             { id: operatorId, role: decision.operator.role },
             machineId,
-            body.reference,
+            reference,
             now,
             undefined,
             paymentPort,
