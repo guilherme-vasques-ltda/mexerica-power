@@ -133,7 +133,7 @@ describe.skipIf(!enabled)('other Agents in a project’s conversation (MEP-2961)
     lia = await agent('Lia', 'opencode')
     for (const id of [teo, nina, lia]) await addProjectAgent(scope, id)
     installTurnRunner({
-      claimAgentRunOrEnqueue: async () => ({ mode: 'claimed', release: () => {}, carried: [] }),
+      claimAgentRunOrEnqueue: async () => ({ mode: 'run', release: () => {}, carried: [] }),
       runAgentForTrigger: async (turn) => {
         turns.push(turn)
         await during?.()
@@ -230,9 +230,9 @@ describe.skipIf(!enabled)('other Agents in a project’s conversation (MEP-2961)
       projectVisit: { projectId, visitId: visit },
     })
     expect((await writtenByPerson(userId, [visit])).join('\n')).not.toContain('only-here')
-    expect((await texts(visit)).filter((one) => one.role === 'user').map((one) => one.text)).toEqual(
-      ['What do you think?'],
-    )
+    expect(
+      (await texts(visit)).filter((one) => one.role === 'user').map((one) => one.text),
+    ).toEqual(['What do you think?'])
     // The history went apart, as content; and a copied reply is never the person's own words.
     const doc = await projectCited().findOne({ visitId: visit })
 
@@ -265,7 +265,10 @@ describe.skipIf(!enabled)('other Agents in a project’s conversation (MEP-2961)
     expect(await insideProjectWall(botId, visit)).toBe(false)
     expect(await hiddenProjectBots([teamId], teo)).toContain(visit)
     expect(await hiddenProjectBots([teamId], visit)).not.toContain(visit)
-    await agentConversations().updateOne({ sessionId: visit }, { $unset: { mexericaProjectId: '' } })
+    await agentConversations().updateOne(
+      { sessionId: visit },
+      { $unset: { mexericaProjectId: '' } },
+    )
     expect(await projectLimitOf(visit)).toBe(projectId)
     const limit = await githubScopeOf(visit)
 

@@ -1468,9 +1468,7 @@
       "POST /auth/mfa/passkeys",
       "POST /auth/mfa/passkeys/options"
     ],
-    "Takes all of a team’s data out, or brings a team in": [
-      "POST /teams/:teamId/migration/export"
-    ],
+    "Takes all of a team’s data out, or brings a team in": ["POST /teams/:teamId/migration/export"],
     "A stream that needs an upgrade, or a shell, which the page does not have": [
       "POST /teams/:teamId/runtime-desktop/:sessionId"
     ]
