@@ -127,10 +127,10 @@ export function useFurtherLeave({
     setBusy(false)
     if (outcome.kind === 'saved') return writeCopy(id, { key, savedId: outcome.id })
     writeCopy(id, {
-      ...before,
+      // A conflict answers the unanswered save: only another copy is left to offer.
+      ...(outcome.kind === 'conflict' ? { conflict: true } : before),
       key,
       ...(outcome.kind === 'uncertain' ? { uncertain: true } : {}),
-      ...(outcome.kind === 'conflict' ? { conflict: true } : {}),
     })
     if (outcome.kind === 'host') {
       setChooseHost(true)

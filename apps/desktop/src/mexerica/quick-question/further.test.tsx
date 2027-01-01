@@ -498,6 +498,25 @@ test('an unanswered save with a copy key can be tried again on that key', async 
   expect(opened).toEqual([])
 })
 
+test('a conflict after an unanswered save offers another copy, not another try', async () => {
+  saveStatus = 0
+  await show('See [1].')
+  await choose('drive')
+  await press('Save a copy')
+  saveStatus = 409
+  saveCode = 'drive_version_conflict'
+  await press('Try again')
+  expect(button('Try again')).toBeUndefined()
+  expect(page()).toContain('The earlier copy changed. Save another one.')
+  saveStatus = 200
+  await press('Save another copy')
+  const keys = driveCalls.flatMap((op) => (op.kind === 'create' ? [op.input.copyKey] : []))
+
+  expect(keys).toHaveLength(3)
+  expect(keys[2]).not.toBe(keys[1])
+  expect(button('Open in Drive')).toBeTruthy()
+})
+
 test('an unanswered save without a copy key only opens Drive', async () => {
   copyKeyOn = false
   saveStatus = 0
