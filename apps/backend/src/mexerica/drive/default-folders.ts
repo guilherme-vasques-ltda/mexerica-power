@@ -66,7 +66,8 @@ async function recordSeeded(space: StorageSpace): Promise<StorageSpace> {
 
 const fold = (name: string) => name.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 
-async function languageOf(userId: string, c: Pick<Context, 'req'>) {
+/** The language of the folders made for this person. */
+export async function languageOf(userId: string, c: Pick<Context, 'req'>) {
   const user = ObjectId.isValid(userId)
     ? await users().findOne({ _id: new ObjectId(userId) }, { projection: { language: 1 } })
     : null

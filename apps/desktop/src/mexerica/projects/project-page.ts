@@ -1,6 +1,7 @@
 import { openInApp } from '../../app/workspace/openInApp'
 import { emptyNavigation, pageLocationForNavigation } from '../../lib/appRoutes'
 import { driveFolderFilter } from '../drive/contract'
+import { driveLinkFilter } from '../drive/links'
 import { projectPlaceFilter } from '../projects-area/home/address'
 
 const PAGE = 'settings'
@@ -46,9 +47,15 @@ export const openProjectWork = (teamId: string, projectId: string, sessionId?: s
     projectPlaceFilter(projectId, { screen: 'work', ...(sessionId ? { sessionId } : {}) }),
   )
 
-/** Opens a project's folder in the read-only Drive, which checks the person's own access. */
-export const openProjectDriveFolder = (teamId: string, folder: string) =>
-  go(teamId, 'team.drive', driveFolderFilter(folder))
+/** Opens a project's folder in Drive, which checks the person's own access: the team's, or their own. */
+export const openProjectDriveFolder = (teamId: string, path: string, ownerId?: string) =>
+  go(
+    teamId,
+    'team.drive',
+    ownerId
+      ? driveLinkFilter({ type: 'folder', target: { scope: 'personal' }, path }, ownerId, true)
+      : driveFolderFilter(path),
+  )
 
 /** Opens the list of every project to manage. */
 export const openProjectList = (teamId: string) => go(teamId, 'team.projects', PROJECT_LIST_FILTER)

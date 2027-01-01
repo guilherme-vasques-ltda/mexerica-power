@@ -1,6 +1,7 @@
 import { join } from 'node:path'
 
 import { afterAll, describe, expect, test } from 'bun:test'
+import { noPlanFirst, usePlanFirst } from '@/lib/test/doubles/plan-first'
 import { Hono } from 'hono'
 
 import { errorHandler } from '@/lib/errors'
@@ -11,6 +12,8 @@ import { createGmailReviewProposalRoutes } from './gmail-review-proposal-routes'
 
 import type { ProposalRouteDeps } from './gmail-review-proposal-routes'
 import type { ConversationTeamAuthVariables } from '@/routes/teams/conversation-auth'
+
+usePlanFirst(noPlanFirst)
 
 // The skill's review mode (MEP-805) through the conversation team router, as a
 // conversation's agent reaches it: the real script, the real curl, a real socket.
