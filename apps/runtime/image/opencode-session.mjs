@@ -168,7 +168,7 @@ export async function openCodeEndpoint() {
   return { port, password: randomBytes(24).toString('hex') }
 }
 
-const openCodeFetch = (endpoint, path, directory, options = {}, limit) => {
+export const openCodeFetch = (endpoint, path, directory, options = {}, limit) => {
   const query = new URLSearchParams({ ...(directory && { directory }), ...(limit && { limit }) })
   return fetch(`http://127.0.0.1:${endpoint.port}${path}?${query}`, {
     signal: AbortSignal.timeout(5000),
