@@ -31,7 +31,7 @@ export type CloudWorkDeps = {
   setup: () => HostStart
   /** A token that joins one computer, and the id it can be revoked by. */
   issueToken: (userId: string, cloudMachineId: string) => Promise<{ token: string; ref: string }>
-  /** When the connected computer was last used; undefined while it is not connected. */
+  /** When the computer was last used; undefined until it is connected and lists its Pi. */
   usedAt: (userId: string, deviceId: string) => Promise<number | undefined>
   /** Forgets its connection, so the next message starts it instead of trusting that one. */
   forget: (userId: string, deviceId: string) => Promise<void>
@@ -88,7 +88,7 @@ export const cloudWorkDeps = (): CloudWorkDeps => ({
   usedAt: async (userId, deviceId) => {
     const presence = await runtimePresenceStore().get(userId, deviceId)
 
-    return presence ? (presence.usedAt ?? 0) : undefined
+    return presence?.status?.agents.pi ? (presence.usedAt ?? 0) : undefined
   },
   forget: async (userId, deviceId) => {
     const presence = await runtimePresenceStore().get(userId, deviceId)
