@@ -9,6 +9,7 @@ import { AppError } from '@/lib/errors'
 import { admitToProject } from '@/lib/identity/token-team-scope'
 import { queueWebhookEvents } from '@/lib/webhooks/store'
 import { wasDeletedWithBot } from '@/mexerica/bot-deletion/store'
+import { visitBelow } from '@/mexerica/projects/agents/child'
 
 import { fallbackTitle } from '../title-fallback'
 
@@ -47,6 +48,8 @@ export async function upsertConversationShell(
     throw new AppError(409, 'bot_deleted', 'This Bot was deleted.')
   // Mexerica (MEP-1974): work a project's Bot opens is within its reach from this write on.
   if (data.projectWork) admitToProject(data.sessionId)
+  // Mexerica (MEP-2961): work a cited Agent opens keeps the limit of the project it answered in.
+  const visit = data.parentSessionId ? await visitBelow(data) : undefined
   const now = new Date()
   // MongoDB rejects a field in both $setOnInsert and $set, so default only an empty title here.
   const setOnInsert: Record<string, unknown> = {
@@ -106,6 +109,7 @@ export async function upsertConversationShell(
           projectBotId: data.projectWork.botId,
         }
       : {}),
+    ...(visit ? { projectVisit: visit, mexericaProjectId: visit.projectId } : {}),
     ...(data.source === 'webhook' ? { webhookDispatched: true as const } : {}),
     metadata: {
       locale: data.locale,
