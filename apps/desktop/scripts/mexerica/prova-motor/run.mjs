@@ -35,6 +35,7 @@ const mac = { run(raw) {
     if (line.includes('NODE_MODULE_VERSION')) console.log('Desktop native module ABI mismatch')
     if (line.includes('Cannot find module')) console.log('Desktop could not load a module')
     for (const row of line.split('\n')) {
+      if (row.startsWith('Watch trace:')) console.log(row)
       if (/Error|FATAL|not permitted|refused|disabled/i.test(row) && !/token|auth|password|secret|https?:/i.test(row))
         console.log('Desktop diagnosis:', row.replaceAll(process.env.HOME, '~').slice(0, 200))
     }
@@ -61,7 +62,13 @@ try {
   await app.page.getByRole('button', { name: 'Criar', exact: true }).click()
   await app.page.locator('[contenteditable=true]:visible').first().waitFor()
   const panel = await openBar(app)
-  const frame = () => panel.evaluate('(async () => (await window.mexericaSkyberga.host.bar())?.watch)()')
+  const bar = () => panel.evaluate('window.mexericaSkyberga.host.bar()')
+  const frame = async () => (await bar())?.watch
+  const status = async (at) => {
+    const view = await bar()
+    const current = await panel.evaluate('window.mexericaSkyberga.session.getSnapshot()')
+    console.log('Watch status:', at, { phase: view?.watch?.phase, mode: current?.mode, state: current?.state })
+  }
   const send = (request) => panel.evaluate(`window.mexericaSkyberga.host.request(${JSON.stringify(request)})`)
   const shot = (name) => spawnSync('screencapture', ['-x', join(out, name)], { stdio: 'ignore' })
   await until('background mode', async () => {
@@ -85,10 +92,13 @@ try {
       return choices?.length === (second ? 2 : 1)
     })
     if (serial < 5) shot('escolher.png')
+    await status('before start')
     await send({ type: 'watchStart', id: choices[second ? 1 : 0].id, minutes: 15 })
-    await until('watch starts', async () => (await frame())?.phase === 'watching')
+    await status('after start')
+    await until('watch starts', async () => (await frame())?.phase === 'watching', 12_000)
     if (serial < 5) shot('vigiando.png')
     await sleep(6100)
+    await status('baseline')
   }
   const stop = async () => {
     await send({ type: 'watchStop' })
@@ -105,6 +115,7 @@ try {
     await replace({ slot: 0, text: goal })
     let found = true
     try { await until('watch alert', async () => (await frame())?.phase === 'found', 14_000) } catch { found = false }
+    await status('after change')
     emit({ case: i + 1, expected: true, found, delayMs: found ? Date.now() - began : null })
     if (found && i === 0) shot('aviso.png')
     await stop()
