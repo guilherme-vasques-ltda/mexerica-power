@@ -17,9 +17,11 @@ internal object ToolLabels {
         "read_conversation" -> R.string.mx_tool_read_conversation
         "update_self" -> R.string.mx_tool_update_self
         "create_bot" -> R.string.mx_tool_create_bot
+        "send_attachments" -> R.string.mx_tool_send_attachments
         "transcribe_media" -> R.string.mx_tool_transcribe_media
         "translate_text" -> R.string.mx_tool_translate_text
         "method_propose" -> R.string.mx_tool_method_propose
+        "read_bot_package" -> R.string.mx_tool_read_bot_package
         "render_ui" -> R.string.mx_tool_render_ui
         "linear_accounts" -> R.string.mexerica_tool_linear_accounts
         "linear_search_issues" -> R.string.mexerica_tool_linear_search_issues

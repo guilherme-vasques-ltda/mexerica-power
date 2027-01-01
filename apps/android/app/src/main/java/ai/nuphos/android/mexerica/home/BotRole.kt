@@ -46,6 +46,9 @@ object BotRole {
     @StringRes
     fun title(bot: AgentConversation?): Int? = bot?.takeIf { it.visualOnlyAvatar != true }?.avatar?.let(titles::get)
 
+    /** What the list tags a Bot with: the role its owner wrote, as written; else its face's. */
+    inline fun label(bot: AgentConversation?, face: (Int) -> String): String? = bot?.writtenRole ?: title(bot)?.let { face(it) }
+
     internal val titles: Map<String, Int> = mapOf(
         "abracai" to R.string.mexerica_role_abracai,
         "agendrica" to R.string.mexerica_role_agendrica,

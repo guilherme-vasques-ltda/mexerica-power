@@ -28,8 +28,10 @@ import type { UsageSpikeWindowApi } from '../../shared/mexerica/usage-spike'
 import type { AgentExchangesWindowApi } from '../../shared/mexerica/agent-exchanges'
 import type { ResponseStyleWindowApi } from '../../shared/mexerica/response-style'
 import type { BotInterviewWindowApi } from '../../shared/mexerica/bot-interview'
+import type { SavedAnswersWindowApi } from '../../shared/mexerica/saved-answers'
 import type { TeamNoticeWindowApi } from '../../shared/mexerica/team-notice'
 import type { InstructionReviewWindowApi } from '../../shared/mexerica/instruction-review'
+import type { InstructionCompareWindowApi } from '../../shared/mexerica/instruction-compare'
 import type { InstructionVersionsWindowApi } from '../../shared/mexerica/instruction-versions'
 import type { BotTopicsWindowApi } from '../../shared/mexerica/bot-topics'
 import type { LegalConsentWindowApi } from '../../shared/mexerica/legal-consent'
@@ -98,6 +100,7 @@ import type {
   PersonalComputer,
 } from './device-apps/contract'
 import type { EngineApi } from './engine/contract'
+import type { PiConnectionsApi } from '../../shared/mexerica/pi-connections'
 import type { DraftWindowApi } from './files/attachment-upload'
 import type { StorageWindowApi } from './files/window-api'
 import type { GmailAccounts, GmailChange } from './gmail-contract'
@@ -230,6 +233,8 @@ export type MexericaWindowApi = BrowserProfilesApi &
   TeamNoticeWindowApi &
   InstructionReviewWindowApi &
   BotInterviewWindowApi &
+  SavedAnswersWindowApi &
+  InstructionCompareWindowApi &
   InstructionVersionsWindowApi &
   McpCallAuditWindowApi &
   PublicBotsWindowApi &
@@ -244,7 +249,7 @@ export type MexericaWindowApi = BrowserProfilesApi &
   MexericaBridge
 
 type VoiceBridge = import('./voice/relay-contract').GeminiBotApi
-type AiBridge = EngineApi & ConnectionChecksApi & VoiceBridge
+type AiBridge = EngineApi & PiConnectionsApi & ConnectionChecksApi & VoiceBridge
 type MexericaBridge = AiBridge & {
   metaPdf?: MetaPdfWindowApi
   mexericaSetBrowserPopupAudio?(guestId: number, muted: boolean): void

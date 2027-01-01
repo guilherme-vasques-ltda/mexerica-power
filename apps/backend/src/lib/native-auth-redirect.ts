@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { appLink } from '@/mexerica/app-link'
 import { isChromeExtensionRedirectUri } from '@/mexerica/chrome-extension/protocol'
+import { webReturnUri } from '@/mexerica/web-return'
 
 /**
  * RFC 8252 §7.3: a native app receives the redirect on a loopback interface
@@ -34,4 +35,6 @@ export function isLoopbackRedirectUri(raw: string): boolean {
 export const isAllowedRedirectUri = (uri: string): boolean =>
   isLoopbackRedirectUri(uri) ||
   isChromeExtensionRedirectUri(uri) ||
-  uri === appLink('google-callback')
+  uri === appLink('google-callback') ||
+  // The web client's own server, only while it is on, and only this address, letter for letter.
+  uri === webReturnUri()

@@ -135,6 +135,7 @@ export function mexericaWhatsappTurnProfile(options, params, sessionId) {
   options.forwardSubagentText = false
   options.extraArgs = { 'replay-user-messages': '' }
   options.persistSession = false
+  options.promptSuggestions = false
   options.env = {
     ...options.env,
     ENABLE_TOOL_SEARCH: 'false',

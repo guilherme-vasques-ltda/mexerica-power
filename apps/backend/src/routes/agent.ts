@@ -52,6 +52,7 @@ import { createSessionRecentsRoutes } from '@/mexerica/session-recents/routes'
 import { createSharedProjectRoutes } from '@/mexerica/shared-projects/routes'
 import { createAutomationDraftRoutes } from '@/mexerica/automation-draft/routes'
 import { createBotInterviewRoutes } from '@/mexerica/bot-interview/routes'
+import { createInstructionCompareRoutes } from '@/mexerica/instruction-compare/routes'
 import { createInstructionVersionRoutes } from '@/mexerica/instruction-versions/routes'
 import { createPagesRoutes } from '@/mexerica/pages/routes'
 import { createModerationRoutes } from '@/mexerica/moderation/routes'
@@ -164,6 +165,12 @@ agent.route(
 agent.route(
   '/',
   createBotInterviewRoutes({
+    teamOf: (c, bodyTeamId) => resolveVerifiedTeamId(c, readTeamIdCandidate(c, bodyTeamId)),
+  }),
+)
+agent.route(
+  '/',
+  createInstructionCompareRoutes({
     teamOf: (c, bodyTeamId) => resolveVerifiedTeamId(c, readTeamIdCandidate(c, bodyTeamId)),
   }),
 )

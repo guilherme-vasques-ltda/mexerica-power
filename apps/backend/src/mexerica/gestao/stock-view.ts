@@ -32,6 +32,7 @@ function expiring(machine: StockMachine, now: Date) {
 function stateOf(machine: StockMachine, order: StockOrder | undefined, free: boolean, now: Date) {
   if (machine.blocked) return 'blocked'
   if (order) return order.status
+  if (machine.reentryRequired) return 'reentry'
   if (expiring(machine, now)) return 'expiring'
   if (free) return 'available'
   if (!machine.verified) return 'unverified'
@@ -90,7 +91,9 @@ function orderView(
   machine: StockMachine | undefined,
   now: Date,
 ) {
-  const sold = ['linked', 'released', 'refund_requested', 'refunded'].includes(sale?.state ?? '')
+  const sold = ['linked', 'released', 'refund_requested', 'refunded', 'closed'].includes(
+    sale?.state ?? '',
+  )
     ? sale!.state
     : 'reserved'
   const blockedBy = sale?.blockedBy ?? order?.linkIssue ?? null
@@ -124,7 +127,8 @@ export function stockView(
   now: Date,
   addresses: ReadonlySet<string> = new Set(),
 ) {
-  const orders = new Map(stock.orders.map((order) => [order.machineId, order]))
+  const activeOrders = stock.orders.filter((order) => order.status !== 'closed')
+  const orders = new Map(activeOrders.map((order) => [order.machineId, order]))
   const machines = new Map(stock.machines.map((machine) => [machine._id, machine]))
   const byOrder = new Map(sales.map((sale) => [sale.orderId, sale]))
   const held = new Set(stock.orders.map((order) => order._id))

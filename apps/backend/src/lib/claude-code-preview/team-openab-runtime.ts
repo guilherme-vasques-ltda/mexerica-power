@@ -21,6 +21,7 @@ export type TeamPreviewClient = Pick<
   OpenAbAcpClient,
   | 'initialize'
   | 'getSessionExecutionState'
+  | 'reclaimPrompt'
   | 'detachSession'
   | 'sessionRequests'
   | 'getRuntimeExecutionState'

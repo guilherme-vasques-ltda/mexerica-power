@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The Wiki search without an index of words (MEP-427): titles, then the published text read live.
 import { ticketCodes } from '../memory-question'
-import { singularPortuguese } from '../portuguese-terms'
+import { singularPortuguese, withoutPlural } from '../portuguese-terms'
 
 import { readContent } from './storage'
 
@@ -18,7 +18,7 @@ export function words(text: string) {
       .toLowerCase()
       .match(/[\p{L}\p{N}]+/gu) ?? []
 
-  return new Set(tokens.map((word) => singularPortuguese(word) ?? word))
+  return new Set(tokens.map((word) => singularPortuguese(word) ?? withoutPlural(word)))
 }
 
 // Don't assemble a reference from the year of a different policy and a project

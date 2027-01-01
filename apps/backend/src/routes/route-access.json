@@ -245,6 +245,7 @@
   "GET /agent/bot-imports/:batchId": "user",
   "GET /agent/bot-imports/capabilities": "user",
   "GET /agent/bot-imports/export-skill": "user",
+  "GET /agent/bots/:sessionId/engine": "user",
   "GET /agent/bots/:sessionId/mexerica-deletion": "user",
   "GET /agent/bots/:sessionId/mexerica-storage/deletions": "user",
   "GET /agent/bots/:sessionId/mexerica-storage/prototypes/:id": "user",
@@ -1951,6 +1952,12 @@
   "POST /agent/conversations/:sessionId/interviews/:id/cancel": "user",
   "POST /agent/conversations/:sessionId/interviews/:id/review": "user",
   "POST /agent/conversations/:sessionId/interviews/:id/adjust": "user",
+  "GET /agent/conversations/:sessionId/comparisons": "user",
+  "POST /agent/conversations/:sessionId/comparisons": "user",
+  "GET /agent/conversations/:sessionId/comparisons/:id": "user",
+  "POST /agent/conversations/:sessionId/comparisons/:id/stop": "user",
+  "POST /agent/conversations/:sessionId/comparisons/:id/resume": "user",
+  "POST /agent/conversations/:sessionId/comparisons/:id/choices": "user",
   "GET /agent/conversations/:sessionId/instructions/versions": "user",
   "GET /agent/conversations/:sessionId/instructions/versions/:revision": "user",
   "DELETE /agent/conversations/:sessionId/instructions/versions/:revision": "user",
@@ -2159,5 +2166,6 @@
   "GET /teams/:teamId/mexerica-projects/:projectId/issues/tasks": "member",
   "PUT /teams/:teamId/mexerica-projects/:projectId/issues/tasks/:sessionId": "member",
   "POST /teams/:teamId/mexerica-projects/:projectId/issues/tasks/:sessionId/retry": "member",
-  "POST /teams/:teamId/mexerica-projects/:projectId/issues/:issueId/start": "member"
+  "POST /teams/:teamId/mexerica-projects/:projectId/issues/:issueId/start": "member",
+  "POST /teams/:teamId/mexerica-projects/:projectId/issues/:issueId/split": "member"
 }

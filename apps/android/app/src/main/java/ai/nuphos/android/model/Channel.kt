@@ -32,9 +32,25 @@ data class ChannelAgent(val sessionId: String, val title: String = "", val owner
     val supportsMentions get() = mentionModes && externalLinkId == null
     val mentionOwner get() = ownerName?.takeIf { it.isNotBlank() } ?: (ownerId ?: sessionId).takeLast(6)
 
-    // Keep picks distinct in the editable draft, including two Bots with the same name and owner.
-    fun mentionLabel(reference: Boolean): String {
-        val identity = title.ifEmpty { sessionId } + " (" + mentionOwner + " · " + sessionId.takeLast(6) + ")"
+    /** The name an `@` calls it by. */
+    val mentionName get() = title.ifEmpty { sessionId }
+
+    private val fullIdentity get() = "$mentionName ($mentionOwner · ${sessionId.takeLast(6)})"
+
+    /** Its name with owner and code, which no other agent shares. */
+    fun fullLabel(reference: Boolean) = if (reference) "“$fullIdentity”" else "@$fullIdentity"
+
+    /**
+     * The bare name while no other agent of the chat has it; else its owner tells them apart, and the
+     * code too when the owner is the same. The two labels survive a text-only draft.
+     */
+    fun mentionLabel(reference: Boolean, among: List<ChannelAgent>): String {
+        val namesakes = among.filter { it.sessionId != sessionId && it.mentionName == mentionName }
+        val identity = when {
+            namesakes.isEmpty() -> mentionName
+            namesakes.any { it.mentionOwner == mentionOwner } -> fullIdentity
+            else -> "$mentionName ($mentionOwner)"
+        }
         return if (reference) "“$identity”" else "@$identity"
     }
 

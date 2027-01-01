@@ -1387,6 +1387,11 @@ pipes to the device tunnel, keeping its session and inbox sealed on that compute
 The server and the rest of this repository stay under the Apache License,
 Version 2.0 and never import the bridge; the bridge's source is this folder.
 
+FFmpeg is not part of Mexerica and is not shipped with it. When a person approves it, on a
+computer that has none, apps/runtime/image/mexerica/ffmpeg.mjs downloads a build of it, under the
+GNU General Public License, version 3, from who publishes that build: Gyan Doshi (gyan.dev) for
+Windows, Martin Riedl (ffmpeg.martin-riedl.de) for macOS and Linux. It runs as a separate program.
+
 Modified inherited paths for the Mexerica download site (download.mexerica.app),
 where Desktop updates and CLI releases are published:
 
@@ -2243,6 +2248,17 @@ the other pion/* modules, MIT License, Copyright (c) The Pion community) and
 modules under the MIT or BSD licenses (google/uuid, wlynxg/anet, golang.org/x,
 and the Go standard library). Their license texts ship beside the binary as
 rtc-host-LICENSES.txt.
+
+Mexerica Desktop and the Mexerica CLI bundle Pi (@earendil-works/pi-coding-agent
+1.12.0, https://github.com/earendil-works/pi), under the MIT License. Its
+license and those of the packages it is built from ship beside it as
+adapters/pi/pi/THIRD_PARTY_NOTICES.txt.
+
+On Windows, when the computer has no Bash, Mexerica downloads Git for Windows
+2.56.1.2 from its project's own release the first time Pi runs a command. It is
+separate software, mostly under the GNU General Public License version 2, and is
+neither part of Mexerica nor distributed with it. Its source and licenses are at
+https://github.com/git-for-windows/git/releases/tag/v2.56.1.windows.2.
 
 Mexerica Desktop bundles a modified copy of noVNC 1.7.0
 (https://github.com/novnc/noVNC), Copyright (C) 2022 The noVNC authors. Its

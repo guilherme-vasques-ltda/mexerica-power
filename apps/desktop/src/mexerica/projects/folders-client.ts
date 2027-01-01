@@ -52,6 +52,14 @@ export async function forgetComputer(teamId: string, projectId: string, device: 
   await request(teamId, { kind: 'forgetComputer', projectId, device })
 }
 
+/** Points a repository to a folder picked on this computer; giving up changes nothing. */
+export const locateRepository = (teamId: string, projectId: string, fullName: string) =>
+  computer(request(teamId, { kind: 'locateRepo', projectId, fullName }))
+
+/** Stops using the picked folder; it stays on the computer, with its files. */
+export const unlinkRepository = (teamId: string, projectId: string, fullName: string) =>
+  computer(request(teamId, { kind: 'unlinkRepo', projectId, fullName }))
+
 /** The background clones of the project on this computer. */
 export const loadClones = async (teamId: string, projectId: string): Promise<RepoCloneState[]> =>
   parseCloneStates(await request(teamId, { kind: 'clones', projectId }))

@@ -50,12 +50,16 @@ function known(tool: string): string | null {
       return t('Local databases')
     case 'device_app':
       return t('Use an app on your device')
+    case 'send_attachments':
+      return t('Send attachments')
     case 'transcribe_media':
       return t('Transcribe audio or video')
     case 'translate_text':
       return t('Translate text')
     case 'method_propose':
       return t('Suggest a way of working')
+    case 'read_bot_package':
+      return t('Read its own instructions')
     case 'render_ui':
       return t('Show a visual block')
     default:
