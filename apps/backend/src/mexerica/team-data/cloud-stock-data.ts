@@ -11,6 +11,7 @@ import {
   cloudBillingActions,
 } from '../cloud-checkout/store'
 import { requestSubscriptionEndings } from '../cloud-checkout/subscription-end'
+import { eraseBillingActions } from '../cloud-commerce/billing-action-erasure'
 import { keepSimulatedRefunds } from '../cloud-sale-simulator/refund'
 import { STOCK_MACHINES, STOCK_ORDERS, stockOrders } from '../cloud-stock/store'
 import { CLOUD_NOTIFY_ME, cloudNotifyMe } from '../cloud-customer/notify-me'
@@ -49,18 +50,6 @@ export const CLOUD_STOCK_TEAM_DATA: TeamDataEntry[] = [
     eraseAccount: (userId) => cloudNotifyMe().deleteMany({ userId: sameTeam(userId) }),
   },
   {
-    collection: CLOUD_BILLING_ACTIONS,
-    holds: 'Idempotent operator actions on a team subscription, and their provider status',
-    exported: false,
-    why: 'A subscription action must be retried with its original provider key',
-    eraseTeam: (teamId) => cloudBillingActions().deleteMany({ teamId: sameTeam(teamId) }),
-    eraseAccount: (userId) =>
-      cloudBillingActions().updateMany(
-        { operatorId: sameTeam(userId) },
-        { $set: { operatorId: '' } },
-      ),
-  },
-  {
     collection: CLOUD_CHECKOUTS,
     holds: 'The checkout of a team’s computer order: quote, provider references and state',
     exported: false,
@@ -75,6 +64,19 @@ export const CLOUD_STOCK_TEAM_DATA: TeamDataEntry[] = [
       cloudCheckouts().updateMany(
         { 'resumeAttempt.userId': sameTeam(userId) },
         { $unset: { 'resumeAttempt.userId': '' } },
+      ),
+  },
+  // After the purchases: with its purchase gone no action can start and be left behind.
+  {
+    collection: CLOUD_BILLING_ACTIONS,
+    holds: 'Idempotent operator actions on a team subscription, and their provider status',
+    exported: false,
+    why: 'A subscription action must be retried with its original provider key; a refund under way loses its team, person and reason and stays until the provider answers',
+    eraseTeam: (teamId) => eraseBillingActions(sameTeam(teamId)),
+    eraseAccount: (userId) =>
+      cloudBillingActions().updateMany(
+        { operatorId: sameTeam(userId) },
+        { $set: { operatorId: '' } },
       ),
   },
   {

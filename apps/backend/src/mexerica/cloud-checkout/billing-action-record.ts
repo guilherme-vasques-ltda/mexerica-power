@@ -15,7 +15,14 @@ export type ResolutionCommand =
 export type ResolutionName = ResolutionCommand['action']
 
 export type BillingActionName =
-  'change_plan' | 'cancel' | 'undo_cancel' | 'suspend' | 'resume' | ResolutionName
+  | 'change_plan'
+  | 'cancel'
+  | 'undo_cancel'
+  | 'suspend'
+  | 'resume'
+  | 'refund'
+  | 'grant_credits'
+  | ResolutionName
 
 export type BillingActionCommand =
   | {
@@ -27,6 +34,15 @@ export type BillingActionCommand =
     }
   | { action: 'cancel'; when: 'period_end' | 'now' }
   | { action: 'undo_cancel' | 'suspend' | 'resume' }
+  | {
+      action: 'refund'
+      paymentId: string
+      amountMinor: number
+      currency: string
+      /** Nothing of the payment is left after it. */
+      full: boolean
+    }
+  | { action: 'grant_credits'; credits: number }
   | ResolutionCommand
 
 export type CloudBillingAction = {
@@ -46,5 +62,9 @@ export type CloudBillingAction = {
   /** When a suspension last refused new use; the action ends once nothing is left open. */
   suspendingAt?: Date
   completedAt?: Date
-  providerResult?: { status: 'applied' | 'pending'; effectiveAt?: Date; amountMinor?: number }
+  providerResult?: {
+    status: 'applied' | 'pending' | 'refused'
+    effectiveAt?: Date
+    amountMinor?: number
+  }
 }

@@ -3,8 +3,8 @@
 import type { SignedIn } from '../account-request.ts'
 import type { StartChatArgs } from '../agent/chat-shared.ts'
 
-/** `unanswered`: it may have arrived. `busy` and `draining`: refused, so it did not. */
-type Unsent = 'unanswered' | 'busy' | 'draining'
+/** `unanswered`: it may have arrived. The others: refused, so it did not. */
+type Unsent = 'unanswered' | 'busy' | 'draining' | 'turned-away'
 type Keep = (
   account: SignedIn,
   args: StartChatArgs,

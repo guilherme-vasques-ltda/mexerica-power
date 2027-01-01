@@ -13,6 +13,7 @@ import { ordersInPurchase } from '../cloud-stock/orders'
 import { ensureStockIndexes, stockMachines, stockOrders } from '../cloud-stock/store'
 import { seatsUsed } from '../plans'
 
+import { leavesPurchase } from './billing-action-provider'
 import { billingActionFingerprint } from './billing-action-state'
 
 import type { BillingActionIntent } from './billing-action-state'
@@ -150,21 +151,28 @@ export async function startBillingAction(input: StartInput): Promise<StartResult
     createdAt: input.now,
   }
 
+  // Money can go back after the purchase ended or its team was deleted.
+  const refunding = input.command.action === 'refund'
   let result: StartResult | undefined
 
   try {
     await withTransaction(async (session) => {
       const team = await claimLivingTeam(input.teamId, session)
 
-      if (!team) throw new AbortStart({ status: 'not_found' })
+      if (!team && !refunding) throw new AbortStart({ status: 'not_found' })
       const sale = await cloudCheckouts().findOne(
-        { _id: input.purchaseId, teamId: input.teamId, phase: 'linked' },
+        {
+          _id: input.purchaseId,
+          teamId: input.teamId,
+          phase: refunding ? { $in: ['linked', 'closed'] } : 'linked',
+        },
         { session },
       )
 
       if (!sale?.renewal) throw new AbortStart({ status: 'not_found' })
       if (sale.billingActionId) throw new AbortStart({ status: 'busy' })
       if (
+        !leavesPurchase(input.command) &&
         sale.resumeAttempt &&
         sale.resumeAttempt.status !== 'complete' &&
         sale.resumeAttempt.keepUntil > input.now
@@ -180,7 +188,7 @@ export async function startBillingAction(input: StartInput): Promise<StartResult
       if (input.command.action === 'change_plan') {
         if (
           input.command.quote.people !== undefined &&
-          input.command.quote.people < seatsUsed(team.members)
+          input.command.quote.people < seatsUsed(team!.members)
         )
           throw new AbortStart({ status: 'seats_in_use' })
         const existing = new Set(orders.map((order) => order._id))
@@ -205,6 +213,9 @@ export async function startBillingAction(input: StartInput): Promise<StartResult
             units,
             ...(expansionDeliveryPending ? { expansionDeliveryPending: true } : {}),
           },
+          ...(input.command.action === 'refund' && input.command.full
+            ? { $addToSet: { operatorRefunds: input.command.paymentId } }
+            : {}),
         },
         { session },
       )

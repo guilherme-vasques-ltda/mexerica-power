@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 317] -- What one reading of a window tells is kept in one place. */
+/* eslint max-lines: ["error", 314] -- What one reading of a window tells is kept in one place. */
 import { createHash } from 'node:crypto'
 
 import { aimFor } from './aim.ts'
@@ -84,8 +84,6 @@ export type StepWindow = SurfaceIdentity &
 /** The same window, whatever its title says now. */
 export const sameWindow = (a: SurfaceIdentity, b: SurfaceIdentity) =>
   a.appPid === b.appPid && a.windowId === b.windowId
-
-export const atWindow = (window: StepWindow | null) => window && { window, content: null }
 
 export const stillThere = (
   snapshot: AxSnapshot,
@@ -225,8 +223,7 @@ export function sightOf(snapshot: AxSnapshot, probe?: MessageProbe): Sight {
   const saveSheet = isTextEditSaveSheet(snapshot)
   const menu = new Set<number>()
   const safari = snapshot.site && snapshot.bundleId === 'com.apple.Safari'
-  const { nodes: shown } = withoutBrowserChanges(snapshot)
-  const nodes = shown.filter(({ role, index, parent_index }) => {
+  const nodes = withoutBrowserChanges(snapshot).nodes.filter(({ role, index, parent_index }) => {
     if (
       safari &&
       ((role === 'AXMenuBar' && parent_index === null) ||
