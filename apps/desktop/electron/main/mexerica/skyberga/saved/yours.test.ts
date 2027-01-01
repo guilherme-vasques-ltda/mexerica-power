@@ -347,6 +347,35 @@ test('a window behind that does not tell its tab gets no press', async () => {
   }
 })
 
+test('in a browser whose tabs have no number the person goes on, and an app has none to tell', async () => {
+  for (const bundle of ['com.brave.Browser', 'org.mozilla.firefox', 'test.sheet'])
+    for (const behind of [true, false]) {
+      const { ended, focus, letGo, passwords, pressed, safari } = await rig()
+      const app = bundle === 'test.sheet'
+
+      Object.assign(safari, { bundle, tab: undefined })
+      if (app) Object.assign(safari, { app: 'Sheet', site: undefined })
+      focus()
+      await new Promise((done) => setTimeout(done, 1000))
+      if (!behind) letGo()
+      passwords.carryOn()
+      const { how } = await ended
+
+      assert.deepEqual([how, pressed], app ? ['done', ['Entrar', 'Registrar']] : ['stopped', []])
+      if (app) continue
+      const own = await rig()
+
+      Object.assign(own.safari, { bundle, tab: undefined })
+      own.focus()
+      await new Promise((done) => setTimeout(done, 1000))
+      own.inside()
+      own.letGo()
+      own.passwords.carryOn()
+      assert.equal((await own.ended).how, 'done')
+      assert.deepEqual(own.pressed, ['Registrar'])
+    }
+})
+
 test('the button after a password is only pressed in a tab known to be the same', () => {
   const window = { appPid: 1, windowId: 2, identity: '1:2:Ponto' }
   const lands = (tab?: string) => ({ appPid: 1, windowId: 2, at: { window, tab } })
@@ -454,7 +483,7 @@ test('the keys go to a helper, one window is pressed behind it, and all is as it
 
   assert.equal((await made.where())?.window.site, 'https://lab.test')
   assert.equal(made.locked(), false)
-  assert.equal(await made.behind(window, 'turn'), true)
+  assert.equal(await made.behind(window, 'turn', '1/helper:1:1'), true)
   assert.equal(mode(), 'background')
   await made.back()
   const all = ['keys', 'pin com.apple.Safari', 'unpin', 'open com.apple.Safari act', 'keys back']

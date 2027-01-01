@@ -7,7 +7,7 @@ import { isDeepStrictEqual } from 'node:util'
 
 import { bareName } from '../approve-step.ts'
 import { pauseFor, watchFor } from '../step-evidence.ts'
-import { otherTab } from '../step-tab.ts'
+import { hasTabs, otherTab } from '../step-tab.ts'
 
 import type { SavedStep } from '../../../../../shared/mexerica/skyberga-saved/types.ts'
 import type { Landing } from '../work-step.ts'
@@ -115,7 +115,8 @@ export function createYours(deps: YoursDeps) {
           const front = await deps.where()
           const place = seen as Place | null
           // The page where the password was typed is no longer the one in front.
-          const moved = !!place?.secure && otherTab(place.tab, front?.tab)
+          const moved =
+            !!place?.secure && (place.tab ? otherTab(place.tab, front?.tab) : hasTabs(place.window))
 
           if (!deps.secure() && (!deps.paused() || (await deps.resume()))) {
             const now = await deps.look(signal).catch(() => null)
