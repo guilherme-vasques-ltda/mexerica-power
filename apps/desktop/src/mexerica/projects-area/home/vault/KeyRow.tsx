@@ -28,7 +28,7 @@ export function KeyRow({
     <li>
       <div>
         <span className="grid min-w-0 flex-1">
-          <strong className="break-all font-mono" dir="ltr">
+          <strong className="justify-self-start break-all font-mono" dir="ltr">
             {name}
           </strong>
           <small>{on ? t('Agents may use it') : t('Agents do not use it')}</small>

@@ -18,23 +18,25 @@ export function SharedVault({
   onBack: () => void
 }) {
   return (
-    <section className="project-settings" aria-label={t('Vault')}>
-      <header className="project-home-bar">
-        <IconButton
-          label={t('Back')}
-          icon={<ArrowLeft aria-hidden className="rtl:rotate-180" />}
-          onClick={onBack}
-        />
-        <div className="project-home-title">
-          <h1>{t('Vault')}</h1>
-          <p>{project.name}</p>
+    <div className="project-home">
+      <section className="project-settings" aria-label={t('Vault')}>
+        <header className="project-home-bar">
+          <IconButton
+            label={t('Back')}
+            icon={<ArrowLeft aria-hidden className="rtl:rotate-180" />}
+            onClick={onBack}
+          />
+          <div className="project-home-title">
+            <h1>{t('Vault')}</h1>
+            <p>{project.name}</p>
+          </div>
+        </header>
+        <div className="project-settings-page">
+          <div className="project-settings-body">
+            <VaultPanel teamId={teamId} projectId={project.id} />
+          </div>
         </div>
-      </header>
-      <div className="project-settings-page">
-        <div className="project-settings-body">
-          <VaultPanel teamId={teamId} projectId={project.id} />
-        </div>
-      </div>
-    </section>
+      </section>
+    </div>
   )
 }
