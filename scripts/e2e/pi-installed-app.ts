@@ -13,7 +13,7 @@ import { turnRequests } from './run-pi-common.ts'
 import { close, openApp, until } from './wikis-app-open.ts'
 
 import type { Step } from './mexerica-ai-steps.ts'
-import type { Agent } from './run-pi-common.ts'
+import type { Agent, Json } from './run-pi-common.ts'
 import type { Open } from './wikis-app-open.ts'
 import type { Page } from 'playwright-core'
 
@@ -34,6 +34,32 @@ const processes = () =>
         { encoding: 'utf8', maxBuffer: 32 << 20 },
       )
     : execFileSync('ps', ['-Aww', '-o', 'args='], { encoding: 'utf8', maxBuffer: 32 << 20 })
+
+/** The shells and the command with who started each, to show what a Stop left behind. */
+const family = () =>
+  windows
+    ? execFileSync(
+        'powershell',
+        [
+          '-NoProfile',
+          '-Command',
+          "Get-CimInstance Win32_Process | Where-Object Name -match '^(sleep|bash|sh|node|Mexerica|taskkill)\\.exe$' | ForEach-Object { '{0} from {1} {2} {3}' -f $_.ProcessId, $_.ParentProcessId, $_.Name, ($_.CommandLine -replace '^(.{0,160}).*', '$1') }",
+        ],
+        { encoding: 'utf8', maxBuffer: 32 << 20 },
+      )
+    : execFileSync('ps', ['-Aww', '-o', 'pid=,ppid=,args='], { encoding: 'utf8' })
+        .split('\n')
+        .filter((line) => /sleep|bash/.test(line))
+        .join('\n')
+
+/** So a command a Stop left behind does not disturb the next steps. */
+const endSleeping = () => {
+  const [tool, ...args] = windows
+    ? ['taskkill', '/F', '/IM', 'sleep.exe']
+    : ['pkill', '-f', 'sleep 300\\.0417']
+
+  execFileSync(tool!, args, { stdio: 'ignore' })
+}
 
 const sleeping = () =>
   processes()
@@ -220,9 +246,16 @@ export async function stopCommand(page: Page, agent: Agent) {
   await approve.click()
   await until('the command to run', async () => sleeping().length > 0, 90_000)
   await shot(page, 'running')
+  const before = family()
+
   await page.getByRole('button', { name: 'Stop', exact: true }).click()
   await agent.idle()
-  await until('no sleeping process left', async () => sleeping().length === 0, 30_000)
+  await until('no sleeping process left', async () => sleeping().length === 0, 30_000).catch(() => {
+    const after = family()
+
+    endSleeping()
+    throw new Error(`Stop left the command running. Before:\n${before}\nAfter:\n${after}`)
+  })
   await shot(page, 'stopped')
 }
 

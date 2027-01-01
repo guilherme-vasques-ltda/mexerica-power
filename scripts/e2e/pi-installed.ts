@@ -2,7 +2,7 @@
 // On a disposable computer: node scripts/e2e/pi-installed.ts --app <executable> [--only bash].
 // E2E_ARTIFACTS keeps logs and screenshots; MONGOD and RUSTFS name the two stores.
 import { execFileSync } from 'node:child_process'
-import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 
@@ -25,9 +25,10 @@ import {
   windows,
 } from './pi-installed-app.ts'
 import { fakeGoogle, pdfToAgent } from './pi-installed-files.ts'
+import { report } from './pi-installed-report.ts'
 import { startServer } from './pi-installed-server.ts'
 import { artifacts, stopAll } from './processes.ts'
-import { agentOn, pass, requests } from './run-pi-common.ts'
+import { agentOn, requests } from './run-pi-common.ts'
 import { close, profile, until } from './wikis-app-open.ts'
 
 import type { Json } from './run-pi-common.ts'
@@ -36,21 +37,8 @@ import type { Open } from './wikis-app-open.ts'
 const { values } = parseArgs({ options: { app: { type: 'string' }, only: { type: 'string' } } })
 const executable = resolve(values.app!)
 const resources = join(dirname(executable), realHome ? '../Resources' : 'resources')
-const done: string[] = []
-
-const note = (what: string) => {
-  console.log(what)
-  appendFileSync(join(artifacts, 'passos.log'), `${what}\n`)
-}
-const passed = (what: string) => {
-  done.push(what)
-  pass(what)
-  appendFileSync(join(artifacts, 'passos.log'), `PASS ${what}\n`)
-}
-
-mkdirSync(artifacts, { recursive: true })
 let app: Open | undefined
-let failed = false
+const { note, passed, fail, check, done, failed } = report(() => app)
 
 try {
   note(`System: ${process.platform} ${process.arch}; app: ${executable}`)
@@ -224,8 +212,9 @@ try {
       `connector granted to a running Agent: ${server.orders.calls.length ? 'used at once' : 'not offered'}`,
     )
 
-    await stopCommand(app.page, agent)
-    passed('Stop ends the running command and leaves no process of it')
+    await check('Stop ends the running command and leaves no process of it', () =>
+      stopCommand(app!.page, agent),
+    )
 
     const closed = await quit(app, executable)
 
@@ -247,15 +236,17 @@ try {
       'the history to reach the model',
     )
     passed('after closing and opening the app, the same conversation goes on with its history')
-    const calls = server.orders.calls.length
-    const found = await callConnector()
+    await check('a connector tool is called and answers', async () => {
+      const calls = server.orders.calls.length
+      const found = await callConnector()
 
-    must(
-      server.orders.calls.length === calls + 1,
-      `one call to the connector, got ${result(found.last)}`,
-    )
-    must(result(found.last).includes('ORDER-SHIPPED'), 'its answer')
-    passed(`a connector tool is called and answers (cards: ${String(found.cards)})`)
+      must(
+        server.orders.calls.length === calls + 1,
+        `one call to the connector, got ${result(found.last)}`,
+      )
+      must(result(found.last).includes('ORDER-SHIPPED'), 'its answer')
+      note(`connector cards: ${String(found.cards)}`)
+    })
 
     await quit(app, executable)
     app = undefined
@@ -272,13 +263,10 @@ try {
     passed('a PDF asks with the send card and goes only after Approve once')
   }
   note(
-    `ALL PASSED: ${String(done.length)} steps; ${String(requests().length)} simulated AI requests`,
+    `${failed() ? 'SOME FAILED, passed' : 'ALL PASSED:'} ${String(done.length)} steps; ${String(requests().length)} simulated AI requests`,
   )
 } catch (error) {
-  failed = true
-  console.error(error)
-  appendFileSync(join(artifacts, 'passos.log'), `FAIL ${String(error).slice(0, 3000)}\n`)
-  if (app) await shot(app.page, 'failure')
+  await fail(error)
 } finally {
   if (app) await close(app).catch(() => {})
   await stopAll()
@@ -290,4 +278,4 @@ try {
         // None of that name is left.
       }
 }
-process.exit(failed ? 1 : 0)
+process.exit(failed() ? 1 : 0)
