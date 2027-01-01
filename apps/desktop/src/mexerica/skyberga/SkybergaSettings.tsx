@@ -7,7 +7,8 @@ import { MexeriquinhaImage } from '../MexeriquinhaImage'
 import { SettingsCard, SettingsRow } from '../voice/SettingsCard'
 
 import { testWithConsent } from './bridge.ts'
-import { sky } from './copy.ts'
+import { sky, skyLanguage } from './copy.ts'
+import { watchSettingLabel } from '../../../../../packages/skyberga/src/watch-settings-copy.ts'
 import { settingsDestination } from './desktop-bridge.ts'
 import { reuseField } from './jev-view.ts'
 import { JevSource } from './JevSource'
@@ -140,6 +141,7 @@ export function SkybergaSettings({ bridge, saved: requests, initial }: SettingsP
       </p>
     )
   const off = !settings.enabled
+  const watchLabel = watchSettingLabel(skyLanguage())
   const askKey = (source: JevKeySource) => {
     const request = ++revision.current
 
@@ -161,6 +163,21 @@ export function SkybergaSettings({ bridge, saved: requests, initial }: SettingsP
         </p>
       )}
       {requests && <SavedList bridge={requests} arrived={part === 'saved'} />}
+      {settings.windowWatch !== undefined && (
+        <SettingsCard title={watchLabel}>
+          <SettingsRow
+            label={watchLabel}
+            control={
+              <Switch
+                checked={settings.windowWatch}
+                disabled={off}
+                label={watchLabel}
+                onChange={(windowWatch) => save({ windowWatch })}
+              />
+            }
+          />
+        </SettingsCard>
+      )}
       <SettingsCard title={sky('General')}>
         {TOGGLES.filter(
           ({ key }) =>

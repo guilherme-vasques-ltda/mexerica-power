@@ -73,7 +73,12 @@ export const reuseField = {
 } as const
 export const reuseFields = Object.values(reuseField)
 export const liveKeyFields = ['geminiLiveKeySaved', 'openaiRealtimeKeySaved'] as const
-const STATE_OPTIONAL = [...optionalKeyFields, ...reuseFields, ...liveKeyFields] as const
+const STATE_OPTIONAL = [
+  ...optionalKeyFields,
+  ...reuseFields,
+  ...liveKeyFields,
+  'windowWatch',
+] as const
 
 type Optional = Pick<SkybergaSettingsState, (typeof STATE_OPTIONAL)[number]>
 

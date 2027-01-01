@@ -102,7 +102,7 @@ export function WatchCard({ frame, background, send }: Props) {
           <p dir="auto" className="break-words text-[12px] text-secondary">
             {frame.app}
             {frame.title && ` · ${frame.title}`}
-            {watchRunning(frame) && expires && ` · ${expires}`}
+            {watchRunning(frame) && expires && ` · ${t('Until')} ${expires}`}
           </p>
           <div className="flex justify-end gap-2">
             <Button

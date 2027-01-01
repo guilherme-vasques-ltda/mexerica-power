@@ -14,9 +14,11 @@ export function wireWatch(
   changed: () => void,
 ) {
   if (process.platform !== 'darwin') return null
+  const enabled = () => core.prefs.windowWatch(core.account())
   const watch = createWatchHost(
     core,
-    () => !away() && core.connected() && core.values().enabled && Boolean(core.active()),
+    () =>
+      enabled() && !away() && core.connected() && core.values().enabled && Boolean(core.active()),
     () => {
       idle.watching(watch.active())
       changed()
@@ -39,5 +41,13 @@ export function wireWatch(
 
   app.on('before-quit', closing)
 
-  return { ...watch, dispose: () => app.off('before-quit', closing) }
+  return {
+    ...watch,
+    settings: () => ({ windowWatch: enabled() }),
+    setting(next: boolean) {
+      core.prefs.windowWatch(core.account(), next)
+      if (!next) watch.clear()
+    },
+    dispose: () => app.off('before-quit', closing),
+  }
 }

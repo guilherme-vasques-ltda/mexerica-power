@@ -44,6 +44,7 @@ export function preferences(dir: string) {
   let path = ''
   let current = defaults()
   let consentRevision = 0
+  let watchChoice: boolean | undefined
 
   function load(account: string) {
     const file = join(
@@ -54,6 +55,7 @@ export function preferences(dir: string) {
     if (path !== file) {
       consentRevision++
       path = file
+      watchChoice = undefined
       current = defaults()
       try {
         const stored = JSON.parse(readFileSync(path, 'utf8')) as MutableSettings & {
@@ -107,6 +109,26 @@ export function preferences(dir: string) {
 
   return {
     load,
+    windowWatch(account: string, setting?: boolean) {
+      load(account)
+      const file = path + '.window-watch'
+
+      if (setting !== undefined) {
+        writeFileSync(file + '.new', setting ? 'on' : 'off', { mode: 0o600 })
+        renameSync(file + '.new', file)
+        watchChoice = setting
+
+        return setting
+      }
+      if (watchChoice !== undefined) return watchChoice
+      try {
+        watchChoice = readFileSync(file, 'utf8') === 'on'
+      } catch (error) {
+        watchChoice = (error as NodeJS.ErrnoException).code === 'ENOENT'
+      }
+
+      return watchChoice
+    },
     /** Act for who never chose one. */
     mode(account: string): SessionMode {
       load(account)

@@ -185,6 +185,8 @@ export function createWatchHost(
             !matchesProtectedApp(blocked, item) &&
             !isShellSurface(item as Sample),
         )
+    const front = choices.filter(({ focused }) => focused)
+
     frame = {
       phase: 'choose',
       condition,
@@ -194,10 +196,7 @@ export function createWatchHost(
         app: clean(item.appName),
         title: clean(item.windowTitle),
       })),
-      selected: Math.max(
-        0,
-        choices.findIndex(({ focused }) => focused),
-      ),
+      ...(front.length === 1 && { selected: choices.indexOf(front[0]!) }),
     }
     changed()
 
@@ -245,6 +244,8 @@ export function createWatchHost(
         !scope ||
         !owns(scope) ||
         frame !== confirmed ||
+        chosen.appPid !== entry.appPid ||
+        chosen.windowId !== entry.windowId ||
         chosen.startTime !== entry.startTime ||
         chosen.bundleId !== entry.bundleId ||
         chosen.windowTitle.slice(0, 160) !== entry.windowTitle

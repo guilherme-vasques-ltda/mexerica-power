@@ -167,8 +167,9 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
     voiceConnection: live.voiceConnection,
     controller,
     keychain: core.keychain,
-    load: async () => ({ ...values(), decision: decision() }),
-    update: async (_, patch, status) => {
+    load: async () => ({ ...values(), ...watch?.settings(), decision: decision() }),
+    update: async (_, { windowWatch, ...patch }, status) => {
+      if (windowWatch !== undefined) watch?.setting(windowWatch)
       if (patch.enabled === false || patch.quick || patch.userApps) void core.ink.clear('session')
 
       const saved = core.prefs.update(core.account(), ownDecisionPatch(patch, decision), status)
