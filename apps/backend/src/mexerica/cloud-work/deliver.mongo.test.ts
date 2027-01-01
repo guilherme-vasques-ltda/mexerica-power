@@ -62,6 +62,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('delivered cloud work', () => {
     if (broken === 'pack' && command.includes('--create')) throw new Error('no room')
     if (broken === 'send' && command.includes('--upload-file')) throw new Error('no network')
 
+    // eslint-disable-next-line sonarjs/no-os-command-from-path -- Runs the product's own command on temporary folders, where a stand-in comes first.
     return execFileSync('bash', ['-c', command.replace(/^install\n/u, '')], {
       env: { ...env, HOME: disk(machineId), PATH: `${bin}:${process.env.PATH ?? ''}` },
       encoding: 'utf8',

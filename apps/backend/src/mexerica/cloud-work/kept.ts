@@ -30,12 +30,20 @@ export const CLOUD_KEPT = 'mexerica_cloud_kept'
 
 export const keptWork = (): Collection<KeptWork> => db().collection<KeptWork>(CLOUD_KEPT)
 
-export const setupKeptWorkIndexes = () =>
-  Promise.all([
+let indexed: Promise<unknown> | undefined
+
+function ensureIndexes(): Promise<unknown> {
+  indexed ??= Promise.all([
     keptWork().createIndex({ workId: 1, at: -1 }),
     keptWork().createIndex({ teamId: 1 }),
     keptWork().createIndex({ userId: 1 }),
-  ])
+  ]).catch((error: unknown) => {
+    indexed = undefined
+    throw error
+  })
+
+  return indexed
+}
 
 const objectKey = ({ _id }: Pick<KeptWork, '_id'>) => `mexerica/v1/cloud-work/kept/${_id}/files`
 
@@ -105,6 +113,7 @@ export async function keepFiles(
     at: now,
   }
 
+  await ensureIndexes()
   // Recorded first, so what a server that stopped halfway left behind is found and removed.
   await keptWork().insertOne(row)
   const written = await provider.write(objectKey(row), body, size)

@@ -55,6 +55,7 @@ export async function wakeCloudComputer(
   if (!cloudWork || (await deps.usedAt(userId, deviceId)) !== undefined) return false
   const { workId, teamId } = cloudWork
   const row = await deps.lifecycle.machines.findByWork(workId)
+
   // Its files are safe and only its machine is going: the message waits for the next one.
   if (row?.endingAt) return true
   const starting = row !== null && (await openSpanOf(row._id)) !== null
