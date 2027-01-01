@@ -12428,7 +12428,7 @@
   "The AI is busy or waiting for you. Try again when it finishes.": "Die KI ist beschäftigt oder wartet auf dich. Versuche es erneut, wenn sie fertig ist.",
   "The AI is offline. Try again when it is back.": "Die KI ist offline. Versuche es erneut, wenn sie wieder da ist.",
   "The AI is taking a while to start.": "Die KI braucht länger, um anzufangen.",
-  "The AI of this Bot does not ask before each action, so this list does not apply to it.": "Die KI dieses Agenten fragt nicht vor jeder Aktion, daher gilt diese Liste für ihn nicht.",
+  "The AI of this Bot does not follow this list, so it does not apply to it.": "Die KI dieses Agenten richtet sich nicht nach dieser Liste, daher gilt sie für ihn nicht.",
   "The AI of this conversation cannot write summaries.": "Die KI dieser Unterhaltung kann keine Zusammenfassungen schreiben.",
   "The AI of this conversation is not available now. Check that its computer is on and signed in.": "Die KI dieser Unterhaltung ist gerade nicht verfügbar. Prüfe, ob ihr Computer eingeschaltet und angemeldet ist.",
   "The AI receives the whole PDF and may not read all of it. The reply says which parts it used.": "Die KI erhält das ganze PDF und liest es eventuell nicht vollständig. Die Antwort nennt die verwendeten Teile.",
