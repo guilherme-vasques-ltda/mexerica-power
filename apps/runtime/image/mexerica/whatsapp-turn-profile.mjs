@@ -141,8 +141,6 @@ export function mexericaWhatsappTurnProfile(options, params, sessionId) {
     ENABLE_TOOL_SEARCH: 'false',
     CLAUDE_CODE_DISABLE_AUTO_MEMORY: '1',
     CLAUDE_CODE_DISABLE_GIT_INSTRUCTIONS: '1',
-    // Else Claude Code sends the request again, up to whole, to name a session no one sees.
-    CLAUDE_CODE_DISABLE_TERMINAL_TITLE: '1',
   }
   delete options.onElicitation
   delete options.onUserDialog
@@ -183,8 +181,6 @@ export function patchClaudeWhatsappTurnProfile(source) {
     '        const initialPermissionMode = creationOpts.permissionMode ?? permissionMode;\n'
   const permission =
     '            const autoFallback = this.sessionModes.applyPermissionFallback(session, permissionResult);\n'
-  // The adapter asks for a title too, when the turn ends.
-  const titles = '                titles: new SessionTitles(this, sessionId),\n'
   for (const anchor of [
     newSession,
     instructions,
@@ -193,7 +189,6 @@ export function patchClaudeWhatsappTurnProfile(source) {
     ...reconfigure,
     initialMode,
     permission,
-    titles,
   ])
     if (source.split(anchor).length !== 2)
       throw new Error(`Expected one ${anchor.trim()} in the Claude adapter.`)
@@ -230,11 +225,6 @@ export function patchClaudeWhatsappTurnProfile(source) {
     permission,
     () =>
       `            if (mexericaWhatsappTurn({ sessionId })) permissionResult = mexericaWhatsappTurnPermission(permissionResult);\n${permission}`,
-  )
-  patched = patched.replace(
-    titles,
-    () =>
-      '                titles: Object.assign(new SessionTitles(this, sessionId), { settled: mexericaWhatsappTurn({ sessionId }) }),\n',
   )
 
   return [
