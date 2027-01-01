@@ -2,7 +2,7 @@
 // description, a sub-agent with its description, a search with its query, a file by its path.
 type Fields = Record<string, unknown>
 
-const COMMAND_FIELDS = ['command', 'CommandLine', 'cmd']
+export const COMMAND_FIELDS = ['command', 'CommandLine', 'cmd']
 
 const fieldsOf = (value: unknown): Fields =>
   value && typeof value === 'object' && !Array.isArray(value) ? (value as Fields) : {}

@@ -2,14 +2,22 @@
 // command is one nobody can decide, whatever the Bot says about it, so its card offers no Approve.
 import { t } from '../../i18n/index.ts'
 import { approvalAction, approvalTitle } from '../chat/approval-copy.ts'
+import { paymentAction } from '../payment-card/payment.ts'
+import { paymentField } from '../payment-card/payment-field.ts'
 
 import { askedFiles, filesAction } from './file-changes.ts'
 import { runtimeAction } from './other-actions.ts'
 
 import type { AskedChange } from '../../../../../packages/file-changes/src/title.ts'
+import type { Payment } from '../payment-card/payment-field.ts'
 
 /** The request as a card holds it, from the runtime or from the server's own record. */
-export type AskedRequest = { title?: string; description?: string; input?: unknown }
+export type AskedRequest = {
+  title?: string
+  description?: string
+  input?: unknown
+  payment?: unknown
+}
 
 export type WhatItAsks = {
   /** What would be done, whole, as the tool or the server titles it; null when neither says. */
@@ -22,6 +30,10 @@ export type WhatItAsks = {
   changes?: AskedChange[]
   /** Any other input. */
   details?: unknown
+  /** What it pays, as the server read it: the card then says only this. */
+  payment?: Payment
+  /** What the service receives for it, which the card folds. */
+  sent?: unknown
   /** The tool's name says nothing without its input. */
   bare?: true
   /** Its input came cut: nobody approves what they cannot see whole. */
@@ -90,7 +102,21 @@ function unsaid(input: unknown, said: readonly (string | undefined)[]): unknown 
 const actionOf = (title: string, input: unknown) =>
   runtimeAction(title, input) ?? approvalTitle(title, input)
 
-export function whatItAsks({ title = '', description, input }: AskedRequest): WhatItAsks {
+export function whatItAsks({
+  title = '',
+  description,
+  input,
+  payment: paid,
+}: AskedRequest): WhatItAsks {
+  const { payment } = paymentField(paid)
+
+  if (payment)
+    return {
+      action: paymentAction(payment),
+      payment,
+      ...(hasInput(input) && { sent: input }),
+      ...(isCut(input) && { cut: true as const }),
+    }
   const changes = askedFiles(title, input)
 
   if (changes) return { action: filesAction(changes), changes }
