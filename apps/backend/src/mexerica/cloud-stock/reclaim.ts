@@ -4,6 +4,7 @@ import { AppError } from '@/lib/errors'
 
 import { endPreviousInstall } from '../cloud-binding/reinstall'
 import { cloudCheckouts } from '../cloud-checkout/store'
+import { appendCloudHistory, ensureCloudHistoryIndexes } from '../cloud-history/store'
 import {
   markRetainedPaymentReview,
   retainedPaymentResult,
@@ -151,6 +152,7 @@ export async function reclaimStockMachine(
   if (alreadyReclaimed) return { machineId, generation: initial.generation, alreadyReclaimed: true }
   if (!orderId) throw denied('machine_changed')
   await endPreviousInstall(machineId, sessions)
+  await ensureCloudHistoryIndexes()
   let generation = initial.generation
 
   await withTransaction(async (session) => {
@@ -259,6 +261,31 @@ export async function reclaimStockMachine(
     )
 
     if (!update.matchedCount) throw denied('machine_changed')
+    await appendCloudHistory(
+      {
+        purchase: sale._id,
+        team: sale.teamId,
+        customerId: order.userId,
+        kind: 'reclaimed',
+        time: now,
+        actor: 'operator',
+        idempotencyKey: `reclaimed:${order._id}`,
+      },
+      session,
+    )
+    if (!remaining.length)
+      await appendCloudHistory(
+        {
+          purchase: sale._id,
+          team: sale.teamId,
+          customerId: order.userId,
+          kind: 'ended',
+          time: now,
+          actor: 'system',
+          idempotencyKey: `ended:${sale.renewal?.keepUntil?.toISOString() ?? now.toISOString()}`,
+        },
+        session,
+      )
     generation = machine.generation
   })
 

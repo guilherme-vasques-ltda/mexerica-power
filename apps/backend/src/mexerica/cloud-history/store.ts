@@ -1,9 +1,13 @@
-import { MongoServerError } from 'mongodb'
-
 import { db } from '@/lib/db'
 
 import type { StockQuote } from '../cloud-stock/commerce'
 import type { ClientSession } from 'mongodb'
+
+export const paymentQuoteOf = ({ version, currency, amountMinor }: StockQuote) => ({
+  version,
+  currency,
+  amountMinor,
+})
 
 export const CLOUD_HISTORY = 'mexerica_cloud_history'
 
@@ -32,7 +36,7 @@ export type CloudHistoryEntry = {
   actor: 'customer' | 'operator' | 'system' | 'provider'
   idempotencyKey: string
   keepUntil?: Date
-  paymentQuote?: Pick<StockQuote, 'revision' | 'currency' | 'amountMinor'>
+  paymentQuote?: Pick<StockQuote, 'version' | 'currency' | 'amountMinor'>
 }
 
 export const cloudHistory = () => db().collection<CloudHistoryEntry>(CLOUD_HISTORY)
@@ -51,13 +55,9 @@ export function ensureCloudHistoryIndexes(): Promise<unknown> {
 }
 
 export async function appendCloudHistory(entry: CloudHistoryEntry, session: ClientSession) {
-  try {
-    await cloudHistory().updateOne(
-      { purchase: entry.purchase, idempotencyKey: entry.idempotencyKey },
-      { $setOnInsert: entry },
-      { upsert: true, session },
-    )
-  } catch (error) {
-    if (!(error instanceof MongoServerError) || error.code !== 11000) throw error
-  }
+  await cloudHistory().updateOne(
+    { purchase: entry.purchase, idempotencyKey: entry.idempotencyKey },
+    { $setOnInsert: entry },
+    { upsert: true, session },
+  )
 }
