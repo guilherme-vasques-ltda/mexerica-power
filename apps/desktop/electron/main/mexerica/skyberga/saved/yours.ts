@@ -21,7 +21,7 @@ export type YoursDeps = {
   /** The window in front, or null while nothing may be read, as with the cursor in the field. */
   look: (signal: AbortSignal) => Promise<Sight | null>
   /** The window in front by its name, site and tab alone, also while nothing may be read. */
-  where: () => { window: StepWindow; tab?: string } | null
+  where: () => Promise<{ window: StepWindow; tab?: string } | null>
   /** A password field has the cursor. */
   secure: () => boolean
   paused: () => boolean
@@ -30,7 +30,7 @@ export type YoursDeps = {
   /** Goes on after a pause. False while something still holds it. */
   resume: () => Promise<boolean>
   /** That window behind, with no lock, ready for one press. False when it did not work. */
-  behind: (window: StepWindow, turnId: string) => Promise<boolean>
+  behind: (window: StepWindow, turnId: string, tab?: string) => Promise<boolean>
   /** That window in front again, and the session as it was. Always called after `behind`. */
   back: () => Promise<void>
 }
@@ -95,15 +95,12 @@ export function createYours(deps: YoursDeps) {
       const watch = async () => {
         while (!watching.aborted) {
           const closed = deps.secure() || deps.paused()
-          const front = deps.where()
+          const front = closed ? await deps.where() : null
           const now: Place | null = closed
             ? front && { ...front, secure: deps.secure() }
             : seen?.secure
               ? null
-              : await deps
-                  .look(watching)
-                  .then((sight) => sight && { ...sight, tab: front?.tab })
-                  .catch(() => null)
+              : await deps.look(watching).catch(() => null)
           const same = !seen || now?.window.windowId === seen.window.windowId
 
           if (now && !watching.aborted && (now.secure || !seen?.secure))
@@ -115,8 +112,8 @@ export function createYours(deps: YoursDeps) {
       void watch()
       try {
         while (await asked(signal)) {
+          const front = await deps.where()
           const place = seen as Place | null
-          const front = deps.where()
           // The page where the password was typed is no longer the one in front.
           const moved = !!place?.secure && otherTab(place.tab, front?.tab)
 
@@ -129,15 +126,21 @@ export function createYours(deps: YoursDeps) {
             if (now)
               return {
                 how: 'front',
-                landing: { ...landingOf(now), identity: now.window.identity },
+                landing: {
+                  ...landingOf(now),
+                  at: { window: now.window, tab: place?.tab ?? now.tab },
+                },
               }
           } else if (place && pressed(next)) {
             if (moved) return { how: 'elsewhere' }
             // Its title as it is now: the page may have been seen first while it was loading.
-            const identity = front && sameLanding(place, front) ? front.window.identity : undefined
+            const { window } = front && sameLanding(place, front) ? front : place
 
-            if (await deps.behind(place.window, turnId).catch(() => false))
-              return { how: 'behind', landing: { ...landingOf(place), identity } }
+            if (await deps.behind(place.window, turnId, place.tab).catch(() => false))
+              return {
+                how: 'behind',
+                landing: { ...landingOf(place), at: { window, tab: place.tab } },
+              }
             await deps.back()
           }
           if (signal.aborted) return null

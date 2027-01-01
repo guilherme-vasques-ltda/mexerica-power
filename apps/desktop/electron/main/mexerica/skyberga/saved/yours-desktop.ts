@@ -6,7 +6,7 @@ import { spawn } from 'node:child_process'
 
 import { ordinaryOrigin } from '../browser-page.ts'
 import { watchFor } from '../step-evidence.ts'
-import { tabOf } from '../step-tab.ts'
+import { otherTab, tabOf } from '../step-tab.ts'
 import { nativeHelper } from '../windows.ts'
 
 import type { registerDesktopLive } from '../../../skyberga/live/desktop-live.ts'
@@ -22,6 +22,7 @@ type Hands = NonNullable<ReturnType<typeof registerDesktopLive>['password']>
 type Mode = SkybergaGrant['mode']
 
 const FREE = { watchMs: 3000, pollMs: 50 }
+const TOLD = { watchMs: 1500, pollMs: 50 }
 
 /** The helper that takes the keys. `front`: it has them. */
 function takeKeys(helper: string) {
@@ -68,8 +69,9 @@ export function yoursOnDesktop(
 
       return grant && hands.sees(grant, signal)
     },
-    where() {
-      const front = visible(driver.glance())
+    async where() {
+      // The one helper that numbers the tabs, as for the steps.
+      const front = visible(await driver.probe())
 
       return (
         front && {
@@ -87,7 +89,7 @@ export function yoursOnDesktop(
     },
     paused: work.paused,
     resume: () => work.resume(),
-    async behind({ bundleId }, turnId) {
+    async behind({ bundleId, appPid, windowId }, turnId, tab) {
       const grant = controller.grant()
 
       if (!grant || grant.mode === 'show' || !bundleId || held) return false
@@ -100,8 +102,17 @@ export function yoursOnDesktop(
         FREE,
       )
 
+      if (!free) return false
+      // Nothing tells the tab of a window that is behind once the steps go on, so it is told here.
+      const there = await watchFor(
+        () => driver.probe(undefined, { appPid, windowId }),
+        new AbortController().signal,
+        TOLD,
+      )
+
+      if (!there || otherTab(tab, tabOf(there))) return false
       // In the background a window may be covered, and only its buttons are pressed.
-      if (!free || !(await setMode('background'))) return false
+      if (!(await setMode('background'))) return false
       hands.pin(bundleId, grant.sessionId, turnId)
 
       return work.resume()

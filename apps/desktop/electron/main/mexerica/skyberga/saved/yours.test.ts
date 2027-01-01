@@ -27,6 +27,7 @@ jumpClock()
 const yours: SavedStep = { action: 'yours' }
 const open: SavedStep = { action: 'open_app', app: 'Safari' }
 const click = (label: string): SavedStep => ({ action: 'click', role: 'AXButton', label })
+const TAB = '1/helper:1:1'
 const SHEET = [open, yours, click('Entrar'), click('Registrar')]
 
 /** A page with a password, and what comes after it. `right`: whether the password is accepted. */
@@ -34,12 +35,15 @@ async function rig(steps = SHEET, right = true, arrives: boolean | 'early' = fal
   const mac = fakeMac()
   const safari = mac.windows.Safari!
   const pressed: string[] = []
-  const at = { secure: false, lets: true, behind: 0, back: 0, tab: '1/helper:1:1', unseen: false }
+  /** The tab in front at each press. */
+  const tabs: (string | undefined)[] = []
+  const at = { secure: false, lets: true, behind: 0, back: 0, unseen: false }
   const button = (label: string, press = () => {}) => ({
     role: 'AXButton',
     label,
     press: () => {
       pressed.push(label)
+      tabs.push(safari.tab)
       press()
     },
   })
@@ -53,14 +57,15 @@ async function rig(steps = SHEET, right = true, arrives: boolean | 'early' = fal
     ]
   }
 
+  safari.tab = TAB
   login()
   const session = await fakeSession(mac, {
     blockingReason: () => (at.secure ? 'secureInput' : null),
   })
-  const where = () => {
+  const where = async () => {
     const front = session.surface()
 
-    return at.unseen || !front ? null : { window: { ...front, site: safari.site }, tab: at.tab }
+    return at.unseen || !front ? null : { window: { ...front, site: safari.site }, tab: safari.tab }
   }
   const locked = () => session.controller.snapshot(session.owner)?.state === 'paused_human'
   /** As the guard does when a password field gets the cursor. */
@@ -150,6 +155,7 @@ async function rig(steps = SHEET, right = true, arrives: boolean | 'early' = fal
     mac,
     safari,
     pressed,
+    tabs,
     at,
     focus,
     letGo,
@@ -254,12 +260,12 @@ test('another tab of the same site gets no press, and another address of the sam
       ['1/helper:2:2', 'stopped'],
       ['1/helper:1:2', 'done'],
     ] as const) {
-      const { at, ended, focus, passwords, pressed } = await rig()
+      const { at, ended, focus, passwords, pressed, safari } = await rig()
 
       focus()
       await new Promise((done) => setTimeout(done, 1000))
       if (!secure) at.secure = false
-      at.tab = tab
+      safari.tab = tab
       passwords.carryOn()
       assert.equal((await ended).how, how)
       assert.equal(pressed.length, how === 'done' ? 2 : 0)
@@ -276,9 +282,39 @@ test('a page seen first before it had its title is still the one to press in', a
     await new Promise((done) => setTimeout(done, 1000))
     at.unseen = unseen
     passwords.carryOn()
-    assert.deepEqual(await ended, { how: 'done' })
-    assert.deepEqual(pressed, ['Entrar', 'Registrar'])
+    const { how } = await ended
+
+    // With nobody to tell the title it has now, the one seen first stands.
+    assert.equal(how, unseen ? 'stopped' : 'done')
+    assert.deepEqual(pressed, unseen ? [] : ['Entrar', 'Registrar'])
   }
+})
+
+test('another tab of the same name after Continue gets no password button', async () => {
+  for (const arrives of [false, true])
+    for (const secure of [true, false])
+      for (const ms of [0, 1, 2, 5, 10, 20, 30, 50, 75, 100, 150, 250, 400, 800]) {
+        const { at, ended, letGo, passwords, pressed, runner, safari, tabs, until } = await rig(
+          SHEET,
+          true,
+          arrives,
+        )
+
+        if (secure) at.secure = true
+        else letGo()
+        passwords.carryOn()
+        setTimeout(() => Object.assign(safari, { tab: '1/helper:2:2' }), ms)
+        let over = false
+
+        void ended.then(() => {
+          over = true
+        })
+        await until(() => over || runner.progress()?.yours === 'leave')
+        runner.cut()
+        const entered = pressed.indexOf('Entrar')
+
+        assert.ok(entered < 0 || tabs[entered] === TAB, JSON.stringify({ arrives, secure, ms }))
+      }
 })
 
 test('a wrong password is not tried again', async () => {
@@ -342,7 +378,7 @@ test('the keys go to a helper, one window is pressed behind it, and all is as it
   const session = await fakeSession(mac)
   const did: string[] = []
   const lock = { on: true }
-  const at = { front: true }
+  const at = { front: true, tab: 'helper:1:1' }
   const { controller, work, sees } = session
   const mode = () => controller.grant()?.mode
   const hands = {
@@ -356,7 +392,14 @@ test('the keys go to a helper, one window is pressed behind it, and all is as it
     work,
     root: '',
     runtime: { guard: { health: () => ({ secureInput: lock.on }) } },
-    driver: { glance: () => ({ ...session.surface()!, pages: ['https://lab.test/login'] }) },
+    driver: {
+      probe: async () => ({
+        ...session.surface()!,
+        pages: ['https://lab.test/login'],
+        startTime: '1',
+        stepTab: at.tab,
+      }),
+    },
     visible: <T>(seen: T) => seen,
   }
   const made = yoursOnDesktop(core as never, hands as never, () => {
@@ -369,7 +412,7 @@ test('the keys go to a helper, one window is pressed behind it, and all is as it
   mac.front = 'Safari'
   const window = { ...session.surface()!, bundleId: 'com.apple.Safari' }
 
-  assert.equal(made.where()?.window.site, 'https://lab.test')
+  assert.equal((await made.where())?.window.site, 'https://lab.test')
   assert.equal(made.locked(), false)
   assert.equal(await made.behind(window, 'turn'), true)
   assert.equal(mode(), 'background')
@@ -381,6 +424,11 @@ test('the keys go to a helper, one window is pressed behind it, and all is as it
   Object.assign(at, { front: false })
   lock.on = true
   assert.equal(await made.behind(window, 'turn'), false)
+  await made.back()
+  assert.deepEqual([did, mode()], [all.filter((what) => !what.startsWith('pin')), 'act'])
+  Object.assign(at, { front: true, tab: 'helper:2:2' })
+  did.length = 0
+  assert.equal(await made.behind(window, 'turn', '1/helper:1:1'), false)
   await made.back()
   assert.deepEqual([did, mode()], [all.filter((what) => !what.startsWith('pin')), 'act'])
   // The person chose to only be shown, and Continue does not undo it.

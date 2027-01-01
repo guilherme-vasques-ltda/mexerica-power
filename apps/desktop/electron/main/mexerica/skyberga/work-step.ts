@@ -24,8 +24,9 @@ export type WorkKind = (typeof WORK_KINDS)[number]
 export type WorkMark = { ends: EndingKind | null; what: WorkKind; to: string | null }
 
 type Selector = { role: string; redactedLabel: string }
-/** `identity`: with its title, for a window that is behind. */
-export type Landing = { appPid: number; windowId: number; site?: string; identity?: string }
+/** `at`: that window as it was when the person continued, and the tab of the password. */
+export type Landing = { appPid: number; windowId: number; site?: string; at?: LandsAt }
+type LandsAt = Pick<Place, 'window'> & { tab?: string }
 export type WorkStep = (
   | { direct: LiveDirectStep; selector: null; step: null }
   | { direct: null; selector: Selector; step: LiveStep }

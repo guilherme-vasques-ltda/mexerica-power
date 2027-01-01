@@ -107,7 +107,7 @@ export const landsOn = ({ lands }: WorkStep, { window }: Sight) =>
   !lands ||
   (lands.appPid === window.appPid &&
     lands.windowId === window.windowId &&
-    (!lands.identity || lands.identity === window.identity) &&
+    (!lands.at || lands.at.window.identity === window.identity) &&
     lands.site === (window.site ?? undefined))
 
 /** A page may take this long to show it. */
