@@ -67,7 +67,9 @@ export function createPiVideo(decode: typeof decodeSelectedVideo = decodeSelecte
     /** An agent process whose Pi can ask for that while it runs, and no longer. */
     wrap(process: RuntimeProcess): RuntimeProcess {
       let key = ''
-      const end = () => void keys.delete(key)
+      const end = () => {
+        keys.delete(key)
+      }
 
       process.onExit(end)
 
@@ -103,6 +105,6 @@ export function createPiVideo(decode: typeof decodeSelectedVideo = decodeSelecte
         onExit: (listener) => process.onExit(listener),
       }
     },
-    close: server.close,
+    close: () => server.close(),
   }
 }

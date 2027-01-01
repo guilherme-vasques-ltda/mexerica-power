@@ -208,9 +208,8 @@ export function PiConnectionPage({
   change,
   heading,
   onLeave,
-}: Pick<ReturnType<typeof usePiConnections>, 'connections' | 'change'> & {
+}: Pick<ReturnType<typeof usePiConnections>, 'connections' | 'change' | 'teamId'> & {
   id: string
-  teamId?: string
   heading: 'h1' | 'h2'
   onLeave: () => void
 }) {

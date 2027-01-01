@@ -46,7 +46,7 @@ function Cards({ teamId, bare = false, onConnected, showPlans = hasComputer() }:
   const offer = useEngineOffer()
   const { profiles, confirmed, pending, eligibility } = useCardProfiles(teamId, offer.data, here)
   const { available: enabled, checking } = useEngineCapability()
-  const pi = usePiConnections()
+  const pi = usePiConnections(teamId)
   const managedOffer = useMexericaAiModels(enabled)
   const models = managedOffer.data ?? []
   const [cards, setCards] = useState<CardsDraft>(leftDraft)
@@ -248,15 +248,7 @@ function Cards({ teamId, bare = false, onConnected, showPlans = hasComputer() }:
       )
 
     if (page === 'pi' && typeof view === 'object' && 'pi' in view)
-      return (
-        <PiConnectionPage
-          {...pi}
-          id={view.pi}
-          teamId={teamId}
-          heading={Title}
-          onLeave={() => go('list')}
-        />
-      )
+      return <PiConnectionPage {...pi} id={view.pi} heading={Title} onLeave={() => go('list')} />
 
     if (page === 'detail' && detail)
       return (
