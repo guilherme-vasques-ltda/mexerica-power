@@ -4,7 +4,7 @@ import { execFileSync, spawnSync } from 'node:child_process'
 import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
-const BASE = 'ffccdfad65dbcf65f4e4d295e4412c47933c0302'
+const BASE = '22fc8a033c3f78fa08f31df343b31d1a2335417d'
 const ARCH = 'x64'
 const TRIPLE = ARCH === 'arm64' ? 'aarch64-apple-darwin' : 'x86_64-apple-darwin'
 const TARGET = `darwin-${ARCH}`
