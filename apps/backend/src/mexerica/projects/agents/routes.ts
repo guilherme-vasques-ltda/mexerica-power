@@ -80,7 +80,8 @@ export function createProjectAgentRoutes(on: () => boolean) {
 
     await sendToCited(scope, c.req.valid('json'))
 
-    return c.body(null, 202)
+    // No content: the app reads a body from any other answer.
+    return c.body(null, 204)
   })
   app.get('/:projectId/cited', project, async (c) => {
     const scope = await person(c, c.req.valid('param').projectId)

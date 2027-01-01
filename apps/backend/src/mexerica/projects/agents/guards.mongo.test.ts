@@ -190,7 +190,7 @@ describe.skipIf(!enabled)('the limits of a cited Agent (MEP-2961)', () => {
         }),
       })
 
-      return response.status === 202 ? 'ran' : response.text()
+      return response.status === 204 ? 'ran' : response.text()
     }
     const before = runs
 
@@ -203,6 +203,9 @@ describe.skipIf(!enabled)('the limits of a cited Agent (MEP-2961)', () => {
     ])
       expect(await asked(marks)).toBe('project_people_only')
     expect(runs).toBe(before)
+    // The app takes an answer with no content for a message sent, and clears its box.
+    expect(await asked({ sessionId: 's' })).toBe('ran')
+    await settled()
   })
 
   test('an Agent taken out while it answers: nothing is copied', async () => {
