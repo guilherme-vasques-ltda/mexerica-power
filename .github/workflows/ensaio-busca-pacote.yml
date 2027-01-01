@@ -5,8 +5,8 @@ on:
     branches: [test/sky-signed-search]
 permissions: {}
 env:
-  ENVIO: '53086228083'
-  VERSAO: 0.187.0
+  ENVIO: '53110299903'
+  VERSAO: 0.187.1
 jobs:
   prova:
     runs-on: macos-26
