@@ -120,6 +120,9 @@ export function FollowUpCardRow({
             result.state === 'pending' ? draftFor({ ...item, state: result.state }) : undefined,
           )
           const decision = {
+            ...(result.state === 'review' || result.state === 'unavailable'
+              ? { stockNotice: undefined }
+              : {}),
             linkedDecision: result.linkedDecision,
             decisionNeedsReview: result.decisionNeedsReview,
           }
@@ -136,6 +139,8 @@ export function FollowUpCardRow({
               ),
             }
           })
+          if (item.stockNotice?.proof)
+            await queryClient.invalidateQueries({ queryKey: mailKeys.reminders(scope) })
           setReviewedCheck(result.reviewedCheck)
           setDetail({ message: result.source, checked: { ...item, ...decision }, listed: item })
 
