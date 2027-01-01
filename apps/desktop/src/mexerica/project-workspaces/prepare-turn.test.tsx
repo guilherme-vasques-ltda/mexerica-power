@@ -23,6 +23,7 @@ async function prepare(
     baseBranch?: string | null
     multi?: boolean
     reply?: unknown
+    handle?: (channel: string, input: unknown) => unknown
   } = {},
 ) {
   const calls: [string, unknown][] = []
@@ -45,6 +46,7 @@ async function prepare(
     },
     (channel, _team, input) => {
       calls.push([channel, input])
+      if (options.handle) return Promise.resolve(options.handle(channel, input))
 
       return Promise.resolve(
         options.reply ?? (channel === 'project-workspaces:create-set' ? set : record),
@@ -164,4 +166,109 @@ test('a mismatched or incomplete workspace cannot start the first turn', async (
       ),
       /Incomplete workspace set/,
     )
+})
+
+test('two requests get separate sessions and copies from a single base', async () => {
+  const { result, calls } = await prepare(
+    { mode: 'worktree', branchSlug: 'page', alternative: '  Simplify  ' },
+    {
+      current: [true, true, true],
+      handle: (_channel, input) => {
+        const { sessionId, branchSlug } = input as { sessionId: string; branchSlug: string }
+
+        return { ...record, id: branchSlug, sessionId, workspacePath: `/copies/${branchSlug}` }
+      },
+    },
+  )
+
+  assert.equal(calls.length, 2)
+  assert.equal(result?.workspacePath, '/copies/page-a')
+  assert.equal(result?.alternative?.workspacePath, '/copies/page-b')
+  assert.notEqual(result?.sessionId, result?.alternative?.sessionId)
+  assert.equal(result?.alternative?.prompt, 'Simplify')
+})
+
+test('a base change releases both copies without launching or deleting them', async () => {
+  const released: string[] = []
+
+  await assert.rejects(
+    prepare(
+      { mode: 'worktree', branchSlug: 'page', alternative: 'Second' },
+      {
+        current: [true, true, true],
+        handle: (channel, input) => {
+          const { sessionId, branchSlug, id } = input as {
+            sessionId: string
+            branchSlug: string
+            id: string
+          }
+
+          if (channel === 'project-workspaces:release') {
+            released.push(id)
+
+            return true
+          }
+
+          return {
+            ...record,
+            id: branchSlug,
+            sessionId,
+            baseCommit: branchSlug,
+            workspacePath: `/copies/${branchSlug}`,
+          }
+        },
+      },
+    ),
+    /original changed/,
+  )
+  assert.deepEqual(released, ['page-a', 'page-b'])
+})
+
+test('the chosen one-shot preparation must succeed in the assigned folder before dispatch', async () => {
+  for (const succeeds of [true, false]) {
+    let ran = false
+    let released = false
+    const action = prepare(
+      { mode: 'worktree', branchSlug: 'ready', prepare: { id: 'check', updatedAt: 5 } },
+      {
+        current: [true, true, true, true, true, true],
+        handle: (channel, input) => {
+          if (channel === 'project-workspaces:create') return record
+          if (channel === 'project-workspaces:release') {
+            released = true
+
+            return true
+          }
+          if (channel === 'project-commands:start') {
+            assert.deepEqual(input, {
+              projectId: 'project',
+              workspaceId: record.id,
+              id: 'check',
+              expectedUpdatedAt: 5,
+            })
+            ran = true
+
+            return true
+          }
+
+          return {
+            cwd: record.workspacePath,
+            commands: [
+              {
+                id: 'check',
+                updatedAt: 5,
+                run: ran
+                  ? { state: succeeds ? 'exited' : 'failed', code: succeeds ? 0 : 1 }
+                  : { state: 'stopped' },
+              },
+            ],
+          }
+        },
+      },
+    )
+
+    if (succeeds) assert.equal((await action).result, record)
+    else await assert.rejects(action, /did not finish/)
+    assert.equal(released, !succeeds)
+  }
 })

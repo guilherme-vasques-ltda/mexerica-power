@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable max-lines -- the origin's file plus the Mexerica hooks */
+import { isUploadOffline } from '../../../../shared/mexerica/upload-offline.ts'
 import { canvasAtSend } from '../../../activeCanvas.ts'
 import { t } from '../../../i18n/index.ts'
 import { track } from '../../../lib/analytics.ts'
@@ -11,7 +12,6 @@ import {
 import { confirmedModeApi } from '../../../mexerica/approval-default/confirm.ts'
 import { computerWaitFields } from '../../../mexerica/computer-wait/sendFields.ts'
 import { keepSend, keepsNow } from '../../../mexerica/files/keep-send.ts'
-import { isUploadOffline } from '../../../../shared/mexerica/upload-offline.ts'
 import { takesOfflineSends } from '../../../mexerica/queue/queue-first.ts'
 import { toast } from '../../ui/toast.ts'
 
@@ -102,9 +102,15 @@ export function runStartChatWith(
   const canvasContext = canvasAtSend(teamId)
   const id = uid()
   const sessionId = prepared?.sessionId ?? uid()
-  const mexericaProjectId = nextTaskProjectId(teamId)
-  const mexericaProjectGroupId = nextTaskGroupId(teamId)
-  const selectedFolder = takeNextTaskWorkspace(teamId, newConversationRuntime)
+  const mexericaProjectId = prepared?.originalProject
+    ? prepared.originalProject.projectId
+    : nextTaskProjectId(teamId)
+  const mexericaProjectGroupId = prepared?.originalProject
+    ? prepared.originalProject.groupId
+    : nextTaskGroupId(teamId)
+  const selectedFolder = prepared?.originalProject
+    ? undefined
+    : takeNextTaskWorkspace(teamId, newConversationRuntime)
   const workspace = prepared
     ? { kind: 'folder' as const, path: prepared.workspacePath }
     : selectedFolder
@@ -156,6 +162,11 @@ export function runStartChatWith(
 
   if (keepsNow(kept)) {
     // A kept message goes out later, when its copy no longer matches the project.
+    if (prepared?.alternative || prepared?.originalProject) {
+      toast.error(t('You are offline'))
+
+      return false
+    }
     if (prepared?.planFirst) {
       toast.error(t('You are offline'), t('See the plan first when the connection is back.'))
 
