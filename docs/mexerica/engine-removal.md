@@ -17,7 +17,8 @@ Paths: `engine/` is `apps/desktop/electron/main/mexerica/engine/`, `server/` is
   or to turn Mexerica AI on inside the engine, and no longer prefers the engine for a new Agent;
 - an Agent on the engine keeps working and its owner is offered the way to Pi, as with
   `MEXERICA_ENGINE_PI_MOVE`;
-- an OpenCode the person never used is picked only when nothing else can run, on the server
+- an OpenCode the person never used gives way to any other agent on the same computer, and never
+  sends the work to another one, on the server
   (`runtime-routing.ts`) and for a new chat on Desktop. Pinned conversations do not change engine.
 
 Not covered by the switch:
