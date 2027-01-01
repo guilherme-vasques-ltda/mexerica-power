@@ -240,6 +240,8 @@ private struct NumberBadge: Decodable {
     let height: CGFloat
     let text: String
     let chosen: Bool?
+    /// The control the chosen one stands for.
+    let around: WireRect?
 
     var rect: CGRect? {
         guard [x, y, width, height].allSatisfy(\.isFinite), width > 0, width <= 60, height > 0, height <= 40,
@@ -738,6 +740,10 @@ private final class Display {
             let box = local(rect)
             let chosen = value.chosen == true
             let dark = NSColor(srgbRed: 42 / 255, green: 28 / 255, blue: 20 / 255, alpha: 1)
+            if chosen, let around = value.around, around.valid {
+                let outline = local(around.rect).insetBy(dx: -4, dy: -4)
+                _ = shape(round(outline, 9), orange, 3, parent: numberLayer)
+            }
             _ = shape(round(box, box.height / 2), orange, 0, fill: orange, parent: numberLayer)
             if !chosen {
                 let inner = box.insetBy(dx: 2, dy: 2)

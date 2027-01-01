@@ -194,7 +194,7 @@ export function createNumbers(deps: NumberDeps) {
     release?.()
     release = undefined
     shown = null
-    deps.draw(badge ? [chosenBadge(badge)] : [])
+    deps.draw(badge ? [chosenBadge(badge, one.box)] : [])
     const label = one.target.target.semantic.redactedLabel
     const about = { asked: number, ...(label && { label }), said }
     const mine = epoch

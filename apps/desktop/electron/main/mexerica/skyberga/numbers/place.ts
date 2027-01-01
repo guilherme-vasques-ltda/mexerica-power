@@ -9,6 +9,7 @@ export type Badge = {
   height: number
   text: string
   chosen?: true
+  around?: { x: number; y: number; width: number; height: number }
 }
 const HEIGHT = 20
 
@@ -49,12 +50,16 @@ export function badges(
   })
 }
 
-/** The one chosen is drawn alone, a quarter larger. */
-export const chosenBadge = ({ x, y, width, height, text }: Badge): Badge => ({
+/** The one chosen is drawn alone, a quarter larger, with its control outlined. */
+export const chosenBadge = (
+  { x, y, width, height, text }: Badge,
+  around: NonNullable<Badge['around']>,
+): Badge => ({
   x: Math.round(x - width / 8),
   y: Math.round(y - height / 8),
   width: Math.round(width * 1.25),
   height: height * 1.25,
   text,
   chosen: true,
+  around,
 })
