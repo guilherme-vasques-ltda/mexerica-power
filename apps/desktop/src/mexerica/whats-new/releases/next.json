@@ -965,6 +965,32 @@
     {
       "kind": "improved",
       "text": {
+        "en": "On Mac, **Skyberga** renames and moves files without opening Finder, in Desktop, Documents and Downloads. It creates the folder if it is missing and never replaces a file that is already there.",
+        "pt-BR": "No Mac, o **Skyberga** renomeia e move arquivos sem abrir o Finder, na Mesa, em Documentos e em Transferências. Ele cria a pasta se ela não existir e nunca substitui um arquivo que já está lá.",
+        "pt-PT": "No Mac, o **Skyberga** muda o nome e move ficheiros sem abrir o Finder, na Secretária, em Documentos e em Descargas. Cria a pasta se não existir e nunca substitui um ficheiro que já lá esteja.",
+        "es": "En Mac, **Skyberga** cambia el nombre de los archivos y los mueve sin abrir el Finder, en Escritorio, Documentos y Descargas. Crea la carpeta si falta y nunca reemplaza un archivo que ya está ahí.",
+        "es-AR": "En Mac, **Skyberga** renombra y mueve archivos sin abrir Finder, en Escritorio, Documentos y Descargas. Crea la carpeta si falta y nunca reemplaza un archivo que ya está ahí.",
+        "fr": "Sur Mac, **Skyberga** renomme et déplace des fichiers sans ouvrir le Finder, dans Bureau, Documents et Téléchargements. Il crée le dossier s’il n’existe pas et ne remplace jamais un fichier déjà présent.",
+        "it": "Su Mac, **Skyberga** rinomina e sposta i file senza aprire il Finder, in Scrivania, Documenti e Download. Crea la cartella se manca e non sostituisce mai un file già presente.",
+        "de": "Auf dem Mac benennt **Skyberga** Dateien um und verschiebt sie, ohne den Finder zu öffnen, in Schreibtisch, Dokumente und Downloads. Fehlt der Ordner, wird er angelegt. Eine vorhandene Datei wird nie ersetzt.",
+        "pl": "Na Macu **Skyberga** zmienia nazwy plików i przenosi je bez otwierania Findera, w folderach Biurko, Dokumenty i Pobrane rzeczy. Tworzy folder, jeśli go brakuje, i nigdy nie zastępuje pliku, który już tam jest.",
+        "ru": "На Mac **Skyberga** переименовывает и перемещает файлы, не открывая Finder, в папках «Рабочий стол», «Документы» и «Загрузки». Если папки нет, она будет создана, а файл, который там уже есть, никогда не заменяется.",
+        "uk": "На Mac **Skyberga** перейменовує та переміщує файли, не відкриваючи Finder, у папках «Робочий стіл», «Документи» та «Завантаження». Якщо папки немає, її буде створено, а файл, який там уже є, ніколи не замінюється.",
+        "id": "Di Mac, **Skyberga** mengganti nama dan memindahkan file tanpa membuka Finder, di Desktop, Dokumen, dan Unduhan. Folder dibuat jika belum ada, dan file yang sudah ada di sana tidak pernah diganti.",
+        "ja": "Mac の **Skyberga** は、Finder を開かずにファイルの名前変更や移動ができます。対象はデスクトップ、書類、ダウンロードです。フォルダがなければ作成し、すでにあるファイルを置き換えることはありません。",
+        "ko": "Mac에서 **Skyberga**가 Finder를 열지 않고 파일 이름을 바꾸거나 옮깁니다. 데스크탑, 문서, 다운로드 폴더에서 작동합니다. 폴더가 없으면 만들고, 이미 있는 파일은 절대 바꿔치기하지 않습니다.",
+        "zh-CN": "在 Mac 上，**Skyberga** 无需打开访达即可重命名和移动文件，适用于桌面、文稿和下载。文件夹不存在时会自动创建，绝不会替换已有的文件。",
+        "zh-TW": "在 Mac 上，**Skyberga** 不必打開 Finder 就能重新命名和移動檔案，適用於桌面、文件和下載項目。檔案夾不存在時會自動建立，絕不會取代已有的檔案。",
+        "th": "บน Mac **Skyberga** เปลี่ยนชื่อและย้ายไฟล์ได้โดยไม่ต้องเปิด Finder ในเดสก์ท็อป เอกสาร และดาวน์โหลด หากยังไม่มีโฟลเดอร์ก็จะสร้างให้ และไม่แทนที่ไฟล์ที่มีอยู่แล้ว",
+        "hi": "Mac पर **Skyberga** Finder खोले बिना फ़ाइलों का नाम बदलता और उन्हें दूसरी जगह ले जाता है, डेस्कटॉप, दस्तावेज़ और डाउनलोड में। फ़ोल्डर न हो तो बना देता है, और वहाँ पहले से मौजूद फ़ाइल को कभी नहीं बदलता।",
+        "bn": "Mac-এ **Skyberga** Finder না খুলেই ফাইলের নাম বদলায় ও ফাইল সরায়, ডেস্কটপ, ডকুমেন্টস ও ডাউনলোডসে। ফোল্ডার না থাকলে তৈরি করে, আর সেখানে আগে থেকে থাকা কোনো ফাইল কখনো প্রতিস্থাপন করে না।",
+        "ur": "Mac پر **Skyberga** Finder کھولے بغیر فائلوں کا نام بدلتا اور انہیں منتقل کرتا ہے، ڈیسک ٹاپ، دستاویزات اور ڈاؤن لوڈز میں۔ فولڈر موجود نہ ہو تو بنا دیتا ہے، اور وہاں پہلے سے موجود فائل کو کبھی نہیں بدلتا۔",
+        "gn": "Mac-pe, **Skyberga** omoambue archivo réra ha omomýi chupekuéra oipe'a'ỹre Finder, Escritorio, Documentos ha Descargas-pe. Ndaipóriramo pe carpeta, omoheñói, ha araka'eve nomyengoviái peteĩ archivo oĩmava upépe."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
         "en": "**Skyberga asks before sending, deleting or paying.** A short question on the bar, such as “Send to Ana?” or “Delete report.txt?”, takes the place of the three-second countdown. Answer **Yes** or **No** by click, in writing or by voice. Without a yes, nothing happens. Everything else goes on without asking.",
         "pt-BR": "**A Skyberga pergunta antes de enviar, apagar ou pagar.** Uma pergunta curta na barra, como “Enviar para Ana?” ou “Apagar relatório.txt?”, entra no lugar da contagem de três segundos. Responda **Sim** ou **Não** com um clique, por escrito ou por voz. Sem um sim, nada acontece. O resto continua sem perguntar.",
         "pt-PT": "**A Skyberga pergunta antes de enviar, apagar ou pagar.** Uma pergunta curta na barra, como “Enviar para Ana?” ou “Apagar relatório.txt?”, substitui a contagem de três segundos. Responda **Sim** ou **Não** com um clique, por escrito ou por voz. Sem um sim, nada acontece. O resto continua sem perguntar.",
