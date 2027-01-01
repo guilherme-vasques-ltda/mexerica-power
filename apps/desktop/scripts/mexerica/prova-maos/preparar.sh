@@ -7,6 +7,16 @@ set -x; R="$PWD"; T="$R/apps/desktop/scripts/mexerica/prova-maos"; OUT="$1"; RT=
 mkdir -p "$OUT" "$RT" "$HOME/data" /tmp/lab
 defaults write -g AppleLanguages '("pt-BR")'; defaults write -g AppleLocale pt_BR
 xcrun swiftc -O "$T/olho.swift" -o /tmp/lab/olho || exit 1
+xcrun swiftc -O "$T/sonda.swift" -o /tmp/lab/sonda || exit 1
+xcrun swiftc -O "$T/painel.swift" -o /tmp/lab/painel || exit 1
+xcrun swiftc -O "$T/mira.swift" -o /tmp/lab/mira || exit 1
+xcrun swiftc -O "$T/vigia.swift" -o /tmp/lab/vigia || exit 1
+xcrun swiftc -O "$T/menus.swift" -o /tmp/lab/menus || exit 1
+xcrun swiftc -O "$T/ponto.swift" -o /tmp/lab/ponto || exit 1
+echo 'import Foundation; DistributedNotificationCenter.default().postNotificationName(.init("conversas.reset"), object: nil, userInfo: nil, deliverImmediately: true)' > /tmp/reset.swift; xcrun swiftc /tmp/reset.swift -o /tmp/lab/reset; touch /tmp/lab/conversas.log; C=/Applications/Conversas.app/Contents; sudo mkdir -p $C/MacOS; sudo chown -R "$USER" /Applications/Conversas.app
+xcrun swiftc -O "$T/conversas.swift" -o $C/MacOS/Conversas || exit 1
+echo '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>test.conversas</string><key>CFBundleExecutable</key><string>Conversas</string><key>CFBundleName</key><string>Conversas</string><key>CFBundlePackageType</key><string>APPL</string></dict></plist>' > $C/Info.plist
+codesign --force -s - /Applications/Conversas.app
 for h in guard capture executor overlay; do P=""; [ $h = capture ] && P=-parse-as-library
  xcrun swiftc $P -O -target arm64-apple-macosx14.0 "$W/local-runtime/skyberga-$h.swift" -o "$RT/skyberga-$h" || exit 1; done
 xcrun swiftc -O -target arm64-apple-macosx12.0 "$W/local-runtime/computer-use-permission.swift" -o "$RT/cua-permission"
@@ -23,6 +33,7 @@ for db in "/Library/Application Support/com.apple.TCC/TCC.db" "$HOME/Library/App
  sudo sqlite3 "$db" "INSERT OR REPLACE INTO access (service,client,client_type,auth_value,auth_reason,auth_version,indirect_object_identifier) VALUES ('kTCCService$s','computer.mexerica.prova',0,2,4,1,'UNUSED')"; done; done
 sudo xattr -dr com.apple.quarantine "/Applications/Google Chrome.app"; sudo killall tccd; killall Finder Dock SystemUIServer cfprefsd; sleep 3
 /tmp/lab/olho teclado
+for n in 2 3 4 5 6 7 8 9; do sudo ifconfig lo0 alias 127.0.0.$n up; done
 D=$(xcrun swift -e 'import AppKit; print(CGMainDisplayID(), Int(NSScreen.main?.backingScaleFactor ?? 1))')
 cat > /tmp/tudo.sh <<P
 export PATH="$PATH" HOME="$HOME" LANG=pt_BR.UTF-8 LAB_SRC="$R" LAB_ROOT="$RT" LAB_DATA="$HOME/data" LAB_OUT="$OUT" LAB_NOME=agora LAB_RODADAS="${RODADAS:-1}" LAB_DISPLAY="${D% *}" LAB_SCALE="${D#* }"

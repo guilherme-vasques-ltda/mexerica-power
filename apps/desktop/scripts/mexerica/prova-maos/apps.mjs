@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process'
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 
-import { page } from './pagina.mjs'
+import { envio, page } from './pagina.mjs'
 
 export const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 export const until = async (ready, ms = 4000) => {
@@ -55,7 +55,7 @@ createServer((q, s) => {
   const path = new URL(q.url, 'http://l').pathname
   if (path === '/detalhes') visto.eventos.push(['*', 'link', ''])
   s.setHeader('content-type', 'text/html; charset=utf-8').end(
-    path === '/detalhes' ? '<title>Detalhes</title><h1>Detalhes</h1>' : page,
+    path === '/envio' ? envio : path === '/detalhes' ? '<title>Detalhes</title><h1>Detalhes</h1>' : page,
   )
 }).listen(8765, '127.0.0.1')
 export const got = (k, v) =>
@@ -86,6 +86,12 @@ export const site = async () => {
   await until(() => visto.eventos.some((e) => e[0] === visto.pagina), 8000)
   await wait(500)
 }
+export const abreEnvio = async (mais = '') => {
+  visto.pagina = String(Date.now())
+  await frente(CHROME, 'http://127.0.0.1:8765/envio?c=' + visto.pagina + mais)
+  await until(() => visto.eventos.some((e) => e[0] === visto.pagina), 8000)
+  await wait(500)
+}
 export const nota = async () => {
   await frente(NOTAS)
   for (let i = 0; i < 3 && olho('aperta', NOTAS, 'Cancelar') === 'true'; i++) await wait(700)
@@ -99,12 +105,19 @@ export const pasta = async (n = 0) => {
   rmSync(PASTA, { recursive: true, force: true })
   mkdirSync(PASTA + '/Destino', { recursive: true })
   for (const f of ['ação.txt', 'zebra.txt']) writeFileSync(PASTA + '/' + f, f)
+  // Finder adds this icon to every window it describes.
+  writeFileSync(process.env.HOME + '/Desktop/solto.txt', 'solto')
   for (let i = 0; i < n; i++) writeFileSync(PASTA + '/m' + String(i).padStart(2, '0') + '.txt', '')
   olho('fecha', FINDER)
   await wait(400)
   sh('/usr/bin/open', PASTA)
   await until(() => olho('frente') === FINDER)
   await wait(1500)
+}
+export const vista = async (nome) => {
+  sh('/usr/bin/defaults', 'write', 'com.apple.finder', 'FXPreferredViewStyle', nome)
+  sh('/usr/bin/killall', 'Finder')
+  await wait(4000)
 }
 export const finderSel = () =>
   ver(FINDER)
