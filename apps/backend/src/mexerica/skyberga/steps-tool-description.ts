@@ -9,7 +9,11 @@ export const STEPS_DESCRIPTION =
   'a message, and its button needs `to` with the name of the person or group. ' +
   'To rename or move a file or folder, or to make a folder for it, use move_file with from and to instead of the ' +
   'windows of Finder on Mac or File Explorer on Windows: it works on the disk, never replaces anything and needs no window. done means it is at the new path. ' +
-  'There, not_found means there is nothing at from, and target_changed that something already has the new name. ' +
+  'For light or dark mode, hiding or moving the Dock, the volume and mute of a Mac, use setting with setting and value. done means it was read back. ' +
+  'There, not_found means this computer does not have it, unconfirmed that it was not seen to change, and protected_app that macOS does not let Mexerica change it: ' +
+  'the person allows it in System Settings, Privacy & Security, Automation, System Events. ' +
+  'Any other system setting is the person\u2019s: say so at once and do not open System Settings. ' +
+  'For move_file, not_found means there is nothing at from, and target_changed that something already has the new name. ' +
   'Use the returned screen (app, title, roles, labels and optional text excerpts) for the next call. ' +
   'When controls share a name, screen adds after › what is beside each one: give that whole name as label. ' +
   'Use steps: [] only for a needed fresh view. Check the field before typing literal text; never ' +

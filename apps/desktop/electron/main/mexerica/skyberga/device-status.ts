@@ -29,6 +29,7 @@ export function deviceStatus(grant: SkybergaGrant, computer: Computer) {
     cloudConsent: cloudConsent(),
     // `recipients`: a message only goes to who the Bot named. The server asks for both.
     ...(steps && { steps: true, recipients: true, pointer: pointer ?? true, files: true }),
+    ...(steps && process.platform === 'darwin' && { settings: true }),
     ...(hold && { countdown: true }),
     ...(openDownload && { openDownload: true }),
     ...(steps && showResult && { stepResult: 1 }),

@@ -10,6 +10,7 @@ import { isOwnApp } from '../../../mexerica/own-desktop.ts'
 import { ordinaryWebDestination } from './browser-page.ts'
 import { appOpenLocked, axLock, confirmReason } from './confirm-policy.ts'
 import { createFileMoves } from './file-moves.ts'
+import { setMacSetting } from './mac-settings.ts'
 import { validateInstantUrl } from './instant.ts'
 import {
   fitsNameInput,
@@ -28,6 +29,7 @@ import type { AxFacts } from './confirm-policy.ts'
 import type { CaptureAdmission, Surface } from './safety-gate.ts'
 import type { createDesktopSession } from './desktop-session.ts'
 import type { MoveFileResult, MoveFileStep } from './file-moves.ts'
+import type { SettingResult, SettingStep } from './mac-settings.ts'
 import type { LiveDirectResult, LiveDirectStep } from './live-direct-step.ts'
 import type { LiveKeysInput, WindowInput } from './live-keys.ts'
 import type { PointWindow } from './point-reply.ts'
@@ -71,6 +73,7 @@ export type Deps = {
   }
   openExternal: (url: string) => Promise<void>
   moveFile: (step: MoveFileStep) => Promise<MoveFileResult>
+  changeSetting?: (step: SettingStep) => Promise<SettingResult>
 }
 
 /** Whether this is still the window a key or a scroll was meant for. */
@@ -322,6 +325,13 @@ export function createLiveDirect(deps: Deps) {
 
         return admitted.kind === 'allowed' ? deps.moveFile(step) : refusal(admitted.kind)
       }
+      case 'setting': {
+        const admitted = deps.checkOpen(grant)
+
+        if (admitted.kind !== 'allowed') return refusal(admitted.kind)
+
+        return deps.changeSetting?.(step) ?? 'not_found'
+      }
     }
   }
 }
@@ -369,6 +379,7 @@ export function liveDirectDeps(core: Core): Deps {
     waited: (signal) => core.controller.sharedInput.waited(signal),
     sendWindow: core.runtime.quickInput,
     apps: desktopApps(core.root, () => core.values().userApps.map(({ bundleId }) => bundleId)),
+    changeSetting: (step) => setMacSetting(step),
     openExternal: async (url) => (await import('electron')).shell.openExternal(url),
     moveFile: async (step) => {
       const { app } = await import('electron')

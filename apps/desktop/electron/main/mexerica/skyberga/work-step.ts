@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 318] -- What a step is, and what it does, is read in one place. */
+/* eslint max-lines: ["error", 320] -- What a step is, and what it does, is read in one place. */
 // One step of a longer job, as the Bot writes it: the same fields as a Live `act`, plus whether
 // it sends or deletes for good.
 import { readCall } from '../../skyberga/live/live-tools-schema.ts'
@@ -9,6 +9,7 @@ import { endingOfButton, endingOfDrop, endingOfLabel } from './label-ending.ts'
 import { ownName } from './beside.ts'
 import { paysNow } from './pay-labels.ts'
 import { readMoveFile } from './file-moves.ts'
+import { readSetting } from './mac-settings.ts'
 import { menuPath } from './live-keys.ts'
 import { savesWith } from './step-evidence.ts'
 import { afterStep, hasDraft, isDraft, NO_DRAFTS } from './recipient.ts'
@@ -85,8 +86,9 @@ export const moves = ({ step }: WorkStep) => step?.action !== 'type_text'
 
 export const opens = ({ direct }: WorkStep) =>
   direct?.action === 'open_app' || direct?.action === 'switch_app' || direct?.action === 'open_url'
-/** It works on the disk: what is in front neither matters nor changes. */
-export const offScreen = ({ direct }: WorkStep) => direct?.action === 'move_file'
+/** It works on the disk or on a setting: what is in front neither matters nor changes. */
+export const offScreen = ({ direct }: WorkStep) =>
+  direct?.action === 'move_file' || direct?.action === 'setting'
 /** It goes out to whatever is open. */
 export const goesOut = ({ ends, direct, stays }: WorkStep) =>
   ends !== null || (!stays && returns(direct))
@@ -190,7 +192,7 @@ export function shortcutAt(step: WorkStep, bind: () => Place | null): WorkStep {
 
 function readStep(value: unknown, place: string | null): WorkStep | null {
   if (!record(value)) return null
-  const move = readMoveFile(value)
+  const move = readMoveFile(value) ?? readSetting(value)
 
   if (move)
     return {
