@@ -144,6 +144,7 @@ test('the yes is sent with the generation of the link', async () => {
       kind: 'projectIssueConsent',
       projectId: PROJECT_ID,
       allowed: true,
+      creating: true,
       generation: '90000000-0000-4000-8000-000000000001',
     },
   ])

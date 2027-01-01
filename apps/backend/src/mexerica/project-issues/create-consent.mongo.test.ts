@@ -25,7 +25,7 @@ async function setup() {
 
     await h.as({ userId: ana })('PATCH', `${base}/link`, { sync, expectedRevision: revision++ })
   }
-  const say = (userId: string, body: { allowed: boolean; create?: boolean }) =>
+  const say = (userId: string, body: { allowed: boolean; create?: boolean; creating?: boolean }) =>
     h.as({ userId })('PUT', `${base}/consent`, { ...body, generation })
   const state = async (userId: string) =>
     (await h.as({ userId })('GET', `${base}/link`)).body as Record<string, unknown>
@@ -148,10 +148,39 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('creating issues needs its own ye
     expect((await at.say(ana, { allowed: false, create: false })).status).toBe(400)
   })
 
-  test('a yes given while the link creates answers both', async () => {
+  test('a yes to a question that did not speak of creating leaves that open', async () => {
     const at = await setup()
 
     await at.say(bia, { allowed: true })
+    await s.addTask(at.project._id, bia)
+    await s.sweep()
+    expect(created()).toBe(0)
+    expect(await at.state(bia)).toMatchObject({ create: 'unset', askCreate: true })
+  })
+
+  test('a no to creating stays through the general switch and the project switch', async () => {
+    const at = await setup()
+
+    for (const who of [ana, bia]) {
+      await at.say(who, { allowed: true, creating: true })
+      await at.say(who, { allowed: true, create: false })
+      await at.say(who, { allowed: false })
+      await at.say(who, { allowed: true })
+    }
+    await at.creation(false)
+    await at.creation(true)
+    for (const who of [ana, bia]) {
+      await s.addTask(at.project._id, who)
+      expect(await at.state(who)).toMatchObject({ create: 'no', askCreate: false })
+    }
+    await s.sweep()
+    expect(created()).toBe(0)
+  })
+
+  test('a yes to a question that spoke of creating answers both', async () => {
+    const at = await setup()
+
+    await at.say(bia, { allowed: true, creating: true })
     expect(await at.state(bia)).toMatchObject({ create: 'yes', askCreate: false })
   })
 

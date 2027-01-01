@@ -36,10 +36,17 @@ const tasksQuery = zv(
 const consentBody = zv(
   'json',
   z
-    .object({ allowed: z.boolean(), generation: z.guid(), create: z.boolean().optional() })
+    .object({
+      allowed: z.boolean(),
+      generation: z.guid(),
+      /** Answers only about creating issues, beside a yes that already counts. */
+      create: z.boolean().optional(),
+      /** The question the person answered said that a yes covers creating issues too. */
+      creating: z.literal(true).optional(),
+    })
     .strict()
-    // `create` answers only about creating issues, and only beside a yes.
-    .refine((body) => body.create === undefined || body.allowed),
+    .refine((body) => body.allowed || (body.create === undefined && !body.creating))
+    .refine((body) => body.create === undefined || !body.creating),
 )
 const chooseBody = zv('json', z.object({ issueId: z.guid().nullable() }).strict())
 const startBody = zv(
@@ -64,7 +71,7 @@ export function createTaskRoutes(open: Open, writer: Open, deps: LinearDeps) {
 
   app.put(`${base}/consent`, project, consentBody, async (c) => {
     const { owner, place } = await open(c, c.req.valid('param').projectId)
-    const { allowed, generation, create } = c.req.valid('json')
+    const { allowed, generation, create, creating } = c.req.valid('json')
     const link = await findIssueLink(place.teamId, place.projectId)
 
     if (!link) throw new AppError(404, 'not_found', 'This project is not linked to Linear')
@@ -74,9 +81,9 @@ export function createTaskRoutes(open: Open, writer: Open, deps: LinearDeps) {
 
     if (link.generation !== generation) throw changed()
     if (create === undefined) {
-      const creating = link.sync.enabled && link.sync.createIssue
+      const told = Boolean(creating) && link.sync.enabled && link.sync.createIssue
 
-      await saveConsent(person, generation, allowed, creating)
+      await saveConsent(person, generation, allowed, told)
     } else if (!(await saveCreateConsent(person, generation, create))) throw changed()
     await makeDue({ teamId: place.teamId, projectId: place.projectId, ownerUserId: owner.userId })
     wakeIssueSync()

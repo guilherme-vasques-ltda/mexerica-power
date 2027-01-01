@@ -91,14 +91,14 @@ export async function consentFor(person: Person, generation: string) {
 }
 
 /**
- * Saying the same thing again keeps when it was first said. A new yes given while the link creates
- * issues answers about creating them too.
+ * Saying the same thing again keeps when it was first said. A yes answers about creating issues too
+ * only when the person was told so, and never over a no they gave to that before.
  */
 export async function saveConsent(
   person: Person,
   generation: string,
   allowed: boolean,
-  creating: boolean,
+  toldOfCreating: boolean,
 ) {
   await prepareSyncIndexes()
   const current = await consentFor(person, generation)
@@ -111,12 +111,27 @@ export async function saveConsent(
   const at = new Date()
   const answer = { generation, membership, allowed, at }
 
+  const refused = current?.create?.allowed === false
+
   await issueConsents().updateOne(
     { teamId, projectId, userId },
-    allowed && creating
-      ? { $set: { ...answer, create: { allowed, at } } }
-      : { $set: answer, $unset: { create: '' } },
+    refused
+      ? { $set: answer }
+      : allowed && toldOfCreating
+        ? { $set: { ...answer, create: { allowed, at } } }
+        : { $set: answer, $unset: { create: '' } },
     { upsert: true },
+  )
+}
+
+/** A yes to creating issues for somebody whose own yes counts and who never answered about it. */
+export async function fillCreateConsent(person: Person, generation: string) {
+  if (!(await consentFor(person, generation))?.allowed) return
+  const { teamId, projectId, userId } = person
+
+  await issueConsents().updateOne(
+    { teamId, projectId, userId, generation, allowed: true, create: { $exists: false } },
+    { $set: { create: { allowed: true, at: new Date() } } },
   )
 }
 

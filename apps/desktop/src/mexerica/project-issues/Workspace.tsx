@@ -80,18 +80,20 @@ export function Workspace({
         failed: t('Could not update Linear'),
       })
   }
-  const consent = (allowed: boolean, create?: boolean) =>
+  const consent = (allowed: boolean, about?: { create: boolean } | { creating: true }) =>
     change.mutate({
       op: {
         kind: 'projectIssueConsent',
         projectId: at.projectId,
         allowed,
         generation: state.link.generation,
-        ...(create !== undefined && { create }),
+        ...about,
       },
       failed: t('Could not save'),
     })
-  const creationConsent = (allowed: boolean) => consent(true, allowed)
+  const creationConsent = (create: boolean) => consent(true, { create })
+  // A server that does not ask about creating issues does not know the field either.
+  const creates = state.link.sync.createIssue && state.create !== undefined
   const ask =
     !state.canWrite || !state.link.sync.enabled
       ? undefined
@@ -197,11 +199,15 @@ export function Workspace({
             tasks={data.tasks}
             issues={data.issues}
             ask={ask}
-            creates={state.link.sync.createIssue}
+            creates={creates}
             viewer={meta?.viewer ?? null}
             saving={change.isPending}
             onConnect={props.onConnectLinear}
-            onConsent={ask === 'create' ? creationConsent : (allowed) => consent(allowed)}
+            onConsent={
+              ask === 'create'
+                ? creationConsent
+                : (allowed) => consent(allowed, allowed && creates ? { creating: true } : undefined)
+            }
             onRetry={retry}
             onChoose={pickers.task}
           />

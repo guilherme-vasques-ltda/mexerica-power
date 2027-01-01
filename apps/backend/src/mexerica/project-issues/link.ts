@@ -9,7 +9,7 @@ import { resolveAccountRef } from '../linear/grants'
 import { ORGANIZATION_QUERY, PROJECT_NAME_QUERY, TEAM_NAME_QUERY } from './queries'
 import { issueNotFound, withSession } from './session'
 import { findIssueLink, prepareIssueLinks, projectIssueLinks } from './store'
-import { consentFor, saveConsent, saveCreateConsent } from './sync-store'
+import { consentFor, fillCreateConsent, saveConsent } from './sync-store'
 import { makeDue } from './sync-wake'
 import { viewerAccount } from './viewer'
 
@@ -172,8 +172,8 @@ export async function saveLink(
 }
 
 /**
- * Whoever switches creation on answers it for themselves, if their own yes already counts. Turning
- * the updates back on answers nothing.
+ * Whoever switches creation on answers it for themselves, if their own yes already counts and
+ * they never answered. Turning the updates back on answers nothing.
  */
 export async function saveSync(
   userId: string,
@@ -194,6 +194,6 @@ export async function saveSync(
 
   if (saved.matchedCount === 0) throw changed()
   if (switchedOn && !before.sync.createIssue)
-    await saveCreateConsent({ ...place, userId }, before.generation, true)
+    await fillCreateConsent({ ...place, userId }, before.generation)
   await makeDue({ teamId: place.teamId, projectId: place.projectId })
 }

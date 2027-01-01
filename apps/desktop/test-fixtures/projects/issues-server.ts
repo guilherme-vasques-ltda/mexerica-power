@@ -244,7 +244,7 @@ export async function answer(screen: string, op: IssuesOperation | { kind: 'capa
       return ok(undefined)
     case 'projectIssueConsent':
       if (op.create === undefined) consent = op.allowed ? 'yes' : 'no'
-      if (op.create !== undefined || (op.allowed && sync.createIssue))
+      if (op.create !== undefined || (op.creating && sync.createIssue))
         create = (op.create ?? true) ? 'yes' : 'no'
 
       return ok({ consent })
