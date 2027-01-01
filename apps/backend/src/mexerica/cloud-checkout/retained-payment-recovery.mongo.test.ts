@@ -204,6 +204,23 @@ describe.skipIf(!enabled)('retained payment recovery', () => {
     ).toHaveLength(1)
   })
 
+  test('the worker reports an unapplied payment while the subscription is suspended', async () => {
+    const sale = checkout(randomUUID())
+
+    sale.renewal!.status = 'suspended'
+    delete sale.renewal!.keepUntil
+    ids.push(sale._id)
+    await cloudCheckouts().insertOne(sale)
+    await advancePendingCheckouts(ports, afterKeep)
+
+    expect((await cloudCheckouts().findOne({ _id: sale._id }))?.paymentReview).toBe(
+      'suspended_payment_unapplied',
+    )
+    expect(
+      notices.filter((notice) => notice.kind === 'needs_person' && notice.orderId === sale._id),
+    ).toHaveLength(1)
+  })
+
   test('the Mongo pass resumes a reclaim interrupted after reclaiming was saved', async () => {
     const sale = checkout(randomUUID(), true)
 

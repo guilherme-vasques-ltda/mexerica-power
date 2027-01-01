@@ -114,4 +114,10 @@ describe('retained payment provider contract', () => {
   test('an incomplete provider reading is unknown', () => {
     expect(retainedPaymentResult(sale, 'absent', keepUntil, openedAt)).toBe('unknown')
   })
+
+  test('an open payment page is unknown even when its latest reading looks paid', () => {
+    const latest = { ...invoice('invoice-newest', openedAt), state: 'open' }
+
+    expect(retainedPaymentResult(sale, latest, keepUntil, openedAt)).toBe('unknown')
+  })
 })

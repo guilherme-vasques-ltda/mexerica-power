@@ -13,10 +13,10 @@ export function retainedPaymentResult(
     '_id' | 'session' | 'quote' | 'renewal' | 'confirmedAt' | 'paymentConfirmedAt'
   >,
   found: ProviderCheckout | 'absent',
-  keepUntil: Date,
+  keepUntil: Date | null,
   now: Date,
 ): RetainedPaymentResult {
-  if (found === 'absent' || !Number.isFinite(keepUntil.getTime())) return 'unknown'
+  if (found === 'absent' || (keepUntil && !Number.isFinite(keepUntil.getTime()))) return 'unknown'
   const session = sale.session
 
   if (
@@ -31,6 +31,7 @@ export function retainedPaymentResult(
         !sameQuote(found.stripe.quote, sale.quote)))
   )
     return 'unknown'
+  if (found.state === 'open') return 'unknown'
   if (found.payment === 'none') {
     const applied = sale.renewal?.cycle
 
@@ -55,7 +56,7 @@ export function retainedPaymentResult(
   )
     return 'unknown'
 
-  if (paymentAt >= keepUntil) return 'late'
+  if (keepUntil && paymentAt >= keepUntil) return 'late'
   const applied = sale.renewal?.cycle.invoiceId
   const invoiceId = found.stripe?.invoiceId ?? found.cycle?.invoiceId
 
@@ -98,11 +99,15 @@ export async function watchRetainedPayment(
   now: Date,
   reason: 'payment_after_keep_until' | 'payment_after_reclaim',
 ) {
-  if (!sale.renewal?.keepUntil) return
+  const keepUntil = sale.renewal?.keepUntil
+  const suspended = sale.renewal?.status === 'suspended'
+
+  if (!keepUntil && !suspended) return
   if (sale.paymentReview) {
     if (
       sale.paymentReview === 'payment_after_keep_until' ||
-      sale.paymentReview === 'payment_after_reclaim'
+      sale.paymentReview === 'payment_after_reclaim' ||
+      sale.paymentReview === 'suspended_payment_unapplied'
     )
       await notifyOnce(sale._id, 'needs_person', ports, `needs_person:${sale.paymentReview}`, now)
 
@@ -110,7 +115,7 @@ export async function watchRetainedPayment(
   }
   const found = await ports.find(sale._id)
 
-  const result = retainedPaymentResult(sale, found, sale.renewal.keepUntil, now)
+  const result = retainedPaymentResult(sale, found, keepUntil ?? null, now)
 
   if (result === 'late') {
     await markRetainedPaymentReview(sale, reason, ports, now)
@@ -123,6 +128,15 @@ export async function watchRetainedPayment(
         { _id: sale._id, paymentUnappliedAt: sale.paymentUnappliedAt },
         { $unset: { paymentUnappliedAt: '' } },
       )
+
+    return
+  }
+
+  if (suspended) {
+    if (found === 'absent' || found.payment !== 'paid' || found.stripe?.settlement !== 'paid')
+      return
+
+    await markRetainedPaymentReview(sale, 'suspended_payment_unapplied', ports, now)
 
     return
   }
