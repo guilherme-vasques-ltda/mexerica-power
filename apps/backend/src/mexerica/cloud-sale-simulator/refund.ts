@@ -1,6 +1,10 @@
-// The simulated provider keeps a refund it owes after the purchase is erased with its team, as a
-// real provider would.
-import { cloudCheckouts, cloudRefundRequests } from '../cloud-checkout/store'
+// The simulated provider keeps a refund it owes, and a subscription it must end, after the purchase
+// is erased with its team, as a real provider would.
+import {
+  cloudCheckouts,
+  cloudRefundRequests,
+  cloudSubscriptionEndings,
+} from '../cloud-checkout/store'
 
 import type { SimulatedCheckout } from '../cloud-checkout/store'
 
@@ -9,12 +13,13 @@ export async function simulatedCheckout(orderId: string): Promise<SimulatedCheck
   const record = await cloudCheckouts().findOne({ _id: orderId }, { projection: { simulated: 1 } })
 
   if (record) return record.simulated ?? null
-  const request = await cloudRefundRequests().findOne(
-    { _id: orderId },
-    { projection: { simulated: 1 } },
-  )
+  const only = { projection: { simulated: 1 as const } }
+  const [refund, ending] = await Promise.all([
+    cloudRefundRequests().findOne({ _id: orderId }, only),
+    cloudSubscriptionEndings().findOne({ _id: orderId }, only),
+  ])
 
-  return request?.simulated ?? null
+  return refund?.simulated ?? ending?.simulated ?? null
 }
 
 /** Copies what each refund still needs before its team's purchases are erased. */
@@ -25,22 +30,50 @@ export async function keepSimulatedRefunds(teamId: string | RegExp) {
 
   for (const { _id, simulated } of sales) {
     if (!simulated) continue
-    await cloudRefundRequests().updateOne(
-      { _id },
-      {
-        $set: {
-          simulated: {
-            ...simulated,
-            // The plan's customer is the team itself, which is being erased.
-            invoices: simulated.invoices.map((invoice) => ({
-              ...invoice,
-              autumn: invoice.autumn && { ...invoice.autumn, customerId: '' },
-            })),
-          },
+    const kept = {
+      $set: {
+        simulated: {
+          ...simulated,
+          // The plan's customer is the team itself, which is being erased.
+          invoices: simulated.invoices.map((invoice) => ({
+            ...invoice,
+            autumn: invoice.autumn && { ...invoice.autumn, customerId: '' },
+          })),
         },
       },
-    )
+    }
+
+    await cloudRefundRequests().updateOne({ _id }, kept)
+    await cloudSubscriptionEndings().updateOne({ _id }, kept)
   }
+}
+
+/** Ends the subscription at once, whatever its newest invoice says and wherever it is kept. */
+export async function endSimulated(orderId: string) {
+  const simulation = await simulatedCheckout(orderId)
+  const latest = simulation?.invoices.at(-1)
+
+  if (!simulation || !latest) throw new Error('Simulated subscription not found')
+  const stripe = latest.stripe ?? {
+    ...latest.cycle,
+    orderId,
+    customerId: simulation.session.stripeCustomerId,
+    quote: latest.quote,
+    amountPaidMinor: 0,
+    paidAt: null,
+    settlement: 'failed' as const,
+  }
+  const filter = { _id: orderId, 'simulated.invoices.cycle.invoiceId': latest.cycle.invoiceId }
+  const update = {
+    $set: {
+      'simulated.invoices.$[invoice].stripe': { ...stripe, subscriptionActive: false },
+      ...(latest.autumn ? { 'simulated.invoices.$[invoice].autumn.granted': false } : {}),
+    },
+  }
+  const options = { arrayFilters: [{ 'invoice.cycle.invoiceId': latest.cycle.invoiceId }] }
+
+  for (const store of [cloudCheckouts(), cloudRefundRequests(), cloudSubscriptionEndings()])
+    await store.updateOne(filter as never, update as never, options)
 }
 
 const isRefunded = (simulation: SimulatedCheckout | null, invoiceId: string) => {

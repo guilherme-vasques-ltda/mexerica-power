@@ -7,6 +7,7 @@ import { careOf } from './careful-labels.ts'
 import { standsIn } from './decision-client.ts'
 import { endingOfButton, endingOfLabel, targetIn } from './label-ending.ts'
 import { menuPath } from './live-keys.ts'
+import { ownName } from './beside.ts'
 import { norm } from './named-alike.ts'
 import { paysNow } from './pay-labels.ts'
 import { isBrowser } from './recipient.ts'
@@ -25,7 +26,8 @@ export const counts = (label: string) => COUNT.test(label.trimEnd())
 export const bareName = (label: string) => norm(label.trimEnd().replace(COUNT, ''))
 
 const nameIn = ({ selector, direct }: Pick<WorkStep, 'selector' | 'direct'>) =>
-  selector?.redactedLabel ?? (direct?.action === 'menu' ? (menuPath(direct.menu).at(-1) ?? '') : '')
+  (selector && ownName(selector.redactedLabel)) ??
+  (direct?.action === 'menu' ? (menuPath(direct.menu).at(-1) ?? '') : '')
 
 /** The name of what this answers in the name of the person, or null when it answers nothing. */
 export function approvalOf({ step, direct, selector, ends }: WorkStep): string | null {
@@ -54,7 +56,7 @@ const PRESSES = /^(?:return|enter|space)$/iu
 /** The name of the button this presses: one that answers, sends, pays or deletes. */
 export const pressedName = (step: WorkStep) =>
   step.selector && (step.ends || approvalOf(step) !== null)
-    ? bareName(step.selector.redactedLabel)
+    ? bareName(ownName(step.selector.redactedLabel))
     : approvalOf(step)
 
 /**
@@ -184,8 +186,15 @@ export const buttonOnPage = (step: WorkStep, at: AxFacts | null, window?: StepWi
     : null
 
 const nameAt = ({ label, title, description }: AxFacts) => label || title || description || ''
-/** For the other buttons of a window, whether they are called the same as the one with the cursor. */
-export const sameName = (at: AxFacts) => (name: string) => norm(name) === norm(nameAt(at))
+
+/** The control to look for on the screen before the question: the one clicked, or under the key. */
+export function aimsAt(step: WorkStep, at: AxFacts | null) {
+  if (!step.ends || step.ends === 'approve') return null
+  if (step.selector && step.step.action === 'click')
+    return { role: step.selector.role, label: step.selector.redactedLabel }
+
+  return step.under !== undefined && at?.role ? { role: at.role, label: nameAt(at) } : null
+}
 
 /** A button that does not say it only leaves or goes back. */
 function maySend(at: AxFacts): Ending | null {

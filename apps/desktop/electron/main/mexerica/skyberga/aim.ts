@@ -1,0 +1,107 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+// The very button a press reaches, as one reading of the window shows it. The question before it is
+// pressed says this, and the yes is good for this alone.
+import { amountIn, amountsIn } from './amount.ts'
+import { besideOf, nameOf, toldApart } from './beside.ts'
+import { standsIn } from './decision-client.ts'
+import { endingOfButton, targetIn } from './label-ending.ts'
+import { foldedItems, norm } from './named-alike.ts'
+import { paysNow } from './pay-labels.ts'
+
+import type { AxSnapshot } from './ax-resolver.ts'
+import type { HoldFor } from './hold.ts'
+import type { Ending } from './label-ending.ts'
+
+type Nodes = AxSnapshot['nodes']
+type Node = Nodes[number]
+type Window = Pick<AxSnapshot, 'nodes' | 'cut'>
+export type Aim = {
+  name: string
+  /** What its row or card says. */
+  beside: string | null
+  ends: Ending['ends'] | null
+}
+/** What the person said yes to. */
+export type Agreed = { kind: HoldFor['kind']; aim: string | null }
+
+const BUTTON = /^AX(?:Button|MenuItem|MenuButton|PopUpButton|Link)$/u
+const center = ({ frame }: Node) =>
+  frame && { x: frame.x + frame.width / 2, y: frame.y + frame.height / 2 }
+const covers = ({ frame }: Node, at: ReturnType<typeof center>) =>
+  !!frame &&
+  !!at &&
+  at.x >= frame.x &&
+  at.y >= frame.y &&
+  at.x < frame.x + frame.width &&
+  at.y < frame.y + frame.height
+
+/** The button itself, the one that has this part inside or the one drawn where the click lands. */
+function reached(nodes: Nodes, node: Node): Node | null {
+  const byIndex = new Map(nodes.map((one) => [one.index, one]))
+
+  for (let at: Node | undefined = node, n = 0; at && n < 64; n++) {
+    if (BUTTON.test(at.role)) return at
+    at = at.parent_index === null ? undefined : byIndex.get(at.parent_index)
+  }
+  const point = center(node)
+
+  return nodes.find((one) => BUTTON.test(one.role) && covers(one, point)) ?? null
+}
+
+/** How much a whole window speaks of, when it is a single amount. */
+function onlyAmount({ nodes, cut }: Window) {
+  if (cut) return null
+  const all = new Set(
+    nodes.flatMap(({ label, title, description }) =>
+      [label, title, description].flatMap((text) => (text ? amountsIn(text) : [])),
+    ),
+  )
+
+  return all.size === 1 ? [...all][0]! : null
+}
+
+/** What a press on this part of the window does. */
+export function aimAt(window: Window, node: Node | undefined): Aim | null {
+  if (!node) return null
+  const { nodes } = window
+  const at = reached(nodes, node) ?? node
+  const ending = endingOfButton(at)
+  const name = ending?.name ?? nameOf(at)
+  const pays = paysNow(name, false) && !amountIn(name)
+
+  return {
+    name,
+    beside: (pays && onlyAmount(window)) || besideOf(nodes, at),
+    ends: ending?.ends ?? null,
+  }
+}
+
+/** The control a step names, or `many` when the window has others just like it. */
+export function aimFor(window: Window, role: string, label: string): Aim | 'many' | null {
+  const wanted = norm(label)
+
+  if (!wanted) return null
+  const { nodes } = window
+  const folded = foldedItems(nodes)
+  const seen = nodes.filter(
+    (node) => node.role === role && node.enabled !== false && !folded.has(node.index),
+  )
+  const names = ({ label: a, title, description }: Node) =>
+    [a, title, description].flatMap((name) => (name ? norm(name) : []))
+  const told = toldApart(nodes, role, label)
+  const exact = told ?? seen.filter((node) => names(node).includes(wanted))
+  const stands = standsIn(wanted)
+  const found =
+    told || exact.length
+      ? exact
+      : seen.filter((node) => names(node).some((name) => stands(name, node)))
+
+  return found.length > 1 ? 'many' : aimAt(window, found[0])
+}
+
+/** Who or what it is for, by the button itself or by what is beside it. */
+export const aimedAt = (aim: Aim | null | undefined) =>
+  aim ? (targetIn(aim.name) ?? aim.beside) : null
+
+export const aimKey = (aim: Aim | null | undefined) =>
+  aim ? JSON.stringify([aim.name, aim.beside]) : null

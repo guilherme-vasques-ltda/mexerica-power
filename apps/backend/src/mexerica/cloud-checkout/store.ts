@@ -13,6 +13,7 @@ export const CLOUD_CHECKOUTS = 'mexerica_cloud_checkouts'
 export const CLOUD_SALE_EVENTS = 'mexerica_cloud_sale_events'
 export const CLOUD_REFUND_REQUESTS = 'mexerica_cloud_refund_requests'
 export const CLOUD_OPERATOR_NOTICES = 'mexerica_cloud_operator_notices'
+export const CLOUD_SUBSCRIPTION_ENDINGS = 'mexerica_cloud_subscription_endings'
 export const CLOUD_BILLING_ACTIONS = 'mexerica_cloud_billing_actions'
 
 export type BillingActionName = 'change_plan' | 'cancel' | 'undo_cancel' | 'suspend' | 'resume'
@@ -189,6 +190,8 @@ export type CheckoutRecord = {
   paymentUnappliedAt?: Date
   /** When payment and plan were first confirmed for this order. */
   confirmedAt?: Date
+  /** Set once the provider confirmed the end asked for when its team was deleted. */
+  subscriptionEndedAt?: Date
   /** When it was linked or released. */
   closedAt?: Date
   checkedAt: Date
@@ -209,6 +212,17 @@ export type CloudRefundRequest = {
   /** The longest unread goes first, so held requests never keep a new one waiting. */
   checkedAt?: Date
   hold?: 'disputed' | 'refund_incomplete'
+  /** Exists only while MEXERICA_CLOUD_SALE=simulated, once the purchase itself is erased. */
+  simulated?: SimulatedCheckout
+}
+
+export type CloudSubscriptionEnding = {
+  /** The purchase ID; no team, person, or quote is retained here. */
+  _id: string
+  requestedAt: Date
+  /** A page or a management action under way at the deletion can still bring a payment until then. */
+  watchUntil?: Date
+  checkedAt?: Date
   /** Exists only while MEXERICA_CLOUD_SALE=simulated, once the purchase itself is erased. */
   simulated?: SimulatedCheckout
 }
@@ -244,6 +258,8 @@ export type SaleEventRecord = {
 export const cloudCheckouts = () => db().collection<CheckoutRecord>(CLOUD_CHECKOUTS)
 export const cloudSaleEvents = () => db().collection<SaleEventRecord>(CLOUD_SALE_EVENTS)
 export const cloudRefundRequests = () => db().collection<CloudRefundRequest>(CLOUD_REFUND_REQUESTS)
+export const cloudSubscriptionEndings = () =>
+  db().collection<CloudSubscriptionEnding>(CLOUD_SUBSCRIPTION_ENDINGS)
 export const cloudBillingActions = () => db().collection<CloudBillingAction>(CLOUD_BILLING_ACTIONS)
 export const cloudOperatorNotices = () =>
   db().collection<CloudOperatorNotice>(CLOUD_OPERATOR_NOTICES)

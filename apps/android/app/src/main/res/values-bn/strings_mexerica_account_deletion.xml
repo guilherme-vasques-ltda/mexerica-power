@@ -1,4 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_deletion_project_notes">প্রকল্পে লেখা আপনার নোট ও সিদ্ধান্ত অ্যাকাউন্টের সাথে মুছে যাবে, টিমের ব্যবহৃতগুলোও।</string>
+    <string name="mexerica_deletion_full_when">আপনার অনুরোধের ৩০ দিনের মধ্যে আপনার অ্যাকাউন্ট নিষ্ক্রিয় করা হয় এবং আমরা আপনার ডেটা স্থায়ীভাবে মুছতে শুরু করি। অন্য কোনো পরিষেবা আপনার সংযোগ শেষ হওয়া নিশ্চিত না করলে, শেষ করার আগে আমরা চেষ্টা চালিয়ে যাই।</string>
+    <string name="mexerica_deletion_full_now">আপনি অনুরোধ করার সঙ্গে সঙ্গেই অন্য পরিষেবার সঙ্গে আপনার সংযোগ, আপনার সংরক্ষিত পরিষেবা কী এবং আপনার ছবি মুছে ফেলা হয়।</string>
+    <string name="mexerica_deletion_full_shared_team">আপনার মালিকানাধীন দলে অন্য কেউ থাকলে, আগে সদস্যরা থেকে তাদের সরান, অথবা কম্পিউটারে সেটিংস → সাধারণ থেকে দলটি মুছুন।</string>
+    <string name="mexerica_deletion_goes">যা মুছে ফেলা হয়</string>
+    <string name="mexerica_deletion_goes_profile">আপনার ইমেল ঠিকানা, নাম, ছবি, ফোন নম্বর, সাইন ইনের পদ্ধতি, পাসওয়ার্ড ভল্ট, ব্যক্তিগত স্মৃতি, নির্দেশনা ও Skills।</string>
+    <string name="mexerica_deletion_goes_chats">যেসব কথোপকথন শুধু আপনি খুলতে পারতেন, সেগুলোর ফাইল, রিমাইন্ডার ও অটোমেশনসহ।</string>
+    <string name="mexerica_deletion_goes_text">অন্যরা এখনও ব্যবহার করেন এমন কথোপকথনে আপনার লেখা টেক্সট। তার জায়গায় বার্তাটি সরানো হয়েছে বলে একটি নোটিশ দেখা যায়।</string>
+    <string name="mexerica_deletion_goes_computers">Mexerica-তে আপনার নিজের কম্পিউটারগুলোর নিবন্ধন। সেগুলোর সংযোগ বিচ্ছিন্ন করা হয়।</string>
+    <string name="mexerica_deletion_goes_teams">আপনার মালিকানাধীন যেসব দলে আর কেউ সদস্য নেই। সেগুলোর কিছু ডেটা ৩০ দিন পরে মুছে ফেলা হয়।</string>
+    <string name="mexerica_deletion_stays">যা থেকে যেতে পারে</string>
+    <string name="mexerica_deletion_stays_history">অন্য কারও কম্পিউটারে আপনি যা করেছেন তা “অপসারিত ব্যক্তি” হিসেবে সেটির ইতিহাসে সর্বোচ্চ ৯০ দিন থাকে। সেখানে চালানো কমান্ড যেমন লেখা হয়েছিল তেমনই থাকে।</string>
+    <string name="mexerica_deletion_stays_files">আপনার নিজের কম্পিউটারে থাকা ফাইল। আপনার তৈরি করা টিমের Mexerica কম্পিউটার তাতে থাকা ফাইলসহ টিমের মালিকের কাছে চলে যায়।</string>
+    <string name="mexerica_deletion_stays_team">টিমের জন্য আপনার সংরক্ষণ করা ফাইল, নথি ও Skills টিমের কাছেই থাকে।</string>
+    <string name="mexerica_deletion_stays_records">আপনার দলের প্রয়োজনীয় রেকর্ড, যেমন AI ব্যবহার, ডেটাবেস অনুরোধ ও পরিকল্পনা, আপনার নাম ছাড়া থেকে যায়। কোনো পরিকল্পনার লেখা বা অন্য কারও বার্তায় এখনও আপনার উল্লেখ থাকতে পারে।</string>
+    <string name="mexerica_deletion_stays_backups">মুছে ফেলার পরেও Mexerica-র ব্যাকআপে আপনার ডেটা ৩০ দিন পর্যন্ত থাকতে পারে। আপনি Mexerica Plugins ব্যবহার করে থাকলে, যে কোম্পানি এই সংযোগগুলো দেয় সেটি সেই ব্যবহারের রেকর্ড এক বছর পর্যন্ত রাখতে পারে।</string>
+    <string name="mexerica_deletion_apple">আপনার Apple অ্যাকাউন্টে Mexerica-র অ্যাক্সেস শেষ করুন</string>
+    <string name="mexerica_deletion_apple_how">অ্যাকাউন্ট মুছলে এটি নিজে থেকে হয় না। আপনার iPhone বা iPad-এ সেটিংস খুলুন, আপনার নামে ট্যাপ করুন, তারপর Apple দিয়ে সাইন ইন-এ, Mexerica বেছে নিয়ে মুছে দিন। এখানে আর সাইন ইন করার দরকার না থাকলে তবেই এটি করুন।</string>
+    <string name="mexerica_deletion_apple_steps">Apple-এর ধাপগুলো দেখুন</string>
 </resources>

@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 1997] -- Keep generation changes, approval, and dispatch in one state machine. */
+/* eslint max-lines: ["error", 1996] -- Keep generation changes, approval, and dispatch in one state machine. */
 import { randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 
@@ -164,9 +164,9 @@ export type SessionDependencies = {
   /** What to ask before a step nobody asked about yet, when it sends or deletes. */
   question?: (
     intent: ActionIntent,
-    ending?: Observation['ending'],
+    aim?: Observation['aim'],
     agreed?: StepBinding['agreed'],
-  ) => ((signal: AbortSignal) => Promise<boolean>) | null
+  ) => ((signal: AbortSignal) => Promise<boolean | 'changed'>) | null
   /**
    * What happens at the fixed lock, with no card: the step is left to the person, or it is a
    * purchase they asked for and said yes to.
@@ -176,8 +176,8 @@ export type SessionDependencies = {
     intent: ActionIntent,
     signal: AbortSignal,
     agreed?: StepBinding['agreed'],
-    ending?: Observation['ending'],
-  ) => Promise<'go' | 'left' | 'cancelled'>
+    aim?: Observation['aim'],
+  ) => Promise<'go' | 'left' | 'cancelled' | 'changed'>
   /** The person chose this mode. */
   modeChosen?: (mode: Mode) => void
   now?: () => number
@@ -1643,7 +1643,7 @@ export class SkybergaSessionController {
     if (read) return this.dispatch(job, initial, signal)
     if (!initial.redactedSummary || !initial.identity) return this.failJob(job, 'policy_denied')
     if (initial.lock === null) {
-      const question = this.deps.question?.(initial.intent, initial.ending, job.agreed)
+      const question = this.deps.question?.(initial.intent, initial.aim, job.agreed)
 
       if (!question) return this.dispatch(job, observed, signal)
       // The bar only asks while nothing else is shown on it.
@@ -1651,6 +1651,7 @@ export class SkybergaSessionController {
       const yes = await question(AbortSignal.any([signal, job.over.signal]))
 
       if (job.done || signal.aborted) return
+      if (yes === 'changed') return this.failJob(job, 'target_changed')
       if (yes) return this.reobserved(job, initial, signal)
       this.finishInterrupted(job)
       this.publish('idle', 'none')
@@ -1661,19 +1662,17 @@ export class SkybergaSessionController {
       const either = AbortSignal.any([signal, job.over.signal])
 
       this.publish('idle', 'none')
-      const shown = job.intent.target.semantic.redactedLabel
-      const now = initial.ending?.name ?? initial.intent.target.semantic.redactedLabel
       const how = await this.deps.atLock(
         initial.lock ?? null,
         initial.intent,
         either,
-        // A button named otherwise than in the question may ask for another amount.
-        job.agreed === 'pay' && now !== shown ? undefined : job.agreed,
-        initial.ending,
+        job.agreed,
+        initial.aim,
       )
 
       if (job.done || signal.aborted) return
       if (how === 'go') return this.reobserved(job, initial, signal)
+      if (how === 'changed') return this.failJob(job, 'target_changed')
       if (how === 'left') job.onLocked?.()
       if (how === 'cancelled') this.finishInterrupted(job)
       else this.complete(job, this.actionFailure(job.intent, 'policy_denied', false))

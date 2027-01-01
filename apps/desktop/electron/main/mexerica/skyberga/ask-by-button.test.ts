@@ -33,6 +33,29 @@ const NEUTRAL = [
   'weiter',
   '続けて',
 ]
+/** The same, without those that only say to go on. */
+const POINTING = [
+  'clique ali',
+  'aperte o azul',
+  'clica nesse',
+  'o da direita',
+  'aperta o último',
+  'clica aqui',
+  'esse',
+  'toca ali',
+  'clique no botão vermelho',
+  'aperta esse botão, por favor',
+  'click there',
+  'press the blue one',
+  'that one',
+  'tap here',
+  'haz clic ahí',
+  'pulsa el rojo',
+  'clique ici',
+  'klick hier',
+  'そこを押して',
+  '点击这里',
+]
 const press = (mac: FakeMac) => {
   mac.sent.push('pressed')
   mac.windows.Safari!.controls.push({ role: 'AXStaticText', label: 'Pronto' })
@@ -53,7 +76,8 @@ async function run(
     focusOf,
     yes = false,
     onAsk,
-  }: Pick<FakeMac, 'focusOf'> & { yes?: boolean; onAsk?: () => void } = {},
+    before,
+  }: Pick<FakeMac, 'focusOf'> & { yes?: boolean; onAsk?: () => void; before?: string } = {},
 ) {
   const mac = fakeMac()
   const safari = mac.windows.Safari!
@@ -65,6 +89,7 @@ async function run(
   const { steps, controller, hold, purchase } = await fakeSession(mac, { bar: false })
   const questions: Hold[] = []
 
+  if (before) purchase.asked(before)
   purchase.asked(asked)
   hold.subscribe((now) => {
     if (!now) return
@@ -121,7 +146,7 @@ for (const [kind, label] of COSTLY) {
     const byKey = kind === 'pay' && !!focusOf
 
     test(`${kind} ${shape}: ${byKey ? 'left to the person' : 'asked 20 of 20'}`, async () => {
-      for (const asked of NEUTRAL) {
+      for (const asked of kind === 'pay' ? POINTING : NEUTRAL) {
         const { asks, pressed, reason } = await run(asked, controls, step, { focusOf })
 
         assert.deepEqual(
@@ -163,7 +188,7 @@ test('the question names the target when the button does', async () => {
     ['Enviar para Ana Souza', 'send', 'Ana Souza'],
     ['Send to Ana Souza', 'send', 'Ana Souza'],
     ['Apagar teste.txt', 'delete', 'teste.txt'],
-    ['Pagar R$ 50', 'pay', 'Pagar R$ 50 · lab.test'],
+    ['Pagar R$ 50', 'pay', 'R$ 50 · lab.test'],
     ['Enviar mensagem', 'send', null],
   ]) {
     const plain = await run('clique ali', [button(label!)], click(label!))
@@ -253,7 +278,7 @@ test('what is paid is what the button says, and not what the Bot said of it', as
     ]) {
       const { asks, pressed } = await run(asked, [control], step, { yes: true })
 
-      assert.deepEqual([asks.at(-1), pressed], [['pay', 'Pagar R$ 900'], 1])
+      assert.deepEqual([asks.at(-1), pressed], [['pay', 'R$ 900 · lab.test'], 1])
     }
 })
 
@@ -274,4 +299,23 @@ test('a key does not delete through another button of the same name', async () =
   })
 
   assert.equal(pressed, 0)
+})
+
+test('to go on offers a payment only inside a purchase the person asked for', async () => {
+  for (const asked of ['continue', 'vai', 'go on', 'pode ir', 'ok', 'por favor']) {
+    const alone = await run(asked, [button('Pagar R$ 50')], click('Pagar R$ 50'), { yes: true })
+
+    assert.deepEqual([alone.asks, alone.pressed, alone.reason], [[], 0, 'locked'], asked)
+  }
+  for (const first of ['compra esse livro', 'abre o relatório']) {
+    const { asks, pressed } = await run('continue', [button('Pagar R$ 50')], click('Pagar R$ 50'), {
+      yes: true,
+      before: first,
+    })
+
+    assert.deepEqual(
+      [asks, pressed],
+      first.startsWith('compra') ? [[['pay', 'R$ 50 · lab.test']], 1] : [[], 0],
+    )
+  }
 })

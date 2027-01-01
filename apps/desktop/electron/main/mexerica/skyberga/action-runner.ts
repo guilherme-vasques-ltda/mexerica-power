@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 404] -- Reading, choosing and writing share the same freshness rules. */
+/* eslint max-lines: ["error", 411] -- Reading, choosing and writing share the same freshness rules. */
+import { aimAt } from './aim.ts'
 import { isActionIntent } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { ActionIntent, SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { ChildProcess } from 'node:child_process'
@@ -188,7 +189,13 @@ export function createActionRunner(options: Options) {
         return options.look ? options.look(signal, own).then(same) : same(options.front?.())
       },
       geometryExpiresAt: ax.geometryExpiresAt,
-      ending: ax.ending,
+      aim:
+        intent.action === 'click'
+          ? aimAt(
+              state,
+              state.nodes.find(({ element_token: token }) => token === ax.token),
+            )
+          : null,
       lock:
         ax.lock ??
         (intent.action === 'click' ? ax.clickLock : null) ??

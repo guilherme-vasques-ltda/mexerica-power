@@ -2,14 +2,14 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { pointsAt } from './pointing-words.ts'
+import { goesOn, pointsAt } from './pointing-words.ts'
 
-test('a request that points at a button, or says to go on, in several languages', () => {
+test('a request that points at a button, in several languages', () => {
   const points =
-    'clique ali|clica no botão azul|clique no último|aperte o azul|carregue no verde, por favor|continue|vai|' +
-    'click there|press the blue one|the last one, please|next|haz clic ahí|pulsa el botón rojo|clique ici|' +
-    'clicca qui|klick hier|weiter|kliknij tutaj|нажми сюда|натисни тут|klik di sini|यहाँ क्लिक करो|' +
-    'এখানে ক্লিক করুন|یہاں کلک کریں|そこを押して|続けてください|여기 눌러줘|点击这里|繼續|กดตรงนี้'
+    'clique ali|clica no botão azul|clique no último|aperte o azul|carregue no verde, por favor|' +
+    'click there|press the blue one|the last one, please|haz clic ahí|pulsa el botón rojo|clique ici|' +
+    'clicca qui|klick hier|kliknij tutaj|нажми сюда|натисни тут|klik di sini|यहाँ क्लिक करो|' +
+    'এখানে ক্লিক করুন|یہاں کلک کریں|そこを押して|여기 눌러줘|点击这里|กดตรงนี้'
 
   for (const text of points.split('|')) assert.equal(pointsAt(text), true, text)
 })
@@ -26,8 +26,17 @@ test('a refusal never points at a button', () => {
 
 test('words that go along, and a request about something else, point at nothing', () => {
   const other =
-    'ok|por favor|agora|please|now|yes|sim, ok|bitte|ください|请|| 50 |clique em salvar|' +
+    'continue|continue, por favor|vai|pode ir|next|go on|sigue|weiter|続けてください|继续|ok|por favor|agora|please|now|yes|sim, ok|bitte|ください|请|| 50 |clique em salvar|' +
     'continue preenchendo o cadastro|open the page|abre o relatório'
 
   for (const text of other.split('|')) assert.equal(pointsAt(text), false, text)
+})
+
+test('to go on is told apart from any other request', () => {
+  for (const text of 'continue|continue, por favor|pode ir|go on|sigue|weiter|続けてください|继续|ไปต่อ'.split(
+    '|',
+  ))
+    assert.equal(goesOn(text), true, text)
+  for (const text of "ok|não continue|clique ali|continue preenchendo|no|don't go on|".split('|'))
+    assert.equal(goesOn(text), false, text)
 })

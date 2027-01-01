@@ -1,15 +1,13 @@
 import { randomUUID } from 'node:crypto'
 
-import { ObjectId } from 'mongodb'
-
 import { withTransaction } from '@/lib/db'
-import { teams } from '@/lib/identity/shared'
 
 import {
   cloudBillingActions,
   cloudCheckouts,
   ensureBillingActionIndexes,
 } from '../cloud-checkout/store'
+import { claimLivingTeam } from '../cloud-checkout/team-deletion'
 import { eligibleMachines } from '../cloud-stock/machines'
 import { ordersInPurchase } from '../cloud-stock/orders'
 import { ensureStockIndexes, stockMachines, stockOrders } from '../cloud-stock/store'
@@ -156,6 +154,9 @@ export async function startBillingAction(input: StartInput): Promise<StartResult
 
   try {
     await withTransaction(async (session) => {
+      const team = await claimLivingTeam(input.teamId, session)
+
+      if (!team) throw new AbortStart({ status: 'not_found' })
       const sale = await cloudCheckouts().findOne(
         { _id: input.purchaseId, teamId: input.teamId, phase: 'linked' },
         { session },
@@ -177,14 +178,6 @@ export async function startBillingAction(input: StartInput): Promise<StartResult
       )
         throw new AbortStart({ status: 'changed' })
       if (input.command.action === 'change_plan') {
-        const team = ObjectId.isValid(input.teamId)
-          ? await teams().findOne(
-              { _id: new ObjectId(input.teamId), deletedAt: { $exists: false } },
-              { session, projection: { members: 1 } },
-            )
-          : null
-
-        if (!team) throw new AbortStart({ status: 'not_found' })
         if (
           input.command.quote.people !== undefined &&
           input.command.quote.people < seatsUsed(team.members)

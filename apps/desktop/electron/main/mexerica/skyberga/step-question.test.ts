@@ -48,9 +48,9 @@ const CASES = {
     happened: (mac: FakeMac) => mac.acted.filter((one) => one.includes('cmd+delete')).length,
   },
   pay: {
-    asks: ['pay', 'R$ 50 à Loja'],
+    asks: ['pay', 'R$ 50 · lab.test'],
     asked: 'compre esse livro pra mim',
-    list: [click('Buy now', { ends: 'send', to: 'R$ 50 à Loja' })],
+    list: [click('Buy now', { ends: 'send', to: 'R$ 5 à Loja' })],
     happened: (mac: FakeMac) => mac.sent.length,
   },
 } as const
@@ -64,6 +64,7 @@ async function run(
   const { happened } = CASES[name]
   const mac = fakeMac()
 
+  mac.windows.Safari!.controls.push({ role: 'AXStaticText', label: 'Total: R$ 50' })
   mac.windows.Safari!.controls.push({
     role: 'AXButton',
     label: 'Buy now',

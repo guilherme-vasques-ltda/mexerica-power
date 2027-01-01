@@ -1266,7 +1266,8 @@ test('a keyboard step is asked about by its kind, and a no ends the list', async
     assert.equal((await all([action]))?.status, 'cancelled')
     assert.deepEqual(
       seen.map((n) => [n.kind, n.to]),
-      [[kind, 'Bia']],
+      // What goes is never what the Bot says it is.
+      [[kind, kind === 'send' ? 'Bia' : null]],
     )
     assert.deepEqual(mac.acted, [])
   }

@@ -1,4 +1,4 @@
-import type { Ending } from './label-ending.ts'
+import type { Aim } from './aim.ts'
 import type {
   ActionEvidence,
   ActionIntent,
@@ -28,8 +28,8 @@ export type Observation = {
    */
   still?: (signal: AbortSignal, moved?: TabWatch['moved']) => boolean | Promise<boolean>
   lock?: ApprovalChallenge['lock'] | null
-  /** What the click sends or deletes, read on the window before any redaction. */
-  ending?: Ending | null
+  /** The button a click reaches, read on the window before any redaction. */
+  aim?: Aim | null
 }
 export type DriverResult =
   | 'verified'

@@ -8,6 +8,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import ai.nuphos.android.data.AccountApi
@@ -35,6 +37,8 @@ fun AccountDeletionSheet(onDismiss: () -> Unit) {
     var loaded by remember(token, generation) { mutableStateOf(false) }
     var busy by remember(token, generation) { mutableStateOf(false) }
     var status by remember(token, generation) { mutableStateOf<String?>(null) }
+    var erasesAll by remember(token, generation) { mutableStateOf(false) }
+    var appleEndsByHand by remember(token, generation) { mutableStateOf(false) }
     var requestedAt by remember(token, generation) { mutableStateOf("") }
     var dueAt by remember(token, generation) { mutableStateOf("") }
     var error by remember(token, generation) { mutableStateOf<String?>(null) }
@@ -54,6 +58,8 @@ fun AccountDeletionSheet(onDismiss: () -> Unit) {
                 status = response.request?.status
                 requestedAt = response.request?.requestedAt.orEmpty()
                 dueAt = response.request?.dueAt.orEmpty()
+                erasesAll = response.fullErasure
+                appleEndsByHand = response.appleEndsByHand
                 loaded = true
                 true
             }
@@ -70,10 +76,11 @@ fun AccountDeletionSheet(onDismiss: () -> Unit) {
     DisposableEffect(token, generation) { onDispose { clearSecrets() } }
     PushedPage(stringResource(R.string.profile_deletion_title), { clearSecrets(); onDismiss() }) {
         Column(Modifier.fillMaxWidth().imePadding().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(stringResource(R.string.profile_deletion_body))
+            if (erasesAll) FullErasureSummary() else Text(stringResource(R.string.profile_deletion_body))
             Text(stringResource(R.string.mexerica_deletion_project_notes))
             Text(stringResource(R.string.profile_deletion_request_note))
             TextButton(onClick = { uri.openUri("https://www.mexerica.app/privacy") }) { Text(stringResource(R.string.profile_privacy_policy)) }
+            if (erasesAll) WhatGoesAndStays(appleEndsByHand)
             if (status != null) {
                 Text(stringResource(R.string.profile_deletion_received), style = MaterialTheme.typography.titleMedium)
                 Text(stringResource(R.string.profile_deletion_status, when (status) { "requested" -> stringResource(R.string.profile_deletion_status_requested); "in_progress" -> stringResource(R.string.profile_deletion_status_in_progress); "completed" -> stringResource(R.string.profile_deletion_status_completed); else -> stringResource(R.string.profile_deletion_status_unknown, status.orEmpty()) }))
@@ -136,4 +143,42 @@ fun AccountDeletionSheet(onDismiss: () -> Unit) {
             TextButton(onClick = { clearSecrets(); onDismiss() }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.profile_close)) }
         }
     }
+}
+
+@Composable
+private fun FullErasureSummary() {
+    Text(stringResource(R.string.mexerica_deletion_full_when))
+    Text(stringResource(R.string.mexerica_deletion_full_now))
+    Text(stringResource(R.string.mexerica_deletion_full_shared_team))
+}
+
+@Composable
+private fun WhatGoesAndStays(appleEndsByHand: Boolean) {
+    val uri = LocalUriHandler.current
+    DeletionPart(
+        R.string.mexerica_deletion_goes,
+        R.string.mexerica_deletion_goes_profile,
+        R.string.mexerica_deletion_goes_chats,
+        R.string.mexerica_deletion_goes_text,
+        R.string.mexerica_deletion_goes_computers,
+        R.string.mexerica_deletion_goes_teams,
+    )
+    DeletionPart(
+        R.string.mexerica_deletion_stays,
+        R.string.mexerica_deletion_stays_history,
+        R.string.mexerica_deletion_stays_files,
+        R.string.mexerica_deletion_stays_team,
+        R.string.mexerica_deletion_stays_records,
+        R.string.mexerica_deletion_stays_backups,
+    )
+    if (appleEndsByHand) {
+        DeletionPart(R.string.mexerica_deletion_apple, R.string.mexerica_deletion_apple_how)
+        TextButton(onClick = { uri.openUri("https://support.apple.com/102571") }) { Text(stringResource(R.string.mexerica_deletion_apple_steps)) }
+    }
+}
+
+@Composable
+private fun DeletionPart(title: Int, vararg lines: Int) {
+    Text(stringResource(title), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
+    lines.forEach { Text(stringResource(it)) }
 }
