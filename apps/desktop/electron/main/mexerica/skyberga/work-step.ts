@@ -1,10 +1,11 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint max-lines: ["error", 305] -- What a step is, and what it does, is read in one place. */
 // One step of a longer job, as the Bot writes it: the same fields as a Live `act`, plus whether
 // it sends or deletes for good.
 import { readCall } from '../../skyberga/live/live-tools-schema.ts'
 import { WORK_KINDS, isBarDestination } from '../../../../../../packages/skyberga/src/bar.ts'
 
-import { endingOfDrop, endingOfLabel } from './label-ending.ts'
+import { endingOfButton, endingOfDrop, endingOfLabel } from './label-ending.ts'
 import { paysNow } from './pay-labels.ts'
 import { readMoveFile } from './file-moves.ts'
 import { menuPath } from './live-keys.ts'
@@ -42,7 +43,7 @@ export type WorkStep = (
   approves?: string
   /** In a saved request, a key that presses whatever has the cursor. */
   presses?: true
-  /** The name of the button with the cursor that this key sends or deletes with. */
+  /** The names of the button with the cursor that this key sends or deletes with. */
   under?: string
   saveAs?: string
   chooseDesktop?: true
@@ -134,10 +135,17 @@ function endingOf(
     if ((cmd || shift) && (key === 'delete' || key === 'backspace' || key === 'forwarddelete'))
       return 'delete'
   }
-  if (said === 'send' || said === 'delete') return said
   const item = direct?.action === 'menu' ? menuPath(direct.menu).at(-1) : undefined
+  const pressed = item
+    ? endingOfLabel(item, 'AXMenuItem')
+    : step?.action === 'click' && !step.args.to
+      ? endingOfButton({ role: selector.role, label: selector.redactedLabel })?.ends
+      : null
 
-  if (item) return endingOfLabel(item, 'AXMenuItem')
+  // What the button says it does comes before what the Bot says of it.
+  if (pressed) return pressed
+  if (said === 'send' || said === 'delete') return said
+
   if (step?.action !== 'click') return null
   if (step.args.to) return endingOfDrop(step.args.to.redactedLabel)
 
