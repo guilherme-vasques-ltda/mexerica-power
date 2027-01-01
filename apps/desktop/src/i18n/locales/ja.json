@@ -16604,5 +16604,18 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ 以上",
   "≥ {pct}% of Limit": "制限の {pct}% 以上",
-  "✓ used": "✓ 使用済み"
+  "✓ used": "✓ 使用済み",
+  "A cited Agent receives only text. Remove the attachment to send.": "指定したAgentに送れるのはテキストだけです。送信するには添付を外してください。",
+  "Could not call the Agent. Try again.": "Agentを呼び出せませんでした。もう一度お試しください。",
+  "Cite an Agent": "Agentを指定",
+  "{name} is answering…": "{name}が回答中…",
+  "{name} is waiting for you": "{name}があなたを待っています",
+  "{name} could not answer": "{name}は回答できませんでした",
+  "Could not change the project’s Agents. Try again.": "プロジェクトのAgentを変更できませんでした。もう一度お試しください。",
+  "Answers when you cite it": "指定すると回答します",
+  "Remove {name} from the project": "{name}をプロジェクトから外す",
+  "A cited Agent reads the latest messages of this conversation and sends them to the AI it uses, which may be from another company.": "指定したAgentはこの会話の最近のメッセージを読み、利用しているAIに送ります。そのAIは別の会社のものである場合があります。",
+  "Add Agent": "Agentを追加",
+  "One message, one answer. Those you cite with @ answer. Without a citation, the project’s Agent answers.": "1つのメッセージに回答は1つ。@で指定したAgentが回答します。指定がなければプロジェクトのAgentが回答します。",
+  "Answers when nobody is cited": "指定がないときに回答します"
 }

@@ -1403,6 +1403,13 @@
         "ur": "جن کے پاس **Pi** پر آٹومیشنز ہیں ان کے لیے: **مکمل رسائی** کے بغیر ایجنٹ خود چلتے وقت اب دوسرے چینل میں نہ پوسٹ کرتا ہے، نہ پڑھتا ہے اور نہ ردعمل دیتا ہے۔ اب یہ OpenCode جیسا ہی ہے۔ ایسا ہونے پر گفتگو اور آٹومیشن بتاتی ہیں اور دکھاتی ہیں کہ **مکمل رسائی** کہاں آن کرنی ہے۔",
         "gn": "Umi oguerekóva automatización **Pi**-pe g̃uarã: **Ojeikepaite** ỹre, Agente nomoherakuãvéima, nomoñe'ẽvéima ha nombohováivéima ambue canal-pe omba'apo jave ha'eño. Ko'ág̃a oiko OpenCode-pe guáicha. Upéva oiko jave, ñomongeta ha automatización omombe'u ha ohechauka moõpa emyandyta **Ojeikepaite**."
       }
+    },
+    {
+      "kind": "new",
+      "text": {
+        "en": "In a project's conversation you can now call your other Agents: add them under Members and cite them with **@**. Each one cited answers once, following the project's instructions, rules and Wiki. Without a citation, only the project's Agent answers.",
+        "pt-BR": "Na conversa do projeto agora dá para chamar os seus outros Agentes: adicione-os em Membros e cite com **@**. Cada citado responde uma vez, seguindo as Instruções, as Regras e a Wiki do projeto. Sem citar, responde só o Agente do projeto."
+      }
     }
   ]
 }

@@ -16604,5 +16604,18 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ 至少",
   "≥ {pct}% of Limit": "≥ 限制的 {pct}%",
-  "✓ used": "✓ 已使用"
+  "✓ used": "✓ 已使用",
+  "A cited Agent receives only text. Remove the attachment to send.": "被提及的 Agent 只接收文字。請移除附件後傳送。",
+  "Could not call the Agent. Try again.": "無法呼叫該 Agent。請再試一次。",
+  "Cite an Agent": "提及 Agent",
+  "{name} is answering…": "{name} 正在回答…",
+  "{name} is waiting for you": "{name} 正在等你",
+  "{name} could not answer": "{name} 無法回答",
+  "Could not change the project’s Agents. Try again.": "無法變更專案的 Agent。請再試一次。",
+  "Answers when you cite it": "你提及時回答",
+  "Remove {name} from the project": "將 {name} 移出專案",
+  "A cited Agent reads the latest messages of this conversation and sends them to the AI it uses, which may be from another company.": "被提及的 Agent 會讀取本對話的最新訊息，並傳送給它使用的 AI，該 AI 可能來自另一家公司。",
+  "Add Agent": "新增 Agent",
+  "One message, one answer. Those you cite with @ answer. Without a citation, the project’s Agent answers.": "一則訊息，一次回答。你用 @ 提及的 Agent 回答；未提及時由專案的 Agent 回答。",
+  "Answers when nobody is cited": "未提及任何人時回答"
 }

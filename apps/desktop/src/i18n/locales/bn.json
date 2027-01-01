@@ -16604,5 +16604,18 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ অন্তত",
   "≥ {pct}% of Limit": "≥ {pct}% সীমা",
-  "✓ used": "✓ ব্যবহৃত"
+  "✓ used": "✓ ব্যবহৃত",
+  "A cited Agent receives only text. Remove the attachment to send.": "উল্লেখ করা Agent শুধু টেক্সট পায়। পাঠাতে সংযুক্তিটি সরান।",
+  "Could not call the Agent. Try again.": "Agent-কে ডাকা গেল না। আবার চেষ্টা করুন।",
+  "Cite an Agent": "একটি Agent উল্লেখ করুন",
+  "{name} is answering…": "{name} উত্তর দিচ্ছে…",
+  "{name} is waiting for you": "{name} আপনার অপেক্ষায় আছে",
+  "{name} could not answer": "{name} উত্তর দিতে পারেনি",
+  "Could not change the project’s Agents. Try again.": "প্রকল্পের Agent বদলানো গেল না। আবার চেষ্টা করুন।",
+  "Answers when you cite it": "আপনি উল্লেখ করলে উত্তর দেয়",
+  "Remove {name} from the project": "প্রকল্প থেকে {name} সরান",
+  "A cited Agent reads the latest messages of this conversation and sends them to the AI it uses, which may be from another company.": "উল্লেখ করা Agent এই কথোপকথনের সাম্প্রতিক বার্তা পড়ে এবং তার ব্যবহৃত AI-এর কাছে পাঠায়, যা অন্য কোম্পানির হতে পারে।",
+  "Add Agent": "Agent যোগ করুন",
+  "One message, one answer. Those you cite with @ answer. Without a citation, the project’s Agent answers.": "একটি বার্তা, একটি উত্তর। @ দিয়ে যাদের উল্লেখ করবেন তারা উত্তর দেবে। উল্লেখ না থাকলে প্রকল্পের Agent উত্তর দেয়।",
+  "Answers when nobody is cited": "কাউকে উল্লেখ না করলে উত্তর দেয়"
 }

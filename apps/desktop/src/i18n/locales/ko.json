@@ -16604,5 +16604,18 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ 이상",
   "≥ {pct}% of Limit": "제한의 {pct}% 이상",
-  "✓ used": "✓ 사용됨"
+  "✓ used": "✓ 사용됨",
+  "A cited Agent receives only text. Remove the attachment to send.": "호출한 Agent는 텍스트만 받습니다. 보내려면 첨부 파일을 빼세요.",
+  "Could not call the Agent. Try again.": "Agent를 호출하지 못했습니다. 다시 시도하세요.",
+  "Cite an Agent": "Agent 호출",
+  "{name} is answering…": "{name}이(가) 답하는 중…",
+  "{name} is waiting for you": "{name}이(가) 기다리고 있습니다",
+  "{name} could not answer": "{name}이(가) 답하지 못했습니다",
+  "Could not change the project’s Agents. Try again.": "프로젝트의 Agent를 변경하지 못했습니다. 다시 시도하세요.",
+  "Answers when you cite it": "호출하면 답합니다",
+  "Remove {name} from the project": "프로젝트에서 {name} 제외",
+  "A cited Agent reads the latest messages of this conversation and sends them to the AI it uses, which may be from another company.": "호출한 Agent는 이 대화의 최근 메시지를 읽고 사용하는 AI에 보냅니다. 그 AI는 다른 회사의 것일 수 있습니다.",
+  "Add Agent": "Agent 추가",
+  "One message, one answer. Those you cite with @ answer. Without a citation, the project’s Agent answers.": "메시지 하나에 답변 하나. @로 호출한 Agent가 답합니다. 호출이 없으면 프로젝트 Agent가 답합니다.",
+  "Answers when nobody is cited": "아무도 호출하지 않으면 답합니다"
 }

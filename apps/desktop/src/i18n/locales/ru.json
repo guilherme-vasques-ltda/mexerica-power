@@ -16604,5 +16604,18 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ по крайней мере",
   "≥ {pct}% of Limit": "≥ {pct}% от предела",
-  "✓ used": "✓ использованный"
+  "✓ used": "✓ использованный",
+  "A cited Agent receives only text. Remove the attachment to send.": "Упомянутый Агент получает только текст. Уберите вложение, чтобы отправить.",
+  "Could not call the Agent. Try again.": "Не удалось вызвать Агента. Повторите попытку.",
+  "Cite an Agent": "Упомянуть Агента",
+  "{name} is answering…": "{name} отвечает…",
+  "{name} is waiting for you": "{name} ждёт вас",
+  "{name} could not answer": "{name} не удалось ответить",
+  "Could not change the project’s Agents. Try again.": "Не удалось изменить Агентов проекта. Повторите попытку.",
+  "Answers when you cite it": "Отвечает, когда вы его упоминаете",
+  "Remove {name} from the project": "Убрать {name} из проекта",
+  "A cited Agent reads the latest messages of this conversation and sends them to the AI it uses, which may be from another company.": "Упомянутый Агент читает последние сообщения этого разговора и отправляет их в ИИ, который он использует; он может принадлежать другой компании.",
+  "Add Agent": "Добавить Агента",
+  "One message, one answer. Those you cite with @ answer. Without a citation, the project’s Agent answers.": "Одно сообщение, один ответ. Отвечают те, кого вы упомянули через @. Без упоминания отвечает Агент проекта.",
+  "Answers when nobody is cited": "Отвечает, когда никто не упомянут"
 }

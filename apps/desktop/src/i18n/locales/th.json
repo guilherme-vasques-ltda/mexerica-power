@@ -16604,5 +16604,18 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ อย่างน้อย",
   "≥ {pct}% of Limit": "≥ {pct}% ของขีดจำกัด",
-  "✓ used": "✓ ใช้แล้ว"
+  "✓ used": "✓ ใช้แล้ว",
+  "A cited Agent receives only text. Remove the attachment to send.": "Agent ที่ถูกกล่าวถึงรับได้เฉพาะข้อความ นำไฟล์แนบออกเพื่อส่ง",
+  "Could not call the Agent. Try again.": "เรียก Agent ไม่สำเร็จ ลองอีกครั้ง",
+  "Cite an Agent": "กล่าวถึง Agent",
+  "{name} is answering…": "{name} กำลังตอบ…",
+  "{name} is waiting for you": "{name} กำลังรอคุณ",
+  "{name} could not answer": "{name} ตอบไม่ได้",
+  "Could not change the project’s Agents. Try again.": "เปลี่ยน Agent ของโปรเจกต์ไม่สำเร็จ ลองอีกครั้ง",
+  "Answers when you cite it": "ตอบเมื่อคุณกล่าวถึง",
+  "Remove {name} from the project": "นำ {name} ออกจากโปรเจกต์",
+  "A cited Agent reads the latest messages of this conversation and sends them to the AI it uses, which may be from another company.": "Agent ที่ถูกกล่าวถึงจะอ่านข้อความล่าสุดของการสนทนานี้และส่งไปยัง AI ที่ใช้ ซึ่งอาจเป็นของบริษัทอื่น",
+  "Add Agent": "เพิ่ม Agent",
+  "One message, one answer. Those you cite with @ answer. Without a citation, the project’s Agent answers.": "หนึ่งข้อความ หนึ่งคำตอบ ผู้ที่คุณกล่าวถึงด้วย @ จะตอบ หากไม่กล่าวถึง Agent ของโปรเจกต์จะตอบ",
+  "Answers when nobody is cited": "ตอบเมื่อไม่มีใครถูกกล่าวถึง"
 }

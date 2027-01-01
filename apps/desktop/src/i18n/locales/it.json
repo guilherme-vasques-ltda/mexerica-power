@@ -16604,5 +16604,18 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ almeno",
   "≥ {pct}% of Limit": "≥ {pct}% del limite",
-  "✓ used": "✓ usato"
+  "✓ used": "✓ usato",
+  "A cited Agent receives only text. Remove the attachment to send.": "Un Agente citato riceve solo testo. Rimuovi l’allegato per inviare.",
+  "Could not call the Agent. Try again.": "Impossibile chiamare l’Agente. Riprova.",
+  "Cite an Agent": "Cita un Agente",
+  "{name} is answering…": "{name} sta rispondendo…",
+  "{name} is waiting for you": "{name} ti aspetta",
+  "{name} could not answer": "{name} non è riuscito a rispondere",
+  "Could not change the project’s Agents. Try again.": "Impossibile modificare gli Agenti del progetto. Riprova.",
+  "Answers when you cite it": "Risponde quando lo citi",
+  "Remove {name} from the project": "Rimuovi {name} dal progetto",
+  "A cited Agent reads the latest messages of this conversation and sends them to the AI it uses, which may be from another company.": "Un Agente citato legge gli ultimi messaggi di questa conversazione e li invia all’IA che usa, che può essere di un’altra azienda.",
+  "Add Agent": "Aggiungi Agente",
+  "One message, one answer. Those you cite with @ answer. Without a citation, the project’s Agent answers.": "Un messaggio, una risposta. Risponde chi citi con @. Senza citazioni, risponde l’Agente del progetto.",
+  "Answers when nobody is cited": "Risponde quando nessuno è citato"
 }

@@ -16604,5 +16604,18 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ minimal",
   "≥ {pct}% of Limit": "≥ {pct}% dari batas",
-  "✓ used": "✓ dipakai"
+  "✓ used": "✓ dipakai",
+  "A cited Agent receives only text. Remove the attachment to send.": "Agen yang disebut hanya menerima teks. Hapus lampiran untuk mengirim.",
+  "Could not call the Agent. Try again.": "Tidak dapat memanggil Agen. Coba lagi.",
+  "Cite an Agent": "Sebut Agen",
+  "{name} is answering…": "{name} sedang menjawab…",
+  "{name} is waiting for you": "{name} menunggu Anda",
+  "{name} could not answer": "{name} tidak dapat menjawab",
+  "Could not change the project’s Agents. Try again.": "Tidak dapat mengubah Agen proyek. Coba lagi.",
+  "Answers when you cite it": "Menjawab saat Anda menyebutnya",
+  "Remove {name} from the project": "Keluarkan {name} dari proyek",
+  "A cited Agent reads the latest messages of this conversation and sends them to the AI it uses, which may be from another company.": "Agen yang disebut membaca pesan terbaru percakapan ini dan mengirimkannya ke AI yang digunakannya, yang mungkin milik perusahaan lain.",
+  "Add Agent": "Tambah Agen",
+  "One message, one answer. Those you cite with @ answer. Without a citation, the project’s Agent answers.": "Satu pesan, satu jawaban. Yang Anda sebut dengan @ akan menjawab. Tanpa sebutan, Agen proyek yang menjawab.",
+  "Answers when nobody is cited": "Menjawab saat tidak ada yang disebut"
 }

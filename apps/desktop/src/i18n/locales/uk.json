@@ -16604,5 +16604,18 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ принаймні",
   "≥ {pct}% of Limit": "≥ {pct}% ліміту",
-  "✓ used": "✓ б/в"
+  "✓ used": "✓ б/в",
+  "A cited Agent receives only text. Remove the attachment to send.": "Згаданий Агент отримує лише текст. Приберіть вкладення, щоб надіслати.",
+  "Could not call the Agent. Try again.": "Не вдалося викликати Агента. Спробуйте ще раз.",
+  "Cite an Agent": "Згадати Агента",
+  "{name} is answering…": "{name} відповідає…",
+  "{name} is waiting for you": "{name} чекає на вас",
+  "{name} could not answer": "{name} не вдалося відповісти",
+  "Could not change the project’s Agents. Try again.": "Не вдалося змінити Агентів проєкту. Спробуйте ще раз.",
+  "Answers when you cite it": "Відповідає, коли ви його згадуєте",
+  "Remove {name} from the project": "Прибрати {name} з проєкту",
+  "A cited Agent reads the latest messages of this conversation and sends them to the AI it uses, which may be from another company.": "Згаданий Агент читає останні повідомлення цієї розмови та надсилає їх до ШІ, яким користується; він може належати іншій компанії.",
+  "Add Agent": "Додати Агента",
+  "One message, one answer. Those you cite with @ answer. Without a citation, the project’s Agent answers.": "Одне повідомлення, одна відповідь. Відповідають ті, кого ви згадали через @. Без згадки відповідає Агент проєкту.",
+  "Answers when nobody is cited": "Відповідає, коли нікого не згадано"
 }

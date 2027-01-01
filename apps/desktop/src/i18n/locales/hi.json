@@ -16604,5 +16604,18 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ कम से कम",
   "≥ {pct}% of Limit": "≥ सीमा का {pct}%",
-  "✓ used": "✓ प्रयोग किया गया"
+  "✓ used": "✓ प्रयोग किया गया",
+  "A cited Agent receives only text. Remove the attachment to send.": "उल्लेख किए गए Agent को सिर्फ़ टेक्स्ट मिलता है। भेजने के लिए अटैचमेंट हटाएँ।",
+  "Could not call the Agent. Try again.": "Agent को बुलाया नहीं जा सका। फिर कोशिश करें।",
+  "Cite an Agent": "Agent का उल्लेख करें",
+  "{name} is answering…": "{name} जवाब दे रहा है…",
+  "{name} is waiting for you": "{name} आपका इंतज़ार कर रहा है",
+  "{name} could not answer": "{name} जवाब नहीं दे सका",
+  "Could not change the project’s Agents. Try again.": "प्रोजेक्ट के Agent बदले नहीं जा सके। फिर कोशिश करें।",
+  "Answers when you cite it": "आपके उल्लेख करने पर जवाब देता है",
+  "Remove {name} from the project": "{name} को प्रोजेक्ट से हटाएँ",
+  "A cited Agent reads the latest messages of this conversation and sends them to the AI it uses, which may be from another company.": "उल्लेख किया गया Agent इस बातचीत के ताज़ा संदेश पढ़ता है और उन्हें अपने इस्तेमाल वाले AI को भेजता है, जो किसी दूसरी कंपनी का हो सकता है।",
+  "Add Agent": "Agent जोड़ें",
+  "One message, one answer. Those you cite with @ answer. Without a citation, the project’s Agent answers.": "एक संदेश, एक जवाब। जिनका आप @ से उल्लेख करें, वे जवाब देते हैं। उल्लेख न होने पर प्रोजेक्ट का Agent जवाब देता है।",
+  "Answers when nobody is cited": "किसी का उल्लेख न होने पर जवाब देता है"
 }

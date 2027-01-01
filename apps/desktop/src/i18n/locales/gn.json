@@ -16604,5 +16604,18 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ michĩvéramo",
   "≥ {pct}% of Limit": "≥ {pct}% límite-gui",
-  "✓ used": "✓ ojeipuru"
+  "✓ used": "✓ ojeipuru",
+  "A cited Agent receives only text. Remove the attachment to send.": "Agente oñembohérava ohupyty jehaipýrente. Eipe’a pe mba’e mbojopyru emondo hag̃ua.",
+  "Could not call the Agent. Try again.": "Ndaikatúi oñehenói Agente. Eha’ã jey.",
+  "Cite an Agent": "Embohéra peteĩ Agente",
+  "{name} is answering…": "{name} ombohovái hína…",
+  "{name} is waiting for you": "{name} nde rha’ãrõ hína",
+  "{name} could not answer": "{name} ndaikatúi ombohovái",
+  "Could not change the project’s Agents. Try again.": "Ndaikatúi oñemoambue proyecto Agente kuéra. Eha’ã jey.",
+  "Answers when you cite it": "Ombohovái embohéra ramo",
+  "Remove {name} from the project": "Eipe’a {name} proyecto-gui",
+  "A cited Agent reads the latest messages of this conversation and sends them to the AI it uses, which may be from another company.": "Agente oñembohérava omoñe’ẽ ko ñemongeta marandu ipyahuvéva ha omondo IA oiporúvape, ikatúva ambue empresa mba’e.",
+  "Add Agent": "Embojoapy Agente",
+  "One message, one answer. Those you cite with @ answer. Without a citation, the project’s Agent answers.": "Peteĩ marandu, peteĩ ñembohovái. Embohérava @ rupive ombohovái. Reimbohéraiha, ombohovái proyecto Agente.",
+  "Answers when nobody is cited": "Ombohovái avave noñembohérai ramo"
 }
