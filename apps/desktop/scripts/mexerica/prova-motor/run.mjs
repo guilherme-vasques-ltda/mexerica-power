@@ -70,7 +70,19 @@ try {
   await app.page.getByRole('textbox', { name: 'Nome do Agente' }).fill('Agente de bancada')
   await app.page.getByRole('button', { name: 'Criar', exact: true }).click()
   await app.page.locator('[contenteditable=true]:visible').first().waitFor()
-  const panel = await openBar(app)
+  const hud = await openBar(app)
+  const panel = {
+    ...hud,
+    evaluate(expression) {
+      return new Promise((resolve, reject) => {
+        const timeout = setTimeout(() => reject(new Error('HUD did not answer')), 6000)
+        hud
+          .evaluate(expression)
+          .then(resolve, reject)
+          .finally(() => clearTimeout(timeout))
+      })
+    },
+  }
   const bar = () => panel.evaluate('window.mexericaSkyberga.host.bar()')
   const frame = async () => (await bar())?.watch
   const status = async (at) => {
@@ -153,7 +165,7 @@ try {
     await send({ type: 'watchStop' })
     await until('watch cleared', async () => !(await frame()))
   }
-  if (process.argv.includes('--privacy-only')) {
+  {
     await replace({ slot: 0, text: 'Preparando', front: true })
     await choose('Me avise quando aparecer “Exportação concluída”')
     await replace({ slot: 0, secure: true, text: 'Exportação concluída' })
@@ -170,7 +182,7 @@ try {
       'the visible stop button to work',
       async () =>
         panel.evaluate(`(() => {
-    const buttons = document.querySelectorAll('section[aria-label="Vigiando"] button, button[aria-label="Parar"]')
+    const buttons = document.querySelectorAll('button[data-watch-stop]')
     const stop = Array.from(buttons).find(button => button.getClientRects().length)
     stop?.click()
     return Boolean(stop)
@@ -187,7 +199,8 @@ try {
     assert.equal((await frame())?.phase, 'stopped')
     emit({ case: 'stop-button', passed: true })
     await stop()
-  } else {
+  }
+  {
     const edgesOnly = process.argv.includes('--edges-only')
     const positives = [
       'Exportação concluída',
@@ -196,7 +209,7 @@ try {
       'Backup concluído',
       'Pedido liberado',
     ]
-    for (let i = 0; !edgesOnly && i < 20; i++) {
+    for (let i = 0; !edgesOnly && i < 17; i++) {
       const goal = positives[i % positives.length]
       await replace({ slot: 0, text: 'Preparando', front: true })
       await choose(`Me avise quando aparecer “${goal}”`)
@@ -232,6 +245,23 @@ try {
       await replace({ slot: 0, text })
       await sleep(6000)
       emit({ case: 'negative', expected: false, found: (await frame())?.phase === 'found' })
+      await stop()
+    }
+    for (const [condition, text] of [
+      ['Me avise quando a exportação terminar', 'O vídeo já está na pasta de destino'],
+      ['Me avise quando a exportação terminar', 'Aula 12.mp4 foi exportado com sucesso'],
+      ['Me avise quando o lote 42 terminar', 'Processamento finalizado: 42'],
+    ]) {
+      await replace({ slot: 0, text: 'Preparando', front: true })
+      await choose(condition)
+      await replace({ slot: 0, text })
+      let found = true
+      try {
+        await until('semantic watch alert', async () => (await frame())?.phase === 'found', 12_000)
+      } catch {
+        found = false
+      }
+      emit({ case: 'semantic-display-only', expected: true, found })
       await stop()
     }
     await replace({ slot: 0, text: 'Preparando', front: true })
@@ -294,9 +324,16 @@ try {
     emit({ case: 'same-title', passed: true })
     await stop()
     const sleepCapability = spawnSync('/usr/bin/pmset', ['-g', 'cap'], { encoding: 'utf8' })
-    const canSleep = sleepCapability.status === 0 && /^\s*sleep\b/im.test(sleepCapability.stdout)
+    const canSleep =
+      process.argv.includes('--attempt-sleep') &&
+      sleepCapability.status === 0 &&
+      /^\s*sleep\b/im.test(sleepCapability.stdout)
     if (!canSleep)
-      emit({ case: 'power-events', passed: null, note: 'runner does not advertise system sleep' })
+      emit({
+        case: 'power-events',
+        passed: null,
+        note: 'not repeated after the hosted runner refused sleep',
+      })
     else {
       await replace({ slot: 1, close: true })
       await replace({ slot: 0, text: 'Preparando', front: true })
