@@ -16,6 +16,7 @@ import { channelFacesFields } from '@/lib/agent/channel-faces'
 import { liveAttachment } from '@/lib/agent/db/shared'
 import { isSmall } from '@/lib/agent/conversation-changes'
 import { lastMessagesOf } from '@/lib/agent/last-message'
+import { sessionsWithQueue } from '@/lib/agent/pending-messages'
 import { runChannels } from '@/lib/agent/run-admission'
 import { getActiveAgentRunsForSessions } from '@/lib/agent/run-store'
 import { sessionThreadResources } from '@/lib/agent/session-thread-resources'
@@ -183,7 +184,7 @@ export async function serializeConversationList<T extends ListedConversation>(
           ),
         )
       : undefined
-  const [desktops, faces, answering, lastMessages, runtimes, holds] = await Promise.all([
+  const [desktops, faces, answering, lastMessages, runtimes, holds, queued] = await Promise.all([
     Promise.all(conversations.map((conversation) => sessionDesktops(conversation))),
     channelFacesFields(conversations as unknown as AgentConversation[], viewer.id, ownerById),
     // A question a queued message answers no longer waits on anyone.
@@ -204,6 +205,7 @@ export async function serializeConversationList<T extends ListedConversation>(
       : undefined,
     // A spent usage limit, so a Bot's row says Out of usage as its chat does.
     teamId ? usageHolds(bots) : [],
+    sessionsWithQueue(conversations),
   ])
 
   const lifecycles = await lifecycleByIndex
@@ -234,6 +236,7 @@ export async function serializeConversationList<T extends ListedConversation>(
       ...(signedInApp ? listedBotRoleField(conversation, viewer.id) : {}),
       ...(lifecycles && taskCompletion ? { lifecycle: lifecycles[index] } : {}),
       ...(lifecycles && listedLifecycle ? { listedLifecycle: lifecycles[index] } : {}),
+      ...(queued.has(conversation.sessionId) && { queued: true }),
       ...(markable.has(conversation.sessionId) && { canMarkUnread: true }),
       // A client may rest its poll only while each row's new activity is pushed to it.
       activityPushed: isSmall(conversation as Partial<AgentConversation>),

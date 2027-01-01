@@ -10,6 +10,26 @@ const REPLY = `Olhei os pedidos de hoje da padaria. O resumo:
 - **1 pendência:** o bolo da Ana ainda está sem horário
 
 Sugiro ligar para a Ana antes das 10h. Posso também deixar pronta a lista de compras de amanhã.`
+/** Pictures of other sites in every way a message can carry them (web-test-outside.ts). */
+const OUTSIDE = `Achei estas fotos:
+
+![Bolo](https://markdown.outside.test/cake.png)
+
+<img src="https://html.outside.test/cake.png" alt="Torta">
+
+<picture><source srcset="https://srcset.outside.test/cake.png"><img alt="Pudim"></picture>
+
+<video src="https://video.outside.test/cake.mp4" poster="https://poster.outside.test/cake.png"></video>
+
+<audio src="https://audio.outside.test/cake.mp3"></audio>
+
+<div style="background-image:url(https://css.outside.test/cake.png)">fundo</div>
+
+![Da nossa API](https://api.mexerica.app/redirect.png)
+
+[foto do bolo](https://link.outside.test/cake.png)
+
+Fim das fotos.`
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 const call = {
   title: 'mcp__padaria__enviar_lista',
@@ -51,7 +71,7 @@ export async function answerBakery({ send, sessionId, text, ask }) {
         ? 'Pronto. A lista com 14 itens foi enviada ao fornecedor.'
         : 'Tudo bem, não enviei nada. A lista continua aqui se você quiser revisar.',
     )
-  } else await say(REPLY)
+  } else await say(text.includes('fotos de fora') ? OUTSIDE : REPLY)
 
   return { stopReason: 'end_turn' }
 }

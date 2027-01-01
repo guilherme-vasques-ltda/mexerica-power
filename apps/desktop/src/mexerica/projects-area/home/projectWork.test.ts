@@ -160,3 +160,12 @@ test('what the project’s own Agent does shows its name and face, and another A
     },
   )
 })
+
+test('a Trabalho whose message waits for its turn is queued, unless it runs or asks', () => {
+  const conversation = { queued: true }
+
+  assert.deepEqual(read([{ id: 'a', conversation }]), ['1 a: queued'])
+  assert.deepEqual(read([{ id: 'a', state: 'failed', conversation }]), ['1 a: queued'])
+  assert.deepEqual(read([{ id: 'a', state: 'working', conversation }]), ['1 a: running'])
+  assert.deepEqual(read([{ id: 'a', state: 'waiting', conversation }]), ['1 a: waiting'])
+})

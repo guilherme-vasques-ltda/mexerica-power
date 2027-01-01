@@ -5,9 +5,9 @@ import { decisionAnswerMessage } from '@/mexerica/decision-answer-files/wake'
 import { randomUUID } from 'node:crypto'
 
 import {
+  mustNotRunAgain,
   outOfUsageUntilReset,
   refusedForNow,
-  usageCutTurn,
 } from '@/lib/claude-code-preview/runtime-refusal'
 import { AppError } from '@/lib/errors'
 import { getTeamMembership, signNuphosToken } from '@/lib/identity'
@@ -306,7 +306,8 @@ export async function runTurn(
   let taken = pending
   let started = false
   let lostPrompt: LostPrompt | undefined
-  let unmarkRead: ((cutOff?: PendingUserMessage[]) => Promise<PendingUserMessage[]>) | undefined
+  let cutAfterActing = false
+  let unmarkRead: Parameters<typeof reportIfRestarted>[2]
 
   try {
     pending = await liveTriggerMessages(data.targetSessionId, pending)
@@ -436,6 +437,9 @@ export async function runTurn(
         onPromptLost: (prompt) => {
           lostPrompt = prompt
         },
+        onCutAfterActing: () => {
+          cutAfterActing = true
+        },
         ...(!publicSearch && waitsForUsage(fresh) ? { waitsOutUsage: true } : {}),
         ...(publicSearch ? {} : { startedBy: head }),
         ...(data.trigger ? { trigger: data.trigger } : {}),
@@ -506,6 +510,7 @@ export async function runTurn(
       void reportIfRestarted(data, fresh, unmarkRead, outcome.finishReason !== 'connection-lost', {
         reportUndelivered,
         lost: lostPrompt,
+        acted: cutAfterActing,
       })
     else if (outcome.finishReason === 'local-connection-lost')
       void sendAgainIfUndelivered(data, fresh, unmarkRead, lostPrompt)
@@ -524,8 +529,8 @@ export async function runTurn(
   } catch (error) {
     if (error instanceof TurnRequeueDeferredError) throw error
     await settleNewsRuns(data.targetSessionId, taken, { failed: true })
-    // Posts an agent acted on before its usage ran out stay read: unread, they would wake it again.
-    if (!usageCutTurn(error)) await unmarkRead?.()
+    // Posts an agent acted on stay read: unread, they would wake it again.
+    if (!mustNotRunAgain(error)) await unmarkRead?.()
     await reportUndelivered(
       data,
       await keepAnswersThatWait(target, taken, error),

@@ -1,10 +1,11 @@
 // Google, Apple and the organization's provider, through the flow the apps use: this server
-// registers the sign-in with the API, the browser goes to the provider, and comes back here with a
+// registers the sign-in with the API and tells the page where to go, and the browser comes back with a
 // one-time code that only this server, holding the verifier, can redeem.
 import { createHash } from 'node:crypto'
 
 import { postApi } from './api-call'
 import { clearCookie, cookie, readCookie } from './cookies'
+import { isFromThisPage } from './guard'
 import { DATA_HEADERS, refusal } from './headers'
 import { newId } from './seal'
 import { StoreUnavailable } from './store'
@@ -42,8 +43,8 @@ export function createSocial({ config, store, entry }: Deps) {
   async function start(request: Request, url: URL, visitor: Visitor) {
     const provider = url.searchParams.get('provider') ?? ''
 
-    // The page sends the browser here itself; a link from anywhere else starts nothing.
-    if (request.headers.get('sec-fetch-site') !== 'same-origin')
+    // The page's own script asks; no address, opened or loaded, starts a sign-in.
+    if (!isFromThisPage(request, config.origin))
       return refusal(403, 'forbidden_origin', 'This request did not come from Mexerica')
     if (!PROVIDERS.has(provider)) return refusal(404, 'not_found', 'Not found')
     const [id, state, verifier] = [newId(), newId(), newId()]
@@ -58,7 +59,7 @@ export function createSocial({ config, store, entry }: Deps) {
     if (answer instanceof Response) return answer
     const handle = (answer.data as { handle?: unknown } | null)?.handle
 
-    if (typeof handle !== 'string') return toPage('failed')
+    if (typeof handle !== 'string') return refusal(502, 'sign_in_failed', 'Try again in a moment')
     await store.put(
       'oauth',
       id,
@@ -69,11 +70,10 @@ export function createSocial({ config, store, entry }: Deps) {
 
     next.search = new URLSearchParams({ handle, confirm_link: '1' }).toString()
 
-    return new Response(null, {
-      status: 303,
+    return new Response(JSON.stringify({ location: next.href }), {
       headers: {
         ...DATA_HEADERS,
-        location: next.href,
+        'content-type': 'application/json',
         // Lax: the way back is a navigation from the provider's side.
         'set-cookie': cookie(OAUTH_COOKIE, id, SECONDS, 'Lax'),
       },
@@ -117,18 +117,19 @@ export function createSocial({ config, store, entry }: Deps) {
   }
 
   const steps: Partial<Record<string, typeof back>> = {
-    [RETURN_PATH]: back,
-    '/api/web-auth/start': start,
+    [`GET ${RETURN_PATH}`]: back,
+    'POST /api/web-auth/start': start,
   }
 
   return async (request: Request, url: URL, visitor: Visitor): Promise<Response> => {
-    if (request.method !== 'GET') return refusal(404, 'not_found', 'Not found')
-    const step = steps[url.pathname]
+    const step = steps[`${request.method} ${url.pathname}`]
 
     if (!step) return refusal(404, 'not_found', 'Not found')
     try {
       return await step(request, url, visitor)
     } catch (error) {
+      if (step === start) throw error
+
       // A navigation: the person must land on a page, not on a line of JSON.
       return toPage(error instanceof StoreUnavailable ? 'unavailable' : 'failed')
     }

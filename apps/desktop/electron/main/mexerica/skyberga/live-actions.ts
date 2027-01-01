@@ -67,7 +67,11 @@ export type Deps = {
 }
 
 /** Whether this is still the window a key or a scroll was meant for. */
-export type StillThere = ((surface: Surface) => Promise<boolean>) & import('./step-tab.ts').TabWatch
+export type StillThere = ((surface: Surface) => Promise<boolean>) &
+  import('./step-tab.ts').TabWatch & {
+    /** Whether this key has to be asked about first, now that the cursor is known. */
+    asks?: (surface: Surface, focus: AxFacts | null) => boolean
+  }
 
 /** An app or a browser that was closed takes seconds to show its first window. */
 const OPEN_WATCH = { watchMs: 10_000, pollMs: 250 }
@@ -151,6 +155,7 @@ export function createLiveDirect(deps: Deps) {
     if (!now || !sameSurface(now, again.surface) || !sameSurface(now, surface))
       return 'target_changed'
     if (lockedPlace(now, again.surface.bundleId ?? now.bundleId, input)) return 'locked'
+    if (input.action === 'live_keys' && there?.asks?.(now, deps.focus(now))) return 'target_changed'
     if (
       input.action === 'menu' &&
       confirmReason({ label: menuPath(input.menu), role: 'AXMenuItem' })

@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto'
 import { redactAxLabel } from './decision-client.ts'
 import { ordinaryOrigin } from './browser-page.ts'
 import { openNames } from './window-names.ts'
+import { withoutBrowserChanges } from './browser-content.ts'
 import { showsPage } from './recipient.ts'
 import { FIELDS, singleField } from './single-field.ts'
 import { redactKeepingReceipt } from './receipt-number.ts'
@@ -124,7 +125,7 @@ export const placeOf = (snapshot: AxSnapshot, saveSheet = isTextEditSaveSheet(sn
     snapshot.pid,
     snapshot.window_id,
     snapshot.surfaceIdentity,
-    contentOf(snapshot),
+    contentOf(withoutBrowserChanges(snapshot)),
     ...(saveSheet ? ['save-sheet'] : []),
   ].join(':')
 
@@ -210,7 +211,8 @@ export function sightOf(snapshot: AxSnapshot, probe?: MessageProbe): Sight {
   const saveSheet = isTextEditSaveSheet(snapshot)
   const menu = new Set<number>()
   const safari = snapshot.site && snapshot.bundleId === 'com.apple.Safari'
-  const nodes = snapshot.nodes.filter(({ role, index, parent_index }) => {
+  const { nodes: shown } = withoutBrowserChanges(snapshot)
+  const nodes = shown.filter(({ role, index, parent_index }) => {
     if (
       safari &&
       ((role === 'AXMenuBar' && parent_index === null) ||

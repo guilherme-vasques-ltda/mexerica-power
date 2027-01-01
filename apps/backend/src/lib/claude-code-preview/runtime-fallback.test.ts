@@ -121,6 +121,7 @@ useConversationRuntimeMove({
 const { fallBackAfterFailure, fallBackBeforeTurn, lowOnUsage, runtimeFailed } =
   await import('./runtime-fallback')
 const { OpenAbRpcError } = await import('./openab-acp-errors')
+const { markTurnActed } = await import('./runtime-refusal')
 
 beforeEach(() => {
   list = ['b', 'c']
@@ -240,6 +241,17 @@ test('the owner’s failed turn goes on by itself on the agent it moved to', asy
   await Bun.sleep(10)
   expect(moves.map((move) => move.to)).toEqual(['b'])
   expect(continued).toEqual([{ actor: 'owner', sender: 'nuphos', source: 'agent.resource' }])
+})
+
+test('a failed turn that had acted moves, and waits to be asked to go on', async () => {
+  const error = new AppError(503, 'runtime_offline', '')
+
+  markTurnActed(error)
+  await fallBackAfterFailure('session', error, 'owner')
+
+  await Bun.sleep(10)
+  expect(moves.map((move) => move.to)).toEqual(['b'])
+  expect(continued).toEqual([])
 })
 
 test('a teammate’s failed turn moves but waits for them to send again', async () => {

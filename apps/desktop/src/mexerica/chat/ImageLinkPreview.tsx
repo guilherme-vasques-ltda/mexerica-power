@@ -9,6 +9,7 @@ import { PrivateMedia } from '../broadcast-mode/PrivateMedia'
 import { usePrivateMediaCovered } from '../broadcast-mode/usePrivateMediaCovered'
 import { currentImageTrust } from '../current-image-trust'
 import { approvedImages, cardHost, loadsOnItsOwn } from '../external-image-policy'
+import { OUTSIDE_IMAGES } from '../outside-images/where'
 
 import {
   formatImageDimensions,
@@ -122,7 +123,12 @@ export function ImageLinkPreview({
   if (!groupId) {
     const trust = currentImageTrust()
 
-    if (!loadsOnItsOwn(href, trust) && !approvedImages.has(href) && !cardHost(href, trust.page))
+    if (
+      !loadsOnItsOwn(href, trust) &&
+      !approvedImages.has(href) &&
+      // The link itself already opens the picture in its own tab.
+      (OUTSIDE_IMAGES === 'new-tab' || !cardHost(href, trust.page))
+    )
       return <>{children}</>
   }
 

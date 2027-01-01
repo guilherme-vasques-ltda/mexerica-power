@@ -3,6 +3,8 @@ import { useContext, useId } from 'react'
 import { ResponseCharts } from '../chat-ui/chartDates'
 import { AgentAvatar } from '../../components/agent/AgentAvatar'
 import { AssistantMessage } from '../../components/agent/panel/AssistantMessage'
+import { SpeakerFace } from '../chat/speaker'
+import { ChatSpeakerContext } from '../chat/useSpeakerBox'
 import { AskedContext, askedBefore } from '../delegation-card/asked'
 
 import { BERGA_NAME } from './name'
@@ -27,8 +29,9 @@ export type BergaSpeaker = Pick<Tab, 'berga' | 'sessionId' | 'agentRuntime' | 'r
 /**
  * In Berga's chat, what Berga says reads as a Bot's post does: its face with the badge of the
  * engine it runs on, its name above, its words in the Bot's bubble. `typing` is the line under
- * the chat while it works: the face moves and the line holds the step. Any other chat, or
- * `skip` (a reply folded into the activity), shows the children as they are.
+ * the chat while it works: the face moves and the line holds the step. A chat with a speaker of
+ * its own (a project's) reads as Berga's new screen does. Any other chat, or `skip` (a reply
+ * folded into the activity), shows the children as they are.
  */
 export function BergaSpeech({
   tab,
@@ -44,10 +47,15 @@ export function BergaSpeech({
   skip?: boolean
   children: ReactNode
 }) {
-  const screen = useContext(BergaScreenContext)
+  const newScreen = useContext(BergaScreenContext)
+  const speaker = useContext(ChatSpeakerContext)
+  const own = tab.berga ? null : speaker
 
-  if (!tab.berga || skip) return <>{children}</>
-  const face = (
+  if (!(tab.berga || own) || skip) return <>{children}</>
+  const screen = newScreen || Boolean(own)
+  const face = own ? (
+    <SpeakerFace speaker={own} size={28} typing={typing} />
+  ) : (
     <AgentAvatar
       agentId={tab.sessionId}
       avatar={BERGA_AVATAR}
@@ -67,7 +75,7 @@ export function BergaSpeech({
           : 'truncate font-medium text-secondary'
       }
     >
-      {BERGA_NAME}
+      {own?.name ?? BERGA_NAME}
     </span>
   )
 

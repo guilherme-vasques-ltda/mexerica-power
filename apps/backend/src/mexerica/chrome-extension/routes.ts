@@ -43,6 +43,11 @@ const sendsSchema = z
   })
   .strict()
 
+const SHORT_WAIT_MS = 15_000
+const waitSchema = z.object({
+  waitMs: z.coerce.number().int().min(1000).max(45_000).optional(),
+})
+
 const requireAuth: typeof authMiddleware.requireAuth = (c, next) =>
   authMiddleware.requireAuth(c, next)
 
@@ -222,13 +227,16 @@ export function createChromeExtensionRoutes(
     '/links/:linkId/countdown/:callId',
     zv('param', resultParams),
     zv('json', sendsSchema),
+    zv('query', waitSchema),
     async (c) => {
       const { linkId, callId } = c.req.valid('param')
       const { what, to } = c.req.valid('json')
+      // An extension from before the question says nothing, and gives up sooner.
+      const waitMs = c.req.valid('query').waitMs ?? SHORT_WAIT_MS
       const pending = () => chromeLinks().pending(c.get('userId'), linkId, callId)
       const call = await pending()
       const go =
-        call !== null && (await count(call, { what, to: isBarDestination(to) ? to : null }))
+        call !== null && (await count(call, { what, to: isBarDestination(to) ? to : null }, waitMs))
 
       // The call may have ended meanwhile, and then nobody waits for what it would send.
       return c.json({ go: go && (await pending()) !== null })

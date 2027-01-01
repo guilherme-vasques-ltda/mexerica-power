@@ -1274,9 +1274,16 @@ private fun ToolLineRow(part: ChatPart.Tool, canDecide: Boolean, session: ChatSe
  */
 private suspend fun tick() = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { kotlinx.coroutines.delay(1000) }
 
+/** Answers a waiting call outside its own conversation, which has no turn open on this device. */
+internal class ApprovalAnswer(val planStatus: ai.nuphos.android.mexerica.planstatus.PlanStatusRequest?, val enabled: Boolean,
+                              val decide: (ai.nuphos.android.mexerica.planstatus.PlanStatusAnswer) -> Unit)
+
 /** iOS `ApprovalActions`: Approve once or Deny, for the newest call waiting on someone; an older one says it waits. */
 @Composable
-private fun ApprovalActions(part: ChatPart.Tool, enabled: Boolean, session: ChatSession) {
+private fun ApprovalActions(part: ChatPart.Tool, enabled: Boolean, session: ChatSession, answer: ApprovalAnswer? = null) {
+    fun decide(decision: ChatSession.ApprovalDecision) =
+        if (answer != null) answer.decide(if (decision == ChatSession.ApprovalDecision.Deny) ai.nuphos.android.mexerica.planstatus.PlanStatusAnswer.Deny else ai.nuphos.android.mexerica.planstatus.PlanStatusAnswer.Once)
+        else session.decide(part.toolCallId, decision)
     val reason = part.authorization?.get("reason")?.stringValue
     val body = MaterialTheme.colorScheme.secondary
     // The card hugs its content, as the iOS VStack does.
@@ -1287,18 +1294,20 @@ private fun ApprovalActions(part: ChatPart.Tool, enabled: Boolean, session: Chat
             Text(reason?.let { stringResource(R.string.chat_authorization_required_reason, it) } ?: stringResource(R.string.chat_authorization_required),
                 style = IosText.footnote, color = body)
         }
-        val plan = session.planStatusRequest(part.toolCallId)
-        if (enabled && plan != null) {
+        val plan = if (answer != null) answer.planStatus else session.planStatusRequest(part.toolCallId)
+        if (enabled && plan != null && answer != null) {
+            ai.nuphos.android.mexerica.planstatus.PlanStatusActions(plan, answer.enabled, answer.decide)
+        } else if (enabled && plan != null) {
             ai.nuphos.android.mexerica.planstatus.PlanStatusActions(plan, !session.readOnly && session.canReply) { session.decidePlanStatus(plan, it) }
         } else if (enabled) {
-            val canAnswer = !session.readOnly && (if (session.isNative) session.canReply else session.canSubmit)
+            val canAnswer = answer?.enabled ?: !session.readOnly && (if (session.isNative) session.canReply else session.canSubmit)
             part.approval?.takeIf { it.explainable && canAnswer }?.let { approval ->
                 ai.nuphos.android.mexerica.approvalexplain.ApprovalExplain(approval.id) { session.explainApproval(approval.id, it) }
             }
             val heading = MaterialTheme.colorScheme.primary
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 androidx.compose.material3.FilledTonalButton(
-                    onClick = { session.decide(part.toolCallId, ChatSession.ApprovalDecision.Deny) },
+                    onClick = { decide(ChatSession.ApprovalDecision.Deny) },
                     enabled = canAnswer,
                     modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("deny:${part.toolCallId}"),
                     shape = NuphosRadius.button,
@@ -1309,7 +1318,7 @@ private fun ApprovalActions(part: ChatPart.Tool, enabled: Boolean, session: Chat
                 ) {
                     Text(stringResource(R.string.deny), fontSize = 15.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium)
                 }
-                Button(onClick = { session.decide(part.toolCallId, ChatSession.ApprovalDecision.Once) }, enabled = canAnswer,
+                Button(onClick = { decide(ChatSession.ApprovalDecision.Once) }, enabled = canAnswer,
                     modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("approve-once:${part.toolCallId}"), shape = NuphosRadius.button,
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = heading, contentColor = MaterialTheme.colorScheme.onPrimary,
@@ -1326,7 +1335,7 @@ private fun ApprovalActions(part: ChatPart.Tool, enabled: Boolean, session: Chat
  * call that waits for approval or failed keeps the tinted card with its command.
  */
 @Composable
-private fun ToolCallRow(part: ChatPart.Tool, canDecide: Boolean, session: ChatSession, onOpen: (ChatPart.Tool) -> Unit) {
+internal fun ToolCallRow(part: ChatPart.Tool, canDecide: Boolean, session: ChatSession, onOpen: (ChatPart.Tool) -> Unit, answer: ApprovalAnswer? = null) {
     val tint = when (part.state) {
         ChatPart.Tool.State.ApprovalRequested -> IosOrange
         ChatPart.Tool.State.OutputError -> MaterialTheme.colorScheme.error
@@ -1350,7 +1359,7 @@ private fun ToolCallRow(part: ChatPart.Tool, canDecide: Boolean, session: ChatSe
                     fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, color = MaterialTheme.colorScheme.secondary)
             }
         }
-        if (part.state == ChatPart.Tool.State.ApprovalRequested) ApprovalActions(part, canDecide, session)
+        if (part.state == ChatPart.Tool.State.ApprovalRequested) ApprovalActions(part, canDecide, session, answer)
         else {
             val trigger = part.authorization?.get("triggeredBy")
             val note = when {
