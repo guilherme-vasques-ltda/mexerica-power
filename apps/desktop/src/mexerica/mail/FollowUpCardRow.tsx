@@ -283,7 +283,7 @@ export function FollowUpCardRow({
       {source && (
         <FollowUpMessage
           source={source}
-          item={checkedItem}
+          item={{...checkedItem,stockNotice:item.stockNotice,stockCondition:item.stockCondition}}
           scope={scope}
           managed={managed}
           reviewedCheck={reviewedCheck}

@@ -36,6 +36,7 @@ export type DraftContent = Pick<DraftInput, 'to' | 'cc' | 'bcc' | 'subject' | 't
   files: DraftFile[]
 }
 export type DraftRow = {
+  stockBinding?: import('./stock-reply').StockBinding
   _id: string
   teamId: string
   ownerUserId: string
@@ -139,6 +140,7 @@ export async function createDraft(
   scope: MailScope,
   accountId: string,
   content: DraftContent,
+  stockBinding?: DraftRow["stockBinding"],
 ): Promise<DraftRow> {
   await indexes()
   if ((await mailDrafts().countDocuments(owned(scope))) >= LIMITS.drafts)
@@ -146,6 +148,7 @@ export async function createDraft(
   const _id = randomUUID()
   const row: DraftRow = {
     _id,
+    ...(stockBinding ? {stockBinding}:{}),
     ...owned(scope),
     accountId,
     content: sealFor(scope, _id, content),

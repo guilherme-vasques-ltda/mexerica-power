@@ -33,6 +33,7 @@ const shared = {
 }
 
 export const followUpBody = z.union([
+  z.object({...existing,action:z.literal('stockReply'),sourceId:z.string().uuid(),episode:z.string().uuid(),token:z.string().uuid(),revision:z.number().int().positive(),peer:z.string().email(),from:z.string().email(),subject:z.string().max(998),text:z.string().trim().min(1).max(4000)}).strict(),
   z
     .object({
       ...existing,
@@ -80,6 +81,8 @@ export const followUpBody = z.union([
 export type FollowUpAction = z.infer<typeof followUpBody>
 export type FollowUpState = { followUps?: FollowUp[]; followUpVersion?: string }
 export type FollowUp = {
+  preparedEpisode?: string
+  preparedDraft?: string
   noticeChoice?: NoticeChoice
   messageId: string
   threadId: string

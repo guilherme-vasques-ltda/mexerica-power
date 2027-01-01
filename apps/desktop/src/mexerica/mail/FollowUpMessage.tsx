@@ -7,6 +7,7 @@ import { ModalBody, ModalFooter } from '../dialog/ModalLayout'
 
 import { FollowUpButton } from './FollowUpButton'
 import { MessageFrame } from './MessageFrame'
+import { StockReply } from './StockReply'
 
 import type { Message } from '../../../shared/mexerica/mail-contract'
 import type { FollowUpCard } from '../../../shared/mexerica/mail-follow-ups'
@@ -59,6 +60,7 @@ export function FollowUpMessage({
             {t('To')} · <bdi>{source.to[0]?.address}</bdi>
           </p>
         </div>
+        {item.stockNotice?.proof && <StockReply item={item} scope={scope} source={source} />}
         {draft !== undefined && (
           <div className="space-y-1">
             <textarea

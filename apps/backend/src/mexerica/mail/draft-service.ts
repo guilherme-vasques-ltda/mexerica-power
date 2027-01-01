@@ -22,6 +22,7 @@ import {
   settle,
 } from './drafts'
 import { mailErrors } from './errors'
+import { guardStockReply } from './stock-reply'
 import { runMail } from './plugin'
 
 import type { AccountRow } from './accounts'
@@ -52,7 +53,7 @@ const recorded = (step: string, work: Promise<unknown>) =>
     },
   )
 
-export function createDraftService(mailbox: Mailbox, sender: Sender<AccountRow>) {
+export function createDraftService(mailbox: Mailbox, sender: Sender<AccountRow>, connection?: import("./follow-up-guard").WatchContext["connection"]) {
   const view = async (scope: MailScope, row: DraftRow): Promise<Draft> => {
     const accounts = await listAccounts(scope)
 
@@ -216,7 +217,14 @@ export function createDraftService(mailbox: Mailbox, sender: Sender<AccountRow>)
           await sender.ready(account, run, raw)
           const taken = await claimForSending(row)
 
-          delivery = deliver(run, account, taken, { content, bytes }, raw)
+          const guard=async()=>{
+            if(taken.stockBinding){
+             if(!connection)throw mailErrors.changed()
+             await guardStockReply({scope,run,connection,now:()=>new Date()},account,taken,content)
+            }
+            await run.guard()
+          }
+          delivery = deliver({...run,guard}, account, taken, { content, bytes }, raw)
 
           return delivery
         })
