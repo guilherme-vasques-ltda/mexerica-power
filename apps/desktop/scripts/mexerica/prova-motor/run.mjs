@@ -11,37 +11,46 @@ import { openRemote, appDevice, openBar, type } from './skyberga-requests/app.mj
 const [out, input, fixture] = process.argv.slice(2)
 const started = spawn(join(fixture, 'Contents/MacOS/Fixture'), [input], { stdio: 'ignore' })
 let desktop
-const mac = { run(raw) {
-  if (!raw.includes(' --remote-debugging-address=')) {
-    const child = spawnSync('/bin/bash', ['-c', raw], { encoding: 'utf8', timeout: 30_000 })
-    if (child.status !== 0) throw new Error(`app setup failed (${child.status})`)
-    return child.stdout
-  }
-  const split = raw.indexOf(' && open -n')
-  if (split < 0) throw new Error('desktop launch changed')
-  const mkdir = spawnSync('/bin/bash', ['-c', raw.slice(0, split)], { stdio: 'ignore' })
-  if (mkdir.status !== 0) throw new Error('could not make isolated desktop directory')
-  const opts = Object.fromEntries([...raw.matchAll(/--env '([^=]+)=([^']+)'/g)].map(([, key, value]) => [key, value]))
-  const args = raw.slice(raw.indexOf(' --args ') + 8).split(' ')
-  desktop = spawn('/Applications/Mexerica.app/Contents/MacOS/Mexerica', args, {
-    env: { PATH: process.env.PATH, HOME: process.env.HOME, ...opts }, stdio: ['ignore', 'ignore', 'pipe'],
-  })
-  desktop.on('exit', (code, signal) => console.log('Desktop exited:', code, signal))
-  desktop.on('error', (error) => console.log('Desktop launch:', error.code))
-  desktop.stderr.on('data', (data) => {
-    const line = String(data)
-    if (line.includes('DevTools listening')) console.log('Desktop renderer debugging is listening')
-    if (line.includes('Debugger listening')) console.log('Desktop main debugging is listening')
-    if (line.includes('NODE_MODULE_VERSION')) console.log('Desktop native module ABI mismatch')
-    if (line.includes('Cannot find module')) console.log('Desktop could not load a module')
-    for (const row of line.split('\n')) {
-      if (row.startsWith('Watch trace:')) console.log(row)
-      if (/Error|FATAL|not permitted|refused|disabled/i.test(row) && !/token|auth|password|secret|https?:/i.test(row))
-        console.log('Desktop diagnosis:', row.replaceAll(process.env.HOME, '~').slice(0, 200))
+const mac = {
+  run(raw) {
+    if (!raw.includes(' --remote-debugging-address=')) {
+      const child = spawnSync('/bin/bash', ['-c', raw], { encoding: 'utf8', timeout: 30_000 })
+      if (child.status !== 0) throw new Error(`app setup failed (${child.status})`)
+      return child.stdout
     }
-  })
-  return ''
-} }
+    const split = raw.indexOf(' && open -n')
+    if (split < 0) throw new Error('desktop launch changed')
+    const mkdir = spawnSync('/bin/bash', ['-c', raw.slice(0, split)], { stdio: 'ignore' })
+    if (mkdir.status !== 0) throw new Error('could not make isolated desktop directory')
+    const opts = Object.fromEntries(
+      [...raw.matchAll(/--env '([^=]+)=([^']+)'/g)].map(([, key, value]) => [key, value]),
+    )
+    const args = raw.slice(raw.indexOf(' --args ') + 8).split(' ')
+    desktop = spawn('/Applications/Mexerica.app/Contents/MacOS/Mexerica', args, {
+      env: { PATH: process.env.PATH, HOME: process.env.HOME, ...opts },
+      stdio: ['ignore', 'ignore', 'pipe'],
+    })
+    desktop.on('exit', (code, signal) => console.log('Desktop exited:', code, signal))
+    desktop.on('error', (error) => console.log('Desktop launch:', error.code))
+    desktop.stderr.on('data', (data) => {
+      const line = String(data)
+      if (line.includes('DevTools listening'))
+        console.log('Desktop renderer debugging is listening')
+      if (line.includes('Debugger listening')) console.log('Desktop main debugging is listening')
+      if (line.includes('NODE_MODULE_VERSION')) console.log('Desktop native module ABI mismatch')
+      if (line.includes('Cannot find module')) console.log('Desktop could not load a module')
+      for (const row of line.split('\n')) {
+        if (row.startsWith('Watch trace:')) console.log(row)
+        if (
+          /Error|FATAL|not permitted|refused|disabled/i.test(row) &&
+          !/token|auth|password|secret|https?:/i.test(row)
+        )
+          console.log('Desktop diagnosis:', row.replaceAll(process.env.HOME, '~').slice(0, 200))
+      }
+    })
+    return ''
+  },
+}
 let serial = 0
 const replace = async (state) => {
   writeFileSync(input + '.new', JSON.stringify({ n: ++serial, ...state }))
@@ -67,9 +76,14 @@ try {
   const status = async (at) => {
     const view = await bar()
     const current = await panel.evaluate('window.mexericaSkyberga.session.getSnapshot()')
-    console.log('Watch status:', at, { phase: view?.watch?.phase, mode: current?.mode, state: current?.state })
+    console.log('Watch status:', at, {
+      phase: view?.watch?.phase,
+      mode: current?.mode,
+      state: current?.state,
+    })
   }
-  const send = (request) => panel.evaluate(`window.mexericaSkyberga.host.request(${JSON.stringify(request)})`)
+  const send = (request) =>
+    panel.evaluate(`window.mexericaSkyberga.host.request(${JSON.stringify(request)})`)
   const shot = async (name) => {
     const targets = await (await fetch(`${app.cdp}/json/list`)).json()
     const target = targets.find(({ url }) => url.includes('skyberga-hud.html'))
@@ -77,7 +91,10 @@ try {
     try {
       const image = await new Promise((resolve, reject) => {
         const timeout = setTimeout(() => reject(new Error('Panel screenshot timed out')), 5000)
-        socket.onopen = () => socket.send(JSON.stringify({ id: 1, method: 'Page.captureScreenshot', params: { format: 'png' } }))
+        socket.onopen = () =>
+          socket.send(
+            JSON.stringify({ id: 1, method: 'Page.captureScreenshot', params: { format: 'png' } }),
+          )
         socket.onmessage = ({ data }) => {
           const reply = JSON.parse(String(data))
           if (reply.id !== 1) return
@@ -119,10 +136,15 @@ try {
     await status('before start')
     await send({ type: 'watchStart', id: choices[second ? 1 : 0].id, minutes: 15 })
     await status('after start')
-    await until('watch starts', async () => ['watching', 'unavailable'].includes((await frame())?.phase), 12_000)
+    await until(
+      'watch starts',
+      async () => ['watching', 'unavailable'].includes((await frame())?.phase),
+      12_000,
+    )
     await sleep(6100)
     await status('baseline')
-    if ((await frame())?.phase !== 'watching') throw new Error('Fixture text baseline is unreadable')
+    if ((await frame())?.phase !== 'watching')
+      throw new Error('Fixture text baseline is unreadable')
     if (serial === 1) await shot('vigiando.png').catch((error) => console.log(error.message))
   }
   const stop = async () => {
@@ -131,47 +153,105 @@ try {
     await send({ type: 'watchStop' })
     await until('watch cleared', async () => !(await frame()))
   }
-  const positives = ['Exportação concluída', 'Lote 42 pronto', 'Nova resposta', 'Backup concluído', 'Pedido liberado']
-  for (let i = 0; i < 20; i++) {
-    const goal = positives[i % positives.length]
-    await replace({ slot: 0, text: 'Preparando', front: true })
-    await choose(`Me avise quando aparecer “${goal}”`)
-    const began = Date.now()
-    await replace({ slot: 0, text: goal })
-    let found = true
-    try { await until('watch alert', async () => (await frame())?.phase === 'found', 14_000) } catch { found = false }
-    await status('after change')
-    emit({ case: i + 1, expected: true, found, delayMs: found ? Date.now() - began : null })
-    if (found && i === 0) await shot('aviso.png').catch((error) => console.log(error.message))
-    await stop()
-  }
-  for (const text of ['Exportação concluída com erros', 'Outra exportação terminou', 'Em andamento 100%', 'Exportação não concluída', 'Exportação cancelada', 'Sem resultado', 'Quase concluída', 'Pendente', 'Erro ao exportar', 'A exportação terminará em breve', 'Novo rascunho']) {
+  await replace({ slot: 0, text: 'Preparando', front: true })
+  await choose('Me avise quando aparecer “Exportação concluída”')
+  await replace({ slot: 0, secure: true, text: 'Exportação concluída' })
+  await until(
+    'secure field blocks reading',
+    async () => (await frame())?.phase === 'unavailable',
+    14_000,
+  )
+  emit({ case: 'secure-field', passed: true })
+  await stop()
+  await replace({ slot: 0, secure: false, text: 'Preparando', front: true })
+  await choose('Me avise quando aparecer “Exportação concluída”')
+  await until(
+    'the visible stop button to work',
+    async () =>
+      panel.evaluate(`(() => {
+    const buttons = document.querySelectorAll('section[aria-label="Vigiando"] button, button[aria-label="Parar"]')
+    const stop = Array.from(buttons).find(button => button.getClientRects().length)
+    stop?.click()
+    return Boolean(stop)
+  })()`),
+    12_000,
+  )
+  await until(
+    'stop button ends the watch',
+    async () => (await frame())?.phase === 'stopped',
+    12_000,
+  )
+  await replace({ slot: 0, text: 'Exportação concluída' })
+  await sleep(6200)
+  assert.equal((await frame())?.phase, 'stopped')
+  emit({ case: 'stop-button', passed: true })
+  await stop()
+  if (process.argv.includes('--privacy-only')) process.exitCode = 0
+  else {
+    const positives = [
+      'Exportação concluída',
+      'Lote 42 pronto',
+      'Nova resposta',
+      'Backup concluído',
+      'Pedido liberado',
+    ]
+    for (let i = 0; i < 20; i++) {
+      const goal = positives[i % positives.length]
+      await replace({ slot: 0, text: 'Preparando', front: true })
+      await choose(`Me avise quando aparecer “${goal}”`)
+      const began = Date.now()
+      await replace({ slot: 0, text: goal })
+      let found = true
+      try {
+        await until('watch alert', async () => (await frame())?.phase === 'found', 14_000)
+      } catch {
+        found = false
+      }
+      await status('after change')
+      emit({ case: i + 1, expected: true, found, delayMs: found ? Date.now() - began : null })
+      if (found && i === 0) await shot('aviso.png').catch((error) => console.log(error.message))
+      await stop()
+    }
+    for (const text of [
+      'Exportação concluída com erros',
+      'Outra exportação terminou',
+      'Em andamento 100%',
+      'Exportação não concluída',
+      'Exportação cancelada',
+      'Sem resultado',
+      'Quase concluída',
+      'Pendente',
+      'Erro ao exportar',
+      'A exportação terminará em breve',
+      'Novo rascunho',
+    ]) {
+      await replace({ slot: 0, text: 'Preparando', front: true })
+      await choose('Me avise quando aparecer “Exportação concluída”')
+      await replace({ slot: 0, text })
+      await sleep(6000)
+      emit({ case: 'negative', expected: false, found: (await frame())?.phase === 'found' })
+      await stop()
+    }
     await replace({ slot: 0, text: 'Preparando', front: true })
     await choose('Me avise quando aparecer “Exportação concluída”')
-    await replace({ slot: 0, text })
-    await sleep(6000)
-    emit({ case: 'negative', expected: false, found: (await frame())?.phase === 'found' })
+    emit({ case: 'power-events', passed: null, note: 'not stimulated on the hosted runner' })
     await stop()
+    await replace({ slot: 0, text: 'Preparando', front: true })
+    await choose('Me avise quando aparecer “Exportação concluída”')
+    await replace({ slot: 0, close: true })
+    await until('closed window', async () => (await frame())?.phase === 'closed', 14_000)
+    emit({ case: 'closed', passed: true })
+    await stop()
+    await replace({ slot: 0, text: 'Preparando', front: true })
+    await replace({ slot: 1, text: 'Preparando', front: true })
+    await choose('Me avise quando aparecer “Exportação concluída”', true)
+    await replace({ slot: 1, text: 'Exportação concluída' })
+    await sleep(6000)
+    assert.notEqual((await frame())?.phase, 'found')
+    await replace({ slot: 0, text: 'Exportação concluída' })
+    await until('only selected window', async () => (await frame())?.phase === 'found', 14_000)
+    emit({ case: 'same-title', passed: true })
   }
-  await replace({ slot: 0, text: 'Preparando', front: true })
-  await choose('Me avise quando aparecer “Exportação concluída”')
-  emit({ case: 'power-events', passed: null, note: 'not stimulated on the hosted runner' })
-  await stop()
-  await replace({ slot: 0, text: 'Preparando', front: true })
-  await choose('Me avise quando aparecer “Exportação concluída”')
-  await replace({ slot: 0, close: true })
-  await until('closed window', async () => (await frame())?.phase === 'closed', 14_000)
-  emit({ case: 'closed', passed: true })
-  await stop()
-  await replace({ slot: 0, text: 'Preparando', front: true })
-  await replace({ slot: 1, text: 'Preparando', front: true })
-  await choose('Me avise quando aparecer “Exportação concluída”', true)
-  await replace({ slot: 1, text: 'Exportação concluída' })
-  await sleep(6000)
-  assert.notEqual((await frame())?.phase, 'found')
-  await replace({ slot: 0, text: 'Exportação concluída' })
-  await until('only selected window', async () => (await frame())?.phase === 'found', 14_000)
-  emit({ case: 'same-title', passed: true })
 } finally {
   started.kill()
   desktop?.kill()

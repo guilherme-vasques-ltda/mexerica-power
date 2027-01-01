@@ -5,6 +5,7 @@ let app = NSApplication.shared
 app.setActivationPolicy(.regular)
 var windows: [NSWindow] = []
 var labels: [NSTextField] = []
+var passwords: [NSSecureTextField] = []
 for slot in 0...1 {
     let window = NSWindow(contentRect: NSRect(x: 150 + slot * 250, y: 250, width: 390, height: 175),
                           styleMask: [.titled, .closable, .miniaturizable], backing: .buffered, defer: false)
@@ -15,8 +16,13 @@ for slot in 0...1 {
     label.setAccessibilityRole(.staticText)
     label.setAccessibilityLabel("Preparando")
     window.contentView?.addSubview(label)
+    let password = NSSecureTextField(frame: NSRect(x: 24, y: 18, width: 250, height: 26))
+    password.stringValue = "valor-ficticio"
+    password.isHidden = true
+    window.contentView?.addSubview(password)
     windows.append(window)
     labels.append(label)
+    passwords.append(password)
 }
 windows[0].makeKeyAndOrderFront(nil)
 app.activate(ignoringOtherApps: true)
@@ -32,6 +38,7 @@ Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { _ in
         labels[slot].stringValue = text
         labels[slot].setAccessibilityLabel(text)
     }
+    if let secure = obj["secure"] as? Bool { passwords[slot].isHidden = !secure }
     if obj["front"] as? Bool == true {
         windows[slot].makeKeyAndOrderFront(nil)
         app.activate(ignoringOtherApps: true)

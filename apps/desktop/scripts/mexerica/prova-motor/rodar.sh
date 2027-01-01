@@ -72,7 +72,7 @@ export E2E_ARTIFACTS="$SCRATCH/logs"
 mkdir -p "$E2E_ARTIFACTS"
 cp "$D/run.mjs" "$HOME/src/scripts/e2e/watch-proof.mjs"
 cd "$HOME/src"
-if ! node --experimental-strip-types scripts/e2e/watch-proof.mjs "$OUT" "$SCRATCH/fixture.json" "$F"; then
+if ! node --experimental-strip-types scripts/e2e/watch-proof.mjs "$OUT" "$SCRATCH/fixture.json" "$F" --privacy-only; then
   grep -oE '"msg":"[^"]+"' "$SCRATCH/mongo.log" | tail -12 || true
   exit 1
 fi
