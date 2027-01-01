@@ -119,7 +119,7 @@ export function WorkSection({
             <Collapsible.Trigger className={clsx(rowClass, 'group items-center text-secondary')}>
               <ChevronRight
                 aria-hidden
-                className="size-3.5 shrink-0 text-tertiary transition-transform group-data-[panel-open]:rotate-90 motion-reduce:transition-none rtl:-scale-x-100"
+                className="size-3.5 shrink-0 text-tertiary transition-transform group-data-[panel-open]:rotate-90 motion-reduce:transition-none"
               />
               {t('Done ({count})', { count: view.doneCount })}
             </Collapsible.Trigger>

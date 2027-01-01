@@ -21,7 +21,7 @@ export function Header({
       {onBack && (
         <IconButton
           label={t('Back to the project')}
-          icon={<ArrowLeft className="rtl:rotate-180" aria-hidden />}
+          icon={<ArrowLeft aria-hidden />}
           onClick={onBack}
         />
       )}

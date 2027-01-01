@@ -24,13 +24,18 @@ export const LIMITS: SpanLimits = {
   dailyMicros: 1_000_000,
 }
 
-export function cloudBench(start = new Date('2026-12-10T08:00:00Z')) {
+export function cloudBench(
+  start = new Date('2026-12-10T08:00:00Z'),
+  step?: Parameters<typeof fakeBoatApi>[2],
+) {
   const machines = mongoCloudMachineStore()
   const limits = new Map<string, SpanLimits | null>()
   const tokens = new Map<string, { userId: string; cloudMachineId: string }>()
   const online = new Map<string, number>()
   const working = new Set<string>()
   const removed: string[] = []
+  const released: string[] = []
+  const delivered = new Set<string>()
   const arrived: string[] = []
   const told: string[] = []
   const outside = new Set<string>()
@@ -58,9 +63,13 @@ export function cloudBench(start = new Date('2026-12-10T08:00:00Z')) {
 
     if (row?.deviceId) online.set(key(row.userId, row.deviceId), now.getTime())
   }
-  const api = fakeBoatApi('boat_test', (env, sandboxId) => {
-    void join(env, sandboxId)
-  })
+  const api = fakeBoatApi(
+    'boat_test',
+    (env, sandboxId) => {
+      void join(env, sandboxId)
+    },
+    step,
+  )
   const driver = boatDriver({
     apiKey: 'boat_test',
     serverId: randomUUID(),
@@ -87,6 +96,9 @@ export function cloudBench(start = new Date('2026-12-10T08:00:00Z')) {
 
         return true
       },
+      releaseKeys: async (_userId, deviceId) => {
+        released.push(deviceId)
+      },
       settle: (machine) => closeSpansOf(machine._id, now),
       hostEnv: () => ({ NUPHOS_API_URL: 'https://backend.example.test' }),
       log: () => undefined,
@@ -108,6 +120,9 @@ export function cloudBench(start = new Date('2026-12-10T08:00:00Z')) {
       online.delete(key(userId, deviceId))
     },
     busy: async (_userId, deviceId) => working.has(deviceId),
+    delivered: async (_userId, deviceId) => delivered.has(deviceId),
+    endSessions: async () => undefined,
+    openStage: () => Promise.reject(new Error('No store in this test')),
     arrived: ({ workId }) => {
       arrived.push(workId)
     },
@@ -126,6 +141,10 @@ export function cloudBench(start = new Date('2026-12-10T08:00:00Z')) {
     limits,
     working,
     removed,
+    /** Computers whose vault keys were taken back. */
+    released,
+    /** Computers whose work is done and handed over. */
+    delivered,
     /** Works whose queue was told their computer is there. */
     arrived,
     told,

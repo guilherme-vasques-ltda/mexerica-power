@@ -1797,6 +1797,32 @@
     {
       "kind": "fixed",
       "text": {
+        "en": "If the connection to the server drops right after you approve something, the card no longer says it was allowed when nothing ran. The Agent is told and can ask you again.",
+        "pt-BR": "Se a conexão com o servidor cair logo depois de você aprovar algo, o cartão não diz mais que foi permitido quando nada rodou. O Agente fica sabendo e pode pedir de novo.",
+        "pt-PT": "Se a ligação ao servidor cair logo depois de aprovar algo, o cartão já não diz que foi permitido quando nada foi executado. O Agente fica a saber e pode pedir de novo.",
+        "es": "Si se corta la conexión con el servidor justo después de aprobar algo, la tarjeta ya no dice que se permitió cuando no se ejecutó nada. El Agente lo sabe y puede volver a pedirlo.",
+        "es-AR": "Si se corta la conexión con el servidor justo después de que aprobás algo, la tarjeta ya no dice que se permitió cuando no se ejecutó nada. El Agente lo sabe y puede volver a pedirlo.",
+        "fr": "Si la connexion au serveur est coupée juste après une approbation, la carte n’indique plus que l’action a été autorisée alors que rien ne s’est exécuté. L’Agent en est informé et peut redemander.",
+        "it": "Se la connessione al server cade subito dopo che hai approvato qualcosa, la scheda non dice più che è stato consentito quando non è stato eseguito nulla. L’Agente lo sa e può chiedere di nuovo.",
+        "de": "Bricht die Verbindung zum Server direkt nach deiner Genehmigung ab, zeigt die Karte nicht mehr „erlaubt“, obwohl nichts ausgeführt wurde. Der Agent erfährt es und kann erneut fragen.",
+        "pl": "Jeśli połączenie z serwerem zostanie przerwane tuż po zatwierdzeniu, karta nie pokazuje już, że działanie dozwolono, gdy nic się nie wykonało. Agent o tym wie i może zapytać ponownie.",
+        "ru": "Если связь с сервером прервалась сразу после вашего одобрения, карточка больше не показывает, что действие разрешено, когда ничего не выполнилось. Агент узнаёт об этом и может спросить снова.",
+        "uk": "Якщо зв’язок із сервером перервався одразу після вашого схвалення, картка більше не показує, що дію дозволено, коли нічого не виконалося. Агент дізнається про це й може запитати знову.",
+        "id": "Jika koneksi ke server terputus tepat setelah Anda menyetujui sesuatu, kartu tidak lagi menyatakan diizinkan padahal tidak ada yang dijalankan. Agen diberi tahu dan dapat meminta lagi.",
+        "ja": "承認した直後にサーバーとの接続が切れた場合、何も実行されていないのにカードに「許可済み」と表示されることがなくなりました。エージェントに伝わり、もう一度確認を求めることができます。",
+        "ko": "승인한 직후 서버 연결이 끊겼을 때, 아무것도 실행되지 않았는데 카드에 허용됨으로 표시되지 않습니다. 에이전트가 이를 알고 다시 요청할 수 있습니다.",
+        "zh-CN": "如果你刚批准某项操作，与服务器的连接就断开，卡片不会再在什么都没执行时显示已允许。智能体会得知此事，并可再次请求。",
+        "zh-TW": "如果你剛核准某項操作，與伺服器的連線就中斷，卡片不會再在什麼都沒執行時顯示已允許。智慧體會得知此事，並可再次要求。",
+        "th": "หากการเชื่อมต่อกับเซิร์ฟเวอร์หลุดทันทีหลังจากที่คุณอนุมัติ การ์ดจะไม่แสดงว่าอนุญาตแล้วทั้งที่ไม่มีอะไรทำงาน เอเจนต์จะทราบเรื่องนี้และขออีกครั้งได้",
+        "hi": "आपकी मंज़ूरी के ठीक बाद सर्वर से कनेक्शन टूट जाए और कुछ भी न चला हो, तो कार्ड अब यह नहीं दिखाता कि अनुमति दी गई। एजेंट को इसका पता चलता है और वह फिर से पूछ सकता है।",
+        "bn": "আপনি অনুমোদন দেওয়ার ঠিক পরে সার্ভারের সংযোগ বিচ্ছিন্ন হলে, কিছু না চললেও কার্ডে আর অনুমোদিত দেখায় না। এজেন্ট তা জানতে পারে এবং আবার জিজ্ঞাসা করতে পারে।",
+        "ur": "اگر آپ کی منظوری کے فوراً بعد سرور سے رابطہ ٹوٹ جائے اور کچھ نہ چلا ہو، تو کارڈ اب یہ نہیں کہتا کہ اجازت دی گئی۔ ایجنٹ کو اس کا پتا چل جاتا ہے اور وہ دوبارہ پوچھ سکتا ہے۔",
+        "gn": "Oñekytĩramo joaju servidor ndive remoneĩ rire peteĩ mba’e, tarjeta nde’ivéima oñemoneĩ hague ndojejapói ramo mba’eve. Agente oikuaa ha ikatu oporandu jey."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
         "en": "In Polish, Russian and Ukrainian, the name of a project, file or team is no longer asked for with the word for a person’s name.",
         "pt-BR": "Em polonês, russo e ucraniano, o nome de um projeto, arquivo ou equipe não é mais pedido com a palavra usada para nome de pessoa.",
         "pt-PT": "Em polaco, russo e ucraniano, o nome de um projeto, ficheiro ou equipa já não é pedido com a palavra usada para nome de pessoa.",
@@ -2234,6 +2260,32 @@
         "bn": "কখনও কখনও, কোনো এজেন্টের AI যোগ বা আবার চালু করার পর, এজেন্ট এমন চুপ থাকত যেন তার কম্পিউটার বন্ধ। এখন সে উত্তর দেয়।",
         "ur": "کبھی کبھی، کسی ایجنٹ کی AI شامل کرنے یا دوبارہ شروع کرنے کے بعد، ایجنٹ یوں خاموش رہتا تھا جیسے اس کا کمپیوٹر بند ہو۔ اب وہ جواب دیتا ہے۔",
         "gn": "Sapy'ánte, rembojoaju térã remoñepyrũ jey rire peteĩ Agente IA, Agente opyta kirirĩme, icomputadora oñembogue ramoguáicha. Ko'ág̃a ombohovái."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "In Urdu, the back and next arrows now point the right way on every Desktop screen.",
+        "pt-BR": "Em urdu, as setas de voltar e avançar agora apontam para o lado certo em todas as telas do Desktop.",
+        "pt-PT": "Em urdu, as setas de voltar e avançar apontam agora para o lado certo em todos os ecrãs do Desktop.",
+        "es": "En urdu, las flechas de volver y avanzar ahora apuntan hacia el lado correcto en todas las pantallas del Desktop.",
+        "es-AR": "En urdu, las flechas de volver y avanzar ahora apuntan para el lado correcto en todas las pantallas del Desktop.",
+        "fr": "En ourdou, les flèches retour et suivant pointent désormais dans le bon sens sur tous les écrans du Desktop.",
+        "it": "In urdu, le frecce indietro e avanti ora puntano nella direzione giusta in tutte le schermate del Desktop.",
+        "de": "Auf Urdu zeigen die Pfeile für Zurück und Weiter jetzt auf allen Desktop-Bildschirmen in die richtige Richtung.",
+        "pl": "W języku urdu strzałki wstecz i dalej wskazują teraz właściwą stronę na wszystkich ekranach Desktopu.",
+        "ru": "На урду стрелки «назад» и «вперёд» теперь указывают в правильную сторону на всех экранах Desktop.",
+        "uk": "Мовою урду стрілки «назад» і «вперед» тепер вказують у правильний бік на всіх екранах Desktop.",
+        "id": "Dalam bahasa Urdu, panah kembali dan berikutnya kini mengarah ke sisi yang benar di semua layar Desktop.",
+        "ja": "ウルドゥー語で、「戻る」と「次へ」の矢印が Desktop のすべての画面で正しい向きになりました。",
+        "ko": "우르두어에서 뒤로 및 다음 화살표가 이제 Desktop의 모든 화면에서 올바른 방향을 가리킵니다.",
+        "zh-CN": "在乌尔都语中，返回和前进箭头现在在 Desktop 的所有界面上都指向正确的方向。",
+        "zh-TW": "在烏爾都語中，返回和前進箭頭現在在 Desktop 的所有畫面上都指向正確的方向。",
+        "th": "ในภาษาอูรดู ลูกศรย้อนกลับและถัดไปชี้ไปทางที่ถูกต้องแล้วในทุกหน้าจอของ Desktop",
+        "hi": "उर्दू में, पीछे और आगे के तीर अब Desktop की हर स्क्रीन पर सही दिशा में हैं।",
+        "bn": "উর্দুতে, পেছনে ও পরের তীরচিহ্ন এখন Desktop-এর সব স্ক্রিনে সঠিক দিকে থাকে।",
+        "ur": "اردو میں، واپس اور اگلے کے تیر اب Desktop کی ہر اسکرین پر درست سمت میں ہیں۔",
+        "gn": "Urdu-pe, umi hu'y jevy ha upeigua ohechauka ko'ág̃a hendaitépe opaite Desktop pantállape."
       }
     }
   ]

@@ -20,7 +20,7 @@ function LearningRow({ entry, faces }: { entry: AutonomyLearning; faces: Faces }
       <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-primary [overflow-wrap:anywhere]">
         {entry.kind === 'handoff' ? (
           <>
-            <ArrowRight aria-hidden className="size-3.5 text-secondary rtl:rotate-180" />
+            <ArrowRight aria-hidden className="size-3.5 text-secondary" />
             <span className="sr-only">{t('To')}</span>
             <BotFace bot={faces?.find((row) => isBotRow(row) && row.title === entry.target)} />
             <bdi>{entry.target}</bdi>

@@ -85,6 +85,7 @@ import { piTurnStart, piTurnUsage } from './mexerica/pi-usage.mjs'
 import { turnPlace, turnStarted, turnStopped } from './mexerica/turn-running.mjs'
 import { vaultMasker } from './mexerica/vault-mask.mjs'
 import { openCodeAcceptsPure, openCodeMajor } from './mexerica/opencode-v2-config.mjs'
+import { windowsShortHome } from './mexerica/windows-short-home.mjs'
 import {
   piAgentDir,
   piModelOption,
@@ -411,6 +412,7 @@ export function agentEnv(provider, context, runtimeEnv = process.env, servers = 
     ...runtimeEnv,
     ...env,
     ...sessionHome,
+    ...windowsShortHome(sessionHome.NUPHOS_SESSION_HOME, runtimeHome),
     ...PROVIDERS[provider].home(
       runtimeHome,
       sessionHome.NUPHOS_SESSION_HOME,

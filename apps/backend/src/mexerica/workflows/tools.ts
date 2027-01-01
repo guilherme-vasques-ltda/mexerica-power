@@ -180,6 +180,7 @@ export function workflowToolModule(enabled = config.mexericaWorkflows): PreviewT
           workflowId: data.data.workflowId,
           expectedRevision: data.data.expectedRevision,
           startedBy: owner(ctx),
+          agentWritten: false,
           ...(await askMark(ctx)),
           ...(data.data.input === undefined ? {} : { input: data.data.input }),
           ...(link ? { confirmationLink: link } : {}),

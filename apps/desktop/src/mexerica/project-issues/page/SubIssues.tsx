@@ -96,10 +96,7 @@ export function SubIssues({
               onClick={() => toggle(key)}
               className="inline-grid h-8 w-6 cursor-pointer place-items-center rounded-md text-secondary outline-none hover:bg-surface-muted focus-visible:ring-1 focus-visible:ring-line-focus"
             >
-              <ChevronRight
-                className={`h-4 w-4 ${closed ? 'rtl:rotate-180' : 'rotate-90'}`}
-                aria-hidden
-              />
+              <ChevronRight className={`h-4 w-4 ${closed ? '' : 'rotate-90'}`} aria-hidden />
             </button>
             <h2 className="text-[14px] font-semibold text-main">{t('Sub-issues')}</h2>
             {done !== null && total !== null && (

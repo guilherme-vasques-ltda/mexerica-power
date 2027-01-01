@@ -12,6 +12,7 @@ import { closeDb, connectDb } from '@/lib/db'
 import { teams } from '@/lib/identity/shared'
 import { devices, items as vaultItems } from '@/lib/vault'
 
+import { joinAgentWriting } from '../chrome-extension/agent-wrote'
 import { clearOrReleaseHandoffTurn, clearConversationHandedOffTurn } from '../handoff-turn-fence'
 import { VAULT_ENTRIES_TEAM_DATA } from '../team-data/vault-entries-data'
 
@@ -381,6 +382,23 @@ describe.skipIf(!database)('Vault • what a turn opens goes with it', () => {
     })
     pc.link.state = 'ready'
     await beforeVaultSteer(conversation, fromChat, pc.host)
+    expect(existsSync(path)).toBe(false)
+    expect(await rows(sessionId)).toEqual([])
+  })
+
+  test('what an Agent writes with the access of the person closes what was open', async () => {
+    const pc = desktop()
+    const sessionId = await talk()
+    const path = await open(sessionId, pc)
+    const conversation = await agentConversations().findOne({ sessionId })
+    const metadata = { ...fromUser(ana), agentWritten: true as const }
+
+    await joinAgentWriting(
+      sessionId,
+      conversation!.claudeCodePreviewContext!.activeTurnKey,
+      metadata,
+    )
+    await beforeVaultSteer({ sessionId, userId: ana }, metadata, pc.host)
     expect(existsSync(path)).toBe(false)
     expect(await rows(sessionId)).toEqual([])
   })

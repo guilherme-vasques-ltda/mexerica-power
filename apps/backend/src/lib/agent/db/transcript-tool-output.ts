@@ -69,7 +69,8 @@ export function withoutToolOutputs(parts: unknown[]): unknown[] {
       return { ...rest, output: namelessResult(output) }
     // Mexerica: a later session is reminded of the last document saved, never of what is in it.
     if (toolName !== null && driveWrite(toolName)) {
-      const document = savedDocument(output)
+      const document =
+        rest.state !== 'output-error' && !rest.errorText ? savedDocument(output) : undefined
 
       return document ? { ...rest, output: { document } } : rest
     }
