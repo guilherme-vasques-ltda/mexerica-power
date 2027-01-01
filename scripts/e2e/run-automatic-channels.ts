@@ -47,8 +47,18 @@ async function shots(stack: Stack, agents: { provider: string; title: string }[]
       await openBots(page)
       await openRow(page, title)
       await openBotTask(page)
+      await page.getByText(`END-${provider}-full-access-routine`).first().waitFor()
       const line = page.getByText('could not post in another channel').first()
 
+      // Only the part of a long conversation in sight is drawn.
+      await page.mouse.move(850, 400)
+      await until('the refusal in the conversation', async () => {
+        if (await line.isVisible()) return true
+        await page.mouse.wheel(0, -400)
+        await page.waitForTimeout(300)
+
+        return false
+      })
       await line.scrollIntoViewIfNeeded()
       await shot(`${provider}-conversation`)
       const panel = await openEditBot(page, 'Automations')
