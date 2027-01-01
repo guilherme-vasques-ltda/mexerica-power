@@ -2,6 +2,7 @@
 import { Box, Laptop } from 'lucide-react'
 
 import { t } from '../../i18n'
+import { hasComputer } from '../../mexerica/computer/here'
 import { ADD_COMPUTER_ENABLED } from '../../mexerica/availability'
 
 import { RENTED_COMPUTER_DESCRIPTION } from './boxCreatePresentation'
@@ -75,17 +76,20 @@ export function AddAgentChoices({
           onClick={onCloud}
         />
       )}
-      <Choice
-        icon={<Laptop className="h-4 w-4" />}
-        title={t('Your own computer')}
-        description={
-          ADD_COMPUTER_ENABLED
-            ? t('A laptop or server you run, connected over SSH or with a one-time command.')
-            : t('Coming soon')
-        }
-        disabled={!ADD_COMPUTER_ENABLED}
-        onClick={onJoin}
-      />
+      {/* The join command is a credential of its own, which the web client does not make. */}
+      {hasComputer() && (
+        <Choice
+          icon={<Laptop className="h-4 w-4" />}
+          title={t('Your own computer')}
+          description={
+            ADD_COMPUTER_ENABLED
+              ? t('A laptop or server you run, connected over SSH or with a one-time command.')
+              : t('Coming soon')
+          }
+          disabled={!ADD_COMPUTER_ENABLED}
+          onClick={onJoin}
+        />
+      )}
       <StepActions footer={footer} className="flex items-center justify-end gap-2">
         <button
           type="button"

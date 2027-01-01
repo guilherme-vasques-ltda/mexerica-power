@@ -12067,6 +12067,7 @@
   "The Task started": "工作已开始",
   "The Todoist project is now shared with other people, so the sync stopped. My tasks kept everything.": "Todoist 项目现已与他人共享，因此同步已停止。我的任务保留了全部内容。",
   "The Todoist project was deleted or archived. My tasks kept everything.": "Todoist 项目已被删除或归档。我的任务保留了全部内容。",
+  "The Vault opens in the computer app.": "保险库需在电脑应用中打开。",
   "The Wiki page changed. Select the text again.": "Wiki 页面已更改。请重新选择文本。",
   "The YAML tab shows the read-only Helm storage record for this release revision.": "YAML 标签页显示此 Release 修订版本的只读 Helm 存储记录。",
   "The account changed while sending. Nothing was sent.": "发送过程中账号发生了变化。未发送任何内容。",

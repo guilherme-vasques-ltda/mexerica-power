@@ -12067,6 +12067,7 @@
   "The Task started": "ジョブを開始しました",
   "The Todoist project is now shared with other people, so the sync stopped. My tasks kept everything.": "Todoist のプロジェクトがほかの人と共有されたため、同期を停止しました。マイタスクの内容はすべて残っています。",
   "The Todoist project was deleted or archived. My tasks kept everything.": "Todoist のプロジェクトが削除またはアーカイブされました。マイタスクの内容はすべて残っています。",
+  "The Vault opens in the computer app.": "保管庫はパソコン版アプリで開きます。",
   "The Wiki page changed. Select the text again.": "Wiki ページが変更されました。テキストを選択し直してください。",
   "The YAML tab shows the read-only Helm storage record for this release revision.": "YAML タブには、このリリースリビジョンの読み取り専用の Helm ストレージレコードが表示されます。",
   "The account changed while sending. Nothing was sent.": "送信中にアカウントが変わりました。何も送信されていません。",
