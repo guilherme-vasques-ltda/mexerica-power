@@ -145,6 +145,19 @@ Type a request in the panel or hold the microphone to dictate it. Check the word
 - **Every step is checked:** after each click, key, scroll or opening, Skyberga looks at the screen again. It says a step worked only when it saw something change (**Checked: …**). When it saw nothing change, it says **I could not confirm the result** and asks you to check; it never repeats on its own a step that may already have worked. Typing counts as done only when the field itself shows it. A change in the window is a sign that the step landed, not a promise that the whole task is right.
 - **When a step fails:** the session goes on. The panel says why, and the next request works right away, without starting again.
 
+## Click by number (Mac)
+
+A way to choose a control without naming it. Nothing goes to an AI model.
+
+- **Ask:** say or type “mostre os números” (“show numbers”, “muestra los números”), or choose **Show numbers** beside **Point** in the bar. Each visible button, field and link of the front window gets a number, as do sidebar rows and the files in a Finder folder.
+- **Choose:** say or type “clique no 7”, “sete”, “7” or “click 7”. Skyberga clicks that control and the numbers go away. It needs **Act** mode. Other languages can type or say the digit. While numbers are on screen the bar has a box to write the number in. A request made while the app is reconnecting is done once it is back, or the bar says to ask again.
+- **More than 30:** “próximos” (“next”) and “anteriores” (“previous”), or the buttons in the bar.
+- **The window moved:** when it scrolls or changes, the numbers go away and come back once it stops. A number is pressed only if the same control is still in the same place with the same words around it, also above and below when other controls like it are on the page.
+- **Send, delete, pay:** Skyberga asks first, as for any click; choosing the number of a button that pays counts as pointing at it. The question names the target when the button says it.
+- **Leave:** “esconda os números” (“hide numbers”), **Esc** once, or **Hide numbers**. They also go away after two minutes.
+- A number that is not on screen is told and nothing is clicked. Protected apps get no numbers. A control with no name that macOS can read, other than a field, gets none.
+- Turn it off in **Settings › Skyberga › Numbers to choose by**. Windows and Linux do not have it.
+
 ## Watch a window (Mac)
 
 In Background mode, tell Skyberga “let me know when the export finishes” or name the exact text to watch for, as in “tell me when you see ‘Export complete’.” Choose the window and the time in the bar. Only one window can be watched at a time, for up to an hour. Use Stop in the watch card to stop just the watch, or press Esc twice to pause. Skyberga only gives a notice; it does not perform any steps when the condition is met.
