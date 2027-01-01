@@ -30,6 +30,7 @@ import { signInPi } from './pi-sign-in.ts'
 import { artifacts, stopAll } from './processes.ts'
 import { agentOn } from './run-pi-common.ts'
 import { createTrigger } from './trigger-scenarios.ts'
+import { openBotTask } from './ui.ts'
 import { close, profile, until } from './wikis-app-open.ts'
 
 import type { Step } from './mexerica-ai-steps.ts'
@@ -129,10 +130,11 @@ try {
     tool: 'bash',
     args: { command: `echo ran > '${file(name).replaceAll('\\', '/')}'` },
   })
+  // Long enough for the chat to scroll, which is how its screen is read.
   const talk = async (list: Step[] = []) => {
     sent.push(sent.length + 1)
     const from = ai.requests.length
-    const cards = await say(page, agent, sent.length, { before: list, long: false })
+    const cards = await say(page, agent, sent.length, { before: list })
 
     return { cards, asked: JSON.stringify(ai.requests.slice(from)) }
   }
@@ -180,6 +182,10 @@ try {
   )
   await openAgent(page, TITLE)
   await until('the person’s Pi to be back', async () => (await pis()).length === 1, 180_000)
+  await page
+    .getByText(`REPLY-${number(sent.length)}`, { exact: true })
+    .first()
+    .waitFor()
   note(`after: ${await checkScreen(page, sent, sent)}`)
   await shot(page, 'after')
   await goesOn(`${String(after)}, with the older server`)
@@ -238,25 +244,40 @@ try {
     async () =>
       (await agent.messages())
         .flatMap((m) => m.parts as Json[])
-        .find((part) => part.needsFullAccess === true),
+        .find((part) => String(part.errorText).includes('nobody was here')),
     120_000,
   )
 
   await agent.idle()
   must(!existsSync(file('unattended')), 'the command not to run with nobody there')
   must(!(await agent.waiting()), 'no card left waiting')
-  const { leftOut } = (
-    await as('GET', `/teams/${stack.teamId}/mexerica-home/automation-permissions/${routine.id}`)
-  ).body as Json
+  note(`told: ${String(told.errorText)}`)
+  await openBotTask(page)
+  await page.getByText('ROUTINE-ENDED', { exact: true }).last().waitFor()
+  await page.getByText('Not allowed: 1', { exact: true }).last().waitFor()
+  await shot(page, 'routine-not-allowed')
+  // The reason is in the step itself, folded with the others.
+  await page
+    .getByText(/^Worked for/u)
+    .last()
+    .click()
+  await sleep(1500)
+  const reason = page.getByText(/nobody was here to give it/u).filter({ visible: true })
 
-  must(
-    (leftOut as Json[]).length === 1,
-    `the routine to say it too, got ${JSON.stringify(leftOut)}`,
-  )
-  note(`told: ${String(told.errorText)}; the routine: ${JSON.stringify(leftOut)}`)
-  await sleep(3000)
+  if (!(await reason.count()))
+    await page
+      .getByText(/unattended\.txt/u)
+      .filter({ visible: true })
+      .last()
+      .click({ timeout: 5000 })
+      .catch(() => {})
+  await sleep(1500)
+  note(`the reason opened on the screen: ${String((await reason.count()) > 0)}`)
   await shot(page, 'routine')
-  passed('a routine without Full Access ends, runs nothing and says so')
+  passed(
+    'a routine without Full Access ends, runs nothing and says on the screen it was not allowed',
+  )
+  await openAgent(page, TITLE)
   await goesOn('after the routine')
   passed(`on screen: ${await checkScreen(page, sent, sent)}`)
   note(`${failed() ? 'SOME FAILED, passed' : 'ALL PASSED:'} ${String(done.length)} steps`)
