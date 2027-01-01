@@ -194,7 +194,7 @@ export function WikiTree({
 
   const renderRow = (row: Row) => {
     const active = row.key === currentRowKey
-    const chapter = row.level === 0
+    const chapter = row.level === 0 && row.kind !== 'notes'
     const tone = row.wait
       ? 'cursor-default text-tertiary'
       : active || chapter
@@ -223,7 +223,9 @@ export function WikiTree({
               open(row)
             }}
             className={`flex min-h-[30px] min-w-0 flex-1 items-center gap-2 rounded-lg py-[5px] pe-1 text-start text-[13px] leading-[1.4] outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-line-focus ${tone}`}
-            style={{ paddingInlineStart: INDENT[Math.min(row.level, 2)] }}
+            style={{
+              paddingInlineStart: row.kind === 'notes' ? 12 : INDENT[Math.min(row.level, 2)],
+            }}
           >
             {row.number !== undefined && (
               <span className="w-3 shrink-0 font-medium tabular-nums text-tertiary">
@@ -278,7 +280,7 @@ export function WikiTree({
       role="tree"
       aria-label={t('Wiki index')}
       onKeyDown={onKeyDown}
-      className="scrollbar-thin min-h-0 overflow-y-auto pe-2 pb-4"
+      className="scrollbar-thin min-h-0 overflow-y-auto pe-[18px] pb-4"
     >
       <ul role="none">
         {homeRow && renderRow(homeRow)}

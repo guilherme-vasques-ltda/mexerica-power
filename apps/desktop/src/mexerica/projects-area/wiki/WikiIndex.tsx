@@ -1,5 +1,5 @@
 // The left side of the book: the project, the search box, the page tree and what changed.
-import { Clock, Search, X } from 'lucide-react'
+import { History, Search, X } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 
 import { Button } from '../../../components/ui/button'
@@ -100,9 +100,9 @@ export function WikiIndex({
   }
 
   return (
-    <nav aria-label={t('Wiki index')} className="flex min-h-0 flex-col pe-1 pb-2 ps-3 pt-1">
+    <nav aria-label={t('Wiki index')} className="flex min-h-0 flex-1 flex-col pe-1 pb-2 ps-3 pt-1">
       <WikiBookHeader projectName={projectName} onBack={onBack} />
-      <label className="mx-2 mt-1 mb-2 flex h-[34px] flex-none items-center gap-2 rounded-lg bg-surface-sunken ps-2.5 pe-1 text-tertiary focus-within:ring-2 focus-within:ring-line-focus">
+      <label className="me-2 mt-1 mb-2 flex h-[34px] flex-none items-center gap-2 rounded-lg bg-surface-sunken ps-2.5 pe-1 text-tertiary focus-within:ring-2 focus-within:ring-line-focus">
         <Search aria-hidden className="size-4 shrink-0" />
         <span className="sr-only">{t('Search the Wiki')}</span>
         <input
@@ -216,10 +216,10 @@ export function WikiIndex({
         <button
           type="button"
           onClick={onOpenChanges}
-          className="mx-2 flex items-center gap-2 rounded-lg p-2 text-start text-[12px] text-secondary outline-none hover:bg-state-hover hover:text-primary focus-visible:ring-1 focus-visible:ring-line-focus"
+          className="me-[18px] flex items-center gap-2 rounded-lg p-2 text-start text-[12px] text-secondary outline-none hover:bg-state-hover hover:text-primary focus-visible:ring-1 focus-visible:ring-line-focus"
           title={t('What changed')}
         >
-          <Clock aria-hidden className="size-4 shrink-0 text-tertiary" />
+          <History aria-hidden className="size-4 shrink-0 text-tertiary" />
           <span>{t('Updated {when}|wiki', { when: formatMoment(updatedAt) })}</span>
         </button>
       )}

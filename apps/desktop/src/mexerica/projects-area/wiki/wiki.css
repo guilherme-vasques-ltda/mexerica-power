@@ -66,12 +66,26 @@
 }
 .wiki-md .message-response [data-streamdown='mermaid-block'] {
   margin: 20px 0;
+  border: 0;
   border-radius: 12px;
   background: rgb(var(--color-surface-panel));
   padding: 20px 16px;
 }
+.wiki-md .message-response [data-streamdown='mermaid-block'] > div:first-child {
+  display: none;
+}
 .wiki-md .message-response [data-streamdown='mermaid-block'] > div:last-child {
   overflow-x: auto;
+  border: 0;
+  background: none;
+  padding: 0;
+}
+/* Mermaid styles its own drawing by id, which only !important outweighs. */
+.wiki-md .message-response [data-streamdown='mermaid'] .node rect {
+  rx: 8px;
+  ry: 8px;
+  fill: rgb(var(--color-surface-raised)) !important;
+  stroke: rgb(var(--color-line-control)) !important;
 }
 .wiki-md .message-response table {
   margin: 16px 0;

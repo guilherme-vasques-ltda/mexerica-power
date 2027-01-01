@@ -62,7 +62,7 @@ export const api = {
     op: { kind: string; [key: string]: unknown },
   ): Promise<ProjectResponse> => {
     if (op.kind === 'capabilities')
-      return projectResponse({ projects: 1, projectsArea: 1, projectWikiPages: 1, notes: 1 })
+      return projectResponse({ projects: 1, projectsArea: 1, projectWikiPages: 1, projectNotes: 1 })
     if (op.kind === 'wiki') {
       if (estado === 'carregando') return new Promise<ProjectResponse>(() => {})
       if (estado === 'semacesso')

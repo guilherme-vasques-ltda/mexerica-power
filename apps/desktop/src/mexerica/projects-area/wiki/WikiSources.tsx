@@ -50,7 +50,11 @@ export function WikiSources({
     },
     queryClient,
   )
-  const files = from(sources, 'repo').flatMap(({ repo, paths }): Item[] =>
+  // A part without paths only says what else was read while it was being written.
+  const cited = sources.filter(
+    (source) => source.kind !== 'repo' || source.paths.length > 0 || page.sources.includes(source),
+  )
+  const files = from(cited, 'repo').flatMap(({ repo, paths }): Item[] =>
     (paths.length ? paths : ['']).map((path) => ({
       key: `${repo}:${path}`,
       label: path || repo,
