@@ -34,7 +34,6 @@ export function QuickQuestionResult({
 }) {
   const listId = useId()
   const answerRef = useRef<HTMLDivElement>(null)
-  const picked = useRef('')
 
   return (
     <div role="status" className="flex flex-col gap-3 empty:hidden">
@@ -70,15 +69,8 @@ export function QuickQuestionResult({
                 variant="secondary"
                 size="sm"
                 data-take-further
-                onMouseDown={(event) => {
-                  event.preventDefault()
-                  picked.current = excerptFromSelection(answerRef.current, turn.answer.text)
-                }}
-                onClick={() =>
-                  onFurther(
-                    picked.current || excerptFromSelection(answerRef.current, turn.answer.text),
-                  )
-                }
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => onFurther(excerptFromSelection(answerRef.current, turn.answer.text))}
               >
                 {t('Take it further')}
               </Button>

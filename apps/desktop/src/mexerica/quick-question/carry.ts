@@ -39,16 +39,24 @@ export function excerptFromSelection(root: HTMLElement | null, whole: string): s
   const selection = view.getSelection?.()
 
   if (!selection || selection.rangeCount === 0 || selection.isCollapsed || !root) return whole
-  const node = selection.anchorNode
+  const anchor = selection.anchorNode
+  const focus = selection.focusNode
 
-  if (!node || !root.contains(node)) return whole
+  if (!anchor || !focus || !root.contains(anchor) || !root.contains(focus)) return whole
   const text = selection.toString().trim()
 
   return text || whole
 }
 
+function oneLine(value: string): string {
+  return value
+    .replace(/[\r\n]+/g, ' ')
+    .replace(/ {2,}/g, ' ')
+    .trim()
+}
+
 function line(source: QuickQuestionSource, address: boolean): string {
-  const parts = [`[${String(source.id)}] ${source.title}`]
+  const parts = [`[${String(source.id)}] ${oneLine(source.title)}`]
 
   if (address) parts.push(source.url)
   parts.push(readingLabel(source.reading))
@@ -62,16 +70,16 @@ export function plainCarry(
   excerpt: string,
   sources: readonly QuickQuestionSource[],
 ): string {
-  return [
-    t('Question'),
-    question,
-    '',
-    t('Excerpt'),
-    excerpt,
-    '',
-    t('Cited sources'),
-    ...sources.map((source) => line(source, !privateLink(source.url))),
-  ].join('\n')
+  const rows = [t('Question'), question, '', t('Excerpt'), excerpt]
+
+  if (sources.length > 0)
+    rows.push(
+      '',
+      t('Cited sources'),
+      ...sources.map((source) => line(source, !privateLink(source.url))),
+    )
+
+  return rows.join('\n')
 }
 
 function fence(value: string): string {
@@ -85,21 +93,40 @@ function fence(value: string): string {
 
 /** Markdown punctuation, HTML and a bare address, so none of it becomes active. */
 export function disarm(value: string): string {
-  return value
+  return oneLine(value)
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
+    .replace(/@/g, '\u200b@')
     .replace(/(https?)(:)/gi, '$1\u200b$2')
     .replace(/\b(www)(\.)/gi, '$1\u200b$2')
     .replace(/[\\`*_{}[\]()#+!|]/g, '\\$&')
 }
 
+const LINK_MARKS: Record<string, string> = {
+  '(': '%28',
+  ')': '%29',
+  '<': '%3C',
+  '>': '%3E',
+  '\\': '%5C',
+  ' ': '%20',
+  '`': '%60',
+}
+
+function linkAddress(address: string): string | undefined {
+  try {
+    return new URL(address).href.replace(/[()<>\\ `]/g, (char) => LINK_MARKS[char] ?? char)
+  } catch {
+    return undefined
+  }
+}
+
 function linked(source: QuickQuestionSource): string {
   const title = disarm(source.title)
   const state = disarm(readingLabel(source.reading))
+  const url = privateLink(source.url) ? undefined : linkAddress(source.url)
 
-  if (privateLink(source.url)) return `[${String(source.id)}] ${title} — ${state}`
-  const url = source.url.replace(/[()<>\s]/g, (char) => encodeURIComponent(char))
+  if (!url) return `[${String(source.id)}] ${title} — ${state}`
 
   return `[${String(source.id)}] [${title}](${url}) — ${state}`
 }
@@ -113,7 +140,7 @@ export function driveMarkdown(
   excerpt: string,
   sources: readonly QuickQuestionSource[],
 ): string {
-  return [
+  const rows = [
     `## ${disarm(t('Question'))}`,
     '',
     fence(question),
@@ -121,51 +148,10 @@ export function driveMarkdown(
     `## ${disarm(t('Excerpt'))}`,
     '',
     fence(excerpt),
-    '',
-    `## ${disarm(t('Cited sources'))}`,
-    '',
-    ...sources.map(linked),
-  ].join('\n')
-}
+  ]
 
-function fenceMark(row: string): string | undefined {
-  if (!row.endsWith('text') || row.length < 7) return undefined
-  const mark = row.slice(0, -4)
+  if (sources.length > 0)
+    rows.push('', `## ${disarm(t('Cited sources'))}`, '', ...sources.map(linked))
 
-  for (const char of mark) if (char !== '`') return undefined
-
-  return mark
-}
-
-/** Drops fenced question and excerpt text, so only what a reader can activate remains. */
-function outsideFences(markdown: string): string {
-  const kept: string[] = []
-  let open = ''
-
-  for (const row of markdown.split('\n')) {
-    const mark = fenceMark(row)
-
-    if (!open && mark) {
-      open = mark
-      continue
-    }
-    if (open && row === open) {
-      open = ''
-      continue
-    }
-    if (!open) kept.push(row)
-  }
-
-  return kept.join('\n')
-}
-
-/** Link targets and raw HTML that a Markdown reader would activate, ignoring fenced text. */
-export function activeDestinations(markdown: string): string[] {
-  const outside = outsideFences(markdown)
-  const links = [...outside.matchAll(/\]\((https?:\/\/[^)\s]+)\)/g)].map((match) => match[1] ?? '')
-  const images = [...outside.matchAll(/!\[[^\]]*\]\([^)]+\)/g)].map((match) => match[0])
-  const html = [...outside.matchAll(/<(?:img|a)\b[^>]*>/gi)].map((match) => match[0])
-  const bare = [...outside.matchAll(/(?<![(])https?:\/\/[^\s)]+/g)].map((match) => match[0])
-
-  return [...links, ...images, ...html, ...bare]
+  return rows.join('\n')
 }

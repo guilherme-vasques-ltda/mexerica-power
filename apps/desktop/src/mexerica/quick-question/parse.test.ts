@@ -48,10 +48,11 @@ test('an answer outside the contract is a failure, never an empty answer', () =>
     { ...answer, sources: [{ ...source, url: 'data:text/html,hello' }] },
     { ...answer, sources: [{ ...source, url: 'file:///etc/passwd' }] },
     { ...answer, sources: [{ ...source, url: 'not an address' }] },
-    { ...answer, sources: [{ ...source, next: 'not-a-token' }] },
-    { ...answer, sources: [{ ...source, next: 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee:0' }] },
   ])
     assert.throws(() => parseAnswer(wrong, 'q'), QuickQuestionContractError)
+  const dropped = parseAnswer({ ...answer, sources: [{ ...source, next: 'not-a-token' }] }, 'q')
+
+  assert.equal(dropped.sources[0]?.next, undefined)
 })
 
 test('a continued page is plain text, and a leftover part is never the whole page', () => {
@@ -74,7 +75,11 @@ test('a continued page is plain text, and a leftover part is never the whole pag
     null,
     { version: 2, text: 'x', reading: 'partial' },
     { version: 1, text: 1, reading: 'partial' },
-    { version: 1, text: 'x', reading: 'consulted', next: 'nope' },
+    { version: 1, text: 'x', reading: 'maybe' },
   ])
     assert.throws(() => parseContinuation(wrong), QuickQuestionContractError)
+  assert.equal(
+    parseContinuation({ version: 1, text: 'x', reading: 'consulted', next: 'nope' }).next,
+    undefined,
+  )
 })

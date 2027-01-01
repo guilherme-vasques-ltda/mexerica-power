@@ -28,12 +28,14 @@ export function QuickQuestionForm({
   offer,
   pane,
   onOpenSettings,
+  onClose,
 }: {
   teamId: string
   userId: string
   pane?: string
   offer: QuickQuestionOffer
   onOpenSettings: (section: string) => void
+  onClose?: () => void
 }) {
   const scope = quickQuestionScope(teamId, userId)
   const { draft, search, turn, pending, failure } = useQuickQuestionState(scope)
@@ -47,6 +49,7 @@ export function QuickQuestionForm({
   const choice = chosen(choices, picked)
   const form = useRef<HTMLFormElement>(null)
   const field = useRef<HTMLTextAreaElement>(null)
+  const returnFocus = useRef(false)
   const fieldId = useId()
   const searching = offer.research.ready && search
   const focus = () => field.current?.focus({ preventScroll: true })
@@ -54,6 +57,11 @@ export function QuickQuestionForm({
   useEffect(() => {
     field.current?.focus({ preventScroll: true })
   }, [pending, turn])
+  useEffect(() => {
+    if (further || !returnFocus.current) return
+    returnFocus.current = false
+    document.querySelector<HTMLButtonElement>('[data-take-further]')?.focus({ preventScroll: true })
+  }, [further])
 
   const cancel = () => {
     cancelQuickQuestion(scope)
@@ -82,7 +90,11 @@ export function QuickQuestionForm({
         question={further.question}
         answer={further.answer}
         initialExcerpt={further.excerpt}
-        onBack={() => setFurther(undefined)}
+        onBack={() => {
+          returnFocus.current = true
+          setFurther(undefined)
+        }}
+        onLeft={onClose}
       />
     )
 
@@ -101,8 +113,7 @@ export function QuickQuestionForm({
         onFurther={
           pending || !turn
             ? undefined
-            : (excerpt) =>
-                setFurther({ question: turn.question, answer: turn.answer, excerpt })
+            : (excerpt) => setFurther({ question: turn.question, answer: turn.answer, excerpt })
         }
       />
       <label htmlFor={fieldId} className="-mb-2 text-main">

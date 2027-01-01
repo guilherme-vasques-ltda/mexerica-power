@@ -12,6 +12,13 @@ import type {
 
 export type ContinuedRead = QuickQuestionContinuation & { lost?: boolean }
 
+function continued(
+  reads: Readonly<Record<number, ContinuedRead>>,
+  id: number,
+): ContinuedRead | undefined {
+  return Object.hasOwn(reads, id) ? reads[id] : undefined
+}
+
 function restToken(
   source: QuickQuestionSource,
   read: ContinuedRead | undefined,
@@ -45,9 +52,9 @@ export function SourceChoices({
       <legend className="text-xs font-medium text-secondary">{t('Cited sources')}</legend>
       {sources.map((source) => {
         const hidden = privateLink(source.url)
-        const read = reads[source.id]
+        const read = continued(reads, source.id)
         const token = restToken(source, read)
-        const reading = read && !read.lost ? read.reading : source.reading
+        const reading = read?.reading ?? source.reading
 
         return (
           <div key={source.id} className="flex min-w-0 gap-2">
@@ -75,7 +82,7 @@ export function SourceChoices({
               <span className="block text-xs text-tertiary">
                 {hidden ? t('Private link') : source.domain} · {readingLabel(reading)}
               </span>
-              {read && !read.lost && read.text && (
+              {read?.text && (
                 <p dir="auto" className="mt-1 whitespace-pre-wrap break-words text-main">
                   {read.text}
                 </p>
@@ -91,13 +98,13 @@ export function SourceChoices({
                     type="button"
                     variant="ghost"
                     size="xs"
-                    disabled={readingId === source.id}
+                    disabled={readingId !== undefined}
                     onClick={() => onRead(source, token)}
                   >
                     {readingId === source.id ? t('Reading the rest…') : t('Read the rest')}
                   </Button>
                 )}
-                {read && !read.lost && read.text && (
+                {read?.text && (
                   <Button type="button" variant="ghost" size="xs" onClick={() => onAdd(read.text)}>
                     {t('Add to excerpt')}
                   </Button>

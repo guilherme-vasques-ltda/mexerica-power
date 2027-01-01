@@ -16,6 +16,8 @@ export function FurtherActions({
   busy,
   canLeave,
   ready,
+  canRetry,
+  onLeft,
   onDrive,
   onAgent,
 }: {
@@ -27,40 +29,65 @@ export function FurtherActions({
   busy: boolean
   canLeave: boolean
   ready: boolean
+  canRetry: boolean
+  onLeft?: () => void
   onDrive: (another?: boolean) => void
   onAgent: () => void
 }) {
-  return (
-    <div className="flex flex-wrap justify-end gap-2">
-      {destination === 'drive' && uncertain ? (
-        <Button type="button" variant="secondary" onClick={() => openPersonalDrive(teamId)}>
-          {t('Open Drive')}
-        </Button>
-      ) : destination === 'drive' && conflict ? (
-        <Button type="button" disabled={!canLeave || busy} onClick={() => onDrive(true)}>
-          {t('Save another copy')}
-        </Button>
-      ) : destination === 'drive' && savedId ? (
+  const openThenLeave = (open: () => void) => {
+    open()
+    onLeft?.()
+  }
+  let action = null
+
+  if (destination === 'drive' && uncertain)
+    action = (
+      <>
+        {canRetry && (
+          <Button type="button" disabled={busy} onClick={() => onDrive()}>
+            {t('Try again')}
+          </Button>
+        )}
         <Button
           type="button"
           variant="secondary"
-          onClick={() => openDriveDocument(teamId, savedId)}
+          onClick={() => openThenLeave(() => openPersonalDrive(teamId))}
         >
-          {t('Open in Drive')}
+          {t('Open Drive')}
         </Button>
-      ) : destination !== '' ? (
-        <Button
-          type="button"
-          disabled={!ready}
-          onClick={() => (destination === 'agent' ? onAgent() : onDrive())}
-        >
-          {busy
-            ? t('Saving…')
-            : destination === 'agent'
-              ? t('Add to the draft')
-              : t('Save a copy')}
-        </Button>
-      ) : null}
-    </div>
-  )
+      </>
+    )
+  else if (destination === 'drive' && conflict)
+    action = (
+      <Button type="button" disabled={!canLeave || busy} onClick={() => onDrive(true)}>
+        {t('Save another copy')}
+      </Button>
+    )
+  else if (destination === 'drive' && savedId)
+    action = (
+      <Button
+        type="button"
+        variant="secondary"
+        onClick={() => openThenLeave(() => openDriveDocument(teamId, savedId))}
+      >
+        {t('Open in Drive')}
+      </Button>
+    )
+  else if (destination !== '') {
+    let label = t('Save a copy')
+
+    if (busy) label = t('Saving…')
+    else if (destination === 'agent') label = t('Add to the draft')
+    action = (
+      <Button
+        type="button"
+        disabled={!ready}
+        onClick={() => (destination === 'agent' ? onAgent() : onDrive())}
+      >
+        {label}
+      </Button>
+    )
+  }
+
+  return <div className="flex flex-wrap justify-end gap-2">{action}</div>
 }

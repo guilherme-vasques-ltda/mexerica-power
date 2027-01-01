@@ -19,7 +19,12 @@ export function openPersonalDrive(teamId: string) {
 }
 
 export function furtherTitle(question: string) {
-  return question.replace(/[\r\n]+/g, ' ').trim().slice(0, 160) || t('Quick question')
+  return (
+    question
+      .replace(/[\r\n]+/g, ' ')
+      .trim()
+      .slice(0, 160) || t('Quick question')
+  )
 }
 
 export function continuationLost(error: unknown) {
@@ -53,15 +58,24 @@ export async function leaveForAgent(input: {
   botId: string
   text: string
   once: string
-}): Promise<'added' | 'lost' | 'busy'> {
+}): Promise<'added' | 'lost' | 'busy' | 'failed'> {
   try {
     return await addExcerptToDraft(input)
   } catch (error) {
-    toast.apiError(t('You can’t open this chat'), error, {
+    const status = (error as { status?: number }).status
+
+    if (status === 403 || status === 404) {
+      toast.apiError(t('You can’t open this chat'), error, {
+        fallback: t('Check your connection and try again.'),
+      })
+
+      return 'lost'
+    }
+    toast.apiError(t('Check your connection and try again.'), error, {
       fallback: t('Check your connection and try again.'),
     })
 
-    return 'lost'
+    return 'failed'
   }
 }
 

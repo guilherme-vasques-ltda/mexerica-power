@@ -13,16 +13,31 @@ export function useFurtherBots(teamId: string, userId: string) {
     {
       queryKey: queryKeys.quickQuestionBots(teamId, userId),
       queryFn: async (): Promise<FurtherBot[]> => {
-        const page = await api.agentListConversations(teamId, {
-          scope: 'mine',
-          limit: 100,
-          archived: 'exclude',
-          sort: 'activity',
-        })
+        const found: FurtherBot[] = []
+        const seen = new Set<string>()
+        let cursor: string | undefined
 
-        return page.conversations
-          .filter((row) => row.isOwner && isBotRow(row) && !row.archivedAt)
-          .map((row) => ({ sessionId: row.sessionId, title: row.title || row.sessionId }))
+        do {
+          if (cursor) {
+            if (seen.has(cursor)) break
+            seen.add(cursor)
+          }
+          const page = await api.agentListConversations(teamId, {
+            scope: 'mine',
+            limit: 100,
+            archived: 'exclude',
+            sort: 'activity',
+            ...(cursor ? { cursor } : {}),
+          })
+
+          for (const row of page.conversations) {
+            if (row.isOwner && isBotRow(row) && !row.archivedAt)
+              found.push({ sessionId: row.sessionId, title: row.title || row.sessionId })
+          }
+          cursor = page.nextCursor ?? undefined
+        } while (cursor)
+
+        return found
       },
       staleTime: 0,
       retry: false,

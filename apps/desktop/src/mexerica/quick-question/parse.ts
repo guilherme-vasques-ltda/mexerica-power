@@ -89,10 +89,9 @@ export function parseOffer(value: unknown): QuickQuestionOffer | null {
 const CONTINUATION = /^[0-9a-f-]{36}:[1-9]$/
 
 function continuation(value: unknown): string | undefined {
-  if (value === undefined) return undefined
-  check(typeof value === 'string' && CONTINUATION.test(value))
+  if (typeof value !== 'string' || !CONTINUATION.test(value)) return undefined
 
-  return value as string
+  return value
 }
 
 function webAddress(value: unknown): string {

@@ -1,13 +1,7 @@
 import { expect, test } from 'bun:test'
 
-import {
-  activeDestinations,
-  disarm,
-  driveMarkdown,
-  excerptFromSelection,
-  initialChecks,
-  plainCarry,
-} from './carry.ts'
+import { activeDestinations } from './activeDestinations.test.ts'
+import { disarm, driveMarkdown, excerptFromSelection, initialChecks, plainCarry } from './carry.ts'
 
 import type { QuickQuestionSource } from '../../../shared/mexerica/quick-question.ts'
 
@@ -29,6 +23,7 @@ test('the excerpt starts from a selection inside the answer, otherwise the whole
           rangeCount: 1,
           isCollapsed: false,
           anchorNode: node,
+          focusNode: node,
           toString: () => '  thirty days  ',
         }),
       },
@@ -47,6 +42,7 @@ test('the excerpt starts from a selection inside the answer, otherwise the whole
               rangeCount: 1,
               isCollapsed: false,
               anchorNode: node,
+              focusNode: node,
               toString: () => 'outside',
             }),
           },
@@ -79,4 +75,50 @@ test('a planted image, tag or link stays inactive, and only a chosen public addr
   expect(plain.includes('http://10.0.0.8')).toBe(false)
   expect(plain.includes('Desk')).toBe(true)
   expect(disarm(planted).includes('<img')).toBe(false)
+})
+
+test('a selection that leaves the answer is the whole answer', () => {
+  const inside = {}
+  const outside = {}
+  const root = {
+    contains: (item: unknown) => item === inside,
+    ownerDocument: {
+      defaultView: {
+        getSelection: () => ({
+          rangeCount: 1,
+          isCollapsed: false,
+          anchorNode: inside,
+          focusNode: outside,
+          toString: () => 'bled out',
+        }),
+      },
+    },
+  }
+
+  expect(excerptFromSelection(root as never, 'whole')).toBe('whole')
+})
+
+test('a title stays one line, and a bare email or repeated space cannot become active', () => {
+  const titled = page(1, 'https://example.com/a', 'Rain\n# more   later')
+
+  expect(plainCarry('When?', 'Thirty', [titled])).not.toMatch(/Rain\n/)
+  expect(plainCarry('When?', 'Thirty', [titled])).not.toMatch(/ {2,}/)
+  expect(disarm('ada@example.com')).not.toContain('ada@example.com')
+  expect(disarm('two   spaces')).toBe('two spaces')
+  expect(disarm('line\n\n# next')).not.toContain('\n')
+})
+
+test('a closing parenthesis in a source address cannot open another link', () => {
+  const planted = 'https://a.com/)![x](https://evil.example/t.png'
+  const markdown = driveMarkdown('When?', 'Thirty', [page(1, planted, 'Ok')])
+
+  expect(markdown).toContain('](https://a.com/%29![x]%28https://evil.example/t.png)')
+  expect(markdown).not.toContain('](https://a.com/)')
+  expect(markdown.includes('![x](')).toBe(false)
+})
+
+test('an excerpt with no chosen source has no cited-sources heading', () => {
+  expect(plainCarry('When?', 'Thirty', [])).not.toContain('Cited sources')
+  expect(driveMarkdown('When?', 'Thirty', [])).not.toContain('Cited sources')
+  expect(driveMarkdown('When?', 'Thirty', [])).toContain('Thirty')
 })

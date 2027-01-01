@@ -36,4 +36,14 @@ test('a public address that only looks private is still public', () => {
   assert.equal(privateLink('https://172.15.0.1.example.net/a'), false)
   assert.equal(privateLink('http://8.8.8.8/a'), false)
   assert.equal(privateLink('http://[2001:db8::1]/a'), false)
+  assert.equal(privateLink('http://100.63.255.255/a'), false)
+  assert.equal(privateLink('http://100.128.0.1/a'), false)
+})
+
+test('carrier-grade and IPv4-mapped loopback stay here', () => {
+  assert.equal(privateLink('http://100.64.0.1/a'), true)
+  assert.equal(privateLink('http://100.127.255.255/a'), true)
+  assert.equal(privateLink('http://[::ffff:127.0.0.1]/a'), true)
+  assert.equal(privateLink('http://[::ffff:7f00:1]/a'), true)
+  assert.equal(privateLink('http://[::ffff:a00:1]/a'), true)
 })
