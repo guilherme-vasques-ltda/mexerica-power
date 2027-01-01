@@ -91,15 +91,16 @@ const TAB = /^AX(?:RadioButton|TabButton)$/
 const FOLLOWS_TYPING = /Button$|^AXImage$|^AXMenuItem$/
 
 /** Whether a node is inside a field: what was typed shows there too. */
-function insideField({ nodes }: AxSnapshot) {
+function insideField({ nodes }: AxSnapshot, editing?: AxSnapshot['windowsEditing']) {
   const byIndex = new Map(nodes.map((node) => [node.index, node]))
 
-  return (parent: number | null) => {
+  return (parent: number | null, visible?: number) => {
     for (let at = parent, depth = 0; at !== null && depth < 64; depth++) {
       const node = byIndex.get(at)
 
       if (!node) return false
       if (FIELDS.has(node.role) || node.role === 'AXSecureTextField') return true
+      if (editing?.writable.has(at) && !editing.namedChoices.has(visible ?? -1)) return true
       at = node.parent_index
     }
 
@@ -265,14 +266,15 @@ export function sightOf(snapshot: AxSnapshot, probe?: MessageProbe): Sight {
 }
 
 export function windowView(snapshot: AxSnapshot): WindowView {
-  const typed = insideField(snapshot)
+  const typed = insideField(snapshot, snapshot.windowsEditing)
   let above = ''
   const controls = snapshot.nodes.flatMap((node) => {
-    const { role, label, title, description, enabled, parent_index } = node
+    const { role, label, title, description, enabled, parent_index, index } = node
 
-    if (role === 'AXSecureTextField' || enabled === false || typed(parent_index)) return []
-    // The driver gives a field with no name what was typed in it as its label.
-    const text = (FIELDS.has(role) ? '' : label) || title || description || ''
+    if (role === 'AXSecureTextField' || enabled === false || typed(parent_index, index)) return []
+    if (snapshot.windowsEditing?.hideLabel.has(index)) return []
+    const fixedLabel = FIELDS.has(role) ? snapshot.windowsEditing?.fileNames.get(index) : label
+    const text = fixedLabel || title || description || ''
     const name = redactKeepingReceipt(text, above)
 
     above = text
@@ -281,7 +283,6 @@ export function windowView(snapshot: AxSnapshot): WindowView {
       ? [{ role, label: name, ...(node.text && { text: node.text }) }]
       : []
   })
-
   const pageText = snapshot.pageText
     ?.slice(0, MAX_CONTROLS)
     .map((text, at, words) => redactKeepingReceipt(text, words[at - 1] ?? ''))

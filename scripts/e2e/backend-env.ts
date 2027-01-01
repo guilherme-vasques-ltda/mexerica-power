@@ -15,7 +15,7 @@ export function backendEnv(port: number, apiUrl: string, mongoUri: string) {
     NODE_ENV: 'development',
     PORT: String(port),
     // Loopback only, as MongoDB is: other machines on the network cannot reach the stack.
-    NUPHOS_LISTEN_HOST: '127.0.0.1',
+    MEXERICA_LISTEN_HOST: '127.0.0.1',
     NUPHOS_JWT_SECRET: E2E_JWT_SECRET,
     MONGODB_URI: mongoUri,
     MONGODB_DB: 'nuphos_e2e',
@@ -70,6 +70,6 @@ export async function assertLoopbackOnly(port: number) {
   })
 
   if (reached) {
-    throw new Error(`The backend answers on ${address}:${String(port)}, not only on 127.0.0.1`)
+    throw new Error('The backend answers on a network interface, not only on loopback')
   }
 }

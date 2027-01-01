@@ -10,6 +10,7 @@ import type { CloudSetupHandoffPart } from '../../../mexerica/cloud-setup-handof
 import type { StepMarks } from '../../../mexerica/step-marks.ts'
 import type { AutomationOffer } from '../../../mexerica/trigger-editor/automationAction.ts'
 import type { ToolRisk } from '../../../mexerica/outside-signals/tool-risk.ts'
+import type { Payment } from '../../../mexerica/payment-card/payment-field.ts'
 import type { StickerPart } from '../../../mexerica/reactions/sticker.ts'
 import type { ProofPart } from '../../../mexerica/run-proof/proof.ts'
 import type { AgentMessageMetadata } from '../../../api/agent-types'
@@ -186,6 +187,7 @@ export type ToolPart = {
     risk?: ToolRisk
     /** Mexerica: what the owner may allow this automation for good (MEP-1790). */
     automation?: AutomationOffer
+    payment?: Payment
     reason?: string
     /** OpenAB permission relays are one-shot provider decisions, not Nuphos rules. */
     source?: 'openab'
