@@ -14,6 +14,7 @@ import {
 } from '../patch-session.mjs'
 
 import { patchCodexUserInput } from './ask-user-input.mjs'
+import { patchCodexCommandPermissions } from './command-permissions.mjs'
 import { patchCodexFileNotice } from './file-notice.mjs'
 import { patchCodexTurnUsage } from './turn-usage.mjs'
 import { patchCodexUltrafast } from './ultrafast.mjs'
@@ -28,11 +29,21 @@ export function patchAdapter(source, helper, runtime) {
   )
   const pattern =
     /config: await this\.createSessionConfig\(request\.cwd, additionalDirectories, request\.mcpServers( \?\? \[\])?\),/g
+  // Codex in Mexerica uses no servers, hooks or rules defined inside the project. A folder with no
+  // trust recorded loads none of them and keeps its AGENTS.md; Codex records the trust itself when
+  // a session opens able to write, so each opens read-only and every turn brings its own permissions.
+  const trust = `      projects: Object.fromEntries(sessionRoots.map((root) => [root, {
+        trust_level: "trusted"
+      }]))
+`
+  if (source.split(trust).length !== 2) throw new Error('Expected the Codex project trust.')
   let count = 0
-  const patched = source.replace(pattern, (_, fallback = '') => {
-    count++
-    return `config: nuphosCodexSessionConfig(await this.createSessionConfig(request.cwd, additionalDirectories, nuphosBridgeMcpServers(request.mcpServers${fallback})), request._meta),`
-  })
+  const patched = source
+    .replace(trust, '      sandbox_mode: "read-only"\n')
+    .replace(pattern, (_, fallback = '') => {
+      count++
+      return `config: nuphosCodexSessionConfig(await this.createSessionConfig(request.cwd, additionalDirectories, nuphosBridgeMcpServers(request.mcpServers${fallback})), request._meta),`
+    })
   if (count !== 3) throw new Error('Expected exactly three Codex session config handoffs.')
 
   const steering = readFileSync(new URL('./steering.mjs', import.meta.url), 'utf8').replace(
@@ -189,7 +200,9 @@ export function patchAdapter(source, helper, runtime) {
   )
   // request_user_input asks through Nuphos; see native-question.mjs.
   const asking = patchCodexFileNotice(
-    patchCodexTurnUsage(patchCodexUltrafast(patchCodexUserInput(instructed))),
+    patchCodexTurnUsage(
+      patchCodexUltrafast(patchCodexUserInput(patchCodexCommandPermissions(instructed))),
+    ),
   )
   const stderrTailModule = readFileSync(
     new URL('./stderr-tail.mjs', import.meta.url),
