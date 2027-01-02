@@ -4,6 +4,7 @@ import { mexericaKeptYesEnabled } from '@/config/mexerica-crash-recovery'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { hasWaitingMessageFrom } from '@/lib/agent/pending-queue'
 
+import { TURN_LOST_ID } from '../local-turn-disconnect'
 import { hashed } from '../payment-card/mark'
 
 import { markApprovalRuntimeReleased, waitingCard } from './store'
@@ -168,10 +169,13 @@ export async function spendKeptYes(
   return undefined
 }
 
-/** Whether the message that told the agent of the yes is still the last thing it was told. */
+/** Whether the message that told the agent of the yes is still the last thing it was told: the notice of the crash, which may come after, is for people. */
 async function saidLast(sessionId: string, messageId: string) {
   const [last] = await agentMessages()
-    .find({ sessionId, role: 'user' }, { projection: { messageId: 1 } })
+    .find(
+      { sessionId, role: 'user', messageId: { $not: TURN_LOST_ID } },
+      { projection: { messageId: 1 } },
+    )
     .sort({ index: -1 })
     .limit(1)
     .toArray()

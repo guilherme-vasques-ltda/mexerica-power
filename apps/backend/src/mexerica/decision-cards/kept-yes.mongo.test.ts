@@ -235,6 +235,16 @@ mongo('the yes given after the computer died lets the same call run once', async
   await expectAsks(sessionId)
 })
 
+mongo('the notice of the crash, stored after the yes, takes nothing from it', async () => {
+  const { sessionId } = await allowed()
+
+  await say(sessionId, `local-turn-disconnect:${randomUUID()}`, 'The connection dropped')
+  const again = call(sessionId)
+
+  await again.done
+  expect(again.ran()).toBe(true)
+})
+
 mongo('two calls at once share one yes: only one runs', async () => {
   const { sessionId } = await allowed()
   const stop = new AbortController()

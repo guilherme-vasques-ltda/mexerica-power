@@ -198,7 +198,7 @@ async function sayTurnCutOff(
     teamId: data.teamId,
     messages: [
       {
-        id: randomUUID(),
+        id: `turn-cut-off:${randomUUID()}`,
         role: 'user',
         parts: [{ type: 'text', text }],
         metadata: systemSender('nuphos', 'Nuphos'),

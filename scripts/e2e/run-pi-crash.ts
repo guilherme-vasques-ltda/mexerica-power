@@ -1,6 +1,6 @@
 // Mexerica: kills the computer, its Pi or the server while Pi answers, while it runs a command and while a
 // command waits for the person, ROUNDS times each. Nothing may be lost, and nothing may run twice.
-// KILL=computer|pi|server.
+// KILL=computer|pi|server; KINDS picks among answer, command and approval.
 import { randomUUID } from 'node:crypto'
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -22,7 +22,9 @@ import type { Agent, Json } from './run-pi-common.ts'
 
 const ROUNDS = Number(process.env.ROUNDS ?? 5)
 const KILL = process.env.KILL ?? 'computer'
-const KINDS = ['answer', 'command', 'approval'] as const
+const KINDS = (['answer', 'command', 'approval'] as const).filter((kind) =>
+  (process.env.KINDS ?? 'answer,command,approval').includes(kind),
+)
 const WORDS = Array.from({ length: 40 }, (_, i) => `part${String(i + 1)}`).join(' ')
 const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms))
 
