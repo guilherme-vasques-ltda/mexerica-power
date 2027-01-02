@@ -813,10 +813,11 @@ private func windowNumber(_ window: AXUIElement) -> Int? {
     return askNumber?(window, &id) == .success ? Int(id) : nil
 }
 
-/// Of the windows in the same place, such as two that fill the screen, the one with this number. Where
-/// nobody tells it, all of them, as it may be any.
-func onlyOne<Window>(_ there: [Window], _ id: Int, number: (Window) -> Int?) -> [Window] {
-    guard there.count > 1, let own = there.first(where: { number($0) == id }) else { return there }
+/// Of the windows in the same place, such as two that fill the screen, the one with this number, when it
+/// is also the one that takes the keys. Where nobody tells it, all of them, as it may be any.
+func onlyOne<Window>(_ there: [Window], _ id: Int, keys: () -> Window?, number: (Window) -> Int?) -> [Window] {
+    guard there.count > 1, keys().flatMap(number) == id,
+          let own = there.first(where: { number($0) == id }) else { return there }
     return [own]
 }
 
@@ -1222,7 +1223,11 @@ func browserPages(_ pid: pid_t, _ id: Int, _ bounds: CGRect, _ areas: inout [(AX
         let there = (read(app, kAXWindowsAttribute) as? [AXUIElement] ?? []).filter {
             axFrame($0).map { sameFrame($0, bounds) } == true
         }
-        let windows = onlyOne(there, id, number: windowNumber)
+        let windows = onlyOne(there, id, keys: {
+            read(app, kAXFocusedWindowAttribute).flatMap {
+                CFGetTypeID($0) == AXUIElementGetTypeID() ? unsafeBitCast($0, to: AXUIElement.self) : nil
+            }
+        }, number: windowNumber)
         met = []
         execution = false
         let answers = windows.map { pages($0, until: deadline) ?? [] }
@@ -1935,8 +1940,11 @@ if CommandLine.arguments.dropFirst().first == "--self-test" {
             precondition(title(alert, list) == nil)
         }
     }
-    precondition(onlyOne([7, 8], 8) { $0 } == [8] && onlyOne([7, 8], 9) { $0 } == [7, 8])
-    precondition(onlyOne([7, 8], 8) { _ in nil } == [7, 8] && onlyOne([7], 8) { $0 } == [7] && onlyOne([], 8) { $0 } == [])
+    for (there, keys, left) in [([7, 8], 8, [8]), ([7, 8], 7, [7, 8]), ([7, 8], nil, [7, 8]), ([7, 9], 8, [7, 9]),
+                                ([7], 8, [7]), ([], 8, [])] as [([Int], Int?, [Int])] {
+        precondition(onlyOne(there, 8, keys: { keys }) { $0 } == left)
+    }
+    precondition(onlyOne([7, 8], 8, keys: { 8 }) { _ in nil } == [7, 8])
     for (told, plain) in [("Recibo", true), ("Recibo, Private Browsing", false), ("", false)] {
         precondition(surelyNotPrivate("com.apple.Safari", drawn: "Recibo", told: told) == plain)
     }
