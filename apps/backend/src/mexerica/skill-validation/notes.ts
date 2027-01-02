@@ -5,7 +5,7 @@ import type { Finding } from './finding'
 import type { SkillReadinessWarning } from './readiness'
 import type { ScanFailure, SkillScan } from './scan'
 
-type NoteCode = ScanFailure['reason'] | SkillReadinessWarning['code']
+export type NoteCode = ScanFailure['reason'] | SkillReadinessWarning['code']
 export type SkillNote = {
   code: NoteCode
   path: string
@@ -29,8 +29,9 @@ const ABOUT_SAFETY: ReadonlySet<NoteCode> = new Set<NoteCode>([
   'lookalike_link',
   'restricted_licence',
 ])
+
 /** Reasons whose place can be quoted. A secret is never repeated, and an image has no lines. */
-const QUOTED: ReadonlySet<NoteCode> = new Set<NoteCode>([
+export const QUOTED: ReadonlySet<NoteCode> = new Set<NoteCode>([
   ...ABOUT_SAFETY,
   'credential_transfer',
   'hidden_instruction',
@@ -42,16 +43,20 @@ const LOCATE_MS = 150
 
 const codeOf = (finding: Finding) => (finding.level === 'warn' ? finding.code : finding.reason)
 
-/** The fewest lines of `text` that still give the finding. */
-function locate(path: string, text: string, code: NoteCode, checkTime: () => void) {
-  const lines = text.split(/\r?\n/u)
+/** The fewest lines that still give the finding, from `start` up to `end`; null when there is none. */
+export function locate(
+  path: string,
+  lines: readonly string[],
+  code: NoteCode,
+  checkTime: () => void,
+) {
   const gives = (from: number, to: number) =>
     inspectText(path, lines.slice(from, to).join('\n'), checkTime).some(
       (finding) => codeOf(finding) === code,
     )
   let end = lines.length
 
-  if (!gives(0, end)) return {}
+  if (!gives(0, end)) return null
   for (let low = 1; low < end;) {
     const middle = (low + end) >> 1
 
@@ -67,7 +72,7 @@ function locate(path: string, text: string, code: NoteCode, checkTime: () => voi
     else high = middle - 1
   }
 
-  return { line: start + 1, text: lines.slice(start, end).join('\n').trim().slice(0, MAX_TEXT) }
+  return { start, end }
 }
 
 /** The reason of a refusal comes first. */
@@ -88,9 +93,13 @@ export function skillNotes(files: ReadonlyMap<string, Uint8Array>, scan: SkillSc
   return found.map((note) => {
     if (!QUOTED.has(note.code)) return note
     try {
-      const text = new TextDecoder().decode(files.get(note.path))
+      const lines = new TextDecoder().decode(files.get(note.path)).split(/\r?\n/u)
+      const found = locate(note.path, lines, note.code, checkTime)
 
-      return { ...note, ...locate(note.path, text, note.code, checkTime) }
+      if (!found) return note
+      const text = lines.slice(found.start, found.end).join('\n').trim().slice(0, MAX_TEXT)
+
+      return { ...note, line: found.start + 1, text }
     } catch {
       return note
     }

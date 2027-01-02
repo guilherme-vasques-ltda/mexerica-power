@@ -2,6 +2,7 @@
 import { QueryClientProvider } from '@tanstack/react-query'
 import { createRoot } from 'react-dom/client'
 
+import { analyzed, analyzing } from './analyzing'
 import { installing, shown } from './installing'
 
 const params = new URLSearchParams(location.search)
@@ -59,6 +60,9 @@ const skills = [
   ),
   skill('pdf', 'Use sempre que precisar ler, criar ou conferir arquivos PDF.', 12, 68_600, 12),
   skill('use-spark', 'Usa a CLI do Spark para listar e ler e-mails da pessoa.', 1, 54_400, 1),
+  ...(params.get('checkup') ? analyzed : []).map(([name, description]) =>
+    skill(name, description, 2, 9_800, 1),
+  ),
 ]
 const links = [
   {
@@ -186,6 +190,7 @@ const known: Record<string, (...args: unknown[]) => unknown> = {
       createdAt: day(9),
     })),
   ...installing,
+  ...analyzing(() => skills.map(({ name }) => name)),
   localSetupSources: () => ({}),
   mexericaSkillPackCapabilities: () => false,
   mexericaSkillLinkCapabilities: () => true,
