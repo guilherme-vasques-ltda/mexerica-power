@@ -78,7 +78,14 @@ export function SendQuestion({
         <Button variant="secondary" size="sm" onClick={() => answer(false)}>
           {t("Don't send|support report")}
         </Button>
-        <Button size="sm" disabled={clipped || !settled} onClick={() => answer(true)}>
+        <Button
+          size="sm"
+          disabled={clipped || !settled}
+          onClick={(event) => {
+            event.currentTarget.blur()
+            answer(true)
+          }}
+        >
           {t('Send message')}
         </Button>
       </div>
