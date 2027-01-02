@@ -302,6 +302,39 @@ test('on Windows a key that waited too long behind another step goes on in anoth
   assert.deepEqual([again.result.isError, again.steps.length], [true, 2])
 })
 
+test('on Windows a step refused because the front was being given back goes on in another part', async () => {
+  const HELD = 'prior desktop action has not released focus'
+  const actions = [type('cafe'), key('tab'), type('12'), key('enter')]
+  const held = failsAt(3, 4, HELD)
+  const { steps, result, doubt } = await run(actions, { replies: [held], took: 2100 })
+
+  assert.equal(result.isError, undefined)
+  assert.equal(doubt, undefined)
+  assert.deepEqual(
+    steps.map((part) => part.map(({ tool }) => tool)),
+    [
+      ['type_text', 'press_key', 'type_text', 'press_key'],
+      ['type_text', 'press_key'],
+    ],
+  )
+  const cases: Parameters<typeof run>[1][] = [
+    { replies: [{ ...held, uncertainExecution: true }] },
+    { replies: [failsAt(1, 4, HELD)] },
+    { replies: [held], platform: 'darwin' },
+    { replies: [held], refusals: ['no'] },
+  ]
+
+  for (const options of cases) {
+    const done = await run(actions, options)
+
+    assert.equal(done.result.isError, true, JSON.stringify(options))
+    assert.equal(done.steps.length, 1, JSON.stringify(options))
+  }
+  const again = await run(actions, { replies: [held, failsAt(1, 2, HELD)] })
+
+  assert.deepEqual([again.result.isError, again.steps.length], [true, 2])
+})
+
 test('on Windows a piece of a long text is never set as if it were the whole of it', async () => {
   const { sent, doubt, result } = await run([type('palavra '.repeat(60).trim())], {
     alone: true,

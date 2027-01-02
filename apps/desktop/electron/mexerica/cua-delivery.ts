@@ -38,6 +38,7 @@ const SETTLE_MS = 300
 const CUT = 'input interrupted: desktop changed after target validation'
 const MOVED = 'input interrupted: focus moved away from the guarded window'
 const EXPIRED = 'input interrupted: borrowed focus expired'
+const HELD = 'prior desktop action has not released focus'
 const UNFOCUSED = 'the addressed element did not acquire keyboard focus; no key was dispatched'
 const TYPING_NEXT =
   'Something opened while the text went in, such as a list of suggestions, so part of it may be there. Read the window again and put the whole text in that field with set_value, which replaces what it has.'
@@ -201,15 +202,12 @@ export async function deliver<T extends Result>(
       }
     }
     // Before its two seconds end, the loan only expires while the driver waits between two steps, so
-    // the key was not sent yet.
-    if (
-      windows &&
-      action?.tool === 'press_key' &&
-      at &&
-      took < LOAN_MS &&
-      retried !== action.step &&
-      said.includes(EXPIRED)
-    ) {
+    // the key was not sent yet. A step that asks for the window after that is refused before its
+    // first key or letter.
+    const late = action?.tool === 'press_key' && took < LOAN_MS && said.includes(EXPIRED)
+    const held = /^(?:press_key|type_text)$/u.test(action?.tool ?? '') && said.includes(HELD)
+
+    if (windows && action && at && retried !== action.step && (late || held)) {
       retried = action.step
       parts.unshift(part.slice(at))
       content.push(note('The app took long between two steps, so the rest went in another part.'))
