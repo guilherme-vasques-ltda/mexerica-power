@@ -46,7 +46,7 @@ describe('Box tool guards', () => {
     expect((await machines.listTeam('team1'))[0]?.expiresAt).toBeUndefined()
   })
 
-  test('a machine at a provider with a driver is not ordered from a conversation yet', async () => {
+  test('a driver without team account support cannot be ordered from a conversation', async () => {
     const { deps, driver } = setup()
 
     await expect(createDriverBox(person, 'fake', deps)).rejects.toThrow('cannot be created')
@@ -57,7 +57,7 @@ describe('Box tool guards', () => {
     expect(await driver.state({ machineId: 'fake-1' })).toBe('gone')
   })
 
-  test('a machine that cannot be ordered yet reaches neither the account limit nor its count', async () => {
+  test('a machine that cannot be ordered reaches neither the account limit nor its count', async () => {
     const { deps, spent } = setup()
     const asked: string[] = []
 
