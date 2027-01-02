@@ -55,12 +55,13 @@ async function mount(
     button: (name: string) => void,
     text: () => string,
     key: (button: string, key: string) => boolean,
-  ) => void,
+  ) => void | Promise<void>,
   focusWarning?: string,
 ) {
   const container = dom.document.createElement('div')
   const root = createRoot(container as unknown as HTMLElement)
   const actions: CornerBrowserAction[] = []
+  dom.document.body.append(container)
 
   try {
     await act(() =>
@@ -73,7 +74,7 @@ async function mount(
         />,
       ),
     )
-    exercise(
+    await exercise(
       (name) => {
         const control = [...container.querySelectorAll('button')].find(
           (button) => (button.getAttribute('aria-label') ?? button.textContent) === name,
@@ -99,6 +100,7 @@ async function mount(
     return actions
   } finally {
     await act(() => root.unmount())
+    container.remove()
   }
 }
 
@@ -149,6 +151,25 @@ test('the focus warning belongs only to the current send question', async () => 
       assert.equal(key('Send message', ' '), true)
     }),
     [],
+  )
+  assert.deepEqual(
+    await mount(
+      state,
+      async (button) => {
+        await act(() => new Promise((resolve) => setTimeout(resolve, 720)))
+        const send = [...dom.document.querySelectorAll('button')].find(
+          (item) => item.textContent === 'Send message',
+        )
+
+        assert.ok(send)
+        send.focus()
+        assert.equal(dom.document.activeElement, send)
+        button('Send message')
+        assert.notEqual(dom.document.activeElement, send)
+      },
+      'current',
+    ),
+    [{ type: 'answer', id: 'current', yes: true }],
   )
 })
 
