@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { pushNavigation, replaceNavigation } from '../../../lib/navHistory.ts'
 import { isFreshTeamTab, navigationSnapshot } from '../../workspaceTabFactory.ts'
 
@@ -62,7 +63,9 @@ export function closeTabIn(bucket: TabBucket, tabId: string): TabBucket {
   if (bucket.tabs.length === 1) return { ...bucket, tabs: [], activeTabId: null, dockOpen: false }
   const tabs = bucket.tabs.filter((tab) => tab.id !== tabId)
   const activeTabId =
-    bucket.activeTabId === tabId ? (tabs[Math.max(0, index - 1)]?.id ?? null) : bucket.activeTabId
+    bucket.activeTabId === tabId
+      ? (bucket.recentTabIds?.find((id) => id !== tabId) ?? tabs[Math.max(0, index - 1)].id)
+      : bucket.activeTabId
 
   return { ...bucket, tabs, activeTabId }
 }

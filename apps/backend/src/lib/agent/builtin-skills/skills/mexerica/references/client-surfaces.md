@@ -107,6 +107,8 @@ The tab count opens the list of pages. Choose a page, duplicate the active tab, 
 
 To see two conversations side by side, drag one from the sidebar to an edge of the conversation area. Drop it in the middle of a pane to open it there. If it is already open in another pane, the hint says the two conversations will swap places before you let go, the same as when you drag a pane by the handle at its top. In presentation mode the hint does not show their names. Press Esc while dragging to cancel. This needs an updated Desktop app. An older one swaps them but says **Open here**.
 
+Closing the active tab in a desktop dock returns to the most recently visited tab still open in that dock. If none has been visited, it selects the tab to the left, or the tab to the right when closing the first tab. Closing a background tab keeps the current selection. Each split pane remembers its own visits.
+
 Opening a **New tab** alongside an Agent or Job chat gives access to:
 
 - **Projects** (when enabled on the server)

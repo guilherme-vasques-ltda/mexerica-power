@@ -1975,6 +1975,32 @@
         "ur": "Windows پر ڈیسک ٹاپ ایپ اب آپ کے یوزر فولڈر میں fnm، mise، nvm-windows یا Scoop سے انسٹال کیے گئے AI پروگرام ڈھونڈ لیتی ہے، اور یہ نہیں کہتی کہ انہیں انسٹال کرنا باقی ہے۔",
         "gn": "Windows-pe, Desktop ko’ág̃a ojuhu umi programa IA oñemohendáva fnm, mise, nvm-windows térã Scoop rupive nde carpeta de usuario-pe, ha nde’ivéima oñemohenda va’erãha."
       }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "Close the active tab to return to the last tab you used that is still open.",
+        "pt-BR": "Ao fechar a aba atual, volte à última aba usada que ainda está aberta.",
+        "pt-PT": "Ao fechar o separador atual, volta para o último separador que usaste e ainda está aberto.",
+        "es": "Al cerrar la pestaña activa, vuelve a la última pestaña que usaste y que sigue abierta.",
+        "es-AR": "Al cerrar la pestaña activa, volvés a la última pestaña que usaste y que sigue abierta.",
+        "fr": "Fermez l’onglet actif pour revenir au dernier onglet utilisé encore ouvert.",
+        "it": "Chiudi la scheda attiva per tornare all’ultima scheda usata che è ancora aperta.",
+        "de": "Beim Schließen des aktiven Tabs kehrst du zum zuletzt benutzten noch offenen Tab zurück.",
+        "pl": "Po zamknięciu aktywnej karty wrócisz do ostatnio używanej karty, która nadal jest otwarta.",
+        "ru": "После закрытия активной вкладки вы вернётесь к последней использованной вкладке, которая ещё открыта.",
+        "uk": "Після закриття активної вкладки ви повернетеся до останньої використаної вкладки, яка ще відкрита.",
+        "id": "Tutup tab aktif untuk kembali ke tab terakhir yang Anda gunakan dan masih terbuka.",
+        "ja": "現在のタブを閉じると、直前に使った、まだ開いているタブに戻ります。",
+        "ko": "현재 탭을 닫으면 마지막으로 사용한 탭 중 아직 열려 있는 탭으로 돌아갑니다.",
+        "zh-CN": "关闭当前标签页后，会返回最近使用且仍处于打开状态的标签页。",
+        "zh-TW": "關閉目前的分頁後，會回到最近使用且仍開啟的分頁。",
+        "th": "เมื่อปิดแท็บปัจจุบัน คุณจะกลับไปยังแท็บที่ใช้ล่าสุดซึ่งยังเปิดอยู่",
+        "hi": "मौजूदा टैब बंद करने पर आप इस्तेमाल किए गए पिछले टैब पर लौटेंगे, अगर वह अब भी खुला है।",
+        "bn": "বর্তমান ট্যাব বন্ধ করলে শেষবার ব্যবহার করা খোলা ট্যাবে ফিরে যাবেন।",
+        "ur": "موجودہ ٹیب بند کرنے پر آخری بار استعمال کیا گیا وہ ٹیب کھلتا ہے جو اب بھی کھلا ہو۔",
+        "gn": "Embotývo pe tendayke oĩhápe, ejevy pe tendayke reipuru ramovévape ojepe’a gueteríramo."
+      }
     }
   ]
 }
