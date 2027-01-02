@@ -70,7 +70,9 @@ const join = (a: Box, b: Box): Box => {
 }
 const wordsOf = ({ name, text }: AroundItem) => (text ?? name ?? '').replace(/\s+/gu, ' ').trim()
 const fileIn = (text: string) =>
-  FILES.has(/^\S.*[^\s.]\.(\w+)$|^\S\.(\w+)$/u.exec(text)?.slice(1).find(Boolean)?.toLowerCase() ?? '')
+  FILES.has(
+    /^\S.*[^\s.]\.(\w+)$|^\S\.(\w+)$/u.exec(text)?.slice(1).find(Boolean)?.toLowerCase() ?? '',
+  )
     ? text
     : null
 /** "Remove beach.jpg" names the file too. */
