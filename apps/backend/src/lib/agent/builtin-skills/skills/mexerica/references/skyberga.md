@@ -35,6 +35,7 @@ With **Allow the modes that act** on (the default), a session opens in the mode 
 
 - **Opening an app or site:** on Mac, use the name you see in Finder or a common short name like Chrome. Skyberga leaves a protected destination for you to open yourself.
 - **When the browser needs you:** do the step yourself in the browser, then ask Skyberga to continue with the rest. There is nothing to approve in the panel.
+- **Checking the recipient in Edge on Windows:** Skyberga uses the page in front and checks that the heading and the message field name the same person. It recognizes recipient labels in English, Portuguese and Spanish. If it cannot check the recipient or the page changes, check it yourself. In the Windows preview, the final send is still yours.
 - **When the screen changes:** a page that goes on to the next one, a window that opens or a button that takes a while is normal. Skyberga looks again and goes on by itself. If it still cannot find what it needs, it says so and does not repeat what may already have been sent.
 - **Filling forms:** Skyberga can type longer text and fill more fields across open windows. It can still leave a field for you to finish.
 - **Pause and stop:** press **`Esc` twice (`Esc Esc`)** anytime, in any app, to pause right away; **Continue** goes on. **Stop** ends the session. Moving your mouse does not stop it. A macOS password field in focus (Secure Input) pauses Skyberga automatically.
