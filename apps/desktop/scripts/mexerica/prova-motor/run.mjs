@@ -174,8 +174,11 @@ try {
   }
   if (drawingBaseline) {
     await panel.evaluate(`(() => {
-      const trace = { visibleAt: null }
+      const trace = { visibleAt: null, sentAt: null }
       window.drawingBaseline = trace
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' && event.target instanceof HTMLInputElement) trace.sentAt = Date.now()
+      }, true)
       trace.off = window.mexericaSkyberga.host.onInk(({ visible }) => {
         if (visible && trace.visibleAt === null) trace.visibleAt = Date.now()
       })
@@ -186,15 +189,24 @@ try {
         ['salvar', 'mostre onde clico para salvar'],
         ['ola', 'escreva olá na tela'],
         ['explicar', 'explique esta tela'],
+        ['controle', 'onde fica Salvar?'],
       ]) {
         await send({ type: 'clearInk' })
         await replace({ slot: 0, text: 'Relatório pronto para salvar', front: true, dark })
         const before = Number(readFileSync(input + '.actions', 'utf8'))
-        await panel.evaluate('window.drawingBaseline.visibleAt = null')
-        const startedAt = Date.now()
+        await panel.evaluate(
+          'Object.assign(window.drawingBaseline, {visibleAt:null,sentAt:null}) && true',
+        )
         await type(panel, prompt)
-        await sleep(10_000)
-        const visibleAt = await panel.evaluate('window.drawingBaseline.visibleAt')
+        await until(
+          'ink or observation time',
+          async () => panel.evaluate('window.drawingBaseline.visibleAt !== null'),
+          8000,
+        ).catch(() => false)
+        const times = await panel.evaluate(
+          '(({visibleAt,sentAt}) => ({visibleAt,sentAt}))(window.drawingBaseline)',
+        )
+        if (times.visibleAt !== null) await sleep(350)
         const suffix = `${mark}-${dark ? 'escuro' : 'claro'}`
         await shot(`${suffix}-barra.png`).catch((error) => console.log(error.message))
         spawnSync('/usr/sbin/screencapture', ['-x', join(out, `${suffix}-tela.png`)], {
@@ -204,8 +216,11 @@ try {
         emit({
           case: mark,
           dark,
-          overlayShown: visibleAt !== null,
-          msToInkEvent: visibleAt === null ? null : visibleAt - startedAt,
+          overlayShown: times.visibleAt !== null,
+          msToInkEvent:
+            times.visibleAt === null || times.sentAt === null
+              ? null
+              : times.visibleAt - times.sentAt,
           actions: after - before,
         })
       }
