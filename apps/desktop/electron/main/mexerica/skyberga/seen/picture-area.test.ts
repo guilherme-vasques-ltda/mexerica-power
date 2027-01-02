@@ -45,13 +45,19 @@ const FIELD = 'AXTextField'
 
 test('an ordinary page gives a picture of the page alone', () => {
   assert.deepEqual(shown({}, ['AXImage'], ['AXButton', 'Directions']), page)
-  assert.deepEqual(shown({}, [TEXT, 'Fill #FF8800'], [FIELD, 'Name']), page)
+  for (const text of ['Fill #FF8800', '#333333', 'Order #482913'])
+    assert.deepEqual(shown({}, [TEXT, text], [FIELD, 'Name']), page, text)
 })
 
 test('a secret written on the page, or a field that asks for one, gives none', () => {
   const pages: [role: string, label?: string][][] = [
     [[TEXT, 'Seu código de verificação é 482913']],
     [[TEXT, 'Your verification code is 482913']],
+    [[TEXT, 'Seu código de verificação é #482913']],
+    [
+      [TEXT, 'Código'],
+      [TEXT, '#482913'],
+    ],
     [[TEXT, '4111 1111 1111 1111']],
     [[TEXT, 'Senha: girassol22']],
     [['AXSecureTextField']],
@@ -80,7 +86,12 @@ test('money, vaults, tests of a person and pages inside the page give none', () 
   ])
     assert.equal(shown({ windowTitle, site }, [TEXT, 'Saldo']), null, site)
   assert.equal(shown({ appName: 'BTG Pactual', bundleId: 'com.btgpactual.app' }), null)
-  for (const label of ['Verify you are human', 'Confirme que você é humano', 'Não sou um robô'])
+  for (const label of [
+    'Verify you are human',
+    'Confirme que você é humano',
+    'Sou humano',
+    'Não sou um robô',
+  ])
     assert.equal(shown({}, ['AXCheckBox', label]), null, label)
   assert.equal(shown({}, ['AXWebArea', '']), null)
 })

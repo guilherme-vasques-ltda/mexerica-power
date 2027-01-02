@@ -27,9 +27,10 @@ const OTHER_COMPUTERS = [
   'org.virtualbox',
 ]
 const HUMAN =
-  /captcha|turnstile|\b(?:robot|robo|(?:you are|you're|voce e|eres|es) (?:a )?human[oa]?)\b/u
-/** A colour, as an app of drawing writes it, is no secret. */
-const COLOUR = /(?<![\p{L}\p{N}#])#[0-9a-f]{6}(?![\p{L}\p{N}])/giu
+  /captcha|turnstile|\b(?:robot|robo|(?:you are|you're|i am|i'm|voce e|sou|eres|es|soy) (?:a )?human[oa]?)\b/u
+/** A colour, as an app of drawing writes it, is no secret. Of digits only, just a grey: "#482913" may be a code. */
+const COLOUR = /(?<![\p{L}\p{N}#])#(?:(?=\d*[a-f])[0-9a-f]{6}|(\d\d)\1\1)(?![\p{L}\p{N}])/giu
+const plainCode = (text: string) => text.replace(COLOUR, '').replace(/#(?=\d)/gu, '')
 const FIELD = /^AX(?:TextField|TextArea|ComboBox)$/
 
 function within(area: Bounds, window: Bounds): Bounds | null {
@@ -60,7 +61,7 @@ export function pictureArea(snapshot: AxSnapshot): Bounds | null {
 
   if (
     showsTotal(texts) ||
-    texts.some((text) => HUMAN.test(normalize(text)) || holdsSecret(text.replace(COLOUR, '')))
+    texts.some((text) => HUMAN.test(normalize(text)) || holdsSecret(plainCode(text)))
   )
     return null
   // A field with no name goes by the text before it.
