@@ -12,8 +12,11 @@ const work = await mkdtemp(join(tmpdir(), 'send-once-mac-'))
 
 await mkdir(output, { recursive: true })
 try {
-  if (!existsSync(join(here, '../../../electron/main/mexerica/skyberga/form-buttons.ts')))
-    execFileSync('git', ['sparse-checkout', 'add', 'apps/desktop/electron/main/mexerica/skyberga'], {
+  if (!existsSync(join(here, '../../../electron/main/mexerica/skyberga/form-buttons.ts')) ||
+      !existsSync(join(here, '../../../../../packages/skyberga/src/v1.3.ts')))
+    execFileSync('git', [
+      'sparse-checkout', 'add', 'apps/desktop/electron/main/mexerica/skyberga', 'packages/skyberga',
+    ], {
       stdio: 'inherit',
     })
   const config = join(work, 'tls.cnf')
