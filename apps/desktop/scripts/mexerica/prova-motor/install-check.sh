@@ -69,6 +69,14 @@ sudo ditto "$app" "$installed"
 sudo chown -R "$(id -u):$(id -g)" "$installed"
 xattr -dr com.apple.quarantine "$installed" 2>/dev/null || true
 test -s "$installed/Contents/Resources/chrome-extension/page-document.js"
+step=auth-fixture-dependencies
+log="$tool/auth-fixture-install.log"
+brew tap mongodb/brew >"$log" 2>&1
+brew install mongodb-community@8.0 >>"$log" 2>&1
+export PATH="$(brew --prefix mongodb-community@8.0)/bin:$PATH"
+export MONGOD="$(command -v mongod)"
+(cd ../backend && bun install --frozen-lockfile) >>"$log" 2>&1
+(cd ../.. && bunx playwright-core install chromium --no-shell) >>"$log" 2>&1
 step=keychain
 log=
 previous_default=$(security default-keychain -d user 2>/dev/null | xargs || true)
@@ -98,7 +106,13 @@ step=enabled-smoke
 enabled=0
 node scripts/mexerica/prova-motor/open-installed.mjs "$installed" "$out" enabled 2>&1 |
   tee "$out/installed-enabled.log" || enabled=$?
-if [ "$enabled" = 0 ] && [ "$disabled" = 0 ]; then exit 0; fi
+if [ "$enabled" = 0 ] && [ "$disabled" = 0 ]; then
+  step=authenticated-pages
+  export E2E_ARTIFACTS="$tool/auth-fixture"
+  mkdir -p "$E2E_ARTIFACTS"
+  (cd ../.. && node --experimental-strip-types scripts/e2e/installed-chrome-pages.mts "$installed" "$out")
+  exit 0
+fi
 step=control-smoke
 mkdir -p "$tool/control"
 ditto -x -k "$tool/runtime.zip" "$tool/control"
