@@ -1,8 +1,12 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import { realpathSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
 const avatarRoot = fileURLToPath(new URL('../../brand/assets/mexeriquinhas/', import.meta.url))
+const fontRoot = realpathSync(
+  new URL('./node_modules/@fontsource-variable/nunito/files/', import.meta.url),
+)
 
 export default defineConfig({
   root: 'test-fixtures/skyberga',
@@ -28,6 +32,6 @@ export default defineConfig({
     host: '127.0.0.1',
     port: 52393,
     strictPort: true,
-    fs: { allow: ['../..', avatarRoot] },
+    fs: { allow: ['../..', avatarRoot, fontRoot] },
   },
 })

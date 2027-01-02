@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
-import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
@@ -11,6 +11,7 @@ import { chromePageServer } from '../../electron/main/mexerica/skyberga/chrome-p
 import { PAGE_DISCOVERY, pageKeyPair } from '../../shared/mexerica/skyberga-chrome-wire.ts'
 
 const extension = resolve('build/chrome-extension')
+const out = process.env.SKYBERGA_POPUP_SHOTS
 const manifest = JSON.parse(await readFile(join(extension, 'manifest.json'), 'utf8'))
 const extensionId = createHash('sha256')
   .update(Buffer.from(manifest.key, 'base64'))
@@ -36,6 +37,7 @@ try {
   browser = await chromium.launchPersistentContext(home, {
     channel: 'chromium',
     executablePath: process.env.CHROME,
+    locale: 'pt-BR',
     args: [`--disable-extensions-except=${extension}`, `--load-extension=${extension}`],
   })
   const page = browser.pages()[0] ?? (await browser.newPage())
@@ -43,6 +45,11 @@ try {
 
   await page.goto(origin)
   await popup.goto(`chrome-extension://${extensionId}/popup.html`)
+  await popup
+    .locator('#status')
+    .filter({ hasText: /^Disconnected$/u })
+    .waitFor()
+  await popup.locator('#skyberga-page-status').waitFor({ state: 'hidden' })
   const invitation = transport.invite(async () => true)
   const paired = await popup.evaluate(
     async (invite) =>
@@ -70,6 +77,31 @@ try {
 
   assert.deepEqual(permission.sites, [origin])
   assert.equal(permission.enabled, true)
+  await popup.setViewportSize({ width: 376, height: 600 })
+  await popup.reload()
+  const status = popup.locator('#skyberga-page-status')
+
+  await status.filter({ hasText: /^Skyberga conectada$/u }).waitFor()
+  await popup.locator('#status').waitFor({ state: 'hidden' })
+  if (out) {
+    await mkdir(out, { recursive: true })
+    for (const colorScheme of ['light', 'dark']) {
+      await popup.emulateMedia({ colorScheme })
+      await popup.locator('main').screenshot({
+        path: join(out, `popup-${colorScheme}.png`),
+        animations: 'disabled',
+      })
+    }
+  }
+  const agent = popup.getByText('Agente', { exact: true })
+
+  await agent.click()
+  await popup
+    .locator('#status')
+    .filter({ hasText: /^Disconnected$/u })
+    .waitFor()
+  await agent.click()
+  await page.bringToFront()
   const request = randomUUID()
   const { signal } = new AbortController()
   const discovery = transport.begin({ ...PAGE_DISCOVERY, request }, () => true)
@@ -221,15 +253,12 @@ try {
     state: 'answered',
     data: { ok: false, otherSite: true },
   })
-  const disabled = await popup.evaluate(async () =>
-    chrome.runtime.sendMessage({
-      type: 'page-permission',
-      change: { enabled: false, scope: 'selected' },
-    }),
-  )
-
-  assert.equal(disabled.enabled, false)
+  await popup.getByRole('button', { name: 'Desconectar', exact: true }).click()
+  await status.filter({ hasText: /^Skyberga desconectada$/u }).waitFor()
+  assert.equal(await popup.getByRole('switch').isChecked(), false)
   assert.equal(await linked(popup), false)
+  await popup.reload()
+  await status.filter({ hasText: /^Skyberga desconectada$/u }).waitFor()
   assert.equal(
     transport.begin({ ...PAGE_DISCOVERY, request }, () => true),
     null,

@@ -9,6 +9,8 @@ import { SettingsRow } from '../voice/SettingsCard'
 
 import { skyLanguage } from './copy'
 
+import './chrome-page-setup.css'
+
 import type {
   ChromePagePermission,
   ChromePageScope,
@@ -67,7 +69,7 @@ export function ChromePageSetup({ open, initial = 'selected', onDismiss, onConti
         </div>
       }
     >
-      <div className="space-y-4 px-5 py-4 text-[13px]" dir={copy.dir}>
+      <div data-skyberga-chrome-setup="" className="space-y-4 px-5 py-4 text-[13px]" dir={copy.dir}>
         <div className="flex items-center gap-3">
           <Switch checked={allow} label={copy.allow} onChange={setAllow} />
           <span className="font-semibold text-main">{copy.allow}</span>

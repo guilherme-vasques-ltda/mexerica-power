@@ -1,0 +1,3 @@
+body:has([role='dialog'] [data-skyberga-chrome-setup]) [data-toast-kind='approval-default'] {
+  display: none;
+}

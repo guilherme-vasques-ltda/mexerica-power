@@ -20,6 +20,10 @@ Skyberga is Mexerica's floating screen assistant (its screen-control component s
 
 Where **Point** is available, after you confirm a crop the bar and answer card say **Sending the crop**. The same card then says **Thinking** until the answer starts to appear.
 
+## Chrome pages preview on Mac
+
+If **Use pages through Chrome** appears in Skyberga Settings, choose **Only selected sites** or **All sites**, then continue in Chrome to connect the local Desktop extension. The popup shows whether **Skyberga** is connected. The **Agent** section is separate. Use **Disconnect** to turn off only Skyberga's access. The connection alone does not let Skyberga act: the local page is used only for your request in **Act**, on the tab in front. Changing tabs or sites stops that request.
+
 ## macOS Permissions Required
 
 - **Screen Recording:** lets Skyberga see what you point at (requires reopening the app after granting).

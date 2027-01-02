@@ -34,9 +34,22 @@ h1 {
   height: 32px;
   object-fit: contain;
 }
-#status {
+#status,
+#skyberga-page-status {
   margin-inline-start: auto;
   font-size: 12px;
+}
+main:has(#skyberga-page-permission:not([hidden])) {
+  box-sizing: border-box;
+  width: min(376px, 100%);
+}
+.popup-agent summary {
+  cursor: pointer;
+  font-size: 12px;
+  color: color-mix(in srgb, CanvasText 78%, Canvas);
+}
+.popup-agent[open] > :not(summary) {
+  margin-block-start: 10px;
 }
 label {
   display: block;
@@ -133,14 +146,16 @@ li button {
   flex: 0 0 auto;
   accent-color: #b4530a;
 }
-.sky-chrome-sites {
+.sky-chrome-sites,
+.sky-chrome-footer {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: 8px;
 }
 .sky-chrome-sites summary,
-.sky-chrome-sites button {
+.sky-chrome-sites button,
+.sky-chrome-footer button {
   border: 1px solid color-mix(in srgb, CanvasText 20%, Canvas);
   border-radius: 7px;
   padding: 7px 9px;
@@ -148,7 +163,8 @@ li button {
   color: CanvasText;
   cursor: pointer;
 }
-.sky-chrome-sites button {
+.sky-chrome-sites button,
+.sky-chrome-footer button {
   font-weight: 650;
 }
 .sky-chrome-private {

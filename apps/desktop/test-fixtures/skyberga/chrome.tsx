@@ -34,8 +34,9 @@ if (params.get('view') === 'keys') {
 } else if (params.get('view') === 'popup') {
   await import('../../chrome-extension/popup.css')
   const { mountChromePagePopup } = await import('../../chrome-extension/mexerica/page-popup')
-  let setting: ChromePagePermission = {
+  let setting: ChromePagePermission & { connected: boolean } = {
     available: true,
+    connected: true,
     enabled: true,
     scope: 'selected',
     sites: ['https://example.org'],
@@ -52,8 +53,8 @@ if (params.get('view') === 'keys') {
   face.src = '/mexerica/mexeriquinhas/berga/128/livre-1.webp'
   face.alt = ''
   title.textContent = 'Mexerica'
-  status.id = 'status'
-  status.textContent = 'Desktop conectado'
+  status.id = 'skyberga-page-status'
+  status.role = 'status'
   section.id = 'skyberga-page-permission'
   fixture.style.cssText = 'width:378px;margin:18px auto;border:1px solid #e2e4e9;border-radius:16px'
   header.append(face, title, status)
@@ -63,7 +64,7 @@ if (params.get('view') === 'keys') {
       setting =
         'addOpenSite' in change
           ? { ...setting, sites: [...setting.sites, 'https://example.test'] }
-          : { ...setting, ...change }
+          : { ...setting, ...change, connected: change.enabled }
     }
 
     return setting
@@ -72,22 +73,50 @@ if (params.get('view') === 'keys') {
   await import('@fontsource-variable/nunito')
   await import('../../src/index.css')
   const { ChromePageSetup } = await import('../../src/mexerica/skyberga/ChromePageSetup')
+  const { ToastProvider } = await import('../../src/components/ui/ToastProvider')
+  const { toast } = await import('../../src/components/ui/toast')
 
   function Fixture() {
-    const [open, setOpen] = useState(true)
+    const withNotice = params.has('notice')
+    const [open, setOpen] = useState(!withNotice)
 
     return (
-      <ChromePageSetup
-        open={open}
-        onDismiss={() => setOpen(false)}
-        onContinue={(scope) => {
-          document.body.dataset.scope = scope
+      <>
+        {withNotice && (
+          <>
+            <button
+              type="button"
+              onClick={() =>
+                toast.info(
+                  'As ações agora são aprovadas automaticamente',
+                  'Comandos perigosos ainda pedem confirmação. Você pode mudar isso nos Ajustes.',
+                  { timeoutMs: 0, kind: 'approval-default' },
+                )
+              }
+            >
+              Mostrar aviso
+            </button>
+            <button type="button" onClick={() => setOpen(true)}>
+              Abrir consentimento
+            </button>
+          </>
+        )}
+        <ChromePageSetup
+          open={open}
+          onDismiss={() => setOpen(false)}
+          onContinue={(scope) => {
+            document.body.dataset.scope = scope
 
-          return Promise.resolve(true)
-        }}
-      />
+            return Promise.resolve(true)
+          }}
+        />
+      </>
     )
   }
 
-  createRoot(fixture).render(<Fixture />)
+  createRoot(fixture).render(
+    <ToastProvider>
+      <Fixture />
+    </ToastProvider>,
+  )
 }

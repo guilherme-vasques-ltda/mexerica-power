@@ -1,0 +1,25 @@
+import type { Locale } from '../../src/i18n/languages.ts'
+
+export const popupCopy = {
+  en: ['Skyberga connected', 'Skyberga disconnected', 'Agent', 'Disconnect'],
+  'pt-BR': ['Skyberga conectada', 'Skyberga desconectada', 'Agente', 'Desconectar'],
+  'pt-PT': ['Skyberga ligada', 'Skyberga desligada', 'Agente', 'Desligar'],
+  es: ['Skyberga conectada', 'Skyberga desconectada', 'Agente', 'Desconectar'],
+  'es-AR': ['Skyberga conectada', 'Skyberga desconectada', 'Agente', 'Desconectar'],
+  fr: ['Skyberga connectée', 'Skyberga déconnectée', 'Agent', 'Déconnecter'],
+  it: ['Skyberga connessa', 'Skyberga disconnessa', 'Agente', 'Disconnetti'],
+  de: ['Skyberga verbunden', 'Skyberga nicht verbunden', 'Agent', 'Trennen'],
+  pl: ['Skyberga połączona', 'Skyberga rozłączona', 'Agent', 'Rozłącz'],
+  ru: ['Skyberga подключена', 'Skyberga отключена', 'Агент', 'Отключить'],
+  uk: ['Skyberga підключена', 'Skyberga відключена', 'Агент', 'Відключити'],
+  'zh-TW': ['Skyberga 已連線', 'Skyberga 未連線', '代理程式', '中斷連線'],
+  'zh-CN': ['Skyberga 已连接', 'Skyberga 未连接', '智能体', '断开连接'],
+  ja: ['Skyberga 接続済み', 'Skyberga 未接続', 'エージェント', '切断'],
+  ko: ['Skyberga 연결됨', 'Skyberga 연결 안 됨', '에이전트', '연결 해제'],
+  th: ['เชื่อมต่อ Skyberga แล้ว', 'ไม่ได้เชื่อมต่อ Skyberga', 'เอเจนต์', 'ยกเลิกการเชื่อมต่อ'],
+  id: ['Skyberga terhubung', 'Skyberga terputus', 'Agen', 'Putuskan sambungan'],
+  hi: ['Skyberga जुड़ी है', 'Skyberga जुड़ी नहीं है', 'एजेंट', 'कनेक्शन तोड़ें'],
+  bn: ['Skyberga সংযুক্ত', 'Skyberga সংযুক্ত নয়', 'এজেন্ট', 'সংযোগ বিচ্ছিন্ন করুন'],
+  ur: ['Skyberga منسلک ہے', 'Skyberga منسلک نہیں ہے', 'ایجنٹ', 'رابطہ منقطع کریں'],
+  gn: ['Skyberga joajuha', 'Skyberga ndojoajúi', 'Agente', 'Joajuha pe’a'],
+} as const satisfies Record<Locale, readonly [string, string, string, string]>

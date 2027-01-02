@@ -1,9 +1,11 @@
 import { normalizeOrigin } from '../electron/mexerica/cua-browser-policy.ts'
+import { chromePageCopy } from '../shared/mexerica/skyberga-chrome-copy.ts'
 import { isRecord } from '../src/mexerica/chrome-agent/arguments.ts'
 import { MAX_ORIGINS } from '../src/mexerica/chrome-agent/contract.ts'
 
 import { chrome } from './chrome-api.ts'
 import { mountChromePagePopup } from './mexerica/page-popup.ts'
+import { popupCopy } from './mexerica/page-popup-copy.ts'
 import { permissionPattern } from './navigation.ts'
 
 function node<T extends HTMLElement>(id: string): T {
@@ -27,9 +29,26 @@ declare const __SKYBERGA_CHROME_PAGES__: boolean
 
 const chromePages = typeof __SKYBERGA_CHROME_PAGES__ !== 'undefined' && __SKYBERGA_CHROME_PAGES__
 
-if (chromePages) void mountChromePagePopup(pageSettings, navigator.language)
 let origins: string[] = []
 let connected = false
+
+async function showChromePages(): Promise<void> {
+  await mountChromePagePopup(pageSettings, navigator.language)
+  if (pageSettings.hidden || pageSettings.nextElementSibling?.classList.contains('popup-agent'))
+    return
+  const { lang, dir } = chromePageCopy(navigator.language)
+  const agent = document.createElement('details')
+  const summary = document.createElement('summary')
+
+  agent.className = 'popup-agent'
+  summary.lang = lang
+  summary.dir = dir
+  summary.textContent = popupCopy[lang][2]
+  agent.append(summary, status, form, list, pair, handBack, stop)
+  pageSettings.after(agent)
+}
+
+if (chromePages) void showChromePages()
 
 async function update(): Promise<void> {
   const result = await chrome.runtime.sendMessage({ type: 'status' })
@@ -100,8 +119,7 @@ document.addEventListener('paste', (event) => {
     void chrome.runtime
       .sendMessage({ type: 'page-pair', invite: invite.slice('skyberga.'.length) })
       .then(async (result) => {
-        if (isRecord(result) && result.ok === true)
-          await mountChromePagePopup(pageSettings, navigator.language)
+        if (isRecord(result) && result.ok === true) await showChromePages()
       })
       .catch(failed)
 

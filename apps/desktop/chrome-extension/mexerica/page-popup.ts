@@ -2,6 +2,8 @@ import { chromePageCopy } from '../../shared/mexerica/skyberga-chrome-copy.ts'
 import { readChromePagePermission } from '../../shared/mexerica/skyberga-chrome-permission.ts'
 import { chrome } from '../chrome-api.ts'
 
+import { popupCopy } from './page-popup-copy.ts'
+
 import type {
   ChromePagePermission,
   ChromePagePermissionChange,
@@ -10,6 +12,15 @@ import type {
 
 type Exchange = (change?: ChromePagePermissionChange) => Promise<unknown>
 
+function readState(raw: unknown) {
+  const permission = readChromePagePermission(raw)
+
+  if (!permission) return null
+  const connected = !!raw && typeof raw === 'object' && 'connected' in raw && raw.connected === true
+
+  return { ...permission, connected }
+}
+
 export async function mountChromePagePopup(
   container: HTMLElement,
   language: string,
@@ -17,7 +28,9 @@ export async function mountChromePagePopup(
 ): Promise<void> {
   const doc = container.ownerDocument
   const text = chromePageCopy(language)
-  const state = await exchange().then(readChromePagePermission, () => null)
+  const [linked, unlinked, , disconnect] = popupCopy[text.lang]
+  const status = doc.getElementById('skyberga-page-status')
+  const state = await exchange().then(readState, () => null)
 
   if (!state?.available) return
   container.dir = text.dir
@@ -28,7 +41,7 @@ export async function mountChromePagePopup(
   if (face) face.hidden = false
   let busy = false
 
-  function render(shown: ChromePagePermission, error = false) {
+  function render(shown: ChromePagePermission & { connected: boolean }, error = false) {
     const label = doc.createElement('label')
     const toggle = doc.createElement('input')
     const tip = doc.createElement('p')
@@ -41,12 +54,21 @@ export async function mountChromePagePopup(
     const sites = doc.createElement('div')
     const protectedText = doc.createElement('p')
     const footer = doc.createElement('p')
+    const actions = doc.createElement('div')
+    const unlink = doc.createElement('button')
     const problem = doc.createElement('p')
 
+    if (status) {
+      status.dir = text.dir
+      status.lang = text.lang
+      status.textContent = shown.connected ? linked : unlinked
+      status.hidden = false
+    }
     label.className = 'sky-chrome-switch'
     toggle.type = 'checkbox'
     toggle.role = 'switch'
-    toggle.checked = shown.enabled
+    toggle.checked = shown.connected && shown.enabled
+    toggle.disabled = !shown.connected
     toggle.setAttribute('aria-describedby', 'sky-chrome-tip')
     label.append(toggle, text.allow)
     tip.id = 'sky-chrome-tip'
@@ -69,7 +91,7 @@ export async function mountChromePagePopup(
       row.append(option, text[scope])
       choices.append(row)
     }
-    choices.hidden = !shown.enabled
+    choices.hidden = !toggle.checked
     summary.textContent = text.sites
     for (const site of shown.sites) {
       const item = doc.createElement('li')
@@ -86,12 +108,21 @@ export async function mountChromePagePopup(
       if (event.isTrusted) void change({ addOpenSite: true }, add.id)
     })
     sites.className = 'sky-chrome-sites'
-    sites.hidden = !shown.enabled || shown.scope !== 'selected'
+    sites.hidden = !toggle.checked || shown.scope !== 'selected'
     sites.append(list, add)
     protectedText.className = 'sky-chrome-private'
     protectedText.textContent = `${text.ends} ${text.private}`
     footer.className = 'sky-chrome-settings'
     footer.textContent = text.settings
+    actions.className = 'sky-chrome-footer'
+    unlink.textContent = disconnect
+    unlink.type = 'button'
+    unlink.hidden = !shown.connected
+    unlink.addEventListener('click', (event) => {
+      if (event.isTrusted)
+        void change({ enabled: false, scope: shown.scope }, 'skyberga-page-status')
+    })
+    actions.append(footer, unlink)
     problem.role = 'alert'
     problem.hidden = !error
     problem.textContent = text.failed
@@ -112,6 +143,7 @@ export async function mountChromePagePopup(
       toggle.disabled = true
       add.disabled = true
       choices.disabled = true
+      unlink.disabled = true
 
       const origins =
         'addOpenSite' in next
@@ -123,15 +155,16 @@ export async function mountChromePagePopup(
         if (origins.length && !(await chrome.permissions.request({ origins }))) return shown
         if ('addOpenSite' in next && !origins.length) return null
 
-        return readChromePagePermission(await exchange(next))
+        return readState(await exchange(next))
       })().catch(() => null)
 
       busy = false
       if (!saved?.available) {
-        const fetched = await exchange().then(readChromePagePermission, () => null)
+        const fetched = await exchange().then(readState, () => null)
 
         if (fetched?.available) render(fetched, true)
         else {
+          if (status) status.textContent = ''
           problem.hidden = false
           container.replaceChildren(problem)
         }
@@ -139,7 +172,7 @@ export async function mountChromePagePopup(
       doc.getElementById(focus)?.focus()
     }
 
-    container.replaceChildren(label, tip, choices, sites, protectedText, footer, problem)
+    container.replaceChildren(label, tip, choices, sites, protectedText, actions, problem)
   }
 
   render(state)
