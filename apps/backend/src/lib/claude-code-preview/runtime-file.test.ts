@@ -31,7 +31,9 @@ useAgentDeviceStore({
   getAgentDevice: async (userId: string, deviceId: string) => ({
     userId,
     deviceId,
-    ...(deviceId === 'managed' ? { cloudWork: { teamId: 'team', workId: 'job' } } : {}),
+    ...(deviceId === 'managed'
+      ? { cloudWork: { teamId: 'team', workId: 'job', agentOnly: true } }
+      : {}),
   }),
 })
 useAgentDb({ getReadableConversation: async () => conversation })
