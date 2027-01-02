@@ -85,6 +85,7 @@ export async function pointAtText(
 
     return reading.ok ? findWhere(reading.labels, search) : null
   }
+
   // "Mostra…" may be about anything else, so it does not wait for the slower reading.
   if (annotation && !(await still())) return false
 
