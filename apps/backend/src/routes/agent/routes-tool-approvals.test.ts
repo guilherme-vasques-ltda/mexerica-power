@@ -255,6 +255,29 @@ test('mobile chat cannot approve a native wait without consulting that specific 
   expect(await resolvePreviewDecision({ ...wait, payload: { decision: 'approved' } })).toBe(false)
 })
 
+test('the same yes again is taken, after the computer forgot the request', async () => {
+  const resolutionId = crypto.randomUUID()
+
+  conversation.approvalCards = [
+    {
+      waitId: 'forgotten',
+      toolCallId: 'tool-1',
+      actorUserId: OWNER,
+      toolName: 'Bash',
+      askedAt: new Date(),
+      status: 'waiting',
+      chatClosable: true,
+      yesAt: new Date(),
+      resolutionId,
+    },
+  ]
+  const same = { waitId: 'forgotten', resolutionId }
+
+  expect((await decide({ ...same, decision: 'allow' })).status).toBe(200)
+  for (const other of [{ decision: 'reject' }, { resolutionId: crypto.randomUUID() }])
+    expect((await decide({ ...same, decision: 'allow', ...other })).status).not.toBe(200)
+})
+
 test('retrying one recorded choice returns its receipt while the other request stays open', async () => {
   const first = await agentPermission()
   const second = await agentPermission()
