@@ -9,6 +9,7 @@ import { calledIn, redactedBeside, speaksOfBirth, toldApart, withBeside } from '
 import { redactAxLabel } from './decision-client.ts'
 import { redactKeepingDates } from './readable-dates.ts'
 import { ordinaryOrigin } from './browser-page.ts'
+import { DATES, optionTwins } from './named-alike.ts'
 import { openNames } from './window-names.ts'
 import { provenFieldLabels } from './windows-headings.ts'
 import { asksPassword, withoutBrowserChanges } from './browser-content.ts'
@@ -335,10 +336,12 @@ export function windowView(snapshot: AxSnapshot): WindowView {
   const captions = provenFieldLabels(snapshot)
   let above = ''
   const birth = speaksOfBirth(snapshot)
+  const twins = optionTwins(snapshot.nodes)
   const controls = snapshot.nodes.flatMap((node) => {
     const { role, label, title, description, enabled, parent_index, index } = node
 
     if (role === 'AXSecureTextField' || enabled === false || typed(parent_index, index)) return []
+    if (twins.has(index)) return []
     if (snapshot.windowsEditing?.hideLabel.has(index)) return []
     const fixedLabel = FIELDS.has(role)
       ? (snapshot.windowsEditing?.fileNames.get(index) ?? captions.get(index))
@@ -349,7 +352,7 @@ export function windowView(snapshot: AxSnapshot): WindowView {
 
     above = text
 
-    return name || FIELDS.has(role)
+    return name || FIELDS.has(role) || DATES.has(role)
       ? [
           {
             role,

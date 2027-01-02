@@ -6,6 +6,8 @@ import { parseAtlasError } from '../../api/errors'
 import { BOT_AVATARS } from '../../lib/botAvatars'
 import { queryKeys } from '../../lib/query/keys'
 import { isMexeriquinha } from '../../mexerica/mexeriquinhas'
+import { localizeTemplateCard } from '../../mexerica/bot-packages/templateLocales'
+import { catalogMessages } from '../../mexerica/bot-packages/texts'
 
 import { templateRole } from './templateRoles'
 
@@ -42,10 +44,15 @@ export const botTemplatesQuery = () =>
     queryKey: queryKeys.botTemplates(),
     queryFn: async () => {
       const templates = await api.agentListBotTemplates()
+      const messages = templates.length > 0 ? await catalogMessages() : {}
 
       return templates
         .filter((template) => builtInAvatar(template.avatar))
-        .map((template): BotTemplateCard => ({ ...template, role: templateRole(template) }))
+        .map((template): BotTemplateCard => {
+          const localized = localizeTemplateCard(template, messages)
+
+          return { ...localized, role: templateRole(localized) }
+        })
         .sort((a, b) => Number(b.featured) - Number(a.featured))
     },
     staleTime: 60_000,
