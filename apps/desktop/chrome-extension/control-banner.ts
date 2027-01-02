@@ -1,6 +1,9 @@
 export class ControlBanner {
   private host?: HTMLElement
   private observer?: MutationObserver
+  private shadow?: ShadowRoot
+  private proof?: HTMLSpanElement
+  private proofTimer?: ReturnType<typeof setTimeout>
 
   mount(stop: () => void): void {
     if (this.host?.isConnected) return
@@ -23,6 +26,7 @@ export class ControlBanner {
     shadow.append(label, button)
     document.documentElement.append(host)
     this.host = host
+    this.shadow = shadow
     this.observer = new MutationObserver(() => {
       if (
         !host.isConnected ||
@@ -31,6 +35,29 @@ export class ControlBanner {
         stop()
     })
     this.observer.observe(document, { subtree: true, childList: true, attributes: true })
+  }
+
+  prove(marker: string): boolean {
+    if (!this.shadow || !this.visible() || !/^[\w-]{32}$/u.test(marker)) return false
+    this.clearProof()
+    const proof = document.createElement('span')
+
+    proof.setAttribute('role', 'img')
+    proof.setAttribute('aria-label', marker)
+    proof.style.cssText =
+      'position:absolute;display:block;width:1px;height:1px;pointer-events:none;'
+    this.shadow.append(proof)
+    this.proof = proof
+    this.proofTimer = setTimeout(() => this.clearProof(), 2000)
+
+    return true
+  }
+
+  private clearProof(): void {
+    clearTimeout(this.proofTimer)
+    this.proofTimer = undefined
+    this.proof?.remove()
+    this.proof = undefined
   }
 
   contains(element: Element): boolean {
@@ -45,9 +72,11 @@ export class ControlBanner {
   }
 
   release(): void {
+    this.clearProof()
     this.observer?.disconnect()
     this.host?.remove()
     this.observer = undefined
     this.host = undefined
+    this.shadow = undefined
   }
 }
