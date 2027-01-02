@@ -1,10 +1,10 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 303] -- Draft identification and evidence use the same fields. */
+/* eslint max-lines: ["error", 316] -- Draft identification and evidence use the same fields. */
 import { createHash } from 'node:crypto'
 import { controlIdentityOf } from './control-identity.ts'
 import { driverFrame } from './geometry.ts'
 import { wholeMessageField } from './message-field.ts'
-import { nameless } from './named-alike.ts'
+import { DATES, nameless } from './named-alike.ts'
 import { showsPage } from './recipient.ts'
 import { sameSurface } from './surface-policy.ts'
 import type { ControlIdentity } from './control-identity.ts'
@@ -23,7 +23,11 @@ export type DraftCheck = {
   plainMessage?: true
 }
 
-export type PendingDraft = Place & { turnId: string }
+/**
+ * `body`: the step that wrote the text of a message on a page. Null when that text is in doubt.
+ * `mark`: of the text the person put there since, seen at the question.
+ */
+export type PendingDraft = Place & { turnId: string; body?: WorkStep | null; mark?: string }
 
 export function draftForShortcut(place: Place, earlier: PendingDraft | undefined, turnId: string) {
   if (earlier?.turnId !== turnId || earlier.content !== place.content) return null
@@ -266,16 +270,32 @@ export async function appearedInSentItems(
   return false
 }
 
+/** A field of a window, as the helper finds it again, and the text it is to hold. */
+export function fieldIn(
+  { windowTitle }: Pick<AxSnapshot, 'windowTitle'>,
+  field: Item,
+  text = '',
+): DraftCheck | null {
+  if (!field.frame || !windowTitle.trim()) return null
+
+  return {
+    title: textFingerprint(windowTitle),
+    text: textFingerprint(text),
+    role: field.role,
+    bounds: field.frame,
+    identity: controlIdentityOf(field),
+  }
+}
+
 export function expectedDraft(
   snapshot: AxSnapshot,
   action: WorkStep,
   privateMessage = false,
 ): DraftCheck | null {
-  if (!action.selector || action.step?.action !== 'type_text' || !snapshot.windowTitle.trim())
-    return null
+  if (!action.selector || action.step?.action !== 'type_text') return null
   const { role, redactedLabel } = action.selector
 
-  if (!['AXTextField', 'AXTextArea', 'AXComboBox'].includes(role)) return null
+  if (!['AXTextField', 'AXTextArea', 'AXComboBox'].includes(role) && !DATES.has(role)) return null
   const wanted = plain(redactedLabel)
   const fields = snapshot.nodes.filter((node) => node.role === role && node.enabled !== false)
   const matches = wanted
@@ -286,18 +306,11 @@ export function expectedDraft(
       ? fields.filter(nameless)
       : fields
   const field = matches[0]
+  const draft = field && matches.length === 1 && fieldIn(snapshot, field, action.step.args.text)
 
-  if (matches.length !== 1 || !field?.frame) return null
-  const identity = controlIdentityOf(field)
+  if (!draft) return null
+  if (privateMessage && (!wanted || !wholeMessageField(snapshot, field, draft.identity)))
+    return null
 
-  if (privateMessage && (!wanted || !wholeMessageField(snapshot, field, identity))) return null
-
-  return {
-    title: textFingerprint(snapshot.windowTitle),
-    text: textFingerprint(action.step.args.text),
-    role,
-    bounds: field.frame,
-    identity,
-    ...(privateMessage && { plainMessage: true }),
-  }
+  return { ...draft, ...(privateMessage && { plainMessage: true }) }
 }

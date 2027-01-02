@@ -41,6 +41,16 @@ test("a Bot's own chat names why its last reply failed, never in the provider's 
     ],
     ['API Error: Unable to connect to API (ECONNRESET)', 'Couldn’t reach the model provider'],
     [
+      'Internal error: turn failed: DeepSeek Messages transport failed',
+      'Couldn’t reach the model provider',
+    ],
+    [
+      'Internal error: ConnectionRefused: Unable to connect. Is the computer able to access the url?',
+      'Couldn’t reach the model provider',
+    ],
+    ['Internal error: Credit balance is too low', 'Usage limit reached'],
+    ['Tool wrote: Credit balance is too low', 'Something went wrong'],
+    [
       'litellm.BadRequestError: Invalid model name passed in model=gpt-9 at https://llm.internal/v1',
       'The model isn’t available',
     ],

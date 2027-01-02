@@ -5,6 +5,7 @@ import Carbon
 import CryptoKit
 import Darwin
 import Foundation
+import ScreenCaptureKit
 import Security
 
 private func fingerprint(_ text: String) -> String {
@@ -31,8 +32,9 @@ private struct ControlIdentity: Decodable {
 
     /// A field with no name at all, as many search boxes, is told by having none in the same place.
     func matches(_ item: AXUIElement) -> Bool {
+        let role = attr(item, kAXRoleAttribute) as? String ?? ""
         guard identifier != nil || title != nil || description != nil || label != nil ||
-              textRoles.contains(attr(item, kAXRoleAttribute) as? String ?? "") else { return false }
+              (textRoles + DateField.roles).contains(role) else { return false }
         let currentID = digest(item, kAXIdentifierAttribute)
         let currentTitle = digest(item, kAXTitleAttribute)
         let currentDescription = digest(item, kAXDescriptionAttribute)
@@ -63,6 +65,7 @@ private struct Request: Decodable {
     let amount: Double?
     let hold: Bool?
     var chosen: Chosen?
+    var seen: SeenCheck?
     /// The item of a menu is pressed only while it is the one marked in the menu that is open.
     var marked: Bool?
     var appHasKeyboard: Bool?
@@ -82,15 +85,16 @@ private struct DraftCheck: Decodable {
     let identity: ControlIdentity
 
     func matches(_ app: AXUIElement, _ window: AXUIElement, _ request: Request) -> Bool {
-        guard let field = place(app, window, request), let value = written(field) else { return false }
-        return fingerprint(value) == text
+        guard let field = place(app, window, request) else { return false }
+        if let date = DateField(field) { return date.texts().contains { fingerprint($0) == text } }
+        return written(field).map { fingerprint($0) == text } == true
     }
 
     /// The very field this was written in, whatever it holds now.
     func place(_ app: AXUIElement, _ window: AXUIElement, _ request: Request) -> AXUIElement? {
         guard request.action == "click" || request.action == "live_keys",
-              bounds.valid, textRoles.contains(role),
-              let name = attr(window, kAXTitleAttribute) as? String, fingerprint(name) == title,
+              bounds.valid, (textRoles + DateField.roles).contains(role),
+              [attr(window, kAXTitleAttribute) as? String, windowName(request)].contains(where: { $0.map(fingerprint) == title }),
               let area = frame(window) else { return nil }
         let inView = !area.contains(bounds.rect) ? nil : request.mode == "background"
             ? exactBackgroundElement(app, area, request, field: self)
@@ -203,6 +207,36 @@ private struct MessageProbe: Decodable {
     }
 }
 
+/// The texts of the fields of a form, for its question: all of them from one look at the page, or none.
+private struct FieldsProbe: Decodable {
+    let pid: Int32
+    let startTime: String
+    let windowId: CGWindowID
+    let behind: Bool
+    let drafts: [DraftCheck]
+
+    func read() -> [String]? {
+        let deadline = DispatchTime.now().uptimeNanoseconds + 500_000_000
+        let asked = drafts.map { draft in
+            (draft, Request(pid: pid, startTime: startTime, windowId: windowId,
+                            mode: behind ? "background" : "act", action: "click", role: draft.role,
+                            deadlineNs: String(deadline), bounds: draft.bounds, controlIdentity: nil,
+                            draft: draft, eventTag: 0, button: nil, text: nil, direction: nil, keys: nil,
+                            menu: nil, drop: nil, amount: nil, hold: nil))
+        }
+        guard let first = asked.first else { return nil }
+        return inPlace(first.1, deadline: deadline) { app, window in
+            guard !IsSecureEventInputEnabled() else { return nil }
+            var texts: [String] = []
+            for (draft, request) in asked {
+                guard let field = draft.place(app, window, request), let text = written(field) else { return nil }
+                texts.append(onlyText(field, until: deadline) ? text : text + "\u{FFFC}")
+            }
+            return texts
+        }
+    }
+}
+
 private struct Evidence: Encodable {
     let verified: Bool
     let via: String?
@@ -255,10 +289,17 @@ private func written(_ item: AXUIElement) -> String? {
 }
 /// Whether all that a field holds is text. Chrome gives an image in a message as two line breaks, with
 /// nothing in the value to tell it: only what is inside the field does. What was not read to the end
-/// counts as something else.
+/// counts as something else. In a field of one line the browser has parts of its own, that nobody wrote:
+/// the arrows of a number and, in Safari, the button that fills in a name or a phone. Safari only says it
+/// can fill in a real field, which holds no image, never a box of the page that is written in like one.
 private func onlyText(_ field: AXUIElement, until deadline: UInt64) -> Bool {
     let holders = ["AXGroup", "AXLink", "AXList", "AXHeading", "AXStaticText", "AXListMarker"]
-    var pending = attr(field, kAXChildrenAttribute) as? [AXUIElement] ?? []
+    let oneLine = attr(field, kAXRoleAttribute) as? String == "AXTextField"
+    let filledIn = attr(field, "AXValueAutofillAvailable") as? Bool == true
+    var pending = (attr(field, kAXChildrenAttribute) as? [AXUIElement] ?? []).filter {
+        let role = attr($0, kAXRoleAttribute) as? String
+        return !oneLine || !(role == "AXIncrementor" || (filledIn && role == "AXButton"))
+    }
     var left = 1_000
     while let item = pending.popLast() {
         left -= 1
@@ -310,11 +351,18 @@ private func secure(_ item: AXUIElement) -> Bool {
     attr(item, kAXRoleAttribute) as? String == "AXSecureTextField" ||
     attr(item, kAXSubroleAttribute) as? String == "AXSecureTextField"
 }
+/// The app of a process. macOS finds no app for an instant, now and then, when asked by the number of one
+/// that is open; the one in front it has already.
+private func appOf(_ pid: pid_t) -> NSRunningApplication? {
+    let front = NSWorkspace.shared.frontmostApplication
+    return front?.processIdentifier == pid ? front : NSRunningApplication(processIdentifier: pid)
+}
+
 private func allowedProcess(_ request: Request) -> Bool {
     var info = proc_bsdinfo()
     let size = Int32(MemoryLayout<proc_bsdinfo>.size)
     guard request.pid > 1, request.pid != getppid(),
-          let bundle = NSRunningApplication(processIdentifier: request.pid)?.bundleIdentifier, !bundle.isEmpty,
+          let bundle = appOf(request.pid)?.bundleIdentifier, !bundle.isEmpty,
           bundle.lowercased() != "computer.mexerica.desktop",
           !bundle.lowercased().hasPrefix("computer.mexerica.desktop."),
           AXIsProcessTrusted(), !IsSecureEventInputEnabled(),
@@ -323,13 +371,20 @@ private func allowedProcess(_ request: Request) -> Bool {
     return request.startTime == "\(info.pbi_start_tvsec):\(info.pbi_start_tvusec)"
 }
 
+private func windowRow(_ request: Request) -> [String: Any]? {
+    let list = CGWindowListCopyWindowInfo([.optionIncludingWindow], request.windowId) as? [[String: Any]]
+    return list?.first {
+        $0[kCGWindowNumber as String] as? CGWindowID == request.windowId && $0[kCGWindowOwnerPID as String] as? Int32 == request.pid
+    }
+}
+
 private func windowFrame(_ request: Request) -> CGRect? {
-    guard let list = CGWindowListCopyWindowInfo([.optionIncludingWindow], request.windowId) as? [[String: Any]],
-          let item = list.first(where: { $0[kCGWindowNumber as String] as? CGWindowID == request.windowId }),
-          item[kCGWindowOwnerPID as String] as? Int32 == request.pid,
-          let info = item[kCGWindowBounds as String] as? [String: Any] else { return nil }
+    guard let info = windowRow(request)?[kCGWindowBounds as String] as? [String: Any] else { return nil }
     return CGRect(dictionaryRepresentation: info as CFDictionary)
 }
+
+/// The name main read the window by. Chrome gives its accessibility title with " - Google Chrome" after it.
+private func windowName(_ request: Request) -> String? { windowRow(request)?[kCGWindowName as String] as? String }
 
 private struct State {
     let value: SHA256.Digest?
@@ -761,6 +816,241 @@ private func webKeys(_ text: String, role: String) -> [String]? {
         part.unicodeScalars.append(scalar)
     }
     return part.isEmpty ? parts : parts + [part]
+}
+
+/// A date or a time as it is asked for: "2027-02-18", "15:45" or both with a space between. No other
+/// form is taken, since "03/04" is another day in another country.
+private func moment(_ text: String) -> [Character: Int]? {
+    var found: [Character: Int] = [:]
+    for (at, piece) in text.split(separator: " ", omittingEmptySubsequences: false).enumerated() {
+        let day = piece.contains("-")
+        let numbers = piece.split(separator: day ? "-" : ":", omittingEmptySubsequences: false)
+        let widths = day ? [4, 2, 2] : [2, 2]
+        guard at < 2, at == 0 || (!day && found["d"] != nil), numbers.map(\.count) == widths else { return nil }
+        for (letter, number) in zip(day ? "yMd" : "Hm", numbers) {
+            guard number.allSatisfy({ ("0"..."9").contains($0) }) else { return nil }
+            found[letter] = Int(number)
+        }
+    }
+    let parts = DateComponents(year: found["y"] ?? 2000, month: found["M"] ?? 1, day: found["d"] ?? 1,
+                               hour: found["H"] ?? 0, minute: found["m"] ?? 0)
+    return !found.isEmpty && parts.isValidDate(in: Calendar(identifier: .gregorian)) ? found : nil
+}
+
+/// The order in which a browser shows the parts of a date or a time, from the pattern of its language:
+/// "M/d/y, h:mm a" is M, d, y, h, m and a. Nil when it has another number of parts.
+private func partOrder(_ pattern: String, parts: Int) -> [Character]? {
+    var order: [Character] = []
+    for letter in pattern where "yMLdHkhKma".contains(letter) {
+        let one = ["L": "M", "k": "H", "K": "h"][letter] ?? letter
+        if !order.contains(one) { order.append(one) }
+    }
+    return order.count == parts ? order : nil
+}
+
+/// A field with a date, a time or both. One of an app takes the whole value at once. One of a page
+/// takes none, and has a stepper for the day, the month and so on, each written by its digits.
+private struct DateField {
+    static let roles = ["AXDateTimeArea", "AXDateField", "AXTimeField"]
+    private static let gregorian = Calendar(identifier: .gregorian)
+    private static let fields: [(letter: Character, part: Calendar.Component)] =
+        [("y", .year), ("M", .month), ("d", .day), ("H", .hour), ("m", .minute)]
+    let item: AXUIElement
+    /// The steppers of a page by what each holds. None in an app.
+    private let parts: [(letter: Character, item: AXUIElement)]
+    /// What an app shows in it, as `NSDatePicker.ElementFlags`.
+    private let shows: Set<Character>
+    /// A page follows the language of the browser or, in Chrome, at times the region of the Mac.
+    private let locale: Locale
+
+    init?(_ item: AXUIElement) {
+        guard let role = attr(item, kAXRoleAttribute) as? String, DateField.roles.contains(role) else { return nil }
+        self.item = item
+        guard insideWebPage(item) else {
+            var writable = DarwinBoolean(false)
+            guard let flags = (attr(item, "AXDateTimeComponents") as? NSNumber)?.intValue, attr(item, kAXValueAttribute) is Date,
+                  AXUIElementIsAttributeSettable(item, kAXValueAttribute as CFString, &writable) == .success,
+                  writable.boolValue else { return nil }
+            let has = NSDatePicker.ElementFlags(rawValue: UInt(flags))
+            shows = Set((has.contains(.yearMonth) ? "yM" : "") + (has.contains(.yearMonthDay) ? "d" : "") +
+                        (has.contains(.hourMinute) ? "Hm" : ""))
+            parts = []
+            locale = .current
+            return
+        }
+        var steppers: [AXUIElement] = []
+        func walk(_ one: AXUIElement, _ depth: Int) {
+            for child in depth < 4 ? attr(one, kAXChildrenAttribute) as? [AXUIElement] ?? [] : [] {
+                if attr(child, kAXRoleAttribute) as? String == "AXIncrementor" { steppers.append(child) } else { walk(child, depth + 1) }
+            }
+        }
+        walk(item, 0)
+        let templates = role == "AXTimeField" ? ["jm"] : role == "AXDateField" ? ["yMd", "yMdjm"] : ["yMd", "jm", "yMdjm"]
+        let page = Locale(identifier: Locale.preferredLanguages.first ?? Locale.current.identifier)
+        // Safari follows the language alone. Chrome says how far each part goes, which settles the order.
+        let locales = attr(item, kAXValueAttribute) is Date ? [page] : [page, .current]
+        var orders: [(order: [Character], locale: Locale)] = []
+        for locale in locales {
+            for template in templates {
+                guard let order = DateFormatter.dateFormat(fromTemplate: template, options: 0, locale: locale)
+                        .flatMap({ partOrder($0, parts: steppers.count) }),
+                      !orders.contains(where: { $0.order == order }) else { continue }
+                orders.append((order: order, locale: locale))
+            }
+        }
+        orders = orders.filter { order, _ in
+            // Chrome says how far each goes, which a week or another order would not match.
+            zip(order, steppers).allSatisfy { letter, stepper in
+                guard let most = (attr(stepper, kAXMaxValueAttribute) as? NSNumber)?.doubleValue, most > 0, most < 1e9 else { return true }
+                return letter == "y" ? most > 99 : most <= (["M": 12, "d": 31, "H": 24, "h": 12, "m": 59][letter] ?? 2)
+            }
+        }
+        // Three parts may be a date or a time with morning and afternoon: Safari says which.
+        let flags = (attr(item, "AXDateTimeComponents") as? NSNumber)?.intValue
+        let fitting = orders.filter { order, _ in
+            flags.map { ($0 & 0xc0 != 0) == order.contains("y") && ($0 & 0x0c != 0) == order.contains("m") } ?? true
+        }
+        guard fitting.count == 1, let (order, chosen) = fitting.first else { return nil }
+        parts = Array(zip(order, steppers)).map { (letter: $0, item: $1) }
+        shows = Set(order.map { $0 == "h" ? "H" : $0 })
+        locale = chosen
+    }
+
+    private func number(_ stepper: AXUIElement) -> Int? { (attr(stepper, kAXValueAttribute) as? NSNumber)?.intValue }
+    /// An empty part says 0 as its value too. Chrome tells it from midnight by its words, and Safari does not.
+    private func maybeEmpty(_ stepper: AXUIElement) -> Bool {
+        number(stepper) == 0 && (attr(stepper, kAXValueDescriptionAttribute) as? String)?.count != 2
+    }
+    /// While a part is empty Safari gives the time it is now, so only a whole value agrees with its parts.
+    private func whole(_ found: [Character: Int]) -> Bool {
+        guard let date = attr(item, kAXValueAttribute) as? Date else { return false }
+        var utc = DateField.gregorian
+        utc.timeZone = TimeZone(identifier: "UTC") ?? utc.timeZone
+        return [utc, DateField.gregorian].contains { calendar in
+            DateField.fields.allSatisfy { field in
+                found[field.letter].map { $0 == calendar.component(field.part, from: date) } ?? true
+            }
+        }
+    }
+
+    /// Safari gives the whole value as a date, which has to agree with what was read part by part: with
+    /// the day taken for the month, both readings of the parts would be wrong alike.
+    private func agrees(_ found: [Character: Int]) -> Bool {
+        guard !parts.isEmpty, attr(item, kAXValueAttribute) is Date else { return true }
+        return parts.allSatisfy { $0.letter == "a" || found[$0.letter == "h" ? "H" : $0.letter] != nil } && whole(found)
+    }
+
+    /// Each part it holds now. One that is empty is left out.
+    func now() -> [Character: Int] {
+        if parts.isEmpty {
+            guard let date = attr(item, kAXValueAttribute) as? Date else { return [:] }
+            return DateField.fields.reduce(into: [:]) { found, field in
+                if shows.contains(field.letter) { found[field.letter] = DateField.gregorian.component(field.part, from: date) }
+            }
+        }
+        var found = parts.reduce(into: [Character: Int]()) { found, part in
+            if part.letter != "a" { found[part.letter] = number(part.item) }
+        }
+        if let hour = found.removeValue(forKey: "h") {
+            // Safari says "PM" for an empty part too, with -1 as its value.
+            let said = parts.first { $0.letter == "a" && (number($0.item) ?? -1) >= 0 }
+                .flatMap { attr($0.item, kAXValueDescriptionAttribute) as? String }
+            let after = [half(false), half(true)].firstIndex { $0.caseInsensitiveCompare(said ?? "") == .orderedSame }
+            if let after, hour > 0 { found["H"] = hour % 12 + after * 12 }
+        }
+        let doubtful = parts.filter { found[$0.letter] == 0 && maybeEmpty($0.item) }
+        if !doubtful.isEmpty, !whole(found) { for part in doubtful { found[part.letter] = nil } }
+        return found
+    }
+
+    private func half(_ after: Bool) -> String {
+        let words = DateFormatter()
+        words.locale = locale
+        return after ? words.pmSymbol : words.amSymbol
+    }
+
+    /// What it shows, as it is asked for.
+    func texts() -> [String] {
+        let now = now()
+        guard agrees(now) else { return [] }
+        func text(_ letters: String, _ mark: String) -> String? {
+            let numbers = letters.compactMap { letter in now[letter].map { String(format: letter == "y" ? "%04d" : "%02d", $0) } }
+            return numbers.count == letters.count ? numbers.joined(separator: mark) : nil
+        }
+        let (day, hour) = (text("yMd", "-"), text("Hm", ":"))
+        return [day, hour, day.flatMap { day in hour.map { day + " " + $0 } }].compactMap { $0 }
+    }
+
+    /// Writes only the parts asked for and reads them back. `permits` is asked before the first change and
+    /// `still` before each one after it.
+    func write(_ text: String, app: AXUIElement, request: Request, permits: () -> Bool, still: () -> Bool) -> Evidence {
+        let refused = Evidence(verified: false, via: nil, observedSummary: nil)
+        let done = Evidence(verified: true, via: parts.isEmpty ? "ax-value" : "pid-events", observedSummary: "value_changed")
+        let unsure = Evidence(verified: false, via: done.via, observedSummary: "unconfirmed")
+        guard let wanted = moment(text), shows.isSuperset(of: wanted.keys), permits() else { return refused }
+        func holds() -> Bool {
+            let now = now()
+            return agrees(now) && wanted.allSatisfy { now[$0.key] == $0.value }
+        }
+        func comes(_ there: () -> Bool) -> Bool {
+            for _ in 0..<60 {
+                if there() { return true }
+                Thread.sleep(forTimeInterval: 0.01)
+            }
+            return there()
+        }
+        if holds() { return done }
+        if parts.isEmpty {
+            guard let old = attr(item, kAXValueAttribute) as? Date else { return refused }
+            var next = DateField.gregorian.dateComponents([.year, .month, .day, .hour, .minute, .second], from: old)
+            for field in DateField.fields { if let number = wanted[field.letter] { next.setValue(number, for: field.part) } }
+            if wanted["H"] != nil { next.second = 0 }
+            guard let date = DateField.gregorian.date(from: next), permits() else { return refused }
+            _ = AXUIElementSetAttributeValue(item, kAXValueAttribute as CFString, date as CFDate)
+            return comes(holds) ? done : unsure
+        }
+        var sent = false
+        for (letter, stepper) in parts {
+            var keys: [String] = []
+            if letter == "h" || letter == "a" {
+                guard let hour = wanted["H"] else { continue }
+                keys = (letter == "a" ? half(hour >= 12) : String((hour + 11) % 12 + 1)).map(String.init)
+            } else if let number = wanted[letter] { keys = String(number).map(String.init) } else { continue }
+            let aim = Int(keys.joined())
+            func shown() -> Bool { letter == "a" ? now()["H"] == wanted["H"] : !maybeEmpty(stepper) && number(stepper) == aim }
+            if shown() { continue }
+            func focused() -> Bool {
+                element(attr(app, kAXFocusedUIElementAttribute)).map { CFEqual($0, stepper) } == true
+            }
+            guard sent ? still() : permits(), !secure(stepper),
+                  AXUIElementSetAttributeValue(stepper, kAXFocusedAttribute as CFString, kCFBooleanTrue) == .success,
+                  comes(focused) else { return sent ? unsure : refused }
+            for key in keys {
+                guard focused(), still(), let press = prepareKeys(key) else { return sent ? unsure : refused }
+                sent = true
+                post(press.down, request: request)
+                post(press.up, request: request)
+            }
+            // Safari shows no change from empty to 0, and it does from 1 to 0.
+            if aim == 0, attr(item, kAXValueAttribute) is Date {
+                guard focused(), still(), let one = prepareKeys("1"), let down = Shortcut.allowed["down"],
+                      let presses = [true, false].map({ CGEvent(keyboardEventSource: nil, virtualKey: down.code, keyDown: $0) }) as? [CGEvent]
+                else { return unsure }
+                post(one.down, request: request)
+                post(one.up, request: request)
+                guard comes({ number(stepper) == 1 }), focused(), still() else { return unsure }
+                for press in presses {
+                    press.flags = down.flags
+                    post(press, request: request)
+                }
+                guard comes({ number(stepper) == 0 }) else { return unsure }
+                continue
+            }
+            // The next part takes the cursor, and what was not read yet would go to it.
+            guard comes(shown) else { return unsure }
+        }
+        return comes(holds) ? done : unsure
+    }
 }
 
 private func canStartWebText(_ parts: Int, deadline: UInt64, now: UInt64) -> Bool {
@@ -1343,7 +1633,234 @@ private struct Sheet {
     }
 }
 
+
+/// What was around a place with no name when its picture was taken. The place is pressed only while the
+/// window still looks the same there.
+private struct SeenCheck: Decodable {
+    let area: Bounds
+    let png: String
+}
+
+private enum SeenLook {
+    static let width = 160, height = 120, block = 8
+    /// Of 255, the mean difference of one block of 8 by 8 points past which the place is another one.
+    static let limit = 6.0
+    /// The same with the pointer there, which may light the place up: what is drawn on it has to stay.
+    static let litLimit = 20.0
+
+    static func raster(_ image: CGImage) -> [UInt8]? {
+        var bytes = [UInt8](repeating: 0, count: width * height * 4)
+        guard let space = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
+        let drawn = bytes.withUnsafeMutableBytes { region -> Bool in
+            guard let context = CGContext(data: region.baseAddress, width: width, height: height, bitsPerComponent: 8,
+                                          bytesPerRow: width * 4, space: space,
+                                          bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return false }
+            context.interpolationQuality = .medium
+            context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+            return true
+        }
+        return drawn ? bytes : nil
+    }
+
+    /// The block that differs the most: a word that changed is a small part of the whole.
+    /// With `lit`, a block that only got lighter or darker as a whole is the same.
+    static func difference(_ a: [UInt8], _ b: [UInt8], lit: Bool = false) -> Double {
+        guard a.count == width * height * 4, b.count == a.count else { return 255 }
+        var most = 0.0
+        for top in stride(from: 0, to: height, by: block) {
+            for left in stride(from: 0, to: width, by: block) {
+                var changes = [[Double]](repeating: [], count: 3)
+                for y in top..<top + block {
+                    for x in left..<left + block {
+                        let at = (y * width + x) * 4
+                        for channel in 0..<3 { changes[channel].append(Double(a[at + channel]) - Double(b[at + channel])) }
+                    }
+                }
+                let sum = changes.reduce(0.0) { total, change in
+                    let shift = lit ? change.reduce(0, +) / Double(change.count) : 0
+                    return total + change.reduce(0) { $0 + abs($1 - shift) }
+                }
+                most = max(most, sum / Double(block * block * 3))
+            }
+        }
+        return most
+    }
+
+    static func picture(_ base64: String) -> [UInt8]? {
+        guard let data = Data(base64Encoded: base64), let provider = CGDataProvider(data: data as CFData),
+              let image = CGImage(pngDataProviderSource: provider, decode: nil, shouldInterpolate: true,
+                                  intent: .defaultIntent) else { return nil }
+        return raster(image)
+    }
+
+    /// The window alone, as the helper that takes the pictures sees it.
+    static func now(_ request: Request, _ window: CGRect, _ area: CGRect) -> [UInt8]? {
+        final class Box: @unchecked Sendable { var image: CGImage? }
+        let box = Box(), done = DispatchSemaphore(value: 0)
+        let id = request.windowId, pid = request.pid
+        Task.detached {
+            defer { done.signal() }
+            guard let content = try? await SCShareableContent.excludingDesktopWindows(true, onScreenWindowsOnly: true),
+                  let found = content.windows.first(where: { $0.windowID == id }),
+                  found.owningApplication?.processID == pid, found.frame == window else { return }
+            let config = SCStreamConfiguration()
+            config.showsCursor = false
+            config.scalesToFit = true
+            config.ignoreShadowsSingleWindow = true
+            let scale = min(2, 4096 / max(window.width, window.height))
+            config.width = max(1, Int((window.width * scale).rounded()))
+            config.height = max(1, Int((window.height * scale).rounded()))
+            guard let whole = try? await SCScreenshotManager.captureImage(
+                contentFilter: SCContentFilter(desktopIndependentWindow: found), configuration: config) else { return }
+            box.image = whole.cropping(to: CGRect(x: (area.minX - window.minX) * scale, y: (area.minY - window.minY) * scale,
+                                                  width: area.width * scale, height: area.height * scale))
+        }
+        guard done.wait(timeout: .now() + 0.8) == .success, let image = box.image else { return nil }
+        return raster(image)
+    }
+}
+
+/// Whether no window of another app is over the place, one that cannot be seen included. The mark that
+/// Mexerica draws lets the pointer through.
+private func uncovered(_ request: Request, _ point: CGPoint) -> Bool {
+    guard let rows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements],
+                                                kCGNullWindowID) as? [[String: Any]] else { return false }
+    for row in rows {
+        if row[kCGWindowNumber as String] as? CGWindowID == request.windowId { return true }
+        guard let owner = row[kCGWindowOwnerPID as String] as? Int32,
+              let info = row[kCGWindowBounds as String] as? [String: Any],
+              let bounds = CGRect(dictionaryRepresentation: info as CFDictionary) else { return false }
+        // The pointer is a small window of macOS, over the place when it was pressed before.
+        if row[kCGWindowLayer as String] as? Int32 == CGWindowLevelForKey(.cursorWindow),
+           row[kCGWindowOwnerName as String] as? String == "Window Server" { continue }
+        // The Dock keeps a clear window over the whole screen. Its icons answer for themselves in hitAt.
+        if bounds.contains(point), parent(of: owner) != getppid(),
+           NSRunningApplication(processIdentifier: owner)?.bundleIdentifier != "com.apple.dock" { return false }
+    }
+    return false
+}
+
+/// A name of its own, or of a button or link around it, means the ordinary click with its questions.
+private func nameless(_ item: AXUIElement) -> Bool {
+    var at: AXUIElement? = item
+    for depth in 0..<24 {
+        guard let one = at, let role = attr(one, kAXRoleAttribute) as? String else { return false }
+        if role == "AXWindow" || role == "AXWebArea" || role == "AXApplication" { return true }
+        if depth == 0 || ["AXButton", "AXLink", "AXMenuItem", "AXCheckBox", "AXRadioButton", "AXPopUpButton"].contains(role) {
+            for name in [kAXTitleAttribute, kAXDescriptionAttribute, kAXHelpAttribute, "AXLabel"] {
+                if let text = attr(one, name) as? String,
+                   !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return false }
+            }
+        }
+        at = element(attr(one, kAXParentAttribute))
+    }
+    return false
+}
+
+/// What of this item is at that place: the only part there, then the only part of that one. A page whose icon
+/// lets the pointer through answers with what holds the icon. Two parts there, and nobody knows which is in front.
+private func inside(_ item: AXUIElement, _ point: CGPoint, _ role: String) -> (control: AXUIElement, leaf: AXUIElement)? {
+    var at = item, control: AXUIElement?
+    for _ in 0..<24 {
+        let parts = (attr(at, kAXChildrenAttribute) as? [AXUIElement] ?? []).filter { frame($0)?.contains(point) == true }
+        guard parts.count < 2 else { return nil }
+        guard let part = parts.first else { break }
+        at = part
+        if attr(at, kAXRoleAttribute) as? String == role { control = at }
+    }
+    return control.map { ($0, at) }
+}
+
+/// What takes a click at that place, and the part of it that is there: an icon may be a part of its button
+/// that the reading leaves out. A browser answers the first question about a place with the page, or with
+/// what was there before, and with what is on it only once it has looked: so the answer counts when it is
+/// `same`, or when it comes twice. Above the page is the browser, which has nothing at that place.
+private func partAt(_ point: CGPoint, _ request: Request,
+                    same: AXUIElement? = nil) -> (control: AXUIElement, leaf: AXUIElement)? {
+    func around(_ leaf: AXUIElement) -> AXUIElement? {
+        var at: AXUIElement? = leaf
+        for _ in 0..<8 {
+            guard let one = at, let role = attr(one, kAXRoleAttribute) as? String else { return nil }
+            if role == request.role { return one }
+            if role == "AXWebArea" { return nil }
+            at = element(attr(one, kAXParentAttribute))
+        }
+        return nil
+    }
+    var known = same
+    for attempt in 0..<8 {
+        if attempt > 0 { Thread.sleep(forTimeInterval: 0.015) }
+        guard let (leaf, owner) = hitAt(point), owner == request.pid else { return nil }
+        guard let found = around(leaf).map({ ($0, leaf) }) ?? inside(leaf, point, request.role) else { continue }
+        if let known, CFEqual(known, found.0) { return found }
+        if same == nil { known = found.0 }
+    }
+    return nil
+}
+
+private func clickSeen(_ request: Request) -> Evidence {
+    let refused = Evidence(verified: false, via: nil, observedSummary: nil)
+    let point = CGPoint(x: request.bounds.rect.midX, y: request.bounds.rect.midY)
+    guard request.mode == "act", request.button ?? "left" == "left", request.drop == nil, request.eventTag > 0,
+          request.bounds.valid, let seen = request.seen, seen.area.valid, seen.area.rect.contains(point),
+          let deadline = UInt64(request.deadlineNs), allowedProcess(request), CGPreflightScreenCaptureAccess(),
+          let window = windowFrame(request), window.contains(seen.area.rect),
+          let expected = SeenLook.picture(seen.png),
+          let (hit, leaf) = partAt(point, request), !secure(hit), !secure(leaf),
+          !textRoles.contains(request.role), nameless(leaf),
+          let enclosing = container(hit, in: window).flatMap(frame), near(enclosing, window) else { return refused }
+    if request.hold == true {
+        FileHandle.standardOutput.write(Data("held\n".utf8))
+        guard readLine() == "go" else { return refused }
+    }
+    func clear(_ place: CGPoint) -> Bool {
+        guard allowedProcess(request), uncovered(request, place), let (now, part) = partAt(place, request, same: hit),
+              !secure(now), !secure(part), ahead(request, window) else { return false }
+        return DispatchTime.now().uptimeNanoseconds < deadline
+    }
+    guard clear(point), let now = SeenLook.now(request, window, seen.area.rect) else { return refused }
+    let difference = SeenLook.difference(expected, now)
+    guard difference <= SeenLook.limit else { return refused }
+    let source = CGEventSource(stateID: .privateState)
+    func send(_ type: CGEventType, _ place: CGPoint) -> Bool {
+        guard let event = CGEvent(mouseEventSource: source, mouseType: type, mouseCursorPosition: place,
+                                  mouseButton: .left) else { return false }
+        event.flags = []
+        event.setIntegerValueField(.mouseEventClickState, value: type == .mouseMoved ? 0 : 1)
+        event.setIntegerValueField(.eventSourceUserData, value: request.eventTag)
+        event.post(tap: .cghidEventTap)
+        Thread.sleep(forTimeInterval: 0.02)
+        return true
+    }
+    // What the pointer lights up by being there is not an effect of the press.
+    var lit: [UInt8]?
+    let sent = presses(from: point, to: nil, times: 1, clear: clear, ends: { _ in true },
+                       move: { place in
+                           guard send(.mouseMoved, place) else { return false }
+                           Thread.sleep(forTimeInterval: 0.06)
+                           lit = SeenLook.now(request, window, seen.area.rect)
+                           return lit.map { SeenLook.difference(expected, $0, lit: true) <= SeenLook.litLimit } ?? false
+                       },
+                       down: { _ in send(.leftMouseDown, point) }, drag: { _ in },
+                       up: { place, _ in _ = send(.leftMouseUp, place) })
+    guard sent == .all else { return refused }
+    // Told as soon as it shows. What shows nothing for this long is looked for in the reading of the window.
+    let last = DispatchTime.now().uptimeNanoseconds + 400_000_000
+    repeat {
+        guard let window = windowFrame(request) else {
+            return Evidence(verified: true, via: "hid-events", observedSummary: "window_changed")
+        }
+        if let lit, let after = SeenLook.now(request, window, seen.area.rect),
+           SeenLook.difference(lit, after) > SeenLook.limit {
+            return Evidence(verified: true, via: "hid-events", observedSummary: "state_changed")
+        }
+        Thread.sleep(forTimeInterval: 0.01)
+    } while DispatchTime.now().uptimeNanoseconds < last
+    return Evidence(verified: false, via: "hid-events", observedSummary: "no_change")
+}
+
 private func perform(_ request: Request) -> Evidence {
+    if request.action == "click_seen" { return clickSeen(request) }
     if ["keys", "live_keys", "window_scroll", "menu", "name_text"].contains(request.action) {
         return performFrontWindow(request)
     }
@@ -1408,6 +1925,17 @@ private func perform(_ request: Request) -> Evidence {
         guard readLine() == "go" else { return refused }
     }
     let isText = request.action == "type_text" || request.action == "paste"
+    if request.action == "type_text", DateField.roles.contains(role) {
+        guard let date = DateField(hit), request.mode == "act" || !insideWebPage(hit) else { return refused }
+        let address = pageAddress(hit)
+        let owner = getppid()
+        let ends = deadline + 1_200_000_000
+        return date.write(request.text ?? "", app: app, request: request, permits: permitsWrite) {
+            getppid() == owner && allowedProcess(request) && windowFrame(request) == window && pageAddress(hit) == address &&
+                frame(hit).map { near($0, request.bounds.rect) } == true && request.controlIdentity?.matches(hit) == true &&
+                DispatchTime.now().uptimeNanoseconds < ends
+        }
+    }
     if isText && !textRoles.contains(role) { return refused }
     let webText = isText && insideWebPage(hit)
     func hasFocus() -> Bool {
@@ -1876,6 +2404,14 @@ if CommandLine.arguments.dropFirst() == ["--read-message"] {
     FileHandle.standardOutput.write(answer)
     exit(0)
 }
+if CommandLine.arguments.dropFirst() == ["--read-fields"] {
+    guard let input = readLine(), input.utf8.count <= 65_536,
+          let probe = try? JSONDecoder().decode(FieldsProbe.self, from: Data(input.utf8)),
+          let texts = probe.read(), texts.allSatisfy({ $0.utf16.count <= 20_000 }),
+          let answer = try? JSONEncoder().encode(["texts": texts]) else { exit(1) }
+    FileHandle.standardOutput.write(answer)
+    exit(0)
+}
 if (4...6).contains(CommandLine.arguments.count), CommandLine.arguments[1] == "--written",
    let pid = pid_t(CommandLine.arguments[2]), let window = CGWindowID(CommandLine.arguments[3]) {
     if let mark = writtenMark(pid, window, save: Array(CommandLine.arguments.dropFirst(4))) { print(mark) }
@@ -1910,6 +2446,13 @@ if CommandLine.arguments.dropFirst() == ["--self-test"] {
     precondition(Sheet.closed(.invalidUIElement, back: false, over: []) == nil) // Another window came to the front.
     for back in [true, false] { precondition(Sheet.closed(.invalidUIElement, back: back, over: ["AXButton", kAXSheetRole]) == false) }
     for over in [["AXButton", nil], nil] as [[String?]?] { precondition(Sheet.closed(.invalidUIElement, back: true, over: over) == nil) }
+    let blank = [UInt8](repeating: 200, count: SeenLook.width * SeenLook.height * 4)
+    var word = blank
+    for y in 48..<56 { for x in 64..<72 { for channel in 0..<3 { word[(y * SeenLook.width + x) * 4 + channel] = 40 } } }
+    precondition(SeenLook.difference(blank, blank) == 0 && SeenLook.difference(blank, word) == 160)
+    precondition(SeenLook.difference(blank, []) == 255)
+    let lighter = [UInt8](repeating: 230, count: blank.count)
+    precondition(SeenLook.difference(blank, lighter) == 30 && SeenLook.difference(blank, lighter, lit: true) == 0)
     precondition(keyWay(sheet: true, mode: "act", appHasKeyboard: false) == .keyboard)
     precondition(keyWay(sheet: true, mode: "act", appHasKeyboard: true) == .none)
     precondition(keyWay(sheet: true, mode: "act", appHasKeyboard: nil) == .none)
@@ -1935,6 +2478,14 @@ if CommandLine.arguments.dropFirst() == ["--self-test"] {
     precondition(webKeys(String(repeating: "👩‍👩‍👧‍👦", count: 9), role: "AXTextField")?
         .allSatisfy { $0.utf16.count <= 20 } == true)
     precondition(webKeys("a\r\nb", role: "AXTextArea") == ["a", "\n", "b"])
+    precondition(moment("2027-02-18") == ["y": 2027, "M": 2, "d": 18] && moment("15:45") == ["H": 15, "m": 45])
+    precondition(moment("2028-02-29 00:05")?.count == 5)
+    for text in ["", "18/02/2027", "2027-2-18", "2027-02-30", "24:00", "9:05", "15:45 2027-02-18", "2027-02-18  15:45", "2027-02-18T15:45",
+                 "15:45 15:45", "2027-02-18 2027-02-18", "٢٠٢٧-02-18"] {
+        precondition(moment(text) == nil)
+    }
+    precondition(partOrder("dd/MM/y", parts: 3) == ["d", "M", "y"] && partOrder("dd/MM/y", parts: 2) == nil)
+    precondition(partOrder("M/d/y, h:mm a", parts: 6) == ["M", "d", "y", "h", "m", "a"])
     precondition(!canStartWebText(2, deadline: 100_000_000, now: 66_000_000))
     precondition(canStartWebText(1, deadline: 100_000_000, now: 66_000_000))
     precondition(!canStartWebText(2, deadline: 335_000_000, now: 100_000_000))
@@ -2028,7 +2579,8 @@ if CommandLine.arguments.dropFirst() == ["--self-test"] {
         guard readLine() == "clock" else { exit(1) }
     }
     FileHandle.standardOutput.write(Data("ready \(DispatchTime.now().uptimeNanoseconds)\n".utf8))
-    guard let input = readLine(), input.utf8.count <= 48_000 else { exit(1) }
+    // Only the picture of a place is longer than a text.
+    guard let input = readLine(), input.utf8.count <= 4_000_000 else { exit(1) }
     do {
         let request = try JSONDecoder().decode(Request.self, from: Data(input.utf8))
         FileHandle.standardOutput.write(try JSONEncoder().encode(perform(request)) + Data([10]))

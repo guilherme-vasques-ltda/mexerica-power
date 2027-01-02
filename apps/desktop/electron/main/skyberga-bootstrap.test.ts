@@ -90,6 +90,7 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
     shell: {},
     protocol,
     net: {},
+    nativeImage: {},
     app: { getPath: () => root },
     ipcMain,
     dialog: {},
@@ -121,15 +122,22 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
     },
   })
   stub('./mexerica/skyberga/entry.ts', { ...entry, skybergaEnabled: () => enabled })
+  let signedIn = false
+  let accountChanged = () => {}
+
   stub('../auth-session.ts', {
     authSession: {
       context: () => ({
         api: 'https://example.invalid',
-        token: 'test',
-        userId: 'owner',
+        token: signedIn ? 'test' : null,
+        userId: signedIn ? 'owner' : null,
         signal: new AbortController().signal,
       }),
-      subscribe: () => () => {},
+      subscribe: (listener: () => void) => {
+        accountChanged = listener
+
+        return () => {}
+      },
     },
   })
   const chrome: { conversationId: string; state: string }[] = []
@@ -292,6 +300,7 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
       return {
         win: panel,
         ready: Promise.resolve(),
+        comesUp: () => {},
         show: () => {
           shows++
         },
@@ -380,6 +389,25 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
       turn: (by: string, on: boolean) => void turns.push(`${by} ${String(on)}`),
     }),
   })
+  const { createReadyWindow } = await import('./mexerica/skyberga/ready-window.ts')
+  let mayWait: (() => boolean) | undefined
+  let rests = 0
+
+  stub('./mexerica/skyberga/ready-window.ts', {
+    createReadyWindow: (...args: Parameters<typeof createReadyWindow>) => {
+      const ready = createReadyWindow(...args)
+
+      mayWait = args[1]
+
+      return {
+        ...ready,
+        rest: () => {
+          rests++
+          ready.rest()
+        },
+      }
+    },
+  })
   const { startSkyberga } = await import('./mexerica/skyberga/bootstrap.ts')
 
   assert.equal(startSkyberga(), undefined)
@@ -395,6 +423,10 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
     assert.ok(handlers.has(SKYBERGA_POINT_IPC.reply))
     assert.ok(protocols.has('skyberga-crop'))
     assert.equal(guards + panels, 0)
+    assert.equal(mayWait?.(), false, 'the app opens before anybody signs in')
+    signedIn = true
+    accountChanged()
+    assert.deepEqual([mayWait(), rests], [true, 1], 'and the pill waits from the sign-in on')
     const start = () =>
       handlers.get(SKYBERGA_IPC.command)!(event, { type: 'start', conversationId: 'chat' })
 

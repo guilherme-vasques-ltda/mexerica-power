@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 386] -- One hand for every kind of step. */
+/* eslint max-lines: ["error", 394] -- One hand for every kind of step. */
 // The hands behind work in several steps: the same gate, resolver, executor and fixed lock as Live.
 import { randomUUID } from 'node:crypto'
 
@@ -10,10 +10,12 @@ import { actionOutcome } from '../../skyberga/live/live-tool-bridge.ts'
 import { refused, toolDone } from '../../skyberga/live/live-transport.ts'
 import { windowSelector } from './driver-window.ts'
 import { pauseFor, savesWith, watchFor } from './step-evidence.ts'
+import { ordinaryOrigin } from './browser-page.ts'
 import { sameSurface } from './safety-gate.ts'
-import { inTab } from './step-tab.ts'
+import { fitsDate } from './named-alike.ts'
+import { hasTabs, inTab } from './step-tab.ts'
 import type { InTab } from './step-tab.ts'
-import { placeOf, sightOf } from './window-view.ts'
+import { placeOf, sameWindow, sightOf } from './window-view.ts'
 import { finishSave, nameAsked } from './save-sheet.ts'
 import type { fileMark } from './save-sheet.ts'
 import { waitForOpenedOrigin } from './live-open-url.ts'
@@ -57,7 +59,7 @@ type Deps = ReadBackDeps & {
   /** Whether this computer's helper can read a field back. */
   readsBack: boolean
   written?: ReturnType<typeof fileMark>
-  knownWindow?: (target: WindowAddress) => StepWindow | null
+  knownWindow?: (target: WindowAddress) => (StepWindow & { pages?: unknown }) | null
   /** The control that takes the next key, as the fixed lock reads it. */
   focus: (target: WindowAddress) => AxFacts | null
   /** The same, also of a window that is behind. */
@@ -163,7 +165,7 @@ export function createStepHands(deps: Deps) {
       target: { ...target, semantic: { ...target.semantic, ...selector } },
     }
 
-    if (!isActionIntent(intent)) return nothing('invalid_request')
+    if (!isActionIntent(intent) || !fitsDate(selector.role, step)) return nothing('invalid_request')
     // A formula that may take the sheet elsewhere is for the person to type.
     if (leavesSheet(intent, metadata.bundleId)) return nothing('locked')
     if (await pastesOut({ names: [selector.redactedLabel] }, metadata.bundleId, deps.copied))
@@ -312,6 +314,12 @@ export function createStepHands(deps: Deps) {
       const state = await read(grant, signal)
 
       return state && !signal.aborted ? sightOf(state) : null
+    },
+    /** The site this window shows, as the browser itself reports it. */
+    siteIn(window: StepWindow) {
+      const known = hasTabs(window) ? deps.knownWindow?.(window) : null
+
+      return known && sameWindow(known, window) ? ordinaryOrigin(known.pages) : null
     },
     readWhole: (window: WindowAddress | null) => deps.snapshot.readWhole(window),
     nameField: (grant: SkybergaGrant) => nameFieldOf(deps.checkCapture(grant), deps.focus),

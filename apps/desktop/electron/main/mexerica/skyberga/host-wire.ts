@@ -1,8 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 337] -- One place checks what crosses from the panel. */
+/* eslint max-lines: ["error", 339] -- One place checks what crosses from the panel. */
 import { isVoiceState } from '../../../../../../packages/skyberga/src/voice-state.ts'
 import { isQuickErrorCode, isVoiceErrorCode } from '../../../../../../packages/skyberga/src/v1.5.ts'
 import { fields } from './settings-wire.ts'
+import { isSeenNotice } from './seen/notice-wire.ts'
 import { isWatchFrame, isWatchRequest } from '../../../../../../packages/skyberga/src/watch.ts'
 import {
   GOAL_ACTIONS,
@@ -26,6 +27,7 @@ export const INK_STATE_IPC = 'skyberga:v2:ink-state'
 export const BAR_IPC = 'skyberga:v2:bar'
 export const AVAILABILITY_IPC = 'skyberga:v2:availability'
 export const CHAT_IPC = 'skyberga:v2:chat'
+export const OPENING_IPC = 'skyberga:v2:opening'
 export const REPLY_IPC = 'skyberga:v2:reply'
 
 export const REPLY_MAX = 32_768
@@ -100,6 +102,7 @@ const uuid = (v: unknown) => typeof v === 'string' && /^[a-f0-9-]{36}$/.test(v)
 
 export const isBarQuestion = (v: unknown) =>
   v === null ||
+  isSeenNotice(v) ||
   ((fields(v, ['id', 'check', 'kind', 'what', 'to']) ||
     (fields(v, ['id', 'check', 'kind', 'what', 'to', 'message']) &&
       ((v.kind === 'send' && v.message === null) ||

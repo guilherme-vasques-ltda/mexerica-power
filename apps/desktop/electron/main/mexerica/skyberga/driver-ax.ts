@@ -103,11 +103,10 @@ export function decodeDriverAx(
       documentText(node, windowsChoiceGroup ? { ...entry, role: 'AXTextField' } : entry, metadata)
     const on =
       windowsChoice && typeof node.selected === 'boolean' ? node.selected : isOn(node.role, node)
+    // Also when it holds the very words of its example: one left empty says no value.
+    const { value: held } = node
     const filled =
-      FIELDS.has(node.role) &&
-      typeof node.value === 'string' &&
-      node.value.trim() !== '' &&
-      node.value !== node.placeholder
+      FIELDS.has(node.role) && (typeof held === 'string' ? !!held.trim() : typeof held === 'number')
     const notice = node.role === 'AXSheet' || /^AX(?:System)?Dialog$/u.test(str(node.subrole) ?? '')
 
     nodes.push(

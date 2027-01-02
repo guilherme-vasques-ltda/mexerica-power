@@ -76,7 +76,11 @@ export const ADAPTERS = {
   // computer's own CLI.
   grok: { shim: true, entry: 'index.mjs', version: 'grok@acp-shim' },
   antigravity: { shim: true, entry: 'index.mjs', version: 'antigravity-cli@acp-shim' },
-  opencode: { shim: true, entry: 'index.mjs', version: 'opencode@acp-shim+mexerica-plan-first.1' },
+  opencode: {
+    shim: true,
+    entry: 'index.mjs',
+    version: 'opencode@acp-shim+mexerica-plan-first.1+mexerica-own-folder.1',
+  },
   dsh: { shim: true, entry: 'index.mjs', version: 'dsh@acp-shim' },
   hermes: { shim: true, entry: 'index.mjs', version: 'hermes@acp-shim' },
   // Pi speaks its own RPC: the shim runs it through the pi-acp adapter, installed beside it with
@@ -90,7 +94,7 @@ export const ADAPTERS = {
     dir: 'pi-acp',
     entry: 'index.mjs',
     version:
-      'pi-acp@0.0.34+mexerica-toolless-turn.1+mexerica-plan-first.1+mexerica-project-files.1+mexerica-project-files.2',
+      'pi-acp@0.0.34+mexerica-toolless-turn.1+mexerica-plan-first.1+mexerica-project-files.1+mexerica-project-files.2+mexerica-own-folder.1',
   },
 }
 /** The shim and the modules it imports, as the image ships them. */
@@ -108,6 +112,7 @@ export const SHIM_SOURCES = [
   'mexerica/opencode-model-choice.mjs',
   'mexerica/opencode-v2-config.mjs',
   'mexerica/opencode-shell.mjs',
+  'mexerica/own-folder.mjs',
   'mexerica/opencode-always.mjs',
   'mexerica/opencode-call-first.mjs',
   'mexerica/search-asks.mjs',

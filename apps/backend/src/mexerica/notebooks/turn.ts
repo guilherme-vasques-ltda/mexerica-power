@@ -8,10 +8,11 @@ import { activeRunForSession } from '@/lib/agent/run-admission'
 import { externalLinks, internal } from '@/mexerica/internal-audience'
 import { memoryAllowed } from '@/mexerica/memory-control/settings'
 
-import { humanGrant } from './access'
+import { hasOwnedBotAudience, humanGrant } from './access'
 import { signedInOwnerPost } from './post'
 
 import type { Grant } from './access'
+import type { AgentConversation } from '@/lib/agent/db/shared'
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
 
 async function live(userId: string, sessionId: string) {
@@ -23,12 +24,7 @@ async function live(userId: string, sessionId: string) {
 }
 export type Live = typeof live
 
-/** The agent supplies neither the notebook id nor the audience. A session can
- * answer several rooms, so a valid turn key alone is insufficient. */
-export async function turnGrant(
-  ctx: PreviewToolContext,
-  current: Live = live,
-): Promise<Grant | undefined> {
+async function activeSource(ctx: PreviewToolContext) {
   const { userId, teamId, sessionId, turnKey, turnOrigin } = ctx
 
   if (
@@ -73,6 +69,76 @@ export async function turnGrant(
   )
     return
 
+  return { active, stamp, turnKey, turnOrigin }
+}
+
+async function ownerChat(
+  { userId, teamId, sessionId }: PreviewToolContext,
+  channelId: string,
+  room: AgentConversation,
+) {
+  return (
+    isBotChat(room) &&
+    room.userId === userId &&
+    room.generalAccess === 'none' &&
+    internal(room, teamId, await externalLinks([channelId])) &&
+    (await ownerBotChat(sessionId, userId)) === channelId
+  )
+}
+
+async function sourceIsLive(
+  ctx: PreviewToolContext,
+  stamp: { channelId?: string; streamId: string },
+  current: Live,
+) {
+  const run = await current(ctx.userId, ctx.sessionId)
+
+  return (
+    !!run?.channels &&
+    stamp.streamId === run.streamId &&
+    run.channels.length <= 1 &&
+    run.channels[0] === stamp.channelId
+  )
+}
+
+/** Authorship of the active private-chat turn is independent of notebook preferences. */
+export async function signedInOwnerDmTurn(ctx: PreviewToolContext): Promise<boolean> {
+  if (ctx.turnOrigin !== 'trigger') return false
+  try {
+    const source = await activeSource(ctx)
+    const channelId = source?.stamp.channelId
+
+    if (!source || !channelId) return false
+    const { userId, teamId, sessionId } = ctx
+    const room = await agentConversations().findOne({
+      sessionId: channelId,
+      teamId,
+      kind: 'channel',
+    })
+
+    return (
+      !!room &&
+      (await ownerChat(ctx, channelId, room)) &&
+      (await signedInOwnerPost(userId, channelId, source.stamp.messageId)) &&
+      (await hasOwnedBotAudience({ userId, teamId }, sessionId)) &&
+      (await sourceIsLive(ctx, source.stamp, live))
+    )
+  } catch {
+    return false
+  }
+}
+
+/** The agent supplies neither the notebook id nor the audience. A session can
+ * answer several rooms, so a valid turn key alone is insufficient. */
+export async function turnGrant(
+  ctx: PreviewToolContext,
+  current: Live = live,
+): Promise<Grant | undefined> {
+  const turn = await activeSource(ctx)
+
+  if (!turn) return
+  const { active, stamp, turnKey, turnOrigin } = turn
+  const { userId, teamId, sessionId } = ctx
   const { channelId, messageId, streamId } = stamp
 
   if (!(await memoryAllowed(userId, teamId, sessionId))) return
@@ -81,15 +147,7 @@ export async function turnGrant(
   // Query the live run last. Team and external-link reads can outlive
   // a cancellation or a replacement stream.
   const verified = async (grant: Grant): Promise<Grant | undefined> => {
-    const run = await current(userId, sessionId)
-
-    if (
-      !run?.channels ||
-      streamId !== run.streamId ||
-      run.channels.length > 1 ||
-      run.channels[0] !== channelId
-    )
-      return
+    if (!(await sourceIsLive(ctx, stamp, current))) return
 
     return { ...grant, source }
   }
@@ -120,10 +178,7 @@ export async function turnGrant(
     // An owner DM runs as a trigger too. Require the exact signed-in post
     // carried by that wake, rather than an arbitrary recent message.
     if (
-      room.userId !== userId ||
-      room.generalAccess !== 'none' ||
-      !internal(room, teamId, await externalLinks([channelId])) ||
-      (await ownerBotChat(sessionId, userId)) !== channelId ||
+      !(await ownerChat(ctx, channelId, room)) ||
       !(await memoryAllowed(userId, teamId, channelId))
     )
       return

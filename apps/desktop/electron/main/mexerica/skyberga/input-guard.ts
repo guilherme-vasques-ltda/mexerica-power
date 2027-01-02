@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 387] -- Keep the transport handshake, heartbeat, and guard lifecycle in one owner. */
+/* eslint max-lines: ["error", 392] -- Keep the transport handshake, heartbeat, and guard lifecycle in one owner. */
 import { spawn } from 'node:child_process'
 import type { ChildProcessWithoutNullStreams } from 'node:child_process'
 import { isAbsolute } from 'node:path'
@@ -136,6 +136,11 @@ export class InputGuard {
 
   setHud(scope: HudInputScope): boolean {
     return this.send({ op: 'hud', hud: scope })
+  }
+
+  /** Whether a step of Skyberga just took the keyboard from the panel, and not the person. */
+  tookKeyboard(): Promise<boolean> {
+    return this.request({ op: 'tookKeyboard', ...this.scope })
   }
 
   hudAt(x: number, y: number): Promise<boolean> {

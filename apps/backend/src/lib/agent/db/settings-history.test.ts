@@ -9,10 +9,12 @@ import { useDb } from '@/lib/test/doubles/db'
 import { portabilityDb } from '@/lib/test/runtime-portability-db'
 
 import {
+  forgetConversationPreviewSession,
   setConversationPreviewAttachment,
   stampConversationRuntimeInstance,
 } from './conversations-runtime'
-import { updateConversationSettings } from './settings-history'
+import { savedPick, updateConversationSettings } from './settings-history'
+import { currentPick } from '../thread-runtime'
 
 import type { SettingsChange } from './settings-history'
 import type { SessionConfigOption } from '@/lib/claude-code-preview/session-config-options'
@@ -245,4 +247,71 @@ test('a replacement session keeps its history pending until the first prompt', a
   conversation({})
   await setConversationPreviewAttachment('c', 't', attached().claudeCodePreview)
   expect(stored().claudeCodePreviewWorkLost).toMatchObject({ reason: 'session_lost' })
+})
+
+const byRuntime = { actorId: 'system', via: 'runtime_reported' } as const
+const byOwner = { actorId: 'owner', via: 'picker' } as const
+const picked = () => savedPick(stored() as never)
+
+// The agent switched models on its own, and the other model runs on another effort level.
+const fellBack = async (pendingSessionConfig?: { model: string }) => {
+  conversation(attached(undefined, { model: 'sol', effort: 'medium' }))
+  await storeSessionConfig('c', 't', 's', options('astra', 'low'), byRuntime)
+  if (pendingSessionConfig)
+    Object.assign(stored().claudeCodePreview as object, { pendingSessionConfig })
+}
+
+test('a switch the agent made by itself replaces neither the picked model nor its effort', async () => {
+  await fellBack()
+
+  expect(picked()).toMatchObject({ model: 'sol', effort: 'medium' })
+  // What a Task it starts begins on.
+  expect(currentPick(stored() as never)).toMatchObject({ model: 'sol', effort: 'medium' })
+})
+
+test('a lost session that had switched is replaced by one on what was picked', async () => {
+  await fellBack()
+  await forgetConversationPreviewSession('c', 't', 's', { model: 'astra', effort: 'low' })
+
+  expect(stored().initialSessionConfig).toMatchObject({ model: 'sol', effort: 'medium' })
+})
+
+test('a person’s later pick replaces the one kept through a switch', async () => {
+  await fellBack()
+  await storeSessionConfig('c', 't', 's', options('vega', 'low'), byOwner)
+
+  expect(picked()).toMatchObject({ model: 'vega', effort: 'low' })
+})
+
+test('picking the model a switch left brings back its effort level', async () => {
+  await fellBack()
+
+  const queued = { pendingSessionConfig: { effort: 'medium' } }
+
+  expect(await storeSessionConfig('c', 't', 's', options('sol', 'low'), byOwner)).toEqual(queued)
+  expect(stored().claudeCodePreview).toMatchObject(queued)
+  expect(history()?.at(-1)).toMatchObject({ actorId: 'owner', model: { to: { value: 'sol' } } })
+})
+
+test('an effort level picked after the switch stays when the model is picked back', async () => {
+  await fellBack()
+  await storeSessionConfig('c', 't', 's', options('astra', 'medium'), byOwner)
+  await storeSessionConfig('c', 't', 's', options('astra', 'low'), byOwner)
+
+  expect(await storeSessionConfig('c', 't', 's', options('sol', 'low'), byOwner)).toBeUndefined()
+  expect(picked()).toMatchObject({ model: 'sol', effort: 'low' })
+})
+
+test('the agent reporting the picked model again changes no effort level', async () => {
+  await fellBack()
+  await storeSessionConfig('c', 't', 's', options('sol', 'low'), byRuntime)
+
+  expect(stored().claudeCodePreview).not.toHaveProperty('pendingSessionConfig')
+})
+
+test('a pick already queued for the session is left as it is', async () => {
+  await fellBack({ model: 'astra' })
+
+  expect(await storeSessionConfig('c', 't', 's', options('sol', 'low'), byOwner)).toBeUndefined()
+  expect(stored().claudeCodePreview).toMatchObject({ pendingSessionConfig: { model: 'astra' } })
 })

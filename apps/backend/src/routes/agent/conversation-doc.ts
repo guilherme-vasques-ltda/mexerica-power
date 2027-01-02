@@ -45,6 +45,8 @@ export function serializeConversationDoc(
     // Sent per viewer with the read state (mexerica/mark-unread/mark.ts).
     mexericaUnreadMark: _mexericaUnreadMark,
     mexericaMemberUnreadMarks: _mexericaMemberUnreadMarks,
+    // Sent as the failed runtime state (forgotten-failure.ts).
+    forgottenFailure: _forgottenFailure,
     previousRuntimeUrls: _previousRuntimeUrls,
     mexericaPreviousEngine: _mexericaPreviousEngine,
     mexericaPiMove: _mexericaPiMove,
@@ -68,6 +70,7 @@ export function serializeConversationDoc(
     mexericaLastTurn,
     mexericaHandedTurn: _handedTurn,
     mexericaLineDropped: _lineDropped,
+    mexericaTaskYeses: _taskYeses,
     // Send only open requests. Legacy pendingDecision is no longer read or sent.
     pendingDecision: _pendingDecision,
     inputRequests: _inputRequests,

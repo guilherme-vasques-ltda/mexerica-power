@@ -4,6 +4,7 @@ import type { BrowserWindow } from 'electron'
 import { authSession } from '../../../../auth-session.ts'
 import { t } from '../../../i18n.ts'
 import { cornerCommand } from './commands.ts'
+import { SKYBERGA_CORNER_SEND_ENABLED } from './send/availability.ts'
 import type { QuickRunResult } from '../quick-runner-types.ts'
 import type { openCornerSession } from './session.ts'
 
@@ -66,7 +67,7 @@ export function startCornerBrowser(options: Options) {
       return true
     },
     async request(text: string): Promise<QuickRunResult | null> {
-      const command = cornerCommand(text)
+      const command = cornerCommand(text, SKYBERGA_CORNER_SEND_ENABLED)
 
       if (!command) return null
       if (process.platform !== 'darwin') return refused
@@ -130,6 +131,14 @@ export function startCornerBrowser(options: Options) {
           return opened ? ok : refused
         }
         if (!active || active.closed.aborted) return refused
+        if (command.kind === 'send') {
+          const browser = active
+
+          if (await browser.send(command.label)) return ok
+          if (active === browser) browser.handoff()
+
+          return refused
+        }
         if (command.kind === 'handoff') {
           active.handoff()
 

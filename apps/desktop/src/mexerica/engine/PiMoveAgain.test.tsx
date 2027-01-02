@@ -20,10 +20,18 @@ for (const [key, value] of Object.entries(browser))
 mock.module('posthog-js', () => ({ default: {} }))
 
 let on: 'engine' | 'pi' = 'engine'
+let signingIn = false
 
 Object.assign(dom, {
   api: {
-    engineMove: async () => ({ to: on === 'pi' ? 'engine' : 'pi', ready: true }),
+    engineMove: async () => {
+      if (signingIn) {
+        signingIn = false
+        throw new Error('Sign in first.')
+      }
+
+      return { to: on === 'pi' ? 'engine' : 'pi', ready: true }
+    },
     engineMoveStart: async ({ to }: { to: typeof on }) => {
       on = to
 
@@ -60,6 +68,18 @@ test('after every move the screen offers the other way, also to an engine it was
   assert.match(place.textContent, /Switch to Pi/u)
   await move()
   assert.equal(on, 'pi')
+  assert.match(place.textContent, /Go back to the built-in AI/u)
+  await act(async () => root.unmount())
+})
+
+test('the way back shows when the first question came before this computer signed in', async () => {
+  const place = dom.document.body.appendChild(dom.document.createElement('div'))
+  const root = createRoot(place as unknown as HTMLElement)
+
+  on = 'pi'
+  signingIn = true
+  await act(async () => root.render(<PiMove teamId="team" bot="reopened" runtimeId="pi" />))
+  await act(async () => new Promise((done) => setTimeout(done, 900)))
   assert.match(place.textContent, /Go back to the built-in AI/u)
   await act(async () => root.unmount())
 })

@@ -815,6 +815,7 @@ test('a running agent reports which account it spends beside its usage, not in i
   assert.deepEqual(tunnelStatusOf(agents, 'https://api.test').agents['claude-code'], {
     cli: { installed: true, loggedIn: true },
     accountKey: '359cc9796000792b',
+    makersService: true,
   })
 })
 

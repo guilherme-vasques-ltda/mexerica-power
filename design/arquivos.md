@@ -63,6 +63,8 @@ O nome do PDF abre a prévia no painel da conversa. O botão de baixar continua 
 
 ### Planilha anexada no Desktop
 
+CSV e TSV abrem na mesma grade somente leitura, no anexo e nos arquivos do Agente (que também oferecem o texto). Cada valor aparece como está escrito no arquivo. Tabela grande demais cai no aviso de prévia indisponível no anexo e no texto nos arquivos do Agente.
+
 Na prévia completa, o clique marca uma célula. Arrastar, usar Shift ao clicar ou combinar Shift com as setas amplia o retângulo. O fundo de seleção e o contorno da célula de foco usam os tokens de seleção e foco. **Copiar células** e Ctrl+C (Cmd+C no Mac) copiam os valores com as linhas, as colunas e as células vazias. Esc limpa a seleção, e trocar de aba também. Quando o intervalo excede o limite, um aviso pede que a pessoa selecione menos células.
 
 ### Arquivo entregue por um Capitão do Capy

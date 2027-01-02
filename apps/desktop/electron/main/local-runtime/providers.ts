@@ -4,6 +4,7 @@ import { mkdirSync } from 'node:fs'
 import { readFile, stat } from 'node:fs/promises'
 import path from 'node:path'
 
+import { modelBlock } from '../../../../runtime/image/hermes-session.mjs'
 import { minimaxSignedIn } from '../../../../runtime/image/minimax-auth.mjs'
 import { PROGRAM_NAMES } from '../../../src/api/local-agent-providers.ts'
 import { brandText } from '../../../src/mexerica/brand.ts'
@@ -74,6 +75,38 @@ export const LOGIN_FILE: Partial<Record<LocalAgentProvider, string>> = {
   minimax: '.minimax/auth/prod/en/mcode-public/auth-state.json',
 }
 
+/** Whether a Hermes config names a provider for its model; `auto` names none. It reads block-style
+ *  YAML, which Hermes and Desktop write: this file is also built without a parser. */
+export function namesHermesProvider(config: string): boolean {
+  const block = modelBlock(config)
+  const indent = /^([ \t]+)[^ \t#\r\n]/mu.exec(block)?.[1]
+  const line = indent ? new RegExp(`^${indent}provider:(.*)$`, 'mu').exec(block)?.[1] : ''
+  const value = (line ?? '').replaceAll(/#.*|["']/gu, '').trim()
+
+  return !['', 'auto', 'null', '~'].includes(value)
+}
+
+/** Whether a Hermes login holds an OpenRouter credential, the one Hermes finds with no provider. */
+export function hermesOpenRouter(auth: string): boolean {
+  try {
+    const login = JSON.parse(auth) as { credential_pool?: { openrouter?: unknown[] } }
+
+    return Boolean(login.credential_pool?.openrouter?.length)
+  } catch {
+    return false
+  }
+}
+
+/** Hermes keeps the chosen provider in its config, not with the login: without one, every turn
+ *  fails with no model provider set. */
+async function hermesSignedIn(agentHome: string): Promise<boolean> {
+  const read = (file: string) =>
+    readFile(path.join(agentHome, '.hermes', file), 'utf8').catch(() => '')
+  const [auth, config] = await Promise.all([read('auth.json'), read('config.yaml')])
+
+  return auth.length > 2 && (namesHermesProvider(config) || hermesOpenRouter(auth))
+}
+
 /** Whether the agent's home holds its login; undefined for an agent its CLI reports on. */
 export async function homeLogin(
   provider: LocalAgentProvider,
@@ -86,6 +119,7 @@ export async function homeLogin(
 
   // mcode writes its file while it waits for approval too: only its own state says it is a login.
   if (provider === 'minimax') return minimaxSignedIn(await readFile(full, 'utf8').catch(() => ''))
+  if (provider === 'hermes') return hermesSignedIn(agentHome)
   const found = await stat(full).catch(() => null)
 
   return Boolean(found?.isFile() && found.size > 2)
