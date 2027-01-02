@@ -13,6 +13,7 @@ import {
   opId,
   page,
   saved,
+  SAVED,
   SUGGESTED,
   suggestion,
   valid,
@@ -127,6 +128,7 @@ export const NOTES_RUN = {
     )
 
     return {
+      note: SAVED,
       created: {
         area: 'notes',
         id,

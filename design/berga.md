@@ -5,6 +5,7 @@ Parte do design system. Princípios, cores e checklist: [DESIGN.md](../DESIGN.md
 ## Berga no Desktop
 
 - Sem especialistas, a página de Agentes apresenta o Berga no centro. Conversar abre o chat principal. Criar um Agente é opcional. Se faltar um computador, a pessoa pode conectá-lo ou acompanhar pedidos na Torre.
+- Se o computador da equipe já tem uma conta de IA e está reconectando, o Desktop mostra **Aguardando computador voltar** e tenta abrir a conversa por alguns segundos. Se ele continuar offline, um aviso permite entender por que é preciso tentar de novo.
 - O Berga fica acima da busca, em uma linha de 36 px com rosto de 24 px e a mesma marca de seleção dos outros Agentes. O tamanho da linha e a cor do rosto permanecem estáveis ao trocar de conversa.
 - Escolher o Berga na lista ou usar o atalho da barra superior leva à aba Conversas e abre a conversa na área principal. O histórico e o rascunho pertencem à mesma conversa em ambos os caminhos.
 - Para acompanhar pedidos, use a contagem ao lado do nome ou a ação **Torre de controle**. A Torre pode aparecer ao lado da conversa do Berga. Sem computador disponível, a pessoa ainda pode abrir a Torre ou conectar um computador.

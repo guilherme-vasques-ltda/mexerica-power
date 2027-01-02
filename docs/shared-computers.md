@@ -90,6 +90,11 @@ the turns those people have on it, including one still being prepared. A turn
 sent by someone who may still use the computer keeps running. A computer that is
 off is told when it connects again. This is best effort too.
 
+A sign-in made through Mexerica ends when the person who made it can no longer
+use the computer, or stops managing it. Other people's sign-ins stay. A login
+made directly on the computer, for example in a terminal, is not recorded under
+anyone, so sign it out there when that person leaves.
+
 Removing a grant prevents subsequent authorized access and attempts to close
 existing streams. Already dispatched one-shot commands may finish, and stream
 closure is best effort. Revocation cannot undo completed work or recover data
