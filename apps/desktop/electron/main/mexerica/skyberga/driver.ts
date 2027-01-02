@@ -212,7 +212,8 @@ export function desktopDriver(
       signal.aborted ||
       !active ||
       active.mode === 'show' ||
-      ((input.action === 'paste' || input.chosen) && active.mode !== 'act') ||
+      ((input.action === 'paste' || input.action === 'click_seen' || input.chosen) &&
+        active.mode !== 'act') ||
       !current(active) ||
       !sample ||
       sample.appPid !== target.appPid ||
@@ -232,7 +233,8 @@ export function desktopDriver(
         bounds: sample.windowFrame,
         ...input,
       },
-      performance.now() + 450,
+      // It looks at the window twice before it presses.
+      performance.now() + (input.action === 'click_seen' ? 990 : 450),
       signal,
     )
   }

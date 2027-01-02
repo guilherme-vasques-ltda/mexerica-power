@@ -17,6 +17,7 @@ import { registerSkybergaChatRoutes } from './chat-routes'
 import { registerWatchRoutes } from './watch-routes'
 import { handleSkybergaInk, inkToolDefinition } from './ink-tool'
 import { handleSkybergaSteps, stepsToolDefinition } from './steps-tool'
+import { seerOf } from './seen-picture'
 import { status } from './session-status'
 import type { Closed } from './session-status'
 import { sameGrant, sameOwner } from './session-grant'
@@ -88,9 +89,10 @@ export const connect: Link = async (ctx, device) => {
           : undefined
 
       if (op === 'steps-result' && !messageId) return null
+      const seer = op === 'steps' ? seerOf(ctx, chat) : null
       const reply = await requestInstances(
         { userId, actorId: userId, deviceId, teamId },
-        { method: 'skyberga', op, owner, teamId, ...fields, ...(messageId && { messageId }) },
+        { method: 'skyberga', op, owner, teamId, ...fields, ...(messageId && { messageId }), ...(seer && { seer }) },
         { timeoutMs: TIMEOUTS_MS[op] ?? 3000 },
       )
 

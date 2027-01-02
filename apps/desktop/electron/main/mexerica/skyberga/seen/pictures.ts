@@ -75,6 +75,7 @@ export function createSeenPictures(now: () => number = () => performance.now()) 
         point: { x: along(area.x, area.width, at.x), y: along(area.y, area.height, at.y) },
       }
     },
+    holds: (id: string) => held?.id === id,
     /** A pause, another tab, any other step or the end of the session. */
     drop,
   }

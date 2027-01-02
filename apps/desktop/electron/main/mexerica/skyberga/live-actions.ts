@@ -314,6 +314,9 @@ export function createLiveDirect(deps: Deps) {
         return app(grant, step.app, true, signal)
       case 'open_url':
         return url(grant, step.url, signal, there)
+      case 'see_window':
+      case 'click_seen':
+        return 'invalid_request'
       case 'move_file': {
         const admitted = deps.checkOpen(grant)
 

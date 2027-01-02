@@ -14,6 +14,7 @@ import type { Sample } from '../surface-look.ts'
 import type { createSeenPictures } from './pictures.ts'
 
 export type SmallPicture = { data: string; width: number; height: number }
+export type WindowRead = { snapshot: AxSnapshot; area: Bounds; content: string }
 type Deps = {
   pictures: ReturnType<typeof createSeenPictures>
   checkCapture: (grant: SkybergaGrant, seen?: Sample) => CaptureAdmission
@@ -32,8 +33,9 @@ type Deps = {
   shrink: (bytes: Uint8Array) => SmallPicture | null
 }
 
-export function createTakePicture(deps: Deps) {
-  async function read(grant: SkybergaGrant, signal: AbortSignal) {
+/** The window in front with the part of it that may be in a picture. Null when none may. */
+export function readForPicture(deps: Pick<Deps, 'checkCapture' | 'snapshot'>) {
+  return async (grant: SkybergaGrant, signal: AbortSignal): Promise<WindowRead | null> => {
     const admitted = deps.checkCapture(grant)
     const snapshot =
       admitted.kind === 'allowed'
@@ -43,6 +45,10 @@ export function createTakePicture(deps: Deps) {
 
     return snapshot && area ? { snapshot, area, content: placeOf(snapshot) } : null
   }
+}
+
+export function createTakePicture(deps: Deps) {
+  const read = readForPicture(deps)
 
   return async (grant: SkybergaGrant, turnId: string, signal: AbortSignal) => {
     if (grant.mode !== 'act') return null

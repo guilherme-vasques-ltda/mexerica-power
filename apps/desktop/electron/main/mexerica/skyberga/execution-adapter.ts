@@ -14,6 +14,7 @@ import { isFreshGeometry } from './geometry.ts'
 import type { ControlIdentity } from './control-identity.ts'
 import type { DraftCheck } from './step-draft.ts'
 import type { Part } from './field-reader.ts'
+import type { SeenInput } from './seen/seen-input.ts'
 
 type Request = {
   pid: number
@@ -30,6 +31,7 @@ type Request = {
     | 'window_scroll'
     | 'menu'
     | 'name_text'
+    | 'click_seen'
   role: string
   controlIdentity?: ControlIdentity
   draft?: DraftCheck
@@ -43,6 +45,7 @@ type Request = {
   amount?: number
   keys?: string
   menu?: string
+  seen?: SeenInput['seen']
   /** Where a drag ends. */
   drop?: Bounds
 }
@@ -243,7 +246,7 @@ export async function prepareNativeExecution(
         // each one.
         const rows = (request.text ?? '').split('\n')
         const parts = rows.reduce((sum, row) => sum + Math.ceil(row.length / 20), rows.length - 2)
-        const timer = setTimeout(() => finish('unknown'), 1500 + Math.max(0, parts) * 250)
+        const timer = setTimeout(() => finish('unknown'), (request.seen ? 4000 : 1500) + Math.max(0, parts) * 250)
         const aborted = () => finish('unknown')
 
         finish = (result) => {

@@ -1,10 +1,12 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Broad keyboard combos that Live may send to the admitted front window. Quick keeps its closed list.
 import { isQuickInput } from './quick-input.ts'
+import { isSeenInput } from './seen/seen-input.ts'
 import type { DraftCheck } from './step-draft.ts'
 import type { Part } from './field-reader.ts'
 
 import type { QuickInput } from './quick-input.ts'
+import type { SeenInput } from './seen/seen-input.ts'
 
 const MODIFIERS = new Set(['cmd', 'opt', 'ctrl', 'shift'])
 
@@ -87,7 +89,7 @@ export type MenuInput = { action: 'menu'; menu: string }
 export type NameInput = { action: 'name_text'; text: string }
 /** What a field said before, written over what was just selected in it. Only "undo" asks for it. */
 export type PutBackInput = { action: 'put_back'; text: string; chosen: Part }
-export type WindowInput = QuickInput | LiveKeysInput | MenuInput | NameInput
+export type WindowInput = QuickInput | LiveKeysInput | MenuInput | NameInput | SeenInput
 
 /**
  * What a name field takes: erasing, moving the cursor, selecting all and Return or Escape. Never a
@@ -129,7 +131,7 @@ export function isMenuPath(value: unknown): value is string {
 
 /** An item may paste into the window, so the rules for typed text take it as that. */
 export const keyOf = (input: WindowInput | PutBackInput) =>
-  input.action === 'window_scroll'
+  input.action === 'window_scroll' || input.action === 'click_seen'
     ? null
     : input.action === 'menu' || input.action === 'name_text' || input.action === 'put_back'
       ? 'cmd+v'
@@ -197,6 +199,7 @@ export const overSelected = ({ text, chosen }: PutBackInput) =>
 /** What the executor may receive for the front window. */
 export function isWindowInput(input: WindowInput): boolean {
   if (input.action === 'menu') return isMenuPath(input.menu)
+  if (input.action === 'click_seen') return isSeenInput(input)
   if (input.action === 'name_text') return /^[^\p{Cc}]{1,255}$/u.test(input.text)
 
   return input.action === 'live_keys' ? isLiveShortcut(input.keys) : isQuickInput(input)

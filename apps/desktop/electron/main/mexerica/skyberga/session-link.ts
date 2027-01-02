@@ -21,6 +21,9 @@ import { chromeStep } from './chrome-step.ts'
 import { deviceStatus } from './device-status.ts'
 import type { OpenDownload } from './open-download.ts'
 import type { SkybergaHold } from './hold.ts'
+import type { SkybergaSeen } from './seen/wire.ts'
+import type { WorkReport } from './step-left.ts'
+import { isBarDestination } from '../../../../../../packages/skyberga/src/bar.ts'
 import { readWorkSteps } from './work-step.ts'
 import { afterHeld, isHeld } from './step-held.ts'
 import type { Checks } from './step-held.ts'
@@ -49,6 +52,7 @@ type Options = Checks & {
   steps?: SkybergaStepWork
   pointer?: boolean
   hold?: Pick<SkybergaHold, 'wait'>
+  seen?: Pick<SkybergaSeen, 'serves' | 'picture' | 'offered'>
   openDownload?: OpenDownload
   /** All a turn may send, when it is one that helps a saved request. */
   planned?: (turnId: string, messageId?: string) => readonly WorkStep[] | undefined
@@ -84,14 +88,22 @@ export function desktopRequest(options: Options) {
       throw new Error('Skyberga is reconnecting')
   }
 
+  /** The picture goes once the list is over, and is kept nowhere else. */
+  const withPicture = (report: WorkReport | null) => {
+    const over = report && report.status !== 'running' && report.status !== 'paused'
+    const picture = over ? options.seen?.picture() : null
+
+    return picture ? { ...report, picture: { id: picture.id, ...picture.image } } : report
+  }
+
   const waited = async (body: Record<string, unknown>, sessionId: string, until: number) =>
-    (await options.steps?.lookup(body, sessionId, until, async (ms) => {
+    withPicture((await options.steps?.lookup(body, sessionId, until, async (ms) => {
       const end = performance.now() + ms
 
       await back(ms)
 
       return afterHeld(runtime.controller, sessionId, end, options)
-    })) ?? null
+    })) ?? null)
 
   return async (body: Record<string, unknown>) => {
     const until = performance.now() + STEPS_WAIT_MS
@@ -152,6 +164,7 @@ export function desktopRequest(options: Options) {
         const messageId =
           body.stepResult === 1 && isTurnId(body.messageId) ? body.messageId : undefined
 
+        options.seen?.serves(isBarDestination(body.seer) ? body.seer : '')
         const begun = options.steps.start(
           grant,
           body.turnId,

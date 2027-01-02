@@ -10,6 +10,7 @@ import { endingOfButton, endingOfDrop, endingOfLabel } from './label-ending.ts'
 import { namesOf } from './beside.ts'
 import { paysNow } from './pay-labels.ts'
 import { readMoveFile } from './file-moves.ts'
+import { readSeenStep } from './seen/seen-step.ts'
 import { menuPath } from './live-keys.ts'
 import { savesWith } from './step-evidence.ts'
 import { afterStep, hasDraft, isBrowser, isDraft, NO_DRAFTS } from './recipient.ts'
@@ -209,6 +210,20 @@ function readStep(value: unknown, place: string | null, called?: string): WorkSt
   if (move)
     return {
       direct: move,
+      selector: null,
+      step: null,
+      said: value,
+      ends: null,
+      recipient: null,
+      marked: false,
+      mark: null,
+      keepsGoing: false,
+    }
+  const seen = readSeenStep(value)
+
+  if (seen)
+    return {
+      direct: seen,
       selector: null,
       step: null,
       said: value,

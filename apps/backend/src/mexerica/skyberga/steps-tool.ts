@@ -18,6 +18,7 @@ const AGAIN_MS = 1500
 const TRIES = 8
 const NEWER_ACTIONS = new Set<unknown>(['double_click', 'drag', 'menu'])
 const FILE_ACTIONS = new Set<unknown>(['move_file'])
+const SEEN_ACTIONS = new Set<unknown>(['see_window', 'click_seen'])
 
 export const stepsToolDefinition = {
   name: 'skyberga_steps',
@@ -50,6 +51,8 @@ export const stepsToolDefinition = {
                 'menu',
                 'window_scroll',
                 'move_file',
+                'see_window',
+                'click_seen',
               ],
               description:
                 'click, double_click, right_click, drag, type and scroll act on the control named by role ' +
@@ -93,6 +96,24 @@ export const stepsToolDefinition = {
                 'extension, like Desktop/old name.txt.',
             },
             app: { type: 'string', description: 'For open_app and switch_app.' },
+            picture: { type: 'string', description: 'For click_seen: the id that came with the picture.' },
+            x: {
+              type: 'integer',
+              minimum: 0,
+              maximum: 1000,
+              description: 'For click_seen: from the left edge of the picture (0) to the right (1000).',
+            },
+            y: {
+              type: 'integer',
+              minimum: 0,
+              maximum: 1000,
+              description: 'For click_seen: from the top edge of the picture (0) to the bottom (1000).',
+            },
+            sees: {
+              type: 'string',
+              maxLength: 200,
+              description: 'For click_seen: in a few words, what is at that place and what it does.',
+            },
             url: { type: 'string', description: 'For open_url: an http or https address.' },
             direction: { type: 'string', enum: ['up', 'down'] },
             amount: { type: 'integer', minimum: 1, maximum: 10 },
@@ -134,11 +155,14 @@ export const stepsToolDefinition = {
   },
 }
 
-export function stepActions(pointer: boolean, files = false) {
+export function stepActions(pointer: boolean, files = false, seesWindow = false) {
   const actions = stepsToolDefinition.inputSchema.properties.steps.items.properties.action.enum
 
   return actions.filter(
-    (action) => (pointer || !NEWER_ACTIONS.has(action)) && (files || !FILE_ACTIONS.has(action)),
+    (action) =>
+      (pointer || !NEWER_ACTIONS.has(action)) &&
+      (files || !FILE_ACTIONS.has(action)) &&
+      (seesWindow || !SEEN_ACTIONS.has(action)),
   )
 }
 
@@ -149,6 +173,7 @@ type Device = {
   pointer?: boolean
   files?: boolean
   replaceText?: boolean
+  seesWindow?: boolean
   request: (op: string, fields?: Record<string, unknown>) => Promise<unknown>
 }
 type Params = {
@@ -235,6 +260,11 @@ export async function handleSkybergaSteps(params: Params) {
     if (!link.files && steps.some((step) => FILE_ACTIONS.has(step?.action)))
       return toolError(
         'Nothing ran. This computer does not support move_file. Use the other actions.',
+      )
+    if (!link.seesWindow && steps.some((step) => SEEN_ACTIONS.has(step?.action)))
+      return toolError(
+        'Nothing ran. This computer does not show its window. Use the names on screen, and tell the ' +
+          'person what has no name.',
       )
     await mark(ctx, turnId)
     if (id === undefined) {

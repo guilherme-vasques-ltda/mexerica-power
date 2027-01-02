@@ -168,20 +168,28 @@ test('the agent hears that Skyberga is open only in its owner’s own turn', asy
 test('the turn lists only the actions understood by this computer, with one status read', async () => {
   const actions = stepsToolDefinition.inputSchema.properties.steps.items.properties.action.enum
   const own = { ...turn, humanTurn: true }
-  const status = { grant: { mode: 'background' }, steps: true, pointer: false, files: false }
+  const status = {
+    grant: { mode: 'background' },
+    steps: true,
+    pointer: false,
+    files: false,
+    seesWindow: false,
+  }
   const read = mock(async () => ({ ...status }))
   const deps = { enabled: () => true, status: read }
-  const newer = ['double_click', 'drag', 'menu', 'move_file']
+  const newer = ['double_click', 'drag', 'menu', 'move_file', 'see_window', 'click_seen']
   const basic = actions.filter((action) => !newer.includes(action))
 
   expect(await skybergaTurnLine(own, deps)).toContain(`actions: ${basic.join(', ')}.`)
   status.pointer = true
   expect(await skybergaTurnLine(own, deps)).not.toContain('move_file')
   status.files = true
+  expect(await skybergaTurnLine(own, deps)).not.toContain('see_window')
+  status.seesWindow = true
   expect(await skybergaTurnLine(own, deps)).toContain(`actions: ${actions.join(', ')}.`)
   status.steps = false
   expect(await skybergaTurnLine(own, deps)).not.toContain('actions:')
-  expect(read).toHaveBeenCalledTimes(4)
+  expect(read).toHaveBeenCalledTimes(5)
 })
 
 test('only a computer with replacement gets the Windows file dialog guidance', async () => {

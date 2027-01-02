@@ -31,6 +31,7 @@ import { previewLocked } from './preview-lock.ts'
 import { norm } from './named-alike.ts'
 import { ASKS_MS, createDownloadQuestion, mayDownload } from './download-ask.ts'
 import { savesEvent } from './calendar-event.ts'
+import { isSeenStep } from './seen/seen-step.ts'
 import { createNameSteps } from './step-name.ts'
 import { returnThatInvites, returnThatSends, searchReturn } from './return-question.ts'
 import { openedLate, settledScreen } from './step-open.ts'
@@ -268,6 +269,8 @@ export function createStepWork(deps: Deps) {
           return prior.status
         }
         if (still === 'changed') return fail('target_changed')
+        // A press by its picture may send what is waiting there.
+        if (isSeenStep(step.direct) && hasDraft(drafts)) return fail('locked')
         if (step.step && step.ends !== 'approve' && namesOf(step).length > 1) {
           const { role, redactedLabel } = step.selector
           const called = (await look())?.called?.(role, redactedLabel)
