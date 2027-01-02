@@ -41,7 +41,7 @@ function setup() {
     locale: () => 'pt-BR',
     publish: (reply) => void replies.push(reply),
     giveBack: (text) => void back.push(text),
-    aloud: (answer) => void aloud.push(`${answer} ${replies.at(-1)?.status}`),
+    aloud: (_id, answer, done) => void aloud.push(`${answer} ${done} ${replies.at(-1)?.status}`),
     cropWaitMs: 20,
     stopWaitMs: 50,
   })
@@ -294,5 +294,5 @@ test('only what was asked out loud is answered out loud, before the bar says it 
     end()
     await settle()
   }
-  assert.deepEqual(aloud, ['Três horas. working'])
+  assert.deepEqual(aloud, ['Três horas. false working', 'Três horas. true working'])
 })
