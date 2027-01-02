@@ -100,6 +100,37 @@ test('a delayed, aborted or broken read never spills into the next window', asyn
   assert.equal(await stopped, null)
 })
 
+test('a slow answer is not used, and the same process goes on with the next look', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const r = setup()
+
+  r.hold(true, 'steps')
+  const slow = r.read()
+
+  t.mock.timers.tick(500)
+  assert.equal(await slow, null)
+  const next = r.read()
+  const [child] = r.processes
+
+  child!.answer(r.requests[0]!, 'late')
+  child!.answer(r.requests[1]!, 'next')
+  assert.equal(await next, 'next')
+  t.mock.timers.tick(60_000)
+  assert.equal(r.processes.length, 1)
+  assert.ok(!child!.stdout.writableEnded)
+  const lost = r.read()
+
+  t.mock.timers.tick(5000)
+  assert.equal(await lost, null)
+  assert.ok(child!.stdout.writableEnded)
+  const fresh = r.read()
+
+  assert.equal(r.processes.length, 2)
+  r.processes[1]!.answer(r.requests.at(-1)!, 'back')
+  assert.equal(await fresh, 'back')
+  r.close()
+})
+
 test('a look respects exclusions and both permissions even when they change in flight', async () => {
   const sample: Sample = {
     windowId: 3,

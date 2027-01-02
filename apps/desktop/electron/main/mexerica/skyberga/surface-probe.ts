@@ -18,6 +18,8 @@ type Options<T> = {
 }
 
 const LIMIT_MS = 500
+/** A helper that says nothing for this long is stuck, and not only waiting for a busy app. */
+const STUCK_MS = 5000
 
 /** Windows and X11 can also probe the window of a background step. */
 export const isProbed = (mode: SessionMode) =>
@@ -34,12 +36,16 @@ export function createSurfaceProbe<T>({
   let held = false
   const holders = new Set<string>()
   const pending = new Map<number, (sample: T | null) => void>()
+  /** What the helper has not answered, also when nobody waits for it any more. */
+  const unanswered = new Map<number, ReturnType<typeof setTimeout>>()
 
   function close() {
     const old = child
 
     child = undefined
     for (const finish of pending.values()) finish(null)
+    for (const stuck of unanswered.values()) clearTimeout(stuck)
+    unanswered.clear()
     clearTimeout(idle)
     old?.kill()
   }
@@ -64,6 +70,8 @@ export function createSurfaceProbe<T>({
       try {
         const { at, surface } = JSON.parse(line)
 
+        clearTimeout(unanswered.get(at))
+        unanswered.delete(at)
         pending.get(at)?.(parse(surface))
       } catch {
         stop()
@@ -73,7 +81,11 @@ export function createSurfaceProbe<T>({
     return own
   }
 
-  /** `opening`: an address, and whether it was opened yet. Only the Mac helper answers about it. */
+  /**
+   * An answer that comes late is not used, and the process stays: with another one the numbers of the
+   * tabs start over, and a form already typed would no longer be known as the same.
+   * `opening`: an address, and whether it was opened yet. Only the Mac helper answers about it.
+   */
   function read(
     signal?: AbortSignal,
     target?: WindowAddress,
@@ -86,7 +98,7 @@ export function createSurfaceProbe<T>({
 
     return new Promise((resolve) => {
       const abort = () => finish(null)
-      const timer = setTimeout(close, LIMIT_MS)
+      const timer = setTimeout(abort, LIMIT_MS)
       const finish = (sample: T | null) => {
         clearTimeout(timer)
         pending.delete(id)
@@ -102,6 +114,10 @@ export function createSurfaceProbe<T>({
       signal?.addEventListener('abort', abort, { once: true })
       try {
         const process = child ?? start()
+        const stuck = setTimeout(close, STUCK_MS)
+
+        stuck.unref()
+        unanswered.set(id, stuck)
 
         const parts = [
           id,
