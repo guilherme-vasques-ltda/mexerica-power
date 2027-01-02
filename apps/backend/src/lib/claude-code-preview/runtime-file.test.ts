@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, spyOn, test } from 'bun:test'
 
 import * as transfers from '@/lib/file-transfer/service'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
+import { useAgentDeviceStore } from '@/lib/test/doubles/agent-devices-store'
 import { useLocalRuntimePresence } from '@/lib/test/doubles/local-runtime-presence'
 import { useRuntimeCatalog } from '@/lib/test/doubles/runtime-catalog'
 import { parseConversationFileManifest } from '@/mexerica/conversation-move/files-manifest'
@@ -26,6 +27,13 @@ let calls = 0
 let presence: { status?: Record<string, boolean> } | undefined
 const endpoint = { runtimeId: 'r', url: 'wss://agent.test/acp', authKey: 'fixture' }
 
+useAgentDeviceStore({
+  getAgentDevice: async (userId: string, deviceId: string) => ({
+    userId,
+    deviceId,
+    ...(deviceId === 'managed' ? { cloudWork: { teamId: 'team', workId: 'job' } } : {}),
+  }),
+})
 useAgentDb({ getReadableConversation: async () => conversation })
 useLocalRuntimePresence({
   runtimePresenceStore: () => ({ get: async () => presence }),
@@ -313,4 +321,15 @@ test('stages conversation files with area home and the imported prefix', async (
       path: '../escape',
     }),
   ).rejects.toThrow('Invalid file path')
+})
+
+test('a cloud job never gives its owner interactive access to files', async () => {
+  const runtimeId = 'local_owner_managed'
+
+  conversation = { sessionId: 's', userId: 'owner', teamId: 'team', runtimeId }
+  await expect(conversationFileManifest('team', 'owner', runtimeId, 's')).rejects.toMatchObject({
+    status: 403,
+    code: 'managed_computer_agent_only',
+  })
+  expect(calls).toBe(0)
 })
