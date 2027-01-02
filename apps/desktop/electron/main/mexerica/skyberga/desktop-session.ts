@@ -72,7 +72,7 @@ export type PanelState = {
   source: BrowserWindow | null
   binding: Binding | null
   hud?: ReturnType<typeof createSkybergaHudWindow>
-  /** Tells the page that the bar moved: it draws around the camera only at the top. */
+  /** Tells the page what changed in the bar. */
   barMoved?: () => void
   /** What the person pointed at went to the conversation, with or without a question. */
   cropTaken?: () => void

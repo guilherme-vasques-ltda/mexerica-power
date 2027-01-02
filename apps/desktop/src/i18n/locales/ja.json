@@ -6340,6 +6340,7 @@
   "It handles what it can and asks you about the rest.": "できるものは対応し、残りはあなたに確認します。",
   "It has a file that cannot be checked.": "確認できないファイルが含まれています。",
   "It has a key or password written in it.": "キーまたはパスワードが書き込まれています。",
+  "It has an image that can run code or open a site.": "コードを実行したりサイトを開いたりできる画像が含まれています。",
   "It has orders for the Agent that are hidden from you.": "あなたに見えないエージェントへの指示が含まれています。",
   "It is not a simulation: the Bot does the work for real.": "これはシミュレーションではありません。エージェントは実際に作業します。",
   "It is not there": "届いていない",

@@ -1,8 +1,9 @@
 // The person's own conversation with a Capy captain of the linked project (MEP-625): its captains,
 // a page of messages either way, a text sent without interrupting, and a stop. Text only.
-import { createHash } from 'node:crypto'
 
 import { z } from 'zod'
+
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { Rejected } from './adapter'
 import { block, line } from './redact'
@@ -115,11 +116,7 @@ export function capyCaptains(
   async function own(target: Target, token: string, captainId: string, spend: () => void) {
     validate(target, 'capy')
     if (!id.safeParse(captainId).success) throw new Error('Destino divergente.')
-    const key = JSON.stringify([
-      createHash('sha256').update(token).digest('hex'),
-      target.project,
-      captainId,
-    ])
+    const key = JSON.stringify([sha256Hex(token), target.project, captainId])
     const at = checked.get(key)
 
     if (at && Date.now() - at < OWN) return

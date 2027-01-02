@@ -1,13 +1,11 @@
 // The Drive copy is independent. A project reference stays private and follows
 // the copy across file moves or renames. A changed text never inherits approval.
-import { createHash } from 'node:crypto'
 
 import { config } from '@/config'
 import { AppError } from '@/lib/errors'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { parsed } from '../bot-storage/http'
-import { createSchema } from './schema'
-
 import { storageFiles } from '../bot-storage/store'
 import { readDeliverableVersion } from '../projects/deliverables/history-service'
 import { changed, writable } from '../projects/deliverables/service'
@@ -15,6 +13,7 @@ import { mongoDeliverableStore } from '../projects/deliverables/store'
 import { mongoProjectStore } from '../projects/store'
 
 import { actorFor, denied } from './access'
+import { createSchema } from './schema'
 
 import type { Actor } from './access'
 import type { DocumentRow, Revision } from './storage'
@@ -87,7 +86,7 @@ export async function sourceOf(actor: Actor, row: DocumentRow, rev?: Revision) {
   if (!source || !rev || !approvalsOn() || actor.botId) return
   try {
     const saved = await original(actor, source)
-    const digest = createHash('sha256').update(saved.content).digest('hex')
+    const digest = sha256Hex(saved.content)
     const file = await storageFiles().findOne(
       {
         _id: rev.fileId,

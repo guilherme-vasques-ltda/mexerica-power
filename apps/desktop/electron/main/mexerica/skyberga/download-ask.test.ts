@@ -17,8 +17,6 @@ const BAR = {
   hold: false,
   missed: false,
   job: null,
-  notch: null,
-  home: true,
   halt: 'stopped',
   live: null,
   hearsStop: false,

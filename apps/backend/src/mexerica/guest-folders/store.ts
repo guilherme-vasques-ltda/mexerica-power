@@ -1,6 +1,7 @@
-import { createHash, randomBytes } from 'node:crypto'
+import { randomBytes } from 'node:crypto'
 
 import { db } from '@/lib/db'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import type {
   GuestActivity,
@@ -67,7 +68,7 @@ export const activeAt = (now: Date) => ({
 export const DAY_MS = 86_400_000
 export const retentionEnd = (now: Date) => new Date(now.getTime() + 180 * DAY_MS)
 export const credential = () => randomBytes(32).toString('base64url')
-export const credentialHash = (value: string) => createHash('sha256').update(value).digest('hex')
+export const credentialHash = (value: string) => sha256Hex(value)
 export const shareIdPattern = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/u
 export const credentialPattern = /^[A-Za-z0-9_-]{43}$/u
 

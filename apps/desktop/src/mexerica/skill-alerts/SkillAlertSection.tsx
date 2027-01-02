@@ -16,6 +16,8 @@ function reasonText(reason: string): string {
       return t('It tells the Agent not to ask for your permission.')
     case 'remote_execution':
       return t('It downloads a program from the internet and runs it.')
+    case 'active_image':
+      return t('It has an image that can run code or open a site.')
     case 'secret':
       return t('It has a key or password written in it.')
     default:

@@ -1,5 +1,5 @@
 // The cloud computer of a deleted Agent whose Tasks still work there.
-import { createHash, randomUUID } from 'node:crypto'
+import { randomUUID } from 'node:crypto'
 import { rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -10,17 +10,18 @@ import { ObjectId } from 'mongodb'
 import { config } from '@/config'
 import { agentConversations, agentMessages, getConversations } from '@/lib/agent/db'
 import { setConversationArchived } from '@/lib/agent/db/archive'
+import { answerDecision, dismissDecision } from '@/lib/agent/decision-answer'
 import { localRuntimeId } from '@/lib/agent/devices/local-runtime/address'
 import { agentDevices } from '@/lib/agent/devices/store'
-import { answerDecision, dismissDecision } from '@/lib/agent/decision-answer'
 import { closeDb, connectDb, db } from '@/lib/db'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
-import { resolveByReply } from '../chat-connect-reply'
-import { resolveOpenCardsFromChat } from '../decision-cards/chat-reply'
 import { botDeletions } from '../bot-deletion/store'
 import { cloudMachines } from '../box-drivers/machines'
-import { mayRing } from '../silence/ring'
+import { resolveByReply } from '../chat-connect-reply'
 import { runtimeMoveUpdate } from '../conversation-move/move-update'
+import { resolveOpenCardsFromChat } from '../decision-cards/chat-reply'
+import { mayRing } from '../silence/ring'
 
 import { LIMITS, cloudBench } from './bench.fixture'
 import { startCloudComputer } from './computer'
@@ -32,9 +33,9 @@ import { placeInCloud } from './place'
 import { cloudWorkSpans, lastSpans } from './spans'
 import { sweepCloudWork } from './sweep'
 
+import type { BotDeletion } from '../bot-deletion/store'
 import type { AgentConversation } from '@/lib/agent/db'
 import type { ArchiveActor } from '@/lib/agent/db/archive'
-import type { BotDeletion } from '../bot-deletion/store'
 
 const HOUR = 60
 
@@ -69,7 +70,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a cloud computer left by a delet
     bench.pass(11)
     await sweep()
     const bytes = Buffer.from('files')
-    const packed = { size: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex') }
+    const packed = { size: bytes.length, sha256: sha256Hex(bytes) }
     const row = (await bench.machines.findByWork(bot))!
     const { tried } = await lastSpans(row._id)
 

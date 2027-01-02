@@ -1,8 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The connection rule that sends without the card, and what it already sent (MEP-1421).
-import { createHash, randomUUID } from 'node:crypto'
+import { randomUUID } from 'node:crypto'
 
 import { getConversationBySessionId } from '@/lib/agent/db'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { day, missing } from './contract'
 import { pluginConnections, pluginReads } from './store'
@@ -28,9 +29,7 @@ const recent = (
  * Per team and turn: whoever in the conversation ran the tool, the turn's plans keep the card.
  */
 const untrustedId = ({ teamId }: Pick<Scope, 'teamId'>, turnKey: string, mark = 'untrusted') =>
-  createHash('sha256')
-    .update(JSON.stringify([teamId, mark, turnKey]))
-    .digest('hex')
+  sha256Hex(JSON.stringify([teamId, mark, turnKey]))
 /** Narrower than `untrusted`: set only by a tool that brings text from others (act-alone/outside.ts). */
 const OUTSIDE = 'outside'
 

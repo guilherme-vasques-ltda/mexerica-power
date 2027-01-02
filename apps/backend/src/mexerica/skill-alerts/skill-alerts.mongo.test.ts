@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto'
 import { mkdtempSync, promises as fs } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
@@ -12,6 +11,7 @@ import { byCodeUnit } from '@/lib/agent/sort-order'
 import { closeDb, connectDb, db } from '@/lib/db'
 import { errorHandler } from '@/lib/errors'
 import { useSkillStoreSync } from '@/lib/test/doubles/skill-store-sync'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { skillPackageDigest, SKILL_SCAN_POLICY } from '../skill-validation/scan'
 import { SKILLS_TEAM_DATA } from '../team-data/skills-data'
@@ -68,7 +68,7 @@ async function install(
       objects[key] = {
         etag: 'x',
         size: Buffer.byteLength(body),
-        sha256: createHash('sha256').update(body).digest('hex'),
+        sha256: sha256Hex(body),
       }
     }
     const digest = skillPackageDigest(
@@ -164,16 +164,19 @@ describe.skipIf(!hasMongo)('installed skills the check no longer passes', () => 
     }
   })
 
-  test('a skill from before the records keeps what it had: an SVG asks, an old refusal stays', async () => {
+  test('a skill from before the records keeps what it had: an active SVG asks, an old refusal stays', async () => {
     await install(
       TEAM_SCOPE,
-      { icons: { 'SKILL.md': 'Notes', 'a.svg': '<svg></svg>' }, old: { 'SKILL.md': SKIPS } },
+      {
+        icons: { 'SKILL.md': 'Notes', 'a.svg': '<svg onload="alert(1)"/>' },
+        old: { 'SKILL.md': SKIPS },
+      },
       false,
     )
 
     expect(await delivered(TEAM_SCOPE)).toEqual(['icons'])
     expect(await scopeAlerts(TEAM_SCOPE)).toMatchObject([
-      { name: 'icons', reason: 'vector_image', stopped: false },
+      { name: 'icons', reason: 'active_image', stopped: false },
     ])
   })
 

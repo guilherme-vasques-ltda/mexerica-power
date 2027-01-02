@@ -6,7 +6,7 @@ import { toolError } from '@/lib/mcp/protocol'
 import { endOf, missingReport, noSession, reportOf, stepResult } from './step-report'
 import type { Closed } from './session-status'
 import { STEPS_DESCRIPTION } from './steps-tool-description'
-import { isWorkId } from './steps-request'
+import { isWorkId, replacementProblem } from './steps-request'
 
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
 import type { SkybergaGrant } from '../../../../../packages/skyberga/src/v1.3.ts'
@@ -240,15 +240,9 @@ export async function handleSkybergaSteps(params: Params) {
       return toolError(
         'Nothing ran. This computer does not support double_click, drag or menu. Use the other actions.',
       )
-    if (
-      steps.some(
-        (step) =>
-          step &&
-          Object.hasOwn(step, 'replace') &&
-          (!link.replaceText || step.action !== 'type' || step.replace !== true),
-      )
-    )
-      return toolError('Nothing ran. Only a type on Windows takes replace. Leave it out here.')
+    const replacement = replacementProblem(steps, link.replaceText)
+
+    if (replacement) return toolError(replacement)
     if (!link.files && steps.some((step) => FILE_ACTIONS.has(step?.action)))
       return toolError(
         'Nothing ran. This computer does not support move_file. Use the other actions.',

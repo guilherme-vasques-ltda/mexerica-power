@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:a2928696d65406aad518cdf1253461c045212c8f81da1b40457ce42e1f56d44b",
+  "pageVersion": "sha256:1173b8ad4743ed1e54f9d7cf8b5df79e588770c42609ed05ff7aab6fbec79f20",
   "claims": [
     {
       "id": "claim_cd16ce96056c4c6d8fa46e82489fda46",
@@ -27,7 +27,7 @@
       "statement": "Middleware order is trailing-slash trim, compression outermost, request id, OpenTelemetry, request log, CORS, analytics and JSON ETag innermost, so spans record uncompressed size and logs see the actual 304.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/index-app.ts#L199-L236",
+          "resource": "repo://apps/backend/src/index-app.ts#L200-L237",
           "version": "repo-lines-v1:sha256:e9f4d26870701e66b33105e1529221f1ed5db2b3a05dbd07268b409d5b98f3d4:eyJzZWxlY3RlZExpbmVDb3VudCI6MzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAzYTc0YzQxNzk5MThlZDdmN2M3NDJhZmJiNWE2YTNkYzc5YWJmZGZiMjNkOTljMDE3Y2VjMjE5OTUyMTg5OGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJkYWFhZTRmZDA5OGI5OWYzYjYwZTBmZWViYmVhZmU0MzQ3OTY4OTZmYmUyMTk4ODkwNDYyNDkzYWNjMWRkMDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVjNTRlODc1MDllOTA1ZWE5Y2JmNjY0MmIzNTZlOThhNTUxMTIzYzJhNDBlZTMzMGE4MzkzNTI0ODFhZmZmYjciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkyNDU3MTI2ODZhYjAyOTIwNjVlYzAyMzY5NGViYzcyYTQyMTExNWVmYjRlMjg2YmQ4YWM0NTVjZjQzMzc1MjgifQ"
         }
       ]
@@ -99,7 +99,7 @@
       "statement": "The external Bot bridge mounts before standard middleware.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/index-app.ts#L198-L198",
+          "resource": "repo://apps/backend/src/index-app.ts#L199-L199",
           "version": "repo-lines-v1:sha256:8054305da422c72fcf464f69ef98b33229eee01436a63264780f41f5f887fdae:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODA1NDMwNWRhNDIyYzcyZmNmNDY0ZjY5ZWY5OGIzMzIyOWVlZTAxNDM2YTYzMjY0NzgwZjQxZjVmODg3ZmRhZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODA1NDMwNWRhNDIyYzcyZmNmNDY0ZjY5ZWY5OGIzMzIyOWVlZTAxNDM2YTYzMjY0NzgwZjQxZjVmODg3ZmRhZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTZlNDk1MmE5MGFiMWZiOTY5MjhjNGNjNDE0ZjVhM2EwYTRlYWEwNDY5Y2Y1NDQ5ZmJmOGY1ZmM5MjM2M2JjZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmIwMDU2M2VkYTJiMDcyNWUwOWUwYTI4YmZlYTBjNWI3ZmFhNzNjZDRkOGZmNzZmNjkyNGQ5MTAwMDRlMGVlMiJ9"
         }
       ]
@@ -109,7 +109,7 @@
       "statement": "Middleware order is trailing-slash trim, compression outermost, request id, OpenTelemetry, request log, CORS, analytics and JSON ETag innermost, so spans record uncompressed size and logs see the actual 304.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/index-app.ts#L199-L236",
+          "resource": "repo://apps/backend/src/index-app.ts#L200-L237",
           "version": "repo-lines-v1:sha256:e9f4d26870701e66b33105e1529221f1ed5db2b3a05dbd07268b409d5b98f3d4:eyJzZWxlY3RlZExpbmVDb3VudCI6MzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAzYTc0YzQxNzk5MThlZDdmN2M3NDJhZmJiNWE2YTNkYzc5YWJmZGZiMjNkOTljMDE3Y2VjMjE5OTUyMTg5OGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJkYWFhZTRmZDA5OGI5OWYzYjYwZTBmZWViYmVhZmU0MzQ3OTY4OTZmYmUyMTk4ODkwNDYyNDkzYWNjMWRkMDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVjNTRlODc1MDllOTA1ZWE5Y2JmNjY0MmIzNTZlOThhNTUxMTIzYzJhNDBlZTMzMGE4MzkzNTI0ODFhZmZmYjciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkyNDU3MTI2ODZhYjAyOTIwNjVlYzAyMzY5NGViYzcyYTQyMTExNWVmYjRlMjg2YmQ4YWM0NTVjZjQzMzc1MjgifQ"
         }
       ]
@@ -135,6 +135,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2027-01-02T03:51:55.228Z"
+    "at": "2027-01-02T05:33:46.691Z"
   }
 }

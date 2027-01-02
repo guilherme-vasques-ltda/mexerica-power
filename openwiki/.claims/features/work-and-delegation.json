@@ -1,0 +1,200 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:20ca02cc02324b735ebddb51d353fd4e6223a7977ae0f33d24f7274b6085f7f4",
+  "claims": [
+    {
+      "id": "claim_0eeacf181b7b4b589c5da8358a64c6e2",
+      "statement": "A work request can ask for the settings model, effort and fast.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/work-executor/contract.ts#L7-L9",
+          "version": "repo-lines-v1:sha256:0df7ea2b6afd95f09272208d61026f7e4f1f29e181bac5dd287eef6b3b13dfea:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMWY4MTRjZTg5NWZlMDZhZmM3NTk2ODQyYTRmZGMxZmVkZjBiMDAwNzE0NWFlYjMxYTA2NTdmYTUzODZmOTdjNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMmMzZGEwOWVmY2U0NWM2ZjI2YWRmY2YzN2Q3ZTcyYTA2MzBjMTJjNjYzYzZhYTIzOTY4NjA2MzhkYWExNjIwNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTRhMWYxYzk1NjVkYzU5YTcxZTNjMDFlNzdmZjEwNDAwZGJiMTQ3N2ZlZmRlNmI0YTVkY2M2MDBmMmZmODNjMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2U0N2U5MDNmMWE1ZDk4NThmNWQ2OTQ4ZTBmYTA2MDIyZjNjZGVlZjcxZjU5MDkxZDYyNTQ4MzU1ZjIxOGYyOCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_2799edf96a584fbe8bfd9e41dc50976f",
+      "statement": "Each asked setting records whether it was chosen or inherited, and whether it was applied.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/work-executor/contract.ts#L11-L11",
+          "version": "repo-lines-v1:sha256:e2f625978882166e62af3654d31ed3f4163b901c5a93dd729a45d82e7cce3b61:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTJmNjI1OTc4ODgyMTY2ZTYyYWYzNjU0ZDMxZWQzZjQxNjNiOTAxYzVhOTNkZDcyOWE0NWQ4MmU3Y2NlM2I2MSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTJmNjI1OTc4ODgyMTY2ZTYyYWYzNjU0ZDMxZWQzZjQxNjNiOTAxYzVhOTNkZDcyOWE0NWQ4MmU3Y2NlM2I2MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiN2QyYzdmODA0ZWY2NDVmNmE0M2UwYWZkZTNkZTRlOWFkMGQyNTk4YWE1OWRiYWFjYWExMjk0M2IwNmE3YTM0YiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTcyZmJjYjA5NmQ4YmE4ZjM3MzI1MWVjOTA3NTgwOGRlMGY5ODZhMWVhNDY0YWI0ODliNDI3MjMwMjRlZWY3ZSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_9307be7bc10e489daa97e3647e6616aa",
+      "statement": "notAppliedOf lists the settings the runtime did not apply, so the delegating Agent can be told.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/work-executor/request.ts#L77-L84",
+          "version": "repo-lines-v1:sha256:ec9640bc26ede7444647832e25d023a44d35012d15604fa4e20bbe621b91ac40:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDIyZjI2YmYwNjU3NjdiYWZkYTdlZTNkYmY0ODkxYWE1ZjgwZjMyNWM3OGMwNTZkMTA5N2Q2ZTZjZWU0ZjlmZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmI1ODBlOTY0ZjgzYTQ3M2Y0M2Q0NDM4NDYyOTQ5ZDY4YjU2MDBmZGE3ODdmMTYzNzQ1ZDAwZGU4OWNiZjM2YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmVkZTcxMDliYmNlMTlmNWJmYTU3ZTM3YmY5MmZkOTA3MzRjNWU3NDM2YzAwYWZjMGRmNGU1NWJjMzhiZTdlMyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_589c71c0c1d1472daa86e97730cca860",
+      "statement": "A turn ends as normal, interrupted or failed, and recordLastTurn stores that ending with the turn and its models.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/work-executor/contract.ts#L3-L5",
+          "version": "repo-lines-v1:sha256:15a69ad5921f8b17936b28372bcbfa743ef4d054057228afd3155971931cb0fb:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMGUyODUzMWI4YmY1NDhjZDYxZjk4M2JiMzgyNGU2MTY1OGRmMWQ3MmQ2ZDQwNjg2ZDFhMTk5OThjNjkzN2JkOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTIwOTUyMGMxMDMzODVmMmM0NTA5MTU0MGRlNTI2NjE1ZTc1OTNkOGJiZGZmNjk0OWY0MWZlYzM4MWYxZGJlMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjIsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmFhMzQ1ODFiM2NjNDYyOWM1MjA4ZTM2ZDE4YWI2Zjg2MjYxM2E3MDgzMTEzNWQxNTJiZDM0Y2IwODgwZjI1MSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNWJjODIyMmE2NDBhYmExOGMxZjQwMWY3ZDhjYThhOGM0N2MyYzc2MWI1OTRkNzYyMjNjZDM4ZmZiZjFjNjMxYiJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/work-executor/turn.ts#L101-L106",
+          "version": "repo-lines-v1:sha256:b2bc78f5d513473b85a7fab11d7a50c5e9e347e0d4a842a25a75157668da9ec3:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzc1ZGJiMDcyMmE1NjRmM2NmYzVhMzY4YjA4Y2MyNzMwZDlmMWI4MjE5NzY1YzNlMjM2ZmY1MTE4ZmIwY2NlZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzk3N2FlZGI1ODg1YjRjMGJmZTk3YzNkMWUwZTg5YWM1MWVhZDJkOThjODU0ZWFmY2ZlNjhlODhiMDVkNWU4ZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGU1NGY1YmM5NGRhYzE2ZGFmNTQzNDBjYTExOGE2ZDM4ZDgxODRhYWQ0OGYzZjMzODkxYzQ3ZGExY2IxNmU3YiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzRmZjAxMjg4NmJiNjkwOGUzZGE2MTdmMzVhNjQzZWY5YzVmYzc4N2FhM2I3NTBjMGQ4N2U5NDM2NWM3YzRlYSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_ef53973f2a68418eb43057108b8ca5b4",
+      "statement": "Agent exchanges are on by default, and a pilot list limits them to the listed team ids.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/config/mexerica-agent-exchanges.ts#L6-L8",
+          "version": "repo-lines-v1:sha256:9cdf5e58514a93c488297b0cec2bca94ae1c14d3876ec4d426e56e6749584353:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTkyNDYzYmFmNzU0Y2Y0Mjc2YmJmOGJhM2VlODczNjNkOWI3NGI3Y2MxZTVjNzA3OWM0NjNjMDUwY2FiZDY3YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzQ2ZjViYTM4ZDYyNDM2NjRjNmY2OTMyNTQ5ZjBkOTJiY2IzODNkMDc4ZWIyMzU5NTMxZTU0MTllOGVjZWMzMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjJlODA3M2RiYTM0ODIyYWVjNzZiMGU5YmM1MzlkZWY0ZjRhN2Q5YWE5ZTdhOWQ3NmNmMmY4ZDE2YzNkNWNjNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjIsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGY3MzlhMDZjMWNiYjEyNDRlMzM2M2QzOGJjZjlmYTUwY2U4NGZlZDM5OWMyMTkzYTNjN2YwOGQ1OTkxOGIyYSJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/agent-exchanges/availability.ts#L3-L6",
+          "version": "repo-lines-v1:sha256:0a8b9e096789daee90aa3f973bbbd7db3400d259f7316fe218f3adae5d34c5e5:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODhkMTBhYjExNGUyNDAwNTdjNGY1MDA5YTQwMTBmNjM1YjRmMWRkNzE4NGMwZDA5ZGQ1MmRiZjFkMGI5Njc4MyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTc5MjY2ZGI1NzYwMWU1MjRiZTJhNTUwMGVlMTFjYmVlYjZlYWQyOWI1YTI5NWEzNDg4Nzk0ZDg0NTViZDQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjIsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDFhYzEyNjA5MDVjNmUyOGY0MzMwY2E0Y2VjZmQxNDU5YTU3N2ZmMWJiNzYyZjIxYzEzYWZhNGFkZDI4Y2NjYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjEsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_219bdda953d14f4990a06d0a862a803d",
+      "statement": "collectExchange merges the delivered and pending messages of both sides, and each message appears once.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/agent-exchanges/collect.ts#L127-L138",
+          "version": "repo-lines-v1:sha256:d8879edccfbdbc7f58b1ac8d1dc4f60e7a347a78635fbb011746096c8ad42545:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFiNjM3NzQyMjM0ZDBjZTVlY2EwMTVlNjk4NzJmYWFjNWUyZGUxOGRmNDg3YWQ4NTMwOWY1MDlmODliMjk4MWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdiYmI4ZDliYTc2MjdhOTM5NjNjOTg3MDMyMThmNDU4NmVhMDQzMjRmZDM2NzBiZjYyZDBmZjE4OGM1YTczZTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZjYzBiZDg3ODY5MzFjYTVjN2FiMzIzZWI0NzJlNDEzMTdhYjk5OGIzMDJhMDExZTRkZmRlM2E3MGY2Yzk5NDkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg1ZWMyMDc4NzQ4ZDA1MjdlOTJhOGQyYjZkMzRhYjQ2MWNlYzc1N2ZhNmUxMWRjOGMxMDEwYTkwM2RiYjZkM2IifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_e9a2861ac60945fa92a4b7044c998b52",
+      "statement": "compactSession answers busy when a turn is running or waiting, or when a question or an approval card is open.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/manual-compaction/service.ts#L123-L146",
+          "version": "repo-lines-v1:sha256:0fce40d12cf498ffc038e6097376ac0e9c4a26ad8411a62ba321bc684075ee0f:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg0NGMyZDUyYzI2OGU4ZjE4Y2E4MmUxMGYzZDk5NmQyZjU4NjcxYTljMWVjMGNkMjNkNDRlZGMyNDc3ZDYwMjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjczZGNlZThkY2ZhMDQ2Mjc3OGNiYzY2ODA1YjJhZjJiNzkyODhhNTVkNzM1OTZhNTA4NjNlOTY3ZTM2YzhjNWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBmNzhlMTU5OGI1ZmJiNjk1YjJmNmRkNzQ1OGQ1YmZhYmJmMjQzOGM1NjAwY2NjNDEwN2FlZTU1ZGYwNzM2NjgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_fc0a4103e7954907a9b08358cc9f00c4",
+      "statement": "A limit that renews continues by itself, and any other failure after the Agent acted waits for the person to ask.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/limit-continuation/continue.ts#L60-L70",
+          "version": "repo-lines-v1:sha256:107e80b59d4f2bfe9755b520e06432c0795feddae81accca7d9392b872531d13:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMwYzc1Y2FhNTYwYTE0YjlmN2MzY2ViZjgwZTZiMzk5ZDk0MzZlZTA2MGIwZDU4ZTFjYWI1YTgwYTg0ZjNjNDUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY1MzQ0N2UzMjQ4ZGY5YmI4MzU0MzA1MmYxMDM2ZDkzODY3ZWJiOTNkMzY5MDI4MjViMjZiOWNhMjY1NjBiY2YiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRjZTY2YzUyMzExMzBkNjU4NDViNmJmZTIyYjE5Zjc2ZjVjODc2N2QxYjQ0YzUzNDAxMmVjNTdkMjhiNzYyNzMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhlMjA5MTU3NDExYjhjNTkyN2U0YjEzN2E5NDcxMGE1ZDhhZTFjNzlhYmZlY2RhM2UwYzNmZWQxZDRiZTRiZmQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_80303a82f1b1459ea73c1694cc45fcdd",
+      "statement": "A message with its own rules is not continued after a limit.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/limit-continuation/continue.ts#L28-L35",
+          "version": "repo-lines-v1:sha256:e59616885c02395bbe0f59542a38c571c35f3195e2dacebd3e67ac56a8bd0299:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDIxNjMzMjQ3ZGFiMjVkODM2MzE0MTZjZjFiMjRiNjNlNmE4MGRhZDk1YmQ5ZTNlZjZhY2VjZTNkMDMyNDNiNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZWM0ZGNkNDQ3YzE5NTIxYjgxMTliMTMwZmNkYWNmNmYwM2MwNWI4Mjk4MjMyYTI2MTlkYzgyMDE5YzBjZDZmMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzdlODBmM2RmZmY5NzNjZjBiODEyNDc5NTU0N2RlMDQ1MjEzMTJlMTExODA0MTJlZmE3OTJlMmZiNjQxOTU3YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjQ2Y2EyOWI0NzlmOWZhZGUyNWIzMDU0MjRkMjgxNmNlMmI2Yjg1ZjNkMWE4ZWYzYWQxNDZiZDIzYjRmMTM5YSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_a1a666bb03744279a6eb6b7591122e69",
+      "statement": "A turn cut by memory is continued at most 3 times, and then the person is asked.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/limit-continuation/continue.ts#L25-L25",
+          "version": "repo-lines-v1:sha256:3f8edcf1d3dd647758e1ab07ea6ff11bf71779469ca349d8c83c0e39f43abcdc:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiM2Y4ZWRjZjFkM2RkNjQ3NzU4ZTFhYjA3ZWE2ZmYxMWJmNzE3Nzk0NjljYTM0OWQ4YzgzYzBlMzlmNDNhYmNkYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiM2Y4ZWRjZjFkM2RkNjQ3NzU4ZTFhYjA3ZWE2ZmYxMWJmNzE3Nzk0NjljYTM0OWQ4YzgzYzBlMzlmNDNhYmNkYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTUwNmYxYzYwNWVmMWU3N2EzYjQyZGYwZDc0M2Q0ZDNjZmFmMjQ4N2FmYzNiOTNlMmQzOGE1MmFmYWZjM2RjNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTBhZmEyMDIxMDM2YTBmYjNlODhhNDE1OWQ3MWIwMTk5MTViOWE2OWQ2NDc5MTZhYzJjNGExODIzNTYwM2YwMCJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/limit-continuation/continue.ts#L70-L71",
+          "version": "repo-lines-v1:sha256:03f77896356f0f8321995cd580efbebebe40a152d55a72daacce2840380bd54b:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjUzNDQ3ZTMyNDhkZjliYjgzNTQzMDUyZjEwMzZkOTM4NjdlYmI5M2QzNjkwMjgyNWIyNmI5Y2EyNjU2MGJjZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNGRmY2M0NTg4Mzc4NDk3NGFmNjY0ZDA0MWIxYmJkZDAzZjg1NzdjZWIwYzA5MDRmNmYwZTEwNTdhZWNmODlmMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMWJmYTNlMTY0YjgyMmI1ODRkOTYyZGQ0YThjMzM1MWZhOTljNjIyYzI5MWYyYmNhZmE1NjgxMTRjNjlhZWRmZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzJkOGUyOTJiMDJjNDJkMTM3Y2NjZDg2NGQ4NTc4YjIyMDFjYzJlODgzMmVkMDU4MDI4OTk5MDZjYWEyYThlNSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_8298f987dedd49ffb2f90d376d2cc0b2",
+      "statement": "closeStreamsForRestart closes the app streams one after another, spread over the time it is given.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/calm-shutdown/streams.ts#L19-L30",
+          "version": "repo-lines-v1:sha256:33e6f1c20098aae54a247bba80ac5a733c0b037f144740d0095e1a4cd238c8a5:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAwMGJjNDgyZmE0MjQxMmJhMjY2MTZjNGY3NzE5NzE4MGM5NWExZmYyM2U3ZmY2MmFjMDZiMjE0YjExNTU1YWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjliNjJmNjBkODU5MGE1NzljZjQ2ZjhkNjczNzhjNGM1NzJiOTYyY2VjY2RiOTBjN2E1ZjdiNDJiOTYwNzgyYTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMzOTgwOTVhNzZiY2UxNzVlZDg0Y2I2MmZmNzc2NGMyYzc0NjY2MDI5MmIyNjljY2I0NjZiMjliZDJhMzcyY2IiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg1NWYxMGY0Yjc3YTZmZDRlZDk5MTY4ODIyNGNjOWYyODlhMTdiYTBiZjY5YWRmOWZlNTQxYzkwOTE5Zjk5ZDEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_3bbc2705c84343e88599f4427a08a817",
+      "statement": "markMoving marks a computer as moving for a short time when the line dropped, and a longer time otherwise.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/calm-shutdown/moving.ts#L16-L23",
+          "version": "repo-lines-v1:sha256:64a46da5b648906d12e094f9ade59bc726fe2c7eab4b977b06e6e62cfc063d5c:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjQ0YTk1MmRkM2ZkZDhhZWY4MWFmYjU1NGJlYmFmYWNmNjA3NmYxZDkwMTRkZDI5YzliZDBiNTY4ZGU3ZDQ2YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTEwMTNmNzZjY2VkZTRmMmY1MzM1ODI5MGNlNTAzYWQxYTlkZTdjMjlkZDUyZjZmZjBiOTNhMDM3MTYxZjE4MiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWQ3OTNkMDBhNTBjZTNjODlhOGQ1OGQzNDI1YTNkODRmNDc2NmIzMDYwZTY4ZTc5YmZmOWY5ZmE0NTY3ODc5NiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGNmZTU3ZDY4YWQyNzAzY2NlNGU2MDc4NGVhMTFiN2I2NjJhZDBkZjA0NThjYjZhMjdhNzMzN2ViNTE5ZGNkMiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_4d811462ff2e456998e685b69d997342",
+      "statement": "Rows of the work tree are ordered by WORK_ORDER, and the tree goes at most 10 levels deep.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/work-tree/tree.ts#L11-L11",
+          "version": "repo-lines-v1:sha256:0af5af0df2daf69ab7059df3c6be179f057662a16e14c78b32c7b3f5e205f614:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMGFmNWFmMGRmMmRhZjY5YWI3MDU5ZGYzYzZiZTE3OWYwNTc2NjJhMTZlMTRjNzhiMzJjN2IzZjVlMjA1ZjYxNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMGFmNWFmMGRmMmRhZjY5YWI3MDU5ZGYzYzZiZTE3OWYwNTc2NjJhMTZlMTRjNzhiMzJjN2IzZjVlMjA1ZjYxNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmMxZWU2Y2JjZmJhZGEyMjIzODQxMDRjMjBiN2NhZjFjYjczZjZkMjhmNWU0NjdmNzhkNTNlMWIzOTQ0Y2U2MSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2YyZTg5YzFjNWZkN2JjMDhlZjE5YzhlZTQ2YzY4OWE1NjRkZGUwODM0Njk2ZGQwOTZiYTU1YzNmMjk4ODI0MyJ9"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/work-tree/tree.ts#L22-L26",
+          "version": "repo-lines-v1:sha256:00c23aa2af6a52fbe3fb79ee1a3c0eaa3ccb5ed92b78c283268f3f6522370c7d:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMWNkZDU1MjE5ZjQ5ZDM4ZmM3OTAyMmNjZmQ0YzRhOTk0ODIzNmEwMzljY2Y0OGU0OWFlNWNlMDc3Yzk3NjU0YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDIxNWY1MjU4YjIzMGFjODAzYTQwY2UwYjZiMmYwYjdmMGRmOWM1YTc2YmZmNWNjMWU5OTFiZDZjZjI4NGJlMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOGIwNTIzN2Q5YzY4NTZlYjEyMjg2Y2I4ZWQ5ZmNhOWU2OTQwMDkwNzAxZWU3NTJiMDZjMmYwNTcxYTA5NjJjMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjYxMTJjNjQ5YzRlYjQ0ZmFkZTkxNjg3YmQ3YmE3ZTZjODExMTE0Y2RjMzA5MjI0YTNlYTQ4MzRiNTkzNTZmZCJ9"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/work-tree/tree.ts#L149-L149",
+          "version": "repo-lines-v1:sha256:931a2f36da5b713a330a576d743e2a9ac89f50be117bc4ecd05ecdfdde10b707:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTMxYTJmMzZkYTViNzEzYTMzMGE1NzZkNzQzZTJhOWFjODlmNTBiZTExN2JjNGVjZDA1ZWNkZmRkZTEwYjcwNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTMxYTJmMzZkYTViNzEzYTMzMGE1NzZkNzQzZTJhOWFjODlmNTBiZTExN2JjNGVjZDA1ZWNkZmRkZTEwYjcwNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDk5YThhM2JlMGM1OTNjMGUwMzEzN2EyNDZjZGEyYzY2YWIwNzVhMDRjNzViZTZkYjgxNDQyNTdiYjU4ZjUzYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjEyMGRhNWUwZTE4MmM3NThlM2E4ZGMzMzE3MTMzNTE3Yzk5OGIxMmJmZGZkMzhkZWMxMGZkNDJiNTRiMjdjZSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_e88e8d3e4bd84824925511f1aee83533",
+      "statement": "partStatusOf turns a step that asks for attention, or stopped short of its goal, into waiting, and a step held for usage into paused.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/delegation-card/delegation.ts#L47-L52",
+          "version": "repo-lines-v1:sha256:abd926c673a2e47ca4e0b77e98abd3b40456ac97d3cf22b19bbcf166b0d26be7:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWE2ZTliYzk4NjU2YjYwOTMyNjAzYWFiYTE2MDZmMmQxNWI2ZjQwYjk4MjYxNzVmMmMwN2I3NjA2MzA3NmM4YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2U1ZmUzODg0NWIzZTI0YWJlMGNjMmViNDAwZTk3ZDYxYWUxODk5MmI0ZDVlNzMxYWFkMGYzOWZlNWVjOTJlMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGE4MjcxZDExOWY5MmI5NTc1YmY4OWJmZWQ3MjIyOTcxM2ZhNzY3ZDRhZjQxNmZiZWYxZDRlZGZjOGFkMjM4OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOGIyYmRhOGY4NDQ4ZDhmM2QwMjgwZWQwOGUzNWM0Mzc0MjI1OTE5YzU1OTdmOWQ2NDc2MzkwM2VlMTk5NGUyMyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_5f66879cea5c4d879ccc5f1f205cba26",
+      "statement": "useLocalSessions asks this computer for the local AI sessions, one list per runtime.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/continue-sessions/useLocalSessions.ts#L7-L16",
+          "version": "repo-lines-v1:sha256:4ba02876326ae11fcbf1e072c48247cd7661142564cd0591294475a4db79f9ad:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZmNTVkNWY4ZTJkYTk4ZTQxZjM1MDAzYmZmOTc0YmVmNDMwNGZhMGU1OTg2YjRhZGE1OGU4NjAzNWU5Njk4NGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBiMDFhMDUwMGQzZDg4MWY5N2EzYjE0NWM5MTIxYzkzMGJiMWViZTVkMDRlNjM4MThmOGE3NjgyNTkyNmUwNmYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM0ODNjNzhlMDExZTJhOTUyM2MyOWM3YmVkYjhiMjkzMmUxYWM1NjJhZGFjM2M1MTg4YTg0NzE5ODEzMmVlZDYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFhZjI0MmExYzQ2NGY1Y2U2MGQ0YWM2MzEyZGM2ODI3NzAwMGY1MWEwZDRmZGZmMzBiNTE1MGM1Mzk5ZGMwN2YifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_cc70976877774d5a91e68ef2061a1720",
+      "statement": "albumBySource groups the images of a result by source.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/work-delivery/album.ts#L3-L8",
+          "version": "repo-lines-v1:sha256:a25f6a78c0dd9b8b71d82a2fc33ecdebc5fc545b1da62bb03007f84cfcfb96c2:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzdiNGMyZjI4NWE3MTljZDE4N2ZlM2RhMDQxOWI2MzM2OGY0ZGNkY2ExOTI1MDVjNjhjNjRkODcyY2U0MTMwYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTU0NjFkNDdiYzg3ZWIwMGM4ZmFjZDQ5Y2Y3MzY1YjFmNjk2Y2NiODhmM2VkOGRlYTJhMmE5ZjAzYjU2ZmE4ZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjIsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzhiZDE0NjU1ZjkxYWFlMTA0ZjhmOGM5MzFiOGM4N2FmY2U3NGNiZGE1MjE0MmVhZDNhZDI3NzAzNjM5YzkyNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzUzZGVmODExYmNlZjc1MjBlNDdkN2EyN2Q5MzJlODYyYTZlZTQ2MDkyYTQ1NGYxNzUxOTUwMmVhNTE2MThhMiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_f2b77e23a44b40699ddc546a359d3ddc",
+      "statement": "When an Agent has no compact command, its session is renewed only after the person agrees.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/manual-compaction/service.ts#L157-L178",
+          "version": "repo-lines-v1:sha256:d1f4b165f1c899bbeeac2ff4823dace20529817a66afef0d0512bf6e64b426cf:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE1MmE1MjYyMjA5NDhkN2ZkOTVkZTFjYWYwMzRhMTE3ZTE2OGIxYTU5MWUwN2RkYmNmMGJiMjllZTYzNzZmZjAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFkOWM5MzdhMzA1MTY5OTEzZjZjMzhhOTg5N2ExYzViMjIxOWMzNGIyYmQwM2FkOTdjNWU4YWY1Mjk3NjZlNWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkzYTE4NmI5N2RiMWI0YWI4Njk4NTgyNWQ4MWQwODVmOWE5ZWQ1MTlhZjMxNTVmODc3Mjc0OWM5OGJmYzk2NGUifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2027-01-02T05:33:03.110Z"
+  }
+}

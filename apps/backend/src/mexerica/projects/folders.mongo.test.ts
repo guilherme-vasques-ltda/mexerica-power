@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from 'node:crypto'
+import { randomUUID } from 'node:crypto'
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import { Hono } from 'hono'
@@ -9,6 +9,7 @@ import { agentConversations } from '@/lib/agent/db/shared'
 import { localRuntimeId } from '@/lib/agent/devices/local-runtime/address'
 import { closeDb, connectDb } from '@/lib/db'
 import { errorHandler } from '@/lib/errors'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { PROJECT_FOLDERS_TEAM_DATA } from '../team-data/projects-data'
 
@@ -209,10 +210,7 @@ describe.skipIf(!database)('Projects • folders on each computer', () => {
   test('the Agent is told the name a linked repository has on the computer it runs on, never where it is', async () => {
     const { call } = harness()
     const device = 'notebook-da-ana'
-    const ref = createHash('sha256')
-      .update(`mexerica-project-folders\0${device}`)
-      .digest('hex')
-      .slice(0, 32)
+    const ref = sha256Hex(`mexerica-project-folders\0${device}`).slice(0, 32)
     const put = (name: string) =>
       call('PUT', `/${open._id}/folders/${ref}`, {
         ...report,
