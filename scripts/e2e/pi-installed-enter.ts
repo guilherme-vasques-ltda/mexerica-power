@@ -195,6 +195,13 @@ try {
     execSync(values.upgrade, { stdio: 'inherit' })
     app = await launch(executable, stack.email, root)
     await app.page.getByRole('tab', { name: /^Conversations/ }).waitFor({ timeout: 120_000 })
+    // What's new, once after an update.
+    await app.page
+      .getByRole('button', { name: 'Close', exact: true })
+      .last()
+      .click({ timeout: 30_000 })
+      .catch(() => note('nothing new to close'))
+    await sleep(3000)
     await round()
   }
 } catch (error) {
