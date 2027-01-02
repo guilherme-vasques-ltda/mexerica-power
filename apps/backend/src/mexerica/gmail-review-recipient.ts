@@ -3,7 +3,7 @@
 import { config } from '@/config'
 import { agentMessages } from '@/lib/agent/db/shared'
 
-import { readOutside } from './destinations/store'
+import { readOutsideEvidence } from './destinations/store'
 import { mongoHumanTurnStore } from './device-apps/human-turn'
 import { typedByPerson } from './device-apps/live-turn'
 import { before } from './gmail-review-deadline'
@@ -33,7 +33,7 @@ const live: Evidence = {
       },
       { projection: { metadata: 1, parts: 1 } },
     ),
-  outside: readOutside,
+  outside: readOutsideEvidence,
 }
 
 // Match a whole literal mailbox. Gmail accepts punctuation such as ! in the local

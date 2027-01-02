@@ -2,138 +2,23 @@
 // sender, a guest, a contact) is told apart from one written inside a text.
 import { parsedJson } from '@/mexerica/outside-signals/tool-result'
 
-type Fields = Record<string, unknown>
-export type FoundAddress = { address: string; names: string[]; field: boolean }
+import { addressesInText, compact, mailAt, validIban } from './address-text'
 
-const IBAN = /\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){2,7}(?: ?[A-Z0-9]{1,4})?\b/gu
+import type { AddressReading } from './address-text'
+
+export { addressesInText } from './address-text'
+
+type Fields = Record<string, unknown>
+export type FoundAddress = { address: string; names: string[]; field: boolean; guardOnly?: true }
+
 const MAX_DEPTH = 10
 const MAX_FIELD_CHARS = 20_000
-const MAX_TEXT_CHARS = 2 * 1024 * 1024
 /** Fields that carry what someone wrote, even when it is only an address. */
 const WRITTEN = /body|text|snippet|subject|description|comment|note|summary|content|html/iu
 
 /** Fields of a call that hold a message or a title: an address inside one is not where it goes. */
 const SAID =
   /^(?:message|msg|title|name|caption|markdown|prompt|instructions?|reason|location|agenda)$/iu
-
-const MAILBOX = /[\p{L}\p{N}.!#$%&'*+/=?^_`{|}~-]/u
-const DOMAIN = /[\p{L}\p{N}.-]/u
-const MARKUP = /[*_~`']/u
-const MAX_MARKUP = 8
-const MAX_MAILBOX = 64
-const MAX_DOMAIN = 255
-
-function trimBalancedMarkup(text: string, start: number, at: number, end: number) {
-  let length = 0
-
-  while (length < MAX_MARKUP && start + length < at && MARKUP.test(text[start + length] ?? ''))
-    length++
-  for (; length > 0; length--) {
-    let matched = 0
-
-    while (matched < length && text[start + matched] === text[end + length - matched - 1]) matched++
-    if (matched === length) return start + length
-  }
-
-  return start
-}
-
-/** The e-mail address around the `@` at this place, or undefined when there is none. */
-function mailAt(text: string, at: number, prose = true): string | undefined {
-  const scanLimit = prose ? MAX_MAILBOX + MAX_MARKUP : MAX_MAILBOX
-  let start = at
-  let end = at + 1
-
-  while (at - start < scanLimit && MAILBOX.test(text[start - 1] ?? '')) start--
-  while (end - at <= MAX_DOMAIN && DOMAIN.test(text[end] ?? '')) end++
-  if (MAILBOX.test(text[start - 1] ?? '') || DOMAIN.test(text[end] ?? '')) return undefined
-  while (start < at && text[start] === '.') start++
-  while (end > at && (text[end - 1] === '.' || text[end - 1] === '-')) end--
-  if (prose) start = trimBalancedMarkup(text, start, at, end)
-  const domain = text.slice(at + 1, end)
-
-  return start < at && at - start <= MAX_MAILBOX && domain.includes('.') && !domain.includes('..')
-    ? text.slice(start, end).toLowerCase()
-    : undefined
-}
-
-function mailsIn(text: string): string[] {
-  const found: string[] = []
-
-  for (let at = text.indexOf('@'); at !== -1; at = text.indexOf('@', at + 1)) {
-    const mail = mailAt(text, at)
-
-    if (mail) found.push(mail)
-  }
-
-  return found
-}
-
-const compact = (iban: string) => iban.replace(/ /gu, '')
-
-/** The check digits of an IBAN, so an ordinary code is not taken for an account. */
-function validIban(iban: string): boolean {
-  const code = compact(iban)
-
-  if (code.length < 15 || code.length > 34) return false
-  let rest = 0
-
-  for (const char of code.slice(4) + code.slice(0, 4))
-    for (const digit of parseInt(char, 36).toString()) rest = (rest * 10 + Number(digit)) % 97
-
-  return rest === 1
-}
-
-const NAMED: Record<string, string> = {
-  commat: '@',
-  period: '.',
-  nbsp: ' ',
-  shy: '',
-  lowbar: '_',
-  hyphen: '-',
-}
-
-/** The text as a reader sees it: no tags, no invisible marks, entities and %40 decoded. */
-function plain(text: string): string {
-  return text
-    .slice(0, MAX_TEXT_CHARS)
-    .replace(/&(?:#(\d{1,7})|#x([\da-f]{1,6})|([a-z]{3,8}));?/giu, (all, dec, hex, name) => {
-      if (name) return NAMED[String(name).toLowerCase()] ?? all
-      const code = dec ? Number(dec) : parseInt(hex, 16)
-
-      return code <= 0x10ffff ? String.fromCodePoint(code) : all
-    })
-    .replace(/&amp;/giu, '&')
-    .replace(/%40/gu, '@')
-    .replace(/%2e/giu, '.')
-    .normalize('NFKC')
-    .replace(/[\p{Cf}\u034f]/gu, '')
-}
-
-const TAG = /<!--[^>]{0,500}>|<\/?[a-z][a-z\d]{0,15}(?:\s[^<>@]{0,500})?>/giu
-const ADDRESS_URL = /\b(?:https?:\/\/|mailto:)[^\s<>"']+/giu
-const MAILTO_HEADER = /[?&](?:amp;)?[a-z][a-z\d_-]*=/giu
-
-function splitAddressUrl(url: string): string {
-  if (!/^mailto:/iu.test(url)) return url.replace(/[!/=]/gu, ' ')
-  const query = url.indexOf('?')
-
-  return query < 0 ? url : url.slice(0, query) + url.slice(query).replace(MAILTO_HEADER, ' ')
-}
-
-/** Every address written anywhere in a text. */
-export function addressesInText(text: string): string[] {
-  const seen = plain(text)
-  // Separate web paths and mailto header names without splitting the mailbox of a mailto link.
-  const read = `${seen}\n${seen.includes('<') ? seen.replace(TAG, '') : ''}`.replace(
-    ADDRESS_URL,
-    splitAddressUrl,
-  )
-
-  return [
-    ...new Set([...mailsIn(read), ...(read.match(IBAN) ?? []).filter(validIban).map(compact)]),
-  ]
-}
 
 /** The parts of an address list, leaving a comma inside quotes alone. */
 function listed(value: string): string[] {
@@ -153,26 +38,32 @@ function listed(value: string): string[] {
 }
 
 /** One address and nothing else, with the name written before it. */
-function oneAddress(part: string): { address: string; name?: string } | undefined {
+function oneAddress(
+  part: string,
+  reading: AddressReading,
+): { address: string; name?: string } | undefined {
   const text = part.trim().replace(/^mailto:/iu, '')
   const open = text.endsWith('>') ? text.lastIndexOf('<') : -1
   const mail = (open === -1 ? text : text.slice(open + 1, -1)).trim()
   const name = open === -1 ? '' : text.slice(0, open).replaceAll('"', '').trim()
 
-  if (mailAt(mail, mail.indexOf('@'), false) !== mail.toLowerCase()) return undefined
+  if (mailAt(mail, mail.indexOf('@'), reading, false) !== mail.toLowerCase()) return undefined
 
   return { address: mail.toLowerCase(), ...(name ? { name } : {}) }
 }
 
 /** The addresses of a value that holds nothing else, such as `Ana <ana@acme.test>, rui@acme.test`. */
-function wholeAddresses(value: string): { address: string; name?: string }[] {
+function wholeAddresses(
+  value: string,
+  reading: AddressReading = 'exact',
+): { address: string; name?: string }[] {
   if (value.length > MAX_FIELD_CHARS) return []
   const code = compact(value.trim())
 
   if (/^[A-Z]{2}\d{2}[A-Z0-9]+$/u.test(code) && validIban(code)) return [{ address: code }]
   if (!value.includes('@')) return []
   const parts = listed(value).filter((part) => part.includes('@'))
-  const found = parts.flatMap((part) => oneAddress(part) ?? [])
+  const found = parts.flatMap((part) => oneAddress(part, reading) ?? [])
 
   return found.length === parts.length ? found : []
 }
@@ -207,9 +98,15 @@ export function destinationsOf(
 
   walk(args, (text, key, _near, path) => {
     if (/^(?:from|sender|user_?id|query|q)$/iu.test(key) || !goesOut(path)) return
-    for (const { address } of wholeAddresses(text)) found.add(address)
+    const whole = wholeAddresses(text)
+
+    for (const { address } of whole) found.add(address)
     if (WRITTEN.test(key) || SAID.test(key)) return
-    for (const address of addressesInText(text.replace(/ {0,5}@ {0,5}/gu, '@'))) found.add(address)
+    const spaced = text.replace(/ {0,5}@ {0,5}/gu, '@')
+
+    for (const address of addressesInText(spaced)) found.add(address)
+    if (whole.length === 0)
+      for (const address of addressesInText(spaced, 'guard')) found.add(address)
   })
 
   return [...found]
@@ -220,29 +117,46 @@ const NAME_KEYS = ['name', 'displayName', 'display_name', 'fullName', 'full_name
 /** The addresses in what the Agent read, with the names beside them. */
 export function addressesRead(value: unknown, prose = false): FoundAddress[] {
   const found = new Map<string, FoundAddress>()
+  const guarded = new Set<string>()
 
-  const add = (address: string, field: boolean, name?: string) => {
-    const known = found.get(address) ?? { address, names: [], field: false }
+  const add = (address: string, field: boolean, name?: string, exact = false) => {
+    const known: FoundAddress = found.get(address) ?? {
+      address,
+      names: [],
+      field: false,
+      guardOnly: true,
+    }
 
     if (field) known.field = true
     if (field && name && !known.names.includes(name)) known.names.push(name)
+    if (exact) delete known.guardOnly
+    else guarded.add(address)
     found.set(address, known)
   }
 
   walk(value, (text, key, near) => {
-    const whole = prose || WRITTEN.test(key) ? [] : wholeAddresses(text)
+    const asProse = prose || WRITTEN.test(key)
+    const guard = asProse ? [] : wholeAddresses(text, 'guard')
+    const exact = asProse ? [] : wholeAddresses(text)
     // In a mail header, `name` is the header's own.
     const beside =
       key === 'value'
         ? undefined
         : NAME_KEYS.map((name) => near[name]).find((name) => typeof name === 'string')
 
-    for (const { address, name } of whole)
+    for (const { address, name } of guard)
       add(address, true, name ?? (beside as string | undefined))
-    if (whole.length === 0) for (const address of addressesInText(text)) add(address, false)
+    if (guard.length === 0)
+      for (const address of addressesInText(text, 'guard')) add(address, false)
+    for (const { address } of exact) add(address, false, undefined, true)
+    if (exact.length === 0)
+      for (const address of addressesInText(text)) add(address, false, undefined, true)
   })
 
-  return [...found.values()]
+  return [
+    ...[...guarded].flatMap((address) => found.get(address) ?? []),
+    ...[...found.values()].filter(({ address }) => !guarded.has(address)),
+  ]
 }
 
 /** Words anyone types, and mailboxes anyone has: neither says who the person meant. */

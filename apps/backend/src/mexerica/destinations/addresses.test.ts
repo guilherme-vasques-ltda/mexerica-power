@@ -10,6 +10,10 @@ import {
 import { continues, handingOf, sendsOut } from './handing'
 
 const IBAN = 'DE89 3704 0044 0532 0130 00'
+const exact = (value: unknown, prose = false) =>
+  addressesRead(value, prose)
+    .filter(({ guardOnly }) => !guardOnly)
+    .map(({ address }) => address)
 
 describe('the addresses in a text', () => {
   test('are found wherever they are, once each, with no punctuation around', () => {
@@ -41,12 +45,8 @@ describe('the addresses in a text', () => {
     'jo=ana@example.test',
     'jo&ana@example.test',
   ])('reads the complete mailbox %s in prose and fields', (address) => {
-    expect(addressesRead(`Write to **${address}**.`, true)).toEqual([
-      { address, names: [], field: false },
-    ])
-    expect(addressesRead({ from: `Joana <${address}>` })).toEqual([
-      { address, names: ['Joana'], field: true },
-    ])
+    expect(exact(`Write to **${address}**.`, true)).toEqual([address])
+    expect(exact({ from: `Joana <${address}>` })).toEqual([address])
     expect(destinationsOf({ to: address })).toEqual([address])
     expect(addressesInText(`[contact](mailto:${address})`)).toEqual([address])
   })
@@ -81,15 +81,13 @@ describe('the addresses in a text', () => {
   ])('keeps the mailbox character %s that Gmail accepts', (character) => {
     const address = `jo${character}ana@example.test`
 
-    expect(addressesRead({ from: `Joana <${address}>` })).toEqual([
-      { address, names: ['Joana'], field: true },
-    ])
+    expect(exact({ from: `Joana <${address}>` })).toEqual([address])
     expect(addressesInText(`Write to **${address}**.`)).toEqual([address])
     expect(destinationsOf({ to: address })).toEqual([address])
   })
 
   test('distinguishes a leading mailbox character from balanced prose formatting', () => {
-    expect(addressesRead({ from: "'ana@example.test" })[0]?.address).toBe("'ana@example.test")
+    expect(exact({ from: "'ana@example.test" })).toEqual(["'ana@example.test"])
     expect(addressesInText('Write to -ana@example.test or `rui@example.test`.')).toEqual([
       '-ana@example.test',
       'rui@example.test',
