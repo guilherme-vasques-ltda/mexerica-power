@@ -2,9 +2,14 @@
 // or its next connection, whichever is earlier. Overlapping intervals on the same
 // Box count once. A Box with no automatic pause contributes zero minutes and one
 // review without an estimate. Startup and the avoided turn are outside the estimate.
-import { MongoServerError } from 'mongodb'
+import { MongoServerError, ObjectId } from 'mongodb'
 
-import { db } from '@/lib/db'
+import { agentConversations } from '@/lib/agent/db'
+import { db, withTransaction } from '@/lib/db'
+import { teams, users } from '@/lib/identity/shared'
+import { fenceRow } from '@/mexerica/team-data/fence'
+
+import type { ClientSession } from 'mongodb'
 
 export type WakeReason =
   | 'run'
@@ -31,6 +36,8 @@ export type SleepReview = {
   reason?: WakeReason
   body?: string
   headSha?: string
+  commentRetryAt?: Date
+  commentPosted?: true
   savedUntil?: Date
   vcpus?: number
 }
@@ -47,21 +54,63 @@ export async function setupSleepReviewIndexes() {
   ])
 }
 
-export async function insertReview(row: SleepReview): Promise<boolean> {
-  try {
-    await sleepReviews().insertOne(row)
+async function fenceReviewParents(row: SleepReview, session: ClientSession) {
+  if (!ObjectId.isValid(row.teamId) || !ObjectId.isValid(row.ownerId)) return false
+  const active = { $exists: false }
 
-    return true
+  return (
+    (await fenceRow(teams(), { _id: new ObjectId(row.teamId), deletedAt: active }, session)) &&
+    (await fenceRow(users(), { _id: new ObjectId(row.ownerId), deletedAt: active }, session)) &&
+    (await fenceRow(
+      agentConversations(),
+      {
+        sessionId: row.botId,
+        userId: row.ownerId,
+        teamId: row.teamId,
+        archivedAt: active,
+        kind: { $ne: 'channel' },
+        avatar: { $ne: null },
+      },
+      session,
+    ))
+  )
+}
+
+export async function insertReview(row: SleepReview): Promise<'claimed' | 'denied' | 'conflict'> {
+  let live = false
+
+  try {
+    await withTransaction(async (session) => {
+      live = await fenceReviewParents(row, session)
+      if (live) await sleepReviews().insertOne(row, { session })
+    })
+
+    return live ? 'claimed' : 'denied'
   } catch (error) {
-    if (error instanceof MongoServerError && error.code === 11000) return false
+    if (error instanceof MongoServerError && error.code === 11000) return 'conflict'
     throw error
   }
+}
+
+export async function canAskForReview(row: SleepReview) {
+  let live = false
+
+  await withTransaction(async (session) => {
+    live =
+      (await fenceReviewParents(row, session)) &&
+      Boolean(await sleepReviews().findOne({ _id: row._id, state: 'asking' }, { session }))
+  })
+
+  return live
 }
 
 export async function discardSleepReview(id: string) {
   await sleepReviews().updateOne(
     { _id: id, state: { $in: ['asking', 'answered'] } },
-    { $set: { state: 'discarded' }, $unset: { body: '', savedUntil: '' } },
+    {
+      $set: { state: 'discarded' },
+      $unset: { body: '', savedUntil: '', commentRetryAt: '', commentPosted: '' },
+    },
   )
 }
 

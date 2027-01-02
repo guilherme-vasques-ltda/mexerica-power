@@ -263,20 +263,21 @@ export async function executeBotDispatchTurn(
       targetSessionId: conversation.sessionId,
       locale: job.locale,
     }
-    const review = await deps.beforeMachine(conversation, job, {
-      revalidate: async () =>
-        revalidateBotDispatchJob(await deps.getConversation(job.sessionId), job, deps),
-    })
-
-    if (review === 'reviewed') return executedResult(job)
-    if (review === 'denied') return skippedResult(job, 'authorization_denied')
-    if (review === 'refused') {
-      await deps.reportBoxRefusal(scope, pending)
-
-      return skippedResult(job, 'box_refused')
-    }
 
     try {
+      const review = await deps.beforeMachine(conversation, job, {
+        revalidate: async () =>
+          revalidateBotDispatchJob(await deps.getConversation(job.sessionId), job, deps),
+      })
+
+      if (review === 'reviewed') return executedResult(job)
+      if (review === 'denied') return skippedResult(job, 'authorization_denied')
+      if (review === 'refused') {
+        await deps.reportBoxRefusal(scope, pending)
+
+        return skippedResult(job, 'box_refused')
+      }
+
       await deps.runTurn({ ...scope, deferRequeue: true }, conversation, 'agent.resource', [
         pending,
       ])

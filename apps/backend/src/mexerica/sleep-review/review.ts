@@ -18,7 +18,7 @@ import { sleepingBox } from './asleep'
 import { hasOtherHistory, publishReview, pullTarget } from './delivery'
 import { parseReview, renderReview, reviewPrompt, REVIEW_SYSTEM } from './prompt'
 import { readPull } from './pull'
-import { discardSleepReview, insertReview, sleepReviews } from './store'
+import { canAskForReview, discardSleepReview, insertReview, sleepReviews } from './store'
 
 import type { PullTarget } from './delivery'
 import type { SleepReview, WakeReason } from './store'
@@ -96,6 +96,12 @@ async function askForReview(
   if (pull.kind !== 'diff') return fallBack(row, pull.kind, conversation, deps)
   const language = await accountLanguage(job.userId)
   const prompt = await reviewPrompt(job.promptText, pull.diff, language)
+
+  if (!(await canAskForReview(row))) {
+    await discardSleepReview(row._id)
+
+    return 'denied'
+  }
   const received = await raceDeadline(
     () =>
       deps.complete({ userId: job.userId, teamId: job.teamId }, REVIEW_SYSTEM, prompt, signal, {
@@ -196,7 +202,10 @@ export async function beforeMachine(
 
   const row = reviewRow(job, box, deps.now())
 
-  if (!(await insertReview(row))) throw new BotDispatchTransientError('Review is already claimed')
+  const claim = await insertReview(row)
+
+  if (claim === 'denied') return 'denied'
+  if (claim === 'conflict') throw new BotDispatchTransientError('Review is already claimed')
   if (!deps.enabled()) return fallBack(row, 'off', conversation, deps)
   if (!target) return fallBack(row, 'not_pull', conversation, deps)
   if (await hasOtherHistory(conversation)) return fallBack(row, 'history', conversation, deps)
