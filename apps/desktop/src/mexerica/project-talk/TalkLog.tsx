@@ -9,7 +9,6 @@ import { locale, t } from '../../i18n'
 import { SpeakerFace } from '../chat/speaker'
 import { mexeriquinhaArt } from '../mexeriquinhas'
 
-
 import { mentionPattern } from './mentions'
 import { noticesFor, rowsOf } from './notices'
 

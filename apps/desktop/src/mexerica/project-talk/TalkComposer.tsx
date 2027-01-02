@@ -13,10 +13,8 @@ import { ComposerCard } from '../chat/ComposerCard'
 import { SpeakerFace } from '../chat/speaker'
 import { ProjectError } from '../projects/client'
 
-
 import { citedIn, typedAt } from './mentions'
 import { useCodeNotice } from './writes/useCodeNotice'
-
 
 import type { TalkSend } from '../../../shared/mexerica/project-talk'
 import type { TalkAgent } from './agents'
