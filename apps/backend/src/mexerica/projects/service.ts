@@ -9,6 +9,7 @@ import { finishDeletion } from './deletion'
 import { keepRules, ruleState } from './rule-validity'
 import { folderFor, homeFolder, keptRepos } from './schema'
 
+import { joinedTalk, openedTalk } from './talk/joined'
 import type { ProjectDeletions } from './deletion'
 import type { CreateProject, ProjectDoc, UpdateProject } from './schema'
 import type { ProjectStore } from './store'
@@ -169,13 +170,25 @@ export async function updateProject(
   const wikiChanged =
     (rest.instructions !== undefined && rest.instructions !== current.instructions) ||
     (nextRepos !== undefined && JSON.stringify(nextRepos) !== JSON.stringify(current.repos))
+  const nextRules = rules ? keepRules(rules, current) : undefined
+  const instructed = rest.instructions !== undefined && rest.instructions !== current.instructions
+  const ruled =
+    nextRules !== undefined && JSON.stringify(nextRules) !== JSON.stringify(current.rules ?? [])
+  const what = instructed ? ('instructions' as const) : ('rules' as const)
+  const talkJoined = joinedTalk(current, visibility, members, deps.now())
+  const talkOpenedAt = openedTalk(current, visibility, deps.now())
   const saved = await deps.store.update(
     actor.teamId,
     id,
     expectedRevision,
     {
       ...rest,
-      ...(rules ? { rules: keepRules(rules, current) } : {}),
+      ...(nextRules ? { rules: nextRules } : {}),
+      ...(instructed || ruled
+        ? { guidanceChanged: { userId: actor.userId, at: deps.now(), what } }
+        : {}),
+      ...(talkJoined ? { talkJoined } : {}),
+      ...(talkOpenedAt ? { talkOpenedAt } : {}),
       ...(nextRepos ? { repos: nextRepos } : {}),
       memberIds: members,
     },

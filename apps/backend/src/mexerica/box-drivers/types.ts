@@ -18,18 +18,23 @@ export type BoxDriverAction =
   | 'expose_port'
 
 /** Which machine, on which of the team's accounts with the provider. */
-export type CloudMachineRef = { machineId: string; accountId?: string }
+export type CloudMachineRef = { teamId?: string; machineId: string; accountId?: string }
 
 /** How the machine starts the computer's host: the command and what it needs in its environment. */
 export type HostStart = { command: string; envs: Record<string, string> }
 
 export type CreateCloudMachine = {
+  teamId?: string
   accountId?: string
   label: string
   /** Names this order at the provider: asked again with the same one, it is the same machine. */
   requestId?: string
   /** Installs what the host needs, and must succeed before the host starts. */
   setup?: HostStart
+  /** The provider stops it by itself after this long. */
+  stopAfterSeconds?: number
+  /** Told which machine it is as soon as it is ordered, before anything runs on it. */
+  ordered?: (machineId: string) => Promise<void>
   /** Run once the machine is up; it joins the machine as a computer. */
   host: HostStart
   size?: string
@@ -67,15 +72,24 @@ export type BoxDriver = {
   ephemeral: boolean
   macos: boolean
   desktop: boolean
+  /** Only this server starts its machines, within its own limits; neither apps nor Bots are offered it. */
+  serverOnly?: boolean
   create: (input: CreateCloudMachine) => Promise<CloudMachineRef>
   /** Only a provider that keeps the machine while it is stopped has these. */
   pause?: (machine: CloudMachineRef) => Promise<void>
   /** Starts the machine again and makes sure its host runs, which a stop may have ended. */
-  resume?: (machine: CloudMachineRef, host: HostStart) => Promise<void>
+  resume?: (machine: CloudMachineRef, host: HostStart, stopAfterSeconds?: number) => Promise<void>
   /** True once the machine is gone, also when it already was; false when it may still run. */
   destroy: (machine: CloudMachineRef) => Promise<boolean>
   state: (machine: CloudMachineRef) => Promise<CloudMachineState>
+  /** Runs a command on a machine that is on and answers what it wrote; throws when it failed. */
+  run?: (machine: CloudMachineRef, step: HostStart) => Promise<string>
   /** Every machine this server ordered that still exists there, recorded here or not. */
+  recoverOrder?: (request: {
+    teamId: string
+    accountId: string
+    requestId: string
+  }) => Promise<string | null>
   listOwn?: () => Promise<ListedCloudMachine[]>
   snapshot?: (machine: CloudMachineRef, name?: string) => Promise<{ snapshotId: string }>
   /** Only this machine's snapshots. */

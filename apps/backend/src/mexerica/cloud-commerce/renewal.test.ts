@@ -158,6 +158,35 @@ describe('recurring periods', () => {
     expect(apply(recovered.subscription, next, at(1, 3)).actions).toEqual([])
   })
 
+  test('a renewal still being charged is not late, and only for a few hours', () => {
+    const long = (current: CloudSubscription, seen: RenewalSnapshot | null, now: Date) =>
+      reconcileCloudSubscription(current, order, seen, now, 48 * hour)!
+    const initial = start(48 * hour)
+    const next = renewal()
+    const charging = {
+      ...next,
+      stripe: { ...next.stripe, settlement: 'pending' as const, amountPaidMinor: 0 },
+      autumn: { ...next.autumn, granted: false },
+    }
+
+    for (const seen of [renewal(0), charging])
+      expect(long(initial, seen, at(1, 1))).toEqual({ subscription: initial, actions: [] })
+    expect(long(initial, next, at(1, 2)).subscription.cycle).toEqual(next.cycle)
+    expect(long(initial, charging, at(1, 3)).actions).toEqual(['notify_due'])
+    const failed = { ...charging, stripe: { ...charging.stripe, settlement: 'failed' as const } }
+
+    expect(long(initial, failed, at(1, 1)).actions).toEqual(['notify_due'])
+    for (const change of [
+      { subscriptionActive: false },
+      { cancelAt: at(2) },
+      { customerId: 'other' },
+      { orderId: 'other' },
+    ])
+      expect(
+        long(initial, { ...charging, stripe: { ...charging.stripe, ...change } }, at(1, 1)).actions,
+      ).toEqual(['notify_due'])
+  })
+
   test('a changed team, owner, device, install, machine or quote cannot resume a suspended order', () => {
     const stopped = apply(start(), null, at(1, 2)).subscription
 

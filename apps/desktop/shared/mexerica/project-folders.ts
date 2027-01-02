@@ -3,6 +3,7 @@
 // server only hears, per computer, an opaque reference, its name and whether each folder is ready.
 import type { IssuesOperation } from './project-issues/request.ts'
 import type { ProjectHttpRequest, ProjectOperation } from '../../src/mexerica/projects/contract.ts'
+import type { TalkOperation } from './project-talk.ts'
 import type { ProjectFilesOperation } from './project-files.ts'
 import type { FoundOperation } from './project-found.ts'
 import type { VaultOperation } from './project-vault.ts'
@@ -72,7 +73,12 @@ export type FolderOperation =
 
 /** Everything the renderer may ask main about projects. */
 export type AnyProjectOperation =
-  ProjectOperation | FolderOperation | IssuesOperation | VaultOperation | WikiOperation
+  | ProjectOperation
+  | FolderOperation
+  | IssuesOperation
+  | VaultOperation
+  | WikiOperation
+  | TalkOperation
 
 const LOCAL_FOLDER_KINDS = new Set([
   'thisComputer',

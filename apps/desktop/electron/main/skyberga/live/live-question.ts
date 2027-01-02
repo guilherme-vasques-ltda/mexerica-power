@@ -1,10 +1,19 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The question on the bar while Live is on: what Live does itself is asked too, and what the person
 // says aloud answers it.
+import { createAddressed } from '../../mexerica/skyberga/addressed.ts'
+import { previewLocked } from '../../mexerica/skyberga/preview-lock.ts'
+import { keyThatEnds, leftButton } from '../../mexerica/skyberga/approve-step.ts'
 import { questionOf } from '../../mexerica/skyberga/step-activity.ts'
+import { askShowing, NOT_READ } from '../../mexerica/skyberga/message-text.ts'
 import { NO_DRAFTS } from '../../mexerica/skyberga/recipient.ts'
 import { fieldInFocus } from '../../mexerica/skyberga/return-question.ts'
-import { readWorkSteps, returns, sendsOnReturn } from '../../mexerica/skyberga/work-step.ts'
+import {
+  isCalendar,
+  readWorkSteps,
+  returns,
+  sendsOnReturn,
+} from '../../mexerica/skyberga/work-step.ts'
 import { sameSurface } from '../../mexerica/skyberga/surface-policy.ts'
 import { refused } from './live-transport.ts'
 
@@ -12,6 +21,7 @@ import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.5
 import type { AxFacts } from '../../mexerica/skyberga/confirm-policy.ts'
 import type { SkybergaHold } from '../../mexerica/skyberga/hold.ts'
 import type { LiveDirectStep, StillThere } from '../../mexerica/skyberga/live-actions.ts'
+import type { MessageShown } from '../../mexerica/skyberga/message-text.ts'
 import type { StepWindow } from '../../mexerica/skyberga/window-view.ts'
 import type { WorkStep } from '../../mexerica/skyberga/work-step.ts'
 import type { Speaker, ToolOutcome } from './live-transport.ts'
@@ -31,6 +41,15 @@ export function createLiveQuestion(
   front: () => StepWindow | null,
   focus: (window: StepWindow) => AxFacts | null,
   settleMs = SETTLE_MS,
+  locked = previewLocked,
+  message: (
+    window: StepWindow,
+    byKey: boolean,
+    grant: SkybergaGrant,
+    signal: AbortSignal,
+  ) => Promise<MessageShown> = async () => NOT_READ,
+  /** Who the message in that window was written to. */
+  addressed: Pick<ReturnType<typeof createAddressed>, 'at' | 'sent'> = createAddressed(),
 ) {
   let line = ''
   /** What was already said when the question came up is no answer to it. */
@@ -62,6 +81,8 @@ export function createLiveQuestion(
     /** Live wrote in a field: a Return right after it may send it. */
     typed(role: string, label: string, text: string) {
       typed = readWorkSteps([{ action: 'type', role, label, text }])?.[0] ?? null
+
+      return typed
     },
     guard:
       (direct: Direct): Direct =>
@@ -69,14 +90,15 @@ export function createLiveQuestion(
         const read = readWorkSteps([action])?.[0]
         let window = front()
         const ending = (field: WorkStep | null) => {
-          const step =
-            read &&
-            sendsOnReturn(field ? [field, read] : [read], NO_DRAFTS, window?.bundleId).at(-1)
+          // What the window has is not read here, and a Return in an event may invite its guests.
+          const app = isCalendar(window?.bundleId) ? '' : window?.bundleId
+          const step = read && sendsOnReturn(field ? [field, read] : [read], NO_DRAFTS, app).at(-1)
 
           return step?.ends ? step : null
         }
         const field = window && returns(action) ? fieldInFocus(focus(window)) : null
-        let step = ending(field ?? typed)
+        const on = window && action.action === 'keys' ? focus(window) : null
+        let step = (read && keyThatEnds(read, on)) ?? ending(field ?? typed)
 
         if (action.action !== 'window_scroll') typed = null
         if (!step) {
@@ -84,7 +106,9 @@ export function createLiveQuestion(
 
           there.asks = (surface, facts) => {
             window = surface
-            step = returns(action) ? ending(fieldInFocus(facts)) : null
+            step =
+              (read && keyThatEnds(read, facts)) ??
+              (returns(action) ? ending(fieldInFocus(facts)) : null)
 
             return step !== null
           }
@@ -92,21 +116,37 @@ export function createLiveQuestion(
 
           if (!step) return outcome
         }
-        const held = await hold.wait(
-          grant,
-          questionOf(step, { window: window ?? undefined }),
-          signal,
+        if (locked()) return refused('locked')
+        const at = window
+        const byKey = step.under === undefined
+        const question = questionOf(step, {
+          window: at ?? undefined,
+          body: true,
+          people: (sure) => (at ? addressed.at(at, sure) : []),
+        })
+        const held = await askShowing(
+          question,
+          async () => (at ? message(at, byKey, grant, signal) : NOT_READ),
+          (shown) => hold.wait(grant, shown, signal),
         )
 
+        if (held === 'changed') return refused('target_changed')
         if (held === null || typeof held === 'string')
           return refused(held === 'interrupted' || held === null ? 'live_paused' : 'cancelled')
 
-        // The yes was for that window, and for no other that came to the front meanwhile.
+        const asked = step
+
+        if (at && question.kind === 'send') addressed.sent(at, false)
+
+        // The yes was for that window and button, and for none that came in their place meanwhile.
         return direct(
           action,
           held.grant,
           signal,
-          async (now) => window !== null && sameSurface(now, window),
+          async (now) =>
+            window !== null &&
+            sameSurface(now, window) &&
+            (asked.under === undefined || !leftButton(asked, focus(window))),
         )
       },
     dispose() {

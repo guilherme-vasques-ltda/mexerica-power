@@ -6,6 +6,8 @@ import { PageAccessError, pageAccess, turnedAway } from '../shared/mexerica/page
 import { API_ORIGIN } from './api-origin.ts'
 import { pageFetch } from './page-fetch.ts'
 
+Object.assign(globalThis, { localStorage: { getItem: () => null } })
+
 const answering = (answer: Partial<Response>) => {
   const seen: [unknown, RequestInit | undefined][] = []
   const call = pageFetch(async (input, init) => {

@@ -44,6 +44,8 @@ type SkippedStep = {
   unanswered: boolean
   /** A channel other than the one that called: Full Access lets it. */
   otherChannel?: 'post' | 'use'
+  /** A command or a file of an AI that takes no permissions: Full Access lets it. */
+  ownWork?: 'command' | 'file'
 }
 
 /** What the permission bridge asks of a run. */
@@ -69,7 +71,7 @@ export class AutomationRun {
     },
     /** The `permissionBasis` a rehearsal started from. */
     private readonly rehearsed?: string,
-    /** Its AI takes no permissions: the run only tells the owner of a channel it could not use. */
+    /** Its AI takes no permissions: the run only tells the owner what Full Access would let it do. */
     private readonly channelsOnly = false,
   ) {
     this.rehearsal = rehearsed !== undefined
@@ -141,14 +143,14 @@ export class AutomationRun {
   /** Like a card, it offers no folder or site to allow for good once the turn has words of others. */
   private async keepLeftOut(
     toolCall: OpenAbPermissionRequest['toolCall'],
-    { alwaysAsks, unanswered, otherChannel }: SkippedStep,
+    { alwaysAsks, unanswered, otherChannel, ownWork }: SkippedStep,
     onlyOnce: boolean,
   ): Promise<void> {
-    if (this.channelsOnly && !otherChannel) return
+    if (this.channelsOnly && !otherChannel && !ownWork) return
     const { sessionId: _sessionId, runtimeId: _runtimeId, ...scope } = this.scope
 
     try {
-      const action = alwaysAsks ? undefined : nativeAction(toolCall)
+      const action = alwaysAsks || ownWork ? undefined : nativeAction(toolCall)
 
       // An automation deleted during its run keeps nothing.
       if (!(await standingAutomation(scope))) return
@@ -158,6 +160,7 @@ export class AutomationRun {
         ...(action ? (target ?? { kind: action.kind }) : {}),
         ...(unanswered ? { unanswered } : {}),
         ...(otherChannel && !unanswered ? { otherChannel } : {}),
+        ...(ownWork && !unanswered ? { ownWork } : {}),
       })
     } catch (error) {
       logError('mexerica.automation_left_out.failed', error, { trigger_id: scope.triggerId })

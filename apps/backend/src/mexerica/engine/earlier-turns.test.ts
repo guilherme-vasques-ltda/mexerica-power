@@ -73,7 +73,9 @@ test('short messages stay whole, and only a very long past loses its oldest', ()
   const told = earlierTurns(moved, talk(900))!
 
   expect(told.length).toBeLessThan(33_000)
-  expect(told).not.toContain('fact-0 ')
+  // The owner's first request keeps its place; what came right after it is what is lost.
+  expect(told).toContain('Earlier owner message: "fact-0 ')
+  expect(told).not.toContain('fact-1 ')
 })
 
 test('a message typed to the Agent itself is kept too', () => {
@@ -220,4 +222,107 @@ test('a correction among the shortened older lines still carries its last words'
   expect(told.split('Never send it.')).toHaveLength(2)
   expect(told.indexOf('Never send it.')).toBeGreaterThan(told.indexOf('answer 839'))
   expect(told.indexOf('Never send it.')).toBeLessThan(told.indexOf('answer 840'))
+})
+
+test('a long correction survives a follow-up, with large and small shares and no cut', () => {
+  const detail = 'word '.repeat(2_000)
+
+  for (const count of [0, 5, 900]) {
+    const prior = [
+      direct('goal', `Prepare ${detail} the blue proposal.`),
+      direct('change', `Review ${detail} Never send it.`),
+      direct('later', 'Check the date.'),
+      ...Array.from({ length: count }, (_, i) => ({
+        ...reply(i),
+        parts: [{ type: 'text' as const, text: 'a'.repeat(count === 900 ? 500 : 10_000) }],
+      })),
+      { ...reply(count), parts: [{ type: 'text' as const, text: 'x'.repeat(31_000) }] },
+    ]
+    const recent = previewHistoryPreamble(prior, null, false, 0)!
+
+    for (const agentRuntime of ['pi', 'mexerica-engine'] as const) {
+      const earlier = earlierTurns({ ...moved, agentRuntime }, prior)!
+      const all = earlier + recent
+
+      expect(earlier.length).toBeLessThanOrEqual(32_000)
+      if (count === 0) expect(earlier.includes(detail)).toBe(true)
+      for (const phrase of [
+        'Prepare ',
+        'the blue proposal.',
+        'Review ',
+        'Never send it.',
+        'Check the date.',
+      ])
+        expect(all.split(phrase)).toHaveLength(2)
+      expect(all.indexOf('Never send it.')).toBeLessThan(all.indexOf('Check the date.'))
+    }
+  }
+})
+
+test('escaped owner excerpts still leave room for recent history', () => {
+  const prior = [
+    ...['goal', 'correction', 'later'].map((id) =>
+      direct(id, `${id} ${'\u0001'.repeat(4_000)} end-${id}`),
+    ),
+    ...talk(900),
+  ]
+  const earlier = earlierTurns(moved, prior)!
+
+  expect(earlier.length).toBeLessThanOrEqual(32_000)
+  for (const id of ['goal', 'correction', 'later']) expect(earlier.includes(`end-${id}`)).toBe(true)
+  expect(earlier.includes('answer 879')).toBe(true)
+})
+
+test('a shortened intermediate request keeps its middle and end outside the priority set', () => {
+  const prior = [
+    direct('one', 'Prepare the list.'),
+    direct('change', `Check ${LONG.repeat(5)} the date ${LONG.repeat(5)} never publish.`),
+    direct('later', 'Use a table.'),
+    direct('last', 'How long will it take?'),
+    ...Array.from({ length: 6 }, (_, i) => ({
+      ...reply(i),
+      parts: [{ type: 'text' as const, text: 'a'.repeat(10_000) }],
+    })),
+  ]
+  const told = earlierTurns(moved, prior)!
+
+  expect(told.length).toBeLessThanOrEqual(32_000)
+  for (const phrase of ['Check ', 'the date', 'never publish.'])
+    expect(told.includes(phrase)).toBe(true)
+})
+
+test("in the Agent's chat, the owner's first post keeps its place and nobody else's takes it", () => {
+  const other = notice(0, `Someone else asks. ${LONG}`)
+  const posts = other.parts[0] as { text: string }
+
+  posts.text = posts.text.replace('"fromOwner": true', '"fromOwner": false')
+  const prior = [other, reply(0), notice(1, 'Draft my offer.'), reply(1), ...talk(900)]
+  const told = earlierTurns(moved, prior)!
+
+  expect(told.length).toBeLessThanOrEqual(32_000)
+  expect(told).toContain('Earlier owner message: "Draft my offer."')
+  expect(told).not.toContain('Someone else asks.')
+})
+
+test("a long correction posted in the Agent's chat keeps its end after a follow-up", () => {
+  const prior = [
+    notice(0, 'Draft my offer.'),
+    reply(0),
+    notice(1, `Change this. ${LONG.repeat(12)} Never send it.`),
+    reply(1),
+    notice(2, 'How long will it take?'),
+    reply(2),
+    ...Array.from({ length: 6 }, (_, i) => ({
+      ...reply(i + 3),
+      parts: [{ type: 'text' as const, text: 'a'.repeat(10_000) }],
+    })),
+  ]
+
+  for (const agentRuntime of ['pi', 'mexerica-engine'] as const) {
+    const told = earlierTurns({ ...moved, agentRuntime }, prior)!
+
+    expect(told.length).toBeLessThanOrEqual(32_000)
+    expect(told).toContain('Draft my offer.')
+    expect(told).toContain('Never send it.')
+  }
 })

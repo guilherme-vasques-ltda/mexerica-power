@@ -18,6 +18,7 @@ import { bool, optional, optionalList } from './config/env'
 import { meetingsConfig } from './config/meetings'
 import { messagingConfig } from './config/messaging'
 import { mexericaCloudSaleConfig } from './config/mexerica-cloud-sale'
+import { mexericaCloudWorkConfig } from './config/mexerica-cloud-work'
 import { mexericaAiGatewayConfig } from './config/mexerica-ai-gateway'
 import { mexericaBergaAutopilotConfig } from './config/mexerica-berga-autopilot'
 import { mexericaBotStorageConfig } from './config/mexerica-bot-storage'
@@ -179,13 +180,18 @@ export const config = {
   mexericaFollowUpEndNote: bool('MEXERICA_FOLLOW_UP_END_NOTE', true),
   mexericaLeanToolsCodex: bool('MEXERICA_LEAN_TOOLS_CODEX', true),
   mexericaEngineEnabled: bool('MEXERICA_ENGINE_ENABLED', false),
-  mexericaEnginePiMove: bool('MEXERICA_ENGINE_PI_MOVE', false),
+  /** Who has the Pi the app carries: 'off', 'teams' (the list below) or 'everyone'. */
+  mexericaPi: optional('MEXERICA_PI') ?? 'off',
+  mexericaPiTeams: optionalList('MEXERICA_PI_TEAMS'),
   mexericaEngineRemoval: bool('MEXERICA_ENGINE_REMOVAL', false),
   mexericaBotResourceMonitor: bool('MEXERICA_BOT_RESOURCE_MONITOR', true),
   mexericaEngineImpossibl: bool('MEXERICA_ENGINE_IMPOSSIBL', true),
   mexericaEngineConcentrate: bool('MEXERICA_ENGINE_CONCENTRATE', true),
   mexericaGestao: mexericaGestaoConfig(),
   mexericaCloudSale: mexericaCloudSaleConfig(core.nodeEnv),
+  mexericaSandboxRouting: bool('MEXERICA_SANDBOX_ROUTING', true),
+  mexericaSandboxStockDevices: new Set(optionalList('MEXERICA_SANDBOX_STOCK_DEVICES')),
+  mexericaCloudWork: mexericaCloudWorkConfig(),
   mexericaModeration: mexericaModerationConfig(),
   ...mexericaMemoryConfig(),
   mexericaMessageQueue: mexericaMessageQueueConfig(),

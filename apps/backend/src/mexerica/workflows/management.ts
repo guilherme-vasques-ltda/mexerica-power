@@ -2,6 +2,7 @@
 import { ObjectId } from 'mongodb'
 
 import { AppError } from '@/lib/errors'
+import { byAgentRequest } from '@/mexerica/own-request/agent-written'
 import { canSeeProject } from '@/mexerica/projects/access'
 
 import { OPEN_RUN_STATUSES } from './policy'
@@ -76,6 +77,7 @@ export async function setWorkflowEnabled(
   now = new Date(),
   expectedRevision?: number,
 ): Promise<WorkflowDefinition> {
+  const byAgent = enabled && byAgentRequest()
   const updated = await workflows().findOneAndUpdate(
     {
       _id: requireId(workflowId),
@@ -87,7 +89,11 @@ export async function setWorkflowEnabled(
           ? { reviewedDraft: { $ne: true } }
           : {}),
     },
-    { $set: { enabled, updatedAt: now }, $inc: { revision: 1 } },
+    {
+      $set: { enabled, updatedAt: now, ...(byAgent ? { enabledByAgent: true as const } : {}) },
+      ...(enabled && !byAgent ? { $unset: { enabledByAgent: '' as const } } : {}),
+      $inc: { revision: 1 },
+    },
     { returnDocument: 'after' },
   )
 

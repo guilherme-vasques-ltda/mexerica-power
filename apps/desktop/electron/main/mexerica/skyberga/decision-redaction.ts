@@ -132,6 +132,14 @@ const sameVerb = /(?:^|\s)(?:za|за)$/u
 
 const undecorated = (text: string) => text.replace(/^[^\p{L}\p{N}]*/u, '')
 const beginning = (text: string) => /^[\p{L}\p{M}\p{N}\p{Pd}']+/u.exec(text)?.[0] ?? ''
+
+/** The name of a known action that a text opens with: "send" in "Send a message", and not "shared". */
+export function actionOpening(text: string): string | null {
+  const first = beginning(undecorated(text.normalize('NFKC').toLowerCase()))
+
+  return knownLabels.has(first) ? first : null
+}
+
 const ending = (text: string) => text.slice(-128).trim().split(/\s+/u).slice(-2).join(' ')
 // A click on these opens an item, such as a conversation. Any other role may act.
 const itemRoles = new Set(['AXRow', 'AXCell'])

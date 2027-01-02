@@ -7,6 +7,7 @@ import { lifecycleFilterQuery } from '@/mexerica/conversation-lifecycle/params'
 import { NOT_PROJECT_BOT } from '@/mexerica/projects/bot-marker'
 import { NOT_SKYBERGA_CHAT } from '@/mexerica/skyberga/chat-marker'
 import { projectListing } from '@/mexerica/projects/bot-wall'
+import { HOLDS_ENDING_CARD, endsCloudComputers } from '@/mexerica/cloud-work/ending-card'
 import { reservedViewFor } from '@/mexerica/reserved-bots/boundary'
 
 import { readableByFilter } from './access'
@@ -166,6 +167,15 @@ export async function getConversations(
   // A row's parents are listed whether or not they wait on anything: a question
   // nests under every conversation above it, as a thread does.
   const filters = { ...query, $and: [...(query.$and as unknown[])] }
+
+  // Mexerica: an archived Task is in the Inbox only for the card its computer's end left there.
+  // Its parents stay listed by the filter above, unarchived.
+  if (options.pendingDecision && options.archived === 'exclude' && endsCloudComputers()) {
+    delete query.archivedAt
+    ;(query.$and as unknown[]).push({
+      $or: [{ archivedAt: { $exists: false } }, HOLDS_ENDING_CARD],
+    })
+  }
 
   if (options.pendingDecision)
     inboxFilter(

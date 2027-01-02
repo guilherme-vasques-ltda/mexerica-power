@@ -60,10 +60,7 @@ function Entry({ name, node, depth }: { name: string; node: DataNode; depth: num
       >
         <ChevronRight
           aria-hidden
-          className={clsx(
-            'h-3.5 w-3.5 shrink-0 text-tertiary rtl:-scale-x-100',
-            open && 'rotate-90 rtl:rotate-90',
-          )}
+          className={clsx('h-3.5 w-3.5 shrink-0 text-tertiary', open && 'rotate-90')}
         />
         <span className="font-medium text-main">{name}</span>
         <span className="text-[12px] text-tertiary">{t('{count} items', { count: size })}</span>

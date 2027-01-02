@@ -6,6 +6,7 @@ import {
 } from '@/lib/claude-code-preview/runtime-auth-refusal'
 import { runtimeLabel, runtimeProvider } from '@/lib/claude-code-preview/runtime-provider'
 import { logError, logEvent } from '@/lib/observability'
+import { carriedPi } from '@/mexerica/engine/pi-switch'
 
 import {
   goneAdditions,
@@ -29,6 +30,7 @@ function reportedToggles(status: LocalRuntimeStatus) {
   return {
     ...(status.mexericaEngine ? { mexericaEngine: status.mexericaEngine } : {}),
     ...(typeof status.autoInstall === 'boolean' ? { autoInstall: status.autoInstall } : {}),
+    ...(status.agents.pi ? { carriedPi: carriedPi(status, { provider: 'pi' }) } : {}),
     ...(status.memoryProtection ? { memoryProtection: status.memoryProtection } : {}),
   }
 }

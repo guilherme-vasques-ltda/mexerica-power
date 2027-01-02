@@ -28,7 +28,13 @@ let finished: Record<string, unknown>[] = []
 let turns = 0
 
 useDb({
-  db: () => ({ collection: () => ({ updateOne: done, findOne: () => Promise.resolve(null) }) }),
+  db: () => ({
+    collection: () => ({
+      updateOne: done,
+      findOne: () => Promise.resolve(null),
+      find: () => ({ toArray: () => Promise.resolve([]) }),
+    }),
+  }),
 })
 useAgentDb({ getConversationBySessionId: () => Promise.resolve(null) })
 useAgentTranscript({ persistAcceptedConversationTurn: () => Promise.resolve({ isNew: false }) })

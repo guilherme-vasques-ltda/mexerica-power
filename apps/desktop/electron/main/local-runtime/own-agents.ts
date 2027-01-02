@@ -159,20 +159,23 @@ export class OwnAgents {
       listed = LOCAL_AGENT_PROVIDERS.filter((_, index) => adopted[index])
       writeOwnAgents(dir, listed)
     }
-    if (
-      this.deps.bundle()?.adapters.pi &&
-      !offeredPi(dir) &&
-      (await this.deps.offersPi?.().catch(() => false))
-    ) {
-      const env = await this.deps.userEnv()
-      const home = prepareHomeFor(this.deps, 'pi', userId, env)
-
-      if ((await this.deps.probeCli('pi', env, home)).installed) {
-        listed = [...new Set([...listed, 'pi' as const])]
-        writeOwnAgents(dir, listed, true)
-      }
-    }
     if (userId === this.userId) for (const provider of listed) this.listed.add(provider)
+  }
+
+  /** Lists the Pi this app carries, once, for whoever has IA do Mexerica to answer through it. */
+  async offerPi(): Promise<void> {
+    const { userId } = this
+
+    if (!userId || !this.deps.bundle()?.adapters.pi) return
+    const dir = userDir(this.deps.dataDir(), userId)
+
+    if (offeredPi(dir) || !(await this.deps.offersPi?.().catch(() => false))) return
+    const env = await this.deps.userEnv()
+    const home = prepareHomeFor(this.deps, 'pi', userId, env)
+
+    if (!(await this.deps.probeCli('pi', env, home)).installed || userId !== this.userId) return
+    this.listed.add('pi')
+    writeOwnAgents(dir, this.listed, true)
   }
 
   /** A request about the computer's own agent of a provider, which names it by its provider. */

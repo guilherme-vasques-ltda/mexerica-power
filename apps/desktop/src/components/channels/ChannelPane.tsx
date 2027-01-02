@@ -488,6 +488,7 @@ export function ChannelPane({
     user.id,
     detail && !detail.readOnly ? (text) => void postDraft(text, []) : undefined,
     stored,
+    Boolean(detail),
   )
   // Mexerica: a sent plugin plan is a line of the chat; one waiting for confirmation stays below.
   const pluginPlans = useChannelPluginPlans(

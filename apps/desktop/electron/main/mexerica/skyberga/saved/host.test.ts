@@ -832,6 +832,33 @@ test('what answers for the person asks every time, by its name on the screen now
     }
 })
 
+test('a button with another count is asked about with no error left from the first look', async () => {
+  const found = await approvalRig('AXButton', 'Aprovar (3)', ['Aprovar (4)'])
+  const { controller, owner } = found
+  const atQuestion: unknown[] = []
+
+  found.hold.subscribe((notice) => notice && atQuestion.push(controller.snapshot(owner)?.state))
+  await found.host.hears('ponto')
+  await found.over()
+  assert.ok(atQuestion.length > 0)
+  assert.ok(
+    atQuestion.every((state) => state === 'idle'),
+    String(atQuestion),
+  )
+  assert.deepEqual(found.pressed, ['Aprovar (4)'])
+
+  // Nothing to press the second time either, or a button that is gone by then: the error stays.
+  for (const now of [['Other'], ['Aprovar (4)']]) {
+    const lost = await approvalRig('AXButton', 'Aprovar (3)', now)
+
+    lost.hold.subscribe((notice) => notice && lost.show(['Other']))
+    await lost.host.hears('ponto')
+    await lost.over()
+    assert.equal(lost.controller.snapshot(lost.owner)?.state, 'error', now[0])
+    assert.deepEqual(lost.pressed, [])
+  }
+})
+
 test('a no, two alike or another name by the time of the yes approves nothing', async () => {
   const refused = await approvalRig('AXButton', 'Aprovar', ['Aprovar (8)'])
 

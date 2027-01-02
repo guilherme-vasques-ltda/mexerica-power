@@ -36,6 +36,7 @@ import { startErrorText } from './start/errorText'
 import { useStartChoice } from './start/useStartChoice'
 import { useDriveFolderMaker } from './useDriveFolderMaker'
 import { useFolderSection } from './useProjectSections'
+import { useConfirmNewPeople } from './useConfirmNewPeople'
 import { useRemoveProject } from './useRemoveProject'
 import { WhoSees } from './WhoSees'
 
@@ -138,6 +139,7 @@ export function ProjectForm({
     queryClient,
   )
   const removal = useRemoveProject(teamId, project, onClose)
+  const people = useConfirmNewPeople(teamId, project, draft)
   const busy = save.isPending || removal.pending
 
   return (
@@ -264,7 +266,7 @@ export function ProjectForm({
           const problem = code && draftProblem(draft)
 
           if (problem) toast.error(problem)
-          else save.mutate()
+          else people.confirm(() => save.mutate())
         }}
       />
       {project && notesEnabled && (
@@ -278,6 +280,7 @@ export function ProjectForm({
       )}
       {project && <ProjectSections teamId={teamId} project={project} onSaved={savedBelow} />}
       {removal.dialog}
+      {people.dialog}
     </ProjectPageFrame>
   )
 }

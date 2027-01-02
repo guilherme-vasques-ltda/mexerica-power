@@ -4,6 +4,7 @@ import { teams } from '@/lib/identity/shared'
 
 import { planResolution } from '../cloud-commerce/billing-waiting'
 import { billingActionFingerprint } from '../cloud-commerce/billing-action-state'
+import { noteFailedRefunds } from '../cloud-checkout/refund-failed'
 import { cloudCheckouts } from '../cloud-checkout/store'
 import { ordersInPurchase } from '../cloud-stock/orders'
 
@@ -19,10 +20,25 @@ const RESOLUTIONS: string[] = [
   'resolve_payment',
   'resolve_handoff',
   'retry_refund',
+  'resolve_refund',
 ] satisfies ResolutionName[]
 
 export const isResolution = (action: string): action is ResolutionName =>
   RESOLUTIONS.includes(action)
+
+/** Before money goes back again: a refund the bank sent back may have no notice here yet. */
+export async function failedRefundsKnown(
+  { action, purchaseId }: BillingActionRequest,
+  ports: SalePorts,
+  now: Date,
+) {
+  if (action !== 'refund' && action !== 'resolve_refund') return true
+
+  return noteFailedRefunds(purchaseId, ports, now).then(
+    () => true,
+    () => false,
+  )
+}
 
 const EFFECTS = {
   settled: 'payment_recorded_as_settled_by_hand',
@@ -30,6 +46,7 @@ const EFFECTS = {
   resume_delivery: 'delivery_resumed',
   close_waiting: 'waiting_computers_returned_to_stock',
   retry_refund: 'refund_tried_again',
+  resolve_refund: 'refund_recorded_as_returned_by_hand',
 }
 
 const failure = (code: string, status: BillingActionError['status'] = 409): BillingActionError => ({

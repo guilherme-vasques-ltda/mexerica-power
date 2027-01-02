@@ -120,10 +120,32 @@ the embedded engine is deleted (the order is in MEP-2826).
 
 ## Moving an Agent
 
-`MEXERICA_ENGINE_PI_MOVE=true` lets the owner of an idle Agent move it from the embedded engine to Pi
-on the same computer, through the existing `POST /agent/bots/:sessionId/engine`. It is off by default
-and nothing moves by itself. The way back works even with the variable off, while
-`MEXERICA_ENGINE_ENABLED` is on. Turning that one off as well leaves no embedded engine to return to.
+`MEXERICA_PI` says who has the Pi the app carries: `off` (nobody, the default), `teams` (the ids in
+`MEXERICA_PI_TEAMS`) or `everyone`. The server tells each computer with the pings of its tunnel, so a
+change needs a server restart and no new app; a server that says nothing counts as `off`, and a
+dropped connection keeps the last answer. Off, the app runs only a Pi the person installed, takes no
+key for Pi and no Agent starts on it unasked. On, the owner of an idle Agent can move it from the
+embedded engine to Pi on the same computer, through the existing `POST /agent/bots/:sessionId/engine`.
+The way back needs `MEXERICA_ENGINE_ENABLED`: turning that one off as well leaves no embedded engine
+to return to.
+
+Back to `off`, the Pi the app carries finishes the answer under way and starts no other:
+
+- A conversation whose model the embedded engine has on the same connection and account returns to it
+  by itself once idle (`pi-return.ts`), also one that started on Pi. Where that is not certain, it waits.
+- One that waits keeps its messages and routines in its queue (`heldOnPi` in `pi-switch.ts`, asked by
+  the same gate as a paused turn). Everyone in it sees why; only its owner may choose another model,
+  and then the queue goes on. No default, fallback or earlier model is chosen for them.
+- Each conversation decides for itself: an Agent may return while a topic of it waits. While the Agent
+  itself waits, so do its topics, unless their owner gives them another connection.
+- A message its sender chose to hold for the computer (`computer-wait`) does not go after the choice,
+  as after any move: it ends as failed, with its text kept.
+- A post from a chat channel (Slack, Lark, Discord, WhatsApp) is refused instead: nothing keeps it.
+- A Task opened on Pi cannot go to the embedded engine: its owner chooses another agent.
+- A Pi the person installed is theirs: nothing is held and nothing leaves it unasked, but an Agent the
+  owner had moved there. The computer's report says which one runs (`cli.bundled`); one that says
+  nothing counts as the person's own, as no published app or CLI carried Pi before saying so.
+
 The Desktop offers it in the Agent's details, under **Where it runs**; iPhone, Android and the CLI do
 not. `GET /agent/bots/:sessionId/engine` says which way is open, to the Agent's owner only.
 
@@ -148,7 +170,8 @@ Tests: `server/engine/pi-move.test.ts`, `server/engine/pi-move.mongo.test.ts`,
 `scripts/e2e/run-pi-move.ts` runs both engines through the real server. `scripts/e2e/run-pi-round-trip.ts`
 takes an Agent with 45 messages of the person's to Pi, back and to Pi again, and after each move
 counts what the person sees, what the model is sent, the file, the connector's calls and an open
-question, which holds the move until it is answered. `scripts/e2e/pi-installed-move.ts` does the same in the installed app, on a Mac and on Windows, and `pi-installed-finish.ts` finishes an interrupted return there. The bench ran the embedded module and the real
+question, which holds the move until it is answered. `scripts/e2e/pi-installed-move.ts` does the same in the installed app, on a Mac and on Windows, and `pi-installed-finish.ts` finishes an interrupted return there. `scripts/e2e/run-pi-pilot.ts` names one team, moves, forgets the team and
+returns, three times over. The bench ran the embedded module and the real
 Pi in turns over two round trips.
 
 ### What a move loses, in either direction
@@ -157,8 +180,9 @@ Pi in turns over two round trips.
   saved summary. The transcript in the app stays whole. Each engine is sent
   every message of an open session, so another 32,000 characters hold the older ones: the short ones
   whole, the beginning of the long ones (`server/engine/earlier-turns.ts`). If these would overflow,
-  the first and last verified direct owner requests in the older history take priority. A request that
-  would be lost gets a text excerpt within that same budget. Later corrections take precedence.
+  the first and last two verified direct owner requests in the older history take priority. When
+  a direct request needs shortening, excerpts keep its beginning, middle and end within the same
+  budget. Other messages may still drop out. Later corrections take precedence.
   The excerpts are history, never approval. Chat notices, card replies and unattributed messages
   get no such priority. Berga has its own continuity. Past that, Pi is told to
   read the rest with `read_conversation`, a tool the embedded engine does not have.
@@ -195,4 +219,5 @@ The embedded engine offers these only on a key of the person's own:
   longer offers any model the Agent used, the return is refused and the Agent stays on Pi.
 - An Agent moved on to another computer or engine has to return to Pi on the original computer first.
 - A topic whose connection was changed while on Pi stays on the one chosen.
-- A topic opened while the Agent was on Pi stays on Pi, and goes on answering there.
+- A topic opened while the Agent was on Pi stays on Pi, and goes on answering there while the team has
+  Pi.

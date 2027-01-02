@@ -203,3 +203,38 @@ test('a change refused for want of a fresh code asks for one and runs again', as
   assert.equal(asked, 1)
   assert.equal(tries, 2)
 })
+
+test('a provider with multiple credentials shows only the JSON field names and accepts long tokens', async () => {
+  const view = await render(
+    { providers: [{ id: 'vercel', usdCap: false, costNotice: null }], accounts: [] },
+    true,
+  )
+  const key = view.dom.document.querySelector('input[type="password"]')
+
+  assert.equal(key?.getAttribute('placeholder'), '{"token":"…","projectId":"…","teamId":"…"}')
+  await view.type('input[aria-label="Name"]', 'Equipe')
+  await view.type(
+    'input[type="password"]',
+    JSON.stringify({ token: 'x'.repeat(1000), projectId: 'test', teamId: 'team' }),
+  )
+  assert.equal(view.button('Connect')?.hasAttribute('disabled'), false)
+  await view.type('input[type="password"]', 'x'.repeat(4097))
+  assert.equal(view.button('Connect')?.hasAttribute('disabled'), true)
+  await view.unmount()
+})
+
+test('automatic suggestions are off until an administrator opts in, with an optional estimate', async () => {
+  const view = await render({ providers, accounts: [] }, true)
+  const toggle = view.dom.document.querySelector('button[role="switch"]')
+
+  assert.equal(toggle?.getAttribute('aria-checked'), 'false')
+  await view.click(toggle)
+  await view.type('input[step="any"]', '0.16')
+  await view.type('input[aria-label="Name"]', 'Team')
+  await view.type('input[type="password"]', 'example-placeholder')
+  await view.click(view.button('Connect'))
+  const draft = calls.find((c) => c.name === 'bind')?.args[1] as { limits: { routing: unknown } }
+
+  assert.deepEqual(draft.limits.routing, { automatic: true, hourlyUsd: 0.16 })
+  await view.unmount()
+})

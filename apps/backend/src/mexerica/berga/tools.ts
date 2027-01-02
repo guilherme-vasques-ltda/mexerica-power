@@ -1,5 +1,29 @@
 import { z } from 'zod'
 
+import { SPACE_TOOL } from '../specialists/berga-tool'
+
+import { alwaysLoaded } from './always-loaded'
+import { invalidDeadlineTurn } from './deadline-reference'
+import { directorTools } from './director-tools'
+import { MEXERICA_DOCS_TOOL } from './docs-tool'
+import { berga } from './hooks'
+import { overview } from './overview-tool'
+import { ownerAsked } from './owner-asked'
+import { privateTurn } from './private-turn'
+import { loopActionTools } from './proposal-loop-control'
+import { captureRequestSource } from './request-source'
+import { consult, noEdit, proposedBot, request, stop, text } from './tools-input'
+import { METHOD_TOOL, runMethodAction } from './tools-method'
+import { TOWER_TOOL } from './tower-tool'
+import { BOTS_TOOL } from './visible-bots'
+
+import type { RequestSource } from './request-source'
+import type {
+  PreviewToolContext,
+  PreviewToolModule,
+} from '@/lib/claude-code-preview/preview-tool-context'
+import type { ToolHandler, ToolResult } from '@/lib/mcp/protocol'
+
 import { config } from '@/config'
 import { ownerBotChat } from '@/lib/agent/decision-channel-reply'
 import { SECRET_NAME } from '@/lib/agent/tools-skilled/decision-secrets'
@@ -7,31 +31,8 @@ import { toolInputJsonSchema } from '@/lib/claude-code-preview/preview-tools/ai-
 import { AppError } from '@/lib/errors'
 import { toolError, toolResult } from '@/lib/mcp/protocol'
 
-import { SPACE_TOOL } from '../specialists/berga-tool'
-import { alwaysLoaded } from './always-loaded'
-import { invalidDeadlineTurn } from './deadline-reference'
-import { directorTools } from './director-tools'
-import { MEXERICA_DOCS_TOOL } from './docs-tool'
-import { berga } from './hooks'
-import { captureRequestSource } from './request-source'
-import { overview } from './overview-tool'
-import { ownerAsked } from './owner-asked'
-import { privateTurn } from './private-turn'
-
 export { offeredEmailFollowUp } from './email-follow-up-tool'
 export { offeredProjectDecisions } from './project-decision-tool'
-import { loopActionTools } from './proposal-loop-control'
-import { consult, noEdit, proposedBot, request, stop, text } from './tools-input'
-import { METHOD_TOOL, runMethodAction } from './tools-method'
-import { TOWER_TOOL } from './tower-tool'
-import { BOTS_TOOL } from './visible-bots'
-
-import type {
-  PreviewToolContext,
-  PreviewToolModule,
-} from '@/lib/claude-code-preview/preview-tool-context'
-import type { RequestSource } from './request-source'
-import type { ToolHandler, ToolResult } from '@/lib/mcp/protocol'
 
 const LEADER_READS = new Set([
   BOTS_TOOL.name,
@@ -105,7 +106,7 @@ function tool<T extends z.ZodType>(
               },
               turnKey,
             },
-            data.data as z.output<T>,
+            data.data,
           )
 
           if (!(await privateTurn(ctx))) return toolError('The private turn ended.')
@@ -181,8 +182,11 @@ export function leaderTools() {
       'berga_delegate',
       'Start one durable request per user turn. Group up to six independent or dependent steps and name the whole request in title. Use only owned bots. The combined result returns here in the background. Never infer approval.',
       request(),
-      ({ actor, turnKey }, { title, steps }) =>
-        berga().dispatchBerga(actor, turnKey, steps, undefined, { title }),
+      ({ actor, turnKey }, { title, steps, reviewBeforeSending }) =>
+        berga().dispatchBerga(actor, turnKey, steps, undefined, {
+          title,
+          ...(reviewBeforeSending ? { reviewBeforeSending: true as const } : {}),
+        }),
     ),
     ...(config.mexericaBergaRequiredMethod
       ? [tool(METHOD_TOOL.name, METHOD_TOOL.description, METHOD_TOOL.input, runMethodAction)]

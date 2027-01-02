@@ -2,12 +2,12 @@ import { t } from '../../i18n'
 
 import type { BergaStep } from './step-types'
 
-export function StepWait({ step, steps }: { step: BergaStep; steps: BergaStep[] }) {
+export function StepWait({ step, steps }: { step: BergaStep; steps: readonly BergaStep[] }) {
   const pending = step.blockedBy?.flatMap((index) => {
     const target = steps.find((candidate) => candidate.index === index)
 
     return target?.title &&
-      ['pending', 'starting', 'running', 'waiting', 'failed'].includes(target.status)
+      ['pending', 'starting', 'running', 'waiting', 'attention', 'failed'].includes(target.status)
       ? [{ index, title: target.title }]
       : []
   })

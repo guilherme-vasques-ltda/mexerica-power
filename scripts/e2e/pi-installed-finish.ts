@@ -50,7 +50,7 @@ function words(locale: string) {
 
 try {
   note(`System: ${process.platform} ${process.arch}; app: ${executable}`)
-  const on = { MEXERICA_ENGINE_ENABLED: 'true', MEXERICA_ENGINE_PI_MOVE: 'true' }
+  const on = { MEXERICA_ENGINE_ENABLED: 'true', MEXERICA_PI: 'everyone' }
   const server = await startServer(on)
   const ai = await startMoveAi(['first', 'second'])
   const { stack, as } = server
@@ -182,9 +182,6 @@ try {
 
   await offered('pt-BR')
   await offered('ur')
-  await server.restart({ ...on, MEXERICA_ENGINE_PI_MOVE: 'false' })
-  await offered('en', 'switch-off')
-  await server.restart(on)
   await offered('en')
 
   await pressMove(page, ACTION)

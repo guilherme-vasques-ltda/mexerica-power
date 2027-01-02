@@ -27,7 +27,13 @@ const refuse = (status: number, code: string, details: Record<string, unknown> =
     error: { code, status, details },
   })
 
-export function fakeBoatApi(apiKey = 'boat_test') {
+export function fakeBoatApi(
+  apiKey = 'boat_test',
+  /** Told of every host started, with what it was given, as the computer joining would be. */
+  hostStarted: (env: Record<string, string>, sandboxId: string) => void = () => undefined,
+  /** Runs a command that is waited for and answers what it wrote; throwing, it failed. */
+  step: (sandboxId: string, command: string, env: Record<string, string>) => string = () => '',
+) {
   const sandboxes = new Map<string, FakeSandbox>()
   const orders = new Map<string, { body: string; id: string }>()
   const faults: { match: string; respond: () => Response }[] = []
@@ -93,8 +99,16 @@ export function fakeBoatApi(apiKey = 'boat_test') {
     const { command: line, env = {}, detached = false } = JSON.parse(body) as Partial<Command>
 
     sandbox.commands.push({ command: line ?? '', env, detached })
-    if (!detached) return json(200, { ok: true, exitCode: setupExit, timedOut: false })
+    if (!detached)
+      try {
+        const stdout = step(sandbox.id, line ?? '', env)
+
+        return json(200, { ok: true, exitCode: setupExit, timedOut: false, stdout })
+      } catch {
+        return json(200, { ok: true, exitCode: 1, timedOut: false, stdout: '' })
+      }
     sandbox.hostRunning = true
+    hostStarted(env, sandbox.id)
 
     return json(202, { ok: true, processId: 1 })
   }

@@ -52,10 +52,7 @@ function Submenu({
 }) {
   return (
     <MenuSubmenu>
-      <MenuSubmenuTrigger
-        icon={icon}
-        chevron={<ChevronRight aria-hidden className="size-3.5 rtl:rotate-180" />}
-      >
+      <MenuSubmenuTrigger icon={icon} chevron={<ChevronRight aria-hidden className="size-3.5" />}>
         {label}
       </MenuSubmenuTrigger>
       <MenuContent side="inline-end" align="end" className="w-[230px]">

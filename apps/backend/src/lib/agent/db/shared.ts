@@ -239,6 +239,8 @@ export type AgentConversation = ConversationTaskState & {
   mexericaLastTurn?: import('@/mexerica/work-executor/contract').LastTurn
   /** Mexerica (MEP-2700): a turn handed to another run, until it is seen to end. */
   mexericaHandedTurn?: import('@/mexerica/work-executor/contract').HandedTurn
+  /** Mexerica (MEP-2656): the computer's line dropped during a turn and is not back yet. */
+  mexericaLineDropped?: { at: Date }
   parentSessionId?: string // The managing conversation: create_thread's opener or set_thread_parent's choice.
   /** Mexerica (MEP-2193): Skyberga's own chat, on this computer. Set on insert, by the server alone. */
   skybergaChat?: { deviceId: string }

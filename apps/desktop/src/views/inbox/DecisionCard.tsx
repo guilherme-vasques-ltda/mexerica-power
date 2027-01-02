@@ -265,7 +265,7 @@ export function DecisionCard({
 function pageChoice(request: AgentInputRequest, input: unknown, typed: boolean) {
   const choice = parseChoiceRequest(input)
 
-  if (!choice || answeredBySelection(input) || request.desktop) return null
+  if (!choice || answeredBySelection(input) || request.desktop || request.cloudKeys) return null
   const questions = formQuestions(choice)
 
   if (!typed && !questions.some((q) => q.options.length > 0)) return null

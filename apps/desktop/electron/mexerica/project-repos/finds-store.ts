@@ -51,16 +51,21 @@ function parsed(content: string): (Finds & { mark: string }) | undefined {
   }
 }
 
+/** Where the app notes, out of this file, that it left one. */
+export type FindsNote = { left: () => boolean; note: () => void }
+
 export class RepoFinds {
   private readonly file: string
   private readonly vault: () => Vault | undefined
+  private readonly beside: FindsNote
   private known: Finds | undefined
   private trusted = true
   private left: string | undefined
 
-  constructor(file: string, vault: () => Vault | undefined) {
+  constructor(file: string, vault: () => Vault | undefined, beside: FindsNote) {
     this.file = file
     this.vault = vault
+    this.beside = beside
   }
 
   /** The finished clones, or nothing at all while the file is not the app's. */
@@ -108,7 +113,8 @@ export class RepoFinds {
     try {
       content = readFileSync(this.file, 'utf8')
     } catch (error) {
-      this.trusted = missingFile(error)
+      // One that was there took the person's no with it: nothing is found by itself any more.
+      this.trusted = missingFile(error) && !this.beside.left()
 
       return this.known
     }
@@ -124,6 +130,7 @@ export class RepoFinds {
     if (saved && this.trusted) {
       this.known = { clones: saved.clones, declined: saved.declined }
       this.left = content
+      this.beside.note()
     }
 
     return this.known
@@ -142,6 +149,7 @@ export class RepoFinds {
       if (mark === undefined) return
       this.left = JSON.stringify({ ...next, mark })
       keepFile(this.file, this.left)
+      this.beside.note()
     } catch {
       // It lasts while the app is open.
     }
