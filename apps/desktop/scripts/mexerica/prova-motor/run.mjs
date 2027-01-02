@@ -411,13 +411,20 @@ try {
       )
       await sleep(700)
       await resetTrace()
-      const time = Date.now()
-      await type(panel, 'escreva “Aqui ficam seus recibos” na tela')
+      let time = Date.now()
+      await type(panel, 'mostre onde fica “2. Conferidos” e escreva “Aqui ficam seus recibos”')
+      let shown = await sawInk(3500)
+      if (!shown) {
+        await resetTrace()
+        time = Date.now()
+        await type(panel, 'escreva “Aqui ficam seus recibos” na tela')
+        shown = await sawInk(3500)
+      }
       screen('finder')
       emit({
         case: 'finder',
         sized: sized.status === 0,
-        ...((await sawInk(4000)) ? await composition('finder', time, []) : {}),
+        ...(shown ? await composition('finder', time, []) : {}),
       })
     }
     await send({ type: 'clearInk' })
@@ -440,6 +447,25 @@ try {
         () => false,
       ))
     emit({ case: 'clear-command', shown, cleared, actions: actionCount() - last })
+    for (const physical of ['scroll', 'click', 'escape']) {
+      await send({ type: 'clearInk' })
+      await replace({ slot: 0, front: true })
+      await resetTrace()
+      await type(panel, 'mostre onde clico para salvar')
+      const shown = await sawInk(4000)
+      const before = actionCount()
+      const triggered = Date.now()
+      await replace({ slot: 0, physical })
+      const cleared = await until(
+        'physical input removed ink',
+        async () => panel.evaluate('window.drawingBaseline.clearedAt >= ' + triggered),
+        1100,
+      ).then(
+        () => true,
+        () => false,
+      )
+      emit({ case: `user-${physical}`, shown, cleared, fixtureInputs: actionCount() - before })
+    }
     if (withSpeech) {
       const events = (since) => {
         try {
@@ -531,25 +557,6 @@ try {
     const beforeControl = actionCount()
     await replace({ slot: 0, probe: true })
     emit({ case: 'input-positive-control', actions: actionCount() - beforeControl })
-    for (const physical of ['scroll', 'click', 'escape']) {
-      await send({ type: 'clearInk' })
-      await replace({ slot: 0, front: true, secure: false })
-      await resetTrace()
-      await type(panel, 'mostre onde clico para salvar')
-      const shown = await sawInk(4000)
-      const before = actionCount()
-      const triggered = Date.now()
-      await replace({ slot: 0, physical })
-      const cleared = await until(
-        'physical input removed ink',
-        async () => panel.evaluate('window.drawingBaseline.clearedAt >= ' + triggered),
-        1100,
-      ).then(
-        () => true,
-        () => false,
-      )
-      emit({ case: `user-${physical}`, shown, cleared, fixtureInputs: actionCount() - before })
-    }
     await panel.evaluate('window.drawingBaseline.off()')
   }
   if (releaseOnly) {
