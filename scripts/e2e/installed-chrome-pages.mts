@@ -3,6 +3,7 @@ import { execFile } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
+import { setTimeout as delay } from 'node:timers/promises'
 import { promisify } from 'node:util'
 
 import { chromium } from 'playwright-core'
@@ -164,6 +165,35 @@ try {
   await popup.getByText('Todos os sites', { exact: true }).waitFor()
   await popup.locator('body').screenshot({ path: join(out, 'chrome-popup-instalado.png') })
   console.log('The popup from the installed app extension is rendered in Chrome.')
+
+  const connected = (view: Page) =>
+    view.evaluate(async () => {
+      const api = Reflect.get(globalThis, 'chrome')
+      return (await api.runtime.sendMessage({ type: 'page-permission' })).connected === true
+    })
+  assert.equal(await connected(popup), true)
+  step = 'close every Chrome window and reopen after worker idle'
+  for (const tab of browser.pages()) await tab.close()
+  await delay(32_000)
+  const reopened = await browser.newPage()
+  await reopened.goto(`chrome-extension://${extensionId}/popup.html`)
+  assert.equal(await connected(reopened), true)
+  console.log('Chrome stayed paired after closing all its windows and reopening.')
+
+  step = 'disable from the installed app'
+  await exec('/usr/bin/open', ['-a', app], { timeout: 5000 })
+  await page.waitForFunction(() => document.hasFocus())
+  assert.equal(await access.isChecked(), true)
+  await access.press('Space')
+  await page.waitForFunction(() =>
+    Array.from(document.querySelectorAll('[role=\"switch\"]')).some(
+      (item) =>
+        item.getAttribute('aria-label') === 'A Skyberga pode usar as páginas pelo Chrome' &&
+        item.getAttribute('aria-checked') === 'false',
+    ),
+  )
+  await until('extension disconnected', async () => !(await connected(reopened)))
+  console.log('The installed app disconnected Chrome without uninstalling the extension.')
 } catch (error) {
   console.error(
     `Installed proof stopped at: ${step} (${error instanceof Error ? error.name : 'error'})`,
