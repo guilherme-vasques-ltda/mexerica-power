@@ -48,6 +48,8 @@ export type FakeWindow = {
   site?: string
   /** The number the Mac helper gives the tab in front. */
   tab?: string
+  /** The address of its page, known once it was opened here. */
+  address?: string
   controls: FakeControl[]
   /** How many times the file open here was written, when there is one. */
   file?: number
@@ -457,9 +459,10 @@ export async function fakeSession(
       return 'done'
     },
     copied: mac.copied,
-    openExternal: async () => {
+    openExternal: async (url) => {
       await open('com.apple.Safari')
-      mac.opened?.()
+      if (mac.opened) mac.opened()
+      else if (mac.windows.Safari) mac.windows.Safari.address = url
     },
   }
   const direct = createLiveDirect(liveDeps)
@@ -525,6 +528,7 @@ export async function fakeSession(
     copied: mac.copied,
     focus,
     browserClosed: async () => mac.browserClosed === true,
+    showsAddress: async (url) => mac.front !== null && mac.windows[mac.front]?.address === url,
     readsBack: !mac.readsNoFields,
     readMessage: async () => mac.message?.() ?? null,
     checkDraft: async (_, draft) => !mac.readsNoFields && mac.checkDraft?.(draft) !== false,

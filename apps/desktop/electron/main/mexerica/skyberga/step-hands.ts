@@ -87,6 +87,8 @@ type Deps = ReadBackDeps & {
   finishTurn: (grant: SkybergaGrant, turnId: string) => void
   /** Whether the browser that opens addresses is closed right now. */
   browserClosed?: () => Promise<boolean>
+  /** Whether the page in front is at this address. */
+  showsAddress?: (url: string, signal: AbortSignal) => Promise<boolean>
   coldOpenProof?: boolean
 }
 
@@ -234,7 +236,13 @@ export function createStepHands(deps: Deps) {
       starting = (await deps.browserClosed?.()) === true
       if (starting && deps.coldOpenProof) there.cold = true
       else before = await look()
-      if (!there.cold) there.came = comes(planned.url, before, look)
+      if (!there.cold)
+        there.came = comes(
+          planned.url,
+          before,
+          look,
+          async () => (await deps.showsAddress?.(planned.url, either)) === true,
+        )
     }
     const outcome = await deps.direct(action, grant, either, there)
 

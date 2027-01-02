@@ -78,13 +78,22 @@ export const showsSite = (state: AxSnapshot | null, url: string) =>
 
 /**
  * Tells when an address just opened is in front. A browser may go to a tab that had it already, and
- * neither the window nor its title says so when both pages are called the same.
+ * neither the window nor its title says so when both pages are called the same. `there`: the page
+ * in front is at that very address, also when it was before.
  */
 export const comes =
-  (url: string, before: AxSnapshot | null, look: () => Promise<AxSnapshot | null>) => async () => {
+  (
+    url: string,
+    before: AxSnapshot | null,
+    look: () => Promise<AxSnapshot | null>,
+    there: () => Promise<boolean>,
+  ) =>
+  async () => {
     const now = await look()
 
-    return showsSite(now, url) && (!showsSite(before, url) || otherTab(before?.tab, now?.tab, true))
+    if (!showsSite(now, url)) return false
+
+    return !showsSite(before, url) || otherTab(before?.tab, now?.tab, true) || (await there())
   }
 
 export async function waitForOpenedOrigin(

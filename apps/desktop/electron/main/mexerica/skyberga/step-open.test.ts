@@ -125,33 +125,43 @@ for (const [name, tab, takes] of [
     assert.ok(took >= takes && took < takes + 1500, String(took))
   })
 
-test('a page of the site that stays in front is not told as the one just opened', async () => {
-  const mac = fakeMac()
-  const safari = mac.windows.Safari!
+for (const [name, tab, address, status, takes] of [
+  ['stays in front is not told as the one just opened', '1/a:1:1', 'order=1', 'uncertain', 10_000],
+  ['stays in front, with no number, is not told either', undefined, 'order=1', 'uncertain', 10_000],
+  ['was the one asked for is told at once', '1/a:1:1', 'order=2', 'done', 0],
+  ['was the one asked for is told with no number too', undefined, 'order=2', 'done', 0],
+] as const)
+  test(`a page of the site that ${name}`, async () => {
+    const mac = fakeMac()
+    const safari = mac.windows.Safari!
 
-  mac.front = 'Safari'
-  safari.site = 'https://lab.test'
-  safari.tab = '1/a:1:1'
-  safari.controls = [
-    { role: 'AXWebArea', label: 'Order' },
-    { role: 'AXTextField', label: 'Note' },
-  ]
-  const { controller, steps } = await fakeSession(mac)
+    mac.front = 'Safari'
+    mac.opened = () => {}
+    Object.assign(safari, {
+      site: 'https://lab.test',
+      tab,
+      address: `https://lab.test/?${address}`,
+    })
+    safari.controls = [
+      { role: 'AXWebArea', label: 'Order' },
+      { role: 'AXTextField', label: 'Note' },
+    ]
+    const { controller, steps } = await fakeSession(mac)
+    const began = performance.now()
 
-  steps.start(
-    controller.grant()!,
-    'turn',
-    'work',
-    readWorkSteps([
-      { action: 'open_url', url: 'https://lab.test/?order=2' },
-      { action: 'type', role: 'AXTextField', label: 'Note', text: 'paid' },
-    ])!,
-  )
-  const report = await steps.wait('work', 30_000)
+    steps.start(
+      controller.grant()!,
+      'turn',
+      'work',
+      readWorkSteps([
+        { action: 'open_url', url: 'https://lab.test/?order=2' },
+        { action: 'type', role: 'AXTextField', label: 'Note', text: 'paid' },
+      ])!,
+    )
+    const report = await steps.wait('work', 30_000)
+    const took = performance.now() - began
 
-  assert.equal(report?.status, 'uncertain')
-  assert.deepEqual(
-    report.steps.map(({ status }) => status),
-    ['uncertain'],
-  )
-})
+    assert.equal(report?.status, status)
+    assert.equal(safari.controls[1]!.value, status === 'done' ? 'paid' : undefined)
+    assert.ok(took >= takes && took < takes + 1500, String(took))
+  })
