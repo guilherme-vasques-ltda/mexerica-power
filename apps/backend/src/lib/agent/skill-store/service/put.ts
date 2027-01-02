@@ -1,14 +1,19 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { randomUUID } from 'node:crypto'
 
 import { AppError } from '@/lib/errors'
 import {
   checkStoredSkill,
-  readSkillSnapshotObject,
+  priorSkillSnapshot,
   restoreSkillSnapshot,
   sameSkillEtags,
   skillSnapshotChanged,
 } from '@/mexerica/skill-validation/store-snapshot'
-import { gateSkillMutation, gateSkillReplay } from '@/mexerica/skill-approval/gate'
+import {
+  gateSkillMutation,
+  gateSkillReplay,
+  previousInstructions,
+} from '@/mexerica/skill-approval/gate'
 
 import { skillMetadataRepository } from '../metadata'
 import { normalizeSkillScope, skillObjectKey } from '../scope'
@@ -30,7 +35,6 @@ import type { SkillMutationAction } from '../metadata'
 import type { WriteCondition } from '../write-condition'
 import type { SkillMutationContext, SkillObject, SkillObjectWrite } from './types'
 import type { SkillReadinessWarning } from '@/mexerica/skill-validation/readiness'
-import type { PriorSkillObject } from '@/mexerica/skill-validation/store-snapshot'
 
 const skillWriteFailed = () => new Error('The skill could not be saved')
 
@@ -203,24 +207,7 @@ export async function putSkillObjects(
     beforeEtags,
   }
 
-  const prior = new Map<string, PriorSkillObject | null>()
-
-  for (const key of changedKeys) {
-    const s3Key = skillObjectKey(normalized, key)
-    const previous = beforeByKey.get(s3Key)
-
-    if (!previous) {
-      prior.set(key, null)
-      continue
-    }
-    const head = await s3.headObject(s3Key)
-
-    if (head?.etag !== previous.etag) throw skillSnapshotChanged()
-    prior.set(key, {
-      body: await readSkillSnapshotObject(previous, s3.getObjectBody.bind(s3)),
-      contentType: head.contentType,
-    })
-  }
+  const prior = await priorSkillSnapshot(s3, normalized, beforeByKey, changedKeys)
   const listEtags = async () =>
     etagsByRelativeKey(normalized, await listSkillPackageObjects(s3, normalized, skillName))
 
@@ -228,6 +215,12 @@ export async function putSkillObjects(
   const held = await gateSkillMutation(mutation, normalizedWrites, removeKeys, options)
 
   if (held) return held
+  const previousText = await previousInstructions(
+    normalized,
+    skillName,
+    prior.get(`${keyPrefix}SKILL.md`)?.body,
+  )
+
   await repository.begin(mutation)
 
   const saved: SkillObject[] = []
@@ -289,6 +282,7 @@ export async function putSkillObjects(
   await repository.complete({
     ...mutation,
     status: 'applied',
+    previousInstructions: previousText,
     recordStatus: 'active',
     createdNew: beforeObjects.length === 0,
     afterEtags,

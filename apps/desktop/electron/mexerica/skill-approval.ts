@@ -50,6 +50,19 @@ export const skillApprovalChannels = {
     readSkillProposals(teamId, sessionId),
   'mexerica:skillApprovalPolicy': (_e: unknown, teamId: string, policy: SkillPolicy) =>
     call('PUT', `${base(teamId)}/policy`, { policy }, { retry: false }),
+  'mexerica:skillRestore': (
+    _e: unknown,
+    teamId: string,
+    name: string,
+    baseRevision: number,
+    revision: number,
+  ) =>
+    call(
+      'POST',
+      `${base(teamId)}/restore`,
+      { name, base: baseRevision, revision },
+      { retry: false },
+    ),
   'mexerica:skillApprovalDecide': (
     _e: unknown,
     teamId: string,

@@ -1,7 +1,9 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { db } from '@/lib/db'
 
 import { normalizeSkillScope } from './scope'
 
+import type { InstructionVersion } from '@/mexerica/skill-approval/instruction-history'
 import type { Collection, ObjectId } from 'mongodb'
 
 export const SKILL_RECORDS_COLLECTION = 'skill_records'
@@ -22,6 +24,7 @@ export type SkillMutationActor = {
   toolCallId?: string | null
   /** A person signed in to the app, not a CLI token or a task; never stored. */
   appSession?: boolean
+  restoredFrom?: number
 }
 
 /**
@@ -43,6 +46,8 @@ export type SkillRecord = {
   updatedSource: SkillMutationSource
   revision: number
   lastMutationId: string
+  packageRevision?: string
+  instructions?: InstructionVersion[]
   deletedAt: Date | null
   deletedByUserId: string | null
   /** Idempotency receipts. Kept on the projection so a retry stays safe even
@@ -60,6 +65,7 @@ export type SkillMutationEvent = {
   _id?: ObjectId
   mutationId: string
   phase: SkillMutationPhase
+  restoredFrom?: number
   scope: string
   teamId: string | null
   skillName: string
@@ -112,6 +118,7 @@ export type CompleteSkillMutationInput = BeginSkillMutationInput & {
   recordStatus: SkillRecordStatus
   /** True only when no object for this skill existed before this mutation. */
   createdNew: boolean
+  previousInstructions?: Buffer
   afterEtags?: Record<string, string>
   error?: string | null
   scan?: NonNullable<SkillRecord['scan']> | null
