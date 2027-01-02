@@ -114,6 +114,7 @@ export function installChromePageRuntime(ready: Promise<void>) {
     const state = () => ({
       ...preference,
       available: !!link || preference.available,
+      connected: Boolean(link),
       openSite: site,
     })
 
