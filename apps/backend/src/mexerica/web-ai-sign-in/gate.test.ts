@@ -46,7 +46,7 @@ test('a computer has had an AI once one is connected, and after it is removed', 
 
 test('from the web a first AI is connected as in the app, and a later one takes a confirmation', async () => {
   let asked: unknown[] = []
-  const status = async (had: boolean, web: boolean) => {
+  const answer = async (had: boolean, web: boolean, method = 'mfa') => {
     const app = new Hono<{ Variables: TeamAuthVariables }>()
 
     app.onError(errorHandler)
@@ -58,25 +58,28 @@ test('from the web a first AI is connected as in the app, and a later one takes 
         verify: (...args) => {
           asked = args
 
-          return Promise.reject(new AppError(403, 'reauth_required', 'Sign in again to continue.'))
+          return Promise.reject(new AppError(403, 'reauth_required', 'Confirm', { method }))
         },
       })
 
       return c.body(null, 204)
     })
 
-    return (
-      await app.request('/local_u1_d1', {
-        method: 'POST',
-        headers: web ? { [WEB_CLIENT_HEADER]: 'x' } : {},
-      })
-    ).status
+    const response = await app.request('/local_u1_d1', {
+      method: 'POST',
+      headers: web ? { [WEB_CLIENT_HEADER]: 'x' } : {},
+    })
+
+    return response.ok
+      ? 'passed'
+      : ((await response.json()) as { error: { code: string } }).error.code
   }
 
-  expect(await status(false, true)).toBe(204)
-  expect(await status(true, false)).toBe(204)
+  expect(await answer(false, true)).toBe('passed')
+  expect(await answer(true, false)).toBe('passed')
   expect(asked).toEqual([])
-  expect(await status(true, true)).toBe(403)
+  expect(await answer(true, true)).toBe('reauth_required')
+  expect(await answer(true, true, 'sign_in')).toBe('web_ai_confirmation_required')
   // Every account, with or without a second factor.
   expect(asked).toEqual(['u1', 's1', true])
 })

@@ -1,5 +1,7 @@
 import { parseLocalRuntimeId } from '@/lib/agent/devices/local-runtime/address'
+import { AppError } from '@/lib/errors'
 import { requireRecentVerification } from '@/lib/identity/step-up'
+import { ERROR_COPY } from '@/mexerica/error-copy'
 import { WEB_CLIENT_HEADER } from '@/mexerica/web-client-channel'
 
 import { hasHadAi } from './history'
@@ -25,5 +27,20 @@ export async function requireWebConfirmation(
   const ref = parseLocalRuntimeId(runtimeId)
 
   if (ref && !(await deps.hasHadAi(ref))) return
-  await deps.verify(c.get('userId'), c.get('sessionId'), true)
+  try {
+    await deps.verify(c.get('userId'), c.get('sessionId'), true)
+  } catch (error) {
+    // With a second factor the page asks for its code. Without one, it says what to do.
+    if (
+      error instanceof AppError &&
+      error.code === 'reauth_required' &&
+      (error.details as { method?: string } | undefined)?.method === 'sign_in'
+    )
+      throw new AppError(
+        403,
+        'web_ai_confirmation_required',
+        ERROR_COPY.web_ai_confirmation_required!.en,
+      )
+    throw error
+  }
 }
