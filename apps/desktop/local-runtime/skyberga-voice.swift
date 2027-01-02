@@ -154,27 +154,38 @@ private struct Tape {
     private(set) var start = 0
     private(set) var samples: [Float] = []
     private var converter: AVAudioConverter?
+    /// When the next piece begins, if no sound was lost in between.
+    private var due: Double?
     private static let mono = AVAudioFormat(standardFormatWithSampleRate: rate, channels: 1)!
     var end: Int { start + samples.count }
 
     mutating func add(_ buffer: AVAudioPCMBuffer, at time: AVAudioTime) {
-        if converter?.inputFormat != buffer.format { converter = AVAudioConverter(from: buffer.format, to: Self.mono) }
-        let room = AVAudioFrameCount(Double(buffer.frameLength) * rate / buffer.format.sampleRate) + 64
-        guard time.isHostTimeValid, let converter, let out = AVAudioPCMBuffer(pcmFormat: Self.mono, frameCapacity: room) else { return }
+        guard time.isHostTimeValid, buffer.frameLength > 0 else { return }
+        if converter?.inputFormat != buffer.format {
+            converter = AVAudioConverter(from: buffer.format, to: Self.mono)
+            due = nil
+        }
+        let from = AVAudioTime.seconds(forHostTime: time.hostTime), pace = buffer.format.sampleRate
+        let lost = due.map { from - $0 } ?? 0
+        due = from + Double(buffer.frameLength) / pace
+        if samples.isEmpty || abs(lost) > 0.5 {
+            samples = []
+            start = Int(from * rate)
+        } else if lost > 0.001 {
+            // Sound that never came keeps its place, or everything after it would seem to come early.
+            samples += [Float](repeating: 0, count: Int((lost * rate).rounded()))
+        } else if lost < -0.001 {
+            samples.removeLast(min(samples.count, Int((-lost * rate).rounded())))
+        }
+        let room = AVAudioFrameCount(Double(buffer.frameLength) * rate / pace) + 64
+        guard let converter, let out = AVAudioPCMBuffer(pcmFormat: Self.mono, frameCapacity: room) else { return }
         var given = false
         converter.convert(to: out, error: nil) { _, status in
             status.pointee = given ? .noDataNow : .haveData
             defer { given = true }
             return given ? nil : buffer
         }
-        let next = UnsafeBufferPointer(start: out.floatChannelData![0], count: Int(out.frameLength))
-        let at = Int(AVAudioTime.seconds(forHostTime: time.hostTime) * rate)
-        // The clocks differ by a hair: only a real gap moves the tape.
-        if samples.isEmpty || abs(at - end) > 800 {
-            samples = []
-            start = at
-        }
-        samples += next
+        samples += UnsafeBufferPointer(start: out.floatChannelData![0], count: Int(out.frameLength))
         let spare = samples.count - Int(rate)
         if spare > 0 { samples.removeFirst(spare); start += spare }
     }
@@ -183,7 +194,7 @@ private struct Tape {
         from >= start && from + block <= end ? Array(samples[(from - start)..<(from - start + block)]) : nil
     }
 
-    mutating func clear() { samples = [] }
+    mutating func clear() { (samples, due) = ([], nil) }
 }
 
 /// Hears whether somebody talks over the voice. The sound stays in memory, for a second at most.
