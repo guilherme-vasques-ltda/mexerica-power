@@ -232,14 +232,14 @@ test('an invalid resolution is refused without changing the question', async () 
   expect(statusOf('question-1')).toBe('open')
 })
 
-test('the card about a cloud computer that ends is its owner’s alone, answered in the app', async () => {
-  const id = 'cloud-ending-1'
+test('the card about a cloud computer’s files is its owner’s alone, answered in the app', async () => {
+  const id = 'cloud-ending-unkept-1'
   const options = ['Keep', 'Delete']
 
   conversation.inputRequests?.push({
     id,
     category: 'risk_tradeoff',
-    question: 'The computer goes tomorrow',
+    question: 'Files could not be saved',
     options,
     askedAt: new Date(),
     status: 'open',
@@ -262,7 +262,10 @@ test('the card about a cloud computer that ends is its owner’s alone, answered
   // Marked answered with no answer, nobody would know which one.
   expect((await resolve(id)).status).toBe(403)
   expect(statusOf(id)).toBe('open')
-  expect((await answer()).status).toBe(200)
+  // There is no such computer to delete, so its card stays; set aside, it goes.
+  expect((await answer()).status).toBe(409)
+  expect(statusOf(id)).toBe('open')
+  expect((await resolve(id, 'dismissed')).status).toBe(200)
   expect(statusOf(id)).toBeUndefined()
   expect(told).toEqual([])
 })

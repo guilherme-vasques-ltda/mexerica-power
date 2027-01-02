@@ -12,7 +12,10 @@ const listeners = new Set<() => void>()
 
 function onlineKey(state: LocalRuntimeState | null): string {
   return state
-    ? Object.entries(state.agents)
+    ? [
+        ...Object.entries(state.agents),
+        ...(state.instances ?? []).map((agent) => [agent.instanceId, agent] as const),
+      ]
         .map(
           ([provider, agent]) =>
             `${provider}:${String(agent.online)}:${agent.cli?.installed ? String(agent.cli.loggedIn) : 'missing'}`,
