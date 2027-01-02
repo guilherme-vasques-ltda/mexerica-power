@@ -14,6 +14,8 @@ import { ProjectError } from '../projects/client'
 
 import { PROJECT_SEAT } from '../../../shared/mexerica/project-talk'
 
+import { useCodeNotice } from './writes/useCodeNotice'
+
 import { citedIn, typedAt } from './mentions'
 
 import type { TalkAgent } from './agents'
@@ -42,6 +44,7 @@ export function TalkComposer({
   agents,
   cited,
   wholeTeam,
+  codeProject,
   send,
 }: {
   projectName: string
@@ -53,6 +56,8 @@ export function TalkComposer({
   cited: string[]
   /** Whether the whole team reads this conversation. */
   wholeTeam: boolean
+  /** The project, when its Agents may read code. */
+  codeProject?: string
   send: (message: TalkSend) => Promise<void>
 }) {
   const [text, setText] = useState('')
@@ -62,6 +67,7 @@ export function TalkComposer({
   const [busy, setBusy] = useState(false)
   const [confirming, setConfirming] = useState<TalkAgent[]>([])
   const box = useRef<HTMLTextAreaElement>(null)
+  const notice = useCodeNotice(codeProject)
   const all = [own, ...agents]
   const ids = citedIn(all, text)
   const named = all.filter((agent) => ids.includes(agent.id))
@@ -110,8 +116,10 @@ export function TalkComposer({
       (agent) => agent.id !== PROJECT_SEAT && !cited.includes(agent.id),
     )
 
-    if (first.length) setConfirming(first)
-    else void deliver()
+    notice.before(() => {
+      if (first.length) setConfirming(first)
+      else void deliver()
+    })
   }
   const [before, after] = t('Who answers: {name}', { name: '\0' }).split('\0')
   const first = answering[0]!
@@ -218,6 +226,7 @@ export function TalkComposer({
       <p className="px-1 pt-1.5 text-[11.5px] text-tertiary">
         {t('Claude Code and Pi answer, on your computer. Another AI gets no answer.')}
       </p>
+      {notice.dialog}
       <AppAlertDialog
         open={confirming.length > 0}
         icon={null}

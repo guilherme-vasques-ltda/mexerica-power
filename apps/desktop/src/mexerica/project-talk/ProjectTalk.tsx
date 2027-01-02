@@ -19,6 +19,7 @@ import { latestRuns } from './notices'
 import { useTalk } from './queries'
 import { TalkComposer } from './TalkComposer'
 import { TalkLog } from './TalkLog'
+import { ProjectWrites } from './writes/ProjectWrites'
 import '../projects-area/home/project-home.css'
 import './project-talk.css'
 
@@ -90,6 +91,8 @@ export function ProjectTalk({
     ...answered,
     ...(others ? [others === 1 ? t('1 person') : t('{n} people', { n: others })] : []),
   ])
+  // Only a project with repositories for its Agents has code to read or change.
+  const hasCode = project.repos?.some((repo) => repo.useWithBots !== false) ?? false
   const { ref, onScroll } = useAtEnd((talk?.messages.length ?? 0) + (talk?.runs.length ?? 0))
   const askAgain = (message: TalkMessage, agentIds: string[]) => {
     send({ messageId: message.id, text: message.text, agentIds }).catch(() =>
@@ -157,6 +160,15 @@ export function ProjectTalk({
               onViewInstructions={onSettings}
             />
           )}
+          {talk && hasCode && (
+            <ProjectWrites
+              teamId={teamId}
+              projectId={project.id}
+              projectName={project.name}
+              talk={talk}
+              userId={userId}
+            />
+          )}
         </div>
       </div>
       {talk && (
@@ -168,6 +180,7 @@ export function ProjectTalk({
             agents={agents}
             cited={talk.cited}
             wholeTeam={wholeTeam}
+            codeProject={hasCode ? project.id : undefined}
             send={send}
           />
         </div>
