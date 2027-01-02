@@ -5,7 +5,10 @@ import { chrome } from './chrome-api.ts'
 import { ControlBanner } from './control-banner.ts'
 import { readPageTarget } from './mexerica/page-target.ts'
 
+declare const __SKYBERGA_CHROME_WRITE__: boolean
+
 const isolated = globalThis as typeof globalThis & { mexericaPageDocument?: true }
+const writes = typeof __SKYBERGA_CHROME_WRITE__ !== 'undefined' && __SKYBERGA_CHROME_WRITE__
 
 if (window === window.top && !isolated.mexericaPageDocument) {
   isolated.mexericaPageDocument = true
@@ -13,7 +16,16 @@ if (window === window.top && !isolated.mexericaPageDocument) {
   const locale = matchLocale(navigator.language) ?? 'en'
   const local = locale === 'en' ? undefined : BAR_LOCALES[locale]
   const words = { label: `Skyberga · ${local?.Reading ?? 'Reading'}`, stop: local?.Stop ?? 'Stop' }
-  let permit: { request: string; url: string; confirmed: boolean; expires: number } | undefined
+  let permit:
+    | {
+        request: string
+        url: string
+        confirmed: boolean
+        expires: number
+        page?: NonNullable<ReturnType<typeof readPageTarget>>
+        chosen?: string
+      }
+    | undefined
   let expiry: ReturnType<typeof setTimeout> | undefined
   let stopped: string | undefined
 
@@ -34,6 +46,15 @@ if (window === window.top && !isolated.mexericaPageDocument) {
     if (document.visibilityState !== 'visible') stop()
   })
   window.addEventListener('pagehide', stop)
+  if (writes)
+    for (const event of ['pointerdown', 'pointermove', 'keydown', 'wheel'] as const)
+      window.addEventListener(
+        event,
+        (input) => {
+          if (input.isTrusted) stop()
+        },
+        { capture: true, passive: true },
+      )
   chrome.runtime.onMessage.addListener((raw, sender, reply) => {
     if (
       sender.id !== chrome.runtime.id ||
@@ -43,9 +64,9 @@ if (window === window.top && !isolated.mexericaPageDocument) {
       !opaque(raw.request)
     )
       return
-    const { request, phase, marker, origin } = raw
+    const { request, phase, marker, origin, ref } = raw
 
-    if (phase === 'release' && permit?.request === request) {
+    if (phase === 'release' && (!permit || permit.request === request)) {
       stopped = request
       clear()
 
@@ -83,21 +104,49 @@ if (window === window.top && !isolated.mexericaPageDocument) {
       if (!page) return reply({ ok: false, protected: true })
       const codec = new TextEncoder()
       let size = 0
-      const controls: { role: string; name: string; enabled: boolean }[] = []
+      const controls: { role: string; name: string; enabled: boolean; ref?: string }[] = []
 
-      for (const { role, name, enabled } of page.controls) {
-        const control = { role, name, enabled }
+      for (const { role, name, enabled, ref } of page.controls) {
+        const control = { role, name, enabled, ...(writes && { ref }) }
 
         size += codec.encode(JSON.stringify(control)).length + 1
         if (size > 40_000) break
         controls.push(control)
       }
+      const cut = page.cut || controls.length !== page.controls.length
 
-      return reply({
-        ok: true,
-        cut: page.cut || controls.length !== page.controls.length,
-        controls,
-      })
+      if (writes && !cut) permit.page = page
+
+      return reply({ ok: true, cut, controls })
+    }
+    if (writes && permit.page && opaque(ref)) {
+      const { page } = permit
+      const one = permit
+      const live = () =>
+        permit === one &&
+        one.expires > performance.now() &&
+        one.url === location.href &&
+        document.visibilityState === 'visible' &&
+        banner.visible()
+
+      if (phase === 'target') {
+        void page.witness(ref).then(
+          (tag) => {
+            if (!tag || !live()) return reply({ ok: false })
+            one.chosen = ref
+
+            return reply({ ok: true, tag })
+          },
+          () => reply({ ok: false }),
+        )
+
+        return true
+      }
+      if (phase === 'click' && one.chosen === ref) {
+        one.chosen = undefined
+
+        return reply({ status: page.attempt(ref, { kind: 'click' }, live) })
+      }
     }
     reply({ ok: false })
   })

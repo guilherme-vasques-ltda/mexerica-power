@@ -1,8 +1,8 @@
-import { isRecord } from '../../../../shared/mexerica/chrome-wire-values.ts'
+import { isRecord, opaque } from '../../../../shared/mexerica/chrome-wire-values.ts'
 import { norm } from './named-alike.ts'
 
 import type { AxSnapshot } from './ax-snapshot.ts'
-import type { HumanPageAsk } from './chrome-page-ask.ts'
+import type { ChromePageClick, HumanPageAsk } from './chrome-page-ask.ts'
 import type { createChromePageHost } from './chrome-page-host.ts'
 import type { driverReading } from './driver-reading.ts'
 import type { probeSurface } from './surface-look.ts'
@@ -26,35 +26,51 @@ const roles = new Map([
 ])
 
 function withPageControls(snapshot: AxSnapshot, controls: readonly unknown[]) {
-  const enabled = controls.filter(
-    (control) =>
-      isRecord(control) &&
-      control.enabled === true &&
-      typeof control.role === 'string' &&
-      typeof control.name === 'string',
-  )
+  const keyOf = (role: string, name: string) => `${role}\0${name}`
+  const enabled = new Map<string, string | true | false>()
   const inPage = new Set<number>()
+  const candidates = new Map<string, string>()
+  const nativeByRef = new Map<string, string | null>()
 
-  return {
-    ...snapshot,
-    nodes: snapshot.nodes.map((node) => {
-      const { index, parent_index: parent, role } = node
+  for (const control of controls) {
+    if (
+      !isRecord(control) ||
+      control.enabled !== true ||
+      typeof control.role !== 'string' ||
+      typeof control.name !== 'string'
+    )
+      continue
+    const key = keyOf(control.role, norm(control.name))
 
-      if (role === 'AXWebArea' || (parent !== null && inPage.has(parent))) inPage.add(index)
-      const kinds = roles.get(role)
-
-      if (!kinds || !inPage.has(index) || node.enabled === false) return node
-      const name = norm(node.label ?? node.title ?? node.description ?? '')
-      const matches = enabled.filter(
-        (control) =>
-          isRecord(control) &&
-          kinds.includes(String(control.role)) &&
-          norm(String(control.name)) === name,
-      )
-
-      return name && matches.length === 1 ? node : { ...node, enabled: false }
-    }),
+    enabled.set(key, enabled.has(key) ? false : opaque(control.ref) ? control.ref : true)
   }
+  const nodes = snapshot.nodes.map((node) => {
+    const { index, parent_index: parent, role, element_token: token } = node
+
+    if (role === 'AXWebArea' || (parent !== null && inPage.has(parent))) inPage.add(index)
+    const kinds = roles.get(role)
+
+    if (!kinds || !inPage.has(index) || node.enabled === false) return node
+    const name = norm(node.label ?? node.title ?? node.description ?? '')
+    const matches = kinds
+      .map((kind) => enabled.get(keyOf(kind, name)))
+      .filter((match) => match !== undefined)
+
+    if (!name || matches.length !== 1 || matches[0] === false) return { ...node, enabled: false }
+    const ref = matches[0]
+
+    if (token && typeof ref === 'string') {
+      const previous = nativeByRef.get(ref)
+
+      if (previous) candidates.delete(previous)
+      if (previous === undefined) candidates.set(token, ref)
+      nativeByRef.set(ref, previous === undefined ? token : null)
+    }
+
+    return node
+  })
+
+  return { snapshot: { ...snapshot, nodes }, candidates }
 }
 
 export function chromePageSnapshot(
@@ -67,6 +83,13 @@ export function chromePageSnapshot(
 ) {
   const chosen = new WeakMap<HumanPageAsk, Choice>()
   const warned = new WeakSet<HumanPageAsk>()
+  const clicks = new WeakMap<
+    AxSnapshot,
+    {
+      refs: ReadonlyMap<string, string>
+      prepare: (ref: string, signal: AbortSignal) => Promise<ChromePageClick | null>
+    }
+  >()
   const current = (grant: SkybergaGrant, byPerson: HumanPageAsk) =>
     chosen.get(byPerson) !== 'chrome' ||
     (connected(grant) &&
@@ -144,8 +167,24 @@ export function chromePageSnapshot(
       )
         return null
 
-      return withPageControls(observed, result.controls)
+      const read = withPageControls(observed, result.controls)
+
+      if (result.prepareClick)
+        clicks.set(read.snapshot, { refs: read.candidates, prepare: result.prepareClick })
+
+      return read.snapshot
     },
-    { readWhole: (target: WindowAddress | null) => native.readWhole(target), current },
+    {
+      readWhole: (target: WindowAddress | null) => native.readWhole(target),
+      current,
+      pageClick(this: void, snapshot: AxSnapshot, token: string, signal: AbortSignal) {
+        const page = clicks.get(snapshot)
+
+        if (!page) return undefined
+        const ref = page.refs.get(token)
+
+        return ref ? page.prepare(ref, signal) : null
+      },
+    },
   )
 }

@@ -52,15 +52,30 @@ try {
   await toggle.click()
   assert.equal(await page.getByRole('switch').isChecked(), false)
 
-  await page.goto(`${base}chrome.html?lang=pt-BR`)
-  const setup = page.getByRole('dialog')
+  for (const theme of ['light', 'dark']) {
+    await page.goto(`${base}chrome.html?lang=pt-BR&theme=${theme}&notice`)
+    const setup = page.getByRole('dialog')
+    const notice = page.locator('[data-toast-kind="approval-default"]')
+    const proceed = setup.getByRole('button', { name: 'Continuar no Chrome' })
 
-  await setup.waitFor({ state: 'visible' })
-  await page.evaluate(() => document.fonts.ready)
-  if (out) await page.screenshot({ path: join(out, 'primeira-vez-implementada.png') })
-  await setup.getByRole('radio', { name: 'Todos os sites' }).click()
-  await setup.getByRole('button', { name: 'Continuar no Chrome' }).click()
-  assert.equal(await page.locator('body').getAttribute('data-scope'), 'all')
+    await page.getByRole('button', { name: 'Mostrar aviso' }).click()
+    await notice.waitFor({ state: 'visible' })
+    await page.getByRole('button', { name: 'Abrir consentimento' }).click()
+    await setup.waitFor({ state: 'visible' })
+    await notice.waitFor({ state: 'attached' })
+    assert.equal(await notice.isVisible(), false)
+    await page.evaluate(() => document.fonts.ready)
+    if (out)
+      await setup.screenshot({
+        path: join(out, `primeira-vez-${theme}.png`),
+        animations: 'disabled',
+      })
+    await setup.getByRole('radio', { name: 'Todos os sites' }).click()
+    await proceed.click({ trial: true })
+    await proceed.click()
+    assert.equal(await page.locator('body').getAttribute('data-scope'), 'all')
+    await notice.waitFor({ state: 'visible' })
+  }
   await page.goto(`${base}chrome.html?view=frame&lang=pt-BR`)
   const frame = page.getByRole('status')
 
