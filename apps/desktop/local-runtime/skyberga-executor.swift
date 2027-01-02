@@ -1289,13 +1289,19 @@ private func nameless(_ item: AXUIElement) -> Bool {
     return false
 }
 
-/// What is at that place, of the role that was read there. A browser answers the first question about a
-/// place with the page, and with the part of it only once it has looked.
-private func partAt(_ point: CGPoint, _ request: Request) -> AXUIElement? {
+/// What takes a click at that place, and the part of it that is there: an icon may be a part of its button
+/// that the reading leaves out. A browser answers the first question about a place with the page, and with
+/// what is on it only once it has looked.
+private func partAt(_ point: CGPoint, _ request: Request) -> (control: AXUIElement, leaf: AXUIElement)? {
     for attempt in 0..<5 {
         if attempt > 0 { Thread.sleep(forTimeInterval: 0.015) }
-        guard let (hit, owner) = hitAt(point), owner == request.pid else { return nil }
-        if attr(hit, kAXRoleAttribute) as? String == request.role { return hit }
+        guard let (leaf, owner) = hitAt(point), owner == request.pid else { return nil }
+        var at: AXUIElement? = leaf
+        for _ in 0..<8 {
+            guard let one = at else { break }
+            if attr(one, kAXRoleAttribute) as? String == request.role { return (one, leaf) }
+            at = element(attr(one, kAXParentAttribute))
+        }
     }
     return nil
 }
@@ -1308,15 +1314,16 @@ private func clickSeen(_ request: Request) -> Evidence {
           let deadline = UInt64(request.deadlineNs), allowedProcess(request), CGPreflightScreenCaptureAccess(),
           let window = windowFrame(request), window.contains(seen.area.rect),
           let expected = SeenLook.picture(seen.png),
-          let hit = partAt(point, request), !secure(hit), !textRoles.contains(request.role), nameless(hit),
+          let (hit, leaf) = partAt(point, request), !secure(hit), !secure(leaf),
+          !textRoles.contains(request.role), nameless(leaf),
           let enclosing = container(hit, in: window).flatMap(frame), near(enclosing, window) else { return refused }
     if request.hold == true {
         FileHandle.standardOutput.write(Data("held\n".utf8))
         guard readLine() == "go" else { return refused }
     }
     func clear(_ place: CGPoint) -> Bool {
-        guard allowedProcess(request), uncovered(request, place), let (now, pid) = hitAt(place), pid == request.pid,
-              CFEqual(now, hit), !secure(now), ahead(request, window) else { return false }
+        guard allowedProcess(request), uncovered(request, place), let (now, part) = partAt(place, request),
+              CFEqual(now, hit), !secure(now), !secure(part), ahead(request, window) else { return false }
         return DispatchTime.now().uptimeNanoseconds < deadline
     }
     guard clear(point), let now = SeenLook.now(request, window, seen.area.rect) else { return refused }
