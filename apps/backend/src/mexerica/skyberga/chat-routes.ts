@@ -50,7 +50,11 @@ async function agentPlanningAi(
     ({ kind }) => kind === 'model',
   )?.currentValue
 
-  return { source: 'agent', ...(model && model !== 'default' && { label: model }) }
+  return {
+    source: 'agent',
+    fallback: 'no_approved',
+    ...(model && model !== 'default' && { label: model }),
+  }
 }
 
 export function registerSkybergaChatRoutes(

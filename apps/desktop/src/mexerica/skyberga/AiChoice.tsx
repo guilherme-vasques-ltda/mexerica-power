@@ -38,8 +38,10 @@ export function AiChoice({
       <p role="status" className="text-secondary">
         {words.active}: <bdi>{effective.label ?? words.agent}</bdi>
       </p>
-      {preference === 'fast' && effective.source === 'agent' && (
-        <p className="text-status-warning">{words.fallback}</p>
+      {preference === 'fast' && effective.source === 'agent' && effective.fallback && (
+        <p className={effective.fallback === 'consent' ? 'text-secondary' : 'text-status-warning'}>
+          {words.reasons[effective.fallback]}
+        </p>
       )}
     </div>
   )
