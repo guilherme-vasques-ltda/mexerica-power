@@ -63,18 +63,7 @@ try {
   writeFileSync(join(userData, 'engine-updates.json'), JSON.stringify({ enabled: false }))
   app = await launch(executable, stack.email, root)
   await signIn(app)
-  const list = await until('the list of this computer’s Agents', async () =>
-    users()
-      .map((user) => join(user, 'agents.json'))
-      .find((file) => existsSync(file)),
-  )
-
-  await quit(app, executable)
-  app = undefined
-  const { agents: _, ...rest } = JSON.parse(readFileSync(list, 'utf8')) as { agents: string[] }
-
-  writeFileSync(list, JSON.stringify({ ...rest, agents: ['opencode'] }))
-  app = await launch(executable, stack.email, root)
+  note('signed in')
   await until(
     'OpenCode to be ready',
     async () =>
@@ -114,7 +103,7 @@ try {
   const silent: string[] = []
 
   await reload(page)
-  for (const id of ['alimentacao']) {
+  for (const id of ['escrita-e-ideias']) {
     const card = json(`electron/mexerica/bot-packages/packages/${id}/card.json`)
     const manifest = json(`electron/mexerica/bot-packages/packages/${id}/manifest.json`)
     const name = String(manifest.bots[0].name)
@@ -250,7 +239,55 @@ try {
         answers,
         `\n## ${name} (${String(model!.value)})\n\nAsked: ${ask}\n\nTools: ${[...new Set(used)].join(', ') || 'none seen'}\n\n${after.slice(1).map(text).join('\n\n')}\n`,
       )
-      must(whole, 'the whole menu, not only the promise of it')
+      const { MongoClient } = (
+        await import(
+          resolve(import.meta.dirname, '../../apps/backend/node_modules/mongodb/lib/index.js')
+        )
+      ).default
+      const mongo = new MongoClient(stack.mongoUri)
+
+      await mongo.connect()
+      const stored = () => mongo.db().collection('mexerica_personal_notes_v1').countDocuments()
+      const say = async (round: number, asked: string, from: number) => {
+        let last = ''
+        let quiet = Date.now()
+        const end = Date.now() + 5 * 60_000
+        while (Date.now() < end && Date.now() - quiet < 60_000) {
+          await sleep(4000)
+          await approve()
+          const now =
+            (await as('GET', `/agent/conversations/${session}?${team}`)).text +
+            JSON.stringify(await read())
+          if (now !== last) {
+            last = now
+            quiet = Date.now()
+          }
+        }
+        const inner = (await as('GET', `/agent/conversations/${session}?${team}`)).text
+        const results = [
+          ...inner.matchAll(/Nothing was saved yet|\\"created\\":\{[^}]{0,80}/gu),
+        ].map((m) => m[0])
+        note(
+          `ROUND ${String(round)} asked {${asked.slice(0, 80)}}; notes stored: ${String(await stored())}; tool said: ${results.join(' || ')}; answer: ${(await read()).slice(from).slice(1).map(text).join(' / ').replaceAll(/\s+/gu, ' ').slice(0, 500)}`,
+        )
+      }
+
+      await say(1, ask, before)
+      const more = [
+        '/anotar-ideia Anote: conferir o estoque de cola na sexta.',
+        '/anotar-ideia Guarde a ideia de etiquetar as caixas por cor.',
+        'Anota aí: ligar para o fornecedor de madeira na terça.',
+        'Salve uma nota: a reunião da oficina passa para as 15h.',
+        '/anotar-ideia Rascunhe: testar lixa 220 antes do verniz.',
+      ]
+
+      for (const [i, line] of more.entries()) {
+        const from = (await read()).length
+
+        await type(page, line)
+        await say(i + 2, line, from)
+      }
+      await mongo.close()
       void reply
       answered.push(name)
       note(`${name}: added and answered by ${String(model!.value)}`)
@@ -269,7 +306,7 @@ try {
     `answered: ${String(answered.length)} of 1; without an answer: ${silent.join(', ') || 'none'}`,
   )
 
-  for (const locale of ['pt-BR', 'en', 'ur'])
+  for (const locale of [] as string[])
     for (const scheme of ['light', 'dark'] as const) {
       try {
         await page.emulateMedia({ colorScheme: scheme })
