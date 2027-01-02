@@ -5,7 +5,7 @@ description: How each Mexerica component is versioned and released — per-compo
 tags: [operations, releases, ci, provenance, signing]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-01T18:49:58.420Z
+    at: 2027-01-02T04:07:27.343Z
 sources:
   - id: openwiki-source-f9a448eccd41549fde5c78ab
     resource: repo://apps/android/package.json
@@ -15,8 +15,6 @@ sources:
     resource: repo://apps/backend/package.json
   - id: openwiki-source-61b70127d256bcefaa5382c7
     resource: repo://apps/cli/Cargo.toml
-  - id: openwiki-source-b6f8c3a2eaea9bbe5cd881c7
-    resource: repo://apps/desktop/local-runtime/engine-package.test.mjs
   - id: openwiki-source-aa1125fcf9a119b640da21aa
     resource: repo://apps/desktop/local-runtime/mexerica/engine/mac.mjs
   - id: openwiki-source-bd419873501c28f93dc23d21
@@ -25,8 +23,6 @@ sources:
     resource: repo://apps/runtime/package.json
   - id: openwiki-source-dc7dcf1447779a3a987e6b66
     resource: repo://brand/desktop-builder.mjs
-  - id: openwiki-source-e6734493837e8ada14310365
-    resource: repo://docs/mexerica/engine-upgrades.md
   - id: openwiki-source-850ce4df05017c059ef1c57e
     resource: repo://docs/releases.md
   - id: openwiki-source-6c28bebb92691ea8c8a3a2b7
@@ -102,7 +98,9 @@ release objects. External pull requests never run release workflows.
   platform builds succeed. Builds include the pinned local runtime (see
   [Desktop local runtime](../desktop/local-runtime.md)). Installed apps update
   through `electron-updater`.
-- **Backend**: published with the built-in `GITHUB_TOKEN`; the image signature
+- **Backend**: the image is built from `apps/backend/Dockerfile`, whose runtime
+  stage takes its base from the `MEMORY_RUNTIME` build argument (standard by
+  default). It is published with the built-in `GITHUB_TOKEN`; the image signature
   names `release-backend.yml@refs/heads/main` and carries the release commit, and
   should be verified before deploying. There is no floating `latest` tag; pin a
   version or digest (see [Self-hosting](self-hosting-deployment.md)).
@@ -131,7 +129,7 @@ read-only cache is unchanged. This exception does not apply to other
 platforms or skip the integrity check.
 
 A source import is not a release. For example, the source can declare
-Desktop 0.171.0, backend 0.192.0, Android 1.51.0, CLI 0.40.0 and runtime 0.1.109 without publishing these releases. Read each component's own version
+Desktop 0.188.0, backend 0.193.0, Android 1.61.0, CLI 0.42.0 and runtime 0.1.110 without publishing these releases. Read each component's own version
 file, including the CLI's `Cargo.toml`, rather than applying the Desktop version
 to the server or runtime. Check contract changes against older clients and
 self-hosted servers before publishing.

@@ -114,12 +114,12 @@
       "pageVersion": "sha256:b31f693a871b22c6dcd7f5949d9841fb031b7e1857003aedadeba9faf45e6ac3"
     },
     "/openwiki/operations/local-development.md": {
-      "pageVersion": "sha256:f0bd4ea1ecb3c220949973cba95c53688e715024ba5d093fc0d38a8cbd440518",
-      "gitHead": "ea85ea190a9133d4fca5c6292b66261d162fc46a"
+      "gitHead": "ea85ea190a9133d4fca5c6292b66261d162fc46a",
+      "pageVersion": "sha256:f0bd4ea1ecb3c220949973cba95c53688e715024ba5d093fc0d38a8cbd440518"
     },
     "/openwiki/operations/releases.md": {
-      "gitHead": "82f6b1d99d6895c93996cf73e9ef3e42b0b50f42",
-      "pageVersion": "sha256:d3569299eb887853111e465afbafcb0da7c46f82130fb457559579c36ea034a6"
+      "pageVersion": "sha256:ae458e5c6a76547b265d6de221dc4a38c32975d847e1c5c9fe4c048a5ef039fa",
+      "gitHead": "ea85ea190a9133d4fca5c6292b66261d162fc46a"
     },
     "/openwiki/operations/self-hosting-deployment.md": {
       "gitHead": "82f6b1d99d6895c93996cf73e9ef3e42b0b50f42",
