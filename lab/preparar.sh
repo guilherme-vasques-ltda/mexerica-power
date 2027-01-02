@@ -1,19 +1,18 @@
 #!/bin/bash
-set -x; R="$PWD"; export LAB_OUT="$1"; RT=$HOME/rt; mkdir -p $RT "$LAB_OUT"; sw_vers
-xcrun swiftc lab/idiomas.swift -o $RT/idiomas
-xcrun swiftc -parse-as-library -target arm64-apple-macosx26.0 lab/instalar.swift -o $RT/instalar
-xcrun swiftc -D PESO -O -target arm64-apple-macosx14.0 lab/sonda.swift -o $RT/sonda || xcrun swiftc -O -target arm64-apple-macosx14.0 lab/sonda.swift -o $RT/sonda || exit 1
-A=/Applications/Prova.app/Contents; sudo mkdir -p $A/MacOS; sudo chown -R $USER /Applications/Prova.app; xcrun swiftc lab/app.swift -o $A/MacOS/Prova
-cat > $A/Info.plist <<P
-<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>computer.mexerica.prova</string><key>CFBundleExecutable</key><string>Prova</string><key>CFBundleName</key><string>Prova</string><key>CFBundlePackageType</key><string>APPL</string><key>LSUIElement</key><true/><key>NSMicrophoneUsageDescription</key><string>prova</string><key>NSSpeechRecognitionUsageDescription</key><string>prova</string></dict></plist>
+set -x; R="$PWD"; export LAB_OUT="$1"; mkdir -p "$LAB_OUT" /tmp/neg /tmp/s; sw_vers
+bash lab/sons.sh; xcrun swiftc -O lab/som.swift -o /tmp/som || exit 1
+curl -fsSL https://huggingface.co/datasets/fsicoli/common_voice_22_0/resolve/ae911de250fe9375d08e2daa2105b671d659d446/audio/pt/test/pt_test_0.tar | tar x -C /tmp/neg
+say -v '?' | grep pt_BR | sed -E 's/ +pt_BR.*//' > /tmp/vozes; j=0
+while read -r v; do for w in não nunca nem "não não" pare cancela; do say -v "$v" -o "/tmp/s/say_${v%% *}_${w// /-}.wav" --data-format=LEI16@16000 "$w"; done; done < /tmp/vozes
+python3 - <<'P'
+import json,subprocess,glob,wave,array,os
+def corta(src,dst):
+    w=wave.open(src);r=w.getframerate();a=array.array('h',w.readframes(w.getnframes()));F=r//50;pk=max(map(abs,a),default=0)
+    if pk<200: return
+    on=[i for i in range(0,len(a),F) if max(map(abs,a[i:i+F]))>pk*.06];b=a[on[0]:on[-1]+F];v=wave.open(dst,'wb');v.setnchannels(1);v.setsampwidth(2);v.setframerate(r);v.writeframes(b.tobytes());v.close()
+for i in json.load(open('lab/curtos.json')):
+    f='/tmp/neg/pt_test_0/'+i
+    if os.path.exists(f) and subprocess.run(['afconvert','-f','WAVE','-d','LEI16@16000','-c','1',f,'/tmp/x.wav']).returncode==0: corta('/tmp/x.wav','/tmp/s/cv_'+i+'.wav')
+for f in glob.glob('/tmp/s/say_*'): corta(f,f)
 P
-codesign --force -s - /Applications/Prova.app
-for db in "/Library/Application Support/com.apple.TCC/TCC.db" "$HOME/Library/Application Support/com.apple.TCC/TCC.db"; do for s in Microphone SpeechRecognition; do
- sudo sqlite3 "$db" "INSERT OR REPLACE INTO access (service,client,client_type,auth_value,auth_reason,auth_version,indirect_object_identifier) VALUES ('kTCCService$s','computer.mexerica.prova',0,2,4,1,'UNUSED')"; done; done
-sudo killall tccd; defaults write com.apple.assistant.support "Dictation Enabled" -bool true; defaults write com.apple.HIToolbox AppleDictationAutoEnable -int 1
-cat > /tmp/prova.env <<P
-export PATH="$PATH" HOME="$HOME" LAB_REPO="$R" LAB_OUT="$LAB_OUT" LAB_ROOT="$RT"
-P
-cp lab/tudo.sh /tmp/tudo.sh; open /Applications/Prova.app
-for i in $(seq 1 400); do sleep 5; grep -q '^## fim' "$LAB_OUT/prova.log" 2>/dev/null && break; done
-tail -c 3000 "$LAB_OUT/prova.log"; rm -rf "$LAB_OUT/fala"; grep -q '^## fim' "$LAB_OUT/prova.log"
+ls /tmp/s | wc -l; /tmp/som /tmp/s/*.wav /tmp/sons/p_*.wav > "$LAB_OUT/prova.log"; cp /tmp/sons/lista.json "$LAB_OUT/"; echo "## fim" >> "$LAB_OUT/prova.log"; head -c 1500 "$LAB_OUT/prova.log"
