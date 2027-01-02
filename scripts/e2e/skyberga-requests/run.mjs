@@ -136,6 +136,7 @@ try {
     backendStub: {
       preload: resolve(import.meta.dirname, '../cli-release-stub.ts'),
       env: {
+        ...(process.env.MEXERICA_SKYBERGA_TIMING === '1' && { MEXERICA_SKYBERGA_TIMING: '1' }),
         LINEAR_TOKEN_ENCRYPTION_KEY: randomBytes(32).toString('base64'),
         // As in production: with the short ones of the other scenarios, a slow network ends a request.
         NUPHOS_TUNNEL_HEARTBEAT_MS: '5000',

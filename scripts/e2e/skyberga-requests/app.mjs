@@ -13,6 +13,7 @@ export async function openRemote({ mac, path, stack, cdpPort }) {
   const root = mac.run('cd "$(mktemp -d /tmp/mexerica-smoke-XXXXXX)" && pwd -P').trim()
   const env = {
     NUPHOS_E2E: '1',
+    ...(process.env.MEXERICA_SKYBERGA_TIMING === '1' && { MEXERICA_SKYBERGA_TIMING: '1' }),
     MEXERICA_SMOKE_HOME: root,
     NUPHOS_API_URL: stack.apiUrl,
     NUPHOS_CLI_CONFIG: `${root}/cli.yaml`,
