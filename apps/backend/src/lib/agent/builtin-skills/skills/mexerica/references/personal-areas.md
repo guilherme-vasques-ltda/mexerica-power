@@ -61,9 +61,9 @@ Com **Salvar automaticamente** ativo em **Memórias e instruções → Pessoal �
 
 “Procure nas minhas notas o prazo dos brindes.” Fique em **Notas**. Se encontrar só o responsável, diga que o trecho não informa o prazo. Um acordo em Pessoas, uma previsão em Notas e o vencimento em Minhas tarefas podem ter datas diferentes. Confira a fonte solicitada antes de propor qualquer alteração. Mudar uma delas não atualiza as demais.
 
-## Read-only scheduled pilot
+## Read-only scheduled automations
 
-On a server with the pilot enabled, the Desktop editor for a saved schedule has **What this routine can read**. Each area has its own permission. Open **Manage read access** there to withdraw it and **Private read history** to see when each area was read. An ordinary private conversation continues to use the area's usual rules.
+Unless the server's operator turned it off, the Desktop editor for a saved schedule has **What this routine can read**. Each area has its own permission. Open **Manage read access** there to withdraw it and **Private read history** to see when each area was read. An ordinary private conversation continues to use the area's usual rules.
 
 - **Notes** offers one exact category or all categories. The selected AI receives the title, category and full text of active notes.
 - **People** offers one specific contact or all contacts. You choose the name, day and month of one exactly named date, or both. Contact details, the year and other dates stay in People.

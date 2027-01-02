@@ -57,6 +57,7 @@ import { createSavedAnswerRoutes } from '@/mexerica/saved-answers/routes'
 import { createSkillAlertRoutes } from '@/mexerica/skill-alerts/routes'
 import { createSkillLinkRoutes } from '@/mexerica/skill-links/routes'
 import { createSkillPackRoutes } from '@/mexerica/skill-packs/routes'
+import { usageImageFor } from '@/mexerica/usage-image/offered'
 import { createChatPreviewRoutes } from '@/mexerica/chat-ui/previews-routes'
 import { createSkillApprovalRoutes } from '@/mexerica/skill-approval/routes'
 import { createSkillsDiscoverRoutes } from '@/mexerica/skills-discover/routes'
@@ -272,7 +273,7 @@ teamScoped.get('/usage/query', zv('query', usageQuerySchema), async (c) => {
   return c.json({
     rows,
     names: await usageNames(c.get('teamId'), viewer, groupBy, rows),
-    ...(config.mexericaUsageImage.teams.includes(c.get('teamId')) && { usageImage: true }),
+    ...(usageImageFor(c.get('teamId')) && { usageImage: true }),
   })
 })
 // Read-only compatibility for saved dashboard scripts and older desktop clients.

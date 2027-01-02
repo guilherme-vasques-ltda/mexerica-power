@@ -211,6 +211,53 @@ test('what goes on with a way out beside it, or from a notice that says nothing,
   assert.deepEqual(await press({ name: 'OK', beside: 'Learn More' }), CLOSED)
 })
 
+test('an OK counts only in a notice that says something and leaves nothing to decide', () => {
+  const aim = { role: 'AXButton', name: 'OK', beside: null, row: null, ends: null } as const
+  const closes = (...parts: [role: string, label: string, inside?: number][]) =>
+    onlyCloses(
+      {
+        nodes: [
+          ['AXSheet', ''] as const,
+          ['AXButton', 'OK'] as const,
+          ...parts.map(([role, label, inside = 0]) => [role, label, inside] as const),
+        ].map(([role, label, parent = 0], index) => ({
+          index,
+          parent_index: index ? parent : null,
+          depth: index ? 1 : 0,
+          role,
+          label,
+          element_token: String(index),
+          ...(!index && { notice: true }),
+        })),
+      },
+      aim,
+    )
+  const text = ['AXStaticText', 'Your card will be charged'] as [string, string]
+
+  assert.equal(closes(text), true)
+  assert.equal(closes(text, ['AXLink', 'See how your data is used']), true)
+  for (const way of [
+    'No',
+    'Não',
+    'Back',
+    'Voltar',
+    'Go Back',
+    'Don’t Allow',
+    'Não Permitir',
+    'Skip',
+  ])
+    assert.equal(closes(text, ['AXButton', way]), false, way)
+  for (const way of ['Decline', 'Recusar', 'Keep Editing', 'Nein', 'いいえ', '拒绝'])
+    assert.equal(closes(text, ['AXButton', way]), false, way)
+  assert.equal(closes(text, ['AXLink', 'Cancel']), false)
+  for (const part of [
+    ['AXImage', 'alert'],
+    ['AXCheckBox', 'Don’t ask again'],
+    ['AXStaticText', 'OK', 1],
+  ] as [string, string, number?][])
+    assert.equal(closes(part), false, part.join())
+})
+
 test('a button that may pay where a card is asked for is not done for it either', () => {
   const window: Parameters<typeof onlyCloses>[0] = {
     nodes: [
