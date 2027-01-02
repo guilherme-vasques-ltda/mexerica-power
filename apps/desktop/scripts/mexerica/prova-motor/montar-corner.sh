@@ -2,7 +2,7 @@
 # Disposable proof, never merged: builds the app of main on this machine.
 set -euo pipefail
 export CI=1 NUPHOS_NO_UPDATE=1; T0=$(date +%s); s(){ echo "[build $(( $(date +%s)-T0 ))s] $*"; }
-REV=b7a554733d67fcf1e243efb7b97cd069d069d804
+REV=d40474a62d90752cf86d655b06f745cd96c37aab
 mkdir -p ~/src ~/t; cd ~/src; git init -q .
 curl -fsSL -o /tmp/old.zip https://github.com/guilherme-vasques-ltda/mexerica-power/releases/download/desktop-v0.186.1/Mexerica-0.186.1-arm64.zip &
 git fetch -q --depth 1 https://github.com/guilherme-vasques-ltda/mexerica-power.git $REV; git checkout -q FETCH_HEAD

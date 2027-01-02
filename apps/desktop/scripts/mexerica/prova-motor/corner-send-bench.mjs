@@ -1,0 +1,274 @@
+import { writeFile } from 'node:fs/promises'
+import { createRequire } from 'node:module'
+import { join } from 'node:path'
+import { setTimeout as sleep } from 'node:timers/promises'
+import { signIn } from '../desktop-sign-in.ts'
+import { openApp, quitApp } from '../packaged-mac-app.ts'
+import { artifacts, freePorts, stopAll, until } from '../processes.ts'
+import { startMongo, startStack } from '../stack.ts'
+import { appDevice, openBar, type } from './app.mjs'
+
+import { startSendSite } from './corner-send-site.mjs'
+
+async function bounded(task, seconds) {
+  let timer
+  try {
+    return await Promise.race([
+      task(),
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error('fixture operation exceeded its time limit')), seconds * 1000)
+      }),
+    ])
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+const targetsAt = async (cdp) => (await fetch(`${cdp}/json/list`)).json()
+
+async function pageIn(cdp, match, prior = new Set()) {
+  let entry
+  await until('the requested fixture window', async () => {
+    entry = (await targetsAt(cdp)).find(
+      ({ id, url }) => !prior.has(id) && match(url),
+    )
+    return Boolean(entry)
+  }, 12_000)
+  const ws = new WebSocket(entry.webSocketDebuggerUrl)
+  await new Promise((resolve, reject) => {
+    ws.addEventListener('open', resolve, { once: true })
+    ws.addEventListener('error', reject, { once: true })
+  })
+  let sequence = 0
+
+  function call(method, params = {}) {
+    const id = ++sequence
+    return new Promise((resolve, reject) => {
+      let timer
+      const done = (event) => {
+        const message = JSON.parse(event.data)
+        if (message.id !== id) return
+        clearTimeout(timer)
+        ws.removeEventListener('message', done)
+        if (message.error) reject(new Error('fixture command refused'))
+        else resolve(message.result)
+      }
+      ws.addEventListener('message', done)
+      timer = setTimeout(() => {
+        ws.removeEventListener('message', done)
+        reject(new Error('fixture command timed out'))
+      }, 6000)
+      ws.send(JSON.stringify({ id, method, params }))
+    })
+  }
+  const evaluate = async (expression) => {
+    const reply = await call('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true })
+    if (reply.exceptionDetails) throw new Error('fixture evaluation failed')
+    return reply.result?.value
+  }
+  await until('the fixture document is ready', async () =>
+    (await evaluate('document.readyState === "complete" && Boolean(document.body)')) === true, 9000)
+  async function shot(name, height) {
+    const clip = await evaluate(`(() => {
+      const node = document.querySelector('#root > div')
+      return { x: 0, y: 0, width: innerWidth,
+        height: ${JSON.stringify(Boolean(height))} && node
+          ? Math.ceil(node.getBoundingClientRect().height)
+          : innerHeight, scale: 1 }
+    })()`)
+    const { data } = await call('Page.captureScreenshot', { format: 'png', clip })
+
+    await writeFile(join(artifacts, `corner-${name}.png`), Buffer.from(data, 'base64'))
+  }
+  async function pointer(labels) {
+    await call('Page.bringToFront')
+    const center = await evaluate(`(() => {
+      const target = [...document.querySelectorAll('button')].find((element) =>
+        ${JSON.stringify(labels)}.includes((element.getAttribute('aria-label') || element.textContent).trim()))
+      if (!target || target.disabled) return null
+      const box = target.getBoundingClientRect()
+      return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+    })()`)
+    if (!center) return false
+    for (const type of ['mousePressed', 'mouseReleased']) {
+      await call('Input.dispatchMouseEvent', { ...center, type, button: 'left', clickCount: 1 })
+    }
+    return true
+  }
+  return { evaluate, pointer, shot, close: () => ws.close() }
+}
+
+
+async function startApp() {
+  const backend = createRequire(new URL('../../../apps/backend/package.json', import.meta.url))
+  const { MongoClient } = backend('mongodb')
+  const [port] = await freePorts(1)
+  const mongoUri = startMongo(port)
+
+  await until('MongoDB native preflight', async () => {
+    const client = new MongoClient(mongoUri, { serverSelectionTimeoutMS: 1000 })
+    try {
+      await client.connect()
+      const admin = client.db('admin')
+      await admin.command({ replSetInitiate: { _id: 'rs0', members: [{ _id: 0, host: new URL(mongoUri).host }] } }).catch(() => {})
+      return (await admin.command({ hello: 1 })).isWritablePrimary
+    } finally {
+      await client.close()
+    }
+  }, 25_000)
+  process.env.E2E_MONGODB_URI = mongoUri
+  await checkpoint('backend')
+  const stack = await startStack()
+  await checkpoint('app')
+  const app = await openApp(stack)
+  tied = app.browser
+  await checkpoint('sign-in')
+  await signIn(app.page, stack)
+  await checkpoint('app-device')
+  await appDevice(stack)
+  await checkpoint('channel-fixture')
+  const channelTitle = 'Canal de bancada'
+  const created = await fetch(`${stack.apiUrl}/agent/channels`, {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      authorization: `Bearer ${stack.token}`,
+    },
+    body: JSON.stringify({ teamId: stack.teamId, title: channelTitle, group: true }),
+  })
+  if (created.status !== 201) {
+    const failure = new Error('Fixture account could not create a channel')
+    failure.code = `CHANNEL_HTTP_${created.status}`
+    throw failure
+  }
+  await app.page.reload()
+  await checkpoint('channel-row')
+  await app.page.locator('aside [data-sidebar-row]').filter({ hasText: channelTitle }).first().click()
+  await checkpoint('bar')
+  const panel = await bounded(() => openBar(app), 100)
+  return { app, panel }
+}
+
+const send = ['Enviar mensagem', 'Send message']
+const decline = ['Não enviar', "Don't send"]
+const close = ['Fechar', 'Close']
+const question = /Enviar esta mensagem\?|Send this message\?/u
+const notSent = /Mensagem não enviada|Message not sent/iu
+const unconfirmed = /Não confirmado|Not confirmed|Confira no site antes de enviar|Check the site before sending/iu
+const handoff = /Assuma o controle para terminar este passo no site|Take control to finish this step on the site/u
+let stage = 'temporary-site'
+const outcomes = []
+let failure = false
+
+async function checkpoint(next = stage) {
+  stage = next
+  await writeFile(join(artifacts, 'corner-progress.json'), JSON.stringify({ stage, outcomes }) + '\n')
+}
+
+function contains(panel, pattern) {
+  return panel.evaluate(`${pattern}.test(document.body.textContent)`)
+}
+
+async function proof({ app, panel, site }, mode) {
+  const test = site.create(mode)
+  const known = new Set((await targetsAt(app.cdp)).map(({ id }) => id))
+
+  await type(panel, `Navegador no canto: abrir ${test.url}`)
+  await checkpoint(`${mode}-open`)
+  const corner = await pageIn(app.cdp, (url) => url.includes('/skyberga-corner.html'), known)
+  let guest
+  try {
+    guest = await pageIn(app.cdp, (url) => url === test.url, known)
+    await until('fixture form', () => guest.evaluate('Boolean(document.querySelector("form textarea"))'), 8000)
+    await checkpoint(`${mode}-send-command`)
+    await type(panel, 'Navegador no canto: enviar "Enviar"')
+    await until('confirmation or handoff', async () =>
+      (await contains(corner, question)) || (await contains(corner, handoff)), 9000)
+    if (!(await contains(corner, question))) {
+      return { mode, asked: false, expected: mode === 'not-message', ...test.counts() }
+    }
+    if (mode === 'not-message') return { mode, asked: true, expected: false, ...test.counts() }
+    const exact = (text) => JSON.stringify(text)
+    const values = [new URL(site.origin).hostname, site.recipient, site.second]
+    const hasValues = await corner.evaluate(`
+      ${exact(values)}.every((value) => document.body.textContent.includes(value))
+    `)
+    const expand = await corner.evaluate(`
+      [...document.querySelectorAll('button')].find((button) => /^(Ver tudo|View all)/u.test(button.textContent.trim()))?.textContent.trim()
+    `)
+    await checkpoint(`${mode}-question`)
+    if (!hasValues || !expand || !(await corner.pointer([expand]))) {
+      return { mode, asked: true, proofVisible: hasValues, expand: Boolean(expand), expected: false, ...test.counts() }
+    }
+    const full = await corner.evaluate(`
+      [...document.querySelectorAll('p')].some((paragraph) => paragraph.textContent === ${exact(site.message)})
+    `)
+    if (!full) return { mode, asked: true, full: false, expected: false, ...test.counts() }
+    if (mode === 'decline') {
+      await corner.evaluate(`(() => {
+        const real = ${exact(new URL(site.origin).hostname)}
+        const nodes = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+        window.restoreFixtureText = []
+        while (nodes.nextNode()) {
+          const node = nodes.currentNode
+          if (node.data.includes(real)) {
+            window.restoreFixtureText.push([node, node.data])
+            node.data = node.data.replaceAll(real, '[endereço de teste omitido]')
+          }
+        }
+      })()`)
+      await corner.shot('send-question', true)
+      await corner.evaluate('for (const [node, text] of window.restoreFixtureText) node.data = text; true')
+    }
+    await checkpoint(`${mode}-answer`)
+    if (!(await corner.pointer(mode === 'approve' ? send : decline))) {
+      return { mode, asked: true, answered: false, expected: false, ...test.counts() }
+    }
+    await until('final send state', async () =>
+      (await contains(corner, notSent)) || (await contains(corner, unconfirmed)), 18_000)
+    const status = (await contains(corner, unconfirmed)) ? 'unconfirmed' : 'not-sent'
+
+    await sleep(400)
+    const counts = test.counts()
+    const expected = mode === 'approve'
+      ? status === 'unconfirmed' && counts.posts === 1 && counts.matches === 1
+      : status === 'not-sent' && counts.posts === 0
+
+    return { mode, asked: true, full, answered: true, status, expected, ...counts }
+  } finally {
+    const closed = await corner.pointer(close).catch(() => false)
+    if (!closed) {
+      await corner.pointer(['Parar', 'Stop']).catch(() => false)
+      await sleep(150)
+      await corner.pointer(close).catch(() => false)
+    }
+    guest?.close()
+    corner.close()
+  }
+}
+
+let site
+let runner
+try {
+  await checkpoint()
+  site = await startSendSite()
+  runner = await startApp()
+  for (const mode of ['decline', 'approve', 'not-message']) {
+    try {
+      outcomes.push(await bounded(() => proof({ ...runner, site }, mode), 75))
+    } catch {
+      outcomes.push({ mode, expected: false, stage })
+    }
+  }
+  await checkpoint('complete')
+} catch {
+  failure = true
+} finally {
+  await writeFile(join(artifacts, 'corner-cases.json'), `${JSON.stringify({ stage, failure, outcomes }, null, 2)}\n`)
+  runner?.panel.close()
+  await runner?.app.browser.close().catch(() => {})
+  await quitApp().catch(() => {})
+  await stopAll()
+  site?.close()
+}
+if (failure || outcomes.some(({ expected }) => !expected)) process.exitCode = 1

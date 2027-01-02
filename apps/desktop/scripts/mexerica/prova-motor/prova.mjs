@@ -74,7 +74,8 @@ try {
     .replace(storage, `    ...(process.env.CORNER_BENCH === '1' ? {} : await startStorage(storagePort)),`)
     .replace(replica, `  if (process.env.CORNER_BENCH !== '1') {\n  ${replica}\n  }`))
 
-  await copyFile(join(here, 'corner-run-bench.mjs'), runner)
+  await copyFile(join(here, 'corner-send-bench.mjs'), runner)
+  await copyFile(join(here, 'corner-send-site.mjs'), join(source, 'scripts/e2e/skyberga-requests/corner-send-site.mjs'))
   try {
     execFileSync('node', ['--experimental-strip-types', runner, join(install, 'Mexerica.app')], {
       cwd: source,
