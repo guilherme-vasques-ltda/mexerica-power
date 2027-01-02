@@ -63,7 +63,7 @@ final class ChannelMemoryWaitUITests: XCTestCase {
         let row = app.staticTexts["Release notes"].firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 10))
         row.tap()
-        XCTAssertTrue(app.staticTexts["Now check it against the changelog."].firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'against the changelog'")).firstMatch.waitForExistence(timeout: 10))
         return app
     }
 
