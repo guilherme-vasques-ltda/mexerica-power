@@ -159,6 +159,32 @@
     {
       "kind": "new",
       "text": {
+        "en": "On Mac, **Skyberga** can read and create in Reminders, Calendar and Notes without opening them. The first time for each app, she asks and you click **Allow**. Changing or deleting always asks. See or remove the access in **Device apps**.",
+        "pt-BR": "No Mac, a **Skyberga** lê e cria em Lembretes, Calendário e Notas sem abrir esses apps. Na primeira vez em cada um, ela pergunta e você clica em **Permitir**. Mudar ou apagar sempre pergunta. Veja ou tire o acesso em **Apps dos dispositivos**.",
+        "pt-PT": "No Mac, a **Skyberga** lê e cria em Lembretes, Calendário e Notas sem abrir essas apps. Na primeira vez em cada uma, pergunta e você clica em **Permitir**. Alterar ou apagar pergunta sempre. Veja ou retire o acesso em **Apps dos dispositivos**.",
+        "es": "En Mac, **Skyberga** lee y crea en Recordatorios, Calendario y Notas sin abrirlos. La primera vez en cada uno, pregunta y tú haces clic en **Permitir**. Cambiar o borrar siempre pregunta. Consulta o quita el acceso en **Apps de los dispositivos**.",
+        "es-AR": "En Mac, **Skyberga** lee y crea en Recordatorios, Calendario y Notas sin abrirlos. La primera vez en cada uno, pregunta y vos hacés clic en **Permitir**. Cambiar o borrar siempre pregunta. Mirá o sacá el acceso en **Apps de los dispositivos**.",
+        "fr": "Sur Mac, **Skyberga** lit et crée dans Rappels, Calendrier et Notes sans les ouvrir. La première fois pour chacune, elle demande et vous cliquez sur **Autoriser**. Modifier ou supprimer demande toujours. L’accès se voit et se retire dans **Apps des appareils**.",
+        "it": "Su Mac, **Skyberga** legge e crea in Promemoria, Calendario e Note senza aprirle. La prima volta per ognuna chiede, e tu fai clic su **Consenti**. Per modificare o eliminare chiede sempre. Vedi o togli l’accesso in **App per dispositivi**.",
+        "de": "Auf dem Mac liest und erstellt **Skyberga** in Erinnerungen, Kalender und Notizen, ohne sie zu öffnen. Beim ersten Mal fragt sie je App, und du klickst auf **Erlauben**. Ändern oder Löschen fragt immer. Den Zugriff siehst und entfernst du unter **Geräte-Apps**.",
+        "pl": "Na Macu **Skyberga** czyta i tworzy w Przypomnieniach, Kalendarzu i Notatkach bez ich otwierania. Za pierwszym razem pyta o każdą aplikację, a Ty klikasz **Zezwól**. Zmiana i usuwanie zawsze wymagają zgody. Dostęp sprawdzisz i odbierzesz w **Aplikacje na urządzeniu**.",
+        "ru": "На Mac **Skyberga** читает и создаёт записи в Напоминаниях, Календаре и Заметках, не открывая их. В первый раз для каждого приложения она спрашивает, и вы нажимаете **Разрешить**. Изменение и удаление всегда требуют ответа. Доступ виден и убирается в разделе **Приложения для устройств**.",
+        "uk": "На Mac **Skyberga** читає й створює записи в Нагадуваннях, Календарі та Нотатках, не відкриваючи їх. Уперше для кожної програми вона запитує, і ви натискаєте **Дозволити**. Зміна й видалення завжди потребують відповіді. Доступ видно й можна забрати в розділі **Програми пристрою**.",
+        "id": "Di Mac, **Skyberga** membaca dan membuat di Pengingat, Kalender, dan Catatan tanpa membukanya. Pertama kali untuk tiap aplikasi, ia bertanya dan Anda mengeklik **Izinkan**. Mengubah atau menghapus selalu ditanyakan. Lihat atau cabut aksesnya di **App perangkat**.",
+        "ja": "Mac で **Skyberga** は、リマインダー、カレンダー、メモを開かずに読み取りと作成ができます。アプリごとに初回だけ確認があり、**許可**をクリックします。変更と削除は毎回確認します。アクセスは**デバイスのアプリ**で確認、解除できます。",
+        "ko": "Mac에서 **Skyberga**가 미리 알림, 캘린더, 메모를 열지 않고 읽고 만들 수 있습니다. 앱마다 처음 한 번 물어보며 **허용**을 클릭하면 됩니다. 변경이나 삭제는 항상 물어봅니다. 접근 권한은 **기기 앱**에서 보거나 없앨 수 있습니다.",
+        "zh-CN": "在 Mac 上，**Skyberga** 无需打开提醒事项、日历和备忘录即可读取和新建。每个应用第一次使用时会询问，你点击**允许**即可。更改或删除每次都会询问。可在**设备应用**中查看或取消访问权限。",
+        "zh-TW": "在 Mac 上，**Skyberga** 無需打開提醒事項、行事曆和備忘錄即可讀取和新增。每個 App 第一次使用時會詢問，你按一下**允許**即可。更改或刪除每次都會詢問。可在**裝置 App** 中查看或取消存取權。",
+        "th": "บน Mac **Skyberga** อ่านและสร้างในเตือนความจำ ปฏิทิน และโน้ตได้โดยไม่ต้องเปิดแอป ครั้งแรกของแต่ละแอปจะถามก่อน แล้วคุณคลิก **อนุญาต** การเปลี่ยนหรือลบจะถามทุกครั้ง ดูหรือยกเลิกสิทธิ์ได้ใน **แอปบนอุปกรณ์**",
+        "hi": "Mac पर **Skyberga** रिमाइंडर, कैलेंडर और नोट्स को खोले बिना उनमें पढ़ और बना सकती है। हर ऐप के लिए पहली बार वह पूछती है और आप **अनुमति दें** पर क्लिक करते हैं। बदलने या मिटाने से पहले वह हमेशा पूछती है। पहुँच **डिवाइस ऐप्स** में देखें या हटाएँ।",
+        "bn": "Mac-এ **Skyberga** রিমাইন্ডার, ক্যালেন্ডার ও নোট না খুলেই সেখানে পড়তে ও তৈরি করতে পারে। প্রতিটি অ্যাপে প্রথমবার সে জিজ্ঞেস করে, আর আপনি **অনুমতি দিন**-এ ক্লিক করেন। বদলানো বা মুছতে গেলে সব সময় জিজ্ঞেস করে। অ্যাক্সেস দেখুন বা সরান **ডিভাইস অ্যাপ্লিকেশন**-এ।",
+        "ur": "Mac پر **Skyberga** یاد دہانیاں، کیلنڈر اور نوٹس کھولے بغیر ان میں پڑھ اور بنا سکتی ہے۔ ہر ایپ کے لیے پہلی بار وہ پوچھتی ہے اور آپ **اجازت دیں** پر کلک کرتے ہیں۔ تبدیل یا حذف کرنے سے پہلے ہمیشہ پوچھتی ہے۔ رسائی **ڈیوائس ایپس** میں دیکھیں یا ہٹائیں۔",
+        "gn": "Mac-pe, **Skyberga** omoñe’ẽ ha ojapo Mandu’arã, Calendario ha Notas-pe oipe’a’ỹre umi app. Peteĩha jey káda app-pe oporandu, ha nde reclic **Emoneĩ**-pe. Omoambue térã ombogue hag̃ua akóinte oporandu. Ehecha térã eipe’a pe acceso **Umi aplicación tembipuru rehegua**-pe."
+      }
+    },
+    {
+      "kind": "new",
+      "text": {
         "en": "On Mac, write a note for an app, such as “sign it: Best, Ana” for Mail, and Skyberga follows it only there. It’s in **Settings → Skyberga → App notes**. A note doesn’t change what it asks before doing something.",
         "pt-BR": "No Mac, escreva uma nota para um aplicativo, como “assine: Abraço, Ana” no Mail, e a Skyberga segue só nele. Fica em **Configurações → Skyberga → Notas por aplicativo**. A nota não muda o que ela pergunta antes de fazer.",
         "pt-PT": "No Mac, escreva uma nota para uma app, como “assine: Abraço, Ana” no Mail, e a Skyberga segue-a só aí. Está em **Definições → Skyberga → Notas por app**. A nota não muda o que ela pergunta antes de fazer.",
