@@ -1,8 +1,11 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
+import { EventEmitter } from 'node:events'
+import { PassThrough } from 'node:stream'
 import { test } from 'node:test'
 
 import { createAnswerAloud } from './answer-aloud.ts'
+import { createSpeech } from './speech.ts'
 
 import type { SpeechEvent } from './speech.ts'
 
@@ -128,4 +131,37 @@ test('while the person talks nothing is said, nor the rest of that answer', () =
   assert.deepEqual(said, [])
   aloud.hear('b', 'Outra.', true)
   assert.deepEqual(said, ['say Outra.'])
+})
+
+test('with the screen locked, neither what waited to be said nor what comes after is said', () => {
+  const state = { away: false }
+  const child = Object.assign(new EventEmitter(), {
+    stdin: new PassThrough(),
+    stdout: new PassThrough(),
+    kill: () => true,
+  })
+  const speech = createSpeech({
+    platform: 'darwin',
+    executable: '/opt/skyberga-voice',
+    launch: (() => child) as never,
+    allowed: () => !state.away,
+  })
+  const aloud = createAnswerAloud({ locale: () => 'pt-BR', answered: () => {}, speech })
+  const asked = () =>
+    String(child.stdin.read() ?? '')
+      .split('\n')
+      .filter(Boolean)
+      .map((line) => (JSON.parse(line) as { op: string }).op)
+
+  aloud.hear('a', 'Um. Dois. Três', false)
+  assert.equal(asked()[0], 'say')
+  state.away = true
+  speech.stop()
+  assert.deepEqual(asked(), ['stop'])
+  assert.equal(speech.saying(), null)
+  aloud.hear('a', 'Um. Dois. Três. Quatro. Cinco', false)
+  speech.warm('pt-BR')
+  state.away = false
+  aloud.hear('a', 'Um. Dois. Três. Quatro. Cinco.', true)
+  assert.deepEqual(asked(), [], 'back at the screen, the rest of that answer is only written')
 })

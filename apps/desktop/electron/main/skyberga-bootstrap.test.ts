@@ -644,6 +644,12 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
     assert.deepEqual([mayTalk?.(), hushed > 0], [false, true], 'nobody is there to hear it')
     power.emit('unlock-screen')
     assert.equal(mayTalk?.(), true)
+    await settle()
+    hear({ type: 'partial', text: 'Skyberga, escreve' })
+    assert.equal(turns.at(-1), 'talking true')
+    hear({ type: 'error', code: 'voice_unavailable' })
+    await settle()
+    assert.equal(turns.at(-1), 'talking false', 'a recognizer that fails holds nobody back')
     await update({ quick: { voiceContinuous: false } })
     const resize = handlers.get(SETTINGS_IPC.resize)!
 

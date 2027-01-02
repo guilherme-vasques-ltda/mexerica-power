@@ -57,6 +57,7 @@ function rig(text: string) {
     heard,
     start: () => tell('start', text),
     end: () => tell('end', null),
+    cancel: () => tell('cancelled', null),
     say: (said: string) => hear({ type: 'partial', text: said }),
     ready: () => hear({ type: 'ready' }),
   }
@@ -98,4 +99,16 @@ test('"pare" and "obrigado" over its voice make it stop', async () => {
     assert.equal(r.state.forgot, 1)
     assert.equal(r.state.answered, 0)
   }
+})
+
+test('a voice cut before its first sound takes nothing from what the person is saying', async () => {
+  const r = rig('Sua agenda tem três eventos')
+
+  r.say('Skyberga')
+  r.cancel()
+  r.say('Skyberga, escreve')
+  await tail()
+  r.say('Skyberga, escreve para o Rui')
+  assert.equal(r.state.forgot, 0)
+  assert.deepEqual(r.heard, ['Skyberga', 'Skyberga, escreve', 'Skyberga, escreve para o Rui'])
 })
