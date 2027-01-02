@@ -195,8 +195,9 @@ export async function startSendSite(checkpoint) {
     const ready = create('ready')
 
     let reason = 'unreachable'
+    const dnsDeadline = Date.now() + 150_000
 
-    for (let i = 0; i < 16; i++) {
+    for (let i = 0; i < 16 || (reason === 'dns' && Date.now() < dnsDeadline); i++) {
       try {
         const { stdout } = await run(
           'curl', ['--silent', '--max-time', '5', '--write-out', '\n%{http_code}', ready.url],
