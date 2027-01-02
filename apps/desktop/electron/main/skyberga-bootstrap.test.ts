@@ -95,7 +95,6 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
     ipcMain,
     dialog: {},
     clipboard: {},
-    nativeImage: {},
     Tray: undefined,
     Menu: {},
     screen: screens,
