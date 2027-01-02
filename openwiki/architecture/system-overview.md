@@ -5,7 +5,7 @@ description: How the Mexerica backend, Desktop, agent runtimes, mobile apps and 
 tags: [architecture, overview, agent-turn, acp]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-17T00:58:34.681Z
+    at: 2027-01-02T05:09:57.678Z
 sources:
   - id: openwiki-source-59df317e89c1892d57549540
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/data/AgentChatApi.kt
@@ -205,12 +205,12 @@ sources:
     resource: repo://apps/desktop/src/mexerica/berga/AutopilotRulesPanel.tsx
   - id: openwiki-source-8c0e8b085faa7196700e8985
     resource: repo://apps/desktop/src/mexerica/berga/AutopilotScheduleSettings.tsx
+  - id: openwiki-source-e02d393e8b5c239ef7e5bc5c
+    resource: repo://apps/desktop/src/mexerica/berga/name.ts
   - id: openwiki-source-a8bd2bf9ec943f3f69a6d905
     resource: repo://apps/desktop/src/mexerica/berga/RequestActions.tsx
   - id: openwiki-source-a3643c9835646026eb0a5199
     resource: repo://apps/desktop/src/mexerica/berga/TowerView.test.tsx
-  - id: openwiki-source-e02d393e8b5c239ef7e5bc5c
-    resource: repo://apps/desktop/src/mexerica/berga/name.ts
   - id: openwiki-source-d34a90247970166f6f310dc7
     resource: repo://apps/desktop/src/mexerica/personal-areas/categories.test.ts
   - id: openwiki-source-abae848891ee986e47bc0cea
@@ -227,18 +227,18 @@ sources:
     resource: repo://apps/desktop/src/mexerica/personal-people/PersonalPeoplePage.safety.test.tsx
   - id: openwiki-source-30c8d181165d1d7eb2019c40
     resource: repo://apps/desktop/src/mexerica/personal-people/PersonalPeoplePage.test.tsx
-  - id: openwiki-source-572b77200871efb9fc78fe6d
-    resource: repo://apps/desktop/src/mexerica/personal-tasks/PersonalTasksPage.test.tsx
   - id: openwiki-source-db84a854af2ec0273a4b7a3d
     resource: repo://apps/desktop/src/mexerica/personal-tasks/groups.test.ts
+  - id: openwiki-source-572b77200871efb9fc78fe6d
+    resource: repo://apps/desktop/src/mexerica/personal-tasks/PersonalTasksPage.test.tsx
+  - id: openwiki-source-05a59af18dc5914cf33cf871
+    resource: repo://apps/desktop/src/mexerica/shared-tasks/board.ts
   - id: openwiki-source-bd4373cdd99f2ef1285853ff
     resource: repo://apps/desktop/src/mexerica/shared-tasks/SharedTasksPage.test.tsx
   - id: openwiki-source-0fb5cee436552a679ca452ac
     resource: repo://apps/desktop/src/mexerica/shared-tasks/SharedTasksPage.tsx
   - id: openwiki-source-5f8301d66b463f7135d4627a
     resource: repo://apps/desktop/src/mexerica/shared-tasks/TaskEditor.tsx
-  - id: openwiki-source-05a59af18dc5914cf33cf871
-    resource: repo://apps/desktop/src/mexerica/shared-tasks/board.ts
   - id: openwiki-source-b0fa202283f1abbd68123485
     resource: repo://apps/desktop/src/mexerica/shared-tasks/useSharedTasks.ts
   - id: openwiki-source-a754b1fdfe58314365543c76
@@ -272,36 +272,34 @@ Android, the CLI or a chat platform; the backend owns the conversation and
 streams the agent's output; a separate **runtime** process actually runs the
 agent.
 
-<!-- openwiki: mermaid parse failed and this diagram was converted to a text fence so it does not break rendering. Fix the diagram source and restore the mermaid fence. Parser error: Heuristic: an unescaped angle bracket inside a label breaks rendering; rephrase the label. -->
-
-```text
+```mermaid
 flowchart LR
   subgraph Clients
-    D[Desktop<br/>Electron]
-    I[iOS]
-    A[Android]
-    C[CLI]
-    S[Slack / Discord / Lark]
+    D["Desktop (Electron)"]
+    I["iOS"]
+    A["Android"]
+    C["CLI"]
+    S["Slack, Discord or Lark"]
   end
-  B[Backend<br/>Bun + Hono]
+  B["Backend (Bun and Hono)"]
   M[(MongoDB)]
   R[(Redis)]
   O[(S3-compatible storage)]
   subgraph Runtime["Runtime (container, server or local device)"]
-    G[OpenAB gateway]
-    AD[ACP adapter + agent CLI]
+    G["OpenAB gateway"]
+    AD["ACP adapter and agent CLI"]
   end
-  D -- HTTPS / SSE --> B
-  I -- HTTPS / SSE --> B
-  A -- HTTPS / SSE --> B
-  C -- HTTPS / SSE --> B
-  S -- webhooks --> B
+  D -- "HTTPS and SSE" --> B
+  I -- "HTTPS and SSE" --> B
+  A -- "HTTPS and SSE" --> B
+  C -- "HTTPS and SSE" --> B
+  S -- "webhooks" --> B
   B --- M
   B --- R
   B --- O
-  B -- ACP over WebSocket --> G
+  B -- "ACP over WebSocket" --> G
   G --> AD
-  AD -- MCP over HTTP --> B
+  AD -- "MCP over HTTP" --> B
 ```
 
 ## The pieces
@@ -360,9 +358,9 @@ from [Desktop profile pairing](../desktop/local-runtime.md#chrome-profile).
 
 Every client starts on the same built-in backend, `https://api.mexerica.app`,
 and can be pointed at another one. Desktop resolves its endpoint in
-`apps/desktop/electron/api-endpoint.ts`: a launch-time `NUPHOS_API_URL` (what
-`bun run dev` sets) wins, then the endpoint saved from the sign-in screen, then
-the built-in default. Details are in
+`apps/desktop/electron/api-endpoint.ts`: a launch-time `MEXERICA_API_URL` (or
+the legacy `NUPHOS_API_URL`, which `bun run dev` sets) wins, then the endpoint
+saved from the sign-in screen, then the built-in default. Details are in
 [Desktop backend endpoint selection and sign-in](../desktop/api-endpoint-and-sign-in.md).
 
 ## One agent turn, end to end
@@ -441,6 +439,7 @@ storage holds files and attachments. See
 - Running everything locally: [Local development stack](../operations/local-development.md).
 - Deploying your own: [Self-hosting and deployment](../operations/self-hosting-deployment.md).
 - Repository conventions and CI: [Repository layout and tooling](repository-layout-and-tooling.md).
+- Product features, one page each: [Cloud computers](../features/cloud-computers.md), [Engine](../features/engine.md), [Pages](../features/pages.md), [Projects](../features/projects.md), [Skyberga](../features/skyberga.md) and [Web client](../features/web-client.md).
 
 ## Product modules and data ownership
 
