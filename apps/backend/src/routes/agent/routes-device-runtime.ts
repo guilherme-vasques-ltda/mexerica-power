@@ -14,6 +14,7 @@ import {
 import { tunnelBus } from '@/lib/agent/devices/local-runtime/bus'
 import { noteBoxEviction } from '@/lib/agent/devices/box-instabox-state'
 import { noteBoxPresence } from '@/lib/agent/devices/box-usage-history'
+import { boxConnected } from '@/mexerica/sleep-review/store'
 import { attachRuntimeTunnel } from '@/lib/agent/devices/local-runtime/holder'
 import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence'
 import { DEVICE_CREDENTIAL_PREFIX } from '@/lib/agent/devices/join-tokens'
@@ -124,6 +125,14 @@ export function defaultDependencies(): DeviceRuntimeRouteDependencies {
         void noteBoxPresence(userId, deviceId, getAgentDevice)
         void presenceChanged(userId, deviceId, online).catch(() => undefined)
         if (online) {
+          void boxConnected(deviceId).catch((error: unknown) => {
+            logError(
+              'mexerica.sleep_review.presence_failed',
+              error,
+              { device_id: deviceId },
+              'warn',
+            )
+          })
           void deliverWaitingAnswersOn(onDevice(userId, deviceId))
           // Mexerica (MEP-796): sends held for this computer look at their queue again.
           void wakeComputerWaits(userId, deviceId)

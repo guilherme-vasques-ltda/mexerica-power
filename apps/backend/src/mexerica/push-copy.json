@@ -268,7 +268,11 @@
       "cloudFilesNotKeptTitle": "Files could not be saved",
       "cloudFilesNotKeptBody": "The files of {name} could not be saved outside the cloud computer. It stays as it is for up to 14 days without use, and you are told 24 hours before it is deleted.",
       "cloudFilesNotKeptRetry": "Try again",
-      "cloudFilesNotKeptDelete": "Delete without saving"
+      "cloudFilesNotKeptDelete": "Delete without saving",
+      "sleepReviewTitle": "Review completed without waking the computer",
+      "sleepReviewScope": "This review covers only the changes in commit {commit}. Nothing was run, and this is not an approval.",
+      "sleepReviewUnread": "Files not read: {files}",
+      "sleepReviewClean": "No issues found in the changes reviewed."
     },
     "pt-BR": {
       "presenceOnlineTitle": "{device} voltou a ficar online",
@@ -347,7 +351,11 @@
       "cloudFilesNotKeptTitle": "Não foi possível guardar os arquivos",
       "cloudFilesNotKeptBody": "Não foi possível guardar os arquivos de {name} fora do computador da nuvem. Ele fica como está por até 14 dias sem uso, com aviso 24 horas antes de ser apagado.",
       "cloudFilesNotKeptRetry": "Tentar de novo",
-      "cloudFilesNotKeptDelete": "Apagar sem guardar"
+      "cloudFilesNotKeptDelete": "Apagar sem guardar",
+      "sleepReviewTitle": "Revisão feita sem ligar o computador",
+      "sleepReviewScope": "A revisão cobre só as mudanças do commit {commit}. Nada foi executado e isto não é uma aprovação.",
+      "sleepReviewUnread": "Arquivos não lidos: {files}",
+      "sleepReviewClean": "Nenhum problema encontrado nas mudanças lidas."
     },
     "es": {
       "presenceOnlineTitle": "{device} volvió a conectarse",
@@ -426,7 +434,11 @@
       "cloudFilesNotKeptTitle": "No se pudieron guardar los archivos",
       "cloudFilesNotKeptBody": "No se pudieron guardar los archivos de {name} fuera del ordenador en la nube. Se queda como está hasta 14 días sin uso y se te avisa 24 horas antes de eliminarlo.",
       "cloudFilesNotKeptRetry": "Intentar de nuevo",
-      "cloudFilesNotKeptDelete": "Eliminar sin guardar"
+      "cloudFilesNotKeptDelete": "Eliminar sin guardar",
+      "sleepReviewTitle": "Revisión completada sin encender el ordenador",
+      "sleepReviewScope": "La revisión solo abarca los cambios del commit {commit}. No se ha ejecutado nada y esto no es una aprobación.",
+      "sleepReviewUnread": "Archivos no leídos: {files}",
+      "sleepReviewClean": "No se han encontrado problemas en los cambios revisados."
     },
     "fr": {
       "presenceOnlineTitle": "{device} est de nouveau en ligne",
@@ -505,7 +517,11 @@
       "cloudFilesNotKeptTitle": "Impossible d’enregistrer les fichiers",
       "cloudFilesNotKeptBody": "Les fichiers de {name} n’ont pas pu être enregistrés hors de l’ordinateur cloud. Il reste tel quel jusqu’à 14 jours sans utilisation, et vous êtes prévenu 24 heures avant sa suppression.",
       "cloudFilesNotKeptRetry": "Réessayer",
-      "cloudFilesNotKeptDelete": "Supprimer sans enregistrer"
+      "cloudFilesNotKeptDelete": "Supprimer sans enregistrer",
+      "sleepReviewTitle": "Relecture terminée sans réveiller l’ordinateur",
+      "sleepReviewScope": "La relecture porte uniquement sur les changements du commit {commit}. Rien n’a été exécuté et ceci ne vaut pas approbation.",
+      "sleepReviewUnread": "Fichiers non lus : {files}",
+      "sleepReviewClean": "Aucun problème relevé dans les changements relus."
     },
     "id": {
       "presenceOnlineTitle": "{device} kembali online",
@@ -584,7 +600,11 @@
       "cloudFilesNotKeptTitle": "File tidak dapat disimpan",
       "cloudFilesNotKeptBody": "File {name} tidak dapat disimpan di luar komputer cloud. Komputer tetap seperti semula hingga 14 hari tanpa dipakai, dan Anda diberi tahu 24 jam sebelum dihapus.",
       "cloudFilesNotKeptRetry": "Coba lagi",
-      "cloudFilesNotKeptDelete": "Hapus tanpa menyimpan"
+      "cloudFilesNotKeptDelete": "Hapus tanpa menyimpan",
+      "sleepReviewTitle": "Peninjauan selesai tanpa membangunkan komputer",
+      "sleepReviewScope": "Peninjauan ini hanya mencakup perubahan pada commit {commit}. Tidak ada yang dijalankan dan ini bukan persetujuan.",
+      "sleepReviewUnread": "Berkas yang tidak dibaca: {files}",
+      "sleepReviewClean": "Tidak ada masalah yang ditemukan dalam perubahan yang ditinjau."
     },
     "ja": {
       "presenceOnlineTitle": "{device} が再びオンラインになりました",
@@ -663,7 +683,11 @@
       "cloudFilesNotKeptTitle": "ファイルを保存できませんでした",
       "cloudFilesNotKeptBody": "{name} のファイルをクラウドコンピュータの外に保存できませんでした。コンピュータは使われないまま最長14日間そのまま残り、削除の24時間前にお知らせします。",
       "cloudFilesNotKeptRetry": "もう一度試す",
-      "cloudFilesNotKeptDelete": "保存せずに削除"
+      "cloudFilesNotKeptDelete": "保存せずに削除",
+      "sleepReviewTitle": "コンピューターを起動せずにレビューしました",
+      "sleepReviewScope": "コミット {commit} の変更点だけを確認しました。コードの実行や承認は行っていません。",
+      "sleepReviewUnread": "確認できなかったファイル：{files}",
+      "sleepReviewClean": "確認した変更点に問題は見つかりませんでした。"
     },
     "ko": {
       "presenceOnlineTitle": "{device}이(가) 다시 온라인 상태가 되었습니다",
@@ -742,7 +766,11 @@
       "cloudFilesNotKeptTitle": "파일을 저장하지 못했습니다",
       "cloudFilesNotKeptBody": "{name}의 파일을 클라우드 컴퓨터 밖에 저장하지 못했습니다. 컴퓨터는 사용하지 않아도 최대 14일 동안 그대로 유지되며, 삭제 24시간 전에 알려 드립니다.",
       "cloudFilesNotKeptRetry": "다시 시도",
-      "cloudFilesNotKeptDelete": "저장하지 않고 삭제"
+      "cloudFilesNotKeptDelete": "저장하지 않고 삭제",
+      "sleepReviewTitle": "컴퓨터를 깨우지 않고 검토 완료",
+      "sleepReviewScope": "커밋 {commit}의 변경 사항만 검토했습니다. 아무것도 실행하지 않았으며 승인한 것도 아닙니다.",
+      "sleepReviewUnread": "읽지 않은 파일: {files}",
+      "sleepReviewClean": "검토한 변경 사항에서 문제를 찾지 못했습니다."
     },
     "th": {
       "presenceOnlineTitle": "{device} กลับมาออนไลน์อีกครั้ง",
@@ -821,7 +849,11 @@
       "cloudFilesNotKeptTitle": "บันทึกไฟล์ไม่ได้",
       "cloudFilesNotKeptBody": "บันทึกไฟล์ของ {name} ไว้นอกคอมพิวเตอร์คลาวด์ไม่ได้ คอมพิวเตอร์จะอยู่ตามเดิมได้นานสุด 14 วันเมื่อไม่ได้ใช้งาน และจะแจ้งให้ทราบ 24 ชั่วโมงก่อนลบ",
       "cloudFilesNotKeptRetry": "ลองอีกครั้ง",
-      "cloudFilesNotKeptDelete": "ลบโดยไม่บันทึก"
+      "cloudFilesNotKeptDelete": "ลบโดยไม่บันทึก",
+      "sleepReviewTitle": "ตรวจสอบเสร็จแล้วโดยไม่ปลุกคอมพิวเตอร์",
+      "sleepReviewScope": "ตรวจสอบเฉพาะการเปลี่ยนแปลงในคอมมิต {commit} เท่านั้น ไม่มีการสั่งรันใด ๆ และผลนี้ไม่ถือเป็นการอนุมัติ",
+      "sleepReviewUnread": "ไฟล์ที่ไม่ได้อ่าน: {files}",
+      "sleepReviewClean": "ไม่พบปัญหาในการเปลี่ยนแปลงที่ตรวจสอบ"
     },
     "zh-Hans": {
       "presenceOnlineTitle": "{device} 已重新上线",
@@ -900,7 +932,11 @@
       "cloudFilesNotKeptTitle": "文件未能保存",
       "cloudFilesNotKeptBody": "{name} 的文件未能保存到云电脑之外。电脑在不使用的情况下最多原样保留 14 天，删除前 24 小时会通知你。",
       "cloudFilesNotKeptRetry": "重试",
-      "cloudFilesNotKeptDelete": "不保存并删除"
+      "cloudFilesNotKeptDelete": "不保存并删除",
+      "sleepReviewTitle": "已完成审查，未唤醒电脑",
+      "sleepReviewScope": "仅审查了提交 {commit} 中的改动。未运行任何内容，此结果不代表批准。",
+      "sleepReviewUnread": "未读取的文件：{files}",
+      "sleepReviewClean": "在已审查的改动中未发现问题。"
     },
     "zh-Hant": {
       "presenceOnlineTitle": "{device} 已重新上線",
@@ -979,7 +1015,11 @@
       "cloudFilesNotKeptTitle": "檔案未能儲存",
       "cloudFilesNotKeptBody": "{name} 的檔案未能儲存到雲端電腦之外。電腦在不使用的情況下最多原樣保留 14 天，刪除前 24 小時會通知你。",
       "cloudFilesNotKeptRetry": "再試一次",
-      "cloudFilesNotKeptDelete": "不儲存並刪除"
+      "cloudFilesNotKeptDelete": "不儲存並刪除",
+      "sleepReviewTitle": "已完成審查，未喚醒電腦",
+      "sleepReviewScope": "僅審查了提交 {commit} 中的變更。未執行任何內容，此結果不代表核准。",
+      "sleepReviewUnread": "未讀取的檔案：{files}",
+      "sleepReviewClean": "在已審查的變更中未發現問題。"
     },
     "pt-PT": {
       "presenceOnlineTitle": "{device} voltou a ficar online",
@@ -1058,7 +1098,11 @@
       "cloudFilesNotKeptTitle": "Não foi possível guardar os ficheiros",
       "cloudFilesNotKeptBody": "Não foi possível guardar os ficheiros de {name} fora do computador na nuvem. Fica como está até 14 dias sem uso, com aviso 24 horas antes de ser eliminado.",
       "cloudFilesNotKeptRetry": "Tentar novamente",
-      "cloudFilesNotKeptDelete": "Eliminar sem guardar"
+      "cloudFilesNotKeptDelete": "Eliminar sem guardar",
+      "sleepReviewTitle": "Revisão concluída sem ligar o computador",
+      "sleepReviewScope": "A revisão abrange apenas as alterações do commit {commit}. Não foi executado nada e isto não é uma aprovação.",
+      "sleepReviewUnread": "Ficheiros não lidos: {files}",
+      "sleepReviewClean": "Não foram encontrados problemas nas alterações revistas."
     },
     "es-AR": {
       "presenceOnlineTitle": "{device} volvió a estar en línea",
@@ -1137,7 +1181,11 @@
       "cloudFilesNotKeptTitle": "No se pudieron guardar los archivos",
       "cloudFilesNotKeptBody": "No se pudieron guardar los archivos de {name} fuera de la computadora en la nube. Queda como está hasta 14 días sin uso y te avisamos 24 horas antes de eliminarla.",
       "cloudFilesNotKeptRetry": "Probar de nuevo",
-      "cloudFilesNotKeptDelete": "Eliminar sin guardar"
+      "cloudFilesNotKeptDelete": "Eliminar sin guardar",
+      "sleepReviewTitle": "Revisión hecha sin encender la computadora",
+      "sleepReviewScope": "La revisión abarca solo los cambios del commit {commit}. No se ejecutó nada y esto no es una aprobación.",
+      "sleepReviewUnread": "Archivos sin leer: {files}",
+      "sleepReviewClean": "No se encontraron problemas en los cambios revisados."
     },
     "it": {
       "presenceOnlineTitle": "{device} è tornato online",
@@ -1216,7 +1264,11 @@
       "cloudFilesNotKeptTitle": "Impossibile salvare i file",
       "cloudFilesNotKeptBody": "Non è stato possibile salvare i file di {name} fuori dal computer cloud. Resta com’è fino a 14 giorni senza uso e ricevi un avviso 24 ore prima dell’eliminazione.",
       "cloudFilesNotKeptRetry": "Riprova",
-      "cloudFilesNotKeptDelete": "Elimina senza salvare"
+      "cloudFilesNotKeptDelete": "Elimina senza salvare",
+      "sleepReviewTitle": "Revisione completata senza riattivare il computer",
+      "sleepReviewScope": "La revisione riguarda solo le modifiche del commit {commit}. Non è stato eseguito nulla e questa non è un’approvazione.",
+      "sleepReviewUnread": "File non letti: {files}",
+      "sleepReviewClean": "Nessun problema trovato nelle modifiche esaminate."
     },
     "de": {
       "presenceOnlineTitle": "{device} ist wieder online",
@@ -1295,7 +1347,11 @@
       "cloudFilesNotKeptTitle": "Dateien konnten nicht gesichert werden",
       "cloudFilesNotKeptBody": "Die Dateien von {name} konnten nicht außerhalb des Cloud-Computers gesichert werden. Er bleibt ungenutzt bis zu 14 Tage unverändert, und du wirst 24 Stunden vor dem Löschen benachrichtigt.",
       "cloudFilesNotKeptRetry": "Erneut versuchen",
-      "cloudFilesNotKeptDelete": "Ohne Sichern löschen"
+      "cloudFilesNotKeptDelete": "Ohne Sichern löschen",
+      "sleepReviewTitle": "Prüfung abgeschlossen, ohne den Computer zu wecken",
+      "sleepReviewScope": "Geprüft wurden nur die Änderungen aus Commit {commit}. Es wurde nichts ausgeführt. Diese Prüfung ist keine Freigabe.",
+      "sleepReviewUnread": "Nicht gelesene Dateien: {files}",
+      "sleepReviewClean": "In den geprüften Änderungen wurden keine Probleme gefunden."
     },
     "pl": {
       "presenceOnlineTitle": "{device} znów jest online",
@@ -1374,7 +1430,11 @@
       "cloudFilesNotKeptTitle": "Nie udało się zapisać plików",
       "cloudFilesNotKeptBody": "Nie udało się zapisać plików zadania {name} poza komputerem w chmurze. Nieużywany komputer pozostanie bez zmian do 14 dni, a 24 godziny przed usunięciem otrzymasz powiadomienie.",
       "cloudFilesNotKeptRetry": "Spróbuj ponownie",
-      "cloudFilesNotKeptDelete": "Usuń bez zapisywania"
+      "cloudFilesNotKeptDelete": "Usuń bez zapisywania",
+      "sleepReviewTitle": "Przegląd zakończony bez wybudzania komputera",
+      "sleepReviewScope": "Przegląd obejmuje tylko zmiany z commita {commit}. Niczego nie uruchomiono i nie jest to zatwierdzenie.",
+      "sleepReviewUnread": "Nieodczytane pliki: {files}",
+      "sleepReviewClean": "Nie znaleziono problemów w przejrzanych zmianach."
     },
     "ru": {
       "presenceOnlineTitle": "{device} снова в сети",
@@ -1453,7 +1513,11 @@
       "cloudFilesNotKeptTitle": "Не удалось сохранить файлы",
       "cloudFilesNotKeptBody": "Не удалось сохранить файлы задачи {name} вне облачного компьютера. Без использования он останется как есть до 14 дней, а за 24 часа до удаления придёт уведомление.",
       "cloudFilesNotKeptRetry": "Повторить",
-      "cloudFilesNotKeptDelete": "Удалить без сохранения"
+      "cloudFilesNotKeptDelete": "Удалить без сохранения",
+      "sleepReviewTitle": "Проверка завершена без пробуждения компьютера",
+      "sleepReviewScope": "Проверены только изменения в коммите {commit}. Ничего не запускалось. Эта проверка не является одобрением.",
+      "sleepReviewUnread": "Непрочитанные файлы: {files}",
+      "sleepReviewClean": "В проверенных изменениях проблем не найдено."
     },
     "uk": {
       "presenceOnlineTitle": "{device} знову в мережі",
@@ -1532,7 +1596,11 @@
       "cloudFilesNotKeptTitle": "Не вдалося зберегти файли",
       "cloudFilesNotKeptBody": "Не вдалося зберегти файли завдання {name} поза хмарним комп’ютером. Без використання він залишиться як є до 14 днів, а за 24 години до видалення надійде сповіщення.",
       "cloudFilesNotKeptRetry": "Спробувати ще раз",
-      "cloudFilesNotKeptDelete": "Видалити без збереження"
+      "cloudFilesNotKeptDelete": "Видалити без збереження",
+      "sleepReviewTitle": "Перевірку завершено без пробудження комп’ютера",
+      "sleepReviewScope": "Перевірено лише зміни в коміті {commit}. Нічого не запускалося. Ця перевірка не є схваленням.",
+      "sleepReviewUnread": "Непрочитані файли: {files}",
+      "sleepReviewClean": "У перевірених змінах проблем не знайдено."
     },
     "hi": {
       "presenceOnlineTitle": "{device} फिर से ऑनलाइन है",
@@ -1611,7 +1679,11 @@
       "cloudFilesNotKeptTitle": "फ़ाइलें सहेजी नहीं जा सकीं",
       "cloudFilesNotKeptBody": "{name} की फ़ाइलें क्लाउड कंप्यूटर के बाहर सहेजी नहीं जा सकीं। इस्तेमाल न होने पर कंप्यूटर 14 दिनों तक वैसा ही रहेगा, और हटाने से 24 घंटे पहले आपको बताया जाएगा।",
       "cloudFilesNotKeptRetry": "फिर कोशिश करें",
-      "cloudFilesNotKeptDelete": "सहेजे बिना हटाएँ"
+      "cloudFilesNotKeptDelete": "सहेजे बिना हटाएँ",
+      "sleepReviewTitle": "कंप्यूटर को जगाए बिना समीक्षा पूरी हुई",
+      "sleepReviewScope": "समीक्षा में सिर्फ़ कमिट {commit} के बदलाव देखे गए। कुछ भी चलाया नहीं गया और यह मंज़ूरी नहीं है।",
+      "sleepReviewUnread": "नहीं पढ़ी गई फ़ाइलें: {files}",
+      "sleepReviewClean": "जिन बदलावों की समीक्षा हुई, उनमें कोई समस्या नहीं मिली।"
     },
     "bn": {
       "presenceOnlineTitle": "{device} আবার অনলাইনে আছে",
@@ -1690,7 +1762,11 @@
       "cloudFilesNotKeptTitle": "ফাইল সংরক্ষণ করা যায়নি",
       "cloudFilesNotKeptBody": "{name}-এর ফাইল ক্লাউড কম্পিউটারের বাইরে সংরক্ষণ করা যায়নি। ব্যবহার না হলে কম্পিউটারটি ১৪ দিন পর্যন্ত যেমন আছে তেমনই থাকবে, আর মুছে ফেলার ২৪ ঘণ্টা আগে আপনাকে জানানো হবে।",
       "cloudFilesNotKeptRetry": "আবার চেষ্টা করুন",
-      "cloudFilesNotKeptDelete": "সংরক্ষণ না করে মুছুন"
+      "cloudFilesNotKeptDelete": "সংরক্ষণ না করে মুছুন",
+      "sleepReviewTitle": "কম্পিউটার জাগানো ছাড়াই পর্যালোচনা শেষ",
+      "sleepReviewScope": "শুধু {commit} কমিটের পরিবর্তনগুলো পর্যালোচনা করা হয়েছে। কিছুই চালানো হয়নি এবং এটি অনুমোদন নয়।",
+      "sleepReviewUnread": "যেসব ফাইল পড়া হয়নি: {files}",
+      "sleepReviewClean": "পর্যালোচনা করা পরিবর্তনগুলোতে কোনো সমস্যা পাওয়া যায়নি।"
     },
     "ur": {
       "presenceOnlineTitle": "{device} دوبارہ آن لائن ہے",
@@ -1769,7 +1845,11 @@
       "cloudFilesNotKeptTitle": "فائلیں محفوظ نہیں ہو سکیں",
       "cloudFilesNotKeptBody": "{name} کی فائلیں کلاؤڈ کمپیوٹر سے باہر محفوظ نہیں ہو سکیں۔ استعمال نہ ہونے پر کمپیوٹر 14 دن تک ویسا ہی رہے گا، اور حذف ہونے سے 24 گھنٹے پہلے آپ کو بتایا جائے گا۔",
       "cloudFilesNotKeptRetry": "دوبارہ کوشش کریں",
-      "cloudFilesNotKeptDelete": "محفوظ کیے بغیر حذف کریں"
+      "cloudFilesNotKeptDelete": "محفوظ کیے بغیر حذف کریں",
+      "sleepReviewTitle": "کمپیوٹر کو جگائے بغیر جائزہ مکمل ہوا",
+      "sleepReviewScope": "صرف کمیٹ {commit} کی تبدیلیوں کا جائزہ لیا گیا۔ کچھ بھی نہیں چلایا گیا اور یہ منظوری نہیں ہے۔",
+      "sleepReviewUnread": "وہ فائلیں جو نہیں پڑھی گئیں: {files}",
+      "sleepReviewClean": "جن تبدیلیوں کا جائزہ لیا گیا، ان میں کوئی مسئلہ نہیں ملا۔"
     },
     "gn": {
       "presenceOnlineTitle": "{device} oĩ jey online",
@@ -1848,7 +1928,11 @@
       "cloudFilesNotKeptTitle": "Ndaikatúi oñeñongatu umi marandurenda",
       "cloudFilesNotKeptBody": "Ndaikatúi oñeñongatu {name} marandurenda komputadóra arai pegua okápe. Opyta oĩháicha 14 ára peve ojeporu’ỹre, ha oñemomarandúta ndéve 24 aravo oñemboguete mboyve.",
       "cloudFilesNotKeptRetry": "Eñeha’ã jey",
-      "cloudFilesNotKeptDelete": "Emboguete eñongatu’ỹre"
+      "cloudFilesNotKeptDelete": "Emboguete eñongatu’ỹre",
+      "sleepReviewTitle": "Ojejapóma jehechajey oñemyendy’ỹre pe komputadóra",
+      "sleepReviewScope": "Ojehecha umi ñemoambue oĩva commit {commit}-pe añoite. Ndoñemboguatái mba’eve ha kóva ndaha’éi ñemoneĩ.",
+      "sleepReviewUnread": "Umi marandurenda noñeñe’ẽiva’ekue: {files}",
+      "sleepReviewClean": "Ndojejuhúi apañuãi umi ñemoambue ojehecha va’ekuépe."
     }
   }
 }
