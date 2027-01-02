@@ -1403,6 +1403,32 @@
         "ur": "Desktop پر اطلاع اب **بھیجیں** کو نہیں ڈھانپتی: یہ پیغام کے خانے کے اوپر دکھائی دیتی ہے۔ سائن اِن ناکام ہونے کی اطلاع دوبارہ کوشش کرنے پر ہٹ جاتی ہے۔",
         "gn": "Desktop-pe, peteĩ marandu ndojaho’ivéima **Omondo**: ko’ág̃a opyta ñe’ẽmondo ryru ári. Pe he’íva ndaikatúi hague reike oho reñeha’ã jeývo."
       }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "On Mac, when **Skyberga** chooses an item of an open menu with the keyboard, it now asks before one that deletes or sends, as it does with a click.",
+        "pt-BR": "No Mac, quando a **Skyberga** escolhe pelo teclado um item de um menu aberto, ela agora pergunta antes de um que apaga ou envia, como já faz com o clique.",
+        "pt-PT": "No Mac, quando a **Skyberga** escolhe com o teclado um item de um menu aberto, agora pergunta antes de um que apaga ou envia, como já faz com o clique.",
+        "es": "En el Mac, cuando **Skyberga** elige con el teclado un elemento de un menú abierto, ahora pregunta antes de uno que elimina o envía, como ya hace con el clic.",
+        "es-AR": "En la Mac, cuando **Skyberga** elige con el teclado una opción de un menú abierto, ahora pregunta antes de una que elimina o envía, como ya hace con el clic.",
+        "fr": "Sur Mac, quand **Skyberga** choisit au clavier un élément d’un menu ouvert, une question s’affiche désormais avant un élément qui supprime ou envoie, comme pour un clic.",
+        "it": "Sul Mac, quando **Skyberga** sceglie con la tastiera una voce di un menu aperto, ora chiede conferma prima di una voce che elimina o invia, come fa già con il clic.",
+        "de": "Wenn **Skyberga** auf dem Mac einen Menüpunkt in einem geöffneten Menü mit der Tastatur wählt, fragt es jetzt vorher, wenn der Menüpunkt löscht oder sendet, wie schon beim Klick.",
+        "pl": "Na Macu, gdy **Skyberga** wybiera klawiaturą pozycję w otwartym menu, pyta teraz przed pozycją, która usuwa lub wysyła, tak jak przy kliknięciu.",
+        "ru": "На Mac, выбирая пункт открытого меню с клавиатуры, **Skyberga** теперь спрашивает перед пунктом, который удаляет или отправляет, как и при щелчке.",
+        "uk": "На Mac, вибираючи пункт відкритого меню з клавіатури, **Skyberga** тепер запитує перед пунктом, який видаляє або надсилає, як і під час клацання.",
+        "id": "Di Mac, saat **Skyberga** memilih item di menu yang terbuka dengan keyboard, kini ia bertanya dulu sebelum item yang menghapus atau mengirim, seperti saat mengeklik.",
+        "ja": "Mac で、**Skyberga** が開いているメニューの項目をキーボードで選ぶとき、削除や送信をする項目の前に、クリックのときと同じように確認するようになりました。",
+        "ko": "Mac에서 **Skyberga**가 열려 있는 메뉴의 항목을 키보드로 고를 때, 삭제하거나 보내는 항목이면 클릭할 때처럼 먼저 묻습니다.",
+        "zh-CN": "在 Mac 上，**Skyberga** 用键盘选择已打开菜单中的项目时，遇到会删除或发送的项目，现在会像点按时一样先问你。",
+        "zh-TW": "在 Mac 上，**Skyberga** 用鍵盤選擇已打開選單中的項目時，遇到會刪除或傳送的項目，現在會像點按時一樣先問你。",
+        "th": "บน Mac เมื่อ **Skyberga** เลือกรายการในเมนูที่เปิดอยู่ด้วยแป้นพิมพ์ ตอนนี้จะถามก่อนรายการที่ลบหรือส่ง เหมือนกับตอนคลิก",
+        "hi": "Mac पर, जब **Skyberga** खुले मेन्यू का कोई विकल्प कीबोर्ड से चुनता है, तो अब मिटाने या भेजने वाले विकल्प से पहले पूछता है, जैसे क्लिक पर पूछता है।",
+        "bn": "Mac-এ **Skyberga** খোলা মেনুর কোনো আইটেম কিবোর্ড দিয়ে বেছে নিলে, মুছে ফেলা বা পাঠানোর আইটেমের আগে এখন জিজ্ঞেস করে, ক্লিকের বেলায় যেমন করে।",
+        "ur": "Mac پر، جب **Skyberga** کھلے مینو کا کوئی آئٹم کی بورڈ سے چنتا ہے تو اب حذف کرنے یا بھیجنے والے آئٹم سے پہلے پوچھتا ہے، جیسے کلک پر پوچھتا ہے۔",
+        "gn": "Mac-pe, **Skyberga** oiporavóramo teclado rupive peteĩ mba’e menú ojepe’áva pegua, ko’ág̃a oporandu ombogue térã omondóva mboyve, clic-pe ojapoháicha."
+      }
     }
   ]
 }
