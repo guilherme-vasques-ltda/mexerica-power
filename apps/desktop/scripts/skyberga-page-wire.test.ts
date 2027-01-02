@@ -5,7 +5,7 @@ import {
   pageKeyPair,
   pageVerifier,
   signPageMessage,
-} from '../chrome-extension/mexerica/page-wire.ts'
+} from '../shared/mexerica/skyberga-chrome-wire.ts'
 
 test('page envelopes are only accepted from the paired key in their own request and direction', async () => {
   const desktop = await pageKeyPair()
@@ -16,6 +16,7 @@ test('page envelopes are only accepted from the paired key in their own request 
     kind: 'command',
     tabId: 6,
     documentId: 'first-page',
+    origin: 'https://example.test',
   } as const
   const verify = pageVerifier(desktop.publicKey, scope, () => 5000)
   const message = {
@@ -33,6 +34,7 @@ test('page envelopes are only accepted from the paired key in their own request 
     { installation: 'profile-b' },
     { tabId: 7 },
     { documentId: 'next-page' },
+    { origin: 'https://other.test' },
     { expires: 5000 },
     { expires: 90_000 },
     { sequence: 0 },
