@@ -27,14 +27,17 @@ const UNSEEN = /[^\P{Cc}\n]|[\u061c\u200b\u200e\u200f\u202a-\u202e\u2060-\u2069\
 /** What a question shows, and the mark of the whole text a yes to it is good for. */
 export type MessageShown = { message?: string | null; mark: string | null }
 
-export function messageShown(raw: string | null): MessageShown {
+export function messageShown(raw: string | null, exact = false): MessageShown {
   if (raw === null) return { mark: null }
   const mark = textFingerprint(raw)
-  const text = raw
-    .replace(/\r\n?|[\u2028\u2029]/gu, '\n')
-    .replace(/\t/gu, ' ')
-    .replace(UNSEEN, '')
-    .trim()
+  const lines = raw.replace(/\r\n?/gu, '\n')
+  const text = exact
+    ? lines
+    : lines
+        .replace(/[\u2028\u2029]/gu, '\n')
+        .replace(/\t/gu, ' ')
+        .replace(UNSEEN, '')
+        .trim()
 
   if (!isShownMessage(text)) return { mark }
 
@@ -71,7 +74,7 @@ export async function readShown(
   const read = () => readMessage(window, from, signal).catch(() => null)
   const raw = (await read()) ?? (await read())
 
-  return here() ? messageShown(raw) : NOT_READ
+  return here() ? messageShown(raw, process.platform === 'win32') : NOT_READ
 }
 
 /** Only a question about sending has a message. */

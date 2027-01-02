@@ -66,7 +66,11 @@ export function createReadBack(deps: ReadBackDeps) {
     if (!deps.allowAct() || !deps.appsAllowed()) return NOT_READ
     const key = step.direct?.action === 'keys' && step.under === undefined
     const wrote = before?.step?.action === 'type_text' && isBody(before)
-    const from = { byCursor: key || wrote, ...(place.draft && { draft: place.draft }) }
+    const from = {
+      byCursor: key || wrote,
+      tab: place.tab,
+      ...(place.draft && { draft: place.draft }),
+    }
 
     return readShown(deps, grant, place.window, from, AbortSignal.any([live, signal]))
   }

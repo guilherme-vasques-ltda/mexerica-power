@@ -2,6 +2,7 @@
 import { createHash } from 'node:crypto'
 import { controlIdentityOf } from './control-identity.ts'
 import { driverFrame } from './geometry.ts'
+import { wholeMessageField } from './message-field.ts'
 import { nameless } from './named-alike.ts'
 import { showsPage } from './recipient.ts'
 import { sameSurface } from './surface-policy.ts'
@@ -263,7 +264,11 @@ export async function appearedInSentItems(
   return false
 }
 
-export function expectedDraft(snapshot: AxSnapshot, action: WorkStep): DraftCheck | null {
+export function expectedDraft(
+  snapshot: AxSnapshot,
+  action: WorkStep,
+  privateMessage = false,
+): DraftCheck | null {
   if (!action.selector || action.step?.action !== 'type_text' || !snapshot.windowTitle.trim())
     return null
   const { role, redactedLabel } = action.selector
@@ -281,12 +286,14 @@ export function expectedDraft(snapshot: AxSnapshot, action: WorkStep): DraftChec
   const field = matches[0]
 
   if (matches.length !== 1 || !field?.frame) return null
+  const identity = controlIdentityOf(field)
+  if (privateMessage && (!wanted || !wholeMessageField(snapshot, field, identity))) return null
 
   return {
     title: textFingerprint(snapshot.windowTitle),
     text: textFingerprint(action.step.args.text),
     role,
     bounds: field.frame,
-    identity: controlIdentityOf(field),
+    identity,
   }
 }
