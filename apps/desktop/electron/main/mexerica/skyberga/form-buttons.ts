@@ -176,7 +176,7 @@ export async function unsaidEffect(
 }
 
 /** A name without the arrow or the dots beside it. */
-const bareOf = (label: string) =>
+export const bareOf = (label: string) =>
   (
     label
       .normalize('NFKC')
