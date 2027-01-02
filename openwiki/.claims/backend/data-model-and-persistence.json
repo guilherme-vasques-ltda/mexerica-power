@@ -1,14 +1,22 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:5daa6db0ad7858774f25b60e26fb431ca4f76376ea0d6d6114b872a8071c96fe",
+  "pageVersion": "sha256:f0d0f5e21d568fbafef65dd532ff178b6e752f1407a3b8262153a286b3bf440d",
   "claims": [
     {
       "id": "claim_7880ee4eed364a85b5f9b059253f9ec3",
       "statement": "The backend uses a single MongoClient whose command monitoring is enabled only when OpenTelemetry is enabled; db() throws before connectDb() and withTransaction runs writes atomically.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/db.ts#L1-L51",
-          "version": "repo-lines-v1:sha256:07d6e13affbf698c7992301d91bae7e79c07b0faed6c5d8989d3fdd7f4cf9757:eyJzZWxlY3RlZExpbmVDb3VudCI6NTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUzYTk0MmI4ZGY1NDhmMWIxNjJjM2U5OTI2OWM2OTE0MzIwNTRhMDlmZWY4ZmZhYmJkMDU4ZTRlNjkzNjdmZDQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI5ZDZkODAzY2JkNjY2NmEyZDYzYjgwMGQ0N2FkYTY4YWE5YTk3YWYwOTliMTIzYWVjNGQ4MjNkZjBkYzJkYzMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRmNzM5YTA2YzFjYmIxMjQ0ZTMzNjNkMzhiY2Y5ZmE1MGNlODRmZWQzOTljMjE5M2EzYzdmMDhkNTk5MThiMmEifQ"
+          "resource": "repo://apps/backend/src/lib/db.ts#L9-L16",
+          "version": "repo-lines-v1:sha256:b231263dd230319283a2482836adaddb3cf753608f24da5653fc74ec1be2a643:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDZjNjQxNmU3ZDMxNTQxN2M5OTYzNGUxMjM1MTVlODkyMDRiZWU2NzRkMWU0M2IxODMxM2FlYzFiOWI2NGVhMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODU4MGI3NjUxOGRhZTk3OWZhZWJkMDIzNjdhMjkyOTJhNTBkOTc2MDkyMjUxYTM4YTZjZTMwODgwYmE0MjgyNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTdmZjRkOWFiZDQ4ZDE1YWM1YWUzYjg0NzM3MjYwYzA1ZTg5NDM5MWJhYmY4YmM0MmU3MmUzNmQ0ODI2NzYzNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2M4MmVjOGNiYzhlMGE2ZmNiMjZjYjE0N2RlZWZmMzQxODhjZjg4N2UwN2Y4M2VlMzFmODBmYWQ0YmIzZTM5YSJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/db.ts#L23-L35",
+          "version": "repo-lines-v1:sha256:52576a4f4ed71285130c1a667a91b2fa09e64902cbd382c059e8d52b21135b01:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMyOGZiNjc4MzllODRjY2U5NDI3OWRhYTdmYjg5YjAwMjcxYzUxNGQyMzRhNDllYjVjOGExNzU3OGE3MTFkNWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdmMDdhMjZjNzA5ODQ2MzM0ZThmNWQxZGIzMTNlMmZiODY4NTRjMmZmM2RmZGQzNTE3ZmRiZjAyODczYTc5YTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY5ZjhiMGYzNTYwZjcyOGExYmU5NWI3MTBhNTZjZTk4Nzk0NDM5NWZhMWExMzA5NzBjMWEzZTg4ZGMxZGRlMTYifQ"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/db.ts#L43-L53",
+          "version": "repo-lines-v1:sha256:a60d85f387ab9ac54fa11b86f7df469f3da081849f4eb02087c82e21b699f584:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRmYWE4OTM3NDk5ZGM5NmZiZDUwMmEyMWQ2NjFmYzdjYzZhOTVmNjZjOWNiYWJiNDU1YjU1M2RhYWM5NWI3NjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhmNmMzODUzMDZlYjhlN2NiMTI2MmRkOTFkN2E2MTgzZjMyNDRiYjJkMjY2YjNjNDlhN2IyOTcwOGFlNDgwNzkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     },
@@ -17,8 +25,8 @@
       "statement": "MONGODB_URI is required and the database name defaults to `atlas`.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/config/core.ts",
-          "version": "repo-file-v1:sha256:7476411cd9f1860ab044072614ad9193cee9b7616ff3a4ed16d06e8061fa1502"
+          "resource": "repo://apps/backend/src/config/core.ts#L57-L59",
+          "version": "repo-lines-v1:sha256:e79a5f17311af2ada43218c08938e39d9f5eb5602e66aaa39c07f633197fc3f3:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmUwYmNmNTczYmRlMzViOWJkZTFhOTYxYWFmMTljZWFjMDZkOTU3ZGNlMTgyNWY4YzcxNjIxNGRjMzRhMTgzMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDZmNzA2ZDVlYWExZThhY2U2MzExNzAxNGI5YjE5NmM2ZWQ5ZTg5NDJkMTM3YWNkNTZhZTJlNTlkOGU0Yzk4OSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDllZjM0YmFmNTY0OWMzOWI3MzM5ZjE2YjczNDU2ODZiMmIyY2UxOWI0NTA2NjBhNmIyOWNlMTdlZTg5OTYwNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGVjMjU4ZjQ2MzAzZDkyMzEwMGZkMDcwNDg3MmU1YTM4NmM5ZDcyOWFmZTczNDE4ODJiMmVjMDJkYTU2ZDVmYSJ9"
         }
       ]
     },
@@ -37,8 +45,12 @@
       "statement": "setupIndexes creates indexes in named groups delegated to each module, and tolerates Mongo index conflict errors 85/86 with a warning instead of aborting startup.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/models/indexes.ts",
-          "version": "repo-file-v1:sha256:e65cece342649f7e7f7e500285407216459f7fa2fa947e0251bacc68aafa6039"
+          "resource": "repo://apps/backend/src/models/indexes.ts#L105-L118",
+          "version": "repo-lines-v1:sha256:b7f51c4d4ca9c3830a3e50c2a22050d2927242f0e03bfe7d62ed2ea3cd2d03fb:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU3MDc1Nzk4NGVkYWZmZmU1ZGQxYTIzY2FhMjgyN2ExODhiNjEyNTYzZWUzMDU0NDViMDY5ZTllZGVkMTdhOTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRiNWZhOTBjNDc4MDU5ODNmNWQ2NDkyNjY2YzBiY2FkOTc4MzMwZGQ3YjUzNjU5MjExMzhlMDFkZDlmMTdjYTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM4NGE1YmU4ZGQxYzBjYWVlMmUyM2JkMTBjMWE1OGQxMzhjNTU2MTFmZmUxZjVkZDY3NjgyYjBlODE5MGM4OWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjYwYzU4NDQ5MmJlNzdkYmIxZWFmZDE5ZTY0MTdmMGU0OTA1YWE4OTVhMTlmODI4ZTA4MGEwZmVhMGEwMGEwNjcifQ"
+        },
+        {
+          "resource": "repo://apps/backend/src/models/indexes.ts#L236-L248",
+          "version": "repo-lines-v1:sha256:1e36802b4dbca8e005d850a5c31d9844e5e8d1270ff4fe393b32c157ffa68d1c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE1MTg2ZWMxZjI0NjljMmI2YTRjNjBhOTE1ZjUwNjVkNDNkNjY0MzliNzBhYTNjYmFjNTc4MzZlZjQ5OWRkM2EiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2NzdkMmYwMzFlOThiNWU5MTFjNWFkNGZiOWIyMTg2YTkzMjUyMmU4ZjQ2ZWU0MGJhYmZhZTNkYTAwZmMxMjEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVmMmEwNThmNTZmMDEyMTRlNmFiMzEyMjI5ODFjMTlhM2Q3MDg3NDFmZDI4Y2Y2Mzk1MWMzMTQyZDkxNDlmZWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjExOTc3NGJmOTJiODEzZDc1MDg5NjZiMzFiYTc1ZDRjMjI0NDNkMTFjMzBiNGNhY2YwMDA1ZTJhZGQ1MWZhNDQifQ"
         }
       ]
     },
@@ -47,30 +59,34 @@
       "statement": "Redis is optional and reached through Sentinel; withRedis returns null when Redis is disabled or an operation fails, each replica has a stable replica id, and a socket silent 5 s after a command is treated as dead.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/redis.ts#L147-L166",
-          "version": "repo-lines-v1:sha256:fdd65a9d529d3c304bb1c5512f1413810a09cb7e882ab1b9a01ba372c7e90cd9:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY1MGMxYzkwZjI3OWFkNTEyNmVhMzNiNjU3ZTUzOWUxMjFiMmFjYjE3YjA5ZGY4ZWM3MGNhYmMxMGY1M2FiYWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2NzdkMmYwMzFlOThiNWU5MTFjNWFkNGZiOWIyMTg2YTkzMjUyMmU4ZjQ2ZWU0MGJhYmZhZTNkYTAwZmMxMjEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY0YjQzMmQxZjEwYjFkYjZhNzMyM2M4ZjJlMmI1NmZhYmE5OTY5M2Q3ODEwNmVmMGNjYTJhNmYyZWE5MjY3NzAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI5ZTUwY2JhZTZmNWVhOGRlZTQwOTQwZWZjYTE1OGNjZDc3ZjI1ZjcxODJhNWE4Mjc5OTM5N2NkZGNhOWJmZmQifQ"
+          "resource": "repo://apps/backend/src/lib/redis.ts#L17-L31",
+          "version": "repo-lines-v1:sha256:d0ec492cec08db1158ac28752acc22cca44c19b8b88f1a2491c0a39b15c332f8:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNlNDBjZjg4Y2IzY2IyMGFmZTgyYjZkMDZjYWQ5ZDBmNWIzNzE0YTc2NzkzY2JlMmIyODExMDUwYmUzMGNhMDEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk2MWQ5NjFlNGMyNDNmZDE1ZDhmZTBkMmI4ZmU0ZTViZTc5MmQ1N2RjZWNlYzEzMTg3ZTRkNGVjNzQ5ZDAyMmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMyYTc1MTlmODI4ZjZmMGVhZjNjNDZiMWI2Yjc5ZDI3NjI3NjIyODMxYWYwN2ZiZDRiYThmOWE0NzZiZGFlZWYifQ"
         },
         {
-          "resource": "repo://apps/backend/src/lib/redis.ts#L17-L61",
-          "version": "repo-lines-v1:sha256:6683b0203d31f7fa1ec350a24c63f7931a381087e15f21e83cd58a9fe53206ab:eyJzZWxlY3RlZExpbmVDb3VudCI6NDUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNlNDBjZjg4Y2IzY2IyMGFmZTgyYjZkMDZjYWQ5ZDBmNWIzNzE0YTc2NzkzY2JlMmIyODExMDUwYmUzMGNhMDEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdlZDg4NmM5MzJkM2VkMjViMmQ3NzA3YjJlNmEzOWFhMDFhMjBmMjU2YmY3Mjg5ZDBkY2E5MDU1ZTlkOGJhOWMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk2MWQ5NjFlNGMyNDNmZDE1ZDhmZTBkMmI4ZmU0ZTViZTc5MmQ1N2RjZWNlYzEzMTg3ZTRkNGVjNzQ5ZDAyMmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI1ZGFhZDk0YWJlNGViOWM1NzU5MGZlOThkOGZmZjQ3NjQ3Yzk5MjQxOGM0ZDVlOTIyZTlhMDcyMjBkYTJmMTEifQ"
+          "resource": "repo://apps/backend/src/lib/redis.ts#L34-L44",
+          "version": "repo-lines-v1:sha256:f1bfb3645a9f04091f1bbe36488526661c96d2c3fab3f4cee9c0ba6da9b0902d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNhMTM0YWI4MDliMjdkOGY4NjU2OThiMGZlNjg4Njg1OTY0MTgyYjVhNTJiMjMxNmE0YTQ2YzE2ODU5Y2YyZTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM1MjY3ZTVlMmMyMjI2ZTZlMGY4NmM1OTkzODVmOWRkNWFkZThhMWQyMzVhYWMxZmI0YWNhNDBiYmYzMzRhZTAifQ"
         },
         {
           "resource": "repo://apps/backend/src/lib/redis.ts#L86-L88",
           "version": "repo-lines-v1:sha256:251d383ba42fc1bee9e03dd46871ae21af0a724cce308725b4b5baf8642d17dd:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiM2E2YTMwZDYzNjY0MWQ0YTkwMWZjNmFlODAzZjU2ZWVhOWM2ZWZhZmUzZmEyOTVmNjU4ZTA2ZWE2ZjNhZmM5ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmI1ODBlOTY0ZjgzYTQ3M2Y0M2Q0NDM4NDYyOTQ5ZDY4YjU2MDBmZGE3ODdmMTYzNzQ1ZDAwZGU4OWNiZjM2YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiN2NiNzY0NGE0ZWY1NjgwNjIzNTVmZDBiMzVhMzExMmE4NjI2MWFhMDg3YjMyMTNiYzg1NjU5OGEyYTZjNGI5NiJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/redis.ts#L147-L166",
+          "version": "repo-lines-v1:sha256:fdd65a9d529d3c304bb1c5512f1413810a09cb7e882ab1b9a01ba372c7e90cd9:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY1MGMxYzkwZjI3OWFkNTEyNmVhMzNiNjU3ZTUzOWUxMjFiMmFjYjE3YjA5ZGY4ZWM3MGNhYmMxMGY1M2FiYWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2NzdkMmYwMzFlOThiNWU5MTFjNWFkNGZiOWIyMTg2YTkzMjUyMmU4ZjQ2ZWU0MGJhYmZhZTNkYTAwZmMxMjEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY0YjQzMmQxZjEwYjFkYjZhNzMyM2M4ZjJlMmI1NmZhYmE5OTY5M2Q3ODEwNmVmMGNjYTJhNmYyZWE5MjY3NzAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI5ZTUwY2JhZTZmNWVhOGRlZTQwOTQwZWZjYTE1OGNjZDc3ZjI1ZjcxODJhNWE4Mjc5OTM5N2NkZGNhOWJmZmQifQ"
         }
       ]
     },
     {
       "id": "claim_a8a1878b55644e7497a20cf420ab0d8c",
-      "statement": "Object storage is resolved by getStorageProvider to an S3-compatible provider configured through NUPHOS_FILE_TRANSFER_* variables, with a teamId parameter reserved for future per-team buckets.",
+      "statement": "getStorageProvider resolves object storage to an S3-compatible provider configured through MEXERICA_FILE_TRANSFER_* variables, and its teamId parameter is reserved for future per-team buckets.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/config/storage.ts",
-          "version": "repo-file-v1:sha256:904f4c4c495cff342fe404ee367840123984422d957e20eb51bdf44a79aca2ec"
+          "resource": "repo://apps/backend/src/lib/storage/index.ts#L14-L17",
+          "version": "repo-lines-v1:sha256:11cf047a55069cecca7f3c3c71272ab6ef22c90efc491ae5d05298a4c98ccc71:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNGI0NDU5YTdhODBjMGQwYzE5NzNlNTE1Njg3ZTE3MGM3MjY4Njg4ZDQzYmM3NWY0ZTM4NDdmODljYzAwNWZjMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODBmMzU2NzA5NzgwZmIzNzJhYzc5NTg3ZjJkY2QxM2E1ZTQ5NWIxNGUzNmIxN2Y5YTI3MzVlM2E1NTQ1Yzc2MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGY2NmNjZGViYmMwMGMyZmI0OTFmMDM0Nzc4MTY5MmRkNzE1NjAxNjE3NTBlMmMxNjFiMmI3MWNmZDdjYmNhZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODMwNGQ1NGQzMjM1MTdkMWM4MzQ3Y2E2NTkxYWFmMDgyZmMyOWZiOTAwZTEzNTcxYzYxNmNlNGM3ZDk3ZGVlNyJ9"
         },
         {
-          "resource": "repo://apps/backend/src/lib/storage/index.ts#L1-L23",
-          "version": "repo-lines-v1:sha256:ebaf71d65adf2ba3a095d74e5cc9891026eb1c42dc077d37197ce1aa3325a9c9:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM4ZDY3ZDVmNGZiMTJkMmQxZGFiYjZmNGZkODhhZGM3NGFkNTFlZWMxNmVkM2U3MDJiNDIxMjc0YjkxNzVkMDAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://apps/backend/src/config/storage.ts#L15-L30",
+          "version": "repo-lines-v1:sha256:405755338851c00ff578da3d567d66bb618f152b6e3ac9f228a460e35b1bc23f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMyNWY5N2M2MWQzNzYzMmI3YmMwODk3NGJjMzc3MDIyMWI3MGQ5NDM5MmU3Mjg0ZGQ5OTE2OGVhODg4NDM5ODQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk1YzFkNjdkM2Y2YWRmZWZiOWM1YjlmNTZmNWQ5YTRhYzFlOGNiMjZmZTFkZDM0MzY1MTNjNWEzZjA2NDhlMDMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU0ZTcwNjViMWQxZTZjZTc1YTEyYTY2NTM1ZjY5MDZlZDc3MzJmMDAxMDQzNDNjMWEwYWI1Y2NkOTBjZTE4NmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRiMzk0MzEyNDI2MzgzY2I0NDc5ZGNhNmIzNDVmMzg1OGYyYWZiYTdhMjFkZDFhOTU5NDhkNmViODkyYzczMWQifQ"
         }
       ]
     },
@@ -79,8 +95,16 @@
       "statement": "Secrets are sealed as AES-256-GCM envelopes under a key read from env vars, and rotation pairs the key with a `_PREVIOUS` key that still opens old envelopes until scripts/rewrap-byok-secrets.ts re-seals them.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/byos/secrets/shared.ts",
-          "version": "repo-file-v1:sha256:e4becf7e59206201ec79d7543d0243cdafed08bc9a243bc88eb2a471a1bd6bae"
+          "resource": "repo://apps/backend/src/lib/byos/secrets/shared.ts#L54-L58",
+          "version": "repo-lines-v1:sha256:d07c7a3e82ab3b5941c055aee3d5a0079aec707dccbae7866b905417e6e20910:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWI1NjJmY2ZjOWJhZjYxNDI5NjNiODc0ZWZiMzczMmIyOWNjYTg5Mjg1OTg3ZWMxNWYzNDNkNWNmZjYyNTEzZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzVlOGY5ZWVhZDZlYzIxYjg1YTJmZDQ4NzE2MDI1YmJhYTY2MDA4OGIzYWMzNjEyYjZiNmI0MzljM2ZlMjk4NCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzc5MjllOTFlMGY5OWMzZTgyNWRlNjliNDM1ZmI2NDg0ZDFiMGExZGYyZjQ2NTYxYWJmMWEyOWYwNDE4OGI4OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWJkODRjYjU5NTQ5NDAyYTc4ODUyMzc0YWFmOTY5MjQ1OTQ4M2MyYThjNWRiNWEwOGM1ZTFhYjZiNjNmOGQ1NyJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/byos/secrets/shared.ts#L76-L82",
+          "version": "repo-lines-v1:sha256:908d5eff9bdccec9bade00ecd1aec9c6136d52564416214bf9059c53d20d295a:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTk1ODRiNWQxNWJjYWRkNzUyNGNiMWE4MGNhMWZhNjllZmM3OWYxNTEzMzk2YzJkOTZjMTQxYWM5OTlkNGQ5ZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZWJmMGQ3MjA2MDIzZTgyZWU4YWZmZjIxNWEzNWQ4ZjQ2MjkzZWViODEwNDQwNWNkODNkZGRkZmU4ZTFjNmJlYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDEwZDcyNmFmYTIxN2UzYzRjZmI1Y2MzMTk2ZDMyZjBiOGNhNDE1ZmIyZWFkYjMzZDhkOTg4NDBiNjliYTFkNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDNiMGJjZWZjZGIzZGYzNzViZDhlNmViYjBlZWNiODU5YWVhODU4YjhhYzE2NzAwYWYwMjQ4ZjY0OGEwYzgxMSJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/byos/secrets/shared.ts#L98-L99",
+          "version": "repo-lines-v1:sha256:31dea1591587b0c1917e455c953e87b67eea9112aa4a712d21f6b96373ef80b1:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTYxNDE0N2M5MDY4MDQ3NDM5N2VjMDJhMjc3YmM1MDU4ZGUzYzMzOTBmNGIwNTQ0OGI5N2Q1MjZhMDBiYjJkZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNWI2NTlkNTI2N2NmNDc2ZTE0MTc2MGMwNDFmYmY4ZTk5MDgxNDU0ODFiYWYyOTczNmVlODM2NTM2ZmE1NjllNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmE2YzUyNDk0Y2EyYjY0NmNkM2ZiNGQwMDg2MmUxOGY1NjI5NTk4MWJmMDRhZGI4N2ExNDNiODM1NzgwNjRiMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTJhNjVhZjhiYmU0MTg5MzVhMjU4Y2ViM2EwM2Y4NzhkZDkxMDM0Mzk4NGJjMzU5NWEwNzg3NmZhMjMwYjhkZiJ9"
         }
       ]
     },
@@ -89,8 +113,28 @@
       "statement": "The Mexerica Vault keeps only device public keys, ciphertext and HPKE-wrapped item keys on the server, never private keys or plaintext, with limits of 50 devices and 1000 items and a 30-second per-user write lock.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/vault.ts",
-          "version": "repo-file-v1:sha256:17b1aa341009ca9d670dc87e43ada8488a12fce2c41830f84426781a5b35f1ec"
+          "resource": "repo://apps/backend/src/lib/vault.ts#L1-L6",
+          "version": "repo-lines-v1:sha256:d9019d77829225a97c2ac47716688f1e0fd6b25bb4c48d34e11da211697f0bbf:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWFkYjM3NWE5ZjQxMWNkZDFhOGZmZTIxOWVhNzZiZDhkZWQ5OTVjYjYxOWI1NzZiOTExNzI5ZmFlODAyNDM1YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYmU0NjZkN2ZhYTk2OTlhYzNlYWU4YmIzMjJkYzdkOThiN2Y4ZDM5OTJiMTU4ZGIwNmQ2ZGRmYjAxMGZkYjk0YSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMGE5ZThkZjI4OWZjYWJhOWIzNzA5ZmEwNmNhNDI5ODcyZDEzNGY4NWI0ZTY5MjBkMzgyOGM0YjFkYmI0MGZiNyJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/vault.ts#L24-L25",
+          "version": "repo-lines-v1:sha256:0bf232e7b94cfcd2602d719b1444bb20d845fbe71946e8028b3fad4cf9efb81d:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiY2NiYzczZGI2YTczZWYyNzA1MGJlMmVjMWI5NjBhYzMxZDE4ODRhOGExN2EzMTc1NDdkZDQwZjlhZmE1MDY0YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNWEyZjdlYzlhOGEzYzBjNjU5OTNkNzExYTZjNjQ2ZjUxMDNjMTg3YzBmNWY5M2QwOTk2NGY0MTJjNzBhNzUxNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTJlNDJlMGJjOGFjYTRiMmExNzgzNzYzZjJkNWFhMmQyMGI0OGIyM2RkNmEzN2FlNzRiNzcyZDU4NzczZGVkMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTJkNDY1ODE5YTEzYWUzOTViYWQwMmU5NGRlYTdhZTcxN2E5MjQ2NjI5MDI1ZDM4YjZhNWMxMjNiNWEyZTI2YSJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/vault.ts#L53-L53",
+          "version": "repo-lines-v1:sha256:3588c4f739b6766086e44a82f1f7a4ae59c192dbfc47cf4995ad17b8fa336af8:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzU4OGM0ZjczOWI2NzY2MDg2ZTQ0YTgyZjFmN2E0YWU1OWMxOTJkYmZjNDdjZjQ5OTVhZDE3YjhmYTMzNmFmOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzU4OGM0ZjczOWI2NzY2MDg2ZTQ0YTgyZjFmN2E0YWU1OWMxOTJkYmZjNDdjZjQ5OTVhZDE3YjhmYTMzNmFmOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGY1YzExNTU4NzAxYjM3OGMxZjZmMmIyMDNiNzk1ZjNlM2U3NDNkYTU1YjVlOGU2MmI5YmZkYWY5MjY0OGIyOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWQzZmUyZTZjOTQyZGU1ZmE0YWI3ZDRiNWEyZjA2Zjg5OGM3MzQ0MDU2MTJiZGMwMjVmOWE4ZGI2ZTIzMDlmOSJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/vault.ts#L134-L135",
+          "version": "repo-lines-v1:sha256:46286825ba4930a045ba2222b08adea9a2cf1344948369eca52a28287d33c7ec:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTBkOTlhNWZiODkyMWY0YjkyMDUxODU1ZGEyNWQ1MjQ4ZDY4MzQzZGJlYjE5MzY2YjEzMzliMDVjMzk4ZjIyNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODAwMThmMmU4ZjY1MTY3NmY1ZDNlMjNlYTJjZDczNmZjZjFhNTBlMTY4ZWUxYzFmNzM4ODE0ZWNjN2FiYTVhMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWNlOWY2MWQ1NTA1MzFhYWNiOTAwM2E1ZmY3ZmM2M2M2ZGQ4NTY2MmU2YjU4NmVkZWE5ZWZlYWIyY2ZjZjlhNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDU1MzM1NjMwOWFmOWQ0MDI4NGM5YjQ2YjU3MjA3YzkzZjlkOGRhYjhjNzViZTQ2ZmEwYzBmODdlM2NhYzZiMyJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/vault.ts#L272-L273",
+          "version": "repo-lines-v1:sha256:5e5674419a90facecbee3718638c4d272e5cc7164fb70c53cbbbe7e181ac3b16:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODI4MDkwNTAwOWI5M2Y4M2ZhNWY5ZGZkNjQ3YjgxY2E5NmQ2NmYwMjVlYTQzYWNjNzNmYTAzNzk1M2U3NjQ1NSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNWI1N2YxNWViZWVlYmJjNDk0YWI4NzEzMjI4NjRiNGUyY2NhN2I0ZDA5MzMzMDQ3ZmI1NTMyYjE4NGI1MGU5MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmUwZTZiM2Q0MGEwNTYwYmYxZDEyZTk4YTMzZWQ3YmE5MTJlNTIzZmExNzhlYzE3MGY1ZGFiOWI4YWZlYmE0ZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDE3NWViN2ZhOWYzZTM2MDZlNjU4MGMxYmNmNWZmN2IyMTgwYjEyYzFiYTg0Nzk1NDI1MjhhNWU4MzA2ODk2MiJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/vault-lock.ts#L12-L13",
+          "version": "repo-lines-v1:sha256:69c979994e35983616d6884087c00a2055d911871036f81ddc69a4af830d89ef:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMGFkMTJkYTAxN2Y1ZDE1MTIzZGVhOGYyNDdiMDJhZjI1N2RjOWU2N2M2OGM4NzRiMzg2OTU4ZGYzNjYyNTEyZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjkzNjMxNTFlYzk1MjZhODAyMjk5NTJiNDIyMTRmZWUxMTdhYmRkZmNkYzdkMmE3ZjUyMGEzMzk3ZTQ0MWVkOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTljOTcxMzlmYWU3ZmI2NWJhYTIyNzE2ZGUxOTc5MDkxNWU4MmIyNjQyNTJmOWFiOWY4Y2U2MWQ3YzMxMDhlNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjY1ZTQxNTVhOTczMzNiZTI0ZDk2NzE1MDNiNzM5YjhjODQ3ZWMwMWNhNTlmNDZkOWVlMWMyZTA5ZWQ0ZTczNiJ9"
         }
       ]
     },
@@ -99,24 +143,20 @@
       "statement": "A credential card requesting a single secret can direct Desktop, iOS or Android to save it to the Vault instead of posting it to chat. Older clients retain the file-card fallback. Local command output and the runtime adapter mask known Vault values; this is not a guarantee for transformed data. The private project notes keyring is reserved: generic deletion and computer reads are refused.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/mexerica/vault-secret-card.ts",
-          "version": "repo-file-v1:sha256:ddaa41379110ef92732cf6103c0ee6fa48c2f32f17934b53a05d73c53182bcbd"
+          "resource": "repo://apps/backend/src/mexerica/vault-secret-card.ts#L1-L3",
+          "version": "repo-lines-v1:sha256:4e88f5e5b9c3b90ac3b4b7509082f7fbd759b8646f4faee5049ad795516d53fb:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTI0NzdlYjBhMjg4YWRhNGM2NGFhNDk2NTY1NDNjNjQyMzZkMzhiZWVkZDdhYjVjNDUwNzlhYWQ4YTNhNjE4ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzQ3NjY3NWFiMDhmNTM4NWY0ZGIzM2QyNTc1ZDE5ZDQ3N2RhMDJhZjQ3NmEzZWJkMWVlMjY3ZDMxOTA2NjEwMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjVlMzEyOWM4ODE1Yzk4ZjkzMGE0M2E1MzQxOWYyZmUyMmU1ZjAxNjcwMzYxZmU5NWU1YjhjMmNiOGVjNDIzYSJ9"
         },
         {
-          "resource": "repo://apps/backend/src/mexerica/vault-kept.ts",
-          "version": "repo-file-v1:sha256:afda2b450840e34d49a197dcd556a098062143647ce3549713969264415313f0"
+          "resource": "repo://apps/backend/src/mexerica/vault-kept.ts#L1-L4",
+          "version": "repo-lines-v1:sha256:2b88630f9af6cb31523ef5469e144a4d523fc3d64cf6b8f19883ea13769c6544:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTYyNmRhYWI2MWM1NzQ5OTliYTViNjg4M2E2M2EyMjYyYTE0MzUxNGE0MGY2M2M0ZjZjMDQxYWVjNGMwMzBmYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTA4YmY2NTE0ZDA0NTJhNGEyNzIzYzA5YjQ5MDA2YmY3NDg3ZmY1YTU3YTkxOGM0MmEyNzNjZWE1OWYyMDcyOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDg3YjJjZDAyNDc2MmE3ZjUyNzI0MWE4Mzk4NzQ5MDM3ZTkwZGJlYWJlNzcxMzkwZjE5NmZjYjE2ZjZlOGU1YiJ9"
         },
         {
-          "resource": "repo://apps/backend/src/lib/agent/tools-skilled/local-vault.ts",
-          "version": "repo-file-v1:sha256:e1f4858f788cc12104b1ed40580850ee3b9352ef2dccd5813a5f313e6303abac"
+          "resource": "repo://apps/backend/src/mexerica/vault-kept.ts#L9-L14",
+          "version": "repo-lines-v1:sha256:f3ec25414a8d6445b4825f3da85349e09809358d464abe7d448adddfd71246e8:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWYxNThjYTFkNzhjNTUxY2MyNjE5Zjk2MzIyZjMzZmExYzA4ODczNDBhZjE1ODc3ZWIxZTUwOTRkMDY5NTQzYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYThhZTFmNjZmMGI2MTkwMjYwMTg3NmUxNTA2ZmUxNDgyMjBjZDM3NmJkNGMwZTM4Yjg0MDYyOGI3YjA5YjdlMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjQ4ODU4ODc0MWNmZmI3MzZlODQ3MjhkMGQzODI3MTBlMGYyZjg5Njk5ZmRmMzA5OGFiYmQ1M2M3ZWIzZDg0OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjEsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSJ9"
         },
         {
-          "resource": "repo://apps/runtime/image/acp-shim.mjs",
-          "version": "repo-file-v1:sha256:1aa6990c82c1471efade15ae62a7fb3130bec4ac84e60d15a423a477ceaf1f25"
-        },
-        {
-          "resource": "repo://apps/runtime/image/mexerica/vault-mask.mjs",
-          "version": "repo-file-v1:sha256:55c44ee296b79ac028073d27b92a698622c0da221dc1b4807f348d31693bebe4"
+          "resource": "repo://apps/runtime/image/mexerica/vault-mask.mjs#L88-L100",
+          "version": "repo-lines-v1:sha256:0e745dcc9352aa41d25867b5289a31def987828efa91cd6f22cb8eae47a2be0b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFjNWU5OWNhNWMxNTIzNjU1Y2JjZDBiMGYzNTc0ZjkyODllNDIyMGY4YWYyNjRhZGZhOGFhOGQxZDhiZjllMjciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdmODhlZWZmNDUxMDU1MjM2NjQwNGRhNjU5ODljNjY4MGQzZmZiODQ1ZGQyZmJkYjFiNTgwNjUwMmZmNjhlNjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM3M2ZiYTk5ZDI1Nzc1Y2I4YWU4ZjRhZTAwYmQxYTcyNTY5Mzk2ZmFkNWJmYjE3NzM1NmVkNDJjZTMxNzRjZjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFmNjE0YmZkMzJkNmMxYzFlMTM0ODdkNDU3ODk4YmY5MTgzZTY1MjkxOTc0YjlkYWY5NmFhMjM5MDVhM2M0YjQifQ"
         }
       ]
     },
@@ -125,30 +165,30 @@
       "statement": "Only a person can use the optional version 2 Vault entry API; Bots and tasks cannot access it.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/mexerica/vault-entries/routes.ts",
-          "version": "repo-file-v1:sha256:103f90ca3bc1862f1a82322c2e5524ea3a8b86a9bed3989574138a4ac408f32f"
+          "resource": "repo://apps/backend/src/mexerica/vault-entries/routes.ts#L1-L3",
+          "version": "repo-lines-v1:sha256:6bdb6577367fadf3badbfe65848cff2e15eb8cab93c8fb31c60baced0404fbb5:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzU1YWQ2ZjJmYjA3MjNjNjRkM2I1ZDQ5YmNiODcwMWNmNzFmM2E3YzZjOTcxYTU1M2JmYjk4NGU0NWIxYzc3ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTMwYzFmMmI0MjJhMTRiOGZjZmIwNzM3ZDYzYjU1OWFiODhhMzkyNmE0ODNjMTgzMzE0ODQyNjQ0NTIxNWQ5ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMGRhNWZjOWE5OWNjZDc3ZGNkMzFlZDFmYzIzOWQzNThmOTdiNTNkYzk1YTI3ZDJhNDRmOTQ3Yjk1Njc5MDMwNCJ9"
         },
         {
-          "resource": "repo://apps/backend/src/mexerica/vault-entries/routes.test.ts",
-          "version": "repo-file-v1:sha256:05eb639169761b88dd66f973c0428567fe7e0729e679c9f9715d1eab354012ed"
+          "resource": "repo://apps/backend/src/mexerica/vault-entries/routes.ts#L81-L84",
+          "version": "repo-lines-v1:sha256:ad9d5ee073f0e9b55dd26558948bd5191e518187c268309bcb9885ef571027dd:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTM3NTI3OGZiNGZmMGY5YjE1NmQ3ZjdlMTk5MjljZDdhMDAwN2ZkZjk5ZDIxNzhkZjJhNTMzZjNjN2QzNWFjYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDQ5MWI3MWM5Y2RkZDQ3NzkzOWJhYTNkOTZkNzFkMDExMGI0MDFhNTU2ZTA0ZmIyY2E3OWU0NjZiN2NiZjM4MCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDQwZWQwNDAyNDQyNWI4YmI1NzY2Y2IyZGQ4YjJlNGNiM2EzZmYxODBhYmUyMzcwMmJmMTdkNDVjODQ5MzhjOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjRiZDBjN2Y2Mjk1NzhjZjRjZGMyMmQxMDA3OGU2ODM5ZTJmMjRkM2Q3YjllZGM5ZjJkYzljZDQyNzU3NjdiOCJ9"
         }
       ]
     },
     {
       "id": "claim_43738af386f25264a0395eb943906379",
-      "statement": "Typed entries use separate sealed summaries and bodies, lowercase IDs and revision checks. Desktop rejects a mismatched ID.",
+      "statement": "Typed entries use lowercase UUID IDs and revision checks, and Desktop refuses a server answer for another entry ID.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/electron/mexerica/vault-entries/client.ts",
-          "version": "repo-file-v1:sha256:44a8aafa7f1b45519bfbf4d1ed029d3030611448ef314454a56e2e22965414e5"
+          "resource": "repo://apps/backend/src/mexerica/vault-entries/routes.ts#L59-L61",
+          "version": "repo-lines-v1:sha256:2c2167ec5e033077d328763aa4edd97d055bf2a66d6f4f779b73498ff87e389a:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZGQ5YzVjMjgyOGYwYWE4YTg0NTcwMTE2OTJjOWYxNjg2MGRhOGYxZmY0MGYwNWY0MmVlYmQwODE5MWE2NjdmZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2QwNThjZWE2NjA0MDhiYzBjZDQyMDJmZTUxNzFlMDc2MjBiODQ4MmM2YzVhNGVhMGRkMzE1NjNjN2VhNzhiMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODEwODBiOWU3ZDk1ODA0ZWNjZGVhZjVkNTdlNjk0NjU0ODFhYzhjODU0ZTI0NWNhZmQ2NjY1ODRiNmEzMDZkNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmY5NWFlYTBhNTRiMzVkOGNlZmU3MTM4ZjQyOTE2YWYxZDRmZjcxZTIyYzI0MTFmMTBkNzk4ZTI4MGM1NzdkMyJ9"
         },
         {
-          "resource": "repo://apps/desktop/electron/mexerica/vault-entries/client.test.ts",
-          "version": "repo-file-v1:sha256:1a14ac0c83ae21c2ad8019523ec44f671e0d374f0b0dd2e994ee234505a2196c"
+          "resource": "repo://apps/backend/src/mexerica/vault-entries/routes.ts#L72-L73",
+          "version": "repo-lines-v1:sha256:fed14c44e34d6990881041a9752c246a098772b3eb41b6aa55761799f7b9c33f:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDJkNjM4ZTNmMGY4Zjk5ZmE5YzQyOTExNDM3NWFlYTk5ZjY2MjkyYTUyNDM5YTJmNTQ1MjFjNDM4NTYyNWQyMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTY2MDZhMmRlMzc2OGYyZGE1MmYxYzVhOWExNzk5YTMxNDhhMDZiMzlkM2QwZjNkNzc2MWVjMjNkZTM0MWViMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiN2U3YjQ2NjE4NTIzZWE5M2U4OGM5YjlhNjVlYzYxNTFmODU4YTkxMzVhNTc4NjA0ODU3YTQxNzY1NTNjMmEzMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2VkODUzYjc2Yzg5ZWRjOWUzZjEyMTc1NDEyOGVlNWM4YWZjNmQwNmM0NGNmNWZjYmE0MjdlYjU1OTUzMjQ2YyJ9"
         },
         {
-          "resource": "repo://apps/backend/src/mexerica/vault-entries/store.ts",
-          "version": "repo-file-v1:sha256:fd256da5007088088552ff2f1693610aa80080d8e7631d8a24ff18882861e799"
+          "resource": "repo://apps/desktop/electron/mexerica/vault-entries/client.ts#L181-L183",
+          "version": "repo-lines-v1:sha256:99f53e01946299e897ee4aa3fb7206e368be5e81512dd5c88927eb7374b88d7b:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWU3OGRmMmI1ZmI5MDdmYWVkY2YyYTkxZTQwOWY3MjcxZWYyOTg3YmUzODVlNzgxOWU3MzU2M2FjMmM3NzQ5YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYmM0YzQ1MWQ3ODJjZGQzNjk0NGVmOTc2MzQ5MDU1NTMxNWM2ZjUwYWM5NmRjZWU4OTVjNzk2ZWYzOGMyYjljNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTNjY2M3NzU0ODU3NTZkZjk3YmZhNzEzMWI3M2FkYTljZjkzMGY1ZjI1ZDg1N2U5MDRkODAzMWU1ZDQyMjlmYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzg2MDkxODIxMjc2ZWMwOTgzMjM5MTZkMDllYjlhZDU2OWM1NWFiYTQxNDRlMWE4MWY3NjY4MjRkMjcyZTIwMyJ9"
         }
       ]
     },
@@ -157,16 +197,16 @@
       "statement": "Entries and legacy items share the count limit and lock; account erasure covers typed entries.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/mexerica/vault-entries/legacy-link.ts",
-          "version": "repo-file-v1:sha256:6648437a3d6472f4cc884b7e028d6b9a4433bc7f171ad02fb7890d4bdcba5e08"
+          "resource": "repo://apps/backend/src/lib/vault.ts#L270-L274",
+          "version": "repo-lines-v1:sha256:b907f61536bcb2ca22bae822ea9da1a8c85b8fcf64bbdf7f207445f46e929569:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiN2U2YzZkMjA2ZTIzMmIwZDE4MjllYzNjOTA5NjdiMWZlMzlhODA1ZThjZDA0NDU2ZGE0YmQ2MDRhMWIyN2NmZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWNhMGFkODM4MzhkMzYyMDRmYmIxY2NhNmE3NDU3YzU2MjBiOTY1ODEwM2QyOTRhMDA3NzZiMWU2OTc3YWU5OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTIzMjVlMTA0OWQzOWEwYzY3ZTEwYzU1ZWFjNjJkN2UyMzY4MGJmZDQzYWRiNGM2OTkwNjllZTA0ODI5NDJjMSJ9"
         },
         {
-          "resource": "repo://apps/backend/src/lib/vault.ts",
-          "version": "repo-file-v1:sha256:17b1aa341009ca9d670dc87e43ada8488a12fce2c41830f84426781a5b35f1ec"
+          "resource": "repo://apps/backend/src/lib/vault-lock.ts#L12-L13",
+          "version": "repo-lines-v1:sha256:69c979994e35983616d6884087c00a2055d911871036f81ddc69a4af830d89ef:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMGFkMTJkYTAxN2Y1ZDE1MTIzZGVhOGYyNDdiMDJhZjI1N2RjOWU2N2M2OGM4NzRiMzg2OTU4ZGYzNjYyNTEyZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjkzNjMxNTFlYzk1MjZhODAyMjk5NTJiNDIyMTRmZWUxMTdhYmRkZmNkYzdkMmE3ZjUyMGEzMzk3ZTQ0MWVkOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTljOTcxMzlmYWU3ZmI2NWJhYTIyNzE2ZGUxOTc5MDkxNWU4MmIyNjQyNTJmOWFiOWY4Y2U2MWQ3YzMxMDhlNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjY1ZTQxNTVhOTczMzNiZTI0ZDk2NzE1MDNiNzM5YjhjODQ3ZWMwMWNhNTlmNDZkOWVlMWMyZTA5ZWQ0ZTczNiJ9"
         },
         {
-          "resource": "repo://apps/backend/src/mexerica/team-data/vault-entries-data.ts",
-          "version": "repo-file-v1:sha256:911e2661faaa3b05b5315c52661038eb77f6a383c6436a5b5ffc2a7257dffe66"
+          "resource": "repo://apps/backend/src/mexerica/team-data/vault-entries-data.ts#L3-L5",
+          "version": "repo-lines-v1:sha256:900f31575c2e12be06b179b7b031b7858cef6ae12010968d4fff21940b4f7854:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjZkMWNjYzBmNDMzNmNkOTAwOGZlYTVmZjYxMzBjZTdjNWZlMzBjM2M4YzhkN2VjMTA4MWFhMTEzNWE5ZGZhMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDQ1M2I4NDdkOWI0ZmVjMmIzOThkZjkwZWQzYjk5NTMzYzdmOTVkNDEzNTM4M2MwZDUwZGE4MmI2YzJiZGI2ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjIsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjljZGEwNTQxZDdjZWU2OGUwM2M2ODZhMWRmMWQwZDA2NDVmYTY3NGMxNzY5YTg5MGRiNzg0OTY1MDY4NGRkOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTljMDg3MzdhNWY0OGYyYzljYzZlYmVmZGVmZTg2YTE3NTFkZGViNDgzZDU0NDI2OGVhZjAxOTBiZTI3OTIwMyJ9"
         }
       ]
     },
@@ -175,20 +215,12 @@
       "statement": "Device removal preserves a last recipient and marks affected entries for key rotation. Desktop rotates only entries it can open.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/mexerica/vault-entries/legacy-link.ts",
-          "version": "repo-file-v1:sha256:6648437a3d6472f4cc884b7e028d6b9a4433bc7f171ad02fb7890d4bdcba5e08"
+          "resource": "repo://apps/backend/src/mexerica/vault-entries/legacy-link.ts#L30-L47",
+          "version": "repo-lines-v1:sha256:1aa88f69cda25bdc419d027a45795f0994b92ac364dd6b9876b68ccfedb3e714:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU2MjY3OTM1ZmM2MzM0NjVkODQ4YjQwYTRlZDY5NjdlN2I3YTMyM2Y4MWNkNTNjMTEwYWUyMTAyOTY4N2FhMTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU2MjY3OTM1ZmM2MzM0NjVkODQ4YjQwYTRlZDY5NjdlN2I3YTMyM2Y4MWNkNTNjMTEwYWUyMTAyOTY4N2FhMTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIwYzgxY2Y4OTgyYTU1NjE0OGY4YWE2ZjE0MzA1MWIwMTk5NmNlNjg5OTg1YzI3ODVlMjYxOTY5YjdhOTIzNDYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         },
         {
-          "resource": "repo://apps/backend/src/mexerica/vault-entries/store.mongo.test.ts",
-          "version": "repo-file-v1:sha256:b61f284e848f1f93b58dbb2c6dea85428c4366bc00e46c5526c989e48b58bdf9"
-        },
-        {
-          "resource": "repo://apps/desktop/electron/mexerica/vault-entries/client.ts",
-          "version": "repo-file-v1:sha256:44a8aafa7f1b45519bfbf4d1ed029d3030611448ef314454a56e2e22965414e5"
-        },
-        {
-          "resource": "repo://apps/desktop/electron/mexerica/vault-entries/client.test.ts",
-          "version": "repo-file-v1:sha256:1a14ac0c83ae21c2ad8019523ec44f671e0d374f0b0dd2e994ee234505a2196c"
+          "resource": "repo://apps/desktop/electron/mexerica/vault-entries/client.ts#L279-L283",
+          "version": "repo-lines-v1:sha256:0a84a6991dc7045f665d1526413b3d32adde37fa3b0bae93f42d4d02c48ba022:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiM2EzMTg3Nzc3ZDhmNDI3MmZiMGM1ZDIyMGNlMTMxNTlmNDA1OWY3Yjg5NzZmZjk0MDMyNjc4ZmRiNzUwN2NhNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNGZjZGNhNjZjZTUxMzBlYmM2NmI5YjA1NmZlMDY0ZmFiYzAzMjRiYTRiYjhkOTE3OWY3ZTZlODM0YWY4NTJiOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzczNzRkZDI0MWY5ZGI5OGY2ZWEyYTg3MDU1NzM4ZTU5OTBhNTUwMjZlZjFkZTlkNzFhYTY0NzAwOTI4ODExMCJ9"
         }
       ]
     },
@@ -197,20 +229,16 @@
       "statement": "For new Desktop crash reports, the backend keeps a single allowlisted metadata record in MongoDB, with a seven-day TTL and no retained minidump or duplicate native crash event. Legacy storage is not migrated or deleted.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/crash-reports.ts",
-          "version": "repo-file-v1:sha256:72bd5f341994d4f01f72d0a4c4950fdf3893519a8980c646c64cb980f3ea1f12"
+          "resource": "repo://apps/backend/src/lib/crash-reports.ts#L1-L2",
+          "version": "repo-lines-v1:sha256:d82a914e384cc62a2457e37acb5de686b8f28a0180e1d5c6f730f2ccc0f44477:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWFkYjM3NWE5ZjQxMWNkZDFhOGZmZTIxOWVhNzZiZDhkZWQ5OTVjYjYxOWI1NzZiOTExNzI5ZmFlODAyNDM1YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiM2ZjYzY3ODdmNWJmMzkyM2U0MjgzZjYwYWI3NzhjNDJhNGY4NzAzNzVkMmZlYTYzZjdkOTk2NjZjMDdmOTBlZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTZlMjQ5OTE0ZTlhZDQ5OTQ1ODc4ODE3YTFiNDAzZDRkMWFhMjE3NzUxNzcxNjY4NzI3MDc0YTdkZmFlZjQ5YiJ9"
         },
         {
-          "resource": "repo://apps/backend/src/routes/desktop-crash-reports.test.ts",
-          "version": "repo-file-v1:sha256:ac7b98a20a89729e088dae5d0cacb1270d0b3a526a97f994b8379a6f15af8cb9"
+          "resource": "repo://apps/backend/src/lib/crash-reports.ts#L17-L21",
+          "version": "repo-lines-v1:sha256:b92b05bc6c8058487095caa35c2331ca4ed67b3475aad77c9f39e72fcac0bf81:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjYxMjJiY2UyOTA2MWY1MmNhMmNkYzJlMjZjZGExOTMwNjJkZjY5ZjI5NmFhZDU4MDJjMDcxNmZjOTdjOWM0OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOGZkNzNlYTA2ZmRmMDQzZWNlODEzMjJlZmVjOTNiNGUyMzcyYzMxYzMxMzBhZDNhMDVmMGVjZWQwOTgxNGE0YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMWJiNjdlN2UzNWMzNGI4MTlhNTlmYjA2YTNlYTE0ZjQxNDJiMTU1NGVlNGQ5NDZmMTg4MWIzZDg3Nzk2NTA1OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjViNzFiMDhjYjg4NGM0NWY0MWIwNmUwZWQ0ZjQ2YTBlNzZjZjQ3YjMyYmFjODRjMWNiZTRjMzIyNjI0NTczMCJ9"
         },
         {
-          "resource": "repo://apps/backend/src/lib/crash-reports.mongo.test.ts",
-          "version": "repo-file-v1:sha256:f26ac6a469bf7b46ba54098dbe566feb0f8a676fb19ca017c8c1bcad913cbbee"
-        },
-        {
-          "resource": "repo://apps/backend/src/mexerica/team-data/origin/catalog-first.ts",
-          "version": "repo-file-v1:sha256:24d19267239b131b0e076d2da65987d07c4b6f5dcf768f467e18e0b3df6f737f"
+          "resource": "repo://apps/backend/src/lib/crash-reports.ts#L40-L47",
+          "version": "repo-lines-v1:sha256:64470d63206b2db125596c42b763751d6c5abe7f89d16a2484c9f39c11a22721:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTBlNTFmZDgwY2ZlZjliNTAyYzM0NDdhMTZhMWI5ZmE4NzRkNWE5ODZlNjYwMjIyYmQ3ZWVjYzRhZDE4YTUwZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjQ5YTMwZDk2ZGRhNjIzMTUzM2MzMmEyMTkxZWUwYzg2ZDQ3NjBmMTBkMTFmYTU3ODM2MjU0MjgzMjI3YThkMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNWQzZTJmNzZkODIwOTk2MWMyZTNhNmNhM2NkYzM4NjdiODhkYjdmNzY5ZGY5ODI5ZGQwNmZhNmNjOGE1ZGE1NiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2E0NjFkYzU0NzNjMGY2ZDFiZDkzNWQyMTkwMDBlYzJlNzA0NDllNTY3NzliNGRkM2UxN2UyMTE0OTNmNDhiYiJ9"
         }
       ]
     },
@@ -219,12 +247,12 @@
       "statement": "Desktop exposes typed entries in Vault settings on supported servers.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/views/settings/VaultSection.tsx",
-          "version": "repo-file-v1:sha256:e171bbf4db5c524efbbc9075c7523e73ea3832b63e0b6cac25d40f5dcce69134"
+          "resource": "repo://apps/desktop/src/views/settings/VaultSection.tsx#L47-L50",
+          "version": "repo-lines-v1:sha256:3abc5248eaa59cbcf2068a24354516b3dff75ada0ae10c69dd4ab8f9213e77ed:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzM3NmJjZmU3YzhkN2VlYzg1NWUwMTk3MmM5NTBjMjJlYmYwODhiNzQzMThkNDUxNDBjMTBlZGM4ZjQzMGNmNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTdlNzNlZjQxNzE4ZDdiOGZiMmE3NTAxYTYzNjhmZjczNjljNmU5N2I4OGRhYjY1MmY3ODkyYjUwY2QyMjcwZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzEyYjJhN2JlMTdiN2RlMWYzMzc1N2Q5NmQ2NTMyODQ0ZGM4NWYzOTUwNjMyNTE0Njk3NDE3NjQ3NmEzOGM0YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNWYxY2U5ODYzNDUyY2U3MGRlYzdmMjliZTZlNzZlZjlmZjE4NzY2NTZjZmU5MTQxYWI1MzdlZmNmYmI5YmQzOSJ9"
         },
         {
-          "resource": "repo://apps/desktop/src/mexerica/vault-entries/VaultEntries.tsx",
-          "version": "repo-file-v1:sha256:fba7fc60325ebde95c97772a4f8367790932becfe4712ab16af2d1c7836ac1f9"
+          "resource": "repo://apps/desktop/src/mexerica/vault-entries/VaultEntries.tsx#L48-L51",
+          "version": "repo-lines-v1:sha256:77ffb75869e8c18ac0687e4dfe686e304215b8e6113f22a682a3548e52c30a60:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjEwZDcyYTNmNTg5ODQxODI3NDUxYzA1NGJlMTkyYmFjMmIzNzViNjZjNTZkZTQ5NzVhMDZhYjBjZDM0ZjFlNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjIzNTI1ODljMzRkM2M2MDY4NTkzMWI2ZWNjNGQ1MDk5MWE3YzU2YzhmYmEyODk0MTE0NjU3NjkwMjcyY2FjMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2I1Yzk2YWM0NDEyNDk3NjMwOGE0OTExMzQ2YTQ1ZDY4MGU0ODBmNmJkZWE3ZDYwYTlkNTNlYzlmOTMxN2YwZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzQxOTA1M2JlNjZkNjRhMDRjN2VlZjU4MThhMGZhYTYwODkxNzcxOTEzMmM5ZTVhYjlkMTBmNWY1NzUzM2IxYiJ9"
         }
       ]
     },
@@ -233,16 +261,16 @@
       "statement": "Encrypted document uploads wait for an entry save; the Vault lock protects quota checks and the sweep removes unclaimed or detached files.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/mexerica/vault-entries/files.ts",
-          "version": "repo-file-v1:sha256:b7d841004a076ec084e77d3436b4ac63169700c2457cdd585a7a2636e27bd05d"
+          "resource": "repo://apps/backend/src/mexerica/vault-entries/files.ts#L1-L5",
+          "version": "repo-lines-v1:sha256:29517eba850dcd2c85c709e3e1d2c0eed86430d9817e2d1d94a465f682002d3f:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmIwNDBjNDRiZDEwMDVkOTJiM2UxZDNiNWJkZGIzYmNjZmViNzliMWQ5ZmIyMThmNjA3ZGJlOWQ4N2QxODUwOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTg0YjJlZmIxNGM0MTY4MzliMzcxNTQyYWRmYTlmMzRlNjk3OGY2N2RlZmUxMDU1OTczM2EwNGY4MTRjZGQ1NSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmRhYTlkZTM0MTY4MzM5ZjRmNzZjNGMwYTE2MGZlNGU1MDlhNTM2NDg3MjIxZTM4MjA5Y2YzYzUwZTVhNmQ1YSJ9"
         },
         {
-          "resource": "repo://apps/backend/src/mexerica/vault-entries/files.mongo.test.ts",
-          "version": "repo-file-v1:sha256:60311c0d766a11335deaff0b5377710b5e45ebbc0510799874efd5028c52b0ea"
+          "resource": "repo://apps/backend/src/mexerica/vault-entries/files.ts#L152-L153",
+          "version": "repo-lines-v1:sha256:a23fb18e0ac67c71ef4ef61bef685ae71a8697c815720f8daed287caeec51766:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiM2U0NGFiZTAxOWQ4ZjE3OTFlMmRkMjEyYzEyOTMyMGU0ODhiMzZjNjg1YTY2MDY3YmJhZjdkMmVmYTk5ZmY5ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjkwY2ZjNDVlZGNmYmQ5OTc3Nzc1NjBiYjZjNjY0MTcyN2E5ZDQ0ZWIxZDU5ZWM3ODBhYTNkOWZkODZjYTRiNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWZjMjUxZjliMGI2Y2YzMWJmZWJhY2FiMGFkNDdmZDAzNzU1NmY0ZWM4NjYzOWYxZjVmODNiMzhiMWViYjlmYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTMwNmE3Nzc5MmViYWM5YmRjOWZjNzcyNWY4MGZhMDA0NjZmZmEzZTY4NmNjOTcyZDVlNDQxMTFmMzNmYmMwZSJ9"
         },
         {
-          "resource": "repo://apps/backend/src/mexerica/vault-entries/store.ts",
-          "version": "repo-file-v1:sha256:fd256da5007088088552ff2f1693610aa80080d8e7631d8a24ff18882861e799"
+          "resource": "repo://apps/backend/src/mexerica/vault-entries/files.ts#L219-L236",
+          "version": "repo-lines-v1:sha256:2524d07ab0cb01b4180deae3be89f413a66fa12451af102179176a5f485eb69e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI1M2UwODMzZDIzMDAxZmUxMWFiNGQwZmU4YTg5NjlkYzg4ZWVlYzRkMWExNmM2YjQ5YTY1NDVmZjJiYWIwNWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk2ZWIyNzAwMzYxZGU0Y2IzNTA1ZTc0ZDc5NDAyN2QwNGFjMWU4ZjBkNjEwMjU2ZTVmOWE4Yjc1MWY3NDExOTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA4N2I2ZmRiYmNkYzU1NTY0ZTAzZDFmZTg0MDdmZDBiNWFhNmQyNGFlNWVhMWFhMWY3YTMyZmVjNTc0YmExMjkifQ"
         }
       ]
     },
@@ -251,12 +279,8 @@
       "statement": "Android Vault displays typed entries alongside the legacy interface.",
       "evidence": [
         {
-          "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/ui/vault/VaultPage.kt",
-          "version": "repo-file-v1:sha256:70f6c55c321a06f6a1a3f24f564ea2a55a6ca93e66c90464a0447e05c13ec115"
-        },
-        {
-          "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/vaultentries/VaultEntriesSection.kt",
-          "version": "repo-file-v1:sha256:3d0c8362e2eaad8734c6696313a30c1390da36805a0ed680a72f2a940264e3ab"
+          "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/ui/vault/VaultPage.kt#L257-L262",
+          "version": "repo-lines-v1:sha256:f642219363e2be36952dd669422fcfe00cfc3cb55da690d00906382018aa0e1f:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjViYWUwZDQ3YjQwMmY5ZThkOWMwMTczMTJmZTA4MjVkZDI1MWZlYjRmMzhjZDQ5ZjNlNzI1ZmUxNDE3Njg2NSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMGM2NDc5Y2MyMzA0NDBmZDQxZTgyMjQyMTg2Nzk2OTg1NTlkMjg5M2JkNjdiNDM4MGFmYWI4MTFiMzhhNTVhYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjBjYTVjNzdkMjM2NDM2NDFiOTQ5OGJjYjhiMjI4NjI0NDQ0ZDEzY2ZhZGUwNDA5NDg0NjY2YmQ4NjViYjA5MiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDY5NjcyMTZkZjczNzMzMGQ1M2I1ZmIxYmFjYWJiODdmNDRmMjkwMGQ1NzJmN2FmODFlYjBkZjdkY2VlMGNhMiJ9"
         }
       ]
     },
@@ -265,12 +289,12 @@
       "statement": "The iOS Vault also presents typed entries on supported servers.",
       "evidence": [
         {
-          "resource": "repo://apps/ios/nuphos-ios/Views/Vault/VaultView.swift",
-          "version": "repo-file-v1:sha256:2c0f198b83e41441aa0ad0ec19eb6e6430400c380370c469bc8ba8ec81f2ba91"
+          "resource": "repo://apps/ios/nuphos-ios/Views/Vault/VaultView.swift#L19-L20",
+          "version": "repo-lines-v1:sha256:47711ce0c6cda2515a2156ee52935064ebfad72785b4e790b2db74e537974796:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmQzODU0N2MyOGM1NjNhNzcxNTMzYzU5ZTBmNzAzYmM0MzkzN2EzYWI5YzU1ZmYxNjYyZDAwOWRjNjk4MWQyZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTRkYzE1ZjljYmUyMWEyYThhYjI0OTE4YjYwNmRkMTcwZTQ1MjZjZGUzMmIzNTdlYWI0ZTM5YzcyODc3YWFmNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTlhMWJhNmVhYzE1Y2E0NzVjOGM4OTEzM2IwNDAwNjg2NjQzZjEyNDRmYWY1MmExOGNmYjBiYjI1NTI0ZTZkYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjExMGJiMWY3MjVlYjdiNjA4MjgzNjY1MWQyNGYxZDIxMjIxMjE3NWM1YmU1NmQ3M2QwZTU0NWU5ZjRkOTQxNiJ9"
         },
         {
-          "resource": "repo://apps/ios/nuphos-ios/Mexerica/VaultEntries/EntryClient.swift",
-          "version": "repo-file-v1:sha256:3b9a94c06b24a2eeba98cccd75e965f00324b8956d7693f9dbbeefb8239a1b8a"
+          "resource": "repo://apps/ios/nuphos-ios/Views/Vault/VaultView.swift#L79-L80",
+          "version": "repo-lines-v1:sha256:dfcfd6b5b816984d7362407354b9656f4c6453fc33c3622421ad4cb69afe2e5d:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjdmOGExMDk4YmNjZGVmYjBhNjQzZDU0NGQ2OTc2ZGVmOGI1MDU4MWQ4MzkxMGQ3NDA0ZjdkMmQxYWU4MThmNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzAxYzVjYzc1NzZjODA2ZWNkOTNjNjQ5YjdlOWFjZDgyZTNmMjA5NjQ0ODBlYTU5MTI5ZjQ5MzRhYmQyNzBjNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMmIxMzg3MzE5NTZkMTI3YmVkZTE3ZDUzMTRjZTI3MzUwNzI5YThkNDIxYTQ5MjIyNzhmZDJmNDZhZDZiZWE1ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2U0ZTkxNjU1MWEyNTg3ZWU2ODQ2YTRhODUxY2IwMTU1NmEyMDdkOWVkYzZkZDkxNzA4OWNkNDFmZDEzYzhjYSJ9"
         }
       ]
     },
@@ -279,16 +303,16 @@
       "statement": "File transfer admission limits each team to 5 GiB per UTC hour, not a transfer count. Failed deliveries release bytes once.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/file-transfer/admission.ts",
-          "version": "repo-file-v1:sha256:b30fa72d7c473cf078d5f1dcc4d5960032ce3008f3a8685a240cb0c27fc626c6"
+          "resource": "repo://apps/backend/src/lib/file-transfer/admission.ts#L8-L11",
+          "version": "repo-lines-v1:sha256:c340d57dd3865504c4d4b7b6a7390df07b9dd0cad8f53255ce6209998da3895c:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjk4NGUzYWU3MGExNDEwN2MyYzU2MjI3NmYxMWYxYzgyOTEwYWFmZmZhYTI3MmRkOTJkNWFmZTM3ZTdkY2NiZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzk1MzY5ZmY3MjE3YjhkZTg5Yzg5MjhhYzc3OTQ3NzY0ZjdkNjIxODQwMTMwODdiZTBjZWZlNzFkNzc3MTkwNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTIwMzhmZjIzNmYyMGQyYzRkNzVmZWFhMmViMTE5YTgzNzUzYjE1ZTJiNjQzOTkzZmE0MmQwZWM3YmVmNTE2MSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNWE5ZmEwMzQ5OGJiZTU2Nzg4MmQwOWQ0ZTk5Y2U2MGMzYTY2N2QxYThhN2M0MWI3ODJmNzNhYTc3ZTk4ZWU4YiJ9"
         },
         {
-          "resource": "repo://apps/backend/src/lib/file-transfer/admission.test.ts",
-          "version": "repo-file-v1:sha256:0f51196ec28f8fd48be62f8c146747352608d6e0445582398f52a23f36b02ec8"
+          "resource": "repo://apps/backend/src/lib/file-transfer/admission.ts#L21-L24",
+          "version": "repo-lines-v1:sha256:8f6be2f77c5e4e6ac0d0969a89031a8328f7db7b92e8cf0efdfd460172295155:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiM2Q4MTlmYTFhMTI2MTg3OWE5ZjU3ZGUzNGVlMWRlYzMwYTE2NDE0YmRlOTA5MDhiNWI3YzhlZDRhZTY3YWEyMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTM4Zjc4YTkxODVlNDZhMzA3Zjg1NWE3NDBjMWU5ZTY0ZTlhYWIzYjczMGQxMDUzMzYzNzJiOWI2NDMyMjljYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNGYxODkwOTZmYWRkNzY3MGI3ZjkxMzEyNDZkM2I0YTg2MjQyZmNiNWQwYTE5ZTVkN2UwMGRjYTg1NGQ5OTkzZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTQ2YTQxMGUwY2I3MzI2NTlmNzEzNTc1ODY2NzYwZDYzMmYzMDYxMWJiNTczMTk4ZTZiMTYwOTk2ZjUwZjNjOSJ9"
         },
         {
-          "resource": "repo://apps/backend/src/lib/file-transfer/release.test.ts",
-          "version": "repo-file-v1:sha256:262c3924fd255dabd5a536dee4c50ea1838f5de78565735e01467196dd5ab839"
+          "resource": "repo://apps/backend/src/lib/file-transfer/admission.ts#L57-L66",
+          "version": "repo-lines-v1:sha256:5397bca80c2b0ae9fe5b3cbda7a7bdbf83ba3c594a8771bc9b6f6a18578b16ce:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYzOGJkOGE1NzRlMjNhMzYyODc1YzYyMzE4OTI3OWQxM2NmZGEwYWUyNmQ4N2RmNTYzOWY1ZDlhZTBjYzJmZTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM3MzcwNjMyNTgyMTk1ZTQzNzRmOGY4NmZmNTRhYTI1NWRjODU1YzI2ZGMzNmQ0MGVkZmM1MTJhY2M3NjJlY2QiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdmMTMxNTBkMjFjNmM2NjU0Yjc5NWFkNjIwZmY3ZmRiZDQ1YTQ1OTVjMjI4NzMyYWY0Yjc3Y2YwMDU1NjQ2MGEifQ"
         }
       ]
     },
@@ -297,52 +321,22 @@
       "statement": "Desktop accepts only locally confirmed recipients for new keys and rotation; device removal drops trust and a changed key requires confirmation.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/electron/mexerica/vault-trust.ts",
-          "version": "repo-file-v1:sha256:9bea167ded885eb73b2fbf2f9618b991b4e8478d3fb1942c000b757234425c0d"
+          "resource": "repo://apps/desktop/electron/mexerica/vault-trust.ts#L1-L5",
+          "version": "repo-lines-v1:sha256:d7d156283c6a53871c5b1bd95206876acc54ca3582d5e0aee9385fbbbbeee2fc:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDkxNzYwM2Q0MWE5MGY3YmNhNGU2YzA3NjBhZGUwODA5MWIzOTM1NDU1NjMyYTBlOWFkMzk3MmQ5NmM0YzkxOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjAzMTU1OWM1MGQ0NzNiYzM3YTkyYzIyZmUxMTZmODQ4MmRlZTFjMTgxYTdlYWVjYmU3NzE3MmZiODEyY2I1NyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjQxZWNkODUyZTZlNmM4MThiMDZhOGQ3ZmUxMGQyOWVmNDUwMDNjYWU3MjU5NTliYWNhZDExOWI5NWRlMDBhYyJ9"
         },
         {
-          "resource": "repo://apps/desktop/electron/vault/vault.test.ts",
-          "version": "repo-file-v1:sha256:3f983e19fdb5d2f488f7ef171b32b3ea2f9a571a53c0b42e07a3508f684dcb09"
-        },
-        {
-          "resource": "repo://apps/desktop/electron/mexerica/vault-entries/client.test.ts",
-          "version": "repo-file-v1:sha256:1a14ac0c83ae21c2ad8019523ec44f671e0d374f0b0dd2e994ee234505a2196c"
-        },
-        {
-          "resource": "repo://apps/cli/src/mexerica/vault_trust.rs",
-          "version": "repo-file-v1:sha256:30b718de842b4440d17ce1142cf77b193a91baf0f319cb188f011fb7814427f7"
-        }
-      ]
-    },
-    {
-      "id": "claim_71cbe940b12fe343f068470ad1ac0bb3",
-      "statement": "Removing a Vault device clears its assisted MCP grants.",
-      "evidence": [
-        {
-          "resource": "repo://apps/backend/src/mexerica/vault-entries/legacy-link.ts",
-          "version": "repo-file-v1:sha256:6648437a3d6472f4cc884b7e028d6b9a4433bc7f171ad02fb7890d4bdcba5e08"
+          "resource": "repo://apps/desktop/electron/mexerica/vault-trust.ts#L46-L52",
+          "version": "repo-lines-v1:sha256:0afce247e2ccbe80a95c552f5c411b3e954676089d4960647489fe292a861755:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWY1MGE5MGY2ZGE2MjgzZTEzOThmMDlkYTU4N2RkZjliMWI2OThlYTA1Y2EwZDU1YWZkMjE2M2ViNzQ4NDc3NSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDYyMjBkMWM5ODI2YWJhM2JjNzYxNGM5ZDgwMzJkNjcwNTUzZmFmYjVmYTllZDJmZTQzNmEwZGVkNDdiODNiOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjg2ZDBjMDhlMDllYjcwY2JjYWJlNGIxNmFmODE1NjA1OGEyOTI2OGIyZjc5OTI4ZDE5OWZjMzk0NjY0MGZhMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmM0M2MwNzVlYmVhZTljMzdmOTU5MmE1YmU0NTNmZGYzZmMyOWM4OWI1MWM0ZDlmMDM3MWIwNTY4MzNjNTM1MyJ9"
         }
       ]
     },
     {
       "id": "claim_041a23e28acdb018fbe3f5199608f931",
-      "statement": "Vault device removal checks remaining readers and commits the device, wrapped key and assisted grant changes in one transaction, rolling back on failure.",
+      "statement": "Vault device removal checks remaining readers and commits the device and its wrapped keys in one transaction, rolling back on failure.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/vault.ts",
-          "version": "repo-file-v1:sha256:17b1aa341009ca9d670dc87e43ada8488a12fce2c41830f84426781a5b35f1ec"
-        },
-        {
-          "resource": "repo://apps/backend/src/mexerica/vault-entries/legacy-link.ts",
-          "version": "repo-file-v1:sha256:6648437a3d6472f4cc884b7e028d6b9a4433bc7f171ad02fb7890d4bdcba5e08"
-        },
-        {
-          "resource": "repo://apps/backend/src/mexerica/mcp-assist/grants.ts",
-          "version": "repo-file-v1:sha256:f5ffde4108c1485cf4b9bbf204713e9efbaf5201e57f2b59a0352a71c76a0e28"
-        },
-        {
-          "resource": "repo://apps/backend/src/mexerica/vault-entries/removal.mongo.test.ts",
-          "version": "repo-file-v1:sha256:93f56c11b4d269d923a66ff899d3b1dd0b8220f7b72c8026a2f7f0d81eeda374"
+          "resource": "repo://apps/backend/src/lib/vault.ts#L196-L220",
+          "version": "repo-lines-v1:sha256:01c1bdedcc54310be72b82f52bace395a3ccf81e9723c7babaee9fbb78a2e7c5:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM0NGNkYjA1ZTc1ZDlmYTE3OGI4OTkzN2ZjOTBlOGU4MjM1ODhlMzAyYjgyNGVkZGFjMzU3M2FkOWJhODcyNDIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ5OTBlYjZjY2RiMGZlZmNjM2M5YTg4M2M4NzljOTg2NmJlMzM5MzFjYWFhYmYzNjYyZDdhYzRjNDEzZWM4YjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM5YjFmOGViNTM4N2JiZWEyMTM5M2VjYzQ4NTgzYjJlYzQ2ZDU3ZjFlMGQ0MjA2MDNmYmY2Yzg1NzJjNzc0YWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM0MGM1ZDNkYzNhNzczMDc5M2M4OTI3OTQ4YjU1OTY2NDIwN2Y3OWJhODc3NzNjMjE1MDA0NDMxOTYyZmQ0ODgifQ"
         }
       ]
     },
@@ -351,20 +345,16 @@
       "statement": "Trust binds the device ID to the compared key. Removing a device drops its local confirmations; other clients forget absent devices after a complete list for the same account, not on a failed or partial read.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/electron/vault/vault.test.ts",
-          "version": "repo-file-v1:sha256:3f983e19fdb5d2f488f7ef171b32b3ea2f9a571a53c0b42e07a3508f684dcb09"
+          "resource": "repo://apps/desktop/electron/mexerica/vault-trust.ts#L3-L5",
+          "version": "repo-lines-v1:sha256:9a939f56f69f4802bcde45cd40d3ff0aa428ce7df685140caf2d7d5f5a77b493:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjEwM2ZiY2JiOTZmZWI4N2QzMWFmMTFhYWIxNzE1NTUxOTNlMTdiNWIxMDI5YjA2ZmZiMDEwMDg4ZTJkMGQzOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjAzMTU1OWM1MGQ0NzNiYzM3YTkyYzIyZmUxMTZmODQ4MmRlZTFjMTgxYTdlYWVjYmU3NzE3MmZiODEyY2I1NyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjIsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTc3Zjg4Nzc2YjY4Y2I2ZDk3N2ZlYTFlMDIxYTJmNzZlNjRhZTZlNmRiZGY3NThkZTVjNzY5NzMwMjc0MGI1MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjQxZWNkODUyZTZlNmM4MThiMDZhOGQ3ZmUxMGQyOWVmNDUwMDNjYWU3MjU5NTliYWNhZDExOWI5NWRlMDBhYyJ9"
         },
         {
-          "resource": "repo://apps/cli/src/mexerica/vault_trust.rs",
-          "version": "repo-file-v1:sha256:30b718de842b4440d17ce1142cf77b193a91baf0f319cb188f011fb7814427f7"
+          "resource": "repo://apps/desktop/electron/mexerica/vault-trust.ts#L26-L30",
+          "version": "repo-lines-v1:sha256:a55a2f3d4b7b8ac16e3931895d095464effd0aa259c79c9b47b2879a3debd491:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjI0NjZiY2UxNWY4MGIzNmJjNGJiMjAyOTZkMGY1NzkzZTk2NjFhZjg1ODUxZjkxZDFkNTI0NTdjY2YzMDhjZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOGM2OTkwYTMwYjI1YTVlMzU5ZWZhZDQwYTlhMThjNzQzMWMzMjg5OWVmMjU2YjVhYjg0ZDJkYjMxYTkzMTBlZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODQ4YWEyNzBkNWNiZDhiYjZjNTBjZGMzNjhjMDQ3MzRlYzY2NmVlMDczM2NmYjJjZTU5NmViY2Y3MTc5Zjk5ZiJ9"
         },
         {
-          "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/vaulttrust/VaultTrustTest.kt",
-          "version": "repo-file-v1:sha256:57b855109464c8a685b441842759156f9521482d4599ae48105c0ca88d9161e4"
-        },
-        {
-          "resource": "repo://apps/ios/nuphos-iosTests/VaultTrustTests.swift",
-          "version": "repo-file-v1:sha256:06646b94bea2efd2f9ccd1609a5657e46568beea91ffb523e3c376c86f566bbc"
+          "resource": "repo://apps/desktop/electron/mexerica/vault-trust.ts#L224-L236",
+          "version": "repo-lines-v1:sha256:ff0f28daa71e3ca0ddf7753b2ad674c45580916e9a17b73a4fc0df3b2afbb02a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVjYmMxNGE4MzhmMzcyMjNhZDE0YWYxZmUzZTFmMzI2MGRmZmU3MGNkZWY4MTc1MDJhZGFjYjlhZGZhNjY0NzEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg4YmQzY2U5YWM1OTAwYjkxODQyNDkwMWI4MjViOTA2Mzk1NGFjOWU0NjMyMThmNzlhMTFjYmUzNjBhOTg4MjciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM3OTI5ZTkxZTBmOTljM2U4MjVkZTY5YjQzNWZiNjQ4NGQxYjBhMWRmMmY0NjU2MWFiZjFhMjlmMDQxODhiODgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE4NzFkYjgyOWQ0M2ZjYzIyNzNiMTA2YmNiMTJiM2VlZjZjNTQ3NzI2OTk0ZDI2MzVmMDUyY2UxMDA1NTMxYzgifQ"
         }
       ]
     },
@@ -373,16 +363,20 @@
       "statement": "Vault approval v2 requires another enrolled personal device for approval. Self-removal is possible but the final approver must remain. A Box cannot approve. Removal atomically ends a linked session other than the caller's.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/mexerica/vault-approval/approval.ts",
-          "version": "repo-file-v1:sha256:700761c754c9960e2c65d57b8252930a9d3db6828a3b3f45f07fc381b5aca232"
+          "resource": "repo://apps/backend/src/mexerica/vault-approval/approval.ts#L1-L4",
+          "version": "repo-lines-v1:sha256:641df9b5076fa593b1182bd18d958b35e88f0b29ac4bf913feb031b5a582366d:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzdmYWVkYWZiZWEyNDg4NzQ2ZjIzMzk5NzQyNzc1YmY0OTMwYjUyYzgxN2ZjN2Q1M2JkYmRmZWNlYzk0ZWEzMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzFkMTY4ODBkNWYwYWU2ZjBmOGI2MGY1OTE1MmUxMTUyN2U2YzhjODk2NWEzOWJkNWE3NjI2MmRmMWEzY2FmNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzZhYTlmY2U1YzNhZDUwMWE0YjBkMDNlOTAyZjg1ZDQwZGRiNWY1N2ZmODBhZGQ5NGE1MGQyZmViMGQyZWRjNSJ9"
         },
         {
-          "resource": "repo://apps/backend/src/mexerica/vault-approval/approval.mongo.test.ts",
-          "version": "repo-file-v1:sha256:5db1c804c18bfc252c9d5da4931b3a6d7f3bbaf176ee156797ea84cd2a5b3366"
+          "resource": "repo://apps/backend/src/mexerica/vault-approval/approval.ts#L103-L110",
+          "version": "repo-lines-v1:sha256:51a1a1104966ad4b1d2cbf74634b2d7f8bff03508c3e98efff3e3697df1dfb50:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDE4MWZlNjZkMjEzNWM5MzdkOTcwOTgzNzhhMGEzMDIxNTZlZDEwMzIwNGFjNjQ3ZmExNWYzNTEyNmEwNGNmMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjgxYTJiYmUwZjI4NzVlMDkwZDhmZGE5Y2RiYzYyYzBiNjVhMDg0MTQ5MWY0YTljYjQ4MWFhNDQ1YWM4NDdjYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2JiOTJmODAwMDU0ZTgxMTA0MjU4ZDA4MGJiZDlkMGFlYTFmMTgyMjY5NDYyN2VhYzBmMDg5MWI0OTk2ZWQzMSJ9"
         },
         {
-          "resource": "repo://apps/backend/src/lib/vault.ts",
-          "version": "repo-file-v1:sha256:17b1aa341009ca9d670dc87e43ada8488a12fce2c41830f84426781a5b35f1ec"
+          "resource": "repo://apps/backend/src/mexerica/vault-approval/approval.ts#L113-L128",
+          "version": "repo-lines-v1:sha256:616c5a98c8f53591b5484eecfef419ec49e130607b870c033dad42e6f2973e43:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcxNmY4MDczNGI3YTA1NzFkNWQ4ZDc1MjI1NmYyOTZlMzM2MDcwYjBhYWI0ZmU4ZTNkMWVhNjBiN2VhZWZhMzYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM3OTI5ZTkxZTBmOTljM2U4MjVkZTY5YjQzNWZiNjQ4NGQxYjBhMWRmMmY0NjU2MWFiZjFhMjlmMDQxODhiODgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI5YTBhMzE1ZTZmNGVmN2EzZDliZDUwNDExNWQ4NzRhZTgzZjNiNTM3YzFkMTVjOGRlMzVkYjQ3ZDNmZWNiMjkifQ"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/vault-approval/approval.ts#L43-L47",
+          "version": "repo-lines-v1:sha256:8b7f789b431c4a0a348dc7959baa95680974d95ac661779956eeb4f1752a7907:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDU2NGJkZDlmOWNiMWM1OTc5ZTgxOGM3N2EzZTBjNDA5MzMwYmJiNjlkMjA1N2NjMDcxOTM0ZTMyMzZiNzczMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTA1NjZmYzQ2NjVmM2MwYzEyYWY2NjUxY2JmZGRkN2IxMGJkNmIyMjY0ODQ4MmM3NDBhNTEyZDEwZWYyNjA2YiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzRmMzkwZjM5ZWI4MjEyMDA1ZDM5ZmU5NmY1NjFiYmU2NzI4ZGYxZDMwY2Y5MTMwMTU0MjhkNmM2ZjA3NjdjNCJ9"
         }
       ]
     },
@@ -391,16 +385,16 @@
       "statement": "Desktop and CLI answer a challenge only on the specific approval error with version 2 advertised. They bind the proof to its challenge ID and retry once.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/mexerica/vault-approval/proof.ts",
-          "version": "repo-file-v1:sha256:3d4312002398d233cefc92bb6e83597f3fcceb5c2872e9c615395b8608a339ec"
+          "resource": "repo://apps/desktop/electron/mexerica/vault-approval.ts#L71-L80",
+          "version": "repo-lines-v1:sha256:a8275597bf2ec30f9357eea77b5475ef0d4d517dee2c41b655930fc5e3e3cc47:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZjOThmYWU4ZDI4YjUxYWM0ZDg4NTNkZGQxNDhhYTBjZjdjMzVkYjNiODZhMWJiZDE2ZDljODkyM2U5NGY1ZWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY1ODliMTg1YTUxNDRhYTk3MGVmY2ZhMmQwNzljNmVjYzUwODg1YTkxNjBjNTkxNTQwODQ2YmQwMjMyYzg3ZjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNlZGE2YTAwN2U3N2EzMzMwYjIwMmMyZDljZjhiMWQxMmMwYjEwNjcwYmE2NmVhMjQ4YjMwYWMzOTQ1Zjc5OWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFmNmJiNGUyN2NhZTFjYjZjMGZkMTM0NzVhMGU5ZmZiMDMxNDQ5NzcwYTAxZGRlM2U5NzZhMTc5NTAxNGM4NjIifQ"
         },
         {
-          "resource": "repo://apps/desktop/electron/mexerica/vault-approval.test.ts",
-          "version": "repo-file-v1:sha256:9c469f80ec68a41bb19a29934cd0edbd9db29bfec0a0a8538d9921ba84fa273e"
+          "resource": "repo://apps/desktop/electron/mexerica/vault-approval.ts#L105-L117",
+          "version": "repo-lines-v1:sha256:23bf77d8d281a38b7b05956fe654cbc286f48143cd9c9c5c9805fb068ebe93ca:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg3ZGMxOTFjMTc2ZGJmYmJiZDI5ZTkxMDIzYzYxZDk1YTI3MmMwMWY5M2FjYjE3YTdlNzczZDA5ZDQyZTc4NTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRmMjJjNDcwM2Q0ZjdhOTMzMWQ1NjM5MjFhNDVjOTNhZjY4NzczNjNmZGM0NWFhYmZlZjhkZDA1ZTFmZmVlOTQifQ"
         },
         {
-          "resource": "repo://apps/cli/src/mexerica/vault_approval.rs",
-          "version": "repo-file-v1:sha256:2d931f3d8a77335bb4db6ee7712f3ad4c5ef7bf7d187b8fe874cf8ef4b1274bd"
+          "resource": "repo://apps/cli/src/mexerica/vault_approval.rs#L76-L90",
+          "version": "repo-lines-v1:sha256:f17f7360bdb19006db409d9e452a59f6e3197970c79db3bac76e4a0e458a9f3d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE3MTM5OWZkMGUxY2YxNGEyMDU4ZjE0ZTUxYmUxMWY1MTlmMTM3MjUyYjFmYmUwNWMyMGU3NWZmMzkzZTkzNTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMzYjNlOWU1ODUwMTI2Zjc3NTQ0YTY4OGU2ZGU3Y2U0ZjkzOWM0NjEyMmU3MDJjNThmNjMzN2EyMzRmMWQyM2YiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZkMWNlODJiNTE5YjdiNDBjMjdmMmIxYjFmMWZiNTFmMTkyZmE3MGVmMGQ2OTViYzQ5MThiNGE0NzY4ZDI4NGQifQ"
         }
       ]
     },
@@ -409,16 +403,12 @@
       "statement": "Vault computer links never replace an existing reader or give a Box a personal key. Approval v2 additionally requires a personally registered computer rather than a joined host.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/mexerica/vault-approval/computer-link.ts",
-          "version": "repo-file-v1:sha256:b25b25d9035d1cdbe680e913b378f4fc800fa7d0fc42ebbec5ac6764da6e0933"
+          "resource": "repo://apps/backend/src/mexerica/vault-approval/computer-link.ts#L1-L5",
+          "version": "repo-lines-v1:sha256:1386f39f0f1847e44a9e3e04f9a11b936658023e1cb70a860bc835db570d02ea:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzMyOTUxZGFkMWI0MWM1ODczYmQ3MmVkNGE3OTBlNGFlZjQzNjgzMjdhNTY5N2MwOGY2NGJmZmZkOGVlY2RiMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDk3NjRjMDgxNmUzOThiZDAxYjUyOWJiMTkxNzJkOTEwODA1ODA0MjJmMjg2MzdmNmNhMjViZDljNDhmNTNmMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2NjYWUwZTkwZTE0OGVhMjBlNDJmZmExMWM4OTAyZTIyNmYwYzEyODJkOTY2NmVhOGE3ZDRlMTI3ZmI2ZGIwZSJ9"
         },
         {
-          "resource": "repo://apps/backend/src/mexerica/vault-approval/computer-link.mongo.test.ts",
-          "version": "repo-file-v1:sha256:418c5825baa44a0c2a4d1b314ebcabb5cd29ff346edb5e49a3c06a660a5a69f7"
-        },
-        {
-          "resource": "repo://apps/backend/src/mexerica/vault-approval/last-approver.mongo.test.ts",
-          "version": "repo-file-v1:sha256:980084571ed085a80737ae22d008419f5b365e4835c8a41975a83a3e155afc14"
+          "resource": "repo://apps/backend/src/mexerica/vault-approval/computer-link.ts#L31-L32",
+          "version": "repo-lines-v1:sha256:7fc52233a27840a11ea3fdaaf0f2d313f4715f03f8c1e8bf73f724d5a965d22f:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjBkODQ1NjIwMjUyZWM3MzAxYjdlYWU0YWEwNjI5YzI3MzEyYzhjMzU3MzI5MjhkODkyMmI5NDJhYWQyZjNhMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjQyOGNiODgwM2FjOGVkOGQ5YmE0OWIwNTU0ZTBjY2FkODYwMDgwNWIxZTFlYThjOTljMDYwMDBkOGRkMTFkNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTViZDAzOWM1OTgxYzNkZjUxM2ZjODIzMjc2MzYzMjQ3MTM0Y2I0OTFhNDdhMTc5OTMyN2QyOGMyNDUyMzEyNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOWYxYTIwNDFlZTExY2QwMzE1ZjcxZDcxODEzY2FlMmU4OGJkN2VmNTU0NGI0Y2JlMGNlNzMxNTE5YzA4Mzk5OCJ9"
         }
       ]
     },
@@ -427,20 +417,20 @@
       "statement": "Sharing and removal must preserve an enrolled personal reader. Desktop checks the selection locally as well as the server.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/mexerica/vault-readers.ts",
-          "version": "repo-file-v1:sha256:f95853a37533e0d69b46bac43a6ae6777aae4368c463413cae85df36de46ebc1"
+          "resource": "repo://apps/backend/src/mexerica/vault-readers.ts#L43-L46",
+          "version": "repo-lines-v1:sha256:f78752ecc4aeb9367dfb0e47e2f55c97750558e17553ffd629a68227114adcba:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjlmNjY5YTVlN2IzNzFmZTQxODhmMThjYTk3MjgzNTgzNjQxM2NkZWMwNzllYWRmMzRhMzhkOWEwMTQyOGM2ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzQ1YWE5YWUxNmY4NGI5Njg2ZmMxMzE0Y2ZhYzRhYjU1NTAwYjRlOTllMDM1NDU2N2FjMTgzNzBhM2U5OTFhOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZmUwNjBjYmRlOTlhZDkxYWYzZThmYzg2YmM5YzYxZjYxNDU2OTY0OWQzNmIzODhjNTc0ZjI2ZTRkNDQ0OWUxYyJ9"
         },
         {
-          "resource": "repo://apps/backend/src/mexerica/vault-readers.mongo.test.ts",
-          "version": "repo-file-v1:sha256:daac36ebebf9e2ff68c86938cadf6253031c473f8a47456c4e965cce60e69154"
+          "resource": "repo://apps/backend/src/mexerica/vault-readers.ts#L70-L72",
+          "version": "repo-lines-v1:sha256:167d8942fb8082fd495a3db722ae53ef6692b05b5d9a8798a4bd587d94e38b0a:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjIwZWNjZDU2YzlkNzA3MmU1NDM5ODQ1NzY3MDIzOTc5OTAyYjFhYzc0Y2Q5MjAzODk5ZjY0NjgyOWIyZmNmYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzBhZmI3OTAzOGRhMjg1N2E0MDA1MGM2NmYzNzM0YzM0ZGVkYmNjYTQ2MjBlMmRlMjZkOTdkN2U2NDM5NDI1OSJ9"
         },
         {
-          "resource": "repo://apps/desktop/src/views/settings/VaultSharePicker.test.tsx",
-          "version": "repo-file-v1:sha256:18d04093c1d6714e7c58e134246b5e4244c84319df63024cb00ae0272d24f40d"
+          "resource": "repo://apps/backend/src/mexerica/vault-readers.ts#L79-L83",
+          "version": "repo-lines-v1:sha256:35a53d2a475f4ce8804a19cf7e2e30b0f426e31c7179efb28f01262ffe58a54a:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODQzNmE5MzgzNzdlNGM5NDExNTUxMjYyMWUyYTA5YTg0YzdlM2M4NjQ0NWNiYTlkOTQ5ZmZjZjkxODU1MGM1NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWJmYWFkNjZjYjdlYTEwZWQ5YjliOTE1YWFkMzNhOGY4MjM5ODIwODk2OTg4MmE1ZTdjZTdjNjhlZTFhMjZhMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWU3MDFhM2FkMjliODMyNzUzMzI3NGIyZGIyYTU2ZDlhZTQ4NTI3MjU0Y2RjNzQxNDg4Yzg0ZmFmYmY0NzU2YiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYWIwMjY2N2Q0YWJhZGQ3MDI5ZjVjODNlYjI1N2YzYzM2M2Q4NzRmM2JhZmM2NWY1N2YyNjNhZDJmOWY3NTIwMiJ9"
         },
         {
-          "resource": "repo://apps/desktop/electron/vault/vault.test.ts",
-          "version": "repo-file-v1:sha256:3f983e19fdb5d2f488f7ef171b32b3ea2f9a571a53c0b42e07a3508f684dcb09"
+          "resource": "repo://apps/desktop/src/views/settings/VaultSharePicker.tsx#L117-L118",
+          "version": "repo-lines-v1:sha256:b3c501cfc4be082b0eef58c817a1a298dd8ff6647c6030d745054e5b7d8225d2:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWY3NjM2NWFhZjUzODU5NmNiN2JhZTUxNTM1Y2QzZDFmMzczMTQxNDZlNTRjOWI2OTJjNTJkYzc2ODcyZDBhYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTZjNDdiMjJkMjliZTZhMzI5ZmQ0MzYzMjJhZWIwYmI4MzgxZDJiMGQ3N2ZjOTA3NGI3MWE5ZjE5MTIzZmZkOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDFjNmM2OWFmZWQzYjliOGNmODc2NDg2MmVhYmEwMDM0M2NmZDEzYTdkODEzYWQ1YTA3MTgxZjhkODMyZjdmMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDg5OTJkYTY1ZDhjNjk1Mjc5OTEzZTE1YjFlOWVhNjE1M2UxZWUwYWEwNDkwYjY2NTg1OWZlNjA3MjFkNTk2NCJ9"
         }
       ]
     },
@@ -449,16 +439,24 @@
       "statement": "Starting over requires fresh identity verification and preserves earlier encrypted generations without restoring their contents. The server atomically enrolls a replacement and retires old devices, limiting restarts to one per day.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/mexerica/vault-restart/restart.ts",
-          "version": "repo-file-v1:sha256:4e142b804543967a6fe55f47d28a86ad8cf5b33c3c5cd322e5ffabc6eb0d65b5"
+          "resource": "repo://apps/backend/src/mexerica/vault-restart/generation.ts#L1-L4",
+          "version": "repo-lines-v1:sha256:821ef4df737a09de9aeb722e95482b5812b4eddeb62ecc7d316be1922199a49c:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmU4NjMxMTJlMGI1OWRhOGExOTM5OGU2YWQyMmE2MmJmNTEzZjIxYTJhY2VhYzE5NmRmODI2MjhmOGYyZmQxMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTk2Njk2ZTBjNTU2OTIwOGNhOWRiODBmYTAwNTEwNmVjY2RhYTZkMjZmMzA3MWQ2ZGE0YWIwZjc4MzRiYTk4MCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmUzY2NlZmFlZDQ4ODMyZTYxNjI2MDc1ZTQwZjk3OTgzYjgyM2VlYWEyYzM5MWFiZWU2ODY1ODFlMDNmOThjMCJ9"
         },
         {
-          "resource": "repo://apps/backend/src/mexerica/vault-restart/generation.ts",
-          "version": "repo-file-v1:sha256:9c11dbf23e8922630ef61b2815be1cbd684795598b7513f8b488e0a9937279f9"
+          "resource": "repo://apps/backend/src/mexerica/vault-restart/identity.ts#L144-L146",
+          "version": "repo-lines-v1:sha256:e7581564af090c4c93ee991dc4e230926edca0ec0d67de92e83c628f00e7bcd5:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiM2NkYjBjYjJlYTQxMWY5MDFkOWI4YzBhYTI0MmI5OTI0N2ZmNTg5YzI5YzFhMDUzODg1M2IzYmI3YmQ1NTJkMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjQ3NWU5NGE5MDRhYzQ5YjMxNTRkNDY3MmE2NmU4NjI5Yjg2ZGFjNzRlM2UyOTM3YmU2OTI3YWUzZGExMWM1MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOGUyNWViNjA0ODMxYTIwZDkwZjUzMGMyZWI4MjNhNGFjMmRmNTgwODlmNzE5ZDdiNDkxMDQ3MTA3ZDA0NGNhZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDBiZmQwY2MyYWEyNTM4NzI1N2M5Mzk1Y2EyMWU2ZGFjYzlmNTAzMzQwNGU4YTEzZjg5YTA5OTIxZTQ2ZmRhMCJ9"
         },
         {
-          "resource": "repo://apps/backend/src/mexerica/vault-restart/restart.mongo.test.ts",
-          "version": "repo-file-v1:sha256:b3fe6450de85b297277724158fd444a5721413523cc60800b9c2de61b3a1c888"
+          "resource": "repo://apps/backend/src/mexerica/vault-restart/restart.ts#L78-L100",
+          "version": "repo-lines-v1:sha256:60e42df251b20b5e742a68b8d15e7917c8e59954477eb97758e9553010d5dd59:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM2NjY5YTQ3ZGZkNDlhYWRmYzliYzFiYTMzMzEyMmQ1YjQ3NTE3ZjI3MzAzMTM1MmUyMWU1NzhlNjljYTZjNDYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY0NWVmOTcxNGYyNGMzNzI4ZTVkMzdjYzg0ZGE4YmFkNzY5OTZjZjMxZjMxYjgyZjY1OTgwNmE3MTMwMTY5NDIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk0OWExYWEyNzQ5ODE4YTIyZWUwMjgzOTI3MTlmOTRkYTkzODgxNTdhY2FiZmI2NDRlNDdjMzI1OTY4ZGM2ZjcifQ"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/vault-restart/challenge.ts#L16-L18",
+          "version": "repo-lines-v1:sha256:b21188e29e45855236d03a63835780f51428495206e71f5613b2cc89a0ad519a:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOGZiM2NmZWQ0MWUyNzQ2OTljZTEzMWNkYWRlZDZmNWI4MTliN2RjOTllY2U4ZWZlOGRiNjc1YjZjZWUxOTE2ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzAxMDRiNjhjYTllYjA2YWI1ZDNjNmNjMTUwZDBiN2I4NDFlMzczNWFhYTk1NTIxMDVkMzdhOWNkZjE0ZDRhNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmYyNmIyYmQyNTA3NDQ5OTRiOWFmZjYwYTJiNmE1M2ViNmJkMzIwZWI0NjgxZTIwMzQ2N2ZhNTM3NmNiMWRlMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWJkOWY3ODgyMDI3ZjYzMzVjZTRiMWUxMmRiNTkyZDA0OTM5ZDE3MmYyZjVkOTBjZWQ1YjRmZWZhOWQ5YjliMCJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/vault-restart/restart.ts#L104-L107",
+          "version": "repo-lines-v1:sha256:967328a53d85e15a44d36c77b8940bc0a4112e6d560aaf1c915a612f76d53ad2:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiM2YzMzdjYzFhYjQ2ZTZhMGM0N2U1MDIzZmRiYmUwOWJlMjg4YmUwN2U2MTRhNjIzMGNlOWYzODc2ZWJhMjhkOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjEwNmQ2ZjBlYTJkMjMxMDk4NzhiODE2NGQwZjIzNTNlM2MzY2JlMDM3NTM4ZDliMzIxZGM2NjJmZGM2Yjg3OSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTQ5YTFhYTI3NDk4MThhMjJlZTAyODM5MjcxOWY5NGRhOTM4ODE1N2FjYWJmYjY0NGU0N2MzMjU5NjhkYzZmNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZWIzMjI4MGNhNmU0ZjQzYWNhMzk3YzhmNzMzMzRmYWYyZDcyOWViZjFlZGM5MWQ2MDIyZDljMjgxNWFlZTk5ZSJ9"
         }
       ]
     },
@@ -467,16 +465,16 @@
       "statement": "A Box-only item blocks the restart challenge and the restart itself without consuming a receipt; verify a personal copy before retrying.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/mexerica/vault-readers.ts",
-          "version": "repo-file-v1:sha256:f95853a37533e0d69b46bac43a6ae6777aae4368c463413cae85df36de46ebc1"
+          "resource": "repo://apps/backend/src/mexerica/vault-readers.ts#L56-L66",
+          "version": "repo-lines-v1:sha256:ec12b9144633f00c8c627f04c22454a61193e7437850d3a0aa6617e8c12975f2:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE1ZWQ3ZDhmZGMxYjM1OTY0ZmRiNDRlNjZiODQzNGY1ZWZhYTRkMzMwYzI5YjIyM2Q2Y2M3NDAzYWMzZDRhNWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU2MjY3OTM1ZmM2MzM0NjVkODQ4YjQwYTRlZDY5NjdlN2I3YTMyM2Y4MWNkNTNjMTEwYWUyMTAyOTY4N2FhMTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI2NGM2NmUzYWZmMTg4MDAyYWRkYTFiY2VmMTBmZjNiMjAzYjczYTBkY2RjZTkxNTNiMWNhZjc4Mjc5YWRmYzYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIyMGVjY2Q1NmM5ZDcwNzJlNTQzOTg0NTc2NzAyMzk3OTkwMmIxYWM3NGNkOTIwMzg5OWY2NDY4MjliMmZjZmEifQ"
         },
         {
-          "resource": "repo://apps/backend/src/mexerica/vault-restart/identity.ts",
-          "version": "repo-file-v1:sha256:c0e8aa92e6fdd75d0e6374282b17b91b562d150b100226b97783fb4675ee67f9"
+          "resource": "repo://apps/backend/src/mexerica/vault-readers.ts#L116-L131",
+          "version": "repo-lines-v1:sha256:8e49d4218dcd75301a4d0d39a38b05675a14df87763dc6879f58e66d5873d2bc:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYyZjNlNWQwYjE1Y2Q1N2M4NWM3OTFkN2Q1YzI4YTdiMGY0MzkxZmU3MzBhOWRiODVmNjc2ZTAyYjhmMmUxZDEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMwYzFmMTg4ZjE0MmVkN2E4MjQ2ODBiMjA3MTcyYzU1MTliYzYxNGE0OGZkYTdjZjE2N2VkYjhkZGY3OTk1NmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIzMDVkZDMxZDlkY2I2Y2MzZmZiYWViNWRjYmRhMWEwMDFjMDEyZTFmNGFlMDZiNDgxYjkxMmIyZDU3MjE0NTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBkZmJlNmYzM2I3OTY3ZGMyOTUyNzI3Zjg1Yzg0YzUzZDU1MjcwMTcwNGIwYmRmOTM3ZDkwYmMwOTc3MTczNjUifQ"
         },
         {
-          "resource": "repo://apps/backend/src/mexerica/vault-restart/restart.mongo.test.ts",
-          "version": "repo-file-v1:sha256:b3fe6450de85b297277724158fd444a5721413523cc60800b9c2de61b3a1c888"
+          "resource": "repo://apps/backend/src/mexerica/vault-restart/restart.ts#L82-L86",
+          "version": "repo-lines-v1:sha256:c087e2fcd07cc27876456405b7bc8266f4e9324ec037fe4962432b9f1b393837:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTRkZDE1MDA5OTlkZDlhYTNlY2U3NjgwNWU4YzYyOTdjY2I1ZTBkYzMyYTczZmM0MjIyM2QwMTAxNWMwZGVkNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjdkY2FlOTJjNDQ4OTM1M2YxNmZmZTk3YWQwNTU5ZjFmZDFiNjc0YTEwNzhjMjJmNmU0OTcwMmY3MzVjNjdmNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYThjY2NmYTJjM2ZiYzZmOTViYmNmMmQyZDM3MWFkNzhlMTYwNGVjNDA0NGY1MDU5MDU3MWQ4Njk5MjhlODY0MSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjAxNDU1NWFmZWNmYTFhZmJlMzc2MTkyNTNmZDFhMDg2ODIwOTNiYzhlM2M4ODUxMzZhM2U4MzFhYjBmZWQyYSJ9"
         }
       ]
     },
@@ -485,38 +483,26 @@
       "statement": "Clients share a Vault restart contract and reconcile an uncertain response against the exact replacement key.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/mexerica/vault-restart/client-contract.json",
-          "version": "repo-file-v1:sha256:30b3a5e24ac3b5fe05c9e694a32b8c09aaae28bc1a95b9c8614b519d1e8e586e"
+          "resource": "repo://apps/backend/src/mexerica/vault-restart/client-contract.json#L1-L9",
+          "version": "repo-lines-v1:sha256:2ff20fb2bf66a5545f397f565b887bdd1b1c5faf48987f530836851b9ad779de:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTZmYjA4ZmRhMWFjYjk1N2I2MTE2YmQzNzgxMWExZmU0MWEwMTYxMWMwNjMxZWRiZjc4NmQ2ODg5YTI3YTU1YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2M2ODQ0ZDNmZjAzNDU4ZjM1MDFlYTc3MzcwNmE5NzFjYzM4OWFjM2E5MzE5YzU2MzBmZmY3OTQxZGZmNWE2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWNmMjg5MjNiNTdhZGU2Nzg1NjY0NjAwOWM2Yjc5OTMxZWIyMDQ3ODlmNjg1ODc1YWRhYWNiYmUxZWExYTRhYiJ9"
         },
         {
-          "resource": "repo://apps/cli/src/mexerica/vault_restart.rs",
-          "version": "repo-file-v1:sha256:05b620915a72515bec2c64dfd370776d07fb266be93d28e3ea5d942997b5c05d"
+          "resource": "repo://apps/ios/nuphos-ios/Mexerica/VaultRestart/VaultRestartFlow.swift#L156-L160",
+          "version": "repo-lines-v1:sha256:8409827f19e51ee5480c636f72a7391e9aba29828f661ee95906f300257d6fd6:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYmViMzc2YThjMWU2MDQ0YTU4NjE4YTJmMWM3OTNjODMwYjQ4ZGI5MGY5OTBhZjBhZTIyMTcwMTRjMDk4Yzc1ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTA2ZjM5YjY5YmE2NWJhOGY4OTI2ZWViMDA1ZTM5OTgyMTNlMDY1YTI0OWU3YTYyZGJhZWM0OWMwNTM0Nzk3ZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGNkMzljZTA5M2YwOWQ4MzhmYjc4ZTM0NTcwMDAxNTBkZjMwMDg0YjU1ZjVjNDA4Yjg1ZDkxYWQ0MjA3ZjY4MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiN2MyNWIxNjU1ZjI1ZTA0ZThjNzBkOTYxNGExNzFhZDg4NzExZjg3MzEwZmI2ZDgxZmIwZGQ2ZjBlM2RjMTNkYSJ9"
         },
         {
-          "resource": "repo://apps/desktop/electron/mexerica/vault-restart.test.ts",
-          "version": "repo-file-v1:sha256:6f4e72da78a8e4d4e48a2c0f362ef23a9a569aac432876b099ec7aab29ed4fc3"
-        },
-        {
-          "resource": "repo://apps/ios/nuphos-iosTests/VaultRestartTests.swift",
-          "version": "repo-file-v1:sha256:eb095c835b3c97a299dee60fbee0ef6e39a134a3c07bae4602a7ac99c121da39"
-        },
-        {
-          "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/vaultrestart/VaultRestartTest.kt",
-          "version": "repo-file-v1:sha256:dd016eb5dc1738d40059f1012a078791f2911205e2180cfc44bc467cfe524ac7"
+          "resource": "repo://apps/cli/src/mexerica/vault_restart.rs#L85-L88",
+          "version": "repo-lines-v1:sha256:4ff675d98db213eabe80c9d442c118f46efcdaf3035e662a38a29a58929e8e31:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTZiZDkyMGFmZDIyNmY4Zjk0ODFlYjcyODVjOGIyMDJhMmNmOWM1OTkyY2Y0NmRkN2FmZjkyYTEzMDAyNmI5NyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTliNDU0YTQ2NTg3YjYyYzFhMGUzZWMwOTkyZDVhMTZiNjcyZGY4MjQzMzgzYzg0NDIxYWQyYmY0ZGFhNDdiOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjcwNWRkNzA1ZmVhMmI2OTE3YTMzNjhlNjg0MDk1ZDA5ODE2ODhkMTdmNjVmYjA5MzcyNzc2MjI5YjgxZjFlYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzliNTY2YmVmZTUxZDQwYjYxNDU1NzJhNmRjNWYyZDMxMDUwYjM2ZWNjOTYyZDVlOGIzOWMzMzlmYzk0OTFlNCJ9"
         }
       ]
     },
     {
       "id": "claim_0da5abf21dea2d4d26d5f3aa87834aaa",
-      "statement": "The server refuses one-time code setup in synchronized entries and Desktop retains the existing login schema.",
+      "statement": "The server refuses a one-time code setup in entry writes, because the write body accepts only its listed fields.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/mexerica/vault-entries/routes.test.ts",
-          "version": "repo-file-v1:sha256:05eb639169761b88dd66f973c0428567fe7e0729e679c9f9715d1eab354012ed"
-        },
-        {
-          "resource": "repo://apps/desktop/electron/mexerica/vault-entries/schema.test.ts",
-          "version": "repo-file-v1:sha256:7dab092dae913e88af33995e927a6bb495e0ae3ee7f54e50b5ce48e04824a57b"
+          "resource": "repo://apps/backend/src/mexerica/vault-entries/routes.ts#L62-L76",
+          "version": "repo-lines-v1:sha256:7f9ab20f2f394f569e5582af74123c1272d2a7b559dcb72be11961ffbf4a47cc:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJhNWIzZmNiMTI4MDJlMjQyNDQ4OTAzYWQxODc1ZDdjMjczOTQxNzhhYmE5ZmY4MTdmM2FiZTQ4MGQ3MGFkNTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAzMzlkYjI1ZTNjZmFlMzAxNDQzMjg4ODc4ODNmMDQ0NDdkYTljOWQyOGVjMmJmNDVjMTk1ZGIzMmRjYjY0OGUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJjMjE2N2VjNWUwMzMwNzdkMzI4NzYzYWE0ZWRkOTdkMDU1YmYyYTY2ZDZmNGY3NzliNzM0OThmZjg3ZTM4OWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgyMTY1MmQ3ZDMxODI1Nzk3ZThjMzMwY2Q2Y2NmZmI5YjgwZWFjOWE2ODJiYTEyMTMzNTNkMTMwYWQ2YTAwNmUifQ"
         }
       ]
     },
@@ -525,12 +511,12 @@
       "statement": "Meeting Bot records support reconciliation and participate in the team data registry.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/meetings/bot-store.ts",
-          "version": "repo-file-v1:sha256:f76fd6507e661b33e144b52dbc60ebf77eb08dc01b38a9d82ea3eda9bb5477b2"
+          "resource": "repo://apps/backend/src/lib/meetings/reconciler.ts#L261-L276",
+          "version": "repo-lines-v1:sha256:4243a95791da01eb8dfcd93c7f5c105e36a17ac228230964b5b5ec0ff523814c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNlYzE4NmJkNGIxNGY3ZjI2MTE2ZjU4NWJkMjFiYzJiYTkxMWE5ZWVhNWM0ZGIyZTExMjZiY2Y1OTlmNjRhOTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg0MDJjZDc4NDk1MDg3MmI4NzIzNDM2MDA3MDRiZjM2NWM4MjIzNmRjYWY5YzhkZTBjZDZhNTUwYjA3NjMwMjEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJkNGNlNzhmNmMzYzViMGFjOTQ1ZDExZjdkMzYyZGY0M2M5MjU0Y2M1YzlkMmU1OWM3MmVjZGJkN2JmNzQxZjgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM1MTE1YjIyNTI5ZmNjOTU3NmIyYjU5NmU4NDhiMDg4OGI5MTg0ZjEyNGYyZWM4YjdkOTcwOGQ2MGQyYjBiZDgifQ"
         },
         {
-          "resource": "repo://apps/backend/src/mexerica/team-data/meetings-data.ts",
-          "version": "repo-file-v1:sha256:459553993b2fc8f253b10dbfb96e2aa008cecae0d37cb715f549bd5816464605"
+          "resource": "repo://apps/backend/src/mexerica/team-data/meetings-data.ts#L8-L12",
+          "version": "repo-lines-v1:sha256:769c3306c4f435817286a94a26484c3ef00b86ebaa36267bd31b476cd022bae8:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDgyNWNiZmUxYThjZGFmZTI1MmUyN2Y5M2U4Y2QwYmZhZTRlZTQ2MmM4YTI0Y2UxN2ZkNTM5N2YyMjMyMTQ0NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjIyZDZkY2JiODk4NDZmMDc1ODAxMGEzNWEwM2RhMjU4MzMyYTY1MTdkNjNmMGQzZjViMDM2OWE3MDA4ZjdhZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmQxMzNmNTFiMTBmYTAxZDg0NWFmMmFmZmE1ZGI3ZTE5ZjE4NTcwY2IwOTYwZGU2OWZjOGZiNWUxYTA5YWE3YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTZjMzc1MTNmMTVhMmMxYjliY2Q0ZDZiYThiNmQ1MmY4ZWQwZmIwMTBiNDYxMzkwZmRjNTE1ODJkNzZjZjkwNiJ9"
         }
       ]
     },
@@ -539,16 +525,20 @@
       "statement": "Meeting transcripts are saved once per Bot to the inviter's personal Drive. Proposed commitments exclude Bot suggestions and require human confirmation.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/meetings/transcript-store.ts",
-          "version": "repo-file-v1:sha256:fa584d660f4a9cc81ba2a04926c84a04195a86a697b50c4d03197b54576ed168"
+          "resource": "repo://apps/backend/src/lib/meetings/transcript-store.ts#L99-L104",
+          "version": "repo-lines-v1:sha256:e9fa2b58f7cd426cd9103628acaaf429327f908af0a2f299c7067cf37da900af:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjhkMTcxMmYzM2FkZmJiZDZiNjVlY2QyODEyYTUyMmRkOWEzZTcxN2M2OWNkMzg0MjFmNWZkOGU4YzhmZmNlYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjhhMzg3MDBlYmUwZWRjZmVjODg2YzE4ZDg4YTM1YTk0NmRlOWMwMDZjZmMwOGY1ODBmODI1YTdlODg2ODkzNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzQwYjBmNGU4MDAwODgxZTNiNTJlMzU3MmFhYTE0YzJhYmQyMjE3Y2U0NGEzOGJjMWUxYzJhOWJkMDQxNDNhYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjAxMWZlZDE4NGQ0MDM1YzY1ZmMyNjE0Mjg4YjFhYzM5YTNjZGQ4YTQzN2MzYmI2MzE1M2Q0YjE0MmY3Y2UzMCJ9"
         },
         {
-          "resource": "repo://apps/backend/src/mexerica/transcript-human-guard.test.ts",
-          "version": "repo-file-v1:sha256:211410c5bfb512f0d0d5b0c2bc16338648987f252561c950fe57a3714b707167"
+          "resource": "repo://apps/backend/src/lib/meetings/transcript-store.ts#L168-L171",
+          "version": "repo-lines-v1:sha256:7a8e6f4b24fde3311a7cbfb98a0982b33c0bc01368fedb223b2c0ecff132b5b0:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTVkMmIxMzU0OTBjZTUzNjY4OGMzOTk4YTQxNjYyZTU4NWI4ZmI5YmQ1MmE0N2M4YjMzZDFmNTVjNTBlZmYyMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMGQ0OWQ4MzNhMjExOTZiZDYxM2FlNmU4OTMyMDUzM2YwNmM3Mzc0OWZiZjU3ZDA3NGNmYTY1YzJjYmIzOWM1NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzc5MjllOTFlMGY5OWMzZTgyNWRlNjliNDM1ZmI2NDg0ZDFiMGExZGYyZjQ2NTYxYWJmMWEyOWYwNDE4OGI4OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTIzNTA3OGRjMTAyZjRiYzA2NzRiOTYwODdhNDIzZDg4M2Q0MzMwZWQ0MWVlNWYzYzI0ZDhkMzU3OWZiYWQ1NiJ9"
         },
         {
-          "resource": "repo://apps/backend/src/lib/meetings/passive-and-drive.test.ts",
-          "version": "repo-file-v1:sha256:0c6611bca49c0cb7efd7eeafe99486d14da1276bb809b48e3c3577fb70194095"
+          "resource": "repo://apps/backend/src/mexerica/transcript-human-guard.ts#L55-L60",
+          "version": "repo-lines-v1:sha256:7f2acc8b678aec5972d4ffaa7d82253a3966b071751bae3681e3a2d84f936b2d:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZGU5M2Y4MmMxODE0YWNlNGRlMTgyMzhkY2MyN2IyMmQ4NTlkOWY5NDJiNDhhYjA5ZGQwNmQzZWU1YjBmYjBhMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTYyNjc5MzVmYzYzMzQ2NWQ4NDhiNDBhNGVkNjk2N2U3YjdhMzIzZjgxY2Q1M2MxMTBhZTIxMDI5Njg3YWExMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTBlYTcwOGI4OTJiMDU1ZDc0YTU2MjMxNzYxNTZkNDVhY2MzMzQ2MjUzYWI4MTE3M2MwMjcwMGQ1Y2NkNWJhOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzc5MjllOTFlMGY5OWMzZTgyNWRlNjliNDM1ZmI2NDg0ZDFiMGExZGYyZjQ2NTYxYWJmMWEyOWYwNDE4OGI4OCJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/meetings/meetings.ts#L120-L123",
+          "version": "repo-lines-v1:sha256:ca312e03dcb99e1036a9b29f8a272270ac39a9086cb208df59298d8023b7c6e4:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg3MmIwNzI5OGE1NzIwNTI2NjIxMWU1MmFjNzJlZjI3ZGVjYjM2MWY4YjIwZmU3MTk5MTQ2OGVjZjEwMGE1ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOThhMDViMDZiOGYxNDBhNWY1MzI5NTU5ZDAwZGFiM2Y2YTQ3NGEyNzRjMDhlZGQwZjU4MzlmZjMwZmZmYzUwZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWQ1YThjOWIzZDgyYzdiZDY5YmJlYWRhZmU3ZmJlY2E5NTZjZGU3OTYwM2M0NjI3NjRhZTY1NDlkMjBhZDdlYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzQ0ODZkODY1YjkzNjMxOWM2OTk0ZjY4NjgyMGJkNmVhNWMxMmUxMjdiNzU0YWE0MTAwOTY4YzI1Njg1MTkxMCJ9"
         }
       ]
     },
@@ -557,26 +547,34 @@
       "statement": "Workspace meeting credentials are encrypted at rest, presented masked to administrators and linked to meeting Bot records.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/meetings/byok-store.ts",
-          "version": "repo-file-v1:sha256:87856d3bf92776d7b0c47c283745e01e9df9d157ad9874053bcf01e172ec3504"
+          "resource": "repo://apps/backend/src/lib/meetings/byok-store.ts#L19-L22",
+          "version": "repo-lines-v1:sha256:19870c76ba2a3890f74441cdcdd686f76cabfe8c9b4d499303a3d1234533d62e:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWU2YmU0N2M1N2RkZWI0YzA4MzMyN2U4NDIxMTJmNDMzY2EyNWVkNDE4YWFlZTlkMDVhZGQ1NTM4N2NjYzQyOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTc0NzE1MTdmMjM4MDM4ZjEwNTE3NTc0MmRmOGNiYjNkM2U0MWViZDFmNDI3N2EzOWU2YzFjOGQzNzViMjJlMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODRhODI1ZTg1YjgwOGZmMjliNGEyYzQ3MGM5OGRhZGFmZTI4YTJhNjE5NjZiYTE3N2YwYTM1MTI1MmJhOTg5MiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTNiM2JkN2Y0YjgyMzdjNDNhMTc3NjU0ZDY3ZTM2MzE1MzBmOGU0MGYwNDMxNTljZmRlYzQxNTIxNGI0ODJjMSJ9"
         },
         {
-          "resource": "repo://apps/backend/src/lib/meetings/bot-store.ts",
-          "version": "repo-file-v1:sha256:f76fd6507e661b33e144b52dbc60ebf77eb08dc01b38a9d82ea3eda9bb5477b2"
+          "resource": "repo://apps/backend/src/lib/meetings/byok-store.ts#L73-L82",
+          "version": "repo-lines-v1:sha256:682c909388585ec355b07d57b655ebeb18fab42e8aef8ef1adb89363101bbc06:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM1MmQxZjBiYzFjY2Q0ZDA1ZTQzODE3YTBhOGVhOTg3M2ViNjM3NjJhNjg0YmU3YTA3NWRlMzI4NmNiODRkNmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA4MGE1NGFlN2EzZjk3NWUxZGU3MmQ0Nzk5M2JlOWE3ZjlmNGZmNjZjM2Y3YjMxNzhmN2QwOGExN2ZiMzZlYzMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM0MGM1ZDNkYzNhNzczMDc5M2M4OTI3OTQ4YjU1OTY2NDIwN2Y3OWJhODc3NzNjMjE1MDA0NDMxOTYyZmQ0ODgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZmMjdmOWRkMWNmMDM0MDY3ZjZiN2I1OGZjZDgwNTA2MDgxMjZkODEyMjUwYzE3MTQ1YTAwYzI4ZDUzM2JmZGEifQ"
         },
         {
-          "resource": "repo://apps/backend/src/lib/meetings/byok-recall.test.ts",
-          "version": "repo-file-v1:sha256:a7d130cc10a0defd9dff7b7c5516724a2e7cf3e70cc1642cd451abe242b7b573"
+          "resource": "repo://apps/backend/src/lib/meetings/bot-store.ts#L33-L36",
+          "version": "repo-lines-v1:sha256:55d3042b87420c6c8cedc8f2548d52fdfefde2d2447c1d49f3890632d2d47213:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjQwY2Y2ZGE1YWJmNzI1NmExZjI3YzllMDEzYzU3NjU3MTgzODY1YzAxN2I4MWJkZTVlYWUwNDRlMWVhNmY0MiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZmQ2Mjc4YjA0NjI0NjFmZGE1ZmMzMDVhZTg5YmM0ZDllM2IzZTVjNDI1ZDI2OGNlMTc4ZjMyMDJiNWZjNDIxNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTZmNzVmOWQ4MDJkMjViN2VjNTFlZjJkOGQyMGUyNDIxMDUzMjQ3MDIwMWE2ZWM2M2YyYjFiMzk3MzdkODY0NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDNhMDcyYzY4ODY0MjU1MGM5OTkwNDg2NmQ5ZWI1NzIxZDVlY2ViMTM4NjVkNGY3ZTU2ZjQ4NGE0YWY4MGJkMCJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/meetings/bot-store.ts#L53-L56",
+          "version": "repo-lines-v1:sha256:407ded60c308ae90ae7b80623098af246b455759ca4d5d74796598949456f804:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTY3NmY3NjE5Y2Q4YTg3OTQzZDdjNGYxZjIyNDRhMjViNTA3NDg1MmRiMzM2YTY3MzQ1YjM4ZjMyYmM0MzhjZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODRmNDkwNGUzOTkyZjAyZmM2MTA5ZTEzZWRiZTkxNTUzZjMyZjJlMjE3MjEzNjA2ZmRjM2Y2OWM0MTgyMGU4MCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTUzYzNkMDhiN2I5Y2E2OWI5ZjUxYmI5ZWQwMjI2ZTQ4NzAyMzhmNGYxOWY0MGU3YTU3ZjliNGRkNDBhYmJmZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzQ2N2I1NjBhOTM5YzMxYTFhMTE1ZWZmYmM4ZjZjYzc5OTg0MDJjYzQyOWM0YWI1Y2FhNWY1MGRmYjMzMzhhZiJ9"
         }
       ]
     },
     {
       "id": "claim_38cd72935f39bb92fec3bf388219a3c0",
-      "statement": "The Desktop chat and Inbox distinguish Vault storage from runtime files. A Bot needs access to the item on its computer.",
+      "statement": "Desktop shows a secret card's destination in both chat and Inbox.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/mexerica/vault-card/VaultSecretCard.tsx#L113-L123",
-          "version": "repo-lines-v1:sha256:35b6806556980cbbb6a291723d156dd5cf4c131d5b5fe22ece6720b56df1f977:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgyZjNjZmQxMWRhNjE1MDE5N2FjZWVkMDg0MDZhYzY0YjA1MDM0MGRlN2JjMDQxMjRhNGNiN2VmYTY3MTM0MGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA4YWQwZTgwYTdlNWE3YWZkOTVmNjcwYWY3MDFiYjAxODdhNzc2YTkzZTg4MTc1NjgyYzY5OTE5ZGQ1MjMxY2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRiYWRjZTZjNmE5ODc4YjcwNWRkZjVlZWM3ZWFkYjRjYzk4ZTQwMTkwMzE0OWQzYTM3NTM2MTZkN2FlMWUwZTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJkZWJiYWU0OTA0YzgxYmFkYzkxNGFmNTcwYzY0Njc1NzNjZGRhOWY2YmQ0MTJhMDRlM2E3MjcyYjEyYWJhNjAifQ"
+          "resource": "repo://apps/desktop/src/components/agent/panel/replyTarget.ts#L128-L131",
+          "version": "repo-lines-v1:sha256:22c1bbc66f3668be45cee5becf59218c2e3371dcc28362a70c15625cba385563:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjBjNTQwMjZlMTc2Mzk5M2Y3NTcwMjJlZTUwYmQwODQ0YzExZWE4OGE4YzFkNzFkNjBiNGUxZWM5ODE2ZGZhZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTcyYTQyOTM4MmIyZTE0NzE4ZTBlMzdiMDU3MGE4YTE3MDI5OTFmY2Q4NDk4Y2Q4NDA2MGE4YmY0ZjA1MDE3YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTllYzI5MTMwZGZlODY4Y2JmZThkNTkwM2Q4ZmViOTRlYjcyNDkwMGVhYzgxYTg2ODljYzcxNDk2MzA5YTRhYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjQxZTBhNzEzOTM1MzhhZmQ5OTMxNjA5ZWI0YTNiZTUyMDY3MDI4YjdmY2M4NmFlOGFhZTZiMzA0OTJhZWM4ZiJ9"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/vault-card/vaultSecretModel.ts#L8-L13",
+          "version": "repo-lines-v1:sha256:b4db54d1c70e7fe532f29eca5d647553b8a41de020d6ee15066fa920c88524b1:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzk2N2UyNjU2NDg3ZTI0OGYxNzc3MmU4NjJlZjAwZTA0OTA4NDc3ZDdmYzU3ZWU1OGQ2ODE4MjI1MjEzYTIxMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTcyYTQyOTM4MmIyZTE0NzE4ZTBlMzdiMDU3MGE4YTE3MDI5OTFmY2Q4NDk4Y2Q4NDA2MGE4YmY0ZjA1MDE3YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTlkNWM4YjBhNGE1OTBhYmM2ZGNhMWY4NzAwYzIwMDc2ZGE0ZDliMGY4OTAxMGM1NTExYmMxZTA4ODZhMzNmNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNGEyYTIyOGM1Y2QwNGVmMzg2NjkzMzRiZGM4MzA2ZWM3ODRmZWQ3OGY3N2Y1YTAxMmM4ODg5YWQyYmE2NTJmNSJ9"
         }
       ]
     },
@@ -585,16 +583,12 @@
       "statement": "MongoDB retains the held message and outcome, with admission order shared across replicas.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/mexerica/computer-wait/store.ts",
-          "version": "repo-file-v1:sha256:ff0a15e2babeb34e348ac443672b9228bc75762e8495fa744786b74a925bb674"
+          "resource": "repo://apps/backend/src/mexerica/computer-wait/store.ts#L1-L4",
+          "version": "repo-lines-v1:sha256:d793296fd06e5a7e16035e2fa60e873198e1fa2fae55ba394ca13a0afe388c7f:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiN2FmZmYzODhmYjk4NWQ1N2ZjNjM3MTg5YWViNmFiZDk1OWNmMzRmZDVkN2E4NjRjMmFmNTYyNDg5MzNkOWJjNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiM2U2ZDg5OGY0NGZiNjdlZjBkNGQ1MzdmYzQ1ZTE1MGM0OTU3MDA4ZGY4MDE5ZmNlYmQ2ZGZmNGMwZjJhYWJkYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjExOGYyZTdlOTA3MTc3NzJlZWQyNTY0NDI3MjRmODBkMjBhYzNlNTY5NGIzODFkODBlYTQ1ZjI3OGEyM2UzYiJ9"
         },
         {
-          "resource": "repo://apps/backend/src/mexerica/computer-wait/sequence.ts",
-          "version": "repo-file-v1:sha256:dd76a5a38526bd51f259949518281c9ba294d3fa6f3d005ade4eaf4354b635e7"
-        },
-        {
-          "resource": "repo://apps/backend/src/mexerica/computer-wait/computer-wait-flow.mongo.test.ts",
-          "version": "repo-file-v1:sha256:3ab2ea32a4899fca032e9bd4dc2a5f186ba379323090c10dc5c3948cf30056a5"
+          "resource": "repo://apps/backend/src/mexerica/computer-wait/sequence.ts#L1-L4",
+          "version": "repo-lines-v1:sha256:a3078ae50cfcadb598c41c336b97ed5eb3a4547ec7a58d7c79d4c91a71ac6dfb:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDVhNjZhNGE1ZDJhZTQ3ZTc5NTM0OTYwM2VhOTdlNWE5OGU4MTg2ZTM4ZjlkNmRkNDNiMGFiODExNWIwNzkwNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZGFhNzQ0ODkwOGMyOWUyNzRlOWU2M2ViNWJlYTM2ZWJlODc2NTcyNTk0MTZjM2QzODkyYmYwOThlYjY2MjU1MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjU5NGU5MzQzYWE3YWFmYWU3Y2E5ZThhNzRhMDJkZmQ2YzhmZWRkOTg1ZGM5YzRlNGQzNTI5MGE3NWFjOTBhNCJ9"
         }
       ]
     },
@@ -603,58 +597,34 @@
       "statement": "Recent sessions are scoped to a user and team, limited to eight distinct visits and pruned by read access with revision checks.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/mexerica/session-recents/store.ts",
-          "version": "repo-file-v1:sha256:43337343b8749e71cfd4b96761e5aa8341bc941be1365cd9061a9727ddccd82f"
+          "resource": "repo://apps/backend/src/mexerica/session-recents/store.ts#L11-L12",
+          "version": "repo-lines-v1:sha256:d6d846c62ab2f9374a1e73d2b608b3df58449d20cfcac7da6defeb712b87e0cb:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDQ5OGRkMDRlM2VhNDVmY2Y4MzFiNjlmMTUwYjZmOWJjN2VmMzIxZDU5ZDYwMWU5OTc4MTQ2OWFlODhmOGEyMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzZjZDQ1ZDA2ZjlhZjBkZGRlZDNhNDYxYzk3MGJmMGI3OTY0NjdjYmE4MTU0NjdkZGFmMjI5MGMzM2IxY2M1NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTllMTU5ZmQxZGVhOThkZTUzOWExNjNiZWE1ZWExYzUzYzgyZDI4YWQxNWFmOTE5YTlmYTY4YTA5N2FkMzk1YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZWZhOTRjMGE2OGU0ODQ4ZmE0MGRiYjAzODhmNDdjMTM1YWJjY2ZkZjQ3NTlmNTdlOTJjMGNiMTQ5MzY0YzM0YyJ9"
         },
         {
-          "resource": "repo://apps/backend/src/mexerica/session-recents/routes.ts",
-          "version": "repo-file-v1:sha256:d7f1c116e06f91ae14f710ff3545a88515a83eb484324df83b46dc66d5cbf670"
+          "resource": "repo://apps/backend/src/mexerica/session-recents/store.ts#L54-L74",
+          "version": "repo-lines-v1:sha256:6ec685b362b53444ca024c10325ec2b46fbd4907e5ff6aae1a171b2e1fb4e542:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgzN2ExMTlkMGE3Y2MxMTY3Y2MxMDgyM2I2NmNiMjU3NmY5YmQxMmI4OWFjZGIyODc2NTJkYWYxNmZkN2MxZGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcyMTkyNDY2ZDQ3ODY3MDc4ZmIyMTFkMTYwNmRjYWUwZTZjNDVlMGMwZmFlZmJlNzgzODA1OTg3Y2RjM2JlMTciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM3M2YxYjE0MzVkM2U2MjZmZmJmYzkyMDVlY2M3YjkzNGQwN2ZiZmMyODkyZGJmNzdkZWNkMTIxNzFkZGU3YzAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY3Yjc1MTBkMTFhZjAyMjE3YzQyZGE2YTRjZTVhMmNmMTNiZDQ2M2YyYjYwOWZjZTRjNWVjYWVlYzkyZDAzNWIifQ"
         },
         {
-          "resource": "repo://apps/backend/src/mexerica/session-recents/routes.test.ts",
-          "version": "repo-file-v1:sha256:e93cfd334a3c762210bc0496cbb51bfd107a48b9d180723be4c01d656e9ffc9b"
-        }
-      ]
-    },
-    {
-      "id": "claim_3e33c9dade951aa8767371ca40ee0919",
-      "statement": "setupIndexes creates indexes in named groups delegated to each module, and tolerates Mongo index conflict errors 85/86 with a warning instead of aborting startup.",
-      "evidence": [
-        {
-          "resource": "repo://apps/backend/src/models/indexes.ts",
-          "version": "repo-file-v1:sha256:e65cece342649f7e7f7e500285407216459f7fa2fa947e0251bacc68aafa6039"
-        }
-      ]
-    },
-    {
-      "id": "claim_ede3c444878bb8b07fd3c8422c8c11da",
-      "statement": "Vault approval v2 requires another enrolled personal device for approval. Self-removal is possible but the final approver must remain. A Box cannot approve. Removal atomically ends a linked session other than the caller's.",
-      "evidence": [
-        {
-          "resource": "repo://apps/backend/src/mexerica/vault-approval/approval.ts",
-          "version": "repo-file-v1:sha256:700761c754c9960e2c65d57b8252930a9d3db6828a3b3f45f07fc381b5aca232"
-        },
-        {
-          "resource": "repo://apps/backend/src/mexerica/vault-approval/approval.mongo.test.ts",
-          "version": "repo-file-v1:sha256:5db1c804c18bfc252c9d5da4931b3a6d7f3bbaf176ee156797ea84cd2a5b3366"
-        },
-        {
-          "resource": "repo://apps/backend/src/lib/vault.ts",
-          "version": "repo-file-v1:sha256:17b1aa341009ca9d670dc87e43ada8488a12fce2c41830f84426781a5b35f1ec"
+          "resource": "repo://apps/backend/src/mexerica/session-recents/routes.ts#L1-L4",
+          "version": "repo-lines-v1:sha256:a07c4d8a72d915320a0d3bcc99400806810e5f08446341129c1a8362e9139c7a:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmYzNWM4YTBiNGM5YTg0YTQxMzQ2MDBiNjE0MTFiZjIxNTRjMzVmZGJhNWFjMGQ2ZTY1NTQ2ZWIyNmNiNzBkZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjk1OGU2ZWI0MjVjZjlhNGJlODYxY2MwOTVkZjJhMzBhOGVmMjViY2Q5ZDFjZmRhMmM1ZWJmMmY2OTYwYWRhZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNGZiNTY5ZjQ2ZjlmZDQxMzc3MzU5Y2ViYmQzMjBhZDMxOTk4NzVmZmVmZmRhM2YwNDIxMjY2ZGU0ZDhkYTAyYyJ9"
         }
       ]
     },
     {
       "id": "claim_5ead4893cf2b5a59f5abfacbd0666563",
-      "statement": "The Vault can be opened with its vault password, and only one vault device can change that password, enforced on the server.",
+      "statement": "A Vault can be opened with its vault password, and changing that password requires a session tied to an enrolled device, checked on the server.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/mexerica/vault-entries/routes.test.ts",
-          "version": "repo-file-v1:sha256:05eb639169761b88dd66f973c0428567fe7e0729e679c9f9715d1eab354012ed"
+          "resource": "repo://apps/backend/src/mexerica/vault-password/password.ts#L76-L83",
+          "version": "repo-lines-v1:sha256:b93b2840c6bf61d7a1a369df6393a935d4952d54cf41e4e864de4bb42e022cc6:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNWQ0NWUwNjgwMDZjMjVkNGQzN2Q2YjNmM2Q4OWE3ODNiYTU5ZGMxOWUwMTU5ODk2MGRjZjQ5ZmJiYzY3OTI1YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTRlMTFmZGMxMmFiMTU0NGVmNWViMDYxODczNDdiZGE1YTFjNGI2MGY4Zjc3N2NjM2UzN2FhNjRiZjFmNTljNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjUwMTYyODlhZjBlNGZmNmMxYWM3ZWYwNzE5MzkwZWRkYzM1NDY0MjU0YWM5ZGQ5MjdiN2U0ZWNjNDY2MjA1MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDA1ZjBiMDU5N2Q3NDRjNjcxODIxYzJiNGYxMzg2ZGQ1NDFiNTJiMWU5NGNiM2M3Y2FkYjY1ZGI2MWMzZGM0MyJ9"
         },
         {
-          "resource": "repo://apps/backend/src/mexerica/vault-entries/routes.ts",
-          "version": "repo-file-v1:sha256:103f90ca3bc1862f1a82322c2e5524ea3a8b86a9bed3989574138a4ac408f32f"
+          "resource": "repo://apps/backend/src/mexerica/vault-password/holder.ts#L1-L4",
+          "version": "repo-lines-v1:sha256:a7545c249eee57759363a8e60be3f2378f06ba8dc1c40b94f80279bc436f8eb9:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOGZkYTc3ZThmNWY1N2ViOTUwYWRkYjNiMWIzYjJlYjBhZTM3ZWZlZDBjOTgxZWUzMDQ2MTljZjNjZjFmMjQwZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjAyZWMzNWMxZTJiOGFjYTIzYTdmN2E5YTdhYjk0N2UzZjczYzI3MDQ0ZjVkYThlZjE3OTQ4ZWQ5ZTY3M2IwZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGMyZmZiMzAxZGYzMTE5NWU5NTQ2NTVmOTA0MWM2ZDg2NDI3MTg2ZTNiNWU5NjU4YmQ1OGJkMzg1NmZkY2QxNSJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/vault-password/routes.ts#L123-L127",
+          "version": "repo-lines-v1:sha256:a98ac982d7e4ffa5347c4fbdc70339139f3163bc4e7accec0436ee78f3a4e04c:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzAwMTkxMjg5ZTU2NmI3MGMxOTM2OWJlNjRhNmNhNTVhMzUxMjExNDRlYjEwNTlhMDJlYjRjMjdjYThhYTBkMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjQ3NWU5NGE5MDRhYzQ5YjMxNTRkNDY3MmE2NmU4NjI5Yjg2ZGFjNzRlM2UyOTM3YmU2OTI3YWUzZGExMWM1MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjc4ZWQxOGZlMzBhMDUyYzEzNTVlYWVjZmEzY2U4ZDc1MmFiMmQyMGZmYTc5YjI0NTE2NjdkNmM5NzY3NDc1NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWNjYzJhMTJjMmMyN2YxNTM0OTkxMmVhYTlmNjk3Zjc1NWUxZWFjYTFjZTM1ZmE1OWYwZjgxMjhiNzI4NTc1NCJ9"
         }
       ]
     },
@@ -663,80 +633,56 @@
       "statement": "On a new device Desktop can open the Vault with the vault password; a device trusts only its own key and signing out forgets the Vault key.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/electron/mexerica/vault-password/service.ts",
-          "version": "repo-file-v1:sha256:b06a4c1576122989901ad6a7606aad87fdea8c2ff9bde84e3fd7a61ef5d46170"
+          "resource": "repo://apps/desktop/electron/mexerica/vault-password/service.ts#L101-L110",
+          "version": "repo-lines-v1:sha256:a59aee8ec1f9eb46f49573073d119344919acac3de9228f0b6041331ff3cf42d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk5NTZkZmUyNjk2YTQ0MTcyNjM2NjYwNGQ2NzI2OTMyOThjMDdkZDU4NjM0Y2RlMGY3MGI1MTc1MTNjM2ZlNjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk1NzkwMmE4NjQyNjM4NDI0N2Q1ZGYxOGU3NTQ2ODg5ODRjNGU0NjExZjUwZmE1ZmM5OTc3YzY1NTg1OGFkODIifQ"
         },
         {
-          "resource": "repo://apps/desktop/electron/mexerica/vault-password/service.test.ts",
-          "version": "repo-file-v1:sha256:0a48c6e2d04e5256b4e7d199740e7246b44798db93c8775784f655ce69a90746"
-        },
-        {
-          "resource": "repo://apps/desktop/electron/mexerica/vault-password/crypto.ts",
-          "version": "repo-file-v1:sha256:fd4ccc76077b88b976ef814b544634a0bd69a565cfd7ff7d92b330772656b439"
+          "resource": "repo://apps/desktop/electron/vault/vault.ts#L92-L96",
+          "version": "repo-lines-v1:sha256:cd1da2b21edab5da7471abf09db3e3cf34c855de76c5ba3682121262a53c2fba:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTdiMDFkNDg0Njc3NTkwMjA4MzU5MWEwYWY0MmNhZWVmZjg0NTllNDljMTdkNTczNTA3YWJhYzkxNTk5NTYyNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTc5Y2RiNTA3MTc5MjQ2NDhlMzljODY3Nzg5NTJiNDVhMTZiZTc5ZWJhMDQ3ZDAwYTAxNDI3OGQzODVkM2NiMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjExMTRjMGVmYzk3OTFjMmE4YmQzZDQwYTdiZDZmNTUzMTdiMjUyNjk0NDFiZGViYWIzYzk5ZmU2OGMyYmZkNiJ9"
         }
       ]
     },
     {
       "id": "claim_6b9b5e5fa455f207672abeffb2593038",
-      "statement": "The CLI, iOS and Android apps can open the Vault with the vault password, and an Android device forgets its kept Vault key on restart.",
+      "statement": "iOS and Android can open the Vault with the vault password, and an Android device forgets its kept Vault key on restart.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/mexerica/vault-entries/routes.ts",
-          "version": "repo-file-v1:sha256:103f90ca3bc1862f1a82322c2e5524ea3a8b86a9bed3989574138a4ac408f32f"
+          "resource": "repo://apps/ios/nuphos-ios/Mexerica/VaultPassword/VaultPasswordViews.swift#L14-L18",
+          "version": "repo-lines-v1:sha256:88e3c57d6e93a17cb2b1cca799c6f508cb5eed83e645e872d49de10a91564a70:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjNiOTA3Mjc1NDJjMjBjYTM1Y2JjYWI3YjQyNDkyOWQ2NDE2MDYxNzU0ZWI3MGUxYWRhZmExMGQyMDcyODJkYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjQ1ZjM4MzI2OTY3ZGQyOWQxMjIzOWRiYmQ1MzA0MzMyZTA5MDMwNzA4NTc1YjQ4YTBmMWIwNWE2MzQzZGRlNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMWMyZjAxY2EyYjlmOGFlYmVjNjMzZjNhODcyODZiNWVhY2YxNWI0NDJhNTVlZTMzYzQyZjMwYjJiZTNiYzY3NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTVlOWE5NGExNjhkZGJhZTQwMzlhYmYzZDA1NDlhYzU3NzZlNjg0MTQzNWZiZjQyNzgzN2EwM2ViOWExYWE4YiJ9"
         },
         {
-          "resource": "repo://apps/backend/src/mexerica/vault-entries/routes.test.ts",
-          "version": "repo-file-v1:sha256:05eb639169761b88dd66f973c0428567fe7e0729e679c9f9715d1eab354012ed"
+          "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/vaultpassword/VaultPasswordLocal.kt#L26-L33",
+          "version": "repo-lines-v1:sha256:408ddfcc7f9b1ec726c2fff37d3a3f09a40d3be7f3505d4f4674f7dd2063f6d8:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTQ2NjRiMTQ2MmQyNjg4NjM1NGNkMTM1MWYzMzA5ODg2ZjkxNmYwZmJmNTE5MDM5YjUzMjg2ZDFhOWY3OWM4NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjUxOWY0NzBmM2Y3MmY0ODUyNzExNTgwMWZkZjE5ZGJkYzBkYzQ3Y2E4YjI1Y2MzYzFkOWFjNWU3ODA3OTlmYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNhNGZiNzE4YzY2MDkyMTcyNTA5MDA5OTg1NmQ0N2YzMDZlNzY1Mjg1MDU4NmM5YTgxNTM0OTFlODI0MThkYyJ9"
+        },
+        {
+          "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/vaultrestart/VaultRestartTest.kt#L502-L519",
+          "version": "repo-lines-v1:sha256:e29b388c2ea2ba5ddb33fd86f87a65efd6838c31b673a309d1a9d0e5792448dd:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc4YTgzMmI2OGQ5NmJhODcxMjg0MzVlOGNhOWQ4YWJhZWQwZWJkYzliZGQzOWNmYWJiNDM1MzgzYjFjNDFmODIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYwMmU3ZTI3MDY2ZDM2NDE3NmI3MmYzZmJjNTBmOTBmYTExOTM2ZGIxM2VhNmViYTI3Yjc4OGMxOTYwMTY1MmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNkNmZmZTA1YTU4YTlkN2QxYjk4YzYxZWNjYzZlY2EwMjkyMGFiM2Y2M2Y1NjVjNWU3MTRhMzcwOTY2YWY4NmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE3NDFiMTgzMzdlYjRlYzRjMGIxYjU5MzY5YTFmMTkxNjRlNGI2MDA3OWIyZmZkYzZlODA4NGU0MzY0OTUzNzAifQ"
         }
       ]
     },
     {
-      "id": "claim_2a7091b67d79815c26b1a388b9b0f6d9",
-      "statement": "For new Desktop crash reports, the backend keeps a single allowlisted metadata record in MongoDB, with a seven-day TTL and no retained minidump or duplicate native crash event. Legacy storage is not migrated or deleted.",
+      "id": "claim_ab00282094a747c99eb37199e2f5a6b0",
+      "statement": "setupIndexes creates indexes in named groups delegated to each module, and tolerates Mongo index conflict errors 85 and 86 with a warning instead of aborting.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/crash-reports.ts",
-          "version": "repo-file-v1:sha256:72bd5f341994d4f01f72d0a4c4950fdf3893519a8980c646c64cb980f3ea1f12"
-        },
-        {
-          "resource": "repo://apps/backend/src/routes/desktop-crash-reports.test.ts",
-          "version": "repo-file-v1:sha256:ac7b98a20a89729e088dae5d0cacb1270d0b3a526a97f994b8379a6f15af8cb9"
-        },
-        {
-          "resource": "repo://apps/backend/src/lib/crash-reports.mongo.test.ts",
-          "version": "repo-file-v1:sha256:f26ac6a469bf7b46ba54098dbe566feb0f8a676fb19ca017c8c1bcad913cbbee"
-        },
-        {
-          "resource": "repo://apps/backend/src/mexerica/team-data/origin/catalog-first.ts",
-          "version": "repo-file-v1:sha256:24d19267239b131b0e076d2da65987d07c4b6f5dcf768f467e18e0b3df6f737f"
+          "resource": "repo://apps/backend/src/models/indexes.ts#L105-L117",
+          "version": "repo-lines-v1:sha256:e588150cf692ecd7d009ad7d32115b1e8386d871d616c9d8de4821fdd4972868:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU3MDc1Nzk4NGVkYWZmZmU1ZGQxYTIzY2FhMjgyN2ExODhiNjEyNTYzZWUzMDU0NDViMDY5ZTllZGVkMTdhOTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA4NzMzODAxZDE4ODk1NGQ4ZTJlNmM4ODY5ZDk1NzkzNmQ0OTllMDIyZjIzMWZkNDFkYjEwYzI5N2JiMjQ4NjEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM4NGE1YmU4ZGQxYzBjYWVlMmUyM2JkMTBjMWE1OGQxMzhjNTU2MTFmZmUxZjVkZDY3NjgyYjBlODE5MGM4OWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBjNTJiYzUxNTk2ZTE3NDZkNTg2MTE4N2U4NTcyZGE2ODA3M2E2N2FmZDhkNjQ5NTBmZmU2NzA1MDQzMmEyMGEifQ"
         }
       ]
     },
     {
-      "id": "claim_fa606cb4804953c2df6c18233a85c546",
-      "statement": "Trust binds the device ID to the compared key. Removing a device drops its local confirmations; other clients forget absent devices after a complete list for the same account, not on a failed or partial read.",
+      "id": "claim_b1bde5fef42543f491475ec8b0620c12",
+      "statement": "For new Desktop crash reports, the backend keeps only allowlisted metadata in MongoDB, expired by a seven-day TTL index, with no retained minidump or duplicate native-crash event.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/electron/vault/vault.test.ts",
-          "version": "repo-file-v1:sha256:3f983e19fdb5d2f488f7ef171b32b3ea2f9a571a53c0b42e07a3508f684dcb09"
-        },
-        {
-          "resource": "repo://apps/cli/src/mexerica/vault_trust.rs",
-          "version": "repo-file-v1:sha256:30b718de842b4440d17ce1142cf77b193a91baf0f319cb188f011fb7814427f7"
-        },
-        {
-          "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/vaulttrust/VaultTrustTest.kt",
-          "version": "repo-file-v1:sha256:57b855109464c8a685b441842759156f9521482d4599ae48105c0ca88d9161e4"
-        },
-        {
-          "resource": "repo://apps/ios/nuphos-iosTests/VaultTrustTests.swift",
-          "version": "repo-file-v1:sha256:06646b94bea2efd2f9ccd1609a5657e46568beea91ffb523e3c376c86f566bbc"
+          "resource": "repo://apps/backend/src/lib/crash-reports.ts#L110-L116",
+          "version": "repo-lines-v1:sha256:6053da1cc2f50340906e7eca0704619978fe7e61cefdafcd923f908ef40a1b29:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzM0N2NiZWY0N2M0MTcxOGVjYTNkZjYwMmNjZTU4ZGE0ZTRhOWQ4NDkwMzQwNzBjM2UwN2ViOTg1NjI0OGRhNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTQ0OTYzZmI3YmMxYmQwZDc5ZThkZjIzYTAwOTU3NjZlYWZhN2QwZjI1M2I0ZTE4ZWY0M2E4NGFkMzhiMzk0ZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODc5YzkwMTdhN2JlM2Y1MDU4YmNmMGIwZWFhOGE0MDFmODk1ZmNjNWM1Yzg1YTU4YzMwZTU5OTdmOTRhYzFiZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmE2YzBlOGM4ODZlZTJjNDQ0NDU3MmEzYzBjMzkyZjkzY2U2NjA1NzNmYjQ4MGRiYzcxMzUyZmIxNzYyMDhmMSJ9"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-01T18:49:58.420Z"
+    "at": "2027-01-02T05:12:40.498Z"
   }
 }

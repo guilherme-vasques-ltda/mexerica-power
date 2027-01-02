@@ -5,116 +5,86 @@ description: Where the Mexerica backend keeps state — MongoDB collections and 
 tags: [backend, mongodb, redis, storage, encryption, vault]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-01T18:49:58.420Z
+    at: 2027-01-02T05:12:40.498Z
 sources:
-  - id: openwiki-source-10ac3211c0b3917d2e94840a
-    resource: repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/vaultentries/VaultEntriesSection.kt
+  - id: openwiki-source-e8a70cb0a32c0632124e2814
+    resource: repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/vaultpassword/VaultPasswordLocal.kt
   - id: openwiki-source-ad9a5e8e7ac24e3ffdc375be
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/ui/vault/VaultPage.kt
   - id: openwiki-source-6359e4d1369cdc6cf659dac2
     resource: repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/vaultrestart/VaultRestartTest.kt
-  - id: openwiki-source-5720fba4e1e5a5d795875fb9
-    resource: repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/vaulttrust/VaultTrustTest.kt
   - id: openwiki-source-5c50c21499d0860103899d70
     resource: repo://apps/backend/src/config/core.ts
   - id: openwiki-source-6023b52aeb2e42ae8aca30d9
     resource: repo://apps/backend/src/config/storage.ts
-  - id: openwiki-source-10fd6a7907d913748104b54d
-    resource: repo://apps/backend/src/lib/agent/tools-skilled/local-vault.ts
   - id: openwiki-source-5edf7f27b2b8b8bdf7233266
     resource: repo://apps/backend/src/lib/byos/secrets/shared.ts
-  - id: openwiki-source-7d48a5b8f1263f15e01c0f17
-    resource: repo://apps/backend/src/lib/crash-reports.mongo.test.ts
   - id: openwiki-source-cd49cc7b99557275c31ef232
     resource: repo://apps/backend/src/lib/crash-reports.ts
   - id: openwiki-source-1fc4bd76a4498fc72719c86a
     resource: repo://apps/backend/src/lib/db.ts
-  - id: openwiki-source-f7715463229dbc3c77f702f4
-    resource: repo://apps/backend/src/lib/file-transfer/admission.test.ts
   - id: openwiki-source-83abe722f9520938a16ffcf3
     resource: repo://apps/backend/src/lib/file-transfer/admission.ts
-  - id: openwiki-source-f8739145e1078e30d61ab32c
-    resource: repo://apps/backend/src/lib/file-transfer/release.test.ts
   - id: openwiki-source-2dc851ccc7e5d7676aaf8cb7
     resource: repo://apps/backend/src/lib/meetings/bot-store.ts
-  - id: openwiki-source-ddcc452f58ca32e914c00ec0
-    resource: repo://apps/backend/src/lib/meetings/byok-recall.test.ts
   - id: openwiki-source-8e3d5a2974d0399dd828f233
     resource: repo://apps/backend/src/lib/meetings/byok-store.ts
-  - id: openwiki-source-fe3d32dc3ad178dd4f1989bd
-    resource: repo://apps/backend/src/lib/meetings/passive-and-drive.test.ts
+  - id: openwiki-source-7911ebeef16e0bddc6aced60
+    resource: repo://apps/backend/src/lib/meetings/meetings.ts
+  - id: openwiki-source-67b245f69d148d7d8fffa498
+    resource: repo://apps/backend/src/lib/meetings/reconciler.ts
   - id: openwiki-source-6e303bae3013f71b63e0c25b
     resource: repo://apps/backend/src/lib/meetings/transcript-store.ts
   - id: openwiki-source-368d7f1f25f67608a1e9d13f
     resource: repo://apps/backend/src/lib/redis.ts
   - id: openwiki-source-123e3de394e6dd2f9bd541b0
     resource: repo://apps/backend/src/lib/storage/index.ts
+  - id: openwiki-source-855a6116549ccc516e0e238c
+    resource: repo://apps/backend/src/lib/vault-lock.ts
   - id: openwiki-source-b8d77af2b3af2b1d06f7245c
     resource: repo://apps/backend/src/lib/vault.ts
-  - id: openwiki-source-754987ef3534ec71b9338a2e
-    resource: repo://apps/backend/src/mexerica/computer-wait/computer-wait-flow.mongo.test.ts
   - id: openwiki-source-53dcf06885af6d529d48d495
     resource: repo://apps/backend/src/mexerica/computer-wait/sequence.ts
   - id: openwiki-source-db840d7b617c81380413682c
     resource: repo://apps/backend/src/mexerica/computer-wait/store.ts
-  - id: openwiki-source-f8980085c6b9d49f9c424456
-    resource: repo://apps/backend/src/mexerica/mcp-assist/grants.ts
-  - id: openwiki-source-205d727983632bfdf94b1d36
-    resource: repo://apps/backend/src/mexerica/session-recents/routes.test.ts
   - id: openwiki-source-3e19c4f662d395ef59501396
     resource: repo://apps/backend/src/mexerica/session-recents/routes.ts
   - id: openwiki-source-31f44c55557c8613fbde35be
     resource: repo://apps/backend/src/mexerica/session-recents/store.ts
   - id: openwiki-source-72b36182a5c43de0d5f4a33a
     resource: repo://apps/backend/src/mexerica/team-data/meetings-data.ts
-  - id: openwiki-source-d35ae3c2219e5edecbc6c208
-    resource: repo://apps/backend/src/mexerica/team-data/origin/catalog-first.ts
   - id: openwiki-source-5c2642f10c0a5dfe148ee994
     resource: repo://apps/backend/src/mexerica/team-data/vault-entries-data.ts
-  - id: openwiki-source-440426fe5cd1c97647fcdf0c
-    resource: repo://apps/backend/src/mexerica/transcript-human-guard.test.ts
-  - id: openwiki-source-ca24400660f760fb1a429385
-    resource: repo://apps/backend/src/mexerica/vault-approval/approval.mongo.test.ts
+  - id: openwiki-source-11f42f7e0526f24917c4fd03
+    resource: repo://apps/backend/src/mexerica/transcript-human-guard.ts
   - id: openwiki-source-18d80687d8039a672ed72f3f
     resource: repo://apps/backend/src/mexerica/vault-approval/approval.ts
-  - id: openwiki-source-21dac17df6272ef5ecf35b8c
-    resource: repo://apps/backend/src/mexerica/vault-approval/computer-link.mongo.test.ts
   - id: openwiki-source-74fe65866d9036bcf5fec789
     resource: repo://apps/backend/src/mexerica/vault-approval/computer-link.ts
-  - id: openwiki-source-cb9d86e47b00ee43388e3084
-    resource: repo://apps/backend/src/mexerica/vault-approval/last-approver.mongo.test.ts
-  - id: openwiki-source-d63fa0e4e3c5f2b3a2fb4c6e
-    resource: repo://apps/backend/src/mexerica/vault-approval/proof.ts
-  - id: openwiki-source-4d2b0cc2899b01d92f2ca4c4
-    resource: repo://apps/backend/src/mexerica/vault-entries/files.mongo.test.ts
   - id: openwiki-source-e82c9673f2e8389788df14cc
     resource: repo://apps/backend/src/mexerica/vault-entries/files.ts
   - id: openwiki-source-9ab5039400e1f4b8b0c22906
     resource: repo://apps/backend/src/mexerica/vault-entries/legacy-link.ts
-  - id: openwiki-source-200f0f812bca48ed2ead11e0
-    resource: repo://apps/backend/src/mexerica/vault-entries/removal.mongo.test.ts
-  - id: openwiki-source-58960050f7b0f3a00a29c4bd
-    resource: repo://apps/backend/src/mexerica/vault-entries/routes.test.ts
   - id: openwiki-source-69a6e30980a90a1f4a31bfbd
     resource: repo://apps/backend/src/mexerica/vault-entries/routes.ts
-  - id: openwiki-source-9c727799d17157bd969ad769
-    resource: repo://apps/backend/src/mexerica/vault-entries/store.mongo.test.ts
-  - id: openwiki-source-35056672d482d1f51c023678
-    resource: repo://apps/backend/src/mexerica/vault-entries/store.ts
   - id: openwiki-source-d42ff175d0ecc83c5b77c0b9
     resource: repo://apps/backend/src/mexerica/vault-kept.ts
-  - id: openwiki-source-73cadf7a07cc5e1d04d2a119
-    resource: repo://apps/backend/src/mexerica/vault-readers.mongo.test.ts
+  - id: openwiki-source-82459d2544477bdca04ff988
+    resource: repo://apps/backend/src/mexerica/vault-password/holder.ts
+  - id: openwiki-source-75e5cb60b769dd195c4e0248
+    resource: repo://apps/backend/src/mexerica/vault-password/password.ts
+  - id: openwiki-source-0d9fc229b6253bb36a544b02
+    resource: repo://apps/backend/src/mexerica/vault-password/routes.ts
   - id: openwiki-source-cc89c150478e8fc24016d256
     resource: repo://apps/backend/src/mexerica/vault-readers.ts
+  - id: openwiki-source-6529d5f50fb9dba54d65b127
+    resource: repo://apps/backend/src/mexerica/vault-restart/challenge.ts
   - id: openwiki-source-9ed017661698329b1dab8833
     resource: repo://apps/backend/src/mexerica/vault-restart/client-contract.json
   - id: openwiki-source-31707471c43ab84072495583
     resource: repo://apps/backend/src/mexerica/vault-restart/generation.ts
   - id: openwiki-source-2fd44a7e8be1c645dfa3cad9
     resource: repo://apps/backend/src/mexerica/vault-restart/identity.ts
-  - id: openwiki-source-3a985bd4498191a912cebac8
-    resource: repo://apps/backend/src/mexerica/vault-restart/restart.mongo.test.ts
   - id: openwiki-source-22f6dd3d71e3f8fd5c6a08f6
     resource: repo://apps/backend/src/mexerica/vault-restart/restart.ts
   - id: openwiki-source-1c83b8be0cca6c2bcdbfd32f
@@ -123,52 +93,36 @@ sources:
     resource: repo://apps/backend/src/models/common.ts
   - id: openwiki-source-e58454feb12a7ad06482ae9b
     resource: repo://apps/backend/src/models/indexes.ts
-  - id: openwiki-source-3dc72ad1b5613ff2fabf6e32
-    resource: repo://apps/backend/src/routes/desktop-crash-reports.test.ts
   - id: openwiki-source-160a462999028916587f64b0
     resource: repo://apps/cli/src/mexerica/vault_approval.rs
   - id: openwiki-source-6d5974d44cd327aedddc49a9
     resource: repo://apps/cli/src/mexerica/vault_restart.rs
-  - id: openwiki-source-430b64bffadde9227a0d74f2
-    resource: repo://apps/cli/src/mexerica/vault_trust.rs
-  - id: openwiki-source-8daf9b927e135f7c046db150
-    resource: repo://apps/desktop/electron/mexerica/vault-approval.test.ts
-  - id: openwiki-source-767204525cd87a371da6e428
-    resource: repo://apps/desktop/electron/mexerica/vault-entries/client.test.ts
+  - id: openwiki-source-8e6c9cd73d23d17143533c2c
+    resource: repo://apps/desktop/electron/mexerica/vault-approval.ts
   - id: openwiki-source-e95bcfa39dc9a155502cc6ef
     resource: repo://apps/desktop/electron/mexerica/vault-entries/client.ts
-  - id: openwiki-source-d69839c7fba9cda2f5d4c906
-    resource: repo://apps/desktop/electron/mexerica/vault-entries/schema.test.ts
-  - id: openwiki-source-55333fa8abe33c0a479570b1
-    resource: repo://apps/desktop/electron/mexerica/vault-password/crypto.ts
-  - id: openwiki-source-8e3b846978e73c6ced104beb
-    resource: repo://apps/desktop/electron/mexerica/vault-password/service.test.ts
   - id: openwiki-source-20bcaab28a379e67796f0970
     resource: repo://apps/desktop/electron/mexerica/vault-password/service.ts
-  - id: openwiki-source-8c8862a71b62475a4b268c60
-    resource: repo://apps/desktop/electron/mexerica/vault-restart.test.ts
   - id: openwiki-source-a31046ae94231a18c59e31c6
     resource: repo://apps/desktop/electron/mexerica/vault-trust.ts
-  - id: openwiki-source-4bf2cdfcb69a75cac2001b4c
-    resource: repo://apps/desktop/electron/vault/vault.test.ts
-  - id: openwiki-source-7d17cc4e3863013c673e2f8b
-    resource: repo://apps/desktop/src/mexerica/vault-card/VaultSecretCard.tsx
+  - id: openwiki-source-46b2b6bbe205293ec80ff6a0
+    resource: repo://apps/desktop/electron/vault/vault.ts
+  - id: openwiki-source-d2cc3ce7be0b4f5f217f87ec
+    resource: repo://apps/desktop/src/components/agent/panel/replyTarget.ts
+  - id: openwiki-source-9b81984651af12266e4c6109
+    resource: repo://apps/desktop/src/mexerica/vault-card/vaultSecretModel.ts
   - id: openwiki-source-60009d5ae27ad444cdb3baa7
     resource: repo://apps/desktop/src/mexerica/vault-entries/VaultEntries.tsx
   - id: openwiki-source-4f3ce815433bfe825125d570
     resource: repo://apps/desktop/src/views/settings/VaultSection.tsx
-  - id: openwiki-source-9065daae76d75fe03de2efc0
-    resource: repo://apps/desktop/src/views/settings/VaultSharePicker.test.tsx
-  - id: openwiki-source-6d73e41e8407b643e96be175
-    resource: repo://apps/ios/nuphos-ios/Mexerica/VaultEntries/EntryClient.swift
+  - id: openwiki-source-6bf43f91a77fedd01b9b6b10
+    resource: repo://apps/desktop/src/views/settings/VaultSharePicker.tsx
+  - id: openwiki-source-e619f086763924f949fd5b31
+    resource: repo://apps/ios/nuphos-ios/Mexerica/VaultPassword/VaultPasswordViews.swift
+  - id: openwiki-source-9c45bdd384662d8d5cd5f91f
+    resource: repo://apps/ios/nuphos-ios/Mexerica/VaultRestart/VaultRestartFlow.swift
   - id: openwiki-source-f4e6f54f94e6f485388da32b
     resource: repo://apps/ios/nuphos-ios/Views/Vault/VaultView.swift
-  - id: openwiki-source-0a4a70071bd875b1b58a290e
-    resource: repo://apps/ios/nuphos-iosTests/VaultRestartTests.swift
-  - id: openwiki-source-36597486147fc55737e4e59a
-    resource: repo://apps/ios/nuphos-iosTests/VaultTrustTests.swift
-  - id: openwiki-source-7c6b8427f7535b1794b3c276
-    resource: repo://apps/runtime/image/acp-shim.mjs
   - id: openwiki-source-13e1d882974245df06cd14cd
     resource: repo://apps/runtime/image/mexerica/vault-mask.mjs
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
@@ -244,9 +198,9 @@ What Redis is used for:
 - routing decision waits to the runtime that holds them;
 - rate-limit quotas (for example device login) and resumable stream replay.
 
-The local development stack runs a single replica without Redis; code paths
-that need cross-replica guarantees refuse to run without it outside
-development.
+Without Redis, code paths that need cross-replica guarantees refuse to run
+outside development: run admission answers 503 (`lib/agent/run-admission.ts`),
+and the Bot dispatch queue refuses to enqueue (`lib/agent/thread-queue.ts`).
 
 ## Recent conversations
 
@@ -294,7 +248,7 @@ written objects and events are not moved or cleaned up by this policy.
 ## Object storage
 
 `getStorageProvider()` (`lib/storage/index.ts`) returns the S3 provider
-configured by `NUPHOS_FILE_TRANSFER_*` (`config/storage.ts`): bucket, region,
+configured by `MEXERICA_FILE_TRANSFER_*` (`config/storage.ts`): bucket, region,
 keys and an optional endpoint for any S3-compatible service (RustFS/MinIO in the
 dev and Compose stacks, R2, …). The function already takes a `teamId` so a
 per-team bring-your-own bucket can be added without changing callers. It is
@@ -320,8 +274,8 @@ key. GCM authentication means a wrong key fails instead of returning garbage.
 
 ## The Mexerica Vault
 
-The server can open the Vault with its vault password. Only one vault device
-can change that password, and the check is enforced on the server.
+A Vault can be opened with its vault password. Changing that password requires
+a session tied to an enrolled device, checked on the server.
 On a new device, Desktop can open the Vault with the vault password. A device
 trusts only its own key, and signing out forgets the Vault key.
 The CLI, iOS and Android apps can also open the Vault with the vault password.
@@ -359,8 +313,7 @@ the device out separately.
 
 Removing a Vault device is one database transaction. The backend checks
 that another enrolled personal device can still open each affected legacy item and
-typed entry. It removes the device, drops its wrapped keys and clears its
-[device-assisted MCP grants](mcp-server.md#device-assisted-access) together.
+typed entry. It removes the device and drops its wrapped keys together.
 If any step fails, none of these changes are committed.
 
 Desktop, Android, iOS and the CLI distinguish enrollment from local trust. Before
