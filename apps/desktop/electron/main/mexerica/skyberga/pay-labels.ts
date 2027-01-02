@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 640] -- One list of words in every language, kept whole. */
+/* eslint max-lines: ["error", 660] -- One list of words in every language, kept whole. */
 // The names of buttons and links that finish a purchase or move money. Skyberga, Computer Use and
 // the Chrome extension read this one list, so all of them leave the same step to the person.
 
@@ -500,6 +500,50 @@ const PAY_AMOUNT = [
   'підписатися',
   'berlangganan',
 ]
+/** What a button also says with no price, when it goes on or starts something. As a link it opens a page. */
+const PAY_PRICED = [
+  'continue',
+  'get',
+  'get started',
+  'start trial',
+  'start subscription',
+  'confirm',
+  'confirm subscription',
+  'renew',
+  'upgrade',
+  'continuar',
+  'começar',
+  'confirmar',
+  'confirmar assinatura',
+  'renovar',
+  'renovar assinatura',
+  'empezar',
+  'confirmar suscripción',
+  'renovar suscripción',
+  'continuer',
+  'commencer',
+  'confirmer',
+  'confirmer abonnement',
+  'continua',
+  'inizia',
+  'conferma',
+  'weiter',
+  'fortfahren',
+  'starten',
+  'bestätigen',
+  'kontynuuj',
+  'rozpocznij',
+  'potwierdź',
+  'продолжить',
+  'начать',
+  'подтвердить',
+  'продовжити',
+  'почати',
+  'підтвердити',
+  'lanjutkan',
+  'mulai',
+  'konfirmasi',
+]
 const PAY_SCRIPTS = [
   '支払う',
   '今すぐ買う',
@@ -569,9 +613,12 @@ const JOINED = PAY_JOINED.map(words)
 const WHOLE = new Set(PAY_WHOLE.map(words))
 const BUTTON = new Set(PAY_BUTTON.map(words))
 const AMOUNT = new Set(PAY_AMOUNT.map(words))
-/** What comes with a price: its currency, and how often it is charged. */
+const PRICED = new Set(PAY_PRICED.map(words))
+/** What comes with a price: its currency, when it is paid and how often it is charged. */
 const PRICE = new Set(
   (
+    'usd eur brl gbp cad aud nzd chf ca au nz mx hk sg ' +
+    'now agora ahora maintenant ora jetzt teraz сейчас зараз sekarang ' +
     'r us por for from per pour fur za a al par pro na ' +
     'mes month mo ano anno an year yr week semana mois monat jahr mese miesiac rok'
   ).split(' '),
@@ -581,7 +628,11 @@ const unpricedWords = (label: string) =>
     .split(' ')
     .filter((word) => !PRICE.has(word) && !/^\p{N}+$/u.test(word))
     .join(' ')
-const MONEY = /\p{Sc}\s*\p{N}|\p{N}\s*\p{Sc}/u
+const CODES = '(?:USD|EUR|BRL|GBP|CAD|AUD|NZD|CHF)'
+const MONEY = new RegExp(
+  `\\p{Sc}\\s*\\p{N}|\\p{N}\\s*\\p{Sc}|\\b${CODES}\\s?\\p{N}|\\p{N}\\s?${CODES}\\b`,
+  'u',
+)
 
 function matches(label: string, link: boolean, labels: readonly string[]): boolean {
   const text = words(label)
@@ -593,7 +644,8 @@ function matches(label: string, link: boolean, labels: readonly string[]): boole
     JOINED.some((entry) => text.includes(entry)) ||
     WHOLE.has(unpriced) ||
     (!link && BUTTON.has(unpriced)) ||
-    (MONEY.test(label) && (AMOUNT.has(named) || (!link && BUTTON.has(named)))) ||
+    (MONEY.test(label) &&
+      (AMOUNT.has(named) || (!link && (BUTTON.has(named) || PRICED.has(named))))) ||
     PAY_SCRIPTS.some((entry) => plain(label).includes(entry))
   )
 }
