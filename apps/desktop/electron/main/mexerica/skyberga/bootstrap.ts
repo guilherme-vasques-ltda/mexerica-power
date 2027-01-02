@@ -312,7 +312,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
     locale: activeLocaleCode,
   })
 
-  state.answered = voice.answered
+  state.answered = () => voice.answered()
   const removeHost = registerPanelHost(state, core, trusted, {
     away: screenAway.away,
     onQuickText: onText,

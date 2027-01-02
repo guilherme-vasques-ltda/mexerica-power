@@ -268,7 +268,7 @@ export function createQuickVoiceController(deps: QuickVoiceDeps) {
 
   return {
     phase: () => phase,
-    follow: wake.follow,
+    follow: (ms: number) => wake.follow(ms),
     called: (text: string) => wake.peek(text) !== null,
     micOwner: () => micOwner,
     isMuted: () => muted,
