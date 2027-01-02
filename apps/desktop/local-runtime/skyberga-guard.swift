@@ -851,6 +851,11 @@ private func focusedFrame(_ pid: pid_t) -> CGRect? {
     return axFrame(window)
 }
 
+/// Whether this process is the one in front. `isActive` of an app just looked up may still say no.
+private func isFront(_ pid: pid_t) -> Bool {
+    NSWorkspace.shared.frontmostApplication?.processIdentifier == pid
+}
+
 /// The process of an app a person opens, one with a place in the Dock. What macOS asks by itself, such as a
 /// permission, is of a process with none, which is the one in front while it asks.
 private func personApp(_ app: NSRunningApplication?) -> pid_t? {
@@ -1334,7 +1339,7 @@ func surface(_ target: (Int32, Int)?, _ pageApps: String?,
                      row[kCGWindowNumber as String] as? Int == target.1
           }),
           let pid = window[kCGWindowOwnerPID as String] as? Int32,
-          let app = NSRunningApplication(processIdentifier: pid), target != nil || app.isActive,
+          let app = NSRunningApplication(processIdentifier: pid), target != nil || isFront(pid),
           let bundle = app.bundleIdentifier, let name = app.localizedName,
           let process = ProcessIdentity.find(pid)?.identity,
           let id = window[kCGWindowNumber as String] as? Int,
@@ -1346,7 +1351,7 @@ func surface(_ target: (Int32, Int)?, _ pageApps: String?,
         "appPid": pid, "windowId": id, "appName": name, "bundleId": bundle,
         "windowTitle": title, "identity": "\(pid):\(process.startSeconds):\(process.startMicroseconds):\(id):\(title)",
         "startTime": "\(process.startSeconds):\(process.startMicroseconds)",
-        "focused": app.isActive,
+        "focused": isFront(pid),
         "windowFrame": ["x": x, "y": y, "width": w, "height": h]
     ]
     if provenNoteApp(bundle, process) { result["noteApp"] = true }
@@ -1445,7 +1450,7 @@ private final class SurfaceWatch {
 private func retiredWatchWindow(_ row: [String: Any], _ pid: pid_t) -> Bool {
     guard row[kCGWindowIsOnscreen as String] as? Bool != true,
           let app = NSRunningApplication(processIdentifier: pid),
-          app.isActive, !app.isHidden, AXIsProcessTrusted(),
+          isFront(pid), !app.isHidden, AXIsProcessTrusted(),
           let info = row[kCGWindowBounds as String] as? NSDictionary,
           let frame = CGRect(dictionaryRepresentation: info) else { return false }
     let ax = AXUIElementCreateApplication(pid)
@@ -1523,7 +1528,7 @@ if arguments == ["--watch-windows"] {
               let title = row[kCGWindowName as String] as? String, !title.isEmpty
         else { return nil }
         return ["appPid": pid, "windowId": id, "bundleId": bundle, "appName": name,
-                "windowTitle": String(title.prefix(160)), "focused": app.isActive,
+                "windowTitle": String(title.prefix(160)), "focused": isFront(pid),
                 "startTime": "\(process.startSeconds):\(process.startMicroseconds)"]
     }
     FileHandle.standardOutput.write(try JSONSerialization.data(withJSONObject: Array(choices.prefix(32))))
