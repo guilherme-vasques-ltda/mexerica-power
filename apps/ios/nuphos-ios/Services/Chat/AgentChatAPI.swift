@@ -366,9 +366,14 @@ enum AgentChatAPI {
     /// usage resets, at `until` when the reset is known (#4573).
     struct QueueHold: Equatable, Sendable {
         let until: Date?
+        /// Not usage: the agent's computer has no free memory now.
+        var memory = false
 
         /// The queued strip's status line while the hold lasts, as on Desktop.
         func notice(now: Date = .now) -> String {
+            if memory {
+                return String(localized: "The Agent's computer has no free memory right now. These start by themselves when there is room.")
+            }
             if let time = RuntimeQuota.resetsDuration(until, now: now) {
                 return String(localized: "Out of usage. These run when usage resets in \(time).")
             }
@@ -396,12 +401,14 @@ enum AgentChatAPI {
             struct Held: Decodable { let reason: String?; let until: String? }
             let messages: [QueuedMessage]
             let held: Held?
+            let memoryHeld: Bool?
         }
         let wire = try JSONDecoder().decode(Wire.self, from: data)
         let held = wire.held.flatMap { held in
             held.reason == "usage_limit" ? QueueHold(until: held.until.flatMap(instant)) : nil
         }
-        return Queue(messages: wire.messages, held: held)
+        let memory = wire.memoryHeld == true ? QueueHold(until: nil, memory: true) : nil
+        return Queue(messages: wire.messages, held: held ?? memory)
     }
 
     private static let instantFractional: ISO8601DateFormatter = {

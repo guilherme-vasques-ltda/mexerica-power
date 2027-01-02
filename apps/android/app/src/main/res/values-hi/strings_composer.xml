@@ -82,6 +82,7 @@
     <string name="composer_opening_draft">आपका नया ड्राफ़्ट खुल रहा है। अभी कुछ नहीं भेजा गया।</string>
     <string name="composer_cancel_share">साझा करना रद्द करें</string>
     <string name="composer_queued_messages">कतारबद्ध संदेश · मौजूदा बारी के बाद चलेंगे</string>
+    <string name="composer_queue_memory_held">Agent के कंप्यूटर में अभी खाली मेमोरी नहीं है। जगह होते ही ये अपने आप शुरू हो जाएँगे।</string>
     <string name="composer_queue_usage_held">उपयोग की सीमा पूरी हो गई. नवीनीकरण होने पर इन्हें भेजा जाता है।</string>
     <string name="composer_queue_usage_held_days">उपयोग समाप्त हो गया। ये %1$d दिन %2$d घंटे में रीसेट होने पर चलेंगे।</string>
     <string name="composer_queue_usage_held_hours">उपयोग समाप्त हो गया। ये %1$d घंटे %2$d मिनट में रीसेट होने पर चलेंगे।</string>

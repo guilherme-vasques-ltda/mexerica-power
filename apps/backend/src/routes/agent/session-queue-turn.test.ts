@@ -660,6 +660,16 @@ test('the queue says it is held by the usage limit, with the reset only when kno
   expect(await held({ until: new Date(0).toISOString() })).toBeUndefined()
 })
 
+test('the queue says its computer has no free memory, apart from the usage hold older apps read', async () => {
+  const head = buildPendingUserMessage({ renderedText: 'later', source: 'app', actorUserId: OWNER })
+
+  await enqueuePendingUserMessage(OWNER, SESSION, { ...head, memoryHold: true })
+  const listed = (await (await request(`/conversations/${SESSION}/queue`)).json()) as object
+
+  expect(listed).toMatchObject({ memoryHeld: true })
+  expect(listed).not.toHaveProperty('held')
+})
+
 // A phone send that lands while an agent.thread turn holds the session waits in
 // the server queue, in order, around agent messages. Admitted on the runtime
 // status alone, the runtime refused it, and it was lost once the app stopped

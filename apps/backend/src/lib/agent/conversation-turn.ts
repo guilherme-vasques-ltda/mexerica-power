@@ -7,6 +7,7 @@ import { randomUUID } from 'node:crypto'
 import {
   mustNotRunAgain,
   outOfUsageUntilReset,
+  refusedForMemory,
   refusedForNow,
 } from '@/lib/claude-code-preview/runtime-refusal'
 import { AppError } from '@/lib/errors'
@@ -482,6 +483,7 @@ export async function runTurn(
         if (data.deferRequeue) throwDeferredRefusal(error, usage ? usage.until : undefined)
         await requeueTurnQueue(data.userId, data.targetSessionId, rest, head, {
           usage,
+          memory: refusedForMemory(error),
           offlineSince,
         })
         // A channel that woke it says why, once per post, however often it retries.

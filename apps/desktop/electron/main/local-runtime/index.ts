@@ -10,6 +10,7 @@ import { directGoogleAccess } from '../mexerica/engine/google-access-binding.ts'
 import { createGoogleAccess } from '../mexerica/google-access.ts'
 import { terminalLogins } from '../mexerica/terminal-login.ts'
 import { hostMemoryLimit } from '../mexerica/machine-memory/host.ts'
+import { memoryLimitFile } from '../mexerica/machine-memory/prefs.ts'
 import { logLocalTool } from '../../agent/local-exec.ts'
 import { apiUrl, deviceRegistrationAllowed } from '../../api-endpoint.ts'
 import { authSession } from '../../auth-session.ts'
@@ -278,7 +279,12 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
         withProviderKey(
           withAgentCredentials(
             withMexericaAi(
-              piVideo.wrap(new OpenabProcess({ projectFolders: pickedFolders() })),
+              piVideo.wrap(
+                new OpenabProcess({
+                  projectFolders: pickedFolders(),
+                  memoryLimitFile: memoryLimitFile(dataDir()),
+                }),
+              ),
               mexericaAi,
             ),
             agentCredentials.broker,

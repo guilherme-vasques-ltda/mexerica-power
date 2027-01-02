@@ -12485,6 +12485,7 @@
   "The Agent splits the issue": "Agent dzieli issue",
   "The Agent stops using files and the terminal. What it made stays on the computer.": "Agent przestaje korzystać z plików i terminala. To, co zrobił, zostaje na komputerze.",
   "The Agent was told to continue.": "Agent dostał informację, że może kontynuować.",
+  "The Agent's computer has no free memory right now. These start by themselves when there is room.": "Komputer Agenta nie ma teraz wolnej pamięci. Te wiadomości ruszą same, gdy zwolni się miejsce.",
   "The Agent's computer ran out of memory, so this reply stopped halfway. What was done is kept, and the Agent goes on from there by itself in a few minutes.": "Na komputerze, na którym działa Agent, zabrakło pamięci i ta odpowiedź zatrzymała się w połowie. To, co zrobiono, zostało zachowane, a Agent za kilka minut sam będzie kontynuować od tego miejsca.",
   "The Agents of this channel are paused": "Agenci na tym kanale są wstrzymani",
   "The Bot also gets {identifier} and reads the rest in Linear.": "Agent dostaje też {identifier} i czyta resztę w Linear.",

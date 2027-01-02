@@ -62,6 +62,7 @@ import { collectRunningRuntimes } from './memory-protection-host.ts'
 import { includeBundledPi } from '../mexerica/bundled-pi.ts'
 import { createPiSwitch } from '../mexerica/pi-switch.ts'
 import { hostMemoryLimit } from '../mexerica/machine-memory/host.ts'
+import { memoryLimitFile } from '../mexerica/machine-memory/prefs.ts'
 import { OpenabProcess } from './openab-process.ts'
 import { poolDesktops } from './pool-desktops.ts'
 import { RuntimeTunnelClient } from './tunnel-client.ts'
@@ -195,7 +196,11 @@ const deps: ConstructorParameters<typeof LocalRuntimeController>[0] = {
   },
   // The server shows it only to whoever may use IA do Mexerica (pi-mexerica-ai.ts).
   offersPi: () => Promise.resolve(true),
-  createProcess: () => new OpenabProcess({ ownsMachine: ownsMachine(deviceCredential) }),
+  createProcess: () =>
+    new OpenabProcess({
+      ownsMachine: ownsMachine(deviceCredential),
+      memoryLimitFile: memoryLimitFile(dataDir),
+    }),
   probeModels: bundledModelProbe(bundle),
   createTunnel: withE2eStagedUpdate(stop, (runtime, runtimeStatus, onChange, runtimeInstances) => {
     const storage = botStorageHost(runtimeStatus)

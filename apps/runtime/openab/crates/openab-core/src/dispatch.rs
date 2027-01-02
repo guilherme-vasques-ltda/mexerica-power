@@ -727,6 +727,18 @@ async fn report_session_failure(adapter: &Arc<dyn ChatAdapter>, channel: &Channe
             format_coded_error(err.code, &err.message, err.data_message().as_deref()),
             Some(err.relay_data()),
         ),
+        // Mexerica (MEP-2978): nothing ran. A server of any version keeps a message refused with this
+        // kind in its queue; a newer one also reads the reason.
+        SessionStartError::MemoryFull => {
+            let message = format_user_error(e);
+            let data = serde_json::json!({
+                "code": -32603,
+                "message": message,
+                "kind": "too_many_prompts",
+                "reason": crate::acp::connection::ENDED_FOR_MEMORY_KIND,
+            });
+            (message, Some(data))
+        }
         _ => (format_user_error(e), None),
     };
     if let Err(send_err) = adapter.fail_agent_turn(channel, "", &error, data).await {

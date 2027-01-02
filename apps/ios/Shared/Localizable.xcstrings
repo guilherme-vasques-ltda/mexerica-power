@@ -517427,6 +517427,130 @@
         }
       },
       "extractionState" : "manual"
+    },
+    "The Agent's computer has no free memory right now. These start by themselves when there is room." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agent-এর কম্পিউটারে এখন খালি মেমরি নেই। জায়গা হলে এগুলো নিজে থেকেই শুরু হবে।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf dem Computer des Agenten ist gerade kein Arbeitsspeicher frei. Diese starten von selbst, sobald Platz ist."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El ordenador del Agente no tiene memoria libre en este momento. Estos mensajes empiezan solos cuando haya espacio."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La computadora del Agente no tiene memoria libre en este momento. Estos mensajes empiezan solos cuando haya lugar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’ordinateur de l’Agent n’a plus de mémoire libre pour le moment. Ces messages démarrent tout seuls dès qu’il y a de la place."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agente computadora ndorekói memoria nandi ko’ág̃a. Ko’ãva oñepyrũta ijehegui oĩ vove tenda."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agent के कंप्यूटर में अभी खाली मेमोरी नहीं है। जगह होते ही ये अपने आप शुरू हो जाएँगे।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Komputer Agen sedang tidak punya memori kosong. Pesan ini mulai sendiri saat ada ruang."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il computer dell’Agente al momento non ha memoria libera. Questi messaggi partono da soli quando c’è spazio."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "エージェントのコンピューターには今、空きメモリがありません。空きができると自動的に始まります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "에이전트의 컴퓨터에 지금 남은 메모리가 없습니다. 여유가 생기면 저절로 시작됩니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Komputer Agenta nie ma teraz wolnej pamięci. Te wiadomości ruszą same, gdy zwolni się miejsce."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O computador do Agente está sem memória livre agora. Estas mensagens começam sozinhas quando houver espaço."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O computador do Agente está sem memória livre neste momento. Estas mensagens começam sozinhas quando houver espaço."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На компьютере Агента сейчас нет свободной памяти. Эти сообщения запустятся сами, когда место появится."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คอมพิวเตอร์ของเอเจนต์ไม่มีหน่วยความจำว่างในตอนนี้ ข้อความเหล่านี้จะเริ่มเองเมื่อมีที่ว่าง"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На комп’ютері Агента зараз немає вільної пам’яті. Ці повідомлення запустяться самі, коли з’явиться місце."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ایجنٹ کے کمپیوٹر میں اس وقت خالی میموری نہیں ہے۔ جگہ ہوتے ہی یہ خود شروع ہو جائیں گے۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "智能体的电脑目前没有空闲内存。有空间时，这些消息会自动开始。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "智能體的電腦目前沒有可用記憶體。有空間時，這些訊息會自動開始。"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

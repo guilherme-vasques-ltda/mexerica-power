@@ -163,6 +163,13 @@ test('openab listens on loopback only, with a control key it cannot confuse with
     createHmac('sha256', transportKey).update('nuphos-runtime-control-v1').digest('hex'),
   )
   assert.equal(env.HOME, launch.openabHome)
+  assert.equal(env.MEXERICA_MEMORY_LIMIT_FILE, undefined)
+  const memoryLimitFile = '/data/memory-limit.json'
+
+  assert.equal(
+    openabEnv({ ...launch, memoryLimitFile }).MEXERICA_MEMORY_LIMIT_FILE,
+    memoryLimitFile,
+  )
 })
 
 const jobsOf = (env: Record<string, string>) =>

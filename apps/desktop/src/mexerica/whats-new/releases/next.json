@@ -2417,6 +2417,32 @@
         "ur": "جب کمپیوٹر کی میموری ختم ہو جائے تو Mexerica اب پہلے بیکار چیزیں بند کرتا ہے، پھر سب کے بجائے ایک وقت میں ایک گفتگو روکتا ہے۔ ایجنٹ جہاں رکا تھا وہیں سے خود جاری رکھتا ہے۔ Mac اور Linux پر۔",
         "gn": "Peteĩ kompitadórape opa jave memoria, Mexerica koꞌág̃a omboty raẽ umi ndojapóiva mbaꞌeve, ha upéi ojoko peteĩteĩ umi ñomongeta, ndahaꞌéi opavave. Agente okuꞌe jey ijehegui opytahaguégui. Mac ha Linux-pe."
       }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "On Linux, when a computer has no free memory for one more conversation, your message now waits in the queue with a notice and starts by itself when there is room. Conversations at rest close first and come back with your next message.",
+        "pt-BR": "No Linux, quando o computador não tem memória livre para mais uma conversa, sua mensagem agora espera na fila com um aviso e começa sozinha quando houver espaço. As conversas paradas fecham primeiro e voltam na sua próxima mensagem.",
+        "pt-PT": "No Linux, quando o computador não tem memória livre para mais uma conversa, a sua mensagem agora espera na fila com um aviso e começa sozinha quando houver espaço. As conversas paradas fecham primeiro e voltam na sua próxima mensagem.",
+        "es": "En Linux, cuando el ordenador no tiene memoria libre para una conversación más, tu mensaje ahora espera en la cola con un aviso y empieza solo cuando haya espacio. Las conversaciones inactivas se cierran primero y vuelven con tu próximo mensaje.",
+        "es-AR": "En Linux, cuando la computadora no tiene memoria libre para una conversación más, tu mensaje ahora espera en la cola con un aviso y empieza solo cuando haya lugar. Las conversaciones inactivas se cierran primero y vuelven con tu próximo mensaje.",
+        "fr": "Sous Linux, quand l’ordinateur n’a pas assez de mémoire libre pour une conversation de plus, votre message attend maintenant dans la file avec un avis et démarre tout seul dès qu’il y a de la place. Les conversations inactives se ferment d’abord et reviennent à votre prochain message.",
+        "it": "Su Linux, quando il computer non ha memoria libera per un’altra conversazione, il tuo messaggio ora aspetta in coda con un avviso e parte da solo quando c’è spazio. Le conversazioni ferme si chiudono per prime e tornano con il tuo prossimo messaggio.",
+        "de": "Hat ein Linux-Computer keinen freien Arbeitsspeicher für eine weitere Unterhaltung, wartet deine Nachricht jetzt mit einem Hinweis in der Warteschlange und startet von selbst, sobald Platz ist. Ruhende Unterhaltungen werden zuerst geschlossen und kommen mit deiner nächsten Nachricht zurück.",
+        "pl": "W systemie Linux, gdy komputer nie ma wolnej pamięci na kolejną rozmowę, Twoja wiadomość czeka teraz w kolejce z informacją i rusza sama, gdy zwolni się miejsce. Nieaktywne rozmowy zamykają się najpierw i wracają z Twoją następną wiadomością.",
+        "ru": "В Linux, если на компьютере нет свободной памяти для ещё одного разговора, ваше сообщение теперь ждёт в очереди с пояснением и запускается само, когда место появится. Сначала закрываются неактивные разговоры; они вернутся с вашим следующим сообщением.",
+        "uk": "У Linux, якщо на комп’ютері немає вільної пам’яті для ще однієї розмови, ваше повідомлення тепер чекає в черзі з поясненням і запускається саме, коли з’явиться місце. Спочатку закриваються неактивні розмови; вони повернуться з вашим наступним повідомленням.",
+        "id": "Di Linux, saat komputer tidak punya memori kosong untuk satu percakapan lagi, pesan Anda kini menunggu di antrean dengan pemberitahuan dan mulai sendiri saat ada ruang. Percakapan yang diam ditutup lebih dulu dan kembali dengan pesan Anda berikutnya.",
+        "ja": "Linux で、会話をもう1つ開くだけの空きメモリがコンピューターにないとき、メッセージはお知らせとともに順番を待ち、空きができると自動的に始まるようになりました。休止中の会話から先に閉じ、次のメッセージで元に戻ります。",
+        "ko": "Linux에서 컴퓨터에 대화를 하나 더 열 메모리가 없으면, 이제 메시지가 안내와 함께 대기열에서 기다리다가 여유가 생기면 저절로 시작됩니다. 쉬고 있는 대화가 먼저 닫히고 다음 메시지를 보내면 돌아옵니다.",
+        "zh-CN": "在 Linux 上，当电脑没有足够的空闲内存再打开一个对话时，您的消息现在会在队列中等待并显示提示，有空间时自动开始。闲置的对话会先关闭，您发送下一条消息时会恢复。",
+        "zh-TW": "在 Linux 上，當電腦沒有足夠的可用記憶體再開啟一個對話時，您的訊息現在會在佇列中等待並顯示提示，有空間時自動開始。閒置的對話會先關閉，您傳送下一則訊息時會恢復。",
+        "th": "บน Linux เมื่อคอมพิวเตอร์ไม่มีหน่วยความจำว่างสำหรับการสนทนาเพิ่มอีกหนึ่งรายการ ข้อความของคุณจะรอในคิวพร้อมคำแจ้ง และเริ่มเองเมื่อมีที่ว่าง การสนทนาที่ไม่ได้ใช้งานจะปิดก่อน และกลับมาเมื่อคุณส่งข้อความถัดไป",
+        "hi": "Linux पर, जब कंप्यूटर में एक और बातचीत के लिए खाली मेमोरी नहीं होती, तो आपका संदेश अब एक सूचना के साथ कतार में रुकता है और जगह होते ही अपने आप शुरू हो जाता है। रुकी हुई बातचीतें पहले बंद होती हैं और आपके अगले संदेश पर लौट आती हैं।",
+        "bn": "Linux-এ, কম্পিউটারে আরও একটি কথোপকথনের জন্য খালি মেমরি না থাকলে আপনার বার্তা এখন একটি বিজ্ঞপ্তিসহ সারিতে অপেক্ষা করে এবং জায়গা হলে নিজে থেকেই শুরু হয়। থেমে থাকা কথোপকথনগুলো আগে বন্ধ হয় এবং আপনার পরের বার্তায় ফিরে আসে।",
+        "ur": "Linux پر، جب کمپیوٹر میں ایک اور گفتگو کے لیے خالی میموری نہ ہو تو آپ کا پیغام اب اطلاع کے ساتھ قطار میں انتظار کرتا ہے اور جگہ ہوتے ہی خود شروع ہو جاتا ہے۔ رکی ہوئی گفتگوئیں پہلے بند ہوتی ہیں اور آپ کے اگلے پیغام پر واپس آ جاتی ہیں۔",
+        "gn": "Linux-pe, computadora ndorekóiramo memoria nandi ambue ñemongetarã, ne marandu oha’arõ ko’ág̃a tysýipe peteĩ marandu’i reheve ha oñepyrũ ijehegui oĩ vove tenda. Umi ñemongeta opytu’úva oñemboty raẽ ha ou jey nde marandu oúvape."
+      }
     }
   ]
 }

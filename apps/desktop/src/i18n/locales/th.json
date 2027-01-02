@@ -12485,6 +12485,7 @@
   "The Agent splits the issue": "เอเจนต์แบ่งอิชชู",
   "The Agent stops using files and the terminal. What it made stays on the computer.": "เอเจนต์จะหยุดใช้ไฟล์และเทอร์มินัล สิ่งที่ทำไว้ยังอยู่ในคอมพิวเตอร์",
   "The Agent was told to continue.": "แจ้งเอเจนต์ให้ทำต่อแล้ว",
+  "The Agent's computer has no free memory right now. These start by themselves when there is room.": "คอมพิวเตอร์ของเอเจนต์ไม่มีหน่วยความจำว่างในตอนนี้ ข้อความเหล่านี้จะเริ่มเองเมื่อมีที่ว่าง",
   "The Agent's computer ran out of memory, so this reply stopped halfway. What was done is kept, and the Agent goes on from there by itself in a few minutes.": "คอมพิวเตอร์ของเอเจนต์หน่วยความจำไม่พอ คำตอบนี้จึงหยุดกลางคัน สิ่งที่ทำไปแล้วยังเก็บไว้ และเอเจนต์จะทำต่อจากตรงนั้นเองในอีกไม่กี่นาที",
   "The Agents of this channel are paused": "เอเจนต์ในช่องนี้หยุดชั่วคราว",
   "The Bot also gets {identifier} and reads the rest in Linear.": "เอเจนต์จะได้รับ {identifier} ด้วย และอ่านส่วนที่เหลือใน Linear",

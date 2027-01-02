@@ -1,6 +1,7 @@
 #[cfg(feature = "agentcore")]
 pub mod agentcore;
 pub mod connection;
+pub(crate) mod memory_room;
 pub mod pool;
 pub mod protocol;
 pub mod session_credentials;

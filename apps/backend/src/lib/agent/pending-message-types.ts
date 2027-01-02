@@ -85,6 +85,8 @@ export type PendingUserMessage = {
   /** Its last try was refused for the usage limit, which resets at `until` when known.
    *  `unknownTries` counts the refusals in a row that had no reset ahead. */
   usageHold?: { until?: string; unknownTries?: number }
+  /** Mexerica (MEP-2978): its last try found its computer without free memory. */
+  memoryHold?: true
   /** The question this notice answers: open again when the notice never runs. */
   answers?: InputRequest
   answerSessionId?: string

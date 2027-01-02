@@ -25,6 +25,9 @@ pub enum SessionStartError {
     Request(#[from] AcpRequestError),
     #[error("pool exhausted ({0} sessions)")]
     PoolExhausted(usize),
+    /// Mexerica (MEP-2978): one more conversation does not fit in the computer's memory now.
+    #[error("no free memory for one more conversation")]
+    MemoryFull,
     #[error("failed to spawn {command}: {source}")]
     Spawn {
         command: String,
@@ -1853,6 +1856,7 @@ pub struct SessionPool {
     state: Arc<RwLock<PoolState>>,
     config: AgentConfig,
     max_sessions: usize,
+    pub(super) memory_room: super::memory_room::MemoryRoom,
     /// Bounds active plus initializing sessions. Per-thread `creating` gates
     /// prevent duplicate work for one key; this semaphore covers different keys.
     admission: Arc<Semaphore>,
@@ -3227,6 +3231,7 @@ impl SessionPool {
             state: Arc::new(RwLock::new(initial_state)),
             config,
             max_sessions,
+            memory_room: super::memory_room::MemoryRoom::from_env(),
             admission: Arc::new(Semaphore::new(max_sessions)),
             hung_threshold_secs,
             idle_hibernate_secs: None,
@@ -4955,6 +4960,50 @@ impl SessionPool {
         .await
     }
 
+    /// Mexerica (MEP-2978): waits until one more conversation fits in the computer's memory. Those
+    /// at rest close first; with all of them working, it waits a little for one to end.
+    async fn make_memory_room(&self, thread_id: &str) -> Result<(), SessionStartError> {
+        let Some(limit) = self.memory_room.limit() else {
+            return Ok(());
+        };
+        let wait = async {
+            let mut starting = self.memory_room.starting.lock().await;
+            loop {
+                let open: Vec<i32> = {
+                    let state = self.state.read().await;
+                    state
+                        .teardown_handles
+                        .iter()
+                        .filter(|(key, _)| *key != thread_id && state.active.contains_key(*key))
+                        .filter_map(|(_, teardown)| teardown.group())
+                        .collect()
+                };
+                // With nothing else open here, waiting would free nothing.
+                if open.is_empty() {
+                    return;
+                }
+                let need =
+                    super::memory_room::need_of(&open, &super::memory_room::processes());
+                if self.memory_room.fits(&mut starting, limit, need) {
+                    starting.push((std::time::Instant::now(), need));
+                    return;
+                }
+                if !self.reclaim_idle_session(0).await {
+                    tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+                }
+            }
+        };
+        tokio::time::timeout(self.memory_room.patience, wait)
+            .await
+            .map_err(|_| {
+                info!(
+                    thread_id = %crate::redact::redact_session_ids(thread_id),
+                    "no free memory for one more conversation"
+                );
+                SessionStartError::MemoryFull
+            })
+    }
+
     /// Reserve one pool slot before any ACP process is spawned.
     ///
     /// A dead connection being rebuilt keeps its existing slot. Otherwise a
@@ -6117,6 +6166,8 @@ impl SessionPool {
                 }
             }
         }
+
+        self.make_memory_room(thread_id).await?;
 
         // Snapshot active handles so we can inspect them outside the state lock.
         // The activity handle comes along because a session can be mid-turn while
@@ -9756,6 +9807,7 @@ for line in sys.stdin:
             state: Arc::new(tokio::sync::RwLock::new(state)),
             config,
             max_sessions,
+            memory_room: crate::acp::memory_room::MemoryRoom::from_env(),
             admission: Arc::new(tokio::sync::Semaphore::new(max_sessions)),
             hung_threshold_secs: 60,
             idle_hibernate_secs: None,
@@ -9773,6 +9825,64 @@ for line in sys.stdin:
             facade_url: None,
             spare: None,
         }
+    }
+
+    /// Mexerica (MEP-2978): a pool on a computer whose memory is full for the first `full` readings.
+    #[cfg(target_os = "linux")]
+    fn pool_short_of_memory(dir: &tempfile::TempDir, full: usize) -> super::SessionPool {
+        use crate::acp::memory_room::{HostMemory, MemoryRoom};
+        let readings = std::sync::atomic::AtomicUsize::new(0);
+        let read = move || {
+            let blocked = readings.fetch_add(1, std::sync::atomic::Ordering::SeqCst) < full;
+            Some(HostMemory {
+                used: if blocked { 3_600_000_000 } else { 1_000_000_000 },
+                total: 4_000_000_000,
+            })
+        };
+        super::SessionPool {
+            memory_room: MemoryRoom::new(
+                Some(dir.path().join("memory-limit.json")),
+                Box::new(read),
+                std::time::Duration::from_secs(2),
+            ),
+            ..test_pool_with_mock_agent(dir, 8, None, None, true)
+        }
+    }
+
+    #[cfg(target_os = "linux")]
+    #[tokio::test]
+    async fn a_conversation_at_rest_makes_room_and_comes_back_later() {
+        let dir = tempfile::tempdir().unwrap();
+        let pool = pool_short_of_memory(&dir, 1);
+        let open = |key: &'static str| {
+            let pool = &pool;
+            async move { pool.state.read().await.active.contains_key(key) }
+        };
+        pool.get_or_create("acp:rest", None, &[], None).await.unwrap();
+        pool.get_or_create("acp:new", None, &[], None).await.unwrap();
+        assert!(open("acp:new").await && !open("acp:rest").await);
+
+        pool.get_or_create("acp:rest", None, &[], None).await.unwrap();
+        assert!(open("acp:rest").await);
+    }
+
+    #[cfg(target_os = "linux")]
+    #[tokio::test]
+    async fn with_all_working_the_new_one_is_refused_and_none_is_closed() {
+        let dir = tempfile::tempdir().unwrap();
+        let pool = pool_short_of_memory(&dir, usize::MAX);
+        pool.get_or_create("acp:busy", None, &[], None).await.unwrap();
+        pool.with_connection("acp:busy", |conn| {
+            Box::pin(async move {
+                conn.activity_handle().begin_agent_permission_wait();
+                Ok(())
+            })
+        })
+        .await
+        .unwrap();
+        let refused = pool.get_or_create("acp:new", None, &[], None).await;
+        assert!(matches!(refused, Err(super::SessionStartError::MemoryFull)));
+        assert!(pool.state.read().await.active.contains_key("acp:busy"));
     }
 
     async fn leased_sid(pool: &super::SessionPool, guard: &super::SessionGuard) -> String {

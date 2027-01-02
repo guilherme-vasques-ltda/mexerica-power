@@ -102,6 +102,8 @@ agent.get('/conversations/:sessionId/queue', async (c) => {
 
   return c.json({
     ...(held ? { held } : {}),
+    // Apart from `held`, which an app without this reads as a usage limit whatever its reason.
+    ...(queue[0]?.memoryHold ? { memoryHeld: true } : {}),
     messages: queue.filter(inTranscript).flatMap((message) => {
       const senderUserId = message.actorUserId ?? owner
       const wait = message.computerWait && active.get(message.computerWait.waitId)

@@ -12,7 +12,7 @@ import { usageResetsAtOf } from '@/lib/agent/reply-failed'
 import { requeueTurnQueue } from '@/lib/agent/session-released'
 import { lostSendSince } from '@/lib/agent/turn-offline'
 import { bindPreviewRunFrameBridge } from '@/lib/claude-code-preview/run-frame-bridge'
-import { outOfUsageUntilReset } from '@/lib/claude-code-preview/runtime-refusal'
+import { outOfUsageUntilReset, refusedForMemory } from '@/lib/claude-code-preview/runtime-refusal'
 import { deliverHeld } from '@/mexerica/queue-delivery/deliver'
 
 import {
@@ -216,6 +216,7 @@ export async function requeueUnsent(
 
   await requeueTurnQueue(turn.userId, turn.sessionId, carried, queued, {
     usage,
+    memory: refusedForMemory(error),
     waiting,
     offlineSince: lostSendSince(error, queued),
   })
