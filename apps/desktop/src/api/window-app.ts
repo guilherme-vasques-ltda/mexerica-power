@@ -14,6 +14,7 @@ import type {
   LocalSessionSource,
   WindowMacPermissionsApi,
   LocalSkillImportOutcome,
+  LocalSkillPick,
   LocalSetupResult,
   LocalSetupStatus,
   LocalSkillInfo,
@@ -306,7 +307,7 @@ export type WindowAppApi = MexericaWindowApi &
     teamSkillsImportLocal(
       teamId: string,
       scope: SkillScope | undefined,
-      picks: { id: string; reviewed: { relPath: string; realPath: string }[] }[],
+      picks: LocalSkillPick[],
     ): Promise<LocalSkillImportOutcome[]>
     teamSkillsDeleteObject(teamId: string, key: string, scope?: SkillScope): Promise<void>
     teamSkillsDeleteSkill(
@@ -332,7 +333,7 @@ export type WindowAppApi = MexericaWindowApi &
     ): Promise<GithubSkillPreview>
     teamSkillsGithubInstall(
       teamId: string,
-      input: { source: string; commitSha: string; names: string[] },
+      input: { source: string; commitSha: string; names: string[]; accepted?: string[] },
       scope?: SkillScope,
     ): Promise<{ installed: GithubSkillCandidate[] }>
   }

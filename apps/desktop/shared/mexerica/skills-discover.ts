@@ -1,9 +1,13 @@
-// Shared by the main process and the screens, so it imports nothing.
+// Shared by the main process and the screens.
 // Discover (MEXERICA_SKILLS_DISCOVER): skills found on skills.sh through the
 // server, and the preview of one straight from its author's GitHub repository
 // before it is installed. The server announces it on
 // /teams/:teamId/mexerica-skills-discover/capabilities; an old server answers
 // 404 and the Skills page shows nothing new.
+import { parseSkillNotes } from './skill-verdict.ts'
+
+import type { CheckedSkill } from './skill-verdict.ts'
+
 export type DiscoverScope = 'team' | 'personal'
 
 export type DiscoverSkill = {
@@ -22,12 +26,10 @@ export type DiscoverPreview = {
   commitSha: string
   /** The source the plain GitHub install receives. */
   source: string
-  skill: {
-    name: string
+  skill: CheckedSkill & {
     description: string | null
     fileCount: number
     totalBytes: number
-    problem: { code: string; message: string } | null
   }
   files: string[]
   executables: string[]
@@ -127,8 +129,11 @@ export function parseDiscoverPreview(value: unknown): DiscoverPreview | null {
           ? {
               code: problem.code,
               message: typeof problem.message === 'string' ? problem.message : '',
+              ...(typeof problem.reason === 'string' && { reason: problem.reason }),
             }
           : null,
+      notes: parseSkillNotes(skill.notes),
+      askable: skill.askable === true,
     },
     files: strings(entry.files),
     executables: strings(entry.executables),
