@@ -201,6 +201,8 @@ private struct Evidence: Encodable {
     let verified: Bool
     let via: String?
     let observedSummary: String?
+    /// The press closed the sheet of its own button, and left the window under it with nothing over it.
+    var closed: Bool?
 }
 
 private struct KeyboardLayout {
@@ -1126,6 +1128,31 @@ private func chooseFile(_ control: AXUIElement, inPanel: Bool, permitted: () -> 
     return nil
 }
 
+/// The sheet of a button and the window it hangs from, as they were before the press.
+private struct Sheet {
+    let item, window: AXUIElement
+
+    init?(_ place: AXUIElement) {
+        guard attr(place, kAXRoleAttribute) as? String == kAXSheetRole,
+              let parent = element(attr(place, kAXParentAttribute)) else { return nil }
+        (item, window) = (place, parent)
+    }
+
+    /// Whether the app took the sheet away and went back to that very window, with no other sheet on it. A
+    /// sheet that is only covered or minimized, or whose app does not answer, is still there.
+    func closed(_ app: AXUIElement) -> Bool {
+        var role: CFTypeRef?
+        return Self.closed(AXUIElementCopyAttributeValue(item, kAXRoleAttribute as CFString, &role),
+                           back: element(attr(app, kAXFocusedWindowAttribute)).map { CFEqual($0, window) } == true,
+                           over: (attr(window, kAXChildrenAttribute) as? [AXUIElement])?.map {
+                               attr($0, kAXRoleAttribute) as? String
+                           })
+    }
+    static func closed(_ sheet: AXError, back: Bool, over: [String?]?) -> Bool {
+        sheet == .invalidUIElement && back && over?.allSatisfy { $0 != nil && $0 != kAXSheetRole } == true
+    }
+}
+
 private func perform(_ request: Request) -> Evidence {
     if ["keys", "live_keys", "window_scroll", "menu", "name_text"].contains(request.action) {
         return performFrontWindow(request)
@@ -1214,6 +1241,7 @@ private func perform(_ request: Request) -> Evidence {
     }
     let prior = State(hit, request)
     let draft = request.action == "click" ? Draft(app, besides: hit) : nil
+    let sheet = request.action == "click" && request.mode == "act" && role == "AXButton" ? Sheet(enclosing) : nil
     let expected = isText ? expectedText(hit, prior, request.text) : nil
     if isText && (expected == nil || expected == prior.value) { return refused }
     guard request.chosen?.holds(app) ?? true else { return refused }
@@ -1324,21 +1352,28 @@ private func perform(_ request: Request) -> Evidence {
         result = .success
     }
     if request.action == "paste" { via = "paste-protected" }
-    for _ in 0..<looks {
-        Thread.sleep(forTimeInterval: 0.04)
+    // A sheet takes up to half a second to go, and its own frame may change on the way.
+    var moved = false
+    for _ in 0..<(sheet == nil ? looks : 70) {
+        Thread.sleep(forTimeInterval: sheet == nil ? 0.04 : 0.01)
         guard allowedProcess(request), !secure(hit) else {
             return Evidence(verified: false, via: via, observedSummary: "unconfirmed")
         }
+        if sheet?.closed(app) == true {
+            return Evidence(verified: true, via: via, observedSummary: "window_changed", closed: true)
+        }
         let next = State(hit, request)
         if let effect = prior.effect(next, text: isText, field: textRoles.contains(role)), !isText || next.value == expected {
-            return Evidence(verified: true, via: via, observedSummary: effect)
+            moved = sheet != nil && effect == "window_changed"
+            if !moved { return Evidence(verified: true, via: via, observedSummary: effect) }
         }
         if draft?.left == true {
             return Evidence(verified: true, via: via, observedSummary: "state_changed")
         }
     }
     // An app can answer with an error and still do what was asked, so only the effect tells.
-    return Evidence(verified: false, via: via, observedSummary: result == .success ? "no_change" : "unconfirmed")
+    return Evidence(verified: moved, via: via,
+                    observedSummary: moved ? "window_changed" : result == .success ? "no_change" : "unconfirmed")
 }
 
 /// A mark of the file open in the window with the focus, that changes when the file is written. Only
@@ -1674,6 +1709,12 @@ if CommandLine.arguments.dropFirst() == ["--self-test"] {
     precondition(pressed(1, drop: drop, clearFor: 2) == (.all, ["move", "down", "drop"]))
     precondition(pressed(1, drop: drop, clearFor: 2, endsFor: 0) == (.nothing, []))
     precondition(pressed(1, drop: drop, clearFor: 2, endsFor: 1) == (.part, ["move", "down", "up"]))
+    precondition(Sheet.closed(.invalidUIElement, back: true, over: ["AXButton", "AXGroup"]))
+    precondition(!Sheet.closed(.success, back: true, over: []) && !Sheet.closed(.cannotComplete, back: true, over: []))
+    precondition(!Sheet.closed(.invalidUIElement, back: false, over: [])) // Another window came to the front.
+    for over in [["AXButton", kAXSheetRole], [nil], nil] as [[String?]?] { // A new notice, or nobody can tell.
+        precondition(!Sheet.closed(.invalidUIElement, back: true, over: over))
+    }
     _ = KeyboardLayout.key(for: "v")
     let state: [String: Any] = ["mode": "background", "action": "paste", "pid": 2,
         "startTime": "0:0", "windowId": 1, "role": "AXTextField", "deadlineNs": "0",

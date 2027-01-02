@@ -43,4 +43,6 @@ export type DriverResult =
   | {
       verification: 'verified' | 'unknown' | 'mismatch'
       evidence: ActionEvidence & Pick<ActionResult, 'via'>
+      /** The press closed the sheet of its button, and the window under it is in front again. */
+      closed?: true
     }

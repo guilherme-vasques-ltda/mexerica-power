@@ -211,6 +211,32 @@
     {
       "kind": "fixed",
       "text": {
+        "en": "On Mac, when a button closes its own notice, **Skyberga** sees that it worked and goes on, without saying that it is not confirmed.",
+        "pt-BR": "No Mac, quando um botão fecha o próprio aviso, a **Skyberga** vê que funcionou e segue, sem dizer que não está confirmado.",
+        "pt-PT": "No Mac, quando um botão fecha o próprio aviso, a **Skyberga** vê que funcionou e continua, sem dizer que não está confirmado.",
+        "es": "En el Mac, cuando un botón cierra su propio aviso, **Skyberga** ve que funcionó y sigue, sin decir que no está confirmado.",
+        "es-AR": "En la Mac, cuando un botón cierra su propio aviso, **Skyberga** ve que funcionó y sigue, sin decir que no está confirmado.",
+        "fr": "Sur Mac, quand un bouton ferme son propre avis, **Skyberga** voit que cela a marché et continue, sans dire que ce n’est pas confirmé.",
+        "it": "Sul Mac, quando un pulsante chiude il proprio avviso, **Skyberga** vede che ha funzionato e prosegue, senza dire che non è confermato.",
+        "de": "Auf dem Mac erkennt **Skyberga**, dass es geklappt hat, wenn eine Taste ihren eigenen Hinweis schließt, und macht weiter, ohne es als nicht bestätigt zu melden.",
+        "pl": "Na Macu, gdy przycisk zamyka własny komunikat, **Skyberga** widzi, że zadziałał, i działa dalej, nie mówiąc, że to niepotwierdzone.",
+        "ru": "На Mac, когда кнопка закрывает своё же уведомление, **Skyberga** видит, что всё сработало, и продолжает, не сообщая, что это не подтверждено.",
+        "uk": "На Mac, коли кнопка закриває власне сповіщення, **Skyberga** бачить, що все спрацювало, і продовжує, не кажучи, що це не підтверджено.",
+        "id": "Di Mac, saat sebuah tombol menutup pemberitahuannya sendiri, **Skyberga** melihat bahwa itu berhasil dan melanjutkan, tanpa menyebutnya belum dikonfirmasi.",
+        "ja": "Mac で、ボタンが自分のお知らせを閉じたとき、**Skyberga** はうまくいったことを確認して先に進み、「未確認」とは言わなくなりました。",
+        "ko": "Mac에서 버튼이 자기 알림을 닫으면 **Skyberga**가 작동한 것을 확인하고, 확인되지 않았다고 말하지 않고 계속합니다.",
+        "zh-CN": "在 Mac 上，当按钮关闭了它所在的提示时，**Skyberga** 会看到操作已生效并继续，不再说未确认。",
+        "zh-TW": "在 Mac 上，當按鈕關閉了它所在的提示時，**Skyberga** 會看到操作已生效並繼續，不再說未確認。",
+        "th": "บน Mac เมื่อปุ่มปิดการแจ้งของตัวเอง **Skyberga** จะเห็นว่าได้ผลแล้วและทำต่อ โดยไม่บอกว่ายังไม่ยืนยัน",
+        "hi": "Mac पर जब कोई बटन अपनी ही सूचना बंद करता है, तो **Skyberga** देख लेता है कि वह काम कर गया और आगे बढ़ता है, यह कहे बिना कि पुष्टि नहीं हुई।",
+        "bn": "Mac-এ কোনো বোতাম নিজের বার্তা বন্ধ করলে **Skyberga** দেখে যে কাজ হয়েছে এবং এগিয়ে যায়, নিশ্চিত হয়নি না বলেই।",
+        "ur": "Mac پر جب کوئی بٹن اپنی ہی اطلاع بند کرتا ہے تو **Skyberga** دیکھ لیتا ہے کہ وہ کام کر گیا اور آگے بڑھتا ہے، یہ کہے بغیر کہ تصدیق نہیں ہوئی۔",
+        "gn": "Mac-pe, peteĩ votõ omboty jave imarandu, **Skyberga** ohecha oikoha ha oku’e tenonde gotyo, he’i’ỹre noñemoneĩriha."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
         "en": "In Urdu, the back and next arrows now point the right way on every Desktop screen.",
         "pt-BR": "Em urdu, as setas de voltar e avançar agora apontam para o lado certo em todas as telas do Desktop.",
         "pt-PT": "Em urdu, as setas de voltar e avançar apontam agora para o lado certo em todos os ecrãs do Desktop.",
