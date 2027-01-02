@@ -1533,6 +1533,32 @@
         "ur": "Mac پر، **Skyberga** اب دائیں بٹن سے کھلے مینو کے اس آئٹم پر بھی کلک کر سکتا ہے جس کی Option کلید والی دوسری شکل ہو، جیسے Finder میں “کمپریس کریں” یا “نقل بنائیں”۔",
         "gn": "Mac-pe, **Skyberga** ko’ág̃a ikatu ojopy peteĩ mba’e menú ojepe’áva votõ akatuáva rupive pegua, upe mba’e oguerekóramo ambue háicha tecla Option-pe g̃uarã, “Comprimir” térã “Duplicar” ramigua Finder-pe."
       }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "When a connected service dropped in the middle of its answer, you and your Agent could be left with only a piece of it. It now says **Incomplete answer**, and the request is not repeated on its own.",
+        "pt-BR": "Quando um serviço conectado caía no meio da resposta, você e o seu Agente podiam ficar com só um pedaço. Agora aparece **Resposta incompleta**, e o pedido não é repetido sozinho.",
+        "pt-PT": "Quando um serviço ligado caía a meio da resposta, podia ficar, tal como o seu Agente, só com um pedaço. Agora aparece **Resposta incompleta**, e o pedido não é repetido sozinho.",
+        "es": "Cuando un servicio conectado se cortaba a mitad de la respuesta, tú y tu Agente podían quedarse solo con un trozo. Ahora aparece **Respuesta incompleta**, y la petición no se repite sola.",
+        "es-AR": "Cuando un servicio conectado se cortaba a mitad de la respuesta, vos y tu Agente podían quedarse solo con un pedazo. Ahora aparece **Respuesta incompleta**, y el pedido no se repite solo.",
+        "fr": "Quand un service connecté s’interrompait au milieu de sa réponse, vous et votre Agent pouviez n’en recevoir qu’un morceau. **Réponse incomplète** s’affiche désormais, et la demande n’est pas répétée toute seule.",
+        "it": "Quando un servizio collegato si interrompeva a metà risposta, tu e il tuo Agente potevate riceverne solo un pezzo. Ora compare **Risposta incompleta**, e la richiesta non viene ripetuta da sola.",
+        "de": "Brach ein verbundener Dienst mitten in der Antwort ab, bekamen du und dein Agent vielleicht nur ein Stück davon. Jetzt erscheint **Unvollständige Antwort**, und die Anfrage wird nicht von selbst wiederholt.",
+        "pl": "Gdy połączona usługa przerywała w połowie odpowiedzi, Ty i Twój Agent mogliście dostać tylko jej fragment. Teraz pojawia się **Niepełna odpowiedź**, a żądanie nie jest samo powtarzane.",
+        "ru": "Если подключённый сервис обрывался на середине ответа, вы и ваш Агент могли получить только часть. Теперь появляется **Неполный ответ**, и запрос не повторяется сам.",
+        "uk": "Коли підключений сервіс обривався посеред відповіді, ви та ваш Агент могли отримати лише частину. Тепер з’являється **Неповна відповідь**, і запит не повторюється сам.",
+        "hi": "जब कोई जुड़ी हुई सेवा जवाब के बीच में कट जाती थी, तो आपको और आपके एजेंट को सिर्फ़ एक टुकड़ा मिल सकता था। अब **अधूरा जवाब** दिखता है, और अनुरोध अपने आप दोहराया नहीं जाता।",
+        "bn": "কোনো সংযুক্ত পরিষেবা উত্তরের মাঝখানে বন্ধ হয়ে গেলে আপনি ও আপনার এজেন্ট শুধু একটি অংশ পেতে পারতেন। এখন **অসম্পূর্ণ উত্তর** দেখা যায়, আর অনুরোধটি নিজে থেকে আবার পাঠানো হয় না।",
+        "ur": "جب کوئی منسلک سروس جواب کے بیچ میں کٹ جاتی تھی تو آپ کو اور آپ کے ایجنٹ کو صرف ایک ٹکڑا مل سکتا تھا۔ اب **ادھورا جواب** دکھائی دیتا ہے، اور درخواست خود سے دہرائی نہیں جاتی۔",
+        "gn": "Peteĩ servicio ojoajúva oñekytĩramo ñe’ẽmbohovái mbytépe, nde ha ne Agente ikatu pehupyty peteĩ pehẽngue añoite. Ko’ág̃a osẽ **Ñe’ẽmbohovái inkompletoha**, ha pe jerure noñembojapo jeýi ijeheguiete.",
+        "id": "Saat layanan yang terhubung terputus di tengah jawaban, Anda dan Agen Anda bisa hanya menerima sebagiannya. Kini muncul **Jawaban tidak lengkap**, dan permintaan tidak diulang sendiri.",
+        "ja": "接続したサービスの応答が途中で切れると、あなたとエージェントに一部だけが届くことがありました。今後は**不完全な応答**と表示され、リクエストが自動で繰り返されることはありません。",
+        "ko": "연결된 서비스의 응답이 중간에 끊기면 나와 에이전트가 일부만 받을 수 있었습니다. 이제 **불완전한 응답**이 표시되며, 요청은 자동으로 반복되지 않습니다.",
+        "th": "เมื่อบริการที่เชื่อมต่อหลุดกลางคำตอบ คุณและเอเจนต์อาจได้รับเพียงบางส่วน ตอนนี้จะแสดง **คำตอบไม่ครบ** และคำขอจะไม่ถูกทำซ้ำเอง",
+        "zh-CN": "以前，已连接的服务在回复中途断开时，您和您的智能体可能只收到一部分。现在会显示**回复不完整**，请求也不会自动重复。",
+        "zh-TW": "以前，已連接的服務在回覆中途斷線時，您和您的代理可能只收到一部分。現在會顯示**回覆不完整**，請求也不會自動重複。"
+      }
     }
   ]
 }
