@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 352] -- The engine, its stub and its replay share one contract. */
+/* eslint max-lines: ["error", 364] -- The engine, its stub and its replay share one contract. */
 // Common AsrEngine interface with macOS Apple Speech adapter, Windows/Linux stub, and WAV replay fake.
 // Audio stays strictly in memory; no PCM or WAV files are ever written to disk.
 import { spawn } from 'node:child_process'
@@ -48,6 +48,12 @@ export type AsrStartOptions = {
   hints?: readonly string[]
 }
 
+/**
+ * What somebody said over Skyberga: `sound` without its voice, 16-bit samples at 16 kHz in base64, up to
+ * `since`, in seconds of the clock of the Mac. From there on the microphone heard it alone.
+ */
+export type HeardOver = { sound: string; since: number }
+
 export type AsrEngine = {
   readonly id: AsrEngineId
   start(options: AsrStartOptions): Promise<boolean>
@@ -55,8 +61,11 @@ export type AsrEngine = {
   hurry?(text: string): void
   /** Tells the volume or not. With the button held it is always told. */
   level?(on: boolean): void
-  /** Throws away what was heard so far, with the microphone left open. */
-  forget?(): void
+  /**
+   * Throws away what was heard so far, with the microphone left open. With `again`, what somebody said
+   * over Skyberga is heard again.
+   */
+  forget?(again?: HeardOver): void
   stop(): Promise<void>
   cancel(): void
   onEvent(listener: (event: AsrEvent) => void): () => void
@@ -89,7 +98,10 @@ export function createAppleSpeechAsrEngine(options: {
 
   const tell = (
     message:
-      { op: 'hurry'; text: string } | { op: 'forget' | 'cancel' } | { op: 'level'; on: boolean },
+      | { op: 'hurry'; text: string }
+      | ({ op: 'forget' } & Partial<HeardOver>)
+      | { op: 'cancel' }
+      | { op: 'level'; on: boolean },
   ) => {
     try {
       child?.stdin?.write(JSON.stringify(message) + '\n')
@@ -208,7 +220,7 @@ export function createAppleSpeechAsrEngine(options: {
     },
     hurry: (text) => tell({ op: 'hurry', text }),
     level: (on) => tell({ op: 'level', on }),
-    forget: () => tell({ op: 'forget' }),
+    forget: (again) => tell({ op: 'forget', ...again }),
     async stop() {
       const proc = child
 

@@ -129,4 +129,13 @@ test('somebody talking over the voice ends it, and it listens only with the micr
   await new Promise((resolve) => setImmediate(resolve))
   assert.deepEqual(heard, ['cancelled 0', 'cancelled 1'])
   assert.equal(speech.saying(), null)
+  assert.equal(speech.takeOver(), undefined)
+  const next = speech.say(['Um.'], 'pt-BR')
+
+  child.stdout.write(
+    JSON.stringify({ type: 'over', speechId: next, sound: 'AAAA', since: 7.5 }) + '\n',
+  )
+  await new Promise((resolve) => setImmediate(resolve))
+  assert.deepEqual(speech.takeOver(), { sound: 'AAAA', since: 7.5 })
+  assert.equal(speech.takeOver(), undefined, 'heard once')
 })
