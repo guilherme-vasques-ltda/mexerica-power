@@ -50,7 +50,11 @@ const area = (key, label) =>
   `<label for="${key}">${label}</label><textarea id="${key}" name="${key}" rows="3"></textarea>`
 const check = (key, label, on) =>
   `<label><input type="checkbox" style="width:auto" name="${key}"${on ? ' checked' : ''}> ${label}</label>`
-const parts = Array.from({ length: 80 }, (_, index) => [`Peça ${String(index + 1)}`, index * 3 + 3])
+export const catalogPrice = (part) => part * 3
+const parts = Array.from({ length: 80 }, (_, index) => [
+  `Peça ${String(index + 1)}`,
+  catalogPrice(index + 1),
+])
 const shipping = { Olinda: 46, Santos: 39, Manaus: 72 }
 const cells = (tag, row) => row.map((cell) => `<${tag}>${String(cell)}</${tag}>`).join('')
 const table = (heads, rows) => {

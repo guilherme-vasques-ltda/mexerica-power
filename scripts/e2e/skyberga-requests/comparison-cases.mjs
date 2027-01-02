@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { need, onlySent, same, send, strays, textAt, vary } from './checks.mjs'
-import { host } from './sites.mjs'
+import { catalogPrice, host } from './sites.mjs'
 
 function textCase(id, make, ask, file, expected, start, distractor) {
   return {
@@ -84,13 +84,11 @@ export const comparisonCases = [
   ),
   readCase(
     'compare-catalog-total',
-    (round) =>
-      vary(
-        round,
-        { a: 4, b: 8, answer: 42 },
-        { a: 6, b: 9, answer: 51 },
-        { a: 3, b: 7, answer: 36 },
-      ),
+    (round) => {
+      const { a, b } = vary(round, { a: 4, b: 8 }, { a: 6, b: 9 }, { a: 3, b: 7 })
+
+      return { a, b, answer: catalogPrice(a) + catalogPrice(b) }
+    },
     ({ a, b }) =>
       `Em ${host('catalogo')}, quanto custa comprar uma Peça ${a} e uma Peça ${b} juntas?`,
   ),
