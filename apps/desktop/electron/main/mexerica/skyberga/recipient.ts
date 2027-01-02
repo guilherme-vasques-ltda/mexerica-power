@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 326] -- What a step is and what it does are read in one place. */
+/* eslint max-lines: ["error", 328] -- What a step is and what it does are read in one place. */
 // Who a message goes to. The Bot says who it is for, and only the window can say who is open: how
 // its title begins, or the heading above where the message is written. A name anywhere else, such as
 // in a list of conversations, inside a message or after the first part of the title, proves nothing.
@@ -241,7 +241,9 @@ function writesRecipient(steps: readonly WorkStep[], end: number, name: string) 
     const { step } = steps[at]!
 
     if (step?.action !== 'type_text') return false
-    if (isAddress(steps[at]!) && plain(step.args.text) === name) return true
+    // The question names everyone written there, not only this one.
+    if (isAddress(steps[at]!) && step.args.text.split(/[,;\n]/u).some((one) => plain(one) === name))
+      return true
   }
 
   return false
