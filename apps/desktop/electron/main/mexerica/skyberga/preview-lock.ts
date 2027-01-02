@@ -7,7 +7,7 @@ import { approves } from '../../../../shared/mexerica/skyberga-saved/approves.ts
 import { answerOf } from './answer-words.ts'
 import { endingOfDrop, endingOfLabel } from './label-ending.ts'
 import { sendsForm } from './form-buttons.ts'
-import { menuPath } from './live-keys.ts'
+import { endingOfMenuPath } from './menu-ending.ts'
 import { NO_DRAFTS, isDraft } from './recipient.ts'
 import { fieldInFocus } from './return-question.ts'
 import { FIELDS } from './single-field.ts'
@@ -101,8 +101,7 @@ export function clickEnds(
 
 /** Whether a key or an item of a menu may send, pay or delete. */
 export function inputEnds(input: WindowInput, focus: AxFacts | null, bundleId: string): boolean {
-  if (input.action === 'menu')
-    return endingOfLabel(menuPath(input.menu).at(-1) ?? '', 'AXMenuItem') !== null
+  if (input.action === 'menu') return endingOfMenuPath(input.menu) !== null
   if (input.action !== 'live_keys') return false
   const [key] = readWorkSteps([{ action: 'keys', keys: input.keys }]) ?? []
 

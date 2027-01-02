@@ -79,10 +79,11 @@ export async function resumedApprovalWait(asked: AskedAgain): Promise<PreviewWai
       kept = wait
       continue
     }
+    const unheard = await dropUnheardYes(address)
+
     await finishApprovalWait(address, 'finished')
-    await dropUnheardYes(address)
     if (wait) await expirePreviewWait(address)
-    await markApprovalRuntimeReleased(address)
+    if (!unheard) await markApprovalRuntimeReleased(address)
   }
   if (kept) await storePreviewRoute(kept)
 

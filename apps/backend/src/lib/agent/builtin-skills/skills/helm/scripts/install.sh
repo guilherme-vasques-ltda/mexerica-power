@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 set -euo pipefail
 
 # Installed means it runs: a binary for another OS is on PATH and still fails.
@@ -26,6 +27,7 @@ tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 
 curl -fsSL "$url" -o "${tmp}/helm.tar.gz"
+check_download "${tmp}/helm.tar.gz" "$(curl -fsSL "${url}.sha256sum" | cut -d' ' -f1)"
 tar -xzf "${tmp}/helm.tar.gz" -C "$tmp"
 
 bin="${tmp}/${os}-${helm_arch}/helm"

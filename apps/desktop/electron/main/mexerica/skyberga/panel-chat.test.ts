@@ -29,6 +29,7 @@ function setup() {
   const replies: (PanelReply | null)[] = []
   const back: string[] = []
   const aborted: string[] = []
+  const aloud: string[] = []
   const chat = createPanelChat({
     start: (args, hear) =>
       new Promise((resolve) => {
@@ -40,13 +41,29 @@ function setup() {
     locale: () => 'pt-BR',
     publish: (reply) => void replies.push(reply),
     giveBack: (text) => void back.push(text),
+    aloud: (_id, answer, done) => void aloud.push(`${answer} ${done} ${replies.at(-1)?.status}`),
     cropWaitMs: 20,
     stopWaitMs: 50,
   })
   const parts = (turn: number) => (turns[turn]!.args.messages[0] as { parts: unknown[] }).parts
 
-  return { chat, turns, replies, back, aborted, parts }
+  return { chat, turns, replies, back, aborted, aloud, parts }
 }
+
+test('a local screen explanation never reaches the Agent and clears when its frame ends', async () => {
+  const { chat, turns, replies } = setup()
+  const frame = new AbortController()
+  const text = '1. Botão. Na tela, o botão diz “Salvar”.'
+
+  assert.equal(chat.localAnswer(text, frame.signal), true)
+  await settle()
+  assert.equal(turns.length, 0)
+  assert.equal(replies.at(-1)?.text, text)
+  frame.abort()
+  assert.equal(replies.at(-1), null)
+  chat.ask(place, 'outra conversa')
+  assert.equal(chat.localAnswer(text, new AbortController().signal), false)
+})
 
 test('a request goes to the own conversation and its latest words come back', async () => {
   const { chat, turns, replies, parts } = setup()
@@ -263,4 +280,19 @@ test('only a server that says so is passed what a saved request did not find', a
     conversationId: 'own',
     savedHelp: true,
   })
+})
+
+test('only what was asked out loud is answered out loud, before the bar says it is over', async () => {
+  const { chat, turns, aloud } = setup()
+
+  for (const spoken of [false, true]) {
+    chat.ask(place, 'que horas são', spoken)
+    await settle()
+    const { frame, end } = turns.at(-1)!
+
+    frame({ type: 'text-delta', delta: 'Três horas.' })
+    end()
+    await settle()
+  }
+  assert.deepEqual(aloud, ['Três horas. false working', 'Três horas. true working'])
 })

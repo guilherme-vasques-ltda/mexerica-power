@@ -3,11 +3,12 @@
 // one conditional write, so two confirmations or two servers never send the same order twice.
 import { randomUUID } from 'node:crypto'
 
-import { MongoServerError, ObjectId } from 'mongodb'
+import { ObjectId } from 'mongodb'
 
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { countedUpsert } from '@/mexerica/counted-upsert'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 import { accountDeletionRequested, mongoVoiceKeyStore } from '@/mexerica/voice/key-store'
 
 import { falPassCollection, falRequestCollection } from './relay-store'
@@ -52,8 +53,6 @@ export async function eraseAccountImages(userId: string): Promise<void> {
   await falPassCollection().deleteMany({ ownerUserId: userId })
   await falRequestCollection().deleteMany({ ownerUserId: userId })
 }
-
-const duplicate = (error: unknown) => error instanceof MongoServerError && error.code === 11000
 
 /**
  * What a person saves while their account deletion is asked for never outlives the request. Only
@@ -130,7 +129,7 @@ export function mongoImageOrderStore(
       try {
         await orders().insertOne(order)
       } catch (error) {
-        if (duplicate(error)) return false
+        if (isDuplicateKey(error)) return false
         throw error
       }
       await orders().updateMany(

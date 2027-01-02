@@ -214,3 +214,102 @@ test('the native guard learns whether the person opened the session with every s
   )
   guard.close()
 })
+
+const onPlatform = async (platform: NodeJS.Platform, run: () => Promise<void>) => {
+  const before = Object.getOwnPropertyDescriptor(process, 'platform')!
+
+  Object.defineProperty(process, 'platform', { value: platform })
+  try {
+    await run()
+  } finally {
+    Object.defineProperty(process, 'platform', before)
+  }
+}
+
+test('Live waits for a new look at the keyboard, and a password field there keeps it out', () =>
+  onPlatform('darwin', async () => {
+    const f = fixture()
+
+    try {
+      f.health(true, false)
+      const secret = f.guard.live(true)
+
+      assert.equal(f.commands.at(-1)?.op, 'live')
+      f.health(true, true)
+      f.ack(true)
+      assert.equal(await secret, false)
+      f.health(true, false)
+      const clear = f.guard.live(true)
+
+      f.ack(true)
+      assert.equal(await clear, true)
+      f.health(true, false, true)
+      const clicked = f.guard.live(true)
+
+      f.ack(true)
+      assert.equal(await clicked, true, 'the click that starts Live does not keep it out')
+      const refusedByHelper = f.guard.live(true)
+
+      f.ack(false)
+      assert.equal(await refusedByHelper, false)
+      const silent = f.guard.live(true)
+
+      f.guard.close()
+      assert.equal(await silent, false)
+    } finally {
+      f.guard.close()
+    }
+  }))
+
+test('only the helper of the Mac is told of Live by a command', () =>
+  onPlatform('win32', async () => {
+    const f = fixture()
+
+    try {
+      f.health(true, false)
+      assert.equal(await f.guard.live(true), true)
+      assert.ok(f.commands.every(({ op }) => op !== 'live'))
+    } finally {
+      f.guard.close()
+    }
+  }))
+
+test('on a Mac main only says it is alive while an executor is armed', async (t) => {
+  t.mock.timers.enable({ apis: ['setInterval'] })
+  await onPlatform('darwin', async () => {
+    const f = fixture()
+    const beats = () => f.commands.filter(({ op }) => op === 'heartbeat').length
+
+    try {
+      f.health(true, false)
+      t.mock.timers.tick(3_000)
+      assert.equal(beats(), 0)
+      const running = { ...child, exitCode: null as number | null }
+      const armed = f.guard.arm(scope, running)
+
+      f.ack(true)
+      assert.equal(await armed, true)
+      t.mock.timers.tick(600)
+      assert.equal(beats(), 4)
+      running.exitCode = 0
+      t.mock.timers.tick(3_000)
+      assert.equal(beats(), 4)
+    } finally {
+      f.guard.close()
+    }
+  })
+})
+
+test('the helpers that do not rest still hear from main all the time', async (t) => {
+  t.mock.timers.enable({ apis: ['setInterval'] })
+  await onPlatform('win32', async () => {
+    const f = fixture()
+
+    try {
+      t.mock.timers.tick(600)
+      assert.equal(f.commands.filter(({ op }) => op === 'heartbeat').length, 4)
+    } finally {
+      f.guard.close()
+    }
+  })
+})

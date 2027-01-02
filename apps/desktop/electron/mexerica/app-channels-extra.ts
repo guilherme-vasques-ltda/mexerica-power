@@ -13,6 +13,7 @@ import { replySuggestionChannels } from './reply-suggestions'
 import { responseStyleChannels } from './response-style'
 import { botInterviewChannels } from './bot-interview'
 import { savedAnswerChannels } from './saved-answers'
+import { guestFolderChannels } from './guest-folders/client'
 import { instructionReviewChannels } from './instruction-review'
 import { instructionCompareChannels } from './instruction-compare'
 import { instructionVersionsChannels } from './instruction-versions'
@@ -53,6 +54,7 @@ export const mexericaExtraAppChannels = {
   ...instructionReviewChannels,
   ...botInterviewChannels,
   ...savedAnswerChannels,
+  ...guestFolderChannels,
   ...instructionCompareChannels,
   ...instructionVersionsChannels,
   ...showOnScreenChannels,

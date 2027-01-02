@@ -1,16 +1,17 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 374] -- What a step is, and what it does, is read in one place. */
+/* eslint max-lines: ["error", 378] -- What a step is, and what it does, is read in one place. */
 // One step of a longer job, as the Bot writes it: the same fields as a Live `act`, plus whether
 // it sends or deletes for good.
 import { readCall } from '../../skyberga/live/live-tools-schema.ts'
 import { WORK_KINDS, isBarDestination } from '../../../../../../packages/skyberga/src/bar.ts'
 
-import { ofPage, sendsForm } from './form-buttons.ts'
+import { isHour, ofPage, sendsForm } from './form-buttons.ts'
 import { endingOfButton, endingOfDrop, endingOfLabel } from './label-ending.ts'
 import { namesOf } from './beside.ts'
 import { paysNow } from './pay-labels.ts'
 import { readMoveFile } from './file-moves.ts'
-import { menuPath } from './live-keys.ts'
+import { readMacSetting } from './mac-settings.ts'
+import { endingOfMenuPath } from './menu-ending.ts'
 import { savesWith } from './step-evidence.ts'
 import { afterStep, hasDraft, isBrowser, isDraft, NO_DRAFTS } from './recipient.ts'
 
@@ -93,8 +94,9 @@ export const moves = ({ step }: WorkStep) => step?.action !== 'type_text'
 
 export const opens = ({ direct }: WorkStep) =>
   direct?.action === 'open_app' || direct?.action === 'switch_app' || direct?.action === 'open_url'
-/** It works on the disk: what is in front neither matters nor changes. */
-export const offScreen = ({ direct }: WorkStep) => direct?.action === 'move_file'
+/** It works on the disk or on a setting: what is in front neither matters nor changes. */
+export const offScreen = ({ direct }: WorkStep) =>
+  direct?.action === 'move_file' || direct?.action === 'mac_setting'
 /** It goes out to whatever is open. */
 export const goesOut = ({ ends, direct, stays }: WorkStep) =>
   ends !== null || (!stays && returns(direct))
@@ -149,12 +151,12 @@ function endingOf(
     if ((cmd || shift) && (key === 'delete' || key === 'backspace' || key === 'forwarddelete'))
       return 'delete'
   }
-  const item = direct?.action === 'menu' ? menuPath(direct.menu).at(-1) : undefined
-  const pressed = item
-    ? endingOfLabel(item, 'AXMenuItem')
-    : step?.action === 'click' && !step.args.to
-      ? endingOfButton({ role: selector.role, label: name })?.ends
-      : null
+  const pressed =
+    direct?.action === 'menu'
+      ? endingOfMenuPath(direct.menu)
+      : step?.action === 'click' && !step.args.to
+        ? endingOfButton({ role: selector.role, label: name })?.ends
+        : null
 
   // What the button says it does comes before what the Bot says of it.
   if (pressed) return pressed
@@ -204,11 +206,11 @@ export function shortcutAt(step: WorkStep, bind: () => Place | null): WorkStep {
 /** `called`: the name of its control, when a window already said it. */
 function readStep(value: unknown, place: string | null, called?: string): WorkStep | null {
   if (!record(value)) return null
-  const move = readMoveFile(value)
+  const unseen = readMoveFile(value) ?? readMacSetting(value)
 
-  if (move)
+  if (unseen)
     return {
-      direct: move,
+      direct: unseen,
       selector: null,
       step: null,
       said: value,
@@ -242,7 +244,9 @@ function readStep(value: unknown, place: string | null, called?: string): WorkSt
     .toSorted((a, b) => weight(b) - weight(a)) as [{ name: string } & Effect]
   // Of a payment it is how much and to whom, and of a deletion what goes: no window has to show
   // either as the person it writes to.
-  const recipient = pays || ends === 'delete' ? null : (to?.trim() ?? null)
+  const hour =
+    ends === 'send' && what !== 'message' && selector?.role === 'AXButton' && isHour(name)
+  const recipient = pays || hour || ends === 'delete' ? null : (to?.trim() ?? null)
   const marked = ends === 'send' && !pays && (said === 'send' || direct?.action === 'keys')
   // By its name it is no message, also when the Bot did not say what it is.
   const signs = ends === 'send' && !pays && ofPage(name)
@@ -250,7 +254,7 @@ function readStep(value: unknown, place: string | null, called?: string): WorkSt
     ends || what
       ? {
           ends,
-          what: (what as WorkKind | undefined) ?? (signs ? 'form' : 'other'),
+          what: hour ? 'form' : ((what as WorkKind | undefined) ?? (signs ? 'form' : 'other')),
           to: to?.trim() ?? place,
         }
       : null

@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 383] -- Every lock of a key or a scroll is read here, in order. */
+/* eslint max-lines: ["error", 396] -- Every lock of a key or a scroll is read here, in order. */
 // Live steps with no located control: keys and scrolling on the front window, opening or
 // switching apps and opening a web address. They run right away; protected apps, secure input
 // and Mexerica itself are refused, and a payment, password or Vault place is left to the person.
@@ -32,6 +32,7 @@ import type { AxFacts } from './confirm-policy.ts'
 import type { CaptureAdmission, Surface } from './safety-gate.ts'
 import type { createDesktopSession } from './desktop-session.ts'
 import type { MoveFileResult, MoveFileStep } from './file-moves.ts'
+import type { MacSettings, MacSettingStep } from './mac-settings.ts'
 import type { LiveDirectResult, LiveDirectStep } from './live-direct-step.ts'
 import type { LiveKeysInput, WindowInput } from './live-keys.ts'
 import type { PointWindow } from './point-reply.ts'
@@ -84,6 +85,8 @@ export type Deps = {
     signal: AbortSignal,
   ) => Promise<boolean>
   moveFile: (step: MoveFileStep) => Promise<MoveFileResult>
+  /** Left out where there is no setting to change. */
+  changeSetting?: (step: MacSettingStep, grant: SkybergaGrant) => ReturnType<MacSettings['change']>
   /** Whether sending, paying and deleting are left to the person here. */
   locked?: () => boolean
 }
@@ -128,7 +131,7 @@ export function createLiveDirect(deps: Deps) {
     if (page && (!page.url || confirmReason({ url: page.url }))) return null
     const focus = deps.focus(surface)
 
-    if (!focus || axLock(focus, place)) return null
+    if (!focus || focus.role === 'AXMenuItem' || axLock(focus, place)) return null
 
     // A name field takes only what edits or commits a name; the rest stays locked there.
     return focus.nameField && !fitsNameInput(input) ? null : focus
@@ -319,6 +322,15 @@ export function createLiveDirect(deps: Deps) {
 
         return admitted.kind === 'allowed' ? deps.moveFile(step) : refusal(admitted.kind)
       }
+      case 'mac_setting': {
+        const admitted = deps.checkOpen(grant)
+
+        if (admitted.kind !== 'allowed') return refusal(admitted.kind)
+
+        const result = (await deps.changeSetting?.(step, grant)) ?? 'not_found'
+
+        return result === 'done_for_now' ? 'done' : result
+      }
     }
   }
 }
@@ -374,6 +386,7 @@ export function liveDirectDeps(core: Core): Deps {
       coldPage: (url, before, grant, signal) =>
         windowsOpened(url, before, signal, driver.probe, () => core.runtime.checkCapture(grant)),
     }),
+    changeSetting: (step, grant) => core.settings.change(step, core.controller.signalFor(grant)),
     moveFile: async (step) => {
       const { app } = await import('electron')
 

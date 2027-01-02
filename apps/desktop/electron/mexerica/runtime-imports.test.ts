@@ -28,6 +28,12 @@ test('everything the app takes from the runtime image is there to be bundled', (
     if (seen.has(file)) continue
     seen.add(file)
     assert.ok(existsSync(file), `missing: ${path.relative(electron, file)}`)
+    // The app's build turns the file into a `data:` address, which fails as the app opens.
+    assert.doesNotMatch(
+      readFileSync(file, 'utf8'),
+      /new URL\('\.[^']*\.[cm]?js', import\.meta\.url\)/u,
+      path.relative(electron, file),
+    )
     waiting.push(...importsOf(file))
   }
 })

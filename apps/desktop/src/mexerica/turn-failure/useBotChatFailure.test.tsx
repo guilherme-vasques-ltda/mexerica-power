@@ -24,6 +24,7 @@ for (const [key, value] of Object.entries({
 const { createRoot } = await import('react-dom/client')
 const { useBotChatFailure } = await import('./useBotChatFailure')
 const { unansweredPost } = await import('./unansweredPost')
+const { failedReplyNotice } = await import('../../components/channels/botPresenceRuntime')
 const { ChatRowStatus } = await import('../../components/sidebar/ChatRowStatus')
 
 const post = (id: string, sender: 'user' | 'agent', senderId: string, text: string) =>
@@ -121,6 +122,30 @@ test('Try again sends the same message once more', async () => {
     chat.retry()!.dispatchEvent(new dom.MouseEvent('click', { bubbles: true }) as unknown as Event)
   })
   assert.deepEqual(chat.sent, ['funciona bem?'])
+})
+
+test('a message that waits for memory says so, with no Try again that would send it twice', async () => {
+  const chat = mount()
+  const message = '**No free memory**\nThis computer has no memory for one more conversation now.'
+  const state: RuntimeExecution = {
+    ...failed(message),
+    lastOutcome: {
+      error: {
+        code: -32603,
+        message,
+        data: { kind: 'too_many_prompts', reason: 'machine_memory_full' },
+      },
+    },
+  }
+
+  await chat.render({ state, messages: [asked] })
+  assert.match(chat.container.textContent, /sem memória livre agora.*começam sozinhas/u)
+  assert.equal(chat.retry(), undefined)
+
+  // One sent while the first waits is behind it, and waits too.
+  await chat.render({ state, messages: [asked, post('m2', 'user', 'me', 'e agora?')] })
+  assert.match(chat.container.textContent, /sem memória livre agora/u)
+  assert.equal(failedReplyNotice(state, true), undefined)
 })
 
 test('the line stands only under the message that failed', async () => {

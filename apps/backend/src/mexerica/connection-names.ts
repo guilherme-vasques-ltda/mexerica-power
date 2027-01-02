@@ -2,6 +2,7 @@ import { z } from 'zod'
 
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 import { normalizeName } from './connection-name-text'
 
@@ -276,7 +277,7 @@ export async function connectionNames(
 
         if (!result.matchedCount && !result.upsertedCount) continue
       } catch (error) {
-        if (typeof error === 'object' && error && 'code' in error && error.code === 11000) continue
+        if (isDuplicateKey(error)) continue
         throw error
       }
     }

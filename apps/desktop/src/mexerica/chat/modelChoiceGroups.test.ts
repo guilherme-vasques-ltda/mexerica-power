@@ -175,3 +175,19 @@ test('other providers keep their groups and the provider filter keeps the pass w
   )
   assert.deepEqual(allValues(otherOnly), ['openrouter/anthropic/claude-opus'])
 })
+
+test('a Vercel connection made with a key keeps its Token Pass group', () => {
+  const key = (id: string): ModelChoice => ({
+    value: `key-vercel-ai-gateway-a1b2c3/${id}`,
+    name: `${id} · Vercel AI Gateway`,
+  })
+  const groups = group({ choices: [key('openai/gpt-6'), key('zai/glm-5.3')] })
+
+  assert.deepEqual(
+    groups.map(({ label, items }) => [label, items]),
+    [
+      ['Vercel Token Pass', ['key-vercel-ai-gateway-a1b2c3/zai/glm-5.3']],
+      ['OpenAI', ['key-vercel-ai-gateway-a1b2c3/openai/gpt-6']],
+    ],
+  )
+})

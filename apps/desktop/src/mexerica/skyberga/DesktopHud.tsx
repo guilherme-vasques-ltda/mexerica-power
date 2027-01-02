@@ -29,6 +29,7 @@ type Notice = Extract<
 >['code']
 
 const NOTICE: Partial<Record<Notice, SkyKey>> = {
+  quick_screen_unreadable: 'I couldn’t read this screen.',
   quick_paused: 'Skyberga is paused. Resume before running commands.',
   quick_protected_app: 'This screen is protected. Do this part yourself, then ask me for the rest.',
   quick_not_allowed: 'Switch to Act mode to run this instant command.',
@@ -41,6 +42,15 @@ const NOTICE: Partial<Record<Notice, SkyKey>> = {
     'That text is no longer as I left it, so I changed nothing. I do not undo clicks, sends or saved files.',
   quick_undo_unsure:
     'I tried to put the earlier text back, but could not confirm it. Check the screen: it may be in another field.',
+  quick_setting_undone: 'I put the setting back as it was.',
+  quick_setting_changed: 'That setting has changed since, so I left it as it is.',
+  quick_setting_unsure: 'I tried to change it, but could not confirm it. Check it on your Mac.',
+  quick_setting_for_now:
+    'Done for now. This Mac goes between light and dark by itself, so it may change again later.',
+  quick_setting_asks:
+    'macOS is asking whether Mexerica may control System Events. Answer it yourself, then ask me again.',
+  quick_setting_denied:
+    'macOS did not let Mexerica change this. Allow System Events for Mexerica in System Settings › Privacy & Security › Automation, then ask again.',
   quick_point_first:
     'Skyberga could not tell what to click. Put the mouse over the button or link and ask again.',
   quick_find_term_not_written:
@@ -50,6 +60,7 @@ const NOTICE: Partial<Record<Notice, SkyKey>> = {
   request_unsure:
     'Skyberga may not have heard all of it, so it did not send it. Check the text in the box and send it yourself.',
   request_missed: 'Skyberga heard its name but no request. Say “Skyberga” again and what you want.',
+  yes_unconfirmed: 'To confirm, click the button or write “yes”.',
   voice_unavailable: 'Voice input is unavailable right now.',
   voice_local_unavailable: 'Voice input is unavailable right now.',
   voice_permission_denied:
@@ -65,6 +76,10 @@ const DONE_WITH: ReadonlySet<Notice> = new Set([
   'quick_undo_none',
   'quick_undo_changed',
   'quick_undo_unsure',
+  'quick_setting_undone',
+  'quick_setting_for_now',
+  'quick_setting_changed',
+  'quick_setting_unsure',
 ])
 const noticeText = (code: Notice) =>
   sky(
@@ -115,6 +130,9 @@ export function DesktopHud() {
     const off = bridge?.host.onBar?.((value) => {
       initial = false
       setUpdate(value)
+      // How to confirm is about the question in view, and is over with it.
+      if (!value.ending)
+        setQuickNotice((now) => (now === noticeText('yes_unconfirmed') ? undefined : now))
     })
 
     void bridge?.host.bar?.().then((now) => initial && now && setUpdate(now))
@@ -165,22 +183,22 @@ export function DesktopHud() {
     }
   }, [bridge])
   useEffect(() => bridge?.host.onReply?.(setReply), [bridge])
-  // A click may leave the keyboard with the app under the bar.
+  // A click leaves the keyboard with the app under the bar.
   useEffect(() => {
-    if (!pcPanel) return
     const ask = ({ target }: Event) => {
       if (target instanceof HTMLInputElement) bridge?.host.request({ type: 'takeFocus' })
     }
 
-    document.addEventListener('pointerup', ask)
+    document.addEventListener('click', ask)
 
-    return () => document.removeEventListener('pointerup', ask)
+    return () => document.removeEventListener('click', ask)
   }, [bridge])
   useEffect(() => bridge?.host.onInk?.(({ visible }) => setInkVisible(visible)), [bridge])
 
   useEffect(
     () =>
       bridge?.host.onVoice((update) => {
+        if (update.type === 'level') return
         if (update.type === 'notice') setQuickNotice(noticeText(update.code))
         else if (update.type === 'wake') setWaiting(update.on)
         // A transcript comes before the notice about it, so it may clear the one before.

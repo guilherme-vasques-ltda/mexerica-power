@@ -1,19 +1,21 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 378] -- What one reading of a window tells is kept in one place. */
+/* eslint max-lines: ["error", 383] -- What one reading of a window tells is kept in one place. */
 import { createHash } from 'node:crypto'
 
-import { aimFor, checkoutIn } from './aim.ts'
+import { aimFor, checkoutIn, deletesIn } from './aim.ts'
 import { eventIn } from './calendar-event.ts'
 import { endingOfButton } from './label-ending.ts'
-import { calledIn, redactedBeside, toldApart, withBeside } from './beside.ts'
+import { calledIn, redactedBeside, speaksOfBirth, toldApart, withBeside } from './beside.ts'
 import { redactAxLabel } from './decision-client.ts'
+import { redactKeepingDates } from './readable-dates.ts'
 import { ordinaryOrigin } from './browser-page.ts'
 import { openNames } from './window-names.ts'
+import { provenFieldLabels } from './windows-headings.ts'
 import { asksPassword, withoutBrowserChanges } from './browser-content.ts'
 import { asksCard } from './confirm-policy.ts'
 import { causeIn } from './step-cause.ts'
 import { showsPage } from './recipient.ts'
-import { FIELDS, singleField } from './single-field.ts'
+import { FIELDS, insideField, singleField } from './single-field.ts'
 import { redactKeepingReceipt } from './receipt-number.ts'
 import { expectedDraft, messageItems } from './step-draft.ts'
 import { isTextEditSaveSheet } from './save-desktop.ts'
@@ -66,6 +68,8 @@ export type Sight = {
   aim?: (role: string, label: string) => ReturnType<typeof aimFor>
   /** Why this control was not found, when the window says. */
   cause?: (role: string, label: string) => StepCause | undefined
+  /** The notice in front, when it speaks of deleting. Never sent. */
+  deletes?: ReturnType<typeof deletesIn>
   /** Whether any of its buttons sends. */
   sends?: () => boolean
   /** The page, or a window with no page, has a password field. Nothing else is said of it. */
@@ -114,24 +118,6 @@ export const stillThere = (
 
 const TAB = /^AX(?:RadioButton|TabButton)$/
 const FOLLOWS_TYPING = /Button$|^AXImage$|^AXMenuItem$/
-
-/** Whether a node is inside a field: what was typed shows there too. */
-function insideField({ nodes }: AxSnapshot, editing?: AxSnapshot['windowsEditing']) {
-  const byIndex = new Map(nodes.map((node) => [node.index, node]))
-
-  return (parent: number | null, visible?: number) => {
-    for (let at = parent, depth = 0; at !== null && depth < 64; depth++) {
-      const node = byIndex.get(at)
-
-      if (!node) return false
-      if (FIELDS.has(node.role) || node.role === 'AXSecureTextField') return true
-      if (editing?.writable.has(at) && !editing.namedChoices.has(visible ?? -1)) return true
-      at = node.parent_index
-    }
-
-    return false
-  }
-}
 
 /** A page that grows past its window gets a scroll bar, which says nothing when it has no text. */
 function withoutScrollBars(nodes: AxSnapshot['nodes']) {
@@ -190,7 +176,7 @@ function pageContent(snapshot: AxSnapshot, inside: ReturnType<typeof insideField
   })
 
   const called = ({ role: wanted, redactedLabel }: NonNullable<WorkStep['selector']>) =>
-    toldApart(snapshot.nodes, wanted, redactedLabel) ??
+    toldApart(snapshot.nodes, wanted, redactedLabel, speaksOfBirth(snapshot)) ??
     snapshot.nodes.filter(
       ({ role, title, label, description }) =>
         role === wanted && [title, label, description].includes(redactedLabel),
@@ -301,6 +287,7 @@ export function sightOf(snapshot: AxSnapshot, probe?: MessageProbe): Sight {
     called: (role, label) => calledIn(snapshot, role, label),
     aim: (role, label) => aimFor(snapshot, role, label),
     cause: (role, label) => causeIn(snapshot, role, label),
+    deletes: deletesIn(snapshot),
     // Cut, the button may be in the part that was not read.
     sends: () =>
       !!snapshot.cut ||
@@ -337,16 +324,20 @@ export function sightOf(snapshot: AxSnapshot, probe?: MessageProbe): Sight {
 
 export function windowView(snapshot: AxSnapshot): WindowView {
   const typed = insideField(snapshot, snapshot.windowsEditing)
+  const captions = provenFieldLabels(snapshot)
   let above = ''
+  const birth = speaksOfBirth(snapshot)
   const controls = snapshot.nodes.flatMap((node) => {
     const { role, label, title, description, enabled, parent_index, index } = node
 
     if (role === 'AXSecureTextField' || enabled === false || typed(parent_index, index)) return []
     if (snapshot.windowsEditing?.hideLabel.has(index)) return []
-    const fixedLabel = FIELDS.has(role) ? snapshot.windowsEditing?.fileNames.get(index) : label
+    const fixedLabel = FIELDS.has(role)
+      ? (snapshot.windowsEditing?.fileNames.get(index) ?? captions.get(index))
+      : label
     const text = fixedLabel || title || description || ''
-    const own = redactKeepingReceipt(text, above)
-    const name = own && withBeside(own, redactedBeside(snapshot.nodes, node))
+    const own = redactKeepingReceipt(text, above, birth)
+    const name = own && withBeside(own, redactedBeside(snapshot.nodes, node, birth))
 
     above = text
 
@@ -363,12 +354,12 @@ export function windowView(snapshot: AxSnapshot): WindowView {
   })
   const pageText = snapshot.pageText
     ?.slice(0, MAX_TEXTS)
-    .map((text, at, words) => redactKeepingReceipt(text, words[at - 1] ?? ''))
+    .map((text, at, words) => redactKeepingReceipt(text, words[at - 1] ?? '', birth))
     .filter(Boolean)
 
   return {
     app: redactAxLabel(snapshot.appName),
-    title: redactAxLabel(snapshot.windowTitle),
+    title: redactKeepingDates(snapshot.windowTitle, '', birth),
     controls: controls.slice(0, MAX_CONTROLS),
     ...(pageText?.length && { pageText }),
     ...((snapshot.pageText?.length ?? 0) > MAX_TEXTS && { pageTextMore: true as const }),

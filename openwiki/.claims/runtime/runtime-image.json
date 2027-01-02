@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:53870a2ae978637db2ddadd0942094a414c0e4a7419dd4565d6a29e63c513d86",
+  "pageVersion": "sha256:f28dcbef444e7f3a1f210dbbbc2788891ab4900f05e46edf277e5f750fa02cb3",
   "claims": [
     {
       "id": "claim_e81b743340a34cefb6a1d90015582cb4",
@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://apps/runtime/README.md",
-          "version": "repo-file-v1:sha256:d383aa5b048bfb5f3f4718b5534d91a07be01d94d54c3b4121495b95f9ee250f"
+          "version": "repo-file-v1:sha256:e74827a70a2abeabd9763190b09dc1219833eebaf55493fe81a5ba67f8b737b4"
         }
       ]
     },
@@ -18,7 +18,7 @@
       "evidence": [
         {
           "resource": "repo://apps/runtime/README.md",
-          "version": "repo-file-v1:sha256:d383aa5b048bfb5f3f4718b5534d91a07be01d94d54c3b4121495b95f9ee250f"
+          "version": "repo-file-v1:sha256:e74827a70a2abeabd9763190b09dc1219833eebaf55493fe81a5ba67f8b737b4"
         }
       ]
     },
@@ -27,8 +27,12 @@
       "statement": "Per-conversation CLI homes are derived from a hash of the conversation id so load, resume and token refresh keep the same home; a teammate acting in another's conversation gets a separate home; this is configuration isolation, not a security boundary.",
       "evidence": [
         {
-          "resource": "repo://apps/runtime/image/session-home.mjs#L2-L11",
-          "version": "repo-lines-v1:sha256:5ed6f776674c2c093e97f1a4898a0214286494facf5255cd0e2717a1f88d0f5d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJlZDA4Mzk1MjNjYzQ5YTJhZWIwZjFkNzYyYzE0NmFkZGVkMDU2OTQ5ZDIyYWMxZDlhZjVhYTgxMzFlYmE4OTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg2Njk5Yjc1MjA1NjdiOThmODI5MTEwNTUyYTNkZWE1MTkyMGNkZGU3ZDg3MWJiZTUyNTdhNWJhODM1ODM0NTciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjoxLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlhZGIzNzVhOWY0MTFjZGQxYThmZmUyMTllYTc2YmQ4ZGVkOTk1Y2I2MTliNTc2YjkxMTcyOWZhZTgwMjQzNWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIwNWFmNzdiYzk0YjU2NWEyYmQ2MDE4ZWIyYzA4OTFiNWMwMzI1OTBlZjJmNGM5ZjkyOTM4ZGVhNTM4MTI5ZmQifQ"
+          "resource": "repo://apps/runtime/image/session-home.mjs#L34-L40",
+          "version": "repo-lines-v1:sha256:2893915c9c5ca37d26375af960be65b98ff339234ba2ca3dfcd651eff91513c6:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzMyYjYzNGE3MGJhMzk5NGUxZWU2YWVlMDEwZmEwZGQ5MTFjNzE1MGRmZmMzZTBmNmUwMDhhMDc5N2NkZTI4NyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzc4OWM3NWRmMzBiZWVlZDkxNTI5ODlhMDIzODVjMWE5YTBmZWRkMmIwNTg4ODUwYjEzOTAzODdkOTE3OTBlZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDlmMmNmZjRhYzRmNTNmM2Y2MWY0MjAxYjUzZmE5YTU1OGRlNmZiZTc0ZDAwMGNhYzQ4YTIwM2NlYWZmMWNjMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmVjN2NjODU4ZmFmNmNlZGMwMDFhNzY2YjQxMTlkNjljYTkwNGU2MjUwOGQ1NTYwYjIzMDMzNDA5MTA1NDEzZSJ9"
+        },
+        {
+          "resource": "repo://apps/runtime/image/session-home.mjs#L344-L347",
+          "version": "repo-lines-v1:sha256:8cc78704e5ad18515c1a77d5dfea568b612a06fc6accf086765687aba2e3cf20:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZGVmOTg0MjM3ODE1YzRiYzM3NGU0NGQ2MzkwNjc1ZTZmZGIwMjg5Y2FmOWU2NjFkMGEyMjYwMWM5YTk3Yzc3MiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzc5NGEwYzlhMDQzYmM5ZDhjY2QyYzM2ZmM0OGJjMDZmMDQxMDliZjIzZmFjZDUwOGJhZDllYTBmNDdiZDEwNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWI4OTMyMDM2MjE0ZjBkNTk0ODY1OTU0ZDg3OTBlZjhhMTQzMjQyOTliYWVmZDIwNWEyYmE0M2ZlM2JhMGVkMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzk3NDRlMGVhOGFmZGE1MGJkY2Y5NGQzMzUxY2E4ZmZjNTg3Nzk4OWMzMjczZGVhNGI0ZjQ3NzAyNzU0NmE3MSJ9"
         }
       ]
     },
@@ -58,7 +62,7 @@
       "evidence": [
         {
           "resource": "repo://apps/runtime/README.md",
-          "version": "repo-file-v1:sha256:d383aa5b048bfb5f3f4718b5534d91a07be01d94d54c3b4121495b95f9ee250f"
+          "version": "repo-file-v1:sha256:e74827a70a2abeabd9763190b09dc1219833eebaf55493fe81a5ba67f8b737b4"
         }
       ]
     },
@@ -67,8 +71,8 @@
       "statement": "The image contains no credentials or prompts; system prompt, MCP servers, skills and per-turn credentials are delivered at runtime, so one image serves every workspace.",
       "evidence": [
         {
-          "resource": "repo://apps/runtime/README.md#L192-L196",
-          "version": "repo-lines-v1:sha256:f3a10027cdbec6491a1e7416cebdc09c1da853a39e93f7b57128aeca2bbd8b18:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMWZiMTBjYjhlN2EyODYxMGZhMjU2NzgwNzNmYjA1MjAyZjRlMTE4Yjg1NDIwMTA4NzhjMDBlODRiYmM0Nzk5MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmIzZGI1ZjEzNjA4YTFhMmM0MjEyZDhkZWIyZjQyNmIwNTMxYjgwMjc3MWFlYzZiMzNhMTE4NWU5ZmYyYWY2ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzE2OWFmZmM3MDdlNDFhNDA5YzVhOTMwOTkwZjlmZjZlNzNlOTYzMjQzZGZmZmRiOTZlNmFjYjU1ZWI2ZmZjNiJ9"
+          "resource": "repo://apps/runtime/README.md#L201-L206",
+          "version": "repo-lines-v1:sha256:148a4a91b590bb438d901dfa67c8f661bc15cedd37c20d0df5cc8f68f2fe434c:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZGE4MzBlNDcwZDYxMjZkMzI0MGIxODIwNTdlYzYxOGYwODljOGE5NTRjYWNhNzZiMDE2NWQ3M2U4MmVjOWI2ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWMxNzI0MjAxYWIwNTIxZjQyMGIwMGQ0MzhjMDY5ODRjMjNkZDFjZWVjM2NhNjY5ZTk1ZTcyODU3NjZiOGJjMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGZhZWYwNjhlY2Q3MDZhODQxNWUyNzdmOGJhODA5YzlmZDU0ODM0NWJjNjM3NmU5MTk4ZTBiNTU0NmZjZWNmNCJ9"
         }
       ]
     },
@@ -78,7 +82,7 @@
       "evidence": [
         {
           "resource": "repo://apps/runtime/README.md",
-          "version": "repo-file-v1:sha256:d383aa5b048bfb5f3f4718b5534d91a07be01d94d54c3b4121495b95f9ee250f"
+          "version": "repo-file-v1:sha256:e74827a70a2abeabd9763190b09dc1219833eebaf55493fe81a5ba67f8b737b4"
         }
       ]
     },
@@ -97,12 +101,12 @@
       "statement": "OpenCode keeps an MCP timeout of at least 180 seconds without shortening longer settings.",
       "evidence": [
         {
-          "resource": "repo://apps/runtime/image/mexerica/opencode-shell.mjs",
-          "version": "repo-file-v1:sha256:da43ae85cd8058f28f3af4056e8d60e1b155195d9ef0fc64f032671882507e76"
+          "resource": "repo://apps/runtime/image/mexerica/opencode-shell.mjs#L28-L31",
+          "version": "repo-lines-v1:sha256:15546f6b1f9611688175353905e9f3a31300be90057d82a6e7f99fff55ea6dc9:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTBhNzFjZDI3Njc1ODQ3OTE5OTAwYWJjN2Q0YTgzMTBhMWNmNzdhZmQ5ODQyZGMzOWRiOTM2OGVhMmUzYjE5YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGMxYTJlM2I1MTllYTIyMjhiMzMxMjY0Yjg3NDhkNjJiMzJkOTA2ZTFjMGM5MGYwNDhjNDBmYmFjYTc5NDk5MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjUxZGM5NzIxMzQ5YTE0NDM5Y2ViMGUyZTg2NTA5Y2U0NjQ4NTlhNWQ3ZmI4ODYzOTcxMzhkMDBkNTI4MmE2NSJ9"
         },
         {
-          "resource": "repo://apps/runtime/test/mexerica-opencode-shell.test.mjs",
-          "version": "repo-file-v1:sha256:a984e83d98d2e64c65c56f8f1de1c57f952a8c6177f34c91cb52c595e26928f7"
+          "resource": "repo://apps/runtime/image/mexerica/opencode-shell.mjs#L80-L86",
+          "version": "repo-lines-v1:sha256:d0143dd093a1c3e79064a02071157483c57bfb704e3fe57ebfb730795688f600:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmNkY2RkYTg1NmY1MDEzYWZlOWYwZDZkMmMyYjFiZTFjOWRmMGJmYzEzOTE0MDc5NDQ4ODRkNWNhMGZmYTZiOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDEwZWM1MWY1ZjE4YTBhMDE0NTY3YzMxMTUxMTVjNzQxMzQzM2NjMzU2MDVjYjJhYWM2MTAyZTdlYTc1YmM1ZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2EyMmY2OTU2N2FlMmQzODI5OTc3MWMwN2EzZTU3ZjRlNmRkMWViNzdkNWVhYzRjMjdkYzFlNmI0YTA0NDVmZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjQ1MzAwYzA5NWU1ZGMwM2UzYzc0NjUwOGMyODc1OWE1YjQxZDUzOWViNDU1MWFhNTJiMWI4MTcxYzBlOTc4MyJ9"
         }
       ]
     },
@@ -130,15 +134,15 @@
       "evidence": [
         {
           "resource": "repo://apps/runtime/image/opencode-session.mjs",
-          "version": "repo-file-v1:sha256:84a50985767c676c3515af28d2f6461f1eb78511abeffc37163535527020f34d"
+          "version": "repo-file-v1:sha256:c0a88ff24fc737039f9bc5524caa73aa1c62aec594b0d7be82344bb6bc0310de"
         },
         {
           "resource": "repo://apps/runtime/image/acp-shim.mjs",
-          "version": "repo-file-v1:sha256:1aa6990c82c1471efade15ae62a7fb3130bec4ac84e60d15a423a477ceaf1f25"
+          "version": "repo-file-v1:sha256:72922634bace2019d6840dc3e94dbce8ac72acb8bc021cdfa22c6755f7d7eac9"
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-cua.ts",
-          "version": "repo-file-v1:sha256:20f1453ed396e6b7dbce7f0edd77a9d40742971d1fc86b45eb0f855b5dca4355"
+          "version": "repo-file-v1:sha256:a9b3431eebf4078a76c467abead9d5cb0952a5e3aa5bad4bd40f1d12963fbd8d"
         }
       ]
     },
@@ -147,20 +151,8 @@
       "statement": "The ACP shim restores instructions after a per-session context drop and can start one OpenCode process using a private cache of recognized handshake metadata.",
       "evidence": [
         {
-          "resource": "repo://apps/runtime/image/acp-shim.mjs",
-          "version": "repo-file-v1:sha256:1aa6990c82c1471efade15ae62a7fb3130bec4ac84e60d15a423a477ceaf1f25"
-        },
-        {
-          "resource": "repo://apps/runtime/image/opencode-session.mjs",
-          "version": "repo-file-v1:sha256:84a50985767c676c3515af28d2f6461f1eb78511abeffc37163535527020f34d"
-        },
-        {
-          "resource": "repo://apps/runtime/test/acp-shim.test.mjs",
-          "version": "repo-file-v1:sha256:87c8af95ced718b0c9d71ba580d66f9e7c04a67e350012a441afc3661d0f86ed"
-        },
-        {
-          "resource": "repo://apps/runtime/test/opencode-initialize-cache.test.mjs",
-          "version": "repo-file-v1:sha256:dd189dfb3363d04ea4140c75ab15422e003752ab23be95e8422eb179206114f6"
+          "resource": "repo://apps/runtime/image/acp-shim.mjs#L1104-L1115",
+          "version": "repo-lines-v1:sha256:c57cfd94adfc6e40ef7bd7e6f1a7473afa4b1016359ee57d926598180b35ce32:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVlNWVlODg3ODRkNmQyZDYzZmYzZTM4NWQ2YTgyZGJhNjQ4ZjhhNWRiOTU1ZDRlOGIyNGI2NDRiZGM4ZTI0OWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFiNmE1OTg5ZmNlNTA0MjQwYjU4MGQ3ZTI4MGMwNGJkYjg3Y2IyMjg1M2ZiZTQ5ZDYyZDY4MmIyYTFkNjE1MWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkyNjNjYmU0ZmEzMGVhNTdkNjAyYjc0NzZiZjY3ZTQwY2U4ZGI0ZTkxNGMwOTUwYTViODk2ZjA1OWNlYzdlM2QifQ"
         }
       ]
     },
@@ -188,7 +180,7 @@
       "evidence": [
         {
           "resource": "repo://apps/runtime/image/Dockerfile",
-          "version": "repo-file-v1:sha256:6b4aa16b605455f9544060d3ccc5aa1530a16b7083f68f63845b0b9bdc5eb818"
+          "version": "repo-file-v1:sha256:d295bbcb35450e4f00b797e2015ec3e743c8e9a63d7b2794883901c0295eb817"
         }
       ]
     },
@@ -198,13 +190,13 @@
       "evidence": [
         {
           "resource": "repo://apps/runtime/image/mexerica/voice-turn-profile.mjs",
-          "version": "repo-file-v1:sha256:112a0642f28bc2f52e656ee5ef7262377afd7c0fad305f83d2ea31699c8a976a"
+          "version": "repo-file-v1:sha256:4976f59822527e58690d8c9afc0d124aa9e711c12fe693735ca29719dea32092"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-01T18:49:58.420Z"
+    "at": "2027-01-02T03:50:14.415Z"
   }
 }

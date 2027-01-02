@@ -115,6 +115,19 @@ function fixture(probe?: (signal: AbortSignal) => Promise<Surface | null>) {
   }
 }
 
+test('a password field seen with the window keeps it unread before the guard tells of it', async () => {
+  const secret = { ...ordinary, secureInput: true }
+  const f = fixture(async () => secret)
+
+  assert.equal(f.gate.capture(grant, secret).kind, 'comm_error')
+  assert.equal((await f.gate.review(intent, new AbortController().signal)).kind, 'comm_error')
+  assert.equal(f.gate.capture(grant).kind, 'allowed')
+  f.setSurface({ secureInput: true })
+  assert.equal(f.gate.capture(grant).kind, 'comm_error')
+  assert.equal(f.gate.prompt(grant).kind, 'comm_error')
+  assert.equal(f.gate.pointPasteTarget()?.sensitiveInput, true)
+})
+
 test('a fresh look rechecks the grant, guard and destination when the answer arrives', async () => {
   for (const change of ['none', 'grant', 'human', 'tap', 'deny', 'abort'] as const) {
     const abort = new AbortController()

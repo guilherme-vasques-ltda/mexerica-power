@@ -82,6 +82,7 @@
     <string name="composer_opening_draft">Відкриття нової чернетки. Нічого не надіслано.</string>
     <string name="composer_cancel_share">Скасувати доступ</string>
     <string name="composer_queued_messages">Повідомлення в черзі · після поточного ходу</string>
+    <string name="composer_queue_memory_held">На комп’ютері Агента зараз немає вільної пам’яті. Ці повідомлення запустяться самі, коли з’явиться місце.</string>
     <string name="composer_queue_usage_held">Вийшов з ужитку. Вони запускаються, коли використання скидається.</string>
     <string name="composer_queue_usage_held_days">Ліміт вичерпано. Запуститься після скидання через %1$dд %2$dг.</string>
     <string name="composer_queue_usage_held_hours">Ліміт вичерпано. Запуститься після скидання через %1$dг %2$dхв.</string>

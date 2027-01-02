@@ -141,6 +141,12 @@ test('real preload mounts Settings and the isolated panel; dictation fills the c
         ch !== HOST_IPC || ['context', 'barState'].includes((value as { type: string }).type),
     ),
   )
+  await act(() => hud.querySelector('input')?.click())
+  assert.deepEqual(
+    invoked.at(-1),
+    [HOST_IPC, { type: 'takeFocus' }],
+    'a click on the box is to write',
+  )
   const clear = () =>
     [...hud.querySelectorAll('button')].find((button) => button.textContent === 'Clear drawings')
 
@@ -236,6 +242,8 @@ test('a request that was cut or never came is said in the panel until the name i
   assert.ok(says('Skyberga heard its name but no request.'))
   await tell({ type: 'notice', code: 'request_unsure' })
   assert.ok(says('Skyberga may not have heard all of it'))
+  await tell({ type: 'notice', code: 'yes_unconfirmed' })
+  assert.ok(says('To confirm, click the button or write “yes”.'))
   await tell({ type: 'notice', code: 'request_missed' })
   await tell({ type: 'notice', code: 'anything_else' })
   assert.ok(says('Skyberga heard its name but no request.'))
@@ -294,6 +302,9 @@ test('a command that was not done returns to the box, unless something else was 
     ['quick_undo_none', 'I do not undo clicks, sends or saved files.'],
     ['quick_undo_changed', 'so I changed nothing.'],
     ['quick_undo_unsure', 'Check the screen'],
+    ['quick_setting_undone', 'I put the setting back as it was.'],
+    ['quick_setting_changed', 'so I left it as it is.'],
+    ['quick_setting_unsure', 'Check it on your Mac.'],
   ] as const) {
     assert.equal(await send('desfaz', code), '')
     assert.ok((hud.textContent ?? '').includes(said), code)

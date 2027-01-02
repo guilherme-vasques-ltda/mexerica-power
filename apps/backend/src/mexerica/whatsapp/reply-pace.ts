@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 
 import { db } from '@/lib/db'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 import type { ReplyLimits } from './reply-limits'
 
@@ -79,7 +80,7 @@ export async function reserveReply(
         .insertOne({ _id: botId, v: 1, ...set })
         .then(() => true)
         .catch((error: unknown) => {
-          if ((error as { code?: unknown })?.code === 11000) return false
+          if (isDuplicateKey(error)) return false
           throw error
         })
 

@@ -39,6 +39,7 @@ export function instantStep(text: string): SavedStep | null {
         : { action: 'keys', keys: executorKeys(shortcutFor(intent, 'darwin')) }
     case 'volume':
       return { action: 'volume', change: intent.action }
+    case 'setting':
     case 'find':
     case 'invalid_url':
     case 'click_label':

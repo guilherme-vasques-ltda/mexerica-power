@@ -1,4 +1,6 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { navigationKey, pushNavigation } from '../../../lib/navHistory.ts'
+import { BERGA_TOWER_PAGE } from '../../../mexerica/berga/page.ts'
 import { restoreNavigation } from '../../workspaceTabFactory.ts'
 
 import { MAIN_PAGE_BUCKET_KEY, selectBucket, surfaceOf } from './workspaceState.ts'
@@ -33,6 +35,10 @@ function entryOf(state: WorkspaceState): SurfaceEntry {
     ? { ...surfaceOf(state), page, at: Date.now() }
     : { ...surfaceOf(state), at: Date.now() }
 }
+
+/** The Control tower's address only leads on to Berga's chat: Back to it would come straight back. */
+const leadsOn = (entry: SurfaceEntry, to: SurfaceEntry) =>
+  entry.mainPageOpen && entry.page?.active === BERGA_TOWER_PAGE && !to.mainPageOpen
 
 /**
  * One timeline of everything the main pane showed, in the order the user saw
@@ -78,6 +84,13 @@ export function recordSurface(next: WorkspaceState, pageHistory?: TabHistoryMode
     )
 
     return { ...next, surfaceHistory }
+  }
+  if (current && leadsOn(current, to)) {
+    const before = next.surfaceHistory.slice(0, next.surfaceHistoryIndex)
+    const last = before.at(-1)
+    const surfaceHistory = last && sameSurfacePlace(last, to) ? before : [...before, to]
+
+    return { ...next, surfaceHistory, surfaceHistoryIndex: surfaceHistory.length - 1 }
   }
   // Anything else goes somewhere new, so the entries ahead of the cursor go.
   const behind = next.surfaceHistory.slice(0, next.surfaceHistoryIndex + 1)

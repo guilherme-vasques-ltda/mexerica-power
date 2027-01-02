@@ -1,4 +1,5 @@
 // Workflows (MEP-1389): what a person may save as a workflow. Pure: no clock, no storage.
+import { isRecord } from '@/mexerica/is-record'
 import { parseScheduledGate } from '@/mexerica/scheduled-gate'
 
 import {
@@ -32,8 +33,6 @@ import type { ScheduledGate } from '@/mexerica/scheduled-gate'
 export type ValidationResult = { ok: true; value: WorkflowInput } | { ok: false; error: string }
 
 type Record_ = Record<string, unknown>
-const isRecord = (value: unknown): value is Record_ =>
-  typeof value === 'object' && value !== null && !Array.isArray(value)
 const fail = (error: string): ValidationResult => ({ ok: false, error })
 
 function parseText(raw: unknown, max: number): string | null {

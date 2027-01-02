@@ -289,6 +289,18 @@ export default defineConfig([
   },
 
   {
+    files: ['src/mexerica/**/*.ts'],
+    ignores: ['src/mexerica/is-record.ts'],
+    rules: { 'nuphos/no-local-record-guard': ['error', { from: '@/mexerica/is-record' }] },
+  },
+
+  {
+    files: ['src/mexerica/**/*.ts'],
+    ignores: ['src/mexerica/duplicate-key.ts'],
+    rules: { 'nuphos/no-raw-duplicate-key': ['error', { from: '@/mexerica/duplicate-key' }] },
+  },
+
+  {
     // CLAUDE.md mandates an explanatory comment per env var here, and sibling
     // keys legitimately share one. Only the duplicate rule is waived; this
     // file clears the other two on its own.

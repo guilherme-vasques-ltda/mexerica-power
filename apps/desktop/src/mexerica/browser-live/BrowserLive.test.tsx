@@ -27,17 +27,17 @@ const image = 'data:image/jpeg;base64,YWJj'
 function surface() {
   const calls: BrowserLiveRequest[] = []
   let tabs = [tab]
-  let change: (() => void) | undefined
+  const changes = new Set<() => void>()
   let intersect: ((value: boolean) => void) | undefined
   let wait: Promise<BrowserLiveResult> | undefined
 
-  const install = async () => {
+  const install = async (legacyOnly?: true) => {
     Object.assign(window.api, {
       onBrowserLiveChanged(listener: () => void) {
-        change = listener
+        changes.add(listener)
 
         return () => {
-          change = undefined
+          changes.delete(listener)
         }
       },
       async browserLive(request: BrowserLiveRequest) {
@@ -63,7 +63,7 @@ function surface() {
       },
     })
 
-    return <BrowserLive {...scope} />
+    return <BrowserLive {...scope} legacyOnly={legacyOnly} />
   }
 
   return {
@@ -77,12 +77,12 @@ function surface() {
     update: (next: BrowserLiveTab[]) =>
       act(async () => {
         tabs = next
-        change?.()
+        for (const change of changes) change()
       }),
     defer: (reply: Promise<BrowserLiveResult>) => {
       wait = reply
     },
-    subscribed: () => Boolean(change),
+    subscribed: () => changes.size > 0,
   }
 }
 
@@ -178,6 +178,34 @@ test('a browser pane can only hand back its own tab and never captures frames', 
     assert.equal(control.at(-1), false)
     assert.equal(ui.frames(), 0)
   })
+})
+
+test('a pending or refused action preserves a known handback without looking up the tab', async () => {
+  const ui = surface()
+
+  await renderUi(
+    () => ui.install(true),
+    async ({ body, render, click }) => {
+      await ui.visible(true)
+      assert.equal(body.querySelector('img')?.src, image)
+      await click('Take over')
+      const count = ui.calls.length
+
+      await render(<BrowserLive {...scope} legacyOnly pausedOnly />)
+      assert.equal(ui.subscribed(), false)
+      assert.ok(body.textContent.includes('Hand back to the Agent'))
+      assert.ok(!body.textContent.includes('shop.example'))
+      assert.equal(body.querySelector('img'), null)
+      await ui.update([tab])
+      await ui.visible(true)
+      assert.equal(ui.calls.length, count)
+      await click('Hand back to the Agent')
+      assert.deepEqual(ui.calls.slice(count), [
+        { ...scope, legacyOnly: true, id: tab.id, action: 'resume' },
+      ])
+      assert.equal(body.querySelector('button'), null)
+    },
+  )
 })
 
 test('an older Desktop without the live preview bridge adds nothing to chat', async () => {

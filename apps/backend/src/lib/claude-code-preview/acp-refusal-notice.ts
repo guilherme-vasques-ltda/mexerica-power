@@ -15,6 +15,8 @@ export class OpenAbRpcError extends Error {
      * v0.1.123 send none: delete the text matches that back it up once they are unsupported.
      */
     readonly kind?: string,
+    /** Mexerica (MEP-2978): `error.data.reason`, why a runtime that took nothing refused. */
+    readonly reason?: string,
   ) {
     super(message)
     this.name = 'OpenAbRpcError'

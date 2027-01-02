@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 360] -- Keep the transport handshake, heartbeat, and guard lifecycle in one owner. */
+/* eslint max-lines: ["error", 387] -- Keep the transport handshake, heartbeat, and guard lifecycle in one owner. */
 import { spawn } from 'node:child_process'
 import type { ChildProcessWithoutNullStreams } from 'node:child_process'
 import { isAbsolute } from 'node:path'
@@ -28,6 +28,8 @@ export type InputGuardOptions = {
   onPointing: (gesture: Gesture, scope: Scope, aim?: PointAim) => void
   /** The person opened the session: their physical input is theirs to share, not a takeover. */
   personStarted?: () => boolean
+  /** With Live off and nothing under way, the helper of the Mac looks less often. */
+  liveOn?: () => boolean
 }
 
 const noScope = { sessionId: 'skyberga-inactive', generation: 0 }
@@ -43,7 +45,7 @@ export class InputGuard {
   readonly press = createPersonPress()
   private readonly pipe: Pipe
   private readonly options: InputGuardOptions
-  private readonly heartbeat: ReturnType<typeof setInterval>
+  private heartbeat: ReturnType<typeof setInterval> | undefined
   private readonly replies = new Map<number, (ok: boolean) => void>()
   private buffer = ''
   private healthState: GuardHealth = unavailable()
@@ -57,14 +59,26 @@ export class InputGuard {
   constructor(pipe: Pipe, options: InputGuardOptions) {
     this.pipe = pipe
     this.options = options
-    this.heartbeat = setInterval(() => this.send({ op: 'heartbeat' }), 150)
-    this.heartbeat.unref()
+    // Only the helper of the Mac rests: the others may count on it all the time.
+    if (process.platform !== 'darwin') this.beat(() => true)
     pipe.stdout.setEncoding('utf8').on('data', (data: string) => this.read(data))
     pipe.stdout.once('end', () => this.fault())
     pipe.stdout.once('error', () => this.fault())
     pipe.stdin.once('error', () => this.fault())
     pipe.once('error', () => this.fault())
     pipe.once('exit', () => this.fault())
+  }
+
+  /** Tells the helper that main is alive, for as long as something counts on it. */
+  private beat(needed: () => boolean): void {
+    clearInterval(this.heartbeat)
+    const beating = setInterval(() => {
+      if (needed()) this.send({ op: 'heartbeat' })
+      else clearInterval(beating)
+    }, 150)
+
+    beating.unref()
+    this.heartbeat = beating
   }
 
   isAvailable(): boolean {
@@ -91,7 +105,17 @@ export class InputGuard {
       ...this.scope,
       phase: snapshot.state,
       personStarted: this.options.personStarted?.() === true,
+      ...(this.options.liveOn && { live: this.options.liveOn() }),
     })
+  }
+
+  /** Live goes on or off. On, whether it may see and hear, by a new look at the keyboard. */
+  async live(on: boolean): Promise<boolean> {
+    // Only the helper of the Mac rests: the others do not know the command.
+    const answered = process.platform !== 'darwin' || (await this.request({ op: 'live', on }))
+
+    // The click that starts Live is the person's own, so a hand on the mouse does not count.
+    return answered && this.healthState.tapActive && !this.healthState.secureInput
   }
 
   setChord(modifiers: Chord): boolean {
@@ -142,6 +166,9 @@ export class InputGuard {
       child.signalCode !== null
     )
       return false
+    // The helper stops what is being done when main goes silent.
+    if (process.platform === 'darwin')
+      this.beat(() => child.exitCode === null && child.signalCode === null)
     const accepted = await this.request({
       op: 'arm',
       ...scope,

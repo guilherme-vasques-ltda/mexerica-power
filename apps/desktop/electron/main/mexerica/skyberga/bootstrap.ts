@@ -1,8 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 489] -- Skyberga's features share the panel lifecycle. */
+/* eslint max-lines: ["error", 522] -- Skyberga's features share the panel lifecycle. */
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { BrowserWindow, dialog, globalShortcut, ipcMain, powerMonitor, session } from 'electron'
+import { panelText } from './panel-text.ts'
 import { authSession } from '../../../auth-session.ts'
 import { activeLocaleCode } from '../../i18n.ts'
 import { serveAppAssets } from '../../app-protocol.ts'
@@ -21,10 +22,12 @@ import { createQuickHostHooks } from './quick-host.ts'
 import { createNumbersHost } from './numbers/host.ts'
 import { HUD_URL, createSkybergaHudWindow } from './hud-window.ts'
 import { createIdleStop } from './idle-stop.ts'
+import { staysBehind } from './stays-behind.ts'
 import { createPanelVoice } from './panel-voice.ts'
 import { createAppleSpeechAsrEngine } from './voice/asr.ts'
 import { microphone } from './voice/microphone.ts'
-import { createQuiet } from './voice/quiet.ts'
+import { voiceNow } from './voice/now.ts'
+import { withoutOwnVoice } from './voice/own-voice.ts'
 import { HOST_IPC } from './host-wire.ts'
 import { registerSkybergaIpc } from './ipc.ts'
 import { watchScreenAway } from './screen-away.ts'
@@ -197,6 +200,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
         controller.refreshDecisionSettings()
       if (patch.shortcuts) bindShortcut()
       voice.changed()
+      if (core.speech.off()) core.speech.stop()
       requests?.changed()
       if (patch.liveConfig || patch.liveConsent !== undefined || patch.liveCapCents !== undefined)
         state.hud?.win.webContents.mainFrame.send(SETTINGS_IPC.liveChange)
@@ -209,8 +213,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
     engine: desktopEngineStatus,
   })
 
-  const quiet = createQuiet()
-  const quickHost = createQuickHostHooks(core, undefined, undefined, undefined, quiet.setVolume)
+  const quickHost = createQuickHostHooks(core)
   const corner = startCornerBrowser({
     partition,
     setting: (enabled) => core.prefs.cornerBrowser(core.account(), enabled),
@@ -230,37 +233,46 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
       ? createNumbersHost(core, globalShortcut, () => state.barMoved?.())
       : undefined
 
-  const onText = async (text: string) => {
-    const cornerResult = await corner.request(text)
-
-    if (cornerResult) return cornerResult
-    const heard = await requests?.hears(text)
-
-    if (heard) return heard
-    const result = await (numbers?.hears(text, () => quickHost.forget()) ??
-      quickHost.onQuickText(text))
-
-    if (result.handled && result.ok) void requests?.recorder.instant(text, result.intent)
-
-    return result
-  }
+  const onText = panelText(core, { corner, requests, numbers, quick: quickHost })
 
   state.cropTaken = () => quickHost.forget()
   const screenAway = watchScreenAway(powerMonitor, () => {
     voice.refresh()
-    if (screenAway.away()) watch?.pause()
-    else {
+    if (screenAway.away()) {
+      core.speech.stop()
+      watch?.pause()
+    } else {
       const context = active()
 
       if (context && controller.snapshot(context)?.state === 'idle') watch?.resume()
     }
   })
+
+  state.away = screenAway.away
   const watch = wireWatch(core, screenAway.away, idle, () => state.barMoved?.())
   const sleepWatch = () => watch?.sleep()
 
   powerMonitor.on('suspend', sleepWatch)
+  const asr = withoutOwnVoice(
+    createAppleSpeechAsrEngine({ executable: join(core.root, 'skyberga-asr') }),
+    core.speech,
+    () => {
+      if (core.answerAloud.over()) state.answered?.()
+      state.barMoved?.()
+    },
+  )
+  const offSpeech = core.speech.onEvent(({ event }) => {
+    // Its last word is still in the room: the next state comes with the microphone, in `answered`.
+    if (event !== 'end' || core.speech.saying() !== null) state.barMoved?.()
+  })
+  const offLevel = asr.onEvent((event) => {
+    const panel = state.hud?.win
+
+    if (event.type === 'level' && panel && !panel.isDestroyed())
+      panel.webContents.mainFrame.send(HOST_IPC, { type: 'level', level: event.rms })
+  })
   const voice = createPanelVoice({
-    asr: createAppleSpeechAsrEngine({ executable: join(core.root, 'skyberga-asr') }),
+    asr,
     settings: () => ({
       quick: effectiveQuickSettings(values()),
       listenWhilePointing: values().listenWhilePointing,
@@ -292,7 +304,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
       void Promise.resolve(heard).then(async (done) => {
         if (done || (await corner.request(text))) return
         quickHost.forget()
-        if (grant) sendRequest(grant, text)
+        if (grant) sendRequest(grant, text, true)
       })
     },
     show(update) {
@@ -301,23 +313,41 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
       if (panel && !panel.isDestroyed()) panel.webContents.mainFrame.send(HOST_IPC, update)
     },
     used: idle.used,
-    quiet: quiet.set,
+    quiet: core.quiet.set,
     work: core.work,
     hold: core.hold,
     onHearsStop: () => state.barMoved?.(),
+    onTurn: () => {
+      core.answerAloud.turn('talking', voice.theirs())
+      state.barMoved?.()
+    },
+    onCalled: () => core.speech.warm(activeLocaleCode()),
     locale: activeLocaleCode,
   })
+
+  state.answered = () => voice.answered()
   const removeHost = registerPanelHost(state, core, trusted, {
     away: screenAway.away,
     onQuickText: onText,
     saved: () => requests?.bar() ?? null,
     ...(watch && { watch }),
     onCarryOn: () => requests?.carryOn(),
-    onVoice: (...args) => voice.request(...args),
+    onVoice: (type) => {
+      // The button is the person's turn to talk.
+      core.answerAloud.turn('button', type === 'startVoice')
+      if (type === 'startVoice') core.speech.warm(activeLocaleCode())
+
+      return voice.request(type)
+    },
     // A request waiting for an answer is already in view, and only the shortcut goes to it.
     onShow: () => focusPanel(false),
     onLive: live.onPhase,
     hearsStop: () => voice.hearsStop(),
+    voice: (now) =>
+      voiceNow(core, now, {
+        ...voice.turn(),
+        callable: effectiveQuickSettings(values()).voiceContinuous,
+      }),
     pointing: pointing.button,
     numbers,
   })
@@ -377,6 +407,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
   const offHud = controller.subscribe((snapshot) => {
     if (snapshot.state === 'stopped') {
       voice.refresh()
+      core.speech.stop()
       core.chat.end()
       void core.ink.clear('stop')
       release()
@@ -408,6 +439,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
         },
       })
 
+      staysBehind(panel.win)
       state.hud = panel
       const offEnding = core.hold.subscribe(() => state.barMoved?.())
 
@@ -458,6 +490,10 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
       watch?.dispose()
       powerMonitor.off('suspend', sleepWatch)
       voice.dispose()
+      offLevel()
+      offSpeech()
+      asr.dispose()
+      core.speech.dispose()
       results.dispose()
       requests?.dispose()
       notes?.dispose()

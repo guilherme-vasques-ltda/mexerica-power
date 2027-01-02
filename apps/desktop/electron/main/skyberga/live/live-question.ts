@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The question on the bar while Live is on: what Live does itself is asked too, and what the person
-// says aloud answers it.
+// says aloud refuses it or changes it. A yes is a click or in writing: this microphone is open to
+// any voice in the room.
 import { createAddressed } from '../../mexerica/skyberga/addressed.ts'
 import { previewLocked } from '../../mexerica/skyberga/preview-lock.ts'
 import {
@@ -8,9 +9,12 @@ import {
   keyThatPays,
   leftButton,
   nameAt,
+  pressesKey,
 } from '../../mexerica/skyberga/approve-step.ts'
+import { aimKey } from '../../mexerica/skyberga/aim.ts'
 import { questionOf } from '../../mexerica/skyberga/step-activity.ts'
 import { mayPay } from '../../mexerica/skyberga/form-buttons.ts'
+import { keyInNotice, writesAt } from '../../mexerica/skyberga/notice-press.ts'
 import { askShowing, NOT_READ } from '../../mexerica/skyberga/message-text.ts'
 import { isBrowser, NO_DRAFTS } from '../../mexerica/skyberga/recipient.ts'
 import { fieldInFocus } from '../../mexerica/skyberga/return-question.ts'
@@ -32,7 +36,7 @@ import type { Sight, StepWindow } from '../../mexerica/skyberga/window-view.ts'
 import type { WorkStep } from '../../mexerica/skyberga/work-step.ts'
 import type { Speaker, ToolOutcome } from './live-transport.ts'
 
-/** A "yes" may be the start of "yes, but to Bia": it counts once nothing else was said. */
+/** "Yes" may be the start of "yes, but to Bia": it is read once nothing else was said. */
 const SETTLE_MS = 900
 
 type Direct = (
@@ -46,7 +50,7 @@ const sameButton = (a: AxFacts | null, b: AxFacts | null) =>
   a !== null && b !== null && a.role === b.role && nameAt(a) === nameAt(b)
 
 export function createLiveQuestion(
-  hold: Pick<SkybergaHold, 'wait' | 'answer' | 'current' | 'subscribe'>,
+  hold: Pick<SkybergaHold, 'wait' | 'hear' | 'current' | 'subscribe'>,
   front: () => StepWindow | null,
   focus: (window: StepWindow) => AxFacts | null,
   settleMs = SETTLE_MS,
@@ -59,7 +63,7 @@ export function createLiveQuestion(
   ) => Promise<MessageShown> = async () => NOT_READ,
   /** Who the message in that window was written to. */
   addressed: Pick<ReturnType<typeof createAddressed>, 'at' | 'sent'> = createAddressed(),
-  /** What the window shows, read only for a key on a button of a page. */
+  /** What the window shows, read only for a key on a button of a page or in a notice. */
   page: {
     look: (grant: SkybergaGrant, signal: AbortSignal) => Promise<Sight | null>
     /** Whether the person asked to buy or pay. */
@@ -90,7 +94,9 @@ export function createLiveQuestion(
       if (!id || !said) return
       clearTimeout(timer)
       timer = setTimeout(() => {
-        if (hold.current()?.id === id) hold.answer(said)
+        if (hold.current()?.id !== id) return
+        hold.hear(said, null)
+        before = line
       }, settleMs)
     },
     /** Live wrote in a field: a Return right after it may send it. */
@@ -113,14 +119,19 @@ export function createLiveQuestion(
         }
         const field = window && returns(action) ? fieldInFocus(focus(window)) : null
         const on = window && action.action === 'keys' ? focus(window) : null
+        const inPage = isBrowser(window?.bundleId ?? '')
         const pays = (at: AxFacts | null) =>
-          page && read && isBrowser(window?.bundleId ?? '')
-            ? keyThatPays(read, at, () => page.look(grant, signal))
+          page && read && inPage ? keyThatPays(read, at, () => page.look(grant, signal)) : null
+        const inNotice = async () =>
+          page && read && pressesKey(read) && !(on && writesAt(on, inPage))
+            ? keyInNotice(read, on, await page.look(grant, signal))
             : null
         const paying = await pays(on)
+        const answers = paying ? null : await inNotice()
 
-        if (paying === 'unclear') return refused('target_changed')
-        let step = paying ?? (read && keyThatEnds(read, on)) ?? ending(field ?? typed)
+        if (paying === 'unclear' || (answers && !answers.step)) return refused('target_changed')
+        let step =
+          paying ?? answers?.step ?? (read && keyThatEnds(read, on)) ?? ending(field ?? typed)
 
         if (action.action !== 'window_scroll') typed = null
         if (!step) {
@@ -187,6 +198,13 @@ export function createLiveQuestion(
         const asked = step
 
         if (at && question.kind === 'send') addressed.sent(at, false)
+        if (asked.aim && asked.ends === 'delete') {
+          const { role, name } = asked.aim
+          const aim = (await page?.look(held.grant, signal))?.aim?.(role, name)
+
+          if (!aim || aim === 'many' || aimKey(aim) !== aimKey(asked.aim))
+            return refused('target_changed')
+        }
 
         // The yes was for that window and button, and for none that came in their place meanwhile.
         return direct(

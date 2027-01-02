@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { trustedAvatarURL } from '../identity/avatar-url'
 
 import { getConversationBySessionId } from './db'
@@ -13,6 +14,7 @@ import type { MessageMetadata } from './message-metadata'
 import type { CliTokenPrincipal } from '@/lib/identity/cli-tokens'
 import type { UIMessage } from 'ai'
 
+import { unwrapUploadPart } from '@/mexerica/computer-wait/rules'
 import { hasComposerText } from '@/mexerica/decision-cards/chat-reply'
 import { getNuphosUserById } from '@/lib/identity/auth'
 import { AppError } from '@/lib/errors'
@@ -76,6 +78,24 @@ export async function createMessageMetadata(
   }
 }
 
+function hasComposerAttachment({ id, parts }: UIMessage) {
+  return (
+    typeof id === 'string' &&
+    Boolean(id) &&
+    Array.isArray(parts) &&
+    parts.some((part) => {
+      if (part?.type === 'file') return typeof part.url === 'string' && Boolean(part.url)
+      const upload = unwrapUploadPart(part)
+
+      return (
+        typeof upload?.groupId === 'string' &&
+        Boolean(upload.groupId) &&
+        (!upload.status || upload.status === 'ready')
+      )
+    })
+  )
+}
+
 /** Client history is not a source of verified attribution. Restore it by ID. */
 export async function attributeAppMessages(
   messages: UIMessage[],
@@ -112,7 +132,7 @@ export async function attributeAppMessages(
       signedIn &&
       !cliToken &&
       !fresh.agentWritten &&
-      hasComposerText(last) &&
+      (hasComposerAttachment(last) || hasComposerText(last)) &&
       (last.metadata as { turnKind?: unknown } | undefined)?.turnKind !== 'plan-approval'
     )
       fresh.startsQuestionChain = [questionChainStart(fresh, last.id)]

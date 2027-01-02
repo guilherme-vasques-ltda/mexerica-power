@@ -7,6 +7,7 @@ import { createHash, createHmac, timingSafeEqual } from 'node:crypto'
 import { ObjectId } from 'mongodb'
 
 import { logEvent } from '@/lib/observability'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 import { openCalendar } from '../google-calendar/seal'
 
@@ -82,9 +83,6 @@ const isoTime = (value: unknown) =>
 const firstName = (payload: NonNullable<Delivery['payload']>) =>
   ((text(payload.first_name, 200) || text(payload.name, 200)).split(/\s+/u)[0] ?? '').slice(0, 60)
 
-const isDuplicate = (error: unknown) =>
-  typeof error === 'object' && error !== null && (error as { code?: unknown }).code === 11000
-
 /** The other half of a reschedule finds this one under the new booking's key. */
 const movedKey = (accountId: string, newInvitee: string) =>
   'moved:' + sha256(`${accountId}:${newInvitee}`)
@@ -116,7 +114,7 @@ export async function takeDelivery(
       expiresAt: new Date(now.getTime() + DELIVERY_KEPT_MS),
     })
   } catch (error) {
-    if (isDuplicate(error)) return 'duplicate'
+    if (isDuplicateKey(error)) return 'duplicate'
     throw error
   }
   try {

@@ -41,6 +41,7 @@ function rig() {
   const chat = {
     url: 'app://./index.html',
     send(...[channel, value]: unknown[]) {
+      if (channel === HOST_IPC) return 0
       assert.equal(channel, BAR_IPC, 'not a chat request')
 
       return icon.push(value)
@@ -102,6 +103,12 @@ function rig() {
   const handler = handlers.get(HOST_IPC)!
   const request = (value: unknown, sender = hud, senderFrame = sender.mainFrame) =>
     handler({ sender, senderFrame }, value)
+  /** What the chat heard with its own microphone, once the button was let go. */
+  const chatVoice = (update: object) =>
+    handler({ sender: source, senderFrame: source.mainFrame }, update, grant.sessionId)
+  const dictated = (text: string) => chatVoice({ type: 'transcript', text, send: true })
+  /** The chat opened its microphone for the button. */
+  const records = () => chatVoice({ type: 'phase', phase: 'recording' })
   const paint = ({ id, check }: Hold) => ({ type: 'holdShown', id, check, x: 320, y: 60 })
   const begin = () =>
     hold.wait(grant, { kind: 'send', what: 'message', to: 'Bia' }, new AbortController().signal)
@@ -117,6 +124,8 @@ function rig() {
     guard,
     condition,
     request,
+    dictated,
+    records,
     paint,
     sent,
     icon,
@@ -242,6 +251,73 @@ test('a repeated frame starts no other check, and only a yes from the bar goes o
     assert.equal(seen.length, 1)
   } finally {
     r.dispose()
+  }
+})
+
+test('a yes dictated to the chat counts only for the question in view when the button was pressed', async () => {
+  const r = rig()
+
+  r.hold.subscribe(() => {})
+  try {
+    await r.request({ type: 'startVoice' })
+    await r.records()
+    await r.request({ type: 'stopVoice' })
+    const started = r.begin()
+
+    await next()
+    const first = r.hold.current()!
+
+    await r.request(r.paint(first))
+    r.sent.length = 0
+    await r.dictated('sim')
+    assert.equal(r.hold.current(), first)
+    assert.deepEqual(r.sent, [[HOST_IPC, { type: 'notice', code: 'yes_unconfirmed' }]])
+    await r.request({ type: 'startVoice' })
+    await r.records()
+    await r.request({ type: 'stopVoice' })
+    await r.dictated('sim')
+    assert.deepEqual(await started, { grant: r.grant, lookAgain: false })
+    const refused = r.begin()
+
+    await next()
+    await r.dictated('não')
+    assert.equal(await refused, 'cancelled')
+  } finally {
+    r.dispose()
+  }
+})
+
+test('what was said before, and only now turned into text, confirms no question that came after', async () => {
+  for (const again of [['startVoice'], ['startVoice', 'stopVoice']]) {
+    const r = rig()
+
+    r.hold.subscribe(() => {})
+    try {
+      const earlier = r.begin()
+
+      await next()
+      await r.request(r.paint(r.hold.current()!))
+      await r.request({ type: 'startVoice' })
+      await r.records()
+      await r.request({ type: 'stopVoice' })
+      await r.request({ type: 'holdCancel', id: r.hold.current()!.id })
+      assert.equal(await earlier, 'cancelled')
+      const started = r.begin()
+
+      await next()
+      const now = r.hold.current()!
+
+      await r.request(r.paint(now))
+      // The button is down, or was only tapped, and the chat has not opened the microphone yet.
+      for (const type of again) await r.request({ type })
+      await r.dictated('ok')
+      assert.equal(r.hold.current(), now, again.join())
+      await r.records()
+      await r.dictated('sim')
+      assert.deepEqual(await started, { grant: r.grant, lookAgain: false })
+    } finally {
+      r.dispose()
+    }
   }
 })
 

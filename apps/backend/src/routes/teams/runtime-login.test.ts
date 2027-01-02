@@ -1,9 +1,11 @@
 import { describe, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 
-import { errorHandler } from '@/lib/errors'
+import { AppError, errorHandler } from '@/lib/errors'
+import { requireWebConfirmation } from '@/mexerica/web-ai-sign-in/gate'
+import { WEB_CLIENT_HEADER } from '@/mexerica/web-client-channel'
 
-import { loginRole } from './runtime-login'
+import { loginRole, registerRuntimeLoginRoutes } from './runtime-login'
 
 import type { NuphosTeamRole } from '@/lib/identity/types'
 import type { TeamAuthVariables } from '@/middleware/auth'
@@ -61,5 +63,67 @@ describe('who may start an agent sign-in', () => {
   test('a Box handed to a new owner is theirs to sign in, not its previous owner’s', async () => {
     expect((await post(app('u3', 'VIEWER'), THEIRS)).status).toBe(200)
     expect((await post(app('u2', 'EDITOR'), THEIRS)).status).toBe(403)
+  })
+})
+
+describe('connecting an AI from the web on a computer that has had one', () => {
+  const attemptId = crypto.randomUUID()
+
+  async function answers(web: boolean) {
+    const reached: string[] = []
+    const routes = new Hono<{ Variables: TeamAuthVariables }>()
+    const login = { attemptId, state: 'starting' as const, expiresAt: '' }
+
+    routes.onError(errorHandler)
+    registerRuntimeLoginRoutes(routes, {
+      role: (_c, next) => next(),
+      confirm: (c, runtimeId) =>
+        requireWebConfirmation(c, runtimeId, {
+          hasHadAi: () => Promise.resolve(true),
+          verify: () => Promise.reject(new AppError(403, 'reauth_required', 'Confirm')),
+        }),
+      notice: () => Promise.resolve(() => Promise.resolve()),
+      start: () => {
+        reached.push('start')
+
+        return Promise.resolve(login)
+      },
+      submit: (_team, _runtime, _user, _attempt, code) => {
+        reached.push(code)
+
+        return Promise.resolve(login)
+      },
+    })
+    const send = async (path: string, body?: object) =>
+      (
+        await routes.request(`/agent-runtimes/${MINE}/login${path}`, {
+          method: 'POST',
+          headers: {
+            'content-type': 'application/json',
+            ...(web ? { [WEB_CLIENT_HEADER]: 'x' } : {}),
+          },
+          body: JSON.stringify(body ?? {}),
+        })
+      ).status
+
+    return {
+      statuses: [
+        await send(''),
+        await send('/code', { attemptId, code: 'a-new-key' }),
+        await send('/code', { attemptId, code: 'sign-out' }),
+      ],
+      reached,
+    }
+  }
+
+  test('nothing is reset, connected or signed out without a confirmation', async () => {
+    expect(await answers(true)).toEqual({ statuses: [403, 403, 403], reached: [] })
+  })
+
+  test('the app is not asked', async () => {
+    expect(await answers(false)).toEqual({
+      statuses: [202, 200, 200],
+      reached: ['start', 'a-new-key', 'sign-out'],
+    })
   })
 })
