@@ -45,6 +45,8 @@ export function serializeConversationDoc(
     // Sent per viewer with the read state (mexerica/mark-unread/mark.ts).
     mexericaUnreadMark: _mexericaUnreadMark,
     mexericaMemberUnreadMarks: _mexericaMemberUnreadMarks,
+    // Sent as the failed runtime state (forgotten-failure.ts).
+    forgottenFailure: _forgottenFailure,
     previousRuntimeUrls: _previousRuntimeUrls,
     mexericaPreviousEngine: _mexericaPreviousEngine,
     mexericaPiMove: _mexericaPiMove,

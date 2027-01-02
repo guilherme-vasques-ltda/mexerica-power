@@ -9,10 +9,12 @@ import { useDb } from '@/lib/test/doubles/db'
 import { portabilityDb } from '@/lib/test/runtime-portability-db'
 
 import {
+  forgetConversationPreviewSession,
   setConversationPreviewAttachment,
   stampConversationRuntimeInstance,
 } from './conversations-runtime'
 import { savedPick, updateConversationSettings } from './settings-history'
+import { currentPick } from '../thread-runtime'
 
 import type { SettingsChange } from './settings-history'
 import type { SessionConfigOption } from '@/lib/claude-code-preview/session-config-options'
@@ -263,6 +265,15 @@ test('a switch the agent made by itself replaces neither the picked model nor it
   await fellBack()
 
   expect(picked()).toMatchObject({ model: 'sol', effort: 'medium' })
+  // What a Task it starts begins on.
+  expect(currentPick(stored() as never)).toMatchObject({ model: 'sol', effort: 'medium' })
+})
+
+test('a lost session that had switched is replaced by one on what was picked', async () => {
+  await fellBack()
+  await forgetConversationPreviewSession('c', 't', 's', { model: 'astra', effort: 'low' })
+
+  expect(stored().initialSessionConfig).toMatchObject({ model: 'sol', effort: 'medium' })
 })
 
 test('a person’s later pick replaces the one kept through a switch', async () => {

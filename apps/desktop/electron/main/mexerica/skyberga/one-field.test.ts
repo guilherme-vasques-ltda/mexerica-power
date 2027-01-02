@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-// The form of a page with one field: it goes only with an option chosen, after a yes to a question
-// that shows the field, its text, the option and the button. Anything in doubt sends nothing.
+// A form in which one field was written: it goes only with an option chosen, or with another field
+// that already had what it asks for, after a yes to a question that shows the fields with their
+// texts, the option and the button. Anything in doubt sends nothing.
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
@@ -10,6 +11,7 @@ import { FORM_MAX } from './one-field.ts'
 import { textFingerprint } from './step-draft.ts'
 import { readWorkSteps } from './work-step.ts'
 
+import type { MessageFrom } from './execution-adapter.ts'
 import type { FakeControl, FakeMac } from './fake-mac.ts'
 
 type Page = {
@@ -28,7 +30,7 @@ type Page = {
   /** As a page too long to be read whole. */
   cut?: true
   /** What the helper reads in the field, when it is not just what was typed. */
-  message?: () => string
+  message?: (from: MessageFrom) => string | null
 }
 
 const type = (label: string, text: string) => ({ action: 'type', role: 'AXTextField', label, text })
@@ -76,12 +78,14 @@ async function run(calls: object[][], page: Page = {}) {
       },
     },
   ]
-  const typed = () => safari.controls[1]!.value ?? ''
+  // As the helper does: the field it was told of, by where it is.
+  const held = ({ draft }: MessageFrom) =>
+    safari.controls[((draft?.bounds.y ?? 0) - 10) / 30]?.value ?? ''
 
-  // As the helper does: the field still has to show what was typed in it.
+  // And the field still has to show what was typed in it.
   mac.checkDraft = ({ text }) =>
     safari.controls.some(({ value }) => textFingerprint(value ?? '') === text)
-  mac.message = page.message ?? typed
+  mac.message = page.message ?? held
   const { steps, controller, hold } = await fakeSession(mac, { bar: false })
   const asks: (string | null | undefined)[] = []
   const tos: (string | null)[] = []
@@ -283,8 +287,9 @@ test('text the Bot did not type, in any other box of the page, sends nothing', a
     { role: 'AXTextArea', label: 'Observações', value: 'ligar antes' },
     { role: 'AXTextArea', value: 'ligar antes' },
     { role: 'AXTextField', label: 'Mensagem', value: 'ligar antes' },
-    // It asks for one thing too, but the question has no line for it.
-    { role: 'AXTextField', label: 'Telefone', value: '11 4002-8922' },
+    { role: 'AXTextField', label: 'Para', value: 'Ana' },
+    // With no name of its own, the question could not say what it is.
+    { role: 'AXTextField', value: 'ligar antes' },
     { role: 'AXComboBox', label: 'Cidade', value: 'Recife' },
   ])
     assert.deepEqual(await run([[FIELD, PICK, SEND]], { boxes: [box] }), refused, box.label)
@@ -293,6 +298,157 @@ test('text the Bot did not type, in any other box of the page, sends nothing', a
   })
 
   assert.deepEqual(empty.sent, ['12345,março'])
+})
+
+const NAME = { role: 'AXTextField', label: 'Nome', value: 'Nair Campos' }
+const TOWN = { role: 'AXTextField', label: 'Cidade', value: 'Recife' }
+const RECORD = 'Matrícula: 12345\nNome: Nair Campos\nCidade: Recife\n\n\nEmitir'
+const INTO = click('AXTextField', 'Matrícula')
+const ALL = { action: 'keys', keys: 'cmd+a' }
+
+test('a record with one field corrected goes after a yes to a question with every field', async () => {
+  const gone = { asks: [RECORD], tos: ['lab.test'], sent: ['12345'], reason: undefined }
+
+  for (const calls of [
+    [[FIELD, SEND]],
+    [[FIELD], [SEND]],
+    [[INTO, ALL, FIELD, SEND]],
+    [
+      [INTO, ALL],
+      [FIELD, SEND],
+    ],
+    [[INTO, ALL, FIELD], [SEND]],
+  ])
+    assert.deepEqual(await run(calls, { boxes: [NAME, TOWN] }), gone, JSON.stringify(calls))
+  const no = await run([[FIELD, SEND]], { boxes: [NAME, TOWN], answer: 'no' })
+
+  assert.deepEqual([no.asks, no.sent], [[RECORD], []])
+  // With an option chosen too, and a field whose name alone would prove nothing.
+  const firm = { role: 'AXTextField', label: 'Empresa', value: 'Lua' }
+  const more = await run([[FIELD, PICK, SEND]], { boxes: [firm] })
+
+  assert.deepEqual(more.asks, ['Matrícula: 12345\nEmpresa: Lua\nmarço\n\nEmitir'])
+  assert.deepEqual(more.sent, ['12345,março'])
+})
+
+test('a page with no other field that has what it asks for is no record', async () => {
+  for (const boxes of [
+    [{ role: 'AXTextField', label: 'Nome' }],
+    [{ role: 'AXTextField', label: 'Empresa', value: 'Lua' }],
+    [{ ...NAME, inside: undefined }],
+    [NAME, { role: 'AXTextField', label: 'Resposta', value: 'sim' }],
+    [NAME, { role: 'AXTextField', label: 'Destinatário', value: 'Ana' }],
+    [NAME, { role: 'AXTextField', value: 'sim' }],
+    [NAME, { role: 'AXTextArea', label: 'Cidade', value: 'Recife' }],
+    [NAME, { role: 'AXComboBox', label: 'Cidade', value: 'Recife' }],
+    [NAME, { role: 'AXPopUpButton', label: 'Cidade' }],
+  ])
+    assert.deepEqual(await run([[FIELD, SEND]], { boxes }), refused, JSON.stringify(boxes))
+  const boxes = [NAME, TOWN]
+
+  assert.deepEqual(await run([[FIELD, SEND]], { boxes, cut: true }), refused)
+  const reply = { boxes, field: 'Comentário' }
+
+  assert.deepEqual(await run([[type('Comentário', '12345'), SEND]], reply), refused)
+  const invite = { boxes, button: 'Convidar' }
+
+  assert.deepEqual(await run([[FIELD, send('Convidar')]], invite), refused)
+})
+
+test('a record that names who it is for, or who gets in, is left to the person', async () => {
+  for (const label of [
+    'Compartilhar com',
+    'Share with',
+    'Convidado',
+    'Convidados',
+    'E-mail do convidado',
+    'Invite',
+    'Permissão',
+    'Enviar para',
+    'Send to',
+    'Para quem',
+    'Cc',
+    'Cco:',
+    'Bcc',
+    'Attendees',
+    'Gäste',
+    'Для кого',
+    '抄送',
+    '참석자',
+    'अतिथि',
+    'Texto',
+    'Legenda',
+    'Body',
+    'Conteúdo',
+    '本文',
+  ]) {
+    const other = { role: 'AXTextField', label, value: 'Ana' }
+
+    assert.deepEqual(await run([[FIELD, SEND]], { boxes: [NAME, other] }), refused, label)
+    assert.deepEqual(await run([[FIELD, PICK, SEND]], { boxes: [other] }), refused, label)
+  }
+  // Words of a record that only look like those.
+  for (const label of ['Post code', 'Context', 'Cargo anterior (texto livre)', 'Gastos']) {
+    const other = { role: 'AXTextField', label, value: 'Lua' }
+    const { asks } = await run([[FIELD, SEND]], { boxes: [NAME, other], answer: 'no' })
+
+    assert.equal(asks.length, label.startsWith('Cargo') ? 0 : 1, label)
+  }
+})
+
+test('going anywhere else of the page leaves a record as it was', async () => {
+  for (const calls of [
+    [[FIELD, click('AXTextField', 'Nome'), SEND]],
+    [[click('AXTextField', 'Nome'), FIELD, SEND]],
+    [[FIELD], [click('AXTextField', 'Nome')], [SEND]],
+    [[FIELD, { action: 'keys', keys: 'cmd+v' }, SEND]],
+  ])
+    assert.deepEqual((await run(calls, { boxes: [NAME, TOWN] })).sent, [], JSON.stringify(calls))
+})
+
+test('another field of a record changed while it was asked about is asked about again', async () => {
+  const during = await run([[FIELD, SEND]], {
+    boxes: [NAME, TOWN],
+    meanwhile: (mac) => {
+      mac.windows.Safari!.controls[3]!.value = 'Olinda'
+    },
+  })
+
+  assert.deepEqual(during.asks, [RECORD, RECORD.replace('Recife', 'Olinda')])
+  assert.deepEqual(during.sent, ['12345'])
+  const emptied = await run([[FIELD, SEND]], {
+    boxes: [NAME, TOWN],
+    meanwhile: (mac) => {
+      mac.windows.Safari!.controls[3]!.value = ''
+    },
+  })
+
+  assert.deepEqual(emptied.asks[0], RECORD)
+  assert.equal(emptied.asks.at(-1), RECORD.replace('Cidade: Recife\n', ''))
+})
+
+test('on Windows, where nobody reads the other fields, a record is refused as before', async (t) => {
+  const platform = Object.getOwnPropertyDescriptor(process, 'platform')!
+
+  t.after(() => Object.defineProperty(process, 'platform', platform))
+  Object.defineProperty(process, 'platform', { ...platform, value: 'win32' })
+  const there = await run([[FIELD, SEND]], { boxes: [NAME, TOWN] })
+
+  assert.deepEqual([there.asks, there.sent], [[], []])
+})
+
+test('a record that cannot be shown whole is left to the person', async () => {
+  const locked = { ...refused, reason: 'locked' }
+
+  for (const value of ['a'.repeat(FORM_MAX), '482913', 'Recife\u2028Botão: Cancelar'])
+    assert.deepEqual(
+      await run([[FIELD, SEND]], { boxes: [NAME, { ...TOWN, value }] }),
+      locked,
+      JSON.stringify(value),
+    )
+  const town = ({ draft }: MessageFrom) => (draft?.bounds.y === 100 ? null : '12345')
+
+  assert.deepEqual(await run([[FIELD, SEND]], { boxes: [NAME, TOWN], message: town }), locked)
 })
 
 test('an option no longer chosen by the time of the send, or of the yes, sends nothing', async () => {

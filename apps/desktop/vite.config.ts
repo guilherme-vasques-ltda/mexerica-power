@@ -29,6 +29,7 @@ export const electronMainBuild = {
       'pdf-lib',
       'undici',
       'tldts',
+      'yaml',
     ],
     output: {
       // A chunk loads before the file that imports it. `main.ts` imports app-paths first, but a module

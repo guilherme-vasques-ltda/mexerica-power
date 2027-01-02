@@ -1,6 +1,11 @@
 // Shared by the renderer, preload and main. Only key status and explicit opt-ins cross IPC.
 import { isSessionSnapshot } from '../../../../../packages/skyberga/src/v1.4.ts'
 
+import type { EngineStatus } from '../../../../../packages/skyberga/src/engine-status.ts'
+import type {
+  PlanningAiView,
+  PlanningPreference,
+} from '../../../../../packages/skyberga/src/planning-ai.ts'
 import type {
   CommandReply,
   DecisionConfig,
@@ -20,13 +25,7 @@ import type {
   SkybergaErrorCode,
   VoiceConnectionAvailability,
 } from '../../../../../packages/skyberga/src/v1.4.ts'
-
 import type { SkybergaQuickPatch, SkybergaQuickSettings } from './quick-preferences.ts'
-import type { EngineStatus } from '../../../../../packages/skyberga/src/engine-status.ts'
-import type {
-  PlanningAiView,
-  PlanningPreference,
-} from '../../../../../packages/skyberga/src/planning-ai.ts'
 
 export type {
   CommandReply,
@@ -98,6 +97,8 @@ export type SkybergaSettingsState = JevKeyStatus & {
   cornerBrowser?: boolean
   /** Only the Mac has the icon beside the clock. */
   menuBar?: boolean
+  /** Whether the AI of a conversation may get a picture of the window. Absent where it cannot. */
+  seesWindow?: boolean
   shortcuts: SkybergaShortcuts
   /** Shipped with Mexerica. Shown locked; nothing here removes one. */
   mandatoryApps: readonly ProtectedApp[]
@@ -125,6 +126,7 @@ export type SkybergaSettingsPatch = Partial<
     | 'windowWatch'
     | 'cornerBrowser'
     | 'menuBar'
+    | 'seesWindow'
     | 'userApps'
     | 'openrouterModel'
     | 'geminiReuseMexericaKey'

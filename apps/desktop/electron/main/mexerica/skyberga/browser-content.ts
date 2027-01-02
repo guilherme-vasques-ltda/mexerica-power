@@ -11,10 +11,13 @@ const RENAMED = /^AX(?:RadioButton|TabButton|Button)$/
  * name of a tab a moment after it loads, and its button to sign in goes back to a short name by
  * itself: the tab is known by its number, so there these names are left out. The buttons still count,
  * and so does all that comes up over the page.
+ * `unnamed`: whoever asks tells the tab in another way, also where it has no number, as in Edge.
  */
-export function withoutBrowserChanges<S extends AxSnapshot>(snapshot: S): S {
+export function withoutBrowserChanges<S extends AxSnapshot>(
+  snapshot: S,
+  unnamed = !!snapshot.tab && snapshot.bundleId !== 'com.apple.Safari',
+): S {
   if (!snapshot.site || !showsPage(snapshot)) return snapshot
-  const numbered = !!snapshot.tab && snapshot.bundleId !== 'com.apple.Safari'
   const page = new Set<number>()
   const offered = new Set<number>()
   const nodes = snapshot.nodes.flatMap((node) => {
@@ -33,7 +36,7 @@ export function withoutBrowserChanges<S extends AxSnapshot>(snapshot: S): S {
     }
 
     return [
-      numbered && RENAMED.test(role) ? { ...node, label: '', title: '', description: '' } : node,
+      unnamed && RENAMED.test(role) ? { ...node, label: '', title: '', description: '' } : node,
     ]
   })
 

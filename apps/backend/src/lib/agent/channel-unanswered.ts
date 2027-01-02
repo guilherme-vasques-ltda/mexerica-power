@@ -16,7 +16,7 @@ import { ownRead } from './db/bot-guests'
 import { unansweredNotice } from './db/channel-notes'
 import { isChannel, postText } from './db/channels'
 import { agentConversations, agentMessages } from './db/shared'
-import { notebookMemberKey } from './db/participants'
+import { clearReplyFailed, notebookMemberKey } from './db/participants'
 import { parseMessageMetadata, systemSender } from './message-metadata'
 import { remindUnreportedThreads } from './thread-unreported'
 import { fenceUntrusted } from './untrusted-content'
@@ -52,13 +52,16 @@ export async function remindUnanswered(
     woke.flatMap(
       (m) => wokenBy(m) ?? m.answers?.channelId ?? (isPauseNote(m) ? m.speaksIn : undefined) ?? [],
     ),
-  ))
+  )) {
+    // Its turn ran, so its couldn't-reply record no longer says how it is, though it did not post.
+    await clearReplyFailed(channelId, sessionId).catch(() => undefined)
     await remindOne(agent, channelId, start).catch((error: unknown) => {
       logError('agent.channel.remind_failed', error, {
         channel_id: channelId,
         session_id: sessionId,
       })
     })
+  }
   await remindUnreportedThreads(agent, woke, start)
 }
 

@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { updateConversationSettings } from './settings-history'
+import { savedPick, updateConversationSettings } from './settings-history'
 import { agentConversations, liveAttachment } from './shared'
 
 import type { SettingsChangeBy } from './settings-history'
@@ -205,6 +205,7 @@ export async function setConversationPreviewAttachment(
         claudeCodePreview: attachment,
         claudeCodePreviewWorkLost: { at: new Date(), reason: 'session_lost' },
       },
+      $unset: { forgottenFailure: '' },
     },
     { actorId: 'system', via: 'session_start' },
   )
@@ -212,22 +213,28 @@ export async function setConversationPreviewAttachment(
 
 /**
  * Forgets a session its agent lost, so the next prompt opens a new one, as a brand-new
- * conversation does, starting from the settings the lost one ran with. An empty pick leaves the
- * stored one alone. Only that session: one opened since is kept.
+ * conversation does, on what was picked for it. An empty pick leaves the stored one alone. Only
+ * that session: one opened since is kept. What failed is kept until the next session opens.
  */
 export async function forgetConversationPreviewSession(
   sessionId: string,
   teamId: string,
   openabSessionId: string,
   initialSessionConfig?: RuntimeDefaults,
+  failure?: string,
 ): Promise<void> {
   const pick = initialSessionConfig && Object.keys(initialSessionConfig).length > 0
+  const doc = pick ? await agentConversations().findOne({ sessionId, teamId }) : null
+  const picked = doc ? savedPick(doc, doc.agentRuntime) : {}
 
   await updateConversationSettings(
     { sessionId, teamId, 'claudeCodePreview.openabSessionId': openabSessionId },
     {
       $unset: { claudeCodePreview: '', pendingUnsignedSteers: '' },
-      ...(pick ? { $set: { initialSessionConfig } } : {}),
+      $set: {
+        ...(pick ? { initialSessionConfig: { ...initialSessionConfig, ...picked } } : {}),
+        ...(failure ? { forgottenFailure: failure } : {}),
+      },
     },
     { actorId: 'system', via: 'session_lost' },
   )

@@ -110,6 +110,7 @@ export function runtimeMoveUpdate(input: {
         runtimeOperation: '' as const,
         claudeCodePreviewContext: '' as const,
         claudeCodePreview: '' as const,
+        forgottenFailure: '' as const,
         pendingUnsignedSteers: '' as const,
         ...(pick ? {} : { initialSessionConfig: '' as const }),
         ...(restored && !workspace ? { workspace: '' as const } : {}),

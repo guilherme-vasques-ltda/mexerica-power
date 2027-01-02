@@ -7,6 +7,7 @@ import { test } from 'node:test'
 import { frameChanged, FRAME_GRID } from './capture-adapter.ts'
 import {
   checkNativeDraft,
+  readNativeFields,
   prepareNativeExecution,
   readsFields,
   spareExecutor,
@@ -67,6 +68,43 @@ ${reply}
     assert.equal(await check(keys), expected)
     assert.equal(await check(keys, AbortSignal.abort()), false)
   }
+})
+
+test('the fields of a form are read by one run of the helper, all of them or none', async (t) => {
+  const folder = mkdtempSync(join(tmpdir(), 'executor-'))
+  const executable = join(folder, 'executor')
+  const runs = join(folder, 'runs')
+  const at = { pid: 42, startTime: '1:2', windowId: 7, behind: false }
+  const field = (title: string) => ({ title }) as never
+  const read = (reply: string, signal = new AbortController().signal) => {
+    writeFileSync(
+      executable,
+      `#!/bin/sh\n[ "$*" = --read-fields ] || exit 1\nread -r input\necho "$input" >> '${runs}'\n${reply}\n`,
+      { mode: 0o700 },
+    )
+
+    return readNativeFields(executable, at, [field('Nome'), field('Cidade')], signal)
+  }
+
+  t.after(() => rmSync(folder, { recursive: true }))
+  assert.deepEqual(await read(`echo '{"texts":["Nair","Recife"]}'`), ['Nair', 'Recife'])
+  assert.deepEqual(
+    readFileSync(runs, 'utf8')
+      .trim()
+      .split('\n')
+      .map((line) => JSON.parse(line)),
+    [{ ...at, drafts: [{ title: 'Nome' }, { title: 'Cidade' }] }],
+  )
+  for (const reply of [
+    `echo '{"texts":["Nair"]}'`,
+    `echo '{"texts":["Nair",null]}'`,
+    `echo '{"text":"Nair"}'`,
+    'echo null',
+    'echo Nair',
+    `echo '{"texts":["Nair","Recife"]}'; exit 1`,
+  ])
+    assert.equal(await read(reply), null, reply)
+  assert.equal(await read(`echo '{"texts":["Nair","Recife"]}'`, AbortSignal.abort()), null)
 })
 
 test('a long text has more time to be written, and a short one has no more than before', async (t) => {
