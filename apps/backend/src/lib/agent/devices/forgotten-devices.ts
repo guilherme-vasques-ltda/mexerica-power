@@ -1,11 +1,15 @@
 // What a person's computer that was forgotten keeps until it registers again: who signed its
-// agents in, and the resets they still owe, so a sign-in that ended stays ended.
+// agents in, since when it has had an AI, and the resets they still owe, so a sign-in that ended stays
+// ended.
 import { db } from '@/lib/db'
 
 import type { AgentDevice } from './store'
 import type { Collection } from 'mongodb'
 
-type ForgottenDevice = Pick<AgentDevice, 'userId' | 'deviceId' | 'signIns' | 'pendingResets'> & {
+type ForgottenDevice = Pick<
+  AgentDevice,
+  'userId' | 'deviceId' | 'signIns' | 'pendingResets' | 'aiConnectedAt'
+> & {
   vaultRetired?: true
 }
 
@@ -22,12 +26,12 @@ export async function setupForgottenDeviceIndexes(): Promise<void> {
 /** Keeps them for a computer just forgotten, if any; a Box's go with it. False with none. */
 export async function keep(device: AgentDevice | null): Promise<boolean> {
   if (!device) return false
-  const { userId, deviceId, box, signIns = [], pendingResets = [] } = device
+  const { userId, deviceId, box, signIns = [], pendingResets = [], aiConnectedAt } = device
 
-  if (!box && (signIns.length || pendingResets.length))
+  if (!box && (signIns.length || pendingResets.length || aiConnectedAt))
     await forgottenDevices().updateOne(
       { userId, deviceId },
-      { $set: { signIns, pendingResets } },
+      { $set: { signIns, pendingResets, ...(aiConnectedAt ? { aiConnectedAt } : {}) } },
       { upsert: true },
     )
 
@@ -38,7 +42,7 @@ export async function keep(device: AgentDevice | null): Promise<boolean> {
 export async function kept(userId: string, deviceId: string) {
   const found = await forgottenDevices().findOne(
     { userId, deviceId },
-    { projection: { _id: 0, signIns: 1, pendingResets: 1 } },
+    { projection: { _id: 0, signIns: 1, pendingResets: 1, aiConnectedAt: 1 } },
   )
 
   return found ?? {}
