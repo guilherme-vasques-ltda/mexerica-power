@@ -51,7 +51,11 @@ const copy: CornerCopy = {
 
 async function mount(
   state: CornerBrowserState,
-  exercise: (button: (name: string) => void, text: () => string) => void,
+  exercise: (
+    button: (name: string) => void,
+    text: () => string,
+    key: (button: string, key: string) => boolean,
+  ) => void,
   focusWarning?: string,
 ) {
   const container = dom.document.createElement('div')
@@ -79,6 +83,17 @@ async function mount(
         control.click()
       },
       () => container.textContent ?? '',
+      (name, key) => {
+        const control = [...container.querySelectorAll('button')].find(
+          (button) => button.textContent === name,
+        )
+
+        assert.ok(control, name)
+
+        return control.dispatchEvent(
+          new dom.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }),
+        )
+      },
     )
 
     return actions
@@ -128,6 +143,13 @@ test('the focus warning belongs only to the current send question', async () => 
 
   await mount(state, (_button, text) => assert.match(text(), warning), 'current')
   await mount(state, (_button, text) => assert.doesNotMatch(text(), warning), 'previous')
+  assert.deepEqual(
+    await mount(state, (_button, _text, key) => {
+      assert.equal(key('Send message', 'Enter'), false)
+      assert.equal(key('Send message', ' '), true)
+    }),
+    [],
+  )
 })
 
 test('login and manual control do not show an approval or resume button', async () => {
