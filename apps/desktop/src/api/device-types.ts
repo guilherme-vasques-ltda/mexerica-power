@@ -198,6 +198,8 @@ export type AgentDevice = {
   /** For managers: when and from where the host last reported in. */
   lastSeenAt?: string
   lastSeen?: { ip: string; city?: string; country?: string } | null
+  /** In Mexerica Cloud: the viewer's own base computer, or the one a single Task uses. */
+  cloud?: 'base' | 'task'
   box?: BoxStatus
   /** A Box's displays of the viewer's own conversations, besides its own :1. */
   desktops?: { display: number; sessionId: string; title: string }[]

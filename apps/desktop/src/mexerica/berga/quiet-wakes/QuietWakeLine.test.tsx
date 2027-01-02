@@ -83,7 +83,7 @@ const messages = [
 const noop = () => {}
 let unmount = noop
 
-async function draw() {
+async function draw(list = messages) {
   const container = document.createElement('div')
 
   document.body.append(container)
@@ -92,7 +92,7 @@ async function draw() {
     id: 't1',
     sessionId: 's1',
     title: 'Berga',
-    messages,
+    messages: list,
     streaming: false,
     error: null,
     credentialAccess: {},
@@ -107,7 +107,7 @@ async function draw() {
         createElement(ConversationMessageList, {
           tab,
           teamId: 'team-1',
-          lastMsg: messages.at(-1),
+          lastMsg: list.at(-1),
           now: 0,
           statusLabel: null,
           hasEarlier: false,
@@ -144,6 +144,47 @@ test('a run of wakes draws one expandable line and the explicit update below it'
   for (const hidden of all) assert.ok(!container.textContent!.includes(hidden), hidden)
   // A search or a jump still finds where each folded message is.
   assert.ok(container.querySelector('[data-chat-fold-anchor][data-message-id="a2"]'))
+})
+
+test('a wake with a browser card stays visible while a neighboring silent wake folds', async () => {
+  const container = await draw([
+    wake('browser-wake', 'Browser wake', 'quiet'),
+    reply(
+      'browser-reply',
+      {
+        type: 'tool',
+        toolCallId: 'nuphos-browser',
+        toolName: 'local_browser',
+        input: { action: 'open', mode: 'managed' },
+        output: { mode: 'managed', finished: true, domain: 'example.org', tab: 1 },
+        state: 'output-available',
+      },
+      { type: 'text', text: 'The page is ready.' },
+    ),
+    wake('w1', 'Internal wake 1', 'quiet'),
+    silent(1),
+  ])
+
+  assert.deepEqual(
+    toggles(container)
+      .map((toggle) => toggle.textContent)
+      .filter((text) => text?.startsWith('Berga in the background')),
+    ['Berga in the background'],
+  )
+  assert.ok(container.querySelector('[data-chat-fold-anchor][data-message-id="a1"]'))
+  assert.ok(
+    container
+      .querySelector('[data-message-id="browser-wake"]')
+      ?.textContent?.includes('Browser wake'),
+  )
+  const browserReply = container.querySelector('[data-message-id="browser-reply"]')
+  const summary = [...(browserReply?.querySelectorAll('button') ?? [])].find((button) =>
+    button.textContent?.includes('Agent browser'),
+  )
+
+  assert.ok(summary)
+  await act(async () => summary.click())
+  assert.ok(browserReply?.textContent?.includes('example.org'))
 })
 
 test('opening the line shows every wake and reply in full', async () => {

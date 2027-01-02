@@ -16,6 +16,7 @@ const helpers = [
   'skyberga-capture',
   'skyberga-ocr',
   'skyberga-asr',
+  'skyberga-voice',
   'skyberga-executor',
   'skyberga-fixture',
 ]

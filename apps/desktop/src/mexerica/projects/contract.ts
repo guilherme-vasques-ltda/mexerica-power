@@ -165,6 +165,7 @@ export function projectRequest(teamId: string, op: ProjectOperation): ProjectHtt
     case 'capabilities':
       return { method: 'GET', path: `${base}/capabilities` }
     case 'cloudWorkStatus':
+    case 'cloudWorkCreateBase':
     case 'cloudWorkControl':
     case 'cloudWorkSend':
       return cloudWorkRequest(teamId, unchecked, projectId)
