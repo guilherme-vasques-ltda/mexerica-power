@@ -161,6 +161,33 @@ function scheduleEnd(current: CloudSubscription): CloudSubscription {
   return { ...current, status: current.status === 'active' ? 'ending' : 'retained' }
 }
 
+/** The provider charges a renewal up to an hour after the period ends: until then nothing is late. */
+export const SETTLING_MS = 3 * 60 * 60_000
+
+function settling(
+  { status, cycle, graceUntil, stripeCustomerId }: CloudSubscription,
+  order: StockOrder,
+  snapshot: RenewalSnapshot | null,
+  now: Date,
+) {
+  const stripe = snapshot?.stripe
+  const expected =
+    stripe?.settlement === 'pending' ||
+    (stripe?.settlement === 'paid' && stripe.invoiceId === cycle.invoiceId)
+
+  return (
+    status === 'active' &&
+    expected &&
+    stripe.subscriptionActive &&
+    !stripe.cancelAt &&
+    stripe.orderId === purchaseIdOf(order) &&
+    stripe.customerId === stripeCustomerId &&
+    stripe.subscriptionId === cycle.subscriptionId &&
+    now < graceUntil &&
+    now.getTime() < cycle.periodEnd.getTime() + SETTLING_MS
+  )
+}
+
 function atDeadline(checked: CloudSubscription, now: Date): CloudSubscription {
   if (now < checked.cycle.periodEnd || checked.status === 'retained') return checked
   if (checked.status === 'ending') return { ...checked, status: 'retained' }
@@ -199,7 +226,8 @@ export function reconcileCloudSubscription(
     return null
   const checked =
     snapshot && !current.review ? advanceCycle(current, order, snapshot, now, graceMs) : current
-  const due = atDeadline(checked, now)
+  const due =
+    !checked.review && settling(checked, order, snapshot, now) ? checked : atDeadline(checked, now)
   const subscription: CloudSubscription =
     snapshot && !due.review && endedForGood(due, order, snapshot)
       ? { ...due, status: 'retained' }

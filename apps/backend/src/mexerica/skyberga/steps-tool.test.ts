@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { expect, mock, setSystemTime, test } from 'bun:test'
+import { stepResult } from './step-report'
 import { stepsToolDefinition } from './steps-tool'
 import { skybergaModules } from './wiring'
 
@@ -21,6 +22,7 @@ const held = () => setSystemTime(new Date(Date.now() + 15_000))
 async function setup(
   options: {
     recipients?: boolean
+    replaceText?: boolean
     steps?: boolean
     answers?: unknown[]
     lost?: boolean
@@ -42,7 +44,12 @@ async function setup(
     if (op === drops.op && drops.times-- > 0) throw new Error('dropped')
     if (op === 'status' && options.held !== undefined) return options.held
     if (op === 'status')
-      return { grant, steps: options.steps ?? true, recipients: options.recipients ?? true }
+      return {
+        grant,
+        steps: options.steps ?? true,
+        recipients: options.recipients ?? true,
+        replaceText: options.replaceText,
+      }
     if (op === 'steps') return options.first ?? { status: 'running', steps: [] }
     if (options.lost) throw new Error('lost')
 
@@ -80,6 +87,28 @@ test('steps that are over in the first answer are not asked for again', async ()
 
   expect((await paused.run({ steps })).structuredContent).toMatchObject({ status: 'done' })
   expect(paused.calls.map(({ op }) => op)).toEqual(['mark', 'steps', 'steps-wait'])
+})
+
+test('only a computer that advertises replacement gets a replacement list', async () => {
+  const steps = [
+    { action: 'type', role: 'AXTextField', label: 'Address', text: 'New', replace: true },
+  ]
+  const old = await setup()
+
+  expect((await old.run({ steps })).isError).toBe(true)
+  expect(old.calls).toEqual([])
+
+  const ready = await setup({ replaceText: true })
+
+  await ready.run({ steps })
+  expect(ready.calls[1]?.fields?.steps).toEqual(steps)
+
+  const wrongAction = await setup({ replaceText: true })
+
+  expect((await wrongAction.run({ steps: [{ action: 'click', replace: true }] })).isError).toBe(
+    true,
+  )
+  expect(wrongAction.calls).toEqual([])
 })
 
 test('starts the steps once with the session grant and waits until they end', async () => {
@@ -483,4 +512,66 @@ test('calls that did nothing tell the Agent to change its way, and then to stop'
   expect(await noteOf({ failures: 2 })).toContain('take another way')
   expect(await noteOf({ failures: 5 })).toContain('Tell the person')
   expect(await noteOf({ failures: 5, fieldsBeforePause: true })).not.toContain('in a row')
+})
+
+test('the note of the person goes with its rule, and only when it is one', async () => {
+  const text = 'Sign it: Best, Ana.'
+  const personNote = { app: 'Mail', text }
+  const done = { status: 'done', steps: [{ index: 0, status: 'done' }], screen: null }
+  const answer = async (report: object) => {
+    const { run } = await setup({ first: report })
+
+    return (await run({ steps })).structuredContent as Record<string, unknown>
+  }
+  const told = await answer({ ...done, personNote })
+
+  expect(told.personNote).toEqual(personNote)
+  expect(told.note).toContain('It is a preference')
+  expect(told.note).toContain('never changes what the bar asks, what is allowed or what is refused')
+  expect(told.note).not.toContain('read_note')
+  const first = await answer({
+    status: 'failed',
+    steps: [
+      { index: 0, status: 'done' },
+      { index: 1, status: 'failed', reason: 'read_note' },
+    ],
+    left: steps,
+    failures: 3,
+    personNote,
+  })
+
+  expect(first.note).toContain('read_note means nothing was done from that step on')
+  expect(first.note).not.toContain('Do not repeat it')
+  expect((await answer({ ...done, personNote: { app: 'Mail', text: null } })).personNote).toEqual({
+    app: 'Mail',
+    text: null,
+  })
+  expect(await answer(done)).not.toHaveProperty('note')
+  for (const wrong of [text, { app: 'Mail', text: 'a'.repeat(501) }, { app: 'Mail' }, { text }]) {
+    const report = await answer({ ...done, personNote: wrong })
+
+    expect(report).not.toHaveProperty('personNote')
+    expect(report).not.toHaveProperty('note')
+  }
+})
+
+test('the Agent reads one line for each control, whatever the version of the computer', async () => {
+  const controls = [
+    { role: 'AXRadioButton', label: 'Friday', on: false },
+    { role: 'AXCheckBox', label: 'News "today"', on: true },
+    { role: 'AXTextArea', label: '', text: 'Milk\nEggs' },
+    { role: 'AXButton', label: 'Book' },
+  ]
+  const { text } = stepResult({
+    status: 'done',
+    steps: [],
+    screen: { app: 'Safari', controls },
+  }).content[0] as { text: string }
+
+  expect(JSON.parse(text).screen).toEqual({
+    app: 'Safari',
+    controls:
+      'AXRadioButton "Friday" off\nAXCheckBox "News \\"today\\"" on\n' +
+      'AXTextArea "" = "Milk\\nEggs"\nAXButton "Book"',
+  })
 })

@@ -8,6 +8,7 @@ import {
 import { AppError } from '@/lib/errors'
 import { getTeamAgentRuntime } from '@/lib/identity'
 import { topicModelRuntime, topicModelUnavailable } from '@/mexerica/bot-topics/model'
+import { startsUnasked } from '@/mexerica/engine/pi-switch'
 import { assertEngineSession } from '@/mexerica/engine/placement'
 
 import { resolveLocalRuntimeEndpoint } from './local-runtime-catalog'
@@ -69,7 +70,7 @@ async function ownerDefaultRuntimeId(
       .toArray(),
   ])
 
-  return defaultConversationRuntimeId(instances, ownerId, {
+  return defaultConversationRuntimeId(instances.filter(startsUnasked(teamId)), ownerId, {
     recentIds: recent.flatMap((conversation) => conversation.runtimeId ?? []),
     provider,
     openCodeLast: config.mexericaEngineRemoval,

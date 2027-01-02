@@ -69,6 +69,43 @@ ${reply}
   }
 })
 
+test('a long text has more time to be written, and a short one has no more than before', async (t) => {
+  const folder = mkdtempSync(join(tmpdir(), 'executor-'))
+  const executable = join(folder, 'executor')
+  const done = '{"verified":true,"via":"pid-events","observedSummary":"value_changed"}'
+
+  t.after(() => rmSync(folder, { recursive: true }))
+  writeFileSync(
+    executable,
+    `#!/bin/sh\necho "ready $(date +%s)"\nread -r input\nsleep 1.7\necho '${done}'\n`,
+    { mode: 0o700 },
+  )
+  for (const [text, verified] of [
+    ['a'.repeat(20), false],
+    ['a'.repeat(300), true],
+    ['ab\n'.repeat(8), true],
+  ] as const) {
+    const job = await prepareNativeExecution(
+      executable,
+      {
+        pid: 2,
+        startTime: '1:1',
+        windowId: 3,
+        mode: 'act',
+        action: 'type_text',
+        role: 'AXTextArea',
+        bounds: { x: 0, y: 0, width: 10, height: 10 },
+        text,
+      },
+      performance.now() + 900,
+      new AbortController().signal,
+    )
+    const result = await job!.send()
+
+    assert.equal(typeof result === 'object', verified, text)
+  }
+})
+
 test('an executor that does not say how it acted wrote nothing, and any other odd answer is unknown', async (t) => {
   const folder = mkdtempSync(join(tmpdir(), 'executor-'))
   const executable = join(folder, 'executor')

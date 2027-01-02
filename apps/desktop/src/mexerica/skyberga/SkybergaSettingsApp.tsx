@@ -33,7 +33,8 @@ function Skeleton() {
 function Settings({
   bridge,
   saved,
-}: { bridge: SkybergaSettingsBridge } & Pick<SkybergaPreloadApi, 'saved'>) {
+  notes,
+}: { bridge: SkybergaSettingsBridge } & Pick<SkybergaPreloadApi, 'saved' | 'notes'>) {
   const [attempt, setAttempt] = useState(0)
   const [load, setLoad] = useState<Load | null>(null)
 
@@ -68,7 +69,15 @@ function Settings({
     )
 
   // Everything on the page is what main answered: its switches, its apps, its source.
-  return <SkybergaSettings key={attempt} bridge={bridge} saved={saved} initial={current.settings} />
+  return (
+    <SkybergaSettings
+      key={attempt}
+      bridge={bridge}
+      saved={saved}
+      notes={notes}
+      initial={current.settings}
+    />
+  )
 }
 
 /**
@@ -82,5 +91,5 @@ export function SkybergaSettingsApp({ api }: { api?: SkybergaPreloadApi | null }
 
   if (!live) return <SkybergaUnavailable title="Skyberga settings are not available here" />
 
-  return <Settings bridge={live.settings} saved={live.saved} />
+  return <Settings bridge={live.settings} saved={live.saved} notes={live.notes} />
 }

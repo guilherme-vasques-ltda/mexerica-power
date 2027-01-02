@@ -2,11 +2,6 @@
 // with a readable receipt, and the catalog of Bots BERGA can choose from.
 import { randomUUID } from 'node:crypto'
 
-import { agentConversations } from '@/lib/agent/db/shared'
-import { currentPick } from '@/lib/agent/thread-runtime'
-import { logError } from '@/lib/observability'
-import { isProjectBot } from '@/mexerica/projects/bot-marker'
-
 import { isBerga } from './marker'
 import { ownProjectOf } from './project-bots'
 import { routingSources } from './routing-candidates'
@@ -22,6 +17,11 @@ import type { BergaScope, StoredBergaRoutePolicy } from './routing-policy'
 import type { RouteLocale } from './routing-text'
 import type { AgentConversation } from '@/lib/agent/db/shared'
 import type { RuntimeInstance } from '@/lib/claude-code-preview/runtime-instances'
+
+import { agentConversations } from '@/lib/agent/db/shared'
+import { currentPick } from '@/lib/agent/thread-runtime'
+import { logError } from '@/lib/observability'
+import { isProjectBot } from '@/mexerica/projects/bot-marker'
 
 export { catalogBerga } from './routing-catalog'
 export type { BergaBot } from './routing-catalog'
@@ -129,8 +129,6 @@ async function checkSpend(
   const spend = await spendThisMonth(scope, bot.sessionId, now, stoppedTask).catch(
     (error: unknown) => {
       logError('mexerica.berga.spend_unread', error)
-
-      return undefined
     },
   )
 
@@ -175,18 +173,7 @@ async function route(
   { key, locale, now, overCeiling }: RouteOptions & { key: string; locale: RouteLocale; now: Date },
 ): Promise<BergaRoute> {
   const t = routeText(locale)
-  const [policy, machines] = await Promise.all([
-    readPolicy(scope, bot.sessionId),
-    routingSources.ownMachines(scope, locale),
-  ])
-  const decision = await decideRoute({
-    locale,
-    bot: { name: bot.title, runtimeId: bot.runtimeId, model: currentPick(bot).model },
-    policy,
-    step,
-    candidates: machines.candidates,
-    quotaOf: quotaReader(machines.instances, now),
-  })
+  const { decision, policy } = await routeDecision(scope, bot, step, locale, now)
   const spendPart = overCeiling ? t.overCeiling : await checkSpend(scope, bot, policy, locale, now)
   const max = policy?.maxRunsPerMonth
   const reserved = await reserveRun(scope, bot.sessionId, key, overCeiling ? undefined : max, now)
@@ -205,7 +192,9 @@ async function route(
     model: decision.model,
     effort: decision.effort,
     ...(step.sessionId ? { sessionId: step.sessionId } : {}),
-    accountPlan: await routingSources.accountPlan(decision.runtime.id).catch(() => undefined),
+    accountPlan: await routingSources
+      .accountPlan(decision.runtime.id)
+      .catch((): undefined => undefined),
     reason,
     policyRevision: policy?.revision ?? 0,
   })
@@ -240,4 +229,47 @@ export async function checkBergaCeiling(
 /** Gives back a step's reservation when it never started, so it does not count. */
 export async function releaseBergaRoute(scope: BergaScope, botId: string, key: string) {
   await releaseReceipt(scope, botId, key)
+}
+
+async function routeDecision(
+  scope: BergaScope,
+  bot: AgentConversation,
+  step: BergaRouteStep,
+  locale: RouteLocale,
+  now: Date,
+) {
+  const [policy, machines] = await Promise.all([
+    readPolicy(scope, bot.sessionId),
+    routingSources.ownMachines(scope, locale),
+  ])
+  const decision = await decideRoute({
+    locale,
+    bot: { name: bot.title, runtimeId: bot.runtimeId, model: currentPick(bot).model },
+    policy,
+    step,
+    candidates: machines.candidates,
+    quotaOf: quotaReader(machines.instances, now),
+  })
+
+  return { decision, policy }
+}
+
+/** A forecast never reserves a run, creates a receipt or overrides a ceiling. */
+export async function forecastRoute(
+  scope: BergaScope,
+  bot: AgentConversation,
+  step: BergaRouteStep,
+  language: string,
+) {
+  const locale = routeLocale(language)
+  const live = await liveBot(scope, bot.sessionId, locale)
+  const { decision, policy } = await routeDecision(scope, live, step, locale, new Date())
+
+  return {
+    runtimeId: decision.runtime.id,
+    model: decision.model,
+    effort: decision.effort,
+    reason: decision.runtime.label,
+    policyRevision: policy?.revision ?? 0,
+  }
 }

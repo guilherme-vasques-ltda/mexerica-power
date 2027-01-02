@@ -361,12 +361,51 @@ describe.skipIf(!mongoEnabled)('projects in Mongo', () => {
     expect(await projectBlock(await agentConversations().findOne({ sessionId: bot }))).toBe('')
   })
 
+  test('a conversation that lost its project is told to stop using what it heard', async () => {
+    const shared = project({
+      visibility: 'members',
+      createdBy: bia,
+      memberIds: [ana],
+      instructions: 'Piloto aceita 35 dias.',
+    })
+
+    await store.insert(shared)
+    const task = await conversation({ mexericaProjectId: shared._id })
+    const before = await instructionsUpdate(team, ana, task, false)
+
+    expect(before.text).toContain('Piloto aceita 35 dias.')
+    await before.given()
+    await store.update(team, shared._id, 1, { memberIds: [] }, at)
+    const lost = await instructionsUpdate(team, ana, task, false)
+
+    expect(lost.text).toContain('no longer has access to the project it was in')
+    expect(lost.text).not.toContain('Piloto aceita 35 dias.')
+    expect(lost.text).not.toContain(shared.name)
+    await lost.given()
+    await store.update(team, shared._id, 2, { memberIds: [ana] }, at)
+    const back = await instructionsUpdate(team, ana, task, false)
+
+    expect(back.text).toContain('Piloto aceita 35 dias.')
+    expect(back.text).not.toContain('no longer has access')
+    expect(await loadInstructionsBlock(team, ana, await conversation())).not.toContain(
+      'no longer has access',
+    )
+  })
+
   test('erasing a person keeps team projects and drops their own', async () => {
     const person = new ObjectId().toHexString()
     const own = project({ visibility: 'private', createdBy: person })
     const rules = [{ id: randomUUID(), text: 'Regra da pessoa.', active: true }]
     const teamWide = project({ createdBy: person, rules })
-    const listed = project({ visibility: 'members', memberIds: [person, bia] })
+    const at = new Date('2026-12-01T00:00:00Z')
+    const listed = project({
+      visibility: 'members',
+      memberIds: [person, bia],
+      talkJoined: [
+        { userId: person, at },
+        { userId: bia, at },
+      ],
+    })
 
     for (const doc of [own, teamWide, listed]) await store.insert(doc)
     await PROJECTS_TEAM_DATA.eraseAccount?.(person)
@@ -375,6 +414,7 @@ describe.skipIf(!mongoEnabled)('projects in Mongo', () => {
     expect((await store.get(team, teamWide._id))?.createdBy).toBe('')
     expect(await store.get(team, teamWide._id)).not.toHaveProperty('rules')
     expect((await store.get(team, listed._id))?.memberIds).toEqual([bia])
+    expect((await store.get(team, listed._id))?.talkJoined).toEqual([{ userId: bia, at }])
   })
 
   test('erasing the team drops all its projects', async () => {

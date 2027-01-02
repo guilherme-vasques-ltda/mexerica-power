@@ -9,6 +9,7 @@ import type { DriverResult } from './observation.ts'
 type Row = Record<string, unknown>
 type Prepare = Parameters<typeof createActionRunner>[0]['prepare']
 type Driver = Pick<CuaHost, 'child' | 'run'>
+type Call = { tool: string; args: Row }
 
 const roles: Record<string, string> = {
   'push button': 'AXButton',
@@ -72,7 +73,7 @@ function receipt(tool: string, result: Row): DriverResult {
   const via = tool === 'type_text' ? 'ax-value' : tool === 'click' ? 'ax-press' : 'pid-events'
 
   if (
-    tool === 'type_text' &&
+    (tool === 'type_text' || tool === 'set_value') &&
     result.effect === 'confirmed' &&
     Array.isArray(result.evidence) &&
     result.evidence.some((entry) => entry?.kind === 'value_readback')
@@ -88,9 +89,10 @@ function receipt(tool: string, result: Row): DriverResult {
   }
 }
 
-export function x11Action(
+/** One action by the engine itself, on the control it numbered in its own reading. */
+export function engineAction(
   driver: Driver | undefined,
-  call: Parameters<Prepare>[1],
+  call: Call,
   signal: AbortSignal,
   expiresAt: number,
 ): Awaited<ReturnType<Prepare>> {
@@ -110,7 +112,12 @@ export function x11Action(
       used = true
       let sent = false
       const response = await driver.run(
-        { session, turn: session, tool, arguments: { ...args, delivery_mode: 'background' } },
+        {
+          session,
+          turn: session,
+          tool,
+          arguments: { ...args, ...(tool !== 'set_value' && { delivery_mode: 'background' }) },
+        },
         signal,
         async () => false,
         () => {

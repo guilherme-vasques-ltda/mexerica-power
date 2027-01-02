@@ -178,3 +178,48 @@ test('the first change after a rest reads what waits on the viewer again', async
   client.clear()
   Reflect.deleteProperty(globalThis, 'document')
 })
+
+test('an Agent the server moved elsewhere shows where it runs now', () => {
+  const client = createQueryClient()
+  const offer = ['user', 'engine-move', 't', 'bot', 'pi']
+  const events: string[] = []
+  const before = globalThis.window
+
+  client.setQueryData(offer, { to: 'engine' })
+  client.setQueryData(queryKeys.agentSessions('t'), [])
+  globalThis.window = {
+    dispatchEvent: (event: Event) => events.push(event.type) > 0,
+  } as unknown as typeof window
+  try {
+    applyChange(client, { teamId: 't', sessionId: 'bot', runtimeMoved: true })
+  } finally {
+    globalThis.window = before
+  }
+  assert.deepEqual(events, ['nuphos:conversation-runtime-moved'])
+  assert.equal(client.getQueryState(offer)?.isInvalidated, true)
+  assert.equal(client.getQueryState(queryKeys.agentSessions('t'))?.isInvalidated, true)
+  client.clear()
+})
+
+test('an Agent moved while the stream was down shows where it runs once it is back', () => {
+  const client = createQueryClient()
+  const offer = ['user', 'engine-move', 'back', 'bot', 'pi']
+  const events: string[] = []
+  const before = globalThis.window
+
+  globalThis.window = {
+    dispatchEvent: (event: Event) => events.push(event.type) > 0,
+  } as unknown as typeof window
+  try {
+    applyChange(client, { teamId: 'back', sessionId: null, connected: true })
+    assert.deepEqual(events, [], 'nothing was missed before the first connect')
+    client.setQueryData(offer, { to: 'engine' })
+    applyChange(client, { teamId: 'back', sessionId: null, connected: false })
+    applyChange(client, { teamId: 'back', sessionId: null, connected: true })
+  } finally {
+    globalThis.window = before
+  }
+  assert.deepEqual(events, ['nuphos:conversation-runtime-moved'])
+  assert.equal(client.getQueryState(offer)?.isInvalidated, true)
+  client.clear()
+})

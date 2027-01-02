@@ -1,8 +1,10 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint max-lines: ["error", 326] -- What a step is and what it does are read in one place. */
 // Who a message goes to. The Bot says who it is for, and only the window can say who is open: how
 // its title begins, or the heading above where the message is written. A name anywhere else, such as
 // in a list of conversations, inside a message or after the first part of the title, proves nothing.
 import { BROWSER_APPS } from '../../../mexerica/own-desktop.ts'
+import { namesOf } from './beside.ts'
 import { paysNow } from './pay-labels.ts'
 
 import type { AxSnapshot } from './ax-resolver.ts'
@@ -24,7 +26,7 @@ const ADDRESS = anyOf(
   'recipient|destinat|empfänger|odbiorc|получател|одержувач|alıcı|penerima|người nhận|ผู้รับ',
 )
 const SEARCH = anyOf(
-  '\\bsearch\\b|busca|pesquis|procur|recherch|such|cerca|zoek|szuk|поиск|пошук|\\bara\\b|検索|搜索|搜尋|검색',
+  '\\bsearch\\b|\\bfind\\b|busca|pesquis|procur|recherch|such|cerca|zoek|szuk|поиск|пошук|\\bara\\b|検索|搜索|搜尋|검색',
   'ค้นหา|\\bcari\\b|tìm|खोज|খুঁজ|অনুসন্ধান|تلاش|بحث|\\burl\\b',
 )
 /** A search word on its own, so that "Bezoekadres" and "Website URL" are fields of a form. */
@@ -88,6 +90,8 @@ export type Drafts = {
   reopened?: boolean
   site?: string | null
   opened?: string
+  /** The box that looks for a word was just opened by its shortcut, and only text went to it. */
+  finding?: boolean
 }
 export const NO_DRAFTS: Drafts = {
   at: null,
@@ -101,12 +105,15 @@ export const newRequest = (drafts: Drafts): Drafts => ({
   typed: undefined,
   emptied: false,
   reopened: false,
+  finding: false,
 })
 /** A page just opened. Its name cannot be mixed up with one of an app. */
 const PAGE = 'url:'
 
 const opensPlace = ({ direct }: WorkStep) =>
   direct?.action === 'open_app' || direct?.action === 'switch_app' || direct?.action === 'open_url'
+
+export const addresses = (label: string) => ADDRESS.test(plain(label))
 
 const isAddress = ({ selector }: WorkStep, names = ADDRESS) =>
   selector?.role !== 'AXTextArea' && names.test(plain(selector?.redactedLabel ?? ''))
@@ -149,8 +156,24 @@ function typedOnPage({ typed, site, opened }: Drafts) {
   }
 }
 
+/** Whether that box still has the cursor: what is written goes to it, also one letter at a time. */
+function stillFinding({ finding }: Drafts, { step, direct }: WorkStep) {
+  if (direct?.action !== 'keys') return !!finding && step?.action === 'type_text'
+
+  return (
+    /^(?:cmd|ctrl)\+f$/u.test(direct.keys) || (!!finding && Array.from(direct.keys).length === 1)
+  )
+}
+
 /** The drafts after `step`. Going to another app leaves the text there, for when it is back. */
 export function afterStep(drafts: Drafts, step: WorkStep): Drafts {
+  const finding = stillFinding(drafts, step)
+
+  // What is looked for is no draft.
+  return finding ? { ...drafts, finding } : { ...draftsAfter(drafts, step), finding }
+}
+
+function draftsAfter(drafts: Drafts, step: WorkStep): Drafts {
   const { direct } = step
   const { at, waiting, addressed, written } = drafts
 
@@ -184,6 +207,9 @@ const here = (places: Places, at: string | null) =>
 
 /** Whether there is text to send here. */
 export const hasDraft = ({ at, waiting }: Drafts) => here(waiting, at)
+
+/** Whether the text of a message was written here, and not only the fields of a form. */
+export const hasBody = ({ at, written }: Drafts) => here(written, at)
 
 /** Who it is for and the text are both written: a message, whatever it is called. */
 const hasMessage = ({ at, addressed, written }: Drafts) => here(addressed, at) && here(written, at)
@@ -271,8 +297,10 @@ export function recipientOf(
   const draft = hasDraft(then) || (then.at === PAGE && (!!then.emptied || led))
   const calledForm = mark?.what === 'form' && !hasMessage(then)
   // What was typed before a purchase is its form, and the question names what is paid.
-  const pays = draft && ends === 'send' && paysNow(next.step.selector?.redactedLabel ?? '', false)
-  const form = pays || (calledForm && fillsForm(steps, next.end, draft, sight?.own))
+  const pays = draft && ends === 'send' && namesOf(next.step).some((name) => paysNow(name, false))
+  // A key on a button of a page that was read: the question names it.
+  const keyed = calledForm && next.step.under !== undefined
+  const form = pays || keyed || (calledForm && fillsForm(steps, next.end, draft, sight?.own))
   const field = steps[next.end - 1]
 
   if (

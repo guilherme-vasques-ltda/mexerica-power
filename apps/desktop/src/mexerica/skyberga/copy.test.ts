@@ -22,6 +22,7 @@ import {
 import { LIVE_MODE_LOCALES } from './copy.live-mode-locales.ts'
 import { LOCK_LOCALES, LOCK_PT_BR } from './copy.lock.ts'
 import { MODE_LOCALES } from './copy.modes.ts'
+import { NOTES_LOCALES, NOTES_PT_BR } from './copy.notes.ts'
 import { OPEN_LOCALES, OPEN_PT_BR } from './copy.open.ts'
 import { PANEL_LOCALES } from './copy.panel-locales.ts'
 import { QUICK_LOCALES, QUICK_PT_BR } from './copy.quick.ts'
@@ -223,6 +224,18 @@ test('why the card asks at the fixed lock reads in all 21 app locales (MEP-1220)
     }
   }
   assert.equal(sky('Payment|lock', undefined, 'en'), 'Payment')
+})
+
+test('the notes for apps read in all 21 app locales', () => {
+  for (const { code } of LOCALES.filter((item) => item.code !== 'en')) {
+    const table = NOTES_LOCALES[code as keyof typeof NOTES_LOCALES]
+
+    for (const key of Object.keys(NOTES_PT_BR) as (keyof typeof NOTES_PT_BR)[]) {
+      assert.ok(table[key].trim(), `${code}: ${key}`)
+      assert.deepEqual(placeholders(table[key]), placeholders(key), `${code}: ${key}`)
+      assert.equal(sky(key, undefined, code), table[key], `${code}: ${key}`)
+    }
+  }
 })
 
 test('everything the request card says reads in all 21 app locales (MEP-2070)', () => {

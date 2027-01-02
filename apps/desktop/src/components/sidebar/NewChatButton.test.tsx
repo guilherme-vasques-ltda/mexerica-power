@@ -91,7 +91,11 @@ mock.module('../ui/select', () => ({
       ),
     ),
 }))
-mock.module('../ui/toast', () => ({ toast: { apiError: () => {} } }))
+const told: string[] = []
+
+mock.module('../ui/toast', () => ({
+  toast: { apiError: () => {}, info: (text: string) => told.push(text) },
+}))
 mock.module('../channels/botChannel', () => ({
   createBotChannel: () => Promise.resolve('made-chat'),
   openChatWithBot: () => Promise.resolve('made-dm'),
@@ -199,7 +203,19 @@ test('external connection actions follow the server offer in the menu and on the
       await render(teamId, true)
       assert.equal(choices('button').length, expected.some((name) => name === grok) ? 1 : 0)
     }
+    // In a browser the connection is made in the app: a sentence, and nothing asked of the server.
+    Object.assign(globalThis, { mexericaNoComputer: true })
+    await render('muse-offer')
+    const item = [...container.querySelectorAll('[role="menuitem"]')].find(
+      ({ textContent }) => textContent === muse,
+    )
+
+    await act(() => (item as unknown as HTMLElement).click())
+    assert.deepEqual(told, [
+      t('To connect {name}, use the Mexerica app on your computer.', { name: 'Muse' }),
+    ])
   } finally {
+    Reflect.deleteProperty(globalThis, 'mexericaNoComputer')
     await act(() => root.unmount())
     queryClient.clear()
     notifyManager.setScheduler((callback) => setTimeout(callback, 0))

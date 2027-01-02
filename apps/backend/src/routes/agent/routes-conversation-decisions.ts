@@ -22,6 +22,7 @@ import { fromSignedInApp, isAgentCaller } from '@/mexerica/berga/guard'
 import { answerableTopicDecision, openTopicDecisionFilter } from '@/mexerica/bot-topics/decisions'
 import { resolveBotTopicRoot } from '@/mexerica/bot-topics/root'
 import { setChatConnectPublisher } from '@/mexerica/chat-connect-publisher'
+import { isCloudCard } from '@/mexerica/cloud-work/ending-card'
 import { resolveByReply } from '@/mexerica/chat-connect-reply'
 import { answerBody } from '@/mexerica/decision-answer-files/schema'
 import { answerHasAttachments } from '@/mexerica/decision-answer-files/validate'
@@ -29,6 +30,16 @@ import { answeringRevision } from '@/mexerica/decision-revision'
 import { explainDecision } from '@/mexerica/question-explain/request'
 
 import type { AgentConversation } from '@/lib/agent/db'
+
+/** What deletes a computer for good is the owner's to say, in the app, with one of its answers. */
+function assertEndingAnswer(
+  requestId: string,
+  byOwner: boolean,
+  resolution?: 'answered' | 'dismissed',
+) {
+  if (isCloudCard({ id: requestId }) && (!byOwner || resolution === 'answered'))
+    throw new AppError(403, 'decision_not_answerable', 'Only the owner can answer this, in the app')
+}
 
 const resolveBody = z.object({
   resolution: z.enum(['answered', 'dismissed']),
@@ -52,6 +63,8 @@ agent.post('/conversations/:sessionId/decisions/:toolCallId/resolve', async (c) 
   if (!toolCallId || toolCallId.length > 200 || !body.success)
     throw new AppError(400, 'invalid_request', 'A question id and resolution are required')
   const { resolution, reason } = body.data
+
+  assertEndingAnswer(toolCallId, conversation.userId === userId && fromSignedInApp(c), resolution)
   const resolved =
     resolution === 'dismissed'
       ? await dismiss(conversation, toolCallId, userId, reason)
@@ -175,6 +188,8 @@ agent.post('/conversations/:sessionId/decisions/:requestId/answer', async (c) =>
     throw new AppError(400, 'invalid_request', 'An answer needs choices, text or questions')
   const { suggestedFrom, revision, editedSuggestion, ...answer } = body.data
   const byOwner = conversation.userId === userId && fromSignedInApp(c)
+
+  assertEndingAnswer(requestId, byOwner)
 
   if (answerHasAttachments(answer) && (!byOwner || suggestedFrom || botTopicOf !== undefined))
     throw new AppError(

@@ -70,7 +70,7 @@ export function WikiChangeRow({
         <ChevronRight
           aria-hidden
           className={`size-4 shrink-0 text-tertiary transition-transform duration-150 motion-reduce:transition-none ${
-            open ? 'rotate-90' : 'rtl:rotate-180'
+            open ? 'rotate-90' : ''
           }`}
         />
         <span className="min-w-0 flex-1">

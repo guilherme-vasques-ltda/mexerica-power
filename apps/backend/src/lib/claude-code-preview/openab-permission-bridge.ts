@@ -18,11 +18,17 @@ import * as commandGuard from '@/mexerica/command-guard/guard'
 import { nativeCuaApprovalSummary, shownCuaInput } from '@/mexerica/computer-use/native-cua'
 import { resumedApprovalWait } from '@/mexerica/decision-cards/resumed-wait'
 import { answeredOption, permissionCall } from '@/mexerica/dispatched-tool/permission-name'
-import { refusedChannel, refusedChannelText } from '@/mexerica/dispatched-tool/refused-channel'
+import {
+  refusedChannel,
+  refusedChannelText,
+  refusedWork,
+  refusedWorkText,
+} from '@/mexerica/dispatched-tool/refused-channel'
 import { runsUnasked } from '@/mexerica/dispatched-tool/unasked'
 import { withFileChanges } from '@/mexerica/file-approval/request'
 import { permissionToolRisk } from '@/mexerica/outside-signals/permission-risk'
 import { askedPayment } from '@/mexerica/payment-card/asked'
+import { askedAlready } from '@/mexerica/payment-card/repeated'
 import { accountLanguage } from '@/mexerica/push-copy'
 import { refuseReservedExecution } from '@/mexerica/reserved-bots/tools'
 import {
@@ -401,11 +407,16 @@ export async function handleOpenAbPermissionRequest(
 
   // Mexerica: Full Access is all it takes, so the person is told, in the chat and in the automation.
   const otherChannel = mustAsk ? undefined : refusedChannel(revealedTool)
+  const ownWork =
+    mustAsk || revealedTool !== null || guard.risk || guard.catastrophic
+      ? undefined
+      : refusedWork(request.toolCall.kind, args.provider)
   const leftOut = (unanswered: boolean) =>
     void args.automation?.leftOut(request.toolCall, {
       alwaysAsks: mustAsk || revealedTool !== null,
       unanswered,
       otherChannel,
+      ownWork,
     })
 
   // Headless turns can only ask in the owner's Bot chat, or in a rehearsal the owner watches.
@@ -415,12 +426,17 @@ export async function handleOpenAbPermissionRequest(
     !(await askableInOwnerBotChat(args, deps.inOwnerBotChat))
   ) {
     leftOut(false)
-    if (otherChannel)
+    if (otherChannel || ownWork) {
+      const language = await accountLanguage(args.userId)
+
       return settleDenied(
-        refusedChannelText(otherChannel, await accountLanguage(args.userId)),
+        otherChannel
+          ? refusedChannelText(otherChannel, language)
+          : refusedWorkText(ownWork!, language),
         'reject',
         true,
       )
+    }
 
     return settleDenied(
       commandGuard.unanswered(guard, () =>
@@ -449,7 +465,14 @@ export async function handleOpenAbPermissionRequest(
     mustAsk || revealedTool !== null ? undefined : args.automation?.offer(request.toolCall)
   const cardTitle = request.cardTitle ?? call.shown.title
   const { payment, mark } = askedPayment(args.conversationId, cardTitle, call.shown)
-  const pays = payment ? { payment } : {}
+  const who = {
+    userId: args.conversationOwnerUserId ?? args.userId,
+    sessionId: args.conversationId,
+  }
+  const repeated = payment && mark && (await askedAlready(who, mark, toolCallId))
+  const pays = payment
+    ? { payment: { ...payment, ...(repeated && { notice: 'repeated' as const }) } }
+    : {}
   const asking = {
     userId: args.userId,
     sessionId: args.conversationId,

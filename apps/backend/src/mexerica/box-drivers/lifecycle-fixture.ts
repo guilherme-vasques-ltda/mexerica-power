@@ -56,6 +56,9 @@ export function lifecycleFixture(options: FixtureOptions = {}) {
     revokeJoinToken: async (ref) => {
       note(`token:${ref}`)
     },
+    releaseKeys: async (userId, deviceId) => {
+      note(`release:${userId}:${deviceId}`)
+    },
     forgetDeviceShares: async (userId, deviceId) => {
       note(`forget:${userId}:${deviceId}`)
     },

@@ -112,7 +112,7 @@ function PrintPreview({
     <div className="absolute inset-0 flex min-h-0 flex-col bg-main">
       <div className="flex flex-wrap items-center gap-2 px-3 py-2">
         <Button size="sm" variant="ghost" onClick={onBack}>
-          <ArrowLeft aria-hidden className="size-3.5 rtl:rotate-180" />
+          <ArrowLeft aria-hidden className="size-3.5" />
           {t('Page')}
         </Button>
         <span className="min-w-0 flex-1 truncate text-xs text-secondary" title={filename}>

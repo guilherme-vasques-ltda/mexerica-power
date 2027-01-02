@@ -72,10 +72,7 @@ export function SubIssueRow({
           onClick={() => toggle(key)}
           className="inline-grid h-8 w-6 shrink-0 cursor-pointer place-items-center rounded-md text-secondary outline-none hover:bg-surface-muted focus-visible:ring-1 focus-visible:ring-line-focus"
         >
-          <ChevronRight
-            className={`h-4 w-4 ${open ? 'rotate-90' : 'rtl:rotate-180'}`}
-            aria-hidden
-          />
+          <ChevronRight className={`h-4 w-4 ${open ? 'rotate-90' : ''}`} aria-hidden />
         </button>
       ) : (
         <span className="w-6 shrink-0" />

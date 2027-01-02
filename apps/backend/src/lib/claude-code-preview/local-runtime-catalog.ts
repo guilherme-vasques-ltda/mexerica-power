@@ -33,6 +33,7 @@ import {
   localAgentReachability,
   localOfflineError,
 } from '@/mexerica/computer-wait/agent-reachability'
+import { carriedPi, piOn } from '@/mexerica/engine/pi-switch'
 import { answersByMexericaAi, mexericaAiListing, offersMexericaAi } from '@/mexerica/pi-mexerica-ai'
 import { localAgentSignIn, requireLocalAgentAccess } from './local-agent-access'
 import { signInRefusedRuntimes } from './runtime-auth-refusal'
@@ -82,6 +83,10 @@ export function reportedLocalAgent(
       )
     : status?.agents[ref.provider]
 }
+
+/** Mexerica: a cloud computer connects seconds before it lists the Pi its work runs on. */
+const startingInCloud = ({ provider, instanceId }: LocalAgentRef, { cloudWork }: AgentDevice) =>
+  cloudWork !== undefined && provider === 'pi' && !instanceId
 
 /**
  * The agents this person may place a conversation on, in a team they belong to:
@@ -178,6 +183,9 @@ export async function listOwnLocalRuntimes(
                   refused.has(id),
                 ),
               ),
+              ...(!piOn(teamId) && carriedPi(presence?.status, agent)
+                ? { modelOff: true as const }
+                : {}),
               ...(reported?.cli.probeError ? { probeError: reported.cli.probeError } : {}),
               ...(reported?.accountKey ? { accountKey: reported.accountKey } : {}),
               ...(reported?.usage !== undefined
@@ -238,7 +246,7 @@ export async function resolveLocalRuntimeEndpoint(
       ? Boolean(
           device.mexericaEngine?.profiles.some((profile) => profile.instanceId === ref.instanceId),
         )
-      : keepsAgent(ref, device)
+      : keepsAgent(ref, device) || startingInCloud(ref, device)
   // An offline Box is not woken here: the session queue waits for it (queued-turn.ts).
   const presence = await deps.getPresence(ref.userId, ref.deviceId, true)
   const agent = reportedLocalAgent(presence?.status, ref)

@@ -143,3 +143,7 @@ Para testar, use uma equipe de teste com dois especialistas próprios. Abra a To
 ### Quando uma etapa espera pelo limite de uso
 
 Na Torre do computador, **Limite de uso atingido** indica que uma etapa delegada está aguardando disponibilidade. Abra o pedido para identificar o especialista. Não precisa repetir o pedido. Uma pergunta que depende de você tem prioridade. O aviso sai na atualização seguinte à retomada. O Power não muda de serviço por causa desse aviso.
+
+Antes de aprovar um encaminhamento no Desktop, confira o Agente e o pedido completo no cartão. A conversa de origem pode ser aberta ali. Se o texto não chegar, a aprovação fica indisponível.
+
+O cartão mostra quando o Agente respondeu à tentativa automática de recuperação. Antes dessa resposta, a retomada continua sem confirmação.

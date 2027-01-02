@@ -46,13 +46,13 @@ function TeamSources({ team, onSelect }: Pick<Props, 'team' | 'onSelect'>) {
         <UsersRound aria-hidden className="size-5 text-status-success" />
         <span className="min-w-0 flex-1 truncate font-semibold">{team.name}</span>
         {t('Team settings')}
-        <ChevronRight aria-hidden className="size-4 rtl:rotate-180" />
+        <ChevronRight aria-hidden className="size-4" />
       </button>
       <section>
         <button className={row} onClick={() => onSelect(memoryTabTarget('team-instructions'))}>
           <ListChecks aria-hidden className="size-5 text-action-primary" />
           <span className="flex-1 font-semibold">{t('Team instructions')}</span>
-          <ChevronRight aria-hidden className="size-4 rtl:rotate-180" />
+          <ChevronRight aria-hidden className="size-4" />
         </button>
         {loading && <p>{t('Loading…')}</p>}
         {failed ? (
@@ -71,7 +71,7 @@ function TeamSources({ team, onSelect }: Pick<Props, 'team' | 'onSelect'>) {
           <button className={row} disabled={!manage} onClick={() => onSelect(PROJECTS_SECTION)}>
             <FolderGit2 aria-hidden className="size-5 text-status-success" />
             <span className="flex-1 font-semibold">{t('Projects')}</span>
-            {manage && <ChevronRight aria-hidden className="size-4 rtl:rotate-180" />}
+            {manage && <ChevronRight aria-hidden className="size-4" />}
           </button>
           {projects.map((project) => (
             <div key={project.id} className="ms-10 border-b border-line-control py-2">
