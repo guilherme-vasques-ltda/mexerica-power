@@ -6,6 +6,7 @@ import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
 
 import { fakeMac, fakeSession } from './fake-mac.ts'
+import { bodyAfter } from './page-message.ts'
 import { readWorkSteps } from './work-step.ts'
 
 const PHOTO = '\ufffc'
@@ -150,4 +151,16 @@ test('a message the person wrote alone goes as before', async () => {
   window.controls[0]!.value = 'Da pessoa'
   await run(SEND)
   assert.deepEqual([asked, mac.sent], [[undefined], ['Da pessoa|']])
+})
+
+test('what waits to be sent keeps the field and not its text', () => {
+  const steps = readWorkSteps([LINE, type('Mensagem para Bia', 'Chego cedo')])!
+
+  for (const step of steps) {
+    const kept = bodyAfter(step, true)
+
+    assert.ok(kept.body ?? kept.line)
+    assert.ok(kept.mark)
+    assert.ok(!JSON.stringify(kept).includes('Chego cedo'))
+  }
 })

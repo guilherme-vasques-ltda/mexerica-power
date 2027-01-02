@@ -2,6 +2,7 @@
 // The text of the message a click on a page is about to send: which field has it, and whether its
 // question may show it. Nothing here is sent anywhere.
 import { hasBody, isBesideBody, isBody } from './recipient.ts'
+import { textFingerprint } from './step-draft.ts'
 import { otherTab, sameField } from './step-tab.ts'
 import { sameWindow } from './window-view.ts'
 
@@ -11,15 +12,26 @@ import type { Shown } from './step-place.ts'
 import type { Sight } from './window-view.ts'
 import type { WorkStep } from './work-step.ts'
 
+/** The step that wrote in a field, to find that field again: its text stays out of what is kept. */
+const fieldOf = (step: WorkStep): WorkStep =>
+  step.direct || step.step.action !== 'type_text'
+    ? step
+    : { ...step, said: {}, step: { ...step.step, args: { ...step.step.args, text: '' } } }
+
+const markOf = ({ step }: WorkStep) =>
+  step?.action === 'type_text' ? textFingerprint(step.args.text) : undefined
+
 /** The text of the message waiting on a page, after another step typed there. */
 export function bodyAfter(step: WorkStep, confirmed: boolean, earlier?: PendingDraft) {
-  if (isBody(step)) return { body: confirmed ? step : null, line: earlier?.line }
+  const field = confirmed ? fieldOf(step) : null
+
+  if (isBody(step)) return { body: field, line: earlier?.line, mark: markOf(step) }
   const only = earlier?.line === undefined || (earlier.line && sameField(earlier.line, step))
 
   return {
     body: earlier?.body,
-    line: confirmed && only ? step : null,
-    ...(earlier?.mark && { mark: earlier.mark }),
+    line: only ? field : null,
+    mark: earlier?.body === undefined ? markOf(step) : earlier.mark,
   }
 }
 
@@ -70,7 +82,7 @@ export function messageOn(
   return draft
     ? {
         ...reads,
-        draft: { ...draft, text: earlier.mark ?? draft.text },
+        draft: { ...draft, text: earlier.mark ?? '' },
         besideText: sight.besideText?.(text),
       }
     : null
