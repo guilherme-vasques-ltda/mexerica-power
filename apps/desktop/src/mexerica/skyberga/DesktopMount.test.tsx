@@ -71,7 +71,9 @@ test('without the preload switch, in a subframe or with an incomplete bridge not
 })
 test('real preload mounts Settings and the isolated panel; dictation fills the composer and never sends', async () => {
   const invoked: unknown[][] = []
+
   type Listener = (event: unknown, value: unknown) => void
+
   const heard = new Map<string, Set<Listener>>()
   // As in Electron, each part of the page that listens hears it.
   const listeners = {
@@ -190,11 +192,9 @@ test('real preload mounts Settings and the isolated panel; dictation fills the c
 test('loaded before the click, the page shows that it opens and becomes the bar of the session', async () => {
   let open!: (id: string) => void
   const invoked: string[] = []
-  const sizes: unknown[] = []
   const ipc = {
     invoke: (channel: string, value: unknown) => {
       invoked.push(channel)
-      if (channel === SETTINGS_IPC.resize) sizes.push(value)
       if (channel === HOST_IPC && (value as { type: string }).type === 'context')
         return new Promise((resolve) => {
           open = resolve
