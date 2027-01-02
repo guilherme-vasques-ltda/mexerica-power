@@ -103,6 +103,11 @@ try {
   const skyberga = page.getByRole('switch', { name: 'Usar o Skyberga neste Mac' })
   if (!(await skyberga.isChecked())) await skyberga.click()
   step = 'Chrome access switch'
+  const available = await page.evaluate(async () => {
+    const api = Reflect.get(window, 'mexericaSkyberga')
+    return (await api?.settings?.chromePages?.state())?.available === true
+  })
+  assert(available, 'The installed app must offer Chrome access from its main process')
   const access = page.getByRole('switch', { name: 'Usar páginas pelo Chrome' })
   assert.equal(await access.isChecked(), false)
   await access.click()
@@ -113,10 +118,8 @@ try {
   await dialog.getByText('Só os sites escolhidos', { exact: true }).waitFor()
   await dialog.getByText('Todos os sites', { exact: true }).waitFor()
   await dialog.screenshot({ path: join(out, 'chrome-primeira-vez-instalada.png') })
-  await dialog.getByRole('button', { name: 'Continuar no Chrome' }).click()
   console.log('The real first-use dialog offered both scopes.')
-
-  step = 'Chrome popup'
+  step = 'open Chrome'
   browser = await chromium.launchPersistentContext(profile, {
     channel: 'chromium',
     headless: false,
@@ -125,6 +128,10 @@ try {
   })
   const popup = await browser.newPage()
   await popup.goto(`chrome-extension://${extensionId}/popup.html`)
+  step = 'copy the invitation from the first-use dialog'
+  await dialog.getByRole('button', { name: 'Continuar no Chrome' }).click()
+  await dialog.waitFor({ state: 'hidden' })
+  step = 'paste the invitation in the Chrome popup'
   await popup.bringToFront()
   await popup.keyboard.press('Meta+V')
   const permission = popup.getByRole('switch', { name: 'Usar páginas pelo Chrome' })
