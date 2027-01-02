@@ -25,8 +25,9 @@ const pageSettings = node('skyberga-page-permission')
 
 declare const __SKYBERGA_CHROME_PAGES__: boolean
 
-if (typeof __SKYBERGA_CHROME_PAGES__ !== 'undefined' && __SKYBERGA_CHROME_PAGES__)
-  void mountChromePagePopup(pageSettings, navigator.language)
+const chromePages = typeof __SKYBERGA_CHROME_PAGES__ !== 'undefined' && __SKYBERGA_CHROME_PAGES__
+
+if (chromePages) void mountChromePagePopup(pageSettings, navigator.language)
 let origins: string[] = []
 let connected = false
 
@@ -92,9 +93,22 @@ pair.addEventListener('click', () => {
   status.textContent = 'Press Ctrl+V or Command+V here to paste the invitation.'
 })
 document.addEventListener('paste', (event) => {
+  const invite = event.clipboardData?.getData('text/plain')
+
+  if (chromePages && event.isTrusted && invite?.startsWith('skyberga.')) {
+    event.preventDefault()
+    void chrome.runtime
+      .sendMessage({ type: 'page-pair', invite: invite.slice('skyberga.'.length) })
+      .then(async (result) => {
+        if (isRecord(result) && result.ok === true)
+          await mountChromePagePopup(pageSettings, navigator.language)
+      })
+      .catch(failed)
+
+    return
+  }
   if (document.activeElement !== pair) return
   event.preventDefault()
-  const invite = event.clipboardData?.getData('text/plain')
 
   if (!invite || connected) return
   status.textContent = 'Confirm the connection in Mexerica Desktop.'
