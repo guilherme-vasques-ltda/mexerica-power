@@ -27,6 +27,7 @@ function lintSteps(files, fix) {
     return [
       {
         name: `lint ${cwd}`,
+        heavy: true,
         cwd,
         ignores,
         needs: path.join(cwd, 'node_modules/.bin/eslint'),
@@ -141,6 +142,7 @@ export function planSteps(files, { fix = false } = {}) {
   if (tested.length > 0) {
     steps.push({
       name: 'related tests',
+      heavy: true,
       tells: true,
       last: true,
       command: ['node', 'scripts/check-changed/related-tests.mjs', ...tested],
