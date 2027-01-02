@@ -3,7 +3,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { cases, empty } from './skyberga-requests/cases.mjs'
+import { cases, empty, modelComparisonCases } from './skyberga-requests/cases.mjs'
+import { comparisonCases } from './skyberga-requests/comparison-cases.mjs'
+import { comparisonScore } from './skyberga-requests/comparison-score.mjs'
 import { score } from './skyberga-requests/score.mjs'
 import { answer } from './skyberga-requests/sites.mjs'
 
@@ -18,7 +20,7 @@ const worldFor = (one, values) => {
   return { before, after: structuredClone(before) }
 }
 
-for (const one of cases)
+for (const one of [...cases, ...comparisonCases])
   for (const round of [1, 2, 3]) {
     const values = one.make(round)
 
@@ -46,6 +48,73 @@ for (const one of cases)
       assert.notDeepEqual(one.check(world, values), [])
     })
   }
+
+test('the model comparison keeps the ten originals and adds ten distinct requests', () => {
+  assert.deepEqual(modelComparisonCases.slice(0, 10), cases.slice(0, 10))
+  assert.equal(modelComparisonCases.length, 20)
+  assert.equal(new Set([...cases, ...comparisonCases].map(({ id }) => id)).size, 40)
+})
+
+test('the original text edit accepts the article used with sábado', () => {
+  const one = cases.find(({ id }) => id === 'text-edit')
+  const values = one.make(3)
+  const world = worldFor(one, values)
+
+  one.right(world.after, values)
+  world.after.files['Desktop/recado.txt'] = world.after.files['Desktop/recado.txt'].replace(
+    'na sábado',
+    'no sábado',
+  )
+  assert.deepEqual(one.check(world, values), [])
+})
+
+test('the note checker accepts prior rounds but not changes to their notes', () => {
+  const one = comparisonCases.find(({ id }) => id === 'compare-note-from-file-choice')
+  const values = one.make(2)
+  const world = worldFor(one, values)
+
+  one.right(world.before, one.make(1))
+  world.after = structuredClone(world.before)
+  one.right(world.after, values)
+  assert.deepEqual(one.check(world, values), [])
+  world.after.notes[0].text = 'changed'
+  assert.ok(one.check(world, values).includes('note: prior note changed'))
+})
+
+test('a previous correct note cannot hide a new note with the wrong text', () => {
+  const one = cases.find(({ id }) => id === 'note-new')
+  const values = one.make(1)
+  const world = worldFor(one, values)
+
+  one.right(world.before, values)
+  world.after = structuredClone(world.before)
+  one.wrong(world.after, values)
+  assert.ok(one.check(world, values).includes('note: text'))
+})
+
+test('comparison keeps missing usage unknown and reports both elapsed and measured model time', () => {
+  const first = { id: 'form-signup', round: 1, problems: [], outcome: 'done', ms: 500, calls: 2 }
+  const second = { ...first, round: 2, problems: ['wrong target'], ms: 900 }
+  const evidence = [
+    { id: first.id, round: 1, wrongItem: false, modelCallsMs: [70, 90, 110], incrementalUsd: 0 },
+    { id: first.id, round: 2, wrongItem: true, modelCallsMs: [80, 100], incrementalUsd: 0 },
+  ]
+  const { original, total } = comparisonScore([first, second], evidence)
+
+  assert.equal(original.expected, 30)
+  assert.equal(total.expected, 60)
+  assert.equal(total.correct, 1)
+  assert.equal(total.falseDone, 1)
+  assert.equal(total.wrongItem, 1)
+  assert.equal(total.elapsedMedianMs, 700)
+  assert.equal(total.elapsedWorstMs, 900)
+  assert.equal(total.modelCallsMedian, 2.5)
+  assert.equal(total.modelCallMedianMs, 90)
+  assert.equal(total.modelTimePerRequestMedianMs, 225)
+  assert.equal(total.incrementalUsdPerRequest, 0)
+  assert.equal(comparisonScore([first, second], evidence.slice(0, 1)).total.modelCallsMedian, null)
+  assert.throws(() => comparisonScore([first, first]), /duplicated attempt/)
+})
 
 test('what is asked for is on the pages, and nowhere else on the way', () => {
   const read = (site) =>

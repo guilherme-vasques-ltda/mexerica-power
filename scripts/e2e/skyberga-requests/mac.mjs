@@ -57,8 +57,8 @@ export function reset(mac, { files = {}, folders = [], notes = [] } = {}) {
   mac.run(
     [
       `test -e ~/${MARK} || exit 9`,
-      'for name in TextEdit Notes Preview; do pkill -9 -x "$name"; done',
-      `osascript -e 'tell application "Safari" to close every window' -e 'tell application "Finder" to close every window' >/dev/null 2>&1`,
+      'for name in Safari TextEdit Notes Preview; do pkill -x "$name"; done',
+      `osascript -e 'with timeout of 5 seconds' -e 'tell application "Finder" to close every window' -e 'end timeout' >/dev/null 2>&1`,
       'find ~/Desktop ~/Documents -mindepth 1 -maxdepth 1 ! -name ".*" -exec rm -rf {} +',
       ...folders.map((path) => `mkdir -p ~/${quote(path)}`),
       ...Object.entries(files).map(

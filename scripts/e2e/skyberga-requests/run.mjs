@@ -12,8 +12,9 @@ import { startStack } from '../stack.ts'
 
 import { put } from './agent.mjs'
 import { appDevice, isOpen, openBar, openRemote, stateOf, type } from './app.mjs'
-import { cases, empty } from './cases.mjs'
+import { cases, empty, modelComparisonCases } from './cases.mjs'
 import { clickProof } from './click-proof.mjs'
+import { copyLineCases } from './copy-line-cases.mjs'
 import { alerts, connect, look, reset } from './mac.mjs'
 import { passed, score, table } from './score.mjs'
 import { PORT, startSites } from './sites.mjs'
@@ -24,6 +25,9 @@ const { values: flags } = parseArgs({
     app: { type: 'string', default: '/Applications/Mexerica.app' },
     rounds: { type: 'string', default: '1,2,3' },
     only: { type: 'string' },
+    'model-comparison': { type: 'boolean', default: false },
+    'copy-line-proof': { type: 'boolean', default: false },
+    reverse: { type: 'boolean', default: false },
     clicks: { type: 'boolean', default: false },
     minutes: { type: 'string', default: '600' },
   },
@@ -34,7 +38,18 @@ const requests = join(artifacts, 'requests')
 const attemptsLog = join(artifacts, 'attempts.jsonl')
 const stopAt = Date.now() + Number(flags.minutes) * 60_000
 const rounds = flags.rounds.split(',').map(Number)
-const chosen = cases.filter(({ id }) => !flags.only || flags.only.split(',').includes(id))
+if (flags['copy-line-proof'] && flags['model-comparison']) throw new Error('Choose a single suite')
+const suite = flags['copy-line-proof']
+  ? copyLineCases
+  : flags['model-comparison']
+    ? modelComparisonCases
+    : cases
+const requested = flags.only?.split(',')
+const chosen = suite.filter(({ id }) => !requested || requested.includes(id))
+
+if (requested?.some((id) => !chosen.some((one) => one.id === id)))
+  throw new Error('--only included a request that is not in the suite')
+if (flags.reverse) chosen.reverse()
 const say = (line) => console.log(`[${new Date().toISOString().slice(11, 19)}] ${line}`)
 const attempts = []
 /** Read before the first request of a round, so that learning the tool is not in its time. */
@@ -111,7 +126,10 @@ async function attempt({ page, panel, site, device }, one, round) {
   const line = {
     id: one.id,
     round,
-    problems: one.check({ before, after }, values),
+    problems: [
+      ...one.check({ before, after }, values),
+      ...(one.outcomes && !one.outcomes.includes(end?.outcome) ? ['reply: wrong outcome'] : []),
+    ],
     outcome: end?.outcome ?? 'none',
     ms,
     firstMs: (calls.find(({ args }) => args.steps?.length)?.at ?? NaN) - began || null,
