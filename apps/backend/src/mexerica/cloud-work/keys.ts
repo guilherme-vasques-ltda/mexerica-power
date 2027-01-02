@@ -17,8 +17,9 @@ import { offeredKeys } from './keys-offer'
 import type { CloudMachine } from '../box-drivers/machines'
 import type { CloudWorkOwner } from './computer'
 import type { CloudWorkDeps } from './deps'
+import type { KeysOffer } from './keys-offer'
 
-/** A question older than this is asked again, with the project's keys as they are by then. */
+/** A question older than this is asked again. */
 const ASK_LASTS_MS = 24 * 60 * 60_000
 
 const ownerOf = ({ workId, teamId, userId }: CloudMachine): CloudWorkOwner | null =>
@@ -55,6 +56,14 @@ async function keyOf(row: CloudMachine, deviceId: string, deps: CloudWorkDeps) {
   }
 }
 
+/** A key saved again, turned on or off, or another project, makes the card one nobody can say yes to. */
+const asksFor = (keys: NonNullable<CloudMachine['keys']>, { project, items }: KeysOffer) =>
+  keys.projectId === project._id &&
+  keys.items.length === items.length &&
+  items.every(({ id, updatedAt }) =>
+    keys.items.some((one) => one.id === id && one.updatedAt.getTime() === updatedAt.getTime()),
+  )
+
 /**
  * Whether what waits for this computer has to wait for its keys too. Asked once per computer, only
  * for what its own person wrote, and only when the project has keys of theirs turned on.
@@ -73,7 +82,7 @@ export async function awaitKeys(row: CloudMachine, deps: CloudWorkDeps): Promise
   }
   const now = deps.now()
 
-  if (keys && now.getTime() - keys.at.getTime() < ASK_LASTS_MS) {
+  if (keys && now.getTime() - keys.at.getTime() < ASK_LASTS_MS && asksFor(keys, offer)) {
     await showKeysCard(row, offer.project.name)
 
     return true
@@ -85,7 +94,8 @@ export async function awaitKeys(row: CloudMachine, deps: CloudWorkDeps): Promise
   if (!publicKey) return false
   const asked = {
     state: 'asked' as const,
-    at: now,
+    // Of its own, so a yes to the card this replaces is refused.
+    at: new Date(Math.max(now.getTime(), (keys?.at.getTime() ?? 0) + 1)),
     publicKey,
     projectId: offer.project._id,
     items: offer.items,
