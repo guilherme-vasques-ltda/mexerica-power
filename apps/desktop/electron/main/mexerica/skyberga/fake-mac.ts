@@ -1,4 +1,4 @@
-/* eslint max-lines: ["error", 575] -- One small Mac, whole, for the tests that cross several apps. */
+/* eslint max-lines: ["error", 580] -- One small Mac, whole, for the tests that cross several apps. */
 // A small Mac made of data, for the tests that cross several apps: a site with a form, a chat and a
 // note. The session, the locks, the resolver and the steps under test are the real ones.
 import { createActionRunner } from './action-runner.ts'
@@ -57,7 +57,7 @@ export type FakeWindow = {
   /** How many of its controls a short read gets to. */
   short?: number
   /** What a key, or `scroll`, does here. */
-  key?: (mac: FakeMac, key: string) => void
+  key?: (mac: FakeMac, key: string, amount?: number) => void
 }
 export type FakeMac = Pick<Parameters<typeof createStepHands>[0], 'knownWindow'> & {
   displayed?: () => object[]
@@ -194,11 +194,13 @@ export async function fakeSession(
     holdMs = 5,
     bar = true,
     over,
+    untoldNote,
     ...overrides
   }: Partial<SessionDependencies> & {
     holdMs?: number
     bar?: boolean
     over?: Parameters<typeof createStepWork>[0]['over']
+    untoldNote?: Parameters<typeof createStepWork>[0]['untoldNote']
   } = {},
 ) {
   const owner = { deviceId: 'mac', userId: 'person', conversationId: 'chat' }
@@ -434,7 +436,9 @@ export async function fakeSession(
             : 'keys' in input && input.keys
       const what = typed || 'scroll'
 
-      await act((window?.app ?? '') + ':' + what, () => window?.key?.(mac, what))
+      await act((window?.app ?? '') + ':' + what, () =>
+        window?.key?.(mac, what, 'amount' in input ? input.amount : undefined),
+      )
 
       return 'sent'
     },
@@ -545,6 +549,7 @@ export async function fakeSession(
     hold,
     sessions: controller,
     over,
+    untoldNote,
     mayPay: purchase.mayPay,
     declined: purchase.declined,
     downloadAsk: async () => mac.downloadAsk?.() ?? null,

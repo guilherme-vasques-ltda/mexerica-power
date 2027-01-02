@@ -1,40 +1,65 @@
-// What a person is told a day before the cloud computer of a deleted Agent goes: a message in the
-// Task's conversation, a card in their Inbox, where it waits with the phone silenced or away, and a
-// push. The card asks nothing of the Agent: the server itself carries out the answer.
+// What a person is told when a cloud computer is about to go, or when its files could not be kept: a
+// message in the Task's conversation, a card in their Inbox, where it waits with the phone silenced
+// or away, and a push. The card asks nothing of the Agent: the server carries out the answer.
 import { agentConversations, appendConversationMessages } from '@/lib/agent/db'
-import { setConversationArchived } from '@/lib/agent/db/archive'
 import { closeInputRequestsWhere } from '@/lib/agent/db/closed-input-requests'
-import { addInputRequest, resolveInputRequestRecord } from '@/lib/agent/db/pending-decision'
+import { addInputRequest } from '@/lib/agent/db/pending-decision'
 import { systemSender } from '@/lib/agent/message-metadata'
-import { AppError } from '@/lib/errors'
 import { notifyNudge } from '@/lib/push/notify-entry'
 
 import { accountLanguage, fillTemplate, pushTemplate } from '../push-copy'
 
-import { ENDING_CARD, isEndingCard } from './ending-card'
+import { ENDING_CARD, endingCardId, isEndingCard } from './ending-card'
 
-import type { AgentConversation } from '@/lib/agent/db'
-import type { InputRequest } from '@/lib/agent/db/pending-decision'
-import type { DecisionAnswer } from '@/lib/agent/decision-answer'
+import type { EndingKind } from './ending-card'
+
+/** Title, body, what keeps the computer and what lets it go. */
+const COPY: Record<EndingKind, [string, string, string, string]> = {
+  left: [
+    'cloudComputerEndingTitle',
+    'cloudComputerEndingBody',
+    'cloudComputerEndingKeep',
+    'cloudComputerEndingDelete',
+  ],
+  idle: [
+    'cloudComputerEndingTitle',
+    'cloudComputerIdleBody',
+    'cloudComputerEndingKeep',
+    'cloudComputerEndingDelete',
+  ],
+  unkept: [
+    'cloudFilesNotKeptTitle',
+    'cloudFilesNotKeptBody',
+    'cloudFilesNotKeptRetry',
+    'cloudFilesNotKeptDelete',
+  ],
+}
 
 export type EndingTask = {
+  kind: EndingKind
   userId: string
   teamId: string
   sessionId: string
-  name: string
+  /** Every Task whose files are there, so nobody lets go of one they were not told of. */
+  names: string[]
   /** The same for every try of one notice, so a try cut short is not said twice. */
   key: string
   /** When the computer goes. */
   until: Date
+  /** The provider may already have taken the disk: no time is promised. */
+  late?: boolean
 }
 
 /** Throws unless the message and the card are kept; the push is only on top of them. */
 export async function tellEnding(task: EndingTask): Promise<void> {
-  const { userId, teamId, sessionId, name, until } = task
-  const id = `${ENDING_CARD}${task.key}`
+  const { kind, userId, teamId, sessionId, names, until, late } = task
+  const id = endingCardId(kind, task.key)
+  const [titled, said, keep, letGo] = COPY[kind]
   const language = await accountLanguage(userId)
-  const title = pushTemplate(language, 'cloudComputerEndingTitle')
-  const body = fillTemplate(pushTemplate(language, 'cloudComputerEndingBody'), { name })
+  const title = pushTemplate(language, titled)
+  const body = fillTemplate(pushTemplate(language, late ? 'cloudComputerLateBody' : said), {
+    name: new Intl.ListFormat(language).format(names),
+  })
   const conversation = await agentConversations().findOne({ sessionId, teamId })
   const owner = conversation?.userId
   const message = {
@@ -55,10 +80,7 @@ export async function tellEnding(task: EndingTask): Promise<void> {
     category: 'risk_tradeoff',
     question: title,
     body,
-    options: [
-      pushTemplate(language, 'cloudComputerEndingKeep'),
-      pushTemplate(language, 'cloudComputerEndingDelete'),
-    ],
+    options: [pushTemplate(language, keep), pushTemplate(language, letGo)],
     askedAt: new Date(),
     expiresAt: until,
   })
@@ -74,29 +96,3 @@ export const closeEndingCards = (sessionId: string) =>
     isEndingCard,
     'withdrawn',
   )
-
-/**
- * Carries the answer out. Only the second option, or setting the card aside, lets the computer go:
- * anything else the person says keeps it, by bringing the Task back.
- */
-export async function answerEnding(
-  { sessionId, userId }: Pick<AgentConversation, 'sessionId' | 'userId'>,
-  request: InputRequest,
-  answer: DecisionAnswer | 'dismissed',
-  actorId: string,
-): Promise<void> {
-  if (actorId !== userId)
-    throw new AppError(403, 'forbidden', 'Only the owner can decide about this computer')
-  const letGo =
-    answer === 'dismissed' ||
-    (!answer.text?.trim() &&
-      answer.choices?.length === 1 &&
-      answer.choices[0] === request.options?.[1])
-
-  // Brought back before the card closes: cut short in between, it is asked again, never lost.
-  if (!letGo) await setConversationArchived(sessionId, false, { source: 'user', userId: actorId })
-  const closed = await resolveInputRequestRecord(sessionId, userId, request.id)
-
-  if (!closed)
-    throw new AppError(409, 'decision_already_answered', 'This question is no longer open')
-}

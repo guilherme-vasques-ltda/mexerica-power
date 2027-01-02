@@ -1016,7 +1016,7 @@ test('a window is read short until told to read it whole, with a ceiling, and no
 // Past the ceiling the end of the page was never seen: nothing says it is as it was.
 test('a reading the driver cut is told as cut, and what is around in it matches no other', async () => {
   const target = { appPid: 31, windowId: 12 } as OverlayTarget
-  const elements = Array.from({ length: 400 }, (_, index) => ({
+  const elements = Array.from({ length: 450 }, (_, index) => ({
     element_index: index,
     depth: 0,
     role: 'AXLink',
@@ -1047,7 +1047,7 @@ test('a reading the driver cut is told as cut, and what is around in it matches 
   assert.notEqual(cut[0]!.around, cut[1]!.around)
   assert.equal(cut[0]!.screen.more, true)
   // What goes to the Agent does not grow with what is read.
-  assert.equal(whole[0]!.screen.controls.length, 150)
+  assert.equal(whole[0]!.screen.controls.length, 400)
 })
 
 test('the tab number comes with the reading, and a tab changed during it gives up', async () => {
