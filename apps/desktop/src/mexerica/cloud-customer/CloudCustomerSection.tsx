@@ -18,6 +18,7 @@ import type {
   CloudCustomerSelection,
 } from '../../../shared/mexerica/cloud-customer.ts'
 import type { CloudCustomerTransport } from './cloud-customer'
+import type { ReadyActions } from './CloudCustomerStatus'
 
 function answerWithOffer(
   answer: CloudCustomerAnswer | undefined,
@@ -55,6 +56,7 @@ export function CloudCustomerSection({
   openExternal,
   onOpenComputer,
   onOpenSupport,
+  readyActions,
 }: {
   teamId: string
   isAdmin: boolean
@@ -62,6 +64,7 @@ export function CloudCustomerSection({
   openExternal: (url: string) => Promise<void>
   onOpenComputer?: (deviceId: string) => void
   onOpenSupport?: () => void
+  readyActions?: ReadyActions
 }) {
   const members = useTeamMemberList(teamId, isAdmin)
   const memberCount = Math.max(1, members?.length ?? 1)
@@ -142,6 +145,7 @@ export function CloudCustomerSection({
       onOpenPayment={actions.openPayment}
       onOpenComputer={onOpenComputer}
       onOpenSupport={onOpenSupport}
+      readyActions={readyActions}
       onBuy={() => void actions.buy()}
       onResume={() => void actions.resume()}
       onToggleNotification={() => void actions.toggleNotification()}
