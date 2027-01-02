@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { MoveFileStep } from './file-moves.ts'
+import type { MacSettingStep } from './mac-settings.ts'
 import type { LiveKeysInput, NameInput } from './live-keys.ts'
 
 export type LiveDirectStep =
@@ -11,12 +12,14 @@ export type LiveDirectStep =
   | { action: 'switch_app'; app: string }
   | { action: 'open_url'; url: string }
   | MoveFileStep
+  | MacSettingStep
 
 export type LiveDirectResult =
   | 'done'
   | 'act_only'
   | 'locked'
   | 'protected_app'
+  | 'macos_asks'
   | 'person_busy'
   | 'target_changed'
   | 'not_found'
