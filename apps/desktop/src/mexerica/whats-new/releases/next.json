@@ -1819,6 +1819,32 @@
         "ur": "Hermes والے Agent کو بھیجا گیا پہلا پیغام اب اس وقت تک انتظار کرتا ہے جب تک کمپیوٹر Hermes کی ضرورت کی چیزیں ڈاؤن لوڈ کرتا ہے، پھر اس کا جواب ملتا ہے۔ انسٹال ناکام ہو تو بتایا جاتا ہے کہ کیا کریں۔",
         "gn": "Peteĩha ñe'ẽmondo Agente Hermes-pegua ko'ág̃a oha'ãrõ mba'epuru'i omboguejy aja Hermes oikotevẽva, ha upe rire oñembohovái. Ndaikatúiramo oñemohenda, ehecha mba'épa ejapova'erã."
       }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "After reopening the app, **Go back to the built-in AI** is offered again.",
+        "pt-BR": "Depois de reabrir o app, **Voltar para a IA do Mexerica** volta a aparecer.",
+        "pt-PT": "Depois de reabrir a aplicação, **Voltar à IA do Mexerica** volta a aparecer.",
+        "es": "Al volver a abrir la app, se ofrece de nuevo **Volver a la IA integrada**.",
+        "es-AR": "Al volver a abrir la app, se ofrece de nuevo **Volver a la IA integrada**.",
+        "fr": "Après la réouverture de l’application, **Revenir à l’IA intégrée** est de nouveau proposé.",
+        "it": "Dopo aver riaperto l’app, viene di nuovo proposto **Torna all’IA integrata**.",
+        "de": "Nach dem erneuten Öffnen der App wird **Zur integrierten KI zurückkehren** wieder angeboten.",
+        "pl": "Po ponownym otwarciu aplikacji znów pojawia się opcja **powrotu do wbudowanej AI**.",
+        "ru": "После повторного открытия приложения снова предлагается **вернуться к встроенному ИИ**.",
+        "uk": "Після повторного відкриття застосунку знову пропонується **повернутися до вбудованого ШІ**.",
+        "hi": "ऐप दोबारा खोलने पर **बिल्ट-इन AI पर वापस जाने** का विकल्प फिर दिखता है।",
+        "bn": "অ্যাপ আবার খোলার পর **বিল্ট-ইন AI-তে ফিরে যাওয়ার** বিকল্পটি আবার দেখা যায়।",
+        "ur": "ایپ دوبارہ کھولنے پر **بلٹ اِن AI پر واپس جانے** کا اختیار پھر نظر آتا ہے۔",
+        "gn": "App ojepe’a jey rire, ojekuaa jey **ejevy hag̃ua IA oĩmava’ekue ryepýpe**.",
+        "id": "Setelah aplikasi dibuka lagi, opsi **Kembali ke AI bawaan** muncul lagi.",
+        "ja": "アプリを開き直すと、**内蔵 AI に戻す**選択肢が再び表示されます。",
+        "ko": "앱을 다시 열면 **내장 AI로 돌아가기**가 다시 표시됩니다.",
+        "th": "เมื่อเปิดแอปอีกครั้ง ตัวเลือก**กลับไปใช้ AI ในตัว**จะแสดงอีกครั้ง",
+        "zh-CN": "重新打开应用后，会再次提供**返回内置 AI**。",
+        "zh-TW": "重新開啟應用程式後，會再次提供**返回內建 AI**。"
+      }
     }
   ]
 }

@@ -23,6 +23,8 @@ const copy: CornerCopy = {
   loginAgain: t('This site asks you to sign in again whenever the browser closes.'),
   handoff: t('Take control to finish this step on the site.'),
   stopped: t('I stopped'),
+  sending: t('Sending…'),
+  unconfirmed: t('Not confirmed as sent'),
   done: t('Completed'),
   pause: t('Pause'),
   resume: t('Continue'),
@@ -41,6 +43,7 @@ const copy: CornerCopy = {
 
 export function CornerPage({ page }: { page: CornerBrowserPage }) {
   const [view, setView] = useState<CornerBrowserView | null>(null)
+  const [focusWarning, setFocusWarning] = useState<string>()
   const shell = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -83,7 +86,16 @@ export function CornerPage({ page }: { page: CornerBrowserPage }) {
         <CornerBrowserChrome
           view={view}
           copy={copy}
-          onAction={(action) => void page.action(action).catch(() => undefined)}
+          focusWarning={focusWarning}
+          onAction={(action) => {
+            void page
+              .action(action)
+              .then((result) => {
+                if (result === 'focus-required' && action.type === 'answer')
+                  setFocusWarning(action.id)
+              })
+              .catch(() => undefined)
+          }}
         />
       )}
     </div>

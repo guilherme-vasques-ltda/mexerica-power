@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { expect, test } from 'bun:test'
 
 import { retractableAt } from './transcript-retract'
@@ -49,6 +50,7 @@ test('any output, steer or later message keeps the message', () => {
     assistant({ type: 'text', text: 'Looking' }),
     assistant({ type: 'reasoning', text: 'Thinking' }),
     assistant({ type: 'tool-bash', toolCallId: 't' }),
+    assistant({ type: 'tool', toolCallId: 't' }),
     assistant({ type: 'data-steering' }),
     user('m2'),
   ])
