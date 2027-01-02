@@ -90,10 +90,13 @@ private struct DraftCheck: Decodable {
         guard request.action == "click" || request.action == "live_keys",
               bounds.valid, textRoles.contains(role),
               let name = attr(window, kAXTitleAttribute) as? String, fingerprint(name) == title,
-              let area = frame(window), area.contains(bounds.rect) else { return nil }
-        let candidate = request.mode == "background"
+              let area = frame(window) else { return nil }
+        let inView = !area.contains(bounds.rect) ? nil : request.mode == "background"
             ? exactBackgroundElement(app, area, request, field: self)
             : exactElementAtCenter(app, request, field: self)
+        // Keys go where the cursor is. For a click, the page may have scrolled past the field.
+        let candidate = inView ?? (request.action == "click" && !covered(app, area, bounds.rect)
+            ? onlyPageField(in: window, role, bounds.rect) : nil)
         guard let field = candidate, !secure(field), let enclosing = container(field, in: area),
               CFEqual(enclosing, window) else { return nil }
         if request.action == "live_keys" {
@@ -186,7 +189,7 @@ private struct MessageProbe: Decodable {
             guard !IsSecureEventInputEnabled(),
                   let field = draft?.place(app, window, request) ?? focused(app, window)
             else { return nil }
-            return written(field)
+            return written(field).map { onlyText(field, until: deadline) ? $0 : $0 + "\u{FFFC}" }
         }
     }
 
@@ -248,6 +251,24 @@ private func written(_ item: AXUIElement) -> String? {
     guard let role = attr(item, kAXRoleAttribute) as? String, textRoles.contains(role), !secure(item),
           result == .noValue || attr(item, kAXNumberOfCharactersAttribute) as? Int == 0 else { return nil }
     return ""
+}
+/// Whether all that a field holds is text. Chrome gives an image in a message as two line breaks, with
+/// nothing in the value to tell it: only what is inside the field does. What was not read to the end
+/// counts as something else.
+private func onlyText(_ field: AXUIElement, until deadline: UInt64) -> Bool {
+    let holders = ["AXGroup", "AXLink", "AXList", "AXHeading", "AXStaticText", "AXListMarker"]
+    var pending = attr(field, kAXChildrenAttribute) as? [AXUIElement] ?? []
+    var left = 1_000
+    while let item = pending.popLast() {
+        left -= 1
+        guard left > 0, DispatchTime.now().uptimeNanoseconds < deadline,
+              let role = attr(item, kAXRoleAttribute) as? String, holders.contains(role) else { return false }
+        let inside = attr(item, kAXChildrenAttribute) as? [AXUIElement] ?? []
+        if role == "AXGroup", inside.isEmpty,
+           (attr(item, kAXDescriptionAttribute) as? String)?.isEmpty == false { return false }
+        pending.append(contentsOf: inside)
+    }
+    return true
 }
 /// The window of a control, or the open menu of an item, which belongs to no window. The controls of
 /// the windows that open and save a file name no window either: only their parents lead to it. A control
@@ -1097,6 +1118,43 @@ private func exactBackgroundElement(_ app: AXUIElement, _ window: CGRect, _ requ
     }
     guard matching.count == 1 else { return nil }
     return onlyElement(in: matching[0], request, field: field)
+}
+
+/// Whether the page itself answers in the middle of this place: something of it is over the field.
+private func covered(_ app: AXUIElement, _ area: CGRect, _ place: CGRect) -> Bool {
+    let middle = CGPoint(x: place.midX, y: place.midY)
+    var hit: AXUIElement?
+    guard area.contains(middle),
+          AXUIElementCopyElementAtPosition(app, Float(middle.x), Float(middle.y), &hit) == .success,
+          let hit else { return false }
+    return insideWebPage(hit)
+}
+
+/// The only text field a page has in this place, also when it was scrolled out of the window or under
+/// the bar of the browser, where no point answers for it. The browser lists the fields of the page itself.
+private func onlyPageField(in window: AXUIElement, _ role: String, _ place: CGRect) -> AXUIElement? {
+    var queue = [window]
+    var index = 0
+    var found: [AXUIElement] = []
+    while index < queue.count {
+        guard queue.count <= 512 else { return nil }
+        let item = queue[index]
+        index += 1
+        guard attr(item, kAXRoleAttribute) as? String == "AXWebArea" else {
+            queue.append(contentsOf: attr(item, kAXChildrenAttribute) as? [AXUIElement] ?? [])
+            continue
+        }
+        let search: [String: Any] = ["AXSearchKey": "AXTextFieldSearchKey", "AXDirection": "AXDirectionNext",
+                                     "AXResultsLimit": Int32.max]
+        var value: CFTypeRef?
+        guard AXUIElementCopyParameterizedAttributeValue(item, "AXUIElementsForSearchPredicate" as CFString,
+                                                         search as CFDictionary, &value) == .success,
+              let fields = value as? [AXUIElement] else { return nil }
+        found += fields.filter {
+            attr($0, kAXRoleAttribute) as? String == role && frame($0).map { near($0, place) } == true
+        }
+    }
+    return found.count == 1 ? found[0] : nil
 }
 
 private func onlyElement(in root: AXUIElement, _ request: Request, field: DraftCheck?) -> AXUIElement? {

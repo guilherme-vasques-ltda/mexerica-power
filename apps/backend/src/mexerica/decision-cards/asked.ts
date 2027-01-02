@@ -17,6 +17,8 @@ export type AskedAction = {
   input?: string
   /** What it would pay, already without secrets. */
   payment?: PaymentDetails
+  /** What the card warns of. */
+  risk?: NonNullable<PreviewToolCall['risk']>
 }
 
 const LINE_MAX = 300
@@ -59,6 +61,7 @@ export async function askedAction(
     command: await masked(command, INPUT_MAX),
     input: text === '{}' ? undefined : await masked(text, INPUT_MAX),
     payment: toolCall.payment,
+    risk: toolCall.risk,
   }
   const known = Object.entries(asked).filter(([, value]) => value !== undefined)
 

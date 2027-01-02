@@ -200,3 +200,13 @@ test('after an answer the person goes on without the name, until silence or a wo
   gate.follow(8000)
   assert.equal(asked('Ei Berga, abre a agenda'), 'abre a agenda')
 })
+
+test('"Ei" written as "Ele" in the last text still calls it', () => {
+  for (const [text, asked] of [
+    ['Ele Berga escreve para o Rui que eu chego às 10', 'escreve para o Rui que eu chego às 10'],
+    ['Ele Berga volta', 'volta'],
+  ] as const)
+    assert.equal(createWakeWordGate().check(text, true).stripped, asked)
+  for (const text of ['Ele volta', 'Ele enverga a camisa', 'Ele Perga volta'])
+    assert.equal(createWakeWordGate().check(text, true).allowed, false)
+})
