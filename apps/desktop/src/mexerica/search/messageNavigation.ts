@@ -1,3 +1,5 @@
+import { subscribeTo } from '../../../shared/mexerica/subscribe-to.ts'
+
 // Original clean-room implementation for Mexerica (MEP-898).
 export type MessageRevealTarget = {
   sessionId: string
@@ -28,13 +30,7 @@ function emitChange(): void {
   for (const listener of listeners) listener()
 }
 
-export function subscribeMessageReveal(listener: () => void): () => void {
-  listeners.add(listener)
-
-  return () => {
-    listeners.delete(listener)
-  }
-}
+export const subscribeMessageReveal = subscribeTo(listeners)
 
 export function getPendingMessageReveal(): MessageRevealTarget | null {
   return pendingReveal

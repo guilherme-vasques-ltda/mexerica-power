@@ -2,7 +2,7 @@
 import { useCallback } from 'react'
 
 import { offersPlanFirst } from '../../../../shared/mexerica/plan-first.ts'
-import { videoPath } from '../../../../shared/mexerica/video-attachments.ts'
+import { asksForVideo, videoPath } from '../../../../shared/mexerica/video-attachments.ts'
 import { api } from '../../../api.ts'
 import { useCurrentUser } from '../../../hooks/useCurrentUser.ts'
 import { useStableCallback } from '../../../hooks/useStableCallback.ts'
@@ -389,7 +389,11 @@ export function useTurnDispatch(acc: Acc) {
       // eslint-disable-next-line sonarjs/function-return-type
     ): boolean | Promise<boolean> => {
       const trimmed = text.trim()
-      const video = filePaths.some(videoPath)
+      const provider =
+        activeId === HOME_TAB_ID
+          ? newConversationRuntime?.provider
+          : tabsRef.current.find((t) => t.id === activeId)?.agentRuntime
+      const video = filePaths.some(videoPath) && !asksForVideo(provider)
 
       if (video && (activeId === HOME_TAB_ID || mode === 'computerWait')) {
         toast.error(

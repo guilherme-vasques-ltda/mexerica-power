@@ -22,6 +22,7 @@ import { belongsHere } from './keptMeetings'
 import { bindUnloadGuard } from './localMeetingUnload'
 import { announceMeetingStarting } from './meetingStartSignal'
 import { summarizeMeetingNote } from './meetingSummaryStore'
+import { subscribeTo } from '../../../shared/mexerica/subscribe-to.ts'
 
 import type { NotesScope } from '../personal-notes/contract'
 import type {
@@ -84,11 +85,7 @@ function releaseMedia(): void {
   micRelease = null
 }
 
-export function subscribeLocalMeeting(listener: () => void): () => void {
-  listeners.add(listener)
-
-  return () => listeners.delete(listener)
-}
+export const subscribeLocalMeeting = subscribeTo(listeners)
 
 export const getLocalMeetingSnapshot = (): LocalMeetingUIState => uiState
 export const isLocalMeetingRecording = (): boolean =>

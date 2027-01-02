@@ -4,6 +4,7 @@
 import { lookFor } from './savingLook.ts'
 import { laterReading } from './savingObserve.ts'
 import { inputOver, judge, nextMoment, sameEvent, saveKey } from './savingState.ts'
+import { subscribeTo } from '../../../shared/mexerica/subscribe-to.ts'
 
 import type {
   GoogleCalendarEvent,
@@ -190,13 +191,7 @@ export function createSaveStore(deps: SaveDeps) {
 
   return {
     entries,
-    subscribe: (listener: () => void) => {
-      listeners.add(listener)
-
-      return () => {
-        listeners.delete(listener)
-      }
-    },
+    subscribe: subscribeTo(listeners),
     /** A new change to an event the person may edit. */
     async save(scope: SaveScope, event: GoogleCalendarEvent, input: GoogleCalendarEventInput) {
       if (event.source !== 'google' || !event.canEdit) return

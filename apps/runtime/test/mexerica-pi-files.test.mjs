@@ -402,6 +402,43 @@ test('only posts of people count, when their files are fetched, and only placed 
   assert.deepEqual(got(page({ type: 'agent', paths: [pdf] })), [])
 })
 
+/** The same read as Pi makes it since most tools are behind one (MEP-2912). */
+const dispatched = ({ input, ...event }, tool = 'channel_read') => ({
+  ...event,
+  toolName: 'mcp__nuphos_tools__nuphos_tool',
+  input: { tool, arguments: input },
+})
+
+test('a file counts the same when channel_read runs behind the dispatcher (MEP-3184)', (t) => {
+  const dir = folder(t)
+  const paths = ['deal.pdf', 'note.wav', 'clip.mp4'].map((name) => attach(dir, name, 'body'))
+  const post = page({ paths })
+  const got = (event) => postedMedia(event).map(({ name }) => name)
+
+  assert.deepEqual(got(post), ['deal.pdf', 'note.wav', 'clip.mp4'])
+  assert.deepEqual(got(dispatched(post)), ['deal.pdf', 'note.wav', 'clip.mp4'])
+  assert.deepEqual(got(dispatched({ ...post, input: { before: 90, limit: 50 } })), [])
+  assert.deepEqual(got(dispatched(post, 'channel_post')), [])
+  assert.deepEqual(got({ ...dispatched(post), isError: true }), [])
+  assert.deepEqual(got({ ...dispatched(post), toolName: 'mcp__other__nuphos_tool' }), [])
+  // Reading about the tool, and a call that is not one, bring nothing.
+  assert.deepEqual(got({ ...dispatched(post), content: [{ type: 'text', text: '{}' }] }), [])
+  assert.deepEqual(got({ ...dispatched(post), input: undefined }), [])
+})
+
+for (const allow of [true, false])
+  test(`a PDF read behind the dispatcher asks first, and ${allow ? 'goes after the yes' : 'stays after the no'}`, async (t) => {
+    const made = await extension(t, { model: ASTRA, answer: allow })
+    const pdf = attach(made.dir, 'deal.pdf', '%PDF-body')
+
+    made.start('a wake')
+    made.handlers.tool_result(dispatched(page({ paths: [pdf] })), made.ctx)
+    const sent = JSON.stringify(await made.request('a wake'))
+
+    assert.equal(made.asked.length, 1)
+    assert.equal(sent.includes(Buffer.from('%PDF-body').toString('base64')), allow)
+  })
+
 /** Sets variables of this process for one test; undefined removes one. */
 function variables(t, values) {
   const before = Object.fromEntries(Object.keys(values).map((name) => [name, process.env[name]]))

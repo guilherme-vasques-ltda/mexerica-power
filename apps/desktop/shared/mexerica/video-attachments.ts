@@ -19,6 +19,8 @@ export type ChannelVideoPost = {
   replyTo?: ChannelReplyPayload
 }
 export const videoPath = (path: string) => /\.(?:mp4|mov|webm)$/iu.test(path)
+/** Pi asks on its own card before a file goes to the AI, so its video is sent like any other file. */
+export const asksForVideo = (provider: string | null | undefined) => provider === 'pi'
 export const isVideoMime = (mime: unknown): mime is VideoMime =>
   mime === 'video/mp4' || mime === 'video/quicktime' || mime === 'video/webm'
 
