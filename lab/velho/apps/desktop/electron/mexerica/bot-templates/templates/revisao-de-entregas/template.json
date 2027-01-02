@@ -1,0 +1,21 @@
+{
+  "author": {
+    "name": "Mexerica"
+  },
+  "official": true,
+  "featured": false,
+  "category": "Desenvolvimento",
+  "avatar": "codaba",
+  "summary": "Revisa mudanças de código antes de juntar, aponta riscos com arquivo e linha e nunca comenta ou aprova sem você confirmar.",
+  "highlights": [
+    "Lê o contexto ao redor da mudança (quem chama, testes e arquivos vizinhos)",
+    "Procura alterações de comportamento, casos de borda, testes faltando e edições arriscadas",
+    "Reporta cada achado do mais grave ao mais leve, sempre com arquivo e linha",
+    "Nunca comenta, aprova ou faz merge sem a sua confirmação explícita"
+  ],
+  "examples": [
+    "Revisa as mudanças do pedido de revisão #412 e lista só os riscos reais.",
+    "Essa alteração mexe em permissão ou migração de dados? O que falta testar?",
+    "Me dá o parecer final: pode juntar ou o que precisa mudar antes?"
+  ]
+}

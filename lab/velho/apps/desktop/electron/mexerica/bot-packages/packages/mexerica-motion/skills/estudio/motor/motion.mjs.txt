@@ -1,0 +1,135 @@
+import {mkdirSync,writeFileSync,existsSync,readFileSync} from 'node:fs';
+import {join,dirname,resolve,extname,basename} from 'node:path';
+import {spawnSync} from 'node:child_process';
+import {modelo,lerJSON,validar,local} from './plano.mjs';
+import {ambiente,preparar,inspecionar,montar} from './midia.mjs';
+import {render,chrome} from './render.mjs';
+import {pedir,acompanhar,catalogo} from './pedidos.mjs';
+
+import {biblioteca,aplicarEfeito} from './fabrica.mjs';
+import {transcrever,legendasDePalavras} from './palavras.mjs';
+import {storyboardDoPlano,validarStoryboard} from './storyboard.mjs';
+import {revisar} from './revisao.mjs';
+import {inspecao} from './inspecao.mjs';
+import {lote} from './lote.mjs';
+import {empacotarProjeto} from './projeto.mjs';
+import {planejarProducao} from './producao.mjs';
+
+const [acao,arquivo,arg,valor,...extra]=process.argv.slice(2);
+const json=v=>JSON.stringify(v,null,2);
+const informar=v=>console.log(json(v));
+const gravar=(nome,s)=>{writeFileSync(nome,s,{flag:'wx',mode:0o600});return resolve(nome)};
+const salvar=(nome,p)=>gravar(nome,json(validar(p))+'\n');
+const compat=(cmd)=>spawnSync(cmd,['-version'],{env:ambiente,timeout:5000}).status===0;
+function novaVersao(item,p){
+  const dir=dirname(item);
+  for(let i=1;i<10000;i++){
+    const nome=join(dir,'revisao-'+String(i).padStart(3,'0')+'.json');
+    if(!existsSync(nome))return salvar(nome,p);
+  }
+  throw Error('Abra uma nova pasta para este projeto.');
+}
+async function main(){
+  if(acao==='diagnostico')return informar({node:process.versions.node,chrome:Boolean(chrome()),ffmpeg:compat('ffmpeg'),ffprobe:compat('ffprobe'),
+    elevenlabsDireto:Boolean(process.env.ELEVENLABS_API_KEY),falDireto:Boolean(process.env.FAL_KEY),falPeloMexerica:Boolean(process.env.MEXERICA_FAL_PASSE),geracoesEnviadas:0});
+  if(acao==='vozes'||acao==='modelos')return informar(await catalogo(acao==='vozes'?'voices':'models'));
+  if(acao==='biblioteca')return informar(biblioteca(arquivo));
+  if(!acao||!arquivo)throw Error('Comandos: diagnostico, novo, previa, render, mudar, anexar, montar, pedido, consultar, cancelar, vozes, modelos, biblioteca, sfx, transcricao, legendar, storyboard, conferir, revisar, producao, lote, projeto, inspecao.');
+  const dir=dirname(resolve(arquivo));
+  if(acao==='inspecao'){
+    const semPlano=valor==='--voz',opcoes=semPlano?[valor,...extra]:extra;
+    if(!arg||(opcoes.length&&(opcoes[0]!=='--voz'||opcoes.length!==2||!opcoes[1])))
+      throw Error('Use inspecao video.mp4 nova-pasta [briefing.json] [--voz voz.flac].');
+    return informar(inspecao(arquivo,arg,semPlano?undefined:valor,opcoes[1]));
+  }
+  if(acao==='lote'){
+    if(arg!==undefined&&(arg!=='--aprovar'||!valor||!/^[a-f0-9]{64}$/.test(valor)||extra.length))
+      throw Error('Use lote briefing.json ou lote briefing.json --aprovar ID.');
+    return informar(await lote(arquivo,valor));
+  }
+  if(acao==='projeto'){
+    if(!arg||valor!==undefined||extname(arg)!=='.zip')throw Error('Use projeto briefing.json destino.zip.');
+    return informar(await empacotarProjeto(arquivo,arg));
+  }
+  if(acao==='producao'){
+    if(arg!==undefined)throw Error('Use producao briefing.json.');
+    return informar(planejarProducao(lerJSON(arquivo)));
+  }
+  if(acao==='revisar'){
+    if(valor!==undefined)throw Error('Use revisar plano.json, storyboard.json ou film.json [brand.json].');
+    return informar(revisar(lerJSON(arquivo),arg?lerJSON(arg):undefined));
+  }
+  if(acao==='sfx'){
+    const {atualizado,...info}=aplicarEfeito(validar(lerJSON(arquivo)),dir,arg,Number(valor));
+    return informar({plano:novaVersao(arquivo,atualizado),...info});
+  }
+  if(acao==='transcricao'){
+    const dados=transcrever(lerJSON(arquivo));
+    return informar({transcricao:gravar(arg||join(dir,'transcricao.json'),json(dados)),palavras:dados.words.length});
+  }
+  if(acao==='legendar'){
+    const p=validar(lerJSON(arquivo));
+    p.legendas=legendasDePalavras(lerJSON(arg),Number(valor??0),p.segundos);
+    return informar({plano:novaVersao(arquivo,p),legendas:p.legendas.length});
+  }
+  if(acao==='storyboard'){
+    const b=storyboardDoPlano(validar(lerJSON(arquivo)),valor||'../video.mp4');
+    const {avisos}=validarStoryboard(b);
+    return informar({storyboard:gravar(arg||join(dir,'storyboard.json'),json(b)),avisos,proposta:true});
+  }
+  if(acao==='conferir'){
+    const {slots,avisos}=validarStoryboard(lerJSON(arquivo));
+    return informar({arquivo:gravar(arg||join(dir,'slots.json'),json(slots)),motions:slots.length,avisos});
+  }
+  if(acao==='novo'){
+    if(!arg)throw Error('Escolha uma pasta nova.');
+    const p=modelo(arquivo);
+    mkdirSync(arg);
+    return informar({plano:salvar(join(arg,'plano.json'),p)});
+  }
+  if(acao==='pedido'){
+    if((arg&&arg!=='--aprovar')||extra.length)throw Error('Use pedido arquivo.json ou pedido arquivo.json --aprovar ID.');
+    return informar(await pedir(arquivo,valor));
+  }
+  if(['consultar','cancelar'].includes(acao))return informar(await acompanhar(arquivo,acao));
+  if(acao==='mudar'){
+    const p=validar(lerJSON(arquivo));
+    if(!['estilo','marca','titulo','destaque','final','versao','cor','segundos','formato','corte','exibicao'].includes(arg)||!valor||extra.length)
+      throw Error('Informe um campo e um único valor. Use aspas em frases.');
+    p[arg]=['segundos','corte'].includes(arg)?Number(valor):valor;
+    return informar({plano:novaVersao(arquivo,p),alterado:arg,anterior:basename(arquivo)});
+  }
+  if(acao==='anexar'){
+    const p=validar(lerJSON(arquivo)),tipo=arg;
+    if(!valor)throw Error('Escolha um arquivo local do projeto.');
+    if(tipo==='visual'){
+      local(dir,valor,['jpg','jpeg','png','webp','mp4','webm','mov']);p.midia=valor;p.corte=Number(extra[0]||0);
+    }else{
+      local(dir,valor,['mp3','wav','m4a','aac','flac','ogg','mp4','webm','mov']);
+      const inicio=Number(extra[0]||0),ganho=Number(extra[1]??(tipo==='musica'?.32:.88));
+      p.faixas.push({tipo,arquivo:valor,inicio,ganho});
+      if(tipo==='voz'){
+        const tempos=valor.replace(/^voice-([a-f0-9]{16})\.mp3$/,'tempos-$1.json');
+        if(tempos!==valor&&existsSync(join(dir,tempos))){
+          const alinhamento=JSON.parse(readFileSync(local(dir,tempos,['json']),'utf8'));
+          const fim=alinhamento.character_end_times_seconds?.at(-1);
+          if(fim+inicio>p.segundos+.1)throw Error('A voz ultrapassa o vídeo. Ajuste a duração.');
+          p.legendas=[...(p.legendas||[]),...legendasDePalavras(transcrever(alinhamento),inicio,p.segundos)].sort((a,b)=>a.inicio-b.inicio);
+        }
+      }
+    }
+    return informar({plano:novaVersao(arquivo,p),anterior:basename(arquivo)});
+  }
+  if(acao==='montar')return informar(montar(arquivo,arg));
+  if(acao==='info')return informar(inspecionar(resolve(arquivo)));
+  if(!['previa','render'].includes(acao))throw Error('Comando desconhecido.');
+  const ext=acao==='previa'?'.html':'.mp4';
+  const nome=resolve(arg||join(dir,basename(arquivo,'.json')+ext));
+  if(extname(nome)!==ext||existsSync(nome))throw Error('Escolha um novo destino '+ext+'.');
+  const material=preparar(arquivo,acao==='render'&&valor==='--hd');
+  try{
+    if(acao==='previa')return informar({previa:gravar(nome,material.html)});
+    informar(await render(material,nome,valor==='--hd'));
+  }finally{material.limpar()}
+}
+main().catch(e=>{console.error(e.message);process.exitCode=1});

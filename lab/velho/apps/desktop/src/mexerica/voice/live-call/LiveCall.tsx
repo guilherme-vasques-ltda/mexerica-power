@@ -1,0 +1,245 @@
+import clsx from 'clsx'
+import { AudioWaveform, PhoneOff } from 'lucide-react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
+
+import { toast } from '../../../components/ui/toast'
+import { useCurrentUser } from '../../../hooks/useCurrentUser'
+import { locale, t } from '../../../i18n'
+import { liveCallErrorText } from '../live-call-errors'
+import { useOwnVoiceBot } from '../own-voice-bots'
+import {
+  liveCallBlocker,
+  liveCallProviders,
+  pickedProvider,
+  pickedSilence,
+  savedLiveCallPicks,
+} from '../realtime-contract'
+import { useVoiceCapabilities, useVoiceKeysQuery } from '../use-voice'
+import { readBotArea, useBotArea } from '../use-bot-voice-areas'
+
+import { COMPOSER_MARK, composerSession } from './composerSession'
+import { GeminiBotDialog } from './GeminiBot'
+import { GeminiTermsDialog } from './GeminiTerms'
+import { LiveCallBar } from './LiveCallBar'
+import { placeCall } from './place-call'
+import { callable, onScopeChange, scopesChanged } from './scopes'
+import { liveCalls, useLiveCallState } from './store'
+import { VoiceRequests } from './VoiceRequests'
+import { SwitchCallQuestion } from './SwitchCallQuestion'
+
+import type { Tab } from '../../../components/agent/panel/model'
+import type { RefObject } from 'react'
+
+function useComposerSession(editor: RefObject<HTMLElement | null>): string | null {
+  const sessionId = useSyncExternalStore(
+    (listener) => {
+      queueMicrotask(listener)
+
+      return onScopeChange(listener)
+    },
+    () => composerSession(editor.current),
+    () => null,
+  )
+
+  return sessionId && callable.has(sessionId) ? sessionId : null
+}
+
+/**
+ * The open conversation as a live call sees it. Sits beside the composer: the call bar shows
+ * above it while the calling conversation is visible.
+ */
+export function MexericaLiveCall({
+  tab,
+  panel,
+  teamId,
+}: {
+  tab: Tab | null
+  panel: { visible: boolean }
+  teamId?: string
+}) {
+  const userId = useCurrentUser()?.id ?? ''
+  const sessionId = tab?.sessionId ?? ''
+  const canWrite = Boolean(tab && !tab.readOnly && !tab.foreign)
+  const title = tab?.title ?? ''
+  const { visible } = panel
+
+  useEffect(() => {
+    if (!sessionId || !canWrite || !visible) return
+    callable.set(sessionId, title)
+    scopesChanged()
+
+    return () => {
+      callable.delete(sessionId)
+      scopesChanged()
+    }
+  }, [sessionId, canWrite, title, visible])
+
+  return (
+    <div {...{ [COMPOSER_MARK]: sessionId }}>
+      {sessionId && visible && <LiveCallBar sessionId={sessionId} place={placeCall} />}
+      {sessionId && visible && canWrite && (
+        <VoiceRequests
+          key={`${teamId ?? ''}:${sessionId}`}
+          userId={userId}
+          teamId={teamId}
+          sessionId={sessionId}
+        />
+      )}
+      {sessionId && <GeminiTermsDialog sessionId={sessionId} userId={userId} />}
+      {sessionId && <GeminiBotDialog sessionId={sessionId} userId={userId} />}
+    </div>
+  )
+}
+
+const BLOCKED = {
+  off: () => t('Live voice is not available on this server.'),
+  key: () => t('To talk live, save an OpenAI or Google key in Settings > Voice.'),
+}
+
+/** Saved keys not read yet: still loading, or the read failed and is asked again. */
+function keysUnread(query: { isError: boolean; refetch: () => unknown }) {
+  if (!query.isError) {
+    toast.info(t('Live voice'), t('Loading your saved keys…'))
+
+    return
+  }
+  toast.error(t('Could not load your saved keys.'))
+  void query.refetch()
+}
+
+/**
+ * The live voice button beside the microphone: a live call with the Bot of this conversation.
+ * Shown whenever voice is on; while a call cannot start yet, a click says what is missing.
+ */
+export function LiveCallButton({
+  hero,
+  editor,
+  teamId,
+}: {
+  hero: boolean
+  editor: RefObject<HTMLElement | null>
+  teamId?: string
+}) {
+  const sessionId = useComposerSession(editor)
+  const userId = useCurrentUser()?.id ?? ''
+  const voice = useVoiceCapabilities(userId, teamId)
+  const owned = useOwnVoiceBot(
+    userId,
+    teamId ?? '',
+    sessionId ?? '',
+    Boolean(voice?.botVoiceAreas && sessionId),
+  )
+  const area = useBotArea(userId, teamId ?? '', 'live', sessionId ?? '', owned === true).data
+  const keysQuery = useVoiceKeysQuery(userId, Boolean(voice?.relay))
+  const keys = keysQuery.data
+  const state = useLiveCallState()
+  const [switchTo, confirmSwitch] = useState<string>()
+  const providers = liveCallProviders(voice, keys)
+  const blocked = liveCallBlocker(voice, keys)
+
+  if (!sessionId || !voice) return null
+  const inCall = state?.sessionId === sessionId && state.phase !== 'ended'
+  const otherCall = state && !inCall && state.phase !== 'ended'
+
+  if (!inCall && (owned === undefined || (owned && area?.value.enabled !== true))) return null
+
+  const call = async () => {
+    if (blocked === 'keys-unread') {
+      keysUnread(keysQuery)
+
+      return
+    }
+    if (blocked) {
+      toast.info(t('Live voice'), BLOCKED[blocked]())
+
+      return
+    }
+    const picks = savedLiveCallPicks(userId)
+    const selected =
+      owned && teamId ? (await readBotArea(userId, teamId, 'live', sessionId)).value : undefined
+
+    if (selected?.enabled === false) return
+    if (selected?.choice) {
+      const { provider, model, voice: pickedVoice } = selected.choice
+
+      if (!providers.includes(provider)) {
+        toast.info(t('Live voice'), BLOCKED.key())
+
+        return
+      }
+
+      placeCall({
+        sessionId,
+        teamId,
+        provider,
+        model,
+        voice: pickedVoice,
+        language: locale,
+        useBotSettings: true,
+      })
+
+      return
+    }
+    const provider = pickedProvider(providers, picks)
+
+    if (!provider) return
+    const same = provider === picks.provider
+    const silenceSeconds = pickedSilence(voice?.relay?.silenceChoices, picks)
+
+    placeCall({
+      sessionId,
+      teamId,
+      provider,
+      language: locale,
+      ...(same && picks.model ? { model: picks.model } : {}),
+      ...(same && picks.voice ? { voice: picks.voice } : {}),
+      ...(silenceSeconds ? { silenceSeconds } : {}),
+      ...(selected && { useBotSettings: true }),
+    })
+  }
+
+  const run = () =>
+    void call().catch((error: unknown) =>
+      toast.apiError(t('The call could not start'), error, {
+        fallback: liveCallErrorText(undefined),
+      }),
+    )
+
+  return (
+    <>
+      <button
+        type="button"
+        onMouseDown={(event) => event.preventDefault()}
+        onClick={() => {
+          if (inCall) liveCalls.end(sessionId)
+          else if (otherCall) confirmSwitch(sessionId)
+          else run()
+        }}
+        className={clsx(
+          hero ? 'h-8 w-8' : 'h-7 w-7',
+          'flex items-center justify-center rounded-full transition-colors',
+          inCall
+            ? 'text-error hover:bg-state-hover'
+            : blocked
+              ? 'text-secondary hover:bg-state-hover hover:text-main'
+              : 'bg-action-primary text-inverse hover:bg-action-primary/90',
+        )}
+        title={inCall ? t('Hang up') : blocked ? t('Live voice') : t('Call the Bot')}
+        aria-label={inCall ? t('Hang up') : blocked ? t('Live voice') : t('Call the Bot')}
+      >
+        {inCall ? <PhoneOff className="h-4 w-4" /> : <AudioWaveform className="h-4 w-4" />}
+      </button>
+      {switchTo === sessionId && (
+        <SwitchCallQuestion
+          from={state?.destination}
+          to={callable.get(sessionId)}
+          onClose={() => confirmSwitch(undefined)}
+          onSwitch={() => {
+            confirmSwitch(undefined)
+            run()
+          }}
+        />
+      )}
+    </>
+  )
+}

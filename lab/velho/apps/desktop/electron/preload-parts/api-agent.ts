@@ -1,0 +1,257 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { ipcRenderer } from 'electron'
+
+import { withTranscriptTail } from '../agent/transcript-window.ts'
+
+import type { AgentAuditListArgs } from '../../src/api/agent-audit-types'
+import type { AgentCredentialSelection } from '../../src/api/agent-credential-types'
+import type { AgentProvider } from '../../src/types/runtime'
+import type { AgentChange } from '../agent/changes.ts'
+import type { decideToolApproval, explainToolApproval, snoozeDecision } from '../agent/decisions.ts'
+import type { catalogApproval } from '../mexerica/mcp-catalog.ts'
+
+export const agentApi = {
+  agentCatalogApproval: (...args: Parameters<typeof catalogApproval>) =>
+    ipcRenderer.invoke('agent:catalogApproval', ...args) as ReturnType<typeof catalogApproval>,
+  agentResolveDecision: (
+    sessionId: string,
+    toolCallId: string,
+    teamId?: string,
+    resolution?: 'answered' | 'dismissed',
+    reason?: string,
+  ) =>
+    ipcRenderer.invoke('agent:resolveDecision', sessionId, toolCallId, teamId, resolution, reason),
+  agentNativeCuaSummary: (sessionId: string, approvalId: string, teamId?: string) =>
+    ipcRenderer.invoke('agent:nativeCuaSummary', sessionId, approvalId, teamId),
+  agentDecideToolApproval: (
+    ...[sessionId, toolId, teamId, decision, identity]: Parameters<typeof decideToolApproval>
+  ) =>
+    ipcRenderer.invoke('agent:decideToolApproval', sessionId, toolId, teamId, decision, identity),
+  agentSnoozeDecision: (...args: Parameters<typeof snoozeDecision>) =>
+    ipcRenderer.invoke('agent:snoozeDecision', ...args),
+  agentExplainDecision: (sessionId: string, requestId: string, teamId: string | undefined) =>
+    ipcRenderer.invoke('agent:explainDecision', sessionId, requestId, teamId),
+  agentExplainToolApproval: (...args: Parameters<typeof explainToolApproval>) =>
+    ipcRenderer.invoke('agent:explainToolApproval', ...args),
+  agentAnswerDecision: (
+    sessionId: string,
+    requestId: string,
+    teamId: string | undefined,
+    answer: {
+      choices?: string[]
+      text?: string
+      questions?: { choices?: string[]; text?: string }[]
+      answeredIn?: 'inbox'
+      suggestedFrom?: string
+      editedSuggestion?: true
+    },
+  ) => ipcRenderer.invoke('agent:answerDecision', sessionId, requestId, teamId, answer),
+  agentMoveConversationRuntime: (
+    sessionId: string,
+    teamId: string,
+    runtimeId: string,
+    grantComputerUse?: boolean,
+    carryFiles?: boolean,
+    projectChanges?: {
+      path: string
+      status: 'added' | 'modified' | 'deleted' | 'renamed'
+      size: number
+      sha256?: string
+    }[],
+    options?: { whenIdle?: true; undo?: true },
+  ) =>
+    ipcRenderer.invoke(
+      'agent:moveConversationRuntime',
+      sessionId,
+      teamId,
+      runtimeId,
+      grantComputerUse,
+      carryFiles,
+      projectChanges,
+      options,
+    ),
+  agentCheckConversationMove: (sessionId: string, teamId: string, runtimeId: string) =>
+    ipcRenderer.invoke('agent:checkConversationMove', sessionId, teamId, runtimeId),
+  agentGetConversationMoveFiles: (sessionId: string, teamId: string) =>
+    ipcRenderer.invoke('agent:getConversationMoveFiles', sessionId, teamId),
+  agentRetryConversationMoveFiles: (sessionId: string, teamId: string) =>
+    ipcRenderer.invoke('agent:retryConversationMoveFiles', sessionId, teamId),
+  agentRecordFork: (sessionId: string, forkSessionId: string, teamId?: string) =>
+    ipcRenderer.invoke('agent:recordFork', sessionId, forkSessionId, teamId),
+  agentRecordEditFork: (sessionId: string, forkSessionId: string, teamId?: string) =>
+    ipcRenderer.invoke('agent:recordEditFork', sessionId, forkSessionId, teamId),
+  agentGetSessionConfig: (sessionId: string, teamId: string, writing?: boolean) =>
+    ipcRenderer.invoke('agent:getSessionConfig', sessionId, teamId, writing),
+  agentImportLocalSession: (args: {
+    source: 'claude-code' | 'codex'
+    id: string
+    teamId: string
+    runtimeId: string
+    agentRuntime: AgentProvider
+    withChildren?: boolean
+  }) => ipcRenderer.invoke('agent:importLocalSession', args),
+  agentSetSessionConfig: (
+    sessionId: string,
+    teamId: string,
+    selection: { configId: string; value: string },
+  ) => ipcRenderer.invoke('agent:setSessionConfig', sessionId, teamId, selection),
+  agentGetConversation: (
+    sessionId: string,
+    teamId?: string,
+    options?: { tail?: number; runtimeState?: 'omit'; messages?: 'omit' },
+  ) => ipcRenderer.invoke('agent:getConversation', sessionId, teamId, options),
+  agentGetConversationMessages: (
+    sessionId: string,
+    args: { before: number; limit?: number },
+    teamId?: string,
+  ) => ipcRenderer.invoke('agent:getConversationMessages', sessionId, args, teamId),
+  agentGetJournal: (sessionId: string, teamId?: string) =>
+    ipcRenderer.invoke('agent:getJournal', sessionId, teamId),
+  agentListJournalConversations: (args: AgentAuditListArgs) =>
+    ipcRenderer.invoke('agent:listJournalConversations', args),
+  agentListJournalEvents: (args: AgentAuditListArgs) =>
+    ipcRenderer.invoke('agent:listJournalEvents', args),
+  agentExportJournal: (args: AgentAuditListArgs) => ipcRenderer.invoke('agent:exportJournal', args),
+  agentGetCredentialOptions: (teamId?: string) =>
+    ipcRenderer.invoke('agent:getCredentialOptions', teamId),
+  agentUpdateConversationCredentials: (args: {
+    sessionId: string
+    teamId?: string
+    credentialAccess: AgentCredentialSelection
+  }) => ipcRenderer.invoke('agent:updateConversationCredentials', args),
+  agentSyncConversationTranscript: (args: {
+    agentRuntime?: AgentProvider
+    runtimeId?: string
+    baseIndex?: number
+    sessionId: string
+    teamId?: string
+    title: string
+    messages: {
+      id: string
+      role: 'user' | 'assistant'
+      parts: unknown[]
+    }[]
+    import?: boolean
+    workspace?: { kind: 'folder'; path: string }
+    permissionMode?: 'auto' | 'bypass'
+  }) =>
+    // An import has no stored prefix: it goes whole, in chunks, from main.
+    ipcRenderer.invoke(
+      'agent:syncConversationTranscript',
+      args.import ? args : withTranscriptTail(args),
+    ),
+  agentDeleteConversation: (sessionId: string, teamId?: string) =>
+    ipcRenderer.invoke('agent:deleteConversation', sessionId, teamId),
+  agentSendMessageFeedback: (args: {
+    sessionId: string
+    messageId: string
+    rating: 'up' | 'down' | null
+    comment?: string
+    teamId?: string
+  }) => ipcRenderer.invoke('agent:sendMessageFeedback', args),
+  agentSetMessageReaction: (args: {
+    sessionId: string
+    messageId: string
+    emoji: string
+    add: boolean
+    teamId?: string
+  }) => ipcRenderer.invoke('agent:setMessageReaction', args),
+  agentListMemories: (
+    cursor?: string,
+    limit?: number,
+    teamId?: string,
+    scope?: 'personal' | 'team',
+    state?: 'live' | 'removed',
+    freshness?: 'stale' | 'soon',
+  ) => ipcRenderer.invoke('agent:listMemories', cursor, limit, teamId, scope, state, freshness),
+  agentGetMemory: (memoryId: string, teamId?: string, scope?: 'personal' | 'team') =>
+    ipcRenderer.invoke('agent:getMemory', memoryId, teamId, scope),
+  agentGetMemoryIngestEvent: (sessionId: string, teamId?: string, eventId?: string) =>
+    ipcRenderer.invoke('agent:getMemoryIngestEvent', sessionId, teamId, eventId),
+  agentGetMemoryAttribution: (sessionId: string, teamId?: string, turnKey?: string) =>
+    ipcRenderer.invoke('agent:getMemoryAttribution', sessionId, teamId, turnKey),
+  agentGetMemoryScorecard: (teamId?: string, ids?: string[]) =>
+    ipcRenderer.invoke('agent:getMemoryScorecard', teamId, ids),
+  agentDeleteMemory: (
+    memoryId: string,
+    teamId?: string,
+    scope?: 'personal' | 'team',
+    reason?: string,
+  ) => ipcRenderer.invoke('agent:deleteMemory', memoryId, teamId, scope, reason),
+  agentRestoreMemory: (memoryId: string, teamId?: string, scope?: 'personal' | 'team') =>
+    ipcRenderer.invoke('agent:restoreMemory', memoryId, teamId, scope),
+  agentGetAutoModeBypass: (sessionId: string) =>
+    ipcRenderer.invoke('agent:getAutoModeBypass', sessionId),
+  agentSetAutoModeBypass: (sessionId: string, bypass: boolean) =>
+    ipcRenderer.invoke('agent:setAutoModeBypass', sessionId, bypass),
+  agentGetPlan: (planId: string, teamId?: string) =>
+    ipcRenderer.invoke('agent:getPlan', planId, teamId),
+  agentListTriggers: (teamId?: string, targetSessionId?: string) =>
+    ipcRenderer.invoke('agent:listTriggers', teamId, targetSessionId),
+  agentGetTrigger: (triggerId: string, teamId?: string) =>
+    ipcRenderer.invoke('agent:getTrigger', triggerId, teamId),
+  agentUpdateTrigger: (
+    triggerId: string,
+    patch: {
+      name?: string
+      messageTemplate?: string
+      cronExpression?: string
+      targetSessionId?: string
+      enabled?: boolean
+    },
+    teamId?: string,
+  ) => ipcRenderer.invoke('agent:updateTrigger', triggerId, patch, teamId),
+  appOpenExternal: (url: string) => ipcRenderer.invoke('app:openExternal', url),
+  sshTerminalInput: (id: string, data: string) =>
+    ipcRenderer.invoke('ssh-terminal:input', id, data),
+  sshTerminalReplay: (id: string) => ipcRenderer.invoke('ssh-terminal:replay', id),
+  sshTerminalClose: (id: string) => ipcRenderer.invoke('ssh-terminal:close', id),
+  podExecStart: (
+    id: string,
+    ctx: string,
+    ns: string,
+    pod: string,
+    container: string,
+    opts?: { cols?: number; rows?: number },
+  ) => ipcRenderer.invoke('pod-exec:start', id, ctx, ns, pod, container, opts),
+  nodeExecStart: (id: string, ctx: string, node: string, opts?: { cols?: number; rows?: number }) =>
+    ipcRenderer.invoke('node-exec:start', id, ctx, node, opts),
+  podExecHasSession: (id: string) => ipcRenderer.invoke('pod-exec:has-session', id),
+  podExecDetach: (id: string) => ipcRenderer.invoke('pod-exec:detach', id),
+  podExecCloseTabScope: (tabId: string, scope: string | null) =>
+    ipcRenderer.invoke('pod-exec:close-tab-scope', tabId, scope),
+  podExecInput: (id: string, data: string) => ipcRenderer.invoke('pod-exec:input', id, data),
+  podExecResize: (id: string, cols: number, rows: number) =>
+    ipcRenderer.invoke('pod-exec:resize', id, cols, rows),
+  podExecReplay: (id: string) => ipcRenderer.invoke('pod-exec:replay', id),
+  onPodExecEvent: (cb: (payload: unknown) => void) => {
+    const handler = (_e: unknown, payload: unknown) => cb(payload)
+
+    ipcRenderer.on('pod-exec:event', handler)
+
+    return () => ipcRenderer.off('pod-exec:event', handler)
+  },
+  onSshTerminalEvent: (cb: (payload: unknown) => void) => {
+    const handler = (_e: unknown, payload: unknown) => cb(payload)
+
+    ipcRenderer.on('ssh-terminal:event', handler)
+
+    return () => ipcRenderer.off('ssh-terminal:event', handler)
+  },
+  /** Pushes `agent:changes` for the team's conversations until the app quits. */
+  agentFollowChanges: (teamId: string) => ipcRenderer.invoke('agent:followChanges', teamId),
+  onAgentChanges: (cb: (change: AgentChange) => void) => {
+    const handler = (_e: unknown, change: AgentChange) => cb(change)
+
+    ipcRenderer.on('agent:changes', handler)
+
+    return () => ipcRenderer.off('agent:changes', handler)
+  },
+  onAgentEvent: (cb: (payload: { streamId: string; event: unknown }) => void) => {
+    const handler = (_e: unknown, payload: { streamId: string; event: unknown }) => cb(payload)
+
+    ipcRenderer.on('agent:event', handler)
+
+    return () => ipcRenderer.off('agent:event', handler)
+  },
+}

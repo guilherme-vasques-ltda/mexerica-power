@@ -1,0 +1,14 @@
+{
+  "capabilities": { "turnUndo": 2 },
+  "reply": {
+    "id": "stream-1",
+    "role": "assistant",
+    "parts": [
+      { "type": "text", "text": "Done." },
+      {
+        "type": "data-mexerica-turn",
+        "data": { "turnKey": "3f6b1c2e-8d4a-4b7f-9e21-5a0c7d9e4b18" }
+      }
+    ]
+  }
+}

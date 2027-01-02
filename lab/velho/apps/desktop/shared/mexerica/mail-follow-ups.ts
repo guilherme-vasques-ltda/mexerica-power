@@ -1,0 +1,107 @@
+import { DECISION_ID } from './project-decisions.ts'
+
+import type { DecisionLink } from './project-decisions.ts'
+
+// People-only E-mail preview, behind the server capability. No send operation.
+export const FOLLOW_UP_UI = 'berga-email-follow-ups'
+export const FOLLOW_UP_TOOL = 'berga_email_follow_up'
+export type FollowUpIntent =
+  | { action: 'list' }
+  | {
+      action: 'prepare'
+      mode?: Mode
+      localTime?: string
+      timeZone?: string
+      reference?: string
+    }
+
+export type Mode = 'mine' | 'reply' | 'approval'
+type Target = { accountId: string; messageId: string }
+type Current = Target & { version: string }
+type Schedule = { mode: Mode; dueAt: string; timeZone: string; reference?: string }
+export type FollowUpAction =
+  | { action: 'list' }
+  | (Current & { action: 'dismiss' | 'detail' | 'retry' })
+  | (Current & { action: 'snooze'; until: string })
+  | (Target &
+      Schedule & {
+        action: 'save'
+        sentConsent: true
+        peer: string
+        version?: string
+        localTime?: string
+        reviewedCheck?: string
+        decisionLink?: DecisionLink | null
+      })
+export type FollowUpCard = Current &
+  Schedule & {
+    address: string
+    state: 'pending' | 'review' | 'scheduled' | 'unavailable' | 'paused'
+    peer?: string
+    excerpt?: string
+    nextAt: string
+    checkedAt?: string
+    linkedDecision?: DecisionLink
+    decisionNeedsReview?: boolean
+  }
+export function followUpRequest(body: FollowUpAction) {
+  const safe = (value: string, max: number) => {
+    if (typeof value !== 'string' || !value || value.length > max)
+      throw new Error('Invalid mail request')
+
+    return value
+  }
+
+  if (body.action === 'list') return { action: body.action }
+  const target = { accountId: safe(body.accountId, 64), messageId: safe(body.messageId, 32) }
+
+  if (body.action === 'dismiss' || body.action === 'retry' || body.action === 'detail')
+    return { ...target, action: body.action, version: safe(body.version, 64) }
+  if (body.action === 'snooze')
+    return {
+      ...target,
+      action: body.action,
+      version: safe(body.version, 64),
+      until: safe(body.until, 40),
+    }
+  if (
+    body.action !== 'save' ||
+    !body.sentConsent ||
+    !['mine', 'reply', 'approval'].includes(body.mode)
+  )
+    throw new Error('Invalid mail request')
+
+  const link = body.mode === 'approval' ? undefined : body.decisionLink
+
+  if (
+    link &&
+    (!DECISION_ID.test(link.projectId) ||
+      !DECISION_ID.test(link.decisionId) ||
+      !Number.isSafeInteger(link.version) ||
+      link.version < 1)
+  )
+    throw new Error('Invalid project decision')
+
+  return {
+    ...target,
+    action: body.action,
+    ...(link !== undefined
+      ? {
+          decisionLink: link && {
+            projectId: link.projectId,
+            decisionId: link.decisionId,
+            version: link.version,
+          },
+        }
+      : {}),
+    mode: body.mode,
+    peer: safe(body.peer, 254),
+    dueAt: safe(body.dueAt, 40),
+    timeZone: safe(body.timeZone, 80),
+    ...(body.localTime === undefined ? {} : { localTime: safe(body.localTime, 16) }),
+    sentConsent: true,
+    ...(body.reviewedCheck === undefined ? {} : { reviewedCheck: safe(body.reviewedCheck, 64) }),
+    ...(body.version === undefined ? {} : { version: safe(body.version, 64) }),
+    ...(body.mode === 'approval' ? { reference: safe(body.reference ?? '', 16) } : {}),
+  }
+}

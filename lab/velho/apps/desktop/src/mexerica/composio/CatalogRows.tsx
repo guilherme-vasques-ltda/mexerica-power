@@ -1,0 +1,184 @@
+import { useLayoutEffect, useRef, useState } from 'react'
+
+import { useVirtualRows } from '../virtual-rows/useVirtualRows'
+
+import type { BrowseCard } from './browse-card'
+import type { CategoryPick } from './catalog-categories'
+import type { ReactNode } from 'react'
+
+/** A section of the list: its title and its cards. */
+export type CatalogBlock = {
+  id: CategoryPick | 'popular'
+  title: string
+  cards: readonly BrowseCard[]
+}
+
+type Row =
+  | { kind: 'title'; key: string; id: CatalogBlock['id']; title: string }
+  | { kind: 'cards'; key: string; id: CatalogBlock['id']; cards: readonly ReactNode[] }
+
+const CARD_MIN = 260
+const GAP = 12
+const CARD_HEIGHT = 90
+const TITLE_HEIGHT = 48
+/** Below this many rows every row is drawn; above it, only the ones in view. */
+const VIRTUAL_FROM = 40
+
+function columnsFor(width: number) {
+  return Math.min(3, Math.max(1, Math.floor((width + GAP) / (CARD_MIN + GAP))))
+}
+
+function rowsOf(blocks: readonly CatalogBlock[], columns: number): Row[] {
+  return blocks.flatMap(({ id, title, cards }) => [
+    { kind: 'title' as const, key: `t-${id}`, id, title },
+    ...Array.from({ length: Math.ceil(cards.length / columns) }, (_, row) => ({
+      kind: 'cards' as const,
+      key: `c-${id}-${String(row)}`,
+      id,
+      cards: cards.slice(row * columns, (row + 1) * columns).map(({ node }) => node),
+    })),
+  ])
+}
+
+function Cards({ columns, children }: { columns: number; children: ReactNode }) {
+  return (
+    <div
+      className="grid"
+      style={{ gap: GAP, gridTemplateColumns: `repeat(${String(columns)}, minmax(0, 1fr))` }}
+    >
+      {children}
+    </div>
+  )
+}
+
+/** Cards still on their way: the shape of a card, so the grid does not jump when they come. */
+function CardSkeletons({ columns, count }: { columns: number; count: number }) {
+  return (
+    <Cards columns={columns}>
+      {Array.from({ length: count }, (_, i) => (
+        <div
+          key={i}
+          aria-hidden
+          data-skeleton
+          className="animate-pulse rounded-xl border border-line-control/40 bg-state-hover/40"
+          style={{ height: CARD_HEIGHT }}
+        />
+      ))}
+    </Cards>
+  )
+}
+
+/** A section's title and, beside it, the way to see all of it when only a part shows. */
+export function Title({
+  title,
+  action,
+}: {
+  title: string
+  action?: { label: string; onClick: () => void }
+}) {
+  return (
+    <div className="flex items-baseline justify-between gap-3 pb-3 pt-4 first:pt-0">
+      <h2 className="text-[18px] font-semibold text-main">{title}</h2>
+      {action && (
+        <button
+          type="button"
+          onClick={action.onClick}
+          className="rounded-md text-[12px] text-secondary transition-colors hover:text-main focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-line-focus"
+        >
+          {action.label}
+        </button>
+      )}
+    </div>
+  )
+}
+
+function VirtualRows({ rows, columns }: { rows: Row[]; columns: number }) {
+  const list = useRef<HTMLDivElement>(null)
+  const { virtualizer, margin } = useVirtualRows(list, {
+    count: rows.length,
+    getItemKey: (index) => rows[index].key,
+    estimateSize: (index) => (rows[index].kind === 'title' ? TITLE_HEIGHT : CARD_HEIGHT + GAP),
+  })
+
+  return (
+    <div ref={list} className="relative" style={{ height: virtualizer.getTotalSize() }}>
+      {virtualizer.getVirtualItems().map((item) => {
+        const row = rows[item.index]
+
+        return (
+          <div
+            key={item.key}
+            ref={virtualizer.measureElement}
+            data-index={item.index}
+            data-category={row.id}
+            className="absolute start-0 top-0 w-full"
+            style={{ transform: `translateY(${String(item.start - margin)}px)` }}
+          >
+            {row.kind === 'title' ? (
+              <div style={{ paddingTop: item.index > 0 ? GAP : 0 }}>
+                <Title title={row.title} />
+              </div>
+            ) : (
+              <div style={{ paddingBottom: GAP }}>
+                <Cards columns={columns}>{row.cards}</Cards>
+              </div>
+            )}
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+/**
+ * The Connectors list: each section's title over its cards, up to three to a row when the window
+ * allows. A long list draws only the rows in view, and card-shaped placeholders hold the place of
+ * the catalog until it arrives.
+ */
+export function CatalogRows({
+  blocks,
+  list = false,
+  loading,
+}: {
+  list?: boolean
+  blocks: readonly CatalogBlock[]
+  loading: boolean
+}) {
+  const frame = useRef<HTMLDivElement>(null)
+  const [measured, setColumns] = useState(3)
+  const columns = list ? 1 : measured
+
+  useLayoutEffect(() => {
+    const node = frame.current
+
+    if (!node) return
+    const measure = () => {
+      if (node.clientWidth > 0) setColumns(columnsFor(node.clientWidth))
+    }
+
+    measure()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(measure)
+
+    observer.observe(node)
+
+    return () => observer.disconnect()
+  }, [])
+  const rows = rowsOf(blocks, columns)
+
+  return (
+    <div ref={frame} className="min-w-0">
+      {rows.length > VIRTUAL_FROM ? (
+        <VirtualRows rows={rows} columns={columns} />
+      ) : (
+        blocks.map(({ id, title, cards }) => (
+          <section key={id} data-category={id} className="pb-6">
+            <Title title={title} />
+            <Cards columns={columns}>{cards.map(({ node }) => node)}</Cards>
+          </section>
+        ))
+      )}
+      {loading && <CardSkeletons columns={columns} count={columns * 4} />}
+    </div>
+  )
+}

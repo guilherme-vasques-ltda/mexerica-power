@@ -1,0 +1,236 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { backendFailure, tagRequest } from '../fetch-error.ts'
+import { catalogDevelopment } from '../mexerica/mcp-catalog.ts'
+
+import { chatHeaders, CLIENT_CAPABILITIES } from './chat-request'
+import {
+  streamErrorContext,
+  CHAT_STREAM_FIRST_BYTE_MAX_ATTEMPTS,
+  effectiveFirstByteTimeout,
+  traceStream,
+} from './chat-shared'
+import { formatAgentLocalError } from './stream-errors'
+
+import type { SignedIn } from '../account-request.ts'
+import type { ChatStreamCtx, StartChatArgs } from './chat-shared'
+
+/**
+ * Issue one chat POST and wait for response headers under the first-byte
+ * deadline. Returns the Response, or null when a terminal error was already
+ * emitted (the caller must stop). Transport failures throw so the caller's
+ * reconnect handling takes over.
+ */
+export async function postChatAttempt(
+  ctx: ChatStreamCtx,
+  args: StartChatArgs,
+  account: SignedIn,
+  attemptAc: AbortController,
+  shouldResume: boolean,
+): Promise<Response | null> {
+  const { streamId, sessionId, teamId, state } = ctx
+  const {
+    messages,
+    locale,
+    url,
+    kubeContext,
+    canvasContext,
+    continueAfterInterruption,
+    resumeReason,
+  } = args
+  const headers = chatHeaders(account)
+
+  if (locale) headers['x-atlas-locale'] = locale
+  if (url) headers['x-atlas-url'] = url
+  if (kubeContext) headers['x-atlas-kube-context'] = kubeContext
+  if (canvasContext) headers['x-atlas-canvas'] = canvasContext
+  if (!shouldResume && !args.computerWait && args.responsesAttachments) {
+    const { version, receipt, turnId } = args.responsesAttachments
+
+    headers['x-mexerica-responses-attachments'] = JSON.stringify({ version, receipt, turnId })
+  }
+  if (!shouldResume && catalogDevelopment(account.api)) headers['x-mexerica-mcp-approval'] = '1'
+  const requestId = tagRequest(headers)
+
+  let firstByteTimedOut = false
+  const effectiveTimeout = effectiveFirstByteTimeout(state.firstByteTimeouts)
+  const firstByteTimer = setTimeout(() => {
+    firstByteTimedOut = true
+    attemptAc.abort()
+  }, effectiveTimeout)
+  let res: Response
+  const attemptStartedAt = Date.now()
+
+  const tail = shouldResume ? [] : messages
+  const baseIndex = shouldResume ? undefined : (state.rebaseBaseIndex ?? args.baseIndex)
+
+  traceStream(
+    'post_attempt',
+    { streamId, sessionId },
+    {
+      resume_from: state.resumeFrom,
+      should_resume: shouldResume,
+      reconnect_attempts: state.reconnectAttempts,
+      first_byte_timeouts: state.firstByteTimeouts,
+      idle_timeouts: state.idleTimeouts,
+      fresh_retry_attempts: state.freshRetryAttempts,
+      message_count: tail.length,
+      base_index: baseIndex ?? 0,
+    },
+  )
+  const path = args.computerWait
+    ? `/agent/conversations/${encodeURIComponent(sessionId)}/computer-waits`
+    : args.requiredReview && !shouldResume
+      ? '/agent/review/chat'
+      : '/agent/chat'
+
+  try {
+    res = await fetch(`${account.api}${path}`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        id: sessionId,
+        teamId,
+        messages: tail,
+        baseIndex: baseIndex && baseIndex > 0 ? baseIndex : undefined,
+        streamId,
+        resume: shouldResume,
+        resumeFrom: state.resumeFrom,
+        credentialAccess: args.credentialAccess,
+        permissionMode: args.permissionMode,
+        agentRuntime: args.agentRuntime,
+        runtimeId: args.runtimeId,
+        initialSessionConfig: args.initialSessionConfig,
+        workspace: args.workspace,
+        planFirst: shouldResume ? undefined : args.planFirst,
+        mexericaProjectId: args.mexericaProjectId,
+        mexericaProjectGroupId: args.mexericaProjectGroupId,
+        // Resolved by the server when this turn is admitted; a resume admits nothing.
+        decisionReplyTo: shouldResume ? undefined : args.decisionReplyTo,
+        // The same intent on every retry, so the server holds the send once (MEP-796).
+        computerWait: shouldResume ? undefined : args.computerWait,
+        offlineComputerPolicy:
+          shouldResume || args.computerWait ? undefined : args.offlineComputerPolicy,
+        // Mexerica (MEP-1539): this reader takes a send refused after the response opened; the
+        // offline outbox, which shares the rest, does not.
+        clientCapabilities: { ...CLIENT_CAPABILITIES, notStored: true },
+        continueAfterInterruption:
+          !shouldResume && continueAfterInterruption && state.resumeFrom === 0 ? true : undefined,
+        resumeReason:
+          !shouldResume && resumeReason && state.resumeFrom === 0 ? resumeReason : undefined,
+      }),
+      signal: attemptAc.signal,
+    })
+  } catch (fetchErr) {
+    if (!firstByteTimedOut || ctx.signal.aborted) {
+      traceStream(
+        'post_failed',
+        { streamId, sessionId },
+        {
+          request_id: requestId,
+          aborted: ctx.signal.aborted,
+          elapsed_ms: Date.now() - attemptStartedAt,
+        },
+        'warn',
+      )
+      throw backendFailure(fetchErr, path, requestId)
+    }
+    state.firstByteTimeouts += 1
+    traceStream(
+      'first_byte_timeout',
+      { streamId, sessionId },
+      {
+        attempt: state.firstByteTimeouts,
+        timeout_ms: effectiveTimeout,
+        resume_from: state.resumeFrom,
+      },
+      'warn',
+    )
+    if (state.firstByteTimeouts > CHAT_STREAM_FIRST_BYTE_MAX_ATTEMPTS) {
+      traceStream(
+        'first_byte_timeout_exhausted',
+        { streamId, sessionId },
+        {
+          attempts: state.firstByteTimeouts,
+        },
+        'warn',
+      )
+      if (await recoverHeldReceipt(ctx, args, account)) return null
+      if (!args.computerWait) {
+        ctx.emit({ type: 'chat-unconfirmed' })
+
+        return null
+      }
+      ctx.emit({
+        type: 'error',
+        error: formatAgentLocalError(
+          `Agent chat request got no response headers within ${String(effectiveTimeout)}ms on ${String(state.firstByteTimeouts)} consecutive attempts.`,
+          streamErrorContext(ctx, 'first_byte_timeout_exhausted', shouldResume),
+        ),
+      })
+
+      return null
+    }
+    console.warn('[agent] chat request got no response headers; retrying', {
+      streamId,
+      sessionId,
+      resumeFrom: state.resumeFrom,
+      attempt: state.firstByteTimeouts,
+    })
+    throw new Error('Chat request received no response headers before the first-byte deadline', {
+      cause: fetchErr,
+    })
+  } finally {
+    clearTimeout(firstByteTimer)
+  }
+  state.firstByteTimeouts = 0
+  traceStream(
+    'response_headers',
+    { streamId, sessionId },
+    {
+      status: res.status,
+      ok: res.ok,
+      ttfb_ms: Date.now() - attemptStartedAt,
+      resume_from: state.resumeFrom,
+    },
+  )
+
+  return res
+}
+
+/** A lost HTTP reply can still be an accepted hold. Read back the same intent. */
+export async function recoverHeldReceipt(
+  ctx: ChatStreamCtx,
+  args: StartChatArgs,
+  account: SignedIn,
+) {
+  const intent = args.computerWait?.intentId
+
+  if (!intent || ctx.signal.aborted) return false
+  const session = encodeURIComponent(ctx.sessionId)
+  const query = new URLSearchParams(ctx.teamId ? { teamId: ctx.teamId } : {})
+  const receipt = await fetch(
+    `${account.api}/agent/conversations/${session}/computer-waits/by-intent/${encodeURIComponent(intent)}?${query}`,
+    {
+      headers: { authorization: `Bearer ${account.token}` },
+      signal: AbortSignal.any([ctx.signal, AbortSignal.timeout(5_000)]),
+    },
+  )
+    .then(async (response) =>
+      response.ok ? ((await response.json()) as Record<string, unknown>) : null,
+    )
+    .catch(() => null)
+
+  const message = args.messages.at(-1) as { id?: unknown } | undefined
+
+  if (
+    ctx.signal.aborted ||
+    !receipt ||
+    receipt.intentId !== intent ||
+    typeof receipt.waitId !== 'string' ||
+    receipt.messageId !== message?.id
+  )
+    return false
+  ctx.emit({ type: 'queued' })
+
+  return true
+}

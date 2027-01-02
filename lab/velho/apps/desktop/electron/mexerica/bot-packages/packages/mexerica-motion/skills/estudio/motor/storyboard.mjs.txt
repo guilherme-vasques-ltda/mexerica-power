@@ -1,0 +1,74 @@
+const margem = 0.05;
+const ms = s => Number(s.toFixed(3));
+const texto = s => typeof s === 'string' && !!s.trim();
+const positivo = s => Number.isFinite(s) && s > 0;
+
+export function storyboardDoPlano(p, nomeVideo) {
+  const vertical = p.formato === '9:16';
+  // O roteiro de apresentador precisa de tempo de leitura para cada inserção.
+  const minimo = Math.min(2.5,p.segundos/3);
+  const cortes = [0,ms(Math.max(minimo,p.segundos*.25)),ms(Math.min(p.segundos-minimo,p.segundos*.7)),p.segundos];
+  const grafismo = p.midia ? 'mídia do plano' : {
+    produto: 'lata com fatias de tangerina', app: 'interface de tarefas', editorial: 'forma radial'
+  }[p.estilo];
+  const ideias = [`Abrir com ${grafismo} e o título`, `Destacar a mensagem em contraste com ${grafismo}`,
+    `Encerrar com a assinatura de ${p.marca}`];
+  return {
+    video: nomeVideo, largura: vertical ? 1080 : 1920, altura: vertical ? 1920 : 1080,
+    duracao: p.segundos, max_cena: 3, min_insercao: 2.5,
+    nota: 'Proposta para vídeo com apresentador. A abertura reserva espaço para o rosto. O layout pode diferir da peça gráfica renderizada. As falas são sugestões de texto.',
+    cenas: [p.titulo, p.destaque, p.final].map((fala, i) => {
+      const inicio = cortes[i], fim = cortes[i+1];
+      const layout = i === 0 ? (vertical ? 'split' : 'wide-split') : (vertical ? 'full' : 'wide');
+      return {
+        id: 'c0' + (i+1), inicio, fim, fala, tipo: 'motion', layout,
+        ideia: `${ideias[i]} — “${fala}”`,
+        beats: {entrada: inicio, texto: ms(inicio + (fim-inicio) * .2)}
+      };
+    })
+  };
+}
+
+export function validarStoryboard(b) {
+  if (!Array.isArray(b?.cenas) || !b.cenas.length || !positivo(b.duracao) || !positivo(b.max_cena))
+    throw Error('Informe cenas, duração e máximo de rosto válidos.');
+  const slots = [], avisos = [], ids = new Set();
+  let anterior;
+  for (const c of b.cenas) {
+    if (!texto(c?.id) || ids.has(c.id)) throw Error('Cena sem ID ou com ID repetido.');
+    ids.add(c.id);
+    const erro = motivo => { throw Error(c.id + ': ' + motivo); };
+    if (!Number.isFinite(c.inicio) || c.inicio < 0 || !positivo(c.fim) || c.fim <= c.inicio)
+      erro('intervalo inválido.');
+    if (Math.abs(c.inicio - (anterior?.fim ?? 0)) > margem) erro('lacuna ou sobreposição na linha do tempo.');
+    const dur = ms(c.fim - c.inicio);
+    if (c.tipo === 'rosto') {
+      if (dur > b.max_cena + margem) erro('rosto acima da duração máxima.');
+      if (anterior?.tipo === 'rosto' && (anterior.zoom ?? 1) === (c.zoom ?? 1)) erro('alterne o zoom do rosto.');
+    } else {
+      if (!['motion','broll'].includes(c.tipo)) erro('tipo de cena inválido.');
+      if (!['full','split','wide','wide-split'].includes(c.layout)) erro('layout inválido.');
+      if (!anterior && !['split','wide-split'].includes(c.layout)) erro('a primeira cena precisa mostrar o rosto.');
+      if (dur < b.min_insercao - margem) avisos.push(c.id + ': inserção curta para leitura.');
+      if (c.tipo === 'motion') {
+        const beats = c.beats === undefined ? {} : c.beats;
+        if (!beats || typeof beats !== 'object' || Array.isArray(beats)) erro('beats inválidos.');
+        const relativos = Object.entries(beats).map(([nome, t]) => {
+          if (!Number.isFinite(t) || t < c.inicio || t > c.fim) erro(`beat ${nome} fora da cena.`);
+          return [nome, ms(t - c.inicio)];
+        });
+        slots.push({id: c.id, layout: c.layout, start: c.inicio, dur, beats: Object.fromEntries(relativos)});
+      } else {
+        if (c.status === 'ok') {
+          if (!texto(c.fonte) || !texto(c.arquivo)) erro('b-roll pronto exige fonte e arquivo.');
+          avisos.push(c.id + ': confirme a existência do arquivo de b-roll na pasta de edição.');
+        }
+        if (anterior?.tipo === 'broll' && c.fonte && c.fonte === anterior.fonte)
+          avisos.push(c.id + ': b-roll consecutivo da mesma fonte.');
+      }
+    }
+    anterior = c;
+  }
+  if (Math.abs(anterior.fim - b.duracao) > margem) throw Error('O final do storyboard difere da duração do vídeo.');
+  return {slots, avisos};
+}

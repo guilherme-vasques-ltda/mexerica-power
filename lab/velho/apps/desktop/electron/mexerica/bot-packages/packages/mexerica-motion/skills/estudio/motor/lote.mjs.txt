@@ -1,0 +1,228 @@
+// O mesmo lote é retomável. A aprovação cobre o briefing e os arquivos enviados.
+// Uma imagem gerada só participa de um pedido posterior após revisão explícita.
+import {createHash,randomUUID} from 'node:crypto';
+import {existsSync,readFileSync,renameSync,statSync,unlinkSync,writeFileSync} from 'node:fs';
+import {dirname,extname,join,resolve} from 'node:path';
+import {conferirPasse} from './fal.mjs';
+import {acompanhar,avisoCartao,conexao as acesso,pedir,simularPedido} from './pedidos.mjs';
+import {lerJSON,local} from './plano.mjs';
+import {planejarProducao} from './producao.mjs';
+
+const tipos={imagem:'image',video:'video',broll:'video',voz:'voice',musica:'music',efeito:'effect'};
+const extensoes={image:'jpg',video:'mp4',voice:'mp3',music:'mp3',effect:'mp3'};
+const sha=valor=>createHash('sha256').update(valor).digest('hex');
+const fila=status=>status==='waiting'||status==='running';
+const pendencia=status=>['sending','verificar','cancelled','failed'].includes(status);
+const exigir=(ok,msg)=>{if(!ok)throw Error(msg)};
+
+function imagem(dir,arquivo){
+  exigir(typeof arquivo==='string' && !/[/\\:\x00-\x1f]/u.test(arquivo),
+    'A imagem precisa estar na mesma pasta do briefing.');
+  const caminho=local(dir,arquivo,['jpg','jpeg','png','webp']);
+  exigir(statSync(caminho).size<=5*1024*1024,'Imagem acima de 5 MiB.');
+  const bytes=readFileSync(caminho);
+  const tipo=extname(caminho).toLowerCase().slice(1).replace(/^jpg$/,'jpeg');
+  return {arquivo,sha256:sha(bytes),url:'data:image/'+tipo+';base64,'+bytes.toString('base64')};
+}
+
+// Um recibo inconsistente interrompe o lote. Não o apague para tentar de novo.
+function estado(dir,resumo){
+  const {id,registro,modelo,tipo,provedor}=resumo;
+  if(!existsSync(join(dir,registro))){
+    const saida=tipo+'-'+id+'.'+extensoes[tipo];
+    return {status:existsSync(join(dir,saida))?'verificar':'previa'};
+  }
+  const r=lerJSON(local(dir,registro,['json']));
+  exigir(r.id===id&&r.modelo===modelo&&r.tipo===tipo&&r.provedor===provedor,
+    'O recibo diverge do pedido. Confira '+registro+'.');
+  const {status,arquivo}=r;
+  const requestId=r.ticket?.request_id;
+  if(status==='done'){
+    const ext=extensoes[tipo];
+    exigir(arquivo===tipo+'-'+id+'.'+ext&&statSync(local(dir,arquivo,[ext])).size>0,
+      'Verifique a saída de '+registro+'.');
+    const detalhes={status,requestId,arquivo};
+    if(tipo==='image')detalhes.sha256=sha(readFileSync(local(dir,arquivo,['jpg'])));
+    return detalhes;
+  }
+  exigir(pendencia(status)||(fila(status)&&provedor==='fal.ai'&&requestId),
+    'Estado de recibo inválido em '+registro+'.');
+  return {status,requestId};
+}
+
+function origem(id,ctx){
+  const {dir,refs,ativos,concluidos}=ctx;
+  const ref=refs.get(id);
+  if(ref){
+    exigir(ref.tipo==='imagem'&&ref.autorizada===true&&ref.envioExterno===true,
+      'Confirme a imagem e o envio externo de '+id+'.');
+    return imagem(dir,ref.arquivo);
+  }
+  const a=ativos.get(id);
+  exigir(a?.tipo==='imagem','Só imagens podem ser entradas de geração. Confira '+id+'.');
+  if(a.modo==='reusar'&&a.depende?.length===1&&refs.has(a.depende[0]))
+    return origem(a.depende[0],ctx);
+  const fonte=concluidos.get(id);
+  exigir(fonte,'Declare '+id+' como referência de imagem ou imagem gerada.');
+  if(a.revisao===undefined)return {pendente:id};
+  const rev=a.revisao;
+  exigir(fonte.status==='done' && rev?.autorizada===true && rev.envioExterno===true &&
+    rev.sha256===fonte.sha256,'Reveja a imagem gerada e sua autorização em '+id+'.');
+  const img=imagem(dir,fonte.arquivo);
+  exigir(img.sha256===rev.sha256,'A imagem mudou após a revisão.');
+  return img;
+}
+
+function preparar(ativo,ctx){
+  const {id,modelo,tipo,custo,duracao,depende}=ativo;
+  const pedido=ctx.ativos.get(id).pedido;
+  exigir(pedido&&typeof pedido.kind==='string'&&pedido.kind===tipos[tipo],
+    'Informe um pedido compatível em '+id+'.');
+  exigir(!Object.keys(pedido).some(k=>k.startsWith('image')),
+    'Declare as imagens em depende, sem URLs ou caminhos no pedido.');
+  exigir(modelo===ativo.modeloSolicitado && custo,'Confirme modelo e preço de '+id+'.');
+  const visual=['image','video'].includes(pedido.kind);
+  if(visual)exigir(pedido.aspect===ctx.formato,'Proporção divergente em '+id+'.');
+  else exigir(!depende.length,'O áudio deste adaptador é gerado apenas a partir de texto.');
+  if(['video','music','effect'].includes(pedido.kind))exigir(duracao&&pedido.seconds===duracao,
+    'Duração divergente em '+id+'.');
+  exigir(depende.length<=16,'Excesso de referências em '+id+'.');
+  const imagens=depende.map(dep=>origem(dep,ctx));
+  const aguarda=imagens.filter(img=>img.pendente).map(img=>img.pendente);
+  // Marcadores exclusivos da validação local permitem checar, por exemplo, a
+  // quantidade de quadros de um vídeo antes mesmo de encomendar a imagem.
+  const teste={...pedido};
+  if(imagens.length)teste.imageUrls=imagens.map(img=>img.url||'https://pendente.example/'+sha(img.pendente));
+  const resumo=simularPedido(teste,ctx.dir);
+  exigir(resumo.modelo===modelo,'O pedido diverge do modelo escolhido para '+id+'.');
+  const unico=pedido.kind==='voice'?simularPedido({language:'pt',...pedido},ctx.dir).id:resumo.id;
+  exigir(!ctx.ids.has(unico),'Pedidos repetidos. Reutilize o mesmo ativo em '+id+'.');
+  ctx.ids.add(unico);
+  const entradas=imagens.map(({arquivo,sha256,pendente})=>pendente?{pendente}:{arquivo,sha256});
+  const info={ativo:id,modelo,tipo,custo,provedor:resumo.provedor,pedido,entradas};
+  if(aguarda.length)return {...info,status:'revisar-imagem',aguarda};
+  return {...info,envio:resumo.envio,bytes:resumo.bytes,id:resumo.id,registro:resumo.registro,...estado(ctx.dir,resumo)};
+}
+
+// A decisão cobre só os pedidos novos da prévia. Se um recibo sumir, não
+// transforme uma retomada em uma nova cobrança.
+function identificar(dir,briefing,pedidos){
+  const entrada=pedidos.map(p=>[p.ativo,p.id,p.entradas]);
+  const base=sha(JSON.stringify({briefing,entrada}));
+  const diario='lote-'+base+'.json';
+  const novos=pedidos.filter(p=>p.status==='previa');
+  const log=existsSync(join(dir,diario))?lerJSON(local(dir,diario,['json'])):
+    {aprovados:novos.map(p=>p.id),iniciados:[]};
+  exigir(Array.isArray(log.aprovados)&&Array.isArray(log.iniciados),'Confira o diário do lote.');
+  for(const item of novos){
+    if(!log.aprovados.includes(item.id)||log.iniciados.includes(item.id))item.status='verificar';
+  }
+  return {diario,id:sha(JSON.stringify([base,log.aprovados]))};
+}
+
+function marcar(dir,diario,id){
+  const destino=join(dir,diario);
+  const log=lerJSON(local(dir,diario,['json']));
+  exigir(log.aprovados.includes(id)&&!log.iniciados.includes(id),'Confira o recibo antes de retomar.');
+  log.iniciados.push(id);
+  const tmp=destino+'.'+randomUUID()+'.tmp';
+  writeFileSync(tmp,JSON.stringify(log),{flag:'wx',mode:0o600});
+  renameSync(tmp,destino);
+}
+
+const abrirDiario=(diario,novos)=>writeFileSync(diario,JSON.stringify({
+  aprovados:novos.map(p=>p.id),iniciados:[],
+}),{flag:'wx',mode:0o600});
+
+function simular(arquivo){
+  const briefing=lerJSON(arquivo);
+  const plano=planejarProducao(briefing);
+  exigir(plano.status==='planejado','Resolva as críticas de producao antes do lote. '+
+    (plano.criticas[0]?.motivo??''));
+  const ctx={
+    dir:dirname(arquivo),formato:plano.formato,ids:new Set(),concluidos:new Map(),
+    ativos:new Map(briefing.ativos.map(a=>[a.id,a])),
+    refs:new Map((briefing.referencias??[]).map(r=>[r.id,r])),
+  };
+  for(const ativo of plano.ativos){
+    if(ativo.modo==='gerar')ctx.concluidos.set(ativo.id,preparar(ativo,ctx));
+  }
+  const pedidos=[...ctx.concluidos.values()];
+  exigir(pedidos.length>0,'O plano não tem gerações ativas.');
+  const {id,diario}=identificar(ctx.dir,briefing,pedidos);
+  const novos=pedidos.filter(p=>p.status==='previa');
+  const custos=new Map();
+  for(const {custo:{valor,unidade}} of novos)
+    custos.set(unidade,Number(((custos.get(unidade)??0)+valor).toPrecision(14)));
+  const status=pedidos.some(p=>pendencia(p.status))?'bloqueado':novos.length?'previa':
+    pedidos.some(p=>fila(p.status))?'aguardando':pedidos.some(p=>p.aguarda)?'revisar-imagem':'done';
+  return {id,diario,status,envios:0,consultas:0,orcamento:plano.orcamento,
+    custoNovos:Object.fromEntries(custos),pedidos};
+}
+
+function conexao(item,opcoes){
+  const fal=item.provedor==='fal.ai';
+  const nome=fal?'FAL_KEY':'ELEVENLABS_API_KEY';
+  const op=(fal?opcoes?.fal:opcoes?.eleven)??opcoes;
+  if(fal&&!op?.key){
+    const {passe}=acesso(true,op);
+    if(passe)return {passe,fetchImpl:op?.fetchImpl};
+  }
+  const key=op?.key??process.env[nome];
+  exigir(typeof key==='string'&&key.trim()&&!/\s/.test(key.trim()),'Configure '+nome+' antes do lote.');
+  return {key,fetchImpl:op?.fetchImpl};
+}
+
+async function enviar(dir,item,op){
+  const arquivo=join(dir,'.lote-'+randomUUID()+'.json');
+  const input={...item.pedido};
+  if(item.entradas.length)input.imageFiles=item.entradas.map(e=>e.arquivo);
+  writeFileSync(arquivo,JSON.stringify(input),{flag:'wx',mode:0o600});
+  try{
+    // pedir valida de novo a identidade, inclusive os bytes lidos neste instante.
+    return await pedir(arquivo,item.id,op);
+  }finally{unlinkSync(arquivo)}
+}
+
+export async function lote(arquivo,aprovacao,opcoes){
+  const caminho=resolve(arquivo);
+  const plano=simular(caminho);
+  if(aprovacao==null)return plano;
+  exigir(aprovacao===plano.id,'A aprovação não corresponde a este lote. Refaça a prévia.');
+  if(['bloqueado','done','revisar-imagem'].includes(plano.status))return plano;
+  const dir=dirname(caminho);
+  const pendentes=plano.pedidos.filter(p=>fila(p.status));
+  const novos=plano.pedidos.filter(p=>p.status==='previa');
+  const trabalho=[...pendentes,...novos];
+  if(opcoes?.key)exigir(new Set(trabalho.map(p=>p.provedor)).size===1,
+    'Use conexões separadas para a fal.ai e a ElevenLabs.');
+  const config=new Map(trabalho.map(item=>[item.id,conexao(item,opcoes)]));
+  const novosFal=novos.filter(p=>p.provedor==='fal.ai');
+  if(novosFal.length&&!await conferirPasse(novosFal,config.get(novosFal[0].id))){
+    // Se a aprovação chegar no meio, só a próxima execução envia.
+    for(const item of novosFal)await enviar(dir,item,{...config.get(item.id),soMostrar:true});
+    return {...simular(caminho),status:'aguardando-aprovacao',aviso:avisoCartao};
+  }
+  const diario=join(dir,plano.diario);
+  if(!existsSync(diario))abrirDiario(diario,novos);
+  let envios=0,consultas=0;
+  for(const item of trabalho){
+    const op=config.get(item.id);
+    if(fila(item.status)){
+      const resultado=await acompanhar(join(dir,item.registro),'consultar',op);
+      consultas++;
+      if(pendencia(resultado.status))break;
+    }else{
+      if(envios||consultas) {
+        const atualizado=simular(caminho);
+        exigir(atualizado.id===aprovacao,'O lote mudou durante a execução. Confira a nova prévia.');
+        if(atualizado.status==='bloqueado')break;
+      }
+      marcar(dir,plano.diario,item.id);
+      const resultado=await enviar(dir,item,op);
+      if(!resultado.reutilizado)envios++;
+      if(pendencia(resultado.status))break;
+    }
+  }
+  return {...simular(caminho),envios,consultas};
+}

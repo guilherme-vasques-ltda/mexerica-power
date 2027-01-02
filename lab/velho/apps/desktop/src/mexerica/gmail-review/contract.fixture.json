@@ -1,0 +1,28 @@
+{
+  "list": {
+    "version": 1,
+    "enabled": true,
+    "pending": [
+      {
+        "approvalId": "8d7f2b0e-2f61-4c55-9a51-2f7f1c0e9a10",
+        "kind": "gmail.send.v1",
+        "revision": "gmail.send.v1:3f9a6c1d0e2b4a5f6c7d8e9f0a1b2c3d4e5f60718293a4b5c6d7e8f9a0b1c2d3",
+        "expiresAt": "2026-12-15T12:10:00.000Z",
+        "from": "dona@exemplo.test",
+        "to": "ana@exemplo.test",
+        "subject": "Relatório semanal",
+        "body": "Olá, Ana.\nSegue o relatório.",
+        "status": "pending"
+      }
+    ],
+    "nextCursor": null,
+    "receipts": [
+      {
+        "approvalId": "1c2d3e4f-5a6b-4c7d-8e9f-0a1b2c3d4e5f",
+        "status": "sent",
+        "at": "2026-12-15T11:59:00.000Z",
+        "code": "sent"
+      }
+    ]
+  }
+}

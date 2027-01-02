@@ -1,0 +1,247 @@
+// What Desktop's "Device apps" screen and card show (MEP-194), apart from React so it can be
+// checked state by state. The apps of each computer are in app-rows.ts.
+import { locale, t } from '../../i18n/index.ts'
+
+import { deviceAppsFor } from './contract.ts'
+import { operationLabel } from './operations.ts'
+
+import type {
+  DeviceAppAccess,
+  DeviceAppId,
+  DeviceAppOffer,
+  DeviceAppsCapabilities,
+  DeviceAppSystemStatus,
+} from './contract.ts'
+
+export function appLabel(app: DeviceAppId): string {
+  return {
+    calendar: t('Calendar|deviceApp'),
+    reminders: t('Reminders|deviceApp'),
+    notes: t('Notes|deviceApp'),
+    contacts: t('Contacts|deviceApp'),
+    location: t('Location|deviceApp'),
+  }[app]
+}
+
+export function accessLabel(access: DeviceAppAccess): string {
+  return {
+    none: t('No access|deviceApp'),
+    read: t('Only view|deviceApp'),
+    readWrite: t('View and create|deviceApp'),
+  }[access]
+}
+
+/** What a Bot can do with an app at this access, in one line; the real operations, no more. */
+export function capabilityText(app: DeviceAppId, access: DeviceAppAccess): string {
+  if (access === 'none') return accessLabel('none')
+  const write = access === 'readWrite'
+
+  return {
+    calendar: write
+      ? t('Can see and add events. To change or delete one, it asks for your approval.')
+      : t('Can see your events.'),
+    reminders: write
+      ? t(
+          'Can see and add reminders. To complete, change or delete one, it asks for your approval.',
+        )
+      : t('Can see your reminders.'),
+    notes: write
+      ? t('Can search, read and add notes. It never changes or deletes notes.')
+      : t('Can search and read your notes.'),
+    contacts: t('Can look up your contacts.'),
+    location: accessLabel(access),
+  }[app]
+}
+
+/** What the person must do when macOS keeps an app from Mexerica; none when macOS allows it. */
+export type MacBlock = { text: string; action: 'ask' | 'settings' | null }
+
+export function macBlock(app: DeviceAppId, system: DeviceAppSystemStatus): MacBlock | null {
+  const v = { app: appLabel(app) }
+
+  switch (system) {
+    case 'authorized':
+      return null
+    case 'not_determined':
+      return {
+        text: t(
+          'macOS has not allowed Mexerica to use {app} yet. It asks once, only when you click.',
+          v,
+        ),
+        action: 'ask',
+      }
+    case 'denied':
+      return {
+        text: t(
+          'macOS blocked {app} for Mexerica. Turn Mexerica on in macOS settings to allow it.',
+          v,
+        ),
+        action: 'settings',
+      }
+    case 'write_only':
+      return {
+        text: t(
+          'macOS only lets Mexerica add items to {app}. To let the Bot read it, choose full access in macOS settings.',
+          v,
+        ),
+        action: 'settings',
+      }
+    case 'restricted':
+      return {
+        text: t(
+          'This Mac does not let Mexerica use {app}: an administrator or parental controls restrict it. It cannot be changed here.',
+          v,
+        ),
+        action: null,
+      }
+    case 'unsupported':
+      return { text: t('{app} is not available on this Mac.', v), action: null }
+  }
+}
+
+/** The same on another computer, where only that computer's own screen can allow it. */
+export function otherMacBlock(
+  app: DeviceAppId,
+  system: DeviceAppSystemStatus,
+  computer: string,
+): MacBlock | null {
+  if (system === 'authorized') return null
+  const v = { app: appLabel(app), computer }
+
+  return {
+    text:
+      system === 'restricted'
+        ? t('An administrator or parental controls on {computer} do not let Mexerica use {app}.', v)
+        : t(
+            'macOS on {computer} does not let Mexerica use {app} yet. Allow it on that computer: it cannot be done from here.',
+            v,
+          ),
+    action: null,
+  }
+}
+
+const listFormat = new Intl.ListFormat(locale, { style: 'long', type: 'conjunction' })
+
+export const nameList = (names: readonly string[]) => listFormat.format(names)
+
+export const appList = (apps: readonly DeviceAppId[]) => nameList(apps.map(appLabel))
+
+/** The apps a Mac can offer: none from an older server or one with them off. */
+export const macApps = (capabilities: DeviceAppsCapabilities): DeviceAppOffer[] =>
+  deviceAppsFor(capabilities, 'macos').filter((offer) => offer.app !== 'location')
+
+/** The card a bot's change or location read waits on, as the server sent it. */
+export type DeviceAppCardView = {
+  cardId: string
+  expiresAt: number
+  app: DeviceAppId
+  operation: string
+  device: string
+  /** For a removal: the title and start the device checks before it deletes. */
+  item?: { title: string; start?: number }
+}
+
+const APPS: ReadonlySet<string> = new Set([
+  'calendar',
+  'reminders',
+  'notes',
+  'contacts',
+  'location',
+])
+
+/** Reads only the card's own fields; a card's arguments are never shown. */
+export function parseDeviceAppCard(input: unknown): DeviceAppCardView | null {
+  const body = (input as { mexericaDeviceApp?: Record<string, unknown> } | null)?.mexericaDeviceApp
+
+  if (!body || typeof body !== 'object') return null
+  const { cardId, expiresAt, app, operation, device } = body
+  const expires = typeof expiresAt === 'string' ? Date.parse(expiresAt) : Number.NaN
+
+  if (
+    typeof cardId !== 'string' ||
+    cardId.length === 0 ||
+    cardId.length > 100 ||
+    !APPS.has(app as string) ||
+    typeof operation !== 'string' ||
+    typeof device !== 'string' ||
+    Number.isNaN(expires)
+  )
+    return null
+
+  const item = cardItem(body.item)
+
+  return {
+    cardId,
+    expiresAt: expires,
+    app: app as DeviceAppId,
+    operation: operation.slice(0, 60),
+    device: device.slice(0, 80),
+    ...(item ? { item } : {}),
+  }
+}
+
+function cardItem(value: unknown): DeviceAppCardView['item'] {
+  const { title, start } = (value ?? {}) as { title?: unknown; start?: unknown }
+
+  if (typeof title !== 'string') return undefined
+  const at = typeof start === 'string' ? Date.parse(start) : Number.NaN
+
+  return { title: title.slice(0, 120), ...(Number.isNaN(at) ? {} : { start: at }) }
+}
+
+const itemDate = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' })
+
+/** The item a removal deletes, in one line: its title and, for an event, when it starts. */
+export function cardItemText(item: DeviceAppCardView['item']): string {
+  if (!item) return ''
+
+  return [item.title, item.start === undefined ? '' : itemDate.format(item.start)]
+    .filter(Boolean)
+    .join(' · ')
+}
+
+export type CardState = 'open' | 'approved' | 'declined' | 'expired'
+
+export function cardState(
+  part: { state: string; output?: unknown },
+  card: DeviceAppCardView,
+  now: number,
+): CardState {
+  if (part.state === 'output-available')
+    return (part.output as { approved?: unknown } | undefined)?.approved === true
+      ? 'approved'
+      : 'declined'
+  if (part.state === 'output-error') return now >= card.expiresAt ? 'expired' : 'declined'
+
+  return now >= card.expiresAt ? 'expired' : 'open'
+}
+
+export function cardStateText(state: CardState): string {
+  return {
+    open: t('Waiting for your answer'),
+    approved: t('Approved once'),
+    declined: t('Not approved. Nothing was changed.'),
+    expired: t('This request expired. Nothing was changed.'),
+  }[state]
+}
+
+/** The card's one sentence, for the screen and VoiceOver alike. */
+export function cardSummary(card: DeviceAppCardView, bot: string): string {
+  return t('{bot} asks to use {app} on {device}: {operation}.', {
+    bot,
+    app: appLabel(card.app),
+    device: card.device,
+    operation: operationLabel(card.operation),
+  })
+}
+
+export type DeviceAppCardPart = {
+  toolName: string
+  state: string
+  input?: unknown
+  output?: unknown
+}
+
+/** A device app card the server published; the bot's own call under the same name is not one. */
+export const isDeviceAppCardPart = (part: DeviceAppCardPart) =>
+  part.toolName === 'device_app' && parseDeviceAppCard(part.input) !== null

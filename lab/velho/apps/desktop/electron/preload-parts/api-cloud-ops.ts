@@ -1,0 +1,264 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { ipcRenderer } from 'electron'
+
+import { withTranscriptTail } from '../agent/transcript-window.ts'
+
+import type { AgentStartArgs } from '../../src/api/agent-chat-types'
+import type { ListConversationsOptions } from '../agent/conversations-list'
+
+export const cloudOpsApi = {
+  cloudProbeCliVersion: (provider: string, probeId?: string) =>
+    ipcRenderer.invoke('cloud:probeCliVersion', provider, probeId),
+  cloudProbeCli: (provider: string) => ipcRenderer.invoke('cloud:probeCli', provider),
+  atlasStartAwsEc2Ssh: (
+    teamId: string,
+    accountId: string,
+    instanceId: string,
+    region?: string,
+    username?: string,
+    roleId?: string,
+  ) =>
+    ipcRenderer.invoke(
+      'atlas:startAwsEc2Ssh',
+      teamId,
+      accountId,
+      instanceId,
+      region,
+      username,
+      roleId,
+    ),
+  atlasListGcpComputeInstances: (teamId: string, projectId: string, serviceAccountId?: string) =>
+    ipcRenderer.invoke('atlas:listGcpComputeInstances', teamId, projectId, serviceAccountId),
+  atlasListGcpMetricDescriptors: (teamId: string, projectId: string, serviceAccountId?: string) =>
+    ipcRenderer.invoke('atlas:listGcpMetricDescriptors', teamId, projectId, serviceAccountId),
+  atlasQueryGcpMetricTimeSeries: (
+    teamId: string,
+    projectId: string,
+    query: unknown,
+    serviceAccountId?: string,
+  ) =>
+    ipcRenderer.invoke(
+      'atlas:queryGcpMetricTimeSeries',
+      teamId,
+      projectId,
+      query,
+      serviceAccountId,
+    ),
+  atlasListGcpMonitoringDashboards: (
+    teamId: string,
+    projectId: string,
+    serviceAccountId?: string,
+  ) => ipcRenderer.invoke('atlas:listGcpMonitoringDashboards', teamId, projectId, serviceAccountId),
+  atlasGetGcpMonitoringDashboard: (
+    teamId: string,
+    projectId: string,
+    dashboardId: string,
+    serviceAccountId?: string,
+  ) =>
+    ipcRenderer.invoke(
+      'atlas:getGcpMonitoringDashboard',
+      teamId,
+      projectId,
+      dashboardId,
+      serviceAccountId,
+    ),
+  atlasQueryGcpMonitoringDashboardWidget: (
+    teamId: string,
+    projectId: string,
+    dashboardId: string,
+    widgetRef: string,
+    query: unknown,
+    serviceAccountId?: string,
+  ) =>
+    ipcRenderer.invoke(
+      'atlas:queryGcpMonitoringDashboardWidget',
+      teamId,
+      projectId,
+      dashboardId,
+      widgetRef,
+      query,
+      serviceAccountId,
+    ),
+  atlasListGcpCloudRunServices: (teamId: string, projectId: string, serviceAccountId?: string) =>
+    ipcRenderer.invoke('atlas:listGcpCloudRunServices', teamId, projectId, serviceAccountId),
+  atlasStartGcpComputeSsh: (
+    teamId: string,
+    projectId: string,
+    name: string,
+    zone: string,
+    serviceAccountId?: string,
+  ) =>
+    ipcRenderer.invoke('atlas:startGcpComputeSsh', teamId, projectId, name, zone, serviceAccountId),
+  atlasUseAwsCluster: (
+    teamId: string,
+    accountId: string,
+    name: string,
+    region?: string,
+    roleId?: string,
+  ) => ipcRenderer.invoke('atlas:useAwsCluster', teamId, accountId, name, region, roleId),
+  atlasUseGcpCluster: (
+    teamId: string,
+    projectId: string,
+    name: string,
+    location?: string,
+    serviceAccountId?: string,
+  ) =>
+    ipcRenderer.invoke('atlas:useGcpCluster', teamId, projectId, name, location, serviceAccountId),
+  atlasUseOnpremCluster: (teamId: string, clusterId: string) =>
+    ipcRenderer.invoke('atlas:useOnpremCluster', teamId, clusterId),
+  atlasListOnpremClusters: (teamId: string) =>
+    ipcRenderer.invoke('atlas:listOnpremClusters', teamId),
+  atlasEnrolOnpremCluster: (teamId: string, label: string) =>
+    ipcRenderer.invoke('atlas:enrolOnpremCluster', teamId, label),
+  atlasOnpremClusterConnection: (teamId: string, clusterId: string) =>
+    ipcRenderer.invoke('atlas:onpremClusterConnection', teamId, clusterId),
+  atlasOnpremClusterAccess: (teamId: string, clusterId: string) =>
+    ipcRenderer.invoke('atlas:onpremClusterAccess', teamId, clusterId),
+  atlasSetOnpremClusterKubeconfig: (teamId: string, clusterId: string, kubeconfig: string) =>
+    ipcRenderer.invoke('atlas:setOnpremClusterKubeconfig', teamId, clusterId, kubeconfig),
+  atlasDeleteOnpremCluster: (teamId: string, clusterId: string) =>
+    ipcRenderer.invoke('atlas:deleteOnpremCluster', teamId, clusterId),
+  atlasListGrafanaInstances: (teamId: string) =>
+    ipcRenderer.invoke('atlas:listGrafanaInstances', teamId),
+  atlasBindGrafanaInstance: (teamId: string, name: string, grafanaUrl: string, saToken: string) =>
+    ipcRenderer.invoke('atlas:bindGrafanaInstance', teamId, name, grafanaUrl, saToken),
+  atlasUnbindGrafanaInstance: (teamId: string, instanceId: string) =>
+    ipcRenderer.invoke('atlas:unbindGrafanaInstance', teamId, instanceId),
+  atlasGrafanaProxy: (
+    teamId: string,
+    instanceId: string,
+    method: string,
+    path: string,
+    body?: unknown,
+  ) => ipcRenderer.invoke('atlas:grafanaProxy', teamId, instanceId, method, path, body),
+  atlasListGithubInstallations: (teamId: string) =>
+    ipcRenderer.invoke('atlas:listGithubInstallations', teamId),
+  atlasUnbindGithubInstallation: (teamId: string, installationId: number) =>
+    ipcRenderer.invoke('atlas:unbindGithubInstallation', teamId, installationId),
+  atlasListGithubRepositories: (teamId: string, installationId: number) =>
+    ipcRenderer.invoke('atlas:listGithubRepositories', teamId, installationId),
+  atlasListGithubPulls: (
+    teamId: string,
+    installationId: number,
+    owner: string,
+    repo: string,
+    state: 'open' | 'closed' | 'all',
+  ) => ipcRenderer.invoke('atlas:listGithubPulls', teamId, installationId, owner, repo, state),
+  atlasGetGithubPull: (
+    teamId: string,
+    installationId: number,
+    owner: string,
+    repo: string,
+    pullNumber: number,
+  ) => ipcRenderer.invoke('atlas:getGithubPull', teamId, installationId, owner, repo, pullNumber),
+  atlasListGithubActionRuns: (
+    teamId: string,
+    installationId: number,
+    owner: string,
+    repo: string,
+    page: number,
+  ) => ipcRenderer.invoke('atlas:listGithubActionRuns', teamId, installationId, owner, repo, page),
+  atlasListGitlabBindings: (teamId: string) =>
+    ipcRenderer.invoke('atlas:listGitlabBindings', teamId),
+  atlasUnbindGitlab: (teamId: string, bindingId: string) =>
+    ipcRenderer.invoke('atlas:unbindGitlab', teamId, bindingId),
+  atlasListGitlabNamespaces: (teamId: string) =>
+    ipcRenderer.invoke('atlas:listGitlabNamespaces', teamId),
+  atlasListGitlabProjects: (teamId: string, bindingId: string, namespaceFullPath?: string) =>
+    ipcRenderer.invoke('atlas:listGitlabProjects', teamId, bindingId, namespaceFullPath),
+  atlasListGitlabMergeRequests: (
+    teamId: string,
+    bindingId: string,
+    projectId: number,
+    state: 'opened' | 'closed' | 'merged' | 'all',
+  ) => ipcRenderer.invoke('atlas:listGitlabMergeRequests', teamId, bindingId, projectId, state),
+  atlasListGitlabPipelines: (teamId: string, bindingId: string, projectId: number, page: number) =>
+    ipcRenderer.invoke('atlas:listGitlabPipelines', teamId, bindingId, projectId, page),
+  atlasListTeamConnectors: (teamId: string) =>
+    ipcRenderer.invoke('atlas:listTeamConnectors', teamId),
+  atlasListLinearWorkspaces: (teamId: string) =>
+    ipcRenderer.invoke('atlas:listLinearWorkspaces', teamId),
+  atlasUnbindLinear: (teamId: string, bindingId: string) =>
+    ipcRenderer.invoke('atlas:unbindLinear', teamId, bindingId),
+  atlasGetLinearIssue: (teamId: string, bindingId: string, identifier: string) =>
+    ipcRenderer.invoke('atlas:getLinearIssue', teamId, bindingId, identifier),
+  atlasListLinearTeams: (teamId: string, bindingId: string) =>
+    ipcRenderer.invoke('atlas:listLinearTeams', teamId, bindingId),
+  atlasListLinearTeamIssues: (
+    teamId: string,
+    bindingId: string,
+    linearTeamId: string,
+    cursor?: string,
+  ) => ipcRenderer.invoke('atlas:listLinearTeamIssues', teamId, bindingId, linearTeamId, cursor),
+  atlasListJiraSites: (teamId: string) => ipcRenderer.invoke('atlas:listJiraSites', teamId),
+  atlasUnbindJira: (teamId: string, bindingId: string) =>
+    ipcRenderer.invoke('atlas:unbindJira', teamId, bindingId),
+  atlasListAsanaAccounts: (teamId: string) => ipcRenderer.invoke('atlas:listAsanaAccounts', teamId),
+  atlasUnbindAsana: (teamId: string, bindingId: string) =>
+    ipcRenderer.invoke('atlas:unbindAsana', teamId, bindingId),
+  atlasListSentryAccounts: (teamId: string) =>
+    ipcRenderer.invoke('atlas:listSentryAccounts', teamId),
+  atlasUnbindSentry: (teamId: string, bindingId: string) =>
+    ipcRenderer.invoke('atlas:unbindSentry', teamId, bindingId),
+  agentStart: (args: Omit<AgentStartArgs, 'messages'> & { messages: { role?: unknown }[] }) =>
+    ipcRenderer.invoke('agent:start', withTranscriptTail(args)),
+  agentSetVisibleSessions: (sessionIds: string[]) =>
+    ipcRenderer.invoke('agent:setVisibleSessions', sessionIds),
+  agentNotifyStopped: (args: Record<string, unknown>) =>
+    ipcRenderer.invoke('agent:notifyStopped', args),
+  agentAbort: (streamId: string) => ipcRenderer.invoke('agent:abort', streamId),
+  agentReportFailure: (streamId: string, payload: Record<string, unknown>) =>
+    ipcRenderer.invoke('agent:reportFailure', streamId, payload),
+  agentAbortClientTools: (sessionId: string) =>
+    ipcRenderer.invoke('agent:abortClientTools', sessionId),
+  agentExecuteClientTool: (args: {
+    sessionId: string
+    toolCallId: string
+    toolName: string
+    input: unknown
+  }) => ipcRenderer.invoke('agent:executeClientTool', args),
+  agentListConversations: (teamId: string, options?: ListConversationsOptions) =>
+    ipcRenderer.invoke('agent:listConversations', teamId, options),
+  agentRenameConversation: (sessionId: string, title: string, teamId?: string) =>
+    ipcRenderer.invoke('agent:renameConversation', sessionId, title, teamId),
+  agentSetConversationAvatar: (sessionId: string, ...rest: [string | null, string?, string?]) =>
+    ipcRenderer.invoke('agent:setConversationAvatar', sessionId, ...rest),
+  agentSetSuggestedBotFace: (sessionId: string, avatar: string, teamId: string) =>
+    ipcRenderer.invoke('agent:setSuggestedBotFace', sessionId, avatar, teamId),
+  agentSetConversationArchived: (sessionId: string, archived: boolean, teamId?: string) =>
+    ipcRenderer.invoke('agent:setConversationArchived', sessionId, archived, teamId),
+  agentSetConversationLifecycle: (
+    sessionId: string,
+    change: import('../../shared/mexerica/conversation-lifecycle.ts').ConversationLifecycleChange,
+    teamId?: string,
+  ) => ipcRenderer.invoke('agent:setConversationLifecycle', sessionId, change, teamId),
+  agentGetConversationLifecycle: (sessionId: string, teamId?: string, taskCompletion?: boolean) =>
+    ipcRenderer.invoke('agent:getConversationLifecycle', sessionId, teamId, taskCompletion),
+  agentSetConversationWatched: (sessionId: string, watching: boolean, teamId?: string) =>
+    ipcRenderer.invoke('agent:setConversationWatched', sessionId, watching, teamId),
+  agentUnlinkConversationParent: (sessionId: string, teamId?: string) =>
+    ipcRenderer.invoke('agent:unlinkConversationParent', sessionId, teamId),
+  agentMarkConversationRead: (...args: [string, number, teamId?: string, markVersion?: number]) =>
+    ipcRenderer.invoke('agent:markConversationRead', ...args),
+  agentCancelRuntime: (sessionId: string, teamId?: string) =>
+    ipcRenderer.invoke('agent:cancelRuntime', sessionId, teamId),
+  agentRetractMessage: (sessionId: string, messageId: string, teamId?: string) =>
+    ipcRenderer.invoke('agent:retractMessage', sessionId, messageId, teamId),
+  agentSteerConversation: (
+    sessionId: string,
+    text: string,
+    teamId?: string,
+    groupId?: string,
+    queuedId?: string,
+  ) => ipcRenderer.invoke('agent:steerConversation', sessionId, text, teamId, groupId, queuedId),
+  agentSaveSecret: (sessionId: string, name: string, value: string, teamId?: string) =>
+    ipcRenderer.invoke('agent:saveSecret', sessionId, name, value, teamId),
+  agentSlackPickup: (sessionId: string, teamId?: string) =>
+    ipcRenderer.invoke('agent:slackPickup', sessionId, teamId),
+  agentListQueue: (sessionId: string, teamId?: string) =>
+    ipcRenderer.invoke('agent:listQueue', sessionId, teamId),
+  agentUnqueueMessage: (sessionId: string, messageId: string, teamId?: string) =>
+    ipcRenderer.invoke('agent:unqueueMessage', sessionId, messageId, teamId),
+  agentReorderQueue: (sessionId: string, ids: string[], teamId?: string) =>
+    ipcRenderer.invoke('agent:reorderQueue', sessionId, ids, teamId),
+}

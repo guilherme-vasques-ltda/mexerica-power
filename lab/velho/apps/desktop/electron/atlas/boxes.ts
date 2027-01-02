@@ -1,0 +1,294 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { signedIn, stillCurrent } from '../account-request.ts'
+import { requireBoxes } from '../mexerica/box-availability.ts'
+import { localizeDesktopOpenError } from '../mexerica/desktop-permission-error.ts'
+import { desktopPath } from '../runtime-desktop-path.ts'
+
+import { call } from './client.ts'
+import { buildAtlasError } from './error.ts'
+
+import type {
+  AgentDevice,
+  BillingSummary,
+  BoxAccess,
+  BoxSize,
+  BoxUsage,
+  BoxUsageHistory,
+  DeviceAgentInstance,
+  InstaboxAccount,
+  LocalAgentProvider,
+  UnsentWork,
+} from '../../src/api/device-types.ts'
+import type { SignedIn } from '../account-request.ts'
+
+export { listAgentDevices } from '../mexerica/box-availability.ts'
+export { boxJoinToken } from '../mexerica/join-token.ts'
+
+// Boxes belong to a team: every Box route is scoped to the page's team.
+const deviceRoute = (deviceId: string, teamId: string) =>
+  `/agent/devices/${encodeURIComponent(deviceId)}?teamId=${encodeURIComponent(teamId)}`
+const box = (deviceId: string, action: string, teamId: string) =>
+  `/agent/devices/${encodeURIComponent(deviceId)}/box${action}?teamId=${encodeURIComponent(teamId)}`
+
+export async function createBox(
+  label?: string,
+  teamId?: string,
+  vcpus?: number,
+  access?: BoxAccess,
+  instaboxAccountId?: string,
+): Promise<AgentDevice> {
+  return call(
+    'POST',
+    '/agent/devices/boxes',
+    {
+      ...(label ? { label } : {}),
+      ...(teamId ? { teamId } : {}),
+      ...(vcpus ? { vcpus } : {}),
+      ...(access ? { access } : {}),
+      ...(instaboxAccountId ? { instaboxAccountId } : {}),
+    },
+    // As long as the proxy in front of the backend waits: the create reads instabox, then waits
+    // up to 10 s for it to accept or refuse the order. Giving up sooner could hide a Box it made.
+    { account: await requireBoxes(), retry: false, timeoutMs: 60_000, noRedirect: true },
+  )
+}
+
+// A team's own instabox accounts, which bill the Boxes made on them.
+const instabox = (teamId: string, accountId?: string) => {
+  const base = `/teams/${encodeURIComponent(teamId)}/instabox-accounts`
+
+  return accountId ? `${base}/${encodeURIComponent(accountId)}` : base
+}
+
+export async function listInstaboxAccounts(teamId: string): Promise<InstaboxAccount[]> {
+  return (await call<{ accounts: InstaboxAccount[] }>('GET', instabox(teamId))).accounts
+}
+export async function bindInstaboxAccount(
+  teamId: string,
+  label: string,
+  apiKey: string,
+): Promise<InstaboxAccount> {
+  return call(
+    'POST',
+    instabox(teamId),
+    { label, apiKey },
+    {
+      account: await requireBoxes(),
+      retry: false,
+      noRedirect: true,
+    },
+  )
+}
+export async function unbindInstaboxAccount(teamId: string, accountId: string): Promise<void> {
+  await call<void>('DELETE', instabox(teamId, accountId), undefined, { retry: false })
+}
+/** A new API key for the same account, so its computers stay on it. */
+export async function replaceInstaboxKey(
+  teamId: string,
+  accountId: string,
+  apiKey: string,
+): Promise<void> {
+  await call<void>('PUT', `${instabox(teamId, accountId)}/key`, { apiKey }, { retry: false })
+}
+/** The sizes a Box on this account can have, smallest first. */
+export async function instaboxAccountSizes(teamId: string, accountId: string) {
+  return (await call<{ sizes: BoxSize[] }>('GET', instabox(teamId, accountId))).sizes
+}
+/** Add another agent on a device: the Box records it pending and answers at once; it exists once signed in.
+ *  Without a label it takes its provider's name. */
+export function createDeviceAgent(
+  deviceId: string,
+  teamId: string,
+  provider: LocalAgentProvider,
+  label?: string,
+): Promise<DeviceAgentInstance> {
+  return call(
+    'POST',
+    `/agent/devices/${encodeURIComponent(deviceId)}/agents`,
+    { teamId, provider, ...(label ? { label } : {}) },
+    { retry: false },
+  )
+}
+/** Drop an added agent and its sign-in. The Box first lets a still-starting one finish starting. */
+export function removeDeviceAgent(
+  deviceId: string,
+  teamId: string,
+  instanceId: string,
+  /** The computer is offline: the agent leaves now and the computer deletes it later. */
+  offline = false,
+): Promise<void> {
+  return call(
+    'DELETE',
+    `/agent/devices/${encodeURIComponent(deviceId)}/agents/${encodeURIComponent(instanceId)}?teamId=${encodeURIComponent(teamId)}${offline ? '&force=true' : ''}`,
+    undefined,
+    { retry: false, timeoutMs: 50_000 },
+  )
+}
+export function pauseBox(deviceId: string, teamId: string): Promise<AgentDevice> {
+  return call('POST', box(deviceId, '/pause', teamId), undefined, { retry: false })
+}
+export async function resumeBox(deviceId: string, teamId: string): Promise<AgentDevice> {
+  return call('POST', box(deviceId, '/resume', teamId), undefined, {
+    account: await requireBoxes(),
+    retry: false,
+    noRedirect: true,
+  })
+}
+/** `agent` is an added agent's instance id, or the provider for the computer's own. An
+ *  empty label gives it back its default name. */
+export function renameDeviceAgent(
+  deviceId: string,
+  teamId: string,
+  agent: string,
+  label: string,
+): Promise<{ ok: true }> {
+  return call(
+    'PATCH',
+    `/agent/devices/${encodeURIComponent(deviceId)}/agents/${encodeURIComponent(agent)}`,
+    { teamId, label },
+    { retry: false },
+  )
+}
+export function setBoxAccess(
+  deviceId: string,
+  teamId: string,
+  access: { everyone: boolean; userIds: string[] },
+): Promise<unknown> {
+  return call('PUT', box(deviceId, '/access', teamId), access, { retry: false })
+}
+export function renameBox(deviceId: string, teamId: string, label: string): Promise<{ ok: true }> {
+  return call('PATCH', deviceRoute(deviceId, teamId), { label }, { retry: false })
+}
+/** Has the conversation's Box hold a desktop for it, or with `runtime/<id>` a computer its own screen. */
+export async function openSessionDesktop(
+  teamId: string,
+  sessionId: string,
+): Promise<{ display: number }> {
+  return call<{ display: number }>(
+    'POST',
+    `/teams/${encodeURIComponent(teamId)}/runtime-desktop/${desktopPath(sessionId)}`,
+    undefined,
+    { retry: false },
+  ).catch((error: unknown) => {
+    throw localizeDesktopOpenError(error)
+  })
+}
+/** What deleting it would lose; it is never woken to answer. */
+export function boxUnsent(deviceId: string, teamId: string): Promise<{ unsent: UnsentWork }> {
+  return call('GET', box(deviceId, '/unsent', teamId), undefined, { retry: false })
+}
+/** Deletes a Box; `machineLeft` when instabox could not stop its machine, which may still run. */
+export function deleteBox(
+  deviceId: string,
+  teamId: string,
+): Promise<{ ok: true; machineLeft?: true }> {
+  return call('DELETE', box(deviceId, '', teamId), undefined, { retry: false })
+}
+
+/** Restarts the caller's other computer into the Nuphos Desktop update it downloaded. */
+export function updateDeviceApp(deviceId: string, teamId: string): Promise<{ version: string }> {
+  return call(
+    'POST',
+    `/teams/${encodeURIComponent(teamId)}/computers/${encodeURIComponent(deviceId)}/app-update`,
+    undefined,
+    { retry: false },
+  )
+}
+
+/** Frees a Box's disk of the caches its tools rebuild; whoever manages it may ask. */
+export function clearBoxCaches(deviceId: string, teamId: string): Promise<{ ok: true }> {
+  return call(
+    'POST',
+    `/teams/${encodeURIComponent(teamId)}/computers/${encodeURIComponent(deviceId)}/clear-caches`,
+    undefined,
+    { retry: false },
+  )
+}
+
+/** Forgets an offline computer; the backend refuses Boxes and computers that are online. */
+export function removeDevice(deviceId: string, teamId: string): Promise<{ ok: true }> {
+  return call('DELETE', deviceRoute(deviceId, teamId), undefined, { retry: false })
+}
+
+export function getBoxUsage(teamId: string): Promise<BoxUsage> {
+  return call('GET', `/teams/${encodeURIComponent(teamId)}/box-usage`)
+}
+
+export function getBoxUsageHistory(
+  teamId: string,
+  range: '1d' | '7d' | '30d',
+): Promise<BoxUsageHistory> {
+  return call('GET', `/teams/${encodeURIComponent(teamId)}/box-usage/history?range=${range}`)
+}
+
+/** What the billing service's errors (`{ error }` only) mean to the user. */
+const BILLING_ERRORS: Record<string, string> = {
+  checkout_in_progress: 'A checkout for this team is already in progress; try again shortly',
+  forbidden: 'Only team administrators can manage billing',
+  no_customer: 'Choose a plan first',
+}
+
+/**
+ * Calls the billing service, a separate origin whose CORS takes only Authorization
+ * and Content-Type, hence a plain fetch. Answers the error code instead of throwing it.
+ */
+async function billing(
+  account: SignedIn,
+  teamId: string,
+  method: 'GET' | 'POST',
+  page: string,
+  body?: unknown,
+) {
+  const { billingUrl } = await call<BoxUsage>(
+    'GET',
+    `/teams/${encodeURIComponent(teamId)}/box-usage`,
+    undefined,
+    page === 'checkout' ? { account, noRedirect: true, retry: false } : { account },
+  )
+
+  stillCurrent(account)
+  if (!billingUrl) throw new Error('This deployment has no billing service')
+  const response = await fetch(`${billingUrl}/teams/${encodeURIComponent(teamId)}/${page}`, {
+    method,
+    signal: account.signal,
+    headers: {
+      Authorization: `Bearer ${account.token}`,
+      'Content-Type': 'application/json',
+    },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  })
+  const json = (await response.json().catch(() => ({}))) as { error?: string }
+
+  return response.ok
+    ? { ok: true as const, value: json as unknown }
+    : { ok: false as const, error: json.error ?? `billing_${String(response.status)}` }
+}
+
+function billingError(error: string): Error {
+  return buildAtlasError(BILLING_ERRORS[error] ?? `Billing answered ${error}`, error)
+}
+
+/** Checkout for a `vcpus` plan, or the portal without one or for a team that already has one. */
+export async function boxBillingPage(teamId: string, vcpus?: number): Promise<{ url: string }> {
+  const account = vcpus === undefined ? await signedIn() : await requireBoxes()
+  let page =
+    vcpus === undefined
+      ? await billing(account, teamId, 'POST', 'portal')
+      : await billing(account, teamId, 'POST', 'checkout', {
+          plan: `nuphos_box_${String(vcpus)}vcpu_monthly`,
+        })
+
+  if (!page.ok && page.error === 'already_subscribed')
+    page = await billing(account, teamId, 'POST', 'portal')
+  if (!page.ok) throw billingError(page.error)
+
+  return page.value as { url: string }
+}
+
+export async function boxBillingSummary(teamId: string): Promise<BillingSummary> {
+  const summary = await billing(await signedIn(), teamId, 'GET', 'subscription')
+
+  if (!summary.ok) throw billingError(summary.error)
+
+  return summary.value as BillingSummary
+}

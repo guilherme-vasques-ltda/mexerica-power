@@ -1,0 +1,171 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
+import { agentAccount } from './http.ts'
+
+import type { AgentStartArgs } from '../../src/api/agent-chat-types.ts'
+import type { AgentErrorContext } from './stream-errors.ts'
+
+export const CHAT_STREAM_RECONNECT_BASE_MS = 500
+export const CHAT_STREAM_RECONNECT_MAX_MS = 5_000
+export const CHAT_STREAM_RECONNECT_MAX_ATTEMPTS = 20
+// Bounded budget for following after mid-stream errors.
+export const CHAT_STREAM_FRESH_RETRY_MAX_ATTEMPTS = 3
+export const CHAT_INITIAL_GATEWAY_RETRY_MAX_ATTEMPTS = 3
+export const CHAT_INITIAL_GATEWAY_RETRY_BASE_MS = 700
+export const CHAT_INITIAL_GATEWAY_RETRY_MAX_MS = 5_000
+// First-byte deadline for each chat POST. The backend flushes SSE headers with
+// an immediate heartbeat, so a healthy request answers within ~1 RTT; without
+// this deadline a request blackholed by a dead connection or proxy rides
+// undici's 300s default headersTimeout while the UI sits on "Connecting…".
+// Timed-out attempts reconnect (resume-first) with the usual backoff, on
+// their own budget like idle timeouts.
+export const CHAT_STREAM_FIRST_BYTE_TIMEOUT_MS = 5_000
+export const CHAT_STREAM_FIRST_BYTE_MAX_ATTEMPTS = 10
+/** Escalating deadline: backs off on retries, caps at 30s. */
+export function effectiveFirstByteTimeout(consecutiveTimeouts: number): number {
+  return CHAT_STREAM_FIRST_BYTE_TIMEOUT_MS + Math.min(consecutiveTimeouts * 3_000, 25_000)
+}
+// A fresh turn's first SSE frame lands sub-second when healthy (the backend
+// flushes a phase frame at run registration), so a still-frameless turn this
+// far in means a stalled or blackholed transport. Beacon it server-side even
+// though the retries may yet recover it — a self-healed stall is otherwise
+// invisible to alerting.
+export const CHAT_STREAM_CONNECT_STALL_BEACON_MS = 15_000
+export const AGENT_STREAM_DONE_EVENT = 'atlas-stream-done'
+export const AGENT_TURN_COMPLETE_EVENT = 'atlas-turn-complete'
+// Silence (no frames, not even the ~5s heartbeat) past this means the stream
+// is dead; must stay well above the backend's 5s heartbeat interval.
+export const CHAT_STREAM_IDLE_TIMEOUT_MS = 45_000
+// The idle timer above treats ANY bytes as life, heartbeats included — which is
+// exactly how a run whose producer died stays "healthy" forever: the backend
+// keeps heartbeating a stream that will never carry another frame, so the
+// transport never reconnects and never errors, and the user watches a turn that
+// is already over. This second, much longer deadline is reset only by real SSE
+// frames, so it is the one that can tell "slow" apart from "gone". It must stay
+// above the longest legitimate gap between frames (a long tool call still emits
+// tool_call_update frames, and the backend's own prompt cap is ~32min).
+export const CHAT_STREAM_NO_CONTENT_TIMEOUT_MS = 40 * 60_000
+// A dead backend idles out on every reconnect too, so cap idle timeouts on
+// their own small budget — surface an error in ~3×45s instead of riding the
+// full 20-slot transport reconnect budget (~15min).
+export const CHAT_STREAM_IDLE_MAX_ATTEMPTS = 3
+
+export type StartChatArgs = AgentStartArgs
+
+export type ChatStreamState = {
+  aborted: boolean
+  completedSuccessfully: boolean
+  resumeFrom: number
+  reconnectAttempts: number
+  idleTimeouts: number
+  firstByteTimeouts: number
+  terminalEventDetected: boolean
+  forceFreshStart: boolean
+  freshRetryAttempts: number
+  initialGatewayRetryAttempts: number
+  // The server's stored message count from a 409 transcript_out_of_sync
+  // rejection. When set, the next attempt claims this as its baseIndex
+  // ("rebase onto the server's count") instead of the local arithmetic —
+  // recovers sessions whose local count drifted from the store. One attempt
+  // only; a second 409 surfaces the error.
+  rebaseBaseIndex: number | undefined
+}
+
+export type ChatStreamCtx = {
+  streamId: string
+  sessionId: string
+  teamId?: string
+  explicitResume: boolean
+  signal: AbortSignal
+  emit: (event: unknown) => void
+  noteFirstFrame: () => void
+  state: ChatStreamState
+  /** Mexerica (MEP-1866): keeps a message the AI or a stopping server refused, to send it by itself. */
+  keepRefused?: (why: 'busy' | 'draining') => Promise<boolean>
+}
+
+/** Where a turn stood when it failed, for the diagnostics line of its error. */
+export function streamErrorContext(
+  { streamId, sessionId, teamId, explicitResume, state }: ChatStreamCtx,
+  phase: string,
+  shouldResume?: boolean,
+): AgentErrorContext {
+  return {
+    phase,
+    streamId,
+    sessionId,
+    teamId,
+    resumeFrom: state.resumeFrom,
+    reconnectAttempts: state.reconnectAttempts,
+    freshRetryAttempts: state.freshRetryAttempts,
+    explicitResume,
+    shouldResume,
+  }
+}
+
+export function createChatStreamState(resumeFrom: number): ChatStreamState {
+  return {
+    aborted: false,
+    completedSuccessfully: false,
+    resumeFrom,
+    reconnectAttempts: 0,
+    idleTimeouts: 0,
+    firstByteTimeouts: 0,
+    terminalEventDetected: false,
+    forceFreshStart: false,
+    freshRetryAttempts: 0,
+    initialGatewayRetryAttempts: 0,
+    rebaseBaseIndex: undefined,
+  }
+}
+
+// Beacon a terminal client-side failure (auto-resume exhausted, etc.) to the
+// backend so the give-up is recorded server-side (stdout + OTel + MongoDB).
+// Best-effort and fire-and-forget — telemetry must never block the UI.
+export function reportFailure(streamId: string, payload: Record<string, unknown>): void {
+  void (async () => {
+    const account = await agentAccount().catch(() => null)
+
+    if (!account) return
+    try {
+      await fetch(`${account.api}/agent/chat/${encodeURIComponent(streamId)}/report-failure`, {
+        method: 'POST',
+        headers: { authorization: `Bearer ${account.token}`, 'content-type': 'application/json' },
+        signal: account.signal,
+        body: JSON.stringify(payload),
+      })
+    } catch {
+      // Best effort: the failure is already surfaced.
+    }
+  })()
+}
+
+/**
+ * One breadcrumb per transition in a chat stream's life.
+ *
+ * This layer — the only one that actually issues the POST, retries it, and
+ * times it out — is the only place a turn that dies here can be seen: the
+ * backend never saw a request, and the renderer only reports once it gives up,
+ * which a stuck turn never does.
+ *
+ * Without `beacon` a transition stays here. With it, it is POSTed to
+ * the backend so the breadcrumb lands in the same Tempo trace as the
+ * server-side turn — reserved for transitions that mean something is wrong,
+ * because each one is its own HTTP request.
+ */
+export function traceStream(
+  event: string,
+  ctx: { streamId: string; sessionId: string },
+  properties?: Record<string, unknown>,
+  beacon?: 'info' | 'warn',
+): void {
+  if (beacon) {
+    reportFailure(ctx.streamId, {
+      sessionId: ctx.sessionId,
+      phase: event,
+      level: beacon,
+      message: `agent stream: ${event}`,
+      detail: properties ?? null,
+    })
+  }
+}

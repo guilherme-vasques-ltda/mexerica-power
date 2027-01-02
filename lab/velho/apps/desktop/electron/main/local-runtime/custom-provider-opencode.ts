@@ -1,0 +1,73 @@
+// OpenCode's own entry for a keyless local gateway in its opencode.json, kept in step with the saved one.
+
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import path from 'node:path'
+
+import { isCompatibleConnection, isKeylessOpenCode } from '../mexerica/compatible-connection.ts'
+
+import { OPENCODE_PROVIDER_ID, opencodeModel, readCustomProviders } from './custom-provider.ts'
+
+import type { CustomProvider } from './custom-provider.ts'
+
+type Config = { provider?: Record<string, unknown>; model?: unknown; [key: string]: unknown }
+
+const API_KEY = '{env:NUPHOS_OPENCODE_PROVIDER_KEY}'
+
+/** Ours: an `azure` entry is, only when it reads its key from our variable. */
+const ours = (config: Config, id: string) =>
+  id === OPENCODE_PROVIDER_ID ||
+  (config.provider?.[id] as { options?: { apiKey?: unknown } } | undefined)?.options?.apiKey ===
+    API_KEY
+
+/**
+ * The config with the given provider in place of the one Nuphos wrote before, if any. An `azure`
+ * entry Nuphos wrote is removed; the user's own stays.
+ */
+export function opencodeProviderConfig(config: Config, provider: CustomProvider | undefined) {
+  const { [OPENCODE_PROVIDER_ID]: _custom, ...providers } = config.provider ?? {}
+
+  if (ours(config, 'azure')) delete providers.azure
+  const next: Config = { ...config, provider: providers }
+  const model = typeof config.model === 'string' ? config.model.split('/')[0] : ''
+
+  if (model && ours(config, model)) delete next.model
+  if (isCompatibleConnection(provider)) {
+    const picked = provider.models.find((id) => config.model === opencodeModel(provider, id))
+
+    next.model = opencodeModel(provider, picked ?? provider.models[0])
+  } else if (provider && isKeylessOpenCode(provider)) {
+    providers[OPENCODE_PROVIDER_ID] = {
+      npm: '@ai-sdk/openai-compatible',
+      name: 'Custom provider',
+      options: { baseURL: provider.baseUrl },
+      models: Object.fromEntries(provider.models.map((model) => [model, { name: model }])),
+    }
+    // A model picked in OpenCode stays while the provider still has it.
+    const picked = provider.models.find((id) => config.model === opencodeModel(provider, id))
+
+    next.model = opencodeModel(provider, picked ?? provider.models[0])
+  }
+  if (Object.keys(providers).length === 0) delete next.provider
+
+  return next
+}
+
+/** Brings an OpenCode home's opencode.json in line with the provider saved beside it. */
+export function applyOpenCodeProvider(userDir: string, home: string): void {
+  const file = path.join(home, '.config', 'opencode', 'opencode.json')
+  let current: Config | undefined
+
+  try {
+    current = JSON.parse(readFileSync(file, 'utf8')) as Config
+  } catch {
+    current = undefined
+  }
+  const provider = readCustomProviders(userDir).opencode
+
+  if (!current && !provider) return
+  const next = opencodeProviderConfig(current ?? {}, provider)
+
+  if (JSON.stringify(next) === JSON.stringify(current)) return
+  mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 })
+  writeFileSync(file, `${JSON.stringify(next, null, 2)}\n`, { mode: 0o600 })
+}

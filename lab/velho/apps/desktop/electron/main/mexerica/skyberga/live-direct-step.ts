@@ -1,0 +1,27 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import type { MoveFileStep } from './file-moves.ts'
+import type { LiveKeysInput, NameInput } from './live-keys.ts'
+
+export type LiveDirectStep =
+  | { action: 'keys'; keys: string; draft?: LiveKeysInput['draft'] }
+  | { action: 'window_scroll'; direction: 'up' | 'down'; amount: number }
+  | { action: 'menu'; menu: string }
+  | NameInput
+  | { action: 'open_app'; app: string }
+  | { action: 'switch_app'; app: string }
+  | { action: 'open_url'; url: string }
+  | MoveFileStep
+
+export type LiveDirectResult =
+  | 'done'
+  | 'act_only'
+  | 'locked'
+  | 'protected_app'
+  | 'person_busy'
+  | 'target_changed'
+  | 'not_found'
+  | 'app_unsure'
+  | 'invalid_request'
+  | 'live_paused'
+  | 'unconfirmed'
+  | 'failed'

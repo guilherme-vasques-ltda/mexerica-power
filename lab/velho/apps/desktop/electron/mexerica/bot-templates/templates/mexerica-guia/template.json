@@ -1,0 +1,22 @@
+{
+  "author": {
+    "name": "Mexerica"
+  },
+  "official": true,
+  "featured": true,
+  "category": "Primeiros passos",
+  "avatar": "pomita",
+  "summary": "Seu primeiro Bot. Mostra o Mexerica, ajuda a conectar suas ferramentas e monta os Bots de que você precisa.",
+  "highlights": [
+    "Explica Bots, Tarefas, Caixa de entrada, Gatilhos e equipe em palavras simples",
+    "Apresenta as Mexeriquinhas e o Berga, o orquestrador que coordena os outros Bots",
+    "Ajuda a conectar Gmail, Agenda, Planilhas, Notion ou Slack, um passo por vez",
+    "Sugere um primeiro Bot para o trabalho que você descreve e ajuda a montar"
+  ],
+  "examples": [
+    "O que um Bot pode fazer pelo meu negócio?",
+    "Como uso a minha assinatura do Claude ou do ChatGPT?",
+    "Me ajuda a conectar o Gmail.",
+    "Quero um Bot que me mande um resumo da agenda toda manhã."
+  ]
+}

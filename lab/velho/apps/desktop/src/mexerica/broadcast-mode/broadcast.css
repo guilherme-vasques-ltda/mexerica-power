@@ -1,0 +1,69 @@
+/* Visual privacy masking for Broadcast Mode (MEP-1203).
+ * Uses exclusively semantic CSS tokens from DESIGN.md / index.css so dark,
+ * light, and Classic themes all work without hardcoded colors.
+ */
+
+/* A block with custom terms stays covered from discovery until the scan can paint its masks. */
+[data-broadcast-mode] [data-broadcast-pending] {
+  opacity: 0 !important;
+  transition-property: none !important;
+}
+
+::highlight(broadcast) {
+  background-color: rgb(var(--color-text-tertiary));
+  color: transparent;
+  text-shadow: none;
+}
+
+@media (forced-colors: active) {
+  ::highlight(broadcast) {
+    background-color: CanvasText;
+    forced-color-adjust: none;
+  }
+}
+
+/* Selection paints above custom highlights. Keep its background so people can
+ * select and copy text without revealing a covered name or credential. */
+[data-broadcast-mode] ::selection {
+  background-color: rgb(var(--color-text-tertiary));
+  color: transparent;
+  forced-color-adjust: none;
+  text-shadow: none;
+}
+
+@media (forced-colors: active) {
+  [data-broadcast-mode] ::selection {
+    background-color: Highlight;
+  }
+}
+
+input[data-broadcast-mask],
+textarea[data-broadcast-mask] {
+  -webkit-text-security: disc;
+  caret-color: rgb(var(--color-text-primary));
+}
+
+@supports not (-webkit-text-security: disc) {
+  input[data-broadcast-mask],
+  textarea[data-broadcast-mask] {
+    color: transparent;
+    text-shadow: 0 0 8px rgb(var(--color-text-tertiary));
+    caret-color: rgb(var(--color-text-primary));
+  }
+}
+
+input[data-broadcast-mask]::placeholder,
+textarea[data-broadcast-mask]::placeholder {
+  color: transparent;
+}
+
+svg [data-broadcast-mask] {
+  fill: transparent !important;
+  stroke: transparent !important;
+}
+
+[data-broadcast-mask]:not(input, textarea) {
+  background-color: rgb(var(--color-text-tertiary));
+  color: transparent;
+  border-radius: 3px;
+}

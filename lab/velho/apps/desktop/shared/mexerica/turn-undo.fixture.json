@@ -1,0 +1,9 @@
+{
+  "ai.mexerica/turn": {
+    "v": 1,
+    "teamId": "team-1",
+    "sessionId": "conversation-1",
+    "turnKey": "request-1",
+    "owner": "user-1"
+  }
+}

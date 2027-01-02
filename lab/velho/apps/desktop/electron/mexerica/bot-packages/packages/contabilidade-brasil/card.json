@@ -1,0 +1,19 @@
+{
+  "author": "Mexerica",
+  "category": "Finanças",
+  "role": "contamora",
+  "summary": "O Conta ajuda na rotina fiscal e contábil do Brasil. Confere notas e impostos, concilia repasses e mostra o lucro do mês na DRE.",
+  "highlights": [
+    "Compara a DRE contábil, fiscal e gerencial e explica cada ajuste",
+    "Cruza XML, vendas de marketplace, extratos, declarações e pagamentos",
+    "Revisa MEI, Simples Nacional, Lucro Presumido e Lucro Real com fontes oficiais",
+    "Confere o custo de importação da China e ajuda a negociar preço, prazo e nota cheia",
+    "Traz quatro rotinas opcionais para acompanhar leis, prazos, documentos e fechamento"
+  ],
+  "examples": [
+    "/demo",
+    "/dre Por que o lucro não bate com o saldo do banco?",
+    "/negociar O fornecedor ofereceu meia nota. Como peço uma proposta regular?",
+    "/virada O que faço com parcelas a receber em dezembro de 2026?"
+  ]
+}

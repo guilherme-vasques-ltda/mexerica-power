@@ -1,0 +1,63 @@
+import { call } from './client.ts'
+
+import type {
+  LocalAgentShareState,
+  LocalShareInput,
+  SignInAsk,
+} from '../../src/api/device-types.ts'
+import type { AccessHistoryPage } from '../../src/api/device-access-types.ts'
+
+// Sharing this person's own computer's Local Agent with teammates in one team.
+
+const share = (deviceId: string, teamId: string) =>
+  `/agent/devices/${encodeURIComponent(deviceId)}/share?teamId=${encodeURIComponent(teamId)}`
+
+export function getDeviceShare(deviceId: string, teamId: string): Promise<LocalAgentShareState> {
+  return call<LocalAgentShareState>('GET', share(deviceId, teamId))
+}
+
+export function setDeviceShare(
+  deviceId: string,
+  teamId: string,
+  input: LocalShareInput,
+): Promise<LocalAgentShareState> {
+  return call<LocalAgentShareState>('PUT', share(deviceId, teamId), input, { retry: false })
+}
+
+const runtime = (teamId: string, runtimeId: string) =>
+  `/teams/${encodeURIComponent(teamId)}/agent-runtimes/${encodeURIComponent(runtimeId)}`
+
+/** Asks whoever can sign this conversation's agent in; the next send waits for them. */
+export function askRuntimeSignIn(
+  teamId: string,
+  runtimeId: string,
+  sessionId: string,
+): Promise<SignInAsk> {
+  return call(
+    'POST',
+    `${runtime(teamId, runtimeId)}/sign-in-requests`,
+    { sessionId },
+    { retry: false },
+  )
+}
+
+/** This computer's agent signed in through its own CLI: what waited for it runs now. */
+export function settleRuntimeSignIn(teamId: string, runtimeId: string): Promise<void> {
+  return call('DELETE', `${runtime(teamId, runtimeId)}/sign-in-requests`, undefined, {
+    retry: false,
+  })
+}
+
+/** Who changed who may use or manage this computer in this team, newest first, for its managers. */
+export function getDeviceAccessHistory(
+  deviceId: string,
+  teamId: string,
+  before?: string,
+): Promise<AccessHistoryPage> {
+  const query = new URLSearchParams({ teamId, limit: '20', ...(before ? { before } : {}) })
+
+  return call<AccessHistoryPage>(
+    'GET',
+    `/agent/devices/${encodeURIComponent(deviceId)}/access-audit?${query.toString()}`,
+  )
+}

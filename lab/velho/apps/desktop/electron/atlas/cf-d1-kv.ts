@@ -1,0 +1,186 @@
+import { cfBase } from './cf-dns'
+import { call } from './client'
+
+import type {
+  CloudflareD1Database,
+  CloudflareD1DatabaseInput,
+  CloudflareD1QueryResult,
+  CloudflareKvKeyPage,
+  CloudflareKvNamespace,
+  CloudflareKvValue,
+} from '../../shared/types/cloudflare.ts'
+
+export type { CloudflareD1DatabaseInput } from '../../shared/types/cloudflare.ts'
+
+export async function listCloudflareD1Databases(
+  teamId: string,
+  accountId: string,
+): Promise<CloudflareD1Database[]> {
+  const data = await call<{ databases: CloudflareD1Database[] }>(
+    'GET',
+    `${cfBase(teamId, accountId)}/d1/databases`,
+  )
+
+  return data.databases ?? []
+}
+
+export async function createCloudflareD1Database(
+  teamId: string,
+  accountId: string,
+  input: CloudflareD1DatabaseInput,
+): Promise<CloudflareD1Database> {
+  return call<CloudflareD1Database>('POST', `${cfBase(teamId, accountId)}/d1/databases`, input, {
+    retry: false,
+  })
+}
+
+export async function deleteCloudflareD1Database(
+  teamId: string,
+  accountId: string,
+  databaseId: string,
+): Promise<void> {
+  await call<void>(
+    'DELETE',
+    `${cfBase(teamId, accountId)}/d1/databases/${encodeURIComponent(databaseId)}`,
+  )
+}
+
+export async function listCloudflareD1Tables(
+  teamId: string,
+  accountId: string,
+  databaseId: string,
+): Promise<string[]> {
+  const data = await call<{ tables: string[] }>(
+    'GET',
+    `${cfBase(teamId, accountId)}/d1/databases/${encodeURIComponent(databaseId)}/tables`,
+  )
+
+  return data.tables ?? []
+}
+
+export async function queryCloudflareD1(
+  teamId: string,
+  accountId: string,
+  databaseId: string,
+  sql: string,
+): Promise<CloudflareD1QueryResult> {
+  return call<CloudflareD1QueryResult>(
+    'POST',
+    `${cfBase(teamId, accountId)}/d1/databases/${encodeURIComponent(databaseId)}/query`,
+    { sql },
+    { retry: false },
+  )
+}
+
+// --- KV --------------------------------------------------------------------
+
+export async function listCloudflareKvNamespaces(
+  teamId: string,
+  accountId: string,
+): Promise<CloudflareKvNamespace[]> {
+  const data = await call<{ namespaces: CloudflareKvNamespace[] }>(
+    'GET',
+    `${cfBase(teamId, accountId)}/kv/namespaces`,
+  )
+
+  return data.namespaces ?? []
+}
+
+export async function createCloudflareKvNamespace(
+  teamId: string,
+  accountId: string,
+  title: string,
+): Promise<CloudflareKvNamespace> {
+  return call<CloudflareKvNamespace>(
+    'POST',
+    `${cfBase(teamId, accountId)}/kv/namespaces`,
+    { title },
+    { retry: false },
+  )
+}
+
+export async function renameCloudflareKvNamespace(
+  teamId: string,
+  accountId: string,
+  namespaceId: string,
+  title: string,
+): Promise<void> {
+  await call<void>(
+    'PUT',
+    `${cfBase(teamId, accountId)}/kv/namespaces/${encodeURIComponent(namespaceId)}`,
+    { title },
+  )
+}
+
+export async function deleteCloudflareKvNamespace(
+  teamId: string,
+  accountId: string,
+  namespaceId: string,
+): Promise<void> {
+  await call<void>(
+    'DELETE',
+    `${cfBase(teamId, accountId)}/kv/namespaces/${encodeURIComponent(namespaceId)}`,
+  )
+}
+
+export async function listCloudflareKvKeys(
+  teamId: string,
+  accountId: string,
+  namespaceId: string,
+  prefix?: string,
+  cursor?: string | null,
+): Promise<CloudflareKvKeyPage> {
+  const params = new URLSearchParams()
+
+  if (prefix) params.set('prefix', prefix)
+  if (cursor) params.set('cursor', cursor)
+  const query = params.toString()
+
+  return call<CloudflareKvKeyPage>(
+    'GET',
+    `${cfBase(teamId, accountId)}/kv/namespaces/${encodeURIComponent(namespaceId)}/keys${
+      query ? `?${query}` : ''
+    }`,
+  )
+}
+
+export async function readCloudflareKvValue(
+  teamId: string,
+  accountId: string,
+  namespaceId: string,
+  key: string,
+): Promise<CloudflareKvValue> {
+  return call<CloudflareKvValue>(
+    'GET',
+    `${cfBase(teamId, accountId)}/kv/namespaces/${encodeURIComponent(
+      namespaceId,
+    )}/values?key=${encodeURIComponent(key)}`,
+  )
+}
+
+export async function writeCloudflareKvValue(
+  teamId: string,
+  accountId: string,
+  namespaceId: string,
+  input: { key: string; value: string; expirationTtl?: number },
+): Promise<void> {
+  await call<void>(
+    'PUT',
+    `${cfBase(teamId, accountId)}/kv/namespaces/${encodeURIComponent(namespaceId)}/values`,
+    input,
+  )
+}
+
+export async function deleteCloudflareKvValue(
+  teamId: string,
+  accountId: string,
+  namespaceId: string,
+  key: string,
+): Promise<void> {
+  await call<void>(
+    'DELETE',
+    `${cfBase(teamId, accountId)}/kv/namespaces/${encodeURIComponent(
+      namespaceId,
+    )}/values?key=${encodeURIComponent(key)}`,
+  )
+}

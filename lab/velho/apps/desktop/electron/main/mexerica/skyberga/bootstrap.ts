@@ -1,0 +1,480 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint max-lines: ["error", 480] -- Skyberga's features share the panel lifecycle. */
+import { join, dirname } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { BrowserWindow, dialog, globalShortcut, ipcMain, powerMonitor, session } from 'electron'
+import { authSession } from '../../../auth-session.ts'
+import { activeLocaleCode } from '../../i18n.ts'
+import { serveAppAssets } from '../../app-protocol.ts'
+import { onComputerAccessRevoked } from '../../local-runtime/computer-access.ts'
+import { getLocalRuntimeState } from '../../local-runtime/index.ts'
+import { allowsSessionMode, isExecutionMode } from '../../../../../../packages/skyberga/src/v1.3.ts'
+import { createBarHost } from './bar-host.ts'
+import { startCornerBrowser } from './corner-browser/desktop.ts'
+import { registerAvailability } from './availability.ts'
+import { resultDelivery } from './result-delivery.ts'
+import { personalConnectionTests } from './decision-providers.ts'
+import { appUrl, createDesktopSession } from './desktop-session.ts'
+import { attachSkyberga, skybergaEnabled } from './entry.ts'
+import { panelSender, registerPanelHost } from './host-ipc.ts'
+import { createQuickHostHooks } from './quick-host.ts'
+import { createNumbersHost } from './numbers/host.ts'
+import { HUD_URL, createSkybergaHudWindow } from './hud-window.ts'
+import { createIdleStop } from './idle-stop.ts'
+import { createPanelVoice } from './panel-voice.ts'
+import { createAppleSpeechAsrEngine } from './voice/asr.ts'
+import { microphone } from './voice/microphone.ts'
+import { createQuiet } from './voice/quiet.ts'
+import { HOST_IPC } from './host-wire.ts'
+import { registerSkybergaIpc } from './ipc.ts'
+import { watchScreenAway } from './screen-away.ts'
+import { liveKeyStatus } from '../../skyberga/live/live-key-prompt.ts'
+import { SETTINGS_IPC, effectiveQuickSettings } from './settings-wire.ts'
+import { registerDesktopLive } from '../../skyberga/live/desktop-live.ts'
+import { desktopFeatures } from '../../../../../../packages/skyberga/src/release.ts'
+import { keyDialog, scopedKeyDialog } from './byok-dialog.ts'
+import { ownDecisionPatch } from './byok-settings.ts'
+import { credentialDialogs } from './credential-window.ts'
+import { startSaved } from './saved/desktop.ts'
+import { matches } from './session-link.ts'
+import { registerSkybergaSettingsIpc, pickMacProtectedApp } from './settings-ipc.ts'
+import { desktopEngineStatus } from './engine-status.ts'
+import { toElectron } from './windows-places.ts'
+import { wireWatch } from './watch/wire.ts'
+import type { PanelState } from './desktop-session.ts'
+import type { TrustedFrame } from './ipc.ts'
+import type { WebContents } from 'electron'
+const partition = 'skyberga-hud'
+
+export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
+  if (!skybergaEnabled()) return
+  const state: PanelState = { closed: false, source: null, binding: null, measured: false }
+  const core = createDesktopSession(state)
+
+  if (!core) return
+  const { runtime, controller, driver, overlay, pointing } = core
+  const { connected, stop, values, pane, active, decision } = core
+  let activation = 0
+  let accelerator: string | undefined
+  const idle = createIdleStop(stop)
+  const bar = createBarHost(core, state)
+
+  function trusted(sender: WebContents): TrustedFrame | undefined {
+    const win = BrowserWindow.fromWebContents(sender)
+
+    if (!win || state.closed) return
+    const panel = state.hud?.win === win
+    const owner = () => (panel ? active() : pane(win))
+
+    return {
+      url: panel ? HUD_URL : appUrl(),
+      owner: () => {
+        const context = owner()
+
+        if (!context) return null
+        const { userId, deviceId, conversationId } = context
+
+        return { userId, deviceId, conversationId }
+      },
+      approvalFocused: (id) => panel && Boolean(state.hud?.approvalFocused(id)),
+      personPressed: async (id) => panel && runtime.guard.press.take(id),
+      permit: async (command, previous) => {
+        const next = owner()
+
+        if (!next || !matches(previous, next)) return false
+        if (command.type === 'stop' || command.type === 'pause') return true
+        if (!values().enabled || !connected()) return false
+        if (command.type === 'setMode' && !allowsSessionMode(command.mode, values().allowAct))
+          return false
+        if (
+          command.type === 'configureDecision' &&
+          (command.source !== decision().source || (command.consent && !decision().consent))
+        )
+          return false
+        if (command.type === 'start') {
+          const epoch = activation
+
+          if (panel || command.conversationId !== next.conversationId) return false
+          if (controller.grant()) return true
+          if (
+            !(await availability.admits(sender, next)) ||
+            epoch !== activation ||
+            state.closed ||
+            !matches(next, owner()) ||
+            owner()?.teamId !== next.teamId ||
+            !values().enabled
+          )
+            return false
+          if (controller.grant()) return true
+          runtime.ensureGuard()
+          overlay.restart()
+          state.source = win
+          state.binding = next
+        } else if (!matches(next, active())) return false
+
+        return true
+      },
+    }
+  }
+  const availability = registerAvailability(core, appUrl)
+  const offIpc = registerSkybergaIpc(ipcMain, controller, trusted)
+  const settingsFrame = (sender: WebContents) => {
+    const frame = trusted(sender)
+
+    if (!frame || sender === state.hud?.win.webContents) return frame
+
+    return {
+      ...frame,
+      owner: () => {
+        const { userId, token } = authSession.context()
+
+        if (!userId || !token) return null
+
+        return (
+          frame.owner() ?? { userId, deviceId: getLocalRuntimeState().deviceId, conversationId: '' }
+        )
+      },
+    }
+  }
+
+  const sendRequest = panelSender(core)
+  const results = resultDelivery(core, trusted, () => state.source?.webContents)
+  const openCredentialDialog = credentialDialogs(() => controller.shutdown())
+  const live = registerDesktopLive(
+    core,
+    trusted,
+    settingsFrame,
+    openCredentialDialog,
+    sendRequest,
+    desktopFeatures.live,
+    () => state.hud?.shown() ?? false,
+    results.show,
+    {
+      job: (job) => requests?.over(job),
+      planned: (...turn) => requests?.plannedFor(...turn),
+      outside: () => requests?.recorder.spoil('other'),
+    },
+  )
+  const requests = live.steps && startSaved(core, state, settingsFrame, live.steps, live.password)
+  const panelProtocol = session.fromPartition(partition).protocol
+  const manageKey = keyDialog(core.keychain, openCredentialDialog)
+
+  serveAppAssets(panelProtocol)
+  const settings = registerSkybergaSettingsIpc(ipcMain, {
+    protocol: panelProtocol,
+    look: core.sight,
+    trusted: settingsFrame,
+    authSignal: () => authSession.context().signal,
+    liveKeys: () => liveKeyStatus(core.account),
+    voiceConnection: live.voiceConnection,
+    controller,
+    keychain: core.keychain,
+    load: async () => {
+      const settings = { ...values(), ...watch?.settings(), ...corner.settings() }
+
+      return { ...settings, decision: decision() }
+    },
+    update: async (_, { windowWatch, cornerBrowser, ...patch }, status) => {
+      if (windowWatch !== undefined) watch?.setting(windowWatch)
+      if (cornerBrowser !== undefined) corner.setSetting(cornerBrowser)
+      if (patch.enabled === false || patch.quick || patch.userApps) void core.ink.clear('session')
+
+      const saved = core.prefs.update(core.account(), ownDecisionPatch(patch, decision), status)
+
+      if (!saved.enabled || patch.liveConsent === false || patch.liveConfig) live.revoke?.()
+      else if (patch.userApps || patch.quick) live.recheck?.()
+      if (!saved.enabled) {
+        activation++
+        stop()
+        stopLive?.()
+      } else if (!saved.allowAct && isExecutionMode(controller.grant()?.mode)) stop()
+      else if ('source' in patch || 'consent' in patch || 'openrouterModel' in patch)
+        controller.refreshDecisionSettings()
+      if (patch.shortcuts) bindShortcut()
+      voice.changed()
+      requests?.changed()
+      if (patch.liveConfig || patch.liveConsent !== undefined || patch.liveCapCents !== undefined)
+        state.hud?.win.webContents.mainFrame.send(SETTINGS_IPC.liveChange)
+    },
+    openCredential: openCredentialDialog,
+    manageDecisionKey: scopedKeyDialog(manageKey, core.account, desktopFeatures.jev),
+    pickApp: () => pickMacProtectedApp(dialog),
+    ...personalConnectionTests,
+    cloudTest: async () => ({ ok: false, reason: 'offline' }),
+    engine: desktopEngineStatus,
+  })
+
+  const quiet = createQuiet()
+  const quickHost = createQuickHostHooks(core, undefined, undefined, undefined, quiet.setVolume)
+  const corner = startCornerBrowser({
+    partition,
+    setting: (enabled) => core.prefs.cornerBrowser(core.account(), enabled),
+    source: () => state.hud?.win,
+    allowed: () =>
+      !state.closed &&
+      values().enabled &&
+      values().allowAct &&
+      isExecutionMode(controller.grant()?.mode) &&
+      Boolean(active()) &&
+      !screenAway.away(),
+  })
+
+  // Drawn by the Mac overlay alone: elsewhere a number would be chosen that nobody saw.
+  const numbers =
+    process.platform === 'darwin'
+      ? createNumbersHost(core, globalShortcut, () => state.barMoved?.())
+      : undefined
+
+  const onText = async (text: string) => {
+    const cornerResult = await corner.request(text)
+
+    if (cornerResult) return cornerResult
+    const heard = await requests?.hears(text)
+
+    if (heard) return heard
+    const result = await (numbers?.hears(text, () => quickHost.forget()) ??
+      quickHost.onQuickText(text))
+
+    if (result.handled && result.ok) void requests?.recorder.instant(text, result.intent)
+
+    return result
+  }
+
+  state.cropTaken = () => quickHost.forget()
+  const screenAway = watchScreenAway(powerMonitor, () => {
+    voice.refresh()
+    if (screenAway.away()) watch?.pause()
+    else {
+      const context = active()
+
+      if (context && controller.snapshot(context)?.state === 'idle') watch?.resume()
+    }
+  })
+  const watch = wireWatch(core, screenAway.away, idle, () => state.barMoved?.())
+  const sleepWatch = () => watch?.sleep()
+
+  powerMonitor.on('suspend', sleepWatch)
+  const voice = createPanelVoice({
+    asr: createAppleSpeechAsrEngine({ executable: join(core.root, 'skyberga-asr') }),
+    settings: () => ({
+      quick: effectiveQuickSettings(values()),
+      listenWhilePointing: values().listenWhilePointing,
+    }),
+    session: () => {
+      const context = active()
+      const snapshot = state.hud && context && controller.snapshot(context)
+
+      return snapshot && snapshot.state !== 'stopped' && !screenAway.away()
+        ? { id: snapshot.sessionId, pointing: snapshot.state === 'pointing' }
+        : null
+    },
+    liveOn: () => live.on?.() ?? false,
+    microphone,
+    control: (action) => {
+      if (corner.control(action)) return Promise.resolve(true)
+      if (action === 'cancel') requests?.cut()
+
+      return quickHost.control(action)
+    },
+    instant: onText,
+    send(text) {
+      const grant = controller.grant()
+      // "When I say" has a word that keeps it from the instant commands.
+      const heard = Promise.resolve(watch?.text(text))
+        .then(async (handled) => handled || Boolean(await requests?.hears(text)))
+        .catch(() => null)
+
+      void Promise.resolve(heard).then(async (done) => {
+        if (done || (await corner.request(text))) return
+        quickHost.forget()
+        if (grant) sendRequest(grant, text)
+      })
+    },
+    show(update) {
+      const panel = state.hud?.win
+
+      if (panel && !panel.isDestroyed()) panel.webContents.mainFrame.send(HOST_IPC, update)
+    },
+    used: idle.used,
+    quiet: quiet.set,
+    work: core.work,
+    hold: core.hold,
+    onHearsStop: () => state.barMoved?.(),
+    locale: activeLocaleCode,
+  })
+  const removeHost = registerPanelHost(state, core, trusted, {
+    away: screenAway.away,
+    onQuickText: onText,
+    saved: () => requests?.bar() ?? null,
+    ...(watch && { watch }),
+    onCarryOn: () => requests?.carryOn(),
+    onVoice: (...args) => voice.request(...args),
+    // A request waiting for an answer is already in view, and only the shortcut goes to it.
+    onShow: () => focusPanel(false),
+    onLive: live.onPhase,
+    hearsStop: () => voice.hearsStop(),
+    pointing: pointing.button,
+    numbers,
+  })
+  const offLive = live.onPhase?.(voice.refresh)
+
+  function focusPanel(approval: boolean) {
+    const b = active()
+    const ticket = b ? controller.snapshot(b)?.approval?.ticketId : undefined
+    const focus = ticket ? 'approval' : 'composer'
+
+    if (!b || !state.hud || !state.measured || (ticket && !approval)) return
+    state.hud.setFocus(focus, ticket)
+    settings.requestFocus(state.hud.win.webContents, focus)
+  }
+  function bindShortcut() {
+    if (accelerator) globalShortcut.unregister(accelerator)
+    accelerator = undefined
+    if (!state.binding || state.closed || !values().enabled) return
+    const keys = { ctrl: 'control', shift: 'shift', alt: 'option', mod: 'command' } as const
+    const chord = values().shortcuts.pointAndAsk.split('+')
+
+    if (
+      chord.every((key): key is keyof typeof keys => Object.hasOwn(keys, key)) &&
+      !(chord.includes('ctrl') && chord.includes('alt'))
+    )
+      runtime.guard.setChord(chord.map((key) => keys[key]))
+    const shortcut = values()
+      .shortcuts.focusHud.replace('mod', 'CommandOrControl')
+      .replace('ctrl', 'Control')
+
+    try {
+      if (globalShortcut.register(shortcut, () => focusPanel(true))) accelerator = shortcut
+    } catch {
+      /* An unavailable accelerator never grants focus. */
+    }
+  }
+  function release() {
+    corner.close()
+    watch?.clear()
+    idle.clear()
+    pointing.close()
+    state.source?.off('closed', stop)
+    state.source = null
+    state.binding = null
+    bindShortcut()
+    const old = state.hud
+
+    state.hud = undefined
+    state.measured = false
+    if (old && !old.win.isDestroyed()) old.win.destroy()
+    overlay.dispose()
+  }
+  const offUse = live.onUse?.(idle.used)
+  const offVisual = controller.subscribe((snapshot, expiresAt, points) =>
+    overlay.render(snapshot, expiresAt, points),
+  )
+  const offHud = controller.subscribe((snapshot) => {
+    if (snapshot.state === 'stopped') {
+      voice.refresh()
+      core.chat.end()
+      void core.ink.clear('stop')
+      release()
+      void runtime.releaseGuard()
+      void driver.close()
+
+      return
+    }
+    if (snapshot.state === 'paused_human') {
+      watch?.pause()
+      corner.control('pause')
+    } else if (snapshot.state === 'idle' && !screenAway.away()) watch?.resume()
+    if (!state.hud && state.source && state.binding && !state.closed) {
+      controller.setPointingRecipient({ id: state.binding.conversationId, name: 'Skyberga' })
+      state.source.once('closed', stop)
+      idle.start()
+      pointing.open()
+      bindShortcut()
+      const panel = createSkybergaHudWindow(BrowserWindow, {
+        bar: bar.options,
+        document: HUD_URL,
+        partition,
+        preload: join(dirname(fileURLToPath(import.meta.url)), 'preload.cjs'),
+        onInputScope: (scope) => runtime.guard?.setHud(scope),
+        onUnavailable: (win) => {
+          const ending = core.hold.current()
+
+          if (state.hud?.win === win && ending) core.hold.unavailable(ending.id)
+        },
+      })
+
+      state.hud = panel
+      const offEnding = core.hold.subscribe(() => state.barMoved?.())
+
+      panel.win.once('closed', () => {
+        offEnding()
+        if (state.hud === panel) stop()
+      })
+      void panel.ready
+        .then(() => {
+          if (state.hud === panel && !state.closed) panel.show()
+        })
+        .catch(() => {
+          if (state.hud === panel) stop()
+        })
+    }
+    idle.used()
+    state.hud?.follow(snapshot.overlay ? toElectron(snapshot.overlay.bounds) : null)
+    // While pointing the helper keeps every click but those on the panel, so its buttons still work.
+    state.hud?.setClickThrough(!state.measured)
+    voice.refresh()
+  })
+
+  const detach = attachSkyberga({
+    locked: () => Boolean(controller.grant()),
+    liveOn: () => live.on?.() === true,
+    request: live.request,
+    connectionChanged: () => {
+      if (state.source && !active()) stop()
+      else if (connected()) {
+        runtime.reconnect()
+        void core.work.comeBack()
+      } else runtime.disconnect()
+    },
+  })
+  const offAuth = authSession.subscribe(stop)
+  const offAccess = onComputerAccessRevoked(join(core.dir, 'local-runtime'), stop)
+
+  return {
+    async dispose() {
+      if (state.closed) return
+      state.closed = true
+      stopLive?.()
+      bar.dispose()
+      corner.dispose()
+      for (const off of [detach, offAuth, offAccess]) off()
+      offLive?.()
+      screenAway.dispose()
+      watch?.dispose()
+      powerMonitor.off('suspend', sleepWatch)
+      voice.dispose()
+      results.dispose()
+      requests?.dispose()
+      live.dispose?.()
+      offIpc()
+      availability.dispose()
+      settings.dispose()
+      panelProtocol.unhandle('app')
+      removeHost()
+      void core.ink.dispose()
+      offHud()
+      offUse?.()
+      offVisual()
+      const pending = controller.shutdown()
+
+      release()
+      try {
+        await Promise.allSettled([pending, driver.close()])
+      } finally {
+        core.work.dispose()
+        await core.chrome.settled()
+        runtime.dispose()
+      }
+    },
+  }
+}

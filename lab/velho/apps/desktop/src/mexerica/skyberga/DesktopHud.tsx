@@ -1,0 +1,247 @@
+import { useCallback, useEffect, useMemo, useState } from 'react'
+
+import { ThemeProvider } from '../../hooks/ThemeProvider'
+import { isWindows } from '../../lib/platform'
+import { pcPanel } from './pc.ts'
+
+import { NO_ACTIVITY } from './bar-view.ts'
+import { desktopBridge } from './desktop-bridge.ts'
+import { sky } from './copy.ts'
+import { useNoDictation } from './dictation.ts'
+import { HudErrorBoundary } from './HudErrorBoundary'
+import { HudReply } from './HudReply'
+import { SaveButton, SavedCard } from './saved/SavedCard'
+import { SavedNames } from './saved/SavedNames'
+import { useSaved } from './saved/useSaved.ts'
+import { SkybergaHudApp } from './SkybergaHudApp'
+import { useResultLease } from './useStepResult.ts'
+
+import type { NumbersAct } from './NumbersRow'
+import type { PointAct } from './PointHelp'
+import type { BarMove, BarProof, BarUpdate } from '../../../../../packages/skyberga/src/bar.ts'
+import type { SkyKey } from './copy.ts'
+import type { DesktopBridge, PanelReply } from './desktop-bridge.ts'
+import type { SkybergaDictation, UseSkybergaDictation } from './dictation.ts'
+
+type Notice = Extract<
+  Parameters<Parameters<DesktopBridge['host']['onVoice']>[0]>[0],
+  { type: 'notice' }
+>['code']
+
+const NOTICE: Partial<Record<Notice, SkyKey>> = {
+  quick_paused: 'Skyberga is paused. Resume before running commands.',
+  quick_protected_app: 'This screen is protected. Do this part yourself, then ask me for the rest.',
+  quick_not_allowed: 'Switch to Act mode to run this instant command.',
+  quick_corner_disabled: 'The corner browser is off in Skyberga settings.',
+  quick_not_repeated: 'Skyberga did not repeat that. Say or type the whole command.',
+  quick_undone: 'I put the earlier text back. Clicks, sends and saved files stay as they are.',
+  quick_undo_none:
+    'I have no earlier text to put back here. I do not undo clicks, sends or saved files. If the app can, press ⌘Z.',
+  quick_undo_changed:
+    'That text is no longer as I left it, so I changed nothing. I do not undo clicks, sends or saved files.',
+  quick_undo_unsure:
+    'I tried to put the earlier text back, but could not confirm it. Check the screen: it may be in another field.',
+  quick_point_first:
+    'Skyberga could not tell what to click. Put the mouse over the button or link and ask again.',
+  quick_find_term_not_written:
+    'Find opened. Type the search term yourself; Skyberga did not write it.',
+  request_too_long:
+    'Your request went past 15 seconds, so Skyberga did not send it. Check the text in the box and send it yourself.',
+  request_unsure:
+    'Skyberga may not have heard all of it, so it did not send it. Check the text in the box and send it yourself.',
+  request_missed: 'Skyberga heard its name but no request. Say “Skyberga” again and what you want.',
+  voice_unavailable: 'Voice input is unavailable right now.',
+  voice_local_unavailable: 'Voice input is unavailable right now.',
+  voice_permission_denied:
+    'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.',
+  voice_language_missing:
+    'This Mac does not understand your language on its own yet. Add it in System Settings › Keyboard › Dictation, or turn off Voice on this Mac to use the voice from Settings › Voice.',
+}
+/** Not worth trying again as written: half of it was done, or the notice asks for other words. */
+const DONE_WITH: ReadonlySet<Notice> = new Set([
+  'quick_find_term_not_written',
+  'quick_not_repeated',
+  'quick_undone',
+  'quick_undo_none',
+  'quick_undo_changed',
+  'quick_undo_unsure',
+])
+const noticeText = (code: Notice) =>
+  sky(
+    NOTICE[code] ??
+      'This instant command is not available on this device. Try asking Skyberga normally.',
+  )
+
+// The chat owns the microphone and the account. No general Desktop API in this partition.
+const usePanelDictation: UseSkybergaDictation = ({ onText }) => {
+  const [bridge] = useState(() => desktopBridge())
+  const [kind, setKind] = useState<SkybergaDictation['phase']['kind']>('idle')
+
+  useEffect(
+    () =>
+      bridge?.host.onVoice((update) => {
+        if (update.type === 'phase') setKind(update.phase)
+        else if (update.type === 'transcript') onText(update.text, { send: false })
+        else if (update.type === 'question') onText(update.text, { send: false, pointing: true })
+      }),
+    [bridge, onText],
+  )
+
+  return {
+    available: Boolean(bridge),
+    phase: { kind },
+    start: () => bridge?.host.request({ type: 'startVoice' }),
+    stop: () => bridge?.host.request({ type: 'stopVoice' }),
+    cancel: () => bridge?.host.request({ type: 'cancelVoice' }),
+  }
+}
+
+// Voice input is not available on Windows or X11.
+const useDictation = pcPanel ? useNoDictation : usePanelDictation
+
+export function DesktopHud() {
+  const [bridge] = useState(() => desktopBridge())
+  const [conversationId, setConversation] = useState<string | null>(null)
+  const [inkVisible, setInkVisible] = useState(false)
+  const [quickNotice, setQuickNotice] = useState<string>()
+  const [waiting, setWaiting] = useState(false)
+  const [reply, setReply] = useState<PanelReply | null>(null)
+  const result = useResultLease(conversationId ?? undefined)
+  // Until main says so, a pause is not known to have reached everything.
+  const [update, setUpdate] = useState<BarUpdate>({ ...NO_ACTIVITY, halt: 'stopping' })
+
+  useEffect(() => {
+    let initial = true
+    const off = bridge?.host.onBar?.((value) => {
+      initial = false
+      setUpdate(value)
+    })
+
+    void bridge?.host.bar?.().then((now) => initial && now && setUpdate(now))
+
+    return () => {
+      initial = false
+      off?.()
+    }
+  }, [bridge])
+  const { state: saved, send: sendSaved } = useSaved(bridge?.api.saved)
+  const card = saved?.card ?? null
+  const canSave = saved?.on === true && saved.now !== null && card === null
+  const answered = reply?.status === 'done' && reply.text !== ''
+  const onProof = useCallback((proof: BarProof) => bridge?.host.request(proof), [bridge])
+  const bar = useMemo(
+    () => ({
+      update,
+      onProof,
+      onWatch: (request: import('../../../../../packages/skyberga/src/watch.ts').WatchRequest) =>
+        bridge?.host.request(request),
+      onCarryOn: () => bridge?.host.request({ type: 'carryOn' }),
+      above: saved && <SavedNames state={saved} send={sendSaved} offer={!answered} />,
+      onMove: (move: BarMove) => bridge?.host.request({ type: 'bar', move }),
+      onPoint:
+        pcPanel && !(isWindows && update.point)
+          ? undefined
+          : (act: PointAct) => bridge?.host.request({ type: 'point', act }),
+      onNumbers: pcPanel
+        ? undefined
+        : (act: NumbersAct) => bridge?.host.request({ type: 'numbers', act }),
+      onNumberText: (text: string) =>
+        bridge?.host.sendText
+          ? void bridge.host.sendText(text)
+          : bridge?.host.request({ type: 'send', text }),
+    }),
+    [bridge, update, onProof, saved, sendSaved, answered],
+  )
+
+  useEffect(() => {
+    let live = true
+
+    void bridge?.host.context().then((id) => {
+      if (live) setConversation(id)
+    })
+
+    return () => {
+      live = false
+    }
+  }, [bridge])
+  useEffect(() => bridge?.host.onReply?.(setReply), [bridge])
+  // A click may leave the keyboard with the app under the bar.
+  useEffect(() => {
+    if (!pcPanel) return
+    const ask = ({ target }: Event) => {
+      if (target instanceof HTMLInputElement) bridge?.host.request({ type: 'takeFocus' })
+    }
+
+    document.addEventListener('pointerup', ask)
+
+    return () => document.removeEventListener('pointerup', ask)
+  }, [bridge])
+  useEffect(() => bridge?.host.onInk?.(({ visible }) => setInkVisible(visible)), [bridge])
+
+  useEffect(
+    () =>
+      bridge?.host.onVoice((update) => {
+        if (update.type === 'notice') setQuickNotice(noticeText(update.code))
+        else if (update.type === 'wake') setWaiting(update.on)
+        // A transcript comes before the notice about it, so it may clear the one before.
+        else if (update.type !== 'phase' || update.phase === 'recording') setQuickNotice(undefined)
+      }),
+    [bridge],
+  )
+
+  if (!bridge || !conversationId) return null
+  const { host, resizeContent, api } = bridge
+
+  return (
+    <HudErrorBoundary onFail={() => host.request({ type: 'close' })}>
+      <ThemeProvider isolated>
+        <SkybergaHudApp
+          cornerStatus
+          bar={bar}
+          inkCount={inkVisible ? 1 : 0}
+          onClearInk={() => host.request({ type: 'clearInk' })}
+          api={api}
+          conversationId={conversationId}
+          theme="inherit"
+          useDictation={useDictation}
+          onContentSize={resizeContent}
+          result={result}
+          reply={
+            card ? (
+              <SavedCard
+                card={card}
+                send={sendSaved}
+                onEdit={() => host.request({ type: 'settings', part: 'saved' })}
+              />
+            ) : (
+              reply && (
+                <HudReply
+                  reply={reply}
+                  onClose={() => setReply(null)}
+                  action={canSave && <SaveButton send={sendSaved} />}
+                />
+              )
+            )
+          }
+          localNotice={
+            quickNotice ?? (waiting ? sky('Say “Skyberga” and what you want.') : undefined)
+          }
+          onSend={(text, back) => {
+            setQuickNotice(undefined)
+            if (!host.sendText) return host.request({ type: 'send', text })
+
+            void host.sendText(text).then((result) => {
+              if (!result) return
+              setQuickNotice(noticeText(result))
+              if (!DONE_WITH.has(result)) back()
+            })
+          }}
+          onClose={() => host.request({ type: 'close' })}
+          onReleaseFocus={() => host.request({ type: 'releaseFocus' })}
+          onOpenLiveSettings={() => host.request({ type: 'settings', part: 'live' })}
+          onOpenSettings={(part) => host.request({ type: 'settings', part })}
+        />
+      </ThemeProvider>
+    </HudErrorBoundary>
+  )
+}

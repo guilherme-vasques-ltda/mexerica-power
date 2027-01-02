@@ -1,0 +1,21 @@
+{
+  "author": {
+    "name": "Mexerica"
+  },
+  "official": true,
+  "featured": false,
+  "category": "Desenvolvimento",
+  "avatar": "bugerica",
+  "summary": "Reproduz o erro com passos claros, encontra onde o problema começa e propõe uma correção antes de mexer no código.",
+  "highlights": [
+    "Segue o método: reproduzir primeiro, explicar depois, corrigir por último",
+    "Reduz o problema ao menor conjunto de passos possível e prova com teste quando couber",
+    "Aponta arquivo, linha e causa raiz em poucas frases diretas",
+    "Só começa a corrigir ou abrir entrega depois da sua confirmação explícita"
+  ],
+  "examples": [
+    "O checkout falha no Safari quando clicam em pagar. Investiga onde começa.",
+    "Transforma esse relato solto do suporte em passos claros para reproduzir o erro.",
+    "Não consegui reproduzir o bug localmente: o que ainda falta testar?"
+  ]
+}
