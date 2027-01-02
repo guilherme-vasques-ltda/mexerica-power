@@ -22,8 +22,8 @@
       "pageVersion": "sha256:ae1f1cbc9df5c80ce0490a06d21344831b97235645750e752caef815dd918110"
     },
     "/openwiki/backend/chat-platform-integrations.md": {
-      "gitHead": "8ec286facc3f35d553bb616a17dca23210fb667f",
-      "pageVersion": "sha256:f8dcb534b36fb208ba36d0fc09ddc618e01e04867996791da9fb7b88e0788e44"
+      "pageVersion": "sha256:abe2685c7581107b91be82fa7713eae93ef1ce9fcd662d20ccf0bc43cc00e8ba",
+      "gitHead": "f19960ea35bbe20b2253af8025512c382ce617f1"
     },
     "/openwiki/backend/conversations-and-turns.md": {
       "gitHead": "00e43aab079006f85f80318ee0546b084857c1fc",
