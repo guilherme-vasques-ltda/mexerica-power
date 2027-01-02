@@ -138,3 +138,16 @@ test('links, nested repositories and deleted content are not sent', async (t) =>
   assert.equal(view.files[0]?.patch, undefined)
   assert.equal(await readFile(path.join(site, 'vendor/file.txt'), 'utf8'), 'hello\n')
 })
+
+test('a binary file never shows content, whatever the attributes say', async (t) => {
+  const { record, site } = await fixture(t, {
+    'apps/site/.gitattributes': '*.bin diff\n',
+    'apps/site/data.bin': '\0\nkept\n',
+  })
+
+  await appendFile(path.join(site, 'data.bin'), 'SECRET-MARK\n')
+  const { paths, text } = await publishable(record)
+
+  assert.deepEqual(paths, ['data.bin'])
+  assert.doesNotMatch(text, /SECRET-MARK/)
+})

@@ -6,9 +6,6 @@ import { ignoredFiles } from './ignored.ts'
 
 import type { Git } from './changes.ts'
 
-/** Larger ignored files that Git never saved are not read. */
-export const MAX_FILE_BYTES = 5 * 1024 * 1024
-
 export type Version = { path: string; oid: string }
 
 // Regular files only: the content of a link or of a nested repository is never read.
@@ -42,8 +39,11 @@ export function indexVersions(listing: Buffer) {
     })
 }
 
-/** Both sides of every change of every commit since the base, deleted files included. */
-export async function historyVersions(git: Git, base: string) {
+/**
+ * Both sides of every change of every commit since the base, deleted files included, and the
+ * commits that changed an ignore file.
+ */
+export async function history(git: Git, base: string) {
   const output = await git([
     'log',
     '-m',
@@ -52,26 +52,63 @@ export async function historyVersions(git: Git, base: string) {
     '--raw',
     '--no-abbrev',
     '-z',
-    '--format=',
+    '--format=%H',
     `${base}..HEAD`,
     '--',
   ])
   const tokens = output.toString().split('\0')
   const versions: Version[] = []
+  const ruled = new Set<string>()
+  let commit = ''
 
   for (let index = 0; index < tokens.length; index++) {
-    const header = tokens[index]!.trimStart()
+    const token = tokens[index]!.trimStart()
 
-    if (!header.startsWith(':')) continue
-    const [oldMode = '', newMode = '', oldOid = '', newOid = ''] = header.slice(1).split(' ')
+    if (!token.startsWith(':')) {
+      if (token) commit = token
+      continue
+    }
+    const [oldMode = '', newMode = '', oldOid = '', newOid = ''] = token.slice(1).split(' ')
     const file = tokens[++index]
 
-    if (!file) throw new Error('Unreadable Git history')
+    if (!file || !commit) throw new Error('Unreadable Git history')
+    if (isIgnoreFile(file)) ruled.add(commit)
     if (regular(oldMode)) versions.push({ path: file, oid: oldOid })
     if (regular(newMode)) versions.push({ path: file, oid: newOid })
   }
 
-  return versions
+  return { versions, ruled: [...ruled] }
+}
+
+const isIgnoreFile = (name: string) => name === '.gitignore' || name.endsWith('/.gitignore')
+const ignoreFiles = (versions: Version[]) =>
+  versions
+    .filter((version) => isIgnoreFile(version.path))
+    .sort((a, b) => a.path.localeCompare(b.path) || a.oid.localeCompare(b.oid))
+
+/**
+ * The ignore files of each state that differs from the disk's: the base, each commit that changed
+ * one and the index. None when no `.gitignore` changed.
+ */
+export async function pastRules(
+  git: Git,
+  commits: string[],
+  states: { disk: Version[]; others: Version[][] },
+) {
+  const key = (files: Version[]) => JSON.stringify(files)
+  const seen = new Set([key(ignoreFiles(states.disk))])
+  const rules: Version[][] = []
+  const add = (versions: Version[]) => {
+    const files = ignoreFiles(versions)
+
+    if (files.length > 0 && !seen.has(key(files))) rules.push(files)
+    seen.add(key(files))
+  }
+
+  states.others.forEach(add)
+  for (const commit of commits) add(await treeVersions(git, commit))
+
+  return rules
 }
 
 /** The ignored files of these checkouts, saved among the snapshot's temporary objects. */
@@ -82,9 +119,7 @@ export async function ignoredVersions(git: Git, roots: string[]) {
     const names: string[] = []
 
     for (const name of await ignoredFiles(root)) {
-      const stat = await lstat(path.join(root, name))
-
-      if (stat.isFile() && stat.size <= MAX_FILE_BYTES) names.push(name)
+      if ((await lstat(path.join(root, name))).isFile()) names.push(name)
     }
     if (names.length === 0) continue
     // One path a line: a name with a break in it would read as two.

@@ -1,12 +1,14 @@
 // Whether what a file gained came from something that may not leave the computer.
-import { MAX_FILE_BYTES } from './versions.ts'
-
 import type { Git } from './changes.ts'
 
+/** The content of a file over this size, now or at the base, is not compared: it stays. */
+export const MAX_FILE_BYTES = 5 * 1024 * 1024
 // Shorter lines, such as a lone bracket, repeat everywhere.
 const MIN_LINE = 12
 // Keeps each read of contents under the output limit.
 const MAX_BATCH_BYTES = 32 * 1024 * 1024
+// Room for the indentation around a line that is looked for.
+const MAX_INDENT = 64 * 1024
 
 export type Outgoing = {
   path: string
@@ -16,7 +18,7 @@ export type Outgoing = {
 }
 
 /** The contents of these objects, leaving out the ones over the size limit. */
-async function contents(git: Git, oids: string[]) {
+async function contents(git: Git, oids: string[], max: number) {
   const found = new Map<string, Buffer>()
 
   if (oids.length === 0) return found
@@ -29,7 +31,7 @@ async function contents(git: Git, oids: string[]) {
     const [oid = '', type, size] = line.split(' ')
 
     if (type !== 'blob') throw new Error('Unreadable Git object')
-    if (Number(size) > MAX_FILE_BYTES) continue
+    if (Number(size) > max) continue
     if (total + Number(size) > MAX_BATCH_BYTES) {
       batches.push([])
       total = 0
@@ -61,14 +63,33 @@ const withEnds = (data: Buffer) => data.toString('utf8').split(/(?<=\n)/u)
 const long = (lines: string[]) =>
   lines.map((line) => line.trim()).filter((line) => line.length >= MIN_LINE)
 
-/** The long lines of these objects. */
-export async function linesOf(git: Git, oids: string[]) {
-  const lines = new Set<string>()
+/** Which of the wanted lines are in these objects, read as a stream: they may be of any size. */
+async function linesIn(git: Git, oids: string[], wanted: Set<string>) {
+  const found = new Set<string>()
 
-  for (const data of (await contents(git, oids)).values())
-    if (isText(data)) for (const line of long(withEnds(data))) lines.add(line)
+  if (oids.length === 0 || wanted.size === 0) return found
+  let longest = 0
 
-  return lines
+  for (const line of wanted) longest = Math.max(longest, line.length)
+  const input = [...new Set(oids)].map((oid) => `${oid}\n`).join('')
+  const look = (line: string) => {
+    const trimmed = line.trim()
+
+    if (wanted.has(trimmed)) found.add(trimmed)
+  }
+  let pending = ''
+
+  for await (const chunk of git.text(['cat-file', '--batch'], input)) {
+    const lines = (pending + chunk).split('\n')
+
+    pending = lines.pop()!
+    for (const line of lines) look(line)
+    // Too long to be one of them: a mark that matches nothing stands for its start.
+    if (pending.length > longest + MAX_INDENT) pending = '\0'
+  }
+  look(pending)
+
+  return found
 }
 
 /**
@@ -117,20 +138,30 @@ async function copiedFrom(git: Git, sources: string[], files: { path: string; oi
 }
 
 /**
- * Which files hold content of the sources, or a line of the private ones, beyond what they already
- * had at the base.
+ * `taken` holds content of the sources, or a line of the private ones, beyond what it already had
+ * at the base. `uncompared` is over the size limit, so nothing can be said of it, and of `binary`
+ * no line is read. `lines` are the private lines these files have or had.
  */
 export async function takenFrom(
   git: Git,
   files: Outgoing[],
-  sources: Set<string>,
-  privateLines: Set<string>,
+  {
+    sources,
+    secret,
+    max = MAX_FILE_BYTES,
+  }: { sources: Set<string>; secret: string[]; max?: number },
 ) {
   const taken = new Set<string>()
-  const data = await contents(git, [
-    ...new Set(files.flatMap((file) => (file.own ? [file.oid, file.own] : [file.oid]))),
-  ])
-  const gained: { path: string; oid: string }[] = []
+  const uncompared = new Set<string>()
+  const binary = new Set<string>()
+  const data = await contents(
+    git,
+    files.flatMap((file) => (file.own ? [file.oid, file.own] : [file.oid])),
+    max,
+  )
+  const compared: (Outgoing & { lines?: string[] })[] = []
+  // Lines it had count when a patch takes them out, and lines it gained in any case.
+  const wanted = new Set<string>()
 
   for (const file of files) {
     const now = data.get(file.oid)
@@ -143,25 +174,38 @@ export async function takenFrom(
     }
     const own = file.own ? data.get(file.own) : undefined
 
-    if (!now || !isText(now)) {
-      gained.push(file)
+    if (!now || (file.own && !own)) {
+      uncompared.add(file.path)
       continue
     }
-    const had = new Set(own ? withEnds(own) : [])
+    if (!isText(now)) {
+      binary.add(file.path)
+      compared.push(file)
+      continue
+    }
+    const before = own ? withEnds(own) : []
+    const had = new Set(before)
     const lines = withEnds(now).filter((line) => !had.has(line))
 
-    if (long(lines).some((line) => privateLines.has(line))) taken.add(file.path)
-    else if (!own) gained.push(file)
-    else if (lines.length > 0) {
-      const oid = await git(['hash-object', '-w', '--stdin'], { input: lines.join('') })
+    for (const line of [...long(before), ...long(lines)]) wanted.add(line)
+    compared.push({ ...file, lines })
+  }
+  const privateLines = await linesIn(git, secret, wanted)
+  const gained: { path: string; oid: string }[] = []
 
-      gained.push({ path: file.path, oid: oid.toString().trim() })
+  for (const { path, oid, own, lines } of compared) {
+    if (lines && long(lines).some((line) => privateLines.has(line))) taken.add(path)
+    else if (!lines || !own) gained.push({ path, oid })
+    else if (lines.length > 0) {
+      const added = await git(['hash-object', '-w', '--stdin'], { input: lines.join('') })
+
+      gained.push({ path, oid: added.toString().trim() })
     }
   }
   if (gained.length > 0 && sources.size > 0)
     for (const name of await copiedFrom(git, [...sources], gained)) taken.add(name)
 
-  return taken
+  return { taken, uncompared, binary, lines: privateLines }
 }
 
 /** Whether a patch takes one of these lines out: the guest would read it. */

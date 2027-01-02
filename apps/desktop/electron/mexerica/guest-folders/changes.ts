@@ -1,4 +1,5 @@
-import { execFile } from 'node:child_process'
+import { execFile, spawn } from 'node:child_process'
+import { once } from 'node:events'
 import { cp, mkdir, mkdtemp, rm } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
@@ -23,10 +24,14 @@ const LINK_OR_SUBMODULE = new Set(['120000', '160000'])
 const DIFF = ['diff', '--cached', '--no-ext-diff', '--no-textconv', '--no-color', '--find-renames']
 
 /** Runs on the snapshot; `index` names another, empty at first, in the same temporary folder. */
-export type Git = (
-  args: string[],
-  options?: { input?: string | Buffer; index?: string; maxBuffer?: number },
-) => Promise<Buffer>
+export type Git = {
+  (
+    args: string[],
+    options?: { input?: string | Buffer; index?: string; maxBuffer?: number },
+  ): Promise<Buffer>
+  /** What Git prints, as it comes: for an answer of any length. */
+  text: (args: string[], input: string) => AsyncIterable<string>
+}
 
 export type Change = {
   path: string
@@ -65,14 +70,24 @@ export async function withSnapshot<T>(
         ? JSON.stringify(objects)
         : objects,
     }
-    const git: Git = async (args, { input, index: name = 'index', maxBuffer } = {}) => {
-      // A split index would leave a new shared file in the person's repository.
-      const full = ['-c', 'core.splitIndex=false', ...(await gitArgs(root, args))]
-      const command = execute('git', full, {
-        env: { ...env, GIT_INDEX_FILE: path.join(folder, name) },
+    // A split index would leave a new shared file in the person's repository.
+    const full = async (args: string[]) => [
+      '-c',
+      'core.splitIndex=false',
+      ...(await gitArgs(root, args)),
+    ]
+    const options = (name: string) => ({
+      env: { ...env, GIT_INDEX_FILE: path.join(folder, name) },
+      windowsHide: true,
+      timeout: 60_000,
+    })
+    const run = async (
+      args: string[],
+      { input, index: name = 'index', maxBuffer }: Parameters<Git>[1] = {},
+    ) => {
+      const command = execute('git', await full(args), {
+        ...options(name),
         encoding: 'buffer',
-        windowsHide: true,
-        timeout: 60_000,
         maxBuffer: maxBuffer ?? 64 * 1024 * 1024,
       })
 
@@ -81,6 +96,29 @@ export async function withSnapshot<T>(
 
       return (await command).stdout
     }
+
+    async function* text(args: string[], input: string) {
+      // Match the other Git calls: PATH comes from Electron.
+      // eslint-disable-next-line sonarjs/no-os-command-from-path
+      const child = spawn('git', await full(args), {
+        ...options('index'),
+        stdio: ['pipe', 'pipe', 'ignore'],
+      })
+      const closed = once(child, 'close').then(
+        ([code]) => code === 0,
+        () => false,
+      )
+
+      try {
+        child.stdin.on('error', () => {})
+        child.stdin.end(input)
+        yield* child.stdout.setEncoding('utf8') as AsyncIterable<string>
+        if (!(await closed)) throw new Error('Could not read Git objects')
+      } finally {
+        child.kill()
+      }
+    }
+    const git: Git = Object.assign(run, { text })
     const staged = await git(['ls-files', '-s', '-z'])
 
     await git(['add', '-A'])
