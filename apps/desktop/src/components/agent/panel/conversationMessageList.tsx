@@ -6,7 +6,11 @@ import { Fragment, useContext, useMemo } from 'react'
 
 import { t } from '../../../i18n'
 import { runtimeAllows, runtimeIsExecuting } from '../../../lib/runtimeExecution'
+import { useActivityFindActive } from '../../../mexerica/activity-detail/find'
 import { BergaAssistantMessage } from '../../../mexerica/berga/BergaSpeech'
+import { useQuietWakes } from '../../../mexerica/berga/quiet-wakes/preference'
+import { QuietWakeLine } from '../../../mexerica/berga/quiet-wakes/QuietWakeLine'
+import { quietWakes } from '../../../mexerica/berga/quiet-wakes/quietWakes'
 import { BergaScreenContext } from '../../../mexerica/berga/screen/context'
 import { useBergaCorrection } from '../../../mexerica/berga/useBergaCorrection'
 import { BrowserLive } from '../../../mexerica/browser-live/BrowserLive'
@@ -134,6 +138,9 @@ function MessageList({
   // Whoever may reply may react, to any message (the rating stays the owner's).
   const reactTo = useReactionTarget(teamId, tab.sessionId, !tab.readOnly)
   const messages = useMemo(() => collapseRepeatedFailures(tab.messages), [tab.messages])
+  // Off, or while searching, every background wake shows where it happened.
+  const wakesOn = useQuietWakes()
+  const finding = useActivityFindActive()
   const timeline = placeTimelineEvents(messages, tab.timelineEvents, hasEarlier)
   // Events newer than the moment this session was opened animate in; the ones
   // it opened with do not.
@@ -144,7 +151,16 @@ function MessageList({
   const boundaryIds = new Set(
     [...timeline.before].filter(([, events]) => events.length > 0).map(([id]) => id),
   )
-  const activity = conversationActivity(messages, protectedIds, boundaryIds)
+  const quiet = quietWakes(wakesOn && !finding ? messages : [], {
+    running: tab.streaming || runtimeIsExecuting(tab.runtimeState),
+    protectedIds: new Set([...protectedIds, ...(stepResult ? [stepResult.messageId] : [])]),
+    boundaryIds,
+  })
+  const activity = conversationActivity(
+    messages,
+    protectedIds,
+    new Set([...boundaryIds, ...quiet.hidden]),
+  )
   const renderAssistant = (
     m: Message,
     isLast: boolean,
@@ -200,6 +216,33 @@ function MessageList({
     </div>
   )
 
+  const renderUser = (m: Message, style: typeof DEFERRED_MESSAGE_STYLE | undefined) => (
+    <div
+      key={m.id}
+      data-message-id={m.id}
+      {...quotableMessageAttrs(m.id, m.metadata?.sender.displayName || t('You'))}
+      // A new turn: the room goes above it.
+      className={clsx(!newScreen && 'mt-4', 'transition-shadow first:mt-0')}
+      style={style}
+    >
+      <UserMessage
+        message={m}
+        correction={correctionFor(m)}
+        teamId={teamId}
+        onOpenNuphosLink={onOpenNuphosLink}
+        onEdit={onEditMessage?.allowed(m) ? onEditMessage.edit : undefined}
+        reactTo={reactTo}
+      />
+      {localVideos.scope && localVideos.ids?.has(m.id) && (
+        <LocalVideo
+          key={`${localVideos.scope.owner}:${m.id}`}
+          scope={localVideos.scope}
+          id={m.id}
+        />
+      )}
+    </div>
+  )
+
   return (
     // The composer's inner padding, so messages stay inside its edges; none in Berga's new screen.
     <div className={clsx('flex flex-col', newScreen ? 'gap-3' : 'gap-4 px-3')}>
@@ -239,6 +282,7 @@ function MessageList({
       ) : (
         messages.map((m, mi) => {
           if (activity.hidden.has(m.id) || !isShownMessage(m)) return null
+          if (quiet.hidden.has(m.id) && !quiet.groups.has(m.id)) return null
           const isLast = m.id === lastMsg?.id
           // Turn start for the "Worked for Xs" fold: the preceding user
           // message's persisted time.
@@ -251,35 +295,20 @@ function MessageList({
           // DEFERRED_MESSAGE_STYLE) so a growing/streaming tail stays live.
           const wrapperStyle = isLast ? undefined : DEFERRED_MESSAGE_STYLE
 
-          const message =
-            m.role === 'user' ? (
-              <div
-                key={m.id}
-                data-message-id={m.id}
-                {...quotableMessageAttrs(m.id, m.metadata?.sender.displayName || t('You'))}
-                // A new turn: the room goes above it.
-                className={clsx(!newScreen && 'mt-4', 'transition-shadow first:mt-0')}
-                style={wrapperStyle}
-              >
-                <UserMessage
-                  message={m}
-                  correction={correctionFor(m)}
-                  teamId={teamId}
-                  onOpenNuphosLink={onOpenNuphosLink}
-                  onEdit={onEditMessage?.allowed(m) ? onEditMessage.edit : undefined}
-                  reactTo={reactTo}
-                />
-                {localVideos.scope && localVideos.ids?.has(m.id) && (
-                  <LocalVideo
-                    key={`${localVideos.scope.owner}:${m.id}`}
-                    scope={localVideos.scope}
-                    id={m.id}
-                  />
-                )}
-              </div>
-            ) : (
-              renderAssistant(m, isLast, isStreamingMessage, prevCreatedAt)
-            )
+          const group = quiet.groups.get(m.id)
+          const message = group ? (
+            <QuietWakeLine group={group}>
+              {(entry) =>
+                entry.role === 'user'
+                  ? renderUser(entry, wrapperStyle)
+                  : renderAssistant(entry, false, false, undefined, true)
+              }
+            </QuietWakeLine>
+          ) : m.role === 'user' ? (
+            renderUser(m, wrapperStyle)
+          ) : (
+            renderAssistant(m, isLast, isStreamingMessage, prevCreatedAt)
+          )
 
           return (
             <Fragment key={activity.before.get(m.id)?.[0].id ?? m.id}>

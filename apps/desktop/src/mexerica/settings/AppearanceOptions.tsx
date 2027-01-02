@@ -22,6 +22,7 @@ import { ConversationLifecyclePreference } from './ConversationLifecyclePreferen
 import { MentionModelsPreference } from './MentionModelsPreference'
 import { MobileSimulatorPreference } from './MobileSimulatorPreference'
 import { PromptLinkPreference } from './PromptLinkPreference'
+import { QuietWakesPreference } from './QuietWakesPreference'
 import { SidebarCountersPreference } from './SidebarCountersPreference'
 import { WaitingTipsPreference } from './WaitingTipsPreference'
 import { WhereYouLeftOffPreference } from './WhereYouLeftOffPreference'
@@ -54,6 +55,7 @@ export function AppearanceOptions({
       <section>
         <SubHeader title={t('Conversations')} />
         <ActivityDetailPreference />
+        <QuietWakesPreference />
         <TurnChangesPreference />
         <ModelDetailsPreference />
         <ContentMinimapPreference />

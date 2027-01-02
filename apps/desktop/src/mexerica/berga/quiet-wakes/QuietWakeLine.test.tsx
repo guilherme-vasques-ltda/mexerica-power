@@ -1,0 +1,147 @@
+import assert from 'node:assert/strict'
+
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { afterEach, test } from 'bun:test'
+import { Window } from 'happy-dom'
+import { act, createElement } from 'react'
+
+import type { Message, Tab } from '../../../components/agent/panel/model'
+
+const dom = new Window({ url: 'https://mexerica.local' })
+const browser: Record<string, unknown> = {
+  window: dom,
+  navigator: dom.navigator,
+  IS_REACT_ACT_ENVIRONMENT: true,
+}
+
+for (const key of Object.getOwnPropertyNames(dom))
+  if (!(key in globalThis)) browser[key] = Reflect.get(dom, key)
+for (const [key, value] of Object.entries(browser))
+  Object.defineProperty(globalThis, key, { configurable: true, writable: true, value })
+Object.defineProperty(window, 'api', {
+  configurable: true,
+  value: new Proxy({}, { get: () => async () => ({ groups: [] }) }),
+})
+
+const { createRoot } = await import('react-dom/client')
+const { ConversationMessageList } =
+  await import('../../../components/agent/panel/conversationMessageList')
+const { setQuietWakes } = await import('./preference')
+const { setActivityFindQuery } = await import('../../activity-detail/find')
+
+const wake = (id: string, text: string, bergaWake: 'quiet' | 'tell'): Message => ({
+  id,
+  role: 'user',
+  createdAt: 1,
+  parts: [{ type: 'text', text }],
+  metadata: {
+    version: 1,
+    sender: { type: 'system', id: 'berga', displayName: 'Berga' },
+    source: 'agent.resource',
+    sentAt: '2027-01-02T12:00:00.000Z',
+    bergaWake,
+  },
+})
+const reply = (id: string, text: string, phase?: 'commentary'): Message => ({
+  id,
+  role: 'assistant',
+  createdAt: 1,
+  parts: [{ type: 'text', text, ...(phase ? { phase } : {}) }],
+})
+const messages = [
+  ...[1, 2, 3].flatMap((n) => [
+    wake(`w${n}`, `Internal wake ${n}`, 'quiet'),
+    reply(`a${n}`, `Quiet note ${n}`, 'commentary'),
+  ]),
+  wake('w4', 'Internal wake 4', 'tell'),
+  reply('a4', 'Your report is ready.'),
+]
+const noop = () => {}
+let unmount = noop
+
+async function draw() {
+  const container = document.createElement('div')
+
+  document.body.append(container)
+  const root = createRoot(container)
+  const tab = {
+    id: 't1',
+    sessionId: 's1',
+    title: 'Berga',
+    messages,
+    streaming: false,
+    error: null,
+    credentialAccess: {},
+  } as unknown as Tab
+
+  unmount = () => act(() => root.unmount())
+  await act(async () =>
+    root.render(
+      createElement(
+        QueryClientProvider,
+        { client: new QueryClient({ defaultOptions: { queries: { retry: false } } }) },
+        createElement(ConversationMessageList, {
+          tab,
+          teamId: 'team-1',
+          lastMsg: messages.at(-1),
+          now: 0,
+          statusLabel: null,
+          hasEarlier: false,
+          captureEarlierAnchor: noop,
+          isTeamAdmin: true,
+          onRequestFeedbackComment: noop,
+          onWaitingCardDrawn: noop,
+        }),
+      ),
+    ),
+  )
+
+  return container
+}
+
+const toggles = (container: Element) => [...container.querySelectorAll('[data-chat-fold-toggle]')]
+const all = [1, 2, 3, 4].map((n) => `Internal wake ${n}`)
+
+afterEach(() => {
+  unmount()
+  document.body.innerHTML = ''
+  setQuietWakes(true)
+  setActivityFindQuery('')
+})
+
+test('a run of wakes draws one expandable line and the explicit update below it', async () => {
+  const container = await draw()
+
+  assert.deepEqual(
+    toggles(container).map((toggle) => toggle.textContent),
+    ['Berga in the background · 4'],
+  )
+  assert.ok(container.textContent!.includes('Your report is ready.'))
+  for (const hidden of [...all, 'Quiet note 1'])
+    assert.ok(!container.textContent!.includes(hidden), hidden)
+  // A search or a jump still finds where each folded message is.
+  assert.ok(container.querySelector('[data-chat-fold-anchor][data-message-id="a2"]'))
+})
+
+test('opening the line shows every wake and reply in full', async () => {
+  const container = await draw()
+
+  await act(async () => (toggles(container)[0] as HTMLButtonElement).click())
+  for (const shown of [...all, 'Quiet note 1', 'Quiet note 2', 'Quiet note 3'])
+    assert.ok(container.textContent!.includes(shown), shown)
+})
+
+test('with the setting off, or while searching, everything shows', async () => {
+  const container = await draw()
+
+  for (const turnOff of [() => setQuietWakes(false), () => setActivityFindQuery('wake')]) {
+    await act(async () => turnOff())
+    assert.ok(!container.textContent!.includes('Berga in the background'))
+    for (const shown of all) assert.ok(container.textContent!.includes(shown), shown)
+    await act(async () => {
+      setQuietWakes(true)
+      setActivityFindQuery('')
+    })
+    assert.ok(container.textContent!.includes('Berga in the background · 4'))
+  }
+})

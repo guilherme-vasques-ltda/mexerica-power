@@ -330,6 +330,8 @@ export type AgentMessageMetadata = {
   usedAnswers?: UsedSavedAnswer[]
   /** Mexerica: the Bot started this on its own, and why (MEP-1769). */
   initiative?: { reason: string }
+  /** Mexerica: a background wake of Berga, folded into one line (mexerica/berga/quiet-wakes). */
+  bergaWake?: 'quiet' | 'tell'
 }
 
 export type AgentPersistedMessage = {
