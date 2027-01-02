@@ -13,6 +13,7 @@ import { chromePageExchange } from './chrome-page-exchange.ts'
 import type {
   PageCryptoKey,
   PageWireScope,
+  SignedPageMessage,
 } from '../../../../shared/mexerica/skyberga-chrome-wire.ts'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 
@@ -29,16 +30,19 @@ type Invite = { token: string; deadline: number; approve: () => Promise<boolean>
 type Exchange = ReturnType<typeof chromePageExchange>
 type Work = { exchange: Exchange; allowed: () => boolean }
 
-export async function chromePageServer(keys: {
-  publicKey: PageCryptoKey
-  privateKey: PageCryptoKey
-}) {
+export async function chromePageServer(
+  keys: { publicKey: PageCryptoKey; privateKey: PageCryptoKey },
+  disconnected: () => void = () => {},
+  idlePollMs = 4500,
+) {
   const publicKey = await exportPagePublicKey(keys.publicKey)
   let port = 0
   let invitation: Invite | undefined
   let generation = 0
   let paired: Pair | undefined
   let work: Work | undefined
+  let waiter:
+    { paired: Pair; res: ServerResponse; finish: (wire?: SignedPageMessage) => void } | undefined
   let closed = false
   const uncertain = new Set<string>()
 
@@ -50,6 +54,7 @@ export async function chromePageServer(keys: {
     generation++
     invitation = undefined
     paired = undefined
+    waiter?.finish()
     stop()
   }
 
@@ -75,9 +80,43 @@ export async function chromePageServer(keys: {
 
     if (!key || !current() || !(await expected.approve()) || !current()) return reply(res, 403)
     stop()
+    waiter?.finish()
     paired = { installation: raw.installation, token: token(), key }
 
     return reply(res, 200, { version: 1, token: paired.token, publicKey })
+  }
+
+  function next() {
+    if (!work?.allowed()) stop()
+
+    return work?.exchange.poll()
+  }
+
+  function wake() {
+    if (!waiter || waiter.res.destroyed || waiter.paired !== paired) return
+    const wire = next()
+
+    if (wire) waiter.finish(wire)
+  }
+
+  function poll(req: IncomingMessage, res: ServerResponse, owner: Pair) {
+    req.resume()
+    if (waiter) return reply(res, 409)
+    const wire = next()
+
+    if (wire) return reply(res, 200, wire)
+    const finish = (ready?: SignedPageMessage) => {
+      clearTimeout(idle)
+      res.removeListener('close', close)
+      waiter = undefined
+      if (ready) reply(res, 200, ready)
+      else reply(res, 204)
+    }
+    const close = () => finish()
+    const idle = setTimeout(close, idlePollMs)
+
+    waiter = { paired: owner, res, finish }
+    res.once('close', close)
   }
 
   async function handle(req: IncomingMessage, res: ServerResponse) {
@@ -96,21 +135,17 @@ export async function chromePageServer(keys: {
     if (!paired || !matchesSecret(presented, paired.token)) return reply(res, 403)
     if (req.url === DISCONNECT) {
       unpair()
+      res.once('finish', disconnected)
 
       return reply(res, 204)
     }
+    if (req.url === POLL) return poll(req, res, paired)
     const active = work
 
     if (!active?.allowed()) {
       stop()
 
       return reply(res, 204)
-    }
-    if (req.url === POLL) {
-      req.resume()
-      const next = active.exchange.poll()
-
-      return next ? reply(res, 200, next) : reply(res, 204)
     }
     const packet = await body(req)
     const allowed = () => work === active && active.allowed()
@@ -158,7 +193,7 @@ export async function chromePageServer(keys: {
     begin(
       scope: Omit<PageWireScope, 'kind' | 'installation'>,
       allowed: () => boolean,
-      ready: () => void,
+      ready?: () => void,
     ) {
       if (closed || !paired || !allowed() || uncertain.size >= 1024) return null
       stop()
@@ -167,7 +202,10 @@ export async function chromePageServer(keys: {
         { ...scope, installation: paired.installation },
         keys.privateKey,
         paired.key,
-        ready,
+        () => {
+          wake()
+          ready?.()
+        },
         () => uncertain.add(scope.request),
       )
 

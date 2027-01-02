@@ -6,6 +6,7 @@ import { randomUUID } from 'node:crypto'
 import { REPLY_MAX } from './host-wire.ts'
 
 import type { PanelReply } from './host-wire.ts'
+import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.4.ts'
 
 export type ChatPlace = { teamId: string; conversationId: string }
 export type CropPart = {
@@ -14,6 +15,7 @@ export type CropPart = {
   groupId: string
   files: { fileName: string; size: number; status: 'ready' }[]
 }
+type ChromeAsk = Pick<SkybergaGrant, 'sessionId' | 'generation'>
 type Start = (
   args: {
     streamId: string
@@ -21,6 +23,7 @@ type Start = (
     teamId: string
     messages: unknown[]
     locale: string
+    chromeAsk?: ChromeAsk
   },
   hear: (event: unknown) => void,
 ) => Promise<void>
@@ -51,6 +54,7 @@ type Request = {
   crops: CropPart[]
   quiet?: Quiet
   spoken?: boolean
+  chromeAsk?: ChromeAsk
 }
 type Running = Request & { streamId: string; ended: Promise<void> }
 
@@ -80,7 +84,7 @@ export function createPanelChat(options: Options) {
   }
 
   function run(request: Request) {
-    const { place, text, crops: parts, quiet } = request
+    const { place, text, crops: parts, quiet, chromeAsk } = request
     const streamId = randomUUID()
     let answer = ''
     let fresh = false
@@ -132,6 +136,7 @@ export function createPanelChat(options: Options) {
                 teamId: place.teamId,
                 messages,
                 locale: locale(),
+                ...(!quiet && parts.length === 0 && chromeAsk && { chromeAsk }),
               },
               hear,
             )
@@ -203,8 +208,13 @@ export function createPanelChat(options: Options) {
   }
 
   return {
-    ask(place: ChatPlace, text: string, spoken = false) {
-      add({ place, text, crops: takeCrops(), spoken })
+    ask(place: ChatPlace, text: string, spoken = false, grant?: SkybergaGrant) {
+      const chromeAsk =
+        grant?.mode === 'act' && grant.conversationId === place.conversationId && text.trim()
+          ? { sessionId: grant.sessionId, generation: grant.generation }
+          : undefined
+
+      add({ place, text, crops: takeCrops(), spoken, chromeAsk })
     },
     /** Null while something the person asked for is being answered. */
     help(place: ChatPlace, text: string): HelpTurn | null {

@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 367] -- One hand for every kind of step. */
+/* eslint max-lines: ["error", 393] -- One hand for every kind of step. */
 // The hands behind work in several steps: the same gate, resolver, executor and fixed lock as Live.
 import { randomUUID } from 'node:crypto'
 
@@ -35,6 +35,7 @@ import type { SurfaceIdentity, WindowAddress } from './safety-gate.ts'
 import type { Place, Shown } from './step-place.ts'
 import type { ReadBackDeps } from './step-read-back.ts'
 import type { MessageProbe, StepBinding } from './step-draft.ts'
+import type { HumanPageAsk } from './chrome-page-ask.ts'
 import type { StepWindow } from './window-view.ts'
 import type { WorkStep } from './work-step.ts'
 import type { ToolOutcome } from '../../skyberga/live/live-transport.ts'
@@ -69,7 +70,12 @@ type Deps = ReadBackDeps & {
   metadata: (target: WindowAddress) => (Parameters<typeof windowSelector>[0] & Seen) | null
   snapshot: LongReads &
     ((
-      read: { grant: SkybergaGrant; target: WindowAddress; readFields?: boolean },
+      read: {
+        grant: SkybergaGrant
+        target: WindowAddress
+        readFields?: boolean
+        byPerson?: HumanPageAsk
+      },
       signal: AbortSignal,
       probe?: MessageProbe,
     ) => Promise<AxSnapshot | null>)
@@ -130,6 +136,7 @@ export function createStepHands(deps: Deps) {
     turnId: string,
     signal: AbortSignal,
     place: InTab<Shown> | null,
+    byPerson?: HumanPageAsk,
   ): Promise<StepResult> {
     const { selector, step, ends } = planned
     const nothing = (reason: Parameters<typeof refused>[0]) => ({
@@ -180,6 +187,7 @@ export function createStepHands(deps: Deps) {
           locked = true
         },
         ...place?.binding,
+        ...(byPerson && { byPerson }),
         ...(place?.draft && ends === 'send' && { draft: place.draft }),
       })
 
@@ -198,13 +206,21 @@ export function createStepHands(deps: Deps) {
     turnId: string,
     signal: AbortSignal,
     place: InTab<Shown> | null,
+    byPerson?: HumanPageAsk,
   ): Promise<StepResult> {
     const planned = directOf(step)
 
     if (!planned && deps.reach && !(await deps.reach(step, grant, signal)))
       return { outcome: refused('target_changed'), sent: false }
     if (!planned)
-      return control(step as Extract<WorkStep, { direct: null }>, grant, turnId, signal, place)
+      return control(
+        step as Extract<WorkStep, { direct: null }>,
+        grant,
+        turnId,
+        signal,
+        place,
+        byPerson,
+      )
     const live = deps.signalFor(grant)
 
     if (!live) return { outcome: refused('live_paused'), sent: false }
@@ -328,7 +344,12 @@ export function createStepHands(deps: Deps) {
 
       return seen === true
     },
-    async look(grant: SkybergaGrant, signal: AbortSignal, textAt?: (place: Place) => string) {
+    async look(
+      grant: SkybergaGrant,
+      signal: AbortSignal,
+      textAt?: (place: Place) => string,
+      byPerson?: HumanPageAsk,
+    ) {
       const admitted = deps.checkCapture(grant)
 
       if (admitted.kind !== 'allowed') return null
@@ -336,7 +357,11 @@ export function createStepHands(deps: Deps) {
       const expected = textAt?.({ window: target, content: null })
       const probe = expected ? { expected } : undefined
       const readFields = grant.mode !== 'show' && deps.appsAllowed() && deps.allowAct()
-      const state = await deps.snapshot({ grant, target, readFields }, signal, probe)
+      const state = await deps.snapshot(
+        { grant, target, readFields, ...(byPerson && { byPerson }) },
+        signal,
+        probe,
+      )
 
       // Read across a pause, it may be of what the person opened meanwhile.
       if (!state || signal.aborted) return null
@@ -350,12 +375,13 @@ export function createStepHands(deps: Deps) {
       return readBack.holding(sight, grant, signal)
     },
     async run(...args: Parameters<typeof perform>): Promise<StepResult> {
-      const [step, grant, turnId, signal, place] = args
+      const [step, grant, turnId, signal, place, byPerson] = args
 
       if (grant.mode === 'show') return { outcome: refused('show_mode'), sent: false }
       if (!deps.allowAct()) return { outcome: refused('actions_disabled'), sent: false }
       if (!deps.appsAllowed()) return { outcome: refused('apps_off'), sent: false }
-      const send = () => inTab(place, (held) => perform(step, grant, turnId, signal, held))
+      const send = () =>
+        inTab(place, (held) => perform(step, grant, turnId, signal, held, byPerson))
 
       if (!step.saveAs) return send()
       if (!place) return { outcome: refused('target_changed'), sent: false }

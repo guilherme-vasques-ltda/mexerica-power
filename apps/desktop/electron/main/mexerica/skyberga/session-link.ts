@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 321] -- Every request of the server to this computer is checked here. */
+/* eslint max-lines: ["error", 325] -- Every request of the server to this computer is checked here. */
 import { authSession } from '../../../auth-session.ts'
 import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../../../client-version.ts'
 import {
@@ -47,6 +47,7 @@ type Options = Checks & {
   binding: () => Binding | null
   ink?: ReturnType<typeof createBotInk>
   steps?: SkybergaStepWork
+  fromHumanInAct?: (binding: Binding, grant: SkybergaGrant, messageId: string) => AbortSignal | null
   pointer?: boolean
   hold?: Pick<SkybergaHold, 'wait'>
   openDownload?: OpenDownload
@@ -151,6 +152,11 @@ export function desktopRequest(options: Options) {
 
         const messageId =
           body.stepResult === 1 && isTurnId(body.messageId) ? body.messageId : undefined
+        const planned = options.planned?.(body.turnId, messageId)
+        const signal =
+          grant.mode === 'act' && messageId && !planned
+            ? options.fromHumanInAct?.(binding, grant, messageId)
+            : null
 
         const begun = options.steps.start(
           grant,
@@ -159,7 +165,10 @@ export function desktopRequest(options: Options) {
           steps,
           body.asked,
           messageId,
-          options.planned?.(body.turnId, messageId),
+          planned,
+          signal && messageId
+            ? { messageId, signal, sessionId: grant.sessionId, generation: grant.generation }
+            : undefined,
         )
 
         if (!begun || body.wait !== 1) return begun
