@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { chromePageDispatch } from './chrome-page-dispatch.ts'
+import { chromePageDispatch, dispatchObservedPageClick } from './chrome-page-dispatch.ts'
+import type { Observation } from './observation.ts'
 
 const signal = new AbortController().signal
 
@@ -64,6 +65,26 @@ test('a DOM click checks the guard both before showing the mark and right before
   f.acknowledge(true)
   assert.equal(await runner.interrupt(), true)
   assert.equal(runner.busy(), false)
+})
+
+test('a prepared draft cannot be sent by the extension without checking its text again', async () => {
+  const f = fixture()
+  const observation = {
+    draft: { text: 'the checked draft' },
+    pageClick: f.click,
+  } as unknown as Observation
+
+  assert.equal(
+    await dispatchObservedPageClick(
+      chromePageDispatch(),
+      observation,
+      { isAvailable: f.plan.allowed, pageWriteCheck: f.plan.check },
+      { ...f.plan, mark: f.plan.mark },
+      signal,
+    ),
+    'not_dispatched',
+  )
+  assert.deepEqual(f.seen, [])
 })
 
 test('a guard refusal at either boundary, native work in progress, or an unused approval cannot click', async () => {

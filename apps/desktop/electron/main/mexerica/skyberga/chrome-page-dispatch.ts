@@ -29,7 +29,8 @@ export function dispatchObservedPageClick(
 ) {
   const { mark, beforeWrite, allowed } = plan
 
-  if (!mark || !observation.pageClick) return Promise.resolve('not_dispatched' as const)
+  if (observation.draft || !mark || !observation.pageClick)
+    return Promise.resolve('not_dispatched' as const)
 
   return dispatch.run(
     observation.pageClick,
