@@ -86,6 +86,7 @@ import { mexericaPrivateRoomsConfig } from './config/mexerica-private-rooms'
 import { mexericaReservedBotsConfig } from './config/mexerica-reserved-bots'
 import { mexericaSpecialistsConfig } from './config/mexerica-specialists'
 import { mexericaSharedTasksConfig } from './config/mexerica-shared-tasks'
+import { mexericaGuestFoldersConfig } from './config/mexerica-guest-folders'
 import { mexericaOfficialMcpConfig } from './config/mexerica-official-mcp'
 import { mexericaGoogleCalendarConfig } from './config/mexerica-google-calendar'
 import { mexericaPublicBotsConfig } from './config/mexerica-public-bots'
@@ -194,6 +195,7 @@ export const config = {
   mexericaSandboxRouting: bool('MEXERICA_SANDBOX_ROUTING', true),
   mexericaSandboxStockDevices: new Set(optionalList('MEXERICA_SANDBOX_STOCK_DEVICES')),
   mexericaCloudWork: mexericaCloudWorkConfig(),
+  mexericaManagedBrowser: optional('MEXERICA_MANAGED_BROWSER') === 'on',
   mexericaModeration: mexericaModerationConfig(),
   ...mexericaMemoryConfig(),
   mexericaMessageQueue: mexericaMessageQueueConfig(),
@@ -245,6 +247,7 @@ export const config = {
   mexericaReservedBots: mexericaReservedBotsConfig(),
   mexericaSpecialists: mexericaSpecialistsConfig(),
   mexericaSharedTasks: mexericaSharedTasksConfig(),
+  mexericaGuestFolders: mexericaGuestFoldersConfig(),
   mexericaOfficialMcp: mexericaOfficialMcpConfig(),
   mexericaGoogleCalendar: mexericaGoogleCalendarConfig(),
   mexericaVaultEntries: mexericaVaultEntriesConfig(),
