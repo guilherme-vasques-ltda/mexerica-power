@@ -43,6 +43,10 @@ test('an outside suggestion cannot displace the person’s annotation', async (t
   const ticket = await ink.issue(grant, 'manual', 'written')
 
   assert.ok(ticket)
+  const life = ink.signalForFrame(ticket.frameId)
+
+  assert.ok(life)
+  assert.equal(life.aborted, false)
   assert.equal(
     (
       await ink.submit(
@@ -57,7 +61,13 @@ test('an outside suggestion cannot displace the person’s annotation', async (t
   assert.equal(clears, 0)
   await ink.clear('user')
   assert.equal(clears, 1)
-  assert.ok(await ink.issue(grant, 'model'))
+  assert.equal(life.aborted, true)
+  const next = await ink.issue(grant, 'model')
+
+  assert.ok(next)
+  await ink.clear('session', ticket.frameId)
+  assert.equal(clears, 1)
+  assert.equal(ink.signalForFrame(next.frameId)?.aborted, false)
 })
 
 test('device admits a current draw ticket only on its verified window and clears after user stop', async (t) => {

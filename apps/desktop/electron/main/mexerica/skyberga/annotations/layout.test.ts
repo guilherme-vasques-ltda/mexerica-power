@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { explanationMarks, pointLabels } from './layout.ts'
+import { explanationSteps, pointLabels } from './layout.ts'
 
 import type { AxSnapshot, Node } from '../ax-snapshot.ts'
 
@@ -43,15 +43,17 @@ test('places three numbered badges without covering nearby controls', () => {
     button('Revisar', 151, 78, 2),
     button('Salvar', 265, 95, 3),
   ]
-  const marks = explanationMarks(snapshot(nodes), size)
+  const steps = explanationSteps(snapshot(nodes), size)
 
   assert.deepEqual(
-    marks.map((mark) => mark.op === 'step' && mark.k),
+    steps.map(({ mark }) => mark.k),
     [1, 2, 3],
   )
-  for (const mark of marks) {
-    assert.equal(mark.op, 'step')
-    if (mark.op !== 'step') continue
+  assert.deepEqual(
+    steps.map(({ title }) => title),
+    ['Abrir', 'Revisar', 'Salvar'],
+  )
+  for (const { mark } of steps) {
     const { x: stepX, y: stepY } = mark
 
     assert.ok(typeof stepX === 'number' && typeof stepY === 'number')

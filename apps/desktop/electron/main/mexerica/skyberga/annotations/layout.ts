@@ -57,7 +57,7 @@ function visibleNodes(snapshot: AxSnapshot, size: InkFrameSize) {
     if (!frame || !MARK_ROLES.has(role) || enabled === false || !(title || label)) return []
     const bounds = { ...frame, x: frame.x - windowFrame.x, y: frame.y - windowFrame.y }
 
-    return within(bounds, size) ? [{ bounds, title: title || label || '' }] : []
+    return within(bounds, size) ? [{ bounds, role, title: title || label || '' }] : []
   })
 }
 
@@ -99,15 +99,21 @@ export function textMark(text: string, snapshot: AxSnapshot, size: InkFrameSize)
   return space ? [{ op: 'text', ...space, text }] : []
 }
 
-export function explanationMarks(snapshot: AxSnapshot, size: InkFrameSize): InkOp[] {
+export type ExplanationStep = {
+  mark: Extract<InkOp, { op: 'step' }>
+  role: string
+  title: string
+}
+
+export function explanationSteps(snapshot: AxSnapshot, size: InkFrameSize): ExplanationStep[] {
   const nodes = visibleNodes(snapshot, size).sort(
     ({ bounds: a }, { bounds: b }) => a.y - b.y || a.x - b.x,
   )
-  const marks: InkOp[] = []
+  const steps: ExplanationStep[] = []
   const taken: Bounds[] = []
 
-  for (const { bounds, title } of nodes) {
-    if (reserved.test(title)) continue
+  for (const { bounds, role, title } of nodes) {
+    if (role === 'AXStaticText' || reserved.test(title)) continue
     const slot = stepSlots(bounds).find(
       (box) =>
         within(box, size, 8) &&
@@ -117,14 +123,18 @@ export function explanationMarks(snapshot: AxSnapshot, size: InkFrameSize): InkO
 
     if (!slot) continue
     taken.push(slot)
-    marks.push({
-      op: 'step',
-      k: marks.length + 1,
-      x: slot.x + slot.width / 2,
-      y: slot.y + slot.height / 2,
+    steps.push({
+      role,
+      title,
+      mark: {
+        op: 'step',
+        k: steps.length + 1,
+        x: slot.x + slot.width / 2,
+        y: slot.y + slot.height / 2,
+      },
     })
-    if (marks.length === 3) break
+    if (steps.length === 3) break
   }
 
-  return marks
+  return steps
 }

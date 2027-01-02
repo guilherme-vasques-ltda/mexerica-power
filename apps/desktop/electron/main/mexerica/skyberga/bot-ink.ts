@@ -17,16 +17,6 @@ const INK_MS = 2000
 export type InkSurface = SurfaceIdentity & { bounds: InkScreenRect; displayId: string }
 export type InkWindow = Pick<InkSurface, 'appPid' | 'windowId' | 'bounds'>
 type Ack = { ok: boolean; drawnIds: string[]; erased: number; cleared: number }
-export function readInkAck(reply: Record<string, unknown>): Ack {
-  return {
-    ok: reply.ok === true,
-    drawnIds: Array.isArray(reply.drawnIds)
-      ? reply.drawnIds.filter((value: unknown): value is string => typeof value === 'string')
-      : [],
-    erased: typeof reply.erased === 'number' ? reply.erased : 0,
-    cleared: typeof reply.cleared === 'number' ? reply.cleared : 0,
-  }
-}
 
 type Frame = {
   grant: SkybergaGrant
@@ -34,6 +24,7 @@ type Frame = {
   surface: InkSurface
   expiresAt: number
   presentation: InkPresentation
+  lifetime: AbortController
   /** How long the drawing stays. */
   holdMs?: number
   ticket: { frameId: string; windowId: number; frameSize: { width: number; height: number } }
@@ -146,11 +137,13 @@ export function createBotInk(options: {
     },
   })
 
-  async function clear(reason: 'user' | 'stop' | 'session') {
+  async function clear(reason: 'user' | 'stop' | 'session', frameId?: string) {
+    if (frameId && frame?.ticket.frameId !== frameId) return { cleared: 0 }
     const previous = frame
 
     epoch++
     frame = undefined
+    previous?.lifetime.abort()
     clearInterval(timer)
     timer = undefined
     updateVisible(false)
@@ -217,6 +210,7 @@ export function createBotInk(options: {
           ticket,
           surface,
           presentation,
+          lifetime: new AbortController(),
           expiresAt: now() + FRAME_MS,
         }
 
@@ -281,6 +275,7 @@ export function createBotInk(options: {
       }
     },
     clear,
+    signalForFrame: (id: string) => (frame?.ticket.frameId === id ? frame.lifetime.signal : null),
     dispose() {
       offLoss()
 

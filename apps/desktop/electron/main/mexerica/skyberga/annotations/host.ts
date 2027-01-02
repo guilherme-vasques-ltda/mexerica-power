@@ -6,13 +6,15 @@ import { isWatchLine } from '../../../../../../../packages/skyberga/src/watch.ts
 import { pointAtText } from '../point-text.ts'
 import { sameSurface } from '../safety-gate.ts'
 import { effectiveQuickSettings } from '../settings-wire.ts'
+import { explainOnScreen } from './explain.ts'
 import { annotationIntent } from './intent.ts'
-import { explanationMarks, pointLabels, textMark } from './layout.ts'
+import { explanationSteps, pointLabels, textMark } from './layout.ts'
 
 import type { createDesktopSession } from '../desktop-session.ts'
 import type { QuickRunResult } from '../quick-runner-types.ts'
+import type { Speech } from './narration.ts'
 
-type Core = NonNullable<ReturnType<typeof createDesktopSession>>
+type Core = NonNullable<ReturnType<typeof createDesktopSession>> & { speech?: Speech }
 const cause = { handled: true, ok: false, intent: 'point', error: 'quick_unsupported' } as const
 const drawn = { handled: true, ok: true, intent: 'point' } as const
 
@@ -85,19 +87,31 @@ export async function onAnnotation(
   const ticket = await core.ink.issue(grant, turnId, intent.kind === 'write' ? 'written' : 'guide')
 
   if (!ticket || ticket.windowId !== target.windowId || !allowed()) return cause
-  const text = intent.kind === 'write' ? intent.text : ''
-  const ops =
-    intent.kind === 'explain'
-      ? explanationMarks(snapshot, ticket.frameSize)
-      : text &&
-          Array.from(text).length <= 100 &&
-          isWatchLine(text.replace(/[\u200c\u200d]/gu, '')) &&
-          sanitizeInkText(text, false) === text
-        ? textMark(text, snapshot, ticket.frameSize)
-        : []
+  if (intent.kind === 'explain') {
+    const explained = await explainOnScreen({
+      ink: core.ink,
+      speech: cancellation ? undefined : core.speech,
+      turn: turnId,
+      grant,
+      input,
+      steps: explanationSteps(snapshot, ticket.frameSize),
+      ticket,
+      allowed: () => Boolean(allowed()),
+      signal,
+    })
 
+    return explained ? drawn : cause
+  }
+  if (intent.kind !== 'write') return cause
+  const { text } = intent
+  const ops =
+    Array.from(text).length <= 100 &&
+    isWatchLine(text.replace(/[\u200c\u200d]/gu, '')) &&
+    sanitizeInkText(text, false) === text
+      ? textMark(text, snapshot, ticket.frameSize)
+      : []
   if (!ops.length) return cause
   const result = await core.ink.submit({ ...ticket, ops }, grant, turnId, 6000)
 
-  return result.ok ? drawn : cause
+  return result.ok && result.drawnIds.length ? drawn : cause
 }
