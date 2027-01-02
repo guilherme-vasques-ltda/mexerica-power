@@ -2,7 +2,9 @@
 // The short question before something is sent, deleted or paid. Nothing happens without a yes to
 // this very question, given while it was in view. No answer is a no.
 import { randomUUID } from 'node:crypto'
+
 import { answerOf } from './answer-words.ts'
+
 import type { BarEnding } from '../../../../../../packages/skyberga/src/bar.ts'
 import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { SkybergaSessionController } from './session-controller.ts'
@@ -13,7 +15,7 @@ export const ANSWER_MS = 60_000
 /** What a step does that cannot be taken back. */
 export type EndingKind = 'send' | 'delete' | 'approve'
 /** `to` is the name of the thing or of who gets it. Null when none is known. */
-export type HoldFor = Pick<BarEnding, 'kind' | 'what' | 'to' | 'message'>
+export type HoldFor = Pick<BarEnding, 'kind' | 'what' | 'to' | 'message' | 'service' | 'crop'>
 export type Hold = BarEnding
 type Outcome = 'yes' | 'cancelled' | 'interrupted' | 'notice_unavailable'
 type Sessions = Pick<SkybergaSessionController, 'subscribe'>

@@ -1,8 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 313] -- One place checks what crosses from the panel. */
-import { isQuickErrorCode, isVoiceErrorCode } from '../../../../../../packages/skyberga/src/v1.5.ts'
-import { fields } from './settings-wire.ts'
-import { isWatchFrame, isWatchRequest } from '../../../../../../packages/skyberga/src/watch.ts'
+/* eslint max-lines: ["error", 316] -- One place checks what crosses from the panel. */
 import {
   GOAL_ACTIONS,
   GOAL_OUTCOMES,
@@ -15,10 +12,15 @@ import {
   isReceiptId,
   isShownMessage,
 } from '../../../../../../packages/skyberga/src/bar.ts'
+import { isQuickErrorCode, isVoiceErrorCode } from '../../../../../../packages/skyberga/src/v1.5.ts'
+import { isWatchFrame, isWatchRequest } from '../../../../../../packages/skyberga/src/watch.ts'
+
+import { isSeenNotice } from './seen/notice-wire.ts'
+import { fields } from './settings-wire.ts'
 
 import type { BarMove, BarProof, BarUpdate } from '../../../../../../packages/skyberga/src/bar.ts'
-import type { QuickNotice } from './quick-runner-types.ts'
 import type { VoiceErrorCode } from '../../../../../../packages/skyberga/src/quick.ts'
+import type { QuickNotice } from './quick-runner-types.ts'
 
 export const HOST_IPC = 'skyberga:v2:host'
 export const INK_STATE_IPC = 'skyberga:v2:ink-state'
@@ -97,6 +99,7 @@ const positive = (v: unknown) => typeof v === 'number' && Number.isFinite(v) && 
 const uuid = (v: unknown) => typeof v === 'string' && /^[a-f0-9-]{36}$/.test(v)
 const notice = (v: unknown) =>
   v === null ||
+  isSeenNotice(v) ||
   ((fields(v, ['id', 'check', 'kind', 'what', 'to']) ||
     (fields(v, ['id', 'check', 'kind', 'what', 'to', 'message']) &&
       ((v.kind === 'send' && v.message === null) ||

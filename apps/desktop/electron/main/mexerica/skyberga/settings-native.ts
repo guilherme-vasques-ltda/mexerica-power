@@ -1,6 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { basename, isAbsolute, join } from 'node:path'
+
 import { windowsLive } from '../../skyberga/live/live-preferences.ts'
+
 import { jevKeyAccount } from './decision-http.ts'
 import {
   DEFAULT_QUICK_SETTINGS,
@@ -9,25 +11,25 @@ import {
   keyStatusFields,
   reuseFields,
 } from './settings-wire.ts'
-import type { ProtectedApp } from '../../../../src/mexerica/skyberga/bridge.ts'
+
+import type { PlanningAiView } from '../../../../../../packages/skyberga/src/planning-ai.ts'
 import type {
   JevKeySource,
   JevKeyStatus,
   OpenRouterDecisionModel,
 } from '../../../../../../packages/skyberga/src/v1.3.ts'
+import type { VoiceConnectionAvailability } from '../../../../../../packages/skyberga/src/v1.4.ts'
+import type { ProtectedApp } from '../../../../src/mexerica/skyberga/bridge.ts'
+import type { OpenCredentialDialog } from './credential-window.ts'
+import type { TrustedFrame } from './ipc.ts'
+import type { Surface } from './safety-gate.ts'
+import type { SessionOwner as Owner, SkybergaSessionController } from './session-controller.ts'
 import type {
   MutableSettings,
   SkybergaSettingsPatch,
   SkybergaSettingsState,
 } from './settings-wire.ts'
 import type { Dialog, WebContents, Protocol } from 'electron'
-import type { VoiceConnectionAvailability } from '../../../../../../packages/skyberga/src/v1.4.ts'
-import type { PlanningAiView } from '../../../../../../packages/skyberga/src/planning-ai.ts'
-import type { OpenCredentialDialog } from './credential-window.ts'
-
-import type { SessionOwner as Owner, SkybergaSessionController } from './session-controller.ts'
-import type { TrustedFrame } from './ipc.ts'
-import type { Surface } from './safety-gate.ts'
 
 export type SettingsOptions = {
   trusted: (sender: WebContents) => TrustedFrame | undefined
@@ -186,6 +188,7 @@ export async function settingsView(
     listenWhilePointing: values.listenWhilePointing,
     ...(typeof values.windowWatch === 'boolean' && { windowWatch: values.windowWatch }),
     ...(typeof values.cornerBrowser === 'boolean' && { cornerBrowser: values.cornerBrowser }),
+    ...(typeof values.seesWindow === 'boolean' && { seesWindow: values.seesWindow }),
     ...(values.openrouterModel !== undefined && { openrouterModel: values.openrouterModel }),
     decision: values.decision,
     shortcuts: values.shortcuts,

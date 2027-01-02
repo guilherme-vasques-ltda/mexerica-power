@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 
 import { Button } from '../../components/ui/button'
 import { fieldClass } from '../../components/ui/input-group'
@@ -180,20 +180,38 @@ export function QuickSettings({
           }
         />
         {CHILD_TOGGLES.map(({ key, label, description }) => (
-          <SettingsRow
-            key={key}
-            label={sky(label)}
-            description={sky(description)}
-            muted={off(key)}
-            control={
-              <Switch
-                checked={active[key]}
-                disabled={off(key)}
-                label={sky(label)}
-                onChange={(next) => onSave({ quick: { [key]: next } })}
+          <Fragment key={key}>
+            <SettingsRow
+              label={sky(label)}
+              description={sky(description)}
+              muted={off(key)}
+              control={
+                <Switch
+                  checked={active[key]}
+                  disabled={off(key)}
+                  label={sky(label)}
+                  onChange={(next) => onSave({ quick: { [key]: next } })}
+                />
+              }
+            />
+            {key === 'numbers' && settings.seesWindow !== undefined && (
+              <SettingsRow
+                label={sky('Send a picture of the window to the AI')}
+                description={sky(
+                  'When an item has no name, the AI of the conversation gets a picture of the window to find where to click. Passwords, banks and protected apps stay out. Mac only.',
+                )}
+                muted={disabled}
+                control={
+                  <Switch
+                    checked={settings.seesWindow}
+                    disabled={disabled}
+                    label={sky('Send a picture of the window to the AI')}
+                    onChange={(seesWindow) => onSave({ seesWindow })}
+                  />
+                }
               />
-            }
-          />
+            )}
+          </Fragment>
         ))}
         <WordsRow
           words={active.words}

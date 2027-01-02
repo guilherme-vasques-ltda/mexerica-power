@@ -1,14 +1,18 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+
 import { Button } from '../../components/ui/button'
 
 import { sky } from './copy.ts'
+import { isSeenKind, SEEN_ANSWERS, SEEN_QUESTION } from './seen-words.ts'
+import { SeenQuestion } from './SeenQuestion.tsx'
+
 import type { BarEnding, BarProof } from '../../../../../packages/skyberga/src/bar.ts'
 
 type Props = { ending: BarEnding; answer: (proof: BarProof) => void }
 
 function visibleCenter(element: Element | null) {
-  if (!element || !element.checkVisibility?.({ checkOpacity: true, checkVisibilityCSS: true }))
+  if (!element?.checkVisibility?.({ checkOpacity: true, checkVisibilityCSS: true }))
     return null
   const { left, top, width, height, right, bottom } = element.getBoundingClientRect()
   const x = left + width / 2
@@ -101,8 +105,8 @@ function answerAt(button: HTMLButtonElement | null) {
 export function HoldNotice({ ending, answer }: Props) {
   const button = useRef<HTMLButtonElement>(null)
   const { id, check, kind, what, to, message } = ending
-  const [plain, named] = QUESTION[kind]
-  const [no, yes] = ANSWERS[kind]
+  const seen = isSeenKind(kind) ? kind : null
+  const [no, yes] = isSeenKind(kind) ? SEEN_ANSWERS[kind] : ANSWERS[kind]
 
   useEffect(() => {
     let frame: number
@@ -153,13 +157,18 @@ export function HoldNotice({ ending, answer }: Props) {
         role="alert"
         className="break-words text-[13px] font-semibold leading-[18px] text-main"
       >
-        {to ? sky(named, { to }) : sky(plain)}
+        {isSeenKind(kind)
+          ? sky(SEEN_QUESTION[kind])
+          : to
+            ? sky(QUESTION[kind][1], { to })
+            : sky(QUESTION[kind][0])}
         {kind === 'delete' && !to && (
           <span className="block text-[12px] font-normal leading-4 text-secondary">
             {sky('I could not tell what will be deleted.')}
           </span>
         )}
       </p>
+      {seen && <SeenQuestion ending={ending} kind={seen} />}
       {message && <MessageText key={id} text={message} />}
       {message === null && (
         <p data-bar-message className="text-[13px] leading-[18px] text-secondary">
