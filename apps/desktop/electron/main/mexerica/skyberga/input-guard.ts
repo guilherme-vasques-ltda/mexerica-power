@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 372] -- Keep the transport handshake, heartbeat, and guard lifecycle in one owner. */
+/* eslint max-lines: ["error", 387] -- Keep the transport handshake, heartbeat, and guard lifecycle in one owner. */
 import { spawn } from 'node:child_process'
 import type { ChildProcessWithoutNullStreams } from 'node:child_process'
 import { isAbsolute } from 'node:path'
@@ -104,6 +104,19 @@ export class InputGuard {
 
     // The click that starts Live is the person's own, so a hand on the mouse does not count.
     return answered && this.healthState.tapActive && !this.healthState.secureInput
+  }
+
+  async pageWriteCheck(
+    scope: Scope,
+    signal: AbortSignal,
+    platform = process.platform,
+  ): Promise<boolean> {
+    if (platform !== 'darwin') return false
+    const current = () => !signal.aborted && !this.failed && sameScope(scope, this.scope)
+
+    if (!current() || !(await this.request({ op: 'pageWriteCheck', ...scope }))) return false
+
+    return current() && !this.blockingReason()
   }
 
   setChord(modifiers: Chord): boolean {
