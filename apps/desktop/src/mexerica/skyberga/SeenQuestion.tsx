@@ -25,6 +25,7 @@ function PictureText({ app, service }: { app: string; service: string }) {
           ))}
       </p>
       <p className={small}>
+        {sky('The AI program on your computer may keep the picture in its own history.')}{' '}
         {sky('I will not ask again for this service. You can change it in Settings › Skyberga.')}
       </p>
     </>

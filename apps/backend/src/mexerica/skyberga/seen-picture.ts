@@ -1,8 +1,10 @@
 // The picture of a window the computer takes when what was asked has no name. It goes to the AI of this
 // turn and is kept nowhere: the chat stores a tool's result without its images.
 import { generalAccessOf, isBot } from '@/lib/agent/db/access'
+import { parseLocalRuntimeId } from '@/lib/agent/devices/local-runtime/address'
 
 import type { AgentConversation } from '@/lib/agent/db/shared'
+import type { LocalAgentRef } from '@/lib/agent/devices/local-runtime/address'
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
 import type { ToolResult } from '@/lib/mcp/protocol-rpc'
 
@@ -37,6 +39,26 @@ export function seerOf(ctx: Turn, chat: Chat): string | null {
     (isBot(chat) || generalAccessOf({ ...chat, generalAccess: chat.generalAccess }) === 'none')
 
   return own && alone ? (SERVICES.get(chat.agentRuntime) ?? null) : null
+}
+
+/**
+ * Whether the agent runs on a computer of this person, where a copy its program keeps stays theirs, and
+ * that computer tells it answers through the service of its maker. Another provider may be behind the
+ * same name, and an older app does not tell.
+ */
+export async function answersByItsMaker(
+  { runtimeId, agentRuntime }: Pick<AgentConversation, 'runtimeId' | 'agentRuntime'>,
+  mine: readonly { deviceId: string }[],
+  reported: (ref: LocalAgentRef) => Promise<{ makersService?: true } | undefined>,
+): Promise<boolean> {
+  const ref = runtimeId ? parseLocalRuntimeId(runtimeId) : undefined
+
+  return (
+    !!ref &&
+    ref.provider === agentRuntime &&
+    mine.some(({ deviceId }) => deviceId === ref.deviceId) &&
+    (await reported(ref))?.makersService === true
+  )
 }
 
 const ID = /^[a-f0-9-]{36}$/u

@@ -13,12 +13,13 @@ import type {
 import { toolError, toolResult } from '@/lib/mcp/protocol'
 import { readAttestedOwnerRequest } from '@/mexerica/berga/request-source'
 import { isSkybergaGrant } from '../../../../../packages/skyberga/src/v1.3.ts'
+import type { LocalAgentRef } from '@/lib/agent/devices/local-runtime/address'
 import type { SkybergaGrant } from '../../../../../packages/skyberga/src/v1.3.ts'
 import { registerSkybergaChatRoutes } from './chat-routes'
 import { registerWatchRoutes } from './watch-routes'
 import { handleSkybergaInk, inkToolDefinition } from './ink-tool'
 import { handleSkybergaSteps, stepsToolDefinition } from './steps-tool'
-import { seerOf } from './seen-picture'
+import { answersByItsMaker, seerOf } from './seen-picture'
 import { status } from './session-status'
 import type { Closed } from './session-status'
 import { sameGrant, sameOwner } from './session-grant'
@@ -51,6 +52,13 @@ const TIMEOUTS_MS: Record<string, number> = {
   'open-download': 15_000,
 }
 
+async function reportedAgent(ref: LocalAgentRef) {
+  const { reportedLocalAgent } = await import('@/lib/claude-code-preview/local-runtime-catalog')
+  const { presenceOf } = await import('@/mexerica/calm-shutdown/moving')
+
+  return reportedLocalAgent((await presenceOf(ref.userId, ref.deviceId))?.status, ref)
+}
+
 async function sendableConversation(conversationId: string, userId: string, teamId: string) {
   const { assertConversationSendable } = await import('@/routes/agent/team-scope')
 
@@ -81,7 +89,9 @@ export const connect: Link = async (ctx, device) => {
         throw new Error('Skyberga unavailable')
       const chat = await sendableConversation(conversationId, userId, teamId)
 
-      if (!chat || !(await devices()).some((d) => d.deviceId === deviceId))
+      const mine = await devices()
+
+      if (!chat || !mine.some((d) => d.deviceId === deviceId))
         throw new Error('Skyberga unavailable')
       if (op === 'result-access') return mayShowResult(ctx, chat, fields.messageId)
       const messageId =
@@ -90,7 +100,8 @@ export const connect: Link = async (ctx, device) => {
           : undefined
 
       if (op === 'steps-result' && !messageId) return null
-      const seer = op === 'steps' ? seerOf(ctx, chat) : null
+      const service = op === 'steps' ? seerOf(ctx, chat) : null
+      const seer = service && (await answersByItsMaker(chat, mine, reportedAgent)) ? service : null
       const reply = await requestInstances(
         { userId, actorId: userId, deviceId, teamId },
         {

@@ -6,6 +6,8 @@ export const SEEN_PT_BR = {
   'Send a picture of the window to the AI?': 'Mandar uma imagem da janela para a IA?',
   'What you asked for has no name, and it can only be found by looking at the window. A picture of only the {app} window goes to the AI of this conversation, {service}.':
     'O item que você pediu não tem nome, e só dá para achar vendo a janela. Uma imagem só da janela {app} vai para a IA desta conversa, o {service}.',
+  'The AI program on your computer may keep the picture in its own history.':
+    'O programa da IA no seu computador pode guardar a imagem no histórico dele.',
   'I will not ask again for this service. You can change it in Settings › Skyberga.':
     'Não pergunto de novo para este serviço. Você muda isso em Configurações › Skyberga.',
   'Don’t send|picture': 'Não mandar',
@@ -33,6 +35,8 @@ export const SEEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<SeenKey, string>
     'Send a picture of the window to the AI?': 'Enviar uma imagem da janela à IA?',
     'What you asked for has no name, and it can only be found by looking at the window. A picture of only the {app} window goes to the AI of this conversation, {service}.':
       'O item que pediu não tem nome, e só se encontra vendo a janela. Uma imagem apenas da janela {app} vai para a IA desta conversa, o {service}.',
+    'The AI program on your computer may keep the picture in its own history.':
+      'O programa da IA no seu computador pode guardar a imagem no histórico dele.',
     'I will not ask again for this service. You can change it in Settings › Skyberga.':
       'Não volto a perguntar para este serviço. Pode mudar isto em Definições › Skyberga.',
     'Don’t send|picture': 'Não enviar',
@@ -55,6 +59,8 @@ export const SEEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<SeenKey, string>
     'Send a picture of the window to the AI?': '¿Enviar una imagen de la ventana a la IA?',
     'What you asked for has no name, and it can only be found by looking at the window. A picture of only the {app} window goes to the AI of this conversation, {service}.':
       'Lo que pediste no tiene nombre y solo se encuentra viendo la ventana. Una imagen solo de la ventana {app} va a la IA de esta conversación, {service}.',
+    'The AI program on your computer may keep the picture in its own history.':
+      'El programa de la IA en tu ordenador puede guardar la imagen en su propio historial.',
     'I will not ask again for this service. You can change it in Settings › Skyberga.':
       'No volveré a preguntar para este servicio. Puedes cambiarlo en Ajustes › Skyberga.',
     'Don’t send|picture': 'No enviar',
@@ -78,6 +84,8 @@ export const SEEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<SeenKey, string>
     'Send a picture of the window to the AI?': '¿Enviar una imagen de la ventana a la IA?',
     'What you asked for has no name, and it can only be found by looking at the window. A picture of only the {app} window goes to the AI of this conversation, {service}.':
       'Lo que pediste no tiene nombre y solo se encuentra viendo la ventana. Una imagen solo de la ventana {app} va a la IA de esta conversación, {service}.',
+    'The AI program on your computer may keep the picture in its own history.':
+      'El programa de la IA en tu computadora puede guardar la imagen en su propio historial.',
     'I will not ask again for this service. You can change it in Settings › Skyberga.':
       'No vuelvo a preguntar para este servicio. Podés cambiarlo en Configuración › Skyberga.',
     'Don’t send|picture': 'No enviar',
@@ -100,6 +108,8 @@ export const SEEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<SeenKey, string>
     'Send a picture of the window to the AI?': 'Envoyer une image de la fenêtre à l’IA ?',
     'What you asked for has no name, and it can only be found by looking at the window. A picture of only the {app} window goes to the AI of this conversation, {service}.':
       'Ce que vous avez demandé n’a pas de nom et ne se trouve qu’en voyant la fenêtre. Une image de la seule fenêtre {app} est envoyée à l’IA de cette conversation, {service}.',
+    'The AI program on your computer may keep the picture in its own history.':
+      'Le programme de l’IA sur votre ordinateur peut garder l’image dans son propre historique.',
     'I will not ask again for this service. You can change it in Settings › Skyberga.':
       'Je ne redemanderai pas pour ce service. Vous pouvez changer cela dans Réglages › Skyberga.',
     'Don’t send|picture': 'Ne pas envoyer',
@@ -123,6 +133,8 @@ export const SEEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<SeenKey, string>
     'Send a picture of the window to the AI?': 'Inviare un’immagine della finestra all’IA?',
     'What you asked for has no name, and it can only be found by looking at the window. A picture of only the {app} window goes to the AI of this conversation, {service}.':
       'Quello che hai chiesto non ha un nome e si trova solo guardando la finestra. Un’immagine della sola finestra {app} va all’IA di questa conversazione, {service}.',
+    'The AI program on your computer may keep the picture in its own history.':
+      'Il programma dell’IA sul tuo computer può conservare l’immagine nella sua cronologia.',
     'I will not ask again for this service. You can change it in Settings › Skyberga.':
       'Non lo chiederò più per questo servizio. Puoi cambiarlo in Impostazioni › Skyberga.',
     'Don’t send|picture': 'Non inviare',
@@ -146,6 +158,8 @@ export const SEEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<SeenKey, string>
     'Send a picture of the window to the AI?': 'Ein Bild des Fensters an die KI senden?',
     'What you asked for has no name, and it can only be found by looking at the window. A picture of only the {app} window goes to the AI of this conversation, {service}.':
       'Was du möchtest, hat keinen Namen und ist nur im Fenster zu sehen. Ein Bild nur vom Fenster {app} geht an die KI dieser Unterhaltung, {service}.',
+    'The AI program on your computer may keep the picture in its own history.':
+      'Das KI-Programm auf deinem Computer kann das Bild in seinem eigenen Verlauf behalten.',
     'I will not ask again for this service. You can change it in Settings › Skyberga.':
       'Für diesen Dienst frage ich nicht noch einmal. Du kannst es unter Einstellungen › Skyberga ändern.',
     'Don’t send|picture': 'Nicht senden',
@@ -169,6 +183,8 @@ export const SEEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<SeenKey, string>
     'Send a picture of the window to the AI?': 'Wysłać obraz okna do AI?',
     'What you asked for has no name, and it can only be found by looking at the window. A picture of only the {app} window goes to the AI of this conversation, {service}.':
       'To, o co prosisz, nie ma nazwy i da się to znaleźć tylko, patrząc na okno. Obraz samego okna {app} trafi do AI tej rozmowy: {service}.',
+    'The AI program on your computer may keep the picture in its own history.':
+      'Program AI na Twoim komputerze może zachować obraz w swojej historii.',
     'I will not ask again for this service. You can change it in Settings › Skyberga.':
       'Dla tej usługi nie zapytam ponownie. Możesz to zmienić w Ustawienia › Skyberga.',
     'Don’t send|picture': 'Nie wysyłaj',
@@ -192,6 +208,8 @@ export const SEEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<SeenKey, string>
     'Send a picture of the window to the AI?': 'Отправить изображение окна ИИ?',
     'What you asked for has no name, and it can only be found by looking at the window. A picture of only the {app} window goes to the AI of this conversation, {service}.':
       'У того, что вы просите, нет названия, и найти это можно, только видя окно. Изображение только окна {app} получит ИИ этого разговора: {service}.',
+    'The AI program on your computer may keep the picture in its own history.':
+      'Программа ИИ на вашем компьютере может сохранить изображение в своей истории.',
     'I will not ask again for this service. You can change it in Settings › Skyberga.':
       'Для этого сервиса я больше не спрошу. Изменить это можно в разделе Настройки › Skyberga.',
     'Don’t send|picture': 'Не отправлять',
@@ -215,6 +233,8 @@ export const SEEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<SeenKey, string>
     'Send a picture of the window to the AI?': 'Надіслати зображення вікна ШІ?',
     'What you asked for has no name, and it can only be found by looking at the window. A picture of only the {app} window goes to the AI of this conversation, {service}.':
       'Те, що ви просите, не має назви, і знайти це можна, лише бачачи вікно. Зображення тільки вікна {app} отримає ШІ цієї розмови: {service}.',
+    'The AI program on your computer may keep the picture in its own history.':
+      'Програма ШІ на вашому комп’ютері може зберегти зображення у своїй історії.',
     'I will not ask again for this service. You can change it in Settings › Skyberga.':
       'Для цього сервісу я більше не питатиму. Змінити це можна в розділі Налаштування › Skyberga.',
     'Don’t send|picture': 'Не надсилати',
@@ -238,6 +258,8 @@ export const SEEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<SeenKey, string>
     'Send a picture of the window to the AI?': 'Kirim gambar jendela ke AI?',
     'What you asked for has no name, and it can only be found by looking at the window. A picture of only the {app} window goes to the AI of this conversation, {service}.':
       'Yang Anda minta tidak punya nama dan hanya bisa ditemukan dengan melihat jendelanya. Gambar jendela {app} saja dikirim ke AI percakapan ini, {service}.',
+    'The AI program on your computer may keep the picture in its own history.':
+      'Program AI di komputer Anda dapat menyimpan gambar itu dalam riwayatnya sendiri.',
     'I will not ask again for this service. You can change it in Settings › Skyberga.':
       'Saya tidak akan bertanya lagi untuk layanan ini. Anda bisa mengubahnya di Pengaturan › Skyberga.',
     'Don’t send|picture': 'Jangan kirim',
@@ -261,6 +283,8 @@ export const SEEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<SeenKey, string>
     'Send a picture of the window to the AI?': 'ウインドウの画像をAIに送りますか？',
     'What you asked for has no name, and it can only be found by looking at the window. A picture of only the {app} window goes to the AI of this conversation, {service}.':
       'お探しの項目には名前がなく、ウインドウを見ないと見つけられません。{app}のウインドウだけの画像を、この会話のAI（{service}）に送ります。',
+    'The AI program on your computer may keep the picture in its own history.':
+      'お使いのコンピューターのAIプログラムが、画像を自分の履歴に残すことがあります。',
     'I will not ask again for this service. You can change it in Settings › Skyberga.':
       'このサービスについては次から確認しません。設定 › Skybergaで変更できます。',
     'Don’t send|picture': '送らない',
@@ -284,6 +308,8 @@ export const SEEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<SeenKey, string>
     'Send a picture of the window to the AI?': '창 이미지를 AI에 보낼까요?',
     'What you asked for has no name, and it can only be found by looking at the window. A picture of only the {app} window goes to the AI of this conversation, {service}.':
       '요청한 항목에는 이름이 없어 창을 봐야만 찾을 수 있습니다. {app} 창만 담은 이미지를 이 대화의 AI({service})에 보냅니다.',
+    'The AI program on your computer may keep the picture in its own history.':
+      '컴퓨터의 AI 프로그램이 이미지를 자체 기록에 보관할 수 있습니다.',
     'I will not ask again for this service. You can change it in Settings › Skyberga.':
       '이 서비스에 대해서는 다시 묻지 않습니다. 설정 › Skyberga에서 바꿀 수 있습니다.',
     'Don’t send|picture': '보내지 않기',
@@ -307,6 +333,8 @@ export const SEEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<SeenKey, string>
     'Send a picture of the window to the AI?': '把窗口图片发送给 AI？',
     'What you asked for has no name, and it can only be found by looking at the window. A picture of only the {app} window goes to the AI of this conversation, {service}.':
       '你要找的项目没有名称，只有看到窗口才能找到。只有{app}窗口的图片会发送给此对话的 AI：{service}。',
+    'The AI program on your computer may keep the picture in its own history.':
+      '你电脑上的 AI 程序可能会把图片保存在它自己的历史记录中。',
     'I will not ask again for this service. You can change it in Settings › Skyberga.':
       '以后不会再为此服务询问。你可以在“设置 › Skyberga”中更改。',
     'Don’t send|picture': '不发送',
@@ -329,6 +357,8 @@ export const SEEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<SeenKey, string>
     'Send a picture of the window to the AI?': '要把視窗圖片傳送給 AI 嗎？',
     'What you asked for has no name, and it can only be found by looking at the window. A picture of only the {app} window goes to the AI of this conversation, {service}.':
       '你要找的項目沒有名稱，只有看到視窗才能找到。只有{app}視窗的圖片會傳送給這個對話的 AI：{service}。',
+    'The AI program on your computer may keep the picture in its own history.':
+      '你電腦上的 AI 程式可能會把圖片保存在它自己的歷史記錄中。',
     'I will not ask again for this service. You can change it in Settings › Skyberga.':
       '之後不會再為這項服務詢問。你可以在「設定 › Skyberga」中變更。',
     'Don’t send|picture': '不傳送',
@@ -351,6 +381,8 @@ export const SEEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<SeenKey, string>
     'Send a picture of the window to the AI?': 'ส่งภาพหน้าต่างให้ AI ไหม',
     'What you asked for has no name, and it can only be found by looking at the window. A picture of only the {app} window goes to the AI of this conversation, {service}.':
       'สิ่งที่คุณขอไม่มีชื่อ และหาได้จากการดูหน้าต่างเท่านั้น ภาพเฉพาะหน้าต่าง {app} จะถูกส่งให้ AI ของการสนทนานี้ คือ {service}',
+    'The AI program on your computer may keep the picture in its own history.':
+      'โปรแกรม AI บนคอมพิวเตอร์ของคุณอาจเก็บภาพไว้ในประวัติของโปรแกรมเอง',
     'I will not ask again for this service. You can change it in Settings › Skyberga.':
       'จะไม่ถามอีกสำหรับบริการนี้ คุณเปลี่ยนได้ที่ การตั้งค่า › Skyberga',
     'Don’t send|picture': 'ไม่ส่ง',
@@ -373,6 +405,8 @@ export const SEEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<SeenKey, string>
     'Send a picture of the window to the AI?': 'विंडो की तस्वीर AI को भेजें?',
     'What you asked for has no name, and it can only be found by looking at the window. A picture of only the {app} window goes to the AI of this conversation, {service}.':
       'आपने जो माँगा है उसका कोई नाम नहीं है, और वह विंडो देखकर ही मिल सकता है। सिर्फ़ {app} विंडो की तस्वीर इस बातचीत के AI, {service}, को जाएगी।',
+    'The AI program on your computer may keep the picture in its own history.':
+      'आपके कंप्यूटर पर AI प्रोग्राम तस्वीर को अपने इतिहास में रख सकता है।',
     'I will not ask again for this service. You can change it in Settings › Skyberga.':
       'इस सेवा के लिए दोबारा नहीं पूछूँगा। इसे सेटिंग्स › Skyberga में बदल सकते हैं।',
     'Don’t send|picture': 'न भेजें',
@@ -396,6 +430,8 @@ export const SEEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<SeenKey, string>
     'Send a picture of the window to the AI?': 'উইন্ডোর ছবি AI-কে পাঠাবেন?',
     'What you asked for has no name, and it can only be found by looking at the window. A picture of only the {app} window goes to the AI of this conversation, {service}.':
       'আপনি যা চেয়েছেন তার কোনো নাম নেই, আর উইন্ডো দেখেই শুধু তা খুঁজে পাওয়া যায়। শুধু {app} উইন্ডোর ছবি এই কথোপকথনের AI, {service}-এর কাছে যাবে।',
+    'The AI program on your computer may keep the picture in its own history.':
+      'আপনার কম্পিউটারের AI প্রোগ্রাম ছবিটি নিজের ইতিহাসে রাখতে পারে।',
     'I will not ask again for this service. You can change it in Settings › Skyberga.':
       'এই পরিষেবার জন্য আবার জিজ্ঞেস করব না। সেটিংস › Skyberga-তে এটি বদলাতে পারেন।',
     'Don’t send|picture': 'পাঠাবেন না',
@@ -419,6 +455,8 @@ export const SEEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<SeenKey, string>
     'Send a picture of the window to the AI?': 'ونڈو کی تصویر AI کو بھیجیں؟',
     'What you asked for has no name, and it can only be found by looking at the window. A picture of only the {app} window goes to the AI of this conversation, {service}.':
       'آپ نے جو مانگا ہے اس کا کوئی نام نہیں، اور وہ صرف ونڈو دیکھ کر ہی مل سکتا ہے۔ صرف {app} ونڈو کی تصویر اس گفتگو کے AI، {service}، کو جائے گی۔',
+    'The AI program on your computer may keep the picture in its own history.':
+      'آپ کے کمپیوٹر پر AI پروگرام تصویر کو اپنی ہسٹری میں رکھ سکتا ہے۔',
     'I will not ask again for this service. You can change it in Settings › Skyberga.':
       'اس سروس کے لیے دوبارہ نہیں پوچھوں گا۔ آپ اسے ترتیبات › Skyberga میں بدل سکتے ہیں۔',
     'Don’t send|picture': 'نہ بھیجیں',
@@ -442,6 +480,8 @@ export const SEEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<SeenKey, string>
     'Send a picture of the window to the AI?': 'Emondose ventána ra’anga IA-pe?',
     'What you asked for has no name, and it can only be found by looking at the window. A picture of only the {app} window goes to the AI of this conversation, {service}.':
       'Pe ejeruréva ndorekói héra, ha ojejuhukuaa ventána jehecha rupi añoite. Ventána {app} ra’anga añoite oho ko ñemongeta IA-pe, {service}.',
+    'The AI program on your computer may keep the picture in its own history.':
+      'Pe programa IA rehegua ne computadora-pe ikatu oñongatu pe ta’anga iñhistorial-pe.',
     'I will not ask again for this service. You can change it in Settings › Skyberga.':
       'Naporandumo’ãvéima ko servicio-pe g̃uarã. Ikatu emoambue Ñemboheko › Skyberga-pe.',
     'Don’t send|picture': 'Ani emondo',

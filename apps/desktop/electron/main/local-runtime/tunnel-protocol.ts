@@ -100,6 +100,8 @@ export type LocalRuntimeTunnelStatus = {
         usageAt?: string
         /** Which account's quota it spends, hashed on that computer. */
         accountKey?: string
+        /** It answers through the service of who makes it, and not through another provider. */
+        makersService?: true
         version?: string
         models?: LocalModelCatalog
       }

@@ -88,13 +88,10 @@ export function createSeenFlow(deps: Deps) {
   /** The places pressed in this request, by what was in them. */
   let pressed: string[] = []
 
-  function drop() {
-    deps.pictures.drop()
-    taken = null
-  }
+  deps.pictures.onDrop(() => (taken = null))
 
   async function see(grant: SkybergaGrant, signal: AbortSignal): Promise<LiveDirectResult> {
-    drop()
+    deps.pictures.drop()
     if (grant.mode !== 'act') return 'act_only'
     const answer = service ? deps.consent.answer(service) : false
 
@@ -114,6 +111,15 @@ export function createSeenFlow(deps: Deps) {
       if (held === 'cancelled' || held === 'notice_unavailable') return 'locked'
       deps.consent.remember(service, true)
       grant = held.grant
+      // The question named this window, and answering takes a while.
+      const after = await deps.read(grant, signal)
+
+      if (!after) return signal.aborted ? 'live_paused' : 'protected_app'
+      if (
+        after.snapshot.surfaceIdentity !== before.snapshot.surfaceIdentity ||
+        after.snapshot.site !== before.snapshot.site
+      )
+        return 'target_changed'
     }
     taken = await deps.take(grant, turn, signal)
     if (taken) return 'done'
@@ -212,10 +218,10 @@ export function createSeenFlow(deps: Deps) {
       turn = id
       clicks = 0
       pressed = []
-      drop()
+      deps.pictures.drop()
     },
     /** Any other step leaves the picture behind. */
-    drop,
+    drop: deps.pictures.drop,
     run: (step: SeenStep, grant: SkybergaGrant, signal: AbortSignal) =>
       step.action === 'see_window' ? see(grant, signal) : click(step, grant, signal),
     /** The picture the last step took, while it is still good. */

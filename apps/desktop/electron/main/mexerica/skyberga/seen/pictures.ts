@@ -26,6 +26,8 @@ const inGrid = (value: unknown): value is number =>
   typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= GRID
 
 export function createSeenPictures(now: () => number = () => performance.now()) {
+  const gone = new Set<() => void>()
+
   let held: (SeenPicture & { id: string; until: number }) | null = null
   let timer: ReturnType<typeof setTimeout> | undefined
 
@@ -33,6 +35,7 @@ export function createSeenPictures(now: () => number = () => performance.now()) 
     clearTimeout(timer)
     held?.bytes.fill(0)
     held = null
+    for (const tell of gone) tell()
   }
 
   return {
@@ -76,6 +79,8 @@ export function createSeenPictures(now: () => number = () => performance.now()) 
       }
     },
     holds: (id: string) => held?.id === id,
+    /** Whoever keeps a copy lets go of it too. */
+    onDrop: (tell: () => void) => void gone.add(tell),
     /** A pause, another tab, any other step or the end of the session. */
     drop,
   }

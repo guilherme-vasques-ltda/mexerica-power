@@ -1,8 +1,11 @@
 import { expect, test } from 'bun:test'
 
-import { pictureOf, seerOf } from './seen-picture'
+import { localRuntimeId } from '@/lib/agent/devices/local-runtime/address'
+
+import { answersByItsMaker, pictureOf, seerOf } from './seen-picture'
 import { stepResult } from './step-report'
 
+const ref = (deviceId: string) => ({ userId: 'owner', deviceId, provider: 'claude-code' }) as const
 const turn = {
   userId: 'owner',
   turnHuman: true,
@@ -48,4 +51,17 @@ test('the picture is an image beside the text, and its data is nowhere else', ()
   expect(stepResult(report).structuredContent).toBeDefined()
   for (const wrong of [null, { id: 'x', data: 'QUJD' }, { id, data: '<svg>' }, { id, data: 1 }])
     expect(pictureOf(wrong)).toBeNull()
+})
+
+test('the service is known only when a computer of the person tells it is the one of the maker', async () => {
+  const mine = [{ deviceId: 'mine' }]
+  const chat = { agentRuntime: 'claude-code', runtimeId: localRuntimeId(ref('mine')) } as const
+  const told = async () => ({ makersService: true }) as const
+
+  expect(await answersByItsMaker(chat, mine, told)).toBe(true)
+  expect(await answersByItsMaker(chat, mine, async () => ({}))).toBe(false)
+  expect(await answersByItsMaker(chat, mine, async () => undefined)).toBe(false)
+  expect(await answersByItsMaker({ ...chat, agentRuntime: 'codex' }, mine, told)).toBe(false)
+  for (const runtimeId of [undefined, 'cloud', localRuntimeId(ref('shared'))])
+    expect(await answersByItsMaker({ ...chat, runtimeId }, mine, told)).toBe(false)
 })
