@@ -13,6 +13,7 @@ import { HudReply } from './HudReply'
 import { SaveButton, SavedCard } from './saved/SavedCard'
 import { SavedNames } from './saved/SavedNames'
 import { useSaved } from './saved/useSaved.ts'
+import { OpeningPill } from './OpeningPill'
 import { SkybergaHudApp } from './SkybergaHudApp'
 import { useResultLease } from './useStepResult.ts'
 
@@ -114,64 +115,10 @@ const usePanelDictation: UseSkybergaDictation = ({ onText }) => {
 // Voice input is not available on Windows or X11.
 const useDictation = pcPanel ? useNoDictation : usePanelDictation
 
+/** The page is loaded before there is a session. Main says whose conversation it is when one opens. */
 export function DesktopHud() {
   const [bridge] = useState(() => desktopBridge())
   const [conversationId, setConversation] = useState<string | null>(null)
-  const [inkVisible, setInkVisible] = useState(false)
-  const [quickNotice, setQuickNotice] = useState<string>()
-  const [waiting, setWaiting] = useState(false)
-  const [reply, setReply] = useState<PanelReply | null>(null)
-  const result = useResultLease(conversationId ?? undefined)
-  // Until main says so, a pause is not known to have reached everything.
-  const [update, setUpdate] = useState<BarUpdate>({ ...NO_ACTIVITY, halt: 'stopping' })
-
-  useEffect(() => {
-    let initial = true
-    const off = bridge?.host.onBar?.((value) => {
-      initial = false
-      setUpdate(value)
-      // How to confirm is about the question in view, and is over with it.
-      if (!value.ending)
-        setQuickNotice((now) => (now === noticeText('yes_unconfirmed') ? undefined : now))
-    })
-
-    void bridge?.host.bar?.().then((now) => initial && now && setUpdate(now))
-
-    return () => {
-      initial = false
-      off?.()
-    }
-  }, [bridge])
-  const { state: saved, send: sendSaved } = useSaved(bridge?.api.saved)
-  const card = saved?.card ?? null
-  const canSave = saved?.on === true && saved.now !== null && card === null
-  const answered = reply?.status === 'done' && reply.text !== ''
-  const thinking = reply?.status === 'working' && reply.text === ''
-  const onProof = useCallback((proof: BarProof) => bridge?.host.request(proof), [bridge])
-  const bar = useMemo(
-    () => ({
-      update,
-      thinking,
-      onProof,
-      onWatch: (request: import('../../../../../packages/skyberga/src/watch.ts').WatchRequest) =>
-        bridge?.host.request(request),
-      onCarryOn: () => bridge?.host.request({ type: 'carryOn' }),
-      above: saved && <SavedNames state={saved} send={sendSaved} offer={!answered} />,
-      onMove: (move: BarMove) => bridge?.host.request({ type: 'bar', move }),
-      onPoint:
-        pcPanel && !(isWindows && update.point)
-          ? undefined
-          : (act: PointAct) => bridge?.host.request({ type: 'point', act }),
-      onNumbers: pcPanel
-        ? undefined
-        : (act: NumbersAct) => bridge?.host.request({ type: 'numbers', act }),
-      onNumberText: (text: string) =>
-        bridge?.host.sendText
-          ? void bridge.host.sendText(text)
-          : bridge?.host.request({ type: 'send', text }),
-    }),
-    [bridge, update, onProof, saved, sendSaved, answered, thinking],
-  )
 
   useEffect(() => {
     let live = true
@@ -184,23 +131,96 @@ export function DesktopHud() {
       live = false
     }
   }, [bridge])
-  useEffect(() => bridge?.host.onReply?.(setReply), [bridge])
+  if (!bridge) return null
+
+  return (
+    <HudErrorBoundary onFail={() => bridge.host.request({ type: 'close' })}>
+      <ThemeProvider isolated followAppAppearance>
+        {conversationId ? (
+          <SessionHud bridge={bridge} conversationId={conversationId} />
+        ) : (
+          // Only on the Mac is the page loaded before the click.
+          !pcPanel && <OpeningPill onContentSize={bridge.resizeContent} />
+        )}
+      </ThemeProvider>
+    </HudErrorBoundary>
+  )
+}
+
+function SessionHud({ bridge, conversationId }: { bridge: DesktopBridge; conversationId: string }) {
+  const [inkVisible, setInkVisible] = useState(false)
+  const [quickNotice, setQuickNotice] = useState<string>()
+  const [waiting, setWaiting] = useState(false)
+  const [reply, setReply] = useState<PanelReply | null>(null)
+  const result = useResultLease(conversationId)
+  // Until main says so, a pause is not known to have reached everything.
+  const [update, setUpdate] = useState<BarUpdate>({ ...NO_ACTIVITY, halt: 'stopping' })
+
+  useEffect(() => {
+    let initial = true
+    const off = bridge.host.onBar?.((value) => {
+      initial = false
+      setUpdate(value)
+      // How to confirm is about the question in view, and is over with it.
+      if (!value.ending)
+        setQuickNotice((now) => (now === noticeText('yes_unconfirmed') ? undefined : now))
+    })
+
+    void bridge.host.bar?.().then((now) => initial && now && setUpdate(now))
+
+    return () => {
+      initial = false
+      off?.()
+    }
+  }, [bridge])
+  const { state: saved, send: sendSaved } = useSaved(bridge.api.saved)
+  const card = saved?.card ?? null
+  const canSave = saved?.on === true && saved.now !== null && card === null
+  const answered = reply?.status === 'done' && reply.text !== ''
+  const thinking = reply?.status === 'working' && reply.text === ''
+  const onProof = useCallback((proof: BarProof) => bridge.host.request(proof), [bridge])
+  const bar = useMemo(
+    () => ({
+      update,
+      thinking,
+      onProof,
+      onWatch: (request: import('../../../../../packages/skyberga/src/watch.ts').WatchRequest) =>
+        bridge.host.request(request),
+      onCarryOn: () => bridge.host.request({ type: 'carryOn' }),
+      above: saved && <SavedNames state={saved} send={sendSaved} offer={!answered} />,
+      onMove: (move: BarMove) => bridge.host.request({ type: 'bar', move }),
+      onPoint:
+        pcPanel && !(isWindows && update.point)
+          ? undefined
+          : (act: PointAct) => bridge.host.request({ type: 'point', act }),
+      onNumbers: pcPanel
+        ? undefined
+        : (act: NumbersAct) => bridge.host.request({ type: 'numbers', act }),
+      onNumberText: (text: string) =>
+        bridge.host.sendText
+          ? void bridge.host.sendText(text)
+          : bridge.host.request({ type: 'send', text }),
+    }),
+    [bridge, update, onProof, saved, sendSaved, answered, thinking],
+  )
+
+  useEffect(() => bridge.host.onReply?.(setReply), [bridge])
   // A click leaves the keyboard with the app under the bar.
   useEffect(() => {
     const ask = ({ target }: Event) => {
       if (target instanceof Element && target.closest('input, [data-bar-say]'))
-        bridge?.host.request({ type: 'takeFocus' })
+        bridge.host.request({ type: 'takeFocus' })
     }
 
     document.addEventListener('click', ask)
 
     return () => document.removeEventListener('click', ask)
   }, [bridge])
-  useEffect(() => bridge?.host.onInk?.(({ visible }) => setInkVisible(visible)), [bridge])
+  useEffect(() => bridge.host.onInk?.(({ visible }) => setInkVisible(visible)), [bridge])
 
   useEffect(
     () =>
-      bridge?.host.onVoice((update) => {
+      bridge.host.onVoice((update) => {
         if (update.type === 'level') return
         if (update.type === 'notice') setQuickNotice(noticeText(update.code))
         else if (update.type === 'wake') setWaiting(update.on)
@@ -210,61 +230,54 @@ export function DesktopHud() {
     [bridge],
   )
 
-  if (!bridge || !conversationId) return null
   const { host, resizeContent, api } = bridge
 
   return (
-    <HudErrorBoundary onFail={() => host.request({ type: 'close' })}>
-      <ThemeProvider isolated followAppAppearance>
-        <SkybergaHudApp
-          cornerStatus
-          bar={bar}
-          inkCount={inkVisible ? 1 : 0}
-          onClearInk={() => host.request({ type: 'clearInk' })}
-          api={api}
-          conversationId={conversationId}
-          theme="inherit"
-          useDictation={useDictation}
-          onContentSize={resizeContent}
-          result={result}
-          reply={
-            card ? (
-              <SavedCard
-                card={card}
-                send={sendSaved}
-                onEdit={() => host.request({ type: 'settings', part: 'saved' })}
-              />
-            ) : (
-              reply &&
-              // The pill already says it is on it.
-              !(thinking && reply.waiting === 0) && (
-                <HudReply
-                  reply={reply}
-                  onClose={() => setReply(null)}
-                  action={canSave && <SaveButton send={sendSaved} />}
-                />
-              )
-            )
-          }
-          localNotice={
-            quickNotice ?? (waiting ? sky('Say “Skyberga” and what you want.') : undefined)
-          }
-          onSend={(text, back, about) => {
-            setQuickNotice(undefined)
-            if (!host.sendText) return host.request({ type: 'send', text, ...(about && { about }) })
+    <SkybergaHudApp
+      cornerStatus
+      bar={bar}
+      inkCount={inkVisible ? 1 : 0}
+      onClearInk={() => host.request({ type: 'clearInk' })}
+      api={api}
+      conversationId={conversationId}
+      theme="inherit"
+      useDictation={useDictation}
+      onContentSize={resizeContent}
+      result={result}
+      reply={
+        card ? (
+          <SavedCard
+            card={card}
+            send={sendSaved}
+            onEdit={() => host.request({ type: 'settings', part: 'saved' })}
+          />
+        ) : (
+          reply &&
+          // The pill already says it is on it.
+          !(thinking && reply.waiting === 0) && (
+            <HudReply
+              reply={reply}
+              onClose={() => setReply(null)}
+              action={canSave && <SaveButton send={sendSaved} />}
+            />
+          )
+        )
+      }
+      localNotice={quickNotice ?? (waiting ? sky('Say “Skyberga” and what you want.') : undefined)}
+      onSend={(text, back, about) => {
+        setQuickNotice(undefined)
+        if (!host.sendText) return host.request({ type: 'send', text, ...(about && { about }) })
 
-            void host.sendText(text, about).then((result) => {
-              if (!result) return
-              setQuickNotice(noticeText(result))
-              if (!DONE_WITH.has(result)) back()
-            })
-          }}
-          onClose={() => host.request({ type: 'close' })}
-          onReleaseFocus={() => host.request({ type: 'releaseFocus' })}
-          onOpenLiveSettings={() => host.request({ type: 'settings', part: 'live' })}
-          onOpenSettings={(part) => host.request({ type: 'settings', part })}
-        />
-      </ThemeProvider>
-    </HudErrorBoundary>
+        void host.sendText(text, about).then((result) => {
+          if (!result) return
+          setQuickNotice(noticeText(result))
+          if (!DONE_WITH.has(result)) back()
+        })
+      }}
+      onClose={() => host.request({ type: 'close' })}
+      onReleaseFocus={() => host.request({ type: 'releaseFocus' })}
+      onOpenLiveSettings={() => host.request({ type: 'settings', part: 'live' })}
+      onOpenSettings={(part) => host.request({ type: 'settings', part })}
+    />
   )
 }
