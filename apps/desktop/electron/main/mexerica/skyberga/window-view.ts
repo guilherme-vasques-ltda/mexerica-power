@@ -16,6 +16,7 @@ import { asksPassword, withoutBrowserChanges } from './browser-content.ts'
 import { asksCard } from './confirm-policy.ts'
 import { causeIn } from './step-cause.ts'
 import { showsPage } from './recipient.ts'
+import { wayTo } from './out-of-view.ts'
 import { FIELDS, insideField, singleField, withoutText } from './single-field.ts'
 import { pageForm } from './page-form.ts'
 import { redactKeepingReceipt } from './receipt-number.ts'
@@ -222,14 +223,12 @@ function pageContent(snapshot: AxSnapshot, inside: ReturnType<typeof insideField
         target.enabled === false
       )
         return
-      const { y, height } = snapshot.windowFrame
-      const field = target.frame
 
-      if (field.height > height) return
-      const below = field.y + field.height - y - height
-
-      if (field.y < y) return { way: 'up' as const, gap: y - field.y }
-      if (below > 0) return { way: 'down' as const, gap: below }
+      return wayTo(
+        target,
+        snapshot.nodes.filter(({ index }) => area.has(index)),
+        snapshot.windowFrame,
+      )
     },
     pageContent: nodes.some(({ role }) => FIELDS.has(role))
       ? contentOf({ ...snapshot, nodes })

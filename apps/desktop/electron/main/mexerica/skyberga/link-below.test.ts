@@ -6,6 +6,7 @@ import { test } from 'node:test'
 
 import { jumpClock } from '../../../../test-fixtures/clock/jump-clock.ts'
 import { fakeMac, fakeSession } from './fake-mac.ts'
+import { wayTo } from './out-of-view.ts'
 import { readWorkSteps } from './work-step.ts'
 
 jumpClock()
@@ -87,6 +88,29 @@ test('a link past the start of a long page is found, and only that click reads t
   await run({ action: 'click', role: 'AXLink', label: 'Contact' })
   assert.equal(pressed(), 2)
   assert.equal(mac.whole, before)
+})
+
+test('a control drawn as a sliver at the edge of its page is out of view', () => {
+  const node = (index: number, y: number, height: number, role = 'AXStaticText') => ({
+    index,
+    parent_index: index ? 0 : null,
+    depth: index ? 1 : 0,
+    role,
+    enabled: true,
+    frame: { x: 0, y, width: 90, height },
+  })
+  const area = node(0, 100, 500, 'AXWebArea')
+  const rows = [1, 2, 3, 4].map((at) => node(at, 100 + at * 20, 20))
+  const below = [5, 6, 7, 8, 9, 10].map((at) => node(at, 599, 1))
+  const above = [5, 6].map((at) => node(at, 100, 1))
+  const frame = { x: 0, y: 30, width: 900, height: 570 }
+  const near = wayTo(below[1]!, [area, ...rows, ...below], frame)
+  const far = wayTo(below[5]!, [area, ...rows, ...below], frame)
+
+  assert.deepEqual([near?.way, far?.way], ['down', 'down'])
+  assert.ok(near!.gap < far!.gap)
+  assert.equal(wayTo(above[0]!, [area, ...above, ...rows], frame)?.way, 'up')
+  assert.equal(wayTo(rows[3]!, [area, ...rows, ...below], frame), undefined)
 })
 
 test('a page that does not move leaves the link alone', async () => {
