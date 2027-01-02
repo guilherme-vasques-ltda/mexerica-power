@@ -13094,6 +13094,7 @@
   "The model requested the test tool with reasoning turned off.": "추론을 끈 상태에서 모델이 테스트 도구를 요청했습니다.",
   "The model requested the test tool.": "모델이 테스트 도구를 요청했습니다.",
   "The model requested the test tool. No tool was run.": "모델이 테스트 도구 사용을 요청했습니다. 실행된 도구는 없습니다.",
+  "The model sent only empty replies. Try again, or choose another model.": "모델이 빈 답변만 보냈습니다. 다시 시도하거나 다른 모델을 선택하세요.",
   "The model this Agent uses is not available there. Choose another one and try again.": "이 에이전트가 사용하는 모델을 그곳에서 사용할 수 없습니다. 다른 모델을 선택하고 다시 시도하세요.",
   "The model was changed after this was delegated.": "위임한 뒤에 모델이 변경되었습니다.",
   "The model was retired.": "이 모델은 제공이 종료되었습니다.",

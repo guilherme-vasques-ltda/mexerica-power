@@ -15,14 +15,22 @@
 // - Nuphos's instructions, in whatever form the agent accepts them.
 import { execFileSync, spawn, spawnSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
-import { existsSync, lstatSync, mkdirSync, realpathSync, symlinkSync, unlinkSync } from 'node:fs'
+import {
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  realpathSync,
+  symlinkSync,
+  unlinkSync,
+  writeFileSync,
+} from 'node:fs'
 import { basename, dirname, join, sep } from 'node:path'
 import { homedir } from 'node:os'
 import { createInterface } from 'node:readline'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { cmdLaunchOptions, cmdShell } from './cmd-shell.mjs'
-import { refuseSchedule } from './mexerica/antigravity-schedule.mjs'
+import { emptyReplies, refuseSchedule } from './mexerica/antigravity-schedule.mjs'
 import { hermesProfile } from './hermes-session.mjs'
 import { nuphosBridgeMcpServers } from './mcp-bridge-config.mjs'
 import {
@@ -231,6 +239,7 @@ export const PROVIDERS = {
     // Forward OpenAB `_session/steering` as an overlapping `session/prompt`, swallowing the
     // superseded prompt response as injection acknowledgement and handing the turn id forward.
     promptSteering: true,
+    stuck: (env, sessionId) => emptyReplies(env.NUPHOS_AGENT_HOME, sessionId),
     teamSkillsNote: true,
   },
   opencode: {
@@ -1085,6 +1094,26 @@ export function runShim({
     write(message)
   }
   const prompting = (sessionId) => [...prompts.values()].includes(sessionId)
+  // A computer's Hermes remembers a failed install of its provider's package until its background
+  // daemon stops. Stopping it kills what its tools left running, so the conversation's profile
+  // notes that a tool has run, and so does the shim in case that cannot be written.
+  let ranTool = false
+  const recoversHermes = provider === 'hermes' && Boolean(runtimeEnv.NUPHOS_AGENT_HOME)
+  const ranToolNote = () => join(agentEnvironment.HERMES_HOME, 'nuphos-ran-tool')
+  const stoppedFor = new Set()
+  const stopHermesDaemon = () =>
+    new Promise((resolve) => {
+      const executable = agentEnvironment.NUPHOS_AGENT_EXECUTABLE || spec.command[0]
+      const child = spawnAgent([executable, 'gateway', 'stop'], agentEnvironment)
+      const timer = setTimeout(() => child.kill(), 30_000)
+      const done = () => {
+        clearTimeout(timer)
+        resolve()
+      }
+      child.once('error', done).once('exit', done)
+      child.stdin.on('error', () => {}).end()
+      child.stdout.resume()
+    })
   const dispatchSteer = (sessionId, turn) => {
     const next = turn.queuedSteers.shift()
     if (!next) return
@@ -1117,6 +1146,15 @@ export function runShim({
       activityVersion.set(sessionId, (activityVersion.get(sessionId) ?? 0) + 1)
     }
     const kind = message.params?.update?.sessionUpdate
+    // A replayed call counts too: the daemon that ran it may still be up.
+    if (recoversHermes && kind === 'tool_call') {
+      ranTool = true
+      try {
+        writeFileSync(ranToolNote(), '')
+      } catch (error) {
+        log(`could not note that a Hermes tool ran: ${error.message}`)
+      }
+    }
     if (provider === 'pi' && kind === 'config_option_update') {
       const pending = piSettingModel.get(sessionId)
       if (pending) {
@@ -1207,6 +1245,18 @@ export function runShim({
         cancelled: true,
       }).then(() => fromAgent(message))
     }
+    if (
+      recoversHermes &&
+      message.error?.data?.details === 'admitted_turn_failed' &&
+      prompts.has(message.id) &&
+      !ranTool &&
+      !existsSync(ranToolNote()) &&
+      !stoppedFor.delete(message.id)
+    ) {
+      stoppedFor.add(message.id)
+      // Answered once it has stopped, so the next turn cannot reach the old one.
+      return void stopHermesDaemon().then(() => fromAgent(message))
+    }
     if (message.method === undefined && prompts.has(message.id)) {
       const promptSession = prompts.get(message.id)
       prompts.delete(message.id)
@@ -1284,7 +1334,7 @@ export function runShim({
               id: replyId,
               error: {
                 code: -32603,
-                message: `Internal error: The model provider refused the request: ${failure}`,
+                message: `Internal error: ${spec.stuck ? '' : 'The model provider refused the request: '}${failure}`,
               },
             }
           : reply,
@@ -1408,6 +1458,21 @@ export function runShim({
       clearInterval(timer)
       refused.set(id, why)
       if (agentEndpoint) forgetting.add(id)
+      send({ jsonrpc: '2.0', method: 'session/cancel', params: { sessionId } })
+    }, refusalPollMs)
+    timer.unref?.()
+  }
+  // Ends a turn its agent would never end (spec.stuck). The agent may still be sending, so
+  // unlike a refusal this does not wait for silence.
+  const watchStuck = (sessionId) => {
+    const turn = turns.get(sessionId)
+    const timer = setInterval(() => {
+      if (turns.get(sessionId) !== turn) return clearInterval(timer)
+      // A message being added to the turn gives the model something new to answer.
+      const why = !turn.pending && spec.stuck(agentEnvironment, sessionId)
+      if (!why) return
+      clearInterval(timer)
+      refused.set(turn.agentId, why)
       send({ jsonrpc: '2.0', method: 'session/cancel', params: { sessionId } })
     }, refusalPollMs)
     timer.unref?.()
@@ -1886,6 +1951,7 @@ export function runShim({
     // Not waited for: a stop must not wait behind it. The agent reads its skills from disk.
     void globalThis.nuphosRefreshSkills?.()
     if (spec.refusal) watchRefusal(message.id, sessionId)
+    if (spec.stuck) watchStuck(sessionId)
     subagents.follow(agentEndpoint, sessionDirectories.get(sessionId), sessionId)
     write(sessionState(sessionId, 'active'))
     // Mexerica (MEP-1981): a compaction goes alone, or the agent reads its command as text.

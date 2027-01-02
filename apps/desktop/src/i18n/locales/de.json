@@ -13094,6 +13094,7 @@
   "The model requested the test tool with reasoning turned off.": "Das Modell hat das Testwerkzeug mit ausgeschaltetem Nachdenken angefordert.",
   "The model requested the test tool.": "Das Modell hat das Testwerkzeug angefordert.",
   "The model requested the test tool. No tool was run.": "Das Modell hat das Testtool angefordert. Es wurde kein Tool ausgeführt.",
+  "The model sent only empty replies. Try again, or choose another model.": "Das Modell hat nur leere Antworten gesendet. Versuche es erneut oder wähle ein anderes Modell.",
   "The model this Agent uses is not available there. Choose another one and try again.": "Das Modell dieses Agenten ist dort nicht verfügbar. Wähle ein anderes und versuche es erneut.",
   "The model was changed after this was delegated.": "Das Modell wurde nach dem Delegieren geändert.",
   "The model was retired.": "Das Modell wurde eingestellt.",

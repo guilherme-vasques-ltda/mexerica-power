@@ -15,6 +15,7 @@ const CHAT_MODEL_INCOMPATIBLE: &str = "This model does not support chat. Choose 
 const LEGACY_OPENCODE_START: &str = "OpenCode could not start. Send your message again. If it keeps failing, update OpenCode on the computer or choose another AI for the Bot.";
 const PROJECT_PLUGINS: &str = "OpenCode 1 does not open this project in Mexerica, because the project has its own plugins. Move this computer to OpenCode 2 and send your message again, or choose another AI for the Agent.";
 const OPENCODE_START: &str = "OpenCode could not start. Send your message again. If it keeps failing, update OpenCode on the computer or choose another AI for the Agent.";
+const EMPTY_REPLIES: &str = "The model sent only empty replies. Try again, or choose another model.";
 
 #[rustfmt::skip]
 static TEXTS: &[(&str, [&str; 20])] = &[
@@ -985,6 +986,28 @@ static TEXTS: &[(&str, [&str; 20])] = &[
         "OpenCode 1 öffnet dieses Projekt in Mexerica nicht, weil das Projekt eigene Plugins hat. Stelle diesen Computer auf OpenCode 2 um und sende deine Nachricht erneut, oder wähle eine andere KI für den Agenten.",
         "OpenCode 1 nie otwiera tego projektu w Mexerica, ponieważ projekt ma własne wtyczki. Przenieś ten komputer na OpenCode 2 i wyślij wiadomość ponownie lub wybierz dla Agenta inną AI.",
         "OpenCode 1 не відкриває цей проєкт у Mexerica, бо проєкт має власні плагіни. Переведіть цей комп’ютер на OpenCode 2 і надішліть повідомлення ще раз або виберіть для Агента інший ШІ.",
+    ]),
+    (EMPTY_REPLIES, [
+        "O modelo só mandou respostas vazias. Tente de novo ou escolha outro modelo.",
+        "O modelo só enviou respostas vazias. Tente novamente ou escolha outro modelo.",
+        "El modelo solo envió respuestas vacías. Inténtalo de nuevo o elige otro modelo.",
+        "El modelo solo mandó respuestas vacías. Probá de nuevo o elegí otro modelo.",
+        "Le modèle n’a envoyé que des réponses vides. Réessayez ou choisissez un autre modèle.",
+        "Model hanya mengirim jawaban kosong. Coba lagi atau pilih model lain.",
+        "モデルから空の応答しか届きませんでした。もう一度試すか、別のモデルを選んでください。",
+        "모델이 빈 답변만 보냈습니다. 다시 시도하거나 다른 모델을 선택하세요.",
+        "โมเดลส่งมาแต่คำตอบว่างเปล่า ลองอีกครั้งหรือเลือกโมเดลอื่น",
+        "模型只返回了空回复。请重试或选择其他模型。",
+        "模型只傳回了空白回覆。請重試或選擇其他模型。",
+        "मॉडल ने केवल खाली जवाब भेजे। फिर से कोशिश करें या कोई दूसरा मॉडल चुनें।",
+        "Il modello ha inviato solo risposte vuote. Riprova o scegli un altro modello.",
+        "মডেল শুধু খালি উত্তর পাঠিয়েছে। আবার চেষ্টা করুন বা অন্য মডেল বেছে নিন।",
+        "Модель присылала только пустые ответы. Попробуйте ещё раз или выберите другую модель.",
+        "ماڈل نے صرف خالی جواب بھیجے۔ دوبارہ کوشش کریں یا کوئی اور ماڈل منتخب کریں۔",
+        "Modelo omondo mbohovái nandi añónte. Eñeha’ã jey térã eiporavo ambue modelo.",
+        "Das Modell hat nur leere Antworten gesendet. Versuche es erneut oder wähle ein anderes Modell.",
+        "Model wysłał tylko puste odpowiedzi. Spróbuj ponownie lub wybierz inny model.",
+        "Модель надсилала лише порожні відповіді. Спробуйте ще раз або виберіть іншу модель.",
     ]),
     (OPENCODE_START, [
         "O OpenCode não abriu. Envie sua mensagem de novo. Se continuar falhando, atualize o OpenCode no computador ou escolha outra IA para o Agente.",
@@ -4629,6 +4652,10 @@ pub fn chat_failure(text: &str) -> Option<String> {
     if text.contains("Standalone server exited before reporting readiness") || text == LEGACY_OPENCODE_START {
         return Some(tr(OPENCODE_START, &[]));
     }
+    // The runtime's own line for a turn that only got empty replies (antigravity-schedule.mjs).
+    if text.starts_with("The model sent ") && text.contains(" empty replies in a row.") {
+        return Some(tr(EMPTY_REPLIES, &[]));
+    }
     (text == CHAT_MODEL_INCOMPATIBLE || text == OPENCODE_START || text == PROJECT_PLUGINS).then(|| tr(text, &[]))
 }
 
@@ -4645,6 +4672,12 @@ mod tests {
     }
 
     #[test]
+    fn a_turn_of_empty_replies_says_what_to_do() {
+        let raw = "The model sent 5 empty replies in a row. Try again, or switch to another model.";
+        assert_eq!(chat_failure(raw), Some(tr(EMPTY_REPLIES, &[])));
+    }
+
+    #[test]
     fn a_failed_opencode_start_never_shows_its_own_output() {
         let raw = "Error: Standalone server exited before reporting readiness\n    at <anonymous>";
         assert_eq!(chat_failure(raw), chat_failure(OPENCODE_START));
@@ -4653,6 +4686,7 @@ mod tests {
         for lang in LANGS {
             assert_ne!(tr_in(Some(lang), OPENCODE_START, &[]), OPENCODE_START);
             assert_ne!(tr_in(Some(lang), PROJECT_PLUGINS, &[]), PROJECT_PLUGINS);
+            assert_ne!(tr_in(Some(lang), EMPTY_REPLIES, &[]), EMPTY_REPLIES);
         }
     }
 

@@ -76,7 +76,7 @@ async function withShim(provider, run, agentScript = FAKE_AGENT, readOpenCodeRef
         env: { ...env, FAKE_STATUS_PORT: command.includes('--port') ? command.at(-1) : '' },
         stdio: ['pipe', 'pipe', filterStderr ? 'pipe' : 'inherit', ...(handoff ? ['pipe'] : [])],
       })
-      children.push({ command, child })
+      children.push({ command, child, env })
       return child
     },
     onExit: (code) => exits.push(code),
@@ -1301,6 +1301,63 @@ test('antigravity takes one prompt at a time per session', async () => {
       )
     },
     SLOW_AGENT,
+  )
+})
+
+// Writes the transcript `agy` keeps, then never answers the prompt until it is cancelled.
+const EMPTY_REPLIES_AGENT = `
+const fs = require('node:fs')
+const { join } = require('node:path')
+const logs = join(process.env.NUPHOS_AGENT_HOME, '.gemini', 'antigravity-cli', 'brain', 's1', '.system_generated', 'logs')
+const reply = (id, result) => process.stdout.write(JSON.stringify({ jsonrpc: '2.0', id, result }) + '\\n')
+let open
+require('node:readline').createInterface({ input: process.stdin }).on('line', (line) => {
+  const m = JSON.parse(line)
+  if (m.method === 'session/cancel') return reply(open, { stopReason: 'cancelled' })
+  if (m.method !== 'session/prompt') return reply(m.id, { sessionId: 's1', configOptions: [] })
+  open = m.id
+  fs.mkdirSync(logs, { recursive: true })
+  const steps = JSON.parse(m.params.prompt.at(-1).text)
+  fs.appendFileSync(join(logs, 'transcript.jsonl'), steps.map((step) => JSON.stringify(step) + '\\n').join(''))
+  if (steps.at(-1).content) reply(m.id, { stopReason: 'end_turn' })
+  else setTimeout(() => reply(m.id, { stopReason: 'end_turn' }), 600)
+})
+`
+
+test('antigravity ends a turn whose model only sends empty replies', async () => {
+  await withShim(
+    'antigravity',
+    async ({ call }) => {
+      await call('initialize', { protocolVersion: 1 })
+      await call('session/new', session(''))
+      const prompt = (...steps) =>
+        call('session/prompt', {
+          sessionId: 's1',
+          prompt: [
+            { type: 'text', text: JSON.stringify([{ type: 'USER_INPUT' }, ...steps.flat()]) },
+          ],
+        })
+      const empty = (count) =>
+        Array.from({ length: count }, () => [
+          { type: 'PLANNER_RESPONSE', thinking: 'Considering the request.' },
+          {
+            type: 'ERROR_MESSAGE',
+            error:
+              'model output error: model output must contain either output text or tool calls, these cannot both be empty, please try again',
+          },
+        ]).flat()
+
+      assert.deepEqual((await prompt(empty(5))).error, {
+        code: -32603,
+        message:
+          'Internal error: The model sent 5 empty replies in a row. Try again, or switch to another model.',
+      })
+      // The last turn's empty replies, fewer of them, and ones it got past do not end a turn.
+      const calls = { type: 'PLANNER_RESPONSE', tool_calls: [{ name: 'run_command' }] }
+      for (const steps of [[], empty(4), [...empty(5), calls], [...empty(4), calls, ...empty(4)]])
+        assert.equal((await prompt(steps)).result?.stopReason, 'end_turn')
+    },
+    EMPTY_REPLIES_AGENT,
   )
 })
 
@@ -2898,6 +2955,83 @@ test('a failed Hermes turn names the provider status, without quoting the reply'
     },
     FAILING_HERMES,
   )
+})
+
+// A Hermes whose turns fail; one asked for `tool` runs a tool first, and loading replays one.
+const FAILING_DAEMON_HERMES = `
+const rl = require('node:readline').createInterface({ input: process.stdin })
+const write = (message) => process.stdout.write(JSON.stringify({ jsonrpc: '2.0', ...message }) + '\\n')
+const tool = () => write({ method: 'session/update', params: { sessionId: 's1', update: { sessionUpdate: 'tool_call', toolCallId: 't1', title: 'terminal' } } })
+rl.on('line', (line) => {
+  const m = JSON.parse(line)
+  if (m.id === undefined) return
+  if (m.method === 'session/load' && m.params.sessionId === 'replays') tool()
+  if (m.method !== 'session/prompt')
+    return write({ id: m.id, result: m.method === 'session/new' ? { sessionId: 's1' } : {} })
+  if (m.params.prompt.at(-1).text === 'tool') tool()
+  write({ id: m.id, error: { code: -32603, message: 'Internal error', data: { details: 'admitted_turn_failed' } } })
+})
+`
+
+test("a computer's Hermes daemon is stopped after a failed turn until a tool has run", async (t) => {
+  const computers = []
+  t.after(() => Promise.all(computers.map((dir) => rm(dir, { recursive: true, force: true }))))
+  const computer = async () => {
+    computers.push(await mkdtemp(join(tmpdir(), 'hermes-computer-')))
+    return computers.at(-1)
+  }
+  // One shim is one agent process; the conversation's profile, and its daemon, outlive it.
+  const agent = (home, sessionId, run) =>
+    withShim(
+      'hermes',
+      async ({ call, children }) => {
+        const stops = () => children.filter(({ command }) => command.includes('stop'))
+        const prompt = (text) =>
+          call('session/prompt', { sessionId: 's1', prompt: [{ type: 'text', text }] })
+        await call('initialize', { protocolVersion: 1 })
+        await call('session/load', { ...session(''), sessionId })
+        await run({ prompt, stops, children })
+      },
+      FAILING_DAEMON_HERMES,
+      undefined,
+      { runtimeEnv: { HOME: home, NUPHOS_AGENT_HOME: home } },
+    )
+
+  const home = await computer()
+  await agent(home, 's1', async ({ prompt, stops, children }) => {
+    for (const count of [1, 2]) {
+      assert.ok((await prompt('hi')).error)
+      assert.equal(stops().length, count)
+      assert.deepEqual(stops().at(-1).command, ['hermes', 'gateway', 'stop'])
+      const acp = children.filter(({ command }) => command.includes('acp')).at(-1)
+      assert.equal(stops().at(-1).env.HERMES_HOME, acp.env.HERMES_HOME)
+      // The answer waits for the daemon, so the next turn cannot reach the old one.
+      assert.equal(stops().at(-1).child.exitCode, 0)
+    }
+    // Stopping the daemon kills what its tools left running.
+    assert.ok((await prompt('tool')).error)
+    assert.ok((await prompt('hi')).error)
+    assert.equal(stops().length, 2)
+  })
+  // A daemon that still runs such a process outlives the agent, and Hermes does not replay a
+  // call it has compacted away.
+  await agent(home, 's1', async ({ prompt, stops }) => {
+    assert.ok((await prompt('hi')).error)
+    assert.equal(stops().length, 0)
+  })
+  // A profile that cannot be written to: the turn still ends, and this agent remembers the tool.
+  await agent(await computer(), 's1', async ({ prompt, stops, children }) => {
+    const acp = children.filter(({ command }) => command.includes('acp')).at(-1)
+    await rm(acp.env.HERMES_HOME, { recursive: true })
+    assert.ok((await prompt('tool')).error)
+    assert.ok((await prompt('hi')).error)
+    assert.equal(stops().length, 0)
+  })
+  // A conversation whose tools ran before that was noted.
+  await agent(await computer(), 'replays', async ({ prompt, stops }) => {
+    assert.ok((await prompt('hi')).error)
+    assert.equal(stops().length, 0)
+  })
 })
 
 // Like OpenCode, a resumed session that lost its model's provider comes back on the default.

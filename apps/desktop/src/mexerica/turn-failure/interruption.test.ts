@@ -42,6 +42,12 @@ test('the server’s lines for a turn without an answer are said in the app’s 
     ) ?? '',
     /Passe este computador para o OpenCode 2/,
   )
+  assert.equal(
+    interruptionText(
+      'The model sent 5 empty replies in a row. Try again, or switch to another model.',
+    ),
+    'O modelo só mandou respostas vazias. Tente de novo ou escolha outro modelo.',
+  )
   assert.equal(interruptionText('Some other runtime line'), undefined)
 })
 

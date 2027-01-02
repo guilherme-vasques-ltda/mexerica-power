@@ -13094,6 +13094,7 @@
   "The model requested the test tool with reasoning turned off.": "استدلال بند ہونے پر ماڈل نے ٹیسٹ ٹول مانگا۔",
   "The model requested the test tool.": "ماڈل نے ٹیسٹ ٹول مانگا۔",
   "The model requested the test tool. No tool was run.": "ماڈل نے ٹیسٹ ٹول کی درخواست کی۔ کوئی آلہ نہیں چلایا گیا۔",
+  "The model sent only empty replies. Try again, or choose another model.": "ماڈل نے صرف خالی جواب بھیجے۔ دوبارہ کوشش کریں یا کوئی اور ماڈل منتخب کریں۔",
   "The model this Agent uses is not available there. Choose another one and try again.": "یہ ایجنٹ جو ماڈل استعمال کرتا ہے وہ وہاں دستیاب نہیں۔ کوئی دوسرا منتخب کر کے دوبارہ کوشش کریں۔",
   "The model was changed after this was delegated.": "کام سونپنے کے بعد ماڈل بدلا گیا۔",
   "The model was retired.": "یہ ماڈل بند کر دیا گیا ہے۔",

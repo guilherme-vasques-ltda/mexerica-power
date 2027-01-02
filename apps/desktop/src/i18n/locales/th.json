@@ -13094,6 +13094,7 @@
   "The model requested the test tool with reasoning turned off.": "โมเดลขอใช้เครื่องมือทดสอบโดยปิดการให้เหตุผล",
   "The model requested the test tool.": "โมเดลขอใช้เครื่องมือทดสอบ",
   "The model requested the test tool. No tool was run.": "โมเดลขอใช้เครื่องมือทดสอบ ไม่มีการเรียกใช้เครื่องมือใด ๆ",
+  "The model sent only empty replies. Try again, or choose another model.": "โมเดลส่งมาแต่คำตอบว่างเปล่า ลองอีกครั้งหรือเลือกโมเดลอื่น",
   "The model this Agent uses is not available there. Choose another one and try again.": "โมเดลที่เอเจนต์นี้ใช้ไม่มีให้ใช้ที่นั่น โปรดเลือกโมเดลอื่นแล้วลองอีกครั้ง",
   "The model was changed after this was delegated.": "มีการเปลี่ยนโมเดลหลังจากมอบหมายงานแล้ว",
   "The model was retired.": "โมเดลนี้เลิกให้บริการแล้ว",
