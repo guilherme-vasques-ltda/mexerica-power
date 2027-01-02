@@ -31,13 +31,18 @@ test('admitted page controls are compared again, with no success claim or repeat
   let hit: Element | null
 
   Object.defineProperty(window.Element.prototype, 'checkVisibility', {
-    value(this: Element) {
-      return !this.matches('[type=hidden], [style*="opacity"]')
+    value(this: Element, opts?: { opacityProperty?: boolean }) {
+      return (
+        !this.matches('[type=hidden]') &&
+        (!opts?.opacityProperty || !this.matches('[style*="opacity"]'))
+      )
     },
   })
   Object.defineProperty(doc, 'elementFromPoint', { value: () => hit })
 
-  const read = () => readPageTarget(doc, () => false)!
+  const shadows = new WeakMap<Element, ShadowRoot>()
+  const dom = { openOrClosedShadowRoot: (element: Element) => shadows.get(element) ?? null }
+  const read = () => readPageTarget(doc, () => false, dom)!
   const card = (title: string) =>
     `<ul><li id="row">${title} <button id="one">Abrir</button></li><li>Outros <button>Abrir</button></li></ul>`
   const set = () => {
@@ -136,4 +141,74 @@ test('admitted page controls are compared again, with no success claim or repeat
     'unconfirmed',
   )
   assert.equal(doc.querySelector<HTMLSelectElement>('#state')!.selectedIndex, 1)
+
+  for (const [html, update] of [
+    [
+      '<input id="primary" type="submit" value="Salvar">',
+      (node: HTMLInputElement) => {
+        node.value = 'Pagar agora'
+      },
+    ],
+    [
+      '<form id="form" action="/antes"><input name="action" aria-label="Descrição"><button id="primary">Salvar</button></form>',
+      () => doc.querySelector('#form')!.setAttribute('action', '/outro'),
+    ],
+    [
+      '<form id="form" action="/antes"></form><button id="primary" form="form">Salvar</button>',
+      () => doc.querySelector('#form')!.setAttribute('action', '/outro'),
+    ],
+    [
+      '<button id="primary">Salvar</button><iframe></iframe>',
+      () => doc.body.append(doc.createElement('iframe')),
+    ],
+  ] as const) {
+    doc.body.innerHTML = html
+    const primary = doc.querySelector<HTMLInputElement>('#primary')!
+    let effects = 0
+
+    hit = primary
+    primary.addEventListener('click', () => effects++)
+    const old = read()
+    const ref = old.controls.find((one) => one.name === 'Salvar')!.ref
+
+    update(primary)
+    assert.equal(old.attempt(ref, click, current), 'stale')
+    assert.equal(effects, 0)
+  }
+
+  doc.body.innerHTML = '<label>Descrição<input value="Rascunho"></label>'
+  const field = doc.querySelector('input')!
+  const written = read()
+
+  hit = field
+  field.value = 'Anotação da pessoa'
+  assert.equal(
+    written.attempt(written.controls[0]!.ref, { kind: 'type', value: 'Texto do pedido' }, current),
+    'stale',
+  )
+  assert.equal(field.value, 'Anotação da pessoa')
+
+  doc.body.innerHTML = '<input autocomplete="one-time-code" style="opacity:0">'
+  assert.equal(
+    readPageTarget(doc, () => false, dom),
+    null,
+  )
+
+  doc.body.innerHTML = '<form><input type="hidden"><button>Enviar</button></form>'
+  const omitted = read()
+
+  assert.deepEqual(omitted.controls, [])
+  assert.equal(omitted.cut, true)
+
+  doc.body.innerHTML = '<div id="host"></div><button>Enviar</button>'
+  const host = doc.querySelector('#host')!
+  const root = host.attachShadow({ mode: 'closed' })
+
+  shadows.set(host, root)
+  assert.equal(read().cut, true)
+  root.innerHTML = '<input type="password">'
+  assert.equal(
+    readPageTarget(doc, () => false, dom),
+    null,
+  )
 })
