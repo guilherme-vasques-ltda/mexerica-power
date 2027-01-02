@@ -1,11 +1,12 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 440] -- Reading, choosing and writing share the same freshness rules. */
+/* eslint max-lines: ["error", 450] -- Reading, choosing and writing share the same freshness rules. */
 import { clickEnds, previewLocked } from './preview-lock.ts'
 import { aimAt } from './aim.ts'
 import { isActionIntent } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { ActionIntent, SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { ChildProcess } from 'node:child_process'
 import type { createAxResolver, AxQuery, AxSnapshot, AxTarget } from './ax-resolver.ts'
+import type { HumanPageAsk } from './chrome-page-ask.ts'
 import type { ControlIdentity } from './control-identity.ts'
 import { describeAction } from './action-description.ts'
 import { confirmReason } from './confirm-policy.ts'
@@ -81,7 +82,11 @@ type Options = {
   admit: SessionDependencies['actionGate']
   review?: SessionDependencies['reviewAction']
   /** get_window_state from the direct cua-driver, with no pixels or AXValue requested. */
-  snapshot: (intent: ActionIntent, signal: AbortSignal) => Promise<AxSnapshot | null>
+  snapshot: (
+    intent: ActionIntent & { byPerson?: HumanPageAsk },
+    signal: AbortSignal,
+  ) => Promise<AxSnapshot | null>
+  pageCurrent?: (grant: SkybergaGrant, byPerson: HumanPageAsk) => boolean
   /** The window in front, never one of ours. Tells a step that opened another window. */
   front?: () => Front | null
   /** The same window from the helper already running, for the look right before the write. */
@@ -124,6 +129,7 @@ export function createActionRunner(options: Options) {
   const handles = new WeakMap<ActionIntent, AxTarget>()
   /** The window as it was read to choose the control, to compare with after the step. */
   const traces = new WeakMap<ActionIntent, AxSnapshot>()
+  const pageOf = new WeakMap<ActionIntent, HumanPageAsk>()
   const alone = createMovesAlone()
   const preparedIn = new WeakMap<ActionIntent, string>()
   const now = options.monotonicNow ?? (() => performance.now())
@@ -145,9 +151,9 @@ export function createActionRunner(options: Options) {
     return !signal.aborted && options.current(intent.grant) && gate.kind === kind
   }
 
-  async function snapshot(intent: ActionIntent, signal: AbortSignal) {
+  async function snapshot(intent: ActionIntent, signal: AbortSignal, byPerson?: HumanPageAsk) {
     if (!(await review(intent, signal))) return null
-    const value = await options.snapshot(intent, signal)
+    const value = await options.snapshot(byPerson ? { ...intent, byPerson } : intent, signal)
 
     return (await review(intent, signal)) &&
       value?.pid === intent.target.appPid &&
@@ -160,18 +166,21 @@ export function createActionRunner(options: Options) {
     intent: ActionIntent,
     ax: AxTarget,
     state: AxSnapshot,
+    byPerson?: HumanPageAsk,
   ): Observation | null => {
     const updated = { ...intent, target: ax.target }
 
     if (!isActionIntent(updated) || !isFreshGeometry(ax.geometryExpiresAt, now())) return null
     handles.set(updated, ax)
     traces.set(updated, state)
+    if (byPerson) pageOf.set(updated, byPerson)
     alone.idle(state)
     const description = describeAction(updated, options.describeSensitiveAction)
     const redactedSummary = description ? redactAxLabel(description) || undefined : undefined
 
     return {
       intent: updated,
+      ...(byPerson && { pageStill: () => options.pageCurrent?.(intent.grant, byPerson) !== false }),
       identity: ax.identity,
       elementToken: ax.token,
       redactedSummary,
@@ -219,8 +228,9 @@ export function createActionRunner(options: Options) {
     async resolve(
       intent: ActionIntent,
       signal: AbortSignal,
+      byPerson?: HumanPageAsk,
     ): ReturnType<NonNullable<SessionDependencies['resolve']>> {
-      const state = await snapshot(intent, signal)
+      const state = await snapshot(intent, signal, byPerson)
 
       if (!state) return null
       const query: AxQuery = {
@@ -259,7 +269,7 @@ export function createActionRunner(options: Options) {
       let reads = 0
 
       while (found.geometryExpiresAt - now() < MIN_WRITE_MS) {
-        const again = reads++ < MAX_REREADS ? await snapshot(intent, signal) : null
+        const again = reads++ < MAX_REREADS ? await snapshot(intent, signal, byPerson) : null
         const same = again && options.resolver.reobserve(again, found)
 
         if (!same || !(await review(intent, signal))) return null
@@ -268,17 +278,23 @@ export function createActionRunner(options: Options) {
       }
       if (pending.has(signal)) pending.set(signal, { id: key(intent), target: found })
 
-      return observation(intent, found, latest)
+      return observation(intent, found, latest, byPerson)
     },
-    async observe(intent: ActionIntent, signal: AbortSignal): Promise<Observation | null> {
+    async observe(
+      intent: ActionIntent,
+      signal: AbortSignal,
+      byPerson?: HumanPageAsk,
+    ): Promise<Observation | null> {
       const initial = pending.get(signal)
 
       pending.delete(signal)
       if (!initial || initial.id !== key(intent)) return null
-      const state = await snapshot(intent, signal)
+      const state = await snapshot(intent, signal, byPerson)
       const fresh = state && options.resolver.reobserve(state, initial.target)
 
-      return fresh && (await review(intent, signal)) ? observation(intent, fresh, state) : null
+      return fresh && (await review(intent, signal))
+        ? observation(intent, fresh, state, byPerson)
+        : null
     },
     /**
      * After a click or a scroll the executor could not confirm: what changed in the window, or
@@ -307,7 +323,7 @@ export function createActionRunner(options: Options) {
         const front = intent.grant.mode === 'act' ? options.front?.() : null
 
         if (front && front.windowId !== intent.target.windowId) return 'window_changed' as const
-        const state = await snapshot(intent, signal).catch(() => null)
+        const state = await snapshot(intent, signal, pageOf.get(intent)).catch(() => null)
 
         last = state ?? last
 

@@ -19,6 +19,7 @@ type Message = PageWireScope & {
   data: unknown
 }
 export type SignedPageMessage = { payload: string; signature: string }
+export const PAGE_DISCOVERY = { tabId: -1, documentId: '', origin: '' } as const
 
 export const pageKeyPair = () => crypto.subtle.generateKey(curve, false, ['sign', 'verify'])
 export type PageCryptoKey = Awaited<ReturnType<typeof pageKeyPair>>['privateKey']
@@ -70,6 +71,19 @@ function packet(input: unknown): SignedPageMessage | undefined {
     /^[A-Za-z0-9+/]{86}==$/u.test(signature)
     ? { payload, signature }
     : undefined
+}
+
+export function pageRequestFrom(input: unknown): string | null {
+  const wire = packet(input)
+
+  if (!wire) return null
+  try {
+    const { request } = JSON.parse(wire.payload) as Partial<Message>
+
+    return typeof request === 'string' && /^[\w-]{1,128}$/u.test(request) ? request : null
+  } catch {
+    return null
+  }
 }
 
 export function pageVerifier(key: PageCryptoKey, expected: PageWireScope, clock = Date.now) {
