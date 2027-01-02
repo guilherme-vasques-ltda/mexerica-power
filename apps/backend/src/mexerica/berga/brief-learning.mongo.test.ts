@@ -440,7 +440,7 @@ describe.skipIf(!mongoEnabled)('what the BERGA brief learned, in Mongo', () => {
     async (action) => {
       const scope = await person()
       const news = await triggerFor(scope, 'Boletins')
-      const today = {
+      const today: NonNullable<Parameters<typeof bergaBrief>[1]> = {
         language,
         now: at(1),
         deps: {
