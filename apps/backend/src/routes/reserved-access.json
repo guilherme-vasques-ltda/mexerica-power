@@ -1,5 +1,11 @@
 {
   "refuses": [
+    "GET /teams/:teamId/mexerica-guest-folders/capabilities",
+    "GET /teams/:teamId/mexerica-guest-folders/:sessionId",
+    "PUT /teams/:teamId/mexerica-guest-folders/:sessionId/version",
+    "POST /teams/:teamId/mexerica-guest-folders/:sessionId/guests",
+    "PATCH /teams/:teamId/mexerica-guest-folders/:sessionId/guests/:guestId",
+    "DELETE /teams/:teamId/mexerica-guest-folders/:sessionId/guests/:guestId",
     "GET /teams/:teamId/mexerica-saved-answers",
     "GET /teams/:teamId/mexerica-saved-answers/capabilities",
     "GET /teams/:teamId/mexerica-saved-answers/question/:requestId",

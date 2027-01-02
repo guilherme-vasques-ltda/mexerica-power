@@ -34,6 +34,7 @@ import { BOX_ACCOUNTS_TEAM_DATA } from './box-accounts-data'
 import { CALENDAR_TEAM_DATA } from './calendly-data'
 import { CHAT_PREVIEW_TEAM_DATA } from './chat-preview-data'
 import { CHAT_RECEIPT_TEAM_DATA } from './chat-receipt-data'
+import { GUEST_FOLDERS_DATA } from './guest-folders-data'
 import { CLOUD_AGENT_DATA } from './cloud-agent-data'
 import { CLOUD_RECOVERY_DATA } from './cloud-recovery-data'
 import { CLOUD_MACHINES_TEAM_DATA } from './cloud-machines-data'
@@ -157,6 +158,7 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
   ...SKYBERGA_TEAM_DATA,
   ...SPECIALISTS_TEAM_DATA,
   ...CHAT_RECEIPT_TEAM_DATA,
+  ...GUEST_FOLDERS_DATA,
   ...OWED_WAKES_TEAM_DATA,
   ...CODING_PLUGIN_DATA,
   ...PLUGIN_PLATFORM_DATA,
