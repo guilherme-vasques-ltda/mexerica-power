@@ -26,6 +26,9 @@ export function SendQuestion({
     <section
       aria-label={question.title}
       className="border-t border-line-control px-3 py-2 text-[13px]"
+      onKeyDownCapture={(event) => {
+        if (event.key === 'Enter') event.preventDefault()
+      }}
     >
       <strong>{question.title}</strong>
       <dl className="mt-1 space-y-1 text-secondary">
