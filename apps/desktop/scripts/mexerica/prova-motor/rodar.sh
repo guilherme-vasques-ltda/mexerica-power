@@ -80,7 +80,7 @@ if [[ -f "$D/dual-displays" ]]; then
   for attempt in {1..60}; do
     if [[ -f "$SCRATCH/displays.ready" ]]; then break; fi
     if ! kill -0 "$DISPLAY_PID" 2>/dev/null; then
-      wait "$DISPLAY_PID" || { echo "Virtual display fixture exited"; exit 1; }
+      wait "$DISPLAY_PID" || { result=$?; echo "Virtual display fixture exited ($result)"; tail -10 "$SCRATCH/displays.log"; exit "$result"; }
     fi
     sleep 0.5
   done
