@@ -1,4 +1,5 @@
 import { credentialSourceOf } from '@/lib/agent/db/credential-source'
+import { isRecord } from '@/mexerica/is-record'
 
 import { enforceConfiguredConnectionPolicy } from './connection-policy-store'
 import { assertPlanAllows } from './plan-first/gate'
@@ -25,9 +26,6 @@ const UNCHECKED_NOTIFICATIONS = new Set([
   'notifications/roots/list_changed',
 ])
 
-const isObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value)
-
 const isId = (id: unknown) => typeof id === 'string' || typeof id === 'number'
 
 /** Whether a well-formed JSON-RPC 2.0 message only negotiates, lists, or answers the server. */
@@ -35,7 +33,7 @@ function isUnchecked(message: Record<string, unknown>): boolean {
   if (message.jsonrpc !== '2.0') return false
   const { method, id, params } = message
 
-  if (params !== undefined && !isObject(params)) return false
+  if (params !== undefined && !isRecord(params)) return false
   if ('method' in message) {
     if (typeof method !== 'string' || 'result' in message || 'error' in message) return false
     if (!('id' in message)) return UNCHECKED_NOTIFICATIONS.has(method)
@@ -46,8 +44,8 @@ function isUnchecked(message: Record<string, unknown>): boolean {
   const { error } = message
 
   return 'result' in message
-    ? isObject(message.result)
-    : isObject(error) && Number.isInteger(error.code) && typeof error.message === 'string'
+    ? isRecord(message.result)
+    : isRecord(error) && Number.isInteger(error.code) && typeof error.message === 'string'
 }
 
 /**

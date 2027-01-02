@@ -41,3 +41,12 @@ test('IA do Mexerica keeps its public name beside a custom provider', () => {
   assert.equal(chatModelProvider('Anthropic/claude', 'anthropic/claude'), 'Anthropic')
   assert.equal(chatModelProvider('claude', 'claude'), '')
 })
+
+test('a connection made with a key is the provider, whoever made the model', () => {
+  const value = 'key-groq-2-a1b2c3/openai/gpt-oss'
+
+  assert.equal(chatModelProvider('openai/gpt-oss · Groq 2', value), 'Groq 2')
+  assert.equal(chatModelProvider('openai/gpt-oss · Work · Home', value), 'Work · Home')
+  assert.equal(chatModelOrigin('Groq 2', value), 'OpenAI')
+  assert.equal(chatModelOrigin('Maritaca AI', 'key-maritaca-ai-a1b2c3/S5'), undefined)
+})

@@ -45,8 +45,10 @@ export function useBotChatFailure(
   const retry = useStableCallback(() => {
     if (post?.resend) send?.(post.resend)
   })
-  const shown = reason && post && (!failure || seen.postId === post.id) ? post : undefined
-  const canRetry = Boolean(send && shown?.resend)
+  // Every message waits for memory and starts by itself: sent again, it would be answered twice.
+  const waits = reason === 'memory'
+  const shown = reason && post && (waits || !failure || seen.postId === post.id) ? post : undefined
+  const canRetry = Boolean(send && shown?.resend && !waits)
   // A new Bot's first turn, its introduction, no person wrote: its chat is empty, and nobody
   // else would say why (MEP-559).
   const opening = reason && loaded && messages.length === 0

@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { t } from '../../i18n/index.ts'
 import { chatRowIndicator } from '../../lib/runtimeExecution.ts'
+import { waitsForMemory } from '../../mexerica/turn-failure/memory-wait.ts'
 
 import { failedReplyCause, failedReplyReason } from './failedReplyReason.ts'
 
@@ -27,6 +28,8 @@ export function failedReplyNotice(
 ): RuntimeControl['offlineAgent'] {
   if (!state || state.state === 'disconnected' || state.state === 'unsupported') return undefined
   if (chatRowIndicator(state, false) !== 'error') return undefined
+  // Mexerica: nothing failed, and the line under the message says what it waits for.
+  if (waitsForMemory(state)) return undefined
   const cause = failedReplyCause(failureMessage(state))
 
   return {

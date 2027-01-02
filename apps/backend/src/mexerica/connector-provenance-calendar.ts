@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Calendar-specific provenance stamping (MEP-900).
 import { AppError } from '@/lib/errors'
+import { isRecord } from '@/mexerica/is-record'
 
 import {
   injectField,
@@ -23,9 +24,6 @@ import {
 
 import type { StampOutcome } from './connector-provenance-direct'
 import type { ProvenanceFormat, ResolvedProvenance } from './connector-provenance-format'
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value)
 
 const STAMPABLE_BATCH_OPS = new Set(['create', 'insert', 'import', 'update'])
 

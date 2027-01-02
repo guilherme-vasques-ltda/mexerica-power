@@ -265,7 +265,7 @@ export function containsSecretRequest(text: string): boolean {
 
 /** Strips HTML, images and clickable links while preserving plain labels (and safe markdown for answer). */
 export function sanitizeInkText(raw: string, multiline: boolean): string {
-  let out = raw.replace(/\r\n?/g, '\n').replace(/\p{Cf}/gu, '')
+  let out = raw.replace(/\r\n?/g, '\n').replace(/(?![\u200c\u200d])\p{Cf}/gu, '')
 
   // Drop markup and any remaining delimiters; ink is never interpreted as HTML.
   out = out.replace(/<(?:!--[\s\S]*?-->|\/?[a-zA-Z][^<>]*>)?|>/gu, '')
@@ -657,7 +657,12 @@ function validateTextField(
     return { ok: false, error: 'ink_invalid_op', detail: 'Expected text string' }
   const clean = sanitizeInkText(raw, multiline)
 
-  if (containsSecretRequest(clean.normalize('NFKC').replace(/\s+/gu, ' '))) {
+  const checked = clean
+    .normalize('NFKC')
+    .replace(/\p{Default_Ignorable_Code_Point}/gu, '')
+    .replace(/\s+/gu, ' ')
+
+  if (containsSecretRequest(checked)) {
     return {
       ok: false,
       error: 'ink_secret_request',

@@ -1,3 +1,5 @@
+import { isRecord } from '@/mexerica/is-record'
+
 import { readUniqueMcpMessages } from '../connection-policy-mcp'
 
 import { studioRead } from './titanos-studio'
@@ -12,9 +14,6 @@ const NOTIFICATIONS = new Set([
   'notifications/roots/list_changed',
 ])
 
-const isObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value)
-
 export type BodyCheck =
   | {
       allowed: true
@@ -27,14 +26,14 @@ export type BodyCheck =
 
 /** Whether one tool call stays inside what is classified as reading for this provider. */
 export function readCall(provider: OfficialMcpProvider, params: unknown): boolean {
-  if (!isObject(params) || typeof params.name !== 'string') return false
+  if (!isRecord(params) || typeof params.name !== 'string') return false
   const dispatch = provider.dispatchTool
 
   if (dispatch && params.name === dispatch.name) {
     const args = params.arguments
 
     return (
-      isObject(args) &&
+      isRecord(args) &&
       typeof args[dispatch.argument] === 'string' &&
       dispatch.local.has(args[dispatch.argument] as string)
     )
@@ -43,7 +42,7 @@ export function readCall(provider: OfficialMcpProvider, params: unknown): boolea
   const needed = provider.neededArgument?.[params.name]
 
   if (needed) {
-    const value = isObject(params.arguments) ? params.arguments[needed] : undefined
+    const value = isRecord(params.arguments) ? params.arguments[needed] : undefined
 
     if (typeof value !== 'string' || !value.trim()) return false
   }
@@ -53,7 +52,7 @@ export function readCall(provider: OfficialMcpProvider, params: unknown): boolea
 
 /** Whether one tool call is among those this provider's Bots may change data with. */
 const writeCall = (provider: OfficialMcpProvider, params: unknown) =>
-  isObject(params) &&
+  isRecord(params) &&
   typeof params.name === 'string' &&
   provider.writeTools?.has(params.name) === true
 
@@ -75,7 +74,7 @@ export function checkBody(
   let writes = false
 
   for (const message of parsed.messages) {
-    if (!isObject(message) || message.jsonrpc !== '2.0') return { allowed: false, id: null }
+    if (!isRecord(message) || message.jsonrpc !== '2.0') return { allowed: false, id: null }
     const id = message.id
 
     if (!('method' in message)) {
@@ -104,11 +103,11 @@ export function checkBody(
       if (provider.pilot) {
         const params = message.params
 
-        if (!isObject(params) || typeof params.name !== 'string') return { allowed: false, id }
+        if (!isRecord(params) || typeof params.name !== 'string') return { allowed: false, id }
         const args = params.arguments === undefined ? {} : params.arguments
 
         if (
-          !isObject(args) ||
+          !isRecord(args) ||
           !provider.pilot.granted(params.name, grantedScopes) ||
           provider.pilot.accepts?.(params.name, args) === false
         )

@@ -1,4 +1,8 @@
+import { isRecord } from '@/mexerica/is-record'
+
 import { isOutsideOutputBlock } from './outside-content'
+
+export { isRecord as isObject }
 
 const MARKER_TEXT = '[… trecho intermediário omitido pelo Mexerica …]'
 const MARKER = `\n${MARKER_TEXT}\n`
@@ -9,8 +13,6 @@ const SUFFIX_BYTES = 1_024
 const TOOL_RESULT_FIELDS = new Set(['role', 'tool_call_id', 'name', 'content'])
 
 type Json = Readonly<Record<string, unknown>>
-export const isObject = (value: unknown): value is Json =>
-  value !== null && typeof value === 'object' && !Array.isArray(value)
 
 // A run starts at its first symbol. Wrapped data must occupy adjacent lines.
 const BINARY_RUN = /(?<![A-Za-z0-9+/_-])[A-Za-z0-9+/_-]{256}/u
@@ -110,14 +112,14 @@ function parseChannelRead(text: string) {
   } catch {
     return
   }
-  if (!isObject(parsed) || !Array.isArray(parsed.messages)) return
+  if (!isRecord(parsed) || !Array.isArray(parsed.messages)) return
   const rows: unknown[] = parsed.messages
 
   if (rows.length === 0 || rows.length > 20) return
   const messages: { index: number; text: string }[] = []
 
   for (const row of rows) {
-    if (!isObject(row) || typeof row.index !== 'number' || !Number.isSafeInteger(row.index)) {
+    if (!isRecord(row) || typeof row.index !== 'number' || !Number.isSafeInteger(row.index)) {
       return
     }
     if (typeof row.text !== 'string') return
@@ -176,7 +178,7 @@ export function shortenToolResult(
   if (content.length !== note.length + 1) return
   const part: unknown = content[note.length]
 
-  if (!isObject(part) || part.type !== 'text' || typeof part.text !== 'string') return
+  if (!isRecord(part) || part.type !== 'text' || typeof part.text !== 'string') return
   if (Object.keys(part).length !== 2) return
   const text = shortenText(part.text)
 

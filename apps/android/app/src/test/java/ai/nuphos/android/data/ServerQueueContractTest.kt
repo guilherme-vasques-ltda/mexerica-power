@@ -18,6 +18,10 @@ class ServerQueueContractTest {
         val queue = AgentChatApi.decodeQueue("""{"held":{"reason":"usage_limit"},"messages":[]}""")
         assertEquals(AgentChatApi.UsageHold(null), queue.held)
     }
+    @Test fun aComputerWithoutMemoryIsAHoldOfItsOwn() {
+        assertEquals(AgentChatApi.UsageHold(null, memory = true), AgentChatApi.decodeQueue("""{"memoryHeld":true,"messages":[]}""").held)
+    }
+
     @Test fun noHoldAndUnknownReasonsAreNotAUsageHold() {
         assertNull(AgentChatApi.decodeQueue("""{"messages":[]}""").held)
         assertNull(AgentChatApi.decodeQueue("""{"held":{"reason":"something_new","until":"2026-09-15T13:50:00Z"},"messages":[]}""").held)

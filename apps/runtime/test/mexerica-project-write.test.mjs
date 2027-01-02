@@ -13,7 +13,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 
-import { saveStaged, stagedChanges } from '../image/mexerica/project-files/changes.mjs'
+import { saveStaged, stagedChanges, warningsOf } from '../image/mexerica/project-files/changes.mjs'
+import { writablePart } from '../image/mexerica/project-files/names.mjs'
 import { mexericaProjectFiles } from '../image/mexerica/project-files/server.mjs'
 
 const redact = (text) => text.replaceAll('SECRET', '[REDACTED:x]')
@@ -181,4 +182,64 @@ test('one request holds a limited number and size of files', () => {
   assert.throws(() => files.write_file(at('shop', 'big', 'x'.repeat(2_000_001))), /too large/)
   for (let i = 0; i < 50; i++) files.write_file(at('shop', `f${i}`))
   assert.throws(() => files.write_file(at('shop', 'one-more')), /Too many files/)
+})
+
+test('whatever configures a tool or runs something starts unticked', () => {
+  const careful = [
+    'app/.agents/skills/a/SKILL.md',
+    'app/.pi/extensions/x.ts',
+    'app/.opencode/plugin/x.js',
+    'app/opencode.json',
+    'app/GEMINI.md',
+    'app/.gemini/settings.json',
+    'app/.cursor/rules/a.mdc',
+    'app/lefthook.yml',
+    'app/.gitlab-ci.yml',
+    'app/.circleci/config.yml',
+    'app/Jenkinsfile',
+    'app/.devcontainer/devcontainer.json',
+    'app/.idea/workspace.xml',
+    'app/CMakeLists.txt',
+    'app/bunfig.toml',
+    'app/requirements.txt',
+    'app/.anything-new',
+    'app/.gitignore/x',
+  ]
+  const usual = ['app/.gitignore', 'app/web/.editorconfig', 'app/src/a.js', 'app/README.md']
+
+  for (const key of careful) assert.deepEqual(warningsOf(key, null, 'x'), ['runs'], key)
+  for (const key of usual) assert.deepEqual(warningsOf(key, null, 'x'), [], key)
+})
+
+test('characters that hide code are warned about, and an emoji is not', () => {
+  const hiding = ['\r', '\u2028', '\u2029', '\uFE00', '\uFE0F', '\u{E0100}', '\u{E01EF}', '\u3164']
+  for (const one of [
+    ...hiding,
+    '\u115F',
+    '\u1160',
+    '\uFFA0',
+    '\u061C',
+    '\u180E',
+    '\u200B',
+    '\u202E',
+  ])
+    assert.deepEqual(warningsOf('app/a.js', null, `// a${one}run()\n`), ['hidden'], escape(one))
+  assert.deepEqual(warningsOf('app/a.js', null, 'ok ❤\uFE0F\r\nnext\r\n'), [])
+})
+
+test('a name with unseen or look-alike characters is no name', () => {
+  for (const part of ['\u202Egpj.js', 'a\u200B.js', '.g\u200Cit', 'a\u3164', 'a\rb'])
+    assert.equal(writablePart(part), false, escape(part))
+  // Full width and other forms that fold into names treated with care.
+  for (const part of [
+    '\uFF0Egit',
+    '\uFF0Eenv',
+    'package.\uFF4Ason',
+    'Ma\u212Aefile',
+    '\uFF0Eclaude',
+    'a\uFF0Fb',
+  ])
+    assert.equal(writablePart(part), false, escape(part))
+  for (const part of ['cafe\u0301.md', '\uFF41.js', 'nota ❤\uFE0F.md'])
+    assert.equal(writablePart(part), true, escape(part))
 })

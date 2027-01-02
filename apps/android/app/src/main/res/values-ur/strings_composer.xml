@@ -82,6 +82,7 @@
     <string name="composer_opening_draft">آپ کا نیا ڈرافٹ کھل رہا ہے۔ ابھی کچھ نہیں بھیجا گیا۔</string>
     <string name="composer_cancel_share">شیئر منسوخ کریں</string>
     <string name="composer_queued_messages">قطار بند پیغامات · موجودہ باری کے بعد چلیں گے</string>
+    <string name="composer_queue_memory_held">ایجنٹ کے کمپیوٹر میں اس وقت خالی میموری نہیں ہے۔ جگہ ہوتے ہی یہ خود شروع ہو جائیں گے۔</string>
     <string name="composer_queue_usage_held">استعمال کی حد تک پہنچ گئی۔ یہ تجدید ہونے پر بھیجے جاتے ہیں۔</string>
     <string name="composer_queue_usage_held_days">استعمال ختم ہو گیا۔ یہ %1$d دن %2$d گھنٹے میں ری سیٹ ہونے پر چلیں گے۔</string>
     <string name="composer_queue_usage_held_hours">استعمال ختم ہو گیا۔ یہ %1$d گھنٹے %2$d منٹ میں ری سیٹ ہونے پر چلیں گے۔</string>

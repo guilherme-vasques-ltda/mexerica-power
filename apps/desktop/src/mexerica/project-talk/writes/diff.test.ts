@@ -22,3 +22,17 @@ test('only what changed and the lines around it, with what cannot be seen drawn'
 test('a long change is marked as large', () => {
   assert.equal(diffRows(null, 'x\n'.repeat(400)).large, true)
 })
+
+test('what hides code is drawn, and a very long line makes the change large', () => {
+  const { rows, large } = diffRows(
+    null,
+    '// note\rrun()\n// note\u2028run()\n\u3164 = 1\nok 👍\uFE0F\n',
+  )
+
+  assert.deepEqual(
+    rows.map((row) => row.text),
+    ['// note⟨U+000D⟩run()', '// note⟨U+2028⟩run()', '⟨U+3164⟩ = 1', 'ok 👍\uFE0F'],
+  )
+  assert.equal(large, false)
+  assert.equal(diffRows('a\n', `a = 1;${' '.repeat(600)}run()\n`).large, true)
+})

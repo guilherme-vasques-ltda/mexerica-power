@@ -18,7 +18,7 @@ export function ChangeModal({
   onClose: () => void
 }) {
   const [whole, setWhole] = useState(false)
-  const { rows, added, removed, large } = diffRows(file.before, file.after)
+  const { rows, added, removed } = diffRows(file.before, file.after)
   const shown = whole ? rows : rows.slice(0, SHOWN_ROWS)
 
   return (
@@ -37,7 +37,7 @@ export function ChangeModal({
             </span>
           ))}
         </pre>
-        {large && !whole && (
+        {rows.length > SHOWN_ROWS && !whole && (
           <Button size="sm" variant="secondary" onClick={() => setWhole(true)}>
             {t('Show all')}
           </Button>

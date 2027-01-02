@@ -4,21 +4,15 @@
 import fs from 'node:fs'
 import path from 'node:path'
 
+import { sensitivePath, UNSEEN } from './names.mjs'
 import { closeStaging, digestOf, fileIn, readBases, writeInto } from './write.mjs'
-
-/** Settings of agents, editors and CI, and what a common command runs or installs from. */
-const SENSITIVE =
-  /(?:^|\/)(?:\.claude|\.codex|\.vscode|\.github)(?:\/|$)|(?:^|\/)(?:agents(?:\.override)?\.md|claude(?:\.local)?\.md|\.mcp\.json|\.envrc|package(?:-lock)?\.json|npm-shrinkwrap\.json|yarn\.lock|pnpm-lock\.yaml|bun\.lockb?|[\w-]+\.lock|go\.sum|go\.mod|makefile|justfile|taskfile\.ya?ml|dockerfile(?:\.[\w-]+)?|(?:docker-)?compose(?:\.[\w-]+)?\.ya?ml|setup\.py|setup\.cfg|conftest\.py|pyproject\.toml|cargo\.toml|build\.rs|gemfile|rakefile|composer\.json|build\.gradle(?:\.kts)?|settings\.gradle(?:\.kts)?|pom\.xml|tsconfig(?:\.[\w-]+)?\.json|\.pre-commit-config\.yaml)$|\.(?:sh|bash|zsh|fish|ps1|psm1|bat|cmd)$|\.config\.(?:[cm]?[jt]s|json)$|(?:^|\/)\.[\w-]+rc(?:\.[\w]+)?$|(?:^|\/)scripts\//i
-/** Characters a person does not see in a diff: controls, direction marks, zero width, tags. */
-const HIDDEN =
-  /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F\u00AD\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF\u{E0000}-\u{E007F}]/u
 
 export function warningsOf(key, before, after) {
   const texts = [before ?? '', after ?? '']
 
   return [
-    ...(SENSITIVE.test(key) || texts.some((text) => text.startsWith('#!')) ? ['runs'] : []),
-    ...(HIDDEN.test(after ?? '') ? ['hidden'] : []),
+    ...(sensitivePath(key) || texts.some((text) => text.startsWith('#!')) ? ['runs'] : []),
+    ...(UNSEEN.test(after ?? '') ? ['hidden'] : []),
   ]
 }
 
