@@ -2,7 +2,7 @@
 // They live beside the Bot and channel notebooks in `mexerica_notebook_entries`, under the target
 // `project:<id>`, and who reads them follows the project's visibility at the moment of reading.
 import { randomUUID } from 'node:crypto'
-import { MongoServerError } from 'mongodb'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 import type { NoteChange, NoteInput } from './note-input'
 
 import { projectOrigins, verifyCapture, copyId } from '../wiki-source'
@@ -170,7 +170,7 @@ export async function createNote(
   try {
     await entries().insertOne(row, { session })
   } catch (error) {
-    if (error instanceof MongoServerError && error.code === 11000) conflict()
+    if (isDuplicateKey(error)) conflict()
     throw error
   }
   await markWikiDueQuietly(actor.teamId, projectId, 'decision', now)
@@ -285,7 +285,7 @@ export async function changeNote(
       { returnDocument: 'after', session },
     )
   } catch (error) {
-    if (error instanceof MongoServerError && error.code === 11000) return conflict()
+    if (isDuplicateKey(error)) return conflict()
     throw error
   }
   if (!row) return conflict()

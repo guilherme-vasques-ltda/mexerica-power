@@ -4,14 +4,12 @@
 // yes, and every row that names bytes stays in sight of the clean-up and of erasure.
 import { randomUUID } from 'node:crypto'
 
-import { MongoServerError } from 'mongodb'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 import { placeFile } from './connections'
 import { BotStorageError } from './files'
 import { leftoverAfter } from './move-copy'
 import { OPEN, close, itemize, notFound, tally } from './move-jobs'
-
-import type { Owner } from './move-jobs'
 import {
   ensureBotStorageIndexes,
   storageConnections,
@@ -22,8 +20,9 @@ import {
 } from './store'
 
 import type { BotStorageContext } from './files'
-import type { MexericaBotStorageSettings } from '@/config/mexerica-bot-storage'
+import type { Owner } from './move-jobs'
 import type { StorageLocation, StorageMove, StorageMoveItem, StorageSpace } from './types'
+import type { MexericaBotStorageSettings } from '@/config/mexerica-bot-storage'
 import type { Filter } from 'mongodb'
 
 /**
@@ -56,7 +55,7 @@ export async function startMove(
   try {
     await storageMoves().insertOne(move)
   } catch (error) {
-    if (error instanceof MongoServerError && error.code === 11000)
+    if (isDuplicateKey(error))
       throw new BotStorageError(409, 'storage_move_running', 'A move is already running')
     throw error
   }

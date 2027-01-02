@@ -1,6 +1,5 @@
-import { MongoServerError } from 'mongodb'
-
 import { db } from '@/lib/db'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 import type { SealedValue } from './session-crypto'
 import type { SealedRows } from './session-vault'
@@ -20,8 +19,6 @@ export const whatsappSessionCollection = () =>
   db().collection<SessionDoc>('mexerica_whatsapp_sessions')
 export const whatsappSessionClears = () =>
   db().collection<ClearDoc>('mexerica_whatsapp_session_clears')
-
-const DUPLICATE_KEY = 11000
 
 function ensureIndexes(): Promise<unknown> {
   indexes ??= whatsappSessionCollection()
@@ -53,7 +50,7 @@ export function mongoSealedRows(): SealedRows {
         )
       } catch (error) {
         // A newer row exists: the filter missed it and the insert hit the unique index.
-        if (!(error instanceof MongoServerError && error.code === DUPLICATE_KEY)) throw error
+        if (!isDuplicateKey(error)) throw error
       }
     },
     async reseal(account, key, value, seq) {

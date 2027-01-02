@@ -11,13 +11,13 @@ import { parseLocalRuntimeId } from '@/lib/agent/devices/local-runtime/address'
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { canonicalize } from '@/lib/journal/canonical'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 import { computerWaitRecheckAt, unwrapUploadPart } from './rules'
 
 import type { PromotionOriginal } from './rules'
-import type { ClientSession, CreateIndexesOptions, IndexSpecification } from 'mongodb'
-
 import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
+import type { ClientSession, CreateIndexesOptions, IndexSpecification } from 'mongodb'
 
 export { computerWaitRecheckAt }
 
@@ -210,7 +210,7 @@ export async function acceptComputerWait(
 
     return wait
   } catch (error) {
-    if (session || !(error instanceof MongoServerError) || error.code !== 11000) throw error
+    if (session || !isDuplicateKey(error)) throw error
   }
   const existing = await computerWaits().findOne({
     teamId: args.teamId,

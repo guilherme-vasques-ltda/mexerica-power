@@ -5,11 +5,11 @@
 // key tells the app when an old key may leave the keyring.
 import { randomUUID } from 'node:crypto'
 
-import { MongoServerError } from 'mongodb'
 import { z } from 'zod'
 
 import { withTransaction } from '@/lib/db'
 import { AppError } from '@/lib/errors'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 import { entries, indexes } from '@/mexerica/notebooks/store'
 
 import { canSeeProject } from './access'
@@ -118,7 +118,7 @@ export async function moveEpoch(actor: ProjectActor, from: string | null, to: st
 
     if ('matchedCount' in moved && !moved.matchedCount) conflict('note_key_changed')
   } catch (error) {
-    if (error instanceof MongoServerError && error.code === 11000) conflict('note_key_changed')
+    if (isDuplicateKey(error)) conflict('note_key_changed')
     throw error
   }
 
@@ -188,7 +188,7 @@ export async function createSealed(
   try {
     await entries().insertOne(row)
   } catch (error) {
-    if (error instanceof MongoServerError && error.code === 11000) conflict()
+    if (isDuplicateKey(error)) conflict()
     throw error
   }
 
