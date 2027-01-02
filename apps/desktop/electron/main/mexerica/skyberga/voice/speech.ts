@@ -48,6 +48,7 @@ export function createSpeech(options: {
   /** The voice program was told to listen during what is being said. */
   let listening = false
   let talkedOver = false
+  let overSince: number | undefined
 
   const off = () =>
     (options.platform ?? process.platform) !== 'darwin' || options.allowed?.() === false
@@ -64,7 +65,7 @@ export function createSpeech(options: {
   }
 
   function hear(line: string) {
-    let message: { type?: unknown; speechId?: unknown; part?: unknown }
+    let message: { type?: unknown; speechId?: unknown; part?: unknown; since?: unknown }
 
     try {
       message = JSON.parse(line) as typeof message
@@ -74,7 +75,10 @@ export function createSpeech(options: {
     const { type, speechId, part } = message
 
     if (!current || speechId !== current.id) return
-    if (type === 'over') talkedOver = true
+    if (type === 'over') {
+      talkedOver = true
+      overSince = typeof message.since === 'number' ? message.since : undefined
+    }
     if (type === 'error' || type === 'over') return cancelLeft()
     if (!isSpeechEvent(type) || typeof part !== 'number' || !current.left.has(part)) return
     if (type === 'start') current.begun = true
@@ -129,6 +133,8 @@ export function createSpeech(options: {
     saying: () => current?.text ?? null,
     /** Somebody talking over it ended the last speech. It may not be the person. */
     talkedOver: () => talkedOver,
+    /** When that began, in seconds of the clock of the Mac. */
+    overSince: () => (talkedOver ? overSince : undefined),
     /** The microphone may have closed: the voice stops listening with it, and goes on talking. */
     turned() {
       if (!current || !listening || options.hears?.()) return
