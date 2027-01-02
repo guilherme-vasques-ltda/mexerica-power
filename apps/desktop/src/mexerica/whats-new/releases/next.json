@@ -1169,6 +1169,32 @@
         "ur": "Mac پر **Skyberga** اب Safari کے ایسے فارم پر نہیں رکتا جس کا بٹن خانوں سے کافی نیچے ہو۔",
         "gn": "Mac-pe, **Skyberga** ndopytavéima peteĩ formulario Safari-pegua-pe ivotõ opytáramo mombyry campo-kuéra guýpe."
       }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "On Mac, when a message holds an image or a file that the question before sending can’t show, **Skyberga** now leaves the sending to you.",
+        "pt-BR": "No Mac, quando a mensagem tem uma imagem ou um arquivo que a pergunta antes de enviar não consegue mostrar, a **Skyberga** agora deixa o envio com você.",
+        "pt-PT": "No Mac, quando a mensagem tem uma imagem ou um ficheiro que a pergunta antes de enviar não consegue mostrar, a **Skyberga** agora deixa o envio consigo.",
+        "es": "En el Mac, cuando un mensaje lleva una imagen o un archivo que la pregunta antes de enviar no puede mostrar, **Skyberga** ahora te deja a ti el envío.",
+        "es-AR": "En la Mac, cuando un mensaje lleva una imagen o un archivo que la pregunta antes de enviar no puede mostrar, **Skyberga** ahora te deja el envío a vos.",
+        "fr": "Sur Mac, quand un message contient une image ou un fichier que la question avant l’envoi ne peut pas montrer, **Skyberga** vous laisse désormais l’envoyer.",
+        "it": "Sul Mac, quando un messaggio contiene un’immagine o un file che la domanda prima dell’invio non può mostrare, **Skyberga** ora lascia a te l’invio.",
+        "de": "Auf dem Mac überlässt **Skyberga** dir jetzt das Senden, wenn eine Nachricht ein Bild oder eine Datei enthält, die die Frage vor dem Senden nicht zeigen kann.",
+        "pl": "Na Macu, gdy wiadomość zawiera obraz lub plik, którego pytanie przed wysłaniem nie może pokazać, **Skyberga** zostawia teraz wysłanie tobie.",
+        "ru": "На Mac, если в сообщении есть изображение или файл, которые вопрос перед отправкой не может показать, **Skyberga** теперь оставляет отправку вам.",
+        "uk": "На Mac, якщо в повідомленні є зображення або файл, які запитання перед надсиланням не може показати, **Skyberga** тепер залишає надсилання вам.",
+        "id": "Di Mac, saat pesan berisi gambar atau file yang tidak bisa ditampilkan oleh pertanyaan sebelum mengirim, **Skyberga** kini menyerahkan pengirimannya kepada Anda.",
+        "ja": "Mac で、送信前の確認に表示できない画像やファイルがメッセージに含まれているとき、**Skyberga** は送信をあなたに任せるようになりました。",
+        "ko": "Mac에서 보내기 전 질문에 표시할 수 없는 이미지나 파일이 메시지에 있으면 이제 **Skyberga**가 보내기를 사용자에게 맡깁니다.",
+        "zh-CN": "在 Mac 上，当消息中有发送前的询问无法显示的图片或文件时，**Skyberga** 现在会把发送留给你。",
+        "zh-TW": "在 Mac 上，當訊息中有傳送前的詢問無法顯示的圖片或檔案時，**Skyberga** 現在會把傳送留給你。",
+        "th": "บน Mac เมื่อข้อความมีรูปภาพหรือไฟล์ที่คำถามก่อนส่งแสดงไม่ได้ ตอนนี้ **Skyberga** จะให้คุณเป็นคนส่งเอง",
+        "hi": "Mac पर, जब संदेश में ऐसी छवि या फ़ाइल हो जिसे भेजने से पहले का सवाल दिखा नहीं सकता, तो **Skyberga** अब भेजना आप पर छोड़ती है।",
+        "bn": "Mac-এ বার্তায় এমন ছবি বা ফাইল থাকলে যা পাঠানোর আগের প্রশ্নে দেখানো যায় না, **Skyberga** এখন পাঠানোর কাজটি আপনার ওপর ছেড়ে দেয়।",
+        "ur": "Mac پر جب پیغام میں ایسی تصویر یا فائل ہو جسے بھیجنے سے پہلے کا سوال دکھا نہیں سکتا تو **Skyberga** اب بھیجنا آپ پر چھوڑتا ہے۔",
+        "gn": "Mac-pe, peteĩ marandu oguerekóramo ta’ãnga térã marandurenda ndaikatúiva ohechauka pe porandu oñemondo mboyve, **Skyberga** ko’ág̃a oheja ndéve remondo hag̃ua."
+      }
     }
   ]
 }
