@@ -62,6 +62,10 @@ struct BotListFilters: View {
     }
 }
 
+extension FocusedValues {
+    @Entry var mexericaListSearch: Bool?
+}
+
 struct BotListSearch: View {
     @Binding var query: String
     let scope: MexericaBarTab
@@ -88,6 +92,8 @@ struct BotListSearch: View {
                 .textInputAutocapitalization(.never)
                 .submitLabel(.search)
                 .focused($focused)
+                .focusedValue(\.mexericaListSearch, true)
+                .preference(key: ComposerOwnsKeyboard.self, value: focused)
                 .onSubmit { focused = false }
                 .onChange(of: focused) { _, now in onFocus?(now) }
                 .accessibilityIdentifier(id)
