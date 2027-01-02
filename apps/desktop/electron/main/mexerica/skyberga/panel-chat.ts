@@ -194,7 +194,7 @@ export function createPanelChat(options: Options) {
 
   return {
     localAnswer(text: string, signal: AbortSignal) {
-      if (signal.aborted || running || waiting.length) return
+      if (signal.aborted || running || waiting.length) return false
       const id = randomUUID()
 
       show({ id, text, status: 'done' })
@@ -207,6 +207,8 @@ export function createPanelChat(options: Options) {
         },
         { once: true },
       )
+
+      return true
     },
     ask(place: ChatPlace, text: string) {
       add({ place, text, crops: takeCrops() })

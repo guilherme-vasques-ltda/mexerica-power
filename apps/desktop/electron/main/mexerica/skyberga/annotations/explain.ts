@@ -58,7 +58,7 @@ export async function explainOnScreen({
   ticket: NonNullable<Awaited<ReturnType<Ink['issue']>>>
   allowed: () => boolean
   signal: AbortSignal
-  reply?: (text: string, signal: AbortSignal) => void
+  reply?: (text: string, signal: AbortSignal) => boolean
 }) {
   const frameSignal = ink.signalForFrame(ticket.frameId)
   const english = explanationInEnglish(input)
@@ -72,8 +72,9 @@ export async function explainOnScreen({
 
   const lifetime = AbortSignal.any([signal, frameSignal])
   const parts = spokenSteps(steps, english)
+  const activeSpeech = speech?.off?.() === true ? undefined : speech
   const drawn = await narrateInk({
-    speech,
+    speech: activeSpeech,
     locale: english ? 'en-US' : 'pt-BR',
     parts,
     signal: lifetime,
@@ -93,7 +94,17 @@ export async function explainOnScreen({
     },
   })
 
-  if (drawn && !lifetime.aborted) reply?.(parts.join('\n\n'), lifetime)
+  if (
+    drawn &&
+    !lifetime.aborted &&
+    reply &&
+    !reply(parts.join('\n\n'), lifetime) &&
+    !activeSpeech
+  ) {
+    await ink.clear('session', ticket.frameId)
+
+    return false
+  }
 
   return drawn
 }

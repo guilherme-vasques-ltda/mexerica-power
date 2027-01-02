@@ -106,9 +106,12 @@ export async function onAnnotation(
     const answer = spokenSteps(steps, explanationInEnglish(input)).join('\n\n')
 
     if (!answer) return failure
-    core.chat.localAnswer(answer, AbortSignal.any([signal, AbortSignal.timeout(6000)]))
+    const answered = core.chat.localAnswer(
+      answer,
+      AbortSignal.any([signal, AbortSignal.timeout(6000)]),
+    )
 
-    return drawn
+    return answered ? drawn : failure
   }
   const turnId = randomUUID()
   const ticket = await core.ink.issue(grant, turnId, intent.kind === 'write' ? 'written' : 'guide')

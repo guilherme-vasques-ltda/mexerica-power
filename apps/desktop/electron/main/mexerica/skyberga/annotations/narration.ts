@@ -2,6 +2,7 @@
 type SpeechEvent = { speechId: string; part: number; event: 'start' | 'end' | 'cancelled' }
 export type Speech = {
   say(parts: readonly string[], locale: string): string | null
+  off?(): boolean
   stop(): void
   onEvent(listener: (event: SpeechEvent) => void): () => void
 }

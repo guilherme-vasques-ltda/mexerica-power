@@ -33,7 +33,7 @@ function windowFixture(inkOn: boolean) {
         ],
       }),
     },
-    chat: { localAnswer: (answer: string) => replies.push(answer) },
+    chat: { localAnswer: (answer: string) => replies.push(answer) > 0 },
     ink: {
       issue: async () => {
         calls.push('ticket')
