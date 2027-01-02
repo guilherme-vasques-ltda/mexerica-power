@@ -159,6 +159,32 @@
     {
       "kind": "new",
       "text": {
+        "en": "Ask **Skyberga** to find a file by its name, read a text file or make a new one in Desktop, Documents or Downloads, without opening any app. It never writes over a file that exists. Works on Mac and in the Windows preview.",
+        "pt-BR": "Peça à **Skyberga** para achar um arquivo pelo nome, ler um arquivo de texto ou criar um novo na Mesa, em Documentos ou em Downloads, sem abrir nenhum app. Ela nunca grava por cima de um arquivo que já existe. Vale no Mac e na prévia do Windows.",
+        "pt-PT": "Peça à **Skyberga** para encontrar um ficheiro pelo nome, ler um ficheiro de texto ou criar um novo na Secretária, em Documentos ou em Descargas, sem abrir nenhuma app. Nunca escreve por cima de um ficheiro que já existe. Funciona no Mac e na pré-visualização do Windows.",
+        "es": "Pide a **Skyberga** que busque un archivo por su nombre, lea un archivo de texto o cree uno nuevo en Escritorio, Documentos o Descargas, sin abrir ninguna app. Nunca escribe encima de un archivo que ya existe. Funciona en Mac y en la versión preliminar de Windows.",
+        "es-AR": "Pedile a **Skyberga** que busque un archivo por su nombre, lea un archivo de texto o cree uno nuevo en Escritorio, Documentos o Descargas, sin abrir ninguna app. Nunca escribe encima de un archivo que ya existe. Funciona en Mac y en la versión preliminar de Windows.",
+        "fr": "Demandez à **Skyberga** de trouver un fichier par son nom, de lire un fichier texte ou d’en créer un nouveau sur le Bureau, dans Documents ou dans Téléchargements, sans ouvrir d’app. Elle n’écrit jamais par-dessus un fichier existant. Sur Mac et dans l’aperçu Windows.",
+        "it": "Chiedi a **Skyberga** di trovare un file dal nome, leggere un file di testo o crearne uno nuovo in Scrivania, Documenti o Download, senza aprire nessuna app. Non scrive mai sopra un file che esiste già. Funziona su Mac e nell’anteprima per Windows.",
+        "de": "Bitte **Skyberga**, eine Datei am Namen zu finden, eine Textdatei zu lesen oder eine neue auf dem Schreibtisch, in Dokumente oder Downloads anzulegen, ohne eine App zu öffnen. Sie überschreibt nie eine vorhandene Datei. Auf dem Mac und in der Windows-Vorschau.",
+        "pl": "Poproś **Skyberga** o znalezienie pliku po nazwie, przeczytanie pliku tekstowego lub utworzenie nowego na Biurku, w Dokumentach albo w Pobranych, bez otwierania aplikacji. Nigdy nie nadpisuje istniejącego pliku. Działa na Macu i w wersji zapoznawczej dla Windows.",
+        "ru": "Попросите **Skyberga** найти файл по имени, прочитать текстовый файл или создать новый на рабочем столе, в «Документах» или «Загрузках», не открывая приложений. Она никогда не записывает поверх существующего файла. Работает на Mac и в предварительной версии для Windows.",
+        "uk": "Попросіть **Skyberga** знайти файл за назвою, прочитати текстовий файл або створити новий на робочому столі, у «Документах» чи «Завантаженнях», не відкриваючи програм. Вона ніколи не записує поверх наявного файлу. Працює на Mac і в попередній версії для Windows.",
+        "id": "Minta **Skyberga** mencari file dari namanya, membaca file teks, atau membuat yang baru di Desktop, Dokumen, atau Unduhan, tanpa membuka aplikasi. Ia tidak pernah menimpa file yang sudah ada. Berlaku di Mac dan pratinjau Windows.",
+        "ja": "**Skyberga** に頼むと、アプリを開かずに、デスクトップ、書類、ダウンロードの中で、名前でファイルを探したり、テキストファイルを読んだり、新しく作ったりできます。すでにあるファイルに上書きすることはありません。Mac と Windows プレビューで使えます。",
+        "ko": "앱을 열지 않고도 데스크탑, 문서, 다운로드에서 이름으로 파일을 찾거나, 텍스트 파일을 읽거나, 새로 만들어 달라고 **Skyberga**에게 요청하세요. 이미 있는 파일은 절대 덮어쓰지 않습니다. Mac과 Windows 미리보기에서 됩니다.",
+        "zh-CN": "可以让 **Skyberga** 在桌面、文稿或下载中按名称查找文件、读取文本文件或新建一个，无需打开任何应用。它绝不会覆盖已有的文件。适用于 Mac 和 Windows 预览版。",
+        "zh-TW": "可以請 **Skyberga** 在桌面、文件或下載項目中依名稱尋找檔案、讀取文字檔或建立新檔，不必開啟任何應用程式。它絕不會覆寫已有的檔案。適用於 Mac 和 Windows 預覽版。",
+        "th": "ขอให้ **Skyberga** หาไฟล์จากชื่อ อ่านไฟล์ข้อความ หรือสร้างไฟล์ใหม่ในเดสก์ท็อป เอกสาร หรือดาวน์โหลด โดยไม่ต้องเปิดแอปใด จะไม่เขียนทับไฟล์ที่มีอยู่แล้ว ใช้ได้บน Mac และรุ่นพรีวิวของ Windows",
+        "hi": "**Skyberga** से कोई ऐप खोले बिना डेस्कटॉप, डॉक्यूमेंट या डाउनलोड में नाम से फ़ाइल ढूँढने, टेक्स्ट फ़ाइल पढ़ने या नई बनाने को कहें। वह पहले से मौजूद फ़ाइल के ऊपर कभी नहीं लिखती। Mac और Windows के प्रीव्यू में चलता है।",
+        "bn": "কোনো অ্যাপ না খুলেই ডেস্কটপ, ডকুমেন্টস বা ডাউনলোডসে নাম দিয়ে ফাইল খুঁজতে, টেক্সট ফাইল পড়তে বা নতুন ফাইল বানাতে **Skyberga**-কে বলুন। সে আগে থেকে থাকা ফাইলের উপর কখনো লেখে না। Mac ও Windows প্রিভিউতে কাজ করে।",
+        "ur": "**Skyberga** سے کہیں کہ کوئی ایپ کھولے بغیر ڈیسک ٹاپ، دستاویزات یا ڈاؤن لوڈز میں نام سے فائل ڈھونڈے، ٹیکسٹ فائل پڑھے یا نئی بنائے۔ وہ پہلے سے موجود فائل کے اوپر کبھی نہیں لکھتی۔ Mac اور Windows کے پیش نظارے میں چلتا ہے۔",
+        "gn": "Ejerure **Skyberga**-pe oheka hag̃ua peteĩ archivo hérape, omoñe’ẽ hag̃ua archivo de texto térã ojapo hag̃ua ipyahúva Escritorio, Documentos térã Descargas-pe, oipe’a’ỹre mba’eveichagua app. Ndohaíri araka’eve peteĩ archivo oĩmava ári. Oiko Mac-pe ha Windows vista previa-pe."
+      }
+    },
+    {
+      "kind": "new",
+      "text": {
         "en": "On Mac, write a note for an app, such as “sign it: Best, Ana” for Mail, and Skyberga follows it only there. It’s in **Settings → Skyberga → App notes**. A note doesn’t change what it asks before doing something.",
         "pt-BR": "No Mac, escreva uma nota para um aplicativo, como “assine: Abraço, Ana” no Mail, e a Skyberga segue só nele. Fica em **Configurações → Skyberga → Notas por aplicativo**. A nota não muda o que ela pergunta antes de fazer.",
         "pt-PT": "No Mac, escreva uma nota para uma app, como “assine: Abraço, Ana” no Mail, e a Skyberga segue-a só aí. Está em **Definições → Skyberga → Notas por app**. A nota não muda o que ela pergunta antes de fazer.",

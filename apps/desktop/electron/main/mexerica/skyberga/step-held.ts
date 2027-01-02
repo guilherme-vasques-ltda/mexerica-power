@@ -94,7 +94,16 @@ export const isOver = ({ status }: WorkReport) =>
  * is over, as after Esc in the countdown, says how it ended: nothing of it comes with Continue.
  */
 export function heldReport({ resumed: _resumed, ...report }: WorkReport): WorkReport {
-  return { ...report, status: isOver(report) ? report.status : 'paused', screen: null, left: [] }
+  // Nor what a file says, which is as much a reading as the screen.
+  const steps = report.steps.map(({ file: _file, ...step }) => step)
+
+  return {
+    ...report,
+    steps,
+    status: isOver(report) ? report.status : 'paused',
+    screen: null,
+    left: [],
+  }
 }
 
 type Hands = Pick<ReturnType<typeof createStepHands>, 'run' | 'look' | 'readsBack'> & {

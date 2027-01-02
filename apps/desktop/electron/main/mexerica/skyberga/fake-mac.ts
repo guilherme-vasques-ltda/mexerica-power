@@ -1,4 +1,4 @@
-/* eslint max-lines: ["error", 654] -- One small Mac, whole, for the tests that cross several apps. */
+/* eslint max-lines: ["error", 658] -- One small Mac, whole, for the tests that cross several apps. */
 // A small Mac made of data, for the tests that cross several apps: a site with a form, a chat and a
 // note. The session, the locks, the resolver and the steps under test are the real ones.
 import { createActionRunner } from './action-runner.ts'
@@ -24,6 +24,7 @@ import type { ChildProcessWithoutNullStreams } from 'node:child_process'
 import type { AxSnapshot } from './ax-resolver.ts'
 import type { AxFacts } from './confirm-policy.ts'
 import type { MessageFrom } from './execution-adapter.ts'
+import type { FileFacts, FileTextStep } from './file-texts.ts'
 import type { Deps as DirectDeps } from './live-actions.ts'
 import type { MacSettingResult } from './mac-settings.ts'
 import type { CaptureAdmission, Surface, WindowAddress } from './safety-gate.ts'
@@ -104,6 +105,7 @@ export type FakeMac = Pick<Parameters<typeof createStepHands>[0], 'knownWindow' 
   windows: Record<string, FakeWindow>
   /** What is on its disk, as `Desktop/name.txt`. */
   files: Set<string>
+  fileText: (step: FileTextStep) => { result: 'done' | 'target_changed'; facts?: FileFacts }
   /** What comes of changing a setting here, when it is not done. */
   setting?: MacSettingResult
   /** The app in front, or null for the empty desk. */
@@ -161,6 +163,7 @@ export function fakeMac(): FakeMac {
 
   return {
     files: new Set(['Desktop/notes.txt']),
+    fileText: () => ({ result: 'done' }),
     windows: {
       Safari: window(10, 'Safari', 'com.apple.Safari', [
         { role: 'AXTextField', label: 'Name' },
@@ -495,6 +498,7 @@ export async function fakeSession(
 
       return 'done'
     },
+    fileText: async (step) => mac.fileText(step),
     copied: mac.copied,
     openExternal: async (url) => {
       await open('com.apple.Safari')

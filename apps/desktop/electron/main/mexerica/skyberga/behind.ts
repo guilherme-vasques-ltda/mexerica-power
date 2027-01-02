@@ -6,6 +6,7 @@ import { isBrowserApp } from '../../../mexerica/own-desktop.ts'
 
 import { refused } from '../../skyberga/live/live-transport.ts'
 import { liveDirectTool } from './live-actions.ts'
+import { offScreen } from './work-step.ts'
 
 import type { createDesktopSession } from './desktop-session.ts'
 import type { Deps, LiveDirectStep, StillThere } from './live-actions.ts'
@@ -115,8 +116,7 @@ export function createBehind(core: Core, deps: Deps) {
       still?: StillThere,
     ) {
       // It works on the disk or on a setting, so the app in front stays where it is.
-      if (step.action === 'move_file' || step.action === 'mac_setting')
-        return front(step, grant, signal, still)
+      if (offScreen({ direct: step })) return front(step, grant, signal, still)
       const opens = step.action === 'open_app' || step.action === 'switch_app'
 
       if (opens || step.action === 'open_url') held = null

@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 333] -- The tool, what it takes and how a call runs are read in one place. */
+/* eslint max-lines: ["error", 348] -- The tool, what it takes and how a call runs are read in one place. */
 import { randomUUID } from 'node:crypto'
 
 import { toolError } from '@/lib/mcp/protocol'
@@ -52,6 +52,9 @@ export const stepsToolDefinition = {
                 'menu',
                 'window_scroll',
                 'move_file',
+                'find_files',
+                'read_file',
+                'write_file',
                 'mac_setting',
                 'see_window',
                 'click_seen',
@@ -71,7 +74,7 @@ export const stepsToolDefinition = {
               type: 'string',
               description:
                 "For type. Keep the person's wording and identifiers intact. Do not abbreviate or " +
-                'drop details to fit a field. Only an AXTextArea takes line breaks.',
+                'drop details to fit a field. Only an AXTextArea takes line breaks. For write_file: all the file says.',
             },
             replace: {
               type: 'boolean',
@@ -95,7 +98,7 @@ export const stepsToolDefinition = {
               type: 'string',
               description:
                 'For move_file: the file or folder, in Desktop, Documents or Downloads, with its ' +
-                'extension, like Desktop/old name.txt.',
+                'extension, like Desktop/old name.txt. For read_file: the text file, the same way.',
             },
             setting: {
               type: 'string',
@@ -106,6 +109,10 @@ export const stepsToolDefinition = {
               type: 'string',
               description:
                 'For mac_setting: on or off. For volume: up, down or a number from 0 to 100.',
+            },
+            name: {
+              type: 'string',
+              description: 'For find_files: words of the name of the file or folder.',
             },
             app: { type: 'string', description: 'For open_app and switch_app.' },
             ...SEEN_FIELDS,
@@ -139,6 +146,7 @@ export const stepsToolDefinition = {
               type: 'string',
               description:
                 'For move_file, the new path, like Documents/new name.txt: folders on the way are made. ' +
+                'For write_file, the same, ending in .txt or .md. ' +
                 'For a save, the exact file or note name. For a delete, the name of what is deleted. ' +
                 'For a payment, how much and to whom, in the language of the person. For a send, the person or group, ' +
                 'never the site, app or team. Required for ' +

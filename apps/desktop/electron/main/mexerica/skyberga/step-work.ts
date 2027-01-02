@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 915] -- One loop decides what each step may do next. */
+/* eslint max-lines: ["error", 916] -- One loop decides what each step may do next. */
 // Work in several steps across apps. It keeps what is left to do, waits out a pause, gives a slow
 // screen time to catch up and stops only when it is done or no longer knows what happened.
 import { randomUUID } from 'node:crypto'
@@ -544,7 +544,8 @@ export function createStepWork(deps: Deps) {
 
         deps.paid?.(true)
         current.tried = index
-        const { outcome, sent, savedOnDesktop, tab, another, askedName, unseen } = await run(step)
+        const result = await run(step)
+        const { outcome, sent, savedOnDesktop, tab, another, askedName, unseen, file } = result
 
         current.unseen = unseen
         deps.paid?.(sent)
@@ -626,7 +627,7 @@ export function createStepWork(deps: Deps) {
             if (!drafts.waiting.size) unsent.clear()
           }
           if (sentItem && target) deps.addressed.sent(target.window, true)
-          report('done', undefined, { sentItem, savedOnDesktop, askedName, answered })
+          report('done', undefined, { sentItem, savedOnDesktop, askedName, answered, file })
           // Told as done already: only what the page says is still to come.
           if (isForm && !answered && (await responds())) {
             current.report.steps.at(-1)!.answered = true
