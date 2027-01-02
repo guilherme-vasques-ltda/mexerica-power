@@ -95,7 +95,7 @@ const root = document.getElementById('root')
 
 if (root && page)
   createRoot(root).render(
-    <ThemeProvider isolated>
+    <ThemeProvider isolated followAppAppearance>
       <CornerPage page={page} />
     </ThemeProvider>,
   )

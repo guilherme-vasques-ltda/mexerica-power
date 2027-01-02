@@ -86,6 +86,15 @@ test("a Bot's own chat says its last reply failed", async () => {
   assert.equal(notice.text, 'Couldn’t reply: The conversation is too long for the model')
 })
 
+test('a message sent before a model was chosen says so above the composer', async () => {
+  failedWith(
+    'Internal error: No model chosen: connect an AI or choose a model for this Bot before the first message.',
+  )
+  const notice = (await composerOf(true))?.offlineAgent
+
+  assert.equal(notice?.text, 'Couldn’t reply: No model chosen yet.')
+})
+
 // A group chat's member Bots are mostly other people's, which only their owners can bring back:
 // its composer says nothing about them, and its members list shows their state.
 test("a group chat's composer says nothing about a member Bot that cannot reply", async () => {

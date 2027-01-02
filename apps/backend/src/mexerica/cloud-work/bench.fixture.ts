@@ -13,6 +13,7 @@ import { joinCloudMachine } from './device'
 import { closeSpansOf } from './spans'
 
 import type { CloudWorkDeps } from './deps'
+import type { EndingKind } from './ending-card'
 import type { SpanLimits } from './spans'
 
 const HOUR = 3_600
@@ -38,6 +39,7 @@ export function cloudBench(
   const delivered = new Set<string>()
   const arrived: string[] = []
   const told: string[] = []
+  const kinds: EndingKind[] = []
   const outside = new Set<string>()
   let now = start
   let joins = true
@@ -126,8 +128,9 @@ export function cloudBench(
     arrived: ({ workId }) => {
       arrived.push(workId)
     },
-    tellEnding: async ({ sessionId }) => {
+    tellEnding: async ({ sessionId, kind }) => {
       told.push(sessionId)
+      kinds.push(kind)
     },
     wait: () => new Promise((resolve) => setTimeout(resolve, 2)),
     now: () => now,
@@ -148,6 +151,8 @@ export function cloudBench(
     /** Works whose queue was told their computer is there. */
     arrived,
     told,
+    /** What each of them was told about. */
+    kinds,
     /** People who are not, or no longer, in any team. */
     outside,
     tokens,

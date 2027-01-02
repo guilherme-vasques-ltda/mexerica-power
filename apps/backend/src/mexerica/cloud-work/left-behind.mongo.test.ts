@@ -182,13 +182,27 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a cloud computer left by a delet
     const told = { key: 'k', until: new Date(Date.now() + 60_000) }
 
     await archive(task)
-    await tellEnding({ userId, teamId, sessionId: task, name: 'Planilha', ...told })
+    await tellEnding({
+      kind: 'left',
+      userId,
+      teamId,
+      sessionId: task,
+      names: ['Planilha'],
+      ...told,
+    })
     const kept = await agentMessages().find({ sessionId: task }).toArray()
 
     expect(JSON.stringify(kept)).toContain('Planilha')
     expect((await agentConversations().findOne({ sessionId: task }))?.archivedAt).toBeDefined()
     expect(
-      await tellEnding({ userId, teamId, sessionId: randomUUID(), name: 'x', ...told }).then(
+      await tellEnding({
+        kind: 'left',
+        userId,
+        teamId,
+        sessionId: randomUUID(),
+        names: ['x'],
+        ...told,
+      }).then(
         () => 'told',
         () => 'not told',
       ),
@@ -258,10 +272,11 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a cloud computer left by a delet
     test('a try cut short is said once', async () => {
       const [task] = tasks as [string]
       const told = {
+        kind: 'left' as const,
         userId,
         teamId,
         sessionId: task,
-        name: 'x',
+        names: ['x'],
         key: 'k',
         until: new Date(Date.now() + 60_000),
       }
@@ -438,6 +453,36 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a cloud computer left by a delet
     bench.pass(48 * HOUR)
     await sweep()
     expect(bench.api.sandboxes.size).toBe(1)
+  })
+
+  test('brought back and at work past the old day, it stays whatever the sweep fails to write', async () => {
+    await deleteBot()
+    for (const task of tasks) await archive(task)
+    await sweep()
+    bench.pass(25 * HOUR)
+    await archive(tasks[0]!, false)
+    bench.machines.clearExpiresAt = () => Promise.reject(new Error('unavailable'))
+    await sweep()
+    expect(bench.api.sandboxes.size).toBe(1)
+  })
+
+  test('on at the end of that day, it goes once it is off', async () => {
+    await deleteBot()
+    for (const task of tasks) await archive(task)
+    await sweep()
+    bench.pass(23 * HOUR)
+    // Its first use is counted as over, so the next start is a new one.
+    await sweep()
+    bench.pass(2 * HOUR)
+    const start = await startCloudComputer({ workId: bot, teamId, userId }, bench.deps)
+
+    expect('done' in start && (await start.done)).toBe(true)
+    await sweep()
+    expect(bench.api.sandboxes.size).toBe(1)
+    bench.pass(11)
+    await sweep()
+    await sweep()
+    expect(bench.api.sandboxes.size).toBe(0)
   })
 
   test('a Task brought back in that day keeps it', async () => {

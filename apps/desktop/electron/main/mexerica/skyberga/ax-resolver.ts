@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint max-lines: ["error", 303] -- Which control a step means is decided in one place. */
 import { createHash } from 'node:crypto'
 import { isOverlayTarget } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type {
@@ -16,6 +17,7 @@ import {
   standsIn,
 } from './decision-client.ts'
 import type { DecisionAnswer, DecisionFailure, DecisionQuery } from './decision-client.ts'
+import { toldApart } from './beside.ts'
 import { axLocks } from './confirm-policy.ts'
 import { controlIdentityOf } from './control-identity.ts'
 import type { ControlIdentity } from './control-identity.ts'
@@ -178,6 +180,16 @@ export function createAxResolver(decide: Decide) {
       const wanted = norm(query.label)
       const whole = standsIn(wanted)
       const all = members(snapshot)
+      const told = toldApart(snapshot.nodes, query.role, query.label)
+
+      // One of several with the same name: what is beside it says which, and nothing else does.
+      if (told) {
+        const one = told.length === 1 && all.find(({ node }) => node === told[0])
+
+        return one
+          ? { target: one.ax, risk: query.floor }
+          : { error: told.length > 1 ? 'target_ambiguous' : 'target_not_found' }
+      }
       const ranked = all
         .filter(({ node }) => node.role === query.role)
         .map((member) => {

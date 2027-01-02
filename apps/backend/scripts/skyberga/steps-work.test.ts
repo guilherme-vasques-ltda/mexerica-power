@@ -17,7 +17,7 @@ type Answer = {
   status: string
   steps: { index: number; status: string; reason?: string; saved?: true; sentItem?: true }[]
   left: Step[]
-  screen: { title: string; controls: { role: string; label: string }[] } | null
+  screen: { title: string; controls: string } | null
 }
 
 const NUMBER = '482134967120'
@@ -130,8 +130,7 @@ const note = (text: string) => [
   { action: 'keys', keys: 'cmd+s', what: 'note', to: 'Notes' },
 ]
 /** The number as the page shows it to the Bot, never as the test knows it. */
-const numberIn = ({ screen }: Answer) =>
-  screen?.controls.map(({ label }) => /\d{12}/.exec(label)?.[0]).find(Boolean) ?? ''
+const numberIn = ({ screen }: Answer) => /\d{12}/.exec(screen?.controls ?? '')?.[0] ?? ''
 
 test('the tool distinguishes a wrong field from a changed site so the Bot can correct its name', async () => {
   const { call, mac, hold } = await rig()
@@ -148,11 +147,10 @@ test('the tool distinguishes a wrong field from a changed site so the Bot can co
   expect(first.steps).toHaveLength(1)
   expect(first.steps[0]).toMatchObject({ status: 'failed', reason: 'not_found' })
   expect(mac.acted).toEqual(['open:com.apple.Safari'])
-  const field = first.screen?.controls.find(
-    (c) => c.role === 'AXTextField' && /^name$/i.test(c.label),
-  )
+  const [, role, label] = /^(AXTextField) "(name)"/imu.exec(first.screen!.controls) ?? []
+  const field = { role, label }
 
-  expect(field).toBeDefined()
+  expect(label).toBeDefined()
   const retry = (await call({ steps: [{ ...first.left[0], ...field }, ...first.left.slice(1)] }))
     .answer
 
