@@ -23,13 +23,14 @@ const drawn = { handled: true, ok: true, intent: 'point' } as const
 export async function onAnnotation(
   core: Core,
   input: string,
-  cancellation?: AbortSignal,
+  { signal: cancellation, before }: { signal?: AbortSignal; before?: () => void } = {},
 ): Promise<Extract<QuickRunResult, { handled: true }> | null> {
   if (process.platform !== 'darwin') return null
   const intent = annotationIntent(input)
 
   if (!intent) return null
   if (cancellation?.aborted) return cause
+  before?.()
   if (intent.kind === 'clear') {
     await core.ink.clear('user')
 

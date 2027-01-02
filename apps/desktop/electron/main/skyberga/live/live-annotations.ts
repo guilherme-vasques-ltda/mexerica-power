@@ -29,7 +29,7 @@ export function liveAnnotations(
       if (speech === null || signal.aborted) return false
       if (process.platform !== 'darwin') return pointer.draw(grant, '', turnId)
 
-      return (await onAnnotation(core, line(speech), signal))?.ok === true
+      return (await onAnnotation(core, line(speech), { signal }))?.ok === true
     },
     async sketch(grant, shapes, turnId, signal) {
       const speech = await handoff.takeDrawing(grant, signal, (text) => {
@@ -43,7 +43,7 @@ export function liveAnnotations(
 
       if (!annotationIntent(request)) return pointer.sketch(grant, shapes, turnId)
 
-      return (await onAnnotation(core, request, signal))?.ok === true
+      return (await onAnnotation(core, request, { signal }))?.ok === true
     },
   }
 }

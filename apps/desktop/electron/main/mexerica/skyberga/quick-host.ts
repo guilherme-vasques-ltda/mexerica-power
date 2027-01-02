@@ -279,10 +279,12 @@ export function createQuickHostHooks(
   return {
     onQuickText,
     /** Something went to the conversation: "again" is about that now. */
-    forget() {
+    forget({ blockRepeat = false } = {}) {
       scrolling.stop()
       turn++
-      last = null
+      last = blockRepeat
+        ? { sessionId: core.controller.grant()?.sessionId ?? null, text: null }
+        : null
     },
     /** Works even with instant commands off. False when there is nothing paused to continue. */
     async control(action: LocalVoiceControlAction): Promise<boolean> {
