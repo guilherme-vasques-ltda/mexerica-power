@@ -66,13 +66,18 @@ Object.assign(dom, {
 const { createRoot } = await import('react-dom/client')
 const { useSkillCheckup } = await import('./useSkillCheckup')
 const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 30)))
-const rows = names.map((name) => ({ name, displayName: name })) as TeamSkillSummary[]
+const rows = names.map((name) => ({
+  name,
+  displayName: name,
+  description: `About ${name}`,
+})) as TeamSkillSummary[]
 
-async function show(can = { canEdit: true, canDelete: true }) {
+async function show(can = { canEdit: true, canDelete: true }, visible = rows) {
   function Page() {
     const { strip, results } = useSkillCheckup('team', 'team', {
       list: null,
-      rows,
+      rows: visible,
+      all: rows,
       ...can,
       open: changing('open'),
       changed: () => {},
@@ -178,5 +183,18 @@ test('a person who cannot change skills only sees', async () => {
   for (const label of ['Take out this passage', 'Keep one of them', 'Write description'])
     assert.ok(!labels.includes(label), label)
   assert.ok(labels.includes('See where'))
+  await page.close()
+})
+
+test('a search that hides the other skill of a pair still says what it does', async () => {
+  const page = await show(
+    undefined,
+    rows.filter(({ name }) => name === 'dunning'),
+  )
+
+  await page.press('Analyze all')
+  await page.press('Keep one of them')
+  assert.ok(document.body.textContent.includes('About reminders'))
+  await page.press('Cancel')
   await page.close()
 })

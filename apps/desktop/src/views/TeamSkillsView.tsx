@@ -154,6 +154,7 @@ export function TeamSkillsView({
   const checkup = useSkillCheckup(teamId, scope, {
     list: state,
     rows,
+    all: state.kind === 'ready' ? state.manifest.skills : rows,
     origin: linkParts.origin,
     canEdit,
     canDelete,

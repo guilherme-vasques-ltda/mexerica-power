@@ -20,6 +20,8 @@ import type { ReactNode } from 'react'
 export type CheckupPage = {
   /** The skills the page shows, already filtered by its search. */
   rows: readonly TeamSkillSummary[]
+  /** Every skill, for the other one of a pair when the search hides it. */
+  all: readonly TeamSkillSummary[]
   origin?: (skill: TeamSkillSummary) => ReactNode
   canEdit: boolean
   canDelete: boolean
@@ -198,7 +200,7 @@ export function CheckupResults({
         <PassageDialog {...dialog} removable={repairing.repair === 'remove'} />
       )}
       {dialog && repairing.repair === 'describe' && <DescribeDialog {...dialog} />}
-      {dialog && repairing.repair === 'choose' && <TwinDialog {...dialog} skills={page.rows} />}
+      {dialog && repairing.repair === 'choose' && <TwinDialog {...dialog} skills={page.all} />}
     </div>
   )
 }
