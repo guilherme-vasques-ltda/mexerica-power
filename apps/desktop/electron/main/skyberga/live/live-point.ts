@@ -42,7 +42,7 @@ export function pointOps(
       y1: clamp(cy - REACH / 2, frame.height),
       x2: tip,
       y2: cy,
-      label: note,
+      ...(note && { label: note }),
     },
   ]
 }

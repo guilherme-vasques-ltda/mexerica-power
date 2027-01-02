@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Deterministic provenance enforcement for Composio catalog action dispatch (MEP-900).
 import { AppError } from '@/lib/errors'
+import { isRecord } from '@/mexerica/is-record'
 
 import {
   classifyComposioToolProvenance,
@@ -34,9 +35,6 @@ const PROVENANCE_SLUG_PREFIXES = [
   'ONE_DRIVE_',
   'MICROSOFT_TEAMS_',
 ] as const
-
-const isRecord = (v: unknown): v is Record<string, unknown> =>
-  typeof v === 'object' && v !== null && !Array.isArray(v)
 
 function isProvenanceCatalogAction(toolkit: string, slug: string): boolean {
   if (PROVENANCE_CATALOG_TOOLKITS.has(toolkit.trim().toLowerCase())) return true

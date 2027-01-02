@@ -5,7 +5,7 @@ description: The Mexerica SwiftUI iOS client — app structure, services (chat s
 tags: [ios, swiftui, mobile, client]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-01T18:49:58.420Z
+    at: 2027-01-02T04:11:16.961Z
 sources:
   - id: openwiki-source-fbe1892c082dc24e373f7a11
     resource: repo://.github/workflows/ios-ui.yml
@@ -13,12 +13,14 @@ sources:
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/vaultentries/EntrySchema.kt
   - id: openwiki-source-a3bf6397ebf82117e7d4f82d
     resource: repo://apps/desktop/electron/mexerica/vault-entries/vectors.json
-  - id: openwiki-source-af57edfde5ffcf1fb188015a
-    resource: repo://apps/ios/README.md
-  - id: openwiki-source-95e7c37543691f7c73ecac17
-    resource: repo://apps/ios/UITests/BergaRowUITests.swift
-  - id: openwiki-source-3951182ce84c95a5b3f4f8b9
-    resource: repo://apps/ios/UITests/MobileOnboardingReleaseUITests.swift
+  - id: openwiki-source-f2c306f3a2798079ee6e6046
+    resource: repo://apps/ios/nuphos-ios/Mexerica/ApprovalDefault/ApprovalDefault.swift
+  - id: openwiki-source-ec74d17b3ce4d486fb07ac59
+    resource: repo://apps/ios/nuphos-ios/Mexerica/ApprovalDefault/ApprovalDefaultModel.swift
+  - id: openwiki-source-ed9a2a3cd0ceb714b7f40ad6
+    resource: repo://apps/ios/nuphos-ios/Mexerica/Berga/BergaHomePage.swift
+  - id: openwiki-source-482f0a8581bb0e5f5cbee011
+    resource: repo://apps/ios/nuphos-ios/Mexerica/Berga/MexericaBerga.swift
   - id: openwiki-source-39b423f24079baab8de5f501
     resource: repo://apps/ios/nuphos-ios/Mexerica/Berga/MexericaBergaViews.swift
   - id: openwiki-source-99935eee399715137349f749
@@ -31,20 +33,28 @@ sources:
     resource: repo://apps/ios/nuphos-ios/Mexerica/VaultApproval/VaultApproval.swift
   - id: openwiki-source-58093c6e880ba79d16780652
     resource: repo://apps/ios/nuphos-ios/Mexerica/VaultEntries/EntryAPI.swift
+  - id: openwiki-source-6d73e41e8407b643e96be175
+    resource: repo://apps/ios/nuphos-ios/Mexerica/VaultEntries/EntryClient.swift
   - id: openwiki-source-d1becf5113ba718aaab6e110
     resource: repo://apps/ios/nuphos-ios/Mexerica/VaultEntries/EntrySchema.swift
   - id: openwiki-source-ab84ae67c7b231f227423c3e
     resource: repo://apps/ios/nuphos-ios/Mexerica/VaultEntries/VaultEntriesSection.swift
   - id: openwiki-source-9c45bdd384662d8d5cd5f91f
     resource: repo://apps/ios/nuphos-ios/Mexerica/VaultRestart/VaultRestartFlow.swift
+  - id: openwiki-source-8aa77ba1ff14528b0b3cc60a
+    resource: repo://apps/ios/nuphos-ios/Mexerica/VaultRestart/VaultRestartView.swift
   - id: openwiki-source-d0f5eeb6f56ae9ce27758915
     resource: repo://apps/ios/nuphos-ios/Mexerica/Voice/LiveCallModel.swift
   - id: openwiki-source-a6c4355c7ca2ad519a36be51
     resource: repo://apps/ios/nuphos-ios/Mexerica/Voice/VoiceMark.swift
+  - id: openwiki-source-be53d3e3a9ee77b86b343fc8
+    resource: repo://apps/ios/nuphos-ios/Models/CredentialCatalog.swift
   - id: openwiki-source-78f6d62c50ccc007d8366fc2
     resource: repo://apps/ios/nuphos-ios/Services/Analytics.swift
   - id: openwiki-source-4e06675929b53b1e2196c037
     resource: repo://apps/ios/nuphos-ios/Services/Chat/ArtifactPage.swift
+  - id: openwiki-source-4dce063096beaade09da773e
+    resource: repo://apps/ios/nuphos-ios/Services/Chat/ChatSession.swift
   - id: openwiki-source-9c8ee526195be26e2b171b72
     resource: repo://apps/ios/nuphos-ios/Services/Chat/Visualize.swift
   - id: openwiki-source-abfa57569e58188c6eb9d985
@@ -57,10 +67,10 @@ sources:
     resource: repo://apps/ios/nuphos-ios/Services/NuphosAPIBase.swift
   - id: openwiki-source-00af8ff663695ac3b47dab63
     resource: repo://apps/ios/nuphos-ios/Services/SavedAccounts.swift
-  - id: openwiki-source-491e51382be6c6d6589ddc27
-    resource: repo://apps/ios/nuphos-ios/Views/Chat/ToolCard.swift
   - id: openwiki-source-dde109f2397b3412c9d87a8d
     resource: repo://apps/ios/nuphos-ios/Views/Chat/VisualizeBlock.swift
+  - id: openwiki-source-3be11103fbdf1290d1f06a45
+    resource: repo://apps/ios/nuphos-ios/Views/Home/AgentPage.swift
   - id: openwiki-source-e4813fd58263f6e94c21021a
     resource: repo://apps/ios/nuphos-ios/Views/Home/BoxSoftwareSheet.swift
   - id: openwiki-source-70f253595aeada201ea7f3fa
@@ -69,32 +79,10 @@ sources:
     resource: repo://apps/ios/nuphos-ios/Views/Home/ProfileSheet.swift
   - id: openwiki-source-7466087b7adf95b4c87f3abd
     resource: repo://apps/ios/nuphos-ios/Views/TwoFactorView.swift
-  - id: openwiki-source-e0d1be43bda3b7e37ebdf639
-    resource: repo://apps/ios/nuphos-iosTests/BoxUpdateTests.swift
-  - id: openwiki-source-616da28058810e6afda8ffb3
-    resource: repo://apps/ios/nuphos-iosTests/DesktopTests.swift
-  - id: openwiki-source-48955eb8de03bd31714fe77e
-    resource: repo://apps/ios/nuphos-iosTests/VaultApprovalTests.swift
   - id: openwiki-source-23428d2cdd0224980dacb4fb
     resource: repo://apps/ios/nuphos-iosTests/VaultCardTrustTests.swift
-  - id: openwiki-source-7ad53bb2ef26a6c208257e4e
-    resource: repo://apps/ios/nuphos-iosTests/VaultEntriesTests.swift
-  - id: openwiki-source-0a4a70071bd875b1b58a290e
-    resource: repo://apps/ios/nuphos-iosTests/VaultRestartTests.swift
-  - id: openwiki-source-36597486147fc55737e4e59a
-    resource: repo://apps/ios/nuphos-iosTests/VaultTrustTests.swift
-  - id: openwiki-source-0a85fa798e38e69d666985d8
-    resource: repo://apps/ios/tests/ArtifactPageTests.swift
-  - id: openwiki-source-3fff2a02beb10148a2a814e5
-    resource: repo://apps/ios/tests/LiveCallModelTests.swift
-  - id: openwiki-source-2d950ae9dde3d0e9225a3704
-    resource: repo://apps/ios/tests/MexericaBergaTests.swift
-  - id: openwiki-source-35f617ba1a543535833438af
-    resource: repo://apps/ios/tests/MexericaChatConnectTests.swift
-  - id: openwiki-source-fef3ce4ae1b17c4c48fa0ad7
-    resource: repo://apps/ios/tests/VoiceMarkRowsTests.swift
-  - id: openwiki-source-e5f39e2fc02cb94167c4ade8
-    resource: repo://apps/ios/tests/VoiceMarkTests.swift
+  - id: openwiki-source-af57edfde5ffcf1fb188015a
+    resource: repo://apps/ios/README.md
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -184,21 +172,22 @@ or backend URLs are recorded.
 
 ## MCP connection card
 
-The connection card checks the server name, reserved namespaces, endpoint
-and optional headers before saving. Empty rows are ignored; duplicate header
+The connection card checks the server name, reserved names (`nuphos-credentials`
+and `nuphos-tools`), the HTTPS endpoint and optional headers before saving. Empty rows are ignored; duplicate header
 names and incomplete rows block submission. The card shows a localized
 explanation. See [team server rules](../backend/mcp-server.md#team-mcp-servers).
 
-Home opens on Bots, even before the first Bot is created. Loading chats does
-not change the selected tab.
+Home opens on Conversations. With the Mexerica bar and Berga offered, a cold
+start moves to Berga once its check finishes, unless a link, draft, selection or
+open panel already chose a tab. Later answers never change the tab.
 
-## Berga in the Bots list
+## Berga on iPhone
 
-On iPhone, the first row in Bots opens Berga and shows the same waiting
-count as Desktop: proposals plus work needing a response. The row lets the
-person review proposals and open the relevant conversation. Like
-[Android](android.md#berga-in-the-bots-list), it requires `berga: 1`;
-an absent or unsupported version hides the row.
+With the Mexerica bar, iPhone shows Berga as its own first tab; on other layouts
+it is a row in the Conversations list. Either one shows how many requests wait
+for the person. Its count opens those requests, and each piece of work opens its
+conversation. Like [Android](android.md#berga-in-the-bots-list), it requires
+`berga: 1`; an absent or unsupported version hides it.
 
 The [pause controls](../architecture/system-overview.md#pausing-berga-dispatch)
 require `requestPause: 1`. Paused work remains accessible without increasing
@@ -209,15 +198,16 @@ discards the previous requests.
 
 The Box software sheet lists the runtime separately from individually
 updatable agent CLIs on [supported hosts](../backend/devices-and-runtimes.md#boxes).
-It displays the component currently updating and any reported error.
-Self-updating agents do not need a separate update row.
+It displays the component currently updating and any reported error; a failed
+row also keeps the installed version beside the error. Self-updating agents do
+not need a separate update row.
 
 ## Live artifacts
 
 `ArtifactPage` puts the HTML in a sandboxed frame without same-origin access
 or popups. It applies the visualization policy before rendering HTML and
-adds a mobile viewport only if the page did not supply one. A web or mail
-link opens outside the preview only after a tap. `ToolCard` applies the
+adds a mobile viewport only if the page did not supply one. A link
+opens outside the preview only after a tap. `ToolCard` applies the
 WebRTC restriction to child frames as well. Visualization frames also
 reject JavaScript URLs. Both previews drop static resource hints from supplied
 markup while retaining the existing policies and sandbox. This does not
@@ -240,6 +230,14 @@ version it shows is unanswered; a server without it, a failed read or another
 version calls without asking and never counts as a yes. Settings > Voice shows
 the choice and lets the person change it. Desktop follows the same rule.
 
+## New conversations
+
+A new conversation starts in the mode the person saved. With no saved pick, it
+starts in Full Access only when the server announces `catastropheGuard: 1` and
+the one-time notice is on record; otherwise it starts in Auto Mode. A first turn
+in Full Access waits while the server is asked again, and a pick saved in the
+meantime wins.
+
 ## Typed Vault entries
 
 On a compatible server, the [restart flow](../backend/data-model-and-persistence.md#starting-the-vault-again)
@@ -260,7 +258,7 @@ The iPhone Vault reads and writes [typed entries](../backend/data-model-and-pers
 using the shared Desktop format. `EntryAPI` uses an ephemeral session to
 avoid caching Vault responses on disk and sends the current consent version.
 The detail view reveals masked fields individually and asks for confirmation
-before saving an unencrypted document copy outside the Vault. Both phone apps
+before saving a readable copy of a document outside the Vault. Both phone apps
 reject date fields with years below 100 to match Desktop validation.
 
 ## Tests

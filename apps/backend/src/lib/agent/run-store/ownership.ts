@@ -276,7 +276,11 @@ async function sweepAbandonedGuard(
   }
 }
 
-export async function getActiveAgentRunForSession(userId: string, sessionId: string) {
+export async function getActiveAgentRunForSession(
+  userId: string,
+  sessionId: string,
+  { readOnly = false } = {},
+) {
   if (!redisEnabled()) return null
   const aKey = activeRunKey(userId, sessionId)
   const result = await withRedis((c) =>
@@ -288,7 +292,7 @@ export async function getActiveAgentRunForSession(userId: string, sessionId: str
 
   if (!streamId) return null
   if (await guardIsAbandoned(userId, sessionId, streamId)) {
-    if (await sweepAbandonedGuard(userId, sessionId, streamId)) return null
+    if (readOnly || (await sweepAbandonedGuard(userId, sessionId, streamId))) return null
   }
 
   return { streamId, startedAt, actorUserId, runtimeOwned: runtimeOwned === '1' }

@@ -1,0 +1,17 @@
+{
+  "author": "Mexerica",
+  "category": "Pequenos negócios",
+  "role": "gentileza",
+  "summary": "Veja o que foi combinado com cada cliente, quem precisa agir e o saldo a conferir antes do próximo contato.",
+  "highlights": [
+    "Monta uma ficha por cliente e projeto, com fontes, datas e responsabilidades",
+    "Mostra o que mudou entre versões e o que ficou pendente",
+    "Rascunha propostas e lembretes com o tom e as condições que você informar",
+    "A rotina opcional prepara uma revisão privada de entregas, respostas e saldos"
+  ],
+  "examples": [
+    "/cliente Exemplo fictício: a Loja Lago aprovou a vitrine do projeto V1 no dia 8. Eu envio as imagens no dia 12 e a loja confirma os tamanhos. O que ficou com cada um?",
+    "/proposta Use este escopo fictício para o projeto V1: duas artes, uma revisão e R$ 400. A validade ainda está em aberto.",
+    "/cobranca A cobrança fictícia de R$ 400 venceu dia 12. Recebi R$ 150 e confirmei que não houve outro pagamento. Rascunhe um lembrete gentil."
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "author": "Mexerica",
+  "category": "Vida pessoal",
+  "role": "rabisco",
+  "summary": "Junte anotações sobre a mesma ideia e transforme as fontes escolhidas em um texto no seu tom.",
+  "highlights": [
+    "Rascunha uma nota nova ou um complemento para uma nota que você escolher",
+    "Aponta ideias relacionadas, dúvidas e divergências com as respectivas fontes",
+    "Compara original e revisão antes de você decidir qual versão guardar",
+    "A rotina semanal revisa uma categoria de Notas escolhida por você"
+  ],
+  "examples": [
+    "/anotar-ideia Rascunhe esta nota fictícia para a oficina: separar dez minutos para testar a ideia em duplas.",
+    "/juntar-notas Nota A: oficina às 14h. Nota B: reservar a sala para as 14h. Nota C: a sala só libera às 15h.",
+    "/escrever Notas fictícias: piloto em 12 de junho, 8 vagas, horário a confirmar. Escreva um convite curto e explique o que mudou."
+  ]
+}

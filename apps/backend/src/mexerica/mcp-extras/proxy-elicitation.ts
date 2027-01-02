@@ -2,6 +2,7 @@ import { agentConversations } from '@/lib/agent/db'
 import { readMcpHttpResponse } from '@/lib/mcp/remote-declaration'
 import { pinnedFetch } from '@/lib/net/safe-outbound'
 import { readUniqueMcpMessages } from '@/mexerica/connection-policy-mcp'
+import { isRecord } from '@/mexerica/is-record'
 import { checkedMcpFailure, checkedMcpReply } from '@/mexerica/mcp-call-diagnostic'
 
 import {
@@ -28,10 +29,6 @@ export type ProxyElicitationDeps = {
   pauseTurn?: typeof pauseConversationTurnTimeout
   invalidatePrompts?: typeof invalidateMcpPromptsCache
   keepAliveMs?: number
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
 export async function defaultIsInteractiveHumanTurn(

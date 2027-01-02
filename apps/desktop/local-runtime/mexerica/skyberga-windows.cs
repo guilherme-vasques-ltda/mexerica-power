@@ -427,6 +427,7 @@ static class Windows {
       var titles = new List<string>();
       var names = new List<KeyValuePair<string, Rect>>();
       var fields = new List<KeyValuePair<string, Rect>>();
+      var captions = new List<Fields>();
       var viewport = page.Current.BoundingRectangle;
       var checkedNodes = 0;
       queue.Enqueue(page);
@@ -447,6 +448,10 @@ static class Windows {
             var name = info.Name;
             var label = role == ControlType.Edit && info.IsEnabled && visible && name != null && name.Length <= 512 ? name : "";
             fields.Add(new KeyValuePair<string, Rect>(label, frame));
+            if (writable && !string.IsNullOrWhiteSpace(label)) {
+              var caption = LinkedCaption(info, (ValuePattern)pattern, label, runtime, viewport, until);
+              if (caption != null) captions.Add(caption);
+            }
             continue;
           }
           if (role == ControlType.Document ||
@@ -487,11 +492,40 @@ static class Windows {
       var current = HeadingPage(window);
       if (current == null || Tools.Now() > until || Front() != window || PidOf(window) != pid ||
           !runtime.SequenceEqual(current.GetRuntimeId()) || address != HeadingAddress(current) ||
-          title != current.Current.Name || titles.Count != 1 || !SameHeading(titles[0], title)) return null;
-      var result = new Fields { { "origin", Origin(url) }, { "title", title }, { "stepTab", PageTab(runtime, url) } };
-      if (recipient != null) result["recipient"] = recipient;
+          title != current.Current.Name) return null;
+      var result = new Fields { { "origin", Origin(url) }, { "stepTab", PageTab(runtime, url) } };
+      if (titles.Count == 1 && SameHeading(titles[0], title)) {
+        result["title"] = title;
+        if (recipient != null) result["recipient"] = recipient;
+      }
+      if (captions.Count != 0) result["captions"] = captions;
+      if (result.Count == 2) return null;
       return result;
     } catch (Exception) { return null; }
+  }
+
+  static Fields LinkedCaption(AutomationElement.AutomationElementInformation field, ValuePattern value, string name, int[] page, Rect viewport, long until) {
+    try {
+      var id = field.AutomationId;
+      if (string.IsNullOrWhiteSpace(id) || id.Length > 512) return null;
+      var label = field.LabeledBy;
+      if (label == null || value.Current.Value == name) return null;
+      var info = label.Current;
+      var frame = info.BoundingRectangle;
+      if (info.ControlType != ControlType.Text || info.IsPassword || info.IsOffscreen ||
+          frame.IsEmpty || !frame.IntersectsWith(viewport) || info.Name != name) return null;
+      var parent = label;
+      while (parent != null && Tools.Now() <= until) {
+        parent = TreeWalker.ControlViewWalker.GetParent(parent);
+        if (parent == null) return null;
+        var runtime = parent.GetRuntimeId();
+        if (runtime != null && page.SequenceEqual(runtime))
+          return new Fields { { "id", id }, { "label", name } };
+        var role = parent.Current.ControlType;
+        if (role == ControlType.Edit || role == ControlType.Document) return null;
+      }
+    } catch (Exception) { return null; }
+    return null;
   }
 
   static int HeadingCount(AutomationElement page, AutomationProperty level, long until) {

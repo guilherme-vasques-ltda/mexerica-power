@@ -435,6 +435,16 @@ test('the guard focus answer decides the lock: an AX error or a strange answer s
   })
 })
 
+test('with the cursor on an item of a menu, no key chooses it: the way to it is not known', async () => {
+  for (const title of ['Trash', 'Lixo', 'Open', 'compras.txt']) {
+    const r = rig({ focus: { role: 'AXMenuItem', title } })
+
+    for (const keys of ['return', 'enter', 'space', 'down'])
+      assert.equal(await r.run({ action: 'keys', keys }), 'locked', title + ' ' + keys)
+    assert.equal(r.sent.length, 0)
+  }
+})
+
 test('a window that has just opened may take a moment to say where the cursor is', async () => {
   let asked = 0
   const r = rig({

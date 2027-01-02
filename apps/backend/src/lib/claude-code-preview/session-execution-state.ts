@@ -304,7 +304,9 @@ export async function steerConversationRuntime(
     client.close()
   }
   if (turnKey && metadata.startsQuestionChain)
-    await stampBotPass({ sessionId, teamId: conversation.teamId, turnKey }, [{ metadata }])
+    await stampBotPass({ sessionId, teamId: conversation.teamId, turnKey }, [
+      { id: messageId, metadata },
+    ])
 
   return text
 }
