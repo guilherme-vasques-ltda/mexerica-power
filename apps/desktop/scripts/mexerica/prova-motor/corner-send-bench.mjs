@@ -443,14 +443,29 @@ async function proof({ app, panel, site }, mode, index) {
       })
       background.composerFound = Boolean(composer)
       if (composer) execFileSync(process.env.CORNER_SEND_INPUT, ['click', ...composer.map(String)], { stdio: 'ignore' })
+      else {
+        const barInput = await panel.evaluate(`(() => {
+          window.cornerFixtureSpace = false
+          window.addEventListener('keydown', (event) => {
+            if (event.code === 'Space' && event.isTrusted) window.cornerFixtureSpace = true
+          }, { capture: true })
+          const box = document.querySelector('input[type=text]')?.getBoundingClientRect()
+          return box?.width && box.height
+            ? [window.screenX + box.x + box.width / 2, window.screenY + box.y + box.height / 2] : null
+        })()`)
+        background.barInputFound = Boolean(barInput)
+        if (barInput)
+          execFileSync(process.env.CORNER_SEND_INPUT, ['click', ...barInput.map(String)], { stdio: 'ignore' })
+      }
       execFileSync(process.env.CORNER_SEND_INPUT, ['phrase'], { stdio: 'ignore' })
       background.spaceDeliveredToCard = await corner.evaluate('window.cornerFixtureInput?.seen.space === true')
       background.spaceDeliveredToApp = await app.page.evaluate(() => globalThis.cornerFixtureSpace === true)
+      background.spaceDeliveredToBar = await panel.evaluate('window.cornerFixtureSpace === true')
       background.stillAsking = await contains(corner, question)
       background.postsAfterTyping = test.counts().posts
       if (!background.stillAsking || background.postsAfterTyping !== 0)
         return { mode, background, expected: false, ...test.counts() }
-      if (background.spaceDeliveredToApp && !background.spaceDeliveredToCard) {
+      if (!background.spaceDeliveredToCard) {
         const details = await corner.evaluate(`(() => {
           const target = document.querySelector('section[aria-label] dl')?.nextElementSibling
           const rect = target?.getBoundingClientRect()
@@ -531,7 +546,8 @@ async function proof({ app, panel, site }, mode, index) {
     }
     return { mode, asked: true, full, answered: true, status,
       expected: expected && test.counts().posts === counts.posts &&
-        (!background || background.spaceDeliveredToCard || background.spaceDeliveredToApp),
+        (!background || background.spaceDeliveredToCard || background.spaceDeliveredToApp ||
+          background.spaceDeliveredToBar),
       fresh, input, enter, background,
       ...(fresh === false && { freshInput: await corner.evaluate('window.cornerFixtureInput?.seen').catch(() => null) }),
       ...test.counts() }
