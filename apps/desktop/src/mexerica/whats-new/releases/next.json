@@ -1303,6 +1303,32 @@
     {
       "kind": "fixed",
       "text": {
+        "en": "On Desktop, **Back** from the **Inbox** now returns to the same start screen you were on, with its list beside it.",
+        "pt-BR": "No Desktop, **Voltar** da **Caixa de entrada** agora leva à mesma tela inicial em que você estava, com a lista dela ao lado.",
+        "pt-PT": "No Desktop, **Voltar** da **Caixa de entrada** agora leva-te ao mesmo ecrã inicial em que estavas, com a lista dele ao lado.",
+        "es": "En Desktop, **Atrás** desde la **Bandeja de entrada** ahora vuelve a la misma pantalla de inicio en la que estabas, con su lista al lado.",
+        "es-AR": "En Desktop, **Atrás** desde la **Bandeja de entrada** ahora vuelve a la misma pantalla de inicio en la que estabas, con su lista al lado.",
+        "fr": "Sur Desktop, **Retour** depuis la **Boîte de réception** ramène maintenant au même écran d’accueil qu’avant, avec sa liste à côté.",
+        "it": "Su Desktop, **Indietro** da **Posta in arrivo** ora riporta alla stessa schermata iniziale in cui eri, con il suo elenco accanto.",
+        "de": "Auf dem Desktop führt **Zurück** aus dem **Posteingang** jetzt zum selben Startbildschirm wie zuvor, mit seiner Liste daneben.",
+        "pl": "W aplikacji Desktop **Powrót** z ekranu **Skrzynka odbiorcza** prowadzi teraz do tego samego ekranu startowego co wcześniej, z jego listą obok.",
+        "ru": "В Desktop кнопка **Назад** из раздела **Входящие** теперь возвращает на тот же начальный экран, где вы были, с его списком рядом.",
+        "uk": "У Desktop кнопка **Назад** із розділу **Вхідні** тепер повертає на той самий початковий екран, де ви були, з його списком поруч.",
+        "id": "Di Desktop, **Kembali** dari **Kotak Masuk** kini membawa Anda ke layar awal yang sama seperti sebelumnya, dengan daftarnya di samping.",
+        "ja": "Desktop で、**受信トレイ**から**戻る**を押すと、元の開始画面とその一覧に戻るようになりました。",
+        "ko": "Desktop에서 이제 **받은 편지함**에서 **뒤로**를 누르면 이전에 있던 시작 화면과 그 목록으로 돌아갑니다.",
+        "zh-CN": "在 Desktop 上，在**收件箱**中点**后退**，现在会回到你之前所在的开始界面，旁边是它的列表。",
+        "zh-TW": "在 Desktop 上，從**收件匣**按**上一頁**現在會回到你先前所在的開始畫面，旁邊是它的清單。",
+        "th": "บน Desktop การกด **ย้อนกลับ** จาก **กล่องข้อความ** จะพากลับไปยังหน้าจอเริ่มต้นเดิมที่คุณอยู่ พร้อมรายการของหน้านั้นด้านข้าง",
+        "hi": "Desktop पर **इनबॉक्स** से **वापस** अब आपको उसी शुरुआती स्क्रीन पर ले जाता है जहाँ आप थे, उसकी सूची साथ में।",
+        "bn": "Desktop-এ **ইনবক্স** থেকে **ফিরে** এখন আপনি আগে যে শুরুর স্ক্রিনে ছিলেন সেখানেই নিয়ে যায়, পাশে তার তালিকাসহ।",
+        "ur": "Desktop پر **انباکس** سے **پیچھے** اب آپ کو اسی ابتدائی اسکرین پر لے جاتا ہے جہاں آپ تھے، اس کی فہرست ساتھ میں۔",
+        "gn": "Desktop-pe, **Ojevy jey** **Bandeja de entrada**-gui ko’ág̃a nderaha jey pe pantalla ñepyrũrã reime haguépe, ilista ijykére."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
         "en": "On Desktop, a notice no longer covers **Send**: it now sits above the message box. The one that says signing in failed leaves when you try again.",
         "pt-BR": "No Desktop, um aviso não cobre mais o **Enviar**: agora ele fica acima da caixa de mensagem. O que diz que não deu para entrar some quando você tenta de novo.",
         "pt-PT": "No Desktop, um aviso já não tapa o **Enviar**: agora fica acima da caixa de mensagem. O que diz que não foi possível entrar desaparece quando tentas de novo.",
