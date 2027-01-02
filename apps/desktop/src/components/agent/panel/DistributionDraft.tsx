@@ -39,7 +39,7 @@ export function DistributionDraft({
         <label key={item.title} className="block">
           <bdi>{item.title}</bdi>
           <textarea
-            className="mt-1 block w-full rounded-lg border border-line-control bg-surface p-2 text-main"
+            className="mt-1 block w-full rounded-lg border border-line-control bg-surface p-2 text-main outline-none focus:border-line-focus focus:ring-2 focus:ring-line-focus"
             rows={3}
             dir="auto"
             value={item.prompt}
