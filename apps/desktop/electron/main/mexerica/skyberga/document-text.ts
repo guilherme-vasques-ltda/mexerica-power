@@ -7,6 +7,9 @@ import { matchesProtectedApp, systemApps } from './surface-policy.ts'
 import type { AxSnapshot } from './ax-resolver.ts'
 
 type Window = Pick<AxSnapshot, 'appName' | 'bundleId' | 'windowTitle' | 'windowFrame' | 'site'>
+/** How much of what a field holds the AI gets to see. */
+export const SEEN_TEXT = 2048
+
 type Field = Pick<AxSnapshot['nodes'][number], 'role' | 'frame'>
 
 export function documentText(raw: Record<string, unknown>, { role, frame }: Field, window: Window) {
@@ -38,7 +41,7 @@ export function documentText(raw: Record<string, unknown>, { role, frame }: Fiel
     raw.value ?? (role === 'AXTextArea' && !raw.title && !raw.description ? raw.label : null)
 
   if (typeof value !== 'string' || value === raw.placeholder) return
-  const excerpt = value.slice(0, 2048)
+  const excerpt = value.slice(0, SEEN_TEXT)
 
   if (confirmReason({ role, label: excerpt })) return
 

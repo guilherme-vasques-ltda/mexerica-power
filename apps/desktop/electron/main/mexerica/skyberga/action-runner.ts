@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 440] -- Reading, choosing and writing share the same freshness rules. */
+/* eslint max-lines: ["error", 443] -- Reading, choosing and writing share the same freshness rules. */
 import { clickEnds, previewLocked } from './preview-lock.ts'
 import { aimAt } from './aim.ts'
 import { isActionIntent } from '../../../../../../packages/skyberga/src/v1.3.ts'
@@ -7,6 +7,7 @@ import type { ActionIntent, SkybergaGrant } from '../../../../../../packages/sky
 import type { ChildProcess } from 'node:child_process'
 import type { createAxResolver, AxQuery, AxSnapshot, AxTarget } from './ax-resolver.ts'
 import type { ControlIdentity } from './control-identity.ts'
+import type { Part } from './field-reader.ts'
 import { describeAction } from './action-description.ts'
 import { confirmReason } from './confirm-policy.ts'
 import type { TextEffect } from './action-description.ts'
@@ -98,6 +99,8 @@ type Options = {
     draft?: Observation['draft'],
     drop?: AxTarget['target']['bounds'],
     held?: boolean,
+    /** The part of the field that a replacement changes. */
+    chosen?: Part,
   ) => Promise<Prepared | null>
   /** DOM refs stay inside the supervised executor and are resolved at dispatch. */
   prepareBrowserAction?: (

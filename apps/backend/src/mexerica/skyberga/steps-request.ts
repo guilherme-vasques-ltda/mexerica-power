@@ -9,7 +9,7 @@ export function replacementProblem(
   for (const step of steps) {
     if (!step || !Object.hasOwn(step, 'replace')) continue
     if (!supported || step.action !== 'type' || step.replace !== true)
-      return 'Nothing ran. Only a type on Windows takes replace. Leave it out here.'
+      return 'Nothing ran. This computer does not take replace here. Leave it out.'
     if (typeof step.text === 'string' && /\[redacted\]/iu.test(step.text))
       return 'Nothing ran. [redacted] stands for text the screen hides. Do not write it back; leave this change to the person.'
   }

@@ -76,8 +76,11 @@ export const stepsToolDefinition = {
             replace: {
               type: 'boolean',
               description:
-                'For type, on Windows only. On Mac leave it out: in the window that saves a file, ' +
-                'the name typed already takes the place of the suggested one.',
+                'For type in a field that already has text: true makes text the whole of it, in one step, with no selecting or ' +
+                'deleting first. Give all the field should say, with what stays kept exactly as screen shows it. ' +
+                'invalid_request there means the field holds more text than screen can show: nothing was written, so change only the ' +
+                'part that was asked another way. ' +
+                'Leave it out to add to the text, and for a name in the window that saves a file on Mac.',
             },
             keys: { type: 'string', description: 'For keys: one press: return, cmd+n, opt+right.' },
             menu: {
@@ -174,7 +177,9 @@ type Device = {
   files?: boolean
   settings?: boolean
   windows?: boolean
+  /** In the Windows preview, and in a field of a Mac. */
   replaceText?: boolean
+  replaceField?: boolean
   request: (op: string, fields?: Record<string, unknown>) => Promise<unknown>
 }
 type Params = {
@@ -249,7 +254,7 @@ export async function handleSkybergaSteps(params: Params) {
       return toolError(
         'Nothing ran. This computer does not support double_click, drag or menu. Use the other actions.',
       )
-    const replacement = replacementProblem(steps, link.replaceText)
+    const replacement = replacementProblem(steps, link.replaceText || link.replaceField)
 
     if (replacement) return toolError(replacement)
     if (!link.files && steps.some((step) => FILE_ACTIONS.has(step?.action)))

@@ -1,15 +1,17 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint max-lines: ["error", 318] -- What was written and the way back to it are kept in one place. */
 // What a field said before Skyberga wrote in it, so that "undo" can put it back with no model. The
 // texts stay in this process, for ten minutes at most, and never reach a log, the server or the AI.
 import { ordinaryOrigin } from './browser-page.ts'
 import { confirmReason } from './confirm-policy.ts'
+import { SEEN_TEXT } from './document-text.ts'
 import { askField, READ_MS, sameField, spareReader } from './field-reader.ts'
 import { movesCursor } from './live-keys.ts'
 import { textFingerprint } from './step-draft.ts'
 import { namesSecret } from './saved/secrets.ts'
 import { otherTab, tabOf } from './step-tab.ts'
 import { isShellSurface } from './surface-policy.ts'
-import { changed, shows } from './text-change.ts'
+import { changed, cutShort, shows, stretch } from './text-change.ts'
 
 import type { createActionRunner } from './action-runner.ts'
 import type { desktopDriver } from './driver.ts'
@@ -61,6 +63,8 @@ export function createUndoText(
   let undoing = false
   /** The reading after a step. The next step waits for it, and the one that made it does not. */
   let settling: Promise<void> = Promise.resolve()
+  /** The last replacement was refused for a text longer than the Agent gets to see. */
+  let tooLong = false
 
   async function field(
     target: WindowAddress,
@@ -137,7 +141,13 @@ export function createUndoText(
    * Reads the field again once the step is over, without holding it. The page may have moved, and
    * another field be where that one was: what is kept has the words `typed`, or the cursor.
    */
-  function after(target: WindowAddress, was: Seen | null, result: unknown, typed?: string) {
+  function after(
+    target: WindowAddress,
+    was: Seen | null,
+    result: unknown,
+    typed?: string,
+    part?: Part,
+  ) {
     if (result === 'not_dispatched') return
     last = now()
     const sessionId = grant()?.sessionId
@@ -145,7 +155,11 @@ export function createUndoText(
     if (!was || !sessionId) return forget()
     const { role, bounds } = was
     const where = typed === undefined ? {} : { role, bounds }
-    const same = (is: Seen) => (typed === undefined ? sameField(was, is) : shows(is.text, typed))
+    const same = (is: Seen) =>
+      typed === undefined
+        ? sameField(was, is)
+        : shows(is.text, typed) ||
+          (!!part && sameField(was, is) && cutShort(was.text, typed, part, is.text))
     const signal = AbortSignal.timeout(2 * READ_MS)
 
     settling = (async () => {
@@ -161,16 +175,34 @@ export function createUndoText(
   }
 
   return {
-    /** As the driver's, with the field read beside it. A field that cannot be read is written all the same. */
+    /**
+     * As the driver's, with the field read beside it. A field that cannot be read is written all the
+     * same, but never replaced: nothing could put its text back.
+     */
     prepare: (async (...args) => {
-      const [intent, , signal] = args
+      const [intent, call, signal, expiresAt, identity, draft, drop, held] = args
       const { target } = intent
 
       await settling
       const writes = intent.action === 'type_text' && !intent.browser
+      const reading = writes
+        ? read(target, signal, { role: target.semantic.role, bounds: target.bounds })
+        : null
+      let part: Part | undefined
+
+      tooLong = false
+      // The helper of Windows replaces by itself.
+      if (writes && intent.args.replace && executable) {
+        const text = (await reading)?.text
+
+        // The Agent never saw the rest of a longer text, so it cannot mean to take it out.
+        tooLong = text !== undefined && text.length > SEEN_TEXT
+        if (text === undefined || tooLong) return null
+        part = { ...stretch(text, intent.args.text), whole: textFingerprint(text) }
+      }
       const [was, job] = await Promise.all([
-        writes ? read(target, signal, { role: target.semantic.role, bounds: target.bounds }) : null,
-        driver.prepare(...args),
+        reading,
+        driver.prepare(intent, call, signal, expiresAt, identity, draft, drop, held, part),
       ])
 
       return (
@@ -179,7 +211,7 @@ export function createUndoText(
           async write(allowed: () => boolean) {
             const result = await job.write(allowed)
 
-            if (writes) after(target, was, result, intent.args.text)
+            if (writes) after(target, was, result, intent.args.text, part)
             else if (intent.action === 'click' && !FILLS.test(target.semantic.role))
               pressed(target, result)
 
@@ -223,6 +255,7 @@ export function createUndoText(
         }
       )
     },
+    tooLong: () => tooLong,
     /** A session starts: the first field does not wait for the helper to open. */
     ready() {
       if (executable) spare.keep(executable)

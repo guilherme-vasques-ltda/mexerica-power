@@ -64,6 +64,7 @@ private struct Request: Decodable {
     let hold: Bool?
     var chosen: Chosen?
     var appHasKeyboard: Bool?
+    var replace: Bool?
 }
 
 private struct Bounds: Decodable {
@@ -126,6 +127,45 @@ private struct Chosen: Decodable {
               AXValueGetValue(unsafeBitCast(value, to: AXValue.self), .cfRange, &now) else { return false }
         return now.location == at && now.length == length
     }
+}
+
+/// Selects that stretch in the field, with the cursor there, only while the field still has that very text.
+private func select(_ part: Chosen, in field: AXUIElement, of app: AXUIElement, _ text: String) -> Bool {
+    let whole = text as NSString
+    guard fingerprint(text) == part.whole, part.at >= 0, part.length >= 0, part.at <= whole.length,
+          part.length <= whole.length - part.at else { return false }
+    func focused() -> Bool { element(attr(app, kAXFocusedUIElementAttribute)).map { CFEqual($0, field) } == true }
+    if !focused() {
+        AXUIElementSetAttributeValue(field, kAXFocusedAttribute as CFString, kCFBooleanTrue)
+        for _ in 0..<10 where !focused() { Thread.sleep(forTimeInterval: 0.02) }
+    }
+    var wanted = CFRange(location: part.at, length: part.length)
+    guard focused(), let range = AXValueCreate(.cfRange, &wanted) else { return false }
+    AXUIElementSetAttributeValue(field, kAXSelectedTextRangeAttribute as CFString, range)
+    let words = whole.substring(with: NSRange(location: part.at, length: part.length))
+    for _ in 0..<10 {
+        var now = CFRange()
+        if let value = attr(field, kAXSelectedTextRangeAttribute), CFGetTypeID(value) == AXValueGetTypeID(),
+           AXValueGetValue(unsafeBitCast(value, to: AXValue.self), .cfRange, &now),
+           now.location == part.at, now.length == part.length {
+            return (attr(field, kAXSelectedTextAttribute) as? String ?? "") == words && focused()
+        }
+        Thread.sleep(forTimeInterval: 0.02)
+    }
+    return false
+}
+
+/// What goes over that stretch for the whole text to become `wanted`. Nil when that alone would not do it,
+/// and when an image or a file is in the stretch: "undo" only puts words back.
+private func newWords(_ text: String, _ part: Chosen, _ wanted: String) -> String? {
+    let whole = text as NSString
+    let new = wanted as NSString
+    guard part.at >= 0, part.length >= 0, part.at <= whole.length, part.length <= whole.length - part.at else { return nil }
+    let length = new.length - (whole.length - part.length)
+    guard length > 0, part.at <= new.length - length,
+          !whole.substring(with: NSRange(location: part.at, length: part.length)).contains("\u{FFFC}") else { return nil }
+    let words = new.substring(with: NSRange(location: part.at, length: length))
+    return replaced(text, CFRange(location: part.at, length: part.length), with: words) == wanted ? words : nil
 }
 
 /// The window with the focus of the app in front, when it is the one asked about. In the background it
@@ -1315,20 +1355,29 @@ private func perform(_ request: Request) -> Evidence {
         for _ in 0..<5 where !hasFocus() { Thread.sleep(forTimeInterval: 0.02) }
     }
     // A name asked for again, as after choosing the folder, is not written twice.
-    if request.action == "type_text", role == "AXTextField", let text = request.text, !text.isEmpty,
+    let replaces = request.replace == true
+    if request.action == "type_text", role == "AXTextField" || replaces, let text = request.text, !text.isEmpty,
        written(hit) == text, permitsWrite() {
         return Evidence(verified: true, via: "ax-value", observedSummary: "value_changed")
+    }
+    var insertion = request.text
+    if replaces {
+        guard request.mode == "act", request.action == "type_text", let part = request.chosen,
+              let wanted = request.text, let before = written(hit), let words = newWords(before, part, wanted),
+              !webText || onlyText(hit, until: deadline), permitsWrite(), select(part, in: hit, of: app, before)
+        else { return refused }
+        insertion = words
     }
     let prior = State(hit, request)
     let draft = request.action == "click" ? Draft(app, besides: hit) : nil
     let sheet = request.action == "click" && request.mode == "act" && role == "AXButton" ? Sheet(enclosing, of: request.pid) : nil
-    let expected = isText ? expectedText(hit, prior, request.text) : nil
+    let expected = isText ? expectedText(hit, prior, insertion) : nil
     if isText && (expected == nil || expected == prior.value) { return refused }
     guard request.chosen?.holds(app) ?? true else { return refused }
     var via: String?
     var looks = webText ? 20 : draft == nil ? 4 : 8
     var result: AXError = .actionUnsupported
-    if webText, let text = request.text {
+    if webText, let text = insertion {
         guard text.utf16.count <= 4096, let parts = webKeys(text, role: role) else { return refused }
         via = "pid-events"
         let ends = webTextEnds(parts.count, deadline: deadline)
@@ -1395,7 +1444,7 @@ private func perform(_ request: Request) -> Evidence {
             via = "ax-menu"
             result = AXUIElementPerformAction(hit, kAXShowMenuAction as CFString)
         }
-    } else if isText, let text = request.text, !text.isEmpty, text.utf16.count <= 4096 {
+    } else if isText, let text = insertion, !text.isEmpty, text.utf16.count <= 4096 {
         var writable = DarwinBoolean(false)
         if AXUIElementIsAttributeSettable(hit, kAXSelectedTextAttribute as CFString, &writable) == .success,
            writable.boolValue {
@@ -1413,7 +1462,7 @@ private func perform(_ request: Request) -> Evidence {
     // An app can say it does not support what it was asked and do it anyway, so this route is only
     // for a control that was not asked anything yet. A refusal always means nothing was tried.
     if via == nil, result == .actionUnsupported {
-        guard request.hold != true else { return refused }
+        guard request.hold != true, !replaces else { return refused }
         // The PID route targets coordinates, so check the live element at the same binding too.
         if request.action != "paste" {
             var current: AXUIElement?
@@ -1673,31 +1722,6 @@ private struct FieldProbe: Decodable {
         return exactElementAtCenter(app, request)
     }
 
-    private func select(_ part: Chosen, in field: AXUIElement, of app: AXUIElement, _ text: String) -> Bool {
-        let whole = text as NSString
-        guard fingerprint(text) == part.whole, part.at >= 0, part.length >= 0, part.at <= whole.length,
-              part.length <= whole.length - part.at else { return false }
-        func focused() -> Bool { element(attr(app, kAXFocusedUIElementAttribute)).map { CFEqual($0, field) } == true }
-        if !focused() {
-            AXUIElementSetAttributeValue(field, kAXFocusedAttribute as CFString, kCFBooleanTrue)
-            for _ in 0..<10 where !focused() { Thread.sleep(forTimeInterval: 0.02) }
-        }
-        var wanted = CFRange(location: part.at, length: part.length)
-        guard focused(), let range = AXValueCreate(.cfRange, &wanted) else { return false }
-        AXUIElementSetAttributeValue(field, kAXSelectedTextRangeAttribute as CFString, range)
-        let words = whole.substring(with: NSRange(location: part.at, length: part.length))
-        for _ in 0..<10 {
-            var now = CFRange()
-            if let value = attr(field, kAXSelectedTextRangeAttribute), CFGetTypeID(value) == AXValueGetTypeID(),
-               AXValueGetValue(unsafeBitCast(value, to: AXValue.self), .cfRange, &now),
-               now.location == part.at, now.length == part.length {
-                return (attr(field, kAXSelectedTextAttribute) as? String ?? "") == words && focused()
-            }
-            Thread.sleep(forTimeInterval: 0.02)
-        }
-        return false
-    }
-
     func run() {
         let request = Request(pid: pid, startTime: startTime, windowId: windowId, mode: "act", action: "type_text",
                               role: role ?? "", deadlineNs: String(DispatchTime.now().uptimeNanoseconds + 400_000_000),
@@ -1886,6 +1910,13 @@ if CommandLine.arguments.dropFirst() == ["--self-test"] {
     precondition(wholeName("old.txt", CFRange(location: 3, length: 0), "-v2.txt") == nil)
     precondition(wholeName("old", CFRange(location: 0, length: 3), "new") == nil)
     precondition(replaced("um dois.txt", CFRange(location: 0, length: 7), with: "novo") == "novo.txt")
+    func words(_ text: String, _ at: Int, _ length: Int, _ wanted: String) -> String? {
+        newWords(text, Chosen(at: at, length: length, whole: ""), wanted)
+    }
+    precondition(words("Oi, Ana. Até já.", 4, 3, "Oi, Bia. Até já.") == "Bia")
+    precondition(words("", 0, 0, "novo") == "novo" && words("abc", 2, 1, "ab") == nil)
+    precondition(words("abc", 1, 2, "ab") == "b" && words("abc", 1, 1, "xbc") == nil && words("abc", 2, 9, "ab") == nil)
+    precondition(words("a\u{FFFC}c", 1, 1, "abc") == nil && words("a\u{FFFC}c", 2, 1, "a\u{FFFC}d") == "d")
     for action in ["keys", "live_keys", "window_scroll", "menu", "name_text"] {
         var front = state
         front["mode"] = "act"

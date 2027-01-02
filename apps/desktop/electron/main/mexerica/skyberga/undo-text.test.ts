@@ -7,9 +7,10 @@ import { test } from 'node:test'
 
 import { askField, spareReader } from './field-reader.ts'
 import { textFingerprint } from './step-draft.ts'
-import { changed } from './text-change.ts'
+import { changed, cutShort, stretch } from './text-change.ts'
 import { createUndoText, KEEP_MS } from './undo-text.ts'
 
+import type { Part } from './field-reader.ts'
 import type { PutBackInput, WindowInput } from './live-keys.ts'
 
 type Deps = Parameters<typeof createUndoText>[1]
@@ -37,6 +38,8 @@ function desk(boxes: Record<string, Box>, first = Object.keys(boxes)[0]!) {
     spare: false,
     /** The way back writes nothing, and the cursor goes to this field. */
     lost: null as string | null,
+    /** How much of a replacement is written before it is cut. */
+    cut: Infinity,
   }
   const frame = (name: string) => ({ x: 10, y: boxes[name]!.y ?? 0, width: 200, height: 20 })
   const ask = (async (_helper, { role, bounds, part, windowId }, plain) => {
@@ -96,9 +99,22 @@ function desk(boxes: Record<string, Box>, first = Object.keys(boxes)[0]!) {
     }
   }
   const driver = {
-    prepare: async ({ action, target, args }: never & Record<string, never>) => {
+    prepare: async (
+      { action, target, args }: never & Record<string, never>,
+      ...more: [...unknown[], Part | undefined]
+    ) => {
+      const part = more[7] as Part | undefined
       const { send, ...rest } = job(() => {
-        if (action === 'type_text') write(state.focus, (args as { text: string }).text)
+        const { text } = args as { text: string }
+        const now = boxes[state.focus]!.text
+
+        // As the helper does: only the stretch is written, in the very text it was told of.
+        if (part && textFingerprint(now) !== part.whole) return
+        const words =
+          part && text.slice(part.at, text.length - (now.length - part.at - part.length))
+
+        if (words !== undefined) write(state.focus, words.slice(0, state.cut), part)
+        else if (action === 'type_text') write(state.focus, text)
         else state.focus = (target as { name?: string }).name ?? state.focus
       })
 
@@ -162,6 +178,25 @@ function desk(boxes: Record<string, Box>, first = Object.keys(boxes)[0]!) {
 
       return ready!.write(() => true)
     },
+    /** Skyberga makes `text` the whole of a field. */
+    async replace(name: string, text: string) {
+      state.focus = name
+      const target = {
+        ...state.front,
+        bounds: frame(name),
+        semantic: { role: boxes[name]!.role ?? 'AXTextField', redactedLabel: name },
+      }
+      const ready = await undo.prepare(
+        ...([
+          { action: 'type_text', browser: null, target, args: { text, replace: true } },
+          {},
+          signal,
+          0,
+        ] as never as Parameters<typeof undo.prepare>),
+      )
+
+      return ready && ready.write(() => true)
+    },
     async click(role: string) {
       const target = { ...state.front, semantic: { role, redactedLabel: 'x' } }
       const ready = await undo.prepare(
@@ -192,6 +227,27 @@ test('what changed is one whole stretch, never half of a letter', () => {
   // The family and the couple start with the same person.
   assert.deepEqual(changed('a 👩‍👩‍👧 b', 'a 👩‍👩‍👦 b'), { at: 2, length: 8, old: '👩‍👩‍👧' })
   assert.deepEqual(changed('caf\u0065\u0301', 'cafe'), { at: 3, length: 1, old: '\u0065\u0301' })
+})
+
+test('a replacement says where to write, and always writes something', () => {
+  assert.deepEqual(stretch('Oi, Ana. Até já.', 'Oi, Bia. Até já.'), { at: 4, length: 2 })
+  assert.deepEqual(stretch('', 'novo'), { at: 0, length: 0 })
+  assert.deepEqual(stretch('igual', 'igual'), { at: 5, length: 0 })
+  // Only taking words out: the letter beside them is written again.
+  assert.deepEqual(stretch('leite e ovos', 'leite'), { at: 4, length: 8 })
+  assert.deepEqual(stretch('velho novo', 'novo'), { at: 0, length: 7 })
+  assert.deepEqual(stretch('👩‍👩‍👧 oi', '👩‍👩‍👧'), { at: 0, length: 11 })
+})
+
+test('a replacement cut short is known by what it left', () => {
+  const was = 'Oi, Ana. Até já.'
+  const wanted = 'Oi, Beatriz. Até já.'
+  const part = stretch(was, wanted)
+
+  for (const now of ['Oi, . Até já.', 'Oi, Bea. Até já.', wanted])
+    assert.equal(cutShort(was, wanted, part, now), true, now)
+  for (const now of ['', 'Oi, Carla. Até já.', 'Oi, Bea. Até', 'Outro campo'])
+    assert.equal(cutShort(was, wanted, part, now), false, now)
 })
 
 test('the helper only reads a field after its names are accepted', async (t) => {
@@ -284,6 +340,44 @@ test('undo puts back the text that was replaced, and only that stretch', async (
   assert.equal(mac.boxes.corpo!.text, 'Oi, Ana. Até amanhã.')
   // There is nothing more of Skyberga's, and it says so instead of using the app's own undo.
   assert.equal(await mac.back(), 'none')
+})
+
+test('the whole of a field is replaced in one step, and undo brings it all back', async () => {
+  const was = 'Arroz\nFeijão\nCafé'
+  const mac = desk({ lista: { text: was, role: 'AXTextArea' } })
+
+  for (const text of ['Arroz\nMilho\nCafé', 'Arroz', 'Tudo outro', 'Arroz\nFeijão\nCafé\nSal']) {
+    await mac.replace('lista', text)
+    assert.equal(mac.boxes.lista!.text, text)
+    assert.equal(await mac.back(), 'done', text)
+    assert.equal(mac.boxes.lista!.text, was)
+  }
+})
+
+test('a text that undo could not bring back whole is never replaced', async () => {
+  const long = 'a'.repeat(2049)
+  const mac = desk({ nota: { text: long, role: 'AXTextArea' }, nome: { text: 'Ana', y: 40 } })
+
+  assert.equal(await mac.replace('nota', 'curto'), null)
+  assert.equal(mac.undo.tooLong(), true)
+  assert.equal(mac.boxes.nota!.text, long)
+  mac.state.readable = false
+  assert.equal(await mac.replace('nome', 'Bia'), null)
+  assert.equal(mac.undo.tooLong(), false)
+  mac.state.readable = true
+  mac.state.mode = 'background'
+  assert.equal(await mac.replace('nome', 'Bia'), null)
+  assert.equal(mac.boxes.nome!.text, 'Ana')
+})
+
+test('a replacement cut in the middle still has its way back', async () => {
+  const mac = desk({ nota: { text: 'O texto que a pessoa escreveu', role: 'AXTextArea' } })
+
+  mac.state.cut = 4
+  await mac.replace('nota', 'Coisa bem diferente')
+  assert.equal(mac.boxes.nota!.text, 'Cois')
+  assert.equal(await mac.back(), 'done')
+  assert.equal(mac.boxes.nota!.text, 'O texto que a pessoa escreveu')
 })
 
 test('an empty field is left empty again, and an erased one gets its text in one go', async () => {
