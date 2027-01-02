@@ -367,10 +367,12 @@ async function tarefas(rodada) {
       let depois = primeiro
       const caixa = (await janelas()).find((j) => j.window_id === janelaWeb.window_id)?.bounds ?? {}
       for (const [nome, fazer] of [
-        ['ponto em segundo plano', async () => { await mesa.chamar('get_window_state', { ...ref(janelaWeb), include_screenshot: true }); return (await mesa.chamar('click', { ...ref(janelaWeb), x: Math.round((caixa.width ?? 900) / 2), y: Math.round((caixa.height ?? 600) * 0.8) })).texto.slice(0, 300) }],
-        ['campo, clique a frente', async () => (await mesa.chamar('click', { ...ref(janelaWeb), element_token: await ficha(mesa, janelaWeb, /edit|entry|^text$|text ?field/i), ...frente })).texto.slice(0, 300)],
-        ['pagina, clique a frente', async () => (await mesa.chamar('click', { ...ref(janelaWeb), element_token: await ficha(mesa, janelaWeb, /webarea/i), ...frente })).texto.slice(0, 300)],
-        ['campo, clique duplo a frente', async () => (await mesa.chamar('double_click', { ...ref(janelaWeb), element_token: await ficha(mesa, janelaWeb, /edit|entry|^text$|text ?field/i), ...frente })).texto.slice(0, 300)],
+        ['centro do proprio campo', async () => {
+          const campo = (await elementos(mesa, janelaWeb)).find((e) => e.element_token && /edit|entry|^text$|text ?field/i.test(e.role ?? ''))
+          const onde = { x: Math.round(campo.frame.x + campo.frame.w / 2 - (caixa.x ?? 0)), y: Math.round(campo.frame.y + campo.frame.h / 2 - (caixa.y ?? 0)) }
+          const r = await mesa.chamar('click', { ...ref(janelaWeb), ...onde })
+          return JSON.stringify([campo.role, campo.label, campo.frame, caixa, onde]) + ' ' + r.texto.slice(0, 200)
+        }],
         ['clique de verdade', async () => { execFileSync(path.join(pasta, 'foco'), [String(janelaWeb.pid), 'clica', String((caixa.x ?? 20) + (caixa.width ?? 900) / 2), String((caixa.y ?? 50) + (caixa.height ?? 600) * 0.8)]); return '' }],
       ]) {
         let dito
