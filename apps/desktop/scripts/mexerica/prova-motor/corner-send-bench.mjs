@@ -131,7 +131,7 @@ async function startApp() {
     if (typeof error?.status === 'number') throw new Error('app-launch-rejected')
     throw new Error('app-launch-other')
   }
-  tied = app.browser
+  openedApp = app
   await checkpoint('sign-in')
   await signIn(app.page, stack)
   await checkpoint('app-device')
@@ -299,6 +299,7 @@ async function proof({ app, panel, site }, mode, index) {
 
 let site
 let runner
+let openedApp
 
 async function runCase(mode, index) {
   try {
@@ -332,7 +333,7 @@ try {
 } finally {
   await writeFile(join(artifacts, 'corner-cases.json'), `${JSON.stringify({ stage, failure, outcomes }, null, 2)}\n`)
   runner?.panel.close()
-  await runner?.app.browser.close().catch(() => {})
+  await openedApp?.browser.close().catch(() => {})
   await quitApp().catch(() => {})
   await stopAll()
   site?.close()
