@@ -190,6 +190,7 @@ export const config = {
   mexericaGestao: mexericaGestaoConfig(),
   mexericaCloudSale: mexericaCloudSaleConfig(core.nodeEnv),
   mexericaCloudWork: mexericaCloudWorkConfig(),
+  mexericaManagedBrowser: optional('MEXERICA_MANAGED_BROWSER') === 'on',
   mexericaModeration: mexericaModerationConfig(),
   ...mexericaMemoryConfig(),
   mexericaMessageQueue: mexericaMessageQueueConfig(),

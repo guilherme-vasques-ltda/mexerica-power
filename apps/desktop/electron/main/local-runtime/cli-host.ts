@@ -143,7 +143,7 @@ if (desktopPool) console.log('Sessions share this computer’s desktop.')
 const browser = agentOnly
   ? managedBrowser(
       findBrowser({ PATH: '/usr/bin:/usr/local/bin' }),
-      process.env.MEXERICA_MANAGED_BROWSER !== 'off',
+      process.env.MEXERICA_MANAGED_BROWSER,
       () => tunnel?.sendStatus(),
     )
   : undefined

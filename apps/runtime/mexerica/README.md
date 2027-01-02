@@ -58,7 +58,7 @@ Com o pacote público no GHCR, o `pull` funciona sem autenticação; em registro
 
 ## Ensaio do navegador do Agente
 
-Nas imagens com host de dispositivo, o Chromium usa o usuário sem privilégios da imagem. O host só anuncia o navegador para o vínculo de computador reservado ao Agente e depois de verificar namespaces de processo e seccomp no Chromium real. Se o ambiente impedir o isolamento, a conversa recebe o motivo da indisponibilidade. A variável `MEXERICA_MANAGED_BROWSER=off` desativa o navegador no host.
+Nas imagens com host de dispositivo, o Chromium usa o usuário sem privilégios da imagem. O navegador fica desligado por padrão. Em uma bancada isolada, defina `MEXERICA_MANAGED_BROWSER=on` no servidor e no host gerenciado, e reinicie os dois. O host só anuncia a capacidade depois de conferir o vínculo reservado ao Agente e verificar namespaces de processo e seccomp no Chromium real. Se o ambiente impedir o isolamento, a conversa recebe o motivo da indisponibilidade. Para desligar, remova a variável ou use `MEXERICA_MANAGED_BROWSER=off` e reinicie os dois serviços. Desligar o navegador não libera controle humano do computador.
 
 Para verificar cada artefato local antes de publicar, execute a partir da raiz deste repositório e substitua `runtime:local` pela imagem final:
 

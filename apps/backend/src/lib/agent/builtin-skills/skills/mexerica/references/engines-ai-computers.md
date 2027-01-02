@@ -307,4 +307,4 @@ In Computers, each agent button shows the installed version when the computer re
 
 ### Browser on an Agent-only cloud computer
 
-When an Agent runs on a cloud computer reserved for Agents, it can open and read public pages with a temporary browser. The conversation shows progress in words. For a sign-in, payment, or human check, continue separately on your own computer. The Agent ends that browser turn and its tabs close. If the cloud computer reports that it cannot start its isolated browser, it stops the browser action and tells you why.
+The temporary cloud browser is off by default. Where it is enabled on a cloud computer reserved for Agents, the Agent can open and read public pages and the conversation shows progress in words. You cannot take over the cloud computer, even if you own the conversation. Your own computer keeps its controls. For a sign-in, payment, or human check, continue separately on your own computer. The Agent ends that browser turn and its tabs close. If the cloud computer cannot start its isolated browser, it stops and tells you why.

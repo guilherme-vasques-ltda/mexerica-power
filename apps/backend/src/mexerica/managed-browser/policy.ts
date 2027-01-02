@@ -6,9 +6,10 @@ import { AppError } from '@/lib/errors'
 import type { TunnelPurpose } from '@/lib/agent/devices/local-runtime/tunnel-purpose'
 import type { AgentDevice } from '@/lib/agent/devices/store'
 
-/** Only provisioning may set this marker. A joined personal VPS has no Box claim. */
 export function agentOnlyComputer(device: Pick<AgentDevice, 'box' | 'cloudWork'>): boolean {
-  return !!device.cloudWork || device.box?.provider === 'k8s' || device.box?.agentOnly === true
+  const { box } = device
+
+  return Boolean(device.cloudWork || (box && (box.provider !== 'instabox' || !box.accountId)))
 }
 
 export async function managedBrowserBinding(

@@ -10,13 +10,14 @@ import type { AgentDevice } from '@/lib/agent/devices/store'
 const ref = { userId: 'owner', deviceId: 'computer', provider: 'codex' as const }
 const runtime = localRuntimeId(ref)
 const pod = { box: { provider: 'k8s', teamId: 'team' } } as const
-const newCloud = { box: { provider: 'stock', agentOnly: true, teamId: 'team' } } as const
-const legacy = { box: { provider: 'stock', teamId: 'team' } } as const
+const stock = { box: { provider: 'stock', teamId: 'team' } } as const
+const instabox = { box: { provider: 'instabox', teamId: 'team' } } as const
+const ownInstabox = { box: { ...instabox.box, accountId: 'own-account' } }
 const personalVps = {}
 
-test('uses the stored provisioning mark, device route and exact team', async () => {
+test('uses the server-owned device type, device route and exact team', async () => {
   const load = async (owner: string, id: string) =>
-    owner === ref.userId && id === ref.deviceId ? (newCloud as AgentDevice) : null
+    owner === ref.userId && id === ref.deviceId ? (stock as AgentDevice) : null
 
   expect(await managedBrowserBinding(runtime, 'team', load)).toEqual({ mode: 'managed', ref })
   expect(await managedBrowserBinding(runtime, 'other-team', load)).toEqual({ mode: 'unknown' })
@@ -25,10 +26,11 @@ test('uses the stored provisioning mark, device route and exact team', async () 
   ).toEqual({ mode: 'unknown' })
   expect(agentOnlyComputer(pod)).toBe(true)
   expect(agentOnlyComputer(personalVps)).toBe(false)
-  expect(agentOnlyComputer(legacy)).toBe(false)
+  expect(agentOnlyComputer(instabox)).toBe(true)
+  expect(agentOnlyComputer(ownInstabox)).toBe(false)
 })
 
-test('admits Agent transport but denies every interactive stream even for the device owner', () => {
+test('denies interactive streams even on older cloud devices while preserving personal controls', () => {
   const denied = [
     'browser',
     'browserView',
@@ -44,13 +46,15 @@ test('admits Agent transport but denies every interactive stream even for the de
   ] as const
 
   for (const purpose of denied) {
-    expect(permitsManagedBrowserStream(newCloud, 'team', purpose)).toBe(false)
+    expect(permitsManagedBrowserStream(stock, 'team', purpose)).toBe(false)
+    expect(permitsManagedBrowserStream(instabox, 'team', purpose)).toBe(false)
     expect(permitsManagedBrowserStream(pod, 'team', purpose)).toBe(false)
-    expect(permitsManagedBrowserStream(legacy, 'team', purpose)).toBe(true)
+    expect(permitsManagedBrowserStream(ownInstabox, 'team', purpose)).toBe(true)
+    expect(permitsManagedBrowserStream(personalVps, 'team', purpose)).toBe(true)
   }
-  expect(permitsManagedBrowserStream(newCloud, 'team', 'transport')).toBe(true)
-  expect(permitsManagedBrowserStream(newCloud, 'team', 'managedBrowser')).toBe(true)
-  expect(permitsManagedBrowserStream(newCloud, 'other-team', 'managedBrowser')).toBe(false)
+  expect(permitsManagedBrowserStream(stock, 'team', 'transport')).toBe(true)
+  expect(permitsManagedBrowserStream(stock, 'team', 'managedBrowser')).toBe(true)
+  expect(permitsManagedBrowserStream(stock, 'other-team', 'managedBrowser')).toBe(false)
   expect(permitsManagedBrowserStream(personalVps, 'team', 'managedBrowser')).toBe(false)
 })
 

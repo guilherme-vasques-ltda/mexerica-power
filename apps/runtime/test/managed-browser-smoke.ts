@@ -30,8 +30,18 @@ void browser.exited.then(() => cdp.end())
 // Supply a successful document only to the tab-ownership exercise. This test
 // proxy has no upstream connection. The real egress policy is checked separately.
 async function checkTabOwnership(binary: string) {
+  const origin = 'http://fixture.invalid/'
   const fixtureServer = createServer((request, response) => {
-    if (request.url !== 'http://fixture.invalid/') return response.writeHead(403).end()
+    if (request.url === `${origin}download`) {
+      return response
+        .writeHead(200, { 'Content-Disposition': 'attachment; filename="fixture.txt"' })
+        .end('Synthetic download')
+    }
+    if (request.url === `${origin}slow`) {
+      response.writeHead(200, { 'Content-Type': 'text/html' }).write('<p>Loading')
+      return
+    }
+    if (request.url !== origin) return response.writeHead(403).end()
     response.writeHead(200, { 'Content-Type': 'text/html' }).end('<p>Tab ready</p>')
   })
   await new Promise<void>((resolve, reject) => {
@@ -46,8 +56,7 @@ async function checkTabOwnership(binary: string) {
   const isolated = launchChromium(binary, join(home, 'ownership'), flags, { sandboxRequired: true })
   try {
     const run = createCliBrowser(() => isolated, '', null, true)
-    const open = (session: string) =>
-      run({ action: 'open', url: 'http://fixture.invalid/', team: 'team', session })
+    const open = (session: string) => run({ action: 'open', url: origin, team: 'team', session })
     const tabs = await Promise.all([open('first'), open('second')])
 
     assert.ok(tabs.every((result) => !result.isError))
@@ -68,10 +77,25 @@ async function checkTabOwnership(binary: string) {
       (await run({ action: 'show', team: 'team', session: 'first', tab: first })).isError,
       true,
     )
+    for (const [index, path] of ['download', 'slow'].entries()) {
+      const [session, other] = index === 0 ? ['first', 'second'] : ['second', 'first']
+      const tab = index === 0 ? first : second
+
+      if (index > 0) assert.equal((await open(other)).isError, undefined)
+      await assert.rejects(
+        run({ action: 'navigate', team: 'team', session, tab, url: origin + path }),
+      )
+      assert.equal((await read(session, tab, '1')).isError, true)
+      const remaining = (await run({ action: 'tabs', team: 'team', session: other })).content[0]
+
+      assert.equal(remaining?.type, 'text')
+      assert.equal(JSON.parse(remaining.text).length, 1)
+    }
   } finally {
     isolated.stop?.()
     await isolated.exited
     fixtureServer.close()
+    fixtureServer.closeAllConnections()
   }
 }
 
@@ -167,7 +191,7 @@ try {
 
   assert.ok(targetInfos.length >= 2)
   console.log(
-    'PASS: sandboxed Chromium, synthetic page, isolated storage and tabs, local destination denied, no screen.',
+    'PASS: sandboxed Chromium, isolated storage and tabs, local destination denied, download denied, timeout closes tab, no screen.',
   )
 } finally {
   browser.stop?.()

@@ -2,6 +2,7 @@
 import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
 
+import { config } from '@/config'
 import { getConversationBySessionId } from '@/lib/agent/db'
 import { canOpenDevice } from '@/lib/agent/devices/box-access'
 import { tunnelBus } from '@/lib/agent/devices/local-runtime/bus'
@@ -123,6 +124,7 @@ export async function callManagedBrowser(
   }
 
   if (!(await permitted())) return unavailable()
+  if (!config.mexericaManagedBrowser) return capabilityFailure('disabled')
   const parsed = request.safeParse(args)
 
   if (!parsed.success) {

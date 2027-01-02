@@ -280,7 +280,7 @@ export async function rotateIdentity(
         label: old.label,
         platform: 'linux',
         allowLocalExec: false,
-        box: { provider: 'stock', teamId, ...(old.box?.agentOnly ? { agentOnly: true } : {}) },
+        box: { provider: 'stock', teamId },
       },
       teamGrant(old, teamId),
       false,

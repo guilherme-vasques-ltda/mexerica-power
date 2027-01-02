@@ -69,9 +69,10 @@ type Page = { blocked: boolean; url: string; text: string }
 
 export function managedBrowser(
   executable: string | undefined,
-  enabled: boolean,
+  setting: string | undefined,
   report: () => void,
 ) {
+  const enabled = setting === 'on'
   let status: ManagedBrowserStatus = !enabled ? 'disabled' : executable ? 'unsafe' : 'missing'
   let epoch = 0
   const ended = new Map<string, number>()

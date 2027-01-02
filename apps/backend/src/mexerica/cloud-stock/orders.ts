@@ -256,7 +256,7 @@ export async function linkPaidPurchase(
           label: current.computerName ?? 'Cloud computer',
           platform: 'linux',
           allowLocalExec: false,
-          box: { provider: 'stock', teamId: current.teamId, agentOnly: true },
+          box: { provider: 'stock', teamId: current.teamId },
         },
         undefined,
         false,
