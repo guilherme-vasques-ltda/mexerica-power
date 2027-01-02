@@ -6,7 +6,7 @@
     <string name="chat_dock_browser">Navigatore</string>
     <string name="chat_dock_files">File</string>
     <string name="chat_dock_local_terminal">Terminale locale</string>
-    <string name="chat_dock_runtime_terminal">Terminale di esecuzione</string>
+    <string name="chat_dock_runtime_terminal">Terminale del motore IA</string>
     <string name="chat_dock_architecture">Architettura</string>
     <string name="chat_dock_designs">Disegni</string>
     <string name="chat_dock_dashboards">Cruscotti</string>
