@@ -2,21 +2,19 @@
 /* eslint max-lines: ["error", 350] -- One driver, with every way it reads and acts. */
 import { downloadAsk } from './download-ask.ts'
 import { fileMark } from './save-sheet.ts'
-import { clipboard, screen } from 'electron'
+import { clipboard } from 'electron'
 import { CuaHost } from '../../local-runtime/cua-host.ts'
 import type { ServerConfig } from '../../local-runtime/cua-host.ts'
 import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.2.ts'
-import type { SurfaceIdentity, WindowAddress } from './safety-gate.ts'
+import type { SurfaceIdentity } from './safety-gate.ts'
 import { sameSurface } from './surface-policy.ts'
 import { sameTab, tabOf } from './step-tab.ts'
 import type { InputTarget } from './step-tab.ts'
 import type { DraftCheck } from './step-draft.ts'
 import type { MessageFrom } from './execution-adapter.ts'
-import {
-  createDriverWindowObserver,
-  createDriverPointPinLocator,
-  windowSelector,
-} from './driver-window.ts'
+import { windowSelector } from './driver-window.ts'
+import { driverReading } from './driver-reading.ts'
+import type { DriverRead } from './driver-reading.ts'
 import { driverRecord } from './browser-attachment.ts'
 import {
   focusReader,
@@ -28,7 +26,6 @@ import {
   stepWindow,
   watchSurface,
 } from './surface-look.ts'
-import type { Sample } from './surface-look.ts'
 import { createBrowserHost } from './browser-host.ts'
 import {
   checkNativeDraft,
@@ -40,11 +37,9 @@ import {
 } from './execution-adapter.ts'
 import type { DriverResult } from './session-controller.ts'
 import type { PointWindow } from './point-reply.ts'
-import { ordinaryOrigin } from './browser-page.ts'
 import { overSelected } from './live-keys.ts'
 import type { PutBackInput, WindowInput } from './live-keys.ts'
 import type { createActionRunner } from './action-runner.ts'
-import { toElectron } from './windows-places.ts'
 import { namedAsMac } from './windows-ax.ts'
 import { atRest, cellCall, leavesSheet, pastesOut } from './engine-cell.ts'
 import { engineAction, x11Ax } from './x11-driver.ts'
@@ -82,7 +77,7 @@ export function desktopDriver(
   const surface = sharedLook(executable, quick?.read)
 
   const focus = focusReader(executable)
-  const read: Parameters<typeof createDriverWindowObserver>[0] = async (tool, args, signal) => {
+  const read: DriverRead = async (tool, args, signal) => {
     const live = grant()
 
     if (!live || !current(live) || args.session !== live.sessionId) return null
@@ -105,28 +100,7 @@ export function desktopDriver(
       ? x11Ax(driverRecord(reply))
       : namedAsMac(driverRecord(reply))
   }
-  const describe = (target: WindowAddress, live: Sample | null) => {
-    if (!live || live.windowId !== target.windowId || live.appPid !== target.appPid) return null
-    const display = screen.getDisplayMatching(toElectron(live.windowFrame))
-
-    return {
-      ...live,
-      site: ordinaryOrigin(live.pages),
-      frontmost: true,
-      surfaceIdentity: live.identity,
-      displayId: String(display.id),
-      scale: display.scaleFactor,
-    }
-  }
-  const metadata = (target: WindowAddress, seen = surface()) => describe(target, seen)
-  const snapshot = createDriverWindowObserver(read, async (intent, signal) =>
-    describe(intent.target, await stepWindow(intent, probe, surface, signal)),
-  )
-  const locate = createDriverPointPinLocator(
-    read,
-    async (target, signal) => describe(target, await probe.read(signal)),
-    () => screen.getCursorScreenPoint(),
-  )
+  const { metadata, snapshot, locate } = driverReading(executable, read, probe, surface)
   const prepare: Runner['prepare'] = async (...args) => {
     const [intent, call, signal, expiresAt, controlIdentity, draft, drop, held] = args
 
@@ -189,7 +163,11 @@ export function desktopDriver(
     if (!job) return null
     let result: DriverResult = 'unknown'
     const tab = tabOf(sample)
-    const still = async () => sameTab(tab, tabOf(await probe.read(signal, target)))
+    const still = async () => {
+      const now = tabOf(await probe.read(signal, target))
+
+      return sample.bundleId === 'msedge' ? tab === now : sameTab(tab, now)
+    }
 
     return {
       child: job.child,

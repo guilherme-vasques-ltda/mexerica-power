@@ -8,6 +8,8 @@ import { t } from '../../i18n'
 
 import { ChatEngineRow } from './ChatEngineRow'
 import { ChatModelChoices } from './ChatModelChoices'
+import { ModelPresets } from './ModelPresets'
+import type { ModelControl } from '../../components/agent/panel/ModelSelector'
 import { ChatPickerColumns } from './ChatPickerColumns'
 
 import type { SessionConfigOption } from '../../api/session-config-types'
@@ -34,6 +36,7 @@ export function ChatModelPicker({
   engine,
   side,
   engineRow,
+  presets,
 }: {
   model: SessionConfigOption
   /** The model's effort, shown as its own column when the engine is offered too. */
@@ -57,6 +60,7 @@ export function ChatModelPicker({
   side: 'top' | 'bottom'
   /** The row naming where the chat runs, which opens the full runtime list; off where that row is shown already. */
   engineRow: boolean
+  presets?: ModelControl
 }) {
   const searchRef = useRef<HTMLInputElement>(null)
 
@@ -91,30 +95,32 @@ export function ChatModelPicker({
             }
             style={{ transformOrigin: 'var(--transform-origin)' }}
           >
-            {engine && engineRow && (
-              <ChatEngineRow engine={engine} onLeave={() => setOpen(false)} />
-            )}
-            {engine ? (
-              <ChatPickerColumns
-                {...{
-                  engine,
-                  model,
-                  effort,
-                  blocked,
-                  onSelect,
-                  onSelectEffort,
-                  runtimeId,
-                  teamId,
-                  searchRef,
-                }}
-                close={() => setOpen(false)}
-              />
-            ) : (
-              <ChatModelChoices
-                {...{ model, blocked, onSelect, runtimeId, provider, teamId, searchRef }}
-              />
-            )}
-            {footer}
+            <ModelPresets control={presets} blocked={blocked}>
+              {engine && engineRow && (
+                <ChatEngineRow engine={engine} onLeave={() => setOpen(false)} />
+              )}
+              {engine ? (
+                <ChatPickerColumns
+                  {...{
+                    engine,
+                    model,
+                    effort,
+                    blocked,
+                    onSelect,
+                    onSelectEffort,
+                    runtimeId,
+                    teamId,
+                    searchRef,
+                  }}
+                  close={() => setOpen(false)}
+                />
+              ) : (
+                <ChatModelChoices
+                  {...{ model, blocked, onSelect, runtimeId, provider, teamId, searchRef }}
+                />
+              )}
+              {footer}
+            </ModelPresets>
           </Popover.Popup>
         </Popover.Positioner>
       </Popover.Portal>
