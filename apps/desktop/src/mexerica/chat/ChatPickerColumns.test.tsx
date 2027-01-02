@@ -85,6 +85,7 @@ const { createRoot } = await import('react-dom/client')
 const { queryClient } = await import('../../lib/query/client')
 const { queryKeys } = await import('../../lib/query/keys')
 const { indexCatalog } = await import('../model-catalog/match')
+const { agentSetup } = await import('../../views/onboarding/setup/agentSetupStore')
 const { ChatPickerColumns } = await import('./ChatPickerColumns')
 const { ChatModelChoices } = await import('./ChatModelChoices')
 const { resetFavoritesForTest } = await import('./modelFavorites')
@@ -151,7 +152,6 @@ async function mount(
       agent('claude-desktop', 'claude-code', 'desktop', 'Home desktop'),
     ],
     onSelect: (id) => steps.push(`move:${id}`),
-    onAddAgent: () => steps.push('connect'),
     ...overrides,
   }
   const container = dom.document.createElement('div')
@@ -225,8 +225,25 @@ test('the rail offers favorites, each engine with the chat one marked, and conne
   ])
   assert.ok(view.body.querySelector('[role="toolbar"] [aria-current="true"]'))
   await view.press('[role="toolbar"] button', 'Connect another engine')
-  assert.deepEqual(view.steps, ['close', 'connect'])
+  assert.deepEqual(view.steps, ['close'])
+  assert.deepEqual(agentSetup.current(), { kind: 'local', teamId: 'team-1' })
   await view.unmount()
+  agentSetup.close()
+})
+
+test('in a browser, connecting another engine adds a computer', async () => {
+  const page = globalThis as { mexericaNoComputer?: boolean }
+  const view = await mount()
+
+  page.mexericaNoComputer = true
+  try {
+    await view.press('[role="toolbar"] button', 'Connect another engine')
+    assert.deepEqual(agentSetup.current(), { kind: 'runtime', teamId: 'team-1' })
+  } finally {
+    delete page.mexericaNoComputer
+    agentSetup.close()
+    await view.unmount()
+  }
 })
 
 test('the models carry ⌘ numbers and stars, and the effort column checks the running level', async () => {
