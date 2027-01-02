@@ -436,6 +436,12 @@ private func markedInMenu(_ pid: pid_t) -> (way: String, item: AXUIElement?)? {
                 guard let name = attr(now, kAXTitleAttribute) as? String, !name.isEmpty else { return unread }
                 names.insert(name, at: 0)
             }
+            // The first menu of the bar is the system's: Restart, Log Out and Force Quit stay out.
+            if role == "AXMenuBarItem" {
+                guard let menuBar = element(attr(now, kAXParentAttribute)),
+                      let system = (attr(menuBar, kAXChildrenAttribute) as? [AXUIElement])?.first,
+                      !CFEqual(system, now) else { return unread }
+            }
             bar = bar || role == "AXMenuBarItem"
             item = element(attr(now, kAXParentAttribute))
         }

@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // What a key does while a menu of the app is open. The menu takes every key, and the cursor stays
 // where it was under it, so only the item marked in the menu says what a Return does.
+import { asApproval } from './approve-step.ts'
 import { endingOfMenuPath } from './menu-ending.ts'
 
 import type { AxFacts } from './confirm-policy.ts'
@@ -40,7 +41,7 @@ export function keyInMenu(step: WorkStep, cursor: () => AxFacts | null): WorkSte
   const ends =
     endingOfMenuPath(menu) ?? (said.ends === 'send' || said.ends === 'delete' ? said.ends : null)
 
-  return {
+  const chosen: WorkStep = {
     direct: { action: 'menu', menu, marked: true },
     selector: null,
     step: null,
@@ -51,4 +52,7 @@ export function keyInMenu(step: WorkStep, cursor: () => AxFacts | null): WorkSte
     mark: ends ? { ends, what: 'other', to: step.mark?.to ?? null } : null,
     keepsGoing: false,
   }
+
+  // In a saved request, what answers in the name of the person waits for a yes with its name.
+  return step.presses ? asApproval(chosen) : chosen
 }

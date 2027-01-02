@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
 
+import { asApproval } from './approve-step.ts'
 import { readFocus } from './confirm-policy.ts'
 import { fakeMac, fakeSession } from './fake-mac.ts'
 import { isMarkedItem, isMenuPath, isWindowInput } from './live-keys.ts'
@@ -193,6 +194,7 @@ async function returnWith(
   yes: boolean,
   keys = 'return',
   answered = () => {},
+  saved = false,
 ) {
   const mac = fakeMac()
   const asked: string[] = []
@@ -223,7 +225,9 @@ async function returnWith(
     { action: 'keys', keys },
   ]
 
-  steps.start(controller.grant()!, 'turn', id, readWorkSteps(list)!)
+  const read = readWorkSteps(list)!
+
+  steps.start(controller.grant()!, 'turn', id, saved ? read.map(asApproval) : read)
   const report = await steps.wait(id, 60_000)
 
   return { asked, sent: mac.sent, status: report?.status }
@@ -279,4 +283,19 @@ test('with a menu open, a key that chooses never leaves: with a modifier, or wit
     for (const yes of [false, true])
       assert.deepEqual((await returnWith('', yes, keys)).sent, [], keys)
   assert.deepEqual((await returnWith(undefined, true)).sent, ['return'])
+})
+
+test('in a saved request, a Return on a marked item that approves asks first, by the name of the item', async () => {
+  for (const menu of ['Message > Approve', 'Mensagem > Aprovar', 'Message > Accept', ' > Aceitar'])
+    for (const keys of KEYS) {
+      const no = await returnWith(menu, false, keys, undefined, true)
+
+      assert.deepEqual(no, { asked: ['approve'], sent: [], status: 'cancelled' }, `${menu} ${keys}`)
+      const yes = await returnWith(menu, true, keys, undefined, true)
+
+      assert.deepEqual([yes.asked, yes.sent], [['approve'], [menu]], `${menu} ${keys}`)
+    }
+  const plain = await returnWith('Message > Mark as Read', true, 'return', undefined, true)
+
+  assert.deepEqual([plain.asked, plain.sent], [[], ['Message > Mark as Read']])
 })

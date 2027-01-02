@@ -1632,6 +1632,12 @@ if arguments.first == "--focus" {
                     guard let name = read(now, kAXTitleAttribute) as? String, !name.isEmpty else { return "" }
                     names.insert(name, at: 0)
                 }
+                // The first menu of the bar is the system's: Restart, Log Out and Force Quit stay out.
+                if role == "AXMenuBarItem" {
+                    guard let menuBar = element(read(now, kAXParentAttribute)),
+                          let system = (read(menuBar, kAXChildrenAttribute) as? [AXUIElement])?.first,
+                          !CFEqual(system, now) else { return "" }
+                }
                 bar = bar || role == "AXMenuBarItem"
                 item = element(read(now, kAXParentAttribute))
             }
