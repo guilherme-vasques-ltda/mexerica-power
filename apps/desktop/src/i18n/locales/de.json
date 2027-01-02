@@ -2525,7 +2525,7 @@
   "ConfigMap key": "ConfigMap-Schlüssel",
   "ConfigMaps": "ConfigMaps",
   "Configuration": "Konfiguration",
-  "Configuration, storage and runtime references": "Konfigurations-, Speicher- und KI-Referenzen",
+  "Configuration, storage and runtime references": "Verweise auf Konfiguration, Speicher und Ausführungsumgebung",
   "Configure access": "Zugriff einrichten",
   "Configure alert": "Alarm konfigurieren",
   "Configure the access needed for your tasks.": "Konfiguriere den für deine Aufträge erforderlichen Zugriff.",

@@ -2525,7 +2525,7 @@
   "ConfigMap key": "ConfigMap 키",
   "ConfigMaps": "ConfigMaps",
   "Configuration": "구성",
-  "Configuration, storage and runtime references": "구성, 스토리지 및 엔진 참조",
+  "Configuration, storage and runtime references": "구성, 스토리지 및 실행 환경 참조",
   "Configure access": "액세스 설정",
   "Configure alert": "알림 구성",
   "Configure the access needed for your tasks.": "작업에 필요한 접근 권한을 구성합니다.",

@@ -2525,7 +2525,7 @@
   "ConfigMap key": "คีย์ ConfigMap",
   "ConfigMaps": "ConfigMaps",
   "Configuration": "การกำหนดค่า",
-  "Configuration, storage and runtime references": "การอ้างอิงการกำหนดค่า พื้นที่จัดเก็บ และเอนจิน",
+  "Configuration, storage and runtime references": "การอ้างอิงการกำหนดค่า พื้นที่จัดเก็บ และสภาพแวดล้อมการทำงาน",
   "Configure access": "ตั้งค่าการเข้าถึง",
   "Configure alert": "กำหนดค่าการแจ้งเตือน",
   "Configure the access needed for your tasks.": "กำหนดค่าการเข้าถึงที่ภารกิจของคุณต้องใช้",

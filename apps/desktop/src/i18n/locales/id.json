@@ -2525,7 +2525,7 @@
   "ConfigMap key": "Kunci ConfigMap",
   "ConfigMaps": "ConfigMaps",
   "Configuration": "Konfigurasi",
-  "Configuration, storage and runtime references": "Referensi konfigurasi, penyimpanan, dan mesin",
+  "Configuration, storage and runtime references": "Referensi konfigurasi, penyimpanan, dan lingkungan eksekusi",
   "Configure access": "Atur akses",
   "Configure alert": "Konfigurasi peringatan",
   "Configure the access needed for your tasks.": "Konfigurasikan akses yang diperlukan untuk pekerjaan Anda.",

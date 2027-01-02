@@ -2525,7 +2525,7 @@
   "ConfigMap key": "ConfigMap キー",
   "ConfigMaps": "ConfigMaps",
   "Configuration": "設定",
-  "Configuration, storage and runtime references": "設定、ストレージ、エンジンの参照",
+  "Configuration, storage and runtime references": "設定、ストレージ、実行環境の参照",
   "Configure access": "アクセスを設定",
   "Configure alert": "アラートを設定",
   "Configure the access needed for your tasks.": "ジョブに必要なアクセス権を設定します。",
