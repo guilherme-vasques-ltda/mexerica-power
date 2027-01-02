@@ -155,12 +155,13 @@ try {
 
       must(sent.status < 300, `the group to have a message, got ${sent.text}`)
     }
-    const named = await as('PATCH', `/agent/conversations/${id}`, {
+    const named = await as('PATCH', `/agent/conversations/${id}/title`, {
       teamId: stack.teamId,
       title: marker,
     })
 
-    note(`group ${marker}: naming ${String(named.status)}`)
+    note(`group ${marker}: naming ${String(named.status)} ${named.text.slice(0, 200)}`)
+    must(named.status < 300, 'the group to take its name')
   }
 
   await group('Grupo Um')
@@ -188,9 +189,9 @@ try {
   for (const [from, to] of pairs) {
     const tally: Record<string, number> = {}
 
-    for (let i = 0; i < 10; i++) {
-      const wait = [0, 60, 250, 1000, 2500][i % 5]!
-      const enterAtOnce = i < 5
+    for (let i = 0; i < 6; i++) {
+      const wait = [0, 250, 5000][i % 3]!
+      const enterAtOnce = i < 3
       const text = `probe-${String(++n)}-end`
 
       slowing = false
@@ -207,6 +208,13 @@ try {
       await sleep(wait)
       await page.mouse.click(at.x + at.width / 2, at.y + at.height / 2)
       await page.keyboard.insertText(text)
+      // What is under the hands at that moment: the header of the pane and what its box holds.
+      const under = await page.evaluate(() => {
+        const e = document.activeElement
+        const main = e?.closest('main')
+
+        return `${e?.getAttribute('role') ?? e?.tagName ?? '?'} ${main?.innerText.split('\n')[0] ?? 'no pane'} [${e?.textContent?.slice(0, 40) ?? ''}]`
+      })
       if (enterAtOnce) await page.keyboard.press('Enter')
       await sleep(HOLD_MS * 2 + 2000)
       if (!enterAtOnce) await page.keyboard.press('Enter')
@@ -232,9 +240,9 @@ try {
             : 'nowhere'
 
       tally[what] = (tally[what] ?? 0) + 1
-      if (wrong || i === 0)
+      if (wrong || what !== 'sent to target' || i === 0)
         note(
-          `${from} -> ${to}, ${String(wait)} ms, Enter ${enterAtOnce ? 'at once' : 'after'}: ${what}; typed in {${typedIn}}; new box {${newBox}}; old box {${oldBox}}; sent to: ${where}`,
+          `${from} -> ${to}, ${String(wait)} ms, Enter ${enterAtOnce ? 'at once' : 'after'}: ${what}; typed in {${typedIn}}; new box {${newBox}}; old box {${oldBox}}; sent to: ${where}; under the hands {${under}}`,
         )
     }
     note(`${from} -> ${to}: ${JSON.stringify(tally)}`)
