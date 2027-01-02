@@ -13,11 +13,6 @@ xcrun swiftc -O "$T/mira.swift" -o /tmp/lab/mira || exit 1
 xcrun swiftc -O "$T/vigia.swift" -o /tmp/lab/vigia || exit 1
 xcrun swiftc -O "$T/menus.swift" -o /tmp/lab/menus || exit 1
 xcrun swiftc -O "$T/ponto.swift" -o /tmp/lab/ponto || exit 1
-xcrun swiftc -O "$T/datas.swift" -o /tmp/lab/datas || exit 1
-touch /tmp/lab/datas.log; DC=/Applications/Datas.app/Contents; sudo mkdir -p $DC/MacOS; sudo chown -R "$USER" /Applications/Datas.app
-xcrun swiftc -parse-as-library -O "$T/datas-app.swift" -o $DC/MacOS/Datas 2>/tmp/datas-app.err || { cp "$T/datas-app.swift" /tmp/main.swift; xcrun swiftc -O /tmp/main.swift -o $DC/MacOS/Datas || exit 1; }
-echo '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>test.datas</string><key>CFBundleExecutable</key><string>Datas</string><key>CFBundleName</key><string>Datas</string><key>CFBundlePackageType</key><string>APPL</string></dict></plist>' > $DC/Info.plist
-codesign --force -s - /Applications/Datas.app
 echo 'import Foundation; DistributedNotificationCenter.default().postNotificationName(.init("conversas.reset"), object: nil, userInfo: nil, deliverImmediately: true)' > /tmp/reset.swift; xcrun swiftc /tmp/reset.swift -o /tmp/lab/reset; touch /tmp/lab/conversas.log; C=/Applications/Conversas.app/Contents; sudo mkdir -p $C/MacOS; sudo chown -R "$USER" /Applications/Conversas.app
 xcrun swiftc -O "$T/conversas.swift" -o $C/MacOS/Conversas || exit 1
 echo '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>test.conversas</string><key>CFBundleExecutable</key><string>Conversas</string><key>CFBundleName</key><string>Conversas</string><key>CFBundlePackageType</key><string>APPL</string></dict></plist>' > $C/Info.plist
@@ -41,7 +36,7 @@ sudo xattr -dr com.apple.quarantine "/Applications/Google Chrome.app"; sudo kill
 D=$(xcrun swift -e 'import AppKit; print(CGMainDisplayID(), Int(NSScreen.main?.backingScaleFactor ?? 1))')
 cat > /tmp/tudo.sh <<P
 export PATH="$PATH" HOME="$HOME" LANG=pt_BR.UTF-8 LAB_SRC="$R" LAB_ROOT="$RT" LAB_DATA="$HOME/data" LAB_OUT="$OUT" LAB_NOME=agora LAB_RODADAS="${RODADAS:-1}" LAB_DISPLAY="${D% *}" LAB_SCALE="${D#* }"
-exec > "$OUT/prova.log" 2>&1; cd "$T"; node --import ./hooks.mjs maos.mjs; echo "saida \$?"; echo "## fim"
+exec > "$OUT/prova.log" 2>&1; cd "$T"; for v in 1 2 3 4 5 6 7 8 9 10 11 12; do echo "SESSAO \$v"; node --import ./hooks.mjs maos.mjs; done; echo "saida \$?"; echo "## fim"
 P
 ( set +x; while sleep 0.2; do for f in "$OUT"/pede-*; do [ -e "$f" ] || continue; n="${f##*/pede-}"; rm -f "$f"; screencapture -x -t jpg "$OUT/$n.jpg"; done; done ) &
 FOTOS=$!

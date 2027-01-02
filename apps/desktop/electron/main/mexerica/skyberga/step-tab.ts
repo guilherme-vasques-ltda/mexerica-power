@@ -217,7 +217,7 @@ export function heldTabs(
   { ok }: { ok: boolean },
   generation: number,
 ): Tabs {
-  // Text in doubt, or in a tab with no number, leaves nothing to count on.
+  console.log('GUARDA', step.step?.action ?? step.direct?.action, at, ok, generation)
   if (step.step?.action === 'type_text')
     return {
       typed: at,
@@ -256,6 +256,7 @@ export async function filled(
   const before = steps.slice(0, index)
   const end = steps.findIndex((step, at) => at >= index && step.step?.action !== 'type_text')
 
+  console.log('CHEIO', JSON.stringify({ wrote: wrote && { tab: wrote.tab, gen: wrote.generation, paused: wrote.paused, campos: wrote.fields.length, janela: wrote.window && { id: wrote.window.windowId, site: wrote.window.site, t: wrote.window.windowTitle } }, aqui: { tab: sight.tab, page: !!sight.page, site: sight.window.site, id: sight.window.windowId, t: sight.window.windowTitle, pair: sight.pair } , mesma: !!wrote?.window && sameSurface(wrote.window, sight.window) }))
   if (
     !wrote?.window ||
     wrote.paused ||
@@ -273,6 +274,7 @@ export async function filled(
   const typed = [...earlier, ...steps.slice(0, end)].filter((step) => isField(step, sight.own))
   const others = typed.filter((step) => !isBody(step))
 
+  console.log('FORMA', JSON.stringify({ form, typed: typed.length, outros: others.length, pair: sight.pair }))
   const holds =
     !!form?.form &&
     // A text and one more field may be a conversation and its list, or a reply and its subject.

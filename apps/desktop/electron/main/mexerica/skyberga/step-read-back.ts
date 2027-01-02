@@ -42,11 +42,13 @@ export function createReadBack(deps: ReadBackDeps) {
       return !either.aborted && now.kind === 'allowed' && sameSurface(now.surface, place.window)
     }
 
+    console.log('CONFERE', JSON.stringify(place.draft.bounds), here(), either.aborted, deps.checkCapture(grant).kind)
     if (!here()) return false
     const keys = step.direct?.action === 'keys' ? step.direct.keys : undefined
     const matches = await deps
       .checkDraft(place.window, place.draft, keys, either)
-      .catch(() => false)
+      .catch((e) => (console.log('CONFERE erro', String(e).slice(0, 300)), false))
+    console.log('CONFERE fim', matches, here())
 
     return matches && here()
   }
@@ -77,6 +79,7 @@ export function createReadBack(deps: ReadBackDeps) {
     /** A sight that can also read fields back, only under the grant that wrote them. */
     holding(sight: Sight, grant: SkybergaGrant, signal: AbortSignal) {
       sight.holds = async (fields, generation) => {
+        console.log('SEGURA', generation, grant.generation, fields.length)
         if (generation !== grant.generation) return false
         for (const field of fields) {
           const draft = sight.draft?.(field)
