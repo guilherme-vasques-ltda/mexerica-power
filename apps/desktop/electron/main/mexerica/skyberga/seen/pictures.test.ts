@@ -14,7 +14,7 @@ const node = (index: number, role: string, label = '', frame = windowFrame) => (
   role,
   label,
   frame,
-  element_token: 'token:' + String(index),
+  element_token: `token:${  String(index)}`,
 })
 const snapshot = (changes: Partial<AxSnapshot> = {}): AxSnapshot => ({
   snapshot_id: 'read',
