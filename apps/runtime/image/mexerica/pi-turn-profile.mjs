@@ -11,10 +11,11 @@ const TOOLLESS = 'MEXERICA_TOOLLESS_TURN'
 const PLAN = 'MEXERICA_PLAN_FIRST'
 const READS = ['read', 'grep', 'find', 'ls']
 const FILES = 'MEXERICA_PROJECT_FILES'
+const STAGE = 'MEXERICA_PROJECT_STAGE'
 // Added by mexerica/project-files/pi.mjs over this computer's own copy.
-const PROJECT_READS = ['read_file', 'list_files', 'search_text'].map(
-  (name) => `mcp__mexerica_files__${name}`,
-)
+const named = (names) => names.map((name) => `mcp__mexerica_files__${name}`)
+const PROJECT_READS = named(['read_file', 'list_files', 'search_text'])
+const PROJECT_WRITES = named(['write_file', 'edit_file'])
 const LEFT_BEHIND_MS = 60 * 60 * 1000
 
 export const piToolless = (env) => env?.[TOOLLESS] === '1'
@@ -24,6 +25,8 @@ export const piProfileEnv = (session) => ({
   ...Object.fromEntries([TOOLLESS, PLAN].map((name) => [name, session?.[name] === '1' ? '1' : ''])),
   // Which project a toolless turn may read; empty for every other, whatever the runtime env says.
   [FILES]: session?.[TOOLLESS] === '1' ? (session[FILES] ?? '') : '',
+  // The request it may prepare changes for, which only a confirmation in the app saves.
+  [STAGE]: session?.[TOOLLESS] === '1' ? (session[STAGE] ?? '') : '',
 })
 
 const toollessHomes = (runtimeHome) => join(runtimeHome, '.pi', 'mexerica-toolless')
@@ -72,7 +75,11 @@ export function piPlainPrompt(env, message) {
 
 /** Whether a tool may run in this session. What a connector's tool does, the server still decides. */
 export function piProfileAllows(env, tool) {
-  if (piToolless(env)) return Boolean(env[FILES]) && PROJECT_READS.includes(tool)
+  if (piToolless(env))
+    return (
+      Boolean(env[FILES]) &&
+      (PROJECT_READS.includes(tool) || (Boolean(env[STAGE]) && PROJECT_WRITES.includes(tool)))
+    )
   return env?.[PLAN] !== '1' || READS.includes(tool) || String(tool).startsWith('mcp__')
 }
 

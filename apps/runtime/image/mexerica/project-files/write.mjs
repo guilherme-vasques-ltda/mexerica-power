@@ -84,6 +84,9 @@ export function mexericaProjectWrites({ layers, redact, repoOf, partsOf }) {
   const noSecrets = (text) => {
     if (text !== null && redact(text) !== text)
       throw new Error('This file holds secrets and cannot be changed here.')
+    // Bytes that are not text as read here would be lost when written back.
+    if (text !== null && /[\0\uFFFD]/.test(text))
+      throw new Error('Only a text file can be changed here.')
   }
   const prepare = (parts, content) => {
     if (typeof content !== 'string' || content.includes('\0'))

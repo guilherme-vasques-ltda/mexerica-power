@@ -2,6 +2,7 @@
 // saving of only what the person kept ticked. A yes names each file by what was shown, new and
 // original; it saves into the project's saved layer, never into the person's folder, and runs nothing.
 import fs from 'node:fs'
+import path from 'node:path'
 
 import { closeStaging, digestOf, fileIn, readBases, writeInto } from './write.mjs'
 
@@ -67,6 +68,23 @@ export function stagedChanges({ staging, saved, base }) {
   })
 }
 
+/**
+ * For each saved file: `from`, what the person's folder held before any of it, and `to`, what the
+ * yes approved. Bringing it into the folder checks both.
+ */
+const ORIGINS = '.mexerica-origin.json'
+
+export function readOrigins(saved) {
+  try {
+    return JSON.parse(fs.readFileSync(path.join(saved, ORIGINS), 'utf8'))
+  } catch {
+    return {}
+  }
+}
+
+export const writeOrigins = (saved, origins) =>
+  fs.writeFileSync(path.join(saved, ORIGINS), JSON.stringify(origins))
+
 /** Saves the chosen files exactly as shown; any other, and any changed since, stays out. */
 export function saveStaged(folders, chosen) {
   const changes = new Map(stagedChanges(folders).map((one) => [one.key, one]))
@@ -83,7 +101,18 @@ export function saveStaged(folders, chosen) {
       dropped.push(key)
       continue
     }
-    writeInto(saved, key.split('/'), change.after)
+    const parts = key.split('/')
+    const origins = readOrigins(saved)
+    const held = folders.base && roots([folders.base])[0]
+    const first = held ? fileIn(held, parts) : null
+
+    origins[key] = {
+      ...origins[key],
+      from: origins[key] ? origins[key].from : first === null ? null : digestOf(first),
+      to: change.shown,
+    }
+    writeInto(saved, parts, change.after)
+    writeOrigins(saved, origins)
     kept.push(key)
   }
   fs.rmSync(folders.staging, { recursive: true, force: true })

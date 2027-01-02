@@ -188,7 +188,7 @@ export const PROJECT_TOOLS = [
   ),
 ]
 
-/** Offered only over a staging folder, which nothing passes yet: no confirmation, no writing. */
+/** Offered only over a staging folder: nothing is saved until the person confirms it in the app. */
 export const WRITE_TOOLS = [
   {
     name: 'write_file',
@@ -210,8 +210,8 @@ export const WRITE_TOOLS = [
   },
 ]
 
-function serve(folder, redact, staging) {
-  const run = mexericaProjectFiles(folder, redact, { staging })
+function serve(folder, redact, saved, staging) {
+  const run = mexericaProjectFiles(folder, redact, { saved, staging })
   const tools = staging ? [...PROJECT_TOOLS, ...WRITE_TOOLS] : PROJECT_TOOLS
   const answer = ({ method, params }) => {
     if (method === 'initialize')
@@ -248,5 +248,5 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   // nothing is served.
   const { redact } = await import('./secret-rule.mjs')
 
-  serve(process.argv[2], redact, process.argv[3])
+  serve(process.argv[2], redact, process.argv[3], process.argv[4])
 }
