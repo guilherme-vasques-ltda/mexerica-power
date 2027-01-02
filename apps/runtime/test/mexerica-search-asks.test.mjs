@@ -1,6 +1,6 @@
 // Mexerica: the web search of OpenCode and Hermes asks the server first, only where one answers for it.
 import assert from 'node:assert/strict'
-import { spawn } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
@@ -184,4 +184,15 @@ test('a page of DeepSeek Harness opens only when the server lets it', async (t) 
   assert.equal(await run('web_search'), 'ran')
   refusal = ''
   assert.equal(await run('web_fetch'), 'ran')
+})
+
+test('another program that loads this file may be opened with a flag or a link', () => {
+  const file = new URL('../image/mexerica/search-asks.mjs', import.meta.url).href
+
+  for (const given of ['--remote-debugging-port=1', 'mexerica://open', ''])
+    execFileSync(process.execPath, [
+      '--input-type=module',
+      '-e',
+      `process.argv[1] = ${JSON.stringify(given)}; await import(${JSON.stringify(file)})`,
+    ])
 })
