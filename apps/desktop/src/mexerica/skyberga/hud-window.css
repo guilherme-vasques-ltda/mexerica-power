@@ -46,6 +46,10 @@ body {
   border-radius: 14px;
   background: rgb(var(--color-surface-raised));
 }
+/* Urdu is written on tall, slanted lines, which the height of a line in Latin letters cuts. */
+[dir='rtl'] .skyberga-card :is(p, p span, [role='alert']) {
+  line-height: 1.9;
+}
 .skyberga-card:not(:has(> :not(:empty))) {
   display: none;
 }

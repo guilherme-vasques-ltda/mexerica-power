@@ -125,7 +125,7 @@ export function SkybergaBar(props: SkybergaBarProps) {
                 data-bar-say
                 aria-expanded={false}
                 onClick={() => onOpen(true)}
-                className="flex h-[34px] min-w-0 items-center gap-2 whitespace-nowrap outline-none focus-visible:underline"
+                className="flex h-[34px] min-w-0 items-center leading-[34px] gap-2 whitespace-nowrap outline-none focus-visible:underline"
               >
                 <b
                   data-bar-title
