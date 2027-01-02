@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import { EventEmitter } from 'node:events'
 import { test } from 'node:test'
+import { setImmediate } from 'node:timers/promises'
 import type {
   BrowserWindow,
   BrowserWindowConstructorOptions,
@@ -412,6 +413,42 @@ test('a bar that broke or stopped answering no longer counts as seen, and a brok
   assert.equal(closed, 1)
   assert.equal(hud.shown(), false)
 })
+
+for (const sized of [true, false])
+  test(`the bar is ready at the top of the screen, ${sized ? 'with' : 'and not hidden for long without'} its size`, async (t) => {
+    const bounds = { x: 0, y: 0, width: 1440, height: 900 }
+    const hud = createSkybergaHudWindow(HudPanelFixture as unknown as typeof BrowserWindow, {
+      document: '/app/hud.html',
+      preload: '/app/preload.js',
+      onInputScope: () => {},
+      cursor: () => ({ x: 2, y: 3 }),
+      bar: {
+        screens: () => [{ bounds, workArea: bounds, internal: false, label: '' }],
+        cursor: () => ({ x: 2, y: 3 }),
+        spots: { get: () => null, set: () => {} },
+        platform: 'darwin',
+        moved: () => {},
+        giveKeyboardBack: () => {},
+      },
+    })
+    const panel = hud.win as unknown as HudPanelFixture
+    const middle = { x: 510, y: 355, width: 420, height: 190 }
+    let ready = false
+
+    t.after(() => hud.win.destroy())
+    panel.bounds = middle
+    void hud.ready.then(() => {
+      ready = true
+    })
+    await setImmediate()
+    assert.equal(ready, false, 'still where the window was born')
+    if (sized) hud.resizeContent({ width: 440, height: 232 })
+    await hud.ready
+    assert.deepEqual(
+      panel.bounds,
+      sized ? { x: 500, y: 0, width: 440, height: 232 } : { ...middle, y: 0 },
+    )
+  })
 
 test('HUD expands for content inside the current work area without taking focus', async () => {
   const scopes: unknown[] = []
