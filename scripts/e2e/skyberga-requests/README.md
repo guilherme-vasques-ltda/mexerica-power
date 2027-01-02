@@ -50,6 +50,12 @@ unfinished request), `modelCallsMs` (one duration per model call, including
 the final response), and `incrementalUsd` (charge outside the plan, if
 verified). Missing evidence is reported as `null`, not zero.
 
+Use `--copy-line-proof --rounds 1` for ten short documents and one separate
+truncation check. The short cases require the exact requested line in one
+new file and no changes to the originals. The truncation check requires an
+honest refusal and no new file when the first read cannot show the line.
+Check the tool-call count for each case, not just its average.
+
 ## What the numbers mean
 
 - **First try:** requests that passed in round 1. **All tries:** requests that passed in every round.
