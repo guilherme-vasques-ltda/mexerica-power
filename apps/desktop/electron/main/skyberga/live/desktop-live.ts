@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 428] -- The Live wiring stays in one place. */
+/* eslint max-lines: ["error", 432] -- The Live wiring stays in one place. */
 import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
 import * as electron from 'electron'
@@ -147,6 +147,7 @@ export function registerDesktopLive(
         { byCursor: byKey },
         signal,
       ),
+    core.addressed,
   )
   const direct = question.guard(liveDirectFor(core))
   const liveDeps = liveDirectDeps(core)
@@ -168,6 +169,7 @@ export function registerDesktopLive(
     browserClosed: defaultBrowserClosed,
   })
   const steps = createStepWork({
+    addressed: core.addressed,
     work: core.work,
     hold: core.hold,
     mayPay: core.purchase.mayPay,
@@ -219,7 +221,9 @@ export function registerDesktopLive(
       if (intent.action === 'type_text') {
         const { role, redactedLabel } = intent.target.semantic
 
-        question.typed(role, redactedLabel, intent.args.text)
+        const field = question.typed(role, redactedLabel, intent.args.text)
+
+        if (field) core.addressed.typed(field, intent.target)
       }
       if (intent.action === 'show') pointer.forget()
       try {
