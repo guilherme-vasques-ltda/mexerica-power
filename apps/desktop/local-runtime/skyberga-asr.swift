@@ -177,6 +177,8 @@ private final class Ear: @unchecked Sendable {
     private var quiet = Quiet()
     private var last = DispatchTime.now()
     private var resting = false
+    /// There was a sound that no request answered for yet.
+    private var owed = false
 
     /// True once, for the sound that ends the rest.
     func hears(_ buffer: AVAudioPCMBuffer) -> Bool {
@@ -189,8 +191,17 @@ private final class Ear: @unchecked Sendable {
         guard quiet.sounds(level, for: Double(buffer.frameLength) / buffer.format.sampleRate) else { return false }
         if last + earMisses < .now() { quiet.forgetVoice(now: level) }
         last = .now()
+        owed = true
         defer { resting = false }
         return resting
+    }
+
+    /// Whether a sound waits for an answer. From now on, only the sounds still to come do.
+    func settleSound() -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        defer { owed = false }
+        return owed
     }
 
     var lastSound: DispatchTime {
@@ -452,6 +463,8 @@ private final class LocalAsrHost: @unchecked Sendable {
         DispatchQueue.main.asyncAfter(deadline: max(since + restAfter, soonest)) { [weak self] in
             guard let self, self.turn == of, self.open, self.heard.text.isEmpty else { return }
             guard self.ear.lastSound == since, self.ear.calm else { return self.restWhenQuiet(of) }
+            // A short word alone may still be unwritten after this long: a "no" must not be lost.
+            guard !self.ear.settleSound() else { return self.finish(of) }
             self.intake.hold(atMost: beforeSound)
             self.turn += 1
             self.task?.cancel()
@@ -478,7 +491,8 @@ private final class LocalAsrHost: @unchecked Sendable {
             }
         }
         if failed && !last && !continuous && !heard.whole { cut = true }
-        if last || failed { settle(failed: failed) }
+        // Asked to finish a sound that was no word, it ends with an error: nothing is broken.
+        if last || failed { settle(failed: failed && !(continuous && request == nil)) }
     }
 
     /// Closes sooner, unless more words came since the ones that made a whole command.
@@ -498,6 +512,7 @@ private final class LocalAsrHost: @unchecked Sendable {
         guard open, continuous else { return }
         gap?.cancel()
         intake.set(nil)
+        _ = ear.settleSound()
         task?.cancel()
         next()
     }
@@ -523,14 +538,20 @@ private final class LocalAsrHost: @unchecked Sendable {
             guard silent() <= max(quiet, .now()) || limit <= .now() else {
                 return self.close(of, by: by, hush: hush)
             }
-            self.intake.hold()
-            self.request?.endAudio()
-            self.request = nil
             self.cut = limit < quiet
-            self.giveUp(of)
+            _ = self.ear.settleSound()
+            self.finish(of)
         }
         gap = work
         DispatchQueue.main.asyncAfter(deadline: min(quiet, limit), execute: work)
+    }
+
+    /// No more sound for this request: the recognizer writes what is left of it.
+    private func finish(_ of: Int) {
+        intake.hold()
+        request?.endAudio()
+        request = nil
+        giveUp(of)
     }
 
     /// The recognizer may never answer a request that was closed: what was heard is still said once.
@@ -643,6 +664,18 @@ private func selfTest() {
     precondition(sounds(-9) && quiet.standsOut)
     quiet.forgetVoice(now: -16)
     precondition(!quiet.standsOut, "a loud voice before it does not speak for the next one")
+    let ear = Ear()
+    func hear(_ level: Float) {
+        let sound = AVAudioPCMBuffer(pcmFormat: AVAudioFormat(standardFormatWithSampleRate: 16000, channels: 1)!, frameCapacity: 320)!
+        sound.frameLength = 320
+        for i in 0..<320 { sound.floatChannelData![0][i] = level }
+        _ = ear.hears(sound)
+    }
+    hear(0.001)
+    precondition(!ear.settleSound(), "the quiet of the room asks for no answer")
+    hear(0.1)
+    hear(0.001)
+    precondition(ear.settleSound() && !ear.settleSound(), "a short word is answered for once")
     let phonemes = Set(SFCustomLanguageModelData.supportedPhonemes(locale: Locale(identifier: "pt-BR")))
     precondition(
         phonemes.isEmpty
