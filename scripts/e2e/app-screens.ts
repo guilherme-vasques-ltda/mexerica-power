@@ -11,7 +11,7 @@ import type { Locator, Page } from 'playwright-core'
 const RAIL = '[data-app-rail]'
 /** What the app says when something broke, whatever the screen. */
 const BROKEN =
-  /Renderer crash recovery|Something went wrong|could not be shown|Request failed|Item not found|is not available on this server|\bundefined\b|\[object Object\]/iu
+  /Renderer crash recovery|Something went wrong|could not be shown|Request failed|Item not found|is(?: not|n’t) available on this server|\bundefined\b|\[object Object\]/iu
 /** These open a menu, a search or another window over the screen rather than a screen. */
 const NOT_A_SCREEN = /^(Search|Skyberga)/u
 
@@ -46,32 +46,54 @@ async function settled(page: Page) {
 /** Everything that opens a list on this screen must open one; nothing is chosen in it. */
 async function listsOpen(page: Page, within: Locator): Promise<string[]> {
   const dead: string[] = []
+  const kinds = new Set<string>()
   const openers = within.locator(
     'button[aria-haspopup]:visible:enabled, [role="combobox"]:visible:enabled, select:visible:enabled',
   )
 
-  for (const opener of await openers.all()) {
-    const name = await opener.evaluate(
-      (node) => node.getAttribute('aria-label') ?? (node.textContent?.trim() || node.tagName),
-    )
+  // A notice stays over the corner of the screen until the person closes it.
+  const notices = page.locator('button[aria-label="Dismiss"]:visible')
 
+  for (const opener of await openers.elementHandles()) {
+    for (const notice of await notices.all()) await notice.click({ timeout: 2_000 }).catch(() => {})
+    // A list opened before may have taken this one off the screen.
+    if (!(await opener.isVisible())) continue
+    const { name, tag } = await opener.evaluate((node) => ({
+      name: node.getAttribute('aria-label') ?? (node.textContent?.trim() || node.tagName),
+      tag: node.tagName,
+    }))
+    // One slot of a calendar stands for all of them.
+    const kind = name.split(' · ')[0]!
+
+    if (kinds.has(kind)) continue
+    kinds.add(kind)
     // The system draws the list of a plain select, out of the page's sight.
-    if (name === 'SELECT' || (await opener.evaluate((node) => node.tagName)) === 'SELECT') {
-      if ((await opener.locator('option').count()) === 0) dead.push(`${name} has nothing to choose`)
+    if (tag === 'SELECT') {
+      if ((await opener.$$('option')).length === 0) dead.push(`${name} has nothing to choose`)
       continue
     }
-    const opened = () =>
-      page
-        .locator('[role="menu"]:visible, [role="listbox"]:visible, [role="dialog"]:visible')
-        .first()
-        .waitFor({ timeout: 5_000 })
+    const lists = page.locator(
+      '[role="menu"]:visible, [role="listbox"]:visible, [role="dialog"]:visible',
+    )
+    const before = await lists.count()
 
-    await opener
-      .click({ timeout: 5_000 })
-      .then(opened)
-      .catch(() => dead.push(name))
-    await page.keyboard.press('Escape')
-    await page.waitForTimeout(300)
+    try {
+      await opener.click({ timeout: 5_000 })
+      await until('the list to open', async () => (await lists.count()) > before, 5_000)
+    } catch {
+      dead.push(`"${name}" did not open`)
+      continue
+    }
+    await until(
+      'the list to close',
+      async () => {
+        await page.keyboard.press('Escape')
+        await page.waitForTimeout(300)
+
+        return (await lists.count()) <= before
+      },
+      5_000,
+    ).catch(() => dead.push(`"${name}" did not close`))
   }
 
   return dead
@@ -111,7 +133,7 @@ async function look(page: Page, { open, mark, area }: Visit, marks: Locator) {
 
   if (others.length > 0) wrong.push(`"${others.join('", "')}" is still marked as the one in view`)
   if (mark && !marked.includes(mark)) wrong.push('its button is not marked as the one in view')
-  wrong.push(...(await listsOpen(page, area)).map((name) => `"${name}" did not open`))
+  wrong.push(...(await listsOpen(page, area)))
   page.off('pageerror', note)
   wrong.push(...errors.map((error) => `error: ${error}`))
   for (const one of wrong) console.log(`    wrong: ${one}`)
@@ -128,6 +150,9 @@ const fail = (seen: Seen[]) => {
 }
 
 const mainOf = (page: Page) => page.getByRole('main').filter({ visible: true }).last()
+
+/** The first line of the screen; below it, suggestions and hours change by themselves. */
+const titleOf = async (page: Page) => (await mainOf(page).innerText()).trim().split('\n')[0]!
 
 /** The screens of the column of icons, the top bar and the profile menu; Back leaves each one. */
 export async function screensArea({ app, step }: AreaContext) {
@@ -152,7 +177,8 @@ export async function screensArea({ app, step }: AreaContext) {
     ...others,
     {
       name: 'Control tower',
-      mark: undefined,
+      // It opens beside Berga's conversation.
+      mark: 'Conversations',
       open: () =>
         page
           .getByRole('banner')
@@ -164,8 +190,14 @@ export async function screensArea({ app, step }: AreaContext) {
   ]
   const seen: Seen[] = []
 
+  // The start screen changes with the list beside it, so Back needs a conversation to return to.
+  await step("Open Berga's conversation", async () => {
+    await page.getByRole('button', { name: 'Chat with Berga' }).first().click()
+    await page.getByRole('textbox', { name: /^Message/u }).waitFor()
+  })
   for (const { name, mark, open } of visits) {
-    const before = await settled(page)
+    await settled(page)
+    const before = await titleOf(page)
 
     await step(`Open ${name}`, async () => {
       seen.push({
@@ -173,9 +205,21 @@ export async function screensArea({ app, step }: AreaContext) {
         wrong: await look(page, { open, mark, area: mainOf(page) }, marks),
       })
     })
-    await page.getByRole('button', { name: 'Back', exact: true }).first().click()
-    if ((await settled(page)).slice(0, 300) !== before.slice(0, 300))
-      seen.push({ screen: name, wrong: ['Back did not return to the screen from before'] })
+    await step(`Go back from ${name}`, async () => {
+      const backward = page.getByRole('button', { name: 'Back', exact: true }).first()
+
+      await backward.click()
+      await settled(page)
+      // A panel beside a conversation closes first.
+      if ((await titleOf(page)) !== before && (await backward.isEnabled())) {
+        await backward.click()
+        await settled(page)
+      }
+      const now = await titleOf(page)
+
+      if (now !== before)
+        seen.push({ screen: name, wrong: [`Back led to "${now}", not "${before}"`] })
+    })
     await open()
   }
   fail(seen)
@@ -184,7 +228,9 @@ export async function screensArea({ app, step }: AreaContext) {
 export async function settingsPagesArea({ app, step }: AreaContext) {
   const { page } = app
   const back = page.getByRole('button', { name: 'Back to app', exact: true })
-  const before = await settled(page)
+
+  await settled(page)
+  const before = await titleOf(page)
 
   await step('Open Settings and ask for the complete list', async () => {
     await openSettings(app)
@@ -199,7 +245,7 @@ export async function settingsPagesArea({ app, step }: AreaContext) {
   const marks = nav.locator('[aria-current="page"]')
   const seen: Seen[] = []
 
-  for (const name of names)
+  for (const name of names) {
     await step(`Open Settings, ${name}`, async () => {
       const button = nav.getByRole('button', { name, exact: true }).first()
       const visit = { open: () => button.click(), mark: name, area: mainOf(page) }
@@ -212,10 +258,30 @@ export async function settingsPagesArea({ app, step }: AreaContext) {
           .click()
       seen.push({ screen: `Settings, ${name}`, wrong: await look(page, visit, marks) })
     })
+    const rows = mainOf(page).locator('li > button:not([role]):visible')
+
+    for (let row = 0; row < (await rows.count()); row++) {
+      const inner = await rows.nth(row).locator('span > span').first().innerText()
+
+      await step(`Open Settings, ${name}, ${inner}`, async () => {
+        const visit = { open: () => rows.nth(row).click(), mark: name, area: mainOf(page) }
+
+        seen.push({
+          screen: `Settings, ${name}, ${inner}`,
+          wrong: await look(page, visit, marks),
+        })
+      })
+      await nav.getByRole('button', { name, exact: true }).first().click()
+      await settled(page)
+    }
+  }
   await step('Go back to the app: the screen from before is there', async () => {
     await back.click()
-    if ((await settled(page)).slice(0, 300) !== before.slice(0, 300))
-      seen.push({ screen: 'Back to app', wrong: ['it did not return to the screen from before'] })
+    await settled(page)
+    const now = await titleOf(page)
+
+    if (now !== before)
+      seen.push({ screen: 'Back to app', wrong: [`it led to "${now}", not "${before}"`] })
   })
   fail(seen)
 }
