@@ -624,13 +624,13 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('guest folders on MongoDB', () =>
       await invite({ name: 'Ari', rights: PRESETS.comment, limits: { daily: 1 } }),
     )
     const other = await accept(await invite({ name: 'Lee', rights: PRESETS.comment }))
-    let link = ''
 
     for (let i = 0; i < 2; i++) {
       const list = await visitor(guest.path, guest)
 
       expect(list.status).toBe(200)
-      link = fileLink(await list.text())
+      const link = fileLink(await list.text())
+
       expect((await visitor(link, guest)).status).toBe(200)
     }
     expect((await send(guest, 'Private feedback')).status).toBe(303)
