@@ -1,6 +1,7 @@
 import { t } from '../../i18n'
 
 import { BaseTile } from './BaseTile'
+import { CloudStatusRetry } from './CloudStatusRetry'
 import { hoursAndMinutes } from './hours'
 
 import type { useCloudBaseChoice } from './useCloudBaseChoice'
@@ -10,7 +11,9 @@ export function CloudBaseChoice({
   chosen,
   choose,
   availability,
+  retry,
 }: ReturnType<typeof useCloudBaseChoice>) {
+  if (retry) return <CloudStatusRetry onRetry={retry} />
   if (!offered || !availability) return null
 
   return (
@@ -19,7 +22,7 @@ export function CloudBaseChoice({
         type="button"
         aria-pressed={chosen}
         onClick={choose}
-        className={`flex w-full items-start gap-3 rounded-lg border px-3.5 py-3 text-left transition-colors hover:bg-state-hover ${chosen ? 'border-line-brand' : 'border-line-control'}`}
+        className={`flex w-full items-start gap-3 rounded-lg border px-3.5 py-3 text-start transition-colors hover:bg-state-hover ${chosen ? 'border-line-brand' : 'border-line-control'}`}
       >
         <BaseTile />
         <span className="min-w-0">

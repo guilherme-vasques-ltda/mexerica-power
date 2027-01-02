@@ -1,3 +1,4 @@
+import { useMutation } from '@tanstack/react-query'
 import { Ellipsis, Moon } from 'lucide-react'
 import { useState } from 'react'
 
@@ -6,7 +7,6 @@ import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { Button } from '../../components/ui/button'
 import { InlineRename } from '../../components/ui/inline-rename'
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from '../../components/ui/menu'
-import { toast } from '../../components/ui/toast'
 import { RUNTIME_INSTANCES_CHANGED } from '../../hooks/useRuntimeInstances'
 import { locale, t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
@@ -14,6 +14,7 @@ import { queryClient } from '../../lib/query/client'
 import { baseState } from './base-state'
 import { BaseTile } from './BaseTile'
 import { cloudWorkKey, useCloudWorkStatus } from './cloud-work'
+import { CloudStatusRetry } from './CloudStatusRetry'
 import { ComputerName, ComputerStatus } from './ComputerDetails'
 import { hoursAndMinutes } from './hours'
 
@@ -37,7 +38,7 @@ export function CloudBaseSection({
   onChanged: () => void
   onOpenConversation?: (sessionId: string) => void
 }) {
-  const { data } = useCloudWorkStatus(teamId)
+  const { data, isError, refetch } = useCloudWorkStatus(teamId)
   const base = data?.availability.base
 
   if (!base && !device) return null
@@ -59,6 +60,7 @@ export function CloudBaseSection({
         onChanged={changed}
         onOpenConversation={onOpenConversation}
       />
+      {isError && <CloudStatusRetry onRetry={() => void refetch()} />}
       <p className="text-xs text-tertiary">
         {t(
           'Other Tasks in the cloud each use a new computer of their own. Those are not listed here.',
@@ -88,14 +90,10 @@ function BaseCard({
   const [renaming, setRenaming] = useState(false)
   const [removing, setRemoving] = useState(false)
   const task = base?.lastTaskId
-  const remove = async () => {
-    try {
-      await api.deviceRemove(deviceId, teamId)
-      onChanged()
-    } catch (error) {
-      toast.apiError(t('Could not remove computer'), error)
-    }
-  }
+  const remove = useMutation(
+    { mutationFn: () => api.deviceRemove(deviceId, teamId), onSuccess: onChanged },
+    queryClient,
+  )
 
   return (
     <div
@@ -170,7 +168,10 @@ function BaseCard({
         }
         destructive
         confirmLabel={t('Remove and delete files')}
-        onConfirm={remove}
+        // A failure stays in the dialog, which says it and lets the person try again.
+        onConfirm={async () => {
+          await remove.mutateAsync()
+        }}
         onClose={() => setRemoving(false)}
       />
     </div>

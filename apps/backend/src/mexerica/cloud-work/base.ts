@@ -67,6 +67,9 @@ const ownerOf = ({ teamId, userId }: Person): CloudWorkOwner => ({
 const deviceOf = (userId: string) =>
   agentDevices().findOne({ userId, 'cloudWork.workId': baseWork(userId) })
 
+/** One each, so a base in another team also stands in the way of a new one. */
+export const hasCloudBase = async (userId: string) => (await deviceOf(userId)) !== null
+
 /** Since when its disk has only the provider's word. */
 const restingSince = async (row: CloudMachine) =>
   ((await lastSpans(row._id)).on?.to ?? row.createdAt).getTime()

@@ -33,8 +33,17 @@ const remove = mock(async () => ({ ok: true }))
 
 Object.assign(dom, { api: { mexericaProjects: asked, deviceRemove: remove } })
 mock.module('../../components/ui/alert-dialog', () => ({
-  AppAlertDialog: (props: { open: boolean; onConfirm: () => void; confirmLabel: string }) =>
-    props.open ? <button onClick={props.onConfirm}>{props.confirmLabel}</button> : null,
+  AppAlertDialog: (props: {
+    open: boolean
+    onConfirm: () => Promise<void>
+    onClose: () => void
+    confirmLabel: string
+  }) =>
+    props.open ? (
+      <button onClick={() => void props.onConfirm().then(props.onClose, () => {})}>
+        {props.confirmLabel}
+      </button>
+    ) : null,
 }))
 mock.module('../../components/ui/menu', () => {
   const Plain = ({ children }: { children?: ReactNode }) => <div>{children}</div>
@@ -123,6 +132,7 @@ test('a base is made only after the person chooses it and confirms', async () =>
 test('it is not offered twice, nor where the cloud is off or outside the plan', async () => {
   const off = [
     { available: true, hoursLeft: 6, base },
+    { available: true, hoursLeft: 6, baseElsewhere: true },
     { available: false, reason: 'off', hoursLeft: 0 },
     { available: false, reason: 'no_plan', hoursLeft: 0 },
   ]
@@ -165,6 +175,37 @@ test('who left its team can only remove it', async () => {
       assert.equal(button(view, 'Rename'), undefined)
       assert.equal(button(view, 'Open last Task'), undefined)
       assert.ok(button(view, 'Remove'))
+    },
+  )
+})
+
+test('a removal that fails stays open to try again', async () => {
+  availability = { available: true, hoursLeft: 6, base }
+  remove.mockImplementationOnce(async () => {
+    throw new Error('offline')
+  })
+  await withView(<CloudBaseSection teamId="team" onChanged={() => {}} />, async (view) => {
+    await press(view, 'Remove')
+    await press(view, 'Remove and delete files')
+    assert.ok(button(view, 'Remove and delete files'))
+    await press(view, 'Remove and delete files')
+    assert.equal(remove.mock.calls.length, 2)
+    assert.equal(button(view, 'Remove and delete files'), undefined)
+  })
+})
+
+test('without the cloud status it still shows the base, says so and offers a retry', async () => {
+  queryClient.setDefaultOptions({ queries: { retry: false } })
+  asked.mockImplementation(async () => ({ ok: false, status: 400, message: 'no' }) as never)
+  const device = { deviceId: 'd', label: 'Mine', platform: 'linux' }
+
+  await withView(
+    <CloudBaseSection teamId="team" device={device} onChanged={() => {}} />,
+    async (view) => {
+      await act(async () => new Promise((done) => setTimeout(done, 20)))
+      assert.match(view.textContent ?? '', /Mine/u)
+      assert.match(view.textContent ?? '', /Could not check Mexerica Cloud/u)
+      assert.ok(button(view, 'Try again'))
     },
   )
 })

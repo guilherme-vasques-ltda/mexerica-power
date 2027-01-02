@@ -23,9 +23,12 @@ export type CloudBase = {
   atRisk?: string
 }
 
-export type CloudAvailability = { hoursLeft: number; base?: CloudBase } & (
-  { available: true } | { available: false; reason: 'off' | 'no_plan' | 'no_hours' | 'busy' }
-)
+export type CloudAvailability = {
+  hoursLeft: number
+  base?: CloudBase
+  /** Theirs is in another team: each person has one. */
+  baseElsewhere?: boolean
+} & ({ available: true } | { available: false; reason: 'off' | 'no_plan' | 'no_hours' | 'busy' })
 
 const WORK_STATES = ['starting', 'online', 'offline', 'unknown', 'failed'] as const
 
