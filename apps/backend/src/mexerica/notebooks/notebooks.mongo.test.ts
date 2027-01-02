@@ -26,6 +26,8 @@ import * as channelRouter from '@/mexerica/channel-router'
 import { settings, updatePreferences } from '@/mexerica/memory-control/settings'
 import * as encoder from '@/mexerica/memory-hybrid/encoder'
 import { DIMENSIONS } from '@/mexerica/memory-hybrid/rank'
+import { memoryReportStore } from '@/mexerica/support-tickets/test-doubles'
+import { proposeReport, REPORT_CARD } from '@/mexerica/support-tickets/tools'
 import { NOTEBOOK_DATA } from '@/mexerica/team-data/notebook-data'
 import { agent } from '@/routes/agent'
 import { persistPreviewTurnContext } from '@/routes/agent/chat-preview-prepare'
@@ -661,6 +663,74 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Signed-in notebooks on MongoDB',
     )
     expect((await tools.notebook_search!({})).isError).toBe(true)
     expect(await handlers(direct)).toEqual({})
+  })
+  test('/dev opens a draft card in the owner DM with memory on or paused', async () => {
+    const channel = (await agentConversations().findOne({ sessionId: direct }))!
+    const description = 'Synthetic example: opening a sample tab left it blank.'
+    const quiet = spyOn(channelRouter, 'addressedAgents').mockResolvedValue([])
+
+    try {
+      await postChannelMessage(channel, {
+        id: postId,
+        text: `/dev ${description}`,
+        metadata: sender,
+        signedIn: true,
+      })
+    } finally {
+      quiet.mockRestore()
+    }
+    const run = createAgentRun(owner, bot, 'live', undefined, { channelIds: [direct] })
+    const { store, docs } = memoryReportStore()
+    const cards: string[] = []
+
+    agentRuns.set(run.key, run)
+    try {
+      const turn = await stamp(direct)
+      const open = () =>
+        proposeReport(
+          turn,
+          { source: 'dev', title: 'Sample tab', description },
+          {
+            store,
+            now: () => new Date(0),
+            available: () => true,
+            publish: async (_ctx, frame) => {
+              if (frame.type === 'tool-input-available' && frame.toolName === REPORT_CARD)
+                cards.push(frame.toolName)
+            },
+          },
+        )
+
+      expect((await open()).isError).toBeFalsy()
+      await updatePreferences({ userId: owner, teamId }, { revision: 0, paused: true })
+      expect((await open()).isError).toBeFalsy()
+      expect(cards).toEqual([REPORT_CARD, REPORT_CARD])
+      expect(docs.map(({ status }) => status)).toEqual(['proposed', 'proposed'])
+
+      for (const patch of [
+        { 'claudeCodePreviewContext.activeScheduledTriggerId': 'schedule' },
+        { parentSessionId: task },
+      ]) {
+        await agentConversations().updateOne({ sessionId: bot }, { $set: patch })
+        expect((await open()).isError).toBe(true)
+        await agentConversations().updateOne(
+          { sessionId: bot },
+          { $unset: Object.fromEntries(Object.keys(patch).map((key) => [key, ''])) },
+        )
+      }
+      await agentConversations().updateOne({ sessionId: direct }, { $set: { group: true } })
+      expect((await open()).isError).toBe(true)
+      await agentConversations().updateOne(
+        { sessionId: direct },
+        { $unset: { group: '' }, $set: { guestAgentIds: [task] } },
+      )
+      expect((await open()).isError).toBe(true)
+      expect(cards).toHaveLength(2)
+      expect(docs).toHaveLength(2)
+    } finally {
+      run.releaseOwnership()
+      agentRuns.delete(run.key)
+    }
   })
   test('channel search is read-only and never discloses a private notebook', async () => {
     await add(bot, owner, 'private')

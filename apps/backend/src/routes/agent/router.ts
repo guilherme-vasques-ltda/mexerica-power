@@ -12,7 +12,7 @@ import { stockDenial } from '@/mexerica/cloud-binding/gate'
 import { isBotTopicSession } from '@/mexerica/bot-topics/root'
 import { requireAuth } from '@/middleware/auth'
 
-import { refuseExternalRecord } from './external-record-gate'
+import { requireConversationRouteAccess } from './conversation-route-access'
 
 import type { AgentDevice } from '@/lib/agent/devices/store'
 import type { NuphosUser } from '@/lib/identity'
@@ -128,4 +128,4 @@ agent.use('/conversations/:sessionId/*', async (c, next) => {
 // Mexerica (MEP-1574): an agent's token reaches nothing inside a reserved Bot's boundary.
 agent.use('/conversations/:sessionId/*', reservedRouteGuard)
 agent.use('/conversations/:sessionId', reservedRouteGuard)
-agent.use('/conversations/:sessionId/*', refuseExternalRecord)
+agent.use('/conversations/:sessionId/*', requireConversationRouteAccess)

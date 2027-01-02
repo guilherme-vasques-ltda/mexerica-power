@@ -18,7 +18,7 @@ type DriverDeps = {
   rejected?: typeof markBoxAccountKeyRejected
 }
 
-const live: DriverDeps = {
+export const live: DriverDeps = {
   key: async (teamId, id, provider) => {
     const account = await findBoxAccount(teamId, id)
 

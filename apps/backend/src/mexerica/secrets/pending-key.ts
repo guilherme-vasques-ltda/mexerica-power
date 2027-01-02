@@ -36,13 +36,17 @@ const STARTS = [
 ]
 // Invisible characters count: the scanner reads through them.
 const KEY_CHARACTER = /[\w./+=~\-\p{Cf}\p{Default_Ignorable_Code_Point}]/u
-const KEY_START = new RegExp(String.raw`\b(?:${STARTS.join('|').replaceAll('.', '[.]')})`)
+// As in the scanner, a key may follow a name and an underscore.
+const NOT_IN_WORD = '(?<![A-Za-z0-9])'
+const KEY_START = new RegExp(
+  String.raw`${NOT_IN_WORD}(?:${STARTS.join('|').replaceAll('.', '[.]')})`,
+)
 const LAST_WORD = /(?<!\w)\w[\w-]*$/
 const AWS_VALUE = new RegExp(
-  String.raw`(?:\b(?:${AWS_NAMES.join('|')})|secret_?access_?key)\\?["']?\s*(?:=>|[=:])?\s*\\?["']?[a-z0-9/+=]*$`,
+  String.raw`(?:${NOT_IN_WORD}(?:${AWS_NAMES.join('|')})|secret_?access_?key)\\?["']?\s*(?:=>|[=:])?\s*\\?["']?[a-z0-9/+=]*$`,
   'i',
 )
-const BEARER_VALUE = /\bBearer\s+[^\s"']*$/
+const BEARER_VALUE = /(?<![A-Za-z0-9])Bearer\s+[^\s"']*$/
 // A Telegram bot token opens with a number, and nothing marks where that number begins.
 const TELEGRAM_VALUE = /(?<!\d)\d{1,16}(?:(?::|%3a)(?:A[\w-]*)?|%3?)?$/i
 // The same token once something else follows it: only a whole one still counts.
@@ -138,12 +142,16 @@ function pendingStart(text: string, next = '', ended = false): number {
   if (key) starts.push(run + key.index)
   const word = LAST_WORD.exec(tail.slice(-NAME_REACH))?.[0]
 
-  if (
-    word &&
-    (STARTS.some((start) => start.startsWith(word)) ||
-      AWS_NAMES.some((name) => name.startsWith(word.toLowerCase())))
-  )
-    starts.push(text.length - word.length)
+  // The whole word, and what follows each underscore in it.
+  for (const { index } of word?.matchAll(/^|(?<=_)(?=[A-Za-z0-9])/g) ?? []) {
+    const opening = word!.slice(index)
+
+    if (
+      STARTS.some((start) => start.startsWith(opening)) ||
+      AWS_NAMES.some((name) => name.startsWith(opening.toLowerCase()))
+    )
+      starts.push(text.length - opening.length)
+  }
   const from = Math.max(0, run - NAME_REACH)
 
   for (const pattern of [AWS_VALUE, BEARER_VALUE]) {
@@ -173,5 +181,5 @@ export const onlyOpensKey = (text: string) =>
 export function wordContext(text: string): string {
   if (text.length <= NAME_REACH) return text
 
-  return text.slice(-NAME_REACH).replace(/^\w+/, (word) => '_'.repeat(word.length))
+  return text.slice(-NAME_REACH).replace(/^\w+/, (word) => word.replace(/[^_]/g, 'x'))
 }

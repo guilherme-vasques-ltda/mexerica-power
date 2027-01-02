@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client'
 
 import { analyzed, analyzing } from './analyzing'
 import { installing, shown } from './installing'
+import { trying } from './trying'
 
 const params = new URLSearchParams(location.search)
 const theme = params.get('theme') === 'dark' ? 'dark' : 'light'
@@ -190,6 +191,7 @@ const known: Record<string, (...args: unknown[]) => unknown> = {
       createdAt: day(9),
     })),
   ...installing,
+  ...trying,
   ...analyzing(() => skills.map(({ name }) => name)),
   localSetupSources: () => ({}),
   mexericaSkillPackCapabilities: () => false,

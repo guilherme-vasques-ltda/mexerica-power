@@ -122,7 +122,7 @@ export async function nuphosSyncRuntimeSkills(params, run) {
 
     globalThis.nuphosRefreshSkills = (agent) => team.sync(5_000, agent)
 
-    return { synced: Promise.resolve(team.synced), skills: team.names() }
+    return { synced: Promise.resolve(team.synced), skills: team.names(), folder: team.folder }
   }
   const personal = path.join(home, 'personal-skills')
   const skills = path.join(personal, '.claude', 'skills')
@@ -198,7 +198,7 @@ export async function nuphosSyncRuntimeSkills(params, run) {
       personal,
     ]
 
-  return { synced: Promise.resolve(team.synced), skills: team.names() }
+  return { synced: Promise.resolve(team.synced), skills: team.names(), folder: team.folder }
 }
 
 // Run inside the native adapter once a session has discovered its controls,
