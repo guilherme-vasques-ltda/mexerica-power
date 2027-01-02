@@ -5,18 +5,16 @@ description: Orientation to the Mexerica monorepo and a task-to-page routing map
 tags: [quickstart, overview, navigation]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-01T18:49:58.420Z
+    at: 2027-01-02T05:09:57.892Z
 sources:
-  - id: openwiki-source-23775c3de52f3ab95a13cb8b
-    resource: repo://README.md
   - id: openwiki-source-18ea51f591fdac987766ed92
     resource: repo://apps/backend/src/config/mexerica-personal-areas.test.ts
   - id: openwiki-source-db840d7b617c81380413682c
     resource: repo://apps/backend/src/mexerica/computer-wait/store.ts
-  - id: openwiki-source-d5c45bc60dd8407bf05f6212
-    resource: repo://apps/backend/src/mexerica/plugins/README.md
   - id: openwiki-source-56a7bc552b4733125090a028
     resource: repo://apps/backend/src/mexerica/plugins/overview.mongo.test.ts
+  - id: openwiki-source-d5c45bc60dd8407bf05f6212
+    resource: repo://apps/backend/src/mexerica/plugins/README.md
   - id: openwiki-source-291d23556f8f34b941c08cb8
     resource: repo://apps/backend/src/mexerica/projects/schema.ts
   - id: openwiki-source-f1fedb2db128dbfbdec20d1e
@@ -47,6 +45,8 @@ sources:
     resource: repo://docs/mexerica/engine-vps.md
   - id: openwiki-source-f6bdc63133f5484c3eb22ed9
     resource: repo://packages/skyberga/README.md
+  - id: openwiki-source-23775c3de52f3ab95a13cb8b
+    resource: repo://README.md
   - id: openwiki-source-c781c6131274697ff120e65d
     resource: repo://scripts/dev.ts
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
@@ -118,6 +118,11 @@ For refreshes and evidence checks see [Maintaining the code wiki](../docs/mexeri
   cites the files behind each statement.
 
 ## Mexerica feature map
+
+Each product feature has its own page in [features](features/index.md):
+[Cloud computers](features/cloud-computers.md), [Engine](features/engine.md),
+[Pages](features/pages.md), [Projects](features/projects.md),
+[Skyberga](features/skyberga.md) and [Web client](features/web-client.md).
 
 Compare [private tasks, people and notes](architecture/system-overview.md#personal-areas)
 with [tasks shared by two people](architecture/system-overview.md#human-shared-tasks).
