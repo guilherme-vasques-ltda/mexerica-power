@@ -6,7 +6,6 @@ import { channelIdOf } from '@/lib/agent/channel-wake'
 import { takeUnstarted } from '@/lib/agent/lost-prompt'
 import { requeueTurnQueue } from '@/lib/agent/session-released'
 import { sessionsByConversation } from '@/lib/claude-code-preview/agent-chat-registry'
-import { limitCutTurn, memoryCutTurn } from '@/lib/claude-code-preview/runtime-refusal'
 import { logError, logEvent } from '@/lib/observability'
 import { continuesByItself, mayContinue } from '@/mexerica/limit-continuation/continue'
 import { noteFor, REQUEST, timesCut } from '@/mexerica/limit-continuation/note'
@@ -36,6 +35,12 @@ export type Cut = {
   /** Tools it ran, or tried to. */
   tools: number
 }
+
+/**
+ * How the runtime ends a turn whose agent is gone (openab-core/src/adapter.rs). Any other failure,
+ * as an AI that refused, would only fail the same again, and Pi may have left its proof.
+ */
+const AGENT_GONE = /^Agent process (?:exited unexpectedly|died)$/u
 
 /** What the person sent besides words does not go along, so they are asked instead. */
 const hasFiles = (message: PendingUserMessage) =>
@@ -104,7 +109,7 @@ export async function answerAgain(
   cut: Cut,
   error: unknown,
 ): Promise<string | undefined> {
-  if (!(error instanceof Error) || memoryCutTurn(error) || limitCutTurn(error)) return undefined
+  if (!(error instanceof Error) || !AGENT_GONE.test(error.message)) return undefined
   const message = answerable(cut)
   const session = sessionsByConversation.get(`${turn.teamId}:${turn.sessionId}`)
 

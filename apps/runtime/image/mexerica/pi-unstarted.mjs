@@ -17,6 +17,7 @@ import { fileURLToPath } from 'node:url'
 export const PI_UNSTARTED = fileURLToPath(import.meta.url)
 export const UNSTARTED_META = 'ai.nuphos/unstartedMarker'
 
+const CUT = new Set(['aborted', 'error'])
 const named = (agentDir) => join(agentDir, 'mexerica-unstarted')
 
 /** Names the marker of the prompt about to go to Pi; none leaves that prompt without proof. */
@@ -89,9 +90,11 @@ export default function unstarted(pi) {
       }
     }
   })
-  // An answer that ended needs no proof. One cut short keeps it: Pi also ends so when the program that
-  // started it is gone. A Stop takes the proof away by itself (undelivered_prompts.rs).
+  // An answer that ended needs no proof. One cut short keeps it: Pi also ends so when what runs beside
+  // it goes first, be it the program that started it or its way to the AI. The server asks for the
+  // proof only when Pi is gone, and a Stop takes it away by itself (undelivered_prompts.rs).
   pi.on('agent_end', ({ messages = [] }) => {
-    if (messages.findLast(({ role }) => role === 'assistant')?.stopReason !== 'aborted') forget()
+    const last = messages.findLast(({ role }) => role === 'assistant')
+    if (!CUT.has(last?.stopReason)) forget()
   })
 }

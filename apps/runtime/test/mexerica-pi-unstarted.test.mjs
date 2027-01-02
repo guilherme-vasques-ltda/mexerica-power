@@ -53,19 +53,21 @@ test('an answer that ended, or one the person added to, leaves no proof', () => 
   assert.equal(on.tool_call({ toolName: 'read' }), undefined)
 })
 
-test('an answer cut short as Pi lost its parent keeps the proof, and still runs no tool without it', () => {
-  const cut = { messages: [{ role: 'user' }, { role: 'assistant', stopReason: 'aborted' }] }
+test('an answer cut short as what ran beside Pi went first keeps the proof, and still runs no tool without it', () => {
+  const end = (stopReason) =>
+    on.agent_end({ messages: [{ role: 'user' }, { role: 'assistant', stopReason }] })
 
-  start()
-  on.agent_end(cut)
-  assert.ok(existsSync(marker))
-  rmSync(marker)
-  assert.equal(on.tool_call({ toolName: 'bash' }).block, true)
-  for (const stopReason of ['stop', 'error']) {
+  // Its parent is gone, or its way to the AI is.
+  for (const stopReason of ['aborted', 'error']) {
     start()
-    on.agent_end({ messages: [{ role: 'assistant', stopReason }] })
-    assert.ok(!existsSync(marker))
+    end(stopReason)
+    assert.ok(existsSync(marker), stopReason)
+    rmSync(marker)
+    assert.equal(on.tool_call({ toolName: 'bash' }).block, true)
   }
+  start()
+  end('stop')
+  assert.ok(!existsSync(marker))
 })
 
 test('a name is for one prompt alone, and an older runtime gives none', () => {

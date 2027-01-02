@@ -348,11 +348,11 @@ test('a send held for its computer goes on the same way once the computer took i
 })
 
 /** The agent's program closed while it answered. `proof`: it left word that it had begun no tool. */
-function crashes(proof: boolean) {
+function crashes(proof: boolean, message = 'Agent process exited unexpectedly') {
   const claimed: string[] = []
 
   silent = true
-  limit = () => new OpenAbRpcError('agent process exited', -32603)
+  limit = () => new OpenAbRpcError(message, -32603)
   sessionsByConversation.set(`team-limit:${SESSION}`, {
     openabSessionId: 'sess-1',
     client: {
@@ -398,6 +398,13 @@ for (const source of ['app', 'agent.thread'])
     )
     expect(lastNotice()).not.toContain('answers again by itself')
   })
+
+test('a failure of an agent still there is told, and its proof is not even asked for', async () => {
+  const claimed = crashes(true, 'The model provider refused the request')
+
+  expect(await untilSettled('pi', asked('app'), false)).toHaveLength(1)
+  expect(claimed).toEqual([])
+})
 
 test('without proof, after a tool, after a Stop, with a file or switched off, nothing is asked again', async () => {
   const once = async (message = asked('app')) => (await untilSettled('pi', message, false)).length
