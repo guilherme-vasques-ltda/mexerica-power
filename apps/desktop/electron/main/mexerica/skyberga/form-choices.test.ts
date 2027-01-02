@@ -38,6 +38,7 @@ async function run(calls: object[][], chosen: (mac: FakeMac) => void = () => {})
     option('AXRadioButton', 'sábado'),
     option('AXCheckBox', 'perto da janela'),
     option('AXButton', 'Próximo'),
+    option('AXButton', 'Agora não'),
     {
       role: 'AXButton',
       label: 'Reservar',
@@ -82,6 +83,27 @@ test('choosing an option between the fields and the button keeps the form', asyn
       JSON.stringify(between),
     )
   assert.deepEqual(await run([FIELDS, [radio, SEND]]), { asks: 1, sent: 1, reason: undefined })
+})
+
+test('a notice sent away in between keeps the form, unless it changed what was typed', async () => {
+  const notice = { action: 'click', role: 'AXButton', label: 'Agora não', what: 'other' }
+
+  for (const calls of [
+    [FIELDS, [notice], [SEND]],
+    [FIELDS, [notice, SEND]],
+    [FIELDS, [notice], [FIELDS[1]!, radio], [SEND]],
+    [FIELDS, [notice, FIELDS[1]!, radio, SEND]],
+  ])
+    assert.deepEqual(
+      await run(calls),
+      { asks: 1, sent: 1, reason: undefined },
+      JSON.stringify(calls),
+    )
+  const wiped = await run([FIELDS, [notice], [SEND]], (now) => {
+    now.windows.Safari!.controls.find(({ label }) => label === 'Name')!.value = 'Bia'
+  })
+
+  assert.deepEqual([wiped.asks, wiped.sent], [0, 0])
 })
 
 test('an option that changes what was typed, or another button in between, sends nothing', async () => {
