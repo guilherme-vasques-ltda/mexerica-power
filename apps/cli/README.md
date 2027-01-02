@@ -35,8 +35,10 @@ For whoever runs a server's stock of cloud computers, not for people's own compu
 enrolls with a one-time code that lasts 10 minutes, keeps its own key, reports its health and
 opens no port. While in stock it belongs to no team and runs nothing the server sends. Within a
 minute of a team getting it, it joins by itself and starts that team's Agents, as the user
-`mexerica-agent`: without administrator rights and without access to the machine's own key. On OpenCode, they may run
-commands there, each approved by a person in the conversation. On an empty Ubuntu 24.04 or Debian 12 or 13 x86_64 server, as root, with `install-machine.sh` beside
+`mexerica-agent`: without administrator rights and without access to the machine's own key. On
+OpenCode they may run commands there: each asks in the conversation, unless the person turned on
+Full Access, and a destructive one always asks. On an empty Ubuntu 24.04 or Debian 12 or 13 x86_64
+server, as root, with `install-machine.sh` beside
 `install.sh`:
 
 ```sh
