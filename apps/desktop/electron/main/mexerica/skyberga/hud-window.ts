@@ -3,15 +3,15 @@ import { createRequire } from 'node:module'
 import { isAbsolute } from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
 
-import { appearanceArgs } from './window-appearance.ts'
-
 import { createBarPlace } from './bar-place.ts'
 import { createBarRoom } from './bar-room.ts'
 import { fitPanel, hasSize } from './panel-fit.ts'
 import { createPointerForwardingGate } from './pointer-forwarding-gate.ts'
-import { type GiveBack, letKeyboardGo } from './windows.ts'
+import { appearanceArgs } from './window-appearance.ts'
+import { letKeyboardGo } from './windows.ts'
 
 import type { BarPlaceOptions } from './bar-place.ts'
+import type { GiveBack } from './windows.ts'
 import type { BarMove } from '../../../../../../packages/skyberga/src/bar.ts'
 import type { BrowserWindow, BrowserWindowConstructorOptions, Point, Rectangle } from 'electron'
 
