@@ -8,6 +8,7 @@ import external from '../external-mcp/copy.json'
 import { GUEST_FOLDER_PATH, MAX_MESSAGE_LENGTH } from './contract'
 import copyJson from './guest-copy.json'
 import { balance } from './quota'
+import { versionKey } from './version'
 
 import type { GuestMessage, PublishedGuestFile } from './contract'
 import type { Share, Version } from './store'
@@ -53,12 +54,13 @@ export const entryPage = (lang: SupportedLanguage, share: Share) =>
     <form method="post"><button type="submit">${say(lang, 'enter')}</button></form>`,
   )
 
-const fileList = (lang: SupportedLanguage, share: Share, files: PublishedGuestFile[]) => {
-  const items = files
+const fileList = (lang: SupportedLanguage, share: Share, version: Version) => {
+  const key = encodeURIComponent(versionKey(version))
+  const items = version.files
     .map(({ path, previousPath }, index) => {
       const name = previousPath ? `${bdi(previousPath)} → ${bdi(path)}` : bdi(path)
       const item = share.rights.content
-        ? `<a href="${folderUrl(share._id)}/files/${index}">${name}</a>`
+        ? `<a href="${folderUrl(share._id)}/files/${index}?v=${key}">${name}</a>`
         : name
 
       return `<li style="overflow-wrap:anywhere">${item}</li>`
@@ -70,15 +72,21 @@ const fileList = (lang: SupportedLanguage, share: Share, files: PublishedGuestFi
     : `<p>${escapeHtml(drive[lang].empty)}</p>`
 }
 
-export function listPage(lang: SupportedLanguage, share: Share, version: Version | null) {
+export function listPage(
+  lang: SupportedLanguage,
+  share: Share,
+  version: Version | null,
+  updated: boolean,
+) {
+  const alert = updated ? `<p class="scope" role="status">${say(lang, 'folderChanged')}</p>` : ''
   const files = version
-    ? `<p>${say(lang, 'updated', { date: bdi(utc(lang, version.publishedAt)) })}</p>${fileList(lang, share, version.files)}`
+    ? `<p>${say(lang, 'updated', { date: bdi(utc(lang, version.publishedAt)) })}</p>${fileList(lang, share, version)}`
     : `<p>${say(lang, 'empty')}</p>`
   const messages = share.rights.comment
     ? `<a class="btn btn-secondary" href="${messagesUrl(share._id)}">${say(lang, 'messages')}</a>`
     : ''
 
-  return page(lang, bdi(share.title || share.name), files + messages)
+  return page(lang, bdi(share.title || share.name), alert + files + messages)
 }
 
 export function filePage(lang: SupportedLanguage, share: Share, file: PublishedGuestFile) {

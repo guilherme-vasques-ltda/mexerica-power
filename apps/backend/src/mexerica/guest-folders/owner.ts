@@ -7,7 +7,7 @@ import { AppError } from '@/lib/errors'
 import { teams } from '@/lib/identity/shared'
 import { findSecrets } from '@/lib/secrets/scan'
 
-import { ownerConversation, ownerMembership } from './access'
+import { ownerAccountAvailable, ownerConversation, ownerMembership } from './access'
 import { activityView, audit, messageView, ownerActor } from './audit'
 import {
   DEFAULT_LIMITS,
@@ -80,7 +80,8 @@ async function write<T>(
       { $inc: { guestFolderWrites: 1 } },
       { session },
     )
-    const conversation = fence.matchedCount && (await ownerConversation(scope, session))
+    if (!fence.matchedCount || !(await ownerAccountAvailable(scope, session))) throw missing()
+    const conversation = await ownerConversation(scope, session)
 
     if (!conversation) throw missing()
     saved = await change(session, new Date(), conversation.title)
@@ -109,7 +110,12 @@ export async function readFolder(scope: FolderScope): Promise<GuestFolderRespons
     activity: activity.map(activityView),
   }
 
-  if (!(await ownerMembership(scope)) || !(await ownerConversation(scope))) throw missing()
+  if (
+    !(await ownerMembership(scope)) ||
+    !(await ownerAccountAvailable(scope)) ||
+    !(await ownerConversation(scope))
+  )
+    throw missing()
 
   return view
 }
@@ -124,6 +130,7 @@ export async function publish(scope: FolderScope, input: GuestFile[]) {
       _id: scope.sessionId,
       files,
       publishedAt: now,
+      revision: randomUUID(),
       purgeAt: expiry(now, 90),
     }
 

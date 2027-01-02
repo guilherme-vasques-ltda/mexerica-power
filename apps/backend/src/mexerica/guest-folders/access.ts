@@ -1,8 +1,12 @@
+import { ObjectId } from 'mongodb'
+
 import { config } from '@/config'
 import { agentConversations } from '@/lib/agent/db/shared'
-import { withTransaction } from '@/lib/db'
+import { db, withTransaction } from '@/lib/db'
+import { users } from '@/lib/identity/shared'
 import { getTeamMembership } from '@/lib/identity/teams'
 import { outsideRequestReads } from '@/mexerica/request-reads/reads'
+import { fenceRow } from '@/mexerica/team-data/fence'
 
 import { audit, guestActor } from './audit'
 import {
@@ -18,14 +22,30 @@ import {
 import type { FolderScope, Share } from './store'
 import type { ClientSession } from 'mongodb'
 
-export const ownerConversation = (
+export async function ownerConversation(
   { teamId, ownerId, sessionId }: FolderScope,
   session?: ClientSession,
-) =>
-  agentConversations().findOne(
-    { sessionId, teamId, userId: ownerId, archivedAt: { $exists: false } },
-    { projection: { title: 1 }, session },
+) {
+  const filter = { sessionId, teamId, userId: ownerId, archivedAt: { $exists: false as const } }
+
+  if (session && !(await fenceRow(agentConversations(), filter, session))) return null
+
+  return agentConversations().findOne(filter, { projection: { title: 1 }, session })
+}
+
+export async function ownerAccountAvailable({ ownerId }: FolderScope, session?: ClientSession) {
+  const filter = { _id: new ObjectId(ownerId), deletedAt: { $exists: false as const } }
+  const account = session
+    ? await fenceRow(users(), filter, session)
+    : await users().findOne(filter, { projection: { _id: 1 } })
+
+  return (
+    Boolean(account) &&
+    !(await db()
+      .collection<{ _id: string; dueAt: Date }>('account_deletion_requests')
+      .findOne({ _id: ownerId, dueAt: { $lte: new Date() } }, { projection: { _id: 1 }, session }))
   )
+}
 
 export const ownerMembership = ({ ownerId, teamId }: FolderScope) =>
   outsideRequestReads(() => getTeamMembership(ownerId, teamId))
@@ -44,7 +64,13 @@ async function byCredential(id: string, value: string | undefined, field: HashFi
   const filter = { _id: id, [field]: credentialHash(value) }
   const share = await shares().findOne({ ...filter, ...activeAt(new Date()) })
 
-  if (!share || !(await ownerMembership(share)) || !(await ownerConversation(share))) return null
+  if (
+    !share ||
+    !(await ownerMembership(share)) ||
+    !(await ownerAccountAvailable(share)) ||
+    !(await ownerConversation(share))
+  )
+    return null
 
   // Rights and credentials can change while the owner and the conversation are being checked.
   return shares().findOne({ ...filter, ...activeAt(new Date()) })

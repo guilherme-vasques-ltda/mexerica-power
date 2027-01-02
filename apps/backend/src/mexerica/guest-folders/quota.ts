@@ -2,7 +2,7 @@ import { withTransaction } from '@/lib/db'
 import { usageDay } from '@/mexerica/guest-turn/store'
 
 import { admit } from './access'
-import { audit, guestActor } from './audit'
+import { audit, auditGuest, guestActor } from './audit'
 import { activeAt, DAY_MS, shares } from './store'
 
 import type { GuestMessageKind } from './contract'
@@ -73,7 +73,7 @@ export async function sendMessage(
   const left = balance(current)
 
   if (!left.total || !left.today) {
-    await audit(current, { ...guestActor(current), action: 'quota' })
+    if (!(await auditGuest(current, 'quota'))) return 'gone'
     if (!canSend(await admit(share._id, cookie), kind)) return 'gone'
 
     return left.total ? left.nextDay : 'total'

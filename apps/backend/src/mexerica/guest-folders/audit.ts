@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto'
 
-import { credentialHash, events, retentionEnd, scopeOf } from './store'
+import { withTransaction } from '@/lib/db'
+
+import { activeAt, credentialHash, events, retentionEnd, scopeOf, shares } from './store'
 
 import type { GuestActivity, GuestMessage } from './contract'
 import type { FolderEvent, FolderScope, Share } from './store'
@@ -20,7 +22,8 @@ export const ownerActor = (share?: Share) => ({
   ...(share && { shareId: share._id, guestName: share.name }),
 })
 
-export async function audit(scope: FolderScope, action: Action, session?: ClientSession) {
+// Callers in an existing transaction have already locked the parent of the event.
+export async function audit(scope: FolderScope, action: Action, session: ClientSession) {
   const now = new Date()
   const row = {
     ...scopeOf(scope),
@@ -42,19 +45,41 @@ export async function audit(scope: FolderScope, action: Action, session?: Client
       $inc: { count },
     }
 
-    try {
-      await events().updateOne({ _id: id }, change, { upsert: true })
-    } catch (error) {
-      if ((error as { code?: number }).code !== 11000) throw error
-      const written = await events().updateOne({ _id: id }, change)
-
-      if (!written.matchedCount) throw error
-    }
+    await events().updateOne({ _id: id }, change, { upsert: true, session })
 
     return
   }
 
   await events().insertOne({ _id: randomUUID(), ...row }, { session })
+}
+
+export async function auditGuest(
+  share: Share,
+  action: 'list' | 'file' | 'denied' | 'quota',
+  path?: string,
+) {
+  if (!share.sessionHash) return false
+  let recorded = false
+
+  await withTransaction(async (session) => {
+    // Writing the invitation makes this conflict with revocation and erasure. A snapshot read
+    // alone could keep seeing an invitation that was deleted before the event committed.
+    const locked = await shares().findOneAndUpdate(
+      {
+        ...scopeOf(share),
+        _id: share._id,
+        sessionHash: share.sessionHash,
+        ...activeAt(new Date()),
+      },
+      { $inc: { auditWrites: 1 } },
+      { session },
+    )
+
+    recorded = locked !== null
+    if (locked) await audit(locked, { ...guestActor(locked), action, path }, session)
+  })
+
+  return recorded
 }
 
 export const activityView = (row: FolderEvent): GuestActivity => ({

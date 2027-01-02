@@ -9,7 +9,7 @@ import type {
   GuestUsage,
   PublishedGuestFile,
 } from './contract'
-import type { ClientSession, Collection, UpdateFilter } from 'mongodb'
+import type { ClientSession, Collection, Filter, UpdateFilter } from 'mongodb'
 
 export const SHARE_COLLECTION = 'mexerica_guest_folder_shares'
 export const VERSION_COLLECTION = 'mexerica_guest_folder_versions'
@@ -30,11 +30,13 @@ export type Share = FolderScope & {
   expiresAt: Date
   revokedAt?: Date
   purgeAt: Date
+  auditWrites?: number
 }
 
 export type Version = FolderScope & {
   _id: string
   publishedAt: Date
+  revision?: string
   files: PublishedGuestFile[]
   purgeAt: Date
 }
@@ -94,6 +96,16 @@ export const revocation = (now: Date): UpdateFilter<Share> => ({
   $set: { revokedAt: now, purgeAt: retentionEnd(now) },
   $unset: { inviteHash: '', sessionHash: '' },
 })
+
+export async function eraseGuestFolders(
+  filter: Pick<Filter<Share>, keyof FolderScope>,
+  session: ClientSession,
+) {
+  // All guest event writers lock their invitation. Erase it before the events it protects.
+  await shares().deleteMany(filter, { session })
+  await versions().deleteMany(filter, { session })
+  await events().deleteMany(filter, { session })
+}
 
 export async function revokeGuestFolderMembership(
   teamId: string,
