@@ -1,0 +1,150 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:546ca950389e2109f568483d9b7c9d80c9359e79b3b2d7e46889edba278ce261",
+  "claims": [
+    {
+      "id": "claim_9e63ad1c88d541d5bea204facc72e739",
+      "statement": "The engine identifier is the constant mexerica-engine, defined in the backend engine report module.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/engine/report.ts#L10-L10",
+          "version": "repo-lines-v1:sha256:3015e6446aa5c5a2ddc82ce56471e84d436a8efa55154b662de033c20a3bab9c:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzAxNWU2NDQ2YWE1YzVhMmRkYzgyY2U1NjQ3MWU4NGQ0MzZhOGVmYTU1MTU0YjY2MmRlMDMzYzIwYTNiYWI5YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzAxNWU2NDQ2YWE1YzVhMmRkYzgyY2U1NjQ3MWU4NGQ0MzZhOGVmYTU1MTU0YjY2MmRlMDMzYzIwYTNiYWI5YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTQwYjAxNTMyNzUwYmZkNzQxZWY2YmM1MGYwMDkxMjAwMTc0MDhlNTA0MWJjZThmZjkwNDE3Zjc5OWY5N2E0YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzFmMmE5NmExYzY5NzJjMjAxZGRkNmYzMzAwMTIxNzRmODU3YWQ0NmE1ODEzODJjMmVmY2Y0M2Q0NjgxNDI2YiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_990d81345aed4f1585a63979307e1581",
+      "statement": "The server offers the embedded engine only when MEXERICA_ENGINE_ENABLED is set, and it defaults to false.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/config.ts#L185-L185",
+          "version": "repo-lines-v1:sha256:7953b54504a1ab2ebb0ecc9110dece8214640279391223b7a5903dbec4bc068b:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzk1M2I1NDUwNGExYWIyZWJiMGVjYzkxMTBkZWNlODIxNDY0MDI3OTM5MTIyM2I3YTU5MDNkYmVjNGJjMDY4YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzk1M2I1NDUwNGExYWIyZWJiMGVjYzkxMTBkZWNlODIxNDY0MDI3OTM5MTIyM2I3YTU5MDNkYmVjNGJjMDY4YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODBlY2JmOWJhMzhkMTZmN2FkMzgyMTEzYTJkN2Q1MzBlODMwMzBjNTg4ZGIwNWFjN2UzMmY4NWRkYzU3ZDQyYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDQ3NmI2ZGQzZTQyNTg1MjU4N2ZkNGViZjhhNDAxZTkwNmU1MDc0YTQwZmFjMDZiODVmZTMxYTE0YzhmZTZkZCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_061fe5949e604e7782196a5ea1228bca",
+      "statement": "The retirement switch MEXERICA_ENGINE_REMOVAL defaults to false.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/config.ts#L189-L189",
+          "version": "repo-lines-v1:sha256:7ca2d0fcd4c955944fa3d6bded619de3370c49eda3ba4a912392417471adf193:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiN2NhMmQwZmNkNGM5NTU5NDRmYTNkNmJkZWQ2MTlkZTMzNzBjNDllZGEzYmE0YTkxMjM5MjQxNzQ3MWFkZjE5MyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2NhMmQwZmNkNGM5NTU5NDRmYTNkNmJkZWQ2MTlkZTMzNzBjNDllZGEzYmE0YTkxMjM5MjQxNzQ3MWFkZjE5MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDQ3NmI2ZGQzZTQyNTg1MjU4N2ZkNGViZjhhNDAxZTkwNmU1MDc0YTQwZmFjMDZiODVmZTMxYTE0YzhmZTZkZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDcwMjg0MTI0NGZlMTFkZDExN2ZiY2IxYTIxNGE1MGE1MDZlYjkxZTNkMzQ2MDk4NjFiYzU3MjhlMjQyZGVlOSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_e525bdf89603469187a74d4b3ed70342",
+      "statement": "The retirement switch is listed in the off-by-default file with a reason and a decision date.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/config/off-by-default.json#L51-L54",
+          "version": "repo-lines-v1:sha256:a8049462b18cb4d021420d6759b4c8787f63eafcb7822bbcc4871986a2717772:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiM2U2ODdjNWU2MjUyMjFlZjRkZjAzZThhMzE3ZjIwYTE2MGZlNzY1ZDFmYjk3OGM3MzE0ZDVhZmU0ZTIwNzJiYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWYwY2RiOTcyYTdiZmI3ZWQyNDZmOWZmNjcyMzg1ZTU1ZjQ5NjhmYzExMDQzZGM1YjY4NGQ1MWRmYTMxZGJjYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjBjMTMzM2ZjNzViM2YwNjQ0YTU0MmY5OTJiYWIxOGJlMGFkYzA1Yzg5NDRmMzcwZGUwNDdmNWY5YjUxNWNhYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmNkN2VmZTkxODRlM2JhNDZkN2VkMzI2ZTAzZGIzYzg5NjM5NzA2YzM3MmI2YTk5YzVlOTc1YjY3YjE5MzcxZCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_fadb854010bc4bd3a415b6643995b354",
+      "statement": "Requests for the engine fail with engine_unavailable when the server switch is off.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/engine/choice.ts#L14-L16",
+          "version": "repo-lines-v1:sha256:4b205c131579c86784e8762a081bb2af532d731f54ff86aad109c3e873c17b68:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiN2VmMTdjMWIwMTc5MzVjMGVjZDU3MDc4MmY5OGIzOWEzMjQ3NDczNzk4NWRjMzJkZDFkNDFiYzgzNWJhODI1ZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzEzY2Q5OWIwNTcxYThjNTdjNTI0MzdkY2E1ZWUyYmQ1ODFiY2JkMzNmMGYwYWQzZGFmMjI4ZDhlZTZiMjVkYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmNlMzlmYTA2NjE3Mjg3MzBlZDliNzhmZDEyYjhmMzYyMTg3OWYyYzMzOWRhZTY2ZGYxOTE4MDE5ZjFhZGQzZCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_74aab100cf0c4758b7b6ca298b5a461b",
+      "statement": "An embedded target must be an engine instance with a model and a kind, or the request fails as unavailable.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/engine/choice.ts#L57-L64",
+          "version": "repo-lines-v1:sha256:3e09c7863dd1f314a6a4f696ec56f5cee491181e1d4c3bf5dd176ed91f92eff6:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZGVjMTk3YzliNmFhNzgwMWFjMDkzMWQzMjA5MGM5YTBkOGE2YWRhNGQ0NjIwMmUzN2EyNTFlMjY1M2M2ZDYzNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmI4YzAxYWNjNGJkY2NlODZiOTIyZDNlMWNmZWQ0OWZhZDAxNjVkNjBkMTI1NTM5NWVkZmJlMDQ4N2EzZDQxNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmEzOGMzMGI0MjQ2N2I3OWY2MDg5N2E1ZDc5YjkxMjVjNDU3ZTkxMGZkYmI1OTNlMDI1OGNmYjcxNjUxYmMzNSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_52ef71d9f3c0435a80eb317f3d4baa35",
+      "statement": "A turn takes the engine branch only when the endpoint provider is mexerica-engine.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/routes/agent/chat-preview-turn.ts#L349-L351",
+          "version": "repo-lines-v1:sha256:f39d6e8792dbd439efc5ca1c58d88f8e2791a20516d6ec2a1e60e3f0dd88a92d:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiN2QyMjA4NTEzNzhmZjg0YzBmZTQ2YjhiOTI4NGQ1OTE5YzM0NmRlOTExMjAwZTM0ZjUwZTgxNmQzMDAyNTQ3YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjcwYjY1OGMxOWRkZGQ2Mjk2MDEzZGJjOTU0YjUyYjNkMTk1ZTUzYzUxMzAxYjRmNmE4ZWZlOTEwZTVmYWI2YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmE2NjNlN2YzNTBjODhkZjRjYjlkODdlOWM1ZTU3YmJlZTIzOGQ4MzBjMDNmNDZhN2JkMDQ4N2U2OTgwODZmOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjI4NWNiZTZjODZkYTYwZjkwMDBmYTk1ODM4NzI5YzRkMDdiYTgzNzEzYzQxODJjYzRhNTFjNDRkNjYwOTc3OCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_48edf5f7bd8a4599ba1b05784df451b2",
+      "statement": "Public search is refused unless the conversation runs on the engine and is not archived.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/routes/agent/chat-preview-turn.ts#L112-L124",
+          "version": "repo-lines-v1:sha256:5e2b2038911f6135ac98bba98949830a6b6ed4ecaa8219dd65778bd7c23a3379:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYzMjc3YzI3MjU5NjcwZTUzYjlkZmEyYWQyZTE4NGI3OTAyYjRkY2Y2N2U5MGYwMTZjZjkwZTI1ZGRjYWZjNDciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdiMTFkNzI3ODY3MjU4MTY3YmZlNzJlZDU1Y2I0NTQ2MzcwMzY2ZTMyM2NmNDEwOTQ0NGI2MDcxMDFlYTU4ZGUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRlOGFhNjE2MWQ1YzI5NGNjYTA0NGU0NWFmMjI0ODY3ZmZiZjI1NmZlODZmZDY3Nzc1ZmE1Njk4NmYzY2M5OTQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM1YTg1ZGFhMTI2ZmMxODU0M2Y4YWIzOTljZmViZjI3NWY4YTMyMGM1MzFkNWM4M2FlMWRkYTJmZGFmN2FiMGQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_dd3a6d7d51c341e8851e4573d049274f",
+      "statement": "The Desktop checks the server switch and the current session before any engine call.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/main/mexerica/engine/activation.ts#L12-L13",
+          "version": "repo-lines-v1:sha256:13bcbba105aa7537da121d274d716be1f24173f5f5ddaf96ab775d5ec7c217b0:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODdkODM4NTM5NGNmNzBhMGIyMWE2ZTY2NDQwMTExMjg4MmI5MWQyN2ZhNDJhZDJhMTAwYTY0OGUxZjFkMDk1MiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODBkZGE4NWE5YjhlYjdlY2ExODY5ODJlNDZmYWYwNTdkZDViZjRiYWU3ODI3OGZhNzY2YTQ5ZDc2Y2Y4NzZmMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzc0NjA0OGUxYzY4OWJiOTg4OTRjYmFlYTdiZjE0OTk0YWQ5NmVlY2Y0NWQ1YTk5ZTVjYzAxMDEwOWEwZDJjNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTBhYmE4YjdjNDY4ZGEyNGE3ZGQ5MzNhNDQ1NmRlMzA0ZWFjMThlNDhlMmNlYzdmOGM3NTFiY2ZiNWY4ZDViYiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_9a74b95869b946328e6fd7456ab0dc4d",
+      "statement": "The Desktop runs the engine in a worker process started with the Electron binary in Node mode.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/main/mexerica/engine/worker-process.ts#L3-L12",
+          "version": "repo-lines-v1:sha256:5064b58fe5738bf97dec54e5652283f2ad645e12f07c84c603d13f040c45fc44:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc1ZGM0YzExNjk3ZmMwODBjZDhlMDQ0ZTkzNTYxNjUyMDg2NTcwMTQwYTY0MWU3ZTA5YTNjZDk2MDQ4MDQ3OWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjoyLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNmNjNhZjk4YjAyMzcxMGNlYWU1NjVhNTI1MTcwY2FiMGQxMmY0ZGY0OGNmYjk4OTBjNGU4N2E2NGYyYmY1YWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgyYTU2MWYxZTA0NmQ3MWUxMmY1MjdiNzRhYjYzMmUzOGM3MWIxZDJlNzdlNzA3ZjFmZGU2NGZjNGFmYjAwMmMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_cb3f9c5df95f4a8396310396193ff590",
+      "statement": "The Desktop activation rules are set out in a table keyed by build and server advertisement.",
+      "evidence": [
+        {
+          "resource": "repo://docs/mexerica/engine-desktop.md#L1-L16",
+          "version": "repo-lines-v1:sha256:e37ba6f79c8365f3a15775254c40eb6068f7d89bee015ee3a5cbee4b5099808a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFjNDRlNzJiNDYzZTJhOWVhNWE3NWEwYjY1MTY1YWVmODVhMmQwNDE0MTg0NWRmYWFkZDk3MjA3YzgzNzY0NWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNiZDU0ZTIwOTVkODM2ZDQ3ZTY2MTZhNjhlZThmYWUyMzg1MGYyNzQ5NTczNWRjZjY4NGNkOGU4M2QwYzYxZDQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_6ad49b7d84734a5888f6350ed1bd2359",
+      "statement": "The retirement switch makes the server announce mexericaEngineRemoval on the queue capabilities.",
+      "evidence": [
+        {
+          "resource": "repo://docs/mexerica/engine-removal.md#L11-L24",
+          "version": "repo-lines-v1:sha256:a47591dd8df0216363df61941347cb4d84f66e63e89e9a63a67667d14c84ba1c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU5NTZiZTg0ZmUxMmU0NGQ2ZTVjZDkzYzNlMzEwMDk4NzAxYTVmZmMxZjc2NzIyZjc2ZTE3YjJhZTZlNjdhNGYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVlZTMzNzRlMDIwYmM5N2MyM2ZjMjhhMzVmMTU1MGNjZjY5NDE4M2JjNTA2NmE1NzhhMDA4NjMwYTgwMzA1M2MiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjIzMzJjMTAxODEwNjliOTM5Mjc4Mjc1MGE5ZWM1ZGI1ODFmNmE2NGVlNzVjOTNjNDU1OWU1NTA0OTI0ODY5ZjEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_4e468af840ed4ddea558b027fb4ce299",
+      "statement": "A private Linux computer needs glibc 2.36 or later and Node.js 22 or later.",
+      "evidence": [
+        {
+          "resource": "repo://docs/mexerica/engine-vps.md#L1-L6",
+          "version": "repo-lines-v1:sha256:4d3938ba161a11499404f204cb46d98f0415415f615425ad87f7e8b91d271235:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDNkMjZkYjE2ZmQ2MjA3OWU3OWI1NDU1NTg0NWJhZTM2MWI3MDA3MDkzMjdjYTA3NjFjMjhhZWUwOTc1MzNhZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzkyN2I1ZmFjNjEwMjU0Y2JkNzI5OTAwZTc5MmY5NmIxM2I2ODU0NWI5NWI1Mzc0NGY3MGYzMmQ1MDI4Mzk5YSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNWNjMzA1NDliZTZlNzNhM2I3ZjNiOWYxNjI1YTQ0OTc5MTE4ZjQzYmY3MDgxZmY5ZDI3Yzg5ODRhMTQwMmM0NSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_d3646df1792e42e7b0b8698e9e1c075e",
+      "statement": "The CLI compiles the engine display only with the mexerica-engine feature, which is off by default.",
+      "evidence": [
+        {
+          "resource": "repo://apps/cli/src/mexerica/engine.rs#L7-L7",
+          "version": "repo-lines-v1:sha256:6cde40bdb873655179ec62e5e1621eb5164f27f9e1144355728f4cf9f6e0e255:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNmNkZTQwYmRiODczNjU1MTc5ZWM2MmU1ZTE2MjFlYjUxNjRmMjdmOWUxMTQ0MzU1NzI4ZjRjZjlmNmUwZTI1NSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNmNkZTQwYmRiODczNjU1MTc5ZWM2MmU1ZTE2MjFlYjUxNjRmMjdmOWUxMTQ0MzU1NzI4ZjRjZjlmNmUwZTI1NSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiN2IyYzU0NTc1MmFhODliYmM0YjM2OThlNTg1ZWFjNzU1ZjUwYzYxNGM5NWQwZjJiYWQzYTgzNDRmYmUwMzk4NiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGMzYmQzOGRiNWY4ZjQyZWFiMTg1Y2Y1OTE5MWQzODRjMGM5MTNkODEwNTBhNDMzMWE5MGVmOTliNmQ3M2I2ZCJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2027-01-02T03:44:25.557Z"
+  }
+}

@@ -1,0 +1,152 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:447b6bfa5ff839ddb23d0523f2df5ecbf449dbbe5b15ab1b0593851caf32e9da",
+  "claims": [
+    {
+      "id": "claim_cf845fbe7e8949c0b0e570a1c7295aff",
+      "statement": "The page server starts only when MEXERICA_WEB is true.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/web-server/entry.ts#L8-L12",
+          "version": "repo-lines-v1:sha256:9a291a3bfdb7ac5477ddeb2cf506ced17051c6276ab7f353315a79c511548072:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzgzZWNhZDExOTdjOWJjYWUxYjAzOGIzNzhjMTkxNDgyNzZiYTYxZDkzMjhlYWU5NDVjYTEzM2FlNzkyNTZjYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTBmZDJhYjhiZWFhNzFlMmE2NTZmMGM3Nzg2M2VkNWViMTQ3YThhNTcwYTM2MzM3MGE5NDcyYzZiZWE3MjFiNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2ZhNzJjZjY4MGQzZDJhYzAzMGMwNzEyYzc4NDQ4YTFhMTI5NTE0YWE0MDM4MWRhNjIyNTk1ZmI4ZWEyNWFjMSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_fa32c109c31a4d908adf95c89cb95d93",
+      "statement": "The API side of the web client is off unless MEXERICA_WEB is true.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/config/web.ts#L19-L23",
+          "version": "repo-lines-v1:sha256:28d0099107de8c6255b9bbb608780010920be20b70474b5260d0e1ab03ec0470:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNWVkMTBkNzQ3OTI2ZWZmNjVkOGYxOWY2NjI2Mjk4MDdiNmM5ZDRlNTQxNTM3NTUzYmNhYTk5YWM5M2M0N2M4OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzBjZWZkYzkyYWRkMzBjMTBlN2M5ZGE2NmE1MjkyYzBlMjJmNWIyOWQ0MWQwYzU4YzUzY2I3Y2I4YWY0NTQ1MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDUzMGQ5M2FmYTI0MDllMGRjOWZmNjk0NTBjNGJiNWEwMWEyZDNlNmI0YzAwNDZmOTc2NTJkYWE5NTJiY2FhYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjA0NTA1NmQ4ODFjODM5MDI5ZDE3Y2UxODcxNTVjYWQ4OTA4MjZjZDlmNGRhNzg4YzRiOGU3MDdlNTQ2MTY1NiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_fd70e6385a434465b0b0d5cc29024df8",
+      "statement": "The page server refuses a signing or secret value shorter than 32 characters.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/config/web.ts#L63-L68",
+          "version": "repo-lines-v1:sha256:d0208b3cf0787bbb59be4626b2188cde209854a95e6bdc6d9f0bd0d746223903:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiY2M3ZGE2NWY1NTFkNTBjMTlkMjMxMDQyMDk3NzU4YTVjZTA5NzM0NjM4YWJhNWUwYjAzMTdlYjk5ODEzYWRiYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNGIyNDEyZTEwZWJhZjhhNzYyNTc0ZmQ4OTBhNDZkOGI2ODNlYzgwNDhjNzk3ZjM0ZmM1NDBiYjVjZDJiY2UzNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjVmZmNiNWE5YTZkYmE4ODA2OWY5MzExOTZmYWU3ZTVkM2ZjZWViZDQ1MTAwOTU1OWM3MDEzZDJkNDA5ZjE4OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMGU5Yjk5MWNkYjZmNTY0ZDM2NGExMjlmNWEyYjJkMzQwOGJmZjUyZmM0YWFmZGRkMzE0MDIwMWZhOTUzZTJjYiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_9cf410caf1734e9f8f13ee5bd171d798",
+      "statement": "The storage origin must be exactly one HTTPS origin, and a shared storage host is refused.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/config/web.ts#L41-L57",
+          "version": "repo-lines-v1:sha256:f47ff666c8b7297ac4da89326785e654b35ee49ade284266bd17f1d18c988b30:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ5YzU0YmVhMzQ2MDVkYmViN2E4MWQxMGM5ODM3MTVhZWY2ZThlNmVjZTI5ZGJiMzY2YjJiNWJhOWU5MjVkOGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY5NGFhZWU2M2MxZWRmZWU3YWY5MTJhNTJjNWYyYmUzYWFkMmRlZTRmNWY4MjE0NWVmYjAyMWQ3NTVjMzBjY2YiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMzOWRkNzU1ZGU3MmJhYTUyYzdlNWM1MTEzMWY2OGZjN2FiZjhhNGYyMjA1MjFkZTNmYTYzNmVhNWI1MzEyMDYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhiMmI0ZDY5MGQ4ZTMwMjRhMzYyM2IwMzIwZWMwZTczZTg3ZmU4ZGJmNDE2YjdkY2RlNjllOTM1ZmI5MzQ2ZDEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_a92bfffe712e4bfbb9cec69354c463d4",
+      "statement": "The page server listens on port 19600 unless MEXERICA_WEB_PORT is set.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/config/web.ts#L72-L72",
+          "version": "repo-lines-v1:sha256:7f71877908edfa18d2c35b72c77c28adf27f98d8976bed289d3a2cf039666053:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiN2Y3MTg3NzkwOGVkZmExOGQyYzM1YjcyYzc3YzI4YWRmMjdmOThkODk3NmJlZDI4OWQzYTJjZjAzOTY2NjA1MyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2Y3MTg3NzkwOGVkZmExOGQyYzM1YjcyYzc3YzI4YWRmMjdmOThkODk3NmJlZDI4OWQzYTJjZjAzOTY2NjA1MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGU5Yjk5MWNkYjZmNTY0ZDM2NGExMjlmNWEyYjJkMzQwOGJmZjUyZmM0YWFmZGRkMzE0MDIwMWZhOTUzZTJjYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOGQ0MjQ2OTM0Nzc0ODhhNjBmMzY5NjEyNTg4OTA0YjZiMDlkODJjYWY2ZTFlMzlkNWJlZmEwMWNhM2I1MWQyNiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_5e16c440d4b940a8b817139a702c4464",
+      "statement": "The browser session cookie is __Host-mexerica, with 12 hours idle and 7 days absolute limits.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/web-server/sessions.ts#L6-L8",
+          "version": "repo-lines-v1:sha256:1598ad2cdfae7c9f7217c797de73e588982b592975a88d9b0b93a2eed19c2eb5:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMWY4MzU5ODM3ODIzZjI4NjAxNGFlMzU0MDc3YjNkMmI4NGRhMjQ4NjVhZjJhNDA5NTY4MmZiMmU0MzJiYjg1YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjU4ZWY3MTU3YzgzNDIzYzAxMjQ1MDc5NTdjM2JkOTM2MzMyNzYwZTRhY2NlOWFhNDkwOGMwYTU5YjA3ZTU2NSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNGE0NWRlNzc5MTUzMTU5NWRmZjYzYTMyN2U3ZDgzNjkxOWI4ODViODk1NWM1YjhjMzRiODcyOWNhNzQ0OTEwMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTFlMWUwMTI0YzcwM2YyNGMyMzNlMDZhNDBkZjk0ZjNlNTI4MTkwNTYxNDZhZTJmNzIzNDk0MDMyNTMxYTE3NyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_4e92906413c94e4f978d6997853a697a",
+      "statement": "Session keys stay in Redis for 14 days so the API can end a session by its own limit.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/web-server/sessions.ts#L11-L11",
+          "version": "repo-lines-v1:sha256:024c0fe795838fbe680963bc47047b336f9c83e017cf64f2a1721ba6d13ea864:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDI0YzBmZTc5NTgzOGZiZTY4MDk2M2JjNDcwNDdiMzM2ZjljODNlMDE3Y2Y2NGYyYTE3MjFiYTZkMTNlYTg2NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDI0YzBmZTc5NTgzOGZiZTY4MDk2M2JjNDcwNDdiMzM2ZjljODNlMDE3Y2Y2NGYyYTE3MjFiYTZkMTNlYTg2NCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTQ2OTg0MjAwNTVhYWExMGY3MTI2YTQzNDZjMjc5YWQwNjA1ZmMyMGI5MTJmYWZkNDUxZjIwZTA2ZjM1YjI0NiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjg0ODVlYmI0MmMxOTUwOWE2NGY4OTgwYTg2ZjNlY2NjNWFiZDJmMjUyMjI1ZjJjNDRjYmZhOWMzZDQyNjQyMyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_3a175e7b872e4f3186808f2302e37711",
+      "statement": "Redis is reached only through the store module, which throws StoreUnavailable when Redis does not answer.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/web-server/store.ts#L1-L2",
+          "version": "repo-lines-v1:sha256:803bb3fdf72618833a0b2736790b753ba453883b3add43523d2be0295d32d9dd:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjkxNjc1NjhjZjBhMDk0Y2JiZWJmNmM1MTA3ODg3MzJiYmIxODE1Y2NkOTFlMDQxY2MxZTJjYjhkZDZhMTQ1ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZGFhODE5MzJiYTYxYzhkYjk1YWM2MTRjNzMxZjI0MjIzYjVhZDUxODMwMzQ5ZjgyNTBmZjA5YmU5NDMwMzkxNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODViYzA0NTAyYWY3ZmRiMDM4MWM3ZjM5MjRmNjliNWVhNzA0MjA0MTcyNDdjZDAxZjk3MTBlZjcyNjI2MzZjYiJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/web-server/store.ts#L16-L16",
+          "version": "repo-lines-v1:sha256:2ff6fce2ae5cfa4e172199d47291d9cd8227933411dc6c8c6884f5548a456fed:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmZmNmZjZTJhZTVjZmE0ZTE3MjE5OWQ0NzI5MWQ5Y2Q4MjI3OTMzNDExZGM2YzhjNjg4NGY1NTQ4YTQ1NmZlZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMmZmNmZjZTJhZTVjZmE0ZTE3MjE5OWQ0NzI5MWQ5Y2Q4MjI3OTMzNDExZGM2YzhjNjg4NGY1NTQ4YTQ1NmZlZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTc0YjE0MjU2YjJlNmE5ODQ2Yjc3MzI1MDdlNGE5NzZhNjY2ZDEwODMxYmM1ZjdlNWM5YzIwMGE1ZTIwMzg0ZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTg0NzEzOTY5MDIwYTZkNmY3NTZmZDE5NTZmYzgzNzczODQ2N2Q1NmVjMzdkNTA2NWViMGY3MTM2OGFlYWUwMiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_6107935d94084bf98c89cc2754cf40e2",
+      "statement": "The page server passes to the API only the routes on its passed list.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/web-server/allowed.ts#L1-L3",
+          "version": "repo-lines-v1:sha256:58f25ee74ede80b828b9dff12242f465936329c9f6474ec1c0c0a734d707b042:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNmY3M2I2NWY5YTZkNmRjODUwNTQ4ZDFlOGFjZTZhOTQ1YTgzN2Q1YTI1YjU3YWY0ZjI3YjM4YTJhODBmMTc3NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYmZiZWE2MThkZTBiYmZjMzIxZmVlNjE5YzVjYjg0M2JmMTVhMWNjZjg4NWUyZWE0YTU3MWMwMGJhZDUzZDI1YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDUwZWJmMjkwMDdlMzIyZWE3MGJlMmJjN2VlMDgwNzE4YjY0NzE5MGU1MDc1YzM1ZTM0YTRlZTVhMjc5NTEyOCJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/web-server/allowed.ts#L29-L31",
+          "version": "repo-lines-v1:sha256:d86a40e79f8c6661bddde5b1f649dd96bb08eb8fb98b647c319ee7898f6751c3:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDU2OTkwYjdhODE1MmJkMGU3ZWZiMDEzYWUwMTY0MzRjZmQ2OGY4OGQ4ZWVkNjNhNzA2Yjc5ZjNjZDE0MjRlYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDQxZmYzZTU2ZmEwYjE1Y2Q0MDc2OGUzNDk1ZjlhZTlhMTVjYjM0NmZhYzE1NzU5NTY1NDZmYWU5YTg0NTI5OSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWQ4ZTNhOWFiN2IxZmQ5N2NjOWI3YTRjODFhZTY5OTEyYWVmN2QyMTBiNzE2M2Q4MmI1OTZjZWNhYzk4NmQ1OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODExMjRkZWM0NWQxNjZmYTNmNDgwMWU4YjMwMzA4ZGM1M2ExOTcyN2JmZjcwOTczZWQ5YjFkN2FiMTU2MGYxNCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_ff03cc203cb54502bdf475f3efb1c636",
+      "statement": "An /api call must come from the exact page origin and carry a header a plain form cannot send.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/web-server/guard.ts#L1-L4",
+          "version": "repo-lines-v1:sha256:afc954f17690ecc945aab894dbf97a9c389268644821aa5d598619bdcb4a2369:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWFkNWE4NzkzNzRjYWJiNWMyODMwNzU5NDI0ZDQzNTgwOGIzZmViYzFhODU3YmU5Yzg4YTlkMTZlNzEyNjg3MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTc1Y2E1ODY1NGM4YWU2NjUxZDFkZjA5MTk2M2EwNWUxOWMyOTAwN2M0Y2JlYjllMmIxNzQ5MWNiM2M4Y2M1NSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGYxODEwMjMyNWMxZGE5MDEzN2YwODBiYzhkNjYxNjg1ZGEyNjEzYTY3ZDQzOWZlMWRiODgzYmNkMmY4YWMyMiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_5906dadf1f734b66b61b0c8f039723b5",
+      "statement": "The page's content policy lets pictures load only from the page, the API, the storage and Google profile hosts.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/web-server/headers.ts#L5-L5",
+          "version": "repo-lines-v1:sha256:4b74bc22103fa0f8f0cfa3a60bb6c11e877b819a80f700becb884dc766051798:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNGI3NGJjMjIxMDNmYTBmOGYwY2ZhM2E2MGJiNmMxMWU4NzdiODE5YTgwZjcwMGJlY2I4ODRkYzc2NjA1MTc5OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNGI3NGJjMjIxMDNmYTBmOGYwY2ZhM2E2MGJiNmMxMWU4NzdiODE5YTgwZjcwMGJlY2I4ODRkYzc2NjA1MTc5OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2JkNzUyODE2ZDYyZWUzNDgzNTk4YzMwY2I0ZTMwMzcyZWU3MjgxZWIxMDJkNjdmMWQ0ZjE4OTBiZjY2YWZkNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmU5ZjkwYzU1YjUxN2RhNDJiMWY1YmU3MTg1NzVhMWVlNjcxYmZmYWRmNjFlZjc1NjEyZTI0ZjQxZjFmMWViNyJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/web-server/headers.ts#L16-L16",
+          "version": "repo-lines-v1:sha256:748e3daa21a19f743fd1404c2f3e53274dd1a390f41bf2fb10acf6812b549c48:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzQ4ZTNkYWEyMWExOWY3NDNmZDE0MDRjMmYzZTUzMjc0ZGQxYTM5MGY0MWJmMmZiMTBhY2Y2ODEyYjU0OWM0OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzQ4ZTNkYWEyMWExOWY3NDNmZDE0MDRjMmYzZTUzMjc0ZGQxYTM5MGY0MWJmMmZiMTBhY2Y2ODEyYjU0OWM0OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWQ2NTJhYmRiZTQ5MTY1MWFmZjAyZTA3ZDg4YzM3NGVkMGY3YWY5MjEzY2RmYTRjYjVjYzdkN2I5NGU0ZmFhZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzk5ZWEzMzk1MWNkNGIxNDg3NjgzMTUwYzc4NDM3MzczYjkyMzVlNjZhNzQzNDJjZTM5MDNjM2RjMTBhYzdlZSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_bb9946e6eadc4e20a5ce388a83eb9508",
+      "statement": "The page build fails when the route list does not match the code, unless the list is regenerated.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/web/routes.mjs#L1-L8",
+          "version": "repo-lines-v1:sha256:eed7a39be5392b970fb95d4ee65efa4557cc8a1beb53d4dfbb378c647e4a0df3:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZGE0NDZkZDI2NjVmNTdiOWJjYTFiYjdlYmU3NDcxZDNmYTAwNWJkMDc4NDc1ODMzZGU4MDdmOTE5NjA4NzhkOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzBiNzUxMTQ3MTJiYWMwNTM3NTVlNzQxMjljNjNmZjEzYmU2MTJkOTMyZGRmYmUxMGQ0OGRjYjE5MTRiOTFmZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjM5NjUxNzk1MWQ4OGQ2YTI2NWRkYWJiODdkOTA1MGUzZTAyYWEyYjQ4MGQxMWZiYzQzZDE3NDFhOGMyNGUxYiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_41bd3733161446d094ee4091f7e2fe2e",
+      "statement": "The web client does not offer the Vault, private notes, remote desktops or terminals in the browser.",
+      "evidence": [
+        {
+          "resource": "repo://docs/web-client.md#L100-L115",
+          "version": "repo-lines-v1:sha256:d81986a9b1e235370ff0497d594b050b7eb75cc57008365ead6ba292ef2a0872:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRlNDZmNTQ0ODc2NjI4ZmRjMjcyOThkZjAzMDc0NzVjNzVhMDRjYmU5YTkyNGYzYWFhMzllY2YxZjdkMzAyMGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg3M2RlOTJmZDFhNzk0MDQ1NTRhNDZjMDU3M2I2MDBlMGYwNzkyYTgwZGFmN2M5OWEzNmZhYTk0ZTg2MGMwMTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU4MTk3NjY3NDhjMTczYmZjMzFlNDBiMGY2MDNkZDM4NjcwODNkOTVhZTQ3YjFiMDJjYWY2MjQ2Njc4Nzg4MDIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2027-01-02T03:46:26.076Z"
+  }
+}

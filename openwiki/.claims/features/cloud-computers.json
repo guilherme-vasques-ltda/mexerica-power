@@ -1,0 +1,150 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:41d8c49a6e680e6cb6bea7d12face4a17b0eebdf013496bf3cf0badedacc1d9d",
+  "claims": [
+    {
+      "id": "claim_762b1674f6ea4885a76c0a6de37c3845",
+      "statement": "The cloud work switch MEXERICA_CLOUD_WORK defaults to false.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/config/mexerica-cloud-work.ts#L26-L27",
+          "version": "repo-lines-v1:sha256:cad3885e455a22b6e3e0ffdd1dd2fd573077f2cf734a8e3586e1d065c9c367e5:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTg0ZWE3NjUyNjYyNmNiMjIxMzFjYzM5MTk2NGI1OTM1MTY1MzY1MjAzNWE4YWEyN2JhNmFlODkyMTVmZjA5NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWUzNzAxNjA3Nzk0MmRlYzQ1NDYwNzZhMmE1ZDcwNDlmNzM2MDFlYzJhODEwODIzZDM3ODczNTlhYzg2ZTE3OSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODBkZTQ1OTAwMzlkMmNlMzhiNWE5MmFlYmIzYTM1ODZkN2NjYjNiMmFmMzhhNmE4Yzc4OWU1YTAwY2U4ZTljMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODk3ODBjZTUxNDVlNTdhYmNkNWI5MGFkY2I5MWRlMzhiYjY5YmUxNzA4MjhkNjYyNmYyN2I3YWVmZjZhOWIyNiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_302c1bf8ebc1480bb21857caf2eeeb91",
+      "statement": "The cloud sale mode defaults to off and accepts only off, simulated or test.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/config/mexerica-cloud-sale.ts#L46-L51",
+          "version": "repo-lines-v1:sha256:a18e2998eaf1369fe473f2f734ed8f8197fc18dc0f50a6c30cd338d3ae14dd93:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDllNzQxNGM2YWI4OGVkMzM2YzA4MWY5MTJlMTMyM2FlZTVhZDE0ZjJjMDgyMDVjNDcwYWQ4NDUxNDM3NDlhZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMGEwN2E0NmNmZGRiZGQ2MGJhZTVmNWQ0NDc5MGY3NDAwODkxMWFkODE1NjUwODc2MjkyOTEyMWJjMDdmMzAwYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTM4ZWNiNGY3NWViZWQ0NmZjMjA3Y2RlNGMzZmY3YTQxNmQ4YTAwNWQ0MDA2OTFjYjY4NWZkYWQyMTZjMTAxZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDExNmMzZGZmOGExZTkxYjBlODBjNGY1MzhkNDk4NzViMWFjZDA5MWQwYzA0ZGY4Zjk1N2ZmNmU3ZDY4OTdlNiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_29d7f716b83c4e748cd00d0719115cb6",
+      "statement": "Cloud work refuses a start with off, no_plan, no_hours or busy, and the same reasons show in the picker.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/cloud-work/availability.ts#L1-L14",
+          "version": "repo-lines-v1:sha256:e7a60a94631ce72e51536a1003305086b4b73f9baeb762315441f16ce5a8eaab:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ2N2I1YTAxMGNmM2VjYTEyMjI0MzI2YzI4MDVlYjgxNWE1OTk5YzMyZTc1ZWY3MmQ0MTgyZDMyN2VjYzYwMDIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ1MjZiNTkzZTkxZGRmNzRhYmNjNTUyOGM4NDdmZjdmZjhjOWNhNDVkZjY0YzI1ODYxOTU5Y2IxMDYzYTQ1YjEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUxMmZhNTg0MTgzNWYwYmU1YjNiOTFjOTE0YmE2NDNkNzQyY2U5YTQ4NzYwMGJkOTFjMGE1YTRmMmZmMTJlNWMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_6ee73a6ab92148a592dc0e156ed90045",
+      "statement": "A cloud computer's agent signs its signals with Ed25519, with a 30 second interval and a one minute clock skew limit.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/cloud-agent/contract.ts#L5-L14",
+          "version": "repo-lines-v1:sha256:6e0af0fa318ea67187657dfa5a7b9a780959c724d663a2e9b62c21979c84c032:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU2OTIwOTQ4ODk3N2EzYTk1OGZjYTkwY2I5MmJkZjcxMzVkODUyNGY3MjM3YTlhMzM3ZmNlNmFhNTFiNzVhODciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ2NTZhMGY4NjkyMGFiZGNiOGUzN2UwYjc2Y2I0MDMzOGVjODc1ZDgzZTYyM2YxNzQ4NzI1Yjg3Y2VjYWVmNjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM5NTE3Mjg0ZDBkZjZmMzRmM2E5Yzg2OTg0M2M5NDdhZTdiNzk0YzlkZDY4NjczZWEyOTM1ZWVlNjcxZDk2MWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZhNDg1YzY5Zjc1MDczNDRjYzE4MmUyMDZiZGQ1MDEwYjg0NjA1ODY0YjExNzVkNDc5NmY0NjJiNDU2MTMyOGIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_cef74b8aa5bf495d83547bb6ba122a8d",
+      "statement": "Stock cloud computers are kept in the mexerica_cloud_stock_machines collection, and their orders in mexerica_cloud_stock_orders.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/cloud-stock/store.ts#L8-L9",
+          "version": "repo-lines-v1:sha256:a24f7759c45bffd782bf809910a41dc98ae00a2d2e43ed9256cbb5ca3f01edbf:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTE2OWVkY2ZlOTQ3ZjRiNzIwNjM0MDlkMzAyNjIxMmYwMWE1Zjc2ODVmOGU1MzFhYjI1OWQ5OTVhNzEwODkzZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDhjMWNhYjU0ZWE0NWFhYjQyZjhmYThmNmU3MmJhYWQ3YmYxNWU4YzkyYzJkZTBjOTQ1NDk0ODk4Y2E2ZTJjZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTlmZWMxOTY2NTA5M2E2ZGZjMzFlNDY1OWE4MzU4OTI4ZmZjZDBlYjE4YmRiYTdjNzZmMDc2YjFmZmNiMjZjYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzViYzcxNmM2Mjk1ZmY3ODkyOTczYjViZDA3ZGQxZWQwZGNmZjc2ODEzNWE0YWExY2MwZmIxMTE1NGEwMDBmZSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_6f58fd2423d041c59dfdd3597ede3637",
+      "statement": "A stock order is reserved, then linked, then closed.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/cloud-stock/store.ts#L75-L75",
+          "version": "repo-lines-v1:sha256:f91d05abc1753dfe92c52df3b1fccf7d2675470a8316db549a0336149bc0a585:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjkxZDA1YWJjMTc1M2RmZTkyYzUyZGYzYjFmY2NmN2QyNjc1NDcwYTgzMTZkYjU0OWEwMzM2MTQ5YmMwYTU4NSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjkxZDA1YWJjMTc1M2RmZTkyYzUyZGYzYjFmY2NmN2QyNjc1NDcwYTgzMTZkYjU0OWEwMzM2MTQ5YmMwYTU4NSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGVkYjhmNWE4YzFkOTk1NjlkODIwYTdkYWZiMzhmOThhYTNhZDVjZjVkOTE4NTkwZmNlMTRhOThmN2VhYmQ0ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjk3YzdhZmVkNTUwMThkN2NkZGE5YTA3YmExOGZlODAyZDBmZDczMWYwYzExMDc2YTM2NTYwODU1OTE2M2U1YiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_21d5ac0dbc73408eab85c557835fa80b",
+      "statement": "A checkout is allowed only while its stock order is reserved, has a team and has not expired.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/cloud-commerce/checkout.ts#L17-L26",
+          "version": "repo-lines-v1:sha256:382d0fd676b696bdd7370868025bfe972f949ee1a509ea0f0bd4ee761d12a126:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZiZjE4MTFhYjExY2NkNDNhMTE2YzRkYTNkZTY0NmQ5N2MwNDJjY2U0NGYxM2IwZTE3MjA0OTY2OWJjZjRlN2IiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNlYjNlYzJkY2M1YjMyMmQxYjg1OTI4YTNiMGVkYTA4ZmZkMTIzMzBjZTNiMzhiNzIzMzg5ODFiNTFiY2U3MjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjEzNGY3ODJjYWY0MGM4ZjY1NGFmODdkNWYzMTVmNDU5YjM3ZDIzOTJmZDMyN2ZkZTlmNDZjZDM0MGQ1NmVlYTMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_80ebc258c261484b8e448051040d2938",
+      "statement": "A checkout record moves through the phases pending, sent, open, linked, released and closed.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/cloud-checkout/store.ts#L148-L148",
+          "version": "repo-lines-v1:sha256:aabcff0e0d4bd35af7dd7127f2b70745f69f120aedad606b955026050e12f853:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWFiY2ZmMGUwZDRiZDM1YWY3ZGQ3MTI3ZjJiNzA3NDVmNjlmMTIwYWVkYWQ2MDZiOTU1MDI2MDUwZTEyZjg1MyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYWFiY2ZmMGUwZDRiZDM1YWY3ZGQ3MTI3ZjJiNzA3NDVmNjlmMTIwYWVkYWQ2MDZiOTU1MDI2MDUwZTEyZjg1MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTVlZTEzZGZiYzlmYzEyOGQ3ZWQ4MmRiYmZiZGE1NzMzMzRmOTM1NWVjODI5YWY1YTY0ZThmNzJiNjU3MjgzMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTE2M2M0MzEyMjg0OTk2YmZkYjU5ZTk0Mjc5YzhlMjIxYjM1N2QzZjQ5ZWZiMTVkYjk5ODEyMTJiMDdiNzU4MCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_4e57c1f17e58442491482f8e93ef96ad",
+      "statement": "Releasing a checkout changes its phase and its order together in one transaction.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/cloud-checkout/checkout-transitions.ts#L19-L24",
+          "version": "repo-lines-v1:sha256:e8e4cdafb82bf80d7b704466185234c990b326436b235eae66b1067aff3c8244:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTI1NjIzNTQ5YjkxODQ1MzBmNTViYmU2OGJiMWFhNWYwMjRkOGVhMmFkODc0Nzc0YjY3ZjJjOWMwMjEwYzBhOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjhlMWM3MjlkOTc0YTYyZGUwZTI1YzcxZmY2MmM4ZWVkNjA5MDU5Zjg1YmNmMmE0Y2RhZWUwNmMzYTAwMDg4OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTM4Y2E2MTc3OWNjNjIwMGViMWM3M2M1N2QxY2JmZGYyODQxM2I0NDU5NWY3Yjk4NjM2NDcwMmZkYTJiZThjOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiN2NkZmFhN2M3N2I0Mjc5NDBmMzNiZDRkZTU4NTIyMWFjZmQzZDQ1ZTAwNjZmMWI1MzFlNjQ4ODVkMWMzMDNlZSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_b440f863ddf44c34b3c57a02101ff224",
+      "statement": "The billing service's payment notices arrive at the cloud sale event route and only name a purchase to read again.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/cloud-sale/event-routes.ts#L9-L13",
+          "version": "repo-lines-v1:sha256:ae47b1462f990185761b26ea05cebf1bb48a0cbd5879df39b5a75a4047d5f660:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMGI4OWNiZmY4N2FiNDc1MWM2YjZjOTJlYTU5MjI3MmE2OWY0NDdmNzliMmZjYzI4OWFiMWIxYWUwYmFlZmI0MyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYWEwZDIzMmI0ZDlhZmM2ZTFiZjlkOGE2ZjMwNTRhOTdlNWFhNWJjNTE3YTZmNzUzZjUxYzZiMDUxNGJmY2YyZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjcwMzZjYWVhMmI4YmQzZjQ5OGVhMmQyM2JkMjBiZTJlOWIyNGFmYTc2YTg0NTFjZWE4MTE0NTI0NTgwNTViNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiN2JiOTUxYjAyYzg0YzE0ODJkYzRkNmQyMzkyNTUyMDBjNDUyY2JkZThkOWFhN2ZmNDVhODEwMzhlZjgwNGQ5NiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_33af98b7f6bc4e72b98d58e9ee9b56ad",
+      "statement": "A buyer sees one of waiting_payment, confirming, preparing, ready or needs_support, and ready needs the linked cloud computer to be connected.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/cloud-customer/README.md#L33-L33",
+          "version": "repo-lines-v1:sha256:68056becc6cd5bed25c34f4b29c3f2bc1997d2638fbed7e8d36af5c5a051f0af:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjgwNTZiZWNjNmNkNWJlZDI1YzM0ZjRiMjljM2YyYmMxOTk3ZDI2MzhmYmVkN2U4ZDM2YWY1YzVhMDUxZjBhZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjgwNTZiZWNjNmNkNWJlZDI1YzM0ZjRiMjljM2YyYmMxOTk3ZDI2MzhmYmVkN2U4ZDM2YWY1YzVhMDUxZjBhZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWQ0ZmRkNThkNmM1NWZiZDZhOGY1MDc3NjA0NDdhM2NjMzQxNzljYTlhMDUxYzMxODkxZWMwNjc2MzU5MTZhMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWNmMzI0MTE0ZTFmMTY1OTI4N2VhNWFhYjEyMzg0MmJiZmM2NjRiYWU2ZTRiMWU4NmUzN2Y1NzYyOTRhMzM5NCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_59e1ababc57b4011bd2c0a5d39a96f42",
+      "statement": "The sandbox router keeps only available candidates that have every capability the request needs.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/sandbox-router/index.ts#L38-L42",
+          "version": "repo-lines-v1:sha256:b7814cde9df6f766e7297550f519b066d2b4473652c7444341fd6e5e561cfce9:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzEzMDMyOWEyYWViYWIxNjViZTkxYmZiOTNiMGJmOGQwMGQwNzliOGIyNDg3ODZmZGI4MjBjYjk4OGE1NTYwNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDAyMDhjYjAzYmRkZGZmNjAzZTU3YTQyYzYwOWZmMWNkNTI5YTFlMjZkYTAwZDU0YjRiMWZkYjcyY2EyYTc5MSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_edfdd0d76bb645839e009dee199bd4b4",
+      "statement": "The sandbox candidate type records a provider, a kind, availability, capabilities and an optional priority.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/sandbox-router/index.ts#L2-L12",
+          "version": "repo-lines-v1:sha256:a6ede8bfdd00911e27a3858fc6e7d56b92743f9b8b757ed5108fa38b67695bcc:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdiZWIyNzYyOTAzNzhmODE4MTAxNjkxYjM2NGQwZmQ3NTA5OTcwYjRkMTc1MGU3ZjA2Zjc5NjQ5NmQzYTM1NDIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjoxLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA4NmQyOTA1NjcyNWY1NzZkZjczMmJjNTc1ODYxYThjNmM2MjFkMjkwODQ5ZGI5MGQxZDQ4N2IxMzhhNGE4ODUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdjMzZkNzBlNWEzYzIwYzk4YTBkYmYzNTc2NjAwZWM5NzhkNWFiZmY4MWEzNGVkZGZjYzNiMWQ3ZWM2MzdhNzMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_cc555f9d42ed469c8f03f7cb2413828a",
+      "statement": "The cloud computer's own data stays with it between tasks and is never deleted by the server.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/cloud-work/base.ts#L1-L4",
+          "version": "repo-lines-v1:sha256:db365995b645d30e8ba6e96e6aed74bfa9f07ca72af4e95456d6242a9c76c109:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5ZDMzMWM2ZDczMDYxZDNkMmQzZDJiYjhlM2JkYTU2NGRhMjEzYjYwZTQ2MTQ2ZmI5YTdhMmU0OTEyYmQwOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNWEyY2Q5NzZiZDMzMjcxNTcyZmQyMjY5Nzc5MGJhMjdkZTMxMjQ4OWM2MTcyZjZiNmNiYzYwNGE5Mzg0MjFhNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZWY3ODM1OTE1YjJkZTVjZDVjMmYwYjQzNzUzZGRmYmVhYTU2ZDI0YTk4NzQ2MjhiMGE3MDhmNDFlMGEwMDI3YiJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2027-01-02T03:46:26.223Z"
+  }
+}

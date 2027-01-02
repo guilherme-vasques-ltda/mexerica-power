@@ -38,8 +38,8 @@
       "pageVersion": "sha256:29f88eb1156b8993327d3f0cf3e309276daf9940d649a29a905d46532493d173"
     },
     "/openwiki/backend/integrations-and-credentials.md": {
-      "pageVersion": "sha256:3ad246c400cf0933718323fc31d9e6c2e27caca784cf085029619f65f6d5d83b",
-      "gitHead": "566d827c735163f287b01d3d59687a2ab1e972e8"
+      "gitHead": "566d827c735163f287b01d3d59687a2ab1e972e8",
+      "pageVersion": "sha256:3ad246c400cf0933718323fc31d9e6c2e27caca784cf085029619f65f6d5d83b"
     },
     "/openwiki/backend/mcp-server.md": {
       "gitHead": "82f6b1d99d6895c93996cf73e9ef3e42b0b50f42",
@@ -88,6 +88,26 @@
     "/openwiki/desktop/local-runtime.md": {
       "gitHead": "82f6b1d99d6895c93996cf73e9ef3e42b0b50f42",
       "pageVersion": "sha256:69cb435bd9258ce8c2dfbc967207048cda0bbec153a50a149a125dbdd5b3e3ca"
+    },
+    "/openwiki/features/cloud-computers.md": {
+      "pageVersion": "sha256:41d8c49a6e680e6cb6bea7d12face4a17b0eebdf013496bf3cf0badedacc1d9d",
+      "gitHead": "335f7e9ae3044fa2c35edb7220f1548a2246defe"
+    },
+    "/openwiki/features/engine.md": {
+      "gitHead": "335f7e9ae3044fa2c35edb7220f1548a2246defe",
+      "pageVersion": "sha256:546ca950389e2109f568483d9b7c9d80c9359e79b3b2d7e46889edba278ce261"
+    },
+    "/openwiki/features/pages.md": {
+      "gitHead": "335f7e9ae3044fa2c35edb7220f1548a2246defe",
+      "pageVersion": "sha256:fd1b4372aaf611ec03b65b42da541fc8caf8cd7a2d2e4b3785143fc2baa7653a"
+    },
+    "/openwiki/features/projects.md": {
+      "gitHead": "335f7e9ae3044fa2c35edb7220f1548a2246defe",
+      "pageVersion": "sha256:c5f31f1cc9801eebfa0d8883578aa00ae15d47200e22d0dbc6a1e1e3376caff1"
+    },
+    "/openwiki/features/web-client.md": {
+      "gitHead": "335f7e9ae3044fa2c35edb7220f1548a2246defe",
+      "pageVersion": "sha256:447b6bfa5ff839ddb23d0523f2df5ecbf449dbbe5b15ab1b0593851caf32e9da"
     },
     "/openwiki/operations/local-development.md": {
       "gitHead": "82f6b1d99d6895c93996cf73e9ef3e42b0b50f42",
