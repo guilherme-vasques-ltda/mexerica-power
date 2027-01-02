@@ -23,6 +23,7 @@ async function setup(
   options: {
     recipients?: boolean
     replaceText?: boolean
+    windows?: boolean
     steps?: boolean
     answers?: unknown[]
     lost?: boolean
@@ -49,6 +50,7 @@ async function setup(
         steps: options.steps ?? true,
         recipients: options.recipients ?? true,
         replaceText: options.replaceText,
+        windows: options.windows,
       }
     if (op === 'steps') return options.first ?? { status: 'running', steps: [] }
     if (options.lost) throw new Error('lost')
@@ -109,6 +111,21 @@ test('only a computer that advertises replacement gets a replacement list', asyn
     true,
   )
   expect(wrongAction.calls).toEqual([])
+})
+
+test('a computer that cannot go to another window of an app gets none of the steps', async () => {
+  const steps = [{ action: 'switch_window', window: 'guests.txt' }]
+  const old = await setup()
+  const ready = await setup({ windows: true })
+  const reply = await old.run({ steps })
+
+  expect([reply.isError, JSON.stringify(reply)]).toEqual([
+    true,
+    expect.stringContaining('does not support switch_window'),
+  ])
+  expect(old.calls).toEqual([])
+  await ready.run({ steps })
+  expect(ready.calls[1]?.fields?.steps).toEqual(steps)
 })
 
 test('a replacement containing a screen redaction refuses the whole list before dispatch', async () => {
