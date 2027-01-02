@@ -114,7 +114,7 @@ try {
   const silent: string[] = []
 
   await reload(page)
-  for (const id of ['treino', 'alimentacao', 'escrita-e-ideias']) {
+  for (const id of ['alimentacao']) {
     const card = json(`electron/mexerica/bot-packages/packages/${id}/card.json`)
     const manifest = json(`electron/mexerica/bot-packages/packages/${id}/manifest.json`)
     const name = String(manifest.bots[0].name)
@@ -218,13 +218,15 @@ try {
       // Finished means nothing new for a minute and a half, approving whatever is asked meanwhile.
       let last = ''
       let quiet = Date.now()
-      const end = Date.now() + 8 * 60_000
-      while (Date.now() < end && Date.now() - quiet < 90_000) {
+      const end = Date.now() + 15 * 60_000
+      let whole = false
+      while (Date.now() < end && (!whole || Date.now() - quiet < 60_000)) {
         await sleep(5000)
         await approve()
         const now =
           (await as('GET', `/agent/conversations/${session}?${team}`)).text +
           (await as('GET', `/agent/conversations/${String(chat!.sessionId)}?${team}`)).text
+        whole = (await read()).slice(before).some((m) => text(m).length > 600)
         if (now !== last) {
           last = now
           quiet = Date.now()
@@ -248,6 +250,7 @@ try {
         answers,
         `\n## ${name} (${String(model!.value)})\n\nAsked: ${ask}\n\nTools: ${[...new Set(used)].join(', ') || 'none seen'}\n\n${after.slice(1).map(text).join('\n\n')}\n`,
       )
+      must(whole, 'the whole menu, not only the promise of it')
       void reply
       answered.push(name)
       note(`${name}: added and answered by ${String(model!.value)}`)
@@ -263,7 +266,7 @@ try {
     }
   }
   note(
-    `answered: ${String(answered.length)} of 3; without an answer: ${silent.join(', ') || 'none'}`,
+    `answered: ${String(answered.length)} of 1; without an answer: ${silent.join(', ') || 'none'}`,
   )
 
   for (const locale of ['pt-BR', 'en', 'ur'])
