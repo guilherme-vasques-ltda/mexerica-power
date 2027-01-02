@@ -7,6 +7,7 @@ cd apps/desktop
 xcrun swiftc -O -target arm64-apple-macosx14.0 local-runtime/skyberga-asr.swift -o $RT/skyberga-asr || exit 1
 xcrun swiftc -O $R/lab/sala.swift -o $RT/sala || exit 1
 xcrun swiftc -O $R/lab/mic.swift -o $RT/mic || exit 1
+xcrun swiftc -O -target arm64-apple-macosx14.0 $R/lab/antes.swift -o $RT/antes || exit 1
 xcrun swiftc -Onone -target arm64-apple-macosx14.0 local-runtime/skyberga-voice.swift -o $RT/vteste && $RT/vteste --self-test 2>&1 | grep -iE "ok|fatal|stopped|heard" ; xcrun swiftc -O -target arm64-apple-macosx14.0 local-runtime/skyberga-voice.swift -o $RT/skyberga-voice || exit 1; $RT/skyberga-voice --self-test || exit 1
 xcrun swiftc -O -target arm64-apple-macosx14.0 $R/lab/ouvido.swift -o $RT/ouvido || exit 1
 xcrun swiftc -O -target arm64-apple-macosx14.0 $R/lab/vpio.swift -o $RT/vpio || exit 1
@@ -26,5 +27,5 @@ cat > /tmp/prova.env <<P
 export PATH="$PATH" HOME="$HOME" LAB_REPO="$R" LAB_OUT="$LAB_OUT" LAB_ROOT="$RT" LAB_DATA="$HOME/data" LAB_DISPLAY="${D% *}" LAB_SCALE="${D#* }"
 P
 cp lab/tudo.sh /tmp/tudo.sh; open /Applications/Prova.app
-for i in $(seq 1 400); do sleep 5; grep -q '^## fim' "$LAB_OUT/prova.log" 2>/dev/null && break; done
+for i in $(seq 1 800); do sleep 5; grep -q '^## fim' "$LAB_OUT/prova.log" 2>/dev/null && break; done
 screencapture -x "$LAB_OUT/fim.png"; cat "$LAB_OUT/prova.log"; grep -q '^## fim' "$LAB_OUT/prova.log"
