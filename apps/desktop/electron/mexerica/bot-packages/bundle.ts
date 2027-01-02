@@ -50,15 +50,22 @@ const FILES: Record<string, Record<string, string>> = {
 }
 
 /** The whole package as the ZIP the import route reads; undefined when no package has this id. */
-export function botPackageBundle(id: string): Buffer | undefined {
+export function botPackageBundle(id: string, name?: string): Buffer | undefined {
   const manifest = packageManifest(id)
   const files = FILES[id]
 
   if (!manifest || !files) return undefined
+  const shipped =
+    name && manifest.bots[0]
+      ? {
+          ...manifest,
+          bots: manifest.bots.map((bot, index) => (index === 0 ? { ...bot, name } : bot)),
+        }
+      : manifest
 
   return Buffer.from(
     zipSync({
-      'manifest.json': strToU8(JSON.stringify(manifest)),
+      'manifest.json': strToU8(JSON.stringify(shipped)),
       ...Object.fromEntries(Object.entries(files).map(([path, text]) => [path, strToU8(text)])),
     }),
   )

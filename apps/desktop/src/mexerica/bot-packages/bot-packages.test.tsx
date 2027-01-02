@@ -290,7 +290,7 @@ test('the sheet shows everything the Bot brings and needs before it is added', a
     'How to review',
     '/review',
     'Prefer short sentences',
-    'Rascunhos do dia',
+    'Drafts of the day',
     'Review carefully.',
     'They arrive turned off.',
     'without any account or key',
@@ -394,7 +394,7 @@ test('Humanana opens a verified routine by id and sends an unverified one to the
   }
   await render(<BotPackageSection teamId="team" bot="bot" owned />)
 
-  for (const text of ['My drafts', 'Off', 'Voz em dia', 'Unverified'])
+  for (const text of ['My drafts', 'Off', 'Voice up to date', 'Unverified'])
     assert.ok(page().includes(text), text)
   await press('Open My drafts')
   assert.deepEqual(opened, [['team', 'imported-trigger']])
@@ -429,7 +429,7 @@ test('any package with routines is checked, and a deleted one says so', async ()
   await render(<BotPackageSection teamId="team" bot="bot" owned />)
 
   const row = [...dom.document.querySelectorAll('li')].find((item) =>
-    item.textContent?.includes('Voz em dia'),
+    item.textContent?.includes('Voice up to date'),
   )
 
   assert.match(row?.textContent ?? '', /Deleted/u)
@@ -551,7 +551,7 @@ test('a Bot migrated with private skills shows their names without internal pack
   assert.equal(button('Save'), undefined)
 })
 
-test('find Fiscal Brasil, inspect its guide and add it without connections or active schedules', async () => {
+test('find the Brazil tax Agent, inspect its guide and add it without connections or active schedules', async () => {
   const { listBotPackages } = await import('../../../electron/mexerica/bot-packages/catalog')
   const { BotTemplatePicker } = await import('../../components/channels/BotTemplatePicker')
   const chats: string[] = []
@@ -572,13 +572,13 @@ test('find Fiscal Brasil, inspect its guide and add it without connections or ac
   await act(async () => {
     const setValue = Object.getOwnPropertyDescriptor(dom.HTMLInputElement.prototype, 'value')!.set!
 
-    setValue.call(search, 'Fiscal Brasil')
+    setValue.call(search, 'Tax Brazil')
     search.dispatchEvent(new dom.Event('input', { bubbles: true }))
   })
   await settle()
   assert.ok(!page().includes('Reviewer'))
   const row = [...dom.document.querySelectorAll('button')].find((item) =>
-    item.textContent?.includes('Gestão Tributária BR'),
+    item.textContent?.includes('Tax Management BR'),
   )
 
   assert.ok(row?.textContent?.includes('business accounting in Brazil'))
@@ -602,16 +602,18 @@ test('find Fiscal Brasil, inspect its guide and add it without connections or ac
   assert.deepEqual(started, [])
 })
 
-test('the Portuguese fiscal catalog card is searchable by topic', async () => {
+test('the translated fiscal catalog card is searchable by topic', async () => {
   const { listBotPackages } = await import('../../../electron/mexerica/bot-packages/catalog')
   const { filterBotTemplates } = await import('../../components/channels/botTemplateSearch')
   const { searchable } = await import('./contract')
-  const cards = listBotPackages().map(searchable)
+  const { catalogMessages, localizePackageCard } = await import('./texts')
+  const messages = await catalogMessages()
+  const cards = listBotPackages().map((card) => searchable(localizePackageCard(card, messages)))
 
   for (const term of [
-    'Fiscal Brasil',
-    'Gestão Tributária BR',
-    'contabilidade',
+    'Tax Brazil',
+    'Tax Management BR',
+    'accounting',
     'PGFN',
     'Simples Nacional',
   ]) {
