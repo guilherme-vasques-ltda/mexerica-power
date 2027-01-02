@@ -257,17 +257,23 @@ export async function comoOBot({ programa, abrir, so, pasta, dizer, ate, espera 
       return [r.ms, (r.isError || !salvou) && r.dito]
     })
     await caso('tabs of a browser just opened', 10, async (vez) => {
-      const perfil = path.join(pasta, `perfil-${vez}`)
+      const perfil = path.join(path.dirname(pasta), `perfil-${vez}`)
       const titulo = `Prova ${vez}`
 
-      execFileSync('open', [
-        ...['-na', 'Google Chrome', '--args', `--user-data-dir=${perfil}`],
-        ...['--no-first-run', '--no-default-browser-check'],
-        `data:text/html,<title>${titulo}</title><p>Prova</p>`,
-      ])
+      const chrome = spawn(
+        '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+        [
+          ...[`--user-data-dir=${perfil}`, '--no-first-run', '--no-default-browser-check'],
+          ...['--use-mock-keychain', `data:text/html,<title>${titulo}</title><p>Prova</p>`],
+        ],
+        { stdio: 'ignore' },
+      )
       const aberta = await janela((j) => j.title?.includes(titulo))
 
-      if (!aberta) throw new Error('no browser')
+      if (!aberta) {
+        chrome.kill()
+        throw new Error('no browser')
+      }
       await espera(1000)
       const alvo = ref(aberta)
       const atalho = async (tecla) =>
@@ -288,11 +294,11 @@ export async function comoOBot({ programa, abrir, so, pasta, dizer, ate, espera 
         const volta = await atalho('1')
         const voltou = await naFrente(true)
 
-        if (!vez) dizer(`  ${nova.dito.slice(0, 300)} | ${volta.dito.slice(0, 300)}`)
+        dizer(`  ${abriu} ${voltou} ${nova.dito.slice(0, 300)} | ${volta.dito.slice(0, 300)}`)
 
         return [nova.ms + volta.ms, !(abriu && voltou) && `${nova.dito} | ${volta.dito}`]
       } finally {
-        process.kill(alvo.pid)
+        chrome.kill()
         await espera(800)
       }
     })
