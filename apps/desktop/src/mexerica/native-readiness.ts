@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { subscribeTo } from '../../shared/mexerica/subscribe-to.ts'
 
 /**
  * Native connectors that need the server to be prepared first (an app, an OAuth client). A server
@@ -106,11 +107,7 @@ export function resetNativeReadiness(): void {
   probed.clear()
 }
 
-const subscribe = (listener: () => void) => {
-  listeners.add(listener)
-
-  return () => listeners.delete(listener)
-}
+const subscribe = subscribeTo(listeners)
 
 /** The services to hide: not prepared on the server, and with no connection to manage. */
 export const hiddenNatives = (

@@ -2,6 +2,7 @@
 import { useSyncExternalStore } from 'react'
 
 import { readLocalStorage, writeLocalStorage } from '../../app/localStorage'
+import { subscribeTo } from '../../../shared/mexerica/subscribe-to.ts'
 
 const KEY_PREFIX = 'mexerica.bergaVisualGuide.v1:'
 const listeners = new Set<() => void>()
@@ -17,13 +18,7 @@ function notify() {
   for (const listener of listeners) listener()
 }
 
-function subscribe(listener: () => void) {
-  listeners.add(listener)
-
-  return () => {
-    listeners.delete(listener)
-  }
-}
+const subscribe = subscribeTo(listeners)
 
 if (typeof window !== 'undefined') {
   window.addEventListener('storage', (event) => {

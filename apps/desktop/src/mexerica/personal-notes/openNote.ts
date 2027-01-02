@@ -1,16 +1,11 @@
 import { useEffect, useSyncExternalStore } from 'react'
+import { subscribeTo } from '../../../shared/mexerica/subscribe-to.ts'
 
 // The note another part of the app asks Notes to open, by team, until Notes takes it.
 const asked = new Map<string, string>()
 const listeners = new Set<() => void>()
 
-function subscribe(listener: () => void) {
-  listeners.add(listener)
-
-  return () => {
-    listeners.delete(listener)
-  }
-}
+const subscribe = subscribeTo(listeners)
 
 export function askNote(teamId: string, id: string) {
   asked.set(teamId, id)

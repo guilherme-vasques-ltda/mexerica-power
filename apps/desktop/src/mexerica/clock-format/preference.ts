@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 
 import { formatClock, systemHourCycle } from '../../../shared/mexerica/clock-format.ts'
+import { subscribeTo } from '../../../shared/mexerica/subscribe-to.ts'
 
 import type {
   ClockFormat,
@@ -68,11 +69,7 @@ export function startClockPreference(locale: string) {
   }
 }
 
-function subscribe(listener: () => void) {
-  listeners.add(listener)
-
-  return () => listeners.delete(listener)
-}
+const subscribe = subscribeTo(listeners)
 
 export function useClockPresentation(): Presentation {
   return useSyncExternalStore(

@@ -2,6 +2,7 @@
 // Whether a bot is using this computer right now (MEP-1077): the app shows Stop while one is,
 // and Resume while the person has paused computer use. Free of Electron so it loads under
 // plain `node --test`.
+import { subscribeTo } from '../../shared/mexerica/subscribe-to.ts'
 
 /** A bot counts as using the computer for this long after its last call. */
 export const COMPUTER_USE_ACTIVE_MS = 60_000
@@ -30,8 +31,4 @@ export function noteComputerUse(now = Date.now()): void {
   if (!was) computerUseChanged()
 }
 
-export function onComputerUseChange(listener: () => void): () => void {
-  listeners.add(listener)
-
-  return () => listeners.delete(listener)
-}
+export const onComputerUseChange = subscribeTo(listeners)

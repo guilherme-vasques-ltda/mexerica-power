@@ -6,6 +6,7 @@ import { parseAtlasError } from '../../api/errors.ts'
 import { MAIL_LIMITS } from '../../../shared/mexerica/mail-contract.ts'
 import { emptyFields, fieldsOf, hasContent } from './draft-fields.ts'
 import { parseRecipients } from './model.ts'
+import { subscribeTo } from '../../../shared/mexerica/subscribe-to.ts'
 
 import type { Draft, DraftInput } from '../../../shared/mexerica/mail-contract.ts'
 import type {
@@ -204,13 +205,7 @@ export function createDraftSession({
 
   return {
     snapshot: () => snapshot,
-    subscribe: (listener: () => void) => {
-      listeners.add(listener)
-
-      return () => {
-        listeners.delete(listener)
-      }
-    },
+    subscribe: subscribeTo(listeners),
     edit(patch: Partial<DraftFields>) {
       if (done || sending || (draft && draft.state !== 'draft')) return
       fields = { ...fields, ...patch }

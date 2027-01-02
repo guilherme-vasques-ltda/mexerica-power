@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { subscribeTo } from '../../../shared/mexerica/subscribe-to.ts'
 
 let findQuery = ''
 
@@ -17,13 +18,7 @@ export function isActivityFindActive(): boolean {
   return findQuery.length > 0
 }
 
-function subscribe(listener: () => void): () => void {
-  listeners.add(listener)
-
-  return () => {
-    listeners.delete(listener)
-  }
-}
+const subscribe = subscribeTo(listeners)
 
 export function useActivityFindActive(): boolean {
   return useSyncExternalStore(subscribe, isActivityFindActive, () => false)
