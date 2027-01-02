@@ -242,67 +242,77 @@ test('managed progress never uses local IPC and a finished=false output becomes 
   )
 })
 
-test('a browser approval never queries local IPC while waiting or after a refusal', async () => {
-  const operation = 'nuphos-one'
+for (const action of ['open', 'tabs', 'status', 'record_start', 'record_stop']) {
+  test(`a browser ${action} approval suppresses the previous local preview while waiting or refused`, async () => {
+    const operation = 'nuphos-one'
 
-  function approval(state: ToolPart['state'], decision?: boolean) {
-    const message: Message = {
-      id: 'approval',
-      role: 'assistant',
-      parts: [
-        {
-          type: 'tool',
-          toolCallId: operation,
-          toolName: 'local_browser',
-          state,
-          input: { action: 'open', url: 'https://example.test' },
-          ...(state !== 'input-available' && { approval: { id: operation, approved: decision } }),
-          ...(state === 'output-available' && { output: { approved: decision } }),
-        },
-      ],
+    function approval(state: ToolPart['state'], decision?: boolean) {
+      const message: Message = {
+        id: 'approval',
+        role: 'assistant',
+        parts: [
+          {
+            type: 'tool',
+            toolCallId: 'nuphos-previous',
+            toolName: 'local_browser',
+            state: 'output-available',
+            input: { action: 'open', mode: 'local' },
+            output: { ok: true },
+          },
+          {
+            type: 'tool',
+            toolCallId: operation,
+            toolName: 'local_browser',
+            state,
+            input: { action, url: 'https://example.test' },
+            ...(state !== 'input-available' && { approval: { id: operation, approved: decision } }),
+            ...(state === 'output-available' && { output: { approved: decision } }),
+          },
+        ],
+      }
+
+      return (
+        <BrowserReply
+          steps={browserReplyActivity([message]).byMessage.get(message.id) ?? []}
+          scope={scope}
+          operation={browserReplyActivity([message]).byMessage.get(message.id)?.at(-1)?.operation}
+          active
+        />
+      )
     }
 
-    return (
-      <BrowserReply
-        steps={browserReplyActivity([message]).byMessage.get(message.id) ?? []}
-        scope={scope}
-        operation={operation}
-        active
-      />
+    let calls = 0
+    let subscriptions = 0
+
+    await renderUi(
+      async () => {
+        Object.assign(window.api, {
+          browserLive() {
+            calls++
+
+            return Promise.resolve({ tabs: [tab] })
+          },
+          onBrowserLiveChanged() {
+            subscriptions++
+
+            return () => {}
+          },
+        })
+
+        return approval('approval-requested')
+      },
+      async ({ body, render }) => {
+        await render(approval('approval-requested'))
+        assert.ok(body.textContent.includes('Waiting for approval'))
+        await render(approval('approval-responded', false))
+        await render(approval('output-error', false))
+        assert.ok(body.textContent.includes('Failed'))
+        await render(approval('output-available', true))
+        assert.ok(!body.textContent.includes('This computer'))
+        assert.ok(!body.textContent.includes('Take over'))
+        assert.equal(calls, 0)
+        assert.equal(subscriptions, 0)
+      },
     )
-  }
-
-  let calls = 0
-  let subscriptions = 0
-
-  await renderUi(
-    async () => {
-      Object.assign(window.api, {
-        browserLive() {
-          calls++
-
-          return Promise.resolve({ tabs: [tab] })
-        },
-        onBrowserLiveChanged() {
-          subscriptions++
-
-          return () => {}
-        },
-      })
-
-      return approval('input-available')
-    },
-    async ({ body, render }) => {
-      await render(approval('approval-requested'))
-      assert.ok(body.textContent.includes('Waiting for approval'))
-      await render(approval('approval-responded', false))
-      await render(approval('output-error', false))
-      assert.ok(body.textContent.includes('Failed'))
-      await render(approval('output-available', true))
-      assert.ok(!body.textContent.includes('This computer'))
-      assert.ok(!body.textContent.includes('Take over'))
-      assert.equal(calls, 0)
-      assert.equal(subscriptions, 0)
-    },
-  )
-})
+  })
+}

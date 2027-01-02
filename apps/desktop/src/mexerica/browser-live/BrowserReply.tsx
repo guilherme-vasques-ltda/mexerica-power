@@ -239,7 +239,7 @@ export function BrowserActivity({
         <ol className="list-decimal space-y-0.5 ps-5">
           {steps.slice(-7).map((step, index) => (
             <li key={`${step.operation}:${index}`}>
-              {stepLabel(step.action)}
+              {stepLabel(step.action) ?? t('Bot browser')}
               {step.state === 'failed' && <span className="text-tertiary"> · {t('Failed')}</span>}
             </li>
           ))}

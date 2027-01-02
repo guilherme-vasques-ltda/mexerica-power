@@ -8,6 +8,7 @@ export function startAutonomousTurn(tab: Tab, streamId: string, messageId: strin
   if (tab.messages.some((message) => message.id === messageId))
     return {
       ...tab,
+      autonomousReply: { streamId, messageId },
       messages: tab.messages.map((message) =>
         message.id === messageId ? { ...message, parts: [] } : message,
       ),
@@ -15,6 +16,7 @@ export function startAutonomousTurn(tab: Tab, streamId: string, messageId: strin
 
   return {
     ...tab,
+    autonomousReply: { streamId, messageId },
     connected: true,
     messages: [
       ...tab.messages,
