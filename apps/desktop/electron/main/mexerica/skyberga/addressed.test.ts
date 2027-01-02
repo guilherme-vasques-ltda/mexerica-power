@@ -80,7 +80,10 @@ test('the question names everyone the message was written to', async () => {
     ['a reply', [[type('Cópia', JOANA), body, send()]], `${PEDRO} - Mail`],
     ['a field nobody knows', [[to, type('Convidar', JOANA), body, send()]]],
     ['called a form', [[to, type('Cópia', JOANA), body, send({ what: 'form' })]]],
-    ['a form and a field nobody knows', [[to, type('Convidar', JOANA), body, send({ what: 'form' })]]],
+    [
+      'a form and a field nobody knows',
+      [[to, type('Convidar', JOANA), body, send({ what: 'form' })]],
+    ],
     ['a big box', [[type('Para', JOANA, 'AXTextArea'), body, send()]], `${PEDRO} - Mail`],
     ['a letter not seen', [[to, type('Cópia', 'joana\u200b@exemplo.test'), body, send()]]],
   ] as const) {

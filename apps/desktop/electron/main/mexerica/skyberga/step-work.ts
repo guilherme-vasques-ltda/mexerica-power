@@ -482,7 +482,12 @@ export function createStepWork(deps: Deps) {
         if (!sent) delete current.tried
         if (sent && !askedName) attempted.add(step, target)
         // A form with no text yet was asked about with no names: nobody saw them.
-        if (sent && step.ends === 'send' && target && (step.mark?.what !== 'form' || hasBody(drafts)))
+        if (
+          sent &&
+          step.ends === 'send' &&
+          target &&
+          (step.mark?.what !== 'form' || hasBody(drafts))
+        )
           deps.addressed.sent(target.window, false)
         if (sent && moves(step)) picked = outcome.ok ? pickedBy(step) : null
         if (sent) names.sent(step, target?.window.bundleId)
