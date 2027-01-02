@@ -452,21 +452,91 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('delivered cloud work', () => {
   const state = (machineId: string) => bench.api.server.machineState(machineId)
   const copies = () => keptWork().countDocuments({ workId: work.workId, ready: true })
 
-  test('asleep with its files kept, it goes on day 14, and the next one starts with them', async () => {
+  /** Asleep with its files kept and its person told, which is a day before it goes. */
+  const told = async () => {
+    await idle()
+    bench.pass(13 * DAY)
+    await sweepCloudWork(bench.deps)
+    expect(bench.kinds).toEqual(['idle'])
+  }
+
+  test('asleep with its files kept, its person is told on day 13; it goes on day 14, and the next one starts with them', async () => {
     const row = await start()
 
     put(row.machineId, `${WORKSPACE}/draft.txt`, 'half')
     await idle()
     expect(state(row.machineId)).toBe('paused')
     expect(await copies()).toBe(1)
-    bench.pass(13 * DAY)
+    bench.pass(12.5 * DAY)
+    await sweepCloudWork(bench.deps)
+    expect(bench.told).toEqual([])
+    bench.pass(0.5 * DAY)
+    await sweepCloudWork(bench.deps)
+    await sweepCloudWork(bench.deps)
+    expect(bench.kinds).toEqual(['idle'])
+    bench.pass(DAY - 5)
     await sweepCloudWork(bench.deps)
     expect(state(row.machineId)).toBe('paused')
-    bench.pass(DAY)
+    bench.pass(10)
     await sweepCloudWork(bench.deps)
     expect(bench.api.sandboxes.size).toBe(0)
-    expect(bench.told).toEqual([])
+    expect(bench.kinds).toEqual(['idle'])
     expect(at((await start()).machineId, `${WORKSPACE}/draft.txt`)).toBe('half')
+  })
+
+  test('its person cannot be told: nothing goes, and once told it has a whole day', async () => {
+    const row = await start()
+    const { tellEnding } = bench.deps
+
+    bench.deps.tellEnding = () => Promise.reject(new Error('down'))
+    await idle()
+    for (let days = 0; days < 30; days += 1) {
+      bench.pass(DAY)
+      await sweepCloudWork(bench.deps)
+    }
+    expect(state(row.machineId)).toBe('paused')
+    bench.deps.tellEnding = tellEnding
+    await sweepCloudWork(bench.deps)
+    bench.pass(DAY - 5)
+    await sweepCloudWork(bench.deps)
+    expect(state(row.machineId)).toBe('paused')
+    bench.pass(10)
+    await sweepCloudWork(bench.deps)
+    expect(bench.api.sandboxes.size).toBe(0)
+  })
+
+  test('told, but the notice could not be recorded: nothing goes', async () => {
+    const row = await start()
+
+    bench.machines.setNotice = () => Promise.reject(new Error('unavailable'))
+    await idle()
+    for (let days = 0; days < 30; days += 1) {
+      bench.pass(DAY)
+      await sweepCloudWork(bench.deps)
+    }
+    expect(state(row.machineId)).toBe('paused')
+  })
+
+  test('used again after the notice, it stays past that day and is told anew', async () => {
+    const row = await start()
+
+    await told()
+    await start()
+    put(row.machineId, `${WORKSPACE}/new.txt`, 'new')
+    // What was said could not be taken back as it was on.
+    const { clearTold } = bench.machines
+
+    bench.machines.clearTold = () => Promise.reject(new Error('unavailable'))
+    await idle()
+    bench.pass(2 * DAY)
+    await sweepCloudWork(bench.deps)
+    expect(state(row.machineId)).toBe('paused')
+    expect(bench.kinds).toEqual(['idle'])
+    bench.machines.clearTold = clearTold
+    bench.pass(11 * DAY)
+    await sweepCloudWork(bench.deps)
+    expect(bench.kinds).toEqual(['idle', 'idle'])
+    expect(state(row.machineId)).toBe('paused')
   })
 
   test.each(['it was on again and lost', 'the package is gone', 'it ran unseen'])(
@@ -535,6 +605,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('delivered cloud work', () => {
           expect(bench.api.sandboxes.has(row.machineId)).toBe(true)
         } else {
           bench.pass(15 * DAY)
+          await sweepCloudWork(bench.deps)
+          bench.pass(DAY)
           await sweepCloudWork(bench.deps)
           expect(bench.api.sandboxes.has(row.machineId)).toBe(false)
           bench.delivered.clear()
@@ -610,13 +682,15 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('delivered cloud work', () => {
         })
       bench.pass(15 * DAY)
       await sweepCloudWork(bench.deps)
+      bench.pass(DAY)
+      await sweepCloudWork(bench.deps)
       await sweepCloudWork(bench.deps)
       await sweepCloudWork(bench.deps)
       expect(bench.api.sandboxes.has(row.machineId)).toBe(true)
       expect(at(row.machineId, `${WORKSPACE}/a.txt`)).toBe('mine')
-      if (!how.startsWith('not')) return expect(bench.told).toEqual([work.workId])
-      // Only out of reach: nobody is told, and it goes once the place answers.
-      expect(bench.told).toEqual([])
+      if (!how.startsWith('not')) return expect(bench.kinds).toEqual(['idle', 'unkept'])
+      // Only out of reach: nothing more is said, and it goes once the place answers.
+      expect(bench.kinds).toEqual(['idle'])
       Object.assign(config.mexericaCloudWork, { files: place })
       await sweepCloudWork(bench.deps)
       expect(bench.api.sandboxes.size).toBe(0)
@@ -654,6 +728,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('delivered cloud work', () => {
 
     await idle()
     bench.pass(15 * DAY)
+    await sweepCloudWork(bench.deps)
+    bench.pass(DAY)
     const { claimDelivery } = bench.machines
 
     bench.machines.claimDelivery = async (...args) => {

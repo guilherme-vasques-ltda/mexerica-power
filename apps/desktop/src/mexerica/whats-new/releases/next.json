@@ -2393,6 +2393,32 @@
       }
     },
     {
+      "kind": "new",
+      "text": {
+        "en": "The Desktop restock preview tracks a request in Gmail, shows a private card and lets you save a reply as a draft. It is off by default and sends nothing on its own.",
+        "pt-BR": "A prévia de reposição no Desktop acompanha um pedido no Gmail, mostra um aviso privado e permite salvar uma resposta como rascunho. Vem desligada e não envia nada sozinha.",
+        "pt-PT": "A pré-visualização de reposição no Desktop acompanha um pedido no Gmail, mostra um aviso privado e permite guardar uma resposta como rascunho. Está desativada por predefinição e não envia nada por si só.",
+        "es": "La vista previa de reposición de Desktop sigue una solicitud en Gmail, muestra un aviso privado y permite guardar una respuesta como borrador. Está desactivada por defecto y no envía nada por su cuenta.",
+        "es-AR": "La vista previa de reposición de Desktop sigue un pedido en Gmail, muestra un aviso privado y te permite guardar una respuesta como borrador. Está desactivada por defecto y no envía nada por su cuenta.",
+        "fr": "Sur Desktop, l’aperçu du suivi des stocks suit une demande dans Gmail, affiche un avis privé et permet d’enregistrer une réponse en brouillon. Il est désactivé par défaut et n’envoie rien seul.",
+        "it": "L’anteprima del ripristino delle scorte su Desktop segue una richiesta in Gmail, mostra un avviso privato e permette di salvare una risposta come bozza. È disattivata per impostazione predefinita e non invia nulla da sola.",
+        "de": "Die Vorschau zur Bestandsverfolgung auf dem Desktop verfolgt eine Anfrage in Gmail, zeigt einen privaten Hinweis und lässt dich eine Antwort als Entwurf speichern. Sie ist standardmäßig aus und sendet nichts von selbst.",
+        "pl": "Funkcja śledzenia zapasów w aplikacji Desktop śledzi prośbę w Gmailu, pokazuje prywatny komunikat i pozwala zapisać odpowiedź jako wersję roboczą. Domyślnie jest wyłączona i niczego nie wysyła sama.",
+        "ru": "Пробная функция в Desktop отслеживает запрос в Gmail, показывает личное уведомление о поступлении и позволяет сохранить ответ как черновик. По умолчанию она выключена и ничего не отправляет сама.",
+        "uk": "Пробна функція в Desktop відстежує запит у Gmail, показує приватне сповіщення про поповнення та дає зберегти відповідь як чернетку. Вона за замовчуванням вимкнена й нічого не надсилає сама.",
+        "id": "Pratinjau stok di Desktop mengikuti permintaan di Gmail, menampilkan kartu pribadi, dan memungkinkan Anda menyimpan balasan sebagai draf. Fitur ini tidak aktif secara bawaan dan tidak mengirim apa pun sendiri.",
+        "ja": "Desktop の在庫補充プレビューでは、Gmail の依頼を追跡し、非公開の通知を表示して、返信を下書きに保存できます。初期設定ではオフで、自動送信は行いません。",
+        "ko": "Desktop의 재입고 미리보기는 Gmail 요청을 추적하고 비공개 알림을 표시하며 답장을 초안으로 저장할 수 있게 합니다. 기본적으로 꺼져 있으며 자동으로 보내지 않습니다.",
+        "zh-CN": "Desktop 的补货预览会跟踪 Gmail 中的一条请求，显示私密提醒，并让你把回复保存为草稿。默认关闭，不会自动发送任何邮件。",
+        "zh-TW": "Desktop 的補貨預覽會追蹤 Gmail 中的一項請求、顯示私人提醒，並讓你將回覆儲存為草稿。預設關閉，不會自動寄出任何郵件。",
+        "th": "ฟีเจอร์ทดลองติดตามสินค้าบน Desktop ติดตามคำขอใน Gmail แสดงการแจ้งเตือนส่วนตัว และให้บันทึกคำตอบเป็นฉบับร่าง ค่าเริ่มต้นคือปิด และจะไม่ส่งข้อความเอง",
+        "hi": "Desktop पर स्टॉक का प्रीव्यू Gmail के अनुरोध पर नज़र रखता है, निजी सूचना दिखाता है और जवाब को ड्राफ़्ट में सहेजने देता है। यह पहले से बंद रहता है और अपने आप कुछ नहीं भेजता।",
+        "bn": "Desktop-এর মজুত পরীক্ষামূলক সুবিধা Gmail-এর একটি অনুরোধ অনুসরণ করে, ব্যক্তিগত কার্ড দেখায় এবং উত্তর খসড়া হিসেবে রাখতে দেয়। শুরুতে বন্ধ থাকে এবং নিজে থেকে কিছু পাঠায় না।",
+        "ur": "Desktop میں اسٹاک کی آزمائشی سہولت Gmail کی ایک درخواست پر نظر رکھتی ہے، نجی اطلاع دکھاتی ہے اور جواب مسودے میں محفوظ کرنے دیتی ہے۔ یہ شروع میں بند ہے اور خود سے کچھ نہیں بھیجتی۔",
+        "gn": "Desktop-pe pe jehechauka ñeha’ãrã ohapykueho peteĩ mba’ejerure Gmail-pe, ohechauka marandu ndéve añoite ha oheja reñongatu mbohovái borrador ramo. Oñembogue ñepyrũhápe ha nomondói mba’eve ijehegui."
+      }
+    },
+    {
       "kind": "fixed",
       "text": {
         "en": "In email, a draft you reopen is no longer erased, along with its attachments, when the earlier send is confirmed late.",
@@ -2442,6 +2468,84 @@
         "bn": "কম্পিউটারের মেমোরি ফুরিয়ে গেলে Mexerica এখন আগে নিষ্ক্রিয় জিনিস বন্ধ করে, তারপর সবগুলোর বদলে একবারে একটি করে কথোপকথন থামায়। এজেন্ট যেখানে থেমেছিল সেখান থেকে নিজে থেকেই চালিয়ে যায়। Mac ও Linux-এ।",
         "ur": "جب کمپیوٹر کی میموری ختم ہو جائے تو Mexerica اب پہلے بیکار چیزیں بند کرتا ہے، پھر سب کے بجائے ایک وقت میں ایک گفتگو روکتا ہے۔ ایجنٹ جہاں رکا تھا وہیں سے خود جاری رکھتا ہے۔ Mac اور Linux پر۔",
         "gn": "Peteĩ kompitadórape opa jave memoria, Mexerica koꞌág̃a omboty raẽ umi ndojapóiva mbaꞌeve, ha upéi ojoko peteĩteĩ umi ñomongeta, ndahaꞌéi opavave. Agente okuꞌe jey ijehegui opytahaguégui. Mac ha Linux-pe."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "On Desktop, a message sent right after you open the app, while your computer is still connecting, now goes by itself once it connects. Before, Enter did nothing.",
+        "pt-BR": "No Desktop, a mensagem enviada logo depois de abrir o app, com o computador ainda conectando, agora vai sozinha assim que ele conecta. Antes, o Enter não fazia nada.",
+        "pt-PT": "No Desktop, a mensagem enviada logo depois de abrir a aplicação, com o computador ainda a ligar-se, agora segue sozinha assim que ele se liga. Antes, o Enter não fazia nada.",
+        "es": "En Desktop, el mensaje que envías justo después de abrir la app, con el ordenador aún conectándose, ahora sale solo en cuanto se conecta. Antes, Enter no hacía nada.",
+        "es-AR": "En Desktop, el mensaje que enviás apenas abrís la app, con la computadora todavía conectándose, ahora sale solo en cuanto se conecta. Antes, Enter no hacía nada.",
+        "fr": "Sur Desktop, un message envoyé juste après l’ouverture de l’app, pendant que votre ordinateur se connecte encore, part maintenant tout seul dès qu’il est connecté. Avant, Entrée ne faisait rien.",
+        "it": "Su Desktop, un messaggio inviato subito dopo aver aperto l’app, mentre il computer si sta ancora collegando, ora parte da solo appena si collega. Prima, Invio non faceva nulla.",
+        "de": "Auf dem Desktop geht eine Nachricht, die du direkt nach dem Öffnen der App sendest, während dein Computer sich noch verbindet, jetzt von selbst raus, sobald er verbunden ist. Vorher tat Enter nichts.",
+        "pl": "Na Desktopie wiadomość wysłana zaraz po otwarciu aplikacji, gdy komputer jeszcze się łączy, teraz wychodzi sama, gdy tylko się połączy. Wcześniej Enter nic nie robił.",
+        "ru": "В Desktop сообщение, отправленное сразу после открытия приложения, пока компьютер ещё подключается, теперь уходит само, как только он подключится. Раньше Enter ничего не делал.",
+        "uk": "У Desktop повідомлення, надіслане одразу після відкриття застосунку, поки комп’ютер ще під’єднується, тепер іде саме, щойно він під’єднається. Раніше Enter нічого не робив.",
+        "id": "Di Desktop, pesan yang dikirim tepat setelah aplikasi dibuka, saat komputer Anda masih menyambung, kini terkirim sendiri begitu tersambung. Sebelumnya, Enter tidak melakukan apa-apa.",
+        "ja": "Desktopで、アプリを開いた直後、コンピューターがまだ接続中のときに送ったメッセージが、接続するとそのまま自動で送られるようになりました。以前はEnterを押しても何も起きませんでした。",
+        "ko": "Desktop에서 앱을 연 직후 컴퓨터가 아직 연결 중일 때 보낸 메시지가 이제 연결되면 저절로 전송됩니다. 이전에는 Enter를 눌러도 아무 일도 일어나지 않았습니다.",
+        "zh-CN": "在 Desktop 上，刚打开应用、电脑仍在连接时发送的消息，现在会在连接后自动发出。以前按 Enter 没有任何反应。",
+        "zh-TW": "在 Desktop 上，剛開啟應用程式、電腦仍在連線時傳送的訊息，現在會在連線後自動送出。以前按 Enter 沒有任何反應。",
+        "th": "บน Desktop ข้อความที่ส่งทันทีหลังเปิดแอป ขณะที่คอมพิวเตอร์ยังเชื่อมต่ออยู่ ตอนนี้จะส่งไปเองเมื่อเชื่อมต่อแล้ว ก่อนหน้านี้กด Enter แล้วไม่เกิดอะไรขึ้น",
+        "hi": "Desktop पर, ऐप खोलते ही, जब आपका कंप्यूटर अभी जुड़ ही रहा हो, भेजा गया संदेश अब जुड़ते ही अपने आप चला जाता है। पहले Enter दबाने पर कुछ नहीं होता था।",
+        "bn": "Desktop-এ, অ্যাপ খোলার ঠিক পরেই, আপনার কম্পিউটার তখনও সংযুক্ত হওয়ার সময় পাঠানো বার্তা এখন সংযুক্ত হলেই নিজে থেকে চলে যায়। আগে Enter চাপলে কিছুই হতো না।",
+        "ur": "Desktop پر، ایپ کھولتے ہی، جب آپ کا کمپیوٹر ابھی جڑ رہا ہو، بھیجا گیا پیغام اب جڑتے ہی خود چلا جاتا ہے۔ پہلے Enter دبانے سے کچھ نہیں ہوتا تھا۔",
+        "gn": "Desktop-pe, pe marandu remondóva reipeꞌa rire app, ne kompitadóra oñembojoaju aja gueteri, koꞌág̃a oho ijehegui oñembojoaju vove. Ymave, Enter ndojapói mbaꞌeve."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "On Mac, when you open **Skyberga**, its bar appears already at the top of the screen. It used to start in the middle and jump up.",
+        "pt-BR": "No Mac, ao abrir a **Skyberga**, a barra já aparece no topo da tela. Antes, ela surgia no meio e pulava para cima.",
+        "pt-PT": "No Mac, ao abrir a **Skyberga**, a barra já aparece no topo do ecrã. Antes, surgia a meio e saltava para cima.",
+        "es": "En el Mac, al abrir **Skyberga**, su barra ya aparece en la parte superior de la pantalla. Antes salía en el centro y saltaba hacia arriba.",
+        "es-AR": "En la Mac, al abrir **Skyberga**, su barra ya aparece en la parte de arriba de la pantalla. Antes salía en el medio y saltaba para arriba.",
+        "fr": "Sur Mac, à l’ouverture de **Skyberga**, sa barre apparaît directement en haut de l’écran. Avant, elle s’affichait au milieu puis sautait vers le haut.",
+        "it": "Sul Mac, quando apri **Skyberga**, la barra compare subito in alto sullo schermo. Prima appariva al centro e poi saltava verso l’alto.",
+        "de": "Auf dem Mac erscheint die Leiste von **Skyberga** beim Öffnen gleich oben am Bildschirm. Vorher tauchte sie in der Mitte auf und sprang nach oben.",
+        "pl": "Na Macu po otwarciu **Skyberga** pasek od razu pojawia się u góry ekranu. Wcześniej pokazywał się na środku i przeskakiwał w górę.",
+        "ru": "На Mac при открытии **Skyberga** панель сразу появляется вверху экрана. Раньше она возникала посередине и перескакивала наверх.",
+        "uk": "На Mac під час відкриття **Skyberga** панель одразу з’являється вгорі екрана. Раніше вона виникала посередині й перестрибувала вгору.",
+        "id": "Di Mac, saat Anda membuka **Skyberga**, bilahnya langsung muncul di bagian atas layar. Sebelumnya, bilah itu muncul di tengah lalu melompat ke atas.",
+        "ja": "Mac で **Skyberga** を開くと、バーが最初から画面の上に表示されます。以前は画面の中央に出てから上に移動していました。",
+        "ko": "Mac에서 **Skyberga**를 열면 막대가 처음부터 화면 위쪽에 나타납니다. 이전에는 가운데에 나타났다가 위로 튀어 올라갔습니다.",
+        "zh-CN": "在 Mac 上打开 **Skyberga** 时，它的工具条会直接出现在屏幕顶部。以前它会先出现在中间，再跳到上面。",
+        "zh-TW": "在 Mac 上開啟 **Skyberga** 時，它的工具列會直接出現在螢幕頂端。以前它會先出現在中間，再跳到上面。",
+        "th": "บน Mac เมื่อเปิด **Skyberga** แถบจะปรากฏที่ด้านบนของหน้าจอทันที ก่อนหน้านี้แถบจะโผล่ตรงกลางแล้วกระโดดขึ้นไป",
+        "hi": "Mac पर **Skyberga** खोलते ही उसकी पट्टी सीधे स्क्रीन के ऊपर दिखती है। पहले वह बीच में दिखकर ऊपर कूदती थी।",
+        "bn": "Mac-এ **Skyberga** খুললে তার বারটি সরাসরি স্ক্রিনের উপরে দেখা যায়। আগে সেটি মাঝখানে দেখা দিয়ে উপরে লাফিয়ে যেত।",
+        "ur": "Mac پر **Skyberga** کھولنے پر اس کی پٹی سیدھی اسکرین کے اوپر ظاہر ہوتی ہے۔ پہلے یہ درمیان میں نظر آ کر اوپر اچھلتی تھی۔",
+        "gn": "Mac-pe, reipe’ávo **Skyberga**, ibarra ojehechauka voi pantalla yvate gotyo. Yma osẽ mbytépe ha opo yvate gotyo."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "While the chat of a new Agent is opening, what you type no longer goes to the conversation you were in before.",
+        "pt-BR": "Enquanto o chat de um Agente novo abre, o que você digita não vai mais para a conversa em que você estava antes.",
+        "pt-PT": "Enquanto a conversa de um Agente novo abre, o que escreve já não vai para a conversa onde estava antes.",
+        "es": "Mientras se abre el chat de un Agente nuevo, lo que escribes ya no va a la conversación en la que estabas antes.",
+        "es-AR": "Mientras se abre el chat de un Agente nuevo, lo que escribís ya no va a la conversación en la que estabas antes.",
+        "fr": "Pendant l’ouverture de la conversation d’un nouvel Agent, ce que vous tapez ne part plus dans la conversation précédente.",
+        "it": "Mentre si apre la chat di un nuovo Agente, ciò che scrivi non finisce più nella conversazione in cui eri prima.",
+        "de": "Während der Chat eines neuen Agenten geöffnet wird, landet das Getippte nicht mehr in der vorherigen Unterhaltung.",
+        "pl": "Gdy otwiera się czat nowego Agenta, wpisywany tekst nie trafia już do rozmowy, w której byliśmy wcześniej.",
+        "ru": "Пока открывается чат нового Агента, набранный текст больше не попадает в предыдущую беседу.",
+        "uk": "Поки відкривається чат нового Агента, набраний текст більше не потрапляє до попередньої розмови.",
+        "id": "Saat obrolan Agen baru sedang dibuka, yang Anda ketik tidak lagi masuk ke percakapan sebelumnya.",
+        "ja": "新しいエージェントのチャットを開いている間に入力した内容が、直前の会話に送られないようになりました。",
+        "ko": "새 에이전트의 채팅이 열리는 동안 입력한 내용이 더 이상 이전 대화로 가지 않습니다.",
+        "zh-CN": "新智能体的聊天打开期间，您输入的内容不会再进入之前的对话。",
+        "zh-TW": "新代理程式的聊天開啟期間，您輸入的內容不會再進入先前的對話。",
+        "th": "ขณะที่กำลังเปิดแชตของเอเจนต์ใหม่ สิ่งที่คุณพิมพ์จะไม่ถูกส่งไปยังการสนทนาก่อนหน้าอีกต่อไป",
+        "hi": "नए एजेंट की चैट खुलने के दौरान आपका लिखा अब पिछली बातचीत में नहीं जाता।",
+        "bn": "নতুন এজেন্টের চ্যাট খোলার সময় আপনার লেখা আর আগের কথোপকথনে যায় না।",
+        "ur": "نئے ایجنٹ کی چیٹ کھلنے کے دوران آپ کا لکھا ہوا اب پچھلی گفتگو میں نہیں جاتا۔",
+        "gn": "Agente pyahu chat ojepe’a jave, erehaíva ndohovéima ñemongeta eimeva’ekue mboyvépe."
       }
     },
     {

@@ -12,6 +12,36 @@ type Read = SkillsS3Client['getObjectBody']
 type Listed = Pick<SkillS3Object, 'key' | 'etag' | 'size'>
 export type PriorSkillObject = { body: Buffer; contentType: string | null }
 
+/** Read once, before any writes. Rollback and the history of approved instructions
+ * must both refer to the exact bytes being replaced. */
+export async function priorSkillSnapshot(
+  s3: SkillsS3Client,
+  scope: string,
+  beforeByKey: ReadonlyMap<string, Listed>,
+  changedKeys: readonly string[],
+) {
+  const prior = new Map<string, PriorSkillObject | null>()
+
+  for (const key of changedKeys) {
+    const s3Key = skillObjectKey(scope, key)
+    const previous = beforeByKey.get(s3Key)
+
+    if (!previous) {
+      prior.set(key, null)
+      continue
+    }
+    const head = await s3.headObject(s3Key)
+
+    if (head?.etag !== previous.etag) throw skillSnapshotChanged()
+    prior.set(key, {
+      body: await readSkillSnapshotObject(previous, s3.getObjectBody.bind(s3)),
+      contentType: head.contentType,
+    })
+  }
+
+  return prior
+}
+
 export async function restoreSkillSnapshot(
   s3: SkillsS3Client,
   scope: string,

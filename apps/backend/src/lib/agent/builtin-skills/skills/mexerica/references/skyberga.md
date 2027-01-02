@@ -1,5 +1,7 @@
 # Skyberga (Desktop screen assistant)
 
+On servers where the preview is enabled, **Settings → Skyberga → Skyberga AI** shows the planning preference and the AI actually in use. **Fast** falls back to the Agent's AI with an explanation when there is no approved fast option. This does not connect a service, approve a paid key, select the Live voice model, or change the confirmations for sending, deleting or paying.
+
 Skyberga is Mexerica's floating screen assistant (its screen-control component ships inside the app, with telemetry and auto-update off). Its panel is available by default on **macOS**. On **Windows**, the panel is a preview and stays off unless you explicitly opt in. A panel being available opens nothing by itself: no session or microphone starts until you ask, and macOS still asks for its permissions the first time you open it. Where the panel is available, the face on the side bar is the one way in: a click turns Skyberga on, if it is off, and opens its bar in the conversation on the screen. With the bar already open, a click puts the cursor in it. With no conversation of yours on the screen, it asks you to open one and click again. The same face shows how it is: gray when it is off, in color when it is ready, with a dot while it works, and with a worried look and a dot when it needs you. Clicking it never turns Skyberga off: do that in **Settings → Skyberga**, and it stays off.
 
 ## Which controls are available?
@@ -35,6 +37,7 @@ With **Allow the modes that act** on (the default), a session opens in the mode 
 
 - **Opening an app or site:** on Mac, use the name you see in Finder or a common short name like Chrome. Skyberga leaves a protected destination for you to open yourself.
 - **When the browser needs you:** do the step yourself in the browser, then ask Skyberga to continue with the rest. There is nothing to approve in the panel.
+- **Checking the recipient in Edge on Windows:** Skyberga uses the page in front and checks that the heading and the message field name the same person. It recognizes recipient labels in English, Portuguese and Spanish. If it cannot check the recipient or the page changes, check it yourself. In the Windows preview, the final send is still yours.
 - **When the screen changes:** a page that goes on to the next one, a window that opens or a button that takes a while is normal. Skyberga looks again and goes on by itself. If it still cannot find what it needs, it says so and does not repeat what may already have been sent.
 - **Filling forms:** Skyberga can type longer text and fill more fields across open windows. It can still leave a field for you to finish.
 - **Pause and stop:** press **`Esc` twice (`Esc Esc`)** anytime, in any app, to pause right away; **Continue** goes on. **Stop** ends the session. Moving your mouse does not stop it. A macOS password field in focus (Secure Input) pauses Skyberga automatically.

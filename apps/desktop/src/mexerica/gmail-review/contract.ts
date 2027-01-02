@@ -4,6 +4,11 @@
 // treated as one without the feature, and the panel stops asking.
 import { isRouteNotFound, parseAtlasError } from '../../api/errors.ts'
 
+export type RecipientSource = {
+  message: boolean
+  outside?: 'mail' | 'page' | 'file' | 'service'
+}
+
 export type PendingReview = {
   approvalId: string
   kind: 'gmail.send.v1'
@@ -11,6 +16,7 @@ export type PendingReview = {
   expiresAt: string
   from: string
   to: string
+  recipientSource?: RecipientSource
   subject: string
   body: string
   /** Immutable provenance footer always appended on send (MEP-900). */
@@ -57,6 +63,20 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 const text = (value: unknown): value is string => typeof value === 'string'
 const date = (value: unknown): value is string => text(value) && !Number.isNaN(Date.parse(value))
 
+// Older servers omit this evidence. Unrecognized evidence must never hide a review
+// or let untrusted strings appear in the address source.
+function sourceOf(value: unknown): RecipientSource | undefined {
+  if (value === undefined) return undefined
+  if (!isRecord(value) || typeof value.message !== 'boolean') return { message: false }
+  const { message, outside } = value
+
+  if (outside === undefined) return { message }
+  if (outside === 'mail' || outside === 'page' || outside === 'file' || outside === 'service')
+    return { message, outside }
+
+  return { message: false }
+}
+
 export function parsePendingReview(value: unknown): PendingReview | null {
   if (!isRecord(value)) return null
   const {
@@ -88,7 +108,10 @@ export function parsePendingReview(value: unknown): PendingReview | null {
     return null
   }
 
+  const recipientSource = sourceOf(value.recipientSource)
+
   return {
+    ...(recipientSource ? { recipientSource } : {}),
     approvalId,
     kind,
     revision,

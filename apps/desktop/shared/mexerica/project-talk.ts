@@ -37,7 +37,7 @@ export type TalkSend = { messageId: string; text: string; agentIds: string[] }
 
 export type TalkOperation =
   | { kind: 'projectTalk'; projectId: string }
-  | ({ kind: 'askProjectTalk'; projectId: string } & TalkSend)
+  | ({ kind: 'askProjectTalk'; projectId: string; noFiles?: boolean } & TalkSend)
 
 export const isTalkOperation = (op: { kind?: unknown } | null | undefined): op is TalkOperation =>
   op?.kind === 'projectTalk' || op?.kind === 'askProjectTalk'
@@ -66,6 +66,8 @@ export function talkRequest(teamId: string, op: TalkOperation): ProjectHttpReque
       messageId: checked(op.messageId, MESSAGE),
       text: op.text,
       agentIds: op.agentIds.map((id) => checked(id, SEGMENT)),
+      // Sent only when true, so that a server one version behind still takes the message.
+      ...(op.noFiles ? { noFiles: true } : {}),
     },
   }
 }

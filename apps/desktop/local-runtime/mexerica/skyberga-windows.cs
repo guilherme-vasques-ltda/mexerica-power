@@ -323,9 +323,18 @@ static class Windows {
       };
       if (pageApps != null && (Regex.IsMatch(file, pageApps, RegexOptions.IgnoreCase) || Regex.IsMatch(name, pageApps, RegexOptions.IgnoreCase))) {
         bool late, takesExecution;
-        var pages = Pages(window, out late, out takesExecution);
+        var count = 0;
+        string stepTab = null;
+        Action<AutomationElement, Uri> located = null;
+        if (file == "msedge") located = (item, url) => {
+          count++;
+          try { stepTab = PageTab(item.GetCachedPropertyValue(AutomationElement.RuntimeIdProperty) as int[], url); }
+          catch (Exception) { stepTab = null; }
+        };
+        var pages = Pages(window, out late, out takesExecution, located);
         if (pages != null) {
           result["pages"] = pages;
+          if (count == 1 && stepTab != null) result["stepTab"] = stepTab;
           if (takesExecution) result["pageTakesExecution"] = true;
         }
         else if (late) result["pageTimedOut"] = true;
@@ -344,7 +353,7 @@ static class Windows {
     return found;
   }
   /** The pages of a browser window as origins only: never a path, a query, a title or page text. */
-  static string[] Pages(IntPtr window, out bool late, out bool takesExecution) {
+  static string[] Pages(IntPtr window, out bool late, out bool takesExecution, Action<AutomationElement, Uri> located = null) {
     late = false;
     takesExecution = false;
     var until = Tools.Now() + 300;
@@ -356,6 +365,7 @@ static class Windows {
       cache.Add(ValuePattern.Pattern);
       cache.Add(ValuePattern.ValueProperty);
       cache.Add(AutomationElement.BoundingRectangleProperty);
+      if (located != null) cache.Add(AutomationElement.RuntimeIdProperty);
       Func<AutomationElement, bool> read = item => {
         object pattern;
         if (!item.TryGetCachedPattern(ValuePattern.Pattern, out pattern)) return false;
@@ -363,6 +373,7 @@ static class Windows {
         if (!Uri.TryCreate(((ValuePattern)pattern).Cached.Value, UriKind.Absolute, out url)) return false;
         if (!execution) execution = PageTakesExecution(url);
         found.Add(Origin(url));
+        if (located != null) located(item, url);
         return true;
       };
       using (cache.Activate()) {
@@ -390,6 +401,138 @@ static class Windows {
     takesExecution = execution;
     return found.Count == 0 ? null : found.ToArray();
   }
+
+  static string PageTab(int[] runtime, Uri url) {
+    if (runtime == null || runtime.Length == 0) return null;
+    return "win32-edge:" + Tools.Hash(string.Join(",", runtime)) + ":" + Tools.Hash(url.AbsoluteUri);
+  }
+  public static Fields Headings(int pid, long id) {
+    var window = new IntPtr(id);
+    if (pid <= 1 || PidOf(window) != pid || Front() != window) return null;
+    using (var owner = Program.Find(pid))
+      if (owner == null || FileOf(owner.Path) != "msedge") return null;
+    try {
+      var until = Tools.Now() + 600;
+      var page = HeadingPage(window);
+      var address = HeadingAddress(page);
+      Uri url;
+      if (!Uri.TryCreate(address, UriKind.Absolute, out url) || (url.Scheme != "http" && url.Scheme != "https")) return null;
+      if (page.FindFirst(TreeScope.Descendants, new PropertyCondition(AutomationElement.IsPasswordProperty, true)) != null) return null;
+      var runtime = page.GetRuntimeId();
+      var title = page.Current.Name;
+      if (runtime == null || runtime.Length == 0 || string.IsNullOrWhiteSpace(title) || title.Length > 512) return null;
+      var level = AutomationElementIdentifiers.HeadingLevelProperty;
+      if (level == null) return null;
+      var queue = new Queue<AutomationElement>();
+      var titles = new List<string>();
+      var names = new List<KeyValuePair<string, Rect>>();
+      var fields = new List<KeyValuePair<string, Rect>>();
+      var viewport = page.Current.BoundingRectangle;
+      var checkedNodes = 0;
+      queue.Enqueue(page);
+      while (queue.Count > 0) {
+        if (Tools.Now() > until || ++checkedNodes > 250) return null;
+        foreach (AutomationElement item in queue.Dequeue().FindAll(TreeScope.Children, Condition.TrueCondition)) {
+          if (Tools.Now() > until || queue.Count > 250) return null;
+          var info = item.Current;
+          var role = info.ControlType;
+          if (info.IsPassword) return null;
+          if (info.IsOffscreen) continue;
+          var frame = info.BoundingRectangle;
+          var visible = !frame.IsEmpty && frame.Width > 0 && frame.Height > 0 && frame.IntersectsWith(viewport);
+          object pattern;
+          var writable = item.TryGetCurrentPattern(ValuePattern.Pattern, out pattern) && !((ValuePattern)pattern).Current.IsReadOnly;
+          if (role == ControlType.Edit || writable) {
+            if (fields.Count >= 8) return null;
+            var name = info.Name;
+            var label = role == ControlType.Edit && info.IsEnabled && visible && name != null && name.Length <= 512 ? name : "";
+            fields.Add(new KeyValuePair<string, Rect>(label, frame));
+            continue;
+          }
+          if (role == ControlType.Document ||
+              role == ControlType.ComboBox || role == ControlType.List || role == ControlType.Tree ||
+              role == ControlType.Table || role == ControlType.DataGrid ||
+              role == ControlType.Button || role == ControlType.Hyperlink) continue;
+          if (visible && role == ControlType.Text) {
+            var value = item.GetCurrentPropertyValue(level, true);
+            if (value != null && value.GetType().IsEnum) {
+              var number = Convert.ToInt32(value);
+              var name = info.Name;
+              if (number == 1 || number == 2) {
+                var parent = TreeWalker.ControlViewWalker.GetParent(item);
+                if (parent != null && runtime.SequenceEqual(parent.GetRuntimeId())) {
+                  if (string.IsNullOrWhiteSpace(name) || name.Length > 512) return null;
+                  if (number == 1) titles.Add(name);
+                  else names.Add(new KeyValuePair<string, Rect>(name, frame));
+                }
+              }
+            }
+          }
+          queue.Enqueue(item);
+        }
+      }
+      string recipient = null;
+      if (names.Count == 1 && fields.Count == 1 && names[0].Value.Bottom <= fields[0].Value.Top) {
+        var named = Regex.Match(fields[0].Key, @"^(?:write to|message|escreva para|mensagem para|escribe a|mensaje para) (.+)\z", RegexOptions.IgnoreCase);
+        if (named.Success && SameHeading(named.Groups[1].Value, names[0].Key)) {
+          var allHeadings = HeadingCount(page, level, until);
+          if (allHeadings < 0) return null;
+          var allFields = page.FindAll(TreeScope.Descendants, new OrCondition(
+            new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Edit),
+            new PropertyCondition(ValuePattern.IsReadOnlyProperty, false)));
+          if (allHeadings == 1 && allFields.Count == 1) recipient = names[0].Key;
+        }
+      }
+      if (Tools.Now() > until) return null;
+      var current = HeadingPage(window);
+      if (current == null || Tools.Now() > until || Front() != window || PidOf(window) != pid ||
+          !runtime.SequenceEqual(current.GetRuntimeId()) || address != HeadingAddress(current) ||
+          title != current.Current.Name || titles.Count != 1 || !SameHeading(titles[0], title)) return null;
+      var result = new Fields { { "origin", Origin(url) }, { "title", title }, { "stepTab", PageTab(runtime, url) } };
+      if (recipient != null) result["recipient"] = recipient;
+      return result;
+    } catch (Exception) { return null; }
+  }
+
+  static int HeadingCount(AutomationElement page, AutomationProperty level, long until) {
+    var cache = new CacheRequest { TreeScope = TreeScope.Element };
+    cache.Add(level);
+    var count = 0;
+    using (cache.Activate()) {
+      var descendants = page.FindAll(TreeScope.Descendants, Condition.TrueCondition);
+      if (descendants.Count > 250) return -1;
+      foreach (AutomationElement item in descendants) {
+        if (Tools.Now() > until) return -1;
+        var value = item.GetCachedPropertyValue(level, true);
+        if (value != null && value.GetType().IsEnum && Convert.ToInt32(value) == 2) count++;
+      }
+    }
+    return count;
+  }
+
+  static bool SameHeading(string left, string right) {
+    return string.Equals(left.Trim().Normalize(), right.Trim().Normalize(), StringComparison.OrdinalIgnoreCase);
+  }
+
+  static AutomationElement HeadingPage(IntPtr window) {
+    var frame = Frame(window);
+    if (frame == null) return null;
+    var count = 0;
+    AutomationElement page = null;
+    bool late, takesExecution;
+    var origins = Pages(window, out late, out takesExecution, (item, url) => { count++; page = item; });
+    if (late || takesExecution || count != 1 || origins == null || origins.Length != 1) return null;
+    var info = page.Current;
+    var shown = Rect.Intersect(info.BoundingRectangle, frame.Value);
+    return !info.IsOffscreen && !shown.IsEmpty &&
+        shown.Width * shown.Height > frame.Value.Width * frame.Value.Height / 2 ? page : null;
+  }
+
+  static string HeadingAddress(AutomationElement item) {
+    object value;
+    return item != null && item.TryGetCurrentPattern(ValuePattern.Pattern, out value) ? ((ValuePattern)value).Current.Value : null;
+  }
+
   static string Origin(Uri url) {
     if (url.OriginalString == "about:blank") return "about:blank";
     return url.Host == "" ? url.Scheme + ":" : url.Scheme + "://" + url.Host + (url.IsDefaultPort || url.Port < 0 ? "" : ":" + url.Port) + "/";
@@ -1462,6 +1605,12 @@ static class Skyberga {
     if (args.Length == 3) { if (!int.TryParse(args[1], out pid) || !long.TryParse(args[2], out id) || pid <= 1 || id <= 0) return 1; }
     else if (args.Length != 1) return 1;
     if (args[0] == "--focus") return Focus(pid, id);
+    if (args[0] == "--page-headings") {
+      var proof = Windows.Headings(pid, id);
+      if (proof == null) return 1;
+      Tools.Print(proof);
+      return 0;
+    }
     var result = Windows.Surface(pid, id, pageApps);
     if (result == null) return 1;
     Tools.Print(result);
@@ -1587,7 +1736,7 @@ static class Skyberga {
     var flag = Array.IndexOf(args, "--pages");
     if (flag > 0) { if (flag + 2 != args.Length) return 1; pageApps = args[flag + 1]; args = args.Take(flag).ToArray(); }
     switch (args[0]) {
-      case "--surface": case "--focus": return Done(Ask(args, pageApps));
+      case "--surface": case "--focus": case "--page-headings": return Done(Ask(args, pageApps));
       case "--watch-surface": Follow(pageApps, false); return 0;
       case "--probe-surface": Follow(pageApps, true); return 0;
       case "--release-input": return Send.Clean(new uint[0]) ? 0 : 1;
