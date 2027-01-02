@@ -3,6 +3,7 @@ import XCTest
 /// The native client uses its isolated preview transport, including when answering.
 final class BergaJourneyUITests: XCTestCase {
     private let app = XCUIApplication()
+    private let sent = URL.temporaryDirectory.appending(path: "answers-\(UUID()).jsonl")
     private let team = "64b5f1c2e4b0a1d2c3e4f5a6"
     private typealias Object = [String: Any]
 
@@ -70,18 +71,21 @@ final class BergaJourneyUITests: XCTestCase {
             respond("GET /agent-sessions/\(id)/teams/\(team)/file-transfers/downloads", ["groups": id == "t3" ? [delivery] : []])
         }
         respond("POST /agent/conversations/t1/decisions/q1/answer", ["ok": true])
+        respond("POST /agent/conversations/financeiro/decisions/q2/answer", ["ok": true])
         let live = URL.temporaryDirectory.appending(path: "journey-\(UUID()).json")
         try JSONSerialization.data(withJSONObject: all).write(to: live, options: .atomic)
-        addTeardownBlock { try? FileManager.default.removeItem(at: live) }
+        addTeardownBlock { [sent] in
+            for file in [live, sent] { try? FileManager.default.removeItem(at: file) }
+        }
         app.launchArguments = ["-AppleLanguages", "(pt-BR)", "-AppleLocale", "pt_BR", "-preview-home",
             "-preview-no-push", "-page", "berga", "-mexerica.home.bar.order", "berga,bots,inbox,projects,areas,you"]
-        app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": live.path]
+        app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": live.path, "NUPHOS_PREVIEW_REQUESTS": sent.path]
         app.launch()
     }
 
     private func tap(_ id: String) {
-        let item = app.buttons[id].firstMatch
-        XCTAssertTrue(item.wait(for: \.isHittable, toEqual: true, timeout: 15), id)
+        let item = app.buttons[id]
+        XCTAssertTrue(item.waitForExistence(timeout: 20), id)
         item.tap()
     }
 
@@ -118,14 +122,20 @@ final class BergaJourneyUITests: XCTestCase {
         XCTAssertTrue(app.buttons["projects.chat.t3"].waitForExistence(timeout: 10))
     }
 
-    func testReviewStaysOnBerga() {
+    func testReviewStaysOnBerga() throws {
         tap("home.dock.berga")
         tap("berga.home.review")
         XCTAssertTrue(app.staticTexts["inbox.title"].waitForExistence(timeout: 8))
-        let answer = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Manter os dois")).firstMatch
+        // Either pending source can arrive first. Only the question shown gets an answer.
+        let order = app.staticTexts["inbox.title"].label.contains("4821")
+        let choice = order ? "Manter os dois" : "Agendar para sexta"
+        let answer = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", choice)).firstMatch
         XCTAssertTrue(answer.waitForExistence(timeout: 5))
         answer.tap()
         XCTAssertTrue(app.staticTexts["inbox.title"].waitForNonExistence(timeout: 10))
-        XCTAssertTrue(app.buttons["berga.home.chat"].isHittable)
+        XCTAssertTrue(app.buttons["berga.home.chat"].wait(for: \.isHittable, toEqual: true, timeout: 10))
+        let replies = try String(contentsOf: sent, encoding: .utf8).split(separator: "\n").filter { $0.contains("answeredIn") }
+        XCTAssertEqual(replies.count, 1)
+        XCTAssertTrue(replies.first?.contains(order ? "q1" : "q2") == true)
     }
 }
