@@ -19,7 +19,7 @@ type Session = {
   hold: Pick<SkybergaHold, 'current'>
   work: Pick<SkybergaWork, 'activity' | 'paused'>
   chat: { current: () => PanelReply | null }
-  speech: Pick<Speech, 'speaking'>
+  speech: Pick<Speech, 'speaking' | 'saying'>
 }
 
 const NO_VOICE: OwnVoice = {
@@ -40,6 +40,8 @@ export function voiceNow(
   const reply = chat.current()
   const answering = reply?.status === 'working'
   const busy = workInCourse(activity)
+  /** The answer is ready and its voice is about to come out. */
+  const clearing = speech.saying() !== null && !speech.speaking()
   const before = answering && !reply.text && !busy ? 'understanding' : null
 
   return voiceStateOf({
@@ -49,6 +51,6 @@ export function voiceNow(
     speaking: speech.speaking() || live === 'speaking',
     mic: own.mic || live === 'listening' || live === 'speaking',
     turn: live === 'listening' ? 'listening' : (own.turn ?? before),
-    working: busy || answering,
+    working: busy || answering || clearing,
   })
 }

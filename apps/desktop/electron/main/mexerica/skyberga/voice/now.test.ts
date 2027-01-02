@@ -19,6 +19,7 @@ test('one spoken request goes through each state, and the microphone sign stays 
     missing: null,
   }
   let speaking = false
+  let saying: string | null = null
   const read = () =>
     voiceNow(
       {
@@ -30,7 +31,7 @@ test('one spoken request goes through each state, and the microphone sign stays 
         chat: {
           current: () => now.status && { id: 'r', status: now.status, text: now.text, waiting: 0 },
         },
-        speech: { speaking: () => speaking },
+        speech: { speaking: () => speaking, saying: () => saying },
       },
       null,
       own,
@@ -46,9 +47,12 @@ test('one spoken request goes through each state, and the microphone sign stays 
   assert.equal(read().state, 'working')
   now.step = null
   now.status = 'done'
+  saying = 'São três horas.'
+  assert.equal(read().state, 'working')
   speaking = true
   assert.equal(read().state, 'speaking')
   speaking = false
+  saying = null
   own = { ...own, turn: 'listening', until: 5 }
   assert.deepEqual(read(), { state: 'listening', mic: 'open', until: 5 })
   own = { ...own, turn: null, until: null, mic: false, reason: 'password' }
