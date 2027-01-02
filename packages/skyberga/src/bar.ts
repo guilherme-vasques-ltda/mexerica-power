@@ -57,7 +57,7 @@ export type BarEnding = {
   id: string
   check: string
   /** `approve`: a control that answers for the person. `to` is its name on the screen. */
-  kind: 'send' | 'delete' | 'pay' | 'approve'
+  kind: 'send' | 'delete' | 'pay' | 'approve' | (typeof SEEN_KINDS)[number]
   what: (typeof WORK_KINDS)[number]
   to: string | null
   /**
@@ -68,7 +68,18 @@ export type BarEnding = {
   message?: string | null
   /** What goes with the message and is not in its field, such as a photo, as the window names it. */
   files?: string[]
+  /** For `picture`: the service that gets it. */
+  service?: string
+  /** For `press` and `point`: what is around the place, which is in the middle. */
+  crop?: string
 }
+/** About a place with no name: its picture goes to the AI, or it is pressed. */
+export const SEEN_KINDS = ['picture', 'press', 'point'] as const
+/** A small JPEG, made on this computer. */
+export const isBarCrop = (value: unknown): value is string =>
+  typeof value === 'string' &&
+  value.length <= 400_000 &&
+  /^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/u.test(value)
 /** More than anyone reads in the bar: a longer one is not shown in part. */
 export const MESSAGE_MAX = 20_000
 /** What could make a message look like another one: marks that turn the text or cannot be seen. */

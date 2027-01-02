@@ -78,6 +78,12 @@ const fileIn = (text: string) =>
 export const fileAfter = (text: string) =>
   fileIn(text) && (fileIn(text.replace(/^\S+\s+/u, '')) ?? text)
 
+/** What a card says of a file whose name has no ending: "PDF", "3 pages · PDF". */
+export const isKind = (text: string) =>
+  text
+    .split(/\s*[·•|]\s*/u)
+    .some((part) => part === part.toUpperCase() && FILES.has(part.toLowerCase()))
+
 export type Part = AroundItem & { at: number; inside: Part[] }
 
 export function treeOf(items: readonly AroundItem[]) {

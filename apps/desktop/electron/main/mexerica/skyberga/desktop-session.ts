@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 438] -- The Skyberga wiring stays in one place. */
+/* eslint max-lines: ["error", 466] -- The Skyberga wiring stays in one place. */
 import { join } from 'node:path'
 import { app, clipboard, screen } from 'electron'
 import { abortChat } from '../../../agent/chat-abort.ts'
@@ -48,6 +48,7 @@ import { createSingleCapture } from './point-capture.ts'
 import { desktopPointing } from './pointing-host.ts'
 import { sameGrant } from './safety-gate.ts'
 import { createSessionInk } from './session-ink.ts'
+import { createSeenConsent } from './seen/consent.ts'
 import { sessionPictures } from './session-pictures.ts'
 import { cloudRequest, matches } from './session-link.ts'
 import { createHold } from './hold.ts'
@@ -117,6 +118,8 @@ export function createDesktopSession(state: PanelState) {
     return { ...saved, allowAct: desktopFeatures.act && saved.allowAct }
   }
   const addressed = createAddressed()
+  const seenConsent = createSeenConsent(() => prefs.beside(account(), 'seen'))
+  let pressChanged = false
   const purchase = createPurchase(
     () => runtime.controller.grant()?.sessionId,
     () => hold,
@@ -304,10 +307,31 @@ export function createDesktopSession(state: PanelState) {
     releaseInputOnInterrupt: driverConfig.releaseInputOnInterrupt,
     interruptBrowser: driver.browser.interrupt,
     prepareProtectedPaste: (text, target, signal) => driver.preparePaste(text, target, signal),
-    prepareQuickInput: (input, target, signal) => {
+    prepareQuickInput: async (input, target, signal) => {
       runner.acted()
+      pressChanged = false
+      const job = await undo.prepareQuickInput(input, target, signal)
 
-      return undo.prepareQuickInput(input, target, signal)
+      if (!job) return job
+      const aimed = input.action === 'click_seen'
+
+      // The bar may be right over the place, as it is after its own question.
+      if (aimed) state.hud?.follow(toElectron(input.bounds))
+
+      return {
+        ...job,
+        async send() {
+          const result = await job.send()
+
+          pressChanged = typeof result === 'object' && result.evidence.verified === true
+
+          return result
+        },
+        discard() {
+          if (aimed) state.hud?.follow(null)
+          job.discard()
+        },
+      }
     },
     ...runner,
     show: overlay.show,
@@ -401,6 +425,10 @@ export function createDesktopSession(state: PanelState) {
     speech,
     answerAloud,
     purchase,
+    seenConsent,
+    windowPicture: pointCapture,
+    /** Whether the last press changed the window around its place. */
+    pressChanged: () => pressChanged,
     addressed,
     chrome,
     driver,

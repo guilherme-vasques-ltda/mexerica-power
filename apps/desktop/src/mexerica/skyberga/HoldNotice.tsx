@@ -1,8 +1,12 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+
 import { Button } from '../../components/ui/button'
 
 import { sky } from './copy.ts'
+import { isSeenKind, SEEN_ANSWERS, SEEN_QUESTION } from './seen-words.ts'
+import { SeenQuestion } from './SeenQuestion.tsx'
+
 import type { BarEnding, BarProof } from '../../../../../packages/skyberga/src/bar.ts'
 
 type Props = { ending: BarEnding; answer: (proof: BarProof) => void }
@@ -135,8 +139,11 @@ function answerAt(button: HTMLButtonElement | null) {
 export function HoldNotice({ ending, answer }: Props) {
   const button = useRef<HTMLButtonElement>(null)
   const { id, check, kind, what, to, message, files } = ending
-  const [plain, named] = QUESTION[kind]
-  const [no, yes] = ANSWERS[kind]
+  const seen = isSeenKind(kind) ? kind : null
+  const [plain, named] = isSeenKind(kind)
+    ? [SEEN_QUESTION[kind], SEEN_QUESTION[kind]]
+    : QUESTION[kind]
+  const [no, yes] = isSeenKind(kind) ? SEEN_ANSWERS[kind] : ANSWERS[kind]
 
   useEffect(() => {
     let frame: number
@@ -191,6 +198,7 @@ export function HoldNotice({ ending, answer }: Props) {
           </span>
         )}
       </p>
+      {seen && <SeenQuestion ending={ending} kind={seen} />}
       {message && what === 'form' ? (
         <FormLines text={message} />
       ) : (

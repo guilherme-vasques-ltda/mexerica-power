@@ -2,7 +2,9 @@
 // The short question before something is sent, deleted or paid. Nothing happens without a yes to
 // this very question, given while it was in view. No answer is a no.
 import { randomUUID } from 'node:crypto'
+
 import { answerOf } from './answer-words.ts'
+
 import type { BarEnding } from '../../../../../../packages/skyberga/src/bar.ts'
 import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { SkybergaSessionController } from './session-controller.ts'
@@ -13,7 +15,10 @@ export const ANSWER_MS = 60_000
 /** What a step does that cannot be taken back. */
 export type EndingKind = 'send' | 'delete' | 'approve'
 /** `to` is the name of the thing or of who gets it. Null when none is known. */
-export type HoldFor = Pick<BarEnding, 'kind' | 'what' | 'to' | 'message' | 'files'>
+export type HoldFor = Pick<
+  BarEnding,
+  'kind' | 'what' | 'to' | 'message' | 'files' | 'service' | 'crop'
+>
 export type Hold = BarEnding
 type Outcome = 'yes' | 'cancelled' | 'interrupted' | 'notice_unavailable'
 type Sessions = Pick<SkybergaSessionController, 'subscribe'>
@@ -53,6 +58,8 @@ export function createHold(
         resolve(how)
       }
       const interrupt = () => end('interrupted')
+      // A no to the picture is kept, so only a plain no says it: without an answer it is asked again.
+      const none = what.kind === 'picture' ? 'notice_unavailable' : 'cancelled'
       const off = sessions.subscribe((snapshot) => {
         if (
           snapshot.state === 'stopped' ||
@@ -62,7 +69,7 @@ export function createHold(
           interrupt()
         // Esc is a pause everywhere else. Here the person is saying no to what is about to go.
         else if (snapshot.state === 'paused_human')
-          end(snapshot.pauseReason === 'escape' ? 'cancelled' : 'interrupted')
+          end(snapshot.pauseReason === 'escape' ? none : 'interrupted')
       })
 
       settle = end
@@ -74,7 +81,7 @@ export function createHold(
         if (seen) return
         seen = true
         clearTimeout(timer)
-        timer = setTimeout(() => end('cancelled'), answerMs)
+        timer = setTimeout(() => end(none), answerMs)
       }
       show({ ...what, id: randomUUID(), check: randomUUID() })
     })
@@ -108,7 +115,9 @@ export function createHold(
     // A yes to what was not in view yet is a yes to nothing.
     if (said === 'yes' && !seen) return 'answered'
     if (!said) change = kind
-    settle?.(said === 'yes' ? 'yes' : 'cancelled')
+    settle?.(
+      said === 'yes' ? 'yes' : !said && kind === 'picture' ? 'notice_unavailable' : 'cancelled',
+    )
 
     return said ? 'answered' : 'change'
   }

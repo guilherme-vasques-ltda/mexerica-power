@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 449] -- The Live wiring stays in one place. */
+/* eslint max-lines: ["error", 462] -- The Live wiring stays in one place. */
 import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
 import * as electron from 'electron'
@@ -44,6 +44,7 @@ import { createStepHands } from '../../mexerica/skyberga/step-hands.ts'
 import { createStepWork } from '../../mexerica/skyberga/step-work.ts'
 import { keepTabs } from '../../mexerica/skyberga/step-tab-kept.ts'
 import { createUntoldNote } from '../../mexerica/skyberga/notes/told.ts'
+import { wireSeen } from '../../mexerica/skyberga/seen/wire.ts'
 import { permitsLive } from './live-preferences.ts'
 import { besideOwnApp, linkLost, sightPause } from './live-surface.ts'
 import { createScreenPermission } from './live-screen-permission.ts'
@@ -159,6 +160,7 @@ export function registerDesktopLive(
 
     return outcome
   }
+  const seen = wireSeen(core)
   const liveDeps = liveDirectDeps(core)
   const behind = createBehind(core, liveDeps)
   const hands = createStepHands({
@@ -172,7 +174,16 @@ export function registerDesktopLive(
     snapshot: driver.snapshot,
     seen: core.seen,
     ...behind,
-    submit: (intent, turnId, only) => runtime.submit(intent, turnId, only),
+    direct: seen.guard((...step) => behind.direct(...step)),
+    turn(turnId) {
+      behind.turn(turnId)
+      seen.turn(turnId)
+    },
+    submit(intent, turnId, only) {
+      seen.drop()
+
+      return runtime.submit(intent, turnId, only)
+    },
     finishTurn: (grant, turnId) => runtime.finishTurn(grant, turnId),
     signalFor: controller.signalFor.bind(controller),
     browserClosed: defaultBrowserClosed,
@@ -409,6 +420,7 @@ export function registerDesktopLive(
     onPhase: (listener: Parameters<typeof live.subscribe>[0]) => live.subscribe(listener),
     request: desktopRequest({
       ...device,
+      seen,
       steps: keepTabs(steps, controller, driver.holdProbe),
       pointer: process.platform !== 'linux',
       showResult,
@@ -442,6 +454,7 @@ export function registerDesktopLive(
       handoff.dispose()
       question.dispose()
       pointer.dispose()
+      seen.dispose()
       offIpc()
       voice.dispose()
     },

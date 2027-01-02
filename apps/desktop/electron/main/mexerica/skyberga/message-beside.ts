@@ -16,6 +16,7 @@ import {
   fileAfter,
   flat,
   isImage,
+  isKind,
   isRow,
   isShape,
   isText,
@@ -34,7 +35,8 @@ type Drawn = { drawn: Box[] | null }
 /** `names`: what goes too, as the window names it. Null when something does and it is not known what. */
 export type Beside = { names: string[] | null; mark: string }
 
-const isFile = (one: Part) => (isText(one) || isImage(one)) && !!fileAfter(wordsOf(one))
+const isFile = (one: Part) =>
+  (isText(one) || isImage(one)) && (!!fileAfter(wordsOf(one)) || isKind(wordsOf(one)))
 
 /** A file, whatever else it says of it, or a picture with no more than its size or how far it is. */
 function isFileRow(part: Part) {
@@ -52,7 +54,9 @@ function onlyFiles(part: Part): boolean {
 
   if (rows.length === 1 && HOLDERS.test(rows[0]!.role)) return onlyFiles(rows[0]!)
   if (!flat(part).some(isFile)) return false
-  if (rows.some(({ role }) => HOLDERS.test(role))) return rows.every(isFileRow)
+  // The first line may be the title of the list.
+  if (rows.some(({ role }) => HOLDERS.test(role)))
+    return (isFileRow(rows[0]!) || rows.length > 1) && rows.slice(1).every(isFileRow)
   // With no group for each: a file, and no more than one line about it.
   const said = rows.filter((one) => isText(one) || isFile(one))
 
@@ -184,6 +188,12 @@ export function besideOf({ field, items, whole, drawn }: Around & Drawn): Beside
     if (file) {
       if (!names.includes(file)) names.push(file)
     } else if (isShape(part)) unknown = true
+    else if (part.parent !== undefined && isText(part) && isKind(wordsOf(part))) {
+      // "contrato final" over "PDF": the name has no ending, and the line under it says what it is.
+      const card = parts.filter((one) => one.parent === part.parent && isText(one)).map(wordsOf)
+
+      if (card.length > 1 && !card.some(fileAfter)) names.push(card.join(' · '))
+    }
   }
   const past = sides.flatMap(({ stop }) => (stop ? [stop] : []))
   const hidden = (drawn ?? []).filter(

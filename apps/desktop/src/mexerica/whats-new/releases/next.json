@@ -183,6 +183,32 @@
       }
     },
     {
+      "kind": "new",
+      "text": {
+        "en": "On Mac, **Skyberga** can now click what has no name, such as a pin on a map. It asks before the first picture of the window goes to your AI, and before pressing a button it cannot identify.",
+        "pt-BR": "No Mac, a **Skyberga** agora clica no que não tem nome, como um alfinete no mapa. Ela pergunta antes de mandar a primeira imagem da janela para a sua IA e antes de apertar um botão que não consegue identificar.",
+        "pt-PT": "No Mac, a **Skyberga** já clica no que não tem nome, como um alfinete no mapa. Pergunta antes de enviar a primeira imagem da janela à sua IA e antes de carregar num botão que não consegue identificar.",
+        "es": "En el Mac, **Skyberga** ahora hace clic en lo que no tiene nombre, como un marcador en un mapa. Pregunta antes de enviar la primera imagen de la ventana a tu IA y antes de pulsar un botón que no puede identificar.",
+        "es-AR": "En la Mac, **Skyberga** ahora hace clic en lo que no tiene nombre, como un marcador en un mapa. Pregunta antes de mandar la primera imagen de la ventana a tu IA y antes de apretar un botón que no puede identificar.",
+        "fr": "Sur Mac, **Skyberga** peut désormais cliquer sur ce qui n’a pas de nom, comme un repère sur une carte. Elle demande avant d’envoyer la première image de la fenêtre à votre IA et avant d’appuyer sur un bouton qu’elle ne peut pas identifier.",
+        "it": "Sul Mac, **Skyberga** ora può fare clic su ciò che non ha un nome, come un segnaposto su una mappa. Chiede prima di inviare la prima immagine della finestra alla tua IA e prima di premere un pulsante che non riesce a identificare.",
+        "de": "Auf dem Mac kann **Skyberga** jetzt auch anklicken, was keinen Namen hat, etwa eine Markierung auf einer Karte. Sie fragt, bevor das erste Bild des Fensters an deine KI geht und bevor sie eine Taste drückt, die sie nicht erkennen kann.",
+        "pl": "Na Macu **Skyberga** może teraz kliknąć coś, co nie ma nazwy, na przykład pinezkę na mapie. Pyta przed wysłaniem pierwszego obrazu okna do Twojej AI i przed naciśnięciem przycisku, którego nie potrafi rozpoznać.",
+        "ru": "На Mac **Skyberga** теперь может нажать на то, у чего нет названия, например на метку на карте. Она спрашивает, прежде чем отправить первое изображение окна вашему ИИ и прежде чем нажать кнопку, которую не может определить.",
+        "uk": "На Mac **Skyberga** тепер може натиснути на те, що не має назви, наприклад на позначку на карті. Вона запитує, перш ніж надіслати перше зображення вікна вашому ШІ та перш ніж натиснути кнопку, яку не може визначити.",
+        "id": "Di Mac, **Skyberga** kini bisa mengeklik hal yang tidak bernama, seperti pin di peta. Ia bertanya sebelum gambar jendela pertama dikirim ke AI Anda dan sebelum menekan tombol yang tidak dapat dikenalinya.",
+        "ja": "Mac の **Skyberga** が、地図のピンのような名前のないものもクリックできるようになりました。ウインドウの最初の画像を AI に送る前と、何のボタンか判断できないものを押す前に確認します。",
+        "ko": "Mac에서 **Skyberga**가 이제 지도의 핀처럼 이름이 없는 항목도 클릭할 수 있습니다. 창의 첫 이미지를 AI로 보내기 전과 무엇인지 알 수 없는 버튼을 누르기 전에 물어봅니다.",
+        "zh-CN": "在 Mac 上，**Skyberga** 现在可以点击没有名称的内容，例如地图上的图钉。首次将窗口图像发送给你的 AI 之前，以及按下无法识别的按钮之前，它都会先询问。",
+        "zh-TW": "在 Mac 上，**Skyberga** 現在可以點按沒有名稱的內容，例如地圖上的圖釘。首次將視窗影像傳送給你的 AI 之前，以及按下無法辨識的按鈕之前，它都會先詢問。",
+        "th": "บน Mac ตอนนี้ **Skyberga** คลิกสิ่งที่ไม่มีชื่อได้แล้ว เช่น หมุดบนแผนที่ โดยจะถามก่อนส่งภาพหน้าต่างภาพแรกไปยัง AI ของคุณ และก่อนกดปุ่มที่ระบุไม่ได้ว่าคืออะไร",
+        "hi": "Mac पर **Skyberga** अब उन चीज़ों पर भी क्लिक कर सकती है जिनका कोई नाम नहीं है, जैसे नक्शे पर पिन। विंडो की पहली तस्वीर आपके AI को भेजने से पहले और जिस बटन को वह पहचान न सके उसे दबाने से पहले वह पूछती है।",
+        "bn": "Mac-এ **Skyberga** এখন এমন জিনিসেও ক্লিক করতে পারে যার কোনো নাম নেই, যেমন মানচিত্রের পিন। উইন্ডোর প্রথম ছবি আপনার AI-কে পাঠানোর আগে এবং চিনতে না পারা কোনো বোতাম চাপার আগে এটি জিজ্ঞাসা করে।",
+        "ur": "Mac پر **Skyberga** اب ان چیزوں پر بھی کلک کر سکتی ہے جن کا کوئی نام نہیں، جیسے نقشے پر پن۔ ونڈو کی پہلی تصویر آپ کے AI کو بھیجنے سے پہلے اور ایسا بٹن دبانے سے پہلے جسے وہ پہچان نہ سکے، وہ پوچھتی ہے۔",
+        "gn": "Mac-pe, **Skyberga** ikatu ko'ág̃a oclic umi mba'e héra'ỹvare, peteĩ marcador mapa-pegua-icha. Oporandu omondo mboyve ventana ra'ãnga peteĩha nde IA-pe ha ojopy mboyve peteĩ votõ ndoikuaáiva."
+      }
+    },
+    {
       "kind": "fixed",
       "text": {
         "en": "If the server goes away for a few minutes, the answer your Agent finished meanwhile reaches the conversation when it comes back. If it can’t, the conversation tells you.",
@@ -1922,6 +1948,32 @@
         "bn": "Desktop-এ দুজন একই মানচিত্র বা **পর্দা**-র একই পাতা সম্পাদনা করলে দুজনের পরিবর্তনই থাকে। **পর্দা**-য় পূর্বাবস্থায় ফেরালে শুধু আপনার করা কাজ ফেরে, আর তীর-কী দিয়ে সরানো সংরক্ষিত হয়।",
         "ur": "ڈیسک ٹاپ پر جب دو لوگ ایک ہی نقشہ یا **سکرینیں** کا ایک ہی صفحہ بدلتے ہیں تو دونوں کی تبدیلیاں باقی رہتی ہیں۔ **سکرینیں** میں کالعدم کرنے سے صرف آپ کا کیا ہوا واپس ہوتا ہے، اور تیر والے بٹنوں سے کی گئی حرکت محفوظ ہوتی ہے۔",
         "gn": "Desktop-pe, mokõi tapicha ombosako’ívo peteĩchagua yvyra’ãnga térã peteĩchagua kuatiarogue **Pantallakuéra rehegua**-pe, opyta mokõivéva omoambuéva. **Pantallakuéra rehegua**-pe, deshacer ombojevy nde rejapova’ekue añoite, ha remongu’éramo umi flecha teclado-gua rupive oñeñongatu."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "On Windows, Desktop now finds AI programs installed with fnm, mise, nvm-windows or Scoop in your user folder, instead of saying they still need to be installed.",
+        "pt-BR": "No Windows, o Desktop agora acha os programas de IA instalados com fnm, mise, nvm-windows ou Scoop na sua pasta de usuário, em vez de dizer que falta instalar.",
+        "pt-PT": "No Windows, o Desktop passa a encontrar os programas de IA instalados com fnm, mise, nvm-windows ou Scoop na sua pasta de utilizador, em vez de dizer que falta instalá-los.",
+        "es": "En Windows, Desktop ahora encuentra los programas de IA instalados con fnm, mise, nvm-windows o Scoop en tu carpeta de usuario, en vez de decir que falta instalarlos.",
+        "es-AR": "En Windows, Desktop ahora encuentra los programas de IA instalados con fnm, mise, nvm-windows o Scoop en tu carpeta de usuario, en vez de decir que falta instalarlos.",
+        "fr": "Sur Windows, Desktop trouve désormais les programmes d’IA installés avec fnm, mise, nvm-windows ou Scoop dans votre dossier utilisateur, au lieu d’indiquer qu’il faut les installer.",
+        "it": "Su Windows, Desktop ora trova i programmi di IA installati con fnm, mise, nvm-windows o Scoop nella tua cartella utente, invece di dire che devono ancora essere installati.",
+        "de": "Unter Windows findet Desktop jetzt KI-Programme, die mit fnm, mise, nvm-windows oder Scoop in deinem Benutzerordner installiert wurden, statt zu melden, dass sie noch installiert werden müssen.",
+        "pl": "W systemie Windows aplikacja na komputer znajduje teraz programy AI zainstalowane przez fnm, mise, nvm-windows lub Scoop w folderze użytkownika, zamiast informować, że trzeba je zainstalować.",
+        "ru": "В Windows приложение для компьютера теперь находит ИИ-программы, установленные через fnm, mise, nvm-windows или Scoop в папке пользователя, и не сообщает, что их нужно установить.",
+        "uk": "У Windows програма для комп’ютера тепер знаходить програми ШІ, встановлені через fnm, mise, nvm-windows або Scoop у теці користувача, а не повідомляє, що їх треба встановити.",
+        "id": "Di Windows, Desktop kini menemukan program AI yang dipasang dengan fnm, mise, nvm-windows, atau Scoop di folder pengguna Anda, alih-alih menyatakan masih perlu dipasang.",
+        "ja": "Windows のデスクトップアプリが、ユーザーフォルダーに fnm、mise、nvm-windows、Scoop でインストールした AI プログラムを見つけるようになり、未インストールと表示しなくなりました。",
+        "ko": "Windows의 데스크톱 앱이 이제 사용자 폴더에 fnm, mise, nvm-windows 또는 Scoop으로 설치한 AI 프로그램을 찾으며, 설치가 필요하다고 표시하지 않습니다.",
+        "zh-CN": "在 Windows 上，桌面应用现在能找到用 fnm、mise、nvm-windows 或 Scoop 安装在你用户文件夹中的 AI 程序，不再提示需要安装。",
+        "zh-TW": "在 Windows 上，桌面應用程式現在能找到用 fnm、mise、nvm-windows 或 Scoop 安裝在你使用者資料夾中的 AI 程式，不再顯示需要安裝。",
+        "th": "บน Windows แอปเดสก์ท็อปจะพบโปรแกรม AI ที่ติดตั้งด้วย fnm, mise, nvm-windows หรือ Scoop ในโฟลเดอร์ผู้ใช้ของคุณแล้ว แทนที่จะแจ้งว่ายังต้องติดตั้ง",
+        "hi": "Windows पर डेस्कटॉप ऐप अब आपके यूज़र फ़ोल्डर में fnm, mise, nvm-windows या Scoop से इंस्टॉल किए गए AI प्रोग्राम ढूँढ लेता है, और यह नहीं कहता कि उन्हें इंस्टॉल करना बाकी है।",
+        "bn": "Windows-এ ডেস্কটপ অ্যাপ এখন আপনার ব্যবহারকারী ফোল্ডারে fnm, mise, nvm-windows বা Scoop দিয়ে ইনস্টল করা AI প্রোগ্রাম খুঁজে পায়, সেগুলো ইনস্টল করা বাকি আছে বলে আর জানায় না।",
+        "ur": "Windows پر ڈیسک ٹاپ ایپ اب آپ کے یوزر فولڈر میں fnm، mise، nvm-windows یا Scoop سے انسٹال کیے گئے AI پروگرام ڈھونڈ لیتی ہے، اور یہ نہیں کہتی کہ انہیں انسٹال کرنا باقی ہے۔",
+        "gn": "Windows-pe, Desktop ko’ág̃a ojuhu umi programa IA oñemohendáva fnm, mise, nvm-windows térã Scoop rupive nde carpeta de usuario-pe, ha nde’ivéima oñemohenda va’erãha."
       }
     }
   ]

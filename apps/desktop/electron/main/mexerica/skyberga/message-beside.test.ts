@@ -6,7 +6,7 @@ import test from 'node:test'
 
 import { besideOf, placesOf } from './message-beside.ts'
 
-import type { Around } from './message-parts.ts'
+import type { Around, AroundItem } from './message-parts.ts'
 
 type Screen = Around & { case: string; drawn: Around['field'][] }
 const screens = JSON.parse(
@@ -79,14 +79,20 @@ const near = { level: 1, before: true }
 const field = place(100, 600, 600, 28)
 
 /** Files one under the other, `away` from the field. */
-function files(remover: string | null, count = 2, away = 10, kind = '') {
+function files(
+  remover: string | null,
+  count = 2,
+  away = 10,
+  kind = '',
+  called = (at: number) => `nota ${at}.pdf`,
+) {
   const top = 600 - away - count * 50
   const list = { ...near, role: 'AXGroup', ...place(100, top, 600, count * 50) }
   const rows = Array.from({ length: count }, (_, at) => {
     const y = top + at * 50
     const row = { ...near, parent: 0, role: 'AXGroup', ...place(100, y, 600, 44) }
     const parent = 1 + at * (2 + Number(remover !== null) + Number(!!kind))
-    const name = { ...near, parent, role: 'AXStaticText', text: `nota ${at + 1}.pdf` }
+    const name = { ...near, parent, role: 'AXStaticText', text: called(at + 1) }
     const button = { ...near, parent, role: 'AXButton', name: remover ?? '' }
 
     return [
@@ -115,4 +121,28 @@ test('a file that also says its kind or how far it is stays in the question', ()
   for (const remover of [null, ''])
     for (const kind of ['PDF', '3 páginas · PDF', 'Enviando…', '100%', 'Documento'])
       assert.notDeepEqual(besideOf(files(remover, 2, 10, kind)).names, [], `${remover} ${kind}`)
+})
+
+test('files whose name has no ending, and a list with a title, are not the conversation', () => {
+  for (const remover of [null, ''])
+    for (const count of [2, 3]) {
+      const plain = files(remover, count, 10, 'PDF', (at) => `contrato final ${at}`)
+
+      assert.equal(besideOf(plain).names?.[0], 'contrato final 1 · PDF')
+      assert.equal(besideOf(plain).names?.length, count)
+      for (const title of ['Anexos (2)', '2 arquivos']) {
+        const named = files(remover, count)
+        const [list, ...rows]: AroundItem[] = named.items
+        const head = { ...near, parent: 0, role: 'AXGroup', ...place(100, list!.y - 30, 600, 24) }
+        const text = { ...near, parent: 1, role: 'AXStaticText', text: title }
+        const items = [
+          { ...list!, y: list!.y - 30, height: list!.height + 30 },
+          head,
+          { ...text, ...place(110, list!.y - 28, 90, 18) },
+          ...rows.map((one) => ({ ...one, parent: one.parent ? one.parent + 2 : 0 })),
+        ]
+
+        assert.notDeepEqual(besideOf({ ...named, items }).names, [], `${title} ${remover} ${count}`)
+      }
+    }
 })

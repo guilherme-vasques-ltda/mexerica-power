@@ -1,8 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 337] -- One place checks what crosses from the panel. */
+/* eslint max-lines: ["error", 333] -- One place checks what crosses from the panel. */
 import { isVoiceState } from '../../../../../../packages/skyberga/src/voice-state.ts'
 import { isQuickErrorCode, isVoiceErrorCode } from '../../../../../../packages/skyberga/src/v1.5.ts'
 import { fields } from './settings-wire.ts'
+import { isSeenNotice } from './seen/notice-wire.ts'
 import { isWatchFrame, isWatchRequest } from '../../../../../../packages/skyberga/src/watch.ts'
 import {
   GOAL_ACTIONS,
@@ -104,6 +105,7 @@ const QUESTION = ['id', 'check', 'kind', 'what', 'to']
 
 export const isBarQuestion = (v: unknown) =>
   v === null ||
+  isSeenNotice(v) ||
   (fields(v, [...QUESTION, 'message', 'files'], false) &&
     QUESTION.every((key) => Object.hasOwn(v, key)) &&
     (!Object.hasOwn(v, 'message') ||
