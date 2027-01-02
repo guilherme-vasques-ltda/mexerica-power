@@ -92,7 +92,8 @@ private final class Echo {
         (0..<12).map { b in (Self.edges[b]..<Self.edges[b + 1]).reduce(0) { $0 + x.re[$1] * x.re[$1] + x.im[$1] * x.im[$1] } }
     }
 
-    /// A new reply: the room is the same, but the sound before it is not, nor when it comes back.
+    /// Ready for the next reply, with no sound of this one kept. The room is the same, but the sound
+    /// before it is not, nor when it comes back.
     func begin() {
         past = [Wave](repeating: Self.none, count: Self.parts)
         lastOut = [Float](repeating: 0, count: block)
@@ -271,11 +272,12 @@ private final class Listener: @unchecked Sendable {
     private var out = Tape(), heard = Tape()
     private var at = 0
     private var on = false
-    private let found: () -> Void
+    private var speechId = ""
+    private let found: (String) -> Void
 
-    init(found: @escaping () -> Void) { self.found = found }
+    init(found: @escaping (String) -> Void) { self.found = found }
 
-    func start() {
+    func start(_ speechId: String) {
         guard engine == nil, AVCaptureDevice.authorizationStatus(for: .audio) == .authorized,
             !IsSecureEventInputEnabled()
         else { return }
@@ -291,9 +293,7 @@ private final class Listener: @unchecked Sendable {
         do { try engine.start() } catch { return input.removeTap(onBus: 0) }
         self.engine = engine
         queue.sync {
-            echo.begin()
-            out.clear()
-            heard.clear()
+            self.speechId = speechId
             at = 0
             on = true
         }
@@ -305,6 +305,7 @@ private final class Listener: @unchecked Sendable {
         engine = nil
         queue.sync {
             on = false
+            echo.begin()
             out.clear()
             heard.clear()
         }
@@ -335,7 +336,7 @@ private final class Listener: @unchecked Sendable {
             at += block
             guard echo.over(out: voice, heard: back) else { continue }
             on = false
-            DispatchQueue.main.async { [self] in found() }
+            DispatchQueue.main.async { [self, id = speechId] in found(id) }
         }
     }
 }
@@ -361,8 +362,9 @@ private final class Voice: NSObject {
     private var listens = false
     /// The last part told as begun, so one that is said again is not told twice.
     private var begunPart = -1
-    private lazy var listener = Listener { [weak self] in
-        guard let self, let id = self.waiting.first?.speechId else { return }
+    private lazy var listener = Listener { [weak self] id in
+        // Told late, it may be about a speech already over, or after the microphone was closed.
+        guard let self, self.listens, self.waiting.first?.speechId == id else { return }
         self.stop()
         emit(["type": "over", "speechId": id])
     }
@@ -458,7 +460,7 @@ private final class Voice: NSObject {
             if let buffer, let sound = self.floats(buffer), self.open(buffer.format) {
                 if !begun {
                     begun = true
-                    if self.listens { self.listener.start() }
+                    if self.listens { self.listener.start(item.speechId) }
                     self.mark(item, "start", mine)
                 }
                 return self.player.scheduleBuffer(sound)
@@ -528,6 +530,12 @@ private final class Voice: NSObject {
         making = false
         player.stop()
         synthesizer.stopSpeaking(at: .immediate)
+        listener.stop()
+    }
+
+    /// The person closed the microphone: what is left of this speech is said without listening.
+    func deaf() {
+        listens = false
         listener.stop()
     }
 
@@ -608,6 +616,7 @@ case []:
             DispatchQueue.main.async {
                 let op = json["op"] as? String, locale = json["locale"] as? String ?? "en-US"
                 if op == "stop" { return voice.stop() }
+                if op == "deaf" { return voice.deaf() }
                 if op == "warm" { return voice.warm(locale) }
                 guard let id = json["speechId"] as? String, let parts = json["parts"] as? [String]
                 else { return }
