@@ -6,6 +6,7 @@ import { withTranscriptTail } from '../agent/transcript-window.ts'
 import type { AgentAuditListArgs } from '../../src/api/agent-audit-types'
 import type { AgentCredentialSelection } from '../../src/api/agent-credential-types'
 import type { AgentProvider } from '../../src/types/runtime'
+import type { PostDraftEvent } from '../../shared/mexerica/post-draft.ts'
 import type { AgentChange } from '../agent/changes.ts'
 import type { decideToolApproval, explainToolApproval, snoozeDecision } from '../agent/decisions.ts'
 import type { catalogApproval } from '../mexerica/mcp-catalog.ts'
@@ -246,6 +247,13 @@ export const agentApi = {
     ipcRenderer.on('agent:changes', handler)
 
     return () => ipcRenderer.off('agent:changes', handler)
+  },
+  onAgentPostDraft: (cb: (event: PostDraftEvent) => void) => {
+    const handler = (_e: unknown, event: PostDraftEvent) => cb(event)
+
+    ipcRenderer.on('agent:postDraft', handler)
+
+    return () => ipcRenderer.off('agent:postDraft', handler)
   },
   onAgentEvent: (cb: (payload: { streamId: string; event: unknown }) => void) => {
     const handler = (_e: unknown, payload: { streamId: string; event: unknown }) => cb(payload)

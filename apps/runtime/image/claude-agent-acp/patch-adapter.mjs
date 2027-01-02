@@ -12,6 +12,7 @@ import { patchClaudeAskUserQuestion } from './ask-user-question.mjs'
 import { patchClaudeDefaultEffort } from './default-effort.mjs'
 import { patchClaudeMcpDelivery } from './mcp-delivery.mjs'
 import { patchClaudePlanFirst } from './plan-first.mjs'
+import { patchClaudePostDraft } from './post-draft.mjs'
 import { patchClaudeRealPath } from './real-path.mjs'
 import { patchClaudeSessionState } from './session-state.mjs'
 import { patchClaudeLoginResult, patchClaudeTurnCompletion } from './turn-completion.mjs'
@@ -46,11 +47,13 @@ if (titlesSource.split(titlesCall).length !== 2)
 writeFileSync(titlesTarget, titlesSource.replace(titlesCall, '    return false;'))
 const mcpAnchor = '            for (const server of params.mcpServers) {'
 if (source.split(mcpAnchor).length !== 2) throw new Error('Expected one Claude MCP server handoff.')
-let patched = patchClaudeRealPath(
-  patchClaudeMcpDelivery(
-    patchClaudeAskUserQuestion(
-      patchClaudeDefaultEffort(
-        patchClaudeSessionState(patchClaudeLoginResult(patchClaudeTurnCompletion(source))),
+let patched = patchClaudePostDraft(
+  patchClaudeRealPath(
+    patchClaudeMcpDelivery(
+      patchClaudeAskUserQuestion(
+        patchClaudeDefaultEffort(
+          patchClaudeSessionState(patchClaudeLoginResult(patchClaudeTurnCompletion(source))),
+        ),
       ),
     ),
   ),

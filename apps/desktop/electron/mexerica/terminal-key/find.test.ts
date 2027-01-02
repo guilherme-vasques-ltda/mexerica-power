@@ -52,6 +52,17 @@ test('Claude Code: the variables of the shell, and its settings over them', (t) 
   assert.deepEqual(login?.env, { ANTHROPIC_MODEL: 'house-model' })
 })
 
+test('Claude Code: a reply is asked piece by piece only of the API of Anthropic itself', (t) => {
+  const PIECES = 'CLAUDE_CODE_ENABLE_FINE_GRAINED_TOOL_STREAMING'
+  const env = { HOME: home(t), ANTHROPIC_API_KEY: 'sk-a' }
+  const asked = (more: NodeJS.ProcessEnv) => terminalLogin('claude-code', { ...env, ...more })?.env
+
+  assert.deepEqual(asked({}), { [PIECES]: '1' })
+  assert.deepEqual(asked({ [PIECES]: '0' }), { [PIECES]: '0' })
+  assert.deepEqual(asked({ ANTHROPIC_BASE_URL: 'https://gateway.example' }), {})
+  assert.deepEqual(asked({ ANTHROPIC_BASE_URL: 'https://api.anthropic.com.example' }), {})
+})
+
 test('Claude Code: nothing without a key, for a cloud, or for an unsafe address', (t) => {
   const HOME = home(t)
   const key = { HOME, ANTHROPIC_API_KEY: 'sk-a' }

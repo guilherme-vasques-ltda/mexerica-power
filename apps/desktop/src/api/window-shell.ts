@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import type { PostDraftEvent } from '../../shared/mexerica/post-draft.ts'
 import type { PodExecEvent, SshTerminalEvent } from '../../shared/types/aws-compute.ts'
 import type { PodPort } from '../../shared/types/k8s-core.ts'
 import type {
@@ -137,6 +138,8 @@ export type WindowShellApi = {
   podExecReplay(id: string): Promise<void>
   onPodExecEvent(cb: (payload: PodExecEvent) => void): () => void
   onAgentEvent(cb: (payload: { streamId: string; event: unknown }) => void): () => void
+  /** The post a Bot is writing to this person, as it grows. */
+  onAgentPostDraft(cb: (event: PostDraftEvent) => void): () => void
   /** A team's conversation that changed; `sessionId` null: the push stream came up or went down. */
   onAgentChanges(
     cb: (change: {

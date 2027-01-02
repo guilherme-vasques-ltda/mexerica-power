@@ -17,6 +17,7 @@ export type PreviewTextMetadata = {
 }
 
 export type PreviewAgentUpdate =
+  | import('@/mexerica/live-reply/update').PostDraftUpdate
   | { kind: 'thought'; text: string }
   /**
    * The checklist the agent reports for its own turn, as the ACP `plan` update
@@ -84,9 +85,8 @@ export function extractToolContentText(content: unknown): string {
     .join('\n')
 }
 
-// Raw Claude Code titles like "select:mcp__nuphos-credentials__get_credential"
-// or "mcp__nuphos-credentials__list_credentials" read as noise in the chat;
-// render them as "nuphos-credentials: list_credentials" instead.
+// Raw Claude Code titles like "select:mcp__nuphos-credentials__get_credential" read as noise in
+// the chat; render them as "nuphos-credentials: get_credential" instead.
 export function prettifyToolTitle(title: string): string {
   const raw = title.startsWith('select:') ? title.slice('select:'.length) : title
 

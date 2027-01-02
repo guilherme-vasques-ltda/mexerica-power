@@ -64,6 +64,7 @@ import {
   postChannelVideo,
   refuseVideo,
 } from '../../mexerica/responses-attachments/post-channel-video'
+import { usePostDrafts } from '../../mexerica/live-reply/usePostDrafts'
 import { todoistDraftDestination } from '../../mexerica/todoist/draft-destination'
 import { useBotChatFailure } from '../../mexerica/turn-failure/useBotChatFailure'
 import { ChatTurnPauseSlot } from '../../mexerica/turn-pause/ChatTurnPauseSlot'
@@ -266,6 +267,8 @@ export function ChannelPane({
   )
 
   useBotChatReconcile(teamId, bot, channelId, stored)
+  const ownBot = botOwned ? bot : undefined
+  const withDrafts = usePostDrafts(channelId, ownBot, stored, messages, agents, refresh)
   const latest = messages.at(-1)
   const { stickToBottom, jump } = useStickToBottom(scrollRef, composer, messages)
   const questions = useBotChatQuestions(
@@ -737,7 +740,7 @@ export function ChannelPane({
                           <GameChat.Provider value={games.context}>
                             <MotionChat.Provider value={motion.context}>
                               <ChannelMessages
-                                messages={messages}
+                                messages={withDrafts}
                                 events={events}
                                 agents={agents}
                                 viewerId={user.id}

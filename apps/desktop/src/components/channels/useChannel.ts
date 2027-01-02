@@ -9,6 +9,7 @@ import { useChatSwitchShown } from '../../lib/chatSwitchTiming.ts'
 import { onChatTitleChanged } from '../../lib/chatTitleEvents.ts'
 import { queryKeys } from '../../lib/query/keys.ts'
 import { readAgain } from '../../lib/query/readAgain.ts'
+import { postDrafts } from '../../mexerica/live-reply/postDrafts.ts'
 import { prefetchTask } from '../agent/panel/taskTranscript.ts'
 
 import { markBehind, pushed, useAgentChanges, usePushed } from './agentChanges.ts'
@@ -37,6 +38,7 @@ type Channel = { detail: AgentConversationDetail; agents: ChannelAgent[]; revisi
  */
 export async function loadChannel(client: QueryClient, teamId: string, channelId: string) {
   const last = client.getQueryData<Channel>(queryKeys.channel(teamId, channelId))
+  const startedAt = Date.now()
   const all = () =>
     api.agentGetConversation(channelId, teamId, { tail: TAIL, runtimeState: 'omit' })
   const probe = () =>
@@ -46,8 +48,11 @@ export async function loadChannel(client: QueryClient, teamId: string, channelId
     api.agentListChannelAgents(channelId, teamId),
   ])
 
-  if (last?.revision === channelRevision(read)) return { ...last, agents: listed.agents }
-  const detail = last?.revision ? await all() : read
+  const same = last?.revision === channelRevision(read)
+  const detail = same ? last.detail : last?.revision ? await all() : read
+
+  postDrafts.read(channelId, startedAt, detail.messages, listed.agents[0]?.sessionId)
+  if (same) return { ...last, agents: listed.agents }
 
   return { detail, agents: listed.agents, revision: channelRevision(detail) }
 }

@@ -1,4 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { postDraftUpdate } from '@/mexerica/live-reply/update'
+
 import { chunkUpdate } from './openab-text-updates'
 import { autonomousResultOrigin, runtimeThreadStatus } from './openab-update-meta'
 import { parsePlanUpdate } from './plan-update'
@@ -144,7 +146,10 @@ function normalizeUpdate(payload: Record<string, unknown>): OpenAbSessionUpdate 
     const toolCallId = payload.toolCallId
 
     return typeof toolCallId === 'string' && toolCallId
-      ? { kind: 'agent', update: parseToolUpdate(toolCallId, payload) }
+      ? {
+          kind: 'agent',
+          update: postDraftUpdate(toolCallId, payload) ?? parseToolUpdate(toolCallId, payload),
+        }
       : null
   }
   if (kind === 'plan') return parsePlanUpdate(payload)

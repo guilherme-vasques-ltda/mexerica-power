@@ -89,6 +89,14 @@ At the top of **Stats**, **Summary of Agent conversations** shows one or two sho
 - AI spend and conversations in progress are not part of this line, because they cannot yet be counted only from what you can see. Token usage keeps the spend numbers. There is no team budget.
 - A number that could not be read is left out, never shown as zero. With no questions and nothing else to say, it says so; if nothing could be read, the line is hidden. If you lose access to the team, the line disappears the next time the app checks (it is not notified in real time). Older self-hosted servers without this feature do not show it.
 
+### Replies as they are written
+
+On the computer, in your own chat with an Agent, its reply appears while it is still being written, and becomes the normal message when it is posted. Until then you cannot select, copy or answer it, a screen reader does not read it, and nothing is saved: if the Agent stops, or the message is refused, the text goes away. A word that could be the start of a key or password waits until it is whole, and is hidden as in any message.
+
+It works for Agents on Claude, with a Claude subscription, an Anthropic key, or another address that sends the text in pieces; some services send it all at once, and then the reply appears whole, as before. Groups, topics with other people, chats from other apps, other AIs and phones show the reply when it is posted. A server with several copies may also show it only then.
+
+To see replies only when they are ready, turn off **Settings → Appearance → Show more options → Replies as they are written**. It is on by default and counts for this computer. Whoever runs the server can also turn it off for everyone.
+
 ### Tips while you wait
 
 On the computer, when a reply takes more than 10 seconds, a short line under the working line can teach one thing the app does, for example a keyboard shortcut or how to quote part of a message. There is one tip per reply, only about something that conversation has, and it goes away when the reply ends, fails or the Agent needs you. Press **Close tip** to never see that tip again on this computer. To turn all tips off, open **Settings → Appearance → Tips while you wait**. Zen mode shows no tips. Phones do not have this.

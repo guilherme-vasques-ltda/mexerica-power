@@ -103,7 +103,12 @@ export type WindowChannelsApi = {
     channelId: string,
   ): Promise<{ started: boolean }>
   /** Resolves once that turn ends; read-only, and stopping the wait never stops the turn. */
-  agentWaitForRunEnd(args: { sessionId: string; teamId: string; streamId: string }): Promise<void>
+  agentWaitForRunEnd(args: {
+    sessionId: string
+    teamId: string
+    streamId: string
+    postDrafts?: boolean
+  }): Promise<void>
   agentStopWaitingForRunEnd(streamId: string): Promise<void>
   agentMakeBot(sessionId: string, teamId: string): Promise<{ avatar: string }>
   agentListChannelMentions(teamId: string): Promise<{ mentions: ChannelMention[] }>

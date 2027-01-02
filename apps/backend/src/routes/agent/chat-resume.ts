@@ -160,7 +160,11 @@ export function handleExistingRun(existingRun: AgentRun, params: ResumeParams): 
   )
   localResumeSpan.end()
 
-  return streamAgentRunResponse(existingRun, body.resumeFrom)
+  return streamAgentRunResponse(
+    existingRun,
+    body.resumeFrom,
+    body.postDrafts === true && userId === runOwnerUserId,
+  )
 }
 
 /** Redis-backed resume for a run owned by (or completed on) another replica. */

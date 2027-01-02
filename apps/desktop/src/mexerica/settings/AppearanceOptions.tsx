@@ -19,6 +19,7 @@ import { BotFixPreference } from './BotFixPreference'
 import { ComposerSendKeyPreference } from './ComposerSendKeyPreference'
 import { ContentMinimapPreference } from './ContentMinimapPreference'
 import { ConversationLifecyclePreference } from './ConversationLifecyclePreference'
+import { LiveReplyPreference } from './LiveReplyPreference'
 import { MentionModelsPreference } from './MentionModelsPreference'
 import { MobileSimulatorPreference } from './MobileSimulatorPreference'
 import { ModelPresetPreference } from './ModelPresetPreference'
@@ -56,6 +57,7 @@ export function AppearanceOptions({
       <section>
         <SubHeader title={t('Conversations')} />
         <ActivityDetailPreference />
+        <LiveReplyPreference />
         <QuietWakesPreference />
         <TurnChangesPreference />
         <ModelDetailsPreference />

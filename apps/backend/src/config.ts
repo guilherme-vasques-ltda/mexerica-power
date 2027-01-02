@@ -35,6 +35,7 @@ import {
 import { mexericaExternalMcpConfig } from './config/mexerica-external-mcp'
 import { mexericaConnectorUsageConfig } from './config/mexerica-connector-usage'
 import { mexericaMcpCallAuditConfig } from './config/mexerica-mcp-call-audit'
+import { mexericaLiveReplyEnabled } from './config/mexerica-live-reply'
 import { mexericaRewindEnabled } from './config/mexerica-rewind'
 import { mexericaTopicResultsEnabled } from './config/mexerica-topic-results'
 import { mexericaTurnUndoEnabled } from './config/mexerica-turn-undo'
@@ -227,6 +228,7 @@ export const config = {
   mexericaModelCatalog: mexericaModelCatalogEnabled(),
   mexericaIosModelLimits: bool('MEXERICA_IOS_MODEL_LIMITS', false),
   mexericaRewind: mexericaRewindEnabled(),
+  mexericaLiveReply: mexericaLiveReplyEnabled(),
   mexericaTopicResults: mexericaTopicResultsEnabled(),
   mexericaDeliverableApprovals: mexericaDeliverableApprovalsEnabled(),
   mexericaDeliverableComments: mexericaDeliverableCommentsEnabled(),

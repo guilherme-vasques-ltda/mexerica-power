@@ -14,6 +14,7 @@ import { readableRefText } from '../../mexerica/entity-refs/text'
 import { UnreadFromHere } from '../../mexerica/mark-unread/UnreadFromHere'
 import { PassedTurnLine } from '../../mexerica/guest-bot/GuestBot'
 import { guestFailureRows } from '../../mexerica/guest-bot/guestFailure'
+import { isPostDraft, postRow } from '../../mexerica/live-reply/postDrafts'
 import { useTakeHome } from '../../mexerica/notebooks/useTakeHome'
 import { useChannelLocalVideo } from '../../mexerica/video-attachments/useChannelLocalVideo'
 import { LoadFailed } from '../../views/settings/shared'
@@ -129,8 +130,7 @@ export function ChannelMessages({
     },
     [openTask],
   )
-  // One function across renders: a new one makes every post rebuild its text,
-  // which drops a selection the reader is dragging.
+  // One function across renders: a new one rebuilds every post, dropping a dragged selection.
   const renderLink = useCallback(
     (href: string, children: ReactNode) => {
       const entity = entityRefOfHref(href)
@@ -214,7 +214,7 @@ export function ChannelMessages({
 
       return {
         at,
-        key: message.id,
+        key: postRow(message.id),
         node: (
           <>
             {gap && (
@@ -224,7 +224,7 @@ export function ChannelMessages({
             )}
             <UnreadFromHere sessionId={channelId} messageId={message.id} />
             <PassedTurnLine messages={messages} index={i} />
-            <div style={isLast ? undefined : DEFERRED_MESSAGE_STYLE}>
+            <div inert={isPostDraft(message.id)} style={isLast ? {} : DEFERRED_MESSAGE_STYLE}>
               <ChannelMessage
                 message={message}
                 at={at}

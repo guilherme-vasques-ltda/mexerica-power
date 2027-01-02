@@ -96,7 +96,7 @@ export const agentChannels = {
   'agent:followChanges': (_e: unknown, teamId: string) => agent.followAgentChanges(teamId),
   'agent:waitForRunEnd': (
     _e: unknown,
-    args: { sessionId: string; teamId: string; streamId: string },
+    args: { sessionId: string; teamId: string; streamId: string; postDrafts?: boolean },
   ) => agent.waitForRunEnd(args),
   'agent:stopWaitingForRunEnd': (_e: unknown, streamId: string) =>
     agent.stopWaitingForRunEnd(streamId),

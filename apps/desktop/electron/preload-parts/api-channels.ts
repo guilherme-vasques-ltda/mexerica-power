@@ -70,8 +70,12 @@ export const channelsApi = {
     ipcRenderer.invoke('agent:readBotGuestChat', botId, chatId, teamId),
   agentStartBotOnboarding: (sessionId: string, teamId: string, channelId: string) =>
     ipcRenderer.invoke('agent:startBotOnboarding', sessionId, teamId, channelId),
-  agentWaitForRunEnd: (args: { sessionId: string; teamId: string; streamId: string }) =>
-    ipcRenderer.invoke('agent:waitForRunEnd', args),
+  agentWaitForRunEnd: (args: {
+    sessionId: string
+    teamId: string
+    streamId: string
+    postDrafts?: boolean
+  }) => ipcRenderer.invoke('agent:waitForRunEnd', args),
   agentStopWaitingForRunEnd: (streamId: string) =>
     ipcRenderer.invoke('agent:stopWaitingForRunEnd', streamId),
   agentMakeBot: (sessionId: string, teamId: string) =>
