@@ -254,7 +254,7 @@ async function applySessionConfig(
     return (await controlSessionConfig(client, attachment.openabSessionId, selection)).options
   })
 
-  await storeSessionConfig(
+  const queued = await storeSessionConfig(
     conversation.sessionId,
     conversation.teamId,
     attachment.openabSessionId,
@@ -270,7 +270,7 @@ async function applySessionConfig(
     by,
   )
 
-  return displayedPick({ ...current, sessionConfig: options }, conversation.agentRuntime)
+  return displayedPick({ ...current, sessionConfig: options, ...queued }, conversation.agentRuntime)
 }
 
 async function withSessionClient<T>(

@@ -1,13 +1,32 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The desktop's copy of the backend's op reducer, so a merge can replay local
 // edits onto a newer remote document without a round trip. Unlike the server,
 // an op that no longer applies (its page is gone) is skipped, not an error.
+import { mergeById } from '../architecture/canvas/mergeDiagram.ts'
+
 import type { Design, DesignLink, DesignObject, DesignOp, DesignPage } from './schema'
 
 type Doc = Pick<Design, 'name' | 'pages'>
 
-function upsert<T extends { id: string }>(current: T[], incoming: T[]): T[] {
+function overlay<T extends object>(item: T, next: T, fields: string[] | undefined): T {
+  if (!fields || ('type' in item && 'type' in next && item.type !== next.type)) return next
+
+  return { ...item, ...Object.fromEntries(fields.map((key) => [key, next[key as keyof T]])) }
+}
+
+function upsert<T extends { id: string }>(
+  current: T[],
+  incoming: T[],
+  changed: Record<string, string[]> = {},
+): T[] {
   const byId = new Map(incoming.map((item) => [item.id, item]))
-  const kept = current.map((item) => byId.get(item.id) ?? item)
+  const kept = current.map((item) => {
+    const next = byId.get(item.id)
+
+    if (!next) return item
+
+    return overlay(item, next, Object.hasOwn(changed, item.id) ? changed[item.id] : undefined)
+  })
   const seen = new Set(current.map((item) => item.id))
 
   return [...kept, ...incoming.filter((item) => !seen.has(item.id))]
@@ -61,7 +80,7 @@ export function applyDesignOp<T extends Doc>(doc: T, op: DesignOp): T {
     }
     case 'upsertObjects':
       return withPage(doc, op.pageId, (p) => {
-        const objects = upsert(p.objects, op.objects)
+        const objects = upsert(p.objects, op.objects, op.changed)
 
         return { ...p, objects, links: validLinks(objects, p.links) }
       }) as T
@@ -75,7 +94,7 @@ export function applyDesignOp<T extends Doc>(doc: T, op: DesignOp): T {
     case 'upsertLinks':
       return withPage(doc, op.pageId, (p) => ({
         ...p,
-        links: validLinks(p.objects, upsert(p.links, op.links)),
+        links: validLinks(p.objects, upsert(p.links, op.links, op.changed)),
       })) as T
     case 'deleteLinks':
       return withPage(doc, op.pageId, (p) => {
@@ -90,25 +109,40 @@ export function applyDesignOps<T extends Doc>(doc: T, ops: DesignOp[]): T {
   return ops.reduce(applyDesignOp, doc)
 }
 
-const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
+// `===` first: a screen's HTML is long, and equal strings need no serialising.
+const same = (a: unknown, b: unknown) => a === b || JSON.stringify(a) === JSON.stringify(b)
 const UPSERT_CHUNK = 500
+
+function changedFields<T extends object>(before: T, after: T): string[] {
+  return [...new Set([...Object.keys(before), ...Object.keys(after)])].filter(
+    (key) => !same(before[key as keyof T], after[key as keyof T]),
+  )
+}
 
 function diffById<T extends { id: string }>(
   before: T[],
   after: T[],
-): { upserts: T[]; deletes: string[] } {
+): { upserts: T[]; changed: Record<string, string[]>; deletes: string[] } {
   const was = new Map(before.map((item) => [item.id, item]))
+  const changed: Record<string, string[]> = {}
   // Objects are immutable here: an untouched one keeps its reference, so most
-  // comparisons never reach the serialisation.
+  // are never compared field by field.
   const upserts = after.filter((item) => {
     const prev = was.get(item.id)
 
-    return !prev || (prev !== item && !same(prev, item))
+    if (!prev) return true
+    if (prev === item) return false
+    const fields = changedFields(prev, item)
+
+    // Another type is written whole: the old type's field names are not fields of the new one.
+    if (fields.length && !fields.includes('type')) changed[item.id] = fields
+
+    return fields.length > 0
   })
   const now = new Set(after.map((item) => item.id))
   const deletes = before.filter((item) => !now.has(item.id)).map((item) => item.id)
 
-  return { upserts, deletes }
+  return { upserts, changed, deletes }
 }
 
 /** The ops that turn `base` into `local`: what this client changed since it last synced. */
@@ -148,6 +182,7 @@ export function diffDesignOps(base: Doc, local: Doc): DesignOp[] {
         op: 'upsertObjects',
         pageId: page.id,
         objects: objects.upserts.slice(i, i + UPSERT_CHUNK),
+        changed: objects.changed,
       })
     }
     if (links.deletes.length)
@@ -157,6 +192,7 @@ export function diffDesignOps(base: Doc, local: Doc): DesignOp[] {
         op: 'upsertLinks',
         pageId: page.id,
         links: links.upserts.slice(i, i + UPSERT_CHUNK),
+        changed: links.changed,
       })
     }
   })
@@ -172,9 +208,49 @@ export function diffDesignOps(base: Doc, local: Doc): DesignOp[] {
 /**
  * Three-way merge for an external edit (the agent, a teammate): the remote
  * document with this client's unsynced changes replayed on top, so neither
- * side's work is lost. Object-level: the same object edited on both sides keeps
- * the local version until it syncs.
+ * side's work is lost. Field-level: only the same field edited on both sides
+ * keeps the local value.
  */
 export function mergeDesign(base: Design, local: Design, remote: Design): Design {
   return applyDesignOps(remote, diffDesignOps(base, local))
+}
+
+/** Their upsert on an undo step: what the step changed since `from` stays its own. */
+function ontoItems<T extends { id: string }>(theirs: T[], from: T[] = [], step: T[] = []): T[] {
+  const ids = new Set(theirs.map((item) => item.id))
+  const only = (items: T[]) => items.filter((item) => ids.has(item.id))
+
+  return mergeById(only(from), only(step), theirs)
+}
+
+function ontoStep(op: DesignOp, from: Doc, step: Doc): DesignOp {
+  if (op.op !== 'upsertObjects' && op.op !== 'upsertLinks' && op.op !== 'renamePage') return op
+  const was = from.pages.find((p) => p.id === op.pageId)
+  const mine = step.pages.find((p) => p.id === op.pageId)
+
+  if (op.op === 'upsertObjects') {
+    return { ...op, objects: ontoItems(op.objects, was?.objects, mine?.objects) }
+  }
+  if (op.op === 'upsertLinks') return { ...op, links: ontoItems(op.links, was?.links, mine?.links) }
+
+  // A page this step renamed keeps that name.
+  return was && mine && mine.name !== was.name ? { ...op, name: mine.name } : op
+}
+
+/**
+ * Someone else's change took the design from `from` to `to`: what that does to
+ * an undo step. The difference is worked out once, so a step costs what changed
+ * rather than the whole design, and nothing when nothing did.
+ */
+export function rebaser(from: Design, to: Design): (pages: DesignPage[]) => DesignPage[] {
+  const ops = diffDesignOps(from, to)
+  const gone = new Set(ops.flatMap((op) => (op.op === 'deletePage' ? [op.pageId] : [])))
+
+  return (pages) => {
+    // A design keeps one page, so a step holding only pages they deleted would keep one.
+    if (pages.every((p) => gone.has(p.id))) return to.pages
+    const step: Doc = { name: from.name, pages }
+
+    return ops.reduce((doc, op) => applyDesignOp(doc, ontoStep(op, from, doc)), step).pages
+  }
 }

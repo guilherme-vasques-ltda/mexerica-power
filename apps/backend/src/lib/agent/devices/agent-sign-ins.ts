@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { forgetAuthRefusal } from '@/lib/claude-code-preview/runtime-auth-refusal'
 import { logError } from '@/lib/observability'
 
@@ -133,20 +134,21 @@ export async function endAgentSignIn(
     )
 }
 
-/** Whether anyone who could use the computer under `previous` cannot under `next`. */
-function someoneLost(previous: TeamAccess | null, next: TeamAccess | null): boolean {
-  if (!previous) return false
-  const kept = new Set([...(next?.userIds ?? []), ...(next?.managerIds ?? [])])
-
-  return (
-    (previous.everyone && !next?.everyone) ||
-    (!next?.everyone && [...previous.userIds, ...previous.managerIds].some((id) => !kept.has(id)))
+/** Whether this access lets the member use the computer. */
+const lets = (access: TeamAccess | null, userId: string): boolean =>
+  Boolean(
+    access &&
+    (access.everyone || access.userIds.includes(userId) || access.managerIds.includes(userId)),
   )
-}
+
+/** Whether this access lets the member manage the computer. */
+const manages = (access: TeamAccess | null, userId: string): boolean =>
+  Boolean(access?.managerIds.includes(userId))
 
 /**
- * Ends the sign-ins a change to who may use or manage a computer puts out of reach: all of them
- * when anyone loses access, else those its new non-managers made in the team.
+ * Ends the sign-ins of those a change to who may use or manage a computer takes it from: made in
+ * that team, by someone who could use or manage it before and cannot now. Everyone else's stay,
+ * its owner's too.
  */
 export async function endSignInsAfter(
   before: AgentDevice,
@@ -154,14 +156,15 @@ export async function endSignInsAfter(
   reset: Reset = requestAgentReset,
 ): Promise<void> {
   const { previous, next, teamId, actorUserId } = entry
-  const managers = new Set(next?.managerIds)
+  const owner = deviceOwner(before)
   // A Box changing hands keeps them (#2425): its grants stay as they were.
-  const ending = someoneLost(previous, next)
-    ? current(before)
-    : current(before).filter(
-        ({ teamId: team, userId }) =>
-          team === teamId && previous?.managerIds.includes(userId) && !managers.has(userId),
-      )
+  const ending = current(before).filter(
+    ({ teamId: team, userId }) =>
+      team === teamId &&
+      userId !== owner &&
+      ((lets(previous, userId) && !lets(next, userId)) ||
+        (manages(previous, userId) && !manages(next, userId))),
+  )
 
   await endSignIns(before, ending, { actorId: actorUserId, teamId }, reset)
 }
@@ -178,22 +181,33 @@ export async function recordAccessChange(
   })
 }
 
-/** Someone left the team: they could use every computer granted to everyone in it. */
+/**
+ * Someone left the team: ends the sign-ins they made from it on its cloud computers, which pass
+ * on without them, and on computers shared with everyone in it, which name no one. Their own
+ * computer stays theirs, and so do sign-ins they made from another team.
+ */
 export async function endSignInsOnLeave(
   teamId: string,
+  userId: string,
   by: DeviceAccessChanger,
   reset: Reset = requestAgentReset,
 ): Promise<void> {
   const devices = await agentDevices()
     .find({
-      access: { $elemMatch: { teamId, everyone: true } },
-      signIns: { $elemMatch: { endedAt: { $exists: false } } },
+      $or: [{ access: { $elemMatch: { teamId, everyone: true } } }, { 'box.teamId': teamId }],
+      $nor: [{ userId, box: { $exists: false } }],
+      signIns: { $elemMatch: { userId, teamId, endedAt: { $exists: false } } },
     })
     .toArray()
 
   await Promise.all(
     devices.map((device) =>
-      endSignIns(device, current(device), { actorId: by.actorUserId, teamId }, reset),
+      endSignIns(
+        device,
+        current(device).filter((signIn) => signIn.userId === userId && signIn.teamId === teamId),
+        { actorId: by.actorUserId, teamId },
+        reset,
+      ),
     ),
   )
 }

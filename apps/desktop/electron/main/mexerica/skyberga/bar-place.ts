@@ -192,6 +192,12 @@ export function createBarPlace(
     },
     /** A monitor came, went or changed. */
     refresh: place,
+    /** Comes up on the screen in use now, which may be another since it was made. */
+    comesUp() {
+      key = null
+
+      return place()
+    },
     move(step: BarMove) {
       const screen = current()
 

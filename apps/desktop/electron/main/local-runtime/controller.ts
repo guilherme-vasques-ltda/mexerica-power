@@ -2,6 +2,8 @@
 /* eslint-disable max-lines -- the file was at the limit; the brand switch adds its import */
 import { brandText } from '../../../src/mexerica/brand.ts'
 
+import { whenPrepared } from '../mexerica/hermes-prepare.ts'
+
 import { executable } from './agent-cli-apps.ts'
 import { cliPath, LOCAL_AGENT_PROVIDERS } from './agent-cli.ts'
 import { discoverModels, rereadModels } from './agent-models.ts'
@@ -300,10 +302,17 @@ export class LocalRuntimeController {
       return
     }
     agent.error = undefined
+    // Mexerica (MEP-2914): set before the first status, so a turn waits from the start.
+    whenPrepared(agent, run, {
+      prepare: this.deps.prepareHermes,
+      report: this.reportChange,
+      ready: () => {
+        void this.usage.sample(run.provider)
+        discoverModels(this.deps, run, agent, workspace, () => this.tunnel?.sendStatus())
+      },
+    })
     this.tunnel?.sendStatus()
     this.changed()
-    void this.usage.sample(run.provider)
-    discoverModels(this.deps, run, agent, workspace, () => this.tunnel?.sendStatus())
     process.onExit((code) => {
       if (!run.current() || agent.process !== process) return
       this.deps.log?.('local agent: openab exited', { provider: run.provider, code })

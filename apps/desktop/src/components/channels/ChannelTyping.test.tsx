@@ -508,7 +508,7 @@ test('the shimmer rests while the line is closed and runs while it is open', () 
     return document.querySelectorAll(closed).length
   }
 
-  assert.ok(css.includes(`${closed} {\n    animation-play-state: paused;`))
+  assert.ok(css.includes(`${closed} {\n    animation: none;`))
 
   states.set('bot', running())
   assert.equal(paused(), 0)

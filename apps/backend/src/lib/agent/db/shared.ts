@@ -21,6 +21,7 @@ import type { StoredReceipt } from '@/mexerica/bot-bridge/receipts'
 import type { PendingUnsignedSteer } from '@/mexerica/connector-provenance-steer'
 import type { ComposerSend } from '@/mexerica/decision-cards/chat-reply'
 import type { ApprovalCard } from '@/mexerica/decision-cards/store'
+import type { TaskYes } from '@/mexerica/personal-areas-tools/task-yes'
 import type { GmailGrant } from '@/mexerica/gmail-policy'
 import type { OpeningRules } from '@/mexerica/projects/rule-receipt'
 import type { SessionCheckpoint } from '@/mexerica/session-checkpoint'
@@ -128,6 +129,7 @@ export type AgentConversation = ConversationTaskState & {
   userId: string // Nuphos user id
   teamId?: string
   approvalCards?: ApprovalCard[]
+  mexericaTaskYeses?: TaskYes[]
   composerCardReceipts?: (ComposerSend & { done?: true })[]
   resourceLinkRevision?: number
   linkedResources?: SessionResource[]
