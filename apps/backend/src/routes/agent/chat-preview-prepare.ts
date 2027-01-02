@@ -573,15 +573,26 @@ export async function preparePreviewTurn(
     traceAgentChatError('agent.chat.chrome_ask.error', err, args.run.trace, {})
   })
 
+  const pendingStart = args.startedBy && inputs.findIndex(({ id }) => id === args.startedBy?.id)
+  const questionInputs =
+    args.humanTurn && !args.channelTurn
+      ? inputs.slice(-1).filter(({ metadata }) => parseMessageMetadata(metadata)?.source === 'nuphos')
+      : pendingStart !== undefined
+        ? inputs.slice(pendingStart)
+        : inputs
+
   await stampBotPass(
     {
       sessionId,
       teamId,
       turnKey: requestId,
-      resumed: Boolean(args.resume),
+      resumed: Boolean(args.resume || args.startedBy?.attempts || args.queued?.attempts),
+      signedIn: args.humanTurn === true && args.signedIn === true,
+      // Product notices also run with the generic 'trigger' origin.
+      freshAutomation: Boolean(args.scheduledTriggerId || args.automationId),
       before: conversation?.mexericaBotPass,
     },
-    args.resume ? carried : delivered,
+    [...(args.resume ? [] : questionInputs), ...carried],
   ).catch((err: unknown) => {
     traceAgentChatError('agent.chat.bot_pass.error', err, args.run.trace, {})
   })

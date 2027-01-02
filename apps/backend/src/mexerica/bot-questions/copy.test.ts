@@ -3,6 +3,7 @@ import { expect, test } from 'bun:test'
 import { SUPPORTED_LANGUAGES } from '@/mexerica/error-copy'
 
 import copy from './copy.json'
+import withoutTarget from './copy-without-target.json'
 
 test('all refusal copy ships in the 21 account languages with matching variables', () => {
   expect(new Set(Object.keys(copy))).toEqual(new Set(SUPPORTED_LANGUAGES))
@@ -19,6 +20,20 @@ test('all refusal copy ships in the 21 account languages with matching variables
       expect(copy[language][reason].trim()).not.toBe('')
       expect(variables(copy[language][reason])).toEqual(variables(copy.en[reason]))
       if (language !== 'en') expect(copy[language][reason]).not.toBe(copy.en[reason])
+    }
+  }
+})
+
+test('refusals without a destination name are localized in every account language', () => {
+  expect(new Set(Object.keys(withoutTarget))).toEqual(new Set(SUPPORTED_LANGUAGES))
+  for (const language of SUPPORTED_LANGUAGES) {
+    const generic = withoutTarget[language]
+
+    expect(Object.keys(generic).sort()).toEqual(['daily', 'passes', 'unavailable'])
+    for (const reason of ['daily', 'passes', 'unavailable'] as const) {
+      expect(generic[reason]).not.toContain('{name}')
+      expect(generic[reason].includes('{limit}')).toBe(reason !== 'unavailable')
+      if (language !== 'en') expect(generic[reason]).not.toBe(withoutTarget.en[reason])
     }
   }
 })

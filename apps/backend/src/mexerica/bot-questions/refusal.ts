@@ -1,7 +1,9 @@
+import { getReadableConversation } from '@/lib/agent/db/conversations'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { AppError } from '@/lib/errors'
 
 import copy from './copy.json'
+import withoutTarget from './copy-without-target.json'
 
 import type { AgentConversation } from '@/lib/agent/db/shared'
 import type { SupportedLanguage } from '@/mexerica/error-copy'
@@ -11,7 +13,7 @@ export type QuestionRefusal = {
   at: Date
   reason: RefusalReason
   key: string
-  name?: string
+  targetBotId?: string
   limit?: number
 }
 
@@ -23,9 +25,13 @@ const guidance: Partial<Record<RefusalReason, string>> = {
 
 function refusalText(
   language: SupportedLanguage,
-  { reason, name, limit }: Omit<QuestionRefusal, 'at' | 'key'>,
+  { reason, limit }: Pick<QuestionRefusal, 'reason' | 'limit'>,
+  name?: string,
 ) {
-  return copy[language][reason].replace(/\{(name|limit)\}/g, (_, token: string) =>
+  const generic = withoutTarget[language]
+  const text = !name && reason in generic ? generic[reason as keyof typeof generic] : copy[language][reason]
+
+  return text.replace(/\{(name|limit)\}/g, (_, token: string) =>
     token === 'name' ? (name ?? '') : String(limit ?? ''),
   )
 }
@@ -34,7 +40,7 @@ export async function refuse(
   source: AgentConversation,
   targetId: string,
   reason: RefusalReason,
-  options: { name?: string; limit?: number; day?: string; cause?: AppError } = {},
+  options: { targetBotId?: string; limit?: number; day?: string; cause?: AppError } = {},
 ) {
   const { day, cause, ...fields } = options
   const turn = source.claudeCodePreviewContext?.activeTurnKey
@@ -60,11 +66,28 @@ export async function refuse(
   return new AppError(409, `bot_question_${reason}`, text, undefined, { cause })
 }
 
-export function questionRefusalLines(conversation: AgentConversation, language: SupportedLanguage) {
-  return (conversation.mexericaQuestionRefusals ?? []).map((entry) => ({
+export async function questionRefusalLines(
+  conversation: AgentConversation,
+  viewerId: string,
+  teamId: string | undefined,
+  language: SupportedLanguage,
+) {
+  const entries = conversation.mexericaQuestionRefusals ?? []
+  const ids = new Set(entries.flatMap(({ targetBotId }) => targetBotId ?? []))
+  const names = new Map<string, string>()
+
+  await Promise.all(
+    [...ids].map(async (id) => {
+      const target = await getReadableConversation(id, viewerId, teamId)
+
+      if (target?.title && target.teamId === conversation.teamId) names.set(id, target.title)
+    }),
+  )
+
+  return entries.map((entry) => ({
     kind: 'bot_question_refused' as const,
     at: entry.at.toISOString(),
     reason: entry.reason,
-    text: refusalText(language, entry),
+    text: refusalText(language, entry, entry.targetBotId && names.get(entry.targetBotId)),
   }))
 }

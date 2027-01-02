@@ -1,7 +1,7 @@
 import { config } from '@/config'
 import { getConversationBySessionId } from '@/lib/agent/db'
 import { isBot } from '@/lib/agent/db/read-state'
-import { authorizeThreadActor, authorizeThreadDelivery } from '@/lib/agent/thread-bridge'
+import { authorizeThreadActor, authorizeThreadDelivery, assertTargetCanRun } from '@/lib/agent/thread-bridge'
 import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
 import { isBerga } from '@/mexerica/berga/marker'
@@ -43,22 +43,25 @@ async function classify(actor: ThreadActor, targetId: string, shareApproved?: tr
   if (!targetBot || !isBot(targetBot) || isBerga(targetBot)) return
   if (botOwner.sessionId === targetBot.sessionId) return
 
+  let delivery: Awaited<ReturnType<typeof authorizeThreadDelivery>>
+
   try {
-    await authorizeThreadDelivery({ ...actor, targetSessionId: targetId, shareApproved })
+    delivery = await authorizeThreadDelivery({ ...actor, targetSessionId: targetId, shareApproved })
   } catch (error) {
     if (error instanceof AppError && error.code === 'thread_target_unknown')
       throw await refuse(source, targetId, 'unknown')
     throw error
   }
 
-  const name = targetBot.title || 'Agent'
+  const targetBotId = targetBot.sessionId
   const step = nextPass(source.mexericaBotPass, botOwner.sessionId, targetBot.sessionId)
 
-  if (!step) throw await refuse(source, targetId, 'passes', { name, limit: MAX_PASSES })
+  if (!step) throw await refuse(source, targetId, 'passes', { targetBotId, limit: MAX_PASSES })
 
   return {
     source,
-    name,
+    targetBotId,
+    target: delivery.target,
     step,
     bot: { sessionId: botOwner.sessionId, teamId: actor.teamId, userId: actor.userId },
     now: new Date(),
@@ -68,15 +71,23 @@ async function classify(actor: ThreadActor, targetId: string, shareApproved?: tr
 
 type Plan = NonNullable<Awaited<ReturnType<typeof classify>>>
 
-const dailyRefusal = ({ source, name, limit, now }: Plan, targetId: string) =>
-  refuse(source, targetId, 'daily', { name, limit, day: questionDay(now) })
+const dailyRefusal = ({ source, targetBotId, limit, now }: Plan, targetId: string) =>
+  refuse(source, targetId, 'daily', { targetBotId, limit, day: questionDay(now) })
 
 /** Check current limits before asking permission. Sending must still reserve atomically. */
 export async function planQuestion(actor: ThreadActor, targetId: string) {
   const plan = await classify(actor, targetId, true)
 
-  if (plan?.step.question && (await atQuestionLimit(plan.bot, plan.limit, plan.now)))
+  if (!plan) return
+  if (plan.step.question && (await atQuestionLimit(plan.bot, plan.limit, plan.now)))
     throw await dailyRefusal(plan, targetId)
+  try {
+    await assertTargetCanRun(plan.target, false)
+  } catch (error) {
+    if (error instanceof AppError && error.code === 'thread_target_unavailable')
+      throw await refuse(plan.source, targetId, 'unavailable', { targetBotId: plan.targetBotId, cause: error })
+    throw error
+  }
 }
 
 export async function askBot<T>(
@@ -88,7 +99,7 @@ export async function askBot<T>(
   const plan = await classify(actor, targetId, shareApproved)
 
   if (!plan) return send()
-  const { source, name, step, bot, limit, now } = plan
+  const { source, targetBotId, step, bot, limit, now } = plan
 
   if (step.question && !(await takeQuestion(bot, limit, now)))
     throw await dailyRefusal(plan, targetId)
@@ -103,7 +114,7 @@ export async function askBot<T>(
     if (error instanceof AppError && error.code === 'thread_target_unknown')
       throw await refuse(source, targetId, 'unknown')
     if (error instanceof AppError && error.code === 'thread_target_unavailable')
-      throw await refuse(source, targetId, 'unavailable', { name, cause: error })
+      throw await refuse(source, targetId, 'unavailable', { targetBotId, cause: error })
     throw error
   }
 }

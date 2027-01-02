@@ -2,6 +2,7 @@
 import { getReadableConversation } from '@/lib/agent/db'
 import { recordSecretSite, siteAskedFor } from '@/lib/agent/db/pending-decision'
 import { canReplyIn } from '@/lib/agent/devices/conversation-computer'
+import { parseMessageMetadata } from '@/lib/agent/message-metadata'
 import { getActiveAgentRunForSession } from '@/lib/agent/run-store'
 import { SECRET_NAME } from '@/lib/agent/tools-skilled/decision-secrets'
 import {
@@ -138,6 +139,12 @@ agent.post('/conversations/:sessionId/steer', async (c) => {
   const keepDirect = userId === conversation.userId && keepsOwnerRequest(c, claimed)
 
   if (!keepDirect) await insertedUnsigned(sessionId)
+  const agentWritten = agentWroteWaiting(claimed)
+  const typedInApp =
+    keepDirect &&
+    !claimed?.chat?.decisionReplyTo &&
+    !agentWritten &&
+    (!claimed || parseMessageMetadata(claimed.chat?.message?.metadata)?.typedInApp === true)
   const messageId = reserved?.messageId ?? steeringMessageId(groupId)
   const acceptedAt = new Date()
 
@@ -156,7 +163,8 @@ agent.post('/conversations/:sessionId/steer', async (c) => {
         undefined,
       cliToken: c.get('cliToken'),
       keepDirectOwnerProvenance: keepDirect,
-      ...(agentWroteWaiting(claimed) ? { agentWritten: true } : {}),
+      ...(agentWritten ? { agentWritten: true } : {}),
+      ...(typedInApp ? { typedInApp: true } : {}),
       expectedTurnKey: conversation.claudeCodePreviewContext?.activeTurnKey,
     },
     messageId,
@@ -178,7 +186,7 @@ agent.post('/conversations/:sessionId/steer', async (c) => {
 
   // Mexerica: a stop in the person's Chrome reaches what they ask for in this turn from here on.
   if (keepDirect && !answers)
-    await followSteer(sessionId, conversation.claudeCodePreviewContext?.activeTurnKey)
+    await followSteer(sessionId, conversation.claudeCodePreviewContext?.activeTurnKey, typedInApp)
 
   // Someone else took it first, as a turn of its own: that turn resolves its request.
   if (claimed && !removed)

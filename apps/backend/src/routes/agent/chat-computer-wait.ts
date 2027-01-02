@@ -53,6 +53,7 @@ export async function admitComputerWaitRequest(
     undefined,
     undefined,
     teamId,
+    true,
   )
   // A first message's choices are stored with the conversation it opens, as when it runs at once.
   const chosen =

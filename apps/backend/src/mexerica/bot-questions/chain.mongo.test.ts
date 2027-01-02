@@ -4,10 +4,15 @@ import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
+import { answerDecision } from '@/lib/agent/decision-answer'
+import { authenticateCliToken, cliTokens, mintCliToken } from '@/lib/identity/cli-tokens'
+import { buildPendingUserMessage, clearPendingUserMessages, enqueuePendingUserMessage } from '@/lib/agent/pending-messages'
+import { dispatchTask } from '@/lib/agent/reminder-task'
 import { systemSender } from '@/lib/agent/message-metadata'
 import { deliverTaskReport } from '@/lib/agent/task-report-delivery'
 import { reportTask, taskReports } from '@/lib/agent/task-reports'
 import { sendAgentThreadMessage, startThreadTurn } from '@/lib/agent/thread-bridge'
+import { lastFailedPrompt, resendFailedPrompt } from '@/lib/claude-code-preview/failed-turn-retry'
 import { threadToolModule } from '@/lib/claude-code-preview/preview-tools/threads'
 import { closeDb, connectDb, db } from '@/lib/db'
 import { errorHandler } from '@/lib/errors'
@@ -22,9 +27,14 @@ import { botDeletions } from '@/mexerica/bot-deletion/store'
 import { followSteer } from '@/mexerica/chrome-extension/request-trace'
 import { threadShareGate } from '@/mexerica/reserved-bots/threads'
 import { agent } from '@/routes/agent'
+import { preparePreviewTurn } from '@/routes/agent/chat-preview-prepare'
+import { acceptClientTail } from '@/routes/agent/chat-validate'
+import { createAgentRun } from '@/routes/agent/run-registry'
 
 import { stampBotPass } from './stamp'
 import { eraseQuestionUsage, QUESTION_USAGE_COLLECTION } from './usage'
+
+import type { UIMessage } from 'ai'
 
 import type { RefusalReason } from './refusal'
 import type { AgentConversation } from '@/lib/agent/db/shared'
@@ -33,6 +43,7 @@ import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-
 
 const teamId = new ObjectId().toHexString()
 const userId = new ObjectId().toHexString()
+const colleagueId = new ObjectId().toHexString()
 const [a, b, c, d, e, helper, plain, berga] = Array.from({ length: 8 }, () =>
   crypto.randomUUID(),
 ) as [string, string, string, string, string, string, string, string]
@@ -43,7 +54,9 @@ const delivered: MessageMetadata[] = []
 const reports: string[] = []
 const app = new Hono().route('/agent', agent).onError(errorHandler)
 let token: string
+let colleagueToken: string
 let offline = false
+let onDelivery: ((mark: MessageMetadata) => void) | undefined
 const original = { ...config.mexericaBotQuestions }
 const usage = () => db().collection<{ teamId: string; count: number }>(QUESTION_USAGE_COLLECTION)
 const row = (sessionId: string) => agentConversations().findOne({ sessionId })
@@ -60,6 +73,7 @@ useConversationTurn({
   startConversationTurn: async (_data, target, _text, _source, mark) => {
     delivered.push(mark)
     metadata.set(target.sessionId, mark)
+    onDelivery?.(mark)
 
     return { status: 'started', run: Promise.resolve() }
   },
@@ -87,6 +101,57 @@ async function open(sessionId: string, mark = metadata.get(sessionId), resumed =
   return turnKey
 }
 
+const input = (metadata?: MessageMetadata): UIMessage => ({
+  id: crypto.randomUUID(), role: 'user', metadata, parts: [{ type: 'text', text: 'Continue' }],
+})
+
+async function prepare(
+  sessionId: string,
+  messages: UIMessage[],
+  options: Partial<Parameters<typeof preparePreviewTurn>[0]> = {},
+) {
+  await preparePreviewTurn({
+    ...owner, sessionId, run: createAgentRun(userId, sessionId, crypto.randomUUID()),
+    origin: 'user', messages, firstMessage: '', locale: 'pt-BR',
+    endpoint: { provider: 'claude-code', url: '', authKey: 'test' },
+    ...options,
+  }, crypto.randomUUID())
+}
+
+async function finishOnAnotherProcess(mode: 'restart' | 'replica') {
+  const result = Bun.spawn([process.execPath, '--preload', './src/test-preload.ts', '-e', `
+    import assert from 'node:assert/strict'
+    import { config } from '@/config'
+    import { sendAgentThreadMessage } from '@/lib/agent/thread-bridge'
+    import { closeDb, connectDb } from '@/lib/db'
+    import { preparePreviewTurn } from '@/routes/agent/chat-preview-prepare'
+    import { createAgentRun } from '@/routes/agent/run-registry'
+
+    const [mode, sessionId, targetId, userId, teamId] = process.argv.slice(1)
+    config.mexericaBotQuestions.enabled = true
+    await connectDb()
+    try {
+      if (mode === 'restart') {
+        await preparePreviewTurn({
+          sessionId, userId, teamId, run: createAgentRun(userId, sessionId, crypto.randomUUID()),
+          origin: 'user', messages: [], firstMessage: '', locale: 'en', resume: {},
+          endpoint: { provider: 'claude-code', url: '', authKey: 'test' },
+        }, crypto.randomUUID())
+      }
+      // A replica attaching to the same turn does not send the input a second time.
+      await assert.rejects(
+        () => sendAgentThreadMessage({ sessionId, userId, teamId, locale: 'en' }, targetId, 'Next?'),
+        { code: 'bot_question_passes' },
+      )
+    } finally {
+      await closeDb()
+    }
+  `, mode, d, e, userId, teamId], { stdout: 'ignore', stderr: 'pipe' })
+
+  const [status, stderr] = await Promise.all([result.exited, new Response(result.stderr).text()])
+  expect({ status, stderr }).toEqual({ status: 0, stderr: '' })
+}
+
 async function chain() {
   await send(a, b)
   await open(b)
@@ -104,11 +169,15 @@ async function deleteBot(sessionId: string, name: string) {
   await confirmBotDeletion(owner, sessionId, name)
 }
 
-async function view(sessionId: string) {
-  const response = await app.request(
+function detailRequest(sessionId: string, viewerToken = token) {
+  return app.request(
     `/agent/conversations/${sessionId}?teamId=${teamId}&runtimeState=omit`,
-    { headers: { Authorization: `Bearer ${token}` } },
+    { headers: { Authorization: `Bearer ${viewerToken}` } },
   )
+}
+
+async function view(sessionId: string, viewerToken = token) {
+  const response = await detailRequest(sessionId, viewerToken)
 
   expect(response.status).toBe(200)
 
@@ -141,7 +210,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
         contactEmails: [],
         createdAt: now,
         updatedAt: now,
-        members: [{ userId: new ObjectId(userId), role: 'ADMINISTRATOR', joinedAt: now }],
+        members: [
+          { userId: new ObjectId(userId), role: 'ADMINISTRATOR', joinedAt: now },
+          { userId: new ObjectId(colleagueId), role: 'EDITOR', joinedAt: now },
+        ],
       })
       await users().insertOne({
         _id: new ObjectId(userId),
@@ -153,11 +225,23 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
         createdAt: now,
         updatedAt: now,
       })
+      await users().insertOne({
+        _id: new ObjectId(colleagueId),
+        name: 'Colleague',
+        username: `colleague-${colleagueId}`,
+        email: colleagueId,
+        language: 'pt-BR',
+        avatarURL: '',
+        createdAt: now,
+        updatedAt: now,
+      })
       token = await createUserSession(userId)
+      colleagueToken = await createUserSession(colleagueId)
     })
 
     beforeEach(async () => {
       offline = false
+      onDelivery = undefined
       delivered.length = 0
       reports.length = 0
       metadata.clear()
@@ -185,6 +269,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
         agentMessages().deleteMany({ sessionId: { $in: [a, b, c, d, e, helper, plain, berga] } }),
         botDeletions().deleteMany({ teamId }),
         taskReports().deleteMany({ teamId }),
+        clearPendingUserMessages(userId, d),
         eraseQuestionUsage({ teamId }),
       ])
     })
@@ -192,8 +277,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
     afterAll(async () => {
       Object.assign(config.mexericaBotQuestions, original)
       await teams().deleteOne({ _id: new ObjectId(teamId) })
-      await users().deleteOne({ _id: new ObjectId(userId) })
-      await userSessions().deleteMany({ userId })
+      await users().deleteMany({ _id: { $in: [new ObjectId(userId), new ObjectId(colleagueId)] } })
+      await userSessions().deleteMany({ userId: { $in: [userId, colleagueId] } })
+      await cliTokens().deleteMany({ userId })
       await closeDb()
     })
 
@@ -231,6 +317,25 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       expect(detail.messages).toHaveLength(1)
       expect(detail.messages[0]).toHaveProperty('metadata.source', 'agent.thread')
       expect(detail.messages[0]).not.toHaveProperty('metadata.botPass')
+    })
+
+    test('the client queue never serializes the stored chain metadata', async () => {
+      await chain()
+      const entry = buildPendingUserMessage({
+        renderedText: 'Can you help?', source: 'agent.thread', metadata: metadata.get(d),
+      })
+
+      await enqueuePendingUserMessage(userId, d, entry)
+      expect(entry.metadata?.botPass?.passes).toBe(3)
+      const response = await app.request(`/agent/conversations/${d}/queue?teamId=${teamId}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+
+      expect(response.status).toBe(200)
+      const queue = await response.json()
+
+      expect(queue).toHaveProperty('messages.0.metadata.source', 'agent.thread')
+      expect(queue).not.toHaveProperty('messages.0.metadata.botPass')
     })
 
     test('the sending tool rejects a supplied count and delivers the refusal to the Agent', async () => {
@@ -393,35 +498,169 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       expect(await usage().countDocuments({ teamId })).toBe(3)
     })
 
-    test("a person's message starts the count again", async () => {
+    test('only a fresh signed-in composer message can restart the count after CLI input', async () => {
       await chain()
-      await open(d, {
-        version: 1,
-        source: 'nuphos',
-        sender: { type: 'user', id: userId, displayName: 'Owner' },
-        sentAt: new Date().toISOString(),
-        botPass: { passes: 3, waiting: [[e]] },
+      const cli = await mintCliToken({ userId, name: 'CLI', kind: 'personal' })
+      const authenticated = await authenticateCliToken(cli.token)
+
+      expect(authenticated?.cliToken.id).toBe(cli.principal.id)
+      const message = (id: string): UIMessage => ({
+        id,
+        role: 'user',
+        parts: [{ type: 'text', text: 'Continue the work' }],
+        metadata: { typedInApp: true, botPass: { passes: 0, waiting: [[e]] } },
       })
+      const untrusted = await acceptClientTail(
+        { id: d, messages: [message('cli')] }, d, userId, await row(d), userId,
+        undefined, authenticated?.cliToken, teamId,
+      )
+
+      expect(untrusted[0]?.metadata).not.toHaveProperty('typedInApp')
+      await prepare(d, untrusted, { humanTurn: true })
+      await expectRefusal(d, e, 'passes')
+      const signed = await acceptClientTail(
+        { id: d, messages: [message('app')] }, d, userId, await row(d), userId,
+        undefined, undefined, teamId, true,
+      )
+
+      expect(signed[0]?.metadata).toHaveProperty('typedInApp', true)
+      expect(signed[0]?.metadata).not.toHaveProperty('botPass')
+      await prepare(d, signed, { humanTurn: true, signedIn: true })
       expect((await row(d))?.mexericaBotPass).toEqual({ passes: 0, waiting: [[a, b, c]] })
       await send(d, e)
       expect(metadata.get(e)?.botPass?.passes).toBe(1)
     })
 
-    test('resume and product notices keep the pass, steering restarts it, GitHub clears it', async () => {
+    test('a continuation ignores historical human proof and still refuses the fourth pass', async () => {
       await chain()
-      metadata.delete(d)
-      await open(d, undefined, true)
+      await prepare(d, [input({
+        version: 1,
+        source: 'nuphos',
+        sender: { type: 'user', id: userId, displayName: 'Owner' },
+        typedInApp: true,
+        sentAt: new Date().toISOString(),
+      })], { resume: {}, humanTurn: true, signedIn: true })
       await expectRefusal(d, e, 'passes')
-      for (const sender of ['nuphos:decision', 'nuphos', 'nuphos:thread-reminder:helper']) {
-        await open(d, systemSender(sender, 'Mexerica'))
-        await expectRefusal(d, e, 'passes')
-      }
+    })
+
+    test('a scheduled reminder wakes the turn and still refuses the fourth pass', async () => {
+      await chain()
+      const now = new Date()
+
+      metadata.delete(d)
+      await dispatchTask({
+        ...owner, sessionId: d, _id: new ObjectId(), kind: 'alarm', text: 'Check the work',
+        status: 'pending', attempts: 0, dueAt: now, timeZone: 'UTC',
+        nextAttemptAt: now, createdAt: now,
+      }, now)
+      expect(metadata.get(d)?.sender.id).toStartWith('scheduled-work:')
+      await prepare(d, [input(metadata.get(d))], { origin: 'trigger', turnSource: 'agent.resource' })
+      await expectRefusal(d, e, 'passes')
+    })
+
+    test('answering a decision wakes the Agent and still refuses the fourth pass', async () => {
+      await chain()
+      const id = crypto.randomUUID()
+
+      await agentConversations().updateOne({ sessionId: d }, {
+        $set: { inputRequests: [{ id, question: 'Which page?', category: 'preference', status: 'open', askedAt: new Date() }] },
+      })
+      metadata.delete(d)
+      await answerDecision({
+        conversation: (await row(d))!, requestId: id, answer: { text: 'The first' },
+        actor: { id: userId, displayName: 'Owner' }, teamId,
+      })
+      expect(metadata.get(d)?.sender.id).toBe('nuphos:decision')
+      await prepare(d, [input(metadata.get(d))], { origin: 'trigger', turnSource: 'agent.resource' })
+      await expectRefusal(d, e, 'passes')
+    })
+
+    test('a new backend process resumes after a restart and still refuses the fourth pass', async () => {
+      await chain()
+      await finishOnAnotherProcess('restart')
+      await expectRefusal(d, e, 'passes')
+    })
+
+    test('a second backend replica reads the shared run state and refuses the fourth pass', async () => {
+      await chain()
+      await finishOnAnotherProcess('replica')
+      await expectRefusal(d, e, 'passes')
+    })
+
+    test('retrying the interrupted prompt from the stored transcript still refuses the fourth pass', async () => {
+      await chain()
+      const now = new Date()
+
+      await agentMessages().insertMany([
+        { sessionId: d, userId, messageId: 'failed-prompt', index: 0, role: 'user',
+          parts: [{ type: 'text', text: 'Can you help?' }], metadata: metadata.get(d),
+          createdAt: now, updatedAt: now },
+        { sessionId: d, userId, messageId: 'interruption', index: 1, role: 'assistant',
+          parts: [{ type: 'turn-interrupted', cause: 'runtime_offline' }],
+          createdAt: now, updatedAt: now },
+      ])
+      const retry = await lastFailedPrompt(d, userId)
+
+      expect(retry?.metadata.botPass?.passes).toBe(3)
+      metadata.delete(d)
+      const delivered = Promise.withResolvers<MessageMetadata>()
+
+      onDelivery = delivered.resolve
+      resendFailedPrompt(d, retry!)
+      const replay = await delivered.promise
+
+      expect(replay.botPass?.passes).toBe(3)
+      await prepare(d, [input(replay)])
+      await expectRefusal(d, e, 'passes')
+    })
+
+    test('steering needs proof of typed input to restart the count; a fresh GitHub turn is independent', async () => {
+      await chain()
       const turnKey = (await row(d))?.claudeCodePreviewContext?.activeTurnKey
 
       await followSteer(d, turnKey)
+      await expectRefusal(d, e, 'passes')
+      await followSteer(d, turnKey, true)
       expect((await row(d))?.mexericaBotPass).toEqual({ passes: 0, waiting: [[a, b, c]] })
-      await open(d, systemSender('github', 'GitHub'))
+      await prepare(d, [input(systemSender('github', 'GitHub'))])
       expect((await row(d))?.mexericaBotPass).toBeUndefined()
+    })
+
+    test('a colleague reading a shared job cannot see the private destination name', async () => {
+      await chain()
+      await send(d, helper)
+      await open(helper)
+      await agentConversations().updateOne({ sessionId: helper }, {
+        $set: { generalAccess: 'none', participantIds: [colleagueId] },
+      })
+      await expectRefusal(helper, e, 'passes')
+
+      expect((await detailRequest(e, colleagueToken)).status).toBe(404)
+      expect((await detailRequest(e)).status).toBe(200)
+      expect((await view(helper)).timelineEvents[0]?.text).toContain('Agent E')
+      const colleague = await view(helper, colleagueToken)
+
+      expect(colleague.timelineEvents[0]).toMatchObject({
+        reason: 'passes',
+        text: 'A pergunta não foi enviada: ela já tinha passado 3 vezes entre Agentes. Escreva aqui para continuar.',
+      })
+      expect(JSON.stringify(colleague.timelineEvents)).not.toContain(e)
+    })
+
+    test('an unavailable destination is refused before asking permission to share', async () => {
+      await agentConversations().updateOne({ sessionId: a }, { $set: { reservedFromBots: true } })
+      offline = true
+      const result = await threadShareGate(actor(a), e, 'Can you help?', {
+        ask: () => {
+          throw new Error('Unexpected approval card')
+        },
+        language: async () => 'pt-BR',
+      })
+
+      expect(result).toHaveProperty('refusal', expect.stringContaining('Question refused (unavailable):'))
+      expect(delivered).toHaveLength(0)
+      expect(await usage().countDocuments({ teamId })).toBe(0)
+      expect((await view(a)).timelineEvents[0]?.reason).toBe('unavailable')
     })
 
     test('a failed delivery gives the question back', async () => {

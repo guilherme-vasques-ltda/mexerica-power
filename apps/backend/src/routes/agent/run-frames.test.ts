@@ -75,3 +75,29 @@ test('a snapshot carries the commands only when they change', () => {
 
   expect(sent()).toEqual([['/help'], undefined, ['/help', '/review'], undefined])
 })
+
+test('the live turn start hides chain metadata in SSE and in the mirror', async () => {
+  const { appendAgentRunTurnStart } = await import('./turn-start-frame')
+  const { streamAgentRunResponse } = await import('./run-stream')
+  const run = createAgentRun('user-bot', 'session-bot', 'stream-bot')
+  const metadata = {
+    version: 1,
+    source: 'agent.thread',
+    sourceSessionId: 'sender',
+    sender: { id: 'sender', displayName: 'Agent', type: 'agent' },
+    sentAt: new Date().toISOString(),
+    botPass: { passes: 3, waiting: [['private-chain-id']] },
+  }
+
+  appendAgentRunTurnStart(run, [
+    { id: 'question', role: 'user', parts: [{ type: 'text', text: 'Can you help?' }], metadata },
+  ])
+  run.done = true
+  for (const sent of [await streamAgentRunResponse(run).text(), mirrored.at(-1)]) {
+    expect(sent).toContain('"type":"atlas-turn-start"')
+    expect(sent).toContain('"sourceSessionId":"sender"')
+    expect(sent).not.toContain('botPass')
+    expect(sent).not.toContain('private-chain-id')
+  }
+  expect(metadata.botPass.passes).toBe(3)
+})

@@ -1,0 +1,107 @@
+{
+  "en": {
+    "passes": "The question was not sent: it had already been passed between Agents {limit} times. Write here to continue.",
+    "unavailable": "The question was not sent: it cannot run right now. Check its AI and computer.",
+    "daily": "The question was not sent: this Agent reached today's limit of {limit} questions to other Agents. It can ask again after midnight UTC."
+  },
+  "pt-BR": {
+    "passes": "A pergunta não foi enviada: ela já tinha passado {limit} vezes entre Agentes. Escreva aqui para continuar.",
+    "unavailable": "A pergunta não foi enviada: ele não consegue trabalhar agora. Confira a IA e o computador dele.",
+    "daily": "A pergunta não foi enviada: este Agente chegou ao limite de {limit} perguntas a outros Agentes hoje. Ele volta a perguntar depois da meia-noite UTC."
+  },
+  "pt-PT": {
+    "passes": "A pergunta não foi enviada: já tinha sido encaminhada {limit} vezes entre Agentes. Escreva aqui para continuar.",
+    "unavailable": "A pergunta não foi enviada: este Agente não pode trabalhar de momento. Verifique a sua IA e o seu computador.",
+    "daily": "A pergunta não foi enviada: este Agente atingiu o limite diário de {limit} perguntas a outros Agentes. Poderá voltar a perguntar depois da meia-noite UTC."
+  },
+  "es": {
+    "passes": "No se envió la pregunta: ya había pasado {limit} veces entre Agentes. Escribe aquí para continuar.",
+    "unavailable": "No se envió la pregunta: ahora mismo no puede trabajar. Revisa su IA y su equipo.",
+    "daily": "No se envió la pregunta: este Agente alcanzó el límite diario de {limit} preguntas a otros Agentes. Podrá volver a preguntar después de la medianoche UTC."
+  },
+  "es-AR": {
+    "passes": "No se envió la pregunta: ya había pasado {limit} veces entre Agentes. Escribí acá para continuar.",
+    "unavailable": "No se envió la pregunta: por ahora no puede trabajar. Revisá su IA y su computadora.",
+    "daily": "No se envió la pregunta: este Agente alcanzó el límite diario de {limit} preguntas a otros Agentes. Puede volver a preguntar después de la medianoche UTC."
+  },
+  "fr": {
+    "passes": "La question n’a pas été envoyée : elle a déjà été relayée {limit} fois entre Agents. Écrivez ici pour continuer.",
+    "unavailable": "La question n’a pas été envoyée : cet Agent ne peut pas travailler pour le moment. Vérifiez son IA et son ordinateur.",
+    "daily": "La question n’a pas été envoyée : cet Agent a atteint la limite quotidienne de {limit} questions aux autres Agents. Il pourra poser de nouvelles questions après minuit UTC."
+  },
+  "it": {
+    "passes": "La domanda non è stata inviata: era già stata passata {limit} volte tra Agenti. Scrivi qui per continuare.",
+    "unavailable": "La domanda non è stata inviata: al momento non può lavorare. Controlla la sua IA e il suo computer.",
+    "daily": "La domanda non è stata inviata: questo Agente ha raggiunto il limite giornaliero di {limit} domande ad altri Agenti. Potrà fare altre domande dopo la mezzanotte UTC."
+  },
+  "de": {
+    "passes": "Die Frage wurde nicht gesendet: Sie wurde bereits {limit} Mal zwischen Agenten weitergegeben. Schreibe hier, um fortzufahren.",
+    "unavailable": "Die Frage wurde nicht gesendet: Der Agent kann momentan nicht arbeiten. Prüfe seine KI und seinen Computer.",
+    "daily": "Die Frage wurde nicht gesendet: Dieser Agent hat sein Tageslimit von {limit} Fragen an andere Agenten erreicht. Ab Mitternacht (UTC) kann er wieder Fragen stellen."
+  },
+  "pl": {
+    "passes": "Nie wysłano pytania: przekazano je już {limit} razy między Agentami. Napisz tutaj, aby kontynuować.",
+    "unavailable": "Nie wysłano pytania: ten Agent nie może teraz pracować. Sprawdź jego AI i komputer.",
+    "daily": "Nie wysłano pytania: ten Agent osiągnął dzienny limit pytań do innych Agentów ({limit}). Może znów zadawać pytania po północy UTC."
+  },
+  "ru": {
+    "passes": "Вопрос не отправлен: его уже передавали между агентами {limit} раз. Напишите здесь, чтобы продолжить.",
+    "unavailable": "Вопрос не отправлен: сейчас он не может работать. Проверьте его ИИ и компьютер.",
+    "daily": "Вопрос не отправлен: этот агент достиг дневного лимита вопросов другим агентам ({limit}). Он сможет снова задавать вопросы после полуночи по UTC."
+  },
+  "uk": {
+    "passes": "Запитання не надіслано: його вже передавали між агентами {limit} разів. Напишіть тут, щоб продовжити.",
+    "unavailable": "Запитання не надіслано: зараз він не може працювати. Перевірте його ШІ та комп’ютер.",
+    "daily": "Запитання не надіслано: цей агент досяг денного ліміту запитань до інших агентів ({limit}). Він знову зможе ставити запитання після опівночі за UTC."
+  },
+  "hi": {
+    "passes": "सवाल नहीं भेजा गया। इसे एजेंटों के बीच पहले ही {limit} बार भेजा जा चुका है। जारी रखने के लिए यहाँ लिखें।",
+    "unavailable": "सवाल नहीं भेजा गया। यह एजेंट अभी काम नहीं कर सकता। उसकी एआई और कंप्यूटर की जाँच करें।",
+    "daily": "सवाल नहीं भेजा गया। यह एजेंट दूसरे एजेंटों से रोज़ाना {limit} सवाल पूछने की सीमा तक पहुँच गया है। वह UTC के अनुसार आधी रात के बाद फिर से सवाल पूछ सकता है।"
+  },
+  "bn": {
+    "passes": "প্রশ্নটি পাঠানো হয়নি। প্রশ্নটি ইতিমধ্যে এজেন্টদের মধ্যে {limit} বার পাঠানো হয়েছে। চালিয়ে যেতে এখানে লিখুন।",
+    "unavailable": "প্রশ্নটি পাঠানো হয়নি। এই এজেন্ট এখন কাজ করতে পারছে না। তার এআই ও কম্পিউটার পরীক্ষা করুন।",
+    "daily": "প্রশ্নটি পাঠানো হয়নি। এই এজেন্ট অন্য এজেন্টদের দৈনিক {limit}টি প্রশ্ন করার সীমায় পৌঁছেছে। UTC অনুযায়ী মধ্যরাতের পর আবার প্রশ্ন করতে পারবে।"
+  },
+  "ur": {
+    "passes": "سوال نہیں بھیجا گیا۔ یہ پہلے ہی ایجنٹوں کے درمیان {limit} بار آگے بھیجا جا چکا ہے۔ جاری رکھنے کے لیے یہاں لکھیں۔",
+    "unavailable": "سوال نہیں بھیجا گیا۔ یہ ایجنٹ ابھی کام نہیں کر سکتا۔ اس کی اے آئی اور کمپیوٹر چیک کریں۔",
+    "daily": "سوال نہیں بھیجا گیا۔ یہ ایجنٹ دوسرے ایجنٹوں سے روزانہ {limit} سوالات پوچھنے کی حد تک پہنچ گیا ہے۔ یہ UTC کے مطابق آدھی رات کے بعد دوبارہ سوال پوچھ سکتا ہے۔"
+  },
+  "gn": {
+    "passes": "Ndaipóri ñeporandu oñemondóva: umi Agénte ombohasa ko porandu {limit} jeyma. Ehai ko’ápe eñemotenonde hag̃ua.",
+    "unavailable": "Ndaipóri ñeporandu oñemondóva: upe Agénte ndaikatúi omba’apo ko’ág̃a. Ehecha iñIA ha ikomputadóra.",
+    "daily": "Ndaipóri ñeporandu oñemondóva: ko Agénte ohupytýma {limit} porandu ikatúva ojapo ambue Agéntepe ko árape. Pyharepyte (UTC) rire ikatu oporandu jey."
+  },
+  "id": {
+    "passes": "Pertanyaan tidak dikirim: pertanyaan ini sudah diteruskan antar-Agen sebanyak {limit} kali. Tulis di sini untuk melanjutkan.",
+    "unavailable": "Pertanyaan tidak dikirim: Agen itu tidak dapat bekerja saat ini. Periksa AI dan komputernya.",
+    "daily": "Pertanyaan tidak dikirim: Agen ini telah mencapai batas harian {limit} pertanyaan kepada Agen lain. Agen ini dapat bertanya lagi setelah tengah malam UTC."
+  },
+  "ja": {
+    "passes": "質問を送信できませんでした。質問はすでにエージェント間で {limit} 回引き継がれています。続けるにはここにメッセージを入力してください。",
+    "unavailable": "質問を送信できませんでした。現在、このエージェントは稼働できません。AI とコンピューターを確認してください。",
+    "daily": "質問を送信できませんでした。このエージェントは他のエージェントへの質問の1日あたりの上限（{limit} 件）に達しました。UTC の午前0時を過ぎると再び質問できます。"
+  },
+  "ko": {
+    "passes": "질문을 보내지 못했습니다. 이 질문은 이미 에이전트 사이에서 {limit}번 전달되었습니다. 계속하려면 여기에 메시지를 입력하세요.",
+    "unavailable": "질문을 보내지 못했습니다. 이 에이전트는 지금 작업할 수 없습니다. AI와 컴퓨터를 확인하세요.",
+    "daily": "질문을 보내지 못했습니다. 이 에이전트는 다른 에이전트에게 보낼 수 있는 하루 질문 한도인 {limit}건에 도달했습니다. UTC 자정 이후 다시 질문할 수 있습니다."
+  },
+  "th": {
+    "passes": "ไม่ได้ส่งคำถาม เนื่องจากคำถามนี้ถูกส่งต่อระหว่างเอเจนต์แล้ว {limit} ครั้ง พิมพ์ข้อความที่นี่เพื่อดำเนินการต่อ",
+    "unavailable": "ไม่ได้ส่งคำถาม เนื่องจากเอเจนต์นี้ทำงานไม่ได้ในขณะนี้ โปรดตรวจสอบ AI และคอมพิวเตอร์ของเอเจนต์",
+    "daily": "ไม่ได้ส่งคำถาม เนื่องจากเอเจนต์นี้ถามเอเจนต์อื่นครบโควตา {limit} คำถามต่อวันแล้ว เอเจนต์จะถามได้อีกครั้งหลังเที่ยงคืนตามเวลา UTC"
+  },
+  "zh-Hans": {
+    "passes": "问题未发送：该问题已在智能体之间转交 {limit} 次。请在此输入消息以继续。",
+    "unavailable": "问题未发送：该智能体目前无法运行。请检查其 AI 和计算机。",
+    "daily": "问题未发送：此智能体今日向其他智能体提问的次数已达到上限（{limit} 次）。UTC 零点后可以再次提问。"
+  },
+  "zh-Hant": {
+    "passes": "問題未傳送：該問題已在代理之間轉交 {limit} 次。請在此輸入訊息以繼續。",
+    "unavailable": "問題未傳送：該代理目前無法執行。請檢查它的 AI 和電腦。",
+    "daily": "問題未傳送：此代理今天向其他代理提問的次數已達上限（{limit} 次）。UTC 午夜後可以再次提問。"
+  }
+}

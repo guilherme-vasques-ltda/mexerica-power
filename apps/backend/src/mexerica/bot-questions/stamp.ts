@@ -7,25 +7,35 @@ import { mergePasses } from './pass'
 import type { BotPass } from './pass'
 
 export async function stampBotPass(
-  turn: { sessionId: string; teamId: string; turnKey: string; resumed: boolean; before?: BotPass },
+  turn: {
+    sessionId: string
+    teamId: string
+    turnKey: string
+    resumed: boolean
+    signedIn?: boolean
+    freshAutomation?: boolean
+    before?: BotPass
+  },
   messages: { metadata?: unknown }[],
 ) {
   if (!config.mexericaBotQuestions.enabled) return
   const marks = messages.flatMap(({ metadata }) => parseMessageMetadata(metadata) ?? [])
   const passes = marks.flatMap(({ botPass }) => botPass ?? [])
-  const human = marks.some(
-    ({ sender, cliTokenId, unattested, agentWritten }) =>
-      sender.type === 'user' && !cliTokenId && !unattested && !agentWritten,
-  )
-  const notice = marks.some(
-    ({ source, sender }) =>
-      source === 'agent.resource' &&
-      (sender.id === 'nuphos' ||
-        sender.id === 'nuphos:decision' ||
-        sender.id.startsWith('nuphos:thread-reminder:')),
-  )
+  const human =
+    !turn.resumed && turn.signedIn && parseMessageMetadata(messages.at(-1)?.metadata)?.typedInApp
+  const freshAutomation =
+    !turn.resumed &&
+    (turn.freshAutomation ||
+      marks.some(
+        ({ source, sender }) =>
+          source === 'agent.resource' &&
+          sender.type === 'system' &&
+          (sender.id === 'github' || sender.id.startsWith('channel:')),
+      ))
 
-  if ((human || turn.resumed || notice) && turn.before) passes.push(turn.before)
+  // Without a verified start, remind, retry or continue the current chain.
+  if (turn.before && (turn.resumed || human || (!passes.length && !freshAutomation)))
+    passes.push(turn.before)
   const pass = mergePasses(passes)
 
   if (human && pass) pass.passes = 0

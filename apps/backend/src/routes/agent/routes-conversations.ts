@@ -290,7 +290,7 @@ agent.get('/conversations/:sessionId', async (c) => {
       ...serializeTimelineEvents(result.conversation.timelineEvents, ownerById),
       ...settingsLines,
       ...(result.conversation.mexericaQuestionRefusals?.length
-        ? questionRefusalLines(result.conversation, await accountLanguage(viewer.id))
+        ? await questionRefusalLines(result.conversation, viewer.id, teamId, await accountLanguage(viewer.id))
         : []),
       ...(wantsReplyFailures(c.req.query('replyFailures'))
         ? replyFailureLines(result.conversation.timelineEvents, result.conversation.guestAgentIds)

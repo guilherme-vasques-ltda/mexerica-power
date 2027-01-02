@@ -60,6 +60,8 @@ export type MessageMetadata = MessageHintMetadata & {
   sourceSessionId?: string
   botTopicRelay?: BotTopicRelay
   botPass?: BotPass
+  /** Fresh composer text authenticated by the server as coming from the signed-in app. */
+  typedInApp?: true
   resourceUrl?: string
   /**
    * The message this one replies to. Third-party text, so never inside the JSON block.
@@ -253,6 +255,14 @@ export function parseMessageMetadata(value: unknown): MessageMetadata | undefine
     ...keptVoiceMark(m), // Mexerica: a request said in a live call stays one when stored
     ...keptGuestMark(m),
     ...(senderType === 'agent' ? keptBotPass(m) : {}),
+    ...(senderType === 'user' &&
+    m.source === 'nuphos' &&
+    m.typedInApp === true &&
+    !m.cliTokenId &&
+    !m.agentWritten &&
+    !m.unattested
+      ? { typedInApp: true as const }
+      : {}),
     ...keptProjectCited(m),
     ...keptInitiativeMark(m),
     ...keptUsedAnswers(m),
@@ -308,6 +318,7 @@ export function attributionHeader(id: string, metadata: unknown): string {
     askedByOthers: _askedByOthers,
     askedFrom: _askedFrom,
     botPass: _botPass,
+    typedInApp: _typedInApp,
     agentWritten: _agentWritten,
     groupPauseVersion: _groupPauseVersion,
     postsFrom: _postsFrom,

@@ -217,7 +217,11 @@ export async function traceWork(sessionId: string, ownerId: string): Promise<Tra
 }
 
 /** The person wrote into the turn going on: from here on it follows that, whatever opened it. */
-export async function followSteer(sessionId: string, turnKey: string | undefined): Promise<void> {
+export async function followSteer(
+  sessionId: string,
+  turnKey: string | undefined,
+  typedInApp = false,
+): Promise<void> {
   if (!turnKey) return
   await agentConversations().updateOne(
     { sessionId, 'mexericaChromeAsks.turnKey': turnKey },
@@ -226,7 +230,7 @@ export async function followSteer(sessionId: string, turnKey: string | undefined
       $unset: { 'mexericaChromeAsks.$.apart': '' },
     },
   )
-  if (config.mexericaBotQuestions.enabled)
+  if (typedInApp && config.mexericaBotQuestions.enabled)
     await agentConversations().updateOne(
       {
         sessionId,

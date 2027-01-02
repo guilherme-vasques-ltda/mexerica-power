@@ -275,12 +275,13 @@ async function updateOwnModel(actor: ThreadActor, change: TaskChange) {
  * Answered before any receipt: a target whose agent cannot run, removed, signed
  * out or offline, is the sender's error now rather than a "started" that never runs.
  */
-async function assertTargetCanRun(target: AgentConversation): Promise<void> {
+export async function assertTargetCanRun(target: AgentConversation, wake = true): Promise<void> {
   try {
     await resolveConversationChatRuntime(target.teamId, target, { userId: target.userId })
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error)
     const box =
+      wake &&
       error instanceof AppError &&
       error.code === 'runtime_offline' &&
       (await wakeOfflineBox(target.runtimeId))

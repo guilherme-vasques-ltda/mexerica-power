@@ -231,6 +231,7 @@ export async function steerConversationRuntime(
     cliToken?: CliTokenPrincipal
     metadata?: MessageMetadata
     keepDirectOwnerProvenance?: boolean
+    typedInApp?: true
     /** Mexerica: a waiting message that an Agent wrote, whoever sends it in. */
     agentWritten?: boolean
     expectedTurnKey?: string
@@ -266,6 +267,7 @@ export async function steerConversationRuntime(
   const metadata = {
     ...(steer.metadata ??
       (await createMessageMetadata(steer.userId, 'nuphos', steer.deviceId, steer.cliToken))),
+    ...(steer.typedInApp ? { typedInApp: true as const } : {}),
     ...(steer.agentWritten ? { agentWritten: true as const } : {}),
   }
 
