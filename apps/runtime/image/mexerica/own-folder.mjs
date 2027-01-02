@@ -12,13 +12,15 @@ import {
   lstatSync,
   mkdirSync,
   openSync,
+  readFileSync,
   readdirSync,
+  readlinkSync,
   realpathSync,
   rmSync,
   statSync,
   writeFileSync,
 } from 'node:fs'
-import { dirname, join, relative, sep } from 'node:path'
+import { dirname, isAbsolute, join, relative, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 export const OWN_FOLDER_ENV = 'MEXERICA_OWN_FOLDER'
@@ -96,7 +98,9 @@ export function ownFolderLaunch(
   const cwd = ownFolder(env, runtimeEnv)
   const temporary = homeFolder(home, 'tmp')
   const write = [cwd, temporary, ...keeps.map((path) => homeFolder(home, path)), ...files, config]
-  const read = [home, skills]
+  // The agent's own program, which the computer may keep beside its other things.
+  const program = runtimeEnv.NUPHOS_AGENT_EXECUTABLE
+  const read = [home, skills, program && isAbsolute(program) ? program : undefined]
   const allow = (flag, folders) =>
     folders.filter((folder) => folder && existsSync(folder)).flatMap((folder) => [flag, folder])
   return {
@@ -112,6 +116,25 @@ export function ownFolderLaunch(
     cwd,
   }
 }
+
+/**
+ * Reads a file the agent keeps in its home. From an agent held to its folder, only one that is in
+ * that home: the system says which file was opened, whatever links the agent made on the way.
+ */
+export const agentFileReader = (env) =>
+  inOwnFolder(env)
+    ? (file, encoding) => {
+        const opened = openSync(file, constants.O_RDONLY | constants.O_NONBLOCK)
+        try {
+          const home = realpathSync(env.NUPHOS_SESSION_HOME) + sep
+          if (!readlinkSync(`/proc/self/fd/${String(opened)}`).startsWith(home))
+            throw new Error('This file is not one of the conversation’s own.')
+          return readFileSync(opened, encoding)
+        } finally {
+          closeSync(opened)
+        }
+      }
+    : readFileSync
 
 /**
  * OpenCode's sign-in and sessions: one database, which every Agent of the computer's OpenCode uses.

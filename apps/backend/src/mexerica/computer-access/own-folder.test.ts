@@ -27,6 +27,7 @@ test('it starts only where the computer says it can hold it, with an AI proved t
   const refused = { code: 'own_folder_unavailable' }
 
   await start('opencode', on)
+  await start('pi', on, says('pi-acp@0.0.34+mexerica-own-folder.1'))
   await expect(start('opencode', on, says('opencode@acp-shim'))).rejects.toMatchObject(refused)
   await expect(start('opencode', {})).rejects.toMatchObject(refused)
   await expect(start('codex', on)).rejects.toMatchObject(refused)
