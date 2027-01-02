@@ -1,7 +1,6 @@
 // MEP-796: admit signed-in, explicitly authorized sends to an offline computer. A first message
 // opens its conversation as an empty shell pinned to the chosen computer; files must be the
 // sender's finished uploads, which the wait then keeps (attachments.ts).
-import { MongoServerError } from 'mongodb'
 
 import { agentConversations, agentMessages, upsertConversationShell } from '@/lib/agent/db'
 import { parseLocalRuntimeId } from '@/lib/agent/devices/local-runtime/address'
@@ -12,6 +11,7 @@ import { resolveConversationChatRuntime } from '@/lib/claude-code-preview/agent-
 import { mongo } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 import { assertFolderSeparate } from '@/mexerica/reserved-bots/folders'
 
 import { readyUploadParts, retainAttachments, uploadParts } from './attachments'
@@ -220,7 +220,7 @@ export async function admitComputerWait(intentId: string, args: WaitRequest) {
     ? await acceptComputerWait({ ...accepted, queueSequence: existing.queueSequence ?? 0 })
     : await createWait().catch(async (error: unknown) => {
         // The transaction is already rolled back. Reconcile a concurrent retry by its digest.
-        if (!(error instanceof MongoServerError) || error.code !== 11000) throw error
+        if (!isDuplicateKey(error)) throw error
         const prior = await computerWaits().findOne(scope, { projection: { queueSequence: 1 } })
 
         if (!prior) throw computerWaitConflict()

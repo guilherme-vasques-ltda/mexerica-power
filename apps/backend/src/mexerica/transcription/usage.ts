@@ -4,9 +4,8 @@
 // is taken and settled once, and one whose record is gone is given back by the sweep.
 import { createHash } from 'node:crypto'
 
-import { MongoServerError } from 'mongodb'
-
 import { logEvent } from '@/lib/observability'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 import { accountDeletionRequested } from '@/mexerica/voice/key-store'
 
 import { transcriptionJobs } from './jobs'
@@ -23,8 +22,8 @@ import { releaseStaleCharHolds } from './translation-usage'
 
 import type { TranscriptionJob } from './jobs'
 import type { TranscriptionUsage } from './types'
-import type { Filter } from 'mongodb'
 import type { MexericaTranscriptionSettings } from '@/config/mexerica-transcription'
+import type { Filter } from 'mongodb'
 
 const MANAGED = 'managed:'
 
@@ -43,7 +42,7 @@ type Settings = Pick<MexericaTranscriptionSettings, 'freeMinutes' | 'alertMinute
 type Job = Pick<TranscriptionJob, '_id' | 'ownerId' | 'seconds' | 'createdAt'>
 
 const ignoreDuplicate = (error: unknown) => {
-  if (!(error instanceof MongoServerError && error.code === 11000)) throw error
+  if (!isDuplicateKey(error)) throw error
 }
 
 /** Whole minutes, at least one: what a file holds, and what it costs without a billed length. */
@@ -284,7 +283,7 @@ export async function warnPastAlert(alertMinutes: number | null, month: string, 
 
     if (claimed.modifiedCount + claimed.upsertedCount !== 1) return false
   } catch (error) {
-    if (error instanceof MongoServerError && error.code === 11000) return false
+    if (isDuplicateKey(error)) return false
     throw error
   }
   logEvent('warn', 'mexerica.transcription.usage_alert', { minutes: total!.minutes, alertMinutes })

@@ -3,12 +3,15 @@
 // subject, a sender or a body: what it shows is read again, with the source's own checks,
 // each time the brief is opened.
 import { db } from '@/lib/db'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 import { DEFAULT_PREFERENCES } from './brief-policy'
 
 import type { BriefAnswer, BriefLearning } from './brief-learning'
 import type { BriefPreferences, BriefSource, MailCategory } from './brief-policy'
 import type { Filter, ObjectId, UpdateFilter } from 'mongodb'
+
+export { isDuplicateKey }
 
 export type BriefScope = { teamId: string; userId: string }
 
@@ -132,9 +135,6 @@ export async function readPreferences(scope: BriefScope): Promise<{
 
   return { doc, preferences, saved, revisions }
 }
-
-export const isDuplicateKey = (error: unknown) =>
-  typeof error === 'object' && error !== null && (error as { code?: unknown }).code === 11000
 
 /**
  * Upsert of one card. A unique-key race means another write owns the card now: retried once

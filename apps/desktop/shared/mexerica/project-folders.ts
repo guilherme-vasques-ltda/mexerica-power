@@ -4,6 +4,7 @@
 import type { IssuesOperation } from './project-issues/request.ts'
 import type { ProjectHttpRequest, ProjectOperation } from '../../src/mexerica/projects/contract.ts'
 import type { TalkOperation } from './project-talk.ts'
+import type { ProjectWritesOperation } from './project-writes.ts'
 import type { ProjectFilesOperation } from './project-files.ts'
 import type { FoundOperation } from './project-found.ts'
 import type { VaultOperation } from './project-vault.ts'
@@ -79,6 +80,7 @@ export type AnyProjectOperation =
   | VaultOperation
   | WikiOperation
   | TalkOperation
+  | ProjectWritesOperation
 
 const LOCAL_FOLDER_KINDS = new Set([
   'thisComputer',

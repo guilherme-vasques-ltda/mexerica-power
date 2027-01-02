@@ -5,6 +5,7 @@
 import { createHash } from 'node:crypto'
 
 import { agentConversations } from '@/lib/agent/db/shared'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 import { normalizeLanguage } from '@/mexerica/error-copy'
 
 import type { SupportedLanguage } from '@/mexerica/error-copy'
@@ -77,8 +78,6 @@ export function oincognitoPlan(locale?: string | null): OIncognitoPlan {
 
 export type Provisioned = { sessionId: string; created: boolean; reserved: boolean }
 
-const isDuplicate = (error: unknown) => (error as { code?: number } | null)?.code === 11000
-
 /**
  * Creates the owner's OIncognito if it is not there, and returns it either way. `create` makes the
  * Bot with the given id, the plan's name and instructions, reserved from its first write, in Auto Mode.
@@ -100,7 +99,7 @@ export async function provisionOIncognito(
   try {
     await create(sessionId, oincognitoPlan(owner.locale))
   } catch (error) {
-    if (!isDuplicate(error)) throw error
+    if (!isDuplicateKey(error)) throw error
   }
   const made = await find()
 

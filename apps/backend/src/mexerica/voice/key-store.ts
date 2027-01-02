@@ -1,6 +1,7 @@
 import { ObjectId } from 'mongodb'
 
 import { db } from '@/lib/db'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 import type { KeyProvider, StoredVoiceKey, VoiceKeyStatus, VoiceKeyStore } from './keys'
 
@@ -183,7 +184,7 @@ export async function reserveKeyCheck(
 
     return counted !== null
   } catch (error) {
-    if ((error as { code?: unknown }).code === 11000) return false
+    if (isDuplicateKey(error)) return false
     throw error
   }
 }
@@ -199,7 +200,7 @@ export async function claimOnce(id: string, keptMs: number): Promise<boolean> {
 
     return true
   } catch (error) {
-    if ((error as { code?: unknown }).code === 11000) return false
+    if (isDuplicateKey(error)) return false
     throw error
   }
 }

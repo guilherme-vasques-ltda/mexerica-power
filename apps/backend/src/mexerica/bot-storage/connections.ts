@@ -1,9 +1,8 @@
 import { randomUUID } from 'node:crypto'
 
-import { MongoServerError } from 'mongodb'
-
 import { createSealer } from '@/lib/byos/secrets/shared'
 import { withTransaction } from '@/lib/db'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 import { testBucket } from './bucket-test'
 import { connectionTarget } from './connection-target'
@@ -172,7 +171,7 @@ async function insertOrBusy(insert: () => Promise<unknown>) {
   try {
     await insert()
   } catch (error) {
-    if (error instanceof MongoServerError && error.code === 11000) throw busy()
+    if (isDuplicateKey(error)) throw busy()
     throw error
   }
 }

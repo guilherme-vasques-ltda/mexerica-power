@@ -29,6 +29,11 @@ pub fn format_user_error(e: &SessionStartError) -> String {
             return "**Connection Lost**\nThe connection to the agent was lost, please try again."
                 .to_string();
         }
+        SessionStartError::MemoryFull => {
+            return "**No free memory**\nThis computer has no memory for one more conversation now. \
+                    Close other programs or wait for a reply to end."
+                .to_string();
+        }
         SessionStartError::PoolExhausted(_) => {
             return "**Service Busy**\nAll agent sessions are in use, please try again shortly."
                 .to_string();

@@ -82,6 +82,7 @@
     <string name="composer_opening_draft">Apertura della nuova bozza. Non è stato inviato nulla.</string>
     <string name="composer_cancel_share">Annulla condivisione</string>
     <string name="composer_queued_messages">Messaggi in coda · eseguiti dopo il turno corrente</string>
+    <string name="composer_queue_memory_held">Il computer dell’Agente al momento non ha memoria libera. Questi messaggi partono da soli quando c’è spazio.</string>
     <string name="composer_queue_usage_held">Fuori uso. Questi vengono eseguiti quando l\'utilizzo viene ripristinato.</string>
     <string name="composer_queue_usage_held_days">Quota esaurita. Verranno eseguiti al ripristino tra %1$dg %2$dh.</string>
     <string name="composer_queue_usage_held_hours">Quota esaurita. Verranno eseguiti al ripristino tra %1$dh %2$dm.</string>
