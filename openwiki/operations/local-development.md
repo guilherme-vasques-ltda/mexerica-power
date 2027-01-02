@@ -5,12 +5,18 @@ description: How `bun run dev` brings up Mexerica locally — a shared Docker Co
 tags: [operations, development, docker-compose, dev-stack, worktrees]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-01T18:49:58.420Z
+    at: 2027-01-02T04:06:31.146Z
 sources:
+  - id: openwiki-source-6ff471e749aeb60047be0c4b
+    resource: repo://.githooks/mexerica/pre-push
   - id: openwiki-source-89587f50d838d790eec5d484
     resource: repo://deploy/compose/docker-compose.dev.yml
   - id: openwiki-source-5b54a58d1b51cd490b0e7162
     resource: repo://package.json
+  - id: openwiki-source-63ef0102c556a000b9b6def7
+    resource: repo://scripts/before-push.mjs
+  - id: openwiki-source-9d13d3bdf3aeb3b004289008
+    resource: repo://scripts/check-changed.mjs
   - id: openwiki-source-b9bee0a5b4c346a45e20be17
     resource: repo://scripts/check-layer-imports.mjs
   - id: openwiki-source-f0edebba50a6337f12a6a314
@@ -41,9 +47,10 @@ The only supported dev loop is `bun run dev` from the repository root
 server as the main loop — the launcher configures the backend URL, profile and
 sign-in that Desktop needs.
 
-Prerequisites (README): Bun, Node.js 24 + pnpm 10, Docker with Compose v2.24+,
-`openssl`, and Rust via rustup (OpenAB is built from `apps/runtime/openab`; the
-build installs the pinned toolchain).
+Prerequisites (README): Bun for the backend, Node.js 24 and pnpm 10 for Desktop,
+`jq` for the root tests, Docker with Compose v2.24+ for the local stack, and Rust
+for the local runtime (OpenAB is built from `apps/runtime/openab`). The launcher
+generates the stack secrets itself, so `openssl` is not needed.
 
 ## What it starts
 
@@ -131,6 +138,11 @@ to catch [path collisions](../architecture/repository-layout-and-tooling.md#path
 Run `bun run check:layers` from the repository root to check
 [cross-layer imports](../architecture/repository-layout-and-tooling.md#layer-imports)
 without starting the development stack.
+
+`bun run check:changed --fix` runs only the lint, type, format and guard steps
+that the current change can break. `bun install` at the root turns on a git
+pre-push hook that runs the same checks on what is being pushed; to push without
+it, give a reason in `MEXERICA_SKIP_PUSH_CHECK`.
 
 From the root `package.json` (`scripts/dev-stack-cli.ts`):
 

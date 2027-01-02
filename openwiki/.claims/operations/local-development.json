@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:8ac4c2468be897fe386864d56d12801e1ca5f16b09fcbb399825c54329fdbca4",
+  "pageVersion": "sha256:f0bd4ea1ecb3c220949973cba95c53688e715024ba5d093fc0d38a8cbd440518",
   "claims": [
     {
       "id": "claim_0fb67d3f6f014ab28986bd86cbe567c8",
@@ -32,7 +32,7 @@
       "evidence": [
         {
           "resource": "repo://scripts/dev-instance.ts",
-          "version": "repo-file-v1:sha256:2d76cc026178e1ebbf7ad0d261d2de93e1adc7108f77e91b75a8e12d4d36266a"
+          "version": "repo-file-v1:sha256:8f3a5c58a00952ef10a1052a71e58f281f745ce1d42c2ae8c1836775151d3054"
         }
       ]
     },
@@ -82,7 +82,7 @@
       "evidence": [
         {
           "resource": "repo://package.json",
-          "version": "repo-file-v1:sha256:72eee7cb59f56ab14a8b0b7c8467606c7011953b219e7db0d3252d8e5441917c"
+          "version": "repo-file-v1:sha256:bd9ba471d726f707c31fa0b0790a426e17a851d19b36fd1c61a24134a7ed56e5"
         },
         {
           "resource": "repo://scripts/dev-stack-cli.ts",
@@ -96,11 +96,11 @@
       "evidence": [
         {
           "resource": "repo://package.json",
-          "version": "repo-file-v1:sha256:72eee7cb59f56ab14a8b0b7c8467606c7011953b219e7db0d3252d8e5441917c"
+          "version": "repo-file-v1:sha256:bd9ba471d726f707c31fa0b0790a426e17a851d19b36fd1c61a24134a7ed56e5"
         },
         {
           "resource": "repo://scripts/check-layer-imports.mjs",
-          "version": "repo-file-v1:sha256:1a4e9648db1c9c7c8b542ce6825bdcea6a32a17fd3cb825cdc9136f1ba30b639"
+          "version": "repo-file-v1:sha256:a22169ac3b98a289a6af274212d5f776634204affaff4b0d233f2d7e9913d299"
         }
       ]
     },
@@ -110,17 +110,59 @@
       "evidence": [
         {
           "resource": "repo://package.json",
-          "version": "repo-file-v1:sha256:72eee7cb59f56ab14a8b0b7c8467606c7011953b219e7db0d3252d8e5441917c"
+          "version": "repo-file-v1:sha256:bd9ba471d726f707c31fa0b0790a426e17a851d19b36fd1c61a24134a7ed56e5"
         },
         {
           "resource": "repo://scripts/check-path-case.mjs",
           "version": "repo-file-v1:sha256:911049c97e6078d796a6698398fa4691802b5f19705335abffc6e34be68c69ff"
         }
       ]
+    },
+    {
+      "id": "claim_d6eb1366eb8547eb99e2ad8af3ca9911",
+      "statement": "bun install at the repository root sets git's core.hooksPath to .githooks/mexerica, whose pre-push hook runs scripts/before-push.mjs on what is being pushed.",
+      "evidence": [
+        {
+          "resource": "repo://package.json#L17-L17",
+          "version": "repo-lines-v1:sha256:336b96756766848fbbbae7419b66799f9684dbe172f52be731abee93f418afb6:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzM2Yjk2NzU2NzY2ODQ4ZmJiYmFlNzQxOWI2Njc5OWY5Njg0ZGJlMTcyZjUyYmU3MzFhYmVlOTNmNDE4YWZiNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzM2Yjk2NzU2NzY2ODQ4ZmJiYmFlNzQxOWI2Njc5OWY5Njg0ZGJlMTcyZjUyYmU3MzFhYmVlOTNmNDE4YWZiNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjAxYjU5ZWJmYjRlZGY1NTg3MmU1MmFjMzE3OTVjMmYyYTcyOTIyMjc3ODQ2NDgwNWUzOTQ5NmE1MjdlM2U4MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGU2YTQyZGUyNWI0MTA3NjQ1Mjc3MDQ0OWI3ZmRmYTRiZWVkOTgyZjkyNmRjNTFmZDY5Y2Q2MzYzZTQ0MmNiMSJ9"
+        },
+        {
+          "resource": "repo://.githooks/mexerica/pre-push#L12-L12",
+          "version": "repo-lines-v1:sha256:4ecbecd35a002015dd1ced4ee2a4944b889ad8253b0905c0fc66ed8a7090fdce:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNGVjYmVjZDM1YTAwMjAxNWRkMWNlZDRlZTJhNDk0NGI4ODlhZDgyNTNiMDkwNWMwZmM2NmVkOGE3MDkwZmRjZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNGVjYmVjZDM1YTAwMjAxNWRkMWNlZDRlZTJhNDk0NGI4ODlhZDgyNTNiMDkwNWMwZmM2NmVkOGE3MDkwZmRjZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzM3N2RlODIyODgzNWFmMmM4MGJkYjhiY2NmZGFlOTQ4OTMyNjBlODc2ZGRkMzZkNGE5YWVjODYxNjA1ZjQwNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_deacd95ca6484be38d444f28c050a964",
+      "statement": "The pre-push check stops a push whose lint, types or format CI would refuse, and MEXERICA_SKIP_PUSH_CHECK with a reason skips it.",
+      "evidence": [
+        {
+          "resource": "repo://scripts/before-push.mjs#L2-L3",
+          "version": "repo-lines-v1:sha256:9ff5349e81a355c6b9268c4f52f10e0c43930d6e327a15c5872ffe109cb2bff4:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWFkYjM3NWE5ZjQxMWNkZDFhOGZmZTIxOWVhNzZiZDhkZWQ5OTVjYjYxOWI1NzZiOTExNzI5ZmFlODAyNDM1YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMmVmZjcwN2UyODY1ZGM3NDRlOGFjN2I1ZTc1NzI2YzRkMjczMDUxYWM4ZWE4NTI4MTM1NTk4YTkyNzUxMzYxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjEsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTU5YzQ3ODcyYjcxZjEyNTg5OTQyODkyNDY0ZTc2NGMwZGIzNTBjMjBiNzIyMjg2NDU2MTVjYzM2ZTBhMDcyNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTdhNGE1OTM5ODcyOTg5YTUwMDU2NjczNDJmNDU3YzI3ZmVhMTY5MTAwYTZkNGExZTk0NDgwYTVjMTJmMTBiNiJ9"
+        },
+        {
+          "resource": "repo://scripts/before-push.mjs#L78-L82",
+          "version": "repo-lines-v1:sha256:f66abae44d8bb29b07024e05f5315109f3efab93bbe85696c84e6dd461cb8f3d:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTE2MjE2N2Y5ZTU3NjU1MWI2ZDZjODkzYmI4YTU3OTVlYmQyNjc1ZjAzZjgzMDU4MGUwMWQyZTM3MjJkYzdkZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTkxYmNmMTY2YTE3MDVjODM2NzEzYTBmNzY2MzU2OTZjZGRhOTJhZGZiODU0ZDMzOGEzOGM3YjA5MTA4N2UzOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzFhNjE4N2NhNjc2MWM3NWQzODhkMDFkYmU1YTMyMjY0ZTliY2M3Y2I4NTQ1ODFiNjA1YjBhMzliYTY0NjczOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2MyYWZlOTYxYmI3YTlkODM0NzRlNzQ1NTFkYzQ0OGViZGE3MTM0MzUzNmJjNDEzNWU3OTRkOWNmZjRjNTBlNiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_78cde793534b45638915cd0cda20d888",
+      "statement": "bun run check:changed runs only the guards that the current change can break, and --fix applies the fixes.",
+      "evidence": [
+        {
+          "resource": "repo://scripts/check-changed.mjs#L3-L3",
+          "version": "repo-lines-v1:sha256:55f3627ab279bab2f244fb51ec76ade6256dc9ff38149bd62094864e392661a9:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTVmMzYyN2FiMjc5YmFiMmYyNDRmYjUxZWM3NmFkZTYyNTZkYzlmZjM4MTQ5YmQ2MjA5NDg2NGUzOTI2NjFhOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTVmMzYyN2FiMjc5YmFiMmYyNDRmYjUxZWM3NmFkZTYyNTZkYzlmZjM4MTQ5YmQ2MjA5NDg2NGUzOTI2NjFhOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjIsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNGM2Yzg2YTc3ZGY3NzcwOWJlNzkwYzJjNmM2ZjYxODRlNDNlMjA5MjY2MWYzM2NlYmQwMzkwMjk1Nzk3NzAxOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjJiZjg5OTQxYjdjZjFhZWVmM2JkY2Q4Mzk2ZGM4MzMxNWEzOGY1OGI1MjkwYTAzYzBkYmZiNDRjYjllYmQ2MSJ9"
+        },
+        {
+          "resource": "repo://package.json#L58-L58",
+          "version": "repo-lines-v1:sha256:adf285f3e42c2ff7f51b9d941d869dc6325f275e70fef99f6fddf9da8e5fc992:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWRmMjg1ZjNlNDJjMmZmN2Y1MWI5ZDk0MWQ4NjlkYzYzMjVmMjc1ZTcwZmVmOTlmNmZkZGY5ZGE4ZTVmYzk5MiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYWRmMjg1ZjNlNDJjMmZmN2Y1MWI5ZDk0MWQ4NjlkYzYzMjVmMjc1ZTcwZmVmOTlmNmZkZGY5ZGE4ZTVmYzk5MiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjE0ZGNjZTY4NjY5MDIwZDJhNTQyNTIzNTA4ODlmMzFkNWEyMjljNzg0NGRlZmIzNmJlN2I1OWNkZjY4NjhkYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjY0YjE1NjM4OWI3ZmQ5YTEzZGNhMWYwNTA3MWFiNGUwMjc0YzY3YzVlMmFjMjc2ZTllZDQ0ZjBjM2UzOTBiZiJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-01T18:49:58.420Z"
+    "at": "2027-01-02T04:06:31.146Z"
   }
 }

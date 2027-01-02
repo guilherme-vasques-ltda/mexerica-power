@@ -26,8 +26,8 @@
       "pageVersion": "sha256:f8dcb534b36fb208ba36d0fc09ddc618e01e04867996791da9fb7b88e0788e44"
     },
     "/openwiki/backend/conversations-and-turns.md": {
-      "pageVersion": "sha256:c5fa51d21ded76f05c2b3269b02b836706abc967af2175de018eb3bedb7b3860",
-      "gitHead": "2a12bd375012e7c2fa0e3fca50e552ff4c74f77d"
+      "gitHead": "2a12bd375012e7c2fa0e3fca50e552ff4c74f77d",
+      "pageVersion": "sha256:c5fa51d21ded76f05c2b3269b02b836706abc967af2175de018eb3bedb7b3860"
     },
     "/openwiki/backend/data-model-and-persistence.md": {
       "gitHead": "82f6b1d99d6895c93996cf73e9ef3e42b0b50f42",
@@ -62,8 +62,8 @@
       "pageVersion": "sha256:7a24f063192db24685097a17a65d316b7c071994d15aa61c5626bf4a17945528"
     },
     "/openwiki/clients/cli.md": {
-      "pageVersion": "sha256:212cd942723a04ae4a0a37bbfbb51af11a52b61669b81538dfa84e499eff1fdb",
-      "gitHead": "8ec286facc3f35d553bb616a17dca23210fb667f"
+      "gitHead": "8ec286facc3f35d553bb616a17dca23210fb667f",
+      "pageVersion": "sha256:212cd942723a04ae4a0a37bbfbb51af11a52b61669b81538dfa84e499eff1fdb"
     },
     "/openwiki/clients/ios.md": {
       "gitHead": "82f6b1d99d6895c93996cf73e9ef3e42b0b50f42",
@@ -114,8 +114,8 @@
       "pageVersion": "sha256:b31f693a871b22c6dcd7f5949d9841fb031b7e1857003aedadeba9faf45e6ac3"
     },
     "/openwiki/operations/local-development.md": {
-      "gitHead": "82f6b1d99d6895c93996cf73e9ef3e42b0b50f42",
-      "pageVersion": "sha256:8ac4c2468be897fe386864d56d12801e1ca5f16b09fcbb399825c54329fdbca4"
+      "pageVersion": "sha256:f0bd4ea1ecb3c220949973cba95c53688e715024ba5d093fc0d38a8cbd440518",
+      "gitHead": "ea85ea190a9133d4fca5c6292b66261d162fc46a"
     },
     "/openwiki/operations/releases.md": {
       "gitHead": "82f6b1d99d6895c93996cf73e9ef3e42b0b50f42",
