@@ -2,6 +2,15 @@ import type { ChromePageClick } from './chrome-page-ask.ts'
 import type { InputGuard } from './input-guard.ts'
 import type { Observation } from './observation.ts'
 
+export function traceActionDispatch(via: 'chrome-extension' | 'desktop') {
+  if (
+    process.env.NUPHOS_E2E === '1' &&
+    process.env.MEXERICA_SMOKE_HOME &&
+    process.env.MEXERICA_SKYBERGA_TIMING === '1'
+  )
+    console.log(`[skyberga-proof] dispatch=${via}`)
+}
+
 type Ready = () => boolean
 export type MarkPageClick = (observation: Observation, signal: AbortSignal) => Promise<Ready | null>
 type Plan = {
@@ -74,6 +83,7 @@ export function chromePageDispatch() {
         )
           return 'not_dispatched' as const
         dispatched = true
+        traceActionDispatch('chrome-extension')
         const answer = await click.send(within)
 
         finished = answer.finished

@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 691] -- Keep interruption and input cleanup under one executor owner. */
+/* eslint max-lines: ["error", 693] -- Keep interruption and input cleanup under one executor owner. */
 import {
   isActionIntent,
   isExecutionMode,
@@ -8,7 +8,11 @@ import {
 } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import { createRequire } from 'node:module'
 import { cuaInputCleanup } from '../../local-runtime/cua-input-cleanup.ts'
-import { chromePageDispatch, dispatchObservedPageClick } from './chrome-page-dispatch.ts'
+import {
+  chromePageDispatch,
+  dispatchObservedPageClick,
+  traceActionDispatch,
+} from './chrome-page-dispatch.ts'
 import type { MarkPageClick } from './chrome-page-dispatch.ts'
 
 import { bindSkybergaInputGuard, dispatchWithInputGuard } from './input-guard.ts'
@@ -316,6 +320,7 @@ export function createSkybergaRuntime(options: Options) {
             )
               return 'not_dispatched' as const
             sent = true
+            traceActionDispatch('desktop')
 
             return pending.send()
           },
