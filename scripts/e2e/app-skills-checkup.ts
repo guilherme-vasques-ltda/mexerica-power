@@ -91,7 +91,8 @@ export async function analyzeAll(
   })
   await step('Keep one: only the other is deleted', async () => {
     await choose('e2e-dunning', 'It looks like', 'Keep one of them')
-    await dialog.getByRole('radio').first().click()
+    // The server does not promise which of the two comes first.
+    await dialog.getByRole('radio', { name: /^e2e-dunning Writes/u }).click()
     await press('Delete e2e-dunning-two')
     await dialog.waitFor({ state: 'hidden' })
     const names = await stored()
