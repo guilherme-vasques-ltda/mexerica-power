@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:41d8c49a6e680e6cb6bea7d12face4a17b0eebdf013496bf3cf0badedacc1d9d",
+  "pageVersion": "sha256:40151b74d51f9974f958bd2c9020d08b8816b1576378cacef0ef13c482dc1433",
   "claims": [
     {
       "id": "claim_762b1674f6ea4885a76c0a6de37c3845",
@@ -134,17 +134,31 @@
     },
     {
       "id": "claim_cc555f9d42ed469c8f03f7cb2413828a",
-      "statement": "The cloud computer's own data stays with it between tasks and is never deleted by the server.",
+      "statement": "A person's own cloud computer keeps its files between Tasks, and only that person removes it.",
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/cloud-work/base.ts#L1-L4",
           "version": "repo-lines-v1:sha256:db365995b645d30e8ba6e96e6aed74bfa9f07ca72af4e95456d6242a9c76c109:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5ZDMzMWM2ZDczMDYxZDNkMmQzZDJiYjhlM2JkYTU2NGRhMjEzYjYwZTQ2MTQ2ZmI5YTdhMmU0OTEyYmQwOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNWEyY2Q5NzZiZDMzMjcxNTcyZmQyMjY5Nzc5MGJhMjdkZTMxMjQ4OWM2MTcyZjZiNmNiYzYwNGE5Mzg0MjFhNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZWY3ODM1OTE1YjJkZTVjZDVjMmYwYjQzNzUzZGRmYmVhYTU2ZDI0YTk4NzQ2MjhiMGE3MDhmNDFlMGEwMDI3YiJ9"
         }
       ]
+    },
+    {
+      "id": "claim_8752649e71e24cdc94a798f959da045c",
+      "statement": "The cloud computer of one piece of work sleeps when unused, and after it is deleted its files stay in mexerica_cloud_kept for the next one.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/cloud-work/sweep.ts#L1-L4",
+          "version": "repo-lines-v1:sha256:ddab8f317ffd3735f673295e9365def81b2273c3b8dbefb8188b4105924788ff:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjdiZTliMzczNjk5ZWE4ZGZjMTZjNmQ3MDliYTQ5NWE4MTc1Y2E1ZWQyZmI3NTg3Yjg1ODM0OGM1MDcwN2RjOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYmYwMDU5NDlkMGNhODI4NDNhMWViZTlkZTUwN2E2Y2Y5Njc1MjA4NjE5ZmNkZGRjODI5ZjJjYWI4ZmMwZjU3NyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOGNiMmM0ZDZkZjI4MGJkMmRiNDI3OWE0ZDgxN2Q0MTIyMDA4Nzc1ZGViMzBlMzAzZTY3OTdhMDU5MjJmODUyYyJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/cloud-work/kept.ts#L1-L3",
+          "version": "repo-lines-v1:sha256:dcb29a5bf14f51c1d9b5e5188aee738a13658e43a6268f4fde3e06102928c72d:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTVhNzQzYjY1ZTcwN2JiYjAxMzFhOTgxMjFiYWY0YWNjYWE3MGFjNTZjNDcxNWNhNmY0ZTJmZGFiZTM4ODkxZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZmM3ZWU0ZTYzMjNjNWUyNDMzMmUzZWQ3MGE3ZTY0NDY0NjI5YzhkYWM3MzM4MGZjMTMyNjcxYTViOGU0NjhiYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTZlMjQ5OTE0ZTlhZDQ5OTQ1ODc4ODE3YTFiNDAzZDRkMWFhMjE3NzUxNzcxNjY4NzI3MDc0YTdkZmFlZjQ5YiJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2027-01-02T03:46:26.223Z"
+    "at": "2027-01-02T03:47:45.734Z"
   }
 }

@@ -90,24 +90,28 @@
       "pageVersion": "sha256:69cb435bd9258ce8c2dfbc967207048cda0bbec153a50a149a125dbdd5b3e3ca"
     },
     "/openwiki/features/cloud-computers.md": {
-      "pageVersion": "sha256:41d8c49a6e680e6cb6bea7d12face4a17b0eebdf013496bf3cf0badedacc1d9d",
-      "gitHead": "335f7e9ae3044fa2c35edb7220f1548a2246defe"
+      "gitHead": "8ec286facc3f35d553bb616a17dca23210fb667f",
+      "pageVersion": "sha256:40151b74d51f9974f958bd2c9020d08b8816b1576378cacef0ef13c482dc1433"
     },
     "/openwiki/features/engine.md": {
-      "gitHead": "335f7e9ae3044fa2c35edb7220f1548a2246defe",
-      "pageVersion": "sha256:546ca950389e2109f568483d9b7c9d80c9359e79b3b2d7e46889edba278ce261"
+      "gitHead": "8ec286facc3f35d553bb616a17dca23210fb667f",
+      "pageVersion": "sha256:1bb4c92d1f65d9638b4b6d612ff9ed3230ffb97c6ac7b880dde164ab5d877ea5"
     },
     "/openwiki/features/pages.md": {
-      "gitHead": "335f7e9ae3044fa2c35edb7220f1548a2246defe",
-      "pageVersion": "sha256:fd1b4372aaf611ec03b65b42da541fc8caf8cd7a2d2e4b3785143fc2baa7653a"
+      "gitHead": "8ec286facc3f35d553bb616a17dca23210fb667f",
+      "pageVersion": "sha256:19b62572919314d357e82c28281739e0c76a53fad0aab4fa1929cdc7799b0b0a"
     },
     "/openwiki/features/projects.md": {
-      "gitHead": "335f7e9ae3044fa2c35edb7220f1548a2246defe",
-      "pageVersion": "sha256:c5f31f1cc9801eebfa0d8883578aa00ae15d47200e22d0dbc6a1e1e3376caff1"
+      "gitHead": "8ec286facc3f35d553bb616a17dca23210fb667f",
+      "pageVersion": "sha256:cc36aea6a630a260ea4a8277468b7c07163e760a37a72b36b9a4cd92986783d3"
+    },
+    "/openwiki/features/skyberga.md": {
+      "pageVersion": "sha256:8d853fe6c25a15e0fcbdd78edbf600fef60bcacc9c1d6690e6e68080ec754f17",
+      "gitHead": "8ec286facc3f35d553bb616a17dca23210fb667f"
     },
     "/openwiki/features/web-client.md": {
-      "gitHead": "335f7e9ae3044fa2c35edb7220f1548a2246defe",
-      "pageVersion": "sha256:447b6bfa5ff839ddb23d0523f2df5ecbf449dbbe5b15ab1b0593851caf32e9da"
+      "gitHead": "8ec286facc3f35d553bb616a17dca23210fb667f",
+      "pageVersion": "sha256:b31f693a871b22c6dcd7f5949d9841fb031b7e1857003aedadeba9faf45e6ac3"
     },
     "/openwiki/operations/local-development.md": {
       "gitHead": "82f6b1d99d6895c93996cf73e9ef3e42b0b50f42",
@@ -126,12 +130,12 @@
       "pageVersion": "sha256:f0314e9ecef30cef5b586346a49dd0ed414a5f1273505f80fd467ed264854ae3"
     },
     "/openwiki/runtime/openab-gateway.md": {
-      "pageVersion": "sha256:0d486f2a2ba9c248a6998f3fbfae0d07109f9638b0ebd13fc3ead850d4c8328b",
-      "gitHead": "335f7e9ae3044fa2c35edb7220f1548a2246defe"
+      "gitHead": "335f7e9ae3044fa2c35edb7220f1548a2246defe",
+      "pageVersion": "sha256:0d486f2a2ba9c248a6998f3fbfae0d07109f9638b0ebd13fc3ead850d4c8328b"
     },
     "/openwiki/runtime/runtime-image.md": {
-      "pageVersion": "sha256:ede8bded857301e3ec450bc5df9af771e78606b64ea7a476700546247511dc45",
-      "gitHead": "335f7e9ae3044fa2c35edb7220f1548a2246defe"
+      "gitHead": "335f7e9ae3044fa2c35edb7220f1548a2246defe",
+      "pageVersion": "sha256:ede8bded857301e3ec450bc5df9af771e78606b64ea7a476700546247511dc45"
     },
     "/openwiki/testing/testing-strategy.md": {
       "gitHead": "82f6b1d99d6895c93996cf73e9ef3e42b0b50f42",

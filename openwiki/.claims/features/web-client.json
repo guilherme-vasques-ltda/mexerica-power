@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:447b6bfa5ff839ddb23d0523f2df5ecbf449dbbe5b15ab1b0593851caf32e9da",
+  "pageVersion": "sha256:b31f693a871b22c6dcd7f5949d9841fb031b7e1857003aedadeba9faf45e6ac3",
   "claims": [
     {
       "id": "claim_cf845fbe7e8949c0b0e570a1c7295aff",
       "statement": "The page server starts only when MEXERICA_WEB is true.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/mexerica/web-server/entry.ts#L8-L12",
-          "version": "repo-lines-v1:sha256:9a291a3bfdb7ac5477ddeb2cf506ced17051c6276ab7f353315a79c511548072:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzgzZWNhZDExOTdjOWJjYWUxYjAzOGIzNzhjMTkxNDgyNzZiYTYxZDkzMjhlYWU5NDVjYTEzM2FlNzkyNTZjYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTBmZDJhYjhiZWFhNzFlMmE2NTZmMGM3Nzg2M2VkNWViMTQ3YThhNTcwYTM2MzM3MGE5NDcyYzZiZWE3MjFiNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2ZhNzJjZjY4MGQzZDJhYzAzMGMwNzEyYzc4NDQ4YTFhMTI5NTE0YWE0MDM4MWRhNjIyNTk1ZmI4ZWEyNWFjMSJ9"
+          "resource": "repo://apps/backend/src/web-server.ts#L8-L14",
+          "version": "repo-lines-v1:sha256:060f88e5091c8ce035b9029ab9acbe43dc0d14f6a164c1a89ea7da6144e68a65:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZGEzYzA4NGI1NzhlYjYyNzkwNDYwMjIzOGZiYzU5Zjg1YmVmMzRhZTk3MTBlNTlhYjRhMDI1ODUwNmYxODcwOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDQzNzExNWE0MGQ0NzdjODE0NjRiMGQ3ZTExNjAyYzlmZjUxYTBlOTU5MDhjNzc1MDVkOGI0ZTRjZmNlNDdlMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTgzOTMzOGY3MjdkZDY4NDkxYjM3NTczNDBhMzU2YWQyZGNiZjhlNTU3ZmU5NDcxNTMzMDExNWE1ZWRmZDEzMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTg0OGE2NTBiYjVmNmMwYTQxYTdkMzkyYTFkZWFkOTM4MTc3Mjc4ODkyYmQ0YTU2YWYyZjNiNWUxMGM1NDRmOCJ9"
         }
       ]
     },
@@ -147,6 +147,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2027-01-02T03:46:26.076Z"
+    "at": "2027-01-02T03:47:45.583Z"
   }
 }

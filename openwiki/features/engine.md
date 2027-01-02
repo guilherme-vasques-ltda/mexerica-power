@@ -29,7 +29,7 @@ sources:
     resource: repo://docs/mexerica/engine-vps.md
 verified:
   - by: openwiki/0.9.0
-    at: 2027-01-02T03:44:25.557Z
+    at: 2027-01-02T03:47:46.020Z
 ---
 
 # Engine
@@ -110,8 +110,7 @@ the conversation and routes the turn by its provider name.
    same error when `mexericaEngineEnabled` is false.
 3. In `apps/backend/src/routes/agent/chat-preview-turn.ts`, the engine topic
    relay is used only when the provider is the engine. Public search is refused
-   unless the conversation is an engine conversation that is not archived
-   (around lines 118 to 124).
+   unless the conversation is an engine conversation that is not archived.
 4. Every other provider uses the external path, which runs the turn through the
    agent CLI the computer already has.
 

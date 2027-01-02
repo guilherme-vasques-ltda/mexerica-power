@@ -9,8 +9,6 @@ sources:
     resource: repo://apps/backend/src/config/web.ts
   - id: openwiki-source-df477de35d02b0f6e98c95c9
     resource: repo://apps/backend/src/mexerica/web-server/allowed.ts
-  - id: openwiki-source-ad82ad6d91971f81afe3ee2a
-    resource: repo://apps/backend/src/mexerica/web-server/entry.ts
   - id: openwiki-source-f1db354e6728d1dfdf2e2864
     resource: repo://apps/backend/src/mexerica/web-server/guard.ts
   - id: openwiki-source-14e44b8d46af31ea5ba2352e
@@ -19,13 +17,15 @@ sources:
     resource: repo://apps/backend/src/mexerica/web-server/sessions.ts
   - id: openwiki-source-1b9582b370e8885c1bc0a8dd
     resource: repo://apps/backend/src/mexerica/web-server/store.ts
+  - id: openwiki-source-a939a9edfe847bf7bed91564
+    resource: repo://apps/backend/src/web-server.ts
   - id: openwiki-source-685416f086b2a474e7c1557b
     resource: repo://apps/desktop/web/routes.mjs
   - id: openwiki-source-01c9754c9745831e8de8cf0a
     resource: repo://docs/web-client.md
 verified:
   - by: openwiki/0.9.0
-    at: 2027-01-02T03:46:26.076Z
+    at: 2027-01-02T03:47:45.583Z
 ---
 
 # Web client
@@ -38,8 +38,8 @@ variables unset, an installation does not change.
 
 The code is in four places:
 
-- `apps/backend/src/web-server.ts` is the entry point. It is 18 lines and only
-  starts the page server.
+- `apps/backend/src/web-server.ts` is the entry point. It only starts the page
+  server.
 - `apps/backend/src/mexerica/web-server/` holds the page server: the sessions,
   the Redis store, the API passthrough, the header and origin rules, and the
   visitor address signing.
@@ -65,9 +65,10 @@ table. The ones the code checks are below.
 | `MEXERICA_WEB_PORT`           | page         | `19600` by default                                          |
 
 The page server reads `webServerConfig` in `apps/backend/src/config/web.ts`. It
-takes nothing from the API's database configuration. The entry in
-`apps/backend/src/mexerica/web-server/entry.ts` exits at start when
-`MEXERICA_WEB` is not `true`.
+takes nothing from the API's database configuration. The entry,
+`apps/backend/src/web-server.ts`, exits at start when `MEXERICA_WEB` is not
+`true`. Despite its name, `mexerica/web-server/entry.ts` is the end of a sign-in,
+not the start of the server.
 
 The storage origin check is strict. It refuses a host that many customers share,
 such as a public object storage service's shared domain, because naming one
@@ -160,6 +161,6 @@ also belongs to the app, because the key it makes outlives the browser session.
 ## Related pages
 
 - [Authentication and identity](../backend/auth-and-identity.md) for the sign-in methods the page passes on.
-- [Mexerica CLI](../clients/cli.md) for the other terminal client.
+- [Mexerica CLI](../clients/cli.md) for the terminal client.
 - [Desktop API endpoint and sign-in](../desktop/api-endpoint-and-sign-in.md) for the Desktop side of the same API.
 - [Features index](index.md) lists the other feature pages.

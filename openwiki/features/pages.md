@@ -37,7 +37,7 @@ sources:
     resource: repo://packages/page-export/src/cdns.ts
 verified:
   - by: openwiki/0.9.0
-    at: 2027-01-02T03:42:38.805Z
+    at: 2027-01-02T03:47:45.868Z
 ---
 
 # Pages
@@ -169,8 +169,6 @@ come from `pages/outcomes/reminders.ts`.
   `pages/assemble.ts` must match the words the apps show.
 - Deletion and publication both lock the record with `writePrototype`. Skipping
   that lock lets a publish and a delete race.
-- A change to `publicationReview` affects what reaches the public, so it is
-  checked before each release that touches the review flow.
 
 ## Related pages
 

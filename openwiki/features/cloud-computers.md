@@ -27,11 +27,15 @@ sources:
     resource: repo://apps/backend/src/mexerica/cloud-work/availability.ts
   - id: openwiki-source-bb89e3980e38babcc48ecc2f
     resource: repo://apps/backend/src/mexerica/cloud-work/base.ts
+  - id: openwiki-source-5f8ad88398f844ad107aa4f8
+    resource: repo://apps/backend/src/mexerica/cloud-work/kept.ts
+  - id: openwiki-source-8e531f515c67ab787612395b
+    resource: repo://apps/backend/src/mexerica/cloud-work/sweep.ts
   - id: openwiki-source-8f9a63545806e9c151f5b782
     resource: repo://apps/backend/src/mexerica/sandbox-router/index.ts
 verified:
   - by: openwiki/0.9.0
-    at: 2027-01-02T03:46:26.223Z
+    at: 2027-01-02T03:47:45.734Z
 ---
 
 # Cloud computers
@@ -46,8 +50,8 @@ The server code is split across several folders under
 
 - `cloud-work/` decides when a team's work may start on a cloud computer and
   keeps the record of the time it runs.
-- `cloud-agent/` is the small agent a cloud computer runs. It enrolls with the
-  server and sends signed signals.
+- `cloud-agent/` is the server side of the small agent a cloud computer runs.
+  The agent enrolls with the server and sends signed signals.
 - `cloud-stock/` keeps prepared cloud computers in stock until an order takes one.
 - `cloud-binding/` links a cloud computer to a team once it is bought or claimed.
 - `sandbox/`, `sandbox-run/`, `sandbox-providers/` and `sandbox-router/` hold
@@ -79,10 +83,15 @@ test keys. `cloudSaleEnabled` is true for any mode other than `off`.
 
 ## Cloud work
 
-`cloud-work/base.ts` describes the rules for a cloud computer a person asks for.
-It keeps files from one task to the next, sleeps with its disk, and is turned
-on again when needed. Nothing in this folder deletes it. Deletion is a person's
-action.
+There are two kinds:
+
+- **The computer of one piece of work.** `cloud-work/computer.ts` orders it the
+  first time and starts it again after it slept. `cloud-work/sweep.ts` looks at
+  each one that is on every minute and puts an unused one to sleep. When the work
+  is delivered the computer goes, and its files stay in `mexerica_cloud_kept`
+  (`cloud-work/kept.ts`). The next computer for that work starts from them.
+- **A person's own.** `cloud-work/base.ts` has the rules. It keeps its files from
+  one Task to the next and sleeps with its disk. Only the person removes it.
 
 `cloudAvailability` in `cloud-work/availability.ts` answers whether the next
 piece of a team's work may go to a cloud computer. It only reads. It returns a
@@ -160,7 +169,7 @@ A purchase moves through several states. Each state is owned by one file.
 6. **Renewal and end.** Renewals are in `cloud-commerce/renewal*.ts`. A
    subscription that ends is recorded in `mexerica_cloud_subscription_endings`.
    Files are kept for a limited time after the end (`keepUntil` in the customer
-   API), and and the reclaim files in `cloud-stock/` handle what is left.
+   API), and the reclaim files in `cloud-stock/` handle what is left.
 
 Operator notices go to `mexerica_cloud_operator_notices`. Billing actions that
 need a person's review are in `mexerica_cloud_billing_actions`.

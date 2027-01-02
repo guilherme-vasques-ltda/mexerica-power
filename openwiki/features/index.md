@@ -4,4 +4,5 @@
 - [Engine](engine.md) - The embedded engine (`mexerica-engine`), how a turn picks between it and the external agent CLIs, the Desktop local runtime host, the activation rules and the retirement switch.
 - [Pages](pages.md) - Pages published on a public address — the single-file export, the gateway the server calls, review of public changes, deletion, the monthly count and the switches.
 - [Projects](projects.md) - Team Projects on the server — the project record, access rules, the Bot move, groups, the Wiki, Vault choices, the shared conversation, deliverables and issue links.
+- [Skyberga](skyberga.md) - The on-screen assistant — the session in Desktop, its own conversation, step lists, pauses, the questions before sending, deleting or paying, and Live voice.
 - [Web client](web-client.md) - The Mexerica web client — the Desktop screens in a browser, the page server between it and the API, browser sessions in Redis, and the list of API routes the page may call.
