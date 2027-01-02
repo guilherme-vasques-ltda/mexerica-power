@@ -86,7 +86,8 @@ export async function explainOnScreen({
           : steps.slice(part, part + 1).map(({ mark }) => mark)
 
       if (!ops.length) return false
-      const result = await ink.submit({ ...ticket, ops }, grant, turn, 6000)
+      const hold = part !== undefined && part < steps.length - 1 ? 8000 : 6000
+      const result = await ink.submit({ ...ticket, ops }, grant, turn, hold)
 
       return result.ok && result.drawnIds.length === ops.length
     },
