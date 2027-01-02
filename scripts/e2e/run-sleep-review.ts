@@ -4,7 +4,6 @@ import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { appLink } from '../../apps/backend/src/mexerica/app-link.ts'
 import { backendLog } from './backend-log.ts'
 import { client, must } from './binding-access-scenarios.ts'
 import { awaitBox } from './box-host.ts'
@@ -157,7 +156,7 @@ async function run() {
     await until('the review to finish', async () => reviewed())
     const row = await reviewed()
     const sessionId = String(row?.sessionId)
-    const reviewLink = appLink(`thread/${sessionId}`)
+    const conversationPath = `/teams/${stack.teamId}/agent/${sessionId}`
     const messages = await db
       .collection('agent_messages')
       .find({ sessionId })
@@ -169,9 +168,22 @@ async function run() {
       posted.length === 1 && posted[0].body.includes(summary.slice(0, -1)),
       'one review comment on the PR',
     )
+    const reviewLink = /\]\((https?:\/\/[^)\s]+)\)/u.exec(posted[0].body)?.[1]
+
     must(
-      comments.some(({ body }) => body.includes(reviewLink)),
-      'the PR to link to the conversation that has the review',
+      Boolean(reviewLink && new URL(reviewLink).pathname === `/open${conversationPath}`),
+      'the review comment to link to its conversation',
+    )
+    const landing = await fetch(new URL(new URL(reviewLink!).pathname, stack.apiUrl))
+    const appLink = /href="(mexerica:[^"]+)"/u
+      .exec(await landing.text())?.[1]
+      ?.replaceAll('&amp;', '&')
+
+    must(
+      Boolean(
+        landing.ok && appLink && new URL(appLink).searchParams.get('path') === conversationPath,
+      ),
+      'the landing page to open that conversation in the app',
     )
     must(
       messages.length === 2 &&
@@ -219,7 +231,7 @@ async function run() {
     console.log('PASS “rode os testes” resumed the Box once and kept the reason')
     const shot = process.env.E2E_SLEEP_REVIEW_SCREENSHOT
 
-    if (shot) await captureReview(stack, reviewLink, shot)
+    if (shot) await captureReview(stack, appLink!, shot)
   } finally {
     await mongo.close()
   }

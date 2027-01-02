@@ -180,6 +180,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('review while a Box sleeps', () =
     expect(deps.complete).toHaveBeenCalledTimes(1)
     expect(comments).toHaveLength(1)
     expect(comments[0]).toContain('Review completed without waking the computer')
+    expect(comments[0]).toContain(`/open/teams/${job.teamId}/agent/${job.sessionId})`)
     expect((await messages()).map(({ role, messageId }) => [role, messageId])).toEqual([
       ['user', job.messageId],
       ['assistant', `${job.messageId}-review`],

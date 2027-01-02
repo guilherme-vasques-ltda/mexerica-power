@@ -11,7 +11,8 @@ import {
 import { BotDispatchTransientError } from '@/mexerica/bot-dispatch/idempotency'
 import { formatConfirmationMarker } from '@/mexerica/bot-dispatch/parser'
 import { ERROR_COPY } from '@/mexerica/error-copy'
-import { accountLanguage } from '@/mexerica/push-copy'
+import { accountLanguage, pushTemplate } from '@/mexerica/push-copy'
+import { conversationPageUrl } from '@/mexerica/routine-notices/landing'
 
 import { discardSleepReview, sleepReviews } from './store'
 
@@ -95,8 +96,17 @@ export async function publishReview(
   const tag = createHash('sha256').update(row._id).digest('hex').slice(0, 25)
   const marker = formatConfirmationMarker(`review-${tag}`)
 
-  if (!(await deps.findComment(installationId, repository, number, marker, { since: row.at })))
-    await deps.postComment(installationId, repository, number, `${marker}\n${body}`)
+  if (!(await deps.findComment(installationId, repository, number, marker, { since: row.at }))) {
+    const label = pushTemplate(await accountLanguage(row.ownerId), 'routineReadyLink')
+    const link = conversationPageUrl(row.teamId, row.sessionId)
+
+    await deps.postComment(
+      installationId,
+      repository,
+      number,
+      `${marker}\n${body}\n\n[${label}](${link})`,
+    )
+  }
 
   const appended = await appendConversationMessages({
     sessionId: row.sessionId,
