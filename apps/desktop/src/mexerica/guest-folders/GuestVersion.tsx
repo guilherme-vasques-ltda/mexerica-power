@@ -86,7 +86,11 @@ export function GuestVersion({
   const [preview, setPreview] = useState<Ready | null>(null)
   const [reading, setReading] = useState(false)
   const publish = useGuestWrite(teamId, sessionId, (digest: string) =>
-    workspaceRequest('project-workspaces:guest-publish', teamId, { id: copyId!, digest }),
+    workspaceRequest('project-workspaces:guest-publish', teamId, {
+      id: copyId!,
+      sessionId,
+      digest,
+    }),
   )
 
   async function read() {
@@ -94,10 +98,12 @@ export function GuestVersion({
     try {
       const next = await workspaceRequest('project-workspaces:guest-preview', teamId, {
         id: copyId!,
+        sessionId,
       })
 
-      if (next.state === 'ready') setPreview(next)
-      else toast.error(t('Could not read the changes'), t('The copy is busy or unavailable.'))
+      setPreview(next.state === 'ready' ? next : null)
+      if (next.state !== 'ready')
+        toast.error(t('Could not read the changes'), t('The copy is busy or unavailable.'))
     } catch {
       setPreview(null)
       toast.error(t('Could not read the changes'), t('Nothing was published.'))

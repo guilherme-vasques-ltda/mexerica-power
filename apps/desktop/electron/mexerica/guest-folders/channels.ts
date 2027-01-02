@@ -10,34 +10,47 @@ import type { Worktrees } from '../../project-workspaces/worktrees.ts'
 
 const PUBLISH_TIMEOUT_MS = 30_000
 
-/** Only the copy of one conversation: never a plan's copy nor one of several repositories. */
-async function read(store: Worktrees, id: unknown) {
+/** Whether the copy still belongs to the conversation the window shows. */
+function boundTo(store: Worktrees, id: unknown, sessionId: unknown) {
+  if (typeof sessionId !== 'string' || !sessionId) throw new Error('Unknown conversation')
+
+  return store.get(requireUuid(id)).sessionId === sessionId
+}
+
+/**
+ * Only the copy of one conversation: never a plan's copy nor one of several repositories. `null`
+ * when another window detached it or gave it to another conversation, before or while reading.
+ */
+async function read(store: Worktrees, id: unknown, sessionId: unknown) {
   const record = store.get(requireUuid(id))
 
-  if (!record.sessionId || record.forPlan || record.setId)
-    throw new Error('This copy cannot be shared')
+  if (record.forPlan || record.setId) throw new Error('This copy cannot be shared')
+  if (!boundTo(store, id, sessionId)) return null
   const view = await queue.run('status', async () => {
     if (record.state === 'ready') await store.checked(record)
 
     return guestView(record)
   })
 
-  return { sessionId: record.sessionId, view }
+  return boundTo(store, id, sessionId) ? view : null
 }
+
+const changed = { state: 'changed' as const }
 
 export const guestFolderCopyChannels = {
   'project-workspaces:guest-preview': handler(
     'project-workspaces:guest-preview',
-    async ({ store }, { id }) => (await read(store, id)).view,
+    async ({ store }, { id, sessionId }) => (await read(store, id, sessionId)) ?? changed,
   ),
   'project-workspaces:guest-publish': handler(
     'project-workspaces:guest-publish',
-    async ({ store, account, teamId, guard }, { id, digest }) => {
-      const { sessionId, view } = await read(store, id)
+    async ({ store, account, teamId, guard }, { id, sessionId, digest }) => {
+      const view = await read(store, id, sessionId)
 
-      // Only the version the owner saw leaves this computer.
-      if (view.state !== 'ready' || view.digest !== digest) return { state: 'changed' as const }
+      // Only the version the owner saw leaves this computer, and only to its conversation.
+      if (view?.state !== 'ready' || view.digest !== digest) return changed
       guard()
+      if (!boundTo(store, id, sessionId)) return changed
       const answer = await callJson<{ hiddenPaths?: unknown }>(
         'PUT',
         guestFoldersPath(teamId, `/${encodeURIComponent(sessionId)}/version`),

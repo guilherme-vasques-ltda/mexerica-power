@@ -86,7 +86,7 @@ export function GuestRow({
         )}
       </div>
       <p className="text-[12px] leading-5 text-tertiary">{summary(guest).join(' · ')}</p>
-      {editing && state !== 'ended' && (
+      {editing && state === 'active' && (
         <div className="flex flex-col gap-2">
           <GuestRightsFields
             rights={guest.rights}
@@ -119,18 +119,29 @@ export function GuestRow({
       )}
       {state !== 'ended' && (
         <div className="flex flex-wrap gap-1.5">
-          <Button type="button" variant="ghost" size="sm" aria-expanded={editing} onClick={edit}>
-            {t('Change access')}
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            disabled={busy}
-            onClick={() => apply({ renewLink: true })}
-          >
-            {t('New link')}
-          </Button>
+          {/* The server changes no expired invitation: a new one is the way back. */}
+          {state === 'active' && (
+            <>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                aria-expanded={editing}
+                onClick={edit}
+              >
+                {t('Change access')}
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                disabled={busy}
+                onClick={() => apply({ renewLink: true })}
+              >
+                {t('New link')}
+              </Button>
+            </>
+          )}
           <Button
             type="button"
             variant="ghost"

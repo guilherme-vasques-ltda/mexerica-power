@@ -189,10 +189,13 @@ export type WorkspaceRequests = {
   }
   'project-workspaces:action': { input: { id: string; action: WorktreeAction }; result: boolean }
   /** What guests of the copy's conversation would read. Nothing is sent. */
-  'project-workspaces:guest-preview': { input: { id: string }; result: GuestPreview }
-  /** Sends the previewed version; refused when the copy changed since. */
+  'project-workspaces:guest-preview': {
+    input: { id: string; sessionId: string }
+    result: GuestPreview
+  }
+  /** Sends the previewed version; refused when the copy or its conversation changed since. */
   'project-workspaces:guest-publish': {
-    input: { id: string; digest: string }
+    input: { id: string; sessionId: string; digest: string }
     result: GuestPublished
   }
   'project-workspaces:publish-preview': { input: { id: string }; result: PublishPreview }

@@ -47,6 +47,7 @@ const folder: GuestFolder = {
   ],
   activity: [],
 }
+let shown = folder
 const preview = {
   state: 'ready' as const,
   files: [{ path: 'page.tsx', status: 'added' as const, additions: 1, deletions: 0, patch: '+a' }],
@@ -64,7 +65,7 @@ const record =
 
 Object.assign(dom, {
   api: {
-    mexericaGuestFolder: () => Promise.resolve(folder),
+    mexericaGuestFolder: () => Promise.resolve(shown),
     mexericaInviteGuest: record('invite', { guest, url: 'https://example.test/enter/once' }),
     mexericaUpdateGuest: record('update', { guest }),
     mexericaRevokeGuest: record('revoke', undefined),
@@ -134,6 +135,7 @@ afterEach(async () => {
   body.innerHTML = ''
   calls.length = 0
   prepared.length = 0
+  shown = folder
 })
 
 test('presets, limits, revoke and prepared message', async () => {
@@ -197,11 +199,25 @@ test('presets, limits, revoke and prepared message', async () => {
 test('only the previewed version is published, and only on a click', async () => {
   await open()
   await click('Preview changes')
-  assert.deepEqual(calls, [['project-workspaces:guest-preview', { id: 'copy' }]])
+  assert.deepEqual(calls, [
+    ['project-workspaces:guest-preview', { id: 'copy', sessionId: 'session' }],
+  ])
   assert.match(body.textContent!, /2 files hidden for safety/)
   await click('Publish this version')
   assert.deepEqual(calls.at(-1), [
     'project-workspaces:guest-publish',
-    { id: 'copy', digest: 'seen' },
+    { id: 'copy', sessionId: 'session', digest: 'seen' },
   ])
+})
+
+test('an expired invitation can only be ended', async () => {
+  shown = { ...folder, guests: [{ ...guest, expiresAt: '2000-01-01T00:00:00.000Z' }] }
+  await open()
+  assert.match(body.textContent!, /Invitation expired/)
+  const buttons = [...body.querySelectorAll('li button')].map((item) => item.textContent?.trim())
+
+  assert.ok(!buttons.includes('Change access'))
+  assert.ok(!buttons.includes('New link'))
+  await click('End access')
+  assert.deepEqual(calls.at(-1), ['revoke', 'team', 'session', 'g1'])
 })

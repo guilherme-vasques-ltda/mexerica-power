@@ -73,6 +73,8 @@ export type GuestPreview =
       digest: string
     }
   | { state: 'unavailable'; reason: 'missing' | 'no-base' | 'busy' }
+  /** The copy no longer belongs to the conversation the window shows. */
+  | { state: 'changed' }
 export type GuestPublished = { state: 'published'; hiddenPaths: string[] } | { state: 'changed' }
 
 export type GuestFoldersWindowApi = {
