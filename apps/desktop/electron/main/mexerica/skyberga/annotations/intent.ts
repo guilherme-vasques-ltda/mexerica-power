@@ -47,7 +47,8 @@ function quotedText(text: string) {
 function anchoredNote(text: string): AnnotationIntent | null {
   const closing = QUOTES.get(text[0] ?? '')
 
-  if (!closing || text.length > 240) return null
+  if (!closing) return null
+  if (text.length > 240) return { kind: 'unsupported' }
   let matched = false
 
   for (let end = text.indexOf(closing, 1); end > 0; end = text.indexOf(closing, end + 1)) {

@@ -62,6 +62,9 @@ test('a note beside the arrow needs the person’s quoted words', () => {
     text: "Bebe d'água",
     near: 'Recibos',
   })
+  assert.deepEqual(annotationIntent(`Escreva “${'a'.repeat(240)}” perto de “Recibos”`), {
+    kind: 'unsupported',
+  })
 })
 
 test('a literal note can name a local item without sending instructions or changing the words', () => {
