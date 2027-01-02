@@ -211,3 +211,39 @@ test('dispatch authorizes the actor and sends through the owner tunnel; revocati
   ).rejects.toMatchObject({ status: 404 })
   expect(deps.commands).toEqual(['echo shared'])
 })
+
+test('the approved computer must still have its owner and installation before sending', async () => {
+  const deps = await setup()
+  const options = { teamId: 't1', access, deps }
+
+  for (const expectedComputer of [
+    { owner: 'u1', binding: null },
+    { owner: 'u1', binding: 'old-installation' },
+    { owner: 'changed', binding: 'old-installation' },
+  ])
+    await expect(
+      dispatchLocalExec('u1', 'd1', 'write', { ...options, expectedComputer }),
+    ).rejects.toMatchObject({ status: 404 })
+
+  const personal = { ...target, box: undefined }
+  const own = { ...access, getDevice: async () => personal }
+
+  await expect(
+    dispatchLocalExec('u1', 'd1', 'write', {
+      ...options,
+      access: own,
+      expectedComputer: { owner: 'another', binding: null },
+    }),
+  ).rejects.toMatchObject({ status: 404 })
+  expect(deps.commands).toEqual([])
+  expect(
+    (
+      await dispatchLocalExec('u1', 'd1', 'ok', {
+        ...options,
+        access: own,
+        expectedComputer: { owner: 'u1', binding: null },
+      })
+    ).status,
+  ).toBe('ok')
+  expect(deps.commands).toEqual(['ok'])
+})
