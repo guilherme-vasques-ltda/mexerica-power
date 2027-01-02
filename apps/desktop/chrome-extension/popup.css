@@ -21,6 +21,23 @@ ul {
 h1 {
   font-size: 19px;
 }
+.chrome-popup-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.chrome-popup-header h1 {
+  font-size: 15px;
+}
+.chrome-popup-face {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+}
+#status {
+  margin-inline-start: auto;
+  font-size: 12px;
+}
 label {
   display: block;
   margin-bottom: 5px;
@@ -44,4 +61,101 @@ li {
 }
 li button {
   margin-left: 8px;
+}
+
+#skyberga-page-permission {
+  display: grid;
+  gap: 14px;
+  width: 340px;
+  max-width: 100%;
+  padding-block: 12px;
+  border-block: 1px solid color-mix(in srgb, CanvasText 18%, transparent);
+}
+#skyberga-page-permission [hidden],
+#skyberga-page-permission[hidden] {
+  display: none;
+}
+#skyberga-page-permission p {
+  color: color-mix(in srgb, CanvasText 82%, Canvas);
+}
+#skyberga-page-permission fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+#skyberga-page-permission legend {
+  padding: 0;
+  font-size: 12px;
+  font-weight: 650;
+}
+.sky-chrome-switch,
+.sky-chrome-scope {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+.sky-chrome-switch {
+  font-weight: 650;
+}
+.sky-chrome-switch input {
+  appearance: none;
+  flex: 0 0 33px;
+  display: inline-grid;
+  align-items: center;
+  height: 20px;
+  margin: 0;
+  padding: 0 2px;
+  border-radius: 20px;
+  background: GrayText;
+}
+.sky-chrome-switch input::before {
+  content: '';
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: white;
+}
+.sky-chrome-switch input:checked {
+  background: #b4530a;
+}
+.sky-chrome-switch input:checked::before {
+  justify-self: end;
+}
+.sky-chrome-scope {
+  padding: 8px 4px;
+}
+.sky-chrome-scope:has(:checked) {
+  border-radius: 6px;
+  background: color-mix(in srgb, #f58a1f 13%, Canvas);
+}
+.sky-chrome-scope input {
+  flex: 0 0 auto;
+  accent-color: #b4530a;
+}
+.sky-chrome-sites {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.sky-chrome-sites summary,
+.sky-chrome-sites button {
+  border: 1px solid color-mix(in srgb, CanvasText 20%, Canvas);
+  border-radius: 7px;
+  padding: 7px 9px;
+  background: Canvas;
+  color: CanvasText;
+  cursor: pointer;
+}
+.sky-chrome-sites button {
+  font-weight: 650;
+}
+.sky-chrome-private {
+  padding-block-start: 10px;
+  border-block-start: 1px solid color-mix(in srgb, CanvasText 18%, transparent);
+  font-size: 12px;
+}
+.sky-chrome-settings {
+  font-size: 12px;
 }
