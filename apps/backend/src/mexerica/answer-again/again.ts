@@ -37,10 +37,12 @@ export type Cut = {
 }
 
 /**
- * How the runtime ends a turn whose agent is gone (openab-core/src/adapter.rs). Any other failure,
- * as an AI that refused, would only fail the same again, and Pi may have left its proof.
+ * How a turn ends when its agent is gone: in the runtime's words (openab-core/src/adapter.rs) or in
+ * those of what runs Pi (runtime/image/process-death.mjs). Any other failure, as an AI that refused,
+ * would only fail the same again, and Pi may have left its proof.
  */
-const AGENT_GONE = /^Agent process (?:exited unexpectedly|died)$/u
+const AGENT_GONE =
+  /^(?:Internal error: )?(?:Agent process (?:exited unexpectedly|died)$|Pi (?:stopped unexpectedly \(|ran out of memory: ))/mu
 
 /** What the person sent besides words does not go along, so they are asked instead. */
 const hasFiles = (message: PendingUserMessage) =>

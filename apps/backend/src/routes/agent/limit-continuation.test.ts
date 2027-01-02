@@ -399,6 +399,17 @@ for (const source of ['app', 'agent.thread'])
     expect(lastNotice()).not.toContain('answers again by itself')
   })
 
+test('each way an agent is reported gone has its answer asked for again', async () => {
+  for (const message of [
+    'Agent process died',
+    '**Internal Error** (code: -32603)\nInternal error: Pi stopped unexpectedly (process terminated by signal SIGKILL). Send a message to continue.\n> The agent gave no error details.',
+    "**Internal Error** (code: -32603)\nInternal error: Pi ran out of memory: this computer's agents reached their memory limit (3.5 GB) and the system stopped it. Send a message to continue.",
+  ]) {
+    crashes(true, message)
+    expect(await untilSettled('pi', asked('app'), false)).toHaveLength(2)
+  }
+})
+
 test('a failure of an agent still there is told, and its proof is not even asked for', async () => {
   const claimed = crashes(true, 'The model provider refused the request')
 
