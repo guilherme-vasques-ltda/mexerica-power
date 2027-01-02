@@ -17,6 +17,7 @@ await copyFile(
 )
 
 const pages = process.env.MEXERICA_SKYBERGA_CHROME_PAGES === '1'
+const pageWrites = pages && process.env.MEXERICA_SKYBERGA_CHROME_WRITE === '1'
 
 if (!pages) await rm(path.join(outDir, 'page-document.js'), { force: true })
 for (const name of ['service-worker', 'content', 'popup', ...(pages ? ['page-document'] : [])]) {
@@ -25,6 +26,7 @@ for (const name of ['service-worker', 'content', 'popup', ...(pages ? ['page-doc
     publicDir: false,
     define: {
       __SKYBERGA_CHROME_PAGES__: JSON.stringify(pages),
+      __SKYBERGA_CHROME_WRITE__: JSON.stringify(pageWrites),
     },
     build: {
       target: 'chrome120',

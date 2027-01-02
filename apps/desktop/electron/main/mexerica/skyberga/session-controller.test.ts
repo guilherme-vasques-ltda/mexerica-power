@@ -347,6 +347,43 @@ test('the same Chrome request reaches both sides of approval and does not follow
   assert.deepEqual(sent, ['second'])
 })
 
+test('a changed Chrome control after approval never reaches either dispatcher', async () => {
+  let observed = 0
+  const r = rig({
+    observe: async (intent) => {
+      const n = ++observed
+
+      return {
+        intent: { ...intent, target: { ...intent.target, snapshotId: `snap-${n}` } },
+        identity: 'same native accessibility control',
+        elementToken: `token-${n}`,
+        geometryExpiresAt: performance.now() + 1000,
+        redactedSummary: 'Click Add in Calculator',
+        pageClick: {
+          tag: `browser-witness-${n}`,
+          send: async () => assert.fail('do not send through Chrome'),
+          stop: async () => true,
+        },
+      }
+    },
+    dispatch: async () => assert.fail('do not enter either dispatcher'),
+  })
+
+  await r.start()
+  await r.command('setMode', { mode: 'act' })
+  await flush()
+  const result = r.controller.run(r.intent())
+
+  await flush()
+  assert.ok(!JSON.stringify(r.controller.snapshot(owner)).includes('browser-witness'))
+  assert.ok((await r.command('respondApproval', { ticketId: r.ticket(), decision: 'approve' })).ok)
+  const denied = await result
+
+  assert.ok('error' in denied)
+  assert.equal(denied.error, 'target_changed')
+  assert.equal(observed, 2)
+})
+
 for (const variant of ['snapshot', 'semantic', 'identity', 'expiry'] as const) {
   test(`fresh approval rejects changed ${variant} before dispatch`, async () => {
     let count = 0

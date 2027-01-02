@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 2021] -- Keep generation changes, approval, and dispatch in one state machine. */
+/* eslint max-lines: ["error", 2022] -- Keep generation changes, approval, and dispatch in one state machine. */
 import { aimKey } from './aim.ts'
 import { randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
@@ -1756,6 +1756,7 @@ export class SkybergaSessionController {
       job.moved?.(fresh.tab?.()) ||
       !sameIntent(initial.intent, fresh.intent) ||
       fresh.identity !== initial.identity ||
+      fresh.pageClick?.tag !== initial.pageClick?.tag ||
       aimKey(fresh.aim) !== aimKey(initial.aim) ||
       (initial.intent.browser === null &&
         (!fresh.elementToken || fresh.elementToken === initial.elementToken))
