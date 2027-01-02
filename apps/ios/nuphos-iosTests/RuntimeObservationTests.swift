@@ -23,6 +23,12 @@ struct RuntimeObservationTests {
         // Time alone never turns a status into "Connection lost": returning
         // from the background showed that until the next read landed.
         #expect(working.status == "Running tools…")
+        // Only a message held for memory waits for it; any other failure, or a turn since, does not.
+        func memory(_ phase: String, _ reason: String) -> Bool {
+            snapshot(#"{"schemaVersion":2,"state":"idle","phase":"\#(phase)","lastOutcome":{"error":{"message":"x","data":{"reason":"\#(reason)"}}}}"#, at: 100).waitsForMemory
+        }
+        #expect(memory("failed", "machine_memory_full"))
+        #expect(!memory("failed", "usage_limit") && !memory("running", "machine_memory_full") && !working.waitsForMemory)
         // A chat shows an agent typing only for a turn that answers that chat.
         let answering = snapshot(#"{"schemaVersion":2,"epoch":"a","revision":5,"state":"active","phase":"working","channelIds":["chat-a"]}"#, at: 100)
         #expect(answering.typing(in: "chat-a"))

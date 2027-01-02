@@ -180,3 +180,41 @@ test('a bundle holds the bundled manifest, and an unknown id is refused', async 
   await assert.rejects(botTemplateBundle('nuphos-guide'), /unavailable/)
   await assert.rejects(botTemplateBundle('../secret'), /unavailable/)
 })
+
+test('a bundle carries the localized name, routine names and reasons', async () => {
+  const zip = unzipSync(
+    new Uint8Array(
+      await botTemplateBundle(
+        'vendas-e-pedidos',
+        'Sales and orders',
+        { 'retornos-pendentes': 'Pending follow-ups' },
+        { google: 'To keep the order list in Google Sheets.' },
+      ),
+    ),
+  )
+  const manifest = JSON.parse(strFromU8(zip['manifest.json'] ?? new Uint8Array())) as {
+    bots: { name: string; schedules: { key: string; name: string }[] }[]
+    requirements: { provider: string; reason: string }[]
+  }
+
+  assert.equal(manifest.bots[0]!.name, 'Sales and orders')
+  assert.deepEqual(
+    manifest.bots[0]!.schedules.find((item) => item.key === 'retornos-pendentes')?.name,
+    'Pending follow-ups',
+  )
+  assert.equal(
+    manifest.requirements.find((item) => item.provider === 'google')?.reason,
+    'To keep the order list in Google Sheets.',
+  )
+  assert.equal(
+    manifest.requirements.find((item) => item.provider === 'notion')?.reason,
+    manifestOf('vendas-e-pedidos').requirements.find(
+      (item: { provider: string }) => item.provider === 'notion',
+    )?.reason,
+  )
+  assert.equal(
+    manifestOf('vendas-e-pedidos').bots[0]!.name,
+    'Vendoca',
+    'the bundled template stays untouched',
+  )
+})

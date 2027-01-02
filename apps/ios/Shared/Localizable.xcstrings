@@ -237865,7 +237865,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Caricamento tempi di esecuzione..."
+            "value" : "Caricamento dei motori IA…"
           }
         },
         "ja" : {
@@ -250114,7 +250114,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuova durata"
+            "value" : "Nuovo motore IA"
           }
         },
         "ja" : {
@@ -290103,7 +290103,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Durata"
+            "value" : "Motore IA"
           }
         },
         "ja" : {
@@ -290227,7 +290227,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nome dell'esecuzione"
+            "value" : "Nome del motore IA"
           }
         },
         "ja" : {
@@ -290723,7 +290723,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Durata: %@"
+            "value" : "Motore IA: %@"
           }
         },
         "ja" : {
@@ -290847,7 +290847,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tempi di esecuzione"
+            "value" : "Motori IA"
           }
         },
         "ja" : {
@@ -309524,7 +309524,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Avvio del computer e relativa autonomia, in genere da 10 a 30 secondi..."
+            "value" : "Avvio del computer e dei suoi motori IA, di solito da 10 a 30 secondi…"
           }
         },
         "ja" : {
