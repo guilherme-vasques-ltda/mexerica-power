@@ -1341,9 +1341,8 @@ sealed class Executor {
     var item = Control.Inside(window, place, role, deadline);
     if (item == null || !Fits(item)) return Refused;
     var selection = Control.As<SelectionItemPattern>(item, SelectionItemPattern.Pattern);
-    var invoke = Control.As<InvokePattern>(item, InvokePattern.Pattern);
-    var box = selection == null ? null : PageChoice(item, selection);
-    return box == null || invoke == null ? Refused : ChoosePageOption(item, box, invoke);
+    var field = selection == null ? null : PageChoice(item, selection);
+    return field == null ? Refused : ChoosePageOption(item, field, selection);
   }
   Fields Watch(AutomationElement item, State before, string via) {
     for (var i = 0; i < 6; i++) {
@@ -1366,9 +1365,9 @@ sealed class Executor {
         var toggle = Control.As<TogglePattern>(item, TogglePattern.Pattern);
         var select = Control.As<SelectionItemPattern>(item, SelectionItemPattern.Pattern);
         var expand = Control.As<ExpandCollapsePattern>(item, ExpandCollapsePattern.Pattern);
-        var choice = role == "AXRow" && select != null && invoke != null
+        var choice = role == "AXRow" && select != null
           ? PageChoice(item, select) : null;
-        if (choice != null) return ChoosePageOption(item, choice, invoke);
+        if (choice != null) return ChoosePageOption(item, choice, select);
         if (select != null && role == "AXRow") press = select.Select;
         else if (invoke != null) press = invoke.Invoke;
         else if (toggle != null) press = toggle.Toggle;
@@ -1415,10 +1414,18 @@ sealed class Executor {
       if (list == null || list.Current.ControlType != ControlType.List) return null;
       var walk = TreeWalker.RawViewWalker;
       var box = walk.GetParent(list);
-      if (box == null || box.Current.ControlType != ControlType.ComboBox) return null;
-      var expand = Control.As<ExpandCollapsePattern>(box, ExpandCollapsePattern.Pattern);
-      if (expand == null || expand.Current.ExpandCollapseState != ExpandCollapseState.Expanded)
-        return null;
+      if (box != null && box.Current.ControlType == ControlType.ComboBox) {
+        var expand = Control.As<ExpandCollapsePattern>(box, ExpandCollapsePattern.Pattern);
+        if (expand == null || expand.Current.ExpandCollapseState != ExpandCollapseState.Expanded)
+          return null;
+      } else {
+        box = null;
+        var frame = Control.Frame(list);
+        var option = Control.Frame(item);
+        if (list.Current.IsOffscreen || !list.Current.IsEnabled || frame == null || option == null ||
+            !frame.Value.Contains(option.Value))
+          return null;
+      }
       var top = AutomationElement.FromHandle(window);
       bool foundList = false, foundBox = false;
       var node = walk.GetParent(item);
@@ -1429,20 +1436,37 @@ sealed class Executor {
           if (foundBox || !foundList || !Automation.Compare(node, box)) return null;
           foundBox = true;
         }
-        if (node.Current.ControlType == ControlType.Document && foundBox) return box;
+        if (node.Current.ControlType == ControlType.Document && foundList && (box == null || foundBox))
+          return box ?? list;
       }
     } catch (Exception) { }
     return null;
   }
 
-  Fields ChoosePageOption(AutomationElement item, AutomationElement box, InvokePattern invoke) {
-    var requested = item.Current.Name;
-    var before = Control.Value(box);
-    if (before == null || before == requested || !InFront() || !May(item) || !InFront()) return Refused;
-    Do(invoke.Invoke);
+  Fields ChoosePageOption(AutomationElement item, AutomationElement field, SelectionItemPattern selection) {
+    if (!InFront() || !May(item)) return Refused;
+    Action press;
+    Func<bool> changed;
+    if (field.Current.ControlType == ControlType.List) {
+      var list = Control.As<SelectionPattern>(field, SelectionPattern.Pattern);
+      if (list == null || list.Current.CanSelectMultiple || selection.Current.IsSelected) return Refused;
+      press = selection.Select;
+      changed = () => {
+        var picked = list.Current.GetSelection();
+        return picked.Length == 1 && Automation.Compare(picked[0], item);
+      };
+    } else {
+      var invoke = Control.As<InvokePattern>(item, InvokePattern.Pattern);
+      var requested = item.Current.Name;
+      var before = Control.Value(field);
+      if (invoke == null || before == null || before == requested) return Refused;
+      press = invoke.Invoke;
+      changed = () => Control.Value(field) == requested;
+    }
+    Do(() => { if (InFront() && May(item) && InFront()) press(); });
     for (var i = 0; i < 6 && InFront(); i++) {
       Thread.Sleep(40);
-      if (InFront() && Control.Value(box) == requested) return Told("ax-press", "selection_changed", true);
+      if (InFront() && changed()) return Told("ax-press", "selection_changed", true);
     }
     return Told("ax-press", "unconfirmed");
   }
