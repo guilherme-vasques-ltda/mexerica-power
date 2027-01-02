@@ -5,6 +5,7 @@
 // servers exactly one wins, and nothing ever moves a review back to pending.
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 import { gmailReviewSealer, openContent, sealContent } from './gmail-review-sealing'
 
@@ -46,9 +47,6 @@ function decodeCursor(cursor: string): { createdAt: Date; id: string } | null {
 
   return null
 }
-
-const isDuplicateKey = (error: unknown) =>
-  typeof error === 'object' && error !== null && (error as { code?: unknown }).code === 11000
 
 const scopeFilter = ({ teamId, ownerId, sessionId }: ReviewScope) => ({
   teamId,

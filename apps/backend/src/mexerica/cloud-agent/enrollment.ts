@@ -3,9 +3,8 @@
 
 import { createHash, randomBytes } from 'node:crypto'
 
-import { MongoServerError } from 'mongodb'
-
 import { AppError } from '@/lib/errors'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 import { endPreviousInstall } from '../cloud-binding/reinstall'
 import { renewGeneration } from '../cloud-stock/machines'
@@ -106,7 +105,7 @@ export async function redeemEnrollment(
 
     if (!bound.matchedCount) return null
   } catch (error) {
-    if (error instanceof MongoServerError && error.code === 11000) return null
+    if (isDuplicateKey(error)) return null
     throw error
   }
 

@@ -8,6 +8,7 @@ import { ObjectId } from 'mongodb'
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { teams } from '@/lib/identity/shared'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 import { canSeeProject } from '../access'
 import { projects } from '../store'
@@ -116,7 +117,7 @@ export async function changeChoice(
 
       if (matchedCount + upsertedCount > 0) return
     } catch (error) {
-      if ((error as { code?: unknown }).code !== 11000) throw error
+      if (!isDuplicateKey(error)) throw error
     }
     if (tried === TRIES) throw new AppError(409, 'vault_choice_changed', 'It changed; try again')
   }

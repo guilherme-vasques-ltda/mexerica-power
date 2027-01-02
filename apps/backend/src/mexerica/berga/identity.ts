@@ -10,6 +10,7 @@ import { agentConversations } from '@/lib/agent/db/shared'
 import { resolveForNewSession } from '@/lib/agent/memory-slots/session-stamp'
 import { AppError } from '@/lib/errors'
 import { logError, logEvent } from '@/lib/observability'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 import { newBergaCredentials } from './connections'
 import { bergaFullAccess } from './full-access'
@@ -21,7 +22,6 @@ import type { OpenAbProvider } from '@/lib/claude-code-preview/runtime-provider'
 
 export const BERGA_TITLE = BERGA_NAME
 const INDEX_NAME = 'berga_identity_unique'
-const DUPLICATE_KEY = 11000
 
 type NewRuntime = { agentRuntime: OpenAbProvider; runtimeId?: string; runtimeLabel?: string }
 
@@ -213,7 +213,7 @@ export async function openBerga(
   try {
     await agentConversations().insertOne(conversation)
   } catch (error) {
-    if ((error as { code?: number }).code !== DUPLICATE_KEY) throw error
+    if (!isDuplicateKey(error)) throw error
     const winner = await findBerga(scope)
 
     if (!winner) throw error

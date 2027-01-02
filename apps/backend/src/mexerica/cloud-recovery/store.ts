@@ -1,8 +1,7 @@
 import { randomUUID } from 'node:crypto'
 
-import { MongoServerError } from 'mongodb'
-
 import { db } from '@/lib/db'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 import { RecoveryError, requireIds, sameBinding } from './ports'
 
@@ -18,7 +17,6 @@ type RecoveryRow =
 
 const rows = () => db().collection<RecoveryRow>(CLOUD_RECOVERY_STATE)
 const durable = { writeConcern: { w: 'majority' as const } }
-const duplicate = (error: unknown) => error instanceof MongoServerError && error.code === 11000
 const steps = ['fenced', 'restored', 'ready'] as const
 
 const key = (teamId: string, kind: RecoveryRow['kind'], id = '-') => {
@@ -43,7 +41,7 @@ const journal: RecoveryPorts['journal'] = {
 
         return
       } catch (error) {
-        if (!duplicate(error)) throw error
+        if (!isDuplicateKey(error)) throw error
       }
     } else {
       const changed = await rows().updateOne(
@@ -106,7 +104,7 @@ export function recoveryState(
       try {
         await rows().insertOne({ _id, kind: 'lock', hold }, durable)
       } catch (error) {
-        if (!duplicate(error)) throw error
+        if (!isDuplicateKey(error)) throw error
         throw new RecoveryError('recovery_busy')
       }
       try {

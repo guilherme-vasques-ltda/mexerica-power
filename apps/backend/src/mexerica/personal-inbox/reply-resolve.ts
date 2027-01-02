@@ -1,8 +1,8 @@
 // The way out of a reply that stays unconfirmed: the person looked at the source and says what is
 // there. Nothing is sent by this.
-import { MongoServerError } from 'mongodb'
 
 import { AppError } from '@/lib/errors'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 import { KEPT_MS, resultOf, settle } from './reply-state'
 import { inboxReplies, repliesReady } from './reply-store'
@@ -48,7 +48,7 @@ export async function resolveReply(
       return { operationId, ...concluded }
     } catch (error) {
       // It arrived in between: that record is the one to answer about.
-      if (!(error instanceof MongoServerError && error.code === 11_000)) throw error
+      if (!isDuplicateKey(error)) throw error
 
       return resolveReply(owner, operationId, sent, deps)
     }

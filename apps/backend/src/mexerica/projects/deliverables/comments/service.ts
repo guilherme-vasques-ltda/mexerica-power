@@ -4,6 +4,7 @@
 import { randomUUID } from 'node:crypto'
 
 import { AppError } from '@/lib/errors'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 import {
   foldText,
@@ -15,12 +16,12 @@ import { canCreateDeliverable } from '../access'
 
 import { COMMENT_LIMITS, COMMENT_PAGE } from './schema'
 
+import type { FoldedText } from '../../../../../../../packages/comment-anchor/src/anchor.ts'
 import type { ProjectActor } from '../../service'
 import type { ProjectStore } from '../../store'
-import type { DeliverableBot } from '../service'
 import type { DeliverableDoc } from '../schema'
+import type { DeliverableBot } from '../service'
 import type { DeliverableStore } from '../store'
-import type { FoldedText } from '../../../../../../../packages/comment-anchor/src/anchor.ts'
 import type {
   CommentAuthor,
   CommentStatus,
@@ -186,16 +187,13 @@ export async function createComment(
 
       return commentView(doc, readText(deliverable))
     } catch (error) {
-      if (!isDuplicate(error) || attempt >= NUMBER_ATTEMPTS) throw error
+      if (!isDuplicateKey(error) || attempt >= NUMBER_ATTEMPTS) throw error
     }
   }
 }
 
 /** Two comments made at once may take the same number; the second tries again. */
 const NUMBER_ATTEMPTS = 5
-
-const isDuplicate = (error: unknown) =>
-  typeof error === 'object' && error !== null && (error as { code?: unknown }).code === 11000
 
 async function existing(
   deps: CommentDeps,
