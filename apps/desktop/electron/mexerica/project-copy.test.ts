@@ -106,6 +106,12 @@ test('a refresh that fails leaves no copy behind, not even the one before', asyn
   await assert.rejects(refreshCopy(data, key, [{ name: 'shop', path: other }]))
   assert.throws(() => readdirSync(copy))
 
+  // The folder cannot even say which commit it is on.
+  await refreshCopy(data, key, [{ name: 'shop', path: first }])
+  rmSync(path.join(other, '.git/HEAD'))
+  await assert.rejects(refreshCopy(data, key, [{ name: 'shop', path: other }]))
+  assert.throws(() => readdirSync(copy))
+
   await refreshCopy(data, key, [{ name: 'shop', path: first }])
   await dropCopies(data, 'team', 'project')
   assert.throws(() => readdirSync(copy))
