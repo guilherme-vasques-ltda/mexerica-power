@@ -1,17 +1,13 @@
 import { config } from '@/config'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { parseMessageMetadata } from '@/lib/agent/message-metadata'
-import { db, withTransaction } from '@/lib/db'
+import { withTransaction } from '@/lib/db'
 
 import { mergePasses, replyReceipt } from './pass'
 
-type QuestionReceipt = { _id: string; sessionId: string; teamId: string; userId: string }
+import { questionReceipts } from './send-receipt'
 
-export const QUESTION_STARTS_COLLECTION = 'mexerica_bot_question_starts'
-const starts = () => db().collection<QuestionReceipt>(QUESTION_STARTS_COLLECTION)
-
-export const eraseQuestionStarts = (filter: { teamId: string } | { userId: string }) =>
-  starts().deleteMany(filter)
+export { eraseQuestionStarts, QUESTION_STARTS_COLLECTION } from './send-receipt'
 
 export async function stampBotPass(
   turn: { sessionId: string; teamId: string; turnKey: string },
@@ -46,7 +42,7 @@ export async function stampBotPass(
     const fresh = new Set<string>()
 
     if (ids.length) {
-      const { upsertedIds } = await starts().bulkWrite(
+      const { upsertedIds } = await questionReceipts().bulkWrite(
         ids.map((id) => ({
           updateOne: {
             filter: { _id: `${sessionId}:${id}` },

@@ -263,7 +263,13 @@ export function threadToolModule(
 
           if (!parsed.success) return toolError(parsed.error.message)
           // Mexerica (MEP-1574): a reserved Bot sends outside only what its owner approves.
-          const gate = await threadShareGate(ctx, parsed.data.threadId, parsed.data.prompt)
+          const gate = await threadShareGate(
+            ctx,
+            parsed.data.threadId,
+            parsed.data.prompt,
+            undefined,
+            parsed.data.requestId,
+          )
 
           if ('refusal' in gate) return toolError(gate.refusal)
 

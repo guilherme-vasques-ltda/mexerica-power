@@ -1,6 +1,8 @@
 import { db } from '@/lib/db'
 import { countedUpsert } from '@/mexerica/counted-upsert'
 
+import type { ClientSession } from 'mongodb'
+
 type QuestionUsage = {
   _id: string
   teamId: string
@@ -28,18 +30,22 @@ export async function atQuestionLimit(bot: Bot, limit: number, now: Date) {
   )
 }
 
-export async function takeQuestion(bot: Bot, limit: number, now: Date) {
+export function ensureQuestionUsageIndex() {
   index ??= usage()
     .createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 })
     .catch((error: unknown) => {
       index = undefined
       throw error
     })
-  await index
 
-  return countedUpsert(() =>
+  return index
+}
+
+export async function takeQuestion(bot: Bot, limit: number, now: Date, session?: ClientSession) {
+  const _id = usageId(bot, now)
+  const increment = (filter: { _id: string; count?: { $lt: number } }) =>
     usage().updateOne(
-      { _id: usageId(bot, now), count: { $lt: limit } },
+      filter,
       {
         $inc: { count: 1 },
         $setOnInsert: {
@@ -49,13 +55,30 @@ export async function takeQuestion(bot: Bot, limit: number, now: Date) {
           expiresAt: new Date(now.getTime() + 2 * 86_400_000),
         },
       },
-      { upsert: true },
-    ),
-  )
+      { upsert: true, session },
+    )
+
+  if (session) {
+    // A duplicate-key error aborts a MongoDB transaction, so check the limit first.
+    const current = await usage().findOne({ _id }, { session, projection: { count: 1 } })
+
+    if (current && current.count >= limit) return false
+    await increment({ _id })
+
+    return true
+  }
+
+  await ensureQuestionUsageIndex()
+
+  return countedUpsert(() => increment({ _id, count: { $lt: limit } }))
 }
 
-export const returnQuestion = (bot: Bot, now: Date) =>
-  usage().updateOne({ _id: usageId(bot, now), count: { $gt: 0 } }, { $inc: { count: -1 } })
+export const returnQuestion = (bot: Bot, now: Date, session?: ClientSession) =>
+  usage().updateOne(
+    { _id: usageId(bot, now), count: { $gt: 0 } },
+    { $inc: { count: -1 } },
+    { session },
+  )
 
 export const eraseQuestionUsage = (filter: { teamId: string } | { userId: string }) =>
   usage().deleteMany(filter)

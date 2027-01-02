@@ -1,5 +1,6 @@
 import { AppError } from '@/lib/errors'
 import { agentConversations } from '@/lib/agent/db/shared'
+import { keyedThreadMessageId } from '@/lib/agent/thread-bridge'
 
 import { reservedRootOf } from './boundary'
 import { askOwnerToShare } from './share'
@@ -16,6 +17,7 @@ export async function threadShareGate(
   targetSessionId: string,
   text: string,
   deps?: ShareDeps,
+  requestId?: string,
 ): Promise<{ refusal: string } | { approved?: true }> {
   const [from, to] = await Promise.all([
     reservedRootOf(ctx.sessionId),
@@ -33,11 +35,14 @@ export async function threadShareGate(
   const { planQuestion } = await import('@/mexerica/bot-questions/ask')
 
   try {
-    if (ctx.teamId)
-      await planQuestion(
-        { ...ctx, teamId: ctx.teamId, locale: ctx.locale ?? 'en' },
-        targetSessionId,
-      )
+    if (ctx.teamId) {
+      const actor = { ...ctx, teamId: ctx.teamId, locale: ctx.locale ?? 'en' }
+      const messageId = requestId
+        ? keyedThreadMessageId(actor, targetSessionId, requestId)
+        : undefined
+
+      await planQuestion(actor, targetSessionId, messageId)
+    }
   } catch (error) {
     if (error instanceof AppError && error.code.startsWith('bot_question_'))
       return { refusal: error.message }

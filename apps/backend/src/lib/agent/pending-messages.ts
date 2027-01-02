@@ -160,6 +160,8 @@ export async function enqueuePendingUserMessage(
           if ok and type(item) == 'table' and ((item.source == 'app' or item.computerWait) and 'app ' .. tostring(item.id)
             or item.source == 'agent.thread' and type(item.metadata) == 'table'
             and item.metadata.botTopicRelay and 'bot-topic ' .. tostring(item.id)
+            or item.source == 'agent.thread' and string.sub(tostring(item.id), 1, 15) == 'thread-message-'
+            and 'thread ' .. tostring(item.id)
             or item.heldMessage and 'held ' .. tostring(item.id)
             or item.rehearsal and 'rehearsal ' .. tostring(item.id)
             or item.routineRecovery and 'routine-recovery ' .. tostring(item.id)

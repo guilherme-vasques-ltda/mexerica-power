@@ -4,6 +4,7 @@ import Redis from 'ioredis'
 import { Collection, ObjectId } from 'mongodb'
 
 import { config } from '@/config'
+import { startTriggerOrConversationTurn } from '@/lib/agent/conversation-turn'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { answerDecision } from '@/lib/agent/decision-answer'
 import { authenticateCliToken, cliTokens, mintCliToken } from '@/lib/identity/cli-tokens'
@@ -41,7 +42,7 @@ import { teamRuntimeFallbacks } from '@/models'
 import { agent } from '@/routes/agent'
 import { preparePreviewTurn } from '@/routes/agent/chat-preview-prepare'
 import { acceptClientTail } from '@/routes/agent/chat-validate'
-import { createAgentRun } from '@/routes/agent/run-registry'
+import { agentRuns, createAgentRun, registerAgentRun } from '@/routes/agent/run-registry'
 
 import { askBot, planQuestion } from './ask'
 import { eraseQuestionStarts, stampBotPass } from './stamp'
@@ -64,6 +65,7 @@ const actor = (sessionId: string) => ({ sessionId, userId, teamId, locale: 'pt-B
 const owner = { userId, teamId }
 const metadata = new Map<string, MessageMetadata>()
 const delivered: MessageMetadata[] = []
+const simulatedSends = new Set<string>()
 const reports: string[] = []
 const app = new Hono().route('/agent', agent).onError(errorHandler)
 let token: string
@@ -87,8 +89,10 @@ const useChatRuntime = useConversationChatRoute({
   },
 })
 
-useConversationTurn({
-  startConversationTurn: async (_data, target, _text, _source, mark) => {
+const useDelivery = useConversationTurn({
+  startConversationTurn: async (data, target, _text, _source, mark) => {
+    if (simulatedSends.has(data.messageId)) return { status: 'queued', run: Promise.resolve() }
+    simulatedSends.add(data.messageId)
     delivered.push(mark)
     metadata.set(target.sessionId, mark)
     onDelivery?.(mark)
@@ -100,6 +104,7 @@ useConversationTurn({
     metadata.set(target.sessionId, mark)
   },
 })
+
 useThreadQueue({
   enqueueTaskReport: async (id) => {
     reports.push(id)
@@ -314,6 +319,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
     beforeEach(async () => {
       offline = false
       onDelivery = undefined
+      simulatedSends.clear()
       delivered.length = 0
       reports.length = 0
       metadata.clear()
@@ -341,7 +347,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
         agentMessages().deleteMany({ sessionId: { $in: [a, b, c, d, e, helper, plain, berga] } }),
         botDeletions().deleteMany({ teamId }),
         taskReports().deleteMany({ teamId }),
-        clearPendingUserMessages(userId, d),
+        ...[a, b, c, d, e, helper].map((id) => clearPendingUserMessages(userId, id)),
         eraseQuestionUsage({ teamId }),
         eraseQuestionStarts({ teamId }),
       ])
@@ -502,7 +508,23 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
             return
           }
 
-          await send(from, to)
+          const key = crypto.randomUUID()
+          const first = await sendAgentThreadMessage(
+            actor(from),
+            to,
+            'Can you help?',
+            undefined,
+            key,
+          )
+          const replay = await sendAgentThreadMessage(
+            actor(from),
+            to,
+            'Can you help?',
+            undefined,
+            key,
+          )
+
+          expect(replay.messageId).toBe(first.messageId)
           expect(metadata.get(to)?.botPass).toMatchObject({
             passes: next,
             waiting: reply ? [] : [{ asker: askingBot, conversationId: from, passes: next }],
@@ -607,7 +629,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
         expect(lateReplies).toBeGreaterThan(0)
         expect(replayed).toBeGreaterThanOrEqual(4)
       },
-      15_000,
+      60_000,
     )
 
     test('additional messages and repeated receipts on the same turn only raise its agent count', async () => {
@@ -1138,6 +1160,217 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
         { id: crypto.randomUUID(), metadata: original },
       ])
       await expectRefusal(d, c, 'passes')
+    })
+
+    function keyedTool(from: string, to: string, requestId = crypto.randomUUID()) {
+      const tools = threadToolModule({ publish: () => Promise.resolve() }).handlers(actor(from))
+
+      return () =>
+        tools.send_message_to_thread!({
+          label: 'Ask',
+          threadId: to,
+          prompt: 'One keyed message',
+          requestId,
+        })
+    }
+
+    async function withBusyTargets(targets: string[], body: () => Promise<void>) {
+      const redisWasEnabled = config.redis.enabled
+      const client = process.env.TEST_REDIS_URL ? new Redis(process.env.TEST_REDIS_URL) : undefined
+
+      if (client) {
+        config.redis.enabled = true
+        useRedisClient({ redisEnabled: () => true, withRedis: async (op) => op(client) })
+      }
+      const runs = targets.map((id) => createAgentRun(userId, id, crypto.randomUUID()))
+
+      for (const run of runs) registerAgentRun(run)
+      useDelivery({ startConversationTurn: startTriggerOrConversationTurn })
+      try {
+        await body()
+      } finally {
+        for (const run of runs) {
+          run.done = true
+          run.releaseOwnership()
+          agentRuns.delete(run.key)
+        }
+        await Promise.all(targets.map((id) => clearPendingUserMessages(userId, id)))
+        config.redis.enabled = redisWasEnabled
+        client?.disconnect()
+        useRedisClient()
+        useDelivery()
+      }
+    }
+
+    test('retrying the first keyed reply leaves the second free reply intact', async () => {
+      await sendTwoQuestions(false)
+      await withBusyTargets([c], async () => {
+        const first = keyedTool(d, c)
+
+        expect(await first()).toMatchObject({ structuredContent: { status: 'queued' } })
+        expect(await first()).toMatchObject({ structuredContent: { status: 'queued' } })
+        expect((await row(d))?.mexericaBotPass?.waiting).toHaveLength(1)
+        expect(await keyedTool(d, c)()).toMatchObject({ structuredContent: { status: 'queued' } })
+        expect(await first()).toMatchObject({ structuredContent: { status: 'queued' } })
+        expect(await keyedTool(d, c)()).toMatchObject({ isError: true })
+        expect(await drainPendingUserMessages(userId, c)).toHaveLength(2)
+      })
+    })
+
+    test('retrying a keyed question at the daily limit charges once and can target another Agent', async () => {
+      config.mexericaBotQuestions.perDay = 1
+      const key = crypto.randomUUID()
+
+      await withBusyTargets([b, c], async () => {
+        const first = keyedTool(a, b, key)
+
+        expect(await first()).toMatchObject({ structuredContent: { status: 'queued' } })
+        expect(await first()).toMatchObject({ structuredContent: { status: 'queued' } })
+        expect(await usage().findOne({ teamId, botId: a })).toHaveProperty('count', 1)
+        config.mexericaBotQuestions.perDay = 2
+        expect(await keyedTool(a, c, key)()).toMatchObject({
+          structuredContent: { status: 'queued' },
+        })
+        expect(await usage().findOne({ teamId, botId: a })).toHaveProperty('count', 2)
+        expect(await drainPendingUserMessages(userId, b)).toHaveLength(1)
+        expect(await drainPendingUserMessages(userId, c)).toHaveLength(1)
+      })
+    })
+
+    test('simultaneous attempts with one key charge once and park one message', async () => {
+      await withBusyTargets([b], async () => {
+        const send = keyedTool(a, b)
+        const results = await Promise.all([send(), send()])
+
+        expect(results.map(({ structuredContent }) => structuredContent)).toEqual([
+          expect.objectContaining({ status: 'queued' }),
+          expect.objectContaining({ status: 'queued' }),
+        ])
+        expect(await usage().findOne({ teamId, botId: a })).toHaveProperty('count', 1)
+        expect(await drainPendingUserMessages(userId, b)).toHaveLength(1)
+      })
+    })
+
+    test.each(['question', 'reply'])(
+      'a definitive keyed %s failure refunds, and the same key can retry',
+      async (kind) => {
+        const reply = kind === 'reply'
+
+        if (reply) await chain()
+        const from = reply ? d : a
+        const to = reply ? c : b
+
+        await withBusyTargets([to], async () => {
+          const send = keyedTool(from, to)
+
+          offline = true
+          expect(await send()).toMatchObject({ isError: true })
+          if (reply) expect((await row(from))?.mexericaBotPass?.waiting).toHaveLength(1)
+          else expect(await usage().findOne({ teamId, botId: from })).toHaveProperty('count', 0)
+          offline = false
+          expect(await send()).toMatchObject({ structuredContent: { status: 'queued' } })
+          expect(await send()).toMatchObject({ structuredContent: { status: 'queued' } })
+          expect(await drainPendingUserMessages(userId, to)).toHaveLength(1)
+        })
+      },
+    )
+
+    test('an error after the queue accepted a keyed message keeps the debit and the delivery', async () => {
+      config.mexericaBotQuestions.perDay = 1
+      await withBusyTargets([b], async () => {
+        const send = keyedTool(a, b)
+
+        useDelivery({
+          startConversationTurn: async (...args) => {
+            await startTriggerOrConversationTurn(...args)
+            throw new Error('The queue result was lost')
+          },
+        })
+        expect(await send()).toMatchObject({ isError: true })
+        expect(await send()).toMatchObject({ structuredContent: { status: 'queued' } })
+        expect(await usage().findOne({ teamId, botId: a })).toHaveProperty('count', 1)
+        expect(await drainPendingUserMessages(userId, b)).toHaveLength(1)
+      })
+    })
+
+    test('a new process can retry after the debit committed but the sender stopped before delivery', async () => {
+      config.mexericaBotQuestions.perDay = 1
+      const key = crypto.randomUUID()
+
+      await withBusyTargets([b], async () => {
+        const child = Bun.spawn(
+          [
+            process.execPath,
+            '--preload',
+            './src/test-preload.ts',
+            '-e',
+            `
+            import { config } from '@/config'
+            import { keyedThreadMessageId } from '@/lib/agent/thread-bridge'
+            import { connectDb } from '@/lib/db'
+            import { askBot } from '@/mexerica/bot-questions/ask'
+
+            const [userId, teamId, sessionId, target, key] = process.argv.slice(1)
+            const actor = { userId, teamId, sessionId, locale: 'en' }
+
+            await connectDb()
+            config.mexericaBotQuestions.enabled = true
+            config.mexericaBotQuestions.perDay = 1
+            await askBot(actor, target, () => process.exit(75), undefined, keyedThreadMessageId(actor, target, key), true)
+          `,
+            userId,
+            teamId,
+            a,
+            b,
+            key,
+          ],
+          { stdout: 'ignore', stderr: 'pipe' },
+        )
+        const [exit, stderr] = await Promise.all([child.exited, new Response(child.stderr).text()])
+
+        expect({ exit, stderr }).toEqual({ exit: 75, stderr: '' })
+        expect(await usage().findOne({ teamId, botId: a })).toHaveProperty('count', 1)
+        expect(await drainPendingUserMessages(userId, b)).toEqual([])
+        expect(await keyedTool(a, b, key)()).toMatchObject({
+          structuredContent: { status: 'queued' },
+        })
+        expect(await drainPendingUserMessages(userId, b)).toHaveLength(1)
+        expect(await usage().findOne({ teamId, botId: a })).toHaveProperty('count', 1)
+      })
+    })
+
+    test('a keyed retry at quota still goes through the reserved Agent approval', async () => {
+      config.mexericaBotQuestions.perDay = 1
+      const key = crypto.randomUUID()
+      const text = 'One keyed message'
+      const ask = spyOn({ approve: () => Promise.resolve('approved' as const) }, 'approve')
+      const deps = { ask, language: () => Promise.resolve('en' as const) }
+
+      await agentConversations().updateOne({ sessionId: a }, { $set: { reservedFromBots: true } })
+      await withBusyTargets([b], async () => {
+        expect(await threadShareGate(actor(a), b, text, deps, key)).toEqual({ approved: true })
+        await sendAgentThreadMessage(actor(a), b, text, true, key)
+        expect(await threadShareGate(actor(a), b, text, deps, key)).toEqual({ approved: true })
+        expect(ask).toHaveBeenCalledTimes(2)
+        await sendAgentThreadMessage(actor(a), b, text, true, key)
+        expect(await usage().findOne({ teamId, botId: a })).toHaveProperty('count', 1)
+        expect(await drainPendingUserMessages(userId, b)).toHaveLength(1)
+      })
+    })
+
+    test('a duplicate of an accepted send still checks access and never refunds it', async () => {
+      await withBusyTargets([b], async () => {
+        const send = keyedTool(a, b)
+
+        expect(await send()).toMatchObject({ structuredContent: { status: 'queued' } })
+        offline = true
+        expect(await send()).toMatchObject({ structuredContent: { status: 'queued' } })
+        offline = false
+        await agentConversations().updateOne({ sessionId: b }, { $set: { userId: colleagueId } })
+        expect(await send()).toMatchObject({ isError: true })
+        expect(await usage().findOne({ teamId, botId: a })).toHaveProperty('count', 1)
+        expect(await drainPendingUserMessages(userId, b)).toHaveLength(1)
+      })
     })
 
     test('replaying a question on the same turn on another replica cannot restore a spent reply', async () => {

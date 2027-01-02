@@ -92,3 +92,16 @@ export async function questionRefusalLines(
     text: refusalText(language, entry, entry.targetBotId && names.get(entry.targetBotId)),
   }))
 }
+
+export async function throwDeliveryRefusal(
+  error: unknown,
+  targetId: string,
+  targetBotId: string,
+  source: AgentConversation,
+): Promise<never> {
+  if (error instanceof AppError && error.code === 'thread_target_unknown')
+    throw await refuse(source, targetId, 'unknown')
+  if (error instanceof AppError && error.code === 'thread_target_unavailable')
+    throw await refuse(source, targetId, 'unavailable', { targetBotId, cause: error })
+  throw error
+}
