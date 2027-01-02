@@ -1,17 +1,117 @@
-// Bench only, never merged: compiles and runs vigia.swift.
-import { spawnSync } from 'node:child_process'
+// Bench only, never merged: the guard of main against the one of the branch, driven as the app does.
+import { execFileSync, spawn, spawnSync } from 'node:child_process'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
+import { createInterface } from 'node:readline'
 
 const pasta = path.resolve(process.argv[process.argv.indexOf('--saida') + 1])
 mkdirSync(pasta, { recursive: true })
-const programa = path.join(pasta, 'vigia')
-const feito = spawnSync('swiftc', ['-O', path.join(import.meta.dirname, 'vigia.swift'), '-o', programa], { encoding: 'utf8' })
-let texto = feito.stderr
-if (feito.status === 0) {
-  const rodada = spawnSync(programa, [], { encoding: 'utf8', timeout: 1_200_000 })
-  texto += rodada.stdout + rodada.stderr + `saida ${rodada.status}\n`
+let texto = ''
+const diz = (linha) => { console.log(linha); texto += linha + '\n'; writeFileSync(path.join(pasta, 'prova.log'), texto) }
+const espera = (ms) => new Promise((r) => setTimeout(r, ms))
+const agora = () => Number(process.hrtime.bigint())
+const aqui = import.meta.dirname
+const bin = (nome) => path.join(pasta, nome)
+for (const [nome, fonte] of [['campo', path.join(aqui, 'campo.swift')], ['antes', path.join(aqui, 'guard-antes.swift')], ['depois', path.resolve(aqui, '../../../local-runtime/skyberga-guard.swift')]]) {
+  const r = spawnSync('swiftc', ['-O', fonte, '-o', bin(nome)], { encoding: 'utf8' })
+  if (r.status) { diz(r.stderr.split('\n').filter((l) => l.includes('error')).join('\n')); process.exit(1) }
+  diz(`ok compila ${nome}`)
 }
-console.log(texto)
-writeFileSync(path.join(pasta, 'prova.log'), texto)
-process.exit(feito.status)
+const filhos = new Set()
+function guarda(qual) {
+  const p = spawn(bin(qual), ['/usr/bin/true'], { stdio: ['pipe', 'pipe', 'inherit'] })
+  filhos.add(p)
+  const vistos = []
+  const esperando = new Map()
+  let id = 0
+  createInterface({ input: p.stdout }).on('line', (l) => {
+    const m = { ...JSON.parse(l), quando: agora() }
+    vistos.push(m)
+    if (m.kind === 'ack') esperando.get(m.id)?.(m)
+  })
+  const manda = (m) => p.stdin.write(JSON.stringify(m) + '\n')
+  const bate = setInterval(() => manda({ op: 'heartbeat' }), 150)
+  let generation = 0
+  return {
+    p, vistos, manda,
+    pede: (m) => new Promise((r) => { esperando.set(++id, r); manda({ ...m, id }) }),
+    fase: (phase, live) => manda({ op: 'scope', sessionId: 's', generation: ++generation, phase, personStarted: true, live }),
+    fecha: async () => { clearInterval(bate); const de = agora(); const fim = new Promise((r) => p.once('exit', r)); p.stdin.end(); await fim; filhos.delete(p); return (agora() - de) / 1e6 },
+  }
+}
+const uso = (pid) => execFileSync(bin('campo'), ['uso', String(pid)], { encoding: 'utf8' }).split(' ').map(Number)
+async function gasto(nome, qual, { live, mexe, fase = 'idle' }) {
+  const g = guarda(qual)
+  await espera(500); g.fase(fase, live); await espera(1500)
+  const mao = mexe ? spawn(bin('campo'), ['mexe', '14']) : null
+  await espera(1000)
+  const a = uso(g.p.pid); await espera(10_000); const b = uso(g.p.pid)
+  const s = (b[2] - a[2]) / 1e9
+  diz(`ok gasto ${nome} ${qual}: ${((b[0] - a[0]) / s * 100).toFixed(3)}% de um nucleo, ${((b[1] - a[1]) / s).toFixed(0)} acordadas/s, toque ${g.vistos.find((m) => m.kind === 'health')?.tapActive}`)
+  if (mao) await new Promise((r) => (mao.exitCode === null ? mao.once('exit', r) : r()))
+  await g.fecha()
+}
+const campo = spawn(bin('campo'), ['campo'], { stdio: ['pipe', 'pipe', 'inherit'] })
+const falas = []
+let proxima = null
+createInterface({ input: campo.stdout }).on('line', (l) => (proxima ? (proxima(l), (proxima = null)) : falas.push(l)))
+const ouve = () => new Promise((r) => (falas.length ? r(falas.shift()) : (proxima = r)))
+const muda = async (on) => { const r = ouve(); campo.stdin.write(on ? '1\n' : '0\n'); return (await r).split(' ').map(Number) }
+await ouve()
+const resumo = (v) => { const o = [...v].sort((a, b) => a - b); return o.length ? `mediana ${o[o.length >> 1].toFixed(1)}, pior ${o.at(-1).toFixed(1)} ms` : 'nenhum' }
+
+for (const [nome, fase, live] of [['Live ligado', 'idle', true], ['pedido em curso', 'observing', false], ['parada', 'idle', false]])
+  for (const qual of ['antes', 'depois']) {
+    const g = guarda(qual); await espera(500)
+    const t = []; let certo = 0, ligou = 0
+    for (let i = 0; i < 20; i++) {
+      g.fase(fase, live); await espera(120 + i * 3)
+      const n = g.vistos.length; const [, on, quando] = await muda(true); ligou += on
+      await espera(250)
+      const e = g.vistos.slice(n).find((m) => m.kind === 'event' && m.event.type === 'secureInput')
+      if (e) { certo++; t.push((e.quando - quando) / 1e6) }
+      await muda(false); await espera(120)
+    }
+    diz(`ok senha ${nome} ${qual}: avisou ${certo} de 20 (campo ligou ${ligou}), ${resumo(t)}`)
+    await g.fecha()
+  }
+{
+  const g = guarda('depois'); await espera(500)
+  let negou = 0, vezes = 0, ligou = 0, leitura = 0, livre = 0; const t = []
+  for (let volta = 0; volta < 3; volta++) for (let d = 0; d <= 60; d += 5) {
+    g.fase('idle', false); await espera(300)
+    const [, on] = await muda(true); ligou += on; await espera(d)
+    const de = agora(); const r = await g.pede({ op: 'live', on: true }); t.push((r.quando - de) / 1e6)
+    vezes++; if (!r.ok && g.vistos.findLast((m) => m.kind === 'health')?.secureInput) negou++
+    const s = JSON.parse(execFileSync(bin('depois'), ['--surface'], { encoding: 'utf8' }) || '{}'); if (s.secureInput) leitura++
+    await muda(false); await espera(150)
+    if ((await g.pede({ op: 'live', on: true })).ok) livre++
+  }
+  diz(`ok saida do repouso 0 a 60 ms: negou ${negou} de ${vezes} (campo ligou ${ligou}), leitura da janela disse senha ${leitura}, sem senha liberou ${livre}, resposta ${resumo(t)}`)
+  await g.fecha()
+}
+for (const qual of ['antes', 'depois']) {
+  const g = guarda(qual); await espera(500); const t = []; let certo = 0
+  for (let i = 0; i < 20; i++) {
+    g.fase('observing', false); await espera(300 + i * 3); const n = g.vistos.length
+    const quando = Number(execFileSync(bin('campo'), ['tecla'], { encoding: 'utf8' }).split(' ')[1]); await espera(150)
+    const e = g.vistos.slice(n).find((m) => m.kind === 'event' && m.event.type === 'takeover'); if (e) { certo++; t.push((e.quando - quando) / 1e6) }
+  }
+  diz(`ok parada por tecla ${qual}: ${certo} de 20, ${resumo(t)}`)
+  g.fase('idle', false); await espera(400); const livres = []
+  for (let i = 0; i < 20; i++) {
+    const n = g.vistos.length; execFileSync(bin('campo'), ['tecla']); await espera(350)
+    const h = g.vistos.slice(n).filter((m) => m.kind === 'health'); const a = h.find((m) => m.human), b = h.findLast((m) => !m.human)
+    if (a && b) livres.push((b.quando - a.quando) / 1e6)
+  }
+  diz(`ok pessoa soltou, parada ${qual}: ${livres.length} de 20, ${resumo(livres)}`)
+  diz(`ok fecha ${qual}: ${(await g.fecha()).toFixed(0)} ms`)
+}
+campo.stdin.end()
+for (let r = 1; r <= 3; r++) {
+  for (const qual of ['antes', 'depois']) await gasto(`(${r}) parada`, qual, { live: false })
+  for (const qual of ['antes', 'depois']) await gasto(`(${r}) parada com mouse`, qual, { live: false, mexe: true })
+  for (const qual of ['antes', 'depois']) await gasto(`(${r}) Live ligado`, qual, { live: true })
+}
+diz('saida 0')
+process.exit(0)
