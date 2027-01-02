@@ -5,7 +5,7 @@ description: The kinds of runtime a Mexerica conversation can run on — develop
 tags: [backend, runtimes, devices, boxes, tunnel]
 verified:
   - by: openwiki/0.9.0
-    at: 2027-01-02T03:59:40.905Z
+    at: 2027-01-02T04:05:49.362Z
 sources:
   - id: openwiki-source-41f70fa63055b8ed317d0176
     resource: repo://apps/backend/src/config/box.ts
@@ -80,15 +80,15 @@ A team also has a default agent provider for new conversations
 ## Devices
 
 An [embedded engine](../desktop/local-runtime.md#embedded-engine) report
-identifies a particular installation on the owner's computer. Unlike
-ordinary local references, its address requires an engine instance ID.
-The server validates reports against the enabled capability and platform.
+identifies a particular installation on the owner's computer. Unlike ordinary
+local references, its address requires an engine instance ID. The server
+validates reports against the enabled capability and platform.
 
-An `AgentDevice` (`lib/agent/devices/store.ts`) is one computer: owner
-`userId`, `deviceId`, label, platform and model, `allowLocalExec` (whether
-agents may run commands on it), the agents it currently runs, and optional
-`access` grants. A device signed in through a join token stores only the
-SHA-256 of its credential and the issue time.
+An `AgentDevice` (`lib/agent/devices/store.ts`) is one computer: owner `userId`,
+`deviceId`, label, platform and model, `allowLocalExec` (whether agents may run
+commands on it), the agents it currently runs, and optional `access` grants. A
+device signed in through a join token stores only the SHA-256 of its credential
+and the issue time.
 
 ### Joining
 
@@ -97,15 +97,15 @@ There are two ways for a machine to become a device:
 1. **Signed in as its owner** — Desktop or the CLI registers the computer with
    the person's own session.
 2. **Join token** (`lib/agent/devices/join-tokens.ts`) — one command on any
-   machine (`mexerica agent --join`) registers it as the issuer's device without a
-   browser. Tokens are prefixed `nbj_`, default to 15 minutes and at most
-   24 hours, and are single-use. The machine keeps a device credential (`nbx_`)
+   machine (`mexerica agent --join`) registers it as the issuer's device without
+   a browser. Tokens are prefixed `nbj_`, default to 15 minutes and at most 24
+   hours, and are single-use. The machine keeps a device credential (`nbx_`)
    that opens only its own runtime tunnel (plus its owner's vault endpoints) and
    can be revoked alone. A person's computer also stops when they sign out
    everywhere; a Box belongs to its team and has no owner session.
 
-`requireAuthOrDeviceCredential` (`routes/agent/router.ts`) enforces that a device
-credential is only accepted on `/agent/devices/<its id>/runtime-tunnel`.
+`requireAuthOrDeviceCredential` (`routes/agent/router.ts`) enforces that a
+device credential is only accepted on `/agent/devices/<its id>/runtime-tunnel`.
 
 ### The reverse tunnel
 
@@ -133,8 +133,8 @@ sequenceDiagram
   rather than serialized through Redis. The existing pub/sub path still carries
   frames between replicas and establishes the streams.
 - Desktop and browser video use binary frames only when the receiver opts in.
-  Older clients and hosts still exchange base64; cross-replica pub/sub also
-  uses base64. Control and agent transport remain text-only.
+  Older clients and hosts still exchange base64; cross-replica pub/sub also uses
+  base64. Control and agent transport remain text-only.
 - `local-runtime/socket.ts` exposes a stream as a WebSocket-shaped ACP socket,
   which is what `openab-acp-connect.ts` uses for `nuphos-device:` URLs.
 - `local-runtime/presence.ts`: presence exists exactly while a tunnel socket is
@@ -143,7 +143,8 @@ sequenceDiagram
 - `local-runtime/protocol.ts` defines the messages: what the device's agents
   advertise (providers, models, speed options), stream open/close, and frames.
 
-Local runtime ids look like `local_<userId>_<deviceId>[_<provider>[_<instanceId>]]`
+Local runtime ids look like
+`local_<userId>_<deviceId>[_<provider>[_<instanceId>]]`
 (`local-runtime/address.ts`); Claude Code's predate the others and carry no
 provider suffix. Each provider a computer runs is its own agent in the team's
 runtime list, visible only to its owner unless shared.
@@ -153,58 +154,62 @@ A personal CLI host can report a newer CLI as a manual update (`cliUpdate`, mode
 
 ### Machine memory
 
-When a computer's memory use is above its limit (70 to 95 percent, 90 by default),
-the server refuses new sessions on that computer; sessions already running go on.
-Desktop's composer holds sends while that memory hold applies.
+When a computer's memory use is above its limit (70 to 95 percent, 90 by
+default), the server refuses new sessions on that computer; sessions already
+running go on. Desktop's composer holds sends while that memory hold applies.
 
 ## Sharing a computer
 
-`computer-access.ts` evaluates the caller's rights and `computer-access-grants.ts`
-stores grants. `conversation-computer.ts` checks the conversation separately.
-A person without `use` access to the computer a conversation runs on is listed as
-needing it, and a member who manages that computer can grant it (`computerUseGap`
-in `conversation-computer.ts`).
+`computer-access.ts` evaluates the caller's rights and
+`computer-access-grants.ts` stores grants. `conversation-computer.ts` checks the
+conversation separately. A person without `use` access to the computer a
+conversation runs on is listed as needing it, and a member who manages that
+computer can grant it (`computerUseGap` in `conversation-computer.ts`).
 
 ## Boxes
 
 A Box (`box-instabox.ts`) is a cloud machine Mexerica orders on **instabox** for
-a person. It joins as that person's device with a one-time token and then behaves
-like any other computer of theirs. Details:
+a person. It joins as that person's device with a one-time token and then
+behaves like any other computer of theirs. Details:
 
 - With `MEXERICA_BOX_TEAM_ACCOUNT_ONLY=true`, the team must connect its own
   account in Settings → Integrations before creating a Box. Without that switch
   (the default), the deployment account is also an option. See
   `apps/backend/src/mexerica/box-team-account.ts`. Boxes are created with
-  `vault: false` so none of the account's secrets reach it (`apps/backend/src/lib/agent/devices/box-instabox-create.ts` L136).
+  `vault: false` so none of the account's secrets reach it
+  (`apps/backend/src/lib/agent/devices/box-instabox-create.ts`).
 - The row stores only which machine it is; state comes from instabox and from
   device presence, so a machine instabox paused on its own is seen, and woken,
   like one Mexerica paused.
 - vCPUs count against a team limit (`box-vcpu.ts`, `box-instabox-limit.ts`).
 - **Waking** (`box-wake.ts`): a send to an offline Box queues and the Box is
-  resumed in the background (at most once a minute); the session queue starts the
-  turn once the Box is back. A Box the team's vCPU limit cannot resume is refused
-  immediately with `402` instead of queueing forever.
+  resumed in the background (at most once a minute); the session queue starts
+  the turn once the Box is back. A Box the team's vCPU limit cannot resume is
+  refused immediately with `402` instead of queueing forever.
 - Updates restart the host on the newest CLI (`box-updating.ts`,
   `box-update-sweep.ts`); free/idle Boxes are swept (`box-free-sweep.ts`).
-- Before removing a Box or its team, the server checks that Vault items
-  retain a [personal reader](data-model-and-persistence.md#linking-a-computer).
-  A blocked deletion changes nothing and names no member; the Vault owner must
-  verify a copy on a personal device before the person retries (`vault_box_in_use`).
+- Before removing a Box or its team, the server checks that Vault items retain a
+  [personal reader](data-model-and-persistence.md#linking-a-computer). A blocked
+  deletion changes nothing and names no member; the Vault owner must verify a
+  copy on a personal device before the person retries (`vault_box_in_use`).
 - Deleting a Box deletes the machine and its disks; a failed kill is logged with
   the machine to clean up by hand.
 
-Deletion also checks provider confirmation; see `apps/backend/src/mexerica/instabox-confirm-delete.ts`.
+Deletion also checks provider confirmation; see
+`apps/backend/src/mexerica/instabox-confirm-delete.ts`.
 
 Agents can manage Boxes themselves with the `list_boxes`, `create_box` and
 `update_box` tools.
 
 A Box host can update one agent CLI without restarting the other agents
-(`method: 'agentUpdate'`). An update of the Nuphos runtime alone (`target`
+(`method: 'agentUpdate'`). An update of the Mexerica runtime alone (`target`
 `runtime`) does not update the agent CLIs.
 
 ## Related
 
 - The device side of the tunnel and the local OpenAB bundle:
-  [Desktop local runtime](../desktop/local-runtime.md) and [CLI](../clients/cli.md).
+  [Desktop local runtime](../desktop/local-runtime.md) and
+  [CLI](../clients/cli.md).
 - What runs inside a runtime: [Runtime image](../runtime/runtime-image.md).
-- Registering a self-hosted runtime: [Self-hosting](../operations/self-hosting-deployment.md).
+- Registering a self-hosted runtime:
+  [Self-hosting](../operations/self-hosting-deployment.md).

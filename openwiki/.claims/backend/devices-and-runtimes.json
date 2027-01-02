@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:b87b453edcae724dbb96b1b825c1b9e3032dc51aaa8e41f88ad37b35479dcb6b",
+  "pageVersion": "sha256:851f1dbc0958e98a7fcefbd7bef05f3bf0e5cefbb3d0446c74f9832a54df6aab",
   "claims": [
     {
       "id": "claim_a223af2d5c0443e2a982a5dfb2443bcd",
@@ -166,7 +166,7 @@
     },
     {
       "id": "claim_5c2417e53268160a8b6b175328a6fa",
-      "statement": "A Box host can update one agent CLI without restarting the others (`method: 'agentUpdate'`), and a `runtime` update updates Nuphos alone, leaving the agent CLIs as they are.",
+      "statement": "A Box host can update one agent CLI without restarting the others (`method: 'agentUpdate'`), and a `runtime` update updates the Mexerica runtime alone, leaving the agent CLIs as they are.",
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/box-update.ts#L1-L8",
@@ -287,6 +287,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2027-01-02T03:59:40.905Z"
+    "at": "2027-01-02T04:05:49.362Z"
   }
 }
