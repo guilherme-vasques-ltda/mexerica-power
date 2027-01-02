@@ -17,6 +17,7 @@ export type StreamPurpose =
   | 'cua'
   | 'browser'
   | 'browserView'
+  | 'managedBrowser'
   | 'vnc'
   | 'instances'
   | 'deviceApps'
@@ -71,6 +72,7 @@ export function binaryFrame(s: string, bytes: Buffer): Buffer {
 /** Lists only the agents running right now; the owner sees exactly these. */
 export type LocalRuntimeTunnelStatus = {
   localCua?: boolean
+  managedBrowser?: 'available' | 'missing' | 'unsafe' | 'disabled'
   chromeProfileV1?: boolean
   macPidInputV1?: boolean
   /** This Desktop draws HTML screens as PNGs. */

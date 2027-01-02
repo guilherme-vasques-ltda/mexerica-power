@@ -1,7 +1,7 @@
 import { deviceAccessDeps } from '@/lib/agent/devices/box-access'
 import { dispatchNestedExec } from '@/lib/agent/devices/dispatch'
 import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence'
-import { requireShellAccess } from '@/lib/agent/devices/manage-access'
+import { requireCommandManager } from '@/lib/agent/devices/manage-access'
 
 import { stockBinding } from '../sandbox/stock'
 import { nestedAllowed } from './command'
@@ -14,7 +14,7 @@ type Request = Computer & { command: string; timeoutMs: number; expectedStockBin
 const receipt = 'mexerica-sandbox-v1'
 const live = {
   member: deviceAccessDeps.role,
-  manage: requireShellAccess,
+  manage: requireCommandManager,
   binding: stockBinding,
   online: async (owner: string, id: string) =>
     (await runtimePresenceStore().get(owner, id))?.status?.localExec === true,

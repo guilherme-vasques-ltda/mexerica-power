@@ -1,12 +1,12 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { guardStream } from '../../mexerica/vault-totp/capture-guard.ts'
 
+import type { DeviceMetrics } from '../../../src/api/device-types.ts'
+import type { ProjectFolderKeeper } from '../../mexerica/project-bot-folder/transport.ts'
 import type { LocalAgentProvider } from './agent-cli.ts'
 import type { ProjectMemoryReader } from './project-transport.ts'
 import type { RuntimeTaskActivity } from './sleep-prevention.ts'
 import type { LocalRuntimeTunnelStatus, StreamPurpose, TunnelPurpose } from './tunnel-protocol.ts'
-import type { ProjectFolderKeeper } from '../../mexerica/project-bot-folder/transport.ts'
-import type { DeviceMetrics } from '../../../src/api/device-types.ts'
 
 export type SocketEvent = { data?: unknown; code?: number }
 export type SocketLike = {
@@ -41,6 +41,7 @@ export type TunnelClientDeps = {
   /** Computer Use, only where the Codex App can provide it. */
   connectCua?: () => SocketLike
   connectBrowser?: () => SocketLike
+  connectManagedBrowser?: () => SocketLike
   /** A phone watching one of a conversation's dock browser tabs (`browser-view.ts`). */
   connectBrowserView?: () => SocketLike
   connectVnc?: () => SocketLike
@@ -87,6 +88,7 @@ export function connectLocalStream(
     download: deps.connectDownload,
     cua: deps.connectCua,
     browser: deps.connectBrowser,
+    managedBrowser: deps.connectManagedBrowser,
     browserView: deps.connectBrowserView,
     vnc: deps.connectVnc,
     deviceApps: deps.connectDeviceApps,

@@ -55,3 +55,22 @@ Com o pacote público no GHCR, o `pull` funciona sem autenticação; em registro
 - A imagem não é assinada: a assinatura sem chave do fluxo herdado depende do GitHub Actions. A integridade vem do digest, conferido pelo script e no servidor, e cada imagem leva a proveniência e a lista de componentes que o BuildKit gera.
 - A imagem não baixa nada das releases da origem. O host de dispositivo (`nuphos agent`, usado quando o contêiner recebe `NUPHOS_JOIN_TOKEN`) é montado do mesmo commit: `montar-imagem.sh` prepara o pacote do runtime local do Desktop para cada arquitetura e o entrega ao Dockerfile como o contexto `nuphos-agent`. Um `docker build` sem esse contexto gera uma imagem sem o host, que recusa a partida com token e funciona no resto.
 - O backend lê as releases `runtime-vX.Y.Z` de `MEXERICA_RELEASES_REPOSITORY` para oferecer atualização. Em repositório público a leitura funciona sem token; `MEXERICA_RELEASES_TOKEN` (token fine-grained com Contents read-only) é opcional e útil para evitar limites de taxa da API do GitHub ou ao apontar para um fork privado.
+
+## Ensaio do navegador do Agente
+
+Nas imagens com host de dispositivo, o Chromium usa o usuário sem privilégios da imagem. O navegador fica desligado por padrão. Em uma bancada isolada, defina `MEXERICA_MANAGED_BROWSER=on` no servidor e no host gerenciado, e reinicie os dois. O host só anuncia a capacidade depois de conferir o vínculo reservado ao Agente e verificar namespaces de processo e seccomp no Chromium real. Se o ambiente impedir o isolamento, a conversa recebe o motivo da indisponibilidade. Para desligar, remova a variável ou use `MEXERICA_MANAGED_BROWSER=off` e reinicie os dois serviços. Desligar o navegador não libera controle humano do computador.
+
+Para verificar cada artefato local antes de publicar, execute a partir da raiz deste repositório e substitua `runtime:local` pela imagem final:
+
+```sh
+smoke_dir="$(mktemp -d)"
+bun build apps/runtime/test/managed-browser-smoke.ts --target=node --outfile="$smoke_dir/browser.mjs"
+chmod 755 "$smoke_dir"
+chmod 644 "$smoke_dir/browser.mjs"
+docker run --rm --network=none --cap-drop=ALL --security-opt=no-new-privileges \
+  --mount "type=bind,src=$smoke_dir/browser.mjs,dst=/tmp/browser.mjs,readonly" \
+  --entrypoint node runtime:local /tmp/browser.mjs
+rm -r "$smoke_dir"
+```
+
+Repita no mesmo perfil de isolamento e na mesma arquitetura em que cada provedor roda. Anote provedor, arquitetura, resultado e motivo de indisponibilidade. O ensaio usa a conexão interna do navegador, duas conversas fictícias e um destino local recusado. A imagem pode passar no teste do binário e o provedor ainda recusar namespaces de usuário. Nesse caso, o host mantém o navegador indisponível.

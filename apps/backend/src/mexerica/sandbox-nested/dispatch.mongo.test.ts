@@ -9,6 +9,7 @@ import { createLocalTunnelBus } from '@/lib/agent/devices/local-runtime/bus'
 import { attachRuntimeTunnel } from '@/lib/agent/devices/local-runtime/holder'
 import { createMemoryPresenceStore } from '@/lib/agent/devices/local-runtime/presence'
 import { closeDb, connectDb, db } from '@/lib/db'
+import { permitsManagedBrowserStream } from '@/mexerica/managed-browser/policy'
 
 import { STOCK_OFFER, stockMachines, stockOrders } from '../cloud-stock/store'
 import { stockBinding } from '../sandbox/stock'
@@ -73,7 +74,13 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
         },
         close: () => {},
       },
-      { ...deps, isMember: async () => true, heartbeatMs: 60_000 },
+      {
+        ...deps,
+        isMember: async () => true,
+        heartbeatMs: 60_000,
+        permitsPurpose: (team, purpose, internalExec) =>
+          permitsManagedBrowserStream(device, team, purpose, internalExec),
+      },
     )
 
     try {
