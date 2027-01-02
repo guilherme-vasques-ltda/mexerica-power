@@ -1,13 +1,14 @@
 // What a Task reaches comes from the conversation above it (credentialSource). Leaving that
 // conversation must not widen it, and an agent may not move it to where it would reach more.
 import { dropOwnBypass, fullAccessSwitch, getSessionBypass } from '@/lib/agent/auto-mode/store'
+import { normalizeCredentialAccess } from '@/lib/agent/credential-normalize'
 import { noConversationCredentials } from '@/lib/agent/db/credential-access'
 import { credentialSourceOf } from '@/lib/agent/db/credential-source'
 import { isBot, NOT_A_BOT } from '@/lib/agent/db/read-state'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
-import { normalizeCredentialAccess } from '@/lib/agent/credential-normalize'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 import { choicesInForce, inheritConnectionPolicies } from './connection-policy-store'
 import { legacyGmailAccount } from './gmail-accounts'
@@ -56,7 +57,7 @@ async function copyChoices(source: CredentialSource, sessionId: string, teamId: 
       break
     } catch (error) {
       // The other release made the same rows first.
-      if ((error as { code?: unknown } | null)?.code !== 11000 || attempt === 3) throw error
+      if (!isDuplicateKey(error) || attempt === 3) throw error
     }
   await choices().deleteMany({ teamId, botId: sessionId, connection: { $nin: kept } })
 }

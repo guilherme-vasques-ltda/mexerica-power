@@ -1,6 +1,5 @@
-import { MongoServerError } from 'mongodb'
-
 import { db } from '@/lib/db'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 import { removeProjectDeliverables } from './deliverables/store'
 
@@ -73,7 +72,7 @@ export const mongoProjectStore: ProjectStore = {
 
       return true
     } catch (error) {
-      if (!session && error instanceof MongoServerError && error.code === 11000) return false
+      if (!session && isDuplicateKey(error)) return false
       throw error
     }
   },

@@ -3,8 +3,10 @@ import { config } from '@/config'
 import { getReadableConversation } from '@/lib/agent/db/conversations'
 import { agentMessages } from '@/lib/agent/db/shared'
 import { db } from '@/lib/db'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 import { sessionSealKeys } from '../whatsapp/session-crypto'
+
 import { liveGate } from './acks'
 import { botAccess } from './bot-access'
 import { mongoXLinkStore } from './links'
@@ -70,8 +72,6 @@ function ready() {
   return indexed
 }
 
-const duplicate = (error: unknown) => (error as { code?: unknown }).code === 11000
-
 const quota = () =>
   db().collection<{ _id: string; count: number; expiresAt: Date }>('mexerica_x_bot_quota')
 
@@ -99,7 +99,7 @@ async function take(id: string, limit: number, expiresAt: Date): Promise<boolean
     return taken !== null
   } catch (error) {
     // The bucket exists and is full: the upsert collided with it.
-    if (duplicate(error)) return false
+    if (isDuplicateKey(error)) return false
     throw error
   }
 }
@@ -134,7 +134,7 @@ export function mongoAckStore(): AckStore {
 
         return true
       } catch (error) {
-        if (duplicate(error)) return false
+        if (isDuplicateKey(error)) return false
         throw error
       }
     },
@@ -147,7 +147,7 @@ export function mongoAckStore(): AckStore {
 
         return claimed.modifiedCount === 1
       } catch (error) {
-        if (duplicate(error)) return false
+        if (isDuplicateKey(error)) return false
         throw error
       }
     },

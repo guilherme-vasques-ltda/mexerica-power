@@ -1,6 +1,7 @@
 // One GitHub account-rules document per member and team (`mexerica_github_account_rules`).
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 import type { GithubAccountRuleException, GithubAccountRules } from './resolve'
 
@@ -38,10 +39,6 @@ export async function getGithubAccountRules(
     exceptions: doc.exceptions,
     revision: doc.revision,
   }
-}
-
-function isDuplicateKey(error: unknown): boolean {
-  return typeof error === 'object' && error !== null && 'code' in error && error.code === 11000
 }
 
 /** Saves only when the revision shown matches the stored one; otherwise the caller reads it again. */
