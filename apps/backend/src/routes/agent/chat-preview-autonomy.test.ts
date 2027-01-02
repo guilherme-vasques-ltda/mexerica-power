@@ -13,6 +13,7 @@ import { portabilityDb } from '@/lib/test/runtime-portability-db'
 import { readPermissions } from '@/mexerica/berga/autonomy-read'
 
 import type { PreviewChatTurnArgs, PreviewRunState } from './chat-preview-run'
+import type { AgentDevice } from '@/lib/agent/devices/store'
 import type { PreviewWait } from '@/lib/claude-code-preview/decision-waiter'
 import type {
   OpenAbPermissionHandler,
@@ -72,7 +73,7 @@ const args = {
 } as unknown as PreviewChatTurnArgs & { signedIn: boolean }
 
 function ownClaudeEndpoint() {
-  const device = {
+  const device: AgentDevice = {
     userId: owner.userId,
     deviceId: 'computer',
     label: 'My computer',
