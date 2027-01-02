@@ -41,6 +41,8 @@ export type PreviewToolContext = {
   locale: string
   /** The agent the conversation runs on (`antigravity`, `codex`, …), when pinned. */
   agentRuntime?: string
+  /** The server-stored binding; never a tool argument. */
+  runtimeId?: string
   /** Whether the client driving this turn can run tools on the user's machine. */
   localTools?: boolean
   /** Whether that client draws the secure input card, as the phone apps do without local tools. */
@@ -101,4 +103,5 @@ export function mergeToolHandlers(
 export type PublishPreviewFrame = (
   ctx: Pick<PreviewToolContext, 'userId' | 'sessionId' | 'conversationOwnerUserId'>,
   frame: Record<string, unknown>,
+  executionId?: string,
 ) => Promise<void>

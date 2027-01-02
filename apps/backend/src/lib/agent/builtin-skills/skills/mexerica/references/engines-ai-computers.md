@@ -304,3 +304,7 @@ Available when connected to `https://api.mexerica.app` and enabled on the server
 - A Box does not include AI. The local purchase preview uses fictitious offers, never charges or opens a checkout, and is not available in the normal app. iPhone and Android show the linked computer's status only. There is no purchase or subscription command in the CLI.
 
 In Computers, each agent button shows the installed version when the computer reports it. On iPhone, a failed update shows the version still installed if available. You receive an email after adding a passkey when email delivery is configured.
+
+### Browser on an Agent-only cloud computer
+
+The temporary cloud browser is off by default. Where it is enabled on a cloud computer reserved for Agents, the Agent can open and read public pages and the conversation shows progress in words. You cannot take over the cloud computer, even if you own the conversation. Your own computer keeps its controls. For a sign-in, payment, or human check, continue separately on your own computer. The Agent ends that browser turn and its tabs close. If the cloud computer cannot start its isolated browser, it stops and tells you why.

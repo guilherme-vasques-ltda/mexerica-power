@@ -5,6 +5,7 @@ import { db } from '@/lib/db'
 import { getNuphosUserForCredential } from '@/lib/identity'
 
 import { stockDenial } from '@/mexerica/cloud-binding/gate'
+import { agentOnlyComputer } from '@/mexerica/managed-browser/policy'
 import { joinCloudMachine } from '@/mexerica/cloud-work/device'
 
 import {
@@ -101,7 +102,13 @@ export async function issueDeviceJoinToken(
 export async function redeemDeviceJoinToken(
   token: string,
   device: Pick<AgentDeviceRegistration, 'label' | 'platform' | 'model'>,
-): Promise<{ userId: string; deviceId: string; credential: string; box?: true } | null> {
+): Promise<{
+  userId: string
+  deviceId: string
+  credential: string
+  box?: true
+  agentOnly?: true
+} | null> {
   if (!token.startsWith(DEVICE_JOIN_TOKEN_PREFIX)) return null
   const now = new Date()
   const used = await joinTokens().findOneAndUpdate(
@@ -114,19 +121,23 @@ export async function redeemDeviceJoinToken(
   const credentialHash = hashDeviceSecret(credential)
 
   if (used.deviceId) {
-    // Since the token was made, the order, its install or its use may have changed.
-    if (used.stock) {
-      const box = await getAgentDevice(used.userId, used.deviceId)
+    const device = await getAgentDevice(used.userId, used.deviceId)
 
-      if (!box || (await stockDenial(box))) return null
-    }
+    // Since the token was made, the order, its install or its use may have changed.
+    if (!device?.box || (used.stock && (await stockDenial(device)))) return null
     // A Box: the server made the token for this team-owned row, which has no credential yet;
     // no person's sessions void it.
     if (!(await claimBoxAgentDevice(used.userId, used.deviceId, device.platform, credentialHash)))
       return null
 
     // Said by the server, so a host knows it is a Box only when it is one.
-    return { userId: used.userId, deviceId: used.deviceId, credential, box: true }
+    return {
+      userId: used.userId,
+      deviceId: used.deviceId,
+      credential,
+      box: true,
+      ...(agentOnlyComputer(device) ? { agentOnly: true } : {}),
+    }
   }
   // A person's machine: a token issued before "sign out everywhere" died with the sessions.
   if (!(await getNuphosUserForCredential(used.userId, used.createdAt))) return null
@@ -135,7 +146,7 @@ export async function redeemDeviceJoinToken(
   if (used.cloudMachineId) {
     const deviceId = await joinCloudMachine(used.cloudMachineId, used.userId, device, issued)
 
-    return deviceId ? { userId: used.userId, deviceId, credential } : null
+    return deviceId ? { userId: used.userId, deviceId, credential, agentOnly: true } : null
   }
   const deviceId = randomUUID()
 

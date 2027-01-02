@@ -59,6 +59,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a cloud computer joining', () =>
     const joined = await redeemDeviceJoinToken(token, HOST)
     const device = await agentDevices().findOne({ deviceId: joined?.deviceId })
 
+    expect(joined?.agentOnly).toBe(true)
     expect(joined?.deviceId).toBe(cloudDeviceId({ workId: id, teamId: 'team', userId }))
     expect(ref).toBe(hashDeviceSecret(token))
     expect((await machines.find(id))?.deviceId).toBe(joined?.deviceId)
