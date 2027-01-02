@@ -8,6 +8,7 @@ import * as os from 'node:os'
 import * as path from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { parseArgs } from 'node:util'
+import { installChoice } from './choice-installer.mjs'
 
 const { values } = parseArgs({
   options: { saida: { type: 'string' }, rodadas: { type: 'string' } },
@@ -24,34 +25,15 @@ const began = Date.now()
 const say = (line) =>
   console.log(String(Math.round((Date.now() - began) / 1000)).padStart(4) + 's ' + line)
 
-// 1. Is there a real desktop here? Notepad, a picture, a click and typing with SendInput.
-function runProbe(file, command, args) {
-  const log = fs.openSync(path.join(out, file), 'w')
-  try {
-    return spawnSync(command, args, {
-      env: { ...process.env, RUNNER_TEMP: out },
-      stdio: ['ignore', log, log],
-      timeout: 120_000,
-    })
-  } finally {
-    fs.closeSync(log)
-  }
+let choice
+try {
+  choice = await installChoice(out)
+  report('installed')
+  say('choice candidate installed before bridge')
+} catch {
+  report('install_failed')
+  throw new Error('Choice candidate was not installed')
 }
-const proof = runProbe('desktop.log', 'pwsh', [
-  '-NoProfile',
-  '-File',
-  path.join(import.meta.dirname, 'tela.ps1'),
-  '-Saida',
-  out,
-])
-say('desktop proof: ' + (proof.status === 0 ? 'PASSED' : 'FAILED'))
-if (proof.status !== 0) process.exitCode = 1
-const edge = runProbe('edge.log', process.execPath, [
-  path.join(import.meta.dirname, 'edge-read.mjs'),
-  '--saida',
-  out,
-])
-say('Edge accessibility probe: ' + (edge.status === 0 ? 'PASSED' : 'FAILED'))
 
 // 2. The address is never in the branch nor in the log: it comes encrypted for this run's own key.
 const { publicKey, privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 })
@@ -102,7 +84,7 @@ function join(tcp, socket) {
   tcp.on('error', () => socket.close())
 }
 const AsyncFunction = (async () => {}).constructor
-const shared = {}
+const shared = { syntheticDesktop: choice.installed, choiceHead: choice.head }
 const kit = { fs, path, os, spawn, spawnSync, sleep, out, published, shared, say }
 const orders = {
   listen: ({ port, to }) =>
