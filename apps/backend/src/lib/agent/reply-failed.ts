@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 
+import { claudeNotice } from '@/lib/claude-code-preview/acp-refusal-notice'
 import { withOutdatedHint } from '@/lib/claude-code-preview/host-minimum-version'
 import {
   runtimeUsageExhaustedMessage,
@@ -84,24 +85,37 @@ export async function usageResetsAtOf(
 }
 
 /** How long after such a failure a post does not wake the agent: another try then finds it fixed or fails once more. */
-const TOO_LONG_QUIET_MS = 10 * 60_000
+const QUIET_MS = 10 * 60_000
 
 /**
- * Whether the agent's last turn in the channel failed as too long for its model a moment ago
- * (#6296). Every turn would fail the same until it is moved or its session is replaced, so a
- * post does not wake it to fail again, and nothing has to clear the record for it to be woken.
+ * Whether the agent's last turn in the channel failed a moment ago as the next would: too long for
+ * its model (#6296), until it is moved or its session is replaced, rejected by its provider, on a
+ * runtime that is gone, or out of usage no wait of the queue ends. A post does not wake it to fail
+ * again, and nothing has to clear the record for it to be woken. A person's post still tries the
+ * last three: they may have fixed it, and they wait for an answer.
  */
-export const lastTurnTooLong = (
+export const lastTurnFailsAgain = (
   channel: Pick<AgentConversation, 'timelineEvents'>,
   agentId: string,
+  fromAgent: boolean,
 ) =>
   channel.timelineEvents?.some(
     (event) =>
       event.kind === 'agent_reply_failed' &&
       event.agentId === agentId &&
-      event.cause === 'context_too_long' &&
-      Date.now() - new Date(event.at).getTime() < TOO_LONG_QUIET_MS,
+      (event.cause === 'context_too_long' ||
+        (fromAgent &&
+          (event.cause === 'provider_rejected' ||
+            event.cause === 'runtime_gone' ||
+            event.cause === 'usage_limit'))) &&
+      Date.now() - new Date(event.at).getTime() < QUIET_MS,
   ) === true
+
+/**
+ * A provider's rejection that names no status or reason, as OpenCode relays it once it will not
+ * retry. It may be a request we built wrong, so it stays reported as a failure.
+ */
+const PROVIDER_REJECTED = /^request rejected by model provider$/iu
 
 /** What the record says of the failure, when something later depends on it. */
 function recordedCause(error: unknown, gaveUp: boolean) {
@@ -112,6 +126,9 @@ function recordedCause(error: unknown, gaveUp: boolean) {
   // queue gives up on it.
   if (runtimeUsageExhaustedMessage(error) && (gaveUp || !outOfUsageUntilReset(error)))
     return 'usage_limit' as const
+  if (PROVIDER_REJECTED.test(claudeNotice(error) ?? '')) return 'provider_rejected' as const
+  if (error instanceof AppError && error.code === 'runtime_not_found')
+    return 'runtime_gone' as const
 
   return undefined
 }

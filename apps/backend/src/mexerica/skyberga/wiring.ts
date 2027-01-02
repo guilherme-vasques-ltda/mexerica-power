@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 352] -- Keep Skyberga HTTP routes and tool module wiring in one owner. */
+/* eslint max-lines: ["error", 372] -- Keep Skyberga HTTP routes and tool module wiring in one owner. */
 import { randomUUID } from 'node:crypto'
 import type { Hono } from 'hono'
 import { createLiveSessionHandler } from '@/skyberga/live/live-session'
@@ -13,11 +13,13 @@ import type {
 import { toolError, toolResult } from '@/lib/mcp/protocol'
 import { readAttestedOwnerRequest } from '@/mexerica/berga/request-source'
 import { isSkybergaGrant } from '../../../../../packages/skyberga/src/v1.3.ts'
+import type { LocalAgentRef } from '@/lib/agent/devices/local-runtime/address'
 import type { SkybergaGrant } from '../../../../../packages/skyberga/src/v1.3.ts'
 import { registerSkybergaChatRoutes } from './chat-routes'
 import { registerWatchRoutes } from './watch-routes'
 import { handleSkybergaInk, inkToolDefinition } from './ink-tool'
 import { handleSkybergaSteps, stepsToolDefinition } from './steps-tool'
+import { answersByItsMaker, seerOf } from './seen-picture'
 import { status } from './session-status'
 import type { Closed } from './session-status'
 import { sameGrant, sameOwner } from './session-grant'
@@ -50,6 +52,23 @@ const TIMEOUTS_MS: Record<string, number> = {
   'open-download': 15_000,
 }
 
+/** Neither a cloud computer nor one that only lends itself to agents. */
+async function ownComputer(userId: string, ref: LocalAgentRef) {
+  if (ref.userId !== userId) return false
+  const { getAgentDevice } = await import('@/lib/agent/devices/store')
+  const { agentOnlyComputer } = await import('@/mexerica/managed-browser/policy')
+  const device = await getAgentDevice(userId, ref.deviceId)
+
+  return !!device && !device.box && !agentOnlyComputer(device)
+}
+
+async function reportedAgent(ref: LocalAgentRef) {
+  const { reportedLocalAgent } = await import('@/lib/claude-code-preview/local-runtime-catalog')
+  const { presenceOf } = await import('@/mexerica/calm-shutdown/moving')
+
+  return reportedLocalAgent((await presenceOf(ref.userId, ref.deviceId))?.status, ref)
+}
+
 async function sendableConversation(conversationId: string, userId: string, teamId: string) {
   const { assertConversationSendable } = await import('@/routes/agent/team-scope')
 
@@ -80,7 +99,9 @@ export const connect: Link = async (ctx, device) => {
         throw new Error('Skyberga unavailable')
       const chat = await sendableConversation(conversationId, userId, teamId)
 
-      if (!chat || !(await devices()).some((d) => d.deviceId === deviceId))
+      const mine = await devices()
+
+      if (!chat || !mine.some((d) => d.deviceId === deviceId))
         throw new Error('Skyberga unavailable')
       if (op === 'result-access') return mayShowResult(ctx, chat, fields.messageId)
       const messageId =
@@ -89,9 +110,21 @@ export const connect: Link = async (ctx, device) => {
           : undefined
 
       if (op === 'steps-result' && !messageId) return null
+      const service = op === 'steps' ? seerOf(ctx, chat) : null
+      const known =
+        service && (await answersByItsMaker(chat, (ref) => ownComputer(userId, ref), reportedAgent))
+      const seer = known ? service : null
       const reply = await requestInstances(
         { userId, actorId: userId, deviceId, teamId },
-        { method: 'skyberga', op, owner, teamId, ...fields, ...(messageId && { messageId }) },
+        {
+          method: 'skyberga',
+          op,
+          owner,
+          teamId,
+          ...fields,
+          ...(messageId && { messageId }),
+          ...(seer && { seer }),
+        },
         { timeoutMs: TIMEOUTS_MS[op] ?? 3000 },
       )
 

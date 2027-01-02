@@ -27,7 +27,7 @@ import {
   requeuePendingAtHead,
   takePendingUserMessages,
 } from './pending-queue'
-import { lastTurnTooLong } from './reply-failed'
+import { lastTurnFailsAgain } from './reply-failed'
 
 import type { AgentConversation } from './db'
 import type { MessageMetadata } from './message-metadata'
@@ -200,7 +200,7 @@ export async function withChannelPosts<
       continue
     }
     if (channel.archivedAt || !channel.agentSessionIds?.includes(agentSessionId)) continue
-    if (lastTurnTooLong(channel, agentSessionId)) continue
+    if (lastTurnFailsAgain(channel, agentSessionId, false)) continue
     if (!groupBotWakeAllowed(channel, agentSessionId, message.metadata?.groupPauseVersion)) continue
     // Reminder text is already assembled when queued.
     if (!channelIdOf(message)) {

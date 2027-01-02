@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { toolError, toolResult } from '@/lib/mcp/protocol'
+import { pictureOf, withPicture } from './seen-picture'
 import { PAUSED_BY_PERSON, pausedByPerson } from './session-status'
 
 export const missingReport = () =>
@@ -130,8 +131,13 @@ function readable(screen: unknown) {
     : screen
 }
 
-export function stepResult({ personNote: sent, ...report }: Record<string, unknown>) {
+export function stepResult({
+  personNote: sent,
+  picture: taken,
+  ...report
+}: Record<string, unknown>) {
   if (!Array.isArray(report.steps)) return toolResult(report)
+  const picture = pictureOf(taken)
   const personNote = personNoteOf(sent)
   const unread = report.steps.at(-1)?.reason === 'read_note'
   const state =
@@ -155,7 +161,9 @@ export function stepResult({ personNote: sent, ...report }: Record<string, unkno
     ...('screen' in report && { screen: readable(report.screen) }),
     ...(personNote && { personNote }),
     ...(note && { note }),
+    ...(picture && { picture: picture.id }),
   }
+  const told = toolResult(result, 'compact')
 
-  return toolResult(result, 'compact')
+  return picture ? withPicture(told, picture.data) : told
 }
