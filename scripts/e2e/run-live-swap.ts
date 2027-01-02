@@ -158,7 +158,7 @@ try {
   }
 
   // Routines due every minute: each minute runs once, whichever server is up.
-  const routines: { id: string; chat: string; marker: string; madeAt: number }[] = []
+  const routines: { id: string; marker: string; madeAt: number }[] = []
 
   for (let index = 0; index < 3; index++) {
     const chat = randomUUID()
@@ -182,12 +182,7 @@ try {
 
     if (!response.ok)
       throw new Error(`Routine: ${String(response.status)} ${await response.text()}`)
-    routines.push({
-      ...((await response.json()) as { id: string }),
-      chat,
-      marker,
-      madeAt: Date.now(),
-    })
+    routines.push({ ...((await response.json()) as { id: string }), marker, madeAt: Date.now() })
   }
 
   for (let index = 0; index < STREAMS; index++) {
@@ -225,7 +220,7 @@ try {
   }
   const now = Date.now()
   const runs = await Promise.all(
-    routines.map(async ({ chat, marker, madeAt }) => ({
+    routines.map(async ({ marker, madeAt }) => ({
       marker,
       due: Math.floor(now / 60_000) - Math.floor(madeAt / 60_000),
       started: events(marker, 'start'),
@@ -234,7 +229,7 @@ try {
         (
           await messages
             .find(
-              { sessionId: chat, role: 'user', 'parts.text': { $regex: marker } },
+              { role: 'user', 'parts.text': { $regex: marker } },
               { projection: { createdAt: 1 } },
             )
             .toArray()
@@ -255,11 +250,6 @@ try {
       chats: CHATS,
       messages: sent.length,
       wrong: wrong.length,
-      // Turns whose person was told that the computer went away.
-      droppedNotices: await messages.countDocuments({
-        sessionId: { $in: [...new Set(sent.map(({ chat }) => chat))] },
-        messageId: { $regex: '^local-turn-disconnect:' },
-      }),
       approvals: sent.filter(({ approval }) => approval).length,
       clicks,
       firstAnswers,
