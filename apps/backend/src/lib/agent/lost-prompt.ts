@@ -7,6 +7,9 @@ import type { TeamSession } from '@/lib/claude-code-preview/team-openab-runtime'
 
 export const NEVER_DELIVERED = 'was not sent: the runtime restarted before the agent received it.'
 
+/** What became of it: see `lostTurnFate`. */
+export type TurnFate = 'restarted' | 'unstarted' | 'undelivered' | 'kept' | 'unknown'
+
 /** A prompt whose connection dropped, and how its messages wait again if it never ran. */
 export type LostPrompt = {
   id: string
@@ -47,12 +50,13 @@ export async function reclaimLostPrompt(
 export async function takeUnstarted(
   { client, openabSessionId }: Pick<TeamSession, 'client' | 'openabSessionId'>,
   sessionId: string,
-  { id, sentAt }: Pick<LostPrompt, 'id' | 'sentAt'>,
+  lost: Pick<LostPrompt, 'id' | 'sentAt' | 'askAgain'> | undefined,
 ): Promise<boolean> {
+  if (!lost?.askAgain) return false
   try {
     return (
-      (await client.reclaimPrompt(openabSessionId, id, undefined, true)) &&
-      !(await conversationStoppedSince(sessionId, sentAt))
+      (await client.reclaimPrompt(openabSessionId, lost.id, undefined, true)) &&
+      !(await conversationStoppedSince(sessionId, lost.sentAt))
     )
   } catch (error) {
     logError('mexerica.answer_again.proof_unread', error, { session_id: sessionId })

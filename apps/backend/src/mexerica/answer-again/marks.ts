@@ -1,9 +1,9 @@
-/** The id of the note that asks for an answer once more: one of a message's own. */
-const AGAIN_ID = /-after-crash$/u
+/** Ends the id of the note that asks for a message's answer once more. */
+const AGAIN = '-after-crash'
 
-export const againId = (messageId: string) => `${messageId}-after-crash`
+export const againId = (messageId: string) => `${messageId}${AGAIN}`
 
-export const isAgainNote = (messageId: string | undefined) => AGAIN_ID.test(messageId ?? '')
+export const isAgainNote = (messageId: string | undefined) => messageId?.endsWith(AGAIN) === true
 
 const again = new WeakSet<Error>()
 

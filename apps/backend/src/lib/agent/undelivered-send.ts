@@ -20,7 +20,7 @@ import { systemSender } from './message-metadata'
 import { recordFiresDropped, triggerIdOf } from './trigger-missed-runs'
 
 import type { InputRequest } from './db/pending-decision'
-import type { LostPrompt } from './lost-prompt'
+import type { LostPrompt, TurnFate } from './lost-prompt'
 import type { PendingUserMessage } from './pending-messages'
 import type { TeamSession } from '@/lib/claude-code-preview/team-openab-runtime'
 
@@ -79,8 +79,6 @@ export async function reopenUndeliveredAnswer(
     logError('agent.decision.reopen_failed', error, { session_id: data.targetSessionId })
   })
 }
-
-type TurnFate = 'restarted' | 'unstarted' | 'undelivered' | 'kept' | 'unknown'
 
 /**
  * A turn whose runtime connection dropped is left to the runtime, which keeps
@@ -149,11 +147,8 @@ async function askTurnFate(
   if (lastOutcome) return 'kept'
   if (state === 'active') return 'kept'
   if (state !== 'idle' && state !== 'dormant' && state !== 'interrupted') return 'unknown'
-  const { lost, targetSessionId } = data
 
-  return lost?.askAgain && (await takeUnstarted(session, targetSessionId, lost))
-    ? 'unstarted'
-    : 'restarted'
+  return (await takeUnstarted(session, data.targetSessionId, data.lost)) ? 'unstarted' : 'restarted'
 }
 
 /** Whether a restart lost the turn; anything short of that proof reads as no. */

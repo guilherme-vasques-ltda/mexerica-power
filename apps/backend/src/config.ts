@@ -61,10 +61,7 @@ import {
   mexericaIdleSessionHours,
 } from './config/mexerica-idle-memory'
 import { mexericaHeldMessagesEnabled } from './config/mexerica-held-messages'
-import {
-  mexericaAnswerAgainEnabled,
-  mexericaKeptYesEnabled,
-} from './config/mexerica-crash-recovery'
+import { mexericaCrashRecovery } from './config/mexerica-crash-recovery'
 import { mexericaLoopsEnabled } from './config/mexerica-loops'
 import {
   automationDraftEnabled,
@@ -213,8 +210,7 @@ export const config = {
   mexericaIdleHibernation: mexericaIdleHibernationEnabled(),
   mexericaIdleSessionHours: mexericaIdleSessionHours(),
   mexericaHeldMessages: mexericaHeldMessagesEnabled(),
-  mexericaKeptApprovals: mexericaKeptYesEnabled(),
-  mexericaAnswerAgain: mexericaAnswerAgainEnabled(),
+  ...mexericaCrashRecovery(),
   mexericaLoops: mexericaLoopsEnabled(),
   mexericaOfflineSend: mexericaOfflineSendEnabled(),
   mexericaWorkflows: mexericaWorkflowsEnabled(),

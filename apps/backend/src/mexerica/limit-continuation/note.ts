@@ -47,6 +47,7 @@ const CUT =
   'The usage limit of your AI stopped you in the middle of the last request. Go on from where you stopped.'
 const MEMORY_CUT =
   'Your computer ran out of memory in the middle of the last request, so you were stopped. Go on from where you stopped, with fewer heavy programs at once.'
+
 export const REQUEST = 'That request, in case you no longer have it:\n'
 const MOVED =
   'The usage limit of the AI this conversation ran on stopped the last request in the middle, so it moved to you. Check what was already done, then go on from where it stopped.'

@@ -64,7 +64,8 @@ async function ask(turn: Turn, cut: PendingUserMessage): Promise<boolean> {
         againId(cut.id),
         (say) =>
           [
-            `${pushTemplate(language, 'answerAgainAsk')}\n\n${CRASHED}${say && `\n${say}`}`,
+            pushTemplate(language, 'answerAgainAsk'),
+            [CRASHED, say].filter(Boolean).join('\n'),
             `${REQUEST}${cut.renderedText}`,
           ].join('\n\n'),
       ),
@@ -107,13 +108,11 @@ export async function answerAgain(
   const message = answerable(cut)
   const session = sessionsByConversation.get(`${turn.teamId}:${turn.sessionId}`)
 
-  if (
-    !message ||
-    !session ||
-    !(await takeUnstarted(session, turn.sessionId, { id: turn.turnKey, sentAt: turn.startedAt })) ||
-    !(await ask(turn, message))
-  )
-    return undefined
+  if (!message || !session) return undefined
+  const askAgain = () => ask(turn, message)
+  const lost = { id: turn.turnKey, sentAt: turn.startedAt, askAgain }
+
+  if (!(await takeUnstarted(session, turn.sessionId, lost)) || !(await askAgain())) return undefined
   markAnswersAgain(error)
   continuesByItself(error)
   const language = (await savedLanguage(turn.actorUserId).catch(() => null)) ?? turn.locale
