@@ -294,6 +294,59 @@ test('post-approval reobservation uses a new AX token and never exposes it to th
   assert.deepEqual(sent, ['token-2'])
 })
 
+test('the same Chrome request reaches both sides of approval and does not follow another job', async () => {
+  const pending = new AbortController()
+  const read: unknown[] = []
+  const sent: string[] = []
+  const r = rig({
+    observe: async (intent, _signal, byPerson) => {
+      read.push(byPerson)
+
+      return {
+        intent: { ...intent, target: { ...intent.target, snapshotId: `snap-${read.length}` } },
+        identity: 'same control',
+        elementToken: `token-${read.length}`,
+        geometryExpiresAt: performance.now() + 1000,
+        redactedSummary: 'Click Add in Calculator',
+        ...(byPerson && { pageStill: () => !byPerson.signal.aborted }),
+      }
+    },
+    dispatch: async (observation, _signal, beforeWrite) => {
+      if (!(await beforeWrite())) return 'not_dispatched'
+      sent.push(observation.intent.requestId)
+
+      return 'verified'
+    },
+  })
+
+  await r.start()
+  await r.command('setMode', { mode: 'act' })
+  await flush()
+  const { sessionId, generation } = r.scope()
+  const byPerson = { messageId: 'first-message', sessionId, generation, signal: pending.signal }
+  const first = r.controller.run(r.intent('first'), { byPerson })
+
+  await flush()
+  pending.abort()
+  assert.ok((await r.command('respondApproval', { ticketId: r.ticket(), decision: 'approve' })).ok)
+  const denied = await first
+
+  assert.ok('error' in denied)
+  assert.equal(denied.error, 'target_changed')
+  assert.equal(read.length, 2)
+  assert.equal(read[0], byPerson)
+  assert.equal(read[1], byPerson)
+  assert.deepEqual(sent, [])
+
+  const second = r.controller.run(r.intent('second'))
+
+  await flush()
+  assert.ok((await r.command('respondApproval', { ticketId: r.ticket(), decision: 'approve' })).ok)
+  assert.equal((await second).status, 'completed')
+  assert.deepEqual(read.slice(2), [undefined, undefined])
+  assert.deepEqual(sent, ['second'])
+})
+
 for (const variant of ['snapshot', 'semantic', 'identity', 'expiry'] as const) {
   test(`fresh approval rejects changed ${variant} before dispatch`, async () => {
     let count = 0

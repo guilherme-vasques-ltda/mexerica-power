@@ -162,7 +162,7 @@ export function registerDesktopLive(
     knownWindow: driver.surface,
     focus: driver.focus,
     copied: driver.copied,
-    snapshot: driver.snapshot,
+    snapshot: core.pageSnapshot,
     seen: core.seen,
     ...behind,
     submit: (intent, turnId, only) => runtime.submit(intent, turnId, only),
@@ -402,6 +402,7 @@ export function registerDesktopLive(
     request: desktopRequest({
       ...device,
       steps: keepTabs(steps, controller, driver.holdProbe),
+      fromHumanInAct: core.fromHumanInAct,
       pointer: process.platform !== 'linux',
       showResult,
       returned: (ms) => core.work.returned(ms),

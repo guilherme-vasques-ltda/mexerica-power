@@ -18,6 +18,7 @@ import { personalConnectionTests } from './decision-providers.ts'
 import { appUrl, createDesktopSession } from './desktop-session.ts'
 import { attachSkyberga, skybergaEnabled } from './entry.ts'
 import { panelSender, registerPanelHost } from './host-ipc.ts'
+import { registerChromePageHost } from './chrome-page-host.ts'
 import { createQuickHostHooks } from './quick-host.ts'
 import { createNumbersHost } from './numbers/host.ts'
 import { HUD_URL, createSkybergaHudWindow } from './hud-window.ts'
@@ -163,6 +164,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
     },
   )
   const notes = startNotes(core, settingsFrame)
+  const removeChromePages = registerChromePageHost(core.chromePages, settingsFrame)
   const requests = live.steps && startSaved(core, state, settingsFrame, live.steps, live.password)
   const panelProtocol = session.fromPartition(partition).protocol
   const manageKey = keyDialog(core.keychain, openCredentialDialog)
@@ -504,6 +506,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
       offIpc()
       availability.dispose()
       settings.dispose()
+      removeChromePages()
       panelProtocol.unhandle('app')
       removeHost()
       void core.ink.dispose()
