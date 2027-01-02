@@ -4,9 +4,10 @@
 // MongoDB never holds them in clear; every way out of pending removes the envelope.
 import { config } from '@/config'
 import { createSealer } from '@/lib/byos/secrets/shared'
+import { isRecord } from '@/mexerica/is-record'
 
-import type { RecipientSource } from './gmail-review-types'
 import type { MailContent } from './approval-edit'
+import type { RecipientSource } from './gmail-review-types'
 import type { EncryptedSecret, Sealer } from '@/lib/byos/secrets/shared'
 
 export type ContentSealer = Pick<Sealer, 'seal' | 'open' | 'available'>
@@ -26,9 +27,6 @@ type Sealable = {
   provenanceStamp?: string
   sealed?: EncryptedSecret
 }
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value)
 
 function isSource(value: unknown): value is RecipientSource {
   if (!isRecord(value) || typeof value.message !== 'boolean') return false

@@ -1,5 +1,6 @@
 // One tool call to Treg made by this server, with the person's token, which never leaves it.
 import { AppError } from '@/lib/errors'
+import { isRecord } from '@/mexerica/is-record'
 
 import { readJson } from '../http'
 import { accessTokenFor } from '../tokens'
@@ -14,9 +15,6 @@ const MAX_ANSWER_BYTES = 8 * 1024 * 1024
 export type TregAnswer = { data: unknown; isError: boolean }
 export type TregCall = (name: string, args: Record<string, unknown>) => Promise<TregAnswer>
 
-const isObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value)
-
 /** Treg may have received the call: whether it ran, and was charged, is not known. */
 export const unknownOutcome = () =>
   new AppError(
@@ -28,13 +26,13 @@ export const unknownOutcome = () =>
 function answerOf(body: Record<string, unknown> | null): TregAnswer | null {
   const result = body?.result
 
-  if (!isObject(result)) return null
-  if (isObject(result.structuredContent)) {
+  if (!isRecord(result)) return null
+  if (isRecord(result.structuredContent)) {
     return { data: result.structuredContent, isError: result.isError === true }
   }
   const first: unknown = Array.isArray(result.content) ? result.content[0] : undefined
 
-  if (!isObject(first) || typeof first.text !== 'string') return null
+  if (!isRecord(first) || typeof first.text !== 'string') return null
   let data: unknown = first.text
 
   try {
