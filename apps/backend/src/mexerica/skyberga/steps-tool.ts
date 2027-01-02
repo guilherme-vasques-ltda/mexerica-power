@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 333] -- The tool, what it takes and how a call runs are read in one place. */
+/* eslint max-lines: ["error", 348] -- The tool, what it takes and how a call runs are read in one place. */
 import { randomUUID } from 'node:crypto'
 
 import { toolError } from '@/lib/mcp/protocol'
