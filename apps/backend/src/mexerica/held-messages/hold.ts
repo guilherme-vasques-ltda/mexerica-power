@@ -1,6 +1,5 @@
 // Holds a webhook delivery that reads like an order planted for the Bot, before it wakes the Bot
 // (MEP-1558). Checking never blocks: a check that fails lets the delivery through.
-import { createHash } from 'node:crypto'
 
 import { ObjectId } from 'mongodb'
 
@@ -9,6 +8,7 @@ import { getConversationBySessionId } from '@/lib/agent/db'
 import { fireMessageId, renderTriggerMessage } from '@/lib/agent/trigger-executor'
 import { logError, logEvent } from '@/lib/observability'
 import { notifyNudge } from '@/lib/push/notify-entry'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { outsideCheck } from '../outside-check/wiring'
 import { accountLanguage, fillTemplate, pushTemplate } from '../push-copy'
@@ -16,9 +16,9 @@ import { accountLanguage, fillTemplate, pushTemplate } from '../push-copy'
 import { heldFireId, heldMessages, isDuplicateKey, takeHeldPlace } from './store'
 import { shownExcerpt, suspiciousExcerpt } from './suspicion'
 
-import type { AgentTrigger } from '@/lib/agent/trigger-db'
 import type { WebhookDeliveryMeta } from '../webhook-inbound'
 import type { HeldMessage } from './store'
+import type { AgentTrigger } from '@/lib/agent/trigger-db'
 
 export type HoldOutcome =
   { kind: 'review' } | { kind: 'retry'; reason: 'rate_limited'; retryAfterSeconds: number }
@@ -84,11 +84,7 @@ export async function holdSuspicious(
   if (excerpt === undefined) return undefined
   // The body counts too: a sender that repeats one id for different events loses none of them.
   const deliveryId = meta?.deliveryId ?? meta?.fireId
-  const deliveryKey = deliveryId
-    ? createHash('sha256')
-        .update(JSON.stringify([deliveryId, payload]))
-        .digest('hex')
-    : undefined
+  const deliveryKey = deliveryId ? sha256Hex(JSON.stringify([deliveryId, payload])) : undefined
 
   if (deliveryKey && (await heldMessages().findOne({ triggerId, deliveryKey })))
     return { kind: 'review' }

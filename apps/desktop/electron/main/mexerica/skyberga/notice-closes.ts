@@ -51,15 +51,25 @@ function matters(text: string) {
   )
 }
 
-/** To leave things as they are. "Cancel" is that only where nothing is there to be cancelled. */
+const cancels = (name: string) => CANCELS.has(bareOf(name))
+
+/**
+ * To leave things as they are. "Cancel" is that only where nothing is there to be cancelled, in any
+ * form of the word: "Anuluj" and "Anulować", "Abbrechen" and "Abbruch".
+ */
 const leaves = (name: string, says: readonly string[]) =>
   putsOff(name) ||
-  (CANCELS.has(bareOf(name)) &&
-    !says.some((text) => bareOf(text).includes(bareOf(name).slice(0, 5))))
+  (cancels(name) && !says.some((text) => bareOf(text).includes(bareOf(name).slice(0, 4))))
 
-/** To go on from what only tells something: a question may be about anything. */
-const goesOn = (name: string, says: readonly string[]) =>
-  GOES_ON.has(bareOf(name)) && !says.some((text) => /[?？؟]/u.test(text) || matters(text))
+/**
+ * To go on from what only tells something. A question may be about anything, and so may what has a
+ * way out beside it, as "Your card will be charged", or what says nothing that was read.
+ */
+const goesOn = (name: string, says: readonly string[], beside: readonly string[]) =>
+  GOES_ON.has(bareOf(name)) &&
+  says.some((text) => text.trim()) &&
+  !beside.some((other) => putsOff(other) || cancels(other)) &&
+  !says.some((text) => /[?？؟]/u.test(text) || matters(text))
 
 /** By the name of the button and by what its notice says, never by what the Bot says it does. */
 export function onlyCloses(window: Pick<AxSnapshot, 'nodes' | 'cut'>, aim: Aim | null | undefined) {
@@ -67,7 +77,8 @@ export function onlyCloses(window: Pick<AxSnapshot, 'nodes' | 'cut'>, aim: Aim |
   const notice = window.cut ? null : noticeIn(window)
 
   if (!notice) return false
-  const says = notice.filter(({ role }) => role !== 'AXButton').map(nameOf)
+  const names = (buttons: boolean) =>
+    notice.filter(({ role }) => (role === 'AXButton') === buttons).map(nameOf)
 
-  return leaves(aim.name, says) || goesOn(aim.name, says)
+  return leaves(aim.name, names(false)) || goesOn(aim.name, names(false), names(true))
 }

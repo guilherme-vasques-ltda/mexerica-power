@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from 'node:crypto'
+import { randomBytes } from 'node:crypto'
 
 import { assertDelegatedModels } from './delegation-model'
 import { deliverLate, deliverResult } from './dispatch-deliver'
@@ -35,14 +35,13 @@ import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
 import { redisEnabled } from '@/lib/redis'
 import { passChrome } from '@/mexerica/chrome-extension/model-lock'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 import { stopPointsForJob } from '@/mexerica/stop-points/job'
 
 export { setupBergaDispatch } from './dispatch-store'
 export { bergaDispatchDeps } from './dispatch-deps'
 export { listBergaRequests, listBergaOpenWork, listBergaOverviewRequests } from './dispatch-reads'
 export type { BergaRequestView, BergaScope, BergaStep } from './dispatch-store'
-
-const hash = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex')
 
 async function originOf(
   actor: ThreadActor & { originChannelId?: string },
@@ -124,10 +123,10 @@ export async function dispatchBerga(
 
   const reviewer = reviewerOfOwnerTurn(origin, turnKey, actor.callerTurnKey)
   const scope = { teamId: actor.teamId, userId: actor.userId }
-  const id = hash([actor.userId, actor.teamId, origin.sessionId, turnKey])
+  const id = sha256Hex(JSON.stringify([actor.userId, actor.teamId, origin.sessionId, turnKey]))
   const stepsHash = options?.reviewBeforeSending
-    ? hash([parsed, reviewer, 'review'])
-    : hash(reviewer ? [parsed, reviewer] : parsed)
+    ? sha256Hex(JSON.stringify([parsed, reviewer, 'review']))
+    : sha256Hex(JSON.stringify(reviewer ? [parsed, reviewer] : parsed))
   const existing = await bergaRequests().findOne({ _id: id })
 
   const inline = !options?.returnToOrigin && isBerga(origin)

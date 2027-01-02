@@ -1,13 +1,13 @@
 // The e-mail that tells a person the team answered. It carries no part of the conversation: the
 // answer is read in the app. It goes out only after the answer is kept, one try at a time, and a
 // failure stays on the message for the operator to see and send again.
-import { createHash } from 'node:crypto'
 
 import { ObjectId } from 'mongodb'
 
 import { escapeHtml, InvalidRecipientError, isEmailConfigured, sendEmail } from '@/lib/email'
 import { users } from '@/lib/identity/shared'
 import { logEvent } from '@/lib/observability'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { BRAND_NAME } from '../brand'
 import { fillTemplate, savedLanguage } from '../push-copy'
@@ -144,7 +144,7 @@ async function deliver(message: SupportMessage, deps: NoticeDeps): Promise<Email
       { $set: { 'email.language': language } },
     )
     // The address is part of the key: after a change of address it is a different e-mail.
-    const address = createHash('sha256').update(to.toLowerCase()).digest('hex').slice(0, 16)
+    const address = sha256Hex(to.toLowerCase()).slice(0, 16)
 
     await (deps.send ?? sendEmail)({
       to,

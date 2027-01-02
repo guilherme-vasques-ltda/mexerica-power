@@ -1,13 +1,13 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Which of a person's Bots may use one Mexerica Plugins account (MEP-1954): all of them, those made
 // later included, or the ones picked. It lives in the same permissions the Bot screen saves.
-import { createHash } from 'node:crypto'
 
 import { ObjectId } from 'mongodb'
 import { z } from 'zod'
 
 import { agentConversations } from '@/lib/agent/db'
 import { AppError } from '@/lib/errors'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { ACCOUNT_BOT, takesAccountsOf } from './account-bot'
 import { withOwnerAndTeam } from './composio-connection-slots'
@@ -109,7 +109,7 @@ export async function botsToConfirm(
     .map(({ sessionId, title, madeByOwner }) => JSON.stringify([sessionId, title, madeByOwner]))
     .sort((one, other) => (one < other ? -1 : 1))
 
-  return { version: createHash('sha256').update(seen.join('\n')).digest('hex'), bots }
+  return { version: sha256Hex(seen.join('\n')), bots }
 }
 
 /** Reads the owner's word against the list as it is now; one given over an older list is refused. */
