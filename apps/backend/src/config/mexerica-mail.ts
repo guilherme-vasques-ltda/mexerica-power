@@ -7,6 +7,9 @@ export function mexericaMailConfig() {
     get followUps() {
       return bool('MEXERICA_MAIL_FOLLOW_UPS', false)
     },
+    get followUpStock() {
+      return bool('MEXERICA_MAIL_FOLLOW_UP_STOCK', false)
+    },
     get enabled() {
       return bool('MEXERICA_MAIL', true)
     },

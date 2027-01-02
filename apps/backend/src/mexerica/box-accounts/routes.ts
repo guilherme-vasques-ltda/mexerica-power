@@ -35,7 +35,7 @@ import type { BoxAccount, BoxAccountLimits } from './store'
 import type { BoxDriverRegistry } from '../box-drivers/registry'
 import type { TeamAuthVariables } from '@/lib/identity/request-variables'
 
-const apiKey = z.string().trim().min(8).max(500)
+const apiKey = z.string().trim().min(8).max(4096)
 const label = z.string().trim().min(1).max(100)
 const bindSchema = z
   .object({ provider: z.string().trim().min(1).max(64), label, apiKey, limits: limitsSchema })
@@ -149,6 +149,12 @@ export function createBoxAccountRoutes(deps: BoxAccountRouteDeps = {}) {
           accountProviders(drivers()).some((p) => p.id === account.provider && p.usdCap),
         )
       if (key) {
+        if ((await machinesOn(account.teamId, account._id)).length)
+          throw new AppError(
+            409,
+            'box_account_in_use',
+            'Delete its computers before replacing credentials.',
+          )
         await verify(account.provider, key, drivers())
         await replaceBoxAccountKey(account, key, new Date())
       }
@@ -167,7 +173,7 @@ export function createBoxAccountRoutes(deps: BoxAccountRouteDeps = {}) {
       throw new AppError(409, 'box_account_in_use', 'Delete its computers first.', {
         machines: machines.length,
       })
-    await removeBoxAccount(account.teamId, account._id)
+    await removeBoxAccount(account)
 
     return c.body(null, 204)
   })
