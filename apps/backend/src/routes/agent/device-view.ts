@@ -4,6 +4,7 @@ import { boxUpdatingSince } from '@/lib/agent/devices/box-updating'
 import { teamUse } from '@/lib/agent/devices/device-grants'
 import { idleView } from '@/mexerica/box-idle/policy'
 import { stockDenial } from '@/mexerica/cloud-binding/gate'
+import { isBase } from '@/mexerica/cloud-work/base-work'
 
 import type { AgentDeviceRouteDependencies } from './routes-devices'
 import type { DeviceAccessLevel } from '@/lib/agent/devices/box-access'
@@ -38,6 +39,8 @@ export async function deviceView(
     deviceId: device.deviceId,
     label: device.label,
     platform: device.platform,
+    // Mexerica: one in the cloud is a Task's own, or its person's base.
+    ...(device.cloudWork ? { cloud: isBase(device.cloudWork) ? 'base' : 'task' } : {}),
     ...(device.model ? { model: device.model } : {}),
     allowLocalExec: device.allowLocalExec,
     online,

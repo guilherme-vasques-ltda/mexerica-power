@@ -1,6 +1,11 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { withAskedBy } from '@/mexerica/own-request/mark'
 import { isEventTemplateField } from '@/mexerica/trigger-event-values'
 
+import { systemSender } from './message-metadata'
+import { TRIGGER_SENDER_PREFIX } from './trigger-missed-runs'
+
+import type { MessageMetadata } from './message-metadata'
 import type { ConversationTriggerRun, ConversationTriggerRunKind } from './conversation-trigger-run'
 import type { AgentTrigger } from './trigger-db'
 import type { OutsideSpan } from '@/mexerica/outside-content'
@@ -158,4 +163,27 @@ function templateContext(
       : {}),
     ...(webhookPayload !== undefined ? { payload: webhookPayload } : {}),
   }
+}
+
+/**
+ * A fire is the Trigger speaking, never the owner: shown and attributed as such. Mexerica: a delivery
+ * from outside is not only its owner's request; the schedule and the owner's own run are.
+ */
+export function triggerMetadata(
+  trigger: AgentTrigger,
+  runKind?: ConversationTriggerRunKind,
+): MessageMetadata {
+  const triggerId = trigger._id!.toHexString()
+  const metadata = withAskedBy(
+    systemSender(
+      `${TRIGGER_SENDER_PREFIX}${triggerId}`,
+      trigger.name,
+      `/teams/${trigger.teamId}/triggers/${triggerId}`,
+    ),
+    trigger.userId,
+  )
+
+  return runKind === 'webhook' || runKind === 'event'
+    ? { ...metadata, askedByOthers: true }
+    : metadata
 }

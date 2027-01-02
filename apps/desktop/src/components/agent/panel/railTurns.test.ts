@@ -105,3 +105,28 @@ test('prose after a long code block still reaches the preview', () => {
 
   assert.equal(turnPreview(transcript, turn!), 'The build passes now.')
 })
+
+test('a background wake opens no entry in the rail', () => {
+  const wake: Message = {
+    id: 'w',
+    role: 'user',
+    parts: [{ type: 'text', text: 'A delegated Berga request finished' }],
+    metadata: {
+      version: 1,
+      sender: { type: 'system', id: 'berga', displayName: 'Berga' },
+      source: 'agent.resource',
+      sentAt: '2027-01-02T12:00:00.000Z',
+      bergaWake: 'tell',
+    },
+  }
+  const turns = pickRailTurns([
+    { id: 'u', role: 'user', parts: [{ type: 'text', text: 'Do it' }] },
+    wake,
+    { id: 'a', role: 'assistant', parts: [] },
+  ])
+
+  assert.deepEqual(
+    turns.map((turn) => [turn.id, turn.messageIds]),
+    [['u', ['u', 'w', 'a']]],
+  )
+})

@@ -100,6 +100,7 @@ export async function readChannelMessages(
   /** Reads the posts before `before` (default: the newest) regardless of the cursor, and leaves it. */
   history?: { before?: number; limit?: number },
   asGuest = false,
+  onQuestionStart?: (ids: string[]) => void,
 ) {
   const pause = groupBotPause(channel, agentSessionId)
   const before = pause?.paused?.from ?? channel.messageCount
@@ -184,12 +185,16 @@ export async function readChannelMessages(
       const metadata = parseMessageMetadata(doc.metadata)
       const uploads = channelUploadIds(doc.parts)
 
+      const contextOnly =
+        (metadata && botContextOnly(metadata, agentSessionId)) ||
+        doc.index < (pause?.skipBefore ?? 0)
+
+      if (!contextOnly && metadata?.startsQuestionChain)
+        onQuestionStart?.(metadata.startsQuestionChain)
+
       return {
         index: doc.index,
-        ...((metadata && botContextOnly(metadata, agentSessionId)) ||
-        doc.index < (pause?.skipBefore ?? 0)
-          ? { contextOnly: true as const }
-          : {}),
+        ...(contextOnly ? { contextOnly: true as const } : {}),
         // What message_react names the post by.
         messageId: doc.messageId,
         sender: metadata

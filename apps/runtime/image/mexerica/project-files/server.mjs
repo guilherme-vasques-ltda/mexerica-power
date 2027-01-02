@@ -6,20 +6,10 @@ import path from 'node:path'
 import readline from 'node:readline'
 import { pathToFileURL } from 'node:url'
 
+import { plainPart } from './names.mjs'
+
 const MAX_BYTES = 2_000_000
 const ONLY_PROJECT = 'Only the files of this project can be read.'
-/** Never read nor listed, in any letter case: git's own, the engines' settings and key files. */
-const CLOSED =
-  /^(?:\.git|\.claude|\.codex|\.mcp\.json|\.envrc|\.netrc|\.npmrc|\.env(?!\.(?:example|sample|template)$)(?:\..*)?)$/i
-
-/** A part of a path that no system reads as another name: no stream, short name, tail dot or space. */
-export const plainPart = (part) =>
-  part !== '' &&
-  part !== '.' &&
-  part !== '..' &&
-  !/[:\\\0]|[. ]$|~\d/.test(part) &&
-  !CLOSED.test(part)
-
 export function mexericaProjectFiles(folder, redact, hooks = {}) {
   const root = fs.realpathSync.native(folder)
   const refused = () => new Error(ONLY_PROJECT)

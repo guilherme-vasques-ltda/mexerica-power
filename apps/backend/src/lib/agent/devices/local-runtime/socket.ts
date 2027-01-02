@@ -35,6 +35,7 @@ export type DeviceStreamTarget = {
   deviceId: string
   teamId: string
   purpose: TunnelPurpose
+  internalExec?: true
   provider?: LocalAgentProvider
   instanceId?: string
 }
@@ -194,7 +195,8 @@ export class DeviceRuntimeSocket {
   }
 
   private async openOn(conn: string): Promise<void> {
-    const { userId, actorId, deviceId, teamId, purpose, provider, instanceId } = this.target
+    const { userId, actorId, deviceId, teamId, purpose, provider, instanceId, internalExec } =
+      this.target
 
     this.conn = conn
     await this.deps.bus.publish(
@@ -206,6 +208,7 @@ export class DeviceRuntimeSocket {
         teamId,
         actorId,
         purpose,
+        ...(internalExec ? { internalExec } : {}),
         provider,
         ...(instanceId ? { instanceId } : {}),
       } satisfies HolderMessage),

@@ -10,7 +10,7 @@ import { logError } from '@/lib/observability'
 import { continueOn } from '@/mexerica/ai-fallback/continue-on'
 import { fallbackCandidatesForModel } from '@/mexerica/ai-fallback/equivalent-models'
 import { isBergaStep } from '@/mexerica/berga/step-key'
-import { cloudWorkRuntime } from '@/mexerica/cloud-work/device'
+import { staysInCloud } from '@/mexerica/cloud-work/device'
 import { heldOnPi } from '@/mexerica/engine/pi-switch'
 import { endUsageWait } from '@/mexerica/limit-continuation/moved'
 import { quotaSpentByTurn } from '@/mexerica/opencode-turn-quota'
@@ -99,7 +99,7 @@ async function fallbackList(conversation: Conversation): Promise<string[]> {
 
   // The dispatcher's per-Bot rule already picked this Task's machine, including any allowed backup.
   if (
-    runtimeId === cloudWorkRuntime({ workId, teamId, userId }) ||
+    staysInCloud(runtimeId, { workId, teamId, userId }) ||
     conversation.botTopicOf ||
     conversation.agentRuntime === 'mexerica-engine' ||
     // Mexerica: it came from the embedded engine, which never left its connection on its own either.
