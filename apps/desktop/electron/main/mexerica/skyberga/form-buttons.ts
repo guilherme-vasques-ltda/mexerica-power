@@ -72,13 +72,31 @@ const inDoubt = (label: string) => {
   return sendsForm(name) && (!SHOWS.test(name) || TWO.test(name)) && !/^\p{Nd}+$/u.test(name)
 }
 
+/** To keep what was filled in, which on such a page may be the card or the plan. */
+const SAVES = new Set(
+  list(`
+    save | salvar | guardar | enregistrer | salva | speichern | zapisz | сохранить | зберегти | simpan
+    | 保存 | 저장 | 儲存 | บันทึก | सहेजें | সংরক্ষণ করুন | محفوظ کریں
+  `),
+)
+/** To choose what is paid for, as in "Select plan", and not a day or a file. */
+const CHOOSES_PLAN = new RegExp(
+  '^(?:choose|select|escolher|selecionar|elegir|seleccionar|choisir|sélectionner|scegli|seleziona' +
+    '|wybierz|выбрать|вибрати|pilih)\\s(?:.*\\s)?(?:plan|plano|assinatura|subscription|suscripción' +
+    '|forfait|formule|abonnement|piano|abbonamento|abonament|тариф|план|подписку|підписку|paket)' +
+    '(?![\\p{L}\\p{M}])',
+  'u',
+)
+
 /**
  * Whether a press may pay, where a card is asked for: a button in doubt, or the one that goes on.
  * What is only drawn as one counts when its whole name finishes or subscribes.
  */
 export const mayPay = (role: string, label: string) =>
   role === 'AXButton'
-    ? inDoubt(label) || NEXT.has(bareOf(label))
+    ? inDoubt(label) ||
+      [NEXT, SAVES].some((names) => names.has(bareOf(label))) ||
+      CHOOSES_PLAN.test(bareOf(label))
     : isDrawn(role) && (finishes(label) || subscribes(label))
 
 const PARTS = /^AX(?:StaticText|Image|Group|Heading|Cell|Unknown)$/u

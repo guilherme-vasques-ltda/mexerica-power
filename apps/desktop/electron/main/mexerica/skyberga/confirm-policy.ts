@@ -157,17 +157,33 @@ export const axLock = ({ role, label, title, description }: AxFacts, place: AxPl
 type AxLocks = { lock: ConfirmReason | null; clickLock: ConfirmReason | null }
 
 const CARD_FIELD = /^AX(?:TextField|ComboBox)$/u
+/** The example that stands in an empty field: "1234 1234 1234 1234". */
+const CARD_SAMPLE = /^(?:[\d•*xX]{4}[ -]?){3}[\d•*xX]{4}$/u
+
+function namesCard(name: string) {
+  const named = (list: readonly string[], scripts: readonly string[]) =>
+    hasWord(words(name), list) || scripts.some((word) => name.includes(word))
+
+  return named(CARD_FIELDS, CARD_SCRIPTS) && !named(OTHER_CARDS, OTHER_SCRIPTS)
+}
 
 /** Whether the window has a field for a card: a button that books, orders or finishes there pays. */
-export const asksCard = (nodes: readonly AxFacts[]) =>
-  nodes.some(({ role, label, title, description }) => {
-    if (!CARD_FIELD.test(role)) return false
-    const name = [label, title, description].filter(Boolean).join(' ')
-    const named = (list: readonly string[], scripts: readonly string[]) =>
-      hasWord(words(name), list) || scripts.some((word) => name.includes(word))
+export function asksCard(nodes: readonly AxFacts[]) {
+  /** The last text before a field: what the page shows as the name of one that has none. */
+  let before = ''
 
-    return named(CARD_FIELDS, CARD_SCRIPTS) && !named(OTHER_CARDS, OTHER_SCRIPTS)
+  return nodes.some(({ role, label, title, description }) => {
+    const name = [label, title, description].filter(Boolean).join(' ')
+
+    if (role === 'AXStaticText' && name.trim()) before = name
+    if (!CARD_FIELD.test(role)) return false
+    const shown = name.trim() || before
+
+    before = ''
+
+    return CARD_SAMPLE.test(shown) || namesCard(shown)
   })
+}
 
 /** The locks of one window: a control's own, or the one of the button a press on it reaches. */
 export function axLocks(nodes: readonly (AxFacts & Pressed)[], place: AxPlace) {
