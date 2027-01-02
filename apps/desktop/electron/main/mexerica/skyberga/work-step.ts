@@ -1,11 +1,11 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 376] -- What a step is, and what it does, is read in one place. */
+/* eslint max-lines: ["error", 378] -- What a step is, and what it does, is read in one place. */
 // One step of a longer job, as the Bot writes it: the same fields as a Live `act`, plus whether
 // it sends or deletes for good.
 import { readCall } from '../../skyberga/live/live-tools-schema.ts'
 import { WORK_KINDS, isBarDestination } from '../../../../../../packages/skyberga/src/bar.ts'
 
-import { ofPage, sendsForm } from './form-buttons.ts'
+import { isHour, ofPage, sendsForm } from './form-buttons.ts'
 import { endingOfButton, endingOfDrop, endingOfLabel } from './label-ending.ts'
 import { namesOf } from './beside.ts'
 import { paysNow } from './pay-labels.ts'
@@ -244,7 +244,9 @@ function readStep(value: unknown, place: string | null, called?: string): WorkSt
     .toSorted((a, b) => weight(b) - weight(a)) as [{ name: string } & Effect]
   // Of a payment it is how much and to whom, and of a deletion what goes: no window has to show
   // either as the person it writes to.
-  const recipient = pays || ends === 'delete' ? null : (to?.trim() ?? null)
+  const hour =
+    ends === 'send' && what !== 'message' && selector?.role === 'AXButton' && isHour(name)
+  const recipient = pays || hour || ends === 'delete' ? null : (to?.trim() ?? null)
   const marked = ends === 'send' && !pays && (said === 'send' || direct?.action === 'keys')
   // By its name it is no message, also when the Bot did not say what it is.
   const signs = ends === 'send' && !pays && ofPage(name)
@@ -252,7 +254,7 @@ function readStep(value: unknown, place: string | null, called?: string): WorkSt
     ends || what
       ? {
           ends,
-          what: (what as WorkKind | undefined) ?? (signs ? 'form' : 'other'),
+          what: hour ? 'form' : ((what as WorkKind | undefined) ?? (signs ? 'form' : 'other')),
           to: to?.trim() ?? place,
         }
       : null

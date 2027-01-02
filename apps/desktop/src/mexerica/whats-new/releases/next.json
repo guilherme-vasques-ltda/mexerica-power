@@ -1,6 +1,32 @@
 {
   "items": [
     {
+      "kind": "improved",
+      "text": {
+        "en": "In the Windows preview, Skyberga can open sites in Edge even when it’s closed and check who a draft is for on supported pages. You still click Send.",
+        "pt-BR": "Na prévia do Windows, a Skyberga abre sites no Edge mesmo com o navegador fechado e confere para quem é o rascunho em páginas compatíveis. Você ainda clica em Enviar.",
+        "pt-PT": "Na pré-visualização do Windows, a Skyberga abre sites no Edge mesmo com o navegador fechado e verifica a quem se destina o rascunho em páginas compatíveis. Continuas a clicar em Enviar.",
+        "es": "En la vista previa de Windows, Skyberga abre sitios en Edge aunque esté cerrado y comprueba a quién va dirigido el borrador en las páginas compatibles. Tú sigues pulsando Enviar.",
+        "es-AR": "En la vista previa de Windows, Skyberga abre sitios en Edge aunque esté cerrado y verifica para quién es el borrador en páginas compatibles. Vos seguís haciendo clic en Enviar.",
+        "fr": "Dans l’aperçu Windows, Skyberga ouvre des sites dans Edge même si le navigateur est fermé et vérifie à qui le brouillon est destiné sur les pages compatibles. C’est toujours vous qui cliquez sur Envoyer.",
+        "it": "Nell’anteprima per Windows, Skyberga apre i siti in Edge anche a browser chiuso e verifica il destinatario della bozza nelle pagine compatibili. Sei sempre tu a fare clic su Invia.",
+        "de": "In der Windows-Vorschau öffnet Skyberga Websites in Edge, auch wenn der Browser geschlossen ist, und prüft auf unterstützten Seiten, für wen der Entwurf bestimmt ist. Auf Senden klickst du weiterhin selbst.",
+        "pl": "W wersji zapoznawczej dla Windows Skyberga otwiera strony w Edge, nawet gdy przeglądarka jest zamknięta, i sprawdza odbiorcę wersji roboczej na obsługiwanych stronach. Nadal samodzielnie klikasz Wyślij.",
+        "ru": "В предварительной версии для Windows Skyberga открывает сайты в Edge, даже если браузер закрыт, и проверяет получателя черновика на поддерживаемых страницах. Кнопку «Отправить» по-прежнему нажимаете вы.",
+        "uk": "У попередній версії для Windows Skyberga відкриває сайти в Edge, навіть коли браузер закритий, і перевіряє одержувача чернетки на підтримуваних сторінках. Кнопку «Надіслати» й далі натискаєте ви.",
+        "id": "Di pratinjau Windows, Skyberga dapat membuka situs di Edge meski browser tertutup dan memeriksa penerima draf di halaman yang didukung. Anda tetap menekan Kirim sendiri.",
+        "ja": "Windows プレビューでは、Edge を閉じていても Skyberga がサイトを開き、対応ページでは下書きの宛先を確認します。送信ボタンを押すのは引き続きあなたです。",
+        "ko": "Windows 미리 보기에서 Skyberga는 Edge가 닫혀 있어도 사이트를 열고, 지원되는 페이지에서는 초안의 받는 사람을 확인합니다. 보내기는 여전히 직접 누릅니다.",
+        "zh-CN": "在 Windows 预览版中，即使 Edge 已关闭，Skyberga 也能打开网站，并在支持的页面上核对草稿收件人。仍由你点击发送。",
+        "zh-TW": "在 Windows 預覽版中，即使 Edge 已關閉，Skyberga 也能開啟網站，並在支援的頁面上核對草稿收件人。仍由你按下傳送。",
+        "th": "ในรุ่นทดลองสำหรับ Windows นั้น Skyberga เปิดเว็บไซต์ใน Edge ได้แม้เบราว์เซอร์ปิดอยู่ และตรวจสอบผู้รับของข้อความร่างบนหน้าที่รองรับ คุณยังเป็นคนกดส่งเอง",
+        "hi": "Windows प्रीव्यू में Skyberga, Edge बंद होने पर भी साइट खोल सकती है और समर्थित पेज पर मसौदे के पाने वाले की पुष्टि कर सकती है। भेजने का बटन आप ही दबाते हैं।",
+        "bn": "Windows প্রিভিউতে Edge বন্ধ থাকলেও Skyberga সাইট খুলতে পারে এবং সমর্থিত পাতায় খসড়ার প্রাপক যাচাই করতে পারে। পাঠানোর বোতাম আপনিই চাপবেন।",
+        "ur": "Windows کے پیش منظر میں Skyberga، Edge بند ہونے پر بھی ویب سائٹ کھول سکتی ہے اور معاون صفحات پر مسودے کے وصول کنندہ کی جانچ کر سکتی ہے۔ بھیجنے کا بٹن اب بھی آپ خود دباتے ہیں۔",
+        "gn": "Windows jehechauka ypyhápe, Skyberga oipe’a ñanduti renda Edge-pe oñemboty ramo jepe, ha ohecha mávape g̃uarãpa pe marandu oñembosako’íva umi kuatiarogue ojoguerahávape. Nde gueteri eipoko Emondo rehe."
+      }
+    },
+    {
       "kind": "new",
       "text": {
         "en": "On Desktop, see what the Agent did in its browser, right below the reply that used it.",
@@ -518,6 +544,32 @@
         "bn": "যে এজেন্টকে আপনি আগে লিখতে দেন, সে আপনাকে কিছু জানাতে যাওয়ার সময় AI না পাওয়া গেলে, এখন সে তা ভুলে না গিয়ে পরে আবার চেষ্টা করে। আর আপনি আগেই উত্তর দিয়ে থাকলে **সাম্প্রতিক সিদ্ধান্ত** আর পুরোনো কারণ দেখায় না।",
         "ur": "جس ایجنٹ کو آپ پہلے لکھنے دیتے ہیں، وہ آپ کو کچھ بتانے والا تھا اور اس وقت AI دستیاب نہیں تھی، تو اب وہ اسے بھولنے کے بجائے بعد میں دوبارہ کوشش کرتا ہے۔ اور اگر آپ پہلے ہی جواب دے چکے تھے تو **تازہ فیصلے** اب پرانی وجہ نہیں دکھاتے۔",
         "gn": "IA ndaipóri ramo peteĩ Agente reheja ohai raẽva ndéve oñe'ẽtaha jave, ko'ág̃a oñeha'ã jey ag̃ave, ndahesaráivéima. Ha **Umi mba’e oñemoĩva’ekue ramoite** ndohechaukavéima peteĩ mba'érepa itujámava rembohováima ramo."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "On Mac, **Skyberga** now reads dates written in numbers in documents and pages, and can choose a time on a booking page: it asks first, with the time and the day the screen shows.",
+        "pt-BR": "No Mac, a **Skyberga** agora lê datas escritas em números em documentos e páginas, e consegue escolher um horário numa página de agendamento: pergunta antes, com a hora e o dia que estão na tela.",
+        "pt-PT": "No Mac, a **Skyberga** lê agora datas escritas em números em documentos e páginas, e consegue escolher uma hora numa página de marcações: pergunta antes, com a hora e o dia que estão no ecrã.",
+        "es": "En el Mac, **Skyberga** ahora lee las fechas escritas en números en documentos y páginas, y puede elegir una hora en una página de reservas: pregunta antes, con la hora y el día que muestra la pantalla.",
+        "es-AR": "En la Mac, **Skyberga** ahora lee las fechas escritas en números en documentos y páginas, y puede elegir un horario en una página de turnos: pregunta antes, con la hora y el día que muestra la pantalla.",
+        "fr": "Sur Mac, **Skyberga** lit désormais les dates écrites en chiffres dans les documents et les pages, et peut choisir une heure sur une page de réservation : elle demande d’abord, avec l’heure et le jour affichés à l’écran.",
+        "it": "Sul Mac, **Skyberga** ora legge le date scritte in cifre nei documenti e nelle pagine, e può scegliere un orario in una pagina di prenotazione: prima chiede, con l’ora e il giorno mostrati sullo schermo.",
+        "de": "Auf dem Mac liest **Skyberga** jetzt in Ziffern geschriebene Daten in Dokumenten und auf Seiten und kann auf einer Buchungsseite eine Uhrzeit wählen: Sie fragt vorher, mit der Uhrzeit und dem Tag vom Bildschirm.",
+        "pl": "Na Macu **Skyberga** odczytuje teraz daty zapisane cyframi w dokumentach i na stronach oraz potrafi wybrać godzinę na stronie rezerwacji: najpierw pyta, podając godzinę i dzień widoczne na ekranie.",
+        "ru": "На Mac **Skyberga** теперь читает даты, записанные цифрами, в документах и на страницах и может выбрать время на странице записи: сначала она спрашивает, называя время и день с экрана.",
+        "uk": "На Mac **Skyberga** тепер читає дати, записані цифрами, у документах і на сторінках та може вибрати час на сторінці запису: спершу вона запитує, називаючи час і день з екрана.",
+        "id": "Di Mac, **Skyberga** kini membaca tanggal yang ditulis dengan angka di dokumen dan halaman, dan bisa memilih jam di halaman reservasi: ia bertanya dulu, dengan jam dan hari yang tampil di layar.",
+        "ja": "Mac の **Skyberga** が、書類やページに数字で書かれた日付を読めるようになり、予約ページで時間を選べるようになりました。画面に出ている時間と日を示して、先に確認します。",
+        "ko": "Mac에서 **Skyberga**가 이제 문서와 페이지에 숫자로 적힌 날짜를 읽고, 예약 페이지에서 시간을 고를 수 있습니다. 화면에 보이는 시간과 날짜를 알려 주며 먼저 물어봅니다.",
+        "zh-CN": "在 Mac 上，**Skyberga** 现在能读取文档和页面中用数字写的日期，也能在预约页面上选择时间：它会先询问，并说明屏幕上显示的时间和日期。",
+        "zh-TW": "在 Mac 上，**Skyberga** 現在能讀取文件和頁面中以數字書寫的日期，也能在預約頁面上選擇時間：它會先詢問，並說明螢幕上顯示的時間和日期。",
+        "th": "บน Mac ตอนนี้ **Skyberga** อ่านวันที่ที่เขียนเป็นตัวเลขในเอกสารและหน้าเว็บได้ และเลือกเวลาในหน้าจองได้ โดยจะถามก่อน พร้อมบอกเวลาและวันที่ที่แสดงบนหน้าจอ",
+        "hi": "Mac पर **Skyberga** अब दस्तावेज़ों और पेजों में अंकों में लिखी तारीखें पढ़ती है और बुकिंग पेज पर समय चुन सकती है: वह पहले पूछती है, स्क्रीन पर दिख रहे समय और दिन के साथ।",
+        "bn": "Mac-এ **Skyberga** এখন নথি ও পেজে সংখ্যায় লেখা তারিখ পড়তে পারে এবং বুকিং পেজে সময় বেছে নিতে পারে: স্ক্রিনে দেখানো সময় ও দিন জানিয়ে আগে জিজ্ঞেস করে।",
+        "ur": "Mac پر **Skyberga** اب دستاویزات اور صفحات میں ہندسوں میں لکھی تاریخیں پڑھتی ہے اور بکنگ کے صفحے پر وقت چن سکتی ہے: وہ پہلے پوچھتی ہے، اسکرین پر دکھائے گئے وقت اور دن کے ساتھ۔",
+        "gn": "Mac-pe, **Skyberga** ko’ág̃a omoñe’ẽ umi arange ojehaíva papapýpe kuatia ha kuatiaroguépe, ha ikatu oiporavo peteĩ aravo kuatiarogue reserva-pegua-pe: oporandu raẽ, pe aravo ha ára ojehecháva mba’erechahápe ndive."
       }
     }
   ]
