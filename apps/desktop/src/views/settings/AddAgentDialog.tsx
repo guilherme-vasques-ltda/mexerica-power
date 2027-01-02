@@ -178,6 +178,7 @@ export function AddAgentDialog({
                 >
                   {step === 'choose' && (
                     <AddAgentChoices
+                      teamId={teamId}
                       boxAvailable={boxAvailable}
                       teamAccountOnly={teamAccountOnly}
                       footer={footer}

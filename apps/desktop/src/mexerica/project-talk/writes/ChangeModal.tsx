@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Modal } from '../../../components/Modal'
 import { Button } from '../../../components/ui/button'
 import { t } from '../../../i18n'
+import { ModalBody } from '../../dialog/ModalLayout'
 
 import { diffRows, SHOWN_ROWS } from './diff'
 
@@ -28,18 +29,20 @@ export function ChangeModal({
       description={t('Removed: {removed} · Added: {added}', { removed, added })}
       width={720}
     >
-      <pre className="project-writes-diff" dir="ltr">
-        {shown.map((row, index) => (
-          <span key={index} className={row.kind}>
-            {SIGN[row.kind]} {row.text}
-          </span>
-        ))}
-      </pre>
-      {large && !whole && (
-        <Button size="sm" variant="secondary" onClick={() => setWhole(true)}>
-          {t('Show all')}
-        </Button>
-      )}
+      <ModalBody className="space-y-2">
+        <pre className="project-writes-diff" dir="ltr">
+          {shown.map((row, index) => (
+            <span key={index} className={row.kind}>
+              {SIGN[row.kind]} {row.text}
+            </span>
+          ))}
+        </pre>
+        {large && !whole && (
+          <Button size="sm" variant="secondary" onClick={() => setWhole(true)}>
+            {t('Show all')}
+          </Button>
+        )}
+      </ModalBody>
     </Modal>
   )
 }

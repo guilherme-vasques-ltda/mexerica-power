@@ -1459,6 +1459,12 @@ if arguments.first == "--focus" {
         if !label.isEmpty { result["label"] = label }
         if let title = text(read(item, kAXTitleAttribute)) { result["title"] = title }
         if let description = text(read(item, kAXDescriptionAttribute)) { result["description"] = description }
+        // The button a Return presses in this sheet or dialog, whichever one has the cursor.
+        if let place = ["AXSheet", "AXWindow"].contains(role) ? item : container(item),
+           let main = element(read(place, kAXDefaultButtonAttribute)),
+           let name = text(read(main, kAXTitleAttribute)) ?? text(read(main, kAXDescriptionAttribute)) {
+            result["main"] = name
+        }
     }
     try answer(result)
 }

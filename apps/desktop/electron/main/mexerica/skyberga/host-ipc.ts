@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 337] -- Both ways a request leaves the panel stay side by side. */
+/* eslint max-lines: ["error", 347] -- Both ways a request leaves the panel stay side by side. */
 import { ipcMain } from 'electron'
 
 import { raiseWindow } from '../../../window-raise.ts'
@@ -17,6 +17,7 @@ import type { PanelState, createDesktopSession } from './desktop-session.ts'
 import type { TrustedFrame } from './ipc.ts'
 import type { BarSaved, BarUpdate } from '../../../../../../packages/skyberga/src/bar.ts'
 import type { LiveSnapshot, SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.4.ts'
+import type { VoiceState } from '../../../../../../packages/skyberga/src/voice-state.ts'
 import type { Pointer } from './pointing.ts'
 import type { NumbersBar } from './numbers/host.ts'
 import type { QuickRunResult } from './quick-runner.ts'
@@ -32,6 +33,8 @@ export type PanelHostHooks = {
   onLive?: (listener: (snapshot: LiveSnapshot) => void) => () => void
   /** Whether "stop" said alone would pause right now. */
   hearsStop?: () => boolean
+  /** The one state every screen shows. */
+  voice?: (live: BarUpdate['live']) => VoiceState
   /** The Point button, and what the bar says about pointing. */
   pointing?: Pointer
   /** The numbers to choose a control by, and the buttons of the bar about them. */
@@ -53,7 +56,7 @@ type Trusted = (sender: WebContents) => TrustedFrame | undefined
 
 /** What the person asked of Skyberga goes to its own conversation, never to a Bot's. */
 export function panelSender({ active, controller, purchase, chat }: Core) {
-  return (from: SkybergaGrant, text: string) => {
+  return (from: SkybergaGrant, text: string, spoken = false) => {
     const context = active()
     const grant = controller.grant()
 
@@ -66,7 +69,7 @@ export function panelSender({ active, controller, purchase, chat }: Core) {
     )
       return false
     purchase.asked(text)
-    chat.ask(context, text)
+    chat.ask(context, text, spoken)
 
     return true
   }
@@ -120,6 +123,8 @@ export function registerPanelHost(
   }
 
   let heard: { sessionId: string; now: BarUpdate['live'] } | null = null
+  const liveHere = () =>
+    heard && heard.sessionId === controller.grant()?.sessionId ? heard.now : null
   const bar = (): BarUpdate => {
     const saved = hooks?.saved?.()
     const watch = hooks?.watch?.frame()
@@ -133,7 +138,8 @@ export function registerPanelHost(
       halt: work.halt(),
       hearsStop: hooks?.hearsStop?.() ?? false,
       ...(hooks?.pointing && { point: hooks.pointing.help() }),
-      live: heard && heard.sessionId === controller.grant()?.sessionId ? heard.now : null,
+      live: liveHere(),
+      ...(hooks?.voice && { voice: hooks.voice(liveHere()) }),
       ...(state.hud?.frame() ?? { notch: null, home: true }),
     }
   }
