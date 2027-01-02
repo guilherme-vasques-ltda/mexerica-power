@@ -664,6 +664,18 @@ private func selfTest() {
     precondition(sounds(-9) && quiet.standsOut)
     quiet.forgetVoice(now: -16)
     precondition(!quiet.standsOut, "a loud voice before it does not speak for the next one")
+    let ear = Ear()
+    func hear(_ level: Float) {
+        let sound = AVAudioPCMBuffer(pcmFormat: AVAudioFormat(standardFormatWithSampleRate: 16000, channels: 1)!, frameCapacity: 320)!
+        sound.frameLength = 320
+        for i in 0..<320 { sound.floatChannelData![0][i] = level }
+        _ = ear.hears(sound)
+    }
+    hear(0.001)
+    precondition(!ear.settleSound(), "the quiet of the room asks for no answer")
+    hear(0.1)
+    hear(0.001)
+    precondition(ear.settleSound() && !ear.settleSound(), "a short word is answered for once")
     let phonemes = Set(SFCustomLanguageModelData.supportedPhonemes(locale: Locale(identifier: "pt-BR")))
     precondition(
         phonemes.isEmpty
