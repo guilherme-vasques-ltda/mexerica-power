@@ -38,7 +38,7 @@ import {
   setClaudeCodeAutonomousPermissionHandler,
   setClaudeCodeAutonomousUpdateHandler,
 } from './autonomous-session-observer'
-import { markBackgroundWorkLost } from './background-work'
+import { markBackgroundWorkLost, noteLostInnerSession } from './background-work'
 import { openConversationSession } from './open-conversation-session'
 import { sessionMeta } from './openab-acp-session'
 import {
@@ -55,6 +55,7 @@ import { materializeRuntimeAttachments } from './runtime-attachments'
 import { noteTurnSignIn } from './runtime-auth-refusal'
 import { assertConversationRuntimeAvailable } from './runtime-portability-store'
 import { refusal } from './runtime-refusal'
+import { modelPickedBy } from './session-config-record'
 import {
   previewSessionPrincipalChanged,
   sessionContextStale,
@@ -249,6 +250,11 @@ async function promptTurn(
     throw refusal(observed.label ?? 'The agent cannot accept a message yet')
 
   const session = await open()
+  // A lost session found while opening may have moved the stored settings back to the pick.
+  const attachment =
+    fresh && currentAttachment
+      ? await getConversationPreviewAttachment(args.conversationId, args.teamId)
+      : currentAttachment
   const principalChanged = previewSessionPrincipalChanged(session, args.userId, args.runtime)
 
   const nextContext = {
@@ -256,7 +262,7 @@ async function promptTurn(
     systemPrompt: args.systemPrompt ?? (principalChanged ? undefined : session.systemPrompt),
     runtime: {
       ...(args.runtime || principalChanged ? args.runtime : session.runtime),
-      defaults: turnDefaults(session, currentAttachment),
+      defaults: turnDefaults(session, attachment),
       // Fixed when the session opened; a turn's own runtime context never carries it.
       workingDirectory: session.runtime?.workingDirectory,
     },
@@ -266,6 +272,7 @@ async function promptTurn(
   }
   const activeTurn = {
     cancelled: cancels(args.signal),
+    ...modelPickedBy(args.text, args.userId),
     ...(args.turnKey ? { turnKey: args.turnKey } : {}),
     ...(args.turnOrigin ? { turnOrigin: args.turnOrigin } : {}),
   } as NonNullable<TeamSession['activeTurn']>
@@ -295,7 +302,7 @@ async function promptTurn(
       () => client.initialize(),
     )
     if (activeTurn.cancelled) return { stopReason: 'cancelled', unsent: true }
-    nextContext.runtime.defaults = await pendingTurnDefaults(client, session, currentAttachment)
+    nextContext.runtime.defaults = await pendingTurnDefaults(client, session, attachment)
     if (promptModel) {
       nextContext.runtime.defaults = { ...nextContext.runtime.defaults, model: promptModel.modelId }
       nextContext.runtime.requiredModel = promptModel.modelId
@@ -317,7 +324,15 @@ async function promptTurn(
 
       if (fence) setSessionResumeFence(session, fence)
       session.contextDeliveredAt = Date.now()
-      if (!alive) fresh = await markBackgroundWorkLost(session, 'session_lost')
+      if (!alive) {
+        const lost = await noteLostInnerSession(session, nextContext.runtime.defaults)
+
+        fresh = lost.fresh
+        nextContext.runtime.defaults = {
+          ...lost.defaults,
+          ...(promptModel ? { model: promptModel.modelId } : {}),
+        }
+      }
       if (activeTurn.cancelled) return { stopReason: 'cancelled', unsent: true }
       // Transport routing only; runtime admission owns execution.
       if (rebind) {

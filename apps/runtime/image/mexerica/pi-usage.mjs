@@ -47,9 +47,14 @@ const empty = () => ({
 })
 
 /** The turn's `usage` and `_meta.quota`, or undefined when it made no call Pi has a count for. */
-export function piTurnUsage(file, start) {
+export function piTurnUsage(file, start, read = readFileSync) {
   if (!file) return undefined
-  const bytes = readFileSync(file)
+  let bytes
+  try {
+    bytes = read(file)
+  } catch {
+    return undefined
+  }
   // A summary names no model: it was written by the one the conversation was on.
   let model = entries(bytes.subarray(0, start)).map(modelOf).findLast(Boolean) ?? 'unknown'
   const total = empty()

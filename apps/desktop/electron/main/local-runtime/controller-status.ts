@@ -46,6 +46,7 @@ export function tunnelStatusOf(
         ? { usage: agent.usage, usageAt: agent.usageAt }
         : {}),
       ...(agent.cli.accountKey ? { accountKey: agent.cli.accountKey } : {}),
+      ...(agent.cli.loggedIn && !agent.cli.customProvider ? { makersService: true } : {}),
       ...(agent.cli.version ? { version: `${provider} ${agent.cli.version}` } : {}),
       ...(agent.models ? { models: agent.models } : {}),
     }

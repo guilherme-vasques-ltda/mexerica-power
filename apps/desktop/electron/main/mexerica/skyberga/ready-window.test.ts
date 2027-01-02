@@ -98,6 +98,8 @@ test('a pill that was shown goes when no session opens, and another one waits', 
   said()
   t.mock.timers.tick(15_000)
   assert.deepEqual(said(), ['pill 2 gone'], 'also when the window that asked went away')
+  t.mock.timers.tick(3000)
+  assert.equal(made.length, 3, 'and the click after that one finds a pill waiting too')
 })
 
 test('a pill whose page died does not keep the next click from showing one', async (t) => {

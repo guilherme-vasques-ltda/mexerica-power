@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import type { SeenStep } from './seen/flow.ts'
 import type { MoveFileStep } from './file-moves.ts'
 import type { MacSettingStep } from './mac-settings.ts'
 import type { LiveKeysInput, NameInput } from './live-keys.ts'
@@ -13,6 +14,7 @@ export type LiveDirectStep =
   | { action: 'switch_window'; window: string }
   | { action: 'open_url'; url: string }
   | MoveFileStep
+  | SeenStep
   | MacSettingStep
 
 export type LiveDirectResult =

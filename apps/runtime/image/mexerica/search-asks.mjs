@@ -150,7 +150,16 @@ export async function hookAnswer(env, get = uploadFetch, page = false) {
   return { action: 'block', message: UNCHECKED }
 }
 
-if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(HOOK)) {
+/** The app loads this file too, and what it is opened with may be a link or a flag, not a file. */
+function runAsHook() {
+  try {
+    return realpathSync(process.argv[1]) === realpathSync(HOOK)
+  } catch {
+    return false
+  }
+}
+
+if (runAsHook()) {
   const system = desktopProxy(process.env)
   if (system) process.env.ALL_PROXY = system
   const page = process.argv[2] === 'page'
