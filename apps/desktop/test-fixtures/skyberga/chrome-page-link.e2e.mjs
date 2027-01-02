@@ -18,9 +18,14 @@ const extensionId = createHash('sha256')
   .slice(0, 32)
   .replace(/[a-f\d]/gu, (digit) => 'abcdefghijklmnop'[Number.parseInt(digit, 16)])
 const home = await mkdtemp(join(tmpdir(), 'skyberga-chrome-page-'))
+const writes = process.env.MEXERICA_SKYBERGA_CHROME_WRITE === '1'
 const site = createServer((_req, res) => {
   res.setHeader('Content-Type', 'text/html')
-  res.end('<!doctype html><title>Example fixture</title><button>Choose this</button>')
+  res.end(`<!doctype html><title>Example fixture</title><button>Choose this</button>
+    <script>document.addEventListener('click', e => {
+      if (e.target.localName === 'button')
+        document.documentElement.dataset.effects = Number(document.documentElement.dataset.effects || 0) + 1
+    })</script>`)
 })
 await new Promise((onListen) => site.listen(0, '127.0.0.1', onListen))
 const origin = `http://127.0.0.1:${site.address().port}`
@@ -89,15 +94,49 @@ try {
     data: { ok: true },
   })
   const reading = await exchange.call({ phase: 'controls' }, signal)
+  const ref = reading.data?.controls?.[0]?.ref
+
+  if (writes) {
+    assert.match(ref ?? '', /^[a-f\d]{32}$/u)
+  } else {
+    assert.equal(ref, undefined)
+  }
 
   assert.deepEqual(reading, {
     state: 'answered',
     data: {
       ok: true,
       cut: false,
-      controls: [{ role: 'button', name: 'Choose this', enabled: true }],
+      controls: [{ role: 'button', name: 'Choose this', enabled: true, ...(writes && { ref }) }],
     },
   })
+  if (writes) {
+    const picked = await exchange.call({ phase: 'target', ref }, signal)
+
+    assert.match(picked.data?.tag ?? '', /^[a-f\d]{64}$/u)
+    await page.locator('button').evaluate((button) => button.replaceWith(button.cloneNode(true)))
+    assert.deepEqual(await exchange.call({ phase: 'click', ref }, signal), {
+      state: 'answered',
+      data: { status: 'stale' },
+    })
+    assert.equal(await page.locator('html').getAttribute('data-effects'), null)
+    const newMark = randomBytes(24).toString('base64url')
+
+    assert.equal((await exchange.call({ phase: 'mark', marker: newMark }, signal)).data.ok, true)
+    assert.equal((await exchange.call({ phase: 'confirm', marker: newMark }, signal)).data.ok, true)
+    const again = await exchange.call({ phase: 'controls' }, signal)
+    const fresh = again.data.controls[0].ref
+    const target = await exchange.call({ phase: 'target', ref: fresh }, signal)
+
+    assert.match(target.data?.tag ?? '', /^[a-f\d]{64}$/u)
+    assert.notEqual(target.data.tag, picked.data.tag)
+    assert.deepEqual(await exchange.call({ phase: 'click', ref: fresh }, signal), {
+      state: 'answered',
+      data: { status: 'unconfirmed' },
+    })
+    await exchange.call({ phase: 'click', ref: fresh }, signal)
+    assert.equal(await page.locator('html').getAttribute('data-effects'), '1')
+  }
   const timings = []
 
   for (let i = 0; i < 30; i++) {
@@ -113,6 +152,24 @@ try {
   console.log(
     `Extension pairing and signed read: passed. 30 document rechecks: median ${((timings[14] + timings[15]) / 2).toFixed(1)} ms, max ${timings[29].toFixed(1)} ms`,
   )
+  if (writes) {
+    const revoke = transport.begin({ ...PAGE_DISCOVERY, request: randomUUID() }, () => true)
+
+    assert.deepEqual(await revoke.call({ phase: 'revoke', work: request }, signal), {
+      state: 'answered',
+      data: { ok: true },
+    })
+    const denied = transport.begin({ ...PAGE_DISCOVERY, request }, () => true)
+
+    assert.deepEqual(await denied.call({ phase: 'discover', scope: 'selected' }, signal), {
+      state: 'answered',
+      data: null,
+    })
+    assert.equal(await page.locator('html').getAttribute('data-effects'), '1')
+    console.log(
+      'Detached target refused, current target clicked exactly once, and revocation acknowledged',
+    )
+  }
   const otherSite = new URL(origin)
 
   otherSite.hostname = 'localhost'
@@ -127,11 +184,22 @@ try {
       }),
     otherSite.href,
   )
+  await popup.waitForFunction(
+    async ({ tabId, frameUrl }) => {
+      const [tab, frames] = await Promise.all([
+        chrome.tabs.get(tabId),
+        chrome.webNavigation.getAllFrames({ tabId }),
+      ])
+
+      return tab.status === 'complete' && frames?.some((frame) => frame.url === frameUrl)
+    },
+    { tabId: discovered.data.tabId, frameUrl: otherSite.href },
+  )
   const framedRequest = randomUUID()
   const framed = transport.begin({ ...PAGE_DISCOVERY, request: framedRequest }, () => true)
   const framedScope = await framed.call({ phase: 'discover', scope: 'selected' }, signal)
 
-  assert.equal(framedScope.state, 'answered')
+  assert.deepEqual(framedScope, { state: 'answered', data: discovered.data })
   const withFrame = transport.begin({ request: framedRequest, ...framedScope.data }, () => true)
   const framedMarker = randomBytes(24).toString('base64url')
 
