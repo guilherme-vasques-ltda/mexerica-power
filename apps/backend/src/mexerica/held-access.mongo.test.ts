@@ -14,6 +14,7 @@ import { agentConversations, setConversationParent } from '@/lib/agent/db'
 import { noConversationCredentials } from '@/lib/agent/db/credential-access'
 import { credentialSourceOf } from '@/lib/agent/db/credential-source'
 import { closeDb, connectDb, db } from '@/lib/db'
+import { runInTokenTeamScope } from '@/lib/identity/token-team-scope'
 
 import { mongoPackStore } from './bot-packs/store'
 import { calendlyConnections } from './calendly/store'
@@ -110,7 +111,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a Task that leaves its Bot', () 
   })
 
   afterAll(async () => {
-    await agentConversations().deleteMany({ teamId })
+    await agentConversations().deleteMany({ userId })
     await policies().deleteMany({ teamId })
     for (const each of [
       keptAccounts(),
@@ -387,6 +388,27 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a Task that leaves its Bot', () 
       ])
         await expect(move(id, wider)).rejects.toEqual(refused)
       expect(await move(id, same)).toBe('ok')
+    })
+
+    test('by an agent, reads what is above it as a turn does', async () => {
+      const byToken = (id: string, to: string | null) =>
+        runInTokenTeamScope(teamId, () => nestInProject(owner, id, to))
+      const teamless = async (credentialAccess: AgentCredentialAccess) => {
+        const sessionId = await conversation({ credentialAccess })
+
+        await agentConversations().updateOne({ sessionId }, { $unset: { teamId: '' } })
+
+        return sessionId
+      }
+      const [narrow, wide] = [await teamless(nothing), await teamless(everything)]
+      const id = await task(narrow, { credentialAccess: everything })
+      const loose = await conversation({ credentialAccess: nothing })
+
+      await expect(byToken(id, await bot(everything))).rejects.toEqual(refused)
+      await expect(byToken(loose, await task(wide))).rejects.toEqual(refused)
+      expect(await byToken(id, null)).toBe('ok')
+      expect((await stored(id))?.credentialAccess).toEqual(nothing)
+      expect(await byToken(await task(wide), await bot(nothing))).toBe('ok')
     })
 
     test('goes where it reaches the same or less', async () => {
