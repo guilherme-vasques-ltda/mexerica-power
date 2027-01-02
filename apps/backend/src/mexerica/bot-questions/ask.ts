@@ -100,35 +100,49 @@ export async function planQuestion(actor: ThreadActor, targetId: string) {
 
 /** Spend the reply at its source, so concurrent sends cannot answer the same question twice. */
 async function reserveReply({ source, targetBotId }: Plan) {
-  const waiting = source.mexericaBotPass?.waiting ?? []
+  const pass = source.mexericaBotPass
+
+  if (!pass) return undefined
+  const waiting = pass.waiting ?? []
   const replies = waiting.filter((stack) => stack.at(-1) === targetBotId)
-  const scope = {
-    sessionId: source.sessionId,
-    teamId: source.teamId,
-    'claudeCodePreviewContext.activeTurnKey': source.claudeCodePreviewContext?.activeTurnKey ?? {
-      $exists: false,
-    },
-  }
+  const scope = { sessionId: source.sessionId, teamId: source.teamId }
   const { matchedCount } = await agentConversations().updateOne(
     {
       ...scope,
-      'mexericaBotPass.passes': source.mexericaBotPass?.passes,
+      'claudeCodePreviewContext.activeTurnKey': source.claudeCodePreviewContext?.activeTurnKey ?? {
+        $exists: false,
+      },
+      'mexericaBotPass.passes': pass.passes,
       'mexericaBotPass.waiting': waiting,
     },
     { $pullAll: { 'mexericaBotPass.waiting': replies } },
   )
 
   if (!matchedCount) return undefined
+  const refunded = { $literal: replies }
 
   return () =>
     agentConversations().updateOne(scope, [
       {
         $set: {
-          'mexericaBotPass.waiting': {
-            $slice: [
-              { $setUnion: [{ $ifNull: ['$mexericaBotPass.waiting', []] }, { $literal: replies }] },
-              MAX_WAITING,
-            ],
+          mexericaBotPass: {
+            passes: { $ifNull: ['$mexericaBotPass.passes', pass.passes] },
+            waiting: {
+              $slice: [
+                {
+                  $concatArrays: [
+                    refunded,
+                    {
+                      $filter: {
+                        input: { $ifNull: ['$mexericaBotPass.waiting', []] },
+                        cond: { $not: [{ $in: ['$$this', refunded] }] },
+                      },
+                    },
+                  ],
+                },
+                MAX_WAITING,
+              ],
+            },
           },
         },
       },
@@ -144,9 +158,15 @@ export async function askBot<T>(
   let plan = await classify(actor, targetId, shareApproved)
   let restoreReply: Awaited<ReturnType<typeof reserveReply>>
 
-  while (plan && !plan.step.question) {
+  for (let attempt = 1; plan && !plan.step.question; attempt++) {
     restoreReply = await reserveReply(plan)
     if (restoreReply) break
+    if (attempt === 5)
+      throw new AppError(
+        409,
+        'thread_send_conflict',
+        'The conversation changed. Try sending again.',
+      )
     plan = await classify(actor, targetId, shareApproved)
   }
 

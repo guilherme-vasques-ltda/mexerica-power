@@ -1,6 +1,6 @@
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { Hono } from 'hono'
-import { ObjectId } from 'mongodb'
+import { Collection, ObjectId } from 'mongodb'
 
 import { config } from '@/config'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
@@ -37,6 +37,7 @@ import { preparePreviewTurn } from '@/routes/agent/chat-preview-prepare'
 import { acceptClientTail } from '@/routes/agent/chat-validate'
 import { createAgentRun } from '@/routes/agent/run-registry'
 
+import { askBot } from './ask'
 import { eraseQuestionStarts, stampBotPass } from './stamp'
 import { eraseQuestionUsage, QUESTION_USAGE_COLLECTION } from './usage'
 
@@ -835,6 +836,83 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
         expect(await usage().findOne({ teamId, botId: d })).toHaveProperty('count', 2)
       },
     )
+
+    test.each(['cleared', 'replaced'])(
+      'a failed reply goes back to the conversation after a new turn has %s its pass',
+      async (change) => {
+        await chain()
+        const nextTurn = crypto.randomUUID()
+        const failed = new Error('Delivery failed')
+        const replacement = { passes: 1, waiting: [[e]] }
+
+        await expect(
+          askBot(actor(d), c, async () => {
+            expect((await row(d))?.mexericaBotPass?.waiting).toEqual([])
+            await agentConversations().updateOne(
+              { sessionId: d },
+              {
+                $set: {
+                  'claudeCodePreviewContext.activeTurnKey': nextTurn,
+                  ...(change === 'replaced' ? { mexericaBotPass: replacement } : {}),
+                },
+                ...(change === 'cleared' ? { $unset: { mexericaBotPass: '' } } : {}),
+              },
+            )
+            throw failed
+          }),
+        ).rejects.toBe(failed)
+        const conversation = await row(d)
+
+        expect(conversation?.claudeCodePreviewContext?.activeTurnKey).toBe(nextTurn)
+        expect(conversation?.mexericaBotPass).toEqual({
+          passes: change === 'replaced' ? 1 : 3,
+          waiting: change === 'replaced' ? [[a, b, c], [e]] : [[a, b, c]],
+        })
+        await send(d, c)
+        expect(await usage().countDocuments({ teamId, botId: d })).toBe(0)
+      },
+    )
+
+    test('reply reservation stops after five conflicts and leaves the reply and quota available', async () => {
+      await chain()
+      const updateOne = Collection.prototype.updateOne
+      let attempts = 0
+      const conflict = spyOn(Collection.prototype, 'updateOne').mockImplementation(async function (
+        this: Collection,
+        filter,
+        update,
+        options,
+      ) {
+        if (!Array.isArray(update) && update.$pullAll?.['mexericaBotPass.waiting']) {
+          if (++attempts > 5) throw new Error('Reply reservation ran too many times')
+
+          return {
+            acknowledged: true,
+            matchedCount: 0,
+            modifiedCount: 0,
+            upsertedCount: 0,
+            upsertedId: null,
+          }
+        }
+
+        return updateOne.call(this, filter, update, options)
+      })
+      try {
+        await expect(send(d, c)).rejects.toMatchObject({
+          code: 'thread_send_conflict',
+          status: 409,
+        })
+      } finally {
+        conflict.mockRestore()
+      }
+      expect(attempts).toBe(5)
+      expect(delivered).toHaveLength(3)
+      expect(await usage().countDocuments({ teamId, botId: d })).toBe(0)
+      expect((await row(d))?.mexericaBotPass).toEqual({ passes: 3, waiting: [[a, b, c]] })
+      await send(d, c)
+      expect(delivered).toHaveLength(4)
+      expect(await usage().countDocuments({ teamId, botId: d })).toBe(0)
+    })
 
     test('a new request keeps the previous waiting stacks within the twenty-stack cap', async () => {
       await chain()
