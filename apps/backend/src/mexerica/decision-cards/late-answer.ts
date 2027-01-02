@@ -12,6 +12,7 @@ import { withAskedBy } from '@/mexerica/own-request/mark'
 
 import { agentConversations } from '@/lib/agent/db/shared'
 
+import { ranAs } from './claimed-yes'
 import { approvalCutoff, chatsWithCard, markLateApprovalDelivery } from './store'
 
 import type { ApprovalCard, CardScope } from './store'
@@ -83,7 +84,8 @@ export async function answerLateApproval(conversation: AgentConversation, answer
   return {
     ok: true as const,
     resolved: true,
-    late: true,
+    // One a crash cut came in no other time than it could.
+    late: !card.cut || delivery === 'failed',
     status: 'answered' as const,
     resolutionId,
     delivery,
@@ -94,11 +96,10 @@ export async function answerLateApproval(conversation: AgentConversation, answer
  * A yes the server may not have passed on. Taken in one step: a turn that closes the card first
  * keeps it, and one that comes after finds it taken and does not run the call.
  */
-export async function doubtYes(
-  sessionId: string,
-  { waitId, actorUserId, toolCallId, status, payment }: ApprovalCard,
-  resolutionId?: unknown,
-) {
+export async function doubtYes(sessionId: string, card: ApprovalCard, resolutionId?: unknown) {
+  const { waitId, actorUserId, status, payment } = card
+  const toolCallId = ranAs(card)
+
   // What came back with a result did run, and the Agent has it.
   const ran = await agentMessages().findOne(
     { sessionId, parts: { $elemMatch: { toolCallId, state: 'output-available' } } },
@@ -132,14 +133,15 @@ export async function doubtYes(
         'approvalCards.$.delivery': 'pending',
         ...(typeof resolutionId === 'string' && { 'approvalCards.$.resolutionId': resolutionId }),
       },
+      $unset: { 'approvalCards.$.action': '' },
     },
     { returnDocument: 'after' },
   )
-  const card = conversation?.approvalCards?.find((row) => row.messageId === messageId)
+  const doubted = conversation?.approvalCards?.find((row) => row.messageId === messageId)
 
   // The sweep of late answers tries again what fails here.
-  if (conversation && card)
-    await deliverLateAnswer(conversation, card).catch((error: unknown) =>
+  if (conversation && doubted)
+    await deliverLateAnswer(conversation, doubted).catch((error: unknown) =>
       logError('agent.decision_cards.late_delivery_failed', error, { session_id: sessionId }),
     )
 }
@@ -182,15 +184,20 @@ async function deliverLateAnswer(conversation: AgentConversation, card: Approval
             : `The person allowed ${which}, but the connection dropped around that moment and it is not confirmed whether the operation ran.`,
           'Check what happened before repeating anything, and tell the person what you found. Never repeat a payment, a message or a deletion on your own: ask the person first. Any new attempt must follow current policy and request fresh approval if required.',
         ]
-      : decision === 'again'
+      : card.cut && decision === 'allow'
         ? [
-            `The person asked to see ${which} again. They allowed nothing, and the original operation stopped without running.`,
-            'If it is still needed, say in one plain sentence what you want to do and where, then try it again under current policy and wait for a fresh approval. If it is no longer needed, say so.',
+            `The person allowed ${which}. The connection had dropped before the operation ran, so it did not run.`,
+            'If it is still needed, make that same call once more, exactly as it was: this answer lets it run without asking again. Any other call, or a second one, asks the person. If it is no longer needed, say so.',
           ]
-        : [
-            `The person’s answer to ${which} came after its deadline: ${decision === 'allow' ? 'allow' : 'reject'}.`,
-            'The original operation stopped without running. Treat this as the person’s intent only. Any new attempt must follow current policy and request fresh approval if required.',
-          ]
+        : decision === 'again'
+          ? [
+              `The person asked to see ${which} again. They allowed nothing, and the original operation stopped without running.`,
+              'If it is still needed, say in one plain sentence what you want to do and where, then try it again under current policy and wait for a fresh approval. If it is no longer needed, say so.',
+            ]
+          : [
+              `The person’s answer to ${which} came after its deadline: ${decision === 'allow' ? 'allow' : 'reject'}.`,
+              'The original operation stopped without running. Treat this as the person’s intent only. Any new attempt must follow current policy and request fresh approval if required.',
+            ]
   ).join(' ')
   const accepted = await enqueuePendingUserMessage(userId, sessionId, {
     ...buildPendingUserMessage({ renderedText: text, source: 'app', actorUserId, metadata }),
