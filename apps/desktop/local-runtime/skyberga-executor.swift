@@ -312,11 +312,18 @@ private func secure(_ item: AXUIElement) -> Bool {
     attr(item, kAXRoleAttribute) as? String == "AXSecureTextField" ||
     attr(item, kAXSubroleAttribute) as? String == "AXSecureTextField"
 }
+/// The app of a process. macOS finds no app for an instant, now and then, when asked by the number of one
+/// that is open; the one in front it has already.
+private func appOf(_ pid: pid_t) -> NSRunningApplication? {
+    let front = NSWorkspace.shared.frontmostApplication
+    return front?.processIdentifier == pid ? front : NSRunningApplication(processIdentifier: pid)
+}
+
 private func allowedProcess(_ request: Request) -> Bool {
     var info = proc_bsdinfo()
     let size = Int32(MemoryLayout<proc_bsdinfo>.size)
     guard request.pid > 1, request.pid != getppid(),
-          let bundle = NSRunningApplication(processIdentifier: request.pid)?.bundleIdentifier, !bundle.isEmpty,
+          let bundle = appOf(request.pid)?.bundleIdentifier, !bundle.isEmpty,
           bundle.lowercased() != "computer.mexerica.desktop",
           !bundle.lowercased().hasPrefix("computer.mexerica.desktop."),
           AXIsProcessTrusted(), !IsSecureEventInputEnabled(),

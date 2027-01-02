@@ -851,6 +851,13 @@ private func focusedFrame(_ pid: pid_t) -> CGRect? {
     return axFrame(window)
 }
 
+/// The app of a process. macOS finds no app for an instant, now and then, when asked by the number of one
+/// that is open; the one in front it has already.
+private func appOf(_ pid: pid_t) -> NSRunningApplication? {
+    let front = NSWorkspace.shared.frontmostApplication
+    return front?.processIdentifier == pid ? front : NSRunningApplication(processIdentifier: pid)
+}
+
 /// The process of an app a person opens, one with a place in the Dock. What macOS asks by itself, such as a
 /// permission, is of a process with none, which is the one in front while it asks.
 private func personApp(_ app: NSRunningApplication?) -> pid_t? {
@@ -1334,7 +1341,7 @@ func surface(_ target: (Int32, Int)?, _ pageApps: String?,
                      row[kCGWindowNumber as String] as? Int == target.1
           }),
           let pid = window[kCGWindowOwnerPID as String] as? Int32,
-          let app = NSRunningApplication(processIdentifier: pid), target != nil || app.isActive,
+          let app = appOf(pid), target != nil || app.isActive,
           let bundle = app.bundleIdentifier, let name = app.localizedName,
           let process = ProcessIdentity.find(pid)?.identity,
           let id = window[kCGWindowNumber as String] as? Int,
