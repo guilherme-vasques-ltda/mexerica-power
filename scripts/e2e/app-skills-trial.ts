@@ -53,6 +53,12 @@ export async function tryTheSkill(
   const answer = (text: string) => dialog.getByRole('region').filter({ hasText: text })
   const before = ai.requests.length
   const asked = () => ai.requests.slice(before)
+  const saved = (change: string) =>
+    mongo(
+      server.stack,
+      `await db.collection('mexerica_skill_trials').updateOne({ name: args }, ${change})`,
+      SKILL,
+    )
   const openTrial = async () => {
     await page.getByText(SKILL, { exact: true }).first().click()
     await page.getByText('Does it really help?').waitFor()
@@ -80,7 +86,7 @@ export async function tryTheSkill(
 
   await step('Open a skill and write three requests: nothing is sent', async () => {
     await openTrial()
-    await page.getByRole('button', { name: 'Test the skill' }).click()
+    await page.getByRole('button', { name: /^Test (the skill|again)$/u }).click()
     await dialog.getByText('Nothing was sent yet.').waitFor()
     for (const [index, request] of REQUESTS.entries())
       await dialog.getByRole('textbox', { name: `Request ${String(index + 1)}` }).fill(request)
@@ -94,7 +100,7 @@ export async function tryTheSkill(
     must(asked().length === 0, 'nothing to reach the AI')
   })
   await step('Test: six answers, three with the skill, and no tools', async () => {
-    await page.getByRole('button', { name: 'Test the skill' }).click()
+    await page.getByRole('button', { name: /^Test (the skill|again)$/u }).click()
     for (const [index, request] of REQUESTS.entries())
       await dialog.getByRole('textbox', { name: `Request ${String(index + 1)}` }).fill(request)
     await press('Test')
@@ -147,27 +153,19 @@ export async function tryTheSkill(
     ai.script.hold = undefined
     await press('Continue')
     await dialog.getByText('Request 1 of 3').waitFor({ timeout: 180_000 })
+    // The simulated AI has no plan. From here on the test is as one of an AI that has it: the use
+    // is missing until the next reading, which leaves `spent` here.
+    saved('{ $unset: { spent: 1 } }')
     await markAll()
     await page.getByText('With the skill: 3 of 3 right').waitFor()
+    await page.getByText(/^Waiting for .+ to say how much was used/u).scrollIntoViewIfNeeded()
   })
-  await step('With an AI that says its limits, the result shows how much they moved', async () => {
-    // The simulated AI has no plan: this is what the next reading of one that has leaves here.
-    mongo(
-      server.stack,
-      `await db.collection('mexerica_skill_trials').updateOne({ name: args, status: 'finished' },
-        { $set: { spent: [{ id: 'five_hour', label: '5h', from: 12, to: 14 }] } })`,
-      SKILL,
-    )
-    await page.getByRole('button', { name: 'Personal', exact: true }).click()
-    await page.getByRole('button', { name: 'Team', exact: true }).click()
-    await openTrial()
-    await page.getByText('from 12% to 14% of the limit.').scrollIntoViewIfNeeded()
+  await step('The reading comes: the open result shows how much the limit moved', async () => {
+    saved(`{ $set: { spent: [{ id: 'five_hour', label: '5h', from: 12, to: 14 }] } }`)
+    await page
+      .getByText('from 12% to 14% of the limit.')
+      .scrollIntoViewIfNeeded({ timeout: 60_000 })
   })
-  mongo(
-    server.stack,
-    `await db.collection('mexerica_skill_trials').deleteMany({ name: args })`,
-    SKILL,
-  )
   await page.getByRole('button', { name: 'Personal', exact: true }).click()
   await page.getByRole('button', { name: 'Team', exact: true }).click()
 }
