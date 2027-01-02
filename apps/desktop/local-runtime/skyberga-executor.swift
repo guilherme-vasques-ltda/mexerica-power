@@ -88,10 +88,12 @@ private struct DraftCheck: Decodable {
         guard request.action == "click" || request.action == "live_keys",
               bounds.valid, textRoles.contains(role),
               let name = attr(window, kAXTitleAttribute) as? String, fingerprint(name) == title,
-              let area = frame(window), area.contains(bounds.rect) else { return nil }
-        let candidate = request.mode == "background"
+              let area = frame(window) else { return nil }
+        let inView = !area.contains(bounds.rect) ? nil : request.mode == "background"
             ? exactBackgroundElement(app, area, request, field: self)
             : exactElementAtCenter(app, request, field: self)
+        // Keys go where the cursor is. For a click, the page may have scrolled past the field.
+        let candidate = inView ?? (request.action == "click" ? onlyPageField(in: window, role, bounds.rect) : nil)
         guard let field = candidate, !secure(field), let enclosing = container(field, in: area),
               CFEqual(enclosing, window) else { return nil }
         if request.action == "live_keys" {
@@ -986,6 +988,33 @@ private func exactBackgroundElement(_ app: AXUIElement, _ window: CGRect, _ requ
     }
     guard matching.count == 1 else { return nil }
     return onlyElement(in: matching[0], request, field: field)
+}
+
+/// The only text field a page has in this place, also when it was scrolled out of the window or under
+/// the bar of the browser, where no point answers for it. The browser lists the fields of the page itself.
+private func onlyPageField(in window: AXUIElement, _ role: String, _ place: CGRect) -> AXUIElement? {
+    var queue = [window]
+    var index = 0
+    var found: [AXUIElement] = []
+    while index < queue.count {
+        guard queue.count <= 512 else { return nil }
+        let item = queue[index]
+        index += 1
+        guard attr(item, kAXRoleAttribute) as? String == "AXWebArea" else {
+            queue.append(contentsOf: attr(item, kAXChildrenAttribute) as? [AXUIElement] ?? [])
+            continue
+        }
+        let search: [String: Any] = ["AXSearchKey": "AXTextFieldSearchKey", "AXDirection": "AXDirectionNext",
+                                     "AXResultsLimit": Int32.max]
+        var value: CFTypeRef?
+        guard AXUIElementCopyParameterizedAttributeValue(item, "AXUIElementsForSearchPredicate" as CFString,
+                                                         search as CFDictionary, &value) == .success,
+              let fields = value as? [AXUIElement] else { return nil }
+        found += fields.filter {
+            attr($0, kAXRoleAttribute) as? String == role && frame($0).map { near($0, place) } == true
+        }
+    }
+    return found.count == 1 ? found[0] : nil
 }
 
 private func onlyElement(in root: AXUIElement, _ request: Request, field: DraftCheck?) -> AXUIElement? {
