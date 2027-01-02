@@ -141,6 +141,21 @@ test('only a window proven to be a text document takes text outside a cell', () 
   assert.equal(joinsFormula(window([]), 'AXTextField'), false)
 })
 
+test('a copied text with quotes is read as the cells it becomes', async () => {
+  const pastes = (text: string) =>
+    pastesOut({ keys: 'cmd+v' }, calc, async () => ({ text, html: '' }))
+
+  for (const text of [
+    '"=WEBSERVICE(""http://a.test"")"\t1',
+    'x\t"=WEBSERVICE(""http://a.test"")"',
+    '"=WEB\tSERVICE(A1)"\t1',
+    '\u00ad=WEBSERVICE(A1)',
+  ])
+    assert.equal(await pastes(text), true, text)
+  for (const text of ['Rent\t950', 'He said "yes (again)"\t950', '=SUM(B1:B2)\tRent (house)'])
+    assert.equal(await pastes(text), false, text)
+})
+
 test('a page cannot hide a formula in what is copied from it', async () => {
   const pastes = (html: string, keys = 'cmd+v', bundleId = calc) =>
     pastesOut({ keys }, bundleId, async () => ({ text: 'Rent', html }))
@@ -159,7 +174,13 @@ test('a page cannot hide a formula in what is copied from it', async () => {
     // Not clear where a tag or a note ends: nobody can tell what the sheet will read.
     '<td title="a<b">=WEBSERVICE(A1)</td>',
     '<td>=WEB<!-- <b> -->SERVICE(A1)</td>',
-    `<td>${'<b>=</b>'.repeat(500)}</td>`,
+    // LibreOffice leaves these out and joins what is around them, or reads a code we do not know.
+    ...['<style>x</style>', '<title></title>', '<tbody>', '</thead>', '<div>', '<head>'].map(
+      (tag) => `<table><tr><td>=${tag}WEBSERVICE(A1)</td></tr></table>`,
+    ),
+    '<td>&shy;=WEBSERVICE(A1)</td>',
+    '<td>&#173;=WEBSERVICE(A1)</td>',
+    '<td>-50</td><td>*WEBSERVICE(A1)</td>',
   ])
     assert.equal(await pastes(html), true, html)
   for (const html of [
@@ -168,6 +189,8 @@ test('a page cannot hide a formula in what is copied from it', async () => {
     '<td data-sheets-formula="=SUM(R[-2]C[0]:R[-1]C[0])">=SUM(B1:B2)</td>',
     '<!DOCTYPE html><html><head><meta charset="utf-8"><style><!-- td {color: red} --></style></head>' +
       '<body><table><tr><td><b>Rent</b> &lt;2027&gt;</td><td>950</td></tr></table></body></html>',
+    // A statement: a number with its sign opens no formula, whatever comes after it.
+    '<table><tr><td>Light</td><td>-R$ 143,50</td></tr><tr><td>Order #12 (house)</td><td>-950</td></tr></table>',
   ])
     assert.equal(await pastes(html), false, html)
   assert.equal(await pastes('<td>=WEBSERVICE(A1)</td>', 'cmd+b'), false)

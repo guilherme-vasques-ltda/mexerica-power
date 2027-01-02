@@ -121,50 +121,54 @@ const ENTITIES: Record<string, string> = {
   quot: '"',
   apos: "'",
   nbsp: ' ',
-  equals: '=',
-  plus: '+',
-  lpar: '(',
-  rpar: ')',
 }
+/** A character a page writes in a code that is not one of those above, or that has no end. */
+const UNKNOWN = /&(?!(?:amp|lt|gt|quot|apos|nbsp|#\d+|#x[\da-f]+);)/iu
 const decoded = (html: string) =>
-  html.replace(/&(?:#(\d+)|#x([\da-f]+)|(\w+));?/giu, (all, ten, sixteen, name) => {
+  html.replace(/&(?:#(\d+)|#x([\da-f]+)|(\w+));/giu, (all, ten, sixteen, name) => {
     const code = ten ? Number(ten) : sixteen ? parseInt(sixteen, 16) : 0
 
-    return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : (ENTITIES[name] ?? all)
+    return code > 0 && code <= 0x10ffff
+      ? String.fromCodePoint(code)
+      : (ENTITIES[String(name).toLowerCase()] ?? all)
   })
 
 /** A cell as Google Sheets names it beside a copied one, counted from there. */
 const FROM_THERE = /R\[-?\d+\]C\[-?\d+\]/gu
-
-/** What starts another cell or another line of it. Any other tag may join what is around it or not. */
-const SPLITS = new Set(
-  'table thead tbody tfoot tr td th p div br li ul ol h1 h2 h3 h4 h5 h6 html head body title style'.split(
-    ' ',
-  ),
+const MAX_PAGE = 1_000_000
+/** A tag, a tab or the end of a line: a cell may start there, or both sides may be joined. */
+const EDGE = '\uE000'
+/** What may open a formula where a cell may start. A number with its sign, alone there, does not. */
+const OPENS = new RegExp(
+  `(?:^|${EDGE}) ?(?![+-] ?(?:R\\$|\\p{Sc})? ?\\d[\\d.,]* ?%?(?:$|${EDGE}(?:$|[\\p{L}\\p{N}+-])))[=+-]`,
+  'u',
 )
-const JOINT = '\uE000'
-const MOST = { page: 1_000_000, joints: 200 }
 
-/** Each text of a page that may become a cell, and each value beside one. Null when it is not clear. */
-function cellsIn(html: string): string[] | null {
-  if (html.length > MOST.page) return null
-  const shown = html
-    .replace(/\s+/gu, ' ')
-    .replace(/<[^<>]*>/gu, (tag) =>
-      SPLITS.has((/^<\/?(\w+)/u.exec(tag)?.[1] ?? '').toLowerCase()) ? '\n' : JOINT,
-    )
+/**
+ * Whether a copied text may become a formula that leaves the sheet. Where LibreOffice starts each
+ * cell is not guessed: from the first sign that may open a formula on, everything has to be harmless.
+ */
+function mayLeave(copied: string) {
+  const text = copied
+    .normalize('NFKC')
+    .replace(/["\p{Cf}]/gu, '')
+    .split(BREAKS)
+    .join(EDGE)
+    .replace(/[\s\uE000]+/gu, (run) => (run.includes(EDGE) ? EDGE : ' '))
+  const at = text.search(OPENS)
 
-  if (/[<>]/u.test(shown)) return null
-  const lines = decoded(shown)
-    .split('\n')
-    .map((line) => line.split(JOINT))
+  return at >= 0 && !staysInSheet('=' + text.slice(at).replaceAll(EDGE, ''))
+}
 
-  if (lines.some((parts) => parts.length > MOST.joints)) return null
+/** The text of a page, and each value kept beside it: a sheet may take a formula from there. */
+function partsOf(html: string): string[] | null {
+  const text = html.replace(/<[^<>]*>/gu, EDGE)
+
+  if (html.length > MAX_PAGE || UNKNOWN.test(html) || /[<>]/u.test(text)) return null
   const beside = html.matchAll(/=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'<>]+))/gu)
 
   return [
-    ...lines.flatMap((parts) => parts.map((_, at) => parts.slice(at).join(''))),
-    // A sheet may take the formula of a cell from there.
+    decoded(text),
     ...[...beside].map(([, a, b, c]) => decoded(a ?? b ?? c ?? '').replace(FROM_THERE, 'A1')),
   ]
 }
@@ -178,7 +182,11 @@ export async function pastesOut(
   if (bundleId !== CALC) return false
   if (!pastesKeys(input.keys ?? '') && !input.names?.some((name) => PASTE.test(name))) return false
   const seen = await copied?.().catch(() => null)
-  const cells = seen && cellsIn(seen.html)
+  const page = seen && partsOf(seen.html)
 
-  return !cells || ![seen.text, ...cells].flatMap((part) => part.split(BREAKS)).every(staysInSheet)
+  if (!page) return true
+  // Between quotes a cell may have tabs and lines of its own.
+  const cells = seen.text.includes('"') ? [seen.text] : seen.text.split(BREAKS)
+
+  return [...cells, ...page].some(mayLeave)
 }
