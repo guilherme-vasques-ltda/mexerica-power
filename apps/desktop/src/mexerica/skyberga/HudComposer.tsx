@@ -57,11 +57,14 @@ export function MicButton({
   voice,
   now,
   taken = false,
+  open = false,
 }: {
   voice?: HudVoice
   now: () => number
   /** Live mode has the microphone: push to talk waits, and a hold in course is thrown away. */
   taken?: boolean
+  /** The microphone is open already, waiting to be called by name. */
+  open?: boolean
 }) {
   // The hold in progress, with the stop of the voice that started it.
   const held = useRef<{ at: number; stop: HudVoice['onStop'] } | null>(null)
@@ -138,7 +141,7 @@ export function MicButton({
         aria-label={sky('Hold to talk')}
         aria-pressed={voice?.recording ?? false}
         aria-disabled={!available}
-        title={sky(available ? 'Hold to talk' : idle)}
+        title={sky(available ? 'Hold to talk' : idle) + (open ? `. ${sky('Microphone open')}` : '')}
         onPointerDown={(event) => {
           event.currentTarget.setPointerCapture(event.pointerId)
           slidOff.current = slidOffFrom(event)
@@ -161,7 +164,10 @@ export function MicButton({
           ICON_BUTTON,
           voice?.recording
             ? 'bg-state-selected text-status-attention'
-            : 'text-secondary hover:bg-state-hover hover:text-main',
+            : clsx(
+                open ? 'text-action-primary' : 'text-secondary',
+                'hover:bg-state-hover hover:text-main',
+              ),
         )}
       >
         <Mic aria-hidden size={15} />

@@ -22,7 +22,7 @@ for (const [key, value] of Object.entries(browser))
 const { createRoot } = await import('react-dom/client')
 const { createSkybergaPreloadApi } = await import('../../../electron/preload-parts/skyberga.ts')
 const { SETTINGS_IPC } = await import('../../../electron/main/mexerica/skyberga/settings-wire.ts')
-const { CHAT_IPC, HOST_IPC, INK_STATE_IPC, REPLY_IPC } =
+const { BAR_IPC, CHAT_IPC, HOST_IPC, INK_STATE_IPC, REPLY_IPC } =
   await import('../../../electron/main/mexerica/skyberga/host-wire.ts')
 const { SKYBERGA_IPC } = await import('../../../../../packages/skyberga/src/v1.3.ts')
 const { skybergaFixtures } = await import('../../../../../packages/skyberga/src/fixtures.ts')
@@ -272,8 +272,6 @@ test('a request that was cut or never came is said in the panel until the name i
     })
   const says = (text: string) => (hud.textContent ?? '').includes(text)
 
-  await tell({ type: 'wake', on: true })
-  assert.ok(says('Say “Skyberga” and what you want.'))
   await tell({ type: 'heard' })
   await tell({ type: 'transcript', text: 'escreve um e-mail' })
   await tell({ type: 'notice', code: 'request_too_long' })
@@ -282,7 +280,6 @@ test('a request that was cut or never came is said in the panel until the name i
   assert.deepEqual(sent, [])
   await tell({ type: 'heard' })
   assert.ok(!says('went past 15 seconds'))
-  assert.ok(says('Say “Skyberga” and what you want.'))
   await tell({ type: 'notice', code: 'request_missed' })
   assert.ok(says('Skyberga heard its name but no request.'))
   await tell({ type: 'notice', code: 'request_unsure' })
@@ -292,6 +289,47 @@ test('a request that was cut or never came is said in the panel until the name i
   await tell({ type: 'notice', code: 'request_missed' })
   await tell({ type: 'notice', code: 'anything_else' })
   assert.ok(says('Skyberga heard its name but no request.'))
+})
+
+test('the segments follow how loud the person is, and only while it listens', async () => {
+  const listeners = new Map<(event: unknown, value: unknown) => void, string>()
+  const update = (state: string) => ({ ...NO_ACTIVITY, voice: { state, mic: 'open' } })
+  const ipc = {
+    invoke: async (channel: string, value?: { type: string }) => {
+      if (channel === HOST_IPC)
+        return value?.type === 'barState' ? update('sleeping') : 'conversation'
+
+      return channel === SKYBERGA_IPC.getSnapshot ? skybergaFixtures.idle : null
+    },
+    on: (ch: string, fn: (event: unknown, value: unknown) => void) => listeners.set(fn, ch),
+    removeListener: (_ch: string, fn: (event: unknown, value: unknown) => void) =>
+      listeners.delete(fn),
+  }
+
+  Object.assign(dom, { mexericaSkyberga: createSkybergaPreloadApi(ipc as never, true) })
+  const hud = await mount(DesktopHud)
+  const tell = (value: unknown, channel: string = HOST_IPC) =>
+    act(() => {
+      for (const [listener, on] of [...listeners]) if (on === channel) listener({}, value)
+    })
+  const lit = () =>
+    [...hud.querySelectorAll<SVGPathElement>('.skyberga-segments path')].map((e) => e.style.opacity)
+  const nothing = Array.from({ length: 8 }, () => '')
+
+  assert.match(
+    hud.querySelector('[data-skyberga-bar]')?.textContent ?? '',
+    /SleepingSay “Hey, Berga”\./,
+  )
+  await tell({ type: 'level', level: 0.15 })
+  assert.deepEqual(lit(), nothing, 'a voice nearby is not for it')
+  await tell(update('listening'), BAR_IPC)
+  await tell({ type: 'level', level: 0.15 })
+  assert.deepEqual(new Set(lit()), new Set(['1.00']))
+  await tell({ type: 'level', level: 0.075 })
+  assert.deepEqual(lit(), ['0.22', '0.22', '1.00', '1.00', '1.00', '1.00', '0.22', '0.22'])
+  await tell(update('understanding'), BAR_IPC)
+  await tell({ type: 'level', level: 0.15 })
+  assert.deepEqual(lit(), nothing)
 })
 
 test('a command that was not done returns to the box, unless something else was typed', async () => {

@@ -140,6 +140,14 @@ const saved = {
 const ending = { id: crypto.randomUUID(), check: crypto.randomUUID() }
 const message =
   'Oi, pessoal! Chego às 15h. Dá para reservar a sala 2? Obrigada! Levo também a planilha com os números do mês e a lista do que ainda falta decidir antes da reunião de sexta.'
+const voices = [
+  { state: 'sleeping', mic: 'open' },
+  { state: 'listening', mic: 'open' },
+  { state: 'understanding', mic: 'closed' },
+  { state: 'speaking', mic: 'closed' },
+  { state: 'mic-off', mic: 'closed', reason: 'missing' },
+  { state: 'blocked', mic: 'closed', missing: 'microphone' },
+] as const
 const root = document.getElementById('root')
 
 if (!root) throw new Error('Missing preview mount point')
@@ -233,6 +241,14 @@ createRoot(root).render(
     </Screen>
     <Screen name="Understanding">
       <Bar of={f.idle} thinking />
+    </Screen>
+    {voices.map((voice) => (
+      <Screen key={voice.state} name={`Voice: ${voice.state}`}>
+        <Bar of={f.idle} voice={voice} />
+      </Screen>
+    ))}
+    <Screen name="Called while it works">
+      <Bar of={acting('type_text')} step="Preenchendo o campo Cidade" voice={voices[1]} />
     </Screen>
     <Screen name="A saved request">
       <Bar of={f.idle} saved={saved} />

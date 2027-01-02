@@ -3,9 +3,11 @@
 
 import { jobEnd, jobLeft } from './bar-job.ts'
 import { partOf, sending } from './bar-part.ts'
+import { voicePart } from './bar-voice.ts'
 import { canResumeSession } from './bridge.ts'
 import { sky, skyLanguage } from './copy.ts'
 import { numbersPart } from './numbers-view.ts'
+import { DEFAULT_WAKE_WORD } from './quick-preferences.ts'
 import { captionTail } from './useLiveCaptions.ts'
 
 import type { BarEnding, BarUpdate, BarGoal } from '../../../../../packages/skyberga/src/bar.ts'
@@ -25,6 +27,9 @@ export type BarPhase =
   | 'speaking'
   | 'asking'
   | 'paused'
+  | 'blocked'
+  | 'mic-off'
+  | 'sleeping'
   | 'failed'
   | 'ended'
 
@@ -51,6 +56,8 @@ export type BarView = {
   said: { who: 'user' | 'model'; text: string } | null
   /** What Live is sending right now. */
   onAir: { mic: boolean; screen: boolean }
+  /** The microphone of this Mac is open, and what it hears stays here. */
+  hears: boolean
   action: 'pause' | 'resume' | null
   canResume: boolean
   byHand?: true
@@ -86,6 +93,8 @@ export type BarInput = {
   /** Asked, and nothing said or done yet. */
   thinking?: boolean
   update?: BarUpdate
+  /** The word the person calls it by. */
+  name?: string
   language?: SkyLanguage
 }
 
@@ -104,7 +113,12 @@ export const liveNeedsPerson = (live: HudLive | undefined, snapshot: SessionSnap
 export function barView(input: BarInput): BarView {
   const { snapshot, live, refused, update = NO_ACTIVITY, language = skyLanguage() } = input
   const say = (key: SkyKey, vars?: Record<string, string>) => sky(key, vars, language)
-  const part = partOf({ ...input, update }, say)
+  const part = voicePart(
+    partOf({ ...input, update }, say),
+    update.voice,
+    input.name ?? DEFAULT_WAKE_WORD,
+    say,
+  )
   const missed = update.missed
     ? say('I asked and nobody answered, so that step was not done. Ask me again when you are here.')
     : null
@@ -160,6 +174,7 @@ export function barView(input: BarInput): BarView {
     title: needs || ending ? short : part.title,
     short,
     onAir,
+    hears: update.voice?.mic === 'open' && !onAir.mic,
     left: snapshot?.state === 'paused_human' ? jobLeft(update.job, language) : null,
     results,
     toClose,
@@ -185,9 +200,13 @@ export function barView(input: BarInput): BarView {
   }
 }
 
+/** Nothing to stop: it waits to be asked. */
+export const atRest = ({ phase }: Pick<BarView, 'phase'>) =>
+  phase === 'ready' || phase === 'sleeping' || phase === 'mic-off'
+
 /** What the person has to do is never cut short, and beside Continue there is no room for it. */
-export const inCard = ({ phase, attention, action }: BarView) =>
-  phase !== 'ready' && (attention || action === 'resume')
+export const inCard = (view: BarView) =>
+  !atRest(view) && (view.attention || view.action === 'resume')
 
 /** The bar already says the state, so its body keeps only failures, and hints only while open. */
 export function barBodyView<V extends { notice: { kind: string } | null }>(view: V, open: boolean) {

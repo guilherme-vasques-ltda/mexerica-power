@@ -18,6 +18,7 @@ import { SkybergaHudApp } from './SkybergaHudApp'
 import { useResultLease } from './useStepResult.ts'
 
 import type { NumbersAct } from './NumbersRow'
+import type { VoiceLevels } from './PillFace'
 import type { PointAct } from './PointHelp'
 import type { BarMove, BarProof, BarUpdate } from '../../../../../packages/skyberga/src/bar.ts'
 import type { SkyKey } from './copy.ts'
@@ -150,7 +151,6 @@ export function DesktopHud() {
 function SessionHud({ bridge, conversationId }: { bridge: DesktopBridge; conversationId: string }) {
   const [inkVisible, setInkVisible] = useState(false)
   const [quickNotice, setQuickNotice] = useState<string>()
-  const [waiting, setWaiting] = useState(false)
   const [reply, setReply] = useState<PanelReply | null>(null)
   const result = useResultLease(conversationId)
   // Until main says so, a pause is not known to have reached everything.
@@ -179,10 +179,15 @@ function SessionHud({ bridge, conversationId }: { bridge: DesktopBridge; convers
   const answered = reply?.status === 'done' && reply.text !== ''
   const thinking = reply?.status === 'working' && reply.text === ''
   const onProof = useCallback((proof: BarProof) => bridge.host.request(proof), [bridge])
+  const levels = useCallback<VoiceLevels>(
+    (heard) => bridge.host.onVoice((now) => now.type === 'level' && heard(now.level)),
+    [bridge],
+  )
   const bar = useMemo(
     () => ({
       update,
       thinking,
+      levels,
       onProof,
       onWatch: (request: import('../../../../../packages/skyberga/src/watch.ts').WatchRequest) =>
         bridge.host.request(request),
@@ -201,7 +206,7 @@ function SessionHud({ bridge, conversationId }: { bridge: DesktopBridge; convers
           ? void bridge.host.sendText(text)
           : bridge.host.request({ type: 'send', text }),
     }),
-    [bridge, update, onProof, saved, sendSaved, answered, thinking],
+    [bridge, update, onProof, levels, saved, sendSaved, answered, thinking],
   )
 
   useEffect(() => bridge.host.onReply?.(setReply), [bridge])
@@ -221,9 +226,8 @@ function SessionHud({ bridge, conversationId }: { bridge: DesktopBridge; convers
   useEffect(
     () =>
       bridge.host.onVoice((update) => {
-        if (update.type === 'level') return
+        if (update.type === 'level' || update.type === 'wake') return
         if (update.type === 'notice') setQuickNotice(noticeText(update.code))
-        else if (update.type === 'wake') setWaiting(update.on)
         // A transcript comes before the notice about it, so it may clear the one before.
         else if (update.type !== 'phase' || update.phase === 'recording') setQuickNotice(undefined)
       }),
@@ -263,7 +267,7 @@ function SessionHud({ bridge, conversationId }: { bridge: DesktopBridge; convers
           )
         )
       }
-      localNotice={quickNotice ?? (waiting ? sky('Say “Skyberga” and what you want.') : undefined)}
+      localNotice={quickNotice}
       onSend={(text, back, about) => {
         setQuickNotice(undefined)
         if (!host.sendText) return host.request({ type: 'send', text, ...(about && { about }) })

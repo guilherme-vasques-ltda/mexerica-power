@@ -5,7 +5,7 @@ import { useRef } from 'react'
 
 import { BarAction } from './BarAction'
 import { BarLines } from './BarLines'
-import { inCard } from './bar-view.ts'
+import { atRest, inCard } from './bar-view.ts'
 import { sky } from './copy.ts'
 import { PillFace } from './PillFace'
 import { PillInput } from './PillInput'
@@ -16,6 +16,7 @@ import { WatchStop } from './WatchCard'
 
 import type { BarMove } from '../../../../../packages/skyberga/src/bar.ts'
 import type { BarView } from './bar-view.ts'
+import type { VoiceLevels } from './PillFace'
 import type { PillInputProps } from './PillInput'
 import type { ReactNode } from 'react'
 
@@ -31,6 +32,7 @@ export type SkybergaBarProps = {
   onMove: (move: BarMove) => void
   /** What is written in the pill while it is open. */
   input: PillInputProps
+  levels?: VoiceLevels
   /** Hold to talk, where this computer has it. It stays on the page for as long as it is held. */
   mic?: ReactNode
   onWatchStop?: () => void
@@ -103,9 +105,9 @@ export function SkybergaBar(props: SkybergaBarProps) {
       beganRef={beganRef}
     />
   )
-  const rests = view.phase === 'ready' && !view.attention
+  const rests = atRest(view) && !view.attention
   // One width for as long as there is something to stop: Stop is pressed where it was seen.
-  const stays = view.end === 'stop' && view.phase !== 'ready'
+  const stays = view.end === 'stop' && !atRest(view)
   const { slot, row } = usePillWidth()
   const detail = !small && !view.attention && !inCard(view) && view.detail
 
@@ -128,11 +130,11 @@ export function SkybergaBar(props: SkybergaBarProps) {
             ref={row}
             className={clsx(
               'flex h-full items-center gap-2 ps-0.5',
-              '[&>:last-child:not([data-bar-say])]:me-[3px] [&>[data-bar-say]:last-child]:me-3',
+              '[&>button:last-child:not([data-bar-say])]:me-[3px] [&>:is([data-bar-say],[role=img]):last-child]:me-3',
               stays ? 'w-[362px]' : 'w-max max-w-[362px]',
             )}
           >
-            <PillFace view={view} />
+            <PillFace view={view} levels={props.levels} />
             {open ? (
               <PillInput {...props.input} />
             ) : (
@@ -158,6 +160,7 @@ export function SkybergaBar(props: SkybergaBarProps) {
               </button>
             )}
             {view.onAir.mic && <OnAir icon={Mic} label={sky('Sending your microphone')} />}
+            {view.hears && !mic && <OnAir icon={Mic} label={sky('Microphone open')} />}
             {view.onAir.screen && <OnAir icon={MonitorUp} label={sky('Sending your screen')} />}
             {onWatchStop && <WatchStop stop={onWatchStop} status={props.watchStatus} />}
             {view.action === 'resume' && action}

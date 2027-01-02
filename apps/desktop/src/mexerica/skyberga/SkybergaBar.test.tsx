@@ -467,6 +467,68 @@ test('it says that it works, and on what', () => {
   ])
 })
 
+test('the voice of this Mac says its state in the pill, and never hides what matters more', () => {
+  type Voice = NonNullable<Update['voice']>
+  const said = (
+    voice: Voice,
+    snapshot = fixtures.idle!,
+    more: Partial<Update> = {},
+    name = 'berga',
+  ) => {
+    const { phase, short, detail, hears } = barView({
+      snapshot,
+      update: { ...NO_ACTIVITY, ...more, voice },
+      name,
+      language: 'en',
+    })
+
+    return [phase, short, detail, hears]
+  }
+  const open = { mic: 'open' } as const
+  const closed = { mic: 'closed' } as const
+
+  assert.deepEqual(said({ state: 'sleeping', ...open }), [
+    'sleeping',
+    'Sleeping',
+    'Say “Hey, Berga”.',
+    true,
+  ])
+  assert.equal(said({ state: 'sleeping', ...open }, undefined, {}, 'Nina')[2], 'Say “Nina”.')
+  assert.deepEqual(said({ state: 'listening', ...open }), [
+    'listening',
+    'Listening',
+    'Go ahead.',
+    true,
+  ])
+  assert.deepEqual(said({ state: 'speaking', ...closed }), ['speaking', 'Speaking', null, false])
+  assert.deepEqual(said({ state: 'mic-off', ...closed, reason: 'missing' }), [
+    'mic-off',
+    'Microphone off',
+    'You can still type.',
+    false,
+  ])
+  assert.deepEqual(said({ state: 'blocked', ...closed, missing: 'microphone' }), [
+    'blocked',
+    'Permission missing',
+    'Microphone',
+    false,
+  ])
+  // Called over the work in course, it says it is listening and keeps the step in view.
+  const work = { step: 'Typing in TextEdit' }
+
+  assert.deepEqual(said({ state: 'listening', ...open }, fixtures.acting, work).slice(0, 3), [
+    'listening',
+    'Listening',
+    'Typing in TextEdit',
+  ])
+  for (const state of ['understanding', 'sleeping', 'mic-off', 'blocked'] as const)
+    assert.equal(said({ state, ...open }, fixtures.acting, work)[0], 'working', state)
+  for (const state of ['listening', 'speaking', 'sleeping'] as const) {
+    assert.equal(said({ state, ...open }, paused('userInput'))[0], 'paused')
+    assert.equal(said({ state, ...open }, undefined, { needs: 'Sign in' })[0], 'asking')
+  }
+})
+
 test('it shows what Live is sending whatever Skyberga is doing', () => {
   const live = (mic: string, screen: string) =>
     ({

@@ -1223,6 +1223,32 @@
       }
     },
     {
+      "kind": "new",
+      "text": {
+        "en": "On Mac, the **Skyberga** pill shows when it is listening, speaking or waiting for its name, and its ring rises with your voice.",
+        "pt-BR": "No Mac, a pílula da **Skyberga** mostra quando ela está ouvindo, falando ou esperando você chamar, e os gomos em volta do rosto sobem com a sua voz.",
+        "pt-PT": "No Mac, a pílula da **Skyberga** mostra quando está a ouvir, a falar ou à espera que a chame, e os gomos à volta do rosto sobem com a sua voz.",
+        "es": "En Mac, la píldora de **Skyberga** muestra cuándo escucha, habla o espera su nombre, y los gajos alrededor de la cara suben con tu voz.",
+        "es-AR": "En Mac, la píldora de **Skyberga** muestra cuándo escucha, habla o espera su nombre, y los gajos alrededor de la cara suben con tu voz.",
+        "fr": "Sur Mac, la pastille de **Skyberga** montre quand elle écoute, parle ou attend son nom, et les quartiers autour du visage montent avec votre voix.",
+        "it": "Su Mac, la pillola di **Skyberga** mostra quando ascolta, parla o aspetta il suo nome, e gli spicchi intorno al viso salgono con la tua voce.",
+        "de": "Auf dem Mac zeigt die Pille von **Skyberga**, wann sie zuhört, spricht oder auf ihren Namen wartet, und die Spalten um das Gesicht steigen mit Ihrer Stimme.",
+        "pl": "Na Macu pigułka **Skyberga** pokazuje, kiedy słucha, mówi lub czeka na swoje imię, a cząstki wokół twarzy rosną wraz z Twoim głosem.",
+        "ru": "На Mac плашка **Skyberga** показывает, когда она слушает, говорит или ждёт своего имени, а дольки вокруг лица поднимаются вместе с вашим голосом.",
+        "uk": "На Mac плашка **Skyberga** показує, коли вона слухає, говорить або чекає на своє ім’я, а часточки навколо обличчя піднімаються разом із вашим голосом.",
+        "id": "Di Mac, pil **Skyberga** menunjukkan saat ia mendengarkan, berbicara, atau menunggu namanya dipanggil, dan ruas di sekeliling wajahnya naik mengikuti suara Anda.",
+        "ja": "Mac では、**Skyberga** のピルに、聞いているとき、話しているとき、名前を待っているときが表示され、顔のまわりの房があなたの声に合わせて光ります。",
+        "ko": "Mac에서 **Skyberga** 알약이 듣는 중인지, 말하는 중인지, 이름을 기다리는 중인지 보여 주고, 얼굴 둘레의 조각이 목소리에 맞춰 올라갑니다.",
+        "zh-CN": "在 Mac 上，**Skyberga** 胶囊会显示它是在听、在说，还是在等你叫它的名字，脸周围的橘瓣会随你的声音升高。",
+        "zh-TW": "在 Mac 上，**Skyberga** 膠囊會顯示它是在聽、在說，還是在等你叫它的名字，臉周圍的橘瓣會隨你的聲音升高。",
+        "th": "บน Mac แคปซูลของ **Skyberga** จะแสดงเมื่อกำลังฟัง กำลังพูด หรือรอให้เรียกชื่อ และกลีบรอบใบหน้าจะขึ้นตามเสียงของคุณ",
+        "hi": "Mac पर **Skyberga** की पिल दिखाती है कि वह कब सुन रहा है, बोल रहा है या अपने नाम का इंतज़ार कर रहा है, और चेहरे के चारों ओर की फाँकें आपकी आवाज़ के साथ ऊपर उठती हैं।",
+        "bn": "Mac-এ **Skyberga**-এর পিল দেখায় কখন সে শুনছে, বলছে বা নিজের নামের অপেক্ষায় আছে, আর মুখের চারপাশের কোয়াগুলো আপনার কণ্ঠের সঙ্গে ওঠে।",
+        "ur": "Mac پر **Skyberga** کی گولی دکھاتی ہے کہ وہ کب سن رہا ہے، بول رہا ہے یا اپنے نام کا انتظار کر رہا ہے، اور چہرے کے گرد پھانکیں آپ کی آواز کے ساتھ اوپر اٹھتی ہیں۔",
+        "gn": "Mac-pe, **Skyberga** píldora ohechauka ohendu, oñe’ẽ térã oha’arõ jave héra, ha umi hova jerére oĩva ojupi ne ñe’ẽ ndive."
+      }
+    },
+    {
       "kind": "improved",
       "text": {
         "en": "On Mac, the **Skyberga** pill comes up right at the click. It says **Opening** while it gets ready, and closes by itself when it cannot open.",

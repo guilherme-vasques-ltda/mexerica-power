@@ -36,6 +36,9 @@ body {
 [data-phase='asking'] .skyberga-pill {
   border-color: rgb(var(--color-status-attention));
 }
+[data-phase='blocked'] .skyberga-pill {
+  border-color: rgb(var(--color-status-warning));
+}
 [data-phase='failed'] .skyberga-pill {
   border-color: rgb(var(--color-status-danger));
 }
@@ -110,6 +113,17 @@ body {
   path:is(:nth-child(2), :nth-child(3), :nth-child(6), :nth-child(7)) {
   opacity: 1;
 }
+.skyberga-segments[data-phase='mic-off'] path {
+  stroke-width: 2;
+  opacity: 0.18;
+}
+.skyberga-segments[data-phase='blocked'] path {
+  stroke: rgb(var(--color-status-warning));
+  opacity: 1;
+}
+.skyberga-segments[data-phase='blocked'] path:nth-child(2) {
+  opacity: 0.25;
+}
 .skyberga-segments[data-phase='failed'] path {
   stroke: rgb(var(--color-status-danger));
   opacity: 1;
@@ -135,11 +149,16 @@ body {
     animation: skyberga-turn 1s steps(8) infinite;
     will-change: transform;
   }
-  .skyberga-segments:is([data-phase='listening'], [data-phase='speaking'], [data-counted]) {
+  .skyberga-segments:is([data-phase='listening'], [data-phase='speaking'], [data-counted]):not(
+      [data-heard]
+    ) {
     animation: skyberga-glow 1.2s steps(6) infinite alternate;
     will-change: opacity;
   }
-  .skyberga-segments[data-phase='asking'] {
+  .skyberga-segments[data-heard] path {
+    transition: opacity 60ms linear;
+  }
+  .skyberga-segments:is([data-phase='asking'], [data-phase='blocked']) {
     animation: skyberga-knock 420ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 }

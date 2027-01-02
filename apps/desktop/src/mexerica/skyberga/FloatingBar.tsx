@@ -11,7 +11,7 @@ import type { SessionSnapshot } from './bridge.ts'
 import type { BarWiring } from './PointHelp'
 import type { SkybergaBarProps } from './SkybergaBar'
 
-type Props = Omit<SkybergaBarProps, 'onMove'> & {
+type Props = Omit<SkybergaBarProps, 'onMove' | 'levels'> & {
   bar: BarWiring
   snapshot: SessionSnapshot | null
   shortcut?: string
@@ -31,6 +31,7 @@ export function FloatingBar({ bar, snapshot, shortcut, closeJob, children, ...re
   return (
     <SkybergaBar
       {...rest}
+      levels={bar.levels}
       onMove={bar.onMove}
       onWatchStop={small || view.ending ? onWatchStop : undefined}
       watchStatus={watchStatus === view.short ? undefined : watchStatus}

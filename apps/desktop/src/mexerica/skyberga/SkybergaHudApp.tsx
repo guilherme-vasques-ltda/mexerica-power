@@ -1,6 +1,8 @@
+/* eslint max-lines: ["error", 306] -- The one place that puts the parts of the panel together. */
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { savedBarView } from './bar-saved.ts'
+import { atRest } from './bar-view.ts'
 import { FloatingBar } from './FloatingBar'
 import { watchedBar } from './bar-watch.ts'
 import { CropUnsent } from './CropUnsent'
@@ -136,6 +138,7 @@ function HudShell({ api, conversationId, autoStart, now = Date.now, bar, ...prop
       kept: job.kept,
       sending: crop.sending,
       thinking: bar?.thinking,
+      name: settings.name,
     }),
     bar,
   )
@@ -146,7 +149,7 @@ function HudShell({ api, conversationId, autoStart, now = Date.now, bar, ...prop
       crop.unsent,
     `${snapshot?.state === 'paused_human' ? 'paused' : ''}/${barState.results.map(({ text }) => text).join()}`,
     shown,
-    barState.phase === 'ready',
+    atRest(barState),
   )
 
   const toWrite = useFocusRequests(api, {
@@ -159,8 +162,7 @@ function HudShell({ api, conversationId, autoStart, now = Date.now, bar, ...prop
   })
 
   // The button stays where it is for as long as it is held.
-  const hearing =
-    !pcPanel && !open && voice?.available && (voice.recording || barState.phase === 'ready')
+  const hearing = !pcPanel && !open && voice?.available && (voice.recording || atRest(barState))
 
   // One Stop for everything: Live goes off the air first, then the session ends.
   function stop() {
@@ -249,7 +251,11 @@ function HudShell({ api, conversationId, autoStart, now = Date.now, bar, ...prop
             onLeave: leave,
             inputRef: writeRef,
           }}
-          mic={hearing && <MicButton voice={voice} now={now} taken={live?.entry.on} />}
+          mic={
+            hearing && (
+              <MicButton voice={voice} now={now} taken={live?.entry.on} open={barState.hears} />
+            )
+          }
           shortcut={settings.shortcuts?.pointAndAsk}
           closeJob={result.dismiss ? undefined : job.close}
         >

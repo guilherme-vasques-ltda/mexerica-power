@@ -40,7 +40,6 @@ export const QUICK_PT_BR = {
   'Answer when I say “Skyberga”': 'Responder quando eu disser “Skyberga”',
   'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” or “Hey Berga” is sent right away. While Skyberga is doing steps, with the app in English or Portuguese, “stop” or “pause” alone pauses it. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
     'Deixa o microfone aberto enquanto o painel do Skyberga está aberto, e o que você diz depois de “Skyberga” ou “Ei Berga” é enviado na hora. Enquanto o Skyberga executa passos, com o app em português ou inglês, só “pare” ou “pausa” já o pausa. O resto é descartado neste Mac. Qualquer voz perto do Mac vale, até a de um vídeo.',
-  'Say “Skyberga” and what you want.': 'Diga “Skyberga” e o que você quer.',
   'Your request went past 15 seconds, so Skyberga did not send it. Check the text in the box and send it yourself.':
     'Seu pedido passou de 15 segundos, então o Skyberga não enviou. Confira o texto na caixa e envie você mesmo.',
   'Skyberga may not have heard all of it, so it did not send it. Check the text in the box and send it yourself.':
@@ -177,7 +176,6 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Answer when I say “Skyberga”': 'Responder cuando diga “Skyberga”',
     'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” or “Hey Berga” is sent right away. While Skyberga is doing steps, with the app in English or Portuguese, “stop” or “pause” alone pauses it. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
       'Mantiene el micrófono abierto mientras el panel de Skyberga está abierto, y lo que dices después de “Skyberga” o “Hey Berga” se envía al instante. Mientras Skyberga realiza pasos, con la app en inglés o portugués, basta con decir “stop” o “pause” para pausarlo. Todo lo demás se descarta en este Mac. Vale cualquier voz cerca del Mac, incluso la de un vídeo.',
-    'Say “Skyberga” and what you want.': 'Di “Skyberga” y lo que quieres.',
     'Your request went past 15 seconds, so Skyberga did not send it. Check the text in the box and send it yourself.':
       'Tu petición pasó de 15 segundos, así que Skyberga no la envió. Revisa el texto del cuadro y envíalo tú.',
     'Skyberga may not have heard all of it, so it did not send it. Check the text in the box and send it yourself.':
@@ -309,7 +307,6 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Answer when I say “Skyberga”': 'Répondre quand je dis « Skyberga »',
     'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” or “Hey Berga” is sent right away. While Skyberga is doing steps, with the app in English or Portuguese, “stop” or “pause” alone pauses it. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
       'Garde le micro ouvert tant que le panneau Skyberga est ouvert, et ce que vous dites après « Skyberga » ou « Hey Berga » est envoyé aussitôt. Pendant que Skyberga effectue des étapes, avec l’app en anglais ou en portugais, dire seulement « stop » ou « pause » suffit à le mettre en pause. Tout le reste est supprimé sur ce Mac. Toute voix proche du Mac compte, même celle d’une vidéo.',
-    'Say “Skyberga” and what you want.': 'Dites « Skyberga » et ce que vous voulez.',
     'Your request went past 15 seconds, so Skyberga did not send it. Check the text in the box and send it yourself.':
       'Votre demande a dépassé 15 secondes, Skyberga ne l’a donc pas envoyée. Vérifiez le texte dans la zone de saisie et envoyez-le vous-même.',
     'Skyberga may not have heard all of it, so it did not send it. Check the text in the box and send it yourself.':
@@ -441,7 +438,6 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Answer when I say “Skyberga”': 'Jawab saat saya mengucapkan “Skyberga”',
     'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” or “Hey Berga” is sent right away. While Skyberga is doing steps, with the app in English or Portuguese, “stop” or “pause” alone pauses it. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
       'Mikrofon tetap terbuka selama panel Skyberga terbuka, dan yang Anda ucapkan setelah “Skyberga” atau “Hey Berga” langsung dikirim. Saat Skyberga menjalankan langkah-langkah, dengan app dalam bahasa Inggris atau Portugis, “stop” atau “pause” saja sudah menjedanya. Selain itu dibuang di Mac ini. Suara siapa pun di dekat Mac berlaku, termasuk dari video.',
-    'Say “Skyberga” and what you want.': 'Ucapkan “Skyberga” dan apa yang Anda inginkan.',
     'Your request went past 15 seconds, so Skyberga did not send it. Check the text in the box and send it yourself.':
       'Permintaan Anda lebih dari 15 detik, jadi Skyberga tidak mengirimnya. Periksa teks di kotak, lalu kirim sendiri.',
     'Skyberga may not have heard all of it, so it did not send it. Check the text in the box and send it yourself.':
@@ -572,7 +568,6 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Answer when I say “Skyberga”': '「Skyberga」と言ったら応答する',
     'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” or “Hey Berga” is sent right away. While Skyberga is doing steps, with the app in English or Portuguese, “stop” or “pause” alone pauses it. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
       'Skyberga のパネルが開いている間はマイクを開いたままにし、「Skyberga」または「Hey Berga」の後に話した内容をすぐに送信します。Skyberga が手順を実行している間は、アプリの言語が英語かポルトガル語なら、「stop」または「pause」と言うだけで一時停止します。それ以外はこの Mac の中で破棄されます。Mac の近くの声なら、動画の音声でも反応します。',
-    'Say “Skyberga” and what you want.': '「Skyberga」に続けて、してほしいことを話してください。',
     'Your request went past 15 seconds, so Skyberga did not send it. Check the text in the box and send it yourself.':
       'お願いが15秒を超えたため、Skybergaは送信しませんでした。入力欄の文章を確認して、ご自分で送信してください。',
     'Skyberga may not have heard all of it, so it did not send it. Check the text in the box and send it yourself.':
@@ -704,7 +699,6 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Answer when I say “Skyberga”': '“Skyberga”라고 말하면 응답',
     'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” or “Hey Berga” is sent right away. While Skyberga is doing steps, with the app in English or Portuguese, “stop” or “pause” alone pauses it. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
       'Skyberga 패널이 열려 있는 동안 마이크를 켜 두고, “Skyberga” 또는 “Hey Berga” 다음에 한 말을 바로 보냅니다. Skyberga가 단계를 실행하는 동안 앱 언어가 영어나 포르투갈어이면 “stop” 또는 “pause”라고만 말해도 일시중지됩니다. 나머지는 이 Mac에서 버려집니다. Mac 근처의 목소리라면 동영상 소리에도 반응합니다.',
-    'Say “Skyberga” and what you want.': '“Skyberga”라고 말한 다음 원하는 것을 말하세요.',
     'Your request went past 15 seconds, so Skyberga did not send it. Check the text in the box and send it yourself.':
       '요청이 15초를 넘어서 Skyberga가 보내지 않았습니다. 입력란의 글을 확인하고 직접 보내세요.',
     'Skyberga may not have heard all of it, so it did not send it. Check the text in the box and send it yourself.':
@@ -835,7 +829,6 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Answer when I say “Skyberga”': 'ตอบเมื่อฉันพูดว่า “Skyberga”',
     'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” or “Hey Berga” is sent right away. While Skyberga is doing steps, with the app in English or Portuguese, “stop” or “pause” alone pauses it. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
       'เปิดไมโครโฟนไว้ตลอดเวลาที่แผง Skyberga เปิดอยู่ และส่งสิ่งที่คุณพูดหลังคำว่า “Skyberga” หรือ “Hey Berga” ทันที ขณะที่ Skyberga กำลังทำตามขั้นตอน และแอปเป็นภาษาอังกฤษหรือโปรตุเกส แค่พูดว่า “stop” หรือ “pause” ก็หยุดชั่วคราวได้ ส่วนที่เหลือจะถูกทิ้งบน Mac เครื่องนี้ เสียงใดก็ตามที่อยู่ใกล้ Mac ใช้ได้ แม้แต่เสียงจากวิดีโอ',
-    'Say “Skyberga” and what you want.': 'พูดว่า “Skyberga” แล้วบอกสิ่งที่คุณต้องการ',
     'Your request went past 15 seconds, so Skyberga did not send it. Check the text in the box and send it yourself.':
       'คำขอของคุณยาวเกิน 15 วินาที Skyberga จึงไม่ได้ส่ง ตรวจข้อความในช่องแล้วส่งด้วยตัวเอง',
     'Skyberga may not have heard all of it, so it did not send it. Check the text in the box and send it yourself.':
@@ -962,7 +955,6 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Answer when I say “Skyberga”': '我说“Skyberga”时回应',
     'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” or “Hey Berga” is sent right away. While Skyberga is doing steps, with the app in English or Portuguese, “stop” or “pause” alone pauses it. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
       'Skyberga 面板打开时麦克风保持开启，你在“Skyberga”或“Hey Berga”之后说的话会立即发送。Skyberga 正在执行步骤时，如果应用语言为英语或葡萄牙语，只说“stop”或“pause”就能让它暂停。其他内容会在这台 Mac 上丢弃。Mac 附近的任何声音都算，包括视频里的声音。',
-    'Say “Skyberga” and what you want.': '说“Skyberga”，再说你想做什么。',
     'Your request went past 15 seconds, so Skyberga did not send it. Check the text in the box and send it yourself.':
       '你的请求超过了 15 秒，所以 Skyberga 没有发送。请检查输入框中的文字，然后自己发送。',
     'Skyberga may not have heard all of it, so it did not send it. Check the text in the box and send it yourself.':
@@ -1085,7 +1077,6 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Answer when I say “Skyberga”': '我說「Skyberga」時回應',
     'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” or “Hey Berga” is sent right away. While Skyberga is doing steps, with the app in English or Portuguese, “stop” or “pause” alone pauses it. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
       'Skyberga 面板打開時麥克風保持開啟，你在「Skyberga」或「Hey Berga」之後說的話會立即傳送。Skyberga 正在執行步驟時，如果 App 語言為英文或葡萄牙文，只說「stop」或「pause」就能讓它暫停。其他內容會在這台 Mac 上捨棄。Mac 附近的任何聲音都算，包括影片裡的聲音。',
-    'Say “Skyberga” and what you want.': '說「Skyberga」，再說你想做什麼。',
     'Your request went past 15 seconds, so Skyberga did not send it. Check the text in the box and send it yourself.':
       '你的請求超過了 15 秒，所以 Skyberga 沒有傳送。請檢查輸入框中的文字，然後自己傳送。',
     'Skyberga may not have heard all of it, so it did not send it. Check the text in the box and send it yourself.':
@@ -1209,7 +1200,6 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Answer when I say “Skyberga”': 'Responder cuando diga “Skyberga”',
     'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” or “Hey Berga” is sent right away. While Skyberga is doing steps, with the app in English or Portuguese, “stop” or “pause” alone pauses it. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
       'Mantiene el micrófono abierto mientras el panel de Skyberga está abierto, y lo que decís después de “Skyberga” o “Hey Berga” se envía al instante. Mientras Skyberga realiza pasos, con la app en inglés o portugués, alcanza con decir “stop” o “pause” para pausarlo. Todo lo demás se descarta en esta Mac. Vale cualquier voz cerca de la Mac, incluso la de un video.',
-    'Say “Skyberga” and what you want.': 'Decí “Skyberga” y lo que querés.',
     'Your request went past 15 seconds, so Skyberga did not send it. Check the text in the box and send it yourself.':
       'Tu pedido pasó los 15 segundos, así que Skyberga no lo envió. Revisá el texto del cuadro y envialo vos.',
     'Skyberga may not have heard all of it, so it did not send it. Check the text in the box and send it yourself.':
@@ -1341,7 +1331,6 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Answer when I say “Skyberga”': 'Responder quando eu disser “Skyberga”',
     'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” or “Hey Berga” is sent right away. While Skyberga is doing steps, with the app in English or Portuguese, “stop” or “pause” alone pauses it. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
       'Mantém o microfone aberto enquanto o painel do Skyberga está aberto, e o que diz depois de “Skyberga” ou “Ei Berga” é enviado de imediato. Enquanto o Skyberga executa passos, com a app em português ou inglês, basta dizer “pare” ou “pausa” para o pôr em pausa. O resto é eliminado neste Mac. Qualquer voz perto do Mac conta, até a de um vídeo.',
-    'Say “Skyberga” and what you want.': 'Diga “Skyberga” e o que quer.',
     'Your request went past 15 seconds, so Skyberga did not send it. Check the text in the box and send it yourself.':
       'O seu pedido passou de 15 segundos, por isso o Skyberga não o enviou. Verifique o texto na caixa e envie-o.',
     'Skyberga may not have heard all of it, so it did not send it. Check the text in the box and send it yourself.':
@@ -1473,7 +1462,6 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Answer when I say “Skyberga”': '“Skyberga” कहने पर जवाब दें',
     'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” or “Hey Berga” is sent right away. While Skyberga is doing steps, with the app in English or Portuguese, “stop” or “pause” alone pauses it. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
       'Skyberga पैनल खुला रहने तक माइक्रोफ़ोन चालू रखता है, और “Skyberga” या “Hey Berga” के बाद आप जो कहते हैं वह तुरंत भेजा जाता है। जब Skyberga चरण पूरे कर रहा हो और ऐप अंग्रेज़ी या पुर्तगाली में हो, तब सिर्फ़ “stop” या “pause” कहने से वह रुक जाता है। बाकी सब इसी Mac पर हटा दिया जाता है। Mac के पास की कोई भी आवाज़ मानी जाती है, वीडियो की भी।',
-    'Say “Skyberga” and what you want.': '“Skyberga” कहें और बताएं कि आप क्या चाहते हैं।',
     'Your request went past 15 seconds, so Skyberga did not send it. Check the text in the box and send it yourself.':
       'आपका अनुरोध 15 सेकंड से लंबा था, इसलिए Skyberga ने उसे नहीं भेजा। बॉक्स में लिखा टेक्स्ट देखें और खुद भेजें।',
     'Skyberga may not have heard all of it, so it did not send it. Check the text in the box and send it yourself.':
@@ -1603,7 +1591,6 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Answer when I say “Skyberga”': 'Rispondi quando dico “Skyberga”',
     'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” or “Hey Berga” is sent right away. While Skyberga is doing steps, with the app in English or Portuguese, “stop” or “pause” alone pauses it. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
       'Tiene aperto il microfono finché il pannello di Skyberga è aperto, e ciò che dici dopo “Skyberga” o “Hey Berga” viene inviato subito. Mentre Skyberga esegue dei passaggi, con l’app in inglese o portoghese, basta dire “stop” o “pause” per metterlo in pausa. Tutto il resto viene eliminato su questo Mac. Vale qualsiasi voce vicino al Mac, anche quella di un video.',
-    'Say “Skyberga” and what you want.': 'Di’ “Skyberga” e cosa vuoi.',
     'Your request went past 15 seconds, so Skyberga did not send it. Check the text in the box and send it yourself.':
       'La tua richiesta ha superato i 15 secondi, quindi Skyberga non l’ha inviata. Controlla il testo nella casella e invialo tu.',
     'Skyberga may not have heard all of it, so it did not send it. Check the text in the box and send it yourself.':
@@ -1735,7 +1722,6 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Answer when I say “Skyberga”': 'আমি “Skyberga” বললে সাড়া দাও',
     'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” or “Hey Berga” is sent right away. While Skyberga is doing steps, with the app in English or Portuguese, “stop” or “pause” alone pauses it. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
       'Skyberga প্যানেল খোলা থাকা পর্যন্ত মাইক্রোফোন চালু রাখে, আর “Skyberga” বা “Hey Berga”-র পরে আপনি যা বলেন তা সঙ্গে সঙ্গে পাঠানো হয়। Skyberga যখন ধাপগুলো করছে এবং অ্যাপ ইংরেজি বা পর্তুগিজ ভাষায় আছে, তখন শুধু “stop” বা “pause” বললেই তা থেমে থাকে। বাকি সব এই Mac-এই ফেলে দেওয়া হয়। Mac-এর কাছের যেকোনো কণ্ঠস্বর ধরা হয়, ভিডিওর শব্দও।',
-    'Say “Skyberga” and what you want.': '“Skyberga” বলুন, তারপর কী চান বলুন।',
     'Your request went past 15 seconds, so Skyberga did not send it. Check the text in the box and send it yourself.':
       'আপনার অনুরোধ ১৫ সেকেন্ডের বেশি হয়েছে, তাই Skyberga তা পাঠায়নি। বক্সের লেখাটি দেখে নিজেই পাঠান।',
     'Skyberga may not have heard all of it, so it did not send it. Check the text in the box and send it yourself.':
@@ -1866,7 +1852,6 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Answer when I say “Skyberga”': 'Отвечать, когда я говорю «Skyberga»',
     'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” or “Hey Berga” is sent right away. While Skyberga is doing steps, with the app in English or Portuguese, “stop” or “pause” alone pauses it. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
       'Держит микрофон включённым, пока открыта панель Skyberga, и сразу отправляет то, что вы говорите после «Skyberga» или «Hey Berga». Пока Skyberga выполняет шаги, а язык приложения — английский или португальский, достаточно сказать «stop» или «pause», чтобы поставить его на паузу. Всё остальное удаляется на этом Mac. Подойдёт любой голос рядом с Mac, даже из видео.',
-    'Say “Skyberga” and what you want.': 'Скажите «Skyberga» и что вам нужно.',
     'Your request went past 15 seconds, so Skyberga did not send it. Check the text in the box and send it yourself.':
       'Ваш запрос длился больше 15 секунд, поэтому Skyberga его не отправил. Проверьте текст в поле и отправьте его сами.',
     'Skyberga may not have heard all of it, so it did not send it. Check the text in the box and send it yourself.':
@@ -1998,7 +1983,6 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Answer when I say “Skyberga”': 'جب میں “Skyberga” کہوں تو جواب دیں',
     'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” or “Hey Berga” is sent right away. While Skyberga is doing steps, with the app in English or Portuguese, “stop” or “pause” alone pauses it. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
       'جب تک Skyberga کا پینل کھلا ہے مائیکروفون کھلا رکھتا ہے، اور “Skyberga” یا “Hey Berga” کے بعد آپ جو کہتے ہیں وہ فوراً بھیج دیا جاتا ہے۔ جب Skyberga مراحل انجام دے رہا ہو اور ایپ انگریزی یا پرتگالی میں ہو، تو صرف “stop” یا “pause” کہنے سے وہ رک جاتا ہے۔ باقی سب اسی Mac پر ضائع کر دیا جاتا ہے۔ Mac کے قریب کوئی بھی آواز مانی جاتی ہے، ویڈیو کی بھی۔',
-    'Say “Skyberga” and what you want.': '“Skyberga” کہیں اور بتائیں کہ آپ کیا چاہتے ہیں۔',
     'Your request went past 15 seconds, so Skyberga did not send it. Check the text in the box and send it yourself.':
       'آپ کی درخواست 15 سیکنڈ سے لمبی تھی، اس لیے Skyberga نے اسے نہیں بھیجا۔ باکس میں لکھا متن دیکھیں اور خود بھیجیں۔',
     'Skyberga may not have heard all of it, so it did not send it. Check the text in the box and send it yourself.':
@@ -2127,7 +2111,6 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Answer when I say “Skyberga”': 'Embohovái ha’e jave “Skyberga”',
     'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” or “Hey Berga” is sent right away. While Skyberga is doing steps, with the app in English or Portuguese, “stop” or “pause” alone pauses it. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
       'Omoĩ micrófono ijurujái Skyberga panel ijurujái aja, ha pe ere va’ekue “Skyberga” térã “Hey Berga” rire oñemondo voi. Skyberga ojapo aja umi paso, app oĩramo inglés térã portugués-pe, ere rupi “stop” térã “pause” añoite opyta sapy’a. Opa ambue mba’e oñemombo ko Mac-pe. Oimeraẽ ñe’ẽ Mac ypýpe oiko, vídeo mba’e jepe.',
-    'Say “Skyberga” and what you want.': 'Ere “Skyberga” ha pe reipotáva.',
     'Your request went past 15 seconds, so Skyberga did not send it. Check the text in the box and send it yourself.':
       'Ne mba’ejerure ohasa 15 segundo, upévare Skyberga nomondói. Ehecha pe jehaipyre oĩva kahápe ha emondo nde voi.',
     'Skyberga may not have heard all of it, so it did not send it. Check the text in the box and send it yourself.':
@@ -2257,7 +2240,6 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Answer when I say “Skyberga”': 'Antworten, wenn ich „Skyberga“ sage',
     'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” or “Hey Berga” is sent right away. While Skyberga is doing steps, with the app in English or Portuguese, “stop” or “pause” alone pauses it. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
       'Lässt das Mikrofon an, solange das Skyberga-Panel offen ist, und sendet sofort, was du nach „Skyberga“ oder „Hey Berga“ sagst. Während Skyberga Schritte ausführt und die App auf Englisch oder Portugiesisch eingestellt ist, reicht „stop“ oder „pause“, um es zu pausieren. Alles andere wird auf diesem Mac verworfen. Jede Stimme in der Nähe des Macs zählt, auch die aus einem Video.',
-    'Say “Skyberga” and what you want.': 'Sag „Skyberga“ und was du möchtest.',
     'Your request went past 15 seconds, so Skyberga did not send it. Check the text in the box and send it yourself.':
       'Deine Anfrage war länger als 15 Sekunden, deshalb hat Skyberga sie nicht gesendet. Prüfe den Text im Feld und sende ihn selbst.',
     'Skyberga may not have heard all of it, so it did not send it. Check the text in the box and send it yourself.':
@@ -2390,7 +2372,6 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Answer when I say “Skyberga”': 'Odpowiadaj, gdy powiem „Skyberga”',
     'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” or “Hey Berga” is sent right away. While Skyberga is doing steps, with the app in English or Portuguese, “stop” or “pause” alone pauses it. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
       'Trzyma mikrofon włączony, dopóki panel Skyberga jest otwarty, i od razu wysyła to, co powiesz po „Skyberga” lub „Hey Berga”. Gdy Skyberga wykonuje kroki, a aplikacja jest po angielsku lub portugalsku, wystarczy powiedzieć „stop” lub „pause”, aby go wstrzymać. Cała reszta jest usuwana na tym Macu. Liczy się każdy głos w pobliżu Maca, nawet z filmu.',
-    'Say “Skyberga” and what you want.': 'Powiedz „Skyberga” i czego chcesz.',
     'Your request went past 15 seconds, so Skyberga did not send it. Check the text in the box and send it yourself.':
       'Twoja prośba trwała ponad 15 sekund, więc Skyberga jej nie wysłał. Sprawdź tekst w polu i wyślij go samodzielnie.',
     'Skyberga may not have heard all of it, so it did not send it. Check the text in the box and send it yourself.':
@@ -2522,7 +2503,6 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Answer when I say “Skyberga”': 'Відповідати, коли я кажу «Skyberga»',
     'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” or “Hey Berga” is sent right away. While Skyberga is doing steps, with the app in English or Portuguese, “stop” or “pause” alone pauses it. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
       'Тримає мікрофон увімкненим, доки відкрита панель Skyberga, і одразу надсилає те, що ви кажете після «Skyberga» або «Hey Berga». Поки Skyberga виконує кроки, а мова застосунку — англійська або португальська, досить сказати «stop» або «pause», щоб призупинити його. Усе інше видаляється на цьому Mac. Підійде будь-який голос поруч із Mac, навіть із відео.',
-    'Say “Skyberga” and what you want.': 'Скажіть «Skyberga» і що вам потрібно.',
     'Your request went past 15 seconds, so Skyberga did not send it. Check the text in the box and send it yourself.':
       'Ваш запит тривав понад 15 секунд, тому Skyberga його не надіслав. Перевірте текст у полі й надішліть його самі.',
     'Skyberga may not have heard all of it, so it did not send it. Check the text in the box and send it yourself.':

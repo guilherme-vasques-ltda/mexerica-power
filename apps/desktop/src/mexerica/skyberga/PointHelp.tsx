@@ -18,6 +18,7 @@ import type {
 import type { SessionSnapshot } from './bridge.ts'
 import type { SkyKey } from './copy.ts'
 import type { NumbersAct } from './NumbersRow'
+import type { VoiceLevels } from './PillFace'
 import type { ReactNode } from 'react'
 
 export type PointAct = 'start' | 'fix' | 'seen'
@@ -32,6 +33,7 @@ export type BarWiring = {
   onPoint?: (act: PointAct) => void
   /** Asked, and nothing said or done yet. */
   thinking?: boolean
+  levels?: VoiceLevels
   onNumbers?: (act: NumbersAct) => void
   onNumberText?: (text: string) => void
   /** Over the box to write, while the bar is open. */
