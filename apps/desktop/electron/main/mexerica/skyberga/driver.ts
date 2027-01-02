@@ -1,8 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 330] -- One driver, with every way it reads and acts. */
+/* eslint max-lines: ["error", 350] -- One driver, with every way it reads and acts. */
 import { downloadAsk } from './download-ask.ts'
 import { fileMark } from './save-sheet.ts'
-import { screen } from 'electron'
+import { clipboard, screen } from 'electron'
 import { CuaHost } from '../../local-runtime/cua-host.ts'
 import type { ServerConfig } from '../../local-runtime/cua-host.ts'
 import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.2.ts'
@@ -46,10 +46,26 @@ import type { PutBackInput, WindowInput } from './live-keys.ts'
 import type { createActionRunner } from './action-runner.ts'
 import { toElectron } from './windows-places.ts'
 import { namedAsMac } from './windows-ax.ts'
-import { atRest, cellCall, leavesSheet } from './engine-cell.ts'
+import { atRest, cellCall, leavesSheet, pastesOut } from './engine-cell.ts'
 import { engineAction, x11Ax } from './x11-driver.ts'
 
 type Runner = Parameters<typeof createActionRunner>[0]
+
+/** What was copied last, as plain text and as a page gives it. */
+async function copied() {
+  const items = await clipboard.read()
+  const as = async (type: string) => {
+    const parts = items
+      .filter(({ types }) => types.includes(type))
+      .map((item) => item.getType(type))
+
+    return (
+      await Promise.all((await Promise.all(parts)).map((part) => (part as Blob).text()))
+    ).join('\n')
+  }
+
+  return { text: await as('text/plain'), html: await as('text/html') }
+}
 
 export function desktopDriver(
   executable: string,
@@ -143,7 +159,10 @@ export function desktopDriver(
       return null
     if (process.platform === 'linux')
       return draft || drop ? null : engineAction(host, call, signal, expiresAt)
+    const names = [intent.target.semantic.redactedLabel]
+
     if (leavesSheet(intent, sample.bundleId)) return null
+    if (await pastesOut({ names }, sample.bundleId, copied)) return null
     const cell = !draft && cellCall(intent, sample.bundleId, call.args)
 
     // What the person is writing in a cell stays as they left it.
@@ -294,6 +313,7 @@ export function desktopDriver(
     look: () => lookAtSurface(executable),
     glance: () => watch.read(),
     focus,
+    copied,
     written: fileMark(executorPath),
     downloadAsk: downloadAsk(executorPath),
     reading: { checkDraft, readMessage, readsBack: readsFields(executorPath) },
