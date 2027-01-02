@@ -221,6 +221,11 @@ private final class SkybergaGuard {
     var tapHealthy = false
     var secure = IsSecureEventInputEnabled()
     var humanUntil: UInt64 = 0
+    /// The person's last press was a shortcut or outside the panel. The app they go to may take the
+    /// keyboard much later: when Command comes up, or when it has finished opening.
+    var personLeft = false
+    /// When a step last let go of the app it worked in, which may take the keyboard a little later.
+    var stepEnded: UInt64 = 0
     var hud: Hud?
     var chord: CGEventFlags = [.maskControl, .maskShift]
     var pointing = PointingChord()
@@ -472,8 +477,9 @@ private final class SkybergaGuard {
 
     func targetsHud(_ input: CGEvent, keyboard: Bool) -> Bool {
         guard let hud else { return false }
+        // Here a key always names the app in front, also when it goes to the panel over that app.
+        if keyboard { return hud.keyboard }
         let target = input.getIntegerValueField(.eventTargetUnixProcessID)
-        if keyboard { return hud.keyboard && target == Int64(owner) }
         return (target == 0 || target == Int64(owner)) && hudAt(input.location)
     }
 
@@ -542,7 +548,15 @@ private final class SkybergaGuard {
         let physical = pid == 0 && input.getIntegerValueField(.eventSourceStateID) ==
             Int64(CGEventSourceStateID.hidSystemState.rawValue)
         let time = monotonicNow()
+        let pressed = [.leftMouseDown, .rightMouseDown, .otherMouseDown].contains(type)
 
+        if physical && (pressed || type == .keyDown) {
+            let onPanel = targetsHud(input, keyboard: keyboard)
+            let shortcut = keyboard && !input.flags.isDisjoint(with: [.maskCommand, .maskControl])
+
+            if shortcut || (pressed && !onPanel) { personLeft = true }
+            else if onPanel { personLeft = false }
+        }
         if let cut = shared {
             if time >= cut.until {
                 shared = nil
@@ -665,7 +679,12 @@ private final class SkybergaGuard {
                 return
             }
             armed = nil
+            stepEnded = monotonicNow()
             acknowledge(id, true)
+        case "tookKeyboard":
+            let now = monotonicNow()
+            acknowledge(id, Scope(value) == scope && personStarted && (armed != nil || now - stepEnded < 500 * milliseconds) &&
+                !personLeft)
         case "revoke":
             stopExecutor()
             if stopping == nil && releasing == nil { acknowledge(id, !cleanupFailed) }

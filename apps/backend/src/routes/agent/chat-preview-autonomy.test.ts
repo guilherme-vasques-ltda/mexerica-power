@@ -72,7 +72,10 @@ const args = {
   endpoint: { provider: 'claude-code' },
 } as unknown as PreviewChatTurnArgs & { signedIn: boolean }
 
-function localClaudeEndpoint(kind: 'own' | 'computer' | 'Box' = 'own') {
+function localClaudeEndpoint(
+  kind: 'own' | 'computer' | 'Box' = 'own',
+  change: Partial<AgentDevice> = {},
+) {
   const shared = kind !== 'own'
   const device: AgentDevice = {
     userId: shared ? 'teammate' : owner.userId,
@@ -93,6 +96,7 @@ function localClaudeEndpoint(kind: 'own' | 'computer' | 'Box' = 'own') {
     ...(kind === 'Box'
       ? { box: { provider: 'instabox', teamId: owner.teamId, createdBy: 'teammate' } }
       : {}),
+    ...change,
   }
   const id = localRuntimeId({ ...device, provider: 'claude-code' })
 
@@ -100,7 +104,7 @@ function localClaudeEndpoint(kind: 'own' | 'computer' | 'Box' = 'own') {
     access: {
       getDevice: async (userId) => (userId === device.userId ? device : null),
       listDevices: async () => [],
-      listBoxes: async () => (kind === 'Box' ? [device] : []),
+      listBoxes: async () => (device.box ? [device] : []),
       listGranted: async () => [],
       findGranted: async () => (kind === 'computer' ? [device] : []),
       role: async () => 'EDITOR',
@@ -237,6 +241,39 @@ test.each(['computer', 'Box'] as const)('owner reads still ask on a shared %s', 
   expect(await ask()).not.toEqual(selected)
   expect(layers).not.toContain('berga_autonomy')
   expect(waits).toHaveLength(1)
+})
+
+const grant = { teamId: owner.teamId, everyone: false, userIds: [], managerIds: [] }
+const stock = { provider: 'stock', teamId: owner.teamId, createdBy: owner.userId } as const
+
+test.each<[string, Partial<AgentDevice>]>([
+  ['their computer, used by a teammate', { access: [{ ...grant, userIds: ['teammate'] }] }],
+  ['their computer, managed by a teammate', { access: [{ ...grant, managerIds: ['teammate'] }] }],
+  ['their computer, open to another team', { access: [{ ...grant, teamId: 'b', everyone: true }] }],
+  ['their cloud computer, with a teammate', { box: stock, access: [{ ...grant, everyone: true }] }],
+  [
+    'a cloud computer that is now a teammate’s',
+    { box: { ...stock, createdBy: 'teammate' }, access: [{ ...grant, userIds: [owner.userId] }] },
+  ],
+])('owner and plan reads still ask on %s', async (_title, change) => {
+  const endpoint = await localClaudeEndpoint('own', change)
+
+  expect(endpoint.local?.userId).toBe(owner.userId)
+  const { ask, waits } = fixture(checked(), endpoint)
+
+  expect(await ask()).not.toEqual(selected)
+  expect(waits).toHaveLength(1)
+  await expectPlanRead(endpoint, false)
+})
+
+test.each<[string, Partial<AgentDevice>]>([
+  ['a cloud computer', { box: stock }],
+  ['a computer shared with nobody any more', { access: [grant] }],
+])('owner reads do not ask on %s only they use', async (_title, change) => {
+  const { ask, waits } = fixture(checked(), await localClaudeEndpoint('own', change))
+
+  expect(await ask()).toEqual(selected)
+  expect(waits).toEqual([])
 })
 
 async function expectPlanRead(endpoint: PreviewChatTurnArgs['endpoint'], reuse: boolean) {
