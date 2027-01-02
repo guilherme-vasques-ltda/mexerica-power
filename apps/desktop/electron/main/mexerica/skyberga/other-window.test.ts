@@ -50,6 +50,12 @@ test('the screen names the other windows of the app', async () => {
   assert.ok(one.screen && !('windows' in one.screen))
 })
 
+test('the window under a notice, which goes by the same title, is no other window', async () => {
+  const { screen } = await run(editor(['cardápio.txt', 'Cardápio.txt', 'convidados.txt']), [])
+
+  assert.deepEqual(screen?.windows, ['convidados.txt'])
+})
+
 test('a step goes to another window, and the next one writes there', async () => {
   const mac = editor(['cardápio.txt', 'convidados.txt'])
   const { status, screen } = await run(mac, [go('Convidados.txt'), write])

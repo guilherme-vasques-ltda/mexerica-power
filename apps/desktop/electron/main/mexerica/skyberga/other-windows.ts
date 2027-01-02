@@ -53,6 +53,8 @@ export async function withWindows(
 
   if (!list || isBrowser(bundleId ?? '')) return screen
   const windows = (await list(window))
+    // A notice over a window goes by the title of that window, which is no other one.
+    .filter(({ title }) => norm(title) !== norm(screen.title))
     .filter(({ title }) => !confirmReason({ appName: screen.app, bundleId, windowTitle: title }))
     .flatMap(({ title }) => redactAxLabel(title) || [])
     .slice(0, MOST)
