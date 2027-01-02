@@ -16,7 +16,7 @@ const WRITTEN = /body|text|snippet|subject|description|comment|note|summary|cont
 const SAID =
   /^(?:message|msg|title|name|caption|markdown|prompt|instructions?|reason|location|agenda)$/iu
 
-const MAILBOX = /[\p{L}\p{N}._%+'!/=-]/u
+const MAILBOX = /[\p{L}\p{N}._%+'!/&=-]/u
 const DOMAIN = /[\p{L}\p{N}.-]/u
 const EDGE = /['.-]/u
 const MAX_MAILBOX = 64
@@ -84,6 +84,7 @@ function plain(text: string): string {
 
       return code <= 0x10ffff ? String.fromCodePoint(code) : all
     })
+    .replace(/&amp;/giu, '&')
     .replace(/%40/gu, '@')
     .replace(/%2e/giu, '.')
     .normalize('NFKC')
