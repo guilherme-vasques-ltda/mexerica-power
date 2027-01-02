@@ -1304,14 +1304,18 @@ private func clickSeen(_ request: Request) -> Evidence {
                        down: { _ in send(.leftMouseDown, point) }, drag: { _ in },
                        up: { place, _ in _ = send(.leftMouseUp, place) })
     guard sent == .all else { return refused }
-    Thread.sleep(forTimeInterval: 0.4)
-    guard let window = windowFrame(request) else {
-        return Evidence(verified: true, via: "hid-events", observedSummary: "window_changed")
-    }
-    if let lit, let after = SeenLook.now(request, window, seen.area.rect),
-       SeenLook.difference(lit, after) > SeenLook.limit {
-        return Evidence(verified: true, via: "hid-events", observedSummary: "state_changed")
-    }
+    // Told as soon as it shows. What shows nothing for this long is looked for in the reading of the window.
+    let last = DispatchTime.now().uptimeNanoseconds + 400_000_000
+    repeat {
+        guard let window = windowFrame(request) else {
+            return Evidence(verified: true, via: "hid-events", observedSummary: "window_changed")
+        }
+        if let lit, let after = SeenLook.now(request, window, seen.area.rect),
+           SeenLook.difference(lit, after) > SeenLook.limit {
+            return Evidence(verified: true, via: "hid-events", observedSummary: "state_changed")
+        }
+        Thread.sleep(forTimeInterval: 0.01)
+    } while DispatchTime.now().uptimeNanoseconds < last
     return Evidence(verified: false, via: "hid-events", observedSummary: "no_change")
 }
 

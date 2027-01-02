@@ -27,6 +27,7 @@ const meets = (a: Bounds, b: Bounds) =>
   a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
 const textsOf = ({ label, title, description }: Node) =>
   [label, title, description].flatMap((text) => text?.trim() || [])
+
 /** Where a word may still be about the place. */
 export const nearOf = ({ x, y }: SeenAt): Bounds => ({
   x: x - NEAR.width / 2,
