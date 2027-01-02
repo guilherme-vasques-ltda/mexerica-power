@@ -80,6 +80,22 @@ async function signInArea({ app, step }: AreaContext) {
   })
 }
 
+/** The start screen of a new account, which the list beside it decides. */
+async function startScreenArea({ app, step }: AreaContext) {
+  const { page } = app
+  const welcome = page.getByRole('main').getByRole('button', { name: 'Chat with Berga' })
+
+  await step('Open the Inbox from the start screen', async () => {
+    await welcome.waitFor()
+    await page.getByRole('button', { name: 'Inbox', exact: true }).click()
+    await welcome.waitFor({ state: 'hidden' })
+  })
+  await step('Go back: the same start screen is there', async () => {
+    await page.getByRole('button', { name: 'Back', exact: true }).first().click()
+    await welcome.waitFor({ timeout: 10_000 })
+  })
+}
+
 async function newAgentArea({ app, server, step }: AreaContext) {
   const { page } = app
   const form = page.getByRole('dialog', { name: 'New Agent' })
@@ -164,6 +180,7 @@ async function settingsArea(context: AreaContext) {
 /** In the order a new person meets them: the conversation is with the Agent made before it. */
 export const AREAS: Area[] = [
   { id: 'sign-in', run: signInArea },
+  { id: 'start-screen', run: startScreenArea },
   { id: 'new-agent', run: newAgentArea },
   { id: 'chat', run: chatArea },
   { id: 'jobs', run: jobsArea },
