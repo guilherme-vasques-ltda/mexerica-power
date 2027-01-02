@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint max-lines: ["error", 308] -- What is told of a list of steps is kept in one place. */
 // What a work that stopped still has to do, from its own record and not from what the Bot remembers.
-import { namesUnder, pressedName } from './approve-step.ts'
+import { namesUnder, pressedNames } from './approve-step.ts'
 import { textFingerprint } from './step-draft.ts'
 import { norm } from './named-alike.ts'
 import { DRAFT_SHORTCUTS, saves } from './work-step.ts'
@@ -133,10 +133,10 @@ export function effectRecord(typed: Map<string, string>, planned?: readonly Work
     },
     /** Pressed, and nobody saw what it did: it is never pressed again by guess. */
     unseen(step: WorkStep, place: Place | null, under: readonly string[] = []) {
-      const name = pressedName(step)
+      const names = pressedNames(step)
 
       if (!place) return
-      for (const one of name ? [name] : under)
+      for (const one of names.length ? names : under)
         unseen.set(windowKey(place), [...(unseen.get(windowKey(place)) ?? []), one])
     },
     /** Whether this presses one of those again, also by a key with the cursor on it. */
@@ -144,8 +144,8 @@ export function effectRecord(typed: Map<string, string>, planned?: readonly Work
       const before = place && unseen.get(windowKey(place))
 
       if (!before) return false
-      const name = pressedName(step)
-      const names = name ? [name] : namesUnder(step, focus)
+      const own = pressedNames(step)
+      const names = own.length ? own : namesUnder(step, focus)
 
       // A button is also found by part of its name, so either one may be the other cut short.
       // With no answer about the cursor, it may still be on that same button.
