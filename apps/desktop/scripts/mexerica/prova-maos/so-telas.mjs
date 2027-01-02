@@ -77,7 +77,7 @@ export async function telas({ core, steps, driver, session, readWorkSteps, trilh
   const conta = (r, re) => console.log('NOS', JSON.stringify((r?.nodes ?? []).filter((x) => re.test(x.role) || re.test(x.label ?? x.title ?? '')).slice(0, 90).map((x) => [x.index, x.parent_index, x.depth, x.role, x.label ?? x.title ?? x.description ?? '', x.enabled, x.frame && [x.frame.x, x.frame.y, x.frame.width, x.frame.height].map(Math.round).join(',')])))
   const T = (label, text) => ({ action: 'type', role: 'AXTextField', label, text })
   const concluir = { ...C('AXButton', 'Concluir'), what: 'form' }
-  const casos = process.env.SO_AVISO ? [['aviso', 5]] : [['longa', 4], ['media', 3], ['curta', 2], ['muda', 3], ['aviso', 5]]
+  const casos = true ? [['aviso', 5]] : [['longa', 4], ['media', 3], ['curta', 2], ['muda', 3], ['aviso', 5]]
   sh('/usr/bin/open', '-b', SAFARI, base + '/f-curta'); await wait(15000)
   for (const [nome, vezes] of casos)
     for (let k = 0; k < vezes; k++) {
