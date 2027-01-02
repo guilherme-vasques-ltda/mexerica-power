@@ -13,6 +13,8 @@ const LOOPBACK = new Set(['localhost', '127.0.0.1', '[::1]', '::1'])
 export const BROWSER_APPS = [
   /chrome|chromium|safari|firefox|edge|brave|vivaldi|opera|\barc\b|orion|nuphos|mexerica/i,
   /duckduckgo|torbrowser|\btor browser\b|thebrowser\.dia|\bdia\b|\bcomet\b|librewolf|waterfox|zen[.-]browser/i,
+  /openai\.atlas|chatgpt atlas|\bhelium\b|sigmaos|mullvad ?browser|yandex[.-]browser|^yandex$|floorp/i,
+  /^min$|^com\.electron\.min$/i,
 ]
 
 let ownProcesses: () => Iterable<number> = () => []
