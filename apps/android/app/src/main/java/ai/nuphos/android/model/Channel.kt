@@ -223,7 +223,8 @@ data class ChannelPost(
                   typing: List<ChannelAgent>, questions: List<BotQuestion> = emptyList(),
                   cards: List<Pair<Instant, ToolCard>> = emptyList(),
                   fallback: ChannelAgent? = null,
-                  approvals: List<ai.nuphos.android.mexerica.chatapproval.ChatApproval> = emptyList()): List<ChannelItem> {
+                  approvals: List<ai.nuphos.android.mexerica.chatapproval.ChatApproval> = emptyList(),
+                  waitsForMemory: Boolean = false): List<ChannelItem> {
             data class Timed(val at: Instant, val order: Int, val item: ChannelItem)
             val rows = mutableListOf<Timed>()
             var previous: Instant? = null
@@ -264,6 +265,8 @@ data class ChannelPost(
             return when {
                 typing.isNotEmpty() -> sorted + ChannelItem.Typing(typing)
                 fallback != null -> sorted + ChannelItem.Typing(listOf(fallback), fallback = true)
+                // Under the message left without an answer, or in a new Bot's chat still without any.
+                waitsForMemory && posts.lastOrNull()?.isAgent != true -> sorted + ChannelItem.MemoryWait
                 else -> sorted
             }
         }
@@ -290,6 +293,8 @@ sealed class ChannelItem {
             }
         }
     }
+    /** The latest message waits for memory on the Bot's computer, and starts by itself. */
+    data object MemoryWait : ChannelItem() { override val key get() = "memory-wait" }
     /** "Answered in Inbox", under the last post of a person's answers to one question card. */
     data class AnsweredInInbox(val post: ChannelPost) : ChannelItem() { override val key get() = "answered.${post.id}" }
     /** A record Nuphos left in the chat: an answer to a question, or a new owner. */
