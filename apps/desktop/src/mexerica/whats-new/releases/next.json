@@ -1093,6 +1093,32 @@
       }
     },
     {
+      "kind": "new",
+      "text": {
+        "en": "On Desktop, Analyze all checks the skills you already have: which ones have a problem, look repeated or do not load. You can fix them right there, and nothing changes before you confirm.",
+        "pt-BR": "No Desktop, Analisar todas confere as skills que você já tem: quais têm problema, parecem repetidas ou não carregam. Dá para consertar ali mesmo, e nada muda antes de você confirmar.",
+        "pt-PT": "No Desktop, Analisar todas verifica as skills que já tens: quais têm problemas, parecem repetidas ou não carregam. Podes corrigi-las ali mesmo, e nada muda antes de confirmares.",
+        "es": "En Desktop, Analizar todas revisa las skills que ya tienes: cuáles tienen un problema, parecen repetidas o no cargan. Puedes arreglarlas ahí mismo, y nada cambia antes de que confirmes.",
+        "es-AR": "En Desktop, Analizar todas revisa las skills que ya tenés: cuáles tienen un problema, parecen repetidas o no cargan. Podés arreglarlas ahí mismo, y nada cambia antes de que confirmes.",
+        "fr": "Sur Desktop, Tout analyser vérifie les skills que vous avez déjà : lesquelles ont un problème, semblent répétées ou ne se chargent pas. Vous pouvez les corriger sur place, et rien ne change avant votre confirmation.",
+        "it": "Su Desktop, Analizza tutte controlla le skill che hai già: quali hanno un problema, sembrano ripetute o non si caricano. Puoi sistemarle lì, e nulla cambia prima della tua conferma.",
+        "de": "Am Desktop prüft „Alle analysieren“ die Skills, die du schon hast: welche ein Problem haben, doppelt wirken oder nicht laden. Du kannst sie gleich dort beheben, und nichts ändert sich, bevor du bestätigst.",
+        "pl": "W aplikacji na komputer „Przeanalizuj wszystkie” sprawdza umiejętności, które już masz: które mają problem, wyglądają na powtórzone lub się nie wczytują. Możesz je od razu naprawić, a nic się nie zmieni bez twojego potwierdzenia.",
+        "ru": "На компьютере «Проверить все» проверяет навыки, которые у вас уже есть: у каких есть проблема, какие похожи на повторы или не загружаются. Их можно исправить там же, и ничего не изменится без вашего подтверждения.",
+        "uk": "На комп’ютері «Перевірити всі» перевіряє навички, які у вас уже є: які мають проблему, схожі на повтори або не завантажуються. Їх можна виправити там само, і нічого не зміниться без вашого підтвердження.",
+        "id": "Di Desktop, Analisis semua memeriksa skill yang sudah Anda miliki: mana yang bermasalah, tampak berulang, atau tidak dimuat. Anda dapat memperbaikinya di sana, dan tidak ada yang berubah sebelum Anda mengonfirmasi.",
+        "ja": "Desktop の「すべて分析」で、すでにあるスキルのうち、問題があるもの、重複していそうなもの、読み込まれないものを確認できます。その場で直すことができ、確認するまで何も変わりません。",
+        "ko": "Desktop의 모두 분석은 이미 있는 스킬 중 문제가 있거나, 중복되어 보이거나, 불러오지 못하는 것을 확인합니다. 그 자리에서 고칠 수 있으며, 확인하기 전에는 아무것도 바뀌지 않습니다.",
+        "zh-CN": "在桌面端，“全部分析”会检查你已有的技能：哪些有问题、看起来重复或无法加载。你可以直接在那里修复，确认之前不会有任何更改。",
+        "zh-TW": "在桌面版，「全部分析」會檢查你已有的技能：哪些有問題、看起來重複或無法載入。你可以直接在那裡修正，確認之前不會有任何變更。",
+        "th": "บน Desktop วิเคราะห์ทั้งหมดจะตรวจสกิลที่คุณมีอยู่แล้วว่าอันไหนมีปัญหา ดูซ้ำกัน หรือโหลดไม่ได้ คุณแก้ไขได้ตรงนั้นเลย และไม่มีอะไรเปลี่ยนก่อนที่คุณจะยืนยัน",
+        "hi": "Desktop पर, सभी का विश्लेषण करें आपकी मौजूदा स्किल जाँचता है: किनमें समस्या है, कौन-सी दोहराई हुई लगती हैं या लोड नहीं होतीं। आप उन्हें वहीं ठीक कर सकते हैं, और आपकी पुष्टि से पहले कुछ नहीं बदलता।",
+        "bn": "Desktop-এ সব বিশ্লেষণ করুন আপনার থাকা স্কিলগুলো যাচাই করে: কোনগুলোতে সমস্যা আছে, পুনরাবৃত্ত মনে হয় বা লোড হয় না। সেখানেই ঠিক করতে পারেন, আর আপনি নিশ্চিত করার আগে কিছুই বদলায় না।",
+        "ur": "Desktop پر، سب کا تجزیہ کریں آپ کی موجودہ اسکلز جانچتا ہے: کن میں مسئلہ ہے، کون سی دہرائی ہوئی لگتی ہیں یا لوڈ نہیں ہوتیں۔ آپ انہیں وہیں ٹھیک کر سکتے ہیں، اور آپ کی تصدیق سے پہلے کچھ نہیں بدلتا۔",
+        "gn": "Desktop-pe, Ehesaʼỹijo opavave ohecha umi katupyry reguerekóva: mávapa oguereko apañuái, ojojogua térã noñemyenyhẽi. Ikatu remyatyrõ upépe voi, ha mbaʼeve noñambuéi remoneĩ mboyve."
+      }
+    },
+    {
       "kind": "improved",
       "text": {
         "en": "When a skill you already use no longer passes the check, it keeps working and Mexerica asks you what to do. Only a skill that steals keys or hides orders stops by itself, and you are told.",

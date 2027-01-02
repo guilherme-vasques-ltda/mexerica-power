@@ -41,6 +41,7 @@ const contextOf = (c: ScopeContext) => ({
 export function createSkillCheckupRoutes() {
   const app = new Hono<{ Variables: ScopeVariables }>()
 
+  app.get('/capabilities', (c) => c.json({ skillCheckup: 1 }))
   app.get('/', async (c) => c.json({ skills: await checkUpSkills(scopeOf(c)) }))
   app.post('/passages', ...gates, zv('json', passage), async (c) =>
     c.json(await findPassages(scopeOf(c), c.req.valid('json'))),

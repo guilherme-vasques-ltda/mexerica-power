@@ -1117,6 +1117,7 @@
   "GET /teams/:teamId/mexerica-projects/notes/sealed": "member",
   "GET /teams/:teamId/mexerica-skill-alerts": "member",
   "GET /teams/:teamId/mexerica-skill-checkup": "member",
+  "GET /teams/:teamId/mexerica-skill-checkup/capabilities": "member",
   "GET /teams/:teamId/mexerica-skill-packs": "member",
   "GET /teams/:teamId/mexerica-skill-packs/capabilities": "member",
   "GET /teams/:teamId/mexerica-skill-approval": "member",
