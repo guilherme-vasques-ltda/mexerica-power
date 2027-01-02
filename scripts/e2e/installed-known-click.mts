@@ -5,7 +5,7 @@ import { join } from 'node:path'
 
 import { fromScratch } from './desktop-sign-in.ts'
 import { artifacts, logPath, until } from './processes.ts'
-import { appDevice, openBar, type } from './skyberga-requests/app.mjs'
+import { appDevice, openBar, stateOf, type } from './skyberga-requests/app.mjs'
 import { get, put } from './skyberga-requests/agent.mjs'
 
 import type { Page } from 'playwright-core'
@@ -86,6 +86,11 @@ export async function startKnownClick(page: Page, cdp: string, stack: Stack, con
           const status = record?.steps?.[0]?.status ?? record?.status
           const reason = record?.steps?.[0]?.reason
           const reply = JSON.stringify(get(result))
+          const delivery = reply.includes('did not start any steps')
+            ? 'not_started'
+            : reply.includes('the steps may have run')
+              ? 'uncertain'
+              : 'unknown'
           const refusal =
             /\b(policy_denied|invalid_command|comm_error|needs_focus|not_connected|target_changed|approval_required|not_available|unknown_tool|unsupported|no_session)\b/u.exec(
               reply,
@@ -101,6 +106,8 @@ export async function startKnownClick(page: Page, cdp: string, stack: Stack, con
               status: word(status),
               reason: word(reason),
               refusal,
+              delivery,
+              panel: word(await stateOf(page)),
               falseDone: verified && effects === before,
               elapsed,
             }),
