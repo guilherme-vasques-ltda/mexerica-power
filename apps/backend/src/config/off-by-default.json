@@ -56,10 +56,6 @@
       "reason": "Part of the management area, which needs its own address, key and a designated owner.",
       "decideBy": "2027-01-18"
     },
-    "MEXERICA_GESTAO_PEOPLE_ENABLED": {
-      "reason": "Part of the management area, which needs its own address and key.",
-      "decideBy": "2027-01-15"
-    },
     "MEXERICA_IOS_MODEL_LIMITS": {
       "reason": "Shortens the list of models on the iPhone and iPad, so each server chooses to turn it on.",
       "decideBy": "2027-01-22"
@@ -79,10 +75,6 @@
     "MEXERICA_MODERATION_REPORTS": {
       "reason": "Needs someone chosen to read the reports people send.",
       "decideBy": "2027-01-20"
-    },
-    "MEXERICA_PUBLICATION_REVIEW": {
-      "reason": "Holds public pages and photos for review, so it needs someone chosen to review them.",
-      "decideBy": "2027-01-15"
     },
     "MEXERICA_PROJECT_TALK": {
       "reason": "The conversation of a shared project has its Desktop screen; turning it on waits for a decision.",
@@ -108,6 +100,10 @@
       "reason": "Uses the server's own meeting recording account, so the operator chooses which teams may use it.",
       "decideBy": "2027-01-20"
     }
+  },
+  "kept": {
+    "MEXERICA_GESTAO_PEOPLE_ENABLED": "An option for who installs their own server: it is part of the management area, which needs its own address and key.",
+    "MEXERICA_PUBLICATION_REVIEW": "An option for who installs their own server: holding public pages and photos needs someone chosen to review them."
   },
   "openWhenEmpty": [
     "MEXERICA_AGENT_EXCHANGES_PILOT",

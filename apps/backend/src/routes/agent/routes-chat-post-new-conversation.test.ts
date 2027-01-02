@@ -9,6 +9,7 @@ import { config } from '@/config'
 import { localRuntimeId } from '@/lib/agent/devices/local-runtime/address'
 import { AppError, errorHandler } from '@/lib/errors'
 import * as lifecycle from '@/lib/lifecycle'
+import * as deliver from '@/mexerica/queue-delivery/deliver'
 import * as skybergaStop from '@/mexerica/skyberga/steps-stop'
 import { useDb } from '@/lib/test/doubles/db'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
@@ -207,6 +208,27 @@ test('a new conversation is stored once, before its run is accepted', async () =
   void response.body?.cancel().catch(() => {})
   await settled(() => order.includes('prompt'))
   expect(order).toEqual(['persist', 'accept', 'prompt'])
+})
+
+test('a new conversation is known to be owed its turn before it is stored', async () => {
+  const reserve = spyOn(deliver, 'reserveDirect').mockImplementation(async () => {
+    order.push('reserve')
+  })
+
+  installQueueTurn({
+    admitQueueableChat: () =>
+      Promise.resolve({
+        mode: 'run',
+        release: () => {},
+        item: { id: 'm1', renderedText: 'hi', source: 'app', receivedAt: '' },
+      }),
+  })
+  const response = await post('new-reserved')
+
+  void response.body?.cancel().catch(() => {})
+  await settled(() => order.includes('prompt'))
+  reserve.mockRestore()
+  expect(order).toEqual(['reserve', 'persist', 'accept', 'prompt'])
 })
 
 test('a store that fails is the request error: no run, no frame, the claim released', async () => {

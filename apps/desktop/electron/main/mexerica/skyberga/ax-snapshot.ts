@@ -18,6 +18,12 @@ export type Node = {
   automation_id?: string
   /** Whether an option is chosen, when it says so. */
   on?: boolean
+  /** What kind of its role it is, when it has one: a switch is a check box of kind `AXSwitch`. */
+  subrole?: string
+  /** Whether an option says it is selected, which is how a tab says it is the one in front. */
+  selected?: boolean
+  /** A field that holds some text. What it holds is not kept here. */
+  filled?: true
   enabled?: boolean
   frame?: Bounds
   element_token?: string

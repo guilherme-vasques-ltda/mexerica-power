@@ -97,7 +97,9 @@ export async function createBox(
       provider: 'instabox' as const,
       ...account,
       createdBy: userId,
-      ...(accountId ? { idleMinutes: DEFAULT_IDLE_MINUTES } : { vcpus: size.vcpus }),
+      ...(accountId
+        ? { idleMinutes: DEFAULT_IDLE_MINUTES }
+        : { vcpus: size.vcpus, agentOnly: true as const }),
     },
   }
 

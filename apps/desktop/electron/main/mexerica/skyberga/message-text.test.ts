@@ -40,6 +40,13 @@ test('what was not read, is empty or is too long says nothing, and any change ha
   assert.notEqual(messageShown('Oi').mark, messageShown('Oi\u200b').mark)
 })
 
+test('the Windows card never shows an excerpt or silently removes characters', () => {
+  assert.equal(messageShown(' Oi\r\nBia \n', true).message, ' Oi\nBia \n')
+  for (const body of ['abc\u202edef', 'Olá\tBia', 'Veja \ufffc', 'o'.repeat(20_001)])
+    assert.equal(messageShown(body, true).message, undefined)
+  assert.equal(messageShown('Seu código: 482913', true).message, null)
+})
+
 test('the box with the cursor is read only when the text is surely the one that goes', async () => {
   const window = { appPid: 1, windowId: 2 } as never
   const read = async (from: MessageFrom) =>

@@ -1,5 +1,8 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { QUEUED_SESSIONS_KEY } from '@/lib/agent/pending-messages'
+import { RUNTIME_HANDOFFS_KEY } from '@/lib/claude-code-preview/runtime-handoff-store'
 import { redisEnabled, withRedis } from '@/lib/redis'
+import { offerLeftRun } from '@/mexerica/calm-shutdown/left-runs'
 
 import { getActiveAgentRunForSession } from './ownership'
 import { ACTIVE_RUNS_KEY, activeRunKey } from './shared'
@@ -48,15 +51,14 @@ export async function sweepAbandonedAgentRuns(cursor = '0'): Promise<string> {
     const sessionId = rest.join(':')
 
     if (!userId || !sessionId || (await getActiveAgentRunForSession(userId, sessionId))) continue
-    // A hash that expired or was deleted without its entry: drop the entry, unless it came back.
-    await withRedis((redis) =>
-      redis.eval(
-        `if redis.call('EXISTS', KEYS[1]) == 0 then return redis.call('SREM', KEYS[2], ARGV[1]) end return 0`,
-        2,
-        activeRunKey(userId, sessionId),
-        ACTIVE_RUNS_KEY,
-        member,
-      ),
+    // A hash that expired or was deleted without its entry.
+    await offerLeftRun(
+      { userId, sessionId },
+      {
+        guard: activeRunKey(userId, sessionId),
+        runs: ACTIVE_RUNS_KEY,
+        handoffs: RUNTIME_HANDOFFS_KEY,
+      },
     )
   }
 

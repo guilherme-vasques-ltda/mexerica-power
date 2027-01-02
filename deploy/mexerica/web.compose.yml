@@ -26,7 +26,7 @@ services:
       - |
         umask 077
         rm -f /tmp/valkey.conf
-        printf 'requirepass %s\nappendonly yes\nmaxmemory-policy noeviction\ndir /data\n' "$$REDIS_PASSWORD" > /tmp/valkey.conf
+        printf 'requirepass %s\nappendonly yes\nappendfsync always\nmaxmemory-policy noeviction\ndir /data\n' "$$REDIS_PASSWORD" > /tmp/valkey.conf
         # O usuario do servidor da pagina, limitado as chaves e comandos dele; so existe
         # com a senha dele.
         if [ -n "$$MEXERICA_WEB_REDIS_PASSWORD" ]; then
