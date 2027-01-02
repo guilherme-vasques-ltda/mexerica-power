@@ -6,7 +6,8 @@ import { pcPanel } from './pc.ts'
 
 import { NO_ACTIVITY } from './bar-view.ts'
 import { desktopBridge } from './desktop-bridge.ts'
-import { sky } from './copy.ts'
+import { chromePageCopy } from '../../../shared/mexerica/skyberga-chrome-copy.ts'
+import { sky, skyLanguage } from './copy.ts'
 import { useNoDictation } from './dictation.ts'
 import { HudErrorBoundary } from './HudErrorBoundary'
 import { HudReply } from './HudReply'
@@ -83,10 +84,12 @@ const DONE_WITH: ReadonlySet<Notice> = new Set([
   'quick_setting_unsure',
 ])
 const noticeText = (code: Notice) =>
-  sky(
-    NOTICE[code] ??
-      'This instant command is not available on this device. Try asking Skyberga normally.',
-  )
+  code === 'page_cross_origin'
+    ? chromePageCopy(skyLanguage()).frame
+    : sky(
+        NOTICE[code] ??
+          'This instant command is not available on this device. Try asking Skyberga normally.',
+      )
 
 // The chat owns the microphone and the account. No general Desktop API in this partition.
 const usePanelDictation: UseSkybergaDictation = ({ onText }) => {

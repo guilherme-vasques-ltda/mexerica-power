@@ -273,6 +273,7 @@ export function createDesktopSession(state: PanelState) {
 
       return access.kind === 'allowed' ? access.surface : null
     },
+    () => toPanel(HOST_IPC, { type: 'notice', code: 'page_cross_origin' }),
   )
   const runner = createActionRunner({
     current,
