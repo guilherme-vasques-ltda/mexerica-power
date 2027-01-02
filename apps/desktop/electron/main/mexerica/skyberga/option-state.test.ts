@@ -63,6 +63,8 @@ test('an open menu lists what it shows, without the items only there while Optio
   })
   const { controls } = told([
     { role: 'AXMenu', label: 'Context' },
+    { ...item('', 20), enabled: false },
+    { ...item('', 20), enabled: false },
     item('Get Info', 20),
     item('Show Inspector', 20),
     item('Compress “Beach”', 42),

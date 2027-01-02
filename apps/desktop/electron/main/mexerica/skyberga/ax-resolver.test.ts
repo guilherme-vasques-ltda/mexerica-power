@@ -1247,6 +1247,9 @@ test('an item of an open menu is found where another only shown with Option shar
   const nodes = [
     snapshot.nodes[0]!,
     { ...item(1, '', 20), depth: 1, parent_index: 0, role: 'AXMenu' },
+    // Finder keeps two items with no name, switched off, in the place of the one that follows.
+    { ...item(9, '', 20), enabled: false },
+    { ...item(10, '', 20), enabled: false },
     item(2, 'Get Info', 20),
     item(3, 'Show Inspector', 20),
     item(4, 'Compress “Beach”', 30),

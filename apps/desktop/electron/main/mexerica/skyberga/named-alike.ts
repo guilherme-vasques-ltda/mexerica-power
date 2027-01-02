@@ -50,19 +50,23 @@ export function favoriteFolder<
     : null
 }
 
-type Item = {
+type Item = Named & {
   index: number
   parent_index: number | null
-  role: string
   frame?: { x: number; y: number }
 }
 
-/** The items of each menu, by the place each one is in. */
+/**
+ * The items of each menu, by the place each one is in. One with no name is not a choice: a menu
+ * keeps such items, switched off, in the place of the one that follows them.
+ */
 function placed(nodes: readonly Item[]) {
   const menus = new Map<number | null, Map<string, number[]>>()
 
-  for (const { index, parent_index, role, frame } of nodes) {
-    if (role !== 'AXMenuItem' || !frame) continue
+  for (const node of nodes) {
+    const { index, parent_index, role, frame } = node
+
+    if (role !== 'AXMenuItem' || !frame || nameless(node)) continue
     const places = menus.get(parent_index) ?? new Map<string, number[]>()
     const place = [frame.x, frame.y].join()
 
