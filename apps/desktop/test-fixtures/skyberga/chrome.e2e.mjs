@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 import { chromium } from 'playwright-core'
 import { createServer } from 'vite'
@@ -70,8 +71,63 @@ try {
   await page.getByText('New', { exact: true }).waitFor()
   await page.reload()
   await page.getByText('Reused', { exact: true }).waitFor()
+  const bannerPath = fileURLToPath(
+    new URL('../../chrome-extension/control-banner.ts', import.meta.url),
+  )
+  const proofs = await page.evaluate(async (path) => {
+    const { ControlBanner } = await import(`/@fs${path}`)
+    const marker = '0123456789abcdefghij0123456789ab'
+    const banner = new ControlBanner()
+    let stopped = 0
+
+    banner.mount(() => stopped++)
+    const root = document.documentElement
+    const host = root.lastElementChild
+    const started = banner.prove(marker)
+
+    document.body.append(document.createElement('p'))
+    const unchanged = banner.proved(marker)
+    const reused = banner.proved(marker)
+    const retry = banner.prove(marker)
+
+    host.remove()
+    root.append(host)
+    const reattached = banner.proved(marker)
+    const afterStop = banner.prove(marker)
+
+    banner.mount(() => stopped++)
+    const restarted = banner.prove(marker)
+
+    root.remove()
+    document.append(root)
+    const replacedRoot = banner.proved(marker)
+
+    banner.release()
+    return {
+      started,
+      unchanged,
+      reused,
+      retry,
+      reattached,
+      afterStop,
+      restarted,
+      replacedRoot,
+      stopped,
+    }
+  }, bannerPath)
+  assert.deepEqual(proofs, {
+    started: true,
+    unchanged: true,
+    reused: false,
+    retry: true,
+    reattached: false,
+    afterStop: false,
+    restarted: true,
+    replacedRoot: false,
+    stopped: 2,
+  })
   console.log(
-    `${LOCALES.length} idiomas conferidos nas duas telas; desligar e escolher a lista: ok`,
+    `${LOCALES.length} idiomas conferidos nas duas telas; escolha, desligamento e marca da página: ok`,
   )
 } finally {
   await browser.close()
