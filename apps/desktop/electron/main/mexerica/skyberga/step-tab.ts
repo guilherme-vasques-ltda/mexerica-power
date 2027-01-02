@@ -273,6 +273,8 @@ export async function filled(
   const before = steps.slice(0, index)
   const end = steps.findIndex((step, at) => at >= index && step.step?.action !== 'type_text')
 
+  console.log('FILLED', JSON.stringify({ shown: !!shown, shownTab: shown?.tab, wrote: !!wrote, campos: wrote?.fields.length, janela: !!wrote?.window, pausa: wrote?.paused, page: sight.page, site: sight.window.site, antes: wrote?.window?.site, mesma: !!wrote?.window && sameSurface(wrote.window, sight.window), aba: sight.tab, abaAntes: wrote?.tab }))
+
   if (
     !wrote?.window ||
     wrote.paused ||

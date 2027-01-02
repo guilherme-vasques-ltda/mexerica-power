@@ -92,12 +92,15 @@ export function desktopDriver(
       host = instance
     }
 
+    const began = performance.now()
     const reply = await host.run(
       { session: live.sessionId, turn: live.sessionId, tool, arguments: args },
       signal,
       async () => false,
       () => current(live),
     )
+
+    if (performance.now() - began > 700) console.log('MOTOR', new Date().toISOString().slice(17, 23), tool, Math.round(performance.now() - began), JSON.stringify(reply).slice(0, 300))
 
     return process.platform === 'linux'
       ? x11Ax(driverRecord(reply))

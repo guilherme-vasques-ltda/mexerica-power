@@ -623,6 +623,7 @@ export function createStepWork(deps: Deps) {
         }
         const { reason } = outcome
 
+        console.log('RECUSA', new Date().toISOString().slice(17, 23), step.selector?.redactedLabel, reason, sent)
         if (sent && reason === 'unconfirmed' && opens(step)) {
           const opened = await openedLate(deps, look, current, step, signal)
 

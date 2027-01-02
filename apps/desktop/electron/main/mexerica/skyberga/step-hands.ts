@@ -128,9 +128,15 @@ export function createStepHands(deps: Deps) {
   async function read(grant: SkybergaGrant, signal: AbortSignal): Promise<AxSnapshot | null> {
     const admitted = deps.checkCapture(grant)
 
-    return admitted.kind === 'allowed'
-      ? deps.snapshot({ grant, target: admitted.surface }, signal)
+    const began = performance.now()
+    const got = admitted.kind === 'allowed'
+      ? await deps.snapshot({ grant, target: admitted.surface }, signal).catch((e) => String(e))
       : null
+    const ms = Math.round(performance.now() - began)
+
+    if (!got || typeof got === 'string' || ms > 700) console.log('LEITURA', new Date().toISOString().slice(17, 23), admitted.kind, ms, typeof got === 'string' ? got.slice(0, 200) : got ? `${got.nodes.length} ${got.cut ?? ''}` : 'vazia', signal.aborted)
+
+    return typeof got === 'string' ? null : got
   }
 
   async function control(

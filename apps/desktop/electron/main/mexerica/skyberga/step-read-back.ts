@@ -92,7 +92,10 @@ export function createReadBack(deps: ReadBackDeps) {
           const draft = sight.draft?.(field)
           const place = { window: sight.window, content: null, draft }
 
-          if (!draft || !(await matchesDraft(field, grant, signal, place))) return false
+          const same = !!draft && (await matchesDraft(field, grant, signal, place))
+
+          console.log('RELEU', field.selector?.role, field.selector?.redactedLabel, !!draft, same)
+          if (!same) return false
         }
 
         return true
