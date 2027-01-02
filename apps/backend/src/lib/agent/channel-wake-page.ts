@@ -1,4 +1,4 @@
-import type { readChannelMessages } from './db/channels'
+import { readChannelMessages } from './db/channels'
 
 /** The chats in one turn split half the 1 MiB a prompt may take evenly; the rest is the turn's. */
 export const POSTS_BYTES = 512 * 1024
@@ -63,4 +63,26 @@ export function channelPage(
     null,
     2,
   )
+}
+
+/** A wake carries the new requests from its unread page alongside the rendered posts. */
+export async function readWakePage(
+  channel: Parameters<typeof readChannelMessages>[0],
+  sessionId: string,
+  ownerId: string,
+) {
+  const startsQuestionChain: string[] = []
+  const page = await readChannelMessages(
+    channel,
+    sessionId,
+    ownerId,
+    true,
+    undefined,
+    false,
+    (ids) => {
+      startsQuestionChain.push(...ids)
+    },
+  )
+
+  return { page, startsQuestionChain }
 }

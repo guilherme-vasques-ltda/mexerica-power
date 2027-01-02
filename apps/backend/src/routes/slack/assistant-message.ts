@@ -231,6 +231,7 @@ export async function handleAssistantMessage(envelope: SlackEventEnvelope): Prom
       messageId: `slack-${event.event_ts ?? event.ts ?? randomUUID()}`,
       renderedText,
       carried: claim.carried,
+      startsQuestionChain: claim.startsQuestionChain,
       actorUserId: userMapping.nuphosUserId,
       attachmentParts: dmAttachments.parts,
       origin: messageOrigin,

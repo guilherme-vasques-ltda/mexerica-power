@@ -32,6 +32,10 @@ test.after(() => rmSync(scratch, { recursive: true, force: true }))
 const staged = join(scratch, 'staged')
 stageSecretRule(staged)
 cpSync(
+  fileURLToPath(new URL('../image/mexerica/project-files/names.mjs', import.meta.url)),
+  join(staged, 'names.mjs'),
+)
+cpSync(
   fileURLToPath(new URL('../image/mexerica/project-files/server.mjs', import.meta.url)),
   join(staged, 'server.mjs'),
 )

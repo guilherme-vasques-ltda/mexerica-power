@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { publicTurnStartFrame } from '@/lib/agent/public-message-metadata'
 import { redisEnabled } from '@/lib/redis'
 
 import {
@@ -85,7 +86,7 @@ export async function streamAgentRunFromRedis(
       const emit = (frame: string) => {
         if (state.closed) return
         try {
-          controller.enqueue(encoder.encode(frame))
+          controller.enqueue(encoder.encode(publicTurnStartFrame(frame)))
           state.emittedFrames += 1
           state.emittedBytes += frame.length
         } catch {
