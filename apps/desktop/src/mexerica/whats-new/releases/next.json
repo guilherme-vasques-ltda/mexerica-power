@@ -131,6 +131,32 @@
       }
     },
     {
+      "kind": "improved",
+      "text": {
+        "en": "On Mac, **Skyberga** can go to another open window of the same app by its title, without guessing its name.",
+        "pt-BR": "No Mac, a **Skyberga** consegue ir para outra janela aberta do mesmo app pelo título, sem adivinhar o nome.",
+        "pt-PT": "No Mac, a **Skyberga** consegue ir para outra janela aberta da mesma aplicação pelo título, sem adivinhar o nome.",
+        "es": "En el Mac, **Skyberga** puede ir a otra ventana abierta de la misma app por su título, sin adivinar el nombre.",
+        "es-AR": "En la Mac, **Skyberga** puede ir a otra ventana abierta de la misma app por su título, sin adivinar el nombre.",
+        "fr": "Sur Mac, **Skyberga** peut passer à une autre fenêtre ouverte de la même app grâce à son titre, sans deviner son nom.",
+        "it": "Sul Mac, **Skyberga** può passare a un’altra finestra aperta della stessa app dal titolo, senza indovinarne il nome.",
+        "de": "Auf dem Mac kann **Skyberga** anhand des Titels zu einem anderen offenen Fenster derselben App wechseln, ohne den Namen zu raten.",
+        "pl": "Na Macu **Skyberga** może przejść do innego otwartego okna tej samej aplikacji po jego tytule, bez zgadywania nazwy.",
+        "ru": "На Mac **Skyberga** может перейти к другому открытому окну того же приложения по заголовку, не угадывая название.",
+        "uk": "На Mac **Skyberga** може перейти до іншого відкритого вікна тієї самої програми за заголовком, не вгадуючи назву.",
+        "id": "Di Mac, **Skyberga** bisa pindah ke jendela lain yang terbuka di aplikasi yang sama lewat judulnya, tanpa menebak namanya.",
+        "ja": "Mac で、**Skyberga** が同じアプリの開いている別のウインドウへ、名前を推測せずタイトルで移動できるようになりました。",
+        "ko": "Mac에서 **Skyberga**가 같은 앱의 열려 있는 다른 창으로 이름을 추측하지 않고 제목으로 이동할 수 있습니다.",
+        "zh-CN": "在 Mac 上，**Skyberga** 可以按标题切换到同一应用的另一个已打开窗口，无需猜测名称。",
+        "zh-TW": "在 Mac 上，**Skyberga** 可以依標題切換到同一個應用程式的另一個已開啟視窗，不必猜測名稱。",
+        "th": "บน Mac **Skyberga** ไปยังหน้าต่างอื่นที่เปิดอยู่ของแอปเดียวกันได้จากชื่อหน้าต่าง โดยไม่ต้องเดาชื่อ",
+        "hi": "Mac पर **Skyberga** उसी ऐप की दूसरी खुली विंडो पर उसके शीर्षक से जा सकता है, नाम का अंदाज़ा लगाए बिना।",
+        "bn": "Mac-এ **Skyberga** একই অ্যাপের আরেকটি খোলা উইন্ডোতে তার শিরোনাম ধরে যেতে পারে, নাম অনুমান না করেই।",
+        "ur": "Mac پر **Skyberga** اسی ایپ کی دوسری کھلی ونڈو پر اس کے عنوان سے جا سکتا ہے، نام کا اندازہ لگائے بغیر۔",
+        "gn": "Mac-pe, **Skyberga** ikatu oho ambue ovetã ojepe’áva peteĩchagua app-pegua héra rupive, oimo’ã’ỹre héra."
+      }
+    },
+    {
       "kind": "fixed",
       "text": {
         "en": "In Urdu, the back and next arrows now point the right way on every Desktop screen.",
