@@ -1,7 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Host-wide memory protection for local runtimes: >80% suspends idle workers across all providers,
 // >90% suspends every idle worker, then stops non-core child processes largest RSS first (plus
-// optional Docker stop), and >95% restarts all openab runtimes so sessions persist and bots recover.
+// optional Docker stop), and >95% ends the largest
+// conversation, one at a time, restarting all openab runtimes only when that is not enough.
 
 import { readHostMemoryPercent } from '../device-metrics.ts'
 
@@ -9,6 +10,8 @@ import {
   advanceBackoff,
   collectRunningRuntimes,
   createMemoryBackoff,
+  endConversationOf,
+  listHostProcesses,
   MIN_IDLE_RECLAIM_SECS,
   reclaimIdleRuntime,
   resetBackoff,
@@ -19,7 +22,11 @@ import {
   withMemoryProtection,
   writeMemoryProtection,
 } from './memory-protection-prefs.ts'
-import { terminateOpenabRuntimes, terminateRuntimeChildren } from './memory-protection-processes.ts'
+import {
+  conversationsBySize,
+  terminateOpenabRuntimes,
+  terminateRuntimeChildren,
+} from './memory-protection-processes.ts'
 
 import type { RunningRuntime } from './controller-types.ts'
 import type {
@@ -46,6 +53,7 @@ export type MemoryProtectionDeps = {
   now?: () => number
   backoff?: MemoryProtectionBackoff
   reclaimIdle?: (runtime: RunningRuntime, minIdleSecs: number) => Promise<boolean>
+  endConversation?: (runtime: RunningRuntime, pid: number) => Promise<boolean>
   listProcesses?: () => Promise<HostProcess[]>
   readProcess?: (pid: number) => Promise<HostProcess | null>
   signal?: (pid: number, sig: 'SIGTERM' | 'SIGKILL') => boolean
@@ -59,6 +67,7 @@ export type MemoryProtectionOutcome = {
   reclaimedIdle: number
   killedProcesses: number
   stoppedContainers: number
+  endedConversations: number
   restartedRuntimes: number
 }
 
@@ -139,7 +148,29 @@ async function runEmergencyReclaim(
   }
 }
 
+/** The largest conversation, one at a time. Each goes on by itself later, where its server knows how. */
+async function endConversations(deps: MemoryProtectionDeps, initialPercent: number) {
+  const end = deps.endConversation ?? endConversationOf
+  const processes = await (deps.listProcesses ?? listHostProcesses)()
+  let percent: number | null = initialPercent
+  let ended = 0
+
+  for (const { root, pid } of conversationsBySize(processes, deps.runtimes())) {
+    if (!above(percent, CRITICAL_RECLAIM_PERCENT)) break
+    if (!(await end(root, pid).catch(() => false))) continue
+    ended++
+    await (deps.waitMs ?? sleep)(RECHECK_WAIT_MS)
+    percent = await deps.readMemoryPercent()
+  }
+
+  return { percent, ended }
+}
+
 async function runCriticalReclaim(deps: MemoryProtectionDeps, initialPercent: number) {
+  const { percent: left, ended: endedConversations } = await endConversations(deps, initialPercent)
+
+  if (!above(left, CRITICAL_RECLAIM_PERCENT))
+    return { percent: left, endedConversations, restartedRuntimes: 0 }
   const roots = deps.runtimes().map(({ pid, scope, provider }) => ({ pid, scope, provider }))
   const restartedRuntimes = await terminateOpenabRuntimes(roots, {
     selfPid: deps.selfPid,
@@ -147,9 +178,9 @@ async function runCriticalReclaim(deps: MemoryProtectionDeps, initialPercent: nu
     signal: deps.signal,
     waitMs: deps.waitMs ?? sleep,
   })
-  const percent = restartedRuntimes > 0 ? await deps.readMemoryPercent() : initialPercent
+  const percent = restartedRuntimes > 0 ? await deps.readMemoryPercent() : left
 
-  return { percent, restartedRuntimes }
+  return { percent, endedConversations, restartedRuntimes }
 }
 
 async function runEscalation(
@@ -163,6 +194,7 @@ async function runEscalation(
   let reclaimedIdle = 0
   let killedProcesses = 0
   let stoppedContainers = 0
+  let endedConversations = 0
   let restartedRuntimes = 0
 
   if (now >= backoff.idle.until && above(percent, IDLE_RECLAIM_PERCENT)) {
@@ -187,12 +219,20 @@ async function runEscalation(
     const tier3 = await runCriticalReclaim(deps, percent)
 
     percent = tier3.percent
+    endedConversations = tier3.endedConversations
     restartedRuntimes = tier3.restartedRuntimes
-    if (restartedRuntimes > 0 || above(percent, CRITICAL_RECLAIM_PERCENT))
+    if (endedConversations + restartedRuntimes > 0 || above(percent, CRITICAL_RECLAIM_PERCENT))
       advanceBackoff(backoff.critical, now)
   }
 
-  return { percent, reclaimedIdle, killedProcesses, stoppedContainers, restartedRuntimes }
+  return {
+    percent,
+    reclaimedIdle,
+    killedProcesses,
+    stoppedContainers,
+    endedConversations,
+    restartedRuntimes,
+  }
 }
 
 const emptyOutcome = (percent: number | null): MemoryProtectionOutcome => ({
@@ -200,6 +240,7 @@ const emptyOutcome = (percent: number | null): MemoryProtectionOutcome => ({
   reclaimedIdle: 0,
   killedProcesses: 0,
   stoppedContainers: 0,
+  endedConversations: 0,
   restartedRuntimes: 0,
 })
 
@@ -224,6 +265,7 @@ export async function enforceMemoryProtection(
     outcome.reclaimedIdle +
       outcome.killedProcesses +
       outcome.stoppedContainers +
+      outcome.endedConversations +
       outcome.restartedRuntimes >
     0
   )
