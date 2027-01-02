@@ -1,10 +1,10 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { parseReviewDraft } from '../../../mexerica/mention/reviewerDraft.ts'
-import { parseMentionSpans } from './draftMentionSpans.ts'
+import { parseMentionSpans, parsePasteSpans } from './draftMentionSpans.ts'
 import { parseMentions } from './messageMentionText.ts'
 
 import type { AgentMessageMention } from '../../../api/agent-types'
-import type { DraftMentionSpan } from './draftMentionSpans.ts'
+import type { DraftMentionSpan, DraftPasteSpan } from './draftMentionSpans.ts'
 
 export type ComposerDraft = {
   text: string
@@ -13,6 +13,8 @@ export type ComposerDraft = {
   deferredPreviewPaths?: string[]
   mentions?: AgentMessageMention[]
   mentionSpans?: DraftMentionSpan[]
+  /** Missing on older drafts that stored pasted text inside fences. */
+  pasteSpans?: DraftPasteSpan[]
   reviewer?: import('../../../mexerica/mention/reviewerDraft.ts').ReviewDraft
 }
 
@@ -120,6 +122,7 @@ function decodeDraft(value: SerializedDraft | null): StoredDraft | null {
   const mentions = parseMentions(value.mentions)
   const mentionSpans = parseMentionSpans(value.mentionSpans)
   const reviewer = parseReviewDraft(value.reviewer)
+  const pasteSpans = parsePasteSpans(value.pasteSpans)
 
   return {
     text: value.text,
@@ -129,6 +132,7 @@ function decodeDraft(value: SerializedDraft | null): StoredDraft | null {
     ...(mentions?.length && { mentions }),
     ...(mentionSpans?.length && { mentionSpans }),
     ...(reviewer && { reviewer }),
+    ...(pasteSpans && { pasteSpans }),
     updatedAt: typeof value.updatedAt === 'number' ? value.updatedAt : 0,
   }
 }
@@ -230,19 +234,12 @@ export function loadComposerDraft(key: string, storage = defaultStorage()): Comp
   if (!store.owner) return null
   const draft = (unsavedOwner === store.owner ? unsaved.get(key) : undefined) ?? store.drafts[key]
 
-  return draft
-    ? {
-        text: draft.text,
-        filePaths: draft.filePaths,
-        folderPaths: draft.folderPaths,
-        ...(draft.deferredPreviewPaths?.length && {
-          deferredPreviewPaths: draft.deferredPreviewPaths,
-        }),
-        ...(draft.mentions?.length ? { mentions: draft.mentions } : {}),
-        ...(draft.mentionSpans?.length ? { mentionSpans: draft.mentionSpans } : {}),
-        ...(draft.reviewer ? { reviewer: draft.reviewer } : {}),
-      }
-    : null
+  if (!draft) return null
+  const result: ComposerDraft & { updatedAt?: number } = { ...draft }
+
+  delete result.updatedAt
+
+  return result
 }
 
 export const storedDraftText = (key: string) => read(defaultStorage()).drafts[key]?.text

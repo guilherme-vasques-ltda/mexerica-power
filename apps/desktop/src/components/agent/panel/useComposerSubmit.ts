@@ -119,7 +119,7 @@ export function useComposerSubmit({
     ) => {
       if (
         draftKey === sentFromKey &&
-        state.readText().trim() === v &&
+        state.readText() === v &&
         sameMentionSpans(mentionedChipOffsets(state.ref.current), sentMentions)
       )
         state.clearEditor()
@@ -210,12 +210,12 @@ export function useComposerSubmit({
     const waiting = waitForPaste(mode)
 
     if (waiting !== null) return waiting
-    const raw = state.readText().trim()
+    const raw = state.readText()
     const v = composeOutgoing ? composeOutgoing(raw) : raw
     const attached = state.readFilePaths()
 
     const local = onLocalCommand?.(
-      raw,
+      raw.trim(),
       attached.length + state.folderPaths.size + Number(v !== raw),
     )
 
@@ -226,7 +226,7 @@ export function useComposerSubmit({
     }
     // Only an offline computer blocks a send the person chose to hold for it (MEP-796).
     if (sendBlocked && mode !== 'computerWait') return false
-    if (!v && attached.length === 0) return false
+    if (!v.trim() && attached.length === 0) return false
     // Mexerica: a key in the message is held until the person picks (mexerica/paste-secret).
     if (
       !anyway &&

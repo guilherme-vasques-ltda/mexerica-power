@@ -151,6 +151,7 @@ const { AnswerField } = await import('./AnswerField')
 const { ComposerPlan } = await import('./ComposerPlan')
 const { ownsPermissionMode } = await import('./permissionModeMenu')
 const { setAttachmentDragData } = await import('./attachmentDrag')
+const { makeAttachmentTurn } = await import('./attachments')
 const { claimComposerDrafts, clearComposerDrafts, loadComposerDraft, saveComposerDraft } =
   await import('./composerDrafts')
 const { insertTextIntoEditor } = await import('./composerSerialize')
@@ -1390,6 +1391,97 @@ test('an accepted review clears a switched draft only when its model and compute
     saveComposerDraft(first, newer)
     await act(async () => acceptance.resolve(true))
     assert.deepEqual(loadComposerDraft(first), newer)
+  } finally {
+    await close()
+    clearComposerDrafts()
+  }
+})
+
+const fidelityCases = [
+  'One line.',
+  'First line\nSecond line',
+  'First paragraph\n\nSecond paragraph\n\nThird paragraph',
+  '- one\n- two',
+  '1. first\n\n2. second',
+  '> A quote\n> With another line',
+  '> A quote\n\nBack to prose',
+  '```js\nconst x = 1\n\nconsole.log(x)\n```',
+  '| a | b |\n|---|---|\n| 1 | 2 |',
+  'Name\tValue\nA\t1',
+  '\tindented\n\tstill indented',
+  '  leading and trailing spaces  ',
+  '\nStart below a blank line',
+  'Finish above a blank line\n',
+  '\n\nKeep both ends\n\n',
+  'A\n\n\nB',
+  'Compose 👩🏽‍💻\n\nDone 🎉',
+  'مرحبًا بالعالم\n\nسطر جديد',
+  'A\u00a0B and e\u0301',
+  'Long paste\n\n' + 'abc '.repeat(550),
+]
+
+test('the composer sends 20 texts verbatim, including after reopening their drafts', async () => {
+  claimComposerDrafts('text-fidelity')
+  const sent: string[] = []
+  const onSend: ComposerSend = (text) => {
+    const part = makeAttachmentTurn(text, [], 'text-fidelity').buildUserMsg(null).parts[0]
+
+    if (part?.type === 'text') sent.push(part.text)
+
+    return true
+  }
+  const show = (draftKey: string) => <Composer {...chat} {...{ draftKey, onSend }} />
+  const { host, render, close } = await mount(show('text-fidelity:away'))
+
+  try {
+    for (const [index, text] of fidelityCases.entries()) {
+      const key = `text-fidelity:${index}`
+
+      for (const reopen of [false, true]) {
+        await render(show(key))
+        const editor = host.querySelector<HTMLDivElement>('[role=textbox]')!
+
+        await act(async () => {
+          if (index === fidelityCases.length - 1) {
+            editor.focus()
+            const data = new DataTransfer()
+
+            data.setData('text/plain', text)
+            editor.dispatchEvent(
+              new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }),
+            )
+          } else {
+            // Chromium's block form for multiline insertion, including a filler on blank lines.
+            const [first, ...lines] = text.split('\n')
+
+            editor.textContent = first
+            for (const line of lines) {
+              const block = document.createElement('div')
+
+              if (line) block.textContent = line
+              else block.append(document.createElement('br'))
+              editor.append(block)
+            }
+            if (!first && lines.length) {
+              const firstBlock = document.createElement('div')
+
+              firstBlock.append(document.createElement('br'))
+              editor.prepend(firstBlock)
+            }
+            editor.dispatchEvent(new Event('input', { bubbles: true }))
+          }
+        })
+        if (reopen) {
+          await render(show('text-fidelity:away'))
+          await render(show(key))
+        }
+        await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="Send"]')?.click())
+      }
+    }
+    assert.deepEqual(
+      sent,
+      fidelityCases.flatMap((text) => [text, text]),
+    )
   } finally {
     await close()
     clearComposerDrafts()

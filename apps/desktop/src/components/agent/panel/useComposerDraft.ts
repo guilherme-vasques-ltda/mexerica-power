@@ -5,7 +5,7 @@ import { readReviewDraft, restoreReviewDraft } from '../../../mexerica/mention/r
 import { isImageAttachmentPath } from './attachments.ts'
 import { loadComposerDraft, saveComposerDraft } from './composerDrafts.ts'
 import { restoreEditorText } from './composerSerialize.ts'
-import { mentionedChipOffsets } from './draftMentionSpans.ts'
+import { collectDraftSpans } from './draftMentionSpans.ts'
 import { mentionedChips } from './messageMentionText.ts'
 
 import type { ComposerDraft } from './composerDrafts.ts'
@@ -47,7 +47,7 @@ export function useComposerDraft(state: ComposerState, draftKey: string | undefi
     if (!key || !ref.current) return
     const attachments = restoredAttachments.current ?? { filePaths, deferredPreviewPaths }
     const mentions = mentionedChips(ref.current)
-    const mentionSpans = mentionedChipOffsets(ref.current)
+    const { mentions: mentionSpans, pastes: pasteSpans } = collectDraftSpans(ref.current)
     const reviewer = readReviewDraft(ref.current)
 
     pending.current = {
@@ -61,6 +61,7 @@ export function useComposerDraft(state: ComposerState, draftKey: string | undefi
         }),
         ...(mentions.length > 0 && { mentions }),
         ...(mentionSpans.length > 0 && { mentionSpans }),
+        pasteSpans,
         ...(reviewer && { reviewer }),
       },
     }
@@ -88,6 +89,7 @@ export function useComposerDraft(state: ComposerState, draftKey: string | undefi
         draft?.filePaths.filter(isImageAttachmentPath).length,
         draft?.mentions,
         draft?.mentionSpans,
+        draft?.pasteSpans,
       )
       if (draft?.reviewer) restoreReviewDraft(el, draft.reviewer)
       const restored = {

@@ -1,9 +1,10 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { t } from '../i18n/index.ts'
 
 // A long paste never goes into the composer as editable text: putting
 // hundreds of thousands of characters into a contenteditable freezes the
-// window. It becomes a "Pasted text" chip instead, and is sent as a fenced
-// block the agent reads in full and the transcript folds back into a chip.
+// window. It becomes a "Pasted text" chip instead. Older messages and drafts
+// can contain the fenced representation the Desktop used before.
 
 /** A paste at least this long becomes a chip. */
 export const PASTE_CHIP_MIN_CHARS = 2_000

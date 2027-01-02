@@ -1,10 +1,10 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { t } from '../../../i18n'
 import { svg } from '../../../lib/atlas-link-mention/icons'
-import { encodePastedText, pastedTextLabel } from '../../../lib/pastedText'
+import { pastedTextLabel } from '../../../lib/pastedText'
 
 /**
- * A long paste. The chip holds the block it sends, encoded once, so a copy or
- * an undo keeps it and a keystroke never re-reads the paste.
+ * A long paste stays in one chip and sends its original text.
  */
 export function pastedTextChip(text: string, chipLabel?: string): HTMLElement {
   const chip = document.createElement('span')
@@ -13,7 +13,7 @@ export function pastedTextChip(text: string, chipLabel?: string): HTMLElement {
 
   chip.className = 'atlas-mention'
   chip.contentEditable = 'false'
-  chip.dataset.pastedText = encodePastedText(text)
+  chip.dataset.pastedText = text
   chip.innerHTML = svg('file')
   label.className = 'atlas-mention-label'
   label.textContent = chipLabel ?? pastedTextLabel(text)
@@ -26,13 +26,4 @@ export function pastedTextChip(text: string, chipLabel?: string): HTMLElement {
   chip.append(label, remove)
 
   return chip
-}
-
-/** Take a pasted-text chip out with the space it was inserted with. */
-export function removePastedTextChip(chip: HTMLElement) {
-  const next = chip.nextSibling
-
-  if (next?.nodeType === Node.TEXT_NODE)
-    next.textContent = next.textContent?.replace(/^ /, '') ?? ''
-  chip.remove()
 }
