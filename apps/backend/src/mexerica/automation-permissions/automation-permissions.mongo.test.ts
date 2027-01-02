@@ -14,6 +14,8 @@ import {
   AUTOMATION_PERMISSIONS_TEAM_DATA,
 } from '@/mexerica/team-data/automation-permissions-data'
 
+import { AGENT_CAPABILITIES } from '../../../../../packages/agent-capabilities/src/agent-capabilities.ts'
+
 import { automationOf, automationRun, rehearsalOf } from './decide'
 import { leftOutRuns } from './left-out'
 import { createAutomationPermissionRoutes } from './routes'
@@ -24,6 +26,7 @@ import {
   setupAutomationPermissionIndexes,
 } from './store'
 
+import type { OpenAbProvider } from '@/lib/claude-code-preview/runtime-provider'
 import type { TeamAuthVariables } from '@/middleware/auth'
 
 const userId = new ObjectId().toHexString()
@@ -153,6 +156,30 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('automation permissions', () => {
       targetSessionId: sessionId,
       enabled: true,
     } as never)
+  })
+
+  test('each AI follows the list only as the table says', async () => {
+    await allow(folder)
+    await agentTriggers().updateOne({ _id: trigger }, { $set: { targetSessionId: sessionId } })
+
+    for (const [provider, row] of Object.entries(AGENT_CAPABILITIES)) {
+      const support = row.automationPermissions
+      const run = automationRun(turn({ endpoint: { runtimeId, provider } }), false)
+
+      await agentConversations().updateOne(
+        { sessionId },
+        { $set: { agentRuntime: provider as OpenAbProvider } },
+      )
+      expect({ provider, runs: run !== undefined }).toEqual({ provider, runs: support !== 'none' })
+      expect({ provider, allows: (await run?.decide(inside)) === true }).toEqual({
+        provider,
+        allows: support === 'mexerica',
+      })
+      expect({ provider, state: (await list()).state }).toEqual({
+        provider,
+        state: support === 'mexerica' ? 'ready' : 'not_applied',
+      })
+    }
   })
 
   test('without a permission the run is refused, and with it only that folder passes', async () => {

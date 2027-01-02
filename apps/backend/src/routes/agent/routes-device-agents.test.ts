@@ -480,3 +480,26 @@ test('a computer that cannot add agents has no Vault token shared with its agent
   expect(await response.json()).toEqual({ vaults: [], tokens: [] })
   expect(calls).toEqual([])
 })
+
+test('a Windows computer refuses an AI that does not run there', async () => {
+  let added = 0
+  const windows = app({
+    requireAccess: async () => ({ ...device, platform: 'win32' }),
+    recordAddition: async () => {
+      added++
+    },
+  })
+
+  for (const provider of ['cursor', 'codebuddy', 'minimax']) {
+    const response = await windows.create({ provider })
+
+    expect(response.status).toBe(409)
+  }
+  const refused = await windows.create({ provider: 'cursor' })
+
+  expect(await refused.json()).toEqual({ error: 'Cursor runs on macOS and Linux only.' })
+  expect(added).toBe(0)
+  expect(windows.calls).toEqual([])
+  expect((await windows.create({ provider: 'codex' })).status).toBe(201)
+  expect((await app().create({ provider: 'cursor' })).status).toBe(201)
+})

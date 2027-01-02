@@ -1,5 +1,7 @@
 import { expect, test } from 'bun:test'
 
+import { AGENT_CAPABILITIES } from '../../../../../packages/agent-capabilities/src/agent-capabilities.ts'
+
 import { compactionResult, compactionStep, nativeCompactCommand } from './outcome'
 
 const usage = (usedTokens: number, model = 'm') => ({ usedTokens, limitTokens: 200_000, model })
@@ -17,6 +19,17 @@ test('the command is the one the agent lists, or its adapter has while it sleeps
   // A list that came empty, or without it, does not make a known agent one that cannot.
   expect(nativeCompactCommand('codex', [])).toBe('/compact')
   expect(nativeCompactCommand('claude-code', [command('review')])).toBe('/compact')
+})
+
+test('every AI the table calls native has a command', () => {
+  for (const [provider, row] of Object.entries(AGENT_CAPABILITIES)) {
+    const command = nativeCompactCommand(provider as keyof typeof AGENT_CAPABILITIES)
+
+    expect({ provider, has: command !== undefined }).toEqual({
+      provider,
+      has: row.compaction === 'native',
+    })
+  }
 })
 
 test('only the compaction step of the adapters counts', () => {
