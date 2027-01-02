@@ -7,7 +7,6 @@
 import { toolError } from '@/lib/mcp/protocol'
 import {
   actionProperties,
-  browserCard,
   isStructured,
   pageResult,
   structuredActions,
@@ -53,6 +52,7 @@ const browserTool = (channels: typeof turnChannels, fill?: string): DeviceTool =
   name: 'local_browser',
   label: 'local_browser',
   purpose: 'browser',
+  showReplyActivity: true,
   invalid: (raw) => {
     const args = raw as Args
 
@@ -91,8 +91,8 @@ const browserTool = (channels: typeof turnChannels, fill?: string): DeviceTool =
       ...(args.action === 'record_start' && args.video ? { video: true } : {}),
     }
   },
-  publishedInput: browserCard,
-  privateOutput: (args) => isStructured(args.action),
+  publishedInput: (args) => ({ action: args.action, mode: 'local' }),
+  privateOutput: () => true,
   audit: (raw) => {
     const args = raw as Args
 

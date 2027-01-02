@@ -123,6 +123,7 @@ export type Tab = {
   phase?: AgentPhase | null
   stopAttempt?: StopAttempt
   streamId: string | null
+  autonomousReply?: { streamId: string; messageId: string }
   // Set when this tab adopted a run another client started (another device of
   // the same user, a trigger, a Slack turn) to follow along. Compared against
   // the ending stream, so a stale value can never match a stream this client
