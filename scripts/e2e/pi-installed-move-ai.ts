@@ -13,7 +13,7 @@ type Message = { role: string; content?: unknown }
 export type Asked = { key: string; model: string; messages: Message[] }
 
 const TOOLS = 'mcp__nuphos_tools__'
-const STEPS = /E2E_STEPS\[.*?E2E_END/gsu
+const STEPS = /E2E_STEPS\[(?:(?!E2E_STEPS).)*?E2E_END/gsu
 
 const textOf = (content: unknown) => {
   if (typeof content === 'string') return content
