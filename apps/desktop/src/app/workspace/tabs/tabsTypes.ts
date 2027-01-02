@@ -13,7 +13,8 @@ export type WorkspaceTabsProps = {
   databaseConnectionsByTeam: Record<string, DatabaseConnection[] | undefined>
   onSelect: (id: string) => void
   onNew: () => void
-  onClose: (id: string) => void
+  /** Returns the tab selected after closing, or null if the strip is empty. */
+  onClose: (id: string) => string | null
   onDuplicate: (id: string) => void
   onCloseOthers: (id: string) => void
   onReorder: (tabId: string, targetTabId: string, placement: TabDropPlacement) => void

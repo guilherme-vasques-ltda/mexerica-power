@@ -41,6 +41,8 @@ A busca inclui grupos recolhidos, histórico do painel e endereços. Setas perco
 
 A faixa mantém **+** e a contagem fora da rolagem. As abas inativas cedem espaço primeiro, com nome completo no menu e controles de som, iPhone e fechamento acessíveis. O contador lista as abas e permite duplicar a ativa, fechar as outras e reabrir a última disponível. Com foco no título, setas seguem a direção visual, Shift com seta reordena, Home e End vão às pontas e Delete fecha. Arrastar mostra o lugar antes de soltar. A ordem só muda ao soltar o ponteiro sobre outra aba. Escape, perder a janela, o documento oculto ou o cancelamento do ponteiro devolve as abas ao lugar, sem gravar.
 
+Ao fechar a aba ativa, o painel volta à aba visitada mais recentemente que ainda está aberta. Se nenhuma outra aba foi visitada, abre a vizinha à esquerda ou a primeira à direita. Fechar uma aba em segundo plano mantém a seleção, e cada painel dividido tem seu próprio histórico. Com Delete no título, o foco vai para a aba selecionada.
+
 ## 5.20 Som por aba no navegador
 
 O navegador embutido do Desktop usa `IconButton` com `Volume2` ou `VolumeX` na barra e, quando uma aba está silenciada ou reproduz som, também na faixa de abas. A faixa reserva o espaço do botão para o título não mudar de largura e mantém o indicador de iPhone e o botão de fechar em posições separadas. O botão tem foco visível, nome acessível estável e estado pressionado quando silenciado; a dica e o menu da aba dizem **Silenciar aba** ou **Ativar som da aba**.

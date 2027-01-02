@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { MAX_RESIDENT_SESSION_TAB_BUCKETS } from '../../workspaceTabState.ts'
 
 import { settleParkedDock } from './parkedDocks.ts'
@@ -49,10 +50,28 @@ function keepAliveSet(
   return unchanged ? previous : mounted
 }
 
+function recordActiveTab(
+  tabs: WorkspaceTabState[],
+  activeTabId: string | null,
+  previous: readonly string[] | undefined,
+): readonly string[] | undefined {
+  if (activeTabId === null) return undefined
+  const open = new Set(tabs.map((tab) => tab.id))
+  const recent = [
+    activeTabId,
+    ...(previous ?? []).filter((id) => id !== activeTabId && open.has(id)),
+  ]
+
+  return recent.length === previous?.length && recent.every((id, index) => id === previous[index])
+    ? previous
+    : recent
+}
+
 /**
  * The per-bucket invariants, applied after every write:
  * - an open dock always has a tab when a team is known to seed one from;
  * - the active tab id names a tab in the strip;
+ * - tab recency starts with the active tab and forgets closed tabs;
  * - the keep-alive set holds only live tabs, plus the active one;
  * - a bucket with no tabs and a closed dock carries nothing, so it is dropped.
  */
@@ -73,16 +92,18 @@ export function normalizeBucket(
   if (tabs.length === 0 && !bucket.dockOpen) return null
   if (!tabs.some((tab) => tab.id === activeTabId)) activeTabId = tabs.at(0)?.id ?? null
   const mountedTabIds = keepAliveSet(tabs, activeTabId, bucket.mountedTabIds)
+  const recentTabIds = recordActiveTab(tabs, activeTabId, bucket.recentTabIds)
 
   if (
     tabs === bucket.tabs &&
     activeTabId === bucket.activeTabId &&
+    recentTabIds === bucket.recentTabIds &&
     mountedTabIds === bucket.mountedTabIds
   ) {
     return bucket
   }
 
-  return { ...bucket, tabs, activeTabId, mountedTabIds }
+  return { ...bucket, tabs, activeTabId, recentTabIds, mountedTabIds }
 }
 
 /**
