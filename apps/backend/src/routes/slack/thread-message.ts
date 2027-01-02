@@ -207,6 +207,7 @@ export async function handleThreadMessage(envelope: SlackEventEnvelope): Promise
   const claim = await claimSlackTurnOrQueue({
     runtime,
     userId: thread.agentUserId,
+    teamId: thread.teamId,
     sessionId: thread.sessionId,
     channel: event.channel,
     threadTs: event.thread_ts,

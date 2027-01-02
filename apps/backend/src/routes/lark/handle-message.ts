@@ -1,7 +1,6 @@
 import { createMessageMetadata } from '@/lib/agent/message-attribution'
 import { buildPendingUserMessage } from '@/lib/agent/pending-messages'
-import { turnRunner } from '@/lib/agent/turn-runner'
-import { signNuphosToken } from '@/lib/identity'
+import { getTeamMembership, signNuphosToken } from '@/lib/identity'
 import {
   claimLarkEvent,
   consumeLarkPairCode,
@@ -13,6 +12,8 @@ import {
   upsertLarkUserMapping,
 } from '@/lib/lark/agent-bot'
 import { logError, logEvent } from '@/lib/observability'
+import { admitTeamChannelTurn } from '@/mexerica/channel-turn/membership'
+import { channelMembershipNotice } from '@/mexerica/channel-turn/membership-copy'
 
 import { ingestLarkAttachments, parseLarkAttachments, parseLarkText } from './attachments'
 import { autoLinkLarkChat } from './chat-membership'
@@ -155,6 +156,17 @@ export async function handleLarkMessage(
       return
     }
 
+    const actorUserId = userMapping.nuphosUserId
+    const refuseDepartedMember = async () => {
+      await replyNotice(ctx, chatId, await channelMembershipNotice(actorUserId))
+      await markLarkEvent(eventId, 'completed')
+    }
+
+    if (!(await getTeamMembership(actorUserId, teamId))) {
+      await refuseDepartedMember()
+
+      return
+    }
     // One agent session per thread. p2p has no threads → key on the chat.
     const threadId = chatType === 'p2p' ? chatId : message.thread_id || message.root_id || messageId
     const { thread } = await getOrCreateLarkAgentThread({
@@ -162,14 +174,14 @@ export async function handleLarkMessage(
       chatId,
       threadId,
       teamId,
-      agentUserId: userMapping.nuphosUserId,
+      agentUserId: actorUserId,
       createdByLarkOpenId: openId,
       lastLarkEventId: eventId,
     })
 
     // A thread's session is bound to its creator's Nuphos identity; never let a
     // different participant drive it (they would act as the creator).
-    if (thread.createdByLarkOpenId !== openId) {
+    if (thread.createdByLarkOpenId !== openId || thread.agentUserId !== actorUserId) {
       await replyNotice(
         ctx,
         chatId,
@@ -194,7 +206,7 @@ export async function handleLarkMessage(
     const metadata = await createMessageMetadata(thread.agentUserId, 'lark')
     // A message that arrives mid-turn is queued rather than refused. A busy Lark
     // turn takes it at its next step; otherwise it runs once that turn ends.
-    const turn = await turnRunner.admitChannelTurn({
+    const turn = await admitTeamChannelTurn(thread.teamId, {
       userId: thread.agentUserId,
       sessionId: thread.sessionId,
       message: buildPendingUserMessage({
@@ -205,6 +217,11 @@ export async function handleLarkMessage(
       }),
     })
 
+    if (turn.mode === 'membership_ended') {
+      await refuseDepartedMember()
+
+      return
+    }
     if (turn.mode !== 'run') {
       // Dropped or expired: it never got a turn. Taken: another turn answers it.
       if (turn.mode !== 'taken') {

@@ -56,6 +56,7 @@ const state: {
 }
 
 let teamMember = true
+let ownerMember = true
 const posted: PostedMessage[] = []
 const ephemerals: (PostedMessage & { user: string })[] = []
 const eventMarks: { eventId: string; status: string }[] = []
@@ -186,7 +187,8 @@ useSlackInstallations({
 
 useIdentity({
   getTeamMembers: async () => [],
-  getTeamMembership: async () => (teamMember ? { role: 'MEMBER' } : null),
+  getTeamMembership: async (userId) =>
+    teamMember && (userId !== NUPHOS_USER || ownerMember) ? { role: 'MEMBER' } : null,
   signNuphosToken: () => 'test-token',
 })
 
@@ -275,6 +277,7 @@ beforeEach(() => {
   state.threadReplies = []
   posted.length = 0
   teamMember = true
+  ownerMember = true
   ephemerals.length = 0
   eventMarks.length = 0
   threadUpserts.length = 0
@@ -347,6 +350,61 @@ describe('thread replies never fail silently', () => {
       run.releaseOwnership()
       liveRuns.delete(run.key)
     }
+  })
+
+  test('a Slack thread stops if its owner leaves before or during the queue, then resumes on rejoin', async () => {
+    const thread = makeThread({ origin: 'agent_notification' })
+
+    state.thread = thread
+
+    state.userMapping = { ...makeUserMapping(), nuphosUserId: OTHER_NUPHOS_USER }
+    const send = () => handleThreadMessage(mentionReplyEnvelope('status?'))
+
+    ownerMember = false
+    await send()
+    expect(claimActors).toEqual([])
+    expect(agentRuns).toHaveLength(0)
+    expect(posted.at(-1)?.text).toContain('team membership')
+
+    const {
+      agentRuns: liveRuns,
+      createAgentRun,
+      registerAgentRun,
+    } = await import('@/routes/agent/run-registry')
+    const run = createAgentRun(NUPHOS_USER, thread.sessionId, 'stream-departure', {
+      requestId: 'request-departure',
+      userId: NUPHOS_USER,
+      sessionId: thread.sessionId,
+      streamId: 'stream-departure',
+      route: 'slack.agent',
+      method: 'TRIGGER',
+    })
+
+    ownerMember = true
+    registerAgentRun(run)
+    const handling = send()
+
+    try {
+      for (let attempt = 0; attempt < 100; attempt++) {
+        if (await hasPendingUserMessages(NUPHOS_USER, thread.sessionId)) break
+        await Bun.sleep(5)
+      }
+      expect(await hasPendingUserMessages(NUPHOS_USER, thread.sessionId)).toBe(true)
+      ownerMember = false
+    } finally {
+      run.done = true
+      run.releaseOwnership()
+      liveRuns.delete(run.key)
+      await handling
+    }
+    expect(agentRuns).toHaveLength(0)
+    expect(posted.filter((post) => post.text.includes('team membership'))).toHaveLength(2)
+    expect(await drainPendingUserMessages(NUPHOS_USER, thread.sessionId)).toEqual([])
+
+    ownerMember = true
+    await send()
+    expect(agentRuns).toHaveLength(1)
+    expect(agentRuns[0]?.sessionId).toBe(thread.sessionId)
   })
 
   test('notification-thread reply with neither installation nor grant explains instead of ignoring', async () => {

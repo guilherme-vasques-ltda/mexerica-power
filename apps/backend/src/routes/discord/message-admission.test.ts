@@ -149,6 +149,64 @@ describe('Discord conversation admission', () => {
     await handleDiscordMention(message(), 'bot', false, dependencies)
     expect(calls.turns[0]).toMatchObject({ actorUserId: 'actor', ownerUserId: 'owner' })
   })
+  test('a Discord thread stops if its owner leaves before or during the queue, then resumes on rejoin', async () => {
+    const { calls, dependencies } = setup()
+    let ownerMember = false
+
+    dependencies.getTeamMembership = async (userId) =>
+      userId !== thread.agentUserId || ownerMember ? ({ role: 'EDITOR' } as never) : null
+
+    const waiting = Promise.withResolvers<void>()
+    const unqueued = Promise.withResolvers<void>()
+    let claims = 0
+    let releases = 0
+
+    dependencies.turnRunner = {
+      ...turnRunner,
+      admitChannelTurn: async () => {
+        if (++claims === 1) {
+          waiting.resolve()
+          await unqueued.promise
+        }
+
+        return {
+          mode: 'run',
+          carried: [],
+          release: () => {
+            releases++
+          },
+        }
+      },
+    }
+    const send = () => handleDiscordMention(message(), 'bot', false, dependencies)
+
+    // Check before awaiting the gate so the regression cannot hang the test.
+    const first = send()
+    const firstOutcome = await Promise.race([first.then(() => 'blocked'), waiting.promise])
+
+    if (firstOutcome !== 'blocked') unqueued.resolve()
+    await first
+    expect(claims).toBe(0)
+    expect(calls.turns).toEqual([])
+    expect(calls.posts.at(-1)).toContain('team membership')
+
+    ownerMember = true
+    const queued = send()
+
+    expect(await Promise.race([queued.then(() => 'finished'), waiting.promise])).toBeUndefined()
+    ownerMember = false
+    unqueued.resolve()
+    await queued
+    expect(calls.rendered).toEqual([])
+    expect(calls.turns).toEqual([])
+    expect(calls.posts).toHaveLength(2)
+    expect(releases).toBe(1)
+
+    ownerMember = true
+    await send()
+    expect(calls.turns[0]).toMatchObject({ sessionId: thread.sessionId, actorUserId: 'actor' })
+  })
+
   test('an unmentioned thread message is remembered but does not trigger a reply', async () => {
     const { calls, dependencies } = setup()
 
