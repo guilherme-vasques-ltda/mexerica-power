@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint max-lines: ["error", 350] -- One driver, with every way it reads and acts. */
+import { appHasKeyboard } from './app-keyboard.ts'
 import { downloadAsk } from './download-ask.ts'
 import { fileMark } from './save-sheet.ts'
 import { clipboard } from 'electron'
@@ -68,7 +69,6 @@ export function desktopDriver(
   current: Runner['current'],
   grant: () => SkybergaGrant | null,
   executorPath: string,
-  barHasKeyboard: () => boolean,
 ) {
   let host: CuaHost | undefined
   const watch = watchSurface(executable)
@@ -231,7 +231,7 @@ export function desktopDriver(
         mode: active.mode,
         role: input.action === 'paste' ? 'AXTextField' : 'AXWindow',
         bounds: sample.windowFrame,
-        barHasKeyboard,
+        appHasKeyboard,
         ...input,
       },
       performance.now() + 450,

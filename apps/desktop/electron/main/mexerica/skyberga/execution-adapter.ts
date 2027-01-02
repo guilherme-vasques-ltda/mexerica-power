@@ -46,7 +46,7 @@ type Request = {
   /** Where a drag ends. */
   drop?: Bounds
   /** Asked as the request leaves: a key for the keyboard in use would fall in what the person writes. */
-  barHasKeyboard?: () => boolean
+  appHasKeyboard?: () => boolean
 }
 
 type Clock = { uptime: bigint; receivedAt: number }
@@ -297,7 +297,7 @@ export async function prepareNativeExecution(
           JSON.stringify({
             ...request,
             ...(still && { hold: true }),
-            barHasKeyboard: request.barHasKeyboard?.(),
+            appHasKeyboard: request.appHasKeyboard?.(),
             eventTag,
             deadlineNs: String(clock.uptime + BigInt(remaining)),
           }) + '\n',

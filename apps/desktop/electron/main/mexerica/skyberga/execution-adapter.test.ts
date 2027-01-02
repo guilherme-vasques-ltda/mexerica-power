@@ -193,7 +193,7 @@ read end
   }
 })
 
-test('a key says whether the bar has the keyboard as it leaves, not when it was prepared', async (t) => {
+test('a key says whether Mexerica has the keyboard as it leaves, not when it was prepared', async (t) => {
   const folder = mkdtempSync(join(tmpdir(), 'executor-'))
   const executable = join(folder, 'executor')
   let writing = false
@@ -205,7 +205,7 @@ test('a key says whether the bar has the keyboard as it leaves, not when it was 
 echo 'ready 1'
 read -r request
 case "$request" in
-  *'"barHasKeyboard":true'*) echo '{"verified":false}' ;;
+  *'"appHasKeyboard":true'*) echo '{"verified":false}' ;;
   *) echo '{"verified":false,"via":"pid-events","observedSummary":"unconfirmed"}' ;;
 esac
 read end
@@ -228,7 +228,7 @@ read end
         role: 'AXWindow',
         bounds: { x: 0, y: 0, width: 10, height: 10 },
         keys: 'cmd+d',
-        barHasKeyboard: () => writing,
+        appHasKeyboard: () => writing,
       },
       performance.now() + 900,
       new AbortController().signal,
