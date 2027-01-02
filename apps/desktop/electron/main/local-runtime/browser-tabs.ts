@@ -84,7 +84,9 @@ const tabs = new Map<WebContents, Tab>()
 const onScreen = new Set<string>()
 /** The shown dock tabs whose agent waits for the person to leave them, with how to wake it. */
 const awaited = new Map<string, () => void>()
-const live = setupLive(tabs, show, close, isClosingOrAncestorClosing, awaited)
+const live = setupLive(tabs, show, close, isClosingOrAncestorClosing, awaited, (dockTab) =>
+  onScreen.has(dockTab),
+)
 /** The app windows whose hiding, which the renderer never reports, wakes the agents waiting there. */
 const hideWatched = new WeakSet<BrowserWindow>()
 
@@ -273,12 +275,14 @@ ipcMain.on('browser:agentTabOnScreen', (_event, tab: unknown, shown: unknown) =>
   if (shown === true) {
     onScreen.add(tab)
     touchDockTab(tab)
+    live.refresh()
 
     return
   }
   onScreen.delete(tab)
   touchDockTab(tab)
   left(tab)
+  live.refresh()
 })
 
 /** Whether the popups `contents` opens stay hidden: it is an agent's tab the person is not looking at. */
@@ -438,7 +442,11 @@ async function openTab(
  * Puts a tab on screen, with the sign-in popups its page opened, and theirs, above it. Fails
  * if the person closed its dock tab or moved it out of the conversation's dock.
  */
-async function show(contents: WebContents, tab: Tab): Promise<CuaToolResult | undefined> {
+async function show(
+  contents: WebContents,
+  tab: Tab,
+  observe = false,
+): Promise<CuaToolResult | undefined> {
   const { conversation, dock, team, dockTab } = tab
 
   idleReaper.touch(contents)
@@ -449,7 +457,8 @@ async function show(contents: WebContents, tab: Tab): Promise<CuaToolResult | un
     ])
 
     if (!visibility || tab.window.isDestroyed()) return failed('The tab is no longer in this dock.')
-    if (!tab.control.release) awaited.set(dockTab, () => handBack(team, conversation, contents.id))
+    if (!observe && !tab.control.release)
+      awaited.set(dockTab, () => handBack(team, conversation, contents.id))
     if (visibility === 'background' && tab.window.isVisible())
       return text('The tab is ready in its dock. The person is viewing another conversation.')
     if (visibility === 'background')
@@ -458,7 +467,7 @@ async function show(contents: WebContents, tab: Tab): Promise<CuaToolResult | un
   raiseWindow(tab.window)
   for (const [popup, popupTab] of tabs)
     if (popupTab.opener === contents && !isClosingOrAncestorClosing(popup))
-      await show(popup, popupTab)
+      await show(popup, popupTab, observe)
 }
 
 function waitForDestroyed(contents: WebContents, signal?: AbortSignal): Promise<void> {
@@ -825,6 +834,9 @@ export async function runBrowserCall(call: BrowserCall): Promise<CuaToolResult> 
     )
 
     if (!contents) return failed('Could not open the browser tab in Desktop.')
+    const tab = tabs.get(contents)
+
+    if (tab) live.begin(tab, call.action, call.turn, call.operationId)
     await idleReaper.withActivity(contents, () => loaded(contents))
 
     return text(safeDescription(contents))
@@ -861,18 +873,24 @@ export async function runBrowserCall(call: BrowserCall): Promise<CuaToolResult> 
   }
 
   tab.control.busy = true
-  tab.control.step = call.action
-  live.refresh()
+  live.begin(tab, call.action, call.turn, call.operationId)
   try {
     const result = await idleReaper.withActivity(contents, () => runTabAction(contents, tab, call))
 
     if (
       call.action !== 'handoff' &&
       (captureHeld() || call.signal?.aborted || tab.control.stopped || !tab.control.active())
-    )
+    ) {
+      live.fail(tab)
+
       return failed('Control changed. Look again.')
+    }
+    if (result.isError) live.fail(tab)
 
     return result
+  } catch (error) {
+    live.fail(tab)
+    throw error
   } finally {
     tab.control.busy = false
   }
