@@ -4,6 +4,7 @@
 import { createHash } from 'node:crypto'
 
 import { db } from '@/lib/db'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 import {
   READS_MAX_STEPS,
@@ -150,8 +151,6 @@ const writableAt = (key: string, consentAt: number) => ({
 const writable = (owner: GateOwnerRef) =>
   writableAt(gateStateKey(owner.source, owner.sourceId), owner.consentAt)
 
-const refused = (error: unknown) => (error as { code?: number } | null)?.code === 11000
-
 export const mongoGateStateStore: GateStateStore = {
   load: (key) => gateStateCollection().findOne({ _id: key }),
   async saveClean(owner, configHash, steps, result, now) {
@@ -179,7 +178,7 @@ export const mongoGateStateStore: GateStateStore = {
 
       return true
     } catch (error) {
-      if (refused(error)) return false
+      if (isDuplicateKey(error)) return false
       throw error
     }
   },
@@ -206,7 +205,7 @@ export const mongoGateStateStore: GateStateStore = {
 
       return { streak: row?.errorStreak ?? 1, notified: Boolean(row?.notifiedAt) }
     } catch (error) {
-      if (refused(error)) return { streak: 0, notified: false }
+      if (isDuplicateKey(error)) return { streak: 0, notified: false }
       throw error
     }
   },
@@ -259,7 +258,7 @@ export const mongoGateStateStore: GateStateStore = {
         { upsert: true },
       )
     } catch (error) {
-      if (!refused(error)) throw error
+      if (!isDuplicateKey(error)) throw error
     }
   },
   async discard(key, consentAt) {

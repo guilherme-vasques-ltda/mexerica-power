@@ -81,6 +81,7 @@
     <string name="composer_opening_draft">กำลังเปิดฉบับร่างใหม่ของคุณ ยังไม่มีการส่งสิ่งใด</string>
     <string name="composer_cancel_share">ยกเลิกการแชร์</string>
     <string name="composer_queued_messages">ข้อความในคิว · ทำงานหลังรอบก่อนหน้า</string>
+    <string name="composer_queue_memory_held">คอมพิวเตอร์ของเอเจนต์ไม่มีหน่วยความจำว่างในตอนนี้ ข้อความเหล่านี้จะเริ่มเองเมื่อมีที่ว่าง</string>
     <string name="composer_queue_usage_held">ใช้งานครบโควตา ข้อความเหล่านี้จะทำงานเมื่อโควตารีเซ็ต</string>
     <string name="composer_queue_usage_held_days">ใช้งานครบโควตา ข้อความเหล่านี้จะทำงานเมื่อโควตารีเซ็ตในอีก %1$d วัน %2$d ชม.</string>
     <string name="composer_queue_usage_held_hours">ใช้งานครบโควตา ข้อความเหล่านี้จะทำงานเมื่อโควตารีเซ็ตในอีก %1$d ชม. %2$d นาที</string>

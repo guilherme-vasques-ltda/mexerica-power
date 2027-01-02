@@ -4,6 +4,7 @@
 import { createHash, randomUUID } from 'node:crypto'
 
 import { db } from '@/lib/db'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 /** A lease outlives a missed hold or two, never a turn that stopped holding it. */
 export const GUEST_LEASE_MS = 3 * 60_000
@@ -59,7 +60,6 @@ function ready() {
 
 const turnId = (job: Pick<GuestJob, 'botId' | 'channelId'>) => `${job.botId}:${job.channelId}`
 const hash = (token: string) => createHash('sha256').update(token).digest('hex')
-const duplicate = (error: unknown) => (error as { code?: unknown } | null)?.code === 11000
 
 /** The UTC day a turn counts against. */
 export const usageDay = (now: Date) => now.toISOString().slice(0, 10)
@@ -87,7 +87,7 @@ async function claim(job: GuestJob, now: Date): Promise<string | undefined> {
 
     return doc?.leaseId === leaseId ? leaseId : undefined
   } catch (error) {
-    if (duplicate(error)) return undefined
+    if (isDuplicateKey(error)) return undefined
     throw error
   }
 }
@@ -186,7 +186,7 @@ export async function takeDailyTurn(job: GuestJob, limit: number, now: Date): Pr
 
     return true
   } catch (error) {
-    if (!duplicate(error)) throw error
+    if (!isDuplicateKey(error)) throw error
     // The day's count exists, made by a racing turn or already at the limit: only the limit refuses.
     const counted = await usage().updateOne(today, { $inc: { turns: 1 } })
 
@@ -217,7 +217,7 @@ export async function firstNoticeToday(job: GuestJob, reason: string, now: Date)
 
     return noted.matchedCount > 0 || Boolean((noted as { upsertedCount?: number }).upsertedCount)
   } catch (error) {
-    if (duplicate(error)) return false
+    if (isDuplicateKey(error)) return false
     throw error
   }
 }

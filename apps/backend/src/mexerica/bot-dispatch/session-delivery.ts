@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 
-import { MongoServerError } from 'mongodb'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 import { botDispatchDeliveries, buildSessionDeliveryKey } from './delivery-store'
 import {
@@ -181,7 +181,7 @@ export async function claimSessionDelivery(
 
     return { kind: 'claimed', leaseToken }
   } catch (error) {
-    if (!(error instanceof MongoServerError) || error.code !== 11000) throw error
+    if (!isDuplicateKey(error)) throw error
   }
 
   return await resolveExistingSessionDelivery({

@@ -493,7 +493,7 @@ export function createStepWork(deps: Deps) {
           if (held === 'interrupted') continue
           if (held === 'cancelled' && question.kind === 'pay') deps.declined?.()
           if (held === 'cancelled' || held === 'notice_unavailable') {
-            attempted.add(step, target, held)
+            attempted.add(step, target, held, about)
             delete current.tabs?.wrote
             report('cancelled', held === 'notice_unavailable' ? held : undefined)
 

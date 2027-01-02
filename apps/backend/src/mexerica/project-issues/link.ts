@@ -2,6 +2,7 @@
 import { randomUUID } from 'node:crypto'
 
 import { AppError } from '@/lib/errors'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 import { accountOfRef } from '../linear/account-handle'
 import { resolveAccountRef } from '../linear/grants'
@@ -168,7 +169,7 @@ export async function saveLink(
       createdAt: now,
     })
   } catch (error) {
-    if ((error as { code?: unknown }).code === 11000) throw changed()
+    if (isDuplicateKey(error)) throw changed()
     throw error
   }
   await agree(generation, sync)

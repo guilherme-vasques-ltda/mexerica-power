@@ -5,7 +5,7 @@ description: How the Mexerica monorepo is organized, which toolchain each app us
 tags: [monorepo, tooling, ci, lint, formatting]
 verified:
   - by: openwiki/0.9.0
-    at: 2027-01-02T03:54:23.479Z
+    at: 2027-01-02T05:16:20.764Z
 sources:
   - id: openwiki-source-fe8daedf3ab4f3ac98603a3d
     resource: repo://.bun-version
@@ -80,9 +80,9 @@ The root `package.json` exposes the cross-app entry points:
 - `bun run e2e` and the `e2e:*` variants → scenario runners under `scripts/e2e/`
   (see [Testing strategy](../testing/testing-strategy.md)).
 - `bun run test` runs Node's built-in test runner over `brand/*.test.ts`,
-  `scripts/*.test.*`, `eslint-rules/*.test.mjs` and the `packages/*/src` tests, and
-  runs `bun test` for two packages. Each app has its own test command; the root one
-  only covers repository tooling.
+  `scripts/*.test.*`, `eslint-rules/*.test.mjs` and the `packages/*/src` tests,
+  and runs `bun test` for two packages. Each app has its own test command; the
+  root one only covers repository tooling.
 - `bun run check:changed` → `scripts/check-changed.mjs`.
 - `bun run check:cycles` → `scripts/check-import-cycles.mjs`.
 - `bun run check:layers` → `scripts/check-layer-imports.mjs`.
@@ -95,32 +95,35 @@ Prettier is configured once at the root in `.prettierrc.json` (no semicolons,
 single quotes, width 100, trailing commas), with per-app overrides so each app
 keeps its existing style. Markdown has embedded-code formatting turned off. CI
 runs `format:check`. `bun install` sets `core.hooksPath` to `.githooks/mexerica`
-when no hooks path is set; that pre-push hook checks the lint, types and format of
-what is pushed. `.githooks/pre-commit` runs `prettier --check` on staged files only
-and is enabled with `git config core.hooksPath .githooks`.
+when no hooks path is set; that pre-push hook checks the lint, types and format
+of what is pushed. `.githooks/pre-commit` runs `prettier --check` on staged
+files only and is enabled with `git config core.hooksPath .githooks`.
 
 ## Linting
 
 ESLint is configured per app (`apps/backend/eslint.config.js`,
 `apps/desktop/eslint.config.js`, root `eslint.config.mjs` for `scripts/` and
-`eslint-rules/`), because each app has a different framework preset. The
-backend config is type-aware (for example `no-floating-promises`), so it is too
-slow for a commit hook.
+`eslint-rules/`), because each app has a different framework preset. The backend
+config is type-aware (for example `no-floating-promises`), so it is too slow for
+a commit hook.
 
 The local `nuphos` ESLint plugin (`eslint-rules/index.js`) adds comment-hygiene
-and test-safety rules: `no-large-comment-block`, `no-duplicate-comment`,
+and test-safety rules (`no-large-comment-block`, `no-duplicate-comment`,
 `no-history-reference-comment`, `no-orphaned-doc-comment` and
-`no-unawaited-async-assertion`.
+`no-unawaited-async-assertion`) and two that require a shared helper:
+`no-local-record-guard` for `isRecord` and `no-raw-duplicate-key` for
+`isDuplicateKey`.
 
-`scripts/check-lint-config-integrity.mjs` guards the configs themselves: it fails
-when a hand-written config block enables a rule that cannot report (turned off by
-`eslint-config-prettier`, deprecated to an inert stub, misspelled, or with an
-empty visitor).
+`scripts/check-lint-config-integrity.mjs` guards the configs themselves: it
+fails when a hand-written config block enables a rule that cannot report (turned
+off by `eslint-config-prettier`, deprecated to an inert stub, misspelled, or
+with an empty visitor).
 
 ## Import-cycle ratchet
 
 `scripts/check-import-cycles.mjs` builds a runtime import graph, with type-only
-imports erased, and runs madge on it over two targets — the backend (`apps/backend/src`) and Desktop (`apps/desktop/src` and
+imports erased, and runs madge on it over two targets — the backend
+(`apps/backend/src`) and Desktop (`apps/desktop/src` and
 `apps/desktop/electron`). Known cycles are recorded in
 `scripts/import-cycles.baseline.json`; a new cycle fails, and a cycle that
 disappeared also fails until the baseline is refreshed with
@@ -128,23 +131,23 @@ disappeared also fails until the baseline is refreshed with
 
 ## Layer imports
 
-Unlike the cycle check, `bun run check:layers` compares import counts
-per boundary with `scripts/layer-imports.baseline.json`. It scans production
-JavaScript and TypeScript in the backend, Desktop renderer, Electron and
-shared packages. Renderer imports from Electron have separate ceilings for
-runtime and type-only dependencies.
+Unlike the cycle check, `bun run check:layers` compares import counts per
+boundary with `scripts/layer-imports.baseline.json`. It scans production
+JavaScript and TypeScript in the backend, Desktop renderer, Electron and shared
+packages. Renderer imports from Electron have separate ceilings for runtime and
+type-only dependencies.
 
-A missing ceiling or a count above it fails the check. A lower count passes
-and identifies a ceiling that can be tightened. The PR checks run both the
-scanner's unit tests and the repository scan.
+A missing ceiling or a count above it fails the check. A lower count passes and
+identifies a ceiling that can be tightened. The PR checks run both the scanner's
+unit tests and the repository scan.
 
 ## Path collisions
 
-The path check compares Git-tracked file and directory names after Unicode
-NFC normalization and lowercasing. It also checks script module names across
-extensions and against directory `index` modules. This catches ambiguous
-imports even on a case-sensitive development machine. Stage new files
-before running the check so Git includes them.
+The path check compares Git-tracked file and directory names after Unicode NFC
+normalization and lowercasing. It also checks script module names across
+extensions and against directory `index` modules. This catches ambiguous imports
+even on a case-sensitive development machine. Stage new files before running the
+check so Git includes them.
 
 ## Contribution checks
 
@@ -159,8 +162,8 @@ The active pull-request workflow is `mexerica-pr-checks.yml`. It checks
 sign-offs and formatting, selects scripts, backend and Desktop jobs by changed
 paths, and collects the required results in `Mexerica PR checks ok`. Selected
 backend and Desktop jobs include unit tests; Desktop also runs component tests.
-The additional `heavy-tests` suites
-are conditional, limited to same-repository PRs and outside that verdict.
-`mexerica-pr-verdict.yml` handles the follow-up verdict. Do not infer coverage
-from inherited `ci.yml` alone. See [Testing](../testing/testing-strategy.md)
-and the [working guidelines](../../README.md#working-guidelines).
+The additional `heavy-tests` suites are conditional, limited to same-repository
+PRs and outside that verdict. `mexerica-pr-verdict.yml` handles the follow-up
+verdict. Do not infer coverage from inherited `ci.yml` alone. See
+[Testing](../testing/testing-strategy.md) and the
+[working guidelines](../../README.md#working-guidelines).

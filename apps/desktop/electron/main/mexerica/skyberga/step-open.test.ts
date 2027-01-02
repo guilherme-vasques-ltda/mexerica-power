@@ -124,3 +124,80 @@ for (const [name, tab, takes] of [
     assert.equal(report?.status, 'done')
     assert.ok(took >= takes && took < takes + 1500, String(took))
   })
+
+type Page = { tab?: string; address?: string }
+
+/** Opens an address of a site whose page is in front, with something typed in it, and types there. */
+async function opensOver(
+  front: { tab?: string; page: string },
+  asked: string,
+  next?: Page & { after: number },
+) {
+  const mac = fakeMac()
+  const safari = mac.windows.Safari!
+  const page = (value?: string) => [
+    { role: 'AXWebArea', label: 'Order' },
+    { role: 'AXTextField', label: 'Note', value },
+  ]
+  const old = page('a draft')
+  const at = (path: string) => `https://lab.test${path}`
+
+  mac.front = 'Safari'
+  Object.assign(safari, { site: at(''), tab: front.tab, address: at(front.page), controls: old })
+  mac.opened = () => {
+    if (!next) return
+    const { tab = front.tab, address = front.page, after } = next
+
+    setTimeout(() => Object.assign(safari, { tab, address: at(address), controls: page() }), after)
+  }
+  const { controller, steps } = await fakeSession(mac)
+  const began = performance.now()
+
+  steps.start(
+    controller.grant()!,
+    'turn',
+    'work',
+    readWorkSteps([
+      { action: 'open_url', url: at(asked) },
+      { action: 'type', role: 'AXTextField', label: 'Note', text: 'paid' },
+    ])!,
+  )
+  const report = await steps.wait('work', 30_000)
+
+  return {
+    report,
+    took: performance.now() - began,
+    note: () => safari.controls[1]!.value,
+    old: () => old[1]!.value,
+  }
+}
+
+for (const [name, tab, page] of [
+  ['another one', '1/a:1:1', '/?order=1'],
+  ['another one, with no number', undefined, '/?order=1'],
+  ['the one asked for', '1/a:1:1', '/?order=2'],
+  ['the one asked for, with no number', undefined, '/?order=2'],
+] as const)
+  test(`a page that stays in front is not told as just opened: ${name}`, async () => {
+    const { report, took, note } = await opensOver({ tab, page }, '/?order=2')
+
+    assert.equal(report?.status, 'uncertain')
+    assert.equal(note(), 'a draft')
+    assert.ok(took >= 10_000 && took < 11_500, String(took))
+  })
+
+for (const [name, tab, page, asked, next] of [
+  ['another tab at the same address', '1/a:1:1', '/new', '/new', { tab: '1/a:2:2' }],
+  ['the same page, loaded again', '1/a:1:1', '/new', '/new', { tab: '1/a:2:1' }],
+  ['another page, with no number', undefined, '/new', '/?order=2', { address: '/?order=2' }],
+  ['an address with no last slash', undefined, '/new', '', { address: '/' }],
+] as const)
+  test(`what was asked for is typed in the page that comes, never in the old one: ${name}`, async () => {
+    for (const after of [50, 300, 800]) {
+      const { report, took, note, old } = await opensOver({ tab, page }, asked, { ...next, after })
+
+      assert.equal(report?.status, 'done')
+      assert.deepEqual([old(), note()], ['a draft', 'paid'])
+      assert.ok(took >= after && took < after + 1500, String(took))
+    }
+  })

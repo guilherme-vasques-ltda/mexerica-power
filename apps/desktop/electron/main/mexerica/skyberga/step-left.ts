@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 358] -- What is told of a list of steps is kept in one place. */
+/* eslint max-lines: ["error", 364] -- What is told of a list of steps is kept in one place. */
 // What a work that stopped still has to do, from its own record and not from what the Bot remembers.
 import { namesUnder, pressedNames } from './approve-step.ts'
 import { targetIn } from './label-ending.ts'
@@ -119,6 +119,8 @@ export function effectRecord(typed: Map<string, string>, planned?: readonly Work
   const unseen = new Map<string, string[]>()
   /** What each delete that had a yes was about, and null when the screen did not say. */
   const erased = new Map<string, (string | null)[]>()
+  /** The items of a window whose delete was answered, whatever the Bot calls them. */
+  const answered = new Set<string>()
   const windowKey = ({ window }: Place) => `${window.appPid}:${window.windowId}`
   const at = (steps: readonly WorkStep[], place: Place | null) => {
     const first = steps[0]!
@@ -187,7 +189,10 @@ export function effectRecord(typed: Map<string, string>, planned?: readonly Work
      * notice asks, even when the screen said nothing of it.
      */
     erasedBefore(step: WorkStep, place: Place | null, about: About) {
-      const before = step.ends === 'delete' && erased.get(key(step, textAt(place)))
+      if (step.ends !== 'delete') return false
+      if (place && about && !about.notice && answered.has(windowKey(place) + about.says))
+        return true
+      const before = erased.get(key(step, textAt(place)))
 
       if (!before) return false
 
@@ -211,6 +216,7 @@ export function effectRecord(typed: Map<string, string>, planned?: readonly Work
         : { status: 'uncertain', reason: 'already_handled' }
       const id = key(step, textAt(place))
 
+      if (step.ends === 'delete' && place && about) answered.add(windowKey(place) + about.says)
       if (step.ends === 'delete' && !cancelled) {
         erased.set(id, [...(erased.get(id) ?? []), about?.says ?? null])
 

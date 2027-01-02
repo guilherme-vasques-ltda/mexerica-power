@@ -1,4 +1,5 @@
 import { db } from '@/lib/db'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 import type { AiGatewayStore, AiUsage } from './ai-gateway'
 
@@ -52,7 +53,7 @@ export function mongoAiGatewayStore(): AiGatewayStore {
       )
     } catch (error) {
       // Another request created the counter first.
-      if ((error as { code?: unknown }).code !== 11000) throw error
+      if (!isDuplicateKey(error)) throw error
     }
     // `field + inc <= limit` as `not field > limit - inc`, so one atomic update checks and adds,
     // and a counter written before a field existed counts that field as zero.

@@ -11,6 +11,7 @@ import { failedReplyCause } from '../../channels/failedReplyReason.ts'
 import type { Message, QueuedMessage, Tab } from './model.ts'
 import type { RuntimeExecution } from '../../../lib/runtimeExecution.ts'
 import type { ListedQueued } from '../../../mexerica/computer-wait/queued.ts'
+import type { QueueHold } from '../../../mexerica/queue/hold.ts'
 
 // The session's queue lives on the server. Every message is sent at once; a
 // busy session answers that it is waiting, and the queue strip shows it until
@@ -82,7 +83,7 @@ export function sendingDraftIds(): Set<string> {
 export function syncQueued(
   tab: Tab,
   server: ListedQueued[],
-  held?: { until?: string },
+  held?: QueueHold,
   runtime?: RuntimeExecution,
   serverNow?: string,
 ): Tab {
@@ -167,9 +168,16 @@ export function observeHeldOutcome(
   return undefined
 }
 
-/** The strip's status line while the agent's usage limit holds the queue. */
-export function usageHoldNotice(held: { until?: string } | undefined) {
+/** The strip's status line while the agent's usage limit, or its computer's memory, holds the queue. */
+export function usageHoldNotice(held: QueueHold | undefined) {
   if (!held) return null
+  if (held.memory)
+    return {
+      status: 'pending' as const,
+      text: t(
+        "The Agent's computer has no free memory right now. These start by themselves when there is room.",
+      ),
+    }
   const time = formatResetsDuration(held.until)
 
   return {

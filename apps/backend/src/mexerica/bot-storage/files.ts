@@ -2,7 +2,7 @@
 import { randomUUID } from 'node:crypto'
 import { extname } from 'node:path'
 
-import { MongoServerError } from 'mongodb'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 import { BotStorageError } from './errors'
 import { publicFile } from './file-view'
@@ -81,7 +81,7 @@ export async function ensureSpace(
     space = (await upsert()) as StorageSpace
   } catch (error) {
     // Two first uses at once: one insert wins the unique index, the other reads it.
-    if (!(error instanceof MongoServerError && error.code === 11000)) throw error
+    if (!isDuplicateKey(error)) throw error
     space = (await upsert()) as StorageSpace
   }
 

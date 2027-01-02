@@ -2,6 +2,7 @@
 import { delegationThreadId } from '@/lib/agent/delegation-thread-id'
 import { db } from '@/lib/db'
 import { logError } from '@/lib/observability'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 import { sameTeam } from '@/mexerica/team-data/sign-in-erasure'
 
 import { KEEP_MS, OPENING_LEASE_MS, itemId, planItem } from './item'
@@ -162,7 +163,7 @@ export async function claimItem(
     const { upsertedCount } = await triggerItems()
       .updateOne({ _id }, { $setOnInsert: row }, { upsert: true })
       .catch((error: unknown) => {
-        if ((error as { code?: number }).code === 11000) return { upsertedCount: 0 }
+        if (isDuplicateKey(error)) return { upsertedCount: 0 }
         throw error
       })
 

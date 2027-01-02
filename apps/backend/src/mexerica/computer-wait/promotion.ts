@@ -5,7 +5,6 @@
 // start the ordinary copy meanwhile; a launch that read it earlier finds the record and stops
 // (session-queue-turn.ts). If the swap loses, the record closes without a draft: the
 // message went its ordinary way.
-import { MongoServerError } from 'mongodb'
 
 import { agentMessages, getConversationBySessionId } from '@/lib/agent/db'
 import { canReplyIn, usableConversationComputer } from '@/lib/agent/devices/conversation-computer'
@@ -17,6 +16,7 @@ import { turnRunner } from '@/lib/agent/turn-runner'
 import { mongo } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 import { computerWaitNotEligible } from './admission'
 import { readyUploadParts, retainAttachments, uploadParts } from './attachments'
@@ -177,6 +177,7 @@ export async function promoteQueuedSend(args: {
       retryAfter: _retry,
       refusedAt: _refused,
       usageHold: _usage,
+      memoryHold: _memory,
       ...unmarked
     } = item
     // Its tries stay numbered: the agent may have been about to get one (queue-delivery).
@@ -231,7 +232,7 @@ export async function promoteQueuedSend(args: {
         }),
       )
       .catch((error: unknown) => {
-        if (error instanceof MongoServerError && error.code === 11000) throw computerWaitConflict()
+        if (isDuplicateKey(error)) throw computerWaitConflict()
         throw error
       })
 

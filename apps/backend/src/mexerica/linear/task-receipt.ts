@@ -1,8 +1,9 @@
 import { randomUUID } from 'node:crypto'
 
-import { MongoServerError, ObjectId } from 'mongodb'
+import { ObjectId } from 'mongodb'
 
 import { AppError } from '@/lib/errors'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 import { stableArgsHash } from './links'
 import { linearItemLinks, ready } from './store'
@@ -106,7 +107,7 @@ export async function claimTaskStart(
   try {
     await linearItemLinks().insertOne(record)
   } catch (error) {
-    if (error instanceof MongoServerError && error.code === 11000) throw startBusy()
+    if (isDuplicateKey(error)) throw startBusy()
     throw error
   }
 

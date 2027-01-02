@@ -31,10 +31,18 @@ export function createSpeech(options: {
   launch?: typeof spawn
   /** False while the person has the spoken reply turned off. */
   allowed?: () => boolean
+  /** True while the person talks: nothing begins to be said over them. */
+  theirs?: () => boolean
 }) {
   const listeners = new Set<(event: SpeechEvent) => void>()
   let child: ChildProcess | null = null
-  let current: { id: string; text: string; begun: boolean; left: Set<number> } | null = null
+  let current: {
+    id: string
+    text: string
+    begun: boolean
+    count: number
+    left: Set<number>
+  } | null = null
 
   const off = () =>
     (options.platform ?? process.platform) !== 'darwin' || options.allowed?.() === false
@@ -91,9 +99,11 @@ export function createSpeech(options: {
     return proc
   }
 
+  const tell = (message: object) => open().stdin?.write(JSON.stringify(message) + '\n')
+
   function stop() {
     if (!current) return
-    child?.stdin?.write(JSON.stringify({ op: 'stop' }) + '\n')
+    if (child) tell({ op: 'stop' })
     cancelLeft()
   }
 
@@ -113,15 +123,36 @@ export function createSpeech(options: {
     saying: () => current?.text ?? null,
     /** Says the parts in order, over whatever was being said. Null when it is off. */
     say(parts: readonly string[], locale: string): string | null {
-      if (off() || !parts.length) return null
+      if (off() || options.theirs?.() || !parts.length) return null
       stop()
       const id = randomUUID()
-      const proc = open()
 
-      current = { id, text: parts.join(' '), begun: false, left: new Set(parts.keys()) }
-      proc.stdin?.write(JSON.stringify({ op: 'say', speechId: id, locale, parts }) + '\n')
+      tell({ op: 'say', speechId: id, locale, parts })
+      current = {
+        id,
+        text: parts.join(' '),
+        begun: false,
+        count: parts.length,
+        left: new Set(parts.keys()),
+      }
 
       return id
+    },
+    /** Goes on with a speech not yet over, with no gap. False when it is over or was cut. */
+    more(id: string, parts: readonly string[]): boolean {
+      if (current?.id !== id) return false
+      const from = current.count
+
+      for (const at of parts.keys()) current.left.add(from + at)
+      current.count += parts.length
+      current.text += ` ${parts.join(' ')}`
+      tell({ op: 'more', speechId: id, from, parts })
+
+      return true
+    },
+    /** Gets the voice ready while the person still talks, so the first word does not wait for it. */
+    warm(locale: string) {
+      if (!off()) tell({ op: 'warm', locale })
     },
     stop,
     dispose() {

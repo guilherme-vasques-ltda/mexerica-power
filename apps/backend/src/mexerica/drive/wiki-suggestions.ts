@@ -1,17 +1,17 @@
 import { randomUUID } from 'node:crypto'
 
-import { MongoServerError } from 'mongodb'
 import { z } from 'zod'
 
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { redactSecretsSync } from '@/lib/secrets/scan'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 import { parsed } from '../bot-storage/http'
 
 import { actorFor, denied, missing, permissions } from './access'
-import { revision } from './retention'
 import { ensureIndexes } from './document-indexes'
+import { revision } from './retention'
 import { documents, saveObject } from './storage'
 
 import type { Actor } from './access'
@@ -153,7 +153,7 @@ export async function submitSuggestion(actor: Actor, body: unknown) {
       expiresAt: new Date(now.getTime() + LIFETIME),
     })
   } catch (error) {
-    if (!(error instanceof MongoServerError) || error.code !== 11000) throw error
+    if (!isDuplicateKey(error)) throw error
 
     // An unanswered send can be retried with the same request. Never apply new text to it.
     if (!(await collection.findOne(receipt))) return changed()

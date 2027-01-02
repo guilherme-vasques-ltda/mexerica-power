@@ -30,14 +30,19 @@ async function checkouts(
   return found
 }
 
-async function makeCopy(teamId: string, projectId: string) {
-  const key = await keyFor(teamId, projectId)
+/** The folders here of the repositories the project gives its Agents, if the person still sees it. */
+export async function projectCheckouts(teamId: string, projectId: string) {
   const listed = await serverProjects(teamId, await agentAccount())
   const project = listed.find((one) => one.id === projectId)
   const root = project && (await projectFolderHere(teamId, projectId, project.folder))
-  const sources = project && root ? await checkouts(root, project.repos) : []
 
-  await refreshCopy(appData(), key, sources)
+  return project && root ? checkouts(root, project.repos) : []
+}
+
+async function makeCopy(teamId: string, projectId: string) {
+  const key = await keyFor(teamId, projectId)
+
+  await refreshCopy(appData(), key, await projectCheckouts(teamId, projectId))
 }
 
 /**

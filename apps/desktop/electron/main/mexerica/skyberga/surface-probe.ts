@@ -72,7 +72,8 @@ export function createSurfaceProbe<T>({
     return own
   }
 
-  function read(signal?: AbortSignal, target?: WindowAddress): Promise<T | null> {
+  /** `address`: also asks whether the page in front is at it. Only the Mac helper answers that. */
+  function read(signal?: AbortSignal, target?: WindowAddress, address?: string): Promise<T | null> {
     if (signal?.aborted || pending.size >= 8) return Promise.resolve(null)
     clearTimeout(idle)
     const id = ++serial
@@ -97,7 +98,13 @@ export function createSurfaceProbe<T>({
       try {
         const process = child ?? start()
 
-        process.stdin.write(target ? `${id} ${target.appPid} ${target.windowId}\n` : `${id}\n`)
+        const parts = [
+          id,
+          ...(target ? [target.appPid, target.windowId] : []),
+          ...(address ? ['at:' + Buffer.from(address).toString('base64')] : []),
+        ]
+
+        process.stdin.write(parts.join(' ') + '\n')
       } catch {
         close()
       }

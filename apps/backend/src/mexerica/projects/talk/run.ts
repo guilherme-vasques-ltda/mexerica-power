@@ -16,7 +16,7 @@ import { reposForBots } from '../schema'
 import { holdTalk, sharedProject } from './access'
 import { senderAi, talkAiDeps } from './ai'
 import { talkPrompt, talkSystem } from './context'
-import { PROJECT_FILES_MARK, projectFilesPermit } from './files'
+import { PROJECT_FILES_MARK, PROJECT_WRITES_MARK, projectFilesPermit } from './files'
 import { PROJECT_SEAT, talkMessageId, talkMessages, talkRuns } from './store'
 
 import type { TalkScope } from './access'
@@ -74,11 +74,19 @@ const withoutImages = (text: string) =>
 async function filesFor(scope: TalkScope, run: TalkRunDoc, project: ProjectDoc, agent: Agent) {
   if (!reposForBots(project.repos).length) return
 
+  const still = async () => (await standing(scope, run))?.project ?? null
+
   return {
     mark: PROJECT_FILES_MARK,
     key: `${scope.teamId}/${scope.projectId}`,
-    system: await talkSystem(project, agent, true),
-    permit: projectFilesPermit(async () => (await standing(scope, run))?.project ?? null),
+    system: await talkSystem(project, agent, 'read'),
+    permit: projectFilesPermit(still),
+    writes: {
+      mark: PROJECT_WRITES_MARK,
+      request: run.messageId,
+      system: await talkSystem(project, agent, 'write'),
+      permit: projectFilesPermit(still, true),
+    },
   }
 }
 

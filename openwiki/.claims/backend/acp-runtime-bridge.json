@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:323253b7db7a1bba1c3fd2c0289673ccf669c90039641b683d9c846c1faf93b2",
+  "pageVersion": "sha256:3b54ebb48028b7a3c6fb0cb32f9bc541956be4cdb38188d090de574996e17b40",
   "claims": [
     {
       "id": "claim_3c174a9dca4e4d449ebd0eb9e7441ed6",
@@ -189,7 +189,7 @@
       "statement": "Runtime refusals still have one not-found response; the diagnostic records only the reason, the runtime kind and, for local resolution, the purpose.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/claude-code-preview/runtime-refusal.ts#L232-L243",
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/runtime-refusal.ts#L238-L249",
           "version": "repo-lines-v1:sha256:b9f4f59d941b04eb777d5a49cd1a855a3fa8377cbb7be56fdde9f4151cbb3c41:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ5NDZjMzk2ODhjMTVkNzM3YWU4NjcwZTk5MDQyYWNlNTU5ZDE5YzM5YTFhMTM3YjZiM2U3OGE3MzdhM2Y3Y2QiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYxMmFlZmUwM2U5YTRjN2RkZjg0MjYzZjUyZDMwM2M4Yjk0NTJjOThlM2ZlNTFjOTA3ZTcwYWQ0YzIxMjFlMDEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNkMGU5MTA2Mzk5YTVlMjQ4NTlhZjNlYmNhZjVjYjJhYzJkMjk1YjRmZDdlMTU4YjZhY2Q0M2FiZjRmNmEwNWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRkYWE4OTQ1YzFlN2NlZDRiODY3MjdhMTU4NmJkZTY5NzVmZGUxNzk5OTgwMmJkYzY1YjA2YmJmODBjY2JhNTUifQ"
         }
       ]
@@ -351,11 +351,11 @@
       "statement": "A provider balance refusal needs a top-up, not a wait. The normalized notice omits the request ID.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/claude-code-preview/acp-refusal-notice.ts#L88-L88",
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/acp-refusal-notice.ts#L90-L90",
           "version": "repo-lines-v1:sha256:8037f84dab088864192e82308be56e650a83c59933cfcd75288d07b07ad22438:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODAzN2Y4NGRhYjA4ODg2NDE5MmU4MjMwOGJlNTZlNjUwYTgzYzU5OTMzY2ZjZDc1Mjg4ZDA3YjA3YWQyMjQzOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODAzN2Y4NGRhYjA4ODg2NDE5MmU4MjMwOGJlNTZlNjUwYTgzYzU5OTMzY2ZjZDc1Mjg4ZDA3YjA3YWQyMjQzOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmFiMDcyMzMzZDI1Yzk0MjY0ZTEzYmY4NzFlODVhZTg4ZDEwMTkwNmUwYTdhZDZjNzQxZWJmODJmZDhmNGI2MiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTQxMWYxMmE5ZmFjMmRiMzYzNmE1N2YyOTk1MGRlZDFkNzlmZDYwOWNmYTViM2QzMjg3NmNiYmU1ZDEyOTQ5ZiJ9"
         },
         {
-          "resource": "repo://apps/backend/src/lib/claude-code-preview/acp-refusal-notice.ts#L243-L244",
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/acp-refusal-notice.ts#L245-L246",
           "version": "repo-lines-v1:sha256:aeb58b1de98bffde587c29f567f7e2e09001dedc2db8d4383dd52f091017b7b2:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjc2NWI3NjNjODlhMjlmMzhmZTVmOTY0YTZlYjcwMTRlMGZiN2MzZTU3ZGJjNDc5MDVhZDg4NGU4MDQxNDFlOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTRiYTk0M2JlM2UyZDNjODBhNDM1ZWJiY2UzMjRlZjBlNDIzYWZkMGNlMWViOTI1MWQ4ZDc4YjA3ODg0NDFjOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTUxM2UyYzUzYWQ2MTcwMzg2MzQ5MGNiNTJkYTRmODc1YWU4YzFhMjEwYjA4ZWNjYzY5Yzc0Mjk4NmY4ZjFlZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZmFiN2Y4N2RlZDZkYmQxMjk1ZjZhZDJkODUxZjZkYWQzYjc3MmY3MjhkZGM5OTJjYjZmYTkyOWU5NGMxNWJlMCJ9"
         }
       ]
@@ -405,6 +405,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2027-01-02T04:35:31.284Z"
+    "at": "2027-01-02T05:16:41.620Z"
   }
 }

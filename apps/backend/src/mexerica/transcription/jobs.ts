@@ -3,6 +3,7 @@
 import { createHash, randomUUID } from 'node:crypto'
 
 import { db } from '@/lib/db'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 import { openSessionValue, sealSessionValue } from '@/mexerica/whatsapp/session-crypto'
 
 import type { TranscriptionMedia } from './settings'
@@ -110,7 +111,7 @@ export async function enqueueJob(keys: SessionSealKeys, job: NewJob, now: Date):
 
     return true
   } catch (error) {
-    if ((error as { code?: unknown })?.code === 11000) return false
+    if (isDuplicateKey(error)) return false
     throw error
   }
 }

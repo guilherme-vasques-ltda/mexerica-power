@@ -99,6 +99,7 @@ import { startGmailReviewSweep } from '@/mexerica/gmail-review-live'
 import { startGoogleRevocationSweep } from '@/mexerica/google-direct-revocations'
 import { startPublicBotsSweep } from '@/mexerica/public-bots-sweep'
 import { limitRequestBody } from '@/mexerica/request-body-limit'
+import { createSkillAlertNoticeRoutes } from '@/mexerica/skill-alerts/routes'
 import { createSkillPackNoticeRoutes } from '@/mexerica/skill-packs/notices'
 import { availableProvider } from '@/mexerica/personal-inbox/availability'
 import { startSlackRecovery } from '@/mexerica/personal-inbox/slack/recovery'
@@ -329,6 +330,7 @@ app.route('/mexerica-whatsapp', createWhatsappRoutes())
 app.route('/mexerica-whatsapp-turn', createWhatsappTurnRoutes())
 app.route('/mexerica-guest-turn', createPublicBotsGuestTurnRoutes())
 app.route('/mexerica-transcription-ledger', createTranscriptionLedgerRoutes())
+app.route('/mexerica-skill-alerts', createSkillAlertNoticeRoutes(requireAuth))
 app.route('/mexerica-skill-packs', createSkillPackNoticeRoutes())
 app.route('/mexerica-calendly-hooks', calendlyHookRoutes)
 app.route('/mexerica-calendly', createCalendlyNoticeRoutes(requireAuth))
