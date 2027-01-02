@@ -7,6 +7,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { ambiente, ARGUMENTOS } from './motor.mjs'
+import { paginaDe } from './pagina.mjs'
 
 const aqui = (nome) => fileURLToPath(new URL(nome, import.meta.url))
 const win = process.platform === 'win32'
@@ -274,15 +275,28 @@ export async function comoOBot({ programa, abrir, so, pasta, dizer, ate, espera 
         const atalho = async (tecla) => {
           const campo = await achar(alvo, CAMPO)
 
-          if (!campo)
-            throw new Error(`no field: ${(await partes(alvo)).map(({ role }) => role).join(' ')}`)
+          if (!campo) {
+            const lida = await agir('get_window_state', { ...alvo, include_screenshot: false })
+
+            throw new Error(`no field, ${Math.round(lida.ms)} ms: ${lida.dito.slice(0, 300)}`)
+          }
 
           return await agir('hotkey', {
             ...{ ...alvo, ...frente, keys: [mod, tecla], element_token: campo.element_token },
           })
         }
 
-        await ate(async () => (await abas())?.length === 1, 10_000)
+        const estado = await ate(async () => {
+          const lido = (await leitor.chamar('get_browser_state', alvo)).dados
+
+          return lido.target_id ? lido : undefined
+        }, 10_000)
+        const pagina = await paginaDe(leitor, {
+          target_id: estado?.target_id,
+          tab_id: estado?.tabs?.[0]?.tab_id,
+        })
+
+        await pagina.ir('data:text/html,<title>Prova</title><p>Prova</p>')
         const nova = await atalho('t')
         const abriu = await ate(async () => {
           const agora = await abas()
