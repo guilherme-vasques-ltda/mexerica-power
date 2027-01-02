@@ -7,6 +7,8 @@ import { BotDispatchTransientError } from './idempotency'
 
 export type GithubPermissionVerdict = 'allowed' | 'denied'
 
+export const GITHUB_COMMENT_POST_TIMEOUT_MS = 30_000
+
 const RATE_LIMIT_BODY_PATTERN = /rate limit|secondary rate|abuse/i
 
 export async function isGithubRateLimitResponse(response: Response): Promise<boolean> {
@@ -71,6 +73,7 @@ export async function postGithubConfirmationComment(
       `${GITHUB_API}/repos/${repository}/issues/${String(issueNumber)}/comments`,
       {
         method: 'POST',
+        signal: AbortSignal.timeout(GITHUB_COMMENT_POST_TIMEOUT_MS),
         headers: {
           Authorization: `Bearer ${token}`,
           Accept: 'application/vnd.github+json',
@@ -102,6 +105,7 @@ const REL_NEXT_PATTERN = /;\s*rel="next"/i
 
 type GithubCommentItem = {
   id?: number
+  created_at?: string
   body?: string | null
   user?: { login?: string | null; type?: string | null } | null
 }
@@ -155,19 +159,51 @@ async function fetchGithubCommentsPage(
   return { items, hasNextPage: hasNextGithubPage(response, items.length) }
 }
 
+type IdentifiedGithubComment = GithubCommentItem & { id: number }
+
+async function keepOldestGithubComment(
+  token: string,
+  repository: string,
+  matches: IdentifiedGithubComment[],
+) {
+  const createdAt = ({ created_at }: GithubCommentItem) => Date.parse(created_at ?? '') || 0
+  const [oldest, ...duplicates] = matches.toSorted(
+    (a, b) => createdAt(a) - createdAt(b) || a.id - b.id,
+  )
+
+  for (const { id } of duplicates) {
+    const result = await githubFetch(
+      `${GITHUB_API}/repos/${repository}/issues/comments/${String(id)}`,
+      {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json' },
+      },
+    ).catch(() => {
+      throw new BotDispatchTransientError('GitHub duplicate comment removal failed')
+    })
+
+    if (!result.ok && result.status !== 404) {
+      throw new BotDispatchTransientError(
+        `GitHub duplicate comment removal returned ${String(result.status)}`,
+      )
+    }
+  }
+
+  return oldest && String(oldest.id)
+}
+
 /**
  * Reconcile an ambiguous prior confirmation attempt by paginating issue/PR
  * comments (optionally bounded by `since`) and accepting ONLY comments authored
- * by our GitHub App bot containing the deterministic delivery marker.
- * Fails closed (`BotDispatchTransientError`) on any lookup error or incomplete
- * pagination so a retry never posts a duplicate comment.
+ * by our GitHub App bot containing the deterministic delivery marker. Review
+ * cleanup requires an exact first-line marker and a complete scan before deleting.
  */
 export async function findGithubConfirmationComment(
   installationId: number,
   repository: string,
   issueNumber: number,
   marker: string,
-  options?: { appSlug?: string; since?: Date },
+  options?: { appSlug?: string; since?: Date; removeDuplicates?: boolean },
 ): Promise<string | undefined> {
   const slug = (options?.appSlug ?? getGithubAppSlug())?.trim()
 
@@ -186,6 +222,8 @@ export async function findGithubConfirmationComment(
     )
   })
 
+  const matches: IdentifiedGithubComment[] = []
+
   for (let page = 1; page <= GITHUB_RECONCILE_MAX_PAGES; page += 1) {
     const { items, hasNextPage } = await fetchGithubCommentsPage(
       token,
@@ -194,15 +232,19 @@ export async function findGithubConfirmationComment(
       page,
       sinceParam,
     )
-    const match = items.find(
-      (item) =>
-        isExpectedGithubBotAuthor(item, expectedLogin) &&
-        typeof item.body === 'string' &&
-        item.body.includes(marker),
-    )
 
-    if (typeof match?.id === 'number') return String(match.id)
-    if (!hasNextPage) return undefined
+    for (const item of items) {
+      if (!isExpectedGithubBotAuthor(item, expectedLogin) || typeof item.body !== 'string') continue
+      if (!options?.removeDuplicates) {
+        if (item.body.includes(marker) && typeof item.id === 'number') return String(item.id)
+        continue
+      }
+      if (item.body.split(/\r?\n/u, 1)[0] !== marker) continue
+      if (typeof item.id !== 'number' || !Number.isSafeInteger(item.id) || item.id <= 0)
+        throw new BotDispatchTransientError('GitHub review comment has an invalid ID')
+      if (!matches.some(({ id }) => id === item.id)) matches.push({ ...item, id: item.id })
+    }
+    if (!hasNextPage) return keepOldestGithubComment(token, repository, matches)
   }
 
   throw new BotDispatchTransientError(

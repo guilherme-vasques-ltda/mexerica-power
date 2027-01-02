@@ -9,6 +9,7 @@ import type { PreviewDecision, PreviewWait } from '@/lib/claude-code-preview/dec
 import type { Document } from 'mongodb'
 import type { PaymentMark } from '../payment-card/mark'
 import type { AskedAction } from './asked'
+import type { YesMarks } from './claimed-yes'
 
 export const APPROVAL_RETENTION_MS = 7 * 24 * 60 * 60_000
 export const approvalCutoff = (now = new Date()) => new Date(now.getTime() - APPROVAL_RETENTION_MS)
@@ -19,7 +20,7 @@ export function isLateApprovalNotice(message: PendingUserMessage): boolean {
   return message.source === 'app' && sender?.type === 'system' && sender.id === 'nuphos:decision'
 }
 
-export type ApprovalCard = {
+export type ApprovalCard = YesMarks & {
   waitId: string
   toolCallId: string
   actorUserId: string
@@ -45,7 +46,7 @@ export type ApprovalCard = {
 }
 
 export type CardScope = Pick<AgentConversation, 'sessionId' | 'userId' | 'teamId'>
-type WaitAddress = Pick<PreviewWait, 'sessionId' | 'userId' | 'waitId'>
+export type WaitAddress = Pick<PreviewWait, 'sessionId' | 'userId' | 'waitId'>
 
 /**
  * Chats with a card that matches, for the minute sweeps. A match means the list has an entry, and
@@ -57,7 +58,7 @@ export const chatsWithCard = (card: Document) => ({
   approvalCards: { $elemMatch: card },
 })
 
-const waitingCard = (wait: WaitAddress) => ({
+export const waitingCard = (wait: WaitAddress) => ({
   waitId: wait.waitId,
   actorUserId: wait.userId,
   status: 'waiting' as const,
@@ -103,22 +104,29 @@ export async function finishApprovalWait(
   const action =
     status === 'timed_out' ? await askedAction(toolCall).catch(() => undefined) : undefined
 
-  await agentConversations().updateOne(
+  await closeCard(wait, status, { ...receipt, ...(action && { action }) }, now)
+}
+
+/** Only a card still waiting closes, so of two that close it at once one finds it closed. */
+export const closeCard = (
+  wait: WaitAddress,
+  status: 'timed_out' | 'finished',
+  more: Pick<ApprovalCard, 'resolutionId' | 'decision' | 'action'>,
+  now = new Date(),
+) =>
+  agentConversations().updateOne(
     { sessionId: wait.sessionId, approvalCards: { $elemMatch: waitingCard(wait) } },
     {
       $set: {
         'approvalCards.$.status': status,
         'approvalCards.$.resolvedAt': now,
         ...(status === 'timed_out' && { 'approvalCards.$.timedOutAt': now }),
-        ...(action && { 'approvalCards.$.action': action }),
-        ...(receipt && {
-          ...(receipt.resolutionId && { 'approvalCards.$.resolutionId': receipt.resolutionId }),
-          'approvalCards.$.decision': receipt.decision,
-        }),
+        ...Object.fromEntries(
+          Object.entries(more).map(([key, value]) => [`approvalCards.$.${key}`, value]),
+        ),
       },
     },
   )
-}
 
 export async function persistApprovalDecision(
   wait: WaitAddress,
