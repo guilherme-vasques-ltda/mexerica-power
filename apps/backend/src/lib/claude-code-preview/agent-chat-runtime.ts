@@ -2,6 +2,7 @@
 /* eslint-disable max-lines -- the origin's file plus the Mexerica hooks */
 import { getConversationPreviewAttachment, isTurnRevoked } from '@/lib/agent/db'
 import { reportRefusedSignIn } from '@/lib/agent/devices/agent-registry-store'
+import { assertOwnFolder } from '@/mexerica/computer-access/own-folder'
 import { namingConnectors } from '@/mexerica/dispatched-tool/connector-title'
 import { loadRefreshResumeFence, setSessionResumeFence } from '@/mexerica/handoff-admission'
 import { sameRuntimeUrl } from '@/lib/agent/devices/local-runtime/address'
@@ -284,6 +285,15 @@ async function promptTurn(
     const client = await registry.acquire(session.teamId, session.endpoint)
 
     activeTurn.client = client
+    await assertOwnFolder(
+      args.conversationId,
+      {
+        runtimeId: args.endpoint.runtimeId,
+        provider: args.endpoint.provider ?? nextContext.runtime.provider,
+      },
+      nextContext.runtime.env,
+      () => client.initialize(),
+    )
     if (activeTurn.cancelled) return { stopReason: 'cancelled', unsent: true }
     nextContext.runtime.defaults = await pendingTurnDefaults(client, session, currentAttachment)
     if (promptModel) {

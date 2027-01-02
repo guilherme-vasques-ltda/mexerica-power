@@ -37,6 +37,11 @@ pub enum MachineCommand {
     },
     /// Report this computer's health until the service is stopped.
     Run,
+    /// Keep this version's signed runtime in a folder, and say where it is.
+    Runtime {
+        #[arg(value_name = "FOLDER")]
+        folder: PathBuf,
+    },
     #[command(hide = true)]
     Bind,
 }
@@ -58,6 +63,10 @@ pub async fn command(command: &MachineCommand) -> Result<i32> {
             Ok(0)
         }
         MachineCommand::Run => run(&dir).await,
+        MachineCommand::Runtime { folder } => {
+            println!("{}", crate::agent::fetch(folder).await?.0.display());
+            Ok(0)
+        }
         MachineCommand::Bind => {
             binding::bind(&dir).await?;
             Ok(0)

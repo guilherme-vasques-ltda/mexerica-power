@@ -407,6 +407,8 @@ export async function nuphosOpenTeamSkills({
   const team = {
     /** The names of the team's own skills, those not at the shared path. */
     names: () => own.filter((name) => name !== '_runtime'),
+    /** Where this program keeps them, apart from every home. */
+    folder: dir,
     revision: '',
     // The revision the running agent has read (skills-reload.mjs).
     loaded: '',
