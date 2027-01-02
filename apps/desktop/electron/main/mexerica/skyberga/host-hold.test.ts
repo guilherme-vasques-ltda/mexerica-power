@@ -55,7 +55,6 @@ function rig() {
   const state = {
     hud: {
       win: { webContents: hud, isDestroyed: () => false },
-      frame: () => ({ notch: null, home: true }),
       shown: () => condition.visible,
       buttonAt: (x: number, y: number) =>
         condition.clickThrough ? null : { x: x + 200 + condition.moved, y },

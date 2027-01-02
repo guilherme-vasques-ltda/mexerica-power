@@ -231,8 +231,6 @@ test('the bar accepts a valid local receipt or an older job without one', () => 
     needs: null,
     hold: false,
     missed: false,
-    notch: null,
-    home: false,
     ending: null,
     halt: 'running',
     live: null,

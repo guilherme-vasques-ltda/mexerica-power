@@ -146,10 +146,12 @@ export function DesktopHud() {
   const card = saved?.card ?? null
   const canSave = saved?.on === true && saved.now !== null && card === null
   const answered = reply?.status === 'done' && reply.text !== ''
+  const thinking = reply?.status === 'working' && reply.text === ''
   const onProof = useCallback((proof: BarProof) => bridge?.host.request(proof), [bridge])
   const bar = useMemo(
     () => ({
       update,
+      thinking,
       onProof,
       onWatch: (request: import('../../../../../packages/skyberga/src/watch.ts').WatchRequest) =>
         bridge?.host.request(request),
@@ -168,7 +170,7 @@ export function DesktopHud() {
           ? void bridge.host.sendText(text)
           : bridge?.host.request({ type: 'send', text }),
     }),
-    [bridge, update, onProof, saved, sendSaved, answered],
+    [bridge, update, onProof, saved, sendSaved, answered, thinking],
   )
 
   useEffect(() => {
@@ -186,7 +188,8 @@ export function DesktopHud() {
   // A click leaves the keyboard with the app under the bar.
   useEffect(() => {
     const ask = ({ target }: Event) => {
-      if (target instanceof HTMLInputElement) bridge?.host.request({ type: 'takeFocus' })
+      if (target instanceof Element && target.closest('input, [data-bar-say]'))
+        bridge?.host.request({ type: 'takeFocus' })
     }
 
     document.addEventListener('click', ask)
@@ -232,7 +235,9 @@ export function DesktopHud() {
                 onEdit={() => host.request({ type: 'settings', part: 'saved' })}
               />
             ) : (
-              reply && (
+              reply &&
+              // The pill already says it is on it.
+              !(thinking && reply.waiting === 0) && (
                 <HudReply
                   reply={reply}
                   onClose={() => setReply(null)}

@@ -128,6 +128,20 @@ test('a computer that cannot go to another window of an app gets none of the ste
   expect(ready.calls[1]?.fields?.steps).toEqual(steps)
 })
 
+test('a replacement containing a screen redaction refuses the whole list before dispatch', async () => {
+  const { run, calls } = await setup({ replaceText: true })
+  const reply = await run({
+    steps: [
+      { action: 'open_app', app: 'Notepad' },
+      { action: 'type', role: 'AXTextArea', text: 'Call [redacted] tomorrow', replace: true },
+    ],
+  })
+
+  expect(reply.isError).toBe(true)
+  expect(JSON.stringify(reply.content)).toContain('[redacted] stands for text the screen hides')
+  expect(calls).toEqual([])
+})
+
 test('starts the steps once with the session grant and waits until they end', async () => {
   const { run, calls } = await setup({
     answers: [
