@@ -55,6 +55,7 @@ import { createProjectRoutes } from '@/mexerica/projects/routes'
 import { createGuestFolderOwnerRoutes } from '@/mexerica/guest-folders/owner-routes'
 import { createSavedAnswerRoutes } from '@/mexerica/saved-answers/routes'
 import { createSkillAlertRoutes } from '@/mexerica/skill-alerts/routes'
+import { createSkillCheckupRoutes } from '@/mexerica/skill-checkup/routes'
 import { createSkillLinkRoutes } from '@/mexerica/skill-links/routes'
 import { createSkillPackRoutes } from '@/mexerica/skill-packs/routes'
 import { usageImageFor } from '@/mexerica/usage-image/offered'
@@ -410,6 +411,7 @@ teamScoped.route('/berga/specialist', createSpecialistRoutes())
 teamScoped.route('/berga', registerRoutineReconnect(createBergaRoutes()))
 teamScoped.route('/mexerica-skill-packs', createSkillPackRoutes())
 teamScoped.route('/mexerica-skill-alerts', createSkillAlertRoutes())
+teamScoped.route('/mexerica-skill-checkup', createSkillCheckupRoutes())
 teamScoped.route('/mexerica-skill-links', createSkillLinkRoutes())
 teamScoped.route('/mexerica-skills-discover', createSkillsDiscoverRoutes())
 teamScoped.route('/mexerica-skill-approval', createSkillApprovalRoutes())

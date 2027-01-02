@@ -31,6 +31,8 @@ export function useSkillLinkParts(
 
       return [...columns.slice(0, at), skillOriginColumn(links.byName), ...columns.slice(at)]
     },
+    /** Where one skill comes from, for other lists of the page. */
+    origin: links.offered ? skillOriginColumn(links.byName).render : undefined,
     pane: (name: string) => (
       <SkillLinkSection
         teamId={teamId}
