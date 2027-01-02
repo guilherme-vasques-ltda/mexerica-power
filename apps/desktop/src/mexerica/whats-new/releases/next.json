@@ -159,6 +159,32 @@
     {
       "kind": "fixed",
       "text": {
+        "en": "If the server goes away for a few minutes, the answer your Agent finished meanwhile reaches the conversation when it comes back. If it can’t, the conversation tells you.",
+        "pt-BR": "Se o servidor ficar fora por alguns minutos, a resposta que o Agente terminou nesse tempo chega à conversa quando ele volta. Se não der, a conversa avisa você.",
+        "pt-PT": "Se o servidor ficar indisponível durante alguns minutos, a resposta que o Agente terminou entretanto chega à conversa quando ele regressa. Se não for possível, a conversa avisa-o.",
+        "es": "Si el servidor deja de estar disponible unos minutos, la respuesta que el Agente terminó mientras tanto llega a la conversación cuando vuelve. Si no es posible, la conversación te avisa.",
+        "es-AR": "Si el servidor deja de estar disponible unos minutos, la respuesta que el Agente terminó mientras tanto llega a la conversación cuando vuelve. Si no es posible, la conversación te avisa.",
+        "fr": "Si le serveur est indisponible quelques minutes, la réponse que l’Agent a terminée entre-temps arrive dans la conversation à son retour. Si ce n’est pas possible, la conversation vous le signale.",
+        "it": "Se il server non è disponibile per qualche minuto, la risposta che l’Agente ha completato nel frattempo arriva nella conversazione al suo ritorno. Se non è possibile, la conversazione ti avvisa.",
+        "de": "Ist der Server einige Minuten nicht erreichbar, kommt die Antwort, die der Agent in dieser Zeit fertiggestellt hat, nach seiner Rückkehr in der Konversation an. Geht das nicht, sagt dir die Konversation Bescheid.",
+        "pl": "Jeśli serwer będzie niedostępny przez kilka minut, odpowiedź ukończona w tym czasie przez Agenta trafi do rozmowy po jego powrocie. Jeśli to niemożliwe, rozmowa Cię o tym poinformuje.",
+        "ru": "Если сервер недоступен несколько минут, ответ, который Агент закончил за это время, появится в беседе, когда сервер вернётся. Если это невозможно, беседа сообщит вам об этом.",
+        "uk": "Якщо сервер недоступний кілька хвилин, відповідь, яку Агент завершив за цей час, з’явиться в розмові, коли сервер повернеться. Якщо це неможливо, розмова повідомить вас.",
+        "id": "Jika server tidak tersedia selama beberapa menit, jawaban yang diselesaikan Agen sementara itu masuk ke percakapan saat server kembali. Jika tidak bisa, percakapan akan memberi tahu Anda.",
+        "ja": "サーバーが数分間使えなくなっても、その間にエージェントが仕上げた回答は、復帰したときに会話に届きます。届けられない場合は、会話でお知らせします。",
+        "ko": "서버를 몇 분 동안 사용할 수 없어도 그동안 에이전트가 완료한 답변은 서버가 돌아오면 대화에 도착합니다. 도착할 수 없으면 대화에서 알려 드립니다.",
+        "zh-CN": "如果服务器中断几分钟，智能体在此期间完成的回答会在服务器恢复后送达对话。如果无法送达，对话中会告诉你。",
+        "zh-TW": "如果伺服器中斷幾分鐘，智慧體在這段期間完成的回答會在伺服器恢復後送達對話。如果無法送達，對話中會告訴你。",
+        "th": "หากเซิร์ฟเวอร์ใช้งานไม่ได้สักสองสามนาที คำตอบที่เอเจนต์ทำเสร็จในช่วงนั้นจะมาถึงการสนทนาเมื่อเซิร์ฟเวอร์กลับมา หากทำไม่ได้ การสนทนาจะแจ้งให้คุณทราบ",
+        "hi": "अगर सर्वर कुछ मिनट उपलब्ध न रहे, तो इस बीच एजेंट का पूरा किया हुआ जवाब सर्वर के लौटने पर बातचीत में पहुँच जाता है। अगर ऐसा न हो सके, तो बातचीत आपको बताती है।",
+        "bn": "সার্ভার কয়েক মিনিট অনুপলব্ধ থাকলে, সেই সময়ে এজেন্ট যে উত্তর শেষ করেছে তা সার্ভার ফিরলে কথোপকথনে পৌঁছে যায়। তা সম্ভব না হলে কথোপকথন আপনাকে জানায়।",
+        "ur": "اگر سرور چند منٹ دستیاب نہ ہو تو اس دوران ایجنٹ کا مکمل کیا ہوا جواب سرور کے واپس آنے پر گفتگو میں پہنچ جاتا ہے۔ اگر ایسا نہ ہو سکے تو گفتگو آپ کو بتا دیتی ہے۔",
+        "gn": "Pe servidor ndoikói ramo mbovymi aravo’i, pe ñembohovái Agente omohu’ãva upe aja og̃uahẽ ñomongetápe ojevy vove. Ndaikatúi ramo, pe ñomongeta omombe’u ndéve."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
         "en": "If the connection to the server drops right after you approve something, the Agent is told that it is not confirmed and checks what happened before repeating it.",
         "pt-BR": "Se a conexão com o servidor cair logo depois de você aprovar algo, o Agente fica sabendo que aquilo não foi confirmado e confere o que aconteceu antes de repetir.",
         "pt-PT": "Se a ligação ao servidor cair logo depois de aprovar algo, o Agente fica a saber que isso não foi confirmado e verifica o que aconteceu antes de repetir.",
