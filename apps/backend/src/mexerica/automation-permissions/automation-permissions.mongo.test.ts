@@ -155,6 +155,16 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('automation permissions', () => {
     } as never)
   })
 
+  test("Claude Code on the person's own computer follows the list", async () => {
+    await allow(folder)
+    // As the server builds it for a computer's own Claude Code: with no `provider`.
+    const run = automationRun(turn({ endpoint: { runtimeId } }), false)
+
+    expect(run).toBeDefined()
+    expect(await run?.decide(inside)).toBe(true)
+    expect(await run?.decide(write('/Users/ana/Other/may.md'))).toContain('not allowed')
+  })
+
   test('without a permission the run is refused, and with it only that folder passes', async () => {
     const run = automationRun(turn(), false)
 

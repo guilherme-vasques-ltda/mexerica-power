@@ -3,6 +3,7 @@
 import { ObjectId } from 'mongodb'
 
 import { triggerIdOf } from '@/lib/agent/trigger-missed-runs'
+import { runtimeProvider } from '@/lib/claude-code-preview/runtime-provider'
 import { logError } from '@/lib/observability'
 
 import { standingAutomation } from './automation'
@@ -193,9 +194,11 @@ export function automationRun(
   if (!automationId || carried || !endpoint.runtimeId || (turn.actorUserId ?? userId) !== userId)
     return
 
-  const takesPermissions = endpoint.provider === 'claude-code'
+  // A computer's own Claude Code has no `provider` on its endpoint.
+  const provider = runtimeProvider(endpoint.provider)
+  const takesPermissions = provider === 'claude-code'
 
-  if (!takesPermissions && !CHANNELS_ONLY.has(endpoint.provider ?? '')) return
+  if (!takesPermissions && !CHANNELS_ONLY.has(provider)) return
 
   return new AutomationRun(
     { triggerId: automationId, teamId, userId, sessionId, runtimeId: endpoint.runtimeId },
