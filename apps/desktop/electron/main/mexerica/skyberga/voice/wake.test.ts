@@ -116,7 +116,7 @@ test('after the name alone, a request has six seconds to begin and may take long
   assert.equal(gate.check('vamos almoçar', true).allowed, false)
 })
 
-test('Skyberga answers to "Ei Berga" as the recognizer writes it, and "Berga" alone only when chosen', () => {
+test('Skyberga answers to "Ei Berga" and "Berga" as the recognizer writes them', () => {
   const asked = (text: string, wakeWord = 'skyberga') => {
     const result = createWakeWordGate({ wakeWord }).check(text, true)
 
@@ -131,16 +131,17 @@ test('Skyberga answers to "Ei Berga" as the recognizer writes it, and "Berga" al
     'Eiberga',
     'Reiberga',
     'Ei Berg',
+    'Ei BH',
+    'E aí Berga',
     'Ei Bega',
     'Hey Verga',
+    'Berga',
     'Skyberga',
   ]) {
     assert.equal(asked(`${call} abre a agenda`), 'abre a agenda', call)
     assert.equal(asked(`${call} abre a agenda`, 'berga'), 'abre a agenda', call)
   }
   assert.equal(asked('Ei Berga'), '')
-  assert.equal(asked('Berga abre a agenda'), null)
-  assert.equal(asked('Berga, abre a agenda', 'berga'), 'abre a agenda')
   assert.equal(asked('Ei Berga abre a agenda', 'computador'), null)
   for (const other of [
     'Ei, pega a bola',
@@ -150,8 +151,10 @@ test('Skyberga answers to "Ei Berga" as the recognizer writes it, and "Berga" al
     'Bergamota é fruta',
     'Ei, bergamota',
     'iceberg à vista',
+    'BH é uma cidade bonita',
+    'E aí, vamos',
   ])
-    assert.equal(asked(other, 'berga'), null, other)
+    assert.equal(asked(other), null, other)
   assert.deepEqual(hintsFor({ wakeWord: 'berga', words: ['Recife'] }), [
     'Skyberga',
     'Berga',
