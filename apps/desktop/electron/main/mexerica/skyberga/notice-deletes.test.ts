@@ -18,6 +18,7 @@ import type { FakeControl } from './fake-mac.ts'
 jumpClock()
 
 const DELETES = 'Apagar 12 arquivos para sempre?'
+const RETURN = { action: 'keys', keys: 'return' }
 const click = (label: string, extra = {}) => ({
   action: 'click',
   role: 'AXButton',
@@ -130,7 +131,16 @@ test('marked as deleting by the Bot, it is asked once, with the same words', asy
   assert.deepEqual([asked, sent], [[['approve', 'OK', DELETES]], ['OK']])
 })
 
-for (const label of ['Cancelar', 'Não', 'Fechar', 'Agora não', 'Salvar', 'Manter', 'Ajuda'])
+for (const label of [
+  'Cancelar',
+  'Não',
+  'Fechar',
+  'Agora não',
+  'Mais tarde',
+  'Salvar',
+  'Manter',
+  'Ajuda',
+])
   test(`${label} in a notice that deletes takes no question`, async () => {
     const { asked, sent } = await press(click(label), { buttons: [label, 'OK'] })
 
@@ -211,6 +221,32 @@ test('what the message behind a notice says does not count, nor what is written 
   const plain = await press(click('OK'), { texts: ['Abrir o anexo?'], behind })
 
   assert.deepEqual([plain.asked, plain.sent], [[], ['OK']])
+  const node = (index: number, parent: number | null, role: string, label = '') =>
+    ({ index, parent_index: parent, role, label, ...(!index && { notice: true }) }) as never
+  const written = [
+    node(0, null, 'AXSheet'),
+    node(1, 0, 'AXStaticText', 'Salvar a nota?'),
+    node(2, 0, 'AXTextArea'),
+    node(3, 2, 'AXStaticText', DELETES),
+    node(4, 0, 'AXButton', 'Cancelar'),
+    node(5, 0, 'AXButton', 'OK'),
+  ]
+
+  assert.equal(deletingNotice({ nodes: written }), null)
+})
+
+test('a button behind a notice that deletes takes no question of it', async () => {
+  const { asked } = await press(click('Continuar'), {
+    behind: [{ role: 'AXButton', label: 'Continuar' }],
+  })
+
+  assert.deepEqual(asked, [])
+})
+
+test('a Return in a text of a notice that deletes is not the one of its button', async () => {
+  const { asked } = await press(RETURN, { at: { role: 'AXTextArea', label: 'Nota', main: 'OK' } })
+
+  assert.ok(asked.every(([kind]) => kind === 'send'))
 })
 
 test('a window that is no notice takes no question for what it says', async () => {
@@ -285,8 +321,6 @@ test('a space on the way out takes no question', async () => {
   assert.deepEqual([asked, sent], [[], ['key:space']])
 })
 
-const RETURN = { action: 'keys', keys: 'return' }
-
 for (const at of [CANCEL, { role: 'AXWindow', label: 'alerta' }])
   for (const known of [true, false])
     test(`a Return asks about the main button, with the cursor on ${at.role}, ${known ? 'told' : 'not told'} which`, async () => {
@@ -312,6 +346,20 @@ test('a Return that may press one of two such buttons is not pressed', async () 
 
   assert.deepEqual([unknown.asked, unknown.sent, unknown.reason], [[], [], 'target_changed'])
   assert.deepEqual([told.asked, told.sent], [[['approve', 'Continuar', DELETES]], ['key:return']])
+})
+
+for (const main of ['Salvar', 'ok'])
+  test(`a Return asks when the main button told is “${main}”, which the notice does not have`, async () => {
+    const { asked, sent } = await press(RETURN, { at: { ...CANCEL, main } })
+
+    assert.deepEqual([asked, sent], [[['approve', 'OK', DELETES]], ['key:return']])
+  })
+
+test('with a button that saves, a Return that may press one of two that delete is not pressed', async () => {
+  const buttons = ['Cancelar', 'Salvar', 'Apagar', 'Apagar tudo']
+  const { asked, sent, reason } = await press(RETURN, { at: CANCEL, buttons })
+
+  assert.deepEqual([asked, sent, reason], [[], [], 'target_changed'])
 })
 
 /** What TextEdit asks as a new document is closed. */
