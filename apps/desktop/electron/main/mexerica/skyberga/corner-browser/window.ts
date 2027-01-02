@@ -1,5 +1,6 @@
 import { BrowserWindow, screen } from 'electron'
 import { CORNER_PAGE_IPC, isCornerResult } from '../../../../../shared/mexerica/skyberga-corner.ts'
+import { staysBehind } from '../stays-behind.ts'
 import { appearanceArgs } from '../window-appearance.ts'
 import type { WebContentsView } from 'electron'
 import type {
@@ -73,6 +74,7 @@ export function createCornerWindow(
   let state: CornerBrowserView | undefined
   let header = 48
 
+  staysBehind(win)
   win.setAlwaysOnTop(true, 'floating')
   win.setContentProtection(true)
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
