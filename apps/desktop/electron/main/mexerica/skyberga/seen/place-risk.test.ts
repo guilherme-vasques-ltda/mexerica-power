@@ -82,6 +82,12 @@ test('a sign read as one or two letters is asked about', () => {
   for (const word of ['7', '地図']) assert.equal(risk(word, 'day 7'), 'clear', word)
 })
 
+test('a sign read as a number is asked about, unless the AI tells that number', () => {
+  for (const word of ['5', '8', '0']) assert.equal(risk(word, 'um ícone'), 'press', word)
+  assert.equal(risk('5', 'dia 15'), 'press')
+  assert.equal(risk('15', 'dia 15'), 'clear')
+})
+
 test('a place the AI says may matter, or names as a sign, is asked about', () => {
   assert.equal(risk('Map', 'red pin', true), 'press')
   for (const sees of [
@@ -95,8 +101,42 @@ test('a place the AI says may matter, or names as a sign, is asked about', () =>
     'зелёная галочка',
     'チェックのアイコン',
     '绿色的勾',
+    'paper plane icon',
+    'avião de papel azul',
+    'avión de papel',
+    'avion en papier',
+    'Papierflieger',
+    'бумажный самолётик',
+    '纸飞机图标',
+    'garbage can',
+    'Mülleimer',
+    'корзина',
+    'кошик',
+    'कूड़ेदान',
+    'pode ser uma aprovação',
+    'thumbs up',
+    'joinha verde',
+    'polegar para cima',
+    'pulgar arriba',
+    'pouce levé',
+    'marca de verificação',
+    'credit card',
+    'cartão azul',
+    'shopping cart',
+    'símbolo do real',
+    'símbolo da libra',
+    'yen sign',
+    'rupee sign',
   ])
     assert.equal(risk('Map', sees), 'press', sees)
-  for (const sees of ['red pin of the bakery', 'estrela laranja do tabuleiro', '地図の赤いピン'])
+  for (const sees of [
+    'red pin of the bakery',
+    'estrela laranja do tabuleiro',
+    '地図の赤いピン',
+    'nota musical',
+    'triângulo de play; toca a música',
+    'barra de junho do gráfico',
+    'casa do tabuleiro',
+  ])
     assert.equal(risk('Map', sees), 'clear', sees)
 })
