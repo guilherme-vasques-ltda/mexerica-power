@@ -2,6 +2,7 @@
 // The number a site gives back, which the redaction takes for a phone. The Bot needs it to carry it
 // somewhere else, so it stays when the words right before it say what it is.
 import { redactAxLabel } from './decision-redaction.ts'
+import { redactKeepingDates } from './readable-dates.ts'
 
 const words =
   'protocol|receipt|recibo|comprovante|comprobante|order|pedidos?|reference|referência|referencia|' +
@@ -94,7 +95,7 @@ export function isCnpj(digits: string) {
 }
 
 /** The redacted text, with the receipt number left in. `before` is the text just above it. */
-export function redactKeepingReceipt(raw: string, before = ''): string {
+export function redactKeepingReceipt(raw: string, before = '', birth = false): string {
   const text = raw.normalize('NFKC').slice(0, 2048)
 
   for (const match of text.matchAll(number)) {
@@ -106,6 +107,8 @@ export function redactKeepingReceipt(raw: string, before = ''): string {
     const said = line || (lines.at(-2) ?? before.normalize('NFKC').slice(-200))
     const kind = named.exec(said)?.groups
 
+    // Called the number of an order, it is no longer surely a date.
+    if (kind?.explicit && dateShape.test(found)) return redactAxLabel(raw)
     if (
       !kind ||
       secret.test(start.trim() || said) ||
@@ -125,10 +128,13 @@ export function redactKeepingReceipt(raw: string, before = ''): string {
       (short ? !inline || !explicit : !inline && !protocol)
 
     if (ambiguous || isCard(digits) || isCpf(digits) || isCnpj(digits)) continue
-    const rest = redactAxLabel(text.slice(match.index + found.length))
+    const rest = redactKeepingDates(text.slice(match.index + found.length), '', birth)
 
-    return [redactAxLabel(start), found, rest].filter(Boolean).join(' ').slice(0, 160)
+    return [redactKeepingDates(start, '', birth), found, rest]
+      .filter(Boolean)
+      .join(' ')
+      .slice(0, 160)
   }
 
-  return redactAxLabel(raw)
+  return redactKeepingDates(raw, before, birth)
 }

@@ -32,6 +32,7 @@ export const TOOL_REFUSALS = Object.freeze([
   'cancelled',
   'approval_expired',
   'protected_app',
+  'macos_asks',
   'person_busy',
   'target_changed',
   'unconfirmed',

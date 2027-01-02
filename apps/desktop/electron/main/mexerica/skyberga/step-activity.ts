@@ -2,10 +2,12 @@
 import { directLine } from '../../skyberga/live/live-step-copy.ts'
 import { aimedAt } from './aim.ts'
 import { amountIn, forBar } from './amount.ts'
+import { noticeQuestion } from './click-question.ts'
 import { shownName } from './approve-step.ts'
 import { targetIn } from './label-ending.ts'
 import { everyone } from './addressed.ts'
 import { books } from './booking-labels.ts'
+import { isHour } from './form-buttons.ts'
 import { confirmReason } from './confirm-policy.ts'
 import { paysNow } from './pay-labels.ts'
 import { returns } from './work-step.ts'
@@ -62,6 +64,9 @@ export function questionOf(step: WorkStep, around: Around = {}): HoldFor {
   const label = aim?.name ?? selector?.redactedLabel ?? ''
 
   if (ends === 'approve') return { kind: 'approve', what, to: shownName(step) || null }
+  const notice = aim && noticeQuestion(aim)
+
+  if (notice) return notice
   const host = window?.site && new URL(window.site).hostname
 
   const charges = !!checkout && sendsForm(step, body)
@@ -85,6 +90,12 @@ export function questionOf(step: WorkStep, around: Around = {}): HoldFor {
   // One surely written to makes it a message: then nobody is left out.
   const written = body && people?.(true).length ? people(false) : []
 
+  if (what === 'form' && host && isHour(label))
+    return {
+      kind: 'send',
+      what,
+      to: forBar([label, aim?.beside ?? host].join(' · ')) ?? forBar(label),
+    }
   if (what === 'form' && host)
     return { kind: 'send', what, to: everyone(null, written) ?? forBar(host) }
   const to = step.under === undefined ? said.to : null

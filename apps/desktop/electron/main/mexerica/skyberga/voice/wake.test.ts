@@ -164,3 +164,39 @@ test('Skyberga answers to "Ei Berga" and "Berga" as the recognizer writes them',
   ])
   assert.deepEqual(hintsFor({ wakeWord: 'computador' }), ['Computador'])
 })
+
+test('after an answer the person goes on without the name, until silence or a word that ends it', () => {
+  let clock = 1000
+  let missed = 0
+  const gate = createWakeWordGate({ now: () => clock, onMissed: () => missed++ })
+  const asked = (text: string) => {
+    const result = gate.check(text, true)
+
+    return result.allowed ? result.stripped : null
+  }
+
+  assert.equal(asked('e amanhã'), null)
+  gate.follow(8000)
+  clock += 7000
+  gate.begin()
+  clock += 5000
+  gate.begin()
+  assert.equal(asked('e amanhã o que eu tenho'), 'e amanhã o que eu tenho')
+  assert.equal(asked('vamos almoçar'), null)
+
+  for (const end of ['Obrigado', 'pare', 'Pare, obrigada.']) {
+    gate.follow(8000)
+    gate.begin()
+    assert.equal(asked(end), null, end)
+    assert.equal(asked('vamos almoçar'), null)
+  }
+
+  gate.follow(8000)
+  clock += 8001
+  gate.begin()
+  assert.equal(asked('vamos almoçar'), null)
+  assert.equal(missed, 0)
+
+  gate.follow(8000)
+  assert.equal(asked('Ei Berga, abre a agenda'), 'abre a agenda')
+})

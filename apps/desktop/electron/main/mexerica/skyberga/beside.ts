@@ -2,6 +2,7 @@
 // What the row or the card of a button says, as the screen itself shows it: "Blue shirt · Bought on
 // April 2" beside one of seven buttons called Cancel. In doubt it says nothing.
 import { norm } from './named-alike.ts'
+import { born } from './readable-dates.ts'
 import { redactKeepingReceipt } from './receipt-number.ts'
 
 type Box = { x: number; y: number; width: number; height: number }
@@ -220,13 +221,20 @@ export function namesOf({ selector, called }: Called): string[] {
   return parts.map((_, at) => parts.slice(0, parts.length - at).join(BESIDE))
 }
 
-const shownAs = (node: Part) => norm(redactKeepingReceipt(nameOf(node), ''))
+type Said = { nodes: readonly Part[]; windowTitle?: string; pageText?: readonly string[] }
+
+/** Whether a window speaks of a day of birth. What is shown and what is compared both follow it. */
+export const speaksOfBirth = ({ nodes, windowTitle = '', pageText = [] }: Said) =>
+  born(windowTitle) || pageText.some(born) || nodes.some((node) => born(nameOf(node)))
+
+const shownAs = (node: Part, birth: boolean) => norm(redactKeepingReceipt(nameOf(node), '', birth))
 
 /** Those with this name, told apart by what is beside them. Null when the name does not say it. */
 export function toldApart<T extends Part>(
   nodes: readonly T[],
   role: string,
   label: string,
+  birth = false,
 ): T[] | null {
   const wanted = norm(label)
   const like = nodes.filter((node) => node.role === role)
@@ -235,20 +243,20 @@ export function toldApart<T extends Part>(
     !label.includes(BESIDE) ||
     like.some(
       (node) =>
-        shownAs(node) === wanted ||
+        shownAs(node, birth) === wanted ||
         [node.label, node.title, node.description].some((name) => !!name && norm(name) === wanted),
     )
   )
     return null
 
   return like.filter((node) => {
-    const own = shownAs(node)
+    const own = shownAs(node, birth)
 
     return (
       node.enabled !== false &&
       !!own &&
       wanted.startsWith(own) &&
-      norm(withBeside(own, redactedBeside(nodes, node))) === wanted
+      norm(withBeside(own, redactedBeside(nodes, node, birth))) === wanted
     )
   })
 }
@@ -258,21 +266,27 @@ export function toldApart<T extends Part>(
  * the app added it. Null when this window does not say, or was not read to its end.
  */
 export function calledIn(
-  { nodes, cut }: { nodes: readonly Part[]; cut?: unknown },
+  window: Said & { cut?: unknown },
   role: string,
   label: string,
 ): string | null {
-  const told = toldApart(nodes, role, label)
+  const { nodes, cut } = window
+  const birth = speaksOfBirth(window)
+  const told = toldApart(nodes, role, label, birth)
 
   if (!told)
-    return nodes.some((node) => node.role === role && shownAs(node) === norm(label)) ? label : null
-  const names = new Set(told.map((node) => redactKeepingReceipt(nameOf(node), '')))
+    return nodes.some((node) => node.role === role && shownAs(node, birth) === norm(label))
+      ? label
+      : null
+  const names = new Set(told.map((node) => redactKeepingReceipt(nameOf(node), '', birth)))
 
   return !cut && names.size === 1 ? [...names][0]! : null
 }
 
-export function redactedBeside(nodes: readonly Part[], node: Part) {
+export function redactedBeside(nodes: readonly Part[], node: Part, birth = false) {
   const beside = apartBy(nodes, node)
 
-  return beside ? redactKeepingReceipt(beside, '') : placeOf(nodes, node)
+  if (!beside) return placeOf(nodes, node)
+
+  return redactKeepingReceipt(beside, '', birth)
 }
