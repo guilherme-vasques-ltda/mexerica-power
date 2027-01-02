@@ -1213,12 +1213,12 @@ private final class Display {
                 guard width >= 60 else { continue }
                 let used = inkWords(txt, size: 18, color: night).boundingRect(
                     with: CGSize(width: width, height: clipped.height), options: .usesLineFragmentOrigin, context: nil).size
-                let box = CGRect(x: p.x, y: p.y, width: width, height: max(28, ceil(used.height)))
+                // As wide as the words: in a wider box, right-to-left writing would leave the place it was given.
+                let box = CGRect(x: p.x, y: p.y, width: min(width, ceil(used.width) + 2), height: max(28, ceil(used.height)))
                 guard clipped.contains(box) else { continue }
                 entryBounds = box
                 words.append(box)
-                let under = CGRect(origin: box.origin, size: used).insetBy(dx: -2, dy: -2)
-                inkText(txt, in: box, size: 18, tone: InkTone(over: look(under)), parent: group)
+                inkText(txt, in: box, size: 18, tone: InkTone(over: look(box.insetBy(dx: -2, dy: -2))), parent: group)
             case "card", "answer":
                 guard let x = op.x, let y = op.y, let txt = op.text else { continue }
                 let p = localPt(CGPoint(x: x, y: y))
