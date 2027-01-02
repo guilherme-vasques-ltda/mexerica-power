@@ -727,6 +727,22 @@ test('Stop ends the session', async () => {
   assert.deepEqual(r.commands, ['stop'])
 })
 
+test('pressing Stop is enough, and the click that follows does not stop again', async () => {
+  const r = await mount(fixtures.acting!)
+  const stop = r.button('Stop')!
+  const press = (type: string, detail: number) =>
+    act(async () => {
+      stop.dispatchEvent(
+        new dom.MouseEvent(type, { bubbles: true, button: 0, detail }) as unknown as Event,
+      )
+    })
+
+  await press('pointerdown', 0)
+  assert.deepEqual(r.commands, ['stop'])
+  await press('click', 1)
+  assert.deepEqual(r.commands, ['stop'])
+})
+
 async function draw(element: Parameters<ReturnType<typeof createRoot>['render']>[0]) {
   const container = dom.document.createElement('div')
   const root = createRoot(container as unknown as HTMLElement)

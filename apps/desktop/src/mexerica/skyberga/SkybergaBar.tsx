@@ -62,7 +62,13 @@ function EndButton({ view, onEnd }: Pick<SkybergaBarProps, 'view' | 'onEnd'>) {
       data-bar-end
       aria-label={label}
       title={label}
-      onClick={onEnd}
+      // Pressing is enough: the pill may change under the pointer before the button comes up.
+      onPointerDown={({ button }) => {
+        if (stop && button === 0) onEnd()
+      }}
+      onClick={({ detail }) => {
+        if (!stop || detail === 0) onEnd()
+      }}
       className={clsx(
         ROUND,
         stop ? 'skyberga-stop' : 'bg-surface-sunken text-secondary hover:text-main',
@@ -80,7 +86,7 @@ function EndButton({ view, onEnd }: Pick<SkybergaBarProps, 'view' | 'onEnd'>) {
 export function SkybergaBar(props: SkybergaBarProps) {
   const { view, small, open, onOpen, onWatchStop, mic, children } = props
   const drag = useDrag(props.onMove)
-  const { slot, row } = usePillWidth()
+  const { slot, row } = usePillWidth(view.phase === 'working')
   // Kept here, not in the button, which is drawn again when it changes place.
   const clickCounts = useClickGuard(`${view.action ?? ''}/${String(view.canResume)}`)
   const beganRef = useRef<BarView['action']>(null)
@@ -125,7 +131,7 @@ export function SkybergaBar(props: SkybergaBarProps) {
                 data-bar-say
                 aria-expanded={false}
                 onClick={() => onOpen(true)}
-                className="flex h-[34px] min-w-0 items-center leading-[34px] gap-2 whitespace-nowrap outline-none focus-visible:underline"
+                className="flex h-[34px] min-w-0 grow items-center leading-[34px] gap-2 whitespace-nowrap outline-none focus-visible:underline"
               >
                 <b
                   data-bar-title
