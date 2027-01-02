@@ -1,0 +1,11 @@
+{
+  "name": "@mexerica/agent-capabilities",
+  "private": true,
+  "version": "0.0.0",
+  "description": "What each AI can do in Mexerica, read the same way by the server and the Desktop.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/agent-capabilities.ts"
+  }
+}
