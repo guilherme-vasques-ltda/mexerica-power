@@ -77,8 +77,8 @@ export async function revokeTeamMemberAccess(
         { wait: true },
       )
       .catch(noteUnconfirmed(teamId, actorId))
-  // Grants that name them end what they could reach as they drop them; those for everyone, here.
-  await deps.endSignIns(teamId, by)
+  // Their sign-ins end here, and on a computer that names them as its grant drops them.
+  await deps.endSignIns(teamId, actorId, by)
   await deps.dropFromGrants(teamId, actorId, by)
   await deps.dropOwnerGrants(teamId, actorId, by)
   const owner = await deps.teamOwner(teamId)
