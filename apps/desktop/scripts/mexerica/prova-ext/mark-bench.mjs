@@ -6,6 +6,7 @@ import { createServer } from 'node:http'
 import { join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 
+import { extension } from './bound-cdp.mjs'
 import { chrome } from './cdp.mjs'
 
 const root = process.env.LAB_MARK
@@ -60,7 +61,9 @@ try {
 
     return call.result.value
   }
-  await evaluate(code, current, executionContextId)
+  const actual = process.env.LAB_BOUND ? await extension(browser, join(root, 'ext')) : null
+
+  if (!actual) await evaluate(code, current, executionContextId)
   const foreground = async (session) => {
     await browser.send('Page.bringToFront', {}, session)
     execFileSync('/usr/bin/open', ['-a', 'Google Chrome'])
@@ -76,9 +79,33 @@ try {
       place === 'same' ? current : place === 'tab' ? otherTab.sessionId : otherWindow.sessionId
     const sameTab = target === current
 
-    await foreground(target)
+    await foreground(actual ? current : target)
     if (native) {
       const start = performance.now()
+      if (actual) {
+        const address = await actual('find()')
+        let marked = false
+
+        assert.equal(address?.origin, new URL(base).origin)
+        const reading = await native.strict(async () => ({
+          page: { installation: 'fixture', ...address },
+          async mark(marker) {
+            marked = await actual(`message('mark',${JSON.stringify(marker)})`)
+            if (!sameTab) await foreground(target)
+            return marked
+          },
+          confirm: (marker) => actual(`message('confirm',${JSON.stringify(marker)})`),
+        }))
+
+        grades.push({
+          place,
+          sameTab,
+          marked,
+          ...reading,
+          ms: Math.round(performance.now() - start),
+        })
+        continue
+      }
       const reading = await native.strict(async () => ({
         page: {
           installation: 'fixture',
@@ -128,6 +155,7 @@ try {
       native ? accepted === sameTab : heading && !exposed && hits === (sameTab ? 1 : 0),
     ),
   )
+  if (actual) assert.ok(grades.every(({ marked }) => marked))
 } finally {
   await native?.close()
   browser.child.kill()

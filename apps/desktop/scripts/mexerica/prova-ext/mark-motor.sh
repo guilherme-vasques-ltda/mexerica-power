@@ -12,6 +12,11 @@ xcrun swiftc -O -target arm64-apple-macosx12.0 "$W/local-runtime/computer-use-pe
 node -e "import('$W/scripts/mexerica/prova-motor/motor.mjs').then((m) => require('fs').writeFileSync('/tmp/lab/motor', m.baixarMotor('/tmp')))" || exit 1
 lipo "$(cat /tmp/lab/motor)" -thin arm64 -output "$RT/cua-driver" && codesign --force --sign - "$RT/cua-driver" || exit 1
 npm i -g bun@1.4.5 >/tmp/bun.log 2>&1 && ( cd "$R" && bun install --frozen-lockfile > /tmp/buni.log 2>&1 ) && bun build "$X/mark-entry.ts" --target browser --format iife --outfile /tmp/lab/mark.js || exit 1
+mkdir -p /tmp/lab/ext/icons
+cp "$W/chrome-extension/manifest.json" "$W/chrome-extension/popup.html" /tmp/lab/ext/ &&
+ cp "$W/build/icon.png" /tmp/lab/ext/icons/mexerica.png &&
+ bun build "$X/bound-worker.ts" --target browser --outfile /tmp/lab/ext/service-worker.js &&
+ bun build "$X/bound-content.ts" --target browser --format iife --outfile /tmp/lab/ext/bound-content.js || exit 1
 ( cd "$W" && npx -y pnpm@10.34.9 install --frozen-lockfile --ignore-scripts > /tmp/pnpm.log 2>&1 ) || exit 1
 # macOS gives the permissions to an app, so an app of its own runs the list.
 A=/Applications/Prova.app/Contents; sudo mkdir -p $A/MacOS; sudo chown -R "$USER" /Applications/Prova.app
@@ -24,7 +29,7 @@ for db in "/Library/Application Support/com.apple.TCC/TCC.db" "$HOME/Library/App
 sudo xattr -dr com.apple.quarantine "/Applications/Google Chrome.app"; sudo killall tccd; killall Finder Dock SystemUIServer cfprefsd; sleep 3
 D=$(xcrun swift -e 'import AppKit; print(CGMainDisplayID(), Int(NSScreen.main?.backingScaleFactor ?? 1))')
 cat > /tmp/tudo.sh <<P
-export PATH="$PATH" HOME="$HOME" LANG=pt_BR.UTF-8 LAB_SRC="$R" LAB_ROOT="$RT" LAB_DATA="$HOME/data" LAB_OUT="$OUT" LAB_MARK=/tmp/lab LAB_NATIVE=1 LAB_NOME=agora LAB_RODADAS="${RODADAS:-1}" LAB_DISPLAY="${D% *}" LAB_SCALE="${D#* }"
+export PATH="$PATH" HOME="$HOME" LANG=pt_BR.UTF-8 LAB_SRC="$R" LAB_ROOT="$RT" LAB_DATA="$HOME/data" LAB_OUT="$OUT" LAB_MARK=/tmp/lab LAB_NATIVE=1 LAB_BOUND=1 LAB_NOME=agora LAB_RODADAS="${RODADAS:-1}" LAB_DISPLAY="${D% *}" LAB_SCALE="${D#* }"
 exec > "$OUT/prova.log" 2>&1; cd "$X"; node --import "$T/hooks.mjs" --input-type=module -e 'setTimeout(() => process.exit(124), 150_000).unref(); import("./mark-bench.mjs").then(() => process.exit(0), (error) => { console.error(error); process.exit(1) })'; echo "saida \$?"; echo "## fim"
 P
 open /Applications/Prova.app
