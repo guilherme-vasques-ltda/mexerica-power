@@ -6,6 +6,9 @@ import { ObjectId } from 'mongodb'
 import { getConversationTranscriptForAgent, getConversationWithMessages } from '@/lib/agent/db'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { closeDb, connectDb } from '@/lib/db'
+import { useIdentity } from '@/lib/test/doubles/identity'
+
+useIdentity({ getTeamMembership: (async () => ({ role: 'EDITOR' })) as never })
 
 const TEAM = new ObjectId().toHexString()
 const OWNER = new ObjectId().toHexString()

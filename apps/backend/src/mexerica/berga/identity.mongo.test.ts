@@ -23,6 +23,7 @@ import { closeDb, connectDb, db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { instructionsUpdate, loadInstructionsBlock } from '@/lib/instructions/prompt'
 import { toolResult } from '@/lib/mcp/protocol'
+import { useIdentity } from '@/lib/test/doubles/identity'
 
 import { grantOwnerConnections, settleBergaConnections } from './connections'
 import { withBergaFullAccess } from './full-access-test-support'
@@ -39,6 +40,8 @@ import {
 import { BERGA_SOURCE } from './marker'
 
 import type { OpenBergaDeps } from './identity'
+
+useIdentity({ getTeamMembership: (async () => ({ role: 'EDITOR' })) as never })
 
 const runtime: OpenBergaDeps = {
   resolveRuntime: () =>

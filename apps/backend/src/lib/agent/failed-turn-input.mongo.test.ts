@@ -10,6 +10,7 @@ import { ObjectId } from 'mongodb'
 
 import { closeDb, connectDb } from '@/lib/db'
 import { errorHandler } from '@/lib/errors'
+import { useIdentity } from '@/lib/test/doubles/identity'
 import { registerAdminAgentRoutes } from '@/routes/admin/agent'
 import { turnInputMessages } from '@/routes/agent/turn-start-frame'
 import { buildMessagesForLarkTurn } from '@/routes/lark/transcript'
@@ -29,6 +30,8 @@ import { claimAgentRunForSession } from './run-admission'
 import { installTurnRunner, resetTurnRunner } from './turn-runner'
 
 import type { AdminVars } from '@/routes/admin/auth'
+
+useIdentity({ getTeamMembership: (async () => ({ role: 'EDITOR' })) as never })
 
 const SESSION = new ObjectId().toHexString()
 const OWNER = new ObjectId().toHexString()

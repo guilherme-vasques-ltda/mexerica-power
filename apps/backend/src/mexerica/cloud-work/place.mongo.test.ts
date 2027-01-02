@@ -24,6 +24,7 @@ import { useAuthMiddleware } from '@/lib/test/doubles/auth-middleware'
 import { useBoxWake } from '@/lib/test/doubles/box-wake'
 import { useClaudeCodePreviewRuntime } from '@/lib/test/doubles/claude-code-preview-runtime'
 import { useTeamScope } from '@/lib/test/doubles/team-scope'
+import { useIdentity } from '@/lib/test/doubles/identity'
 import { queueForOfflineComputer } from '@/routes/agent/session-queue-offline'
 
 import { cloudMachines, mongoCloudMachineStore } from '../box-drivers/machines'
@@ -39,6 +40,8 @@ import { cloudWorkSpans } from './spans'
 import { sweepCloudWork } from './sweep'
 
 import type { AgentConversation } from '@/lib/agent/db'
+
+useIdentity({ getTeamMembership: (async () => ({ role: 'EDITOR' })) as never })
 
 let bench = cloudBench()
 

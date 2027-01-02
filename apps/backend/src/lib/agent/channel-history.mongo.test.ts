@@ -6,6 +6,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:tes
 import { ObjectId } from 'mongodb'
 
 import { closeDb, connectDb, db } from '@/lib/db'
+import { useIdentity } from '@/lib/test/doubles/identity'
 import { persistAcceptedConversationTurn } from '@/routes/agent/transcript'
 import { buildMessagesForDiscordTurn, syncDiscordThread } from '@/routes/discord/transcript'
 import { buildMessagesForLarkTurn } from '@/routes/lark/transcript'
@@ -19,6 +20,8 @@ import { TURN_HISTORY_TAIL } from './turn-history'
 import { installTurnRunner, resetTurnRunner } from './turn-runner'
 
 import type { UIMessage } from 'ai'
+
+useIdentity({ getTeamMembership: (async () => ({ role: 'EDITOR' })) as never })
 
 const SESSION = new ObjectId().toHexString()
 const OWNER = new ObjectId().toHexString()

@@ -17,6 +17,7 @@ import { installTurnRunner, resetTurnRunner } from '@/lib/agent/turn-runner'
 import * as runtime from '@/lib/claude-code-preview/session-execution-state'
 import { closeDb, connectDb } from '@/lib/db'
 import { classifyTurn, outcomeBody } from '@/lib/push/turn-outcome'
+import { useIdentity } from '@/lib/test/doubles/identity'
 import { finishAnsweredTurn } from '@/routes/agent/chat-preview-empty-reply'
 import { createClaudeCodeAutonomousUpdateHandler } from '@/routes/agent/chat-preview-autonomous'
 import { claimAgentRunOrEnqueue } from '@/routes/agent/claim-or-enqueue'
@@ -29,6 +30,8 @@ import type { TriggerRunParams } from '@/lib/agent/turn-runner'
 import type { Mock } from 'bun:test'
 import type { AgentRun } from '@/routes/agent/types'
 import type { UIMessage } from 'ai'
+
+useIdentity({ getTeamMembership: (async () => ({ role: 'EDITOR' })) as never })
 
 const { runTurn } = await import('@/lib/agent/conversation-turn')
 const owner = new ObjectId().toHexString()

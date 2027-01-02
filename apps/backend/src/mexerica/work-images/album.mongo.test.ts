@@ -3,11 +3,14 @@ import { ObjectId } from 'mongodb'
 
 import { agentConversations } from '@/lib/agent/db'
 import { closeDb, connectDb } from '@/lib/db'
+import { useIdentity } from '@/lib/test/doubles/identity'
 import { fileTransferGroups, fileTransferItems } from '@/models'
 
 import { workImageAlbum } from './album'
 
 import type { FileTransferGroup, FileTransferItem } from '@/models'
+
+useIdentity({ getTeamMembership: (async () => ({ role: 'EDITOR' })) as never })
 
 const team = new ObjectId()
 const otherTeam = new ObjectId()

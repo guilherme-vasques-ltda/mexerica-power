@@ -11,6 +11,7 @@ import { installTurnRunner, resetTurnRunner } from '@/lib/agent/turn-runner'
 import { closeDb, connectDb } from '@/lib/db'
 import { useClaudeCodePreviewRuntime } from '@/lib/test/doubles/claude-code-preview-runtime'
 import { useRedis } from '@/lib/test/doubles/redis'
+import { useIdentity } from '@/lib/test/doubles/identity'
 import {
   loadIdleCompactionPriorMessages,
   processDueIdleCompactions,
@@ -30,6 +31,8 @@ import { ENGINE } from './report'
 
 import type { AgentConversation } from '@/lib/agent/db'
 import type { PromptTurnArgs } from '@/lib/claude-code-preview/prompt-turn-args'
+
+useIdentity({ getTeamMembership: (async () => ({ role: 'EDITOR' })) as never })
 
 const userId = new ObjectId().toHexString()
 const teamId = new ObjectId().toHexString()

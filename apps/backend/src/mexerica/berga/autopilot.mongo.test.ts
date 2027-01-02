@@ -12,6 +12,7 @@ import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { systemSender } from '@/lib/agent/message-metadata'
 import { closeDb, connectDb, db } from '@/lib/db'
 import { AppError, errorHandler } from '@/lib/errors'
+import { useIdentity } from '@/lib/test/doubles/identity'
 
 import { BERGA_TEAM_DATA } from '../team-data/berga-data'
 
@@ -60,6 +61,8 @@ import type { DeliverDeps } from './autopilot-deliver'
 import type { AutopilotClassification } from './autopilot-store'
 import type { AgentConversation, AgentMessage } from '@/lib/agent/db/shared'
 import type { TeamAuthVariables } from '@/middleware/auth'
+
+useIdentity({ getTeamMembership: (async () => ({ role: 'EDITOR' })) as never })
 
 const testToken = () => 'test'
 const team = new ObjectId()
