@@ -28,6 +28,7 @@ export const STATE_OPTIONAL = [
   ...liveKeyFields,
   'windowWatch',
   'cornerBrowser',
+  'menuBar',
 ] as const
 
 type Optional = Pick<SkybergaSettingsState, (typeof STATE_OPTIONAL)[number]>

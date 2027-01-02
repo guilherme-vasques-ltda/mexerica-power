@@ -1251,6 +1251,32 @@
     {
       "kind": "new",
       "text": {
+        "en": "On Mac, **Skyberga** is in the menu bar: open it, see what it is doing, choose its AI and turn on listening by name. **⌃⇧Space** now opens it from any app.",
+        "pt-BR": "No Mac, a **Skyberga** fica na barra de menus: abra, veja o que ela está fazendo, escolha a IA e ligue a escuta pelo nome. **⌃⇧Espaço** agora a abre de qualquer app.",
+        "pt-PT": "No Mac, a **Skyberga** fica na barra de menus: abra-a, veja o que está a fazer, escolha a IA e ligue a escuta pelo nome. **⌃⇧Espaço** abre-a agora a partir de qualquer app.",
+        "es": "En Mac, **Skyberga** está en la barra de menús: ábrela, mira qué está haciendo, elige su IA y activa que escuche por su nombre. **⌃⇧Espacio** ahora la abre desde cualquier app.",
+        "es-AR": "En Mac, **Skyberga** está en la barra de menús: abrila, mirá qué está haciendo, elegí su IA y activá que escuche por su nombre. **⌃⇧Espacio** ahora la abre desde cualquier app.",
+        "fr": "Sur Mac, **Skyberga** est dans la barre des menus : ouvrez-la, voyez ce qu’elle fait, choisissez son IA et activez l’écoute par son nom. **⌃⇧Espace** l’ouvre maintenant depuis n’importe quelle app.",
+        "it": "Su Mac, **Skyberga** è nella barra dei menu: aprila, guarda cosa sta facendo, scegli la sua IA e attiva l’ascolto per nome. **⌃⇧Spazio** ora la apre da qualsiasi app.",
+        "de": "Auf dem Mac ist **Skyberga** in der Menüleiste: öffnen, sehen, was sie tut, ihre KI wählen und das Zuhören beim Namen einschalten. **⌃⇧Leertaste** öffnet sie jetzt aus jeder App.",
+        "pl": "Na Macu **Skyberga** jest na pasku menu: otwórz ją, zobacz, co robi, wybierz jej AI i włącz słuchanie po imieniu. **⌃⇧Spacja** otwiera ją teraz z każdej aplikacji.",
+        "ru": "На Mac **Skyberga** есть в строке меню: откройте её, посмотрите, что она делает, выберите ИИ и включите отклик на имя. **⌃⇧Пробел** теперь открывает её из любого приложения.",
+        "uk": "На Mac **Skyberga** є в рядку меню: відкрийте її, подивіться, що вона робить, виберіть ШІ та увімкніть відгук на ім’я. **⌃⇧Пробіл** тепер відкриває її з будь-якої програми.",
+        "id": "Di Mac, **Skyberga** ada di bilah menu: buka, lihat apa yang sedang dilakukannya, pilih AI-nya, dan nyalakan mendengarkan lewat nama. **⌃⇧Spasi** kini membukanya dari aplikasi mana pun.",
+        "ja": "Mac では **Skyberga** がメニューバーに入りました。開く、今していることを見る、AI を選ぶ、名前で呼んだら聞くようにする、がここでできます。**⌃⇧スペース** でどのアプリからも開けます。",
+        "ko": "Mac에서 **Skyberga**가 메뉴 막대에 있습니다. 열고, 지금 하는 일을 보고, AI를 고르고, 이름을 부르면 듣게 켤 수 있습니다. 이제 **⌃⇧스페이스**로 어느 앱에서나 열립니다.",
+        "zh-CN": "在 Mac 上，**Skyberga** 已进入菜单栏：可以打开它、查看它正在做什么、选择它的 AI，并开启按名字聆听。**⌃⇧空格** 现在可从任何应用打开它。",
+        "zh-TW": "在 Mac 上，**Skyberga** 已進入選單列：可以打開它、查看它正在做什麼、選擇它的 AI，並開啟按名字聆聽。**⌃⇧空白鍵** 現在可從任何 App 打開它。",
+        "th": "บน Mac **Skyberga** อยู่ในแถบเมนูแล้ว เปิดใช้ ดูว่ากำลังทำอะไร เลือก AI และเปิดให้ฟังเมื่อเรียกชื่อได้ ตอนนี้ **⌃⇧Space** เปิดได้จากทุกแอป",
+        "hi": "Mac पर **Skyberga** अब मेन्यू बार में है: उसे खोलें, देखें कि वह क्या कर रहा है, उसका AI चुनें और नाम से सुनना चालू करें। **⌃⇧Space** अब उसे किसी भी ऐप से खोलता है।",
+        "bn": "Mac-এ **Skyberga** এখন মেনু বারে আছে: খুলুন, কী করছে দেখুন, তার AI বেছে নিন আর নাম ধরে ডাকলে শোনা চালু করুন। **⌃⇧Space** এখন যেকোনো অ্যাপ থেকে তাকে খোলে।",
+        "ur": "Mac پر **Skyberga** اب مینو بار میں ہے: اسے کھولیں، دیکھیں کہ وہ کیا کر رہا ہے، اس کا AI چنیں اور نام سے سننا آن کریں۔ **⌃⇧Space** اب اسے کسی بھی ایپ سے کھولتا ہے۔",
+        "gn": "Mac-pe, **Skyberga** oĩ menú barra-pe: embojuruja, ehecha mba’épa ojapo hína, eiporavo IA ha emyendy ohendu hag̃ua héra rupive. **⌃⇧Space** ko’ág̃a ombojuruja oimeraẽ app guive."
+      }
+    },
+    {
+      "kind": "new",
+      "text": {
         "en": "On Mac, the **Skyberga** pill shows when it is listening, speaking or waiting for its name, and its ring rises with your voice.",
         "pt-BR": "No Mac, a pílula da **Skyberga** mostra quando ela está ouvindo, falando ou esperando você chamar, e os gomos em volta do rosto sobem com a sua voz.",
         "pt-PT": "No Mac, a pílula da **Skyberga** mostra quando está a ouvir, a falar ou à espera que a chame, e os gomos à volta do rosto sobem com a sua voz.",

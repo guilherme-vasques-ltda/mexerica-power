@@ -96,6 +96,8 @@ export type SkybergaSettingsState = JevKeyStatus & {
   listenWhilePointing: boolean
   windowWatch?: boolean
   cornerBrowser?: boolean
+  /** Only the Mac has the icon beside the clock. */
+  menuBar?: boolean
   shortcuts: SkybergaShortcuts
   /** Shipped with Mexerica. Shown locked; nothing here removes one. */
   mandatoryApps: readonly ProtectedApp[]
@@ -122,6 +124,7 @@ export type SkybergaSettingsPatch = Partial<
     | 'listenWhilePointing'
     | 'windowWatch'
     | 'cornerBrowser'
+    | 'menuBar'
     | 'userApps'
     | 'openrouterModel'
     | 'geminiReuseMexericaKey'

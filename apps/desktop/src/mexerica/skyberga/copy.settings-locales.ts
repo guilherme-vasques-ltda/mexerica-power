@@ -20,8 +20,6 @@ const ES = {
   Shortcuts: 'Atajos',
   'Combinations with Control + Option are not accepted: they belong to VoiceOver.':
     'No se aceptan combinaciones con Control + Opción: pertenecen a VoiceOver.',
-  'Puts the keyboard in the panel: on the approval card, if there is one.':
-    'Lleva el teclado al panel: a la tarjeta de aprobación, si hay una.',
   'Esc twice, from any app. This one is fixed.':
     'Esc dos veces, desde cualquier app. Este es fijo.',
   'I could not load these settings.': 'No pude cargar estos ajustes.',
@@ -258,8 +256,6 @@ export const SETTINGS_LOCALES: Record<
     Shortcuts: 'Raccourcis',
     'Combinations with Control + Option are not accepted: they belong to VoiceOver.':
       'Les combinaisons avec Contrôle + Option ne sont pas acceptées : elles appartiennent à VoiceOver.',
-    'Puts the keyboard in the panel: on the approval card, if there is one.':
-      'Place le clavier dans le panneau : sur la carte d’approbation, s’il y en a une.',
     'Esc twice, from any app. This one is fixed.':
       'Esc deux fois, depuis n’importe quelle app. Celui-ci est fixe.',
     'I could not load these settings.': 'Je n’ai pas pu charger ces réglages.',
@@ -498,8 +494,6 @@ export const SETTINGS_LOCALES: Record<
     Shortcuts: 'Pintasan',
     'Combinations with Control + Option are not accepted: they belong to VoiceOver.':
       'Kombinasi dengan Control + Option tidak diterima: itu milik VoiceOver.',
-    'Puts the keyboard in the panel: on the approval card, if there is one.':
-      'Memindahkan keyboard ke panel: ke kartu persetujuan, jika ada.',
     'Esc twice, from any app. This one is fixed.':
       'Esc dua kali, dari app mana pun. Yang ini tetap.',
     'I could not load these settings.': 'Saya tidak dapat memuat pengaturan ini.',
@@ -736,8 +730,6 @@ export const SETTINGS_LOCALES: Record<
     Shortcuts: 'ショートカット',
     'Combinations with Control + Option are not accepted: they belong to VoiceOver.':
       'Control + Option を含む組み合わせは使えません。VoiceOver 用です。',
-    'Puts the keyboard in the panel: on the approval card, if there is one.':
-      'キーボードをパネルに移します。承認カードがあればそこへ移ります。',
     'Esc twice, from any app. This one is fixed.':
       'どのアプリからでも Esc を 2 回。これは固定です。',
     'I could not load these settings.': 'この設定を読み込めませんでした。',
@@ -968,8 +960,6 @@ export const SETTINGS_LOCALES: Record<
     Shortcuts: '단축키',
     'Combinations with Control + Option are not accepted: they belong to VoiceOver.':
       'Control + Option 조합은 사용할 수 없습니다. VoiceOver용입니다.',
-    'Puts the keyboard in the panel: on the approval card, if there is one.':
-      '키보드를 패널로 옮깁니다. 승인 카드가 있으면 그 카드로 옮깁니다.',
     'Esc twice, from any app. This one is fixed.':
       '어떤 앱에서든 Esc 두 번. 이 단축키는 고정입니다.',
     'I could not load these settings.': '이 설정을 불러오지 못했습니다.',
@@ -1198,8 +1188,6 @@ export const SETTINGS_LOCALES: Record<
     Shortcuts: 'คีย์ลัด',
     'Combinations with Control + Option are not accepted: they belong to VoiceOver.':
       'ไม่รับชุดคีย์ที่มี Control + Option เพราะเป็นของ VoiceOver',
-    'Puts the keyboard in the panel: on the approval card, if there is one.':
-      'ย้ายคีย์บอร์ดไปที่แผง ไปที่การ์ดขออนุมัติถ้ามี',
     'Esc twice, from any app. This one is fixed.':
       'กด Esc สองครั้งจากแอปใดก็ได้ ปุ่มนี้เปลี่ยนไม่ได้',
     'I could not load these settings.': 'โหลดการตั้งค่านี้ไม่ได้',
@@ -1430,8 +1418,6 @@ export const SETTINGS_LOCALES: Record<
     Shortcuts: '快捷键',
     'Combinations with Control + Option are not accepted: they belong to VoiceOver.':
       '不接受包含 Control + Option 的组合：它们属于 VoiceOver。',
-    'Puts the keyboard in the panel: on the approval card, if there is one.':
-      '把键盘焦点移到面板：如果有审批卡片，就移到卡片上。',
     'Esc twice, from any app. This one is fixed.': '在任何 App 中按两次 Esc。这个是固定的。',
     'I could not load these settings.': '无法加载这些设置。',
     'I could not save that. Nothing changed.': '无法保存。没有任何更改。',
@@ -1654,8 +1640,6 @@ export const SETTINGS_LOCALES: Record<
     Shortcuts: '快捷鍵',
     'Combinations with Control + Option are not accepted: they belong to VoiceOver.':
       '不接受包含 Control + Option 的組合：它們屬於 VoiceOver。',
-    'Puts the keyboard in the panel: on the approval card, if there is one.':
-      '把鍵盤焦點移到面板：如果有審批卡片，就移到卡片上。',
     'Esc twice, from any app. This one is fixed.': '在任何 App 中按兩次 Esc。這個是固定的。',
     'I could not load these settings.': '無法載入這些設定。',
     'I could not save that. Nothing changed.': '無法儲存。沒有任何更改。',
@@ -1879,8 +1863,6 @@ export const SETTINGS_LOCALES: Record<
     Shortcuts: 'Atajos',
     'Combinations with Control + Option are not accepted: they belong to VoiceOver.':
       'No se aceptan combinaciones con Control + Opción: son de VoiceOver.',
-    'Puts the keyboard in the panel: on the approval card, if there is one.':
-      'Lleva el teclado al panel: a la tarjeta de aprobación, si hay una.',
     'Esc twice, from any app. This one is fixed.':
       'Esc dos veces, desde cualquier app. Este es fijo.',
     'I could not load these settings.': 'No pude cargar estos ajustes.',
@@ -2115,8 +2097,6 @@ export const SETTINGS_LOCALES: Record<
     Shortcuts: 'Atalhos',
     'Combinations with Control + Option are not accepted: they belong to VoiceOver.':
       'Combinações com Control + Option não são aceites: pertencem ao VoiceOver.',
-    'Puts the keyboard in the panel: on the approval card, if there is one.':
-      'Coloca o teclado no painel: no cartão de aprovação, se existir.',
     'Esc twice, from any app. This one is fixed.':
       'Esc duas vezes, a partir de qualquer app. Este é fixo.',
     'I could not load these settings.': 'Não foi possível carregar estas definições.',
@@ -2351,8 +2331,6 @@ export const SETTINGS_LOCALES: Record<
     Shortcuts: 'शॉर्टकट',
     'Combinations with Control + Option are not accepted: they belong to VoiceOver.':
       'Control + Option वाले संयोजन स्वीकार नहीं हैं: वे VoiceOver के हैं।',
-    'Puts the keyboard in the panel: on the approval card, if there is one.':
-      'कीबोर्ड को पैनल में ले जाता है।',
     'Esc twice, from any app. This one is fixed.': 'किसी भी ऐप से दो बार Esc। यह तय है।',
     'I could not load these settings.': 'ये सेटिंग्स लोड नहीं हो सकीं।',
     'I could not save that. Nothing changed.': 'सहेजा नहीं जा सका। कुछ नहीं बदला।',
@@ -2585,8 +2563,6 @@ export const SETTINGS_LOCALES: Record<
     Shortcuts: 'Scorciatoie',
     'Combinations with Control + Option are not accepted: they belong to VoiceOver.':
       'Le combinazioni con Control + Option non sono accettate: appartengono a VoiceOver.',
-    'Puts the keyboard in the panel: on the approval card, if there is one.':
-      'Sposta la tastiera nel pannello: sulla scheda di approvazione, se presente.',
     'Esc twice, from any app. This one is fixed.':
       'Esc due volte, da qualsiasi app. Questa è fissa.',
     'I could not load these settings.': 'Impossibile caricare queste impostazioni.',
@@ -2822,8 +2798,6 @@ export const SETTINGS_LOCALES: Record<
     Shortcuts: 'শর্টকাট',
     'Combinations with Control + Option are not accepted: they belong to VoiceOver.':
       'Control + Option দিয়ে তৈরি শর্টকাট গ্রহণ করা হয় না: এগুলো VoiceOver-এর।',
-    'Puts the keyboard in the panel: on the approval card, if there is one.':
-      'কীবোর্ডটি প্যানেলে নিয়ে যায়।',
     'Esc twice, from any app. This one is fixed.': 'যেকোনো অ্যাপ থেকে দুইবার Esc। এটি স্থির।',
     'I could not load these settings.': 'এই সেটিংস লোড করা যায়নি।',
     'I could not save that. Nothing changed.': 'সেভ করা যায়নি। কিছু বদলায়নি।',
@@ -3055,8 +3029,6 @@ export const SETTINGS_LOCALES: Record<
     Shortcuts: 'Горячие клавиши',
     'Combinations with Control + Option are not accepted: they belong to VoiceOver.':
       'Сочетания с Control + Option не принимаются: они заняты VoiceOver.',
-    'Puts the keyboard in the panel: on the approval card, if there is one.':
-      'Переносит клавиатуру в панель: на карточку подтверждения, если она есть.',
     'Esc twice, from any app. This one is fixed.':
       'Дважды Esc из любого приложения. Это сочетание фиксировано.',
     'I could not load these settings.': 'Не удалось загрузить эти настройки.',
@@ -3288,8 +3260,6 @@ export const SETTINGS_LOCALES: Record<
     Shortcuts: 'شارٹ کٹس',
     'Combinations with Control + Option are not accepted: they belong to VoiceOver.':
       'Control + Option والے امتزاج قبول نہیں: وہ VoiceOver کے ہیں۔',
-    'Puts the keyboard in the panel: on the approval card, if there is one.':
-      'کی بورڈ کو پینل میں لاتا ہے۔',
     'Esc twice, from any app. This one is fixed.': 'کسی بھی ایپ سے دو بار Esc۔ یہ مقرر ہے۔',
     'I could not load these settings.': 'یہ ترتیبات لوڈ نہیں ہو سکیں۔',
     'I could not save that. Nothing changed.': 'محفوظ نہیں ہو سکا۔ کچھ نہیں بدلا۔',
@@ -3522,8 +3492,6 @@ export const SETTINGS_LOCALES: Record<
     Shortcuts: 'Atajo',
     'Combinations with Control + Option are not accepted: they belong to VoiceOver.':
       'Control + Option ndojeaceptái: VoiceOver mba’e.',
-    'Puts the keyboard in the panel: on the approval card, if there is one.':
-      'Ogueraha teklado panel-pe.',
     'Esc twice, from any app. This one is fixed.': 'Esc mokõi jey, opa app gui. Kóva fijo.',
     'I could not load these settings.': 'Ndaikatúi akarga ko ñemohenda.',
     'I could not save that. Nothing changed.': 'Ndaikatúi añongatu. Mba’eve noñemoambuéi.',
@@ -3749,8 +3717,6 @@ export const SETTINGS_LOCALES: Record<
     Shortcuts: 'Kurzbefehle',
     'Combinations with Control + Option are not accepted: they belong to VoiceOver.':
       'Kombinationen mit Control + Option sind nicht erlaubt: Sie gehören zu VoiceOver.',
-    'Puts the keyboard in the panel: on the approval card, if there is one.':
-      'Setzt die Tastatur ins Panel: bei Bedarf auf die Freigabekarte.',
     'Esc twice, from any app. This one is fixed.': 'Esc zweimal, aus jeder App. Dieser ist fest.',
     'I could not load these settings.': 'Diese Einstellungen konnten nicht geladen werden.',
     'I could not save that. Nothing changed.':
@@ -3988,8 +3954,6 @@ export const SETTINGS_LOCALES: Record<
     Shortcuts: 'Skróty',
     'Combinations with Control + Option are not accepted: they belong to VoiceOver.':
       'Kombinacje z Control + Option nie są akceptowane: należą do VoiceOver.',
-    'Puts the keyboard in the panel: on the approval card, if there is one.':
-      'Przenosi klawiaturę do panelu: na kartę zgody, jeśli jest.',
     'Esc twice, from any app. This one is fixed.':
       'Esc dwa razy, z dowolnej aplikacji. Ten jest stały.',
     'I could not load these settings.': 'Nie udało się wczytać tych ustawień.',
@@ -4220,8 +4184,6 @@ export const SETTINGS_LOCALES: Record<
     Shortcuts: 'Клавіші швидкого доступу',
     'Combinations with Control + Option are not accepted: they belong to VoiceOver.':
       'Комбінації з Control + Option не приймаються: вони належать VoiceOver.',
-    'Puts the keyboard in the panel: on the approval card, if there is one.':
-      'Переносить клавіатуру в панель: на картку схвалення, якщо вона є.',
     'Esc twice, from any app. This one is fixed.':
       'Двічі Esc із будь-якого застосунку. Це фіксоване поєднання.',
     'I could not load these settings.': 'Не вдалося завантажити ці налаштування.',

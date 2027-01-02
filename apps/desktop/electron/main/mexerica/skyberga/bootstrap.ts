@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 557] -- Skyberga's features share the panel lifecycle. */
+/* eslint max-lines: ["error", 602] -- Skyberga's features share the panel lifecycle. */
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { BrowserWindow, dialog, globalShortcut, ipcMain, powerMonitor, session } from 'electron'
@@ -22,6 +22,7 @@ import { createQuickHostHooks } from './quick-host.ts'
 import { createNumbersHost } from './numbers/host.ts'
 import { HUD_URL, createSkybergaHudWindow } from './hud-window.ts'
 import { createReadyWindow } from './ready-window.ts'
+import { acceleratorOf, createMenuHost } from './menu-host.ts'
 import { markAuxiliaryWindow } from '../auxiliary-windows.ts'
 import { createIdleStop } from './idle-stop.ts'
 import { slidesIn } from './slides-in.ts'
@@ -51,18 +52,24 @@ import { desktopEngineStatus } from './engine-status.ts'
 import { toElectron } from './windows-places.ts'
 import { wireWatch } from './watch/wire.ts'
 import type { PanelState } from './desktop-session.ts'
+import type { AppWindows } from './menu-host.ts'
+import type { JevKeyStatus } from '../../../../../../packages/skyberga/src/v1.3.ts'
+import type { SkybergaSettingsPatch } from './settings-wire.ts'
 import type { TrustedFrame } from './ipc.ts'
 import type { WebContents } from 'electron'
 const partition = 'skyberga-hud'
 
-export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
+export function startSkyberga({
+  stopLive,
+  windows,
+}: { stopLive?: () => void; windows?: AppWindows } = {}) {
   if (!skybergaEnabled()) return
   const state: PanelState = { closed: false, source: null, binding: null, measured: false }
   const core = createDesktopSession(state)
 
   if (!core) return
   const { runtime, controller, driver, overlay, pointing } = core
-  const { connected, stop, values, pane, active, decision } = core
+  const { connected, stop, values, on, pane, active, decision } = core
   let activation = 0
   let accelerator: string | undefined
   const idle = createIdleStop(stop)
@@ -151,16 +158,33 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
 
       return panel
     },
-    // Signed out, nobody has settings to read.
-    () =>
-      !state.closed &&
-      authSession.context().userId !== null &&
-      values().enabled &&
-      !controller.grant(),
+    () => on() && !controller.grant(),
   )
 
   state.ready = ready
-  const availability = registerAvailability(core, appUrl, ready)
+  // Beside the clock of the Mac, where the shortcut may also be taken for good.
+  const menu =
+    process.platform === 'darwin' && windows
+      ? createMenuHost(core, state, {
+          windows,
+          change: (patch) => change(patch),
+          focus: () => focusPanel(true),
+        })
+      : undefined
+
+  state.settled = menu?.opened
+  const availability = registerAvailability(
+    core,
+    appUrl,
+    {
+      show: () => ready.show(),
+      giveUp() {
+        ready.giveUp()
+        menu?.refused()
+      },
+    },
+    menu?.asked,
+  )
   const offIpc = registerSkybergaIpc(ipcMain, controller, trusted)
   const settingsFrame = (sender: WebContents) => {
     const frame = trusted(sender)
@@ -206,6 +230,37 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
   const manageKey = keyDialog(core.keychain, openCredentialDialog)
 
   serveAppAssets(panelProtocol)
+  /** What the person chose, in Settings or in the menu bar. */
+  const change = async (
+    { windowWatch, cornerBrowser, menuBar, ...patch }: SkybergaSettingsPatch,
+    status?: JevKeyStatus,
+  ) => {
+    if (windowWatch !== undefined) watch?.setting(windowWatch)
+    if (cornerBrowser !== undefined) corner.setSetting(cornerBrowser)
+    if (patch.enabled === false || patch.quick || patch.userApps) void core.ink.clear('session')
+
+    const saved = core.prefs.update(core.account(), ownDecisionPatch(patch, decision), status)
+
+    if (!saved.enabled || patch.liveConsent === false || patch.liveConfig) live.revoke?.()
+    else if (patch.userApps || patch.quick) live.recheck?.()
+    if (!saved.enabled) {
+      activation++
+      stop()
+      stopLive?.()
+    } else if (!saved.allowAct && isExecutionMode(controller.grant()?.mode)) stop()
+    else if ('source' in patch || 'consent' in patch || 'openrouterModel' in patch)
+      controller.refreshDecisionSettings()
+    if (menuBar !== undefined) core.prefs.menuBar(core.account(), menuBar)
+    if (patch.shortcuts || patch.enabled !== undefined) bindShortcut()
+    voice.changed()
+    ready.rest()
+    menu?.refresh()
+    if (core.speech.off()) core.speech.stop()
+    requests?.changed()
+    if (patch.liveConfig || patch.liveConsent !== undefined || patch.liveCapCents !== undefined)
+      state.hud?.win.webContents.mainFrame.send(SETTINGS_IPC.liveChange)
+  }
+
   const settings = registerSkybergaSettingsIpc(ipcMain, {
     protocol: panelProtocol,
     look: core.sight,
@@ -217,34 +272,16 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
     controller,
     keychain: core.keychain,
     load: async () => {
-      const settings = { ...values(), ...watch?.settings(), ...corner.settings() }
+      const settings = {
+        ...values(),
+        ...watch?.settings(),
+        ...corner.settings(),
+        ...(menu && { menuBar: core.prefs.menuBar(core.account()) }),
+      }
 
       return { ...settings, decision: decision() }
     },
-    update: async (_, { windowWatch, cornerBrowser, ...patch }, status) => {
-      if (windowWatch !== undefined) watch?.setting(windowWatch)
-      if (cornerBrowser !== undefined) corner.setSetting(cornerBrowser)
-      if (patch.enabled === false || patch.quick || patch.userApps) void core.ink.clear('session')
-
-      const saved = core.prefs.update(core.account(), ownDecisionPatch(patch, decision), status)
-
-      if (!saved.enabled || patch.liveConsent === false || patch.liveConfig) live.revoke?.()
-      else if (patch.userApps || patch.quick) live.recheck?.()
-      if (!saved.enabled) {
-        activation++
-        stop()
-        stopLive?.()
-      } else if (!saved.allowAct && isExecutionMode(controller.grant()?.mode)) stop()
-      else if ('source' in patch || 'consent' in patch || 'openrouterModel' in patch)
-        controller.refreshDecisionSettings()
-      if (patch.shortcuts) bindShortcut()
-      voice.changed()
-      ready.rest()
-      if (core.speech.off()) core.speech.stop()
-      requests?.changed()
-      if (patch.liveConfig || patch.liveConsent !== undefined || patch.liveCapCents !== undefined)
-        state.hud?.win.webContents.mainFrame.send(SETTINGS_IPC.liveChange)
-    },
+    update: (_, patch, status) => change(patch, status),
     openCredential: openCredentialDialog,
     manageDecisionKey: scopedKeyDialog(manageKey, core.account, desktopFeatures.jev),
     pickApp: () => pickMacProtectedApp(dialog),
@@ -407,21 +444,22 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
   function bindShortcut() {
     if (accelerator) globalShortcut.unregister(accelerator)
     accelerator = undefined
-    if (!state.binding || state.closed || !values().enabled) return
+    // With the menu bar the shortcut also opens it, so it is heard with no session too.
+    if ((!state.binding && !menu) || !on()) return
     const keys = { ctrl: 'control', shift: 'shift', alt: 'option', mod: 'command' } as const
     const chord = values().shortcuts.pointAndAsk.split('+')
 
     if (
+      state.binding &&
       chord.every((key): key is keyof typeof keys => Object.hasOwn(keys, key)) &&
       !(chord.includes('ctrl') && chord.includes('alt'))
     )
       runtime.guard.setChord(chord.map((key) => keys[key]))
-    const shortcut = values()
-      .shortcuts.focusHud.replace('mod', 'CommandOrControl')
-      .replace('ctrl', 'Control')
+    const shortcut = acceleratorOf(values().shortcuts.focusHud)
 
     try {
-      if (globalShortcut.register(shortcut, () => focusPanel(true))) accelerator = shortcut
+      if (globalShortcut.register(shortcut, menu?.open ?? (() => focusPanel(true))))
+        accelerator = shortcut
     } catch {
       /* An unavailable accelerator never grants focus. */
     }
@@ -448,6 +486,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
     overlay.render(snapshot, expiresAt, points),
   )
   const offHud = controller.subscribe((snapshot) => {
+    menu?.refresh()
     if (snapshot.state === 'stopped') {
       voice.refresh()
       core.speech.stop()
@@ -508,8 +547,13 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
   const offAuth = authSession.subscribe(() => {
     stop()
     ready.rest()
+    bindShortcut()
+    menu?.refresh()
   })
   const offAccess = onComputerAccessRevoked(join(core.dir, 'local-runtime'), stop)
+
+  bindShortcut()
+  menu?.refresh()
 
   return {
     async dispose() {
@@ -517,6 +561,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
       state.closed = true
       stopLive?.()
       ready.drop()
+      menu?.dispose()
       bar.dispose()
       corner.dispose()
       for (const off of [detach, offAuth, offAccess]) off()

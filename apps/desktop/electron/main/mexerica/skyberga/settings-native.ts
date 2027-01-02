@@ -186,6 +186,7 @@ export async function settingsView(
     listenWhilePointing: values.listenWhilePointing,
     ...(typeof values.windowWatch === 'boolean' && { windowWatch: values.windowWatch }),
     ...(typeof values.cornerBrowser === 'boolean' && { cornerBrowser: values.cornerBrowser }),
+    ...(typeof values.menuBar === 'boolean' && { menuBar: values.menuBar }),
     ...(values.openrouterModel !== undefined && { openrouterModel: values.openrouterModel }),
     decision: values.decision,
     shortcuts: values.shortcuts,

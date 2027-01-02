@@ -149,6 +149,7 @@ export function preferences(dir: string) {
     windowWatch: (account: string, setting?: boolean) => feature(account, 'window-watch', setting),
     cornerBrowser: (account: string, setting?: boolean) =>
       feature(account, 'corner-browser', setting),
+    menuBar: (account: string, setting?: boolean) => feature(account, 'menu-bar', setting),
     /** Act for who never chose one. */
     mode(account: string): SessionMode {
       load(account)

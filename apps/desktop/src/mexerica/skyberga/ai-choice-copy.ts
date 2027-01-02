@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import type { SkyLanguage } from './copy.ts'
+import type { Locale as SkyLanguage } from '../../i18n/languages.ts'
 
 const copy = {
   en: ['Skyberga AI', 'Fast', 'Agent AI', 'In use', 'Using the Agent AI: no fast AI is available.'],

@@ -1,10 +1,10 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { BrowserWindow, ipcMain } from 'electron'
 
-import { AVAILABILITY_IPC, CHAT_IPC, OPENING_IPC } from './host-wire.ts'
+import { ASKED_IPC, AVAILABILITY_IPC, CHAT_IPC, OPENING_IPC } from './host-wire.ts'
 
 import type { createDesktopSession } from './desktop-session.ts'
-import type { Availability } from './host-wire.ts'
+import type { Asked, Availability } from './host-wire.ts'
 import type { IpcMainInvokeEvent, WebContents } from 'electron'
 
 type CloudCheck = {
@@ -44,6 +44,8 @@ export function registerAvailability(
   appUrl: () => string,
   /** The pill shows itself at the click, while the server is asked, and goes if nothing opens. */
   pill: { show: () => void; giveUp: () => void },
+  /** What the menu bar or the shortcut wants from the window that asks. */
+  asked: () => Asked | null = () => null,
 ) {
   /** Why each window's last start was refused, so the answer does not wait on the server twice. */
   const refused = new WeakMap<WebContents, Availability>()
@@ -63,6 +65,7 @@ export function registerAvailability(
     return core.controller.grant() ? 'busy' : null
   }
 
+  ipcMain.handle(ASKED_IPC, (event) => (windowOf(event) ? asked() : null))
   ipcMain.handle(OPENING_IPC, (event) => {
     if (windowOf(event) && !inTheWay()) pill.show()
   })
@@ -116,6 +119,7 @@ export function registerAvailability(
       ipcMain.removeHandler(AVAILABILITY_IPC)
       ipcMain.removeHandler(CHAT_IPC)
       ipcMain.removeHandler(OPENING_IPC)
+      ipcMain.removeHandler(ASKED_IPC)
     },
   }
 }

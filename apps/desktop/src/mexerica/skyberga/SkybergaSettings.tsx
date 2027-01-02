@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint max-lines: ["error", 312] -- Every switch of Skyberga, in one page. */
 import { useContext, useEffect, useRef, useState } from 'react'
 
 import { Switch } from '../../components/ui/Switch'
@@ -214,6 +215,21 @@ export function SkybergaSettings({ bridge, saved: requests, notes, initial }: Se
             }
           />
         ))}
+        {settings.menuBar !== undefined && (
+          <SettingsRow
+            label={sky('Show in the menu bar')}
+            description={sky('What it is doing and its main choices, beside the clock.')}
+            muted={off}
+            control={
+              <Switch
+                checked={settings.menuBar}
+                disabled={off}
+                label={sky('Show in the menu bar')}
+                onChange={(menuBar) => save({ menuBar })}
+              />
+            }
+          />
+        )}
         {settings.cornerBrowser !== undefined && (
           <SettingsRow
             label={sky('Corner browser')}

@@ -28,7 +28,7 @@ mock.module('../../components/agent/panel/useVoiceDictation', () => ({
 const { createRoot } = await import('react-dom/client')
 const { createSkybergaPreloadApi } = await import('../../../electron/preload-parts/skyberga.ts')
 const { SETTINGS_IPC } = await import('../../../electron/main/mexerica/skyberga/settings-wire.ts')
-const { AVAILABILITY_IPC, CHAT_IPC } =
+const { ASKED_IPC, AVAILABILITY_IPC, CHAT_IPC } =
   await import('../../../electron/main/mexerica/skyberga/host-wire.ts')
 const { SKYBERGA_IPC } = await import('../../../../../packages/skyberga/src/v1.3.ts')
 const { skybergaFixtures } = await import('../../../../../packages/skyberga/src/fixtures.ts')
@@ -41,6 +41,8 @@ let chat: { refused: string } | undefined
 let bridgeUp: boolean
 let grants: { screen: boolean; accessibility: boolean }
 let runtime: (() => void) | undefined
+let asked: string | null
+let nudge: (() => void) | undefined
 const starts: unknown[] = []
 const app: string[] = []
 const roots: ReturnType<typeof createRoot>[] = []
@@ -51,6 +53,8 @@ beforeEach(() => {
   bridgeUp = true
   grants = { screen: true, accessibility: true }
   runtime = undefined
+  asked = null
+  nudge = undefined
   for (const list of [starts, app]) list.length = 0
   Object.assign(dom, {
     mexericaSkyberga: createSkybergaPreloadApi(
@@ -59,6 +63,13 @@ beforeEach(() => {
           if (!bridgeUp) throw new Error('No handler registered')
           if (channel === SETTINGS_IPC.load) return { ...DEFAULT_SETTINGS, enabled: true }
           if (channel === AVAILABILITY_IPC) return state
+          if (channel === ASKED_IPC) {
+            const now = asked
+
+            asked = null
+
+            return now
+          }
           if (channel === CHAT_IPC) return chat ?? { conversationId: 'own' }
           if (channel !== SKYBERGA_IPC.command) return null
           starts.push(command)
@@ -66,7 +77,9 @@ beforeEach(() => {
 
           return { ok: false, error: state === 'busy' ? 'busy_session' : 'policy_denied' }
         },
-        on: () => undefined,
+        on: (channel: string, listener: (event: unknown, value: unknown) => void) => {
+          if (channel === ASKED_IPC) nudge = () => listener({}, null)
+        },
         removeListener: () => undefined,
       },
       true,
@@ -142,6 +155,29 @@ test('each cause has its own text and its own step', async () => {
   assert.equal(texts.has(null), false)
   await view.press()
   assert.deepEqual(app, ['restart'])
+})
+
+test('what the menu bar asks for happens here, also when this window was not open yet', async () => {
+  const sections: unknown[] = []
+  const heard = (event: unknown) => void sections.push((event as { detail: unknown }).detail)
+  const el = dom.document.createElement('div')
+  const root = createRoot(el as unknown as HTMLElement)
+
+  dom.addEventListener('mexerica:open-settings', heard as never)
+  roots.push(root)
+  asked = 'open'
+  await act(async () => root.render(createElement(SkybergaControl, { teamId: 'team' })))
+  assert.equal(starts.length, 1, 'asked before the window was there')
+  await act(async () => nudge?.())
+  assert.equal(starts.length, 1, 'a nudge with nothing asked does nothing')
+  asked = 'open'
+  await act(async () => nudge?.())
+  assert.equal(starts.length, 2)
+  asked = 'settings'
+  await act(async () => nudge?.())
+  assert.equal(starts.length, 2)
+  assert.equal(sections.length, 1)
+  dom.removeEventListener('mexerica:open-settings', heard as never)
 })
 
 test('the network drops and comes back: the notice clears itself and nothing is sent', async () => {

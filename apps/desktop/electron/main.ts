@@ -307,7 +307,8 @@ app
     registerAppProtocolHandler()
     registerOwnProcesses(() => app.getAppMetrics().map((metric) => metric.pid))
     registerOwnOrigins(appWebOrigins)
-    if (skybergaEnabled()) skyberga = startSkyberga()
+    if (skybergaEnabled())
+      skyberga = startSkyberga({ windows: { last: focusedAppWindow, show: showMainWindow } })
     // Before any window exists: web-contents-created only fires for contents created
     // after registration, or the first window never gets the will-attach-webview hook.
     initBrowserSessionGuards()

@@ -1,13 +1,15 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import {
+  ASKED_IPC,
   CHAT_IPC,
   OPENING_IPC,
   REPLY_IPC,
+  isAsked,
   isOpenedChat,
   isPanelReply,
 } from '../main/mexerica/skyberga/host-wire.ts'
 
-import type { OpenedChat, PanelReply } from '../main/mexerica/skyberga/host-wire.ts'
+import type { Asked, OpenedChat, PanelReply } from '../main/mexerica/skyberga/host-wire.ts'
 
 type Ipc = { invoke: (channel: string, ...args: unknown[]) => Promise<unknown> }
 type Listen = <T>(
@@ -27,6 +29,23 @@ export const createChatBridge = (ipc: Ipc, listen: Listen) => ({
       return isOpenedChat(value) ? value : { refused: 'failed' }
     } catch {
       return { refused: 'bridge' }
+    }
+  },
+  /** From the menu bar or the shortcut, also what was asked before this window was there to hear. */
+  onAsked(listener: (asked: Asked) => void) {
+    let on = true
+    const ask = () =>
+      void ipc.invoke(ASKED_IPC).then(
+        (asked) => on && isAsked(asked) && listener(asked),
+        () => undefined,
+      )
+    const off = listen((v): v is null => v === null, ask, ASKED_IPC)
+
+    ask()
+
+    return () => {
+      on = false
+      off()
     }
   },
   onReply: (listener: (reply: PanelReply | null) => void) =>

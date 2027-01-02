@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 374] -- Both ways a request leaves the panel stay side by side. */
+/* eslint max-lines: ["error", 379] -- Both ways a request leaves the panel stay side by side. */
 import { ipcMain } from 'electron'
 
 import { raiseWindow } from '../../../window-raise.ts'
@@ -189,6 +189,7 @@ export function registerPanelHost(
   let checking: string | undefined
 
   state.barMoved = showBar
+  state.voice = () => hooks?.voice?.(liveHere())
 
   // Only the two current main frames can exchange these messages. The isolated HUD
   // has no account API, microphone permission, or way to target another conversation.
@@ -357,8 +358,11 @@ export function registerPanelHost(
     if (![size.width, size.height].every((n) => Number.isFinite(n) && n > 0)) return
     panel.resizeContent({ width: size.width, height: size.height })
     if (waits) return
+    const first = !state.measured
+
     state.measured = true
     if (state.binding) panel.setClickThrough(false)
+    if (first) state.settled?.()
   })
 
   return () => {
@@ -368,6 +372,7 @@ export function registerPanelHost(
     offHalt()
     offLive?.()
     state.barMoved = undefined
+    state.voice = undefined
     ipcMain.removeHandler(HOST_IPC)
     ipcMain.removeHandler(SETTINGS_IPC.resize)
   }

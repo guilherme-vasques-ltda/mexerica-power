@@ -15,7 +15,11 @@ export function Shortcuts({
   save: (patch: SkybergaSettingsPatch) => void
 }) {
   const point = { combo: settings.shortcuts.pointAndAsk, name: sky('Point and Ask') }
-  const focus = { combo: settings.shortcuts.focusHud, name: sky('Bring focus to Skyberga') }
+  // On the Mac the same keys also open it.
+  const focus = {
+    combo: settings.shortcuts.focusHud,
+    name: sky(pcPanel ? 'Bring focus to Skyberga' : 'Open Skyberga'),
+  }
 
   return (
     <SettingsCard
@@ -46,7 +50,9 @@ export function Shortcuts({
         description={
           pcPanel
             ? undefined
-            : sky('Puts the keyboard in the panel: on the approval card, if there is one.')
+            : sky(
+                'Opens the pill, ready to write. With a question waiting, it goes to the question.',
+              )
         }
         muted={off}
         control={

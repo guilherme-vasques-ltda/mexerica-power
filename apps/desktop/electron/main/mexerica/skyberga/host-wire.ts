@@ -24,6 +24,10 @@ import type { VoiceErrorCode } from '../../../../../../packages/skyberga/src/qui
 export const HOST_IPC = 'skyberga:v2:host'
 export const INK_STATE_IPC = 'skyberga:v2:ink-state'
 export const BAR_IPC = 'skyberga:v2:bar'
+/** Main nudges the app's window with it, which then asks what the menu bar or the shortcut wants. */
+export const ASKED_IPC = 'skyberga:v2:asked'
+export type Asked = 'open' | 'settings'
+export const isAsked = (v: unknown): v is Asked => v === 'open' || v === 'settings'
 export const AVAILABILITY_IPC = 'skyberga:v2:availability'
 export const CHAT_IPC = 'skyberga:v2:chat'
 export const OPENING_IPC = 'skyberga:v2:opening'

@@ -11,7 +11,7 @@ import { offerOpen } from './opener.ts'
 import { OpenNotice } from './OpenNotice'
 import { useOpenNotice } from './useOpenNotice.ts'
 
-import type { HostEvent } from '../../../electron/main/mexerica/skyberga/host-wire.ts'
+import type { Asked, HostEvent } from '../../../electron/main/mexerica/skyberga/host-wire.ts'
 import type { DesktopBridge } from './desktop-bridge.ts'
 
 /**
@@ -123,7 +123,8 @@ function Control({ teamId, bridge }: { bridge: DesktopBridge; teamId: string }) 
 
       // On from the start, so this may be the first time it needs what macOS has to allow.
       if (result.ok) {
-        await permission.check()
+        // Asked for from the menu bar, this window may be behind everything else.
+        if (await permission.check()) window.focus()
 
         return
       }
@@ -136,8 +137,13 @@ function Control({ teamId, bridge }: { bridge: DesktopBridge; teamId: string }) 
     }
   }
   const openFromIcon = useStableCallback(open)
+  const answer = useStableCallback((asked: Asked) => {
+    if (asked === 'open') void open()
+    else requestSettingsSection(SKYBERGA_SECTION)
+  })
 
   useEffect(() => offerOpen(openFromIcon), [openFromIcon])
+  useEffect(() => host.onAsked(answer), [host, answer])
 
   async function reconnect() {
     await window.api.mexericaConnectComputer().catch(() => undefined)

@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 435] -- The Skyberga wiring stays in one place. */
+/* eslint max-lines: ["error", 443] -- The Skyberga wiring stays in one place. */
 import { join } from 'node:path'
 import { app, clipboard, screen } from 'electron'
 import { abortChat } from '../../../agent/chat-abort.ts'
@@ -66,6 +66,7 @@ import { toElectron } from './windows-places.ts'
 import type { SkybergaGrant, DecisionConfig } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { createSkybergaHudWindow } from './hud-window.ts'
 import type { createReadyWindow } from './ready-window.ts'
+import type { VoiceState } from '../../../../../../packages/skyberga/src/voice-state.ts'
 import type { Binding } from './session-link.ts'
 import type { BrowserWindow } from 'electron'
 export type PanelState = {
@@ -85,6 +86,10 @@ export type PanelState = {
   away?: () => boolean
   /** The microphone is open for the person, without the button. */
   hears?: () => boolean
+  /** The one state every screen shows. */
+  voice?: () => VoiceState | undefined
+  /** The pill on the screen has its size. */
+  settled?: () => void
   measured: boolean
 }
 export const appUrl = () =>
@@ -116,6 +121,8 @@ export function createDesktopSession(state: PanelState) {
 
     return { ...saved, allowAct: desktopFeatures.act && saved.allowAct }
   }
+  /** Somebody is signed in with Skyberga on. Signed out, nobody has settings to read. */
+  const on = () => !state.closed && authSession.context().userId !== null && values().enabled
   const addressed = createAddressed()
   const purchase = createPurchase(
     () => runtime.controller.grant()?.sessionId,
@@ -418,6 +425,7 @@ export function createDesktopSession(state: PanelState) {
     screenAllowed: () => access('screen'),
     appsAllowed: () => access('apps'),
     values,
+    on,
     prefs,
     account,
     keychain,

@@ -125,6 +125,16 @@ test('the corner browser switch is independent and is absent when main does not 
   assert.equal(bridge.current().enabled, true)
 })
 
+test('the icon in the menu bar can be hidden and shown, where there is one', async () => {
+  const without = await mount(ON)
+  const { toggle, click, bridge } = await mount({ ...ON, menuBar: false })
+
+  assert.equal(without.toggle('Show in the menu bar'), null)
+  await click(toggle('Show in the menu bar'))
+  assert.equal(toggle('Show in the menu bar').getAttribute('aria-checked'), 'true')
+  assert.equal(bridge.current().menuBar, true)
+})
+
 test('with Skyberga off the rest is disabled but still readable', async () => {
   const { container, toggle, button, click, bridge } = await mount()
 
@@ -153,10 +163,7 @@ test('the shortcuts show their defaults, and Pause everything is fixed', async (
     (s) => s.getAttribute('aria-label'),
   )
 
-  assert.deepEqual(names, [
-    'Shortcut for Point and Ask: ⌃⇧',
-    'Shortcut for Bring focus to Skyberga: ⌃⇧Space',
-  ])
+  assert.deepEqual(names, ['Shortcut for Point and Ask: ⌃⇧', 'Shortcut for Open Skyberga: ⌃⇧Space'])
   assert.ok(within(recorder('Point and Ask'), 'Change'))
   assert.equal(within(recorder('Pause everything'), 'Change'), undefined)
   assert.match(
@@ -222,7 +229,7 @@ test('the recorder says why other combinations are refused', async () => {
       ['Shift', 'ShiftLeft', 'ctrl shift'],
       [' ', 'Space', 'ctrl shift'],
     ]),
-    'Already in use by “Bring focus to Skyberga”.',
+    'Already in use by “Open Skyberga”.',
   )
   assert.equal(within(row, 'Save')?.disabled, true)
 })
