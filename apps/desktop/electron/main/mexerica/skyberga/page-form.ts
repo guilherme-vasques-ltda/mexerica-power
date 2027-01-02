@@ -12,8 +12,8 @@ import type { WorkStep } from './work-step.ts'
 type Node = AxSnapshot['nodes'][number]
 type Called = (selector: NonNullable<WorkStep['selector']>) => readonly Node[]
 
-/** The field, the options chosen and the button, by the names the page gives them. */
-export type FormShown = { field: string; picks: string[]; button: string }
+/** The field, the options chosen, the boxes ticked and the button, by the names the page gives. */
+export type FormShown = { field: string; options: string[]; ticked: string[]; button: string }
 
 const OPTION = /^AX(?:RadioButton|CheckBox)$/u
 /** What else holds a choice that goes with a form, and that its question has no line for. */
@@ -57,11 +57,13 @@ export function pageForm(snapshot: AxSnapshot, area: ReadonlySet<number>, called
     return plain(node) && !fake ? node.on : ('tab' as const)
   }
   /**
-   * The options of the page that are chosen, by name, whoever chose them. Null when something else
-   * of it holds a text or a choice, which would go with the form without being in the question.
+   * The options of the page that are chosen and its boxes that are ticked, by name, whoever did
+   * it. Null when something else of it holds a text or a choice, which would go with the form
+   * without being in the question.
    */
   const chosen = (box: Node) => {
-    const names: string[] = []
+    const options: string[] = []
+    const ticked: string[] = []
 
     for (const node of snapshot.nodes) {
       // The arrows of a field for a number are part of that field.
@@ -79,10 +81,12 @@ export function pageForm(snapshot: AxSnapshot, area: ReadonlySet<number>, called
 
       if (!OPTION.test(node.role) || node.on === false || tab) continue
       if (node.on !== true || !plain(node) || !nameOf(node)) return null
+      const names = node.role === 'AXRadioButton' ? options : ticked
+
       names.push(nameOf(node))
     }
 
-    return names
+    return { options, ticked }
   }
 
   return {
@@ -105,7 +109,7 @@ export function pageForm(snapshot: AxSnapshot, area: ReadonlySet<number>, called
       if (!picks.length || picks.some((pick) => option(pick) !== true)) return null
       const all = chosen(box)
 
-      return all && { field: fieldName(box), picks: all, button: nameOf(press) }
+      return all && { field: fieldName(box), ...all, button: nameOf(press) }
     },
   }
 }

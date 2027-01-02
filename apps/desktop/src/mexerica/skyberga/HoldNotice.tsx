@@ -81,6 +81,36 @@ function MessageText({ text }: { text: string }) {
   )
 }
 
+/** What each line of a form of one field is, after the field with its text. */
+const FORM_LINES = [null, 'Option: {name}', 'Ticked: {name}', 'Button: {name}'] as const
+
+/** All that a form of one field takes, a line for each thing, as the page has it. */
+function FormLines({ text }: { text: string }) {
+  const lines = text.split('\n')
+  // A name with a line break of its own leaves no telling which line is which: shown as it came.
+  const known = lines.length === FORM_LINES.length
+
+  return (
+    <p
+      data-bar-message
+      data-bar-form
+      className="whitespace-pre-wrap break-words text-[13px] leading-[18px] text-secondary"
+    >
+      {lines.map((line, at) => {
+        const label = known ? FORM_LINES[at] : null
+
+        return (
+          line && (
+            <span key={at} dir="auto" className="block">
+              {label ? sky(label, { name: line }) : line}
+            </span>
+          )
+        )
+      })}
+    </p>
+  )
+}
+
 function answerAt(button: HTMLButtonElement | null) {
   if (!button || button.disabled || document.visibilityState !== 'visible') return null
   const bar = button.closest('[data-skyberga-bar]')
@@ -161,14 +191,7 @@ export function HoldNotice({ ending, answer }: Props) {
         )}
       </p>
       {message && what === 'form' ? (
-        <p
-          data-bar-message
-          data-bar-form
-          dir="auto"
-          className="whitespace-pre-wrap break-words text-[13px] leading-[18px] text-secondary"
-        >
-          {message}
-        </p>
+        <FormLines text={message} />
       ) : (
         message && <MessageText key={id} text={message} />
       )}

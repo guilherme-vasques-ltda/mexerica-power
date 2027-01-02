@@ -131,18 +131,24 @@ export async function oneField(
 }
 
 /**
- * What the question of such a form shows: the field with the text read from it, the options and
- * the button, one to a line. `mark` is for all of it, and null when it cannot be shown whole, as
- * when the field also holds something that is not text.
+ * What the question of such a form shows: the field with the text read from it, the options
+ * chosen, the boxes ticked and the button. Always these four lines, one of them empty when the page
+ * has none of it, so that the bar can say what each one is. `mark` is for all of it, and null when
+ * it cannot be shown whole, as when the field also holds something that is not text.
  */
-export function formMessage({ field, picks, button }: FormShown, read: MessageShown): MessageShown {
+export function formMessage(
+  { field, options, ticked, button }: FormShown,
+  read: MessageShown,
+): MessageShown {
   const text = read.message
 
   if (typeof text !== 'string' || read.mark === null || read.partial || text.includes('\n'))
     return { mark: null }
-  const message = [`${field}: ${text}`, picks.join(' · '), button].join('\n')
+  const lines = [`${field}: ${text}`, options.join(' · '), ticked.join(' · '), button]
+  const message = lines.join('\n')
 
   if (Array.from(message).length > FORM_MAX || !isShownMessage(message)) return { mark: null }
+  const all = [field, read.mark, options, ticked, button]
 
-  return { message, mark: textFingerprint(JSON.stringify([field, read.mark, picks, button])) }
+  return { message, mark: textFingerprint(JSON.stringify(all)) }
 }

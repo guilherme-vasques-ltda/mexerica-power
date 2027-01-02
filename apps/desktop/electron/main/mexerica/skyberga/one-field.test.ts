@@ -112,7 +112,8 @@ async function run(calls: object[][], page: Page = {}) {
 const FIELD = type('Matrícula', '12345')
 const PICK = click('AXRadioButton', 'março')
 const SEND = send('Emitir')
-const SHOWN = 'Matrícula: 12345\nmarço\nEmitir'
+// The field with its text, the options chosen, the boxes ticked and the button: always four lines.
+const SHOWN = 'Matrícula: 12345\nmarço\n\nEmitir'
 const refused = { asks: [], tos: [], sent: [], reason: 'recipient_unknown' }
 
 test('one field and an option go after a yes to a question that shows all of it', async () => {
@@ -130,7 +131,7 @@ test('one field and an option go after a yes to a question that shows all of it'
   const box = { option: { role: 'AXCheckBox', label: 'Aceito os termos' } }
   const ticked = await run([[FIELD, click('AXCheckBox', 'Aceito os termos'), SEND]], box)
 
-  assert.deepEqual(ticked.asks, ['Matrícula: 12345\nAceito os termos\nEmitir'])
+  assert.deepEqual(ticked.asks, ['Matrícula: 12345\n\nAceito os termos\nEmitir'])
   assert.deepEqual(ticked.sent, ['12345,Aceito os termos'])
 })
 
@@ -308,7 +309,7 @@ test('an option no longer chosen by the time of the send, or of the yes, sends n
 
 test('every option chosen on the page is in the question, whoever chose it', async () => {
   const copy = { role: 'AXCheckBox', label: 'Enviar cópia a todos', on: true }
-  const both = 'Matrícula: 12345\nEnviar cópia a todos · março\nEmitir'
+  const both = 'Matrícula: 12345\nmarço\nEnviar cópia a todos\nEmitir'
   const before = await run([[FIELD, PICK, SEND]], { boxes: [copy] })
 
   assert.deepEqual([before.asks, before.sent], [[both], ['12345,Enviar cópia a todos,março']])
