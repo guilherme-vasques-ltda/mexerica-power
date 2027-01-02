@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint max-lines: ["error", 317] -- One window, with every way it is shown and placed. */
 import { createRequire } from 'node:module'
 import { isAbsolute } from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
@@ -30,6 +31,8 @@ type HudOptions = {
   partition?: string
   onInputScope: (scope: HudInputScope) => void
   onUnavailable?: (win: BrowserWindow) => void
+  /** Whether a step of Skyberga took the keyboard just now, and not the person. Null with no work in course. */
+  tookKeyboard?: () => Promise<boolean> | null
   /** Main obtains cursor positions in Electron screen coordinates (DIP). */
   cursor?: () => Point
   workArea?: (bounds: Rectangle) => Rectangle | undefined
@@ -206,6 +209,20 @@ export function createSkybergaHudWindow(
   win.on('resize', updateInputScope)
   win.on('focus', updateInputScope)
   win.on('blur', () => {
+    const took = focus === 'composer' ? options.tookKeyboard?.() : null
+
+    // The keyboard comes back first: a letter typed while asking would go to the other app.
+    if (took) {
+      win.focus()
+      updateInputScope()
+      void took.then((hers) => {
+        if (focus !== 'composer' || win.isDestroyed()) return
+        // Without the keyboard the pill has to say so, or a key typed elsewhere would count as its own.
+        if (!hers || !win.isFocused()) setFocus('passive')
+      })
+
+      return
+    }
     focus = 'passive'
     focusedTicket = null
     if (!x11 && !win.isDestroyed()) letKeyboardGo(win, options.bar?.giveKeyboardBack)
