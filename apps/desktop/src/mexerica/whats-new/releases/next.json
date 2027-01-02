@@ -1403,6 +1403,32 @@
         "ur": "Desktop پر اطلاع اب **بھیجیں** کو نہیں ڈھانپتی: یہ پیغام کے خانے کے اوپر دکھائی دیتی ہے۔ سائن اِن ناکام ہونے کی اطلاع دوبارہ کوشش کرنے پر ہٹ جاتی ہے۔",
         "gn": "Desktop-pe, peteĩ marandu ndojaho’ivéima **Omondo**: ko’ág̃a opyta ñe’ẽmondo ryru ári. Pe he’íva ndaikatúi hague reike oho reñeha’ã jeývo."
       }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "On Desktop, the question before moving a conversation to another computer now appears only once, and a screen reader can reach its buttons.",
+        "pt-BR": "No Desktop, a pergunta antes de mudar uma conversa de computador agora aparece uma vez só, e o leitor de tela alcança os botões.",
+        "pt-PT": "No Desktop, a pergunta antes de mudar uma conversa de computador agora aparece só uma vez, e o leitor de ecrã chega aos botões.",
+        "es": "En Desktop, la pregunta antes de llevar una conversación a otro ordenador ahora aparece una sola vez, y el lector de pantalla llega a sus botones.",
+        "es-AR": "En Desktop, la pregunta antes de llevar una conversación a otra computadora ahora aparece una sola vez, y el lector de pantalla llega a sus botones.",
+        "fr": "Sur Desktop, la question posée avant de déplacer une conversation vers un autre ordinateur n’apparaît plus qu’une fois, et un lecteur d’écran atteint ses boutons.",
+        "it": "Su Desktop, la domanda prima di spostare una conversazione su un altro computer ora compare una sola volta, e lo screen reader raggiunge i pulsanti.",
+        "de": "Auf dem Desktop erscheint die Frage vor dem Umzug einer Unterhaltung auf einen anderen Computer jetzt nur noch einmal, und ein Screenreader erreicht ihre Schaltflächen.",
+        "pl": "W aplikacji na komputer pytanie przed przeniesieniem rozmowy na inny komputer pojawia się teraz tylko raz, a czytnik ekranu dociera do jego przycisków.",
+        "ru": "В приложении для компьютера вопрос перед переносом разговора на другой компьютер теперь появляется только один раз, и программа чтения с экрана видит его кнопки.",
+        "uk": "У програмі для комп’ютера запитання перед перенесенням розмови на інший комп’ютер тепер з’являється лише раз, і програма читання з екрана бачить його кнопки.",
+        "id": "Di Desktop, pertanyaan sebelum memindahkan percakapan ke komputer lain kini hanya muncul sekali, dan pembaca layar dapat menjangkau tombolnya.",
+        "ja": "デスクトップで、会話を別のパソコンに移す前の確認が一度だけ表示されるようになり、スクリーンリーダーでボタンを操作できます。",
+        "ko": "데스크톱에서 대화를 다른 컴퓨터로 옮기기 전의 확인 창이 이제 한 번만 나타나며, 화면 낭독기로 버튼을 사용할 수 있습니다.",
+        "zh-CN": "在桌面端，将对话移到另一台电脑前的确认现在只出现一次，屏幕阅读器可以找到其中的按钮。",
+        "zh-TW": "在桌面版，將對話移到另一台電腦前的確認現在只會出現一次，螢幕閱讀器可以找到其中的按鈕。",
+        "th": "ในแอปเดสก์ท็อป คำถามก่อนย้ายบทสนทนาไปคอมพิวเตอร์เครื่องอื่นจะปรากฏเพียงครั้งเดียว และโปรแกรมอ่านหน้าจอเข้าถึงปุ่มได้",
+        "hi": "डेस्कटॉप पर बातचीत को दूसरे कंप्यूटर पर ले जाने से पहले का सवाल अब सिर्फ़ एक बार आता है, और स्क्रीन रीडर उसके बटन तक पहुँच सकता है।",
+        "bn": "ডেস্কটপে কথোপকথন অন্য কম্পিউটারে নেওয়ার আগের প্রশ্নটি এখন একবারই আসে, আর স্ক্রিন রিডার তার বোতামগুলোতে পৌঁছাতে পারে।",
+        "ur": "ڈیسک ٹاپ پر گفتگو کو دوسرے کمپیوٹر پر لے جانے سے پہلے کا سوال اب صرف ایک بار آتا ہے، اور اسکرین ریڈر اس کے بٹنوں تک پہنچ سکتا ہے۔",
+        "gn": "Desktop-pe, porandu oñembohasa mboyve ñomongeta ambue computadora-pe osẽ peteĩ jey añoite, ha pantalla moñe’ẽha ohupyty umi botón."
+      }
     }
   ]
 }
