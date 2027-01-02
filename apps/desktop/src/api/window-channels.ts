@@ -23,6 +23,7 @@ import type {
   BotImportStart,
   BotImportTarget,
   BotTemplate,
+  BotTemplateChoice,
 } from './bot-import-types'
 
 /** Channels: places where people and agents talk. */
@@ -50,7 +51,7 @@ export type WindowChannelsApi = {
   agentChooseBotImport(
     target: BotImportStart,
     newCopy?: boolean | string,
-    template?: { id: string; version: string; name?: string },
+    template?: BotTemplateChoice,
   ): Promise<BotImportPreview | null>
   agentListBotTemplates(): Promise<BotTemplate[]>
   agentApplyBotImport(

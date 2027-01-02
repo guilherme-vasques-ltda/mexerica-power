@@ -20,6 +20,9 @@ const PROVIDER_NAMES: Record<string, string> = {
   notion: 'Notion',
   slack: 'Slack',
   google: 'Google Workspace',
+  sentry: 'Sentry',
+  grafana: 'Grafana',
+  betterstack: 'Better Stack',
 }
 
 type Fields = Record<string, unknown>
@@ -36,6 +39,7 @@ function readIntegration(item: unknown): BotTemplate['integrations'][number] | n
   if (typeof item.required !== 'boolean') return null
 
   return {
+    provider: item.provider,
     name: PROVIDER_NAMES[item.provider] ?? item.provider,
     required: item.required,
     reason: item.reason,
@@ -61,12 +65,20 @@ function readEntry(raw: unknown): BotTemplate | null {
   const integrations = raw.requirements.map(readIntegration)
 
   if (!card || integrations.includes(null)) return null
+  const routines = Array.isArray(raw.routines)
+    ? raw.routines.flatMap((item) =>
+        fields(item) && text(item.key, 64) && text(item.name, 200)
+          ? [{ key: item.key, name: item.name }]
+          : [],
+      )
+    : []
 
   return {
     ...card,
     official: raw.official === true,
     featured: raw.featured === true,
     integrations: integrations.filter((item) => item !== null),
+    routines,
   }
 }
 
@@ -78,8 +90,19 @@ export async function listBotTemplates(): Promise<BotTemplate[]> {
   return entries.map(readEntry).filter((entry): entry is BotTemplate => entry !== null)
 }
 
+type TemplateManifest = {
+  source?: { templateId?: unknown }
+  requirements?: { provider?: unknown; reason?: unknown }[]
+  bots?: { name?: unknown; schedules?: { key?: unknown; name?: unknown }[] }[]
+}
+
 /** The template as a Bot bundle ZIP, the format the import route reads. */
-export async function botTemplateBundle(id: string, name?: string): Promise<Buffer> {
+export async function botTemplateBundle(
+  id: string,
+  name?: string,
+  schedules?: Record<string, string>,
+  reasons?: Record<string, string>,
+): Promise<Buffer> {
   if (!KEY.test(id) || id.length > 64) throw new Error('This template is unavailable.')
   // Mexerica (MEP-1935): a complete package brings its skills too.
   const { botPackageBundle } = await import('../mexerica/bot-packages/bundle.ts')
@@ -89,15 +112,28 @@ export async function botTemplateBundle(id: string, name?: string): Promise<Buff
   const manifest = bundledBotTemplateManifest(id)
 
   if (!manifest) throw new Error('This template is unavailable.')
-  let parsed: { source?: { templateId?: unknown }; bots?: unknown[] }
+  let parsed: TemplateManifest
 
   try {
-    parsed = JSON.parse(manifest)
+    parsed = JSON.parse(manifest) as TemplateManifest
   } catch (cause) {
     throw new Error('This template could not be read.', { cause })
   }
-  if (parsed.source?.templateId !== id || parsed.bots?.length !== 1)
+  if (parsed.source?.templateId !== id || !parsed.bots || parsed.bots.length !== 1)
     throw new Error('This template could not be read.')
 
-  return Buffer.from(zipSync({ 'manifest.json': strToU8(manifest) }))
+  const bot = parsed.bots[0]!
+
+  if (name !== undefined) bot.name = name
+  for (const schedule of bot.schedules ?? []) {
+    if (typeof schedule.key === 'string' && schedules?.[schedule.key] !== undefined)
+      schedule.name = schedules[schedule.key]
+  }
+  for (const requirement of parsed.requirements ?? []) {
+    if (typeof requirement.provider === 'string' && reasons?.[requirement.provider] !== undefined)
+      requirement.reason = reasons[requirement.provider]
+  }
+  const body = name === undefined && !schedules && !reasons ? manifest : JSON.stringify(parsed)
+
+  return Buffer.from(zipSync({ 'manifest.json': strToU8(body) }))
 }

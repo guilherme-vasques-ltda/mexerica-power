@@ -8,11 +8,14 @@ import { LOCALES } from '../../i18n/languages.ts'
 
 import { searchable } from './contract.ts'
 import { localizePackageCard } from './packageLocales.ts'
+import { localizeTemplateCard } from './templateLocales.ts'
 
 import type { Locale } from '../../i18n/languages.ts'
+import type { BotTemplate } from '../../api/bot-import-types.ts'
 import type { BotPackageCard } from './contract.ts'
 
 const ROOT = join(import.meta.dirname, '..', '..', '..', 'electron', 'mexerica', 'bot-packages')
+const TEMPLATES_ROOT = join(ROOT, '..', 'bot-templates', 'templates')
 const LOCALES_DIR = join(import.meta.dirname, 'locales')
 const I18N_DIR = join(import.meta.dirname, '..', '..', 'i18n', 'locales')
 
@@ -35,6 +38,7 @@ const PROPER_NAMES = new Set([
   'Xuxu',
 ])
 const COMMAND_ONLY = /^\/[a-z][\w-]*(?:\s+(?:ficha|livraria))?$/
+const SAME_ORIGINAL_ALLOWED = new Set(['Marketing'])
 
 type Messages = Record<string, string>
 
@@ -94,7 +98,54 @@ function sourceCards(): BotPackageCard[] {
     })
 }
 
+function sourceTemplates(): BotTemplate[] {
+  return readdirSync(TEMPLATES_ROOT, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name)
+    .sort()
+    .map((folder) => {
+      const template = readJson<{
+        author: { name: string }
+        official?: boolean
+        featured?: boolean
+        category: string
+        avatar: string
+        summary: string
+        highlights: string[]
+        examples: string[]
+      }>(join(TEMPLATES_ROOT, folder, 'template.json'))
+      const manifest = readJson<{
+        source: { templateId: string; version: string }
+        requirements: { provider: string; required: boolean; reason: string }[]
+        bots: { name: string; schedules?: { key: string; name: string }[] }[]
+      }>(join(TEMPLATES_ROOT, folder, 'manifest.json'))
+      const bot = manifest.bots[0]!
+
+      return {
+        id: manifest.source.templateId,
+        version: manifest.source.version,
+        name: bot.name,
+        author: template.author.name,
+        official: template.official === true,
+        featured: template.featured === true,
+        category: template.category,
+        avatar: template.avatar,
+        summary: template.summary,
+        highlights: template.highlights,
+        examples: template.examples,
+        integrations: manifest.requirements.map((item) => ({
+          provider: item.provider,
+          name: item.provider,
+          required: item.required,
+          reason: item.reason,
+        })),
+        routines: bot.schedules?.map(({ key, name }) => ({ key, name })) ?? [],
+      }
+    })
+}
+
 const cards = sourceCards()
+const templates = sourceTemplates()
 const sourceStrings = new Set<string>()
 
 for (const card of cards) {
@@ -107,6 +158,16 @@ for (const card of cards) {
   for (const item of [...card.skills, ...card.commands]) sourceStrings.add(item.description)
   for (const routine of card.routines) sourceStrings.add(routine.name)
   for (const requirement of card.requirements) sourceStrings.add(requirement.reason)
+}
+for (const template of templates) {
+  sourceStrings.add(template.name)
+  sourceStrings.add(template.category)
+  sourceStrings.add(template.summary)
+  for (const list of [template.highlights, template.examples]) {
+    for (const line of list) sourceStrings.add(line)
+  }
+  for (const integration of template.integrations) sourceStrings.add(integration.reason)
+  for (const routine of template.routines ?? []) sourceStrings.add(routine.name)
 }
 sourceStrings.delete('')
 const expectedKeys = [...sourceStrings].filter((text) => !GESTAO_IN_LOCALE.includes(text)).sort()
@@ -122,14 +183,14 @@ const uiFor = (code: Locale): ((text: string) => string) => {
 }
 
 const sameOriginalAllowed = (original: string) =>
-  PROPER_NAMES.has(original) || COMMAND_ONLY.test(original)
+  PROPER_NAMES.has(original) || COMMAND_ONLY.test(original) || SAME_ORIGINAL_ALLOWED.has(original)
 
 const NON_PORTUGUESE = LOCALES.map(({ code }) => code).filter(
   (code) => code !== 'pt-BR' && code !== 'pt-PT',
 )
 
 for (const { code } of LOCALES) {
-  test(`${code}: every catalog package has a translation`, () => {
+  test(`${code}: every catalog package and starter template has a translation`, () => {
     const messages = localeMessages(code)
 
     assert.deepEqual(Object.keys(messages).sort(), expectedKeys, `${code} keys differ`)
@@ -140,7 +201,7 @@ for (const { code } of LOCALES) {
 
   if (code === 'pt-BR' || code === 'pt-PT') continue
 
-  test(`${code}: no catalog field renders the Portuguese original`, () => {
+  test(`${code}: no catalog package field renders the Portuguese original`, () => {
     const messages = localeMessages(code)
     const ui = uiFor(code)
 
@@ -178,6 +239,42 @@ for (const { code } of LOCALES) {
       )
     }
   })
+
+  test(`${code}: no starter template field renders the Portuguese original`, () => {
+    const messages = localeMessages(code)
+
+    for (const source of templates) {
+      const template = localizeTemplateCard(source, messages)
+      const check = (label: string, original: string, rendered: string) => {
+        assert.ok(rendered.trim(), `${code} ${source.id} ${label} is empty`)
+        if (rendered === original && !sameOriginalAllowed(original)) {
+          assert.fail(
+            `${code} ${source.id} ${label} still renders the Portuguese original: ${original}`,
+          )
+        }
+      }
+
+      check('name', source.name, template.name)
+      check('category', source.category, template.category)
+      check('summary', source.summary, template.summary)
+      for (const field of ['highlights', 'examples'] as const) {
+        assert.equal(template[field].length, source[field].length)
+        source[field].forEach((line, index) =>
+          check(`${field}[${index}]`, line, template[field][index]!),
+        )
+      }
+      source.integrations.forEach((item, index) =>
+        check(
+          `connection reason ${item.provider ?? String(index)}`,
+          item.reason,
+          template.integrations[index]!.reason,
+        ),
+      )
+      ;(source.routines ?? []).forEach((item, index) =>
+        check(`routine ${item.key}`, item.name, template.routines?.[index]?.name ?? ''),
+      )
+    }
+  })
 }
 
 test('search finds the catalog by its translated text', () => {
@@ -195,6 +292,24 @@ test('search finds the catalog by its translated text', () => {
   }
 })
 
+test('search finds starter templates by their translated text', () => {
+  const source = templates.find((template) => template.id === 'atendimento-ao-cliente')!
+  const template = localizeTemplateCard(source, localeMessages('en'))
+
+  for (const term of [
+    template.name,
+    template.category,
+    template.summary.split(' ').slice(0, 2).join(' '),
+  ]) {
+    const found = filterBotTemplates([template], term)
+
+    assert.ok(
+      found.some((entry) => entry.id === template.id),
+      term,
+    )
+  }
+})
+
 test('a card the app has no translation for keeps what the server sent', () => {
   const source = cards[0]!
   const older = { ...source, id: 'new-package', name: 'Novo pacote', summary: 'Texto do servidor' }
@@ -202,4 +317,18 @@ test('a card the app has no translation for keeps what the server sent', () => {
 
   assert.equal(card.summary, 'Texto do servidor')
   assert.equal(card.name, 'Novo pacote')
+})
+
+test('a starter template the app has no translation for keeps what the server sent', () => {
+  const source = templates[0]!
+  const newer = {
+    ...source,
+    id: 'new-template',
+    name: 'Novo modelo',
+    summary: 'Texto do servidor',
+  }
+  const template = localizeTemplateCard(newer, {})
+
+  assert.equal(template.summary, 'Texto do servidor')
+  assert.equal(template.name, 'Novo modelo')
 })

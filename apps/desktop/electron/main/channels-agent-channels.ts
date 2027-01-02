@@ -18,6 +18,7 @@ import type {
   BotImportSelection,
   BotImportStart,
   BotImportTarget,
+  BotTemplateChoice,
 } from '../../src/api/bot-import-types'
 import type { MigrationPick } from '../../shared/mexerica/bot-migration'
 import type { EntityRef } from '../../src/api/entity-ref-types'
@@ -48,7 +49,7 @@ export const agentChannelChannels = {
     _e: unknown,
     target: BotImportStart,
     newCopy?: boolean | string,
-    template?: { id: string; version: string; name?: string },
+    template?: BotTemplateChoice,
   ) => agent.chooseBotImport(target, newCopy, template),
   'agent:listBotTemplates': () => agent.listBotTemplates(),
   'agent:applyBotImport': (

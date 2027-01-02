@@ -15,6 +15,7 @@ import type {
   BotImportSelection,
   BotImportStart,
   BotImportTarget,
+  BotTemplateChoice,
 } from '../../src/api/bot-import-types.ts'
 
 const limit = 100_000_000
@@ -57,10 +58,12 @@ export async function chosenBytes(migration = false) {
 export async function chooseBotImport(
   target: BotImportStart,
   newCopy: boolean | string = false,
-  template?: { id: string; version: string; name?: string },
+  template?: BotTemplateChoice,
 ): Promise<BotImportPreview | null> {
   // A template is always imported as it is now in the catalog, whichever version linked to it.
-  const bytes = template ? await botTemplateBundle(template.id, template.name) : await chosenBytes()
+  const bytes = template
+    ? await botTemplateBundle(template.id, template.name, template.schedules, template.reasons)
+    : await chosenBytes()
 
   if (!bytes) return null
 
