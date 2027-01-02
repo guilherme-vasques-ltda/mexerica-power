@@ -41,6 +41,7 @@ function rig() {
   const chat = {
     url: 'app://./index.html',
     send(...[channel, value]: unknown[]) {
+      if (channel === HOST_IPC) return 0
       assert.equal(channel, BAR_IPC, 'not a chat request')
 
       return icon.push(value)
@@ -102,6 +103,13 @@ function rig() {
   const handler = handlers.get(HOST_IPC)!
   const request = (value: unknown, sender = hud, senderFrame = sender.mainFrame) =>
     handler({ sender, senderFrame }, value)
+  /** What the chat heard with its own microphone, once the button was let go. */
+  const dictated = (text: string) =>
+    handler(
+      { sender: source, senderFrame: source.mainFrame },
+      { type: 'transcript', text, send: true },
+      grant.sessionId,
+    )
   const paint = ({ id, check }: Hold) => ({ type: 'holdShown', id, check, x: 320, y: 60 })
   const begin = () =>
     hold.wait(grant, { kind: 'send', what: 'message', to: 'Bia' }, new AbortController().signal)
@@ -117,6 +125,7 @@ function rig() {
     guard,
     condition,
     request,
+    dictated,
     paint,
     sent,
     icon,
@@ -240,6 +249,35 @@ test('a repeated frame starts no other check, and only a yes from the bar goes o
     await r.request(yes)
     assert.deepEqual(await started, { grant: r.grant, lookAgain: false })
     assert.equal(seen.length, 1)
+  } finally {
+    r.dispose()
+  }
+})
+
+test('a yes dictated to the chat counts only for the question in view when the button was pressed', async () => {
+  const r = rig()
+
+  r.hold.subscribe(() => {})
+  try {
+    await r.request({ type: 'startVoice' })
+    const started = r.begin()
+
+    await next()
+    const first = r.hold.current()!
+
+    await r.request(r.paint(first))
+    r.sent.length = 0
+    await r.dictated('sim')
+    assert.equal(r.hold.current(), first)
+    assert.deepEqual(r.sent, [[HOST_IPC, { type: 'notice', code: 'yes_unconfirmed' }]])
+    await r.request({ type: 'startVoice' })
+    await r.dictated('sim')
+    assert.deepEqual(await started, { grant: r.grant, lookAgain: false })
+    const refused = r.begin()
+
+    await next()
+    await r.dictated('não')
+    assert.equal(await refused, 'cancelled')
   } finally {
     r.dispose()
   }
