@@ -75,6 +75,7 @@ async function render() {
 
   return {
     text: () => container.textContent ?? '',
+    reviews: () => [...container.querySelectorAll('a')],
     toggle: () => container.querySelector<HTMLButtonElement>('[role="switch"]'),
     close: async () => {
       await act(() => root.unmount())
@@ -147,6 +148,57 @@ test('no section shows without a watched pull request or on an older server', as
 
   try {
     assert.equal(view.text(), '')
+  } finally {
+    await view.close()
+  }
+})
+
+test('each review links directly to its own PR, independently of watch permissions', async () => {
+  listed = {
+    resources: [
+      pull({ repository: 'ACME/app', watch: { enabled: true, status: 'paused', attempts: 3 } }),
+      pull({ id: 'r2', number: 42, url: 'https://github.com/acme/site/pull/42' }),
+    ],
+    canManage: false,
+  }
+  const view = await render()
+
+  try {
+    const links = view.reviews()
+
+    assert.deepEqual(
+      links.map((a) => a.href),
+      listed.resources.map((r) => r.url),
+    )
+    assert.equal(links[0]?.textContent, '#12 Fix the menu colors')
+    assert.equal(links[0]?.target, '_blank')
+    assert.equal(links[0]?.rel, 'noopener noreferrer')
+    links[0]?.focus()
+    assert.equal(dom.document.activeElement, links[0])
+    assert.equal(view.toggle(), null)
+  } finally {
+    await view.close()
+  }
+})
+
+test('an invalid or mismatched target keeps the title and switch but never offers a link', async () => {
+  listed = {
+    resources: [
+      pull({ repository: 'other/app' }),
+      pull({ id: 'r2', number: 13 }),
+      pull({ id: 'r3', url: 'https://github.com/acme/app/issues/12' }),
+      pull({ id: 'r4', url: 'https://github.com.example.org/acme/app/pull/12' }),
+      pull({ id: 'r5', url: 'https://user@github.com/acme/app/pull/12' }),
+      pull({ id: 'r6', url: 'not a link' }),
+    ],
+    canManage: true,
+  }
+  const view = await render()
+
+  try {
+    assert.equal(view.reviews().length, 0)
+    assert.match(view.text(), /#13 Fix the menu colors/)
+    assert.ok(view.toggle())
   } finally {
     await view.close()
   }

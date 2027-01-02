@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 
+import { onlineManager } from '@tanstack/react-query'
 import { beforeEach, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act, createElement } from 'react'
@@ -29,17 +30,21 @@ let items: FollowUpCard[] = []
 let supported = false
 let managed = false
 let ownReplyDecisionLinks = false
+let followUpStock = false
 let holdRetry: Promise<void> | undefined
 let emailNotices = true
 let failList = false
+let failDetail = false
 let detailSource: typeof source
 
 beforeEach(() => {
   supported = true
   managed = false
   ownReplyDecisionLinks = false
+  followUpStock = false
   emailNotices = true
   failList = false
+  failDetail = false
   items = []
   detailSource = source
 })
@@ -73,6 +78,7 @@ Object.assign(dom, {
             followUps: supported,
             managedFollowUps: managed,
             ...(ownReplyDecisionLinks ? { ownReplyDecisionLinks: true } : {}),
+            ...(followUpStock ? { followUpStock: true } : {}),
           },
         }
       if (op.kind === 'message') return { message: source }
@@ -84,8 +90,13 @@ Object.assign(dom, {
 
         return { items, emailNotices }
       }
-      if (body.action === 'detail')
+      if (body.action === 'detail') {
+        if (failDetail) throw new Error('Read lost')
+
         return { ok: true, current: true, source: detailSource, state: 'pending' }
+      }
+      if (body.action === 'stockSource')
+        return { ok: true, stockRecord: { revision: 5, observedAt: date, available: 0 } }
       if (body.action === 'retry') {
         await holdRetry
         items = items.map((item) =>
@@ -340,6 +351,86 @@ test('opening a reminder clears a project link revoked after the list loaded', a
 
     assert.equal(project?.textContent, 'None')
     assert.equal(document.querySelector('button[aria-label="Decision"]'), null)
+  } finally {
+    await view.close()
+  }
+})
+
+test('editing a private stock record submits only the exact source, version and available quantity', async () => {
+  managed = true
+  followUpStock = true
+  detailSource = { ...source, from: source.to, to: source.from }
+  const sourceId = '11111111-2222-4000-8000-111111111111'
+
+  items = [
+    {
+      ...held,
+      mode: 'mine',
+      reference: undefined,
+      stockCondition: { sourceId, item: 'SHOE', variant: 'azul 38', minimum: 2, expiresAt: date },
+    },
+  ]
+  const view = await mount()
+  const find = (text: string) =>
+    Array.from(document.querySelectorAll('button')).find((button) => button.textContent === text)
+
+  try {
+    assert.equal(
+      asks.some((op) => op.kind === 'followUps' && op.body.action === 'stockSource'),
+      false,
+    )
+    const opener = view.node.querySelector<HTMLButtonElement>('button[aria-haspopup=dialog]')
+
+    assert.ok(opener)
+    await act(async () => opener.click())
+    await settle()
+    await act(async () => find('Edit')?.click())
+    await settle()
+    const record = find('Record stock')
+
+    assert.ok(record)
+    assert.ok(document.querySelector<HTMLInputElement>('input[value="azul 38"]'))
+    await act(async () => record.click())
+    await settle()
+    const label = [...document.querySelectorAll('label')].find(
+      (element) => element.textContent === 'Available after reservations',
+    )
+    const input = label?.querySelector('input')
+
+    assert.ok(input)
+    assert.equal(find('Save')?.disabled, true)
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(dom.HTMLInputElement.prototype, 'value')?.set?.call(
+        input,
+        '2',
+      )
+      input.dispatchEvent(new dom.Event('input', { bubbles: true }) as unknown as Event)
+    })
+    assert.equal(find('Save')?.disabled, false)
+    await act(async () => find('Save')?.click())
+    await settle()
+    const stockOps = asks.filter(
+      (op) => op.kind === 'followUps' && ['stockSource', 'recordStock'].includes(op.body.action),
+    )
+
+    assert.deepEqual(stockOps, [
+      {
+        kind: 'followUps',
+        body: { action: 'stockSource', sourceId, accountId: 'a', messageId: 'b', version: 'v1' },
+      },
+      {
+        kind: 'followUps',
+        body: {
+          action: 'recordStock',
+          sourceId,
+          accountId: 'a',
+          messageId: 'b',
+          version: 'v1',
+          revision: 5,
+          available: 2,
+        },
+      },
+    ])
   } finally {
     await view.close()
   }
@@ -864,5 +955,117 @@ test('a repeated clock hour cannot be authorized until the exact moment is chose
   } finally {
     await act(async () => root.unmount())
     node.remove()
+  }
+})
+
+const restocked: FollowUpCard = {
+  ...held,
+  mode: 'mine',
+  state: 'scheduled',
+  reference: undefined,
+  stockCondition: {
+    sourceId: 'stock',
+    item: 'Maré',
+    variant: 'Blue 38',
+    minimum: 1,
+    expiresAt: date,
+  },
+  stockNotice: {
+    enabled: true,
+    token: 'token',
+    proof: {
+      peer: 'ana@example.org',
+      episode: 'episode',
+      revision: 2,
+      available: 1,
+      observedAt: date,
+    },
+  },
+}
+
+test('restock is a single private action, distinct from ending a watch', async () => {
+  managed = true
+  items = [restocked]
+  const view = await mount()
+
+  try {
+    assert.match(view.node.textContent ?? '', /Back in stock/)
+    assert.match(view.node.textContent ?? '', /Blue 38/)
+    const dismiss = Array.from(view.node.querySelectorAll('button')).find(
+      (b) => b.textContent === 'Dismiss',
+    )
+
+    assert.ok(dismiss)
+    await act(async () => {
+      dismiss.click()
+      dismiss.click()
+    })
+    await settle()
+    const decisions = asks.flatMap((a) =>
+      a.kind === 'followUps' && a.body.action !== 'list' ? [a.body] : [],
+    )
+
+    assert.deepEqual(decisions, [
+      {
+        action: 'stockNotice',
+        choice: 'dismiss',
+        messageId: 'b',
+        accountId: 'a',
+        version: 'v1',
+        sourceId: 'stock',
+        token: 'token',
+        episode: 'episode',
+        revision: 2,
+      },
+    ])
+  } finally {
+    await view.close()
+  }
+})
+
+test('a failed request check clears the old restock when access was lost', async () => {
+  managed = true
+  items = [restocked]
+  const view = await mount()
+
+  try {
+    const open = Array.from(view.node.querySelectorAll('button')).find(
+      (button) => button.textContent === 'Open request',
+    )
+
+    assert.ok(open)
+    failDetail = true
+    items = []
+    await act(async () => open.click())
+    await settle()
+    assert.doesNotMatch(view.node.textContent ?? '', /Back in stock|Blue 38/)
+    assert.match(view.node.textContent ?? '', /No email follow-ups/)
+  } finally {
+    await view.close()
+  }
+})
+
+test('a failed request check hides the restock while the connection is down', async () => {
+  managed = true
+  items = [restocked]
+  const view = await mount()
+
+  try {
+    const open = Array.from(view.node.querySelectorAll('button')).find(
+      (button) => button.textContent === 'Open request',
+    )
+
+    assert.ok(open)
+    failDetail = true
+    items = []
+    await act(async () => {
+      onlineManager.setOnline(false)
+      open.click()
+    })
+    await settle()
+    assert.doesNotMatch(view.node.textContent ?? '', /Back in stock|Blue 38/)
+  } finally {
+    await view.close()
+    onlineManager.setOnline(true)
   }
 })

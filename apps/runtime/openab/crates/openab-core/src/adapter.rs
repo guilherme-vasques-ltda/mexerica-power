@@ -7,6 +7,7 @@ use tracing::{error, warn};
 
 use crate::acp::connection::{
     build_permission_response, PermissionResponder, SessionActivity, ACP_NOTIFICATION_CAPACITY,
+    ENDED_FOR_MEMORY, ENDED_FOR_MEMORY_KIND,
 };
 use crate::acp::pool::session_lost;
 use crate::acp::protocol::JsonRpcMessage;
@@ -540,6 +541,19 @@ pub fn agent_relay_interrupted_update(message: Option<String>) -> serde_json::Va
         update["message"] = message.into();
     }
     update
+}
+
+/// Mexerica (MEP-2978): the host ended this agent to free memory, not a failure of its own.
+fn ended_for_memory(activity: &SessionActivity) -> bool {
+    activity.process_death().as_deref() == Some(ENDED_FOR_MEMORY)
+}
+
+fn ended_for_memory_data() -> serde_json::Value {
+    serde_json::json!({
+        "code": -32603,
+        "message": ENDED_FOR_MEMORY,
+        "kind": ENDED_FOR_MEMORY_KIND,
+    })
 }
 
 /// Tell an ACP client its turn is still alive. The gateway fails a prompt whose
@@ -1296,7 +1310,10 @@ impl AdapterRouter {
                                 // to it (⚠️ … \n\n <partial>), preserving the output while flagging
                                 // the truncation.
                                 None => {
-                                    if response_error.is_none() {
+                                    if ended_for_memory(&prompt_activity) {
+                                        response_error = Some(ENDED_FOR_MEMORY.into());
+                                        response_error_data = Some(ended_for_memory_data());
+                                    } else if response_error.is_none() {
                                         response_error =
                                             Some("Agent process exited unexpectedly".into());
                                     }
@@ -1305,7 +1322,12 @@ impl AdapterRouter {
                             },
                             _ = tokio::time::sleep(liveness_check_interval) => {
                                 if !conn.alive() {
-                                    response_error = Some("Agent process died".into());
+                                    if ended_for_memory(&prompt_activity) {
+                                        response_error = Some(ENDED_FOR_MEMORY.into());
+                                        response_error_data = Some(ended_for_memory_data());
+                                    } else {
+                                        response_error = Some("Agent process died".into());
+                                    }
                                     conn.abandon_request(request_id).await;
                                     break;
                                 }
@@ -3527,6 +3549,151 @@ mod directive_tests {
             Some("updated standing instructions"),
             "instructionsUpdate must remain queued when prompt fails before acquiring connection"
         );
+    }
+
+    /// Records how a turn failed.
+    struct FailedTurn(std::sync::Mutex<Option<(String, String, Option<serde_json::Value>)>>);
+
+    #[async_trait]
+    impl ChatAdapter for FailedTurn {
+        fn platform(&self) -> &'static str {
+            "acp"
+        }
+        fn message_limit(&self) -> usize {
+            4000
+        }
+        async fn send_message(&self, ch: &ChannelRef, _: &str) -> Result<MessageRef> {
+            Ok(MessageRef {
+                message_id: "m1".into(),
+                channel: ch.clone(),
+            })
+        }
+        async fn create_thread(
+            &self,
+            ch: &ChannelRef,
+            _: &MessageRef,
+            _: &str,
+        ) -> Result<ChannelRef> {
+            Ok(ch.clone())
+        }
+        async fn add_reaction(&self, _: &MessageRef, _: &str) -> Result<()> {
+            Ok(())
+        }
+        async fn remove_reaction(&self, _: &MessageRef, _: &str) -> Result<()> {
+            Ok(())
+        }
+        fn use_streaming(&self, _other_bot_present: bool) -> bool {
+            false
+        }
+        async fn fail_agent_turn(
+            &self,
+            _: &ChannelRef,
+            partial: &str,
+            error: &str,
+            error_data: Option<serde_json::Value>,
+        ) -> Result<()> {
+            *self.0.lock().unwrap() = Some((partial.into(), error.into(), error_data));
+            Ok(())
+        }
+    }
+
+    #[cfg(unix)]
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn a_turn_ended_for_memory_keeps_its_text_and_says_why() {
+        const WORKING_AGENT: &str = r#"#!/usr/bin/env python3
+import json, sys
+
+def send(**fields):
+    print(json.dumps({"jsonrpc": "2.0", **fields}), flush=True)
+
+for line in sys.stdin:
+    req = json.loads(line)
+    method = req.get("method")
+    if method == "initialize":
+        send(id=req["id"], result={"agentCapabilities": {"loadSession": True}})
+    elif method == "session/new":
+        send(id=req["id"], result={"sessionId": "working"})
+    elif method == "session/prompt":
+        send(method="session/update", params={"sessionId": "working", "update": {
+            "sessionUpdate": "agent_message_chunk", "content": {"type": "text", "text": "half done"}}})
+"#;
+        let dir = tempfile::tempdir().unwrap();
+        let script = dir.path().join("agent.py");
+        std::fs::write(&script, WORKING_AGENT).unwrap();
+        let pool = Arc::new(SessionPool::new(
+            crate::config::AgentConfig {
+                command: "python3".into(),
+                args: vec![script.to_string_lossy().into_owned()],
+                working_dir: dir.path().to_string_lossy().into_owned(),
+                command_explicit: true,
+                ..Default::default()
+            },
+            2,
+            60,
+            std::collections::HashMap::new(),
+        ));
+        let key = "acp:ended_for_memory";
+        pool.get_or_create(key, None, &[], None).await.unwrap();
+        let pid = pool
+            .with_connection(key, |conn| {
+                Box::pin(async move { Ok(conn.child_pgid().unwrap()) })
+            })
+            .await
+            .unwrap();
+        let router = AdapterRouter::new(
+            Arc::clone(&pool),
+            ReactionsConfig::default(),
+            TableMode::Off,
+            60,
+            10,
+            std::collections::HashMap::new(),
+            dir.path().to_path_buf(),
+        );
+        let failed = Arc::new(FailedTurn(std::sync::Mutex::new(None)));
+        let adapter: Arc<dyn ChatAdapter> = failed.clone();
+        let channel = ChannelRef {
+            platform: "acp".into(),
+            channel_id: "ended_for_memory".into(),
+            thread_id: None,
+            parent_id: None,
+            origin_event_id: None,
+        };
+        let reactions = Arc::new(StatusReactionController::new(
+            false,
+            Arc::clone(&adapter),
+            MessageRef {
+                message_id: "trigger".into(),
+                channel: channel.clone(),
+            },
+            crate::config::ReactionEmojis::default(),
+            crate::config::ReactionTiming::default(),
+        ));
+        let ending = {
+            let pool = Arc::clone(&pool);
+            tokio::spawn(async move {
+                tokio::time::sleep(std::time::Duration::from_millis(600)).await;
+                pool.end_session_for_memory(pid).await
+            })
+        };
+        let _ = router
+            .stream_prompt_blocks(
+                &adapter,
+                key,
+                vec![ContentBlock::Text {
+                    text: "work".into(),
+                }],
+                &channel,
+                reactions,
+                false,
+                None,
+            )
+            .await;
+
+        assert!(ending.await.unwrap());
+        let (partial, error, data) = failed.0.lock().unwrap().take().expect("a failed turn");
+        assert_eq!(partial, "half done");
+        assert_eq!(error, super::ENDED_FOR_MEMORY);
+        assert_eq!(data.unwrap()["kind"], "machine_memory_full");
     }
 
     #[cfg(unix)]

@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 373] -- What one reading of a window tells is kept in one place. */
+/* eslint max-lines: ["error", 378] -- What one reading of a window tells is kept in one place. */
 import { createHash } from 'node:crypto'
 
 import { aimFor, checkoutIn } from './aim.ts'
@@ -11,6 +11,7 @@ import { ordinaryOrigin } from './browser-page.ts'
 import { openNames } from './window-names.ts'
 import { asksPassword, withoutBrowserChanges } from './browser-content.ts'
 import { asksCard } from './confirm-policy.ts'
+import { causeIn } from './step-cause.ts'
 import { showsPage } from './recipient.ts'
 import { FIELDS, singleField } from './single-field.ts'
 import { redactKeepingReceipt } from './receipt-number.ts'
@@ -19,6 +20,7 @@ import { isTextEditSaveSheet } from './save-desktop.ts'
 
 import type { AxSnapshot } from './ax-resolver.ts'
 import type { SurfaceIdentity, WindowAddress } from './safety-gate.ts'
+import type { StepCause } from './step-cause.ts'
 import type { MessageProbe } from './step-draft.ts'
 import type { WorkStep } from './work-step.ts'
 
@@ -62,6 +64,8 @@ export type Sight = {
   called?: (role: string, label: string) => string | null
   /** What a press on this control does and for whom, read whole. Never sent. */
   aim?: (role: string, label: string) => ReturnType<typeof aimFor>
+  /** Why this control was not found, when the window says. */
+  cause?: (role: string, label: string) => StepCause | undefined
   /** Whether any of its buttons sends. */
   sends?: () => boolean
   /** The page, or a window with no page, has a password field. Nothing else is said of it. */
@@ -296,6 +300,7 @@ export function sightOf(snapshot: AxSnapshot, probe?: MessageProbe): Sight {
       ),
     called: (role, label) => calledIn(snapshot, role, label),
     aim: (role, label) => aimFor(snapshot, role, label),
+    cause: (role, label) => causeIn(snapshot, role, label),
     // Cut, the button may be in the part that was not read.
     sends: () =>
       !!snapshot.cut ||

@@ -22,6 +22,7 @@ import { installGuestChat } from '@/mexerica/guest-turn/post'
 import { stampSignedInPost } from '@/mexerica/notebooks/post'
 import { settleCited } from '@/mexerica/projects/agents/settle'
 import { owedTo, oweWakes, settleOwed } from '@/mexerica/owed-wakes/store'
+import { answerFirst } from '@/mexerica/model-config/answer-first'
 import { ownerWentFirst } from '@/mexerica/model-config/owner-went-first'
 import { ownerWroteInChat } from '@/mexerica/outside-check/suspect-turn'
 import { isPublicBot } from '@/mexerica/public-bots'
@@ -300,6 +301,10 @@ export async function postAsAgent(
   return posted || !requireConversation ? id : undefined
 }
 
+/** Lazy so importing this does not pull in the route graph. */
+const stopRun = async (userId: string, sessionId: string) =>
+  (await import('@/routes/agent/run-cancel')).cancelSessionRun(userId, sessionId)
+
 /**
  * Tells an agent its channel has news. A person's post reaches a running turn
  * at once, steered in like a follow-up typed in the conversation, or as soon as
@@ -367,8 +372,11 @@ export async function notifyAgent(
       person === agent.userId ? undefined : channel.sessionId,
     ))
 
+  // Mexerica: the owner's message takes the turn of an introduction that has said nothing yet.
+  const first = person === agent.userId && (await answerFirst(agent, channel.sessionId, stopRun))
+
   // An agent's posts still wait for the turn to end: one wake per turn (#1458).
-  if (!fromAgent && (await steerRunningTurn(agent, channel, metadata))) return true
+  if (!fromAgent && !first && (await steerRunningTurn(agent, channel, metadata))) return true
   // Mexerica (MEP-1823): writing here also ends what a suspicious text held back, as the turn starts.
   if (person === agent.userId) {
     await ownerWroteInChat(sessionId, channel.sessionId)
@@ -384,7 +392,7 @@ export async function notifyAgent(
   // What the pause held, this chat's own notice included, starts now.
   if (resumed) sessionReleased(agent.userId, sessionId)
   // A turn still starting refused the steer above: the post must not wait for its end.
-  if (queued && !fromAgent) steerQueuedNotice(agent, channel, metadata, queued)
+  if (queued && !fromAgent && !first) steerQueuedNotice(agent, channel, metadata, queued)
 
   return true
 }
