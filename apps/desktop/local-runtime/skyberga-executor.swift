@@ -814,6 +814,8 @@ private struct DateField {
     private let parts: [(letter: Character, item: AXUIElement)]
     /// What an app shows in it, as `NSDatePicker.ElementFlags`.
     private let shows: Set<Character>
+    /// A page follows the language of the browser, which may not be that of the region of the Mac.
+    private let locale: Locale
 
     init?(_ item: AXUIElement) {
         guard let role = attr(item, kAXRoleAttribute) as? String, DateField.roles.contains(role) else { return nil }
@@ -827,6 +829,7 @@ private struct DateField {
             shows = Set((has.contains(.yearMonth) ? "yM" : "") + (has.contains(.yearMonthDay) ? "d" : "") +
                         (has.contains(.hourMinute) ? "Hm" : ""))
             parts = []
+            locale = .current
             return
         }
         var steppers: [AXUIElement] = []
@@ -837,8 +840,9 @@ private struct DateField {
         }
         walk(item, 0)
         let templates = role == "AXTimeField" ? ["jm"] : role == "AXDateField" ? ["yMd", "yMdjm"] : ["yMd", "jm", "yMdjm"]
+        let page = Locale(identifier: Locale.preferredLanguages.first ?? Locale.current.identifier)
         let orders = templates.compactMap { template in
-            DateFormatter.dateFormat(fromTemplate: template, options: 0, locale: .current)
+            DateFormatter.dateFormat(fromTemplate: template, options: 0, locale: page)
                 .flatMap { partOrder($0, parts: steppers.count) }
         }.filter { order in
             // Chrome says how far each goes, which a week or another order would not match.
@@ -855,6 +859,7 @@ private struct DateField {
         guard fitting.count == 1, let order = fitting.first else { return nil }
         parts = Array(zip(order, steppers)).map { (letter: $0, item: $1) }
         shows = Set(order.map { $0 == "h" ? "H" : $0 })
+        locale = page
     }
 
     private func number(_ stepper: AXUIElement) -> Int? { (attr(stepper, kAXValueAttribute) as? NSNumber)?.intValue }
@@ -874,6 +879,13 @@ private struct DateField {
         }
     }
 
+    /// Safari gives the whole value as a date, which has to agree with what was read part by part: with
+    /// the day taken for the month, both readings of the parts would be wrong alike.
+    private func agrees(_ found: [Character: Int]) -> Bool {
+        guard !parts.isEmpty, attr(item, kAXValueAttribute) is Date else { return true }
+        return parts.allSatisfy { $0.letter == "a" || found[$0.letter == "h" ? "H" : $0.letter] != nil } && whole(found)
+    }
+
     /// Each part it holds now. One that is empty is left out.
     func now() -> [Character: Int] {
         if parts.isEmpty {
@@ -887,9 +899,9 @@ private struct DateField {
         }
         if let hour = found.removeValue(forKey: "h") {
             // Safari says "PM" for an empty part too, with -1 as its value.
-            let half = parts.first { $0.letter == "a" && (number($0.item) ?? -1) >= 0 }
+            let said = parts.first { $0.letter == "a" && (number($0.item) ?? -1) >= 0 }
                 .flatMap { attr($0.item, kAXValueDescriptionAttribute) as? String }
-            let after = [DateField.half(false), DateField.half(true)].firstIndex { $0.caseInsensitiveCompare(half ?? "") == .orderedSame }
+            let after = [half(false), half(true)].firstIndex { $0.caseInsensitiveCompare(said ?? "") == .orderedSame }
             if let after, hour > 0 { found["H"] = hour % 12 + after * 12 }
         }
         let doubtful = parts.filter { found[$0.letter] == 0 && maybeEmpty($0.item) }
@@ -897,15 +909,16 @@ private struct DateField {
         return found
     }
 
-    static func half(_ after: Bool) -> String {
+    private func half(_ after: Bool) -> String {
         let words = DateFormatter()
-        words.locale = .current
+        words.locale = locale
         return after ? words.pmSymbol : words.amSymbol
     }
 
     /// What it shows, as it is asked for.
     func texts() -> [String] {
         let now = now()
+        guard agrees(now) else { return [] }
         func text(_ letters: String, _ mark: String) -> String? {
             let numbers = letters.compactMap { letter in now[letter].map { String(format: letter == "y" ? "%04d" : "%02d", $0) } }
             return numbers.count == letters.count ? numbers.joined(separator: mark) : nil
@@ -923,7 +936,7 @@ private struct DateField {
         guard let wanted = moment(text), shows.isSuperset(of: wanted.keys), permits() else { return refused }
         func holds() -> Bool {
             let now = now()
-            return wanted.allSatisfy { now[$0.key] == $0.value }
+            return agrees(now) && wanted.allSatisfy { now[$0.key] == $0.value }
         }
         func comes(_ there: () -> Bool) -> Bool {
             for _ in 0..<60 {
@@ -947,7 +960,7 @@ private struct DateField {
             var keys: [String] = []
             if letter == "h" || letter == "a" {
                 guard let hour = wanted["H"] else { continue }
-                keys = (letter == "a" ? DateField.half(hour >= 12) : String((hour + 11) % 12 + 1)).map(String.init)
+                keys = (letter == "a" ? half(hour >= 12) : String((hour + 11) % 12 + 1)).map(String.init)
             } else if let number = wanted[letter] { keys = String(number).map(String.init) } else { continue }
             let aim = Int(keys.joined())
             func shown() -> Bool { letter == "a" ? now()["H"] == wanted["H"] : !maybeEmpty(stepper) && number(stepper) == aim }
@@ -966,7 +979,7 @@ private struct DateField {
             }
             // Safari shows no change from empty to 0, and it does from 1 to 0.
             if aim == 0, attr(item, kAXValueAttribute) is Date {
-                guard let one = prepareKeys("1"), let down = Shortcut.allowed["down"],
+                guard focused(), still(), let one = prepareKeys("1"), let down = Shortcut.allowed["down"],
                       let presses = [true, false].map({ CGEvent(keyboardEventSource: nil, virtualKey: down.code, keyDown: $0) }) as? [CGEvent]
                 else { return unsure }
                 post(one.down, request: request)
