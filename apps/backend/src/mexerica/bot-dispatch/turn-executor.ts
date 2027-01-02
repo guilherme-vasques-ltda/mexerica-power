@@ -9,6 +9,9 @@ import { resourceCredentialAllowed } from '@/lib/agent/session-resource-lookup'
 import { turnRunner } from '@/lib/agent/turn-runner'
 import { canPrincipalsUseAllowList } from '@/lib/byos/access'
 import { getTeamMembership } from '@/lib/identity'
+import { reportBoxRefusal } from '@/mexerica/sleep-review/delivery'
+import { beforeMachine } from '@/mexerica/sleep-review/review'
+import { discardSleepReview } from '@/mexerica/sleep-review/store'
 
 import { canActorDispatchBot, resolveVerifiedActorUserId } from './auth'
 import { BUSY_DEFERRED_REQUEUE_DELAY_MS, TurnRequeueDeferredError } from './deferred-requeue'
@@ -31,6 +34,9 @@ export type BotDispatchExecutorDeps = {
   hasPersistedMessage: (userId: string, sessionId: string, messageId: string) => Promise<boolean>
   claimSessionRun: (userId: string, sessionId: string) => Promise<(() => void) | null>
   runTurn: typeof runTurn
+  beforeMachine: typeof beforeMachine
+  reportBoxRefusal: typeof reportBoxRefusal
+  discardSleepReview: typeof discardSleepReview
   getMembership: typeof getTeamMembership
   resolveBotAncestor: typeof resolveBotAncestor
   checkCredentialAllowed: typeof resourceCredentialAllowed
@@ -51,6 +57,9 @@ function defaultExecutorDeps(): BotDispatchExecutorDeps {
       ),
     claimSessionRun: (userId, sessionId) => turnRunner.claimAgentRunForSession(userId, sessionId),
     runTurn: (...args) => runTurn(...args),
+    beforeMachine,
+    reportBoxRefusal,
+    discardSleepReview,
     getMembership: (userId, teamId) => getTeamMembership(userId, teamId),
     resolveBotAncestor: (conversation) => resolveBotAncestor(conversation),
     checkCredentialAllowed: (conversation, resource, actorId) =>
@@ -202,6 +211,8 @@ export async function executeBotDispatchTurn(
   const initial = await deps.getConversation(job.sessionId)
 
   if (!initial?.teamId || initial.archivedAt || initial.userId !== job.userId) {
+    await deps.discardSleepReview(job.messageId)
+
     return skippedResult(job, 'conversation_unavailable')
   }
   const release = await deps.claimSessionRun(job.userId, job.sessionId)
@@ -222,6 +233,8 @@ export async function executeBotDispatchTurn(
       return executedResult(job)
     }
     if (!(await revalidateBotDispatchJob(conversation, job, deps))) {
+      await deps.discardSleepReview(job.messageId)
+
       return skippedResult(job, 'authorization_denied')
     }
 
@@ -247,19 +260,30 @@ export async function executeBotDispatchTurn(
       id: job.messageId,
     }
 
+    const scope = {
+      userId: conversation.userId,
+      teamId: conversation.teamId,
+      targetSessionId: conversation.sessionId,
+      locale: job.locale,
+    }
+
     try {
-      await deps.runTurn(
-        {
-          userId: conversation.userId,
-          teamId: conversation.teamId,
-          targetSessionId: conversation.sessionId,
-          locale: job.locale,
-          deferRequeue: true,
-        },
-        conversation,
-        'agent.resource',
-        [pending],
-      )
+      const review = await deps.beforeMachine(conversation, job, {
+        revalidate: async () =>
+          revalidateBotDispatchJob(await deps.getConversation(job.sessionId), job, deps),
+      })
+
+      if (review === 'reviewed') return executedResult(job)
+      if (review === 'denied') return skippedResult(job, 'authorization_denied')
+      if (review === 'refused') {
+        await deps.reportBoxRefusal(scope, pending)
+
+        return skippedResult(job, 'box_refused')
+      }
+
+      await deps.runTurn({ ...scope, deferRequeue: true }, conversation, 'agent.resource', [
+        pending,
+      ])
     } catch (error) {
       if (error instanceof TurnRequeueDeferredError) {
         await bullJob.moveToDelayed(Date.now() + error.retryDelayMs, token)
