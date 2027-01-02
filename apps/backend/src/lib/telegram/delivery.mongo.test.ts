@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 
 import { afterAll, beforeAll, describe, expect, spyOn, test } from 'bun:test'
 
+import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { closeDb, connectDb, db } from '@/lib/db'
 
 import { createTelegramClient } from './api'
@@ -26,7 +27,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Telegram delivery', () => {
   })
   afterAll(async () => {
     await locks().deleteOne({ _id: key })
-    await db().collection('agent_messages').deleteMany({ sessionId })
+    await agentMessages().deleteMany({ sessionId })
+    await agentConversations().deleteOne({ sessionId })
     await db().collection('telegram_chats').deleteMany({ botId })
     await db().collection('telegram_bots').deleteOne({ botId })
     await closeDb()
@@ -43,6 +45,42 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Telegram delivery', () => {
     const stored = await db().collection('telegram_chats').findOne({ botId, chatId: '-200' })
 
     expect(stored?.title).toBe('team [REDACTED:github-token]')
+  })
+
+  test('an addressed human post carries a new request mark and a bot post is ignored', async () => {
+    await agentConversations().insertOne({
+      ...record,
+      teamId: key,
+      external: 'telegram',
+      kind: 'channel',
+      title: 'Telegram',
+      lastActiveAt: new Date(),
+      firstMessage: '',
+      messageCount: 0,
+      createdAt: new Date(),
+    })
+    const update = {
+      update_id: 12,
+      message: {
+        message_id: 12,
+        chat: { id: -100, type: 'supergroup' as const },
+        from: { id: 7 },
+        text: '/status',
+        entities: [{ type: 'bot_command', offset: 0, length: 7 }],
+      },
+    }
+
+    await handleTelegramUpdate({ botId, teamId: key, username: 'Bot' } as never, update)
+    await handleTelegramUpdate({ botId, teamId: key, username: 'Bot' } as never, {
+      ...update,
+      message: { ...update.message, message_id: 13, from: { id: 8, is_bot: true } },
+    })
+    const posts = await agentMessages()
+      .find({ sessionId, messageId: { $in: ['tg:-100:12', 'tg:-100:13'] } })
+      .toArray()
+
+    expect(posts).toHaveLength(1)
+    expect(posts[0]?.metadata).toHaveProperty('startsQuestionChain', [expect.any(String)])
   })
 
   test('an expired holder cannot release the replacement lease', async () => {

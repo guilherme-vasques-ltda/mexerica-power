@@ -1180,9 +1180,20 @@ test('queued messages keep the selection from the sending tab', () => {
 })
 
 test('a typed message that leaves the queue drops what Skyberga had left in the chat', async () => {
+  const startsQuestionChain = ['a'.repeat(64)]
+  const launched: unknown[] = []
   const stop = spyOn(skybergaStop, 'stopSkybergaSteps').mockResolvedValue()
   const queued = (name: string, composer: boolean, filesOnly = false) => {
     const input = message(name)
+
+    if (composer)
+      input.metadata = {
+        version: 1,
+        sender: { type: 'user', id: OWNER, displayName: 'Owner' },
+        source: 'nuphos',
+        sentAt: new Date().toISOString(),
+        startsQuestionChain,
+      }
 
     return {
       ...buildPendingUserMessage({ renderedText: name, source: 'app' }),
@@ -1193,7 +1204,7 @@ test('a typed message that leaves the queue drops what Skyberga had left in the 
         message: input,
         locale: 'en' as const,
         localTools: true,
-        ...(composer && { composer }),
+        ...(composer && { composer, signedIn: true as const }),
         ...(filesOnly && { filesOnly: true as const }),
       },
     }
@@ -1210,7 +1221,11 @@ test('a typed message that leaves the queue drops what Skyberga had left in the 
       endpoint: { url: 'wss://openab.local/acp', authKey: 'k' },
     }),
   })
-  installPreviewTurn({ runClaudeCodePreviewChatTurn: async () => {} })
+  installPreviewTurn({
+    runClaudeCodePreviewChatTurn: async (args) => {
+      launched.push({ metadata: args.messages.at(-1)?.metadata, signedIn: args.signedIn })
+    },
+  })
   try {
     for (const item of [
       queued('typed-input', true),
@@ -1225,6 +1240,8 @@ test('a typed message that leaves the queue drops what Skyberga had left in the 
       await settled(() => released)
     }
     expect(stop.mock.calls).toEqual([[conversation], [conversation]])
+    expect(launched[0]).toMatchObject({ metadata: { startsQuestionChain } })
+    expect(launched[0]).not.toHaveProperty('signedIn', true)
   } finally {
     stop.mockRestore()
     agentRuns.delete(`${OWNER}:stream-crop-input`)
