@@ -92,22 +92,6 @@ export function skillPackageDigest(files: ReadonlyMap<string, Uint8Array>): stri
   return hash.digest('hex')
 }
 
-const MEDIA: [RegExp, RegExp][] = [
-  [/\.png$/iu, /^\x89PNG\r\n/u],
-  [/\.jpe?g$/iu, /^\xFF\xD8\xFF/u],
-  [/\.webp$/iu, /^RIFF[\s\S]{4}WEBP/u],
-  [/\.woff2?$/iu, /^wOF[F2]/u],
-  [/\.[to]tf$/iu, /^(?:\0[^\0]\0\0|OTTO)/u],
-  [/\.mp3$/iu, /^(?:ID3|\xFF[\xE2-\xFB])/u],
-]
-
-/** An image, a font or a sound, by its name and its first bytes: it gives the agent no orders. */
-function isMedia(path: string, bytes: Buffer): boolean {
-  const start = bytes.toString('latin1', 0, 16)
-
-  return MEDIA.some(([name, magic]) => name.test(path) && magic.test(start))
-}
-
 function inspectText(path: string, text: string, checkTime: () => void): Finding[] {
   return [
     ...inspectCharacters(path, text),
@@ -187,13 +171,7 @@ async function inspectSkill(
     try {
       text = new TextDecoder('utf-8', { fatal: true }).decode(bytes)
     } catch {
-      if (!isMedia(path, bytes)) incomplete = true
-      else
-        warnings.set('unchecked_media', {
-          code: 'unchecked_media',
-          path,
-          message: 'Has images, fonts or sounds, which this check does not read.',
-        })
+      incomplete = true
       continue
     }
     if (/[^\P{Cc}\t\r\n]/u.test(text) || /^(?:%PDF-\d|GIF8[79]a)/u.test(text)) incomplete = true
