@@ -294,7 +294,7 @@ export function shownAfter(
   { turnId, tabs = {}, report }: { turnId: string; tabs?: Tabs; report: Pick<WorkReport, 'steps'> },
   form: string | null,
 ) {
-  const { window, content, tab, longer, unnamedButtons } = sight
+  const { window, content, tab, longer, unnamedButtons, beside } = sight
   const told = report.steps.at(-1)?.reason === 'target_changed'
   const kept = !told && otherTab(tabs.hold, tab) ? tabs.hold : tab
   const typed = tabs.typed && kept
@@ -306,7 +306,7 @@ export function shownAfter(
   const place = {
     window,
     content,
-    unnamed: unnamedButtons,
+    beside,
     form: kind,
     tab: kept,
     exact: !told,

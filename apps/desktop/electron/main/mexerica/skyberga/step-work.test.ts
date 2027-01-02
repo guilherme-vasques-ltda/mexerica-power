@@ -3221,6 +3221,47 @@ for (const when of ['before the press', 'during the question'] as const)
     }
   })
 
+for (const [what, added, pressed] of [
+  ['one button more', ['AXButton'], [2]],
+  ['two buttons more', ['AXButton', 'AXButton'], []],
+  ['a notice with a button', ['AXStaticText', 'AXButton'], []],
+] as const)
+  test(`once its page loaded, Safari with ${what} is ${pressed.length ? 'the same' : 'another'}`, async () => {
+    const { all, window, cancelled } = await longOrders()
+
+    // A short page, with the buttons of Safari read after it.
+    window.controls.length = 11
+    delete window.short
+    await all([])
+    window.controls.push(...added.map((role, n) => ({ role, label: `Share ${n}` })))
+    await all([cancelLast])
+
+    assert.deepEqual(cancelled, pressed)
+  })
+
+test('a message that makes the page taller than its window is still sent', async () => {
+  const { all, hold, mac } = await rig()
+  const window = mac.windows.Safari!
+  const area = window.controls[1]!
+  let text: string | undefined
+
+  mac.front = 'Safari'
+  Object.defineProperty(area, 'value', {
+    get: () => text,
+    set: (value: string) => {
+      text = value
+      window.controls.push(
+        { role: 'AXScrollBar', label: '' },
+        { role: 'AXValueIndicator', label: '', inside: window.controls.length },
+      )
+    },
+  })
+  hold.subscribe((now) => now && hold.accept(now.id))
+  const report = await all(form)
+
+  assert.deepEqual([report?.status, mac.sent.length], ['done', 1])
+})
+
 test('a button just below the fold of a long page is not passed by', async () => {
   const { all, window, cancelled } = await longOrders({ apart: 400 })
 
