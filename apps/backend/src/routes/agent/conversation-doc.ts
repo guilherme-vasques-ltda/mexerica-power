@@ -136,9 +136,13 @@ export function serializeConversationDoc(
     }
   }
 
-  // A picture is the owner's to read, so no one else is handed its reference.
+  // A picture is the owner's to read, so no one else is handed its reference; nor the names of
+  // the Vault keys a card asks for.
   if (open.length > 0)
-    rest.inputRequests = viewerId === conversation.userId ? open : withoutOptionImages(open)
+    rest.inputRequests =
+      viewerId === conversation.userId
+        ? open
+        : withoutOptionImages(open.map(({ cloudKeys: _cloudKeys, ...request }) => request))
   const pictured =
     viewerId === conversation.userId
       ? closedOptionDetails(closedInputRequests as ClosedInputRequest[] | undefined)
