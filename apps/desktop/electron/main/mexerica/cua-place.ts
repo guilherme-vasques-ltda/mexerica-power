@@ -115,6 +115,14 @@ export class CuaPlaces {
     return now && now.is_password !== true ? { before, now } : undefined
   }
 
+  /** The only page of the window, as it was read. */
+  page({ pid, window_id }: Action): string | undefined {
+    const elements = this.deps.seen.get(windowKey(pid, window_id))?.elements ?? new Map()
+    const pages = [...elements].filter(([, { role }]) => role === 'AXWebArea')
+
+    return pages.length === 1 ? pages[0]![0] : undefined
+  }
+
   private async open(): Promise<Open[]> {
     return rows<Open>(await this.deps.look('list_windows', {}), 'windows')
   }

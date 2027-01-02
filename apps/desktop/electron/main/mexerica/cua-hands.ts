@@ -185,6 +185,7 @@ export class CuaHands {
         },
         still: (action) => places.still(action),
         field: (action) => places.field(action),
+        page: (action) => places.page(action),
         wait: this.deps.wait,
       },
     )

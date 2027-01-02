@@ -21,6 +21,8 @@ export type Hands<T extends Result> = {
   still: (action: Action) => Promise<boolean>
   /** The field as the conversation read it, and as it is now. */
   field: (action: Action) => Promise<{ before: Field; now: Field } | undefined>
+  /** The page a window shows, as the conversation read it, when it is the only one. */
+  page: (action: Action) => string | undefined
   wait: (ms: number) => Promise<void>
 }
 /** `doubt` when typing stopped midway and nobody knows what the field has. */
@@ -33,6 +35,9 @@ const MAX_PIECE = 80
 const SETTLE_MS = 300
 const CUT = 'input interrupted: desktop changed after target validation'
 const MOVED = 'input interrupted: focus moved away from the guarded window'
+const UNFOCUSED = 'the addressed element did not acquire keyboard focus; no key was dispatched'
+/** A shortcut of the window and its tabs: it does the same whatever has the cursor. */
+const OF_WINDOW = /^(?:[tnwlrf1-9]|\[|\])$/iu
 const TYPING_NEXT =
   'Something opened while the text went in, such as a list of suggestions, so part of it may be there. Read the window again and put the whole text in that field with set_value, which replaces what it has.'
 const KEY_NEXT =
@@ -98,6 +103,17 @@ function split(batch: Batch, hands: Pick<Hands<Result>, 'platform' | 'front'>): 
   }
 
   return parts
+}
+
+function ofWindow({ tool, args }: Action) {
+  const held = Array.isArray(args.modifiers) ? args.modifiers.map(String) : []
+
+  return (
+    tool === 'press_key' &&
+    OF_WINDOW.test(String(args.key)) &&
+    held.some((name) => /^(?:cmd|command|meta)$/iu.test(name)) &&
+    held.every((name) => /^(?:cmd|command|meta|shift)$/iu.test(name))
+  )
 }
 
 /** Which of these the driver stopped at, or null when it does not say. */
@@ -181,6 +197,28 @@ export async function deliver<T extends Result>(
         retried = action.step
         parts.unshift(part.slice(at))
         content.push(note('The focus was still moving, so the key was sent again.'))
+        continue
+      }
+    }
+    // A browser a program opened has no cursor anywhere until someone clicks in it, and its address
+    // bar does not take one. Its page does, and no key went out.
+    const page =
+      hands.platform === 'darwin' &&
+      !done.uncertainExecution &&
+      action &&
+      said.includes(UNFOCUSED) &&
+      ofWindow(action)
+        ? hands.page(action)
+        : undefined
+
+    if (page && action && at !== null && page !== action.token) {
+      const there = { ...action, token: page, args: { ...action.args, element_token: page } }
+
+      if (!(await hands.refusal([there]))) {
+        parts.unshift([there, ...part.slice(at + 1)])
+        content.push(
+          note('Nothing in the window had the cursor, so the shortcut went to its page.'),
+        )
         continue
       }
     }

@@ -30,6 +30,7 @@ async function run(
     still?: boolean
     refusals?: (string | undefined)[]
     alone?: boolean
+    page?: string
   } = {},
 ) {
   const sent: { tool: string; args: Args }[] = []
@@ -59,6 +60,7 @@ async function run(
 
       return field && { before: { value: field.before }, now: { value: field.now } }
     },
+    page: () => options.page,
     wait: async () => {},
   })
   const steps = sent.map(({ args }) => (args.steps as { tool: string; args: Args }[]) ?? [])
@@ -187,4 +189,57 @@ test('a shortcut refused before it was sent goes once more, only with the same w
     assert.equal(sent.length, 1)
     assert.equal(result.isError, true)
   }
+})
+
+const UNFOCUSED = 'the addressed element did not acquire keyboard focus; no key was dispatched'
+
+test('a tab shortcut refused for want of a cursor goes once to the page of that window', async () => {
+  const shortcut = key('t', 'cmd')
+  const { result, sent, judged, said } = await run([shortcut], {
+    ...{ platform: 'darwin', alone: true, page: 's1:4' },
+    replies: [bad(UNFOCUSED)],
+  })
+
+  assert.equal(result.isError, undefined)
+  assert.deepEqual(
+    sent.map(({ args }) => args.element_token),
+    ['s1:1', 's1:4'],
+  )
+  assert.equal(judged.length, 2)
+  assert.match(said, /went to its page/)
+})
+
+test('the shortcut does not go to the page when that may do something else', async () => {
+  const refused = { platform: 'darwin' as const, alone: true, page: 's1:4' }
+  const cases: [Action, object][] = [
+    [key('v', 'cmd'), {}],
+    [key('a', 'cmd'), {}],
+    [key('return'), {}],
+    [key('delete', 'cmd'), {}],
+    [key('t', 'cmd', 'option'), {}],
+    [key('t', 'cmd'), { page: undefined }],
+    [key('t', 'cmd'), { page: 's1:1' }],
+    [key('t', 'cmd'), { platform: 'win32' }],
+    [key('t', 'cmd'), { refusals: ['no'] }],
+    [key('t', 'cmd'), { replies: [{ ...bad(UNFOCUSED), uncertainExecution: true }] }],
+    [key('t', 'cmd'), { replies: [bad(MOVED)] }],
+  ]
+
+  for (const [action, options] of cases) {
+    const { result, sent } = await run([action], {
+      ...refused,
+      replies: [bad(UNFOCUSED)],
+      ...options,
+    })
+
+    assert.equal(result.isError, true, JSON.stringify([action.args, options]))
+    assert.equal(sent.length, 1)
+  }
+  const twice = await run([key('t', 'cmd')], {
+    ...refused,
+    replies: [bad(UNFOCUSED), bad(UNFOCUSED)],
+  })
+
+  assert.equal(twice.result.isError, true)
+  assert.equal(twice.sent.length, 2)
 })
