@@ -77,12 +77,16 @@ export function createReadBack(deps: ReadBackDeps) {
     /** A sight that can also read fields back, only under the grant that wrote them. */
     holding(sight: Sight, grant: SkybergaGrant, signal: AbortSignal) {
       sight.holds = async (fields, generation) => {
+        console.log('GERACAO', generation, grant.generation)
         if (generation !== grant.generation) return false
         for (const field of fields) {
           const draft = sight.draft?.(field)
           const place = { window: sight.window, content: null, draft }
 
-          if (!draft || !(await matchesDraft(field, grant, signal, place))) return false
+          const ok = !!draft && (await matchesDraft(field, grant, signal, place))
+
+          console.log('CONFERE', field.selector?.redactedLabel, !!draft, ok)
+          if (!ok) return false
         }
 
         return true
