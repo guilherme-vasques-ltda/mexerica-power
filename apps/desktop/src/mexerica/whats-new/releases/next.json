@@ -1275,6 +1275,32 @@
       }
     },
     {
+      "kind": "fixed",
+      "text": {
+        "en": "On Mac, when the page you ask for is already in front, **Skyberga** goes on at once. And when nothing shows that a new page took the place of another from the same site, it no longer says that it opened.",
+        "pt-BR": "No Mac, quando a página pedida já está na frente, a **Skyberga** segue na hora. E, quando nada mostra que a página nova tomou o lugar de outra do mesmo site, ela não diz mais que abriu.",
+        "pt-PT": "No Mac, quando a página pedida já está à frente, a **Skyberga** continua de imediato. E, quando nada mostra que a página nova tomou o lugar de outra do mesmo site, já não diz que abriu.",
+        "es": "En el Mac, cuando la página que pides ya está delante, **Skyberga** sigue al momento. Y cuando nada muestra que la página nueva reemplazó a otra del mismo sitio, ya no dice que se abrió.",
+        "es-AR": "En la Mac, cuando la página que pedís ya está adelante, **Skyberga** sigue al instante. Y cuando nada muestra que la página nueva reemplazó a otra del mismo sitio, ya no dice que se abrió.",
+        "fr": "Sur Mac, quand la page demandée est déjà au premier plan, **Skyberga** continue aussitôt. Et quand rien ne montre que la nouvelle page a remplacé une autre du même site, il ne dit plus qu’elle s’est ouverte.",
+        "it": "Sul Mac, quando la pagina richiesta è già in primo piano, **Skyberga** prosegue subito. E quando niente mostra che la nuova pagina ha preso il posto di un’altra dello stesso sito, non dice più che si è aperta.",
+        "de": "Auf dem Mac macht **Skyberga** sofort weiter, wenn die gewünschte Seite schon vorn ist. Und wenn nichts zeigt, dass die neue Seite eine andere derselben Website ersetzt hat, sagt es nicht mehr, sie sei geöffnet.",
+        "pl": "Na Macu, gdy strona, o którą prosisz, jest już na wierzchu, **Skyberga** od razu działa dalej. A gdy nic nie wskazuje, że nowa strona zastąpiła inną z tej samej witryny, nie mówi już, że się otworzyła.",
+        "ru": "На Mac, если нужная страница уже открыта перед вами, **Skyberga** продолжает сразу. А если ничто не показывает, что новая страница сменила другую с того же сайта, она больше не говорит, что страница открылась.",
+        "uk": "На Mac, якщо потрібна сторінка вже відкрита перед вами, **Skyberga** продовжує одразу. А якщо ніщо не показує, що нова сторінка замінила іншу з того самого сайту, вона більше не каже, що сторінка відкрилася.",
+        "id": "Di Mac, jika halaman yang Anda minta sudah ada di depan, **Skyberga** langsung melanjutkan. Dan jika tidak ada tanda bahwa halaman baru menggantikan halaman lain dari situs yang sama, ia tidak lagi mengatakan bahwa halaman itu terbuka.",
+        "ja": "Mac で、頼んだページがすでに前面にあるとき、**Skyberga** はすぐに続けるようになりました。また、同じサイトの別のページから切り替わったと確認できないときは、開いたとは言わなくなりました。",
+        "ko": "Mac에서 요청한 페이지가 이미 앞에 있으면 **Skyberga**가 바로 이어서 진행합니다. 그리고 같은 사이트의 다른 페이지가 새 페이지로 바뀌었다는 표시가 없으면 더 이상 열렸다고 말하지 않습니다.",
+        "zh-CN": "在 Mac 上，如果你要的页面已在最前面，**Skyberga** 会立即继续。如果没有迹象表明新页面取代了同一网站的另一个页面，它不再说页面已打开。",
+        "zh-TW": "在 Mac 上，如果你要的頁面已在最前面，**Skyberga** 會立即繼續。如果沒有跡象顯示新頁面取代了同一網站的另一個頁面，它不再說頁面已開啟。",
+        "th": "บน Mac เมื่อหน้าที่คุณขออยู่ด้านหน้าอยู่แล้ว **Skyberga** จะทำต่อทันที และเมื่อไม่มีสิ่งใดแสดงว่าหน้าใหม่มาแทนหน้าอื่นของเว็บไซต์เดียวกัน จะไม่บอกว่าเปิดแล้วอีกต่อไป",
+        "hi": "Mac पर, जब आपका माँगा हुआ पेज पहले से सामने हो, तो **Skyberga** तुरंत आगे बढ़ता है। और जब कुछ भी न दिखाए कि नए पेज ने उसी साइट के दूसरे पेज की जगह ली है, तो वह अब नहीं कहता कि पेज खुल गया।",
+        "bn": "Mac-এ আপনার চাওয়া পেজ আগে থেকেই সামনে থাকলে **Skyberga** সঙ্গে সঙ্গে এগিয়ে যায়। আর নতুন পেজটি একই সাইটের অন্য পেজের জায়গা নিয়েছে এমন কিছু দেখা না গেলে এটি আর বলে না যে পেজটি খুলেছে।",
+        "ur": "Mac پر، جب آپ کا مانگا ہوا صفحہ پہلے سے سامنے ہو تو **Skyberga** فوراً آگے بڑھتا ہے۔ اور جب کچھ ظاہر نہ کرے کہ نئے صفحے نے اسی سائٹ کے دوسرے صفحے کی جگہ لی ہے تو یہ اب نہیں کہتا کہ صفحہ کھل گیا۔",
+        "gn": "Mac-pe, pe página rejeruréva oĩma ramo tenondépe, **Skyberga** oho tenonde pya’e. Ha ndaipóri ramo mba’eve ohechaukáva pe página pyahu omyengoviaha ambue upe sitio-gua, nde’ivéima ojepe’aha."
+      }
+    },
+    {
       "kind": "improved",
       "text": {
         "en": "On Mac, **Skyberga** types and presses keys in about half the time.",
