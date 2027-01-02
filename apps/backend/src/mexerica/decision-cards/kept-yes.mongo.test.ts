@@ -6,6 +6,7 @@ import { randomBytes, randomUUID } from 'node:crypto'
 
 import { afterAll, afterEach, beforeAll, expect, setSystemTime, test } from 'bun:test'
 
+import { config } from '@/config'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { drainPendingUserMessages } from '@/lib/agent/pending-messages'
 import { closeDb, connectDb } from '@/lib/db'
@@ -44,7 +45,7 @@ beforeAll(async () => {
 })
 afterEach(() => {
   setSystemTime()
-  delete process.env.MEXERICA_KEPT_APPROVALS
+  Object.assign(config, { mexericaKeptApprovals: true })
 })
 afterAll(async () => {
   if (!process.env.TEST_MONGODB_URI) return
@@ -90,7 +91,7 @@ function call(
       sessionId: 'acp',
       toolCall: {
         toolCallId,
-        title: String(input.command ?? 'write'),
+        title: typeof input.command === 'string' ? input.command : 'write',
         kind: 'execute',
         status: 'pending',
         rawInput: input,
@@ -486,7 +487,7 @@ mongo('an answer the computer already had is never taken for one that did not ru
 })
 
 mongo('switched off, a cut card closes as before', async () => {
-  process.env.MEXERICA_KEPT_APPROVALS = 'false'
+  Object.assign(config, { mexericaKeptApprovals: false })
   const { sessionId, card } = await crashed()
 
   expect(await cutIfGone({ sessionId, userId, waitId: card.waitId })).toBe(false)

@@ -60,10 +60,12 @@ agent.get('/conversations/:sessionId/tool-approvals/:toolCallId', async (c) => {
 
   c.header('Cache-Control', 'no-store')
   if (cut) return c.json({ call: cut })
-  const wait = await findPendingPreviewWait({ userId, sessionId, waitId }).catch((error) => {
-    if (kept(true)) return null
-    throw error
-  })
+  const wait = await findPendingPreviewWait({ userId, sessionId, waitId }).catch(
+    (error: unknown) => {
+      if (kept(true)) return null
+      throw error
+    },
+  )
   const left = wait ? undefined : kept(true)
 
   if (left) return c.json({ call: left })

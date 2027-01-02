@@ -1,7 +1,7 @@
 // Mexerica: kills the computer, its Pi or the server while Pi answers, while it runs a command and while a
 // command waits for the person, ROUNDS times each. Nothing may be lost, and nothing may run twice.
 // KILL=computer|pi|server; KINDS picks among answer, command and approval.
-import { randomUUID } from 'node:crypto'
+import { randomInt, randomUUID } from 'node:crypto'
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -123,7 +123,7 @@ await prove(async () => {
       if (kind === 'answer')
         await until(`${mark} to be answered`, async () => turnRequests(mark).length > 0)
     }
-    await sleep(1_500 + Math.random() * 2_000)
+    await sleep(1_500 + randomInt(2_000))
     for (const { mark, agent, file } of made)
       must(
         !existsSync(file('done')) &&

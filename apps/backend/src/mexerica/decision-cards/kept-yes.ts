@@ -1,6 +1,6 @@
 // An approval whose computer or agent went away before anyone answered it. Its call never ran, so the
 // person may still answer, and their yes lets that same call run once when the agent makes it again.
-import { mexericaKeptYesEnabled } from '@/config/mexerica-crash-recovery'
+import { config } from '@/config'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { hasWaitingMessageFrom } from '@/lib/agent/pending-queue'
 
@@ -33,7 +33,7 @@ export async function callMark(
 ): Promise<string | undefined> {
   const given = rawInput && typeof rawInput === 'object' ? Object.keys(rawInput).length : rawInput
 
-  if (!mexericaKeptYesEnabled() || (!given && !diffs)) return undefined
+  if (!config.mexericaKeptApprovals || (!given && !diffs)) return undefined
   const at = await agentConversations().findOne(
     { sessionId },
     { projection: { runtimeId: 1, workspace: 1 } },
@@ -58,7 +58,7 @@ export async function callMark(
  * Only one that tells its exact call and still shows it; any other closes as before.
  */
 export async function cutApproval(wait: WaitAddress, now = new Date()): Promise<boolean> {
-  if (!mexericaKeptYesEnabled()) return false
+  if (!config.mexericaKeptApprovals) return false
   const { matchedCount } = await agentConversations().updateOne(
     {
       sessionId: wait.sessionId,

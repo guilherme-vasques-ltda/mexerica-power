@@ -84,12 +84,14 @@ async function answer(body: Body): Promise<Response> {
         `data: ${JSON.stringify({ ...head, object: 'chat.completion.chunk', choices: [{ index: 0, delta, finish_reason: null }] })}\n\n`,
       )
     let n = 0
+
     return new Response(
       new ReadableStream({
         pull: async (stream) => {
           if (n < words.length) {
             stream.enqueue(line({ role: 'assistant', content: `${words[n++]} ` }))
             await new Promise((done) => setTimeout(done, step.slowMs))
+
             return
           }
           stream.enqueue(
