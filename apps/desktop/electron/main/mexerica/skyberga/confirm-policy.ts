@@ -86,6 +86,8 @@ export type AxFacts = {
   eventTitle?: true
   /** Where the cursor is in a text, how much is selected and how long the text is. */
   cursor?: string
+  /** The main button of its sheet or dialog: a Return presses it, wherever the cursor is. */
+  main?: string
 }
 type AxPlace = { appName: string; windowTitle: string; bundleId?: string }
 
@@ -101,6 +103,7 @@ const FOCUS_KEYS = new Set([
   'nameField',
   'eventTitle',
   'cursor',
+  'main',
 ])
 
 /**
@@ -109,10 +112,8 @@ const FOCUS_KEYS = new Set([
  */
 export function focusFacts(value: unknown): AxFacts | null {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null
-  const { focus, role, label, title, description, nameField, eventTitle, cursor } = value as Record<
-    string,
-    unknown
-  >
+  const { focus, role, label, title, description, nameField, eventTitle, cursor, main } =
+    value as Record<string, unknown>
   const names = [axText(label), axText(title), axText(description)]
 
   if (
@@ -121,6 +122,7 @@ export function focusFacts(value: unknown): AxFacts | null {
     typeof role !== 'string' ||
     !/^AX[A-Za-z]{1,48}$/.test(role) ||
     names.includes(null) ||
+    axText(main) === null ||
     [nameField, eventTitle].some(
       (mark) => mark !== undefined && (mark !== true || role !== 'AXTextField'),
     ) ||
@@ -137,6 +139,7 @@ export function focusFacts(value: unknown): AxFacts | null {
     ...(nameField === true && { nameField }),
     ...(eventTitle === true && { eventTitle }),
     ...(typeof cursor === 'string' && { cursor }),
+    ...(typeof main === 'string' && main && { main }),
   }
 }
 

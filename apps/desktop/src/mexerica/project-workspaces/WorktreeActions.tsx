@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { FileDiff } from 'lucide-react'
+import { FileDiff, Users } from 'lucide-react'
 import { useState } from 'react'
 
 import { Modal } from '../../components/Modal.tsx'
@@ -23,6 +23,7 @@ export function WorktreeActions({
   onRefresh,
   onTerminal,
   onChanges,
+  onGuests,
   onNew,
   onAskBot,
 }: {
@@ -33,6 +34,8 @@ export function WorktreeActions({
   onRefresh: () => Promise<unknown>
   onTerminal: () => Promise<unknown>
   onChanges?: () => Promise<unknown>
+  /** Absent when the server has no guest folders. */
+  onGuests?: () => void
   onNew: () => void
   onAskBot?: (prompt: string) => void
 }) {
@@ -145,6 +148,12 @@ export function WorktreeActions({
             >
               <FileDiff className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden />
               {t('What the Bot changed')}
+            </Button>
+          )}
+          {onGuests && (
+            <Button type="button" variant="secondary" size="sm" disabled={busy} onClick={onGuests}>
+              <Users className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden />
+              {t('External guests')}
             </Button>
           )}
           <Button

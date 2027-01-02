@@ -1,6 +1,32 @@
 {
   "items": [
     {
+      "kind": "new",
+      "text": {
+        "en": "On Desktop, see what the Agent did in its browser, right below the reply that used it.",
+        "pt-BR": "No Desktop, veja o que o Agente fez no navegador logo abaixo da resposta em que ele o usou.",
+        "pt-PT": "No Desktop, veja o que o Agente fez no navegador logo abaixo da resposta em que o usou.",
+        "es": "En Desktop, puedes ver lo que hizo el Agente en el navegador justo debajo de la respuesta en la que lo usó.",
+        "es-AR": "En Desktop, podés ver lo que hizo el Agente en el navegador justo debajo de la respuesta en la que lo usó.",
+        "fr": "Sur Desktop, voyez ce que l’Agent a fait dans le navigateur, juste sous la réponse qui l’a utilisé.",
+        "it": "Su Desktop, puoi vedere cosa ha fatto l’Agente nel browser, subito sotto la risposta in cui lo ha usato.",
+        "de": "Auf dem Desktop siehst du direkt unter der passenden Antwort, was der Agent im Browser getan hat.",
+        "pl": "W aplikacji na komputer zobaczysz, co Agent zrobił w przeglądarce, tuż pod odpowiedzią, której to dotyczy.",
+        "ru": "В приложении для компьютера действия Агента в браузере видны прямо под ответом, в котором он его использовал.",
+        "uk": "У програмі для комп’ютера дії Агента в браузері видно одразу під відповіддю, у якій він його використав.",
+        "id": "Di Desktop, lihat apa yang dilakukan Agen di browser, tepat di bawah jawaban yang menggunakannya.",
+        "ja": "デスクトップでは、エージェントがブラウザで行った操作を、ブラウザを使った返信のすぐ下で確認できます。",
+        "ko": "데스크톱에서는 에이전트가 브라우저에서 한 작업을 해당 답변 바로 아래에서 확인할 수 있습니다.",
+        "zh-CN": "在桌面端，你可以在智能体使用浏览器的那条回复下方，查看它在浏览器中做了什么。",
+        "zh-TW": "在桌面版，你可以在代理使用瀏覽器的那則回覆下方，查看它在瀏覽器中做了什麼。",
+        "th": "ในแอปเดสก์ท็อป ดูสิ่งที่เอเจนต์ทำในเบราว์เซอร์ได้ใต้คำตอบที่ใช้เบราว์เซอร์นั้น",
+        "hi": "डेस्कटॉप पर एजेंट ने ब्राउज़र में क्या किया, यह उसी जवाब के ठीक नीचे देखें जिसमें उसने ब्राउज़र इस्तेमाल किया।",
+        "bn": "ডেস্কটপে এজেন্ট ব্রাউজারে কী করেছে, তা যে উত্তরে ব্রাউজার ব্যবহার করেছে তার ঠিক নিচে দেখুন।",
+        "ur": "ڈیسک ٹاپ پر دیکھیں کہ ایجنٹ نے براؤزر میں کیا کیا، اسی جواب کے نیچے جس میں اس نے براؤزر استعمال کیا۔",
+        "gn": "Desktop-pe, ehecha mba’épa ojapo Agente kundahápe, pe ñembohovái oipuruhague guýpe."
+      }
+    },
+    {
       "kind": "improved",
       "text": {
         "en": "On Mac, **Skyberga** now tells buttons with the same name apart by the row or card each one is in, reads a long page to its end and sees which options are already chosen.",
@@ -128,6 +154,32 @@
         "bn": "Mac-এ আপনার চাওয়া পেজ একই শিরোনামের অন্য ট্যাবে আগে থেকেই খোলা থাকলে **Skyberga** সঙ্গে সঙ্গে এগিয়ে যায়। আগে এটি প্রায় দশ সেকেন্ড অপেক্ষা করত এবং পেজটি খুলেছে কি না জানত না।",
         "ur": "Mac پر، جب آپ کا مانگا ہوا صفحہ اسی عنوان والے دوسرے ٹیب میں پہلے سے کھلا ہو تو **Skyberga** فوراً آگے بڑھتا ہے۔ پہلے یہ تقریباً دس سیکنڈ رکتا تھا اور اسے معلوم نہیں ہوتا تھا کہ صفحہ کھلا یا نہیں۔",
         "gn": "Mac-pe, pe página rejeruréva oĩma ramo ijurujáva ambue pestáña-pe peteĩ téra ndive, **Skyberga** oho tenonde pya’e. Yma oha’arõ amo 10 segundo ha ndoikuaái ojepe’ápa pe página."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "On Mac, when a notice on the screen says that something will be deleted, **Skyberga** asks you before pressing a button such as “OK” or “Continue”, and shows what the notice says.",
+        "pt-BR": "No Mac, quando um aviso na tela diz que algo será apagado, a **Skyberga** pergunta a você antes de apertar um botão como “OK” ou “Continuar” e mostra o que o aviso diz.",
+        "pt-PT": "No Mac, quando um aviso no ecrã diz que algo vai ser apagado, a **Skyberga** pergunta-lhe antes de carregar num botão como “OK” ou “Continuar” e mostra o que o aviso diz.",
+        "es": "En el Mac, cuando un aviso en la pantalla dice que se va a eliminar algo, **Skyberga** te pregunta antes de pulsar un botón como “Aceptar” o “Continuar” y te muestra lo que dice el aviso.",
+        "es-AR": "En la Mac, cuando un aviso en la pantalla dice que se va a eliminar algo, **Skyberga** te pregunta antes de apretar un botón como “Aceptar” o “Continuar” y te muestra lo que dice el aviso.",
+        "fr": "Sur Mac, quand un message à l’écran annonce une suppression, **Skyberga** vous demande votre accord avant d’appuyer sur un bouton comme « OK » ou « Continuer », et vous montre ce que dit le message.",
+        "it": "Sul Mac, quando un avviso sullo schermo dice che qualcosa verrà eliminato, **Skyberga** ti chiede conferma prima di premere un pulsante come “OK” o “Continua” e ti mostra cosa dice l’avviso.",
+        "de": "Wenn auf dem Mac ein Hinweis ankündigt, dass etwas gelöscht wird, fragt **Skyberga** dich, bevor es eine Taste wie „OK“ oder „Fortfahren“ drückt, und zeigt dir den Text des Hinweises.",
+        "pl": "Na Macu, gdy komunikat na ekranie mówi, że coś zostanie usunięte, **Skyberga** pyta Cię przed naciśnięciem przycisku takiego jak „OK” lub „Kontynuuj” i pokazuje treść komunikatu.",
+        "ru": "На Mac, если уведомление на экране говорит, что что-то будет удалено, **Skyberga** спрашивает вас, прежде чем нажать кнопку вроде «ОК» или «Продолжить», и показывает текст уведомления.",
+        "uk": "На Mac, якщо повідомлення на екрані каже, що щось буде видалено, **Skyberga** запитує вас, перш ніж натиснути кнопку на зразок «OK» або «Продовжити», і показує текст повідомлення.",
+        "id": "Di Mac, saat pemberitahuan di layar menyatakan ada yang akan dihapus, **Skyberga** bertanya kepada Anda sebelum menekan tombol seperti “OK” atau “Lanjutkan”, dan menampilkan isi pemberitahuan itu.",
+        "ja": "Mac で、画面の通知に何かが削除されると書かれているとき、**Skyberga** は「OK」や「続ける」などのボタンを押す前に確認し、通知の内容を表示するようになりました。",
+        "ko": "Mac에서 화면의 알림에 무언가가 삭제된다고 나오면, **Skyberga**가 ‘확인’이나 ‘계속’ 같은 버튼을 누르기 전에 먼저 묻고 알림 내용을 보여 줍니다.",
+        "zh-CN": "在 Mac 上，当屏幕上的提示说会删除某些内容时，**Skyberga** 在按下“好”或“继续”等按钮之前会先问你，并显示提示的内容。",
+        "zh-TW": "在 Mac 上，當畫面上的提示說會刪除某些內容時，**Skyberga** 在按下「好」或「繼續」等按鈕之前會先問你，並顯示提示的內容。",
+        "th": "บน Mac เมื่อข้อความแจ้งเตือนบนหน้าจอบอกว่าจะมีการลบบางอย่าง **Skyberga** จะถามคุณก่อนกดปุ่มอย่าง “ตกลง” หรือ “ดำเนินการต่อ” และแสดงสิ่งที่ข้อความนั้นบอก",
+        "hi": "Mac पर, जब स्क्रीन पर कोई सूचना कहती है कि कुछ मिटाया जाएगा, तो **Skyberga** “ठीक है” या “जारी रखें” जैसा बटन दबाने से पहले आपसे पूछता है और सूचना में लिखी बात दिखाता है।",
+        "bn": "Mac-এ স্ক্রিনের কোনো বার্তায় যদি বলা থাকে যে কিছু মুছে ফেলা হবে, তাহলে **Skyberga** “ঠিক আছে” বা “চালিয়ে যান”-এর মতো বোতাম চাপার আগে আপনাকে জিজ্ঞেস করে এবং বার্তায় কী লেখা আছে তা দেখায়।",
+        "ur": "Mac پر، جب اسکرین پر کوئی اطلاع بتائے کہ کچھ حذف ہو جائے گا تو **Skyberga** “ٹھیک ہے” یا “جاری رکھیں” جیسا بٹن دبانے سے پہلے آپ سے پوچھتا ہے اور اطلاع کا متن دکھاتا ہے۔",
+        "gn": "Mac-pe, peteĩ marandu pantállape he’i jave oñembogueta mba’e, **Skyberga** oporandu ndéve ojopy mboyve peteĩ votõ “OK” térã “Continuar” ramigua ha ohechauka mba’épa he’i pe marandu."
       }
     },
     {
