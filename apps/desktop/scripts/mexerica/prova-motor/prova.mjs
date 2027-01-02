@@ -18,7 +18,7 @@ const { values: opcoes } = parseArgs({
     saida: { type: 'string', default: 'prova-motor-saida' },
     rodadas: { type: 'string', default: '3' },
     motor: { type: 'string' },
-    so: { type: 'string', default: 'destino,causa,maos,tarefas,rede' },
+    so: { type: 'string', default: 'tarefas' },
   },
 })
 const pasta = path.resolve(opcoes.saida)
