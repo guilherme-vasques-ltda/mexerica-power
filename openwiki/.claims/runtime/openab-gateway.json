@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:0d486f2a2ba9c248a6998f3fbfae0d07109f9638b0ebd13fc3ead850d4c8328b",
+  "pageVersion": "sha256:6cbd57dcc70d59bbd133ea1ed0e8c13caf5dcd2d92ad3f99925de96e6ac64919",
   "claims": [
     {
       "id": "claim_e300b7c1f1574143be43aaebb17e51c1",
@@ -47,7 +47,7 @@
       "statement": "The session pool tracks suspended and persisted resumable sessions so a restarted process recovers live threads via session/load, serialises create/resume per thread, and keeps process-group ids for hung-session eviction.",
       "evidence": [
         {
-          "resource": "repo://apps/runtime/openab/crates/openab-core/src/acp/pool.rs#L78-L98",
+          "resource": "repo://apps/runtime/openab/crates/openab-core/src/acp/pool.rs#L81-L101",
           "version": "repo-lines-v1:sha256:2d65de7781222aabcaa07c445fe1e17ffee5e7ae18a4dd79e76c531d3d0a9c5c:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdmMDRiNTE4OGE3NWViZTdjNWEwNTIwOWMwMmY5MGE3YmQ2NGI1ODI0MDBmZGJkOWYyY2M4NTAyMThkODgwN2QiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc1NzJhODlkMjU5MjQwOTMzMDhkYmYxZDQ0ZTk0YzMxYzNjODM0NWMyYTE3NzNmZDMyYzgxMjM2ZmRkNTkzZTkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE3Y2E4OGU4ZDUyOGFmZTUwNjNmMTAyY2ZmZTNlM2RjMmY4Yjc3NDY1YjM1MDk1N2JhZjBmMzE1YzdmYzVhYTciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhlMWNhNWQxYTk0YjdiNmFiZDVlMzFjMDhiNDI5NzJkZmM4YWQ0NzMwMTVmNTE3ZTgwMjU4MDhmYmJlZjIwOTkifQ"
         }
       ]
@@ -155,6 +155,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2027-01-02T03:40:33.898Z"
+    "at": "2027-01-02T05:16:42.322Z"
   }
 }

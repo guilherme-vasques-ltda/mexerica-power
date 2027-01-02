@@ -5,7 +5,7 @@ description: What a Mexerica Bot is (a persistent agent conversation with a name
 tags: [backend, bots, channels, mentions, onboarding]
 verified:
   - by: openwiki/0.9.0
-    at: 2027-01-02T04:05:49.026Z
+    at: 2027-01-02T05:16:41.779Z
 sources:
   - id: openwiki-source-7674629c81458ba7539a2046
     resource: repo://apps/backend/src/config/mexerica-owed-wakes.ts

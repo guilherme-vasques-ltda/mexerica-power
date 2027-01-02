@@ -1,23 +1,22 @@
-import { createHash, randomUUID } from 'node:crypto'
+import { randomUUID } from 'node:crypto'
 
 import { config } from '@/config'
 import { getConversationBySessionId } from '@/lib/agent/db'
 import { isLiveBotOf } from '@/lib/agent/db/read-state'
 import { day } from '@/mexerica/plugins/contract'
 import { pluginReads } from '@/mexerica/plugins/store'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { ENGINE } from './report'
 
-import type { Scope } from '@/mexerica/plugins/contract'
 import type { ChatGrant } from './actions'
+import type { Scope } from '@/mexerica/plugins/contract'
 
 type Target = { id: string; project: string }
 const key = (scope: Scope, ...parts: string[]) => ({
   userId: scope.userId,
   teamId: scope.teamId,
-  _id: createHash('sha256')
-    .update(JSON.stringify([scope.userId, scope.teamId, ...parts]))
-    .digest('hex'),
+  _id: sha256Hex(JSON.stringify([scope.userId, scope.teamId, ...parts])),
 })
 const forTurn = (scope: Scope, sessionId: string, grant: ChatGrant) =>
   key(scope, 'engine-plan-turn-v1', sessionId, grant.runtime, grant.turn)

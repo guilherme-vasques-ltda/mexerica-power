@@ -1,4 +1,6 @@
-import { createHash } from 'node:crypto'
+import { AppError } from '@/lib/errors'
+import { redactSecretsSync } from '@/lib/secrets/scan'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { activeDeadline } from './dispatch-deadline'
 import { bergaDispatchDeps, eligibleBot, scopeOf } from './dispatch-deps'
@@ -6,9 +8,6 @@ import { dependenciesOf } from './dispatch-store'
 
 import type { BergaStep, BergaRequestDoc, BergaRoute, StoredStep } from './dispatch-store'
 import type { AgentConversation } from '@/lib/agent/db'
-
-import { AppError } from '@/lib/errors'
-import { redactSecretsSync } from '@/lib/secrets/scan'
 
 /** A private revision of everything the server has approved for this specialist. */
 export function delegationRevision(
@@ -20,33 +19,31 @@ export function delegationRevision(
   deadline: string | undefined,
   dependencies: readonly Pick<BergaStep, 'botId' | 'title'>[],
 ) {
-  return createHash('sha256')
-    .update(
-      JSON.stringify({
-        step: {
-          botId: step.botId,
-          title: step.title,
-          prompt: step.prompt,
-          runtimeId: step.runtimeId,
-          model: step.model,
-          effort: step.effort,
-          dependsOn: step.dependsOn,
-          method: step.method,
-          projectDeadline: step.projectDeadline,
-          until: step.until,
-        },
-        bot: {
-          sessionId: bot.sessionId,
-          title: bot.title,
-          instructions: bot.instructions,
-          credentialAccess: bot.credentialAccess,
-          agentRuntime: bot.agentRuntime,
-        },
-        deadline: deadline ?? null,
-        dependencies: dependencies.map(({ botId, title }) => ({ botId, title })),
-      }),
-    )
-    .digest('hex')
+  return sha256Hex(
+    JSON.stringify({
+      step: {
+        botId: step.botId,
+        title: step.title,
+        prompt: step.prompt,
+        runtimeId: step.runtimeId,
+        model: step.model,
+        effort: step.effort,
+        dependsOn: step.dependsOn,
+        method: step.method,
+        projectDeadline: step.projectDeadline,
+        until: step.until,
+      },
+      bot: {
+        sessionId: bot.sessionId,
+        title: bot.title,
+        instructions: bot.instructions,
+        credentialAccess: bot.credentialAccess,
+        agentRuntime: bot.agentRuntime,
+      },
+      deadline: deadline ?? null,
+      dependencies: dependencies.map(({ botId, title }) => ({ botId, title })),
+    }),
+  )
 }
 
 function refused() {
@@ -70,20 +67,18 @@ export async function reviewedStep(
 
   return {
     deadline,
-    stamp: createHash('sha256')
-      .update(
-        JSON.stringify([
-          revision,
-          step.methodPin,
-          step.requiredReviewer,
-          step.project,
-          route.runtimeId,
-          route.model,
-          route.effort,
-          route.policyRevision,
-        ]),
-      )
-      .digest('hex'),
+    stamp: sha256Hex(
+      JSON.stringify([
+        revision,
+        step.methodPin,
+        step.requiredReviewer,
+        step.project,
+        route.runtimeId,
+        route.model,
+        route.effort,
+        route.policyRevision,
+      ]),
+    ),
   }
 }
 

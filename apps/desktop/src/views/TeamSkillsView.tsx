@@ -20,6 +20,7 @@ import { useSkillMenu } from './skills/useSkillMenu'
 import { useTeamSkills } from './skills/useTeamSkills'
 import { useSkillLinkParts } from '../mexerica/skill-links/skillLinkParts'
 import { skillScopeFor } from '../mexerica/skill-scope'
+import { useSkillAlerts } from '../mexerica/skill-alerts/useSkillAlerts'
 import { useSkillApproval } from '../mexerica/skill-approval/useSkillApproval'
 
 import type { SkillScope, TeamSkillSummary } from '../api'
@@ -148,6 +149,7 @@ export function TeamSkillsView({
     (name) => void reloadWithSkeleton().then((manifest) => reloadDetailForName(name, manifest)),
   )
   const showSkill = linkParts.show
+  const alerts = useSkillAlerts(teamId, scope, state)
   const approval = useSkillApproval(teamId, scope === 'team', members, {
     changed: () => showSkill(null),
     view: showSkill,
@@ -277,8 +279,8 @@ export function TeamSkillsView({
             }
             storageKey="team-skills"
             empty={t('No skills match your search.')}
-            columns={approval.columns(
-              linkParts.columns(scope === 'personal' ? teamNames : undefined),
+            columns={alerts.columns(
+              approval.columns(linkParts.columns(scope === 'personal' ? teamNames : undefined)),
             )}
           />
         )}
@@ -302,7 +304,12 @@ export function TeamSkillsView({
           onUploadFile={(file) => void uploadFile(file)}
           onDeleteFile={(key) => void deleteObject(key)}
           onDeleteSkill={() => void deleteSkill(selectedSkill)}
-          extra={linkParts.pane(selectedSkill.name)}
+          extra={
+            <>
+              {alerts.pane(selectedSkill.name)}
+              {linkParts.pane(selectedSkill.name)}
+            </>
+          }
           onClose={() => {
             setSelectedName(null)
             setSkillMd(null)

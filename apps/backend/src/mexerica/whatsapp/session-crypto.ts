@@ -1,4 +1,6 @@
-import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto'
+import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto'
+
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 type SealKey = { id: string; key: Buffer }
 
@@ -22,7 +24,7 @@ function decodeKey(raw: string, name: string, prefix: string): SealKey {
 
   if (key.length !== 32) throw new SessionKeyError(`${name} must decode to 32 bytes`)
 
-  return { id: `${prefix}-${createHash('sha256').update(key).digest('hex').slice(0, 12)}`, key }
+  return { id: `${prefix}-${sha256Hex(key).slice(0, 12)}`, key }
 }
 
 /** The keys from their variables; other sealed secrets pass their own variable name and id prefix. */

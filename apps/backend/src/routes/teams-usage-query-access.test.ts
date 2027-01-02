@@ -116,11 +116,14 @@ describe('/usage/query', () => {
     expect((await read(MEMBER, 'VIEWER')).names.conversation).toEqual({ [CHAT]: 'Pricing plan' })
   })
 
-  test('only a team the operator named may prepare the usage image', async () => {
+  test('every team prepares the usage image unless switched off or kept to a list', async () => {
     const { teams } = config.mexericaUsageImage
 
-    expect(await read(ADMIN, 'ADMINISTRATOR')).not.toHaveProperty('usageImage')
+    expect((await read(ADMIN, 'ADMINISTRATOR')).usageImage).toBe(true)
     try {
+      config.mexericaUsageImage.enabled = false
+      expect(await read(ADMIN, 'ADMINISTRATOR')).not.toHaveProperty('usageImage')
+      config.mexericaUsageImage.enabled = true
       teams.push('64b5f1c2e4b0a1d2c3e4f5a7')
       expect(await read(ADMIN, 'ADMINISTRATOR')).not.toHaveProperty('usageImage')
       teams.push(TEAM)

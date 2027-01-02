@@ -115,6 +115,24 @@ test('an offline computer is never the default, though its unread quota looks em
   )
 })
 
+test('an AI someone connected comes before OpenCode on its free models, whatever the order', () => {
+  const on = (id: string, provider: string, signedInBy?: { userId: string; at: string }) => ({
+    ...here,
+    id,
+    provider,
+    status: 'active' as const,
+    local: { ...here.local, deviceId: 'cloud', online: true, signedIn: true, signedInBy },
+  })
+  const by = { userId: 'u1', at: '2030-01-01T00:00:00.000Z' }
+  const free = on('free', 'opencode')
+
+  for (const own of [on('pi', 'pi'), on('added', 'opencode', by)]) {
+    assert.equal(defaultAgent([free, own], me)?.id, own.id)
+    assert.equal(defaultAgent([own, free], me, (agent) => (agent === own ? 90 : 0))?.id, own.id)
+  }
+  assert.equal(defaultAgent([free], me)?.id, 'free')
+})
+
 test('new chats pick: last used, then Claude Code here, other agents here, any other', () => {
   const claude = { ...here, provider: 'claude-code', status: 'active' as const }
   const codex = { ...hereCodex, provider: 'codex', status: 'active' as const }

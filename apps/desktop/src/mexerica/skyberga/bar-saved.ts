@@ -4,18 +4,8 @@ import { barView, NO_ACTIVITY } from './bar-view.ts'
 import { sky, skyLanguage } from './copy.ts'
 
 import type { BarSaved } from '../../../../../packages/skyberga/src/bar.ts'
-import type { PartStatus } from '../delegation-card/delegation.ts'
 import type { SkyLanguage } from './copy.ts'
 import type { BarInput, BarView } from './bar-view.ts'
-
-function wheelOf({ at, total, state }: BarSaved): PartStatus[] {
-  return Array.from({ length: total }, (_, index) => {
-    if (index < at || state === 'done') return 'done'
-    if (index > at) return 'queued'
-
-    return state === 'running' ? 'running' : 'failed'
-  })
-}
 
 /** The person types the password, and Continue is theirs to choose at any time. */
 function yoursPart(saved: BarSaved, language: SkyLanguage) {
@@ -30,7 +20,8 @@ function yoursPart(saved: BarSaved, language: SkyLanguage) {
   return {
     title: saved.name,
     short: saved.name,
-    wheel: wheelOf(saved),
+    steps: saved,
+    phase: 'asking',
     mascot: 'precisa-resposta',
     tone: 'attention',
     running: false,
@@ -68,12 +59,12 @@ export function savedBarView(input: BarInput): BarView {
       language,
     )
 
-    return { ...view, title: name, short: name, wheel: wheelOf(saved), detail }
+    return { ...view, title: name, short: name, steps: saved, detail }
   }
   if (!saved || view.attention || (paused && halt !== 'stopped')) return view
   const { name, state, step, help } = saved
   const place = { at: saved.at + 1, total: saved.total }
-  const named = { ...view, title: name, short: name, wheel: wheelOf(saved) }
+  const named = { ...view, title: name, short: name, steps: saved }
 
   if (paused)
     return state === 'running'
@@ -83,6 +74,7 @@ export function savedBarView(input: BarInput): BarView {
     return {
       ...named,
       mascot: 'trabalhando',
+      phase: 'working',
       tone: 'brand',
       running: true,
       detail: help
@@ -99,12 +91,14 @@ export function savedBarView(input: BarInput): BarView {
     ? {
         ...over,
         mascot: 'livre',
+        phase: 'ready',
         tone: 'neutral',
         detail: sky(help ? 'Done, with help from AI.' : 'Done.', undefined, language),
       }
     : {
         ...over,
         mascot: 'erro',
+        phase: 'failed',
         tone: 'danger',
         detail: sky('I stopped at step {at} of {total}.', place, language),
       }

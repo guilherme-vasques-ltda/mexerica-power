@@ -8,6 +8,7 @@ import type { ServerConfig } from '../../local-runtime/cua-host.ts'
 import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.2.ts'
 import type { SurfaceIdentity } from './safety-gate.ts'
 import { sameSurface } from './surface-policy.ts'
+import { otherWindows } from './other-windows.ts'
 import { sameTab, tabOf } from './step-tab.ts'
 import type { InputTarget } from './step-tab.ts'
 import type { DraftCheck } from './step-draft.ts'
@@ -39,6 +40,7 @@ import type { DriverResult } from './session-controller.ts'
 import type { PointWindow } from './point-reply.ts'
 import { overSelected } from './live-keys.ts'
 import type { PutBackInput, WindowInput } from './live-keys.ts'
+import type { Opening } from './surface-probe.ts'
 import type { createActionRunner } from './action-runner.ts'
 import { namedAsMac } from './windows-ax.ts'
 import { atRest, cellCall, leavesSheet, pastesOut } from './engine-cell.ts'
@@ -282,6 +284,15 @@ export function desktopDriver(
     )
   }
 
+  /** What the helper of the Mac says of the page in front, or null when it cannot tell it apart. */
+  const pageOpened = async (opening: Opening, signal: AbortSignal) => {
+    const seen = await probe.read(signal, undefined, opening)
+
+    if (seen?.pages && seen.newPage === undefined) return null
+
+    return { at: seen?.atAddress === true, isNew: seen?.newPage === true }
+  }
+
   return {
     surface,
     /** The window of an open app, also when another app is in front. */
@@ -294,10 +305,16 @@ export function desktopDriver(
     copied,
     written: fileMark(executorPath),
     downloadAsk: downloadAsk(executorPath),
-    reading: { checkDraft, readMessage, readsBack: readsFields(executorPath) },
+    reading: {
+      checkDraft,
+      readMessage,
+      readsBack: readsFields(executorPath),
+      ...(process.platform === 'darwin' && { pageOpened }),
+    },
     snapshot,
     locate,
     metadata,
+    ...(process.platform === 'darwin' && { windows: otherWindows(executable) }),
     prepare,
     preparePaste,
     preparePutBack,

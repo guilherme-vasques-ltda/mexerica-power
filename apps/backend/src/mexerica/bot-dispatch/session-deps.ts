@@ -1,13 +1,12 @@
-import { createHash } from 'node:crypto'
-
 import { config } from '@/config'
 import { startConversationTurn } from '@/lib/agent/conversation-turn'
 import { getConversationBySessionId } from '@/lib/agent/db'
-import { startQuestionChain } from '@/lib/agent/question-chain-start'
 import { systemSender } from '@/lib/agent/message-metadata'
+import { startQuestionChain } from '@/lib/agent/question-chain-start'
 import { resourceCredentialAllowed } from '@/lib/agent/session-resource-lookup'
 import { enqueueBotDispatchTurn, inspectQueuedJob } from '@/lib/agent/thread-queue'
 import { logEvent } from '@/lib/observability'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { canActorDispatchBot } from './auth'
 import { DeterministicPreEnqueueError, QueuedJobProducerConflictError } from './bullmq-job-guard'
@@ -175,9 +174,9 @@ export function buildTurnMessageId(
 ): string {
   if (provider === 'github') return canonicalGithubDeliveryMessageId(sessionId, deliveryId)
 
-  return createHash('sha256')
-    .update(JSON.stringify(['mexerica-bot-dispatch', provider, deliveryId, sessionId, botId]))
-    .digest('hex')
+  return sha256Hex(
+    JSON.stringify(['mexerica-bot-dispatch', provider, deliveryId, sessionId, botId]),
+  )
 }
 
 export async function authorizeTurnDispatch(

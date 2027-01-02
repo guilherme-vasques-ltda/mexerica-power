@@ -10,6 +10,7 @@ export type LiveDirectStep =
   | NameInput
   | { action: 'open_app'; app: string }
   | { action: 'switch_app'; app: string }
+  | { action: 'switch_window'; window: string }
   | { action: 'open_url'; url: string }
   | MoveFileStep
   | MacSettingStep

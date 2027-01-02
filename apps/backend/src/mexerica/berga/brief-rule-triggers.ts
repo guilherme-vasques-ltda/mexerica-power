@@ -1,9 +1,9 @@
 // The Triggers behind the rules the brief learned: their current name and what they let through.
-import { createHash } from 'node:crypto'
 
 import { ObjectId } from 'mongodb'
 
 import { agentTriggers } from '@/lib/agent/trigger-db'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import type { BriefScope } from './brief-store'
 import type { ComposioTriggerBinding } from '@/lib/agent/trigger-db'
@@ -12,10 +12,7 @@ import type { ComposioTriggerBinding } from '@/lib/agent/trigger-db'
 export function filterOf({ event, config: filter }: ComposioTriggerBinding): string {
   const entries = Object.entries(filter).sort(([a], [b]) => a.localeCompare(b))
 
-  return createHash('sha256')
-    .update(JSON.stringify([event, entries]))
-    .digest('hex')
-    .slice(0, 16)
+  return sha256Hex(JSON.stringify([event, entries])).slice(0, 16)
 }
 
 export async function readRuleTriggers(scope: BriefScope, ids: string[]) {

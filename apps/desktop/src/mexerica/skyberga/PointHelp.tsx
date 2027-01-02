@@ -30,6 +30,8 @@ export type BarWiring = {
   /** Continue, while a saved request waits for a password. */
   onCarryOn?: () => void
   onPoint?: (act: PointAct) => void
+  /** Asked, and nothing said or done yet. */
+  thinking?: boolean
   onNumbers?: (act: NumbersAct) => void
   onNumberText?: (text: string) => void
   /** Over the box to write, while the bar is open. */
@@ -65,7 +67,7 @@ export function PointHelp({
   return (
     <div
       data-point-help={problem ?? (lesson ? 'lesson' : 'how')}
-      className="mx-2.5 mb-2 text-[12px] leading-4 text-secondary"
+      className="px-3 py-2.5 text-[12px] leading-4 text-secondary"
     >
       {!problem && lesson && <p className="font-bold text-main">{sky('Show me what you mean')}</p>}
       <div className="flex items-center gap-2">

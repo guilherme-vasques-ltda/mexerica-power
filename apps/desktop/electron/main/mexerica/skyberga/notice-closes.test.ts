@@ -19,6 +19,8 @@ const CLOSED: DriverResult = { verification: 'verified', evidence, closed: true 
 type Case = {
   name?: string
   says?: string
+  /** The other button of the notice. */
+  beside?: string
   cut?: true
   result?: DriverResult
   /** What the gate answers after the press. */
@@ -31,6 +33,7 @@ type Case = {
 async function press({
   name = 'Continue',
   says = 'Welcome to Notes',
+  beside = 'Other',
   cut,
   result = CLOSED,
   after = 'policy_denied',
@@ -105,7 +108,7 @@ async function press({
           node(0, null, 'AXSheet', ''),
           node(1, 0, 'AXStaticText', says),
           node(2, 0, 'AXButton', name),
-          node(3, 0, 'AXButton', 'Other'),
+          node(3, 0, 'AXButton', beside),
         ],
       } as never
     },
@@ -129,7 +132,7 @@ async function press({
 }
 
 test('a button that puts its own notice away is done', async () => {
-  for (const name of ['Continue', 'OK', 'Start Listening', 'Not Now', 'Agora Não', 'Cancelar'])
+  for (const name of ['Continue', 'OK', 'Concluído', 'Not Now', 'Agora Não', 'Cancelar', '続ける'])
     assert.deepEqual(await press({ name }), CLOSED, name)
   // A way out of a question does none of what the question asks.
   assert.deepEqual(await press({ name: 'Cancel', says: 'Send 3 messages?' }), CLOSED)
@@ -169,6 +172,90 @@ test('a button that may send, pay, delete or agree is not done for having closed
     for (const name of ['OK', 'Continue'])
       assert.equal(await press({ name, says }), 'unknown', `${name}: ${says}`)
   assert.equal(await press({ cut: true }), 'unknown')
+})
+
+test('a name that says something else than closing is not done for it', async () => {
+  for (const name of [
+    'Subscribe',
+    'Publish',
+    'Share',
+    'Invite',
+    'Revogar',
+    'Start Listening',
+    'Cancelar assinatura',
+    'No',
+  ])
+    assert.equal(await press({ name }), 'unknown', name)
+  for (const says of ['R$ 50,00 serão cobrados', 'Formatar o disco?', 'Abrir o anexo?'])
+    assert.equal(await press({ name: 'OK', says }), 'unknown', says)
+  for (const [name, says] of [
+    ['Cancel', 'Cancel your subscription?'],
+    ['Cancelar', 'Cancelar o pedido 410?'],
+    ['Anuluj', 'Anulować subskrypcję?'],
+    ['Abbrechen', 'Abbruch der Bestellung'],
+  ] as const)
+    assert.equal(await press({ name, says }), 'unknown', says)
+})
+
+test('what goes on with a way out beside it, or from a notice that says nothing, is not done', async () => {
+  for (const [name, beside, says] of [
+    ['OK', 'Cancel', 'Your card will be charged'],
+    ['OK', 'Agora não', 'Sua assinatura será cancelada.'],
+    ['Continuar', 'Cancelar', 'O disco será formatado.'],
+    ['Weiter', 'Abbrechen', 'Ana verliert den Zugriff.'],
+  ] as const) {
+    assert.equal(await press({ name, beside, says }), 'unknown', says)
+    assert.deepEqual(await press({ name: beside, beside: name, says }), CLOSED, beside)
+  }
+  assert.equal(await press({ name: 'OK', says: ' ' }), 'unknown')
+  assert.deepEqual(await press({ name: 'OK', beside: 'Learn More' }), CLOSED)
+})
+
+test('an OK counts only in a notice that says something and leaves nothing to decide', () => {
+  const aim = { role: 'AXButton', name: 'OK', beside: null, row: null, ends: null } as const
+  const closes = (...parts: [role: string, label: string, inside?: number][]) =>
+    onlyCloses(
+      {
+        nodes: [
+          ['AXSheet', ''] as const,
+          ['AXButton', 'OK'] as const,
+          ...parts.map(([role, label, inside = 0]) => [role, label, inside] as const),
+        ].map(([role, label, parent = 0], index) => ({
+          index,
+          parent_index: index ? parent : null,
+          depth: index ? 1 : 0,
+          role,
+          label,
+          element_token: String(index),
+          ...(!index && { notice: true }),
+        })),
+      },
+      aim,
+    )
+  const text = ['AXStaticText', 'Your card will be charged'] as [string, string]
+
+  assert.equal(closes(text), true)
+  assert.equal(closes(text, ['AXLink', 'See how your data is used']), true)
+  for (const way of [
+    'No',
+    'Não',
+    'Back',
+    'Voltar',
+    'Go Back',
+    'Don’t Allow',
+    'Não Permitir',
+    'Skip',
+  ])
+    assert.equal(closes(text, ['AXButton', way]), false, way)
+  for (const way of ['Decline', 'Recusar', 'Keep Editing', 'Nein', 'いいえ', '拒绝'])
+    assert.equal(closes(text, ['AXButton', way]), false, way)
+  assert.equal(closes(text, ['AXLink', 'Cancel']), false)
+  for (const part of [
+    ['AXImage', 'alert'],
+    ['AXCheckBox', 'Don’t ask again'],
+    ['AXStaticText', 'OK', 1],
+  ] as [string, string, number?][])
+    assert.equal(closes(part), false, part.join())
 })
 
 test('a button that may pay where a card is asked for is not done for it either', () => {

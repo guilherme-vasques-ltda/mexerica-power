@@ -228,6 +228,13 @@ test('on Windows a background step asks the same process about its own window', 
     assert.equal(String(child.stdin.read()), '2 7 9\n')
     child.stdout.write(JSON.stringify({ at: 2, surface: { ...target, stepTab: 'h:1:1' } }) + '\n')
     assert.deepEqual(await numbered, { ...target, stepTab: 'h:1:1' })
+    const url = 'https://lab.test/?order=2'
+    const there = probe.read(undefined, undefined, { url, opened: true })
+
+    await new Promise(setImmediate)
+    assert.equal(String(child.stdin.read()), `3 at:${Buffer.from(url).toString('base64')}\n`)
+    child.stdout.write(JSON.stringify({ at: 3, surface: { ...target, atAddress: true } }) + '\n')
+    assert.deepEqual(await there, { ...target, atAddress: true })
   } finally {
     Object.defineProperty(process, 'platform', platform)
     probe.close()

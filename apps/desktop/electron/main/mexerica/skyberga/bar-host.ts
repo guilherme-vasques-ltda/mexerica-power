@@ -20,7 +20,6 @@ export function createBarHost({ dir, root }: { dir: string; root: string }, stat
       cursor: () => screen.getCursorScreenPoint(),
       spots: createBarSpots(dir),
       platform: process.platform,
-      moved: () => state.barMoved?.(),
       giveKeyboardBack: () => giveKeyboardBack(nativeHelper(root, 'guard')),
     },
     dispose() {

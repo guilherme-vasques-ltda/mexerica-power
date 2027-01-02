@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import type { McpToolDeclaration } from '@/lib/mcp/declaration-budget'
 import type { TeamMcpServer } from '@/lib/mcp/team-servers'
@@ -18,9 +18,7 @@ function canonical(value: unknown): unknown {
 }
 
 function digest(value: unknown) {
-  return createHash('sha256')
-    .update(JSON.stringify(canonical(value)))
-    .digest('hex')
+  return sha256Hex(JSON.stringify(canonical(value)))
 }
 
 export const registrationRevision = (server: TeamMcpServer) =>

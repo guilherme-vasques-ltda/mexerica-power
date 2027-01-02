@@ -135,15 +135,17 @@ test('the bar says which request is being done, where it is and how it ended', (
   const now = bar({})
 
   assert.deepEqual([now.title, now.detail], ['good morning', '2 of 3: Open Notes'])
-  assert.deepEqual(now.wheel, ['done', 'running', 'queued'])
+  assert.deepEqual([now.phase, now.steps?.at, now.steps?.total], ['working', 1, 3])
   const paused = bar({}, skybergaFixtures.paused_keyboard)
 
   assert.deepEqual([paused.detail, paused.action], ['Paused at 2 of 3.', 'resume'])
-  assert.deepEqual(bar({ state: 'done', at: 2 }).wheel, ['done', 'done', 'done'])
+  const done = bar({ state: 'done', at: 2 })
+
+  assert.deepEqual([done.phase, done.detail, done.end], ['ready', 'Done.', 'close'])
   const stopped = bar({ state: 'stopped' })
 
   assert.deepEqual([stopped.detail, stopped.tone], ['I stopped at step 2 of 3.', 'danger'])
-  assert.deepEqual(stopped.wheel, ['done', 'failed', 'queued'])
+  assert.equal(stopped.phase, 'failed')
 })
 
 test('a question says which request it is from, and at which step', () => {
@@ -173,7 +175,7 @@ test('while the person types a password, Continue is there and only a click choo
         view,
         small: false,
         open: false,
-        frame: { notch: null, home: true },
+        input: { draft: '', onDraftChange() {}, onSend() {}, onLeave() {} },
         resuming: false,
         onPause: () => went.push('pause'),
         onResume: () => went.push('resume'),

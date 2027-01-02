@@ -1,13 +1,13 @@
 // Skill pack routes, mounted at /teams/:teamId/mexerica-skill-packs and on
 // unless MEXERICA_SKILL_PACKS is false. The flag is announced on /capabilities: an
 // app asks before showing packs, and a server without them answers 404.
-import { createHash } from 'node:crypto'
 
 import { Hono } from 'hono'
 import { z } from 'zod'
 
 import { AppError } from '@/lib/errors'
 import { zv } from '@/lib/validate'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { skillPacksEnabled } from './flag'
 import { checkSkillPackUpdates, removeSkillPack, updateSkillPack } from './pack-updates'
@@ -49,7 +49,7 @@ const requireAppSession = appSessionGate('skill packs')
  */
 function mutationContext(c: PackContext, operation: string, input: unknown) {
   const requestId = c.get('requestId')
-  const body = createHash('sha256').update(JSON.stringify(input)).digest('hex').slice(0, 32)
+  const body = sha256Hex(JSON.stringify(input)).slice(0, 32)
 
   return {
     mutationId:

@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 #import <AppKit/AppKit.h>
+#import <QuartzCore/QuartzCore.h>
 #include <node_api.h>
 
 // What AppKit itself calls for a panel that does not activate its app. No public name for it.
@@ -71,21 +72,47 @@ static napi_value ClipboardChangeCount(napi_env env, napi_callback_info info) {
   return count;
 }
 
-// Takes what BrowserWindow.getNativeWindowHandle() gives. False where this macOS has no such call.
-static napi_value KeepOthersActive(napi_env env, napi_callback_info info) {
+// The window of what BrowserWindow.getNativeWindowHandle() gives.
+static NSWindow* WindowOf(napi_env env, napi_callback_info info) {
   size_t argc = 1, length = 0;
-  napi_value handle, kept;
+  napi_value handle;
   void* data = nullptr;
   if (napi_get_cb_info(env, info, &argc, &handle, nullptr, nullptr) != napi_ok || argc != 1 ||
       napi_get_buffer_info(env, handle, &data, &length) != napi_ok || length != sizeof(void*)) {
     napi_throw_type_error(env, nullptr, "Expected a native window handle");
-    return nullptr;
+    return nil;
   }
-  NSWindow* window = ((__bridge NSView*)*static_cast<void**>(data)).window;
+  return ((__bridge NSView*)*static_cast<void**>(data)).window;
+}
+
+// False where this macOS has no such call.
+static napi_value KeepOthersActive(napi_env env, napi_callback_info info) {
+  NSWindow* window = WindowOf(env, info);
+  napi_value kept;
   const bool can = [window respondsToSelector:@selector(_setPreventsActivation:)];
   if (can) [window _setPreventsActivation:YES];
   napi_get_boolean(env, can, &kept);
   return kept;
+}
+
+// macOS fades and zooms a panel each time it comes or goes, even for the instant Electron takes it
+// away to give the keyboard back, and this app has to draw every step while it starts a session.
+// This one is drawn by the window server alone.
+static napi_value SlideIn(napi_env env, napi_callback_info info) {
+  NSWindow* window = WindowOf(env, info);
+  if (!window) return nullptr;
+  window.animationBehavior = NSWindowAnimationBehaviorNone;
+  if (window.visible || NSWorkspace.sharedWorkspace.accessibilityDisplayShouldReduceMotion) return nullptr;
+  CABasicAnimation* fade = [CABasicAnimation animationWithKeyPath:@"opacity"];
+  fade.fromValue = @0;
+  CABasicAnimation* slide = [CABasicAnimation animationWithKeyPath:@"transform.translation.y"];
+  slide.fromValue = @6;
+  CAAnimationGroup* both = [CAAnimationGroup animation];
+  both.animations = @[fade, slide];
+  both.duration = 0.2;
+  both.timingFunction = [CAMediaTimingFunction functionWithControlPoints:0.16 :1 :0.3 :1];
+  [window.contentView.layer addAnimation:both forKey:@"slide-in"];
+  return nullptr;
 }
 
 static napi_value Init(napi_env env, napi_value exports) {
@@ -95,8 +122,9 @@ static napi_value Init(napi_env env, napi_value exports) {
     {"clipboardChangeCount", nullptr, ClipboardChangeCount, nullptr, nullptr, nullptr,
       napi_default, nullptr},
     {"keepOthersActive", nullptr, KeepOthersActive, nullptr, nullptr, nullptr, napi_default, nullptr},
+    {"slideIn", nullptr, SlideIn, nullptr, nullptr, nullptr, napi_default, nullptr},
   };
-  napi_define_properties(env, exports, 4, methods);
+  napi_define_properties(env, exports, 5, methods);
   napi_add_env_cleanup_hook(env, Stop, nullptr);
   return exports;
 }
