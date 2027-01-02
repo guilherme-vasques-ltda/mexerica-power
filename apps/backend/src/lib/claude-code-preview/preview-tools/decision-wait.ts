@@ -28,7 +28,12 @@ export async function awaitDecisionOnce(args: {
     timeoutMs: args.timeoutMs ?? DECISION_WAIT_MS,
   })
 
-  if (!outcome.timedOut) return { status: 'decided', decision: outcome.decision }
+  if (!outcome.timedOut) {
+    // The call runs in this process: it has its answer now.
+    outcome.sent?.()
+
+    return { status: 'decided', decision: outcome.decision }
+  }
   const waitedMs = Date.now() - startedAt
 
   return {

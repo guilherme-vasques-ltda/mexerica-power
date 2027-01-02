@@ -397,40 +397,71 @@ private func aimed(_ type: NSEvent.EventType, at point: CGPoint, clicks: Int, _ 
     return event
 }
 
+/// What left for the app. After `part` nobody knows what it did with it, so it is never a refusal.
+private enum Sent { case nothing, part, all }
+
+/// The order of a press by the pointer. Moving takes time and another window may come up meanwhile, so
+/// the place is looked at again right before the button goes down, each time, and before a drag lets go.
+/// A drag that lost its end goes back to where it began: the button never stays down.
+private func presses(from: CGPoint, to: CGPoint?, times: Int, clear: (CGPoint) -> Bool, ends: (CGPoint) -> Bool,
+                     move: (CGPoint) -> Bool, down: (Int) -> Bool, drag: (CGPoint) -> Void,
+                     up: (CGPoint, Int) -> Void) -> Sent {
+    guard clear(from), to.map(ends) ?? true, move(from) else { return .nothing }
+    for click in 1...times {
+        guard clear(from), down(click) else { return click == 1 ? .nothing : .part }
+        guard let to else {
+            up(from, click)
+            continue
+        }
+        Thread.sleep(forTimeInterval: 0.1)
+        for step in 1...15 {
+            let part = CGFloat(step) / 15
+            drag(CGPoint(x: from.x + (to.x - from.x) * part, y: from.y + (to.y - from.y) * part))
+        }
+        Thread.sleep(forTimeInterval: 0.15)
+        guard ends(to) else {
+            drag(from)
+            up(from, click)
+            return .part
+        }
+        up(to, click)
+    }
+    return .all
+}
+
+/// Whether the app of the request is in front, with its window where it was.
+private func ahead(_ request: Request, _ window: CGRect) -> Bool {
+    NSWorkspace.shared.frontmostApplication?.processIdentifier == request.pid && windowFrame(request) == window
+}
+
 /// The real pointer: some controls, a double click and a drag only answer to it. Never over a window
 /// of another app, nor over Mexerica's own.
-private func pointer(_ request: Request) -> Bool {
-    let from = CGPoint(x: request.bounds.rect.midX, y: request.bounds.rect.midY)
-    let to = request.drop.map { CGPoint(x: $0.rect.midX, y: $0.rect.midY) }
-    guard request.mode == "act", ([from] + (to.map { [$0] } ?? [])).allSatisfy({ onTop(request, $0) })
-    else { return false }
+private func pointer(_ request: Request, _ window: CGRect) -> Sent {
+    guard request.mode == "act" else { return .nothing }
     let source = CGEventSource(stateID: .privateState)
     let right = request.button == "right"
-    func send(_ type: CGEventType, _ point: CGPoint, _ clicks: Int64 = 1) -> Bool {
+    func send(_ type: CGEventType, _ point: CGPoint, _ clicks: Int = 1) -> Bool {
         guard let event = CGEvent(mouseEventSource: source, mouseType: type, mouseCursorPosition: point,
                                   mouseButton: right ? .right : .left) else { return false }
         event.flags = []
-        event.setIntegerValueField(.mouseEventClickState, value: type == .mouseMoved ? 0 : clicks)
+        event.setIntegerValueField(.mouseEventClickState, value: type == .mouseMoved ? 0 : Int64(clicks))
         event.setIntegerValueField(.eventSourceUserData, value: request.eventTag)
         event.post(tap: .cghidEventTap)
         Thread.sleep(forTimeInterval: 0.02)
         return true
     }
-    guard send(.mouseMoved, from) else { return false }
-    for click in 1...(request.button == "double" ? 2 : 1) {
-        _ = send(right ? .rightMouseDown : .leftMouseDown, from, Int64(click))
-        if let to {
-            Thread.sleep(forTimeInterval: 0.1)
-            for step in 1...15 {
-                let part = CGFloat(step) / 15
-                _ = send(.leftMouseDragged, CGPoint(x: from.x + (to.x - from.x) * part,
-                                                    y: from.y + (to.y - from.y) * part))
-            }
-            Thread.sleep(forTimeInterval: 0.15)
-        }
-        _ = send(right ? .rightMouseUp : .leftMouseUp, to ?? from, Int64(click))
-    }
-    return true
+    return presses(
+        from: CGPoint(x: request.bounds.rect.midX, y: request.bounds.rect.midY),
+        to: request.drop.map { CGPoint(x: $0.rect.midX, y: $0.rect.midY) },
+        times: request.button == "double" ? 2 : 1,
+        clear: { ahead(request, window) && onTop(request, $0) },
+        // What is dragged may move the window itself.
+        ends: { onTop(request, $0) },
+        move: { send(.mouseMoved, $0) },
+        down: { send(right ? .rightMouseDown : .leftMouseDown,
+                     CGPoint(x: request.bounds.rect.midX, y: request.bounds.rect.midY), $0) },
+        drag: { _ = send(.leftMouseDragged, $0) },
+        up: { _ = send(right ? .rightMouseUp : .leftMouseUp, $0, $1) })
 }
 
 /// A turn of the wheel moves five lines, about as one of a mouse. In Act the pointer goes there first:
@@ -451,13 +482,14 @@ private func wheel(_ request: Request, _ point: CGPoint) -> Bool {
         event.postToPid(request.pid)
         return true
     }
-    guard let spot = wheelPoint(request, point),
+    guard let window = windowFrame(request), let spot = wheelPoint(request, point),
           let move = CGEvent(mouseEventSource: CGEventSource(stateID: .privateState), mouseType: .mouseMoved,
                              mouseCursorPosition: spot, mouseButton: .left) else { return false }
     event.location = spot
     move.setIntegerValueField(.eventSourceUserData, value: request.eventTag)
     move.post(tap: .cghidEventTap)
     Thread.sleep(forTimeInterval: 0.03)
+    guard ahead(request, window), onTop(request, spot) else { return false }
     event.post(tap: .cghidEventTap)
     return true
 }
@@ -521,38 +553,38 @@ private func uncoveredPoint(_ window: CGRect, matches: (CGPoint) -> Bool) -> CGP
     ].first(where: matches)
 }
 
-private func pidEvents(_ request: Request, _ window: CGRect) -> Bool {
+private func pidEvents(_ request: Request, _ window: CGRect) -> Sent {
     let source = CGEventSource(stateID: .privateState)
     switch request.action {
     case "click":
-        if request.mode == "act" { return pointer(request) }
-        guard request.drop == nil else { return false }
+        if request.mode == "act" { return pointer(request, window) }
+        guard request.drop == nil else { return .nothing }
         let right = request.button == "right"
         let point = CGPoint(x: request.bounds.rect.midX, y: request.bounds.rect.midY)
         for click in 1...(request.button == "double" ? 2 : 1) {
             guard let down = aimed(right ? .rightMouseDown : .leftMouseDown, at: point, clicks: click, window, request),
                   let up = aimed(right ? .rightMouseUp : .leftMouseUp, at: point, clicks: click, window, request)
-            else { return false }
+            else { return .nothing }
             post(down, request: request)
             post(up, request: request)
         }
-        return true
+        return .all
     case "type_text", "paste":
-        guard let text = request.text, !text.isEmpty, text.utf16.count <= 20 else { return false }
+        guard let text = request.text, !text.isEmpty, text.utf16.count <= 20 else { return .nothing }
         let key = KeyboardLayout.key(for: text) ?? 0
         guard let down = CGEvent(keyboardEventSource: source, virtualKey: key, keyDown: true),
               let up = CGEvent(keyboardEventSource: source, virtualKey: key, keyDown: false)
-        else { return false }
+        else { return .nothing }
         let units = Array(text.utf16)
         units.withUnsafeBufferPointer {
             down.keyboardSetUnicodeString(stringLength: $0.count, unicodeString: $0.baseAddress)
         }
         post(down, request: request)
         post(up, request: request)
-        return true
+        return .all
     case "scroll":
-        return wheel(request, CGPoint(x: request.bounds.rect.midX, y: request.bounds.rect.midY))
-    default: return false
+        return wheel(request, CGPoint(x: request.bounds.rect.midX, y: request.bounds.rect.midY)) ? .all : .nothing
+    default: return .nothing
     }
 }
 
@@ -1281,8 +1313,11 @@ private func perform(_ request: Request) -> Evidence {
             }
             guard let current, CFEqual(current, hit) else { return refused }
         }
-        guard !isText || prior.focused == true, permitsWrite(), pidEvents(request, window) else { return refused }
+        guard !isText || prior.focused == true, permitsWrite() else { return refused }
+        let sent = pidEvents(request, window)
+        guard sent != .nothing else { return refused }
         via = !isText && request.mode == "act" ? "hid-events" : "pid-events"
+        if sent == .part { return Evidence(verified: false, via: via, observedSummary: "unconfirmed") }
         result = .success
     }
     if request.action == "paste" { via = "paste-protected" }
@@ -1618,6 +1653,24 @@ if CommandLine.arguments.dropFirst() == ["--self-test"] {
     let clear = uncoveredPoint(text) { text.contains($0) && !panel.contains($0) }
     precondition(clear.map { $0.x < panel.minX } == true)
     precondition(uncoveredPoint(text) { _ in false } == nil)
+    // Another window comes up after the given number of looks at the place.
+    func pressed(_ times: Int, drop: CGPoint? = nil, clearFor looks: Int, endsFor ends: Int = .max) -> (Sent, [String]) {
+        var left = looks, ending = ends, log: [String] = []
+        let sent = presses(from: .zero, to: drop, times: times,
+                           clear: { _ in left -= 1; return left >= 0 }, ends: { _ in ending -= 1; return ending >= 0 },
+                           move: { _ in log.append("move"); return true }, down: { _ in log.append("down"); return true },
+                           drag: { _ in }, up: { at, _ in log.append(at == .zero ? "up" : "drop") })
+        return (sent, log)
+    }
+    precondition(pressed(1, clearFor: 0) == (.nothing, []))
+    precondition(pressed(1, clearFor: 1) == (.nothing, ["move"]))
+    precondition(pressed(1, clearFor: 2) == (.all, ["move", "down", "up"]))
+    precondition(pressed(2, clearFor: 2) == (.part, ["move", "down", "up"]))
+    precondition(pressed(2, clearFor: 3) == (.all, ["move", "down", "up", "down", "up"]))
+    let drop = CGPoint(x: 9, y: 9)
+    precondition(pressed(1, drop: drop, clearFor: 2) == (.all, ["move", "down", "drop"]))
+    precondition(pressed(1, drop: drop, clearFor: 2, endsFor: 0) == (.nothing, []))
+    precondition(pressed(1, drop: drop, clearFor: 2, endsFor: 1) == (.part, ["move", "down", "up"]))
     _ = KeyboardLayout.key(for: "v")
     let state: [String: Any] = ["mode": "background", "action": "paste", "pid": 2,
         "startTime": "0:0", "windowId": 1, "role": "AXTextField", "deadlineNs": "0",
