@@ -7,6 +7,7 @@ import { textFingerprint } from './step-draft.ts'
 import { readWorkSteps } from './work-step.ts'
 
 const platform = Object.getOwnPropertyDescriptor(process, 'platform')!
+
 before(() => Object.defineProperty(process, 'platform', { ...platform, value: 'win32' }))
 after(() => Object.defineProperty(process, 'platform', platform))
 
@@ -14,6 +15,7 @@ const ORIGINAL = 'Olá, equipe'
 
 async function send(initial: string | null, next = initial, locked = false) {
   const mac = fakeMac()
+
   mac.locked = locked
   mac.windows = {
     Edge: {
@@ -41,10 +43,12 @@ async function send(initial: string | null, next = initial, locked = false) {
   }
   mac.front = 'Edge'
   let text = initial
+
   mac.message = () => text
   mac.checkDraft = (draft) => text !== null && draft.text === textFingerprint(text)
   const { controller, hold, steps } = await fakeSession(mac, { bar: false })
   const cards: (string | null | undefined)[] = []
+
   hold.subscribe((card) => {
     if (!card) return
     cards.push(card.message)
@@ -67,8 +71,10 @@ async function send(initial: string | null, next = initial, locked = false) {
     },
   ])!
   const id = randomUUID()
+
   steps.start(controller.grant()!, 'turn', id, request)
   await steps.wait(id, 15_000)
+
   return { cards, sent: mac.sent.length }
 }
 

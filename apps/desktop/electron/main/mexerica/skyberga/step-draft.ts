@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint max-lines: ["error", 303] -- Draft identification and evidence use the same fields. */
 import { createHash } from 'node:crypto'
 import { controlIdentityOf } from './control-identity.ts'
 import { driverFrame } from './geometry.ts'
@@ -288,6 +289,7 @@ export function expectedDraft(
 
   if (matches.length !== 1 || !field?.frame) return null
   const identity = controlIdentityOf(field)
+
   if (privateMessage && (!wanted || !wholeMessageField(snapshot, field, identity))) return null
 
   return {

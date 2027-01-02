@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 357] -- One driver, with every way it reads and acts. */
+/* eslint max-lines: ["error", 361] -- One driver, with every way it reads and acts. */
 import { downloadAsk } from './download-ask.ts'
 import { fileMark } from './save-sheet.ts'
 import { clipboard } from 'electron'
@@ -279,8 +279,10 @@ export function desktopDriver(
   }
   const readMessage = async (target: SurfaceIdentity, from: MessageFrom, signal: AbortSignal) => {
     const windows = process.platform === 'win32'
+
     if (process.platform !== 'darwin' && !(windows && from.draft && from.tab)) return null
     const there = await inPlace(target, signal, windows)
+
     if (
       !there ||
       (windows && (there.behind || there.bundle !== 'msedge' || there.tab !== from.tab))
@@ -292,7 +294,9 @@ export function desktopDriver(
       from,
       signal,
     )
+
     if (!windows || text === null) return text
+
     return (await inPlace(target, signal, true))?.tab === from.tab ? text : null
   }
 
