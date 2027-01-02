@@ -8,11 +8,13 @@ import android.app.Application
 import android.content.Context
 import android.os.Looper
 import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.core.app.ApplicationProvider
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlinx.coroutines.MainScope
@@ -92,7 +94,7 @@ class CutApprovalCardTest {
         assertEquals(listOf(id), approvals.list.map { it.waitId })
     }
 
-    private fun press(tag: String) = compose.onNodeWithTag(tag).performClick()
+    private fun press(tag: String) = compose.onNodeWithTag(tag).assertIsEnabled().performSemanticsAction(SemanticsActions.OnClick)
 
     /** The server answers on its own thread, and the card hears of it on the main one. */
     private fun until(what: String, condition: () -> Boolean) {
@@ -100,7 +102,7 @@ class CutApprovalCardTest {
         while (true) {
             shadowOf(Looper.getMainLooper()).idle()
             if (condition()) break
-            check(System.nanoTime() < deadline) { "Timed out waiting until $what; sent $posts" }
+            check(System.nanoTime() < deadline) { "Timed out waiting until $what; sent $posts, sending ${approvals.sending}, failed ${approvals.failures}" }
             Thread.sleep(2)
         }
         compose.waitForIdle()
