@@ -32,7 +32,7 @@ export async function teamMenuArea({ app, step }: AreaContext) {
   })
 }
 
-export async function skillsArea({ app, step }: AreaContext) {
+export async function skillLineArea({ app, step }: AreaContext) {
   const { page } = app
   const row = page.getByRole('main').getByRole('row').filter({ hasText: 'e2e-receipt' })
 

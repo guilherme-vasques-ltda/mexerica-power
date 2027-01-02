@@ -17,13 +17,14 @@ export const SKILL_SCAN_POLICY = 5
 export const SKILL_SCAN_LIMITS = { files: 1_000, bytes: 25_000_000 }
 const SCAN_MS = 2_000
 
-export type ScanFailure =
+export type ScanFailure = { path?: string } & (
   | {
       outcome: 'block'
       reason: 'secret' | 'unsafe_path' | 'credential_transfer' | 'hidden_instruction'
     }
   | { outcome: 'review'; reason: 'permission_override' | 'remote_execution' | 'active_image' }
   | { outcome: 'incomplete'; reason: 'unreadable' | 'limit' }
+)
 
 type ScanDecision = { outcome: 'pass' } | ScanFailure
 export type SkillScan = ScanDecision & {
@@ -94,7 +95,8 @@ export function skillPackageDigest(files: ReadonlyMap<string, Uint8Array>): stri
   return hash.digest('hex')
 }
 
-function inspectText(path: string, text: string, checkTime: () => void): Finding[] {
+/** What the check finds in the words of one file. */
+export function inspectText(path: string, text: string, checkTime: () => void): Finding[] {
   return [
     ...inspectCharacters(path, text),
     ...inspectInstructions(text, checkTime),
@@ -155,6 +157,10 @@ async function inspectSkill(
   const digest = skillPackageDigest(files)
   const unreadable = () => result({ outcome: 'incomplete', reason: 'unreadable' }, digest)
   let review: ScanFailure | undefined
+  // A person may accept `remote_execution`, so it never stands in for a reason they may not.
+  const refuse = (failure: ScanFailure) => {
+    if (!review || review.reason === 'remote_execution') review = failure
+  }
   const warnings = new Map<string, SkillReadinessWarning>()
   let incomplete = !files.has('SKILL.md') && !allowMissingEntry
   const warnMedia = (path: string) =>
@@ -194,7 +200,7 @@ async function inspectSkill(
     if (path === 'SKILL.md' && !text.trim()) incomplete = true
     try {
       if (await detectSecret(secret, text, signal))
-        return result({ outcome: 'block', reason: 'secret' }, digest)
+        return result({ outcome: 'block', reason: 'secret', path }, digest)
     } catch {
       return unreadable()
     }
@@ -207,15 +213,15 @@ async function inspectSkill(
 
         findings.push(...inspectUnseen(words, checkTime), ...inspectCharacters(path, words))
         if (drawing) warnMedia(path)
-        else review ??= { outcome: 'review', reason: 'active_image' }
+        else refuse({ outcome: 'review', reason: 'active_image', path })
       }
     } catch {
       return result({ outcome: 'incomplete', reason: 'limit' }, digest)
     }
     for (const finding of findings) {
       if (finding.level === 'block')
-        return result({ outcome: 'block', reason: finding.reason }, digest)
-      if (finding.level === 'review') review ??= { outcome: 'review', reason: finding.reason }
+        return result({ outcome: 'block', reason: finding.reason, path }, digest)
+      if (finding.level === 'review') refuse({ outcome: 'review', reason: finding.reason, path })
       else if (!warnings.has(finding.code))
         warnings.set(finding.code, { code: finding.code, path, message: finding.message })
     }
@@ -223,9 +229,7 @@ async function inspectSkill(
   if (now() > deadline) return result({ outcome: 'incomplete', reason: 'limit' }, digest)
   if (incomplete) return unreadable()
 
-  if (review) return result(review, digest)
-
-  return result({ outcome: 'pass' }, digest, [
+  return result(review ?? { outcome: 'pass' }, digest, [
     ...checkSkillReadiness(files, { sourcePath: readinessName ?? sourcePath }),
     ...warnings.values(),
   ])

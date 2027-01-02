@@ -2,20 +2,37 @@
 export const FREE = 'opencode/big-pickle'
 export const PAID = 'anthropic/claude-opus-5-6'
 
-type Frame = { id?: number; method?: string; params?: { prompt?: unknown; restore?: unknown } }
+type Frame = {
+  id?: number
+  method?: string
+  params?: { prompt?: unknown; restore?: unknown; value?: unknown }
+}
 
-const modelOption = (value: string) => ({
+/** What a request the runtime refuses answers. */
+class Refused extends Error {}
+
+const modelOption = (value: string, listed: readonly string[]) => ({
   id: 'model',
   name: 'Model',
   category: 'model',
   type: 'select',
   currentValue: value,
-  options: [FREE, PAID].map((id) => ({ value: id, name: id })),
+  options: listed.map((id) => ({ value: id, name: id })),
 })
 
 export function startRuntime() {
-  const state: { model?: string; running: boolean; working?: Promise<void> } = {
+  const state: {
+    model?: string
+    running: boolean
+    working?: Promise<void>
+    /** What the session offers. */
+    listed: string[]
+    /** How the provider refuses each model it does not serve. */
+    refuses: Record<string, string>
+  } = {
     model: FREE,
+    listed: [FREE, PAID],
+    refuses: {},
     running: true,
   }
   const calls: string[] = []
@@ -40,14 +57,22 @@ export function startRuntime() {
       actions: { send: !state.working, cancel: false, steer: Boolean(state.working) },
     }),
     'session/config_options': () => ({
-      configOptions: state.model ? [modelOption(state.model)] : [],
+      configOptions: state.model ? [modelOption(state.model, state.listed)] : [],
     }),
+    'session/set_config_option': (params) => {
+      state.model = String(params?.value)
+
+      return { configOptions: [modelOption(state.model, state.listed)] }
+    },
     'session/steer': (params) => {
       prompted.push(JSON.stringify(params?.prompt))
 
       return { outcome: 'injected' }
     },
     'session/prompt': async (params) => {
+      const refusal = state.refuses[state.model ?? '']
+
+      if (refusal) throw new Refused(refusal)
       prompted.push(JSON.stringify(params?.prompt))
       await state.working
 
@@ -71,7 +96,13 @@ export function startRuntime() {
           return answer({ error: { code: -32004, message: 'Session not running' } })
         const result = results[name]
 
-        if (result) answer({ result: await result(params) })
+        if (result)
+          try {
+            answer({ result: await result(params) })
+          } catch (error) {
+            if (!(error instanceof Refused)) throw error
+            answer({ error: { code: -32603, message: `Internal error: ${error.message}` } })
+          }
         else answer({ error: { code: -32601, message: 'Method not found' } })
       },
     },

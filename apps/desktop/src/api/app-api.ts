@@ -16,6 +16,7 @@ import type {
   AgentFocusSessionPayload,
   AppOpenDeepLinkPayload,
   LocalSessionSource,
+  LocalSkillPick,
   MacPermission,
   PastedAttachmentPayload,
 } from '../../shared/types/app-types.ts'
@@ -303,11 +304,8 @@ export const appApi = {
   localSetupSetFolders: (teamId: string, folders: string[]) =>
     window.api.localSetupSetFolders(teamId, folders),
   localSetupSources: (teamId: string) => window.api.localSetupSources(teamId),
-  teamSkillsImportLocal: (
-    teamId: string,
-    scope: SkillScope | undefined,
-    picks: { id: string; reviewed: { relPath: string; realPath: string }[] }[],
-  ) => window.api.teamSkillsImportLocal(teamId, scope, picks),
+  teamSkillsImportLocal: (teamId: string, scope: SkillScope | undefined, picks: LocalSkillPick[]) =>
+    window.api.teamSkillsImportLocal(teamId, scope, picks),
   teamSkillsDeleteObject: (teamId: string, key: string, scope?: SkillScope) =>
     window.api.teamSkillsDeleteObject(teamId, key, scope),
   teamSkillsDeleteSkill: (teamId: string, name: string, scope?: SkillScope) =>
@@ -321,7 +319,7 @@ export const appApi = {
     window.api.teamSkillsGithubPreview(teamId, source, scope),
   teamSkillsGithubInstall: (
     teamId: string,
-    input: { source: string; commitSha: string; names: string[] },
+    input: { source: string; commitSha: string; names: string[]; accepted?: string[] },
     scope?: SkillScope,
   ) => window.api.teamSkillsGithubInstall(teamId, input, scope),
 }

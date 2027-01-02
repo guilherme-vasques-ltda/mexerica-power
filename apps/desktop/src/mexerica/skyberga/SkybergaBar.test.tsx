@@ -60,6 +60,7 @@ async function mount(
   const commands: string[] = []
   const moves: string[] = []
   const proofs: unknown[] = []
+  const sent: unknown[] = []
   const focus = new Set<(target: unknown) => void>()
   const raw = {
     session: {
@@ -89,7 +90,7 @@ async function mount(
         createElement(SkybergaHudApp, {
           api,
           conversationId: 'c',
-          onSend: () => {},
+          onSend: (text, _back, about) => void sent.push([text, about]),
           onClose: () => void commands.push('close'),
           onOpenSettings: () => {},
           bar: {
@@ -112,6 +113,7 @@ async function mount(
     container,
     commands,
     proofs,
+    sent,
     moves,
     render,
     bar,
@@ -379,6 +381,51 @@ test('a delete asked with the words of a notice does not say it is unknown', asy
     /^(?!.*I could not tell).*Delete 12 files/s,
   )
   assert.match(await shown(), /I could not tell what will be deleted/)
+})
+
+test('what is written says which question was there when it began', async () => {
+  const r = await mount(fixtures.idle!)
+  const ask = async () => {
+    const id = crypto.randomUUID()
+
+    await r.render({ ending: { kind: 'send', what: 'message', to: 'Ana', id, check: id } })
+
+    return id
+  }
+  const box = () => r.container.querySelector('input')!
+  const type = (text: string) =>
+    act(() => {
+      Object.getOwnPropertyDescriptor(dom.HTMLInputElement.prototype, 'value')?.set?.call(
+        box(),
+        text,
+      )
+      box().dispatchEvent(new dom.Event('input', { bubbles: true }))
+    })
+  const enter = () =>
+    act(() => {
+      box().dispatchEvent(new dom.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+    })
+
+  await r.open()
+  await type('y')
+  const first = await ask()
+
+  await type('yes')
+  await enter()
+  await r.open()
+  await type('y')
+  const second = await ask()
+
+  await type('yes')
+  await enter()
+  await r.open()
+  await type('yes')
+  await enter()
+  assert.deepEqual(r.sent, [
+    ['yes', undefined],
+    ['yes', first],
+    ['yes', second],
+  ])
 })
 
 test('a paused session never shows the question', async () => {

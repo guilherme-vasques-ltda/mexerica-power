@@ -9,7 +9,8 @@ import {
 } from './app-conversation.ts'
 import { AGENT } from './app-names.ts'
 import { screensArea, settingsPagesArea } from './app-screens.ts'
-import { connectorArea, skillsArea, teamMenuArea, twoStepArea } from './app-team.ts'
+import { skillsArea } from './app-skills.ts'
+import { connectorArea, skillLineArea, teamMenuArea, twoStepArea } from './app-team.ts'
 import { must } from './binding-access-scenarios.ts'
 import { post, type } from './pi-installed-app.ts'
 import { signInCode } from './processes.ts'
@@ -213,11 +214,12 @@ export const AREAS: Area[] = [
   { id: 'password', run: passwordArea },
   { id: 'jobs', run: jobsArea },
   { id: 'team-menu', run: teamMenuArea },
-  { id: 'skills', run: skillsArea },
+  { id: 'skill-line', run: skillLineArea },
   { id: 'connector', run: connectorArea },
   { id: 'settings', run: settingsArea },
   { id: 'screens', run: screensArea },
   { id: 'settings-pages', run: settingsPagesArea },
+  { id: 'skills', run: skillsArea },
   // Last: the account asks for a second step from here on.
   { id: 'two-step', run: twoStepArea },
 ]
