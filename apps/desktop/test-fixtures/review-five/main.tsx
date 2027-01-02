@@ -139,6 +139,7 @@ window.api = new Proxy(answers, {
 }) as unknown as typeof window.api
 
 await import('../../src/index.css')
+await import('../../src/mexerica/theme/rtl.css')
 await import('../../src/mexerica/projects-area/projects-area.css')
 const { ToastProvider } = await import('../../src/components/ui/ToastProvider')
 const { CurrentUserContext } = await import('../../src/hooks/useCurrentUser')
@@ -342,6 +343,13 @@ Object.assign(window, {
 
     chip.click()
     ;(await button('body', t('Saved model settings'))).click()
+    const back = await button('body', t('Back'))
+    const arrow = back.querySelector('svg')!
+
+    check(
+      getComputedStyle(arrow).scale === (locale === 'ur' ? '-1 1' : 'none'),
+      'Model selector back arrow uses the wrong direction',
+    )
     ;(await button('body', 'Project model')).click()
     ;(await button('body', t('Apply'))).click()
     await waitFor(
