@@ -164,16 +164,19 @@ describe.skipIf(!hasMongo)('installed skills the check no longer passes', () => 
     }
   })
 
-  test('a skill from before the records keeps what it had: an SVG asks, an old refusal stays', async () => {
+  test('a skill from before the records keeps what it had: an active SVG asks, an old refusal stays', async () => {
     await install(
       TEAM_SCOPE,
-      { icons: { 'SKILL.md': 'Notes', 'a.svg': '<svg></svg>' }, old: { 'SKILL.md': SKIPS } },
+      {
+        icons: { 'SKILL.md': 'Notes', 'a.svg': '<svg onload="alert(1)"/>' },
+        old: { 'SKILL.md': SKIPS },
+      },
       false,
     )
 
     expect(await delivered(TEAM_SCOPE)).toEqual(['icons'])
     expect(await scopeAlerts(TEAM_SCOPE)).toMatchObject([
-      { name: 'icons', reason: 'vector_image', stopped: false },
+      { name: 'icons', reason: 'active_image', stopped: false },
     ])
   })
 

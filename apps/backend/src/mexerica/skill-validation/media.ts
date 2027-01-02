@@ -45,7 +45,10 @@ export function readableText(bytes: Buffer): string {
   return (bytes.toString('latin1').match(/[\t\r\n\x20-\x7E]{24,}/gu) ?? []).join('\n')
 }
 
-/** An SVG is a page that can run code when it is opened, whatever its name is. */
-export function isVectorImage(path: string, text: string): boolean {
-  return /\.svgz?$/iu.test(path) || /^\s*(?:<[?!][^>]{0,2000}>\s*){0,20}<svg[\s>]/iu.test(text)
+/** An SVG by its name or by how it starts, whatever its name is. */
+export function isSvg(path: string, text: string): boolean {
+  return (
+    /\.svgz?$/iu.test(path) ||
+    /^\uFEFF?\s*(?:<[?!][^>]{0,2000}>\s*){0,20}<(?:\w{1,40}:)?svg[\s>/]/iu.test(text)
+  )
 }

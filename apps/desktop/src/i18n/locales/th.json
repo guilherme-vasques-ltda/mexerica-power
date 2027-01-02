@@ -6340,6 +6340,7 @@
   "It handles what it can and asks you about the rest.": "จัดการสิ่งที่ทำได้และถามคุณสำหรับที่เหลือ",
   "It has a file that cannot be checked.": "สกิลนี้มีไฟล์ที่ตรวจสอบไม่ได้",
   "It has a key or password written in it.": "มีคีย์หรือรหัสผ่านเขียนอยู่ในสกิลนี้",
+  "It has an image that can run code or open a site.": "สกิลนี้มีรูปภาพที่เรียกใช้โค้ดหรือเปิดเว็บไซต์ได้",
   "It has orders for the Agent that are hidden from you.": "สกิลนี้มีคำสั่งถึงเอเจนต์ที่ซ่อนจากคุณ",
   "It is not a simulation: the Bot does the work for real.": "นี่ไม่ใช่การจำลอง: เอเจนต์ทำงานจริง",
   "It is not there": "ไม่มี",

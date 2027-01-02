@@ -6340,6 +6340,7 @@
   "It handles what it can and asks you about the rest.": "Il s’occupe de ce qu’il peut et vous demande pour le reste.",
   "It has a file that cannot be checked.": "Elle contient un fichier impossible à vérifier.",
   "It has a key or password written in it.": "Une clé ou un mot de passe y est écrit.",
+  "It has an image that can run code or open a site.": "Elle contient une image qui peut exécuter du code ou ouvrir un site.",
   "It has orders for the Agent that are hidden from you.": "Elle contient des ordres pour l’Agent qui vous sont cachés.",
   "It is not a simulation: the Bot does the work for real.": "Ce n’est pas une simulation : l’Agent fait vraiment le travail.",
   "It is not there": "Elle n'y est pas",
