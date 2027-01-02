@@ -6,7 +6,7 @@ import { besideOf, nameOf, rowOf, toldApart, twinsOf } from './beside.ts'
 import { books, finishesAs } from './booking-labels.ts'
 import { asksCard } from './confirm-policy.ts'
 import { standsIn } from './decision-client.ts'
-import { mayPay } from './form-buttons.ts'
+import { leaves, mayPay } from './form-buttons.ts'
 import { endingOfButton, targetIn } from './label-ending.ts'
 import { foldedItems, norm } from './named-alike.ts'
 import { deletedBy, deletingNotice, noticeIn } from './notice-deletes.ts'
@@ -132,18 +132,23 @@ export function aimAt(window: Window, node: Node | undefined): Aim | null {
 /** What the notice in front says, when it speaks of deleting, and the buttons that go on with it. */
 export function deletesIn(window: Window) {
   const says = deletingNotice(window)
-  const buttons = (says && noticeIn(window)) || []
 
-  return says
-    ? {
-        says,
-        buttons: buttons.flatMap((node) => {
-          const aim = node.role === 'AXButton' && node.enabled !== false && aimAt(window, node)
+  if (!says) return null
+  const named = (noticeIn(window) ?? []).filter(
+    (node) => node.role === 'AXButton' && node.enabled !== false && nameOf(node),
+  )
+  const buttons = named
+    .map((node) => aimAt(window, node))
+    .filter((aim) => !!aim && (!!aim.deletes || aim.ends === 'delete'))
 
-          return aim && (aim.deletes || aim.ends === 'delete') ? [aim] : []
-        }),
-      }
-    : null
+  return {
+    says,
+    buttons,
+    /** Any other of its buttons only leaves it. */
+    alone: named.every(
+      (node) => leaves(nameOf(node)) || buttons.some(({ name }) => name === nameOf(node)),
+    ),
+  }
 }
 
 /** The control a step names, or `many` when the window has others just like it. */

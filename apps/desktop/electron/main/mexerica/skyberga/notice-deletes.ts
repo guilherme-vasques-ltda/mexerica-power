@@ -50,18 +50,3 @@ export function deletedBy(window: Window, button: Node): string | null {
 
   return noticeIn(window)?.includes(button) ? deletingNotice(window) : null
 }
-
-const plain = (text: string) => text.normalize('NFKC').toLowerCase()
-const NUMBER = /\p{Nd}/u
-
-/** Whether a notice is about the very thing the person just said yes to delete, and no more of it. */
-export function sameDeletion(said: string, notice: string) {
-  const [thing, text] = [plain(said).trim(), plain(notice)]
-  const at = text.indexOf(thing)
-  const next = [text[at - 1], text[at + thing.length]]
-
-  if (!thing || at < 0 || next.some((one) => one && /[\p{L}\p{M}\p{N}]/u.test(one))) return false
-  const rest = text.replaceAll(thing, ' ')
-
-  return !NUMBER.test(rest)
-}

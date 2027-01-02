@@ -59,10 +59,10 @@ export const asksFirst =
     if (agreed && agreed.kind !== 'approve' && !same) return async () => 'changed' as const
     const question = clickQuestion(intent, aim, addressed?.at(intent.target))
 
-    // Any yes to this button is enough for one that does not say what it does. In a notice, the yes
-    // is to what it says.
-    if (aim?.deletes ? same : agreed && question?.kind === 'approve') return null
-    if (!question || question.kind === agreed?.kind) return null
+    // In a notice, the yes is to what it said.
+    if (!question || (aim?.deletes && same)) return null
+    // Any yes to this button is enough for one that does not say what it does.
+    if (!aim?.deletes && agreed && ['approve', agreed.kind].includes(question.kind)) return null
 
     return async (signal: AbortSignal) => {
       const held = await hold().wait(intent.grant, question, signal)

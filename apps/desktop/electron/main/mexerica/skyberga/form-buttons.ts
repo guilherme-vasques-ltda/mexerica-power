@@ -81,6 +81,13 @@ const KEEP_WORDS = list(`
   `).join('|')
 const KEEPS_IT = new RegExp(`^(?:${KEEP_WORDS})(?![\\p{L}\\p{M}])|残す|保持|保留|유지|เก็บ`, 'u')
 
+/** Whether a button of a notice only puts it away, and so does nothing else. */
+export function leaves(label: string) {
+  const care = careOf(label.normalize('NFKC').toLowerCase())
+
+  return care.undoes || care.denies || putsOff(label)
+}
+
 /** Whether a button of a notice goes on with what it says: "OK", "Continue", "Install". */
 export const confirms = (label: string) =>
   !putsOff(label) &&

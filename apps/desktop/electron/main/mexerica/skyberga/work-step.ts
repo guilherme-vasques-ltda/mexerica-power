@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 376] -- What a step is, and what it does, is read in one place. */
+/* eslint max-lines: ["error", 374] -- What a step is, and what it does, is read in one place. */
 // One step of a longer job, as the Bot writes it: the same fields as a Live `act`, plus whether
 // it sends or deletes for good.
 import { readCall } from '../../skyberga/live/live-tools-schema.ts'
@@ -14,7 +14,7 @@ import { menuPath } from './live-keys.ts'
 import { savesWith } from './step-evidence.ts'
 import { afterStep, hasDraft, isBrowser, isDraft, NO_DRAFTS } from './recipient.ts'
 
-import type { Agreed, Aim } from './aim.ts'
+import type { Aim } from './aim.ts'
 import type { EndingKind } from './hold.ts'
 import type { Drafts } from './recipient.ts'
 import type { LiveDirectStep } from './live-actions.ts'
@@ -55,8 +55,6 @@ export type WorkStep = (
   under?: string
   /** The button it reaches, as the question before it says. */
   aim?: Aim | null
-  /** The yes that a notice after it only asks for once more. */
-  covered?: Agreed
   /** Right after a password: the only place where this press may land. */
   lands?: Landing
   saveAs?: string

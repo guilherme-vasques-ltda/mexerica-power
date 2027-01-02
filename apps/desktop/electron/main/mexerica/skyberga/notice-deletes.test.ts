@@ -4,11 +4,15 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import { jumpClock } from '../../../../test-fixtures/clock/jump-clock.ts'
+import { aimKey } from './aim.ts'
+import { asksFirst } from './click-question.ts'
+import { focusFacts } from './confirm-policy.ts'
 import { decodeDriverAx } from './driver-ax.ts'
 import { fakeMac, fakeSession } from './fake-mac.ts'
-import { deletingNotice, sameDeletion } from './notice-deletes.ts'
+import { deletingNotice } from './notice-deletes.ts'
 import { readWorkSteps } from './work-step.ts'
 
+import type { Aim } from './aim.ts'
 import type { FakeControl } from './fake-mac.ts'
 
 jumpClock()
@@ -29,7 +33,7 @@ type Run = {
   role?: string
   cut?: true
   /** The button with the cursor, for a key. */
-  at?: { role: string; label?: string }
+  at?: { role: string; label?: string; main?: string }
   /** Runs while the question is up. */
   meanwhile?: (controls: FakeControl[]) => void
   first?: { step: object; next: string[] }
@@ -252,35 +256,16 @@ test('a notice that speaks of another amount by then is asked about again', asyn
   assert.deepEqual(sent, ['OK'])
 })
 
-const first = (...next: string[]) => ({
-  first: { step: { ...click('Apagar velho.txt'), ends: 'delete' }, next },
-})
+test('the notice that follows a yes to delete asks with its own words', async () => {
+  const says = 'Apagar “velho.txt” e “novo.txt”?'
+  const step = { ...click('Apagar velho.txt'), ends: 'delete' }
+  const { asked, sent } = await press(click('OK'), { first: { step, next: [says] } })
 
-test('the notice that follows a yes to delete the same thing asks no more', async () => {
-  const { asked, sent } = await press(
-    click('OK'),
-    first('Apagar “velho.txt”?', 'Não há como desfazer.'),
-  )
-
-  assert.deepEqual(asked, [['delete', 'velho.txt', undefined]])
+  assert.deepEqual(asked, [
+    ['delete', 'velho.txt', undefined],
+    ['approve', 'OK', says],
+  ])
   assert.deepEqual(sent, ['first', 'OK'])
-})
-
-for (const other of ['Apagar “novo.txt”?', 'Apagar “velho.txt” e mais 3 itens?', 'Apagar tudo?'])
-  test(`the notice that follows a yes asks when it says: ${other}`, async () => {
-    const { asked } = await press(click('OK'), first(other))
-
-    assert.deepEqual(asked, [
-      ['delete', 'velho.txt', undefined],
-      ['approve', 'OK', other],
-    ])
-  })
-
-test('one name inside another is not the same thing', () => {
-  assert.ok(sameDeletion('velho.txt', 'Apagar “velho.txt”?'))
-  assert.ok(!sameDeletion('velho', 'Apagar “velhos”?'))
-  assert.ok(!sameDeletion('foto 1', 'Apagar “foto 12”?'))
-  assert.ok(sameDeletion('foto 1', 'Apagar “foto 1”?'))
 })
 
 const CANCEL = { role: 'AXButton', label: 'Cancelar' }
@@ -300,26 +285,82 @@ test('a space on the way out takes no question', async () => {
   assert.deepEqual([asked, sent], [[], ['key:space']])
 })
 
-for (const at of [CANCEL, { role: 'AXWindow', label: 'alerta' }])
-  test(`a Return with the cursor on ${at.role} is asked about, as it may press the other`, async () => {
-    const own = await press({ action: 'keys', keys: 'return' }, { at })
-    const named = await press(
-      { action: 'keys', keys: 'return' },
-      { at, buttons: ['Cancelar', 'Apagar'] },
-    )
+const RETURN = { action: 'keys', keys: 'return' }
 
-    assert.deepEqual([own.asked, own.sent], [[['approve', 'OK', DELETES]], ['key:return']])
-    assert.deepEqual([named.asked.map(([kind]) => kind), named.sent], [['delete'], ['key:return']])
-  })
+for (const at of [CANCEL, { role: 'AXWindow', label: 'alerta' }])
+  for (const known of [true, false])
+    test(`a Return asks about the main button, with the cursor on ${at.role}, ${known ? 'told' : 'not told'} which`, async () => {
+      const run = async (label: string) =>
+        press(RETURN, {
+          at: { ...at, ...(known && { main: label }) },
+          buttons: ['Cancelar', label],
+        })
+      const own = await run('OK')
+      const named = await run('Apagar')
+
+      assert.deepEqual([own.asked, own.sent], [[['approve', 'OK', DELETES]], ['key:return']])
+      assert.deepEqual(
+        [named.asked.map(([kind]) => kind), named.sent],
+        [['delete'], ['key:return']],
+      )
+    })
 
 test('a Return that may press one of two such buttons is not pressed', async () => {
-  const { asked, sent, reason } = await press(
-    { action: 'keys', keys: 'return' },
-    { at: CANCEL, buttons: ['Cancelar', 'Continuar', 'OK'] },
-  )
+  const buttons = ['Cancelar', 'Continuar', 'OK']
+  const unknown = await press(RETURN, { at: CANCEL, buttons })
+  const told = await press(RETURN, { at: { ...CANCEL, main: 'Continuar' }, buttons })
 
-  assert.deepEqual([asked, sent, reason], [[], [], 'target_changed'])
+  assert.deepEqual([unknown.asked, unknown.sent, unknown.reason], [[], [], 'target_changed'])
+  assert.deepEqual([told.asked, told.sent], [[['approve', 'Continuar', DELETES]], ['key:return']])
 })
+
+/** What TextEdit asks as a new document is closed. */
+const CLOSING = [
+  {
+    texts: [
+      'Do you want to keep this new document “Untitled”?',
+      'You can choose to save your changes, or delete this document immediately. You can’t undo this action.',
+    ],
+    buttons: ['Delete', 'Cancel', 'Save'],
+  },
+  {
+    texts: [
+      'Deseja manter este novo documento “Sem Título”?',
+      'Você pode salvar suas alterações ou apagar este documento imediatamente. Não é possível desfazer esta ação.',
+    ],
+    buttons: ['Apagar', 'Cancelar', 'Salvar'],
+  },
+]
+
+for (const { texts, buttons } of CLOSING) {
+  const [remove, , save] = buttons as [string, string, string]
+  const sheet = { texts, buttons, role: 'AXSheet' }
+
+  test(`${save} in the sheet of a document being closed takes no question about deleting`, async () => {
+    const deletes = ([kind, , message]: [string, string | null, unknown]) =>
+      kind === 'delete' || message !== undefined
+    const clicked = await press(click(save), sheet)
+    const told = await press(RETURN, {
+      ...sheet,
+      at: { role: 'AXButton', label: save, main: save },
+    })
+    const unknown = await press(RETURN, { ...sheet, at: { role: 'AXTextField', label: 'Nome' } })
+
+    assert.deepEqual([clicked.asked, clicked.sent], [[], [save]])
+    assert.deepEqual([told.asked, told.sent], [[], ['key:return']])
+    assert.ok(!unknown.asked.some(deletes))
+  })
+
+  test(`${remove} in that sheet asks about deleting`, async () => {
+    const clicked = await press(click(remove), sheet)
+    const main = await press(RETURN, { ...sheet, at: { role: 'AXWindow', main: remove } })
+
+    assert.deepEqual(
+      [clicked, main].map(({ asked }) => asked.map(([kind]) => kind)),
+      [['delete'], ['delete']],
+    )
+  })
+}
 
 test('the driver tells a dialog and a sheet from a window', () => {
   const element = (element_index: number, role: string, subrole?: string) => ({
@@ -357,4 +398,34 @@ test('the driver tells a dialog and a sheet from a window', () => {
     undefined,
     true,
   ])
+})
+
+test('a yes is good for the notice it was given to, and for no other', () => {
+  const aim = (deletes: string): Aim => ({
+    role: 'AXButton',
+    name: 'OK',
+    beside: null,
+    row: deletes,
+    ends: null,
+    deletes,
+  })
+  const intent = {
+    action: 'click',
+    args: { button: 'left' },
+    target: { semantic: { role: 'AXButton', redactedLabel: 'OK' } },
+  } as unknown as Parameters<ReturnType<typeof asksFirst>>[0]
+  const asks = asksFirst(() => ({ wait: async () => null }))
+  const agreed = { kind: 'approve', aim: aimKey(aim(DELETES)) } as const
+
+  assert.equal(asks(intent, aim(DELETES), agreed), null)
+  assert.equal(typeof asks(intent, aim('Apagar “novo.txt”?'), agreed), 'function')
+  assert.equal(typeof asks(intent, aim(DELETES), { kind: 'approve', aim: null }), 'function')
+  assert.equal(typeof asks(intent, aim(DELETES)), 'function')
+})
+
+test('the helper says which button is the main one', () => {
+  const facts = { focus: 'control', role: 'AXTextField', main: 'Save' }
+
+  assert.deepEqual(focusFacts(facts), { role: 'AXTextField', main: 'Save' })
+  assert.equal(focusFacts({ ...facts, main: 7 }), null)
 })
