@@ -75,12 +75,14 @@ export function createCornerWindow(
   let header = 48
   let askedAt = 0
   let focusRequestedFor: string | undefined
+  const appActive = () => process.platform !== 'darwin' || app.isActive()
 
   const focusQuestion = () => {
     if (
       !focusRequestedFor ||
       state?.state.mode !== 'asking' ||
       state.state.question.id !== focusRequestedFor ||
+      !appActive() ||
       win.isDestroyed() ||
       !win.isVisible()
     )
@@ -91,7 +93,11 @@ export function createCornerWindow(
   }
 
   app.on('browser-window-focus', focusQuestion)
-  win.once('closed', () => app.off('browser-window-focus', focusQuestion))
+  app.on('did-become-active', focusQuestion)
+  win.once('closed', () => {
+    app.off('browser-window-focus', focusQuestion)
+    app.off('did-become-active', focusQuestion)
+  })
 
   staysBehind(win)
   win.setAlwaysOnTop(true, 'floating')
@@ -160,11 +166,16 @@ export function createCornerWindow(
       (state?.state.mode !== 'asking' || action.id !== state.state.question.id)
     )
       return
-    const permission = cornerActionGate(action, win.isFocused(), performance.now() - askedAt)
+    const permission = cornerActionGate(
+      action,
+      win.isFocused(),
+      performance.now() - askedAt,
+      appActive(),
+    )
 
     if (permission === 'focus-required' && action.type === 'answer') {
       focusRequestedFor = action.id
-      if (BrowserWindow.getFocusedWindow()) focusQuestion()
+      focusQuestion()
 
       return permission
     }
@@ -191,7 +202,7 @@ export function createCornerWindow(
       const asking =
         next.state.mode === 'asking' &&
         (state?.state.mode !== 'asking' || state.state.question.id !== next.state.question.id)
-      const askingInActiveApp = asking && Boolean(BrowserWindow.getFocusedWindow())
+      const askingInActiveApp = asking && appActive() && Boolean(BrowserWindow.getFocusedWindow())
 
       if (asking || next.state.mode !== 'asking') focusRequestedFor = undefined
       if (asking) askedAt = performance.now()
