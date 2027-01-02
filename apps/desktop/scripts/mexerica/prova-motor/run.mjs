@@ -56,7 +56,7 @@ const mac = {
       if (line.includes('NODE_MODULE_VERSION')) console.log('Desktop native module ABI mismatch')
       if (line.includes('Cannot find module')) console.log('Desktop could not load a module')
       for (const row of line.split('\n')) {
-        if (row.startsWith('Watch trace:') || row.startsWith('Finder note geometry:')) console.log(row)
+        if (row.startsWith('Watch trace:')) console.log(row)
         if (
           /Error|FATAL|not permitted|refused|disabled/i.test(row) &&
           !/token|auth|password|secret|https?:/i.test(row)
@@ -473,24 +473,24 @@ try {
         )
         await sleep(700)
         await resetTrace()
-        let time = Date.now()
+        const time = Date.now()
         await type(panel, 'Escreva “Aqui ficam seus recibos” perto de “2. Conferidos”')
-        let shown = await sawInk(3500)
-        const anchored = shown
-        if (!shown) {
-          await resetTrace()
-          time = Date.now()
-          await type(panel, 'escreva “Aqui ficam seus recibos” na tela')
-          shown = await sawInk(3500)
-        }
+        const anchored = await sawInk(3500)
         screen('finder')
+        const proof = anchored ? await composition('finder', time, []) : {}
+        const point = proof.shapes?.find(({ op }) => op === 'text')?.point
+        const nearFolder = Boolean(point && Math.abs(point[0] - 331) <= 16 && point[1] >= 156 && point[1] <= 218)
+
         emit({
           case: 'finder',
           sized: sized.status === 0,
           anchored,
-          ...(shown ? await composition('finder', time, []) : {}),
+          nearFolder,
+          ...proof,
         })
+        assert.ok(nearFolder, 'the Finder note is below the named folder, not in a corner')
       }
+      assert.equal(opened.status, 0, 'the test folder opened in Finder')
       await send({ type: 'clearInk' })
       await replace({ slot: 0, front: true, photo: false })
       await replace({ slot: 0, front: true, secure: false })
