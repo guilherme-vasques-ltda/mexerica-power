@@ -251,7 +251,8 @@ export const writesAt = ({ role }: AxFacts, page: boolean) =>
 
 /**
  * The same key, now one that deletes, when it goes on with a notice that speaks of it. Null for any
- * other, and `unclear` for a Return away from its buttons: nobody knows which one it presses.
+ * other, and `unclear` when nobody knows which button it presses: on a Mac a Return presses the
+ * main one of the notice, whichever has the cursor.
  */
 export function keyInNotice(
   step: WorkStep,
@@ -260,17 +261,19 @@ export function keyInNotice(
 ): WorkStep | 'unclear' | null {
   if (!sight?.deletes || !pressesKey(step) || step.ends === 'approve' || step.under !== undefined)
     return null
-  if (at?.role !== 'AXButton') return returns(step.direct) ? 'unclear' : null
-  const aim = sight.aim?.(at.role, nameAt(at))
+  const main = returns(step.direct)
+  const [aim, other] = sight.deletes.buttons.filter(
+    ({ role, name }) => main || (at?.role === role && nameAt(at) === name),
+  )
 
-  if (!aim || aim === 'many' || !aim.deletes) return null
-  const to = redacted(aim.deletes.replace(/\s+/gu, ' ').slice(0, 60))
+  if (!aim || other) return main ? 'unclear' : null
+  const to = redacted(sight.deletes.says.replace(/\s+/gu, ' ').slice(0, 60))
 
   return {
     ...step,
     aim,
     ends: 'delete',
-    under: allNames(at),
+    under: at ? allNames(at) : undefined,
     mark: { what: 'other', to, ends: 'delete' },
   }
 }
@@ -292,6 +295,8 @@ export function aimsAt(step: WorkStep, at: AxFacts | null) {
   if (!step.ends || step.ends === 'approve') return null
   if (step.selector && step.step.action === 'click')
     return { role: step.selector.role, label: step.selector.redactedLabel }
+  // A Return in a notice presses another button than the one with the cursor.
+  if (step.under !== undefined && step.aim) return { role: step.aim.role, label: step.aim.name }
 
   return step.under !== undefined && at?.role ? { role: at.role, label: nameAt(at) } : null
 }

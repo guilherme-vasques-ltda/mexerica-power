@@ -100,7 +100,6 @@ async function press(
   if (first) await run(first.step, 'first')
   await run(step, 'work')
 
-  if (process.env.DBG) console.log('DBG', JSON.stringify(last))
   return { asked, sent: mac.sent, reason: last!.steps.at(-1)?.reason }
 }
 
@@ -281,7 +280,9 @@ test('one name inside another is not the same thing', () => {
   assert.ok(sameDeletion('foto 1', 'Apagar “foto 1”?'))
 })
 
-for (const keys of ['return', 'space']) {
+const CANCEL = { role: 'AXButton', label: 'Cancelar' }
+
+for (const keys of ['return', 'space'])
   test(`${keys} on the button that goes on is asked about`, async () => {
     const at = { role: 'AXButton', label: 'OK' }
     const { asked, sent } = await press({ action: 'keys', keys }, { at })
@@ -290,18 +291,28 @@ for (const keys of ['return', 'space']) {
     assert.deepEqual(sent, ['key:' + keys])
   })
 
-  test(`${keys} on the way out takes no question`, async () => {
-    const at = { role: 'AXButton', label: 'Cancelar' }
-    const { asked } = await press({ action: 'keys', keys }, { at })
+test('a space on the way out takes no question', async () => {
+  const { asked, sent } = await press({ action: 'keys', keys: 'space' }, { at: CANCEL })
 
-    assert.deepEqual(asked, [])
+  assert.deepEqual([asked, sent], [[], ['key:space']])
+})
+
+for (const at of [CANCEL, { role: 'AXWindow', label: 'alerta' }])
+  test(`a Return with the cursor on ${at.role} is asked about, as it may press the other`, async () => {
+    const own = await press({ action: 'keys', keys: 'return' }, { at })
+    const named = await press(
+      { action: 'keys', keys: 'return' },
+      { at, buttons: ['Cancelar', 'Apagar'] },
+    )
+
+    assert.deepEqual([own.asked, own.sent], [[['approve', 'OK', DELETES]], ['key:return']])
+    assert.deepEqual([named.asked.map(([kind]) => kind), named.sent], [['delete'], ['key:return']])
   })
-}
 
-test('a Return away from the buttons of such a notice is not pressed', async () => {
+test('a Return that may press one of two such buttons is not pressed', async () => {
   const { asked, sent, reason } = await press(
     { action: 'keys', keys: 'return' },
-    { at: { role: 'AXWindow', label: 'alerta' } },
+    { at: CANCEL, buttons: ['Cancelar', 'Continuar', 'OK'] },
   )
 
   assert.deepEqual([asked, sent, reason], [[], [], 'target_changed'])

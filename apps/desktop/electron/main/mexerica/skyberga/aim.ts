@@ -9,7 +9,7 @@ import { standsIn } from './decision-client.ts'
 import { mayPay } from './form-buttons.ts'
 import { endingOfButton, targetIn } from './label-ending.ts'
 import { foldedItems, norm } from './named-alike.ts'
-import { deletedBy } from './notice-deletes.ts'
+import { deletedBy, deletingNotice, noticeIn } from './notice-deletes.ts'
 import { paysNow } from './pay-labels.ts'
 
 import type { AxSnapshot } from './ax-resolver.ts'
@@ -127,6 +127,23 @@ export function aimAt(window: Window, node: Node | undefined): Aim | null {
     ...(unsaid && { unsaid }),
     ...(deletes && { deletes }),
   }
+}
+
+/** What the notice in front says, when it speaks of deleting, and the buttons that go on with it. */
+export function deletesIn(window: Window) {
+  const says = deletingNotice(window)
+  const buttons = (says && noticeIn(window)) || []
+
+  return says
+    ? {
+        says,
+        buttons: buttons.flatMap((node) => {
+          const aim = node.role === 'AXButton' && node.enabled !== false && aimAt(window, node)
+
+          return aim && (aim.deletes || aim.ends === 'delete') ? [aim] : []
+        }),
+      }
+    : null
 }
 
 /** The control a step names, or `many` when the window has others just like it. */

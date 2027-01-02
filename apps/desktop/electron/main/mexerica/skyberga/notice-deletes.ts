@@ -13,7 +13,7 @@ type Node = AxSnapshot['nodes'][number]
 const FIELD = /^AX(?:TextField|TextArea|ComboBox|SecureTextField|WebArea)$/u
 
 /** The sheet or dialog in front, with what is in it but not what is written in its fields. */
-function noticeIn({ nodes }: Window): readonly Node[] | null {
+export function noticeIn({ nodes }: Window): readonly Node[] | null {
   const notice = nodes.findLast(({ notice }) => notice)
 
   if (!notice) return null

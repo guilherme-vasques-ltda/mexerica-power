@@ -194,7 +194,7 @@ export function createLiveQuestion(
         const asked = step
 
         if (at && question.kind === 'send') addressed.sent(at, false)
-        if (asked.aim?.deletes) {
+        if (asked.aim && asked.ends === 'delete') {
           const { role, name } = asked.aim
           const aim = (await page?.look(held.grant, signal))?.aim?.(role, name)
 
