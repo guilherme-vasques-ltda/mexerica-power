@@ -53,3 +53,45 @@ test('an option says whether it is chosen, and its value wins over being selecte
     ],
   )
 })
+
+test('an open menu lists what it shows, without the items only there while Option is held', () => {
+  const item = (label: string, y: number) => ({
+    role: 'AXMenuItem',
+    label,
+    parent_index: 0,
+    frame: { x: 10, y, w: 200, h: 22 },
+  })
+  const { controls } = told([
+    { role: 'AXMenu', label: 'Context' },
+    item('Get Info', 20),
+    item('Show Inspector', 20),
+    item('Compress “Beach”', 42),
+    item('Compress “Beach”', 42),
+    item('Duplicate', 64),
+    item('Duplicate Exactly', 64),
+  ])
+
+  assert.deepEqual(
+    controls.filter(({ role }) => role === 'AXMenuItem').map(({ label }) => label),
+    ['Get Info', 'Compress “Beach”', 'Duplicate'],
+  )
+})
+
+test('the choices of a closed list are all still told', () => {
+  const item = (label: string) => ({
+    role: 'AXMenuItem',
+    label,
+    parent_index: 0,
+    frame: { x: 10, y: 20, w: 200, h: 22 },
+  })
+  const { controls } = told([
+    { role: 'AXPopUpButton', label: 'State' },
+    item('Bahia'),
+    item('Paraná'),
+  ])
+
+  assert.deepEqual(
+    controls.filter(({ role }) => role === 'AXMenuItem').map(({ label }) => label),
+    ['Bahia', 'Paraná'],
+  )
+})
