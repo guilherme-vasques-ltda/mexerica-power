@@ -237,3 +237,21 @@ html.light:not([data-mexerica-style='classic']) .mx-fruit {
     opacity: 0.42;
   }
 }
+
+/* The words beside them say the same. With the person in another app, these would redraw the whole
+   window at every frame for nobody. */
+html.window-away
+  :is(
+    .mx-fruit:is(
+        [data-motion='thinking'],
+        [data-motion='working'],
+        [data-motion='loading'],
+        [data-motion='generating'],
+        [data-motion='waiting']
+      )
+      *,
+    .mx-orchard .mx-sun,
+    .codex-shimmer-text
+  ) {
+  animation-play-state: paused;
+}

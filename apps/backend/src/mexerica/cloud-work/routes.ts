@@ -10,6 +10,7 @@ import { PROJECT_ID } from '../projects/schema'
 import { mongoProjectStore } from '../projects/store'
 
 import { cloudAvailability } from './availability'
+import { cloudBase, createCloudBase } from './base'
 import { cloudWorkAvailabilityDeps, cloudWorkDeps } from './deps'
 import { giveKeys } from './keys'
 import { controlProjectCloudWork } from './project-control'
@@ -20,8 +21,16 @@ import type { ProjectDoc } from '../projects/schema'
 import type { KeysGiven } from './keys'
 
 const live = {
-  availability: (teamId: string, userId: string) =>
-    cloudAvailability({ teamId, userId }, cloudWorkAvailabilityDeps),
+  availability: async (teamId: string, userId: string) => {
+    const [availability, base] = await Promise.all([
+      cloudAvailability({ teamId, userId }, cloudWorkAvailabilityDeps),
+      cloudBase({ teamId, userId }, cloudWorkAvailabilityDeps),
+    ])
+
+    return { ...availability, ...(base ? { base } : {}) }
+  },
+  createBase: (teamId: string, userId: string, name: string) =>
+    createCloudBase({ teamId, userId }, name, cloudWorkDeps()),
   project: async (
     teamId: string,
     projectId: string,
@@ -38,6 +47,8 @@ const controlParams = z.object({
   sessionId: z.string().regex(/^[\w-]{1,128}$/u),
   action: z.enum(['sleep', 'resume']),
 })
+
+const baseBody = z.object({ name: z.string().trim().min(1).max(200) }).strict()
 
 const base64 = z.string().regex(/^[A-Za-z0-9+/]+={0,2}$/)
 const keysBody = z
@@ -89,6 +100,12 @@ export function createCloudWorkRoutes(deps = live) {
       return c.json({ availability, work, canSend: true })
     },
   )
+  // The person's own base computer. It is renamed and removed as any computer of theirs.
+  routes.post('/base', zv('json', baseBody), async (c) => {
+    await deps.createBase(c.get('teamId'), c.get('userId'), c.req.valid('json').name)
+
+    return c.json({ accepted: true }, 202)
+  })
   // What a device of the person's wrapped for one cloud computer: the server cannot open it.
   routes.post('/keys', zv('json', keysBody), async (c) => {
     await deps.giveKeys(

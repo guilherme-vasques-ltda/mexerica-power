@@ -2599,6 +2599,32 @@
         "ur": "Mac پر، **Skyberga** اب “Hey Berga” کہنے پر بھی جواب دیتا ہے۔ Skyberga کی ترتیبات میں **جب میں “Skyberga” کہوں تو جواب دیں** آن کریں۔",
         "gn": "Mac-pe, **Skyberga** ombohovái avei ko’ág̃a “Hey Berga”-pe. Emyandy **Embohovái ha’e jave “Skyberga”** iñemboheko-pe."
       }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "While you work in another app, Mexerica uses less of your computer. The little tangerine beside the Agent stops moving, and the text keeps going.",
+        "pt-BR": "Com você em outro app, o Mexerica gasta menos do computador. A mexerica ao lado do Agente para de se mexer, e o texto continua andando.",
+        "pt-PT": "Consigo noutra aplicação, o Mexerica gasta menos do computador. A tangerina ao lado do Agente para de se mexer, e o texto continua a avançar.",
+        "es": "Mientras trabajas en otra app, Mexerica usa menos tu ordenador. La mandarina junto al Agente deja de moverse y el texto sigue avanzando.",
+        "es-AR": "Mientras trabajás en otra app, Mexerica usa menos tu computadora. La mandarina al lado del Agente deja de moverse y el texto sigue avanzando.",
+        "fr": "Quand vous travaillez dans une autre app, Mexerica sollicite moins votre ordinateur. La mandarine à côté de l’Agent s’arrête de bouger et le texte continue.",
+        "it": "Mentre lavori in un’altra app, Mexerica usa meno il computer. Il mandarino accanto all’Agente si ferma e il testo continua.",
+        "de": "Während du in einer anderen App arbeitest, beansprucht Mexerica deinen Computer weniger. Die Mandarine neben dem Agenten bewegt sich nicht mehr, der Text läuft weiter.",
+        "pl": "Gdy pracujesz w innej aplikacji, Mexerica mniej obciąża komputer. Mandarynka obok Agenta przestaje się ruszać, a tekst dalej się zmienia.",
+        "ru": "Пока вы работаете в другом приложении, Mexerica меньше нагружает компьютер. Мандарин рядом с Агентом перестаёт двигаться, а текст продолжает обновляться.",
+        "uk": "Поки ви працюєте в іншій програмі, Mexerica менше навантажує комп’ютер. Мандарин поруч з Агентом перестає рухатися, а текст і далі оновлюється.",
+        "id": "Saat Anda bekerja di aplikasi lain, Mexerica memakai komputer lebih sedikit. Jeruk di samping Agen berhenti bergerak, dan teksnya tetap berjalan.",
+        "ja": "ほかのアプリで作業している間、Mexerica がパソコンにかける負担が減りました。エージェントの横のみかんは動きを止め、文字はそのまま更新されます。",
+        "ko": "다른 앱에서 작업하는 동안 Mexerica가 컴퓨터를 덜 사용합니다. 에이전트 옆의 귤은 움직임을 멈추고 글자는 계속 바뀝니다.",
+        "zh-CN": "你在其他应用中工作时，Mexerica 占用的电脑资源更少。智能体旁边的橘子会停止动，文字照常更新。",
+        "zh-TW": "你在其他應用程式中工作時，Mexerica 占用的電腦資源更少。智慧體旁邊的橘子會停止動，文字照常更新。",
+        "th": "ขณะคุณทำงานในแอปอื่น Mexerica จะใช้เครื่องคอมพิวเตอร์น้อยลง ส้มข้างเอเจนต์จะหยุดขยับ ส่วนข้อความยังเดินต่อ",
+        "hi": "जब आप दूसरे ऐप में काम करते हैं, तो Mexerica आपके कंप्यूटर पर कम बोझ डालता है। एजेंट के पास का संतरा हिलना बंद कर देता है और टेक्स्ट चलता रहता है।",
+        "bn": "আপনি অন্য অ্যাপে কাজ করার সময় Mexerica কম্পিউটার কম ব্যবহার করে। এজেন্টের পাশের কমলাটি নড়া বন্ধ করে, আর লেখা চলতে থাকে।",
+        "ur": "جب آپ کسی اور ایپ میں کام کرتے ہیں تو Mexerica کمپیوٹر کم استعمال کرتا ہے۔ ایجنٹ کے ساتھ والا مالٹا ہلنا بند کر دیتا ہے، اور متن چلتا رہتا ہے۔",
+        "gn": "Rembaʼapo jave ambue app-pe, Mexerica oipuru saʼive nde computadora. Mandarína Agente ykepegua opytaʼu, ha umi ñeʼẽ osegui."
+      }
     }
   ]
 }

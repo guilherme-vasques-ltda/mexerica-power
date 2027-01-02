@@ -180,6 +180,10 @@ export const localRuntimeStatusSchema = z.object({
   localBrowser: z.boolean().optional(),
   /** This computer's Desktop streams a dock browser tab to its owner's phone. */
   localBrowserView: z.boolean().optional(),
+  managedBrowser: z
+    .enum(['available', 'missing', 'unsafe', 'disabled'])
+    .optional()
+    .catch(undefined),
   /** This computer's Desktop draws HTML screens as PNGs. */
   screenRender: z.boolean().optional(),
   /** Mexerica (MEP-2839): its app finds a project's folder for the project's own Bot, by message. */
@@ -309,6 +313,7 @@ export type BackendFrame =
       purpose: TunnelPurpose
       provider?: LocalAgentProvider
       instanceId?: string
+      internalExec?: true
       /** The computer may send this stream's bytes in binary frames (`parseFrame`); an older one ignores it. */
       binary?: true
     }
@@ -329,6 +334,7 @@ export type HolderMessage =
       /** Who opened the stream; the tunnel's owner only routes it. */
       actorId: string
       purpose: TunnelPurpose
+      internalExec?: true
       provider?: LocalAgentProvider
       instanceId?: string
     }
