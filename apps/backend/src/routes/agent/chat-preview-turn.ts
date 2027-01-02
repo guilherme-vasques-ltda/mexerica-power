@@ -29,6 +29,7 @@ import { createTurnDiagnostics } from '@/lib/claude-code-preview/turn-diagnostic
 import { RunHandoff } from '@/lib/lifecycle'
 import { logError } from '@/lib/observability'
 import { appendMcpServerNotices } from '@/lib/mcp/declaration-budget'
+import { awaitPreparedAgent } from '@/mexerica/agent-preparing/wait'
 import { automationRun } from '@/mexerica/automation-permissions/decide'
 import { watchOutside } from '@/mexerica/act-alone/outside'
 import { watchActing } from '@/mexerica/acted-turn/watch'
@@ -240,7 +241,12 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
 
   appendAgentRunPhase(run, 'connecting-model')
   const [prepared, desktops] = await Promise.all([
-    preparePreviewTurn(args, executionId)
+    awaitPreparedAgent(args.endpoint, {
+      signal: state.signal,
+      locale: args.locale,
+      onWaiting: () => appendAgentRunPhase(run, 'preparing-tools'),
+    })
+      .then(() => preparePreviewTurn(args, executionId))
       .then(brandPreparedTurn)
       .catch(async (error: unknown) => {
         // What it folded in goes back; what started it is its caller's.

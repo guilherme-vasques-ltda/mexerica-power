@@ -1,8 +1,10 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.session
 
 import ai.nuphos.android.data.*
 import kotlinx.coroutines.*
 import kotlinx.coroutines.test.*
+import kotlinx.serialization.json.*
 import org.junit.Assert.*
 import org.junit.Test
 import java.io.IOException
@@ -36,6 +38,16 @@ class NewRuntimeStoreTest {
         assertTrue(NewRuntime.action(listOf(runtime(provider = "antigravity", signedIn = false)), "antigravity") is NewRuntime.Action.SignIn)
         assertEquals("Codex 3", NewRuntime.defaultName(listOf(runtime(), runtime("codex 2")), "codex"))
         assertTrue(NewRuntime.nameTaken(listOf(runtime()), " codEX "))
+    }
+    @Test fun aWindowsComputerLeavesOutMacAndLinuxOnlyProviders() {
+        assertEquals(listOf("claude-code", "codex", "grok", "antigravity", "opencode", "dsh", "hermes", "pi"), NewRuntime.providersOn("win32"))
+        listOf("darwin", "linux", null).forEach { assertEquals(NewRuntime.providers, NewRuntime.providersOn(it)) }
+    }
+    @Test fun aComputerThatReportsWindowsRefusesCursor() = runTest {
+        val device = decodeRuntimeDevices(Json.parseToJsonElement("""{"devices":[{"deviceId":"pc","label":"PC","access":"owner","online":true,"platform":"win32"}]}""").jsonObject).single()
+        val store = NewRuntimeStore(Api(), this, device, { emptyList() }, { true }, {}, {})
+        store.choose("cursor"); assertNull(store.provider)
+        store.choose("codex"); assertEquals("codex", store.provider)
     }
     @Test fun onlyExplicitManagersOfRunningComputersCanAddAndEmptyHostsAreListed() {
         assertTrue(host.canAddRuntime)

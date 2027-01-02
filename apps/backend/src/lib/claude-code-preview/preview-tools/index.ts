@@ -61,7 +61,7 @@ import { methodToolModule } from '@/mexerica/memory-methods/tools'
 import { newsOnlyToolModule } from '@/mexerica/news-only/tool'
 import { notebookToolModule } from '@/mexerica/notebooks/tools'
 import { botDataToolModule } from '@/mexerica/bot-data/tool'
-import { personalAreasToolModule } from '@/mexerica/personal-areas-tools'
+import { personalAreas } from '@/mexerica/personal-areas-tools/task-consent'
 import { projectDeliverablesToolModule } from '@/mexerica/projects/deliverables/tool'
 import { pluginTools } from '@/mexerica/plugins/tools'
 import { keepPrototype } from '@/mexerica/prototypes/save'
@@ -276,7 +276,7 @@ export const EXTRA_MODULES: ModuleFactory[] = [
   (ctx) => botPackageToolModule(ctx),
   () => Promise.resolve(sessionCheckpointToolModule()),
   (ctx) => voiceAudioToolModule(ctx),
-  (ctx) => personalAreasToolModule(ctx),
+  (ctx) => personalAreas(ctx),
   () => Promise.resolve(botDataToolModule()),
   (ctx) => projectDeliverablesToolModule(ctx),
   () => Promise.resolve(stickerToolModule()),
@@ -332,7 +332,7 @@ async function chooseToolModules(ctx: PreviewToolContext): Promise<PreviewToolMo
             savedAnswerToolModule(),
             followUpToolModule(),
             await newsOnlyToolModule(ctx),
-            await personalAreasToolModule(ctx),
+            await personalAreas(ctx),
             routineAgendaModule(),
             personalMemoryOnly(await memoryTools(ctx)),
           ],
