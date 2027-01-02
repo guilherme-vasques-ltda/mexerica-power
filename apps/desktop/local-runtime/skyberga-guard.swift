@@ -624,6 +624,14 @@ private final class SkybergaGuard {
             live = value["on"] as? Bool != false
             checkSecure()
             acknowledge(id, tapHealthy && !secure)
+        case "pageWriteCheck":
+            checkSecure()
+            if tapHealthy, let tap, !CGEvent.tapIsEnabled(tap: tap) { tapLost() }
+            acknowledge(id, Scope(value) == scope && phase == "acting" &&
+                tap != nil && tapHealthy && !secure && !cleanupFailed &&
+                monotonicNow() >= humanUntil && !hadHumanEvent &&
+                !pointing.on && pointing.started == nil &&
+                armed == nil && stopping == nil && releasing == nil && !shutdown)
         case "arm":
             let tag = value["eventTag"] as? Int64
             let paste = value["protectedPaste"] as? Bool == true

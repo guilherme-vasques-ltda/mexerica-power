@@ -1,12 +1,12 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 445] -- Reading, choosing and writing share the same freshness rules. */
+/* eslint max-lines: ["error", 470] -- Reading, choosing and writing share the same freshness rules. */
 import { clickEnds, previewLocked } from './preview-lock.ts'
 import { aimAt } from './aim.ts'
 import { isActionIntent } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { ActionIntent, SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { ChildProcess } from 'node:child_process'
 import type { createAxResolver, AxQuery, AxSnapshot, AxTarget } from './ax-resolver.ts'
-import type { HumanPageAsk } from './chrome-page-ask.ts'
+import type { ChromePageClick, HumanPageAsk } from './chrome-page-ask.ts'
 import type { ControlIdentity } from './control-identity.ts'
 import { describeAction } from './action-description.ts'
 import { confirmReason } from './confirm-policy.ts'
@@ -86,6 +86,11 @@ type Options = {
     signal: AbortSignal,
   ) => Promise<AxSnapshot | null>
   pageCurrent?: (grant: SkybergaGrant, byPerson: HumanPageAsk) => boolean
+  pageClick?: (
+    snapshot: AxSnapshot,
+    token: string,
+    signal: AbortSignal,
+  ) => ChromePageClick | null | undefined | Promise<ChromePageClick | null | undefined>
   /** The window in front, never one of ours. Tells a step that opened another window. */
   front?: () => Front | null
   /** The same window from the helper already running, for the look right before the write. */
@@ -161,15 +166,23 @@ export function createActionRunner(options: Options) {
       ? value
       : null
   }
-  const observation = (
+  const observation = async (
     intent: ActionIntent,
     ax: AxTarget,
     state: AxSnapshot,
+    signal: AbortSignal,
     byPerson?: HumanPageAsk,
-  ): Observation | null => {
+  ): Promise<Observation | null> => {
     const updated = { ...intent, target: ax.target }
 
     if (!isActionIntent(updated) || !isFreshGeometry(ax.geometryExpiresAt, now())) return null
+    const pageClick =
+      intent.action === 'click' && intent.args.button === 'left' && !intent.args.to
+        ? await options.pageClick?.(state, ax.token, signal)
+        : undefined
+
+    if (pageClick === null || signal.aborted || !isFreshGeometry(ax.geometryExpiresAt, now()))
+      return null
     handles.set(updated, ax)
     traces.set(updated, state)
     if (byPerson) pageOf.set(updated, byPerson)
@@ -179,6 +192,7 @@ export function createActionRunner(options: Options) {
 
     return {
       intent: updated,
+      ...(pageClick && { pageClick }),
       ...(byPerson && { pageStill: () => options.pageCurrent?.(intent.grant, byPerson) !== false }),
       identity: ax.identity,
       elementToken: ax.token,
@@ -277,7 +291,7 @@ export function createActionRunner(options: Options) {
       }
       if (pending.has(signal)) pending.set(signal, { id: key(intent), target: found })
 
-      return observation(intent, found, latest, byPerson)
+      return observation(intent, found, latest, signal, byPerson)
     },
     async observe(
       intent: ActionIntent,
@@ -292,7 +306,7 @@ export function createActionRunner(options: Options) {
       const fresh = state && options.resolver.reobserve(state, initial.target)
 
       return fresh && (await review(intent, signal))
-        ? observation(intent, fresh, state, byPerson)
+        ? observation(intent, fresh, state, signal, byPerson)
         : null
     },
     /**
@@ -338,6 +352,16 @@ export function createActionRunner(options: Options) {
       if (last) alone.idle(last)
 
       return seen
+    },
+    async markPageClick(observed: Observation, signal: AbortSignal) {
+      const { intent, geometryExpiresAt } = observed
+      const fresh = () =>
+        isFreshGeometry(geometryExpiresAt, now()) && observed.pageStill?.() !== false
+
+      if (intent.action !== 'click' || !fresh() || !(await review(intent, signal))) return null
+      const marked = await options.highlight(intent, signal, geometryExpiresAt)
+
+      return marked ? () => fresh() && marked() && ready(intent, signal) : null
     },
     async prepareDispatch(observed: Observation, signal: AbortSignal) {
       const { intent, elementToken, geometryExpiresAt } = observed

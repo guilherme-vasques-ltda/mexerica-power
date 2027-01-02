@@ -10,6 +10,7 @@ import type { TabWatch } from './step-tab.ts'
 
 /** The control a step found on the screen. */
 export type Observation = {
+  pageClick?: import('./chrome-page-ask.ts').ChromePageClick
   pageStill?: () => boolean
   intent: ActionIntent
   draft?: DraftCheck
