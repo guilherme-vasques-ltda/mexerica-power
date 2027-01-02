@@ -1290,16 +1290,24 @@ private func nameless(_ item: AXUIElement) -> Bool {
 }
 
 /// What takes a click at that place, and the part of it that is there: an icon may be a part of its button
-/// that the reading leaves out. A browser answers the first question about a place with the page, and with
-/// what is on it only once it has looked.
-private func partAt(_ point: CGPoint, _ request: Request) -> (control: AXUIElement, leaf: AXUIElement)? {
-    for attempt in 0..<5 {
+/// that the reading leaves out. A browser answers the first question about a place with the page, or with
+/// what was there before, and with what is on it only once it has looked: so the answer counts when it is
+/// `same`, or when it comes twice. Above the page is the browser, which has nothing at that place.
+private func partAt(_ point: CGPoint, _ request: Request,
+                    same: AXUIElement? = nil) -> (control: AXUIElement, leaf: AXUIElement)? {
+    var known = same
+    for attempt in 0..<8 {
         if attempt > 0 { Thread.sleep(forTimeInterval: 0.015) }
         guard let (leaf, owner) = hitAt(point), owner == request.pid else { return nil }
         var at: AXUIElement? = leaf
         for _ in 0..<8 {
-            guard let one = at else { break }
-            if attr(one, kAXRoleAttribute) as? String == request.role { return (one, leaf) }
+            guard let one = at, let role = attr(one, kAXRoleAttribute) as? String else { break }
+            if role == request.role {
+                if let known, CFEqual(known, one) { return (one, leaf) }
+                if same == nil { known = one }
+                break
+            }
+            if role == "AXWebArea" { break }
             at = element(attr(one, kAXParentAttribute))
         }
     }
@@ -1322,8 +1330,8 @@ private func clickSeen(_ request: Request) -> Evidence {
         guard readLine() == "go" else { return refused }
     }
     func clear(_ place: CGPoint) -> Bool {
-        guard allowedProcess(request), uncovered(request, place), let (now, part) = partAt(place, request),
-              CFEqual(now, hit), !secure(now), !secure(part), ahead(request, window) else { return false }
+        guard allowedProcess(request), uncovered(request, place), let (now, part) = partAt(place, request, same: hit),
+              !secure(now), !secure(part), ahead(request, window) else { return false }
         return DispatchTime.now().uptimeNanoseconds < deadline
     }
     guard clear(point), let now = SeenLook.now(request, window, seen.area.rect) else { return refused }

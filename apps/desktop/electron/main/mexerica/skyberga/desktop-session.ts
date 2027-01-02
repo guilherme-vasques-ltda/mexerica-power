@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 449] -- The Skyberga wiring stays in one place. */
+/* eslint max-lines: ["error", 457] -- The Skyberga wiring stays in one place. */
 import { join } from 'node:path'
 import { app, clipboard, screen } from 'electron'
 import { abortChat } from '../../../agent/chat-abort.ts'
@@ -303,18 +303,26 @@ export function createDesktopSession(state: PanelState) {
       pressChanged = false
       const job = await undo.prepareQuickInput(input, target, signal)
 
-      return (
-        job && {
-          ...job,
-          async send() {
-            const result = await job.send()
+      if (!job) return job
+      const aimed = input.action === 'click_seen'
 
-            pressChanged = typeof result === 'object' && result.evidence.verified === true
+      // The bar may be right over the place, as it is after its own question.
+      if (aimed) state.hud?.follow(toElectron(input.bounds))
 
-            return result
-          },
-        }
-      )
+      return {
+        ...job,
+        async send() {
+          const result = await job.send()
+
+          pressChanged = typeof result === 'object' && result.evidence.verified === true
+
+          return result
+        },
+        discard() {
+          if (aimed) state.hud?.follow(null)
+          job.discard()
+        },
+      }
     },
     ...runner,
     show: overlay.show,
