@@ -2263,6 +2263,32 @@
       }
     },
     {
+      "kind": "fixed",
+      "text": {
+        "en": "On Mac, when the page you ask for is already open in another tab with the same title, **Skyberga** goes on at once. It used to wait about ten seconds and not know whether the page had opened.",
+        "pt-BR": "No Mac, quando a página pedida já está aberta em outra aba com o mesmo título, a **Skyberga** segue na hora. Antes, ela esperava cerca de dez segundos e não sabia se a página tinha aberto.",
+        "pt-PT": "No Mac, quando a página pedida já está aberta noutro separador com o mesmo título, a **Skyberga** continua de imediato. Antes, esperava cerca de dez segundos e não sabia se a página tinha aberto.",
+        "es": "En el Mac, cuando la página que pides ya está abierta en otra pestaña con el mismo título, **Skyberga** sigue al momento. Antes esperaba unos diez segundos y no sabía si la página se había abierto.",
+        "es-AR": "En la Mac, cuando la página que pedís ya está abierta en otra pestaña con el mismo título, **Skyberga** sigue al instante. Antes esperaba unos diez segundos y no sabía si la página se había abierto.",
+        "fr": "Sur Mac, quand la page demandée est déjà ouverte dans un autre onglet avec le même titre, **Skyberga** continue aussitôt. Avant, il attendait environ dix secondes sans savoir si la page s’était ouverte.",
+        "it": "Sul Mac, quando la pagina richiesta è già aperta in un’altra scheda con lo stesso titolo, **Skyberga** prosegue subito. Prima aspettava circa dieci secondi e non sapeva se la pagina si fosse aperta.",
+        "de": "Auf dem Mac macht **Skyberga** sofort weiter, wenn die gewünschte Seite schon in einem anderen Tab mit demselben Titel offen ist. Bisher wartete es etwa zehn Sekunden und wusste nicht, ob die Seite geöffnet war.",
+        "pl": "Na Macu, gdy strona, o którą prosisz, jest już otwarta w innej karcie o tym samym tytule, **Skyberga** od razu działa dalej. Wcześniej czekała około dziesięciu sekund i nie wiedziała, czy strona się otworzyła.",
+        "ru": "На Mac, если нужная страница уже открыта в другой вкладке с таким же заголовком, **Skyberga** продолжает сразу. Раньше она ждала около десяти секунд и не знала, открылась ли страница.",
+        "uk": "На Mac, якщо потрібна сторінка вже відкрита в іншій вкладці з такою самою назвою, **Skyberga** продовжує одразу. Раніше вона чекала близько десяти секунд і не знала, чи відкрилася сторінка.",
+        "id": "Di Mac, jika halaman yang Anda minta sudah terbuka di tab lain dengan judul yang sama, **Skyberga** langsung melanjutkan. Sebelumnya, ia menunggu sekitar sepuluh detik dan tidak tahu apakah halaman itu sudah terbuka.",
+        "ja": "Mac で、頼んだページが同じタイトルの別のタブですでに開いているとき、**Skyberga** はすぐに続けるようになりました。以前は約 10 秒待ち、ページが開いたかどうかも分かりませんでした。",
+        "ko": "Mac에서 요청한 페이지가 제목이 같은 다른 탭에 이미 열려 있으면 **Skyberga**가 바로 이어서 진행합니다. 전에는 10초 정도 기다렸고 페이지가 열렸는지도 알지 못했습니다.",
+        "zh-CN": "在 Mac 上，如果你要的页面已在另一个标题相同的标签页中打开，**Skyberga** 会立即继续。以前它要等大约十秒，还不知道页面是否已打开。",
+        "zh-TW": "在 Mac 上，如果你要的頁面已在另一個標題相同的分頁中開啟，**Skyberga** 會立即繼續。以前它要等大約十秒，還不知道頁面是否已開啟。",
+        "th": "บน Mac เมื่อหน้าที่คุณขอเปิดอยู่แล้วในอีกแท็บที่มีชื่อเดียวกัน **Skyberga** จะทำต่อทันที ก่อนหน้านี้ต้องรอราวสิบวินาทีและไม่รู้ว่าหน้านั้นเปิดแล้วหรือยัง",
+        "hi": "Mac पर, जब आपका माँगा हुआ पेज उसी शीर्षक वाले दूसरे टैब में पहले से खुला हो, तो **Skyberga** तुरंत आगे बढ़ता है। पहले वह करीब दस सेकंड रुकता था और उसे पता नहीं चलता था कि पेज खुला या नहीं।",
+        "bn": "Mac-এ আপনার চাওয়া পেজ একই শিরোনামের অন্য ট্যাবে আগে থেকেই খোলা থাকলে **Skyberga** সঙ্গে সঙ্গে এগিয়ে যায়। আগে এটি প্রায় দশ সেকেন্ড অপেক্ষা করত এবং পেজটি খুলেছে কি না জানত না।",
+        "ur": "Mac پر، جب آپ کا مانگا ہوا صفحہ اسی عنوان والے دوسرے ٹیب میں پہلے سے کھلا ہو تو **Skyberga** فوراً آگے بڑھتا ہے۔ پہلے یہ تقریباً دس سیکنڈ رکتا تھا اور اسے معلوم نہیں ہوتا تھا کہ صفحہ کھلا یا نہیں۔",
+        "gn": "Mac-pe, pe página rejeruréva oĩma ramo ijurujáva ambue pestáña-pe peteĩ téra ndive, **Skyberga** oho tenonde pya’e. Yma oha’arõ amo 10 segundo ha ndoikuaái ojepe’ápa pe página."
+      }
+    },
+    {
       "kind": "new",
       "text": {
         "en": "On Mac, when Safari asks whether a site may download a file, Skyberga asks you on the bar, with the name of the site, and only then allows it.",
