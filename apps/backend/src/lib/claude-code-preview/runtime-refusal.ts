@@ -94,13 +94,13 @@ export const mustNotRunAgain = (error: unknown) => turnActed(error) || usageCutT
  * What a turn made before it failed: its answer, its thinking, how many tools it ran, and whether
  * any of them did more than read (mexerica/acted-turn).
  */
-type TurnOutput = { text: string; reasoning: string; tools: number; acted?: boolean }
+export type TurnOutput = { text: string; reasoning: string; tools: number; acted?: boolean }
 
 /**
  * Whether it made anything at all. The adapters stream their own failure notice as the turn's
  * last text chunk, so a turn whose only text is that notice answered nothing.
  */
-const turnMade = (error: unknown, made: TurnOutput) =>
+export const turnMade = (error: unknown, made: TurnOutput) =>
   Boolean(withoutFailureNotice(made.text, error) || made.reasoning || made.tools)
 
 /** Exported for the tests that stand in for a turn; a turn says so through `resentAfter`. */
@@ -130,9 +130,25 @@ export const providerRateLimited = (error: unknown) =>
 export const accountUnchecked = (error: unknown) =>
   !turnProduced(error) && codexAccountLookupFailed(error)
 
-/** A turn the runtime or its provider will take later: a busy runtime, or a provider rate limit. */
+/**
+ * Mexerica: the errors of turns whose model the provider refused before they made anything, in a
+ * conversation that is on another model by now (mexerica/first-model): the same message runs there.
+ */
+const onAnotherModel = new WeakSet<object>()
+
+export const movedToAnotherModel = (error: unknown) =>
+  error !== null && typeof error === 'object' && onAnotherModel.has(error)
+
+export const markMovedToAnotherModel = (error: unknown) => {
+  if (error !== null && typeof error === 'object') onAnotherModel.add(error)
+}
+
+/**
+ * A turn the runtime or its provider will take later: a busy runtime, a provider rate limit, or a
+ * model replaced meanwhile.
+ */
 export const refusedForNow = (error: unknown) =>
-  isRuntimeRefusal(error) || providerRateLimited(error)
+  isRuntimeRefusal(error) || providerRateLimited(error) || movedToAnotherModel(error)
 
 /**
  * Whether the queue sends this turn again, so it is not recorded: a refusal for a
@@ -155,7 +171,8 @@ export const resentAfter = (
   if (made?.acted) markTurnActed(error)
 
   return (
-    ((turn.clientResendsRefusal || Boolean(turn.queued)) && isRuntimeRefusal(error)) ||
+    ((turn.clientResendsRefusal || Boolean(turn.queued)) &&
+      (isRuntimeRefusal(error) || movedToAnotherModel(error))) ||
     ((turn.waitsOutUsage || (Boolean(turn.queued) && !turn.direct)) &&
       outOfUsageUntilReset(error) &&
       !usageTriesSpent(turn.queued)) ||
