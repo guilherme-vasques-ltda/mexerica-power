@@ -67,6 +67,22 @@ const muda = async (on) => { const r = ouve(); campo.stdin.write(on ? '1\n' : '0
 await ouve()
 const resumo = (v) => { const o = [...v].sort((a, b) => a - b); return o.length ? `mediana ${o[o.length >> 1].toFixed(1)}, pior ${o.at(-1).toFixed(1)} ms` : 'nenhum' }
 
+// A request that ends right after a key of the person: the helper still has to say that they let go.
+for (const qual of ['antes', 'depois']) {
+  const g = guarda(qual); await espera(500); let ocupou = 0, soltou = 0; const t = []
+  for (let i = 0; i < 40; i++) {
+    g.fase('observing', false); await espera(300); const n = g.vistos.length
+    const tecla = spawn(bin('campo'), ['tecla']); const saiu = new Promise((r) => tecla.once('exit', r))
+    while (!g.vistos.slice(n).some((m) => m.kind === 'health' && m.human) && agora() && tecla.exitCode === null) await espera(1)
+    const viu = g.vistos.slice(n).find((m) => m.kind === 'health' && m.human); if (viu) ocupou++
+    await espera(i * 5); g.fase('idle', false); await saiu; await espera(600)
+    const h = g.vistos.findLast((m) => m.kind === 'health')
+    if (viu && !h.human) { soltou++; t.push((h.quando - viu.quando) / 1e6) }
+  }
+  diz(`ok pedido acaba com a pessoa mexendo ${qual}: ocupou ${ocupou} de 40, avisou que soltou ${soltou}, ${resumo(t)}`)
+  await g.fecha()
+}
+
 // Main goes silent with an executor armed: the helper has to end it by itself, also right after a rest.
 for (const bate of [true, false]) {
   const g = guarda('depois'); await espera(500)

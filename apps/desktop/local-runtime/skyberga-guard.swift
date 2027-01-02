@@ -402,7 +402,10 @@ private final class SkybergaGuard {
         if timer?.timeInterval == every { return }
         timer?.invalidate()
         timer = nil
-        guard let every else { return }
+        guard let every else {
+            settle() // The last look may have said that the person is busy.
+            return
+        }
         let next = Timer(timeInterval: every, repeats: true) { [weak self] _ in self?.tick() }
         RunLoop.main.add(next, forMode: .common)
         timer = next
