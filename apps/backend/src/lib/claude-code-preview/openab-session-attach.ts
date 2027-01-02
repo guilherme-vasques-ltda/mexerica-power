@@ -3,8 +3,10 @@ import {
   agentConversations,
   getConversationPreviewAttachment,
   markConversationWorkLost,
+  restartOnSavedPick,
   setConversationPreviewAttachment,
 } from '@/lib/agent/db'
+import { savedPick } from '@/lib/agent/db/settings-history'
 import { runtimeAddress, sameRuntimeUrl } from '@/lib/agent/devices/local-runtime/address'
 import { logEvent } from '@/lib/observability'
 import { savedOutputMeta } from '@/mexerica/calm-shutdown/saved-output'
@@ -112,6 +114,7 @@ export async function attachOpenAbSession(
     {
       projection: {
         initialSessionConfig: 1,
+        settingsHistory: 1,
         botTopicModel: 1,
         workspace: 1,
         mexericaPlanFirst: 1,
@@ -120,11 +123,15 @@ export async function attachOpenAbSession(
       },
     },
   )
+  const resumes = stored && sameRuntimeUrl(stored.runtimeUrl, endpoint.url)
+  const provider = endpoint.provider ?? runtime?.provider
+  const topic = conversation?.botTopicModel ? { model: conversation.botTopicModel.modelId } : {}
+  // The same session keeps what it runs; a new one starts on the saved pick.
   const defaults = {
-    ...(stored
-      ? storedPick(stored, endpoint.provider ?? runtime?.provider)
-      : conversation?.initialSessionConfig),
-    ...(conversation?.botTopicModel ? { model: conversation.botTopicModel.modelId } : {}),
+    ...(resumes
+      ? storedPick(stored, provider)
+      : savedPick({ ...conversation, claudeCodePreview: stored ?? undefined }, provider)),
+    ...topic,
   }
   const workingDirectory = workspaceDirectory(conversation, endpoint.runtimeId)
 
@@ -157,7 +164,7 @@ export async function attachOpenAbSession(
   const received = serverDied && stored ? await savedOutputMeta(stored.openabSessionId) : undefined
 
   try {
-    if (stored && sameRuntimeUrl(stored.runtimeUrl, endpoint.url)) {
+    if (resumes) {
       await assertLoadFenceActive(loadFence)
       const generation = loadFence?.generation ?? conversation?.claudeCodePreviewGeneration
       const handoffEpoch =
@@ -201,11 +208,12 @@ export async function attachOpenAbSession(
         })
         await markConversationWorkLost(conversationId, teamId, 'session_lost')
       } else if (endpoint.local) void noteLineBack(conversationId, teamId)
+      const restarted = alive ? undefined : await restartOnSavedPick(conversationId, teamId)
 
       return {
         openabSessionId: stored.openabSessionId,
         fresh: !alive,
-        defaults,
+        defaults: restarted ? { ...restarted, ...topic } : defaults,
         workingDirectory,
         ...(resumeFence ? { resumeFence } : {}),
       }

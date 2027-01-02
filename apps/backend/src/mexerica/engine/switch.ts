@@ -119,6 +119,7 @@ export async function place(
         ...own.unset,
         ...(!config ? { initialSessionConfig: '' as const } : {}),
         claudeCodePreview: '',
+        forgottenFailure: '',
         claudeCodePreviewContext: '',
         pendingUnsignedSteers: '',
         runtimeFallback: '',

@@ -205,6 +205,36 @@ private struct MessageProbe: Decodable {
     }
 }
 
+/// The texts of the fields of a form, for its question: all of them from one look at the page, or none.
+private struct FieldsProbe: Decodable {
+    let pid: Int32
+    let startTime: String
+    let windowId: CGWindowID
+    let behind: Bool
+    let drafts: [DraftCheck]
+
+    func read() -> [String]? {
+        let deadline = DispatchTime.now().uptimeNanoseconds + 500_000_000
+        let asked = drafts.map { draft in
+            (draft, Request(pid: pid, startTime: startTime, windowId: windowId,
+                            mode: behind ? "background" : "act", action: "click", role: draft.role,
+                            deadlineNs: String(deadline), bounds: draft.bounds, controlIdentity: nil,
+                            draft: draft, eventTag: 0, button: nil, text: nil, direction: nil, keys: nil,
+                            menu: nil, drop: nil, amount: nil, hold: nil))
+        }
+        guard let first = asked.first else { return nil }
+        return inPlace(first.1, deadline: deadline) { app, window in
+            guard !IsSecureEventInputEnabled() else { return nil }
+            var texts: [String] = []
+            for (draft, request) in asked {
+                guard let field = draft.place(app, window, request), let text = written(field) else { return nil }
+                texts.append(onlyText(field, until: deadline) ? text : text + "\u{FFFC}")
+            }
+            return texts
+        }
+    }
+}
+
 private struct Evidence: Encodable {
     let verified: Bool
     let via: String?
@@ -2190,6 +2220,14 @@ if CommandLine.arguments.dropFirst() == ["--read-message"] {
           let probe = try? JSONDecoder().decode(MessageProbe.self, from: Data(input.utf8)),
           let text = probe.read(), text.utf16.count <= 20_000,
           let answer = try? JSONEncoder().encode(["text": text]) else { exit(1) }
+    FileHandle.standardOutput.write(answer)
+    exit(0)
+}
+if CommandLine.arguments.dropFirst() == ["--read-fields"] {
+    guard let input = readLine(), input.utf8.count <= 65_536,
+          let probe = try? JSONDecoder().decode(FieldsProbe.self, from: Data(input.utf8)),
+          let texts = probe.read(), texts.allSatisfy({ $0.utf16.count <= 20_000 }),
+          let answer = try? JSONEncoder().encode(["texts": texts]) else { exit(1) }
     FileHandle.standardOutput.write(answer)
     exit(0)
 }

@@ -8,6 +8,7 @@ import { textFingerprint } from './step-draft.ts'
 import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { MessageFrom } from './execution-adapter.ts'
 import type { HoldFor } from './hold.ts'
+import type { DraftCheck } from './step-draft.ts'
 import type { CaptureAdmission, SurfaceIdentity } from './safety-gate.ts'
 
 /** The rules for secrets are for short texts, so a long one is read in parts that overlap. */
@@ -54,6 +55,12 @@ export function messageShown(raw: string | null, exact = false): MessageShown {
 
 export type MessageDeps = {
   checkCapture: (grant: SkybergaGrant) => CaptureAdmission
+  /** The texts of the fields of a form, all from one look at the page. Null when any was not read. */
+  readFields: (
+    window: SurfaceIdentity,
+    drafts: readonly DraftCheck[],
+    signal: AbortSignal,
+  ) => Promise<string[] | null>
   readMessage: (
     window: SurfaceIdentity,
     from: MessageFrom,
@@ -62,9 +69,30 @@ export type MessageDeps = {
 }
 export const NOT_READ: MessageShown = { mark: null }
 
-/** The message in this window, only while it may be looked at. The app may be busy the first time. */
+/** Reads this window only while it may be looked at. The app may be busy the first time. */
+async function readHere<T>(
+  { checkCapture }: Pick<MessageDeps, 'checkCapture'>,
+  grant: SkybergaGrant,
+  window: SurfaceIdentity,
+  signal: AbortSignal,
+  read: () => Promise<T | null>,
+) {
+  const here = () => {
+    const now = checkCapture(grant)
+
+    return !signal.aborted && now.kind === 'allowed' && sameSurface(now.surface, window)
+  }
+
+  if (!here()) return null
+  const once = () => read().catch(() => null)
+  const raw = (await once()) ?? (await once())
+
+  return here() ? raw : null
+}
+
+/** The message in this window. */
 export async function readShown(
-  { checkCapture, readMessage }: MessageDeps,
+  deps: Pick<MessageDeps, 'checkCapture' | 'readMessage'>,
   grant: SkybergaGrant,
   window: SurfaceIdentity,
   from: MessageFrom,
@@ -72,17 +100,26 @@ export async function readShown(
 ): Promise<MessageShown> {
   // A click says nothing of where the text it sends is: the cursor may be in another box.
   if (!from.draft && !from.byCursor) return NOT_READ
-  const here = () => {
-    const now = checkCapture(grant)
+  const read = () => deps.readMessage(window, from, signal)
 
-    return !signal.aborted && now.kind === 'allowed' && sameSurface(now.surface, window)
-  }
+  return messageShown(
+    await readHere(deps, grant, window, signal, read),
+    process.platform === 'win32',
+  )
+}
 
-  if (!here()) return NOT_READ
-  const read = () => readMessage(window, from, signal).catch(() => null)
-  const raw = (await read()) ?? (await read())
+/** What each of these fields of this window holds. None, when any of them was not read. */
+export async function readFieldsShown(
+  deps: Pick<MessageDeps, 'checkCapture' | 'readFields'>,
+  grant: SkybergaGrant,
+  window: SurfaceIdentity,
+  drafts: readonly DraftCheck[],
+  signal: AbortSignal,
+): Promise<MessageShown[]> {
+  const read = () => deps.readFields(window, drafts, signal)
+  const texts = await readHere(deps, grant, window, signal, read)
 
-  return here() ? messageShown(raw, process.platform === 'win32') : NOT_READ
+  return texts?.map((text) => messageShown(text)) ?? []
 }
 
 /** Only a question about sending has a message. */
