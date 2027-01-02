@@ -1,4 +1,4 @@
-/* eslint max-lines: ["error", 614] -- One small Mac, whole, for the tests that cross several apps. */
+/* eslint max-lines: ["error", 617] -- One small Mac, whole, for the tests that cross several apps. */
 // A small Mac made of data, for the tests that cross several apps: a site with a form, a chat and a
 // note. The session, the locks, the resolver and the steps under test are the real ones.
 import { createActionRunner } from './action-runner.ts'
@@ -81,6 +81,8 @@ export type FakeMac = Pick<Parameters<typeof createStepHands>[0], 'knownWindow' 
   browserClosed?: boolean
   /** Called when an address was handed to the browser. */
   opened?: () => void
+  /** Called when another window of the app was brought to the front. */
+  raised?: () => void
   focusRole?: () => string
   /** All it says about the control with the cursor, or null while it says nothing. */
   focusOf?: () => AxFacts | null
@@ -420,6 +422,7 @@ export async function fakeSession(
         .map(({ id, title }) => ({ appPid, windowId: id, title })),
     raise: async ({ windowId }) => {
       mac.front = Object.keys(mac.windows).find((name) => mac.windows[name]?.id === windowId)!
+      mac.raised?.()
 
       return true
     },

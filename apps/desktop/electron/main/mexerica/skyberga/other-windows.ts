@@ -6,12 +6,17 @@ import { promisify } from 'node:util'
 import { confirmReason } from './confirm-policy.ts'
 import { redactAxLabel } from './decision-redaction.ts'
 import { norm } from './named-alike.ts'
-import { isBrowser } from './recipient.ts'
+import { showsPage } from './recipient.ts'
+import { bank, normalize } from './surface-policy.ts'
 
 import type { WindowAddress } from './safety-gate.ts'
 import type { Sight } from './window-view.ts'
 
 export type OtherWindow = WindowAddress & { title: string }
+
+/** Whether a window is left to the person, by all that is refused of a title once it is in front. */
+export const leftToPerson = (at: { appName: string; bundleId?: string; windowTitle: string }) =>
+  !!confirmReason(at) || bank.test(normalize(`${at.appName} ${at.windowTitle}`))
 
 const run = promisify(execFile)
 const MOST = 12
@@ -51,11 +56,11 @@ export async function withWindows(
 ): Promise<Sight['screen']> {
   const { bundleId } = window
 
-  if (!list || isBrowser(bundleId ?? '')) return screen
+  if (!list || showsPage({ appName: screen.app, bundleId })) return screen
   const windows = (await list(window))
     // A notice over a window goes by the title of that window, which is no other one.
     .filter(({ title }) => norm(title) !== norm(screen.title))
-    .filter(({ title }) => !confirmReason({ appName: screen.app, bundleId, windowTitle: title }))
+    .filter(({ title }) => !leftToPerson({ appName: screen.app, bundleId, windowTitle: title }))
     .flatMap(({ title }) => redactAxLabel(title) || [])
     .slice(0, MOST)
 

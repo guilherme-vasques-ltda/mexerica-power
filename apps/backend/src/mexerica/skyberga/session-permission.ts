@@ -80,6 +80,7 @@ type StepSession = {
   pointer: boolean
   files?: boolean
   settings?: boolean
+  windows?: boolean
   replaceText?: boolean
 }
 
