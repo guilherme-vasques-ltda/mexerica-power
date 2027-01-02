@@ -185,7 +185,8 @@ const WRITES = named(
 const HANDS_OVER = named(
   `
   invit | share | sharing | forward | grant | give access | allow | permit | authoriz | authoris
-  | delegat | add user | convid | convit | compartilh | partilh | encaminh | reencaminh | dar acesso
+  | delegat | promot | add user | promov | promouv | promuov | beförder | awans | повыс | підвищ
+  | promosikan | dar cargo | convid | convit | compartilh | partilh | encaminh | reencaminh | dar acesso
   | conced | liberar | autoriz | permit | deleg | compart | reenvi | dar acceso | partag | transfér
   | donner accès | donner l'accès | accord | autoris | permett | délégu | einlad | teilen
   | weiterleit | freigeb | zugriff | autorisier | berechtig | erlaub | genehmig | gewähr | zulass
@@ -215,6 +216,7 @@ const HANDS_TO = named(
   `
   member | members | people | person | user | users | collaborator | collaborators | participant
   | participants | admin | admins | administrator | owner | moderator | permission | permissions
+  | role | roles | cargo | cargos | rol | roles | rôle | ruolo | rolle | роль | peran
   | membro | membros | pessoa | pessoas | usuário | usuários | usuario | usuarios | utilizador
   | utilizadores | colaborador | colaboradores | participante | participantes | administrador
   | administradora | proprietário | dono | moderador | permissão | permissões | miembro | miembros

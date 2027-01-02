@@ -264,6 +264,8 @@ test('a button that invites, shares or lets someone in is not the button of a fo
     'Permitir',
     'Dar permissão',
     'Tornar administrador',
+    'Promover',
+    'Dar cargo',
   ])
     assert.deepEqual(
       await run(
@@ -330,6 +332,10 @@ test('a choice the question has no line for sends nothing', async () => {
     { role: 'AXCheckBox', subrole: 'AXSwitch', label: 'Enviar cópia a todos', on: true },
     { role: 'AXCheckBox', on: true },
     { role: 'AXCheckBox', label: 'Enviar cópia a todos', on: true, selected: undefined },
+    // A box that says it is selected, as a tab does, is still a box that goes with the form.
+    { role: 'AXCheckBox', label: 'Enviar cópia a todos', on: true, selected: true },
+    { role: 'AXSecureTextField' },
+    { role: 'AXMenuButton', label: 'Público: todos' },
     { role: 'AXCheckBox', label: 'Enviar cópia a todos' },
     { role: 'AXPopUpButton', label: 'Todos' },
     { role: 'AXSlider', label: 'Prioridade' },

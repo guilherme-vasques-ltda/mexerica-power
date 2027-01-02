@@ -17,7 +17,8 @@ export type FormShown = { field: string; picks: string[]; button: string }
 
 const OPTION = /^AX(?:RadioButton|CheckBox)$/u
 /** What else holds a choice that goes with a form, and that its question has no line for. */
-const CHOICE = /^AX(?:PopUpButton|Slider|Incrementor|ColorWell|DateTimeArea|DateField|TimeField)$/u
+const CHOICE =
+  /^AX(?:PopUpButton|MenuButton|Slider|Incrementor|ColorWell|DateTimeArea|DateField|TimeField)$/u
 const nameOf = ({ label, title, description }: Node) => label || title || description || ''
 /** The label of a field may be the text it holds: its name is only what the page calls it. */
 const fieldName = ({ title, description }: Node) => title || description || ''
@@ -67,9 +68,14 @@ export function pageForm(snapshot: AxSnapshot, area: ReadonlySet<number>, called
       if (node === box || !area.has(node.index) || under(node, (above) => above === box)) continue
       const list = node.role === 'AXList' && !node.subrole
 
+      // A box for a password does not say whether it holds one.
+      if (node.role === 'AXSecureTextField') return null
       if (FIELDS.has(node.role) ? node.filled : list || CHOICE.test(node.role)) return null
-      // A tab that is the one in front is what the page shows, not something the form takes.
-      const tab = node.selected === true || node.subrole === 'AXTabButton' || inTabs(node)
+      // A tab that is the one in front is what the page shows, not something the form takes. Only a
+      // radio button may be one: a box that says it is selected is not told from a box that goes.
+      const tab =
+        node.role === 'AXRadioButton' &&
+        (node.selected === true || node.subrole === 'AXTabButton' || inTabs(node))
 
       if (!OPTION.test(node.role) || node.on === false || tab) continue
       if (node.on !== true || !plain(node) || !nameOf(node)) return null
