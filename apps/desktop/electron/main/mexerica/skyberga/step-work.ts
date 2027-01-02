@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 899] -- One loop decides what each step may do next. */
+/* eslint max-lines: ["error", 904] -- One loop decides what each step may do next. */
 // Work in several steps across apps. It keeps what is left to do, waits out a pause, gives a slow
 // screen time to catch up and stops only when it is done or no longer knows what happened.
 import { randomUUID } from 'node:crypto'
@@ -47,6 +47,7 @@ import {
   afterStep,
   hasBody,
   hasDraft,
+  inFront,
   isBrowser,
   newRequest,
   NO_DRAFTS,
@@ -264,6 +265,7 @@ export function createStepWork(deps: Deps) {
         if (signal.aborted) return 'stopped'
         const target = place.of(index)
 
+        drafts = inFront(drafts, target?.window.bundleId)
         if (target && step.selector && step.step?.action === 'click') {
           const { appPid, windowId } = target.window
           const sender = JSON.stringify([appPid, windowId, norm(step.selector.redactedLabel)])
@@ -840,6 +842,10 @@ export function createStepWork(deps: Deps) {
       deps.turn?.(turnId)
       brake.turn(turnId)
       const front: StepWindow | null = deps.here(grant)
+
+      drafts = inFront(drafts, front?.bundleId)
+      // The person may have gone to another app: what is read of the steps starts from there.
+      if (previous && previous.turnId !== turnId) drafts = newRequest(drafts)
       const read = sendsOnReturn(asSaid, drafts, front?.bundleId)
       const steps = planned ? read.map(asApproval) : read
 
@@ -851,7 +857,6 @@ export function createStepWork(deps: Deps) {
           aside ??= { turnId: previous.turnId, effects }
         effects = aside?.turnId === turnId ? aside.effects : effectRecord(typed, planned)
         if (!planned) aside = null
-        drafts = newRequest(drafts)
         picked = null
       }
       const abort = new AbortController()
