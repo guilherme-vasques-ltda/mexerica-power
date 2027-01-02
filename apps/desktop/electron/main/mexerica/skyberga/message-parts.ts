@@ -80,9 +80,11 @@ export const fileAfter = (text: string) =>
 
 /** What a card says of a file whose name has no ending: "PDF", "3 pages · PDF". */
 export const isKind = (text: string) =>
-  text
-    .split(/\s*[·•|]\s*/u)
-    .some((part) => part === part.toUpperCase() && FILES.has(part.toLowerCase()))
+  text.split(/[·•|]/u).some((part) => {
+    const word = part.trim()
+
+    return word === word.toUpperCase() && FILES.has(word.toLowerCase())
+  })
 
 export type Part = AroundItem & { at: number; inside: Part[] }
 
