@@ -11,6 +11,7 @@ import {
   checkBotDetailsFloating,
   closeEditBot,
   openEditBot,
+  confirmMove,
   pickInRow,
   setBotDetails,
   settingButton,
@@ -83,6 +84,7 @@ async function shootBanner(page: Page, stack: Stack, cdp: CDPSession) {
   const pick = async (runtime: string, agent: RegExp) => {
     await (await settingButton(page, /^AI:/)).click()
     await pickInRow(page, runtime, agent)
+    await confirmMove(page, await settingButton(page, new RegExp(`^AI: .*${runtime}`)))
   }
 
   try {

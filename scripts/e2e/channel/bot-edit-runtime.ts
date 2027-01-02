@@ -2,7 +2,7 @@
 import { randomUUID } from 'node:crypto'
 
 import { computerWithUsage, pickRuntime } from '../channel-helpers.ts'
-import { botRuntimeField, closeEditBot, pickInRow, setBotDetails } from '../ui.ts'
+import { botRuntimeField, closeEditBot, confirmMove, pickInRow, setBotDetails } from '../ui.ts'
 
 import type { Scenario } from '../ui.ts'
 
@@ -17,11 +17,7 @@ export default {
       await page.locator('[data-sidebar-row]').filter({ hasText: 'E2E Bot' }).first().click()
       await (await botRuntimeField(page, /^AI:/)).click()
       await pickInRow(page, computer, /^Claude Code/)
-      await (
-        await botRuntimeField(page, new RegExp(`^AI: .*${computer}`))
-      ).waitFor({
-        timeout: 60_000,
-      })
+      await confirmMove(page, await botRuntimeField(page, new RegExp(`^AI: .*${computer}`)))
       await closeEditBot(page)
       await setBotDetails(page, true)
       await page
