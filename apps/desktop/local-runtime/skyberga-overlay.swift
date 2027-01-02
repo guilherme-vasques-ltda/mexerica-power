@@ -1398,7 +1398,12 @@ private final class Overlay {
         if let target, let watch = inkWatch, watch.id == command.inkFrameId,
            watch.expiry > ProcessInfo.processInfo.systemUptime,
            let window = watch.window.permittedRect {
-            let res = target.applyInk(command.inkOps ?? [], within: window, over: backdrop)
+            let ops = command.inkOps ?? []
+            let res = target.applyInk(ops, within: window, over: backdrop)
+            // A spoken explanation may reach its next number after the first eight seconds.
+            if !res.drawnIds.isEmpty, ops.allSatisfy({ $0.op == "step" && $0.presentation == "guide" }) {
+                inkWatch?.expiry = ProcessInfo.processInfo.systemUptime + 8
+            }
             if let inkId = command.inkId {
                 send(["inkAck": inkId, "ok": true, "drawnIds": res.drawnIds, "erased": res.erased, "cleared": res.cleared])
             }
