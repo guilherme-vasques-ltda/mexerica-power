@@ -2,7 +2,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { besideOf } from './beside.ts'
+import { aimFor } from './aim.ts'
+import { besideOf, redactedBeside, toldApart } from './beside.ts'
 
 import type { Part } from './beside.ts'
 
@@ -105,4 +106,20 @@ test('a long card is cut to what the bar shows', () => {
   ]
 
   assert.equal(Array.from(said(nodes)[0]!).length, 60)
+})
+
+test('items of a list that say nothing are told by their place, which is no target for a question', () => {
+  const nodes = [
+    ...page,
+    part(2, 1, 'AXCell', 'NoteCell'),
+    part(3, 1, 'AXCell', 'NoteCell'),
+    part(4, 1, 'AXButton', 'More'),
+    part(5, 1, 'AXButton', 'More'),
+  ]
+  const places = nodes.map((node) => redactedBeside(nodes, node))
+
+  assert.deepEqual(places, [null, null, '1', '2', null, null])
+  assert.deepEqual(toldApart(nodes, 'AXCell', 'NoteCell › 2'), [nodes[3]])
+  assert.deepEqual(toldApart(nodes, 'AXCell', 'NoteCell › 3'), [])
+  assert.equal(aimFor({ nodes: nodes as never }, 'AXCell', 'NoteCell › 2'), 'many')
 })

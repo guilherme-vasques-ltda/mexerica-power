@@ -33,7 +33,7 @@ import { connectMedia } from './live-media.ts'
 import { createLiveMeter } from './live-meter.ts'
 import type { Media, LiveOptions } from './live-media.ts'
 import { LiveFault, refused } from './live-transport.ts'
-import type { ToolOutcome } from './live-transport.ts'
+import type { ToolReply } from './live-transport.ts'
 
 type Stream = Media & {
   grant: SkybergaGrant
@@ -347,7 +347,7 @@ export function createLiveController(options: LiveOptions) {
           calls.add(call.id)
           active.tools++
           if (conversation) conversation.acted = true
-          const step = before.then(async (line): Promise<ToolOutcome> => {
+          const step = before.then(async (line): Promise<ToolReply> => {
             try {
               if (!snapshot?.broadcast.active || !check(active, selected))
                 return refused('live_paused')

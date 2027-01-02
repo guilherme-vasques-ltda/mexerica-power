@@ -1,9 +1,10 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 323] -- What a step is and what it does are read in one place. */
+/* eslint max-lines: ["error", 326] -- What a step is and what it does are read in one place. */
 // Who a message goes to. The Bot says who it is for, and only the window can say who is open: how
 // its title begins, or the heading above where the message is written. A name anywhere else, such as
 // in a list of conversations, inside a message or after the first part of the title, proves nothing.
 import { BROWSER_APPS } from '../../../mexerica/own-desktop.ts'
+import { namesOf } from './beside.ts'
 import { paysNow } from './pay-labels.ts'
 
 import type { AxSnapshot } from './ax-resolver.ts'
@@ -111,6 +112,8 @@ const PAGE = 'url:'
 
 const opensPlace = ({ direct }: WorkStep) =>
   direct?.action === 'open_app' || direct?.action === 'switch_app' || direct?.action === 'open_url'
+
+export const addresses = (label: string) => ADDRESS.test(plain(label))
 
 const isAddress = ({ selector }: WorkStep, names = ADDRESS) =>
   selector?.role !== 'AXTextArea' && names.test(plain(selector?.redactedLabel ?? ''))
@@ -294,7 +297,7 @@ export function recipientOf(
   const draft = hasDraft(then) || (then.at === PAGE && (!!then.emptied || led))
   const calledForm = mark?.what === 'form' && !hasMessage(then)
   // What was typed before a purchase is its form, and the question names what is paid.
-  const pays = draft && ends === 'send' && paysNow(next.step.selector?.redactedLabel ?? '', false)
+  const pays = draft && ends === 'send' && namesOf(next.step).some((name) => paysNow(name, false))
   // A key on a button of a page that was read: the question names it.
   const keyed = calledForm && next.step.under !== undefined
   const form = pays || keyed || (calledForm && fillsForm(steps, next.end, draft, sight?.own))

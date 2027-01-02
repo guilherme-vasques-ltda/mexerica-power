@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-// The saved requests of an account that was deleted go from this computer too. Signing out keeps
-// them, locked: only the server that had the account can say that it is no more.
+// The saved requests and the notes of an account that was deleted go from this computer too. Signing
+// out keeps them, locked: only the server that had the account can say that it is no more.
 import type { SkybergaSavedStore } from './store.ts'
 
 type Account = { api: string; userId: string }
