@@ -160,7 +160,8 @@ private struct Quiet {
     var calm: Bool { (floor ?? 0) < Self.loud }
     var standsOut: Bool { loudest > max(floor ?? 0, Self.nothing) + Self.clear }
 
-    mutating func forgetVoice() { loudest = -.infinity }
+    /// Somebody else may talk next: how loud the one before was says nothing about them.
+    mutating func forgetVoice(now level: Double = -.infinity) { loudest = level }
 
     mutating func sounds(_ level: Double, for seconds: TimeInterval) -> Bool {
         let before = max(floor ?? level, Self.nothing)
@@ -186,6 +187,7 @@ private final class Ear: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         guard quiet.sounds(level, for: Double(buffer.frameLength) / buffer.format.sampleRate) else { return false }
+        if last + earMisses < .now() { quiet.forgetVoice(now: level) }
         last = .now()
         defer { resting = false }
         return resting
@@ -426,6 +428,7 @@ private final class LocalAsrHost: @unchecked Sendable {
         began = nil
         cut = false
         resting = false
+        ear.nextRequest()
         ear.wake()
         request = asked
         intake.set(asked)
@@ -550,7 +553,6 @@ private final class LocalAsrHost: @unchecked Sendable {
         request = nil
         turn += 1
         if !said.isEmpty { emit(["type": "final", "text": said, "cut": cut]) }
-        ear.nextRequest()
         guard open else { return emit(["type": "end"]) }
         guard continuous else {
             // Silence ends a request with an error on some versions: that is not a broken microphone.
@@ -639,6 +641,8 @@ private func selfTest() {
     quiet = Quiet()
     precondition(!sounds(-25) && sounds(-16) && !quiet.standsOut, "a voice close to the noise is not told by its sound")
     precondition(sounds(-9) && quiet.standsOut)
+    quiet.forgetVoice(now: -16)
+    precondition(!quiet.standsOut, "a loud voice before it does not speak for the next one")
     let phonemes = Set(SFCustomLanguageModelData.supportedPhonemes(locale: Locale(identifier: "pt-BR")))
     precondition(
         phonemes.isEmpty
