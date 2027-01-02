@@ -1,9 +1,10 @@
-import { createHash, randomUUID } from 'node:crypto'
+import { randomUUID } from 'node:crypto'
 
 import { db } from '@/lib/db'
 import { toolError } from '@/lib/mcp/protocol'
 import { outsideOutputBlocks } from '@/mexerica/outside-content'
 import { ownerTypedSince } from '@/mexerica/owner-typed'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { safeOrdinaryResult } from './ordinary-reply'
 
@@ -23,9 +24,7 @@ const ttl = 7 * 24 * 60 * 60 * 1000
 let indexed: Promise<unknown> | undefined
 
 const key = ({ teamId, sessionId, actorId }: Audience) =>
-  createHash('sha256')
-    .update(JSON.stringify([teamId, sessionId, actorId]))
-    .digest('hex')
+  sha256Hex(JSON.stringify([teamId, sessionId, actorId]))
 
 export async function markCatalogExternalRead(audience: Audience, turnId: string) {
   indexed ??= reads()

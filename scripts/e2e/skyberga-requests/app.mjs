@@ -107,7 +107,7 @@ export async function openBar({ page, cdp }) {
   return panel
 }
 
-/** The bar folds and shrinks by itself: the pointer wakes it and Show more opens it. */
+/** The pill shrinks by itself: the pointer wakes it and a click on its words opens it. */
 async function expand(panel) {
   await panel.evaluate(`(() => {
     const bar = document.querySelector('[data-skyberga-bar]')

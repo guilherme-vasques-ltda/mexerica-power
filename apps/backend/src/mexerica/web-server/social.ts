@@ -111,7 +111,7 @@ export function createSocial({ config, store, entry }: Deps) {
       return toPage('mfa', headers)
     }
     if (answer.status !== 200 || typeof answer.data?.token !== 'string') return toPage('failed')
-    await entry.signIn(headers, answer.data.token, attempt.before)
+    await entry.signIn(request, headers, answer.data.token, attempt.before)
 
     return toPage(null, headers)
   }

@@ -1,9 +1,10 @@
-import { createHash, generateKeyPairSync, randomBytes, sign } from 'node:crypto'
+import { generateKeyPairSync, randomBytes, sign } from 'node:crypto'
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 
 import { sealers } from '@/lib/byos/secrets'
 import { closeDb, connectDb } from '@/lib/db'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { registerMachine } from '../cloud-stock/machines'
 import { stockMachines } from '../cloud-stock/store'
@@ -91,7 +92,7 @@ describe.skipIf(!enabled)('cloud-agent egress hash rotation', () => {
     const previousHash = before!.egressHash
 
     expect(previousHash).toBeDefined()
-    expect(previousHash).not.toBe(createHash('sha256').update('203.0.113.27').digest('hex'))
+    expect(previousHash).not.toBe(sha256Hex('203.0.113.27'))
     process.env.LINODE_BYOK_ENCRYPTION_KEY = newKey
     process.env.LINODE_BYOK_ENCRYPTION_KEY_PREVIOUS = oldKey
     const now = new Date('2099-03-20T12:00:01Z')
@@ -122,7 +123,7 @@ describe.skipIf(!enabled)('cloud-agent egress hash rotation', () => {
   })
 
   test('migrates an existing plain address hash on the next valid signal', async () => {
-    const plainHash = createHash('sha256').update('203.0.113.27').digest('hex')
+    const plainHash = sha256Hex('203.0.113.27')
 
     await agentMachines().updateOne({ _id: machineId }, { $set: { egressHash: plainHash } })
     const now = new Date('2099-03-20T12:00:02Z')

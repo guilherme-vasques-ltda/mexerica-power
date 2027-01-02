@@ -1,4 +1,4 @@
-/* eslint max-lines: ["error", 601] -- One small Mac, whole, for the tests that cross several apps. */
+/* eslint max-lines: ["error", 623] -- One small Mac, whole, for the tests that cross several apps. */
 // A small Mac made of data, for the tests that cross several apps: a site with a form, a chat and a
 // note. The session, the locks, the resolver and the steps under test are the real ones.
 import { createActionRunner } from './action-runner.ts'
@@ -52,6 +52,10 @@ export type FakeWindow = {
   site?: string
   /** The number the Mac helper gives the tab in front. */
   tab?: string
+  /** The address of its page, known once it was opened here. */
+  address?: string
+  /** Whether the browser went to its tab and is about to load the page again. */
+  stale?: boolean
   controls: FakeControl[]
   /** How many times the file open here was written, when there is one. */
   file?: number
@@ -214,6 +218,8 @@ export async function fakeSession(
   let reads = 0
   /** The field written last, which has the cursor while its window is in front. */
   let cursor: FakeControl | null = null
+  /** The page that was in front when an address was about to be opened. */
+  let shown: FakeControl[] | undefined
   const readings = new Map<string, FakeWindow>()
   const surface = (): Surface | null => {
     if (mac.empty > 0) {
@@ -468,9 +474,17 @@ export async function fakeSession(
       return 'done'
     },
     copied: mac.copied,
-    openExternal: async () => {
+    openExternal: async (url) => {
       await open('com.apple.Safari')
-      mac.opened?.()
+      const { Safari } = mac.windows
+      const { href } = new URL(url)
+
+      if (mac.opened) return mac.opened()
+      if (!Safari) return
+      // The address in front loads again, and the page that comes has another number.
+      if (Safari.address === href) Safari.tab = Safari.tab?.replace(/:(?=\d+$)/u, '0:')
+      Safari.address = href
+      shown = undefined
     },
   }
   const direct = createLiveDirect(liveDeps)
@@ -541,6 +555,14 @@ export async function fakeSession(
     copied: mac.copied,
     focus,
     browserClosed: async () => mac.browserClosed === true,
+    pageOpened: async ({ url, opened }) => {
+      const page = mac.front === null ? undefined : mac.windows[mac.front]
+
+      if (!opened) shown = page?.controls
+      if (!page?.address) return null
+
+      return { at: page.address === url, isNew: opened && !page.stale && page.controls !== shown }
+    },
     readsBack: !mac.readsNoFields,
     readMessage: async () => mac.message?.() ?? null,
     checkDraft: async (_, draft) => !mac.readsNoFields && mac.checkDraft?.(draft) !== false,

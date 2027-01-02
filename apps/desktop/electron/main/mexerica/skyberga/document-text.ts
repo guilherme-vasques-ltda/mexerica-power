@@ -55,6 +55,14 @@ export function documentText(raw: Record<string, unknown>, { role, frame }: Fiel
  */
 function inLines(raw: string, cover: (text: string) => string) {
   const covered = cover(raw)
+  const exact = raw.replace(/\r\n|[\r\u2028\u2029]/gu, '\n')
+
+  if (
+    exact.length <= 160 &&
+    !/(?!\n)[\p{Cc}\p{Cf}]/u.test(exact) &&
+    raw.replace(/[\r\n]/gu, ' ').trim() === covered
+  )
+    return exact
   const shown = [...covered.matchAll(/\S/gu)]
   const lines: string[] = []
   let at = 0

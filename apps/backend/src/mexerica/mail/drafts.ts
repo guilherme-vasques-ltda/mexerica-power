@@ -1,7 +1,8 @@
 // Drafts and their files. Each belongs to one person, sealed, and every change names the version it changes.
-import { createHash, randomUUID } from 'node:crypto'
+import { randomUUID } from 'node:crypto'
 
 import { db } from '@/lib/db'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { digestOf } from '../canonical-json'
 
@@ -226,7 +227,7 @@ export async function addFile(
     throw mailErrors.tooLarge()
   if (content.files.length >= LIMITS.attachments) throw mailErrors.tooLarge()
   const id = randomUUID()
-  const sha256 = createHash('sha256').update(bytes).digest('hex')
+  const sha256 = sha256Hex(bytes)
 
   await mailDraftFiles().insertOne({
     _id: id,
@@ -268,8 +269,7 @@ export async function fileBytes(scope: MailScope, file: DraftFile): Promise<Buff
   const row = await mailDraftFiles().findOne({ ...owned(scope), _id: file.id })
   const bytes = row && Buffer.from(openFor<string>(scope, file.id, row.content), 'base64')
 
-  if (!bytes || createHash('sha256').update(bytes).digest('hex') !== file.sha256)
-    throw mailErrors.changed()
+  if (!bytes || sha256Hex(bytes) !== file.sha256) throw mailErrors.changed()
 
   return bytes
 }

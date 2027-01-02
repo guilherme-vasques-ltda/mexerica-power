@@ -2,10 +2,10 @@
 // sent, in one conditional write, so two files never share the room; when it ends, the hold turns
 // into the minutes the provider billed, or is given back. Holds are kept by queue record, so each
 // is taken and settled once, and one whose record is gone is given back by the sweep.
-import { createHash } from 'node:crypto'
 
 import { logEvent } from '@/lib/observability'
 import { isDuplicateKey } from '@/mexerica/duplicate-key'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 import { accountDeletionRequested } from '@/mexerica/voice/key-store'
 
 import { transcriptionJobs } from './jobs'
@@ -31,8 +31,7 @@ const MANAGED = 'managed:'
  * The key revision of a record paid by the operator: a short hash of the operator's key, so a file
  * started with one key never goes on with another. A person's own key revisions are UUIDs.
  */
-export const managedRevision = (key: string) =>
-  `${MANAGED}${createHash('sha256').update(key).digest('hex').slice(0, 16)}`
+export const managedRevision = (key: string) => `${MANAGED}${sha256Hex(key).slice(0, 16)}`
 export const isManaged = (revision: string | undefined) => Boolean(revision?.startsWith(MANAGED))
 /** A hold whose record is gone is given back only past this, so a settle under way wins. */
 const STALE_HOLD_MS = 10 * 60_000

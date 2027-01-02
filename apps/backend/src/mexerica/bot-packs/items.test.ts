@@ -1,10 +1,10 @@
-import { createHash } from 'node:crypto'
 import { promises as fs } from 'node:fs'
 import path from 'node:path'
 
 import { afterAll, expect, test } from 'bun:test'
 
 import { getScopeCacheDir } from '@/lib/agent/skill-store/sync'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { livePackItems } from './items'
 
@@ -26,7 +26,7 @@ test('team skills are packs with their description; a built-in name is left out'
     objects[key] = {
       etag: 'synthetic',
       size: Buffer.byteLength(body),
-      sha256: createHash('sha256').update(body).digest('hex'),
+      sha256: sha256Hex(body),
     }
   }
   await fs.writeFile(

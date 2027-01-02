@@ -11,7 +11,7 @@ import type { SessionSnapshot } from './bridge.ts'
 import type { BarWiring } from './PointHelp'
 import type { SkybergaBarProps } from './SkybergaBar'
 
-type Props = Omit<SkybergaBarProps, 'frame' | 'onMove'> & {
+type Props = Omit<SkybergaBarProps, 'onMove'> & {
   bar: BarWiring
   snapshot: SessionSnapshot | null
   shortcut?: string
@@ -25,22 +25,20 @@ export function FloatingBar({ bar, snapshot, shortcut, closeJob, children, ...re
       ? () => bar.onWatch?.({ type: 'watchStop' })
       : undefined
   const watchStatus = watch && watchCopy(skyLanguage())[watch.phase]
-  const compact = rest.small || Boolean(rest.view.ending)
+  const { open, small, view } = rest
+  const helps = open || Boolean(bar.update.point?.problem) || Boolean(bar.update.numbers)
 
   return (
     <SkybergaBar
       {...rest}
-      frame={bar.update}
       onMove={bar.onMove}
-      onWatchStop={compact ? onWatchStop : undefined}
-      watchStatus={watchStatus === rest.view.short ? undefined : watchStatus}
+      onWatchStop={small || view.ending ? onWatchStop : undefined}
+      watchStatus={watchStatus === view.short ? undefined : watchStatus}
     >
-      {!rest.small && <BarPoint {...bar} state={snapshot?.state} shortcut={shortcut} />}
-      {rest.view.toClose && closeJob && <CloseJob onClose={closeJob} />}
-      {rest.view.ending && bar.onProof && (
-        <HoldNotice ending={rest.view.ending} answer={bar.onProof} />
-      )}
-      {!rest.small && watch && bar.onWatch && !rest.view.ending && (
+      {helps && <BarPoint {...bar} state={snapshot?.state} shortcut={shortcut} />}
+      {view.toClose && closeJob && <CloseJob onClose={closeJob} />}
+      {view.ending && bar.onProof && <HoldNotice ending={view.ending} answer={bar.onProof} />}
+      {!small && watch && bar.onWatch && !view.ending && (
         <WatchCard
           key={watch.condition}
           frame={watch}

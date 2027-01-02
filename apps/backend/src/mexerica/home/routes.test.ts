@@ -116,6 +116,7 @@ describe('capabilities', () => {
       heldMessages: 1,
       statusSummary: 1,
       automationPermissions: 1,
+      personalRoutineReads: 1,
     })
     expect(MEXERICA_HOME_CAPABILITIES).toEqual({
       botSections: 1,
@@ -169,7 +170,10 @@ describe('capabilities', () => {
       statusSummary: 1,
       automationPermissions: 1,
     })
-    expect(await (await on.request('/capabilities')).json()).toEqual(homeCapabilities(true))
+    expect(await (await on.request('/capabilities')).json()).toEqual({
+      ...homeCapabilities(true),
+      personalRoutineReads: 1,
+    })
     expect((await harness().app.request('/loops')).status).toBe(404)
   })
 
@@ -192,6 +196,7 @@ describe('capabilities', () => {
       statusSummary: 1,
       automationPermissions: 1,
       scheduledChecks: 1,
+      personalRoutineReads: 1,
     })
     expect((await harness().app.request('/scheduled-checks')).status).toBe(404)
   })
@@ -233,7 +238,10 @@ describe('capabilities', () => {
       statusSummary: 1,
       automationPermissions: 1,
     })
-    expect(await (await on.request('/capabilities')).json()).toEqual(homeCapabilities(false, true))
+    expect(await (await on.request('/capabilities')).json()).toEqual({
+      ...homeCapabilities(false, true),
+      personalRoutineReads: 1,
+    })
     expect((await harness().app.request(`/trigger-gate-reads/${id}`)).status).toBe(404)
     expect(
       (await harness().app.request(`/trigger-gate-reads/${id}/test`, { method: 'POST' })).status,

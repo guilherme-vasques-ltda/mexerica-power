@@ -1,7 +1,6 @@
-import { createHash } from 'node:crypto'
-
 import { agentConversations } from '@/lib/agent/db/shared'
 import { db } from '@/lib/db'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { day } from './contract'
 
@@ -20,9 +19,7 @@ type ConversationRead = { pluginReadAt?: Date }
 export const pluginReads = () => db().collection<ReadRow>('mexerica_coding_reads')
 
 const digest = ({ teamId, userId }: Scope, ...keys: string[]) =>
-  createHash('sha256')
-    .update(JSON.stringify([teamId, userId, ...keys]))
-    .digest('hex')
+  sha256Hex(JSON.stringify([teamId, userId, ...keys]))
 
 const conversationsIn = ({ teamId, userId }: Scope) => ({
   userId,

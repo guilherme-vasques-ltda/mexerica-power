@@ -1,6 +1,5 @@
-import { createHash } from 'node:crypto'
-
 import { AppError } from '@/lib/errors'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { assessClaim, materialChange } from './claim-evidence'
 import { correctionClaim, privateCorrectionHead } from './correction-document'
@@ -41,7 +40,6 @@ export const correctionDocumentChecks = {
 
 const missing = () => new AppError(404, 'not_found', 'This private draft is unavailable')
 const busy = () => new AppError(409, 'research_attempt_changed', 'Open a new check for this draft')
-const digest = (text: string) => createHash('sha256').update(text).digest('hex')
 
 function visible(result: ClaimEvidence | undefined, live: boolean): ClaimEvidence | undefined {
   if (!result || live) return result
@@ -90,7 +88,7 @@ export async function checkCorrection(deps: CorrectionDeps, bot: StorageBot, inp
       teamId: bot.teamId,
       botId: bot.sessionId,
       document,
-      claimDigest: digest(claim),
+      claimDigest: sha256Hex(claim),
       pin,
       first: { startedAt: now },
       expiresAt: new Date(now.getTime() + CORRECTION_TTL),
@@ -107,7 +105,7 @@ export async function checkCorrection(deps: CorrectionDeps, bot: StorageBot, inp
     row.document.id !== document.id ||
     row.document.version !== document.version ||
     row.document.sequence !== document.sequence ||
-    row.claimDigest !== digest(claim) ||
+    row.claimDigest !== sha256Hex(claim) ||
     row.pin.access.service !== service ||
     row.pin.url !== new URL(sourceUrl).href
   )
@@ -115,16 +113,16 @@ export async function checkCorrection(deps: CorrectionDeps, bot: StorageBot, inp
   if (correction !== undefined) {
     if (!row.second && !materialChange(claim, correction))
       return { ...(await view(deps, row, bot)), state: 'unchanged' }
-    if (row.second && row.second.claimDigest !== digest(correction)) throw busy()
+    if (row.second && row.second.claimDigest !== sha256Hex(correction)) throw busy()
     if (
       !row.second &&
       row.first.result?.status === 'contradiction' &&
       (await authorize()) &&
       (await canReadPinnedPage(deps.research, bot, row.pin))
     ) {
-      if (await deps.store.takeSecond(_id, digest(correction), now)) phase = 'second'
+      if (await deps.store.takeSecond(_id, sha256Hex(correction), now)) phase = 'second'
       row = await deps.store.get(_id)
-      if (!row || row.second?.claimDigest !== digest(correction)) throw busy()
+      if (!row || row.second?.claimDigest !== sha256Hex(correction)) throw busy()
     }
   }
   if (phase) {

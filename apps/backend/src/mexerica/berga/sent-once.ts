@@ -1,12 +1,13 @@
 // What leaves a delegated step's Task is written down before it goes. When the server asks the Task
 // again, by a reminder, after a stall or for another attempt, a call that would do the same outside
 // waits for the person: the Agent's own word that it did not happen is not enough to do it twice.
-import { createHash, randomUUID } from 'node:crypto'
+import { randomUUID } from 'node:crypto'
 
 import { getConversationBySessionId } from '@/lib/agent/db'
 import { agentMessages } from '@/lib/agent/db/shared'
 import { threadReminderId } from '@/lib/agent/thread-report-notice'
 import { db } from '@/lib/db'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { LIMIT_NOTE_ID } from '../limit-continuation/sender'
 import { askPayment, heldPayment } from '../payment-card/ask'
@@ -78,9 +79,7 @@ const inOrder = (value: unknown): unknown =>
 
 /** Tied to the step, whose key nobody can guess, so the same address reads differently elsewhere. */
 const hashed = (step: StoredStep, value: unknown) =>
-  createHash('sha256')
-    .update(JSON.stringify([step.key, inOrder(value)]))
-    .digest('hex')
+  sha256Hex(JSON.stringify([step.key, inOrder(value)]))
 
 /**
  * When the work last went on after a stop: the server asked again, or a pause or a usage limit

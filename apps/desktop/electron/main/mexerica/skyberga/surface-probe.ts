@@ -10,6 +10,7 @@ type Pipe = {
   once: (event: 'error' | 'exit', listener: () => void) => unknown
   kill: () => unknown
 }
+export type Opening = { url: string; opened: boolean }
 type Options<T> = {
   launch: () => Pipe
   parse: (value: unknown) => T | null
@@ -72,7 +73,12 @@ export function createSurfaceProbe<T>({
     return own
   }
 
-  function read(signal?: AbortSignal, target?: WindowAddress): Promise<T | null> {
+  /** `opening`: an address, and whether it was opened yet. Only the Mac helper answers about it. */
+  function read(
+    signal?: AbortSignal,
+    target?: WindowAddress,
+    opening?: Opening,
+  ): Promise<T | null> {
     if (signal?.aborted || pending.size >= 8) return Promise.resolve(null)
     clearTimeout(idle)
     const id = ++serial
@@ -97,7 +103,15 @@ export function createSurfaceProbe<T>({
       try {
         const process = child ?? start()
 
-        process.stdin.write(target ? `${id} ${target.appPid} ${target.windowId}\n` : `${id}\n`)
+        const parts = [
+          id,
+          ...(target ? [target.appPid, target.windowId] : []),
+          ...(opening
+            ? [(opening.opened ? 'at:' : 'open:') + Buffer.from(opening.url).toString('base64')]
+            : []),
+        ]
+
+        process.stdin.write(parts.join(' ') + '\n')
       } catch {
         close()
       }

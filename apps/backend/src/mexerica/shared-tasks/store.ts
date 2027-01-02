@@ -1,9 +1,8 @@
-import { createHash } from 'node:crypto'
-
 import { ObjectId } from 'mongodb'
 
 import { withTransaction } from '@/lib/db'
 import { AppError } from '@/lib/errors'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import {
   absent,
@@ -34,7 +33,7 @@ const editLimit = 20
 const conflict = () => new AppError(409, 'shared_task_conflict', 'The task has changed')
 
 function digest(input: object) {
-  return createHash('sha256').update(JSON.stringify(input)).digest('hex')
+  return sha256Hex(JSON.stringify(input))
 }
 
 async function replay(

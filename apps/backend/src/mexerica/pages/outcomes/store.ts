@@ -1,10 +1,11 @@
-import { createHash, randomUUID } from 'node:crypto'
+import { randomUUID } from 'node:crypto'
 
 import { z } from 'zod'
 
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { isDuplicateKey } from '@/mexerica/duplicate-key'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { prototypes } from '../../prototypes/store'
 import { allPages } from '../gateway'
@@ -142,9 +143,7 @@ export async function startOutcome(
   if (!teamId || owned.length !== sources.length || owned.some((line) => line.teamId !== teamId))
     throw conflict()
 
-  const key = createHash('sha256')
-    .update(JSON.stringify([owner, target.id, target.version, target.updated]))
-    .digest('hex')
+  const key = sha256Hex(JSON.stringify([owner, target.id, target.version, target.updated]))
   const record = {
     _id: key,
     teamId,
@@ -237,9 +236,9 @@ function previewDigest({ day, fullWindows, target, controls }: Measurements, res
     .map(({ id, before, after }) => [id, before, after] as const)
     .sort(([a], [b]) => a.localeCompare(b))
 
-  return createHash('sha256')
-    .update(JSON.stringify([day, fullWindows, target.before, target.after, measurements, result]))
-    .digest('hex')
+  return sha256Hex(
+    JSON.stringify([day, fullWindows, target.before, target.after, measurements, result]),
+  )
 }
 
 async function evaluateOutcome(
