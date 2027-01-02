@@ -10629,6 +10629,7 @@
   "Return reminders": "돌아올 때 표시하는 알림",
   "Return to Nuphos and enter the code from your authenticator app.": "Nuphos로 돌아가 인증 앱의 코드를 입력하세요.",
   "Reusable": "재사용 가능",
+  "Reuse instructions": "지침 재사용",
   "Rev": "리비전",
   "Reveal encoded Secret values before applying YAML.": "YAML을 적용하기 전에 인코딩된 Secret 값을 표시하세요.",
   "Reveal encoded values": "인코딩된 값 표시",

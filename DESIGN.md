@@ -150,7 +150,7 @@ Uma [aprovação de fluxo](design/aprovacao.md#56-aprovação) na Caixa de entra
 
 Vazio, carregando, erro, desabilitado e sucesso são estados diferentes, previstos em toda tela. Leitura que falhou diz que não carregou e oferece **Tentar de novo**; nunca vira lista vazia.
 
-Em [Fluxos de trabalho](design/projetos.md), uma lista incompleta informa quantos fluxos não carregaram, mantém os cartões disponíveis e oferece **Tentar de novo**. Ao editar, compare as instruções de cada etapa antes e depois da mudança. Ao iniciar, vale a versão que a pessoa viu ao abrir a janela.
+Em [Fluxos de trabalho](design/projetos.md), uma lista incompleta informa quantos fluxos não carregaram, mantém os cartões disponíveis e oferece **Tentar de novo**. Ao editar, compare as instruções de cada etapa antes e depois da mudança. Ao iniciar, vale a versão que a pessoa viu ao abrir a janela. **Reusar instruções** preenche o rascunho vazio, com confirmação separada.
 
 O [Suporte](design/configuracoes.md) do Desktop aparece em Configurações → Ajuda somente quando o servidor oferece o chat. O contato por e-mail continua disponível.
 

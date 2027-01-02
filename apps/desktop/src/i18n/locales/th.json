@@ -10629,6 +10629,7 @@
   "Return reminders": "การเตือนตอนกลับมา",
   "Return to Nuphos and enter the code from your authenticator app.": "กลับไปที่ Nuphos แล้วกรอกรหัสจากแอปยืนยันตัวตนของคุณ",
   "Reusable": "ใช้ซ้ำได้",
+  "Reuse instructions": "ใช้คำสั่งเดิมอีกครั้ง",
   "Rev": "Rev",
   "Reveal encoded Secret values before applying YAML.": "แสดงค่า Secret ที่เข้ารหัสไว้ก่อนนำ YAML ไปใช้",
   "Reveal encoded values": "แสดงค่าที่เข้ารหัสไว้",
