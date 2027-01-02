@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { explanationSteps, pointLabels } from './layout.ts'
+import { explanationSteps, pointLabels, textMark } from './layout.ts'
 
 import type { AxSnapshot, Node } from '../ax-snapshot.ts'
 
@@ -81,4 +81,13 @@ test('uses the button bounds, not a nearby sentence or a control off the window'
   assert.deepEqual(pointLabels(snapshot([save, sentence, outside])), [
     { text: 'Salvar', rect: save.frame, windowId: 4 },
   ])
+})
+
+test('loose writing moves away from the actual floating bar, or leaves the screen alone', () => {
+  const top = { x: frame.x + 30, y: frame.y + 34, width: 320, height: 48 }
+
+  assert.deepEqual(textMark('olá', snapshot([]), size, top), [
+    { op: 'text', x: 18, y: 157, text: 'olá' },
+  ])
+  assert.deepEqual(textMark('olá', snapshot([]), size, frame), [])
 })

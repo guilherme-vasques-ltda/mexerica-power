@@ -61,6 +61,19 @@ function visibleNodes(snapshot: AxSnapshot, size: InkFrameSize) {
   })
 }
 
+export const localExclusion = (window: Bounds, hud?: Bounds | null): Bounds[] =>
+  hud
+    ? [
+        {
+          ...hud,
+          x: hud.x - window.x - 12,
+          y: hud.y - window.y - 20,
+          width: hud.width + 24,
+          height: hud.height + 40,
+        },
+      ]
+    : []
+
 export function pointLabels(snapshot: AxSnapshot): OcrLabel[] {
   const { window_id: windowId, windowFrame, nodes } = snapshot
 
@@ -76,14 +89,22 @@ export function pointLabels(snapshot: AxSnapshot): OcrLabel[] {
   })
 }
 
-export function textMark(text: string, snapshot: AxSnapshot, size: InkFrameSize): InkOp[] {
+export function textMark(
+  text: string,
+  snapshot: AxSnapshot,
+  size: InkFrameSize,
+  hud?: Bounds | null,
+): InkOp[] {
   const width = Math.min(size.width - 36, 340)
 
   if (width < 120) return []
   const height = Math.max(30, Math.ceil(Array.from(text).length / Math.floor(width / 10)) * 24)
 
   if (height > 84) return []
-  const occupied = visibleNodes(snapshot, size)
+  const occupied = [
+    ...visibleNodes(snapshot, size).map(({ bounds }) => bounds),
+    ...localExclusion(snapshot.windowFrame, hud),
+  ]
   const placements = [
     { x: 18, y: 50 },
     { x: 18, y: size.height - height - 18 },
@@ -93,7 +114,7 @@ export function textMark(text: string, snapshot: AxSnapshot, size: InkFrameSize)
   const space = placements.find((start) => {
     const box = { ...start, width, height }
 
-    return within(box, size, 8) && occupied.every(({ bounds }) => !overlap(box, bounds))
+    return within(box, size, 8) && occupied.every((bounds) => !overlap(box, bounds))
   })
 
   return space ? [{ op: 'text', ...space, text }] : []
@@ -105,12 +126,16 @@ export type ExplanationStep = {
   title: string
 }
 
-export function explanationSteps(snapshot: AxSnapshot, size: InkFrameSize): ExplanationStep[] {
+export function explanationSteps(
+  snapshot: AxSnapshot,
+  size: InkFrameSize,
+  hud?: Bounds | null,
+): ExplanationStep[] {
   const nodes = visibleNodes(snapshot, size).sort(
     ({ bounds: a }, { bounds: b }) => a.y - b.y || a.x - b.x,
   )
   const steps: ExplanationStep[] = []
-  const taken: Bounds[] = []
+  const taken = localExclusion(snapshot.windowFrame, hud)
 
   for (const { bounds, role, title } of nodes) {
     if (role === 'AXStaticText' || reserved.test(title)) continue

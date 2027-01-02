@@ -142,6 +142,22 @@ test('routes a curved arrow above the target when another button is alongside it
   assert.ok(arrow.y2 < 157)
 })
 
+test('never outlines a control covered by the floating bar', async () => {
+  const { core, drawn } = rig()
+
+  assert.equal(
+    await pointAtText(core, 'mostre onde clico para salvar', {
+      allowed: () => true,
+      expected: { identity: 'w', appPid: 7, windowId: 3 },
+      frame: { x: 100, y: 50, width: 800, height: 600 },
+      labels: [words('Salvar', 300, 200, 60)],
+      hud: () => ({ x: 380, y: 242, width: 120, height: 48 }),
+    }),
+    false,
+  )
+  assert.equal(drawn.length, 0)
+})
+
 function arrowPillOverlap(arrow: Arrow, target: Rect, width: number, height: number) {
   if (!arrow.label) return 0
   const w = Math.min(260, Math.max(56, Array.from(arrow.label).length * 7.5 + 22))

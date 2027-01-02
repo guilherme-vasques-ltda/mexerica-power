@@ -28,6 +28,7 @@ export async function pointAtText(
     expected: SurfaceIdentity
     frame: OcrLabel['rect']
     labels: readonly OcrLabel[]
+    hud?: () => OcrLabel['rect'] | null
   },
 ): Promise<boolean> {
   const asked = parseWhere(text)
@@ -100,14 +101,11 @@ export async function pointAtText(
   const ticket = await core.ink.issue(grant, turnId, 'guide')
 
   if (!ticket || ticket.windowId !== admitted.surface.windowId || !allowed()) return false
-  const ops = pointTextOps(
-    found,
-    frame,
-    ticket.frameSize,
-    asked.circle,
-    Boolean(annotation),
-    annotation?.labels,
-  )
+  const ops = pointTextOps(found, frame, ticket.frameSize, asked.circle, {
+    annotate: Boolean(annotation),
+    controls: annotation?.labels,
+    hud: annotation?.hud?.(),
+  })
 
   if (!ops.length) return false
   const drawn = await core.ink.submit({ ...ticket, ops }, grant, turnId, POINT_MS)

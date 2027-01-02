@@ -103,8 +103,15 @@ export function pointTextOps(
   window: Rect,
   { width, height }: InkFrameSize,
   circle: boolean,
-  annotate = false,
-  controls: readonly OcrLabel[] = [],
+  {
+    annotate = false,
+    controls = [],
+    hud,
+  }: {
+    annotate?: boolean
+    controls?: readonly OcrLabel[]
+    hud?: Rect | null
+  } = {},
 ): InkOp[] {
   const frame = { left: 0, top: 0, right: width, bottom: height }
   const bounds = ({ x, y, width, height }: Rect) => ({
@@ -116,6 +123,7 @@ export function pointTextOps(
   const obstacles = controls
     .map(({ rect }) => bounds(rect))
     .filter((rect) => intersects(frame, rect))
+  const hudBounds = hud && inset(bounds(hud), -20)
   const marks = found.flatMap(({ rect }) => {
     const word = bounds(rect)
 
@@ -146,9 +154,12 @@ export function pointTextOps(
     !annotate && found.length === 1 ? Array.from(found[0]!.text).slice(0, 40).join('') : undefined
 
   return outlines.flatMap(({ op, rect }, i) => {
+    if (hudBounds && intersects(rect, hudBounds)) return []
     const { left, top, right, bottom } = rect
     const others = outlines.filter((_, j) => j !== i).map((outline) => outline.rect)
     const nearby = obstacles.filter((obstacle) => !contains(rect, obstacle))
+
+    if (hudBounds) nearby.push(hudBounds)
     const arrow = pointArrow(rect, frame, [...others, ...nearby], note, annotate)
     const outline = { op, x: left, y: top, w: right - left, h: bottom - top }
 

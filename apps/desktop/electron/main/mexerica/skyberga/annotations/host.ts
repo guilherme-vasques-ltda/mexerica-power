@@ -14,7 +14,9 @@ import type { createDesktopSession } from '../desktop-session.ts'
 import type { QuickRunResult } from '../quick-runner-types.ts'
 import type { Speech } from './narration.ts'
 
-type Core = NonNullable<ReturnType<typeof createDesktopSession>> & { speech?: Speech }
+type Core = NonNullable<ReturnType<typeof createDesktopSession>> & {
+  speech?: Speech
+}
 const cause = { handled: true, ok: false, intent: 'point', error: 'quick_unsupported' } as const
 const drawn = { handled: true, ok: true, intent: 'point' } as const
 
@@ -80,6 +82,7 @@ export async function onAnnotation(
       expected: gate.surface,
       frame: snapshot.windowFrame,
       labels: pointLabels(snapshot),
+      hud: core.annotationHudBounds,
     }))
       ? drawn
       : cause
@@ -87,6 +90,8 @@ export async function onAnnotation(
   const ticket = await core.ink.issue(grant, turnId, intent.kind === 'write' ? 'written' : 'guide')
 
   if (!ticket || ticket.windowId !== target.windowId || !allowed()) return cause
+  const hud = core.annotationHudBounds()
+
   if (intent.kind === 'explain') {
     const explained = await explainOnScreen({
       ink: core.ink,
@@ -94,7 +99,7 @@ export async function onAnnotation(
       turn: turnId,
       grant,
       input,
-      steps: explanationSteps(snapshot, ticket.frameSize),
+      steps: explanationSteps(snapshot, ticket.frameSize, hud),
       ticket,
       allowed: () => Boolean(allowed()),
       signal,
@@ -102,13 +107,13 @@ export async function onAnnotation(
 
     return explained ? drawn : cause
   }
-  if (intent.kind !== 'write') return cause
+  if (!('text' in intent)) return cause
   const { text } = intent
   const ops =
     Array.from(text).length <= 100 &&
     isWatchLine(text.replace(/[\u200c\u200d]/gu, '')) &&
     sanitizeInkText(text, false) === text
-      ? textMark(text, snapshot, ticket.frameSize)
+      ? textMark(text, snapshot, ticket.frameSize, hud)
       : []
 
   if (!ops.length) return cause
