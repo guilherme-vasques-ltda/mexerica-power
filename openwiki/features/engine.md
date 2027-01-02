@@ -19,6 +19,10 @@ sources:
     resource: repo://apps/cli/src/mexerica/engine.rs
   - id: openwiki-source-bd1d81836c4e48bcd70b4c6b
     resource: repo://apps/desktop/electron/main/mexerica/engine/activation.ts
+  - id: openwiki-source-3809eac3609db9b8847ba9fb
+    resource: repo://apps/desktop/electron/main/mexerica/engine/native-conversation.ts
+  - id: openwiki-source-0cdaee3ada8a435255f1938a
+    resource: repo://apps/desktop/electron/main/mexerica/engine/native-provider-selection.ts
   - id: openwiki-source-a16f5de37059f355e88bf391
     resource: repo://apps/desktop/electron/main/mexerica/engine/worker-process.ts
   - id: openwiki-source-67805057d6901175c74f9b78
@@ -29,7 +33,7 @@ sources:
     resource: repo://docs/mexerica/engine-vps.md
 verified:
   - by: openwiki/0.9.0
-    at: 2027-01-02T03:47:46.020Z
+    at: 2027-01-02T03:51:55.659Z
 ---
 
 # Engine
@@ -127,11 +131,14 @@ of its own, with a minimal environment. `watchWorker` from the resource monitor
 watches it. The provider bridge for compatible endpoints is in
 `compatible-provider-bridge.ts`.
 
-The host also keeps the model catalog (`catalog.ts`, `catalog-pi.ts`) and
-checks each direct card with a probe before a turn uses it (`probe.ts`,
-`provider-checks.ts`). A card that a synthetic test call has not proven does
-not run a turn. `engine-desktop.md` describes the proof: it lasts 30 minutes and
-is bound to the account, device, team, conversation epoch, model and credential.
+The host also keeps the model catalog (`catalog.ts`, `catalog-pi.ts`).
+
+Most connections run their turn in the worker. The native adapters for Grok and
+Gemini are the exception: `nativeProvider` in `native-provider-selection.ts`
+picks them, and `native-trial.ts` runs the test call that proves one before it is
+used. `engine-desktop.md` describes that proof: it lasts 30 minutes and is bound
+to the account, device, team, conversation epoch, model and credential. An
+ordinary connection does not need it.
 
 ## Private Linux computer
 
@@ -161,8 +168,6 @@ is deleted yet.
   moving them silently.
 - A turn must never fall back to another provider without a choice from the
   person. The code refuses instead.
-- The Desktop probe and the server check use the same rules. Changing one
-  without the other makes a card look ready on one side and blocked on the other.
 - The engine's own tool set differs from Pi's. `engine-parity.md` lists what is
   missing before a move is safe.
 

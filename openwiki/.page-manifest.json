@@ -94,8 +94,8 @@
       "pageVersion": "sha256:40151b74d51f9974f958bd2c9020d08b8816b1576378cacef0ef13c482dc1433"
     },
     "/openwiki/features/engine.md": {
-      "gitHead": "8ec286facc3f35d553bb616a17dca23210fb667f",
-      "pageVersion": "sha256:1bb4c92d1f65d9638b4b6d612ff9ed3230ffb97c6ac7b880dde164ab5d877ea5"
+      "pageVersion": "sha256:da8e717f1908a78180453dc9d274a1ee34537b4e5e278524c4b989396698d5b3",
+      "gitHead": "8ec286facc3f35d553bb616a17dca23210fb667f"
     },
     "/openwiki/features/pages.md": {
       "gitHead": "8ec286facc3f35d553bb616a17dca23210fb667f",
@@ -106,8 +106,8 @@
       "pageVersion": "sha256:cc36aea6a630a260ea4a8277468b7c07163e760a37a72b36b9a4cd92986783d3"
     },
     "/openwiki/features/skyberga.md": {
-      "pageVersion": "sha256:8d853fe6c25a15e0fcbdd78edbf600fef60bcacc9c1d6690e6e68080ec754f17",
-      "gitHead": "8ec286facc3f35d553bb616a17dca23210fb667f"
+      "gitHead": "8ec286facc3f35d553bb616a17dca23210fb667f",
+      "pageVersion": "sha256:8d853fe6c25a15e0fcbdd78edbf600fef60bcacc9c1d6690e6e68080ec754f17"
     },
     "/openwiki/features/web-client.md": {
       "gitHead": "8ec286facc3f35d553bb616a17dca23210fb667f",

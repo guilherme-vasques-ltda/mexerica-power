@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:1bb4c92d1f65d9638b4b6d612ff9ed3230ffb97c6ac7b880dde164ab5d877ea5",
+  "pageVersion": "sha256:da8e717f1908a78180453dc9d274a1ee34537b4e5e278524c4b989396698d5b3",
   "claims": [
     {
       "id": "claim_9e63ad1c88d541d5bea204facc72e739",
@@ -141,10 +141,24 @@
           "version": "repo-lines-v1:sha256:6cde40bdb873655179ec62e5e1621eb5164f27f9e1144355728f4cf9f6e0e255:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNmNkZTQwYmRiODczNjU1MTc5ZWM2MmU1ZTE2MjFlYjUxNjRmMjdmOWUxMTQ0MzU1NzI4ZjRjZjlmNmUwZTI1NSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNmNkZTQwYmRiODczNjU1MTc5ZWM2MmU1ZTE2MjFlYjUxNjRmMjdmOWUxMTQ0MzU1NzI4ZjRjZjlmNmUwZTI1NSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiN2IyYzU0NTc1MmFhODliYmM0YjM2OThlNTg1ZWFjNzU1ZjUwYzYxNGM5NWQwZjJiYWQzYTgzNDRmYmUwMzk4NiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGMzYmQzOGRiNWY4ZjQyZWFiMTg1Y2Y1OTE5MWQzODRjMGM5MTNkODEwNTBhNDMzMWE5MGVmOTliNmQ3M2I2ZCJ9"
         }
       ]
+    },
+    {
+      "id": "claim_ed9083efb3ef437ca516f65de415eb66",
+      "statement": "Only direct Grok and Gemini cards use a native adapter, which a test call proves first; every other connection runs its turn in the worker.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/main/mexerica/engine/native-provider-selection.ts#L77-L109",
+          "version": "repo-lines-v1:sha256:99cd14fa22d1403cb17c2bb8e16bccf37e264533dabb867c3ee6e562e68ef3cc:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY1MTcwNGQ4ZjNlYTMzMTc5ZDJhN2EwMTNmZDE3YjIyNTZmZGI2N2M0NTQ1NGNmZWU1ZTViZDJjYzE1NTg4MTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI3ZjgwYWI2NDAzMGNhMGM0MTdkMGIyZTY4OTE0YWNkNGVmZGY3MjliOGI2YTdkNmZkZjY1MWExOTc0YzEwY2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY1N2ZmNzNlNzg5N2EwMTZiNmE2ODNhYWNjZDgxYTkxZTU3ZDBhNDhjM2ZjYWNiOGIxMDJmYzNjYmJlNzc5NTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA3MjUwM2ZjNjQ0NDlhZjg0MWExNzc0ZjdjNmM5ODY2ZWZkY2NmNjYxMGEwMjQ3Zjg2ODA1N2I1OTZkODQxNGMifQ"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/main/mexerica/engine/native-conversation.ts#L44-L54",
+          "version": "repo-lines-v1:sha256:0f2bb1ba8694bb8dc048106a0174c91117a3742fe819205611e72c114d1d6282:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjEwY2VkN2NhN2M4ZTIxNTM5NTNkODNmNDJhNjc0NDc5OWI2MjI2ZTY0YjYxNjU5YjllNGM4N2Y4ODhiODJiNDkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjlkZWYyZjFkMGQ3MzMzNjk2NjE1NzU1NjA1NmYyMTliZTBkNzJmYzZmMjI3Nzc5NGZjZWYxMjdlNTczNTdmY2MifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2027-01-02T03:47:46.020Z"
+    "at": "2027-01-02T03:51:55.659Z"
   }
 }
