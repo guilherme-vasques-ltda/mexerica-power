@@ -73,6 +73,7 @@ export function createCornerWindow(
   const page = guest.webContents
   let state: CornerBrowserView | undefined
   let header = 48
+  let askedAt = 0
 
   staysBehind(win)
   win.setAlwaysOnTop(true, 'floating')
@@ -136,7 +137,12 @@ export function createCornerWindow(
     const action = actionOf(value)
 
     if (!action) return
-    const permission = cornerActionGate(action, win.isFocused())
+    if (
+      action.type === 'answer' &&
+      (state?.state.mode !== 'asking' || action.id !== state.state.question.id)
+    )
+      return
+    const permission = cornerActionGate(action, win.isFocused(), performance.now() - askedAt)
 
     if (permission === 'focus-required') return permission
     if (permission === 'allow') await act(action)
@@ -159,11 +165,12 @@ export function createCornerWindow(
       if (win.isDestroyed()) return
       const enteringManual = state?.state.mode !== 'manual' && next.state.mode === 'manual'
       const leavingManual = state?.state.mode === 'manual' && next.state.mode !== 'manual'
-      const askingInActiveApp =
-        state?.state.mode !== 'asking' &&
+      const asking =
         next.state.mode === 'asking' &&
-        Boolean(BrowserWindow.getFocusedWindow())
+        (state?.state.mode !== 'asking' || state.state.question.id !== next.state.question.id)
+      const askingInActiveApp = asking && Boolean(BrowserWindow.getFocusedWindow())
 
+      if (asking) askedAt = performance.now()
       state = next
       layout()
       win.webContents.send(`${CORNER_PAGE_IPC}:view`, next)
