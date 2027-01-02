@@ -132,6 +132,8 @@ export async function skybergaTurnLine(
     (live.replaceText
       ? ' Use type with replace:true only to replace the whole value as requested, not to add text. ' +
         'In a Windows file dialog, fill File name before clicking Open or Save. ' +
+        'A done result from replacing File name confirms the exact field value even if the screen hides it. ' +
+        'Use that proof only in the same unchanged dialog; it does not confirm the file was saved. ' +
         'If the filename is not confirmed, do not click Open or Save. ' +
         'The to value on a save identifies the file to check; it does not fill File name. ' +
         'Do not send a selection shortcut first.'
