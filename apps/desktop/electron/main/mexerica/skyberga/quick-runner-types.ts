@@ -12,13 +12,15 @@ import type { QuickErrorCode } from '../../../../../../packages/skyberga/src/qui
 import type { InstantIntent, ScrollDirection } from './instant.ts'
 import type { OcrLabel } from './label-match.ts'
 import type { Surface } from './safety-gate.ts'
-import type { VolumeAction } from './volume.ts'
+import type { MacSettingStep } from './mac-settings.ts'
 
 /**
  * `quick_find_term_not_written`: find opened, but Quick never types or pastes the query.
  * `quick_not_repeated`: "again" with nothing sure to repeat.
  * `quick_point_first`: "click this" with nothing to click under the mouse.
  * `quick_undo_…`: what came of putting back the text Skyberga had replaced.
+ * `quick_setting_…`: a setting of the Mac could not be read back, macOS did not allow it or
+ * waits for the person to, or the person changed it since.
  */
 export type QuickRunError =
   | QuickErrorCode
@@ -29,9 +31,13 @@ export type QuickRunError =
   | 'quick_undo_none'
   | 'quick_undo_changed'
   | 'quick_undo_unsure'
+  | 'quick_setting_unsure'
+  | 'quick_setting_denied'
+  | 'quick_setting_asks'
+  | 'quick_setting_changed'
 
 /** Said after a command that worked. */
-export type QuickDone = 'quick_undone'
+export type QuickDone = 'quick_undone' | 'quick_setting_undone' | 'quick_setting_for_now'
 export type QuickNotice = QuickRunError | QuickDone
 
 export type QuickRunResult =
@@ -91,8 +97,15 @@ export type QuickRunnerDeps = {
   resumeSession: () => Promise<boolean>
   stopSession: () => Promise<void> | void
   cancelPending: () => Promise<void> | void
-  /** Touches no window, so it needs none in front. False when nothing changed. */
-  setVolume?: (action: VolumeAction) => Promise<boolean>
+  /** Touches no window, so it needs none in front. Null when it changed. */
+  changeSetting?: (
+    step: MacSettingStep,
+    grant: SkybergaGrant,
+  ) => Promise<{ ok: boolean; error?: QuickRunError; notice?: QuickDone }>
+  /** Null when the last thing Skyberga did was not a setting. */
+  undoSetting?: (
+    grant: SkybergaGrant,
+  ) => Promise<{ ok: boolean; error?: QuickRunError; notice?: QuickDone } | null>
   scroll: (args: {
     direction: ScrollDirection
     unit: 'notches' | 'page'

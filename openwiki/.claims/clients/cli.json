@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:14037627a618e397c5c6f40817b9e8b3933707cd686e9334ebe51a695e488368",
+  "pageVersion": "sha256:212cd942723a04ae4a0a37bbfbb51af11a52b61669b81538dfa84e499eff1fdb",
   "claims": [
     {
       "id": "claim_188855954f38460bacb50f2b60dbc1af",
       "statement": "The CLI talks to the same API as the desktop and iOS apps, POST /agent/chat and its event stream, keeping responses as untyped JSON.",
       "evidence": [
         {
-          "resource": "repo://apps/cli/README.md",
-          "version": "repo-file-v1:sha256:e4389b7fdce8f2d519bf7ce916cc2fb0737b2766fde3c44070b1ac217f3efbd9"
+          "resource": "repo://apps/cli/README.md#L5-L7",
+          "version": "repo-lines-v1:sha256:9f697bc6da6437cc9509aadf5ee5cedc182158d4b13a2eeaa86c4d88df88de0d:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiY2YwZjU5MjAxZDk2ZGNiY2M4ZjQwMTcxZmM1OTJiMTZjODBiYzIyMTgxYWNmMzE3MjE4M2Y4NzU0YjRjYjUyNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzgxZWM1NDIxZjA5YWZjMzUwYTUzYzMxYTkzZmU3YmQ1ZDM5NTExMjU1ZGE5MTAzZGM0YmY3YjkxOTc5MTQ1YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODE2Njk5NmYxYmZmZjU2MDFiNTU2ZTQwNjNhNmFhNGM1YTUwOGI4ZDliNmZhZGEwMjJmNDc0YTZmNDEzNDc0OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzJmN2FlZWJlODk1ZmE5NGQ3ZjI3YmNlYjU5Zjc1NzQ2NDc5MjFjYWQ1NjFkYzYzMWZiNmU4Y2Q5OTQxMDUzYiJ9"
         },
         {
           "resource": "repo://apps/cli/src/api.rs#L2-L4",
@@ -21,8 +21,8 @@
       "statement": "The user-local build also supports the old command name; automatic updates are off.",
       "evidence": [
         {
-          "resource": "repo://apps/cli/README.md",
-          "version": "repo-file-v1:sha256:e4389b7fdce8f2d519bf7ce916cc2fb0737b2766fde3c44070b1ac217f3efbd9"
+          "resource": "repo://apps/cli/README.md#L25-L30",
+          "version": "repo-lines-v1:sha256:6b6de64da18b3c11bfbaee75bfee9f6821f179328366ce4d9c1877cc7804def5:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODRiMTQzMTc2OGUwMzBhMzMyODdjZDliNmE1ZDI0NjY5MWI2YzdhZmEzODE4MjllYzRhYTYxODI0NmFkNmZlNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODVmNmRlYmU5MmI3ZjUzNzJlYTFjZmIxYTU4ODAwMjMwNTFmNmExMTFmNjU4ZGUxYmQwYWRiYjg3MjUxZjhiOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDIzNmFjMGNlMDZhZGQ0YTc3OWRhNWVkMGMzM2IyYjU2YTMwZjU0OGExZjI2ODQ4ZjIxNzIzNjYyYjNlMGY2MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNGRiOWE3MTk4OWUxNzNmMDk0NGZjNDg3MWE5ZTJkODc5MGFhNjFlZWJlYWQxMGQ4MWZmNzU0ZDJhOTI5MTM1ZSJ9"
         }
       ]
     },
@@ -31,8 +31,12 @@
       "statement": "Every TUI action is also a scriptable command with --json; exec exits 0, 1 on error, or 2 when an approval was denied, and in Auto Mode commands needing approval are denied unless --approve is given.",
       "evidence": [
         {
-          "resource": "repo://apps/cli/README.md",
-          "version": "repo-file-v1:sha256:e4389b7fdce8f2d519bf7ce916cc2fb0737b2766fde3c44070b1ac217f3efbd9"
+          "resource": "repo://apps/cli/README.md#L90-L96",
+          "version": "repo-lines-v1:sha256:fc5235dcbd76bb42c802b899f8cc91ab7e579f25c2c20c1837233a3d917f9b82:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNmExOWQxOThmNGU3YTVmOTA5ZmI3M2JhMmRkZDg3NjA0YjFkNDMyZjQ2NWQzMWU4NDEyZWI5Y2RlMWUyZWYzZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjU3NjJmMzcxN2YwYmNlYTM2ODY3YTkwOGNkMjZiNTYwNjBlNDFjMWJmZGYyZDkwODhhMDA1MTAwY2I0NWViYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTg3NTUyNDkwMWZlM2M1MGQ4MjBjOGYyOTNlYmIzZmM3NzJmOWI4MTZiZDA3MDI1OTcyYWNlNTRhMzAzNDA0MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTRhOTlmNGVjMWY3OTlhNmQxMjhlYmU2MTY0ZTUyZTA5ZDFjMTlkZjViMmUxNDgzZDdlMGFlYjVmODUxZWRiYyJ9"
+        },
+        {
+          "resource": "repo://apps/cli/src/cli.rs#L336-L338",
+          "version": "repo-lines-v1:sha256:1b212f16f0c4305c9edfffed6054618cfb2915a314dde04a18688cb32169a668:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjZlN2U5ZmFhZDVkMjFlNzBhMGU1ODU3ZGI0NmEzZGQ1ZTVkNzcxMTU5YTExOTllZDg1MjU2ZThlYTkzYjQ1NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjIzMDFmMjE2NTdjNDc0ZWJkMWQ3YjM3Njg1Mjk0YTI1YzEyMzgyYzgwNjhjNjA1NGFlNGM1MjlkMTMwZjZiZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMWEyY2NkMThjZjlkYWI2YWQ2ZDlkZWY5OGViMzk5MmYzYjhjOWJmZjM3YWZjYjk5MTdkODA5MTVmNGNiOGM2ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZWUwYzYyMWQxYWVhOGFkOWI4ODRjY2I0NGRmYWI1MzZjOGQ2MzBkZjlhMWU5OGI2MjIwMDQ2YjAxN2JjMmQ1NiJ9"
         }
       ]
     },
@@ -41,8 +45,16 @@
       "statement": "The CLI's sign-in is ~/.config/mexerica/cli.yaml beside Desktop's desktop.yaml, each signing in and out on its own, with the token kept in the OS keychain where available.",
       "evidence": [
         {
-          "resource": "repo://apps/cli/src/config.rs",
-          "version": "repo-file-v1:sha256:f319cb6c6082dea3198330125f75a4bd41ad0e9a7272a5973a666b25a733dc29"
+          "resource": "repo://brand/local-paths.rs#L28-L35",
+          "version": "repo-lines-v1:sha256:df679b34faaaf8c887743e2a16c1d6b7c88a13bf8ee53b82e47d7785a98b9d09:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTYyYjdlM2UwZjE0NmY4ZjZiY2EyMDI1ZTcyZDI3OTliMmFmYmJiMTlhMDBiNWUxNjYyMGY1MzNhYmE5NGRhOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzExMDE4NDBmNjEwYzMxYjc4M2MyODcxNDE1OTliYTNmMTM3ZGRhN2I2YTliNWU3ZDU3NTViNGUxZjU4ZTU0MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTNkN2FkODBkY2U0NWNjMGFiNDdkZGIxNjhlZjM5ZmJiMjRhMWYxNGQ5MmNlZjRlODM1ZmY4YjZjODExMmQxNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZmRkNTBlZmVjNDVlODIyNTc3NWI1NDg4Yzk5NmQ2Y2M2NjgyZTBkZWQ1YTM3YzIzNmZiMWRlNDQ0NGRkOTBiNyJ9"
+        },
+        {
+          "resource": "repo://apps/cli/src/config.rs#L118-L126",
+          "version": "repo-lines-v1:sha256:c8e22ef549c69925b4a78d5420e20abf547edd542547c3ee2759c681ff13455c:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTkwMzk3M2QyNzViZDJiMGRiODY2Y2ExZTViMjczMGIzMjM1YjYxODk0NjFhODhlMDg2ZDNhNWQ1ODRmYTI3NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzliMzIyNmE5YTI5NTNiZGU1ZmIxMDhmZjUyNzFhODM4ZmZjNzE1ZGI1ZjY0NWU1YWMzZWMyZTNhNDNlMjI0ZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTkyNDE0YTQ4NjFmY2I1NDJjYmZiMjk2MDg1YzQzMDFmNmUyMzdjNDkzMTgwNjM2ZjI0NzNhYzkwNDBlZWJlYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjg2YjQyYWNjZDgyOTVjYzk5ZjUzMzM4ZWUwMTI4MDE0N2Y0MzBhNWU1MWViYjJkY2NjMDRkMGQwNTE0MGRjMyJ9"
+        },
+        {
+          "resource": "repo://apps/cli/src/secret.rs#L4-L10",
+          "version": "repo-lines-v1:sha256:e03a4146d29fd378b8fd9e038747d01daabeb55d1c6e539163a094d8533eb4be:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzY3MGRiOTM3YjUwMWQyMzM1MmQ2NjI1YTlhZmFjNjNmNzc0ZTY2ZTlhOTVhMDBiYjcxYjlhNTNkZWEzODExZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZWRhNjg0YjMzNWZiZmZmNWRhYzUwMjZmMGY5YWE2ZjdhMGEzYTA4ZTMyZmM3Mzc1MmVhZjU1MjkxMjM1MGY5NyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDUyZjMzNDcwYzUzMzEyMTVlYTdhZmRjZGEyZTUzN2E4ODg2ODBhZTM5NTBlOWI5NmUxMjE0ZjA3NTgwYTVlZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzIwMGU3MjJkZTk3Njk0ZDhiZGY3ZGMwYTc1ODI0ZGExMWM2YjI2M2FjZmM5MDExM2Y1NTlhYzlhNDg0YzhhOCJ9"
         }
       ]
     },
@@ -51,18 +63,26 @@
       "statement": "Running a local agent requires staging its runtime and providing Node.js.",
       "evidence": [
         {
-          "resource": "repo://apps/cli/README.md",
-          "version": "repo-file-v1:sha256:e4389b7fdce8f2d519bf7ce916cc2fb0737b2766fde3c44070b1ac217f3efbd9"
+          "resource": "repo://apps/cli/README.md#L131-L132",
+          "version": "repo-lines-v1:sha256:0283c96a7f361ec040456d251c8c8d3327c5264bd25ff24ea240a925cf5cc706:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTkwMWIyYzU5ZDFjZWM2ZjllMmU4OTQwMzVmMTE1YTc4MTVmYTFlYWVlMTgzZjQ4ZjdmMWFkZDgyMWJhMzk1MiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZmU1MTVjNjdlNmQ1MGYyMGY5MWZlMDdmY2FmYzkyZmQyNmNkZDZlN2FmYmU5NWVjZTFhYTM4ZDRhY2JiNjE4MiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTU3NGRhNDk4YzQyMjJiYWQwYmQ3MzRhZWY2NGU3NmJkYTA3ZTUzYzkyYzRhODU0ODhhOWI0OGQ0ZjE4ZmExNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGNmNjdlOTJlNWNhZjcyMzQ3MDA0ODJiNzhjYTRjMDU5OTMyMWJmMjI5ODc4NjdjYmQ3OTEzOGQ2YmYwZWUzZCJ9"
         }
       ]
     },
     {
       "id": "claim_bbc23b621d5b49b4916f4d1e80b33890",
-      "statement": "A server joins with a one-time token and keeps its own device credential; revoking it disconnects the machine and mexerica agent exits with status 78.",
+      "statement": "A server joins with a one-time token and keeps its own device credential; revoking that credential disconnects the machine, and under systemd a refused token exits 78, which the unit does not restart after.",
       "evidence": [
         {
-          "resource": "repo://apps/cli/README.md",
-          "version": "repo-file-v1:sha256:e4389b7fdce8f2d519bf7ce916cc2fb0737b2766fde3c44070b1ac217f3efbd9"
+          "resource": "repo://apps/cli/README.md#L169-L173",
+          "version": "repo-lines-v1:sha256:4b756b0128254bc4808c8c57c4cd9e31587ecadc8475005c030b7d8f7a7bffb8:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTNjNDhhMWRkZGFhZTk1ZTk1YWZiZDBhNjQ0ZjQwNWY5YjllMjUzZjRkMDUyNjA3MDExOGFjN2Y0MzM5YmQ3YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzdiOTI4N2Y4NTQ5ZWQ2NTNlM2U3OTc5YjU4MmVjOGQzMmU3ZGNlNjBlZWJkNTkyZTcyODdlZjgzNDYxOTNhYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTk1OTI5ZDJkZGEyZTA0YjE4ODYyZGU5OWE0MjVmNTIyNjU3NWY4ZTJjZmU1MzUzNTk1MDc2YzZhY2MzYjhjZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOGM1OTE3OGZiMDE2MTBkYTFiOTI2NzA2NTYwNjJkOTgwYTdjZWIxOGQ1YWYxZTczZTMxNzc1NGNlOTk1YWU5NyJ9"
+        },
+        {
+          "resource": "repo://apps/cli/src/service.rs#L291-L293",
+          "version": "repo-lines-v1:sha256:b33636a26d13a48489a2061524f571d99323af109b13711fbd304b89de2eb084:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDQyZDFjMGJkNjc2M2M3YzdlNDM5MjExZDdkMTgzYWU4ZTM4ODY4NGY5ZTVhMWE5ODZhYzE1YTg0Y2EzYWUzMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjUwNjE1ZGQzZjUwYTk2ZWRlYTlmNzdhMTJjYWFhZmIzMDgyY2I3MmM3MWJjYzkxNTQ1MzAzZjI1ZDBkOWQyYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiN2UwYTBiZTExNDk2YjNlZDIzZjdlYjdkZDk3ZmE5ZTFhMzc5YTc3YzliMTliOWQ5NjFhOTNmNzZjNzkxZmM4NiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODE1OTVkZWU0Yzc4YWMyZDA5YjdhYWExNzMyZjFmYTJhZmRjODJhNjE5NDNlMzUyMjJlNDFhMzk2OTAyOWEyNCJ9"
+        },
+        {
+          "resource": "repo://apps/cli/src/service.rs#L341-L342",
+          "version": "repo-lines-v1:sha256:684bd234a9aebd86d5073abddab23a162af0d9fa5b5239ac712bab39e5b1d9ce:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzc1YTZlYTA3MTAyOWZmNWUyMzVhYjdhZjliM2IzNzE5NjU1NGQ1NmRkNDdjZWU3YjFiNGVlZTc1NWE4MzZmMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDVmNjQ2MmYyMWZlNzY4OTA0OGRjZTBjY2Y4YTI3MTY5YzhkMDNiNmU2ZTRkZDc0YmI0NzczNDg2ZjAyMzFjNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzBmMjFiNjYzYjU5NTkwNTk3NDhjMTViMjMwY2Q2N2Y3MDc1YzM0MTI4ODk2Mjg3YzlmN2MwMTcwM2JjMDcwNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzg0MjgwYTdlMWE5MDM3NmYzYzdmNmRiYWUzYjc3ZjI3Y2E3NGVhYzkyZWU5ZDE3NDljMzQ3ZjlkZDM5NDI1YyJ9"
         }
       ]
     },
@@ -71,8 +91,8 @@
       "statement": "The CLI installs mexerica-agent on Linux and computer.mexerica.agent on macOS.",
       "evidence": [
         {
-          "resource": "repo://apps/cli/README.md",
-          "version": "repo-file-v1:sha256:e4389b7fdce8f2d519bf7ce916cc2fb0737b2766fde3c44070b1ac217f3efbd9"
+          "resource": "repo://apps/cli/src/service.rs#L15-L18",
+          "version": "repo-lines-v1:sha256:2e9a3bb597fd353a97718fa38da0422222549a454ca753aa65f8be4a2b7d6aab:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjZmNjA4MGExNTNmYjJiMTJjNjg5ZDAwOGQxMDgzNmE2NmI2MTQzOWFjYTVmMWY0OTNiYjE0YzY5OTUxNTQ2ZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODA4MWI3OWVhMmJmMDQ5Y2Q4MjhhMDVmMTVhNmVjN2E0MDU0MGFhNWEyZjNkYTQ1ZjIzZTBkYTJjM2VhNTZmNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTRjODUwMzA1MTc2NTkyZmIxOWJlOTg2OTBmY2I1NzU1Y2FiNzMwYjA2ZmZiNTA3YmQwNTVmZWRlYWJmYTA2OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTZhOGRhY2E1MTRkMzE0N2ZhOWUyMTczOGQwYjVjZDg5MGU0YmViOGMzZDA0OGFhOTY2YjhkZmFkZDg1YThmZiJ9"
         }
       ]
     },
@@ -81,12 +101,12 @@
       "statement": "The CLI creates an agent token for a named Bot and accepts it on standard input at sign-in.",
       "evidence": [
         {
-          "resource": "repo://apps/cli/README.md",
-          "version": "repo-file-v1:sha256:e4389b7fdce8f2d519bf7ce916cc2fb0737b2766fde3c44070b1ac217f3efbd9"
+          "resource": "repo://apps/cli/src/main.rs#L170-L176",
+          "version": "repo-lines-v1:sha256:737da2b6da818da1f32e83dca13e01943cfb563df4032612a58d7be393a5e7d9:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDQ2ZDIzMzIxYzE0YWQ5MzA0ZGE1NzEzYWZlYzIyZGZjM2FjZTMzYTcyODRlYTk4MTM1NTFhNTk1ODg4YzYzNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzhiNjExOWE4MjdlZWQ3NjkyYjc4NDM3ZDhkNjc5MGRiMmNlY2MyMjcyOTk0MzM4NzUxMmM4M2YzM2ZlNDNmNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTBmYjk3N2MwYWNlM2Y3ODQxODJlNjM5NThhNGY2NmYyYWM0OGFhZTE4OGI0ZTk0Zjg0YWY3M2E5NjYxNGM4NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWZmYjk3MjExN2E2OTNjNDE4MTYxYjk3NmQzYjg3N2E0ZTczNGUxMGMxZjgwYmJiZjdmYmUyY2NlZTU5Mjk0NSJ9"
         },
         {
-          "resource": "repo://apps/cli/src/main.rs",
-          "version": "repo-file-v1:sha256:1ba097582790d673be5bd89fabcaa5d3e50bad4d3bd51b53f43a59f6a7a949ae"
+          "resource": "repo://apps/cli/README.md#L72-L73",
+          "version": "repo-lines-v1:sha256:5ce43b29fad916a152b260dee00dd3be14f336f43a33e488c31eb60641ae7fd0:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjg4Yzk4ZGM2NzZkY2YxM2FmMjZiZDZlNDUzYWNlMTMwMWZhZGRlN2VjMDg3YTc3M2I2ZTZmNjgyMzJlYjZkNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTczYjQxNTM2OTYwMjhlOTBkYmFiOWM4NWE1YTQ1N2RkZWNjZDc5NmViMWM5ZTYxNWZiZTY4NzVmYzA5MDJhMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWExNzBiMTBjZjYyZDMzYmZiNzUyZGVkNjIwZDBlN2E5OTYwMDFjNTU5MTUyM2JhOGI4ZDY5Mjg3YzRkZjFiYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzUxNThkOGMzZTk1M2MzMjkzY2EzM2ZjNzQxOWJkNGExODI3ODE3YTNkYmFhNWFkOThkZjBhMzI0MjM2MTIzMyJ9"
         }
       ]
     },
@@ -95,16 +115,12 @@
       "statement": "The optional Linux host requires an unlocked Secret Service and separate Vault enrollment. CLI installation display does not grant Bot binding.",
       "evidence": [
         {
-          "resource": "repo://docs/mexerica/engine-vps.md",
-          "version": "repo-file-v1:sha256:5714c1fdcff3cbccaa222b9188a6b63010edef0efa347e7df11dfec2c56956cc"
+          "resource": "repo://docs/mexerica/engine-vps.md#L10-L18",
+          "version": "repo-lines-v1:sha256:451749b15efb07b92ad75052a7fbef93008083b3722c619204d6cb00804c5c32:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDZmMGE5NzJlZGJkMzAzMzNkMWU5MTBmMDdlOTZlNTAxNTdhOTM4ZTQ4ZGEzYjk5ZDk3ODBiZDcyYjc0ZTMzYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNWE4Mjk0ZDhjZjg4ZmNkZThhNjNlYWFhODhhOWI2M2E2ZTYyZjI0ZjYyZDRmOTQ0ZTI2MWJkMWE0OWViMDFlOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNWNjMzA1NDliZTZlNzNhM2I3ZjNiOWYxNjI1YTQ0OTc5MTE4ZjQzYmY3MDgxZmY5ZDI3Yzg5ODRhMTQwMmM0NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDUwY2JhNjhjZDJmMmFmNzZkOWRiMzYwNzU1NGU4NTQ2ZDZhNjE0NGIxNjJiODYyOTJkNDczMDExYjRhYjZiNyJ9"
         },
         {
-          "resource": "repo://apps/cli/src/mexerica/engine.rs",
-          "version": "repo-file-v1:sha256:0fe09f3ee1bfc9dc58a1f580a00a77da32848d2efa5045b0588277acd646941e"
-        },
-        {
-          "resource": "repo://apps/cli/src/mexerica/vps_tests.rs",
-          "version": "repo-file-v1:sha256:0fb77c03814e8c3a86548bfbc30774538ad13cfff8d23490d293fa1edfd9bc9f"
+          "resource": "repo://apps/cli/src/mexerica/engine.rs#L1-L1",
+          "version": "repo-lines-v1:sha256:91ff6753466d2dfdb171acba452ff26b3a4018efc4f2d5c92c29e694fdbfa206:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTFmZjY3NTM0NjZkMmRmZGIxNzFhY2JhNDUyZmYyNmIzYTQwMThlZmM0ZjJkNWM5MmMyOWU2OTRmZGJmYTIwNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTFmZjY3NTM0NjZkMmRmZGIxNzFhY2JhNDUyZmYyNmIzYTQwMThlZmM0ZjJkNWM5MmMyOWU2OTRmZGJmYTIwNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjMxYzMyNzBmYTYxM2JiNzMyMzlmM2IyZTc5NjQ4MDNjNTI5MTgxNWM0ZmEyMzhiOTkxN2E5NzJmNjcxMWE1YiJ9"
         }
       ]
     },
@@ -113,26 +129,26 @@
       "statement": "The CLI supports local confirmation of an enrolled device and derives its own fingerprint from local key material.",
       "evidence": [
         {
-          "resource": "repo://apps/cli/src/mexerica/vault_trust.rs",
-          "version": "repo-file-v1:sha256:30b718de842b4440d17ce1142cf77b193a91baf0f319cb188f011fb7814427f7"
+          "resource": "repo://apps/cli/src/mexerica/vault_trust.rs#L1-L4",
+          "version": "repo-lines-v1:sha256:1d6ae095b2c1011157a20d5135a4b2e7a9c76ebe50cb3870435e73007d64847f:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjZhOTI2OGY0ZDg3OGE2YzY5ZmEzMWUxZWVmMGE4NDM0MjFkMzJiZGY0MWY5MDExMzU2YTJhYTNjYjE4ZTc3MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2E3ZjBjMTQ2YjhkMzY2NmQ5ZjMwM2MxZWQ0MjlhZDk3ZGY5ZGM4ZWUzNTJlNDFhYjg5ZTI0ODQ5NzQ0YmZiMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDhkODc1Yjc0Yzk0N2I3NTUxMGYyZmZiMTg5MmQwYjI3OTQ0MjRiYmQzZTllZjNmYjgzYzQ2OTdkZGE1Y2Q5YSJ9"
         },
         {
-          "resource": "repo://apps/cli/src/vault.rs",
-          "version": "repo-file-v1:sha256:43de023236289a818a9cd4aa4f7c99fead9fe36ca4d53b0272a0585d1fa6eabe"
+          "resource": "repo://apps/cli/src/mexerica/vault_trust.rs#L79-L82",
+          "version": "repo-lines-v1:sha256:036170a236f8d893744a0c3ccab9de76483c1a56324305724b68c554480153d3:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWE1NGI0OTdkNDM3NTRhYTUxNGNjZjAwNDcyZTcyMDUzMjNjZDJjMDczZmU3ZGU4OGQ4NmM4ODJjYjg4OTA4YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDIzZTkzMmM1YmI0NDkwNDljY2IwNzhjMzY0ZDEwYzJmYjlhM2MyODJjMDIzNjMyYmUyMzU0NzM4YTExNTA3MCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWFlZDVjZTQwZTU3MTRjZDAxNmE0MjgzNGQyNWU2M2FmNjJmOWUyOGM3OGNhOTg3MGRkMGEwYjEzMjY0MDVlYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzgzM2FhOWZmYTAwODM4MDE4MjEyYTM5MThjZTU3MGNjMTBhNjU0YjIzMGRmNmNjZTI1NzhjNjNkYWI0YmQxOSJ9"
         },
         {
-          "resource": "repo://apps/cli/src/main.rs",
-          "version": "repo-file-v1:sha256:1ba097582790d673be5bd89fabcaa5d3e50bad4d3bd51b53f43a59f6a7a949ae"
+          "resource": "repo://apps/cli/src/main.rs#L301-L307",
+          "version": "repo-lines-v1:sha256:26f1867a40c23b5dc8eb9116867bf4e8827afc6fc1f0a78ea6cd8b603bf00282:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMWJjZmYyNzMwZTc4NzJlYTExM2QxZDM3ZDMzYjQ1YjI3MTIzOGI5NTNkNTE2NmJlMDUyNDI0OTJhZGJiM2ZkYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWYwY2RiOTcyYTdiZmI3ZWQyNDZmOWZmNjcyMzg1ZTU1ZjQ5NjhmYzExMDQzZGM1YjY4NGQ1MWRmYTMxZGJjYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2U3YTdhOThkNTc3MTFjOTk5ZjQ5ZTA4YjdhOWVhMzljZDMzZThmZjkyZTljNmY1ZGIzYmEzYzcxYTAxNDI4YiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzM5Y2E1OGNiZjJhMzllNWVjMzVkOGU1MDZhYTlmODFlOGYwYTI0ZGZiNGY3MzNmOTE5ZTY2ODkzZjY3MzY2YiJ9"
         }
       ]
     },
     {
       "id": "claim_d9ea91f4d0e4b9611bb6333bc8ffdd62",
-      "statement": "The CLI keeps previously wrapped Vault items readable after upgrading its cryptographic dependencies.",
+      "statement": "The CLI's test suite opens an item that Desktop wrapped, using fixed test vectors for the wrapped key and the sealed value.",
       "evidence": [
         {
-          "resource": "repo://apps/cli/src/vault.rs",
-          "version": "repo-file-v1:sha256:43de023236289a818a9cd4aa4f7c99fead9fe36ca4d53b0272a0585d1fa6eabe"
+          "resource": "repo://apps/cli/src/vault.rs#L523-L531",
+          "version": "repo-lines-v1:sha256:8be8fa81de52fa6ba04920a21c0ed17d749008ff8e134ad731e257afeb313b4f:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjMwNTAwYmFhMTJiM2ZjZDAxNzhjYmM2NTE2NTM0NjdkMGNkMDRjZWViODQyM2I3ZWRjNDVkNWExNTBkNGVhNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTA5NDhkOGI1M2RmOGU5MjNjMGYxOWY3NWYwM2MwOTlkMTQyMDI0ODMyNzg4ODllMzIzOGRjNGM2YjcwNjUwYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDI0OTBlMzZkYzNiMDA2OTlkODE2YjE2NmMxOTFjZDczMWVjODM4MzBlM2VmOTNlYzQ4NjI0NGI1YTg3MTM0NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZWFmMGY0ZjAxZDA5ZjU3M2FhMTVkY2MwMzA0YTU3YzczNDEwMDgyZjM1YjA1NmE0NzU0ZDY1NDNmMTI5Y2M2NiJ9"
         }
       ]
     },
@@ -141,8 +157,12 @@
       "statement": "The CLI supports optional device proof and distinguishes the session outcome of a Vault removal.",
       "evidence": [
         {
-          "resource": "repo://apps/cli/src/mexerica/vault_approval.rs",
-          "version": "repo-file-v1:sha256:2d931f3d8a77335bb4db6ee7712f3ad4c5ef7bf7d187b8fe874cf8ef4b1274bd"
+          "resource": "repo://apps/cli/src/mexerica/vault_approval.rs#L1-L4",
+          "version": "repo-lines-v1:sha256:3cb0cb93962f82a81194bd74d211d8196f201167f0b72e835519fdc5ebdc1aed:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjAyYjJhMDAwYzg3MTNhNDIyZThlMTIwMmU3NzM5YWQ0N2UzNzA4NTViM2UxNWM4YjkwZThlNzUyYThiMDQwMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjViYzQyMmY2ZGNlY2ExZjY4NWJiYWM0YWUzNWQ1ZjY5YzA0YWU1MjlhNDE2MTE0NjdmMTA4YTdmOTZkN2QyNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTVlMjZlMGUwZjA3NDk3MjU0NjllNWRjNzEwOTRhYTI4MWU5ZDk5OTVhYzVhZjkyZTIzYmRhMDBkMTUyNTU4ZCJ9"
+        },
+        {
+          "resource": "repo://apps/cli/src/mexerica/vault_approval.rs#L93-L94",
+          "version": "repo-lines-v1:sha256:60ee9b734da6702827ebe49c53fa2f538a0c247cfbbf19e2eac8beccac815947:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmUwZmEwMWRlYThjYjI4OTEzM2VhNmY5NmIzNWNlYzQ3OTI4YTg0ZDRmZmUyOTRlNjYyYWYzNGIzMTA2NmI1MyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTQyNGZkMTVkZWZkZjU5NGU1ZDE3ZDgzNGYzMjM2MDFiNmQ0YmM2ZTljMDAwODA5NWRiNjAyN2JiOTU2NDQwNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTllNzYzNTVjZjExOTk0ODBjM2Y5OTgzNmIxNDg2Yzg0MWQ4OTFmYWFkOTA0YzYwOGUwOTMwMjJkMzc1N2FlZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTA3MjFhNjg4N2QxMDg0OTE5OTIzYTFjYTk0ZTMyMzlmZjg5YWNmZjk0ZDdjMWJlMWFkOGY3ZWZiYTFiZTJkNiJ9"
         }
       ]
     },
@@ -151,18 +171,36 @@
       "statement": "Vault restart defaults to password verification and also supports browser sign-in. The new Vault is empty.",
       "evidence": [
         {
-          "resource": "repo://apps/cli/src/mexerica/vault_restart.rs",
-          "version": "repo-file-v1:sha256:05b620915a72515bec2c64dfd370776d07fb266be93d28e3ea5d942997b5c05d"
+          "resource": "repo://apps/cli/src/main.rs#L310-L314",
+          "version": "repo-lines-v1:sha256:0917e2d1c43b162a89004d1c75ef009ce5fa3a856315c58a0afaf2e5deaa0c9f:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTRlYTcxMTNiZTNhYWQ1M2U4MzZlMGE1OGVlMWQxMDdjM2I3NDhhZGJmMDhkM2I0MWZkMzQ1MjFkY2Y2ZTE0MyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTI0N2Q4YTdjYmE4NTc5NmUyNmIwZmQwMTE4ZDhjNTZiYTc5ZWI2NTRlOGI5NWNiM2Q1MjZjMTQ5OTY1MTA1OSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTI3ZDBiMjI1MjJmYzYxYzA1ZmRjZTFlMjJlZGY0ODE5OWM3MzRlMzJlZThiZDk3NTNhZDU3YTJiZWZkNTllYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTBhM2ZkODUyOGM0N2M1OTIxNWExZmQ1ZDI3ZjcwZjBmZmZmZjI3NzVlNzQ4ZGNiZWNlMjU2OGFmM2Q0NGU4MCJ9"
         },
         {
-          "resource": "repo://apps/cli/src/main.rs#L298-L309",
-          "version": "repo-lines-v1:sha256:de07cba61fd02b873ebbfb3870b71986e1822cc2e62e8c6211d03e6e9b509ada:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM4OTRmOTc1NDQ5NDI3YjQxODA0YTNiMTUxZmE3NmM5NmYwMmE4MmI2OTg3MzUyNGFmMzExMGU4ZTQ4YWQyYzQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFmMGNkYjk3MmE3YmZiN2VkMjQ2ZjlmZjY3MjM4NWU1NWY0OTY4ZmMxMTA0M2RjNWI2ODRkNTFkZmEzMWRiY2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU0YzAxZmJmNmEwOGYwNWJmNWFhYjhmYTRhYjBlNmQ4OWY2ZWIzNThlNWNkZDdmM2ZhMDViYjg0YWUxMWM4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkyODM3Y2YzNDE0MGZmNjIzODgxYmMxZDY4MjNlYTZiNjEzNmRlZGEwMmYyMGRmNmYyOWQ1MTU4NDY0YjY4ZTEifQ"
+          "resource": "repo://apps/cli/src/mexerica/vault_restart.rs#L1-L4",
+          "version": "repo-lines-v1:sha256:ca32bfada2b5c672aa65f433bb79e321037b9c46cf7a8954980118d4e4a92ee3:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZGFiYzI2YTQxNGQ5ODk0OGY3MzBjNzFhMGM1MDZlYjQwZjA1MWFhOTIzODBiMmI2Yjg1NWMyMDVmYzE4M2Q1NSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzgxOTBkM2NlMmUxNWQ4ZGUwZTM1OTRjMjU5ZjJkNGQ5MGM1ZDE0OWNhMTE1YjkwMGQxNmVhMzczY2ZiZGY0NSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzZiNzY4YzQ2MjE5ODZmM2JkN2QwNWZhMTY0NjcyYWZiZjIzMjEzOWE1NmQ5NzIxYTVmMTgzM2YyZTA2Y2VjNSJ9"
+        },
+        {
+          "resource": "repo://apps/cli/src/mexerica/vault_restart.rs#L22-L22",
+          "version": "repo-lines-v1:sha256:aab403b60616cd37b9ad5f0baf5135bcc59037b1a219167012bdbc2f2920ee1e:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWFiNDAzYjYwNjE2Y2QzN2I5YWQ1ZjBiYWY1MTM1YmNjNTkwMzdiMWEyMTkxNjcwMTJiZGJjMmYyOTIwZWUxZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYWFiNDAzYjYwNjE2Y2QzN2I5YWQ1ZjBiYWY1MTM1YmNjNTkwMzdiMWEyMTkxNjcwMTJiZGJjMmYyOTIwZWUxZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTcwMjU3OTVlMTcyZDIyNjJhYTg2MzFlY2M1ODkyN2VkNDJhOWFhNDMwYTY5NGJlZGNkOGU1ZTI5YzM3YzBkZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTU5ZTVhZTUwNmIxOTQzMWFlOGFlZjNjMDdmMmE5NWZhYmUxODBmZTdmYzk2NmJlZWVlMTc3MmVmYmI1NDJjYSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_85201434206c4943914bd4c8b73ac87d",
+      "statement": "`MEXERICA_CLI_TOKEN` is used without being saved; when the CLI rejects it, the error asks you to unset it or set a valid token.",
+      "evidence": [
+        {
+          "resource": "repo://apps/cli/src/main.rs#L173-L174",
+          "version": "repo-lines-v1:sha256:b40b946ded33b3c7380f7d7bceb6eafe5a2be367e7b0aec100409377f8ba8ff9:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjNiOGFiZjhlODZhM2E0ZTIwN2VkNTc0YzkxZGY1MGY4NTE3ODBlMjQxYWZjNmE4OTc4NjBmMzg4N2UyNmQ1MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjI1Yzk2NjUxNTM3ZjNlYTY4NDk4MDgyYWE2NzFiMzgyY2U3OWI2ODdkYjM0MDc5NGU4MGQ3YjVjNjg5NmQzMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNGJmNjhhMjg2MTQ3NTJhYmRhODNhMjQzYTQ3NjA1MmU3NmE2MmJkN2IzYTlmMTVlZWE4ZGE0ZDcyNjhkY2U1YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTZiMDk5YzBkN2IxMmRhYWM0MDczZTY1YWM4NWUxOTM5OGU1YWE2MWZiNTNmN2FmOTA3OWMzNTA2NDlmY2M5NyJ9"
+        },
+        {
+          "resource": "repo://apps/cli/src/config.rs#L532-L536",
+          "version": "repo-lines-v1:sha256:51f70bc2ab58b4b42c423fe651df4ae634ac1f08f5ee550a2d7cb45892cf67a5:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjg5ZmJlZGI2MGVhNDEzMmFmOTY3NGNiYjY0ODYwNTQwN2I5NDE2YTRhMGIzOTcwYjgxNzhlYjdlMmM5MDNjMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzAxMmU2MDE1YTk2MmYzMjY1MDg3MDU2NDAwYWNmNzZmNTQ4MDkzMDcyZGI2NjAwYmEyYWI5M2JlOGIzZDAzNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDIyMDIyYjk0YjkwYmFjM2UzMjE3NGM1ODBlZGIxMjI1NGYzNTg5NGVlYWY4NjY5ZGZlY2QxZTA3YjUyNmVhYyJ9"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-01T18:49:58.420Z"
+    "at": "2027-01-02T03:56:21.177Z"
   }
 }

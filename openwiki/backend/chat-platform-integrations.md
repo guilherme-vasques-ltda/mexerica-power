@@ -5,7 +5,7 @@ description: How Mexerica agents answer in Slack, Discord, Lark/Feishu and Whats
 tags: [backend, slack, discord, lark, integrations]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-01T18:49:58.420Z
+    at: 2027-01-02T03:47:29.656Z
 sources:
   - id: openwiki-source-d296e57467c69e4eb24726d0
     resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/channels.ts
