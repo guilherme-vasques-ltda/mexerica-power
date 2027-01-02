@@ -1,6 +1,10 @@
 #!/bin/bash
 set -euo pipefail
 [ "${GITHUB_ACTIONS:-}" = true ] || exit 2
+[ "${RUNNER_ENVIRONMENT:-}" = github-hosted ] || {
+  printf '%s\n' 'This proof requires a disposable GitHub-hosted Mac.' >&2
+  exit 2
+}
 export CI=1 NUPHOS_NO_UPDATE=1 MEXERICA_SKYBERGA_CHROME_PAGES=1 MEXERICA_SKYBERGA_CHROME_WRITE=1
 out=$1
 mkdir -p "$out" "$RUNNER_TEMP/sky-page-tools"
@@ -65,7 +69,6 @@ sudo ditto "$app" "$installed"
 test -s "$installed/Contents/Resources/chrome-extension/page-document.js"
 step=keychain
 log=
-test "${RUNNER_ENVIRONMENT:-}" = github-hosted
 previous_default=$(security default-keychain -d user 2>/dev/null | xargs || true)
 while IFS= read -r item; do
   item=$(printf '%s' "$item" | xargs)
