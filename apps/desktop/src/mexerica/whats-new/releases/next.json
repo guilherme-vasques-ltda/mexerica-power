@@ -1,6 +1,32 @@
 {
   "items": [
     {
+      "kind": "new",
+      "text": {
+        "en": "On Desktop, before a conversation moves to another computer, you see what works there when something would be lost or couldn’t be checked.",
+        "pt-BR": "No Desktop, antes de uma conversa mudar de computador, você vê o que funciona no novo quando algo seria perdido ou não pôde ser conferido.",
+        "pt-PT": "No Desktop, antes de uma conversa mudar de computador, vê o que funciona no novo quando algo se perderia ou não pôde ser verificado.",
+        "es": "En Desktop, antes de llevar una conversación a otro ordenador, ves qué funciona allí cuando algo se perdería o no se pudo comprobar.",
+        "es-AR": "En Desktop, antes de llevar una conversación a otra computadora, ves qué funciona ahí cuando algo se perdería o no se pudo comprobar.",
+        "fr": "Sur Desktop, avant qu’une conversation passe sur un autre ordinateur, vous voyez ce qui y fonctionne si quelque chose serait perdu ou n’a pas pu être vérifié.",
+        "it": "Su Desktop, prima che una conversazione passi a un altro computer, vedi cosa funziona lì quando qualcosa andrebbe perso o non si è potuto verificare.",
+        "de": "Bevor eine Unterhaltung auf einen anderen Computer wechselt, siehst du am Desktop, was dort funktioniert, wenn etwas verloren ginge oder nicht geprüft werden konnte.",
+        "pl": "W aplikacji na komputer, zanim rozmowa przejdzie na inny komputer, zobaczysz, co tam działa, gdy coś mogłoby przepaść lub nie dało się tego sprawdzić.",
+        "ru": "В приложении для компьютера перед переносом разговора на другой компьютер видно, что там будет работать, если что-то пропадёт или это не удалось проверить.",
+        "uk": "У програмі для комп’ютера перед перенесенням розмови на інший комп’ютер видно, що там працюватиме, якщо щось загубиться або це не вдалося перевірити.",
+        "id": "Di Desktop, sebelum percakapan pindah ke komputer lain, Anda melihat apa yang berfungsi di sana bila ada yang akan hilang atau tidak bisa diperiksa.",
+        "ja": "デスクトップでは、会話を別のパソコンに移す前に、失われるものや確認できないものがある場合、移行先で使えるものが表示されます。",
+        "ko": "데스크톱에서 대화를 다른 컴퓨터로 옮기기 전에, 잃게 되거나 확인하지 못한 것이 있으면 그 컴퓨터에서 무엇이 작동하는지 보여 줍니다.",
+        "zh-CN": "在桌面端，对话换到另一台电脑前，如果有功能会丢失或无法确认，你会先看到在那台电脑上哪些可用。",
+        "zh-TW": "在桌面版，對話換到另一台電腦前，如果有功能會遺失或無法確認，你會先看到在那台電腦上哪些可用。",
+        "th": "ในแอปเดสก์ท็อป ก่อนย้ายบทสนทนาไปคอมพิวเตอร์เครื่องอื่น คุณจะเห็นว่าอะไรใช้ได้บนเครื่องนั้น เมื่อมีบางอย่างจะหายไปหรือตรวจสอบไม่ได้",
+        "hi": "डेस्कटॉप पर बातचीत को दूसरे कंप्यूटर पर ले जाने से पहले, अगर कुछ छूटने वाला हो या जाँचा न जा सका हो, तो आप देखते हैं कि वहाँ क्या काम करता है।",
+        "bn": "ডেস্কটপে কথোপকথন অন্য কম্পিউটারে নেওয়ার আগে, কিছু হারানোর সম্ভাবনা থাকলে বা যাচাই করা না গেলে, সেখানে কী কাজ করবে তা দেখতে পাবেন।",
+        "ur": "ڈیسک ٹاپ پر گفتگو کو دوسرے کمپیوٹر پر لے جانے سے پہلے، اگر کچھ کھونے والا ہو یا جانچا نہ جا سکے، تو آپ دیکھتے ہیں کہ وہاں کیا کام کرتا ہے۔",
+        "gn": "Desktop-pe, peteĩ ñomongeta oho mboyve ambue mohendahápe, ehecha mba’épa omba’apo upépe peteĩ mba’e okañytaramo térã ndaikatúiramo ojehechakuaa."
+      }
+    },
+    {
       "kind": "improved",
       "text": {
         "en": "In the Windows preview, Skyberga can open sites in Edge even when it’s closed and check who a draft is for on supported pages. You still click Send.",
