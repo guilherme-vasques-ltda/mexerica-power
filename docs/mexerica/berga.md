@@ -18,6 +18,8 @@ A Torre reúne os pedidos e as tarefas que você já pode ver. Uma tarefa delega
 
 No Desktop, a linha de um pedido pode mostrar **2 em andamento · 1 aguardando**. Você vê que parte do pedido continua enquanto outra espera. A espera pode ser uma pergunta para você, uma habilidade ou conta que falta, ou algo de fora da conversa. Uma etapa futura, como enviar o material depois de concluir a revisão, fica fora dessas contagens. Abra o pedido para ver os nomes das etapas e responder na conversa quando necessário.
 
+No Desktop, arraste a divisória da Torre lateral para ajustar a largura. Para recolher, puxe em direção à borda da janela além da largura mínima e solte. Reabra pelo cabeçalho da conversa e a Torre volta à largura anterior. Se mudar de ideia durante o gesto, volte antes de soltar ou pressione **Esc** para cancelar.
+
 Se você pedir ajuda a um bot fora da especialidade dele, ele pode oferecer um repasse. Confira o destinatário e o texto antes de confirmar na Torre. A resposta só volta ao chat privado original enquanto ele continuar privado. Para envolver o bot de um colega, use uma conversa em grupo.
 
 ## Trabalho para o Agente de um projeto

@@ -1,6 +1,6 @@
 import clsx from 'clsx'
 import { Maximize2, Minimize2, TowerControl, X } from 'lucide-react'
-import { lazy, Suspense, useEffect } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 
 import { usePaneId } from '../../app/workspace/WorkspacePaneContext'
 import { setSidebarMode } from '../../components/sidebar/sidebarModeStore'
@@ -15,7 +15,13 @@ import { LazyTowerFeed } from './LazyTower'
 import { useBergaAttention } from './queries'
 import { setTowerColumn, useTowerColumn } from './screen/column'
 import { useBergaScreen } from './screen/preference'
-import { setTowerPanel, useTowerPanel } from './tower-panel'
+import {
+  clampTowerWidth,
+  setTowerPanel,
+  TOWER_PANEL_MAX,
+  TOWER_PANEL_MIN,
+  useTowerPanel,
+} from './tower-panel'
 
 import type { OpenAdjustmentDraft } from './useStepAdjustment'
 
@@ -60,6 +66,8 @@ export function TowerToggle({ teamId, userId }: { teamId: string; userId: string
 }
 
 const resizeTower = (width: number) => setTowerPanel({ width })
+const closeTower = () => setTowerPanel({ open: false })
+const FOLD_AT = TOWER_PANEL_MIN - 64
 
 type SidePanelProps = {
   teamId: string
@@ -94,6 +102,8 @@ function Panel({
   onOpenAdjustment,
 }: SidePanelProps) {
   const { open, expanded, width } = useTowerPanel()
+  const [previewWidth, setPreviewWidth] = useState<number | null>(null)
+  const visibleWidth = previewWidth === null ? width : clampTowerWidth(previewWidth)
 
   useEffect(() => {
     if (summaryOpen) setTowerPanel({ open: false })
@@ -108,14 +118,21 @@ function Panel({
       onKeyDown={(event) => {
         if (event.key === 'Escape' && !event.defaultPrevented) setTowerPanel({ open: false })
       }}
-      style={expanded ? undefined : { width }}
+      style={expanded ? undefined : { width: visibleWidth }}
       className={clsx(
         'flex min-h-0 flex-col border-l border-line-subtle bg-surface-sheet',
         expanded ? 'absolute inset-0 z-20' : 'relative flex-shrink-0',
       )}
     >
       {!expanded && (
-        <PanelResizeHandle label={t('Resize Control tower')} width={width} onWidth={resizeTower} />
+        <PanelResizeHandle
+          label={t('Resize Control tower')}
+          width={visibleWidth}
+          onWidth={resizeTower}
+          min={TOWER_PANEL_MIN}
+          max={TOWER_PANEL_MAX}
+          fold={{ at: FOLD_AT, onPreview: setPreviewWidth, onFold: closeTower }}
+        />
       )}
       <div className="flex h-10 flex-shrink-0 items-center gap-1 border-b border-line-subtle px-3">
         <TowerControl aria-hidden className="size-4 text-tertiary" strokeWidth={1.8} />

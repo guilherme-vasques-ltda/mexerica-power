@@ -1975,6 +1975,32 @@
         "ur": "Windows پر ڈیسک ٹاپ ایپ اب آپ کے یوزر فولڈر میں fnm، mise، nvm-windows یا Scoop سے انسٹال کیے گئے AI پروگرام ڈھونڈ لیتی ہے، اور یہ نہیں کہتی کہ انہیں انسٹال کرنا باقی ہے۔",
         "gn": "Windows-pe, Desktop ko’ág̃a ojuhu umi programa IA oñemohendáva fnm, mise, nvm-windows térã Scoop rupive nde carpeta de usuario-pe, ha nde’ivéima oñemohenda va’erãha."
       }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "On Desktop, drag the Control tower's divider past its narrowest width and release to close it; reopening keeps the previous width.",
+        "pt-BR": "No Desktop, arraste a divisória da Torre além da largura mínima e solte para recolher; ao reabrir, ela volta à largura anterior.",
+        "pt-PT": "No Desktop, arraste a divisória da Torre para além da largura mínima e solte para a recolher; ao reabrir, volta à largura anterior.",
+        "es": "En Desktop, arrastra el divisor de la Torre más allá del ancho mínimo y suéltalo para cerrarla; al reabrirla recupera el ancho anterior.",
+        "es-AR": "En Desktop, arrastrá el divisor de la Torre más allá del ancho mínimo y soltalo para cerrarla; al reabrirla recupera el ancho anterior.",
+        "fr": "Sur Desktop, faites glisser le séparateur de la Tour au-delà de la largeur minimale et relâchez pour la fermer ; à la réouverture, elle retrouve sa largeur.",
+        "it": "Su Desktop, trascina il divisore della Torre oltre la larghezza minima e rilascia per chiuderla; riaprendola torna alla larghezza di prima.",
+        "de": "Ziehe am Desktop den Trenner des Kontrollturms über die Mindestbreite hinaus und lass los, um ihn zu schließen; beim Öffnen gilt wieder die vorige Breite.",
+        "pl": "W aplikacji na komputer przeciągnij separator Wieży poza minimalną szerokość i puść, aby ją zwinąć; po ponownym otwarciu wraca poprzednia szerokość.",
+        "ru": "В приложении для компьютера перетащите разделитель Башни дальше минимальной ширины и отпустите, чтобы свернуть её; при открытии вернётся прежняя ширина.",
+        "uk": "У програмі для комп’ютера перетягніть роздільник Вежі далі за мінімальну ширину й відпустіть, щоб згорнути її; після відкриття повернеться попередня ширина.",
+        "id": "Di Desktop, seret pembatas Menara melewati lebar minimum lalu lepaskan untuk menutupnya; saat dibuka lagi, lebarnya seperti sebelumnya.",
+        "ja": "デスクトップでは、タワーの区切りを最小幅より先までドラッグして離すと閉じます。開き直すと前の幅に戻ります。",
+        "ko": "데스크톱에서 관제탑 구분선을 최소 너비 너머로 끌었다가 놓으면 닫힙니다. 다시 열면 이전 너비가 유지됩니다.",
+        "zh-CN": "在桌面端，把控制塔的分隔线拖过最小宽度后松开即可收起；再次打开时保留原来的宽度。",
+        "zh-TW": "在桌面版，把控制塔的分隔線拖過最小寬度後放開即可收合；再次開啟時保留原本的寬度。",
+        "th": "ในแอปเดสก์ท็อป ลากเส้นแบ่งของหอควบคุมเลยความกว้างต่ำสุดแล้วปล่อยเพื่อปิด เมื่อเปิดอีกครั้งจะกลับมากว้างเท่าเดิม",
+        "hi": "डेस्कटॉप पर कंट्रोल टावर के विभाजक को न्यूनतम चौड़ाई से आगे खींचकर छोड़ें तो वह बंद हो जाता है; दोबारा खोलने पर पिछली चौड़ाई रहती है।",
+        "bn": "ডেস্কটপে কন্ট্রোল টাওয়ারের বিভাজক ন্যূনতম প্রস্থ পেরিয়ে টেনে ছেড়ে দিলে সেটি বন্ধ হয়; আবার খুললে আগের প্রস্থ ফিরে আসে।",
+        "ur": "ڈیسک ٹاپ پر کنٹرول ٹاور کی تقسیم لکیر کو کم از کم چوڑائی سے آگے کھینچ کر چھوڑیں تو وہ بند ہو جاتا ہے؛ دوبارہ کھولنے پر پچھلی چوڑائی رہتی ہے۔",
+        "gn": "Desktop-pe, egueraha Torre ra’ãnga mbojaoha michĩvéva mboypýri ha ehejarei embotývo; emoĩjey vove ou jey ipekue tenondegua reheve."
+      }
     }
   ]
 }
