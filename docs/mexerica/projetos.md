@@ -105,6 +105,10 @@ Na Caixa de entrada, **Precisa de atenção** indica **Resultado retido** quando
 
 Em **Gerenciar worktree → O que o Agente mudou**, clique em uma linha para comentar. Com Shift, estenda a seleção sem limpar o que você já escreveu. **Atualizar** preserva o campo quando a comparação continua igual. Se o trecho ficar indisponível ou a comparação mudar, copie o texto em **Rascunhos** e escolha em qual linha quer colá-lo. O texto fica no painel aberto. Use **Adicionar comentário** para colocar o comentário no campo de mensagem antes de enviar.
 
+## Convidar alguém de fora (Desktop)
+
+Em uma conversa com cópia isolada, **Convidados externos** publica uma versão filtrada das mudanças para quem não tem conta na equipe ler numa página do servidor. O convidado nunca fala com o computador, o Agente ou a API da equipe. Nada sai do computador sem prévia e clique do dono; arquivos ignorados pelo Git (mesmo rastreados), nomes secretos e tudo fora da pasta do projeto ficam de fora, e falha do Git não publica nada. Um pedido do convidado só vai ao Agente se o dono preparar a mensagem e enviar. O guia embutido tem os limites, a validade e como o acesso termina.
+
 ## Pela CLI
 
 ```bash
