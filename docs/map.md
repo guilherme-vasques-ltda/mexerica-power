@@ -92,21 +92,22 @@ same claim, queue and turn code. Start at `lib/agent/trigger-executor.ts` and
 
 ## Where data lives
 
-| Data                                     | Where                                                                                              | Code                                                  |
-| ---------------------------------------- | -------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
-| Conversations and messages               | MongoDB: `agent_conversations`, `agent_messages`                                                   | `lib/agent/db/`                                       |
-| People, teams, sign-ins                  | MongoDB: `users`, `teams`, `user_sessions`                                                         | `lib/identity/`                                       |
-| Automations                              | MongoDB: `agent_triggers`. Their schedule runs on BullMQ, in Redis                                 | `lib/agent/trigger-*.ts`                              |
-| Memory                                   | MongoDB: `agent_memories`                                                                          | `lib/agent/memory-native/`, `lib/agent/memory-slots/` |
-| Search                                   | MongoDB: `mexerica_message_search_index`, written along with the messages                          | `mexerica/search/`                                    |
-| Product features (Projects, Drive, more) | MongoDB: `mexerica_*`, all listed in one registry                                                  | `mexerica/team-data/registry.ts`                      |
-| Tokens of connected accounts             | MongoDB, encrypted with keys from the server's environment                                         | `lib/byos/secrets.ts`, `lib/personal-credentials/`    |
-| Vault items                              | MongoDB: `vault_items`, encrypted on the person's devices. The server holds no key that opens them | `lib/vault.ts`                                        |
-| Files                                    | S3-compatible storage                                                                              | `lib/storage/`                                        |
-| Running turns, queues, who is online     | Redis (Valkey in the Compose recipe)                                                               | `lib/agent/run-store/`, `lib/agent/pending-queue.ts`  |
-| Record of Agents' actions                | MongoDB: `agent_journal`, sealed to an S3 bucket when one is configured                            | `lib/journal/`                                        |
-| The Agent's own session and its sign-ins | On the computer or container that runs it, in a separate home for each Conversation                | `apps/runtime/image/session-home.mjs`                 |
-| Desktop preferences and unsent messages  | On that computer                                                                                   | `apps/desktop/electron/mexerica/`                     |
+| Data                                     | Where                                                                                                                   | Code                                                  |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| Conversations and messages               | MongoDB: `agent_conversations`, `agent_messages`                                                                        | `lib/agent/db/`                                       |
+| People, teams, sign-ins                  | MongoDB: `users`, `teams`, `user_sessions`                                                                              | `lib/identity/`                                       |
+| Automations                              | MongoDB: `agent_triggers`. Their schedule runs on BullMQ, in Redis                                                      | `lib/agent/trigger-*.ts`                              |
+| Memory                                   | MongoDB: `agent_memories`                                                                                               | `lib/agent/memory-native/`, `lib/agent/memory-slots/` |
+| Search                                   | MongoDB: `mexerica_message_search_index`, written along with the messages                                               | `mexerica/search/`                                    |
+| Product features (Projects, Drive, more) | MongoDB: `mexerica_*`, all listed in one registry                                                                       | `mexerica/team-data/registry.ts`                      |
+| Tokens of connected accounts             | MongoDB, encrypted with keys from the server's environment                                                              | `lib/byos/secrets.ts`, `lib/personal-credentials/`    |
+| Vault items                              | MongoDB: `vault_items`, encrypted on the person's devices. The server holds no key that opens them                      | `lib/vault.ts`                                        |
+| Files                                    | S3-compatible storage                                                                                                   | `lib/storage/`                                        |
+| Running turns, queues, who is online     | Redis (Valkey in the Compose recipe)                                                                                    | `lib/agent/run-store/`, `lib/agent/pending-queue.ts`  |
+| Record of Agents' actions                | MongoDB: `agent_journal`, sealed to an S3 bucket when one is configured                                                 | `lib/journal/`                                        |
+| The Agent's own session and sign-in      | On the computer or container that runs it, in the folder of that Agent's program (for Claude Code, `CLAUDE_CONFIG_DIR`) | `apps/runtime/image/session-home.mjs`                 |
+| Sign-ins of the tools an Agent calls     | Same place, in a separate home for each Conversation                                                                    | `apps/runtime/image/session-home.mjs`                 |
+| Desktop preferences and unsent messages  | On that computer                                                                                                        | `apps/desktop/electron/mexerica/`                     |
 
 Two details worth knowing:
 
