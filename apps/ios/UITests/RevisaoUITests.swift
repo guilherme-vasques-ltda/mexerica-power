@@ -411,7 +411,7 @@ final class RevisaoUITests: XCTestCase {
         shot("aviso-depois")
     }
 
-    func testBuscaDeTrabalhosTrocaDeEquipe() throws {
+    func testZTrocaDeEquipe() throws {
         try phoneOnly()
         try launch("berga,bots,tasks,projects,areas,you", extra: lateLink(other, "outra-1"))
         tap("home.dock.tasks", 25)
@@ -429,11 +429,11 @@ final class RevisaoUITests: XCTestCase {
     func testBuscaAntesDoBerga() throws {
         try phoneOnly()
         let key = "GET /teams/\(team)/berga/capabilities"
-        if var e = all[key] as? Object { e["delayMs"] = 9000; all[key] = e }
+        if var e = all[key] as? Object { e["delayMs"] = 32000; all[key] = e }
         try launch()
         tap("bots.search", 25)
         any("bots.search").typeText("est")
-        wait(9)
+        wait(32)
         say("Berga atrasado nao tira da busca", (any("bots.search").value as? String) == "est" && app.keyboards.count > 0)
         shot("busca-berga-atrasado")
     }
