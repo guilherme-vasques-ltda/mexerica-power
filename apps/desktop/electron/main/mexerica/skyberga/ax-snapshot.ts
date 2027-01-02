@@ -13,6 +13,8 @@ export type Node = {
   description?: string
   text?: string
   automation_id?: string
+  /** Whether an option is chosen, when it says so. */
+  on?: boolean
   enabled?: boolean
   frame?: Bounds
   element_token?: string

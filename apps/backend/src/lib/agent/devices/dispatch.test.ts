@@ -15,7 +15,7 @@ const target: AgentDevice = {
   label: 'Box',
   platform: 'linux',
   allowLocalExec: true,
-  box: { provider: 'instabox', teamId: 't1' },
+  box: { provider: 'instabox', sandboxId: 'machine', teamId: 't1' },
   access: [{ teamId: 't1', everyone: false, userIds: ['viewer', 'user'], managerIds: ['viewer'] }],
   createdAt: new Date(),
   updatedAt: new Date(),
