@@ -1,6 +1,5 @@
-import { createHash } from 'node:crypto'
-
 import { redisEnabled, withRedis } from '@/lib/redis'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 export type McpSlot = 'allowed' | 'limited' | 'unavailable'
 
@@ -22,9 +21,7 @@ const prefix = 'mexerica:bot-bridge:mcp:v2'
 
 /** The lane of the credential presented; calls without one share a single lane. */
 export function mcpSlotKeys(credential?: string) {
-  const lane = credential
-    ? createHash('sha256').update(credential).digest('hex').slice(0, 32)
-    : 'anonymous'
+  const lane = credential ? sha256Hex(credential).slice(0, 32) : 'anonymous'
 
   return [`${prefix}:link:${lane}`, `${prefix}:all`] as const
 }

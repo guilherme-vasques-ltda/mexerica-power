@@ -1,7 +1,8 @@
-import { createHash, randomUUID } from 'node:crypto'
+import { randomUUID } from 'node:crypto'
 
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import type { BergaScope } from '../marker'
 
@@ -18,8 +19,7 @@ type Receipt = BergaScope & {
   claimedAt?: Date
 }
 
-export const digest = (data: unknown) =>
-  createHash('sha256').update(JSON.stringify(data)).digest('hex')
+export const digest = (data: unknown) => sha256Hex(JSON.stringify(data))
 export const receipts = () => db().collection<Receipt>('mexerica_berga_specialist_receipts')
 export const setupSpecialistIndexes = () =>
   receipts().createIndex({ createdAt: 1 }, { expireAfterSeconds: 30 * 86_400 })

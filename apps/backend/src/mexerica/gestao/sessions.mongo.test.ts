@@ -1,12 +1,13 @@
-import { createHash, randomBytes } from 'node:crypto'
+import { randomBytes } from 'node:crypto'
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
 import { closeDb, connectDb, db } from '@/lib/db'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
-import { runGestaoCommand } from './operator-command'
 import { authorizeGestao } from './authorize'
+import { runGestaoCommand } from './operator-command'
 import { findActiveOperator, gestaoOperators, grantOperator } from './operators'
 import {
   SESSION_IDLE_MS,
@@ -160,7 +161,7 @@ describe.skipIf(!mongoEnabled)('management area sessions', () => {
     const seen = async () =>
       (
         await gestaoSessions().findOne({
-          tokenHash: createHash('sha256').update(token).digest('hex'),
+          tokenHash: sha256Hex(token),
         })
       )?.lastSeenAt
 

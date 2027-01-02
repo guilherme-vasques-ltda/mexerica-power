@@ -1,10 +1,10 @@
 // Automation permissions (MEP-1790): what one scheduled automation may do with nobody there to ask.
 // Pure: which target a permission names, and whether one native call stays inside it.
-import { createHash } from 'node:crypto'
 
 import { credentialTarget, isCriticalPath } from '@/mexerica/command-guard/paths'
 import { relativeFile, workspaceRoot } from '@/mexerica/file-touch/activity'
 import { isPrivateOrLocalHostname, normalizeHostname } from '@/mexerica/scheduled-gate/guards'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import type { OpenAbPermissionRequest } from '@/lib/claude-code-preview/openab-acp-session'
 
@@ -137,8 +137,7 @@ export function actionTarget(action: NativeAction): AutomationAction | undefined
 }
 
 /** Which instructions a fire was written from: queued with it, and compared when it runs. */
-export const instructionsDigest = (messageTemplate: string): string =>
-  createHash('sha256').update(messageTemplate).digest('hex')
+export const instructionsDigest = (messageTemplate: string): string => sha256Hex(messageTemplate)
 
 /** What a permission was given for: other instructions, Bot or computer ask the owner again. */
 export const permissionBasis = (automation: {
@@ -146,12 +145,6 @@ export const permissionBasis = (automation: {
   targetSessionId: string
   runtimeId: string
 }): string =>
-  createHash('sha256')
-    .update(
-      JSON.stringify([
-        automation.messageTemplate,
-        automation.targetSessionId,
-        automation.runtimeId,
-      ]),
-    )
-    .digest('hex')
+  sha256Hex(
+    JSON.stringify([automation.messageTemplate, automation.targetSessionId, automation.runtimeId]),
+  )

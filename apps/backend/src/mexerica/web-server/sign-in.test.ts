@@ -189,6 +189,26 @@ describe.skipIf(!REDIS_URL)('signing in through the page’s server', () => {
       },
     )
 
+    test('a late refusal of the session before leaves the new one signed in', async () => {
+      const old = cookieOf(await password(), '__Host-mexerica')
+
+      api.state.next = 'B'
+      const fresh = cookieOf(await password(old), '__Host-mexerica')
+
+      web.answer((request) =>
+        request.headers.get('authorization') === `Bearer ${tokenOf('A')}`
+          ? new Response('{}', { status: 401 })
+          : api.handle(request),
+      )
+      for (let i = 0; i < 2; i++) {
+        const late = await me(old)
+
+        expect(late.status).toBe(401)
+        expect(setCookie(late, '__Host-mexerica')).toBe('')
+      }
+      expect((await me(fresh)).status).toBe(200)
+    })
+
     test('holds the old token when the API cannot end it now', async () => {
       const old = cookieOf(await password(), '__Host-mexerica')
 

@@ -8,8 +8,9 @@ import { digest, seal, unseal } from './seal'
 export const REDIS_USER_RULES =
   'resetkeys ~mexerica:web:* resetchannels -@all +get +set +getdel +del +hset +hgetall +hdel'
 
-/** `session` signs a browser in; `mfa` and `oauth` hold a sign-in that is not done. */
-export type Kind = 'session' | 'mfa' | 'oauth'
+/** `session` signs a browser in; `mfa` and `oauth` hold a sign-in that is not done; `replaced` marks
+ * a session that a later sign-in took the place of. */
+export type Kind = 'session' | 'mfa' | 'oauth' | 'replaced'
 
 const PENDING = 'mexerica:web:pending'
 

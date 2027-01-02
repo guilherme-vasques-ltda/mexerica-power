@@ -1,6 +1,5 @@
-import { createHash } from 'node:crypto'
-
 import { db } from '@/lib/db'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import type { Scope } from './proposal-store'
 
@@ -50,8 +49,7 @@ export type Rule = Scope & {
   purgeAt: Date
 }
 export const rules = () => db().collection<Rule>('mexerica_berga_autonomy')
-export const digest = (fields: unknown[]) =>
-  createHash('sha256').update(JSON.stringify(fields)).digest('hex')
+export const digest = (fields: unknown[]) => sha256Hex(JSON.stringify(fields))
 
 export const owner = (scope: Scope) => ({ teamId: scope.teamId, userId: scope.userId })
 
