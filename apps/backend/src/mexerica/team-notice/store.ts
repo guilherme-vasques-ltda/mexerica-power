@@ -1,8 +1,8 @@
 // One short notice a team's administrator writes for everyone in it (MEP-1794). It is for people:
 // no prompt reads it, so it never reaches a Bot.
-import { MongoServerError } from 'mongodb'
 
 import { db } from '@/lib/db'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 import { sameTeam } from '../team-data/sign-in-erasure'
 
@@ -47,7 +47,7 @@ export async function publishTeamNotice(
     if (!matchedCount && !upsertedCount) return null
   } catch (error) {
     // Nothing was on screen, and a notice still in force already holds the team's one place.
-    if (error instanceof MongoServerError && error.code === 11_000) return null
+    if (isDuplicateKey(error)) return null
     throw error
   }
 

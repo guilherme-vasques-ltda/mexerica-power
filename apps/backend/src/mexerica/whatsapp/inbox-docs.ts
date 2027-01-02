@@ -3,12 +3,15 @@ import { createHmac, randomBytes } from 'node:crypto'
 import { ObjectId } from 'mongodb'
 
 import { db } from '@/lib/db'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 import { openSessionValue, SessionKeyError, sealSessionValue } from './session-crypto'
 
 import type { SealedValue, SessionSealKeys } from './session-crypto'
 import type { StoredMediaField } from './stored-media'
 import type { MessageMedia, TranscriptField } from './transcript-field'
+
+export { isDuplicateKey as isDuplicate }
 
 /** The inbox's stored shapes and helpers; the reads and writes are in `inbox.ts`. */
 export type InboxIncoming = {
@@ -178,8 +181,6 @@ export function readyInbox(): Promise<unknown> {
 
   return indexes
 }
-
-export const isDuplicate = (error: unknown) => (error as { code?: unknown })?.code === 11000
 
 export function open<T>(
   keys: SessionSealKeys,
