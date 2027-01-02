@@ -69,6 +69,8 @@ export function createSkybergaHudWindow(
       sandbox: true,
       nodeIntegration: false,
       nodeIntegrationInSubFrames: false,
+      // A hidden page is given less of the processor, and the bar would take longer to appear.
+      backgroundThrottling: false,
     },
   })
   let focus: Focus = 'passive'
@@ -188,6 +190,7 @@ export function createSkybergaHudWindow(
   win.on('responsive', () => {
     answering = true
   })
+  win.once('show', () => win.webContents.setBackgroundThrottling(true))
   win.on('show', updateInputScope)
   win.on('hide', () => {
     options.onUnavailable?.(win)
