@@ -1,13 +1,16 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import AppKit
 import ApplicationServices
+import Carbon
 import CoreGraphics
 import Foundation
 import QuartzCore
+import ScreenCaptureKit
 
 private let night = NSColor(srgbRed: 27 / 255, green: 21 / 255, blue: 17 / 255, alpha: 1)
 private let orange = NSColor(srgbRed: 245 / 255, green: 138 / 255, blue: 31 / 255, alpha: 1)
 private let cream = NSColor(srgbRed: 1, green: 248 / 255, blue: 238 / 255, alpha: 1)
+private let white = NSColor(srgbRed: 1, green: 1, blue: 1, alpha: 1)
 private let brown = NSColor(srgbRed: 62 / 255, green: 35 / 255, blue: 22 / 255, alpha: 1)
 private let green = NSColor(srgbRed: 92 / 255, green: 155 / 255, blue: 58 / 255, alpha: 1)
 
@@ -121,6 +124,152 @@ private func hintPlacement(_ point: CGPoint, _ size: CGSize, in bounds: CGRect) 
 
 private func middleEllipsis(_ title: String) -> String {
     title.count <= 44 ? title : String(title.prefix(22)) + "…" + String(title.suffix(21))
+}
+
+/// WCAG 2.2 relative luminance of an sRGB color with components from 0 to 1.
+private func luminance(_ color: SIMD3<Double>) -> Double {
+    func linear(_ value: Double) -> Double {
+        value <= 0.04045 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4)
+    }
+    return 0.2126 * linear(color.x) + 0.7152 * linear(color.y) + 0.0722 * linear(color.z)
+}
+
+private func rgb(_ color: NSColor) -> SIMD3<Double> {
+    SIMD3(Double(color.redComponent), Double(color.greenComponent), Double(color.blueComponent))
+}
+
+/// What a drawing finds in a place: the mean luminance, and the darkest and lightest value of each channel.
+private struct InkGround {
+    let light: Double
+    let low: SIMD3<Double>
+    let high: SIMD3<Double>
+
+    /// Nothing is there to cover.
+    var plain: Bool { luminance(high).squareRoot() - luminance(low).squareRoot() < 0.05 }
+}
+
+/// Solid words, dark on a light place and light on a dark one, over a halo of the opposite tone.
+private struct InkTone {
+    let ink: NSColor
+    let halo: NSColor
+    /// Just enough for the words to keep 4.5:1 (WCAG 2.2, 1.4.3) over the worst pixel under them.
+    /// It aims at 5:1, which leaves room for the soft edge of the letters.
+    let opacity: CGFloat
+
+    /// At this opacity the halo alone is enough over any pixel, seen or not.
+    static let firm: CGFloat = 0.72
+
+    init(over ground: InkGround?) {
+        let dark: Bool
+        if let ground { dark = ground.light > 0.3 }
+        else {
+            dark = NSApplication.shared.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) != .darkAqua
+        }
+        let (words, around): (NSColor, NSColor) = dark ? (night, white) : (cream, night)
+        ink = words
+        halo = around
+        opacity = ground.flatMap { ground in
+            stride(from: 0.35, to: Self.firm, by: 0.05).first {
+                Self.contrast(words, around, $0, over: dark ? ground.low : ground.high) >= 5
+            }
+        } ?? Self.firm
+    }
+
+    static func contrast(_ ink: NSColor, _ halo: NSColor, _ opacity: CGFloat, over pixel: SIMD3<Double>) -> Double {
+        let words = luminance(rgb(ink))
+        let around = luminance(rgb(halo) * Double(opacity) + pixel * (1 - Double(opacity)))
+        return (max(words, around) + 0.05) / (min(words, around) + 0.05)
+    }
+}
+
+/// The pixels of the admitted window, read on this Mac to choose the tone of the ink. They last for
+/// one drawing and never leave this process.
+private struct Backdrop {
+    let frame: CGRect
+    let width: Int
+    let height: Int
+    let pixels: [UInt8]
+
+    func look(at rect: CGRect) -> InkGround? {
+        let scale = CGSize(width: CGFloat(width) / frame.width, height: CGFloat(height) / frame.height)
+        let area = CGRect(x: (rect.minX - frame.minX) * scale.width, y: (rect.minY - frame.minY) * scale.height,
+                          width: rect.width * scale.width, height: rect.height * scale.height)
+            .integral.intersection(CGRect(x: 0, y: 0, width: width, height: height))
+        guard !area.isNull, !area.isEmpty else { return nil }
+        var sum = 0.0
+        var low = SIMD3<Double>(repeating: 1), high = SIMD3<Double>(repeating: 0)
+        for y in Int(area.minY)..<Int(area.maxY) {
+            for x in Int(area.minX)..<Int(area.maxX) {
+                let at = (y * width + x) * 4
+                let pixel = SIMD3(Double(pixels[at]), Double(pixels[at + 1]), Double(pixels[at + 2])) / 255
+                sum += luminance(pixel)
+                low = pointwiseMin(low, pixel)
+                high = pointwiseMax(high, pixel)
+            }
+        }
+        return InkGround(light: sum / Double(area.width * area.height), low: low, high: high)
+    }
+
+    @MainActor
+    static func source(_ window: InkWindow) async -> SCWindow? {
+        guard CGPreflightScreenCaptureAccess(),
+              let content = try? await SCShareableContent.excludingDesktopWindows(true, onScreenWindowsOnly: true)
+        else { return nil }
+        return content.windows.first {
+            $0.windowID == window.windowId && $0.owningApplication?.processID == window.appPid
+        }
+    }
+
+    /// Only the window that already admitted the drawing, never while a password is being typed.
+    @MainActor
+    static func read(_ window: InkWindow, from known: SCWindow?) async -> Backdrop? {
+        var source = known
+        if source == nil { source = await Self.source(window) }
+        guard let source, CGPreflightScreenCaptureAccess(), !IsSecureEventInputEnabled(),
+              let frame = window.permittedRect, source.frame == frame else { return nil }
+        let scale = min(1, 2048 / max(frame.width, frame.height))
+        let config = SCStreamConfiguration()
+        config.showsCursor = false
+        config.scalesToFit = true
+        config.ignoreShadowsSingleWindow = true
+        config.width = max(1, Int(frame.width * scale))
+        config.height = max(1, Int(frame.height * scale))
+        guard let image = try? await SCScreenshotManager.captureImage(
+            contentFilter: SCContentFilter(desktopIndependentWindow: source), configuration: config),
+            !IsSecureEventInputEnabled(), window.permittedRect == frame else { return nil }
+        var pixels = [UInt8](repeating: 0, count: image.width * image.height * 4)
+        let drawn = pixels.withUnsafeMutableBytes { bytes -> Bool in
+            guard let context = CGContext(
+                data: bytes.baseAddress, width: image.width, height: image.height, bitsPerComponent: 8,
+                bytesPerRow: image.width * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return false }
+            context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+            return true
+        }
+        return drawn ? Backdrop(frame: frame, width: image.width, height: image.height, pixels: pixels) : nil
+    }
+}
+
+/// A place for the signature next to the marks and clear of all of them, empty when there is one.
+private func signaturePlacement(_ size: CGSize, by marks: [CGRect], avoiding drawn: [CGRect], in clip: CGRect,
+                                plain: (CGRect) -> Bool) -> CGRect? {
+    let gap: CGFloat = 4
+    let room = CGRect(x: clip.minX + gap, y: clip.minY + 28, width: clip.width - 2 * gap, height: clip.height - 28 - gap)
+    guard room.width >= size.width, room.height >= size.height else { return nil }
+    let right = room.maxX - size.width
+    let near = marks.flatMap { mark in
+        [mark.minY - gap - size.height, mark.maxY + gap].flatMap { y in
+            [mark.minX, mark.maxX - size.width].map { CGPoint(x: min(max($0, room.minX), right), y: y) }
+        }
+    }
+    let beside = marks.flatMap { mark in
+        [mark.minX - gap - size.width, mark.maxX + gap].map { CGPoint(x: $0, y: mark.midY - size.height / 2) }
+    }
+    let corners = [room.minY, room.maxY - size.height].flatMap { y in [room.minX, right].map { CGPoint(x: $0, y: y) } }
+    let boxes = (near + beside + corners).map { CGRect(origin: $0, size: size) }.filter { box in
+        room.contains(box) && !drawn.contains { $0.intersects(box) }
+    }
+    return boxes.first(where: plain) ?? boxes.first
 }
 
 private final class AnimationCompletion: NSObject, CAAnimationDelegate {
@@ -314,7 +463,15 @@ private final class Display {
     private let inkLayer: CALayer
     private let numberLayer: CALayer
     private var annotationTimers: [DispatchWorkItem] = []
-    private var inkEntries: [InkEntry] = []
+    private var inkEntries: [InkEntry] = [] {
+        didSet {
+            guard inkEntries.isEmpty else { return }
+            signature?.removeFromSuperlayer()
+            signature = nil
+        }
+    }
+    /// Who drew it. One for everything in sight, for as long as any of it is there.
+    private var signature: CALayer?
     private var hintLayer: CALayer?
     let global: CGRect
     let screenId: CGDirectDisplayID
@@ -504,53 +661,88 @@ private final class Display {
         (parent ?? canvas).addSublayer(layer)
     }
 
-    private func looseInkText(_ title: String, frame: CGRect, size: CGFloat, parent: CALayer) {
-        let paragraph = NSMutableParagraphStyle()
-        paragraph.alignment = .natural
-        let layer = CATextLayer()
+    private func inkWords(_ title: String, size: CGFloat, color: NSColor) -> NSAttributedString {
+        NSAttributedString(string: title, attributes: [
+            .font: NSFont.systemFont(ofSize: size, weight: .semibold), .foregroundColor: color,
+        ])
+    }
+
+    /// Solid words over their halo, drawn at the resolution of this screen.
+    private func inkText(_ title: String, in box: CGRect, size: CGFloat, tone: InkTone, parent: CALayer) {
+        let rim: CGFloat = 2
+        let frame = box.insetBy(dx: -3 * rim, dy: -3 * rim).integral
+        guard let context = CGContext(
+            data: nil, width: Int(frame.width * scale), height: Int(frame.height * scale), bitsPerComponent: 8,
+            bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return }
+        context.scaleBy(x: scale, y: -scale)
+        context.translateBy(x: -frame.minX, y: -frame.maxY)
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = NSGraphicsContext(cgContext: context, flipped: true)
+        let halo = inkWords(title, size: size, color: tone.halo)
+        context.saveGState()
+        context.setAlpha(tone.opacity)
+        context.setShadow(offset: .zero, blur: rim * scale, color: tone.halo.cgColor)
+        context.beginTransparencyLayer(auxiliaryInfo: nil)
+        for turn in 0..<16 {
+            let angle = CGFloat(turn) * .pi / 8
+            halo.draw(with: box.offsetBy(dx: rim * cos(angle), dy: rim * sin(angle)),
+                      options: .usesLineFragmentOrigin, context: nil)
+        }
+        context.endTransparencyLayer()
+        context.restoreGState()
+        inkWords(title, size: size, color: tone.ink).draw(with: box, options: .usesLineFragmentOrigin, context: nil)
+        NSGraphicsContext.restoreGraphicsState()
+        let layer = CALayer()
         layer.frame = frame
         layer.contentsScale = scale
-        layer.isWrapped = true
-        layer.alignmentMode = .natural
-        layer.string = NSAttributedString(string: title, attributes: [
-            .font: NSFont.systemFont(ofSize: size, weight: .semibold),
-            .paragraphStyle: paragraph,
-            .foregroundColor: cream,
-            .strokeColor: night,
-            .strokeWidth: -4,
-        ])
+        layer.contents = context.makeImage()
         parent.addSublayer(layer)
     }
 
-    private func naturalStroke(_ path: CGPath, in parent: CALayer) {
-        let contrast = NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast
-        let edge = shape(path, night, contrast ? 7 : 5, parent: parent)
-        let line = shape(path, cream, contrast ? 3 : 2.5, parent: parent)
-        for layer in [edge, line] {
+    /// The color between two fine dark lines, the same on arrows, outlines and numbers.
+    private func inkStroke(_ path: CGPath, _ color: NSColor, _ width: CGFloat, animated: Bool, parent: CALayer) {
+        let core = increaseContrast ? width + 1 : width
+        let lines = [shape(path, night, core + 2 * inkEdge, parent: parent), shape(path, color, core, parent: parent)]
+        guard animated else { return }
+        for layer in lines {
             let animation = CABasicAnimation(keyPath: reduced ? "opacity" : "strokeEnd")
             animation.fromValue = 0
             animation.toValue = 1
-            animation.duration = reduced ? Motion.fade : 0.28
+            animation.duration = reduced ? Motion.fade : Motion.entrance
             layer.add(animation, forKey: "annotationDraw")
         }
     }
 
-    private func inkSignature(near mark: CGRect, in clip: CGRect, avoiding arrows: [CGRect], parent: CALayer) -> Bool {
-        let width: CGFloat = 64
-        guard clip.width >= width + 8, clip.height >= 48 else { return false }
-        let room = CGRect(x: clip.minX + 4, y: clip.minY + 28,
-                          width: clip.width - 8, height: clip.height - 32)
-        let x = min(max(mark.minX, room.minX), room.maxX - width)
-        let positions = [x] + arrows.flatMap { [$0.minX - width - 2, $0.maxX + 2] } +
-            [room.minX, room.maxX - width]
-        let rows = [mark.minY - 18, mark.maxY + 3, room.minY]
-        let boxes = rows.flatMap { y in positions.map { CGRect(x: $0, y: y, width: width, height: 16) } }
-        guard let box = boxes.first(where: { box in
-            room.contains(box) && !mark.intersects(box) && !arrows.contains(where: { $0.intersects(box) })
-        }) else { return false }
-        let pip = CGRect(x: box.minX, y: box.minY + 5, width: 5, height: 5)
-        _ = shape(CGPath(ellipseIn: pip, transform: nil), night, 1, fill: orange, parent: parent)
-        looseInkText("Skyberga", frame: box.insetBy(dx: 8, dy: 0), size: 10, parent: parent)
+    private var increaseContrast: Bool { NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast }
+    private var inkEdge: CGFloat { increaseContrast ? 2 : 0.75 }
+
+    private func sign(_ marks: [CGRect], in clip: CGRect, over look: (CGRect) -> InkGround?) -> Bool {
+        let drawn = inkEntries.map(\.bounds)
+        if let signature {
+            if !drawn.contains(where: { $0.intersects(signature.frame) }) { return true }
+            signature.removeFromSuperlayer()
+            self.signature = nil
+        }
+        let name = "Skyberga"
+        let words = inkWords(name, size: 11, color: night).size()
+        let size = CGSize(width: ceil(words.width) + 13, height: 16)
+        guard let box = signaturePlacement(size, by: marks, avoiding: drawn, in: clip,
+                                           plain: { look($0)?.plain == true }) else { return false }
+        let layer = CALayer()
+        layer.frame = box
+        layer.contentsScale = scale
+        let fruit = CGRect(x: 1, y: 5, width: 8, height: 8)
+        let leaf = CGMutablePath()
+        leaf.move(to: CGPoint(x: 5, y: 5))
+        leaf.addQuadCurve(to: CGPoint(x: 10, y: 1.5), control: CGPoint(x: 5.5, y: 1))
+        leaf.addQuadCurve(to: CGPoint(x: 5, y: 5), control: CGPoint(x: 9.5, y: 5))
+        _ = shape(CGPath(ellipseIn: fruit, transform: nil), night, 1, fill: orange, parent: layer)
+        _ = shape(leaf, night, 0.5, fill: green, parent: layer)
+        inkText(name, in: CGRect(x: 13, y: 1, width: size.width - 13, height: 15), size: 11,
+                tone: InkTone(over: look(box)), parent: layer)
+        inkLayer.addSublayer(layer)
+        signature = layer
         return true
     }
 
@@ -867,7 +1059,7 @@ private final class Display {
         return removed
     }
 
-    func applyInk(_ ops: [InkWireOp], within window: CGRect) -> (drawnIds: [String], erased: Int, cleared: Int) {
+    func applyInk(_ ops: [InkWireOp], within window: CGRect, over backdrop: Backdrop?) -> (drawnIds: [String], erased: Int, cleared: Int) {
         var drawnIds: [String] = []
         var erased = 0
         var cleared = 0
@@ -875,14 +1067,10 @@ private final class Display {
         let localRect: (CGRect) -> CGRect = { CGRect(x: $0.minX - self.global.minX, y: $0.minY - self.global.minY, width: $0.width, height: $0.height) }
         let clipped = localRect(window).intersection(inkLayer.bounds)
         guard !clipped.isNull && !clipped.isEmpty else { return ([], 0, 0) }
-        let arrowBounds: [CGRect] = ops.compactMap { op in
-            guard op.op == "arrow", let x1 = op.x1, let y1 = op.y1,
-                  let x2 = op.x2, let y2 = op.y2 else { return nil }
-            let a = localPt(CGPoint(x: x1, y: y1))
-            let b = localPt(CGPoint(x: x2, y: y2))
-            return CGRect(x: min(a.x, b.x), y: min(a.y, b.y),
-                          width: abs(a.x - b.x), height: abs(a.y - b.y)).insetBy(dx: -22, dy: -22)
+        let look: (CGRect) -> InkGround? = {
+            backdrop?.look(at: $0.offsetBy(dx: self.global.minX, dy: self.global.minY))
         }
+        var words: [CGRect] = []
 
         CATransaction.begin()
         CATransaction.setDisableActions(true)
@@ -932,7 +1120,7 @@ private final class Display {
                 return false
             }
 
-            let guided = op.presentation == "guide"
+            let guided = op.presentation == "guide" || op.presentation == "written-guide"
             let color = op.presentation == nil ? inkColor(from: op.color) : orange
             let lineWidth = min(max(op.width ?? 3, 1), 24)
             let group = CALayer()
@@ -945,23 +1133,20 @@ private final class Display {
                 guard let r = op.rect, r.valid else { continue }
                 let f = localRect(r.rect)
                 entryBounds = f
-                if guided { naturalStroke(round(f, 8), in: group) }
-                else { _ = shape(round(f, 8), color, lineWidth, parent: group) }
+                inkStroke(round(f, 8), color, lineWidth, animated: guided, parent: group)
                 if let lbl = op.label { drawInkPill(lbl, at: CGPoint(x: f.minX, y: max(4, f.minY - 26)), color: color, parent: group) }
             case "ellipse":
                 guard let r = op.rect, r.valid else { continue }
                 let f = localRect(r.rect)
                 entryBounds = f
-                let path = CGPath(ellipseIn: f, transform: nil)
-                if guided { naturalStroke(path, in: group) }
-                else { _ = shape(path, color, lineWidth, parent: group) }
+                inkStroke(CGPath(ellipseIn: f, transform: nil), color, lineWidth, animated: guided, parent: group)
                 if let lbl = op.label { drawInkPill(lbl, at: CGPoint(x: f.minX, y: max(4, f.minY - 26)), color: color, parent: group) }
             case "circle":
                 guard let x = op.x, let y = op.y, let r = op.r, x.isFinite, y.isFinite, r.isFinite, r > 0 else { continue }
                 let c = localPt(CGPoint(x: x, y: y))
                 let f = CGRect(x: c.x - r, y: c.y - r, width: r * 2, height: r * 2)
                 entryBounds = f
-                _ = shape(CGPath(ellipseIn: f, transform: nil), color, lineWidth, fill: color.withAlphaComponent(0.10), parent: group)
+                inkStroke(CGPath(ellipseIn: f, transform: nil), color, lineWidth, animated: guided, parent: group)
                 if let lbl = op.label { drawInkPill(lbl, at: CGPoint(x: f.minX, y: max(4, f.minY - 26)), color: color, parent: group) }
             case "line":
                 guard let x1 = op.x1, let y1 = op.y1, let x2 = op.x2, let y2 = op.y2 else { continue }
@@ -969,10 +1154,13 @@ private final class Display {
                 let path = CGMutablePath()
                 path.move(to: p1); path.addLine(to: p2)
                 entryBounds = path.boundingBox.insetBy(dx: -lineWidth, dy: -lineWidth)
-                _ = shape(path, color, lineWidth, parent: group)
+                inkStroke(path, color, lineWidth, animated: guided, parent: group)
             case "arrow":
                 guard let x1 = op.x1, let y1 = op.y1, let x2 = op.x2, let y2 = op.y2 else { continue }
-                let p1 = localPt(CGPoint(x: x1, y: y1)), p2 = localPt(CGPoint(x: x2, y: y2))
+                let p1 = localPt(CGPoint(x: x1, y: y1)), end = localPt(CGPoint(x: x2, y: y2))
+                // A short breath between the tip and the outline it points at.
+                let breath = guided ? 3 / max(1, hypot(end.x - p1.x, end.y - p1.y)) : 0
+                let p2 = CGPoint(x: end.x + (p1.x - end.x) * breath, y: end.y + (p1.y - end.y) * breath)
                 let path = CGMutablePath()
                 path.move(to: p1)
                 let mid = CGPoint(x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2)
@@ -982,14 +1170,12 @@ private final class Display {
                 let ctrl = op.straight == true ? mid : CGPoint(x: mid.x - dy * bow / length, y: mid.y + dx * bow / length)
                 if op.straight == true { path.addLine(to: p2) } else { path.addQuadCurve(to: p2, control: ctrl) }
                 let angle = atan2(p2.y - ctrl.y, p2.x - ctrl.x)
-                let head: CGFloat = max(10, lineWidth * 3.2)
-                path.move(to: p2)
-                path.addLine(to: CGPoint(x: p2.x - head * cos(angle - 0.45), y: p2.y - head * sin(angle - 0.45)))
-                path.move(to: p2)
-                path.addLine(to: CGPoint(x: p2.x - head * cos(angle + 0.45), y: p2.y - head * sin(angle + 0.45)))
+                let head: CGFloat = max(13, lineWidth * 4)
+                path.move(to: CGPoint(x: p2.x - head * cos(angle - 0.55), y: p2.y - head * sin(angle - 0.55)))
+                path.addLine(to: p2)
+                path.addLine(to: CGPoint(x: p2.x - head * cos(angle + 0.55), y: p2.y - head * sin(angle + 0.55)))
                 entryBounds = path.boundingBox.insetBy(dx: -lineWidth, dy: -lineWidth)
-                if guided { naturalStroke(path, in: group) }
-                else { _ = shape(path, color, lineWidth, parent: group) }
+                inkStroke(path, color, lineWidth, animated: guided, parent: group)
                 if let lbl = op.label { drawInkPill(lbl, at: CGPoint(x: p1.x, y: max(4, p1.y - 24)), color: color, parent: group) }
             case "stroke", "pen", "marker":
                 guard let pts = op.points, pts.count >= 2, pts.allSatisfy(\.valid) else { continue }
@@ -1010,10 +1196,11 @@ private final class Display {
             case "step":
                 guard let x = op.x, let y = op.y, let k = op.k else { continue }
                 let p = localPt(CGPoint(x: x, y: y))
-                let badge = CGRect(x: p.x - 13, y: p.y - 13, width: 26, height: 26)
+                let badge = CGRect(x: p.x - 11, y: p.y - 11, width: 22, height: 22)
                 entryBounds = badge
-                _ = shape(round(badge, 13), night, guided ? 0 : 1.5, fill: color, parent: group)
-                text(String(k), frame: badge.insetBy(dx: 1, dy: 4), color: night, size: 13, parent: group)
+                let disk = badge.insetBy(dx: inkEdge / 2, dy: inkEdge / 2)
+                _ = shape(round(disk, disk.width / 2), night, inkEdge, fill: color, parent: group)
+                text(String(k), frame: badge.insetBy(dx: 1, dy: 2.5), color: night, size: 13, parent: group)
                 if let lbl = op.label { drawInkPill(lbl, at: CGPoint(x: badge.maxX + 6, y: badge.minY), color: color, parent: group) }
             case "label":
                 guard let x = op.x, let y = op.y, let txt = op.text else { continue }
@@ -1023,11 +1210,15 @@ private final class Display {
                 guard let x = op.x, let y = op.y, let txt = op.text else { continue }
                 let p = localPt(CGPoint(x: x, y: y))
                 let width = min(340, clipped.maxX - p.x - 12)
-                let lines = min(3, max(1, Int(ceil(CGFloat(txt.count * 10) / max(1, width)))))
-                let box = CGRect(x: p.x, y: p.y, width: width, height: CGFloat(lines * 24 + 4))
-                guard width >= 60, clipped.contains(box) else { continue }
+                guard width >= 60 else { continue }
+                let used = inkWords(txt, size: 18, color: night).boundingRect(
+                    with: CGSize(width: width, height: clipped.height), options: .usesLineFragmentOrigin, context: nil).size
+                let box = CGRect(x: p.x, y: p.y, width: width, height: max(28, ceil(used.height)))
+                guard clipped.contains(box) else { continue }
                 entryBounds = box
-                looseInkText(txt, frame: box, size: 18, parent: group)
+                words.append(box)
+                let under = CGRect(origin: box.origin, size: used).insetBy(dx: -2, dy: -2)
+                inkText(txt, in: box, size: 18, tone: InkTone(over: look(under)), parent: group)
             case "card", "answer":
                 guard let x = op.x, let y = op.y, let txt = op.text else { continue }
                 let p = localPt(CGPoint(x: x, y: y))
@@ -1052,7 +1243,6 @@ private final class Display {
             default: continue
             }
 
-            if drawnIds.isEmpty && !inkSignature(near: entryBounds, in: clipped, avoiding: arrowBounds, parent: group) { continue }
             let mask = CAShapeLayer()
             mask.path = CGPath(rect: clipped, transform: nil)
             group.mask = mask
@@ -1071,6 +1261,13 @@ private final class Display {
             }
             inkEntries.append(entry)
             drawnIds.append(entryId)
+        }
+        let fresh = inkEntries.filter { drawnIds.contains($0.id) }
+        if !fresh.isEmpty && !sign(words + fresh.map(\.bounds), in: clipped, over: look) {
+            // Nobody could tell who drew it.
+            fresh.forEach { $0.timer?.cancel(); $0.layer.removeFromSuperlayer() }
+            inkEntries.removeAll { drawnIds.contains($0.id) }
+            drawnIds.removeAll()
         }
         CATransaction.commit()
         if !inkEntries.isEmpty { panel.orderFrontRegardless() }
@@ -1123,8 +1320,11 @@ private final class Overlay {
     private var hintTimer: Timer?
     private var inkWatch: (id: String, window: InkWindow, observer: AXObserver, expiry: TimeInterval)?
     private var inkInput: Any?
+    private var inkSource: SCWindow?
+    private var inkPaint: (id: Int, draw: (Backdrop?) -> Void)?
 
     func invalidateInk() {
+        inkSource = nil
         if let inkInput { NSEvent.removeMonitor(inkInput); self.inkInput = nil }
         guard let watch = inkWatch else { return }
         inkWatch = nil
@@ -1170,7 +1370,42 @@ private final class Overlay {
         inkInput = NSEvent.addGlobalMonitorForEvents(matching: [.scrollWheel, .keyDown]) { [weak self] event in
             if event.type == .scrollWheel || event.keyCode == 53 { self?.invalidateInk() }
         }
+        Task { @MainActor [weak self] in
+            let source = await Backdrop.source(window)
+            if self?.inkWatch?.id == id { self?.inkSource = source }
+        }
         return true
+    }
+
+    /// Draws once the place is seen, or after half a second without it: the halo does not depend on it.
+    private func lookThenPaint(_ id: Int, _ window: InkWindow, _ draw: @escaping (Backdrop?) -> Void) {
+        inkPaint = (id, draw)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in self?.paintInk(id, over: nil) }
+        Task { @MainActor [weak self] in
+            let backdrop = await Backdrop.read(window, from: self?.inkSource)
+            self?.paintInk(id, over: backdrop)
+        }
+    }
+
+    private func paintInk(_ id: Int, over backdrop: Backdrop?) {
+        guard let paint = inkPaint, paint.id == id else { return }
+        inkPaint = nil
+        paint.draw(backdrop)
+    }
+
+    private func drawInk(_ command: Command, over backdrop: Backdrop?) {
+        let target = displays.first { String($0.screenId) == command.displayId }
+        if let target, let watch = inkWatch, watch.id == command.inkFrameId,
+           watch.expiry > ProcessInfo.processInfo.systemUptime,
+           let window = watch.window.permittedRect {
+            let res = target.applyInk(command.inkOps ?? [], within: window, over: backdrop)
+            if let inkId = command.inkId {
+                send(["inkAck": inkId, "ok": true, "drawnIds": res.drawnIds, "erased": res.erased, "cleared": res.cleared])
+            }
+        } else if let inkId = command.inkId {
+            invalidateInk()
+            send(["inkAck": inkId, "ok": false, "drawnIds": [], "erased": 0, "cleared": 0])
+        }
     }
 
     func rebuild() {
@@ -1243,19 +1478,10 @@ private final class Overlay {
             if let inkId = command.inkId { send(["inkAck": inkId, "ok": ok]) }
             return
         case "ink":
-            let ops = command.inkOps ?? []
-            let target = displays.first { String($0.screenId) == command.displayId }
-            if let target, let watch = inkWatch, watch.id == command.inkFrameId,
-               watch.expiry > ProcessInfo.processInfo.systemUptime,
-               let window = watch.window.permittedRect {
-                let res = target.applyInk(ops, within: window)
-                if let inkId = command.inkId {
-                    send(["inkAck": inkId, "ok": true, "drawnIds": res.drawnIds, "erased": res.erased, "cleared": res.cleared])
-                }
-            } else if let inkId = command.inkId {
-                invalidateInk()
-                send(["inkAck": inkId, "ok": false, "drawnIds": [], "erased": 0, "cleared": 0])
-            }
+            let draws = command.inkOps?.contains { $0.op != "clear" && $0.op != "erase" } == true
+            if draws, let inkId = command.inkId, let watch = inkWatch, watch.id == command.inkFrameId {
+                lookThenPaint(inkId, watch.window) { [weak self] in self?.drawInk(command, over: $0) }
+            } else { drawInk(command, over: nil) }
             return
         case "numbers":
             let values = command.numbers ?? []
@@ -1364,6 +1590,38 @@ private let decodedClearInk = try JSONDecoder().decode(Command.self, from: JSONS
 ]))
 precondition(decodedClearInk.op == "clearInk" && decodedClearInk.reason == "user")
 precondition(inkColor(from: "#FF0000").redComponent > 0.9)
+for value in 0...255 {
+    let gray = SIMD3(repeating: Double(value) / 255)
+    let tone = InkTone(over: InkGround(light: luminance(gray), low: gray, high: gray))
+    precondition(InkTone.contrast(tone.ink, tone.halo, tone.opacity, over: gray) >= 4.5)
+    for (ink, halo) in [(night, white), (cream, night)] {
+        precondition(InkTone.contrast(ink, halo, InkTone.firm, over: gray) >= 4.5)
+    }
+}
+private let photo = InkTone(over: InkGround(light: 0.5, low: SIMD3(repeating: 0), high: SIMD3(repeating: 1)))
+precondition(photo.ink === night && InkTone.contrast(photo.ink, photo.halo, photo.opacity, over: SIMD3(repeating: 0)) >= 4.5)
+precondition(InkTone(over: InkGround(light: 0, low: SIMD3(repeating: 0), high: SIMD3(repeating: 0))).ink === cream)
+precondition(InkTone(over: nil).opacity == InkTone.firm)
+private let halves = Backdrop(frame: CGRect(x: 10, y: 20, width: 4, height: 2), width: 4, height: 2,
+                              pixels: [UInt8]((0..<8).flatMap { $0 % 4 < 2 ? [0, 0, 0, 255] : [255, 255, 255, 255] }))
+precondition(halves.look(at: CGRect(x: 10, y: 20, width: 2, height: 2))?.light == 0)
+precondition(halves.look(at: CGRect(x: 12, y: 20, width: 2, height: 2))?.plain == true)
+precondition(halves.look(at: CGRect(x: 11, y: 20, width: 2, height: 2))?.plain == false)
+precondition(halves.look(at: CGRect(x: 90, y: 20, width: 2, height: 2)) == nil)
+let signatureSize = CGSize(width: 64, height: 16)
+let signatureClip = CGRect(x: 0, y: 0, width: 390, height: 205)
+let signatureMarks = [CGRect(x: 259, y: 151, width: 107, height: 40), CGRect(x: 292, y: 52, width: 26, height: 93)]
+private func testSignature(_ marks: [CGRect], in clip: CGRect, plain: (CGRect) -> Bool = { _ in true }) -> CGRect? {
+    signaturePlacement(signatureSize, by: marks, avoiding: marks, in: clip, plain: plain)
+}
+precondition(testSignature(signatureMarks, in: signatureClip).map { box in
+    signatureClip.contains(box) && !signatureMarks.contains { $0.intersects(box) }
+} == true)
+precondition(testSignature(signatureMarks, in: signatureClip) { $0.minX < 100 }.map { $0.minX < 100 } == true)
+precondition(testSignature(signatureMarks, in: signatureClip) { _ in false } != nil)
+precondition(testSignature([], in: CGRect(x: 0, y: 0, width: 60, height: 200)) == nil)
+precondition(testSignature([signatureClip], in: signatureClip) == nil)
+print("Skyberga overlay ink contrast and signature checks passed")
 print("Skyberga overlay ink decode and palette checks passed")
 print("Skyberga overlay discards expired geometry after a delayed main queue")
 print("Skyberga point badge and drag-region checks passed")
