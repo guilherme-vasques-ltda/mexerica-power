@@ -88,12 +88,11 @@ export async function createBox(
   const account: BoxAccountRef = { teamId, ...(accountId ? { accountId } : {}) }
   const size = await boxSize(vcpus, account)
   const deviceId = randomUUID()
-  // vCPUs are recorded only where they count against the team's limit.
   const registration = {
     deviceId,
     label,
     platform: 'linux',
-    allowLocalExec: true,
+    allowLocalExec: Boolean(accountId),
     box: {
       provider: 'instabox' as const,
       ...account,

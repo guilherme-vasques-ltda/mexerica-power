@@ -14,6 +14,7 @@ import {
 import { tunnelBus } from '@/lib/agent/devices/local-runtime/bus'
 import { noteBoxEviction } from '@/lib/agent/devices/box-instabox-state'
 import { noteBoxPresence } from '@/lib/agent/devices/box-usage-history'
+import { boxConnected } from '@/mexerica/sleep-review/store'
 import { attachRuntimeTunnel } from '@/lib/agent/devices/local-runtime/holder'
 import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence'
 import { DEVICE_CREDENTIAL_PREFIX } from '@/lib/agent/devices/join-tokens'
@@ -31,6 +32,7 @@ import { AppError } from '@/lib/errors'
 import { requestOrigin } from '@/lib/request-origin'
 import { getTeamMembers } from '@/lib/identity'
 import { logError } from '@/lib/observability'
+import { permitsManagedBrowserStream } from '@/mexerica/managed-browser/policy'
 import { wakeComputerWaits } from '@/mexerica/computer-wait/delivery'
 import { returnFromPi } from '@/mexerica/engine/pi-return'
 import { piOnFor } from '@/mexerica/engine/pi-switch'
@@ -124,6 +126,14 @@ export function defaultDependencies(): DeviceRuntimeRouteDependencies {
         void noteBoxPresence(userId, deviceId, getAgentDevice)
         void presenceChanged(userId, deviceId, online).catch(() => undefined)
         if (online) {
+          void boxConnected(deviceId).catch((error: unknown) => {
+            logError(
+              'mexerica.sleep_review.presence_failed',
+              error,
+              { device_id: deviceId },
+              'warn',
+            )
+          })
           void deliverWaitingAnswersOn(onDevice(userId, deviceId))
           // Mexerica (MEP-796): sends held for this computer look at their queue again.
           void wakeComputerWaits(userId, deviceId)
@@ -256,11 +266,13 @@ export function createDeviceRuntimeRoutes(
     authorization: string | undefined,
     userId: string,
     deviceId: string,
-  ): Promise<void> {
+  ): Promise<AgentDevice> {
     const device = await deps.getAgentDevice(userId, deviceId)
 
     if (!device || (device.box && !authorization?.startsWith(`Bearer ${DEVICE_CREDENTIAL_PREFIX}`)))
       throw new AppError(404, 'device_not_found', 'Device is not registered')
+
+    return device
   }
 
   // Connecting only makes the computer reachable; only its owner can open streams on it.
@@ -268,7 +280,8 @@ export function createDeviceRuntimeRoutes(
     const userId = c.get('userId')
     const { deviceId } = c.req.valid('param')
 
-    await requireOwnDevice(c.req.header('Authorization'), userId, deviceId)
+    const device = await requireOwnDevice(c.req.header('Authorization'), userId, deviceId)
+
     if (c.req.header('upgrade')?.toLowerCase() !== 'websocket')
       throw new AppError(426, 'upgrade_required', 'Connect with a WebSocket')
     // An app that was taken over asks back with ?reclaim=1; it gets the computer
@@ -292,6 +305,8 @@ export function createDeviceRuntimeRoutes(
         deviceId,
         {
           ...deps.holder,
+          permitsPurpose: (teamId, purpose, internalExec) =>
+            permitsManagedBrowserStream(device, teamId, purpose, internalExec),
           pi,
           // Seen from where this connection came from.
           ...(recordAgents

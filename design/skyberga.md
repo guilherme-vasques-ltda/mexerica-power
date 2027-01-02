@@ -1,5 +1,7 @@
 # Skyberga e Live no computador
 
+Em servidores que liberam **IA da Skyberga**, mostrar uma escolha entre **Rápida** e **IA do Agente** em Configurações › Skyberga. A linha **Em uso** apresenta a IA efetiva, sem tratar a preferência como permissão para abrir uma conexão ou usar uma chave. Quando a preferência é Rápida e não há uma opção aprovada, mostrar **Usando a IA do Agente: não há uma IA rápida disponível.** A escolha não aparece em servidores que ainda não a oferecem, não governa a conexão de Voz e não muda as perguntas antes de enviar, pagar ou apagar.
+
 Parte do design system. Princípios, cores e checklist: [DESIGN.md](../DESIGN.md).
 
 ## Mostrar na tela

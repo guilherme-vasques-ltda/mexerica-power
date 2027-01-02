@@ -4,6 +4,7 @@
 // team's whole current use: a missed change is corrected by the next one, and
 // the chart is a step function with no timer behind it.
 import { config } from '@/config'
+import { sleepSavings } from '@/mexerica/sleep-review/store'
 import { QUOTA_HISTORY_RANGES } from '@/lib/claude-code-preview/runtime-quota-history'
 import { db } from '@/lib/db'
 import { logError } from '@/lib/observability'
@@ -145,7 +146,7 @@ export async function listBoxUsageHistory(
 ) {
   const { hours, bucketMinutes } = QUOTA_HISTORY_RANGES[range]
   const from = nowMs - hours * 3_600_000
-  const [prior, rows, live] = await Promise.all([
+  const [prior, rows, live, sleepReviews] = await Promise.all([
     samples()
       .find({ teamId, at: { $lt: new Date(from) } })
       .sort({ at: -1 })
@@ -157,6 +158,7 @@ export async function listBoxUsageHistory(
       .toArray(),
     // An instabox outage carries the last reading to now instead of failing the chart.
     readBoxUsage(teamId).catch(() => null),
+    sleepSavings(teamId, new Date(from), new Date(nowMs)),
   ])
 
   return {
@@ -164,5 +166,6 @@ export async function listBoxUsageHistory(
     from: new Date(from).toISOString(),
     to: new Date(nowMs).toISOString(),
     points: stepSeries(prior, rows, { from, to: nowMs, bucketMinutes }, live),
+    sleepReviews,
   }
 }

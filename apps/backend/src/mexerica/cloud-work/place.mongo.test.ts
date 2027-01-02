@@ -399,19 +399,22 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('work sent to the cloud', () => {
     expect(await canOpenDevice(userId, deviceId, userId, teamId)).toBe(true)
     expect(await canOpenDevice(userId, deviceId, userId, other)).toBe(false)
     const presence = { get: async () => ({ status: { desktopOpen: true, desktops: [] } }) }
+    let opens = 0
     const open = (team: string) =>
       openRuntimeDesktop(
         team,
         userId,
         { runtimeId },
-        { presence: presence as never, open: (async () => 7) as never },
+        { presence: presence as never, open: (async () => ++opens) as never },
       ).then(
         ({ display }) => display,
         (error: { status: number }) => error.status,
       )
 
-    expect(await open(teamId)).toBe(7)
+    // A person can send work, but even the owner cannot open the cloud desktop.
+    expect(await open(teamId)).toBe(404)
     expect(await open(other)).toBe(404)
+    expect(opens).toBe(0)
   })
 
   test('a late join of a machine that ended leaves the new one its credential', async () => {

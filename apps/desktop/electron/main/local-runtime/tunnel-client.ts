@@ -308,8 +308,20 @@ export class RuntimeTunnelClient {
     }
   }
 
-  private open({ s, purpose, provider = 'claude-code', instanceId, binary }: OpenFrame): void {
+  private open({
+    s,
+    purpose,
+    provider = 'claude-code',
+    instanceId,
+    binary,
+    internalExec,
+  }: OpenFrame): void {
     if (this.streams.has(s) || this.instanceStreams.has(s)) return
+    if (purpose === 'exec' && this.deps.internalExecOnly && internalExec !== true) {
+      this.send({ t: 'close', s, reason: 'Unsupported local operation' })
+
+      return
+    }
     const embedded =
       (provider as string) === 'mexerica-engine' ||
       (typeof instanceId === 'string' && instanceId.startsWith('engine-'))

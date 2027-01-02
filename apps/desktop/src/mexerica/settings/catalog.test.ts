@@ -8,10 +8,10 @@ import { withManagementSettings } from '../admin/settings-nav.ts'
 import { ACTION_APPROVAL_SECTION } from '../approval-default/mode.ts'
 import { withConnectAiSettings } from '../connect-ai/settings-nav.ts'
 import { withDeviceAppsSettings } from '../device-apps/settings-nav.ts'
+import { withImageSettings } from '../images/settings-nav.ts'
 import { OUTSIDE_CHECK_SECTION, withOutsideCheckSettings } from '../outside-check/settings-nav.ts'
 import { BOT_REACTIONS_SECTION, withReactionSettings } from '../reactions/settings-nav.ts'
 import { withResearchSettings } from '../research/settings-nav.ts'
-import { withImageSettings } from '../images/settings-nav.ts'
 import { withVoiceSettings } from '../voice/settings-nav.ts'
 
 import {

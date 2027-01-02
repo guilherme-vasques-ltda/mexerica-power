@@ -68,6 +68,7 @@ let redisOn = true
 let members = new Set([USER])
 const turns: { sessionId: string; messageId: string; text: string; speaksIn?: string }[] = []
 const started: { botId: string; taskId: string; prompt: string }[] = []
+const wakeMarks: { messageId: string; bergaWake: unknown }[] = []
 const stopped: string[] = []
 const routes: { botId: string; key: string; locale: string }[] = []
 const released: string[] = []
@@ -89,7 +90,11 @@ useThreadRuntime({
   setThreadModel: () => Promise.resolve({}),
 })
 useConversationTurn({
-  executeConversationTurn: (data, _target, text) => {
+  executeConversationTurn: (data, _target, text, _source, metadata) => {
+    wakeMarks.push({
+      messageId: data.messageId,
+      bergaWake: (metadata as { bergaWake?: unknown } | undefined)?.bergaWake,
+    })
     turns.push({
       ...(data.speaksIn ? { speaksIn: data.speaksIn } : {}),
       sessionId: data.targetSessionId,
@@ -195,7 +200,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA dispatch', () => {
   beforeEach(async () => {
     redisOn = true
     members = new Set([USER])
-    for (const list of [turns, started, stopped, routes, released]) list.length = 0
+    for (const list of [turns, wakeMarks, started, stopped, routes, released]) list.length = 0
     for (const name of ['agent_conversations', 'agent_task_reports', 'auto_mode_authorizations'])
       await db()
         .collection(name)
@@ -1256,6 +1261,35 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA dispatch', () => {
     ])
     expect(turns[0]!.text).toContain('Meeting booked.')
     expect((await requestOf()).status).toBe('done')
+  })
+
+  test('a result must be told, a done late step may be quiet, and a wait carries no mark', async () => {
+    const outcomes = config.mexericaBergaOutcomes
+
+    try {
+      // With outcomes off, a new report on a finished step wakes the chat again.
+      config.mexericaBergaOutcomes = false
+      await dispatchBerga(actor, 'marks', steps.slice(0, 1))
+      const { taskId } = started[0]!
+
+      await deliverTaskReport(await report(taskId, INBOX, 'done', 'Checked.'))
+      await deliverTaskReport(await report(taskId, INBOX, 'done', 'Checked again.'))
+      await deliverTaskReport(await report(taskId, INBOX, 'failed', 'It broke.'))
+      expect(wakeMarks.map(({ bergaWake }) => bergaWake)).toEqual(['tell', 'quiet', 'tell'])
+      expect(turns[1]!.text).toContain('answer exactly (no response)')
+      expect(turns[2]!.text).not.toContain('(no response)')
+
+      wakeMarks.length = 0
+      await dispatchBerga(actor, 'marks-wait', steps)
+      bergaDispatchDeps.pickRoute = () =>
+        Promise.reject(refuse('spend_ceiling', 'The ceiling was reached.'))
+      await deliverTaskReport(await report(started.at(-1)!.taskId, INBOX, 'done', 'Checked.'))
+      expect(wakeMarks).toHaveLength(1)
+      expect(wakeMarks[0]!.messageId).toStartWith('berga-ceiling-')
+      expect(wakeMarks[0]!.bergaWake).toBeUndefined()
+    } finally {
+      config.mexericaBergaOutcomes = outcomes
+    }
   })
 
   test('a standard Full Access Bot takes a step without passing that mode to its Task or descendants', async () => {
