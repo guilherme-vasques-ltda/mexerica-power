@@ -11,7 +11,11 @@ async function publishable(record: Parameters<typeof guestView>[0]) {
 
   assert.ok(view.state === 'ready')
 
-  return { view, paths: view.files.map((file) => file.path).sort(), text: JSON.stringify(view.files) }
+  return {
+    view,
+    paths: view.files.map((file) => file.path).sort(),
+    text: JSON.stringify(view.files),
+  }
 }
 
 for (const edit of ['', 'one more line\n'])
@@ -116,12 +120,21 @@ test('links, nested repositories and deleted content are not sent', async (t) =>
   await write(site, { 'vendor/file.txt': 'hello\n' })
   git(path.join(site, 'vendor'), 'init', '-b', 'main')
   git(path.join(site, 'vendor'), 'add', '.')
-  git(path.join(site, 'vendor'), '-c', 'user.name=t', '-c', 'user.email=t@x.invalid', 'commit', '-qm', 'x')
+  git(
+    path.join(site, 'vendor'),
+    '-c',
+    'user.name=t',
+    '-c',
+    'user.email=t@x.invalid',
+    'commit',
+    '-qm',
+    'x',
+  )
   const { paths, text, view } = await publishable(record)
 
   assert.deepEqual(paths, ['old-notes.txt'])
   assert.doesNotMatch(text, /SECRET-MARK|Subproject/)
   assert.equal(view.files[0]?.status, 'deleted')
   assert.equal(view.files[0]?.patch, undefined)
-  assert.equal((await readFile(path.join(site, 'vendor/file.txt'), 'utf8')), 'hello\n')
+  assert.equal(await readFile(path.join(site, 'vendor/file.txt'), 'utf8'), 'hello\n')
 })

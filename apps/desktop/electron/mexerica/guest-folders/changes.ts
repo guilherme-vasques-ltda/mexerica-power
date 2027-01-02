@@ -19,14 +19,7 @@ const execute = promisify(execFile)
 // Keeps each command line under the Windows limit.
 const MAX_PATHSPEC_CHARS = 20_000
 const LINK_OR_SUBMODULE = new Set(['120000', '160000'])
-const DIFF = [
-  'diff',
-  '--cached',
-  '--no-ext-diff',
-  '--no-textconv',
-  '--no-color',
-  '--find-renames',
-]
+const DIFF = ['diff', '--cached', '--no-ext-diff', '--no-textconv', '--no-color', '--find-renames']
 
 export type Git = (args: string[], input?: string) => Promise<string>
 
@@ -42,11 +35,11 @@ export type Change = {
 }
 
 /**
- * Runs `use` on the copy as it is on disk, staged or not, through an index of its own: without it
+ * Runs `read` on the copy as it is on disk, staged or not, through an index of its own: without it
  * Git sees a file renamed by hand as one deleted and one new. The person's index and objects are
  * never written.
  */
-export async function withSnapshot<T>(root: string, use: (git: Git) => Promise<T>) {
+export async function withSnapshot<T>(root: string, read: (git: Git) => Promise<T>) {
   const folder = await mkdtemp(path.join(os.tmpdir(), 'mexerica-guest-'))
 
   try {
@@ -82,7 +75,7 @@ export async function withSnapshot<T>(root: string, use: (git: Git) => Promise<T
 
     await git(['add', '-A'])
 
-    return await use(git)
+    return await read(git)
   } finally {
     await rm(folder, { recursive: true, force: true })
   }
@@ -183,7 +176,6 @@ export async function readChanges(git: Git, base: string, changes: Change[]) {
   const origins = new Set(changes.flatMap((change) => (change.renamed ? [change.origin] : [])))
 
   return files.filter(
-    (file) =>
-      wanted.has(file.path) && (!file.previousPath || origins.has(file.previousPath)),
+    (file) => wanted.has(file.path) && (!file.previousPath || origins.has(file.previousPath)),
   )
 }

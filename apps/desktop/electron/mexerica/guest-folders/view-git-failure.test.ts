@@ -11,7 +11,12 @@ mock.module('../../project-workspaces/git.ts', {
   namedExports: {
     ...real,
     gitArgs: (root: string, args: string[]) =>
-      real.gitArgs(root, failing && args.includes('-U3') ? [...args.slice(0, 1), '--no-such-option', ...args.slice(1)] : args),
+      real.gitArgs(
+        root,
+        failing && args.includes('-U3')
+          ? [...args.slice(0, 1), '--no-such-option', ...args.slice(1)]
+          : args,
+      ),
   },
 })
 const { guestView } = await import('./view.ts')
