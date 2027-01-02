@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 377] -- The Skyberga wiring stays in one place. */
+/* eslint max-lines: ["error", 389] -- The Skyberga wiring stays in one place. */
 import { join } from 'node:path'
 import { app, clipboard, screen } from 'electron'
 import { abortChat } from '../../../agent/chat-abort.ts'
@@ -24,6 +24,7 @@ import { cloudAvailability } from './availability.ts'
 import { ownChats } from './window-chats.ts'
 import { REPLY_IPC, HOST_IPC } from './host-wire.ts'
 import { createPanelResults } from './panel-result.ts'
+import { createSpeech, partsOf } from './voice/speech.ts'
 import { ordinaryPage } from './browser-page.ts'
 import { createPointed } from './click-here.ts'
 import { createDecisionClient } from './decision-client.ts'
@@ -165,11 +166,22 @@ export function createDesktopSession(state: PanelState) {
 
     if (hud && !hud.isDestroyed()) hud.webContents.mainFrame.send(channel, value)
   }
+  const speech = createSpeech({
+    executable: join(root, 'skyberga-voice'),
+    allowed: () => {
+      const { enabled, quick } = values()
+
+      return enabled && (!quick || (quick.enabled && quick.voiceLocal && quick.spokenReply))
+    },
+  })
   const { chat, target } = createPanelResults({
     start: startChat,
     abort: abortChat,
     locale: activeLocaleCode,
     publish: (reply) => toPanel(REPLY_IPC, reply),
+    aloud: (answer) => {
+      speech.say(partsOf(answer, activeLocaleCode()), activeLocaleCode())
+    },
     giveBack: (text) => toPanel(HOST_IPC, { type: 'transcript', text }),
   })
   const pictures: ReturnType<typeof sessionPictures> = sessionPictures({
@@ -344,6 +356,7 @@ export function createDesktopSession(state: PanelState) {
     controller,
     work,
     hold,
+    speech,
     purchase,
     addressed,
     chrome,

@@ -2,7 +2,8 @@
 // On-device Apple Speech recognition helper for Skyberga local voice on macOS.
 // Audio stays strictly in memory (`requiresOnDeviceRecognition = true`); never writes to disk.
 //
-// One line of JSON per message. In: start, hurry (`text` is already a whole command), stop
+// One line of JSON per message. In: start, hurry (`text` is already a whole command),
+// forget (throw away what was heard, with the microphone left open), stop
 // (keep what was said) and cancel. Out: ready (the
 // microphone is open), partial, final (`cut` when it went past the longest request or its last words
 // may be missing), level, end (nothing more will come) and error.
@@ -316,6 +317,15 @@ private final class LocalAsrHost: @unchecked Sendable {
         closeAfterGap(turn, wait: commandGap)
     }
 
+    /// What was heard was not the person: the next request begins from nothing.
+    func forget() {
+        guard open, continuous, request != nil else { return }
+        gap?.cancel()
+        intake.set(nil)
+        task?.cancel()
+        next()
+    }
+
     private func closeAfterGap(_ of: Int, wait: TimeInterval = utteranceGap) {
         guard request != nil else { return }
         gap?.cancel()
@@ -450,6 +460,8 @@ private func run(_ json: [String: Any], on host: LocalAsrHost) {
             hints: json["hints"] as? [String] ?? [])
     case "hurry":
         host.hurry(json["text"] as? String ?? "")
+    case "forget":
+        host.forget()
     case "stop":
         host.stop()
     case "cancel":

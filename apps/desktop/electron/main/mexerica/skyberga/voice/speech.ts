@@ -5,6 +5,8 @@ import { spawn } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { createInterface } from 'node:readline'
 
+import { speakableText } from '../../../../../shared/mexerica/voice/speakable.ts'
+
 import type { ChildProcess } from 'node:child_process'
 
 /** Every part gets one `end` or one `cancelled`, even one that never got its `start`. */
@@ -14,6 +16,12 @@ export type SpeechEvent = {
   event: 'start' | 'end' | 'cancelled'
 }
 
+/** One sentence each, so what follows the voice knows where it is, and stopping is quick. */
+export const partsOf = (answer: string, locale: string): string[] =>
+  [...new Intl.Segmenter(locale, { granularity: 'sentence' }).segment(speakableText(answer))]
+    .map(({ segment }) => segment.trim())
+    .filter(Boolean)
+
 const isSpeechEvent = (v: unknown): v is 'start' | 'end' | 'cancelled' =>
   v === 'start' || v === 'end' || v === 'cancelled'
 
@@ -21,10 +29,15 @@ export function createSpeech(options: {
   executable: string
   platform?: NodeJS.Platform
   launch?: typeof spawn
+  /** False while the person has the spoken reply turned off. */
+  allowed?: () => boolean
 }) {
   const listeners = new Set<(event: SpeechEvent) => void>()
   let child: ChildProcess | null = null
-  let current: { id: string; left: Set<number> } | null = null
+  let current: { id: string; text: string; left: Set<number> } | null = null
+
+  const off = () =>
+    (options.platform ?? process.platform) !== 'darwin' || options.allowed?.() === false
 
   const emit = (event: SpeechEvent) => {
     for (const listener of listeners) listener(event)
@@ -91,14 +104,18 @@ export function createSpeech(options: {
         listeners.delete(listener)
       }
     },
-    /** Says the parts in order, over whatever was being said. Null when there is no voice here. */
+    /** Turned off, or a system with no voice for it. */
+    off,
+    /** What is being said, whole, or null in silence. */
+    saying: () => current?.text ?? null,
+    /** Says the parts in order, over whatever was being said. Null when it is off. */
     say(parts: readonly string[], locale: string): string | null {
-      if ((options.platform ?? process.platform) !== 'darwin' || !parts.length) return null
+      if (off() || !parts.length) return null
       stop()
       const id = randomUUID()
       const proc = open()
 
-      current = { id, left: new Set(parts.keys()) }
+      current = { id, text: parts.join(' '), left: new Set(parts.keys()) }
       proc.stdin?.write(JSON.stringify({ op: 'say', speechId: id, locale, parts }) + '\n')
 
       return id
@@ -113,3 +130,5 @@ export function createSpeech(options: {
     },
   }
 }
+
+export type Speech = ReturnType<typeof createSpeech>
