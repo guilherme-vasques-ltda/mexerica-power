@@ -269,7 +269,7 @@ export function ModelPresets({
       <div className="flex shrink-0 p-1">
         <Button size="sm" variant="ghost" aria-expanded={shown} onClick={() => setShown(!shown)}>
           {shown ? (
-            <ArrowLeft aria-hidden className="size-4 rtl:rotate-180" />
+            <ArrowLeft aria-hidden className="size-4" />
           ) : (
             <Bookmark aria-hidden className="size-4 text-action-primary" />
           )}
