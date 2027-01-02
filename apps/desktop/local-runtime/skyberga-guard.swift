@@ -1477,12 +1477,19 @@ if arguments.first == "--focus" {
             var hit: AXUIElement?
             guard AXUIElementCopyElementAtPosition(app, Float(area.midX), Float(area.minY + min(6, area.height / 2)),
                                                    &hit) == .success, var menu = hit else { return "" }
-            for _ in 0..<4 where read(menu, kAXRoleAttribute) as? String != "AXMenu" {
-                guard let parent = element(read(menu, kAXParentAttribute)) else { break }
+            // Up to the menu, or to a window: a list of suggestions is drawn as high as a menu and is none,
+            // and a Return there goes to its field. Anything that cannot be read is taken as a menu.
+            let outside: Set<String> = ["AXWindow", "AXSheet", "AXDrawer", "AXPopover", "AXApplication"]
+            var role = read(menu, kAXRoleAttribute) as? String
+            for _ in 0..<12 where role != "AXMenu" && !outside.contains(role ?? "") {
+                guard role != nil, let parent = element(read(menu, kAXParentAttribute)) else { return "" }
                 menu = parent
+                role = read(menu, kAXRoleAttribute) as? String
             }
-            // A list of suggestions is drawn as high as a menu and is none: a Return there goes to its field.
-            guard read(menu, kAXRoleAttribute) as? String == "AXMenu" else { continue }
+            guard role == "AXMenu" else {
+                if outside.contains(role ?? "") { continue }
+                return ""
+            }
             isOpen = true
             // A menu inside another has nothing marked until the mark goes into it.
             guard let chosen = (read(menu, kAXSelectedChildrenAttribute) as? [AXUIElement])?.first else { continue }

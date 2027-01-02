@@ -389,6 +389,9 @@ private func menuWay(_ names: [String], fromBar: Bool) -> String {
     ((fromBar ? [] : [""]) + names).joined(separator: " > ")
 }
 
+/// What holds a control that is in no menu.
+private let outsideMenu: Set<String> = ["AXWindow", "AXSheet", "AXDrawer", "AXPopover", "AXApplication"]
+
 /// The item marked in an open menu of the app, and the names on the way to it. Nil with no menu open;
 /// no item and no names when nothing is marked or it cannot be read. The cursor stays where it was
 /// under a menu, so only the menu tells. Mirrors `markedInMenu` in skyberga-guard.swift.
@@ -409,12 +412,18 @@ private func markedInMenu(_ pid: pid_t) -> (way: String, item: AXUIElement?)? {
         var hit: AXUIElement?
         guard AXUIElementCopyElementAtPosition(app, Float(area.midX), Float(area.minY + min(6, area.height / 2)),
                                                &hit) == .success, var menu = hit else { return unread }
-        for _ in 0..<4 where attr(menu, kAXRoleAttribute) as? String != "AXMenu" {
-            guard let parent = element(attr(menu, kAXParentAttribute)) else { break }
+        // Up to the menu, or to a window: a list of suggestions is drawn as high as a menu and is none,
+        // and a Return there goes to its field. Anything that cannot be read is taken as a menu.
+        var role = attr(menu, kAXRoleAttribute) as? String
+        for _ in 0..<12 where role != "AXMenu" && !outsideMenu.contains(role ?? "") {
+            guard role != nil, let parent = element(attr(menu, kAXParentAttribute)) else { return unread }
             menu = parent
+            role = attr(menu, kAXRoleAttribute) as? String
         }
-        // A list of suggestions is drawn as high as a menu and is none: a Return there goes to its field.
-        guard attr(menu, kAXRoleAttribute) as? String == "AXMenu" else { continue }
+        guard role == "AXMenu" else {
+            if outsideMenu.contains(role ?? "") { continue }
+            return unread
+        }
         open = true
         // A menu inside another has nothing marked until the mark goes into it.
         guard let chosen = (attr(menu, kAXSelectedChildrenAttribute) as? [AXUIElement])?.first else { continue }
