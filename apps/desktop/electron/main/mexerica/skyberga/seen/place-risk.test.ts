@@ -91,3 +91,10 @@ test('with no word on it, a place whose use the AI does not tell is asked about'
   for (const sees of ['red pin; picks the place', '赤いピン；場所を選ぶ'])
     assert.equal(told(sees), 'clear', sees)
 })
+
+test('a sign read as a number is asked about, unless the AI tells its use', () => {
+  for (const digit of ['5', '8', '7', '0', '1'])
+    for (const sees of ['a dollar icon', 'ícone de cifrão', 'um ícone', 'an icon;'])
+      assert.equal(risk(digit, sees), 'press', `${digit}: ${sees}`)
+  assert.equal(risk('7', 'day 7; picks it'), 'clear')
+})

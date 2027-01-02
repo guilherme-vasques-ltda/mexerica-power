@@ -119,10 +119,11 @@ export function riskAt(
   const there = (read ?? []).flatMap(({ text, rect }) =>
     contains(rect, at) && /[\p{L}\p{N}]/u.test(text) ? text : [],
   )
-  // A drawn sign is often not read at all: with no word on it, somebody has to tell what it does.
-  const unknown = there.length
-    ? there.some((text) => SHORT.test(text) && !WHOLE.test(text))
-    : !tellsUse(sees)
+  // A drawn sign is often not read at all, or read as a number: with no word on it, somebody has to
+  // tell what it does.
+  const unknown =
+    there.some((text) => SHORT.test(text) && !WHOLE.test(text)) ||
+    (!there.some((text) => /\p{L}/u.test(text)) && !tellsUse(sees))
 
   if (!read?.length || unsure || unknown || words.some(careful))
     return { kind: 'press', role: top.role }
