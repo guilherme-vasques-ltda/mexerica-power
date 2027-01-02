@@ -126,6 +126,34 @@ try {
     replacedRoot: false,
     stopped: 2,
   })
+  const targetPath = fileURLToPath(
+    new URL('../../chrome-extension/mexerica/page-target.ts', import.meta.url),
+  )
+  const coverage = await page.evaluate(async (path) => {
+    const { readPageTarget } = await import(`/@fs${path}`)
+    const own = document.createElement('div')
+    const foreign = document.createElement('div')
+    const localRoot = own.attachShadow({ mode: 'closed' })
+    const unknown = foreign.attachShadow({ mode: 'closed' })
+    const dom = {
+      openOrClosedShadowRoot: (node) =>
+        node === own ? localRoot : node === foreign ? unknown : null,
+    }
+    const read = () => readPageTarget(document, (node) => node === own, dom)
+
+    document.body.replaceChildren(own, document.createElement('button'))
+    const withOwn = read()?.cut
+
+    document.body.append(foreign)
+    const withForeign = read()?.cut
+    const secret = document.createElement('input')
+
+    secret.type = 'password'
+    unknown.append(secret)
+
+    return { withOwn, withForeign, blocked: read() === null }
+  }, targetPath)
+  assert.deepEqual(coverage, { withOwn: false, withForeign: true, blocked: true })
   console.log(
     `${LOCALES.length} idiomas conferidos nas duas telas; escolha, desligamento e marca da página: ok`,
   )

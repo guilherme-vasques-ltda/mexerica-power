@@ -39,13 +39,14 @@ function hasSensitive(root: Document | ShadowRoot): boolean {
   )
 }
 
-function coverage(doc: Document, dom?: Dom) {
+function coverage(doc: Document, dom: Dom | undefined, owns: (node: Element) => boolean) {
   const all = doc.querySelectorAll('*')
   const nodes = Array.prototype.slice.call(all, 0, MAX_NODES) as Element[]
   const opaque = new Set<Element | ShadowRoot>()
   let protectedFields = hasSensitive(doc)
 
   for (const node of nodes) {
+    if (owns(node)) continue
     if (node.matches(STRUCTURE) || node.localName.includes('-')) opaque.add(node)
     const root =
       (node instanceof HTMLElement && dom?.openOrClosedShadowRoot(node)) || node.shadowRoot
@@ -64,8 +65,12 @@ function coverage(doc: Document, dom?: Dom) {
   }
 }
 
-export function inspectPage(doc: Document, dom = chrome?.dom) {
-  const local = coverage(doc, dom)
+export function inspectPage(
+  doc: Document,
+  dom = chrome?.dom,
+  owns: (node: Element) => boolean = () => false,
+) {
+  const local = coverage(doc, dom, owns)
   let parent = doc
   let cut = local.cut
   const opaque = new Set(local.opaque)
@@ -79,7 +84,7 @@ export function inspectPage(doc: Document, dom = chrome?.dom) {
 
     if (!frame) return null
     parent = frame.ownerDocument
-    const ancestor = coverage(parent, dom)
+    const ancestor = coverage(parent, dom, owns)
 
     if (ancestor.protectedFields) return null
     cut ||= ancestor.cut
