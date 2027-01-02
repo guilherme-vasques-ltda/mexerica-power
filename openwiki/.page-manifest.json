@@ -70,8 +70,8 @@
       "pageVersion": "sha256:60fab7e720a81d43d9cccd874bc08cb56ee2efb10267f363c31c9453db76ffff"
     },
     "/openwiki/desktop/agent-chat-ui.md": {
-      "gitHead": "82f6b1d99d6895c93996cf73e9ef3e42b0b50f42",
-      "pageVersion": "sha256:76db849273dffe7f487268955b108b1a042ff5e5dbe70a10ff5f4241fa87fd5d"
+      "pageVersion": "sha256:d5432539028be27dc6f6f4602eb8055347af918319ee444a1b6ccfe9cdbb2928",
+      "gitHead": "95ec253b9e44e9ee27acf544a944ba628a2f4189"
     },
     "/openwiki/desktop/api-endpoint-and-sign-in.md": {
       "gitHead": "8ec286facc3f35d553bb616a17dca23210fb667f",
@@ -86,8 +86,8 @@
       "pageVersion": "sha256:f2bb620e0424c68e56b12c041725bd022dd07e30665709d9b097d7c7cb74650e"
     },
     "/openwiki/desktop/local-runtime.md": {
-      "pageVersion": "sha256:a0a2a4c6698f6a3a2c412ac0f68db8e19e7d26a47f082734a572f73763d25835",
-      "gitHead": "95ec253b9e44e9ee27acf544a944ba628a2f4189"
+      "gitHead": "95ec253b9e44e9ee27acf544a944ba628a2f4189",
+      "pageVersion": "sha256:a0a2a4c6698f6a3a2c412ac0f68db8e19e7d26a47f082734a572f73763d25835"
     },
     "/openwiki/features/cloud-computers.md": {
       "gitHead": "8ec286facc3f35d553bb616a17dca23210fb667f",

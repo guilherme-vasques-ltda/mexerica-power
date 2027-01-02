@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:76db849273dffe7f487268955b108b1a042ff5e5dbe70a10ff5f4241fa87fd5d",
+  "pageVersion": "sha256:d5432539028be27dc6f6f4602eb8055347af918319ee444a1b6ccfe9cdbb2928",
   "claims": [
     {
       "id": "claim_1831766ed424442c822b313d50b1a946",
       "statement": "The renderer starts a chat through the `agent:start` IPC channel, which calls startChat in the main process and, on failure, sends an error event followed by an end event on `agent:event` unless the window is destroyed.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/electron/main/channels-agent.ts",
-          "version": "repo-file-v1:sha256:65752c7af2374cc97701f90773b73ba5763e01f1a5ee0165df73be6921bd20f1"
+          "resource": "repo://apps/desktop/electron/main/channels-agent.ts#L64-L73",
+          "version": "repo-lines-v1:sha256:3ef77af98547182f6f73d08bf06d48f3e972752128a369e8551c1818e55919ad:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU1MjA0MDYwYTRlNTViYTc3NWU3NzBlMzYzMTE0N2Q5NmQ0MTNmYmJiYzkzZTkxMjdhNmExMTZkNzdjMmUwYTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBjN2ZiYWZkYjY1NDViZTljMWQ2ZDc1MGRiMDE5NDJiNGU1MzBkMTcyZmRhODJlNDczZjNmOTM5NjNjNTA4ZjQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk5YzNhMGQ2ZWJkNTRjMmQzYTllMjc4ODYzNjU1NWZjNzRjMDg3OWY2ZTlkMjllZDk0NTc2YmQ3ODI3NjAxODIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkyNzExNzZlMGM5ZjU0NDYyNWViMjlhZGNjNWIzNWY2ZDZiOTQ0OTI5YTJkMWJmMDg5ZmVhYzdmYTczNmNhYmUifQ"
         }
       ]
     },
@@ -17,8 +17,8 @@
       "statement": "The preload bridge exposes the `agent:event` IPC channel to the renderer as a subscription.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/electron/preload-parts/api-agent.ts#L288-L298",
-          "version": "repo-lines-v1:sha256:27c3121e1de44bba45962a61c7817873708d3a37b91a6e51a3c7e8bd088a678d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg2NDA5YzBiMmJiOGY1MTVkM2RkYTY2NjhiMmIwMzg3ZDRiMjEwMGQzYWE1MWQ1ZmU5M2I3ZWE4NTBlNDQyNGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://apps/desktop/electron/preload-parts/api-agent.ts#L250-L256",
+          "version": "repo-lines-v1:sha256:7401601dd8b02f25f2628c19caf5aed7423279f8f08fa98cdc2c52d88ab3b2d2:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiY2MyZTM2ZjRkYjcxNWY1YzIyY2JkMGMzNjQxMTBiMTU1MzYxM2Q2YzFhZGFiYTAzMGM2MWVlZmM3MmYwNGY3ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNGQ1Y2QyZmI0ZjNkZjg4NDUxNTI1NWIzOTUyM2YyZjhiNTQ3MmJlZWE5ZjU2NmZmY2EyMDRkYjgwMjU2MTA0MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmY1YWUxNzE1MjdhZmE1ZTA0ZTFhOTAwNmU3MTFiNTk0YWM0NGZiMWM3YWNiMzE5ZDcwNGJjZTUzNTY4NDk1NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjEsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSJ9"
         }
       ]
     },
@@ -27,8 +27,8 @@
       "statement": "The main process sends chat messages with fetch to the signed-in account's API base at /agent/chat, or to the conversation's computer-wait route for a computer wait.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/electron/agent/chat-attempt.ts#L78-L86",
-          "version": "repo-lines-v1:sha256:7631bc5bcce0b6251a32a33e8edec0a6c77e8ad81daecaa77e8e5fdefbc34fca:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTYyNjc5MzVmYzYzMzQ2NWQ4NDhiNDBhNGVkNjk2N2U3YjdhMzIzZjgxY2Q1M2MxMTBhZTIxMDI5Njg3YWExMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2UyNTYxYmYzMzhhODM5NTU4ZWEzNzU2NDk0OTA5NWRlYWNiZTJjNmMzZjlmNzI5YjgyM2ZiZDIyNDUzZTJiOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzU2OGVkNjQyOTUyMDRkZDYxOTY0NTE5NGM4NTI3NzFmM2E0NDA0NGNjZTQ4Zjk0MDQ0YWFhYzNhZDllMmY5NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODI2Y2VkZmZjZWU4M2EyYjRkZDAwMmY1ZmE3ZDllNDU5NzcwYjliYzk2NjViMzIyOGRjNDMzNjNlNjJlMjk3NyJ9"
+          "resource": "repo://apps/desktop/electron/agent/chat-attempt.ts#L79-L89",
+          "version": "repo-lines-v1:sha256:57a1216eb00fe068395b26afbeb224649255dad9bc31f02d96c33b00e8d29bce:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU2MjY3OTM1ZmM2MzM0NjVkODQ4YjQwYTRlZDY5NjdlN2I3YTMyM2Y4MWNkNTNjMTEwYWUyMTAyOTY4N2FhMTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdlMjU2MWJmMzM4YTgzOTU1OGVhMzc1NjQ5NDkwOTVkZWFjYmUyYzZjM2Y5ZjcyOWI4MjNmYmQyMjQ1M2UyYjgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM1NjhlZDY0Mjk1MjA0ZGQ2MTk2NDUxOTRjODUyNzcxZjNhNDQwNDRjY2U0OGY5NDA0NGFhYWMzYWQ5ZTJmOTciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgyNmNlZGZmY2VlODNhMmI0ZGQwMDJmNWZhN2Q5ZTQ1OTc3MGI5YmM5NjY1YjMyMjhkYzQzMzYzZTYyZTI5NzcifQ"
         }
       ]
     },
@@ -37,7 +37,7 @@
       "statement": "Chat stream reconnects use exponential backoff from 500 ms to 5 s with at most 20 attempts.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/electron/agent/chat-shared.ts#L10-L12",
+          "resource": "repo://apps/desktop/electron/agent/chat-shared.ts#L8-L10",
           "version": "repo-lines-v1:sha256:e00cf755ab7b0341191d1e9b3ae035cc70a8349f72571d672dc24acb8f7b1041:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNWM0YTQzNTY0YmFjOWQ3MDEwNTk3YzJkNWFmMzUwZGMyMzdmNWVmZmMyZDNjNGFkNjUwMDlhNDM5MzAzMGRiZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjhiMzFlZGUwMTUyMDhmYzFkYmI1YzY3MzQxMTFkZjI5YWEzZTQyY2VhZmQyNGRjNDJjMzhhNGI2ZDM3MDQ0ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDVhZTAzZmMwNjM0YmI3OGM0Nzc2ODNlMTU1MDRhOWRhYjNmYWJhM2U1MDYzNmI2NjEyMzc2N2QzZGY4MTcyNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDFlMmM4NWI3MGEyNGQyNTlkZDkyMjNmNjRlNTA1N2MyY2IzOTFmNTY3NzlmZjAwYTdlZDg2MGY0NmRmN2ZkOCJ9"
         }
       ]
@@ -47,8 +47,8 @@
       "statement": "The renderer's TanStack Query client retries a read once only when it got no answer, never retries writes, treats data as stale after 30 seconds, does not poll in the background and refetches on window focus.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/lib/query/client.ts#L1-L40",
-          "version": "repo-lines-v1:sha256:a0920679550ea8cb07d120462e05efa3b1c41ff91f9b044235d35d68bf057dc2:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ2ZDc4YWYwYzdlZDA4YjA1MjE4MmU1NjJjMzMwMzZlMGI5YjI4ODMwOTdhMWJmNTVhMzRlNjVlODI5NGY1YTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNhZWY1NTI2NTExYjBiOWI5MWJhZGUyNDNmNGQ0M2UwZjIxYWU4ZTY1N2ViNzliMWI2MGRjMzY2NmRlZDhmZmYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNhODM4OTBkMWU5NzBhOGYyNWE4OWFkNmJiOGQzYTRmMjc1NjgwZGIyZDM2YTVlZjZlOGFhZWY0OGEzODZiMDIifQ"
+          "resource": "repo://apps/desktop/src/lib/query/client.ts#L1-L51",
+          "version": "repo-lines-v1:sha256:4b79897a47c19363a95a8c94fc9ae6f5228db3ace7d6431080166dfcaf49e011:eyJzZWxlY3RlZExpbmVDb3VudCI6NTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRjZTc2MGFiYzMwZmJkZjM0MDE5Y2QyYjEzYTg4NGIwNzZiNjBkMDM0NDM1Yjc2ZmU5M2VlZDVlMTNlZGFlNTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNhZWY1NTI2NTExYjBiOWI5MWJhZGUyNDNmNGQ0M2UwZjIxYWU4ZTY1N2ViNzliMWI2MGRjMzY2NmRlZDhmZmYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNhODM4OTBkMWU5NzBhOGYyNWE4OWFkNmJiOGQzYTRmMjc1NjgwZGIyZDM2YTVlZjZlOGFhZWY0OGEzODZiMDIifQ"
         }
       ]
     },
@@ -57,8 +57,16 @@
       "statement": "Desktop rules require Base UI components, global toasts for errors with toast.apiError showing only backend business errors, TanStack Query for backend reads with scoped query keys, and keep streams outside the query cache; guard tests enforce primitives and toast usage.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/CLAUDE.md#L1-L60",
-          "version": "repo-lines-v1:sha256:4f8007677aa3336fc96df32eb6cdbc666b2012d4f02b721b52b0af6488127a76:eyJzZWxlY3RlZExpbmVDb3VudCI6NjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjExYzk1MWY2N2U3OGFjZTYzMjUxZDc0NjY5YTQ1MDZhNTA0ZjIwNTNjMmUxNDg0ZDExNDliMzgwOTNjOTFlMzciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4YTE5NTBjOTE4YmFjYzFhNDBhZjRkYWUyNjA5ZWRhYmY0MzljN2M2YmM1MGEyYzBmYjA4ZDg4NGFkZWI3NmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBkOTIxMjUwYzNkYzE5Yjg2ZTY4NzNjYzJjNzQ3ZTRlOTM2YTZmMDFhOTEwYTlkZTFhMmVjNzE3YTA5NzA0MzEifQ"
+          "resource": "repo://apps/desktop/src/lib/toastErrorGuard.test.ts",
+          "version": "repo-file-v1:sha256:9fac584db05a66f1e9ff1499d5a525fe969948380f56961bb133a6777ccc997d"
+        },
+        {
+          "resource": "repo://apps/desktop/src/components/ui/primitiveGuard.test.ts",
+          "version": "repo-file-v1:sha256:4b7eb296d3cd4d249642c2ad675f53cf6dc3cce19e5a3502fee3125b4d0cb2a7"
+        },
+        {
+          "resource": "repo://apps/desktop/src/lib/query/client.ts#L1-L40",
+          "version": "repo-lines-v1:sha256:88463c17c2923168765367388b66eca6e5d66db9669d6826cdafdd423a7c683f:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRjZTc2MGFiYzMwZmJkZjM0MDE5Y2QyYjEzYTg4NGIwNzZiNjBkMDM0NDM1Yjc2ZmU5M2VlZDVlMTNlZGFlNTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI5NzhlMjUwM2I4Y2YzN2EwNmY3ZDZmMGEzYTZiNmZlMzU2OTFmYmNhYjUwYjg3NzVjYWI2ZmFiYzcxYzU5MmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdjMDQ2NzYxYjRiZmU1MTI3Mzk3NGQ1ODU2YzM2M2M4MWVmMjYyYWJmZTUwNDgyMzg0MDQ2ZDZkMzEwYzQ5ZTEifQ"
         }
       ]
     },
@@ -146,7 +154,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/turn-failure/interruption.test.ts",
-          "version": "repo-file-v1:sha256:d29a59be9d13c47c38c1f83dc2030f21a4764a99371194769000a076c753a653"
+          "version": "repo-file-v1:sha256:aa2b12ae5215f1c9a7dfed4db100b189a2d645489014a129d4f606acc722bb82"
         }
       ]
     },
@@ -164,7 +172,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/projects-area/ProjectsPage.test.tsx",
-          "version": "repo-file-v1:sha256:6335299e7d1c3b9fc55ed281c352dfd42ac8bf84dfdc6d7c01e6c8f1aba3cdd0"
+          "version": "repo-file-v1:sha256:16d0b5f2e71cda35b62228f60bdea5336c81d4d7a3cbae88fc57b2de66bcf17d"
         }
       ]
     },
@@ -174,7 +182,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/projects-area/useCaptainChat.ts",
-          "version": "repo-file-v1:sha256:e00d9243aa79f94862393ac3355830439092d9a1ae568dc92fcaa964e8d27252"
+          "version": "repo-file-v1:sha256:762e3e62ff7d9d553baf8cdcfdc93e60c3894c50ef93019fdefe6abac9c5d1b6"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/projects-area/captain-chat.test.tsx",
@@ -182,7 +190,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/projects-area/ProjectsPage.test.tsx",
-          "version": "repo-file-v1:sha256:6335299e7d1c3b9fc55ed281c352dfd42ac8bf84dfdc6d7c01e6c8f1aba3cdd0"
+          "version": "repo-file-v1:sha256:16d0b5f2e71cda35b62228f60bdea5336c81d4d7a3cbae88fc57b2de66bcf17d"
         }
       ]
     },
@@ -214,11 +222,11 @@
         },
         {
           "resource": "repo://apps/desktop/src/app/workspace/linkNavigation.test.ts",
-          "version": "repo-file-v1:sha256:623adf40e63114f03b541754fdc9312f6fbe9556cd01fe9cb1cf3a3ac281b6d2"
+          "version": "repo-file-v1:sha256:a4e579490d40803d1873e1eb7b52870698747a0e6e6d78def6c206ad55396f30"
         },
         {
           "resource": "repo://apps/desktop/src/lib/atlasLinkMention.test.ts",
-          "version": "repo-file-v1:sha256:7e52e3f295c8e8b1eedb57a5f3eba6a1cbad7e6a9d0063a30b6aebb01ae78de6"
+          "version": "repo-file-v1:sha256:d658711bbd6ec1d8d3a65230f5bfb19a9cba8e967f5e4b39468bb1b9303afa09"
         }
       ]
     },
@@ -242,7 +250,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/turn-guards/repeat-detector.ts",
-          "version": "repo-file-v1:sha256:c2270c3fdda55909e143062af7d5d04d6c4804e24606e60b2e6c8f6c8bc6ffb9"
+          "version": "repo-file-v1:sha256:2caf855a56887ddad1a8f70a02c0c47dc0c99d50a6ab9e507a2e6408821ca313"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/turn-guards/TurnGuardNotice.tsx",
@@ -250,7 +258,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/turn-guards/turnGuards.test.ts",
-          "version": "repo-file-v1:sha256:e1b7d7e54e2d0a9959dd932aa181c116716101d348c2395096c93bccbf1d4455"
+          "version": "repo-file-v1:sha256:f6762fcf50a6ea93468981db334fce84f093fdf8bd0856e5671e41a1dea0d240"
         }
       ]
     },
@@ -282,23 +290,23 @@
         },
         {
           "resource": "repo://apps/desktop/electron/fileTransfer/upload-progress.ts",
-          "version": "repo-file-v1:sha256:f3bfbdf8fa010a1fbd8d8e5717e2a56f0a9a4eba041f08da9857c41c7d5d61dc"
+          "version": "repo-file-v1:sha256:c8962ed097bffd6df636b0f9b3625c27e87ba509281d70a6ce27b804bca75772"
         },
         {
           "resource": "repo://apps/desktop/electron/mexerica/offline-outbox-channels.ts",
-          "version": "repo-file-v1:sha256:2c740fd13ee2f26f25357f257defd1f6431fc51c795c033f72bb7d964fa6d5e0"
+          "version": "repo-file-v1:sha256:966b67c412d595ffa90af0f1e13950bb0860ba1b8f0f41470e67968710f11a5c"
         },
         {
           "resource": "repo://apps/desktop/electron/mexerica/offline-outbox.ts",
-          "version": "repo-file-v1:sha256:bd43f6b6d2db747c289c0c872ecc50b991d69cdca7747f69509b7c85398c221b"
+          "version": "repo-file-v1:sha256:d7e3819cc46dfb46cb3c206440fe72dc48b397e15862cea16918d4f3f62450cf"
         },
         {
           "resource": "repo://apps/desktop/src/components/agent/panel/dispatchTurn.ts",
-          "version": "repo-file-v1:sha256:9cd65f5c6a632af56a3fd1afc68b95611191c2308ca04e98a465ebf28dc672ff"
+          "version": "repo-file-v1:sha256:7c1b14aeae1e4943989f6bcbd1f85e15a6380bca1ef79befb9d08e2c2e7546e8"
         },
         {
           "resource": "repo://apps/desktop/electron/agent/chat.ts",
-          "version": "repo-file-v1:sha256:cfd0dd4d55c936745aa304ae00f1f240689be4e55a0756fbc62451c5a5c38d42"
+          "version": "repo-file-v1:sha256:352b13bd1bcb1003f102f35009a0e9f7c1578900d43c427681452ea015424bcc"
         }
       ]
     },
@@ -326,7 +334,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/app/workspace/linkNavigation.test.ts",
-          "version": "repo-file-v1:sha256:623adf40e63114f03b541754fdc9312f6fbe9556cd01fe9cb1cf3a3ac281b6d2"
+          "version": "repo-file-v1:sha256:a4e579490d40803d1873e1eb7b52870698747a0e6e6d78def6c206ad55396f30"
         },
         {
           "resource": "repo://apps/desktop/src/activeCanvas.test.ts",
@@ -343,12 +351,12 @@
       "statement": "Desktop labels direct and forwarded voice messages separately and uses the interruption code before fallback wording.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/mexerica/voice/voice-mark.ts",
-          "version": "repo-file-v1:sha256:78ab96e52e0c5d5c94bea569ee936108c797e16a590e52e7e998621ff8b2246a"
+          "resource": "repo://apps/desktop/src/mexerica/voice/voice-mark.ts#L21-L31",
+          "version": "repo-lines-v1:sha256:e64b7ffe465678700746078070329609638a8034323d3b74b4e5a5df8f62e413:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQxYmQxNThmMGNhZGRmY2Y0N2YzZWRjYmYwMDJlZGRkNWYzNjc1Y2NiODYyYmM1ZjZjNDhjZDM3ZjU5NGFmMDciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZmZDQ5OGFmYjU1YWU2YTdkNGE4NzNmODgxYTZlNGUzMmI5YThjYzg3MzY5Yzg2N2ZjZWVjOWViMDJlNTAwYzIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM3OTI5ZTkxZTBmOTljM2U4MjVkZTY5YjQzNWZiNjQ4NGQxYjBhMWRmMmY0NjU2MWFiZjFhMjlmMDQxODhiODgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg3OWNiMzUwMDM5ODJlN2E3NTQ1Y2E1YmYzOTY5ZWI2M2RhYjk3N2QxMDdhYTM1YWE5MzdlOWE4ZTdiNmNiODEifQ"
         },
         {
-          "resource": "repo://apps/desktop/src/mexerica/voice/voice-mark.test.ts",
-          "version": "repo-file-v1:sha256:62c336545ec8d1d6b75f5d4bc00b9fe7189aeb0310f1b68dc83ad5231ec00304"
+          "resource": "repo://apps/desktop/src/mexerica/voice/voice-mark.ts#L69-L69",
+          "version": "repo-lines-v1:sha256:3f126945039545d587e63837476e239414ebf36f903ddcf34470aa18407d77b7:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiM2YxMjY5NDUwMzk1NDVkNTg3ZTYzODM3NDc2ZTIzOTQxNGViZjM2ZjkwM2RkY2YzNDQ3MGFhMTg0MDdkNzdiNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiM2YxMjY5NDUwMzk1NDVkNTg3ZTYzODM3NDc2ZTIzOTQxNGViZjM2ZjkwM2RkY2YzNDQ3MGFhMTg0MDdkNzdiNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTRiYjk2ZmYxYjViN2Q5YzE5MDQwMTAxZDgxZGU2Y2VkODQ1MzNlNjZiZWRjZjVjMDBmZTBlMTc2OWY4OTI3YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYWYxYWNjODgyZDM3ZWZmM2NkMGY1YzhhZTFmMDBiNDgyMGE2NDQ4YjIwZTBiZTg1MmM1NzJkYzgxOGQ1NDI3YSJ9"
         }
       ]
     },
@@ -362,7 +370,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/components/agent/panel/useConversationOpen.test.ts",
-          "version": "repo-file-v1:sha256:0d932af6634b94ee141c46c610f104f431ffc5f3d313232ba9894248171e6235"
+          "version": "repo-file-v1:sha256:153dbc5980a466f13f3cb9258b21c0bf6bf04d2eb90f279f1cdf3c900995772b"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/voice/suspended-control.ts",
@@ -398,7 +406,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/components/channels/useBotTaskEntry.ts",
-          "version": "repo-file-v1:sha256:878398203ac50394550109b4e976affba6b7e20769860b77ec7c481bda4f2423"
+          "version": "repo-file-v1:sha256:f458df01666cbcafc549593661116f6e0da27873aa3f0027f6c789352710db2f"
         }
       ]
     },
@@ -408,11 +416,11 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/components/channels/useBotComposerControls.test.tsx",
-          "version": "repo-file-v1:sha256:77cf62a97dbe50efd1705f3351cdbc63e58fce3d25015c82a840738f7465d1c3"
+          "version": "repo-file-v1:sha256:c00b19f8e1f26ccfe826c84228adcdf127d67694bd5f9027997a5bb29511f208"
         },
         {
           "resource": "repo://apps/desktop/src/components/channels/botPresenceRuntime.test.ts",
-          "version": "repo-file-v1:sha256:dd63d4abbff10b758ee4aeee5b5d24d98dee7686380267dabe9cd661f81f848a"
+          "version": "repo-file-v1:sha256:5aefa2f8a97dfe6a18a64714f2bc941ec87607e66dc9826fe77428b97f09a894"
         },
         {
           "resource": "repo://apps/desktop/src/components/channels/canChangeGroupPhoto.ts",
@@ -420,7 +428,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/components/sidebar/item-context-menu.test.tsx",
-          "version": "repo-file-v1:sha256:6032f0a11998bcd458d451fb4fd2e349984fc2b4e1f3cb399bef2bc4e58e88f7"
+          "version": "repo-file-v1:sha256:04b194e332c34922dd1eec088b3f4f333537c3287f52d4eb003ae6ba03bbb073"
         }
       ]
     },
@@ -430,7 +438,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/theme/states.test.ts",
-          "version": "repo-file-v1:sha256:4df7c67dffdd2f545a2b64176b890bc68560c2b8257e7cba6d23b3c1b4fef515"
+          "version": "repo-file-v1:sha256:57417558635efdc3c2f95cdcefec0f4d85bdb9bc0d8f66b9f78e03c37f6a6498"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/theme/states.css",
@@ -438,7 +446,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/plugins/ProviderMark.tsx",
-          "version": "repo-file-v1:sha256:004ab2af8f1a2ef7aa25726d19967292c6184aaad5f1aca91f65682051871ec7"
+          "version": "repo-file-v1:sha256:b8fe018eb44ac87587d2b714036d6a2793a0f524050189c5529d1470e321e58e"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/plugins/ServiceCard.tsx#L63-L69",
@@ -452,11 +460,11 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/components/channels/useStickToBottom.ts",
-          "version": "repo-file-v1:sha256:427312b49ab7b2c30f55f8d3a795a7e7eb7c48b9773d96cc90712b064fb4b719"
+          "version": "repo-file-v1:sha256:eb8493786daf223fcf5bc3288e144a83e3a805171237b473af0ed2a8153c70c4"
         },
         {
           "resource": "repo://apps/desktop/src/components/channels/useStickToBottom.test.tsx",
-          "version": "repo-file-v1:sha256:0b9e1bcb0e982b1fd5ea0496475a3b17952cc789ca25f4eb5c84375799190024"
+          "version": "repo-file-v1:sha256:1c2f74b7541344afe729769d4cfbab6e2197f2ee2d54ff6569188852ececff45"
         }
       ]
     },
@@ -466,7 +474,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/components/agent/panel/useTextStreaming.ts",
-          "version": "repo-file-v1:sha256:243ade611fa8f7859ac3ec31f803fc6cd2ed7dea8de28c0954ec717ea2d99db1"
+          "version": "repo-file-v1:sha256:ef5e889576acbc934e3900989b5ed0694c8c2284a5976986c49865f5322ac8aa"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/chat/streamPacing.ts",
@@ -474,7 +482,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/chat/streamPacing.test.ts",
-          "version": "repo-file-v1:sha256:8eef9a773981e2d195aa85a7a51854e9fa062b11a52ba1294c82d9fc818d1dbf"
+          "version": "repo-file-v1:sha256:ccbd6eabfc7dea81c264a5bfd9ea03f8a252ec0f56899e80d1c545cb3df1103d"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/chat/textStreaming.test.tsx",
@@ -496,7 +504,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/theme/classic.test.ts",
-          "version": "repo-file-v1:sha256:9dda6bad2622c530835d2ec4eb52957bb5f96610afb2a6f285dc4077b9e45cee"
+          "version": "repo-file-v1:sha256:d6954ac0b63879333ee58d969543e3eb6d5a807cb17bf8e1ab322327e9228886"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/theme/StylePicker.test.tsx",
@@ -510,11 +518,11 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/components/agent/panel/Composer.test.tsx",
-          "version": "repo-file-v1:sha256:4326dbed87166fecee69fd6c7c4f69160287d096309be451ffb0f83ef4507b72"
+          "version": "repo-file-v1:sha256:75cde66e297760ee4b943220a8826f25e1c761d68968913d6e22518f7ecc90b8"
         },
         {
           "resource": "repo://apps/desktop/src/components/agent/panel/composerControls.tsx",
-          "version": "repo-file-v1:sha256:7f09d639068fcc5447f3b72036e66b6fafbaae8a06c98eb67d37c0e39cbf1b09"
+          "version": "repo-file-v1:sha256:7cd6c3e8ef662bf04326a373ee82692d63af8e34d1e0698ccc3dac30413f2767"
         }
       ]
     },
@@ -524,7 +532,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/components/agent/panel/queuedAutoSend.ts",
-          "version": "repo-file-v1:sha256:0e200d52d507fb7db1d0c5198f3da3debed9b26db24fd708389a762842be5432"
+          "version": "repo-file-v1:sha256:0a231385536927170548ebd87c38ea43fc08eacb568d04bf087d622efdfb7fe6"
         },
         {
           "resource": "repo://apps/desktop/src/components/agent/panel/status.ts",
@@ -542,11 +550,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/routes/agent/trigger-run-execute.ts",
-          "version": "repo-file-v1:sha256:8b0e16364655cb82879122b34c5711290e58f5e010151751804c072e87be02af"
+          "version": "repo-file-v1:sha256:5127f19e8446c2ce5ba42c43b0901afbfa7ecb4b0291fc5adb37be4d8a95df13"
         },
         {
           "resource": "repo://apps/backend/src/routes/agent/chat-preview-turn.ts",
-          "version": "repo-file-v1:sha256:196921258464b7eab324ea2716f267ae38132087d3d8477a6d68ed533f482f61"
+          "version": "repo-file-v1:sha256:0d21cf014170ab649ab2204a9091acc797f311265e56c817ffd305df38e60f33"
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/automation-input.ts",
@@ -554,7 +562,7 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-agent-update.ts",
-          "version": "repo-file-v1:sha256:01c700769b9c239f219d97c6d58600f2bbb603ec34a1d57aa25409f7489e0b12"
+          "version": "repo-file-v1:sha256:210801decc3fc2cea88a89a60777a27cefed10f76044e12ff5ec4e4bba77aa8e"
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/bash-terminal-evidence.ts",
@@ -566,7 +574,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/turn-guards/repeated-failures.ts",
-          "version": "repo-file-v1:sha256:2ab6e4c7a79062f873035df688c7557ccc170e4478305d2879c71875126cd53e"
+          "version": "repo-file-v1:sha256:607c2bafc37dbaf4cc4dc0ffe6c00197f9ef091fbe966471313c9f2c81f3d6d9"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/turn-guards/frames.ts",
@@ -574,7 +582,7 @@
         },
         {
           "resource": "repo://apps/backend/src/routes/agent/chat-preview-repeat.test.ts",
-          "version": "repo-file-v1:sha256:5c59bdfd1da8e10d73cfc17904cd6d509ee46550fce8dafc0bb8d4fde68dc68f"
+          "version": "repo-file-v1:sha256:1e83d8d028c2170dbcfde8d3b066eb1da94939c02ebe55b46ec63ed07babfdfb"
         }
       ]
     },
@@ -584,11 +592,11 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/projects-area/next-action.test.tsx",
-          "version": "repo-file-v1:sha256:e68da9a0fe9e3b38f48692816d1c9c55094fcdf79db458f14f638bfd09510c05"
+          "version": "repo-file-v1:sha256:9b10aa030b3332d3bc88056121bde69a97f270c97df5b4b039ae1271dd40d330"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/projects-area/GroupView.tsx",
-          "version": "repo-file-v1:sha256:0c60cc0b75cbee6a0968078513136935ee036464389a7384e76a529edbf804a5"
+          "version": "repo-file-v1:sha256:853bb43e23be4c6392f7b36e47488c1bbdb2015089b24888138b2c8e92b9c953"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/projects-area/view-state.ts",
@@ -602,11 +610,11 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/plugins/plan-preview.test.tsx",
-          "version": "repo-file-v1:sha256:5ad0abf218fa507c425b539dfb963e3414a0a8af2aa1ebc9e73a606c558aa97b"
+          "version": "repo-file-v1:sha256:87b9f4631c44e24d5aeff99c0c9d3a86760752f7e87e87193dc6b2dfae3d65b3"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/plugins/PlanApproval.tsx",
-          "version": "repo-file-v1:sha256:5e14a0b4110111bb78122fd49c4938425b56a734561d8e96605e175f64018c6e"
+          "version": "repo-file-v1:sha256:79ca57a3905a4e87497a1ac5247c277fa58962ea4c15d8cf41dd79a5825d63a9"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/plugins/PlanRow.tsx",
@@ -620,15 +628,15 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/project-workspaces/worktrees.test.ts",
-          "version": "repo-file-v1:sha256:7e57b1965ee2a493396bc88aa78beb778675bca529bd4a1eee6d516cd7ef777e"
+          "version": "repo-file-v1:sha256:5674b706469b20f713b66eceb3ff1625ed2a4b87c475dad08059ff36500fc2f2"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/project-workspaces/WorktreeSelector.test.tsx",
-          "version": "repo-file-v1:sha256:18bba19f437df57a91256a34878a0bd5671d9e5b9c469570d450c822666b505f"
+          "version": "repo-file-v1:sha256:bced7854f276b988f8002f94549df8740f211d2fe1579bf7d2da200c63c276db"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/project-workspaces/WorktreeActions.test.tsx",
-          "version": "repo-file-v1:sha256:dcdd1eb14fe4abb4d4446996ff5eeaf1f93f66fbe216e2368705ccdb721031cd"
+          "version": "repo-file-v1:sha256:5dabfd84bd5901efca1c4525ce3eee2f3000fb5a9251143799a620c9f446455a"
         }
       ]
     },
@@ -638,11 +646,11 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/components/channels/toolApprovals.test.ts",
-          "version": "repo-file-v1:sha256:1b24b86d48acabac3da4855e5b5d675b89d74fd06009cb48e11f9f450c5387dc"
+          "version": "repo-file-v1:sha256:d4424da16250c40d52f146dea466c40a9d44966e0c2b0998f066bd57d12ae0a5"
         },
         {
           "resource": "repo://apps/desktop/src/components/agent/panel/dispatchTurn.test.ts",
-          "version": "repo-file-v1:sha256:81ba9feefa9925e78210b759c9c822c87ce850a9c1fe74054e4d9837c8ec117b"
+          "version": "repo-file-v1:sha256:47a69b4ec345e5488a34f7e041d8d5804ecdfce1d811ef33df85c0b853f565b3"
         }
       ]
     },
@@ -652,7 +660,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/gmail-review/GmailReviewCard.test.tsx",
-          "version": "repo-file-v1:sha256:42a41c86b776f83758d0e71a8fa4f048a172032f8de497724ab6cefde9abeab1"
+          "version": "repo-file-v1:sha256:efcbfe6d76f3e530f6f6bcadac2c837c7ed93600480119cb911099314a4ecf7d"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/approval-edit.test.ts",
@@ -666,7 +674,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/computer-wait/computer-wait.test.ts",
-          "version": "repo-file-v1:sha256:e0ef8dbb9f5bec607fef17a8f4c0aa70ecfcb5bb9ff6d4a7fa00c14ac3a6203d"
+          "version": "repo-file-v1:sha256:bd189688eba92c326f60f882174986218eeacc468b2bc2afd0900d624011d000"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/computer-wait/promote.ts",
@@ -674,7 +682,7 @@
         },
         {
           "resource": "repo://scripts/e2e/computer-wait-scenarios.ts",
-          "version": "repo-file-v1:sha256:3aaf0c036274d4484741f5c1772ba72db54150f06a6d2a51394d57b133d80c82"
+          "version": "repo-file-v1:sha256:7fc67f697ed125944c57da4813cb2d5d3f389a350c5572d55e43d952fcdc4ed1"
         },
         {
           "resource": "repo://apps/desktop/electron/mexerica/computer-wait-files.test.ts",
@@ -692,7 +700,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/projects-area/views.test.tsx",
-          "version": "repo-file-v1:sha256:7919ea22be6e674385f2a4a2a9c481c4639769c2587b8338e868d6241d13003e"
+          "version": "repo-file-v1:sha256:be21bc2e287766f103c745070130bb99cf6fcca17275c5401fd276ad41107f56"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/projects-area/views.tsx",
@@ -706,7 +714,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/lib/sessionHistory.ts",
-          "version": "repo-file-v1:sha256:93b9553f7319031bc6af455e37bf8625eb7ba1a9b38a2c670a3cec9ee1c7b06f"
+          "version": "repo-file-v1:sha256:d9725c89eca386e07807730cfbb2aacf6b1d4c954eaf7c1467848acd578f6455"
         },
         {
           "resource": "repo://apps/desktop/src/lib/sessionHistory.test.ts",
@@ -714,7 +722,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/components/session-search/useSearchResults.test.ts",
-          "version": "repo-file-v1:sha256:6e1bee3270522e7e5675b3f6c89faa4e528cf7aad72cfa1a1ccfbe1e00726a77"
+          "version": "repo-file-v1:sha256:76f8179998154e72dd560837497f4bea1bd228aaf3ddee0dfb374943d76e1cbe"
         }
       ]
     },
@@ -732,7 +740,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/lib/themeContrast.test.ts",
-          "version": "repo-file-v1:sha256:6334cb401de49628bcd5ab3301652d82f36b3765ac5585db34db246512e29a6b"
+          "version": "repo-file-v1:sha256:0f44dafb96960a359d5a6914e11f4e731a10d717c21c48134e7024b3c9e10711"
         }
       ]
     },
@@ -741,16 +749,12 @@
       "statement": "Desktop groups Bot reactions and emoji and the Berga-dependent Notices and focus under Appearance, preserving search and older links.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/mexerica/settings/AppearanceParts.tsx",
-          "version": "repo-file-v1:sha256:f1c7918dd19af1d223a83009fec051e5d7e8e75486c7a9b2fe27eae85d9cd466"
-        },
-        {
-          "resource": "repo://apps/desktop/src/mexerica/settings/catalog.test.ts",
-          "version": "repo-file-v1:sha256:604d1b767aa3ff447c24184f6dd027c40310865755269241e5a81684dc03d0b4"
+          "resource": "repo://apps/desktop/src/mexerica/reactions/settings-nav.ts",
+          "version": "repo-file-v1:sha256:137222e885b37a37a55162a39a85386f4fa1065a8cc026dd0123f4ab0d235d48"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/settings/catalog.ts",
-          "version": "repo-file-v1:sha256:4f5d90f27f10d6155eeb2880dff4fa5bbb12b6c1f565eea2589e3a276cc85580"
+          "version": "repo-file-v1:sha256:f791fb1cf0685413ebc09e8baceb57d3b0924faf4fe51651590649b4353c5b76"
         }
       ]
     },
@@ -760,11 +764,11 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/components/channels/failedReplyReason.ts",
-          "version": "repo-file-v1:sha256:7d98ab3465dbfcb779a6b425edc88a1e13bfcb2ae605e259c8f984236c2d8228"
+          "version": "repo-file-v1:sha256:afdbec29114e20c8c872b5623c3e1cb2590b10954549e6eda31a2b90b978ebe8"
         },
         {
           "resource": "repo://apps/desktop/src/components/channels/botPresenceRuntime.test.ts",
-          "version": "repo-file-v1:sha256:dd63d4abbff10b758ee4aeee5b5d24d98dee7686380267dabe9cd661f81f848a"
+          "version": "repo-file-v1:sha256:5aefa2f8a97dfe6a18a64714f2bc941ec87607e66dc9826fe77428b97f09a894"
         }
       ]
     },
@@ -774,157 +778,25 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/chat/approval-copy.ts",
-          "version": "repo-file-v1:sha256:b80286ef5d9476a86e4c44ac730a8aff17041c39dc608876040c45c46880fbfc"
+          "version": "repo-file-v1:sha256:c5ad9e94499982ce537edc54751037c0db9ef7b4c0cddc80809921434f15f202"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/chat/approval-copy.test.ts",
-          "version": "repo-file-v1:sha256:ef110de4eba941a22efca4272d2e113a2c8e30d92c65527719201ca444d2f87f"
+          "version": "repo-file-v1:sha256:6b168a5978513fbbf3f73ec6414ade50c5443319623c5e1be8156af2bf7bf7b9"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/chat/created-item.ts",
-          "version": "repo-file-v1:sha256:3532fffa98d4382ba6c1a8c5588bb50f11eb7445e928c48d3c9b54d488e9d17e"
+          "version": "repo-file-v1:sha256:e4853438047efac2d6b4670b2b6535867712b3cc3a4512297ecaa66076678dd5"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/chat/CreatedItemLine.tsx",
-          "version": "repo-file-v1:sha256:a27e902c73f4c0fe5a422f692832a49f4073a31bb9115463a22db595e260b224"
-        }
-      ]
-    },
-    {
-      "id": "claim_3f7738d88c95c520c6fb9c5b8452c0ca",
-      "statement": "A turn with server-attributed routine or delegation inputs emits the existing repeat notice once after three serial calls to the same tool with distinct inputs and identical complete failure evidence. Claude Code Bash uses its full terminal output and reported nonzero exit code. The notice omits failure evidence and the turn continues. A human response in the inputs or carried queue disables this observation.",
-      "evidence": [
-        {
-          "resource": "repo://apps/backend/src/routes/agent/trigger-run-execute.ts",
-          "version": "repo-file-v1:sha256:8b0e16364655cb82879122b34c5711290e58f5e010151751804c072e87be02af"
-        },
-        {
-          "resource": "repo://apps/backend/src/routes/agent/chat-preview-turn.ts",
-          "version": "repo-file-v1:sha256:196921258464b7eab324ea2716f267ae38132087d3d8477a6d68ed533f482f61"
-        },
-        {
-          "resource": "repo://apps/backend/src/lib/agent/automation-input.ts",
-          "version": "repo-file-v1:sha256:21604418f64aafdfac7eed80b72530aa39720f760667471d13d2cad6505e5e80"
-        },
-        {
-          "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-agent-update.ts",
-          "version": "repo-file-v1:sha256:01c700769b9c239f219d97c6d58600f2bbb603ec34a1d57aa25409f7489e0b12"
-        },
-        {
-          "resource": "repo://apps/backend/src/lib/claude-code-preview/bash-terminal-evidence.ts",
-          "version": "repo-file-v1:sha256:4b986dbf5435c400ff40c063b5385b142629be6c8a16ff09cbad5e62f30852b5"
-        },
-        {
-          "resource": "repo://apps/runtime/image/claude-agent-acp/package.json",
-          "version": "repo-file-v1:sha256:98e47ff45a0b9a70e1a9f562c71f799d53e1b01e4aefb6aaf17c35ed1b5a0671"
-        },
-        {
-          "resource": "repo://apps/backend/src/mexerica/turn-guards/repeated-failures.ts",
-          "version": "repo-file-v1:sha256:2ab6e4c7a79062f873035df688c7557ccc170e4478305d2879c71875126cd53e"
-        },
-        {
-          "resource": "repo://apps/backend/src/mexerica/turn-guards/frames.ts",
-          "version": "repo-file-v1:sha256:f8c7af04d62bc7ad4b2d18246eacba2a4b9227f787a003faf463007997a4f653"
-        },
-        {
-          "resource": "repo://apps/backend/src/routes/agent/chat-preview-repeat.test.ts",
-          "version": "repo-file-v1:sha256:5c59bdfd1da8e10d73cfc17904cd6d509ee46550fce8dafc0bb8d4fde68dc68f"
-        }
-      ]
-    },
-    {
-      "id": "claim_06bee7d9b509489eda7884975587f567",
-      "statement": "Desktop rules require Base UI components, global toasts for errors with toast.apiError showing only backend business errors, TanStack Query for backend reads with scoped query keys, and keep streams outside the query cache; guard tests enforce primitives and toast usage.",
-      "evidence": [
-        {
-          "resource": "repo://apps/desktop/CLAUDE.md#L1-L60",
-          "version": "repo-lines-v1:sha256:4f8007677aa3336fc96df32eb6cdbc666b2012d4f02b721b52b0af6488127a76:eyJzZWxlY3RlZExpbmVDb3VudCI6NjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjExYzk1MWY2N2U3OGFjZTYzMjUxZDc0NjY5YTQ1MDZhNTA0ZjIwNTNjMmUxNDg0ZDExNDliMzgwOTNjOTFlMzciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4YTE5NTBjOTE4YmFjYzFhNDBhZjRkYWUyNjA5ZWRhYmY0MzljN2M2YmM1MGEyYzBmYjA4ZDg4NGFkZWI3NmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBkOTIxMjUwYzNkYzE5Yjg2ZTY4NzNjYzJjNzQ3ZTRlOTM2YTZmMDFhOTEwYTlkZTFhMmVjNzE3YTA5NzA0MzEifQ"
-        }
-      ]
-    },
-    {
-      "id": "claim_0a3d07e0bd165eba081b82e41f0dec61",
-      "statement": "The main process sends chat messages with fetch to the signed-in account's API base at /agent/chat, or to the conversation's computer-wait route for a computer wait.",
-      "evidence": [
-        {
-          "resource": "repo://apps/desktop/electron/agent/chat-attempt.ts#L78-L86",
-          "version": "repo-lines-v1:sha256:7631bc5bcce0b6251a32a33e8edec0a6c77e8ad81daecaa77e8e5fdefbc34fca:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTYyNjc5MzVmYzYzMzQ2NWQ4NDhiNDBhNGVkNjk2N2U3YjdhMzIzZjgxY2Q1M2MxMTBhZTIxMDI5Njg3YWExMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2UyNTYxYmYzMzhhODM5NTU4ZWEzNzU2NDk0OTA5NWRlYWNiZTJjNmMzZjlmNzI5YjgyM2ZiZDIyNDUzZTJiOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzU2OGVkNjQyOTUyMDRkZDYxOTY0NTE5NGM4NTI3NzFmM2E0NDA0NGNjZTQ4Zjk0MDQ0YWFhYzNhZDllMmY5NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODI2Y2VkZmZjZWU4M2EyYjRkZDAwMmY1ZmE3ZDllNDU5NzcwYjliYzk2NjViMzIyOGRjNDMzNjNlNjJlMjk3NyJ9"
-        }
-      ]
-    },
-    {
-      "id": "claim_bace10df1571f2f42fb8f90c78ca447f",
-      "statement": "Desktop language options include Brazilian Portuguese and French.",
-      "evidence": [
-        {
-          "resource": "repo://apps/desktop/src/i18n/languages.ts",
-          "version": "repo-file-v1:sha256:e21de228ee6fbf70c55abd06bce346f1f55c5dee3edbf69a3e6c82488806f27f"
-        }
-      ]
-    },
-    {
-      "id": "claim_81aacbfc85557a06610a32d0a2b3c0ac",
-      "statement": "In an existing conversation, a per-file upload streams progress and shows a distinct confirmation phase. Cancelling or retrying one file does not transfer an already confirmed, unexpired sibling again. The local offline queue is separate from the server queue, stores text drafts with operating-system encryption, and scopes them to the hub, signed-in account, team and conversation on the device. Delivery starts with the saved message id. If the receipt is uncertain, the app checks server history and the server queue instead of sending a fresh copy.",
-      "evidence": [
-        {
-          "resource": "repo://apps/desktop/src/components/agent/panel/attachmentBatch.ts",
-          "version": "repo-file-v1:sha256:e4e746e2c4d8b776fd3e81b3f723d74cd05b17d7020852166869126892399087"
-        },
-        {
-          "resource": "repo://apps/desktop/electron/fileTransfer/upload-progress.ts",
-          "version": "repo-file-v1:sha256:f3bfbdf8fa010a1fbd8d8e5717e2a56f0a9a4eba041f08da9857c41c7d5d61dc"
-        },
-        {
-          "resource": "repo://apps/desktop/electron/mexerica/offline-outbox-channels.ts",
-          "version": "repo-file-v1:sha256:2c740fd13ee2f26f25357f257defd1f6431fc51c795c033f72bb7d964fa6d5e0"
-        },
-        {
-          "resource": "repo://apps/desktop/electron/mexerica/offline-outbox.ts",
-          "version": "repo-file-v1:sha256:bd43f6b6d2db747c289c0c872ecc50b991d69cdca7747f69509b7c85398c221b"
-        },
-        {
-          "resource": "repo://apps/desktop/src/components/agent/panel/dispatchTurn.ts",
-          "version": "repo-file-v1:sha256:9cd65f5c6a632af56a3fd1afc68b95611191c2308ca04e98a465ebf28dc672ff"
-        },
-        {
-          "resource": "repo://apps/desktop/electron/agent/chat.ts",
-          "version": "repo-file-v1:sha256:cfd0dd4d55c936745aa304ae00f1f240689be4e55a0756fbc62451c5a5c38d42"
-        }
-      ]
-    },
-    {
-      "id": "claim_b144c41bbaa658e889839a45f1a568bc",
-      "statement": "The renderer starts a chat through the `agent:start` IPC channel, which calls startChat in the main process and, on failure, sends an error event followed by an end event on `agent:event` unless the window is destroyed.",
-      "evidence": [
-        {
-          "resource": "repo://apps/desktop/electron/main/channels-agent.ts",
-          "version": "repo-file-v1:sha256:65752c7af2374cc97701f90773b73ba5763e01f1a5ee0165df73be6921bd20f1"
-        }
-      ]
-    },
-    {
-      "id": "claim_e6e18357f78fa3a987a443c7ee53d0be",
-      "statement": "The preload bridge exposes the `agent:event` IPC channel to the renderer as a subscription.",
-      "evidence": [
-        {
-          "resource": "repo://apps/desktop/electron/preload-parts/api-agent.ts#L288-L298",
-          "version": "repo-lines-v1:sha256:27c3121e1de44bba45962a61c7817873708d3a37b91a6e51a3c7e8bd088a678d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg2NDA5YzBiMmJiOGY1MTVkM2RkYTY2NjhiMmIwMzg3ZDRiMjEwMGQzYWE1MWQ1ZmU5M2I3ZWE4NTBlNDQyNGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
-        }
-      ]
-    },
-    {
-      "id": "claim_d666f11eb263c0ebec5c8fcbec34834d",
-      "statement": "Chat stream reconnects use exponential backoff from 500 ms to 5 s with at most 20 attempts.",
-      "evidence": [
-        {
-          "resource": "repo://apps/desktop/electron/agent/chat-shared.ts#L10-L12",
-          "version": "repo-lines-v1:sha256:e00cf755ab7b0341191d1e9b3ae035cc70a8349f72571d672dc24acb8f7b1041:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNWM0YTQzNTY0YmFjOWQ3MDEwNTk3YzJkNWFmMzUwZGMyMzdmNWVmZmMyZDNjNGFkNjUwMDlhNDM5MzAzMGRiZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjhiMzFlZGUwMTUyMDhmYzFkYmI1YzY3MzQxMTFkZjI5YWEzZTQyY2VhZmQyNGRjNDJjMzhhNGI2ZDM3MDQ0ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDVhZTAzZmMwNjM0YmI3OGM0Nzc2ODNlMTU1MDRhOWRhYjNmYWJhM2U1MDYzNmI2NjEyMzc2N2QzZGY4MTcyNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDFlMmM4NWI3MGEyNGQyNTlkZDkyMjNmNjRlNTA1N2MyY2IzOTFmNTY3NzlmZjAwYTdlZDg2MGY0NmRmN2ZkOCJ9"
+          "version": "repo-file-v1:sha256:53d1d655c2cc2ec53263c16469054b6c0c6796863cc71bf497554132fb6e8c79"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-17T19:13:07.276Z"
+    "at": "2027-01-02T04:53:24.254Z"
   }
 }
