@@ -623,6 +623,32 @@
         "ur": "ماڈل چنتے وقت، کلید سے منسلک ہر AI اب اپنے نام اور آئیکن کے ساتھ نظر آتی ہے، چاہے آپ ایک ہی AI کو دو بار منسلک کریں یا اس کا نام بدلیں۔",
         "gn": "Reiporavo jave modelo, peteĩteĩ IA oñembojoajúva clave rupive ohechauka ko’ág̃a héra ha ta’anga’i tee, rembojoaju ramo jepe mokõi jey térã remoambue ramo héra."
       }
+    },
+    {
+      "kind": "new",
+      "text": {
+        "en": "On Desktop, **Complete Agents** has twelve new Agents in Portuguese for everyday life, home and small business: Agenda, E-mail triage, Bills, Training, Meals, Studies, Writing, Shopping, Home, Travel, Clients and HR. Their routines arrive off.",
+        "pt-BR": "No Desktop, **Agentes completos** ganha doze Agentes para o dia a dia, a casa e os pequenos negócios: Agenda, Triagem de E-mail, Contas e gastos, Treino, Alimentação, Estudos, Escrita e ideias, Compras, Casa, Viagens, Clientes e Recursos Humanos. As rotinas chegam desligadas.",
+        "pt-PT": "No Desktop, **Agentes completos** ganha doze Agentes em português para o dia a dia, a casa e os pequenos negócios: Agenda, Triagem de E-mail, Contas e gastos, Treino, Alimentação, Estudos, Escrita e ideias, Compras, Casa, Viagens, Clientes e Recursos Humanos. As rotinas chegam desligadas.",
+        "es": "En Desktop, **Agentes completos** suma doce Agentes en portugués para el día a día, la casa y los pequeños negocios: agenda, correo, cuentas, entrenamiento, comidas, estudios, escritura, compras, casa, viajes, clientes y recursos humanos. Sus rutinas llegan apagadas.",
+        "es-AR": "En Desktop, **Agentes completos** suma doce Agentes en portugués para el día a día, la casa y los pequeños negocios: agenda, correo, cuentas, entrenamiento, comidas, estudio, escritura, compras, casa, viajes, clientes y recursos humanos. Sus rutinas llegan apagadas.",
+        "fr": "Sur Desktop, **Agents complets** accueille douze Agents en portugais pour le quotidien, la maison et les petites entreprises : agenda, e-mails, comptes, sport, repas, études, écriture, courses, maison, voyages, clients et ressources humaines. Leurs routines arrivent désactivées.",
+        "it": "Su Desktop, **Agenti completi** ha dodici nuovi Agenti in portoghese per la vita quotidiana, la casa e le piccole attività: agenda, e-mail, conti, allenamento, pasti, studio, scrittura, spesa, casa, viaggi, clienti e risorse umane. Le routine arrivano disattivate.",
+        "de": "Auf Desktop bietet **Vollständige Agenten** zwölf neue Agenten auf Portugiesisch für Alltag, Haushalt und kleine Betriebe: Kalender, E-Mail, Finanzen, Training, Essen, Lernen, Schreiben, Einkauf, Haushalt, Reisen, Kunden und Personal. Ihre Routinen sind zunächst ausgeschaltet.",
+        "pl": "W aplikacji Desktop sekcja **Kompletni Agenci** ma dwunastu nowych Agentów po portugalsku do codziennych spraw, domu i małej firmy: kalendarz, e-mail, rachunki, trening, posiłki, nauka, pisanie, zakupy, dom, podróże, klienci i kadry. Ich rutyny są na początku wyłączone.",
+        "ru": "В Desktop в разделе **Готовые Агенты** появились двенадцать Агентов на португальском для повседневных дел, дома и малого бизнеса: календарь, почта, счета, тренировки, питание, учёба, тексты, покупки, дом, поездки, клиенты и кадры. Их регулярные задачи изначально выключены.",
+        "uk": "У Desktop у розділі **Готові Агенти** з’явилися дванадцять Агентів португальською для щоденних справ, дому та малого бізнесу: календар, пошта, рахунки, тренування, харчування, навчання, тексти, покупки, дім, подорожі, клієнти та кадри. Їхні регулярні завдання спочатку вимкнені.",
+        "id": "Di Desktop, **Agen lengkap** kini punya dua belas Agen berbahasa Portugis untuk keseharian, rumah, dan usaha kecil: agenda, email, tagihan, latihan, makan, belajar, menulis, belanja, rumah, perjalanan, pelanggan, dan SDM. Rutinitasnya awalnya nonaktif.",
+        "ja": "Desktop の**すぐ使えるエージェント**に、日常、家庭、小さな事業向けのポルトガル語エージェント12種が加わりました。予定、メール、支払い、運動、食事、学習、文章、買い物、家、旅行、顧客、人事です。ルーティンは最初はオフです。",
+        "ko": "Desktop의 **완성된 에이전트**에 일상, 집, 소규모 사업을 위한 포르투갈어 에이전트 12개가 추가되었습니다. 일정, 이메일, 지출, 운동, 식사, 공부, 글쓰기, 장보기, 집, 여행, 고객, 인사입니다. 루틴은 꺼진 상태로 제공됩니다.",
+        "zh-CN": "Desktop 的**完整智能体**新增十二个葡萄牙语智能体，用于日常生活、家庭和小生意：日程、邮件、账单、健身、饮食、学习、写作、购物、家务、旅行、客户和人力资源。例行任务默认关闭。",
+        "zh-TW": "Desktop 的**完整智慧體**新增十二個葡萄牙語代理程式，適用於日常生活、家庭與小型生意：行程、郵件、帳單、健身、飲食、學習、寫作、購物、居家、旅行、客戶與人資。例行工作預設關閉。",
+        "th": "ใน Desktop ส่วน**เอเจนต์แบบครบชุด**มีเอเจนต์ภาษาโปรตุเกสใหม่สิบสองตัวสำหรับชีวิตประจำวัน บ้าน และธุรกิจขนาดเล็ก ได้แก่ ปฏิทิน อีเมล ค่าใช้จ่าย ออกกำลังกาย อาหาร การเรียน การเขียน การซื้อของ บ้าน การเดินทาง ลูกค้า และงานบุคคล รูทีนจะปิดไว้ก่อน",
+        "hi": "Desktop में **पूरे एजेंट** के तहत रोज़मर्रा, घर और छोटे कारोबार के लिए पुर्तगाली के बारह नए एजेंट हैं: कार्यक्रम, ईमेल, खर्च, व्यायाम, भोजन, पढ़ाई, लेखन, खरीदारी, घर, यात्रा, ग्राहक और मानव संसाधन। उनकी रूटीन बंद मिलती हैं।",
+        "bn": "Desktop-এর **সম্পূর্ণ এজেন্ট** অংশে দৈনন্দিন কাজ, বাড়ি ও ছোট ব্যবসার জন্য পর্তুগিজ ভাষার বারোটি নতুন এজেন্ট এসেছে: সূচি, ইমেল, খরচ, ব্যায়াম, খাবার, পড়াশোনা, লেখা, কেনাকাটা, বাড়ি, ভ্রমণ, গ্রাহক ও মানবসম্পদ। এদের রুটিন বন্ধ অবস্থায় আসে।",
+        "ur": "Desktop میں **مکمل ایجنٹ** کے تحت روزمرہ، گھر اور چھوٹے کاروبار کے لیے پرتگالی زبان کے بارہ نئے ایجنٹ ہیں: شیڈول، ای میل، اخراجات، ورزش، کھانا، پڑھائی، تحریر، خریداری، گھر، سفر، گاہک اور انسانی وسائل۔ ان کی روٹینز بند حالت میں آتی ہیں۔",
+        "gn": "Desktop-pe, **Agente oĩmbáva** oreko paukõi Agente pyahu português-pe ára ha ára, óga ha ñemu michĩme g̃uarã: agenda, correo, viru, ñembokatupyry, tembi’u, ñemoarandu, jehai, ñemu, óga, jeguata, cliente ha mba’apohára. Ijapopy meme ou ogue reheve."
+      }
     }
   ]
 }
