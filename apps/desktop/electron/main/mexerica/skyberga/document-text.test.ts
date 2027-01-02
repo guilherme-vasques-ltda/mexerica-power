@@ -119,6 +119,10 @@ test('the day of birth in a field stays covered by the name of the field', async
 
   for (const named of [{ title: 'Nascimento' }, { placeholder: 'Date of birth' }])
     assert.equal((await read([{ role: 'AXTextField', value, ...named }]))[0]?.text, '[redacted]')
+  const people = 'Ana: 02/01/1990\nBia: 03/01/1991\n\nRui: 04/01/1992'
+  const [list] = await read([{ role: 'AXTextArea', title: 'Datas de nascimento', value: people }])
+
+  assert.equal(list?.text, 'Ana: [redacted]\nBia: [redacted]\n\nRui: [redacted]')
   const [field] = await read([{ role: 'AXTextField', title: 'Entrega', value: '02/01/2027' }])
 
   assert.equal(field?.text, '02/01/2027')

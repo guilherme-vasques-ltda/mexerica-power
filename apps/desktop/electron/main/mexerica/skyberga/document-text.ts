@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { confirmReason } from './confirm-policy.ts'
-import { redactKeepingDates } from './readable-dates.ts'
+import { redactAxLabel } from './decision-redaction.ts'
+import { born, redactKeepingDates } from './readable-dates.ts'
 import { showsPage } from './recipient.ts'
 import { matchesProtectedApp, systemApps } from './surface-policy.ts'
 import type { AxSnapshot } from './ax-resolver.ts'
@@ -41,21 +42,23 @@ export function documentText(raw: Record<string, unknown>, { role, frame }: Fiel
 
   if (confirmReason({ role, label: excerpt })) return
 
-  return inLines(excerpt, redactKeepingDates(excerpt, names.join(' ')))
+  // What the field is called counts for every line in it.
+  return inLines(excerpt, born(names.join(' ')) ? redactAxLabel : redactKeepingDates)
 }
 
 /**
  * The covered text with the line breaks the field has. What is covered is decided on the whole text,
  * as a number may go on in the next line: when a line alone would show anything else, it stays as it is.
  */
-function inLines(raw: string, covered: string) {
+function inLines(raw: string, cover: (text: string) => string) {
+  const covered = cover(raw)
   const shown = [...covered.matchAll(/\S/gu)]
   const lines: string[] = []
   let at = 0
 
   for (const line of raw.split(/\r\n|[\r\n\u2028\u2029]/u)) {
     if (at === shown.length) break
-    const own = redactKeepingDates(line).match(/\S/gu) ?? []
+    const own = cover(line).match(/\S/gu) ?? []
     const taken = shown.slice(at, at + own.length)
     const [first] = taken
     const last = taken.at(-1)

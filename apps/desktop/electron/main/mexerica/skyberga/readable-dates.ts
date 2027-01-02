@@ -21,7 +21,8 @@ const BORN = list(
 )
 const BORN_WORDS = new Set(list('born|dob|nasc|né|née|nato|nata|geb'))
 
-function born(said: string) {
+/** Whether this is about the day a person was born. */
+export function born(said: string) {
   const text = said.toLowerCase()
 
   return (
