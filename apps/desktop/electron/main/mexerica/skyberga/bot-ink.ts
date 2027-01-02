@@ -173,6 +173,13 @@ export function createBotInk(options: {
         const last = frame
 
         if (
+          presentation === 'suggestion' &&
+          last &&
+          last.presentation !== 'suggestion' &&
+          now() < last.expiresAt
+        )
+          return null
+        if (
           last?.turnId === turnId &&
           last.presentation === presentation &&
           (await valid(last, grant))

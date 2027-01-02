@@ -535,17 +535,23 @@ private final class Display {
         }
     }
 
-    private func inkSignature(near mark: CGRect, in clip: CGRect, parent: CALayer) {
+    private func inkSignature(near mark: CGRect, in clip: CGRect, avoiding arrows: [CGRect], parent: CALayer) -> Bool {
         let width: CGFloat = 64
-        let below = mark.maxY + 3
-        let above = mark.minY - 18
-        guard clip.width >= width + 8 else { return }
-        let x = min(max(mark.minX, clip.minX + 4), clip.maxX - width - 4)
-        let box = CGRect(x: x, y: above >= clip.minY + 2 ? above : below, width: width, height: 16)
-        guard clip.contains(box) else { return }
+        guard clip.width >= width + 8, clip.height >= 48 else { return false }
+        let room = CGRect(x: clip.minX + 4, y: clip.minY + 28,
+                          width: clip.width - 8, height: clip.height - 32)
+        let x = min(max(mark.minX, room.minX), room.maxX - width)
+        let positions = [x] + arrows.flatMap { [$0.minX - width - 2, $0.maxX + 2] } +
+            [room.minX, room.maxX - width]
+        let rows = [mark.minY - 18, mark.maxY + 3, room.minY]
+        let boxes = rows.flatMap { y in positions.map { CGRect(x: $0, y: y, width: width, height: 16) } }
+        guard let box = boxes.first(where: { box in
+            room.contains(box) && !mark.intersects(box) && !arrows.contains(where: { $0.intersects(box) })
+        }) else { return false }
         let pip = CGRect(x: box.minX, y: box.minY + 5, width: 5, height: 5)
         _ = shape(CGPath(ellipseIn: pip, transform: nil), night, 1, fill: orange, parent: parent)
         looseInkText("Skyberga", frame: box.insetBy(dx: 8, dy: 0), size: 10, parent: parent)
+        return true
     }
 
     private func label(_ title: String, by rect: CGRect, step: Int?, icon: String, protected: Bool = false,
@@ -869,6 +875,14 @@ private final class Display {
         let localRect: (CGRect) -> CGRect = { CGRect(x: $0.minX - self.global.minX, y: $0.minY - self.global.minY, width: $0.width, height: $0.height) }
         let clipped = localRect(window).intersection(inkLayer.bounds)
         guard !clipped.isNull && !clipped.isEmpty else { return ([], 0, 0) }
+        let arrowBounds: [CGRect] = ops.compactMap { op in
+            guard op.op == "arrow", let x1 = op.x1, let y1 = op.y1,
+                  let x2 = op.x2, let y2 = op.y2 else { return nil }
+            let a = localPt(CGPoint(x: x1, y: y1))
+            let b = localPt(CGPoint(x: x2, y: y2))
+            return CGRect(x: min(a.x, b.x), y: min(a.y, b.y),
+                          width: abs(a.x - b.x), height: abs(a.y - b.y)).insetBy(dx: -22, dy: -22)
+        }
 
         CATransaction.begin()
         CATransaction.setDisableActions(true)
@@ -1038,7 +1052,7 @@ private final class Display {
             default: continue
             }
 
-            if drawnIds.isEmpty { inkSignature(near: entryBounds, in: clipped, parent: group) }
+            if drawnIds.isEmpty && !inkSignature(near: entryBounds, in: clipped, avoiding: arrowBounds, parent: group) { continue }
             let mask = CAShapeLayer()
             mask.path = CGPath(rect: clipped, transform: nil)
             group.mask = mask
