@@ -79,6 +79,32 @@
       }
     },
     {
+      "kind": "new",
+      "text": {
+        "en": "On Mac, **Skyberga** can now click what has no name, such as a pin on a map. It asks before the first picture of the window goes to your AI, and before pressing a button it cannot identify.",
+        "pt-BR": "No Mac, a **Skyberga** agora clica no que não tem nome, como um alfinete no mapa. Ela pergunta antes de mandar a primeira imagem da janela para a sua IA e antes de apertar um botão que não consegue identificar.",
+        "pt-PT": "No Mac, a **Skyberga** já clica no que não tem nome, como um alfinete no mapa. Pergunta antes de enviar a primeira imagem da janela à sua IA e antes de carregar num botão que não consegue identificar.",
+        "es": "En el Mac, **Skyberga** ahora hace clic en lo que no tiene nombre, como un marcador en un mapa. Pregunta antes de enviar la primera imagen de la ventana a tu IA y antes de pulsar un botón que no puede identificar.",
+        "es-AR": "En la Mac, **Skyberga** ahora hace clic en lo que no tiene nombre, como un marcador en un mapa. Pregunta antes de mandar la primera imagen de la ventana a tu IA y antes de apretar un botón que no puede identificar.",
+        "fr": "Sur Mac, **Skyberga** peut désormais cliquer sur ce qui n’a pas de nom, comme un repère sur une carte. Elle demande avant d’envoyer la première image de la fenêtre à votre IA et avant d’appuyer sur un bouton qu’elle ne peut pas identifier.",
+        "it": "Sul Mac, **Skyberga** ora può fare clic su ciò che non ha un nome, come un segnaposto su una mappa. Chiede prima di inviare la prima immagine della finestra alla tua IA e prima di premere un pulsante che non riesce a identificare.",
+        "de": "Auf dem Mac kann **Skyberga** jetzt auch anklicken, was keinen Namen hat, etwa eine Markierung auf einer Karte. Sie fragt, bevor das erste Bild des Fensters an deine KI geht und bevor sie eine Taste drückt, die sie nicht erkennen kann.",
+        "pl": "Na Macu **Skyberga** może teraz kliknąć coś, co nie ma nazwy, na przykład pinezkę na mapie. Pyta przed wysłaniem pierwszego obrazu okna do Twojej AI i przed naciśnięciem przycisku, którego nie potrafi rozpoznać.",
+        "ru": "На Mac **Skyberga** теперь может нажать на то, у чего нет названия, например на метку на карте. Она спрашивает, прежде чем отправить первое изображение окна вашему ИИ и прежде чем нажать кнопку, которую не может определить.",
+        "uk": "На Mac **Skyberga** тепер може натиснути на те, що не має назви, наприклад на позначку на карті. Вона запитує, перш ніж надіслати перше зображення вікна вашому ШІ та перш ніж натиснути кнопку, яку не може визначити.",
+        "id": "Di Mac, **Skyberga** kini bisa mengeklik hal yang tidak bernama, seperti pin di peta. Ia bertanya sebelum gambar jendela pertama dikirim ke AI Anda dan sebelum menekan tombol yang tidak dapat dikenalinya.",
+        "ja": "Mac の **Skyberga** が、地図のピンのような名前のないものもクリックできるようになりました。ウインドウの最初の画像を AI に送る前と、何のボタンか判断できないものを押す前に確認します。",
+        "ko": "Mac에서 **Skyberga**가 이제 지도의 핀처럼 이름이 없는 항목도 클릭할 수 있습니다. 창의 첫 이미지를 AI로 보내기 전과 무엇인지 알 수 없는 버튼을 누르기 전에 물어봅니다.",
+        "zh-CN": "在 Mac 上，**Skyberga** 现在可以点击没有名称的内容，例如地图上的图钉。首次将窗口图像发送给你的 AI 之前，以及按下无法识别的按钮之前，它都会先询问。",
+        "zh-TW": "在 Mac 上，**Skyberga** 現在可以點按沒有名稱的內容，例如地圖上的圖釘。首次將視窗影像傳送給你的 AI 之前，以及按下無法辨識的按鈕之前，它都會先詢問。",
+        "th": "บน Mac ตอนนี้ **Skyberga** คลิกสิ่งที่ไม่มีชื่อได้แล้ว เช่น หมุดบนแผนที่ โดยจะถามก่อนส่งภาพหน้าต่างภาพแรกไปยัง AI ของคุณ และก่อนกดปุ่มที่ระบุไม่ได้ว่าคืออะไร",
+        "hi": "Mac पर **Skyberga** अब उन चीज़ों पर भी क्लिक कर सकती है जिनका कोई नाम नहीं है, जैसे नक्शे पर पिन। विंडो की पहली तस्वीर आपके AI को भेजने से पहले और जिस बटन को वह पहचान न सके उसे दबाने से पहले वह पूछती है।",
+        "bn": "Mac-এ **Skyberga** এখন এমন জিনিসেও ক্লিক করতে পারে যার কোনো নাম নেই, যেমন মানচিত্রের পিন। উইন্ডোর প্রথম ছবি আপনার AI-কে পাঠানোর আগে এবং চিনতে না পারা কোনো বোতাম চাপার আগে এটি জিজ্ঞাসা করে।",
+        "ur": "Mac پر **Skyberga** اب ان چیزوں پر بھی کلک کر سکتی ہے جن کا کوئی نام نہیں، جیسے نقشے پر پن۔ ونڈو کی پہلی تصویر آپ کے AI کو بھیجنے سے پہلے اور ایسا بٹن دبانے سے پہلے جسے وہ پہچان نہ سکے، وہ پوچھتی ہے۔",
+        "gn": "Mac-pe, **Skyberga** ikatu ko'ág̃a oclic umi mba'e héra'ỹvare, peteĩ marcador mapa-pegua-icha. Oporandu omondo mboyve ventana ra'ãnga peteĩha nde IA-pe ha ojopy mboyve peteĩ votõ ndoikuaáiva."
+      }
+    },
+    {
       "kind": "fixed",
       "text": {
         "en": "If the connection to the server drops right after you approve something, the Agent is told that it is not confirmed and checks what happened before repeating it.",
@@ -495,29 +521,29 @@
       }
     },
     {
-      "kind": "new",
+      "kind": "improved",
       "text": {
-        "en": "On Mac, **Skyberga** can now click what has no name, such as a pin on a map. It asks before the first picture of the window goes to your AI, and before pressing a button it cannot identify.",
-        "pt-BR": "No Mac, a **Skyberga** agora clica no que não tem nome, como um alfinete no mapa. Ela pergunta antes de mandar a primeira imagem da janela para a sua IA e antes de apertar um botão que não consegue identificar.",
-        "pt-PT": "No Mac, a **Skyberga** já clica no que não tem nome, como um alfinete no mapa. Pergunta antes de enviar a primeira imagem da janela à sua IA e antes de carregar num botão que não consegue identificar.",
-        "es": "En el Mac, **Skyberga** ahora hace clic en lo que no tiene nombre, como un marcador en un mapa. Pregunta antes de enviar la primera imagen de la ventana a tu IA y antes de pulsar un botón que no puede identificar.",
-        "es-AR": "En la Mac, **Skyberga** ahora hace clic en lo que no tiene nombre, como un marcador en un mapa. Pregunta antes de mandar la primera imagen de la ventana a tu IA y antes de apretar un botón que no puede identificar.",
-        "fr": "Sur Mac, **Skyberga** peut désormais cliquer sur ce qui n’a pas de nom, comme un repère sur une carte. Elle demande avant d’envoyer la première image de la fenêtre à votre IA et avant d’appuyer sur un bouton qu’elle ne peut pas identifier.",
-        "it": "Sul Mac, **Skyberga** ora può fare clic su ciò che non ha un nome, come un segnaposto su una mappa. Chiede prima di inviare la prima immagine della finestra alla tua IA e prima di premere un pulsante che non riesce a identificare.",
-        "de": "Auf dem Mac kann **Skyberga** jetzt auch anklicken, was keinen Namen hat, etwa eine Markierung auf einer Karte. Sie fragt, bevor das erste Bild des Fensters an deine KI geht und bevor sie eine Taste drückt, die sie nicht erkennen kann.",
-        "pl": "Na Macu **Skyberga** może teraz kliknąć coś, co nie ma nazwy, na przykład pinezkę na mapie. Pyta przed wysłaniem pierwszego obrazu okna do Twojej AI i przed naciśnięciem przycisku, którego nie potrafi rozpoznać.",
-        "ru": "На Mac **Skyberga** теперь может нажать на то, у чего нет названия, например на метку на карте. Она спрашивает, прежде чем отправить первое изображение окна вашему ИИ и прежде чем нажать кнопку, которую не может определить.",
-        "uk": "На Mac **Skyberga** тепер може натиснути на те, що не має назви, наприклад на позначку на карті. Вона запитує, перш ніж надіслати перше зображення вікна вашому ШІ та перш ніж натиснути кнопку, яку не може визначити.",
-        "id": "Di Mac, **Skyberga** kini bisa mengeklik hal yang tidak bernama, seperti pin di peta. Ia bertanya sebelum gambar jendela pertama dikirim ke AI Anda dan sebelum menekan tombol yang tidak dapat dikenalinya.",
-        "ja": "Mac の **Skyberga** が、地図のピンのような名前のないものもクリックできるようになりました。ウインドウの最初の画像を AI に送る前と、何のボタンか判断できないものを押す前に確認します。",
-        "ko": "Mac에서 **Skyberga**가 이제 지도의 핀처럼 이름이 없는 항목도 클릭할 수 있습니다. 창의 첫 이미지를 AI로 보내기 전과 무엇인지 알 수 없는 버튼을 누르기 전에 물어봅니다.",
-        "zh-CN": "在 Mac 上，**Skyberga** 现在可以点击没有名称的内容，例如地图上的图钉。首次将窗口图像发送给你的 AI 之前，以及按下无法识别的按钮之前，它都会先询问。",
-        "zh-TW": "在 Mac 上，**Skyberga** 現在可以點按沒有名稱的內容，例如地圖上的圖釘。首次將視窗影像傳送給你的 AI 之前，以及按下無法辨識的按鈕之前，它都會先詢問。",
-        "th": "บน Mac ตอนนี้ **Skyberga** คลิกสิ่งที่ไม่มีชื่อได้แล้ว เช่น หมุดบนแผนที่ โดยจะถามก่อนส่งภาพหน้าต่างภาพแรกไปยัง AI ของคุณ และก่อนกดปุ่มที่ระบุไม่ได้ว่าคืออะไร",
-        "hi": "Mac पर **Skyberga** अब उन चीज़ों पर भी क्लिक कर सकती है जिनका कोई नाम नहीं है, जैसे नक्शे पर पिन। विंडो की पहली तस्वीर आपके AI को भेजने से पहले और जिस बटन को वह पहचान न सके उसे दबाने से पहले वह पूछती है।",
-        "bn": "Mac-এ **Skyberga** এখন এমন জিনিসেও ক্লিক করতে পারে যার কোনো নাম নেই, যেমন মানচিত্রের পিন। উইন্ডোর প্রথম ছবি আপনার AI-কে পাঠানোর আগে এবং চিনতে না পারা কোনো বোতাম চাপার আগে এটি জিজ্ঞাসা করে।",
-        "ur": "Mac پر **Skyberga** اب ان چیزوں پر بھی کلک کر سکتی ہے جن کا کوئی نام نہیں، جیسے نقشے پر پن۔ ونڈو کی پہلی تصویر آپ کے AI کو بھیجنے سے پہلے اور ایسا بٹن دبانے سے پہلے جسے وہ پہچان نہ سکے، وہ پوچھتی ہے۔",
-        "gn": "Mac-pe, **Skyberga** ikatu ko'ág̃a oclic umi mba'e héra'ỹvare, peteĩ marcador mapa-pegua-icha. Oporandu omondo mboyve ventana ra'ãnga peteĩha nde IA-pe ha ojopy mboyve peteĩ votõ ndoikuaáiva."
+        "en": "On Mac, **Skyberga** now reads dates written in numbers in documents and pages, and can choose a time on a booking page: it asks first, with the time and the day the screen shows.",
+        "pt-BR": "No Mac, a **Skyberga** agora lê datas escritas em números em documentos e páginas, e consegue escolher um horário numa página de agendamento: pergunta antes, com a hora e o dia que estão na tela.",
+        "pt-PT": "No Mac, a **Skyberga** lê agora datas escritas em números em documentos e páginas, e consegue escolher uma hora numa página de marcações: pergunta antes, com a hora e o dia que estão no ecrã.",
+        "es": "En el Mac, **Skyberga** ahora lee las fechas escritas en números en documentos y páginas, y puede elegir una hora en una página de reservas: pregunta antes, con la hora y el día que muestra la pantalla.",
+        "es-AR": "En la Mac, **Skyberga** ahora lee las fechas escritas en números en documentos y páginas, y puede elegir un horario en una página de turnos: pregunta antes, con la hora y el día que muestra la pantalla.",
+        "fr": "Sur Mac, **Skyberga** lit désormais les dates écrites en chiffres dans les documents et les pages, et peut choisir une heure sur une page de réservation : elle demande d’abord, avec l’heure et le jour affichés à l’écran.",
+        "it": "Sul Mac, **Skyberga** ora legge le date scritte in cifre nei documenti e nelle pagine, e può scegliere un orario in una pagina di prenotazione: prima chiede, con l’ora e il giorno mostrati sullo schermo.",
+        "de": "Auf dem Mac liest **Skyberga** jetzt in Ziffern geschriebene Daten in Dokumenten und auf Seiten und kann auf einer Buchungsseite eine Uhrzeit wählen: Sie fragt vorher, mit der Uhrzeit und dem Tag vom Bildschirm.",
+        "pl": "Na Macu **Skyberga** odczytuje teraz daty zapisane cyframi w dokumentach i na stronach oraz potrafi wybrać godzinę na stronie rezerwacji: najpierw pyta, podając godzinę i dzień widoczne na ekranie.",
+        "ru": "На Mac **Skyberga** теперь читает даты, записанные цифрами, в документах и на страницах и может выбрать время на странице записи: сначала она спрашивает, называя время и день с экрана.",
+        "uk": "На Mac **Skyberga** тепер читає дати, записані цифрами, у документах і на сторінках та може вибрати час на сторінці запису: спершу вона запитує, називаючи час і день з екрана.",
+        "id": "Di Mac, **Skyberga** kini membaca tanggal yang ditulis dengan angka di dokumen dan halaman, dan bisa memilih jam di halaman reservasi: ia bertanya dulu, dengan jam dan hari yang tampil di layar.",
+        "ja": "Mac の **Skyberga** が、書類やページに数字で書かれた日付を読めるようになり、予約ページで時間を選べるようになりました。画面に出ている時間と日を示して、先に確認します。",
+        "ko": "Mac에서 **Skyberga**가 이제 문서와 페이지에 숫자로 적힌 날짜를 읽고, 예약 페이지에서 시간을 고를 수 있습니다. 화면에 보이는 시간과 날짜를 알려 주며 먼저 물어봅니다.",
+        "zh-CN": "在 Mac 上，**Skyberga** 现在能读取文档和页面中用数字写的日期，也能在预约页面上选择时间：它会先询问，并说明屏幕上显示的时间和日期。",
+        "zh-TW": "在 Mac 上，**Skyberga** 現在能讀取文件和頁面中以數字書寫的日期，也能在預約頁面上選擇時間：它會先詢問，並說明螢幕上顯示的時間和日期。",
+        "th": "บน Mac ตอนนี้ **Skyberga** อ่านวันที่ที่เขียนเป็นตัวเลขในเอกสารและหน้าเว็บได้ และเลือกเวลาในหน้าจองได้ โดยจะถามก่อน พร้อมบอกเวลาและวันที่ที่แสดงบนหน้าจอ",
+        "hi": "Mac पर **Skyberga** अब दस्तावेज़ों और पेजों में अंकों में लिखी तारीखें पढ़ती है और बुकिंग पेज पर समय चुन सकती है: वह पहले पूछती है, स्क्रीन पर दिख रहे समय और दिन के साथ।",
+        "bn": "Mac-এ **Skyberga** এখন নথি ও পেজে সংখ্যায় লেখা তারিখ পড়তে পারে এবং বুকিং পেজে সময় বেছে নিতে পারে: স্ক্রিনে দেখানো সময় ও দিন জানিয়ে আগে জিজ্ঞেস করে।",
+        "ur": "Mac پر **Skyberga** اب دستاویزات اور صفحات میں ہندسوں میں لکھی تاریخیں پڑھتی ہے اور بکنگ کے صفحے پر وقت چن سکتی ہے: وہ پہلے پوچھتی ہے، اسکرین پر دکھائے گئے وقت اور دن کے ساتھ۔",
+        "gn": "Mac-pe, **Skyberga** ko’ág̃a omoñe’ẽ umi arange ojehaíva papapýpe kuatia ha kuatiaroguépe, ha ikatu oiporavo peteĩ aravo kuatiarogue reserva-pegua-pe: oporandu raẽ, pe aravo ha ára ojehecháva mba’erechahápe ndive."
       }
     }
   ]
