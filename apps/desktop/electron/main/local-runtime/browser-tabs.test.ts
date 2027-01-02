@@ -126,6 +126,8 @@ class Page extends EventEmitter {
   }
   isLoading = () => this.loading
   executeJavaScript = () => this.script
+  previewSafe = true
+  executeJavaScriptInIsolatedWorld = () => Promise.resolve(this.previewSafe)
   getBackgroundThrottling = () => this.throttled
   setBackgroundThrottling = (throttled: boolean) => {
     this.throttled = throttled
@@ -140,6 +142,9 @@ class Page extends EventEmitter {
       getScaleFactors: () => [1],
       getSize: () => ({ width: 2, height: 1 }),
       toBitmap: () => Buffer.from([0, 0, 0, 0, 0, 0, 128, 128]),
+      resize() {
+        return this
+      },
     })
   }
   loadURL = (url: string) => {
@@ -362,8 +367,12 @@ const onScreen = (page: Page, shown: boolean) =>
   ipc.get('browser:agentTabOnScreen')?.({}, dockTabOf(page), shown)
 
 /** A tab `session` opened through `open`, loaded and idle, with its dock tab. */
-async function opened(session = 's1', url = 'https://example.com/start') {
-  const result = runBrowserCall({ action: 'open', team: 't1', session, url })
+async function opened(
+  session = 's1',
+  url = 'https://example.com/start',
+  binding?: { botId?: string; turn: string; operationId: string },
+) {
+  const result = runBrowserCall({ action: 'open', team: 't1', session, url, ...binding })
 
   await tick()
   const page = [...dockTabs.values()].at(-1)
@@ -2376,4 +2385,106 @@ test('live preview and explicit private handoff stay on the originating workspac
   assert.equal(wakes(), 1)
   assert.equal(captureHeld(), false)
   assert.equal((await liveRequest(host as never, req)).tabs.length, 0)
+})
+
+test('reply preview checks its execution, tab and window before serving images or controls', async () => {
+  const { liveRequest } = await import('../../mexerica/browser-profiles/bridge.ts')
+  const { captureHeld } = await import('../../mexerica/vault-totp/capture-guard.ts')
+  const session = 'browser-reply'
+  const binding = { turn: 'turn-a', operationId: 'nuphos-a', botId: 'bot-a' }
+  const { page } = await opened(session, 'https://example.com/start?private=yes', binding)
+  const other = await opened(session, undefined, {
+    turn: 'turn-b',
+    operationId: 'nuphos-b',
+    botId: 'bot-b',
+  })
+  const host = page.hostWebContents
+
+  assert.ok(host)
+  appWindow?.show()
+  const req = {
+    team: 't1',
+    session,
+    id: page.id,
+    action: 'frame',
+    turn: binding.turn,
+    operation: binding.operationId,
+  } as const
+  const live = (input: Parameters<typeof liveRequest>[1]) => liveRequest(host as never, input)
+  const reply = await live(req)
+
+  assert.deepEqual(
+    reply.tabs.map((item) => item.id),
+    [page.id],
+  )
+  assert.equal(reply.tabs[0].origin, 'https://example.com')
+  assert.match(reply.frame ?? '', /^data:image\/jpeg;base64,/u)
+  assert.equal((await live({ ...req, id: other.page.id })).frame, undefined)
+  assert.equal((await live({ ...req, session: 'other-conversation' })).frame, undefined)
+  assert.equal((await live({ ...req, turn: 'turn-b' })).frame, undefined)
+  await live({ ...req, id: other.page.id, action: 'pause' })
+  assert.equal(captureHeld(), false)
+  page.previewSafe = false
+  assert.equal((await live(req)).frame, undefined)
+  page.previewSafe = true
+  onScreen(page, true)
+  assert.equal((await live(req)).frame, undefined)
+  onScreen(page, false)
+  const operationId = 'nuphos-c'
+
+  await runBrowserCall({
+    ...binding,
+    turn: 'turn-c',
+    operationId,
+    team: 't1',
+    session,
+    action: 'show',
+    tab: page.id,
+  })
+  assert.equal((await live(req)).frame, undefined)
+  await live({ ...req, action: 'pause' })
+  assert.equal(captureHeld(), false)
+  page.destroy()
+  other.page.destroy()
+})
+
+test('legacy Work controls never read or operate a tab bound to a reply', async () => {
+  const { liveRequest } = await import('../../mexerica/browser-profiles/bridge.ts')
+  const { captureHeld } = await import('../../mexerica/vault-totp/capture-guard.ts')
+  const session = 'legacy-work-browser'
+  const { page } = await opened(session)
+  const bound = await opened(session, undefined, { turn: 'turn-new', operationId: 'nuphos-new' })
+  const other = await opened('other-legacy-work')
+  const host = page.hostWebContents
+
+  assert.ok(host)
+  appWindow?.show()
+  const req = { team: 't1', session, legacyOnly: true } as const
+  const live = (request: Parameters<typeof liveRequest>[1]) => liveRequest(host as never, request)
+
+  assert.deepEqual(
+    (await live({ ...req, action: 'list' })).tabs.map((tab) => tab.id),
+    [page.id],
+  )
+  for (const id of [bound.page.id, other.page.id]) {
+    assert.equal((await live({ ...req, id, action: 'frame' })).frame, undefined)
+    await live({ ...req, id, action: 'pause' })
+    assert.equal(captureHeld(), false)
+  }
+  assert.equal((await live({ ...req, team: 'other', action: 'list' })).tabs.length, 0)
+  assert.match(
+    (await live({ ...req, id: page.id, action: 'frame' })).frame ?? '',
+    /^data:image\/jpeg/u,
+  )
+  page.previewSafe = false
+  assert.equal((await live({ ...req, id: page.id, action: 'frame' })).frame, undefined)
+  const control = { ...req, id: page.id }
+
+  await live({ ...control, action: 'pause' })
+  assert.equal(captureHeld(), true)
+  await live({ ...control, action: 'resume' })
+  assert.equal(captureHeld(), false)
+  await live({ ...control, action: 'stop' })
+  assert.equal((await live({ ...req, action: 'list' })).tabs.length, 0)
+  for (const tab of [page, bound.page, other.page]) if (!tab.isDestroyed()) tab.destroy()
 })

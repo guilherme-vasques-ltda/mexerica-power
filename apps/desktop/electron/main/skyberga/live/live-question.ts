@@ -3,10 +3,19 @@
 // says aloud answers it.
 import { createAddressed } from '../../mexerica/skyberga/addressed.ts'
 import { previewLocked } from '../../mexerica/skyberga/preview-lock.ts'
-import { keyThatEnds, leftButton } from '../../mexerica/skyberga/approve-step.ts'
+import {
+  keyThatEnds,
+  keyThatPays,
+  leftButton,
+  nameAt,
+  pressesKey,
+} from '../../mexerica/skyberga/approve-step.ts'
+import { aimKey } from '../../mexerica/skyberga/aim.ts'
 import { questionOf } from '../../mexerica/skyberga/step-activity.ts'
+import { mayPay } from '../../mexerica/skyberga/form-buttons.ts'
+import { keyInNotice, writesAt } from '../../mexerica/skyberga/notice-press.ts'
 import { askShowing, NOT_READ } from '../../mexerica/skyberga/message-text.ts'
-import { NO_DRAFTS } from '../../mexerica/skyberga/recipient.ts'
+import { isBrowser, NO_DRAFTS } from '../../mexerica/skyberga/recipient.ts'
 import { fieldInFocus } from '../../mexerica/skyberga/return-question.ts'
 import {
   isCalendar,
@@ -22,7 +31,7 @@ import type { AxFacts } from '../../mexerica/skyberga/confirm-policy.ts'
 import type { SkybergaHold } from '../../mexerica/skyberga/hold.ts'
 import type { LiveDirectStep, StillThere } from '../../mexerica/skyberga/live-actions.ts'
 import type { MessageShown } from '../../mexerica/skyberga/message-text.ts'
-import type { StepWindow } from '../../mexerica/skyberga/window-view.ts'
+import type { Sight, StepWindow } from '../../mexerica/skyberga/window-view.ts'
 import type { WorkStep } from '../../mexerica/skyberga/work-step.ts'
 import type { Speaker, ToolOutcome } from './live-transport.ts'
 
@@ -35,6 +44,9 @@ type Direct = (
   signal: AbortSignal,
   there?: StillThere,
 ) => Promise<ToolOutcome>
+
+const sameButton = (a: AxFacts | null, b: AxFacts | null) =>
+  a !== null && b !== null && a.role === b.role && nameAt(a) === nameAt(b)
 
 export function createLiveQuestion(
   hold: Pick<SkybergaHold, 'wait' | 'answer' | 'current' | 'subscribe'>,
@@ -50,6 +62,12 @@ export function createLiveQuestion(
   ) => Promise<MessageShown> = async () => NOT_READ,
   /** Who the message in that window was written to. */
   addressed: Pick<ReturnType<typeof createAddressed>, 'at' | 'sent'> = createAddressed(),
+  /** What the window shows, read only for a key on a button of a page or in a notice. */
+  page: {
+    look: (grant: SkybergaGrant, signal: AbortSignal) => Promise<Sight | null>
+    /** Whether the person asked to buy or pay. */
+    mayPay: () => boolean
+  } | null = null,
 ) {
   let line = ''
   /** What was already said when the question came up is no answer to it. */
@@ -98,22 +116,60 @@ export function createLiveQuestion(
         }
         const field = window && returns(action) ? fieldInFocus(focus(window)) : null
         const on = window && action.action === 'keys' ? focus(window) : null
-        let step = (read && keyThatEnds(read, on)) ?? ending(field ?? typed)
+        const inPage = isBrowser(window?.bundleId ?? '')
+        const pays = (at: AxFacts | null) =>
+          page && read && inPage ? keyThatPays(read, at, () => page.look(grant, signal)) : null
+        const inNotice = async () =>
+          page && read && pressesKey(read) && !(on && writesAt(on, inPage))
+            ? keyInNotice(read, on, await page.look(grant, signal))
+            : null
+        const paying = await pays(on)
+        const answers = paying ? null : await inNotice()
+
+        if (paying === 'unclear' || (answers && !answers.step)) return refused('target_changed')
+        let step =
+          paying ?? answers?.step ?? (read && keyThatEnds(read, on)) ?? ending(field ?? typed)
 
         if (action.action !== 'window_scroll') typed = null
         if (!step) {
           const there: StillThere = async () => true
+          let late: AxFacts | null = null
 
           there.asks = (surface, facts) => {
             window = surface
             step =
               (read && keyThatEnds(read, facts)) ??
               (returns(action) ? ending(fieldInFocus(facts)) : null)
+            // The cursor is known only now, or has moved, and the page was not read for it.
+            if (
+              !step &&
+              page &&
+              facts &&
+              !sameButton(on, facts) &&
+              mayPay(facts.role, nameAt(facts))
+            )
+              late = facts
 
-            return step !== null
+            return step !== null || late !== null
           }
           const outcome = await direct(action, grant, signal, there)
 
+          if (late) {
+            const button = late as AxFacts
+            const paying = await pays(button)
+
+            if (paying === 'unclear') return refused('target_changed')
+            if (!paying) {
+              const still: StillThere = async () => true
+
+              // Reading the page took time, and only this button was found to need no question.
+              still.asks = (now, facts) =>
+                !window || !sameSurface(now, window) || !sameButton(button, facts)
+
+              return direct(action, grant, signal, still)
+            }
+            step = paying
+          }
           if (!step) return outcome
         }
         if (locked()) return refused('locked')
@@ -124,6 +180,8 @@ export function createLiveQuestion(
           body: true,
           people: (sure) => (at ? addressed.at(at, sure) : []),
         })
+
+        if (question.kind === 'pay' && page?.mayPay() === false) return refused('locked')
         const held = await askShowing(
           question,
           async () => (at ? message(at, byKey, grant, signal) : NOT_READ),
@@ -137,6 +195,13 @@ export function createLiveQuestion(
         const asked = step
 
         if (at && question.kind === 'send') addressed.sent(at, false)
+        if (asked.aim && asked.ends === 'delete') {
+          const { role, name } = asked.aim
+          const aim = (await page?.look(held.grant, signal))?.aim?.(role, name)
+
+          if (!aim || aim === 'many' || aimKey(aim) !== aimKey(asked.aim))
+            return refused('target_changed')
+        }
 
         // The yes was for that window and button, and for none that came in their place meanwhile.
         return direct(

@@ -47,7 +47,9 @@ import { getTeamMembers } from '@/lib/identity'
 import { logError } from '@/lib/observability'
 import { zv } from '@/lib/validate'
 import { endCloudWork } from '@/mexerica/cloud-work/computer'
+import { isBase } from '@/mexerica/cloud-work/base-work'
 import { cloudWorkDeps } from '@/mexerica/cloud-work/deps'
+import { fromSignedInApp } from '@/mexerica/owner-typed'
 import { pendingRevocations } from '@/mexerica/computer-access/revoking'
 import { revokeShare } from '@/mexerica/computer-access/share-revocation'
 import { configuredCliInstallerUrl, joinTokenResponse } from '@/mexerica/join-token-response'
@@ -255,6 +257,13 @@ export function createAgentDeviceRoutes(deps: AgentDeviceRouteDependencies = def
       if (device.cloudWork) {
         const { workId, teamId } = device.cloudWork
 
+        // Its files are only there, so its person says so, in an app.
+        if (isBase(device.cloudWork) && !fromSignedInApp(c))
+          throw new AppError(
+            403,
+            'forbidden',
+            'Only its person removes a base computer, in the app',
+          )
         await deps.endCloudWork({ workId, teamId, userId })
       }
       // Forgotten before the delete, so a failure here leaves the computer registered and

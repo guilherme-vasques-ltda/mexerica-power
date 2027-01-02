@@ -34,7 +34,22 @@ export function Runtime({ runtime }: { runtime: AgentTimelineRuntime }) {
   )
 }
 
-export function Rule({ children, title }: { children: ReactNode; title?: string }) {
+export function Rule({
+  children,
+  title,
+  wrap,
+}: {
+  children: ReactNode
+  title?: string
+  wrap?: boolean
+}) {
+  if (wrap)
+    return (
+      <div dir="auto" className="min-w-0 break-words text-[11.5px] text-tertiary" title={title}>
+        {children}
+      </div>
+    )
+
   return (
     <div
       className="flex min-w-0 items-center gap-1 overflow-hidden text-[11.5px] whitespace-nowrap text-tertiary"

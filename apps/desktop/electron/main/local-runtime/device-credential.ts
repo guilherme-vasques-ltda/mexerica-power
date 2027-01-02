@@ -4,7 +4,7 @@
 // never has to hold a person's session.
 
 import { execFile } from 'node:child_process'
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { promisify } from 'node:util'
 
@@ -18,6 +18,8 @@ export type DeviceCredential = {
   credential: string
   /** The backend joined this computer as a Box; a person's computer never has it. */
   box?: true
+  /** Issued by the backend for a computer reserved for Agents. */
+  agentOnly?: true
 }
 
 /** Only a Box is Nuphos's whole computer, so only there may its default agents' logins go. */
@@ -54,6 +56,10 @@ export function deviceCredentialStore(dataDir: string) {
       } catch {
         return null
       }
+    },
+    /** Leaves nothing for the Agents, which run as the same user, to read. */
+    forget(): void {
+      rmSync(file, { force: true })
     },
     /** Whole or absent, never half-written: a crash mid-write must not leave a broken file. */
     write(credential: DeviceCredential): void {
@@ -134,6 +140,9 @@ export async function deviceCredentialFor(options: {
 }): Promise<DeviceCredential | null> {
   const store = deviceCredentialStore(options.dataDir)
   const saved = store.read(options.apiUrl)
+
+  // A cloud computer's service hands the credential over at every start, so none stays in a file.
+  if (ownsMachine(saved) && process.env.MEXERICA_CREDENTIAL_EACH_START === '1') store.forget()
   const revoked =
     saved &&
     (await credentialRevoked(

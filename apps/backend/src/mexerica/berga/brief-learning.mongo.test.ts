@@ -8,6 +8,7 @@ import { personalCredentials } from '@/models'
 import { BERGA_TEAM_DATA } from '../team-data/berga-data'
 
 import { bergaBrief, updateBergaBrief } from './brief'
+import { taskSetKey } from './brief-content'
 import { MAX_RULES } from './brief-learning'
 import { noteBergaComposioEvent } from './brief-signals'
 import { briefPreferences, briefSignals, setupBriefIndexes } from './brief-store'
@@ -24,7 +25,7 @@ const team = new ObjectId().toHexString()
 const t0 = new Date('2099-12-11T17:00:00Z')
 const at = (minutes: number) => new Date(t0.getTime() + minutes * 60_000)
 const nextDay = 24 * 60
-const noTasks = { waiting: 0, blocked: 0, failed: 0, ready: 0, done: 0 }
+const noTasks = { waiting: 0, blocked: 0, failed: 0, ready: 0, done: 0, changeKey: taskSetKey([]) }
 const language = 'pt-BR'
 const deps: Partial<BriefDeps> = {
   gitResource: () => Promise.resolve(null),
@@ -390,6 +391,28 @@ describe.skipIf(!mongoEnabled)('what the BERGA brief learned, in Mongo', () => {
     expect(tomorrow.items.find((item) => item.kind === 'digest')?.detail).toContain('Boletins')
   })
 
+  test('the same saved notice stays quiet across languages and wakes the summary when renamed', async () => {
+    const scope = await person()
+    const news = await triggerFor(scope, 'Boletins')
+    const first = await answerNext(scope, news, 'later', 1)
+
+    expect(first.items.find((item) => item.kind === 'digest')).toBeDefined()
+    const tomorrow = await bergaBrief(scope, { language: 'en', now: at(nextDay), deps })
+
+    expect(tomorrow.later.map((item) => item.id)).toEqual(first.later.map((item) => item.id))
+    expect(tomorrow.later[0]?.title).not.toBe(first.later[0]?.title)
+    expect(tomorrow.items.find((item) => item.kind === 'digest')).toBeUndefined()
+    await briefSignals().updateOne(scope, { $set: { receivedAt: at(2) } })
+    expect(
+      (await read(scope, nextDay)).items.find((item) => item.kind === 'digest'),
+    ).toBeUndefined()
+    await agentTriggers().updateOne({ _id: news._id }, { $set: { name: 'Notícias' } })
+    const renamed = await read(scope, nextDay)
+
+    expect(renamed.later.map((item) => item.id)).toEqual(tomorrow.later.map((item) => item.id))
+    expect(renamed.items.find((item) => item.kind === 'digest')?.detail).toContain('Notícias')
+  })
+
   test('acting on the summary settles only the cards it told about', async () => {
     for (const act of ['openedId', 'dismissId']) {
       const scope = await person()
@@ -411,6 +434,45 @@ describe.skipIf(!mongoEnabled)('what the BERGA brief learned, in Mongo', () => {
       expect(tomorrow.items.find((item) => item.kind === 'digest')?.detail).toContain('Faturas')
     }
   })
+
+  test.each(['openedId', 'dismissId'])(
+    'an earlier summary with no kept notices does not hide the next summary after %s',
+    async (action) => {
+      const scope = await person()
+      const news = await triggerFor(scope, 'Boletins')
+      const today: NonNullable<Parameters<typeof bergaBrief>[1]> = {
+        language,
+        now: at(1),
+        deps: {
+          ...deps,
+          tasks: async () => ({ ...noTasks, waiting: 1, changeKey: taskSetKey(['task']) }),
+        },
+      }
+      const seen = await bergaBrief(scope, today)
+      const digest = seen.items.find((item) => item.kind === 'digest')!
+
+      expect(seen.later).toHaveLength(0)
+      await mail(news, 2)
+      const afternoon = { ...today, now: at(2) }
+      const shown = await bergaBrief(scope, afternoon)
+      const notice = shown.items.find((item) => item.kind === 'mail')!
+      const updated = await updateBergaBrief(
+        scope,
+        {
+          answer: { id: notice.id, answer: 'later' },
+        },
+        afternoon,
+      )
+
+      expect(updated.later).toHaveLength(1)
+      const acted = await updateBergaBrief(scope, { [action]: digest.id, told: [] }, afternoon)
+
+      expect(acted.later).toHaveLength(1)
+      const tomorrow = await bergaBrief(scope, { ...today, now: at(nextDay) })
+
+      expect(tomorrow.items.find((item) => item.kind === 'digest')?.detail).toContain('Boletins')
+    },
+  )
 
   test('“later” shows at once when the summary is off or no longer daily', async () => {
     const scope = await person()

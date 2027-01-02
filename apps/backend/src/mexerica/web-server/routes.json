@@ -71,6 +71,7 @@
     "DELETE /teams/:teamId/boards/:boardId",
     "DELETE /teams/:teamId/boards/:boardId/items/:itemId",
     "DELETE /teams/:teamId/boards/:boardId/pin",
+    "DELETE /teams/:teamId/box-accounts/:accountId",
     "DELETE /teams/:teamId/calendly/accounts/:id",
     "DELETE /teams/:teamId/canva-integrations/:integrationId",
     "DELETE /teams/:teamId/cloudflare-accounts/:accountId",
@@ -509,6 +510,7 @@
     "GET /teams/:teamId/boards/:boardId",
     "GET /teams/:teamId/boards/:boardId/items",
     "GET /teams/:teamId/boards/:boardId/items/:itemId",
+    "GET /teams/:teamId/box-accounts",
     "GET /teams/:teamId/box-usage",
     "GET /teams/:teamId/box-usage/history",
     "GET /teams/:teamId/calendly",
@@ -852,6 +854,7 @@
     "PATCH /teams/:teamId/betterstack-integrations/:integrationId/uptime/monitors/:monitorId",
     "PATCH /teams/:teamId/boards/:boardId",
     "PATCH /teams/:teamId/boards/:boardId/items/:itemId",
+    "PATCH /teams/:teamId/box-accounts/:accountId",
     "PATCH /teams/:teamId/calendly/accounts/:id",
     "PATCH /teams/:teamId/composio-connections/team/:id/members",
     "PATCH /teams/:teamId/connection-names/:service",
@@ -1121,6 +1124,7 @@
     "POST /teams/:teamId/betterstack-integrations/:integrationId/uptime/monitors",
     "POST /teams/:teamId/boards",
     "POST /teams/:teamId/boards/:boardId/items",
+    "POST /teams/:teamId/box-accounts",
     "POST /teams/:teamId/calendly/accounts",
     "POST /teams/:teamId/cloudflare-accounts",
     "POST /teams/:teamId/cloudflare-accounts/:accountId/d1/databases",
@@ -1602,6 +1606,10 @@
       "GET /agent/mexerica-device-apps/installations/:installationId/next",
       "POST /agent/mexerica-device-apps/installations",
       "POST /agent/mexerica-device-apps/installations/:installationId/results/:callId"
+    ],
+    "Lets a person outside the team in, by a link that outlives the web session": [
+      "GET /teams/:teamId/mexerica-guest-folders/:sessionId",
+      "GET /teams/:teamId/mexerica-guest-folders/capabilities"
     ],
     "Adding a passkey needs the local return of the Desktop app": [
       "POST /auth/mfa/passkey-options",

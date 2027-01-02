@@ -31,6 +31,7 @@ export const FAMILIES = [
   '/teams/:/asana-accounts',
   '/teams/:/berga',
   '/teams/:/boards',
+  '/teams/:/box-accounts',
   '/teams/:/calendly',
   '/teams/:/connection-names',
   '/teams/:/dashboards',
@@ -87,6 +88,9 @@ export const REFUSED = {
     /\/agents\/:[^/]+\/sign-in$/u,
   ],
   'Takes all of a team’s data out, or brings a team in': [/\/migration(?:\/|$)/u],
+  'Lets a person outside the team in, by a link that outlives the web session': [
+    /\/mexerica-guest-folders(?:\/|$)/u,
+  ],
   'Hands out a token or key of another system': [
     /\/kubeconfig$/u,
     /\/s3-credentials$/u,

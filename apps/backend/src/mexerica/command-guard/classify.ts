@@ -5,6 +5,7 @@
 import { ENDLESS, budgetFor, rereads, spend } from './budget'
 import { fed, scriptsOf } from './interpreters'
 import { MAX_STARTS, launchedScripts, programs, promptScripts } from './launchers'
+import { AGENT_DATA, namesCredential, reachesAgentData, runsAsAgents } from './agent-data'
 import { changesInBulk, mutatesCredentials, redirectsToCredentials } from './mutations'
 import { goesOut } from './outward'
 import {
@@ -17,11 +18,13 @@ import {
 import { SHOWN_COMMAND_CHARS, TOO_LONG } from './refusals'
 import { RULES, dropsDatabase, forkBomb, redirectsToDisk } from './rules'
 import { unreadable } from './shell-expansions'
+import { COMMAND_FIELDS, fieldsOf, namesShell } from './native-call'
 import { READINGS, shellWords } from './shell-words'
 import { readWrite } from './terminal-write'
 import { joined, program } from './words'
 
 import type { Budget } from './budget'
+import type { NativeCall } from './native-call'
 import type { Outward } from './outward'
 import type { RuleContext } from './rules'
 import type { ShellCommand } from './shell-words'
@@ -44,7 +47,7 @@ const UNREADABLE = 'runs a shell command that cannot be read'
 const MOVES = new Set(['cd', 'pushd', 'chdir', 'set-location', 'sl'])
 
 /** How a line is reached: how deep, the input it was handed, and how much is left to read. */
-type Reach = { depth: number; input?: string[]; budget: Budget }
+type Reach = { depth: number; input?: string[]; budget: Budget; asAgents: boolean }
 
 function verdict(reason: string | null): CommandVerdict {
   return reason ? { catastrophic: true, reason } : SAFE
@@ -76,11 +79,16 @@ function movedTo(words: string[], cwd: string): string {
   return cwd
 }
 
-function commandVerdict(command: ShellCommand, context: RuleContext, { depth, budget }: Reach) {
+function commandVerdict(
+  command: ShellCommand,
+  context: RuleContext,
+  { depth, budget, asAgents }: Reach,
+) {
   const disk = redirectsToDisk(command.words)
 
   if (disk) return verdict(disk)
   if (redirectsToCredentials(command.words, context.cwd)) return verdict(CREDENTIAL_TARGET)
+  if (reachesAgentData(command.words, context.cwd, asAgents)) return verdict(AGENT_DATA)
   const starts = programs(command.words, context.cwd)
 
   if (starts.length > MAX_STARTS)
@@ -118,6 +126,7 @@ function commandVerdict(command: ShellCommand, context: RuleContext, { depth, bu
     const inner = lineVerdict(script, [cwd], {
       depth: depth + 1,
       budget,
+      asAgents,
       ...(handed ? { input: handed } : {}),
     })
 
@@ -186,6 +195,7 @@ function readingVerdict(
 function lineVerdict(raw: string, folders: string[], reach: Reach): CommandVerdict {
   if (forkBomb(raw)) return verdict('starts processes until the computer stops')
   if (!spend(reach.budget, raw.length)) return verdict(ENDLESS)
+  if (namesCredential(raw)) return verdict(AGENT_DATA)
   let result = SAFE
 
   for (const { escapes, comments } of READINGS) {
@@ -203,6 +213,7 @@ export function classifyCommand(raw: string, cwd?: string | null): CommandVerdic
   const found = lineVerdict(raw, [cwd ?? UNKNOWN_FOLDER], {
     depth: 0,
     budget: budgetFor(raw),
+    asAgents: runsAsAgents(cwd ?? ''),
   })
 
   if (raw.length <= SHOWN_COMMAND_CHARS) return found
@@ -213,25 +224,7 @@ export function classifyCommand(raw: string, cwd?: string | null): CommandVerdic
     : found
 }
 
-/** What the runtime says of its own tool: the name it gives it, and the protocol's kind. */
-export type NativeCall = { name?: string; kind?: string }
-
-const NATIVE_SHELLS = new Set([
-  'bash',
-  'shell',
-  'terminal',
-  'execute',
-  'exec_command',
-  'run_shell_command',
-  'run_command',
-])
-const COMMAND_FIELDS = ['command', 'CommandLine', 'cmd']
 const CWD_FIELDS = ['cwd', 'Cwd', 'dir_path', 'workdir', 'directory', 'working_directory']
-
-const fieldsOf = (input: unknown): Record<string, unknown> =>
-  input && typeof input === 'object' && !Array.isArray(input)
-    ? (input as Record<string, unknown>)
-    : {}
 
 /** The folder a runtime runs its own shell tool in, as the call names it. */
 function workingFolder(fields: Record<string, unknown>): string {
@@ -256,9 +249,10 @@ function nativeShell(fields: Record<string, unknown>, native?: NativeCall): Comm
       ? classifyCommand(joined(command), cwd)
       : verdict(UNREADABLE)
   if (command !== undefined) return verdict(UNREADABLE)
-  const shell = native?.kind === 'execute' || (name !== undefined && NATIVE_SHELLS.has(name))
+  if (Object.values(fields).some((value) => typeof value === 'string' && namesCredential(value)))
+    return verdict(AGENT_DATA)
 
-  return shell ? verdict(UNREADABLE) : SAFE
+  return namesShell(native) ? verdict(UNREADABLE) : SAFE
 }
 
 /** Input typed into a running shell or program, which may be a database client. */

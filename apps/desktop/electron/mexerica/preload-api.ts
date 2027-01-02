@@ -36,6 +36,7 @@ import { replySuggestionsPreloadApi } from './reply-suggestions-preload'
 import { responseStylePreloadApi } from './response-style-preload'
 import { botInterviewPreloadApi } from './bot-interview-preload'
 import { savedAnswersPreloadApi } from './saved-answers-preload'
+import { guestFoldersPreloadApi } from './guest-folders/preload'
 import { teamNoticePreloadApi } from './team-notice-preload'
 import { instructionReviewPreloadApi } from './instruction-review-preload'
 import { instructionComparePreloadApi } from './instruction-compare-preload'
@@ -122,6 +123,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     ...instructionReviewPreloadApi,
     ...botInterviewPreloadApi,
     ...savedAnswersPreloadApi,
+    ...guestFoldersPreloadApi,
     ...instructionComparePreloadApi,
     ...instructionVersionsPreloadApi,
     ...approvalDefaultPreloadApi,

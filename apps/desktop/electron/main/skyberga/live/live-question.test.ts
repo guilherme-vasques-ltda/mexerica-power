@@ -8,6 +8,8 @@ import { createHold } from '../../mexerica/skyberga/hold.ts'
 import { createLiveQuestion } from './live-question.ts'
 import { toolDone } from './live-transport.ts'
 
+import { sightOf } from '../../mexerica/skyberga/window-view.ts'
+
 import type { AxFacts } from '../../mexerica/skyberga/confirm-policy.ts'
 import type { LiveDirectStep } from '../../mexerica/skyberga/live-actions.ts'
 import type { StepWindow } from '../../mexerica/skyberga/window-view.ts'
@@ -155,6 +157,81 @@ test('a Return in a field Live did not write in is asked about too, and one in a
   }
 })
 
+test('a key of Live on a page that asks for a card asks before what may pay', async () => {
+  const shown = (role: string, label: string, field: string) =>
+    sightOf({
+      bundleId: 'com.apple.Safari',
+      appName: 'Safari',
+      windowTitle: 'Loja',
+      nodes: [
+        ['AXWebArea', 'Loja', null],
+        ['AXTextField', field, 0],
+        ['AXStaticText', 'Total: R$ 80,00', 0],
+        [role, label, 0],
+      ].map(([role, label, parent_index], index) => ({ index, role, label, parent_index })),
+    } as never)
+  const run = async (role: string, label: string, field: string, wanted: boolean, late = false) => {
+    const hold = createHold(
+      { subscribe: () => () => {} },
+      { checkpoint: async () => ({ grant, lookAgain: false }) },
+    )
+    const window = { bundleId: 'com.apple.Safari', windowTitle: 'Loja' } as StepWindow
+    const at = { role, label }
+    const asked: string[] = []
+    let first = late
+    let pressed = 0
+    const question = createLiveQuestion(
+      hold,
+      () => window,
+      () => {
+        const known = !first
+
+        first = false
+
+        return known ? at : null
+      },
+      30,
+      () => false,
+      undefined,
+      undefined,
+      { look: async () => shown(role, label, field), mayPay: () => wanted },
+    )
+
+    hold.subscribe((value) => {
+      if (!value) return
+      asked.push(value.kind)
+      hold.shown(value.id, value.check)
+      hold.cancel(value.id)
+    })
+    const outcome = await question.guard(async (_step, _grant, _signal, there) => {
+      if (there?.asks?.(window as never, at)) return { ok: false, reason: 'cancelled' }
+      pressed++
+
+      return toolDone
+    })({ action: 'keys', keys: 'return' }, grant, new AbortController().signal)
+
+    question.dispose()
+
+    return { asked, pressed, reason: 'reason' in outcome ? outcome.reason : null }
+  }
+
+  for (const late of [false, true])
+    for (const role of ['AXButton', 'AXLink']) {
+      const paid = await run(role, 'Concluir', 'Número do cartão', true, late)
+
+      assert.deepEqual([paid.asked, paid.pressed], [['pay'], 0], role)
+      const alone = await run(role, 'Concluir', 'Número do cartão', false, late)
+
+      assert.deepEqual([alone.asked, alone.pressed, alone.reason], [[], 0, 'locked'], role)
+      const named = await run(role, 'Assinar', 'Número do cartão', false, late)
+
+      assert.deepEqual([named.asked.length, named.pressed], [1, 0], role)
+      const plain = await run(role, 'Concluir', 'Número de pessoas', false, late)
+
+      assert.deepEqual([plain.asked, plain.pressed], [[], 1], role)
+    }
+})
+
 test('a Return names everyone, and the next message does not bring them along', async () => {
   const r = rig()
   const send = async () => {
@@ -174,4 +251,134 @@ test('a Return names everyone, and the next message does not bring them along', 
   await send()
   assert.deepEqual(r.named, ['ana@exemplo.test, bia@exemplo.test', null])
   r.question.dispose()
+})
+
+test('a key cleared for one button is not pressed on the one the cursor moved to meanwhile', async () => {
+  const button = (label: string) => ({ role: 'AXButton', label })
+  const run = async (field: string, known: string | null, pressing: string, after = pressing) => {
+    const hold = createHold(
+      { subscribe: () => () => {} },
+      { checkpoint: async () => ({ grant, lookAgain: false }) },
+    )
+    const window = { bundleId: 'com.apple.Safari', windowTitle: 'Loja' } as StepWindow
+    const nodes = [
+      { role: 'AXWebArea', label: 'Loja' },
+      { role: 'AXTextField', label: field },
+      ...['Salvar', 'Concluir', 'Enviar', 'Apagar conta', 'Ver detalhes'].map(button),
+    ].map((node, index) => ({ ...node, index, parent_index: index ? 0 : null }))
+    const asked: string[] = []
+    const pressed: string[] = []
+    let at = known ? button(known) : null
+    const question = createLiveQuestion(
+      hold,
+      () => window,
+      () => at,
+      30,
+      () => false,
+      undefined,
+      undefined,
+      {
+        look: async () => {
+          at = button(after)
+
+          return sightOf({ ...window, appName: 'Safari', nodes } as never)
+        },
+        mayPay: () => true,
+      },
+    )
+    let calls = 0
+
+    hold.subscribe((value) => {
+      if (!value) return
+      asked.push(value.kind)
+      hold.shown(value.id, value.check)
+      hold.cancel(value.id)
+    })
+    await question.guard(async (_step, _grant, _signal, there) => {
+      if (calls++ === 0) at = button(pressing)
+      if (there?.asks?.(window as never, at)) return { ok: false, reason: 'target_changed' }
+      pressed.push(at!.label)
+
+      return toolDone
+    })({ action: 'keys', keys: 'return' }, grant, new AbortController().signal)
+    question.dispose()
+
+    return [asked, pressed]
+  }
+
+  assert.deepEqual(await run('Nome', null, 'Salvar'), [[], ['Salvar']])
+  for (const other of ['Enviar', 'Apagar conta'])
+    assert.deepEqual(await run('Nome', null, 'Salvar', other), [[], []], other)
+  assert.deepEqual(await run('Número do cartão', 'Ver detalhes', 'Concluir'), [['pay'], []])
+})
+
+test('a key of Live in a notice that deletes asks with what the notice says', async () => {
+  const run = async (keys: string, on: string, says: string[], answer: 'accept' | 'cancel') => {
+    const hold = createHold(
+      { subscribe: () => () => {} },
+      { checkpoint: async () => ({ grant, lookAgain: false }) },
+    )
+    const window = { bundleId: 'com.example.files', windowTitle: '' } as StepWindow
+    const asked: [string, string | null, string | null | undefined][] = []
+    let pressed = 0
+    const question = createLiveQuestion(
+      hold,
+      () => window,
+      () => ({ role: 'AXButton', label: on }),
+      30,
+      () => false,
+      undefined,
+      undefined,
+      {
+        mayPay: () => false,
+        look: async () =>
+          sightOf({
+            bundleId: 'com.example.files',
+            appName: 'Files',
+            windowTitle: '',
+            nodes: [
+              { index: 0, parent_index: null, role: 'AXWindow', notice: true },
+              { index: 1, parent_index: 0, role: 'AXStaticText', label: says.at(0) },
+              { index: 2, parent_index: 0, role: 'AXButton', label: 'Cancelar' },
+              { index: 3, parent_index: 0, role: 'AXButton', label: 'OK' },
+            ],
+          } as never),
+      },
+    )
+
+    hold.subscribe((value) => {
+      if (!value) return
+      asked.push([value.kind, value.to, value.message])
+      // What the notice says may change while the person reads the question.
+      if (says.length > 1) says.shift()
+      hold.shown(value.id, value.check)
+      hold[answer](value.id)
+    })
+    const outcome = await question.guard(async () => {
+      pressed++
+
+      return toolDone
+    })({ action: 'keys', keys }, grant, new AbortController().signal)
+
+    question.dispose()
+
+    return [asked, pressed, 'reason' in outcome ? outcome.reason : null]
+  }
+  const notice = 'Apagar 12 arquivos para sempre?'
+  const question = ['approve', 'OK', notice]
+
+  assert.deepEqual(await run('return', 'OK', [notice], 'accept'), [[question], 1, null])
+  assert.deepEqual(await run('return', 'OK', [notice], 'cancel'), [[question], 0, 'cancelled'])
+  assert.deepEqual(await run('return', 'Cancelar', [notice], 'cancel'), [
+    [question],
+    0,
+    'cancelled',
+  ])
+  assert.deepEqual(await run('space', 'Cancelar', [notice], 'accept'), [[], 1, null])
+  assert.deepEqual(await run('return', 'OK', ['Abrir o anexo?'], 'accept'), [[], 1, null])
+  assert.deepEqual(await run('return', 'OK', [notice, 'Apagar 90 arquivos?'], 'accept'), [
+    [question],
+    0,
+    'target_changed',
+  ])
 })

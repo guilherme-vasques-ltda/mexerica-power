@@ -3,6 +3,7 @@ import { Sandbox } from '@insforge/instabox-sdk'
 import { describe, expect, spyOn, test } from 'bun:test'
 
 import { config } from '@/config'
+import { normalizeCredentialAccess } from '@/lib/agent/credential-normalize'
 import { useAgentDevicePresence } from '@/lib/test/doubles/agent-devices-presence'
 import { useAgentDeviceStore } from '@/lib/test/doubles/agent-devices-store'
 import { useBoxInstaboxAccount } from '@/lib/test/doubles/box-instabox-account'
@@ -83,13 +84,15 @@ const access: AgentCredentialAccess = {
   updatedBy: 'u1',
 }
 
+let stockShell = false
 const fixture = (deviceId: string) => ({
   userId: 'u1',
   deviceId,
   label: deviceId,
   platform: 'linux',
   // A selected computer whose owner allows no commands on it.
-  allowLocalExec: deviceId !== 'locked',
+  allowLocalExec: deviceId !== 'locked' && (deviceId !== 'stock' || stockShell),
+  ...(deviceId === 'stock' ? { box: { provider: 'stock' as const, teamId: 't1' } } : {}),
   createdAt: new Date(),
   updatedAt: new Date(),
   ...(deviceId === 'box'
@@ -106,7 +109,7 @@ const fixture = (deviceId: string) => ({
 
 useAgentDeviceStore({
   getAgentDevice: (_owner, id) => Promise.resolve(fixture(id)),
-  listTeamBoxes: () => Promise.resolve([fixture('box')]),
+  listTeamBoxes: () => Promise.resolve([fixture('box'), fixture('stock')]),
   findGrantedDevices: () => Promise.resolve([]),
 })
 useIdentity({ getTeamMembership: () => Promise.resolve({ role: 'EDITOR' } as TeamMembership) })
@@ -281,4 +284,55 @@ test('a computer the Vault holds back is offered for no command and no terminal'
   expect(asked).toEqual([['mac', 'box'], ['mac']])
   expect(devices.map(({ deviceId }) => deviceId)).toEqual(['box'])
   expect(terminals).toEqual([])
+})
+
+test('stock without a shell or sandbox id is discoverable only for isolated commands when online and selected', async () => {
+  const stock = {
+    deviceId: 'stock',
+    label: 'Stock',
+    platform: 'linux',
+    available: false,
+    box: { ready: false },
+  }
+  const selection = (deviceIds: string[]) =>
+    Promise.resolve([
+      normalizeCredentialAccess({ ...access, deviceIds }),
+      { ...options, devices: [stock] },
+    ] as [ReturnType<typeof normalizeCredentialAccess>, AgentCredentialOptions])
+  const isolated = () => resolveAvailableLocalExecDevices(ctx, 'exec', selection(['stock']), true)
+
+  config.mexericaSandboxStockDevices.add('stock')
+  try {
+    expect(await isolated()).toEqual([])
+    await presence.claim('u1', 'stock', 'c2', {
+      conn: 'c2',
+      seenAt: 1,
+      status: { agents: {}, localExec: true },
+    })
+    const found = await isolated()
+
+    expect(found.map((device) => device.deviceId)).toEqual(['stock'])
+    expect(found[0]?.wake).toBeUndefined()
+    expect(await resolveAvailableLocalExecDevices(ctx, 'exec', selection([]), true)).toEqual([])
+    expect(await resolveAvailableLocalExecDevices(ctx, 'exec', selection(['stock']))).toEqual([])
+    expect(
+      await resolveAvailableLocalExecDevices(ctx, 'terminal', selection(['stock']), true),
+    ).toEqual([])
+    stockShell = true
+    stock.available = true
+    await presence.put('u1', 'stock', {
+      conn: 'c2',
+      seenAt: 1,
+      status: { agents: {}, localExec: true, localTerminal: true },
+    })
+    expect((await isolated()).map((device) => device.deviceId)).toEqual(['stock'])
+    expect(await resolveAvailableLocalExecDevices(ctx, 'exec', selection(['stock']))).toEqual([])
+    expect(
+      await resolveAvailableLocalExecDevices(ctx, 'terminal', selection(['stock']), true),
+    ).toEqual([])
+  } finally {
+    stockShell = false
+    config.mexericaSandboxStockDevices.delete('stock')
+  }
+  expect(await isolated()).toEqual([])
 })

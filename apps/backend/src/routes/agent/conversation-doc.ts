@@ -26,6 +26,8 @@ export function serializeConversationDoc(
     runtimeMigration: _runtimeMigration,
     mexericaTaskPlan: _mexericaTaskPlan,
     mexericaChromeAsks: _mexericaChromeAsks,
+    mexericaBotPass: _mexericaBotPass,
+    mexericaQuestionRefusals: _mexericaQuestionRefusals,
     mexericaChromeStops: _mexericaChromeStops,
     mexericaChromeReadAt: _mexericaChromeReadAt,
     mexericaSavedAnswers: _mexericaSavedAnswers,

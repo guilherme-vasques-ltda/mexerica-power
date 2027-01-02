@@ -241,6 +241,26 @@ describe('a Trigger bound to an existing session', () => {
     })
   })
 
+  test.each(['scheduled', 'manual', 'event', 'webhook', 'place'] as const)(
+    'a new %s fire carries a stable mark on delivery',
+    async (runKind) => {
+      conversation = { sessionId, userId: PRINCIPAL_ID, teamId: 'team-1' }
+      const delivery = { runKind, fireId: `same-${runKind}-fire` }
+
+      runs.length = 0
+
+      await executeTrigger(bound, undefined, delivery)
+      await executeTrigger(bound, undefined, delivery)
+      const [first, second] = runs.map((run) => run.messages.at(-1)?.metadata)
+
+      expect(first).toHaveProperty('startsQuestionChain', [expect.any(String)])
+      expect(second).toHaveProperty(
+        'startsQuestionChain',
+        (first as { startsQuestionChain: string[] }).startsQuestionChain,
+      )
+    },
+  )
+
   test('an event of Gmail or Google Calendar leaves its mark before the turn reads it', async () => {
     const mark = spyOn(webLock, 'markGoogleRead').mockResolvedValue()
 
@@ -487,6 +507,9 @@ test('a bound channel Trigger posts once to the shared chat instead of running t
     await executeTrigger(trigger, undefined, { runKind: 'scheduled', fireId: 'same-fire' })
     expect(channelPosts).toHaveLength(1)
     expect(channelPosts[0]?.sessionId).toBe(sessionId)
+    expect(channelPosts[0]?.messages[0]).toHaveProperty('metadata.startsQuestionChain', [
+      expect.any(String),
+    ])
     expect(runs).toHaveLength(0)
   } finally {
     conversation = null

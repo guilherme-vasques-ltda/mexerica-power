@@ -168,9 +168,23 @@ export function agentEnv(launch: LocalRuntimeLaunch): Record<string, string> {
       : {}),
     // Mexerica: the shim reads the person's own OpenCode rules there, only to deny or ask.
     ...(launch.provider === 'opencode' ? ownerOpenCodeConfig(launch.env) : {}),
+    ...openCodeShell(launch),
     ...shellGuardEnv(launch),
     ...ownNodeEnv(launch.nodeExecPath, envValue(launch.env, 'PATH')),
   }
+}
+
+/**
+ * OpenCode's own shell, which asks before every command: on only where the service of a team's
+ * computer says so, as `install-machine.sh` does. A person's computer never takes it from its
+ * environment.
+ */
+function openCodeShell(launch: LocalRuntimeLaunch): Record<string, string> {
+  return launch.ownsMachine &&
+    launch.provider === 'opencode' &&
+    envValue(launch.env, 'MEXERICA_OPENCODE_SHELL') === 'ask'
+    ? { MEXERICA_OPENCODE_SHELL: 'ask' }
+    : {}
 }
 
 /** Where OpenCode keeps this computer's own global configuration, on every system. */

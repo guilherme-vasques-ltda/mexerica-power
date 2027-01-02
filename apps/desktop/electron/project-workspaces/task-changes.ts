@@ -24,7 +24,7 @@ function diffFlags(ignoreWhitespace: boolean) {
   ]
 }
 
-async function resolveBase(root: string, record: TaskWorktree) {
+export async function resolveBase(root: string, record: TaskWorktree) {
   try {
     const merged = (
       await inspectGit(root, 'merge-base', `refs/heads/${record.baseBranch}`, 'HEAD')

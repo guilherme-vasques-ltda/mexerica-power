@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Text-based wake-word gate over local ASR transcripts (not acoustic KWS).
 // Discards utterances heard before the configured wake word and debounces repeated triggers.
+import { isHush } from './hush.ts'
 import { VOICE_LIMITS } from '../../../../../../../packages/skyberga/src/quick.ts'
 
 /** Longer than any request the recognizer lets through, counting the time it takes to close one. */
@@ -56,7 +57,33 @@ function stripHeardAs(candidate: string, wakeFolded: string) {
   return none
 }
 
+const FAMILY = ['skyberga', 'berga']
+/** "Ei Berga", "Hey Berga" and "Berga", together or apart, as the recognizer writes them. */
+const CALLED = /^(?:e|ei|eai|hei|hey|rei|re|oi|ola|ok|okay|hay)?bergas?$/
+/** Close spellings only count after a greeting: some are words of their own. */
+const MISHEARD = /^(?:ei|hei|hey|rei|oi)(?:berg|bega|bh|perga|verga)$/
+
+function stripCalled(text: string) {
+  const words = text.trim().split(/\s+/)
+
+  for (const count of [3, 2, 1]) {
+    if (words.length < count) continue
+    const heard = fold(words.slice(0, count).join('')).replace(/[^\p{L}\p{N}]/gu, '')
+
+    if (CALLED.test(heard) || MISHEARD.test(heard))
+      return { matched: true, stripped: words.slice(count).join(' ') }
+  }
+
+  return { matched: false, stripped: '' }
+}
+
 function stripWakePrefix(text: string, wakeFolded: string): { matched: boolean; stripped: string } {
+  if (FAMILY.includes(wakeFolded)) {
+    const called = stripCalled(text)
+
+    if (called.matched) return called
+    wakeFolded = 'skyberga'
+  }
   const trimmed = text.trim()
   const folded = fold(trimmed)
 
@@ -111,10 +138,15 @@ export function createWakeWordGate(
   let armedUntil = -Infinity
   let lastTriggerAt = -Infinity
   let missed: ReturnType<typeof setTimeout> | undefined
+  /** After an answer, the person may go on without the name. */
+  let following = false
+  let begun = false
 
   function disarm() {
     clearTimeout(missed)
     missed = undefined
+    following = false
+    begun = false
     armedUntil = -Infinity
   }
   function arm(t: number) {
@@ -141,13 +173,26 @@ export function createWakeWordGate(
 
       return now() <= armedUntil || options.alone?.(text) ? text.trim() : null
     },
+    /** Until when words count without the name, or null. */
+    until: () => (now() <= armedUntil ? armedUntil : null),
     isArmed() {
       return now() <= armedUntil
     },
+    /** Takes what comes next without the name, for this long. Silence here is not a missed request. */
+    follow(ms: number) {
+      disarm()
+      following = true
+      armedUntil = now() + ms
+    },
     /** Words began to come: a request that starts in time may take as long as it needs. */
     begin() {
-      if (!missed) return
+      if (now() > armedUntil || (!missed && !following)) return
+      const goesOn = following
+
+      if (goesOn && begun) return
       disarm()
+      following = goesOn
+      begun = true
       armedUntil = now() + REQUEST_MS
     },
     reset() {
@@ -177,6 +222,12 @@ export function createWakeWordGate(
       if (t <= armedUntil) {
         const cleaned = text.trim()
 
+        if (following && isHush(cleaned)) {
+          disarm()
+
+          return { allowed: false, error: 'voice_wake_required', stripped: '' }
+        }
+
         if (!cleaned) return { allowed: true, armedOnly: true, stripped: '' }
         if (isFinal) disarm()
 
@@ -197,4 +248,7 @@ export const hintsFor = ({
 }: {
   wakeWord: string
   words?: readonly string[]
-}) => [wakeWord.charAt(0).toUpperCase() + wakeWord.slice(1), ...words]
+}) =>
+  FAMILY.includes(fold(wakeWord))
+    ? ['Skyberga', 'Berga', 'Ei Berga', 'Hey Berga', ...words]
+    : [wakeWord.charAt(0).toUpperCase() + wakeWord.slice(1), ...words]

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { createWakeWordGate } from './wake.ts'
+import { createWakeWordGate, hintsFor } from './wake.ts'
 
 test('continuous wake-word gate rejects pre-wake phrases, strips wake prefix and debounces', () => {
   let clock = 1000
@@ -114,4 +114,89 @@ test('after the name alone, a request has six seconds to begin and may take long
   gate.begin()
   pass(20_001)
   assert.equal(gate.check('vamos almoçar', true).allowed, false)
+})
+
+test('Skyberga answers to "Ei Berga" and "Berga" as the recognizer writes them', () => {
+  const asked = (text: string, wakeWord = 'skyberga') => {
+    const result = createWakeWordGate({ wakeWord }).check(text, true)
+
+    return result.allowed ? result.stripped : null
+  }
+
+  for (const call of [
+    'Ei Berga',
+    'Ei, Berga,',
+    'Hey Berga',
+    'Rei Berga',
+    'Eiberga',
+    'Reiberga',
+    'Ei Berg',
+    'Ei BH',
+    'E aí Berga',
+    'Ei Bega',
+    'Hey Verga',
+    'Berga',
+    'Skyberga',
+  ]) {
+    assert.equal(asked(`${call} abre a agenda`), 'abre a agenda', call)
+    assert.equal(asked(`${call} abre a agenda`, 'berga'), 'abre a agenda', call)
+  }
+  assert.equal(asked('Ei Berga'), '')
+  assert.equal(asked('Ei Berga abre a agenda', 'computador'), null)
+  for (const other of [
+    'Ei, pega a bola',
+    'Ei, Berta, vem cá',
+    'Alberga muita gente',
+    'Aberta a porta',
+    'Bergamota é fruta',
+    'Ei, bergamota',
+    'iceberg à vista',
+    'BH é uma cidade bonita',
+    'E aí, vamos',
+  ])
+    assert.equal(asked(other), null, other)
+  assert.deepEqual(hintsFor({ wakeWord: 'berga', words: ['Recife'] }), [
+    'Skyberga',
+    'Berga',
+    'Ei Berga',
+    'Hey Berga',
+    'Recife',
+  ])
+  assert.deepEqual(hintsFor({ wakeWord: 'computador' }), ['Computador'])
+})
+
+test('after an answer the person goes on without the name, until silence or a word that ends it', () => {
+  let clock = 1000
+  let missed = 0
+  const gate = createWakeWordGate({ now: () => clock, onMissed: () => missed++ })
+  const asked = (text: string) => {
+    const result = gate.check(text, true)
+
+    return result.allowed ? result.stripped : null
+  }
+
+  assert.equal(asked('e amanhã'), null)
+  gate.follow(8000)
+  clock += 7000
+  gate.begin()
+  clock += 5000
+  gate.begin()
+  assert.equal(asked('e amanhã o que eu tenho'), 'e amanhã o que eu tenho')
+  assert.equal(asked('vamos almoçar'), null)
+
+  for (const end of ['Obrigado', 'pare', 'Pare, obrigada.']) {
+    gate.follow(8000)
+    gate.begin()
+    assert.equal(asked(end), null, end)
+    assert.equal(asked('vamos almoçar'), null)
+  }
+
+  gate.follow(8000)
+  clock += 8001
+  gate.begin()
+  assert.equal(asked('vamos almoçar'), null)
+  assert.equal(missed, 0)
+
+  gate.follow(8000)
+  assert.equal(asked('Ei Berga, abre a agenda'), 'abre a agenda')
 })

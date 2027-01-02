@@ -2,8 +2,9 @@
 // A button that the Bot says belongs to a form sends it, whatever it is called: "I want to join".
 // Only those known to do something else with the form do not.
 import { namesOf } from './beside.ts'
-import { books } from './booking-labels.ts'
+import { books, finishes, isDrawn, subscribes } from './booking-labels.ts'
 import { careOf } from './careful-labels.ts'
+import { putsOff } from './notice-labels.ts'
 
 import type { WorkStep } from './work-step.ts'
 
@@ -46,6 +47,12 @@ const ELSEWHERE = new Set(
 export const ofPage = (label: string) =>
   books(label) || careOf(label.normalize('NFKC').toLowerCase()).signs
 
+const TIME = String.raw`\p{Nd}{1,2}(?:(?::|\s?h\s?)\p{Nd}{2}(?:\s?h)?(?:\s?[ap]\.?\s?m\.?)?|\s?h|\s?[ap]\.?\s?m\.?)`
+const HOUR = new RegExp(`^(?:(?:às|as|at|a las|à)\\s)?${TIME}(?:\\s?[-–—]\\s?${TIME})?$`, 'iu')
+
+/** A button that only says an hour, as on a page where one is booked. Nobody is written to there. */
+export const isHour = (label: string) => HOUR.test(label.normalize('NFKC').trim())
+
 /** What only shows, sorts or copies something, by how its name begins. */
 const SHOW_WORDS = list(`
     see | show | view | more | less | details | expand | collapse | menu | help | filter | sort | copy | print | preview
@@ -73,8 +80,52 @@ const inDoubt = (label: string) => {
   return sendsForm(name) && (!SHOWS.test(name) || TWO.test(name)) && !/^\p{Nd}+$/u.test(name)
 }
 
-/** Whether a button may pay, where a card is asked for: in doubt, or the one that goes on. */
-export const mayPay = (label: string) => inDoubt(label) || NEXT.has(bareOf(label))
+/** To leave things as they are, in a notice that offers to delete them. */
+const KEEP_WORDS = list(`
+    keep | manter | mantener | conservar | garder | conserver | mantieni | conserva | behalten | beibehalten | zachowaj
+    | оставить | сохранить | залишити | зберегти | pertahankan | simpan | रखें | রাখুন | رکھیں
+  `).join('|')
+const KEEPS_IT = new RegExp(`^(?:${KEEP_WORDS})(?![\\p{L}\\p{M}])|残す|保持|保留|유지|เก็บ`, 'u')
+
+/** Whether a button of a notice only puts it away, and so does nothing else. */
+export function leaves(label: string) {
+  const care = careOf(label.normalize('NFKC').toLowerCase())
+
+  return care.undoes || care.denies || putsOff(label)
+}
+
+/** Whether a button of a notice goes on with what it says: "OK", "Continue", "Install". */
+export const confirms = (label: string) =>
+  !putsOff(label) &&
+  !KEEPS_IT.test(label.normalize('NFKC').toLowerCase().trim()) &&
+  (inDoubt(label) || NEXT.has(bareOf(label)))
+
+/** To keep what was filled in, which on such a page may be the card or the plan. */
+const SAVES = new Set(
+  list(`
+    save | salvar | guardar | enregistrer | salva | speichern | zapisz | сохранить | зберегти | simpan
+    | 保存 | 저장 | 儲存 | บันทึก | सहेजें | সংরক্ষণ করুন | محفوظ کریں
+  `),
+)
+/** To choose what is paid for, as in "Select plan", and not a day or a file. */
+const CHOOSES_PLAN = new RegExp(
+  '^(?:choose|select|escolher|selecionar|elegir|seleccionar|choisir|sélectionner|scegli|seleziona' +
+    '|wybierz|выбрать|вибрати|pilih)\\s(?:.*\\s)?(?:plan|plano|assinatura|subscription|suscripción' +
+    '|forfait|formule|abonnement|piano|abbonamento|abonament|тариф|план|подписку|підписку|paket)' +
+    '(?![\\p{L}\\p{M}])',
+  'u',
+)
+
+/**
+ * Whether a press may pay, where a card is asked for: a button in doubt, or the one that goes on.
+ * What is only drawn as one counts when its whole name finishes or subscribes.
+ */
+export const mayPay = (role: string, label: string) =>
+  role === 'AXButton'
+    ? inDoubt(label) ||
+      [NEXT, SAVES].some((names) => names.has(bareOf(label))) ||
+      CHOOSES_PLAN.test(bareOf(label))
+    : isDrawn(role) && (finishes(label) || subscribes(label))
 
 const PARTS = /^AX(?:StaticText|Image|Group|Heading|Cell|Unknown)$/u
 /** What the Bot says of a button that leaves on the page what was typed there. */

@@ -4,6 +4,7 @@ import { Hono } from 'hono'
 import { z } from 'zod'
 
 import { config } from '@/config'
+import { AppError } from '@/lib/errors'
 import { getAgentStats, isTimeZone } from '@/lib/agent/agent-stats'
 import { boxUsageView } from '@/lib/agent/devices/box-instabox-limit'
 import { listBoxUsageHistory } from '@/lib/agent/devices/box-usage-history'
@@ -51,6 +52,7 @@ import { createPersonalNotesRoutes } from '@/mexerica/personal-notes/routes'
 import { createPersonalPeopleRoutes } from '@/mexerica/personal-people/routes'
 import { createDeliverableRoutes } from '@/mexerica/projects/deliverables/routes'
 import { createProjectRoutes } from '@/mexerica/projects/routes'
+import { createGuestFolderOwnerRoutes } from '@/mexerica/guest-folders/owner-routes'
 import { createSavedAnswerRoutes } from '@/mexerica/saved-answers/routes'
 import { createSkillLinkRoutes } from '@/mexerica/skill-links/routes'
 import { createSkillPackRoutes } from '@/mexerica/skill-packs/routes'
@@ -154,6 +156,13 @@ import type { TeamAuthVariables } from '@/middleware/auth'
 import type { ConversationTeamAuthVariables } from '@/routes/teams/conversation-auth'
 
 export const teamsRoutes = new Hono<{ Variables: ConversationTeamAuthVariables }>()
+teamsRoutes.use('/:teamId/mexerica-guest-folders/*', async (c, next) => {
+  if (!config.mexericaGuestFolders) {
+    c.header('Cache-Control', 'private, no-store')
+    throw new AppError(404, 'not_found', 'Not found')
+  }
+  await next()
+})
 teamsRoutes.use('*', requireUserOrConversationAuth)
 
 registerTeamsRootRoutes(teamsRoutes)
@@ -413,6 +422,10 @@ teamScoped.route('/personal-notes/v1', createPersonalNotesRoutes())
 teamScoped.route('/mexerica-projects', createProjectRoutes())
 teamScoped.route('/mexerica-cloud-work', createCloudWorkRoutes())
 teamScoped.route('/mexerica-saved-answers', createSavedAnswerRoutes())
+teamScoped.route(
+  '/mexerica-guest-folders',
+  createGuestFolderOwnerRoutes(requireTeamRole('ADMINISTRATOR', 'EDITOR')),
+)
 teamScoped.route('/mexerica-project-deliverables', createDeliverableRoutes())
 teamScoped.route('/mexerica-task-plans', createTaskPlanRoutes())
 teamScoped.route('/mexerica-shared-tasks', createSharedTaskRoutes())

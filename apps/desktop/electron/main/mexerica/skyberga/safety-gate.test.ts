@@ -115,6 +115,19 @@ function fixture(probe?: (signal: AbortSignal) => Promise<Surface | null>) {
   }
 }
 
+test('a password field seen with the window keeps it unread before the guard tells of it', async () => {
+  const secret = { ...ordinary, secureInput: true }
+  const f = fixture(async () => secret)
+
+  assert.equal(f.gate.capture(grant, secret).kind, 'comm_error')
+  assert.equal((await f.gate.review(intent, new AbortController().signal)).kind, 'comm_error')
+  assert.equal(f.gate.capture(grant).kind, 'allowed')
+  f.setSurface({ secureInput: true })
+  assert.equal(f.gate.capture(grant).kind, 'comm_error')
+  assert.equal(f.gate.prompt(grant).kind, 'comm_error')
+  assert.equal(f.gate.pointPasteTarget()?.sensitiveInput, true)
+})
+
 test('a fresh look rechecks the grant, guard and destination when the answer arrives', async () => {
   for (const change of ['none', 'grant', 'human', 'tap', 'deny', 'abort'] as const) {
     const abort = new AbortController()
@@ -894,6 +907,25 @@ test('a Live key is refused for another window, another grant or without the wat
   assert.deepEqual(f.gate.key({ ...grant, generation: 2 }, 'a', window), denied)
   f.setHealth({ tapActive: false })
   assert.deepEqual(f.gate.key(grant, 'a', window), { kind: 'comm_error' })
+})
+
+test('what macOS itself asks is never read nor pressed', () => {
+  const f = fixture()
+
+  for (const bundleId of [
+    'com.apple.SecurityAgent',
+    'com.apple.UserNotificationCenter',
+    'com.apple.coreservices.uiagent',
+    'com.apple.LocalAuthentication.UIAgent',
+    'com.apple.LocalAuthenticationUIService',
+    'com.apple.accessibility.universalAccessAuthWarn',
+  ]) {
+    f.setSurface({ ...ordinary, bundleId, appName: 'System' })
+    assert.deepEqual(f.gate.capture(grant), denied, bundleId)
+    assert.deepEqual(f.gate.action(intent), denied, bundleId)
+  }
+  f.setSurface({ ...ordinary, bundleId: 'com.apple.finder', appName: 'Finder' })
+  assert.equal(f.gate.capture(grant).kind, 'allowed')
 })
 
 test('a covered window passes only in the background, by every rule of the one in front', () => {

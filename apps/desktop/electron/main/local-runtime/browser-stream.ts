@@ -29,10 +29,12 @@ export type BrowserCall = {
     | 'show'
     | 'record_start'
     | 'record_stop'
+    | 'end_turn'
   team: string
   /** Resolved server-side. A page or tool argument cannot choose a Bot identity. */
   botId?: string
   turn?: string
+  operationId?: string
   signal?: AbortSignal
   revision?: string
   since?: string

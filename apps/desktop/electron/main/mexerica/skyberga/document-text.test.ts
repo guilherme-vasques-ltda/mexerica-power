@@ -48,7 +48,7 @@ test('only a requested screen reading includes the text, without changing the ta
   const document = { role: 'AXTextArea', label: 'New address: Elm Street 42\nBoxes: 2' }
 
   assert.deepEqual(await read([document]), [
-    { role: document.role, label: '', text: 'New address: Elm Street 42 Boxes: 2' },
+    { role: document.role, label: '', text: 'New address: Elm Street 42\nBoxes: 2' },
   ])
 })
 
@@ -87,4 +87,48 @@ test('document previews mask personal numbers and leave secrets out', async () =
 
   assert.match(JSON.stringify(controls), /Call \[redacted\]/)
   assert.doesNotMatch(JSON.stringify(controls), /1112223333|not for sharing/)
+})
+
+test('each line of a document is told apart, and covering what is private comes first', async () => {
+  const shown = async (value: string) => (await read([{ role: 'AXTextArea', value }]))[0]?.text
+
+  assert.equal(await shown('8h15\nCorredor\n8h50\n'), '8h15\nCorredor\n8h50')
+  assert.equal(await shown('Blue  door\r\n\r\nRed\u2028Green'), 'Blue  door\n\nRed\nGreen')
+  assert.equal(await shown('Ana\nCall 1112223333\nBia'), 'Ana\nCall [redacted]\nBia')
+  // A number that goes on in the next line is still covered whole, here with no line break.
+  assert.doesNotMatch((await shown('Call 111 222\n3333 at noon'))!, /\d/u)
+  assert.doesNotMatch((await shown('The token:\nblue42 is new'))!, /blue42/u)
+
+  const long = (await shown(Array.from({ length: 40 }, (_, at) => `line ${at}`).join('\n')))!
+
+  assert.ok(long.startsWith('line 0\nline 1\n'))
+  assert.ok(long.length <= 160)
+})
+
+test('the date of a document is read', async () => {
+  const value = 'Entrega: 2027-01-02\nVisita: 02/01/2027 às 14:30\nLigar 1112223333'
+
+  assert.equal(
+    (await read([{ role: 'AXTextArea', value }]))[0]?.text,
+    'Entrega: 2027-01-02\nVisita: 02/01/2027 às 14:30\nLigar [redacted]',
+  )
+})
+
+test('the day of birth in a field stays covered by the name of the field', async () => {
+  const value = '02/01/1990'
+
+  for (const named of [{ title: 'Nascimento' }, { placeholder: 'Date of birth' }])
+    assert.equal((await read([{ role: 'AXTextField', value, ...named }]))[0]?.text, '[redacted]')
+  const people = 'Ana: 02/01/1990\nBia: 03/01/1991\n\nRui: 04/01/1992'
+  const [list] = await read([{ role: 'AXTextArea', title: 'Datas de nascimento', value: people }])
+
+  assert.equal(list?.text, 'Ana: [redacted]\nBia: [redacted]\n\nRui: [redacted]')
+  const [secret] = await read([
+    { role: 'AXTextArea', title: 'Anotação', value: 'Loja\nSenha do Wi-Fi: 02/01/1990' },
+  ])
+
+  assert.doesNotMatch(secret?.text ?? '', /1990/u)
+  const [field] = await read([{ role: 'AXTextField', title: 'Entrega', value: '02/01/2027' }])
+
+  assert.equal(field?.text, '02/01/2027')
 })

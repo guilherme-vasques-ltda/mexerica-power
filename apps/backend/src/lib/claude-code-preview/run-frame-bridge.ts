@@ -53,7 +53,7 @@ export function previewFrameChannel(userId: string, sessionId: string): string {
 
 export function createPreviewFrameBridge(host: () => Promise<RunHost>) {
   const bindings = new Map<string, { current: () => AgentRun; consume?: PreviewFrameConsumer }>()
-  const publishPreviewFrame: PublishPreviewFrame = async (ctx, frame) => {
+  const publishPreviewFrame: PublishPreviewFrame = async (ctx, frame, executionId) => {
     const runs = await host()
     const runOwnerUserId = ctx.conversationOwnerUserId ?? ctx.userId
     const channel = previewFrameChannel(runOwnerUserId, ctx.sessionId)
@@ -61,13 +61,16 @@ export function createPreviewFrameBridge(host: () => Promise<RunHost>) {
     const run = runs.findLocalRun(runOwnerUserId, ctx.sessionId) ?? binding?.current()
 
     if (run) {
+      if (executionId && run.executionId !== executionId) return
       logNonStringToolError(frame, 'tool-handler')
       if (binding?.current() === run && binding.consume?.(frame)) return
       if (!run.done) runs.appendFrame(run, `data: ${JSON.stringify(frame)}\n\n`)
 
       return
     }
-    await withRedis((client) => client.publish(channel, JSON.stringify(frame)))
+    const message = executionId ? { previewExecutionId: executionId, frame } : frame
+
+    await withRedis((client) => client.publish(channel, JSON.stringify(message)))
   }
 
   /** The stream of the run a tool call belongs to: the client that started it owns the call. */
@@ -107,15 +110,22 @@ export function createPreviewFrameBridge(host: () => Promise<RunHost>) {
         if (bindings.get(channel) !== binding) return
         const run = current()
 
+        let serialized = message
+
         try {
-          const frame = JSON.parse(message) as Record<string, unknown>
+          const received = JSON.parse(message) as Record<string, unknown>
+          const scoped = typeof received.previewExecutionId === 'string'
+
+          if (scoped && received.previewExecutionId !== run.executionId) return
+          const frame = scoped ? (received.frame as Record<string, unknown>) : received
 
           logNonStringToolError(frame, 'relayed')
           if (consume?.(frame)) return
+          if (scoped) serialized = JSON.stringify(frame)
         } catch {
           // An unparseable payload is still appended; the SSE parser decides what to do with it.
         }
-        if (!run.done) runs.appendFrame(run, `data: ${message}\n\n`)
+        if (!run.done) runs.appendFrame(run, `data: ${serialized}\n\n`)
       })
     }
 
