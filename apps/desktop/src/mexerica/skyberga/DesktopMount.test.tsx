@@ -141,9 +141,7 @@ test('real preload mounts Settings and the isolated panel; dictation fills the c
         ch !== HOST_IPC || ['context', 'barState'].includes((value as { type: string }).type),
     ),
   )
-  await act(() => {
-    hud.querySelector('input')?.dispatchEvent(new dom.Event('pointerup', { bubbles: true }))
-  })
+  await act(() => hud.querySelector('input')?.click())
   assert.deepEqual(
     invoked.at(-1),
     [HOST_IPC, { type: 'takeFocus' }],
