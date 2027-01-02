@@ -10,10 +10,10 @@ if arguments.count == 4, arguments[1] == "click",
     usleep(50_000)
     CGEvent(mouseEventSource: nil, mouseType: .leftMouseUp, mouseCursorPosition: point, mouseButton: .left)?
         .post(tap: .cghidEventTap)
-} else if arguments.count == 3, arguments[1] == "shortcut", let code = UInt16(arguments[2]) {
+} else if arguments.count == 3, ["shortcut", "key"].contains(arguments[1]), let code = UInt16(arguments[2]) {
     for down in [true, false] {
         let event = CGEvent(keyboardEventSource: nil, virtualKey: code, keyDown: down)
-        event?.flags = [.maskCommand]
+        if arguments[1] == "shortcut" { event?.flags = [.maskCommand] }
         event?.post(tap: .cghidEventTap)
         usleep(50_000)
     }

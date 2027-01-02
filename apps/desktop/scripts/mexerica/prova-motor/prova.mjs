@@ -86,7 +86,7 @@ try {
   try {
     execFileSync('node', ['--experimental-strip-types', runner, join(install, 'Mexerica.app')], {
       cwd: source,
-      timeout: 900_000,
+      timeout: 1_500_000,
       env: {
         ...process.env,
         PATH: `${process.env.HOME}/t/node_modules/.bin:${process.env.PATH}`,

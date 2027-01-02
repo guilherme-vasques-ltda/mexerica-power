@@ -109,7 +109,8 @@ async function pageIn(cdp, match, prior = new Set()) {
     return true
   }
   async function nativePointer(labels) {
-    const center = await evaluate(`(() => {
+    const center = await evaluate(`(async () => {
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
       const target = [...document.querySelectorAll('button')].find((element) =>
         ${JSON.stringify(labels)}.includes((element.getAttribute('aria-label') || element.textContent).trim()))
       if (!target || target.disabled) return null
@@ -118,6 +119,18 @@ async function pageIn(cdp, match, prior = new Set()) {
     })()`)
     if (!center) return false
     execFileSync(process.env.CORNER_SEND_INPUT, ['click', ...center.map(String)], { stdio: 'ignore' })
+    return true
+  }
+  async function activate(labels) {
+    const focused = await evaluate(`(() => {
+      const target = [...document.querySelectorAll('button')].find((element) =>
+        ${JSON.stringify(labels)}.includes((element.getAttribute('aria-label') || element.textContent).trim()))
+      if (!target || target.disabled) return false
+      target.focus()
+      return document.hasFocus() && document.activeElement === target
+    })()`)
+    if (!focused) return nativePointer(labels)
+    execFileSync(process.env.CORNER_SEND_INPUT, ['key', '49'], { stdio: 'ignore' })
     return true
   }
   async function formDiagnostics() {
@@ -144,7 +157,7 @@ async function pageIn(cdp, match, prior = new Set()) {
     }
     return { ...page, baseline }
   }
-  return { evaluate, pointer, nativePointer, shot, formDiagnostics, close: () => ws.close() }
+  return { evaluate, pointer, nativePointer, activate, shot, formDiagnostics, close: () => ws.close() }
 }
 
 
@@ -254,7 +267,7 @@ async function proof({ app, panel, site }, mode, index) {
     await until('fixture form', () => guest.evaluate('Boolean(document.querySelector("form textarea"))'), 8000)
     if (mode === 'human') {
       await until('human verification widget loaded', () => guest.evaluate(`
-        Boolean(document.querySelector('iframe[title="Verificação humana"]')?.contentDocument?.querySelector('iframe'))
+        Boolean(document.querySelector('iframe[title="Verificação humana"]')?.contentDocument?.querySelector('[data-sitekey]'))
       `), 12_000)
     }
     await checkpoint(`${mode}-send-command`)
@@ -312,7 +325,7 @@ async function proof({ app, panel, site }, mode, index) {
     }
     await checkpoint(`${mode}-answer`)
     const labels = mode === 'decline' ? decline : send
-    if (!(await corner.nativePointer(labels))) {
+    if (!(await (mode === 'decline' ? corner.nativePointer(labels) : corner.activate(labels)))) {
       return { mode, asked: true, answered: false, expected: false, ...test.counts() }
     }
     try {
@@ -334,7 +347,7 @@ async function proof({ app, panel, site }, mode, index) {
     let fresh
     if (mode === 'approve' && index === 0 && expected) {
       await checkpoint('approved-fresh-get')
-      fresh = await corner.nativePointer(['Abrir página', 'Open page'])
+      fresh = await corner.activate(['Abrir página', 'Open page'])
         .then(async (opened) => {
           if (!opened) return false
           await until('form reopened via GET', () => test.counts().gets > counts.gets, 9000)
