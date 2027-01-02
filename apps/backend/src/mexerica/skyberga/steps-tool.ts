@@ -23,6 +23,7 @@ const MAX_STEPS = 20
 const ANSWER_MS = 40_000
 const AGAIN_MS = 1500
 const TRIES = 8
+
 export const stepsToolDefinition = {
   name: 'skyberga_steps',
   description: STEPS_DESCRIPTION,

@@ -1,9 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 328] -- One place checks what crosses from the panel. */
+/* eslint max-lines: ["error", 325] -- One place checks what crosses from the panel. */
 import { isVoiceState } from '../../../../../../packages/skyberga/src/voice-state.ts'
-import { isQuickErrorCode, isVoiceErrorCode } from '../../../../../../packages/skyberga/src/v1.5.ts'
-import { fields } from './settings-wire.ts'
-import { isWatchFrame, isWatchRequest } from '../../../../../../packages/skyberga/src/watch.ts'
 import {
   GOAL_ACTIONS,
   GOAL_OUTCOMES,
