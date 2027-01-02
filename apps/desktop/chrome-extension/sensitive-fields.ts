@@ -48,7 +48,7 @@ function labels(element: Element): string {
       : []
   const referenced = (element.getAttribute('aria-labelledby') ?? '')
     .split(/\s+/)
-    .map((id) => document.getElementById(id))
+    .map((id) => element.ownerDocument.getElementById(id))
 
   return [...direct, ...referenced]
     .map((label) => label?.textContent?.slice(0, 256) ?? '')
@@ -64,10 +64,18 @@ export function visible(element: Element): boolean {
 }
 
 export function sensitive(element: Element): boolean {
+  return protectedField(element, false)
+}
+
+export function protectedField(element: Element, shownByLabel: boolean): boolean {
   if (element instanceof HTMLInputElement && ['password', 'hidden'].includes(element.type))
     return true
   if (!element.matches(HTML_FIELDS)) return false
-  if (!visible(element) || isProtected(`${attributes(element)} ${labels(element)}`)) return true
+  if (
+    (!shownByLabel && !visible(element)) ||
+    isProtected(`${attributes(element)} ${labels(element)}`)
+  )
+    return true
   const group = element.closest(GROUPS)
 
   if (!group) return false
