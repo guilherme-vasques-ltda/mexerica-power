@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 378] -- What one reading of a window tells is kept in one place. */
+/* eslint max-lines: ["error", 380] -- What one reading of a window tells is kept in one place. */
 import { createHash } from 'node:crypto'
 
 import { aimFor, checkoutIn } from './aim.ts'
@@ -33,6 +33,8 @@ export type WindowView = {
   controls: { role: string; label: string; on?: boolean; text?: string }[]
   pageText?: string[]
   pageTextMore?: true
+  /** The titles of the other windows this app has open. */
+  windows?: string[]
   /** More controls than fit here. */
   more: boolean
   /** The window is too long to be read whole. */

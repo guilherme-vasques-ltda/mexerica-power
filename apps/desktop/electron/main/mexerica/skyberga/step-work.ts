@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 848] -- One loop decides what each step may do next. */
+/* eslint max-lines: ["error", 853] -- One loop decides what each step may do next. */
 // Work in several steps across apps. It keeps what is left to do, waits out a pause, gives a slow
 // screen time to catch up and stops only when it is done or no longer knows what happened.
 import { randomUUID } from 'node:crypto'
@@ -34,6 +34,7 @@ import { savesEvent } from './calendar-event.ts'
 import { createNameSteps } from './step-name.ts'
 import { returnThatInvites, returnThatSends, searchReturn } from './return-question.ts'
 import { openedLate, settledScreen } from './step-open.ts'
+import { withWindows } from './other-windows.ts'
 import { createStepPlace } from './step-place.ts'
 import { bindDesktopShortcut } from './save-desktop.ts'
 import { gaveUpWith, misses, refusalCheck, safariForm } from './step-retry.ts'
@@ -64,6 +65,7 @@ import {
   typedIn,
 } from './work-step.ts'
 
+import type { otherWindows } from './other-windows.ts'
 import type { createAddressed } from './addressed.ts'
 import type { DownloadAsk } from './download-ask.ts'
 import type { SkybergaHold } from './hold.ts'
@@ -82,6 +84,8 @@ export type { StepReport, WorkReport } from './step-left.ts'
 
 type Deps = ReturnType<typeof createStepHands> & {
   work: Pick<SkybergaWork, 'checkpoint' | 'signal' | 'paused' | 'pausedByPerson'>
+  /** The other windows of the app in front. Only where the helper knows how. */
+  windows?: Pick<ReturnType<typeof otherWindows>, 'list'>
   activity?: (line: ReturnType<typeof activityOf> | null, continuous: boolean) => void
   /** Tells when the session pauses or goes on. */
   sessions: Pick<SkybergaSessionController, 'subscribe' | 'gaveUp' | 'triesAgain'>
@@ -685,9 +689,10 @@ export function createStepWork(deps: Deps) {
     if (told) {
       // A cut tells why a step was refused. After a send that may have gone out, or one the person
       // cancelled, being told the page is too long would have them send it again.
-      const { cut, ...screen } = told.screen
+      const shownNow = await withWindows(told, deps.windows?.list)
+      const { cut, ...screen } = shownNow
 
-      current.report.screen = ending === 'failed' && cut ? told.screen : screen
+      current.report.screen = ending === 'failed' && cut ? shownNow : screen
       if (!current.report.personNote) tellNote(current, told.window)
     }
     if (sight?.event === 'plain' || sight?.event === 'editor') current.report.unsaved = true

@@ -92,7 +92,7 @@ export const editsDraft = ({ direct }: WorkStep) => direct?.action === 'keys' &&
 export const moves = ({ step }: WorkStep) => step?.action !== 'type_text'
 
 export const opens = ({ direct }: WorkStep) =>
-  direct?.action === 'open_app' || direct?.action === 'switch_app' || direct?.action === 'open_url'
+  /^(?:open_app|switch_app|switch_window|open_url)$/u.test(direct?.action ?? '')
 /** It works on the disk: what is in front neither matters nor changes. */
 export const offScreen = ({ direct }: WorkStep) => direct?.action === 'move_file'
 /** It goes out to whatever is open. */

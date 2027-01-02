@@ -1,4 +1,4 @@
-/* eslint max-lines: ["error", 585] -- One small Mac, whole, for the tests that cross several apps. */
+/* eslint max-lines: ["error", 599] -- One small Mac, whole, for the tests that cross several apps. */
 // A small Mac made of data, for the tests that cross several apps: a site with a form, a chat and a
 // note. The session, the locks, the resolver and the steps under test are the real ones.
 import { createActionRunner } from './action-runner.ts'
@@ -407,8 +407,20 @@ export async function fakeSession(
         ? { role: written.role, ...(written.label && { label: written.label }) }
         : { role: mac.focusRole?.() ?? 'AXTextArea' }
   }
+  const windows: NonNullable<DirectDeps['windows']> = {
+    list: async ({ appPid, windowId }) =>
+      Object.values(mac.windows)
+        .filter(({ pid, id }) => pid === appPid && id !== windowId)
+        .map(({ id, title }) => ({ appPid, windowId: id, title })),
+    raise: async ({ windowId }) => {
+      mac.front = Object.keys(mac.windows).find((name) => mac.windows[name]?.id === windowId)!
+
+      return true
+    },
+  }
   const liveDeps: DirectDeps = {
     locked,
+    windows,
     platform: 'darwin',
     current: (grant) => controller.signalFor(grant) !== null,
     checkCapture,
@@ -558,6 +570,7 @@ export async function fakeSession(
     mayPay: purchase.mayPay,
     declined: purchase.declined,
     downloadAsk: async () => mac.downloadAsk?.() ?? null,
+    windows,
     mayAnswer: (grant) => checkCapture(grant).kind === 'allowed',
     paid: purchase.settled,
     ...hands,

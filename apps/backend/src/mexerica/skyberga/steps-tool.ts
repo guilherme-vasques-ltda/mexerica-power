@@ -18,6 +18,7 @@ const AGAIN_MS = 1500
 const TRIES = 8
 const NEWER_ACTIONS = new Set<unknown>(['double_click', 'drag', 'menu'])
 const FILE_ACTIONS = new Set<unknown>(['move_file'])
+const WINDOW_ACTIONS = new Set<unknown>(['switch_window'])
 
 export const stepsToolDefinition = {
   name: 'skyberga_steps',
@@ -39,6 +40,7 @@ export const stepsToolDefinition = {
               enum: [
                 'open_app',
                 'switch_app',
+                'switch_window',
                 'open_url',
                 'click',
                 'double_click',
@@ -93,6 +95,11 @@ export const stepsToolDefinition = {
                 'extension, like Desktop/old name.txt.',
             },
             app: { type: 'string', description: 'For open_app and switch_app.' },
+            window: {
+              type: 'string',
+              description:
+                'For switch_window: another open window of the app in front, by its title as screen.windows gives it.',
+            },
             url: { type: 'string', description: 'For open_url: an http or https address.' },
             direction: { type: 'string', enum: ['up', 'down'] },
             amount: { type: 'integer', minimum: 1, maximum: 10 },
@@ -134,11 +141,14 @@ export const stepsToolDefinition = {
   },
 }
 
-export function stepActions(pointer: boolean, files = false) {
+export function stepActions(pointer: boolean, files = false, windows = false) {
   const actions = stepsToolDefinition.inputSchema.properties.steps.items.properties.action.enum
 
   return actions.filter(
-    (action) => (pointer || !NEWER_ACTIONS.has(action)) && (files || !FILE_ACTIONS.has(action)),
+    (action) =>
+      (pointer || !NEWER_ACTIONS.has(action)) &&
+      (files || !FILE_ACTIONS.has(action)) &&
+      (windows || !WINDOW_ACTIONS.has(action)),
   )
 }
 
@@ -148,6 +158,7 @@ type Device = {
   stepResult?: boolean
   pointer?: boolean
   files?: boolean
+  windows?: boolean
   replaceText?: boolean
   request: (op: string, fields?: Record<string, unknown>) => Promise<unknown>
 }
@@ -235,6 +246,10 @@ export async function handleSkybergaSteps(params: Params) {
     if (!link.files && steps.some((step) => FILE_ACTIONS.has(step?.action)))
       return toolError(
         'Nothing ran. This computer does not support move_file. Use the other actions.',
+      )
+    if (!link.windows && steps.some((step) => WINDOW_ACTIONS.has(step?.action)))
+      return toolError(
+        'Nothing ran. This computer does not support switch_window. Use the other actions.',
       )
     await mark(ctx, turnId)
     if (id === undefined) {

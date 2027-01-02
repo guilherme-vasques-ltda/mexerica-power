@@ -4,6 +4,8 @@ export const STEPS_DESCRIPTION =
   "Act on the person's computer in an open Skyberga session. Open a requested app or URL directly. " +
   'Batch known steps on a stable target. End the list at a focus, menu, window or tab change. ' +
   'In Background on Mac, switch_app may leave that app behind the window in front: go on, the next steps go to it. ' +
+  'screen.windows lists the other open windows of the app in front. switch_window brings one of them to the front by that title, and the next steps in the same list go to it. ' +
+  'There, not_found means no open window has that title, and target_changed that more than one has it. ' +
   'Prefer to type the fields of a page form and click its button in one call, with what: form and ends: send ' +
   'on the button that sends it, whatever it is called. what: form is never for a message: writing in a To and a Message field is ' +
   'a message, and its button needs `to` with the name of the person or group. ' +

@@ -1271,6 +1271,28 @@ if arguments.count == 4, arguments[0] == "--watch-window",
     print(present ? "present" : "closed")
     exit(0)
 }
+// Another window of the app in front, by its number: the app itself brings it to the front.
+if arguments.first == "--raise" {
+    guard arguments.count == 3, let pid = Int32(arguments[1]), let id = Int(arguments[2]), pid > 1, id > 0,
+          NSWorkspace.shared.frontmostApplication?.processIdentifier == pid, AXIsProcessTrusted(),
+          let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements],
+                                                kCGNullWindowID) as? [[String: Any]],
+          let row = list.first(where: { $0[kCGWindowNumber as String] as? Int == id }),
+          row[kCGWindowOwnerPID as String] as? Int32 == pid, let drawn = rowFrame(row) else { exit(1) }
+    let app = AXUIElementCreateApplication(pid)
+    AXUIElementSetMessagingTimeout(app, 0.3)
+    var value: AnyObject?
+    guard AXUIElementCopyAttributeValue(app, kAXWindowsAttribute as CFString, &value) == .success else { exit(1) }
+    func title(_ window: AXUIElement) -> String? {
+        var value: AnyObject?
+        return AXUIElementCopyAttributeValue(window, kAXTitleAttribute as CFString, &value) == .success ? value as? String : nil
+    }
+    let there = (value as? [AXUIElement] ?? []).filter { axFrame($0).map { sameFrame($0, drawn) } == true }
+    let named = there.filter { title($0) == row[kCGWindowName as String] as? String }
+    guard let window = there.count == 1 ? there[0] : named.count == 1 ? named[0] : nil else { exit(1) }
+    AXUIElementSetAttributeValue(window, kAXMainAttribute as CFString, kCFBooleanTrue)
+    exit(AXUIElementPerformAction(window, kAXRaiseAction as CFString) == .success ? 0 : 1)
+}
 if arguments == ["--watch-windows"] {
     let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements],
                                              kCGNullWindowID) as? [[String: Any]] ?? []

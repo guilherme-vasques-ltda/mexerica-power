@@ -64,7 +64,7 @@ function doingOf(tool: ToolCall['tool'], step: LiveStep | null, note: string | n
 
 /** Opening an app or a site works with no window in front. */
 const opens = (step: LiveDirectStep | null) =>
-  step?.action === 'open_app' || step?.action === 'switch_app' || step?.action === 'open_url'
+  /^(?:open_app|switch_app|switch_window|open_url)$/u.test(step?.action ?? '')
 
 /** What a finished action tells the model: done, or the closest plain reason it was not. */
 export function actionOutcome(
