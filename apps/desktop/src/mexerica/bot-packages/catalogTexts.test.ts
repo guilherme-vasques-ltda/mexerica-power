@@ -39,6 +39,22 @@ const PROPER_NAMES = new Set([
 ])
 const COMMAND_ONLY = /^\/[a-z][\w-]*(?:\s+(?:ficha|livraria))?$/
 const SAME_ORIGINAL_ALLOWED = new Set(['Marketing'])
+// Starter template mascot names are proper names and stay the same in every language.
+const STARTER_PROPER_NAMES = new Set([
+  'Agendrica',
+  'Automango',
+  'Bugerica',
+  'Cachopo',
+  'Codaba',
+  'Gentileza',
+  'Guardacoco',
+  'Jamelão',
+  'Pixtache',
+  'Polpinha',
+  'Vendoca',
+])
+// The guide template is named for its function, so its name is translated.
+const STARTER_FUNCTION_NAME = 'Mexeriquinha'
 
 type Messages = Record<string, string>
 
@@ -183,7 +199,10 @@ const uiFor = (code: Locale): ((text: string) => string) => {
 }
 
 const sameOriginalAllowed = (original: string) =>
-  PROPER_NAMES.has(original) || COMMAND_ONLY.test(original) || SAME_ORIGINAL_ALLOWED.has(original)
+  PROPER_NAMES.has(original) ||
+  COMMAND_ONLY.test(original) ||
+  SAME_ORIGINAL_ALLOWED.has(original) ||
+  STARTER_PROPER_NAMES.has(original)
 
 const NON_PORTUGUESE = LOCALES.map(({ code }) => code).filter(
   (code) => code !== 'pt-BR' && code !== 'pt-PT',
@@ -254,6 +273,18 @@ for (const { code } of LOCALES) {
         }
       }
 
+      if (STARTER_PROPER_NAMES.has(source.name))
+        assert.equal(
+          template.name,
+          source.name,
+          `${code} ${source.id}: the starter template's proper name stays unchanged`,
+        )
+      else if (source.name === STARTER_FUNCTION_NAME)
+        assert.notEqual(
+          template.name,
+          source.name,
+          `${code} ${source.id}: the guide template's function name is translated`,
+        )
       check('name', source.name, template.name)
       check('category', source.category, template.category)
       check('summary', source.summary, template.summary)
