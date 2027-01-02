@@ -177,14 +177,15 @@ export function AutoCompactionSection({
   // On the default, saving the value already shown (300K) is still a choice.
   const changed =
     draft !== undefined && (settings.automatic === true || draft !== settings.compactAtTokens)
-  const automatic = settings.automatic === true && draft === undefined
-  const step =
-    inConversation &&
-    automatic &&
-    settings.priceStep &&
-    (modelLimit === undefined || modelLimit > settings.priceStep.above)
-      ? settings.priceStep
-      : undefined
+  // Switched off, nothing is summarized: say nothing about when.
+  const automatic = settings.enabled && settings.automatic === true && draft === undefined
+  const { priceStep } = settings
+  const reaches =
+    priceStep &&
+    (modelLimit === undefined ||
+      modelLimit > priceStep.above ||
+      (priceStep.inclusive && modelLimit === priceStep.above))
+  const step = inConversation && automatic && reaches ? priceStep : undefined
 
   return (
     <AiSettingsPart

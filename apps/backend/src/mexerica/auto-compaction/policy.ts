@@ -45,9 +45,10 @@ export function matchesCompactionTarget(target: CompactionTarget, snapshot: Sess
 export function compactAtFor(settings: AutoCompaction, usage: ContextUsage) {
   const step = settings.automatic ? priceStepOf(usage.model) : undefined
 
-  return step && usage.limitTokens > step.above
-    ? Math.min(settings.compactAtTokens, step.compactAt)
-    : settings.compactAtTokens
+  const reaches =
+    step && (usage.limitTokens > step.above || (step.inclusive && usage.limitTokens === step.above))
+
+  return reaches ? Math.min(settings.compactAtTokens, step.compactAt) : settings.compactAtTokens
 }
 
 export function compactionDecision(

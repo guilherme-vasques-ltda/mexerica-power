@@ -150,6 +150,15 @@ test('says why a model is summarized earlier, and stops once a limit is saved', 
   const onDefault = { ...DEFAULT_AUTO_COMPACTION, automatic: true }
   const why = /Above 272,000 tokens.*summarized at 240,000 tokens/
   const conversation = { inConversation: true, model: 'gpt-6.2-sol', modelLimit: 500_000 }
+  const pressLeft = (slider: HTMLInputElement) =>
+    act(() => {
+      slider.dispatchEvent(
+        new dom.KeyboardEvent('keydown', {
+          key: 'ArrowLeft',
+          bubbles: true,
+        }) as unknown as KeyboardEvent,
+      )
+    })
 
   settings = onDefault
   await show(async (node) =>
@@ -167,14 +176,30 @@ test('says why a model is summarized earlier, and stops once a limit is saved', 
     // Moving away and back: 300K chosen is not the same as 300K by default.
     await pressRight(slider)
     assert.doesNotMatch(node.textContent!, why)
+    await pressLeft(slider)
+    assert.equal(slider.value, '300000')
     await act(() => save.click())
     await settle()
+    assert.deepEqual(patches.at(-1), { compactAtTokens: 300_000 })
     assert.doesNotMatch(node.textContent!, why)
     assert.equal(reset.disabled, false)
     await act(() => reset.click())
     await settle()
     assert.deepEqual(patches.at(-1), { enabled: true, compactAtTokens: null })
   }, conversation)
+
+  // Switched off, neither screen promises a summary.
+  for (const props of [conversation, {}]) {
+    settings = { ...settings!, automatic: true, enabled: false }
+    await show(async (node) => assert.doesNotMatch(node.textContent!, /charges/), props)
+  }
+
+  // A price that starts at the step reaches a window of exactly that size.
+  settings = { ...onDefault, priceStep: { above: 200_000, compactAt: 180_000, inclusive: true } }
+  await show(async (node) => assert.match(node.textContent!, /summarized at 180,000 tokens/), {
+    ...conversation,
+    modelLimit: 200_000,
+  })
 
   // A window that ends before the step says nothing about price.
   settings = { ...onDefault, priceStep: { above: 272_000, compactAt: 240_000 } }

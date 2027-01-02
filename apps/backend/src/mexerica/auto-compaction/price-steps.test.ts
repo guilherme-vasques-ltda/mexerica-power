@@ -37,3 +37,25 @@ test("reads the maker's own route and OpenRouter, and no reseller", () => {
   ])
     expect(priceStepOf(model)).toBeUndefined()
 })
+
+test('follows aliases and snapshots only where the maker charges them the same', () => {
+  for (const model of [
+    'qwen-plus-latest',
+    'qwen-plus-2025-12-01',
+    'qwen3.7-flash-2026-07-15',
+    'grok-4.7-latest',
+    'gpt-5.5-2026-04-23',
+    'claude-haiku-5-5-20261001',
+  ])
+    expect(priceStepOf(model)).toBeDefined()
+  for (const model of [
+    'qwen-plus-2025-07-14',
+    'qwen-plus-2025-04-28',
+    'qwen-plus-2025-01-25',
+    'qwen-plus-20250714',
+    'openrouter/qwen/qwen-plus-2025-07-14:free',
+    'gpt-6.2-sol-latest',
+    'claude-haiku-5-5-latest',
+  ])
+    expect(priceStepOf(model)).toBeUndefined()
+})

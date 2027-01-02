@@ -58,6 +58,9 @@ test('reads the price step and ignores a malformed one', async () => {
     served,
   )
   assert.equal(requests[1], '/teams/team/auto-compaction?model=openai%2Fgpt-6.2-sol')
+  const inclusive = { ...served, priceStep: { ...priceStep, inclusive: true } }
+
+  assert.deepEqual(parseAutoCompaction(inclusive), inclusive)
   for (const bad of [null, 'x', { above: 272_000 }, { above: -1, compactAt: 1.5 }])
     assert.deepEqual(
       parseAutoCompaction({ ...served, automatic: 'yes', priceStep: bad }),

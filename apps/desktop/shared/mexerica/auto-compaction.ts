@@ -5,7 +5,8 @@ export const COMPACT_AT_MAX = 1_000_000
 export const COMPACT_AT_STEP = 20_000
 export const DEFAULT_AUTO_COMPACTION = { enabled: true, compactAtTokens: 300_000 }
 
-export type PriceStep = { above: number; compactAt: number }
+/** `inclusive`: the higher price starts at `above` itself. */
+export type PriceStep = { above: number; compactAt: number; inclusive?: true }
 export type AutoCompaction = {
   enabled: boolean
   compactAtTokens: number
@@ -66,6 +67,8 @@ export function parseAutoCompaction(value: unknown): AutoCompaction | null {
     const { above, compactAt } = value.priceStep
 
     settings.priceStep = { above, compactAt }
+    if ('inclusive' in value.priceStep && value.priceStep.inclusive === true)
+      settings.priceStep.inclusive = true
   }
 
   return settings

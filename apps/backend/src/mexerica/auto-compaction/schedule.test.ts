@@ -170,4 +170,10 @@ test('a model without a price step keeps the 300K default', async () => {
 
 test('a window that ends before the price step changes nothing', async () => {
   expect(await scheduled(260_000, 'gpt-6.3-astra', 272_000)).toEqual(below)
+  expect(await scheduled(190_000, 'gemini-3.1-pro-preview', 200_000)).toEqual(below)
+})
+
+test('a price that starts at the step protects a window of exactly that size', async () => {
+  expect(await scheduled(180_000, 'grok-4.7', 200_000)).toEqual(queued)
+  expect(await scheduled(180_000, 'grok-4.7', 199_999)).toEqual(below)
 })
