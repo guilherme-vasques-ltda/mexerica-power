@@ -4,6 +4,7 @@ import { FIELD, inspectPage, rendered } from './page-coverage.ts'
 const SELECTOR =
   'button, a[href], input, textarea, select, summary, [role="button"], [role="option"], [role="link"], [role="checkbox"], [role="switch"], [role="radio"], [contenteditable="true"]'
 const MAX_CONTROLS = 400
+const instance = new WeakMap<HTMLElement, string>()
 const refFor = () =>
   Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) =>
     byte.toString(16).padStart(2, '0'),
@@ -147,8 +148,10 @@ function identity(node: HTMLElement, control: PageControl): string {
   const routeOf = (part: Element | null) =>
     part && ROUTE.map((key) => HTMLElement.prototype.getAttribute.call(part, key))
 
+  const { ref: _ref, ...facts } = control
+
   return JSON.stringify([
-    control,
+    facts,
     node.baseURI,
     field ? node.value : node.isContentEditable && node.textContent,
     routeOf(node),
@@ -216,6 +219,25 @@ export function readPageTarget(
   return {
     controls,
     cut,
+    async witness(ref: string) {
+      const mark = marks.get(ref)
+
+      if (!mark || cut) return null
+      let nonce = instance.get(mark.node)
+
+      if (!nonce) {
+        nonce = refFor()
+        instance.set(mark.node, nonce)
+      }
+      const digest = await crypto.subtle.digest(
+        'SHA-256',
+        new TextEncoder().encode(JSON.stringify([nonce, mark.identity])),
+      )
+
+      return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join(
+        '',
+      )
+    },
     attempt(ref: string, action: PageAction, current: () => boolean) {
       const mark = marks.get(ref)
 
