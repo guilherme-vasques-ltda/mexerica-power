@@ -85,7 +85,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the archive log', () => {
     const idle = id()
 
     await seed(idle, { lastActiveAt: new Date('2020-01-01T00:00:00Z') })
-    await archiveIdleConversations()
+    await archiveIdleConversations(new Date(), 7)
     await restoreArchivedConversation(idle, { source: 'turn', userId, agentSessionId: agent })
 
     expect(await log(idle)).toEqual([

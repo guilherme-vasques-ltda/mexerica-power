@@ -83,9 +83,7 @@ export function ArchivedChatsView({
       <EmptyState
         icon={Archive}
         title={t('No archived Bots or tasks')}
-        description={t(
-          'Bots and tasks you archive, and those left idle for a week, are kept here. Unarchive one to put it back.',
-        )}
+        description={t('Archived Agents and jobs appear here. Unarchive one to bring it back.')}
       />
     )
   }

@@ -55,7 +55,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("an idle Bot's chat", () => {
     // Not a group chat, and not a Bot's chat either.
     await seed(channel, { kind: 'channel' })
     await seed(taskChat, chatOf(task))
-    await archiveIdleConversations()
+    await archiveIdleConversations(new Date(), 7)
 
     expect({
       bot: await archived(bot),

@@ -53,8 +53,8 @@ export function agentConfig() {
       maxPerTeam: 500,
       allowCopy: bool('MEXERICA_AUTOMATION_COPY', true),
     },
-    // Conversations idle this many days are archived by an hourly sweep; 0 = off.
-    autoArchiveIdleDays: boundedInt('AGENT_AUTO_ARCHIVE_IDLE_DAYS', 7, { min: 0, max: 365 }),
+    // Idle archiving is off by default. Set a positive day count to opt in.
+    autoArchiveIdleDays: boundedInt('AGENT_AUTO_ARCHIVE_IDLE_DAYS', 0, { min: 0, max: 365 }),
     // How long a turn waits for its agent host to come back, and the back-off that reattaches
     // the host's sessions. Only a local stack may shorten them, so the e2e suite need not wait
     // minutes. Keep grace < the reattach delays' sum < twice the grace, as the defaults are.

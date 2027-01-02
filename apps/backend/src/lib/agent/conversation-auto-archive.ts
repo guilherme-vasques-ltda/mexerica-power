@@ -38,9 +38,10 @@ export function idleConversationFilter(now: Date, idleDays: number): Filter<Agen
   }
 }
 
-export async function archiveIdleConversations(now = new Date()): Promise<number> {
-  const idleDays = config.agent.autoArchiveIdleDays
-
+export async function archiveIdleConversations(
+  now = new Date(),
+  idleDays = config.agent.autoArchiveIdleDays,
+): Promise<number> {
   if (idleDays <= 0) return 0
   const filter = idleConversationFilter(now, idleDays)
   // A Bot's chat is part of its Bot and only ever moves with it (see `botUnit`).

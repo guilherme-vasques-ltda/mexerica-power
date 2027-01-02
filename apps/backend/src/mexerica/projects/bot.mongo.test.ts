@@ -369,7 +369,7 @@ describe.skipIf(!mongoEnabled)('a project opens on its own Bot (MEP-1974)', () =
     )
     expect(await code(setBotPublic(sessionId, ana, team, true))).not.toBe('ok')
     await agentConversations().updateOne({ sessionId }, { $set: { lastActiveAt: new Date(0) } })
-    await archiveIdleConversations(new Date())
+    await archiveIdleConversations(new Date(), 7)
     const { lastActiveAt: _was, ...kept } = before!
 
     expect(await row(sessionId)).toMatchObject(kept)

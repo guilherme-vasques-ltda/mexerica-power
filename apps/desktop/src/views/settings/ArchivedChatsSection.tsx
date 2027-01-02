@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useState } from 'react'
 
 import { PageHeader } from '../../components/PageHeader'
@@ -27,12 +28,7 @@ export function ArchivedChatsSection({
 
   return (
     <div className="flex h-full min-h-0 flex-1 flex-col bg-main">
-      <PageHeader
-        title={t('Archived')}
-        subtitle={t(
-          'Your Bots and tasks in this team that you archived or that sat idle for a week',
-        )}
-      />
+      <PageHeader title={t('Archived')} subtitle={t('Archived Agents and jobs for this team')} />
       <div className="flex h-[42px] flex-shrink-0 items-center gap-2 border-b border-line-control/60 px-6">
         <SearchBox filter={filter} onFilterChange={setFilter} count={count} />
       </div>
