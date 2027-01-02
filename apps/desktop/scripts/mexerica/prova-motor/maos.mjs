@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url'
 
 import { ambiente, ARGUMENTOS } from './motor.mjs'
 import { paginaDe } from './pagina.mjs'
+import { abrirSite } from './site.mjs'
 
 const aqui = (nome) => fileURLToPath(new URL(nome, import.meta.url))
 const win = process.platform === 'win32'
@@ -257,6 +258,8 @@ export async function comoOBot({ programa, abrir, so, pasta, dizer, ate, espera 
 
       return [r.ms, (r.isError || !salvou) && r.dito]
     })
+    const site = await abrirSite()
+
     await caso('tabs of a browser just opened', 10, async () => {
       const { dados, texto } = await leitor.chamar('browser_prepare', {
         allow_launch: true,
@@ -296,7 +299,7 @@ export async function comoOBot({ programa, abrir, so, pasta, dizer, ate, espera 
           tab_id: estado?.tabs?.[0]?.tab_id,
         })
 
-        await pagina.ir('data:text/html,<title>Prova</title><p>Prova</p>')
+        await pagina.ir(`${site.base}/`)
         const nova = await atalho('t')
         const abriu = await ate(async () => {
           const agora = await abas()
@@ -315,6 +318,7 @@ export async function comoOBot({ programa, abrir, so, pasta, dizer, ate, espera 
         await espera(800)
       }
     })
+    site.fechar()
   }
   so.matarEditor()
 
