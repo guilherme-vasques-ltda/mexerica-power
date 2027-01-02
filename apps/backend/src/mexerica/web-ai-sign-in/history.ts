@@ -29,13 +29,13 @@ export async function hasHadAi(ref: Computer, deps = historyDeps): Promise<boole
   const [device, status] = await Promise.all([deps.device(ref), deps.status(ref)])
 
   if (!device || !status || device.aiConnectedAt || device.signIns?.length) return true
-  if (status.instances?.some(({ cli }) => cli.loggedIn === true)) return true
+  // On a bought computer, OpenCode is signed in on its free models alone.
+  const counts = (provider: string, loggedIn?: boolean | null) =>
+    loggedIn === true && !(provider === 'opencode' && device.box?.provider === 'stock')
 
-  return Object.entries(status.agents).some(
-    ([provider, agent]) =>
-      // The OpenCode a bought computer comes with is signed in on its free models alone.
-      agent?.cli.loggedIn === true &&
-      !(provider === 'opencode' && device.box?.provider === 'stock'),
+  return (
+    Object.entries(status.agents).some(([name, agent]) => counts(name, agent?.cli.loggedIn)) ||
+    Boolean(status.instances?.some(({ provider, cli }) => counts(provider, cli.loggedIn)))
   )
 }
 

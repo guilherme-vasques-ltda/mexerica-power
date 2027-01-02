@@ -26,7 +26,11 @@ test('a bought computer with its own OpenCode alone has had no AI', async () => 
   const bought = { box: { provider: 'stock' } }
 
   expect(await hasHadAi(ref, history(bought, { opencode: cli(true), pi: cli(false) }))).toBe(false)
-  expect(await hasHadAi(ref, history(bought, {}, [cli(null)]))).toBe(false)
+  for (const added of [
+    { provider: 'opencode', ...cli(true) },
+    { provider: 'claude-code', ...cli(null) },
+  ])
+    expect(await hasHadAi(ref, history(bought, {}, [added]))).toBe(false)
 })
 
 test('a computer has had an AI once one is connected, and after it is removed', async () => {
@@ -37,7 +41,7 @@ test('a computer has had an AI once one is connected, and after it is removed', 
     history({ signIns: [{ agent: 'codex', endedAt: at }] }),
     history({}, { opencode: cli(true) }),
     history({ box: { provider: 'stock' } }, { codex: cli(true) }),
-    history({ box: { provider: 'stock' } }, {}, [cli(true)]),
+    history({ box: { provider: 'stock' } }, {}, [{ provider: 'pi', ...cli(true) }]),
     history(null),
     { ...history({}), status: () => Promise.resolve(undefined) },
   ])
