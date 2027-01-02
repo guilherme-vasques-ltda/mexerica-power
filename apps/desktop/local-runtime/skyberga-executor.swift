@@ -752,12 +752,12 @@ private enum LiveKeys {
 }
 
 /// The sheet that saves a file is drawn by a process of the system, and a shortcut sent to the app never
-/// gets there, as the one that picks the Desktop. In Act it goes to whoever has the keyboard, unless that
-/// is the person writing on the bar: a Return would send the half of it that is there.
+/// gets there, as the one that picks the Desktop. In Act it goes to whoever has the keyboard, once the app
+/// says that it is not the person writing on the bar: a Return would send the half of it that is there.
 private enum KeyWay { case app, keyboard, none }
-private func keyWay(sheet: Bool, mode: String, barHasKeyboard: Bool) -> KeyWay {
+private func keyWay(sheet: Bool, mode: String, barHasKeyboard: Bool?) -> KeyWay {
     guard sheet, mode == "act" else { return .app }
-    return barHasKeyboard ? .none : .keyboard
+    return barHasKeyboard == false ? .keyboard : .none
 }
 
 private func frontWindowEvents(_ request: Request, _ window: CGRect, sheet: Bool) -> Bool {
@@ -773,7 +773,7 @@ private func frontWindowEvents(_ request: Request, _ window: CGRect, sheet: Bool
         else { return false }
         down.flags = shortcut.flags
         up.flags = shortcut.flags
-        let way = keyWay(sheet: sheet, mode: request.mode, barHasKeyboard: request.barHasKeyboard == true)
+        let way = keyWay(sheet: sheet, mode: request.mode, barHasKeyboard: request.barHasKeyboard)
         guard way != .none else { return false }
         post(down, request: request, toFront: way == .keyboard)
         post(up, request: request, toFront: way == .keyboard)
@@ -1741,6 +1741,7 @@ if CommandLine.arguments.dropFirst() == ["--self-test"] {
     for over in [["AXButton", nil], nil] as [[String?]?] { precondition(Sheet.closed(.invalidUIElement, back: true, over: over) == nil) }
     precondition(keyWay(sheet: true, mode: "act", barHasKeyboard: false) == .keyboard)
     precondition(keyWay(sheet: true, mode: "act", barHasKeyboard: true) == .none)
+    precondition(keyWay(sheet: true, mode: "act", barHasKeyboard: nil) == .none)
     precondition(keyWay(sheet: false, mode: "act", barHasKeyboard: true) == .app)
     precondition(keyWay(sheet: true, mode: "background", barHasKeyboard: true) == .app)
     _ = KeyboardLayout.key(for: "v")
