@@ -245,17 +245,7 @@ test('a button that does not say what it does asks by its name on a page that as
   const around = card('Número do cartão')
   const run = (step: object, label: string, page = around) =>
     press(label, 'abre o site e segue', undefined, page, step)
-
-  for (const label of [
-    'Assinar',
-    'Renovar assinatura',
-    'Start free trial',
-    'Avançar',
-    'Weiter',
-    'Salvar',
-    'Selecionar plano',
-    'Choose this plan',
-  ]) {
+  const asks = async (label: string) => {
     const click = { action: 'click', role: 'AXButton', label }
 
     for (const step of [
@@ -276,32 +266,47 @@ test('a button that does not say what it does asks by its name on a page that as
       assert.deepEqual([asked, reason === 'locked'], [[], false], label)
     }
   }
-  for (const label of [
-    'Ver detalhes',
-    'Voltar',
-    'Salvar rascunho',
-    'Selecionar data',
-    'Escolher arquivo',
-    'Ver planos',
-    'Editar',
-    'Adicionar',
-    'Fechar',
-    'Buscar',
-    'Cancelar',
-    'Ajuda',
-    'Copiar',
-    'Imprimir',
-    'Filtrar',
-    'Ordenar',
-    'Anexar',
-    'Expandir',
-    'Anterior',
-    'Atualizar',
-  ]) {
+  const goesOn = async (label: string) => {
     const step = { action: 'click', role: 'AXButton', label, what: 'other' }
 
     assert.deepEqual((await run(step, label)).asked, [], label)
   }
+
+  // Each has a Mac of its own.
+  await Promise.all([
+    ...[
+      'Assinar',
+      'Renovar assinatura',
+      'Start free trial',
+      'Avançar',
+      'Weiter',
+      'Salvar',
+      'Selecionar plano',
+      'Choose this plan',
+    ].map(asks),
+    ...[
+      'Ver detalhes',
+      'Voltar',
+      'Salvar rascunho',
+      'Selecionar data',
+      'Escolher arquivo',
+      'Ver planos',
+      'Editar',
+      'Adicionar',
+      'Fechar',
+      'Buscar',
+      'Cancelar',
+      'Ajuda',
+      'Copiar',
+      'Imprimir',
+      'Filtrar',
+      'Ordenar',
+      'Anexar',
+      'Expandir',
+      'Anterior',
+      'Atualizar',
+    ].map(goesOn),
+  ])
 })
 
 test('a link or a picture drawn as a button asks too on a page that asks for a card', async () => {

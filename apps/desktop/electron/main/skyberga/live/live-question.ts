@@ -42,6 +42,9 @@ type Direct = (
   there?: StillThere,
 ) => Promise<ToolOutcome>
 
+const sameButton = (a: AxFacts | null, b: AxFacts | null) =>
+  a !== null && b !== null && a.role === b.role && nameAt(a) === nameAt(b)
+
 export function createLiveQuestion(
   hold: Pick<SkybergaHold, 'wait' | 'answer' | 'current' | 'subscribe'>,
   front: () => StepWindow | null,
@@ -129,18 +132,34 @@ export function createLiveQuestion(
             step =
               (read && keyThatEnds(read, facts)) ??
               (returns(action) ? ending(fieldInFocus(facts)) : null)
-            // The cursor is known only now, and the page was not read for it.
-            if (!step && !on && page && facts && mayPay(facts.role, nameAt(facts))) late = facts
+            // The cursor is known only now, or has moved, and the page was not read for it.
+            if (
+              !step &&
+              page &&
+              facts &&
+              !sameButton(on, facts) &&
+              mayPay(facts.role, nameAt(facts))
+            )
+              late = facts
 
             return step !== null || late !== null
           }
           const outcome = await direct(action, grant, signal, there)
 
           if (late) {
-            const paying = await pays(late)
+            const button = late as AxFacts
+            const paying = await pays(button)
 
             if (paying === 'unclear') return refused('target_changed')
-            if (!paying) return direct(action, grant, signal)
+            if (!paying) {
+              const still: StillThere = async () => true
+
+              // Reading the page took time, and only this button was found to need no question.
+              still.asks = (now, facts) =>
+                !window || !sameSurface(now, window) || !sameButton(button, facts)
+
+              return direct(action, grant, signal, still)
+            }
             step = paying
           }
           if (!step) return outcome

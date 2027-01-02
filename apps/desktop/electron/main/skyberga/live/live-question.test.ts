@@ -252,3 +252,62 @@ test('a Return names everyone, and the next message does not bring them along', 
   assert.deepEqual(r.named, ['ana@exemplo.test, bia@exemplo.test', null])
   r.question.dispose()
 })
+
+test('a key cleared for one button is not pressed on the one the cursor moved to meanwhile', async () => {
+  const button = (label: string) => ({ role: 'AXButton', label })
+  const run = async (field: string, known: string | null, pressing: string, after = pressing) => {
+    const hold = createHold(
+      { subscribe: () => () => {} },
+      { checkpoint: async () => ({ grant, lookAgain: false }) },
+    )
+    const window = { bundleId: 'com.apple.Safari', windowTitle: 'Loja' } as StepWindow
+    const nodes = [
+      { role: 'AXWebArea', label: 'Loja' },
+      { role: 'AXTextField', label: field },
+      ...['Salvar', 'Concluir', 'Enviar', 'Apagar conta', 'Ver detalhes'].map(button),
+    ].map((node, index) => ({ ...node, index, parent_index: index ? 0 : null }))
+    const asked: string[] = []
+    const pressed: string[] = []
+    let at = known ? button(known) : null
+    const question = createLiveQuestion(
+      hold,
+      () => window,
+      () => at,
+      30,
+      () => false,
+      undefined,
+      undefined,
+      {
+        look: async () => {
+          at = button(after)
+
+          return sightOf({ ...window, appName: 'Safari', nodes } as never)
+        },
+        mayPay: () => true,
+      },
+    )
+    let calls = 0
+
+    hold.subscribe((value) => {
+      if (!value) return
+      asked.push(value.kind)
+      hold.shown(value.id, value.check)
+      hold.cancel(value.id)
+    })
+    await question.guard(async (_step, _grant, _signal, there) => {
+      if (calls++ === 0) at = button(pressing)
+      if (there?.asks?.(window as never, at)) return { ok: false, reason: 'target_changed' }
+      pressed.push(at!.label)
+
+      return toolDone
+    })({ action: 'keys', keys: 'return' }, grant, new AbortController().signal)
+    question.dispose()
+
+    return [asked, pressed]
+  }
+
+  assert.deepEqual(await run('Nome', null, 'Salvar'), [[], ['Salvar']])
+  for (const other of ['Enviar', 'Apagar conta'])
+    assert.deepEqual(await run('Nome', null, 'Salvar', other), [[], []], other)
+  assert.deepEqual(await run('Número do cartão', 'Ver detalhes', 'Concluir'), [['pay'], []])
+})
