@@ -2,7 +2,8 @@
 // A form in which a single field was written. A text and a button may be a conversation, so it only
 // counts with an option chosen beside it, also from a list, or with another field that asks for one
 // thing and already has it, as in a record being corrected. The field written asks for one thing too,
-// and the button hands nothing to anyone. Its question shows all of it, as the page has it at that moment.
+// and the button hands nothing to anyone. Its question shows all of it, as the page has it at that
+// moment.
 import { isShownMessage } from '../../../../../../packages/skyberga/src/bar.ts'
 import { asksDatum, concernsSomeone, handsOver } from './form-names.ts'
 import { choicesIn, pressesOnly } from './list-choice.ts'
@@ -176,10 +177,11 @@ export async function oneField(
 
 /**
  * What the question of such a form shows: each field with the text `read` from it, the one written
- * first, each list with what it has chosen, the options chosen, the boxes ticked and the button. The last three always have their line,
- * empty when the page has none of it, so that the bar can say what each one is. `mark` is for all of
- * it, and null when it cannot be shown whole, as when a field also holds something that is not text,
- * or when a text or a name breaks the line, which would leave no telling what each line is.
+ * first, each list with what it has chosen, the options chosen, the boxes ticked and the button. The
+ * last three always have their line, empty when the page has none of it, so that the bar can say what
+ * each one is. `mark` is for all of it, and null when it cannot be shown whole, as when a field also
+ * holds something that is not text, or when a text or a name breaks the line, which would leave no
+ * telling what each line is.
  */
 export function formMessage(
   { field, others, lists, options, ticked, button }: FormShown,
