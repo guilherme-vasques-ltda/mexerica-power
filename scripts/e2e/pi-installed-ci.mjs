@@ -251,6 +251,10 @@ const prove = (name, more, extra, script = 'pi-installed.ts') => {
   )
 
   console.log(`== ${name}: exit ${ended.status}`)
+  // A script that broke leaves its stores running, and they hold their files.
+  if (windows)
+    for (const program of ['mongod.exe', 'rustfs.exe', 'bun.exe'])
+      spawnSync('taskkill', ['/F', '/T', '/IM', program], { stdio: 'ignore' })
   // The stores' data is large and says nothing the logs do not.
   for (const folder of ['mongo', 'storage'])
     rmSync(join(artifacts, folder), { recursive: true, force: true, maxRetries: 5 })
