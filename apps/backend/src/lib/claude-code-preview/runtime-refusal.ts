@@ -27,10 +27,16 @@ import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
  * turn (a delegated thread, a background-task continuation) took it after
  * admission. Clients that resend keep the message and send it again.
  */
-export const refusal = (label: string) => new AppError(409, 'runtime_not_accepting_message', label)
+export const refusal = (label: string, reason?: string) =>
+  new AppError(409, 'runtime_not_accepting_message', label, reason ? { reason } : undefined)
 
 export const isRuntimeRefusal = (error: unknown) =>
   error instanceof AppError && error.code === 'runtime_not_accepting_message'
+
+/** Mexerica (MEP-2978): refused because its computer has no free memory for one more conversation. */
+export const refusedForMemory = (error: unknown) =>
+  isRuntimeRefusal(error) &&
+  ((error as AppError).details as { reason?: unknown } | undefined)?.reason === MACHINE_MEMORY_FULL
 
 /**
  * Out of usage that the allowance resetting ends. A limit can arrive in the middle of a turn: one

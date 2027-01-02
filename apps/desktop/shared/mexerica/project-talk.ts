@@ -17,6 +17,8 @@ export type TalkMessage = {
   text: string
   agentId?: string
   agentName?: string
+  /** The message an answer answers. */
+  replyTo?: string
   createdAt: string
 }
 
@@ -91,7 +93,11 @@ export function parseTalk(value: unknown): Talk {
               text: text(item.text),
               createdAt: text(item.createdAt),
               ...(item.agentId
-                ? { agentId: text(item.agentId), agentName: text(item.agentName) }
+                ? {
+                    agentId: text(item.agentId),
+                    agentName: text(item.agentName),
+                    ...(item.replyTo ? { replyTo: text(item.replyTo) } : {}),
+                  }
                 : {}),
             },
           ]

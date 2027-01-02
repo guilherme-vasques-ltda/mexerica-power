@@ -678,6 +678,30 @@ test("the user's own queued message refused for usage goes back held", async () 
   expect((await listPendingUserMessages(OWNER, SESSION))[0]?.usageHold).toEqual({ unknownTries: 1 })
 })
 
+test('a message its computer had no memory for waits half a minute, and says so until its next try', async () => {
+  const { requeueUnsent } = await import('@/routes/agent/chat-preview-run')
+  const { promptFailure } = await import('@/lib/claude-code-preview/prompt-failure')
+  const reason = 'machine_memory_full'
+  const session = { conversationId: SESSION, teamId: 'team', openabSessionId: 'acp_s' }
+  const said = new OpenAbRpcError('No free memory', -32603, undefined, 'too_many_prompts', reason)
+  const error = await promptFailure(said, session)
+  const queued = human('waits')
+  const turn = { userId: OWNER, teamId: 'team', sessionId: SESSION, queued, endpoint: {} }
+
+  expect(resentAfter(error, { queued })).toBe(true)
+  await queue(queued)
+  await requeueUnsent(turn as Parameters<typeof requeueUnsent>[0], [], [], false, error)
+  const [held] = await listPendingUserMessages(OWNER, SESSION)
+  const wait = Date.parse(held?.retryAfter ?? '') - Date.now()
+
+  expect(held).toMatchObject({ memoryHold: true, attempts: 1 })
+  expect(wait).toBeGreaterThan(20_000)
+  expect(wait).toBeLessThanOrEqual(30_000)
+  await removePendingUserMessage(OWNER, SESSION, held?.id ?? '')
+  await requeueTurnQueue(OWNER, SESSION, [], held)
+  expect((await listPendingUserMessages(OWNER, SESSION))[0]?.memoryHold).toBeUndefined()
+})
+
 test('a queued send stays listed, with its hold, while its turn starts', async () => {
   const until = new Date(Date.now() + 3_600_000).toISOString()
   let during: PendingUserMessage[] = []

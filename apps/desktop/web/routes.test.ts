@@ -43,6 +43,7 @@ void test('no route that makes a credential or another way in is on the list', (
     'POST /teams/:teamId/migration/export',
     'PUT /mexerica-vault/password',
     'PUT /teams/:teamId/mexerica-projects/notes/key',
+    'POST /teams/:teamId/mexerica-cloud-work/keys',
     'GET /teams/:teamId/runtime-terminal/:sessionId',
     'GET /agent/devices/:deviceId/runtime-tunnel',
     'POST /teams/:teamId/gcp-projects/:projectId/gce-instances/:name/ssh-access',

@@ -81,6 +81,7 @@
     <string name="composer_opening_draft">새 초안을 여는 중입니다. 아직 아무것도 보내지 않았습니다.</string>
     <string name="composer_cancel_share">공유 취소</string>
     <string name="composer_queued_messages">대기 중인 메시지 · 앞선 차례 후 실행</string>
+    <string name="composer_queue_memory_held">에이전트의 컴퓨터에 지금 남은 메모리가 없습니다. 여유가 생기면 저절로 시작됩니다.</string>
     <string name="composer_queue_usage_held">사용량 소진. 사용량이 초기화되면 실행됩니다.</string>
     <string name="composer_queue_usage_held_days">사용량 소진. %1$d일 %2$d시간 후 초기화되면 실행됩니다.</string>
     <string name="composer_queue_usage_held_hours">사용량 소진. %1$d시간 %2$d분 후 초기화되면 실행됩니다.</string>

@@ -97,6 +97,8 @@ export const RUNTIME_SOURCES = [
   'mexerica/voice-turn-profile.mjs',
   'mexerica/project-files/turn.mjs',
   'mexerica/project-files/server.mjs',
+  'mexerica/project-files/write.mjs',
+  'mexerica/project-files/pi.mjs',
   'mexerica/project-files/names.mjs',
   ...[
     'lib/secrets/nuphos-rule.ts',

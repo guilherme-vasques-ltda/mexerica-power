@@ -233,7 +233,6 @@ private final class SkybergaGuard {
     var live = true
     var timer: Timer?
     var settling = false
-    var tapCheck: UInt64 = 0
     var armed: (scope: Scope, process: ProcessIdentity, eventTag: Int64?, target: Destination?)?
     var shared: (target: Destination, until: UInt64)?
     /// The executor a shared key or click cut and the helper that lets its keys go. What they had
@@ -347,6 +346,7 @@ private final class SkybergaGuard {
         armed = nil
         stopping = driver.process
         if driver.process.alive { _ = kill(driver.process.pid, SIGKILL) }
+        pace()
     }
 
     func finishCleanup(_ ok: Bool) {
@@ -385,6 +385,7 @@ private final class SkybergaGuard {
         if shutdown { return }
         shutdown = true
         stopExecutor()
+        pace()
     }
 
     /// Nothing is under way that a password field or a lost tap would have to stop at once.
@@ -393,10 +394,18 @@ private final class SkybergaGuard {
             releasing == nil && acknowledgements.isEmpty && !shutdown && !pointing.on && pointing.started == nil
     }
 
+    /// At rest there is no clock: keys, clicks, commands and the tap itself wake this helper, and who
+    /// reads a window asks about the password field then. macOS does not say when such a field closes,
+    /// so one that is open is looked at again until it does.
     func pace() {
-        let every = resting ? 0.05 : 0.01
+        let every = !resting ? 0.01 : secure ? 0.05 : nil
         if timer?.timeInterval == every { return }
         timer?.invalidate()
+        timer = nil
+        guard let every else {
+            settle() // The last look may have said that the person is busy.
+            return
+        }
         let next = Timer(timeInterval: every, repeats: true) { [weak self] _ in self?.tick() }
         RunLoop.main.add(next, forMode: .common)
         timer = next
@@ -426,11 +435,7 @@ private final class SkybergaGuard {
         defer { pace() }
         let time = monotonicNow()
         checkSecure()
-        // macOS says so itself when it turns the tap off. This only finds what it did not say.
-        if tapHealthy, let tap, !resting || time >= tapCheck {
-            tapCheck = time + 200 * milliseconds
-            if !CGEvent.tapIsEnabled(tap: tap) { tapLost() }
-        }
+        checkTap()
         if let driver = armed, time - lastHeartbeat > 750 * milliseconds || !driver.process.alive {
             tapHealthy = false
             event("tapLost", "watchdog")
@@ -450,6 +455,11 @@ private final class SkybergaGuard {
         }
         health()
         if shutdown && stopping == nil && releasing == nil { exit(cleanupFailed ? 1 : 0) }
+    }
+
+    /// macOS says so itself when it turns the tap off. This only finds what it did not say.
+    func checkTap() {
+        if tapHealthy, let tap, !CGEvent.tapIsEnabled(tap: tap) { tapLost() }
     }
 
     func tapLost() {
@@ -507,6 +517,7 @@ private final class SkybergaGuard {
 
     /// True keeps the event from the app under it.
     func onInput(_ type: CGEventType, _ input: CGEvent) -> Bool {
+        defer { pace() }
         if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
             tapLost()
             return false
@@ -722,8 +733,10 @@ private final class SkybergaGuard {
                 disconnect()
                 return
             }
+            let beat = message["op"] as? String == "heartbeat"
+            if !beat { checkTap() } // No clock may have looked at it since the last one.
             command(message)
-            if message["op"] as? String != "heartbeat" {
+            if !beat {
                 checkSecure()
                 pace()
             }

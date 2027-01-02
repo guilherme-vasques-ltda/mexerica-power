@@ -82,6 +82,7 @@
     <string name="composer_opening_draft">Открытие нового черновика. Ничего не отправлено.</string>
     <string name="composer_cancel_share">Отменить доступ</string>
     <string name="composer_queued_messages">Сообщения в очереди · после текущего хода</string>
+    <string name="composer_queue_memory_held">На компьютере Агента сейчас нет свободной памяти. Эти сообщения запустятся сами, когда место появится.</string>
     <string name="composer_queue_usage_held">Вышел из употребления. Они запускаются при сбросе использования.</string>
     <string name="composer_queue_usage_held_days">Лимит исчерпан. Запустится после сброса через %1$dд %2$dч.</string>
     <string name="composer_queue_usage_held_hours">Лимит исчерпан. Запустится после сброса через %1$dч %2$dм.</string>
