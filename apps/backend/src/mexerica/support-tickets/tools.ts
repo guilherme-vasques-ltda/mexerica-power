@@ -8,6 +8,7 @@ import { toolError, toolResult } from '@/lib/mcp/protocol'
 import { logEvent } from '@/lib/observability'
 
 import { BRAND_NAME } from '../brand'
+import { ownerDmTurn } from '../memory-control/owner-dm-turn'
 
 import { maskReportText } from './mask'
 import { mongoSupportReportStore, REPORT_KINDS } from './store'
@@ -36,6 +37,7 @@ export type ReportToolDeps = {
   publish: PublishPreviewFrame
   now: () => Date
   available: () => boolean
+  ownerPost?: typeof ownerDmTurn
 }
 
 const defaults: ReportToolDeps = {
@@ -61,7 +63,10 @@ export async function proposeReport(
   args: Record<string, unknown>,
   deps: ReportToolDeps,
 ) {
-  if (ctx.turnOrigin === 'trigger' || ctx.turnHuman === false)
+  const typedHere = ctx.turnOrigin !== 'trigger' && ctx.turnHuman !== false
+
+  // What the owner writes in the Agent's own chat reaches it as a trigger.
+  if (!typedHere && !(await (deps.ownerPost ?? ownerDmTurn)(ctx)))
     return toolError('Reports are sent only from a live chat with the person, never on your own.')
   const title = text(args, 'title')
   const description = text(args, 'description')
