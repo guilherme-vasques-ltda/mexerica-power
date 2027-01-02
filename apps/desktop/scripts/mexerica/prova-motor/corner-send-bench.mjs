@@ -352,7 +352,7 @@ async function proof({ app, panel, site }, mode, index) {
     await checkpoint(`${mode}-answer`)
     const labels = mode === 'decline' ? decline : send
     await corner.observeControl(labels)
-    if (!(await (mode === 'decline' ? corner.nativePointer(labels) : corner.activate(labels)))) {
+    if (!(await corner.nativePointer(labels))) {
       return { mode, asked: true, answered: false, expected: false, ...test.counts() }
     }
     try {
@@ -377,7 +377,7 @@ async function proof({ app, panel, site }, mode, index) {
     if (mode === 'approve' && index === 0 && expected) {
       await checkpoint('approved-fresh-get')
       await corner.observeControl(['Abrir página', 'Open page'])
-      fresh = await corner.activate(['Abrir página', 'Open page'])
+      fresh = await corner.nativePointer(['Abrir página', 'Open page'])
         .then(async (opened) => {
           if (!opened) return false
           await until('form reopened via GET', () => test.counts().gets > counts.gets, 9000)
@@ -419,7 +419,7 @@ try {
   site = await startSendSite(checkpoint)
   runner = await startApp()
   for (const mode of ['decline', 'approve', 'not-message']) await runCase(mode, 0)
-  if (outcomes.every(({ expected }) => expected)) {
+  if (outcomes.some(({ mode, expected }) => mode === 'decline' && expected)) {
     for (const [mode, end] of Object.entries(required)) {
       const first = outcomes.some((item) => item.mode === mode) ? 1 : 0
 
