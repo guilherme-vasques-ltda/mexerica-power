@@ -94,6 +94,8 @@ export type LocalRuntimeTunnelStatus = {
           /** An added agent's CLI being installed, or why that failed. */
           installing?: true
           installError?: string
+          /** Mexerica (MEP-2914): Hermes getting its dependencies, or having failed to. */
+          preparation?: 'running' | 'failed'
           probeError?: string
         }
         usage?: unknown

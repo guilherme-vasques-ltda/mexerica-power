@@ -39,6 +39,7 @@ export function tunnelStatusOf(
         loggedIn: agent.cli.loggedIn,
         ...(agent.cli.apiKey ? { apiKey: true } : {}),
         ...(agent.cli.bundled ? { bundled: true } : {}),
+        ...(agent.preparation ? { preparation: agent.preparation } : {}),
       },
       // An account's usage says nothing about a custom provider: unknown, not a stale figure.
       ...(agent.usage !== undefined && agent.usageAt && !agent.cli.customProvider

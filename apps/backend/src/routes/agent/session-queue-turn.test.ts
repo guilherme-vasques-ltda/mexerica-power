@@ -66,7 +66,10 @@ useDb({
     }),
   }),
 })
-useIdentity({ authenticateToken: async () => ({ user: { id: caller } }) })
+useIdentity({
+  authenticateToken: async () => ({ user: { id: caller } }),
+  getTeamMembership: async () => ({ role: 'MEMBER' }) as never,
+})
 let boxOffline = true
 const woken: (string | undefined)[] = []
 const stamped: string[] = []
