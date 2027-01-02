@@ -30,7 +30,7 @@ async function deletes(
     planned,
     during,
   }: {
-    answers?: ('yes' | 'no')[]
+    answers?: ('yes' | 'no' | 'none')[]
     planned?: object[]
     during?: (controls: FakeControl[]) => void
   } = {},
@@ -69,7 +69,7 @@ async function deletes(
     hold.shown(now.id, now.check)
     during?.(notes.controls)
     if (answer === 'yes') hold.accept(now.id)
-    else hold.cancel(now.id)
+    if (answer === 'no') hold.cancel(now.id)
   })
   const reasons: (string | undefined)[] = []
 
@@ -132,6 +132,32 @@ for (const extra of [{}, { ends: 'delete' }, { ends: 'delete', to: 'tudo' }]) {
     }
   })
 }
+
+test('with no yes to the first, whatever comes after it is not asked about or pressed', async () => {
+  const notice = { notice: 'Apagar “velho.txt”?' }
+
+  for (const answer of ['no', 'none'] as const)
+    for (const screens of [[{ card: 'Pedido 410' }], [{}], [notice]]) {
+      // The app goes on to the next one by itself.
+      const { asked, sent } = await deletes(screens, [APAGAR, APAGAR], {
+        answers: [answer],
+        during: (controls) => {
+          if (controls[1]?.role === 'AXStaticText') controls[1].label = 'Apagar “outro.txt”?'
+        },
+      })
+
+      assert.deepEqual([asked, sent], [1, []], answer)
+    }
+})
+
+test('a notice that was not read to its end is no second delete', async () => {
+  const { asked, sent } = await deletes(
+    [{}, { notice: 'Apagar “velho.txt”?', cut: true }],
+    [APAGAR, APAGAR],
+  )
+
+  assert.deepEqual([asked, sent], [1, ['nothing said']])
+})
 
 test('with nothing said on the screen, the second one is not pressed', async () => {
   const quiet = await deletes([{}], [APAGAR, APAGAR])

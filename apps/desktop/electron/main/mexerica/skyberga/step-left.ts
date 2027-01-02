@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 315] -- What is told of a list of steps is kept in one place. */
+/* eslint max-lines: ["error", 353] -- What is told of a list of steps is kept in one place. */
 // What a work that stopped still has to do, from its own record and not from what the Bot remembers.
 import { aimKey } from './aim.ts'
 import { namesUnder, pressedNames } from './approve-step.ts'
