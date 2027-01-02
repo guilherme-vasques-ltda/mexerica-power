@@ -236,6 +236,8 @@ test('a request that was cut or never came is said in the panel until the name i
   assert.ok(says('Skyberga heard its name but no request.'))
   await tell({ type: 'notice', code: 'request_unsure' })
   assert.ok(says('Skyberga may not have heard all of it'))
+  await tell({ type: 'notice', code: 'yes_unconfirmed' })
+  assert.ok(says('To confirm, click the button or write “yes”.'))
   await tell({ type: 'notice', code: 'request_missed' })
   await tell({ type: 'notice', code: 'anything_else' })
   assert.ok(says('Skyberga heard its name but no request.'))

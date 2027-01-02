@@ -27,6 +27,7 @@ export function createHold(
   showMs = 5000,
 ) {
   const listeners = new Set<(hold: Hold | null) => void>()
+  const unconfirmed = new Set<() => void>()
   let shown: Hold | null = null
   let seen = false
   let settle: ((how: Outcome) => void) | null = null
@@ -96,6 +97,24 @@ export function createHold(
     return how === 'yes' ? go : how
   }
 
+  /**
+   * What the person wrote while it was asked. Any words but a plain yes end it as a no.
+   * `change`: they say something else, which is the next request.
+   */
+  function answer(text: string): 'answered' | 'change' | null {
+    change = null
+    if (!shown) return null
+    const { kind } = shown
+    const said = answerOf(text, kind)
+
+    // A yes to what was not in view yet is a yes to nothing.
+    if (said === 'yes' && !seen) return 'answered'
+    if (!said) change = kind
+    settle?.(said === 'yes' ? 'yes' : 'cancelled')
+
+    return said ? 'answered' : 'change'
+  }
+
   return {
     /**
      * One at a time on this computer. Null when the session or `signal` ended, and `interrupted`
@@ -130,22 +149,29 @@ export function createHold(
     cancel(id: string) {
       if (shown?.id === id) settle?.('cancelled')
     },
+    answer,
+    /** The question in view now, for a press of the microphone button to be about it. */
+    inView: () => (shown && seen ? shown.id : null),
     /**
-     * What the person wrote or said while it was asked. Any words but a plain yes end it as a no.
-     * `change`: they say something else, which is the next request.
+     * The same, said out loud. `pressed`: the question in view when the person pressed the
+     * microphone button, once they let go, and null for any other open microphone. A yes counts for
+     * that question alone. Any other leaves the question open, and the bar says how to confirm.
      */
-    answer(text: string): 'answered' | 'change' | null {
-      change = null
-      if (!shown) return null
-      const { kind } = shown
-      const said = answerOf(text, kind)
+    hear(text: string, pressed: string | null): 'answered' | 'change' | null {
+      if (shown && answerOf(text, shown.kind) === 'yes' && (!seen || shown.id !== pressed)) {
+        for (const listener of unconfirmed) listener()
 
-      // A yes to what was not in view yet is a yes to nothing.
-      if (said === 'yes' && !seen) return 'answered'
-      if (!said) change = kind
-      settle?.(said === 'yes' ? 'yes' : 'cancelled')
+        return 'answered'
+      }
 
-      return said ? 'answered' : 'change'
+      return answer(text)
+    },
+    onUnconfirmed(listener: () => void) {
+      unconfirmed.add(listener)
+
+      return () => {
+        unconfirmed.delete(listener)
+      }
     },
     /** Whether these words are a plain yes or no to what is asked now. */
     answers: (text: string) => shown !== null && answerOf(text, shown.kind) !== null,
