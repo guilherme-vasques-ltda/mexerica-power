@@ -15,5 +15,5 @@ cat > /tmp/prova.env <<P
 export PATH="$PATH" HOME="$HOME" LAB_REPO="$R" LAB_OUT="$LAB_OUT" LAB_ROOT="$RT"
 P
 cp lab/tudo.sh /tmp/tudo.sh; open /Applications/Prova.app
-for i in $(seq 1 330); do sleep 5; grep -q '^## fim' "$LAB_OUT/prova.log" 2>/dev/null && break; done
+for i in $(seq 1 400); do sleep 5; grep -q '^## fim' "$LAB_OUT/prova.log" 2>/dev/null && break; done
 tail -c 3000 "$LAB_OUT/prova.log"; rm -rf "$LAB_OUT/fala"; grep -q '^## fim' "$LAB_OUT/prova.log"

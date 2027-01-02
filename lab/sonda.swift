@@ -12,28 +12,30 @@ let said = ["i s k a j b \"E h g 6", "s k a j b \"E h g 6", "e s k a j b \"E h g
 let asks = ["abre", "abra", "rola", "pausar", "para", "explica", "me ajuda", "que", "qual", "procura", "clica", "escreve", "mostra", "fecha", "volta"]
 let many = asks + ["abre a", "abre o", "abrir", "rola para", "pausa", "parar", "cancela", "continua", "o que", "que horas", "qual é", "quais", "quanto", "quando", "quem", "onde", "como", "por que", "me", "me mostra", "me diz", "me explica", "lê", "resume", "traduz", "escreva", "digita", "manda", "responde", "marca", "cria", "faz", "coloca", "apaga", "copia", "cola", "vai para", "volta para", "próxima", "aba", "nova aba", "troca", "busca", "pesquisa", "liga", "desliga", "olha", "vê", "confere", "corrige", "salva", "baixa", "aumenta", "diminui", "preciso", "quero", "você", "pode", "tem", "isso", "esse", "eu"]
 
+let berga = ["b \"E h g 6", "b \"E 4 g 6"]
 func prepare(_ name: String) async {
     let locale = Locale(identifier: "pt-BR")
     let known = Set(SFCustomLanguageModelData.supportedPhonemes(locale: locale))
-    say(["fora": said.flatMap { $0.split(separator: " ").map(String.init) }.filter { !known.contains($0) }])
+    let ways = name == "hoje" ? ["Skyberga"] : ["Skyberga", "Berga", "Ei Berga", "Hey Berga"]
+    say(["fora": (said + berga).flatMap { $0.split(separator: " ").map(String.init) }.filter { !known.contains($0) }, "fonemas": known.sorted()])
     do {
         let data = SFCustomLanguageModelData(locale: locale, identifier: "computer.mexerica." + name, version: "1") {
             SFCustomLanguageModelData.CustomPronunciation(grapheme: "Skyberga", phonemes: said)
-            SFCustomLanguageModelData.PhraseCount(phrase: "Skyberga", count: name == "leve" ? 10 : 100)
+            SFCustomLanguageModelData.PhraseCount(phrase: "Skyberga", count: 100)
         }
-        for a in name == "frases" ? asks : many { data.insert(phraseCount: .init(phrase: "Skyberga " + a, count: name == "muitas" || name == "frases" ? 100 : 1000)) }
+        if name != "hoje" { data.insert(term: .init(grapheme: "Berga", phonemes: berga)) }
+        for w in ways {
+            if w != "Skyberga" { data.insert(phraseCount: .init(phrase: w, count: 100)) }
+            for a in asks { data.insert(phraseCount: .init(phrase: w + " " + a, count: 100)) }
+        }
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent(name)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let asset = dir.appendingPathComponent("nome.bin")
         try await data.export(to: asset)
-        var config = SFSpeechLanguageModel.Configuration(languageModel: dir.appendingPathComponent("nome.lm"), vocabulary: dir.appendingPathComponent("nome.vocab"))
-        #if PESO
-        if name == "forte", #available(macOS 26.0, *) { config = SFSpeechLanguageModel.Configuration(languageModel: dir.appendingPathComponent("nome.lm"), vocabulary: dir.appendingPathComponent("nome.vocab"), weight: 1.0); say(["peso": String(describing: config.weight)]) }
-        #endif
+        let config = SFSpeechLanguageModel.Configuration(languageModel: dir.appendingPathComponent("nome.lm"), vocabulary: dir.appendingPathComponent("nome.vocab"))
         let t = Date()
         try await SFSpeechLanguageModel.prepareCustomLanguageModel(for: asset, clientIdentifier: "computer.mexerica." + name, configuration: config)
-        let sizes = (try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: [.fileSizeKey]).map { "\($0.lastPathComponent) \((try? $0.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? -1)" }) ?? []
-        say(["modelo": name, "s": Date().timeIntervalSince(t), "arquivos": sizes])
+        say(["modelo": name, "s": Date().timeIntervalSince(t)])
         lm[name] = config
     } catch { say(["modelo": name, "erro": String(describing: error)]) }
 }
