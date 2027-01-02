@@ -389,11 +389,17 @@ test("a team Box's own desktop opens for everyone it is shared with there; anyon
       (await ownComputer({ ...device, managesBox: true }, viewer, presence)).desktopRuntimeId,
     ).toBe(mac.runtimeId)
   expect((await ownComputer(device, 'member', presence)).desktopRuntimeId).toBeUndefined()
+  // One made before the mark opens for the same people; one reserved for the Agent, for nobody.
   box = { provider: 'instabox', teamId: 'team', createdBy: 'owner' }
+  for (const user of ['owner', 'boss', 'member'])
+    expect(await openRuntimeDesktop('team', user, mac, { presence, open })).toEqual({ display: 2 })
+  await refused('stranger')
+  await refused('boss', 'other')
+  box = { ...box, agentOnly: true }
   await refused('owner')
   await refused('boss')
   await refused('member')
-  expect(opened).toEqual(['owner', 'boss', 'member'])
+  expect(opened).toEqual(['owner', 'boss', 'member', 'owner', 'boss', 'member'])
 })
 
 const b64 = (bytes: number[] | Buffer) => Buffer.from(bytes).toString('base64')

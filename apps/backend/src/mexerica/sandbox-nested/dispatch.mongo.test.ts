@@ -34,7 +34,7 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
     const device: AgentDevice = {
       userId,
       deviceId,
-      box: { provider: 'stock', teamId },
+      box: { provider: 'stock', agentOnly: true, teamId },
       allowLocalExec: false,
       platform: 'linux',
       label: 'VPS',

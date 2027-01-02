@@ -9,10 +9,9 @@ import { AppError } from '@/lib/errors'
 import type { TunnelPurpose } from '@/lib/agent/devices/local-runtime/tunnel-purpose'
 import type { AgentDevice } from '@/lib/agent/devices/store'
 
+/** Marked as it is made. A cloud computer without the mark is an earlier one: its people keep its controls. */
 export function agentOnlyComputer(device: Pick<AgentDevice, 'box' | 'cloudWork'>): boolean {
-  const { box } = device
-
-  return Boolean(device.cloudWork || (box && (box.provider !== 'instabox' || !box.accountId)))
+  return Boolean(device.cloudWork?.agentOnly || device.box?.agentOnly)
 }
 
 export async function managedBrowserBinding(

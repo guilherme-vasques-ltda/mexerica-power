@@ -5,6 +5,7 @@ import { setTimeout as sleep } from 'node:timers/promises'
 
 import { createAddressed } from '../../mexerica/skyberga/addressed.ts'
 import { createHold } from '../../mexerica/skyberga/hold.ts'
+import { messageShown } from '../../mexerica/skyberga/message-text.ts'
 import { createLiveQuestion } from './live-question.ts'
 import { toolDone } from './live-transport.ts'
 
@@ -381,4 +382,44 @@ test('a key of Live in a notice that deletes asks with what the notice says', as
     0,
     'target_changed',
   ])
+})
+
+test('Live leaves a message with something that is not text to the person', async () => {
+  for (const [raw, cards, reason] of [
+    ['Veja hoje', ['Veja hoje'], null],
+    ['Veja \ufffc hoje', [], 'locked'],
+  ] as const) {
+    const hold = createHold(
+      { subscribe: () => () => {} },
+      { checkpoint: async () => ({ grant, lookAgain: false }) },
+    )
+    const asked: (string | null | undefined)[] = []
+    let pressed = 0
+    const question = createLiveQuestion(
+      hold,
+      () => ({ bundleId: 'com.example.chat', appPid: 1, windowId: 2 }) as StepWindow,
+      () => null,
+      30,
+      () => false,
+      async () => messageShown(raw),
+    )
+
+    hold.subscribe((value) => {
+      if (!value) return
+      asked.push(value.message)
+      hold.shown(value.id, value.check)
+      hold.accept(value.id)
+    })
+    question.typed('AXTextArea', 'Mensagem', 'Veja hoje')
+    const outcome = await question.guard(async () => {
+      pressed++
+
+      return toolDone
+    })({ action: 'keys', keys: 'return' }, grant, new AbortController().signal)
+
+    question.dispose()
+    assert.deepEqual(asked, cards)
+    assert.equal('reason' in outcome ? outcome.reason : null, reason)
+    assert.equal(pressed, reason ? 0 : 1)
+  }
 })

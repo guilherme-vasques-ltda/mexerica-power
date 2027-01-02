@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 350] -- One driver, with every way it reads and acts. */
+/* eslint max-lines: ["error", 361] -- One driver, with every way it reads and acts. */
 import { downloadAsk } from './download-ask.ts'
 import { fileMark } from './save-sheet.ts'
 import { clipboard } from 'electron'
@@ -263,6 +263,8 @@ export function desktopDriver(
       ? {
           at: { pid: sample.appPid, startTime: sample.startTime, windowId: sample.windowId },
           behind: !sample.focused,
+          tab: tabOf(sample),
+          bundle: sample.bundleId,
         }
       : null
   }
@@ -277,13 +279,27 @@ export function desktopDriver(
 
     return !!there && checkNativeDraft(executorPath, there.at, draft, keys, signal)
   }
-  /** Only on the Mac: the other helpers do not know how. */
   const readMessage = async (target: SurfaceIdentity, from: MessageFrom, signal: AbortSignal) => {
-    const there = process.platform === 'darwin' ? await inPlace(target, signal, false) : null
+    const windows = process.platform === 'win32'
 
-    return (
-      there && readNativeMessage(executorPath, { ...there.at, behind: there.behind }, from, signal)
+    if (process.platform !== 'darwin' && !(windows && from.draft && from.tab)) return null
+    const there = await inPlace(target, signal, windows)
+
+    if (
+      !there ||
+      (windows && (there.behind || there.bundle !== 'msedge' || there.tab !== from.tab))
     )
+      return null
+    const text = await readNativeMessage(
+      executorPath,
+      { ...there.at, behind: there.behind },
+      from,
+      signal,
+    )
+
+    if (!windows || text === null) return text
+
+    return (await inPlace(target, signal, true))?.tab === from.tab ? text : null
   }
 
   /** What the helper of the Mac says of the page in front, or null when it cannot tell it apart. */

@@ -1544,15 +1544,59 @@ sealed class Executor {
 }
 
 static class Draft {
+  static AutomationElement Field(IntPtr window, Fields draft, AutomationElement focused, bool keys) {
+    var place = Tools.Bounds(Tools.Get<Fields>(draft, "bounds", null));
+    var role = Tools.Text(draft, "role");
+    if (place == null || !Control.IsText(role) || Tools.Hash(Windows.Title(window)) != Tools.Text(draft, "title")) return null;
+    var field = keys ? focused : Control.Inside(window, place.Value, role, Tools.NowNs() + 400000000L);
+    return field != null && Control.Fits(field, role) && Tools.Near(Control.Frame(field) ?? Rect.Empty, place.Value) &&
+      Control.Matches(field, Tools.Get<Fields>(draft, "identity", null)) ? field : null;
+  }
   public static bool Matches(IntPtr window, Fields draft, AutomationElement focused, bool keys) {
     try {
-      var place = Tools.Bounds(Tools.Get<Fields>(draft, "bounds", null));
-      var role = Tools.Text(draft, "role");
-      if (place == null || !Control.IsText(role) || Tools.Hash(Windows.Title(window)) != Tools.Text(draft, "title")) return false;
-      var field = keys ? focused : Control.Inside(window, place.Value, role, Tools.NowNs() + 400000000L);
-      if (field == null || !Control.Fits(field, role) || !Tools.Near(Control.Frame(field) ?? Rect.Empty, place.Value)) return false;
-      return Control.Matches(field, Tools.Get<Fields>(draft, "identity", null)) && Tools.Hash(Control.Value(field)) == Tools.Text(draft, "text");
+      var field = Field(window, draft, focused, keys);
+      if (field == null || Tools.Hash(Control.Value(field)) != Tools.Text(draft, "text")) return false;
+      return !Tools.Get(draft, "plainMessage", false) || OnlyText(field);
     } catch (Exception) { return false; }
+  }
+  public static string Message(IntPtr window, Fields draft, int pid) {
+    var field = Field(window, draft, null, false);
+    if (field == null || !Plain(field, pid)) return null;
+    var desktop = AutomationElement.FromHandle(window);
+    var page = TreeWalker.RawViewWalker.GetParent(field);
+    for (int n = 0; page != null && n < 32 && !Automation.Compare(page, desktop); n++) {
+      if (page.Current.ControlType == ControlType.Document) {
+        if (page.Current.IsOffscreen || page.Current.IsPassword) return null;
+        var region = Control.Frame(page);
+        var bounds = Control.Frame(field);
+        if (region == null || bounds == null || !region.Value.Contains(bounds.Value)) return null;
+        var value = Control.As<ValuePattern>(field, ValuePattern.Pattern);
+        var pattern = value == null ? Control.As<TextPattern>(field, TextPattern.Pattern) : null;
+        var text = value != null ? value.Current.Value : pattern == null ? null : pattern.DocumentRange.GetText(20001);
+        return text != null && text.Length <= 20000 && Plain(field, pid) && OnlyText(field) &&
+          Control.Matches(field, Tools.Get<Fields>(draft, "identity", null)) ? text : null;
+      }
+      page = TreeWalker.RawViewWalker.GetParent(page);
+    }
+    return null;
+  }
+  static bool Plain(AutomationElement field, int pid) {
+    var info = field.Current;
+    return info.ProcessId == pid && !info.IsPassword && !info.IsOffscreen && info.IsEnabled &&
+      (info.ControlType == ControlType.Edit || info.ControlType == ControlType.Document);
+  }
+  static bool OnlyText(AutomationElement field) {
+    var walk = TreeWalker.RawViewWalker;
+    var children = walk.GetFirstChild(field);
+    for (var count = 0; children != null; count++) {
+      if (count >= 64 || children.Current.ControlType != ControlType.Text ||
+          children.Current.IsPassword || walk.GetFirstChild(children) != null) return false;
+      children = walk.GetNextSibling(children);
+    }
+    var pattern = Control.As<TextPattern>(field, TextPattern.Pattern);
+    return pattern == null || pattern.DocumentRange.GetChildren().All(child =>
+      child.Current.ControlType == ControlType.Text && !child.Current.IsPassword &&
+      walk.GetFirstChild(child) == null);
   }
 }
 
@@ -1786,6 +1830,34 @@ static class Skyberga {
     Console.Out.Write("match\n");
     return 0;
   }
+  static int ReadMessage() {
+    try {
+      var input = Console.In.ReadLine() ?? "";
+      if (input.Length == 0 || input.Length > 4096) return 1;
+      var probe = Tools.Json.Deserialize<Fields>(input);
+      var draft = Tools.Get<Fields>(probe, "draft", null);
+      var pid = Tools.Get(probe, "pid", 0);
+      var window = new IntPtr(Tools.Get(probe, "windowId", 0L));
+      var tab = Tools.Text(probe, "tab");
+      if (draft == null || string.IsNullOrEmpty(tab) || Tools.Get(probe, "behind", true)) return 1;
+      using (var app = Program.Find(pid)) {
+        if (app == null || app.StartTime != Tools.Text(probe, "startTime")) return 1;
+        Func<bool> samePage = () => {
+          if (!app.Alive || Guard.Away() || Windows.Front() != window || Windows.PidOf(window) != pid) return false;
+          var active = Windows.Surface(pid, window.ToInt64(), "^msedge$");
+          var stepTab = Tools.Text(active, "stepTab");
+          return stepTab != null && Tools.Text(active, "bundleId") == "msedge" &&
+            app.StartTime + "/" + stepTab == tab &&
+            Tools.Hash(Tools.Text(active, "windowTitle")) == Tools.Text(draft, "title");
+        };
+        if (!samePage()) return 1;
+        var message = Draft.Message(window, draft, pid);
+        if (message == null || !samePage()) return 1;
+        Tools.Print(new Fields { { "text", message } });
+        return 0;
+      }
+    } catch (Exception) { return 1; }
+  }
 
   [MTAThread]
   static int Main(string[] args) {
@@ -1817,6 +1889,7 @@ static class Skyberga {
       case "--open": return args.Length == 4 ? Shell(() => Open(args[1], args[2], args[3])) : 1;
       case "--running": return args.Length == 3 && Windows.Of(args[1], args[2]) != IntPtr.Zero ? 0 : 1;
       case "--check-draft": return Done(CheckDraft());
+      case "--read-message": return Done(ReadMessage());
     }
     if (!Path.IsPathRooted(args[0])) return 64;
     new Guard().Run();

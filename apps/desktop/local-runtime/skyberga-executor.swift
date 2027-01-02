@@ -189,7 +189,7 @@ private struct MessageProbe: Decodable {
             guard !IsSecureEventInputEnabled(),
                   let field = draft?.place(app, window, request) ?? focused(app, window)
             else { return nil }
-            return written(field)
+            return written(field).map { onlyText(field, until: deadline) ? $0 : $0 + "\u{FFFC}" }
         }
     }
 
@@ -251,6 +251,24 @@ private func written(_ item: AXUIElement) -> String? {
     guard let role = attr(item, kAXRoleAttribute) as? String, textRoles.contains(role), !secure(item),
           result == .noValue || attr(item, kAXNumberOfCharactersAttribute) as? Int == 0 else { return nil }
     return ""
+}
+/// Whether all that a field holds is text. Chrome gives an image in a message as two line breaks, with
+/// nothing in the value to tell it: only what is inside the field does. What was not read to the end
+/// counts as something else.
+private func onlyText(_ field: AXUIElement, until deadline: UInt64) -> Bool {
+    let holders = ["AXGroup", "AXLink", "AXList", "AXHeading", "AXStaticText", "AXListMarker"]
+    var pending = attr(field, kAXChildrenAttribute) as? [AXUIElement] ?? []
+    var left = 1_000
+    while let item = pending.popLast() {
+        left -= 1
+        guard left > 0, DispatchTime.now().uptimeNanoseconds < deadline,
+              let role = attr(item, kAXRoleAttribute) as? String, holders.contains(role) else { return false }
+        let inside = attr(item, kAXChildrenAttribute) as? [AXUIElement] ?? []
+        if role == "AXGroup", inside.isEmpty,
+           (attr(item, kAXDescriptionAttribute) as? String)?.isEmpty == false { return false }
+        pending.append(contentsOf: inside)
+    }
+    return true
 }
 /// The window of a control, or the open menu of an item, which belongs to no window. The controls of
 /// the windows that open and save a file name no window either: only their parents lead to it. A control

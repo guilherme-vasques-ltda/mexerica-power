@@ -701,6 +701,7 @@ describe.skipIf(!enabled)('a sold stock computer bound to its team', () => {
     await rotateIdentity(operator, move, now())
     expect((await stockOrders().findOne({ _id: c.order._id }))?.deviceId).toBe(moved.deviceId)
     expect(moved.deviceId).not.toBe(c.joined.deviceId)
+    expect((await getAgentDevice(c.userId, moved.deviceId!))?.box?.agentOnly).toBe(true)
     expect(
       (await listAccessibleDevices(c.userId, c.teamId)).map(({ deviceId }) => deviceId),
     ).toEqual([moved.deviceId!])

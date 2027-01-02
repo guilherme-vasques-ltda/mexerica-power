@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 457] -- The Skyberga wiring stays in one place. */
+/* eslint max-lines: ["error", 432] -- The Skyberga wiring stays in one place. */
 import { join } from 'node:path'
 import { app, clipboard, screen } from 'electron'
 import { abortChat } from '../../../agent/chat-abort.ts'
@@ -81,6 +81,8 @@ export type PanelState = {
   answered?: () => void
   /** The screen is locked, asleep or with another user. */
   away?: () => boolean
+  /** The microphone is open for the person, without the button. */
+  hears?: () => boolean
   measured: boolean
 }
 export const appUrl = () =>
@@ -179,6 +181,7 @@ export function createDesktopSession(state: PanelState) {
   const speech = createSpeech({
     executable: join(root, 'skyberga-voice'),
     theirs: () => answerAloud.theirs(),
+    hears: () => state.hears?.() ?? false,
     allowed: () => {
       const { enabled, quick } = values()
 

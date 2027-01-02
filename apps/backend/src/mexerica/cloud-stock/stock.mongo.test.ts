@@ -250,6 +250,7 @@ describe.skipIf(!mongoEnabled)('cloud machine stock', () => {
 
     expect(new Set(linked.map((each) => each.deviceId)).size).toBe(1)
     expect((await linkPaidOrder(made._id, yes, after(600))).deviceId).toBe(linked[0]!.deviceId!)
+    expect((await listTeamBoxes(team.teamId)).map(({ box }) => box?.agentOnly)).toEqual([true])
     expect((await listTeamBoxes(team.teamId)).map((box) => box.deviceId)).toEqual([
       linked[0]!.deviceId!,
     ])

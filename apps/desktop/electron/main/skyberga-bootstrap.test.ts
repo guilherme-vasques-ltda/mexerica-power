@@ -360,6 +360,8 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
         off: () => !allowed(),
         speaking: () => false,
         saying: () => null,
+        talkedOver: () => false,
+        turned: () => {},
         say: () => null,
         more: () => false,
         warm: () => {},

@@ -76,6 +76,8 @@ let onClearHandedOffTurn: (() => Promise<void>) | undefined
 let onConfirmAdoption: (() => Promise<void>) | undefined
 let forceClaimFail = false
 let restoredOwner = false
+let agentState: object = { state: 'active' }
+const told: string[] = []
 /** What each resume told the computer it already had. */
 const askedAfter: unknown[] = []
 const holders = new Map<string, string>()
@@ -90,6 +92,7 @@ const client = {
 
     return { alive: true }
   },
+  getSessionExecutionState: async () => agentState,
   cancel: noop,
   onSessionUpdate: (_session: string, handler: (update: OpenAbSessionUpdate) => void) => {
     emit = handler
@@ -188,6 +191,9 @@ useAgentDb({
   }) => {
     await onAppendTurn?.()
     persisted.push({ sessionId: data.sessionId, userId: data.userId, parts: data.message.parts })
+  },
+  appendConversationMessages: async ({ messages }: { messages: { id: string }[] }) => {
+    told.push(...messages.map(({ id }) => id))
   },
   markConversationWorkLost: async (
     sessionId: string,
@@ -338,6 +344,8 @@ beforeEach(() => {
   onConfirmAdoption = undefined
   forceClaimFail = false
   restoredOwner = false
+  agentState = { state: 'active' }
+  told.length = 0
   loads.length = 0
   askedAfter.length = 0
   holders.clear()
@@ -651,6 +659,17 @@ test.each([
     expect(askedAfter).toEqual([asked])
   },
 )
+
+test.each([
+  ['its server died', { abandonedStreamId: 'dead-stream', humanTurn: true }, 1],
+  ['the server that carried it died', { carrierDied: true }, 1],
+  ['its server left in order', {}, 0],
+])('an Agent back in its chat without the turn: %s', async (_case, left, times) => {
+  activePreviewContext = { handedOffTurnKey: 'turn' }
+  agentState = { state: 'idle' }
+  await adoptRuntimeHandoff({ ...handoff(Date.now()), ...left, turnKey: 'turn' })
+  expect(told).toEqual(Array(times).fill('local-turn-disconnect:turn'))
+})
 
 test('crash adoption skips a conversation moved away from its attachment', async () => {
   hasAttachment = false
