@@ -49,7 +49,12 @@ export function startSaved(
     grant: () => core.controller.grant(),
     work: core.work,
     answering: () => core.chat.current()?.status === 'working',
-    volume: async (change) => (await core.settings.change(VOLUME_STEPS[change])) === 'done',
+    async volume(change) {
+      const grant = core.controller.grant()
+      const signal = grant && core.controller.signalFor(grant)
+
+      return (await core.settings.change(VOLUME_STEPS[change], signal)) === 'done'
+    },
     async target(name) {
       const app = await apps.resolve(name)
 

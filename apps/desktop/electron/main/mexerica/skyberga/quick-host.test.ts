@@ -597,7 +597,11 @@ test('volume needs no window in front, and "again" repeats only the command just
         userApps: [],
       }),
       active: grant,
-      controller: { grant, snapshot: () => ({ state: 'idle' }) },
+      controller: {
+        grant,
+        snapshot: () => ({ state: 'idle' }),
+        signalFor: () => new AbortController().signal,
+      },
       driver: { surface: () => assert.fail('the volume reads no window') },
       ink: { clear: async () => ({ cleared: 0 }) },
       work: {

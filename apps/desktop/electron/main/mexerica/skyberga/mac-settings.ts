@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint max-lines: ["error", 305] -- The list, its scripts and what puts one back are read together. */
 // A few simple settings of this Mac. Each one runs a fixed script of macOS, with no window of System
 // Settings, counts as done only once it is read back, and can be put back with "undo".
 import { execFile } from 'node:child_process'
@@ -13,9 +14,11 @@ export type MacSettingResult =
   /** macOS asks the person whether Mexerica may do it. Nothing changed. */
   | 'macos_asks'
   | 'protected_app'
+  /** The person paused or stopped before it changed. */
+  | 'live_paused'
   | 'unconfirmed'
   | 'failed'
-export type SettingBack = 'done' | 'changed' | 'unsure'
+export type SettingBack = 'done' | 'changed' | 'unsure' | 'paused'
 
 export type VolumeAction = 'up' | 'down' | 'mute' | 'unmute'
 
@@ -115,8 +118,8 @@ export function readMacSetting(given: Record<string, unknown>): MacSettingStep |
 }
 
 /** A preference never set is empty: macOS then uses its own default, which is light and a Dock in sight. */
-const execute = ([file, ...args]: Command, timeout: number) =>
-  promisify(execFile)(file, args, { timeout }).then(
+const execute = ([file, ...args]: Command, timeout: number, signal?: AbortSignal) =>
+  promisify(execFile)(file, args, { timeout, signal }).then(
     ({ stdout }) => stdout.trim(),
     (error: { stderr?: string }) => {
       if (/ does not exist\s*$/u.test(error.stderr ?? '')) return ''
@@ -143,7 +146,7 @@ export function createMacSettings({
   now = () => performance.now(),
   wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)),
 }: {
-  run?: (command: Command, timeout: number) => Promise<string>
+  run?: (command: Command, timeout: number, signal?: AbortSignal) => Promise<string>
   platform?: NodeJS.Platform
   /** Settles once the sound lowered while the person talked is back. */
   soundBack?: () => Promise<void>
@@ -153,8 +156,11 @@ export function createMacSettings({
   let kept: Kept[] = []
   let busy: Promise<unknown> = Promise.resolve()
 
-  const put = (setting: MacSetting, to: string) =>
-    run(SETTINGS[setting].write(to), isSound(setting) ? SOUND_MS : ASKS_MS)
+  /** Only what changes something ends with the session: reading after it still tells the truth. */
+  async function put(setting: MacSetting, to: string, signal: AbortSignal) {
+    signal.throwIfAborted()
+    await run(SETTINGS[setting].write(to), isSound(setting) ? SOUND_MS : ASKS_MS, signal)
+  }
 
   /** What it is now. Null for an output with no volume of its own, such as some monitors. */
   async function look(setting: MacSetting) {
@@ -190,7 +196,10 @@ export function createMacSettings({
     return next
   }
 
-  async function change({ setting, value }: MacSettingStep): Promise<MacSettingResult> {
+  async function change(
+    { setting, value }: MacSettingStep,
+    signal: AbortSignal,
+  ): Promise<MacSettingResult> {
     if (isSound(setting)) await soundBack()
     const before: State = {}
 
@@ -218,10 +227,11 @@ export function createMacSettings({
 
     kept = [...kept, entry].slice(-MAX_KEPT)
     try {
-      await put(setting, wanted)
-      if (unmutes) await put('muted', 'false')
+      await put(setting, wanted, signal)
+      if (unmutes) await put('muted', 'false', signal)
     } catch (error) {
-      const held = isSound(setting) ? null : heldBy(error)
+      const asked = isSound(setting) ? null : heldBy(error)
+      const held = signal.aborted ? 'live_paused' : asked
 
       if (!held) return 'unconfirmed'
       if ((await shows(setting, wanted)) === null) {
@@ -240,7 +250,7 @@ export function createMacSettings({
     return done
   }
 
-  async function putBack(entry: Kept): Promise<SettingBack> {
+  async function putBack(entry: Kept, signal: AbortSignal): Promise<SettingBack> {
     const names = Object.keys(entry.after) as MacSetting[]
 
     if (names.some(isSound)) await soundBack()
@@ -251,7 +261,8 @@ export function createMacSettings({
         // The person changed it meanwhile, and that is what they want.
         if (state === null || !same(name, state, entry.after[name]!)) return 'changed'
       }
-      for (const name of names) await put(name, entry.before[name]!)
+      if (signal.aborted) return 'paused'
+      for (const name of names) await put(name, entry.before[name]!, signal)
       for (const name of names)
         if ((await shows(name, entry.before[name]!)) === null) return 'unsure'
 
@@ -262,17 +273,27 @@ export function createMacSettings({
   }
 
   return {
-    change: (step: MacSettingStep): Promise<MacSettingResult> =>
-      platform === 'darwin' ? inTurn(() => change(step)) : Promise.resolve('not_found'),
+    /** `signal` ends when the person pauses or stops. Null when they already did. */
+    async change(
+      this: void,
+      step: MacSettingStep,
+      signal: AbortSignal | null,
+    ): Promise<MacSettingResult> {
+      if (platform !== 'darwin') return 'not_found'
+
+      return signal ? inTurn(() => change(step, signal)) : 'live_paused'
+    },
     /** Null when no setting was changed here lately, or something else was done `since`. */
-    undo: (since: number): Promise<SettingBack | null> =>
+    undo: (since: number, signal: AbortSignal | null): Promise<SettingBack | null> =>
       inTurn(async () => {
         const entry = kept.at(-1)
 
         if (!entry || entry.at < since || now() - entry.at > KEEP_MS) return null
-        kept = kept.slice(0, -1)
+        const back = signal ? await putBack(entry, signal) : 'paused'
 
-        return putBack(entry)
+        if (back !== 'paused') kept = kept.filter((one) => one !== entry)
+
+        return back
       }),
     /** Forgets everything: the session is over. */
     clear() {

@@ -32,7 +32,7 @@ import type { AxFacts } from './confirm-policy.ts'
 import type { CaptureAdmission, Surface } from './safety-gate.ts'
 import type { createDesktopSession } from './desktop-session.ts'
 import type { MoveFileResult, MoveFileStep } from './file-moves.ts'
-import type { MacSettings } from './mac-settings.ts'
+import type { MacSettings, MacSettingStep } from './mac-settings.ts'
 import type { LiveDirectResult, LiveDirectStep } from './live-direct-step.ts'
 import type { LiveKeysInput, WindowInput } from './live-keys.ts'
 import type { PointWindow } from './point-reply.ts'
@@ -86,7 +86,7 @@ export type Deps = {
   ) => Promise<boolean>
   moveFile: (step: MoveFileStep) => Promise<MoveFileResult>
   /** Left out where there is no setting to change. */
-  changeSetting?: MacSettings['change']
+  changeSetting?: (step: MacSettingStep, grant: SkybergaGrant) => ReturnType<MacSettings['change']>
   /** Whether sending, paying and deleting are left to the person here. */
   locked?: () => boolean
 }
@@ -327,7 +327,7 @@ export function createLiveDirect(deps: Deps) {
 
         if (admitted.kind !== 'allowed') return refusal(admitted.kind)
 
-        const result = (await deps.changeSetting?.(step)) ?? 'not_found'
+        const result = (await deps.changeSetting?.(step, grant)) ?? 'not_found'
 
         return result === 'done_for_now' ? 'done' : result
       }
@@ -386,7 +386,7 @@ export function liveDirectDeps(core: Core): Deps {
       coldPage: (url, before, grant, signal) =>
         windowsOpened(url, before, signal, driver.probe, () => core.runtime.checkCapture(grant)),
     }),
-    changeSetting: core.settings.change,
+    changeSetting: (step, grant) => core.settings.change(step, core.controller.signalFor(grant)),
     moveFile: async (step) => {
       const { app } = await import('electron')
 

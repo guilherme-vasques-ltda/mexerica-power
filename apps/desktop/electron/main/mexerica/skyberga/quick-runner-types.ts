@@ -100,9 +100,12 @@ export type QuickRunnerDeps = {
   /** Touches no window, so it needs none in front. Null when it changed. */
   changeSetting?: (
     step: MacSettingStep,
+    grant: SkybergaGrant,
   ) => Promise<{ ok: boolean; error?: QuickRunError; notice?: QuickDone }>
   /** Null when the last thing Skyberga did was not a setting. */
-  undoSetting?: () => Promise<{ ok: boolean; error?: QuickRunError; notice?: QuickDone } | null>
+  undoSetting?: (
+    grant: SkybergaGrant,
+  ) => Promise<{ ok: boolean; error?: QuickRunError; notice?: QuickDone } | null>
   scroll: (args: {
     direction: ScrollDirection
     unit: 'notches' | 'page'

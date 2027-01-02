@@ -138,8 +138,8 @@ export function createQuickHostHooks(
       scrolling.stop()
       pendingUrl?.abort()
     },
-    changeSetting: (step) => changeSetting(settings, step),
-    undoSetting: () => undoSetting(settings, core.undo),
+    changeSetting: (step, grant) => changeSetting(settings, step, core.controller.signalFor(grant)),
+    undoSetting: (grant) => undoSetting(settings, core.undo, core.controller.signalFor(grant)),
     scroll: async ({ surface, grant, signal, keep, ...scroll }) => {
       if (keep) return platform === 'darwin' ? scrolling.start(scroll, surface, grant) : unsupported
       const input = quickScrollInput(scroll)

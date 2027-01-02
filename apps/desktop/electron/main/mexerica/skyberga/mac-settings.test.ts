@@ -15,6 +15,8 @@ import type { MacSetting, MacSettingResult } from './mac-settings.ts'
 
 jumpClock()
 
+const on = new AbortController().signal
+
 const step = (setting: string, value: string) =>
   readMacSetting({ action: 'mac_setting', setting, value })!
 
@@ -76,53 +78,53 @@ test('each setting is done only once it is read back, and goes back with undo', 
     const { state, settings, at } = mac()
     const before = { ...state }
 
-    assert.equal(await settings.change(step(setting, value)), 'done')
+    assert.equal(await settings.change(step(setting, value), on), 'done')
     assert.equal(state[setting], shown)
-    assert.equal(await settings.undo(-Infinity), 'done')
+    assert.equal(await settings.undo(-Infinity, on), 'done')
     assert.deepEqual(state, before, `${setting} ${value}`)
-    assert.equal(await settings.undo(-Infinity), null, 'only once')
+    assert.equal(await settings.undo(-Infinity, on), null, 'only once')
     at.stuck = true
-    assert.equal(await settings.change(step(setting, value)), 'unconfirmed')
+    assert.equal(await settings.change(step(setting, value), on), 'unconfirmed')
   }
 })
 
 test('what is already as asked is not changed, and leaves nothing to undo', async () => {
   const { settings, at, asked } = mac()
 
-  assert.equal(await settings.change(step('dark_mode', 'off')), 'done')
-  assert.equal(await settings.change(step('dock_hidden', 'off')), 'done')
+  assert.equal(await settings.change(step('dark_mode', 'off'), on), 'done')
+  assert.equal(await settings.change(step('dock_hidden', 'off'), on), 'done')
   assert.deepEqual(asked, [], 'macOS has nothing to ask the person')
-  assert.equal(await settings.change(step('volume', '50')), 'done')
+  assert.equal(await settings.change(step('volume', '50'), on), 'done')
   assert.equal(at.writes, 0)
-  assert.equal(await settings.undo(-Infinity), null)
+  assert.equal(await settings.undo(-Infinity, on), null)
 })
 
 test('a new volume also turns the sound on, and undo turns it off again', async () => {
   const { state, settings } = mac()
 
   state.muted = 'true'
-  assert.equal(await settings.change(VOLUME_STEPS.up), 'done')
+  assert.equal(await settings.change(VOLUME_STEPS.up, on), 'done')
   assert.deepEqual([state.volume, state.muted], ['62', 'false'])
-  assert.equal(await settings.undo(-Infinity), 'done')
+  assert.equal(await settings.undo(-Infinity, on), 'done')
   assert.deepEqual([state.volume, state.muted], ['50', 'true'])
 })
 
 test('undo leaves alone what the person changed since, what is old and what came before a text', async () => {
   const { state, settings, at } = mac()
 
-  await settings.change(step('volume', '30'))
+  await settings.change(step('volume', '30'), on)
   state.volume = '80'
-  assert.equal(await settings.undo(-Infinity), 'changed')
+  assert.equal(await settings.undo(-Infinity, on), 'changed')
   assert.equal(state.volume, '80')
   at.now = 1000
-  await settings.change(step('dark_mode', 'on'))
-  assert.equal(await settings.undo(2000), null, 'a text was written after it')
+  await settings.change(step('dark_mode', 'on'), on)
+  assert.equal(await settings.undo(2000, on), null, 'a text was written after it')
   at.now += 11 * 60_000
-  assert.equal(await settings.undo(-Infinity), null)
+  assert.equal(await settings.undo(-Infinity, on), null)
   assert.equal(state.dark_mode, 'true')
-  await settings.change(step('dock_hidden', 'on'))
+  await settings.change(step('dock_hidden', 'on'), on)
   settings.clear()
-  assert.equal(await settings.undo(-Infinity), null, 'the session is over')
+  assert.equal(await settings.undo(-Infinity, on), null, 'the session is over')
 })
 
 test('a Mac that refuses, or waits for the person, is never a success', async () => {
@@ -136,24 +138,28 @@ test('a Mac that refuses, or waits for the person, is never a success', async ()
   ] as const) {
     at.fails = fails
     asked.length = 0
-    assert.equal(await settings.change(step('dark_mode', 'on')), dark)
+    assert.equal(await settings.change(step('dark_mode', 'on'), on), dark)
     assert.equal(asked.length, 1, 'asked of macOS once, never again by itself')
-    assert.equal(await settings.change(step('volume', '30')), sound)
+    assert.equal(await settings.change(step('volume', '30'), on), sound)
     settings.clear()
   }
   assert.equal(at.writes, 0)
   at.fails = { killed: true }
-  await settings.change(step('dark_mode', 'on'))
-  assert.equal(await settings.undo(-Infinity), null, 'nothing was changed')
+  await settings.change(step('dark_mode', 'on'), on)
+  assert.equal(await settings.undo(-Infinity, on), null, 'nothing was changed')
   at.fails = null
-  assert.equal(await settings.change(step('dark_mode', 'on')), 'done', 'once the person allowed it')
+  assert.equal(
+    await settings.change(step('dark_mode', 'on'), on),
+    'done',
+    'once the person allowed it',
+  )
   assert.equal(state.dark_mode, 'true')
   const silent = createMacSettings({ platform: 'darwin', run: async () => 'missing value' })
 
-  assert.equal(await silent.change(step('volume', '30')), 'not_found')
+  assert.equal(await silent.change(step('volume', '30'), on), 'not_found')
   const windows = createMacSettings({ platform: 'win32', run: () => assert.fail('only on a Mac') })
 
-  assert.equal(await windows.change(step('dark_mode', 'on')), 'not_found')
+  assert.equal(await windows.change(step('dark_mode', 'on'), on), 'not_found')
 })
 
 test('the volume is read and changed only once the sound lowered for the voice is back', async () => {
@@ -173,19 +179,38 @@ test('the volume is read and changed only once the sound lowered for the voice i
     },
   })
 
-  assert.equal(await settings.change(VOLUME_STEPS.up), 'done')
+  assert.equal(await settings.change(VOLUME_STEPS.up, on), 'done')
   assert.equal(volume, '62')
-  assert.equal(await settings.undo(-Infinity), 'done')
+  assert.equal(await settings.undo(-Infinity, on), 'done')
   assert.equal(volume, '50')
+})
+
+test('once the person pauses or stops, nothing waiting its turn changes the Mac', async () => {
+  const session = new AbortController()
+  const { state, settings, at } = mac()
+
+  await settings.change(step('volume', '30'), on)
+  const waiting = [
+    settings.change(step('dark_mode', 'on'), session.signal),
+    settings.change(step('volume', '90'), session.signal),
+    settings.undo(-Infinity, session.signal),
+  ]
+
+  session.abort()
+  assert.deepEqual(await Promise.all(waiting), ['live_paused', 'live_paused', 'paused'])
+  assert.equal(await settings.change(step('dark_mode', 'on'), null), 'live_paused')
+  assert.deepEqual([state.dark_mode, state.volume, at.writes], ['false', '30', 1])
+  assert.equal(await settings.undo(-Infinity, on), 'done', 'what was left can still go back')
+  assert.equal(state.volume, '50')
 })
 
 test('two changes at once do not read each other halfway', async () => {
   const { state, settings } = mac()
 
-  await Promise.all([settings.change(VOLUME_STEPS.up), settings.change(VOLUME_STEPS.up)])
+  await Promise.all([settings.change(VOLUME_STEPS.up, on), settings.change(VOLUME_STEPS.up, on)])
   assert.equal(state.volume, '74')
-  await settings.undo(-Infinity)
-  await settings.undo(-Infinity)
+  await settings.undo(-Infinity, on)
+  await settings.undo(-Infinity, on)
   assert.equal(state.volume, '50')
 })
 
@@ -239,14 +264,20 @@ test('the bar hears why a setting did not change, and what undo did', async () =
   const { state, settings, at } = mac()
   const text = { last: () => -Infinity }
 
-  assert.equal(await undoSetting(settings, text), null)
-  assert.deepEqual(await changeSetting(settings, step('dark_mode', 'on')), { ok: true })
-  assert.deepEqual(await undoSetting(settings, text), { ok: true, notice: 'quick_setting_undone' })
-  await settings.change(step('volume', '30'))
+  assert.equal(await undoSetting(settings, text, on), null)
+  assert.deepEqual(await changeSetting(settings, step('dark_mode', 'on'), on), { ok: true })
+  assert.deepEqual(await undoSetting(settings, text, on), {
+    ok: true,
+    notice: 'quick_setting_undone',
+  })
+  await settings.change(step('volume', '30'), on)
   state.volume = '90'
-  assert.deepEqual(await undoSetting(settings, text), { ok: false, error: 'quick_setting_changed' })
+  assert.deepEqual(await undoSetting(settings, text, on), {
+    ok: false,
+    error: 'quick_setting_changed',
+  })
   at.stuck = true
-  const told = async () => (await changeSetting(settings, step('dark_mode', 'on'))).error
+  const told = async () => (await changeSetting(settings, step('dark_mode', 'on'), on)).error
 
   assert.equal(await told(), 'quick_setting_unsure')
   at.fails = { stderr: '(-1743)' }
@@ -254,7 +285,7 @@ test('the bar hears why a setting did not change, and what undo did', async () =
   at.fails = { killed: true }
   assert.equal(await told(), 'quick_setting_asks')
   Object.assign(at, { fails: null, stuck: false, automatic: '1' })
-  assert.deepEqual(await changeSetting(settings, step('dark_mode', 'on')), {
+  assert.deepEqual(await changeSetting(settings, step('dark_mode', 'on'), on), {
     ok: true,
     notice: 'quick_setting_for_now',
   })

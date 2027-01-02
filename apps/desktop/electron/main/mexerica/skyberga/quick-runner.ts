@@ -306,7 +306,7 @@ export function createQuickRunner(deps: QuickRunnerDeps) {
       }
       if (intent.kind === 'volume' || intent.kind === 'setting') {
         const step = intent.kind === 'volume' ? VOLUME_STEPS[intent.action] : intent.step
-        const told = await deps.changeSetting?.(step)
+        const told = await deps.changeSetting?.(step, grant)
 
         if (!told?.ok)
           return fail(intent.kind, grant.mode, start, told?.error ?? 'quick_unsupported')
@@ -321,7 +321,7 @@ export function createQuickRunner(deps: QuickRunnerDeps) {
       }
       if (intent.kind === 'open_url') return runOpenUrl(intent.url, grant, signal, start)
       if (intent.kind === 'history' && intent.action === 'undo') {
-        const undone = await deps.undoSetting?.()
+        const undone = await deps.undoSetting?.(grant)
 
         if (undone && !undone.ok)
           return fail(intent.kind, grant.mode, start, undone.error ?? 'quick_unsupported')

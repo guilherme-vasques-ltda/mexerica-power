@@ -33,13 +33,15 @@ const NOT_CHANGED: Record<Exclude<MacSettingResult, 'done' | 'done_for_now'>, Qu
   unconfirmed: 'quick_setting_unsure',
   protected_app: 'quick_setting_denied',
   macos_asks: 'quick_setting_asks',
+  live_paused: 'quick_paused',
 }
 
 export async function changeSetting(
   settings: Pick<MacSettings, 'change'>,
   step: MacSettingStep,
+  signal: AbortSignal | null,
 ): Promise<Told> {
-  const result = await settings.change(step)
+  const result = await settings.change(step, signal)
 
   if (result === 'done') return { ok: true }
 
@@ -52,10 +54,12 @@ export async function changeSetting(
 export async function undoSetting(
   settings: Pick<MacSettings, 'undo'>,
   text: Pick<ReturnType<typeof createUndoText>, 'last'>,
+  signal: AbortSignal | null,
 ): Promise<Told | null> {
-  const undone = await settings.undo(text.last())
+  const undone = await settings.undo(text.last(), signal)
 
   if (!undone) return null
+  if (undone === 'paused') return { ok: false, error: 'quick_paused' }
 
   return undone === 'done'
     ? { ok: true, notice: 'quick_setting_undone' }
