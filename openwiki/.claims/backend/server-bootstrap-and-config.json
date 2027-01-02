@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:3319331cc71953e6e0edf5def8e87d3f87d09a742e39cf5bdda34ca56e62050e",
+  "pageVersion": "sha256:502edbfbab69424ba63aea4eae007a5696b408c48c995564ece7d881eb7b3301",
   "claims": [
     {
       "id": "claim_cd16ce96056c4c6d8fa46e82489fda46",
@@ -18,7 +18,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/index.ts",
-          "version": "repo-file-v1:sha256:c37fa668d1a8a964720b00b23f0727963f0e4542a0bd810615bf12d8e39f06ad"
+          "version": "repo-file-v1:sha256:e0cf1c9cb527d84bfacb8022840e09154f45928c7a46fe76104cca9047352ed0"
         }
       ]
     },
@@ -27,8 +27,8 @@
       "statement": "Middleware order is trailing-slash trim, compression outermost, request id, OpenTelemetry, request log, CORS, analytics and JSON ETag innermost, so spans record uncompressed size and logs see the actual 304.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/index-app.ts#L190-L227",
-          "version": "repo-lines-v1:sha256:b1616f942fc92f24f062b6fefd47dd28c125db7d246b9cf813d1c875495f2092:eyJzZWxlY3RlZExpbmVDb3VudCI6MzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZhZmJhMDUyN2MzOTUzYzRiNmUwZTViNTczOWJhODM2MTJmODA1M2JjZGM5NDY2NzMwMTkzY2QxZDU5MGI0MDgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ1ZDIxNzJiODM3YzhhYWEzOTM0MDRlMWI0MmQ4NGJhN2ZmZTYzN2ZkZWYyNDYxYjk2MzkxZWIyNDZjNmRmNzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBlYzIyOTAxYzc1ODE1ODY2YTZjYTFlZDg4ZmJmODkyN2QzZmE0ODRjOTU5ODVlNmY0YWVlYzE4NTRiZTYyYzQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkyNjM0MGYzODY0YWVjMDIxZjRkN2JkMzg1MTQ2YzEzMWJiYTMzN2RjODE3OGFmMThmNWNkNGJkZjdkNDNmOGUifQ"
+          "resource": "repo://apps/backend/src/index-app.ts#L230-L275",
+          "version": "repo-lines-v1:sha256:a9e32f2b66d72bc595b7dcab88cdce552c73d1ae0aba9138ea098a114879763c:eyJzZWxlY3RlZExpbmVDb3VudCI6NDYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZhZmJhMDUyN2MzOTUzYzRiNmUwZTViNTczOWJhODM2MTJmODA1M2JjZGM5NDY2NzMwMTkzY2QxZDU5MGI0MDgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ1ZDIxNzJiODM3YzhhYWEzOTM0MDRlMWI0MmQ4NGJhN2ZmZTYzN2ZkZWYyNDYxYjk2MzkxZWIyNDZjNmRmNzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBlYzIyOTAxYzc1ODE1ODY2YTZjYTFlZDg4ZmJmODkyN2QzZmE0ODRjOTU5ODVlNmY0YWVlYzE4NTRiZTYyYzQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkyNjM0MGYzODY0YWVjMDIxZjRkN2JkMzg1MTQ2YzEzMWJiYTMzN2RjODE3OGFmMThmNWNkNGJkZjdkNDNmOGUifQ"
         }
       ]
     },
@@ -42,7 +42,7 @@
         },
         {
           "resource": "repo://apps/backend/src/config.ts",
-          "version": "repo-file-v1:sha256:351716560a1e081608e5c0f28d7ba04ce8949208a3a3e7879af3fbf9cd8cf961"
+          "version": "repo-file-v1:sha256:4915db551550618e0e8a7c15190a7ffc99b1398e405b8a40de6529f251c6be4a"
         },
         {
           "resource": "repo://apps/backend/src/config/env.ts",
@@ -55,7 +55,7 @@
       "statement": "logEvent writes one sanitized JSON line per event with timestamp, level and event name to stdout or stderr and records a telemetry event.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/observability.ts#L41-L60",
+          "resource": "repo://apps/backend/src/lib/observability.ts#L43-L62",
           "version": "repo-lines-v1:sha256:2aa71975a26de1008913ac73fdd35c661bee56d2cc96f34e4ecb47885db85019:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI2NjRmZDRjNGUzZmViODNmYWU3Y2JmM2E1ZWU0MjkwZjliNTg5NjVhYzQwNTM5MjBlNzVkYTYwMmNlOGRmZjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRjZjk1ZjJhMmZmNDU0NDJlMTM1ZDA0ZjY2ZmIyNTRiYTcwMTBlZTMyYmU4YjNhY2EwMDI3M2UxNzdkMDlmMjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg1OGM5ZmNjOGRjNmNlYTg2NGE0MTQzNzQ2YWQwNDc4Zjc2ZTI1NTg4YmI5MWYyZTI4MWY2MGFmNDBlZjQ5NDAifQ"
         }
       ]
@@ -66,7 +66,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/index.ts",
-          "version": "repo-file-v1:sha256:c37fa668d1a8a964720b00b23f0727963f0e4542a0bd810615bf12d8e39f06ad"
+          "version": "repo-file-v1:sha256:e0cf1c9cb527d84bfacb8022840e09154f45928c7a46fe76104cca9047352ed0"
         }
       ]
     },
@@ -75,26 +75,22 @@
       "statement": "The backend exposes /health, /health/db, /health/redis and /health/ready endpoints.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/routes/health.ts#L11-L50",
-          "version": "repo-lines-v1:sha256:063503fd5b142dbdbe03a586f47771421399181aa1b39a14cb2193304a65b89f:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc0OTI2ZDk5NjFhNTU2MDgyNDkzMzRhNzQ0ZjRkMGFlYzA1Yjg2OGZhMjM3NDAyZGNmMTM0NmEyOTY4MWYwZGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdmODIyOWZlNmU0MWI0ZGE0OTM1ZGFiNDM3MGEyYTBiMjgyZGFhNTk0ODRmMDEyYzE0NTM5YzYxZjVmZTgyYzMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjIzYjhkMGQ4M2U4ODg2YjQ2ZTYzNjVlMGM3OWU0MTg3MjQyZTcyZmM1ZGFlNDcwYzQyMTgxNDU3ZjEyMmU1NzYifQ"
+          "resource": "repo://apps/backend/src/routes/health.ts#L12-L51",
+          "version": "repo-lines-v1:sha256:9718cdc8b791cd72f7e5a18fd5164977e15af4d0ab96e334d6adfe694d26ffa1:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc0OTI2ZDk5NjFhNTU2MDgyNDkzMzRhNzQ0ZjRkMGFlYzA1Yjg2OGZhMjM3NDAyZGNmMTM0NmEyOTY4MWYwZGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdmODIyOWZlNmU0MWI0ZGE0OTM1ZGFiNDM3MGEyYTBiMjgyZGFhNTk0ODRmMDEyYzE0NTM5YzYxZjVmZTgyYzMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjIzYjhkMGQ4M2U4ODg2YjQ2ZTYzNjVlMGM3OWU0MTg3MjQyZTcyZmM1ZGFlNDcwYzQyMTgxNDU3ZjEyMmU1NzYifQ"
         }
       ]
     },
     {
       "id": "claim_9f12470c75d6aeb036edc32a6108b613",
-      "statement": "Scheduled diagnostics count only executed checks. Timed-out batches remain exclusive until drained and shutdown blocks new claims.",
+      "statement": "Scheduled diagnostics count only executed checks. Shutdown stops the timer and waits up to five seconds for a running tick.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/mexerica/berga/autopilot-scheduler.ts",
-          "version": "repo-file-v1:sha256:9d105ae7f6846385d77e14a47f44ed984282e5e490219dd1447dd8b47c38ef01"
+          "resource": "repo://apps/backend/src/mexerica/berga/autopilot-scheduler.ts#L185-L195",
+          "version": "repo-lines-v1:sha256:e6486418b2d9add21287cda699510f7733ad26dbd2898b88b7b528fd99daf6b4:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYzYTExNTJjNjM0MWRlNDM2ZGY3MjYzYjMzMGU1OGRlOWFlYjUzNzYzNTU3MWM0NWJhYzhkOWEyMjQzZDhlMTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU4MjcyMjEyNDgyMThjMDNlZWU4MTBmZjZhNDI2MDU2ZjNlNmQ3N2RmNDE2NDhiN2ZkODU4ZDhjMGY5ZTk4M2YiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE5NDdmMDU4MDRmMWYxNGFiYWU2NDA1YjlkODg2MmE1NzlkYzIyZWJhOWFiZjg4NjM1YzhiZmI1ZjkxZjcyZjQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI2N2EwMmIwY2NjYzc4YTcwN2FjZmM3ZDI4NzNmODRhMWFmYmY2ZmU0NDk1YzU1YjJmYTMwMjJlODVjODI3MzEifQ"
         },
         {
-          "resource": "repo://apps/backend/src/mexerica/berga/autopilot-scheduler.test.ts",
-          "version": "repo-file-v1:sha256:66a906a952e30371ddad4646a2bc265ed98e812a4559cf72057ca38c2183266f"
-        },
-        {
-          "resource": "repo://apps/backend/src/index.shutdown-wiring.test.ts",
-          "version": "repo-file-v1:sha256:16a04937bb0a82bf95ff740583fd6b1f243a1379d6aa161b87375172dfc8ea5c"
+          "resource": "repo://apps/backend/src/mexerica/berga/autopilot-scheduler.ts#L273-L287",
+          "version": "repo-lines-v1:sha256:d895efa7de75c5aed4d4b24e34da108b48a603fd2157a37951e2538cc62fa3da:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRhYTBiZjJjNDllZWM3N2NlZjk5MGM1N2RkZWQ3MmY0NGY4Y2VhZmE1YmY5YmVhMGZlMzZhNjljYWQ4MmVlMzIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM4N2JiZDBmOTNiY2Y1ZmE4ODAwYjFlYTkxMTJjZDIxNWQ1ZTk4YmYyY2VlZTBkMWEzMTlmNGM1ZTI5MzViMGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYxM2ZjOTg4YWJkMmJlZjEyNjc2ZDg4Y2Y3ODM5MzgyZWFkNzc2YTAwNmQ2ZTEyOWQ5NjdlNDNiYTgzZmMzMDMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ5OWRkYWE4ZTdiNzcxOGRmNjU2MjcyZDYxYWJlNGVhMzUxZjllY2ZiNDg3Y2EzMmIzMDFmMzI5MTYwYjZkZjQifQ"
         }
       ]
     },
@@ -103,7 +99,7 @@
       "statement": "The external Bot bridge mounts before standard middleware.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/index-app.ts#L163-L163",
+          "resource": "repo://apps/backend/src/index-app.ts#L198-L198",
           "version": "repo-lines-v1:sha256:8054305da422c72fcf464f69ef98b33229eee01436a63264780f41f5f887fdae:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODA1NDMwNWRhNDIyYzcyZmNmNDY0ZjY5ZWY5OGIzMzIyOWVlZTAxNDM2YTYzMjY0NzgwZjQxZjVmODg3ZmRhZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODA1NDMwNWRhNDIyYzcyZmNmNDY0ZjY5ZWY5OGIzMzIyOWVlZTAxNDM2YTYzMjY0NzgwZjQxZjVmODg3ZmRhZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTZlNDk1MmE5MGFiMWZiOTY5MjhjNGNjNDE0ZjVhM2EwYTRlYWEwNDY5Y2Y1NDQ5ZmJmOGY1ZmM5MjM2M2JjZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmIwMDU2M2VkYTJiMDcyNWUwOWUwYTI4YmZlYTBjNWI3ZmFhNzNjZDRkOGZmNzZmNjkyNGQ5MTAwMDRlMGVlMiJ9"
         }
       ]
@@ -113,8 +109,8 @@
       "statement": "Middleware order is trailing-slash trim, compression outermost, request id, OpenTelemetry, request log, CORS, analytics and JSON ETag innermost, so spans record uncompressed size and logs see the actual 304.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/index-app.ts#L190-L227",
-          "version": "repo-lines-v1:sha256:b1616f942fc92f24f062b6fefd47dd28c125db7d246b9cf813d1c875495f2092:eyJzZWxlY3RlZExpbmVDb3VudCI6MzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZhZmJhMDUyN2MzOTUzYzRiNmUwZTViNTczOWJhODM2MTJmODA1M2JjZGM5NDY2NzMwMTkzY2QxZDU5MGI0MDgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ1ZDIxNzJiODM3YzhhYWEzOTM0MDRlMWI0MmQ4NGJhN2ZmZTYzN2ZkZWYyNDYxYjk2MzkxZWIyNDZjNmRmNzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBlYzIyOTAxYzc1ODE1ODY2YTZjYTFlZDg4ZmJmODkyN2QzZmE0ODRjOTU5ODVlNmY0YWVlYzE4NTRiZTYyYzQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkyNjM0MGYzODY0YWVjMDIxZjRkN2JkMzg1MTQ2YzEzMWJiYTMzN2RjODE3OGFmMThmNWNkNGJkZjdkNDNmOGUifQ"
+          "resource": "repo://apps/backend/src/index-app.ts#L230-L275",
+          "version": "repo-lines-v1:sha256:a9e32f2b66d72bc595b7dcab88cdce552c73d1ae0aba9138ea098a114879763c:eyJzZWxlY3RlZExpbmVDb3VudCI6NDYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZhZmJhMDUyN2MzOTUzYzRiNmUwZTViNTczOWJhODM2MTJmODA1M2JjZGM5NDY2NzMwMTkzY2QxZDU5MGI0MDgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ1ZDIxNzJiODM3YzhhYWEzOTM0MDRlMWI0MmQ4NGJhN2ZmZTYzN2ZkZWYyNDYxYjk2MzkxZWIyNDZjNmRmNzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBlYzIyOTAxYzc1ODE1ODY2YTZjYTFlZDg4ZmJmODkyN2QzZmE0ODRjOTU5ODVlNmY0YWVlYzE4NTRiZTYyYzQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkyNjM0MGYzODY0YWVjMDIxZjRkN2JkMzg1MTQ2YzEzMWJiYTMzN2RjODE3OGFmMThmNWNkNGJkZjdkNDNmOGUifQ"
         }
       ]
     },
@@ -128,7 +124,7 @@
         },
         {
           "resource": "repo://apps/backend/src/config.ts",
-          "version": "repo-file-v1:sha256:351716560a1e081608e5c0f28d7ba04ce8949208a3a3e7879af3fbf9cd8cf961"
+          "version": "repo-file-v1:sha256:4915db551550618e0e8a7c15190a7ffc99b1398e405b8a40de6529f251c6be4a"
         },
         {
           "resource": "repo://apps/backend/src/config/env.ts",
@@ -139,6 +135,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-16T19:42:30.984Z"
+    "at": "2027-01-02T03:46:42.917Z"
   }
 }
