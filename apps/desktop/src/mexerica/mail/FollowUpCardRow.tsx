@@ -16,7 +16,7 @@ import { FollowUpActions } from './FollowUpActions'
 import { FollowUpMessage } from './FollowUpMessage'
 import { FollowUpTiming, FollowUpWhen } from './FollowUpTiming'
 import { mailKeys } from './keys'
-import { StockNotice } from './StockNotice'
+import { StockNotice, refreshUnverifiedStockNotice } from './StockNotice'
 
 import type { Message } from '../../../shared/mexerica/mail-contract'
 import type { FollowUpCard } from '../../../shared/mexerica/mail-follow-ups'
@@ -161,7 +161,7 @@ export function FollowUpCardRow({
       mailError(t('Could not verify this conversation.'), error)
       if (action === 'open' && item.stockNotice?.proof) {
         setDetail(undefined)
-        await queryClient.invalidateQueries({ queryKey: mailKeys.reminders(scope) })
+        await refreshUnverifiedStockNotice(scope, item)
       }
     } finally {
       inFlight.current = false

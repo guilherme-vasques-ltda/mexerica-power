@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 
+import { onlineManager } from '@tanstack/react-query'
 import { beforeEach, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act, createElement } from 'react'
@@ -1041,5 +1042,30 @@ test('a failed request check clears the old restock when access was lost', async
     assert.match(view.node.textContent ?? '', /No email follow-ups/)
   } finally {
     await view.close()
+  }
+})
+
+test('a failed request check hides the restock while the connection is down', async () => {
+  managed = true
+  items = [restocked]
+  const view = await mount()
+
+  try {
+    const open = Array.from(view.node.querySelectorAll('button')).find(
+      (button) => button.textContent === 'Open request',
+    )
+
+    assert.ok(open)
+    failDetail = true
+    items = []
+    await act(async () => {
+      onlineManager.setOnline(false)
+      open.click()
+    })
+    await settle()
+    assert.doesNotMatch(view.node.textContent ?? '', /Back in stock|Blue 38/)
+  } finally {
+    await view.close()
+    onlineManager.setOnline(true)
   }
 })
