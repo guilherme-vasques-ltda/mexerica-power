@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "pages": {
     "/openwiki/architecture/repository-layout-and-tooling.md": {
-      "pageVersion": "sha256:337679753ea26c77c8e9bd6027739f68aca0a850d0a126a161fe0c2695be2818",
-      "gitHead": "8ec286facc3f35d553bb616a17dca23210fb667f"
+      "gitHead": "8ec286facc3f35d553bb616a17dca23210fb667f",
+      "pageVersion": "sha256:337679753ea26c77c8e9bd6027739f68aca0a850d0a126a161fe0c2695be2818"
     },
     "/openwiki/architecture/system-overview.md": {
       "gitHead": "82f6b1d99d6895c93996cf73e9ef3e42b0b50f42",
@@ -62,8 +62,8 @@
       "pageVersion": "sha256:7a24f063192db24685097a17a65d316b7c071994d15aa61c5626bf4a17945528"
     },
     "/openwiki/clients/cli.md": {
-      "gitHead": "82f6b1d99d6895c93996cf73e9ef3e42b0b50f42",
-      "pageVersion": "sha256:14037627a618e397c5c6f40817b9e8b3933707cd686e9334ebe51a695e488368"
+      "pageVersion": "sha256:212cd942723a04ae4a0a37bbfbb51af11a52b61669b81538dfa84e499eff1fdb",
+      "gitHead": "8ec286facc3f35d553bb616a17dca23210fb667f"
     },
     "/openwiki/clients/ios.md": {
       "gitHead": "82f6b1d99d6895c93996cf73e9ef3e42b0b50f42",
