@@ -1,31 +1,38 @@
-const TICKET_PATH = /(\/mexerica-storage\/objects\/)[^/?#\s"'`]+/gu
-const PUBLIC_LINK_PATH = /(\/mexerica-storage\/public\/)[^/?#\s"'`]+/gu
-const GUEST_INVITE_PATH = /(\/mexerica-guest\/[^/?#\s]+\/enter\/)[^/?#\s"'\x60]+/gu
-const BRIDGE_KEY_PATH = /(\/mexerica-bot-bridge\/k\/)[^/?#\s"'`]+/gu
+const SLASH = '(?:/|%2f)'
+const SEGMENT_CHAR = String.raw`(?:(?!%(?:2[36f]|3f))[^/?#&\s"'\x60])`
+const VALUE = `${SEGMENT_CHAR}+`
+// Guest IDs are UUIDs. Even when fully encoded they take at most three ASCII characters per byte.
+const GUEST_ID = `${SEGMENT_CHAR}{1,108}`
 
-/**
- * A storage ticket or a public link opens its file to whoever holds it, and an external Bot's
- * private address opens its conversation, so no log or trace keeps any of them.
- */
+// Match escaped route letters as well as escaped separators without rewriting the logged text.
+const path = (route: string) =>
+  route
+    .split('/')
+    .map((segment) =>
+      segment === ':id'
+        ? GUEST_ID
+        : segment.replace(/[a-z-]/gu, (char) =>
+            char === '-'
+              ? '(?:-|%2d)'
+              : `(?:${char}|%${char.charCodeAt(0).toString(16)}|%${char.toUpperCase().charCodeAt(0).toString(16)})`,
+          ),
+    )
+    .join(SLASH)
+
+const routes = [
+  `(${path('mexerica-storage/objects')})`,
+  `(${path('mexerica-guest/:id/enter')})`,
+  `(${path('mexerica-bot-bridge/k')})`,
+  `${path('mexerica-storage')}${SLASH}(?:${path('public')}|${path('review')})`,
+  path('cloud-sale-simulator/checkout'),
+]
+const PRIVATE_PATH = new RegExp(`(${SLASH}(?:${routes.join('|')})${SLASH})${VALUE}`, 'giu')
+
+/** Keeps private links out of logs and traces. */
 export function maskStorageTickets(value: string): string {
-  let masked = value
-
-  if (masked.includes('/mexerica-storage/objects/'))
-    masked = masked.replace(TICKET_PATH, '$1[ticket]')
-  if (masked.includes('/mexerica-storage/public/'))
-    masked = masked.replace(PUBLIC_LINK_PATH, '$1[link]')
-  if (masked.includes('/mexerica-bot-bridge/k/'))
-    masked = masked.replace(BRIDGE_KEY_PATH, '$1[key]')
-
-  // Traces can see the raw URL before routing interprets percent-encoded path characters.
-  const guestPath = masked.includes('%')
-    ? masked.replace(/%([0-9a-f]{2})/giu, (escaped, hex: string) => {
-        const char = String.fromCharCode(Number.parseInt(hex, 16))
-
-        return /[\w.~-]/u.test(char) ? char : escaped
-      })
-    : masked
-  const guestMasked = guestPath.replace(GUEST_INVITE_PATH, '$1[invite]')
-
-  return guestMasked === guestPath ? masked : guestMasked
+  return value.replace(
+    PRIVATE_PATH,
+    (_match, prefix: string, ticket?: string, invite?: string, key?: string) =>
+      prefix + ((ticket && '[ticket]') || (invite && '[invite]') || (key && '[key]') || '[link]'),
+  )
 }
