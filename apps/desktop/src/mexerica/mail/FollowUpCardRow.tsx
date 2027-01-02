@@ -24,8 +24,6 @@ import type { FollowUpCard } from '../../../shared/mexerica/mail-follow-ups'
 import type { FollowUpList, MailScope } from './client'
 import type { FollowUpCardAction } from './FollowUpActions'
 
-const oneHourLater = () => new Date(Date.now() + 3600000).toISOString()
-
 export function FollowUpCardRow({
   item,
   scope,
@@ -141,7 +139,9 @@ export function FollowUpCardRow({
         return
       }
       await client.changeReminder(
-        action === 'snooze' ? { ...key, action, until: oneHourLater() } : { ...key, action },
+        action === 'snooze'
+          ? { ...key, action, until: new Date(Date.now() + 3600000).toISOString() }
+          : { ...key, action },
       )
       const active = document.activeElement
 
@@ -279,7 +279,11 @@ export function FollowUpCardRow({
       {source && (
         <FollowUpMessage
           source={source}
-          item={checkedItem}
+          item={{
+            ...checkedItem,
+            stockNotice: item.stockNotice,
+            stockCondition: item.stockCondition,
+          }}
           scope={scope}
           managed={managed}
           reviewedCheck={reviewedCheck}

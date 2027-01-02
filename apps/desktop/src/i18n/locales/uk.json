@@ -5722,6 +5722,7 @@
   "Hi Grok. I use Mexerica to talk to you from my team’s app, through the “{name}” connector.": "Привіт, Grok. Я користуюся Mexerica, щоб говорити з тобою із застосунку моєї команди, через конектор «{name}».",
   "Hi Muse. I use Mexerica to talk to you from my team’s app, through the “{name}” connector.": "Привіт, Muse. Я користуюся Mexerica, щоб говорити з тобою із застосунку моєї команди, через конектор «{name}».",
   "Hi {name}! You have {teams} waiting for you — join the ones you want, or create your own team.": "Привіт {name}! На вас чекає {teams} — приєднуйтесь до тих, які хочете, або створіть власну команду.",
+  "Hi! The item you asked about is available again. Would you like more details?": "Вітаю! Товар, про який ви запитували, знову в наявності. Надіслати подробиці?",
   "Hi! This is the voice that will read the replies to you.": "привіт Це голос, який читатиме вам відповіді.",
   "Hi, I'm Mexerica! I'm here to help you organize your day and bring your ideas to life.": "Привіт, я Mexerica! Допоможу вам спланувати день і втілити ідеї в життя.",
   "Hi, I’m Berga — your team’s CEO": "Привіт, я Berga — генеральний директор вашої команди",
