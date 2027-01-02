@@ -16,14 +16,11 @@ import { endUsageWait } from '@/mexerica/limit-continuation/moved'
 import { quotaSpentByTurn } from '@/mexerica/opencode-turn-quota'
 import { teamRuntimeFallbacks } from '@/models'
 
+import { resolveConversationChatRuntime } from './conversation-chat-route'
 import { moveConversationRuntime } from './conversation-runtime-move'
-import {
-  availableAsFallback,
-  beforeTurnReason,
-  lowOnUsage,
-  runtimeFailed,
-} from './fallback-availability'
+import { availableAsFallback, lowOnUsage } from './fallback-availability'
 import { turnFailureCause } from './openab-acp-errors'
+import { userSetupFailure } from './plain-failure'
 import { listRuntimeInstances, listRuntimeQuotas } from './runtime-catalog'
 import { turnActed } from './runtime-refusal'
 
@@ -43,9 +40,14 @@ const CONVERSATION_REFUSALS = new Set([
   'runtime_environment_mismatch',
 ])
 
-export { lowOnUsage, runtimeFailed } from './fallback-availability'
+export { lowOnUsage } from './fallback-availability'
 
 type Conversation = AgentConversation & { teamId: string; runtimeId: string }
+
+/** The turn failed because of the agent: out of usage, signed out, unreachable, or not serving its model. */
+export function runtimeFailed(error: unknown): boolean {
+  return turnFailureCause(error) !== 'other' || userSetupFailure(error) === 'model_unavailable'
+}
 
 /**
  * Where a turn sent by `actorId` may run, among the agents they may use. Only the owner
@@ -212,6 +214,28 @@ export async function fallBackBeforeTurn<T extends AgentConversation | null>(
 /** fallBackBeforeTurn for a claimed session; true when the conversation moved. */
 export const movedToFallback = async (conversation: AgentConversation, actorId: string) =>
   (await fallBackBeforeTurn(conversation, actorId, true)).runtimeId !== conversation.runtimeId
+
+async function beforeTurnReason(
+  conversation: Conversation,
+  readOnly?: boolean,
+): Promise<RuntimeFallbackReason | null> {
+  const current = (await listRuntimeInstances(conversation.teamId, conversation.userId)).filter(
+    (instance) => instance.id === conversation.runtimeId,
+  )
+
+  try {
+    await resolveConversationChatRuntime(conversation.teamId, conversation, {
+      userId: conversation.userId,
+      readOnly,
+    })
+  } catch (error) {
+    // Any other refusal is the turn's to report when it resolves its runtime.
+    return runtimeFailed(error) && !current[0]?.local?.box ? 'offline' : null
+  }
+  const [quota] = await listRuntimeQuotas(current, readOnly ? {} : undefined)
+
+  return lowOnUsage(quotaSpentByTurn(quota, conversation)) ? 'quota' : null
+}
 
 /**
  * After a turn failed because of its agent: records the failure and moves the

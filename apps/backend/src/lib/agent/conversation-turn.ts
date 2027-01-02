@@ -170,7 +170,14 @@ export async function startTriggerOrConversationTurn(
   // Also the answer for a redelivery already accepted, not only for a busy target.
   const queued = { status: 'queued' as const, run: Promise.resolve(undefined) }
 
-  if (await hasAcceptedConversationMessage(data)) return queued
+  if (await hasPendingUserMessage(data.userId, data.targetSessionId, data.messageId)) return queued
+  if (
+    await agentMessages().findOne(
+      { sessionId: data.targetSessionId, userId: data.userId, messageId: data.messageId },
+      { projection: { _id: 1 } },
+    )
+  )
+    return queued
   if (data.gateConsent) {
     const result = await claimReadsDelivery(
       message,
@@ -224,19 +231,6 @@ export async function startTriggerOrConversationTurn(
   }
 
   return { status: 'started', run: run() }
-}
-
-export async function hasAcceptedConversationMessage(
-  data: Pick<ConversationTurn, 'userId' | 'targetSessionId' | 'messageId'>,
-) {
-  const { userId, targetSessionId: sessionId, messageId } = data
-
-  return (
-    (await hasPendingUserMessage(userId, sessionId, messageId)) ||
-    Boolean(
-      await agentMessages().findOne({ sessionId, userId, messageId }, { projection: { _id: 1 } }),
-    )
-  )
 }
 
 type DeliveredTo = Pick<

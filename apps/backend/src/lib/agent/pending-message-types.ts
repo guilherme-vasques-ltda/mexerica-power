@@ -126,10 +126,8 @@ export function wakeUpKey(message: PendingUserMessage): string {
   if (message.rehearsal) return `rehearsal ${message.id}`
   if (message.routineRecovery) return `routine-recovery ${message.id}`
   if (message.source === 'app' || message.computerWait) return `app ${message.id}`
-  if (message.source === 'agent.thread') {
-    if (message.metadata?.botTopicRelay) return `bot-topic ${message.id}`
-    if (message.id.startsWith('thread-message-')) return `thread ${message.id}`
-  }
+  if (message.source === 'agent.thread' && message.metadata?.botTopicRelay)
+    return `bot-topic ${message.id}`
   const url = message.source === 'agent.resource' ? message.metadata?.resourceUrl : undefined
 
   if (!url) return ''

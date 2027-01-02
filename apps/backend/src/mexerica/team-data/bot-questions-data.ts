@@ -15,9 +15,9 @@ export const BOT_QUESTIONS_TEAM_DATA: TeamDataEntry = {
 
 export const QUESTION_STARTS_TEAM_DATA: TeamDataEntry = {
   collection: QUESTION_STARTS_COLLECTION,
-  holds: 'Receipts for new requests, received Agent questions, and keyed Agent sends',
+  holds: 'Receipts for requests and Agent questions already seen by a conversation',
   exported: false,
-  why: 'Prevents retries from resetting counts, restoring replies, or spending twice',
+  why: 'Prevents retries from resetting a question count or restoring a spent reply',
   eraseTeam: (teamId) => eraseQuestionStarts({ teamId }),
   eraseAccount: (userId) => eraseQuestionStarts({ userId }),
 }

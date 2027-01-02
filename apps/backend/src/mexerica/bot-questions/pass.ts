@@ -15,14 +15,8 @@ export type StoredBotPass = BotPass & { turnKey?: string }
 
 const replyAsker = (reply: WaitingReply) => (Array.isArray(reply) ? reply.at(-1) : reply.asker)
 const replyId = (reply: WaitingReply) => (Array.isArray(reply) ? undefined : reply.questionId)
-const replyKey = (reply: WaitingReply) => replyReceipt(reply, `legacy:${replyAsker(reply)}`)
+const replyKey = (reply: WaitingReply) => replyId(reply) ?? `legacy:${replyAsker(reply)}`
 const replyAge = (reply: WaitingReply) => (Array.isArray(reply) ? -1 : (reply.askedAt ?? -1))
-
-export function replyReceipt(reply: WaitingReply, messageId: string) {
-  const id = replyId(reply)
-
-  return id ? `question:${id}` : `message:${messageId}`
-}
 
 export function nextPass(
   current: BotPass | undefined,
@@ -72,7 +66,7 @@ export function mergePasses(passes: BotPass[]): BotPass | undefined {
 
   for (const pass of passes) {
     for (const stack of pass.waiting ?? []) {
-      const key = replyReceipt(stack, JSON.stringify(stack))
+      const key = replyId(stack) ?? JSON.stringify(stack)
 
       if (!waiting.has(key)) waiting.set(key, stack)
       if (waiting.size === MAX_WAITING) break

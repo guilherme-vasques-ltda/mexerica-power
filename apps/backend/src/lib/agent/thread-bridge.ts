@@ -20,7 +20,6 @@ import { notAppliedNotice } from '@/mexerica/work-executor/request'
 import { getConversationBySessionId, recordAgentEvent, setConversationArchived } from './db'
 import { isChannel } from './db/channels'
 import { relatedQuestionsNote } from './db/pending-decision'
-import { delegationThreadId } from './delegation-thread-id'
 import { entityLink } from './entity-link'
 import { prepareThread } from './thread-delegation'
 
@@ -44,7 +43,6 @@ export type ThreadTurn = ThreadActor & {
   /** Mexerica: known by the caller, when another conversation asked for it than the sender. */
   askedFrom?: { sessionId: string; at: string }
   botPass?: BotPass
-  beforeDelivery?: () => void
 }
 
 export async function authorizeThreadActor(actor: ThreadActor): Promise<AgentConversation> {
@@ -153,20 +151,16 @@ export async function createAgentThread(
   }
 }
 
-export const keyedThreadMessageId = (actor: ThreadActor, threadId: string, requestId: string) =>
-  `thread-message-${delegationThreadId(actor, JSON.stringify([threadId, requestId]))}`
-
 export async function sendAgentThreadMessage(
   actor: ThreadActor,
   threadId: string,
   prompt: string,
   shareApproved?: true,
-  requestId?: string,
 ) {
   const data = {
     ...actor,
     targetSessionId: threadId,
-    messageId: requestId ? keyedThreadMessageId(actor, threadId, requestId) : randomUUID(),
+    messageId: randomUUID(),
     prompt,
     ...(shareApproved ? { shareApproved } : {}),
   }
@@ -175,10 +169,8 @@ export async function sendAgentThreadMessage(
   const started = await askBot(
     actor,
     threadId,
-    (botPass, beforeDelivery) => startThreadTurn({ ...data, botPass, beforeDelivery }),
+    (botPass) => startThreadTurn({ ...data, botPass }),
     shareApproved,
-    data.messageId,
-    requestId ? true : undefined,
   )
 
   return receipt(actor, data.messageId, started)
@@ -313,12 +305,6 @@ export async function assertTargetCanRun(target: AgentConversation, wake = true)
 // Start the turn in this process if idle; otherwise queue it and report failures to its sender.
 export async function startThreadTurn(data: ThreadTurn) {
   const { source, target: delivered } = await authorizeThreadDelivery(data)
-  // A keyed message already accepted by the queue or transcript needs no runtime check.
-  const { hasAcceptedConversationMessage, startConversationTurn } =
-    await import('./conversation-turn')
-
-  if (data.messageId.startsWith('thread-message-') && (await hasAcceptedConversationMessage(data)))
-    return { status: 'queued' as const, run: Promise.resolve(undefined), target: delivered }
 
   assertThreadCanHandOff(source)
   // A thread's turn acts as its owner.
@@ -327,12 +313,13 @@ export async function startThreadTurn(data: ThreadTurn) {
   await assertTargetCanRun(target)
   // Lazy so importing the tools does not pull in the route graph.
   const { askMark } = await import('@/mexerica/chrome-extension/asker')
+  const { startConversationTurn } = await import('./conversation-turn')
   const prompt = data.prompt + relatedQuestionsNote(target, data.sessionId, 'sub-agent thread')
   const botPass =
     data.askedFrom || !config.mexericaBotQuestions.enabled || isBerga(source)
       ? undefined
       : (data.botPass ?? source.mexericaBotPass)
-  const message: Parameters<typeof startConversationTurn>[4] = {
+  const { status, run } = await startConversationTurn(data, target, prompt, 'agent.thread', {
     version: 1,
     sender: {
       type: 'agent',
@@ -347,10 +334,7 @@ export async function startThreadTurn(data: ThreadTurn) {
     ...(data.agentWritten ? { agentWritten: true } : {}),
     ...(data.askedFrom ? { askedFrom: data.askedFrom } : {}),
     ...keptBotPass({ source: 'agent.thread', botPass }, !data.botPass),
-  }
-
-  data.beforeDelivery?.()
-  const { status, run } = await startConversationTurn(data, target, prompt, 'agent.thread', message)
+  })
 
   run.catch((error: unknown) => {
     logError('agent.thread.turn_failed', error, {
