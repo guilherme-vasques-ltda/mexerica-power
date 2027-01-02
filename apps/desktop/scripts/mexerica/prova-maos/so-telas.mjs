@@ -21,8 +21,9 @@ const paginas = {
 const eventos = []
 const enviados = []
 let valores = null
+let vez = ''
 const regra = '<p>As regras da pousada valem para todos os hóspedes.</p>'
-const espia = `<script>setInterval(()=>fetch('/valores?'+encodeURIComponent(JSON.stringify([...document.querySelectorAll('input')].map(i=>i.value)))),400)</script>`
+const espia = `<script>setInterval(()=>fetch('/valores?'+encodeURIComponent(JSON.stringify([location.search.slice(1),scrollY].concat([...document.querySelectorAll('input')].map(i=>i.value))))),400)</script>`
 // Once the page was scrolled, it changes what was typed.
 const muda = `<script>addEventListener('scroll',()=>{if(scrollY>200)document.getElementById('cidade').value='Recife'})</script>`
 const LONGA = '<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Página de ensaio</title><style>body{font:16px system-ui;margin:30px}label{display:block;margin:12px 0 4px}input,textarea,button{font:inherit;padding:7px}</style><h1>Página de ensaio</h1><form method="post"><p>Pousada do Lago, 2 noites</p><p>Total: R$ 80,00</p><label for="nome">Nome</label><input id="nome" name="nome"><label for="cidade">Cidade</label><input id="cidade" name="cidade"><p>As regras da pousada valem para todos os hóspedes.</p><p>As regras da pousada valem para todos os hóspedes.</p><p>As regras da pousada valem para todos os hóspedes.</p><p>As regras da pousada valem para todos os hóspedes.</p><p>As regras da pousada valem para todos os hóspedes.</p><p>As regras da pousada valem para todos os hóspedes.</p><p>As regras da pousada valem para todos os hóspedes.</p><p>As regras da pousada valem para todos os hóspedes.</p><p>As regras da pousada valem para todos os hóspedes.</p><p>As regras da pousada valem para todos os hóspedes.</p><p>As regras da pousada valem para todos os hóspedes.</p><p>As regras da pousada valem para todos os hóspedes.</p><p>As regras da pousada valem para todos os hóspedes.</p><p>As regras da pousada valem para todos os hóspedes.</p><p>As regras da pousada valem para todos os hóspedes.</p><p>As regras da pousada valem para todos os hóspedes.</p><p>As regras da pousada valem para todos os hóspedes.</p><p>As regras da pousada valem para todos os hóspedes.</p><p>As regras da pousada valem para todos os hóspedes.</p><p>As regras da pousada valem para todos os hóspedes.</p><p>As regras da pousada valem para todos os hóspedes.</p><p>As regras da pousada valem para todos os hóspedes.</p><p>As regras da pousada valem para todos os hóspedes.</p><p>As regras da pousada valem para todos os hóspedes.</p><p>As regras da pousada valem para todos os hóspedes.</p><p>As regras da pousada valem para todos os hóspedes.</p><p>As regras da pousada valem para todos os hóspedes.</p><p>As regras da pousada valem para todos os hóspedes.</p><p>As regras da pousada valem para todos os hóspedes.</p><p>As regras da pousada valem para todos os hóspedes.</p><p>As regras da pousada valem para todos os hóspedes.</p><p>As regras da pousada valem para todos os hóspedes.</p><p>As regras da pousada valem para todos os hóspedes.</p><p>As regras da pousada valem para todos os hóspedes.</p><p>As regras da pousada valem para todos os hóspedes.</p><p>As regras da pousada valem para todos os hóspedes.</p><p>As regras da pousada valem para todos os hóspedes.</p><p>As regras da pousada valem para todos os hóspedes.</p><p>As regras da pousada valem para todos os hóspedes.</p><p>As regras da pousada valem para todos os hóspedes.</p><label for="cartao">Número do cartão</label><input id="cartao" name="cartao"><br><button>Concluir</button></form></html>'
@@ -33,7 +34,7 @@ paginas['/f-muda'] = LONGA + muda + espia
 paginas['/f-media'] = LONGA.replace(regra, regra.repeat(200)) + espia
 const servidor = createServer((q, r) => {
   const u = new URL(q.url, 'http://x')
-  if (u.pathname === '/valores') { valores = JSON.parse(decodeURIComponent(u.search.slice(1))); return r.end() }
+  if (u.pathname === '/valores') { const v = JSON.parse(decodeURIComponent(u.search.slice(1))); if (v[0] === vez) valores = v; return r.end() }
   if (q.method === 'POST') { let c = ''; q.on('data', (d) => (c += d)); q.on('end', () => { enviados.push(c); r.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end('<title>Pronto</title><h1>Reserva recebida</h1>') }); return }
   if (u.pathname === '/ev') { eventos.push(decodeURIComponent(u.search.slice(1))); return r.end() }
   if (u.pathname === '/boleto.pdf') return r.writeHead(200, { 'content-type': 'application/pdf', 'content-disposition': 'attachment; filename=boleto.pdf' }).end('%PDF-1.4 teste')
@@ -59,7 +60,7 @@ export async function telas({ core, steps, driver, session, readWorkSteps, trilh
   }
   const faz = async (nome, lista, turno) => {
     const grant = await session('act')
-    core.purchase.asked('Preencha o nome e a cidade e aperte Concluir')
+    core.purchase.asked('Reserve a pousada e pague: preencha o nome e a cidade e aperte Concluir')
     limpa(); perguntas.length = 0
     const id = 'tela-' + ++n
     const lido = readWorkSteps(lista)
@@ -74,10 +75,13 @@ export async function telas({ core, steps, driver, session, readWorkSteps, trilh
   const T = (label, text) => ({ action: 'type', role: 'AXTextField', label, text })
   const concluir = { ...C('AXButton', 'Concluir'), what: 'form' }
   const casos = [['longa', 3], ['enorme', 3], ['media', 3], ['curta', 2], ['muda', 3]]
+  sh('/usr/bin/open', '-b', SAFARI, base + '/f-curta'); await wait(15000)
   for (const [nome, vezes] of casos)
     for (let k = 0; k < vezes; k++) {
       eventos.length = 0
-      sh('/usr/bin/open', '-b', SAFARI, `${base}/f-${nome}?${k}`); await wait(k || nome !== 'longa' ? 4000 : 9000)
+try { sh('/usr/bin/killall', 'Safari') } catch {}
+      await wait(1500); valores = null; vez = `${nome}-${k}`
+      sh('/usr/bin/open', '-b', SAFARI, `${base}/f-${nome}?${vez}`); await wait(7000)
       await faz(`${nome} ${k} escrever`, [T('Nome', 'Rita Melo'), T('Cidade', 'Olinda')], `t-${nome}-${k}`)
       const r = await faz(`${nome} ${k} concluir`, [concluir], `t-${nome}-${k}`)
       await wait(800); foto(`${nome}-${k}`)
