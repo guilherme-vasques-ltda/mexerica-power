@@ -10,6 +10,7 @@ import { effectiveQuickSettings } from '../settings-wire.ts'
 import { explanationInEnglish, explainOnScreen, spokenSteps } from './explain.ts'
 import { annotationIntent, whereMayContinue } from './intent.ts'
 import { explanationSteps, pointLabels, textMark } from './layout.ts'
+import { noteTarget } from './note-target.ts'
 
 import type { createDesktopSession } from '../desktop-session.ts'
 import type { QuickRunResult } from '../quick-runner-types.ts'
@@ -137,7 +138,18 @@ export async function onAnnotation(
   }
   if (!('text' in intent)) return cause
   const { text } = intent
-  const ops = literal(text) ? textMark(text, snapshot, ticket.frameSize, hud) : []
+
+  if (!literal(text)) return cause
+  const anchor = await noteTarget({
+    core,
+    window: gate.surface,
+    snapshot,
+    signal,
+    allowed: () => Boolean(allowed()),
+    text,
+    near: intent.near,
+  })
+  const ops = anchor === null ? [] : textMark(text, snapshot, ticket.frameSize, hud, anchor)
 
   if (!ops.length) return cause
   const result = await core.ink.submit({ ...ticket, ops }, grant, turnId, 6000)

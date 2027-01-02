@@ -193,6 +193,15 @@ test('loose writing moves away from the actual floating bar, or leaves the scree
   assert.deepEqual(textMark('olá', snapshot([]), size, frame), [])
 })
 
+test('writing beside a named item uses nearby space before taking a corner', () => {
+  const item = button('Conferidos', 100, 80, 1)
+  const target = { x: frame.x + 130, y: frame.y + 70, width: 80, height: 28 }
+
+  assert.deepEqual(textMark('Aqui ficam os recibos', snapshot([item]), size, null, target), [
+    { op: 'text', x: 130, y: 107, text: 'Aqui ficam os recibos' },
+  ])
+})
+
 test('wide letters reserve the lines they take', () => {
   const low = { x: frame.x + 30, y: frame.y, width: 320, height: 60 }
   const [mark] = textMark('明日の午後三時に会議室で報告書を確認する', snapshot([]), size, low)

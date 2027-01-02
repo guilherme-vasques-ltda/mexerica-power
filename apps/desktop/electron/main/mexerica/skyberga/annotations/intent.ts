@@ -2,7 +2,7 @@
 import { parseWhere } from '../where.ts'
 
 export type AnnotationIntent =
-  | { kind: 'write'; text: string }
+  | { kind: 'write'; text: string; near?: string }
   | { kind: 'point-note'; point: string; text: string }
   | { kind: 'point' | 'explain' | 'clear' | 'unsupported' }
 
@@ -25,6 +25,7 @@ const READ_ONLY =
   /^(?:mostr[ae] onde|onde (?:está|fica|clico)|where (?:is|do i click)|show me where|(?:me )?(?:explica|explique) (?:esta|essa|a) tela|explain (?:this|the) screen)\b/iu
 const WHERE_QUESTION = /^(?:onde (?:esta|ta|fica)|cade|where is|where's)\s/iu
 const POINT_NOTE = /(?: e (?:escreva|escreve)| and write) /iu
+const WRITE_NEAR = / (?:perto de|ao lado de|next to|near) /iu
 
 export function whereMayContinue(input: string) {
   return WHERE_QUESTION.test(
@@ -60,6 +61,14 @@ export function annotationIntent(input: string): AnnotationIntent | null {
     if (target?.whole === false && text) return { kind: 'point-note', point, text }
   }
   const begin = WRITE_START.exec(command)?.[0]
+  const near = begin && WRITE_NEAR.exec(command)
+
+  if (begin && near && near.index > begin.length) {
+    const text = quotedText(command.slice(begin.length, near.index).trim())
+    const label = quotedText(command.slice(near.index + near[0].length).trim())
+
+    if (text && label && label.length <= 80) return { kind: 'write', text, near: label }
+  }
   const end = WRITE_END.exec(command)
 
   if (begin && end && end.index > begin.length) {

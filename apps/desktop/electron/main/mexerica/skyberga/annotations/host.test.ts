@@ -11,6 +11,7 @@ function windowFixture(inkOn: boolean) {
   const signal = new AbortController()
   const calls: string[] = []
   const replies: string[] = []
+  const paintings: unknown[] = []
   let protectedField = false
   const ticket = { frameId: 'frame', windowId: 7, frameSize: { width: 390, height: 205 } }
   const core = {
@@ -41,8 +42,9 @@ function windowFixture(inkOn: boolean) {
         return ticket
       },
       signalForFrame: () => signal.signal,
-      submit: async () => {
+      submit: async (request: { ops: unknown }) => {
         calls.push('draw')
+        paintings.push(request.ops)
 
         return { ok: true, drawnIds: ['step'] }
       },
@@ -53,6 +55,7 @@ function windowFixture(inkOn: boolean) {
     core,
     calls,
     replies,
+    paintings,
     protect: () => {
       protectedField = true
     },
@@ -78,5 +81,15 @@ test('a protected field prevents even a local written explanation', async (t) =>
   w.protect()
   assert.equal((await onAnnotation(w.core, 'Explique esta tela'))?.ok, false)
   assert.deepEqual(w.calls, [])
+  assert.deepEqual(w.replies, [])
+})
+
+test('the named item supplies geometry but never replaces the literal note', async (t) => {
+  t.mock.property(process, 'platform', 'darwin')
+  const w = windowFixture(true)
+  const shown = await onAnnotation(w.core, 'Escreva “Confira isso” perto de “Salvar”')
+
+  assert.equal(shown?.ok, true)
+  assert.deepEqual(w.paintings, [[{ op: 'text', x: 185, y: 113, text: 'Confira isso' }]])
   assert.deepEqual(w.replies, [])
 })

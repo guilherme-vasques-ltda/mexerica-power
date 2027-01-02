@@ -23,6 +23,14 @@ const POINT_ROLES = new Set([
   'AXMenuItem',
 ])
 const TEXT_ROLES = new Set(['AXHeading', 'AXStaticText'])
+const ITEM_ROLES = new Set([
+  ...POINT_ROLES,
+  ...TEXT_ROLES,
+  'AXCell',
+  'AXImage',
+  'AXRadioButton',
+  'AXRow',
+])
 /** What a drawing never covers, even with no name or while it is off. */
 const CONTROL_ROLES = new Set([
   ...MARK_ROLES,
@@ -32,6 +40,8 @@ const CONTROL_ROLES = new Set([
   'AXPopUpButton',
   'AXSlider',
   'AXTextField',
+  'AXCell',
+  'AXImage',
 ])
 
 /** Letters that take almost two of the others. */
@@ -120,13 +130,14 @@ export const localExclusion = (window: Bounds, hud?: Bounds | null): Bounds[] =>
       ]
     : []
 
-export function pointLabels(snapshot: AxSnapshot): OcrLabel[] {
+export function pointLabels(snapshot: AxSnapshot, items = false): OcrLabel[] {
   const { window_id: windowId, windowFrame, nodes } = snapshot
 
   return nodes.flatMap(({ label, title, enabled, frame, role }) => {
     const text = title || label
 
-    if (!text || !frame || enabled === false || !POINT_ROLES.has(role)) return []
+    if (!text || !frame || enabled === false || !(items ? ITEM_ROLES : POINT_ROLES).has(role))
+      return []
     const bounds = { ...frame, x: frame.x - windowFrame.x, y: frame.y - windowFrame.y }
 
     return bounds.width > 0 && bounds.height > 0 && within(bounds, windowFrame)
@@ -140,6 +151,7 @@ export function textMark(
   snapshot: AxSnapshot,
   size: InkFrameSize,
   hud?: Bounds | null,
+  anchor?: Bounds,
 ): InkOp[] {
   const width = Math.min(size.width - 36, 340)
 
@@ -149,19 +161,40 @@ export function textMark(
 
   if (height > 84) return []
   const occupied = [...occupiedPlaces(snapshot), ...localExclusion(snapshot.windowFrame, hud)]
+  const spot = anchor && {
+    ...anchor,
+    x: anchor.x - snapshot.windowFrame.x,
+    y: anchor.y - snapshot.windowFrame.y,
+  }
+  const noteWidth = Math.min(width, Math.max(80, letters * 11))
+  const beside = spot ? noteSlots(spot, noteWidth, height, size) : []
   const placements = [
+    ...beside,
     { x: 18, y: 50 },
     { x: 18, y: size.height - height - 18 },
     { x: size.width - width - 18, y: 50 },
     { x: size.width - width - 18, y: size.height - height - 18 },
   ]
-  const space = placements.find((start) => {
-    const box = { ...start, width, height }
+  const space = placements.find(({ x, y, ...dimensions }) => {
+    const box = { x, y, width, height, ...dimensions }
 
-    return within(box, size, 8) && occupied.every((bounds) => !overlap(box, bounds))
+    return y >= 35 && within(box, size, 8) && occupied.every((bounds) => !overlap(box, bounds))
   })
 
-  return space ? [{ op: 'text', ...space, text }] : []
+  return space ? [{ op: 'text', x: space.x, y: space.y, text }] : []
+}
+
+function noteSlots(target: Bounds, width: number, height: number, size: InkFrameSize) {
+  const gap = 9
+  const x = Math.min(Math.max(14, target.x), size.width - width - 14)
+  const y = target.y + (target.height - height) / 2
+
+  return [
+    { x, y: target.y + target.height + gap, width, height },
+    { x: target.x + target.width + gap, y, width, height },
+    { x, y: target.y - height - gap, width, height },
+    { x: target.x - width - gap, y, width, height },
+  ].map((box) => ({ ...box, x: Math.round(box.x), y: Math.round(box.y) }))
 }
 
 export type ExplanationStep = {
