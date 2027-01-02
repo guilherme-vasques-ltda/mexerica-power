@@ -102,12 +102,13 @@ export function readSvg(text: string, checkTime: () => void): SvgReading {
   const words: string[] = []
   let drawing = true
   let root = false
+  let inStyle = false
   let style = ''
   const refuse = () => {
     drawing = false
   }
   const write = (part: string) => {
-    if (parser.tag?.local.toLowerCase() === 'style') style += part
+    if (inStyle) style += part
     words.push(part)
   }
 
@@ -123,12 +124,14 @@ export function readSvg(text: string, checkTime: () => void): SvgReading {
     if (!root && tag.local !== 'svg') refuse()
     root = true
     if (elementActs(tag)) refuse()
+    if (tag.local.toLowerCase() === 'style') inStyle = true
     for (const { value } of Object.values(tag.attributes))
       if (/\p{L}{2}\s+\p{L}{2}/u.test(value)) words.push(value)
   })
   parser.on('closetag', (tag) => {
     if (tag.local.toLowerCase() !== 'style') return
     if (styleReaches(style)) refuse()
+    inStyle = false
     style = ''
   })
   parser.on('text', write)
