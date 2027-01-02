@@ -250,6 +250,11 @@ test('each button says what it does, and the message shows as it will go', async
     'Ticked: Enviar cópia',
     'Button: Enviar',
   ])
+  // A record with one field corrected: the others that go with it each have their line.
+  await r.render({
+    ending: { ...form, message: 'Telefone: 4390\nNome: Nair\nCidade: Recife\n\n\nSalvar' },
+  })
+  assert.deepEqual(lines(), ['Telefone: 4390', 'Nome: Nair', 'Cidade: Recife', 'Button: Salvar'])
   // A name that breaks the line itself: nothing tells the lines apart, so they show as they came.
   await r.render({ ending: { ...form, message: 'Nome: Ana\nterça\nde manhã\n\nEnviar' } })
   assert.deepEqual(lines(), ['Nome: Ana', 'terça', 'de manhã', 'Enviar'])
@@ -1038,6 +1043,19 @@ test('Stop is in the pill whenever there is something to stop, also while the pe
   const ready = await mount(fixtures.idle!)
 
   assert.equal(ready.container.querySelector('[data-bar-end]'), null)
+})
+
+test('with the field open only the field gives way, so Stop is never cut', async () => {
+  const { container, open } = await mount(fixtures.acting!)
+
+  await open()
+  const field = container.querySelector('.skyberga-pill input')
+  const beside = [...(field?.parentElement?.children ?? [])].filter((one) => one !== field)
+
+  assert.ok(beside.some((one) => one.matches('[data-bar-end]')))
+  for (const one of beside) assert.match(one.className, /\bshrink-0\b/, one.outerHTML)
+  assert.match(field?.className ?? '', /\bflex-initial\b/)
+  assert.doesNotMatch(field?.className ?? '', /\b(flex-none|shrink-0)\b/)
 })
 
 test('what the person has to read is whole in the card, and never cut in the pill', async () => {

@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { isJevKeyStatus } from '../../../../../packages/skyberga/src/v1.4.ts'
+
 import type { SkybergaSettingsState } from './bridge.ts'
 
 type Loose = Record<string, unknown>
@@ -29,6 +30,7 @@ export const STATE_OPTIONAL = [
   'windowWatch',
   'cornerBrowser',
   'menuBar',
+  'seesWindow',
 ] as const
 
 type Optional = Pick<SkybergaSettingsState, (typeof STATE_OPTIONAL)[number]>

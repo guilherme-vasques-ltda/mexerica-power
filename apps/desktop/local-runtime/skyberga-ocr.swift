@@ -35,6 +35,16 @@ private struct Request: Decodable {
     let maxLabels: Int?
     let timeoutMs: Int?
     let accurate: Bool?
+    /// A part of the window to read finely, in the same picture as the quick reading of all of it.
+    let near: Near?
+}
+
+private struct Near: Decodable {
+    let x: Double
+    let y: Double
+    let width: Double
+    let height: Double
+    var rect: CGRect { CGRect(x: x, y: y, width: width, height: height) }
 }
 
 private struct RectOut: Encodable, Equatable {
@@ -119,7 +129,8 @@ private func recognizeLabels(
     windowId: CGWindowID,
     limit: Int,
     timeoutMs: Int,
-    accurate: Bool
+    accurate: Bool,
+    near: CGRect? = nil
 ) throws -> [LabelOut] {
     let vnRequest = VNRecognizeTextRequest()
     vnRequest.recognitionLevel = accurate ? .accurate : .fast
@@ -127,13 +138,24 @@ private func recognizeLabels(
     var langs = Array(Locale.preferredLanguages.prefix(2))
     for fallback in ["pt-BR", "en-US"] where !langs.contains(fallback) { langs.append(fallback) }
     vnRequest.recognitionLanguages = langs
+    let fine = VNRecognizeTextRequest()
+    fine.recognitionLevel = .accurate
+    // Without it a word with an accent comes as hardly read, though it is right.
+    fine.usesLanguageCorrection = true
+    fine.recognitionLanguages = langs
+    let part = near.map { near in
+        CGRect(x: (near.minX - windowFrame.minX) / windowFrame.width, y: 1 - (near.maxY - windowFrame.minY) / windowFrame.height,
+               width: near.width / windowFrame.width, height: near.height / windowFrame.height)
+            .intersection(CGRect(x: 0, y: 0, width: 1, height: 1))
+    }
+    if let part, !part.isEmpty { fine.regionOfInterest = part }
 
     let semaphore = DispatchSemaphore(value: 0)
     var performError: Error?
     DispatchQueue.global(qos: .userInitiated).async {
         let handler = VNImageRequestHandler(cgImage: image, options: [:])
         do {
-            try handler.perform([vnRequest])
+            try handler.perform(near == nil ? [vnRequest] : [vnRequest, fine])
         } catch {
             performError = error
         }
@@ -142,19 +164,28 @@ private func recognizeLabels(
     let waitResult = semaphore.wait(timeout: .now() + .milliseconds(timeoutMs))
     if waitResult == .timedOut {
         vnRequest.cancel()
+        fine.cancel()
         throw Refused.timeout
     }
     if performError != nil { throw Refused.vision }
-    let observations = vnRequest.results ?? []
+    let whole = vnRequest.results ?? []
+    // The finer words take the place of the quick ones there. Their boxes come told within the part.
+    let observations: [(VNRecognizedTextObservation, CGRect)] = part.map { part in
+        (fine.results ?? []).map { found in
+            let box = found.boundingBox
+            return (found, CGRect(x: part.minX + box.minX * part.width, y: part.minY + box.minY * part.height,
+                                  width: box.width * part.width, height: box.height * part.height))
+        } + whole.filter { !$0.boundingBox.intersects(part) }.map { ($0, $0.boundingBox) }
+    } ?? whole.map { ($0, $0.boundingBox) }
     var labels: [LabelOut] = []
     labels.reserveCapacity(min(observations.count, limit))
-    for obs in observations {
+    for (obs, box) in observations {
         if labels.count >= limit { break }
         guard let top = obs.topCandidates(1).first else { continue }
         let clean = top.string.precomposedStringWithCompatibilityMapping
             .trimmingCharacters(in: .whitespacesAndNewlines)
         guard !clean.isEmpty, clean.count <= maxTextChars else { continue }
-        guard let rect = visionBoxToScreenRect(obs.boundingBox, windowFrame: windowFrame) else { continue }
+        guard let rect = visionBoxToScreenRect(box, windowFrame: windowFrame) else { continue }
         labels.append(LabelOut(
             text: clean,
             rect: rect,
@@ -188,14 +219,15 @@ private func readWindowLabels(_ request: Request) async throws -> ResponseOut {
 
     let limit = min(maxLabelsCap, max(1, request.maxLabels ?? maxLabelsCap))
     let accurate = request.accurate ?? false
-    let timeoutMs = min(accurate ? 2500 : 1000, max(50, request.timeoutMs ?? defaultTimeoutMs))
+    let timeoutMs = min(accurate || request.near != nil ? 2500 : 1000, max(50, request.timeoutMs ?? defaultTimeoutMs))
     let labels = try recognizeLabels(
         image: captured,
         windowFrame: frame,
         windowId: request.windowId,
         limit: limit,
         timeoutMs: timeoutMs,
-        accurate: accurate
+        accurate: accurate,
+        near: request.near?.rect.intersection(frame)
     )
     guard try frontWindow(request) == frame else { throw Refused.windowBinding }
     return ResponseOut(ok: true, windowId: request.windowId, count: labels.count, labels: labels)

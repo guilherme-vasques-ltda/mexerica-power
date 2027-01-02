@@ -18,6 +18,7 @@ const bridge = createMemorySettingsBridge({
   menuBar: true,
   cornerBrowser: true,
   windowWatch: true,
+  seesWindow: true,
   planningAi: { preference: 'fast', effective: { source: 'agent', fallback: 'no_approved' } },
   decision: { source: 'byok', consent: true, availability: 'missing_key' },
   liveConfig: {

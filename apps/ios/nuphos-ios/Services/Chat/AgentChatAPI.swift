@@ -54,12 +54,27 @@ enum AgentChatAPI {
     /// Sends one message from outside the chat screen: a notification reply.
     /// The server reads the history itself, queues behind a running turn, and
     /// keeps the turn going after this returns, so only the headers are awaited.
-    static func reply(token: String, teamId: String, sessionId: String, text: String) async throws {
+    /// iOS ends the app 30 seconds after a notification action, so the whole send
+    /// gets less: the caller still has time to say the reply was not sent.
+    static func reply(
+        token: String, teamId: String, sessionId: String, text: String, within limit: Duration = .seconds(25)
+    ) async throws {
         let message = ChatMessage(role: .user, parts: [.text(.init(text: text, state: .done))])
         let request = try chatRequest(token: token, body: .init(
             id: sessionId, teamId: teamId, messages: [message], streamId: UUID().uuidString.lowercased()))
-        let (bytes, response) = try await URLSession.shared.bytes(for: request)
-        bytes.task.cancel()
+        let response = try await withThrowingTaskGroup(of: URLResponse?.self) { group in
+            group.addTask {
+                let (bytes, response) = try await URLSession.shared.bytes(for: request)
+                bytes.task.cancel()
+                return response
+            }
+            group.addTask {
+                try await Task.sleep(for: limit)
+                throw URLError(.timedOut)
+            }
+            defer { group.cancelAll() }
+            return try await group.next() ?? nil
+        }
         guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
             throw NuphosAPI.Failure.invalidResponse
         }

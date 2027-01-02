@@ -106,7 +106,12 @@ test('a button of the pill opens the section of what it is about', async () => {
 })
 
 test('every setting is found by its own name, in whatever section it is', async () => {
-  const { all, found, look } = await mount({ enabled: true, menuBar: true, cornerBrowser: true })
+  const { all, found, look } = await mount({
+    enabled: true,
+    menuBar: true,
+    cornerBrowser: true,
+    seesWindow: true,
+  })
   const names = all('[role="switch"]').map((one) => one.getAttribute('aria-label') ?? '')
 
   assert.ok(names.length > 10)

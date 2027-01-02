@@ -3,11 +3,11 @@
 // files, which live outside this folder, so these components use `sky` until the keys are
 // merged there. It follows the same rules: the English text is the key, `{name}` marks a
 // placeholder, and a `|context` suffix only tells keys apart.
-import { locale } from '../../i18n/index.ts'
 import { launchText } from '../../../../../packages/skyberga/src/launch-copy.ts'
+import { locale } from '../../i18n/index.ts'
 import { englishText, fillText } from '../../i18n/languages.ts'
-import { pcPanel } from './pc.ts'
 
+import { ANSWER_LOCALES, ANSWER_PT_BR } from './copy.answer.ts'
 import { BAR_LOCALES, BAR_PT_BR } from './copy.bar.ts'
 import { CARD_LOCALES } from './copy.card.ts'
 import { CONTROL_LOCALES, CONTROL_PT_BR } from './copy.control.ts'
@@ -15,14 +15,13 @@ import { CROP_LOCALES } from './copy.crop.ts'
 import { DECISION_PROVIDERS_LOCALES, DECISION_PROVIDERS_PT_BR } from './copy.decision-providers.ts'
 import { ENGINE_LOCALES, ENGINE_PT_BR } from './copy.engine.ts'
 import { HUD_PT_BR } from './copy.hud.ts'
-import { LIVE_PT_BR } from './copy.live.ts'
 import { LIVE_ACT_LOCALES, LIVE_ACT_PT_BR } from './copy.live-act.ts'
 import { LIVE_AUDIO_LOCALES, LIVE_AUDIO_PT_BR } from './copy.live-audio.ts'
 import { LIVE_CAPTION_LOCALES, LIVE_CAPTION_PT_BR } from './copy.live-caption.ts'
-import { LOCK_LOCALES, LOCK_PT_BR } from './copy.lock.ts'
 import { LIVE_COST_LOCALES, LIVE_COST_PT_BR } from './copy.live-cost.ts'
-import { LIVE_PAUSE_LOCALES, LIVE_PAUSE_PT_BR } from './copy.live-pause.ts'
 import { LIVE_FREE_KEY_LOCALES, LIVE_FREE_KEY_PT_BR } from './copy.live-free-key.ts'
+import { LIVE_MODE_LOCALES } from './copy.live-mode-locales.ts'
+import { LIVE_PAUSE_LOCALES, LIVE_PAUSE_PT_BR } from './copy.live-pause.ts'
 import { LIVE_PROVIDERS_LOCALES, LIVE_PROVIDERS_PT_BR } from './copy.live-providers.ts'
 import { LIVE_SCREEN_LOCALES, LIVE_SCREEN_PT_BR } from './copy.live-screen.ts'
 import {
@@ -31,25 +30,27 @@ import {
   LIVE_VOICE_CONNECTION_STATE_EN,
   liveVoiceConnectionText,
 } from './copy.live-voice-connection.ts'
-import { ANSWER_LOCALES, ANSWER_PT_BR } from './copy.answer.ts'
-import { REPLY_LOCALES, REPLY_PT_BR } from './copy.reply.ts'
-import { OPEN_LOCALES, OPEN_PT_BR } from './copy.open.ts'
-import { POINT_PT_BR } from './copy.point.ts'
-import { POINT_HELP_LOCALES, POINT_HELP_PT_BR } from './copy.point-help.ts'
-import { LIVE_MODE_LOCALES } from './copy.live-mode-locales.ts'
+import { LIVE_PT_BR } from './copy.live.ts'
+import { LOCK_LOCALES, LOCK_PT_BR } from './copy.lock.ts'
 import { MODE_LOCALES } from './copy.modes.ts'
 import { NOTES_LOCALES, NOTES_PT_BR } from './copy.notes.ts'
 import { NUMBERS_LOCALES, NUMBERS_PT_BR } from './copy.numbers.ts'
+import { OPEN_LOCALES, OPEN_PT_BR } from './copy.open.ts'
 import { PANEL_LOCALES } from './copy.panel-locales.ts'
+import { POINT_HELP_LOCALES, POINT_HELP_PT_BR } from './copy.point-help.ts'
+import { POINT_PT_BR } from './copy.point.ts'
 import { QUICK_LOCALES, QUICK_PT_BR } from './copy.quick.ts'
+import { REPLY_LOCALES, REPLY_PT_BR } from './copy.reply.ts'
 import { RESULT_ACTION_LOCALES, RESULT_ACTION_PT_BR } from './copy.result-action.ts'
 import { RESULT_LOCALES, RESULT_PT_BR } from './copy.result.ts'
 import { SAVED_LOCALES, SAVED_PT_BR } from './copy.saved.ts'
 import { SECTIONS_LOCALES, SECTIONS_PT_BR } from './copy.sections.ts'
-import { SETTINGS_PT_BR } from './copy.settings.ts'
+import { SEEN_LOCALES, SEEN_PT_BR } from './copy.seen.ts'
 import { SETTINGS_LOCALES } from './copy.settings-locales.ts'
+import { SETTINGS_PT_BR } from './copy.settings.ts'
 import { V12_PT_BR } from './copy.v12.ts'
 import { V13_PT_BR } from './copy.v13.ts'
+import { pcPanel } from './pc.ts'
 
 import type { Locale } from '../../i18n/languages.ts'
 import type { QuickKey } from './copy.quick.ts'
@@ -85,6 +86,7 @@ export const SKY_PT_BR = {
   ...DECISION_PROVIDERS_PT_BR,
   ...BAR_PT_BR,
   ...NUMBERS_PT_BR,
+  ...SEEN_PT_BR,
   ...CONTROL_PT_BR,
   ...RESULT_ACTION_PT_BR,
   ...RESULT_PT_BR,
@@ -152,6 +154,7 @@ function translation(key: SkyKey, language: SkyLanguage): string {
     language === 'pt-BR' ? {} : SETTINGS_LOCALES[language],
     BAR_LOCALES[language],
     NUMBERS_LOCALES[language],
+    SEEN_LOCALES[language],
     POINT_HELP_LOCALES[language],
     CONTROL_LOCALES[language],
     RESULT_ACTION_LOCALES[language],
@@ -162,7 +165,7 @@ function translation(key: SkyKey, language: SkyLanguage): string {
     language === 'pt-BR' ? {} : PANEL_LOCALES[language],
     language === 'pt-BR' ? {} : LIVE_MODE_LOCALES[language],
   ] as Record<string, string>[])
-    if (Object.hasOwn(table, key)) return table[key]!
+    if (Object.hasOwn(table, key)) return table[key]
 
   return language === 'pt-BR' ? SKY_PT_BR[key] : englishText(key)
 }

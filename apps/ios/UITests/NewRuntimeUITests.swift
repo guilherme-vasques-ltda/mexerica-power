@@ -19,6 +19,10 @@ final class NewRuntimeUITests: XCTestCase {
         let fixture = URL(filePath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent()
             .appending(path: "tests/fixtures/\(responses).json")
+        return computers(at: fixture, language: language)
+    }
+
+    private func computers(at fixture: URL, language: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
         // `-page runtimes` opens the Runtimes page itself, which is what these check; the
         // home toolbar's own way in is #3433's.
@@ -90,6 +94,32 @@ final class NewRuntimeUITests: XCTestCase {
         XCTAssertTrue(text(app, "DeepSeek Harness · Preview").exists, "DeepSeek Harness is not marked a preview")
         XCTAssertTrue(text(app, "Pi · Preview").exists, "Pi is not marked a preview")
         XCTAssertTrue(text(app, "Cursor · Preview").exists, "Cursor is not marked a preview")
+    }
+
+    /// The same list on a computer that reports Windows, where three of them do not run.
+    func testAWindowsComputerIsNotOfferedMacAndLinuxOnlyRuntimes() throws {
+        let fixture = URL(filePath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent()
+            .appending(path: "tests/fixtures/new-runtime-responses.json")
+        var responses = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: fixture)) as? [String: Any])
+        responses["GET /agent/devices"] = ["status": 200, "body": ["devices": [
+            ["deviceId": "macbook", "label": "Office PC", "access": "owner", "online": true,
+             "platform": "win32", "metricsStatus": "offline", "metrics": NSNull()],
+        ]]]
+        let live = FileManager.default.temporaryDirectory.appending(path: "windows-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: live) }
+        try JSONSerialization.data(withJSONObject: responses).write(to: live)
+
+        let app = computers(at: live)
+        addRuntime(app, "macbook")
+        XCTAssertTrue(app.buttons["provider-pi"].waitForExistence(timeout: 15), "The New runtime list did not open")
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = "new-runtime-windows"
+        shot.lifetime = .keepAlways
+        add(shot)
+        for provider in ["cursor", "codebuddy", "minimax"] {
+            XCTAssertFalse(app.buttons["provider-\(provider)"].exists, "Windows is offered \(provider)")
+        }
     }
 
     func testANewRuntimeIsNamedThenTakenToItsSignIn() {

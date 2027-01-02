@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 605] -- Skyberga's features share the panel lifecycle. */
+/* eslint max-lines: ["error", 607] -- Skyberga's features share the panel lifecycle. */
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { BrowserWindow, dialog, globalShortcut, ipcMain, powerMonitor, session } from 'electron'
@@ -235,9 +235,10 @@ export function startSkyberga({
   serveAppAssets(panelProtocol)
   /** What the person chose, in Settings or in the menu bar. */
   const change = async (
-    { windowWatch, cornerBrowser, menuBar, ...patch }: SkybergaSettingsPatch,
+    { windowWatch, cornerBrowser, menuBar, seesWindow, ...patch }: SkybergaSettingsPatch,
     status?: JevKeyStatus,
   ) => {
+    if (seesWindow !== undefined) core.seenConsent.turn(seesWindow)
     if (windowWatch !== undefined) watch?.setting(windowWatch)
     if (cornerBrowser !== undefined) corner.setSetting(cornerBrowser)
     if (patch.enabled === false || patch.quick || patch.userApps) void core.ink.clear('session')
@@ -280,6 +281,7 @@ export function startSkyberga({
         ...watch?.settings(),
         ...corner.settings(),
         ...(menu && { menuBar: core.prefs.menuBar(core.account()) }),
+        ...(process.platform === 'darwin' && { seesWindow: core.seenConsent.on() }),
       }
 
       return { ...settings, decision: decision() }

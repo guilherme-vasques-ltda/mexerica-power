@@ -1,13 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { isPlanningPreference } from '../../../../../../packages/skyberga/src/planning-ai.ts'
 import {
   isJevSource,
   isMexericaKeyReuse,
   isOpenRouterDecisionModel,
-} from '../../../../../../packages/skyberga/src/v1.3.ts'
-import type {
-  DecisionConfig,
-  JevKeyStatus,
-  JevSource,
 } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import {
   validLivePatch,
@@ -31,6 +27,12 @@ import {
   reuseFields,
   validQuickPatch,
 } from '../../../../src/mexerica/skyberga/settings-shape.ts'
+
+import type {
+  DecisionConfig,
+  JevKeyStatus,
+  JevSource,
+} from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type {
   ConnectionTest,
   KeyPromptResult,
@@ -39,7 +41,6 @@ import type {
   SkybergaSettingsPatch,
   SkybergaSettingsState,
 } from '../../../../src/mexerica/skyberga/bridge.ts'
-import { isPlanningPreference } from '../../../../../../packages/skyberga/src/planning-ai.ts'
 
 export type {
   ConnectionTest,
@@ -81,7 +82,7 @@ export function withSessionConsent(
 }
 
 export function reuseFor({ source, consent }: DecisionConfig, settings: ReuseSettings) {
-  if (source !== 'gemini' && source !== 'openai') return undefined
+  if (source !== 'gemini' && source !== 'openai') return
   const projection = { source, consent, reuseMexericaKey: settings[reuseField[source]] }
 
   return isMexericaKeyReuse(projection) ? projection : undefined
@@ -157,6 +158,7 @@ export function isSettingsPatch(v: unknown): v is SkybergaSettingsPatch {
         'windowWatch',
         'cornerBrowser',
         'menuBar',
+        'seesWindow',
         'planningPreference',
         'userApps',
         'shortcuts',
@@ -183,6 +185,7 @@ export function isSettingsPatch(v: unknown): v is SkybergaSettingsPatch {
     'windowWatch',
     'cornerBrowser',
     'menuBar',
+    'seesWindow',
     'consent',
     ...reuseFields,
   ]) {

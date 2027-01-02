@@ -5,6 +5,7 @@ import { SettingsCard, SettingsRow } from '../voice/SettingsCard'
 import { sky } from './copy.ts'
 import { ProtectedApps } from './ProtectedApps'
 import { QuickRows } from './QuickRows'
+import { SwitchRow } from './SwitchRow'
 
 import type { ProtectedApp, SkybergaSettingsPatch, SkybergaSettingsState } from './bridge.ts'
 
@@ -41,6 +42,17 @@ export function PrivacySettings({
           control={<AlwaysOn />}
         />
         <SettingsRow label={sky('Stop at password fields')} control={<AlwaysOn />} />
+        {settings.seesWindow !== undefined && (
+          <SwitchRow
+            label={sky('Send a picture of the window to the AI')}
+            description={sky(
+              'When an item has no name, the AI of the conversation gets a picture of the window to find where to click. Passwords, banks and protected apps stay out. Mac only.',
+            )}
+            checked={settings.seesWindow}
+            off={off}
+            onChange={(seesWindow) => save({ seesWindow })}
+          />
+        )}
         <QuickRows only={['voiceLocalOnly']} settings={settings} disabled={off} onSave={save} />
       </SettingsCard>
       <div id="skyberga-protectedApps">
