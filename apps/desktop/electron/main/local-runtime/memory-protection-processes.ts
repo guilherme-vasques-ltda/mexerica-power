@@ -1,4 +1,3 @@
-// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Process tree target selection and termination for memory protection (> 90% and > 95%).
 // Positively identifies agent cores and MCP servers, verifies PID identity, and stops largest RSS first.
 
@@ -177,31 +176,6 @@ function collectProtected(
   }
 
   return protectedPids
-}
-
-/** Mexerica (MEP-2978): each conversation's agent process, by all the memory under it, largest first. */
-export function conversationsBySize<R extends RuntimeRoot>(
-  processes: readonly HostProcess[],
-  roots: readonly R[],
-): { root: R; pid: number }[] {
-  const { byPid, childrenByPid } = indexProcesses(processes)
-  const bytes = (pid: number) => {
-    const tree = new Set([pid])
-
-    addSubtree(pid, childrenByPid, tree)
-
-    return [...tree].reduce((sum, one) => sum + (byPid.get(one)?.rssBytes ?? 0), 0)
-  }
-
-  return roots
-    .flatMap((root) =>
-      (root.pid ? (childrenByPid.get(root.pid) ?? []) : []).map((pid) => ({
-        root,
-        pid,
-        size: bytes(pid),
-      })),
-    )
-    .toSorted((a, b) => b.size - a.size)
 }
 
 /** Picks non-core child and orphaned runtime processes, ordered largest RSS first. */
