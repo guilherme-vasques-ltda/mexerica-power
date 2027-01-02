@@ -285,7 +285,7 @@ function proofs() {
     const first = prove(
       'enter',
       { ...env, TEMP: usual, TMP: usual },
-      ['--times', '8', '--upgrade', over()],
+      ['--times', '12', '--upgrade', over()],
       'pi-installed-enter.ts',
     )
 

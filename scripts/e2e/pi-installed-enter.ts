@@ -115,6 +115,12 @@ try {
     const { page } = app
     const tab = page.getByRole('tab', { name: new RegExp('^' + where) })
 
+    // What's new can come back, as the app is killed: closed whenever it covers a click.
+    await page.addLocatorHandler(page.getByText(/^What's new in Mexerica/), async () => {
+      note('closed what is new')
+      await page.getByRole('button', { name: 'Close', exact: true }).last().click()
+    })
+
     await tab.waitFor({ timeout: 120_000 })
     const close_ = page.getByRole('button', { name: 'Close', exact: true })
 
@@ -166,9 +172,8 @@ try {
 
     return went || alone
   }
-  const round = async () => {
+  const round = async (times = Number(values.times)) => {
     const stayed = { Jobs: 0, Conversations: 0 }
-    const times = Number(values.times)
 
     for (let i = 0; i < times; i++) {
       if (!(await once('Jobs', 'Old talk', job))) stayed.Jobs++
@@ -189,7 +194,8 @@ try {
     )
   }
 
-  await round()
+  // The published app was measured already.
+  await round(values.upgrade ? 1 : undefined)
   if (values.upgrade) {
     await close(app)
     execSync(values.upgrade, { stdio: 'inherit' })
@@ -201,7 +207,8 @@ try {
       .last()
       .click({ timeout: 30_000 })
       .catch(() => note('nothing new to close'))
-    await sleep(3000)
+    // Long enough for the app to have written it down before it is killed.
+    await sleep(15_000)
     await round()
   }
 } catch (error) {
