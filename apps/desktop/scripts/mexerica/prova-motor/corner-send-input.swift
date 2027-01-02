@@ -4,6 +4,17 @@ import CoreGraphics
 import Foundation
 
 let arguments = CommandLine.arguments
+func attribute(_ node: AXUIElement, _ name: String) -> CFTypeRef? {
+    var value: CFTypeRef?
+    return AXUIElementCopyAttributeValue(node, name as CFString, &value) == .success ? value : nil
+}
+func find(_ node: AXUIElement, _ names: Set<String>, _ depth: Int) -> AXUIElement? {
+    if let title = attribute(node, kAXTitleAttribute) as? String, names.contains(title) { return node }
+    if depth == 0 { return nil }
+    let children = attribute(node, kAXChildrenAttribute) as? [AXUIElement] ?? []
+    return children.lazy.compactMap { find($0, names, depth - 1) }.first
+}
+
 if arguments.count == 4, arguments[1] == "click",
    let x = Double(arguments[2]), let y = Double(arguments[3]) {
     let point = CGPoint(x: x, y: y)
@@ -28,19 +39,14 @@ if arguments.count == 4, arguments[1] == "click",
             usleep(50_000)
         }
     }
+} else if arguments.count == 3, arguments[1] == "dock",
+          let dock = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.dock").first {
+    let element = AXUIElementCreateApplication(dock.processIdentifier)
+    guard let item = find(element, [arguments[2]], 6),
+          AXUIElementPerformAction(item, kAXPressAction as CFString) == .success else { exit(5) }
 } else if arguments.count == 2, arguments[1] == "reload-menu",
           let app = NSWorkspace.shared.frontmostApplication,
           app.bundleIdentifier == "computer.mexerica.desktop" {
-    func attribute(_ node: AXUIElement, _ name: String) -> CFTypeRef? {
-        var value: CFTypeRef?
-        return AXUIElementCopyAttributeValue(node, name as CFString, &value) == .success ? value : nil
-    }
-    func find(_ node: AXUIElement, _ names: Set<String>, _ depth: Int) -> AXUIElement? {
-        if let title = attribute(node, kAXTitleAttribute) as? String, names.contains(title) { return node }
-        if depth == 0 { return nil }
-        let children = attribute(node, kAXChildrenAttribute) as? [AXUIElement] ?? []
-        return children.lazy.compactMap { find($0, names, depth - 1) }.first
-    }
     let element = AXUIElementCreateApplication(app.processIdentifier)
     guard let raw = attribute(element, kAXMenuBarAttribute),
           CFGetTypeID(raw) == AXUIElementGetTypeID() else { exit(3) }
