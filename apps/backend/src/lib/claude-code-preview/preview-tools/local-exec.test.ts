@@ -319,6 +319,7 @@ test('stock without a shell or sandbox id is discoverable only for isolated comm
       await resolveAvailableLocalExecDevices(ctx, 'terminal', selection(['stock']), true),
     ).toEqual([])
     stockShell = true
+    stock.available = true
     await presence.put('u1', 'stock', {
       conn: 'c2',
       seenAt: 1,
