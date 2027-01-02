@@ -1027,18 +1027,18 @@ private final class PageLoads {
         return nil
     }
 
-    /// `there`: whether the page is at the address. `empty`: the one in front had no address yet, which only
+    /// `there`: whether the page is at the address. `empty`: one in front that had no address yet, which only
     /// a new one goes through.
-    func isNew(_ page: AXUIElement?, _ address: String, there: Bool, empty: Bool, opens: Bool) -> Bool {
+    func isNew(_ page: AXUIElement?, _ address: String, there: Bool, empty: AXUIElement?, opens: Bool) -> Bool {
         guard address == asked else { return false }
         listen()
         let known = first
         if there && first == nil { first = page }
         if opens {
-            shown = page
+            shown = page ?? empty
             return false
         }
-        if empty { startedEmpty = true }
+        if let empty, shown.map({ CFEqual($0, empty) }) != true { startedEmpty = true }
         guard let page, shown.map({ CFEqual($0, page) }) != true,
               startedEmpty || loaded.contains(where: { CFEqual($0, page) })
                 || (there && known.map { !CFEqual($0, page) } == true) else { return false }
@@ -1110,7 +1110,7 @@ func pageTakesExecution(_ url: URL) -> Bool {
 // The address comes from the browser itself (the window's document and each web area's URL). Nil when
 // it cannot be read, and the caller refuses the window.
 func browserPages(_ pid: pid_t, _ bounds: CGRect, _ areas: inout [(AXUIElement, String)],
-                  _ takesExecution: inout Bool, _ empty: inout Bool) -> [String]? {
+                  _ takesExecution: inout Bool, _ empty: inout AXUIElement?) -> [String]? {
     var met: [(AXUIElement, String)] = []
     var execution = false
     func read(_ item: AXUIElement, _ name: String) -> AnyObject? {
@@ -1147,7 +1147,7 @@ func browserPages(_ pid: pid_t, _ bounds: CGRect, _ areas: inout [(AXUIElement, 
                   let role = values[0] as? String else { return nil }
             if role == "AXWebArea" {
                 var address: AnyObject?
-                if AXUIElementCopyAttributeValue(item, kAXURLAttribute as CFString, &address) == .noValue { empty = true }
+                if AXUIElementCopyAttributeValue(item, kAXURLAttribute as CFString, &address) == .noValue { empty = item }
                 guard let page = origin(address) else { return nil }
                 found.append(page)
                 met.append((item, (address as? URL)?.absoluteString ?? address as? String ?? ""))
@@ -1321,7 +1321,8 @@ func surface(_ target: (Int32, Int)?, _ pageApps: String?,
     }) {
         let started = ProcessInfo.processInfo.systemUptime
         var areas: [(AXUIElement, String)] = []
-        var (takesExecution, empty) = (false, false)
+        var takesExecution = false
+        var empty: AXUIElement?
         let pages = browserPages(pid, CGRect(x: x, y: y, width: w, height: h), &areas, &takesExecution, &empty)
         let read = TabTrack.browsers.contains(bundle) ? areas : []
         let spot = "\(pid):\(process.startSeconds):\(process.startMicroseconds):\(id)"
@@ -1704,14 +1705,16 @@ if CommandLine.arguments.dropFirst().first == "--self-test" {
     precondition(!showsOnly(order, [(one, "https://a.example/?order=1#top")]))
     precondition(!showsOnly(order, [(one, order), (two, "https://a.example/")]))
     let (loads, unopened) = (PageLoads(), "no-app-opens:this")
-    func new(_ page: AXUIElement?, there: Bool = true, empty: Bool = false, opens: Bool = false) -> Bool {
+    func new(_ page: AXUIElement?, there: Bool = true, empty: AXUIElement? = nil, opens: Bool = false) -> Bool {
         loads.isNew(page, unopened, there: there, empty: empty, opens: opens)
     }
     loads.opens(unopened)
-    precondition(!new(one, empty: true, opens: true) && !new(one))
+    precondition(!new(nil, empty: one, opens: true) && !new(nil, empty: one) && !new(two, there: false))
+    loads.opens(unopened)
+    precondition(!new(one, opens: true) && !new(one))
     precondition(new(two) && !new(two, there: false))
-    precondition(!loads.isNew(two, order, there: true, empty: false, opens: false))
-    precondition(!new(nil, there: false, empty: true) && new(two, there: false) && !new(one))
+    precondition(!loads.isNew(two, order, there: true, empty: nil, opens: false))
+    precondition(!new(nil, there: false, empty: two) && new(two, there: false) && !new(one))
     let first = tabs.number([(one, "https://a.example/#1")], in: "w")
     precondition(first != nil && first == tabs.number([(AXUIElementCreateApplication(101), "https://a.example/#1")], in: "w"))
     var past = [first]
