@@ -5,6 +5,9 @@ import { errorHandler } from '@/lib/errors'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useAgentPlans } from '@/lib/test/doubles/agent-plans'
 import { useAuthMiddleware } from '@/lib/test/doubles/auth-middleware'
+import { useIdentity } from '@/lib/test/doubles/identity'
+
+useIdentity({ getTeamMembership: (async () => ({ role: 'EDITOR' })) as never })
 
 const VIEWER = '64b5f1c2e4b0a1d2c3e4f5a6'
 const OWNER = '64b5f1c2e4b0a1d2c3e4f5a7'
