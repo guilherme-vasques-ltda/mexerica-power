@@ -121,7 +121,7 @@ export class CuaHands {
 
     // The driver may meet an app that has just opened before the system can name it, and then keeps
     // it out for good. The app is one of those allowed, so another driver looks at it once.
-    if (result.isError && OUTSIDE.test(JSON.stringify(result.content)) && turn.allowed()) {
+    if (result.isError && JSON.stringify(result.content).includes('outside the capability manifest') && turn.allowed()) {
       await this.close()
       result = await this.send(turn, 'get_window_state', look)
     }
