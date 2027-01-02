@@ -4,7 +4,9 @@ import { usageTriesSpent } from '@/lib/agent/pending-message-types'
 import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence'
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
+import { MACHINE_MEMORY_FULL } from '@/mexerica/machine-memory/limit'
 
+import { OpenAbRpcError } from './acp-refusal-notice'
 import { withoutFailureNotice } from './codex-turn-failure'
 import { hostUpdateHint } from './host-minimum-version'
 import { agentHostAway } from './openab-acp-connect'
@@ -48,6 +50,10 @@ export const usageCutTurn = (error: unknown): boolean =>
 export const limitCutTurn = (error: unknown): boolean =>
   usageCutTurn(error) && usageNoticeResets(providerNotice(error) ?? '')
 
+/** Mexerica (MEP-2978): its computer ended this turn for lack of memory and keeps its session. */
+export const memoryCutTurn = (error: unknown): boolean =>
+  error instanceof OpenAbRpcError && error.kind === MACHINE_MEMORY_FULL
+
 /**
  * The provider's own 429, in the form each adapter reports it: Claude Code's `API Error: <status>`
  * and Codex's last retry status. Anchored, because a notice that merely quotes a 429 — an MCP
@@ -63,7 +69,7 @@ const PROVIDER_RATE_LIMIT =
  */
 const produced = new WeakSet<object>()
 
-const turnProduced = (error: unknown) =>
+export const turnProduced = (error: unknown) =>
   error !== null && typeof error === 'object' && produced.has(error)
 
 /** The errors of turns that wrote, sent, published or ran something before they failed. */

@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 840] -- One loop decides what each step may do next. */
+/* eslint max-lines: ["error", 848] -- One loop decides what each step may do next. */
 // Work in several steps across apps. It keeps what is left to do, waits out a pause, gives a slow
 // screen time to catch up and stops only when it is done or no longer knows what happened.
 import { randomUUID } from 'node:crypto'
@@ -693,7 +693,15 @@ export function createStepWork(deps: Deps) {
     if (sight?.event === 'plain' || sight?.event === 'editor') current.report.unsaved = true
     if (sight) shown = shownAfter(sight, current, safariForm(sight))
     const { report } = current
-    const { reason } = report.steps.at(-1) ?? {}
+    const last = report.steps.at(-1)
+    const { reason } = last ?? {}
+    const sought = last && current.steps[last.index]?.selector
+
+    if (ending === 'failed' && sought && (reason === 'target_changed' || reason === 'not_found')) {
+      const cause = told?.cause?.(sought.role, sought.redactedLabel)
+
+      if (cause) last.cause = cause
+    }
 
     // Told by the step itself: the Agent goes on from the panel, and nothing is missing.
     const named = report.steps.at(-2)?.askedName
