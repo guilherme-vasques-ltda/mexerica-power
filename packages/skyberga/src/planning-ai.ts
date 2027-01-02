@@ -23,13 +23,8 @@ export function readPlanningAi(value: unknown): PlanningAi | undefined {
 
   if (source === 'fast' && named && fallback === undefined) return { source, label }
   if (source !== 'agent' || (label !== undefined && !named)) return
-  if (
-    fallback !== undefined &&
-    fallback !== 'no_approved' &&
-    fallback !== 'consent' &&
-    fallback !== 'offline'
-  )
-    return
+  const knownFallback =
+    fallback === 'no_approved' || fallback === 'consent' || fallback === 'offline'
 
-  return { source, ...(named && { label }), ...(fallback && { fallback }) }
+  return { source, ...(named && { label }), ...(knownFallback && { fallback }) }
 }
