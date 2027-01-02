@@ -1,0 +1,180 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:8d853fe6c25a15e0fcbdd78edbf600fef60bcacc9c1d6690e6e68080ec754f17",
+  "claims": [
+    {
+      "id": "claim_d3181056b1984a10a6a2b4be51810332",
+      "statement": "Skyberga has one conversation per person, team and computer, kept single by a partial unique index on skybergaChat.deviceId.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/skyberga/chat.ts#L27-L48",
+          "version": "repo-lines-v1:sha256:0810f50f82621ad1c7cba0d72869a0a46f41c8c44e1ae61232aaeaeecbe1cf80:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIxMDAxODljMDA5MTZlZWRmMmZiZjgzOGRlYTJkZmYxZTM4ZGFjNzgyODMyNjllNTI4YzAzZWFhOTg5OWExNmUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE0ZjAxMzhlMzI4NmZjNWFjMzVkYTQxMDIzZjQ5ZDdkYjU2YzIwNDc2ZTA2MDI5NGE4ZWEyYjk2MjEzYTdlMGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjYzZWZmZWFlZGIwMDllZDZhMTg4Nzk5MDk4MWE0OWQ4NjBjZjQ5Y2UxNDM1ODY3NzdmZTA3MzkzZjE3NDI4ZDMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_ccfd291c46ac40e4ae21df481ef0a449",
+      "statement": "The Skyberga conversation starts with access to its own computer and to no connected account.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/skyberga/chat.ts#L55-L83",
+          "version": "repo-lines-v1:sha256:3ef3ed5e24b13ec55d4fff02dd7173e69d122820bbd42852e17ca0d153380471:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQyYTQ5NGMzMjVlMDRiNDY5YjE2Yzk1YzRkYTIyOTU1M2JhNWFkODk3OTFmYzgxYjQ1YWI5NjNiMjE2YWM1NGIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMxMmExYTM0ZTExODk0Yzg3OTEyNjllMjM0NmFlOTc5Yzc1YzMxMWNjMzE2ZThkNDIyNmI2NWJhMjhhNjA4NWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE5YjllOWQ2ZThiNDljYzRmMDg5ZjFiMTJkYzJmZDlhOTNkMjJiMmE2YzliMTUzYTAxMmFmZmYxZTU5Yjg2NDkifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_cccb0459023e4df7b49fa3af6138b0e7",
+      "statement": "Desktop asks the server for Skyberga's conversation through POST /teams/:teamId/skyberga/chat.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/own-chat.ts#L10-L46",
+          "version": "repo-lines-v1:sha256:a8b2da567ebba07959ff4af4b9809d25dec6a44ddc8ca127cac755db990c8800:eyJzZWxlY3RlZExpbmVDb3VudCI6MzcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUyNjgwMzQ0N2NmNTUzYmQzZGM0YTQ4OTNhZWE0MzgxNGFlNDBmNzViMmQzZDUyMTE3ZDUxZjdhMDU4OGUyZDQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBjNzVmZGY1ODJkOGUxMWZkNjg2N2RiODcyYjkzN2Y2OGFhMjdkYTM3NmFiZTdhMGY0Zjg0NDAyZTZlMWRmYTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjYzNGQzNmIwMzBiYzc1M2RjMWFiZmM2NDhmMWRkYTNkMTVjNjQzNTE4OTAwNDVlNGEyOGY5ZDhkODE5MGMzOWUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_5a373d731b5a43469274e03eca9f5d4b",
+      "statement": "The skyberga_steps tool takes at most 20 steps, and a step names a control by role and label.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/skyberga/steps-tool.ts#L16-L16",
+          "version": "repo-lines-v1:sha256:beaabdd0e5ea39d0aac7a39cee593b6145047d8c0659d1bfc86ebfa7cf3f06df:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYmVhYWJkZDBlNWVhMzlkMGFhYzdhMzljZWU1OTNiNjE0NTA0N2Q4YzA2NTlkMWJmYzg2ZWJmYTdjZjNmMDZkZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYmVhYWJkZDBlNWVhMzlkMGFhYzdhMzljZWU1OTNiNjE0NTA0N2Q4YzA2NTlkMWJmYzg2ZWJmYTdjZjNmMDZkZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjM5NDMzZTRmMmE3Y2VmMGZhZDY4OWM3ZTFkN2VhMjI1NDE1MDM1YzEyNzE5OWMyNWU3MmZjYjU1MjM3YzNkYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzg4MzFhZmQ1YTA0M2QxNjZlMzU4MThiZDc1MGIyZGQ4MjhhNTViMTljMDc3Y2JjNzNiYTQ5Y2U1N2Y4ZDA5ZCJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/skyberga/steps-tool.ts#L24-L68",
+          "version": "repo-lines-v1:sha256:5a4f45006adb8c0e3dc7f4eb04bcb73018a257e0b6389b021f86e58336080b66:eyJzZWxlY3RlZExpbmVDb3VudCI6NDUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlmYjBmNjA5NzI1MTM2NjlmMjg4YzAyNzdhNWM5ODM2NzU3ZWQ4NWMwMTFmYmE0NGU2ZDg0MDgwNjBhMWE5YTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhhMmExMzM1OTNiMDA4MmVlMmQ5Y2U1MDQwMGY3ODMyN2ViZTU4Mzk0NjZhOTNhZDM5YjAwZTZiMjA5MDk3YmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjllMTgxMDQwYTM1NWQ1Nzk2OWM5NzVkYjA5M2ZhNDYzNzZlZDBkYTEyZTQ0YjU2Y2Q1Njk2Nzc3ZDE3OGE5YzciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI3MzZhOGYzZTgwODAxMDU5NDFlOWM0OWU5MThjZWI4OTIzNmU5ZWU0ZjVmODI0MTI0OTIzZmQyZTQ0ZGE5NmEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_42901eeab4d94ef7bc62640dcf3cb928",
+      "statement": "Each request resolves the person's own computer again, checks team membership and goes through the device link; grants in tool arguments are not accepted.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/skyberga/wiring.ts#L58-L100",
+          "version": "repo-lines-v1:sha256:af6fc1e366c3e9d3ad516fcd932fb288cde28e2a7e0fa319a3b4d47c192339db:eyJzZWxlY3RlZExpbmVDb3VudCI6NDMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ2ZjRiYTc5OTE2YmJhNmZiMjgzYjZkMmJmOGJiZmI1MjcwMWVhNTQzZTQ1MjRjOTQ3YzMwMDc2NDA3MDI3NzIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJlMTQ1MGMxZTkyYTk2YTE2NzE1NDJmNzllNjJmMGRkNjU1ZDdjM2UyMGFhZTI0NGRkMThmMmZjNDAzZDliNDIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgyMTBhNWI4NzM4MmQ1ZjE5NTY5MDg0M2M4Mzg4MzI5ZjEwMzE0NjI0Y2ExYjQ1NGU2YzQ3OTRmNTgwMWE3M2IifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_b3fbafeaab794eff8441e9f946d91154",
+      "statement": "A steps call that carries only the work id asks about earlier work and can start nothing.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/skyberga/steps-request.ts#L5-L15",
+          "version": "repo-lines-v1:sha256:12c1d811c7499ed9b594ecd720d76dac4a0c12cd6290298bad6cfc9ce6a374d1:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJmYmFiNGM4M2JjMGZlMjY5ZWUzYjcwODcxY2FjZGEyNzEyNjMxMGQ1YWRhZjkwODIxMTc4Njg1OTQyYmI3ZTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFiMjY0NzM3ZDFlMGFjYzExYTY3MTcwZjI5MWRiMzE1OWVmZGE2MjNjYWRmZmZlZDBlNDQ1OTdhMDU3NmVjNTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_bdec6b4a496f4a248abbf3d83e8abc1f",
+      "statement": "work.ts is the only pause: quick commands, Live, the browser and step lists ask it before each step, and the grant from before a pause is refused.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/work.ts#L2-L3",
+          "version": "repo-lines-v1:sha256:480a37a008a0d455e73cb41258688565079f19d2fd32f7a87c776b95236e96d6:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzc5NDc3YTc4N2U4NmQxMjRhNzEzMjQ0ZDUzMTY2NjY4ZmY1ZmNlZjg3MWVlMjIyMzcxMmVkM2QxYTZjMzkzYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTcwNTgyYzEzOGIwOGI5NjgwZGZhNGQ1YTA2OWFmNDFmMjAxZTZmM2U3MzU4N2NiY2U2NWEzNGRhNWIyNmI0OSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjEsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWFkYjM3NWE5ZjQxMWNkZDFhOGZmZTIxOWVhNzZiZDhkZWQ5OTVjYjYxOWI1NzZiOTExNzI5ZmFlODAyNDM1YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZmM5ZjcxMjBhMzBjMjIxZGJjNTFhY2NkNmI1MGVkODM2MzNkMTczYWVlNTFkMTk5ZTNmM2E4YjZjYWJmYWUwNSJ9"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/work.ts#L18-L25",
+          "version": "repo-lines-v1:sha256:1cfe597eb1b19f742d5063bc7fc0419e2352dd84cd9fe42b40d7f7c1e3736822:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTBlNDVhODFjOTU4ZTk3NGNmNjMzMTg0YTFkYWQ3MWQyNTZlYTEzNWY1N2ZlMDI1MGEwOTkxMTVjZWNiZDkwMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjcwZTU1MTQyZDM2MmUwZWNiMjVjN2UwYjU4MTYxNzEzMTFhMjNkNTYxNmRkYTkyNjU2ZGFmZTdmZGEzYmNmMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDEyYzBlNmNiODcxMTg0ZjA4MTk1MGFlM2E0MzQyNDhiOTcxYThjOTQ2NDhlNTQ5NTgxZTIyOTQ0ZGY1ZjBmNiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_9164c6881965438ba48f677100b4297e",
+      "statement": "Work paused only by a lost connection continues when it returns, and a step that may have gone out is not repeated.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/work.ts#L169-L182",
+          "version": "repo-lines-v1:sha256:09169e3fd8d90fa30e98866fa98d0ebb7cfcd4c2750f6b37d4c2edaf488270a7:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM5Y2JiYzY1NDY5ZGIxY2EyODQyZWZkOTdkZjdlZTJjZTZjYzE1NzE0ODJkMDFhMThiNzkwYTEwYzdjNTEwZjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFmMGNkYjk3MmE3YmZiN2VkMjQ2ZjlmZjY3MjM4NWU1NWY0OTY4ZmMxMTA0M2RjNWI2ODRkNTFkZmEzMWRiY2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFjZTliZjA1MDVhYTY2Yzg2ZDhmZDYyMjVjMGE2OTlmNGY0Njg4MDVkODIzZTVhMjI4MWE3YjhiMGVlMGQ3Y2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg4M2E0ODhiZDM1MTEzNjNkNWRlZDE1NWY0ZDdmNjgzN2M4MmU5ZWFiZjAxM2I5MjE4ZWJmYWU3OTI1ZGEwZTcifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_f3b1678d027c4aa8968661d6f4ab8e04",
+      "statement": "Sending, deleting and paying wait for a yes to that question for 60 seconds, and no answer is a no.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/hold.ts#L2-L14",
+          "version": "repo-lines-v1:sha256:73002b1174ca8a8e219914c7307a12841d96949d614833fe6f12fe53be305409:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJmMDhlMzg1MTU4ZDM3OWQ2YmFhN2Y0ODg4OTk4Y2M2MmFhMjVjMzkyYWVkZjA2MGQ3ZmZjNGIxOGFhZWY2NDciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZiNmE2MmU5ZGM5YzQ5ZjUwZGY2MDQ5NWQ5N2ZlZTc3YTkxNDRiMDVlMjhkZDg1MmJkMzZlOThmNzM5NGVmYTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjoxLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlhZGIzNzVhOWY0MTFjZGQxYThmZmUyMTllYTc2YmQ4ZGVkOTk1Y2I2MTliNTc2YjkxMTcyOWZhZTgwMjQzNWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFhYzVlZWYwMjgzMTc1NzU4NTg2YTk3MGFjMDM5OGE4YWU4ZmYzMzlmYTFlZTNmM2UxZGZlMTRlZTcxYmRmOGMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_3613203b57564b5ab8d517b25db7aaa5",
+      "statement": "A fixed lock recognizes password fields, the Vault and payments from the raw local facts, and no setting turns it off.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/confirm-policy.ts#L1-L4",
+          "version": "repo-lines-v1:sha256:481b834e8a2c1d3b5f4dfd0e333c28624bbbe958a4f655687df56008f0c899c3:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTFkMzc3ODUzNDE0NDI2NTEzZjdmOWQ0YzQ4ZDg2ODA5ZWEzNjMxMDA0MzU1N2FkZTY3MTM0NDRlNjU4NzEzMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiM2UxYjNjYmI0ZWNiZTg5YTgzM2EwODlkYjNlOGQxYzU5YzVhYWU5YzM5NzNlZDhmNWQ3ZjMyODM0OWYyZDIwOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiN2EyYjkxYmFkMTkxN2JhNTIwYzk0MDQzNGVkNjFmMmIzMDFhYjUzMjc4NWE2MzgzMmVhY2YzOGM5NmVhZWFiOSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_8ab9e24ba3f74837b66a9e9bd06745ed",
+      "statement": "While a session that acts is open, Skyberga's own tools run without a card and other tools that control the same screen are turned down.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/skyberga/session-permission.ts#L2-L5",
+          "version": "repo-lines-v1:sha256:26946bf28d08fee4c5a8466f9fa4246dcf3863bc52c52f06424e86d83db97bab:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWUwODdkNzVhZjZlNzkyYzdiMjQ5NDAyNjU2MzFiZTIxNzI5YjZhMzE0ZDMyNjQ2Y2IxYzdjOGRhNmE0MDQ3MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjJmNGVlZTYyMjJhNzVkNjYwNzhhYWUxNTFjZDc3ZDhiZDkxZDVmZmQ3OTkyZjM1Njk2ZTk5M2QxODY3ZGUzMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjEsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWFkYjM3NWE5ZjQxMWNkZDFhOGZmZTIxOWVhNzZiZDhkZWQ5OTVjYjYxOWI1NzZiOTExNzI5ZmFlODAyNDM1YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZWNhNDQ4YzA3ZjVmZjc3OWMyMDAzNDhlMjFlODQxZWM5YjI4NjBjMjIwYjljMzQwY2FmNDFkYjQzMmZhMjY3OCJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/skyberga/session-permission.ts#L15-L33",
+          "version": "repo-lines-v1:sha256:b786baf2cc9a81ecc9709d7b77b514880275201aaaf510b658abafc0805c450b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4MmZjMDc3ZmMyZjc4OTYwMzAyNTM0ZGY3MjNhYjQwMTNkZjJhNDMzZmY0MGFkYmFiOTM0ZjJkMGVmNDc4N2IiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMDhkOWI2ZDI0MGUxNTQ0ZDBiZWU5YzI1ZDA3YmE3NTEwZGQ5MzAxNDUwOGNkYzk1ZTRkYTM2ZmNkMWVkZjUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjUyY2NhZjg5MjU4OGMyZGE3YzViZDljMzQxZDk1MWMyNTc4ZGJmNmJmODUzNzY4YTIwMmI3YWY4ZTg5Mzc4Y2IiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjllZDI4ZDllN2ZhNzcyMGExMGU0OGY5YTA0MTQxNjQ0NzYzNWE1ZWU0MWVjZjk2NTRlYjc3ZWJiNTJiNjNlYzQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_d07580e2ee044f67ac75b438264933ca",
+      "statement": "Saved requests and app notes are kept in one file per account, sealed by the system's key store; without one nothing is saved.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/saved/store.ts#L2-L13",
+          "version": "repo-lines-v1:sha256:a8583c6be43145d9e1d796cbf241faab009c11f29ae96f0476ea9bdd4723f1a4:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY0NGQ1NGZkYzE4NjA4OGYyYTcyNzJkMGU1YWNhM2ZlMWUxMWQxYzhkZWFkNGU5YTljYWYxNGM0NmNmZWMxYjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhkZTNiNWQ1Yzc0NjZiMGYyMzAyZGQxYzJiNThiNzFkY2FjYjM1YzcwZmRjN2MxMjQwM2IwY2QwMDI1NWY4MjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjoxLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlhZGIzNzVhOWY0MTFjZGQxYThmZmUyMTllYTc2YmQ4ZGVkOTk1Y2I2MTliNTc2YjkxMTcyOWZhZTgwMjQzNWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImYzMjFjYzQyZTBmYjI4OWVhY2I1MTQxYjM5YzVjM2U1MDJhYmJmYjEyZjUxY2U4ZjM2MTZkYjBhOGJhY2FmN2MifQ"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/notes/store.ts",
+          "version": "repo-file-v1:sha256:ad27dd3db793723ae9b7562d3411742918046ab7c8e53bf57c82372ce867a52f"
+        }
+      ]
+    },
+    {
+      "id": "claim_d481a721fe5a4921bb6c95877e6e2a62",
+      "statement": "On the server Skyberga and Live are on by default, while the planning AI choice and the WebRTC voice connection are off.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/config/mexerica-skyberga.ts#L16-L24",
+          "version": "repo-lines-v1:sha256:4219d81d32b5957c2450c67902236524d8bfe4c4fe01045b015a5d333ce82d07:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmQ5NzMzNmYxYTY0MWIzZGIzZWFmYzEyODA1NmU3NTA0ZjVkODAzY2NjNjc5MzY1NjMyMjJkYTBiZjM0OTdmZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzRkOTk2YzlmNzFkNWY2NzFlZTBjN2Q0ODUzYjkwYmJmMDE4MTNhYjA1ZTkxNjAyNGQwYmRhYTc5NTgzMjYyNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjY3YmM4NGVkOThlM2M0Mzc5Y2M1MTNlMjU2MTIwNjRlMmQ5NGNhZjg4NjBhMzgwMzk2Njg1YWExYjhhYzk2OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZWU3MDdlNWM0ZTFkZDdhOWYzZDgxMzgzNzViMjVmMzZkMzRmNmYwYWI2NjBkY2I4MzhiNjQxNTM2ZDQzYjdjNyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_df0e2f5b4456402e9ed497eb8f3d5793",
+      "statement": "The Desktop panel is available on macOS; Windows and Linux X11 need an explicit environment variable.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/entry.ts#L7-L20",
+          "version": "repo-lines-v1:sha256:1be3f0faa2b7f114a58258e66aa140b41b6c809fc4a5ae73b2774a68be11497c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU1ZjQ2NjBlNTYzNmJmYTBmZjAxYzJmOTgxMTRhNDkzMGM2NTZlMTM0Yzk3NWU0ODM4ZjNmZmVhZmIxMTY0MDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxNjc0NjU0N2E2OWE3ZGNmNzc3N2I1N2YwYTgyZmQxNGQyYTZmYzhiY2IyMmVmZWIxM2U1MzQyYWViYWQzMmEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk4MWUxNWI3MWYxNGI1ZDllMWI2ODYzNDU3NzA4M2MxZjUzMDIzOWUxNTZkMDk3OTI1OTgwNmVlOTNjYjUzZjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk1OWEzYzg0OWU3NmZiNWE5MmY2ZmRmOTdiNTk4ZjliNTNkZjIyZjQ1YWJkZTY0MDVlMjU4NDYzZDlkMzBlNDEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_e29cb930582c4ebca4d7a83321af81ea",
+      "statement": "Decision call records are kept in mexerica_skyberga_jev_usage, and the lease of a voice connection in Redis with an expiry.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/team-data/skyberga-data.ts#L7-L16",
+          "version": "repo-lines-v1:sha256:367c627d27113297ecdf8a916a068413cef686e9bf074a44194c789eb96bc53d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc0MjlhZmU0OWRmOWNkODc3N2YwNWI4NzU1NjliNjhhYmMzMDNkNGQ1M2IxN2E5ZWQ5Mzg2ZDBmM2ZmNTQwZGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI3NWY3NmU2MDI5MGQ5YjJlNThmMDFhN2I0OTMxMTBmNTI0NTM5MjRkZWM5NzZhZWJkNGNiNTAyNzdiNzBkMDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNkNWUyNzFmMDYxM2UyZjBlZjkxNzg4Y2Y4N2YzNGFlZjM3MzZhOWQ0Zjk0ZDdlODY1MDY0NGRhYzFkNjI5YWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjllY2VmY2FjZWU3MTI5M2QwOGMwMmQ4NTdkOGVjZGI3OTUxNmE4NWFhMmRmNzFjNTYwYWU1ZWZkOTNjNDE3NDUifQ"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/skyberga/voice-vault-store.ts#L13-L24",
+          "version": "repo-lines-v1:sha256:c645e67286f1a95e60d61fc6db045ab243a230958b8f63b36f99350a55bf1c88:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNkZmEwYmU0YTAzNDc5YTM1Yzg5MjE2OGE0MDc2NDY3N2NhMWZkNmZmYmQzYmIwMTYwNzczNzlhMjFjMzE1NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc5YzU1MjlhN2Y1YWI1NTI2NjM5ODc1ODlmMTllNzAwZWJmYjVkOWNkZjkyNDEyMzMyMjVjMWEyZmZkOThhY2MiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE4NWM0NDZjYTZmMWFkMTUxOWJjYmUxM2ZjYjA2YTkzM2I2YzJhYzkyZmEyNjRkNGZlYzA4NTBhZDE1ZjNiMzEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY1MWQyMTM3NjdmMmE5NWRhNmNhZmFiMjg4NmM3MThlZmFkYjYyODQzZjlkYzk5NGY5N2EwM2E3MDFkNjI4YjkifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2027-01-02T03:47:46.318Z"
+  }
+}
