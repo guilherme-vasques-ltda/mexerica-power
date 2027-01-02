@@ -11,7 +11,7 @@ import type { Locator, Page } from 'playwright-core'
 const RAIL = '[data-app-rail]'
 /** What the app says when something broke, whatever the screen. */
 const BROKEN =
-  /Renderer crash recovery|Something went wrong|could not be shown|Request failed|Item not found|is(?: not|n’t) available on this server|\bundefined\b|\[object Object\]/iu
+  /Renderer crash recovery|Something went wrong|could not be shown|Request failed|Could(?:n[’']t| not) load|Item not found|is(?: not|n’t) available on this server|\bundefined\b|\[object Object\]/iu
 /** These open a menu, a search or another window over the screen rather than a screen. */
 const NOT_A_SCREEN = /^(Search|Skyberga)/u
 
