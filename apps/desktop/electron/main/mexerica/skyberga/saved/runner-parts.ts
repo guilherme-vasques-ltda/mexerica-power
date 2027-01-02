@@ -24,6 +24,7 @@ const REASONS: Partial<Record<NonNullable<StepReport['reason']>, StopReason>> = 
   locked: 'yours',
   effect_unknown: 'yours',
   protected_app: 'yours',
+  macos_asks: 'yours',
   show_mode: 'mode',
   act_only: 'mode',
   actions_disabled: 'mode',
