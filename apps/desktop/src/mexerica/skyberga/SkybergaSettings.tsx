@@ -17,6 +17,7 @@ import { JevSource } from './JevSource'
 import { InstalledSettings } from './installed-settings.ts'
 import { desktopFeatures } from '../../../../../packages/skyberga/src/release.ts'
 import { EngineCard } from './EngineCard'
+import { ChromePageSettings } from './ChromePageSetup'
 import { LiveSettings } from './LiveSettings'
 import { NotesList } from './notes/NotesList'
 import { ProtectedApps } from './ProtectedApps'
@@ -228,6 +229,7 @@ export function SkybergaSettings({ bridge, saved: requests, notes, initial }: Se
             }
           />
         )}
+        {bridge.chromePages && <ChromePageSettings chrome={bridge.chromePages} disabled={off} />}
       </SettingsCard>
       {bridge.engine && <EngineCard engine={bridge.engine} />}
       <Shortcuts settings={settings} off={off} save={save} />
