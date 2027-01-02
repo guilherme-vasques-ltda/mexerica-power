@@ -12,14 +12,21 @@ import { ownAiAnswerLater } from '@/mexerica/own-ai-answer'
 
 import { callableAgent } from '../agents/members'
 
+import { reposForBots } from '../schema'
+
 import { holdTalk, sharedProject } from './access'
 import { senderAi, talkAiDeps } from './ai'
 import { talkPrompt, talkSystem } from './context'
+import { PROJECT_FILES_MARK, projectFilesPermit } from './files'
 import { PROJECT_SEAT, talkMessageId, talkMessages, talkRuns } from './store'
 
 import type { TalkScope } from './access'
 import type { TalkAiDeps } from './ai'
 import type { TalkMessageDoc, TalkRunDoc, TalkRunState } from './store'
+import type { ProjectDoc } from '../schema'
+import type { AgentConversation } from '@/lib/agent/db/shared'
+
+type Agent = AgentConversation | null
 
 const ANSWER_MS = 4 * 60_000
 const ANSWER_CHARS = 16_000
@@ -48,6 +55,21 @@ async function finish({ _id, attempt }: TalkRunDoc, state: TalkRunState) {
     { _id, attempt, state: 'running' },
     { $set: { state, updatedAt: new Date() } },
   )
+}
+
+/** An answer is everyone's to load, so a picture from outside stays a link. */
+const withoutImages = (text: string) => text.replaceAll('![', '[')
+
+/** Only a project with repositories for its Agents has files to offer. */
+async function filesFor(scope: TalkScope, run: TalkRunDoc, project: ProjectDoc, agent: Agent) {
+  if (!reposForBots(project.repos).length) return undefined
+
+  return {
+    mark: PROJECT_FILES_MARK,
+    key: `${scope.teamId}/${scope.projectId}`,
+    system: await talkSystem(project, agent, true),
+    permit: projectFilesPermit(async () => (await standing(scope, run))?.project ?? null),
+  }
 }
 
 /** Whether this try may still go on, and the cited Agent as it stands now. */
@@ -87,7 +109,7 @@ async function copy(
   suspect: boolean,
 ) {
   const now = await standing(scope, run)
-  const text = withoutPaths((await redactSecrets(answer)).redacted).trim()
+  const text = withoutImages(withoutPaths((await redactSecrets(answer)).redacted)).trim()
 
   if (!now || !text) return finish(run, 'failed')
   await withTransaction(async (session) => {
@@ -139,6 +161,7 @@ async function answerRun(scope: TalkScope, run: TalkRunDoc, deps: TalkRunDeps) {
       endpoint: ai.endpoint,
       ...(ai.model ? { model: ai.model } : {}),
       system: await talkSystem(before.project, before.agent),
+      files: await filesFor(scope, run, before.project, before.agent),
       scope: { teamId: scope.teamId, sessionId },
       about: before.agent?.sessionId,
       ready: async () => Boolean(await standing(scope, run)),
