@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 659] -- Keep interruption and input cleanup under one executor owner. */
+/* eslint max-lines: ["error", 691] -- Keep interruption and input cleanup under one executor owner. */
 import {
   isActionIntent,
   isExecutionMode,
@@ -8,6 +8,8 @@ import {
 } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import { createRequire } from 'node:module'
 import { cuaInputCleanup } from '../../local-runtime/cua-input-cleanup.ts'
+import { chromePageDispatch, dispatchObservedPageClick } from './chrome-page-dispatch.ts'
+import type { MarkPageClick } from './chrome-page-dispatch.ts'
 
 import { bindSkybergaInputGuard, dispatchWithInputGuard } from './input-guard.ts'
 import { isPutBack, isWindowInput, keyOf } from './live-keys.ts'
@@ -72,6 +74,7 @@ type Options = Omit<
       signal: AbortSignal,
     ) => Promise<Dispatch | null> | Dispatch | null
     prepareDispatch: (observation: Observation, signal: AbortSignal) => Promise<Dispatch | null>
+    markPageClick?: MarkPageClick
     /** Prepare one closed Quick input for the admitted front window. The closure does the write. */
     prepareQuickInput?: (
       input: WindowInput | PutBackInput,
@@ -92,6 +95,8 @@ export function createSkybergaRuntime(options: Options) {
   const connected = () => !disposed && !disconnected && options.connected()
   let binding: ReturnType<typeof bindSkybergaInputGuard> | undefined
   let activeExecutor: { child: Child; step?: Dispatch } | undefined
+  const pageDispatch = chromePageDispatch()
+  const occupied = () => Boolean(activeExecutor) || pageDispatch.busy()
   const inputCleanup = options.inputCleanup ?? cuaInputCleanup
   const stoppedExecutors = new WeakMap<Child, Promise<boolean>>()
   const surfaceReads = new Set<string>()
@@ -163,12 +168,17 @@ export function createSkybergaRuntime(options: Options) {
   }
 
   /** Without the browser: a step that could not be confirmed keeps the page it was working on. */
-  const settle = () => (activeExecutor?.step ? interruptDriver() : Promise.resolve(true))
+  const settle = () =>
+    pageDispatch.busy()
+      ? pageDispatch.interrupt()
+      : activeExecutor?.step
+        ? interruptDriver()
+        : Promise.resolve(true)
 
   async function interrupt(): Promise<boolean> {
     const driver = interruptDriver()
     const browser = options.interruptBrowser?.() ?? Promise.resolve(true)
-    const results = await Promise.allSettled([driver, browser])
+    const results = await Promise.allSettled([driver, browser, pageDispatch.interrupt()])
 
     return results.every((result) => result.status === 'fulfilled' && result.value)
   }
@@ -187,6 +197,7 @@ export function createSkybergaRuntime(options: Options) {
 
   async function recover(signal: AbortSignal): Promise<boolean> {
     if (!(await inputCleanup.recover()) || signal.aborted || !connected()) return false
+    if (pageDispatch.busy() && !(await pageDispatch.interrupt())) return false
 
     if (options.interruptBrowser && !(await options.interruptBrowser())) return false
     if (signal.aborted) return false
@@ -257,13 +268,30 @@ export function createSkybergaRuntime(options: Options) {
     show: options.show,
     async dispatch(observed, signal, beforeWrite) {
       const watchdog = guard
+      const available = () => connected() && !inputCleanup.blocked
 
-      if (!watchdog || signal.aborted || !connected() || inputCleanup.blocked)
-        return 'not_dispatched'
+      if (!watchdog || signal.aborted || !available()) return 'not_dispatched'
+      if (observed.pageClick)
+        return dispatchObservedPageClick(
+          pageDispatch,
+          observed,
+          watchdog,
+          {
+            mark: options.markPageClick,
+            beforeWrite,
+            allowed: () =>
+              !activeExecutor &&
+              watchdog === guard &&
+              available() &&
+              options.grantAllowed(observed.intent.grant),
+          },
+          signal,
+        )
+      if (pageDispatch.busy()) return 'not_dispatched'
       const pending = await options.prepareDispatch(observed, signal)
 
       if (!pending) return 'not_dispatched'
-      if (signal.aborted || watchdog !== guard || !watchdog.isAvailable() || activeExecutor) {
+      if (signal.aborted || watchdog !== guard || !watchdog.isAvailable() || occupied()) {
         pending.discard()
 
         return 'not_dispatched'
@@ -341,14 +369,14 @@ export function createSkybergaRuntime(options: Options) {
             const watchdog = guard
             const grant = controller.grant()
 
-            if (!watchdog || !grant || grant.mode !== 'act' || activeExecutor || signal.aborted)
+            if (!watchdog || !grant || grant.mode !== 'act' || occupied() || signal.aborted)
               return null
             const pending = await options.prepareProtectedPaste!(text, target, signal)
 
             if (!pending) return null
             const eventTag = pending.eventTag
 
-            if (eventTag === undefined || activeExecutor || signal.aborted) {
+            if (eventTag === undefined || occupied() || signal.aborted) {
               pending.discard()
 
               return null
@@ -518,10 +546,10 @@ export function createSkybergaRuntime(options: Options) {
     const fits =
       input.action === 'put_back' ? grant.mode === 'act' && isPutBack(input) : isWindowInput(input)
 
-    if (!options.prepareQuickInput || !watchdog || activeExecutor || !fits) return 'refused'
+    if (!options.prepareQuickInput || !watchdog || occupied() || !fits) return 'refused'
     // Every look below waits, so what may change meanwhile is read again after each one.
     if (controller.sharedInput.active() || !(await allowed())) return 'refused'
-    if (controller.sharedInput.active() || activeExecutor) return 'refused'
+    if (controller.sharedInput.active() || occupied()) return 'refused'
     const clearPrevious = controller.clearOnNextInput()
     const keys = keyOf(input)
     const record = (certain: boolean) => keys && gate.recordKey(keys, target, certain, behind)
@@ -530,7 +558,7 @@ export function createSkybergaRuntime(options: Options) {
     if (!pending) return 'refused'
     const eventTag = pending.eventTag
 
-    if (eventTag === undefined || !(await allowed()) || activeExecutor) {
+    if (eventTag === undefined || !(await allowed()) || occupied()) {
       pending.discard()
 
       return 'refused'
@@ -619,6 +647,7 @@ export function createSkybergaRuntime(options: Options) {
     /** Invoke for every scoped legacy route before its adapter writes or starts a process. */
     dispatchLegacy<T>(request: unknown, send: (admitted: LegacyRequest, signal: AbortSignal) => T) {
       if (!isLegacyRequest(request)) return { gate: denied }
+      if (pageDispatch.busy()) return { gate: busy }
       const exact = structuredClone(request)
       const result = checkLegacy(exact)
       const signal = controller.signalFor(exact.grant)

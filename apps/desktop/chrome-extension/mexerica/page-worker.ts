@@ -1,4 +1,4 @@
-import { isRecord } from '../../shared/mexerica/chrome-wire-values.ts'
+import { isRecord, opaque } from '../../shared/mexerica/chrome-wire-values.ts'
 import { PAGE_DISCOVERY, pageRequestFrom } from '../../shared/mexerica/skyberga-chrome-wire.ts'
 import { chrome } from '../chrome-api.ts'
 import { pageAddress } from './page-address.ts'
@@ -6,6 +6,10 @@ import { pageFrames } from './page-frames.ts'
 
 import type { pairChromePage } from './page-link.ts'
 import type { ChromePageScope } from '../../shared/mexerica/skyberga-chrome-permission.ts'
+
+declare const __SKYBERGA_CHROME_WRITE__: boolean
+
+const writes = typeof __SKYBERGA_CHROME_WRITE__ !== 'undefined' && __SKYBERGA_CHROME_WRITE__
 
 type Link = NonNullable<Awaited<ReturnType<typeof pairChromePage>>>
 type Lease = NonNullable<Awaited<ReturnType<ReturnType<typeof pageAddress>>>>
@@ -24,12 +28,12 @@ export function createChromePageWorker(
   const loaded = new Set<string>()
   const ended = new Set<string>()
 
-  async function send(job: Active, phase: string, marker?: string) {
+  async function send(job: Active, phase: string, marker?: string, ref?: string) {
     const { origin, tabId, documentId } = job.lease.address
 
     return chrome.tabs.sendMessage(
       tabId,
-      { type: 'skyberga-page', request: job.request, origin, phase, marker },
+      { type: 'skyberga-page', request: job.request, origin, phase, marker, ref },
       {
         documentId,
       },
@@ -42,8 +46,14 @@ export function createChromePageWorker(
     active = undefined
     if (job) {
       ended.add(job.request)
-      void send(job, 'release').catch(() => {})
+
+      return send(job, 'release').then(
+        (result) => isRecord(result) && result.ok === true,
+        () => false,
+      )
     }
+
+    return Promise.resolve(true)
   }
 
   chrome.runtime.onMessage.addListener((raw, sender) => {
@@ -59,7 +69,7 @@ export function createChromePageWorker(
       sender.tab?.id === job.lease.address.tabId &&
       sender.documentId === job.lease.address.documentId
     )
-      release()
+      void release()
   })
 
   async function current(job: Active, signal: AbortSignal) {
@@ -78,18 +88,18 @@ export function createChromePageWorker(
     const command = await job.verify(raw)
 
     if (!command || !isRecord(command.data) || signal.aborted || active !== job) return null
-    const { phase, marker } = command.data
+    const { phase, marker, ref } = command.data
 
     if (phase === 'release') {
-      release()
-
-      return { command, result: { ok: true } }
+      return { command, result: { ok: await release() } }
     }
-    if (phase !== 'mark' && phase !== 'confirm' && phase !== 'controls') return null
+    const writing = writes && (phase === 'target' || phase === 'click') && opaque(ref)
+
+    if (!writing && phase !== 'mark' && phase !== 'confirm' && phase !== 'controls') return null
     if (!(await current(job, signal))) return { command, result: { ok: false } }
     const { tabId, documentId, origin } = job.lease.address
 
-    if (phase === 'controls') {
+    if (phase === 'controls' || writing) {
       const frames = await chrome.webNavigation.getAllFrames({ tabId })
 
       if (!(await current(job, signal))) return { command, result: { ok: false } }
@@ -113,7 +123,12 @@ export function createChromePageWorker(
         return { command, result: { ok: false } }
       loaded.add(documentId)
     }
-    const result = await send(job, phase, typeof marker === 'string' ? marker : undefined)
+    const result = await send(
+      job,
+      phase,
+      typeof marker === 'string' ? marker : undefined,
+      typeof ref === 'string' ? ref : undefined,
+    )
 
     return { command, result: (await current(job, signal)) ? result : { ok: false } }
   }
@@ -139,6 +154,23 @@ export function createChromePageWorker(
       const command = await link.verifier({ request, ...PAGE_DISCOVERY })(wire)
 
       if (
+        writes &&
+        command &&
+        !signal.aborted &&
+        isRecord(command.data) &&
+        command.data.phase === 'revoke' &&
+        opaque(command.data.work)
+      ) {
+        const work = command.data.work
+
+        ended.add(work)
+        const stopped = active?.request !== work || (await release())
+
+        await link.answer(command, { ok: stopped }, signal)
+
+        return
+      }
+      if (
         !command ||
         !isRecord(command.data) ||
         command.data.phase !== 'discover' ||
@@ -154,7 +186,7 @@ export function createChromePageWorker(
       }
       if (job?.request === request) {
         if (job.scope !== scope || !(await current(job, signal))) {
-          release()
+          void release()
           await link.answer(command, null, signal)
 
           return
@@ -164,7 +196,7 @@ export function createChromePageWorker(
 
         return
       }
-      release()
+      await release()
       const lease = await address()
 
       if (

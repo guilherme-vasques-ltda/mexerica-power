@@ -5,7 +5,7 @@ import {
   signPageMessage,
 } from '../../shared/mexerica/skyberga-chrome-wire.ts'
 import { isRecord, opaque } from '../../shared/mexerica/chrome-wire-values.ts'
-import { post } from '../bridge-http.ts'
+import { BridgeResponseError, post } from '../bridge-http.ts'
 
 import type { PageCryptoKey, PageWireScope } from '../../shared/mexerica/skyberga-chrome-wire.ts'
 
@@ -74,7 +74,12 @@ export async function pairChromePage(
       const wire = await signPageMessage(keys.privateKey, { ...command, kind: 'result', data })
 
       if (!paired || abort.aborted) return false
-      await request(port, 'page/answer', wire, credential, abort)
+      try {
+        await request(port, 'page/answer', wire, credential, abort)
+      } catch (error) {
+        if (error instanceof BridgeResponseError && error.status === 409) return false
+        throw error
+      }
 
       return paired
     },

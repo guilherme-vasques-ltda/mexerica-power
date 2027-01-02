@@ -102,6 +102,42 @@ test('arming names the window being written in, so the person can cut that step 
   }
 })
 
+test('a Chrome write needs a fresh Mac guard answer for the same scope and no current lock', async () => {
+  const f = fixture()
+  const signal = new AbortController().signal
+
+  try {
+    const count = f.commands.length
+
+    assert.equal(await f.guard.pageWriteCheck(scope, signal, 'win32'), false)
+    assert.equal(f.commands.length, count)
+    f.health(true, false)
+    const ready = f.guard.pageWriteCheck(scope, signal, 'darwin')
+    const { op, sessionId, generation } = f.commands.at(-1)!
+
+    assert.deepEqual({ op, sessionId, generation }, { op: 'pageWriteCheck', ...scope })
+    f.ack(true)
+    assert.equal(await ready, true)
+    for (const [secure, human] of [
+      [true, false],
+      [false, true],
+    ] as const) {
+      f.health(true, false)
+      const checked = f.guard.pageWriteCheck(scope, signal, 'darwin')
+
+      f.health(true, secure, human)
+      f.ack(true)
+      assert.equal(await checked, false)
+    }
+    const lost = f.guard.pageWriteCheck(scope, signal, 'darwin')
+
+    f.pipe.emit('exit')
+    assert.equal(await lost, false)
+  } finally {
+    f.guard.close()
+  }
+})
+
 test('old events cannot revoke a new generation and gesture frames must match the current scope', () => {
   const f = fixture()
 
