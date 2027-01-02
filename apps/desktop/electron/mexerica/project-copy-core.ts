@@ -46,7 +46,9 @@ async function git(root: string, args: string[], input?: string): Promise<Buffer
       },
     )
 
-    child.stdin?.end(input ?? '')
+    // Git may end before it reads its input: how it ended says whether it worked, not this write.
+    child.stdin?.on('error', () => {})
+    child.stdin?.end(input)
   })
 }
 

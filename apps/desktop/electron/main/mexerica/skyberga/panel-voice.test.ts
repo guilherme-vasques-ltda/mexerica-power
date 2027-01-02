@@ -422,7 +422,7 @@ test('the wake word sends what comes after it, and the rest is thrown away', asy
   f.voice.refresh()
   await settle()
   assert.equal(f.starts[0]?.continuous, true)
-  assert.deepEqual(f.starts[0]?.hints, ['Skyberga'])
+  assert.deepEqual(f.starts[0]?.hints, ['Skyberga', 'Berga', 'Ei Berga', 'Hey Berga'])
   assert.deepEqual(f.shown, [{ type: 'wake', on: true }])
   f.say({ type: 'final', text: 'vamos almoçar' })
   await settle()
@@ -720,7 +720,10 @@ test('the words the person chose go after the name, and a change reaches the ope
   await settle()
   assert.deepEqual(
     f.starts.map(({ hints }) => hints),
-    [['Skyberga'], ['Skyberga', 'Mexerica', 'Zé do Pão']],
+    [
+      ['Skyberga', 'Berga', 'Ei Berga', 'Hey Berga'],
+      ['Skyberga', 'Berga', 'Ei Berga', 'Hey Berga', 'Mexerica', 'Zé do Pão'],
+    ],
   )
   assert.equal(f.state.open, true)
   f.voice.changed()
