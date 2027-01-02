@@ -5,7 +5,9 @@ import { createTemporaryGuest } from './guest.ts'
 import { createCornerLease } from './lease.ts'
 import { localControl } from './local-controls.ts'
 import { inspectCornerPage } from './page-state.ts'
+import { cornerSendConfirmation } from './send/confirmation.ts'
 import { createCornerWindow } from './window.ts'
+import { isCornerResult } from '../../../../../shared/mexerica/skyberga-corner.ts'
 import type {
   CornerBrowserAction,
   CornerBrowserState,
@@ -48,6 +50,19 @@ export async function openCornerSession(options: Options) {
   let previousResult: CornerBrowserState | undefined
   let saving: ReturnType<typeof setTimeout> | undefined
   let touched = false
+  const send =
+    guest.sending &&
+    cornerSendConfirmation({
+      page,
+      session: guest.session,
+      network: guest.sending,
+      owner,
+      scope: options.scope,
+      show(next) {
+        if (isCornerResult(next)) lease.stop()
+        show(next)
+      },
+    })
 
   function save() {
     clearTimeout(saving)
@@ -74,13 +89,15 @@ export async function openCornerSession(options: Options) {
   }
 
   function stop() {
-    if (state.mode === 'stopped' || state.mode === 'done') return close()
+    if (send?.running()) return send.cancel()
+    if (isCornerResult(state)) return close()
     lease.stop()
     page.stop()
     show({ mode: 'stopped', result: options.stoppedText, canOpenPage: !page.isDestroyed() })
   }
 
   function pause() {
+    if (send?.running()) return send.cancel()
     if (state.mode !== 'working') return
     lease.pause()
     show({ mode: 'paused' })
@@ -108,12 +125,16 @@ export async function openCornerSession(options: Options) {
           state.mode !== 'handoff'
         )
           return
-        if (action.type === 'open-page' && state.mode !== 'done' && state.mode !== 'stopped') return
+        if (
+          action.type === 'open-page' &&
+          (!isCornerResult(state) || !(await (send?.openPage() ?? true)))
+        )
+          return
         lease.take()
         expanded = true
         manualDocument = documentGeneration
         manualLoginHost = state.mode === 'login' ? host : undefined
-        previousResult = state.mode === 'stopped' || state.mode === 'done' ? state : undefined
+        previousResult = isCornerResult(state) ? state : undefined
 
         return show({ mode: 'manual' })
       case 'resume':
@@ -144,7 +165,7 @@ export async function openCornerSession(options: Options) {
         return
       }
       case 'answer':
-        return
+        return send?.answer(action.id, action.yes)
       case 'copy':
         if (state.mode === 'done') await clipboard.writeText(state.result)
     }
@@ -198,7 +219,11 @@ export async function openCornerSession(options: Options) {
     powerMonitor.off('lock-screen', close)
     powerMonitor.off('suspend', close)
   })
-  page.on('did-start-navigation', () => lease.changePage())
+  page.on('did-start-navigation', (navigation) => {
+    if (send?.isCapturing(navigation.url)) return
+    send?.cancel()
+    lease.changePage()
+  })
   page.on('did-navigate', (_event, url) => {
     documentGeneration++
     host = webDestination(url)?.hostname ?? ''
@@ -217,7 +242,9 @@ export async function openCornerSession(options: Options) {
   }
   const initial = lease.grant()
 
-  if (
+  if (await send?.recover(start).catch(() => false)) {
+    lease.stop()
+  } else if (
     initial &&
     (await inspectCornerPage(page, initial.current, false)).kind === 'credential' &&
     initial.current()
@@ -230,14 +257,16 @@ export async function openCornerSession(options: Options) {
     close,
     closed: owner,
     handoff() {
+      if (send?.running()) return
       if (state.mode !== 'working' && state.mode !== 'paused') return
       lease.pause()
       show({ mode: 'handoff' })
     },
+    send: (label: string) => send?.ask(label, lease.grant()?.current ?? (() => false)) ?? false,
     async control(command: Parameters<typeof localControl>[1]) {
       const grant = lease.grant()
 
-      return grant ? localControl(page, command, grant.current) : false
+      return grant && !send?.running() ? localControl(page, command, grant.current) : false
     },
     async clear() {
       close()
@@ -249,7 +278,7 @@ export async function openCornerSession(options: Options) {
     async read() {
       const grant = lease.grant()
 
-      if (!grant) return null
+      if (!grant || send?.running()) return null
       const result = await inspectCornerPage(page, grant.current, true)
 
       if (!grant.current()) return null

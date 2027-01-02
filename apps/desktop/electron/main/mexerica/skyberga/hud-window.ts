@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 317] -- One window, with every way it is shown and placed. */
+/* eslint max-lines: ["error", 319] -- One window, with every way it is shown and placed. */
 import { createRequire } from 'node:module'
 import { isAbsolute } from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
@@ -309,6 +309,8 @@ export function createSkybergaHudWindow(
     screensChanged() {
       if (!win.isDestroyed()) placed(bar?.refresh() ?? false)
     },
+    /** To the screen in use, right before it is shown. */
+    comesUp: () => placed(bar?.comesUp() ?? false),
     // ScreenCaptureKit adapters must exclude this CGWindowID from their capture filter.
     captureExclusion,
     approvalFocused: (ticketId: string) =>

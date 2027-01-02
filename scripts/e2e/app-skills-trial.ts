@@ -125,10 +125,12 @@ export async function tryTheSkill(
       await dialog.getByText('Answer A').waitFor()
     })
   })
-  await step('The result, and that this AI does not say how much was used', async () => {
+  await step('The result, and that the use could not be measured', async () => {
     await page.getByText('With the skill: 3 of 3 right').waitFor()
     await page.getByText('Without it: 0 of 3').waitFor()
-    await page.getByText('does not say how much was used.').scrollIntoViewIfNeeded()
+    await page
+      .getByText('It was not possible to measure how much this test used.')
+      .scrollIntoViewIfNeeded()
   })
   await step('See the answers again, now with the sides', async () => {
     await page.getByRole('button', { name: 'See answers' }).click()

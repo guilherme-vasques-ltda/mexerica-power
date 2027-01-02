@@ -9,6 +9,7 @@ import { logEvent } from '@/lib/observability'
 
 import { BRAND_NAME } from '../brand'
 import { ownerDmTurn } from '../memory-control/owner-dm-turn'
+import { signedInOwnerDmTurn } from '../notebooks/turn'
 import { REPORT_CARD } from '../turn-cards/kept'
 
 import { maskReportText } from './mask'
@@ -66,7 +67,9 @@ export async function proposeReport(
   const typedHere = ctx.turnOrigin !== 'trigger' && ctx.turnHuman !== false
 
   // What the owner writes in the Agent's own chat reaches it as a trigger.
-  if (!typedHere && !(await (deps.ownerPost ?? ownerDmTurn)(ctx)))
+  const ownerPost = deps.ownerPost ?? (args.source === 'dev' ? signedInOwnerDmTurn : ownerDmTurn)
+
+  if (!typedHere && !(await ownerPost(ctx)))
     return toolError('Reports are sent only from a live chat with the person, never on your own.')
   const title = text(args, 'title')
   const description = text(args, 'description')
