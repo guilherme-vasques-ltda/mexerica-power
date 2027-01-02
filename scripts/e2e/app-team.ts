@@ -1,8 +1,7 @@
 // Mexerica: what a person does with the team in the installed app: its menu, a skill, a connector, the second step.
 import { openSettings } from './app-areas-steps.ts'
-import { must } from './binding-access-scenarios.ts'
 import { Authenticator } from './mfa-fixture.ts'
-import { openConnectors, openFromSearch } from './ui.ts'
+import { openConnectors } from './ui.ts'
 import { until } from './wikis-app-open.ts'
 
 import type { AreaContext } from './app-areas-steps.ts'
@@ -37,9 +36,13 @@ export async function skillsArea({ app, step }: AreaContext) {
   const { page } = app
   const row = page.getByRole('main').getByRole('row').filter({ hasText: 'e2e-receipt' })
 
-  await step('Open the skills of the team', async () => {
-    await openFromSearch(page, 'Team settings')
-    await page.getByRole('button', { name: 'Skills', exact: true }).first().click()
+  await step('Look for the skills in Settings and open them', async () => {
+    await openSettings(app)
+    await page.getByRole('searchbox', { name: 'Search settings' }).fill('Skills')
+    await page
+      .getByRole('button', { name: /^Skills/u })
+      .first()
+      .click()
     await row.waitFor()
   })
   await step('Press a skill anywhere on its line: it opens', async () => {
@@ -62,19 +65,25 @@ export async function connectorArea({ app, server, step }: AreaContext) {
     await catalog.getByRole('button', { name: /^Open Custom MCP server(?: ·|$)/u }).click()
     await form.waitFor()
   })
-  await step('Type its name and address and save: it answers', async () => {
-    await form.getByRole('textbox').first().fill('estoque')
+  await step('Give it a name with a space: the app says what is wrong with the name', async () => {
+    await form.getByRole('textbox').first().fill('Meu estoque')
     await form.getByRole('textbox').nth(1).fill(server.orders.url)
     await form.getByRole('button', { name: 'Save', exact: true }).click()
-    await form.waitFor({ state: 'hidden' })
-    await saved.waitFor()
-    must(
-      (await saved.getByText('Connection test failed', { exact: true }).count()) === 0,
-      'the connector to answer',
-    )
+    await page
+      .getByText(/^Name: start with/u)
+      .first()
+      .waitFor()
+  })
+  await step('Correct the name and save: it answers', async () => {
+    await form.getByRole('textbox').first().fill('estoque')
+    await form.getByRole('button', { name: 'Save', exact: true }).click()
+    await saved
+      .getByText(/^Connected/u)
+      .first()
+      .waitFor()
   })
   await step('It is in the list', async () => {
-    await saved.getByText('Close', { exact: true }).click()
+    await saved.getByRole('button', { name: 'Done', exact: true }).click()
     await page.getByRole('button', { name: 'Open estoque', exact: true }).waitFor()
   })
 }
@@ -83,12 +92,11 @@ export async function twoStepArea({ app, server, step }: AreaContext) {
   const { page } = app
   const turn = page.getByRole('switch', { name: 'Two-step verification' })
   const code = page.locator('input[placeholder="000000"]')
-  let phone: Authenticator
 
   await step('Open Settings, Security and turn on the second step', async () => {
     await openSettings(app)
     await page.getByRole('radio', { name: 'Complete', exact: true }).click()
-    await page.getByRole('button', { name: 'Privacy & security', exact: true }).click()
+    await page.getByRole('button', { name: 'Privacy and security', exact: true }).click()
     await page
       .getByRole('button', { name: /^Security/u })
       .first()
@@ -99,11 +107,23 @@ export async function twoStepArea({ app, server, step }: AreaContext) {
   await step('Type the code of the authenticator app: it is on', async () => {
     const key = await page.locator('p.select-all').innerText()
 
-    phone = new Authenticator(key.replaceAll(/\s/gu, ''))
+    const phone = new Authenticator(key.replaceAll(/\s/gu, ''))
+
     await code.fill(await phone.code())
     await page.getByText('Two-factor authentication is on').first().waitFor()
     const kept = async () => ((await server.as('GET', '/auth/mfa')).body as Json).enabled === true
 
     await until('the server to keep it on', kept, 10_000)
+  })
+  await step('Press Add a passkey: the app waits for the browser, or says why not', async () => {
+    await page
+      .getByRole('button', { name: /done|saved/iu })
+      .first()
+      .click()
+    await page.getByRole('button', { name: 'Add a passkey', exact: true }).click()
+    await page
+      .getByText(/Waiting for the browser|Could not add the passkey/u)
+      .first()
+      .waitFor({ timeout: 10_000 })
   })
 }

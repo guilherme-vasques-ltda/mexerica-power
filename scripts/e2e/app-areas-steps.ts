@@ -1,9 +1,10 @@
 // Mexerica: what app-areas.ts does in each area, by the names a person reads on screen.
 import {
-  approvalArea,
   attachmentsArea,
   commandsArea,
+  connectAccountArea,
   CONVERSATION_ANSWERS,
+  failedAnswerArea,
   passwordArea,
 } from './app-conversation.ts'
 import { AGENT } from './app-names.ts'
@@ -207,7 +208,8 @@ export const AREAS: Area[] = [
   { id: 'chat', run: chatArea },
   { id: 'commands', run: commandsArea },
   { id: 'attachments', run: attachmentsArea },
-  { id: 'approval', run: approvalArea },
+  { id: 'failed-answer', run: failedAnswerArea },
+  { id: 'connect-account', run: connectAccountArea },
   { id: 'password', run: passwordArea },
   { id: 'jobs', run: jobsArea },
   { id: 'team-menu', run: teamMenuArea },

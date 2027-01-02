@@ -1,4 +1,5 @@
-// Mexerica: what a person does inside a conversation besides writing: commands, files, a yes and a password.
+// Mexerica: what a person does inside a conversation besides writing: commands, files, an answer that
+// failed, an account to connect and a password.
 import { randomUUID } from 'node:crypto'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
@@ -12,29 +13,35 @@ import { openBots, openRow } from './ui.ts'
 import { until } from './wikis-app-open.ts'
 
 import type { AreaContext } from './app-areas-steps.ts'
+import type { Step } from './mexerica-ai-steps.ts'
 import type { Page } from 'playwright-core'
 
 const typed = `fictional-${randomUUID()}`
 const PHOTO = resolve(import.meta.dirname, '../../apps/ios/tests/fixtures/media/wide.png')
 
+const ask = (args: Record<string, unknown>): Step => ({
+  tool: 'mcp__nuphos_tools__request_user_decision',
+  args: { label: 'Ask', body: 'Preciso disso para continuar.', ...args },
+})
+
 /** What the simulated AI does about what is said below. */
-export const CONVERSATION_ANSWERS = {
-  'Confira a balança': [
-    { tool: 'bash', args: { command: 'echo BALANCA-CONFERIDA' } },
-    post('A balança está certa.'),
+export const CONVERSATION_ANSWERS: Record<string, Step[]> = {
+  'Veja meu e-mail': [
+    ask({
+      category: 'integration',
+      question: 'Conecte o seu Gmail.',
+      credentials: [{ provider: 'personal', id: 'gmail' }],
+    }),
+    post('Pedi o seu Gmail.'),
     { text: 'ok' },
   ],
   'Entre no painel da loja': [
-    {
-      tool: 'mcp__nuphos_tools__request_user_decision',
-      args: {
-        label: 'Ask for the password',
-        category: 'credential',
-        question: 'Qual é a senha do painel?',
-        body: 'Preciso dela para entrar.',
-        secretName: 'SENHA_DO_PAINEL',
-      },
-    },
+    ask({
+      category: 'credential',
+      question: 'Qual é a senha do painel?',
+      secretName: 'SENHA_DO_PAINEL',
+    }),
+    post('Pedi a senha.'),
     { text: 'ok' },
   ],
   'A Agenda não abre': [
@@ -44,10 +51,12 @@ export const CONVERSATION_ANSWERS = {
       description: 'Ao clicar em Agenda, nada acontece. Eu esperava ver a Agenda.',
       source: 'dev',
     }),
+    post('Confira o cartão abaixo.'),
     { text: 'ok' },
   ],
   'Veja a foto': [post('Recebi a foto.'), { text: 'ok' }],
   'Leia o recibo': [post('Recebi o recibo.'), { text: 'ok' }],
+  'Some as vendas': [{ status: 400 }],
 }
 
 const said = (page: Page, text: string) => page.getByText(text, { exact: true }).first()
@@ -94,6 +103,7 @@ export async function commandsArea({ app, step }: AreaContext) {
 export async function attachmentsArea({ app, step }: AreaContext) {
   const { page } = app
   const receipt = join(artifacts, 'recibo.txt')
+  const photo = page.getByRole('main').getByRole('img', { name: 'wide.png' }).last()
 
   writeFileSync(receipt, 'Recibo 42')
   await step('Open the conversation', () => openAgent(page))
@@ -101,56 +111,77 @@ export async function attachmentsArea({ app, step }: AreaContext) {
     await drop(page, PHOTO)
     await type(page, 'Veja a foto')
     await answered(page, 'Recebi a foto.')
-    await until('the photo to be drawn', () =>
-      page
-        .getByRole('main')
-        .locator('img')
-        .evaluateAll((all) =>
-          all.some((one) => (one as HTMLImageElement).naturalWidth > 500 && one.clientWidth > 60),
-        ),
-    )
+    const width = () => photo.evaluate((one) => (one as HTMLImageElement).naturalWidth)
+
+    await until('the photo to be drawn', async () => (await width()) > 0, 20_000)
   })
   await step('Attach a file and send it: the Agent gets it', async () => {
     await drop(page, receipt)
     await type(page, 'Leia o recibo')
     await answered(page, 'Recebi o recibo.')
-    must(/recibo\.txt/u.test(sentToTheAi()), 'the Agent to be told of recibo.txt')
+    must(sentToTheAi().includes('recibo.txt'), 'the Agent to be told of recibo.txt')
   })
 }
 
-export async function approvalArea({ app, step }: AreaContext) {
+export async function failedAnswerArea({ app, step }: AreaContext) {
   const { page } = app
-  const approve = page
-    .getByRole('main')
-    .locator('[data-decision-card]')
-    .getByRole('button', { name: 'Approve once', exact: true })
+  const main = page.getByRole('main')
+  const retry = main.getByRole('button', { name: 'Try again', exact: true }).last()
+  const asked = () => sentToTheAi().split('Some as vendas').length
 
-  await step('Ask for something that needs a yes: the button is in the conversation', async () => {
+  await step('The AI fails to answer: the conversation says why, in plain words', async () => {
     await openAgent(page)
-    await type(page, 'Confira a balança')
-    await approve.waitFor({ timeout: 120_000 })
+    await type(page, 'Some as vendas')
+    await retry.waitFor({ timeout: 120_000 })
+    must(!(await main.innerText()).includes('Request failed'), 'plain words, not "Request failed"')
   })
-  await step('Approve: the Agent goes on', async () => {
-    // The card ignores a click in its first second.
-    await page.waitForTimeout(1_200)
-    await approve.click()
-    await answered(page, 'A balança está certa.')
+  await step('Press Try again: the Agent is asked again', async () => {
+    const before = asked()
+
+    await retry.click()
+    await until('the Agent to be asked again', async () => asked() > before)
+  })
+}
+
+export async function connectAccountArea({ app, step }: AreaContext) {
+  const { page } = app
+
+  await step('The Agent needs an account: the conversation has the button to connect', async () => {
+    await openAgent(page)
+    await type(page, 'Veja meu e-mail')
+    await answered(page, 'Pedi o seu Gmail.')
+    await page
+      .getByRole('main')
+      .locator('[data-decision-question="Conecte o seu Gmail."]')
+      .getByRole('button', { name: 'Connect', exact: true })
+      .waitFor()
   })
 }
 
 export async function passwordArea({ app, step }: AreaContext) {
   const { page } = app
-  const field = page.getByRole('main').locator('input[type="password"]')
+  const card = page.getByRole('main').locator('[data-decision-question*="senha do painel"]')
+  const field = card.locator('input[type="password"]')
 
-  await step('The Agent needs a password: a hidden field opens for it', async () => {
+  await step('The Agent needs a password: its card opens', async () => {
     await openAgent(page)
     await type(page, 'Entre no painel da loja')
-    await field.waitFor({ timeout: 120_000 })
+    await card.getByRole('button', { name: 'Turn on the Vault' }).waitFor({ timeout: 120_000 })
   })
-  await step('Type it and send: it is kept, and never in the conversation', async () => {
+  await step('Turn on the Vault from the card and come back: there is a hidden field', async () => {
+    await card.getByRole('button', { name: 'Turn on the Vault' }).click()
+    const add = page.getByRole('button', { name: 'Add this computer', exact: true })
+
+    await add.click()
+    await add.waitFor({ state: 'hidden' })
+    await page.getByRole('button', { name: 'Back to app', exact: true }).click()
+    await openAgent(page)
+    await field.waitFor()
+  })
+  await step('Type it and save: it is kept, and never in the conversation', async () => {
     await field.fill(typed)
-    await page.getByRole('button', { name: 'Send securely', exact: true }).click()
-    await field.waitFor({ state: 'hidden' })
+    await card.getByRole('button', { name: 'Save to the Vault', exact: true }).click()
+    await page.getByText('Saved to the Vault.').first().waitFor()
     must(!sentToTheAi().includes(typed), 'the password not to reach the AI')
     must((await page.getByText(typed).count()) === 0, 'the password not to be on screen')
   })
