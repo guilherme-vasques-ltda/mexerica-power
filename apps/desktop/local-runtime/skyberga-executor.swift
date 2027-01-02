@@ -63,6 +63,8 @@ private struct Request: Decodable {
     let amount: Double?
     let hold: Bool?
     var chosen: Chosen?
+    /// The item of a menu is pressed only while it is the one marked in the menu that is open.
+    var marked: Bool?
 }
 
 private struct Bounds: Decodable {
@@ -859,18 +861,24 @@ private func menuName(_ text: String) -> String {
         .folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: nil)
 }
 
+/// The item marked in the open menu, when the names on the way to it are those of `path` and no
+/// other item beside it goes by its name. A menu that closed meanwhile is not opened again.
+private func markedItem(_ pid: pid_t, _ path: String) -> AXUIElement? {
+    let folded = { (way: String) in way.split(separator: ">").map { menuName(String($0)) } }
+    guard let open = markedInMenu(pid), let item = open.item, folded(open.way) == folded(path),
+          attr(item, kAXEnabledAttribute) as? Bool != false,
+          (attr(item, kAXChildrenAttribute) as? [AXUIElement] ?? []).isEmpty,
+          let name = attr(item, kAXTitleAttribute) as? String, let menu = element(attr(item, kAXParentAttribute)),
+          let beside = attr(menu, kAXChildrenAttribute) as? [AXUIElement],
+          beside.filter({ menuName(attr($0, kAXTitleAttribute) as? String ?? "") == menuName(name) }).count == 1
+    else { return nil }
+    return item
+}
+
 /// One item of the app's menu bar by the names on the way to it. The first menu is the system's, with
-/// Force Quit, Restart and Log Out, and stays out. A way that starts with an empty name is of a menu
-/// that does not hang from the bar: only the item marked in it right now, by those same names.
-private func menuItem(_ app: AXUIElement, _ path: String, _ pid: pid_t) -> AXUIElement? {
+/// Force Quit, Restart and Log Out, and stays out.
+private func menuItem(_ app: AXUIElement, _ path: String) -> AXUIElement? {
     let names = path.split(separator: ">").map { menuName(String($0)) }
-    if names.first == "" {
-        guard let open = markedInMenu(pid), let item = open.item,
-              open.way.split(separator: ">").map({ menuName(String($0)) }) == names,
-              attr(item, kAXEnabledAttribute) as? Bool != false,
-              (attr(item, kAXChildrenAttribute) as? [AXUIElement] ?? []).isEmpty else { return nil }
-        return item
-    }
     guard names.count >= 2, let bar = element(attr(app, kAXMenuBarAttribute)),
           let menus = attr(bar, kAXChildrenAttribute) as? [AXUIElement] else { return nil }
     var level = Array(menus.dropFirst())
@@ -1047,7 +1055,9 @@ private func performFrontWindow(_ request: Request) -> Evidence {
           request.draft?.matches(app, focusedWindow, request) ?? true,
           DispatchTime.now().uptimeNanoseconds < deadline else { return refused }
     if request.action == "menu" {
-        guard let item = menuItem(app, request.menu ?? "", request.pid), allowedProcess(request),
+        let path = request.menu ?? ""
+        guard let item = request.marked == true ? markedItem(request.pid, path) : menuItem(app, path),
+              allowedProcess(request),
               DispatchTime.now().uptimeNanoseconds < deadline else { return refused }
         // An item that opens a dialog may not answer until it closes, so only the window tells.
         _ = AXUIElementPerformAction(item, kAXPressAction as CFString)
@@ -1264,6 +1274,8 @@ private func perform(_ request: Request) -> Evidence {
           allowedProcess(request), let window = windowFrame(request),
           // An open menu may go past the edges of its window.
           request.role == "AXMenuItem" || window.contains(request.bounds.rect) else { return refused }
+    // An open menu takes what is typed, and a space or a line break in it chooses the marked item.
+    if ["type_text", "paste"].contains(request.action), markedInMenu(request.pid) != nil { return refused }
     let app = AXUIElementCreateApplication(request.pid)
     AXUIElementSetMessagingTimeout(app, 0.15)
     var hit: AXUIElement?

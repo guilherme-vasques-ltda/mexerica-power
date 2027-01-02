@@ -6,7 +6,7 @@ import { test } from 'node:test'
 import { readFocus } from './confirm-policy.ts'
 import { fakeMac, fakeSession } from './fake-mac.ts'
 import { isMarkedItem, isMenuPath, isWindowInput } from './live-keys.ts'
-import { choosesItem, fitsMenu, keyInMenu } from './menu-keys.ts'
+import { fitsMenu, keyInMenu } from './menu-keys.ts'
 import { readWorkSteps } from './work-step.ts'
 
 import type { WorkStep } from './work-step.ts'
@@ -14,7 +14,9 @@ import type { WorkStep } from './work-step.ts'
 const key = (keys: string, more: Record<string, unknown> = {}) =>
   readWorkSteps([{ action: 'keys', keys, ...more }])![0]!
 const under = (menu?: string) => () => ({ role: 'AXTextArea', ...(menu !== undefined && { menu }) })
-const KEYS = ['return', 'enter', 'space', 'shift+return', 'opt+return', 'shift+space']
+const KEYS = ['return', 'enter', 'space']
+/** With these the menu may show other items: the key never leaves, and is not pressed by a name. */
+const WITH = ['shift+return', 'opt+return', 'cmd+return', 'ctrl+return', 'shift+space', 'opt+enter']
 
 /** What the marked item does, by the key that would choose it. */
 const ENDS: [string, 'delete' | 'send'][] = [
@@ -75,7 +77,7 @@ test('a key that chooses, with a menu open, is the choice of the marked item and
     for (const keys of KEYS) {
       const step = keyInMenu(key(keys), under(menu))
 
-      assert.deepEqual(step?.direct, { action: 'menu', menu }, `${menu} ${keys}`)
+      assert.deepEqual(step?.direct, { action: 'menu', menu, marked: true }, `${menu} ${keys}`)
       assert.equal(step.ends, ends, `${menu} ${keys}`)
       assert.deepEqual(step.mark, { ends, what: 'other', to: null }, menu)
       assert.equal(step.marked, false)
@@ -89,7 +91,7 @@ test('on an item that ends nothing, the key is the choice of it and asks nothing
     for (const keys of KEYS) {
       const step = keyInMenu(key(keys), under(menu))
 
-      assert.deepEqual(step?.direct, { action: 'menu', menu }, `${menu} ${keys}`)
+      assert.deepEqual(step?.direct, { action: 'menu', menu, marked: true }, `${menu} ${keys}`)
       assert.equal(step.ends, null, `${menu} ${keys}`)
       assert.equal(step.mark, null)
     }
@@ -108,8 +110,8 @@ test('what the Bot said of the key stays when the item says nothing', () => {
   assert.equal(keyInMenu(key('return', { ends: 'send' }), under(' > Apagar'))?.ends, 'delete')
 })
 
-test('with no menu open, or a key that chooses nothing, the step stays as it is', () => {
-  for (const keys of [...KEYS, 'cmd+return']) {
+test('with no menu open, a key that chooses nothing or one with a modifier, the step stays as it is', () => {
+  for (const keys of [...KEYS, ...WITH]) {
     assert.equal(keyInMenu(key(keys), under()), null, keys)
     assert.equal(
       keyInMenu(key(keys), () => null),
@@ -119,39 +121,24 @@ test('with no menu open, or a key that chooses nothing, the step stays as it is'
     // Nothing marked, or unread: the key is not sent either, and that is for who sends it.
     assert.equal(keyInMenu(key(keys), under('')), null, keys)
   }
-  for (const keys of ['down', 'escape', 'tab', 'a', 'cmd+c', 'cmd+delete'])
-    assert.equal(keyInMenu(key(keys), under('Edit > Delete')), null, keys)
+  for (const keys of [...WITH, 'down', 'escape', 'tab', 'a', 'cmd+c', 'cmd+delete'])
+    for (const menu of ['Edit > Delete', 'File > Close', ' > Duplicar'])
+      assert.equal(keyInMenu(key(keys), under(menu)), null, `${keys} ${menu}`)
   const menu = readWorkSteps([{ action: 'menu', menu: 'Edit > Delete' }])![0] as WorkStep
 
   assert.equal(keyInMenu(menu, under('Edit > Delete')), null)
-  assert.ok(['return', 'ENTER', 'shift+space', 'cmd+opt+return'].every(choosesItem))
-  assert.ok(!['returns', 'space+a', 'escape', 'cmd+r'].some(choosesItem))
 })
 
 test('with a menu open, only what moves the mark goes, and an item by its names', () => {
-  const open = 'File > Move to > Trash'
-
   for (const keys of ['up', 'down', 'left', 'right', 'home', 'end', 'pageup', 'pagedown', 'escape'])
-    assert.ok(fitsMenu({ action: 'live_keys', keys }, open), keys)
-  for (const keys of [
-    ...KEYS,
-    'cmd+return',
-    'ctrl+return',
-    'tab',
-    'a',
-    'cmd+c',
-    'shift+down',
-    'cmd+delete',
-  ])
-    for (const menu of [open, ' > Apagar', ''])
-      assert.ok(!fitsMenu({ action: 'live_keys', keys }, menu), `${keys} ${menu}`)
-  assert.ok(fitsMenu({ action: 'keys', keys: 'escape' }, open))
-  assert.ok(!fitsMenu({ action: 'window_scroll', direction: 'down', amount: 3 }, open))
-  assert.ok(!fitsMenu({ action: 'name_text', text: 'a' }, open))
-  assert.ok(fitsMenu({ action: 'menu', menu: 'File > Print' }, open))
-  assert.ok(fitsMenu({ action: 'menu', menu: ' > Apagar' }, ' > Apagar'))
-  assert.ok(!fitsMenu({ action: 'menu', menu: ' > Apagar' }, ' > Abrir'))
-  assert.ok(!fitsMenu({ action: 'menu', menu: ' > Apagar' }, ''))
+    assert.ok(fitsMenu({ action: 'live_keys', keys }), keys)
+  for (const keys of [...KEYS, ...WITH, 'tab', 'a', 'cmd+c', 'shift+down', 'cmd+delete'])
+    assert.ok(!fitsMenu({ action: 'live_keys', keys }), keys)
+  assert.ok(fitsMenu({ action: 'keys', keys: 'escape' }))
+  assert.ok(!fitsMenu({ action: 'window_scroll', direction: 'down', amount: 3 }))
+  assert.ok(!fitsMenu({ action: 'name_text', text: 'a' }))
+  assert.ok(fitsMenu({ action: 'menu', menu: 'File > Print' }))
+  assert.ok(fitsMenu({ action: 'menu', menu: ' > Apagar', marked: true }))
 })
 
 test('the marked item of a menu that does not hang from the bar is named with an empty name first', () => {
@@ -163,7 +150,8 @@ test('the marked item of a menu that does not hang from the bar is named with an
   ]) {
     assert.ok(isMarkedItem(menu), menu)
     assert.ok(!isMenuPath(menu), menu)
-    assert.ok(isWindowInput({ action: 'menu', menu }), menu)
+    assert.ok(isWindowInput({ action: 'menu', menu, marked: true }), menu)
+    assert.ok(!isWindowInput({ action: 'menu', menu }), menu)
     // No Bot writes it: it comes only from a key in that menu.
     assert.equal(readWorkSteps([{ action: 'menu', menu }]), null, menu)
   }
@@ -200,16 +188,22 @@ test('the guard says the menu that is open along with the control that has the c
 })
 
 /** A Return in Messenger with that menu open, and what left for the app: a key, or an item by name. */
-async function returnWith(menu: string | undefined, yes: boolean, keys = 'return') {
+async function returnWith(
+  open: string | undefined | (() => string | undefined),
+  yes: boolean,
+  keys = 'return',
+  answered = () => {},
+) {
   const mac = fakeMac()
   const asked: string[] = []
+  const menu = typeof open === 'function' ? open : () => open
 
   mac.windows.Messenger!.key = (now, what) => now.sent.push(what)
-  mac.focusOf = () => ({
-    role: 'AXWindow',
-    title: 'Messenger',
-    ...(menu !== undefined && { menu }),
-  })
+  mac.focusOf = () => {
+    const now = menu()
+
+    return { role: 'AXWindow', title: 'Messenger', ...(now !== undefined && { menu: now }) }
+  }
   const { steps, controller, hold } = await fakeSession(mac, { bar: false })
 
   hold.subscribe((now) => {
@@ -217,7 +211,11 @@ async function returnWith(menu: string | undefined, yes: boolean, keys = 'return
     asked.push(now.kind)
     assert.deepEqual(mac.sent, [], 'nothing goes out before the answer')
     hold.shown(now.id, now.check)
-    setTimeout(() => (yes ? hold.accept(now.id) : hold.cancel(now.id)), 20)
+    setTimeout(() => {
+      answered()
+      if (yes) hold.accept(now.id)
+      else hold.cancel(now.id)
+    }, 20)
   })
   const id = randomUUID()
   const list = [
@@ -233,12 +231,12 @@ async function returnWith(menu: string | undefined, yes: boolean, keys = 'return
 
 test('a Return on a marked item that deletes asks first, and the yes presses that item by name', async () => {
   for (const menu of ['Message > Move to > Trash', ' > Apagar conversa']) {
-    assert.deepEqual(await returnWith(menu, false), {
-      asked: ['delete'],
-      sent: [],
-      status: 'cancelled',
-    })
-    const yes = await returnWith(menu, true, 'shift+return')
+    for (const keys of KEYS) {
+      const no = await returnWith(menu, false, keys)
+
+      assert.deepEqual(no, { asked: ['delete'], sent: [], status: 'cancelled' }, `${menu} ${keys}`)
+    }
+    const yes = await returnWith(menu, true)
 
     assert.deepEqual([yes.asked, yes.sent], [['delete'], [menu]], menu)
   }
@@ -252,13 +250,33 @@ test('a Return on a marked item of every day presses it by name and asks nothing
   }
 })
 
-test('with a menu open and nothing known to be marked, the Return never leaves', async () => {
-  for (const keys of ['return', 'enter', 'space', 'opt+return'])
-    for (const yes of [false, true]) {
-      const { sent, status } = await returnWith('', yes, keys)
+test('the item is pressed only while it is the one marked: a menu that closed is not opened again', async () => {
+  for (const after of [undefined, 'Message > Mark as Read', 'Message > Move to > Archive', '']) {
+    let answered = false
+    const { asked, sent, status } = await returnWith(
+      () => (answered ? after : 'Message > Move to > Trash'),
+      true,
+      'return',
+      () => {
+        answered = true
+      },
+    )
 
-      assert.deepEqual(sent, [], keys)
-      assert.notEqual(status, 'done', keys)
+    assert.deepEqual([asked, sent], [['delete'], []], String(after))
+    assert.notEqual(status, 'done', String(after))
+  }
+})
+
+test('with a menu open, a key that chooses never leaves: with a modifier, or with nothing known to be marked', async () => {
+  for (const keys of WITH)
+    for (const menu of ['Message > Mark as Read', 'Message > Move to > Trash', '']) {
+      const { sent, status } = await returnWith(menu, true, keys)
+
+      assert.deepEqual(sent, [], `${keys} ${menu}`)
+      assert.notEqual(status, 'done', `${keys} ${menu}`)
     }
+  for (const keys of KEYS)
+    for (const yes of [false, true])
+      assert.deepEqual((await returnWith('', yes, keys)).sent, [], keys)
   assert.deepEqual((await returnWith(undefined, true)).sent, ['return'])
 })

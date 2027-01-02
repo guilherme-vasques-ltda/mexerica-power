@@ -82,7 +82,7 @@ export const LIVE_BLOCKED = Object.freeze([
 
 export type LiveKeysInput = { action: 'live_keys'; keys: string; draft?: DraftCheck }
 /** One item of the menus of the app in front, by the names on the way to it: `File > New Note`. */
-export type MenuInput = { action: 'menu'; menu: string }
+export type MenuInput = { action: 'menu'; menu: string; marked?: true }
 /** Text for the field where Finder edits a name: written into that control, never as keys. */
 export type NameInput = { action: 'name_text'; text: string }
 /** What a field said before, written over what was just selected in it. Only "undo" asks for it. */
@@ -208,7 +208,8 @@ export const overSelected = ({ text, chosen }: PutBackInput) =>
 
 /** What the executor may receive for the front window. */
 export function isWindowInput(input: WindowInput): boolean {
-  if (input.action === 'menu') return isMenuPath(input.menu) || isMarkedItem(input.menu)
+  if (input.action === 'menu')
+    return isMenuPath(input.menu) || (!!input.marked && isMarkedItem(input.menu))
   if (input.action === 'name_text') return /^[^\p{Cc}]{1,255}$/u.test(input.text)
 
   return input.action === 'live_keys' ? isLiveShortcut(input.keys) : isQuickInput(input)

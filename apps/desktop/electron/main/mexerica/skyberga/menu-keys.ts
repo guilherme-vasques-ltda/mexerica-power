@@ -1,39 +1,38 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // What a key does while a menu of the app is open. The menu takes every key, and the cursor stays
 // where it was under it, so only the item marked in the menu says what a Return does.
-import { isMarkedItem } from './live-keys.ts'
 import { endingOfMenuPath } from './menu-ending.ts'
 
 import type { AxFacts } from './confirm-policy.ts'
 import type { WindowInput } from './live-keys.ts'
 import type { WorkStep } from './work-step.ts'
 
-/** Return, Enter and Space choose the marked item, with Shift, Option or Command too. */
-export const choosesItem = (keys: string) => /(?:^|\+)(?:return|enter|space)$/iu.test(keys)
+/**
+ * Return, Enter and Space choose the marked item. Only the key alone is taken as that choice: with
+ * Option a menu shows other items, and the one pressed by its name would not be the one chosen.
+ */
+const CHOOSES = /^(?:return|enter|space)$/iu
 
 /** Keys that only move the mark, or close the menu. */
 const MOVES = /^(?:up|down|left|right|home|end|pageup|pagedown|escape)$/iu
 
 /**
- * Whether an input may go with that menu open: a key that only moves the mark or closes the menu,
- * an item of the bar by the names on the way to it, and the marked item of another menu as it is
- * marked right now. A key that chooses never goes: what it chooses is pressed by its names.
+ * Whether an input may go with a menu open: a key that only moves the mark or closes the menu, and
+ * an item by the names on the way to it. A key that chooses never goes, with any modifier.
  */
-export function fitsMenu(input: WindowInput, menu: string): boolean {
-  if (input.action === 'menu') return !isMarkedItem(input.menu) || input.menu === menu
-
-  return 'keys' in input && MOVES.test(input.keys)
-}
+export const fitsMenu = (input: WindowInput) =>
+  input.action === 'menu' || ('keys' in input && MOVES.test(input.keys))
 
 /**
  * The same key as the choice of the item marked in the open menu, by the names on the way to it:
- * one that deletes or sends when that item does. Null with no menu open, and when nothing tells
- * which item the key would choose: that key stays as it is, and does not leave with a menu open.
+ * one that deletes or sends when that item does, and that is pressed only while it is still the
+ * one marked. Null with no menu open, and when nothing tells which item the key would choose: that
+ * key stays as it is, and does not leave with a menu open.
  */
 export function keyInMenu(step: WorkStep, cursor: () => AxFacts | null): WorkStep | null {
   const { direct, said } = step
 
-  if (direct?.action !== 'keys' || !choosesItem(direct.keys)) return null
+  if (direct?.action !== 'keys' || !CHOOSES.test(direct.keys)) return null
   const menu = cursor()?.menu
 
   if (!menu) return null
@@ -42,7 +41,7 @@ export function keyInMenu(step: WorkStep, cursor: () => AxFacts | null): WorkSte
     endingOfMenuPath(menu) ?? (said.ends === 'send' || said.ends === 'delete' ? said.ends : null)
 
   return {
-    direct: { action: 'menu', menu },
+    direct: { action: 'menu', menu, marked: true },
     selector: null,
     step: null,
     said,

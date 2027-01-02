@@ -451,28 +451,34 @@ test('with a menu open, no key chooses the marked item: it is pressed by the nam
   }
 })
 
-test('with a menu open, an item is pressed by its names: the marked one, or any of the bar', async () => {
+test('with a menu open, an item is pressed by its names: the marked one while marked, or any of the bar', async () => {
   const marked = rig({ focus: { role: 'AXTextArea', menu: ' > Duplicar' } })
+  const choice = { action: 'menu', menu: ' > Duplicar', marked: true } as const
 
-  assert.notEqual(await marked.run({ action: 'menu', menu: ' > Duplicar' }), 'locked')
+  assert.notEqual(await marked.run(choice), 'target_changed')
   assert.deepEqual(
     marked.sent.map((one) => (one as { input: unknown }).input),
-    [{ action: 'menu', menu: ' > Duplicar' }],
+    [choice],
   )
   // Another item is marked by now, or the menu closed: what was looked at is not what is there.
-  for (const menu of [' > Mover para o Lixo', ' > Duplicar > Duplicar', '', undefined]) {
-    const r = rig({ focus: { role: 'AXTextArea', ...(menu !== undefined && { menu }) } })
-    const result = await r.run({ action: 'menu', menu: ' > Duplicar' })
+  for (const menu of [' > Mover para o Lixo', ' > Duplicar > Duplicar', '', undefined])
+    for (const way of [' > Duplicar', 'File > Print']) {
+      const r = rig({ focus: { role: 'AXTextArea', ...(menu !== undefined && { menu }) } })
 
-    assert.equal(r.sent.length, menu === undefined ? 1 : 0, String(menu))
-    if (menu !== undefined) assert.equal(result, 'locked', menu)
-  }
+      assert.equal(await r.run({ action: 'menu', menu: way, marked: true }), 'target_changed', menu)
+      assert.equal(r.sent.length, 0, String(menu))
+    }
+  // The helper looks once more, and an item it does not press is not looked for in the bar.
+  const late = rig({ focus: { role: 'AXTextArea', menu: ' > Duplicar' }, executor: 'refused' })
+
+  assert.equal(await late.run(choice), 'target_changed')
   const bar = rig({ focus: { role: 'AXTextArea', menu: 'File > Print' } })
 
   assert.notEqual(await bar.run({ action: 'menu', menu: 'File > Export as > PDF' }), 'locked')
   assert.equal(bar.sent.length, 1)
-  assert.equal(await bar.run({ action: 'menu', menu: '> Duplicar' }), 'invalid_request')
-  assert.equal(await bar.run({ action: 'menu', menu: ' > ' }), 'invalid_request')
+  // Only a key in a menu becomes the marked item: no step names one.
+  for (const menu of [' > Duplicar', '> Duplicar', ' > '])
+    assert.equal(await bar.run({ action: 'menu', menu }), 'invalid_request', menu)
 })
 
 test('a window that has just opened may take a moment to say where the cursor is', async () => {
