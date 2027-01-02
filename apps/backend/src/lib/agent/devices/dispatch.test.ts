@@ -116,6 +116,10 @@ test('a managed computer admits its fixed vault command through the tunnel but n
   await expect(dispatchLocalExec('u1', 'd1', command, options)).rejects.toMatchObject({
     code: 'managed_computer_agent_only',
   })
+  expect(() => dispatchVaultKeygen('u1', 'd1', 'echo fixture', options)).toThrow()
+  await expect(
+    dispatchVaultKeygen('viewer', 'd1', vaultKeygenCommand('viewer'), options),
+  ).rejects.toMatchObject({ code: 'device_not_found' })
   expect(deps.commands).toEqual([])
   expect(await dispatchVaultKeygen('u1', 'd1', command, options)).toMatchObject({ status: 'ok' })
   expect(deps.commands).toEqual([command])

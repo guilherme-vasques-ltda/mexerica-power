@@ -84,13 +84,14 @@ const access: AgentCredentialAccess = {
   updatedBy: 'u1',
 }
 
+let stockShell = false
 const fixture = (deviceId: string) => ({
   userId: 'u1',
   deviceId,
   label: deviceId,
   platform: 'linux',
   // A selected computer whose owner allows no commands on it.
-  allowLocalExec: deviceId !== 'locked' && deviceId !== 'stock',
+  allowLocalExec: deviceId !== 'locked' && (deviceId !== 'stock' || stockShell),
   ...(deviceId === 'stock' ? { box: { provider: 'stock' as const, teamId: 't1' } } : {}),
   createdAt: new Date(),
   updatedAt: new Date(),
@@ -317,7 +318,19 @@ test('stock without a shell or sandbox id is discoverable only for isolated comm
     expect(
       await resolveAvailableLocalExecDevices(ctx, 'terminal', selection(['stock']), true),
     ).toEqual([])
+    stockShell = true
+    await presence.put('u1', 'stock', {
+      conn: 'c2',
+      seenAt: 1,
+      status: { agents: {}, localExec: true, localTerminal: true },
+    })
+    expect((await isolated()).map((device) => device.deviceId)).toEqual(['stock'])
+    expect(await resolveAvailableLocalExecDevices(ctx, 'exec', selection(['stock']))).toEqual([])
+    expect(
+      await resolveAvailableLocalExecDevices(ctx, 'terminal', selection(['stock']), true),
+    ).toEqual([])
   } finally {
+    stockShell = false
     config.mexericaSandboxStockDevices.delete('stock')
   }
   expect(await isolated()).toEqual([])
