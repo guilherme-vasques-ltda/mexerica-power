@@ -51,23 +51,34 @@ export function loginRole(
 
 export const requireLoginRole = loginRole()
 
-export function registerRuntimeLoginRoutes(teamScoped: Hono<{ Variables: TeamAuthVariables }>) {
+const routeDeps = {
+  role: requireLoginRole,
+  confirm: requireWebConfirmation,
+  notice: connectedNotice,
+  start: startRuntimeLogin,
+  submit: submitRuntimeLoginCode,
+}
+
+export function registerRuntimeLoginRoutes(
+  teamScoped: Hono<{ Variables: TeamAuthVariables }>,
+  deps = routeDeps,
+) {
   const path = '/agent-runtimes/:runtimeId/login'
 
-  teamScoped.post(path, requireLoginRole, async (c) => {
+  teamScoped.post(path, deps.role, async (c) => {
     c.header('Cache-Control', 'no-store')
     const teamId = c.get('teamId')
     const runtimeId = c.req.param('runtimeId')
 
-    await requireWebConfirmation(c, runtimeId)
-    const notice = fromWeb(c) ? await connectedNotice(teamId, runtimeId) : undefined
+    await deps.confirm(c, runtimeId)
+    const notice = fromWeb(c) ? await deps.notice(teamId, runtimeId) : undefined
 
     return c.json(
-      limitedLogin(c, await startRuntimeLogin(teamId, runtimeId, c.get('userId'), notice)),
+      limitedLogin(c, await deps.start(teamId, runtimeId, c.get('userId'), notice)),
       202,
     )
   })
-  teamScoped.get(path, requireLoginRole, async (c) => {
+  teamScoped.get(path, deps.role, async (c) => {
     c.header('Cache-Control', 'no-store')
     await requireLoginInstance(c.get('teamId'), c.req.param('runtimeId'), c.get('userId'))
 
@@ -82,7 +93,7 @@ export function registerRuntimeLoginRoutes(teamScoped: Hono<{ Variables: TeamAut
   })
   teamScoped.delete(
     path,
-    requireLoginRole,
+    deps.role,
     zv('json', z.object({ attemptId: z.guid() }).strict()),
     async (c) => {
       await cancelRuntimeLogin(
@@ -97,7 +108,7 @@ export function registerRuntimeLoginRoutes(teamScoped: Hono<{ Variables: TeamAut
   )
   teamScoped.post(
     `${path}/code`,
-    requireLoginRole,
+    deps.role,
     zv(
       'json',
       z
@@ -117,13 +128,13 @@ export function registerRuntimeLoginRoutes(teamScoped: Hono<{ Variables: TeamAut
       c.header('Cache-Control', 'no-store')
       const { attemptId, code } = c.req.valid('json')
 
-      await requireWebConfirmation(c, c.req.param('runtimeId'))
+      await deps.confirm(c, c.req.param('runtimeId'))
       assertLoginChoice(c, code)
 
       return c.json(
         limitedLogin(
           c,
-          await submitRuntimeLoginCode(
+          await deps.submit(
             c.get('teamId'),
             c.req.param('runtimeId'),
             c.get('userId'),

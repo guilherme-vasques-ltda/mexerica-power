@@ -66,7 +66,7 @@ export type DeviceAgentRouteDeps = {
   recordAddition: typeof recordAgentAddition
   forgetAddition: typeof forgetAgentAddition
   recordRemoval: typeof recordAgentRemoval
-  keepAiHistory?: typeof keepAiHistory
+  keepAiHistory: typeof keepAiHistory
   settle: typeof settleIfConnected
 } & VaultTokenDeps
 
@@ -230,7 +230,7 @@ export function createDeviceAgentRoutes(
     const removesOwn = 'instanceId' in agent || device.box || presence?.status?.agentInventory
 
     if (removesOwn && (!force || presence)) return undefined
-    await deps.keepAiHistory?.({ userId: device.userId, deviceId })
+    await deps.keepAiHistory({ userId: device.userId, deviceId })
     // Marked first: a report that lands between the two writes cannot register it again.
     await deps.recordRemoval(device.userId, deviceId, {
       id: randomUUID(),
@@ -262,7 +262,7 @@ export function createDeviceAgentRoutes(
     if (queued) return queued
     const { target } = await removableBy(c, agent)
 
-    await deps.keepAiHistory?.(target)
+    await deps.keepAiHistory(target)
     await deps.removeInstance(target, agent)
     // Removing is the only way an agent leaves the list once it has been signed in.
     await deps.forgetAgent(target.userId, target.deviceId, agent)

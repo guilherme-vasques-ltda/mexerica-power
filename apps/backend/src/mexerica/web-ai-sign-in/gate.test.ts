@@ -12,7 +12,10 @@ import { buildConnectedEmail } from './notice'
 import type { HistoryDeps } from './history'
 import type { TeamAuthVariables } from '@/lib/identity/request-variables'
 
-type Agents = Record<string, { cli: { installed: boolean; loggedIn: boolean | null } }>
+type Agents = Record<
+  string,
+  { cli: { installed: boolean; loggedIn: boolean | null; probeError?: string } }
+>
 
 const history = (record: object | null, agents: Agents = {}, instances: object[] = []) =>
   ({
@@ -33,6 +36,13 @@ test('a bought computer with its own OpenCode alone has had no AI', async () => 
     expect(await hasHadAi(ref, history(bought, {}, [added]))).toBe(false)
 })
 
+test('an AI that is still being connected, or is not installed, is no AI yet', async () => {
+  const waiting = [{ provider: 'codex', state: 'pending', ...cli(null) }]
+  const missing = { codex: { cli: { installed: false, loggedIn: null } } }
+
+  expect(await hasHadAi(ref, history({}, missing, waiting))).toBe(false)
+})
+
 test('a computer has had an AI once one is connected, and after it is removed', async () => {
   const at = new Date()
 
@@ -43,6 +53,9 @@ test('a computer has had an AI once one is connected, and after it is removed', 
     history({ box: { provider: 'stock' } }, { codex: cli(true) }),
     history({ box: { provider: 'stock' } }, {}, [{ provider: 'pi', ...cli(true) }]),
     history(null),
+    history({}, { codex: cli(null) }),
+    history({}, { 'claude-code': { cli: { installed: true, loggedIn: false, probeError: 'x' } } }),
+    history({}, {}, [{ provider: 'codex', state: 'ready', ...cli(null) }]),
     { ...history({}), status: () => Promise.resolve(undefined) },
   ])
     expect(await hasHadAi(ref, deps)).toBe(true)

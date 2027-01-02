@@ -7,6 +7,7 @@ import type { LocalRuntimeStatus } from '@/lib/agent/devices/local-runtime/proto
 import type { AgentDevice } from '@/lib/agent/devices/store'
 
 type Computer = { userId: string; deviceId: string }
+type Cli = NonNullable<LocalRuntimeStatus['instances']>[number]['cli']
 type Records = Pick<AgentDevice, 'signIns' | 'aiConnectedAt' | 'box'>
 
 export type HistoryDeps = {
@@ -30,12 +31,22 @@ export async function hasHadAi(ref: Computer, deps = historyDeps): Promise<boole
 
   if (!device || !status || device.aiConnectedAt || device.signIns?.length) return true
   // On a bought computer, OpenCode is signed in on its free models alone.
-  const counts = (provider: string, loggedIn?: boolean | null) =>
-    loggedIn === true && !(provider === 'opencode' && device.box?.provider === 'stock')
+  const free = (provider: string) => provider === 'opencode' && device.box?.provider === 'stock'
+  // A person's own computer may hold an account from its terminal, which nothing here records. An
+  // AI still being connected is the one exception: it cannot say yet.
+  const unclear = ({ installed, loggedIn, probeError }: Cli) =>
+    !device.box && (Boolean(probeError) || (installed && loggedIn === null))
 
   return (
-    Object.entries(status.agents).some(([name, agent]) => counts(name, agent?.cli.loggedIn)) ||
-    Boolean(status.instances?.some(({ provider, cli }) => counts(provider, cli.loggedIn)))
+    Object.entries(status.agents).some(
+      ([name, agent]) => agent && !free(name) && (agent.cli.loggedIn || unclear(agent.cli)),
+    ) ||
+    Boolean(
+      status.instances?.some(
+        ({ provider, state, cli }) =>
+          !free(provider) && (cli.loggedIn || (state !== 'pending' && unclear(cli))),
+      ),
+    )
   )
 }
 
