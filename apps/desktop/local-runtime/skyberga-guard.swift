@@ -476,8 +476,9 @@ private final class SkybergaGuard {
 
     func targetsHud(_ input: CGEvent, keyboard: Bool) -> Bool {
         guard let hud else { return false }
+        // Here a key always names the app in front, also when it goes to the panel over that app.
+        if keyboard { return hud.keyboard }
         let target = input.getIntegerValueField(.eventTargetUnixProcessID)
-        if keyboard { return hud.keyboard && target == Int64(owner) }
         return (target == 0 || target == Int64(owner)) && hudAt(input.location)
     }
 
