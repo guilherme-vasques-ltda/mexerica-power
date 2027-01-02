@@ -190,6 +190,13 @@ const known: Record<string, (...args: unknown[]) => unknown> = {
     'data',
   ],
   mexericaSkillsDiscoverSearch: () => discovered,
+  mexericaSkillAlerts: () => ({
+    canDecide: params.get('role') !== 'member',
+    alerts: [
+      { name: 'impeccable', reason: 'remote_execution', stopped: false, decision: null },
+      { name: 'pdf', reason: 'credential_transfer', stopped: true, decision: null },
+    ].map((alert) => ({ ...alert, digest: 'a'.repeat(64) })),
+  }),
   mexericaSkillApprovalCapabilities: () => ['allow', 'require_approval', 'block'],
   mexericaSkillApprovalQueue: () => ({
     policy: 'require_approval',

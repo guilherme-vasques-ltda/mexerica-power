@@ -12,6 +12,7 @@ import type {
   CloudCustomerOffer,
   CloudCustomerSelection,
 } from '../../../shared/mexerica/cloud-customer.ts'
+import type { ReadyActions } from './CloudCustomerStatus'
 
 export function CloudCustomerContent({
   answer,
@@ -35,6 +36,7 @@ export function CloudCustomerContent({
   onOpenPayment,
   onOpenComputer,
   onOpenSupport,
+  readyActions,
   onBuy,
   onResume,
   onToggleNotification,
@@ -64,6 +66,7 @@ export function CloudCustomerContent({
   onOpenPayment: (url: string) => void
   onOpenComputer?: (deviceId: string) => void
   onOpenSupport?: () => void
+  readyActions?: ReadyActions
   onBuy: () => void
   onResume: () => void
   onToggleNotification: () => void
@@ -87,6 +90,7 @@ export function CloudCustomerContent({
         onOpenComputer={onOpenComputer}
         onResume={onResume}
         onOpenSupport={onOpenSupport}
+        readyActions={readyActions}
       />
       {notice === 'quote_changed' && (
         <p role="status" className="text-[13px] text-secondary">
