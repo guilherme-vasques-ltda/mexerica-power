@@ -7,7 +7,7 @@ import { parseArgs } from 'node:util'
 
 import { createServer } from 'node:http'
 
-import { comoOBot, passou } from './maos.mjs'
+import { comoOBot, maosDoBot, passou } from './maos.mjs'
 import { baixarMotor, Motor, soNavegador, trava } from './motor.mjs'
 import { paginaDe, trazerCodigo } from './pagina.mjs'
 import { abrirSite } from './site.mjs'
@@ -288,6 +288,7 @@ async function tarefas(rodada) {
   const mesa = await abrir(
     trava(pasta, 'mesa', [so.editor, ...so.calc, ...so.navegadores], so.porJanela),
   )
+  const bot = await maosDoBot({ programa, abrir })
   const frente = { delivery_mode: 'foreground' }
   const tarefa = async (titulo, fazer) => {
     const antes = { chamadas: web.chamadas + mesa.chamadas, ms: web.ms + mesa.ms }
@@ -351,15 +352,26 @@ async function tarefas(rodada) {
     return [url?.searchParams.get('q') === 'café da manhã', url?.search]
   }
   const trocarDeAba = async () => {
+    // As a Bot presses it: read the window, then name its address bar.
     const atalho = async (tecla) => {
-      const token = await ficha(mesa, janelaWeb, /edit|entry|^text$|text ?field/i)
-
-      return await mesa.chamar('hotkey', {
+      const lida = await bot.agir('get_window_state', {
         ...ref(janelaWeb),
-        element_token: token,
+        ...{ include_screenshot: false, tree_format: 'elements' },
+      })
+      const campo = lida.structuredContent?.elements?.find(
+        ({ role, element_token }) =>
+          element_token && /edit|entry|^text$|text ?field/i.test(role ?? ''),
+      )
+
+      if (!campo) return { texto: `no address bar: ${lida.dito.slice(0, 200)}` }
+      const { dito } = await bot.agir('hotkey', {
+        ...ref(janelaWeb),
+        element_token: campo.element_token,
         keys: [so.mod, tecla],
         ...frente,
       })
+
+      return { texto: dito }
     }
     const ativa = async () => (await abas()).tabs?.map((aba) => aba.active)
     const nova = await atalho('t')
@@ -381,7 +393,7 @@ async function tarefas(rodada) {
 
     return [
       Boolean(duas && depois),
-      { duas, depois, nova: nova.texto.slice(0, 120), volta: volta.texto.slice(0, 120) },
+      { duas, depois, nova: nova.texto.slice(0, 300), volta: volta.texto.slice(0, 300) },
     ]
   }
   const formulario = async () => {
@@ -579,7 +591,7 @@ async function tarefas(rodada) {
       return [morto.erro && voltou, { erro: morto.texto.slice(0, 200), ms: Math.round(morto.ms) }]
     })
   }
-  await Promise.all([web.fechar(), mesa.fechar()])
+  await Promise.all([web.fechar(), mesa.fechar(), bot.maos.close(), bot.leitor.fechar()])
   site.fechar()
 
   return placar

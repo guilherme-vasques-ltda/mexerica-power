@@ -55,11 +55,11 @@ function abrirCofre(pasta, tipo) {
   return { registro, processo: spawn(programa, [registro, tipo], { stdio: 'ignore' }) }
 }
 
-export async function comoOBot({ programa, abrir, so, pasta, dizer, ate, espera }) {
+/** The hands of the Desktop, with its real lock, and a driver that only looks. */
+export async function maosDoBot({ programa, abrir }) {
   const { CuaHands } = await import('../../../electron/main/mexerica/cua-hands.ts')
   const maos = new CuaHands('prova-maos')
   const leitor = await abrir({})
-  const saida = {}
   const agir = async (tool, args) => {
     const inicio = performance.now()
     const r = await maos.run({
@@ -85,6 +85,13 @@ export async function comoOBot({ programa, abrir, so, pasta, dizer, ate, espera 
       dito: r.content.map((parte) => parte.text ?? '').join(' '),
     }
   }
+
+  return { maos, leitor, agir }
+}
+
+export async function comoOBot({ programa, abrir, so, pasta, dizer, ate, espera }) {
+  const { maos, leitor, agir } = await maosDoBot({ programa, abrir })
+  const saida = {}
   const janelas = async () => (await leitor.chamar('list_windows')).dados.windows ?? []
   const janela = (filtro, prazo = 15_000) => ate(async () => (await janelas()).find(filtro), prazo)
   const ref = ({ pid, window_id }) => ({ pid, window_id })

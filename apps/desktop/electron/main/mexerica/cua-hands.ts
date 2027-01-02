@@ -55,7 +55,7 @@ const NO_FILES_HERE =
 const structured = (result: CuaToolResult): Args => (result as Structured).structuredContent ?? {}
 const grantKey = (grant: AppGrant) => JSON.stringify(grant)
 
-const OUTSIDE = /outside the capability manifest/
+const OUTSIDE = 'outside the capability manifest'
 
 export class CuaHands {
   private host: Pick<CuaHost, 'run' | 'close'> | undefined
@@ -121,7 +121,7 @@ export class CuaHands {
 
     // The driver may meet an app that has just opened before the system can name it, and then keeps
     // it out for good. The app is one of those allowed, so another driver looks at it once.
-    if (result.isError && JSON.stringify(result.content).includes('outside the capability manifest') && turn.allowed()) {
+    if (result.isError && JSON.stringify(result.content).includes(OUTSIDE) && turn.allowed()) {
       await this.close()
       result = await this.send(turn, 'get_window_state', look)
     }
