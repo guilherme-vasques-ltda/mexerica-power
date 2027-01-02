@@ -26,7 +26,7 @@ export function SettingsCard({
   children: ReactNode
 }) {
   const fold = useContext(SectionFold)
-  const { find, here, mark } = useFound(title, description, footer, ...also)
+  const { find, here, mark } = useFound(title, description, ...also)
 
   if (fold && title)
     return (

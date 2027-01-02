@@ -232,7 +232,7 @@ export function SettingsPage({
                 <HeaderEdge ref={scroller} className="flex-1 overflow-y-auto scrollbar-thin">
                   <div
                     className={
-                      section === 'account.voice'
+                      section === 'account.voice' || section === 'device.skyberga'
                         ? 'mx-auto max-w-[1080px] px-4 py-6 md:px-8'
                         : 'max-w-[640px] mx-auto py-10 px-8'
                     }

@@ -136,7 +136,7 @@ function WordsRow({
           className={`${fieldClass} h-8`}
         />
       ) : (
-        saved && <p className="text-[12px] break-words text-secondary">{saved}</p>
+        saved !== '' && <p className="text-[12px] break-words text-secondary">{saved}</p>
       )}
     </SettingsRow>
   )

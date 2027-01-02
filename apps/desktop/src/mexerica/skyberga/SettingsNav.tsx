@@ -25,7 +25,7 @@ export function SettingsNav({
   onPick: (section: SectionId) => void
 }) {
   return (
-    <nav aria-label={sky('Skyberga')} className="@[600px]:w-[176px] @[600px]:shrink-0">
+    <nav aria-label={sky('Skyberga')} className="@[600px]:w-[192px] @[600px]:shrink-0">
       <label className="relative block">
         <span className="sr-only">{sky('Search settings')}</span>
         <Search
@@ -46,7 +46,7 @@ export function SettingsNav({
             event.stopPropagation()
             onType('')
           }}
-          className={`${fieldClass} h-8 w-full pe-8 ps-8 text-[13px]`}
+          className={clsx(fieldClass, 'h-8 ps-8 text-[13px]', typed && 'pe-8')}
         />
         {typed && (
           <IconButton

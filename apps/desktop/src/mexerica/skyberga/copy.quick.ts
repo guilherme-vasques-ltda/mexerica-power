@@ -10,9 +10,6 @@ export const QUICK_PT_BR = {
   'The corner browser is off in Skyberga settings.':
     'O Navegador no canto está desligado nos Ajustes da Skyberga.',
   'Skyberga Quick': 'Skyberga Rápido',
-  'Enable Skyberga Quick': 'Ativar o Skyberga Rápido',
-  'Unlocks local speed features below. Every option obeys the main switch, protected apps and single-use approval.':
-    'Libera os recursos rápidos abaixo. Cada opção obedece à chave principal, aos apps protegidos e à aprovação de uso único.',
   'Draw on screen': 'Anotar na tela',
   'Lets Skyberga draw arrows, boxes, cards and ink over the target window. Visual only: it never clicks, types or opens links, and protected apps stay excluded.':
     'Permite que o Skyberga desenhe setas, caixas, cartões e tinta sobre a janela alvo. Apenas visual: nunca clica, digita nem abre links, e apps protegidos ficam de fora.',
@@ -55,8 +52,6 @@ export const QUICK_PT_BR = {
   'Verify results': 'Verificar resultado',
   'Checks the screen and accessibility tree after an approved step before reporting done. Read-only: verification never sends extra clicks or keys.':
     'Confere a tela e a árvore de acessibilidade após um passo aprovado antes de dizer pronto. Apenas leitura: a verificação nunca envia cliques nem teclas extras.',
-  'Turning off Skyberga above disables all of them right away.':
-    'Desligar o Skyberga acima desativa todas na hora.',
   'Clear drawings': 'Limpar desenhos',
   'Skyberga could not draw that on screen.': 'O Skyberga não conseguiu desenhar isso na tela.',
   'Screen annotations are paused in this session.':
@@ -146,9 +141,6 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'The corner browser is off in Skyberga settings.':
       'El navegador en la esquina está desactivado en los ajustes de Skyberga.',
     'Skyberga Quick': 'Skyberga Rápido',
-    'Enable Skyberga Quick': 'Activar Skyberga Rápido',
-    'Unlocks local speed features below. Every option obeys the main switch, protected apps and single-use approval.':
-      'Habilita las funciones rápidas locales de abajo. Cada opción obedece al interruptor principal, las apps protegidas y la aprobación de un solo uso.',
     'Draw on screen': 'Anotar en pantalla',
     'Lets Skyberga draw arrows, boxes, cards and ink over the target window. Visual only: it never clicks, types or opens links, and protected apps stay excluded.':
       'Permite que Skyberga dibuje flechas, cuadros, tarjetas y trazos sobre la ventana objetivo. Solo visual: nunca hace clic, escribe ni abre enlaces, y las apps protegidas quedan fuera.',
@@ -191,8 +183,6 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Verify results': 'Verificar resultados',
     'Checks the screen and accessibility tree after an approved step before reporting done. Read-only: verification never sends extra clicks or keys.':
       'Comprueba la pantalla y el árbol de accesibilidad tras un paso aprobado antes de confirmar. Solo lectura: la verificación nunca envía clics ni teclas adicionales.',
-    'Turning off Skyberga above disables all of them right away.':
-      'Apagar Skyberga arriba las desactiva todas de inmediato.',
     'Clear drawings': 'Borrar dibujos',
     'Skyberga could not draw that on screen.': 'Skyberga no pudo dibujar eso en pantalla.',
     'Screen annotations are paused in this session.':
@@ -277,9 +267,6 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'The corner browser is off in Skyberga settings.':
       'Le navigateur dans le coin est désactivé dans les réglages de Skyberga.',
     'Skyberga Quick': 'Skyberga Rapide',
-    'Enable Skyberga Quick': 'Activer Skyberga Rapide',
-    'Unlocks local speed features below. Every option obeys the main switch, protected apps and single-use approval.':
-      'Active les fonctions locales rapides ci-dessous. Chaque option respecte l’interrupteur principal, les apps protégées et l’approbation à usage unique.',
     'Draw on screen': 'Annoter à l’écran',
     'Lets Skyberga draw arrows, boxes, cards and ink over the target window. Visual only: it never clicks, types or opens links, and protected apps stay excluded.':
       'Permet à Skyberga de dessiner des flèches, cadres, cartes et traits sur la fenêtre cible. Uniquement visuel : aucun clic, saisie ni ouverture de lien, et les apps protégées restent exclues.',
@@ -322,8 +309,6 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Verify results': 'Vérifier les résultats',
     'Checks the screen and accessibility tree after an approved step before reporting done. Read-only: verification never sends extra clicks or keys.':
       'Vérifie l’écran et l’arbre d’accessibilité après une étape approuvée avant de confirmer. Lecture seule : la vérification n’envoie jamais de clics ni de touches supplémentaires.',
-    'Turning off Skyberga above disables all of them right away.':
-      'Désactiver Skyberga ci-dessus les coupe toutes immédiatement.',
     'Clear drawings': 'Effacer les dessins',
     'Skyberga could not draw that on screen.': 'Skyberga n’a pas pu dessiner cela à l’écran.',
     'Screen annotations are paused in this session.':
@@ -408,9 +393,6 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'The corner browser is off in Skyberga settings.':
       'Peramban di sudut dinonaktifkan di pengaturan Skyberga.',
     'Skyberga Quick': 'Skyberga Cepat',
-    'Enable Skyberga Quick': 'Aktifkan Skyberga Cepat',
-    'Unlocks local speed features below. Every option obeys the main switch, protected apps and single-use approval.':
-      'Membuka fitur cepat lokal di bawah ini. Setiap opsi mengikuti sakelar utama, aplikasi terlindungi, serta persetujuan sekali pakai.',
     'Draw on screen': 'Anotasi di layar',
     'Lets Skyberga draw arrows, boxes, cards and ink over the target window. Visual only: it never clicks, types or opens links, and protected apps stay excluded.':
       'Mengizinkan Skyberga menggambar panah, kotak, kartu, dan coretan di atas jendela target. Hanya visual: tidak pernah mengeklik, mengetik, atau membuka tautan, dan aplikasi terlindungi tetap dikecualikan.',
@@ -453,8 +435,6 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Verify results': 'Verifikasi hasil',
     'Checks the screen and accessibility tree after an approved step before reporting done. Read-only: verification never sends extra clicks or keys.':
       'Memeriksa layar dan pohon aksesibilitas setelah langkah yang disetujui sebelum menyatakan selesai. Hanya baca: verifikasi tidak pernah mengirim klik atau tombol tambahan.',
-    'Turning off Skyberga above disables all of them right away.':
-      'Mematikan Skyberga di atas langsung menonaktifkan semuanya.',
     'Clear drawings': 'Hapus coretan',
     'Skyberga could not draw that on screen.': 'Skyberga tidak dapat menggambar itu di layar.',
     'Screen annotations are paused in this session.': 'Anotasi layar dijeda pada sesi ini.',
@@ -538,9 +518,6 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'The corner browser is off in Skyberga settings.':
       '画面の隅のブラウザは Skyberga の設定でオフになっています。',
     'Skyberga Quick': 'Skyberga クイック',
-    'Enable Skyberga Quick': 'Skyberga クイックを有効にする',
-    'Unlocks local speed features below. Every option obeys the main switch, protected apps and single-use approval.':
-      '下のローカル高速機能を有効化します。各項目はメインスイッチ、保護対象アプリ、1回限りの承認に従います。',
     'Draw on screen': '画面に注釈を描く',
     'Lets Skyberga draw arrows, boxes, cards and ink over the target window. Visual only: it never clicks, types or opens links, and protected apps stay excluded.':
       '対象ウィンドウ上に矢印・枠・カード・手描き注釈を表示します。表示専用でクリック・入力・リンク開封は行わず、保護対象アプリは除外されます。',
@@ -583,8 +560,6 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Verify results': '結果を検証する',
     'Checks the screen and accessibility tree after an approved step before reporting done. Read-only: verification never sends extra clicks or keys.':
       '承認された操作の後に画面とアクセシビリティツリーを確認してから完了を報告します。読み取り専用で、追加のクリックやキー入力は行いません。',
-    'Turning off Skyberga above disables all of them right away.':
-      '上の Skyberga をオフにするとすべて即座に無効になります。',
     'Clear drawings': '注釈を消す',
     'Skyberga could not draw that on screen.': 'Skyberga は画面に注釈を描けませんでした。',
     'Screen annotations are paused in this session.':
@@ -669,9 +644,6 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'The corner browser is off in Skyberga settings.':
       'Skyberga 설정에서 화면 모서리 브라우저가 꺼져 있습니다.',
     'Skyberga Quick': 'Skyberga 빠른 모드',
-    'Enable Skyberga Quick': 'Skyberga 빠른 모드 켜기',
-    'Unlocks local speed features below. Every option obeys the main switch, protected apps and single-use approval.':
-      '아래의 로컬 빠른 기능을 켭니다. 모든 옵션은 메인 스위치, 보호된 앱, 1회성 승인을 따릅니다.',
     'Draw on screen': '화면에 주석 그리기',
     'Lets Skyberga draw arrows, boxes, cards and ink over the target window. Visual only: it never clicks, types or opens links, and protected apps stay excluded.':
       '대상 창 위에 화살표, 상자, 카드, 잉크를 그립니다. 시각 전용이며 클릭·입력·링크 열기를 하지 않고 보호된 앱은 제외됩니다.',
@@ -714,8 +686,6 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Verify results': '결과 확인',
     'Checks the screen and accessibility tree after an approved step before reporting done. Read-only: verification never sends extra clicks or keys.':
       '승인된 단계 후 화면과 손쉬운 사용 트리를 확인한 뒤 완료를 알립니다. 읽기 전용이며 추가 클릭이나 키 입력을 보내지 않습니다.',
-    'Turning off Skyberga above disables all of them right away.':
-      '위에서 Skyberga를 끄면 모두 즉시 비활성화됩니다.',
     'Clear drawings': '주석 지우기',
     'Skyberga could not draw that on screen.': 'Skyberga가 화면에 주석을 그리지 못했습니다.',
     'Screen annotations are paused in this session.':
@@ -799,9 +769,6 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'The corner browser is off in Skyberga settings.':
       'เบราว์เซอร์ที่มุมจอปิดอยู่ในการตั้งค่าของ Skyberga',
     'Skyberga Quick': 'Skyberga แบบเร็ว',
-    'Enable Skyberga Quick': 'เปิดใช้งาน Skyberga แบบเร็ว',
-    'Unlocks local speed features below. Every option obeys the main switch, protected apps and single-use approval.':
-      'เปิดใช้ฟีเจอร์ความเร็วในเครื่องด้านล่าง ทุกตัวเลือกปฏิบัติตามสวิตช์หลัก แอปที่ปกป้อง และการอนุมัติแบบใช้ครั้งเดียว',
     'Draw on screen': 'วาดคำอธิบายบนหน้าจอ',
     'Lets Skyberga draw arrows, boxes, cards and ink over the target window. Visual only: it never clicks, types or opens links, and protected apps stay excluded.':
       'ให้ Skyberga วาดลูกศร กล่อง การ์ด และเส้นหมึกบนหน้าต่างเป้าหมาย แสดงผลเท่านั้น ไม่คลิก ไม่พิมพ์ ไม่เปิดลิงก์ และไม่แตะแอปที่ปกป้อง',
@@ -843,8 +810,6 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Verify results': 'ตรวจสอบผลลัพธ์',
     'Checks the screen and accessibility tree after an approved step before reporting done. Read-only: verification never sends extra clicks or keys.':
       'ตรวจสอบหน้าจอและโครงสร้างการช่วยการเข้าถึงหลังขั้นตอนที่อนุมัติก่อนแจ้งว่าเสร็จสิ้น อ่านอย่างเดียว ไม่ส่งการคลิกหรือการกดปุ่มเพิ่ม',
-    'Turning off Skyberga above disables all of them right away.':
-      'การปิด Skyberga ด้านบนจะปิดทั้งหมดทันที',
     'Clear drawings': 'ล้างคำอธิบาย',
     'Skyberga could not draw that on screen.': 'Skyberga ไม่สามารถวาดบนหน้าจอได้',
     'Screen annotations are paused in this session.': 'คำอธิบายบนหน้าจอถูกหยุดชั่วคราวในเซสชันนี้',
@@ -925,9 +890,6 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Corner browser': '角落浏览器',
     'The corner browser is off in Skyberga settings.': '角落浏览器已在 Skyberga 设置中关闭。',
     'Skyberga Quick': 'Skyberga 快捷模式',
-    'Enable Skyberga Quick': '启用 Skyberga 快捷模式',
-    'Unlocks local speed features below. Every option obeys the main switch, protected apps and single-use approval.':
-      '开启下方的本地快捷功能。每项始终遵循总开关、受保护应用和单次批准规则。',
     'Draw on screen': '屏幕标注',
     'Lets Skyberga draw arrows, boxes, cards and ink over the target window. Visual only: it never clicks, types or opens links, and protected apps stay excluded.':
       '允许 Skyberga 在目标窗口上绘制箭头、方框、卡片和笔迹。仅用于视觉展示，绝不点击、输入或打开链接，受保护应用保持排除。',
@@ -969,8 +931,6 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Verify results': '结果校验',
     'Checks the screen and accessibility tree after an approved step before reporting done. Read-only: verification never sends extra clicks or keys.':
       '在批准的步骤执行后检查屏幕和辅助功能树再报告完成。只读检查，绝不会发送额外点击或按键。',
-    'Turning off Skyberga above disables all of them right away.':
-      '关闭上方的 Skyberga 会立即停用全部选项。',
     'Clear drawings': '清除标注',
     'Skyberga could not draw that on screen.': 'Skyberga 无法在屏幕上绘制该标注。',
     'Screen annotations are paused in this session.': '此会话中的屏幕标注已暂停。',
@@ -1047,9 +1007,6 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Corner browser': '角落瀏覽器',
     'The corner browser is off in Skyberga settings.': '角落瀏覽器已在 Skyberga 設定中關閉。',
     'Skyberga Quick': 'Skyberga 快速模式',
-    'Enable Skyberga Quick': '啟用 Skyberga 快速模式',
-    'Unlocks local speed features below. Every option obeys the main switch, protected apps and single-use approval.':
-      '開啟下方的本機快速功能。每項一律遵守總開關、受保護應用程式與單次核准規則。',
     'Draw on screen': '螢幕標註',
     'Lets Skyberga draw arrows, boxes, cards and ink over the target window. Visual only: it never clicks, types or opens links, and protected apps stay excluded.':
       '允許 Skyberga 在目標視窗上繪製箭頭、方框、卡片與筆跡。僅供視覺顯示，絕不點擊、輸入或開啟連結，受保護應用程式維持排除。',
@@ -1091,8 +1048,6 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Verify results': '結果驗證',
     'Checks the screen and accessibility tree after an approved step before reporting done. Read-only: verification never sends extra clicks or keys.':
       '在核准的步驟執行後檢查螢幕與輔助使用樹再回報完成。唯讀檢查，絕不會送出額外點擊或按鍵。',
-    'Turning off Skyberga above disables all of them right away.':
-      '關閉上方的 Skyberga 會立即停用全部選項。',
     'Clear drawings': '清除標註',
     'Skyberga could not draw that on screen.': 'Skyberga 無法在螢幕上繪製該標註。',
     'Screen annotations are paused in this session.': '此工作階段的螢幕標註已暫停。',
@@ -1170,9 +1125,6 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'The corner browser is off in Skyberga settings.':
       'El navegador en la esquina está desactivado en los ajustes de Skyberga.',
     'Skyberga Quick': 'Skyberga Rápido',
-    'Enable Skyberga Quick': 'Activar Skyberga Rápido',
-    'Unlocks local speed features below. Every option obeys the main switch, protected apps and single-use approval.':
-      'Habilita las funciones rápidas locales de abajo. Cada opción respeta el interruptor principal, las apps protegidas y la aprobación de un solo uso.',
     'Draw on screen': 'Anotar en pantalla',
     'Lets Skyberga draw arrows, boxes, cards and ink over the target window. Visual only: it never clicks, types or opens links, and protected apps stay excluded.':
       'Permite que Skyberga dibuje flechas, cuadros, tarjetas y trazos sobre la ventana objetivo. Solo visual: nunca hace clic, escribe ni abre enlaces, y las apps protegidas quedan afuera.',
@@ -1215,8 +1167,6 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Verify results': 'Verificar resultados',
     'Checks the screen and accessibility tree after an approved step before reporting done. Read-only: verification never sends extra clicks or keys.':
       'Revisa la pantalla y el árbol de accesibilidad tras un paso aprobado antes de confirmar. Solo lectura: la verificación nunca envía clics ni teclas extra.',
-    'Turning off Skyberga above disables all of them right away.':
-      'Apagar Skyberga arriba las desactiva todas enseguida.',
     'Clear drawings': 'Borrar dibujos',
     'Skyberga could not draw that on screen.': 'Skyberga no pudo dibujar eso en pantalla.',
     'Screen annotations are paused in this session.':
@@ -1301,9 +1251,6 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'The corner browser is off in Skyberga settings.':
       'O Navegador no canto está desativado nas definições da Skyberga.',
     'Skyberga Quick': 'Skyberga Rápido',
-    'Enable Skyberga Quick': 'Ativar Skyberga Rápido',
-    'Unlocks local speed features below. Every option obeys the main switch, protected apps and single-use approval.':
-      'Ativa as funções rápidas locais abaixo. Cada opção obedece ao interruptor principal, às apps protegidas e à aprovação de utilização única.',
     'Draw on screen': 'Anotar no ecrã',
     'Lets Skyberga draw arrows, boxes, cards and ink over the target window. Visual only: it never clicks, types or opens links, and protected apps stay excluded.':
       'Permite que o Skyberga desenhe setas, caixas, cartões e traços sobre a janela de destino. Apenas visual: nunca clica, escreve nem abre ligações, e as apps protegidas ficam excluídas.',
@@ -1346,8 +1293,6 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Verify results': 'Verificar resultados',
     'Checks the screen and accessibility tree after an approved step before reporting done. Read-only: verification never sends extra clicks or keys.':
       'Verifica o ecrã e a árvore de acessibilidade após um passo aprovado antes de confirmar. Só de leitura: a verificação nunca envia cliques nem teclas extra.',
-    'Turning off Skyberga above disables all of them right away.':
-      'Desativar o Skyberga acima desliga todas de imediato.',
     'Clear drawings': 'Limpar desenhos',
     'Skyberga could not draw that on screen.': 'O Skyberga não conseguiu desenhar isso no ecrã.',
     'Screen annotations are paused in this session.':
@@ -1432,9 +1377,6 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'The corner browser is off in Skyberga settings.':
       'कोने का ब्राउज़र Skyberga की सेटिंग में बंद है।',
     'Skyberga Quick': 'Skyberga क्विक',
-    'Enable Skyberga Quick': 'Skyberga क्विक चालू करें',
-    'Unlocks local speed features below. Every option obeys the main switch, protected apps and single-use approval.':
-      'नीचे दी गई तेज़ स्थानीय सुविधाएँ चालू करता है। हर विकल्प मुख्य स्विच, सुरक्षित ऐप और एक बार की मंज़ूरी का पालन करता है।',
     'Draw on screen': 'स्क्रीन पर निशान बनाएँ',
     'Lets Skyberga draw arrows, boxes, cards and ink over the target window. Visual only: it never clicks, types or opens links, and protected apps stay excluded.':
       'Skyberga को लक्ष्य विंडो पर तीर, बॉक्स, कार्ड और निशान बनाने देता है। केवल दृश्य: यह कभी क्लिक, टाइप या लिंक नहीं खोलता, और सुरक्षित ऐप बाहर रहते हैं।',
@@ -1477,8 +1419,6 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Verify results': 'परिणाम जाँचें',
     'Checks the screen and accessibility tree after an approved step before reporting done. Read-only: verification never sends extra clicks or keys.':
       'पूरा बताने से पहले मंज़ूर चरण के बाद स्क्रीन और एक्सेसिबिलिटी ट्री की जाँच करता है। केवल पढ़ने के लिए: कभी अतिरिक्त क्लिक या कुंजियाँ नहीं भेजता।',
-    'Turning off Skyberga above disables all of them right away.':
-      'ऊपर Skyberga बंद करने से ये सभी तुरंत बंद हो जाते हैं।',
     'Clear drawings': 'चित्र हटाएँ',
     'Skyberga could not draw that on screen.': 'Skyberga स्क्रीन पर वह नहीं बना सका।',
     'Screen annotations are paused in this session.': 'इस सत्र में स्क्रीन एनोटेशन रुके हुए हैं।',
@@ -1561,9 +1501,6 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'The corner browser is off in Skyberga settings.':
       'Il browser nell’angolo è disattivato nelle impostazioni di Skyberga.',
     'Skyberga Quick': 'Skyberga Rapido',
-    'Enable Skyberga Quick': 'Attiva Skyberga Rapido',
-    'Unlocks local speed features below. Every option obeys the main switch, protected apps and single-use approval.':
-      'Abilita le funzioni rapide locali qui sotto. Ogni opzione rispetta l’interruttore principale, le app protette e l’approvazione monouso.',
     'Draw on screen': 'Disegna sullo schermo',
     'Lets Skyberga draw arrows, boxes, cards and ink over the target window. Visual only: it never clicks, types or opens links, and protected apps stay excluded.':
       'Consente a Skyberga di disegnare frecce, riquadri, schede e tratti sulla finestra di destinazione. Solo visivo: non clicca, non digita e non apre link; le app protette restano escluse.',
@@ -1606,8 +1543,6 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Verify results': 'Verifica risultati',
     'Checks the screen and accessibility tree after an approved step before reporting done. Read-only: verification never sends extra clicks or keys.':
       'Controlla lo schermo e l’albero di accessibilità dopo un passaggio approvato prima di confermare. Solo lettura: la verifica non invia clic o tasti extra.',
-    'Turning off Skyberga above disables all of them right away.':
-      'Disattivare Skyberga sopra le disattiva tutte subito.',
     'Clear drawings': 'Cancella disegni',
     'Skyberga could not draw that on screen.':
       'Skyberga non è riuscito a disegnarlo sullo schermo.',
@@ -1692,9 +1627,6 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Corner browser': 'কোণের ব্রাউজার',
     'The corner browser is off in Skyberga settings.': 'Skyberga সেটিংসে কোণের ব্রাউজার বন্ধ আছে।',
     'Skyberga Quick': 'Skyberga কুইক',
-    'Enable Skyberga Quick': 'Skyberga কুইক চালু করুন',
-    'Unlocks local speed features below. Every option obeys the main switch, protected apps and single-use approval.':
-      'নিচের দ্রুত লোকাল সুবিধাগুলো চালু করে। প্রতিটি বিকল্প মূল সুইচ, সুরক্ষিত অ্যাপ এবং একবার ব্যবহারের অনুমোদন মেনে চলে।',
     'Draw on screen': 'স্ক্রিনে আঁকুন',
     'Lets Skyberga draw arrows, boxes, cards and ink over the target window. Visual only: it never clicks, types or opens links, and protected apps stay excluded.':
       'Skyberga-কে লক্ষ্য উইন্ডোর উপর তীর, বক্স, কার্ড ও দাগ আঁকতে দেয়। শুধু দেখার জন্য: কখনো ক্লিক, টাইপ বা লিংক খোলে না, এবং সুরক্ষিত অ্যাপ বাদ থাকে।',
@@ -1737,8 +1669,6 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Verify results': 'ফলাফল যাচাই করুন',
     'Checks the screen and accessibility tree after an approved step before reporting done. Read-only: verification never sends extra clicks or keys.':
       'সম্পন্ন বলার আগে অনুমোদিত ধাপের পর স্ক্রিন ও অ্যাক্সেসিবিলিটি ট্রি যাচাই করে। শুধু পড়া: যাচাইকরণ কখনো বাড়তি ক্লিক বা কী পাঠায় না।',
-    'Turning off Skyberga above disables all of them right away.':
-      'উপরে Skyberga বন্ধ করলে এগুলো সবই সাথে সাথে বন্ধ হয়ে যায়।',
     'Clear drawings': 'আঁকা মুছুন',
     'Skyberga could not draw that on screen.': 'Skyberga স্ক্রিনে সেটি আঁকতে পারেনি।',
     'Screen annotations are paused in this session.': 'এই সেশনে স্ক্রিন অ্যানোটেশন স্থগিত আছে।',
@@ -1822,9 +1752,6 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'The corner browser is off in Skyberga settings.':
       'Браузер в углу отключён в настройках Skyberga.',
     'Skyberga Quick': 'Skyberga Быстро',
-    'Enable Skyberga Quick': 'Включить Skyberga Быстро',
-    'Unlocks local speed features below. Every option obeys the main switch, protected apps and single-use approval.':
-      'Открывает локальные быстрые функции ниже. Каждая настройка подчиняется главному переключателю, защищённым приложениям и одноразовому подтверждению.',
     'Draw on screen': 'Рисовать на экране',
     'Lets Skyberga draw arrows, boxes, cards and ink over the target window. Visual only: it never clicks, types or opens links, and protected apps stay excluded.':
       'Позволяет Skyberga рисовать стрелки, рамки, карточки и линии поверх целевого окна. Только визуально: не кликает, не печатает и не открывает ссылки; защищённые приложения исключены.',
@@ -1867,8 +1794,6 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Verify results': 'Проверять результаты',
     'Checks the screen and accessibility tree after an approved step before reporting done. Read-only: verification never sends extra clicks or keys.':
       'Проверяет экран и дерево доступности после одобренного шага перед тем, как сообщить о готовности. Только чтение: никаких лишних кликов или клавиш.',
-    'Turning off Skyberga above disables all of them right away.':
-      'Выключение Skyberga выше сразу отключает их все.',
     'Clear drawings': 'Очистить рисунки',
     'Skyberga could not draw that on screen.': 'Skyberga не смог нарисовать это на экране.',
     'Screen annotations are paused in this session.':
@@ -1953,9 +1878,6 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'The corner browser is off in Skyberga settings.':
       'کونے کا براؤزر Skyberga کی ترتیبات میں بند ہے۔',
     'Skyberga Quick': 'Skyberga کوئیک',
-    'Enable Skyberga Quick': 'Skyberga کوئیک آن کریں',
-    'Unlocks local speed features below. Every option obeys the main switch, protected apps and single-use approval.':
-      'نیچے دی گئی مقامی تیز خصوصیات کھولتا ہے۔ ہر اختیار مین سوئچ، محفوظ ایپس اور ایک بار کی منظوری کے تابع ہے۔',
     'Draw on screen': 'اسکرین پر نشان لگائیں',
     'Lets Skyberga draw arrows, boxes, cards and ink over the target window. Visual only: it never clicks, types or opens links, and protected apps stay excluded.':
       'Skyberga کو ہدف ونڈو پر تیر، باکس، کارڈ اور لکیریں بنانے دیتا ہے۔ صرف بصری: کبھی کلک، ٹائپ یا لنک نہیں کھولتا، اور محفوظ ایپس باہر رہتی ہیں۔',
@@ -1997,8 +1919,6 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Verify results': 'نتائج کی تصدیق کریں',
     'Checks the screen and accessibility tree after an approved step before reporting done. Read-only: verification never sends extra clicks or keys.':
       'مکمل کہنے سے پہلے منظور شدہ قدم کے بعد اسکرین اور ایکسیسبلٹی ٹری چیک کرتا ہے۔ صرف پڑھنے کے لیے: اضافی کلکس یا کیز نہیں بھیجتا۔',
-    'Turning off Skyberga above disables all of them right away.':
-      'اوپر Skyberga بند کرنے سے یہ سب فوراً بند ہو جاتے ہیں۔',
     'Clear drawings': 'نشانات صاف کریں',
     'Skyberga could not draw that on screen.': 'Skyberga اسکرین پر وہ نہیں بنا سکا۔',
     'Screen annotations are paused in this session.': 'اس سیشن میں اسکرین نشانات رکے ہوئے ہیں۔',
@@ -2081,9 +2001,6 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'The corner browser is off in Skyberga settings.':
       'Kundahára yképe oñembogue Skyberga ñembohekópe.',
     'Skyberga Quick': 'Skyberga Pya’e',
-    'Enable Skyberga Quick': 'Emyendy Skyberga Pya’e',
-    'Unlocks local speed features below. Every option obeys the main switch, protected apps and single-use approval.':
-      'Oipe’a tembiapo pya’e ko’ápe. Opa mba’e oñangareko interruptor principal, app oñangarekóva ha ñemoneĩ peteĩ jeýre.',
     'Draw on screen': 'Ehai pantállape',
     'Lets Skyberga draw arrows, boxes, cards and ink over the target window. Visual only: it never clicks, types or opens links, and protected apps stay excluded.':
       'Oheja Skyberga ohai flecha, káha ha tarjeta ventana ári. Hecha haguãnte: araka’eve ndoklikái, ndohaíri ha ndoipe’ái link.',
@@ -2126,8 +2043,6 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Verify results': 'Ehechajey osẽva',
     'Checks the screen and accessibility tree after an approved step before reporting done. Read-only: verification never sends extra clicks or keys.':
       'Ohechajey pantálla peteĩ jehasa rire he’i mboyve oĩma. Omoñe’ẽnte: nomondói klik térã tekla extra.',
-    'Turning off Skyberga above disables all of them right away.':
-      'Embogue ramo Skyberga yvatépe oguepaite ko’ãva.',
     'Clear drawings': 'Emopotĩ ta’ãnga',
     'Skyberga could not draw that on screen.': 'Skyberga ndaikatúi ohaí upe pantállape.',
     'Screen annotations are paused in this session.': 'Ta’ãnga pantállape opyta ko ñemongetápe.',
@@ -2210,9 +2125,6 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'The corner browser is off in Skyberga settings.':
       'Der Browser in der Ecke ist in den Skyberga-Einstellungen ausgeschaltet.',
     'Skyberga Quick': 'Skyberga Schnell',
-    'Enable Skyberga Quick': 'Skyberga Schnell aktivieren',
-    'Unlocks local speed features below. Every option obeys the main switch, protected apps and single-use approval.':
-      'Schaltet die lokalen Schnellfunktionen unten frei. Jede Option beachtet den Hauptschalter, geschützte Apps und die einmalige Freigabe.',
     'Draw on screen': 'Auf dem Bildschirm zeichnen',
     'Lets Skyberga draw arrows, boxes, cards and ink over the target window. Visual only: it never clicks, types or opens links, and protected apps stay excluded.':
       'Erlaubt Skyberga, Pfeile, Rahmen, Karten und Linien über das Zielfenster zu zeichnen. Nur visuell: Es klickt, tippt oder öffnet keine Links; geschützte Apps bleiben ausgeschlossen.',
@@ -2255,8 +2167,6 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Verify results': 'Ergebnisse prüfen',
     'Checks the screen and accessibility tree after an approved step before reporting done. Read-only: verification never sends extra clicks or keys.':
       'Prüft Bildschirm und Bedienungshilfen-Baum nach einem genehmigten Schritt vor der Fertigmeldung. Nur lesend: Es werden nie zusätzliche Klicks oder Tasten gesendet.',
-    'Turning off Skyberga above disables all of them right away.':
-      'Wenn du Skyberga oben ausschaltest, werden alle sofort deaktiviert.',
     'Clear drawings': 'Zeichnungen löschen',
     'Skyberga could not draw that on screen.':
       'Skyberga konnte das nicht auf dem Bildschirm zeichnen.',
@@ -2342,9 +2252,6 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'The corner browser is off in Skyberga settings.':
       'Przeglądarka w rogu jest wyłączona w ustawieniach Skyberga.',
     'Skyberga Quick': 'Skyberga Szybki',
-    'Enable Skyberga Quick': 'Włącz Skyberga Szybki',
-    'Unlocks local speed features below. Every option obeys the main switch, protected apps and single-use approval.':
-      'Odblokowuje lokalne funkcje szybkiej pracy poniżej. Każda opcja przestrzega głównego przełącznika, chronionych aplikacji i jednorazowej zgody.',
     'Draw on screen': 'Rysuj na ekranie',
     'Lets Skyberga draw arrows, boxes, cards and ink over the target window. Visual only: it never clicks, types or opens links, and protected apps stay excluded.':
       'Pozwala Skyberga rysować strzałki, ramki, karty i linie nad oknem docelowym. Tylko wizualnie: nie klika, nie pisze i nie otwiera linków; chronione aplikacje są wykluczone.',
@@ -2387,8 +2294,6 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Verify results': 'Sprawdzaj wyniki',
     'Checks the screen and accessibility tree after an approved step before reporting done. Read-only: verification never sends extra clicks or keys.':
       'Sprawdza ekran i drzewo dostępności po zatwierdzonym kroku przed zgłoszeniem gotowości. Tylko odczyt: nigdy nie wysyła dodatkowych kliknięć ani klawiszy.',
-    'Turning off Skyberga above disables all of them right away.':
-      'Wyłączenie Skyberga powyżej od razu wyłącza je wszystkie.',
     'Clear drawings': 'Wyczyść rysunki',
     'Skyberga could not draw that on screen.': 'Skyberga nie mógł tego narysować na ekranie.',
     'Screen annotations are paused in this session.':
@@ -2473,9 +2378,6 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'The corner browser is off in Skyberga settings.':
       'Браузер у кутку вимкнено в налаштуваннях Skyberga.',
     'Skyberga Quick': 'Skyberga Швидкий',
-    'Enable Skyberga Quick': 'Увімкнути Skyberga Швидкий',
-    'Unlocks local speed features below. Every option obeys the main switch, protected apps and single-use approval.':
-      'Відкриває локальні швидкі функції нижче. Кожен параметр підкоряється головному перемикачу, захищеним застосункам і одноразовому дозволу.',
     'Draw on screen': 'Малювати на екрані',
     'Lets Skyberga draw arrows, boxes, cards and ink over the target window. Visual only: it never clicks, types or opens links, and protected apps stay excluded.':
       'Дозволяє Skyberga малювати стрілки, рамки, картки й лінії поверх цільового вікна. Лише візуально: не натискає, не друкує й не відкриває посилання; захищені застосунки виключені.',
@@ -2518,8 +2420,6 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Verify results': 'Перевіряти результати',
     'Checks the screen and accessibility tree after an approved step before reporting done. Read-only: verification never sends extra clicks or keys.':
       'Перевіряє екран і дерево доступності після схваленого кроку перед звітом про завершення. Лише читання: жодних зайвих кліків чи клавіш.',
-    'Turning off Skyberga above disables all of them right away.':
-      'Вимкнення Skyberga вище одразу вимикає їх усі.',
     'Clear drawings': 'Очистити малюнки',
     'Skyberga could not draw that on screen.': 'Skyberga не зміг намалювати це на екрані.',
     'Screen annotations are paused in this session.': 'Позначки на екрані призупинено в цій сесії.',

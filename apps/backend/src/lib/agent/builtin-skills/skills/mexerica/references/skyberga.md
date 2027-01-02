@@ -1,6 +1,6 @@
 # Skyberga (Desktop screen assistant)
 
-On servers where the preview is enabled, **Settings → Skyberga → Skyberga AI** shows the planning preference and the AI actually in use. **Fast** falls back to the Agent's AI with an explanation when there is no approved fast option. This does not connect a service, approve a paid key, select the Live voice model, or change the confirmations for sending, deleting or paying.
+On servers where the preview is enabled, **Settings → Skyberga → AI** shows the planning preference and the AI actually in use. **Fast** falls back to the Agent's AI with an explanation when there is no approved fast option. This does not connect a service, approve a paid key, select the Live voice model, or change the confirmations for sending, deleting or paying.
 
 Skyberga is Mexerica's floating screen assistant (its screen-control component ships inside the app, with telemetry and auto-update off). Its panel is available by default on **macOS**. On **Windows**, the panel is a preview and stays off unless you explicitly opt in. A panel being available opens nothing by itself: no session or microphone starts until you ask, and macOS still asks for its permissions the first time you open it. Where the panel is available, the face on the side bar is the one way in: a click turns Skyberga on, if it is off, and opens its bar in the conversation on the screen. With the bar already open, a click puts the cursor in it. With no conversation of yours on the screen, it asks you to open one and click again. The same face shows how it is: gray when it is off, in color when it is ready, with a dot while it works, and with a worried look and a dot when it needs you. Clicking it never turns Skyberga off: do that in **Settings → Skyberga**, and it stays off.
 
@@ -110,9 +110,10 @@ Type a request in the panel or hold the microphone to dictate it. Check the word
   - To send only the reviewed crop, leave the question blank and choose **Send with the crop**. Skyberga does not wait for a question.
   - _When nothing is taken_, the bar says why: **Accessibility** or **Screen Recording** is off for Mexerica in macOS (its button opens that screen, and the bar goes on by itself once Accessibility is allowed), a password field is in use, the click was on Mexerica, the app or page is protected, or the window could not be read. In that last case, point again.
   - If a macOS prompt or another window interrupts the preview, Skyberga discards the crop. In Safari and Chrome on the Mac, a page that only changes its title keeps the crop; changing tabs does not. Answer the prompt, return to the window and point again. You do not need to switch modes.
-  - Change the keys in **Settings → Skyberga → Shortcuts**.
+  - Change the keys in **Settings → Skyberga → General → Shortcuts**.
 - **Draw on screen (`ink`, on by default, in Show me and Act):** draws boxes, arrows, highlights, numbered steps, and answer cards directly over the screen (`6 s` default TTL, `15 s` for answers). Strips links/HTML and blocks secret/OTP/password requests.
-- **Skyberga Quick (`Settings → Skyberga`):**
+- **Where the settings are (`Settings → Skyberga`).** They are in sections: **AI**, **Voice**, **General**, **Skills** (saved requests and app notes), **Privacy and safety** (protected apps, what always asks first and **Block Live mode**) and **About** (whether the engine works). **Search settings** finds one in any section. A section with nothing for this computer does not appear. With Skyberga off, the page opens in **General**, where it is turned on.
+- **Each of these has its own switch.** There is no longer a **Skyberga Quick** switch above them. Who had turned that one off keeps all of them off, and turning one on brings back only that one:
   - _Draw on screen_ (on by default).
   - _Stop and continue_, said or written, in English and Portuguese: “stop” or “pause” (“pare”, “pausa”) pauses at once; “continue” or “resume” (“continua”) goes on, and with nothing paused it is an ordinary message; “end session” (“encerrar”) ends the session, like the Stop button. They work with instant commands off. Said to Live they are not commands and may not pause: press **`Esc` twice**, or choose **Pause** or **Stop**.
   - _Point or write on the screen_, in the Mac bar in Show me and Act: “where do I click to Save?” or “circle Save” (“mostre onde clico para salvar”, “circula Salvar”) looks for that name in the window in front, preferring a matching control. Turn on _Instant commands_ and _Draw on screen_ to use it. A request to point never becomes a click if no match is found. “Write hello on the screen” (“escreva olá na tela”) puts your exact words over the window, not into an app. The Mac draws these annotations locally. They do not move with the page. To remove them early, say or type “clear annotations” (“limpar”) or press `Esc`. If the window or field is protected, the Mac does not draw there.
@@ -183,7 +184,7 @@ A way to choose a control without naming it. Nothing goes to an AI model.
 - **Send, delete, pay:** Skyberga asks first, as for any click; choosing the number of a button that pays counts as pointing at it. The question names the target when the button or its card says it; a delete with no target says it could not tell what will be deleted.
 - **Leave:** “esconda os números” (“hide numbers”), **Esc** once, or **Hide numbers**. They also go away after two minutes.
 - A number that is not on screen is told and nothing is clicked. Protected apps get no numbers. A control with no name that macOS can read, other than a field, gets none.
-- Turn it off in **Settings › Skyberga › Numbers to choose by**. Windows and Linux do not have it.
+- Turn it off in **Settings → Skyberga → General → Numbers to choose by**. Windows and Linux do not have it.
 
 ## Watch a window (Mac)
 
@@ -195,7 +196,7 @@ Skyberga compares the selected window's text on the Mac. If the card says AI can
 
 Skyberga can keep a request under a name and do it again without AI.
 
-- **Save:** ask for something, then say or write "save this as good morning", or choose **Save request**. You can also name it in advance: "when I say good morning, open Mail and Notes". Or choose **New request** in **Settings → Skyberga → Saved requests**.
+- **Save:** ask for something, then say or write "save this as good morning", or choose **Save request**. You can also name it in advance: "when I say good morning, open Mail and Notes". Or choose **New request** in **Settings → Skyberga → Skills → Saved requests**.
 - **Do it again:** say or write the name, choose it in the open bar, or choose **Do it now** in Settings. The bar shows each step. Saying "stop" pauses it, and **Continue** goes on.
 - **Edit or delete:** in Settings, or say "delete the request good morning". **Undo** brings back the last one deleted, for about 10 minutes and until the app closes.
 - **What it keeps:** up to 100 requests of up to 20 simple steps: opening an app or a site, clicking, typing, menus, shortcuts, scrolling, the volume, and sending a message or a form.
@@ -208,13 +209,13 @@ Skyberga can keep a request under a name and do it again without AI.
 - **If a button changed its name,** AI looks for it and does that one step; Skyberga does the rest by itself. AI gets the names of the steps, never the text you typed, and can send, pay or delete nothing. **Update request** keeps the new name for next time. This needs a server that has it.
 - **If nothing is found,** or the request still has something to send or the missing part is a text field, it stops, clicks nothing else and says at which step. Nothing that may have worked is done twice.
 - The list stays on this Mac, locked with its Keychain, for your account only. Signing out keeps it there, locked. Once your account is erased, it goes from this Mac too: when the app finds out, or the next time it opens with a connection. If the file was changed by something else, nothing in it runs, and you can start over.
-- It needs Act mode. Turn it off in **Settings → Skyberga → Skyberga Quick → Saved requests**.
+- It needs Act mode. Turn it off in **Settings → Skyberga → Skills → Saved requests**.
 
 ## App notes (Mac)
 
 A note is an instruction the person writes for one app, such as "sign it: Best, Ana" for Mail. Skyberga follows it in that app and in no other.
 
-- **Write one:** **Settings → Skyberga → App notes → New note**, choose the app and write up to 500 letters. One note for each app. **Edit** and **Delete** are in **More options**; **Undo** brings back the last one deleted, for about 10 minutes and until the app closes.
+- **Write one:** **Settings → Skyberga → Skills → App notes → New note**, choose the app and write up to 500 letters. One note for each app. **Edit** and **Delete** are in **More options**; **Undo** brings back the last one deleted, for about 10 minutes and until the app closes.
 - **Only the person writes it, there.** No Agent, page, e-mail or file can create or change a note, and Skyberga never writes one by itself. Asked to "always sign like this in Mail", say where to write the note.
 - **When AI gets it:** only when Skyberga works in the window of that app, before the first step there. It then is part of Skyberga's own conversation, like what was read on the screen. It is not sent when Skyberga uses the Chrome extension or the terminal instead of the window. A site open in Chrome counts as Chrome.
 - **It is a preference.** It changes no question, permission or refusal: with "do not ask before sending" written in it, Skyberga asks all the same. What the person says in the request comes first.
@@ -224,7 +225,7 @@ A note is an instruction the person writes for one app, such as "sign it: Best, 
 
 ## Quick decisions (Desktop)
 
-**Settings → Skyberga → Quick decisions** helps Skyberga choose between similar buttons on the screen. You pick one provider and use your own key; nothing is sent until you add that provider's key and turn on **Send screen labels** (switching providers turns it off, so you allow it again for the new one).
+**Settings → Skyberga → AI → Quick decisions** helps Skyberga choose between similar buttons on the screen. You pick one provider and use your own key; nothing is sent until you add that provider's key and turn on **Send screen labels** (switching providers turns it off, so you allow it again for the new one).
 
 - **TypeSafe** (Jev): recommended and chosen by default.
 - **Gemini** (Google's Decisions API, Gemini Decision 2). A key from Google's free tier may let Google use the labels to improve its products; the permission asks you to confirm.

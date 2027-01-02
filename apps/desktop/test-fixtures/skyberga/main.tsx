@@ -1,5 +1,5 @@
 // Settings > Skyberga with made-up data, for screenshots: vite --config vite.skyberga-preview.config.mjs
-// ?theme=dark, ?lang=en.
+// ?theme=dark, ?lang=en, ?off.
 import { createRoot } from 'react-dom/client'
 
 const params = new URLSearchParams(location.search)
@@ -14,7 +14,11 @@ const { SkybergaSettings } = await import('../../src/mexerica/skyberga/SkybergaS
 const { createMemorySettingsBridge } = await import('../../src/mexerica/skyberga/memory-settings')
 
 const bridge = createMemorySettingsBridge({
-  enabled: true,
+  enabled: params.get('off') === null,
+  menuBar: true,
+  cornerBrowser: true,
+  windowWatch: true,
+  planningAi: { preference: 'fast', effective: { source: 'agent', fallback: 'no_approved' } },
   decision: { source: 'byok', consent: true, availability: 'missing_key' },
   liveConfig: {
     provider: 'openai_realtime',
@@ -32,7 +36,7 @@ if (!root) throw new Error('Missing preview mount point')
 createRoot(root).render(
   <div className="flex min-h-screen bg-appBg text-main">
     <main className="m-2 flex-1 rounded-2xl border border-main bg-main">
-      <div className="mx-auto max-w-[760px] px-8 py-10">
+      <div className="mx-auto max-w-[1024px] px-8 py-10">
         <SkybergaSettings bridge={bridge} />
       </div>
     </main>

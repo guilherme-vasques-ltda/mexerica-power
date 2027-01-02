@@ -1301,6 +1301,32 @@
       }
     },
     {
+      "kind": "improved",
+      "text": {
+        "en": "**Skyberga**'s settings are now in sections, with a search that finds any of them. Your choices stay as they were.",
+        "pt-BR": "Os ajustes da **Skyberga** agora ficam em seções, com uma busca que encontra qualquer um deles. Suas escolhas continuam como estavam.",
+        "pt-PT": "As definições da **Skyberga** estão agora em secções, com uma pesquisa que encontra qualquer uma delas. As suas escolhas continuam como estavam.",
+        "es": "Los ajustes de **Skyberga** ahora están en secciones, con una búsqueda que encuentra cualquiera de ellos. Tus elecciones siguen como estaban.",
+        "es-AR": "Los ajustes de **Skyberga** ahora están en secciones, con una búsqueda que encuentra cualquiera de ellos. Tus elecciones siguen como estaban.",
+        "fr": "Les réglages de **Skyberga** sont maintenant en sections, avec une recherche qui les trouve tous. Vos choix restent les mêmes.",
+        "it": "Le impostazioni di **Skyberga** ora sono in sezioni, con una ricerca che le trova tutte. Le tue scelte restano come prima.",
+        "de": "Die Einstellungen von **Skyberga** sind jetzt in Bereiche gegliedert, mit einer Suche, die jede davon findet. Deine Auswahl bleibt, wie sie war.",
+        "pl": "Ustawienia **Skyberga** są teraz w sekcjach, z wyszukiwaniem, które znajdzie każde z nich. Twoje wybory zostają bez zmian.",
+        "ru": "Настройки **Skyberga** теперь разделены на разделы, а поиск найдёт любую из них. Ваш выбор остаётся прежним.",
+        "uk": "Налаштування **Skyberga** тепер поділено на розділи, а пошук знайде будь-яке з них. Ваш вибір лишається без змін.",
+        "id": "Pengaturan **Skyberga** kini terbagi dalam beberapa bagian, dengan pencarian yang menemukan semuanya. Pilihan Anda tetap seperti semula.",
+        "ja": "**Skyberga** の設定が項目ごとに分かれ、検索でどの設定も見つけられるようになりました。これまでの選択はそのままです。",
+        "ko": "**Skyberga** 설정이 이제 섹션으로 나뉘고, 검색으로 어떤 설정이든 찾을 수 있습니다. 기존에 고른 내용은 그대로입니다.",
+        "zh-CN": "**Skyberga** 的设置现在按分区显示，并可搜索到任意一项。你之前的选择保持不变。",
+        "zh-TW": "**Skyberga** 的設定現在依分區顯示，並可搜尋到任何一項。你先前的選擇維持不變。",
+        "th": "การตั้งค่าของ **Skyberga** แบ่งเป็นส่วนแล้ว พร้อมการค้นหาที่เจอได้ทุกรายการ สิ่งที่คุณเลือกไว้ยังเหมือนเดิม",
+        "hi": "**Skyberga** की सेटिंग्स अब अलग-अलग भागों में हैं, और खोज से कोई भी सेटिंग मिल जाती है। आपकी पसंद पहले जैसी ही रहती है।",
+        "bn": "**Skyberga**-এর সেটিংস এখন ভাগে ভাগে সাজানো, আর খুঁজলে যেকোনোটি পাওয়া যায়। আপনার পছন্দ আগের মতোই থাকে।",
+        "ur": "**Skyberga** کی سیٹنگز اب حصوں میں ہیں، اور تلاش سے کوئی بھی سیٹنگ مل جاتی ہے۔ آپ کے انتخاب پہلے جیسے ہی رہتے ہیں۔",
+        "gn": "**Skyberga** ñemboheko oĩ ko’ág̃a vore vorépe, ha ehekakuaa oimeraẽva. Umi eiporavova’ekue opyta upeichaite."
+      }
+    },
+    {
       "kind": "new",
       "text": {
         "en": "On Mac, **Skyberga** is in the menu bar: open it, see what it is doing, choose its AI and turn on listening by name. **⌃⇧Space** now opens it from any app.",
