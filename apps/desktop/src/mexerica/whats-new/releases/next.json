@@ -29,6 +29,32 @@
     {
       "kind": "new",
       "text": {
+        "en": "On Mac, ask Skyberga to point to a button or write a note on the screen. It doesn’t click or type in your app.",
+        "pt-BR": "No Mac, peça à Skyberga para apontar um botão ou escrever uma nota na tela. Ela não clica nem digita no seu app.",
+        "pt-PT": "No Mac, peça à Skyberga para apontar um botão ou escrever uma nota no ecrã. Não clica nem escreve na aplicação.",
+        "es": "En el Mac, pídele a Skyberga que señale un botón o escriba una nota en la pantalla. No hace clic ni escribe en tu app.",
+        "es-AR": "En la Mac, pedile a Skyberga que señale un botón o escriba una nota en la pantalla. No hace clic ni escribe en tu app.",
+        "fr": "Sur Mac, demandez à Skyberga de montrer un bouton ou d’écrire une note à l’écran. Skyberga ne clique pas et ne saisit rien dans votre application.",
+        "it": "Sul Mac, chiedi a Skyberga di indicare un pulsante o scrivere una nota sullo schermo. Non fa clic e non digita nella tua app.",
+        "de": "Bitte Skyberga auf dem Mac, auf eine Schaltfläche zu zeigen oder eine Notiz auf den Bildschirm zu schreiben. Skyberga klickt und tippt nicht in deiner App.",
+        "pl": "Na Macu poproś Skyberga o wskazanie przycisku lub napisanie notatki na ekranie. Skyberga nie klika ani nie wpisuje niczego w Twojej aplikacji.",
+        "ru": "На Mac попросите Skyberga указать на кнопку или написать заметку на экране. Skyberga не нажимает кнопки и ничего не вводит в вашем приложении.",
+        "uk": "На Mac попросіть Skyberga вказати на кнопку або написати нотатку на екрані. Skyberga не натискає кнопок і нічого не вводить у вашій програмі.",
+        "id": "Di Mac, minta Skyberga menunjukkan letak tombol atau menulis catatan di layar. Skyberga tidak mengeklik atau mengetik di aplikasi Anda.",
+        "ja": "Mac で、ボタンの場所を示したり、画面にメモを書いたりするよう Skyberga に頼めます。アプリ内でのクリックや入力は行いません。",
+        "ko": "Mac에서 Skyberga에 버튼을 가리키거나 화면에 메모를 써 달라고 하세요. 앱에서 클릭하거나 입력하지는 않아요.",
+        "zh-CN": "在 Mac 上，你可以请 Skyberga 指出按钮的位置，或在屏幕上写下便笺。它不会在你的应用中点击或输入。",
+        "zh-TW": "在 Mac 上，你可以請 Skyberga 指出按鈕的位置，或在螢幕上寫下便條。它不會在你的應用程式中點按或輸入。",
+        "th": "บน Mac ขอให้ Skyberga ชี้ตำแหน่งปุ่มหรือเขียนโน้ตบนหน้าจอได้ โดยไม่คลิกหรือพิมพ์อะไรลงในแอปของคุณ",
+        "hi": "Mac पर Skyberga से कोई बटन दिखाने या स्क्रीन पर नोट लिखने को कहें। वह आपके ऐप में क्लिक या टाइप नहीं करता।",
+        "bn": "Mac-এ Skyberga-কে কোনো বোতাম দেখিয়ে দিতে বা স্ক্রিনে নোট লিখতে বলুন। এটি আপনার অ্যাপে ক্লিক করে না বা কিছু টাইপ করে না।",
+        "ur": "Mac پر Skyberga سے کہیں کہ کسی بٹن کی جگہ دکھائے یا اسکرین پر نوٹ لکھے۔ یہ آپ کی ایپ میں کلک یا ٹائپ نہیں کرتا۔",
+        "gn": "Mac-pe, ejerure Skyberga-pe tohechauka peteĩ votõ térã tohai peteĩ nota pantalla ári. Ndojapói clic ni ndohai ne app ryepýpe."
+      }
+    },
+    {
+      "kind": "new",
+      "text": {
         "en": "On Desktop, see what the Agent did in its browser, right below the reply that used it.",
         "pt-BR": "No Desktop, veja o que o Agente fez no navegador logo abaixo da resposta em que ele o usou.",
         "pt-PT": "No Desktop, veja o que o Agente fez no navegador logo abaixo da resposta em que o usou.",
