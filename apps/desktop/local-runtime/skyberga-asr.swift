@@ -2,7 +2,8 @@
 // On-device Apple Speech recognition helper for Skyberga local voice on macOS.
 // Audio stays strictly in memory (`requiresOnDeviceRecognition = true`); never writes to disk.
 //
-// One line of JSON per message. In: start, hurry (`text` is already a whole command), stop
+// One line of JSON per message. In: start, hurry (`text` is already a whole command),
+// forget (throw away what was heard, with the microphone left open), stop
 // (keep what was said) and cancel. Out: ready (the
 // microphone is open), partial, final (`cut` when it went past the longest request or its last words
 // may be missing), level, end (nothing more will come) and error.
@@ -120,6 +121,9 @@ private let brazilianName = [
     "i s k a j b \"E h g 6", "s k a j b \"E h g 6", "e s k a j b \"E h g 6",
     "i s k i b \"E h g 6", "s k i b \"E h g 6", "i s k a j b \"E 4 g 6", "s k i b \"E 4 g 6",
 ]
+private let brazilianShortName = ["b \"E h g 6", "b \"E 4 g 6"]
+/// What the person may call, besides the name itself.
+private let brazilianCalls = ["Berga", "Ei Berga", "Hey Berga"]
 /// How requests start, so the name is expected right before them.
 private let brazilianRequests = [
     "abre", "abra", "rola", "pausar", "para", "explica", "me ajuda", "que", "qual", "procura",
@@ -139,13 +143,16 @@ private func nameModel(_ name: String) async -> SFSpeechLanguageModel.Configurat
         languageModel: dir.appendingPathComponent("name.lm"),
         vocabulary: dir.appendingPathComponent("name.vocab"))
     let data = SFCustomLanguageModelData(
-        locale: locale, identifier: "computer.mexerica.skyberga", version: "1"
+        locale: locale, identifier: "computer.mexerica.skyberga", version: "2"
     ) {
         SFCustomLanguageModelData.CustomPronunciation(grapheme: name, phonemes: brazilianName)
-        SFCustomLanguageModelData.PhraseCount(phrase: name, count: 100)
+        SFCustomLanguageModelData.CustomPronunciation(grapheme: "Berga", phonemes: brazilianShortName)
     }
-    for request in brazilianRequests {
-        data.insert(phraseCount: .init(phrase: name + " " + request, count: 100))
+    for call in [name] + brazilianCalls {
+        data.insert(phraseCount: .init(phrase: call, count: 100))
+        for request in brazilianRequests {
+            data.insert(phraseCount: .init(phrase: call + " " + request, count: 100))
+        }
     }
     do {
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
@@ -310,6 +317,15 @@ private final class LocalAsrHost: @unchecked Sendable {
         closeAfterGap(turn, wait: commandGap)
     }
 
+    /// What was heard was not the person: the next request begins from nothing.
+    func forget() {
+        guard open, continuous, request != nil else { return }
+        gap?.cancel()
+        intake.set(nil)
+        task?.cancel()
+        next()
+    }
+
     private func closeAfterGap(_ of: Int, wait: TimeInterval = utteranceGap) {
         guard request != nil else { return }
         gap?.cancel()
@@ -430,7 +446,7 @@ private func selfTest() {
     let phonemes = Set(SFCustomLanguageModelData.supportedPhonemes(locale: Locale(identifier: "pt-BR")))
     precondition(
         phonemes.isEmpty
-            || phonemes.isSuperset(of: brazilianName.flatMap { $0.split(separator: " ").map(String.init) }))
+            || phonemes.isSuperset(of: (brazilianName + brazilianShortName).flatMap { $0.split(separator: " ").map(String.init) }))
     print("Skyberga ASR self-test ok (onDeviceRequired=true, audioOnDisk=false)")
 }
 
@@ -444,6 +460,8 @@ private func run(_ json: [String: Any], on host: LocalAsrHost) {
             hints: json["hints"] as? [String] ?? [])
     case "hurry":
         host.hurry(json["text"] as? String ?? "")
+    case "forget":
+        host.forget()
     case "stop":
         host.stop()
     case "cancel":

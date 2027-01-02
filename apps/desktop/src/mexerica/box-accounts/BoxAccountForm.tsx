@@ -1,6 +1,7 @@
 import clsx from 'clsx'
 import { useState } from 'react'
 
+import { Switch } from '../../components/ui/Switch'
 import { Button } from '../../components/ui/button'
 import { AppSelect } from '../../components/ui/select'
 import { t } from '../../i18n'
@@ -59,6 +60,14 @@ function NumberField({
   )
 }
 
+const credentialExamples = new Map([
+  ['beam', '{"token":"…","workspaceId":"…"}'],
+  ['buddy', '{"token":"…","workspace":"…"}'],
+  ['modal', '{"tokenId":"…","tokenSecret":"…"}'],
+  ['railway', '{"token":"…","environmentId":"…"}'],
+  ['vercel', '{"token":"…","projectId":"…","teamId":"…"}'],
+])
+
 /**
  * Connecting an account, or changing one (`account` given): its provider, name, key and the
  * limits the Bot works within. The key field is always empty; a change keeps the key when it is.
@@ -85,6 +94,10 @@ export function BoxAccountForm({
   const [creates, setCreates] = useState(String(start.createsPerDay))
   const [sizes, setSizes] = useState(start.sizes.join(', '))
   const [usd, setUsd] = useState(start.usdPerDay === undefined ? '' : String(start.usdPerDay))
+  const [automatic, setAutomatic] = useState(start.routing?.automatic === true)
+  const [price, setPrice] = useState(String(start.routing?.hourlyUsd ?? ''))
+  const hourlyUsd = price.trim() === '' ? undefined : Number(price)
+  const suggest = t('Suggest this account automatically and ask before each order')
   const chosen = providers.find(({ id }) => id === provider)
   const notice = costNoticeText(chosen)
   const limits = {
@@ -97,7 +110,10 @@ export function BoxAccountForm({
     ? apiKey.trim() === '' || apiKey.trim().length >= 8
     : apiKey.trim().length >= 8
   const ready =
-    provider !== '' &&
+    chosen !== undefined &&
+    (hourlyUsd === undefined ||
+      (Number.isFinite(hourlyUsd) && hourlyUsd >= 0 && hourlyUsd <= 10000)) &&
+    apiKey.trim().length <= 4096 &&
     label.trim() !== '' &&
     keyOk &&
     Object.values(limits).every((n) => n !== null) &&
@@ -114,6 +130,9 @@ export function BoxAccountForm({
           label: label.trim(),
           apiKey: apiKey.trim(),
           limits: {
+            ...(automatic || start.routing || hourlyUsd !== undefined
+              ? { routing: { ...start.routing, automatic, hourlyUsd } }
+              : {}),
             maxRunning: limits.maxRunning!,
             autoStopHours: limits.autoStopHours!,
             createsPerDay: limits.createsPerDay!,
@@ -135,7 +154,15 @@ export function BoxAccountForm({
             size="sm"
             ariaLabel={t('Provider')}
             value={provider}
-            onValueChange={setProvider}
+            onValueChange={(next) => {
+              if (next !== provider) {
+                setApiKey('')
+                setUsd('')
+                setAutomatic(false)
+                setPrice('')
+                setProvider(next)
+              }
+            }}
             options={providers.map(({ id }) => ({ value: id, label: providerName(id) }))}
           />
         )}
@@ -157,7 +184,7 @@ export function BoxAccountForm({
         placeholder={
           account
             ? t('New API key (leave empty to keep the current one)')
-            : t('Paste the provider’s API key')
+            : (credentialExamples.get(provider) ?? t('Paste the provider’s API key'))
         }
         onChange={(event) => setApiKey(event.target.value)}
         className={clsx(inputClasses, 'w-full font-mono')}
@@ -178,6 +205,22 @@ export function BoxAccountForm({
           value={sizes}
           placeholder={t('Separate with commas. Leave empty to allow any size.')}
           onChange={(event) => setSizes(event.target.value)}
+          className={inputClasses}
+        />
+      </label>
+      <div className="flex items-center gap-2 text-[12.5px] text-secondary">
+        <Switch checked={automatic} label={suggest} onChange={setAutomatic} />
+        <span>{suggest}</span>
+      </div>
+      <label className="flex flex-col gap-1 text-[12.5px] text-secondary">
+        {t('Estimated USD per hour (optional)')}
+        <input
+          type="number"
+          min={0}
+          max={10000}
+          step="any"
+          value={price}
+          onChange={(e) => setPrice(e.target.value)}
           className={inputClasses}
         />
       </label>

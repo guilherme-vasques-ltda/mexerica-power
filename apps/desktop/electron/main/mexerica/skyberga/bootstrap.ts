@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 480] -- Skyberga's features share the panel lifecycle. */
+/* eslint max-lines: ["error", 499] -- Skyberga's features share the panel lifecycle. */
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { BrowserWindow, dialog, globalShortcut, ipcMain, powerMonitor, session } from 'electron'
@@ -26,6 +26,7 @@ import { createPanelVoice } from './panel-voice.ts'
 import { createAppleSpeechAsrEngine } from './voice/asr.ts'
 import { microphone } from './voice/microphone.ts'
 import { createQuiet } from './voice/quiet.ts'
+import { withoutOwnVoice } from './voice/own-voice.ts'
 import { HOST_IPC } from './host-wire.ts'
 import { registerSkybergaIpc } from './ipc.ts'
 import { watchScreenAway } from './screen-away.ts'
@@ -36,6 +37,7 @@ import { desktopFeatures } from '../../../../../../packages/skyberga/src/release
 import { keyDialog, scopedKeyDialog } from './byok-dialog.ts'
 import { ownDecisionPatch } from './byok-settings.ts'
 import { credentialDialogs } from './credential-window.ts'
+import { startNotes } from './notes/desktop.ts'
 import { startSaved } from './saved/desktop.ts'
 import { matches } from './session-link.ts'
 import { registerSkybergaSettingsIpc, pickMacProtectedApp } from './settings-ipc.ts'
@@ -154,8 +156,10 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
       job: (job) => requests?.over(job),
       planned: (...turn) => requests?.plannedFor(...turn),
       outside: () => requests?.recorder.spoil('other'),
+      note: (bundleId) => notes?.noteFor(bundleId) ?? null,
     },
   )
+  const notes = startNotes(core, settingsFrame)
   const requests = live.steps && startSaved(core, state, settingsFrame, live.steps, live.password)
   const panelProtocol = session.fromPartition(partition).protocol
   const manageKey = keyDialog(core.keychain, openCredentialDialog)
@@ -242,8 +246,12 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
   const sleepWatch = () => watch?.sleep()
 
   powerMonitor.on('suspend', sleepWatch)
+  const asr = withoutOwnVoice(
+    createAppleSpeechAsrEngine({ executable: join(core.root, 'skyberga-asr') }),
+    core.speech,
+  )
   const voice = createPanelVoice({
-    asr: createAppleSpeechAsrEngine({ executable: join(core.root, 'skyberga-asr') }),
+    asr,
     settings: () => ({
       quick: effectiveQuickSettings(values()),
       listenWhilePointing: values().listenWhilePointing,
@@ -275,7 +283,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
       void Promise.resolve(heard).then(async (done) => {
         if (done || (await corner.request(text))) return
         quickHost.forget()
-        if (grant) sendRequest(grant, text)
+        if (grant) sendRequest(grant, text, true)
       })
     },
     show(update) {
@@ -296,7 +304,12 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
     saved: () => requests?.bar() ?? null,
     ...(watch && { watch }),
     onCarryOn: () => requests?.carryOn(),
-    onVoice: (...args) => voice.request(...args),
+    onVoice: (type) => {
+      // The button is the person's turn to talk.
+      if (type === 'startVoice') core.speech.stop()
+
+      return voice.request(type)
+    },
     // A request waiting for an answer is already in view, and only the shortcut goes to it.
     onShow: () => focusPanel(false),
     onLive: live.onPhase,
@@ -360,6 +373,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
   const offHud = controller.subscribe((snapshot) => {
     if (snapshot.state === 'stopped') {
       voice.refresh()
+      core.speech.stop()
       core.chat.end()
       void core.ink.clear('stop')
       release()
@@ -441,8 +455,11 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
       watch?.dispose()
       powerMonitor.off('suspend', sleepWatch)
       voice.dispose()
+      asr.dispose()
+      core.speech.dispose()
       results.dispose()
       requests?.dispose()
+      notes?.dispose()
       live.dispose?.()
       offIpc()
       availability.dispose()

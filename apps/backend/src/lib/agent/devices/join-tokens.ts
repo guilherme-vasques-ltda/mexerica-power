@@ -133,7 +133,12 @@ export async function redeemDeviceJoinToken(
   const issued = { credentialHash, credentialIssuedAt: used.createdAt }
 
   if (used.cloudMachineId) {
-    const deviceId = await joinCloudMachine(used.cloudMachineId, used.userId, device, issued)
+    const deviceId = await joinCloudMachine(
+      used.cloudMachineId,
+      used.userId,
+      { platform: device.platform, label: used.label, joinTokenRef: used._id },
+      issued,
+    )
 
     return deviceId ? { userId: used.userId, deviceId, credential } : null
   }

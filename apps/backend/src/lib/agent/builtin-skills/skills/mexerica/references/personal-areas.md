@@ -70,3 +70,5 @@ On a server with the pilot enabled, the Desktop editor for a saved schedule has 
 - **My tasks** offers one list or all lists. The AI receives the title, due date, priority and list of open tasks.
 
 The scheduled report uses the selected Mexerica AI model as a text-only run. Read its private result in the editor after it runs. The Agent cannot make changes or send it from that run.
+
+In the private email follow-up list, opt into restock notices for a tracked item. Open the request and the stock record to check both sources. Snooze for an hour or dismiss only that restock. Ending the follow-up stops tracking. This preview uses the balance you recorded, not a live store feed.

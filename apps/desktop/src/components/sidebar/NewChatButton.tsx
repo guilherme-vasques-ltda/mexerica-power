@@ -18,6 +18,7 @@ import { FirstUseGuide } from '../../mexerica/first-use/FirstUseGuide'
 import { connectExternalBot } from '../../mexerica/bot-bridge/connectExternalBot'
 import { AgentConnectDialog } from '../../mexerica/bot-bridge/AgentConnectDialog'
 import { useExternalBots, useExternalCapabilities } from '../../mexerica/bot-bridge/useExternalBots'
+import { hasComputer } from '../../mexerica/computer/here'
 import { derivedMexeriquinha } from '../../mexerica/mexeriquinhas'
 import { OIncognitoRow } from '../../mexerica/reserved-bots/OIncognitoRow'
 import { BotIdentityFields } from '../agent/BotIdentityFields'
@@ -83,6 +84,16 @@ export function NewChatButton({
 
   // Mexerica: no form; the new chat opens on its page with the steps in Grok.
   const connectExternal = (provider: 'grok' | 'muse' | 'dots' = 'grok') => {
+    // The connection makes a key that outlives the browser's session.
+    if (!hasComputer()) {
+      toast.info(
+        t('To connect {name}, use the Mexerica app on your computer.', {
+          name: { grok: 'Grok', muse: 'Muse', dots: 'Dots' }[provider],
+        }),
+      )
+
+      return
+    }
     if (connectingExternal.current) return
     connectingExternal.current = true
     void connectExternalBot(teamId, externalBots.links, provider)

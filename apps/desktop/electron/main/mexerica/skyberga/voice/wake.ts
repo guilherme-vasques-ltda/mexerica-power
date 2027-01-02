@@ -56,7 +56,37 @@ function stripHeardAs(candidate: string, wakeFolded: string) {
   return none
 }
 
+const FAMILY = ['skyberga', 'berga']
+/** "Ei Berga" and "Hey Berga", together or apart, as the recognizer writes them. */
+const CALLED = /^(?:e|ei|hei|hey|rei|re|oi|ola|ok|okay|hay)bergas?$/
+/** Close spellings only count after a greeting: some are words of their own. */
+const MISHEARD = /^(?:ei|hei|hey|rei|oi)(?:berg|bega|perga|verga)$/
+
+/**
+ * Skyberga also answers to "Ei Berga". "Berga" alone is short and easy to mishear, so it only
+ * counts when it is the word the person chose.
+ */
+function stripCalled(text: string, wakeFolded: string) {
+  const words = text.trim().split(/\s+/)
+
+  for (const count of [2, 1]) {
+    if (words.length < count) continue
+    const heard = fold(words.slice(0, count).join('')).replace(/[^\p{L}\p{N}]/gu, '')
+
+    if (CALLED.test(heard) || MISHEARD.test(heard) || (wakeFolded === 'berga' && heard === 'berga'))
+      return { matched: true, stripped: words.slice(count).join(' ') }
+  }
+
+  return { matched: false, stripped: '' }
+}
+
 function stripWakePrefix(text: string, wakeFolded: string): { matched: boolean; stripped: string } {
+  if (FAMILY.includes(wakeFolded)) {
+    const called = stripCalled(text, wakeFolded)
+
+    if (called.matched) return called
+    wakeFolded = 'skyberga'
+  }
   const trimmed = text.trim()
   const folded = fold(trimmed)
 
@@ -197,4 +227,7 @@ export const hintsFor = ({
 }: {
   wakeWord: string
   words?: readonly string[]
-}) => [wakeWord.charAt(0).toUpperCase() + wakeWord.slice(1), ...words]
+}) =>
+  FAMILY.includes(fold(wakeWord))
+    ? ['Skyberga', 'Berga', 'Ei Berga', 'Hey Berga', ...words]
+    : [wakeWord.charAt(0).toUpperCase() + wakeWord.slice(1), ...words]

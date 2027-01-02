@@ -53,7 +53,7 @@ type Trusted = (sender: WebContents) => TrustedFrame | undefined
 
 /** What the person asked of Skyberga goes to its own conversation, never to a Bot's. */
 export function panelSender({ active, controller, purchase, chat }: Core) {
-  return (from: SkybergaGrant, text: string) => {
+  return (from: SkybergaGrant, text: string, spoken = false) => {
     const context = active()
     const grant = controller.grant()
 
@@ -66,7 +66,7 @@ export function panelSender({ active, controller, purchase, chat }: Core) {
     )
       return false
     purchase.asked(text)
-    chat.ask(context, text)
+    chat.ask(context, text, spoken)
 
     return true
   }

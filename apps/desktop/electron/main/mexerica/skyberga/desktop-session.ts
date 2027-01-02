@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 381] -- The Skyberga wiring stays in one place. */
+/* eslint max-lines: ["error", 396] -- The Skyberga wiring stays in one place. */
 import { join } from 'node:path'
 import { app, clipboard, screen } from 'electron'
 import { abortChat } from '../../../agent/chat-abort.ts'
@@ -24,6 +24,7 @@ import { cloudAvailability } from './availability.ts'
 import { ownChats } from './window-chats.ts'
 import { REPLY_IPC, HOST_IPC } from './host-wire.ts'
 import { createPanelResults } from './panel-result.ts'
+import { createSpeech, partsOf } from './voice/speech.ts'
 import { ordinaryPage } from './browser-page.ts'
 import { createPointed } from './click-here.ts'
 import { createDecisionClient } from './decision-client.ts'
@@ -51,6 +52,7 @@ import { cloudRequest, matches } from './session-link.ts'
 import { createHold } from './hold.ts'
 import { createUndoText } from './undo-text.ts'
 import { createPurchase } from './purchase.ts'
+import { createAddressed } from './addressed.ts'
 import { asksFirst } from './click-question.ts'
 import { createWork } from './work.ts'
 import { nativeHelper, windowsDriver } from './windows.ts'
@@ -102,6 +104,7 @@ export function createDesktopSession(state: PanelState) {
 
     return { ...saved, allowAct: desktopFeatures.act && saved.allowAct }
   }
+  const addressed = createAddressed()
   const purchase = createPurchase(
     () => runtime.controller.grant()?.sessionId,
     () => hold,
@@ -163,11 +166,22 @@ export function createDesktopSession(state: PanelState) {
 
     if (hud && !hud.isDestroyed()) hud.webContents.mainFrame.send(channel, value)
   }
+  const speech = createSpeech({
+    executable: join(root, 'skyberga-voice'),
+    allowed: () => {
+      const { enabled, quick } = values()
+
+      return enabled && (!quick || (quick.enabled && quick.voiceLocal && quick.spokenReply))
+    },
+  })
   const { chat, target } = createPanelResults({
     start: startChat,
     abort: abortChat,
     locale: activeLocaleCode,
     publish: (reply) => toPanel(REPLY_IPC, reply),
+    aloud: (answer) => {
+      speech.say(partsOf(answer, activeLocaleCode()), activeLocaleCode())
+    },
     giveBack: (text) => toPanel(HOST_IPC, { type: 'transcript', text }),
   })
   const pictures: ReturnType<typeof sessionPictures> = sessionPictures({
@@ -305,7 +319,7 @@ export function createDesktopSession(state: PanelState) {
     decisionSettings: decision,
     startMode: () => (values().allowAct ? prefs.mode(account()) : 'show'),
     atLock: purchase.atLock,
-    question: asksFirst(() => hold),
+    question: asksFirst(() => hold, addressed),
     modeChosen: (mode) => prefs.rememberMode(account(), mode),
   })
   const { controller } = runtime
@@ -343,7 +357,9 @@ export function createDesktopSession(state: PanelState) {
     controller,
     work,
     hold,
+    speech,
     purchase,
+    addressed,
     chrome,
     driver,
     seen: runner.seen,

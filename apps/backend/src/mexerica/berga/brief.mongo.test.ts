@@ -456,6 +456,11 @@ describe.skipIf(!mongoEnabled)('BERGA brief in Mongo', () => {
     brief = await bergaBrief(scope, { language, now: at(48 * 60), deps })
     expect(brief.cadence).toEqual({ everyDays: 2, ignored: 2 })
     expect(brief.items.some((item) => item.kind === 'digest')).toBe(false)
+    // A change is needed for another summary once the interval elapses.
+    await agentConversations().updateOne(
+      { sessionId: `${team}-own-blocked` },
+      { $set: { 'taskReport.status': 'failed' } },
+    )
     brief = await bergaBrief(scope, { language, now: at(72 * 60), deps })
     const third = brief.items.find((item) => item.kind === 'digest')
 
@@ -468,6 +473,85 @@ describe.skipIf(!mongoEnabled)('BERGA brief in Mongo', () => {
     )
     expect(brief.cadence).toEqual({ everyDays: 1, ignored: 0 })
     expect(brief.items.some((item) => item.kind === 'digest')).toBe(false)
+  })
+
+  test('unchanged days stay quiet without hiding decisions or delaying a changed task', async () => {
+    const scope = { teamId: team, userId: new ObjectId().toHexString() }
+    const sessionId = `${team}-digest`
+    const report = { id: 'a', status: 'waiting' as const, summary: 'private text', at: t0 }
+    const job = {
+      ...scope,
+      sessionId,
+      title: 'work',
+      firstMessage: '',
+      messageCount: 0,
+      createdAt: t0,
+      lastActiveAt: t0,
+      taskReport: report,
+    }
+
+    await agentConversations().insertOne({ ...job })
+    const deps = { ...noGit, decisions: () => Promise.resolve({ count: 1, latest: t0 }) }
+    const on = (day: number): BriefOptions => ({ language, now: at(day * 1440), deps })
+    const read = async (day: number, preview = false) => {
+      const brief = await bergaBrief(scope, {
+        ...on(day),
+        ...(preview ? { forAgent: true as const } : {}),
+      })
+
+      expect(brief.items.some((i) => i.kind === 'decisions')).toBe(true)
+
+      return brief.items.find((i) => i.kind === 'digest')
+    }
+
+    const [first, second] = await Promise.all([read(0), read(0)])
+
+    expect(first?.id).toBeDefined()
+    expect(first?.id).toBe(second?.id)
+    const initial = await briefPreferences().findOne(scope)
+
+    expect(initial?.digestState?.lastContent).toMatch(/^[a-f0-9]{64}$/)
+    expect(JSON.stringify(initial)).not.toContain('private text')
+    expect(await read(1)).toBeUndefined()
+    expect(await read(2)).toBeUndefined()
+    expect((await briefPreferences().findOne(scope))?.digestState).toEqual(initial?.digestState)
+    await agentConversations().updateOne(
+      { sessionId },
+      { $set: { 'taskReport.data': { priority: 'high' } } },
+    )
+    expect(await read(2, true)).toBeDefined()
+    expect((await briefPreferences().findOne(scope))?.digestState).toEqual(initial?.digestState)
+    const changed = await read(2)
+
+    expect(changed).toBeDefined()
+    await updateBergaBrief(scope, { openedId: changed!.id }, on(2))
+    await agentConversations().updateOne(
+      { sessionId },
+      { $set: { 'taskReport.data.deadline': '2099-12-20' } },
+    )
+    const deadline = await read(3)
+
+    expect(deadline).toBeDefined()
+    await updateBergaBrief(scope, { openedId: deadline!.id }, on(3))
+    await agentConversations().updateOne({ sessionId }, { $set: { archivedAt: at(4 * 1440) } })
+    await agentConversations().insertOne({
+      ...job,
+      sessionId: sessionId + '-new',
+      taskReport: { ...report, data: { priority: 'high', deadline: '2099-12-20' } },
+    })
+    expect(await read(4)).toBeDefined()
+    const replacement = { sessionId: sessionId + '-new' }
+
+    await agentConversations().updateOne(replacement, { $set: { 'taskReport.summary': 'edited' } })
+    expect(await read(4)).toBeDefined()
+    expect(await read(5)).toBeUndefined()
+    await agentConversations().updateOne(replacement, { $set: { archivedAt: at(5 * 1440) } })
+    expect(await read(5)).toBeUndefined()
+    await agentConversations().updateOne(replacement, { $unset: { archivedAt: '' } })
+    expect(await read(5)).toBeDefined()
+    const kept = await updateBergaBrief(scope, { preferences: { keepDaily: true } }, on(6))
+
+    expect(kept.items.some((i) => i.kind === 'digest')).toBe(true)
   })
 
   test('the summary warns before each slower pace, and the daily choice holds until undone', async () => {

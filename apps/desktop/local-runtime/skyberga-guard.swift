@@ -186,10 +186,10 @@ private struct Destination: Equatable {
     let windowId: CGWindowID
     let pid: pid_t
 
-    /// Ordinary windows from front to back. Skyberga's own drawings float above that layer.
+    /// From front to back. Skyberga's own drawings float above these.
     private func windows() -> [[String: Any]] {
         let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
-        return (list as? [[String: Any]] ?? []).filter { $0[kCGWindowLayer as String] as? Int == 0 }
+        return workWindows(list as? [[String: Any]] ?? [])
     }
 
     /// Whether a key or a click of the person lands in this same window.
@@ -735,6 +735,47 @@ func sameFrame(_ a: CGRect, _ b: CGRect) -> Bool {
         abs(a.width - b.width) <= 1 && abs(a.height - b.height) <= 1
 }
 
+private func rowFrame(_ row: [String: Any]) -> CGRect? {
+    (row[kCGWindowBounds as String] as? NSDictionary).flatMap { CGRect(dictionaryRepresentation: $0) }
+}
+
+/// The frame of the window an app says has the focus.
+private func focusedFrame(_ pid: pid_t) -> CGRect? {
+    let app = AXUIElementCreateApplication(pid)
+    AXUIElementSetMessagingTimeout(app, 0.05)
+    var value: AnyObject?
+    guard AXUIElementCopyAttributeValue(app, kAXFocusedWindowAttribute as CFString, &value) == .success,
+          let value, CFGetTypeID(value) == AXUIElementGetTypeID() else { return nil }
+    let window = unsafeBitCast(value, to: AXUIElement.self)
+    // The app's timeout does not pass on to its window.
+    AXUIElementSetMessagingTimeout(window, 0.05)
+    return axFrame(window)
+}
+
+/// The process of an app a person opens, one with a place in the Dock. What macOS asks by itself, such as a
+/// permission, is of a process with none, which is the one in front while it asks.
+private func personApp(_ app: NSRunningApplication?) -> pid_t? {
+    app?.activationPolicy == .regular ? app?.processIdentifier : nil
+}
+
+/// The windows a person works in, from front to back: the ordinary ones and, above them, the one that
+/// holds its app until it is answered, as "Open" in some apps. That one is drawn on a layer where the
+/// system also asks for a permission, so it counts only when it is of the app in front and has its focus.
+func workWindows(_ list: [[String: Any]],
+                 front: pid_t? = personApp(NSWorkspace.shared.frontmostApplication),
+                 focused: (pid_t) -> CGRect? = focusedFrame) -> [[String: Any]] {
+    let holds = { (row: [String: Any]) in
+        row[kCGWindowLayer as String] as? Int == Int(CGWindowLevelForKey(.modalPanelWindow)) &&
+            front != nil && row[kCGWindowOwnerPID as String] as? pid_t == front
+    }
+    let frame = list.contains(where: holds) ? front.flatMap(focused) : nil
+    return list.filter { row in
+        if row[kCGWindowLayer as String] as? Int == 0 { return true }
+        guard holds(row), let frame, let drawn = rowFrame(row) else { return false }
+        return sameFrame(drawn, frame)
+    }
+}
+
 private struct PointWindow {
     let id: CGWindowID
     let pid: pid_t
@@ -786,11 +827,9 @@ private func pressedWindow(_ rows: [WindowRow], at point: CGPoint, front: pid_t?
 private func pointWindow(at point: CGPoint) -> PointWindow? {
     guard let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
             as? [[String: Any]] else { return nil }
-    let rows = list.filter { $0[kCGWindowLayer as String] as? Int == 0 }.map { row in
+    let rows = workWindows(list).map { row in
         WindowRow(id: row[kCGWindowNumber as String] as? CGWindowID ?? kCGNullWindowID,
-                  pid: row[kCGWindowOwnerPID as String] as? pid_t ?? 0,
-                  bounds: (row[kCGWindowBounds as String] as? NSDictionary)
-                      .flatMap { CGRect(dictionaryRepresentation: $0) } ?? .null)
+                  pid: row[kCGWindowOwnerPID as String] as? pid_t ?? 0, bounds: rowFrame(row) ?? .null)
     }
     let front = NSWorkspace.shared.frontmostApplication?.processIdentifier
     return pressedWindow(rows, at: point, front: front) {
@@ -995,10 +1034,10 @@ func browserPages(_ pid: pid_t, _ bounds: CGRect, _ areas: inout [(AXUIElement, 
 // The window of the front app that takes the keys. A bubble it opened, such as Chrome's offer to
 // translate, is drawn above that window without taking its place.
 // `bounded` is for the event tap, which must not wait long for an app.
-func keyWindow(_ windows: [[String: Any]], bounded: Bool = false) -> [String: Any]? {
+func keyWindow(_ list: [[String: Any]], bounded: Bool = false) -> [String: Any]? {
+    let windows = workWindows(list)
     guard let pid = NSWorkspace.shared.frontmostApplication?.processIdentifier,
-          windows.first(where: { $0[kCGWindowLayer as String] as? Int == 0 })?[kCGWindowOwnerPID as String]
-            as? Int32 == pid, AXIsProcessTrusted() else { return nil }
+          windows.first?[kCGWindowOwnerPID as String] as? Int32 == pid, AXIsProcessTrusted() else { return nil }
     let app = AXUIElementCreateApplication(pid)
     AXUIElementSetMessagingTimeout(app, 0.05)
     var value: AnyObject?
@@ -1009,10 +1048,8 @@ func keyWindow(_ windows: [[String: Any]], bounded: Bool = false) -> [String: An
     if bounded { AXUIElementSetMessagingTimeout(element, 0.05) }
     guard let focused = axFrame(element) else { return nil }
     return windows.first { row in
-        guard row[kCGWindowLayer as String] as? Int == 0, row[kCGWindowOwnerPID as String] as? Int32 == pid,
-              let info = row[kCGWindowBounds as String] as? [String: Any],
-              let frame = CGRect(dictionaryRepresentation: info as CFDictionary) else { return false }
-        return sameFrame(frame, focused)
+        row[kCGWindowOwnerPID as String] as? Int32 == pid &&
+            rowFrame(row).map { sameFrame($0, focused) } == true
     }
 }
 
@@ -1021,7 +1058,7 @@ func keyWindow(_ windows: [[String: Any]], bounded: Bool = false) -> [String: An
 func windowOf(app bundle: String) -> (Int32, Int)? {
     let copies = NSRunningApplication.runningApplications(withBundleIdentifier: bundle)
     guard copies.count == 1, !copies[0].isHidden, AXIsProcessTrusted(),
-          let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements],
+          let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements],
               kCGNullWindowID) as? [[String: Any]] else { return nil }
     let pid = copies[0].processIdentifier
     let app = AXUIElementCreateApplication(pid)
@@ -1030,11 +1067,9 @@ func windowOf(app bundle: String) -> (Int32, Int)? {
     guard AXUIElementCopyAttributeValue(app, kAXFocusedWindowAttribute as CFString, &value) == .success,
           let value, CFGetTypeID(value) == AXUIElementGetTypeID(),
           let focused = axFrame(unsafeBitCast(value, to: AXUIElement.self)) else { return nil }
-    let row = windows.first { row in
-        guard row[kCGWindowLayer as String] as? Int == 0, row[kCGWindowOwnerPID as String] as? Int32 == pid,
-              let info = row[kCGWindowBounds as String] as? [String: Any],
-              let frame = CGRect(dictionaryRepresentation: info as CFDictionary) else { return false }
-        return sameFrame(frame, focused)
+    let row = workWindows(list).first { row in
+        row[kCGWindowOwnerPID as String] as? Int32 == pid &&
+            rowFrame(row).map { sameFrame($0, focused) } == true
     }
     return (row?[kCGWindowNumber as String] as? Int).map { (pid, $0) }
 }
@@ -1042,10 +1077,9 @@ func windowOf(app bundle: String) -> (Int32, Int)? {
 // Native metadata only. An explicit background window is sampled by both PID and CGWindowID.
 // `pageApps` also reports the pages of an app whose bundle or name matches it.
 func surface(_ target: (Int32, Int)?, _ pageApps: String?) -> [String: Any]? {
-    guard let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements],
+    guard let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements],
               kCGNullWindowID) as? [[String: Any]],
-          let window = (target == nil && pageApps != nil ? keyWindow(windows) : nil) ?? windows.first(where: { row in
-              guard row[kCGWindowLayer as String] as? Int == 0 else { return false }
+          let window = (target == nil && pageApps != nil ? keyWindow(list) : nil) ?? workWindows(list).first(where: { row in
               guard let target else { return true }
               return row[kCGWindowOwnerPID as String] as? Int32 == target.0 &&
                      row[kCGWindowNumber as String] as? Int == target.1
@@ -1473,6 +1507,29 @@ if CommandLine.arguments.dropFirst().first == "--self-test" {
     precondition(behind?.id == 3 && behind?.raise == true && reads == 3)
     precondition(choose(stacked, 270)?.id == 1 && reads == 4) // Already the focused one.
     precondition(choose([row(5, 7, 0, 100), row(6, 7, 0, 100), row(1, 7, 500, 100)], 50)?.id == 5)
+    func drawn(_ id: Int, _ pid: pid_t, _ layer: Int, _ x: CGFloat = 0) -> [String: Any] {
+        [kCGWindowNumber as String: id, kCGWindowOwnerPID as String: pid, kCGWindowLayer as String: layer,
+         kCGWindowBounds as String: CGRect(x: x, y: 0, width: 90, height: 90).dictionaryRepresentation]
+    }
+    func work(_ list: [[String: Any]], front: pid_t? = 7, focused: CGFloat? = 0) -> [Int] {
+        workWindows(list, front: front) { _ in
+            reads += 1
+            return focused.map { CGRect(x: $0, y: 0, width: 90, height: 90) }
+        }.compactMap { $0[kCGWindowNumber as String] as? Int }
+    }
+    // "Open" (1) over the window it holds (2), and a question of the system (3) above both.
+    let held = [drawn(3, 9, 8), drawn(1, 7, 8), drawn(4, 7, 25), drawn(2, 7, 0, 300)]
+    reads = 0
+    precondition(work(held) == [1, 2] && reads == 1)
+    precondition(work(held, focused: 300) == [2]) // The focus is in the one behind.
+    precondition(work(held, focused: nil) == [2]) // The app did not say.
+    precondition(work(held, front: 5) == [2] && work(held, front: nil) == [2]) // It is not the app in front.
+    reads = 0
+    precondition(work([drawn(3, 9, 8), drawn(2, 7, 0)]) == [2] && reads == 0) // Another process never counts.
+    for (bundle, counts) in [("com.apple.finder", true), ("com.apple.dock", false)] {
+        let app = NSRunningApplication.runningApplications(withBundleIdentifier: bundle).first
+        precondition((personApp(app) != nil) == (counts && app != nil))
+    }
     precondition(choose(stacked, 700) == nil && choose([row(0, 7, 0, 100)], 50) == nil)
     let chord: CGEventFlags = [.maskControl, .maskShift]
     var pointing = PointingChord()
