@@ -7960,6 +7960,41 @@ impl SessionPool {
         exited
     }
 
+    /// Mexerica (MEP-2978): ends the one conversation whose agent process is `pid`, working or not,
+    /// because the host is out of memory. Only one that can be loaded again with its history: its
+    /// turn fails with `ENDED_FOR_MEMORY`, and its next prompt takes the dead-agent path, as after
+    /// any agent that exits.
+    pub async fn end_session_for_memory(&self, pid: i32) -> bool {
+        let (key, teardown) = {
+            let state = self.state.read().await;
+            let Some((key, teardown)) = state
+                .teardown_handles
+                .iter()
+                .find(|(_, teardown)| teardown.leads(pid))
+            else {
+                return false;
+            };
+            if !state.active.contains_key(key) || state.persisted_resumable.get(key) != Some(&true)
+            {
+                return false;
+            }
+            let Some(activity) = state.activity.get(key) else {
+                return false;
+            };
+            activity.end_for_memory();
+            (key.clone(), teardown.clone())
+        };
+        let ended = tokio::task::spawn_blocking(move || teardown.terminate_and_wait())
+            .await
+            .unwrap_or(false);
+        warn!(
+            thread_id = %crate::redact::redact_session_ids(&key),
+            ended,
+            "ended a conversation under host memory pressure"
+        );
+        ended
+    }
+
     /// Proactively hibernate live, idle, resumable sessions that have been
     /// inactive past `idle_hibernate_secs`.
     ///
