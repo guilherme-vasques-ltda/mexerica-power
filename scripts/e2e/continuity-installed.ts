@@ -167,7 +167,7 @@ try {
         `${String(Date.now() % 100_000)} < ${String(r.status())} ${r.url().replace(/^.*?:\d+/u, '')}`,
       )
   })
-  const total = Number(process.env.ROUNDS ?? 25)
+  const total = Number(process.env.ROUNDS ?? 50)
 
   for (let i = 0; i < total; i++) {
     const wait = i % 2 ? 5000 : 3000 + ((i * 370) % 7000)
@@ -219,7 +219,17 @@ try {
     await sleep(3000)
     const seen = await page.evaluate(() => (window as unknown as { seen: string[] }).seen)
     const kept = await boxSays()
-    const where = await sentTo(text)
+    let where = await sentTo(text)
+    const asked = Date.now()
+
+    // A send still queued behind the held reads is late, not lost: wait for it before any reload.
+    while (where !== 'Bravo' && !kept.includes(text) && Date.now() - asked < 60_000) {
+      await sleep(2000)
+      where = await sentTo(text)
+    }
+    const late = Math.round((Date.now() - asked) / 1000)
+
+    if (late > 1) note(`round ${String(i + 1)} arrived or given up ${String(late)} s after the first check`)
     const bad = where !== 'Bravo' && !kept.includes(text)
 
     if (bad) lost++
