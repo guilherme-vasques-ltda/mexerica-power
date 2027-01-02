@@ -12,7 +12,7 @@ function box(): AgentDevice {
     label: 'Box',
     platform: 'linux',
     allowLocalExec: true,
-    box: { provider: 'instabox', teamId: 't1', createdBy: 'owner' },
+    box: { provider: 'instabox', accountId: 'own-account', teamId: 't1', createdBy: 'owner' },
     access: [
       { teamId: 't1', everyone: false, userIds: ['user', 'manager'], managerIds: ['manager'] },
     ],
@@ -59,4 +59,16 @@ test('only those who manage the computer sign its agents in or out', async () =>
   })
   for (const actor of ['owner', 'manager'])
     expect((await requireAgentSignInAccess(actor, 't1', 'box', deps(device))).deviceId).toBe('box')
+})
+
+test('the owner and manager cannot open a terminal on a managed cloud computer', async () => {
+  const device = box()
+
+  device.box = { provider: 'instabox', teamId: 't1', createdBy: 'owner' }
+
+  for (const actor of ['owner', 'manager'])
+    for (const purpose of ['exec', 'terminal'] as const)
+      await expect(
+        requireShellAccess(actor, 't1', 'box', purpose, deps(device)),
+      ).rejects.toMatchObject({ status: 403, code: 'managed_computer_agent_only' })
 })

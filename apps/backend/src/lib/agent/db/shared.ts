@@ -217,6 +217,8 @@ export type AgentConversation = ConversationTaskState & {
   compactionMessageCount?: number
   /** Mexerica (MEP-1551): every cut not undone, whose messages are kept apart (rewind/store.ts). */
   /** Mexerica: who asked for its last turns, for the owner's Chrome (chrome-extension/asker.ts). */
+  mexericaBotPass?: import('@/mexerica/bot-questions/pass').BotPass
+  mexericaQuestionRefusals?: import('@/mexerica/bot-questions/refusal').QuestionRefusal[]
   mexericaChromeAsks?: import('@/mexerica/chrome-extension/asker').ChromeAsk[]
   /** Mexerica: the last stop of each person in their Chrome (chrome-extension/stop-store.ts). */
   mexericaChromeStops?: Record<string, import('@/mexerica/chrome-extension/stop-store').ChromeStop>

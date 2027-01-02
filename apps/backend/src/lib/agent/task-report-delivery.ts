@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { config } from '@/config'
 import { getTeamMembership } from '@/lib/identity'
 import { berga } from '@/mexerica/berga/hooks'
 import { executeConversationTurn } from './conversation-turn'
@@ -73,6 +74,7 @@ export async function deliverTaskReport(id: string) {
       sentAt: report.createdAt.toISOString(),
       ...(report.askedByOthers ? { askedByOthers: true } : {}),
       ...(report.agentWritten ? { agentWritten: true } : {}),
+      ...(config.mexericaBotQuestions.enabled && report.botPass ? { botPass: report.botPass } : {}),
     },
   )
   await taskReports().updateOne({ _id: id }, { $set: { deliveredAt: new Date() } })

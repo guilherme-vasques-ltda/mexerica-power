@@ -2,6 +2,7 @@
 import { getReadableConversation } from '@/lib/agent/db'
 import { recordSecretSite, siteAskedFor } from '@/lib/agent/db/pending-decision'
 import { canReplyIn } from '@/lib/agent/devices/conversation-computer'
+import { parseMessageMetadata } from '@/lib/agent/message-metadata'
 import { getActiveAgentRunForSession } from '@/lib/agent/run-store'
 import { SECRET_NAME } from '@/lib/agent/tools-skilled/decision-secrets'
 import {
@@ -15,6 +16,7 @@ import { logEvent } from '@/lib/observability'
 import { resolveByReply, steeredReply } from '@/mexerica/chat-connect-reply'
 import { agentWroteWaiting } from '@/mexerica/chrome-extension/agent-wrote'
 import { mayJoinReply } from '@/mexerica/chrome-extension/model-lock'
+import { questionChainStart } from '@/lib/agent/question-chain-start'
 import { followSteer } from '@/mexerica/chrome-extension/request-trace'
 import { closeCardsForAcceptedSend } from '@/mexerica/decision-cards/chat-reply'
 import { fromSignedInApp, insertedUnsigned, keepsOwnerRequest } from '@/mexerica/owner-typed'
@@ -138,7 +140,14 @@ agent.post('/conversations/:sessionId/steer', async (c) => {
   const keepDirect = userId === conversation.userId && keepsOwnerRequest(c, claimed)
 
   if (!keepDirect) await insertedUnsigned(sessionId)
+  const agentWritten = agentWroteWaiting(claimed)
   const messageId = reserved?.messageId ?? steeringMessageId(groupId)
+  const startsQuestionChain =
+    text && fromSignedInApp(c)
+      ? claimed
+        ? parseMessageMetadata(claimed.chat?.message?.metadata)?.startsQuestionChain
+        : [questionChainStart({ source: 'nuphos' }, messageId)]
+      : undefined
   const acceptedAt = new Date()
 
   // The message may change what is being done on the computer (MEP-1923); never waited on.
@@ -156,7 +165,10 @@ agent.post('/conversations/:sessionId/steer', async (c) => {
         undefined,
       cliToken: c.get('cliToken'),
       keepDirectOwnerProvenance: keepDirect,
-      ...(agentWroteWaiting(claimed) ? { agentWritten: true } : {}),
+      ...(agentWritten ? { agentWritten: true } : {}),
+      ...(startsQuestionChain && !agentWritten && !claimed?.chat?.decisionReplyTo
+        ? { startsQuestionChain }
+        : {}),
       expectedTurnKey: conversation.claudeCodePreviewContext?.activeTurnKey,
     },
     messageId,

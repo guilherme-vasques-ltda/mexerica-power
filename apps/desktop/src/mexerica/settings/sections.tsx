@@ -16,9 +16,9 @@ import { towerQuery } from '../berga/queries'
 import { mergePages } from '../berga/tower-model'
 import { BotsSettings } from '../bot-settings/BotsSettings'
 import { CONNECT_AI_SECTION } from '../connect-ai/settings-nav'
-import { openUpdates } from '../desktop-updates/open'
 import { ConnectedAppsSection } from '../connected-apps/ConnectedAppsSection'
 import { ContactDialog } from '../contact/ContactDialog'
+import { openUpdates } from '../desktop-updates/open'
 import { FilesSettings } from '../files/FilesSettings'
 import { STORAGE_CONNECT_ANCHOR } from '../files/settings-link'
 import { MyPages } from '../pages/MyPages'
@@ -29,7 +29,6 @@ import { SupportPage } from '../support-chat/SupportPage'
 import { SupportRow } from '../support-chat/SupportRow'
 import { openWhatsNew } from '../whats-new/open'
 
-import { NoticesSection } from './NoticesSection'
 import {
   APPROVALS_SECTION,
   BOTS_SECTION,
@@ -41,6 +40,7 @@ import {
   HELP_SECTION,
   PROJECTS_SECTION,
 } from './catalog'
+import { NoticesSection } from './NoticesSection'
 
 import type { BotEditorRoute } from '../bot-settings/route'
 import type { ComponentType, ReactNode } from 'react'

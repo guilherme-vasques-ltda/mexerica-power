@@ -2,11 +2,11 @@ import { ChevronRight } from 'lucide-react'
 
 import { SubSection } from '../../views/settings/sub-section'
 
-import { SECTION_HINTS } from './pages'
 import { MoreOptions } from './MoreOptions'
+import { SECTION_HINTS } from './pages'
 
-import type { SettingsPageDef } from './pages'
 import type { SettingsNavItem } from '../../views/settings/settingsNav'
+import type { SettingsPageDef } from './pages'
 import type { ReactNode } from 'react'
 
 function SectionLinks({
