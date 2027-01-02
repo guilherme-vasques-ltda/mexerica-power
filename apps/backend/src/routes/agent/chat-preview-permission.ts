@@ -2,8 +2,9 @@
 import { parseLocalRuntimeId } from '@/lib/agent/devices/local-runtime/address'
 import { verifyPreviewMcpToken } from '@/lib/claude-code-preview/mcp-token'
 import { privateRun, readPermissions } from '@/mexerica/berga/autonomy-read'
+import { tasksAsk } from '@/mexerica/act-alone/task-edit'
 import { permissionCall } from '@/mexerica/dispatched-tool/permission-name'
-import { keepTaskYes } from '@/mexerica/personal-areas-tools/task-yes'
+import { keepTaskYes, writesTask } from '@/mexerica/personal-areas-tools/task-yes'
 import { planStatusPermissions } from '@/mexerica/plan-status-approval/permission'
 import { permissionAfterPluginRead } from '@/mexerica/plugins/turn-guard'
 import { skybergaAnswer } from '@/mexerica/skyberga/session-permission'
@@ -146,20 +147,29 @@ function toolsExecution(
   }
 }
 
-function keepAnswer(
-  { sessionId, endpoint: { runtimeId } }: PreviewChatTurnArgs,
+/** Keeps a yes about My tasks where the server would ask again (task-consent.ts). */
+async function keepAnswer(
+  args: PreviewChatTurnArgs,
   turnKey: string,
   { request, knownTool }: Pick<Bridge, 'request' | 'knownTool'>,
   { outcome }: Awaited<ReturnType<OpenAbPermissionHandler>>,
 ) {
+  const {
+    sessionId,
+    teamId,
+    userId,
+    endpoint: { runtimeId },
+  } = args
   const option =
     outcome.outcome === 'selected' &&
     request.options.find(({ optionId }) => optionId === outcome.optionId)
 
-  if (!option || !['allow_once', 'allow_always'].includes(option.kind)) return Promise.resolve()
+  if (!option || !['allow_once', 'allow_always'].includes(option.kind)) return
   const { name, input } = permissionCall(request.toolCall, knownTool)
+  const asks = writesTask(name) && teamId && (await tasksAsk({ teamId, userId }))
 
-  return keepTaskYes(
+  if (!asks && onOwnComputer(args)) return
+  await keepTaskYes(
     { sessionId, turnKey },
     { id: request.toolCall.toolCallId, name, input },
     option.kind === 'allow_always' && runtimeId ? { runtimeId } : undefined,
@@ -221,8 +231,7 @@ export function turnPermissions(
       ...callbacks,
     })
 
-    // On a computer others use the server asks about My tasks by itself, unless this was the yes.
-    if (!onOwnComputer(args)) await keepAnswer(args, turnKey, heard, answer).catch(() => undefined)
+    await keepAnswer(args, turnKey, heard, answer).catch(() => undefined)
 
     return answer
   }

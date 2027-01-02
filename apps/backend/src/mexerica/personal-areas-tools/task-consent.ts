@@ -1,5 +1,6 @@
-// My tasks on a computer other people can use: the server asks before each call, whatever the AI, and
-// takes the yes the person already gave when the AI asked first, so one call never shows two cards.
+// When My tasks asks first, decided by the server whatever the AI: every call on a computer other
+// people can use, and every write of a person who chose to be asked or syncs them with Todoist. The
+// yes already given when the AI asked first serves, so one call never shows two cards.
 import { ownsAlone } from '@/lib/agent/devices/box-access'
 import {
   hasLocalRuntimePrefix,
@@ -8,7 +9,9 @@ import {
 import { getAgentDevice } from '@/lib/agent/devices/store'
 import { askBeforeRunning } from '@/lib/claude-code-preview/preview-tools/local-cua-approval'
 
-import { isTaskTool, saidYes } from './task-yes'
+import { tasksAsk } from '../act-alone/task-edit'
+
+import { isTaskTool, saidYes, writesTask } from './task-yes'
 
 import { personalAreasToolModule } from '.'
 
@@ -34,10 +37,13 @@ export async function taskRefusal(
   tool: string,
   input: Record<string, unknown>,
 ): Promise<string | undefined> {
-  if (!isTaskTool(tool) || !(await usedByOthers(ctx))) return undefined
-  if (await saidYes(ctx, tool, input)) return undefined
+  if (!isTaskTool(tool)) return undefined
+  const chosen = writesTask(tool) && (await tasksAsk(ctx))
 
-  return askBeforeRunning(ctx, tool, input)
+  if (!chosen && !(await usedByOthers(ctx))) return undefined
+  if (await saidYes(ctx, tool, input, !chosen)) return undefined
+
+  return askBeforeRunning(ctx, tool, input, { chosen })
 }
 
 /** The areas' tools as every conversation gets them. */

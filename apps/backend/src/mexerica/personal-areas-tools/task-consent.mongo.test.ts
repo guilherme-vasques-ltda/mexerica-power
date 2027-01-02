@@ -4,13 +4,16 @@ import { useFakeRuntimeRequests } from '@/lib/test/doubles/runtime-request-store
 
 import { randomUUID } from 'node:crypto'
 
-import { afterAll, beforeAll, expect, test } from 'bun:test'
+import { afterAll, afterEach, beforeAll, expect, test } from 'bun:test'
 
 import { agentConversations } from '@/lib/agent/db/shared'
 import { localRuntimeId } from '@/lib/agent/devices/local-runtime/address'
 import { agentDevices } from '@/lib/agent/devices/store'
 import { setSessionBypass } from '@/lib/agent/auto-mode/store'
 import { closeDb, connectDb } from '@/lib/db'
+import { OPENAB_PROVIDERS } from '@/lib/claude-code-preview/runtime-provider'
+import { saveAloneSettings } from '@/mexerica/act-alone/store'
+import { todoistSyncs } from '@/mexerica/todoist/store'
 
 import type { AgentDevice } from '@/lib/agent/devices/store'
 import type { LocalAgentProvider } from '@/lib/agent/devices/local-runtime/protocol'
@@ -40,6 +43,18 @@ type Choice = 'once' | 'always' | 'no'
 
 beforeAll(async () => {
   await connectDb()
+})
+/** What the person chose about being asked before a task is created or edited. */
+const choices = {
+  'Always ask first': () => saveAloneSettings({ teamId, userId }, { kind: 'task', ask: true }),
+  'nothing done without asking': () => saveAloneSettings({ teamId, userId }, { off: true }),
+  'the sync with Todoist': () => todoistSyncs().insertOne({ teamId, userId } as never),
+}
+
+afterEach(async () => {
+  await saveAloneSettings({ teamId, userId }, { kind: 'task', ask: false })
+  await saveAloneSettings({ teamId, userId }, { off: false })
+  await todoistSyncs().deleteMany({ teamId, userId })
 })
 afterAll(async () => {
   await agentConversations().deleteMany({ teamId })
@@ -332,4 +347,66 @@ test('a computer of someone else asks; Full access and the other areas go on as 
   await notes.call('personal_notes_find', {})
   expect([theirs.cards.size, full.cards.size, notes.cards.size]).toEqual([1, 0, 0])
   expect([theirs.ran.length, full.ran.length, notes.ran.length]).toEqual([1, 1, 1])
+})
+
+const WRITTEN = CALLS.slice(1)
+const chosen = Object.keys(choices) as (keyof typeof choices)[]
+
+test.each(
+  OPENAB_PROVIDERS.flatMap((provider) => chosen.map((choice) => [provider, choice] as const)),
+)(
+  '%s on the person’s own computer, with %s: one card for each task written, none to read',
+  async (provider, choice) => {
+    const own = await chat(provider, undefined)
+
+    for (const [name, input] of CALLS) await own.call(name, input)
+    expect([own.ran, own.cards.size]).toEqual([all, 0])
+    await choices[choice]()
+    await own.call('personal_tasks_list', {})
+    expect(own.cards.size).toBe(0)
+    for (const [name, input] of WRITTEN) await own.call(name, input)
+    expect([own.ran.length, own.cards.size]).toEqual([6, WRITTEN.length])
+  },
+)
+
+test.each([
+  ['claude-code', false],
+  ['codex', true],
+] as const)(
+  '%s that asks first, with Always ask first: no second card',
+  async (provider, asCodex) => {
+    await choices['Always ask first']()
+    for (const access of [undefined, [mate]]) {
+      const c = await chat(provider, access)
+
+      for (const [name, input] of WRITTEN) {
+        expect(await c.ask(name, input, asCodex)).toBe(true)
+        await c.call(name, input)
+      }
+      expect([c.ran.length, c.cards.size]).toEqual([2, 2])
+    }
+  },
+)
+
+test('Always ask first holds over Full access and over an "always" given before it', async () => {
+  const full = await chat('hermes', undefined, { bypass: true })
+  const shared = await chat('claude-code', [mate], { choice: 'always' })
+
+  await full.call('personal_task_create', { title: 'A' })
+  await shared.ask('personal_task_create', { title: 'A' }, false)
+  await shared.call('personal_task_create', { title: 'A' })
+  await shared.call('personal_task_create', { title: 'B' })
+  expect([full.cards.size, shared.cards.size]).toEqual([0, 1])
+  await choices['Always ask first']()
+  await full.call('personal_task_create', { title: 'C' })
+  await shared.call('personal_task_create', { title: 'C' })
+  expect([full.cards.size, shared.cards.size]).toEqual([1, 2])
+})
+
+test('with Always ask first, a no leaves the tasks as they were', async () => {
+  const own = await chat('hermes', undefined, { choice: 'no' })
+
+  await choices['Always ask first']()
+  expect((await own.call('personal_task_create', { title: 'A' })).isError).toBe(true)
+  expect(own.ran).toEqual([])
 })

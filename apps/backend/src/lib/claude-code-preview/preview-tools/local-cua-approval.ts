@@ -203,9 +203,11 @@ async function refusal(
   name: string,
   args: Record<string, unknown>,
   deps: AppApprovalDeps,
+  /** The person asked to decide it: Full Access does not skip this card. */
+  chosen = false,
 ): Promise<string | undefined> {
   if (name === 'local_cua' && args.tool === 'chrome_stop') return undefined
-  const alwaysAsk = isAlwaysAskTool(name)
+  const alwaysAsk = chosen || isAlwaysAskTool(name)
 
   if (!alwaysAsk && (await fullAccess(ctx, deps))) return undefined
   const skyberga = alwaysAsk ? null : await deps.skyberga?.(ctx, { name, input: args })
@@ -245,8 +247,8 @@ export const askBeforeRunning = (
   ctx: PreviewToolContext,
   name: string,
   args: Record<string, unknown>,
-  deps: AppApprovalDeps = defaultDeps,
-) => refusal(ctx, name, args, deps)
+  { chosen = false, deps = defaultDeps }: { chosen?: boolean; deps?: AppApprovalDeps } = {},
+) => refusal(ctx, name, args, deps, chosen)
 
 /**
  * `module` with the tools in `names` approved before they run, on a runtime that does not

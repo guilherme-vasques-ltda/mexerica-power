@@ -3,7 +3,7 @@ import { agentConversations } from '@/lib/agent/db/shared'
 
 import { hashed } from '../payment-card/mark'
 
-import { PERSONAL_AREA_TOOLS } from './schema'
+import { PERSONAL_AREA_TOOLS, WRITES } from './schema'
 
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
 
@@ -22,6 +22,8 @@ const MAX_KEPT = 20
 
 export const isTaskTool = (tool: string | null): tool is keyof typeof PERSONAL_AREA_TOOLS =>
   tool !== null && (PERSONAL_AREA_TOOLS as Record<string, string>)[tool] === 'tasks'
+
+export const writesTask = (tool: string | null): boolean => isTaskTool(tool) && WRITES.has(tool)
 
 /** Keeps the yes the AI is about to be told of, for the call it will then make. */
 export async function keepTaskYes(
@@ -44,11 +46,12 @@ export async function keepTaskYes(
   )
 }
 
-/** Uses up the yes to this exact call, or finds the one that always holds. */
+/** Uses up the yes to this exact call or, where `standing`, finds the one that always holds. */
 export async function saidYes(
   { sessionId, turnKey, runtimeId }: PreviewToolContext,
   tool: string,
   input: unknown,
+  standing: boolean,
 ): Promise<boolean> {
   const row = await agentConversations().findOne(
     { sessionId },
@@ -56,7 +59,7 @@ export async function saidYes(
   )
   const yeses = (row?.mexericaTaskYeses ?? []).filter((yes) => yes.tool === tool)
 
-  if (yeses.some((yes) => yes.always && yes.always.runtimeId === runtimeId)) return true
+  if (standing && yeses.some((yes) => yes.always && yes.always.runtimeId === runtimeId)) return true
   const call = hashed(sessionId, input)
 
   for (const { id } of yeses.filter((yes) => yes.turnKey === turnKey && yes.call === call)) {
