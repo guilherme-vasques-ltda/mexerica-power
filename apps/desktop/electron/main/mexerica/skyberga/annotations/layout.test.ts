@@ -1,0 +1,79 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import assert from 'node:assert/strict'
+import test from 'node:test'
+
+import { explanationMarks, pointLabels } from './layout.ts'
+
+import type { AxSnapshot, Node } from '../ax-snapshot.ts'
+
+const size = { width: 390, height: 205 }
+const frame = { x: 150, y: 313, ...size }
+
+function button(title: string, x: number, width: number, index: number): Node {
+  return {
+    title,
+    index,
+    parent_index: null,
+    depth: 0,
+    role: 'AXButton',
+    frame: { x: frame.x + x, y: frame.y + 157, width, height: 28 },
+  }
+}
+
+function snapshot(nodes: readonly Node[]): AxSnapshot {
+  return {
+    nodes,
+    windowFrame: frame,
+    window_id: 4,
+    pid: 7,
+    displayId: 'screen',
+    snapshot_id: 'sample',
+    surfaceIdentity: 'surface',
+    appName: 'Fixture',
+    windowTitle: 'Test',
+    frontmost: true,
+    observedAt: 0,
+    scale: 1,
+  }
+}
+
+test('places three numbered badges without covering nearby controls', () => {
+  const nodes = [
+    button('Abrir', 42, 78, 1),
+    button('Revisar', 151, 78, 2),
+    button('Salvar', 265, 95, 3),
+  ]
+  const marks = explanationMarks(snapshot(nodes), size)
+
+  assert.deepEqual(
+    marks.map((mark) => mark.op === 'step' && mark.k),
+    [1, 2, 3],
+  )
+  for (const mark of marks) {
+    assert.equal(mark.op, 'step')
+    if (mark.op !== 'step') continue
+    for (const node of nodes) {
+      assert.ok(node.frame)
+      const { x, y, width, height } = node.frame
+      const localX = x - frame.x
+      const localY = y - frame.y
+
+      assert.ok(
+        mark.x + 13 <= localX ||
+          mark.x - 13 >= localX + width ||
+          mark.y + 13 <= localY ||
+          mark.y - 13 >= localY + height,
+      )
+    }
+  }
+})
+
+test('uses the button bounds, not a nearby sentence or a control off the window', () => {
+  const save = button('Salvar', 265, 95, 1)
+  const sentence = { ...button('Relatório pronto para salvar', 20, 200, 2), role: 'AXStaticText' }
+  const outside = button('Salvar', 400, 95, 3)
+
+  assert.deepEqual(pointLabels(snapshot([save, sentence, outside])), [
+    { text: 'Salvar', rect: save.frame, windowId: 4 },
+  ])
+})

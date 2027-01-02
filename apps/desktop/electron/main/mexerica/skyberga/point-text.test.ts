@@ -122,6 +122,26 @@ test('moving the window after reading the named control invalidates its geometry
   assert.equal(drawn.length, 0)
 })
 
+test('routes a curved arrow above the target when another button is alongside it', async () => {
+  const { core, drawn } = rig(390, 205)
+  const labels = [words('Revisar', 151, 157, 78, 28), words('Salvar', 265, 157, 95, 28)]
+
+  assert.equal(
+    await pointAtText(core, 'mostre onde clico para salvar', {
+      allowed: () => true,
+      expected: { identity: 'w', appPid: 7, windowId: 3 },
+      frame: { x: 100, y: 50, width: 390, height: 205 },
+      labels,
+    }),
+    true,
+  )
+  const [, arrow] = drawn[0]!.request.ops as [Outline, Arrow]
+
+  assert.equal(arrow.op, 'arrow')
+  assert.ok(arrow.y1 < arrow.y2)
+  assert.ok(arrow.y2 < 157)
+})
+
 function arrowPillOverlap(arrow: Arrow, target: Rect, width: number, height: number) {
   if (!arrow.label) return 0
   const w = Math.min(260, Math.max(56, Array.from(arrow.label).length * 7.5 + 22))

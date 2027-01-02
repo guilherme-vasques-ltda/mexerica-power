@@ -36,6 +36,20 @@ function within(box: Bounds, size: InkFrameSize, margin = 0) {
   )
 }
 
+function stepSlots(bounds: Bounds): Bounds[] {
+  const diameter = 26
+  const gap = 5
+  const x = Math.round(bounds.x + (bounds.width - diameter) / 2)
+  const y = Math.round(bounds.y + (bounds.height - diameter) / 2)
+
+  return [
+    { x: Math.floor(bounds.x) - diameter - gap, y },
+    { x: Math.ceil(bounds.x + bounds.width) + gap, y },
+    { x, y: Math.floor(bounds.y) - diameter - gap },
+    { x, y: Math.ceil(bounds.y + bounds.height) + gap },
+  ].map((slot) => ({ ...slot, width: diameter, height: diameter }))
+}
+
 function visibleNodes(snapshot: AxSnapshot, size: InkFrameSize) {
   const { windowFrame, nodes } = snapshot
 
@@ -94,14 +108,7 @@ export function explanationMarks(snapshot: AxSnapshot, size: InkFrameSize): InkO
 
   for (const { bounds, title } of nodes) {
     if (reserved.test(title)) continue
-    const y = Math.round(bounds.y + (bounds.height - 26) / 2)
-    const slots = [Math.floor(bounds.x) - 35, Math.ceil(bounds.x + bounds.width) + 9].map((x) => ({
-      x,
-      y,
-      width: 26,
-      height: 26,
-    }))
-    const slot = slots.find(
+    const slot = stepSlots(bounds).find(
       (box) =>
         within(box, size, 8) &&
         taken.every((other) => !overlap(box, other)) &&
@@ -110,7 +117,12 @@ export function explanationMarks(snapshot: AxSnapshot, size: InkFrameSize): InkO
 
     if (!slot) continue
     taken.push(slot)
-    marks.push({ op: 'step', k: marks.length + 1, x: slot.x + 13, y: slot.y + 13 })
+    marks.push({
+      op: 'step',
+      k: marks.length + 1,
+      x: slot.x + slot.width / 2,
+      y: slot.y + slot.height / 2,
+    })
     if (marks.length === 3) break
   }
 

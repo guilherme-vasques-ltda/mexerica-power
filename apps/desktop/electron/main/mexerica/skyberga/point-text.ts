@@ -100,7 +100,14 @@ export async function pointAtText(
   const ticket = await core.ink.issue(grant, turnId, 'guide')
 
   if (!ticket || ticket.windowId !== admitted.surface.windowId || !allowed()) return false
-  const ops = pointTextOps(found, frame, ticket.frameSize, asked.circle, Boolean(annotation))
+  const ops = pointTextOps(
+    found,
+    frame,
+    ticket.frameSize,
+    asked.circle,
+    Boolean(annotation),
+    annotation?.labels,
+  )
 
   if (!ops.length) return false
   const drawn = await core.ink.submit({ ...ticket, ops }, grant, turnId, POINT_MS)
