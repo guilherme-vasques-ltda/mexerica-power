@@ -187,7 +187,7 @@ export function textMark(
 
 function shiftedNoteSlots(slots: Bounds[], occupied: Bounds[], anchor: Bounds) {
   return slots
-    .flatMap((slot, index) => {
+    .map((slot, index) => {
       const vertical = index % 2 === 0
       const forward = index < 2
       const axis = vertical ? 'y' : 'x'
@@ -209,7 +209,7 @@ function shiftedNoteSlots(slots: Bounds[], occupied: Bounds[], anchor: Bounds) {
           : Math.floor(box[axis] - slot[span])
       }
 
-      return Math.abs(moved[axis] - slot[axis]) <= anchor[span] + slot.height ? [moved] : []
+      return moved
     })
     .sort((a, b) => distance(a, anchor) - distance(b, anchor))
 }
