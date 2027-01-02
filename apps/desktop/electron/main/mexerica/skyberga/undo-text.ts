@@ -1,15 +1,17 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint max-lines: ["error", 366] -- What was written and the way back to it are kept in one place. */
 // What a field said before Skyberga wrote in it, so that "undo" can put it back with no model. The
 // texts stay in this process, for ten minutes at most, and never reach a log, the server or the AI.
 import { ordinaryOrigin } from './browser-page.ts'
 import { confirmReason } from './confirm-policy.ts'
+import { unseenIn } from './document-text.ts'
 import { askField, READ_MS, sameField, spareReader } from './field-reader.ts'
 import { movesCursor } from './live-keys.ts'
 import { textFingerprint } from './step-draft.ts'
 import { namesSecret } from './saved/secrets.ts'
 import { otherTab, tabOf } from './step-tab.ts'
 import { isShellSurface } from './surface-policy.ts'
-import { changed, shows } from './text-change.ts'
+import { changed, cutShort, shows, stretch } from './text-change.ts'
 
 import type { createActionRunner } from './action-runner.ts'
 import type { desktopDriver } from './driver.ts'
@@ -32,7 +34,15 @@ const STAYS = /^(?:(?:shift\+)?tab|cmd\+s)$/
 
 type Seen = Field & { text: string; tab?: string }
 type Kept = WindowAddress &
-  Field & { sessionId: string; before: string; after: string; tab?: string; since: number }
+  Field & {
+    sessionId: string
+    before: string
+    after: string
+    tab?: string
+    since: number
+    /** The Agent knows all that is there, as it saw or wrote every word. */
+    known: boolean
+  }
 type Rest<T> = T extends [unknown, ...infer R] ? R : never
 type Driver = Pick<
   ReturnType<typeof desktopDriver>,
@@ -61,6 +71,11 @@ export function createUndoText(
   let undoing = false
   /** The reading after a step. The next step waits for it, and the one that made it does not. */
   let settling: Promise<void> = Promise.resolve()
+  /** Why the last replacement was refused, when the Agent has to be told. */
+  let refusal: ReturnType<typeof unseenIn> = null
+  /** What the fields of each window said in the last screen that the Agent got. */
+  const shown = new Map<string, string[]>()
+  const windowKey = ({ appPid, windowId }: WindowAddress) => `${String(appPid)}:${String(windowId)}`
 
   async function field(
     target: WindowAddress,
@@ -98,7 +113,22 @@ export function createUndoText(
     kept = []
   }
 
-  function keep(target: WindowAddress, sessionId: string, was: Seen, is: Seen) {
+  /** Why the Agent may not write over this text. Null when it knows all that is there. */
+  function unknownTo(target: WindowAddress, is: Seen, wanted: string) {
+    const own = (one: Kept) =>
+      one.known &&
+      one.after === is.text &&
+      one.windowId === target.windowId &&
+      one.appPid === target.appPid &&
+      !otherTab(one.tab, is.tab) &&
+      sameField(one, is)
+
+    return !is.text.trim() || kept.some(own)
+      ? null
+      : unseenIn(is.text, wanted, shown.get(windowKey(target)) ?? [])
+  }
+
+  function keep(target: WindowAddress, sessionId: string, was: Seen, is: Seen, whole?: string) {
     const before = kept.at(-1)
     const again =
       before?.sessionId === sessionId &&
@@ -109,13 +139,25 @@ export function createUndoText(
       sameField(before, was)
     const from = again ? before.before : was.text
     const since = again ? before.since : now()
+    const known = is.text === whole || unknownTo(target, was, '') === null
 
     if (again) kept = kept.slice(0, -1)
     if (from === is.text) return
     if (changed(from, is.text).old.length > MAX_BACK) return forget()
     const { appPid, windowId } = target
     const { role, bounds, text: after, tab } = is
-    const entry = { appPid, windowId, sessionId, role, bounds, tab, before: from, after, since }
+    const entry = {
+      appPid,
+      windowId,
+      sessionId,
+      role,
+      bounds,
+      tab,
+      before: from,
+      after,
+      since,
+      known,
+    }
 
     kept = [...kept, entry].slice(-MAX_KEPT)
     setTimeout(
@@ -137,7 +179,13 @@ export function createUndoText(
    * Reads the field again once the step is over, without holding it. The page may have moved, and
    * another field be where that one was: what is kept has the words `typed`, or the cursor.
    */
-  function after(target: WindowAddress, was: Seen | null, result: unknown, typed?: string) {
+  function after(
+    target: WindowAddress,
+    was: Seen | null,
+    result: unknown,
+    typed?: string,
+    part?: Part,
+  ) {
     if (result === 'not_dispatched') return
     last = now()
     const sessionId = grant()?.sessionId
@@ -145,7 +193,11 @@ export function createUndoText(
     if (!was || !sessionId) return forget()
     const { role, bounds } = was
     const where = typed === undefined ? {} : { role, bounds }
-    const same = (is: Seen) => (typed === undefined ? sameField(was, is) : shows(is.text, typed))
+    const same = (is: Seen) =>
+      typed === undefined
+        ? sameField(was, is)
+        : shows(is.text, typed) ||
+          (!!part && sameField(was, is) && cutShort(was.text, typed, part, is.text))
     const signal = AbortSignal.timeout(2 * READ_MS)
 
     settling = (async () => {
@@ -155,22 +207,41 @@ export function createUndoText(
         await new Promise((resolve) => setTimeout(resolve, 120))
         is = await read(target, signal, where)
       }
-      if (is && same(is) && grant()?.sessionId === sessionId) keep(target, sessionId, was, is)
+      if (is && same(is) && grant()?.sessionId === sessionId)
+        keep(target, sessionId, was, is, part && typed)
       else forget()
     })()
   }
 
   return {
-    /** As the driver's, with the field read beside it. A field that cannot be read is written all the same. */
+    /**
+     * As the driver's, with the field read beside it. A field that cannot be read is written all the
+     * same, but never replaced: nothing could put its text back.
+     */
     prepare: (async (...args) => {
-      const [intent, , signal] = args
+      const [intent, call, signal, expiresAt, identity, draft, drop, held] = args
       const { target } = intent
 
       await settling
       const writes = intent.action === 'type_text' && !intent.browser
+      const reading = writes
+        ? read(target, signal, { role: target.semantic.role, bounds: target.bounds })
+        : null
+      let part: Part | undefined
+
+      refusal = null
+      // The helper of Windows replaces by itself.
+      if (writes && intent.args.replace && executable) {
+        const is = await reading
+
+        if (!is) return null
+        refusal = unknownTo(target, is, intent.args.text)
+        if (refusal) return null
+        part = { ...stretch(is.text, intent.args.text), whole: textFingerprint(is.text) }
+      }
       const [was, job] = await Promise.all([
-        writes ? read(target, signal, { role: target.semantic.role, bounds: target.bounds }) : null,
-        driver.prepare(...args),
+        reading,
+        driver.prepare(intent, call, signal, expiresAt, identity, draft, drop, held, part),
       ])
 
       return (
@@ -179,7 +250,7 @@ export function createUndoText(
           async write(allowed: () => boolean) {
             const result = await job.write(allowed)
 
-            if (writes) after(target, was, result, intent.args.text)
+            if (writes) after(target, was, result, intent.args.text, part)
             else if (intent.action === 'click' && !FILLS.test(target.semantic.role))
               pressed(target, result)
 
@@ -224,6 +295,14 @@ export function createUndoText(
         }
       )
     },
+    refusal: () => refusal,
+    /** The Agent gets this screen of a window. */
+    told(target: WindowAddress, controls: readonly { text?: string }[]) {
+      shown.set(
+        windowKey(target),
+        controls.flatMap(({ text }) => text ?? []),
+      )
+    },
     /** A session starts: the first field does not wait for the helper to open. */
     ready() {
       if (executable) spare.keep(executable)
@@ -233,6 +312,7 @@ export function createUndoText(
     /** Forgets everything: the session is over. */
     clear() {
       forget()
+      shown.clear()
       spare.drop()
       last = -Infinity
     },

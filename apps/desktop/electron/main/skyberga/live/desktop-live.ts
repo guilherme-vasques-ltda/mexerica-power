@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 454] -- The Live wiring stays in one place. */
+/* eslint max-lines: ["error", 456] -- The Live wiring stays in one place. */
 import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
 import * as electron from 'electron'
@@ -164,6 +164,8 @@ export function registerDesktopLive(
     knownWindow: driver.surface,
     focus: driver.focus,
     copied: driver.copied,
+    refusal: () => core.undo.refusal(),
+    told: (...args) => core.undo.told(...args),
     snapshot: driver.snapshot,
     seen: core.seen,
     ...behind,

@@ -23,6 +23,7 @@ async function setup(
   options: {
     recipients?: boolean
     replaceText?: boolean
+    replaceField?: boolean
     windows?: boolean
     steps?: boolean
     answers?: unknown[]
@@ -50,6 +51,7 @@ async function setup(
         steps: options.steps ?? true,
         recipients: options.recipients ?? true,
         replaceText: options.replaceText,
+        replaceField: options.replaceField,
         windows: options.windows,
       }
     if (op === 'steps') return options.first ?? { status: 'running', steps: [] }
@@ -100,10 +102,12 @@ test('only a computer that advertises replacement gets a replacement list', asyn
   expect((await old.run({ steps })).isError).toBe(true)
   expect(old.calls).toEqual([])
 
-  const ready = await setup({ replaceText: true })
+  for (const able of [{ replaceText: true }, { replaceField: true }]) {
+    const ready = await setup(able)
 
-  await ready.run({ steps })
-  expect(ready.calls[1]?.fields?.steps).toEqual(steps)
+    await ready.run({ steps })
+    expect(ready.calls[1]?.fields?.steps).toEqual(steps)
+  }
 
   const wrongAction = await setup({ replaceText: true })
 

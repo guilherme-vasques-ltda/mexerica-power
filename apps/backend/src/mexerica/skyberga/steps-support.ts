@@ -42,7 +42,9 @@ export type Support = {
   files?: boolean
   settings?: boolean
   windows?: boolean
+  /** In the Windows preview, and in a field of a Mac. */
   replaceText?: boolean
+  replaceField?: boolean
   seesWindow?: boolean
 }
 
@@ -61,7 +63,7 @@ export function unsupported(
 ): string | null {
   if (!device.pointer && steps.some((step) => NEWER_ACTIONS.has(step?.action)))
     return 'Nothing ran. This computer does not support double_click, drag or menu. Use the other actions.'
-  const replacement = replacementProblem(steps, device.replaceText)
+  const replacement = replacementProblem(steps, device.replaceText || device.replaceField)
 
   if (replacement) return replacement
   if (!device.files && steps.some((step) => FILE_ACTIONS.has(step?.action)))

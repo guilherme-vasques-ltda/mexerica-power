@@ -1120,6 +1120,42 @@ test('a replacement without exact read-back stops before Return or Save and is n
   }
 })
 
+test('a replacement refused for what the Agent did not see is not tried again, and the screen tells it', async () => {
+  const platform = Object.getOwnPropertyDescriptor(process, 'platform')!
+
+  Object.defineProperty(process, 'platform', { ...platform, value: 'darwin' })
+  try {
+    for (const reason of ['target_changed', 'invalid_request'] as const) {
+      const told: string[][] = []
+      let tries = 0
+      const { all } = await rig((mac) => {
+        mac.unready = 9
+        mac.refusal = () => {
+          tries++
+
+          return reason
+        }
+        mac.told = ({ windowId }, controls) => {
+          told.push([String(windowId), ...controls.map(({ text }) => text ?? '')])
+        }
+        mac.windows.Notes!.controls = [{ role: 'AXTextArea', label: 'Note', value: 'Ana' }]
+      })
+      const replace = { action: 'type', role: 'AXTextArea', label: 'Note', text: 'Bia' }
+
+      await all([{ action: 'open_app', app: 'Notes' }])
+      const report = await all([{ ...replace, replace: true }])
+
+      assert.deepEqual(statuses(report), ['failed'])
+      assert.equal(report?.steps[0]?.reason, reason)
+      assert.equal(tries, 1)
+      assert.equal(told.length, 2)
+      assert.equal(told[0]?.[0], told[1]?.[0])
+    }
+  } finally {
+    Object.defineProperty(process, 'platform', platform)
+  }
+})
+
 test('a write nobody could confirm is not repeated in a new batch of the same request', async () => {
   const { all, mac } = await rig((mac) => {
     mac.silent = 1

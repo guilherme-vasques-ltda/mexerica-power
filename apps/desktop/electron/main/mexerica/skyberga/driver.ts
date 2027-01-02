@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 379] -- One driver, with every way it reads and acts. */
+/* eslint max-lines: ["error", 381] -- One driver, with every way it reads and acts. */
 import { appHasKeyboard } from './app-keyboard.ts'
 import { downloadAsk } from './download-ask.ts'
 import { fileMark } from './save-sheet.ts'
@@ -106,7 +106,7 @@ export function desktopDriver(
   }
   const { metadata, snapshot, locate } = driverReading(executable, read, probe, surface)
   const prepare: Runner['prepare'] = async (...args) => {
-    const [intent, call, signal, expiresAt, controlIdentity, draft, drop, held] = args
+    const [intent, call, signal, expiresAt, controlIdentity, draft, drop, held, chosen] = args
 
     if (
       intent.browser ||
@@ -115,9 +115,10 @@ export function desktopDriver(
       !controlIdentity ||
       (intent.action === 'type_text' &&
         intent.args.replace &&
-        (process.platform !== 'win32' ||
-          intent.grant.mode !== 'act' ||
-          !Object.values(controlIdentity).some(Boolean))) ||
+        (intent.grant.mode !== 'act' ||
+          (process.platform === 'win32'
+            ? !Object.values(controlIdentity).some(Boolean)
+            : !chosen))) ||
       // A search box and the body of a note may have no name at all. The executor checks that it
       // still has none.
       (intent.action !== 'type_text' &&
@@ -156,6 +157,7 @@ export function desktopDriver(
         controlIdentity,
         ...(draft && { draft }),
         ...(drop && { drop }),
+        ...(chosen && { chosen }),
         bounds: target.bounds,
         action: intent.action,
         ...intent.args,

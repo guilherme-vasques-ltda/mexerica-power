@@ -157,6 +157,32 @@
       }
     },
     {
+      "kind": "improved",
+      "text": {
+        "en": "On Mac, ask **Skyberga** to change what a field or a short text says. It changes only that part, in one step, and “undo” brings the earlier text back. If you wrote there in the meantime, your text stays.",
+        "pt-BR": "No Mac, peça à **Skyberga** para mudar o que um campo ou um texto curto diz. Ela muda só aquela parte, de uma vez, e “desfaz” traz o texto anterior de volta. Se você escreveu ali nesse meio-tempo, o seu texto fica.",
+        "pt-PT": "No Mac, peça à **Skyberga** para mudar o que um campo ou um texto curto diz. Ela muda só essa parte, de uma vez, e “desfaz” traz o texto anterior de volta. Se escreveu ali entretanto, o seu texto fica.",
+        "es": "En Mac, pide a **Skyberga** que cambie lo que dice un campo o un texto corto. Cambia solo esa parte, de una vez, y “undo” recupera el texto anterior. Si has escrito ahí mientras tanto, tu texto se queda.",
+        "es-AR": "En Mac, pedile a **Skyberga** que cambie lo que dice un campo o un texto corto. Cambia solo esa parte, de una vez, y “undo” recupera el texto anterior. Si escribiste ahí mientras tanto, tu texto queda.",
+        "fr": "Sur Mac, demandez à **Skyberga** de changer ce que dit un champ ou un texte court. Elle ne change que cette partie, en une fois, et « undo » rétablit le texte précédent. Si vous y avez écrit entre-temps, votre texte reste.",
+        "it": "Su Mac, chiedi a **Skyberga** di cambiare ciò che dice un campo o un testo breve. Cambia solo quella parte, in una volta, e “undo” riporta il testo di prima. Se nel frattempo hai scritto lì, il tuo testo resta.",
+        "de": "Bitte **Skyberga** auf dem Mac, den Inhalt eines Felds oder eines kurzen Textes zu ändern. Sie ändert nur diesen Teil in einem Schritt, und „undo“ holt den früheren Text zurück. Hast du inzwischen dort geschrieben, bleibt dein Text stehen.",
+        "pl": "Na Macu poproś **Skyberga** o zmianę treści pola lub krótkiego tekstu. Zmieni tylko tę część, za jednym razem, a „undo” przywróci poprzedni tekst. Jeśli w międzyczasie coś tam napiszesz, Twój tekst zostanie.",
+        "ru": "На Mac попросите **Skyberga** изменить текст в поле или короткий текст. Она меняет только нужную часть за один раз, а «undo» возвращает прежний текст. Если вы тем временем что-то там написали, ваш текст останется.",
+        "uk": "На Mac попросіть **Skyberga** змінити текст у полі або короткий текст. Вона змінює лише потрібну частину за один раз, а «undo» повертає попередній текст. Якщо ви тим часом щось там написали, ваш текст залишиться.",
+        "id": "Di Mac, minta **Skyberga** mengubah isi sebuah kolom atau teks pendek. Ia hanya mengubah bagian itu, sekali jalan, dan “undo” mengembalikan teks sebelumnya. Jika sementara itu Anda menulis di sana, teks Anda tetap ada.",
+        "ja": "Mac で、入力欄や短い文章の内容を変えるよう **Skyberga** に頼めます。その部分だけを一度で変え、「undo」で前の文章に戻ります。その間にあなたが書き込んでいた場合、その文章は残ります。",
+        "ko": "Mac에서 입력란이나 짧은 글의 내용을 바꿔 달라고 **Skyberga**에게 요청하세요. 그 부분만 한 번에 바꾸고, “undo”라고 하면 이전 글로 돌아갑니다. 그사이 직접 쓴 글이 있으면 그대로 남습니다.",
+        "zh-CN": "在 Mac 上，可以让 **Skyberga** 修改输入框或短文本的内容。它只改那一部分，一步完成，说“undo”即可恢复之前的文字。如果你在此期间在那里写了内容，你的文字会保留。",
+        "zh-TW": "在 Mac 上，可以請 **Skyberga** 修改欄位或短文字的內容。它只改那一部分，一步完成，說「undo」即可恢復先前的文字。如果你在這段期間在那裡寫了內容，你的文字會保留。",
+        "th": "บน Mac ขอให้ **Skyberga** เปลี่ยนข้อความในช่องหรือข้อความสั้นๆ ได้ โดยจะเปลี่ยนเฉพาะส่วนนั้นในครั้งเดียว และ “undo” จะนำข้อความเดิมกลับมา หากคุณเขียนอะไรไว้ตรงนั้นระหว่างนั้น ข้อความของคุณจะยังอยู่",
+        "hi": "Mac पर **Skyberga** से किसी फ़ील्ड या छोटे टेक्स्ट में लिखी बात बदलने को कहें। वह सिर्फ़ वही हिस्सा एक बार में बदलती है और “undo” कहने पर पिछला टेक्स्ट लौट आता है। इस बीच आपने वहाँ कुछ लिखा हो, तो वह बना रहता है।",
+        "bn": "Mac-এ কোনো ঘর বা ছোট লেখায় যা আছে তা বদলাতে **Skyberga**-কে বলুন। সে শুধু সেই অংশটুকু একবারেই বদলায়, আর “undo” বললে আগের লেখা ফিরে আসে। এর মধ্যে আপনি সেখানে কিছু লিখে থাকলে তা থেকে যায়।",
+        "ur": "Mac پر **Skyberga** سے کہیں کہ کسی خانے یا مختصر تحریر میں لکھی بات بدل دے۔ وہ صرف وہی حصہ ایک بار میں بدلتی ہے، اور “undo” کہنے پر پچھلی تحریر لوٹ آتی ہے۔ اگر اس دوران آپ نے وہاں کچھ لکھا ہو تو وہ برقرار رہتا ہے۔",
+        "gn": "Mac-pe, ejerure **Skyberga**-pe omoambue hag̃ua peteĩ campo térã jehaipy mbyky he’íva. Omoambue upe parte añónte, peteĩ jeýpe, ha “undo” ogueru jey pe jehaipy mboyvegua. Rehai ramo upépe upe aja, ne rembiapokue opyta."
+      }
+    },
+    {
       "kind": "new",
       "text": {
         "en": "On Mac, write a note for an app, such as “sign it: Best, Ana” for Mail, and Skyberga follows it only there. It’s in **Settings → Skyberga → App notes**. A note doesn’t change what it asks before doing something.",

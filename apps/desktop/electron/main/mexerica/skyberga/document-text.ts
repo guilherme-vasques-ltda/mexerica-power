@@ -7,6 +7,10 @@ import { matchesProtectedApp, systemApps } from './surface-policy.ts'
 import type { AxSnapshot } from './ax-resolver.ts'
 
 type Window = Pick<AxSnapshot, 'appName' | 'bundleId' | 'windowTitle' | 'windowFrame' | 'site'>
+/** What is read of a field, before what the AI gets is cut to `SHOWN`. */
+const READ = 2048
+const SHOWN = 160
+
 type Field = Pick<AxSnapshot['nodes'][number], 'role' | 'frame'>
 
 export function documentText(raw: Record<string, unknown>, { role, frame }: Field, window: Window) {
@@ -38,7 +42,7 @@ export function documentText(raw: Record<string, unknown>, { role, frame }: Fiel
     raw.value ?? (role === 'AXTextArea' && !raw.title && !raw.description ? raw.label : null)
 
   if (typeof value !== 'string' || value === raw.placeholder) return
-  const excerpt = value.slice(0, 2048)
+  const excerpt = value.slice(0, READ)
 
   if (confirmReason({ role, label: excerpt })) return
 
@@ -47,6 +51,32 @@ export function documentText(raw: Record<string, unknown>, { role, frame }: Fiel
   const cover = (text: string) => redactKeepingDates(text, '', birth)
 
   return inLines(excerpt, coversDates(names.join(' ')) ? redactAxLabel : cover)
+}
+
+const COVERS = [(text: string) => redactKeepingDates(text, '', born(text)), redactAxLabel]
+
+/** Whether the AI gets this text to its end, with what is covered in it marked. */
+export const shownWhole = (text: string) =>
+  text.length <= READ && COVERS.every((cover) => cover(text).length < SHOWN)
+
+const flat = (text: string) => text.replace(/\s+/gu, ' ').trim()
+/** What the AI cannot give back as it was: what is covered, and a tab, which it gets as a space. */
+const hidden = (text: string, cover: (text: string) => string) =>
+  cover(text).split('[redacted]').length + text.split('\t').length
+
+/**
+ * Why `text` is not to be replaced by `wanted`, when the AI got `shown` of the fields of that window.
+ * Null when it saw this very text, and takes out nothing that it could not see.
+ */
+export function unseenIn(text: string, wanted: string, shown: readonly string[]) {
+  if (!shownWhole(text)) return 'invalid_request'
+  const cover = COVERS.find((one) =>
+    shown.some((given) => flat(given) === flat(inLines(text, one))),
+  )
+
+  if (!cover) return 'target_changed'
+
+  return hidden(wanted, cover) < hidden(text, cover) ? 'invalid_request' : null
 }
 
 /**
@@ -58,7 +88,7 @@ function inLines(raw: string, cover: (text: string) => string) {
   const exact = raw.replace(/\r\n|[\r\u2028\u2029]/gu, '\n')
 
   if (
-    exact.length <= 160 &&
+    exact.length <= SHOWN &&
     !/(?!\n)[\p{Cc}\p{Cf}]/u.test(exact) &&
     raw.replace(/[\r\n]/gu, ' ').trim() === covered
   )
