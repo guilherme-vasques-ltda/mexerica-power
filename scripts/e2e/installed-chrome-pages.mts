@@ -84,6 +84,7 @@ try {
     .getByRole('option', { name: /^Configurações Ações/u })
     .click()
   step = 'Skyberga settings section'
+  await page.getByText('Completo', { exact: true }).click()
   await page.getByText('Skyberga', { exact: true }).last().click()
   step = 'Skyberga enabled'
   const skyberga = page.getByRole('switch', { name: 'Usar o Skyberga neste Mac' })
