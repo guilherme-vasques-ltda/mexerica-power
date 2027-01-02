@@ -100,7 +100,7 @@ export type Sight = {
   /** Who or what is open, as the window itself says. Compared here, never sent. */
   names: string[]
   sentItems: ReturnType<typeof messageItems>
-  draft?: (action: Parameters<typeof expectedDraft>[1]) => ReturnType<typeof expectedDraft>
+  draft?: (action: WorkStep, privateMessage?: boolean) => ReturnType<typeof expectedDraft>
   /** A page of a browser is open, not a program. */
   page: boolean
 }
@@ -312,7 +312,7 @@ export function sightOf(snapshot: AxSnapshot, probe?: MessageProbe): Sight {
     },
     content: placeOf(snapshot, saveSheet),
     ...(saveSheet && { saveSheet: true }),
-    draft: (action) => expectedDraft(snapshot, action),
+    draft: (action, privateMessage) => expectedDraft(snapshot, action, privateMessage),
     ...pageContent(snapshot, typed),
     // Cut short, its end was never seen: it matches no other reading.
     around: snapshot.cut === true ? snapshot.snapshot_id : contentOf({ ...snapshot, nodes }),

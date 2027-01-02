@@ -1,11 +1,11 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 405] -- Where a step belongs is one decision, read in one place. */
+/* eslint max-lines: ["error", 422] -- Where a step belongs is one decision, read in one place. */
 // Where work in several steps belongs. The person may open another app or another conversation at
 // any moment, and buttons there have the same names: a step only lands where the ones before it were.
 import { appearedInSentItems, draftForShortcut } from './step-draft.ts'
 import { paysNow } from './pay-labels.ts'
 import { oneField, strayed } from './one-field.ts'
-import { isDraft, recipientOf } from './recipient.ts'
+import { isBody, isDraft, recipientOf } from './recipient.ts'
 import { sameSurface } from './safety-gate.ts'
 import { showsSaved } from './step-evidence.ts'
 import {
@@ -29,13 +29,17 @@ import type { WorkStep } from './work-step.ts'
 import type { DraftCheck, PendingDraft, Sending } from './step-draft.ts'
 
 /** The window the steps are in. `content` is what it has to show still, when that matters. */
-export type Place = { window: StepWindow; content: string | null; draft?: DraftCheck | null }
+export type Place = {
+  window: StepWindow
+  content: string | null
+  draft?: DraftCheck | null
+  tab?: string
+}
 
 const atWindow = (window: StepWindow | null) => window && { window, content: null }
 
 export type Shown = Place & {
   form?: string | null
-  tab?: string
   exact?: boolean
   /** The same content without the buttons of Safari itself, and how many they were. */
   beside?: Sight['beside']
@@ -99,6 +103,7 @@ export function createStepPlace({
   /** How far the control of a step was from view when the page was last scrolled for it. */
   let away: { index: number; gap: number } | null = null
   const app = (window: StepWindow) => window.bundleId || String(window.appPid)
+  const edge = (window: StepWindow) => process.platform === 'win32' && window.bundleId === 'msedge'
   const afterTyping = (index: number) => steps.slice(index).find(moves)
 
   /** Whether this step sends, or types what is about to be sent. */
@@ -193,7 +198,10 @@ export function createStepPlace({
         if (own || (opening && !place.content)) place.window = front
       }
       place ??= atWindow(front)
-      if (!paused && !feeds(index)) return retrying ? stillInTab(place, look) : 'here'
+      const writing =
+        place && edge(place.window) && step.step?.action === 'type_text' && isBody(step)
+
+      if (!paused && !feeds(index) && !writing) return retrying ? stillInTab(place, look) : 'here'
       // A page still loading is not another place.
       if (!place?.content && step.selector) await appears(step)
       // A tab pressed after the text may have put another conversation under the button.
@@ -277,6 +285,15 @@ export function createStepPlace({
         place.draft = earlier.draft
       }
       if (isDraft(step) && !sight.page) place.draft = sight.draft?.(step) ?? null
+      if (writing) place.draft = sight.tab ? (sight.draft?.(step, true) ?? null) : null
+      if (step.ends === 'send' && edge(sight.window) && !pays && step.mark?.what !== 'form')
+        place.draft =
+          earlier &&
+          sameSurface(earlier.window, sight.window) &&
+          !!earlier.tab &&
+          earlier.tab === sight.tab
+            ? earlier.draft
+            : null
       const whole = await wholeFor(sight, step, read, readWhole, !shown?.wrote)
 
       if (typeof whole === 'string') return whole
