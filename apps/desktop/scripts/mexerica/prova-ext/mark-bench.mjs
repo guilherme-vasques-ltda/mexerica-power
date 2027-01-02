@@ -54,16 +54,16 @@ try {
     await foreground(target)
     assert.equal(await evaluate(`leaveMark(${JSON.stringify(marker)})`, current, executionContextId), true)
     const start = performance.now()
-    let hits = 0
+    let reading
 
     do {
-      hits = Number(execFileSync(join(root, 'mark-ax'), [marker], { encoding: 'utf8', timeout: 2500 }).trim())
-      if (hits > 0 || !sameTab) break
+      reading = JSON.parse(execFileSync(join(root, 'mark-ax'), [marker], { encoding: 'utf8', timeout: 2500 }).trim())
+      if (reading.hits > 0 || !sameTab) break
       await sleep(100)
     } while (performance.now() - start < 1500)
     const exposed = await evaluate(`document.documentElement.innerText.includes(${JSON.stringify(marker)})`, current)
 
-    grades.push({ sameTab, hits, exposed, ms: Math.round(performance.now() - start) })
+    grades.push({ sameTab, ...reading, exposed, ms: Math.round(performance.now() - start) })
   }
   writeFileSync(join(process.env.LAB_OUT, 'mark.json'), JSON.stringify(grades, null, 2))
   console.log(JSON.stringify(grades))

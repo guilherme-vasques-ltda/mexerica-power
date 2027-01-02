@@ -42,9 +42,10 @@ export class ControlBanner {
     this.clearProof()
     const proof = document.createElement('span')
 
-    proof.textContent = marker
+    proof.setAttribute('role', 'img')
+    proof.setAttribute('aria-label', marker)
     proof.style.cssText =
-      'position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;'
+      'position:absolute;display:block;width:1px;height:1px;pointer-events:none;'
     this.shadow.append(proof)
     this.proof = proof
     this.proofTimer = setTimeout(() => this.clearProof(), 2000)

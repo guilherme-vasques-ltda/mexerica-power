@@ -19,13 +19,23 @@ let window = unsafeBitCast(raw, to: AXUIElement.self)
 var pending: [(AXUIElement, Bool)] = [(window, false)]
 var visited = 0
 var hits = 0
+var areas = 0
+var banner = false
+var heading = false
 while visited < 2000, let (node, inside) = pending.popLast() {
     visited += 1
-    let web = inside || (attribute(node, kAXRoleAttribute) as? String) == "AXWebArea"
-    if web && [kAXTitleAttribute, kAXValueAttribute, kAXDescriptionAttribute]
-        .contains(where: { attribute(node, $0) as? String == marker }) { hits += 1 }
+    let area = (attribute(node, kAXRoleAttribute) as? String) == "AXWebArea"
+    if area { areas += 1 }
+    let web = inside || area
+    if web {
+        let labels = [kAXTitleAttribute, kAXValueAttribute, kAXDescriptionAttribute]
+            .compactMap { attribute(node, $0) as? String }
+        if labels.contains(marker) { hits += 1 }
+        if labels.contains("Mexerica is controlling this tab") { banner = true }
+        if labels.contains("Uma página de teste") { heading = true }
+    }
     let children = attribute(node, kAXChildrenAttribute) as? [AXUIElement] ?? []
     pending.append(contentsOf: children.map { ($0, web) })
 }
 guard pending.isEmpty else { exit(3) }
-print(hits)
+print("{\"hits\":\(hits),\"areas\":\(areas),\"banner\":\(banner),\"heading\":\(heading)}")
