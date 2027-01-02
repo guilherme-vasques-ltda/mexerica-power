@@ -18,6 +18,7 @@ import type { SkillPackDeps } from './packs'
 import type { PackInstall, PackWrite } from './provenance'
 import type { PackReview, Reviews } from './reviews'
 import type { SkillPackSource } from './sources'
+import type { GithubSkillCandidate } from '@/lib/agent/skill-store/github/install'
 import type { SkillOrigin } from '@/lib/agent/skill-store/github/origin'
 import type { SkillMutationContext as MutationContext } from '@/lib/agent/skill-store/service'
 
@@ -291,7 +292,7 @@ function deps(
         truncated: false,
       }
     },
-    install: async (scope, input, mutation, download) => {
+    install: async (scope, input, mutation, download): Promise<GithubSkillCandidate[]> => {
       await given(download)(parseGithubSource(input.source), input.commitSha)
       for (const name of input.names) {
         if (name === 'broken') throw new AppError(502, 'source_unavailable', 'Download failed')

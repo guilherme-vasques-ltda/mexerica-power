@@ -4,6 +4,7 @@ import { locale } from '../../i18n/index.ts'
 import { speakableText } from '../../../shared/mexerica/voice/speakable.ts'
 
 import { requestReading } from './read-aloud-request.ts'
+import { subscribeTo } from '../../../shared/mexerica/subscribe-to.ts'
 
 import type { VoiceModelProvider } from '../../../shared/mexerica/voice/model-catalog'
 import type { ReadingOptions } from './read-aloud-request'
@@ -85,11 +86,7 @@ export function readingId(): string | null {
   return current?.id ?? null
 }
 
-export function onReadingChange(listener: () => void) {
-  listeners.add(listener)
-
-  return () => listeners.delete(listener)
-}
+export const onReadingChange = subscribeTo(listeners)
 
 /** This computer has no voice of its own; a network one is never used instead. */
 export class NoLocalVoice extends Error {

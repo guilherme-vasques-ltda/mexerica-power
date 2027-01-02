@@ -81,6 +81,7 @@
     "test-fixtures/projects/*.ts",
     "test-fixtures/sidebar-counters/*.tsx",
     "test-fixtures/skills/*.tsx",
+    "test-fixtures/skills/*.ts",
     "test-fixtures/calendar/*.tsx",
     "test-fixtures/calendar/*.ts",
     "test-fixtures/dialogs/*.tsx",

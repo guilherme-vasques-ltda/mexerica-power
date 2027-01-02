@@ -803,6 +803,41 @@ private func rowFrame(_ row: [String: Any]) -> CGRect? {
     (row[kCGWindowBounds as String] as? NSDictionary).flatMap { CGRect(dictionaryRepresentation: $0) }
 }
 
+/// The number of the window of an app, by which the list of what is drawn on the screen knows it.
+private let windowNumber = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "_AXUIElementGetWindow").map {
+    unsafeBitCast($0, to: (@convention(c) (AXUIElement, UnsafeMutablePointer<CGWindowID>) -> AXError).self)
+}
+
+/// The windows of an app by their numbers, and none when it does not answer.
+private func numberedWindows(_ pid: pid_t) -> [Int: AXUIElement] {
+    let app = AXUIElementCreateApplication(pid)
+    AXUIElementSetMessagingTimeout(app, 0.3)
+    var value: AnyObject?
+    guard let windowNumber,
+          AXUIElementCopyAttributeValue(app, kAXWindowsAttribute as CFString, &value) == .success else { return [:] }
+    return (value as? [AXUIElement] ?? []).reduce(into: [:]) { found, window in
+        var id = CGWindowID(0)
+        if windowNumber(window, &id) == .success { found[Int(id)] = window }
+    }
+}
+
+private func visible(_ text: String) -> String {
+    String(String.UnicodeScalarView(text.unicodeScalars.filter { $0.properties.generalCategory != .format }))
+}
+
+/// Whether a window of a browser is surely not a private one. Only the title it gives to assistive
+/// apps says it, in any language: Safari adds to the title drawn on the screen, and Chrome and Edge
+/// close in parentheses what they add, or name it InPrivate. Of any other browser nobody knows.
+func surelyNotPrivate(_ bundle: String, drawn: String, told: String) -> Bool {
+    // Where one reads from right to left, what is drawn has marks of direction that nobody sees.
+    let (drawn, told) = (visible(drawn), visible(told))
+    if bundle == "com.apple.Safari" { return told == drawn }
+    guard ["com.google.Chrome", "com.microsoft.edgemac"].contains(bundle), told.hasPrefix(drawn) else { return false }
+    let added = told.dropFirst(drawn.count)
+    return !added.isEmpty && !added.contains { "(（[［【".contains($0) }
+        && added.range(of: "InPrivate", options: .caseInsensitive) == nil
+}
+
 /// The frame of the window an app says has the focus.
 private func focusedFrame(_ pid: pid_t) -> CGRect? {
     let app = AXUIElementCreateApplication(pid)
@@ -1452,20 +1487,28 @@ if arguments.first == "--raise" {
           let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements],
                                                 kCGNullWindowID) as? [[String: Any]],
           let row = list.first(where: { $0[kCGWindowNumber as String] as? Int == id }),
-          row[kCGWindowOwnerPID as String] as? Int32 == pid, let drawn = rowFrame(row) else { exit(1) }
-    let app = AXUIElementCreateApplication(pid)
-    AXUIElementSetMessagingTimeout(app, 0.3)
-    var value: AnyObject?
-    guard AXUIElementCopyAttributeValue(app, kAXWindowsAttribute as CFString, &value) == .success else { exit(1) }
-    func title(_ window: AXUIElement) -> String? {
-        var value: AnyObject?
-        return AXUIElementCopyAttributeValue(window, kAXTitleAttribute as CFString, &value) == .success ? value as? String : nil
-    }
-    let there = (value as? [AXUIElement] ?? []).filter { axFrame($0).map { sameFrame($0, drawn) } == true }
-    let named = there.filter { title($0) == row[kCGWindowName as String] as? String }
-    guard let window = there.count == 1 ? there[0] : named.count == 1 ? named[0] : nil else { exit(1) }
+          row[kCGWindowOwnerPID as String] as? Int32 == pid, let window = numberedWindows(pid)[id] else { exit(1) }
     AXUIElementSetAttributeValue(window, kAXMainAttribute as CFString, kCFBooleanTrue)
     exit(AXUIElementPerformAction(window, kAXRaiseAction as CFString) == .success ? 0 : 1)
+}
+// The windows of a browser from front to back, without those that may be private.
+if arguments.first == "--browser-windows" {
+    guard arguments.count == 2, let pid = Int32(arguments[1]), pid > 1, AXIsProcessTrusted(),
+          let bundle = NSRunningApplication(processIdentifier: pid)?.bundleIdentifier,
+          let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements],
+                                                kCGNullWindowID) as? [[String: Any]] else { exit(1) }
+    let windows = numberedWindows(pid)
+    let rows = list.compactMap { row -> [String: Any]? in
+        guard row[kCGWindowOwnerPID as String] as? Int32 == pid, row[kCGWindowLayer as String] as? Int == 0,
+              let id = row[kCGWindowNumber as String] as? Int, let window = windows[id],
+              let drawn = row[kCGWindowName as String] as? String, !drawn.isEmpty else { return nil }
+        var value: AnyObject?
+        AXUIElementCopyAttributeValue(window, kAXTitleAttribute as CFString, &value)
+        guard let told = value as? String, surelyNotPrivate(bundle, drawn: drawn, told: told) else { return nil }
+        return ["appPid": pid, "windowId": id, "windowTitle": String(drawn.prefix(160))]
+    }
+    FileHandle.standardOutput.write(try JSONSerialization.data(withJSONObject: rows))
+    exit(0)
 }
 if arguments == ["--watch-windows"] {
     let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements],
@@ -1589,6 +1632,64 @@ if arguments.first == "--focus" {
     guard AXIsProcessTrusted() else { try failed(.apiDisabled) }
     let app = AXUIElementCreateApplication(pid)
     AXUIElementSetMessagingTimeout(app, 0.15)
+    /// The item marked in an open menu of the app, by the names on the way to it: "File > Move to >
+    /// Trash". Nil with no menu open, and empty when nothing is marked or it cannot be read. A menu that
+    /// does not hang from the bar starts with an empty name. Mirrors `markedInMenu` in
+    /// skyberga-executor.swift.
+    func markedInMenu() -> String? {
+        let level = Int(CGWindowLevelForKey(.popUpMenuWindow))
+        let above = (CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]] ?? [])
+            .filter { $0[kCGWindowOwnerPID as String] as? Int32 == pid && $0[kCGWindowLayer as String] as? Int == level }
+        guard !above.isEmpty else { return nil }
+        var isOpen = false
+        var longest: [String] = []
+        var fromBar = false
+        for menuWindow in above {
+            guard let info = menuWindow[kCGWindowBounds as String] as? [String: Any],
+                  let area = CGRect(dictionaryRepresentation: info as CFDictionary) else { return "" }
+            var hit: AXUIElement?
+            guard AXUIElementCopyElementAtPosition(app, Float(area.midX), Float(area.minY + min(6, area.height / 2)),
+                                                   &hit) == .success, var menu = hit else { return "" }
+            // Up to the menu, or to a window: a list of suggestions is drawn as high as a menu and is none,
+            // and a Return there goes to its field. Anything that cannot be read is taken as a menu.
+            let outside: Set<String> = ["AXWindow", "AXSheet", "AXDrawer", "AXPopover", "AXApplication"]
+            var role = read(menu, kAXRoleAttribute) as? String
+            for _ in 0..<12 where role != "AXMenu" && !outside.contains(role ?? "") {
+                guard role != nil, let parent = element(read(menu, kAXParentAttribute)) else { return "" }
+                menu = parent
+                role = read(menu, kAXRoleAttribute) as? String
+            }
+            guard role == "AXMenu" else {
+                if outside.contains(role ?? "") { continue }
+                return ""
+            }
+            isOpen = true
+            // A menu inside another has nothing marked until the mark goes into it.
+            guard let chosen = (read(menu, kAXSelectedChildrenAttribute) as? [AXUIElement])?.first else { continue }
+            var names: [String] = []
+            var bar = false
+            var item: AXUIElement? = chosen
+            for _ in 0..<12 {
+                guard let now = item, let role = read(now, kAXRoleAttribute) as? String, role.hasPrefix("AXMenu") else { break }
+                if role == "AXMenuItem" || role == "AXMenuBarItem" {
+                    guard let name = read(now, kAXTitleAttribute) as? String, !name.isEmpty else { return "" }
+                    names.insert(name, at: 0)
+                }
+                // The first menu of the bar is the system's: Restart, Log Out and Force Quit stay out.
+                if role == "AXMenuBarItem" {
+                    guard let menuBar = element(read(now, kAXParentAttribute)),
+                          let system = (read(menuBar, kAXChildrenAttribute) as? [AXUIElement])?.first,
+                          !CFEqual(system, now) else { return "" }
+                }
+                bar = bar || role == "AXMenuBarItem"
+                item = element(read(now, kAXParentAttribute))
+            }
+            if names.count > longest.count { (longest, fromBar) = (names, bar) }
+        }
+        guard isOpen else { return nil }
+        return longest.isEmpty ? "" : ((fromBar ? [] : [""]) + longest).joined(separator: " > ")
+    }
+    let menu = markedInMenu()
     let (windowStatus, windowValue) = copy(app, kAXFocusedWindowAttribute)
     /// The field where Finder edits a name, or nil.
     func nameField() -> AXUIElement? {
@@ -1663,6 +1764,8 @@ if arguments.first == "--focus" {
             result["main"] = name
         }
     }
+    // An open menu takes the keys, whichever control has the cursor under it.
+    if let menu { result["menu"] = String(menu.prefix(512)) }
     try answer(result)
 }
 
@@ -1822,6 +1925,21 @@ if CommandLine.arguments.dropFirst().first == "--self-test" {
             precondition(title(alert, list) == nil)
         }
     }
+    for (told, plain) in [("Recibo", true), ("Recibo, Private Browsing", false), ("", false)] {
+        precondition(surelyNotPrivate("com.apple.Safari", drawn: "Recibo", told: told) == plain)
+    }
+    for bundle in ["com.google.Chrome", "com.microsoft.edgemac"] {
+        for (added, plain) in [(" - Google Chrome", true), (" – Microsoft Edge – Ana", true),
+                               (" - Google Chrome (Incognito)", false), (" - Google Chrome（无痕）", false), (" - [InPrivate] - Microsoft Edge", false),
+                               (" - Microsoft Edge InPrivate", false), ("", false)] {
+            precondition(surelyNotPrivate(bundle, drawn: "Recibo (2)", told: "Recibo (2)" + added) == plain)
+        }
+        precondition(!surelyNotPrivate(bundle, drawn: "Recibo", told: "„Recibo“ (Inkognito)"))
+        let marked = "\u{200F}\u{202B}إيصال\u{202C}\u{200F}"
+        precondition(surelyNotPrivate(bundle, drawn: marked, told: "إيصال - Google Chrome"))
+        precondition(!surelyNotPrivate(bundle, drawn: marked, told: "إيصال - Google Chrome (التصفح المتخفي)"))
+    }
+    precondition(!surelyNotPrivate("org.mozilla.firefox", drawn: "Recibo", told: "Recibo"))
     for (bundle, counts) in [("com.apple.finder", true), ("com.apple.dock", false)] {
         let app = NSRunningApplication.runningApplications(withBundleIdentifier: bundle).first
         precondition((personApp(app) != nil) == (counts && app != nil))

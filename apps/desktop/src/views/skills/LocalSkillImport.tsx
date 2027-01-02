@@ -1,12 +1,14 @@
 import { Laptop, Loader2 } from 'lucide-react'
 import { useState } from 'react'
 
+import { safetyNotes } from '../../../shared/mexerica/skill-verdict.ts'
 import { api } from '../../api'
 import { Modal } from '../../components/Modal'
 import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { skillProblemText } from '../../mexerica/skill-problem'
+import { SkillVerdictLine } from '../../mexerica/skill-verdict/SkillVerdictCard'
 
 import { SkillsFilesReview } from './SkillFilesReview'
 import { SkillImportResults } from './SkillImportResults'
@@ -58,12 +60,41 @@ function outcomeDetail(outcome: LocalSkillImportOutcome): string {
   }
 }
 
-function toImportResult(outcome: LocalSkillImportOutcome): SkillImportResult {
+function toImportResult(
+  outcome: LocalSkillImportOutcome,
+  importing: boolean,
+  onAccept: () => void,
+): SkillImportResult {
+  const { id, name, status, askable, found = [] } = outcome
+
+  if (!askable)
+    return {
+      id,
+      name,
+      status,
+      detail: outcomeDetail(outcome),
+      note: <SkillVerdictLine skill={{ name, problem: null, notes: safetyNotes(found) }} />,
+    }
+
   return {
-    id: outcome.id,
-    name: outcome.name,
-    status: outcome.status,
-    detail: outcomeDetail(outcome),
+    id,
+    name,
+    status: 'skipped',
+    detail: t('Not imported yet'),
+    note: (
+      <span className="mt-1 flex flex-col items-start gap-1.5 text-[12px]">
+        <SkillVerdictLine
+          skill={{
+            name,
+            problem: { code: 'scan_review', message: '', reason: 'remote_execution' },
+            askable,
+          }}
+        />
+        <Button size="xs" variant="secondary" disabled={importing} onClick={onAccept}>
+          {t('Install anyway')}
+        </Button>
+      </span>
+    ),
   }
 }
 
@@ -172,7 +203,7 @@ export function LocalSkillImport({
   const [skills, setSkills] = useState<LocalSkillInfo[] | null>(null)
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [importing, setImporting] = useState(false)
-  const [results, setResults] = useState<SkillImportResult[]>([])
+  const [outcomes, setOutcomes] = useState<LocalSkillImportOutcome[]>([])
   const picked = (skills ?? []).filter((skill) => selected.has(skill.id))
 
   function start() {
@@ -189,17 +220,22 @@ export function LocalSkillImport({
       })
   }
 
-  async function importPicked() {
+  /** `accepted`: the one skill to try again, now that the person read what it does. */
+  async function importPicked(accepted?: string) {
     setImporting(true)
     try {
-      const outcomes = await api.teamSkillsImportLocal(
+      const done = await api.teamSkillsImportLocal(
         teamId,
         scope,
-        picked.map((skill) => ({ id: skill.id, reviewed: skill.files })),
+        picked
+          .filter((skill) => !accepted || skill.id === accepted)
+          .map((skill) => ({ id: skill.id, reviewed: skill.files, accepted: !!accepted })),
       )
-      const imported = outcomes.filter((outcome) => outcome.status === 'imported')
+      const imported = done.filter((outcome) => outcome.status === 'imported')
 
-      setResults(outcomes.map(toImportResult))
+      setOutcomes((before) =>
+        accepted ? before.map((old) => done.find(({ id }) => id === old.id) ?? old) : done,
+      )
       setStep('results')
       if (imported.length > 0) onImported(imported.map((outcome) => outcome.name))
     } catch (err) {
@@ -248,7 +284,13 @@ export function LocalSkillImport({
             <PickStep skills={skills} selected={selected} onChange={setSelected} />
           )}
           {step === 'review' && <SkillsFilesReview skills={picked} />}
-          {step === 'results' && <SkillImportResults results={results} />}
+          {step === 'results' && (
+            <SkillImportResults
+              results={outcomes.map((outcome) =>
+                toImportResult(outcome, importing, () => void importPicked(outcome.id)),
+              )}
+            />
+          )}
         </div>
       </Modal>
     </>

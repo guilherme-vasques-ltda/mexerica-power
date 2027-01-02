@@ -42,7 +42,7 @@ export type SkybergaHudAppProps = {
   /** Ask main for a session when the panel opens and there is none. Off by default. */
   autoStart?: boolean
   /** What was written goes to the conversation; `back` returns it to the box when nothing was done. */
-  onSend: (text: string, back: () => void) => void
+  onSend: (text: string, back: () => void, about?: string) => void
   /** Hide the panel. */
   onClose: () => void
   /** Open Settings › Skyberga at the Jev source or at the protected apps. */
@@ -74,7 +74,7 @@ function HudShell({ api, conversationId, autoStart, now = Date.now, bar, ...prop
   const { onOpenSettings, useDictation = useNoDictation } = props
   const hud = useHudSession(api.session, conversationId, autoStart)
   const { snapshot } = hud
-  const { draft, setDraft, shown, send, add } = useDraft(props.onSend)
+  const { draft, setDraft, shown, send, add } = useDraft(props.onSend, bar?.update.ending?.id)
   const [focusAsked, setFocusAsked] = useState(0)
   const handle = useRef<SkybergaHudHandle>(null)
   const cropRef = useRef<HTMLDivElement>(null)

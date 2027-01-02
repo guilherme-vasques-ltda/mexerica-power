@@ -8,6 +8,7 @@ import {
 } from '../../../../../packages/skyberga/src/v1.3.ts'
 
 import { acceptSnapshot, canResumeSession } from './bridge.ts'
+import { subscribeTo } from '../../../shared/mexerica/subscribe-to.ts'
 
 import type { DecisionConfig, SessionCommand } from '../../../../../packages/skyberga/src/v1.3.ts'
 import type { CommandError, CommandReply, SessionSnapshot, SkybergaBridge } from './bridge.ts'
@@ -247,13 +248,7 @@ export function createMemoryBridge(
 
       return Promise.resolve(command.type === 'start' ? start() : scoped(command))
     },
-    onSnapshot(listener) {
-      listeners.add(listener)
-
-      return () => {
-        listeners.delete(listener)
-      }
-    },
+    onSnapshot: subscribeTo(listeners),
     push(snapshot) {
       const next = acceptSnapshot(current, snapshot)
 

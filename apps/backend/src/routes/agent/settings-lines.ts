@@ -250,7 +250,7 @@ export function settingsTimelineLines(
 
   for (const { change, provider } of withProviders(changes)) {
     // Where a new Task starts, and the picks it starts with, are on the chip: neither is a change.
-    if (change.via === 'placement' || change.via === 'new_chat') continue
+    if (['placement', 'new_chat', 'first_model'].includes(change.via)) continue
     const last = out.at(-1)
 
     if (MOVES.has(change.via)) {

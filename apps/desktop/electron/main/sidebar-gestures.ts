@@ -11,6 +11,7 @@ type NativeGestures = {
   haptic(): void
   clipboardChangeCount: () => number
   keepOthersActive: (handle: Buffer) => boolean
+  giveKeyboardBack: (handle: Buffer) => void
   slideIn: (handle: Buffer) => void
 }
 

@@ -73,7 +73,7 @@ export async function deleteSkillObject(
           new Map(),
           s3.getObjectBody.bind(s3),
           new Set([relKey]),
-          true,
+          { allowMissingEntry: true },
         ).catch((error: unknown) => {
           if (!isSkillScanRefusal(error)) throw error
 

@@ -4,6 +4,7 @@
 
 import { normalizedApi } from '../auth/accounts.ts'
 import { authSession } from '../auth-session.ts'
+import { subscribeTo } from '../../shared/mexerica/subscribe-to.ts'
 
 export const LEGAL_CONSENT_REQUIRED = 'legal_consent_required'
 
@@ -49,13 +50,7 @@ export function releaseLegalConsent(account: Account): void {
 }
 
 /** Hears when requests stop and when they may go out again. */
-export function onLegalConsentHold(listener: (held: boolean) => void): () => void {
-  listeners.add(listener)
-
-  return () => {
-    listeners.delete(listener)
-  }
-}
+export const onLegalConsentHold = subscribeTo(listeners)
 
 authSession.subscribe((next) => {
   if (!held || same(held, next)) return

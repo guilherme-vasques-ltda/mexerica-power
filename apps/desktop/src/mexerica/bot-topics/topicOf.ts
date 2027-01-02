@@ -5,16 +5,13 @@ import { useCallback, useSyncExternalStore } from 'react'
 
 import { botTopicOf } from '../../../shared/mexerica/bot-topics'
 import { useOpenedConversation } from '../../lib/openedConversation'
+import { subscribeTo } from '../../../shared/mexerica/subscribe-to.ts'
 
 const topicBots = new Map<string, string>()
 const origins = new Map<string, string>()
 const listeners = new Set<() => void>()
 
-function subscribe(listener: () => void) {
-  listeners.add(listener)
-
-  return () => listeners.delete(listener)
-}
+const subscribe = subscribeTo(listeners)
 
 export function noteTopicOf(sessionId: string, bot: string | undefined) {
   if (topicBots.get(sessionId) === bot) return

@@ -40,7 +40,9 @@ const PLACED = /[\\/]mexerica-attachments-[A-Za-z0-9_-]+[\\/]0[\\/][^\\/]+$/u
 // How a prompt names one: as pi-acp writes a link, or as OpenAB does, [name](address), with the
 // person's text right after it.
 const LINK = /(^\[Context\] |\]\()(?=(file:\/\/\S+))/gmu
-const CHANNEL_READ = /nuphos[-_]tools_+channel_read$/u
+const OWN_TOOL = /nuphos[-_]tools_+([a-z_]+)$/u
+// The server's tool that runs the others, for what Pi does not get declared on its own (MEP-2912).
+const DISPATCHER = 'nuphos_tool'
 
 function placed(address) {
   try {
@@ -77,13 +79,20 @@ function media(files) {
 export const attachedMedia = (prompt) =>
   media([...String(prompt ?? '').matchAll(LINK)].map(([, mark, address]) => linked(mark, address)))
 
+/** One of Mexerica's tools by its own name and arguments, whichever way the agent called it. */
+function ownCall(toolName, input) {
+  const name = OWN_TOOL.exec(toolName)?.[1]
+  return name === DISPATCHER ? { name: input?.tool, input: input?.arguments } : { name, input }
+}
+
 /**
  * The same, for what people posted in the Agent's chat: the app's messages are posts there, and
  * channel_read brings their files. Looking back over older posts fetches nothing to send.
  */
 export function postedMedia({ toolName, input, content, isError }) {
-  if (isError || !CHANNEL_READ.test(toolName)) return []
-  if (input?.before !== undefined && input.limit !== 1) return []
+  const call = ownCall(toolName, input)
+  if (isError || call.name !== 'channel_read') return []
+  if (call.input?.before !== undefined && call.input.limit !== 1) return []
   try {
     const { messages } = JSON.parse(content.map(({ text }) => text ?? '').join(''))
     const posts = messages.filter(({ sender }) => sender?.type === 'user')

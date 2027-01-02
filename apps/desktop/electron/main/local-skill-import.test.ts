@@ -6,7 +6,7 @@ import { after, before, describe, it, mock } from 'node:test'
 
 import { buildAtlasError } from '../atlas/error.ts'
 
-import type { LocalSkillImportPick } from './local-skill-import.ts'
+import type { LocalSkillPick } from '../../shared/types/app-types.ts'
 
 const home = mkdtempSync(path.join(os.tmpdir(), 'skill-import-home-'))
 const userData = mkdtempSync(path.join(os.tmpdir(), 'skill-import-data-'))
@@ -29,7 +29,7 @@ function writeSkill(root: string, name: string, files: Record<string, string>) {
   }
 }
 
-async function pick(id: string): Promise<LocalSkillImportPick> {
+async function pick(id: string): Promise<LocalSkillPick> {
   const skill = (await listLocalSkills()).find((found) => found.id === id)
 
   assert.ok(skill, id)
@@ -55,17 +55,27 @@ before(async () => {
 
         return { key, size: store.get(key) }
       },
-      teamSkillsPutObject: async (_teamId: string, key: string, file: { bytes: Uint8Array }) => {
+      teamSkillsPutObject: async (
+        _teamId: string,
+        key: string,
+        file: { bytes: Uint8Array },
+        _scope: unknown,
+        accepted?: string,
+      ) => {
+        if (key.startsWith('skills/runs/') && accepted !== 'runs')
+          throw buildAtlasError('Needs changes', 'scan_review', { askable: true })
         if (key.startsWith('skills/reserved/')) {
           throw buildAtlasError('Cannot create builtin skill', 'reserved_skill_name')
         }
         if (key.startsWith('skills/broken/')) throw buildAtlasError('Storage is full', 'quota')
         if (failOnce.delete(key)) throw buildAtlasError('Connection reset', 'network')
         store.set(key, file.bytes.byteLength)
+
+        return { key, warnings: key.startsWith('skills/runs/') ? [{ code: 'stays_active' }] : [] }
       },
     },
   })
-  for (const name of ['deploy', 'taken', 'reserved', 'broken', 'stale', 'last', 'hidden']) {
+  for (const name of ['deploy', 'taken', 'reserved', 'broken', 'stale', 'last', 'hidden', 'runs']) {
     writeSkill('.claude/skills', name, { 'SKILL.md': `---\ndescription: ${name}\n---\n` })
   }
   writeSkill('.agents/skills', 'deploy', { 'SKILL.md': '---\ndescription: codex\n---\n' })
@@ -131,6 +141,21 @@ describe('importLocalSkills', () => {
     assert.doesNotMatch(JSON.stringify(outcomes), /Storage is full/)
     assert.ok(!store.has('skills/stale/SKILL.md'))
     assert.ok(store.has('skills/last/SKILL.md'))
+  })
+
+  it('brings in a skill that runs a download only after the person accepts it', async () => {
+    const runs = await pick('claude/runs')
+    const [asked] = await importLocalSkills('t1', 'personal', [runs])
+
+    assert.deepEqual(
+      [asked?.status, asked?.reason, asked?.askable],
+      ['failed', 'scan_review', true],
+    )
+    assert.ok(!store.has('skills/runs/SKILL.md'))
+    const [done] = await importLocalSkills('t1', 'personal', [{ ...runs, accepted: true }])
+
+    assert.deepEqual([done?.status, done?.found], ['imported', ['stays_active']])
+    assert.ok(store.has('skills/runs/SKILL.md'))
   })
 
   it('names the files it leaves out, and refuses a skill it could only import in part', async () => {

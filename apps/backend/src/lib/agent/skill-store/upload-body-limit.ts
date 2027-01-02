@@ -23,8 +23,13 @@ export const skillUploadBodyLimit = bodyLimit({
 })
 
 /** The object key and file of an upload form, checked. */
-export function parseSkillUpload(body: Record<string, unknown>): { key: string; file: File } {
-  const { key, file } = body
+export function parseSkillUpload(body: Record<string, unknown>): {
+  key: string
+  file: File
+  /** The skill's name, when the person accepted what the check found in it. */
+  accepted: string[]
+} {
+  const { key, file, accepted } = body
 
   if (typeof key !== 'string' || !key.trim()) {
     throw new AppError(400, 'invalid_input', 'key is required')
@@ -40,5 +45,5 @@ export function parseSkillUpload(body: Record<string, unknown>): { key: string; 
     )
   }
 
-  return { key, file }
+  return { key, file, accepted: typeof accepted === 'string' ? [accepted] : [] }
 }
