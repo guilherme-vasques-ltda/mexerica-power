@@ -730,10 +730,11 @@ private final class SkybergaGuard {
                 disconnect()
                 return
             }
+            let beat = message["op"] as? String == "heartbeat"
+            if !beat { checkTap() } // No clock may have looked at it since the last one.
             command(message)
-            if message["op"] as? String != "heartbeat" {
+            if !beat {
                 checkSecure()
-                checkTap()
                 pace()
             }
         }
