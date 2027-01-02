@@ -36,6 +36,11 @@ describe('the recipe of the page’s server', () => {
     expect(after.filter((line) => before.includes(line))).toEqual(before)
   })
 
+  test('has Redis save an accepted message before it says so', () => {
+    for (const recipe of [override, web])
+      expect(redisScript(recipe).join('\n')).toContain('appendfsync always')
+  })
+
   test('creates the Redis user with the rules the server was tested with', () => {
     expect(web).toContain(`user mexerica-web on >%s ${REDIS_USER_RULES}\\n`)
   })

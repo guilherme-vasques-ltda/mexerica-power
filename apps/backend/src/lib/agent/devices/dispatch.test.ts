@@ -103,7 +103,7 @@ async function setup(
 }
 
 test('a managed computer admits its fixed vault command through the tunnel but not a shell', async () => {
-  const device: AgentDevice = { ...target, box: { provider: 'k8s', teamId: 't1' } }
+  const device: AgentDevice = { ...target, box: { provider: 'k8s', agentOnly: true, teamId: 't1' } }
   const deps = await setup({ device })
   const managedAccess = {
     ...access,

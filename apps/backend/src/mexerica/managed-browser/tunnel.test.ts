@@ -21,7 +21,7 @@ async function setup() {
   const device: AgentDevice = {
     userId: owner,
     deviceId,
-    box: { provider: 'stock', teamId: team },
+    box: { provider: 'stock', agentOnly: true, teamId: team },
     platform: 'linux',
     label: 'Fixture',
     allowLocalExec: true,

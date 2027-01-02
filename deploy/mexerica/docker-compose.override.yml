@@ -582,7 +582,9 @@ services:
         aliases: [runtime.mexerica.svc]
   # Redis (Valkey, licenca BSD) so na rede interna `data`, com senha, gravando
   # em disco (appendonly) e sem descartar chaves quando a memoria enche, como
-  # pedem as filas. Ele nao entra no backup: o backend refaz as agendas cron ao
+  # pedem as filas. Grava antes de responder (appendfsync always): o padrao, de
+  # segundo em segundo, perdia numa queda de energia a mensagem ja aceita.
+  # Ele nao entra no backup: o backend refaz as agendas cron ao
   # subir, mas os trabalhos ja na fila existem so aqui (veja producao.md).
   redis:
     image: docker.io/valkey/valkey:8.1.12-alpine@sha256:c3b7a10e8080c9de0c61791a78c791b293fa440e791d7b67bcd2be968f3446a7
@@ -594,7 +596,7 @@ services:
       - |
         umask 077
         rm -f /tmp/valkey.conf
-        printf 'requirepass %s\nappendonly yes\nmaxmemory-policy noeviction\ndir /data\n' "$$REDIS_PASSWORD" > /tmp/valkey.conf
+        printf 'requirepass %s\nappendonly yes\nappendfsync always\nmaxmemory-policy noeviction\ndir /data\n' "$$REDIS_PASSWORD" > /tmp/valkey.conf
         chown valkey:valkey /tmp/valkey.conf
         exec docker-entrypoint.sh valkey-server /tmp/valkey.conf
     volumes:
