@@ -229,3 +229,37 @@ test('only finished reads, thinking, the round mark and silence fold', () => {
   )
   assert.deepEqual(quietTurn(tool('Read', { needsFullAccess: true })), nothing)
 })
+
+const recalled: Part = {
+  type: 'memory-provenance',
+  id: 'm',
+  sessionId: 's',
+  personalIds: ['one'],
+  teamIds: [],
+  fetchedIds: [],
+  fetchedCount: 0,
+  createdAt: '2027-01-02T12:00:00.000Z',
+}
+
+test('a note of recalled memories folds with its silent turn', () => {
+  assert.deepEqual(quietTurn(recalled, text('(no response)')).hidden, ['w', 'a'])
+})
+
+test('a memory being proposed, saved or changed stays visible', () => {
+  const saved: Part = {
+    type: 'memory-ingest',
+    id: 'i',
+    sessionId: 's',
+    kind: 'ok',
+    text: 'Saved 1 memory',
+    createdAt: '2027-01-02T12:00:00.000Z',
+  }
+
+  assert.deepEqual(quietTurn(recalled, saved), nothing)
+  for (const name of ['memory_propose', 'memory_save', 'memory_update', 'memory_delete'])
+    assert.deepEqual(quietTurn(recalled, tool(`mcp__nuphos__${name}`)), nothing, name)
+  assert.deepEqual(
+    quietTurn(tool('mcp__nuphos__memory_save', { state: 'approval-requested' })),
+    nothing,
+  )
+})

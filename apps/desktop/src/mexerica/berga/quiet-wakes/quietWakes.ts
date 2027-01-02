@@ -56,6 +56,8 @@ function isReadReceipt(part: ProofPart): boolean {
 function isCalm(part: Part): boolean {
   if (part.type === 'reasoning' || part.type === 'step-start' || part.type === TURN_PART)
     return true
+  // Only tells which memories were recalled. Saving or proposing one is another part.
+  if (part.type === 'memory-provenance') return true
   if (part.type === 'text') return !part.text.trim() || isSilence(part)
   if (part.type === 'tool') return isQuietRead(part)
 

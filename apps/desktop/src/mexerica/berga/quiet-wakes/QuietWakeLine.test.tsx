@@ -60,6 +60,20 @@ const silent = (n: number) =>
       state: 'output-available',
     },
     { type: 'text', text: '(no response)' },
+    ...(n === 1
+      ? [
+          {
+            type: 'memory-provenance' as const,
+            id: 'm1',
+            sessionId: 's1',
+            personalIds: ['one'],
+            teamIds: [],
+            fetchedIds: [],
+            fetchedCount: 0,
+            createdAt: '2027-01-02T12:00:00.000Z',
+          },
+        ]
+      : []),
   )
 const messages = [
   ...[1, 2, 3].flatMap((n) => [wake(`w${n}`, `Internal wake ${n}`, 'quiet'), silent(n)]),
@@ -135,7 +149,11 @@ test('a run of wakes draws one expandable line and the explicit update below it'
 test('opening the line shows every wake and reply in full', async () => {
   const container = await draw()
 
+  const memory = () => container.querySelector('[data-chat-fold] .lucide-brain')
+
+  assert.equal(memory(), null)
   await act(async () => (toggles(container)[0] as HTMLButtonElement).click())
+  assert.ok(memory()?.parentElement?.textContent?.includes('memory'))
   for (const shown of all) assert.ok(container.textContent!.includes(shown), shown)
   for (const n of [1, 2, 3])
     assert.ok(container.querySelector(`[data-chat-fold] div[data-message-id="a${n}"]`), `a${n}`)
