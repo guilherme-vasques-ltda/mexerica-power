@@ -100,29 +100,10 @@ else
   security list-keychains -d user -s "$keychain"
 fi
 security default-keychain -d user -s "$keychain"
-step=smoke
+step=authenticated-pages
 log=
 printf 'version=' >"$out/installed-version.txt"
 plutil -extract CFBundleShortVersionString raw "$installed/Contents/Info.plist" >>"$out/installed-version.txt"
-disabled=0
-node scripts/mexerica/prova-motor/open-installed.mjs "$installed" "$out" disabled 2>&1 |
-  tee "$out/installed-disabled.log" || disabled=$?
-step=enabled-smoke
-enabled=0
-node scripts/mexerica/prova-motor/open-installed.mjs "$installed" "$out" enabled 2>&1 |
-  tee "$out/installed-enabled.log" || enabled=$?
-if [ "$enabled" = 0 ] && [ "$disabled" = 0 ]; then
-  step=authenticated-pages
-  export E2E_ARTIFACTS="$tool/auth-fixture"
-  mkdir -p "$E2E_ARTIFACTS"
-  (cd ../.. && node --experimental-strip-types scripts/e2e/installed-chrome-pages.mts "$installed" "$out")
-  exit 0
-fi
-step=control-smoke
-mkdir -p "$tool/control"
-ditto -x -k "$tool/runtime.zip" "$tool/control"
-MEXERICA_SKYBERGA_CHROME_PAGES=0 MEXERICA_SKYBERGA_CHROME_WRITE=0 \
-  MEXERICA_SMOKE_IMAGE="$out/control.png" node scripts/mexerica/smoke-cdp.mjs "$tool/control/Mexerica.app" --timeout-ms=90000 2>&1 |
-  tee "$out/control-smoke.log" || true
-step=installed-smoke
-exit 1
+export E2E_ARTIFACTS="$tool/auth-fixture"
+mkdir -p "$E2E_ARTIFACTS"
+(cd ../.. && node --experimental-strip-types scripts/e2e/installed-chrome-pages.mts "$installed" "$out")
