@@ -15293,7 +15293,7 @@
   "Where should Nuphos report?": "Dove dovrebbe riferire Nuphos?",
   "Where this Bot works. Moving it takes effect right away, without Save.": "Dove lavora questo Agente. Lo spostamento ha effetto immediato, senza salvare.",
   "Where this project lives on each of your computers. Each computer can use its own folder.": "Dove si trova questo progetto su ciascuno dei tuoi computer. Ogni computer può usare la propria cartella.",
-  "Where this runtime landed": "Dove è stato collocato questo pod",
+  "Where this runtime landed": "Dove è in esecuzione questo pod",
   "Where to allow transcription": "Dove consentire la trascrizione",
   "Where to save {address}": "Dove salvare {address}",
   "Where you left off": "Dove eri rimasto",

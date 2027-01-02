@@ -332,7 +332,7 @@
   "Webhook": "Notice link",
   "Weekly plan usage per runtime, last 7 days through the next reset": "Weekly plan usage per AI, last 7 days through the next reset",
   "When this runtime is low on usage, offline, or fails a turn, its conversations move to the runtime chosen here, then on to that runtime’s fallback. The conversation history always moves; files in this runtime’s working directory may stay behind.": "When this AI is low on usage, offline, or fails a turn, its conversations move to the AI chosen here, then on to that AI’s fallback. The conversation history always moves; files in this AI’s working directory may stay behind.",
-  "Where this runtime landed": "Where this AI landed",
+  "Where this runtime landed": "Where this pod runs",
   "Which runtimes did the work, by share of work time.": "Which AIs did the work, by share of work time.",
   "Whose sessions": "Whose conversations",
   "With 1 side session": "With 1 side conversation",

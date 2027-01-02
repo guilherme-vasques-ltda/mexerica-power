@@ -15293,7 +15293,7 @@
   "Where should Nuphos report?": "Nuphos को कहां रिपोर्ट करनी चाहिए?",
   "Where this Bot works. Moving it takes effect right away, without Save.": "जहां यह एजेंट काम करता है. इसे स्थानांतरित करने से यह तुरंत प्रभावी हो जाता है, बिना सहेजे।",
   "Where this project lives on each of your computers. Each computer can use its own folder.": "आपके हर कंप्यूटर पर यह प्रोजेक्ट कहाँ है। हर कंप्यूटर अपना फ़ोल्डर इस्तेमाल कर सकता है।",
-  "Where this runtime landed": "जहां यह एआई उतरा",
+  "Where this runtime landed": "यह पॉड कहाँ चल रहा है",
   "Where to allow transcription": "ट्रांसक्रिप्शन की अनुमति कहाँ दें",
   "Where to save {address}": "{address} कहाँ सेव करें",
   "Where you left off": "आपने जहाँ छोड़ा था",
