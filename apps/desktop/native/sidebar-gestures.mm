@@ -144,6 +144,14 @@ static napi_value SlideIn(napi_env env, napi_callback_info info) {
   return nullptr;
 }
 
+static napi_value IsFrontmostApp(napi_env env, napi_callback_info) {
+  napi_value result;
+  const pid_t current = NSRunningApplication.currentApplication.processIdentifier;
+  const pid_t front = NSWorkspace.sharedWorkspace.frontmostApplication.processIdentifier;
+  napi_get_boolean(env, current > 0 && current == front, &result);
+  return result;
+}
+
 static napi_value Init(napi_env env, napi_value exports) {
   napi_property_descriptor methods[] = {
     {"start", nullptr, Start, nullptr, nullptr, nullptr, napi_default, nullptr},
@@ -153,8 +161,9 @@ static napi_value Init(napi_env env, napi_value exports) {
     {"keepOthersActive", nullptr, KeepOthersActive, nullptr, nullptr, nullptr, napi_default, nullptr},
     {"giveKeyboardBack", nullptr, GiveKeyboardBack, nullptr, nullptr, nullptr, napi_default, nullptr},
     {"slideIn", nullptr, SlideIn, nullptr, nullptr, nullptr, napi_default, nullptr},
+    {"isFrontmostApp", nullptr, IsFrontmostApp, nullptr, nullptr, nullptr, napi_default, nullptr},
   };
-  napi_define_properties(env, exports, 6, methods);
+  napi_define_properties(env, exports, sizeof(methods) / sizeof(methods[0]), methods);
   napi_add_env_cleanup_hook(env, Stop, nullptr);
   return exports;
 }

@@ -1,4 +1,4 @@
-/* eslint max-lines: ["error", 646] -- One small Mac, whole, for the tests that cross several apps. */
+/* eslint max-lines: ["error", 649] -- One small Mac, whole, for the tests that cross several apps. */
 // A small Mac made of data, for the tests that cross several apps: a site with a form, a chat and a
 // note. The session, the locks, the resolver and the steps under test are the real ones.
 import { createActionRunner } from './action-runner.ts'
@@ -23,6 +23,7 @@ import { refused, toolDone } from '../../skyberga/live/live-transport.ts'
 import type { ChildProcessWithoutNullStreams } from 'node:child_process'
 import type { AxSnapshot } from './ax-resolver.ts'
 import type { AxFacts } from './confirm-policy.ts'
+import type { MessageFrom } from './execution-adapter.ts'
 import type { Deps as DirectDeps } from './live-actions.ts'
 import type { MacSettingResult } from './mac-settings.ts'
 import type { CaptureAdmission, Surface, WindowAddress } from './safety-gate.ts'
@@ -79,7 +80,7 @@ export type FakeMac = Pick<Parameters<typeof createStepHands>[0], 'knownWindow' 
   displayed?: () => object[]
   checkDraft?: (draft: DraftCheck) => boolean
   /** What the field about to be sent holds, when it can be read. */
-  message?: () => string | null
+  message?: (from: MessageFrom) => string | null
   /** As a computer whose helper has no way to read a field back: it answers that none matches. */
   readsNoFields?: boolean
   /** As on the preview of Windows: sending, paying and deleting are left to the person. */
@@ -579,7 +580,9 @@ export async function fakeSession(
     },
     readsBack: !mac.readsNoFields,
     readMessage: async (_target, from) =>
-      process.platform === 'win32' && (!from.draft || !from.tab) ? null : (mac.message?.() ?? null),
+      process.platform === 'win32' && (!from.draft || !from.tab)
+        ? null
+        : (mac.message?.(from) ?? null),
     checkDraft: async (_, draft) => !mac.readsNoFields && mac.checkDraft?.(draft) !== false,
     allowAct: () => true,
     appsAllowed: () => true,

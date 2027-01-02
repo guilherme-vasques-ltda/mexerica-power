@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import {
   CHAT_IPC,
+  OPENING_IPC,
   REPLY_IPC,
   isOpenedChat,
   isPanelReply,
@@ -17,6 +18,8 @@ type Listen = <T>(
 
 /** Skyberga's own conversation: the app opens it, and the panel hears its answers. */
 export const createChatBridge = (ipc: Ipc, listen: Listen) => ({
+  /** At the click, so the pill is on the screen before anything else is asked. */
+  opening: () => void ipc.invoke(OPENING_IPC).catch(() => undefined),
   async chat(teamId: string): Promise<OpenedChat> {
     try {
       const value = await ipc.invoke(CHAT_IPC, teamId)
