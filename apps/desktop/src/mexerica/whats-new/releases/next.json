@@ -987,6 +987,32 @@
         "ur": "ڈیسک ٹاپ پر **AI کا استعمال** میں اپنی ٹیم کی پچھلے 30 دن کی سرگرمی کی تصویر بنائیں اور ڈاؤن لوڈ کریں۔",
         "gn": "Desktop-pe, ejapo **Token jeporu**-pe peteĩ ta’ãnga nde atypegua rembiapo 30 ára paha rehegua ha emboguejy."
       }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "On Desktop, when an Agent works in your apps, long texts on Windows and shortcuts in a browser that has just opened on Mac no longer stop halfway.",
+        "pt-BR": "No Desktop, quando um Agente trabalha nos seus apps, textos longos no Windows e atalhos em um navegador recém-aberto no Mac não param mais no meio.",
+        "pt-PT": "No Desktop, quando um Agente trabalha nas suas aplicações, os textos longos no Windows e os atalhos num navegador acabado de abrir no Mac já não param a meio.",
+        "es": "En Desktop, cuando un Agente trabaja en tus apps, los textos largos en Windows y los atajos en un navegador recién abierto en el Mac ya no se quedan a medias.",
+        "es-AR": "En Desktop, cuando un Agente trabaja en tus apps, los textos largos en Windows y los atajos en un navegador recién abierto en la Mac ya no quedan a medias.",
+        "fr": "Sur Desktop, quand un Agent travaille dans vos applications, les longs textes sous Windows et les raccourcis dans un navigateur tout juste ouvert sur Mac ne s’arrêtent plus en chemin.",
+        "it": "Su Desktop, quando un Agente lavora nelle tue app, i testi lunghi su Windows e le scorciatoie in un browser appena aperto su Mac non si fermano più a metà.",
+        "de": "Wenn ein Agent auf dem Desktop in deinen Apps arbeitet, bleiben lange Texte unter Windows und Tastenkürzel in einem gerade geöffneten Browser auf dem Mac nicht mehr auf halbem Weg stehen.",
+        "pl": "W aplikacji Desktop, gdy Agent pracuje w Twoich aplikacjach, długie teksty w Windows i skróty w dopiero co otwartej przeglądarce na Macu nie zatrzymują się już w połowie.",
+        "ru": "В Desktop, когда Агент работает в ваших приложениях, длинные тексты в Windows и сочетания клавиш в только что открытом браузере на Mac больше не обрываются на полпути.",
+        "uk": "У Desktop, коли Агент працює у ваших програмах, довгі тексти у Windows і комбінації клавіш у щойно відкритому браузері на Mac більше не зупиняються на півдорозі.",
+        "id": "Di Desktop, saat Agen bekerja di aplikasi Anda, teks panjang di Windows dan pintasan di browser yang baru dibuka di Mac tidak lagi berhenti di tengah jalan.",
+        "ja": "Desktop で、エージェントがアプリを操作するとき、Windows での長い文章の入力や、Mac で開いたばかりのブラウザでのショートカットが途中で止まらなくなりました。",
+        "ko": "Desktop에서 에이전트가 앱에서 작업할 때, Windows의 긴 텍스트 입력과 Mac에서 방금 연 브라우저의 단축키가 더 이상 중간에 멈추지 않습니다.",
+        "zh-CN": "在 Desktop 上，当智能体操作你的应用时，Windows 上的长文本输入和 Mac 上刚打开的浏览器中的快捷键不会再中途停止。",
+        "zh-TW": "在 Desktop 上，當代理操作你的應用程式時，Windows 上的長文字輸入和 Mac 上剛開啟的瀏覽器中的快速鍵不會再中途停止。",
+        "th": "ใน Desktop เมื่อเอเจนต์ทำงานในแอปของคุณ การพิมพ์ข้อความยาวบน Windows และการใช้ปุ่มลัดในเบราว์เซอร์ที่เพิ่งเปิดบน Mac จะไม่หยุดกลางคันอีกต่อไป",
+        "hi": "डेस्कटॉप पर जब कोई एजेंट आपके ऐप में काम करता है, तो Windows पर लंबे टेक्स्ट और Mac पर अभी-अभी खुले ब्राउज़र के शॉर्टकट अब बीच में नहीं रुकते।",
+        "bn": "ডেস্কটপে কোনো এজেন্ট আপনার অ্যাপে কাজ করলে, Windows-এ লম্বা লেখা এবং Mac-এ সদ্য খোলা ব্রাউজারের শর্টকাট আর মাঝপথে থেমে যায় না।",
+        "ur": "ڈیسک ٹاپ پر جب کوئی ایجنٹ آپ کی ایپس میں کام کرتا ہے تو Windows پر لمبی تحریریں اور Mac پر ابھی کھلے براؤزر کے شارٹ کٹ اب بیچ میں نہیں رکتے۔",
+        "gn": "Desktop-pe, peteĩ Agente omba’apo jave ne app-kuérape, umi moñe’ẽrã puku Windows-pe ha umi atajo peteĩ kundahára ojepe’a ramóvape Mac-pe ndopytavéima mbytépe."
+      }
     }
   ]
 }

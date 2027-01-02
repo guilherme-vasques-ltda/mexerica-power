@@ -7,7 +7,7 @@ import { parseArgs } from 'node:util'
 
 import { createServer } from 'node:http'
 
-import { comoOBot, passou } from './maos.mjs'
+import { comoOBot, maosDoBot, passou } from './maos.mjs'
 import { baixarMotor, Motor, soNavegador, trava } from './motor.mjs'
 import { paginaDe, trazerCodigo } from './pagina.mjs'
 import { abrirSite } from './site.mjs'
@@ -288,6 +288,15 @@ async function tarefas(rodada) {
   const mesa = await abrir(
     trava(pasta, 'mesa', [so.editor, ...so.calc, ...so.navegadores], so.porJanela),
   )
+  const bot = await maosDoBot({ programa, abrir })
+  /** The same hands, called as a driver is. */
+  const maos = {
+    chamar: async (tool, args) => {
+      const r = await bot.agir(tool, args)
+
+      return { texto: r.dito, dados: r.structuredContent ?? {}, erro: !!r.isError }
+    },
+  }
   const frente = { delivery_mode: 'foreground' }
   const tarefa = async (titulo, fazer) => {
     const antes = { chamadas: web.chamadas + mesa.chamadas, ms: web.ms + mesa.ms }
@@ -351,15 +360,26 @@ async function tarefas(rodada) {
     return [url?.searchParams.get('q') === 'café da manhã', url?.search]
   }
   const trocarDeAba = async () => {
+    // As a Bot presses it: read the window, then name its address bar.
     const atalho = async (tecla) => {
-      const token = await ficha(mesa, janelaWeb, /edit|entry|^text$|text ?field/i)
-
-      return await mesa.chamar('hotkey', {
+      const lida = await bot.agir('get_window_state', {
         ...ref(janelaWeb),
-        element_token: token,
+        ...{ include_screenshot: false, tree_format: 'elements' },
+      })
+      const campo = lida.structuredContent?.elements?.find(
+        ({ role, element_token }) =>
+          element_token && /edit|entry|^text$|text ?field/i.test(role ?? ''),
+      )
+
+      if (!campo) return { texto: `no address bar: ${lida.dito.slice(0, 200)}` }
+      const { dito } = await bot.agir('hotkey', {
+        ...ref(janelaWeb),
+        element_token: campo.element_token,
         keys: [so.mod, tecla],
         ...frente,
       })
+
+      return { texto: dito }
     }
     const ativa = async () => (await abas()).tabs?.map((aba) => aba.active)
     const nova = await atalho('t')
@@ -381,7 +401,7 @@ async function tarefas(rodada) {
 
     return [
       Boolean(duas && depois),
-      { duas, depois, nova: nova.texto.slice(0, 120), volta: volta.texto.slice(0, 120) },
+      { duas, depois, nova: nova.texto.slice(0, 300), volta: volta.texto.slice(0, 300) },
     ]
   }
   const formulario = async () => {
@@ -406,7 +426,7 @@ async function tarefas(rodada) {
     const antigas = new Set((await janelas()).map((janela) => janela.window_id))
 
     if (!so.salvarComo) writeFileSync(arquivo, '')
-    await mesa.chamar('launch_app', so.abrirEditor(arquivo))
+    await maos.chamar('launch_app', so.salvarComo ? { name: 'Notepad' } : so.abrirEditor(arquivo))
     editor = await ate(
       async () =>
         (await janelas()).find(
@@ -419,14 +439,14 @@ async function tarefas(rodada) {
     )
     if (!editor) return [false, 'no editor window']
     await espera(500)
-    await mesa.chamar('type_text', {
+    await maos.chamar('type_text', {
       ...ref(editor),
-      element_token: await ficha(mesa, editor),
+      element_token: await ficha(maos, editor),
       text: RELATORIO,
     })
-    const salvar = await mesa.chamar('hotkey', {
+    const salvar = await maos.chamar('hotkey', {
       ...ref(editor),
-      element_token: await ficha(mesa, editor),
+      element_token: await ficha(maos, editor),
       keys: [so.mod, 's'],
       ...frente,
     })
@@ -445,19 +465,19 @@ async function tarefas(rodada) {
       const dialogo = {
         ...ref(caixa),
         ...frente,
-        element_token: await ficha(mesa, caixa, so.papelDoNome, so.campoDoNome),
+        element_token: await ficha(maos, caixa, so.papelDoNome, so.campoDoNome),
       }
 
-      await mesa.chamar('hotkey', { ...dialogo, keys: [so.mod, 'a'] })
-      if (digitando) await mesa.chamar('type_text', { ...dialogo, text: arquivo })
+      await maos.chamar('hotkey', { ...dialogo, keys: [so.mod, 'a'] })
+      if (digitando) await maos.chamar('type_text', { ...dialogo, text: arquivo })
       else
-        await mesa.chamar('set_value', {
+        await maos.chamar('set_value', {
           ...ref(caixa),
           element_token: dialogo.element_token,
           value: arquivo,
         })
       await espera(300)
-      await mesa.chamar('press_key', { ...dialogo, key: 'enter' })
+      await maos.chamar('press_key', { ...dialogo, key: 'enter' })
     }
     const lido = await ate(() => {
       const texto = existsSync(arquivo)
@@ -474,9 +494,9 @@ async function tarefas(rodada) {
   }
   const levarAoSite = async () => {
     for (const tecla of ['a', 'c'])
-      await mesa.chamar('hotkey', {
+      await maos.chamar('hotkey', {
         ...ref(editor),
-        element_token: await ficha(mesa, editor),
+        element_token: await ficha(maos, editor),
         keys: [so.mod, tecla],
         ...frente,
       })
@@ -529,7 +549,16 @@ async function tarefas(rodada) {
           { tool: 'type_text', args: { ...naFrente, text } },
           { tool: 'press_key', args: { ...naFrente, key: i % 2 ? 'enter' : 'tab' } },
         ])
-    const lote = await mesa.chamar('run_steps', { steps: passos })
+    // Typed in front, it goes through the hands of the Desktop, as a Bot sends it.
+    if (!so.celulas)
+      await bot.agir('get_window_state', {
+        ...C,
+        include_screenshot: false,
+        tree_format: 'elements',
+      })
+    const lote = so.celulas
+      ? await mesa.chamar('run_steps', { steps: passos })
+      : await bot.agir('run_steps', { steps: passos }).then((r) => ({ texto: r.dito }))
 
     // On a Mac the save shortcut runs the app's own Save command, from behind.
     await mesa.chamar('hotkey', { ...(so.celulas ? C : naFrente), keys: [so.mod, 's'] })
@@ -539,7 +568,7 @@ async function tarefas(rodada) {
     so.foto(path.join(dentro, 'planilha.png'))
     so.fecharPlanilha()
 
-    return [csv.includes('total,20'), { csv, lote: lote.texto.slice(0, 300) }]
+    return [csv.includes('total,20'), { csv, lote: lote.texto.slice(0, 900) }]
   }
 
   await tarefa('1 open a site and search', pesquisar)
@@ -579,7 +608,7 @@ async function tarefas(rodada) {
       return [morto.erro && voltou, { erro: morto.texto.slice(0, 200), ms: Math.round(morto.ms) }]
     })
   }
-  await Promise.all([web.fechar(), mesa.fechar()])
+  await Promise.all([web.fechar(), mesa.fechar(), bot.maos.close(), bot.leitor.fechar()])
   site.fechar()
 
   return placar

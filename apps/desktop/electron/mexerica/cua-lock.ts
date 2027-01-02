@@ -8,7 +8,11 @@ const POINTED = ['click', 'scroll', 'drag']
 const TYPED = ['type_text', 'press_key', 'set_value']
 const ACTIONS = new Set([...POINTED, ...TYPED])
 const RULED = [...POINTED, ...TYPED.filter((tool) => tool !== 'set_value')]
-const FREE = ['launch_app', 'list_windows', 'get_window_state', 'set_value', 'run_steps']
+// The last one only makes a window of these apps the active one, and the Bot cannot ask for it.
+const FREE = [
+  ...['launch_app', 'list_windows', 'get_window_state', 'set_value', 'run_steps'],
+  'bring_to_front',
+]
 const MAX_STEPS = 50
 const LAUNCH_KEYS = new Set(['bundle_id', 'name', 'urls', 'session'])
 const BATCH_KEYS = new Set([
