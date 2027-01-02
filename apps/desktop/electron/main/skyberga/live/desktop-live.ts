@@ -223,7 +223,7 @@ export function registerDesktopLive(
       }
     },
     step: (grant, line) => live.caption.step(grant, liveStepText(line, activeLocaleCode())),
-    point: pointer.draw,
+    point: (grant, _note, turnId) => pointer.draw(grant, '', turnId),
     sketch: pointer.sketch,
   })
   const consent = (config: unknown) => permitsLive(config, core.values())

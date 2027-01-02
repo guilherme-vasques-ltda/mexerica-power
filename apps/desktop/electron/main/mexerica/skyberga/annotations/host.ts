@@ -1,0 +1,94 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { randomUUID } from 'node:crypto'
+
+import { sanitizeInkText } from '../../../../../../../packages/skyberga/src/ink.ts'
+import { isWatchLine } from '../../../../../../../packages/skyberga/src/watch.ts'
+import { pointAtText } from '../point-text.ts'
+import { sameSurface } from '../safety-gate.ts'
+import { effectiveQuickSettings } from '../settings-wire.ts'
+import { annotationIntent } from './intent.ts'
+import { explanationMarks, textMark } from './layout.ts'
+
+import type { createDesktopSession } from '../desktop-session.ts'
+import type { QuickRunResult } from '../quick-runner-types.ts'
+
+type Core = NonNullable<ReturnType<typeof createDesktopSession>>
+const cause = { handled: true, ok: false, intent: 'point', error: 'quick_unsupported' } as const
+const drawn = { handled: true, ok: true, intent: 'point' } as const
+
+export async function onAnnotation(core: Core, input: string): Promise<QuickRunResult | null> {
+  if (process.platform !== 'darwin') return null
+  const intent = annotationIntent(input)
+
+  if (!intent) return null
+  if (intent.kind === 'clear') {
+    await core.ink.clear('user')
+
+    return { handled: true, ok: true, intent: 'clear' }
+  }
+  if (intent.kind === 'unsupported') return cause
+  const grant = core.controller.grant()
+  const allowed = () => {
+    const quick = effectiveQuickSettings(core.values())
+
+    return (
+      grant &&
+      grant.mode !== 'background' &&
+      quick.enabled &&
+      quick.ink &&
+      !core.hold.current() &&
+      core.current(grant)
+    )
+  }
+
+  if (!grant || !allowed()) return cause
+  const signal = core.controller.signalFor(grant)
+
+  if (!signal) return cause
+  const seen = await core.lookInFront(signal)
+
+  if (!seen || !allowed()) return cause
+  const gate = core.runtime.checkCapture(grant, seen)
+
+  if (gate.kind !== 'allowed') return cause
+  const target = { appPid: gate.surface.appPid, windowId: gate.surface.windowId }
+  const snapshot = await core.driver.snapshot({ grant, target }, signal)
+  const fresh = await core.lookInFront(signal)
+
+  if (
+    !snapshot ||
+    snapshot.cut ||
+    !fresh ||
+    !allowed() ||
+    !sameSurface(gate.surface, fresh) ||
+    snapshot.surfaceIdentity !== fresh.identity ||
+    snapshot.nodes.some(({ role }) => /secure|password/i.test(role))
+  )
+    return cause
+  if (intent.kind === 'point')
+    return (await pointAtText(core, input, {
+      allowed: () => Boolean(allowed()),
+      expected: gate.surface,
+    }))
+      ? drawn
+      : cause
+  const turnId = randomUUID()
+  const ticket = await core.ink.issue(grant, turnId, intent.kind === 'write' ? 'written' : 'guide')
+
+  if (!ticket || ticket.windowId !== target.windowId || !allowed()) return cause
+  const text = intent.kind === 'write' ? intent.text : ''
+  const ops =
+    intent.kind === 'explain'
+      ? explanationMarks(snapshot, ticket.frameSize)
+      : text &&
+          Array.from(text).length <= 100 &&
+          isWatchLine(text.replace(/[\u200c\u200d]/gu, '')) &&
+          sanitizeInkText(text, false) === text
+        ? textMark(text, snapshot, ticket.frameSize)
+        : []
+
+  if (!ops.length) return cause
+  const result = await core.ink.submit({ ...ticket, ops }, grant, turnId, 6000)
+
+  return result.ok ? drawn : cause
+}

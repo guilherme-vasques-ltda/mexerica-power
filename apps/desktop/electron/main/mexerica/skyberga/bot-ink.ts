@@ -2,11 +2,12 @@
 import { randomUUID } from 'node:crypto'
 
 import { INK_LIMITS, validateInkRequest } from '../../../../../../packages/skyberga/src/v1.5.ts'
+import { inkMatchesPresentation } from './annotations/provenance.ts'
 import { createInkController } from './ink-controller.ts'
 import { sameGrant, sameSurface } from './safety-gate.ts'
 
 import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
-import type { InkOverlayOp, InkScreenRect } from './ink-geometry.ts'
+import type { InkOverlayOp, InkPresentation, InkScreenRect } from './ink-geometry.ts'
 import type { SurfaceIdentity } from './safety-gate.ts'
 
 const FRAME_MS = 8000
@@ -31,6 +32,7 @@ type Frame = {
   turnId: string
   surface: InkSurface
   expiresAt: number
+  presentation: InkPresentation
   /** How long the drawing stays. */
   holdMs?: number
   ticket: { frameId: string; windowId: number; frameSize: { width: number; height: number } }
@@ -128,7 +130,11 @@ export function createBotInk(options: {
 
         return current && (await valid(current, current.grant))
           ? options.overlay.ink(
-              ops.map((op) => ('ttlMs' in op ? { ...op, ttlMs: current.holdMs ?? INK_MS } : op)),
+              ops.map((op) =>
+                'ttlMs' in op
+                  ? { ...op, presentation: current.presentation, ttlMs: current.holdMs ?? INK_MS }
+                  : op,
+              ),
               current.surface.displayId,
               current.surface,
               current.ticket.frameId,
@@ -156,13 +162,22 @@ export function createBotInk(options: {
   })
 
   return {
-    async issue(grant: SkybergaGrant, turnId: string) {
+    async issue(
+      grant: SkybergaGrant,
+      turnId: string,
+      presentation: InkPresentation = 'suggestion',
+    ) {
       if (pending) return null
       pending = true
       try {
         const last = frame
 
-        if (last?.turnId === turnId && (await valid(last, grant))) return last.ticket
+        if (
+          last?.turnId === turnId &&
+          last.presentation === presentation &&
+          (await valid(last, grant))
+        )
+          return last.ticket
         const clearing = clear('session')
         const generation = epoch
 
@@ -188,7 +203,14 @@ export function createBotInk(options: {
           frameSize: { width, height },
         }
 
-        const candidate = { grant, turnId, ticket, surface, expiresAt: now() + FRAME_MS }
+        const candidate = {
+          grant,
+          turnId,
+          ticket,
+          surface,
+          presentation,
+          expiresAt: now() + FRAME_MS,
+        }
 
         frame = candidate
         watch(candidate)
@@ -211,6 +233,7 @@ export function createBotInk(options: {
       const input = validateInkRequest(request)
 
       if (!candidate || candidate.turnId !== turnId || pending || !input.ok) return denied
+      if (!inkMatchesPresentation(input.request.ops, candidate.presentation)) return denied
       if (input.request.ops.some((op) => 'keep' in op && op.keep)) return denied
       const { ticket } = candidate
       const { frameId, windowId, frameSize } = input.request

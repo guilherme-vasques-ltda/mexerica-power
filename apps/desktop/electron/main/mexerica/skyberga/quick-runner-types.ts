@@ -48,7 +48,7 @@ export type QuickRunResult =
   | {
       handled: true
       ok: false
-      intent: InstantIntent['kind']
+      intent: InstantIntent['kind'] | 'point'
       error: QuickRunError
       preview?: string
     }

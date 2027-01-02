@@ -9,7 +9,14 @@ export type InkTargetResolver = (
   targetRef: string,
 ) => { bounds: InkScreenRect; allowed: boolean } | null
 
-type InkOverlayBase = { id: string; color: string; keep: boolean; ttlMs: number }
+export type InkPresentation = 'written' | 'guide' | 'suggestion'
+type InkOverlayBase = {
+  id: string
+  color: string
+  keep: boolean
+  ttlMs: number
+  presentation?: InkPresentation
+}
 
 export type InkOverlayOp =
   | (InkOverlayBase & { op: 'box' | 'ellipse'; rect: InkScreenRect; label?: string; icon?: string })

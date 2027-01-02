@@ -326,6 +326,7 @@ export function createDesktopSession(state: PanelState) {
   work.onHalt(chrome)
   const ink = createSessionInk({
     ...{ overlay, runtime, driver, current, values },
+    blocked: () => Boolean(hold.current()),
     look: surfaces.lookInFront,
   })
 

@@ -12,6 +12,12 @@ export type WhereRequest = {
 
 const CIRCLE = ['circula ', 'circule ', 'circular ', 'circle ']
 const POINT = [
+  'mostra onde clico para ',
+  'mostre onde clico para ',
+  'mostra onde clico pra ',
+  'mostre onde clico pra ',
+  'mostra onde clico em ',
+  'mostre onde clico em ',
   'mostra onde esta ',
   'mostra onde fica ',
   'mostre onde esta ',
@@ -35,6 +41,7 @@ const POINT = [
   'where is ',
   "where's ",
   'where do i click to ',
+  'show me where to click to ',
   'point at ',
   'point to ',
   'highlight ',

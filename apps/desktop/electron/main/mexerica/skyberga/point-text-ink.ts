@@ -57,6 +57,7 @@ function pointArrow(
   frame: Edges,
   others: readonly Edges[],
   note?: string,
+  curved = false,
 ): InkOp | undefined {
   const { left, top, right, bottom } = outline
   const x = (left + right) / 2
@@ -80,7 +81,7 @@ function pointArrow(
         right: Math.max(x1, x2),
         bottom: Math.max(y1, y2),
       },
-      -ARROW_GAP,
+      curved ? -24 : -ARROW_GAP,
     )
 
     if (!contains(frame, path) || others.some((other) => intersects(path, other))) continue
@@ -91,7 +92,7 @@ function pointArrow(
       y1,
       x2,
       y2,
-      straight: true,
+      straight: !curved,
       ...(note && fitsArrowPill(note, x1, y1, frame, outline) ? { label: note } : {}),
     }
   }
@@ -102,6 +103,7 @@ export function pointTextOps(
   window: Rect,
   { width, height }: InkFrameSize,
   circle: boolean,
+  annotate = false,
 ): InkOp[] {
   const frame = { left: 0, top: 0, right: width, bottom: height }
   const marks = found.flatMap(({ rect }) => {
@@ -132,12 +134,13 @@ export function pointTextOps(
     }
   })
 
-  const note = found.length === 1 ? Array.from(found[0]!.text).slice(0, 40).join('') : undefined
+  const note =
+    !annotate && found.length === 1 ? Array.from(found[0]!.text).slice(0, 40).join('') : undefined
 
   return outlines.flatMap(({ op, rect }, i) => {
     const { left, top, right, bottom } = rect
     const others = outlines.filter((_, j) => j !== i).map((outline) => outline.rect)
-    const arrow = pointArrow(rect, frame, others, note)
+    const arrow = pointArrow(rect, frame, others, note, annotate)
     const outline = { op, x: left, y: top, w: right - left, h: bottom - top }
 
     return arrow ? [outline, arrow] : [outline]

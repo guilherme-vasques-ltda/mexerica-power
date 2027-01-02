@@ -9,6 +9,7 @@ import { effectiveQuickSettings } from './settings-wire.ts'
 import { findWhere, parseWhere } from './where.ts'
 
 import type { createDesktopSession } from './desktop-session.ts'
+import type { SurfaceIdentity } from './safety-gate.ts'
 
 /** Long enough to find the words and move the hand there. */
 export const POINT_MS = 6000
@@ -18,13 +19,24 @@ type Core = Pick<
   'controller' | 'current' | 'ink' | 'lookInFront' | 'ocr' | 'runtime' | 'values'
 >
 
-export async function pointAtText(core: Core, text: string): Promise<boolean> {
+export async function pointAtText(
+  core: Core,
+  text: string,
+  annotation?: { allowed: () => boolean; expected: SurfaceIdentity },
+): Promise<boolean> {
   const asked = parseWhere(text)
   const grant = asked && core.controller.grant()
   const allowed = () => {
     const quick = effectiveQuickSettings(core.values())
 
-    return !!grant && quick.enabled && quick.instant && quick.ink && core.current(grant)
+    return (
+      !!grant &&
+      (annotation?.allowed() ?? true) &&
+      quick.enabled &&
+      quick.instant &&
+      quick.ink &&
+      core.current(grant)
+    )
   }
 
   if (!asked || !grant || grant.mode === 'background' || !allowed()) return false
@@ -34,7 +46,11 @@ export async function pointAtText(core: Core, text: string): Promise<boolean> {
   if (!front || !allowed()) return false
   const admitted = core.runtime.checkCapture(grant, front)
 
-  if (admitted.kind !== 'allowed') return false
+  if (
+    admitted.kind !== 'allowed' ||
+    (annotation && !sameSurface(admitted.surface, annotation.expected))
+  )
+    return false
   // The permission or the window may go away while the Mac is reading.
   const look = async () => {
     const seen = await core.lookInFront(signal)
@@ -56,10 +72,10 @@ export async function pointAtText(core: Core, text: string): Promise<boolean> {
 
   if (!found || !frame) return false
   const turnId = randomUUID()
-  const ticket = await core.ink.issue(grant, turnId)
+  const ticket = await core.ink.issue(grant, turnId, 'guide')
 
-  if (!ticket || ticket.windowId !== admitted.surface.windowId) return false
-  const ops = pointTextOps(found, frame, ticket.frameSize, asked.circle)
+  if (!ticket || ticket.windowId !== admitted.surface.windowId || !allowed()) return false
+  const ops = pointTextOps(found, frame, ticket.frameSize, asked.circle, Boolean(annotation))
 
   if (!ops.length) return false
   const drawn = await core.ink.submit({ ...ticket, ops }, grant, turnId, POINT_MS)

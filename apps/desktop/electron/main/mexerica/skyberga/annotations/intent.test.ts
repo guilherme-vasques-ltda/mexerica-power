@@ -1,0 +1,28 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { annotationIntent } from './intent.ts'
+
+test('explicit writing preserves the person’s words in any script', () => {
+  assert.deepEqual(annotationIntent('escreva olá na tela'), { kind: 'write', text: 'olá' })
+  assert.deepEqual(annotationIntent('Escreve “reunião às 15h” aqui'), {
+    kind: 'write',
+    text: 'reunião às 15h',
+  })
+  assert.deepEqual(annotationIntent('Write “سلام 👨‍👩‍👧” on the screen'), {
+    kind: 'write',
+    text: 'سلام 👨‍👩‍👧',
+  })
+  assert.equal(annotationIntent('escreva um e-mail'), null)
+})
+
+test('screen questions, explanations and clearing are distinct from acting', () => {
+  assert.deepEqual(annotationIntent('mostre onde clico para salvar'), { kind: 'point' })
+  assert.deepEqual(annotationIntent('onde fica Salvar?'), { kind: 'point' })
+  assert.deepEqual(annotationIntent('explique esta tela'), { kind: 'explain' })
+  assert.deepEqual(annotationIntent('explique esta tela e clique em salvar'), {
+    kind: 'unsupported',
+  })
+  assert.deepEqual(annotationIntent('limpar'), { kind: 'clear' })
+  assert.equal(annotationIntent('clique em salvar'), null)
+})

@@ -175,6 +175,7 @@ private struct InkWireOp: Decodable {
     let text: String?
     let label: String?
     let color: String?
+    let presentation: String?
     let width: CGFloat?
     let straight: Bool?
     let speed: Double?
@@ -501,6 +502,50 @@ private final class Display {
         layer.alignmentMode = .center
         layer.truncationMode = .middle
         (parent ?? canvas).addSublayer(layer)
+    }
+
+    private func looseInkText(_ title: String, frame: CGRect, size: CGFloat, parent: CALayer) {
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.alignment = .natural
+        let layer = CATextLayer()
+        layer.frame = frame
+        layer.contentsScale = scale
+        layer.isWrapped = true
+        layer.alignmentMode = .natural
+        layer.string = NSAttributedString(string: title, attributes: [
+            .font: NSFont.systemFont(ofSize: size, weight: .semibold),
+            .paragraphStyle: paragraph,
+            .foregroundColor: cream,
+            .strokeColor: night,
+            .strokeWidth: -4,
+        ])
+        parent.addSublayer(layer)
+    }
+
+    private func naturalStroke(_ path: CGPath, in parent: CALayer) {
+        let contrast = NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast
+        let edge = shape(path, night, contrast ? 7 : 5, parent: parent)
+        let line = shape(path, cream, contrast ? 3 : 2.5, parent: parent)
+        for layer in [edge, line] {
+            let animation = CABasicAnimation(keyPath: reduced ? "opacity" : "strokeEnd")
+            animation.fromValue = 0
+            animation.toValue = 1
+            animation.duration = reduced ? Motion.fade : 0.28
+            layer.add(animation, forKey: "annotationDraw")
+        }
+    }
+
+    private func inkSignature(near mark: CGRect, in clip: CGRect, parent: CALayer) {
+        let width: CGFloat = 64
+        let below = mark.maxY + 3
+        let above = mark.minY - 18
+        guard clip.width >= width + 8 else { return }
+        let x = min(max(mark.minX, clip.minX + 4), clip.maxX - width - 4)
+        let box = CGRect(x: x, y: above >= clip.minY + 2 ? above : below, width: width, height: 16)
+        guard clip.contains(box) else { return }
+        let pip = CGRect(x: box.minX, y: box.minY + 5, width: 5, height: 5)
+        _ = shape(CGPath(ellipseIn: pip, transform: nil), night, 1, fill: orange, parent: parent)
+        looseInkText("Skyberga", frame: box.insetBy(dx: 8, dy: 0), size: 10, parent: parent)
     }
 
     private func label(_ title: String, by rect: CGRect, step: Int?, icon: String, protected: Bool = false,
@@ -873,7 +918,8 @@ private final class Display {
                 return false
             }
 
-            let color = inkColor(from: op.color)
+            let guided = op.presentation == "guide"
+            let color = op.presentation == nil ? inkColor(from: op.color) : orange
             let lineWidth = min(max(op.width ?? 3, 1), 24)
             let group = CALayer()
             group.frame = inkLayer.bounds
@@ -885,13 +931,16 @@ private final class Display {
                 guard let r = op.rect, r.valid else { continue }
                 let f = localRect(r.rect)
                 entryBounds = f
-                _ = shape(round(f, 8), color, lineWidth, fill: color.withAlphaComponent(0.12), parent: group)
+                if guided { naturalStroke(round(f, 8), in: group) }
+                else { _ = shape(round(f, 8), color, lineWidth, parent: group) }
                 if let lbl = op.label { drawInkPill(lbl, at: CGPoint(x: f.minX, y: max(4, f.minY - 26)), color: color, parent: group) }
             case "ellipse":
                 guard let r = op.rect, r.valid else { continue }
                 let f = localRect(r.rect)
                 entryBounds = f
-                _ = shape(CGPath(ellipseIn: f, transform: nil), color, lineWidth, fill: color.withAlphaComponent(0.10), parent: group)
+                let path = CGPath(ellipseIn: f, transform: nil)
+                if guided { naturalStroke(path, in: group) }
+                else { _ = shape(path, color, lineWidth, parent: group) }
                 if let lbl = op.label { drawInkPill(lbl, at: CGPoint(x: f.minX, y: max(4, f.minY - 26)), color: color, parent: group) }
             case "circle":
                 guard let x = op.x, let y = op.y, let r = op.r, x.isFinite, y.isFinite, r.isFinite, r > 0 else { continue }
@@ -913,7 +962,10 @@ private final class Display {
                 let path = CGMutablePath()
                 path.move(to: p1)
                 let mid = CGPoint(x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2)
-                let ctrl = op.straight == true ? mid : CGPoint(x: mid.x, y: mid.y - 18)
+                let dx = p2.x - p1.x, dy = p2.y - p1.y
+                let length = max(1, hypot(dx, dy))
+                let bow = min(18, length / 4)
+                let ctrl = op.straight == true ? mid : CGPoint(x: mid.x - dy * bow / length, y: mid.y + dx * bow / length)
                 if op.straight == true { path.addLine(to: p2) } else { path.addQuadCurve(to: p2, control: ctrl) }
                 let angle = atan2(p2.y - ctrl.y, p2.x - ctrl.x)
                 let head: CGFloat = max(10, lineWidth * 3.2)
@@ -922,7 +974,8 @@ private final class Display {
                 path.move(to: p2)
                 path.addLine(to: CGPoint(x: p2.x - head * cos(angle + 0.45), y: p2.y - head * sin(angle + 0.45)))
                 entryBounds = path.boundingBox.insetBy(dx: -lineWidth, dy: -lineWidth)
-                _ = shape(path, color, lineWidth, parent: group)
+                if guided { naturalStroke(path, in: group) }
+                else { _ = shape(path, color, lineWidth, parent: group) }
                 if let lbl = op.label { drawInkPill(lbl, at: CGPoint(x: p1.x, y: max(4, p1.y - 24)), color: color, parent: group) }
             case "stroke", "pen", "marker":
                 guard let pts = op.points, pts.count >= 2, pts.allSatisfy(\.valid) else { continue }
@@ -945,7 +998,7 @@ private final class Display {
                 let p = localPt(CGPoint(x: x, y: y))
                 let badge = CGRect(x: p.x - 13, y: p.y - 13, width: 26, height: 26)
                 entryBounds = badge
-                _ = shape(round(badge, 13), night, 1.5, fill: color, parent: group)
+                _ = shape(round(badge, 13), night, guided ? 0 : 1.5, fill: color, parent: group)
                 text(String(k), frame: badge.insetBy(dx: 1, dy: 4), color: night, size: 13, parent: group)
                 if let lbl = op.label { drawInkPill(lbl, at: CGPoint(x: badge.maxX + 6, y: badge.minY), color: color, parent: group) }
             case "label":
@@ -955,9 +1008,12 @@ private final class Display {
             case "text":
                 guard let x = op.x, let y = op.y, let txt = op.text else { continue }
                 let p = localPt(CGPoint(x: x, y: y))
-                let box = CGRect(x: p.x, y: p.y, width: min(360, max(60, CGFloat(txt.count) * 8 + 16)), height: 24)
+                let width = min(340, clipped.maxX - p.x - 12)
+                let lines = min(3, max(1, Int(ceil(CGFloat(txt.count * 10) / max(1, width)))))
+                let box = CGRect(x: p.x, y: p.y, width: width, height: CGFloat(lines * 24 + 4))
+                guard width >= 60, clipped.contains(box) else { continue }
                 entryBounds = box
-                text(txt, frame: box, color: color, size: 14, parent: group)
+                looseInkText(txt, frame: box, size: 18, parent: group)
             case "card", "answer":
                 guard let x = op.x, let y = op.y, let txt = op.text else { continue }
                 let p = localPt(CGPoint(x: x, y: y))
@@ -982,6 +1038,7 @@ private final class Display {
             default: continue
             }
 
+            if drawnIds.isEmpty { inkSignature(near: entryBounds, in: clipped, parent: group) }
             let mask = CAShapeLayer()
             mask.path = CGPath(rect: clipped, transform: nil)
             group.mask = mask
@@ -1051,8 +1108,10 @@ private final class Overlay {
     private var displays = [Display]()
     private var hintTimer: Timer?
     private var inkWatch: (id: String, window: InkWindow, observer: AXObserver, expiry: TimeInterval)?
+    private var inkInput: Any?
 
     func invalidateInk() {
+        if let inkInput { NSEvent.removeMonitor(inkInput); self.inkInput = nil }
         guard let watch = inkWatch else { return }
         inkWatch = nil
         CFRunLoopRemoveSource(CFRunLoopGetMain(), AXObserverGetRunLoopSource(watch.observer), .commonModes)
@@ -1094,6 +1153,9 @@ private final class Overlay {
               window.permittedRect == rect else { return false }
         CFRunLoopAddSource(CFRunLoopGetMain(), AXObserverGetRunLoopSource(observer), .commonModes)
         inkWatch = (id, window, observer, ProcessInfo.processInfo.systemUptime + 8)
+        inkInput = NSEvent.addGlobalMonitorForEvents(matching: [.scrollWheel, .keyDown]) { [weak self] event in
+            if event.type == .scrollWheel || event.keyCode == 53 { self?.invalidateInk() }
+        }
         return true
     }
 

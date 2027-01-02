@@ -1,0 +1,94 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import type { InkFrameSize, InkOp } from '../../../../../../../packages/skyberga/src/v1.5.ts'
+import type { AxSnapshot } from '../ax-resolver.ts'
+
+type Bounds = AxSnapshot['windowFrame']
+const MARK_ROLES = new Set([
+  'AXHeading',
+  'AXButton',
+  'AXLink',
+  'AXTab',
+  'AXCheckBox',
+  'AXStaticText',
+])
+const reserved =
+  /\b(?:password|passcode|pin|senha|contraseña|pagar|pay|delete|apagar|install|permitir|allow)\b/iu
+
+function overlap(a: Bounds, b: Bounds) {
+  return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
+}
+
+function within(box: Bounds, size: InkFrameSize, margin = 0) {
+  return (
+    box.x >= margin &&
+    box.y >= margin &&
+    box.x + box.width <= size.width - margin &&
+    box.y + box.height <= size.height - margin
+  )
+}
+
+function visibleNodes(snapshot: AxSnapshot, size: InkFrameSize) {
+  const { windowFrame, nodes } = snapshot
+
+  return nodes.flatMap(({ label, title, enabled, frame, role }) => {
+    if (!frame || !MARK_ROLES.has(role) || enabled === false || !(title || label)) return []
+    const bounds = { ...frame, x: frame.x - windowFrame.x, y: frame.y - windowFrame.y }
+
+    return within(bounds, size) ? [{ bounds, title: title || label || '' }] : []
+  })
+}
+
+export function textMark(text: string, snapshot: AxSnapshot, size: InkFrameSize): InkOp[] {
+  const width = Math.min(size.width - 36, 340)
+
+  if (width < 120) return []
+  const height = Math.max(30, Math.ceil(Array.from(text).length / Math.floor(width / 10)) * 24)
+
+  if (height > 84) return []
+  const occupied = visibleNodes(snapshot, size)
+  const placements = [
+    { x: 18, y: 36 },
+    { x: 18, y: size.height - height - 18 },
+    { x: size.width - width - 18, y: 36 },
+    { x: size.width - width - 18, y: size.height - height - 18 },
+  ]
+  const space = placements.find((start) => {
+    const box = { ...start, width, height }
+
+    return within(box, size, 8) && occupied.every(({ bounds }) => !overlap(box, bounds))
+  })
+
+  return space ? [{ op: 'text', ...space, text }] : []
+}
+
+export function explanationMarks(snapshot: AxSnapshot, size: InkFrameSize): InkOp[] {
+  const nodes = visibleNodes(snapshot, size).sort(
+    ({ bounds: a }, { bounds: b }) => a.y - b.y || a.x - b.x,
+  )
+  const marks: InkOp[] = []
+  const taken: Bounds[] = []
+
+  for (const { bounds, title } of nodes) {
+    if (reserved.test(title)) continue
+    const y = Math.round(bounds.y + (bounds.height - 26) / 2)
+    const slots = [Math.floor(bounds.x) - 35, Math.ceil(bounds.x + bounds.width) + 9].map((x) => ({
+      x,
+      y,
+      width: 26,
+      height: 26,
+    }))
+    const slot = slots.find(
+      (box) =>
+        within(box, size, 8) &&
+        taken.every((other) => !overlap(box, other)) &&
+        nodes.every((other) => !overlap(box, other.bounds)),
+    )
+
+    if (!slot) continue
+    taken.push(slot)
+    marks.push({ op: 'step', k: marks.length + 1, x: slot.x + 13, y: slot.y + 13 })
+    if (marks.length === 3) break
+  }
+
+  return marks
+}
