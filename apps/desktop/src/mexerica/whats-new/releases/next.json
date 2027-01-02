@@ -2287,6 +2287,32 @@
         "ur": "اردو میں، واپس اور اگلے کے تیر اب Desktop کی ہر اسکرین پر درست سمت میں ہیں۔",
         "gn": "Urdu-pe, umi hu'y jevy ha upeigua ohechauka ko'ág̃a hendaitépe opaite Desktop pantállape."
       }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "While the chat of a new Agent is opening, what you type no longer goes to the conversation you were in before.",
+        "pt-BR": "Enquanto o chat de um Agente novo abre, o que você digita não vai mais para a conversa em que você estava antes.",
+        "pt-PT": "Enquanto a conversa de um Agente novo abre, o que escreve já não vai para a conversa onde estava antes.",
+        "es": "Mientras se abre el chat de un Agente nuevo, lo que escribes ya no va a la conversación en la que estabas antes.",
+        "es-AR": "Mientras se abre el chat de un Agente nuevo, lo que escribís ya no va a la conversación en la que estabas antes.",
+        "fr": "Pendant l’ouverture de la conversation d’un nouvel Agent, ce que vous tapez ne part plus dans la conversation précédente.",
+        "it": "Mentre si apre la chat di un nuovo Agente, ciò che scrivi non finisce più nella conversazione in cui eri prima.",
+        "de": "Während der Chat eines neuen Agenten geöffnet wird, landet das Getippte nicht mehr in der vorherigen Unterhaltung.",
+        "pl": "Gdy otwiera się czat nowego Agenta, wpisywany tekst nie trafia już do rozmowy, w której byliśmy wcześniej.",
+        "ru": "Пока открывается чат нового Агента, набранный текст больше не попадает в предыдущую беседу.",
+        "uk": "Поки відкривається чат нового Агента, набраний текст більше не потрапляє до попередньої розмови.",
+        "id": "Saat obrolan Agen baru sedang dibuka, yang Anda ketik tidak lagi masuk ke percakapan sebelumnya.",
+        "ja": "新しいエージェントのチャットを開いている間に入力した内容が、直前の会話に送られないようになりました。",
+        "ko": "새 에이전트의 채팅이 열리는 동안 입력한 내용이 더 이상 이전 대화로 가지 않습니다.",
+        "zh-CN": "新智能体的聊天打开期间，您输入的内容不会再进入之前的对话。",
+        "zh-TW": "新代理程式的聊天開啟期間，您輸入的內容不會再進入先前的對話。",
+        "th": "ขณะที่กำลังเปิดแชตของเอเจนต์ใหม่ สิ่งที่คุณพิมพ์จะไม่ถูกส่งไปยังการสนทนาก่อนหน้าอีกต่อไป",
+        "hi": "नए एजेंट की चैट खुलने के दौरान आपका लिखा अब पिछली बातचीत में नहीं जाता।",
+        "bn": "নতুন এজেন্টের চ্যাট খোলার সময় আপনার লেখা আর আগের কথোপকথনে যায় না।",
+        "ur": "نئے ایجنٹ کی چیٹ کھلنے کے دوران آپ کا لکھا ہوا اب پچھلی گفتگو میں نہیں جاتا۔",
+        "gn": "Agente pyahu chat ojepe’a jave, erehaíva ndohovéima ñemongeta eimeva’ekue mboyvépe."
+      }
     }
   ]
 }
