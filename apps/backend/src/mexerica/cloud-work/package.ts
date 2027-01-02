@@ -23,7 +23,7 @@ const LEFT = `
   .aws .azure .kube .docker .boto .oci .fly .supabase .terraform.d .vercel .npmrc .pypirc
   .claude .claude.json .codex .cursor .gemini .grok .hermes .kimi-code .opencode .pi .prime .vibe
   .mozilla .thunderbird .cache .npm .nvm .bun .cargo .rustup .config .local
-  .mexerica .mexerica-before .mexerica-work.tar.gz .nuphos-install.lock
+  .mexerica .mexerica-before .mexerica-work.tar.gz .mexerica-work.since .nuphos-install.lock
   .ascii .ascii-agent .cua-driver .system-config .xsession-errors .xsession-errors.old
   personal-skills nuphos-agent.log
   .config/mexerica .config/nuphos .config/systemd .config/boat .config/gh .config/glab-cli
@@ -49,14 +49,15 @@ const TAKE = `take() {
   ) | { grep -zvxF -f "$2" || true; } | sed -z "s|^|$3|"
 }`
 
-/** Ends the host first, so nothing changes what is packed. Answers its size and SHA-256. */
-export const PACK_COMMAND = [
-  // A list cut short would leave files behind, so any step that fails ends it.
-  'set -euo pipefail',
-  TAKE,
+const STOP_HOST = [
   'systemctl --user stop mexerica-agent 2>/dev/null || true',
   'systemctl --user stop nuphos-agent 2>/dev/null || true',
   'pkill -f "[h]ost.mjs" || true',
+]
+
+/** Everything to pack, by name, in "$work/list". A list cut short would leave files behind, so any
+ * step that fails ends it. */
+const LIST = [
   'cd "$HOME"',
   `test -f ${BEFORE}`,
   'work="$(mktemp -d)"',
@@ -71,20 +72,48 @@ export const PACK_COMMAND = [
   '      while IFS= read -r -d \'\' home; do take "$home" "$work/left" "$home/"; done',
   '  fi',
   '} > "$work/list"',
-  // Beside the built-in skills, in a folder shared with them, may be one the agent made.
-  ': > "$work/skills"',
-  `for claude in ${AGENT}/*/workspace/.claude; do`,
-  '  if [ -L "$claude/skills" ]; then printf \'%s\\n\' "$claude/skills" >> "$work/skills"; fi',
-  '  for tree in "$claude"/skills.*; do',
-  '    if [ ! -f "$tree/.installed.json" ]; then continue; fi',
-  '    printf \'%s\\n\' "$tree/.installed.json" >> "$work/skills"',
-  '    for skill in "$tree"/*; do',
-  '      if grep -qF "\\"$(basename "$skill")\\"" "$tree/.installed.json"; then printf \'%s\\n\' "$skill" >> "$work/skills"; fi',
-  '    done',
-  '  done',
-  'done',
-  `tar --create --gzip --file ${PACKAGE} --anchored --no-wildcards --exclude-from "$work/skills" --wildcards --exclude '*/.mexerica-attachments/mexerica-secret-*' --null --files-from "$work/list"`,
-  `printf '%s %s\\n' "$(stat -c %s ${PACKAGE})" "$(sha256sum ${PACKAGE} | cut -d ' ' -f 1)"`,
+]
+
+/** Nothing packed may have changed after this was touched. */
+const SINCE = '"$HOME/.mexerica-work.since"'
+
+const pack = (live: boolean) =>
+  [
+    'set -euo pipefail',
+    TAKE,
+    ...(live ? [] : [...STOP_HOST, `touch ${SINCE}`]),
+    ...LIST,
+    // Beside the built-in skills, in a folder shared with them, may be one the agent made.
+    ': > "$work/skills"',
+    `for claude in ${AGENT}/*/workspace/.claude; do`,
+    '  if [ -L "$claude/skills" ]; then printf \'%s\\n\' "$claude/skills" >> "$work/skills"; fi',
+    '  for tree in "$claude"/skills.*; do',
+    '    if [ ! -f "$tree/.installed.json" ]; then continue; fi',
+    '    printf \'%s\\n\' "$tree/.installed.json" >> "$work/skills"',
+    '    for skill in "$tree"/*; do',
+    '      if grep -qF "\\"$(basename "$skill")\\"" "$tree/.installed.json"; then printf \'%s\\n\' "$skill" >> "$work/skills"; fi',
+    '    done',
+    '  done',
+    'done',
+    `tar --create --gzip --file ${PACKAGE} --anchored --no-wildcards --exclude-from "$work/skills" --wildcards --exclude '*/.mexerica-attachments/mexerica-secret-*' --null --files-from "$work/list"${live ? ' || [ $? -eq 1 ]' : ''}`,
+    `printf '%s %s\\n' "$(stat -c %s ${PACKAGE})" "$(sha256sum ${PACKAGE} | cut -d ' ' -f 1)"`,
+  ].join('\n')
+
+/** Ends the host first, so nothing changes what is packed. Answers its size and SHA-256. */
+export const PACK_COMMAND = pack(false)
+
+/** With the work going on, where a file may change as it is read: for when nothing better is left. */
+export const COPY_COMMAND = pack(true)
+
+/** Names one thing that changed since it was packed, as a program left running may do. */
+export const CHANGED_COMMAND = [
+  'set -euo pipefail',
+  TAKE,
+  ...LIST,
+  `test -f ${SINCE}`,
+  // All of it is read: one that stops halfway would end what writes to it with an error.
+  `xargs -0 -r -a "$work/list" sh -c 'for one; do find "./$one" -cnewer "$HOME/.mexerica-work.since" -print; done' sh > "$work/changed"`,
+  'head -n 1 "$work/changed"',
 ].join('\n')
 
 export function readPacked(answer: string): { size: number; sha256: string } {
