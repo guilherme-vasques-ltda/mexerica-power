@@ -46,7 +46,10 @@ export async function git(root: string, args: string[], input?: string): Promise
       },
     )
 
-    child.stdin?.end(input ?? '')
+    // Git may end before taking its input, which alone would fail the app with EPIPE: its exit says it.
+    child.stdin?.on('error', () => {})
+    if (input === undefined) child.stdin?.end()
+    else child.stdin?.end(input)
   })
 }
 
