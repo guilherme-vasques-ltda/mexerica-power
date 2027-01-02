@@ -12,7 +12,7 @@ import type { AxSnapshot } from './ax-resolver.ts'
 import type { Deps, LiveDirectResult, StillThere } from './live-actions.ts'
 import type { CaptureAdmission } from './safety-gate.ts'
 
-export const OPEN_WATCH = { watchMs: 10_000, pollMs: 250 }
+export const OPEN_WATCH = { watchMs: 10_000, pollMs: 100 }
 
 export function liveOpenUrl(
   deps: Pick<Deps, 'checkOpen' | 'surface' | 'openExternal' | 'prepareColdPage' | 'coldPage'>,

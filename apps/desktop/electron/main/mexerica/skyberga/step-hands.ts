@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 381] -- One hand for every kind of step. */
+/* eslint max-lines: ["error", 385] -- One hand for every kind of step. */
 // The hands behind work in several steps: the same gate, resolver, executor and fixed lock as Live.
 import { randomUUID } from 'node:crypto'
 
@@ -94,8 +94,10 @@ type Deps = ReadBackDeps & {
 
 /** A page or an app may take this long to show what the next step needs. */
 const APPEAR = { watchMs: 8000, pollMs: 250 }
+/** Each look at a page that is loading takes a while by itself. */
+const PAGE = { ...APPEAR, pollMs: 100 }
 /** A browser that was closed first starts, then loads the page. */
-const BROWSER_STARTS = { ...APPEAR, watchMs: 40_000 }
+const BROWSER_STARTS = { ...PAGE, watchMs: 40_000 }
 const plain = (text: string | undefined) =>
   (text ?? '').normalize('NFKC').toLowerCase().replace(/\s+/gu, ' ').trim()
 
@@ -114,7 +116,7 @@ export function createStepHands(deps: Deps) {
       url,
       AbortSignal.any([signal, live]),
       (active) => read(grant, active),
-      starting ? BROWSER_STARTS : APPEAR,
+      starting ? BROWSER_STARTS : PAGE,
     )
   }
 
@@ -231,18 +233,20 @@ export function createStepHands(deps: Deps) {
       pressesAnswer(step, focus) || returnThatSends(step, window, () => focus) !== null
     const look = () => read(grant, either).catch(() => null)
     let before: AxSnapshot | null = null
+    let arrived = false
 
     if (planned.action === 'open_url') {
       starting = (await deps.browserClosed?.()) === true
       if (starting && deps.coldOpenProof) there.cold = true
       else before = await look()
-      if (!there.cold)
-        there.came = comes(
-          planned.url,
-          before,
-          look,
-          async () => (await deps.showsAddress?.(planned.url, either)) === true,
-        )
+      const came = comes(
+        planned.url,
+        before,
+        look,
+        async () => (await deps.showsAddress?.(planned.url, either)) === true,
+      )
+
+      if (!there.cold) there.came = async () => (arrived = await came())
     }
     const outcome = await deps.direct(action, grant, either, there)
 
@@ -252,7 +256,7 @@ export function createStepHands(deps: Deps) {
       if (there.cold) return { outcome, sent: true }
       // A page of that site was there already, and nothing says that another took its place.
       const same = !outcome.ok && showsSite(before, planned.url)
-      const opened = !same && (await arrives(planned.url, grant, signal))
+      const opened = arrived || (!same && (await arrives(planned.url, grant, signal)))
 
       return { outcome: opened ? toolDone : refused('unconfirmed'), sent: true }
     }
