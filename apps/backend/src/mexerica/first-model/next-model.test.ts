@@ -4,7 +4,7 @@ import { OpenAbRpcError } from '@/lib/claude-code-preview/openab-acp-errors'
 import { SUPPORTED_LANGUAGES } from '@/mexerica/error-copy'
 
 import copy from './copy.json'
-import { modelClosed, triedModels } from './next-model'
+import { modelClosed, modelName, triedModels } from './next-model'
 
 import type { SettingsChange } from '@/lib/agent/db/settings-history'
 
@@ -45,4 +45,9 @@ test('every language says both models', () => {
     expect(copy[language]).toContain('{from}')
     expect(copy[language]).toContain('{to}')
   }
+})
+
+test('a model is named as the picker names it', () => {
+  expect(modelName('DeepSeek / DeepSeek V4 Pro')).toBe('DeepSeek V4 Pro')
+  expect(modelName('Gemini 3.5 Flash Lite')).toBe('Gemini 3.5 Flash Lite')
 })

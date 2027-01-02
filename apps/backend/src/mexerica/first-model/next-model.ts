@@ -40,6 +40,9 @@ export function triedModels(history: readonly SettingsChange[] = []): string[] {
   return picks.flatMap(({ via, model }) => (OURS.has(via) && model?.to ? [model.to.value] : []))
 }
 
+/** OpenCode lists a model as `Provider / Model`; the chat names it as the picker does. */
+export const modelName = (listed: string) => listed.split(' / ').at(-1) ?? listed
+
 async function replaceModel(bot: AgentConversation & { teamId: string; runtimeId: string }) {
   const tried = triedModels(bot.settingsHistory)
   const attachment = liveAttachment(bot)
@@ -64,7 +67,10 @@ async function replaceModel(bot: AgentConversation & { teamId: string; runtimeId
 
   if (!matchedCount) return
 
-  return { from: models.find(({ id }) => id === current)?.name ?? current, to: next.name }
+  return {
+    from: modelName(models.find(({ id }) => id === current)?.name ?? current),
+    to: modelName(next.name),
+  }
 }
 
 /**
