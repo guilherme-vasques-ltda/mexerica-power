@@ -24,12 +24,11 @@ export type DraftCheck = {
 }
 
 /**
- * `body`: the step that wrote the text of a message on a page. Null when that text is in doubt.
- * `mark`: of the text the person put there since, seen at the question.
- */
-/**
- * `line`: the only text written there in a field that does not say it is for a message. Null when
- * there is more than one, or it is in doubt.
+ * `body`: the step that wrote the text of a message on a page, without the text. Null when that text
+ * is in doubt.
+ * `line`: the same for the only text written there in a field that does not say it is for a message.
+ * Null when there is more than one, or it is in doubt.
+ * `mark`: of what the field has: the text written, or what the person put there since.
  */
 export type PendingDraft = Place & {
   turnId: string
