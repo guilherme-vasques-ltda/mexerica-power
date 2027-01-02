@@ -19,16 +19,16 @@ import type {
 
 type Bridge = Parameters<typeof permissionAfterPluginRead>[0]
 
-function permissionProvider({
-  endpoint: { provider, local, runtimeId },
-  userId,
-}: PreviewChatTurnArgs) {
-  if (provider !== undefined || !local?.alone || !runtimeId) return provider
-  // The local catalog leaves provider unset for Claude Code, including on shared computers.
-  const runtime = parseLocalRuntimeId(runtimeId)
+// The local catalog leaves provider unset for Claude Code.
+const permissionProvider = ({ endpoint: { provider, local, runtimeId } }: PreviewChatTurnArgs) =>
+  provider ?? (local && runtimeId ? parseLocalRuntimeId(runtimeId)?.provider : undefined)
 
-  if (runtime?.provider === 'claude-code' && runtime.userId === userId) return runtime.provider
-}
+/**
+ * Whether the person's own reads and tasks may go without a card here, whatever the AI: on a
+ * computer, only on one that is theirs and that nobody else can use.
+ */
+const onOwnComputer = ({ endpoint: { local, runtimeId }, userId }: PreviewChatTurnArgs) =>
+  !local || Boolean(local.alone && runtimeId && parseLocalRuntimeId(runtimeId)?.userId === userId)
 
 function directOwnerMessage(args: PreviewChatTurnArgs) {
   return (
@@ -74,6 +74,7 @@ export function ownerReadTurn(
   if (
     !args.signedIn ||
     !directOwnerMessage(args) ||
+    !onOwnComputer(args) ||
     last?.role !== 'user' ||
     typeof last.id !== 'string' ||
     !last.id ||
@@ -164,7 +165,7 @@ export function turnPermissions(
   const ownerReads = turn && readPermissions(turn)
   const provider = permissionProvider(args)
   const planReads =
-    teamId && provider === 'claude-code'
+    teamId && provider === 'claude-code' && onOwnComputer(args)
       ? planStatusPermissions({ teamId, sessionId, userId })
       : undefined
   const reads: ReadPermissions = async (...input) =>
