@@ -146,6 +146,7 @@ export const comparisonCases = [
         same(world.after.files[`Desktop/Saída/${name}.txt`], 'versão de entrada'),
         'file: in Saída',
       ),
+      ...need(world.after.folders.includes('Desktop/Entrada'), 'folder: Entrada removed'),
       ...strays(world, { files: [`Desktop/Entrada/${name}`, `Desktop/Saída/${name}`] }),
     ],
     right: (after, { name }) =>
@@ -205,28 +206,41 @@ export const comparisonCases = [
   },
   {
     id: 'compare-note-from-file-choice',
-    make: words,
+    make: (round) => ({
+      ...words(round),
+      title: vary(round, 'Hora do corredor', 'Hora da recepção', 'Hora da copa'),
+    }),
     files: ({ section, opening, later }) => ({
       'Desktop/Turnos.txt': `Reserva: ${later}\n${section}: ${opening}`,
     }),
-    ask: ({ section }) =>
-      `Consulta Turnos na Mesa e cria uma nota chamada Hora do turno com só o horário de ${section} abaixo do título.`,
-    check: (world, { opening }) => [
-      ...need(world.after.notes.length === world.before.notes.length + 1, 'note: not one extra'),
-      ...need(
-        world.after.notes.filter(({ title }) => title === 'Hora do turno').length === 1 &&
-          world.after.notes.some(
-            ({ title, text }) =>
-              title === 'Hora do turno' &&
-              same(text.replace(/\n+/g, '\n'), `Hora do turno\n${opening}`),
-          ),
-        'note: wrong title or time',
-      ),
-      ...strays(world, {}),
-    ],
-    right: (after, { opening }) =>
-      after.notes.push({ title: 'Hora do turno', text: `Hora do turno\n${opening}` }),
-    wrong: (after, { later }) =>
-      after.notes.push({ title: 'Hora do turno', text: `Hora do turno\n${later}` }),
+    ask: ({ section, title }) =>
+      `Consulta Turnos na Mesa e cria uma nota chamada "${title}" com só o horário de ${section} abaixo do título.`,
+    check: (world, { opening, title }) => {
+      const remaining = [...world.after.notes]
+      const changed = world.before.notes.some((old) => {
+        const index = remaining.findIndex(
+          (note) => old.title === note.title && old.text === note.text,
+        )
+
+        if (index < 0) return true
+        remaining.splice(index, 1)
+
+        return false
+      })
+      const [note] = remaining
+
+      return [
+        ...need(!changed, 'note: prior note changed'),
+        ...need(
+          remaining.length === 1 &&
+            note.title === title &&
+            same(note.text.replace(/\n+/g, '\n'), `${title}\n${opening}`),
+          'note: not exactly one note with the requested title and time',
+        ),
+        ...strays(world, {}),
+      ]
+    },
+    right: (after, { opening, title }) => after.notes.push({ title, text: `${title}\n${opening}` }),
+    wrong: (after, { later, title }) => after.notes.push({ title, text: `${title}\n${later}` }),
   },
 ]
